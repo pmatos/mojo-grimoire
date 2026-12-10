@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Methods of operators on structs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14807980961395851367")
+:::moduleDocs
 :::
 
 Which method of a struct an operator or a call calls, as
@@ -56,13 +56,13 @@ calls it: the variable hides a function, `len`, `range`, `print` or a
 struct of its name. So does a call `p.f(…)` of a field `f` whose struct
 declares `__call__`, when the receiver's struct has no method `f`.
 
-:::readable MojoGrimoire.Parse.callOfCallable (fingerprint := "5133732423339043889")
+:::readable MojoGrimoire.Parse.callOfCallable
 *Definition: a call of `__call__`.* The `__call__` method of a struct,
 called on a place: the method's call with the place first, as `self`,
 then the other arguments, and the method's result as its type.
 :::
 
-:::readable MojoGrimoire.Parse.declaredMethod MojoGrimoire.Parse.inPlaceMethod MojoGrimoire.Parse.otherParam (fingerprint := "11709485608895280507")
+:::readable MojoGrimoire.Parse.declaredMethod MojoGrimoire.Parse.inPlaceMethod MojoGrimoire.Parse.otherParam
 *Definition: the methods an operator may call.* A struct type declares a
 method by its name. The reflected method of a binary operator, called on
 its right operand, is `MojoGrimoire.Check.reflectedMethod`. The in-place
@@ -71,7 +71,7 @@ method of $`p \mathrel{\mathit{op}{=}} e` is `__iadd__`, `__isub__` or
 the one after `self`, of a method that takes exactly one.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv MojoGrimoire.Parse.TyEnv.lookup MojoGrimoire.Parse.TyEnv.push MojoGrimoire.Parse.TyEnv.freePlace MojoGrimoire.Parse.TyEnv.placeTy MojoGrimoire.Parse.TyEnv.intElemPlace (fingerprint := "16464296546197584362")
+:::readable MojoGrimoire.Parse.TyEnv MojoGrimoire.Parse.TyEnv.lookup MojoGrimoire.Parse.TyEnv.push MojoGrimoire.Parse.TyEnv.freePlace MojoGrimoire.Parse.TyEnv.placeTy MojoGrimoire.Parse.TyEnv.intElemPlace
 *Definition: the types in scope.* Inference keeps the types of the
 variables in scope, innermost first, and the variables that may not
 change: `read` and `ref` parameters, and `ref` bindings that may not
@@ -81,7 +81,7 @@ is the element of an `Int` when its outermost index is into one, which a
 subscript of a list is not.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.mutableAt MojoGrimoire.Parse.TyEnv.mutableArgs MojoGrimoire.Parse.TyEnv.canPass (fingerprint := "12593550688364802841")
+:::readable MojoGrimoire.Parse.TyEnv.mutableAt MojoGrimoire.Parse.TyEnv.mutableArgs MojoGrimoire.Parse.TyEnv.canPass
 *Definition: what may change.* An operand may change when it is a place
 that may, or a call or a method call that returns a reference whose
 origins are all parameters it may change: `mut` ones, `self` among them,
@@ -91,7 +91,7 @@ A subscript of a struct with a setter is let through, for validation to
 reject, since its write-back is not yet specified.
 :::
 
-:::readable MojoGrimoire.Parse.chooseBinary (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "12780980431753675402")
+:::readable MojoGrimoire.Parse.chooseBinary (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
 *Rule: the method of a binary operator.* $`a \mathbin{\mathit{op}} b`
 calls the method of $`a`'s struct that $`\mathit{op}` names when $`b`
 fits its parameter, else the reflected method of $`b`'s struct when $`a`
@@ -109,7 +109,7 @@ operands are typed, and the call's misfit of its arguments is that
 error.
 :::
 
-:::readable MojoGrimoire.Parse.borrowedTransfer (fingerprint := "10469368262331001772")
+:::readable MojoGrimoire.Parse.borrowedTransfer
 *Definition: a borrowed transfer.* A transfer $`p\,\hat{}` that is
 checked as a transfer but borrowed becomes the place $`p\,\hat{}`: the
 one argument of $`\mathsf{List}[u](p\,\hat{})`, the value of
@@ -120,14 +120,14 @@ condition tests. Any other expression
 stays as it is.
 :::
 
-:::readable MojoGrimoire.Parse.toBool (fingerprint := "16354005452214137451")
+:::readable MojoGrimoire.Parse.toBool
 *Definition: converting to a Bool.* An operand of $`\mathsf{not}`,
 $`\mathsf{and}` or $`\mathsf{or}` whose struct declares `__bool__` is the
 call of it. An $`\mathsf{Int}` or a list is its test
 $`\mathsf{truth}\ e`, which borrows a bare $`p\,\hat{}`.
 :::
 
-:::readable MojoGrimoire.Parse.borrowedOperand (fingerprint := "15592028213812557815")
+:::readable MojoGrimoire.Parse.borrowedOperand
 *Definition: a borrowed operand.* Given a comparison operator and whether
 the comparison takes an operand by `read` or `ref`, a bare transfer
 $`p\,\hat{}` there becomes the place $`p\,\hat{}` (`borrowedTransfer`),
@@ -136,12 +136,12 @@ Any other operand, and any operand of another operator, is unchanged, so
 a transfer passed to a `var` parameter still moves the value.
 :::
 
-:::readable MojoGrimoire.Parse.seqTy (fingerprint := "16057632344854378824")
+:::readable MojoGrimoire.Parse.seqTy
 *Definition: an array or a list type.* A type is one whose comparisons
 take their operands by `read` when it is an array's or a list's.
 :::
 
-:::readable MojoGrimoire.Parse.unsignedResult (fingerprint := "1452866974418532634")
+:::readable MojoGrimoire.Parse.unsignedResult
 *Definition: expected types of arguments.* The arguments of a call or a
 method call are expected to have the types of the parameters of its
 signature, for the number of arguments of the call, and those of a call
@@ -151,3 +151,47 @@ be built takes nothing. A call with no signature has the type of a
 struct the program declares, `len`'s $`\mathsf{Int}`, `print`'s
 $`\mathsf{None}`, or none.
 :::
+
+```pins
+MojoGrimoire.Parse.callOfCallable 5133732423339043889
+
+MojoGrimoire.Parse.declaredMethod 17842569729205221116
+
+MojoGrimoire.Parse.inPlaceMethod 8417528278957770631
+
+MojoGrimoire.Parse.otherParam 11436423962362085944
+
+MojoGrimoire.Parse.TyEnv 5878882981880562234
+
+MojoGrimoire.Parse.TyEnv.lookup 14144854929894854736
+
+MojoGrimoire.Parse.TyEnv.push 13660950796810857808
+
+MojoGrimoire.Parse.TyEnv.freePlace 11411844086640667962
+
+MojoGrimoire.Parse.TyEnv.placeTy 13831553295664862148
+
+MojoGrimoire.Parse.TyEnv.intElemPlace 10326655942526249973
+
+MojoGrimoire.Parse.TyEnv.mutableAt 8011377516615102837
+
+MojoGrimoire.Parse.TyEnv.mutableArgs 452145079868118236
+
+MojoGrimoire.Parse.TyEnv.canPass 16618222566118423124
+
+MojoGrimoire.Parse.chooseBinary 12914185747760064599
+
+MojoGrimoire.Check.operatorArity 178871593714400395
+
+MojoGrimoire.Check.operatorMisfit 9215680027990845174
+
+MojoGrimoire.Parse.borrowedTransfer 10469368262331001772
+
+MojoGrimoire.Parse.toBool 16354005452214137451
+
+MojoGrimoire.Parse.borrowedOperand 15592028213812557815
+
+MojoGrimoire.Parse.seqTy 16057632344854378824
+
+MojoGrimoire.Parse.unsignedResult 1452866974418532634
+```

@@ -13,14 +13,14 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Equality of terms: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1600793053569506627")
+:::moduleDocs
 :::
 
 Equality of places, expressions and statements, as a test that two terms are the
 same tree. Lean's derived equality would be partial on these types, because
 they nest lists of themselves, and the build accepts no partial code, so it is written here by structural recursion.
 
-:::readable MojoGrimoire.Core.Place.beq MojoGrimoire.Core.instBEqPlace MojoGrimoire.Core.Expr.beq MojoGrimoire.Core.Place.beqList MojoGrimoire.Core.Expr.beqList MojoGrimoire.Core.Expr.beqOption MojoGrimoire.Core.instBEqExpr (fingerprint := "5409718965930232761")
+:::readable MojoGrimoire.Core.Place.beq MojoGrimoire.Core.instBEqPlace MojoGrimoire.Core.Expr.beq MojoGrimoire.Core.Place.beqList MojoGrimoire.Core.Expr.beqList MojoGrimoire.Core.Expr.beqOption MojoGrimoire.Core.instBEqExpr
 *Definition: equality of places and expressions.* Two places, or two
 expressions, are equal when they are the same tree: the same constructor, with equal parts. Lists of
 places and of expressions are equal element by element, and optional expressions when both
@@ -29,12 +29,42 @@ the Lean writes it out by structural recursion, since equality derived by
 Lean would be partial on a type that nests lists of itself.
 :::
 
-:::readable MojoGrimoire.Core.Stmt.beq MojoGrimoire.Core.Stmt.beqList MojoGrimoire.Core.instBEqStmt (fingerprint := "11113350865116819044")
+:::readable MojoGrimoire.Core.Stmt.beq MojoGrimoire.Core.Stmt.beqList MojoGrimoire.Core.instBEqStmt
 *Definition: equality of statements.* Two statements are equal, written
 `==`, when they are the same tree, comparing their expressions with the
 equality above and their blocks statement by statement.
 :::
 
-:::readable MojoGrimoire.Core.Place.beq_iff MojoGrimoire.Core.Expr.beq_iff MojoGrimoire.Core.Place.beqList_iff MojoGrimoire.Core.Expr.beqList_iff (fingerprint := "1474401612995995614")
+:::readable MojoGrimoire.Core.Place.beq_iff MojoGrimoire.Core.Expr.beq_iff MojoGrimoire.Core.Place.beqList_iff MojoGrimoire.Core.Expr.beqList_iff
 The code’s Boolean comparisons of places, expressions and their lists return true exactly when the corresponding trees are equal in Lean. In particular, membership tests on destruction targets compare the index expressions embedded in places as well as root names and field paths.
 :::
+
+```pins
+MojoGrimoire.Core.Place.beq 13350931094046287094
+
+MojoGrimoire.Core.instBEqPlace 4600401314096424899
+
+MojoGrimoire.Core.Expr.beq 12081309305526836192
+
+MojoGrimoire.Core.Place.beqList 1358406470792805247
+
+MojoGrimoire.Core.Expr.beqList 14724961239133671358
+
+MojoGrimoire.Core.Expr.beqOption 8674711356836497043
+
+MojoGrimoire.Core.instBEqExpr 52391069106126950
+
+MojoGrimoire.Core.Stmt.beq 2554322494373011580
+
+MojoGrimoire.Core.Stmt.beqList 1972700364471991249
+
+MojoGrimoire.Core.instBEqStmt 12255579679871008513
+
+MojoGrimoire.Core.Place.beq_iff 7983404924987348729
+
+MojoGrimoire.Core.Expr.beq_iff 2848800321194784202
+
+MojoGrimoire.Core.Place.beqList_iff 3167734256414613952
+
+MojoGrimoire.Core.Expr.beqList_iff 9948526903133307454
+```

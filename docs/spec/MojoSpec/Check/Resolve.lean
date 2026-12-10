@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Resolution before a signature: readable blocks" =>
 
-:::moduleDocs (fingerprint := "15916598030272567776")
+:::moduleDocs
 :::
 
 The declarations that Mojo may resolve before a function's own
@@ -32,7 +32,7 @@ on 2026-12-02 over a precise walk of what Mojo resolves: it may
 take in more than Mojo resolves, which only keeps the error that
 validation reported before, never a wrong one.
 
-:::readable MojoGrimoire.Check.tyStructs MojoGrimoire.Check.exprNames MojoGrimoire.Check.exprsNames MojoGrimoire.Check.placeNames MojoGrimoire.Check.stmtsNames (fingerprint := "5800458892374200598")
+:::readable MojoGrimoire.Check.tyStructs MojoGrimoire.Check.exprNames MojoGrimoire.Check.exprsNames MojoGrimoire.Check.placeNames MojoGrimoire.Check.stmtsNames
 *Definition: the names a body uses.* A type names its struct, and the
 struct of its elements, at any depth. An expression names the functions
 and structs it calls or constructs, the methods it calls, the structs of
@@ -43,7 +43,7 @@ declarations' types. The destruction of values's strict and conditional drops co
 names.
 :::
 
-:::readable MojoGrimoire.Check.isMethod MojoGrimoire.Check.resolvedBefore (fingerprint := "7841297645850604165")
+:::readable MojoGrimoire.Check.isMethod MojoGrimoire.Check.resolvedBefore
 *Definition: what may resolve before a signature.* The set starts with
 the functions and the structs declared before a free function; before a
 method, with every function and struct, and the members of the structs
@@ -57,3 +57,19 @@ a round adds no declaration. The set may hold more than Mojo
 resolves first, which only keeps the error reported before. A
 method is matched by name in its struct's members (`isMethod`).
 :::
+
+```pins
+MojoGrimoire.Check.tyStructs 3149716551477957748
+
+MojoGrimoire.Check.exprNames 5150027597492942520
+
+MojoGrimoire.Check.exprsNames 16000765103514284553
+
+MojoGrimoire.Check.placeNames 15471255506738517687
+
+MojoGrimoire.Check.stmtsNames 3270641566466675328
+
+MojoGrimoire.Check.isMethod 4373007540331756542
+
+MojoGrimoire.Check.resolvedBefore 5316218493113587304
+```

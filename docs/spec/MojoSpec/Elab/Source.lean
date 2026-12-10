@@ -7,29 +7,53 @@ open MojoSpecSite
 
 #doc (Manual) "Making ownership explicit in source programs" =>
 
-:::moduleDocs (fingerprint := "13213535121365104044")
+:::moduleDocs
 :::
 
-:::readable MojoGrimoire.Elab.elaborateSource (fingerprint := "13391103738982160661")
+:::readable MojoGrimoire.Elab.elaborateSource
 The ownership rules insert a destruction at each lifetime end and give stored temporaries explicit names.
 :::
 
-:::readable MojoGrimoire.Elab.stripPlace_source MojoGrimoire.Elab.stripExpr_source MojoGrimoire.Elab.stripExprs_source (fingerprint := "9938894298285800718")
+:::readable MojoGrimoire.Elab.stripPlace_source MojoGrimoire.Elab.stripExpr_source MojoGrimoire.Elab.stripExprs_source
 Erasure preserves a source expression, each of its operands, and every index nested in a source place.
 :::
 
-:::readable MojoGrimoire.Elab.mapOption_eq_self_of_all MojoGrimoire.Elab.mapList_eq_self_of_all (fingerprint := "2036116782605782257")
+:::readable MojoGrimoire.Elab.mapOption_eq_self_of_all MojoGrimoire.Elab.mapList_eq_self_of_all
 An operation that fixes each admitted item fixes an optional item and a list of admitted items when mapped over them.
 :::
 
-:::readable MojoGrimoire.Elab.stripStmt_source MojoGrimoire.Elab.stripBlock_source (fingerprint := "1399597643192435784")
+:::readable MojoGrimoire.Elab.stripStmt_source MojoGrimoire.Elab.stripBlock_source
 Each source statement survives erasure as a single statement. Erasing a block of source statements therefore preserves its entire sequence, including both branches of each conditional and the body of each loop.
 :::
 
-:::readable MojoGrimoire.Elab.stripFun_source MojoGrimoire.Elab.stripStruct_source (fingerprint := "7410057690001630155")
+:::readable MojoGrimoire.Elab.stripFun_source MojoGrimoire.Elab.stripStruct_source
 Erasure preserves the body of a source function and every member body of a source struct. Earlier initializers retained for diagnostics keep their original bodies.
 :::
 
-:::readable MojoGrimoire.Elab.stripProgram_elaborateSource (fingerprint := "11711478401752280478")
+:::readable MojoGrimoire.Elab.stripProgram_elaborateSource
 Adding the ownership operations once and then erasing them recovers the original source program exactly. This equation holds for every source program, including ill-typed programs.
 :::
+
+```pins
+MojoGrimoire.Elab.elaborateSource 13391103738982160661
+
+MojoGrimoire.Elab.stripPlace_source 9484925345207618679
+
+MojoGrimoire.Elab.stripExpr_source 3459674714585543408
+
+MojoGrimoire.Elab.stripExprs_source 8951045831134248933
+
+MojoGrimoire.Elab.mapOption_eq_self_of_all 18385238419571871104
+
+MojoGrimoire.Elab.mapList_eq_self_of_all 18071518224951357106
+
+MojoGrimoire.Elab.stripStmt_source 13080420361691155629
+
+MojoGrimoire.Elab.stripBlock_source 17390747924430773930
+
+MojoGrimoire.Elab.stripFun_source 15789995188468153836
+
+MojoGrimoire.Elab.stripStruct_source 13941743397186116676
+
+MojoGrimoire.Elab.stripProgram_elaborateSource 11711478401752280478
+```

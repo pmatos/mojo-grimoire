@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Uses, moves and liveness: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3206822197694585494")
+:::moduleDocs
 :::
 
 The uses, moves and liveness that destroying values as soon as possible needs.
@@ -38,7 +38,7 @@ simple statement follow from the slots it uses, moves and defines (`dying`).
 The destruction of values drops struct values, lists and arrays of them (`needsDrop`),
 and hidden slots that must live as long as a reference into them.
 
-:::readable MojoGrimoire.Elab.Slots MojoGrimoire.Elab.Slots.of MojoGrimoire.Elab.Slots.isSlot MojoGrimoire.Elab.Slots.defines MojoGrimoire.Elab.Slots.above MojoGrimoire.Elab.Slots.movesOf MojoGrimoire.Elab.transferSlots (fingerprint := "18214976803944795327")
+:::readable MojoGrimoire.Elab.Slots MojoGrimoire.Elab.Slots.of MojoGrimoire.Elab.Slots.isSlot MojoGrimoire.Elab.Slots.defines MojoGrimoire.Elab.Slots.above MojoGrimoire.Elab.Slots.movesOf MojoGrimoire.Elab.transferSlots
 *Definition: slots.* A slot is what the destruction of values destroys on its own. It is
 a variable, except in `__deinit__`, where each field $`f` of `self` is
 the slot $`\mathit{self}.f`. A field that a statement assigns is a slot of
@@ -63,7 +63,7 @@ the function returns; so is each assigned part of one, and of an `out`
 parameter.
 :::
 
-:::readable MojoGrimoire.Elab.placeOverlaps MojoGrimoire.Elab.belowPlace MojoGrimoire.Elab.belowPlace_self MojoGrimoire.Elab.Slots.partsUnder MojoGrimoire.Elab.Slots.isPart MojoGrimoire.Elab.slotPlace MojoGrimoire.Elab.underAny MojoGrimoire.Elab.mustWrite MojoGrimoire.Elab.retained MojoGrimoire.Elab.outerOnly MojoGrimoire.Elab.outerOnly_nil MojoGrimoire.Elab.not_mem_outerOnly MojoGrimoire.Elab.mem_of_mem_outerOnly MojoGrimoire.Elab.outerOnly_filter_var MojoGrimoire.Elab.outerOnly_filter_var_mem MojoGrimoire.Elab.outerOnly_filter_singleton (fingerprint := "5647228366746082469")
+:::readable MojoGrimoire.Elab.placeOverlaps MojoGrimoire.Elab.belowPlace MojoGrimoire.Elab.belowPlace_self MojoGrimoire.Elab.Slots.partsUnder MojoGrimoire.Elab.Slots.isPart MojoGrimoire.Elab.slotPlace MojoGrimoire.Elab.underAny MojoGrimoire.Elab.mustWrite MojoGrimoire.Elab.retained MojoGrimoire.Elab.outerOnly MojoGrimoire.Elab.outerOnly_nil MojoGrimoire.Elab.not_mem_outerOnly MojoGrimoire.Elab.mem_of_mem_outerOnly MojoGrimoire.Elab.outerOnly_filter_var MojoGrimoire.Elab.outerOnly_filter_var_mem MojoGrimoire.Elab.outerOnly_filter_singleton
 *Definition: parts, overlaps and retention.* Two places overlap when
 their roots are the same and one path is a prefix of the other; a place
 lies strictly below another when its path is longer, with the same root,
@@ -86,13 +86,13 @@ empty set, for a place outside the set, and for a filtered list whose
 members are all one variable.
 :::
 
-:::readable MojoGrimoire.Elab.diff (fingerprint := "9653185907753345644")
+:::readable MojoGrimoire.Elab.diff
 *Definition: sets of slots.* Sets of slots are lists without repeats, kept
 in the order they are found. Their union $`A \cup B` is validation's;
 $`A \setminus B` keeps the slots of $`A` not in $`B`.
 :::
 
-:::readable MojoGrimoire.Elab.indexUses MojoGrimoire.Elab.uses MojoGrimoire.Elab.usesList MojoGrimoire.Elab.bindUses (fingerprint := "12979145769319912875")
+:::readable MojoGrimoire.Elab.indexUses MojoGrimoire.Elab.uses MojoGrimoire.Elab.usesList MojoGrimoire.Elab.bindUses
 *Definition: uses.* An expression uses the slots of every place it reads,
 copies, transfers or calls a method on, the slots its index expressions
 use, and those of its arguments. A use of an element of a list or an
@@ -112,7 +112,7 @@ arguments as any call does, and a temporary origin argument is used as the
 hidden variable that the binding statement fills.
 :::
 
-:::readable MojoGrimoire.Elab.indexMoves MojoGrimoire.Elab.moves MojoGrimoire.Elab.movesList (fingerprint := "6467203329747786031")
+:::readable MojoGrimoire.Elab.indexMoves MojoGrimoire.Elab.moves MojoGrimoire.Elab.movesList
 *Definition: moves.* An expression moves away the whole slots it
 transfers with `^`. Transferring a part of a slot does not move the slot:
 the slot may still hold a value to destroy. With `partsOnly` set, the
@@ -124,11 +124,11 @@ which the expression alone does not show: the destruction of values finds it wit
 method's signature.
 :::
 
-:::readable MojoGrimoire.Elab.usesOpt (fingerprint := "8395889635373146699")
+:::readable MojoGrimoire.Elab.usesOpt
 *Definition: uses of an optional expression.* None when it is absent.
 :::
 
-:::readable MojoGrimoire.Elab.locatedReads MojoGrimoire.Elab.locatedUses MojoGrimoire.Elab.defs MojoGrimoire.Elab.usesStmt MojoGrimoire.Elab.movesStmt MojoGrimoire.Elab.dying (fingerprint := "2358767200295947860")
+:::readable MojoGrimoire.Elab.locatedReads MojoGrimoire.Elab.locatedUses MojoGrimoire.Elab.defs MojoGrimoire.Elab.usesStmt MojoGrimoire.Elab.movesStmt MojoGrimoire.Elab.dying
 *Definition: what dies at a simple statement.* A declaration, `ref`
 binding, assignment, expression, discard or `print` uses, moves and defines slots as its parts do;
 a `ref` binding uses only what its expression evaluates, not the place it
@@ -153,14 +153,14 @@ anything. A slot that such a destroyed or consumed value holds dies with
 it: destroying an outer value destroys its parts already.
 :::
 
-:::readable MojoGrimoire.Elab.needsDrop (fingerprint := "8076625837927918720")
+:::readable MojoGrimoire.Elab.needsDrop
 *Definition: values that are dropped.* Only values of struct type, and
 lists and arrays of values that are dropped. Values of $`\mathsf{Int}`,
 $`\mathsf{Bool}`, string and $`\mathsf{None}` type have no destruction a
 program can observe.
 :::
 
-:::readable MojoGrimoire.Elab.drops (fingerprint := "11491408302026872188")
+:::readable MojoGrimoire.Elab.drops
 *Definition: drops.* The `drop` statements for a set of slots, in the
 order of the slots the function owns, which is the order in which Mojo destroys values that die at once: its `var` parameters, then its
 local variables, each the last declared first, with the assigned parts
@@ -173,7 +173,7 @@ need `dropIfPresent`. Each such statement checks whether its slot still
 holds a value.
 :::
 
-:::readable MojoGrimoire.Elab.paramSlots MojoGrimoire.Elab.paramParts (fingerprint := "10725099952591234519")
+:::readable MojoGrimoire.Elab.paramSlots MojoGrimoire.Elab.paramParts
 *Definition: parameter slots.* The slots of the parameters of given
 conventions whose values are dropped, in declaration order: the `mut`
 ones are the kept slots, and the `var` and `mut` ones are those a function
@@ -181,9 +181,99 @@ owns on entry. The assigned parts of the parameters of given conventions
 are those slots of them.
 :::
 
-:::readable MojoGrimoire.Elab.declared MojoGrimoire.Elab.declaredBlock (fingerprint := "14819588167061528204")
+:::readable MojoGrimoire.Elab.declared MojoGrimoire.Elab.declaredBlock
 *Definition: local variables.* The variables of a type whose values are
 dropped and the hidden variables allocated for temporary origins,
 in declaration order, each once. Variables of sibling blocks may share a
 name, and then share a slot, since neither is live in the other.
 :::
+
+```pins
+MojoGrimoire.Elab.Slots 587895923477907244
+
+MojoGrimoire.Elab.Slots.of 4587693184836404529
+
+MojoGrimoire.Elab.Slots.isSlot 9762993105827459852
+
+MojoGrimoire.Elab.diff 9653185907753345644
+
+MojoGrimoire.Elab.indexUses 4517487327781981256
+
+MojoGrimoire.Elab.uses 17564177023701465774
+
+MojoGrimoire.Elab.usesList 16112673537691460534
+
+MojoGrimoire.Elab.bindUses 2665625357283167084
+
+MojoGrimoire.Elab.indexMoves 13643725331549851245
+
+MojoGrimoire.Elab.moves 1719030203175876251
+
+MojoGrimoire.Elab.movesList 2012044237027815713
+
+MojoGrimoire.Elab.usesOpt 8395889635373146699
+
+MojoGrimoire.Elab.locatedReads 16107331193765877326
+
+MojoGrimoire.Elab.locatedUses 5169913935939359206
+
+MojoGrimoire.Elab.defs 16103854221186009849
+
+MojoGrimoire.Elab.usesStmt 1435664979958872605
+
+MojoGrimoire.Elab.movesStmt 11690104048807208255
+
+MojoGrimoire.Elab.dying 13780916194952161084
+
+MojoGrimoire.Elab.needsDrop 8076625837927918720
+
+MojoGrimoire.Elab.drops 11491408302026872188
+
+MojoGrimoire.Elab.paramSlots 5809128010274488444
+
+MojoGrimoire.Elab.declared 9882402170338847908
+
+MojoGrimoire.Elab.declaredBlock 5222100513984947307
+
+MojoGrimoire.Elab.Slots.defines 12397241303956198711
+
+MojoGrimoire.Elab.Slots.above 17110945506634206329
+
+MojoGrimoire.Elab.Slots.movesOf 2118818529561132888
+
+MojoGrimoire.Elab.transferSlots 2583530766164749260
+
+MojoGrimoire.Elab.placeOverlaps 907862572025812476
+
+MojoGrimoire.Elab.belowPlace 11106194724179071466
+
+MojoGrimoire.Elab.belowPlace_self 6694210611469408662
+
+MojoGrimoire.Elab.Slots.partsUnder 2990708345728915145
+
+MojoGrimoire.Elab.Slots.isPart 14902581057575938364
+
+MojoGrimoire.Elab.slotPlace 1581089977227036838
+
+MojoGrimoire.Elab.underAny 10749958326494187204
+
+MojoGrimoire.Elab.mustWrite 17913113851926001647
+
+MojoGrimoire.Elab.retained 4553045776380640222
+
+MojoGrimoire.Elab.outerOnly 10086319871331767402
+
+MojoGrimoire.Elab.outerOnly_nil 2564235999914645708
+
+MojoGrimoire.Elab.not_mem_outerOnly 10516053079755663141
+
+MojoGrimoire.Elab.mem_of_mem_outerOnly 8519419115161145750
+
+MojoGrimoire.Elab.outerOnly_filter_var 8121692755134364345
+
+MojoGrimoire.Elab.outerOnly_filter_var_mem 1392088548168054463
+
+MojoGrimoire.Elab.outerOnly_filter_singleton 16821000928041326563
+
+MojoGrimoire.Elab.paramParts 15140909143938414016
+```

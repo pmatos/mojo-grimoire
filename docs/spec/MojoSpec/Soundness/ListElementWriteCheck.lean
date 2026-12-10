@@ -7,15 +7,31 @@ open MojoSpecSite
 
 #doc (Manual) "Validating a scalar list element assignment" =>
 
-:::moduleDocs (fingerprint := "8275550307328658828")
+:::moduleDocs
 :::
 
 An element assignment uses a named list of scalars. The index gives an `Int` and the value has its element type.
 
-:::readable MojoGrimoire.Soundness.listElementTypeReads MojoGrimoire.Soundness.changeListElementReads MojoGrimoire.Soundness.listElementTypeCheckReads MojoGrimoire.Soundness.skipListIndexRecheck (fingerprint := "11491073006184497033")
+:::readable MojoGrimoire.Soundness.listElementTypeReads MojoGrimoire.Soundness.changeListElementReads MojoGrimoire.Soundness.listElementTypeCheckReads MojoGrimoire.Soundness.skipListIndexRecheck
 The destination has the element type of its list. Recording the change preserves the local bindings. The late recheck for integer subscripts does not apply.
 :::
 
-:::readable MojoGrimoire.Soundness.finishListElementReads MojoGrimoire.Soundness.checkedListElementAssignPresent MojoGrimoire.Soundness.checkedListElementAssign (fingerprint := "15150764054872518562")
+:::readable MojoGrimoire.Soundness.finishListElementReads MojoGrimoire.Soundness.checkedListElementAssignPresent MojoGrimoire.Soundness.checkedListElementAssign
 An accepted assignment leaves the scope unchanged and, in live ownership validation, supplies the initialized list and both typed operands required to write one element safely.
 :::
+
+```pins
+MojoGrimoire.Soundness.listElementTypeReads 8251702175181955668
+
+MojoGrimoire.Soundness.changeListElementReads 13957413912026561300
+
+MojoGrimoire.Soundness.listElementTypeCheckReads 17647800650969531522
+
+MojoGrimoire.Soundness.skipListIndexRecheck 11532246661914895076
+
+MojoGrimoire.Soundness.finishListElementReads 14572158750631326531
+
+MojoGrimoire.Soundness.checkedListElementAssignPresent 10368282480541871007
+
+MojoGrimoire.Soundness.checkedListElementAssign 12096182353014410694
+```

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The arguments of range: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11933827031565755785")
+:::moduleDocs
 :::
 
 The arguments of the standard library's `range` in the argument of
@@ -23,7 +23,7 @@ passes, as `rangeList` says. Each check is given the checks of the
 expressions and places inside the arguments (`Below`), so that it stands
 apart from the mutual definition of the checks of expressions.
 
-:::readable MojoGrimoire.Check.typeLiteral MojoGrimoire.Check.typeRangeArgs (fingerprint := "14822727095389236989")
+:::readable MojoGrimoire.Check.typeLiteral MojoGrimoire.Check.typeRangeArgs
 *Rule: typing the arguments of `range`.* Each argument of the standard
 library's `range` in the argument of $`\mathsf{List}[u](\ldots)` is typed
 in the type phase (`inTypePhase`) by the `typeArg` that validation of expressions gives,
@@ -36,7 +36,7 @@ literal of $`\mathsf{Int}`s, which Mojo takes for an
 $`\mathsf{Int}` and rejects only when it instantiates the call.
 :::
 
-:::readable MojoGrimoire.Check.readRangeArgs (fingerprint := "10215717326215438987")
+:::readable MojoGrimoire.Check.readRangeArgs
 *Rule: reading the arguments of `range`.* The arguments are then read in
 order as $`\mathsf{Int}`s passed to `read` parameters, and an open
 literal's elements in turn: a place once the `checkIndices` it is given
@@ -45,3 +45,11 @@ An error of the instantiation phase is recorded (`lateErrors`), and the
 arguments and elements after it are still read, so that `rangeList`
 reports the passes in Mojo's order.
 :::
+
+```pins
+MojoGrimoire.Check.typeLiteral 620272492616871538
+
+MojoGrimoire.Check.typeRangeArgs 16507280362389565548
+
+MojoGrimoire.Check.readRangeArgs 10215717326215438987
+```
