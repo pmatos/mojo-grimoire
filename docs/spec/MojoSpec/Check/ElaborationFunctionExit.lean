@@ -10,52 +10,28 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.FunctionExitPreservation.Complete MojoGrimoire.Check.FunctionExitPreservation.complete_end MojoGrimoire.Check.FunctionExitPreservation.complete_param
-A wholly initialized parameter can end. A consumed owned parameter can also end when it holds no value. A mutable parameter must remain whole for the caller. An output receiver starts in a distinct state and has its own obligation.
+:::readable MojoGrimoire.Check.FunctionExitPreservation.empty_body MojoGrimoire.Check.FunctionExitPreservation.entry_run
+An empty body without an `out` result is made explicit as the destruction of the slots the function owns, but those of its mutable parameters: its owned parameters whose type requires destruction, and the fields of each `deinit` parameter whose values do. From the initial state of distinct parameters, at declarations that give each struct of the program the same fields, all of these destructions succeed in order, keep reachability and the recorded instantiations, and leave every variable that may end in a state in which it still may.
 :::
 
-:::readable MojoGrimoire.Check.FunctionExitPreservation.pure_forIn MojoGrimoire.Check.FunctionExitPreservation.complete_exit MojoGrimoire.Check.FunctionExitPreservation.EndState
-At an ordinary function exit, the mutable parameters must be initialized and every remaining owned value must be in a state in which it may end. Initialized ordinary parameters and fully consumed owned parameters satisfy these obligations together.
-:::
-
-:::readable MojoGrimoire.Check.FunctionExitPreservation.OwnedReady MojoGrimoire.Check.FunctionExitPreservation.consume MojoGrimoire.Check.FunctionExitPreservation.consume_map MojoGrimoire.Check.FunctionExitPreservation.consume_drops
-Destroying one initialized owned parameter leaves the other bindings alone and preserves reachability and the recorded instantiations in the type and flow phases. A sequence of distinct eligible owned parameters can end in any order, with the final state still fit to return.
-:::
-
-:::readable MojoGrimoire.Check.FunctionExitPreservation.selected_owned MojoGrimoire.Check.FunctionExitPreservation.param_complete MojoGrimoire.Check.FunctionExitPreservation.empty_body_exit
-In an empty ordinary function the caller still needs each mutable argument. Only owned parameters whose type requires destruction are selected to end inside the body. After all of their destructions, reachability and instantiation events agree with entry, and the complete function exit is valid.
+:::readable MojoGrimoire.Check.FunctionExitPreservation.param_complete MojoGrimoire.Check.FunctionExitPreservation.empty_body_exit MojoGrimoire.Check.FunctionExitPreservation.elabFun_empty_accepts
+In an empty ordinary function the caller still needs each mutable argument. After all the destructions of its entry, reachability and instantiation events agree with entry, and the complete function exit is valid. For every valid signature without an `out` result, block validation accepts the complete explicit block in the type and flow passes, with arbitrary parameter count and types. The enclosing function check still reports a missing return if the signature requires a result.
 :::
 
 :::readable MojoGrimoire.Check.FunctionExitPreservation.checked_empty
-Against the same declarations, making parameter lifetimes explicit in an empty body gives exactly the original result. This includes a signature or reference-origin error, a missing return and the event sequence. The rule covers every ordinary parameter convention, both index policies, the folded-condition mode and both the type and ownership phases.
+Against declarations that give each struct of the program the same fields, making parameter lifetimes explicit in an empty body gives exactly the original result. This includes a signature or reference-origin error, a missing return and the event sequence. The rule covers every ordinary parameter convention, both index policies, the folded-condition mode and both the type and ownership phases.
 :::
 
 ```pins
-MojoGrimoire.Check.FunctionExitPreservation.Complete 14938800496181161278
-
-MojoGrimoire.Check.FunctionExitPreservation.complete_end 7316459711054451721
-
-MojoGrimoire.Check.FunctionExitPreservation.complete_param 5389909068259126472
-
-MojoGrimoire.Check.FunctionExitPreservation.pure_forIn 141078584842607280
-
-MojoGrimoire.Check.FunctionExitPreservation.complete_exit 11029128818912104440
-
-MojoGrimoire.Check.FunctionExitPreservation.EndState 1060447026174346940
-
-MojoGrimoire.Check.FunctionExitPreservation.OwnedReady 4125203211516795286
-
-MojoGrimoire.Check.FunctionExitPreservation.consume 6358836517942676418
-
-MojoGrimoire.Check.FunctionExitPreservation.consume_drops 16940046740778997240
-
-MojoGrimoire.Check.FunctionExitPreservation.selected_owned 1424529972352851961
-
 MojoGrimoire.Check.FunctionExitPreservation.param_complete 4067025977514887874
 
-MojoGrimoire.Check.FunctionExitPreservation.empty_body_exit 1879142942271946603
+MojoGrimoire.Check.FunctionExitPreservation.empty_body_exit 14446119063740794996
 
-MojoGrimoire.Check.FunctionExitPreservation.checked_empty 13836678920411054117
+MojoGrimoire.Check.FunctionExitPreservation.checked_empty 7070832919158903070
 
-MojoGrimoire.Check.FunctionExitPreservation.consume_map 9167727198922683305
+MojoGrimoire.Check.FunctionExitPreservation.empty_body 10347650755927931803
+
+MojoGrimoire.Check.FunctionExitPreservation.entry_run 17331589913104040150
+
+MojoGrimoire.Check.FunctionExitPreservation.elabFun_empty_accepts 4695505534609959664
 ```

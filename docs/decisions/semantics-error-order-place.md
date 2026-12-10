@@ -37,7 +37,10 @@ assignment types its target, `placeTy`, before it checks the value. A subscript 
 `immutablePlace` once its index expressions' own errors
 are reported, before the index's misfit and before the value: `len[zz] = 5`
 is `unknownVariable`, and `len[True] = 5` and `len[0] = zz` are
-`immutablePlace` (#431). A read of a subscript of a struct that declares
+`immutablePlace` (#431). A subscript of a prelude value whose type has
+no subscript, such as `None[0] = 5` or `MutAnyOrigin[zz] = 5`, is
+`notAList` before its index expressions and its value, as the compiler's
+"'T' is not subscriptable" comes first (#890). A read of a subscript of a struct that declares
 `__setitem__` but no `__getitem__` is `missingMethod` of its getter
 (`missingGetter`), reported once the receiver is typed and before the
 index, in `indicesOf` and in `typePlace` alike (#298). A place through
