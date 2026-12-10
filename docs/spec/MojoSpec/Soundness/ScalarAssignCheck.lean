@@ -39,7 +39,7 @@ MojoGrimoire.Soundness.ScalarAssign.wholeInit 16609854256940028701
 
 MojoGrimoire.Soundness.ScalarAssign.wholeHeld 5608799241964705781
 
-MojoGrimoire.Soundness.ScalarAssign.declarationPrefix 16649592410593242219
+MojoGrimoire.Soundness.ScalarAssign.declarationPrefix 4709427597738926785
 
 MojoGrimoire.Soundness.ScalarAssign.scalarConstructed 2925619671411469128
 

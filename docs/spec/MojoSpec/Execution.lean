@@ -5,6 +5,7 @@ import MojoSpec.Interp.Machine
 import MojoSpec.Interp.Operand
 import MojoSpec.Interp.Args
 import MojoSpec.Interp.Builtins
+import MojoSpec.Interp.ListMethods
 import MojoSpec.Interp.Prepare
 import MojoSpec.Interp.Release
 import MojoSpec.Interp.Eval
@@ -35,6 +36,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.Args "Arguments and helpers" MojoSpec.Interp.Args (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Builtins "The standard library's builtins" MojoSpec.Interp.Builtins (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.ListMethods "The methods of a list" MojoSpec.Interp.ListMethods (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Prepare "Preparing arguments" MojoSpec.Interp.Prepare (level := 1)}
 {includeReadable "." MojoGrimoire.Interp.Release "Releases around an operation that is no call" MojoSpec.Interp.Release (level := 1)}

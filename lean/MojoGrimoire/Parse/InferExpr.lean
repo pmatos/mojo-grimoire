@@ -196,7 +196,8 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       | none =>
       match sig, declaredMethod prog (pt.bind fun t => (fieldOf prog t m).toOption) "__call__" with
       | none, some (s, fd) => callOfCallable s fd (.field p' m) (inferArgs prog env fd.params.tail args)
-      | _, _ => (.method p' m (inferArgs prog env (sig.elim [] (·.params)) args), sig.map (·.result))
+      | _, _ => listSubscript pt
+        (.method p' m (inferArgs prog env (sig.elim [] (·.params)) args), sig.map (·.result))
   | .unary op a =>
     let (a', ta) := inferExpr prog env .unknown a
     match declaredMethod prog ta (unaryMethod op), op with

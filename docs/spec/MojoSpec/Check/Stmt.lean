@@ -59,9 +59,14 @@ takes is `noMatchingInit`, and the old `self` must be allowed to end.
 An assignment to a name of a declaration that no variable in scope hides
 is `immutablePlace` before anything else of it: a name of the standard
 library's prelude, `len = 5` or `len += 1`, a struct of the program,
-`P = 5`, or a function of it, `f = 5`. So is an assignment to a subscript
-of a prelude name, `len[0] = 5`, once each index expression's own error is
-reported and before the index's misfit (`rejectSubscriptTarget`).
+`P = 5`, or a function of it, `f = 5`. `None` and
+`__is_run_in_comptime_interpreter` report first a name of the value that
+names nothing in scope, so `None = zz` is `unknownVariable`, but
+`None += zz` is `immutablePlace` (`rejectDeclaration`). So is an assignment to a subscript of a prelude
+name, `len[0] = 5`, once each index expression's own error is reported and
+before the index's misfit, and a subscript of a prelude value with no
+subscript, `None[0] = 5`, is `notAList` before its indices
+(`rejectSubscriptTarget`).
 
 An assignment changes its place as a whole. Into a subscript of a struct
 that declares `__setitem__` but not `__getitem__`, it is `missingMethod`,
@@ -180,9 +185,13 @@ an expression, so a place is copied implicitly.
   standard library's prelude that the program does not hide, and no
   variable in scope has that name, is $`\mathsf{immutablePlace}` before
   anything else, its value included: Mojo finds the declaration, which may
-  not change. A subscript of a prelude name, such as
-  $`\mathsf{len}[0] = e`, is the same once its index expressions' own
-  errors are reported (`rejectSubscriptTarget`);
+  not change. For `None` and `__is_run_in_comptime_interpreter`, a name
+  that an $`e` other than $`x \mathrel{op} e'` reads and that names
+  nothing in scope comes first (`rejectDeclaration`).
+  A subscript of a prelude name, such as $`\mathsf{len}[0] = e`, is the
+  same once its index expressions' own errors are reported, and one of a
+  prelude value with no subscript is $`\mathsf{notAList}` before them
+  (`rejectSubscriptTarget`);
 * $`p = e` (`checkAssign`) where $`p` holds a subscript of a struct that has a setter
   and no getter is $`\mathsf{missingMethod}`, before anything else
   but the errors of the subscript's receiver (`rejectSetterOnly`);
@@ -303,7 +312,7 @@ MojoGrimoire.Check.checkDecl 2971873409112522284
 
 MojoGrimoire.Check.checkDiscardDecl 5179482387817685729
 
-MojoGrimoire.Check.checkAssign 3119225331163926917
+MojoGrimoire.Check.checkAssign 1423067722676738985
 
 MojoGrimoire.Check.listUnknown 9214298956045258247
 

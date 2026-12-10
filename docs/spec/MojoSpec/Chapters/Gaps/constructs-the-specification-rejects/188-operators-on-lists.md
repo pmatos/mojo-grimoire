@@ -7,6 +7,8 @@ def main():
     print(len(xs))
 ```
 
-The compiler repeats and concatenates lists with `*` and `+`; the
-specification has neither
-([#188](https://github.com/pmatos/mojo-grimoire/issues/188)).
+The compiler repeats and concatenates lists with `*` and `+`, and with
+their methods `__mul__`, `__imul__`, `__add__` and `__iadd__` called by
+name; the specification has neither
+([#188](https://github.com/pmatos/mojo-grimoire/issues/188),
+[#908](https://github.com/pmatos/mojo-grimoire/issues/908)).

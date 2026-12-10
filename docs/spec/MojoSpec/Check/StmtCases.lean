@@ -39,5 +39,5 @@ MojoGrimoire.Check.checkReturnValue_other 4656021481121169781
 
 MojoGrimoire.Check.rejectSubscriptTarget_var 2704744350354630324
 
-MojoGrimoire.Check.checkAssign_eq 8797955263825369253
+MojoGrimoire.Check.checkAssign_eq 2413344339002743703
 ```

@@ -51,7 +51,7 @@ theorem checkBody_empty_elabProgram (p : Program) (fd : FunDecl) (mode : Bool) (
     (owner : Option (Option Name)) (empty : fd.body = []) (ordinary : ∀ a ∈ fd.params, a.conv ≠ .out)
     (noOrigin : fd.origin = none) (phase : ph ≠ .inst) :
     checkBody (elabProgram p) mode ph stage (elabFun p fd) folds owner = checkBody p mode ph stage fd folds owner := by
-  rw [checked_empty p (elabProgram p) fd mode ph stage folds owner _ empty ordinary phase,
+  rw [checked_empty p (elabProgram p) fd mode ph stage folds owner _ empty ordinary (sameFields_elabProgram p) phase,
     empty_verdict (elabProgram p) fd mode ph stage folds owner _ empty ordinary noOrigin,
     empty_verdict p fd mode ph stage folds owner _ empty ordinary noOrigin]
   have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by simp [elabProgram,elabStruct]
