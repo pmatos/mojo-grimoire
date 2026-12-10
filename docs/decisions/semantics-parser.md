@@ -186,8 +186,13 @@ reads but the subset excludes end with exit 3 too
   syntax errors, and so is a string literal or an expression joined to a
   field; their first errors are on
   [conformance-parse-rejections.md](conformance-parse-rejections.md#semicolons).
-  A `;` that starts a line, which the compiler takes as the end of the
-  simple statement on the line before, is still a syntax error (#906).
+  The compound keywords are those of the compiler's `parseStmt`, `match`
+  among them. A struct's string literal is a docstring only alone on its
+  line; anything after it, `;` included, is the compiler's "bare
+  expressions must not appear within structs". A `;` that starts a line,
+  which the compiler takes as the end of the simple statement on the line
+  before, is still a syntax error (#906), and so is a struct's body on
+  the line of its `:` (#925).
 - `List[T]()` is an empty list. `List[T](e1, …, en)` with arguments is
   read as its own expression, which the checker accepts only for one
   argument that is a list or an array of `T`, or a call of `range` (see
