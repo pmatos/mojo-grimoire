@@ -35,7 +35,8 @@ theorem formTy_readonly (prog : Program) : (e : Expr) → ReadOnly (operandTy.fo
   | .withDrops e .. => by simp only [operandTy.formTy]; exact formTy_readonly prog e
   | .list .unknown [] | .list .int [] | .list .int [_] | .list .int (_ :: _ :: _) | .list .bool _
   | .list .str _ | .list .noneType _ | .list (.struct _) _ | .list (.list _) _ | .list (.array ..) _
-  | .int _ | .bool _ | .str _ | .place _ | .copy _ | .transfer _ | .call .. | .method .. | .unary ..
+  | .int _ | .bool _ | .str _ | .place _ | .copy _ | .transfer _ | .call .. | .method .. | .unary .neg _
+  | .unary .not _ | .unary .truth _ | .unary .invert _
   | .listInit .. | .temp .. => by
     simp only [operandTy.formTy]
     keep_steps
