@@ -69,14 +69,14 @@ theorem tempExpr_listMethod {prog : Program} {env : TyEnv} {L : List Name} {P : 
     tempExpr prog env acc (.method (.var x) name args) = (.method (.var x) name args, acc) := by
   have operands := tempArgs_field noOrigins env acc args argsOk
   cases sig : refCallee prog env (.method (.var x) name args) with
-  | none => simp [tempExpr, sig, tempPlace, operands]
+  | none => simp [tempExpr, sig, tempPlace, operands, wrapLateGetters_nil]
   | some pair =>
     obtain ⟨sg, as⟩ := pair
     have none := (listMethodSig_plain locals inL method sig).1
     obtain ⟨self, params, t, os, generic⟩ := sg
     dsimp only at none
     subst os
-    simp [tempExpr, sig, tempPlace, operands]
+    simp [tempExpr, sig, tempPlace, operands, wrapLateGetters_nil]
 
 /-- A plain variable receiver is never consumed by a method call. -/
 theorem consumedSlot_var (ctx : Ctx) (x name : Name) (n : Nat) (partsOnly : Bool) :
