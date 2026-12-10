@@ -69,9 +69,10 @@ end
 
 mutual
 /-- The statement `st` with its types marked, and the variables in scope
-after it. -/
+after it. The typed discard `_: T = e` puts no `_` in scope (#401). -/
 def Stmt.markHidden (vs : List Name) : Stmt → Stmt × List Name
-  | .decl x t init => (.decl x (Ty.markHidden vs t) (init.map (Expr.markHidden vs)), x :: vs)
+  | .decl x t init =>
+    (.decl x (Ty.markHidden vs t) (init.map (Expr.markHidden vs)), if x == "_" then vs else x :: vs)
   | .refDecl x e => (.refDecl x (Expr.markHidden vs e), x :: vs)
   | .assign p e => (.assign (Place.markHidden vs p) (Expr.markHidden vs e), vs)
   | .expr e => (.expr (Expr.markHidden vs e), vs)

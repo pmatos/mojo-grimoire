@@ -216,6 +216,29 @@ def checkDeclInput (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : C
     throw (typeError prog t)
   if let some e := init then checkInitValue prog t e (checkExpr prog e)
 
+/-- Checks the typed discard `_: t = e`, also written `var _: t = e`, or
+`_: t` with no value, which binds nothing (#401, #756). The type is checked
+as a declaration's, and the value converted to it, but checked by
+reference, as `_ = e` is, so that a place is neither copied nor moved. A
+bare `var _` reads the discard pattern: `unknownVariable`. -/
+def checkDiscardDecl (prog : Program) (t : Ty) : Option Expr → CheckM Unit
+  | none => do
+    if t == .unknown then throw (CheckError.unknownVariable "_")
+    rejectTypeName prog t
+    unless declarableTy prog t do throw (typeError prog t)
+  | some e => do
+    rejectTypeName prog t
+    unless declarableTy prog t do throw (typeError prog t)
+    checkInitValue prog t e (checkExprAs prog true e)
+
+/-- Checks the declaration of the variable `x`, of the type `t`, with an
+optional initializer, and introduces its slot. -/
+def checkDecl (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM Unit := do
+  checkDeclInput prog x t init
+  let us := if init.isSome then [] else [[]]
+  let hs := if init.isSome then [[]] else []
+  modify fun s => { s with vars := ⟨x, t, .owned, us, [], hs, [], []⟩ :: s.vars }
+
 /-- Whether `e` is a list literal whose element type is not known yet: a
 value that no initializer of a struct takes. -/
 def listUnknown : Expr → Bool
@@ -290,11 +313,7 @@ statement that returns a reference through one bound to a temporary
 would destroy its value twice (#379). -/
 def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
   | .pass => pure ()
-  | .decl x t init => do
-    checkDeclInput prog x t init
-    let us := if init.isSome then [] else [[]]
-    let hs := if init.isSome then [[]] else []
-    modify fun s => { s with vars := ⟨x, t, .owned, us, [], hs, [], []⟩ :: s.vars }
+  | .decl x t init => if x == "_" then checkDiscardDecl prog t init else checkDecl prog x t init
   | .refDecl x e => do
     if (← get).vars.any (·.name == x) then
       typedFirst (valueOwn prog e) (throw (CheckError.duplicate x))
@@ -349,50 +368,5 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
   | .dropIfPresent p => checkDrop prog p true
   | .drop p => checkDrop prog p false
   | .ifElse .. | .whileLoop .. => pure ()
-
-/-- Validating an expression statement types its expression and checks
-that a returned reference does not point into a temporary. -/
-theorem checkSimple_expr (prog : Program) (sig : FunDecl) (e : Expr) :
-    checkSimple prog sig (.expr e) = (match e with
-      | .place p => (do
-        checkIndices prog p
-        let _ ← placeTy prog p
-        locateReads prog p)
-      | .transfer p => (do
-        requireOwnOrigin prog p
-        checkIndices prog p
-        discard (requireTransferable prog p))
-      | e => (do
-        checkSetter prog e
-        let _ ← checkExprAs prog false e
-        if (← tempOrigin prog false e) then
-          throw (CheckError.notAPlace (calleeOf e)))) := by
-  cases e <;> rfl
-
-/-- An expression statement that is a place only types and locates it: it
-neither copies nor moves the value, and a bare variable or a field of one
-need not be initialized. -/
-theorem checkSimple_expr_place (prog : Program) (sig : FunDecl) (p : Place) :
-    checkSimple prog sig (.expr (.place p)) = (do
-      checkIndices prog p
-      let _ ← placeTy prog p
-      locateReads prog p) := rfl
-
-/-- An expression statement that is `p^` checks a transfer of `p` but does
-not move the value out. -/
-theorem checkSimple_expr_transfer (prog : Program) (sig : FunDecl) (p : Place) :
-    checkSimple prog sig (.expr (.transfer p)) = (do
-      requireOwnOrigin prog p
-      checkIndices prog p
-      discard (requireTransferable prog p)) := rfl
-
-/-- An expression statement that is neither a place nor `p^` has no setter
-or returned reference to check. It validates just the expression. -/
-theorem checkSimple_plainExpr (prog : Program) (sig : FunDecl) (e : Expr)
-    (plain : e matches .int _ | .bool _ | .unary .. | .binary ..) :
-    checkSimple prog sig (.expr e) = (do
-      let _ ← checkExprAs prog false e
-      pure ()) := by
-  cases e <;> first | rfl | contradiction
 
 end MojoGrimoire.Check

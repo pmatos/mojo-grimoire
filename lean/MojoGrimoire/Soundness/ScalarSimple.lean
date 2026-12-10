@@ -49,18 +49,18 @@ theorem CheckedScalarStmt.ofScope {L R : List Name} {P : List (Name × Ty)} {pro
 into the scalar frame used by the rest of the block. -/
 theorem checkedDeclStmt {L R : List Name} {P : List (Name × Ty)} {prog sig res s s' x t init} (mode : ScalarMode s)
     (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars)
-    (ordinary : isTempName x = false) (notP : P.lookup x = none) (out : x ∉ L) (notR : x ∉ R)
-    (scalar : t = .int ∨ t = .bool) (expr : ∀ e, init = some e → opExpr prog P e = true) (avoid : ∀ e, init = some e → opListUses prog L R e = true)
+    (ordinary : isTempName x = false) (named : x ≠ "_") (notP : P.lookup x = none) (out : x ∉ L)
+    (notR : x ∉ R) (scalar : t = .int ∨ t = .bool) (expr : ∀ e, init = some e → opExpr prog P e = true) (avoid : ∀ e, init = some e → opListUses prog L R e = true)
     (check : (checkSimple prog sig (.decl x t init)).run s = .ok ((),s')) :
     CheckedScalarStmt prog L R P res (.decl x t init) s s' := by
   obtain ⟨fresh, typed, state⟩ :=
-    checkedScalarDecl mode fragment locals.noTemps locals.access scalar expr avoid check
+    checkedScalarDecl named mode fragment locals.noTemps locals.access scalar expr avoid check
   rw [state]
   refine ⟨fun strict => ?_, fun _ => BlockChanges.declare _ _,
     locals.declare fresh ordinary notP out notR scalar, by simp [falls], rfl, rfl⟩
   change RunsStmt prog res s.vars _ s.live _
   rw [strict.1]
-  exact RunsStmt.declare fresh (.inl scalar) fun e h _ _ _ calls frame =>
+  exact RunsStmt.declare named fresh (.inl scalar) fun e h _ _ _ calls frame =>
     (frame.eval calls ((typed e h).strict strict) (by rcases scalar with h | h <;> simp [ValueTy, h])).value.weaken fun _ _ ⟨value, grown⟩ =>
       ⟨.scalar (value.scalar scalar), grown⟩
 
@@ -68,19 +68,20 @@ theorem checkedDeclStmt {L R : List Name} {P : List (Name × Ty)} {prog sig res 
 name and its list into the frame used by the rest of the block. -/
 theorem checkedListDeclStmt {L R : List Name} {P : List (Name × Ty)} {prog sig res s s' x u es} (mode : ScalarMode s)
     (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars)
-    (ordinary : isTempName x = false) (notP : P.lookup x = none) (named : x ∈ L) (notR : x ∉ R)
+    (ordinary : isTempName x = false) (plain : x ≠ "_") (notP : P.lookup x = none) (named : x ∈ L)
+    (notR : x ∉ R)
     (elem : u = .int ∨ u = .bool)
     (exprs : ∀ e ∈ es, opExpr prog P e = true) (avoid : ∀ e ∈ es, opListUses prog L R e = true)
     (check : (checkSimple prog sig (.decl x (.list u) (some (.list (.list u) es)))).run s = .ok ((),s')) :
     CheckedScalarStmt prog L R P res (.decl x (.list u) (some (.list (.list u) es))) s s' := by
   obtain ⟨fresh, typed, state⟩ :=
-    checkedListDecl mode fragment locals.noTemps locals.access elem exprs avoid check
+    checkedListDecl plain mode fragment locals.noTemps locals.access elem exprs avoid check
   rw [state]
   refine ⟨fun strict => ?_, fun _ => BlockChanges.declare _ _,
     locals.push fresh ordinary notP notR (.inr ⟨named, u, rfl, elem⟩), by simp [falls], rfl, rfl⟩
   change RunsStmt prog res s.vars _ s.live _
   rw [strict.1]
-  refine RunsStmt.declare fresh (.inr ⟨u, rfl, elem⟩) ?_
+  refine RunsStmt.declare plain fresh (.inr ⟨u, rfl, elem⟩) ?_
   rintro _ ⟨⟩ _ _ _ calls frame
   exact evalListLiteral frame elem (fun e mem => (typed e mem).strict strict) calls
 

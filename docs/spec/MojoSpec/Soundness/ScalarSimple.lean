@@ -15,11 +15,11 @@ A valid scalar statement, in either phase of validation, whether or not it is re
 :::
 
 :::readable MojoGrimoire.Soundness.checkedDeclStmt MojoGrimoire.Soundness.checkedAssignStmt
-Take statements whose expressions are expressions of the fragment of struct parameters. A declaration introduces a fresh ordinary local, named like no struct parameter and no reference, a scalar that is no list variable. An assignment fills the existing target, which no reference name names. In both cases the expression uses list variables and references only where the fragment allows, and the store satisfies the type and initialization facts of the resulting frame.
+Take statements whose expressions are expressions of the fragment of struct parameters. A declaration of a name other than `_` introduces a fresh ordinary local, named like no struct parameter and no reference, a scalar that is no list variable. An assignment fills the existing target, which no reference name names. In both cases the expression uses list variables and references only where the fragment allows, and the store satisfies the type and initialization facts of the resulting frame.
 :::
 
 :::readable MojoGrimoire.Soundness.checkedListDeclStmt
-A declaration of a list variable, named like no struct parameter and no reference, whose elements are such expressions that use list variables and references only where the fragment allows, introduces a fresh ordinary local that holds its list, and the store satisfies the type and initialization facts of the resulting frame.
+A declaration of a list variable, named neither `_` nor like a struct parameter or a reference, whose elements are such expressions that use list variables and references only where the fragment allows, introduces a fresh ordinary local that holds its list, and the store satisfies the type and initialization facts of the resulting frame.
 :::
 
 :::readable MojoGrimoire.Soundness.checkedPrintStmt MojoGrimoire.Soundness.checkedPassStmt
@@ -33,11 +33,11 @@ MojoGrimoire.Soundness.CheckedScalarStmt.mode 11074364247145239130
 
 MojoGrimoire.Soundness.CheckedScalarStmt.ofScope 1307810818214500536
 
-MojoGrimoire.Soundness.checkedDeclStmt 10389112459147460714
+MojoGrimoire.Soundness.checkedDeclStmt 16011872850143903237
 
 MojoGrimoire.Soundness.checkedAssignStmt 9865943821157464607
 
-MojoGrimoire.Soundness.checkedListDeclStmt 2829795598781166529
+MojoGrimoire.Soundness.checkedListDeclStmt 8940138942572898882
 
 MojoGrimoire.Soundness.checkedPrintStmt 16079954627785359229
 

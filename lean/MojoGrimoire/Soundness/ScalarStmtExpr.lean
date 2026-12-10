@@ -59,12 +59,12 @@ declared target type. -/
 theorem checkedScalarInitValue {prog : Program} {s : Check.State} {e : Expr} {L R : List Name} {P : List (Name × Ty)}
     (target : Ty) (mode : ScalarMode s) (fragment : OpFunctions prog)
     (noTemps : s.vars.any (isTempName ·.name) = false) (locals : LocalVars L R P s.vars)
-    (h : opExpr prog P e = true) (avoid : opListUses prog L R e = true) :
-    CheckReads (checkInitValue prog target e (checkExpr prog e)) s
+    (h : opExpr prog P e = true) (avoid : opListUses prog L R e = true) (asRef : Bool := false) :
+    CheckReads (checkInitValue prog target e (checkExprAs prog asRef e)) s
       (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) := by
-  have check := checkedScalarExpr mode fragment noTemps locals h avoid false
+  have check := checkedScalarExpr mode fragment noTemps locals h avoid asRef
   have ordinary : CheckReads (misfitFirst e .call target fun r =>
-      if r then checkExprAs prog true e else checkExpr prog e) s (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) := by
+      if r then checkExprAs prog true e else checkExprAs prog asRef e) s (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) := by
     exact CheckReads.copyLast (resultCopyRetry .call target _ _ check)
   cases e <;> first | (simp [opExpr] at h; done) | exact CheckReads.typedFirst _ ordinary
 
