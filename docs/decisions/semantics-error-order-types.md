@@ -66,7 +66,9 @@ reports it at the declaration, in step 2 for a free function and in step
   duplicate field in `S`, the origin comes first;
 - for `u.m(...)`, `S.m(u, ...)`, a subscript `u[i]` or `u[i] = v`, the
   struct's declaration (`resolveStruct`), and then the method's signature
-  alone (`methodResolution`), before the arguments are typed. A
+  alone (`methodResolution`), before the arguments are typed; Mojo also
+  checks there the conformances of the structs the signature names,
+  which the model does not yet do (#951). A
   subscript's receiver is typed first: `xs[zz][0]` with a bad getter is
   `zz`'s error. `u[i] = v` resolves `__getitem__` and then
   `__setitem__`, and a subscript, read or
