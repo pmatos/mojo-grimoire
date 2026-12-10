@@ -4,9 +4,8 @@ import MojoGrimoire.Soundness.StructFunctions
 
 /-!
 The operands of the soundness fragments are plain: those of the scalar
-fragment, of the fragment of list locals, of the operand grammar shared by
-the fragments of struct parameters, and of the fragment of read-only struct
-parameters. So are the initializers of their declarations, a list literal
+fragment, of the fragment of list locals, and of the operand grammar
+shared by the fragments of struct parameters. So are the initializers of their declarations, a list literal
 included.
 The drops proof of #34 step 5 (`34-5d-drops`) and #35 step 3 are to
 build on this module once they extend the statement induction of
