@@ -127,18 +127,46 @@ def funSig (fd : FunDecl) (method : Bool) : Signature :=
   | some out => ⟨self, ps.filter (·.conv != .out), out.ty, none, false⟩
   | none => ⟨self, ps, fd.result, fd.origin, false⟩
 
+/-- Whether the element type `u` is one that the model's comparison of two
+sequences covers: `Int`, `Bool`, `None`, whose comparison the checker
+rejects as a violated constraint, or an array or a list of such. An
+element type that holds a struct waits for its conformances (#194). -/
+def seqElem : Ty → Bool
+  | .int | .bool | .noneType => true
+  | .list u | .array u _ => seqElem u
+  | _ => false
+
 /-- The signature of the method `m` of a list of elements of type `t` when
-it is called with `n` arguments. Each method takes its `self` `mut`.
-`append` takes an element and gives nothing. `pop` gives an element, and
-has two overloads: `pop()` takes nothing, and `pop(i)` takes an `Int`,
-which the overload for any number of arguments other than zero also
-takes. -/
+it is called with `n` arguments. `append` takes an element and gives
+nothing. `pop` gives an element, and has two overloads: `pop()` takes
+nothing, and `pop(i)` takes an `Int`, which the overload for any number of
+arguments other than zero also takes. `insert` takes an `Int` and an
+element, and `clear` and `reverse` nothing; these change the list, and so
+take their `self` `mut`. `__len__` gives an `Int` and `__bool__` a `Bool`,
+and `count` and `__contains__` take an element `read` and give an `Int`
+and a `Bool`; these take their `self` `read`. `count` and `__contains__`
+need elements that the model compares (`seqElem`): the conformance to
+`Equatable` that a struct element needs is not modelled yet (#194).
+`__getitem__` takes an `Int` and has several overloads; inference makes
+a call of it with one argument a subscript of the list
+(`MojoGrimoire.Parse.listSubscript`), so the checker meets only its
+misfits. -/
 def listMethod (t : Ty) (m : Name) (n : Nat) : Option Signature :=
   let self : Param := ⟨.mutable, "self", .list t⟩
+  let read : Param := ⟨.read, "self", .list t⟩
   match m, n with
   | "append", _ => some ⟨some self, [⟨.owned, "value", t⟩], .noneType, none, false⟩
   | "pop", 0 => some ⟨some self, [], t, none, true⟩
   | "pop", _ => some ⟨some self, [⟨.read, "i", .int⟩], t, none, true⟩
+  | "insert", _ => some ⟨some self, [⟨.read, "i", .int⟩, ⟨.owned, "value", t⟩], .noneType, none, false⟩
+  | "clear", _ => some ⟨some self, [], .noneType, none, false⟩
+  | "reverse", _ => some ⟨some self, [], .noneType, none, false⟩
+  | "__len__", _ => some ⟨some read, [], .int, none, false⟩
+  | "__bool__", _ => some ⟨some read, [], .bool, none, false⟩
+  | "count", _ => if seqElem t then some ⟨some read, [⟨.read, "value", t⟩], .int, none, false⟩ else none
+  | "__contains__", _ =>
+    if seqElem t then some ⟨some read, [⟨.read, "value", t⟩], .bool, none, false⟩ else none
+  | "__getitem__", _ => some ⟨some read, [⟨.read, "idx", .int⟩], t, none, true⟩
   | _, _ => none
 
 /-- The name of the type `t`, as Mojo writes it without its parameters. -/
@@ -227,15 +255,6 @@ reads `p.copy()` as a copy, so a call of it as a method has arguments, too
 many: the compiler reports that once it has typed them (#410). -/
 def copySig (t : Ty) : Signature :=
   ⟨some ⟨.read, "self", t⟩, [], t, none, false⟩
-
-/-- Whether the element type `u` is one that the model's comparison of two
-sequences covers: `Int`, `Bool`, `None`, whose comparison the checker
-rejects as a violated constraint, or an array or a list of such. An
-element type that holds a struct waits for its conformances (#194). -/
-def seqElem : Ty → Bool
-  | .int | .bool | .noneType => true
-  | .list u | .array u _ => seqElem u
-  | _ => false
 
 /-- Whether the type `t` has the method `m` as the method of a comparison
 of two sequences (#236): an array has the six comparison methods, and a

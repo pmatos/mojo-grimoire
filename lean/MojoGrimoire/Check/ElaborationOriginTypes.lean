@@ -73,7 +73,7 @@ theorem call_valid (p : Program) (ok : checkProgram p = .ok ()) (name : Name) (s
 
 theorem listMethod_origin (t : Ty) (m : Name) (n : Nat) (sig : Signature) (found : listMethod t m n = some sig) : sig.origin = none := by
   unfold listMethod at found
-  split at found <;> cases found <;> rfl
+  split at found <;> (try split at found) <;> cases found <;> rfl
 
 theorem method_valid (p : Program) (ok : checkProgram p = .ok ()) (t : Ty) (name : Name) (arity : Nat) (sig : Signature) (ret : sig.origin.isSome = true) (found : methodSig p t name arity = .ok sig) : ParamsValid p sig.params := by
   cases t with

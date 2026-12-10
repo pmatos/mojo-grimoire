@@ -77,7 +77,7 @@ type:
   call of that field, rejected once its arguments are typed.
   A call of an overloaded name that no declaration fits is
   `noMatchingInit`, or `noMatchingMethod` for $`p.m(e^*)`, and one that
-  two fit equally well `ambiguousCall`, once its
+  two declarations fit equally well is `ambiguousCall`, once its
   arguments are typed, so that an argument's own error comes first.
   A call resolves its callee's signature as `resolveCallee` says, or as
   its misfit (`lateResolution`).

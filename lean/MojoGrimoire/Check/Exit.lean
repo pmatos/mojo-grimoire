@@ -11,9 +11,9 @@ struct whole, so a variable may not end with a field moved out and not
 assigned again while it still holds a part, nor partly built on some path,
 with a field never assigned while it holds another, as the human ruled
 (R, D-0003). A variable that holds nothing may end, unless a field was
-moved out of a part held whole (#51). The `self` of `__deinit__` is the
-exception: its own fields may stay moved out, since it is being destroyed
-field by field. When a function returns, its `mut` parameters and the
+moved out of a part held whole (#51). The `self` of `__deinit__`, and a
+`deinit` parameter of another method (#842), is the exception: its own
+fields may stay moved out, since it is being destroyed field by field. When a function returns, its `mut` parameters and the
 `self` of `__init__` must be wholly initialized, since the caller holds
 them.
 
@@ -62,8 +62,8 @@ on one path only, unless it is held whole on every path that holds it, as
 a variable assigned whole in one branch. A part built from its fields is
 a piece, and the join of `hs` may fold its fields into it, so the last
 condition finds it. The parts from depth `start` down are values of their
-own: 1 for the `self` of `__deinit__`, destroyed field by field, and 0 for
-any other value. -/
+own: 1 for the `self` of `__deinit__` or a `deinit` parameter, destroyed
+field by field, and 0 for any other value. -/
 def partlyBuilt (prog : Program) (t : Ty) (us hs ps : List Path) (start : Nat) : Bool :=
   us.any (fun u => start ≤ u.length && hs.any fun h =>
       let (u', h') := (u.drop start, h.drop start)

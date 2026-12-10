@@ -47,13 +47,23 @@ and that result has no origin.
 :::
 
 :::readable MojoGrimoire.Check.listMethod
-*Definition: the methods of a list.* A list of $`t` has two methods, which
-take their list `mut` and depend on the number $`n` of arguments of the
-call: `append` takes one `var` argument of type $`t` and gives
-$`\mathsf{None}`, and `pop` gives a $`t`, a generic result. With
-$`n = 0`, `pop` takes no argument; with any other $`n`, it takes one
-`read` argument `i` of type $`\mathsf{Int}`, so that a call with two
-arguments is an arity mismatch.
+*Definition: the methods of a list.* The methods of a list of $`t` depend
+on the number $`n` of arguments of the call. `append` takes one `var`
+argument of type $`t` and gives $`\mathsf{None}`, and `pop` gives a $`t`,
+a generic result: with $`n = 0`, `pop` takes no argument; with any other
+$`n`, it takes one `read` argument `i` of type $`\mathsf{Int}`. `pop` has
+several overloads, so a call with two arguments fits none of them.
+`insert` takes a `read` $`\mathsf{Int}` and a `var` $`t`, and `clear` and
+`reverse` take nothing; each gives $`\mathsf{None}`. These five change
+the list, and take it `mut`.
+`__len__` gives an $`\mathsf{Int}` and `__bool__` a $`\mathsf{Bool}`,
+`count` and `__contains__` take one `read` $`t` and give an
+$`\mathsf{Int}` and a $`\mathsf{Bool}`, and `__getitem__` takes a `read`
+$`\mathsf{Int}` and gives a generic $`t`; these take the list `read`.
+`count` and `__contains__` exist only when the elements are compared as
+for a list's `__eq__` (`seqElem`); for a struct element they are not yet
+specified. A call of `__getitem__` with one argument is the subscript of
+the list.
 :::
 
 :::readable MojoGrimoire.Check.typeName
@@ -260,7 +270,7 @@ MojoGrimoire.Check.Signature.allParams 4206249027805521377
 
 MojoGrimoire.Check.funSig 13400757527487105515
 
-MojoGrimoire.Check.listMethod 1574394717472103448
+MojoGrimoire.Check.listMethod 16932533595435646625
 
 MojoGrimoire.Check.typeName 2691527890258549914
 
