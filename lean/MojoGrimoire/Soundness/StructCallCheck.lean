@@ -51,15 +51,23 @@ theorem opExpr_free {prog : Program} {P : List (Name × Ty)} {f : Name} {args : 
 
 /-- A variable that the struct parameters do not name is a scalar or a
 list. -/
-theorem LocalVars.unnamed {L : List Name} {P : List (Name × Ty)} {vars : List VarState}
-    (locals : LocalVars L P vars) {f : Name} (notP : P.lookup f = none) :
+theorem LocalVars.unnamed {L R : List Name} {P : List (Name × Ty)} {vars : List VarState}
+    (locals : LocalVars L R P vars) {f : Name} (notP : P.lookup f = none) :
     ∀ v ∈ vars, v.name = f → (v.ty = .int ∨ v.ty = .bool) ∨ ∃ u, v.ty = .list u := by
   intro v mem name
-  rcases (locals v mem).2 with ⟨-, ⟨-, ty⟩ | ⟨-, u, ty, -⟩⟩ | ⟨named, -⟩
+  rcases locals v mem with ⟨-, -, ⟨-, ⟨-, ty⟩ | ⟨-, u, ty, -⟩⟩ | ⟨named, -⟩⟩ | ⟨-, -, -, ty, -⟩
   · exact .inl ty
   · exact .inr ⟨u, ty⟩
   · rw [name, notP] at named
     cases named
+  · exact .inl ty
+
+/-- A variable that the typing reads is no reference bound with `ref`. -/
+theorem ScalarTypedAs.plainVar {prog : Program} {strict : Prop} {vars : List VarState} {x : Name} {t : Ty}
+    (typed : ScalarTypedAs prog strict vars (.place (.var x)) t) : ScalarCheck.PlainVar vars x := by
+  cases typed with
+  | var found access => intro w seen; rw [found] at seen; cases seen; exact access
+  | field _ _ _ notVar => exact absurd rfl (notVar x)
 
 /-- Arguments typed at their parameters' types, with a variable for each
 `mut` parameter, are where their parameters take them. -/
@@ -113,8 +121,8 @@ element to a `mut` parameter, once the signature is found, reads the
 state, whatever misfit the call may report. Success finds one argument for each parameter, typed at its
 parameter's type, a distinct variable for each `mut` parameter, and gives
 the signature's result. -/
-theorem sigCallReads {prog : Program} {L : List Name} {P : List (Name × Ty)} {s : Check.State} {f : Name}
-    {args : List Expr} (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : LocalVars L P s.vars)
+theorem sigCallReads {prog : Program} {L R : List Name} {P : List (Name × Ty)} {s : Check.State} {f : Name}
+    {args : List Expr} (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : LocalVars L R P s.vars)
     (callee : structFree prog f = true ∨ constructs prog f = true) (sig : Signature)
     (origin : sig.origin = none) (params : ∀ prm ∈ sig.params, ArgParam prog prm)
     (fields : opArgs prog P args = true) (fit : Fit) (misfit : Option CheckError) (asRef late : Bool)
@@ -137,8 +145,8 @@ theorem sigCallReads {prog : Program} {L : List Name} {P : List (Name × Ty)} {s
     intro a mem inner pre early post h
     subst h
     simpa [opArg, opExpr] using fieldsAll (.withDrops inner pre early post) mem
-  have access : ∀ v ∈ s.vars, ScalarAccess v.access := fun v mem => (locals v mem).1
-  apply CheckReads.bind (ScalarCheck.scalarLocationArgs fragment access sig.params args params fieldsAll)
+  have whole := locals.varOrigins
+  apply CheckReads.bind (ScalarCheck.scalarLocationArgs fragment sig.params args params fieldsAll)
   intro locs hlocs
   rw [Check.callOrder_eq]
   simp only [bind_assoc]
@@ -157,7 +165,10 @@ theorem sigCallReads {prog : Program} {L : List Name} {P : List (Name × Ty)} {s
   apply CheckReads.bind (CheckReads.typedFirst _ inner)
   rintro ks ⟨arity, typed, -, places, change⟩
   have shapes := ScalarCheck.PassedShapes.of_typed typed places
-  rw [hlocs shapes]
+  have plain : ∀ x ∈ mutNames args sig.params, ScalarCheck.PlainVar s.vars x := fun x m => by
+    obtain ⟨prm, mem⟩ := mem_mutNames m
+    exact (typed _ prm mem).plainVar
+  rw [hlocs shapes plain]
   apply CheckReads.bind (ScalarCheck.exclusiveMut s _)
   intro _ exclusive
   simp only [pure_bind, Check.finishCall_eq, Check.recheckArgs_eq, bind_assoc, lateGetter_field callee,
@@ -177,8 +188,9 @@ theorem sigCallReads {prog : Program} {L : List Name} {P : List (Name × Ty)} {s
   rw [hqs shapes]
   apply CheckReads.bind (CheckReads.forIn_unit _ _ fun q mem => ?_)
   rotate_left
-  · obtain ⟨x, -, rfl⟩ := List.mem_map.mp mem
-    exact CheckReads.bind (ScalarCheck.changePlaceReads prog s x access) fun _ _ => CheckReads.pure _ trivial
+  · obtain ⟨x, hx, rfl⟩ := List.mem_map.mp mem
+    exact CheckReads.bind (ScalarCheck.changePlaceReads prog s x whole (plain x hx)) fun _ _ =>
+      CheckReads.pure _ trivial
   intro _ _
   rw [Check.refResult_none prog asRef args origin]
   have notInst : s.phase ≠ .inst := by rcases mode.phase with h | h <;> rw [h] <;> intro e <;> cases e

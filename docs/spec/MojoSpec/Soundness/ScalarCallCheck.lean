@@ -17,7 +17,7 @@ A call to a function of a program of the fragment of struct parameters that runs
 :::
 
 :::readable MojoGrimoire.Soundness.checkedScalarExprStmt
-In a scope of variables with ordinary names and the types and conventions of the fragment, validating an expression statement that is no place reads the state. If the expression uses list variables only where the fragment allows, a valid statement gives it a type.
+In a scope of variables with ordinary names and the types and conventions of the fragment, validating an expression statement that is no place reads the state. If the expression uses list variables and references only where the fragment allows, a valid statement gives it a type.
 :::
 
 :::readable MojoGrimoire.Soundness.locateReadsFields MojoGrimoire.Soundness.checkedPlaceExprStmt MojoGrimoire.Soundness.checkedElemExprStmt MojoGrimoire.Soundness.checkedExprStmt
@@ -29,13 +29,13 @@ MojoGrimoire.Soundness.tempOrigin_call 11644516578378806926
 
 MojoGrimoire.Soundness.checkSetterReads 16544720552190675944
 
-MojoGrimoire.Soundness.checkedScalarExprStmt 15187155357089056270
+MojoGrimoire.Soundness.checkedScalarExprStmt 2689846433580284007
 
 MojoGrimoire.Soundness.locateReadsFields 12138163546565884135
 
-MojoGrimoire.Soundness.checkedPlaceExprStmt 1341374947431817564
+MojoGrimoire.Soundness.checkedPlaceExprStmt 9515466400986360874
 
-MojoGrimoire.Soundness.checkedElemExprStmt 6743694360746823012
+MojoGrimoire.Soundness.checkedElemExprStmt 329762674018167088
 
-MojoGrimoire.Soundness.checkedExprStmt 5988093733607591599
+MojoGrimoire.Soundness.checkedExprStmt 3823190344978455459
 ```

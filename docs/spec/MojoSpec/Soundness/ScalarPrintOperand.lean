@@ -41,5 +41,5 @@ MojoGrimoire.Soundness.printArgReads 6677621662973599775
 
 MojoGrimoire.Soundness.printArgsReads 4364214685685502473
 
-MojoGrimoire.Soundness.printValueReads 4333421653114375588
+MojoGrimoire.Soundness.printValueReads 15801681016868689559
 ```

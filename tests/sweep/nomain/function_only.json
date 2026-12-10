@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "noMain",
+  "diagnostic": "module does not contain a 'main' function"
+}

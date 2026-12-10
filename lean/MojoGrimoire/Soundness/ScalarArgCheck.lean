@@ -126,12 +126,12 @@ theorem resultCopyRetry {s : Check.State} {e : Expr} {Q : Ty → Prop} (fit : Fi
   · intro u typed
     exact (expectSame fit t u).weaken fun _ ht => ht ▸ typed
 
-/-- Reading a scalar variable, one that is neither a list variable nor a
-struct parameter, by reference or by value, reads the state and gives its
+/-- Reading a scalar variable, one that is neither a list variable, a
+reference nor a struct parameter, by reference or by value, reads the state and gives its
 type, and its initialization where the checker validates ownership. -/
-theorem variableUse {prog : Program} {s : Check.State} {x : Name} {L : List Name} {P : List (Name × Ty)}
-    (mode : ScalarMode s) (locals : LocalVars L P s.vars) (out : x ∉ L) (notP : P.lookup x = none)
-    (asRef : Bool) :
+theorem variableUse {prog : Program} {s : Check.State} {x : Name} {L R : List Name} {P : List (Name × Ty)}
+    (mode : ScalarMode s) (locals : LocalVars L R P s.vars) (out : x ∉ L) (notR : x ∉ R)
+    (notP : P.lookup x = none) (asRef : Bool) :
     CheckReads (checkExprAs prog asRef (.place (.var x))) s
       (ScalarTypedAs prog (Strict s) s.vars (.place (.var x))) := by
   intro c t s' ok
@@ -140,7 +140,7 @@ theorem variableUse {prog : Program} {s : Check.State} {x : Name} {L : List Name
   | some v =>
     have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
     obtain ⟨access, scalar⟩ :=
-      locals.scalar (List.mem_of_find?_eq_some found) (name ▸ out) (by rw [name]; exact notP)
+      locals.scalar (List.mem_of_find?_eq_some found) (name ▸ out) (name ▸ notR) (by rw [name]; exact notP)
     obtain ⟨rfl, rfl, init⟩ := checkedVariableAs (s := {s with changes := c}) (mode.changes c) found access scalar ok
     exact ⟨rfl, .var found access scalar init⟩
 

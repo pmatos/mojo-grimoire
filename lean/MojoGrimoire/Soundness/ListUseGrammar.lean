@@ -4,7 +4,8 @@ import MojoGrimoire.Soundness.ListFragment
 The list names of a function determine where its shared operand grammar
 can use list locals. A list name can be the base of an element read or
 an argument of the standard library's `len`. An element can be read by
-an argument of a call but cannot be passed to a `mut` parameter.
+an argument of a call but cannot be passed to a `mut` parameter. The
+names of a function's references, bound with `ref`, appear in no operand.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -41,28 +42,49 @@ theorem NoMutableElement.owned {args : List Expr} {params : List Param}
 def opBuiltinLen (prog : Program) (f : Name) (args : List Expr) : Bool :=
   f == "len" && (findCallee prog "len").isNone && args matches [.place (.var _)]
 
+/-- Whether the expression is a variable that the names `R` name. -/
+def namesRef (R : List Name) : Expr → Bool
+  | .place (.var x) => R.contains x
+  | _ => false
+
+/-- No expression names a reference among none. -/
+theorem namesRef_nil : ∀ e : Expr, namesRef [] e = false
+  | .place (.var _) => rfl
+  | .place (.field ..) | .place (.index ..) | .place (.transferred _) => rfl
+  | .int _ | .bool _ | .str _ | .transfer _ | .copy _ | .method .. | .listInit .. | .withDrops ..
+  | .temp .. | .call .. | .unary .. | .binary .. | .list .. => rfl
+
 mutual
 /-- Where an expression of the shared operand grammar can name a list:
 only as the base of an element or as the argument of the standard
-library's `len`. Elements are not passed `mut`. -/
-def opListUses (prog : Program) (L : List Name) : Expr → Bool
-  | .place (.var x) => !L.contains x
-  | .place (.index (.var x) i) => L.contains x && opListUses prog L i
-  | .call f args => opBuiltinLen prog f args || opNoElemMut prog f args && opListUsesArgs prog L args
-  | .unary _ a => opListUses prog L a
-  | .binary _ a b => opListUses prog L a && opListUses prog L b
+library's `len`. Elements are not passed `mut`. It names none of the
+references `R`. -/
+def opListUses (prog : Program) (L R : List Name) : Expr → Bool
+  | .place (.var x) => !L.contains x && !R.contains x
+  | .place (.index (.var x) i) => L.contains x && opListUses prog L R i
+  | .call f args => opBuiltinLen prog f args && !args.any (namesRef R) ||
+      opNoElemMut prog f args && opListUsesArgs prog L R args
+  | .unary _ a => opListUses prog L R a
+  | .binary _ a b => opListUses prog L R a && opListUses prog L R b
   | _ => true
 
 /-- Each argument uses list variables where the shared operand grammar
 allows them. -/
-def opListUsesArgs (prog : Program) (L : List Name) : List Expr → Bool
+def opListUsesArgs (prog : Program) (L R : List Name) : List Expr → Bool
   | [] => true
-  | e :: es => opListUses prog L e && opListUsesArgs prog L es
+  | e :: es => opListUses prog L R e && opListUsesArgs prog L R es
 end
 
+/-- A variable read as an operand is neither a list variable nor a
+reference. -/
+theorem opListUses_var {prog : Program} {L R : List Name} {x : Name}
+    (h : opListUses prog L R (.place (.var x)) = true) : x ∉ L ∧ x ∉ R := by
+  simp only [opListUses, Bool.and_eq_true, Bool.not_eq_true'] at h
+  exact ⟨by simpa using h.1, by simpa using h.2⟩
+
 /-- Each argument has the right list uses when all arguments do. -/
-theorem opListUsesArgs_eq_all (prog : Program) (L : List Name) (es : List Expr) :
-    opListUsesArgs prog L es = es.all (opListUses prog L) := by
+theorem opListUsesArgs_eq_all (prog : Program) (L R : List Name) (es : List Expr) :
+    opListUsesArgs prog L R es = es.all (opListUses prog L R) := by
   induction es with
   | nil => rfl
   | cons e rest ih => simp [opListUsesArgs, ih]
@@ -93,14 +115,15 @@ mutual
 /-- A scalar expression that avoids naming list locals except in the
 library's `len` uses them within the shared operand grammar. -/
 theorem opListUses_of_scalar {prog : Program} {L : List Name} : ∀ (e : Expr),
-    scalarExpr e = true → avoids prog L e = true → opListUses prog L e = true
+    scalarExpr e = true → avoids prog L e = true → opListUses prog L [] e = true
   | .int _, _, _ | .bool _, _, _ => rfl
-  | .place (.var _), _, avoid => avoid
+  | .place (.var _), _, avoid => by simpa [opListUses, avoids] using avoid
   | .call f args, scalar, avoid => by
     simp only [avoids, Bool.or_eq_true] at avoid
     rcases avoid with len | elems
     · rw [opListUses, Bool.or_eq_true]
-      exact .inl len
+      refine .inl (Bool.and_eq_true_iff.mpr ⟨len, ?_⟩)
+      simp [namesRef_nil]
     · simp [opListUses, opNoElemMut_scalar (scalarCall_args scalar),
         opListUsesArgs_of_scalar args (scalarCall_args scalar) elems]
   | .unary op a, scalar, avoid =>
@@ -116,11 +139,25 @@ theorem opListUses_of_scalar {prog : Program} {L : List Name} : ∀ (e : Expr),
 /-- Arguments of the scalar grammar that avoid list locals also use them
 within the shared operand grammar. -/
 theorem opListUsesArgs_of_scalar {prog : Program} {L : List Name} : ∀ (args : List Expr),
-    scalarArgs args = true → avoidsList prog L args = true → opListUsesArgs prog L args = true
+    scalarArgs args = true → avoidsList prog L args = true → opListUsesArgs prog L [] args = true
   | [], _, _ => rfl
   | a :: args, scalar, avoid => by
     simp only [scalarArgs, avoidsList, Bool.and_eq_true] at scalar avoid
     simp [opListUsesArgs, opListUses_of_scalar a scalar.1 avoid.1, opListUsesArgs_of_scalar args scalar.2 avoid.2]
+end
+
+mutual
+/-- The names that the `ref` bindings of the statement `s` declare. -/
+def refNames : Stmt → List Name
+  | .refDecl x _ => [x]
+  | .ifElse _ yes no => refNamesBlock yes ++ refNamesBlock no
+  | .whileLoop _ body => refNamesBlock body
+  | _ => []
+
+/-- The names that the `ref` bindings of the block `b` declare. -/
+def refNamesBlock : List Stmt → List Name
+  | [] => []
+  | s :: rest => refNames s ++ refNamesBlock rest
 end
 
 end MojoGrimoire.Soundness
