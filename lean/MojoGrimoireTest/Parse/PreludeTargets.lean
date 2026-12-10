@@ -7,11 +7,11 @@ prelude (#411). With no variable or parameter of that name in scope, the
 compiler finds the library's declaration, which may not change:
 `immutablePlace`, before the value is typed, for `=` and each augmented
 assignment. A variable or a parameter of that name is assigned as any
-other. A name of no declaration keeps its earlier verdict. A function of
-the program of that name, assigned to, is a function used as a value,
-outside the subset (#409). Each verdict is the pinned compiler's for the
-program, probed on the nightly 1.3.0.dev2026111905, but where a comment
-says otherwise.
+other. A name of no declaration keeps its earlier verdict. A struct or a
+function of the program of that name hides the prelude's, and an
+assignment to it is `immutablePlace` too (#431). Each verdict is the
+pinned compiler's for the program, probed on the nightly
+1.3.0.dev2026111905, but where a comment says otherwise.
 -/
 
 namespace MojoGrimoireTest.Parse.PreludeTargets
@@ -58,6 +58,62 @@ private def prints (ls out : List String) : Bool :=
   rejects [s!"{x} += 1", "print(1)"] (.immutablePlace (.var x))
 #guard preludeTraits.all preludeNames.contains
 #guard preludeTraits.length == 30
+-- The names that are not traits and that #890 adds, by their own list
+-- too, for `=` and `+=`.
+#guard ["AddressSpace", "AnyOrigin", "BFloat16", "BorrowedFileDescriptor", "Byte", "Codepoint",
+    "DType", "FileHandle", "Float16", "Float32", "Float4_e2m1fn", "Float8_e4m3fn",
+    "Float8_e4m3fnuz", "Float8_e5m2", "Float8_e5m2fnuz", "Float8_e8m0fnu", "FloatLiteral",
+    "ImmOpaquePointer", "ImmOrigin", "ImmPointer", "ImmSpan", "ImmStaticOrigin", "ImmStringSlice",
+    "ImmStringSpan", "ImmUnsafeAnyOrigin", "ImmUntrackedOrigin", "ImmutAnyOrigin", "InlineLevel",
+    "Int128", "Int16", "Int256", "Int32", "Int64", "Int8", "IntLiteral", "MutAnyOrigin",
+    "MutOpaquePointer", "MutOrigin", "MutPointer", "MutSpan", "MutUnsafeAnyOrigin",
+    "MutUntrackedOrigin", "Never", "OpaquePointer", "OptionalImmPointer", "OptionalMutPointer",
+    "OptionalPointer", "Origin", "OriginSet", "ParameterList", "Pointer", "RawFileDescriptor",
+    "SIMD", "SIMDLength", "Scalar", "Slice", "SomeTypeList", "StaticString", "StopIteration",
+    "String", "StringSlice", "StringSpan", "TypeList", "UInt128", "UInt16", "UInt256", "UInt32",
+    "UInt64", "UInt8", "UnsafeAnyOrigin", "UntrackedOrigin", "VariadicList", "VariadicPack",
+    "__is_run_in_comptime_interpreter", "__mlir_attr", "__mlir_deferred_attr",
+    "__mlir_deferred_type", "__mlir_op", "__mlir_type", "all", "alloc", "any", "ascii", "atof",
+    "atol", "bin", "breakpoint", "debug_assert", "divmod", "doc_hidden", "filter", "hash_bytes",
+    "hex", "index", "iter", "map", "materialize", "next", "oct", "open", "partition", "rebind",
+    "rebind_var", "reflect", "round", "slice", "sort", "std"].all fun x =>
+  rejects [s!"{x} = 1", "print(1)"] (.immutablePlace (.var x)) &&
+  rejects [s!"{x} += 1", "print(1)"] (.immutablePlace (.var x))
+#guard preludeNonTraits.all preludeNames.contains
+#guard preludeNonTraits.length == 138 && preludeNames.length == 168
+#guard unsubscriptablePreludeNames.all fun (x, _) => preludeNonTraits.contains x
+-- `List` reads as a type and `deinit` as a keyword, so their assignments
+-- are outside the subset, where the compiler reports `immutablePlace`.
+#guard runLines (mainOf ["List = 1", "print(1)"]) == none
+#guard runLines (mainOf ["deinit = 1", "print(1)"]) == none
+-- A subscript of a prelude value whose type has no subscript is
+-- `notAList` before its indices and its value; of a function, after its
+-- indices' own errors, `immutablePlace`.
+#guard rejects ["MutAnyOrigin[0] = 1"] (.notAList .unknown)
+#guard rejects ["None[0] = 1"] (.notAList .noneType)
+#guard rejects ["__is_run_in_comptime_interpreter[0] += 1"] (.notAList .bool)
+#guard rejects ["std[zz] = 1"] (.notAList .unknown)
+#guard rejects ["MutAnyOrigin[0][zz] = zz"] (.notAList .unknown)
+#guard rejects ["print(zz)", "None[0] = 1"] (.unknownVariable "zz")
+#guard rejects ["sort[0] = 1"] (.immutablePlace (.index (.var "sort") (.int 0)))
+#guard rejects ["open[0] += 1"] (.immutablePlace (.index (.var "open") (.int 0)))
+#guard rejects ["sort[zz] = 1"] (.unknownVariable "zz")
+#guard prints (mainOf ["var std = [1]", "std[0] = 2", "print(std[0])"]) ["2"]
+-- `None` and `__is_run_in_comptime_interpreter` type a value first, but
+-- in an augmented assignment; its later errors still come after.
+#guard rejects ["None = zz"] (.unknownVariable "zz")
+#guard rejects ["__is_run_in_comptime_interpreter = zz"] (.unknownVariable "zz")
+#guard rejects ["None += zz"] (.immutablePlace (.var "None"))
+#guard rejects ["None = True"] (.immutablePlace (.var "None"))
+#guard rejects ["var k: Int", "None = k"] (.immutablePlace (.var "None"))
+#guard rejects ["MutAnyOrigin = zz"] (.immutablePlace (.var "MutAnyOrigin"))
+-- A variable, a parameter, a struct or a function of the name hides it.
+#guard prints (mainOf ["var index = 1", "index = 2", "index += 1", "print(index)"]) ["3"]
+#guard prints (["def f(var String: Int) -> Int:", "    String = 4", "    return String"] ++
+  mainOf ["print(f(3))"]) ["4"]
+#guard prints (["def open() -> Int:", "    return 3"] ++ mainOf ["print(open())"]) ["3"]
+#guard rejectsIn (["@fieldwise_init", "struct sort(Movable):", "    var x: Int"] ++
+  mainOf ["sort = 1"]) (.immutablePlace (.var "sort"))
 -- A variable, a parameter or a field named after a trait is assigned as
 -- any other, and a function of that name is called as any other.
 #guard prints (mainOf ["var Sized = 1", "Sized = 2", "print(Sized)"]) ["2"]
@@ -98,12 +154,12 @@ private def prints (ls out : List String) : Bool :=
 #guard rejectsIn (["def f(len: Int) -> Int:", "    len = 4", "    return len"] ++
   mainOf ["print(f(3))"]) (.immutablePlace (.var "len")) "f"
 #guard prints (mainOf ["if True:", "    var min = 1", "    min = 2", "    print(min)"]) ["2"]
--- Not a prelude name: the compiler's "implicit declaration" has no
--- class, and `String` is outside the subset (#243); both keep
--- `unknownVariable`.
+-- Not a prelude name: `unknownVariable`, the compiler's "use of unknown
+-- declaration" for `+=`; its "implicit declaration" for `=` has no class.
 #guard rejects ["y = 5"] (.unknownVariable "y")
-#guard rejects ["String = 5"] (.unknownVariable "String")
 #guard rejects ["InlineArray = 5"] (.unknownVariable "InlineArray")
+#guard rejects ["Set = 5"] (.unknownVariable "Set")
+#guard rejects ["sum += 5"] (.unknownVariable "sum")
 -- A function of the program of that name, assigned to, is `immutablePlace`
 -- too (#431), where #409 ruled it outside while functions as values were
 -- excluded.

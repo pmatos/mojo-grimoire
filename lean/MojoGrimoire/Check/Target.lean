@@ -10,11 +10,14 @@ compiler reports "expression must be mutable in assignment". So is an
 assignment to a subscript of a prelude name, once each index expression's
 own error is reported and before the index's misfit or the value: the
 compiler types a place from its variable outward, and checks an index once
-the place it indexes is typed.
+the place it indexes is typed. A subscript of a prelude value whose type
+has no subscript, such as `None[0] = 1`, is `notAList` before its indices
+(#890).
 
 A subscript whose root is a struct of the program, a field of a
 declaration, and a transfer are left to the checks that report their own
-error, whose messages the compiler gives without a class here.
+error, whose messages the compiler gives without a class here, but for a
+field of a type or a trait of the prelude, which is #891's.
 -/
 
 namespace MojoGrimoire.Check
@@ -44,15 +47,55 @@ with a struct or a function of its own. -/
 def declarationTarget (prog : Program) (x : Name) : Bool :=
   (findStruct prog x).isSome || (findFun prog x).isSome || builtinName prog x
 
+/-- Whether `e` is the value `x op e'` that the augmented assignment
+`x op= e'` stands for. -/
+def augmentsSelf (x : Name) : Expr → Bool
+  | .binary _ (.place (.var y)) _ => y == x
+  | _ => false
+
+/-- Types the value `e` assigned to the name `x`, when `x` is one of
+`valueFirstPreludeNames` that the program does not hide and the assignment
+is not an augmented one: the value's own errors of the type phase come
+before the name's immutability, and the state is left as it was. -/
+def typeValueFirst (prog : Program) (x : Name) (e : Expr) : CheckM Unit := do
+  if valueFirstPreludeNames.contains x && builtinName prog x && !augmentsSelf x e then
+    let s0 ← get
+    let _ ← inTypePhase (checkExprAs prog false e)
+    set s0
+
+/-- Rejects the assignment of `e` to `x`, a declaration that no variable in
+scope hides: `immutablePlace`, after the value's own errors for a name of
+`valueFirstPreludeNames` (`typeValueFirst`). -/
+def rejectDeclaration (prog : Program) (x : Name) (e : Expr) : CheckM Unit := do
+  typeValueFirst prog x e
+  throw (CheckError.immutablePlace (.var x))
+
+/-- Rejecting a declaration as a target never succeeds. -/
+theorem rejectDeclaration_fails (prog : Program) (x : Name) (e : Expr) (s : State)
+    (r : Unit × State) : (rejectDeclaration prog x e).run s ≠ .ok r := by
+  have failed : ∃ err, (rejectDeclaration prog x e).run s = .error err := by
+    unfold rejectDeclaration
+    cases h : (typeValueFirst prog x e).run s with
+    | error err => exact ⟨err, by rw [StateT.run_bind, h]; rfl⟩
+    | ok q => exact ⟨_, by rw [StateT.run_bind, h]; rfl⟩
+  obtain ⟨err, h⟩ := failed
+  rw [h]
+  intro same
+  cases same
+
 /-- Rejects the place `p`, assigned to, when it is a subscript of a prelude
-name whose root no variable in scope hides: after each index expression's
-own error, `immutablePlace`. -/
+name whose root no variable in scope hides: `notAList` at once for a value
+whose type has no subscript (`unsubscriptablePreludeNames`), as the
+compiler reports "'T' is not subscriptable" before the indices; otherwise,
+after each index expression's own error, `immutablePlace`. -/
 def rejectSubscriptTarget (prog : Program) (p : Place) : CheckM Unit := do
   match p with
   | .index _ _ => do
     match indexRoot p with
     | some x => do
       if (← findVar x).isNone && builtinName prog x then
+        if let some t := unsubscriptablePreludeNames.lookup x then
+          throw (CheckError.notAList t)
         checkIndexExprs prog p
         throw (CheckError.immutablePlace p)
     | none => pure ()

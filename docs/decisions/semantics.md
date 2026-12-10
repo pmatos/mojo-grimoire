@@ -155,26 +155,25 @@ two disagree, the model follows the compiler.
   standard library's prelude that no variable or parameter in scope has
   is `immutablePlace`, before its value is typed, as the compiler reports
   "expression must be mutable" (#411). The names, `preludeNames`, are
-  those the model knows (`len`, `print`, `range`, `Int`, `Bool`, `None`,
-  `NoneType`, `Array`), `abs` and `min`, which #243 brings in, `max`,
-  `pow`, `StringLiteral`, the types and functions probed for #436
-  (`Dict`, `Optional`, `Float64`, `UInt`, `Tuple`, `Span`, `Error`, `Some`,
-  `ord`, `chr`, `hash`, `swap`, `repr`, `reversed`, `enumerate`, `zip`,
-  `input`), and all 30 traits of the prelude, `preludeTraits`, each one
-  that the pin accepts in a constraint `T: NAME & AnyType` (#875). The excluded
-  prelude names `Set`, `Stringable`, `isinstance` and `sum` keep the
-  compiler's implicit-declaration behaviour and `unknownVariable`, while
-  `String` keeps its #243 verdict and is outside the subset. `List = e`
-  exits 3,
-  since the parser reads `List` as a type. A name of no declaration keeps
-  `unknownVariable`, as the compiler's "implicit declaration" has no class.
+  every name that the pin reports so: the 30 traits of the prelude,
+  `preludeTraits` (#875), and the 138 others, `preludeNonTraits` (#890),
+  found by probing each identifier of the pin's `std.mojoc` and
+  executables as `NAME = 1` and `NAME += 1`; `String` among them. `List`
+  and `deinit`, which the pin reports so too, exit 3, since the parser
+  reads them as a type and a keyword. A name of no declaration, such as
+  `Set` or `sum`, keeps `unknownVariable`, as the compiler's "implicit
+  declaration" has no class. `None = zz` and
+  `__is_run_in_comptime_interpreter = zz` type the value first, as the pin
+  does, so they are `unknownVariable`; `None += zz` is `immutablePlace`.
   A struct or a function of the program, whatever its name, is
   `immutablePlace` when it is the target of an assignment (#431), as is a
   subscript of a prelude name, `len[0] = 5`: an index
   expression's own error comes first, then `immutablePlace` before the
-  index's misfit and before the value. A field of such a declaration,
+  index's misfit and before the value; a subscript of a prelude value
+  whose type has none, such as `None[0] = 5`, is `notAList` first. A field of such a declaration,
   `len.x = 5` or `P.x = 5`, keeps `unknownVariable`, where the pin's
-  messages have no class. Any other use of a function's name as a value
+  messages have no class; for a type or a trait of the prelude, `Int.x =
+  5`, the pin says `unknownAttribute` (#891). Any other use of a function's name as a value
   exits 3 (#409), as does a subscript of one, `f[0] = 1`, where the pin
   says `immutablePlace`.
 - A struct variable declared without a value may be built field by field

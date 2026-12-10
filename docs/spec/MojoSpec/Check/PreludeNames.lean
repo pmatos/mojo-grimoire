@@ -31,29 +31,59 @@ of a parameter. Each is a name of the prelude, which an assignment may not
 change.
 :::
 
+:::readable MojoGrimoire.Check.preludeNonTraits
+*Definition: names in scope that are not traits.* Besides its traits, every
+program has in scope the types, aliases, functions and values of the
+standard library's prelude, such as `Int8`, `SIMD`, `String`, `None`,
+`len`, `sort` and `open`, the package `std`, and the names that Mojo
+itself defines, `__mlir_attr`, `__mlir_deferred_attr`,
+`__mlir_deferred_type`, `__mlir_op`, `__mlir_type` and
+`__is_run_in_comptime_interpreter`: 138 names in all, each listed here. An
+assignment without `var` to any of them, or an augmented one, is "expression
+must be mutable". `List` and `deinit` are such names too, but `List` reads
+as a type and `deinit` as a keyword, so an assignment to either is outside
+the subset.
+:::
+
 :::readable MojoGrimoire.Check.preludeNames
 *Definition: names of the prelude.* An assignment without `var` whose
-target is a name of the standard library's prelude, with no variable in
-scope of that name, assigns the library's declaration, which may not
-change: Mojo reports "expression must be mutable". The names are those the
-model knows, the functions `len`, `print` and `range` and the types `Int`,
-`Bool`, `None`, `NoneType` and `Array`; the functions `abs`, `min`, `max`
-and `pow`; `StringLiteral`; the types and functions `Dict`, `Optional`,
-`Float64`, `UInt`, `Tuple`, `Span`, `Error`, `Some`, `ord`, `chr`, `hash`,
-`swap`, `repr`, `reversed`, `enumerate`, `zip` and `input`; and every trait
-of the prelude, `preludeTraits`, so that `Sized = 1` and `Writer += 1` may
-not change their trait either. The names `Set`, `Stringable`, `isinstance`
-and `sum` are not prelude declarations, so their assignments keep
-`unknownVariable`, as does `String`, which is outside the subset. A struct
-or a function of the program of that name hides it, and an assignment to
-that declaration is `immutablePlace` as well. `List` reads as a type, so
-`List = e` is outside the subset.
-A name of no declaration is Mojo's "implicit declaration", which has no
-class.
+target is a name of the prelude, with no variable in scope of that name,
+assigns the library's declaration, which may not change: Mojo reports
+"expression must be mutable". The names are those that are not traits,
+`preludeNonTraits`, and the traits, `preludeTraits`, so that `Int8 = 1`,
+`sort += 1` and `Sized = 1` may not change their declaration. A struct or a
+function of the program of that name hides it, and an assignment to that
+declaration is `immutablePlace` as well. A name of no declaration, such as
+`Set` or `sum`, is Mojo's "implicit declaration", which has no class.
+:::
+
+:::readable MojoGrimoire.Check.unsubscriptablePreludeNames
+*Definition: values of the prelude with no subscript.* `None`,
+`__is_run_in_comptime_interpreter`, a `Bool`, the origins
+`ImmStaticOrigin`, `ImmUnsafeAnyOrigin`, `ImmUntrackedOrigin`,
+`ImmutAnyOrigin`, `MutAnyOrigin`, `MutUnsafeAnyOrigin` and
+`MutUntrackedOrigin`, and the package `std` are values whose type has
+neither `__getitem__` nor `__setitem__`. An assignment to a subscript of
+one, such as `None[0] = 1`, is `notAList`, before the subscript's indices
+and the value.
+:::
+
+:::readable MojoGrimoire.Check.valueFirstPreludeNames
+*Definition: names of the prelude whose value comes first.* `None` and
+`__is_run_in_comptime_interpreter` are the names of the prelude whose
+assignment types its value before it reports that the name may not change:
+`None = zz` is `unknownVariable`, where `len = zz` is `immutablePlace`. An
+augmented assignment, `None += zz`, reports the name first.
 :::
 
 ```pins
 MojoGrimoire.Check.preludeTraits 2216918239336658858
 
-MojoGrimoire.Check.preludeNames 9189027759843640205
+MojoGrimoire.Check.preludeNames 15789160787038729116
+
+MojoGrimoire.Check.preludeNonTraits 3515732720049493764
+
+MojoGrimoire.Check.unsubscriptablePreludeNames 14244868146337956634
+
+MojoGrimoire.Check.valueFirstPreludeNames 8240892704630861092
 ```
