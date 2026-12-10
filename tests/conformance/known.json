@@ -57,6 +57,15 @@
     "structs/operator_method_bool_getter_index_order": "D-0011",
     "structs/operator_method_bool_getter_temporary": "D-0011",
     "structs/operator_method_bool_getter_twice": "D-0011",
-    "order/assign_index_drop_mutvalue": "D-0002"
+    "order/assign_index_drop_mutvalue": "D-0002",
+    "ownership/assign_field_moved_before_nested_loops": "D-0021",
+    "ownership/assign_field_moved_before_nested_loops_print": "D-0021",
+    "ownership/assign_field_moved_before_nested_loops_three": "D-0021",
+    "ownership/assign_field_moved_before_nested_loops_unread": "D-0021",
+    "structs/deinit_field_read_in_loop": "D-0022",
+    "structs/deinit_field_inner_read_in_loop": "D-0022",
+    "structs/deinit_field_read_in_loop_test": "D-0022",
+    "structs/deinit_field_list_read_in_loop": "D-0022",
+    "structs/deinit_method_field_read_in_loop": "D-0022"
   }
 }
