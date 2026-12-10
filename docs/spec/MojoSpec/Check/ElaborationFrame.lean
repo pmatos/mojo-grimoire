@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Checker state after a destruction" =>
 
-:::moduleDocs (fingerprint := "7568968890342042739")
+:::moduleDocs (fingerprint := "17059927583455012883")
 :::
 
 :::readable MojoGrimoire.Check.ElaborationFrame.movedPart MojoGrimoire.Check.ElaborationFrame.mayEndPart MojoGrimoire.Check.ElaborationFrame.move_visible MojoGrimoire.Check.ElaborationFrame.drop_visible (fingerprint := "14190421820140692173")
@@ -38,6 +38,6 @@ Every owned slot collected from an ordinary function’s parameters and local de
 Let an ordinary variable be live after a source expression, with every owned place at that root represented by the whole variable. Every successful cleanup taken from the schedule of the explicit expression preserves its complete visible variable record. This holds for any selected part of the schedule, including cleanup deferred until a getter runs. The condition on owned places holds for every ordinary function and distinguishes receiver fields in destructors.
 :::
 
-:::readable MojoGrimoire.Check.ElaborationFrame.stmt_drop MojoGrimoire.Check.ElaborationFrame.drops_keeps MojoGrimoire.Check.ElaborationFrame.entryDrops_keeps (fingerprint := "16340928247445469460")
+:::readable MojoGrimoire.Check.ElaborationFrame.stmt_drop MojoGrimoire.Check.ElaborationFrame.drops_map_keeps MojoGrimoire.Check.ElaborationFrame.drops_keeps MojoGrimoire.Check.ElaborationFrame.entryDrops_keeps (fingerprint := "17194393467717392764")
 Block validation clears its operand history and validates each inserted destruction in sequence. For an ordinary function, every variable that is live on entry to the explicit body retains its original binding through successful validation of the function’s destruction preamble.
 :::
