@@ -20,14 +20,13 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 variable {prog : Program}
 
 /-- An expression statement that is neither a place nor `p^` keeps the
-scope and the expression's scalar writes, when evaluating and discarding
-the expression returns a value of its type and only makes those writes. -/
-theorem execExprStmt {prog : Program} {e refs env m fuel t}
+scope and the postcondition of its value evaluation, because destroying
+that result changes no cell. -/
+theorem execExprStmt {prog : Program} {e refs env m fuel t} {P : Array Value → Prop}
     (place : ∀ p, e ≠ .place p) (transfer : ∀ p, e ≠ .transfer p)
     (evaluated : ∀ k < fuel, Executes (evalResult prog k env e true) m
-      (fun r store => Returns t r ∧ Overwrites env m.store store)) :
-    Executes (execStmt prog fuel refs env (.expr e)) m
-      (fun env' store => env' = env ∧ Overwrites env m.store store) := by
+      (fun r store => Returns t r ∧ P store)) :
+    Executes (execStmt prog fuel refs env (.expr e)) m (fun env' store => env' = env ∧ P store) := by
   cases fuel with
   | zero => exact Executes.out _ _
   | succ n =>

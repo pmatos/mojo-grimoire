@@ -295,8 +295,8 @@ theorem structStmt_ops (prog : Program) (L : List Name) (P : List (Name × Ty)) 
   | .pass, _ | .ret none, _ => rfl
   | .expr (.call f args), h => by
     simp only [structStmt, Bool.and_eq_true] at h
-    simp only [opStmt, Bool.and_eq_true]
-    exact fieldExpr_operand h.1 h.2
+    simp only [opStmt, Bool.or_eq_true, Bool.and_eq_true]
+    exact .inl (fieldExpr_operand h.1 h.2)
   | .ret (some e), h => by
     simp only [structStmt, Bool.and_eq_true] at h
     simp only [opStmt, Bool.and_eq_true]
@@ -310,6 +310,8 @@ theorem structStmt_ops (prog : Program) (L : List Name) (P : List (Name × Ty)) 
       obtain ⟨u, es, rfl, rfl, elem, scalar, -⟩ := listInit_parts h.2.1.1
       have fields := List.all_eq_true.mp h.2.2
       have avoid := avoids_list (by simpa using h.2.1.2)
+      apply Bool.or_eq_true_iff.mpr
+      left
       simp only [opListInit, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, List.all_eq_true]
       exact ⟨⟨elem, trivial⟩, fun e mem => fieldExpr_operand (fields e mem) (avoid e mem)⟩
     · simp only [list, Bool.false_eq_true, ite_false, Bool.and_eq_true] at h ⊢
@@ -318,11 +320,11 @@ theorem structStmt_ops (prog : Program) (L : List Name) (P : List (Name × Ty)) 
       | none => rfl
       | some e =>
         simp only [Option.all_some, Bool.and_eq_true] at h ⊢
-        exact fieldExpr_operand h.2.2.1 h.2.2.2
+        exact Bool.or_eq_true_iff.mpr (.inl (Bool.and_eq_true_iff.mpr (fieldExpr_operand h.2.2.1 h.2.2.2)))
   | .assign (.var x) e, h => by
     simp only [structStmt, Bool.and_eq_true] at h
     simp only [opStmt, Bool.and_eq_true]
-    exact ⟨⟨h.1.1, (fieldExpr_operand h.1.2 h.2).1⟩, (fieldExpr_operand h.1.2 h.2).2⟩
+    exact ⟨h.1.1, Bool.or_eq_true_iff.mpr (.inl (Bool.and_eq_true_iff.mpr (fieldExpr_operand h.1.2 h.2)))⟩
   | .print args, h => by
     simp only [structStmt, List.all_eq_true, Bool.and_eq_true] at h
     simp only [opStmt, List.all_eq_true, Bool.and_eq_true]
