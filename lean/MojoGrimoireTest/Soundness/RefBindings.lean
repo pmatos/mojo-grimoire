@@ -5,10 +5,12 @@ import MojoGrimoireTest.Soundness.Fragments
 
 /-! `ref` bindings in the shared grammar. A function may bind a reference
 to a scalar local, to a `mut` parameter or to another reference, in any
-block, whether or not the variable holds a value yet; it reads and writes
-no reference yet. A reference to an `Int` passed by value has no memory
-origin, and both the reference compiler and the checker reject it. The
-expected outputs are those of the reference compiler. -/
+block, whether or not the variable holds a value yet, and read through it
+(`MojoGrimoireTest.Soundness.RefReads`); it writes no reference yet. A
+reference to an `Int` passed by value has no memory origin, and both the
+reference compiler and the checker reject it. A reference to a list is
+outside the grammar. The expected outputs are those of the reference
+compiler. -/
 
 namespace MojoGrimoireTest.Soundness.RefBindings
 
@@ -46,7 +48,7 @@ private def readThrough : String :=
   "def main():\n    var x: Int = 1\n    ref r = x\n    print(r)\n"
 
 #guard (parse readThrough).toOption.any fun p =>
-  !decide (OpFunctions p) && (checkProgram p matches .ok ()) && MojoGrimoire.Interp.run p 1000 == .finished ["1"]
+  covered p && MojoGrimoire.Interp.run p 1000 == .finished ["1"]
 
 private def listReference : String :=
   "def main():\n    var xs: List[Int] = [1, 2]\n    ref r = xs\n    print(len(xs))\n"

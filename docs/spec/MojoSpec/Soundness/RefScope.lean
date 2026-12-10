@@ -10,10 +10,10 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-Leaving a scope drops the variables declared in it, which are the newest. A reference that stays must not lose its origins. It never does, because the origins of a reference start from variables declared before it. So the agreement between the references of validation and those of execution still holds in the outer scope.
+Leaving a scope drops the variables declared in it, which are the newest. A reference that stays must not lose its origins. It never does, because the origins of a reference start from variables declared before it. So the agreement between the references of validation and those of execution still holds in the outer scope. A reference into a whole variable also has that variable's type.
 
 :::readable MojoGrimoire.Soundness.PositionalRooted
-*Definition: origins declared before their references.* The variables of validation are listed from the newest to the oldest. They satisfy the positional condition when each origin of each reference starts from a variable declared before that reference, and that variable is no reference. The list of no variables satisfies it. A list with a new variable satisfies it when the older variables do and each origin of the new variable, if it is a reference, starts from one of them that is no reference.
+*Definition: origins declared before their references.* The variables of validation are listed from the newest to the oldest. They satisfy the positional condition when each origin of each reference starts from a variable declared before that reference, and that variable is no reference. A reference whose only origin is a whole variable, and which may point into no temporary, has the type of that variable. The list of no variables satisfies it. A list with a new variable satisfies it when the older variables do and each origin of the new variable, if it is a reference, starts from one of them that is no reference; when that origin is one of them as a whole, it has the new variable's type.
 :::
 
 :::readable MojoGrimoire.Soundness.PositionalRooted.start MojoGrimoire.Soundness.PositionalRooted.aligned
@@ -22,6 +22,10 @@ Where no variable is a reference, as at the start of a function, the positional 
 
 :::readable MojoGrimoire.Soundness.PositionalRooted.drop MojoGrimoire.Soundness.PositionalRooted.rooted
 Dropping the newest variables keeps the positional condition. When the names of the variables are distinct, the condition gives that each origin starts from a variable in scope that is no reference.
+:::
+
+:::readable MojoGrimoire.Soundness.PositionalRooted.rootTy
+When the names of the variables are distinct, a reference whose only origin is a whole variable, and which may point into no temporary, has the type of the variable that its origin names.
 :::
 
 :::readable MojoGrimoire.Soundness.find_kept_scope
@@ -33,7 +37,7 @@ When the names of the variables are distinct, a name that is found after the new
 :::
 
 ```pins
-MojoGrimoire.Soundness.PositionalRooted 3271819609435767860
+MojoGrimoire.Soundness.PositionalRooted 2267567150354725493
 
 MojoGrimoire.Soundness.PositionalRooted.start 981303105653569561
 
@@ -42,6 +46,8 @@ MojoGrimoire.Soundness.PositionalRooted.aligned 16236546622395170973
 MojoGrimoire.Soundness.PositionalRooted.drop 16270678131812229865
 
 MojoGrimoire.Soundness.PositionalRooted.rooted 2423204070396649636
+
+MojoGrimoire.Soundness.PositionalRooted.rootTy 13074976143425032835
 
 MojoGrimoire.Soundness.find_kept_scope 8704992770574697173
 
