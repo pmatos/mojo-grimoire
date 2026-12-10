@@ -54,7 +54,7 @@ else in validation. A struct that declares no
 destroys its fields, the last first.
 :::
 
-:::readable MojoGrimoire.Check.instantiate MojoGrimoire.Check.checkInstBodies MojoGrimoire.Check.checkInst MojoGrimoire.Check.checkTiers MojoGrimoire.Check.checkProgramAs MojoGrimoire.Check.checkWithBodies MojoGrimoire.Check.indexCallIn MojoGrimoire.Check.indexCallsIn MojoGrimoire.Check.indexCallAt MojoGrimoire.Check.indexCallStmt MojoGrimoire.Check.indexCallBlock MojoGrimoire.Check.indexedCalls MojoGrimoire.Check.checkProgram
+:::readable MojoGrimoire.Check.instantiate MojoGrimoire.Check.checkInstBodies MojoGrimoire.Check.checkInst MojoGrimoire.Check.checkTiers MojoGrimoire.Check.checkProgramAs MojoGrimoire.Check.checkWithBodies MojoGrimoire.Check.checkProgram
 *Rule: instantiation.* A body is instantiated once. Its own errors come
 first, in the order of the body: a literal of $`\mathsf{Int}`s of the
 wrong length, and a constant index out of an array's or an
@@ -65,18 +65,8 @@ The instantiation starts from `main`, and then takes the bodies that
 program is checked in the type phase, then the flow phase, then the
 instantiation phase, and rejected with the first error found.
 
-Both passes use the same input terms and their explicit bodies for instantiation.
-It is checked twice (`checkProgramAs`). The first pass leaves a temporary
-origin argument in a place's index out of the origins, as anywhere else, so that a rejected program gets Mojo's first error. A
-program that the first pass accepts is checked again, in a strict pass that
-rejects every such argument. Index temporaries in accepted programs live
-until the index reads them, which Appendix A lists as a divergence. The
-second pass runs only
-when an index of some body holds a call of a function or a method
-(`indexedCalls`): elsewhere the two passes cannot differ, and a program
-pays for one.
-
-Between the two, a program that the first pass accepts and that holds a
+A temporary origin argument in a place's index is named and dies when
+the index is read. A program that the tiers accept and that holds a
 constant test that makes code dead, or an integer literal expression
 that Mojo and execution compute differently
 (`programFolds`), is rejected at its first test of an
@@ -123,19 +113,7 @@ MojoGrimoire.Check.checkTiers 8694061185049179394
 
 MojoGrimoire.Check.checkProgramAs 7978008614184111697
 
-MojoGrimoire.Check.checkWithBodies 12674639523678012544
-
-MojoGrimoire.Check.indexCallIn 5667388514436918478
-
-MojoGrimoire.Check.indexCallsIn 12714943142352229142
-
-MojoGrimoire.Check.indexCallAt 3437543975711616472
-
-MojoGrimoire.Check.indexCallStmt 2424493558408825229
-
-MojoGrimoire.Check.indexCallBlock 18228664898959407716
-
-MojoGrimoire.Check.indexedCalls 4386909440855544670
+MojoGrimoire.Check.checkWithBodies 3151227876244607510
 
 MojoGrimoire.Check.checkProgram 6497014305638464191
 

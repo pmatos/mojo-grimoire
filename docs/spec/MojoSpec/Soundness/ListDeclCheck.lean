@@ -27,5 +27,5 @@ MojoGrimoire.Soundness.literalElemLocs_scalar 9631910351951185771
 
 MojoGrimoire.Soundness.checkedListLiteral 2396187807778308017
 
-MojoGrimoire.Soundness.checkedListDecl 17115859004372464103
+MojoGrimoire.Soundness.checkedListDecl 2416371778041262318
 ```

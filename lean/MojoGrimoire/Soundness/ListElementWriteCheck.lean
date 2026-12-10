@@ -98,7 +98,7 @@ theorem checkedListElementAssignPresent {prog : Program} {fd : FunDecl} {s s' : 
     s' = {s with changes := s'.changes} ∧
       ScalarTypedAs prog (Strict s) s.vars i .int ∧ ScalarTypedAs prog (Strict s) s.vars e u ∧
       (Strict s → initialized v.uninit [] = true) := by
-  have checkedIndex : ∀ ref, CheckReads (checkExprAs prog ref i) (TypeCleanup.indexStateOf s)
+  have checkedIndex : ∀ ref, CheckReads (checkExprAs prog ref i) s
       (ScalarTypedAs prog (Strict s) s.vars i) :=
     checkedScalarExpr ⟨mode.phase, mode.quiet⟩ fragment locals.noTemps locals.access index indexUses
   have noList : ∀ t es, i ≠ .list t es := by intro _ _ eq; subst i; simp [opExpr] at index
