@@ -121,9 +121,9 @@ MojoGrimoire.Parse.inferCond 2481168706452734523
 
 MojoGrimoire.Parse.inferTarget 611163056951022123
 
-MojoGrimoire.Parse.inferStmt 1598416191396320804
+MojoGrimoire.Parse.inferStmt 4828072895512802494
 
-MojoGrimoire.Parse.inferBlock 9715707520524945109
+MojoGrimoire.Parse.inferBlock 16471971681146088750
 
 MojoGrimoire.Parse.inferFun 9686934498696669093
 

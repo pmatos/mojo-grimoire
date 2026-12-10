@@ -103,9 +103,9 @@ MojoGrimoire.Check.stmtDrops 16421370540506961210
 
 MojoGrimoire.Check.keptDrops 16195951415787045623
 
-MojoGrimoire.Check.withDropStmt 14173012127839782609
+MojoGrimoire.Check.withDropStmt 17526909929033878082
 
-MojoGrimoire.Check.withDropStmts 434285499357248359
+MojoGrimoire.Check.withDropStmts 8462188809995181205
 
 MojoGrimoire.Check.instantiationView 1116543903147407319
 
@@ -125,15 +125,15 @@ MojoGrimoire.Check.checkProgramAs 7978008614184111697
 
 MojoGrimoire.Check.checkWithBodies 12674639523678012544
 
-MojoGrimoire.Check.indexCallIn 12204405348633105421
+MojoGrimoire.Check.indexCallIn 5667388514436918478
 
-MojoGrimoire.Check.indexCallsIn 15915357414161313173
+MojoGrimoire.Check.indexCallsIn 12714943142352229142
 
-MojoGrimoire.Check.indexCallAt 12740810657612185834
+MojoGrimoire.Check.indexCallAt 3437543975711616472
 
-MojoGrimoire.Check.indexCallStmt 7292480817976757442
+MojoGrimoire.Check.indexCallStmt 2424493558408825229
 
-MojoGrimoire.Check.indexCallBlock 17672669944425279035
+MojoGrimoire.Check.indexCallBlock 18228664898959407716
 
 MojoGrimoire.Check.indexedCalls 4386909440855544670
 

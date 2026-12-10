@@ -60,13 +60,13 @@ MojoGrimoire.Soundness.run_of_accepted 3561800294624949411
 
 MojoGrimoire.Soundness.SoundOn.run 12093366696089007864
 
-MojoGrimoire.Soundness.scalarExpr 16465922418264925635
+MojoGrimoire.Soundness.scalarExpr 10862658490840845017
 
-MojoGrimoire.Soundness.scalarArgs 17589647833028811154
+MojoGrimoire.Soundness.scalarArgs 10886802607238931087
 
-MojoGrimoire.Soundness.scalarStmt 12091663686957384568
+MojoGrimoire.Soundness.scalarStmt 10100704707966129226
 
-MojoGrimoire.Soundness.scalarBlock 18193359031514775587
+MojoGrimoire.Soundness.scalarBlock 14969999340698996641
 
 MojoGrimoire.Soundness.ScalarMain 5729158208034963831
 
@@ -80,13 +80,13 @@ MojoGrimoire.Soundness.scalarFun 12491432081278672399
 
 MojoGrimoire.Soundness.structFree 11483733773697222081
 
-MojoGrimoire.Soundness.callsFree 10832879260873046147
+MojoGrimoire.Soundness.callsFree 3384070163997730685
 
-MojoGrimoire.Soundness.callsFreeArgs 5931845281807045578
+MojoGrimoire.Soundness.callsFreeArgs 7878974847493728144
 
-MojoGrimoire.Soundness.stmtFree 1821402503343683838
+MojoGrimoire.Soundness.stmtFree 7409526379660147685
 
-MojoGrimoire.Soundness.blockFree 968485773824949101
+MojoGrimoire.Soundness.blockFree 14292079908374569789
 
 MojoGrimoire.Soundness.ScalarFunctions 17744993933507508101
 

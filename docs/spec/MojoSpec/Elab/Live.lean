@@ -197,19 +197,19 @@ MojoGrimoire.Elab.Slots.isSlot 9762993105827459852
 
 MojoGrimoire.Elab.diff 9653185907753345644
 
-MojoGrimoire.Elab.indexUses 4517487327781981256
+MojoGrimoire.Elab.indexUses 14464343417301852765
 
-MojoGrimoire.Elab.uses 17564177023701465774
+MojoGrimoire.Elab.uses 8094126782108446084
 
-MojoGrimoire.Elab.usesList 16112673537691460534
+MojoGrimoire.Elab.usesList 10891754574931790188
 
 MojoGrimoire.Elab.bindUses 2665625357283167084
 
-MojoGrimoire.Elab.indexMoves 13643725331549851245
+MojoGrimoire.Elab.indexMoves 8020394174768012468
 
-MojoGrimoire.Elab.moves 1719030203175876251
+MojoGrimoire.Elab.moves 8104084510175613443
 
-MojoGrimoire.Elab.movesList 2012044237027815713
+MojoGrimoire.Elab.movesList 6130378211936987759
 
 MojoGrimoire.Elab.usesOpt 8395889635373146699
 
@@ -231,9 +231,9 @@ MojoGrimoire.Elab.drops 11491408302026872188
 
 MojoGrimoire.Elab.paramSlots 5809128010274488444
 
-MojoGrimoire.Elab.declared 9882402170338847908
+MojoGrimoire.Elab.declared 16128982695925090067
 
-MojoGrimoire.Elab.declaredBlock 5222100513984947307
+MojoGrimoire.Elab.declaredBlock 14465889959325508622
 
 MojoGrimoire.Elab.Slots.defines 12397241303956198711
 
@@ -257,7 +257,7 @@ MojoGrimoire.Elab.slotPlace 1581089977227036838
 
 MojoGrimoire.Elab.underAny 10749958326494187204
 
-MojoGrimoire.Elab.mustWrite 17913113851926001647
+MojoGrimoire.Elab.mustWrite 14938745961813638291
 
 MojoGrimoire.Elab.retained 4553045776380640222
 
