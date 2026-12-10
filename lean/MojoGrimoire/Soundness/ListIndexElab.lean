@@ -25,6 +25,7 @@ theorem elabPlace_index (ctx : Ctx) (owned : ctx.owned = []) {p : Place} {i : Ex
     (index : ∀ after, (elabExpr ctx true i after).out = i) (after : List Place) (defer : Bool) :
     elabPlace ctx (.index p i) after defer = (.index p i, []) := by
   have same : { ctx with owned := [] } = ctx := by rw [← owned]
-  simp [elabPlace, indexExpr, indexEarly, withDropsOf, owned, temps, MojoGrimoire.Check.union, same, index, diff, base]
+  simp [elabPlace, indexExpr, indexEarly, withDropsOf, owned, temps, MojoGrimoire.Check.union, same,
+    index, diff, base, outerOnly]
 
 end MojoGrimoire.Soundness

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Blocks: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5826293363434665796")
+:::moduleDocs (fingerprint := "6525597242915229748")
 :::
 
 The checking of blocks: the statements of a block in order, the conditions
@@ -22,7 +22,7 @@ starts from the states its parameters enter in (`paramState`, `bodyStates`),
 including the receiver of a method that declares its `self` `out` outside
 `__init__`, which has type `None`.
 
-:::readable MojoGrimoire.Check.checkCond MojoGrimoire.Check.checkStmt MojoGrimoire.Check.checkScope MojoGrimoire.Check.checkBlock MojoGrimoire.Check.checkStmt_expr (fingerprint := "12912420845031534637")
+:::readable MojoGrimoire.Check.checkCond MojoGrimoire.Check.checkStmt MojoGrimoire.Check.checkScope MojoGrimoire.Check.checkBlock MojoGrimoire.Check.checkBlock_cons MojoGrimoire.Check.checkBlock_nil MojoGrimoire.Check.checkStmt_expr (fingerprint := "16162344025715964381")
 *Rule: blocks.* A statement that holds no block, including a standalone
 expression, is checked by the rule of statements. A condition needs a $`\mathsf{Bool}`: inference
 makes one of an $`\mathsf{Int}` or a list its test $`\mathsf{truth}\ c`
@@ -46,7 +46,8 @@ program that holds a constant test that makes code dead
   state after the first check of the condition.
 
 A block checks its statements in order, and the changes recorded for
-operands start afresh with each statement. What the instantiation phase records in a
+operands start afresh with each statement: its empty case succeeds and
+leaves the state, and its head checks after that reset, then its tail. What the instantiation phase records in a
 branch or a loop's body is kept after it, in the order of the text.
 :::
 

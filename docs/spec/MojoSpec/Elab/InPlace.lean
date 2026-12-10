@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Values built in place: readable blocks" =>
 
-:::moduleDocs (fingerprint := "9046233790030256859")
+:::moduleDocs (fingerprint := "7599615420859444946")
 :::
 
 An assignment of an element, $`l[i] = e`, or through a reference bound with
@@ -21,7 +21,7 @@ An assignment of an element, $`l[i] = e`, or through a reference bound with
 operation that reads it also reads a place that overlaps that place, or one
 that holds it.
 
-:::readable MojoGrimoire.Elab.borrowOf MojoGrimoire.Elab.borrowArgs MojoGrimoire.Elab.byRefPlaces MojoGrimoire.Elab.buildPlaces MojoGrimoire.Elab.addPre MojoGrimoire.Elab.replacePlaces MojoGrimoire.Elab.buildInPlace (fingerprint := "14386786515834779919")
+:::readable MojoGrimoire.Elab.borrowOf MojoGrimoire.Elab.borrowArgs MojoGrimoire.Elab.byRefPlaces MojoGrimoire.Elab.buildPlaces MojoGrimoire.Elab.addPre MojoGrimoire.Elab.replacePlaces MojoGrimoire.Elab.buildInPlace (fingerprint := "12661281252466380966")
 *Definition: values built in place.* Mojo builds the value of a call or
 of a copy in the place it is assigned to. For an element, $`l[i] = e`, and
 through a reference bound with `ref`, $`r = e`, when $`e` builds a dropped

@@ -278,30 +278,36 @@ def Kept (s out : State) : Prop :=
   Aligned s.vars out.vars ∧ out = {s with vars := out.vars, changes := out.changes}
 
 /-- In a quiet state outside instantiation, a block of strict and
+conditional releases of legal places, already selected, keeps the shape of
+every binding. -/
+theorem drop_map (p : Program) (sig : FunDecl) (conditional : Place → Bool) (ps : List Place) (s : State)
+    (quiet : Silent s) (phase : s.phase ≠ .inst) (legal : ∀ q ∈ ps, Legal p s q) :
+    ∃ out, Kept s out ∧
+      (checkBlock p sig (ps.map fun q => if conditional q then .dropIfPresent q else .drop q)).run s = .ok ((),out) := by
+  induction ps generalizing s with
+  | nil => exact ⟨s,⟨Aligned.refl _,rfl⟩,by simp only [List.map_nil,checkBlock_nil]; rfl⟩
+  | cons q rest ih =>
+    let cleared := {s with changes := []}
+    have fresh : Extends s cleared := fun _ v seen => ⟨v,seen,rfl,rfl⟩
+    obtain ⟨mid,frame,ran⟩ := same_drop p q (conditional q) cleared quiet phase
+      ((legal q List.mem_cons_self).extends fresh)
+    obtain ⟨out,rest',tail⟩ := ih mid (frame.silent quiet) (frame.phase phase)
+      (fun a h => (legal a (List.mem_cons_of_mem _ h)).extends (fresh.trans frame.fwd))
+    refine ⟨out,⟨frame.1.trans rest'.1,?_⟩,?_⟩
+    · rw [rest'.2,frame.2]
+    · simp only [List.map_cons,checkBlock_cons,stmt_drop]
+      have clear : (modify fun st : State => {st with changes := []} : CheckM PUnit).run s = .ok ((),cleared) := rfl
+      rw [bind_value clear,bind_value ran]
+      exact tail
+
+/-- In a quiet state outside instantiation, a block of strict and
 conditional releases of legal places keeps the shape of every binding. -/
 theorem drop_block (p : Program) (sig : FunDecl) (owned ds : List Place) (conditional : Place → Bool) (s : State)
     (quiet : Silent s) (phase : s.phase ≠ .inst) (legal : ∀ q ∈ owned, ds.contains q = true → Legal p s q) :
     ∃ out, Kept s out ∧ (checkBlock p sig (drops owned ds conditional)).run s = .ok ((),out) := by
-  induction owned generalizing s with
-  | nil => exact ⟨s,⟨Aligned.refl _,rfl⟩,by simp only [drops,List.filter_nil,List.map_nil,checkBlock]; rfl⟩
-  | cons q rest ih =>
-    cases due : ds.contains q with
-    | false =>
-      have skip : drops (q :: rest) ds conditional = drops rest ds conditional := by simp [drops,due]
-      rw [skip]
-      exact ih s quiet phase (fun a h => legal a (List.mem_cons_of_mem _ h))
-    | true =>
-      let cleared := {s with changes := []}
-      have fresh : Extends s cleared := fun _ v seen => ⟨v,seen,rfl,rfl⟩
-      obtain ⟨mid,frame,ran⟩ := same_drop p q (conditional q) cleared quiet phase
-        ((legal q List.mem_cons_self due).extends fresh)
-      obtain ⟨out,rest',tail⟩ := ih mid (frame.silent quiet) (frame.phase phase)
-        (fun a h d => (legal a (List.mem_cons_of_mem _ h) d).extends (fresh.trans frame.fwd))
-      refine ⟨out,⟨frame.1.trans rest'.1,?_⟩,?_⟩
-      · rw [rest'.2,frame.2]
-      · simp only [drops,List.filter_cons,due,ite_true,List.map_cons,checkBlock,stmt_drop]
-        have clear : (modify fun st : State => {st with changes := []} : CheckM PUnit).run s = .ok ((),cleared) := rfl
-        rw [bind_value clear,bind_value ran]
-        exact tail
+  unfold drops
+  exact drop_map p sig conditional _ s quiet phase fun q hq =>
+    legal q (List.mem_filter.mp (mem_of_mem_outerOnly hq)).1
+      (List.mem_filter.mp (mem_of_mem_outerOnly hq)).2
 
 end MojoGrimoire.Check.TypeCleanup
