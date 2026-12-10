@@ -114,7 +114,7 @@ element of an $`\mathsf{Int}` is a step of its own, since it is no
 location.
 :::
 
-:::readable MojoGrimoire.Check.Path MojoGrimoire.Check.VarState MojoGrimoire.Check.Phase MojoGrimoire.Check.State MojoGrimoire.Check.CheckM MojoGrimoire.Check.Stage MojoGrimoire.Check.flowCheckAt MojoGrimoire.Check.flowCheck MojoGrimoire.Check.flowThrowAt MojoGrimoire.Check.flowThrow MojoGrimoire.Check.InstEvent MojoGrimoire.Check.restoreKeeping MojoGrimoire.Check.inTypePhase MojoGrimoire.Check.inIndex MojoGrimoire.Check.instCheck MojoGrimoire.Check.instThrow MojoGrimoire.Check.instRecord
+:::readable MojoGrimoire.Check.Path MojoGrimoire.Check.VarState MojoGrimoire.Check.Phase MojoGrimoire.Check.State MojoGrimoire.Check.CheckM MojoGrimoire.Check.Stage MojoGrimoire.Check.flowCheckAt MojoGrimoire.Check.flowCheck MojoGrimoire.Check.flowThrowAt MojoGrimoire.Check.flowThrow MojoGrimoire.Check.InstEvent MojoGrimoire.Check.restoreKeeping MojoGrimoire.Check.inTypePhase MojoGrimoire.Check.instCheck MojoGrimoire.Check.instThrow MojoGrimoire.Check.instRecord
 Reachable paths must meet ownership rules. After a return, or after both branches return, later statements still require valid names and types.
 *Definition: validation's state.* A path $`\pi = f_1 \dots f_n` names a
 part of a variable: the empty path $`\epsilon` is the variable itself, and
@@ -141,7 +141,8 @@ before it reads is checked in the type phase, whatever the phase
 (`inTypePhase`), even under a check with every check on. Another flag leaves out the checks of
 implicit copies while a call's arguments are matched again before their
 copies (`copyChecks`), and another rejects every temporary origin
-argument (`strictOrigins`): in a place's index (`inIndex`), when validation's strict pass sets a flag (`strictIndices`). A last flag
+argument (`strictOrigins`); an accepted temporary is named and kept
+alive, a place's index among them. A last flag
 rejects the test of an $`\mathsf{Int}` or a list, in the check of a
 program that holds a constant test that makes code dead (`folds`). The flow phase checks a function up to a
 stage (`Stage`), in the order in which Mojo reports them: the
@@ -268,7 +269,7 @@ MojoGrimoire.Check.VarState 5423415296378895444
 
 MojoGrimoire.Check.Phase 14542947424897948214
 
-MojoGrimoire.Check.State 2555650869724496659
+MojoGrimoire.Check.State 14648460970847035713
 
 MojoGrimoire.Check.CheckM 15563031731104366237
 
@@ -284,17 +285,15 @@ MojoGrimoire.Check.flowThrow 8185863004467649543
 
 MojoGrimoire.Check.InstEvent 6456791325905002468
 
-MojoGrimoire.Check.restoreKeeping 12925524125210303888
+MojoGrimoire.Check.restoreKeeping 5491771751412242815
 
-MojoGrimoire.Check.inTypePhase 4387958798998112499
-
-MojoGrimoire.Check.inIndex 3417029271744069598
+MojoGrimoire.Check.inTypePhase 10988641035478360343
 
 MojoGrimoire.Check.instCheck 4199956552677207540
 
 MojoGrimoire.Check.instThrow 6350863323766318582
 
-MojoGrimoire.Check.instRecord 8628007453376997443
+MojoGrimoire.Check.instRecord 10495134958577395468
 
 MojoGrimoire.Check.splitPlace 8045017396450353270
 
@@ -330,7 +329,7 @@ MojoGrimoire.Check.findVar 5297501606184221531
 
 MojoGrimoire.Check.lookup 10260878475915114464
 
-MojoGrimoire.Check.setVar 15395261426041038873
+MojoGrimoire.Check.setVar 13591058601059184809
 
 MojoGrimoire.Check.setVar.go 1544094974719714913
 

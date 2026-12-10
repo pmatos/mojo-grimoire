@@ -37,7 +37,6 @@ theorem Preserves.copyLastIfList {α view : Type} {observe : State → view} (ba
   · exact check
 
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible apply Preserves.copyLastIfList)
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible apply SameVars.inIndex)
 
 theorem resultCopyLast_vars (e : Expr) (fit : Fit) (t : Ty) {check : Bool → CheckM Ty} {retry : CheckM Bool}
     (checked : ∀ r, SameVars (check r)) (retried : SameVars retry) :
@@ -61,7 +60,6 @@ theorem checkIndex_vars (prog : Program) (base : Option Ty) (i : Expr)
     (passed : ∀ fit callee prm load, SameVars (checkArg prog fit callee prm load i)) :
     SameVars (checkIndex prog base i) := by
   unfold checkIndex
-  apply SameVars.inIndex
   cases i <;> keep_steps
 
 /-- A binary operation keeps the variables when the checks of its

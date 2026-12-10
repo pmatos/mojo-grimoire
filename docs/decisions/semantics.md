@@ -88,9 +88,9 @@ call in a function body reaches
 ([structs.md](semantics-soundness/structs.md)). It is proved too for
 functions that also declare locals of type `List[Int]` and `List[Bool]`,
 each from a literal or `List[u]()`, and read them through `len`
-(`soundListFunctions`, the first step of #36,
-[list-locals.md](semantics-soundness/list-locals.md)), beside such
-structs. The literal's elements are evaluated left to right and read
+(`soundListFunctions`, [list-locals.md](semantics-soundness/list-locals.md)),
+or read and change their elements (`soundListFunctionsV2`), beside
+such structs. The literal's elements are evaluated left to right and read
 once every one is evaluated. Elaboration inserts nothing for these
 lists, which need no destruction. `soundStructFunctions` also covers
 read-only struct parameters, reads of their scalar fields and fieldwise

@@ -192,8 +192,9 @@ assignment of a list literal of scalar elements to a whole list local
 `xs.pop()` or `xs.pop(i)` as a statement or as the whole initializer or
 assigned value of a scalar variable (`opListPop`, `opListMutation`).
 `runOpFunctions` proves soundness for that grammar. The pinned
-`ListFunctions` predicate keeps its definition, and `ListFunctions.v2`
-is proved sound in the next step of #36 (`36-v2-sound`).
+`ListFunctions` predicate keeps its definition, and `soundListFunctionsV2`
+proves `ListFunctions.v2` sound through `runOpFunctions`
+([reading and changing list elements](list-elements.md)).
 
 The proof uses these facts:
 - `Overwrites`, which says what evaluating an operand may change, stays
