@@ -242,7 +242,8 @@ part 3. The elements of a literal argument keep the order of
 [the order inside declarations and literals](#the-order-inside-declarations-and-literals),
 and a failing element is typed again, so a chain of literal arguments
 still doubles at each level. A call of a method on a place that holds an
-index, whose reference is copied, is checked again by reference.
+index, whose reference is copied, is checked again by reference, so a
+chain such as `l[0].pick(l[0].pick(…p))` still doubles at each level.
 
 ## The order inside a place
 

@@ -20,7 +20,7 @@ the argument: the own expressions of the later arguments, and, for an
 implicit copy, their matches without copies. So every argument is checked
 once at each level of a nesting of calls, except the elements of a literal
 argument, and a call of a method on a place that holds an index, which may
-be checked again by reference.
+be checked again by reference at each level.
 
 :::readable MojoGrimoire.Check.deferredError MojoGrimoire.Check.deferMatch MojoGrimoire.Check.deferMatch?
 *Rule: a failed match waits.* When the match of an argument fails with an

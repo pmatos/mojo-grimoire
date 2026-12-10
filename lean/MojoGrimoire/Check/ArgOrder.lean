@@ -19,7 +19,8 @@ on its own, such as an index or an operand, or an element of a literal,
 has no arguments after it, and its match does not wait (`deferMatch?`).
 The elements of a literal argument are not yet checked once (#335 part 3),
 nor is a call of a method whose receiver holds an index, which is checked
-again by reference as `resultCopyLast` does.
+again by reference as `resultCopyLast` does, so a chain of them still
+doubles at each level.
 -/
 
 namespace MojoGrimoire.Check
