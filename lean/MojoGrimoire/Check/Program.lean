@@ -39,12 +39,9 @@ an origin, which the compiler finds as it resolves `f`, is reported only
 when none of those comes first (`checkOrigin`, #225). It is never so when
 one of those structs declares no destructor and has a field of arrays on
 a cycle that the fixed compiler rejects (`rejectedCycle`), which the
-compiler reports as it resolves the struct (`resolveStruct`), nor in a program
-that declares a struct named one of the names used while resolving signatures
-(`resolutionPreludeNames`). -/
+compiler reports as it resolves the struct (`resolveStruct`). -/
 def resolvesBefore (prog : Program) (f : Option Name × Name) : Bool :=
   let (funs, structs, methods) := resolvedBefore prog f
-  !prog.structs.any (fun sd => ("List" :: resolutionPreludeNames).contains sd.name) &&
   !structs.any (fun sd => !declaresDestructor sd &&
       sd.fields.any fun (_, t) => t matches .array .. && rejectedCycle prog sd.name t) &&
   funs.all (fun fd => ok do checkFunctionName fd; checkConventions fd.name fd.params; checkSignature prog fd; origin fd) &&

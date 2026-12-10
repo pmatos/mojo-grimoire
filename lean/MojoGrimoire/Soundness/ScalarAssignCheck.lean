@@ -27,28 +27,32 @@ theorem wholeHeld (us : List Path) : initialized (uninitialize us []) [] = false
     cases us <;> simp_all [initialized]
   · simp [initialized]
 
-theorem assignmentValue {L : List Name} {P : List (Name × Ty)} {prog : Program} {s : Check.State} {e : Expr} {x : Name} {v : VarState}
-    (found : s.vars.find? (·.name == x) = some v) (mode : ScalarMode s)
-    (fragment : OpFunctions prog) (locals : ScalarVars L P s.vars)
-    (h : opExpr prog P e = true) (avoid : opListUses prog L e = true) :
+/-- An assignment whose right-hand side is no contextual list literal
+checks that the value has the assigned place's type. A copy retry is
+used for diagnostics and cannot establish successful acceptance. -/
+theorem assignmentValueReads {prog : Program} {s : Check.State} {p : Place} {e : Expr} {u : Ty}
+    {Q : Ty → Prop}
+    (target : CheckReads (placeTy prog p) s (· = u))
+    (value : CheckReads (checkExpr prog e) s Q) :
     CheckReads (typedFirst (valueOwn prog e) <| copyLast do
       let t ← tryCatch (checkExpr prog e) fun err => do
         if err matches .implicitCopy _ && e matches .call .. | .method .. then
-          expect (← placeTy prog (.var x)) (← tryCatch (checkExprAs prog true e) fun _ => throw err)
+          expect (← placeTy prog p) (← tryCatch (checkExprAs prog true e) fun _ => throw err)
         throw err
-      expect (← placeTy prog (.var x)) t) s (fun _ => ScalarTypedAs prog (Strict s) s.vars e v.ty) := by
+      expect (← placeTy prog p) t) s (fun _ => Q u) := by
   apply CheckReads.typedFirst
   apply CheckReads.copyLast
-  apply CheckReads.bind (P := ScalarTypedAs prog (Strict s) s.vars e)
-  · apply CheckReads.catchAll (checkedScalarExpr mode fragment locals.noTemps locals.access h avoid false)
+  apply CheckReads.bind (P := Q)
+  · apply CheckReads.catchAll value
     intro err
     cases e <;> first
-      | (simp [opExpr] at h; done)
       | (simp only [Bool.and_false, Bool.false_eq_true, ↓reduceIte]; exact CheckReads.fail _)
       | (repeat' first | exact CheckReads.fail _ | (apply CheckReads.afterAny; intro _ _) | split)
-  · intro t typed c val last ok
-    rw [bindOk _ (typeOf_var (s := {s with changes := c}) found)] at ok
-    exact (expectSame .call v.ty _).weaken (fun _ same => same ▸ typed) c val last ok
+  · intro t typed
+    apply CheckReads.bind target
+    intro actual actualType
+    subst actual
+    exact (expectSame .call u t).weaken (fun _ same => same ▸ typed)
 
 /-- An assignment whose target is a variable in scope runs its remaining
 steps: a variable passes the declaration target and is no subscript. -/
@@ -98,36 +102,33 @@ theorem partEndReads (prog : Program) (s : Check.State) (v : VarState) :
     cases test <;> first | exact reject _ | exact CheckReads.pure _ trivial
   exact gate _
 
-theorem assignedSource {L : List Name} {P : List (Name × Ty)} {prog : Program} {sig : FunDecl} {s s' : Check.State} {x : Name} {e : Expr}
-    (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L P s.vars)
-    (h : opExpr prog P e = true) (avoid : opListUses prog L e = true)
+/-- An accepted whole-root assignment records a filled version of its
+previous local. The checked result type comes from its right-hand side. -/
+theorem assignedRootSource {L : List Name} {P : List (Name × Ty)}
+    {prog : Program} {sig : FunDecl} {s s' : Check.State} {e : Expr} {x : Name} {Q : Ty → Prop}
+    (locals : ScalarVars L P s.vars)
+    (valueMode : checkExprAs prog false e false (some (.var x)) = checkExpr prog e)
+    (noList : listUnknown e = false)
+    (wrong : wrongIntLiteral e = none)
+    (checked : CheckReads (checkExpr prog e) s Q)
+    (construction : ∀ old : VarState, s.vars.find? (·.name == x) = some old → Q old.ty →
+      CheckReads (checkConstructed prog (.var x) e) s (fun _ => True))
     (ok : (checkSimple prog sig (.assign (.var x) e)).run s = .ok ((),s')) :
     ∃ old new : VarState, s.vars.find? (·.name == x) = some old ∧
-      (old.access = .owned ∨ old.access = .mutable) ∧
-      old.name = x ∧ new.name = x ∧ scalarLayout old = scalarLayout new ∧ ScalarTypedAs prog (Strict s) s.vars e old.ty ∧
-      initialized new.uninit [] = true ∧ initialized new.held [] = false ∧
-      s' = {s with vars := setVar.go new s.vars, changes := s'.changes} := by
+      (old.access = .owned ∨ old.access = .mutable) ∧ old.name = x ∧ new.name = x ∧
+      scalarLayout old = scalarLayout new ∧ Q old.ty ∧ initialized new.uninit [] = true ∧
+      initialized new.held [] = false ∧ s' = {s with vars := setVar.go new s.vars, changes := s'.changes} := by
   unfold checkSimple at ok
   rw [Check.checkAssign_eq] at ok
-  simp only [scalarExprModes (opArg_of_expr h) false false (some (.var x)) false,
-    Check.rejectSubscriptTarget_var prog x, rejectSetterOnly, valueSubscript,
+  simp only [valueMode, Check.rejectSubscriptTarget_var prog x, rejectSetterOnly, valueSubscript,
     indicesOf_var, throughGetter, pure_bind, Bool.false_eq_true, ↓reduceIte] at ok
   have get : (MonadState.get : CheckM State).run s = .ok (s,s) := rfl
   have marked : mark.run s = .ok (s.changes.length,s) := rfl
   have find : (findVar x).run s = .ok (s.vars.find? (·.name == x), s) := rfl
-  generalize rhsEq : (typedFirst (valueOwn prog e) <| copyLast do
-    let t ← tryCatch (checkExprAs prog false e) fun err => do
-      if err matches .implicitCopy _ && e matches .call .. | .method .. then
-        expect (← placeTy prog (.var x)) (← tryCatch (checkExprAs prog true e) fun _ => throw err)
-      throw err
-    expect (← placeTy prog (.var x)) t) = rhs at ok
-  have noList : listUnknown e = false := by
-    cases e <;> first | rfl | simp [opExpr] at h
-  have wrong : wrongIntLiteral e = none := by cases e <;> first | rfl | simp [opExpr] at h
   have leftPlace : rejectBinarySelf prog (.var x) e = pure () :=
     Check.rejectBinarySelf_var prog x e
   simp only [noList, wrong, Option.isSome_none, Bool.or_false, Bool.false_eq_true, ↓reduceIte,
-    scalarConstructed fragment h, pure_bind, leftPlace] at ok
+    pure_bind, leftPlace] at ok
   have run := declarationPrefix x _ ok
   rw [bindOk _ marked, bindOk _ get] at run
   clear ok
@@ -160,14 +161,21 @@ theorem assignedSource {L : List Name} {P : List (Name × Ty)} {prog : Program} 
       rcases writable with h | h <;> rw [h] <;> rfl
     rw [bindOk _ (typeOf_var found), bindOk _ mutableRun] at run
     obtain ⟨⟨⟩,mid,rightOk,rest⟩ := bind_ok run
-    rw [← rhsEq] at rightOk
-    obtain ⟨midEq, typed⟩ := assignmentValue (prog := prog) found mode fragment locals h avoid
-      s.changes () mid rightOk
+    have target : CheckReads (placeTy prog (.var x)) s (· = old.ty) := by
+      intro c t s' ok
+      rw [typeOf_var (s := {s with changes := c}) found] at ok
+      cases ok
+      exact ⟨rfl, rfl⟩
+    obtain ⟨midEq, typed⟩ := assignmentValueReads target checked s.changes () mid rightOk
     generalize mid.changes = c at midEq
     subst mid
-    let changed := {s with changes := c ++ [(x,[])]}
-    have record : (changePlace prog (.var x)).run {s with changes := c} = .ok ((),changed) :=
-      recordScalar (s := {s with changes := c}) (fun v mem => (locals.access v mem).1)
+    obtain ⟨⟨⟩, afterBuild, built, rest⟩ := bind_ok rest
+    obtain ⟨buildEq, _⟩ := construction old found typed c () afterBuild built
+    generalize afterBuild.changes = d at buildEq
+    subst afterBuild
+    let changed := {s with changes := d ++ [(x,[])]}
+    have record : (changePlace prog (.var x)).run {s with changes := d} = .ok ((),changed) :=
+      recordScalar (s := {s with changes := d}) (fun v mem => (locals.access v mem).1)
     have foundAgain : changed.vars.find? (·.name == x) = some old := found
     simp only [splitPlace] at rest
     rw [bindOk _ record, bindOk _ (lookup_found foundAgain)] at rest
@@ -189,6 +197,26 @@ theorem assignedSource {L : List Name} {P : List (Name × Ty)} {prog : Program} 
       · simp [scalarLayout, h]
       · rw [wholeInit]; rfl
       · exact wholeHeld _
+
+/-- The shared whole-place assignment argument specializes to scalar
+operands, which have neither contextual list typing nor a conflicting
+construction. -/
+theorem assignedSource {L : List Name} {P : List (Name × Ty)}
+    {prog : Program} {sig : FunDecl} {s s' : Check.State} {x : Name} {e : Expr}
+    (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L P s.vars)
+    (h : opExpr prog P e = true) (uses : opListUses prog L e = true)
+    (ok : (checkSimple prog sig (.assign (.var x) e)).run s = .ok ((), s')) :
+    ∃ old new : VarState, s.vars.find? (·.name == x) = some old ∧
+      (old.access = .owned ∨ old.access = .mutable) ∧ old.name = x ∧ new.name = x ∧
+      scalarLayout old = scalarLayout new ∧ ScalarTypedAs prog (Strict s) s.vars e old.ty ∧
+      initialized new.uninit [] = true ∧ initialized new.held [] = false ∧
+      s' = {s with vars := setVar.go new s.vars, changes := s'.changes} := by
+  have noList : listUnknown e = false := by
+    cases e <;> first | rfl | simp [opExpr] at h
+  have wrong : wrongIntLiteral e = none := by cases e <;> first | rfl | simp [opExpr] at h
+  exact assignedRootSource locals (scalarExprModes (opArg_of_expr h) false false (some (.var x)) false)
+    noList wrong (checkedScalarExpr mode fragment locals.noTemps locals.access h uses false)
+    (by intro _ _ _; rw [scalarConstructed fragment h]; exact CheckReads.pure _ trivial) ok
 
 end ScalarAssign
 

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Programs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "17570226327633801756")
+:::moduleDocs (fingerprint := "10139872718608982118")
 :::
 
 The checking of whole programs: their declarations, and the body of every
@@ -51,7 +51,7 @@ return; the flow phase reports it first. The body also gives what the
 instantiation phase records in it (`InstEvent`).
 :::
 
-:::readable MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore) (fingerprint := "7647251360935129537")
+:::readable MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore) (fingerprint := "1522318236716594803")
 *Rule: what may resolve before a signature.* A function resolves
 cleanly before its origin when no declaration that Mojo may resolve
 first (`resolvedBefore`) has an error in its parameters, its conventions
@@ -62,9 +62,7 @@ that names a `read` parameter of a type used by value (`byValueIn`), which Mojo 
 $`\mathsf{escapingReference}` only then; otherwise the other error is
 reported, as before. Nor is it so when one of those structs
 declares no destructor and has a field of arrays on a rejected cycle,
-which Mojo reports as it resolves the struct, nor in a program that declares a
-struct named one of the names the specification treats as builtin while
-resolving signatures.
+which Mojo reports as it resolves the struct.
 :::
 
 :::readable MojoGrimoire.Check.checkFun MojoGrimoire.Check.checkMethod MojoGrimoire.Check.checkInit (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "16795017288623758780")

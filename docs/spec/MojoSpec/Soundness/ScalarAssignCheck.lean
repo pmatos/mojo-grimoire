@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Checking a whole scalar assignment" =>
 
-:::moduleDocs (fingerprint := "8635578391053405556")
+:::moduleDocs (fingerprint := "15438881255070477255")
 :::
 
 At an assignment, writing a scalar variable replaces its whole value and makes the destination definitely initialized. The assignment is valid in either phase of validation, whether or not it is reachable.
@@ -16,8 +16,8 @@ At an assignment, writing a scalar variable replaces its whole value and makes t
 A root write covers every path of the old variable. The new value is definitely initialized and the cell is no longer known to be empty.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarAssign.assignmentValue MojoGrimoire.Soundness.ScalarAssign.declarationPrefix MojoGrimoire.Soundness.ScalarAssign.scalarConstructed MojoGrimoire.Soundness.ScalarAssign.partEndReads (fingerprint := "7032418568899310257")
-In an assignment, in either phase of validation and whether or not it is reachable, the right operand must have the existing variable’s type. The check for a declaration target can reject an unbound destination. In a program of the fragment of struct parameters, a right operand that is an expression of the fragment introduces no in-place construction, and a successful check for ending the old value preserves the frame. The right operand uses list variables only where the fragment allows.
+:::readable MojoGrimoire.Soundness.ScalarAssign.declarationPrefix MojoGrimoire.Soundness.ScalarAssign.scalarConstructed MojoGrimoire.Soundness.ScalarAssign.partEndReads (fingerprint := "15907476837746667313")
+The check for a declaration target can reject an unbound destination. In a program of the fragment of struct parameters, a right operand that is an expression of the fragment introduces no in-place construction, and a successful check for ending the old value preserves the frame.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarAssign.assignedSource (fingerprint := "15629885260098796668")
@@ -26,4 +26,8 @@ A valid assignment of an expression of the fragment that uses list variables onl
 
 :::readable MojoGrimoire.Soundness.checkedScalarAssign (fingerprint := "6134532236900874491")
 Such a valid assignment, in either phase of validation, whether or not it is reachable, identifies the destination as its effect and preserves the phase, the mode of validation and reachability. Where ownership is validated, in a frame that agrees with the store, it writes a value of the declared type, or stops early, for lack of fuel or stack or at an index out of bounds.
+:::
+
+:::readable MojoGrimoire.Soundness.ScalarAssign.assignmentValueReads MojoGrimoire.Soundness.ScalarAssign.assignedRootSource (fingerprint := "18288220306965395744")
+In an assignment, in either phase of validation and whether or not it is reachable, the right operand must have the type of the place assigned, so what the validation of the operand establishes holds of that type. A valid assignment to a whole local writes an owned variable or a `mut` parameter when its value is validated as a value, is neither a list literal of an unknown element type nor a bracket literal of type `Int` whose length is not one, and builds nothing in place of the local. The write updates the same binding to record that it is initialized, keeps its name and layout, and keeps the remaining bindings.
 :::

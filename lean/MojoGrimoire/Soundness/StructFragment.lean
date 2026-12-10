@@ -2,7 +2,7 @@ import MojoGrimoire.Soundness.StructOperands
 
 /-!
 The fragment of functions with `read` struct parameters. Its programs are
-those of the fragment of list locals, with four more forms:
+those of the fragment of list locals, with five more forms:
 
 - a function may take `read` parameters of a struct type of the program
   that is not used by value (`structParam`);
@@ -14,7 +14,13 @@ those of the fragment of list locals, with four more forms:
   of another construction;
 - an element `xs[i]` of a list variable, at any scalar index of the
   fragment, may be read wherever a scalar operand goes but as the argument
-  of a `mut` parameter (`opListUses`).
+  of a `mut` parameter (`opListUses`);
+- a list variable may change: it may be declared without a value
+  (`opBlankListDecl`), assigned a list literal of scalar elements
+  (`opListLiteralValue`), have an element assigned, `xs[i] = e`, have an
+  element added by an `xs.append(e)` statement, or have one taken out by
+  `xs.pop()` or `xs.pop(i)`, as a statement or as the whole initializer or
+  assigned value of a scalar variable (`opListPop`, `opListMutation`).
 
 A scalar expression may be evaluated on a line of its own. A struct
 parameter is named only as the variable of a field read: no
@@ -39,29 +45,72 @@ def opListInit (prog : Program) (L : List Name) (P : List (Name × Ty)) : Ty →
     (u == .int || u == .bool) && u' == u && es.all fun e => opExpr prog P e && opListUses prog L e
   | _, _ => false
 
+/-- A scalar list mutation may use one scalar argument from the shared
+operand grammar, including an index read. -/
+def opListPop (prog : Program) (L : List Name) (P : List (Name × Ty)) : Expr → Bool
+  | .method (.var x) "pop" [] => L.contains x && (P.lookup x).isNone
+  | .method (.var x) "pop" [i] =>
+      L.contains x && (P.lookup x).isNone && opExpr prog P i && opListUses prog L i
+  | _ => false
+
+/-- A list mutation that can appear as a statement: appending one
+element, or either pop overload. -/
+def opListMutation (prog : Program) (L : List Name) (P : List (Name × Ty)) : Expr → Bool
+  | .method (.var x) "append" [e] =>
+      L.contains x && (P.lookup x).isNone && opExpr prog P e && opListUses prog L e
+  | e => opListPop prog L P e
+
+/-- A whole list value admitted as an assignment to an ordinary list local. -/
+def opListLiteralValue (prog : Program) (L : List Name) (P : List (Name × Ty)) : Expr → Bool
+  | .list (.list u) es => (u == .int || u == .bool) && es.all fun e => opExpr prog P e && opListUses prog L e
+  | _ => false
+
+theorem opListLiteralValue_parts {prog : Program} {L : List Name} {P : List (Name × Ty)} {e : Expr}
+    (h : opListLiteralValue prog L P e = true) :
+    ∃ u es, e = .list (.list u) es ∧ (u = .int ∨ u = .bool) ∧
+      (∀ a ∈ es, opListUses prog L a = true) ∧ ∀ a ∈ es, opExpr prog P a = true := by
+  match e, h with
+  | .list (.list u) es, h =>
+    simp only [opListLiteralValue, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, List.all_eq_true] at h
+    exact ⟨u, es, rfl, h.1, fun a mem => (h.2 a mem).2, fun a mem => (h.2 a mem).1⟩
+
+/-- A list declaration without an initializer still declares a list of scalars. -/
+def opBlankListDecl : Ty → Option Expr → Bool
+  | .list u, none => u == .int || u == .bool
+  | _, _ => false
+
+theorem opBlankListDecl_parts {t : Ty} {init : Option Expr} (h : opBlankListDecl t init = true) :
+    ∃ u, t = .list u ∧ init = none ∧ (u = .int ∨ u = .bool) := by
+  match t, init, h with
+  | .list u, none, h => exact ⟨u, rfl, rfl, by simpa [opBlankListDecl] using h⟩
+
 mutual
-/-- The statements of the fragment, in a function of the program `prog`
-whose list variables are `L` and whose struct parameters are `P`. The
-expressions may use list variables as the base of an element read or as
-the argument of `len`. A declaration or assignment cannot bind a name
-of a struct parameter. -/
+/-- Statements of the shared fragment. List changes are statements,
+except that pop may be the whole value of a scalar declaration or
+assignment. The scalar operands never change a list local. -/
 def opStmt (prog : Program) (L : List Name) (P : List (Name × Ty)) : Stmt → Bool
   | .pass => true
-  | .expr e => opExpr prog P e && opListUses prog L e
+  | .expr e => (opExpr prog P e && opListUses prog L e) || opListMutation prog L P e
   | .ret none => true
   | .ret (some e) => opExpr prog P e && opListUses prog L e
   | .decl x t init =>
     (P.lookup x).isNone && if L.contains x then
-      opListInit prog L P t init
-    else (t == .int || t == .bool) && init.all fun e => opExpr prog P e && opListUses prog L e
-  | .assign (.var x) e => (P.lookup x).isNone && opExpr prog P e && opListUses prog L e
+      opListInit prog L P t init || opBlankListDecl t init
+    else (t == .int || t == .bool) && init.all fun e =>
+      (opExpr prog P e && opListUses prog L e) || opListPop prog L P e
+  | .assign (.var x) e =>
+    (P.lookup x).isNone && ((opExpr prog P e && opListUses prog L e) ||
+      if L.contains x then opListLiteralValue prog L P e else opListPop prog L P e)
+  | .assign (.index (.var x) i) e =>
+    L.contains x && (P.lookup x).isNone && opExpr prog P i && opListUses prog L i &&
+      opExpr prog P e && opListUses prog L e
   | .print args => args.all fun e => opExpr prog P e && opListUses prog L e
   | .ifElse c yes no =>
     opExpr prog P c && opListUses prog L c && opBlock prog L P yes && opBlock prog L P no
   | .whileLoop c body => opExpr prog P c && opListUses prog L c && opBlock prog L P body
   | _ => false
 
-/-- A block of statements of the fragment. -/
+/-- All the statements of a shared block. -/
 def opBlock (prog : Program) (L : List Name) (P : List (Name × Ty)) : List Stmt → Bool
   | [] => true
   | s :: rest => opStmt prog L P s && opBlock prog L P rest
@@ -84,13 +133,6 @@ def OpFunctions (prog : Program) : Prop :=
   (∀ sd ∈ prog.structs, declaresDestructor sd = false ∧ elabStruct prog sd = sd) ∧
     ∀ fd ∈ prog.funs, opFun prog fd = true
 
-/-- A statement may evaluate an expression of the fragment that uses its
-function's list variables only where the grammar allows them. -/
-theorem opStmt_expr {prog : Program} {L : List Name} {P : List (Name × Ty)} {e : Expr}
-    (h : opStmt prog L P (.expr e) = true) :
-    opExpr prog P e = true ∧ opListUses prog L e = true :=
-  Bool.and_eq_true_iff.mp h
-
 /-- The initializer of a list declaration has the declared list type and
 its elements pass the operand grammar and list-use checks. -/
 theorem opListInit_parts {prog : Program} {L : List Name} {P : List (Name × Ty)} {t : Ty} {init : Option Expr}
@@ -103,26 +145,54 @@ theorem opListInit_parts {prog : Program} {L : List Name} {P : List (Name × Ty)
     obtain ⟨⟨elem, rfl⟩, args⟩ := h
     exact ⟨_, es, rfl, rfl, elem, fun e mem => (args e mem).2, fun e mem => (args e mem).1⟩
 
-/-- A declaration of the fragment declares no struct parameter's name, and
-is a list declaration, of a list variable, or a scalar declaration whose
-initializer, if any, is an expression of the fragment. -/
 theorem opStmt_decl {prog : Program} {L : List Name} {P : List (Name × Ty)} {x : Name} {t : Ty}
     {init : Option Expr} (h : opStmt prog L P (.decl x t init) = true) :
-    (P.lookup x).isNone = true ∧ ((x ∈ L ∧ ∃ u es, t = .list u ∧ init = some (.list (.list u) es) ∧
-      (u = .int ∨ u = .bool) ∧
-      (∀ e ∈ es, opListUses prog L e = true) ∧ ∀ e ∈ es, opExpr prog P e = true) ∨
-    (x ∉ L ∧ (t = .int ∨ t = .bool) ∧ ∀ e, init = some e → opExpr prog P e = true ∧ opListUses prog L e = true)) := by
+    (P.lookup x).isNone = true ∧
+    ((x ∈ L ∧ (opListInit prog L P t init = true ∨ opBlankListDecl t init = true)) ∨
+    (x ∉ L ∧ (t = .int ∨ t = .bool) ∧ ∀ e, init = some e →
+      (opExpr prog P e = true ∧ opListUses prog L e = true) ∨ opListPop prog L P e = true)) := by
   simp only [opStmt, Bool.and_eq_true] at h
   refine ⟨h.1, ?_⟩
   have hl := h.2
   split at hl
   · rename_i named
-    exact .inl ⟨by simpa using named, opListInit_parts hl⟩
+    exact .inl ⟨by simpa using named, Bool.or_eq_true_iff.mp hl⟩
   · rename_i out
     obtain ⟨ty, expr⟩ := Bool.and_eq_true_iff.mp hl
     refine .inr ⟨by simpa using out, by simpa only [beq_iff_eq] using Bool.or_eq_true_iff.mp ty, ?_⟩
     rintro e rfl
     simpa using expr
+
+theorem opStmt_expr {prog : Program} {L : List Name} {P : List (Name × Ty)} {e : Expr}
+    (h : opStmt prog L P (.expr e) = true) :
+    (opExpr prog P e = true ∧ opListUses prog L e = true) ∨ opListMutation prog L P e = true := by
+  simpa only [opStmt, Bool.or_eq_true, Bool.and_eq_true] using h
+
+/-- Every recognized mutation has a known list receiver, a mutation
+name, and ordinary scalar arguments that need no temporary borrow. -/
+theorem opListPop_args {prog : Program} {L : List Name} {P : List (Name × Ty)} {e : Expr}
+    (h : opListPop prog L P e = true) :
+    ∃ x args, e = .method (.var x) "pop" args ∧ x ∈ L ∧ opArgs prog P args = true := by
+  unfold opListPop at h
+  split at h
+  · rename_i x
+    exact ⟨x, [], rfl, List.contains_iff_mem.mp (Bool.and_eq_true_iff.mp h).1, by simp [opArgs]⟩
+  · rename_i x i
+    simp only [Bool.and_eq_true, List.contains_iff_mem] at h
+    exact ⟨x, [i], rfl, h.1.1.1, by simp [opArgs, opArg_of_expr h.1.2]⟩
+  · cases h
+
+theorem opListMutation_args {prog : Program} {L : List Name} {P : List (Name × Ty)} {e : Expr}
+    (h : opListMutation prog L P e = true) :
+    ∃ x name args, e = .method (.var x) name args ∧ x ∈ L ∧
+      (name = "append" ∨ name = "pop") ∧ opArgs prog P args = true := by
+  unfold opListMutation at h
+  split at h
+  · rename_i x a
+    simp only [Bool.and_eq_true, List.contains_iff_mem] at h
+    exact ⟨x, "append", [a], rfl, h.1.1.1, .inl rfl, by simp [opArgs, opArg_of_expr h.1.2]⟩
+  · obtain ⟨x, args, eq, named, ops⟩ := opListPop_args h
+    exact ⟨x, "pop", args, eq, named, .inr rfl, ops⟩
 
 /-- A function of the fragment takes scalar parameters and struct
 parameters, none named like one of its list variables, returns no
@@ -158,6 +228,8 @@ theorem opStmt_of_list (prog : Program) (L : List Name) : ∀ s : Stmt, listStmt
     simp only [opStmt, List.lookup, Option.isNone_none, Bool.true_and]
     by_cases hx : L.contains x = true
     · simp only [hx, ite_true, Bool.and_eq_true] at h ⊢
+      apply Bool.or_eq_true_iff.mpr
+      left
       obtain ⟨u, es, rfl, rfl, elem, elems, frees⟩ := listInit_parts h.1
       simp only [opListInit, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, List.all_eq_true]
       exact ⟨⟨elem, trivial⟩, fun e mem => ⟨opExpr_of_scalar e (elems e mem) (frees e mem),
@@ -168,7 +240,8 @@ theorem opStmt_of_list (prog : Program) (L : List Name) : ∀ s : Stmt, listStmt
       | none => rfl
       | some e =>
         simp only [Option.all_some, Bool.and_eq_true] at h free ⊢
-        exact ⟨opExpr_of_scalar e h.2.1 free, opListUses_of_scalar e h.2.1 h.2.2⟩
+        exact Bool.or_eq_true_iff.mpr (.inl (Bool.and_eq_true_iff.mpr
+          ⟨opExpr_of_scalar e h.2.1 free, opListUses_of_scalar e h.2.1 h.2.2⟩))
   | .assign (.var x) e, h, free => by
     simp only [listStmt, Bool.and_eq_true] at h
     simp [opStmt, opExpr_of_scalar _ h.1 free, opListUses_of_scalar _ h.1 h.2, List.lookup]
@@ -205,6 +278,7 @@ theorem opBlock_of_list (prog : Program) (L : List Name) : ∀ b : List Stmt, li
     simp only [blockFree, Bool.and_eq_true] at free
     simp [opBlock, opStmt_of_list prog L s h.1 free.1, opBlock_of_list prog L rest h.2 free.2]
 end
+
 
 /-- A program of the fragment of list locals is a program of this
 fragment. -/
