@@ -13,14 +13,16 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Elaborating operations: readable blocks" =>
 
-:::moduleDocs (fingerprint := "10864434241594934273")
+:::moduleDocs (fingerprint := "18349978388164028350")
 :::
 
 Making destruction explicit in the operations of an expression: the drops that each
 call, method call, operator, list literal, `List[u](e)` and `.copy()`
 makes, given the slots live once it is evaluated, and those of a subscript
-that Mojo reads late (`MojoGrimoire.Elab.Late`). `MojoGrimoire.Elab.Elaborate`
-makes explicit the statements that hold them.
+that Mojo reads late (`MojoGrimoire.Elab.Late`) and of a literal operand,
+which is built once its operation reads its operands but whose elements are
+evaluated in turn. `MojoGrimoire.Elab.Elaborate` makes explicit the
+statements that hold them.
 
 The destruction of values returns, with each explicit expression, the slots that the
 expression uses, those that it transfers in whole or in part, and those
@@ -49,13 +51,21 @@ reference. The hidden variables of the temporaries made in its operands
 die with the temporaries that a call borrows, the last made first.
 :::
 
-:::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate MojoGrimoire.Elab.elabPlace (fingerprint := "11711646677961108864")
+:::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate MojoGrimoire.Elab.elabPlace (fingerprint := "14639196847906911619")
 *Definition: elaborating expressions.* Each call, method call, operator,
 list literal, $`\mathsf{List}[u](e)` and `.copy()` is wrapped with what it
 destroys, and its operands are made explicit in turn, each with the slots that the later
 operands use, and the places of the subscripts read late before it, live
-after it, and a literal operand keeps the places that the later operands
-read at the operation's load live until then (`argLoads`). A `var` argument
+after it. A literal operand is built only once every operand is
+evaluated, so its own wrapper keeps live only the places that the later
+operands read at the operation's load (`argLoads`): the places it reads
+and no later load uses die once it is built. Its elements are evaluated
+in turn, though, as any operand is, so they are made explicit as the
+arguments of a subscript read late are (`elabLate`), with what the later
+operands use and the places of the operands read late before it live:
+in `show([g.n + 1], bump(g))`, `g` outlives `g.n + 1`, since `bump`
+changes it later, and in `show([g.n, g.n + 1], bump(g), k())`, where the
+literal reads `g.n` once it is built, `g` dies then, after `k()`. A `var` argument
 that is a transfer is not destroyed with the operands: the call moves it
 once they are read (`transferredArgs`), and it stays live until then. A
 subscript read late whose getter returns a value is read only
@@ -69,10 +79,11 @@ call of its getter made as it is evaluated, as a subscript of a struct
 with no setter is, so it destroys what its index last uses before its
 getter is called; Mojo reads it again there, which Appendix A lists as a divergence. As the right operand, such a subscript keeps only what its
 reference points into. Each subscript keeps its own temporary origins live until execution
-loads the index. In the indices of an assigned place, a slot whose last
-use is an index dies there, once the index is evaluated and before the
-value; an index that is a bare place read releases such a slot once the
-place is read, in a single wrapper around it. The final index of an assignment to an integer element
+loads the index. In the indices of a place, a slot whose last use is an
+index dies there, once the index is evaluated: before the place is read,
+and in an assigned place before the value; an index that is a bare place
+read releases such a slot once the place is read, in a single wrapper
+around it. The final index of an assignment to an integer element
 is loaded after the right-hand side. On that path the assignment releases
 the remaining origins after the store. When an index short-circuits
 past a transfer, it destroys the surviving value at its last use.
