@@ -50,10 +50,10 @@ type, so the compiler's conversion and initializer diagnoses are
 An assignment to a name of a declaration that no variable in scope hides is
 `immutablePlace` before the value, as for a name of the standard library's
 prelude, `len = 5` or `len += 1`, and for one of the program's own structs
-or functions, `P = 5` and `f = 5` (#411, #431); for `None` and
-`__is_run_in_comptime_interpreter`, a value's own errors of the type phase
-come first, but in an augmented assignment (`rejectDeclaration`, #890).
-So is an assignment to a
+or functions, `P = 5` and `f = 5` (#411, #431); for a name of
+`valueFirstPreludeNames`, a name of the value that names nothing in scope
+comes first, but in an augmented assignment (`rejectDeclaration`, #890;
+the value's other errors are #942's). So is an assignment to a
 subscript of a prelude name, such as `len[0] = 5`, once each index
 expression's own error is reported and before the index's misfit
 (`rejectSubscriptTarget`).

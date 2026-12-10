@@ -71,9 +71,10 @@ and the value.
 :::readable MojoGrimoire.Check.valueFirstPreludeNames
 *Definition: names of the prelude whose value comes first.* `None` and
 `__is_run_in_comptime_interpreter` are the names of the prelude whose
-assignment types its value before it reports that the name may not change:
-`None = zz` is `unknownVariable`, where `len = zz` is `immutablePlace`. An
-augmented assignment, `None += zz`, reports the name first.
+assignment reports a name of its value that names nothing in scope before
+it reports that the name may not change: `None = zz` is `unknownVariable`,
+where `len = zz` is `immutablePlace`. An augmented assignment,
+`None += zz`, reports the name first.
 :::
 
 ```pins

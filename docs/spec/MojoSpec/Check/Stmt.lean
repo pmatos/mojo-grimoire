@@ -60,9 +60,9 @@ An assignment to a name of a declaration that no variable in scope hides
 is `immutablePlace` before anything else of it: a name of the standard
 library's prelude, `len = 5` or `len += 1`, a struct of the program,
 `P = 5`, or a function of it, `f = 5`. `None` and
-`__is_run_in_comptime_interpreter` type a value first, so `None = zz` is
-`unknownVariable`, but `None += zz` is `immutablePlace`
-(`rejectDeclaration`). So is an assignment to a subscript of a prelude
+`__is_run_in_comptime_interpreter` report first a name of the value that
+names nothing in scope, so `None = zz` is `unknownVariable`, but
+`None += zz` is `immutablePlace` (`rejectDeclaration`). So is an assignment to a subscript of a prelude
 name, `len[0] = 5`, once each index expression's own error is reported and
 before the index's misfit, and a subscript of a prelude value with no
 subscript, `None[0] = 5`, is `notAList` before its indices
@@ -185,8 +185,9 @@ an expression, so a place is copied implicitly.
   standard library's prelude that the program does not hide, and no
   variable in scope has that name, is $`\mathsf{immutablePlace}` before
   anything else, its value included: Mojo finds the declaration, which may
-  not change. For `None` and `__is_run_in_comptime_interpreter`, an $`e`
-  that is not $`x \mathrel{op} e'` is typed first (`rejectDeclaration`).
+  not change. For `None` and `__is_run_in_comptime_interpreter`, a name
+  that an $`e` other than $`x \mathrel{op} e'` reads and that names
+  nothing in scope comes first (`rejectDeclaration`).
   A subscript of a prelude name, such as $`\mathsf{len}[0] = e`, is the
   same once its index expressions' own errors are reported, and one of a
   prelude value with no subscript is $`\mathsf{notAList}` before them

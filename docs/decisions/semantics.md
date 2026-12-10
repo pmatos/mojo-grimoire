@@ -163,8 +163,9 @@ two disagree, the model follows the compiler.
   reads them as a type and a keyword. A name of no declaration, such as
   `Set` or `sum`, keeps `unknownVariable`, as the compiler's "implicit
   declaration" has no class. `None = zz` and
-  `__is_run_in_comptime_interpreter = zz` type the value first, as the pin
-  does, so they are `unknownVariable`; `None += zz` is `immutablePlace`.
+  `__is_run_in_comptime_interpreter = zz` report an unknown name of the
+  value first, as the pin does; `None += zz` is `immutablePlace`, and the
+  value's other errors come after the name (#942).
   A struct or a function of the program, whatever its name, is
   `immutablePlace` when it is the target of an assignment (#431), as is a
   subscript of a prelude name, `len[0] = 5`: an index

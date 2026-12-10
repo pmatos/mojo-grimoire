@@ -59,7 +59,7 @@ private def prints (ls out : List String) : Bool :=
 #guard preludeTraits.all preludeNames.contains
 #guard preludeTraits.length == 30
 -- The names that are not traits and that #890 adds, by their own list
--- too, for `=` and `+=`.
+-- too, so that the guard above covers each.
 #guard ["AddressSpace", "AnyOrigin", "BFloat16", "BorrowedFileDescriptor", "Byte", "Codepoint",
     "DType", "FileHandle", "Float16", "Float32", "Float4_e2m1fn", "Float8_e4m3fn",
     "Float8_e4m3fnuz", "Float8_e5m2", "Float8_e5m2fnuz", "Float8_e8m0fnu", "FloatLiteral",
@@ -76,11 +76,8 @@ private def prints (ls out : List String) : Bool :=
     "__mlir_deferred_type", "__mlir_op", "__mlir_type", "all", "alloc", "any", "ascii", "atof",
     "atol", "bin", "breakpoint", "debug_assert", "divmod", "doc_hidden", "filter", "hash_bytes",
     "hex", "index", "iter", "map", "materialize", "next", "oct", "open", "partition", "rebind",
-    "rebind_var", "reflect", "round", "slice", "sort", "std"].all fun x =>
-  rejects [s!"{x} = 1", "print(1)"] (.immutablePlace (.var x)) &&
-  rejects [s!"{x} += 1", "print(1)"] (.immutablePlace (.var x))
-#guard preludeNonTraits.all preludeNames.contains
-#guard preludeNonTraits.length == 138 && preludeNames.length == 168
+    "rebind_var", "reflect", "round", "slice", "sort", "std"].all preludeNonTraits.contains
+#guard preludeNonTraits.length == 138
 #guard unsubscriptablePreludeNames.all fun (x, _) => preludeNonTraits.contains x
 -- `List` reads as a type and `deinit` as a keyword, so their assignments
 -- are outside the subset, where the compiler reports `immutablePlace`.
@@ -107,6 +104,19 @@ private def prints (ls out : List String) : Bool :=
 #guard rejects ["None = True"] (.immutablePlace (.var "None"))
 #guard rejects ["var k: Int", "None = k"] (.immutablePlace (.var "None"))
 #guard rejects ["MutAnyOrigin = zz"] (.immutablePlace (.var "MutAnyOrigin"))
+-- Only a name of the value that names nothing in scope comes first: a
+-- prelude name, a call the model does not know and a copy come after.
+#guard rejects ["None = None"] (.immutablePlace (.var "None"))
+#guard rejects ["None = Int"] (.immutablePlace (.var "None"))
+#guard rejects ["None = [None]"] (.immutablePlace (.var "None"))
+#guard rejects ["__is_run_in_comptime_interpreter = Int"]
+  (.immutablePlace (.var "__is_run_in_comptime_interpreter"))
+#guard rejects ["None = abs(1)"] (.immutablePlace (.var "None"))
+#guard rejects ["var xs = [1, 2]", "None = xs"] (.immutablePlace (.var "None"))
+#guard rejects ["None = sum"] (.unknownVariable "sum")
+#guard rejects ["None = Int + zz"] (.unknownVariable "zz")
+#guard rejects ["None = [None, zz]"] (.unknownVariable "zz")
+#guard rejects ["None = None == zz"] (.unknownVariable "zz")
 -- A variable, a parameter, a struct or a function of the name hides it.
 #guard prints (mainOf ["var index = 1", "index = 2", "index += 1", "print(index)"]) ["3"]
 #guard prints (["def f(var String: Int) -> Int:", "    String = 4", "    return String"] ++

@@ -48,24 +48,51 @@ def declarationTarget (prog : Program) (x : Name) : Bool :=
   (findStruct prog x).isSome || (findFun prog x).isSome || builtinName prog x
 
 /-- Whether `e` is the value `x op e'` that the augmented assignment
-`x op= e'` stands for. -/
+`x op= e'` stands for, `op` one of `+`, `-` and `*`. -/
 def augmentsSelf (x : Name) : Expr → Bool
-  | .binary _ (.place (.var y)) _ => y == x
+  | .binary op (.place (.var y)) _ => y == x && [BinOp.add, .sub, .mul].contains op
   | _ => false
 
-/-- Types the value `e` assigned to the name `x`, when `x` is one of
+mutual
+/-- The names that the expression `e` reads as variables, from left to
+right: the roots of its places. -/
+def valueRoots : Expr → List Name
+  | .call _ args | .list _ args | .listInit _ args => valuesRoots args
+  | .method p _ args => placeRoots p ++ valuesRoots args
+  | .unary _ a | .withDrops a _ _ _ | .temp _ a => valueRoots a
+  | .binary _ a b => valueRoots a ++ valueRoots b
+  | .place p | .transfer p | .copy p => placeRoots p
+  | .int _ | .bool _ | .str _ => []
+
+/-- The names that the expressions `es` read as variables (`valueRoots`). -/
+def valuesRoots : List Expr → List Name
+  | [] => []
+  | e :: es => valueRoots e ++ valuesRoots es
+
+/-- The root of the place `p`, and the names that its indices read. -/
+def placeRoots : Place → List Name
+  | .var x => [x]
+  | .field b _ | .transferred b => placeRoots b
+  | .index b i => placeRoots b ++ valueRoots i
+end
+
+/-- Reports the first name that the value `e`, assigned to the name `x`,
+reads and that names nothing in scope, when `x` is one of
 `valueFirstPreludeNames` that the program does not hide and the assignment
-is not an augmented one: the value's own errors of the type phase come
-before the name's immutability, and the state is left as it was. -/
+is not an augmented one: such a name, `unknownVariable`, comes before the
+name's immutability. A name in scope is a variable, a name of the prelude,
+or a struct or a function of the program. -/
 def typeValueFirst (prog : Program) (x : Name) (e : Expr) : CheckM Unit := do
   if valueFirstPreludeNames.contains x && builtinName prog x && !augmentsSelf x e then
-    let s0 ← get
-    let _ ← inTypePhase (checkExprAs prog false e)
-    set s0
+    let s ← get
+    let undeclared := fun y => !s.vars.any (·.name == y) && !preludeNames.contains y &&
+      (findStruct prog y).isNone && (findFun prog y).isNone
+    if let some y := (valueRoots e).find? undeclared then
+      throw (CheckError.unknownVariable y)
 
 /-- Rejects the assignment of `e` to `x`, a declaration that no variable in
-scope hides: `immutablePlace`, after the value's own errors for a name of
-`valueFirstPreludeNames` (`typeValueFirst`). -/
+scope hides: `immutablePlace`, after a name of the value that names
+nothing in scope for a name of `valueFirstPreludeNames` (`typeValueFirst`). -/
 def rejectDeclaration (prog : Program) (x : Name) (e : Expr) : CheckM Unit := do
   typeValueFirst prog x e
   throw (CheckError.immutablePlace (.var x))
