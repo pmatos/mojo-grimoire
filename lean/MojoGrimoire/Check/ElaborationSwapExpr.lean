@@ -50,7 +50,7 @@ theorem swapBelow (p : Program) (n : Nat) : SwapBelow p n := by
       lenFirst := fun e hb => lenFirst_step p e (ih _ hb)
       checkOperands := fun es hb => checkOperands_step p es (ih _ hb)
       checkIndices := fun q hb => checkIndices_step p q (ih _ hb)
-      indicesOf := fun q hb => indicesOf_step p q (ih _ hb)
+      indicesOf := fun typed q hb => indicesOf_step p typed q (ih _ hb)
       checkIndex := fun base i hb => checkIndex_step p base i (ih _ hb)
       requireOwnOrigin := fun q hb => requireOwnOrigin_step p q (ih _ hb)
       typePlace := fun q hb => typePlace_step p q (ih _ hb)

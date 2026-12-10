@@ -71,40 +71,6 @@ theorem tracks_passPlace (p : Program) {s lowered : State} (same : Same s lowere
     exact copy.bind fun u u' _ _ eq same1 _ _ => by subst eq; exact tracks_expectArg same1 fit t u
   | out => simp only [passPlace]; exact tracks_throw _ _
 
-/-- A check that turns its failure into `none` tracks the same check that
-does: on a failure both handlers run from the states the check started in,
-and the check's success transfers with its value. -/
-theorem tracks_tryCatch_none {α : Type} {x x' : CheckM (Option α)} {s lowered : State}
-    (same : Same s lowered) (h : Tracks Eq x x' s lowered) :
-    Tracks Eq (tryCatch x (fun _ => pure none)) (tryCatch x' (fun _ => pure none)) s lowered := by
-  refine ⟨?_,?_⟩
-  · intro a mid run
-    cases hx : x.run s with
-    | error e =>
-      have runS : (tryCatch x (fun _ => pure none)).run s = .ok (none,s) := by
-        rw [try_fails _ _ _ _ hx]; rfl
-      rw [runS] at run; cases run
-      obtain ⟨e', hx'⟩ := h.2 e hx
-      have runL : (tryCatch x' (fun _ => pure none)).run lowered = .ok (none,lowered) := by
-        rw [try_fails _ _ _ _ hx']; rfl
-      exact ⟨none, lowered, rfl, same, Frame.refl _, runL⟩
-    | ok pair =>
-      obtain ⟨v,mid⟩ := pair
-      obtain ⟨v',out,rv,same1,frame,run'⟩ := h.1 v mid hx
-      have runS : (tryCatch x (fun _ => pure none)).run s = .ok (v,mid) := catch_ok hx
-      rw [runS] at run; cases run
-      exact ⟨v', out, rv, same1, frame, catch_ok run'⟩
-  · intro e run
-    cases hx : x.run s with
-    | error _ =>
-      have runS : (tryCatch x (fun _ => pure none)).run s = .ok (none,s) := by
-        rw [try_fails _ _ _ _ hx]; rfl
-      rw [runS] at run; cases run
-    | ok pair =>
-      obtain ⟨v,mid⟩ := pair
-      have runS : (tryCatch x (fun _ => pure none)).run s = .ok (v,mid) := catch_ok hx
-      rw [runS] at run; cases run
-
 /-- Whether a place is the element of an `Int` depends on the declared types
 of its bindings and the erased place only, so it tracks at a wrapping of the
 place. -/
@@ -117,7 +83,7 @@ theorem tracks_intElemBool (p : Program) (q q' : Place) (w : WrapsPlace q q') {s
   | index w i held =>
     rename_i a b ia ib
     simp only [intElemBool, intElem]
-    refine (tracks_tryCatch_none same ?_).bind fun v v' mid out eq same1 frame _ => ?_
+    refine (tracks_tryCatch_const same ?_).bind fun v v' mid out eq same1 frame _ => ?_
     · refine (tracks_placeTy p same w.strip).bind fun t t' mid out eq same1 frame _ => ?_
       subst eq
       exact Tracks.pure same1 rfl

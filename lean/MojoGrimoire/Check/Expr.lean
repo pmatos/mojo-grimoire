@@ -256,26 +256,27 @@ def checkOperands (prog : Program) : List Expr → CheckM Unit
 /-- Checks the index expressions of the place `p` (`indicesOf`). The
 compiler types a place from its variable outward, the variable, then each
 field and each subscript in turn, and each index once the place it
-indexes is typed (#142, #227, #96 part 10): so when the check fails with
-an error of the type phase, `p` is typed in that order first
-(`typePlace`, `typedFirst`), and an unknown variable or field, or a type
-that cannot be indexed, comes before an index's error. A place through a
-struct's getter, which has no type here (`throughGetter`), keeps the
-index's error. -/
-def checkIndices (prog : Program) (p : Place) : CheckM Unit :=
-  typedFirst (do unless ← throughGetter prog p do typePlace prog p) (indicesOf prog p)
+indexes is typed (#142, #227, #96 part 10, #335). A place through a
+struct's getter, which has no type here (`throughGetter`), is not. -/
+def checkIndices (prog : Program) (p : Place) : CheckM Unit := do
+  indicesOf prog (!(← throughGetter prog p)) p
   termination_by (sizeOf p, 3)
 
 /-- Checks the index expressions of the place `p`: each is an `Int`, and
 one that Mojo computes when it compiles the program may not be negative,
 nor, into an array or an `Int`, beyond its last element. Mojo locates `q` in `q[i]`
-before it evaluates `i`, then subscripts it (`subscript`). Each `q^` in `p`
+before it evaluates `i`, then subscripts it (`subscript`). When `typed`
+holds, `q` is typed first, as a type that can be indexed. Each `q^` in `p`
 needs `q` whole, and a value that `q^` could transfer. -/
-def indicesOf (prog : Program) : Place → CheckM Unit
+def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
   | .var _ => pure ()
-  | .field p _ => indicesOf prog p
+  | .field p _ => indicesOf prog typed p
   | .index p i => do
-    indicesOf prog p
+    indicesOf prog typed p
+    (if typed then do
+      let t ← placeTy prog p
+      rejectMissingGetter prog (some t)
+      let _ ← lift (indexedOf t) else pure () : CheckM Unit)
     let base ← operandTy prog (.place p)
     rejectMissingGetter prog base
     let k ← mark
@@ -290,7 +291,7 @@ def indicesOf (prog : Program) : Place → CheckM Unit
         if n ≤ k then instThrow (CheckError.constantIndexOutOfBounds (.index p i))
   | .transferred p => do
     requireOwnOrigin prog p
-    indicesOf prog p
+    indicesOf prog typed p
     let _ ← requireTransferable prog p
   termination_by p => (sizeOf p, 2)
 

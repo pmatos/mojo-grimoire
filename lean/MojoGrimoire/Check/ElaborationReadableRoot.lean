@@ -106,7 +106,7 @@ theorem copy_verdict (prog : Program) (s : State) (x : Name) (v : VarState) (asR
   have plain (os : List Place) (mutable sub tmp : Bool) : v.access ≠ .alias os mutable sub tmp := by
     rw [owned]; intro h; cases h
   have root := read_root_verdict prog s x v seen plain flow reachable
-  simp only [checkExprAs,checkIndices,indicesOf]
+  simp only [checkExprAs,checkIndices,throughGetter,indicesOf]
   rw [StateT.run_bind,probe_variable prog s x v seen]
   split
   · rfl

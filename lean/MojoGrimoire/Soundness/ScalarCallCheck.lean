@@ -150,13 +150,8 @@ theorem checkedElemExprStmt {prog : Program} {sig : FunDecl} {s : Check.State} {
   cases found : s.vars.find? (·.name == x) with
   | none =>
     intro c a s' ok
-    obtain ⟨_, md, indices, rest⟩ := CallInput.bind_success ok
-    have unknown := Check.checkIndices_missing (s := {s with changes := c}) found (fun mid run => by
-      rw [(missingIndexReads (index false) c _ mid run).1]
-      exact found) indices
-    obtain ⟨_, _, typed, _⟩ := CallInput.bind_success rest
-    rw [unknown] at typed
-    contradiction
+    obtain ⟨_, _, indices, _⟩ := CallInput.bind_success ok
+    exact (Check.checkIndices_missing (s := {s with changes := c}) found indices).elim
   | some v =>
     have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
     obtain ⟨access, u, ty, scalar⟩ :=

@@ -18,7 +18,7 @@ theorem checkExprAs_methodVar (prog : Program) (ref : Bool) (x name : Name) (arg
         checkArgs prog fit name (if t matches .struct _ then .call else .value) sig.params args sig.params.length args.length
       if let .struct s := t then instCall prog (methodCallee s name)
       pure r) := by
-  rw [checkExprAs, checkIndices_eq, indicesOf_atVar]
+  rw [checkExprAs, checkIndices_var]
   rfl
 
 /-- When the root variable holds a list and a built-in method's signature
