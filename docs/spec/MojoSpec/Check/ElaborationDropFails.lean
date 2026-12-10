@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Failure transfer" =>
 
-:::moduleDocs (fingerprint := "16602761411689610158")
+:::moduleDocs (fingerprint := "5330054938583788955")
 :::
 
 Some checks catch a failure of a probe and go on: the check of an explicit copy takes a failed typing of its place for a type that is not `None`. Where the source probe fails, the probe of the wrapping must fail too, which following alone does not say. A check tracks another when it follows it and fails whenever the other fails, not necessarily with the same error. A check of a place on its own is the same check at a wrapping of the place, so in two states of the same shape it succeeds in one exactly when it succeeds in the other, and its failure transfers by following the other way round.
@@ -28,6 +28,6 @@ Tracking composes along a sequence of checks, through a branch on the same condi
 The type of a place, its read or copy, whether it has no origin of its own, its transfer and its subscript track themselves at places that are equal once erased, in two quiet states of the same shape.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.catch_ok MojoGrimoire.Check.TypeCleanup.typedFirst_fails MojoGrimoire.Check.TypeCleanup.Tracks.typedFirst (fingerprint := "1773435856279079992")
-A check that handles a failure succeeds as the check does when the check succeeds. A check whose operands are typed first on a failure fails whenever the check fails, and succeeds only when it succeeds, so it is tracked when the check is.
+:::readable MojoGrimoire.Check.TypeCleanup.catch_ok MojoGrimoire.Check.TypeCleanup.tracks_tryCatch_const (fingerprint := "15447609734827417313")
+A check that handles a failure succeeds as the check does when the check succeeds. A check that turns a failure into a constant tracks the same check that does.
 :::

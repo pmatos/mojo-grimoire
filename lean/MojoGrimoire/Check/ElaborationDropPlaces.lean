@@ -215,34 +215,6 @@ theorem requireOwnOrigin_step (p : Program) (q q' : Place) (w : WrapsPlace q q')
   · intro _; exact tracks_throw _ _
   · intro _; exact Tracks.pure same1 rfl
 
-/-- Typing a place's prefix, as a getter's check does, gives the unknown
-type where the place cannot be typed, the same in two states of the same
-shape. -/
-theorem tracks_caughtTy (p : Program) {s lowered : State} (same : Same s lowered) (q : Place) :
-    Tracks Eq (tryCatch (placeTy p q) (fun _ => pure Ty.unknown) : CheckM Ty)
-      (tryCatch (placeTy p q) (fun _ => pure Ty.unknown)) s lowered := by
-  cases hs : (placeTy p q).run s with
-  | ok pair =>
-    obtain ⟨t, u⟩ := pair
-    have stays : u = s := type_readonly p q s u t hs
-    subst stays
-    obtain ⟨t', out, eqt, _, _, hl⟩ := (tracks_placeTy p same (q := q) (q' := q) rfl).1 t u hs
-    subst eqt
-    have stays' : out = lowered := type_readonly p q lowered out t hl
-    subst stays'
-    apply Tracks.reads same
-    · intro a mid r; rw [catch_ok hs] at r; cases r; exact ⟨rfl, catch_ok hl⟩
-    · intro a mid r; rw [catch_ok hl] at r; cases r; exact ⟨rfl, catch_ok hs⟩
-  | error e =>
-    obtain ⟨e', hl⟩ := (tracks_placeTy p same (q := q) (q' := q) rfl).2 e hs
-    apply Tracks.reads same
-    · intro a mid r
-      rw [try_fails _ _ _ _ hs] at r; cases r
-      exact ⟨rfl, by rw [try_fails _ _ _ _ hl]; rfl⟩
-    · intro a mid r
-      rw [try_fails _ _ _ _ hl] at r; cases r
-      exact ⟨rfl, by rw [try_fails _ _ _ _ hs]; rfl⟩
-
 /-- Whether a place goes through a getter depends only on the types of its
 prefixes, the same in two states of the same shape. -/
 theorem tracks_throughGetter (p : Program) {s lowered : State} (same : Same s lowered) :
@@ -252,7 +224,7 @@ theorem tracks_throughGetter (p : Program) {s lowered : State} (same : Same s lo
   | .transferred q => by simp only [throughGetter]; exact tracks_throughGetter p same q
   | .index q _ => by
     simp only [throughGetter]
-    refine (tracks_caughtTy p same q).bind fun t t' mid out eqt same1 _ _ => ?_
+    refine (tracks_tryCatch_const same (tracks_placeTy p same (q := q) (q' := q) rfl)).bind fun t t' mid out eqt same1 _ _ => ?_
     subst eqt
     exact Tracks.ite _ (fun _ => Tracks.pure same1 rfl) (fun _ => tracks_throughGetter p same1 q)
 

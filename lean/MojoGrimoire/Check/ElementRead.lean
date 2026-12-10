@@ -110,9 +110,8 @@ theorem checkIndices_elem {prog : Program} {s s' : State} {x : Name} {v : VarSta
   rw [checkIndices_eq] at ok
   obtain ⟨g, s1, tg, ok⟩ := bind_success ok
   have caught : (tryCatch (placeTy prog (.var x)) (fun _ => pure Ty.unknown) : CheckM Ty).run s =
-      .ok (.list u, s) := by
-    show tryCatch ((placeTy prog (.var x)).run s) (fun e => (pure Ty.unknown : CheckM Ty).run s) = _
-    rw [placeTy_found found, list]; rfl
+      .ok (.list u, s) :=
+    catch_ok (by rw [placeTy_found found, list])
   rw [throughGetter_index_var prog x i s caught (by simp [hasMethod]) (by simp [hasMethod])] at tg
   cases tg
   rw [indicesOf_index, indicesOf_atVar] at ok
@@ -270,8 +269,7 @@ theorem checkIndices_missing {prog : Program} {s md : State} {x : Name} {i : Exp
     rfl
   have caught : (tryCatch (placeTy prog (.var x)) (fun _ => pure Ty.unknown) : CheckM Ty).run s =
       .ok (.unknown, s) := by
-    show tryCatch ((placeTy prog (.var x)).run s) (fun e => (pure Ty.unknown : CheckM Ty).run s) = _
-    rw [fails]; rfl
+    rw [try_fails _ _ _ _ fails]; rfl
   rw [throughGetter_index_var prog x i s caught rfl rfl] at tg
   cases tg
   rw [indicesOf_index, indicesOf_atVar] at indices
@@ -280,12 +278,10 @@ theorem checkIndices_missing {prog : Program} {s md : State} {x : Name} {i : Exp
   rw [StateT.run_bind, fails] at typedRun
   contradiction
 
-/-- A read of a missing variable's element fails, whatever checking its
-index does to the scope (`_keeps`): its indices fail
+/-- A read of a missing variable's element fails: its indices fail
 (`checkIndices_missing`). -/
 theorem elemUnknown {prog : Program} {s out : State} {x : Name} {i : Expr} {asRef t}
     (missing : visible x s = none)
-    (_keeps : ∀ mid, (checkIndex prog none i).run s = .ok ((), mid) → visible x mid = none)
     (ok : (checkExprAs prog asRef (.place (.index (.var x) i))).run s = .ok (t, out)) : False := by
   rw [checkExprAs_place] at ok
   obtain ⟨_, _, indices, _⟩ := bind_success ok
