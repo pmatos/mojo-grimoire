@@ -76,7 +76,8 @@ def assignGetter (prog : Program) (p : Place) (g : Expr) (value : Ty → CheckM 
 
 /-- Checks what the compiler checks of `q[i] = v` before it calls the
 setter, when `e` is the call `S.__setitem__(q, i, v)` that inference makes
-of it (#191): the types of the call of the getter `q[i]`, which is not
+of it (#191): the resolution of the getter, then of the setter
+(`resolveCallee`, #231), then the types of the call of the getter `q[i]`, which is not
 made, so neither its implicit copies nor a later pass's errors count, then
 the type of `v` against what the getter gives (`typeArg`). A literal of
 `Int`s of the wrong length fails later, after the setter's receiver, and a
@@ -89,6 +90,8 @@ def checkSetter (prog : Program) (e : Expr) : CheckM Unit := do
   let g := methodCallee s "__getitem__"
   let s0 ← get
   inTypePhase do
+    resolveCallee prog g
+    resolveCallee prog f
     try let _ ← checkExprAs prog false (.call g (.place q :: args.dropLast))
     catch err => unless err matches .implicitCopy _ do throw err
     if let (.ok sig, false) :=

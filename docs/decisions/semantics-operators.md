@@ -231,8 +231,10 @@ is: `t < u` may give an `Int`.
   rejects such a declaration as it resolves the method's signature
   ("'__add__' requires 2 operands"), used or not; the model rejects it
   as `arityMismatch`, the class the human ruled for that message (#214),
-  where a body first looks the method up, or else after the bodies
-  ([the order](semantics-error-order-types.md#the-order-of-the-type-phase),
+  where a body first looks the method up, or else after the bodies, and
+  after a parameter of no type, an origin on a `read` `Int` and a
+  missing `self`
+  ([the order](semantics-error-order-types.md#resolving-a-signature-where-a-body-first-uses-it),
   #231). The suite's
   `rejected/operator_method_bool_extra_param*` and
   `rejected/operator_method_add_one_operand` programs pin it. The other

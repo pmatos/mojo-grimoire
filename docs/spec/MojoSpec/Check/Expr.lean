@@ -53,8 +53,8 @@ type:
   through a struct's getter is not typed there, and keeps the index's
   error (`throughGetter`).
   A subscript of a struct that declares a setter but no getter gives
-  `missingMethod` of its getter once its receiver is typed, before its
-  index (`rejectMissingGetter`);
+  `missingMethod` of its getter, or the error of its setter's signature,
+  once its receiver is typed, before its index (`rejectMissingGetter`);
 * $`p` is copied implicitly, or read by reference where its location is
   used (`usePlace`), $`p\,\hat{}` transferred, and
   $`p.\mathsf{copy}()` needs an initialized place of a copyable type,
@@ -79,6 +79,9 @@ type:
   A call of an overloaded name that no declaration fits is
   `noMatchingInit`, or `noMatchingMethod` for $`p.m(e^*)`, once its
   arguments are typed, so that an argument's own error comes first.
+  A call resolves its callee's signature before it types its arguments
+  (`resolveCallee`), or, made by an operator, as its misfit
+  (`lateResolution`).
   The errors of a call come in Mojo's order (`callOrder`): each
   argument's own expression first, typed by `ownArgs`, a literal by its
   elements, then the number of arguments, each argument's type and
@@ -297,7 +300,7 @@ a type `print` writes, and the call has the type $`\mathsf{None}`.
 :::
 
 ```pins
-MojoGrimoire.Check.checkExprAs 12194672004967889665
+MojoGrimoire.Check.checkExprAs 4345583590111674208
 
 MojoGrimoire.Check.checkOperands 1473491280403230888
 

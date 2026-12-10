@@ -39,8 +39,9 @@ the same struct type, which the operator gives without a call of its
 own. That operand is passed to `self` as an argument of a call is, from
 the state before it was checked, or, for a place, from the state after
 it. The receiver's misfit comes before the result's, as Mojo reports
-them. Before all of it, a `__bool__` that takes another number of
-operands than one is `arityMismatch` (`operatorMisfit`), as Mojo resolves its signature there.
+them. Before all of it, Mojo resolves the `__bool__`'s signature there,
+and its error comes first (`structMisfit`): one that takes another number
+of operands than one is `arityMismatch` (`operatorMisfit`).
 
 A `mut self` takes only a place that may change (`immutablePlace`) or
 a mutable returned reference, and no temporary, which Mojo
@@ -114,7 +115,7 @@ that makes code dead (`rejectFolded`).
 ```pins
 MojoGrimoire.Check.passLeft 13571746956108372317
 
-MojoGrimoire.Check.testOperand 12060670927987126829
+MojoGrimoire.Check.testOperand 6900873727883431086
 
 MojoGrimoire.Check.operatorArity 178871593714400395
 

@@ -54,8 +54,8 @@ A place reached through a transfer is not passed on mutably; any other is when i
 
 :::readable MojoGrimoire.Check.missingGetter_none MojoGrimoire.Check.missingGetter_some MojoGrimoire.Check.rejectMissingGetter_some MojoGrimoire.Check.rejectMissingGetter_none MojoGrimoire.Check.rejectMissingGetter_list
 *Rule: the missing getter of a read subscript.* A subscript of a struct
-that declares a setter and no getter gives `missingMethod` of
-`__getitem__` when it is read; a subscript of any other type, or of no
+that declares a setter and no getter gives the error of the setter's
+signature, or else `missingMethod` of `__getitem__`, when it is read; a subscript of any other type, or of no
 known type, gives none. The check that rejects it throws that error when
 there is one, and otherwise does nothing. A list has no setter, so the
 check does nothing for a subscript of a list.
@@ -157,7 +157,7 @@ MojoGrimoire.Check.mayChange_eq 9004986341455646514
 
 MojoGrimoire.Check.missingGetter_none 5018526471240655807
 
-MojoGrimoire.Check.missingGetter_some 17897582619907092796
+MojoGrimoire.Check.missingGetter_some 2872438817477890013
 
 MojoGrimoire.Check.rejectMissingGetter_some 8008889796372120238
 

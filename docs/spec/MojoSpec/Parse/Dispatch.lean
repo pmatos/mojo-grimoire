@@ -103,10 +103,10 @@ operand can be passed with their conventions: a `mut` parameter, `self`
 among them, takes only a place that may change, so a temporary or a
 read-only operand moves the choice on. A method that is looked up, the
 forward one, and the reflected one when the forward one does not fit, is
-called when it takes another number of operands than its operator
-(`operatorMisfit`): its signature is invalid, an error found after the
-operands are typed, and the call's misfit of its arguments is that
-error.
+called when its signature fails to resolve (`methodResolution`), such as
+one that takes another number of operands than its operator
+(`operatorMisfit`): an error found after the operands are typed, and the
+call's misfit of its arguments is that error.
 :::
 
 :::readable MojoGrimoire.Parse.borrowedTransfer
@@ -179,7 +179,7 @@ MojoGrimoire.Parse.TyEnv.mutableArgs 12385302099919902913
 
 MojoGrimoire.Parse.TyEnv.canPass 16618222566118423124
 
-MojoGrimoire.Parse.chooseBinary 12914185747760064599
+MojoGrimoire.Parse.chooseBinary 15645060009841273579
 
 MojoGrimoire.Check.operatorArity 178871593714400395
 

@@ -13,6 +13,7 @@ import MojoSpec.Check.Transfer
 import MojoSpec.Check.Pass
 import MojoSpec.Check.Operators
 import MojoSpec.Check.Overloads
+import MojoSpec.Check.Signature
 import MojoSpec.Check.Methods
 import MojoSpec.Check.Params
 import MojoSpec.Check.Shape
@@ -89,6 +90,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Operators "Operators" MojoSpec.Check.Operators (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Overloads "Overload resolution" MojoSpec.Check.Overloads (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Signature "Signatures" MojoSpec.Check.Signature (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Methods "Methods" MojoSpec.Check.Methods (level := 1)}
 

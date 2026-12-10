@@ -45,42 +45,80 @@ The type phase follows the order of the compiler's first pass (#96 part
    that declares no `__init__`. A hidden type, `valueAsType`, takes its
    place in that order like any error (#193).
 
-The compiler resolves a method's or a function's signature where a body
-first refers to it, which the model does not follow yet (#231), but for
-one part of an operator method's signature: the number of its operands,
-`self` among them (`operatorMisfit`), probed on the pin
-(`order/operator_arity_*`). Where a body first looks the method up, a
-wrong number is `arityMismatch` there, ahead of the rest of that body
-and of the bodies after it; with no such use, step 3 reports it, at the
-method. A body looks up:
+## Resolving a signature where a body first uses it
 
-- for `a op b`, the forward method of `a`'s struct, once both operands
-  are typed, and the reflected method of `b`'s struct only when the
-  forward one is missing or does not fit, by its operand's type or by a
-  receiver that cannot be passed with its convention. So `1 + u`, whose
-  `__radd__` takes only `self`, is `arityMismatch` before the misfit of
-  `Int`'s `__add__`, and `u + v` is rejected at a bad `U.__add__` even
-  when `V.__radd__` fits;
-- for `u.m(...)`, the method `m`, before its arguments are typed;
+The compiler resolves a free function's or a method's signature where a
+body first refers to it, and reports its error there, ahead of the rest
+of that body and of the bodies after it (#231, `calleeResolution`),
+probed on the pin (`order/sig_231_*`). With no such use, the type phase
+reports it at the declaration, in step 2 for a free function and in step
+3 for a method. A use resolves:
+
+- for a call `f(...)` of a free function, the function as at its own
+  place: its name, its `out` parameters, its parameters one by one, with
+  the structs that a list or an array in them reaches, its result, its
+  conventions, and then its origin (`funResolution`). It comes before the
+  call's arguments are typed, so `f(zz, mk())` with `def f(P: Int, q:
+  P)` is `valueAsType`. A struct named by a parameter's own type is not
+  resolved there: of `def f(a: Int, s: S) -> ref [a] Int` with a
+  duplicate field in `S`, the origin comes first;
+- for `u.m(...)`, a subscript `u[i]` or `u[i] = v`, the struct's
+  declaration (`resolveStruct`), and then the method's signature alone
+  (`methodResolution`), before the arguments are typed; `u[i] = v`
+  resolves `__getitem__` and then `__setitem__`, and a subscript, read or
+  assigned, of a struct with a setter and no getter resolves the setter
+  before its missing getter (`missingGetter`). Looking one
+  method up resolves no other method of the struct, so `1 + u` with a
+  good `__radd__` leaves a bad `__neg__` to step 3;
+- for `a op b`, `-u`, `not u`, `p += e` and a mixed `and` or `or`, the
+  method that inference calls, once the operands are typed, as the
+  call's misfit: so `-zz + u` reports `zz`. For `a op b`, the forward
+  method of `a`'s struct, and the reflected method of `b`'s struct only
+  when the forward one is missing or does not fit, by its operand's type
+  or by a receiver that cannot be passed with its convention; a method
+  whose resolution fails is called, so its error is the misfit. So `1 +
+  u`, whose `__radd__` takes only `self`, is `arityMismatch` before the
+  misfit of `Int`'s `__add__`, and `u + v` is rejected at a bad
+  `U.__add__` even when `V.__radd__` fits;
 - for `a and b` and `a or b` with both operands of the same struct type,
   its `__bool__`, once the left operand is typed and before its copy,
   for a `var` or `deinit` `self` too;
-- for `-u`, `not u`, `p += e` and a mixed `and` or `or`, the method that
-  inference calls, whose misfit of its arguments is the error;
-- for `ref r = e`, where `e` is itself a call of such a method, by name
-  or by an operator that inference makes a call of the method, such as
-  `1 + u` or `-u`, the method, before `e`'s missing origin. A `ref`
-  binding of `and`, `or` or `not` whose operand's `__bool__` takes the
-  wrong number of operands is still `notAReference` in the model, where
-  the pin reports the count first (#231).
+- for `ref r = e`, where `e` is a call whose callee's resolution fails,
+  or a test with `not`, `and` or `or` whose operand's `__bool__` fails
+  (`testMisfit`), that error, before `e`'s missing origin.
 
-The model names the body that looked the method up as where it was
-found; the compiler's message points at the method's declaration.
+A method's signature is resolved in this order (`methodSignature`), at a
+use and at the declaration: the types of its parameters and its result,
+then the names of its origin (`originNames`), then its `self` ("self
+argument must be present in instance method", `invalidSelf`), then the
+number of operands of an operator method (`operatorMisfit`). So `def
+other(a: Nope)` with no `self` is `unknownVariable`, an origin on a
+`read` `Int` comes before a missing `self` and before a wrong number of
+operands, and `def __radd__() -> Int` used as `1 + u` is `invalidSelf`.
+A use does not reject a `deinit` `self` (`deinitAsVar`): the compiler
+reports it with the struct's members, after the free functions' bodies,
+so `a or T(zz)` with `def __bool__(deinit self)` is `zz`'s error
+(`order/logic_left_deinit_*`).
+The rest of the origin, a `None` result or a `var` parameter, is checked
+with the body, after the `self`: `def other(a: List[Int]) -> ref [a]
+None` with no `self` is `invalidSelf`. The compiler accepts a `None`
+result there and rejects the body instead (#835).
 
-Looking one method up resolves no other: `1 + u` with a good `__radd__`
-leaves a bad `__neg__` of the same struct to step 3. A struct's own
-methods are checked after the free functions, so a use there comes after
-an error in any free function.
+At a use, a `read` `Int` or `Bool` in the origin is always
+`escapingReference`; at the declaration, only when no declaration that
+the compiler may resolve first fails (`resolvesBefore`, the human's
+broad rule of 2026-12-02). A callee resolved at its own place before the
+body resolves cleanly at the use, and a struct's own methods are checked
+after the free functions, so a use there comes after an error in any
+free function. The model names the body that looked
+the callee up as where it was found; the compiler's message points at the
+declaration.
+
+Still open: the broad rule keeps an origin error back at a function's own
+place when the function's body calls a later function with a bad
+signature, where the pin reports the origin first; and a struct is not
+resolved where a body first refers to it, by its initializer or a
+parameter's type (#790).
 
 ## Resolving a struct's declaration
 

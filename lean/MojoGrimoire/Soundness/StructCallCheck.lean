@@ -110,20 +110,20 @@ theorem typed_fields {prog : Program} {strict : Prop} {vars : List VarState} {ar
 /-- Checking a call of the fragment whose signature `sig` has parameters
 that its arguments are passed to and no origin, and that passes no list
 element to a `mut` parameter, once the signature is found, reads the
-state. Success finds one argument for each parameter, typed at its
+state, whatever misfit the call may report. Success finds one argument for each parameter, typed at its
 parameter's type, a distinct variable for each `mut` parameter, and gives
 the signature's result. -/
 theorem sigCallReads {prog : Program} {L : List Name} {P : List (Name × Ty)} {s : Check.State} {f : Name}
     {args : List Expr} (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : LocalVars L P s.vars)
     (callee : structFree prog f = true ∨ constructs prog f = true) (sig : Signature)
     (origin : sig.origin = none) (params : ∀ prm ∈ sig.params, ArgParam prog prm)
-    (fields : opArgs prog P args = true) (fit : Fit) (asRef late : Bool)
+    (fields : opArgs prog P args = true) (fit : Fit) (misfit : Option CheckError) (asRef late : Bool)
     (noElemMut : NoMutableElement args sig.params)
     (argChecks : ∀ a ∈ args, ∀ ref,
       CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a)) :
     CheckReads (do
       let locs ← locationArgs prog sig.params args
-      let ks ← callOrder (ownArgs prog args) (arityMisfit fit f sig.params.length args.length) locs
+      let ks ← callOrder (ownArgs prog args) misfit locs
         (checkArgs prog fit f .call sig.params args sig.params.length args.length)
       finishCall prog asRef late f sig args ks) s
       (fun t => t = sig.result ∧ args.length = sig.params.length ∧
@@ -143,7 +143,7 @@ theorem sigCallReads {prog : Program} {L : List Name} {P : List (Name × Ty)} {s
   rw [Check.callOrder_eq]
   simp only [bind_assoc]
   have inner : CheckReads (do
-      if let some err := arityMisfit fit f sig.params.length args.length then throw err
+      if let some err := misfit then throw err
       Check.copyLast (checkArgs prog fit f .call sig.params args sig.params.length args.length)) s
       (fun ks => args.length = sig.params.length ∧
         (∀ a prm, (a, prm) ∈ args.zip sig.params → ScalarTypedAs prog (Strict s) s.vars a prm.ty) ∧

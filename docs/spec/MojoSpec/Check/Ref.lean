@@ -37,6 +37,14 @@ list an origin of their own. A `read` parameter of type `Int` or `Bool` has
 no memory origin, so an origin may not name one, which validation reports
 when no other declaration's resolution may fail first.
 
+:::readable MojoGrimoire.Check.testMisfit
+*Rule: a test that is no reference.* `not`, `and` and `or` give no
+reference, but their operands are typed first: an operand, at any depth
+of them, that is a call whose callee's signature fails to resolve, or
+whose `__bool__` has an error in its signature, such as another number of
+operands than one, is that error, before the binding is no reference.
+:::
+
 :::readable MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refCall MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn (pin := MojoGrimoire.Check.structMisfit)
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which it locates: a bare or field place is not read, while a
@@ -51,19 +59,18 @@ temporary or is read late, is $`\mathsf{escapingReference}` there
 (`refReturn`), once the returned value's type has been compared with the
 result's. A call of a name that a variable in scope hides
 is checked as a call, which rejects it when the variable's type has no
-`__call__`. So is a call of an operator method of a struct of
-the wrong number of operands (`structMisfit`), by name or made by
-inference from an operator such as $`1 + u` or $`-u`, which is
-$`\mathsf{arityMismatch}` before the missing origin. So is a method call
+`__call__`. So is a call whose callee's signature fails to resolve
+(`calleeResolution`), such as an operator method of a struct of the
+wrong number of operands, by name or made by inference from an operator
+such as $`1 + u` or $`-u`, which is $`\mathsf{arityMismatch}` before
+the missing origin. So is a method call
 whose receiver's type lacks the method, which reports
 $`\mathsf{unknownAttribute}`, or $`\mathsf{missingMethod}` of `__call__`
 for a call of a field, before the missing origin, and a method
 call with another number of arguments than its signature takes, such as
 $`xs.\mathtt{copy}(1)`, which reports its arguments' errors and then the
-misfit. An `and`, `or` or
-`not` is no call, so a `ref` binding of one whose operand's `__bool__`
-has the wrong number of operands is still $`\mathsf{notAReference}`, where Mojo
-reports the count first.
+misfit. An `and`, `or` or `not` is no call, but a `ref` binding of one
+whose operand fails so reports that error first (`testMisfit`).
 A call with destructions around it, at any depth, names what the call
 names, and its destructions are checked with it; a place with
 destructions around it names nothing.
@@ -102,22 +109,6 @@ gives a field and an element of a list an origin of their own, so returning
 one, or anything under one, is $`\mathsf{escapingReference}`; an element
 of an array, at any depth, stays within the array's origin.
 :::
-
-:::readable MojoGrimoire.Check.checkOrigin
-*Rule: declared origins.* A function that returns a reference has a result,
-and its origin names only parameters passed as locations: `read`, `mut`
-or `ref`. A `var` parameter dies with the call, so a reference into it
-would outlive its value. A `read` parameter of a type used by value
-(`byValueIn`), such as $`\mathsf{Int}` or a `TrivialRegisterPassable`
-struct, is passed by value and has no memory origin, which is
-$`\mathsf{escapingReference}`, when what Mojo resolves first
-resolves cleanly (`resolvesBefore`). Only reaching a read-by-value parameter
-in the origin forces that resolution check. Mojo finds it as it resolves the origin's
-names in order, until a name it does not know, once it has resolved the
-types of the parameters and the result, and before a $`\mathsf{None}`
-result and the other parameters' conventions.
-:::
-
 ```pins
 MojoGrimoire.Check.locatePlace 8185432249138086994
 
@@ -127,19 +118,19 @@ MojoGrimoire.Check.refOfPlace 230962414609795833
 
 MojoGrimoire.Check.noMemoryOrigin 14965463027077775464
 
-MojoGrimoire.Check.refTarget 3619579956020525997
+MojoGrimoire.Check.refTarget 5861361551476799965
 
-MojoGrimoire.Check.refCall 10627813839007322898
+MojoGrimoire.Check.refCall 9325483381109129175
 
-MojoGrimoire.Check.refLocated 3230477231793381985
+MojoGrimoire.Check.refLocated 9477465480783591846
 
 MojoGrimoire.Check.refReturn 11325505356999429074
 
-MojoGrimoire.Check.structMisfit 185020710447029872
+MojoGrimoire.Check.structMisfit 8576716890096011633
 
 MojoGrimoire.Check.refSubscripts 12600636633277814195
 
 MojoGrimoire.Check.withinOrigin 16684585582372494429
 
-MojoGrimoire.Check.checkOrigin 12797514180031292170
+MojoGrimoire.Check.testMisfit 9699941214093014317
 ```

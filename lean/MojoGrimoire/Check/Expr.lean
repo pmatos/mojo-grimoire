@@ -18,9 +18,8 @@ reference and is a located operand (`locOf`), passed to
 a `read`, `mut` or `ref` parameter or to `len`: it is not copied, and it
 stands for its origins. The operands read late, and the places that a call
 changes, are checked as `Change` says. `print`,
-used as a value, has type `None`. The checks of `Methods` and of `Compare` follow.
-The binary checker owns the ordering of a comparison's misfit and the
-copies of its literals (`MojoGrimoire.Check.Binary`, #338).
+used as a value, has type `None`. The checks of `Methods` and of `Compare` follow,
+and `MojoGrimoire.Check.Binary` checks a binary operation (#338).
 -/
 
 namespace MojoGrimoire.Check
@@ -46,14 +45,17 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     requireCopyable prog (← readPlace prog p)
   | .call f args => do
     if let .place p :: rest := args then
+      resolveCallee prog f
       typeFirst prog f (typePlace prog p) (rest.attach.map fun ⟨a, _⟩ => (a, typeArg prog a))
+    else resolveCallee prog f
     requireInPlace f args
     rejectCalledVar prog f (typeArgs prog args)
     match callSig prog f with
     | .ok sig =>
       let fit := if (findStruct prog f).isSome then Fit.init (.struct f) else .call
       let locs ← locationArgs prog sig.params args
-      let ks ← callOrder (ownArgs prog args) (arityMisfit fit f sig.params.length args.length) locs
+      let ks ← callOrder (ownArgs prog args)
+        (lateResolution prog f <|> arityMisfit fit f sig.params.length args.length) locs
         (checkArgs prog fit f .call sig.params args sig.params.length args.length)
       finishCall prog asRef late f sig args ks
     | .error err =>

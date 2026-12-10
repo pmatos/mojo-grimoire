@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Ownership
 import MojoGrimoire.Check.Operators
+import MojoGrimoire.Check.Signature
 
 /-!
 The methods that operators and calls need, and the two errors found from
@@ -284,15 +285,6 @@ def callOrder {α : Type} (typing : CheckM Unit) (arity : Option CheckError)
 def arityMisfit (fit : Fit) (callee : Name) (n m : Nat) : Option CheckError :=
   if n == m then none else some (fit.misfit (CheckError.arityMismatch callee n m))
 
-/-- The error of the method `m` of a value of type `t` when it is an
-operator method of a struct that takes another number of operands than its
-operator (`operatorMisfit`), which the compiler reports as it resolves the
-method's signature (#231). -/
-def structMisfit (prog : Program) (t : Ty) (m : Name) : Option CheckError :=
-  match t with
-  | .struct s => ((findStruct prog s).bind (findMethod · m)).bind operatorMisfit
-  | _ => none
-
 /-- Whatever a misfit of a call whose `typing` types its arguments, once
 they are typed: it runs `typing` in the type phase, so that an error it
 finds comes first, and then throws the misfit; no misfit runs nothing. -/
@@ -384,10 +376,14 @@ def rejectCalledVar (prog : Program) (f : Name) (typing : CheckM Unit) : CheckM 
 
 /-- The error of a read subscript of a value of type `t` that declares
 `__setitem__` but no `__getitem__`: `missingMethod` of its getter, which
-Mojo reports once it has typed the receiver (#298). -/
+Mojo reports once it has typed the receiver (#298), after the setter's
+resolution, whose error comes first (`structMisfit`, #231). -/
 def missingGetter (prog : Program) (t : Option Ty) : Option CheckError :=
   match t with
-  | some t => if hasMethod prog t "__setitem__" then lacks prog "__getitem__" (some t) else none
+  | some t =>
+    if hasMethod prog t "__setitem__" then
+      (lacks prog "__getitem__" (some t)).map fun err => (structMisfit prog t "__setitem__").getD err
+    else none
   | none => none
 
 /-- Rejects the error of a read subscript of a value of type `t`

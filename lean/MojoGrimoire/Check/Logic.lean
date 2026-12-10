@@ -75,12 +75,12 @@ the model rejects the convention once the right operand is checked
 (`leftConvention`); on a mixed one it rejects the convention first
 (#361). The receiver's misfit comes before the
 result's, as the pin reports them. Before all of it, a `__bool__` that
-takes another number of operands than one is the error, as the compiler
-resolves its signature (`operatorMisfit`, #231). -/
+with an error in its signature, such as another number of operands than
+one, is the error, as the compiler resolves it (`structMisfit`, #231). -/
 def testOperand (prog : Program) (s : Name) (e : Expr) (isLeft : Bool)
     (pass : Option (Ty × State × State)) : CheckM Unit := do
   let some fd := (findStruct prog s).bind (findMethod · "__bool__") | return
-  if let some err := operatorMisfit fd then throw err
+  if let some err := structMisfit prog (.struct s) "__bool__" then throw err
   if let some self := fd.params.head? then
     if isLeft && (self.conv == .owned || self.conv == .deinit) && !(e matches .place _) &&
         copyingOf prog (.struct s) != .implicit then

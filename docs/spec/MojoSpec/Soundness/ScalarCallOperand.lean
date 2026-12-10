@@ -16,8 +16,8 @@ In a program of the fragment of struct parameters, a call of a function of the p
 A variable of type `Int` or `Bool`, or a list, cannot be called. When every variable named `f` is one of these, a valid call `f(...)` therefore names no variable `f`: a local of that name hides the function, and the call is invalid.
 :::
 
-:::readable MojoGrimoire.Soundness.setBack MojoGrimoire.Soundness.typeFirstReads MojoGrimoire.Soundness.requireInPlaceReads
-A step that puts back the state it started from reads the state. So does typing the arguments of a call before its first, and requiring that the receiver of a method that changes it in place may change.
+:::readable MojoGrimoire.Soundness.setBack MojoGrimoire.Soundness.typeFirstReads MojoGrimoire.Soundness.resolveCalleeReads MojoGrimoire.Soundness.requireInPlaceReads
+A step that puts back the state it started from reads the state. So does typing the arguments of a call before its first, resolving the signature of its callee, and requiring that the receiver of a method that changes it in place may change.
 :::
 
 :::readable MojoGrimoire.Soundness.lenOperand
@@ -46,4 +46,6 @@ MojoGrimoire.Soundness.lenOperand 10932273482405861808
 MojoGrimoire.Soundness.lenAnyOperand 12646316499848416486
 
 MojoGrimoire.Soundness.checkedCallOperand 11030231061245461686
+
+MojoGrimoire.Soundness.resolveCalleeReads 9247385543999609870
 ```

@@ -28,8 +28,8 @@ Every body check validates the signature and the origin, then runs one core from
 A corresponding explicit body keeps the name, parameters, result and origin of its source declaration. Its signature check is the same as the source's. Its origin check is the same, given the same answer about resolution. Its start state reads only the parameters and the flags, so it is the same too.
 :::
 
-:::readable MojoGrimoire.Check.ValidationPreservation.origin_weaker MojoGrimoire.Check.ValidationPreservation.thunk_weaker
-An accepted origin check stays accepted when its resolution test holds less often. When resolution is kept, or not asked for, the explicit body's test holds only where its source's does.
+:::readable MojoGrimoire.Check.ValidationPreservation.origin_weaker MojoGrimoire.Check.ValidationPreservation.originNames_weaker MojoGrimoire.Check.ValidationPreservation.thunk_weaker
+An accepted origin check, or check of an origin's names, stays accepted when its resolution test holds less often. When resolution is kept, or not asked for, the explicit body's test holds only where its source's does.
 :::
 
 :::readable MojoGrimoire.Check.ValidationPreservation.body_keeps
@@ -82,4 +82,6 @@ MojoGrimoire.Check.ValidationPreservation.body_keeps 14647684196634783120
 MojoGrimoire.Check.ValidationPreservation.phase_bodies 4121429534110704973
 
 MojoGrimoire.Check.ValidationPreservation.checkElaborated_of_cores 9833493172440215887
+
+MojoGrimoire.Check.ValidationPreservation.originNames_weaker 15780739775418082144
 ```

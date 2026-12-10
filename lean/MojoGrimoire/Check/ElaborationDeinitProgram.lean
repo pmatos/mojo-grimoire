@@ -36,9 +36,9 @@ theorem deinit_selection (p : Program) (h : DeinitPassProgram p) (accepted : che
   methods i sd hs j fd mem := carry _ _ (by
     obtain ⟨⟨n,body⟩, origin, ordinary⟩ := h.methods sd (List.mem_of_getElem? hs) fd (List.mem_of_getElem? mem)
     intro ph st phase
-    have op : operatorMisfit (elabFun p fd) = operatorMisfit fd := rfl
-    have shape : checkMethodShape sd.name (elabFun p fd) = checkMethodShape sd.name fd := rfl
-    simp only [checkMethod,op,shape,pass_body_eq p fd strict ph st false (some (some sd.name)) n body ordinary origin phase])
+    simp only [checkMethod,methodSignature_noOrigin p sd.name fd _
+        (Thunk.mk fun _ => resolvesBefore p (some sd.name, fd.name)) origin,
+      pass_body_eq p fd strict ph st false (some (some sd.name)) n body ordinary origin phase])
   deinits i sd hs b mem := carry _ _ (by
     obtain ⟨n, rfl⟩ := h.deinits sd (List.mem_of_getElem? hs) b mem
     obtain ⟨found, distinct⟩ := accepted_struct accepted i sd hs

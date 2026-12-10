@@ -1,0 +1,273 @@
+import MojoGrimoire.Check.Declarations
+import MojoGrimoire.Check.Operators
+
+/-!
+The resolution of signatures: what Mojo reports as it resolves a struct's
+declaration, a free function's signature or a method's, before any body
+that uses them is checked further.
+
+Mojo resolves each free function's signature and each struct's
+declaration in the order of the declarations, and each method's with its
+struct's members once the free functions are checked. A body that calls a
+function or a method declared later, or looks a method up by an operator,
+makes Mojo resolve its signature there, and an error in that signature is
+reported at that use, before the call's arguments and the rest of the
+body (#231). A method's lookup resolves its struct's declaration first.
+-/
+
+namespace MojoGrimoire.Check
+
+open MojoGrimoire.Core
+
+/-- The struct that the elements of a list or an array of type `t` lead
+to, under any number of lists and arrays; none for any other type. -/
+def containerStruct : Ty → Option Name
+  | .list u | .array u _ => match elemBase u with
+    | .struct v => some v
+    | _ => none
+  | _ => none
+
+/-- Whether `t` is a list or an array whose elements are lists or arrays
+too. -/
+def nestedContainer : Ty → Bool
+  | .list (.list _) | .list (.array _ _) | .array (.list _) _ | .array (.array _ _) _ => true
+  | _ => false
+
+/-- Resolves the declaration of the struct `s`, as the compiler's first
+pass does at its place in the source, or earlier, when a struct resolved
+before it (#358), or a free function's signature before it (#359), reaches
+it. `started` holds the structs resolved or being
+resolved, and `stack` those being resolved, innermost first. It gives
+`started` with the structs resolved.
+
+The struct's fields are checked first (`checkFieldDecls`), then that it
+declares no destructor `__del__` twice, and then the
+signature and shape of each of its initializers, in the order they are
+declared (`checkInitShape`, `checkSignature`), which the compiler resolves
+here too, even when another struct resolves this one early. Then that no
+initializer repeats the one that `@fieldwise_init` synthesizes
+(`repeatedFieldwise`, #449), which the compiler reports here too. Then, field by
+field, a field that is a list or an array of a struct leads to that
+struct, which is resolved now if it is not yet. A struct that declares no
+destructor (`declaresDestructor`) gets one synthesized, which needs each
+such field's type to be `Deinitable`: when its struct is still being
+resolved, the field closes
+a cycle, and is rejected there when it lies on a cycle that the fixed
+compiler rejects (`rejectedCycle`); one whose cycles all have a field
+through a list is accepted (D-0006). A struct that declares a destructor
+goes on only through a field of lists or arrays of lists or
+arrays, and is never rejected so. A field of a struct type leads nowhere
+here. Lastly, a field named `copy` of a struct that a trait gives the
+method `copy` clashes with it, `duplicate` (`checkCopyField`), which the
+compiler reports at the end of the declaration, before its other methods'
+signatures and every body. The fuel, one more than the program's structs,
+never runs out, since each call resolves a struct not started yet; if it
+did, the struct would be rejected, never accepted unchecked. -/
+def resolveStruct (prog : Program) :
+    Nat → List Name → List Name → Name → Except Rejection (List Name)
+  | 0, _, _, s => throw ⟨s, .recursiveStruct s⟩
+  | fuel + 1, stack, started, s =>
+    if started.contains s then pure started else
+    match findStruct prog s with
+    | none => pure started
+    | some sd => do
+      (checkFieldDecls prog sd).mapError (⟨s, ·⟩)
+      if (sd.methods.filter (·.name == "__del__")).length > 1 then
+        throw ⟨s, .duplicate "__del__"⟩
+      (checkInitDecls prog sd).mapError (⟨s, ·⟩)
+      if repeatedFieldwise sd then throw ⟨s, .duplicate "__init__"⟩
+      let synthesized := !declaresDestructor sd
+      let mut started := s :: started
+      for (_, t) in sd.fields do
+        let some v := containerStruct t | continue
+        unless synthesized || nestedContainer t do continue
+        if !started.contains v then
+          started ← resolveStruct prog fuel (s :: stack) started v
+        else if synthesized && (s :: stack).contains v && rejectedCycle prog s t then
+          throw ⟨s, .recursiveStruct s⟩
+      (checkCopyField sd).mapError (⟨s, ·⟩)
+      pure started
+
+/-- The struct whose declaration the parameter `q` resolves at its
+function's place: a list or an array of a struct, under any number of lists
+and arrays, resolves that struct (`containerStruct`). A `mut`, `var` or
+`ref` parameter resolves it only through a list or an array of lists or
+arrays (`nestedContainer`): `mut x: List[Pair]` resolves nothing, and
+`mut x: List[List[Pair]]` resolves `Pair`, as Mojo does (#359). -/
+def paramStruct (q : Param) : Option Name :=
+  match q.conv with
+  | .mutable | .owned | .ref => if nestedContainer q.ty then containerStruct q.ty else none
+  | _ => containerStruct q.ty
+
+/-- Resolves the declaration of the struct that a signature reaches, if
+any, now (`resolveStruct`), as a struct that starts its own resolution. -/
+def resolveReached (prog : Program) (started : List Name) :
+    Option Name → Except Rejection (List Name)
+  | some v => resolveStruct prog (prog.structs.length + 1) [] started v
+  | none => pure started
+
+/-- Resolves the structs whose declarations the parameters `qs` reach, one
+parameter after the other, as Mojo does: each parameter's type must be
+declarable, then its convention is not `deinit`, which only a method's
+`self` may have, then the struct that it reaches (`paramStruct`) is
+resolved now (`resolveReached`), and then its name is not one of the names
+`seen` before it. So `def g(deinit x: Nope)` is an unknown type,
+`def g(x: Int, x: Int, y: Nope)` a duplicate, and both
+`def g(x: List[Pair], deinit y: Int)` and `def g(x: Int, x: List[Pair])`
+are `Pair`'s error. The errors of the signature itself are at `who`. -/
+def resolveParams (prog : Program) (who : Name) (seen started : List Name) :
+    List Param → Except Rejection (List Name)
+  | [] => pure started
+  | q :: qs => do
+    unless validTy prog q.ty do throw ⟨who, typeError prog q.ty⟩
+    if q.conv == .deinit then throw ⟨who, .invalidConvention who⟩
+    let started ← resolveReached prog started (paramStruct q)
+    if seen.contains q.name then throw ⟨who, .duplicate q.name⟩
+    resolveParams prog who (q.name :: seen) started qs
+
+/-- Resolves the structs whose declarations a free function's signature
+reaches, at the function's place among the declarations: each parameter in
+order (`resolveParams`), then the result, which resolves the struct that
+a list or an array of it reaches at any depth (`containerStruct`). A
+parameter or a result of the struct's own type resolves nothing, nor does a
+type in the body (#359). -/
+def resolveSignature (prog : Program) (started : List Name) (fd : FunDecl) :
+    Except Rejection (List Name) := do
+  let started ← resolveParams prog fd.name [] started fd.params
+  unless fd.result == .noneType || validTy prog fd.result do
+    throw ⟨fd.name, typeError prog fd.result⟩
+  resolveReached prog started (containerStruct fd.result)
+
+/-- Rejects a function whose origin is not made of its parameters passed as
+locations, `read`, `mut` or `ref`, or that returns a reference to nothing.
+When `byValue` holds, a `read` parameter of a type used by value
+(`byValueIn`), such as `Int`, `Bool` or a `TrivialRegisterPassable` struct,
+has no memory origin (`escapingReference`), which the compiler finds as it
+resolves the origin's names in order, once it has resolved the types of the
+parameters and the result, and before a `None` result and the conventions
+(#225). -/
+def checkOrigin (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) : Except CheckError Unit := do
+  let some os := fd.origin | pure ()
+  let prms ← os.mapM fun o => do
+    let some prm := fd.params.find? (·.name == o) | throw (.invalidOrigin fd.name)
+    if prm.conv == .read && byValueIn prog prm.ty && byValue.get then throw (.escapingReference fd.name)
+    pure prm
+  if fd.result == .noneType then throw (.invalidOrigin fd.name)
+  unless prms.all fun prm => prm.conv == .read || prm.conv == .mutable || prm.conv == .ref do
+    throw (.invalidOrigin fd.name)
+
+/-- Checks the names `os` of the origin of the function `fd` in their
+order, as `checkOrigin` does first: each names a parameter, and, when
+`byValue` holds, not a `read` one used by value (`escapingReference`). -/
+def originNames (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) :
+    List Name → Except CheckError Unit
+  | [] => pure ()
+  | o :: os => do
+    let some prm := fd.params.find? (·.name == o) | throw (.invalidOrigin fd.name)
+    if prm.conv == .read && byValueIn prog prm.ty && byValue.get then
+      throw (.escapingReference fd.name)
+    originNames prog fd byValue os
+
+/-- Checks the signature of the method `fd` of the struct `s`, in the
+order Mojo resolves it: the types of its parameters and its result
+(`checkSignature`), then the names of its origin (`originNames`), where a
+`read` `Int` or `Bool` is rejected when `byValue` holds, then its `self`
+(`checkMethodShape`), and last the number of operands of an operator
+method (`operatorMisfit`). So a parameter of no type comes before the
+missing `self` of `def other(a: Nope)`, and an origin on a `read` `Int`
+before the missing `self` or the wrong number of operands, while an
+origin with a `None` result comes after the missing `self` (#231). -/
+def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk Bool) :
+    Except CheckError Unit := do
+  checkSignature prog fd
+  originNames prog fd byValue (fd.origin.getD [])
+  checkMethodShape s fd
+  if let some err := operatorMisfit fd then throw err
+
+/-- The method `fd` with a `deinit` `self` taken as a `var` one: a lookup
+of the method does not reject a `deinit` `self`, which Mojo reports with
+the struct's members, after every free function's body. -/
+def deinitAsVar (fd : FunDecl) : FunDecl :=
+  { fd with params := match fd.params with
+    | self :: rest => (if self.conv == .deinit then { self with conv := .owned } else self) :: rest
+    | [] => [] }
+
+/-- What Mojo reports where a body first looks up the method `fd` of the
+struct `s`: it resolves the struct's declaration (`resolveStruct`), and
+then the method's signature in the order of `methodSignature`, with a
+`read` `Int` or `Bool` in its origin rejected and a `deinit` `self`
+accepted (`deinitAsVar`). Looking one method up resolves no other method
+of the struct (#231). -/
+def methodResolution (prog : Program) (s : Name) (fd : FunDecl) : Except CheckError Unit := do
+  let _ ← (resolveStruct prog (prog.structs.length + 1) [] [] s).mapError (·.error)
+  checkSignature prog fd
+  originNames prog fd (Thunk.pure true) (fd.origin.getD [])
+  checkMethodShape s (deinitAsVar fd)
+  if let some err := operatorMisfit fd then throw err
+
+/-- What Mojo reports where a body first calls the free function `fd`: what
+it reports at the function's own place before its body, its name, its
+`out` parameters, its signature, with the structs that a list or an array
+in it reaches (`resolveSignature`), and its conventions, and then its
+origin, where a `read` `Int` or `Bool` is rejected (#231). -/
+def funResolution (prog : Program) (fd : FunDecl) : Except CheckError Unit := do
+  checkFunctionName fd
+  checkOuts fd.name fd.params
+  let _ ← (resolveSignature prog [] fd).mapError (·.error)
+  checkConventions fd.name fd.params
+  checkSignature prog fd
+  checkOrigin prog fd (Thunk.pure true)
+
+/-- What Mojo reports as it resolves the callee of a call of `f` where a
+body calls it: the free function `f` (`funResolution`), or the method that
+the callee `f` names, which an operator or a subscript calls
+(`methodResolution`). A struct's initializer is resolved with its struct,
+and a name of no declaration resolves nothing. -/
+def calleeResolution (prog : Program) (f : Name) : Except CheckError Unit :=
+  if (findStruct prog f).isSome then pure () else
+  match findFun prog f, calleeMethod f with
+  | some fd, _ => funResolution prog fd
+  | none, some (s, m, _) => match (findStruct prog s).bind (findMethod · m) with
+    | some fd => methodResolution prog s fd
+    | none => pure ()
+  | none, none => pure ()
+
+/-- Whether a call of `f` resolves its callee before it types its
+arguments: a free function, called by name, and the getter or the setter
+of a subscript. An operator's method is resolved once its operands are
+typed (`lateResolution`), as `-zz + u` reports `zz` first. -/
+def resolvedEarly (f : Name) : Bool :=
+  match calleeMethod f with
+  | some (_, m, _) => m == "__getitem__" || m == "__setitem__"
+  | none => true
+
+/-- Rejects a call of `f` whose callee is resolved before its arguments
+are typed (`resolvedEarly`) and whose resolution fails
+(`calleeResolution`), unless a variable in scope of that name hides it. -/
+def resolveCallee (prog : Program) (f : Name) : CheckM Unit := do
+  if resolvedEarly f && (← findVar f).isNone then
+    if let .error err := calleeResolution prog f then throw err
+
+/-- The error of the resolution of the callee of a call of `f` that an
+operator makes (`calleeResolution`), which the call reports once its
+operands are typed, as it reports another number of arguments than the
+callee takes; none for a callee resolved before (`resolvedEarly`). -/
+def lateResolution (prog : Program) (f : Name) : Option CheckError :=
+  if resolvedEarly f then none else
+  match calleeResolution prog f with
+  | .error err => some err
+  | .ok _ => none
+
+/-- The error of the method `m` of a value of type `t`, a struct, that Mojo
+reports as it looks the method up (`methodResolution`): an operator method
+that takes another number of operands than its operator, for one. -/
+def structMisfit (prog : Program) (t : Ty) (m : Name) : Option CheckError :=
+  match t with
+  | .struct s => match (findStruct prog s).bind (findMethod · m) with
+    | some fd => match methodResolution prog s fd with
+      | .error err => some err
+      | .ok _ => none
+    | none => none
+  | _ => none
+
+end MojoGrimoire.Check

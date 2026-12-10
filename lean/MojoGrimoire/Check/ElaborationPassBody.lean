@@ -174,4 +174,18 @@ theorem pass_body_eq (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (st
   simp only [checkSignature,checkOrigin,elabFun,noOrigin,validTy_names _ _ names,
     typeError_names _ _ names]
 
+/-- A method's signature with no origin is checked the same in the explicit
+program, whatever the test of a `read` parameter used by value. -/
+theorem methodSignature_noOrigin (p : Program) (s : Name) (fd : FunDecl) (t u : Thunk Bool)
+    (noOrigin : fd.origin = none) :
+    methodSignature (elabProgram p) s (elabFun p fd) t = methodSignature p s fd u := by
+  have op : operatorMisfit (elabFun p fd) = operatorMisfit fd := rfl
+  have shape : checkMethodShape s (elabFun p fd) = checkMethodShape s fd := rfl
+  have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by
+    simp [elabProgram,elabStruct]
+  unfold methodSignature
+  rw [op, shape]
+  simp only [checkSignature,originNames,elabFun,noOrigin,Option.getD_none,validTy_names _ _ names,
+    typeError_names _ _ names]
+
 end MojoGrimoire.Check.PassBodyPreservation

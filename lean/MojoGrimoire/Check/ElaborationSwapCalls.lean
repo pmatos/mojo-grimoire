@@ -210,7 +210,7 @@ theorem missingGetter_eq (p : Program) (t : Option Ty) :
   | none => rw [missingGetter_none, missingGetter_none]
   | some t =>
     rw [missingGetter_some, missingGetter_some]
-    simp only [hasMethod_eq, lacks_eq]
+    simp only [hasMethod_eq, lacks_eq, structMisfit_eq]
 
 theorem rejectMissingGetter_eq (p : Program) (t : Option Ty) :
     rejectMissingGetter (elabProgram p) t = rejectMissingGetter p t := by
@@ -235,14 +235,6 @@ theorem structMethod_eq (p : Program) (s m : Name) :
     (findStruct (elabProgram p) s).bind (findMethod · m) =
       ((findStruct p s).bind (findMethod · m)).map (elabFun p) := by
   rw [findStruct_eq]; cases findStruct p s <;> simp [findMethod_eq]
-
-theorem structMisfit_eq (p : Program) (t : Ty) (m : Name) :
-    structMisfit (elabProgram p) t m = structMisfit p t m := by
-  cases t with
-  | struct s =>
-    simp only [structMisfit, structMethod_eq]
-    cases (findStruct p s).bind (findMethod · m) <;> rfl
-  | _ => rfl
 
 theorem seqCallMisfit_eq (p : Program) (t : Ty) (m : Name) (args : List Expr) :
     seqCallMisfit (elabProgram p) t m args = seqCallMisfit p t m args := by
