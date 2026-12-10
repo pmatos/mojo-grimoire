@@ -51,7 +51,7 @@ theorem live_passes (ctx : Ctx) (n : Nat) (after : List Place) : elabBlockLive c
   induction n with
   | zero => simp [passes,elabBlockLive]
   | succ n ih =>
-    simp only [passes,List.replicate_succ,elabBlockLive,elabStmt,scopeAfter]
+    simp only [passes,List.replicate_succ,elabBlockLive,elabStmtLive,scopeAfter]
     change (liveStmt ctx.prog ctx.sl ctx.env .pass (elabBlockLive ctx (passes n) after).1,
       [Stmt.pass] ++ (elabBlockLive ctx (passes n) after).2) = _
     rw [ih];rfl
