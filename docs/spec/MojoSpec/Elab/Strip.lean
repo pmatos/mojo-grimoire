@@ -19,7 +19,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 The destruction of values only inserts drops and the hidden variables of temporaries.
 `stripProgram` erases every `drop` statement, every `withDrops`, every
 `temp`, and every declaration of a variable whose name starts with `%`
-(`isTempName`). `stripProgram_elabProgram` says exactly that a program and
+(`isTempName`). `stripProgram_elabProgram`, in the next section, says exactly that a program and
 its explicit form erase to the same program. It says nothing about where the
 inserted parts are, nor about a program that already holds some of them,
 which loses them on both sides. A program as written holds none: its
@@ -100,14 +100,6 @@ named once erased. The proof is by mutual induction on expressions and
 lists of them, then on statements and blocks.
 :::
 
-:::readable MojoGrimoire.Elab.stripProgram_elabProgram
-*Theorem: the destruction of values only inserts drops.* A program and its explicit form
-are the same once their drops, `withDrops`, temporaries and declarations
-of `%`-named variables are erased. That is all it says. A program as written
-holds none of these, since no Mojo name starts with `%`, so for such a
-program making destruction explicit changes only when values are destroyed.
-:::
-
 :::readable MojoGrimoire.Elab.stripExpr_indexExpr
 *Lemma.* Erasing the drops of an index's early releases, and of the wrapper after it, leaves the erasure of the index itself.
 :::
@@ -182,8 +174,6 @@ MojoGrimoire.Elab.stripBlock_withTemps 15683232266112213247
 MojoGrimoire.Elab.stripBlock_tempStmt 5471282385057613750
 
 MojoGrimoire.Elab.stripBlock_tempBlock 5325295092015334147
-
-MojoGrimoire.Elab.stripProgram_elabProgram 18027251158332834446
 
 MojoGrimoire.Elab.stripExpr_indexExpr 16754816912487468604
 

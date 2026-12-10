@@ -46,7 +46,7 @@ theorem checkAssign_eq (prog : Program) (p : Place) (e : Expr) :
     checkAssign prog p e = (do
       if let .var x := p then
         if declarationTarget prog x then
-          if (← findVar x).isNone then throw (CheckError.immutablePlace p)
+          if (← findVar x).isNone then rejectDeclaration prog x e
       rejectSubscriptTarget prog p
       let value := checkExprAs prog false e false (some p)
       rejectSetterOnly prog p

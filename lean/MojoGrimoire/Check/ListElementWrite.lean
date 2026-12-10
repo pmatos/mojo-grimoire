@@ -185,9 +185,12 @@ theorem checkSimple_listElemMissing {prog : Program} {s : State} {x : Name}
       simp only [root]
       rw [bind_value find]
       simp only [Option.isNone_none, builtin, Bool.and_self, ↓reduceIte]
-      cases h : (checkIndexExprs prog (.index (.var x) i)).run s with
-      | error err => exact ⟨err, by rw [StateT.run_bind, h]; rfl⟩
-      | ok r => exact ⟨_, by rw [StateT.run_bind, h]; rfl⟩
+      cases unsubscriptablePreludeNames.lookup x with
+      | some t => exact ⟨_, rfl⟩
+      | none =>
+        cases h : (checkIndexExprs prog (.index (.var x) i)).run s with
+        | error err => exact ⟨err, by rw [StateT.run_bind, h]; rfl⟩
+        | ok r => exact ⟨_, by rw [StateT.run_bind, h]; rfl⟩
     obtain ⟨err, h⟩ := reject
     exact ⟨err, by rw [StateT.run_bind, h]; rfl⟩
   | false =>

@@ -47,18 +47,22 @@ private def bare : List String := ["struct Bare:", "    var xs: List[Int]", ""]
 
 -- A method that a list or an array does not have is reported before the
 -- receiver is read: here it is not yet initialized.
+#guard rejects ["def main():", "    var xs: List[Int]", "    xs.fromkeys(0)"]
+  (.unknownAttribute "List" "fromkeys")
+-- So is a missing argument of a method that a list has (#427).
 #guard rejects ["def main():", "    var xs: List[Int]", "    xs.insert(0)"]
-  (.unknownAttribute "List" "insert")
+  (.arityMismatch "insert" 2 1)
 #guard rejects ["def main():", "    var a = [1, 2]", "    var b = a^", "    a.pop()"]
   (.unknownAttribute "Array" "pop")
 
 -- A method with no signature has no type, so a literal of its result has
 -- none either. The checker reports the method, in the initializer, before
--- the variable that has no type (#123). The compiler has `insert` and
--- reports its missing argument; the model, which has only `append` and
--- `pop`, reports a method the list does not have.
+-- the variable that has no type (#123); the misfit of a method that the
+-- list has comes first too (#427).
+#guard rejects ["def main():", "    var xs: List[Int] = [1]", "    var zs = [xs.fromkeys(0)]"]
+  (.unknownAttribute "List" "fromkeys")
 #guard rejects ["def main():", "    var xs: List[Int] = [1]", "    var zs = [xs.insert(0)]"]
-  (.unknownAttribute "List" "insert")
+  (.arityMismatch "insert" 2 1)
 
 -- A receiver that is neither a struct, a list nor an array has no methods,
 -- and only a struct has fields: the compiler reports each as an attribute

@@ -41,8 +41,10 @@ and hidden slots that must live as long as a reference into them.
 :::readable MojoGrimoire.Elab.Slots MojoGrimoire.Elab.Slots.of MojoGrimoire.Elab.Slots.isSlot MojoGrimoire.Elab.Slots.defines MojoGrimoire.Elab.Slots.above MojoGrimoire.Elab.Slots.movesOf MojoGrimoire.Elab.transferSlots
 *Definition: slots.* A slot is what the destruction of values destroys on its own. It is
 a variable, except in `__deinit__`, where each field $`f` of `self` is
-the slot $`\mathit{self}.f`. A field that a statement assigns is a slot of
-its own too: the value an assignment replaces dies at its last use, which
+the slot $`\mathit{self}.f`, and so is each field of a `deinit` parameter
+of another method. A field that a statement assigns is a slot of
+its own too, unless it lies below a field of a variable that dies field
+by field: the value an assignment replaces dies at its last use, which
 may lie before the assignment. A use of a place touches the slot of its
 variable, through any $`p\,\hat{}` on the way, and every assigned part
 that holds the place or lies in it; in `__deinit__`, a use of $`\mathit{self}.f.\ldots` touches
@@ -51,7 +53,8 @@ place is a slot when transferring it or assigning to it moves or defines
 it: a variable, other than `self` in `__deinit__`, a field of `self`
 there, or an assigned part. An assignment defines the slot and the parts
 below it, and, while it writes a proper part, the slot of the variable and
-the parts above the part stay live. A transfer of a slot moves the slot
+the parts above the part stay live; a field of a variable that dies field
+by field has no slot above it. A transfer of a slot moves the slot
 and the parts below it away. A
 reference is no slot: a use of it touches every slot it may point into, so
 that their values live as long as it is used. A reference also records the
@@ -190,11 +193,11 @@ name, and then share a slot, since neither is live in the other.
 :::
 
 ```pins
-MojoGrimoire.Elab.Slots 587895923477907244
+MojoGrimoire.Elab.Slots 15078408340661804041
 
-MojoGrimoire.Elab.Slots.of 4587693184836404529
+MojoGrimoire.Elab.Slots.of 3997101984867159530
 
-MojoGrimoire.Elab.Slots.isSlot 9762993105827459852
+MojoGrimoire.Elab.Slots.isSlot 15448038407507786399
 
 MojoGrimoire.Elab.diff 9653185907753345644
 
@@ -238,11 +241,11 @@ MojoGrimoire.Elab.declaredBlock 14465889959325508622
 
 MojoGrimoire.Elab.Slots.defines 12397241303956198711
 
-MojoGrimoire.Elab.Slots.above 17110945506634206329
+MojoGrimoire.Elab.Slots.above 10832299982082033801
 
 MojoGrimoire.Elab.Slots.movesOf 2118818529561132888
 
-MojoGrimoire.Elab.transferSlots 2583530766164749260
+MojoGrimoire.Elab.transferSlots 8778925992873147584
 
 MojoGrimoire.Elab.placeOverlaps 907862572025812476
 

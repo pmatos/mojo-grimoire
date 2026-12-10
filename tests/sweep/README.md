@@ -32,12 +32,10 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   the 31 `pairs/` and `singles/` programs of that message; all 32 agree
   since #454 taught the runner to read a rejection with no location. The
   89 programs of "invalid redefinition of 'V'", in `order6/`, `pairs/`,
-  `pairs2/`, `dlprobe/` and `singles/`, and `p96/g3`, with no `main`,
-  were re-recorded with `duplicate` and `noMain` by #319, and agree.
-- `nomain/`: programs with no free function `main`, whose message
-  "module does not contain a 'main' function" is `noMain` (#319), and
-  the errors of the bodies that the compiler reports before it. The
-  suite's programs each have a `main`, so they are here.
+  `pairs2/`, `dlprobe/` and `singles/`, were re-recorded with
+  `duplicate` by #319, and agree. `p96/g3` and the programs of
+  `nomain/`, with no `main`, moved to the suite's `rejected/no_main_*`
+  once a pattern that writes out `'main'` needed no name slot (#868).
 - `order7/`: Part 7's and Part 8's probes of the instantiation phase's order whose
   result differs at `-O0`, an order left undefined (#331), and so are
   unrecorded; or that the model rejects for another reason: a struct's
