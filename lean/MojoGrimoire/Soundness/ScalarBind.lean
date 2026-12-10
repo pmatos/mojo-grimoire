@@ -6,8 +6,9 @@ arguments of a call. A `read` or a `var` parameter gets a new cell of its
 own, past every cell of the caller, holding the value passed; a `mut`
 parameter gets the caller's own cell, which holds a scalar of its type,
 and a `read` struct parameter the cell of the temporary passed to it.
-The cells of distinct parameters are apart when the call passes distinct
-variables to its `mut` parameters.
+When the call passes distinct variables to its `mut` parameters, the
+cells of two parameters overlap, as the body's frame states it, only when
+both are `read`.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -60,7 +61,8 @@ theorem allocRoot (w : Value) (m : Machine) :
   fun _ => ⟨rfl, rfl, rfl⟩
 
 /-- Binding scalar parameters to arguments of their types gives each a
-cell of its own: a new one, past every cell of the store it starts from,
+cell, which another parameter's cell overlaps only when both are `read`:
+a new one, past every cell of the store it starts from,
 for a value, the caller's cell of the variable passed `mut`, which
 holds a scalar of the parameter's type, or the cell of the temporary
 passed to a `read` struct parameter. -/
@@ -132,7 +134,7 @@ theorem bindParams_scalar {prog : Program} {outer : Env} (fuel : Nat) :
           have ne := Nat.ne_of_lt (getElem?_eq_some_iff.mp slot).choose
           rw [pushed, Array.getElem?_push]
           simp [ne, slot]
-      · refine List.pairwise_cons.mpr ⟨fun b mem => ?_, cells.apart⟩
+      · refine cells.apart.cons _ fun b mem => ?_
         have := restLocs b mem
         simp only
         omega
@@ -163,7 +165,7 @@ theorem bindParams_scalar {prog : Program} {outer : Env} (fuel : Nat) :
         rcases mem with ⟨rfl, rfl⟩ | mem
         · exact ⟨rfl, r.loc, w', by simp [notOwned], slot', .scalar hw'⟩
         · exact cells.cells q b mem
-      · refine List.pairwise_cons.mpr ⟨fun b mem => ?_, cells.apart⟩
+      · refine cells.apart.cons _ fun b mem => ?_
         rcases past b mem with high | ⟨inArgs, -⟩ | ⟨inTemps, -⟩
         · simp only
           omega
@@ -191,7 +193,7 @@ theorem bindParams_scalar {prog : Program} {outer : Env} (fuel : Nat) :
         rcases mem with ⟨rfl, rfl⟩ | mem
         · exact ⟨rfl, r.loc, w, by rw [root]; simp [notOwned], slot', .scalar typed⟩
         · exact cells.cells q b mem
-      · refine List.pairwise_cons.mpr ⟨fun b mem => ?_, cells.apart⟩
+      · refine cells.apart.cons _ fun b mem => ?_
         rcases past b mem with high | ⟨inArgs, -⟩ | ⟨inTemps, -⟩
         · simp only
           omega
@@ -223,7 +225,7 @@ theorem bindParams_scalar {prog : Program} {outer : Env} (fuel : Nat) :
         rcases mem with ⟨rfl, rfl⟩ | mem
         · exact ⟨rfl, r.loc, w, by rw [root]; simp [notOwned], slot', whole⟩
         · exact cells.cells q b mem
-      · refine List.pairwise_cons.mpr ⟨fun b mem => ?_, cells.apart⟩
+      · refine cells.apart.cons _ fun b mem => ?_
         rcases past b mem with high | ⟨inArgs, -⟩ | ⟨inTemps, -⟩
         · simp only
           omega

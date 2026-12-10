@@ -145,14 +145,14 @@ theorem checkedReturnValue {L : List Name} {P : List (Name × Ty)} {prog : Progr
             by_cases owned : v.access = .owned
             · simp only [owned] at ok
               obtain ⟨rfl, init, w, layout, rfl⟩ := transferVar mode found owned t s' ok
-              exact ⟨v, rfl, rfl, init, .var found type init, setVar_layout found layout, rfl, rfl, rfl⟩
+              exact ⟨v, rfl, rfl, init, .var found access type init, setVar_layout found layout, rfl, rfl, rfl⟩
             · have copied : (copyPlace prog (.var x)).run s = .ok (t, s') := by
                 simpa only [access.free owned, Bool.false_eq_true, ite_false] using ok
               have check : (checkExprAs prog false (.place (.var x))).run s = .ok (t, s') := by
                 simpa only [checkExprAs, indicesOf_var, pure_bind, usePlace, Bool.false_eq_true,
                   ite_false] using copied
               obtain ⟨rfl, rfl, init⟩ := checkedVariableAs mode found access type check
-              exact ⟨v, rfl, rfl, init, .var found type init, rfl, rfl, rfl, rfl⟩
+              exact ⟨v, rfl, rfl, init, .var found access type init, rfl, rfl, rfl, rfl⟩
         · intro err
           refine CheckDoes.never ?_
           cases err <;> exact CheckReads.fail _

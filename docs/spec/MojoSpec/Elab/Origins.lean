@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The origins of references: readable blocks" =>
 
-:::moduleDocs (fingerprint := "14901999161484793072")
+:::moduleDocs (fingerprint := "12105954343506722006")
 :::
 
 The slots that each reference of a function body may point into.
@@ -77,7 +77,7 @@ while `p.a` and `p.a`, and `p.a` and `p`, are not. A value is built in place
 only from places that are apart.
 :::
 
-:::readable MojoGrimoire.Elab.scopeAfter MojoGrimoire.Elab.slotsOf (fingerprint := "4925609484121653366")
+:::readable MojoGrimoire.Elab.scopeAfter MojoGrimoire.Elab.slotsOf (fingerprint := "18066067791868399634")
 A function starts with its parameter types and the mutable parameters the
 caller keeps live. Each declaration extends the scope of the statements
 that follow it in the same block. Each reference records the slots that
@@ -86,14 +86,15 @@ branches start from the same incoming bindings and can use the same
 name for references into different slots.
 :::
 
-:::readable MojoGrimoire.Elab.liveStmt MojoGrimoire.Elab.liveBlock (fingerprint := "1423755055896004511")
+:::readable MojoGrimoire.Elab.heldBy MojoGrimoire.Elab.withHeld MojoGrimoire.Elab.liveStmt MojoGrimoire.Elab.liveBlock (fingerprint := "12773511120430013009")
 *Definition: liveness.* A slot is live at a point when a path from there
 uses it before defining it again. Liveness runs backwards:
 
 - a declaration, with or without an initial value, or an assignment to a
-  whole slot, defines the slot, so it is live before only if the value
-  uses it;
-- an assignment to a part of a slot uses the slot;
+  whole slot, defines the slot and the assigned parts below it, so they
+  are live before only if the value uses them; an assignment to an
+  assigned part uses its variable and the assigned parts above it;
+- an assignment to another part of a slot uses the slot;
 - an expression uses what it uses, but one on a line of its own that is a
   place uses only what locating it reads (`locatedUses`); a discard
   $`\_ = e` or a `print` uses what its expressions use;
@@ -108,9 +109,20 @@ uses it before defining it again. Liveness runs backwards:
   live at the start of its body when those two are live at its end;
 - before a `return`, the slots its value uses and the kept slots.
 
-For the loop, one pass through the body gives the fixed point: the body's
-liveness keeps each slot live after it, or removes it, or adds it, whatever
-else is live, so a second pass adds nothing.
+A slot destroys the assigned parts it still holds when it dies. So where a
+slot dies, at a simple statement, at a `return`, at the start of a branch
+or of a loop's body, or after a loop, each assigned part below it that the
+statement does not define is live before (`heldBy`, `withHeld`): a path
+that leaves a part's old value in its variable until the variable dies
+keeps that value until then, and it dies with the variable. An
+assignment to a slot whose value reads the slot's old value destroys that
+value at the store, so the parts below the slot are live before it too.
+
+For the loop, one pass through the body gives the liveness of whole
+slots: the body's liveness keeps each slot live after it, or removes it,
+or adds it, whatever else is live. The parts that a slot dying at the loop
+holds are then added to what is live after the body, and a second pass
+carries them through it.
 :::
 
 :::readable MojoGrimoire.Elab.callModes MojoGrimoire.Elab.methodModes (fingerprint := "7757785484368692554")

@@ -52,11 +52,11 @@ theorem evalScalarReturn {prog : Program} {vars env m e t ret fuel}
     split
     · rename_i x
       cases typed with
-      | @var _ v found scalar init =>
+      | @var _ v found access scalar init =>
         have init := init trivial
         have mem := List.mem_of_find?_eq_some found
         have name : _ = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-        obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookup mem scalar
+        obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookup mem access scalar
         have full := (cell.full init).toScalar scalar
         rw [name] at lookup
         have named : ∃ b ∈ env, b.2.ref.loc = loc :=

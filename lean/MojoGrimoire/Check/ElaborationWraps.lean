@@ -126,7 +126,7 @@ theorem drops_empty (ctx : Ctx) (top : Bool) (keep : List Place) (f : Place → 
   have byRef := fold_empty (ds.filter (!·.2)) fun d m => h d (List.mem_filter.mp m).1
   have byVal := fold_empty (ds.filter (·.2)) fun d m => h d (List.mem_filter.mp m).1
   simp only [opDrops,byRef,byVal]
-  cases top <;> simp [splitPost,diff]
+  cases top <;> simp [splitPost,diff,outerOnly]
 
 /-- A wrapping is never itself a second wrapper. -/
 theorem Wraps.held {e e' : Expr} (w : Wraps e e') (i : Expr) : IndexHeld i e' := by

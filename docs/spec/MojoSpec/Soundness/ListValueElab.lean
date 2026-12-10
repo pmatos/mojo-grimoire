@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "List values and explicit destruction" =>
 
-:::moduleDocs (fingerprint := "3613947213636552823")
+:::moduleDocs (fingerprint := "11842987814049401492")
 :::
 
 A list local in scope has a scalar element type. A method of that list has no reference result and its scalar result needs no early destruction.
@@ -24,6 +24,6 @@ A call on a named list keeps its receiver and names no temporary. Its result has
 In a program of the fragment of struct parameters, a list literal whose elements are scalar expressions of the fragment names no hidden temporary, since no element supplies a reference that needs one. With no owned slot to destroy, making its implicit operations explicit keeps it.
 :::
 
-:::readable MojoGrimoire.Soundness.elabAssign_noDrops MojoGrimoire.Soundness.tempStmt_listElementAssign MojoGrimoire.Soundness.elabStmt_listElementAssign MojoGrimoire.Soundness.elabStmt_listLiteralAssign MojoGrimoire.Soundness.elabStmt_listMethodAssign (fingerprint := "13397072372040382470")
+:::readable MojoGrimoire.Soundness.elabAssign_noDrops MojoGrimoire.Soundness.tempStmt_listElementAssign MojoGrimoire.Soundness.elabStmt_listElementAssign MojoGrimoire.Soundness.elabStmt_listLiteralAssign MojoGrimoire.Soundness.elabStmt_listMethodAssign (fingerprint := "18167982011423411949")
 With no destruction to schedule, an assignment whose value builds nothing in place keeps the destination and value. For an element destination this includes the scalar index. Whole-local destinations may receive a list literal or a scalar result of `pop`.
 :::

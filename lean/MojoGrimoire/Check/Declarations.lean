@@ -57,7 +57,7 @@ destructor comes before the field types, since the compiler reports a
 destructor's shape when it resolves the struct, before it resolves a
 field's type (#364). So does a repeated initializer (#419). It has
 declarable types. Two methods of one name are not checked here:
-`checkTypes` checks them once the struct is resolved. -/
+`checkStruct` checks them with the struct's members. -/
 def checkFieldDecls (prog : Program) (sd : StructDecl) : Except CheckError Unit := do
   checkDistinct (sd.fields.map (·.1))
   for fd in sd.methods do

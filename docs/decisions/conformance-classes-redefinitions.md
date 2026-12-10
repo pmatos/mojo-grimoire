@@ -13,7 +13,11 @@ conversion to a declared type
 Two functions, or two methods of one struct, whose parameters match are
 "redefinition of function 'F' with identical signature", or "redefinition
 of function 'F', cannot overload on argument conventions" when their
-conventions differ but are of one kind, such as `imm` and `mut`. A
+conventions differ but are of one kind, such as `imm` and `mut`. The
+compiler reports a function's at its declaration, and a method's with the
+struct's members, before them, after every free function's body and every
+struct's own declaration
+([the type phase's order](semantics-error-order-types.md)). A
 `@fieldwise_init` struct with an explicit `__init__` that repeats the
 initializer it synthesizes is "'S' has an explicitly declared fieldwise
 initializer", which the compiler reports when it resolves the struct's

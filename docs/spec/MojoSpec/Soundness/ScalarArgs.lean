@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Evaluating the arguments of a call" =>
 
-:::moduleDocs (fingerprint := "6649204188871747428")
+:::moduleDocs (fingerprint := "9955849225364585982")
 :::
 
 A call to a function whose parameters are `Int` or `Bool` values, passed `read`, `var` or `mut`, or `read` structs, evaluates its arguments, left to right, and then reads each of them into a value, or, for a `mut` parameter, passes the cell of the variable passed. A variable passed by value is located when it is evaluated and read only once every argument is evaluated. A later argument may call a function that overwrites the cell of a variable located before it, with a scalar of the same type. A construction passed to a `read` struct parameter is passed as a temporary, whose cell no later argument overwrites.
@@ -36,6 +36,6 @@ The cell of a name is the cell its binding has. The cells that evaluated argumen
 *The order of a call's arguments.* The first argument is evaluated, without being read, from the machine the evaluation of the arguments starts from, and the temporary it is passed as when it is the element of an `Int` is made then; the others, left to right, from the machine it leaves. Once every argument is evaluated, the evaluated arguments are given in the order of the arguments, and nothing changes.
 :::
 
-:::readable MojoGrimoire.Soundness.ArgsRun (fingerprint := "11391821830979338439")
-*Definition: the arguments of a call run.* There is one argument for each parameter of the function, and each has its parameter's type and runs at it: a scalar expression for a scalar parameter, a construction for a struct parameter. The argument of a `mut` parameter is a variable, and no variable is passed to two `mut` parameters.
+:::readable MojoGrimoire.Soundness.ArgsRun (fingerprint := "12917397972001864461")
+*Definition: the arguments of a call run.* There is one argument for each parameter of the function, and each has its parameter's type and runs at it: a scalar expression for a scalar parameter, a construction for a struct parameter. The argument of a `mut` parameter is a variable that may be changed, and no variable is passed to two `mut` parameters.
 :::

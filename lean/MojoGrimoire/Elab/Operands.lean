@@ -28,6 +28,8 @@ structure Ctx where
   env : TyEnv
   params : List Place
   indexOwned : Bool := false
+  /-- The slots that the code after the statement assigns on every path. -/
+  mustWrite : List Place := []
 
 /-- The slot moved out by a method on a transferred receiver with `var self`.
 With `partsOnly`, find the enclosing slot when the receiver is a proper part. -/
@@ -35,7 +37,7 @@ def consumedSlot (ctx : Ctx) (p : Place) (m : Name) (n : Nat) (partsOnly := fals
   let self := (placeTyOf ctx.prog ctx.env p).bind fun t =>
     (methodSig ctx.prog t m n).toOption.bind (·.self)
   match self.bind (consumedReceiver ·.conv p) with
-  | some q => if ctx.sl.isSlot q != partsOnly then ctx.sl.of q else []
+  | some q => transferSlots ctx.sl q partsOnly
   | none => []
 
 /-- The slots that a call's `var` arguments transfer, `q^`. Mojo moves
@@ -45,8 +47,7 @@ when the argument transfers a proper part. -/
 def transferredArgs (sl : Slots) (partsOnly := false) : List Param → List Expr → List Place
   | prm :: prms, a :: args =>
     union (match prm.conv, a with
-      | .owned, .transfer p | .deinit, .transfer p =>
-        if sl.isSlot p != partsOnly then sl.of p else []
+      | .owned, .transfer p | .deinit, .transfer p => transferSlots sl p partsOnly
       | _, _ => []) (transferredArgs sl partsOnly prms args)
   | _, _ => []
 
@@ -238,8 +239,8 @@ def opDrops (owned : List Place) (direct : List (List Place × Bool)) (after : L
   let byRef := (direct.filter (!·.2)).foldl (fun acc d => union acc d.1) []
   let byVal := (direct.filter (·.2)).foldl (fun acc d => union acc d.1) []
   let atLoad := union after byRef
-  (byVal.filter fun x => owned.contains x && !atLoad.contains x,
-   owned.filter fun x => byRef.contains x && !after.contains x,
+  (outerOnly (byVal.filter fun x => owned.contains x && !atLoad.contains x),
+   outerOnly (owned.filter fun x => byRef.contains x && !after.contains x),
    union atLoad byVal)
 
 /-- The values `post` that die once an operation is done, split into the

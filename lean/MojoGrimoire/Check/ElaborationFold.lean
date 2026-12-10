@@ -52,12 +52,16 @@ theorem folds_append (a b : List Stmt) : blockFolds (a ++ b) = (blockFolds a || 
   | nil => simp [blockFolds]
   | cons s rest ih => simp [blockFolds, ih, Bool.or_assoc]
 
+theorem folds_dropList (l : List Place) (ifPresent : Place → Bool) :
+    blockFolds (l.map fun p => if ifPresent p then .dropIfPresent p else .drop p) = false := by
+  induction l with
+  | nil => rfl
+  | cons p rest ih => cases h : ifPresent p <;> simp [blockFolds, Stmt.folds, h, ih]
+
 theorem folds_drops (owned d : List Place) (ifPresent : Place → Bool) :
     blockFolds (drops owned d ifPresent) = false := by
   unfold drops
-  induction owned.filter (d.contains ·) with
-  | nil => rfl
-  | cons p rest ih => cases h : ifPresent p <;> simp [blockFolds, Stmt.folds, h, ih]
+  exact folds_dropList _ ifPresent
 
 theorem folds_dropsAfter (ctx : Ctx) (kept d : List Place) (ifPresent : Place → Bool) :
     blockFolds (dropsAfter ctx kept d ifPresent) = false := by
@@ -98,11 +102,12 @@ theorem folds_elabBlockLive (ctx : Ctx) (b : List Stmt) (after : List Place) :
   | [] => simp [elabBlockLive, blockFolds]
   | s :: rest =>
     simp only [elabBlockLive, blockFolds, folds_append, folds_elabBlockLive _ rest after]
-    simp [elabStmtLive_snd, folds_elabStmt]
+    split <;> simp [blockFolds, elabStmtLive_snd, folds_elabStmt]
 end
 
 theorem folds_elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
-    (body : List Stmt) : blockFolds (elabBody prog sl env params body) = blockFolds body := by
+    (body : List Stmt) (entry : List Place) :
+    blockFolds (elabBody prog sl env params body entry) = blockFolds body := by
   simp [elabBody, folds_append, folds_drops, folds_elabBlockLive]
 
 theorem folds_tempDecls (ds : List (Nat × Ty)) : blockFolds (tempDecls ds) = false := by

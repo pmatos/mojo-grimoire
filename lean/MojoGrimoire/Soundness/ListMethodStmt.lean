@@ -35,7 +35,7 @@ theorem ListMutation.tempOrigin {prog : Program} {s : Check.State} {e : Expr} {t
     CheckReads (tempOrigin prog false e) s (· = false) := by
   intro c flag s' ok
   obtain ⟨x, name, args, u, sig, rfl, receiver, known, origin, -, -⟩ := typed.signature
-  obtain ⟨_, found, list, _, _⟩ := receiver
+  obtain ⟨_, found, _, list, _, _⟩ := receiver
   rw [Check.tempOrigin_listMethod (s := {s with changes := c}) found list known origin] at ok
   cases ok
   exact ⟨rfl, rfl⟩

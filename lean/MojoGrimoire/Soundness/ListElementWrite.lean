@@ -3,7 +3,8 @@ import MojoGrimoire.Soundness.ScalarRead
 import MojoGrimoire.Soundness.ScalarScope
 
 /-! An element assignment checks and fixes its numeric index
-before evaluating its value. It writes one element of the same list. -/
+before evaluating its value. It writes one element of the same list, of a
+variable that is no reference. -/
 
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
@@ -75,7 +76,8 @@ theorem assignElemAt {prog : Program} {env : Env} {m : Machine} {x : Name} {v : 
 runs in the frame it started from. Only the assigned list and the scalar
 cells its expressions overwrite can change. -/
 theorem RunsStmt.assignElem {prog : Program} {res : Ty} {vars : List VarState} {x : Name} {v : VarState}
-    {i e : Expr} {u : Ty} (found : vars.find? (·.name == x) = some v) (list : v.ty = .list u)
+    {i e : Expr} {u : Ty} (found : vars.find? (·.name == x) = some v) (access : ScalarAccess v.access)
+    (list : v.ty = .list u)
     (elem : u = .int ∨ u = .bool) (init : initialized v.uninit [] = true)
     (index : ScalarTyped prog vars i .int) (rhs : ScalarTyped prog vars e u) :
     RunsStmt prog res vars vars true (.assign (.index (.var x) i) e) := by
@@ -86,7 +88,7 @@ theorem RunsStmt.assignElem {prog : Program} {res : Ty} {vars : List VarState} {
   | succ n =>
     have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
     obtain ⟨loc, w, lookup, slot, cell⟩ :=
-      frame.lookupLocal (List.mem_of_find?_eq_some found) (fun S eq => by rw [list] at eq; cases eq)
+      frame.lookupLocal (List.mem_of_find?_eq_some found) access (fun S eq => by rw [list] at eq; cases eq)
     have complete := cell.full init
     rw [list] at complete
     cases complete with
