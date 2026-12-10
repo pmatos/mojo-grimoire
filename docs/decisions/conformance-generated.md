@@ -76,11 +76,12 @@ it in, for the triage of a shrunk program.
 ## Rejected programs
 
 `MojoGrimoireGen.Reject` turns an accepted generated program into one that
-validation rejects, once for each of the 28 classes of rejection that
+validation rejects, once for each of the 33 classes of rejection that
 `tests/conformance/diagnostics.json` maps the compiler's errors to (#503):
 a use after a move, a temporary passed as `mut`, a call with an argument
 left out, a function that loses its `return`, an `__init__` that leaves a
-field without a value, a struct that holds itself, and so on. A mutation
+field without a value, a struct that holds itself, a call that two
+functions fit equally well, and so on. A mutation
 changes a struct or a function of the program where one fits, and
 otherwise adds a few statements to the end of `main`, or a declaration of
 its own when the program has none that fits, so that every class is

@@ -77,7 +77,8 @@ type:
   when the receiver's type has no method $`m` but a field $`m`, it is a
   call of that field, rejected once its arguments are typed.
   A call of an overloaded name that no declaration fits is
-  `noMatchingInit`, or `noMatchingMethod` for $`p.m(e^*)`, once its
+  `noMatchingInit`, or `noMatchingMethod` for $`p.m(e^*)`, and one that
+  two declarations fit equally well is `ambiguousCall`, once its
   arguments are typed, so that an argument's own error comes first.
   The errors of a call come in Mojo's order (`callOrder`): each
   argument's own expression first, typed by `ownArgs`, a literal by its
@@ -297,7 +298,7 @@ a type `print` writes, and the call has the type $`\mathsf{None}`.
 :::
 
 ```pins
-MojoGrimoire.Check.checkExprAs 4990676569355686828
+MojoGrimoire.Check.checkExprAs 3696136050563125070
 
 MojoGrimoire.Check.checkOperands 1473491280403230888
 

@@ -34,9 +34,8 @@ outside the subset:
   compiler takes as overloads, by the same ruling (#408), where the model
   does not resolve their calls yet (#417): overloads of `print`, `len` or
   `range`, of a method that the language calls by an operator, a
-  subscript, a test, a call of a value, a construction or a copy, and of
-  a name that a call names ambiguously (`ambiguousOverloads`), whose
-  class waits for a ruling (#761);
+  subscript, a test, a call of a value, a construction or a copy. A call
+  that two declarations fit equally well is `ambiguousCall` (#761);
 - `List[…]` or `Array[…]` where the program declares a struct of that name,
   which the compiler rejects because the struct takes no type arguments
   (#452). The naming decision is #452's, which leaves the application
@@ -73,8 +72,7 @@ statement a call of it, whose string arguments are outside the subset
 (#176, #244), and one named `range` hides `range` (#176). A destructor's
 body has `self` alone in scope. This needs no types, so it runs on the
 program as parsed, before inference, which rewrites `p += e` and a `print`
-statement that is a call; only a call that names overloads ambiguously
-needs inference, which finds it. Docstrings are skipped and are no string
+statement that is a call. Docstrings are skipped and are no string
 literals.
 
 A free function with an `out` parameter named `self` is outside the
@@ -248,31 +246,28 @@ def outSelfOutside (ds : List Declared) : Option Outside :=
 /-- The first overload of the program `prog` outside the subset, in the
 order of its file: the declaration, after those `seen`, that repeats a
 name of the declarations `all` that are overloads (`overloads`) whose
-calls the model does not resolve (`resolvedName`), or whose calls name one
-ambiguously (`ambiguous`, found only when a name repeats), reported at
-the line of its `def`. Each name is decided once, at its first repeat. -/
-def overloadOutside (prog : Program) (ambiguous : Thunk (List Name)) (all : List Declared) :
+calls the model does not resolve (`resolvedName`), reported at the line
+of its `def`. Each name is decided once, at its first repeat. -/
+def overloadOutside (prog : Program) (all : List Declared) :
     List Declared → List Declared → Option Outside
   | _, [] => none
   | seen, d :: rest =>
     let ds := all.filter d.sameName
     if seen.countP d.sameName == 1 && overloads prog d ds &&
-        (!resolvedName d.owner d.decl.name || ambiguous.get.contains d.decl.name) then
+        !resolvedName d.owner d.decl.name then
       some ⟨d.line, outsideOverload d.owner d.decl.name⟩
-    else overloadOutside prog ambiguous all (d :: seen) rest
+    else overloadOutside prog all (d :: seen) rest
 
 /-- Parses the text of a `.mojo` file into a program of the subset, as
 `parse` does, unless it has a syntax error or a construct outside the
-subset, which is checked on the program as parsed, but for an overload
-that a call names ambiguously, which inference finds. -/
+subset, which is checked on the program as parsed. -/
 def parseSubset (source : String) : Except ReadError Program := do
   let (raw, bodies, declared) ← (parseLines source).mapError ReadError.syntax
   let prog := inferRaw raw
-  let ambiguous := Thunk.mk fun _ => ambiguousOverloads prog
   let toks ← (lex source).mapError ReadError.syntax
   let applied := (shadowApplication raw toks).map fun (l, m) => (⟨l, m⟩ : Outside)
   let found := Outside.first applied (Outside.first (outSelfOutside declared)
-    (Outside.first (overloadOutside raw ambiguous declared [] declared) (outsideSubset raw bodies)))
+    (Outside.first (overloadOutside raw declared [] declared) (outsideSubset raw bodies)))
   if let some o := found then throw (ReadError.outside o)
   pure prog
 

@@ -231,6 +231,13 @@ without copies (`copyChecks`), so that a later argument's misfit comes
 first. Exclusivity is checked after the arguments. This holds for calls,
 methods, initializers and the operators' methods.
 
+A call of a program's own overloaded name that no declaration fits, or
+that two fit equally well, fails after every argument's own expression
+is typed, in the place of step 3: `noMatchingInit` or `noMatchingMethod`
+(#417), and `ambiguousCall` (#761). So `f(g(1, 2))` is `g`'s
+`arityMismatch`, and `f(a + 1) + nope` and `[f(a + 1), nope]` are
+`ambiguousCall`, as on the pin (`overloads/ambiguous_*`).
+
 ## The order inside a place
 
 The order in which a place is typed, from its variable outward, and the

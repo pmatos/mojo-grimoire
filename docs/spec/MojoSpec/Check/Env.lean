@@ -108,7 +108,8 @@ the struct's name, as a call written through the struct's name,
 $`S.m(r, \ldots)`, names a method that the struct does not declare. A call
 of an overloaded function that no declaration fits, `f$?`, is no
 matching function, and a call of an overloaded method that none fits,
-`m$?`, is no matching method. `len` has no signature, since it takes a list or an
+`m$?`, is no matching method; a call of either that two declarations
+fit equally well, `f$!` or `m$!`, is ambiguous (`ambiguousCall`). `len` has no signature, since it takes a list or an
 array of any type, or an $`\mathsf{Int}`. $`p.m(e^*)` calls a method of the type of $`p`: one of
 a list's methods, or a method of a struct, whose `self` takes $`p`; a
 method of a struct with no parameter at all is rejected. Every type that
@@ -275,9 +276,9 @@ MojoGrimoire.Check.repeatsFieldwise 4530826872049176279
 
 MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
 
-MojoGrimoire.Check.callSig 749042535157145757
+MojoGrimoire.Check.callSig 10099403098243615783
 
-MojoGrimoire.Check.methodSig 9608514636954409134
+MojoGrimoire.Check.methodSig 6391192416930635558
 
 MojoGrimoire.Check.seqElem 18068182914413927999
 

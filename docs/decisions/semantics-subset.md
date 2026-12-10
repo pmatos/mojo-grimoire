@@ -90,8 +90,8 @@ The excluded constructs, each temporary:
   of a method that the language calls by a construct of its own, an
   operator, a subscript, a test, a call of a value, a construction or a
   copy, whose name is a special name `__m__`, initializers included, or
-  `copy`; and of a name that a call names ambiguously, "ambiguous call to
-  'f'", whose class waits for a ruling (#761). The compiler takes two
+  `copy`. A call that two declarations fit equally well, "ambiguous call
+  to 'f'", is `ambiguousCall`, by the ruling of 2026-12-10 (#761). The compiler takes two
   declarations of one name as overloads unless their parameters, but `out` ones, match in
   order, in type, with `Self` as its struct, and in the kind of their
   convention: `imm` and `mut` are one kind, `var` and `deinit` another,

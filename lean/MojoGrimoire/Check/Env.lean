@@ -188,7 +188,9 @@ method that the callee `f` names, which takes its receiver as its first
 argument. A struct wins over a function of the same name. `len` has none,
 since it takes a list or an array of any type, or an `Int`. A method that the callee
 names and its struct lacks is `missingMethod` for `p += e`'s in-place
-method (#191), and otherwise `unknownAttribute` (#387). -/
+method (#191), and otherwise `unknownAttribute` (#387). A call of an
+overloaded name that no declaration fits is `noMatchingInit`, and one
+that two fit equally well `ambiguousCall` (#417, #761). -/
 def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   match findStruct prog f, findCallee prog f with
   | some sd, _ => match sd.init with
@@ -199,6 +201,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
       else throw (.noInitializer f)
   | none, some fd => pure (funSig fd false)
   | none, none => if isNoMatchName f then throw (.noMatchingInit .unknown) else
+    if isAmbiguousName f then throw (.ambiguousCall (markedBaseName f)) else
     match calleeMethod f with
     | some (s, m, _) =>
       throw (if inPlaceCallee f then .missingMethod (.struct s) m
@@ -254,7 +257,9 @@ parameter takes the receiver. Every type that can be copied has `copy`
 unless it declares a method or a field of that name; a struct that cannot
 be copied has no `copy`, which the compiler reports as `notCopyable`
 (#410). The other methods that a type lacks, and `copy` on `None`, are
-unknown attributes, named with the type's name. -/
+unknown attributes, named with the type's name. A call of an overloaded
+method that no declaration fits is `noMatchingMethod`, and one that two
+fit equally well `ambiguousCall` (#417, #761). -/
 def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError Signature :=
   let noMethod : Except CheckError Signature :=
     if m == "copy" && t matches .list _ | .array .. | .int | .bool then pure (copySig t)
@@ -268,6 +273,7 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     let some sd := findStruct prog s | throw (.unknownStruct s)
     let some fd := findMethod sd m | do
       if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
+      if isAmbiguousName m then throw (.ambiguousCall (markedBaseName m))
       if m != "copy" || (fieldTy sd m).isSome then throw (.unknownAttribute s m)
       if copyingOf prog t == .none then throw (.notCopyable t)
       pure (copySig t)
