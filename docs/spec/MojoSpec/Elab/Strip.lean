@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Elaboration only inserts drops: readable blocks" =>
 
-:::moduleDocs (fingerprint := "11231954912295378970")
+:::moduleDocs (fingerprint := "5697421215758077638")
 :::
 
 The destruction of values only inserts drops and the hidden variables of temporaries.
@@ -49,10 +49,11 @@ with its drops erased. The initializers a struct declares before its last (`repl
 Skipping the entry drop of an `out` result erases no statement.
 :::
 
-:::readable MojoGrimoire.Elab.stripBlock_append MojoGrimoire.Elab.stripBlock_drops MojoGrimoire.Elab.stripBlock_dropsAfter (fingerprint := "17258284475808079290")
-*Lemma.* Erasing drops distributes over concatenation, and erases the drops
+:::readable MojoGrimoire.Elab.stripBlock_append MojoGrimoire.Elab.stripBlock_drops MojoGrimoire.Elab.stripBlock_dropList MojoGrimoire.Elab.stripBlock_dropsAfter (fingerprint := "3644833322529587194")
+*Lemma.* Erasing drops distributes over concatenation, erases the drops
 that the destruction of values adds to nothing, those of a statement's
-values, the kept ones last, included.
+values, the kept ones last, included, and erases a list of drops to
+nothing.
 :::
 
 :::readable MojoGrimoire.Elab.stripExpr_withDropsOf MojoGrimoire.Elab.stripExpr_elabExpr MojoGrimoire.Elab.stripExprs_elabOps MojoGrimoire.Elab.stripExpr_elabLate MojoGrimoire.Elab.stripPlace_elabPlace (fingerprint := "12121844542401999068")
@@ -81,7 +82,7 @@ value only wraps the value in drops, so erasing the drops of an explicit assignm
 assignment, with its drops erased.
 :::
 
-:::readable MojoGrimoire.Elab.stripExpr_elabReturn MojoGrimoire.Elab.stripBlock_elabStmt MojoGrimoire.Elab.stripBlock_elabBlockLive MojoGrimoire.Elab.stripBlock_elabBlock MojoGrimoire.Elab.stripBlock_elabBody (fingerprint := "8552418987395670685")
+:::readable MojoGrimoire.Elab.stripExpr_elabReturn MojoGrimoire.Elab.stripBlock_elabStmt MojoGrimoire.Elab.stripBlock_elabBlockLive MojoGrimoire.Elab.stripBlock_elabBlock MojoGrimoire.Elab.stripBlock_elabBody (fingerprint := "10266570189885390465")
 *Lemma: statements, blocks and bodies.* Erasing the drops of the
 explicit value of a `return` gives the value, and erasing the drops of
 an explicit statement, block or body gives what was made explicit, with its

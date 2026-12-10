@@ -22,7 +22,7 @@ open MojoGrimoire.Core MojoGrimoire.Check
 its operands are read, the last of what dies then. -/
 def addPre (e : Expr) (p : Place) : Expr :=
   match e with
-  | .withDrops x pre early post => .withDrops x (pre ++ [p]) early post
+  | .withDrops x pre early post => .withDrops x (outerOnly (pre ++ [p])) early post
   | e => .withDrops e [p] [] []
 
 /-- The places the operand `e` reads by reference, with whether it is
