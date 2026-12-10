@@ -66,8 +66,8 @@ termination_by structural p
 /-- Locating a place of the fragment that is no element reads nothing: a
 variable, or a field of a `read` struct parameter, is only located in its
 cell. -/
-theorem placeRef_read {prog : Program} {vars : List VarState} {env : Env} {m : Machine}
-    {p : Place} {t : Ty} (fuel : Nat) (typed : ScalarTypedAs prog False vars (.place p) t)
+theorem placeRef_read {prog : Program} {strict : Prop} {vars : List VarState} {env : Env} {m : Machine}
+    {p : Place} {t : Ty} (fuel : Nat) (typed : ScalarTypedAs prog strict vars (.place p) t)
     (notElem : ∀ q i, p ≠ .index q i) (frame : ScalarFrame prog m.store vars env) :
     ∃ r, ReadOnly (placeRef prog fuel env p) m r := by
   cases typed with

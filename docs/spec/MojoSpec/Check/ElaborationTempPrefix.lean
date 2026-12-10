@@ -41,7 +41,7 @@ MojoGrimoire.Check.TempPrefixPreservation.Allocates.next_fresh 14715623042723246
 
 MojoGrimoire.Check.TempPrefixPreservation.push_after 9235846359580848846
 
-MojoGrimoire.Check.TempPrefixPreservation.declare_blank 11721467076794662298
+MojoGrimoire.Check.TempPrefixPreservation.declare_blank 17832875183853751113
 
 MojoGrimoire.Check.TempPrefixPreservation.tempDecls_checked 3650339463285610009
 

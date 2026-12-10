@@ -152,7 +152,8 @@ loop computes them once, for its body and for the block around it, so
 neither walks its blocks again to find them (#304). What dies at it, given
 what its expressions destroy or consume, dies right after it. The value an
 assignment replaces is not live after its expression; a discarded value
-dies after what its operation last uses (#191, #250). -/
+dies after what its operation last uses (#191, #250), the value of the
+typed discard `_: T = e` too, which declares no slot (#401). -/
 def elabStmtLive (ctx : Ctx) (s : Stmt) (after : List Place) : List Place × List Stmt :=
   let sl := ctx.sl
   let here (out : List Stmt) : List Place × List Stmt := (liveStmt ctx.prog sl ctx.env s after, out)
@@ -188,10 +189,10 @@ def elabStmtLive (ctx : Ctx) (s : Stmt) (after : List Place) : List Place × Lis
   | .drop p => here [.drop p]
   | .dropIfPresent p => here [.dropIfPresent p]
   | .decl x t init =>
-    let init' := init.map (elabExpr ctx true · after)
+    let init' := init.map (elabExpr ctx (x != "_") · after)
     rest (.decl x t (init'.map (·.out)))
       ((init'.map (·.dropped)).getD [] ++ (init.map (consumedIn ctx)).getD [])
-      ((init.map (keptSlots ctx)).getD [])
+      (if x == "_" then [] else (init.map (keptSlots ctx)).getD [])
   | .refDecl x e =>
     let e' := elabExpr ctx true e after
     rest (.refDecl x e'.out) (e'.dropped ++ consumedIn ctx e)

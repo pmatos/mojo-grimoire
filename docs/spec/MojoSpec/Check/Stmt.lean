@@ -152,7 +152,7 @@ function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple
+:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkDecl MojoGrimoire.Check.checkDiscardDecl MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple
 *Rule: statements.* A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 
@@ -162,6 +162,10 @@ an expression, so a place is copied implicitly.
   (`declarableTy`) and an $`e`
   of type $`t`, by `checkInitValue`, as do an assignment and `return`, and declares $`x`, initialized when $`e` is given; $`x`
   may not be the name of a variable in scope, so no variable hides another.
+  For $`x = \_` the typed discard (`checkDiscardDecl`) declares nothing:
+  it needs the same $`t`, and an $`e` of type $`t` checked by reference,
+  as $`\_ = e` is; without $`e` it does nothing, and $`\mathsf{var}~\_`
+  alone is $`\mathsf{unknownVariable}`;
   When it is, the own expression of $`e` is typed first (`valueOwn`), as Mojo does: a literal in full, against
   $`t` (`checkInitValue`) when $`t` is declared, a call by reference,
   and anything else as an argument's own expression. Any other conversion
@@ -275,11 +279,6 @@ an expression, so a place is copied implicitly.
 That the old value may not end is a check of the flow phase's last
 stage, `ends`.
 :::
-
-:::readable MojoGrimoire.Check.checkSimple_expr MojoGrimoire.Check.checkSimple_expr_place MojoGrimoire.Check.checkSimple_expr_transfer MojoGrimoire.Check.checkSimple_plainExpr
-*Rule: expression statements.* An expression on a line of its own must have a type. A call also follows the rules for subscript setters and may return a reference only if it does not point into a temporary. A place on a line of its own is typed and, through the elements and $`q\,\hat{}` it goes through, located; it is neither copied nor moved, so a bare variable or a field of one may be empty, while an element and $`q\,\hat{}` need the value each reads. $`p\,\hat{}` there is checked as a transfer, with the value it would give up, but moves nothing. An integer or Boolean literal, or an operator expression, only needs its expression validated.
-:::
-
 ```pins
 MojoGrimoire.Check.checkExpr 3223054206876701945
 
@@ -299,19 +298,15 @@ MojoGrimoire.Check.checkReturnValue 4341647539563404720
 
 MojoGrimoire.Check.checkDeclInput 15880327665142357538
 
+MojoGrimoire.Check.checkDecl 17130993988352201653
+
+MojoGrimoire.Check.checkDiscardDecl 5179482387817685729
+
 MojoGrimoire.Check.checkAssign 8604325236614533082
 
 MojoGrimoire.Check.listUnknown 9214298956045258247
 
 MojoGrimoire.Check.rejectBinarySelf 6238620135737697616
 
-MojoGrimoire.Check.checkSimple 17919387124438026859
-
-MojoGrimoire.Check.checkSimple_expr 13138460822930233764
-
-MojoGrimoire.Check.checkSimple_expr_place 16217199582616372225
-
-MojoGrimoire.Check.checkSimple_expr_transfer 1357806951873319328
-
-MojoGrimoire.Check.checkSimple_plainExpr 3241196224494836560
+MojoGrimoire.Check.checkSimple 12884397407329322433
 ```

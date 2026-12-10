@@ -163,7 +163,8 @@ where its variable does.
   that the operation at the top of the value last uses is
   `elabAssign`'s. The operation at the top of $`\_ = e` is
   made explicit as a nested one, so it destroys what it last uses, and the discarded value dies
-  after those, as in Mojo;
+  after those, as in Mojo; so is the value of the typed discard
+  $`\_ : t = e`, which declares no slot;
 - the test of an `if` is made explicit with the slots live at the start of
   either branch live after it, and each branch starts with the drops of
   the slots live before the `if` that the test neither moves, destroys nor
@@ -287,7 +288,7 @@ MojoGrimoire.Elab.elabStruct 5815290456384666371
 
 MojoGrimoire.Elab.elabProgram 551583899916934462
 
-MojoGrimoire.Elab.elabStmtLive 2841404061963092119
+MojoGrimoire.Elab.elabStmtLive 6841377268761589188
 
 MojoGrimoire.Elab.elabStmtLive_snd 4941703082564434782
 ```

@@ -359,11 +359,9 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <| match s with
     | .pass => pure env
-    | .decl x t init => do
-      let v ← match init with
-        | some e => evalExpr prog n env e
-        | none => blankOf prog n t
-      pure ((x, ⟨← alloc v.narrow, true, t, false⟩) :: env)
+    | .decl x t init =>
+      if x == "_" then discardDeclWith (placeRef prog n env) (evalResult prog n env) (destroy prog n) env init
+      else declareWith (evalExpr prog n env) (blankOf prog n t) env x t init
     | .refDecl x e => do pure ((x, ⟨← evalRef prog n env e, false, refTy prog env e, true⟩) :: env)
     | .assign p e => do
       let (v, r) ← assignTo prog env (placeRef prog n env) (evalOperand prog n env)

@@ -115,6 +115,16 @@ def printLine (operand : Expr → EvalM Operand) (load : Operand → EvalM Value
     | .inr o => do pure (Value.narrow (← load o)).show) os
   emit (" ".intercalate parts)
 
+/-- Runs the declaration of the variable `x` of type `t`, given `eval`,
+which evaluates its initializer, and `blank`, its value without one: the
+variable is bound to a new cell that holds the value. -/
+def declareWith (eval : Expr → EvalM Value) (blank : EvalM Value) (env : Env) (x : Name) (t : Ty)
+    (init : Option Expr) : EvalM Env := do
+  let v ← match init with
+    | some e => eval e
+    | none => blank
+  pure ((x, ⟨← alloc v.narrow, true, t, false⟩) :: env)
+
 /-- Runs `_ = e`, given `locate`, which locates a place, `result`, which
 evaluates any other expression, and `destroy`: a place, and the reference
 that a call returns, are only located, and a value is destroyed (#250). -/
@@ -122,6 +132,14 @@ def discardWith (locate : Place → EvalM Ref) (result : Expr → EvalM Result)
     (destroy : Value → EvalM Unit) : Expr → EvalM Unit
   | .place p => do let _ ← locate p
   | e => do if let .value v ← result e then destroy v
+
+/-- Runs the typed discard `_: T = e` as `_ = e` (`discardWith`), and
+`_: T` as nothing: neither binds `_` (#401). -/
+def discardDeclWith (locate : Place → EvalM Ref) (result : Expr → EvalM Result)
+    (destroy : Value → EvalM Unit) (env : Env) : Option Expr → EvalM Env
+  | some e => do discardWith locate result destroy e; pure env
+  | none => pure env
+
 /-- Recognizes a method-shaped built-in copy from the receiver's type,
 without locating or reading it. A struct's declared method keeps its call
 semantics. -/

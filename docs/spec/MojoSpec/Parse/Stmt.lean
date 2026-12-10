@@ -26,9 +26,11 @@ the `else` block. `print(…)` is a statement of its own, and `x += e`,
 struct, and otherwise by `x = x + e`, `x = x - e` or `x = x * e`.
 No name of a program is such a callee. `_ = e` is the statement
 `discard e`, and so is `var _ = e`, which declares nothing, so that a
-read of `_` after either is `unknownVariable`. `var _: T = e`, `var _: T`,
-`var _` and `ref _ = e` still declare `_`, and a function, a struct or a
-field may still be named `_`. An expression beginning with unary `-` or `not` is also an
+read of `_` after either is `unknownVariable`. `ref _ = e` is the same
+statement. The typed discard `_: T = e`, also written `var _: T = e`, and
+`_: T` and `var _: T` are declarations named `_`, which declare nothing
+either; `var _` alone is a read of `_`. A function, a struct or a field
+may still be named `_`. An expression beginning with unary `-` or `not` is also an
 expression statement. `break` and `continue` are calls
 of callees of their names too (`loopExits`). A string literal on a line
 of its own, a docstring, is skipped. The line where each statement
@@ -158,7 +160,7 @@ MojoGrimoire.Parse.augCallee 12094097229775910933
 
 MojoGrimoire.Parse.exprStmt 7115006509255472202
 
-MojoGrimoire.Parse.simpleStmt 2121593437390682015
+MojoGrimoire.Parse.simpleStmt 8397413823923970218
 
 MojoGrimoire.Parse.exprTail 145491310699957507
 

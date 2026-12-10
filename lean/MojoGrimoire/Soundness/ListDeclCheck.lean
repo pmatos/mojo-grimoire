@@ -46,8 +46,8 @@ theorem checkedListLiteral {prog : Program} {s : Check.State} {u : Ty} {es : Lis
     (mode : ScalarMode s) (fragment : OpFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : LocalVars L R P s.vars)
     (elem : u = .int ∨ u = .bool) (exprs : ∀ e ∈ es, opExpr prog P e = true)
-    (avoid : ∀ e ∈ es, opListUses prog L R e = true) :
-    CheckReads (checkExprAs prog false (.list (.list u) es)) s
+    (avoid : ∀ e ∈ es, opListUses prog L R e = true) (asRef : Bool := false) :
+    CheckReads (checkExprAs prog asRef (.list (.list u) es)) s
       (fun t => t = .list u ∧ ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) := by
   rw [checkExprAs] <;> try (solve | (intros; contradiction))
   apply CheckReads.typedFirst
@@ -91,7 +91,7 @@ but for the changes its literal records, and its literal's elements have
 typing derivations at the element type. -/
 theorem checkedListDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
     {x : Name} {u : Ty} {es : List Expr} {L R : List Name} {P : List (Name × Ty)}
-    (mode : ScalarMode s) (fragment : OpFunctions prog)
+    (named : x ≠ "_") (mode : ScalarMode s) (fragment : OpFunctions prog)
     (noTemps : s.vars.any (isTempName ·.name) = false)
     (locals : LocalVars L R P s.vars)
     (elem : u = .int ∨ u = .bool) (exprs : ∀ e ∈ es, opExpr prog P e = true)
@@ -103,7 +103,7 @@ theorem checkedListDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
   have declarable : declarableTy prog (.list u) = true := by rcases elem with rfl | rfl <;> rfl
   have literal := checkedListLiteral mode fragment noTemps locals elem exprs avoid
   obtain ⟨fresh, typed, state⟩ := checkedDecl
-    (Q := fun _ => ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) visible declarable (by
+    (Q := fun _ => ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) named visible declarable (by
       rintro _ ⟨⟩
       unfold checkInitValue
       simp only [wrongIntLiteral]

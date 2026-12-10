@@ -1,5 +1,5 @@
 import MojoGrimoire.Check.Params
-import MojoGrimoire.Check.Stmt
+import MojoGrimoire.Check.StmtEquations
 
 /-!
 The checking of blocks: the statements of a block in order, the conditions
