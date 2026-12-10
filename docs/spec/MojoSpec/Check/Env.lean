@@ -226,15 +226,16 @@ its elements through any number of lists and arrays, or $`t` itself.
 value when $`t` is $`\mathsf{Int}`, $`\mathsf{Bool}` or
 $`\mathsf{None}`, or a struct that declares `TrivialRegisterPassable`
 (`byValueIn`): Mojo copies it where it would otherwise use its location,
-and does not move it with $`p\,\hat{}`. A place passed to a `var`
-parameter, or a value used by value passed to a `read` one, is passed by
-value. Any other place is passed by reference.
+and does not move it with $`p\,\hat{}`. A place passed to a `var` or
+`deinit` parameter, or a value used by value passed to a `read` one, is
+passed by value. Any other place is passed by reference.
 :::
 
 :::readable MojoGrimoire.Check.consumedReceiver
 *Definition: consumed receivers.* A method call whose receiver is
-$`q\,\hat{}` consumes $`q` when the method's `self` is `var`: Mojo
-transfers $`q` into it. Any other receiver is passed by its convention.
+$`q\,\hat{}` consumes $`q` when the method's `self` is `var` or
+`deinit`: Mojo transfers $`q` into it. Any other receiver is passed by
+its convention.
 :::
 
 ```pins
@@ -310,7 +311,7 @@ MojoGrimoire.Check.elemBase 16519205532748788881
 
 MojoGrimoire.Check.byValueIn 1915493493123431187
 
-MojoGrimoire.Check.passedByValue 12675326339458734138
+MojoGrimoire.Check.passedByValue 1577395880473181318
 
-MojoGrimoire.Check.consumedReceiver 13953732742011056348
+MojoGrimoire.Check.consumedReceiver 3853077175101157854
 ```

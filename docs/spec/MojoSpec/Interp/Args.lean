@@ -206,13 +206,13 @@ MojoGrimoire.Interp.assignTo 223838050727858435
 
 MojoGrimoire.Interp.testedResult 5543794586588491712
 
-MojoGrimoire.Interp.copiedTest 18126999313800057970
+MojoGrimoire.Interp.copiedTest 11492609385923160208
 
 MojoGrimoire.Interp.listMethodOn 6151848916672087940
 
 MojoGrimoire.Interp.rangeOf 13008472266773568732
 
-MojoGrimoire.Interp.logicWith 4258839986667134890
+MojoGrimoire.Interp.logicWith 14879128646946797157
 
 MojoGrimoire.Interp.tempNumber 13768385102268695665
 

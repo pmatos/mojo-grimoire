@@ -86,10 +86,11 @@ def temporaryPassedMut (callee : Name) : CheckError :=
   .immutablePlace (.var callee)
 
 /-- Rejects a value that is not a place passed to a parameter of convention
-`c`, of a call of `callee` of fit `fit`: it may not be passed `out` or
-`deinit`, nor `mut` (`temporaryPassedMut`). -/
+`c`, of a call of `callee` of fit `fit`: it may not be passed `out`, nor
+`mut` (`temporaryPassedMut`). A `deinit` parameter takes it as a `var`
+one does. -/
 def passValue (fit : Fit) (callee : Name) (c : Conv) : CheckM Unit := do
-  if c == .out || c == .deinit then throw (CheckError.invalidConvention callee)
+  if c == .out then throw (CheckError.invalidConvention callee)
   if c == .mutable then throw (fit.misfit (temporaryPassedMut callee))
 
 /-- The error for a value `e` passed `mut` to `callee`, of a call of fit
