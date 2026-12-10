@@ -281,4 +281,13 @@ def ambiguousOverloads (prog : Program) : List Name :=
       some ((calleeMethod f).elim f (·.2.1))
     else none
 
+/-- The subscript `p[i]` that a call `p.__getitem__(i)` of a list's getter
+with one argument is, inferred as `r`: the standard library's subscript of
+a list is that call, so it is checked and run as the subscript (#427). A
+call of the getter with any other number of arguments, and any other
+call, stays as it is. -/
+def listSubscript : Option Ty → Expr × Option Ty → Expr × Option Ty
+  | some (.list _), (.method p "__getitem__" [i], t) => (.place (.index p i), t)
+  | _, r => r
+
 end MojoGrimoire.Parse

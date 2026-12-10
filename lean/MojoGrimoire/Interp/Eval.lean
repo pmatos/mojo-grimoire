@@ -1,4 +1,5 @@
 import MojoGrimoire.Interp.Builtins
+import MojoGrimoire.Interp.ListMethods
 import MojoGrimoire.Interp.Prepare
 import MojoGrimoire.Interp.Release
 
@@ -315,7 +316,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
       | .list _ => do
         let vs ← args.mapM (evalExpr prog n env)
         dropAll prog n env pre
-        let res ← listMethodOn r m vs
+        let res ← listMethodRun (destroy prog n) r m vs
         fin 0 [] (pure res.owned) []
         pure res
       | .struct s _ => do
