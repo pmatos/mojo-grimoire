@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.BuiltinNames
 import MojoGrimoire.Parse.Expr
 
 /-!
@@ -354,13 +355,17 @@ def decls : Nat → Program → P Program
 /-- Parses the text of a `.mojo` file, before inference, and gives each
 function, method, initializer and destructor in the order of the file,
 with the lines where its statements start, in the order that a walk of its
-body visits them, each statement before the statements it holds. -/
+body visits them, each statement before the statements it holds. The
+builtin type names that the program's structs take are bound to them
+(`bindBuiltinNames`), in the declarations it gives too. -/
 def parseLines (source : String) :
     Except SyntaxError (Program × List (FunDecl × List Nat) × List Declared) := do
   let toks ← lex source
-  let (prog, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
+  let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
     ⟨toks, [], [], []⟩
-  pure (prog, st.bodies.reverse, st.declared.reverse)
+  let prog := bindBuiltinNames raw
+  pure (prog, st.bodies.reverse,
+    st.declared.reverse.map fun d => { d with decl := FunDecl.bindBuiltin raw d.decl })
 
 /-- Parses the text of a `.mojo` file, before inference. -/
 def parseRaw (source : String) : Except SyntaxError Program := do

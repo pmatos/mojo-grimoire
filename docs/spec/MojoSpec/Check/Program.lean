@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Programs: readable blocks" =>
 
-:::moduleDocs (fingerprint := "16094402877011699545")
+:::moduleDocs (fingerprint := "13497480949955978935")
 :::
 
 The checking of whole programs: their declarations, and the body of every
@@ -53,7 +53,7 @@ return; the flow phase reports it first. The body also gives what the
 instantiation phase records in it (`InstEvent`).
 :::
 
-:::readable MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore) (fingerprint := "7647251360935129537")
+:::readable MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore) (fingerprint := "1522318236716594803")
 *Rule: what may resolve before a signature.* A function resolves
 cleanly before its origin when no declaration that Mojo may resolve
 first (`resolvedBefore`) has an error in its parameters, its conventions
@@ -64,9 +64,7 @@ that names a `read` parameter of a type used by value (`byValueIn`), which Mojo 
 $`\mathsf{escapingReference}` only then; otherwise the other error is
 reported, as before. Nor is it so when one of those structs
 declares no destructor and has a field of arrays on a rejected cycle,
-which Mojo reports as it resolves the struct, nor in a program that declares a
-struct named one of the names the specification treats as builtin while
-resolving signatures.
+which Mojo reports as it resolves the struct.
 :::
 
 :::readable MojoGrimoire.Check.checkFun MojoGrimoire.Check.checkMethod MojoGrimoire.Check.checkInit (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (fingerprint := "16795017288623758780")
@@ -91,13 +89,14 @@ Each is checked in the phase it is given.
 
 :::readable MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct (fingerprint := "4292681078319962930")
 *Rule: struct declarations.* A struct's declaration is resolved at its
-place in the source, or earlier, when a struct resolved before it reaches
-it. Once its fields have distinct names and no method has a field's name
-(`checkFieldNames`), a `TrivialRegisterPassable` struct with a destructor
-breaks its trait, `traitConformance` (`checkTrivialDestructor`). Then its
-fields, its destructor's shape and its repeated initializers are
-checked (`checkFieldDecls`), then the signature and shape of each
-of its initializers, in the order they are declared (`checkInitDecls`).
+place in the source, or earlier, when a struct resolved before it, or a
+free function's signature before it, reaches it. Once its fields have
+distinct names and no method has a field's name (`checkFieldNames`), a
+`TrivialRegisterPassable` struct with a destructor breaks its trait,
+`traitConformance` (`checkTrivialDestructor`). Then its fields, its
+destructor's shape and its repeated initializers are checked
+(`checkFieldDecls`), then the signature and shape of each of its
+initializers, in the order they are declared (`checkInitDecls`).
 Then no initializer of a
 `@fieldwise_init` struct repeats the one it synthesizes
 (`repeatedFieldwise`), `duplicate`, as Mojo reports "'S' has an
@@ -147,24 +146,12 @@ is the error at its place too. The type phase locates the error of each
 body there, or gives its missing return (`located`).
 :::
 
-:::readable MojoGrimoire.Check.checkTypes MojoGrimoire.Check.declBodies MojoGrimoire.Check.checkFlow (fingerprint := "4091742140554892906")
-*Rule: programs.* A program is checked in three phases, the type phase,
-the flow phase and the instantiation phase
+:::readable MojoGrimoire.Check.declBodies MojoGrimoire.Check.checkFlow (fingerprint := "12675310706692517270")
+*Rule: the flow phase.* A program is checked in three phases, the type
+phase, the flow phase and the instantiation phase
 (`MojoGrimoire.Check.checkProgram`), and is rejected with the first error
 of the first phase that finds one: Mojo reports its errors in
-tiers.
-
-The type phase follows Mojo's first pass. First, no
-struct has the name of another struct or of a function. Then, in the
-order of the declarations in the source, each free function, `main`'s
-parameters and result resolved before it must take nothing and return
-nothing, before its conventions and body, and
-a function of the name of an earlier one at its place; and each struct's
-own declaration, resolved unless a struct before it resolved it
-(`resolveStruct`), and then no two of its methods have one name. Last,
-each struct's members, in the order of the declarations. A body that can reach its end without returning the result
-it declares is not rejected there: the type phase gives it to the flow
-phase.
+tiers. The type phase has its own section, "The type phase".
 
 The flow phase follows Mojo's pass manager. First,
 the first missing return in the order of the declarations is rejected.

@@ -137,6 +137,24 @@ theorem wrapTemp_keeps_slot (p : Program) (env : TyEnv) (q : Place) (fresh : ∀
     · simp [inputExprSlots, fresh acc.1, h]
     · exact h
 
+theorem wrapLateGetters_keeps_slot (p : Program) (env : TyEnv) (q : Place)
+    (fresh : ∀ k, q ≠ .var (tempName k)) (ps : List (Option Ty)) :
+    ∀ (acc : Temps) (es es' : List Expr), es.length = es'.length →
+      q ∉ inputOperandSlots es' → q ∉ inputOperandSlots (wrapLateGetters p env ps acc es es').1
+  | acc, [], [], _, _ => by simp [wrapLateGetters, inputOperandSlots]
+  | acc, [], _ :: _, same, _ => by simp at same
+  | acc, _ :: _, [], same, _ => by simp at same
+  | acc, a :: as, e' :: es', same, clear => by
+    simp only [inputOperandSlots, List.mem_append, not_or] at clear
+    simp only [wrapLateGetters]
+    split
+    · simp only [inputOperandSlots, List.mem_append, not_or]
+      exact ⟨wrapTemp_keeps_slot p env q fresh _ a _ _ clear.1,
+        wrapLateGetters_keeps_slot p env q fresh ps.tail _ as es' (by simpa using same) clear.2⟩
+    · simp only [inputOperandSlots, List.mem_append, not_or]
+      exact ⟨clear.1,
+        wrapLateGetters_keeps_slot p env q fresh ps.tail acc as es' (by simpa using same) clear.2⟩
+
 mutual
 /-- Temporary naming preserves absence of an ordinary source slot from the
 explicit ownership targets. New cells have generated names. -/
@@ -157,12 +175,18 @@ theorem tempExpr_keeps_slot (p : Program) (env : TyEnv) (q : Place) (fresh : ∀
     simp only [inputExprSlots, List.mem_append, not_or] at clear
     simp only [tempExpr, inputExprSlots, List.mem_append, not_or]
     exact ⟨tempExpr_keeps_slot p env q fresh acc a clear.1, tempExpr_keeps_slot p env q fresh _ b clear.2⟩
-  | .call _ es | .list _ es | .listInit _ es =>
+  | .call _ es =>
+    simp only [tempExpr, inputExprSlots]
+    exact wrapLateGetters_keeps_slot p env q fresh _ _ es _ (tempArgs_length p env _ acc es).symm
+      (tempArgs_keeps_slot p env q fresh _ acc es clear)
+  | .list _ es | .listInit _ es =>
     simp only [tempExpr, inputExprSlots]; exact tempArgs_keeps_slot p env q fresh _ acc es clear
   | .method a _ es =>
     simp only [inputExprSlots, List.mem_append, not_or] at clear
     simp only [tempExpr, inputExprSlots, List.mem_append, not_or]
-    exact ⟨tempPlace_keeps_slot p env q fresh acc a clear.1, tempArgs_keeps_slot p env q fresh _ _ es clear.2⟩
+    exact ⟨tempPlace_keeps_slot p env q fresh acc a clear.1,
+      wrapLateGetters_keeps_slot p env q fresh _ _ es _ (tempArgs_length p env _ _ es).symm
+        (tempArgs_keeps_slot p env q fresh _ _ es clear.2)⟩
 termination_by structural e
 
 theorem tempPlace_keeps_slot (p : Program) (env : TyEnv) (q : Place) (fresh : ∀ k, q ≠ .var (tempName k)) (acc : Temps)
@@ -182,9 +206,15 @@ theorem tempArgs_keeps_slot (p : Program) (env : TyEnv) (q : Place) (fresh : ∀
   | [] => simp [MojoGrimoire.Elab.tempArgs, inputOperandSlots]
   | e :: rest =>
     simp only [inputOperandSlots, List.mem_append, not_or] at clear
-    simp only [MojoGrimoire.Elab.tempArgs, inputOperandSlots, List.mem_append, not_or]
-    exact ⟨wrapTemp_keeps_slot p env q fresh _ _ _ _ (tempExpr_keeps_slot p env q fresh acc e clear.1),
-      tempArgs_keeps_slot p env q fresh _ _ rest clear.2⟩
+    simp only [MojoGrimoire.Elab.tempArgs]
+    split
+    · simp only [inputOperandSlots, List.mem_append, not_or]
+      exact ⟨tempExpr_keeps_slot p env q fresh acc e clear.1,
+        tempArgs_keeps_slot p env q fresh _ _ rest clear.2⟩
+    · simp only [inputOperandSlots, List.mem_append, not_or]
+      exact ⟨wrapTemp_keeps_slot p env q fresh _ _ _ _
+        (tempExpr_keeps_slot p env q fresh acc e clear.1),
+        tempArgs_keeps_slot p env q fresh _ _ rest clear.2⟩
 termination_by structural es
 end
 

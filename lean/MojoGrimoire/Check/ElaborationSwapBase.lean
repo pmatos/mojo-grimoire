@@ -38,6 +38,10 @@ theorem requireImplicitCopy_eq (p : Program) (t : Ty) :
     requireImplicitCopy (elabProgram p) t = requireImplicitCopy p t := by
   simp only [requireImplicitCopy, copyingOf_eq]
 
+theorem requireCopyable_eq (p : Program) (t : Ty) :
+    requireCopyable (elabProgram p) t = requireCopyable p t := by
+  simp only [requireCopyable, copyingOf_eq]
+
 theorem usePlace_eq (p : Program) (asRef : Bool) (q : Place) :
     usePlace (elabProgram p) asRef q = usePlace p asRef q := by
   simp only [usePlace, StoragePreservation.readPlace_eq, StoragePreservation.copyPlace_eq]
@@ -74,7 +78,7 @@ theorem originsOf_eq (p : Program) (strict : Bool) (os : List Name) :
       originsOf (elabProgram p) strict os ps es mutableOf = originsOf p strict os ps es mutableOf
   | _ :: prms, a :: args, mutableOf => by
     simp only [originsOf, originsOf_eq p strict os prms args mutableOf, locOfAs_eq p strict mutableOf a,
-      lateCall_eq, intElemBool_eq]
+      intElemBool_eq]
   | [], _, _ | _ :: _, [], _ => by simp only [originsOf]
 end
 

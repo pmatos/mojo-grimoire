@@ -28,6 +28,14 @@ import MojoSpec.Check.PlaceCases
 import MojoSpec.Check.Ref
 import MojoSpec.Check.Subscript
 import MojoSpec.Check.Exit
+import MojoSpec.Check.HoldsAll
+import MojoSpec.Check.PartLists
+import MojoSpec.Check.PartSplit
+import MojoSpec.Check.PartsLinked
+import MojoSpec.Check.PartsLinkedMove
+import MojoSpec.Check.PartsLinkedAssign
+import MojoSpec.Check.EndJoin
+import MojoSpec.Check.EndBranches
 import MojoSpec.Check.Target
 import MojoSpec.Check.Stmt
 import MojoSpec.Check.Block
@@ -35,6 +43,7 @@ import MojoSpec.Check.Resolve
 import MojoSpec.Check.Declarations
 import MojoSpec.Check.Traits
 import MojoSpec.Check.Program
+import MojoSpec.Check.TypePhase
 import MojoSpec.Check.Instantiate
 
 open Verso.Genre Manual
@@ -104,6 +113,22 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.Exit "Ends, exits, joins and loops" MojoSpec.Check.Exit (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.HoldsAll "Holding all of a part" MojoSpec.Check.HoldsAll (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PartLists "Lists of parts" MojoSpec.Check.PartLists (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PartSplit "Splitting a part" MojoSpec.Check.PartSplit (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PartsLinked "Linked marks of a record" MojoSpec.Check.PartsLinked (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PartsLinkedMove "Moving out keeps the marks linked" MojoSpec.Check.PartsLinkedMove (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PartsLinkedAssign "Assigning keeps the marks linked" MojoSpec.Check.PartsLinkedAssign (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.EndJoin "Ending after a join" MojoSpec.Check.EndJoin (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.EndBranches "Ending after a conditional or a loop" MojoSpec.Check.EndBranches (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.Target "Assignment targets" MojoSpec.Check.Target (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Stmt "Statements" MojoSpec.Check.Stmt (level := 1)}
@@ -120,5 +145,7 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Traits "Declared traits" MojoSpec.Check.Traits (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Program "Programs" MojoSpec.Check.Program (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.TypePhase "The type phase" MojoSpec.Check.TypePhase (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Instantiate "Instantiation" MojoSpec.Check.Instantiate (level := 1)}
