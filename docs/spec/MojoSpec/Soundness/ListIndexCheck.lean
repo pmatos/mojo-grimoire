@@ -16,10 +16,6 @@ A valid element `xs[i]` of a list variable of `Int`s or `Bool`s has the type of 
 Validating an index of a list that is no literal of a list and no string changes nothing but the changes recorded, when validating it as an expression does not, and gives what that gives of an `Int`. So does validating the indices of an element of a list variable, in the type and flow phases with not every check on.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarAccess.notAlias
-A local or a parameter of the fragment is no reference bound with `ref`.
-:::
-
 :::readable MojoGrimoire.Soundness.elemPlaceReads MojoGrimoire.Soundness.elemUse
 Reading an element of a list variable held as a local or a parameter of the fragment changes nothing but the changes recorded, and gives the type of the elements and the initialization of the list where ownership is validated. For a list of `Int`s or `Bool`s, in the type and flow phases with not every check on, so does validating the element, by reference or by value, when the index is no literal of a list and no string and validating it as an expression changes nothing but the changes recorded; it also gives what validating the index gives of an `Int`.
 :::
@@ -36,8 +32,6 @@ A successful element read requires the list variable to be in scope and its inde
 MojoGrimoire.Soundness.listIndexReads 16045503772648537107
 
 MojoGrimoire.Soundness.elemIndicesReads 13879382461546440320
-
-MojoGrimoire.Soundness.ScalarAccess.notAlias 5585989875931758494
 
 MojoGrimoire.Soundness.elemPlaceReads 9367238813645678097
 

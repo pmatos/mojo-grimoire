@@ -2,6 +2,7 @@ import MojoGrimoire.Soundness.ListIndex
 import MojoGrimoire.Soundness.ScalarPrintValue
 import MojoGrimoire.Soundness.ScalarFrame
 import MojoGrimoire.Soundness.StructEval
+import MojoGrimoire.Soundness.RefRead
 
 /-!
 Preservation for scalar expression evaluation at every fuel and available
@@ -164,12 +165,16 @@ theorem evalTyped {prog : Program} {vars env e t} (typed : ScalarTyped prog vars
       | zero => exact Executes.out _ _
       | succ n =>
         exact Gives.exec (((value n).bind fun v h => Gives.pure (post := Returns _) m ⟨v, rfl, h⟩).nested 1)
+  | refVar found access scalar init =>
+    exact scalarOnly (valueNot (by rcases scalar with h | h <;> simp [ValueTy, h]))
+      (refVarRuns found access scalar (init trivial))
   | elem found access list scalar init _ ih =>
     exact scalarOnly (valueNot (by rcases scalar with h | h <;> simp [ValueTy, h]))
       (elemRuns found access list (init trivial) (ih.1 (.inl rfl)))
-  | call callee _ result arity typed places exclusive changeable ih =>
+  | call callee _ result arity typed places exclusive changeable plainMut ih =>
     refine scalarOnly (valueNot result) fun fuel m calls frame => ?_
-    refine ScalarEvaluation.call callee ⟨arity, fun a mem => ?_, typed, ih, places, exclusive, changeable⟩
+    refine ScalarEvaluation.call callee
+      ⟨arity, fun a mem => ?_, typed, ih, places, exclusive, changeable, plainMut⟩
       calls frame
     obtain ⟨prm, hp⟩ := exists_zip_of_mem_left arity mem
     exact (typed a prm hp).shape

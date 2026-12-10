@@ -7,8 +7,10 @@ import MojoGrimoire.Soundness.ScalarRead
 /-!
 The scalar expression typing rules describe the operand and result types
 used in the soundness proof. The variable rule uses the executable
-checker’s lookup and initialization predicate, and reads only a variable
-that is no reference. The operator rules use
+checker’s lookup and initialization predicate, and reads a variable that
+is no reference; a reference to an `Int` or a `Bool` into a whole
+variable reads through it, and needs that variable initialized. The
+operator rules use
 its unary and binary type functions. An element `xs[i]` of a list variable
 has the type of the list's elements, and its index the type `Int`. A call has the result type of the
 function it runs, which may be `None`, and each of its arguments the
@@ -86,17 +88,28 @@ theorem MutChangeable.of_args {vars : List VarState} :
     · exact of_args (fun b q m => h b q (by simp [m])) x there v found
   | [], _, _ | _ :: _, [], _ => by intro x mem; simp [mutNames] at mem
 
+namespace ScalarCheck
+
+/-- The variable that `vars` finds for the name `x`, if any, is no
+reference bound with `ref`. -/
+def PlainVar (vars : List VarState) (x : Name) : Prop :=
+  ∀ v, vars.find? (·.name == x) = some v → ScalarAccess v.access
+
+end ScalarCheck
+
 /-- A variable that may be changed is no `read` parameter. -/
 theorem canChange_readOnly {a : Access} (h : a.canChange = true) : a ≠ .readOnly := by
   rintro rfl
   cases h
 
 /-- An expression whose operands type-check in the scalar context of the
-program `prog`. Each variable it reads is no reference, and is initialized
-when `strict` holds. A call has its function's result type, no variable
-hides the function, and it passes one argument of each parameter's type;
-the argument of a `mut` parameter is a variable that may be changed, and
-no variable is passed to two `mut` parameters. A call of `len` when the program declares no function of
+program `prog`. Each variable it reads is no reference, or a reference
+to an `Int` or a `Bool` into a whole variable, and when `strict` holds
+it, or the variable a reference points into, is initialized. A call has
+its function's result type, no variable hides the function, and it
+passes one argument of each parameter's type; the argument of a `mut`
+parameter is a variable that may be changed and no reference, and no
+variable is passed to two `mut` parameters. A call of `len` when the program declares no function of
 that name is the standard library's `len` of an `Int`, a SIMD vector of
 width one, or of a list variable: an `Int`. -/
 inductive ScalarTypedAs (prog : Program) (strict : Prop) (vars : List VarState) : Expr → Ty → Prop where
@@ -104,6 +117,10 @@ inductive ScalarTypedAs (prog : Program) (strict : Prop) (vars : List VarState) 
   | bool (b : Bool) : ScalarTypedAs prog strict vars (.bool b) .bool
   | var {x v} (found : vars.find? (·.name == x) = some v) (access : ScalarAccess v.access)
       (scalar : v.ty = .int ∨ v.ty = .bool) (init : strict → initialized v.uninit [] = true) :
+      ScalarTypedAs prog strict vars (.place (.var x)) v.ty
+  | refVar {x v y m sub} (found : vars.find? (·.name == x) = some v)
+      (access : v.access = .alias [.var y] m sub false) (scalar : v.ty = .int ∨ v.ty = .bool)
+      (init : strict → ∀ w, vars.find? (·.name == y) = some w → initialized w.uninit [] = true) :
       ScalarTypedAs prog strict vars (.place (.var x)) v.ty
   | elem {x v u i} (found : vars.find? (·.name == x) = some v) (access : ScalarAccess v.access)
       (list : v.ty = .list u)
@@ -114,7 +131,8 @@ inductive ScalarTypedAs (prog : Program) (strict : Prop) (vars : List VarState) 
       (result : ValueTy fd.result) (arity : args.length = fd.params.length)
       (typed : ∀ a prm, (a, prm) ∈ args.zip fd.params → ScalarTypedAs prog strict vars a prm.ty)
       (places : ∀ a prm, (a, prm) ∈ args.zip fd.params → prm.conv = .mutable → ∃ x, a = .place (.var x))
-      (exclusive : (mutNames args fd.params).Nodup) (changeable : MutChangeable vars args fd.params) :
+      (exclusive : (mutNames args fd.params).Nodup) (changeable : MutChangeable vars args fd.params)
+      (plainMut : ∀ x ∈ mutNames args fd.params, ScalarCheck.PlainVar vars x) :
       ScalarTypedAs prog strict vars (.call f args) fd.result
   | len {a} (free : structFree prog "len" = true) (builtin : findCallee prog "len" = none) (unbound : vars.find? (·.name == "len") = none)
       (arg : ScalarTypedAs prog strict vars a .int) : ScalarTypedAs prog strict vars (.call "len" [a]) .int
@@ -154,9 +172,10 @@ theorem ScalarTypedAs.strict {P : Prop} {prog vars e t} (h : P) (typed : ScalarT
   | int n => exact .int n
   | bool b => exact .bool b
   | var found access scalar init => exact .var found access scalar fun _ => init h
+  | refVar found access scalar init => exact .refVar found access scalar fun _ => init h
   | elem found access list scalar init _ ih => exact .elem found access list scalar (fun _ => init h) ih
-  | call callee unbound result arity _ places exclusive changeable ih =>
-    exact .call callee unbound result arity ih places exclusive changeable
+  | call callee unbound result arity _ places exclusive changeable plainMut ih =>
+    exact .call callee unbound result arity ih places exclusive changeable plainMut
   | len free builtin unbound _ ih => exact .len free builtin unbound ih
   | lenList free builtin unbound found access list init =>
     exact .lenList free builtin unbound found access list fun _ => init h
@@ -213,7 +232,7 @@ theorem ScalarTypedAs.valueTy {prog strict vars e t} (h : ScalarTypedAs prog str
   induction h with
   | int => exact .inl rfl
   | bool => exact .inr (.inl rfl)
-  | var _ _ t _ | elem _ _ _ t _ _ => rcases t with h | h <;> simp [ValueTy, h]
+  | var _ _ t _ | refVar _ _ t _ | elem _ _ _ t _ _ => rcases t with h | h <;> simp [ValueTy, h]
   | call _ _ result => exact result
   | len | lenList => exact .inl rfl
   | print _ _ _ _ => exact .inr (.inr rfl)

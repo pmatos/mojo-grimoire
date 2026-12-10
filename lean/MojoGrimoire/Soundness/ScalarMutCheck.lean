@@ -25,11 +25,6 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 namespace ScalarCheck
 
-/-- The variable that `vars` finds for the name `x`, if any, is no
-reference bound with `ref`. -/
-def PlainVar (vars : List VarState) (x : Name) : Prop :=
-  ∀ v, vars.find? (·.name == x) = some v → ScalarAccess v.access
-
 /-- A variable that is no reference bound with `ref` is the one place it
 may be. -/
 theorem resolveScalar {vars : List VarState} {x : Name} (plain : PlainVar vars x) :
