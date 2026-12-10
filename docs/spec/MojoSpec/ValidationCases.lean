@@ -9,6 +9,8 @@ import MojoSpec.Check.CallCases
 import MojoSpec.Check.PrintCases
 import MojoSpec.Check.ElementRead
 import MojoSpec.Check.RefReads
+import MojoSpec.Check.RefWrites
+import MojoSpec.Check.RefPassing
 import MojoSpec.Check.ListElementWrite
 import MojoSpec.Check.ListMethods
 import MojoSpec.Check.InitializerCases
@@ -22,8 +24,9 @@ open MojoSpecSite
 The rules of validation, restated one case or one kind of input at a
 time. The cases cover program tables, places, arguments, calls and
 expressions, including reads and writes of list elements, list method
-calls and reference variables, and the fields and uninitialized parts of
-a struct being built.
+calls, reads of reference variables, writes and `mut` arguments through
+reference variables, and the fields and uninitialized parts of a struct
+being built.
 The soundness of each fragment rests on these cases.
 
 
@@ -43,6 +46,10 @@ The soundness of each fragment rests on these cases.
 {includeReadable "." MojoGrimoire.Check.ElementRead "Reading an element of a list variable" MojoSpec.Check.ElementRead (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.RefReads "Reads through a reference variable" MojoSpec.Check.RefReads (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.RefWrites "Writes through a reference variable" MojoSpec.Check.RefWrites (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.RefPassing "Passing a reference variable `mut`" MojoSpec.Check.RefPassing (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ListElementWrite "Writing an element of a list variable" MojoSpec.Check.ListElementWrite (level := 1)}
 
