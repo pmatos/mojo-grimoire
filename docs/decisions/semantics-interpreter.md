@@ -116,7 +116,15 @@ corrected against the compiler's recorded results (#25):
   among them, as the last use of the variable, and the new value, if
   nothing reads it, after them all; a field's in the place of its
   variable; an element's, or what a `ref` binding points to, at the
-  store, after them all. Those before it die before the store. An
+  store, after them all. Those before it die before the store. The
+  operation reads a whole variable or an assigned field where it is
+  through a `ref` binding to it, or through a call that returns a
+  reference to it, too: `ref r = a; a = first(r, b)` and
+  `a = first(viewt(a), b)` destroy what `a = first(a, b)` does, in the
+  same order (#453). A variable that holds the assigned field, and that
+  nothing reads after the statement, dies after them all, as a whole
+  variable's unread new value does: `h.u = first(h.u, b)` with `b`
+  declared before `h` destroys the old `h.u`, then `b`, then `h` (#453). An
   assignment into an `Int`'s element
   locates the `Int` and evaluates the index first, and reads the index after the value (#127). The
   checker checks the indices before the value too, so the value sees what

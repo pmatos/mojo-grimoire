@@ -31,7 +31,9 @@ where its temporaries were never filled.
   transfer, a list literal and a call that returns a reference
   (`buildInPlace`'s rule, `MojoGrimoire.Elab.InPlace`). A call that reads
   the list the element is in keeps the element alive, where the compiler
-  ends it and its callee reads a destroyed value (#685).
+  ends it and its callee reads a destroyed value: a compiler bug, ruled
+  on 2026-12-10 (#453, #685,
+  [D-0019](../conformance/decision-log-d0019.md), provisional).
 - A value dies right after its last use, which may be inside a statement:
   right after a nested operation reads it, when the operation takes it by
   value (a `var` argument, an `Int` or `Bool` passed `read`, an operator's
@@ -124,7 +126,10 @@ where its temporaries were never filled.
   `var` and `mut` parameters dying the last declared first, or a field of
   `self` in `__deinit__`, wherever its value came from: one assigned again, or
   moved out and back, is still one, and a local variable that a parameter
-  was moved into is not (#407). So with `p` a `var` parameter,
+  was moved into is not (#407). An assigned field of a parameter, a field
+  of `self` in `__init__` among them, is a parameter too (#453):
+  `self.u = first3(self.u, mk(7), b)` in `__init__`, with `b` a local,
+  destroys the old `self.u`, then `mk(7)`'s value, then `b`. So with `p` a `var` parameter,
   `print(p < S(5))` destroys `p` and then `S(5)`, and with `p` a local
   variable, `S(5)` and then `p`; `g(p, l, S(5))` with `l` a local destroys
   `p`, `S(5)`, `l`.

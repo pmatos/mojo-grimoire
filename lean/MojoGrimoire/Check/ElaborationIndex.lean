@@ -214,7 +214,12 @@ theorem index_elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : Lis
             (splitPlace p).1 == (splitPlace q).1) ++
         (union params (declaredBlock body).reverse).flatMap
           fun p => p :: sl.partsUnder (splitPlace p).1,
-      env, params, false, []⟩ hall _ _
+      env,
+      (sl.parts.filter fun q =>
+          !(union params (declaredBlock body).reverse).any fun p =>
+            (splitPlace p).1 == (splitPlace q).1) ++
+        params.flatMap fun p => p :: sl.partsUnder (splitPlace p).1,
+      false, []⟩ hall _ _
 
 theorem index_tempDecls (ds : List (Nat × Ty)) : indexCallBlock (tempDecls ds) = false := by
   induction ds with

@@ -18,6 +18,11 @@ compiler's behaviour is incidental: "We cannot have a third option here." A
 ruling is provisional until the human has discussed it with Modular
 (ADR-2026-11-15-1907).
 
+Each entry is a heading and a short summary in the log, which the checks
+read, and its fields and evidence are on a page of its own,
+`decision-log-dNNNN.md`, so that the log stays within the file-size
+budget however many entries it lists (#853).
+
 Rejected: spec decisions, which invent a behaviour that no fixed compiler
 would have. Also rejected: logging every disagreement, model bugs included.
 Their entries repeated what the fixing PR and the suite already record, and
