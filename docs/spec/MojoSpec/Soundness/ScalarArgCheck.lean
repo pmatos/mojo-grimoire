@@ -17,7 +17,7 @@ Comparing the type of an argument with its parameter's reads the state, and succ
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.scalarCheckVariableRead MojoGrimoire.Soundness.ScalarCheck.scalarCheckVariableCopy MojoGrimoire.Soundness.ScalarCheck.variableUse
-Using a variable by reference reads its place, and using it by value copies its place. In a frame of the fragment, either use of a variable that is neither a list variable nor a struct parameter reads the state and has the variable's type; where ownership is validated, the variable is initialized.
+Using a variable by reference reads its place, and using it by value copies its place. In a frame of the fragment, either use of a variable that is neither a list variable, a reference nor a struct parameter reads the state and has the variable's type; where ownership is validated, the variable is initialized.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.lateLocs_call
@@ -45,7 +45,7 @@ MojoGrimoire.Soundness.ScalarCheck.scalarCheckVariableRead 16667135246759906898
 
 MojoGrimoire.Soundness.ScalarCheck.scalarCheckVariableCopy 8618767883955894196
 
-MojoGrimoire.Soundness.ScalarCheck.variableUse 1663891921025563226
+MojoGrimoire.Soundness.ScalarCheck.variableUse 11951420792219381659
 
 MojoGrimoire.Soundness.ScalarCheck.lateLocs_call 4772419984311588936
 

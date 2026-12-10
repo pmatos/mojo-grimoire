@@ -129,11 +129,11 @@ types them, checks and marks them, rechecks their places and literals, and
 finishes their getter loads. Success types the call at `None`, each
 argument at a printable scalar. -/
 theorem printValueReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} {args : List Expr}
-    {L : List Name} (fragment : OpFunctions prog)
+    {L R : List Name} (fragment : OpFunctions prog)
     (free : structFree prog "print" = true) (builtin : findCallee prog "print" = none)
-    (h : opArg prog P (.call "print" args) = true) (avoid : opListUses prog L (.call "print" args) = true)
+    (h : opArg prog P (.call "print" args) = true) (avoid : opListUses prog L R (.call "print" args) = true)
     (unbound : s.vars.find? (·.name == "print") = none)
-    (argChecks : ∀ a ∈ args, opListUses prog L a = true → ∀ ref,
+    (argChecks : ∀ a ∈ args, opListUses prog L R a = true → ∀ ref,
       CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a)) :
     CheckReads (do
       let ks ← typedFirst (typeArgs prog args) (printArgs prog args)
@@ -147,10 +147,10 @@ theorem printValueReads {prog : Program} {P : List (Name × Ty)} {s : Check.Stat
   have fieldsAll : ∀ a ∈ args, opArg prog P a = true := by
     rw [opArgs_eq_all, List.all_eq_true] at fields
     exact fields
-  have eachAvoid : ∀ a ∈ args, opListUses prog L a = true := by
-    have uses : opNoElemMut prog "print" args = true ∧ opListUsesArgs prog L args = true := by
+  have eachAvoid : ∀ a ∈ args, opListUses prog L R a = true := by
+    have uses : opNoElemMut prog "print" args = true ∧ opListUsesArgs prog L R args = true := by
       simpa [opListUses, opBuiltinLen] using avoid
-    exact List.all_eq_true.mp ((opListUsesArgs_eq_all prog L args).symm.trans uses.2)
+    exact List.all_eq_true.mp ((opListUsesArgs_eq_all prog L R args).symm.trans uses.2)
   have prep := printArgsReads (P := P) args fieldsAll
     (fun a mem ref => argChecks a mem (eachAvoid a mem) ref)
   apply CheckReads.bind (CheckReads.typedFirst (typeArgs prog args) prep)

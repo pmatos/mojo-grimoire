@@ -53,5 +53,5 @@ MojoGrimoire.Soundness.CheckReads.ofReadOnly 6672737485255355118
 
 MojoGrimoire.Soundness.elemMissingReads 6758229829094762440
 
-MojoGrimoire.Soundness.checkedListElement 17124659396983861379
+MojoGrimoire.Soundness.checkedListElement 12400170477797530910
 ```

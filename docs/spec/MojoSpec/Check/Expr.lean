@@ -98,7 +98,7 @@ type:
   lacks the method is `missingMethod`, once its arguments are typed;
 * operators have the types above, but a method that an operand's type
   lacks is `missingMethod`: found from the operands' types
-  (`operandTy`, `binaryMisfit`, `unaryMisfit`) before they are
+  (`operandTy`, `binaryMisfit`, `unaryOperandMisfit`) before they are
   read, once both are typed by `typeArg`, and else from their checked
   types. A binary operation is checked by `checkBinary`
   (`MojoGrimoire.Check.Binary`), given the checks of its operands that
@@ -298,7 +298,7 @@ a type `print` writes, and the call has the type $`\mathsf{None}`.
 :::
 
 ```pins
-MojoGrimoire.Check.checkExprAs 3696136050563125070
+MojoGrimoire.Check.checkExprAs 4407267447711090450
 
 MojoGrimoire.Check.checkOperands 1473491280403230888
 
@@ -316,7 +316,7 @@ MojoGrimoire.Check.lenFirst 411422023074761510
 
 MojoGrimoire.Check.checkArgs 2860304374412060715
 
-MojoGrimoire.Check.checkArg 816264581507759969
+MojoGrimoire.Check.checkArg 18342644616946606308
 
 MojoGrimoire.Check.checkIndices 16093215046157547062
 

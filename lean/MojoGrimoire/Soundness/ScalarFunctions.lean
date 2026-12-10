@@ -107,14 +107,15 @@ theorem lookup_structParams (prog : Program) : ∀ (ps : List Param), (ps.map Pa
       · simpa [List.filter_cons, st] using skip
 
 /-- A function with scalar and struct parameters of distinct ordinary
-names, none named like one of its list variables `L`, starts with the
-variables of the fragment, whose struct parameters are its own. -/
-theorem funStart_scalarVars {prog : Program} {L : List Name} {fd : FunDecl} (phase : Phase)
+names, none named like one of its list variables `L` or its references
+`R`, starts with the variables of the fragment, whose struct parameters
+are its own. -/
+theorem funStart_scalarVars {prog : Program} {L R : List Name} {fd : FunDecl} (phase : Phase)
     (params : ∀ prm ∈ fd.params, scalarParam prm = true ∨ structParam prog prm = true)
-    (out : ∀ prm ∈ fd.params, prm.name ∉ L)
+    (out : ∀ prm ∈ fd.params, prm.name ∉ L) (notRef : ∀ prm ∈ fd.params, prm.name ∉ R)
     (ordinary : ∀ prm ∈ fd.params, isTempName prm.name = false)
     (distinct : (fd.params.map Param.name).Nodup) :
-    ScalarVars L (structParams prog fd) (funStart fd phase).vars := by
+    ScalarVars L R (structParams prog fd) (funStart fd phase).vars := by
   have notOut : ∀ prm ∈ fd.params, prm.conv ≠ .out := by
     intro prm mem h
     rcases params prm mem with param | param
@@ -135,12 +136,12 @@ theorem funStart_scalarVars {prog : Program} {L : List Name} {fd : FunDecl} (pha
       lookup_structParams prog fd.params distinct prm hp
     rcases params prm hp with param | param
     · obtain ⟨name, ty, access, -⟩ := paramState_scalar param
-      refine ⟨access, .inl ⟨?_, .inl ⟨name ▸ out prm hp, ty ▸ (scalarParam_parts param).2⟩⟩⟩
+      refine .inl ⟨access, name ▸ notRef prm hp, .inl ⟨?_, .inl ⟨name ▸ out prm hp, ty ▸ (scalarParam_parts param).2⟩⟩⟩
       simp only [structParam_scalar param, Bool.false_eq_true, ite_false] at found
       rw [name]
       exact found
     · obtain ⟨name, ty, readOnly, -⟩ := paramState_struct param
-      refine ⟨.inr (.inl readOnly), .inr ⟨?_, readOnly, ty ▸ structParam_ty param⟩⟩
+      refine .inl ⟨.inr (.inl readOnly), name ▸ notRef prm hp, .inr ⟨?_, readOnly, ty ▸ structParam_ty param⟩⟩
       simp only [param, ite_true] at found
       rw [name, ty]
       exact found
@@ -250,6 +251,7 @@ theorem opBodyRuns (p : SourceProgram) (fragment : OpFunctions p.core)
     Executes (runBody p.core fuel fd.origin.isSome env fd.body) m
       (fun r store => Returns fd.result r ∧ Confined env env m.store store ∧ Borrowed p.core env store) := by
   obtain ⟨params, out, origin, resultTy, body⟩ := opFun_parts (fragment.2 fd mem)
+  have refs := opFun_refs (fragment.2 fd mem)
   have argParams : ∀ prm ∈ fd.params, ArgParam p.core prm := fun prm hp =>
     (params prm hp).elim ArgParam.scalar ArgParam.struct
   have result : ValueTy fd.result := by rcases resultTy with h | h | h <;> simp [ValueTy, h]
@@ -259,9 +261,9 @@ theorem opBodyRuns (p : SourceProgram) (fragment : OpFunctions p.core)
   obtain ⟨typeAfter, typeFlow, noMissing⟩ := accepted_fun_ends accepted mem
   have source := sourceBlock_of_fun p mem
   have checked := checkedBlockRun fd.body fragment origin argParams result (s := funStart fd .flow)
-    ⟨.inl rfl, rfl⟩ (funStart_scalarVars .flow params out ordinary distinct) body source flow
+    ⟨.inl rfl, rfl⟩ (funStart_scalarVars .flow params out refs ordinary distinct) body source flow
   have typeChecked := checkedBlockRun fd.body fragment origin argParams result (s := funStart fd .type)
-    ⟨.inr rfl, rfl⟩ (funStart_scalarVars .type params out ordinary distinct) body source typeFlow
+    ⟨.inr rfl, rfl⟩ (funStart_scalarVars .type params out refs ordinary distinct) body source typeFlow
   have noneResult : after.live = true → fd.result = .noneType := fun live => by
     rw [checked.live] at live
     exact noMissing (typeChecked.live.trans live)

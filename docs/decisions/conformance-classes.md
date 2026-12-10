@@ -15,12 +15,9 @@ The compiler reports "'__init__' must be a method" for a free function
 named `__init__`, and "'__deinit__' must be a method, not a global
 function" for one named `__deinit__`, before it checks any body. One
 pattern anchors both messages to one class, `notAMethod`, which the
-specification reports for either name. The messages that refuse a shape
-of `main` ("'main()' does not accept arguments; remove them", "'main()'
-does not return a value; remove the return type") have no pattern: the
-specification reports one class, `noMain`, for a `main` of any shape but
-no parameters and no result, and a pattern would claim a distinction it
-does not draw.
+specification reports for either name. The messages of a missing `main`
+or of one of the wrong shape are recorded in
+[the entry point](conformance-classes-main.md).
 
 ## Unknown fields and methods
 

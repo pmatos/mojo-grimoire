@@ -120,6 +120,15 @@ theorem mirror_hidden {α : Type} {s lowered : State} (same : Same s lowered) (f
     · exact hx.2 a mid run
     · exact hy.2 a mid run
 
+/-- A wrapping is the same test's `__invert__` type (`testResultTy`): its
+callee keeps its name. -/
+theorem testResultTy_wraps (p : Program) {e e' : Expr} (w : Wraps e e') :
+    testResultTy p e' = testResultTy p e := by
+  cases w with
+  | int _ | bool _ | str _ | place _ | transfer _ | intList _ | temp _ => rfl
+  | call _ | copy _ | method _ _ | unary _ _ | arith _ _ _ _ | logic _ _ _ | list _ _
+  | listInit _ => unfold withDropsOf; split <;> rfl
+
 mutual
 /-- The type of an operand found from its form, at an expression and at a
 wrapping of it. -/
@@ -138,7 +147,13 @@ theorem mirror_form (p : Program) {s lowered : State} (same : Same s lowered) :
   | _, _, .method w ws => by
     rw [form_withDropsOf]; simp only [operandTy.formTy,ws.length]
     exact (mirror_placeTy p same _ _ w.strip).bind fun _ => Mirror.pure _ _ _
-  | _, _, .unary _ _ => by rw [form_withDropsOf]; simp only [operandTy.formTy]; exact Mirror.pure _ _ _
+  | _, _, .unary (op := op) wa _ => by
+    rw [form_withDropsOf]
+    cases op with
+    | invert =>
+      simp only [operandTy.formTy, testResultTy_wraps p wa]
+      exact Mirror.pure _ _ _
+    | _ => simp only [operandTy.formTy]; exact Mirror.pure _ _ _
   | _, _, .arith (op := op) _ wa wb _ => by
     rw [form_withDropsOf]; simp only [operandTy.formTy]
     apply Mirror.ite

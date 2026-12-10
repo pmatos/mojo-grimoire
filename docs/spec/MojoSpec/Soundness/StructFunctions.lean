@@ -41,11 +41,11 @@ Every expression in the public grammar is an argument of it. Expressions and arg
 :::
 
 :::readable MojoGrimoire.Soundness.StructFunctions.fieldArgs_noElemMut MojoGrimoire.Soundness.StructFunctions.fieldArg_uses MojoGrimoire.Soundness.StructFunctions.fieldArgs_uses MojoGrimoire.Soundness.StructFunctions.fieldExpr_operand
-The public grammar contains no read of a list element, so no call in it passes an element to a `mut` parameter. An expression or an argument that names a list local only in `len` therefore uses list names as the shared grammar allows, and such an expression is an operand of the shared grammar.
+The public grammar contains no read of a list element, so no call in it passes an element to a `mut` parameter. An expression or an argument that names a list local only in `len` therefore uses list names as the shared grammar allows with no reference names, and such an expression is an operand of the shared grammar.
 :::
 
 :::readable MojoGrimoire.Soundness.StructFunctions.structStmt_ops MojoGrimoire.Soundness.StructFunctions.structBlock_ops
-Each statement in the public grammar is also in the shared grammar, and so is any block made from those statements.
+Each statement in the public grammar is also in the shared grammar with no reference names, and so is any block made from those statements.
 :::
 
 :::readable MojoGrimoire.Soundness.soundStructFunctions
@@ -99,15 +99,15 @@ MojoGrimoire.Soundness.StructFunctions.fieldArg_of_expr 9250790733089156038
 
 MojoGrimoire.Soundness.StructFunctions.fieldArgs_noElemMut 9812666036832092798
 
-MojoGrimoire.Soundness.StructFunctions.fieldArg_uses 4600795803719852277
+MojoGrimoire.Soundness.StructFunctions.fieldArg_uses 10902582455309495759
 
-MojoGrimoire.Soundness.StructFunctions.fieldArgs_uses 4033071793008186819
+MojoGrimoire.Soundness.StructFunctions.fieldArgs_uses 1133315915641183433
 
-MojoGrimoire.Soundness.StructFunctions.fieldExpr_operand 18312915504514714017
+MojoGrimoire.Soundness.StructFunctions.fieldExpr_operand 2401423085560159984
 
-MojoGrimoire.Soundness.StructFunctions.structStmt_ops 16592512999741028227
+MojoGrimoire.Soundness.StructFunctions.structStmt_ops 13956382138370818755
 
-MojoGrimoire.Soundness.StructFunctions.structBlock_ops 3446386415041234396
+MojoGrimoire.Soundness.StructFunctions.structBlock_ops 7886628766824646727
 
 MojoGrimoire.Soundness.soundStructFunctions 14227970972729617217
 ```

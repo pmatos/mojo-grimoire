@@ -17,7 +17,7 @@ A successful check that a builtin name can be called changes nothing but the cha
 :::
 
 :::readable MojoGrimoire.Soundness.checkedScalarPrint
-In a scope of variables with ordinary names, each owned, `read` or `mut`, each an `Int` or a `Bool`, a list of either when the function's list variables name it, or a struct when it is one of the function's struct parameters, which are `read`, if a print statement whose arguments are expressions of the fragment that use list variables only where the fragment allows passes validation, in either phase of validation, whether or not it is reachable, each argument has a scalar type and the validation state is preserved but for the changes its arguments record. This holds for every number of arguments, including zero.
+In a scope of variables with ordinary names, each a reference of the function or owned, `read` or `mut`, each an `Int` or a `Bool`, a list of either when the function's list variables name it, or a struct when it is one of the function's struct parameters, which are `read`, if a print statement whose arguments are expressions of the fragment that use list variables and references only where the fragment allows passes validation, in either phase of validation, whether or not it is reachable, each argument has a scalar type and the validation state is preserved but for the changes its arguments record. This holds for every number of arguments, including zero.
 :::
 
 ```pins
@@ -25,5 +25,5 @@ MojoGrimoire.Soundness.ScalarStmtCheck.rejectCalledVar_reads 8041489672601149594
 
 MojoGrimoire.Soundness.ScalarStmtCheck.mapMarks 5344526628781053237
 
-MojoGrimoire.Soundness.checkedScalarPrint 10086414493736404028
+MojoGrimoire.Soundness.checkedScalarPrint 14859574628232244190
 ```
