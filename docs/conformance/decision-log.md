@@ -177,3 +177,24 @@ Compiler bug, ruled on 2026-12-10 (#453), provisional: `l[0] = f(l, b)`
 destroys `l[0]` before `f` reads it through `l`; the model destroys the
 old element when the new value is stored, after the call.
 [The entry](decision-log-d0019.md).
+
+### D-0020: a struct local declared in a nested block and filled field by field crashes the compiler (provisional)
+
+Compiler bug, ruled on 2026-12-10 (#793), provisional: a struct local
+declared without a value inside a loop or `if` body and filled field by
+field crashes the compiler; the model runs it.
+[The entry](decision-log-d0020.md).
+
+### D-0021: a field moved out before nested loops that only the inner loop refills is rejected (provisional)
+
+Compiler bug, ruled on 2026-12-10 (#861), provisional: a field moved out
+before two nested loops, stored again only in the inner one, is rejected
+as consumed while used later; the model accepts it.
+[The entry](decision-log-d0021.md).
+
+### D-0022: a dying field is destroyed before a loop that reads it (provisional)
+
+Compiler bug, ruled on 2026-12-10 (#898), provisional: a field of a value
+that dies field by field, read only through a sub-field in a `while`
+loop, is destroyed before the loop; the model destroys it after.
+[The entry](decision-log-d0022.md).
