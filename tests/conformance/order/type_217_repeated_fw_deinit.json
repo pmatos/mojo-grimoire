@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "traitConformance",
+  "diagnostic": "trivial types must not declare '__deinit__' methods; they are trivially destroyable"
+}
