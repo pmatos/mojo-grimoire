@@ -60,10 +60,17 @@ theorem typeFirst_eq (p : Program) (f : Name) (recv : CheckM Unit) (rest : List 
   simp only [typeFirst, callSig_eq, copyingOf_eq]
 
 theorem passExprArg_eq (p : Program) (fit : Fit) (callee : Name) (prm : Param) (e : Expr)
-    (check : Bool → CheckM Ty) (mutableTransfer : CheckM Unit) :
-    passExprArg (elabProgram p) fit callee prm e check mutableTransfer =
-      passExprArg p fit callee prm e check mutableTransfer := by
+    (check : Bool → CheckM Ty) (mutableTransfer typing : CheckM Unit)
+    (rest : Option (CheckError → CheckM Unit)) :
+    passExprArg (elabProgram p) fit callee prm e check mutableTransfer typing rest =
+      passExprArg p fit callee prm e check mutableTransfer typing rest := by
   simp only [passExprArg, locOf_eq, notPlaceError_eq, returnsRef_eq, lateLocs_eq, passedByValue_eq]
+
+theorem passTransferArg_eq (p : Program) (fit : Fit) (callee : Name) (prm : Param) (q : Place)
+    (origin indices : CheckM Unit) (rest : Option (CheckError → CheckM Unit)) :
+    passTransferArg (elabProgram p) fit callee prm q origin indices rest =
+      passTransferArg p fit callee prm q origin indices rest := by
+  simp only [passTransferArg, requireTransferable_eq]
 
 theorem cleanup_eq (p : Program) :
     (∀ e, getterHasCleanup (elabProgram p) e = getterHasCleanup p e) ∧

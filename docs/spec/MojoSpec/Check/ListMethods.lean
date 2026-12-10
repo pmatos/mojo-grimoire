@@ -29,7 +29,7 @@ MojoGrimoire.Check.checkExprAs_methodVar 11477893629700217669
 
 MojoGrimoire.Check.checkExprAs_listRoot 4445703453732371331
 
-MojoGrimoire.Check.methodCall_listRoot 11352444060359362557
+MojoGrimoire.Check.methodCall_listRoot 2075788403822338748
 
 MojoGrimoire.Check.checkExprAs_methodVarMissing 16797552617697756671
 

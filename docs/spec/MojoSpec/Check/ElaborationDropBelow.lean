@@ -37,7 +37,7 @@ MojoGrimoire.Check.TypeCleanup.located 4042693815864432439
 
 MojoGrimoire.Check.TypeCleanup.Located 17351297010389217009
 
-MojoGrimoire.Check.TypeCleanup.DropBelow 235669135108438336
+MojoGrimoire.Check.TypeCleanup.DropBelow 10129080817981876673
 
 MojoGrimoire.Check.TypeCleanup.follows_lookup 14313327396500452428
 

@@ -33,6 +33,12 @@ observation that their steps keep. So does a step for each element of a
 list, and a step run from a saved state that is then restored.
 :::
 
+:::readable MojoGrimoire.Check.Untouched.Preserves.agrees MojoGrimoire.Check.Untouched.Preserves.deferMatch MojoGrimoire.Check.Untouched.Preserves.deferMatch?
+A step that succeeds exactly where one that keeps an observation does
+keeps it too, and so does a match whose failure waits for what comes
+after its argument.
+:::
+
 :::readable MojoGrimoire.Check.Untouched.SameVars.inIndex MojoGrimoire.Check.Untouched.lift_readonly MojoGrimoire.Check.Untouched.mark_readonly
 Running a step as the check of an index keeps the variables that the step
 keeps. Lifting a result and marking the state
@@ -79,4 +85,10 @@ MojoGrimoire.Check.Untouched.SameVars.inIndex 3185670633681420759
 MojoGrimoire.Check.Untouched.lift_readonly 13036647184602264562
 
 MojoGrimoire.Check.Untouched.mark_readonly 17385183535491390649
+
+MojoGrimoire.Check.Untouched.Preserves.agrees 1413828098788122473
+
+MojoGrimoire.Check.Untouched.Preserves.deferMatch 9224129054817437226
+
+MojoGrimoire.Check.Untouched.Preserves.deferMatch? 376495418455102478
 ```

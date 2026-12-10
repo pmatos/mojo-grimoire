@@ -21,7 +21,7 @@ The type of an operand found from its form is a literal's type, a place's type, 
 :::
 
 :::readable MojoGrimoire.Check.callOrder_eq MojoGrimoire.Check.finishCall_eq MojoGrimoire.Check.recheckArgs_eq MojoGrimoire.Check.finishGetterLoads_clean MojoGrimoire.Check.instCall_run MojoGrimoire.Check.refResult_none
-A call types its arguments first, then checks them with its arity, copies last, then requires the locations it passes exclusive. Once they are checked it reads them again, loads its getters' arguments, checks the drops of a literal argument, takes the places its `var` arguments transfer, records the places it changes and the body it instantiates, and gives its result: the signature's result when it has no origin. Arguments with no cleanup of a getter load nothing more, and outside instantiation nothing is recorded.
+A call checks its arity once its arguments are typed, then checks its arguments, then requires the locations it passes exclusive. Once they are checked it reads them again, loads its getters' arguments, checks the drops of a literal argument, takes the places its `var` arguments transfer, records the places it changes and the body it instantiates, and gives its result: the signature's result when it has no origin. Arguments with no cleanup of a getter load nothing more, and outside instantiation nothing is recorded.
 :::
 
 :::readable MojoGrimoire.Check.lenCall_eq
@@ -67,7 +67,7 @@ MojoGrimoire.Check.formTy_unary 18424511807081292807
 
 MojoGrimoire.Check.formTy_binary 3593058225758164664
 
-MojoGrimoire.Check.callOrder_eq 17486712390927488971
+MojoGrimoire.Check.callOrder_eq 17082979603312511474
 
 MojoGrimoire.Check.finishCall_eq 11531629318890234511
 
@@ -79,7 +79,7 @@ MojoGrimoire.Check.instCall_run 109450203157484531
 
 MojoGrimoire.Check.refResult_none 13915021360614457217
 
-MojoGrimoire.Check.lenCall_eq 6276077945954353986
+MojoGrimoire.Check.lenCall_eq 17495602488809417981
 
 MojoGrimoire.Check.checkExprAs_int 16726681235337965120
 

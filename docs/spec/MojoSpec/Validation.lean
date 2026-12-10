@@ -11,6 +11,7 @@ import MojoSpec.Check.Fit
 import MojoSpec.Check.Change
 import MojoSpec.Check.Transfer
 import MojoSpec.Check.Pass
+import MojoSpec.Check.ArgOrder
 import MojoSpec.Check.Operators
 import MojoSpec.Check.Overloads
 import MojoSpec.Check.Methods
@@ -86,6 +87,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Transfer "Reading and transferring" MojoSpec.Check.Transfer (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Pass "Passing arguments" MojoSpec.Check.Pass (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ArgOrder "The order of a call's errors" MojoSpec.Check.ArgOrder (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Operators "Operators" MojoSpec.Check.Operators (level := 1)}
 

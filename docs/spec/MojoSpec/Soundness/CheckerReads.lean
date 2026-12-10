@@ -20,8 +20,8 @@ A validation rule preserves its starting state when every successful application
 Using a known result or looking up the current state preserves all facts about local variables; the state looked up is the starting one, with the changes recorded so far, so a rule that looks it up preserves the state when what follows does, whatever the changes. An error prevents the rule from producing a result.
 :::
 
-:::readable MojoGrimoire.Soundness.CheckReads.bind MojoGrimoire.Soundness.CheckReads.weaken MojoGrimoire.Soundness.CheckReads.catchAll
-For a sequence of such rules, each result is available to the next rule in the same state, with the changes it recorded. Any consequence of the result also holds. If a rule recovers from an error, the recovery starts in the original state and must meet the same requirements.
+:::readable MojoGrimoire.Soundness.CheckReads.bind MojoGrimoire.Soundness.CheckReads.weaken MojoGrimoire.Soundness.CheckReads.catchAll MojoGrimoire.Soundness.CheckReads.agrees
+For a sequence of such rules, each result is available to the next rule in the same state, with the changes it recorded. Any consequence of the result also holds. If a rule recovers from an error, the recovery starts in the original state and must meet the same requirements. A rule that succeeds exactly where one that meets them does meets them too.
 :::
 
 :::readable MojoGrimoire.Soundness.CheckReads.rejectAfter MojoGrimoire.Soundness.CheckReads.rejectMisfit MojoGrimoire.Soundness.CheckReads.typedFirst
@@ -94,4 +94,6 @@ MojoGrimoire.Soundness.CheckDoes.catchAll 15662482244847905182
 MojoGrimoire.Soundness.CheckDoes.never 15502794056328587115
 
 MojoGrimoire.Soundness.CheckDoes.copyLast 14504929588064842251
+
+MojoGrimoire.Soundness.CheckReads.agrees 8924013185916000006
 ```

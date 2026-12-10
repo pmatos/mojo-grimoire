@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.ArgOrder
 import MojoGrimoire.Check.Ownership
 import MojoGrimoire.Check.Operators
 
@@ -260,22 +261,26 @@ def throughGetter (prog : Program) : Place → CheckM Bool
     if hasMethod prog t "__getitem__" || hasMethod prog t "__setitem__" then pure true
     else throughGetter prog p
 
+/-- Whatever a misfit of a call whose `typing` types its arguments, once
+they are typed: it runs `typing` in the type phase, so that an error it
+finds comes first, and then throws the misfit; no misfit runs nothing. -/
+def rejectMisfit (misfit : Option CheckError) (typing : CheckM Unit) : CheckM Unit :=
+  match misfit with
+  | some err => rejectAfter typing err
+  | none => pure ()
+
 /-- Checks the arguments of a call by `check`, in the compiler's order
-(#89, #96 part 9). When `check` fails with an error of the type phase,
-the arguments' own expressions are typed first, by `typing`, and an
-error inside one comes first (`rejectAfter`); an error of a later phase
-comes only once the type phase has passed them. Then comes `arity`, the misfit of the number of
-arguments, then each argument's type and mutability, left to right, the
-receiver first, and only then the implicit copies: when `check` fails
-with an implicit copy, it runs again from the same state without them
-(`copyChecks`), and a misfit that it finds comes first. Last, the
-locations `locs` that the arguments pass, found before they were
+(#89, #96 part 9, #335). A wrong number of arguments, `arity`, comes once
+`typing` has typed their own expressions (`rejectMisfit`). `check` then
+checks each argument in turn, the receiver first, and puts its errors in
+the compiler's order (`deferMatch`): an error inside an argument's own
+expression first, then a misfit of a match, then an implicit copy. Last,
+the locations `locs` that the arguments pass, found before they were
 checked, must not alias a mutable one (`checkExclusive`). -/
 def callOrder {α : Type} (typing : CheckM Unit) (arity : Option CheckError)
     (locs : List PassedLoc) (check : CheckM α) : CheckM α := do
-  let r ← typedFirst typing do
-    if let some err := arity then throw err
-    copyLast check
+  rejectMisfit arity typing
+  let r ← check
   checkExclusive locs
   pure r
 
@@ -293,14 +298,6 @@ def structMisfit (prog : Program) (t : Ty) (m : Name) : Option CheckError :=
   | .struct s => ((findStruct prog s).bind (findMethod · m)).bind operatorMisfit
   | _ => none
 
-/-- Whatever a misfit of a call whose `typing` types its arguments, once
-they are typed: it runs `typing` in the type phase, so that an error it
-finds comes first, and then throws the misfit; no misfit runs nothing. -/
-def rejectMisfit (misfit : Option CheckError) (typing : CheckM Unit) : CheckM Unit :=
-  match misfit with
-  | some err => rejectAfter typing err
-  | none => pure ()
-
 /-- Checks the call of the method `m`, of signature `sig`, on the place `p`
 of type `t`, whose indices are checked, with the arguments `args`, which
 `check` checks against `sig`'s parameters as a call of the fit it is
@@ -309,7 +306,9 @@ given does: a method with several overloads reports every misfit as
 change for `pop`. The arguments' own expressions, which `typing` types,
 come before any misfit, and the receiver is passed before the arguments
 are matched, in the order of `callOrder` (#89), which checks the
-exclusivity of the receiver too. Before all of it, the compiler resolves
+exclusivity of the receiver too: a misfit of the receiver waits for the
+arguments' own expressions, and its implicit copy for their misfits
+(`deferMatch`). Before all of it, the compiler resolves
 the method's signature: an operator method of a struct that takes another
 number of operands than its operator is that error (`operatorMisfit`,
 #231). The receiver is passed by its convention, but when
@@ -328,7 +327,8 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
     | none => if passedByValue prog self then pure [] else do pure [← passedPlace prog self.conv p]
   let locs := recv ++ (← locationArgs prog sig.params args)
   let (k, ks) ← callOrder typing (arityMisfit fit m sig.params.length args.length) locs do
-    if consumed.isNone then passPlace prog fit m self.conv t p
+    if consumed.isNone then
+      deferMatch (pure ()) (misfitRest typing (check fit)) (passPlace prog fit m self.conv t p)
     let k ← mark
     pure (k, ← check fit)
   recheckLocs prog (([p], k) :: ks)

@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.ArgOrderFacts
 import MojoGrimoire.Check.ElaborationDropArgWraps
 
 /-!
@@ -280,6 +281,17 @@ theorem ownArgs_step (p : Program) (es es' : List Expr) (ws : WrapsList es es') 
       exact (h.typeArg e e' s lowered (by drop_bound) w head).bind fun _ _ mid out _ same frame _ =>
         tail mid out same frame
 
+/-- Checks that agree with two that track each other track each other. -/
+theorem Tracks.agrees {α β : Type} {R : α → β → Prop} {x y : CheckM α} {x' y' : CheckM β}
+    {s lowered : State} (h : Tracks R x x' s lowered) (hx : Check.Agrees y x) (hx' : Check.Agrees y' x') :
+    Tracks R y y' s lowered := by
+  refine ⟨fun a mid run => ?_, fun e run => ?_⟩
+  · obtain ⟨b,out,r,same,frame,run'⟩ := h.1 a mid ((hx s _).mp run)
+    exact ⟨b,out,r,same,frame,(hx' lowered _).mpr run'⟩
+  · obtain ⟨_,run0⟩ := hx.fails run
+    obtain ⟨_,run'⟩ := h.2 _ run0
+    exact hx'.symm.fails run'
+
 /-- The arguments of a call are tracked by their wrappings, one by one, up
 to the releases in the indices of the places they are read from. -/
 theorem checkArgs_step (p : Program) (fit : Fit) (callee : Name) (load : ArgLoad) (prms : List Param)
@@ -298,12 +310,13 @@ theorem checkArgs_step (p : Program) (fit : Fit) (callee : Name) (load : ArgLoad
     | nil => simp only [checkArgs]; exact tracks_throw _ _
     | cons prm prms =>
       simp only [checkArgs]
-      refine (h.checkArg fit callee prm load (argChecked load e) (argChecked load e') s lowered (by
+      refine (Tracks.agrees (h.checkArg fit callee prm load (argChecked load e) (argChecked load e') s lowered (by
         have := sizeOf_argChecked_le load e
         drop_bound) (wraps_argChecked load w)
         (st.sub fun q m => by
           simp only [releasesList, List.mem_append]
-          exact Or.inl (mem_releasesIn_argChecked m))).bind fun l l' mid out hl same frame _ => ?_
+          exact Or.inl (mem_releasesIn_argChecked m))) (checkArg_agrees _ _ _ _ _ _ _) (checkArg_agrees _ _ _ _ _ _ _)).bind
+        fun l l' mid out hl same frame _ => ?_
       refine (h.checkArgs fit callee load prms es es' k m mid out (by drop_bound) rest
         (st.next same frame fun _ m => by simp [releasesList,m])).bind fun r r' mid1 out1 hr same1 _ _ => ?_
       refine Tracks.pure same1 ?_

@@ -303,8 +303,8 @@ theorem scalarArguments {prog : Program} {L : List Name} {P : List (Name × Ty)}
       subst h
       simpa [opArg, opExpr] using fields (.withDrops inner pre early post) (.head rest)
     rw [checkArgs, same]
-    apply CheckReads.bind (scalarArgument fragment locals (fields a (.head _)) (params prm (.head _)) fit
-      callee load (noElemMut a prm (by simp)) (value a (.head _)))
+    apply CheckReads.bind ((scalarArgument fragment locals (fields a (.head _)) (params prm (.head _)) fit
+      callee load (noElemMut a prm (by simp)) (value a (.head _))).agrees (checkArg_agrees _ _ _ _ _ _ _))
     rintro l ⟨typed, hl, place, change⟩
     apply CheckReads.bind (scalarArguments fragment locals fit callee load n m prms rest
       (fun q mem => params q (.tail _ mem)) (fun b mem => fields b (.tail _ mem))

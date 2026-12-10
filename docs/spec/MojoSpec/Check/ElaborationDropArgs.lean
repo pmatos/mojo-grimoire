@@ -32,8 +32,8 @@ The typing of an operand tracks at a wrapping of it when the induction holds bel
 A source expression is never under releases. The own expression of an argument that is no literal is typed as the argument, wrapped or not, and a literal by its elements, so the typing of the own expressions of arguments tracks at their wrappings.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.checkArgs_step
-The arguments of a call track their wrappings once each argument does, with the places each is read from equal once the releases in their indices are erased, and the same marks.
+:::readable MojoGrimoire.Check.TypeCleanup.Tracks.agrees MojoGrimoire.Check.TypeCleanup.checkArgs_step
+Steps that succeed exactly where two steps that track each other do track each other too. The arguments of a call track their wrappings once each argument does, whether or not its match waits for the arguments after it, with the places each is read from equal once the releases in their indices are erased, and the same marks.
 :::
 
 ```pins
@@ -74,4 +74,6 @@ MojoGrimoire.Check.TypeCleanup.ownArgs_other 2610557136803683779
 MojoGrimoire.Check.TypeCleanup.ownArgs_step 11458797247315405122
 
 MojoGrimoire.Check.TypeCleanup.checkArgs_step 2026208052259316955
+
+MojoGrimoire.Check.TypeCleanup.Tracks.agrees 719514241706116387
 ```

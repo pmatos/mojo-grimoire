@@ -19,7 +19,9 @@ theorem method_inputs (p : Program) (s out : State) (x f : Name) (ty : Ty) (sig 
     storage out = storage s ∧ ∀ y ∈ x :: xs, wholeBinding y out := by
   let fit := if overloaded ty f then Fit.overload f else .call
   let resultOfArgs : CheckM (Nat × List (List Place × Nat)) := do
-    passPlace p fit f self.conv ty (.var x)
+    deferMatch (pure ())
+      (misfitRest typing (checkArgs p fit f load sig.params (places xs) sig.params.length (places xs).length))
+      (passPlace p fit f self.conv ty (.var x))
     let k ← mark
     pure (k,← checkArgs p fit f load sig.params (places xs) sig.params.length (places xs).length)
   let changes : CheckM Unit := do for q in ← changedArgs p sig.allParams (places (x :: xs)) do changePlace p q
@@ -69,6 +71,7 @@ theorem method_inputs (p : Program) (s out : State) (x f : Name) (ty : Ty) (sig 
   have run := order_ok _ _ _ _ s mid pair order
   unfold resultOfArgs at run
   obtain ⟨_,u,selfRun,other⟩ := bind_success run
+  replace selfRun := (deferMatch_agrees _ _ _ s _).mp selfRun
   obtain ⟨binding,seen,ordinarySelf⟩ := scope x List.mem_cons_self
   let receiverParam : Param := { self with ty := ty }
   obtain ⟨unchanged,selfFull⟩ := pass_state p s u x receiverParam fit f binding seen ordinarySelf phase reachable selfRun

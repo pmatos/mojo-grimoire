@@ -142,19 +142,10 @@ theorem sigCallReads {prog : Program} {L : List Name} {P : List (Name × Ty)} {s
   intro locs hlocs
   rw [Check.callOrder_eq]
   simp only [bind_assoc]
-  have inner : CheckReads (do
-      if let some err := arityMisfit fit f sig.params.length args.length then throw err
-      Check.copyLast (checkArgs prog fit f .call sig.params args sig.params.length args.length)) s
-      (fun ks => args.length = sig.params.length ∧
-        (∀ a prm, (a, prm) ∈ args.zip sig.params → ScalarTypedAs prog (Strict s) s.vars a prm.ty) ∧
-        ks.map Prod.fst = args.map ScalarCheck.scalarPlaces ∧
-        (∀ a prm, (a, prm) ∈ args.zip sig.params → prm.conv = .mutable → ∃ x, a = .place (.var x)) ∧
-        ∀ a prm, (a, prm) ∈ args.zip sig.params → MutArgChangeable s.vars a prm) := by
-    split
-    · exact CheckReads.fail _
-    · exact CheckReads.copyLast (ScalarCheck.scalarArguments fragment locals fit f .call _ _ sig.params
-        args params fieldsAll noElemMut argChecks)
-  apply CheckReads.bind (CheckReads.typedFirst _ inner)
+  apply CheckReads.bind (CheckReads.rejectMisfit _ _ s)
+  intro _ _
+  apply CheckReads.bind (ScalarCheck.scalarArguments fragment locals fit f .call _ _ sig.params
+    args params fieldsAll noElemMut argChecks)
   rintro ks ⟨arity, typed, -, places, change⟩
   have shapes := ScalarCheck.PassedShapes.of_typed typed places
   rw [hlocs shapes]

@@ -159,8 +159,8 @@ points to is not copied. Errors of a later pass do not count there, nor an index
 $`\mathsf{Int}`s of the wrong length, which the call reports later; validation's state is left as it was.
 :::
 
-:::readable MojoGrimoire.Check.ArgLoad MojoGrimoire.Check.passExprArg
-A call borrows or copies a value argument according to the parameter convention. An implicit copy of a returned reference and an invalid transfer retain their ordinary places in the order of diagnostics. The caller specifies whether ordinary operands, borrowed integer literals or neither remain pending for later loading.
+:::readable MojoGrimoire.Check.ArgLoad
+*Definition: how an argument is loaded.* The caller specifies whether ordinary operands, borrowed integer literals or neither remain pending for later loading.
 :::
 
 ```pins
@@ -221,6 +221,4 @@ MojoGrimoire.Check.passPlace 13810852093986350365
 MojoGrimoire.Check.typeFirst 6471295970818155303
 
 MojoGrimoire.Check.ArgLoad 5893403720911883365
-
-MojoGrimoire.Check.passExprArg 13344014743058014083
 ```

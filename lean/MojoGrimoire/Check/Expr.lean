@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.ArgOrder
 import MojoGrimoire.Check.Binary
 import MojoGrimoire.Check.Elems
 import MojoGrimoire.Check.PrintDrops
@@ -18,9 +19,8 @@ reference and is a located operand (`locOf`), passed to
 a `read`, `mut` or `ref` parameter or to `len`: it is not copied, and it
 stands for its origins. The operands read late, and the places that a call
 changes, are checked as `Change` says. `print`,
-used as a value, has type `None`. The checks of `Methods` and of `Compare` follow.
-The binary checker owns the ordering of a comparison's misfit and the
-copies of its literals (`MojoGrimoire.Check.Binary`, #338).
+used as a value, has type `None`. The checks of `Methods`, `Compare` and `Binary`
+follow.
 -/
 
 namespace MojoGrimoire.Check
@@ -352,12 +352,14 @@ for `mut`; one with a temporary origin is checked as a value. A value
 passed `mut` is a temporary that may not change (`temporaryPassedMut`,
 #81). `n` and `m` are the parameter and argument counts, for the arity
 error. `fit` says how a misfit is reported; a literal passed to a function
-or a method is converted to its parameter's type. -/
+or a method is converted to its parameter's type. A failed match
+waits for the arguments after it (`argRest`, #335). -/
 def checkArgs (prog : Program) (fit : Fit) (callee : Name) (load : ArgLoad) :
     List Param → List Expr → Nat → Nat → CheckM (List (List Place × Nat))
   | [], [], _, _ => pure []
   | prm :: prms, e :: args, n, m => do
     let l ← checkArg prog fit callee prm load (argChecked load e)
+      (argRest load (misfitRest (ownArgs prog args) (checkArgs prog fit callee load prms args n m)))
     pure (l :: (← checkArgs prog fit callee load prms args n m))
   | _, _, n, m => throw (fit.misfit (CheckError.arityMismatch callee n m))
   termination_by _ args _ _ => (sizeOf args, 2)
@@ -375,13 +377,14 @@ recorded once it was checked. A string literal fits no overload, and a
 literal with no type that is or holds an empty literal fits no parameter
 but a list or an array, once its elements are typed (#341). A literal's
 written type reports a hidden or undeclared name first, before its
-convention, also `mut` (#367). -/
+convention, also `mut` (#367). `rest` is what follows the
+argument (`argRest`). -/
 def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) :
-    Expr → CheckM (List Place × Nat)
-  | .place p => do
+    Expr → (rest : Option (CheckError → CheckM Unit) := none) → CheckM (List Place × Nat)
+  | .place p, rest => do
     checkIndices prog p
-    passPlaceArg prog fit callee prm p
-  | .list t es => do
+    deferMatch? rest (discard (typeArg prog (.place p))) (passPlaceArg prog fit callee prm p)
+  | .list t es, rest => deferMatch? rest (ownArgs prog es) do
     rejectTypeName prog t
     passValue fit callee prm.conv
     let t' ← if t == .int && es.length != 1 then do
@@ -402,18 +405,10 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
     expectArg fit prm.ty t'
     let k ← mark
     pure (← nestedLocs prog (.list t es), k)
-  | .transfer p => do
-    if prm.conv == .out then throw (CheckError.invalidConvention callee)
-    if prm.conv == .mutable then do
-      requireOwnOrigin prog p
-      unless ← placeMutable p do throw (CheckError.transferFromBorrowed p)
-      throw (fit.misfit (temporaryPassedMut callee))
-    requireOwnOrigin prog p
-    checkIndices prog p
-    expectArg fit prm.ty (← requireTransferable prog p)
-    let k ← mark
-    pure ([], k)
-  | e => passExprArg prog fit callee prm e (checkExprAs prog · e (!(load matches .value)) none ((load matches .call) && prm.conv != .owned && prm.conv != .deinit)) (pure ())
+  | .transfer p, rest =>
+    passTransferArg prog fit callee prm p (requireOwnOrigin prog p) (checkIndices prog p) rest
+  | e, rest => passExprArg prog fit callee prm e (checkExprAs prog · e (!(load matches .value)) none
+      ((load matches .call) && prm.conv != .owned && prm.conv != .deinit)) (pure ()) (discard (typeArg prog e)) rest
   termination_by e => (sizeOf e, 3)
 
 end

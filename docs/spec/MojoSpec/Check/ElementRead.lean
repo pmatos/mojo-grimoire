@@ -55,7 +55,7 @@ MojoGrimoire.Check.placeTy_elem 11559400261433035044
 
 MojoGrimoire.Check.operandTy_var 12774707762377691292
 
-MojoGrimoire.Check.checkArg_readPlace 17799723243234534027
+MojoGrimoire.Check.checkArg_readPlace 8505810481883672392
 
 MojoGrimoire.Check.readPlace_elem 4513611409394167795
 
@@ -79,5 +79,5 @@ MojoGrimoire.Check.checkIndices_missing 4129111897468508529
 
 MojoGrimoire.Check.elemUnknown 6419465013030686275
 
-MojoGrimoire.Check.checkArg_ownedPlace 2879887727827108070
+MojoGrimoire.Check.checkArg_ownedPlace 541737138775705964
 ```

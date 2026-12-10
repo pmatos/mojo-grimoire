@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'takes_c': value passed to 'd' cannot be converted from 'M' to 'Int'"
+}

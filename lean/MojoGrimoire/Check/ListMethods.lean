@@ -50,7 +50,7 @@ theorem methodCall_listRoot (prog : Program) (ref : Bool) (x name : Name) (args 
       let recv ← passedPlace prog .mutable (.var x)
       let locs ← locationArgs prog params args
       let (k, ks) ← callOrder typing (arityMisfit fit name params.length args.length) (recv :: locs) do
-        passPlace prog fit name .mutable (.list u) (.var x)
+        deferMatch (pure ()) (misfitRest typing (check fit)) (passPlace prog fit name .mutable (.list u) (.var x))
         let k ← mark
         pure (k, ← check fit)
       recheckLocs prog (([.var x], k) :: ks)
