@@ -48,10 +48,10 @@ open ScalarStmtCheck
 /-- Success of the full print checker yields one derivation per argument,
 even in the presence of prechecks and postchecks for diagnostic order. -/
 theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {args : List Expr}
-    {L : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog)
+    {L R : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog)
     (ordinary : s.vars.any (isTempName ·.name) = false)
-    (locals : LocalVars L P s.vars)
-    (exprs : ∀ e ∈ args, opExpr prog P e = true) (avoid : ∀ e ∈ args, opListUses prog L e = true) :
+    (locals : LocalVars L R P s.vars)
+    (exprs : ∀ e ∈ args, opExpr prog P e = true) (avoid : ∀ e ∈ args, opListUses prog L R e = true) :
     CheckReads (checkSimple prog sig (.print args)) s
       (fun _ => ∀ e ∈ args, ∃ t, ScalarTypedAs prog (Strict s) s.vars e t ∧ (t = .int ∨ t = .bool)) := by
   rw [Check.checkSimple_print]

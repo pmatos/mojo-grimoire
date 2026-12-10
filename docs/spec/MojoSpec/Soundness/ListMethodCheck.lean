@@ -13,7 +13,7 @@ open MojoSpecSite
 Append takes an element of the list and returns `None`. Pop takes no argument or an `Int` index and gives one element.
 
 :::readable MojoGrimoire.Soundness.methodCall_listReads MojoGrimoire.Soundness.checkedListRootMethod MojoGrimoire.Soundness.checkedListMethodLocal
-A valid method receiver of a list method that is no operator method is a named scalar list. On a live path it is initialized. The receiver may change, and the typed operands preserve its binding.
+A valid method receiver of a list method that is no operator method is a named scalar list. On a live path it is initialized. The receiver, a list variable that is no reference, may change, and the typed operands preserve its binding.
 :::
 
 :::readable MojoGrimoire.Soundness.checkedAppend MojoGrimoire.Soundness.checkedPopLast MojoGrimoire.Soundness.checkedPopIndex MojoGrimoire.Soundness.checkedOpListPop MojoGrimoire.Soundness.checkedOpListMutation
@@ -21,19 +21,19 @@ The append and pop forms require their corresponding signatures and operands. An
 :::
 
 ```pins
-MojoGrimoire.Soundness.methodCall_listReads 5430190029145604480
+MojoGrimoire.Soundness.methodCall_listReads 146095249091723940
 
-MojoGrimoire.Soundness.checkedListRootMethod 17237901072955713876
+MojoGrimoire.Soundness.checkedListRootMethod 7698698788036018090
 
-MojoGrimoire.Soundness.checkedListMethodLocal 12756205060997296155
+MojoGrimoire.Soundness.checkedListMethodLocal 14597754530428560870
 
-MojoGrimoire.Soundness.checkedAppend 4768307722066598725
+MojoGrimoire.Soundness.checkedAppend 10757632333213319624
 
-MojoGrimoire.Soundness.checkedPopLast 9656150756702390673
+MojoGrimoire.Soundness.checkedPopLast 13091643324167971924
 
-MojoGrimoire.Soundness.checkedPopIndex 13827570015898948388
+MojoGrimoire.Soundness.checkedPopIndex 6938707805777132001
 
-MojoGrimoire.Soundness.checkedOpListPop 4228464099814352548
+MojoGrimoire.Soundness.checkedOpListPop 9828527918022678876
 
-MojoGrimoire.Soundness.checkedOpListMutation 17859745894747001986
+MojoGrimoire.Soundness.checkedOpListMutation 13452992480524563445
 ```

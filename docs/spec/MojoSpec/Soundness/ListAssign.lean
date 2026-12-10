@@ -13,19 +13,19 @@ open MojoSpecSite
 Assign a whole list using a scalar list literal. A scalar local may receive the result of a pop, which also changes its list receiver.
 
 :::readable MojoGrimoire.Soundness.RunsStmt.assignRootValue MojoGrimoire.Soundness.checkedListLiteralAssign
-A value of the local type is evaluated before it fills the destination, an owned variable or a `mut` parameter. A whole list literal initializes or replaces the list without changing the other local bindings.
+A value of the local type is evaluated before it fills the destination, an owned variable or a `mut` parameter. A whole list literal initializes or replaces the list, which no reference name names, without changing the other local bindings.
 :::
 
 :::readable MojoGrimoire.Soundness.ListMutation.constructedRoot MojoGrimoire.Soundness.checkedListMutationAssign
-Assigning a scalar pop result reads the result and overwrites the destination. The list receiver changes while both bindings retain their types.
+Assigning a scalar pop result reads the result and overwrites the destination, which no reference name names. The list receiver changes while both bindings retain their types.
 :::
 
 ```pins
 MojoGrimoire.Soundness.RunsStmt.assignRootValue 2894736497845569860
 
-MojoGrimoire.Soundness.checkedListLiteralAssign 5173941227898514059
+MojoGrimoire.Soundness.checkedListLiteralAssign 13853636644625669575
 
-MojoGrimoire.Soundness.ListMutation.constructedRoot 14713823012710513593
+MojoGrimoire.Soundness.ListMutation.constructedRoot 6038588957383434992
 
-MojoGrimoire.Soundness.checkedListMutationAssign 11355116764399797728
+MojoGrimoire.Soundness.checkedListMutationAssign 9309901074671051331
 ```

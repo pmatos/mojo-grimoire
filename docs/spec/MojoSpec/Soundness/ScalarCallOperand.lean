@@ -29,7 +29,7 @@ In a program of the fragment that declares neither a struct nor a function named
 :::
 
 :::readable MojoGrimoire.Soundness.checkedCallOperand
-In a program of the fragment of struct parameters and a frame of variables, each owned, `read` or `mut`, each an `Int` or a `Bool`, a list of either when the function's list variables name it, or a struct when it is one of the function's struct parameters, which are `read`, when a call or a construction that is an argument of the fragment uses list variables only where the fragment allows and validating each argument with allowed list uses reads the state, validating the call reads the state, however its value is used. A valid call runs a function of the program that no variable hides, passes one argument of its parameter's type for each parameter, a variable for each `mut` parameter and no variable to two of them, and has the function's result type. A valid construction names a struct that no variable hides, passes one argument of its type for each field, and has the type of the struct. A valid call of `len` with one argument, when the program declares no function of that name, is the standard library's `len` of an `Int` or of a list variable, of the type `Int`. A valid call of `print`, when the program declares no function or struct of that name and no variable hides it, is the standard library's `print`, of the type `None`.
+In a program of the fragment of struct parameters and a frame of variables, each a reference of the function or owned, `read` or `mut`, each an `Int` or a `Bool`, a list of either when the function's list variables name it, or a struct when it is one of the function's struct parameters, which are `read`, when a call or a construction that is an argument of the fragment uses list variables and references only where the fragment allows and validating each argument with allowed uses of list variables and references reads the state, validating the call reads the state, however its value is used. A valid call runs a function of the program that no variable hides, passes one argument of its parameter's type for each parameter, a variable for each `mut` parameter and no variable to two of them, and has the function's result type. A valid construction names a struct that no variable hides, passes one argument of its type for each field, and has the type of the struct. A valid call of `len` with one argument, when the program declares no function of that name, is the standard library's `len` of an `Int` or of a list variable, of the type `Int`. A valid call of `print`, when the program declares no function or struct of that name and no variable hides it, is the standard library's `print`, of the type `None`.
 :::
 
 ```pins
@@ -43,7 +43,7 @@ MojoGrimoire.Soundness.requireInPlaceReads 9833680072944575574
 
 MojoGrimoire.Soundness.lenOperand 10932273482405861808
 
-MojoGrimoire.Soundness.lenAnyOperand 12646316499848416486
+MojoGrimoire.Soundness.lenAnyOperand 16634857654180324138
 
-MojoGrimoire.Soundness.checkedCallOperand 11030231061245461686
+MojoGrimoire.Soundness.checkedCallOperand 5798241078694532761
 ```

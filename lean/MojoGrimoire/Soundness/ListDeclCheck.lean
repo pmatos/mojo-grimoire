@@ -42,11 +42,11 @@ theorem literalElemLocs_scalar {prog : Program} {P : List (Name × Ty)} {es : Li
 /-- Checking a list literal of scalar elements of the type `List[u]`, as a
 value, reads the state and types each element at `u` and the literal at
 its type. -/
-theorem checkedListLiteral {prog : Program} {s : Check.State} {u : Ty} {es : List Expr} {L : List Name} {P : List (Name × Ty)}
+theorem checkedListLiteral {prog : Program} {s : Check.State} {u : Ty} {es : List Expr} {L R : List Name} {P : List (Name × Ty)}
     (mode : ScalarMode s) (fragment : OpFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
-    (locals : LocalVars L P s.vars)
+    (locals : LocalVars L R P s.vars)
     (elem : u = .int ∨ u = .bool) (exprs : ∀ e ∈ es, opExpr prog P e = true)
-    (avoid : ∀ e ∈ es, opListUses prog L e = true) :
+    (avoid : ∀ e ∈ es, opListUses prog L R e = true) :
     CheckReads (checkExprAs prog false (.list (.list u) es)) s
       (fun t => t = .list u ∧ ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) := by
   rw [checkExprAs] <;> try (solve | (intros; contradiction))
@@ -90,12 +90,12 @@ theorem checkedListLiteral {prog : Program} {s : Check.State} {u : Ty} {es : Lis
 but for the changes its literal records, and its literal's elements have
 typing derivations at the element type. -/
 theorem checkedListDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
-    {x : Name} {u : Ty} {es : List Expr} {L : List Name} {P : List (Name × Ty)}
+    {x : Name} {u : Ty} {es : List Expr} {L R : List Name} {P : List (Name × Ty)}
     (mode : ScalarMode s) (fragment : OpFunctions prog)
     (noTemps : s.vars.any (isTempName ·.name) = false)
-    (locals : LocalVars L P s.vars)
+    (locals : LocalVars L R P s.vars)
     (elem : u = .int ∨ u = .bool) (exprs : ∀ e ∈ es, opExpr prog P e = true)
-    (avoid : ∀ e ∈ es, opListUses prog L e = true)
+    (avoid : ∀ e ∈ es, opListUses prog L R e = true)
     (ok : (checkSimple prog sig (.decl x (.list u) (some (.list (.list u) es)))).run s = .ok ((), s')) :
     (∀ v ∈ s.vars, v.name ≠ x) ∧ (∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) ∧
     s' = {s with vars := scalarLocal x (.list u) true :: s.vars, changes := s'.changes} := by

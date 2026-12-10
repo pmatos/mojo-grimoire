@@ -127,25 +127,25 @@ function named `len`, validating the standard library's `len` of a scalar
 argument, or of a list variable, reads the state. Success types the call
 as `len` of an `Int` or of a list variable. -/
 theorem lenAnyOperand {prog : Program} {s : Check.State} {e : Expr} {reading : CheckM Ty}
-    {L : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : LocalVars L P s.vars)
+    {L R : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : LocalVars L R P s.vars)
     (lenFree : structFree prog "len" = true) (builtin : findCallee prog "len" = none)
     (unbound : s.vars.find? (·.name == "len") = none) (h : opArg prog P e = true)
-    (avoid : opListUses prog L (.call "len" [e]) = true)
-    (check : opListUses prog L e = true → ∀ ref,
+    (avoid : opListUses prog L R (.call "len" [e]) = true)
+    (check : opListUses prog L R e = true → ∀ ref,
       CheckReads (checkExprAs prog ref e) s (ScalarTypedAs prog (Strict s) s.vars e))
     (place : ∀ p, e = .place p → reading = checkExprAs prog true e)
     (other : (∀ p, e ≠ .place p) → reading = do checkExprAs prog (← locOf prog e).isSome e) :
     CheckReads (lenCall prog [e] (typeArgs prog [e]) reading) s
       (ScalarTypedAs prog (Strict s) s.vars (.call "len" [e])) := by
-  by_cases ok : opListUses prog L e = true
+  by_cases ok : opListUses prog L R e = true
   · exact lenOperand fragment lenFree builtin unbound h (check ok) place other
-  · obtain ⟨x, rfl⟩ : ∃ x, e = .place (.var x) := by
+  · obtain ⟨x, rfl, notR⟩ : ∃ x, e = .place (.var x) ∧ x ∉ R := by
       simp only [opListUses, opBuiltinLen, opListUsesArgs, Bool.and_true, Bool.or_eq_true, Bool.and_eq_true] at avoid
-      rcases avoid with ⟨-, shape⟩ | own
+      rcases avoid with ⟨⟨-, shape⟩, notRef⟩ | own
       · match e, shape with
-        | .place (.var x), _ => exact ⟨x, rfl⟩
+        | .place (.var x), _ => exact ⟨x, rfl, by simpa [namesRef] using notRef⟩
       · exact absurd own.2 ok
-    have inL : x ∈ L := by simpa [opListUses] using ok
+    have inL : x ∈ L := Classical.byContradiction fun out => ok (by simp [opListUses, out, notR])
     rw [place _ rfl]
     cases found : s.vars.find? (·.name == x) with
     | none =>
@@ -168,10 +168,10 @@ function that the call runs, or the struct it constructs, which no
 variable hides, one argument of its parameter's or field's type for each,
 and types the call at the function's result type, or at the struct. -/
 theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args : List Expr}
-    {L : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog)
-    (locals : LocalVars L P s.vars) (h : opArg prog P (.call f args) = true)
-    (avoid : opListUses prog L (.call f args) = true)
-    (argChecks : ∀ a ∈ args, opListUses prog L a = true → ∀ ref,
+    {L R : List Name} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog)
+    (locals : LocalVars L R P s.vars) (h : opArg prog P (.call f args) = true)
+    (avoid : opListUses prog L R (.call f args) = true)
+    (argChecks : ∀ a ∈ args, opListUses prog L R a = true → ∀ ref,
       CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a))
     (asRef late : Bool) (target : Option Place) (arg : Bool) :
     CheckReads (checkExprAs prog asRef (.call f args) late target arg) s
@@ -182,13 +182,13 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
     rw [opArgs_eq_all, List.all_eq_true] at fields
     exact fields
   have callUses (named : f = "len" → (findCallee prog "len").isSome) :
-      opNoElemMut prog f args = true ∧ ∀ a ∈ args, opListUses prog L a = true := by
+      opNoElemMut prog f args = true ∧ ∀ a ∈ args, opListUses prog L R a = true := by
     simp only [opListUses, opBuiltinLen, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at avoid
-    rcases avoid with ⟨⟨rfl, builtin⟩, -⟩ | ⟨noMut, all⟩
+    rcases avoid with ⟨⟨⟨rfl, builtin⟩, -⟩, -⟩ | ⟨noMut, all⟩
     · have known := named rfl
       rw [Option.isNone_iff_eq_none.mp builtin] at known
       cases known
-    · exact ⟨noMut, List.all_eq_true.mp ((opListUsesArgs_eq_all prog L args).symm ▸ all)⟩
+    · exact ⟨noMut, List.all_eq_true.mp ((opListUsesArgs_eq_all prog L R args).symm ▸ all)⟩
   rw [Check.checkExprAs_call]
   try dsimp only
   split

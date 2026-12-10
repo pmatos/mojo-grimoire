@@ -39,9 +39,9 @@ MojoGrimoire.Soundness.lookupFound 11941765797722862527
 
 MojoGrimoire.Soundness.placeTyFound 4606921223617851546
 
-MojoGrimoire.Soundness.fieldTyped 5631484891419531595
+MojoGrimoire.Soundness.fieldTyped 10191299338625759475
 
-MojoGrimoire.Soundness.fieldUse 2101395414010341181
+MojoGrimoire.Soundness.fieldUse 964308703275293772
 
-MojoGrimoire.Soundness.fieldNotMutable 2120844483600416200
+MojoGrimoire.Soundness.fieldNotMutable 13274094428138871532
 ```

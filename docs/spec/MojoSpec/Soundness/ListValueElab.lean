@@ -13,7 +13,7 @@ open MojoSpecSite
 A list local in scope has a scalar element type. A method of that list has no reference result and its scalar result needs no early destruction.
 
 :::readable MojoGrimoire.Soundness.ListLocalTypes MojoGrimoire.Soundness.ListLocalTypes.bind MojoGrimoire.Soundness.ListLocalTypes.scopeAfter MojoGrimoire.Soundness.listLocalTypes_params
-Every list name found in the current scope has a list type with scalar elements. Parameters use other names. An ordinary declaration preserves the property if it introduces a scalar list whenever it declares a list name.
+Every list name found in the current scope has a list type with scalar elements. Parameters use other names. An ordinary declaration preserves the property if it introduces a scalar list whenever it declares a list name, and a `ref` binding preserves it if it binds no list name.
 :::
 
 :::readable MojoGrimoire.Soundness.listMethodSig_plain MojoGrimoire.Soundness.tempExpr_listMethod MojoGrimoire.Soundness.consumedSlot_var MojoGrimoire.Soundness.elabExpr_listMethod MojoGrimoire.Soundness.buildPlaces_listMethod
@@ -33,7 +33,7 @@ MojoGrimoire.Soundness.ListLocalTypes 4883480807412000278
 
 MojoGrimoire.Soundness.ListLocalTypes.bind 6343919548225851150
 
-MojoGrimoire.Soundness.ListLocalTypes.scopeAfter 1621396733436739484
+MojoGrimoire.Soundness.ListLocalTypes.scopeAfter 3503084459011084600
 
 MojoGrimoire.Soundness.listLocalTypes_params 6276942629125504939
 

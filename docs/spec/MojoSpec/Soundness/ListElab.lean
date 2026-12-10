@@ -33,21 +33,21 @@ Every list name in scope has a scalar list type after a statement. A new list de
 :::
 
 ```pins
-MojoGrimoire.Soundness.tempStmt_struct 14323899422018616481
+MojoGrimoire.Soundness.tempStmt_struct 5195050655387154616
 
-MojoGrimoire.Soundness.tempBlock_struct 13733302649683552614
+MojoGrimoire.Soundness.tempBlock_struct 2337593084658142182
 
-MojoGrimoire.Soundness.elabStmt_struct 16858615270237565714
+MojoGrimoire.Soundness.scanStmt_parts_nil 10480778239944710106
 
-MojoGrimoire.Soundness.elabBlock_struct 11029701462179331155
+MojoGrimoire.Soundness.elabStmt_struct 4548680336535355219
+
+MojoGrimoire.Soundness.elabBlock_struct 2247668224182961820
 
 MojoGrimoire.Soundness.ownedParams_struct 7635423186937608298
 
-MojoGrimoire.Soundness.elabFun_struct 14716704664909429950
+MojoGrimoire.Soundness.elabFun_struct 7836557607258312756
 
 MojoGrimoire.Soundness.elabProgram_struct 5781520403375928880
 
-MojoGrimoire.Soundness.scanStmt_parts_nil 14030387965220356557
-
-MojoGrimoire.Soundness.ListLocalTypes.afterStmt 7582323382138607373
+MojoGrimoire.Soundness.ListLocalTypes.afterStmt 16137741481756580114
 ```
