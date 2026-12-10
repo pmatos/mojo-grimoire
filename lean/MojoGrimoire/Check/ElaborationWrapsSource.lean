@@ -77,19 +77,44 @@ theorem wrapTemp_dropFree (prog : Program) (env : TyEnv) (o : Option Ty) (a a' :
     · exact free
   · exact free
 
+/-- Naming the hidden variables of the subscripts read late adds no
+`withDrops`. -/
+theorem wrapLateGetters_dropFree (prog : Program) (env : TyEnv) (ps : List (Option Ty)) :
+    ∀ (acc : Temps) (es es' : List Expr), es.length = es'.length → listDropFree es' = true →
+      listDropFree (wrapLateGetters prog env ps acc es es').1 = true
+  | acc, [], [], _, _ => by simp [wrapLateGetters, listDropFree]
+  | acc, [], _ :: _, same, _ => by simp at same
+  | acc, _ :: _, [], same, _ => by simp at same
+  | acc, a :: as, e' :: es', same, free => by
+    simp only [listDropFree, Bool.and_eq_true] at free
+    simp only [wrapLateGetters]
+    split
+    · simp only [listDropFree, Bool.and_eq_true]
+      exact ⟨wrapTemp_dropFree prog env _ a _ _ free.1,
+        wrapLateGetters_dropFree prog env ps.tail _ as es' (by simpa using same) free.2⟩
+    · simp only [listDropFree, Bool.and_eq_true]
+      exact ⟨free.1, wrapLateGetters_dropFree prog env ps.tail acc as es' (by simpa using same) free.2⟩
+
 mutual
 /-- The first pass of elaboration, which names temporaries, adds no
 `withDrops`. -/
 theorem tempExpr_dropFree (prog : Program) (env : TyEnv) (acc : Temps) (e : Expr)
     (free : exprDropFree e = true) : exprDropFree (tempExpr prog env acc e).1 = true := by
   match e with
-  | .call _ args | .list _ args | .listInit _ args =>
+  | .call _ args =>
+    simp only [exprDropFree] at free
+    simp only [tempExpr,exprDropFree]
+    exact wrapLateGetters_dropFree prog env _ _ args _ (tempArgs_length prog env _ acc args).symm
+      (tempArgs_dropFree prog env _ acc args free)
+  | .list _ args | .listInit _ args =>
     simp only [exprDropFree] at free
     simp only [tempExpr,exprDropFree]; exact tempArgs_dropFree prog env _ acc args free
   | .method p _ args =>
     simp only [exprDropFree,Bool.and_eq_true] at free
     simp only [tempExpr,exprDropFree,Bool.and_eq_true]
-    exact ⟨tempPlace_dropFree prog env acc p free.1,tempArgs_dropFree prog env _ _ args free.2⟩
+    exact ⟨tempPlace_dropFree prog env acc p free.1,
+      wrapLateGetters_dropFree prog env _ _ args _ (tempArgs_length prog env _ _ args).symm
+        (tempArgs_dropFree prog env _ _ args free.2)⟩
   | .unary _ a | .temp _ a =>
     simp only [exprDropFree] at free
     simp only [tempExpr,exprDropFree]; exact tempExpr_dropFree prog env acc a free
@@ -125,9 +150,14 @@ theorem tempArgs_dropFree (prog : Program) (env : TyEnv) (ps : List (Option Ty))
   | [] => rfl
   | a :: rest =>
     simp only [listDropFree,Bool.and_eq_true] at free
-    simp only [MojoGrimoire.Elab.tempArgs,listDropFree,Bool.and_eq_true]
-    exact ⟨wrapTemp_dropFree prog env _ a _ _ (tempExpr_dropFree prog env acc a free.1),
-      tempArgs_dropFree prog env _ _ rest free.2⟩
+    simp only [MojoGrimoire.Elab.tempArgs]
+    split
+    · simp only [listDropFree,Bool.and_eq_true]
+      exact ⟨tempExpr_dropFree prog env acc a free.1,
+        tempArgs_dropFree prog env _ _ rest free.2⟩
+    · simp only [listDropFree,Bool.and_eq_true]
+      exact ⟨wrapTemp_dropFree prog env _ a _ _ (tempExpr_dropFree prog env acc a free.1),
+        tempArgs_dropFree prog env _ _ rest free.2⟩
 termination_by structural es
 end
 

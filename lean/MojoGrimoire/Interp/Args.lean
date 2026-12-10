@@ -23,6 +23,17 @@ inductive Made where
   | arg (i : Nat)
   | hidden (p : Place)
 
+/-- The number in a hidden variable's name, or 0 for any other place. -/
+def tempNumber : Place → Nat
+  | .var x => ((x.drop 1).toNat?).getD 0
+  | _ => 0
+
+/-- The hidden variables `ps` in the order they are filled, by the numbers
+of their names. A subscript that Mojo reads late is filled once the
+arguments after it are evaluated, and so it is numbered after them (#378). -/
+def fillOrder (ps : List Place) : List Place :=
+  List.mergeSort ps fun a b => tempNumber a ≤ tempNumber b
+
 /-- What a call makes, in the order it makes it, whose arguments from the
 `k`th are the pending arguments `ps`, and in each of which `hid` fills the
 hidden variables it gives: for each argument, those hidden variables, then

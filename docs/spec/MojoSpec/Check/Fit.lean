@@ -90,7 +90,9 @@ subscript of a struct that Mojo reads late, passed `mut`, such as the receiver o
 `mut self`, is $`\mathsf{notAList}` of its struct, as is any subscript
 of a struct used as a place beyond reading and assigning it, whose
 write-back is not yet modelled. Either is reported as the call's
-fit says.
+fit says. An empty literal that writes its list type,
+$`\mathsf{List}[u]()`, reports a hidden or undeclared name in $`u` first
+(`rejectTypeName`), before it is a temporary passed `mut`.
 :::
 
 :::readable MojoGrimoire.Check.iterableFits (fingerprint := "17866204432643165276")

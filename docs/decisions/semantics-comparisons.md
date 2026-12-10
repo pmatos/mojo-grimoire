@@ -69,7 +69,11 @@ it to lists. Part 1 of #166 and #185 model the element types `Int`,
   lists. An inner literal of another
   length where an `Int` is expected on the right, `a == [[1, 2], 3]`, fits
   no initializer of `Int` (`noMatchingInit`), but only once `a` is read,
-  as in a call: beside an uninitialized `a` it is `uninitializedUse`.
+  as in a call: beside an uninitialized `a` it is `uninitializedUse`. One
+  on the left, `[[1, 2], 3] == a` or `[[[], []]] != ys`, is converted too,
+  and its constraint fails when the call is instantiated: `noMatchingInit`
+  when the operands read cleanly, else the read first, a place in the
+  literal or an uninitialized `a` (`uninitializedUse`).
   Otherwise a literal is an array, unless the other operand is an `Int`
   (see [semantics-lists.md](semantics-lists.md#arrays)).
 - An operand of another type, an array or a list of another length or
@@ -174,14 +178,6 @@ compiler says. `List[Int]() < a` keeps its own misfit, `missingMethod`.
 Not yet modelled. Each stays rejected, with a class that is still not
 the compiler's; where #185 changed the class, the bullet says so:
 
-- A literal on the left that holds an inner literal of another length
-  where an `Int` is expected, `[[1, 2], 3] == a`. The compiler converts
-  it, fails SIMD's constraint (`noMatchingInit`) in a later pass than its
-  reads, and reports an uninitialized read in either operand first. That
-  order is #170's; until then the literal is not converted and keeps the
-  checks it had before #166: the right operand is copied, so a named one
-  is `implicitCopy`, and an uninitialized read is `uninitializedUse`, as
-  the compiler says.
 - A literal on the left with no type of its own that does not fit the
   right operand, or that the comparison does not convert, `[[]] == a`,
   `[[]] < v` or `[] == []`, which the compiler cannot type ("cannot emit an empty list without a contextual type", a message

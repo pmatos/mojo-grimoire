@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Arguments and helpers: readable blocks" =>
 
-:::moduleDocs (fingerprint := "4925560306326519858")
+:::moduleDocs (fingerprint := "5118364661397162709")
 :::
 
 The argument and operand helpers of the evaluator that need no
@@ -37,7 +37,7 @@ body.
 
 
 
-:::readable MojoGrimoire.Interp.Made MojoGrimoire.Interp.madeBy MojoGrimoire.Interp.dropMade (fingerprint := "8914863723507645672")
+:::readable MojoGrimoire.Interp.Made MojoGrimoire.Interp.tempNumber MojoGrimoire.Interp.fillOrder MojoGrimoire.Interp.madeBy MojoGrimoire.Interp.dropMade (fingerprint := "7319504499975291075")
 *Definition: what a call makes.* Once a call returns, and its caller has
 destroyed the values that die before them, the call first writes back the
 temporaries that the elements of an $`\mathsf{Int}` passed `mut` were
@@ -47,7 +47,9 @@ arguments, made as its arguments are evaluated, in order; the hidden
 variables of the temporary origin arguments made in its arguments that die
 there, each filled as its argument is evaluated, before the
 argument's own temporary; and the temporaries of its subscripts read late,
-made after all of these, when their getters are called. So
+made after all of these, when their getters are called. The hidden
+variables are taken in the order their numbers give, the order they are
+filled (`fillOrder`). So
 `g(S(1), b[2], S(3))` with `b[2]` read late destroys `b[2]`'s temporary,
 then `S(3)`, then `S(1)`.
 :::

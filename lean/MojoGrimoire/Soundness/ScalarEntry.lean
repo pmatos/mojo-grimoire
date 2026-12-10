@@ -21,8 +21,11 @@ theorem declared_struct_source {prog : Program} {L : List Name} {P : List (Name 
   match s with
   | .decl x t e =>
     have name := src.decl_name
-    rcases (opStmt_decl hs).2 with ⟨-, u, es, rfl, -, elem, -⟩ | ⟨-, ty, -⟩
-    · rcases elem with rfl | rfl <;> simp [declared, needsDrop, name]
+    rcases (opStmt_decl hs).2 with ⟨-, literal | blank⟩ | ⟨-, ty, -⟩
+    · obtain ⟨u, es, rfl, -, elem, -, -⟩ := opListInit_parts literal
+      rcases elem with rfl | rfl <;> simp [declared, needsDrop, name]
+    · obtain ⟨u, rfl, -, elem⟩ := opBlankListDecl_parts blank
+      rcases elem with rfl | rfl <;> simp [declared, needsDrop, name]
     · rcases ty with rfl | rfl <;> simp [declared, needsDrop, name]
   | .ifElse c yes no =>
     simp only [opStmt, Bool.and_eq_true] at hs
@@ -51,6 +54,7 @@ theorem declaredBlock_struct_source {prog : Program} {L : List Name} {P : List (
       Check.union]
 termination_by structural b
 end
+
 
 /-- The body of every function of a source program is a source block. -/
 theorem sourceBlock_of_fun (p : SourceProgram) {fd : FunDecl} (mem : fd ∈ p.core.funs) :

@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Expressions and arguments: readable blocks" =>
 
-:::moduleDocs (fingerprint := "6074540259034499272")
+:::moduleDocs (fingerprint := "15505939305442005772")
 :::
 
 The checking of expressions and of the arguments of calls.
@@ -39,7 +39,7 @@ accepted by `len` and its diagnostic order are described at `lenLiteral`.
 expressions that the destruction of values adds fill and release their
 hidden variables.
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "13120311453322082400")
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (fingerprint := "15431086406064802484")
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
@@ -115,7 +115,11 @@ type:
   with no type expected are built in order (`literalElems`): an empty one
   has no type, and one with elements is checked in full, its copies
   included. The copy of any other element comes after the literal's
-  misfit (`copyLast`);
+  misfit (`copyLast`). An empty literal that writes its list type,
+  $`\mathsf{List}[u]()`, is `valueAsType` of a name $`u` hides, or
+  `unknownVariable` of one that names no declaration, before anything
+  else about it, so also before its convention rejects it as a temporary
+  passed `mut` (`rejectTypeName`);
 * $`[e]_{\mathsf{Int}}` has the type of $`e`, which must be an
   $`\mathsf{Int}`. Passed to a parameter, a literal whose type is
   not a list or an array is checked as a value, as is any literal
@@ -278,11 +282,10 @@ Checking the arguments gives the mark of each.
 A constant index that is negative or past the last element is a check
 of the instantiation phase, which the other phases skip: into an array
 or an `Int`, an error of the body, and into a list, an error that fails
-as a call does (`InstEvent`). In the
-type phase, a comparison whose left literal holds an inner literal of
-another length where an $`\mathsf{Int}` is expected, and fits the other
-operand, types the literal and checks the other operand, read by
-reference (`typedSimdLeft`). A source-visible destruction is checked at its annotated use. Getter operands retain their receiver and their cleanup until the consuming operation loads them.
+as a call does (`InstEvent`). A comparison whose left literal holds an
+inner literal of another length where an $`\mathsf{Int}` is expected
+converts that literal, and its constraint fails when the call is
+instantiated. A source-visible destruction is checked at its annotated use. Getter operands retain their receiver and their cleanup until the consuming operation loads them.
 
 A call of `print` used as a value checks and marks its arguments: a string
 literal is written as it is, and any other value is checked by reference at

@@ -253,12 +253,12 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     | none =>
     let before := compares op &&
       (env.heldCopy prog a && !(converts op tb₀ true &&
-        tb₀.any (env.literalFit prog true · (inferExpr prog env .unknown a).1 == some true)) ||
+        tb₀.any (env.literalFit prog · (inferExpr prog env .unknown a).1 == some true)) ||
       env.heldCopy prog b && !(converts op ta₀ &&
-        ta₀.any (env.literalFit prog false · (inferExpr prog env .unknown b).1 == some false)))
+        ta₀.any (env.literalFit prog · (inferExpr prog env .unknown b).1 == some false)))
     let (a', ta) := if a matches .list .. then
         if tb₀ == some .int && !(compares op && env.heldCopy prog a &&
-            env.literalFit prog false .int (inferExpr prog env .unknown a).1 == some false) then
+            env.literalFit prog .int (inferExpr prog env .unknown a).1 == some false) then
           inferExpr prog env .int a
         else if before then inferExpr prog env .unknown a
         else env.compared prog op tb₀ true (inferExpr prog env .unknown a)

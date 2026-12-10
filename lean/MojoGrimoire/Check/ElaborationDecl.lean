@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Cycle
 import MojoGrimoire.Check.Elaboration
+import MojoGrimoire.Check.TypePhase
 import MojoGrimoire.Check.EnvCases
 
 /-!
@@ -334,6 +335,30 @@ theorem resolveStruct_eq (p : Program) (fuel : Nat) (stack started : List Name) 
       simp only [Option.map_some, checkFieldDecls_eq, checkInitDecls_eq, checkCopyField_eq,
         repeatedFieldwise_eq, declaresDestructor_eq, ih, rejectedCycle_eq]
       rfl
+
+/-- Resolving the struct that a signature reaches gives the same verdict
+and the same resolved structs under elaboration. -/
+theorem resolveReached_eq (p : Program) (started : List Name) (o : Option Name) :
+    resolveReached (elabProgram p) started o = resolveReached p started o := by
+  cases o with
+  | none => rfl
+  | some v =>
+    simp only [resolveReached, resolveStruct_eq]
+    simp only [elabProgram, List.length_map]
+
+/-- Resolving the structs that a list of parameters reaches gives the same
+verdict and the same resolved structs under elaboration. -/
+theorem resolveParams_eq (p : Program) (who : Name) (seen started : List Name) (qs : List Param) :
+    resolveParams (elabProgram p) who seen started qs = resolveParams p who seen started qs := by
+  induction qs generalizing seen started with
+  | nil => rfl
+  | cons q qs ih => simp only [resolveParams, validTy_eq, typeError_eq, resolveReached_eq, ih]
+
+/-- A free function's signature resolves the same structs under elaboration. -/
+theorem resolveSignature_eq (p : Program) (started : List Name) (fd : FunDecl) :
+    resolveSignature (elabProgram p) started (elabFun p fd) = resolveSignature p started fd := by
+  simp only [resolveSignature, elabFun, resolveParams_eq, validTy_eq, typeError_eq,
+    resolveReached_eq]
 
 end DeclPreservation
 

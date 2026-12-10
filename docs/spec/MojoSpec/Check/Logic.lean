@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The test of a struct operand: readable blocks" =>
 
-:::moduleDocs (fingerprint := "5442953022702877199")
+:::moduleDocs (fingerprint := "14625674918300289175")
 :::
 
 The test of a struct operand of `and` and `or`. Mojo tests
@@ -108,17 +108,4 @@ misfit of the types first. The test of a struct operand on the right of
 `and` or `or` is checked there, and then a test of an $`\mathsf{Int}`
 or a list is `typeMismatch` in a program that holds a constant test
 that makes code dead (`rejectFolded`).
-:::
-
-:::readable MojoGrimoire.Check.typedSimdLeft (fingerprint := "17334420827578291007")
-*Rule: a comparison that only the type phase converts.* A literal on the
-left of a comparison that holds an inner literal of another length than
-one where an $`\mathsf{Int}` is expected is checked without conversion,
-which finds errors Mojo does not report. Mojo fails
-SIMD's constraint of that inner literal only when it instantiates the
-call. So when the other operand is no literal, the comparison is not
-checked without conversion for another reason (`keepsBefore`), and the
-left literal
-fits the other operand's type, with that inner literal fitting as Mojo types it, as off the left (`literalFits`), the type phase types
-the left literal and checks the right operand, read by reference.
 :::

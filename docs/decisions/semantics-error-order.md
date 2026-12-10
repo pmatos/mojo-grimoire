@@ -69,11 +69,10 @@ invalidated. A program that the model accepts takes the same path in every
 phase as before, since the skipped checks find nothing in it.
 
 A comparison whose left operand is a literal that holds an inner literal
-of another length where an `Int` is expected keeps the checks it had
-before #166 ([semantics-comparisons.md](semantics-comparisons.md)), and
-those find errors that the compiler does not report. When that literal
-fits the other operand, no literal, as the compiler types it, the type
-phase checks only the operands' own expressions (`typedSimdLeft`).
+of another length where an `Int` is expected converts it as the compiler
+does ([semantics-comparisons.md](semantics-comparisons.md)): every phase
+types it with the other operand's type, and its constraint fails when the
+call is instantiated.
 
 The suite's area `order/` holds the pairs of the ruling's matrix across
 two tiers that the model parses (`order/pairs/`, `order/pairs2/`), the

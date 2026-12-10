@@ -20,15 +20,19 @@ def checkFunctionName (fd : FunDecl) : Except CheckError Unit :=
     throw (.notAMethod fd.name)
   else pure ()
 
+/-- Rejects a parameter list in which more than one parameter has the
+convention `out`: a function has one result. -/
+def checkOuts (fn : Name) (params : List Param) : Except CheckError Unit :=
+  if (params.filter (·.conv == .out)).length > 1 then throw (.invalidConvention fn) else pure ()
+
 /-- Rejects a parameter list in which a parameter has the convention
-`deinit`, or more than one has `out`, which only the `self` of
+`deinit`, or more than one has `out` (`checkOuts`), which only the `self` of
 `__init__`/`__deinit__` and the result of a function or a method may have.
 The result is one `out` parameter; a free function's `out` named `self` is
 outside the subset (`MojoGrimoire.Parse.Subset`), and a method's receiver
 is checked by its own shape. -/
 def checkConventions (fn : Name) (params : List Param) : Except CheckError Unit := do
-  let outs := params.filter (·.conv == .out)
-  if outs.length > 1 then throw (.invalidConvention fn)
+  checkOuts fn params
   for prm in params do
     if prm.conv == .deinit then throw (.invalidConvention fn)
 
