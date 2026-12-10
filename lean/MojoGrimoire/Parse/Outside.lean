@@ -1,0 +1,79 @@
+import MojoGrimoire.Parse.Monad
+
+/-!
+An excluded construct, and why a text is no program of the subset: a
+syntax error, or a construct outside the subset (#180). The walks that find
+them are the subset's own (`MojoGrimoire.Parse.Subset`); this module holds
+what one is, the messages that name them, and the check of a type argument
+applied to a struct of the program, which needs only the tokens and the
+program's struct names.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core
+
+/-- A construct outside the subset: the line where the statement that
+holds it starts, and what the construct is. -/
+structure Outside where
+  line : Nat
+  message : String
+  deriving DecidableEq, Repr
+
+/-- Why the text of a `.mojo` file is no program of the subset: a syntax
+error, or a construct outside the subset. -/
+inductive ReadError where
+  | syntax (e : SyntaxError)
+  | outside (o : Outside)
+  deriving DecidableEq, Repr
+
+/-- What a string literal outside a call of `print` is. -/
+def outsideString : String := "a string literal outside `print`"
+
+/-- What a free function with an `out` parameter named `self` is. -/
+def outsideOutSelf : String := "a free function with an `out` parameter named `self`"
+
+/-- What a call of the standard library's `range` outside `List[T](…)` is. -/
+def outsideRange : String := "a call of `range` outside `List[T](...)`"
+
+/-- What the statement `break` or `continue`, named `k`, is. -/
+def outsideLoopExit (k : Name) : String := s!"a `{k}` statement"
+
+/-- What a type argument applied to the struct `n` of the program is, as in
+`List[…]` or `Array[…]` where the program declares that struct: the struct
+takes no type arguments, and the compiler rejects the application. -/
+def outsideShadow (n : Name) : String := s!"a type argument applied to the struct `{n}`"
+
+/-- What the function `f` of the program used as a value is. -/
+def outsideFunValue (f : Name) : String := s!"the function `{f}` used as a value"
+
+/-- What a second function of the name `f`, or a second method of the
+struct `s`, is when the two are overloads. -/
+def outsideOverload : Option Name → Name → String
+  | none, f => s!"an overloaded function `{f}`"
+  | some s, f => s!"an overloaded method `{s}.{f}`"
+
+/-- The first application of a type argument to a name that the program
+declares as a struct, `List[…]` or `Array[…]`, in the tokens `toks`, with
+the line of the name: the compiler resolves `List` or `Array` to the struct
+of the program, which takes no type arguments, and rejects the application.
+The model does not read the application yet, so the program is outside the
+subset. -/
+def shadowApplication (prog : Program) : List Token → Option (Nat × String)
+  | [] => none
+  | [_] => none
+  | t :: u :: rest =>
+    match t.tok, u.tok with
+    | .ident n, .sym "[" =>
+      if (n == "List" || n == "Array") && prog.structs.any (·.name == n) then
+        some (t.line, outsideShadow n)
+      else shadowApplication prog (u :: rest)
+    | _, _ => shadowApplication prog (u :: rest)
+
+/-- The construct of `a` and `b` that comes first in the file, `a` on the
+same line. -/
+def Outside.first : Option Outside → Option Outside → Option Outside
+  | some a, some b => if b.line < a.line then some b else some a
+  | a, b => a <|> b
+
+end MojoGrimoire.Parse
