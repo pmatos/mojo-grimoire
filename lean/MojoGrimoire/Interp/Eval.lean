@@ -5,10 +5,10 @@ import MojoGrimoire.Interp.Release
 /-!
 The big-step evaluation of elaborated programs.
 
-A method callee `S.m` takes its receiver first (#191); `and` and `or`
-give the deciding operand, and `not` and `truth` destroy a temporary
-after testing it (`testedResult`, #187). Evaluation order and a run's
-fuel are in `docs/decisions/semantics-interpreter.md`.
+A method callee `S.m` takes its receiver first (#191); `and`/`or`
+give the deciding operand, and `not`/`truth` destroy a temporary once
+tested (`testedResult`, #187). Evaluation order and fuel:
+`docs/decisions/semantics-interpreter.md`.
 
 -/
 
@@ -324,7 +324,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
         let rest ← evalArgs prog n env (fd.params.tail.filter (·.conv != .out)) args
         let recv := match consumedReceiver self.conv p with
           | some q => Pending.move q
-          | none => if self.conv == .owned then Pending.copy (.loc r)
+          | none => if self.conv == .owned || self.conv == .deinit then Pending.copy (.loc r)
             else if passedByValue prog self then .load (.loc r) else .arg (.place r)
         let args ← loadArgs prog n env (recv :: rest)
         dropAll prog n env pre

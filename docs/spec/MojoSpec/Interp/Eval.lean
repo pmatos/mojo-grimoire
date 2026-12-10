@@ -114,7 +114,7 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   the getters of the subscripts read late among their operands before
   they read the others, but the copies into `var` parameters and into
   struct fields of a `@fieldwise_init` construction, which come first
-  (`loadFirst`); a `var` argument and a `var self` receiver that are
+  (`loadFirst`); a `var` or `deinit` argument and receiver that are
   transfers are moved last of all, after the other operands. The operand of
   a unary operator, `and` or `or` is read at once, and a list literal reads
   its elements in order when it is built.
@@ -233,7 +233,7 @@ MojoGrimoire.Interp.evalArgs 10438229567742509683
 
 MojoGrimoire.Interp.callFun 12665040619795759761
 
-MojoGrimoire.Interp.evalCall 5066127385197659727
+MojoGrimoire.Interp.evalCall 11044463189727006032
 
 MojoGrimoire.Interp.invertStruct 6960215752154014351
 

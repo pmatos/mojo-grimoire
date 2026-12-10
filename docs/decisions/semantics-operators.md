@@ -93,9 +93,11 @@ is: `t < u` may give an `Int`.
   `missingMethod`. When both operands have the same struct type, the left
   one is copied after the right one's own errors, `t0 or T(zz)` is
   `unknownVariable`, unless its `__bool__` takes a `var` or `deinit`
-  `self`, whose copy comes first. The model still rejects a `deinit
-  self` that the pin takes as a `var self` (#361), and on a same-type
-  test only after the right operand's errors. The suite's
+  `self`, whose copy comes first. A `deinit self` is accepted as a
+  `var self` is (#361), in every call the pin accepts it: `and`, `or`,
+  `not`, an `if` or `while` condition, a method call, on a place, a
+  transfer or a temporary, and on a `read` receiver, which it copies.
+  The suite's
   `order/logic_left_*` programs hold these orders, recorded from the pin.
 - When both operands have the same struct type, the copy of the left
   operand into the result comes after both operands' own errors and the
@@ -282,8 +284,9 @@ Each of these keeps the result the model gave before #191:
   transfer, its copy and `ref r = p[i]`, which the model rejects as
   `notAList` (#198).
 - The methods that `Equatable` and `Comparable` supply by default (#194),
-  an `if` or
-  `while` condition of struct type (#195), and a call of a field (#196).
+  an `if` or `while` condition of a struct type that declares no
+  `__bool__`, which the compiler reports as `missingMethod` (#195), and a
+  call of a field (#196).
 - The order of the compiler's passes across a call
   ([semantics-error-order.md](semantics-error-order.md#calls-and-initializers)).
 - An in-place method whose result is not `None` (#200).
