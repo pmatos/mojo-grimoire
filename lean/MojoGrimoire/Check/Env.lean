@@ -348,16 +348,16 @@ def declarableTy (prog : Program) (t : Ty) : Bool :=
   elemBase t == .noneType || validTy prog t
 
 /-- Whether a place passed to the parameter `prm` is passed by value: to a
-`var` parameter, or a value used by value (`byValueIn`) to a `read` one,
-which Mojo copies. Any other place is passed by reference. -/
+`var` or `deinit` parameter, or a value used by value (`byValueIn`) to a
+`read` one, which Mojo copies. Any other place is passed by reference. -/
 def passedByValue (prog : Program) (prm : Param) : Bool :=
-  prm.conv == .owned || (prm.conv == .read && byValueIn prog prm.ty)
+  prm.conv == .owned || prm.conv == .deinit || (prm.conv == .read && byValueIn prog prm.ty)
 
 /-- The place that a method call consumes when its receiver `p` is `q^`
-and its `self` has the convention `c`: `q`, when `self` is `var`. Any other
-receiver is passed as its convention says. -/
+and its `self` has the convention `c`: `q`, when `self` is `var` or
+`deinit`. Any other receiver is passed as its convention says. -/
 def consumedReceiver (c : Conv) : Place → Option Place
-  | .transferred q => if c == .owned then some q else none
+  | .transferred q => if c == .owned || c == .deinit then some q else none
   | _ => none
 
 end MojoGrimoire.Check
