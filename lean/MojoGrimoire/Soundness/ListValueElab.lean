@@ -173,11 +173,10 @@ open MojoGrimoire.Core MojoGrimoire.Elab
 whose value builds nothing in place, is unchanged when there is no
 destruction to schedule. -/
 theorem elabAssign_noDrops (ctx : Ctx) (owned : ctx.owned = []) (p : Place) (e : Expr)
-    (after : List Place) (place : ∀ live late, elabPlace { ctx with indexOwned := true } p live late = (p, []))
+    (after : List Place) (place : ∀ live late, elabPlace ctx p live late = (p, []))
     (value : ∀ live, (elabExpr ctx true e live).out = e)
     (build : buildPlaces ctx e = none) :
     elabAssign ctx p e after = [.assign p e] := by
-  simp only [owned] at place
   obtain hs | hs := split_no_owned ctx owned p e e <;>
     simp [elabAssign, owned, place, value, buildInPlace, build, hs, diff, beforeStore, drops,
       dropsAfter, keptSlots]
@@ -198,10 +197,9 @@ theorem elabStmt_listElementAssign (ctx : Ctx) (fragment : OpFunctions ctx.prog)
     (owned : ctx.owned = []) (x : Name) (i e : Expr) (after : List Place)
     (index : opExpr ctx.prog P i = true) (value : opExpr ctx.prog P e = true) :
     elabStmt ctx (.assign (.index (.var x) i) e) after = [.assign (.index (.var x) i) e] := by
-  have indexOwned : ({ ctx with indexOwned := true } : Ctx).owned = [] := owned
   exact elabAssign_noDrops ctx owned (.index (.var x) i) e after
-    (elabPlace_index _ indexOwned (by intro; rfl) (opArg_noTemps (opArg_of_expr index))
-      (fun a => elabExpr_field _ indexOwned true i a (opArg_of_expr index)))
+    (elabPlace_index ctx owned (by intro; rfl) (opArg_noTemps (opArg_of_expr index))
+      (fun a => elabExpr_field _ rfl true i a (opArg_of_expr index)))
     (fun a => elabExpr_field ctx owned true e a (opArg_of_expr value)) (buildPlaces_field ctx fragment e value)
 
 /-- Elaborating a list literal assigned to a whole local leaves the

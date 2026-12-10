@@ -267,7 +267,7 @@ MojoGrimoire.Elab.keptSlots 5228817198067561161
 
 MojoGrimoire.Elab.dropsAfter 10868992731084789109
 
-MojoGrimoire.Elab.elabAssign 18289644346893405566
+MojoGrimoire.Elab.elabAssign 15261318391741283424
 
 MojoGrimoire.Elab.elabStmt 16170278818032574263
 

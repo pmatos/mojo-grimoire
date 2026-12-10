@@ -30,8 +30,8 @@ open MojoGrimoire.Core
 mutual
 /-- The type of the expression `e`. A string literal has no type here: it may
 only be printed, which `checkPrint` checks. A call that returns a reference
-gives the value it points to, which is copied implicitly, unless `asRef`
-holds: then the reference itself is bound, by `ref`, and a place is read. -/
+gives the value it points to, copied implicitly, unless `asRef` holds: then
+the reference itself is bound, by `ref`, and a place is read. -/
 def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     (target : Option Place := none) (scalarArg := false) : CheckM Ty :=
   match e with
@@ -84,7 +84,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     if let .struct s := t then instCall prog (methodCallee s m)
     pure r
   | .unary op a => do
-    rejectMisfit (unaryMisfit prog op (← operandTy prog a)) (do let _ ← typeArg prog a)
+    rejectMisfit (unaryOperandMisfit prog op a (← operandTy prog a)) (do let _ ← typeArg prog a)
     let ta ← checkExprAs prog (op != .neg) a
     if op == .not && builtinTested ta then rejectFolded
     lift (methodUnaryTy prog op a ta)
@@ -297,12 +297,11 @@ def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
 
 /-- Checks the index `i` of a place of type `base`, an `Int`. An index of a
 list or an array is an argument of `__getitem__`, which has several
-overloads (`overloaded`). A temporary origin argument in it is rejected
-in the strict pass, since elaboration does not name it (`inIndex`, #377).
-A list index's misfit comes first (`copyLastIfList`). -/
+overloads (`overloaded`). Elaboration names a temporary origin argument in
+an index and destroys it there, as the compiler does (#377). A list index's
+misfit comes first (`copyLastIfList`). -/
 def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit :=
   let m := "__getitem__"
-  inIndex do
   if base.any (overloaded · m) then
     if i matches .place _ | .list .. | .str _ then
       copyLastIfList base do

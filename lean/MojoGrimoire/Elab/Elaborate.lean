@@ -136,10 +136,10 @@ def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List St
   let target := if sl.isSlot p then sl.above p else sl.of p
   let live := union (diff after (if sl.isSlot p then sl.defines p else [])) target
   let late := match p with | .index q _ => placeTyOf ctx.prog ctx.env q == some .int | _ => false
-  let (q, pending) := elabPlace { ctx with indexOwned := true } p (union after (uses sl e)) late
+  let (q, pending) := elabPlace ctx p (union after (uses sl e)) late
   let e' := elabExpr ctx true e live
   let gone := e'.dropped ++ consumedIn ctx e ++ consumedIndex ctx p ++ placeDrops q
-  let out := buildInPlace ctx p e e'.out
+  let out := buildInPlace ctx q e e'.out
   let dead := union (diff (dying sl (.assign p e) gone after)
     (retained sl ctx.mustWrite after (.assign p e))) pending
   let d := ctx.owned.filter (diff e'.uses (union (moves sl e) (union gone live))).contains

@@ -29,9 +29,9 @@ Reading a place by reference tracks itself at a wrapping of it. An explicit copy
 :::
 
 ```pins
-MojoGrimoire.Check.TypeCleanup.typePhaseOf 2787529234432759931
+MojoGrimoire.Check.TypeCleanup.typePhaseOf 7969408221346427824
 
-MojoGrimoire.Check.TypeCleanup.inTypePhase_run 5818174611059984438
+MojoGrimoire.Check.TypeCleanup.inTypePhase_run 1734831558925665346
 
 MojoGrimoire.Check.TypeCleanup.Start.typePhase 10669003978780743463
 

@@ -33,18 +33,19 @@ destroys `q`.
 knows the program, the slots, the slots the function owns in the order they
 die, the types of the variables declared so far, and the slots of its
 parameters, with their assigned parts. An operation uses
-directly the slots of the places among its operands, and those their
-index expressions use and leave in place, and, by reference, the slots that a call returning
-a reference passed by reference points into, so that they outlive it:
-`len(first(xs))` destroys `xs` once `len` is done. By value, it uses the
-owned slots that such a call read by value points into, in the order of
+directly the slots of the places among its operands, and, by reference,
+the slots that a call returning a reference passed by reference points
+into, so that they outlive it: `len(first(xs))` destroys `xs` once `len`
+is done. The index expressions of a place are evaluated before the place
+is read, so a value whose last use is in one dies there. By value, it uses the owned slots that such a call read
+by value points into, in the order of
 the owned slots, since Mojo reads the reference only once every operand
 is evaluated. A literal $`[e]_{\mathsf{Int}}` uses what $`e` uses, by
 value, since Mojo reads it as it reads $`e`. A literal that is not of
 that type reads its elements' places once every operand of its operation
 is read (`literalReads`), so they stay live while the operands after it
-are evaluated and until it is built: a place's slots and those of its
-indices, or the slots a call that returns a reference points into; a
+are evaluated and until it is built: a place's slot, or the slots a call
+that returns a reference points into; a
 nested literal's places are not modelled yet. A wrapped literal
 (`wrapLiteral`) is a literal other than a scalar one of an $`\mathsf{Int}`;
 its own read places die once it is built, unless the operands read after
@@ -99,7 +100,7 @@ MojoGrimoire.Elab.Ctx 972242321937680588
 
 MojoGrimoire.Elab.locOperand 7020077843672299932
 
-MojoGrimoire.Elab.loadPlaces 11895985342027963551
+MojoGrimoire.Elab.loadPlaces 8624598988773607129
 
 MojoGrimoire.Elab.literalElemPlaces 2750676920071714784
 
@@ -117,7 +118,7 @@ MojoGrimoire.Elab.laterLoadUses 3644563916089970316
 
 MojoGrimoire.Elab.argLoads 18169664419379264593
 
-MojoGrimoire.Elab.directOf 4699118312396819476
+MojoGrimoire.Elab.directOf 1940456619978835262
 
 MojoGrimoire.Elab.opKeep 17797474533987988455
 

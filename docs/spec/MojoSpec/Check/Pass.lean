@@ -164,7 +164,7 @@ A call borrows or copies a value argument according to the parameter convention.
 :::
 
 ```pins
-MojoGrimoire.Check.Below 7155315382040988747
+MojoGrimoire.Check.Below 14344136765144672524
 
 MojoGrimoire.Check.lift 16312255200435881585
 
@@ -196,7 +196,7 @@ MojoGrimoire.Check.returnsRef 16930303979602163549
 
 MojoGrimoire.Check.misfitFirst 4964450364329851020
 
-MojoGrimoire.Check.rejectIntElem 10760314807383757552
+MojoGrimoire.Check.rejectIntElem 11023507450400216626
 
 MojoGrimoire.Check.plainIndices 3405918254792621606
 

@@ -184,7 +184,10 @@ holds `.` or `~`, so no such callee names a function or a struct. The
 in-place callees, of `__iadd__`, `__isub__` and `__imul__`, are those
 that $`p \mathrel{+}= e`, $`p \mathrel{-}= e` and $`p \mathrel{\times}= e`
 call. A call of $`S.\mathtt{\_\_bool\_\_}` with one operand is the test
-of a struct operand that inference makes for `and`, `or` and `not`.
+of a struct operand that inference makes for `and`, `or` and `not`. A
+test under the releases that the destruction of values puts around it is
+the same test, and `not` of a test whose `__bool__` does not give a
+$`\mathsf{Bool}` inverts what it gives (`UnOp.invert`).
 :::
 
 ```pins

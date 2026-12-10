@@ -47,9 +47,9 @@ reports the passes in Mojo's order.
 :::
 
 ```pins
-MojoGrimoire.Check.typeLiteral 620272492616871538
+MojoGrimoire.Check.typeLiteral 12688138807531292794
 
-MojoGrimoire.Check.typeRangeArgs 16507280362389565548
+MojoGrimoire.Check.typeRangeArgs 14569690151887076262
 
-MojoGrimoire.Check.readRangeArgs 10215717326215438987
+MojoGrimoire.Check.readRangeArgs 4230860511397511241
 ```

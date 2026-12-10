@@ -67,22 +67,21 @@ where
 /-- Checks the body of the function `fd`: its parameters and result must
 have declarable types, its origin must name parameters passed as locations,
 and the body must be accepted. It is checked in the phase `phase`, and in
-the flow phase up to the stage `stage`, with every temporary origin
-argument in a place's index rejected when `strict` holds (`strictIndices`),
-and the test of an `Int` or a list when `folds` does (`State.folds`).
+the flow phase up to the stage `stage`, with the test of an `Int` or a
+list when `folds` does (`State.folds`).
 When the body can
 reach its end and the function returns a result, it gives the missing
 return, which the flow phase reports before its other errors
 (`checkFlow`); otherwise the state at the end is checked as at a
 return. -/
-def checkBody (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl)
+def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl)
     (folds : Bool := false) (owner : Option (Option Name) := none) :
     Except CheckError BodyResult := do
   checkSignature prog fd
   checkOrigin prog fd (Thunk.mk fun _ => owner.any fun s => resolvesBefore prog (s, fd.name))
   let start : State :=
     { vars := bodyStates fd, live := true, stale := [], changes := [], phase,
-      stage, strictIndices := strict, folds }
+      stage, folds }
   let (missing, s) ← (do
       checkBlock prog fd fd.body
       if !(← get).live then return none

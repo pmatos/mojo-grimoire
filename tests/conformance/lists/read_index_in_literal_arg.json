@@ -1,0 +1,13 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "pz 1",
+    "drop 1",
+    "bump 6",
+    "del 6",
+    "show 21 6",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

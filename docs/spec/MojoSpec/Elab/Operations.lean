@@ -79,10 +79,11 @@ call of its getter made as it is evaluated, as a subscript of a struct
 with no setter is, so it destroys what its index last uses before its
 getter is called; Mojo reads it again there, which Appendix A lists as a divergence. As the right operand, such a subscript keeps only what its
 reference points into. Each subscript keeps its own temporary origins live until execution
-loads the index. In the indices of an assigned place, a slot whose last
-use is an index dies there, once the index is evaluated and before the
-value; an index that is a bare place read releases such a slot once the
-place is read, in a single wrapper around it. The final index of an assignment to an integer element
+loads the index. In the indices of a place, a slot whose last use is an
+index dies there, once the index is evaluated: before the place is read,
+and in an assigned place before the value; an index that is a bare place
+read releases such a slot once the place is read, in a single wrapper
+around it. The final index of an assignment to an integer element
 is loaded after the right-hand side. On that path the assignment releases
 the remaining origins after the store. When an index short-circuits
 past a transfer, it destroys the surviving value at its last use.
@@ -143,7 +144,7 @@ expressions and lists of them.
 :::
 
 ```pins
-MojoGrimoire.Elab.droppedIn 15158998130714346443
+MojoGrimoire.Elab.droppedIn 9042360765056672266
 
 MojoGrimoire.Elab.droppedList 15373149855560703649
 
@@ -153,13 +154,13 @@ MojoGrimoire.Elab.Elaborated.op 1829454639604676203
 
 MojoGrimoire.Elab.Elaborated.opAt 4816382950314212698
 
-MojoGrimoire.Elab.elabExpr 5265413378873091411
+MojoGrimoire.Elab.elabExpr 8048407573466350397
 
 MojoGrimoire.Elab.elabOps 17096482956353151537
 
 MojoGrimoire.Elab.elabLate 6133702420263034784
 
-MojoGrimoire.Elab.elabPlace 17207566145012396031
+MojoGrimoire.Elab.elabPlace 4037280968894401404
 
 MojoGrimoire.Elab.droppedIn_withDropsOf 4874657960795735325
 

@@ -209,7 +209,7 @@ theorem checkArg_readPlace (prog : Program) (fit : Fit) (callee x : Name) (t : T
 of `__getitem__`, which has several overloads, and puts its misfit before
 its copies. -/
 theorem checkIndex_place (prog : Program) (u : Ty) (p : Place) :
-    checkIndex prog (some (.list u)) (.place p) = inIndex (copyLast (do
+    checkIndex prog (some (.list u)) (.place p) = (copyLast (do
       expectArg (.overload "__getitem__") .int (← checkExprAs prog true (.place p))
       let _ ← mark)) := by
   rw [checkIndex_arg prog _ _ (.inl ⟨p, rfl⟩), copyLastIfList_list, checkArg_readPlace]
@@ -220,25 +220,13 @@ theorem checkIndex_place (prog : Program) (u : Ty) (p : Place) :
 its value, and then that it is an `Int`. -/
 theorem checkIndex_value (prog : Program) (u : Ty) {i : Expr} (place : ∀ p, i ≠ .place p)
     (list : ∀ t es, i ≠ .list t es) (str : ∀ t, i ≠ .str t) :
-    checkIndex prog (some (.list u)) i = inIndex (resultCopyLast i (.overload "__getitem__") .int
-      (checkExprAs prog · i) (returnsRef prog i)) := by
+    checkIndex prog (some (.list u)) i = resultCopyLast i (.overload "__getitem__") .int
+      (checkExprAs prog · i) (returnsRef prog i) := by
   rw [checkIndex_val prog _ i fun
     | .inl ⟨p, eq⟩ => place p eq
     | .inr (.inl ⟨t, es, eq⟩) => list t es eq
     | .inr (.inr ⟨t, eq⟩) => str t eq]
   rfl
-
-/-- A successful check of an index runs the check in the state of an
-index (`indexStateOf`), and then restores the strictness it found. -/
-theorem inIndex_ok {α : Type} {x : CheckM α} {s s' : State} {a : α} (ok : (inIndex x).run s = .ok (a, s')) :
-    ∃ mid, x.run (indexStateOf s) = .ok (a, mid) ∧ s' = { mid with strictOrigins := s.strictOrigins } := by
-  rw [inIndex_run] at ok
-  cases run : x.run (indexStateOf s) with
-  | error e => rw [run] at ok; cases ok
-  | ok pair =>
-    rw [run] at ok
-    cases ok
-    exact ⟨pair.2, rfl, rfl⟩
 
 /-- An unknown variable supplies no operand type. -/
 theorem operandTy_var_missing {prog : Program} {s : State} {x : Name}
@@ -253,7 +241,7 @@ theorem operandTy_var_missing {prog : Program} {s : State} {x : Name}
 
 /-- If the indexed type is unknown, the index is checked as an integer value. -/
 theorem checkIndex_none (prog : Program) (i : Expr) :
-    checkIndex prog none i = inIndex (do expect .int (← checkExprAs prog false i)) := by
+    checkIndex prog none i = (do expect .int (← checkExprAs prog false i)) := by
   cases i <;> rw [checkIndex] <;> first | rfl | (intros; contradiction)
 
 /-- Checking the indices of a missing variable's element fails: the

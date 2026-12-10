@@ -47,9 +47,9 @@ MojoGrimoire.Check.ElaborationFrame.movedPart 5736545539028390716
 
 MojoGrimoire.Check.ElaborationFrame.mayEndPart 5191258257435710886
 
-MojoGrimoire.Check.ElaborationFrame.move_visible 16639541210981159831
+MojoGrimoire.Check.ElaborationFrame.move_visible 869109442507605001
 
-MojoGrimoire.Check.ElaborationFrame.drop_visible 2006662473491959075
+MojoGrimoire.Check.ElaborationFrame.drop_visible 11479483319714371468
 
 MojoGrimoire.Check.ElaborationFrame.visible 1146930031483873003
 

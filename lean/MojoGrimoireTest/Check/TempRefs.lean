@@ -3,12 +3,13 @@ import MojoGrimoire.Interp.Run
 
 /-!
 Tests of the routes to a temporary origin argument, including a subscript
-that Mojo reads late (#378): each accepted route gives the compiler's
-output (nightly 1.3.0.dev2026111905) in its comment. Then come the routes
-that the checker still keeps rejected, each naming the issue that will make
-the model accept it (#80, #377, #379), and the aliases through a temporary,
-which the compiler rejects too. Each program is parsed from text, one line
-per string, after the shared declarations.
+that Mojo reads late (#378) and one in a place's index (#377): each
+accepted route gives the compiler's output (nightly 1.3.0.dev2026111905)
+in its comment. Then come the routes that the checker still keeps
+rejected, each naming the issue that will make the model accept it (#379),
+and the aliases through a temporary, which the compiler rejects too. Each
+program is parsed from text, one line per string, after the shared
+declarations.
 -/
 
 namespace MojoGrimoireTest.Check.TempRefs
@@ -163,15 +164,17 @@ private def prints (ls : List String) : Option (List String) :=
     "    print(rd(rpick(ys[0], P(6), True)))"] ==
   some ["rd 3", "pdrop 5", "pdrop 3", "3", "rd 4", "pdrop 6", "pdrop 4", "4"]
 
--- A temporary origin argument in a read place's index (#377). The compiler
--- prints `mk 1`, `pz 1`, `drop 1`, `20`.
-#guard rejection ["def main():", "    var xs = [10, 20, 30]", "    print(xs[pz(same(mk(1)))])"] ==
-  some ("main", .implicitCopy (.struct "T"))
+-- A temporary origin argument in a read place's index (#377) is named and
+-- dies when the index is read: the compiler prints `mk 1`, `pz 1`,
+-- `drop 1`, `20`.
+#guard prints ["def main():", "    var xs = [10, 20, 30]", "    print(xs[pz(same(mk(1)))])"] ==
+  some ["mk 1", "pz 1", "drop 1", "20"]
 
 -- The same in the index of a place bound with `ref`. The compiler prints
 -- `mk 2`, `pz 2`, `drop 2`, `2`, `drop 0`, `drop 1`, `drop 2`.
-#guard rejection ["def main():", "    var ts = [T(0), T(1), T(2)]",
-    "    ref e = ts[pz(same(mk(2)))]", "    print(e.v)"] == some ("main", .implicitCopy (.struct "T"))
+#guard prints ["def main():", "    var ts = [T(0), T(1), T(2)]",
+    "    ref e = ts[pz(same(mk(2)))]", "    print(e.v)"] ==
+  some ["mk 2", "pz 2", "drop 2", "2", "drop 0", "drop 1", "drop 2"]
 
 -- An expression statement that returns a reference through one bound to a
 -- temporary (#379). The compiler prints `pmk 1`, `1`, `pdrop 1`.
