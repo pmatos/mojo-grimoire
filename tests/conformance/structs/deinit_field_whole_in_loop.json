@@ -1,0 +1,15 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "loop 0",
+    "show 1",
+    "loop 1",
+    "show 1",
+    "drop 1",
+    "after 2",
+    "drop 2",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}
