@@ -19,9 +19,9 @@ When a source copy of a named variable or a chain of named fields is accepted in
 :::
 
 ```pins
-MojoGrimoire.Check.TypeCleanup.wrapped_operation 15714051903504662700
+MojoGrimoire.Check.TypeCleanup.wrapped_operation 396458932992722858
 
-MojoGrimoire.Check.TypeCleanup.scheduled 13487758556667655093
+MojoGrimoire.Check.TypeCleanup.scheduled 15089239437343471500
 
-MojoGrimoire.Check.TypeCleanup.copy_fields 14605455084838186822
+MojoGrimoire.Check.TypeCleanup.copy_fields 12026887910322588798
 ```

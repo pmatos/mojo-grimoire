@@ -41,7 +41,7 @@ MojoGrimoire.Check.EntryPreservation.param_visible 5172053901165610316
 
 MojoGrimoire.Check.EntryPreservation.reverse_distinct 888313234996889021
 
-MojoGrimoire.Check.EntryPreservation.ready_params 9600346567999819663
+MojoGrimoire.Check.EntryPreservation.ready_params 17386016256390939124
 
 MojoGrimoire.Check.EntryPreservation.owned_distinct 12531233383873855799
 
@@ -51,9 +51,9 @@ MojoGrimoire.Check.EntryPreservation.signature_distinct 15381489973275331454
 
 MojoGrimoire.Check.EntryPreservation.drops_entry 17543178467615350311
 
-MojoGrimoire.Check.EntryPreservation.entry_accepts 11157670931677066815
+MojoGrimoire.Check.EntryPreservation.entry_accepts 16424005327822033066
 
-MojoGrimoire.Check.EntryPreservation.elabFun_empty_accepts 1342443924096752976
+MojoGrimoire.Check.EntryPreservation.elabFun_empty_accepts 4695505534609959664
 
 MojoGrimoire.Check.EntryPreservation.ready_map 10184062730952361873
 ```

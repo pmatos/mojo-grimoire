@@ -153,10 +153,9 @@ statement, in order, the phase and the stage of the flow phase, whether
 every check runs, whatever the phase (`allChecks`), whether implicit
 copies are checked (`copyChecks`, cleared only while a value or a call's
 arguments are matched again before their copies, `copyLast`), whether a
-temporary origin argument is rejected (`strictOrigins`), whether it is in
-a place's index (`strictIndices`, #377), whether the test of an `Int`
-or a list is rejected, in a program where a constant test makes code dead
-(`folds`, #346), and what the
+temporary origin argument is rejected (`strictOrigins`), whether the test
+of an `Int` or a list is rejected, in a program where a constant test
+makes code dead (`folds`, #346), and what the
 instantiation phase records (`InstEvent`). After a
 `return`, the current point cannot be reached. -/
 structure State where
@@ -170,7 +169,6 @@ structure State where
   allChecks : Bool := false
   copyChecks : Bool := true
   strictOrigins : Bool := false
-  strictIndices : Bool := false
   folds : Bool := false
   events : List InstEvent := []
   deriving BEq
@@ -213,14 +211,6 @@ def inTypePhase {α : Type} (x : CheckM α) : CheckM α := do
   modify ({ · with phase := s.phase, allChecks := s.allChecks })
   pure r
 
-/-- Runs `x`, the check of a place's index, in which a temporary origin
-argument is rejected when `strictIndices` holds. -/
-def inIndex {α : Type} (x : CheckM α) : CheckM α := do
-  let s := (← get).strictOrigins
-  modify fun st => { st with strictOrigins := st.strictIndices }
-  let r ← x
-  modify ({ · with strictOrigins := s })
-  pure r
 
 /-- Runs `check`, a check of the instantiation phase, only in that phase. -/
 def instCheck (check : CheckM Unit) : CheckM Unit := do

@@ -33,7 +33,7 @@ MojoGrimoire.Check.TypeCleanup.field_indices 3415647730054652093
 
 MojoGrimoire.Check.TypeCleanup.field_read 17582553627371707017
 
-MojoGrimoire.Check.TypeCleanup.after_releases 5023730503685051310
+MojoGrimoire.Check.TypeCleanup.after_releases 13822748485260916895
 
 MojoGrimoire.Check.TypeCleanup.type_fields 8854865816707963744
 

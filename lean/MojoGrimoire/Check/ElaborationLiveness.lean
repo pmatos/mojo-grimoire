@@ -248,51 +248,30 @@ theorem elabPlace_protects (ctx : Ctx) (q : Place) (p : Place) (after : List Pla
     let keep := union after (ctx.sl.of a)
     have liveKeep : Protected q ctx.owned keep := protected_union_left _ _ _ live
     have base := (elabPlace_protects ctx q a (union keep (uses ctx.sl e)) false (protected_union_left _ _ _ liveKeep) clear.1).1
-    let owned := union (ctx.owned.filter (transferredIn ctx e).contains) (tempsIn e).reverse
+    let owned := union ctx.owned (tempsIn e).reverse
     have temps : q ∉ (tempsIn e).reverse := by simpa using (existingExprEffects _ _ clear.2).2
-    have finish (owned : List Place) (h : Protected q owned keep)
-        (hown : (if ctx.indexOwned then union ctx.owned (tempsIn e).reverse
-          else union (ctx.owned.filter (transferredIn ctx e).contains) (tempsIn e).reverse) = owned) :
-        q ∉ placeDrops (elabPlace ctx (.index a e) after defer).1 ∧ q ∉ (elabPlace ctx (.index a e) after defer).2 := by
-      have index := elabExpr_protects {ctx with owned} q true e keep h clear.2
-      have due := absent_diff_of_absent q _ (elabExpr {ctx with owned} true e keep).dropped temps
-      have early : q ∉ indexEarly ctx e (elabExpr {ctx with owned} true e keep).out keep ctx.indexOwned := by
-        unfold indexEarly
-        split
-        · rename_i hg
-          intro hm
-          obtain ⟨howned, hpred⟩ := List.mem_filter.mp (mem_of_mem_outerOnly hm)
-          rcases h with absent | present
-          · have own' : ctx.indexOwned = true := ((Bool.and_eq_true _ _).mp hg).1
-            have mem : q ∈ owned := by
-              have := hown
-              rw [own'] at this
-              rw [← this]
-              exact List.mem_append_left _ howned
-            exact absent mem
-          · simp [present] at hpred
-        · simp
-      have inside := exprDrops_indexExpr q ctx e keep ctx.indexOwned _ _ defer index early due
-      simp only [elabPlace]
-      rw [hown]
+    have h : Protected q owned keep := by
+      rcases liveKeep with absent | later
+      · haveI : LawfulBEq Place := {eq_of_beq := (Place.beq_iff _ _).mp, rfl := (Place.beq_iff _ _).mpr rfl}
+        have clean : q ∉ tempsIn e := by simpa using temps
+        exact .inl (by simp [owned, union, absent, clean])
+      · exact .inr later
+    have index := elabExpr_protects { ctx with owned, indexOwned := true } q true e keep h clear.2
+    have due := absent_diff_of_absent q _ (elabExpr { ctx with owned, indexOwned := true } true e keep).dropped temps
+    have early : q ∉ indexEarly ctx e (elabExpr { ctx with owned, indexOwned := true } true e keep).out keep true := by
+      unfold indexEarly
       split
-      · exact ⟨by simp only [placeDrops, List.mem_append, not_or]; exact ⟨base, inside⟩, due⟩
-      · exact ⟨by simp only [placeDrops, List.mem_append, not_or]; exact ⟨base, inside⟩, by simp⟩
-    by_cases own : ctx.indexOwned
-    · let all := union ctx.owned (tempsIn e).reverse
-      have h : Protected q all keep := by
-        rcases liveKeep with absent | later
-        · haveI : LawfulBEq Place := {eq_of_beq := (Place.beq_iff _ _).mp, rfl := (Place.beq_iff _ _).mpr rfl}
-          have clean : q ∉ tempsIn e := by simpa using temps
-          exact .inl (by simp [all, union, absent, clean])
-        · exact .inr later
-      exact finish all h (by simp [own, all])
-    · have protectedIndex : Protected q owned keep := by
-        rcases liveKeep with absent | later
-        · have clean : q ∉ tempsIn e := (existingExprEffects _ _ clear.2).2
-          exact .inl (by simp [owned, union, absent, clean])
-        · exact .inr later
-      exact finish owned protectedIndex (by simp [own, owned])
+      · intro hm
+        obtain ⟨howned, hpred⟩ := List.mem_filter.mp (mem_of_mem_outerOnly hm)
+        rcases h with absent | present
+        · exact absent (List.mem_append_left _ howned)
+        · simp [present] at hpred
+      · simp
+    have inside := exprDrops_indexExpr q ctx e keep true _ _ defer index early due
+    simp only [elabPlace]
+    split
+    · exact ⟨by simp only [placeDrops, List.mem_append, not_or]; exact ⟨base, inside⟩, due⟩
+    · exact ⟨by simp only [placeDrops, List.mem_append, not_or]; exact ⟨base, inside⟩, by simp⟩
 termination_by structural p
 end
 

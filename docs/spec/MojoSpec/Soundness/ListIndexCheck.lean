@@ -12,10 +12,6 @@ open MojoSpecSite
 
 A valid element `xs[i]` of a list variable of `Int`s or `Bool`s has the type of the list's elements, an index that is a valid `Int`, and, where ownership is validated, an initialized list. These facts follow from validating it in the type and flow phases, with not every check on; nothing is known of the value of the index.
 
-:::readable MojoGrimoire.Soundness.inIndexReads
-An index is validated in the state of an index. When that changes nothing but the changes recorded, neither does validating the index in the state itself.
-:::
-
 :::readable MojoGrimoire.Soundness.listIndexReads MojoGrimoire.Soundness.elemIndicesReads
 Validating an index of a list that is no literal of a list and no string changes nothing but the changes recorded, when validating it as an expression does not, and gives what that gives of an `Int`. So does validating the indices of an element of a list variable, in the type and flow phases with not every check on.
 :::
@@ -37,21 +33,19 @@ A successful element read requires the list variable to be in scope and its inde
 :::
 
 ```pins
-MojoGrimoire.Soundness.inIndexReads 2600794352991259828
+MojoGrimoire.Soundness.listIndexReads 16045503772648537107
 
-MojoGrimoire.Soundness.listIndexReads 14337515695622260895
-
-MojoGrimoire.Soundness.elemIndicesReads 6522968893438245156
+MojoGrimoire.Soundness.elemIndicesReads 13879382461546440320
 
 MojoGrimoire.Soundness.ScalarAccess.notAlias 5585989875931758494
 
 MojoGrimoire.Soundness.elemPlaceReads 9367238813645678097
 
-MojoGrimoire.Soundness.elemUse 2703166359951460576
+MojoGrimoire.Soundness.elemUse 1034894348193539793
 
 MojoGrimoire.Soundness.CheckReads.ofReadOnly 6672737485255355118
 
 MojoGrimoire.Soundness.elemMissingReads 6758229829094762440
 
-MojoGrimoire.Soundness.checkedListElement 12400170477797530910
+MojoGrimoire.Soundness.checkedListElement 11825802874986605753
 ```

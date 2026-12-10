@@ -18,11 +18,12 @@ namespace MojoGrimoire.Elab
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The slots that the places among the arguments `args` of a subscript
-read late use where they are, with those of their indices, and those of
-the subscripts read late among them, whose getters are called with it. -/
+read late use where they are, and those of the subscripts read late among
+them, whose getters are called with it. The indices of a place are read
+when it is evaluated, before the getter is called. -/
 def placeSlots (prog : Program) (sl : Slots) : List Expr → List Place
   | [] => []
-  | .place p :: es => union (union (sl.of p) (indexUses sl p)) (placeSlots prog sl es)
+  | .place p :: es => union (sl.of p) (placeSlots prog sl es)
   | .call f args :: es =>
     if lateGetter prog f then union (placeSlots prog sl args) (placeSlots prog sl es)
     else placeSlots prog sl es
