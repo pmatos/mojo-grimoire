@@ -90,7 +90,10 @@ messages a `range` misfit gets depends on whether every argument
 converts to the first's type, which the model does not follow. The human
 ruled on 2026-11-19 (#121) that `diagnostics.json` maps it, matched
 whole, to `noMatchingInit`, and on 2026-11-20 widened it to any name
-(#190). It is tried first, as the name could match a later pattern.
+(#190). It is tried first, as the name could match a later pattern. A
+call of a program's own overloaded free function that fits none of its
+declarations, and `S.m(…)` of an overloaded method through its struct,
+get it too, and the model reports `noMatchingInit` for them (#417).
 
 It gives a fifth, "MLIR type 'None' must be created with an MLIR
 operation, not constructor syntax", for a list literal where `None` is
@@ -156,6 +159,9 @@ the message, matched whole, to `noMatchingMethod`, and the model reports
 it for each of these calls. The human ruled this on 2026-11-20 (#88,
 #169), as #46 did for `noMatchingInit`. A literal of `Int`s of the wrong
 length still fails SIMD's constraint first, `noMatchingInit` (#169).
+A call `p.m(…)` of a program's own overloaded method that fits none of
+its declarations gets it too, and the model reports `noMatchingMethod`
+for it (#417).
 
 The compiler gives "'T' does not implement the '__X__' method" for an
 operator whose operand's type lacks its method: `+`, `-`, `*`, `//`,
