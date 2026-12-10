@@ -254,6 +254,9 @@ class TheSuite(unittest.TestCase):
         self.assertIn("short-circuited", entry["title"])
         self.assertEqual(entry["bug"]["issue"], 324)
         self.assertIn("D-0002", decision_entries())
+        d0002 = decision_entries()["D-0002"]
+        self.assertIn("- Classification: compiler bug", d0002["text"])
+        self.assertTrue(d0002["url"].endswith("/decision-log-d0002.md"))
         self.assertEqual(normalized("a  \r\nb\n\n"), "a\nb")
 
 

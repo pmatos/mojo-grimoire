@@ -11,6 +11,7 @@ import MojoSpec.Check.Fit
 import MojoSpec.Check.Change
 import MojoSpec.Check.Transfer
 import MojoSpec.Check.Pass
+import MojoSpec.Check.ArgOrder
 import MojoSpec.Check.Operators
 import MojoSpec.Check.Overloads
 import MojoSpec.Check.Methods
@@ -40,6 +41,7 @@ import MojoSpec.Check.EndJoin
 import MojoSpec.Check.EndBranches
 import MojoSpec.Check.Target
 import MojoSpec.Check.Stmt
+import MojoSpec.Check.StmtEquations
 import MojoSpec.Check.Block
 import MojoSpec.Check.Resolve
 import MojoSpec.Check.Declarations
@@ -86,6 +88,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Transfer "Reading and transferring" MojoSpec.Check.Transfer (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Pass "Passing arguments" MojoSpec.Check.Pass (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ArgOrder "The order of a call's errors" MojoSpec.Check.ArgOrder (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Operators "Operators" MojoSpec.Check.Operators (level := 1)}
 
@@ -138,6 +142,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Target "Assignment targets" MojoSpec.Check.Target (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Stmt "Statements" MojoSpec.Check.Stmt (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.StmtEquations "Statement equations" MojoSpec.Check.StmtEquations (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Block "Blocks" MojoSpec.Check.Block (level := 1)}
 

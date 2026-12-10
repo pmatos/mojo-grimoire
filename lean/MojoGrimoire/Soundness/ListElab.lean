@@ -184,15 +184,15 @@ theorem elabStmt_struct {L R : List Name} {P : List (Name × Ty)} (ctx : Ctx) (f
     rcases (opStmt_decl h).2 with ⟨-, literal | blank⟩ | ⟨-, -, expr⟩
     · obtain ⟨u, es, rfl, eq, -, -, elems⟩ := opListInit_parts literal
       cases eq
-      simp [elabStmt, elabStmtLive, elabExpr_listLiteral ctx owned true u es _ elems, owned, drops, dropsAfter,
+      simp [elabStmt, elabStmtLive, elabExpr_listLiteral ctx owned _ u es _ elems, owned, drops, dropsAfter,
         keptSlots]
     · obtain ⟨_, -, eq, -⟩ := opBlankListDecl_parts blank
       cases eq
     · rcases expr e rfl with plain | pop
-      · simp [elabStmt, elabStmtLive, elabExpr_field ctx owned true e _ (opArg_of_expr plain.1), owned, drops,
+      · simp [elabStmt, elabStmtLive, elabExpr_field ctx owned _ e _ (opArg_of_expr plain.1), owned, drops,
           dropsAfter, keptSlots]
       · obtain ⟨r, args, rfl, -, ops⟩ := opListPop_args pop
-        simp [elabStmt, elabStmtLive, elabExpr_listMethod ctx owned true r "pop" args _ ops, owned, drops,
+        simp [elabStmt, elabStmtLive, elabExpr_listMethod ctx owned _ r "pop" args _ ops, owned, drops,
           dropsAfter, keptSlots]
   | .assign (.var x) e =>
     simp only [opStmt, Bool.and_eq_true, Bool.or_eq_true] at h

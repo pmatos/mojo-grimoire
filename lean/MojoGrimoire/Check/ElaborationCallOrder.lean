@@ -63,17 +63,22 @@ theorem order_ok {α} (typing : CheckM Unit) (arity : Option CheckError) (locs :
     (act : CheckM α) (s out : State) (a : α) (ok : (callOrder typing arity locs act).run s = .ok (a,out)) :
     act.run s = .ok (a,out) := by
   unfold callOrder at ok
-  obtain ⟨r,mid,first,post⟩ := bind_success ok
-  obtain ⟨_,u,exc,returned⟩ := bind_success post
-  have stable : u = mid := exclusive_state locs [] mid u () exc
-  subst u
-  change Except.ok (ε := CheckError) (r,mid) = .ok (a,out) at returned
-  injection returned with eq
-  cases eq
-  have base := typed_first_ok typing _ s out a first
   cases arity with
-  | none => exact copy_last_ok act s out a base
-  | some e => contradiction
+  | some e =>
+    obtain ⟨_,_,bad,_⟩ := bind_success ok
+    exact absurd bad (no_reject_after typing e s _ _)
+  | none =>
+    obtain ⟨_,_,nothing,ok⟩ := bind_success ok
+    change Except.ok (ε := CheckError) ((),s) = _ at nothing
+    cases nothing
+    obtain ⟨r,mid,first,post⟩ := bind_success ok
+    obtain ⟨_,u,exc,returned⟩ := bind_success post
+    have stable : u = mid := exclusive_state locs [] mid u () exc
+    subst u
+    change Except.ok (ε := CheckError) (r,mid) = .ok (a,out) at returned
+    injection returned with eq
+    cases eq
+    exact first
 
 theorem type_readonly (p : Program) (q : Place) : ReadOnly (placeTy p q) := by
   match q with

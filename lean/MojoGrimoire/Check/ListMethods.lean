@@ -50,7 +50,7 @@ theorem methodCall_listRoot (prog : Program) (ref : Bool) (x name : Name) (args 
       let recv ← passedPlace prog .mutable (.var x)
       let locs ← locationArgs prog params args
       let (k, ks) ← callOrder typing (arityMisfit fit name params.length args.length) (recv :: locs) do
-        passPlace prog fit name .mutable (.list u) (.var x)
+        deferMatch (misfitRest typing (check fit)) (passPlace prog fit name .mutable (.list u) (.var x))
         let k ← mark
         pure (k, ← check fit)
       recheckLocs prog (([.var x], k) :: ks)
@@ -157,15 +157,5 @@ theorem checkExprAs_methodRootModes (prog : Program) (recv name x : Name) (args 
       checkExpr prog (.method (.var recv) name args) := by
   unfold checkExpr
   rw [checkExprAs, checkExprAs]
-
-
-/-- A method initializes a value by checking its own expression and
-requiring the result type. It is not a literal construction. -/
-theorem checkInitValue_method (prog : Program) (t : Ty) (p : Place) (name : Name) (args : List Expr) :
-    checkInitValue prog t (.method p name args) (checkExpr prog (.method p name args)) =
-      typedFirst (valueOwn prog (.method p name args))
-        (copyLast (resultCopyLast (.method p name args) .call t
-          (fun r => if r then checkExprAs prog true (.method p name args)
-            else checkExprAs prog false (.method p name args)))) := rfl
 
 end MojoGrimoire.Check

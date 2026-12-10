@@ -103,7 +103,7 @@ reference may point into.
 `MojoGrimoire.Elab.Operations` makes explicit the operations inside
 expressions; this module makes explicit statements, blocks and bodies.
 
-:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.elabAssign
+:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topReads MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.elabAssign
 *Definition: assignments.* In $`p = e`, the indices of $`p` are evaluated
 before $`e`, and a value whose last use is one of them dies there, before
 the value. The values that the operation at
@@ -117,14 +117,21 @@ $`p` too, where it is, Mojo destroys it with them, not after them. It reads wher
 receiver among them (`topOperands`); one it copies into a `var`
 parameter dies once the operands are read, as before:
 
-- the old value of a whole slot, one of those operands (`topPlaces`), not
-  only read in an index, dies in the place of its slot among them,
-  whether the statement destroys it or the operation does once done, and
-  the new value, when it is not live after the statement, dies after them
-  all;
-- the old value of a field, one of those operands (`topPlaces`), dies in
-  the place of that field's slot, right after its variable, or first when
-  the function does not own the variable, as `self` in `__init__`;
+- the old value of a whole slot or of an assigned field, one of those
+  operands or a place that one of them, a reference bound with `ref` or a
+  call that returns a reference, may point into (`topReads`), not only
+  read in an index, dies in the place of its slot among them, whether the
+  statement destroys it or the operation does once done, and the new
+  value, when it is not live after the statement, dies after them all, as
+  does a variable that holds the assigned field and is not live after the
+  statement, whole: its other parts stay live while the value is
+  evaluated, even a parameter's. A variable that dies before the store,
+  or that holds a slot a reference the operation returns may point into,
+  dies where the other rules put it;
+- the old value of another field, one of those operands (`topPlaces`),
+  dies in the place of that field's slot, right after its variable, or
+  first when the function does not own the variable, as `self` in
+  `__init__`;
 - the old value of an element of a list, or of what a reference bound with
   `ref` points to, which those operands, not their indices, or the
   references they return use (`topDirect`), dies when the new value is
@@ -163,7 +170,8 @@ where its variable does.
   that the operation at the top of the value last uses is
   `elabAssign`'s. The operation at the top of $`\_ = e` is
   made explicit as a nested one, so it destroys what it last uses, and the discarded value dies
-  after those, as in Mojo;
+  after those, as in Mojo; so is the value of the typed discard
+  $`\_ : t = e`, which declares no slot;
 - the test of an `if` is made explicit with the slots live at the start of
   either branch live after it, and each branch starts with the drops of
   the slots live before the `if` that the test neither moves, destroys nor
@@ -214,7 +222,9 @@ value that an assignment replaces dies, at its last use; when several die at onc
 the parameters die first, then the temporaries that a call borrows, then
 the local variables, each the last declared first: the destruction of values knows which
 owned slots are parameters, so that an operation destroys them before its
-temporaries even at the top of a statement (`splitPost`). An owned parameter that its body does not use before it defines it is
+temporaries even at the top of a statement (`splitPost`). An assigned
+part of a parameter is one of them, and so is a part of a parameter the
+function does not own, such as a field of `self` in `__init__`. An owned parameter that its body does not use before it defines it is
 dropped before the body runs, and so is an assigned part of a `var` or
 `mut` parameter that the body replaces before any use; the `out` result is kept for the caller,
 like a `mut` parameter, so only the value an assignment to it replaces
@@ -252,9 +262,11 @@ MojoGrimoire.Elab.topDirect 12294493482128741904
 
 MojoGrimoire.Elab.topPlaces 4280974565465525942
 
+MojoGrimoire.Elab.topReads 13214528876908946725
+
 MojoGrimoire.Elab.topDrops 4851830574869415382
 
-MojoGrimoire.Elab.storeSplit 12457461063721214835
+MojoGrimoire.Elab.storeSplit 2017024249113179692
 
 MojoGrimoire.Elab.beforeStore 12025026276773327148
 
@@ -262,7 +274,7 @@ MojoGrimoire.Elab.keptSlots 5228817198067561161
 
 MojoGrimoire.Elab.dropsAfter 10868992731084789109
 
-MojoGrimoire.Elab.elabAssign 5679420192357751112
+MojoGrimoire.Elab.elabAssign 9708105180083032806
 
 MojoGrimoire.Elab.elabStmt 16170278818032574263
 
@@ -270,7 +282,7 @@ MojoGrimoire.Elab.elabBlockLive 10959688126310680809
 
 MojoGrimoire.Elab.elabBlock 17302016011124808687
 
-MojoGrimoire.Elab.elabBody 15872059216722467934
+MojoGrimoire.Elab.elabBody 4811878298967502159
 
 MojoGrimoire.Elab.ownedParams 5274301220578950193
 
@@ -290,7 +302,7 @@ MojoGrimoire.Elab.elabStruct 5815290456384666371
 
 MojoGrimoire.Elab.elabProgram 551583899916934462
 
-MojoGrimoire.Elab.elabStmtLive 2841404061963092119
+MojoGrimoire.Elab.elabStmtLive 6841377268761589188
 
 MojoGrimoire.Elab.elabStmtLive_snd 4941703082564434782
 ```

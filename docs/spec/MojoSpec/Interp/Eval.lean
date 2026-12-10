@@ -175,7 +175,9 @@ uses the same loading order and fills its hidden slot then. A literal
   a value, such a call's result is read where a place would be. A call gives what it returns, a
   reference or a value, and any other expression its value.
 - *Statements.* A declaration puts its value, or the blank of its type
-  when it has none, at a new location the function owns. An assignment evaluates the indices of its place,
+  when it has none, at a new location the function owns (`declareWith`).
+  The typed discard $`\_ : t = e` runs as $`\_ = e`, and $`\_ : t` runs
+  nothing; neither binds $`\_` (`discardDeclWith`). An assignment evaluates the indices of its place,
   outermost first, locating each element once its index is evaluated, so
   that an index out of bounds stops the run before the value is evaluated
   (`fixIndices`); then it evaluates the value, locates the element
@@ -243,7 +245,7 @@ MojoGrimoire.Interp.evalListArg 10279252942049798918
 
 MojoGrimoire.Interp.evalRef 8401369797313757793
 
-MojoGrimoire.Interp.execStmt 14165401444200291079
+MojoGrimoire.Interp.execStmt 1093607440415570466
 
 MojoGrimoire.Interp.evalReturn 11313486712974690198
 

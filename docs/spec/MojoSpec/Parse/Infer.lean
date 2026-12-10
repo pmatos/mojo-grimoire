@@ -91,7 +91,9 @@ $`\_ = p\,\hat{}` discards the place $`p\,\hat{}`, which Mojo
 checks as a transfer but does not move, and
 $`\_ = \mathsf{print}(\ldots)` is read as `print(…)` on a line of its
 own: the `print` statement, whose value is $`\mathsf{None}`, or a call,
-whose value is discarded. The condition of an `if` or a loop is
+whose value is discarded. The value of the typed discard $`\_ : t = e`
+is expected to have the type $`t`, and $`\_` stays out of scope.
+The condition of an `if` or a loop is
 inferred by `inferCond`, which tests an $`\mathsf{Int}` or a list.
 A block is inferred in order, each statement seeing the variables declared before it;
 the variables of an inner block do not leave it.
@@ -123,7 +125,7 @@ MojoGrimoire.Parse.inferCond 11844788269487853868
 
 MojoGrimoire.Parse.inferTarget 611163056951022123
 
-MojoGrimoire.Parse.inferStmt 4828072895512802494
+MojoGrimoire.Parse.inferStmt 7124879897202510988
 
 MojoGrimoire.Parse.inferBlock 16471971681146088750
 

@@ -5,6 +5,25 @@ This page holds the program and the evidence for
 The decision log keeps only the summary, so that it stays within the
 file-size budget.
 
+## Summary
+
+The decision log held this summary of the entry until 2026-12-10,
+when it came to keep one line for each entry and the fields moved here
+(#853).
+
+- Date: 2026-11-21
+- Mojo release and commit: nightly 1.3.0.dev2026111905 (D-0007)
+- Program: `tests/conformance/arrays/compare_beside_printing_deinit.mojo`
+- Compiler: an optimized build compares two one-element arrays as equal
+  when a struct's `__deinit__` prints ([detail](#program)).
+- Model: compares the elements.
+- Classification: compiler bug, ruled by the human on 2026-11-21 (#235),
+  provisional.
+- Decision and rationale: the fixed compiler compares the elements, as
+  `-O0` and every control do ([evidence](#evidence)).
+- Upstream report: not filed; [the draft](compiler-bugs/d0010.json)
+  awaits the human.
+
 ## Program
 
 `tests/conformance/arrays/compare_beside_printing_deinit.mojo`, listed in
@@ -18,10 +37,8 @@ struct H(Movable):
     def __deinit__(deinit self):
         print("del", self.n)
 
-
 def get(h: H) -> Int:
     return h.n
-
 
 def main():
     var h = H(1)

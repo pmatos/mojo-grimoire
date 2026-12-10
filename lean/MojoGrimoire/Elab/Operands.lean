@@ -19,9 +19,9 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- What elaboration knows inside a function: the program, its slots, the
 slots it owns in the order they die when several die at once, the types
 of the variables declared so far, and the slots of its parameters among
-those it owns. In the index of a place, `indexOwned` makes the slots whose
-last use is the index die there, before the place is read or assigned
-(#306, #377). -/
+those it owns, with their assigned parts. In the index of a place,
+`indexOwned` makes the slots whose last use is the index die there,
+before the place is read or assigned (#306, #377). -/
 structure Ctx where
   prog : Program
   sl : Slots
@@ -244,7 +244,9 @@ def opDrops (owned : List Place) (direct : List (List Place × Bool)) (after : L
 
 /-- The values `post` that die once an operation is done, split into the
 parameters, which die before the temporaries that a call borrows, and the
-local variables, which die after them (#407). -/
+local variables, which die after them (#407). An assigned part of a
+parameter is a parameter here, a field of `self` in `__init__` among them
+(#453). -/
 def splitPost (ctx : Ctx) (post : List Place) : List Place × List Place :=
   post.partition ctx.params.contains
 

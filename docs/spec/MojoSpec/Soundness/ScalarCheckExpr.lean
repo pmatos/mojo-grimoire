@@ -45,7 +45,7 @@ MojoGrimoire.Soundness.ScalarCheck.leftTestReads 10653082469856476981
 
 MojoGrimoire.Soundness.ScalarCheck.requireCopyReads 4358917686487421367
 
-MojoGrimoire.Soundness.ScalarCheck.binaryOperandReads 10371981905555899189
+MojoGrimoire.Soundness.ScalarCheck.binaryOperandReads 6039868763941299789
 
 MojoGrimoire.Soundness.ScalarCheck.sourceLogicTemps 12089545263973382115
 
