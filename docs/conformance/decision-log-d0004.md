@@ -83,4 +83,4 @@ each prints `1`, as the model does; `known.json` no longer lists them.
 ## Upstream report
 
 Not filed yet. [The draft](compiler-bugs/d0004.json) awaits the human's
-approval; its link goes here once it is filed.
+approval; once it is filed, its link goes in that record.
