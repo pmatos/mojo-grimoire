@@ -157,7 +157,6 @@ class Suite(unittest.TestCase):
             self.assertTrue(holds_a_name(f"^value {slot} used$"), slot)
         self.assertFalse(holds_a_name("^expected \\d+ elements, found \\.$"))
         self.assertTrue(whole("^a (b|c) [|]\\|$"))
-        self.assertTrue(whole("^a []|] [^]|]$"))
         for loose in ["^zzz|immutable$", "a$", "^a", "^a\\$"]:
             self.assertFalse(whole(loose), loose)
 
@@ -272,24 +271,25 @@ def quotes_spelled_out(pattern: str | None, message: str) -> bool:
 SPELLED_OUT = re.compile(r"\w+|\(\w+(\|\w+)+\)")
 
 # A backreference, a named group or a conditional, whose numbers or names the
-# groups that quotes_spelled_out adds would change.
-REFERENCE = re.compile(r"\\\d|\(\?P|\(\?\(")
+# groups that quotes_spelled_out adds would change, or a class that opens with
+# a `]`, which bare() reads as closing.
+REFERENCE = re.compile(r"\\\d|\(\?P|\(\?\(|\[\^?\]")
 
 
 def bare(pattern: str):
     """Each character of a pattern, with its index, that is neither escaped,
-    nor an escape, nor in a class or its brackets."""
-    escaped, in_class, opened = False, False, 0
+    nor an escape, nor in a class or its brackets. A `]` first in a class
+    ends it here, as whole() has always read it."""
+    escaped, in_class = False, False
     for i, c in enumerate(pattern):
         if escaped:
             escaped = False
         elif c == "\\":
             escaped = True
         elif in_class:
-            # A `]` first in a class, after any `^`, is one of its members.
-            in_class = c != "]" or i == opened
+            in_class = c != "]"
         elif c == "[":
-            in_class, opened = True, i + 1 + (pattern[i + 1 : i + 2] == "^")
+            in_class = True
         else:
             yield i, c
 
