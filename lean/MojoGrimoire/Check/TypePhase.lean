@@ -28,8 +28,11 @@ function of the name of an earlier one, and each struct's
 own declaration: resolved, unless a struct before it resolved it already
 (`resolveStruct`). Last, each struct in the order of the declarations
 (`checkStruct`), which rejects a method that redefines an earlier one of
-its name with the struct's members. -/
-def checkTypes (prog : Program) (strict : Bool) : Except Rejection (List Rejection) := do
+its name with the struct's members. Every body is checked from the structs
+that the declarations resolve in their order (`resolved`), found once for
+them all (#880). -/
+def checkTypes (prog : Program) (strict : Bool) (resolved : List Name := resolvedInOrder prog) :
+    Except Rejection (List Rejection) := do
   let structs := prog.structs.map (·.name)
   (checkDistinct structs).mapError (⟨"", ·⟩)
   if let some s := structs.find? fun s => (findFun prog s).isSome then
@@ -50,13 +53,13 @@ def checkTypes (prog : Program) (strict : Bool) : Except Rejection (List Rejecti
       if fd.name == "main" then
         (checkSignature prog fd).mapError (⟨"main", ·⟩)
         unless fd.params.isEmpty && fd.result == .noneType do throw ⟨"main", .noMain⟩
-      missing := missing ++ (← located fd.name (checkFun prog strict .type .ends fd))
+      missing := missing ++ (← located fd.name (checkFun prog strict .type .ends fd resolved))
     | .struct i ms =>
       let some sd := prog.structs[i]? | continue
       started ← resolveStruct prog (prog.structs.length + 1) [] started sd.name
       declared := (sd, ms) :: declared
   for (sd, ms) in declared.reverse do
-    missing := missing ++ (← checkStruct prog strict sd ms)
+    missing := missing ++ (← checkStruct prog strict sd ms resolved)
   pure missing
 
 end MojoGrimoire.Check

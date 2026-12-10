@@ -37,7 +37,7 @@ A construction calls the fieldwise initializer of its struct, which takes each f
 :::
 
 :::readable MojoGrimoire.Soundness.sigCallReads
-Validating a call whose signature has no origin and parameters its arguments may be passed to, and which passes no list element and no reference of the function to a `mut` parameter, once the signature is found, changes nothing but the changes it records, whatever misfit the call may report. Success finds one argument of its parameter's type for each parameter, a distinct variable that may be changed and is no reference for each `mut` parameter, and gives the signature's result.
+Validating a call whose signature has no origin and parameters its arguments may be passed to, and which passes no list element and no reference of the function to a `mut` parameter, once the signature is found, changes nothing but the changes it records, whatever misfit the call computes from the state. Success finds one argument of its parameter's type for each parameter, a distinct variable that may be changed and is no reference for each `mut` parameter, and gives the signature's result.
 :::
 
 ```pins
@@ -63,5 +63,5 @@ MojoGrimoire.Soundness.constructSig 3837528478964868182
 
 MojoGrimoire.Soundness.typed_fields 8187748264273829367
 
-MojoGrimoire.Soundness.sigCallReads 4162789700614658804
+MojoGrimoire.Soundness.sigCallReads 983630620108345815
 ```

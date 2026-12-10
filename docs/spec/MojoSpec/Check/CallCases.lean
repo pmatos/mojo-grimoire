@@ -93,7 +93,7 @@ MojoGrimoire.Check.checkExprAs_binary_modes 13614496413798150952
 
 MojoGrimoire.Check.checkExprAs_call_modes 1385317397394428712
 
-MojoGrimoire.Check.checkExprAs_call 16973174713456022859
+MojoGrimoire.Check.checkExprAs_call 7276945069055079774
 
 MojoGrimoire.Check.checkPrintArg_place 2067713117546578376
 

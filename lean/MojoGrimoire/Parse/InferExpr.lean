@@ -227,7 +227,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     let iB : Thunk (Expr × Option Ty) := Thunk.mk fun _ => inferExpr prog env (tyB.getD .unknown) b
     let atA (t : Ty) := if tyA == some t then iA.get else inferExpr prog env t a
     let atB (t : Ty) := if tyB == some t then iB.get else inferExpr prog env t b
-    match chooseBinary prog op ta₀ tb₀
+    match chooseBinary prog env.resolved op ta₀ tb₀
       (fun prm => (if a matches .list .. then (atA prm.ty).2 else ta₀) == some prm.ty)
       (fun prm => (if b matches .list .. then (atB prm.ty).2 else tb₀) == some prm.ty)
       (env.canPass prog a₀) (env.canPass prog b₀)

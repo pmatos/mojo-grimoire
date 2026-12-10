@@ -243,7 +243,7 @@ $`p` itself.
 ```pins
 MojoGrimoire.Parse.inferPlace 13838682978538503023
 
-MojoGrimoire.Parse.inferExpr 3100437826411093535
+MojoGrimoire.Parse.inferExpr 16645981158620573594
 
 MojoGrimoire.Parse.inferArgs 17755868355736695218
 

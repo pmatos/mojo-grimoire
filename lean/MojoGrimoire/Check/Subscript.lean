@@ -45,7 +45,7 @@ def rejectSetterOnly (prog : Program) : Place → CheckM Unit
   | .index q _ => do
     rejectSetterOnly prog q
     let t ← tryCatch (placeTy prog q) fun _ => pure .unknown
-    rejectMisfit (missingGetter prog (some t)) do
+    rejectMisfit (missingGetter prog (← get).resolved (some t)) do
       typePlace prog q
 
 /-- Checks `q[i] = e`, an assignment of the subscript `p` of a struct that

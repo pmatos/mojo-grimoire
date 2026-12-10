@@ -83,7 +83,9 @@ theorem resolveCalleeReads (prog : Program) (f : Name) (recv : CheckM Unit) (s :
   apply CheckReads.bind (findVarReads f s)
   intro _ _
   split
-  · split
+  · apply CheckReads.bindGet
+    intro _
+    split
     · exact CheckReads.afterAny fun _ _ => CheckReads.fail _
     · exact CheckReads.pure _ trivial
   · exact CheckReads.pure _ trivial

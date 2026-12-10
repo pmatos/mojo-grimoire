@@ -21,7 +21,7 @@ Every body check validates the signature and the origin, then runs one core from
 :::
 
 :::readable MojoGrimoire.Check.ValidationPreservation.CoreKeeps MojoGrimoire.Check.ValidationPreservation.Keeps MojoGrimoire.Check.ValidationPreservation.ResolutionKept
-*Obligations.* A body core is kept when the explicit core carries the source core from each body's start state of the given phase and flags. The obligation is stated for every corresponding pair of bodies. Resolution is kept when every resolution before an origin that accepts on the explicit program also accepts on the source.
+*Obligations.* A body core is kept when the explicit core carries the source core from each body's start state of the given phase and flags, with the structs that the source's declarations resolve in their order. The obligation is stated for every corresponding pair of bodies. Resolution is kept when every resolution before an origin that accepts on the explicit program also accepts on the source.
 :::
 
 :::readable MojoGrimoire.Check.ValidationPreservation.SameSig MojoGrimoire.Check.ValidationPreservation.LoweredBody.sig MojoGrimoire.Check.ValidationPreservation.signature_lowered MojoGrimoire.Check.ValidationPreservation.origin_lowered (pin := MojoGrimoire.Check.PassBodyPreservation.initial)
@@ -47,7 +47,7 @@ Each free function, initializer, method and destructor carries the verdict of a 
 ```pins
 MojoGrimoire.Check.ValidationPreservation.bodyCore 3650067932966695692
 
-MojoGrimoire.Check.ValidationPreservation.checkBody_core 15638995181782468400
+MojoGrimoire.Check.ValidationPreservation.checkBody_core 7932334321974544461
 
 MojoGrimoire.Check.ValidationPreservation.Carried 11130194943625733007
 
@@ -57,9 +57,9 @@ MojoGrimoire.Check.ValidationPreservation.Carried.checks 11762190974392285404
 
 MojoGrimoire.Check.ValidationPreservation.prefix_carried 16155077001177027442
 
-MojoGrimoire.Check.ValidationPreservation.CoreKeeps 5339822109406427854
+MojoGrimoire.Check.ValidationPreservation.CoreKeeps 2476799527598568236
 
-MojoGrimoire.Check.ValidationPreservation.Keeps 7968415730582443184
+MojoGrimoire.Check.ValidationPreservation.Keeps 8053334671555611905
 
 MojoGrimoire.Check.ValidationPreservation.ResolutionKept 14447580042320642878
 
@@ -71,13 +71,13 @@ MojoGrimoire.Check.ValidationPreservation.signature_lowered 11655747183293494293
 
 MojoGrimoire.Check.ValidationPreservation.origin_lowered 1459764545644202688
 
-MojoGrimoire.Check.PassBodyPreservation.initial 11913696388693929895
+MojoGrimoire.Check.PassBodyPreservation.initial 783289590438512804
 
 MojoGrimoire.Check.ValidationPreservation.origin_weaker 17599726549265588727
 
 MojoGrimoire.Check.ValidationPreservation.thunk_weaker 12456772177731268744
 
-MojoGrimoire.Check.ValidationPreservation.body_keeps 14647684196634783120
+MojoGrimoire.Check.ValidationPreservation.body_keeps 9260457219562206455
 
 MojoGrimoire.Check.ValidationPreservation.phase_bodies 4121429534110704973
 

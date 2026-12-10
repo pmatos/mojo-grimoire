@@ -43,17 +43,17 @@ MojoGrimoire.Soundness.paramState_scalar 14135784897806484185
 
 MojoGrimoire.Soundness.paramState_struct 5375769773199543500
 
-MojoGrimoire.Soundness.funStart_names 5178711464445312595
+MojoGrimoire.Soundness.funStart_names 16430949722267573381
 
 MojoGrimoire.Soundness.lookup_absent 13336377204584343871
 
 MojoGrimoire.Soundness.lookup_structParams 14310301657606118400
 
-MojoGrimoire.Soundness.funStart_scalarVars 14572753845644434782
+MojoGrimoire.Soundness.funStart_scalarVars 10958547304720156136
 
 MojoGrimoire.Soundness.ParamCells.names 16159785468114447431
 
-MojoGrimoire.Soundness.ParamCells.frame 11531243091665994598
+MojoGrimoire.Soundness.ParamCells.frame 17054740940715774740
 
 MojoGrimoire.Soundness.opBodyRuns 13230691836112676095
 

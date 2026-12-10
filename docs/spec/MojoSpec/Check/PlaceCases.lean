@@ -52,13 +52,16 @@ Requiring a place unchanged looks, if anything changed since, at the shape of ea
 A place reached through a transfer is not passed on mutably; any other is when its variable is found and its access lets a subscript change it.
 :::
 
-:::readable MojoGrimoire.Check.missingGetter_none MojoGrimoire.Check.missingGetter_some MojoGrimoire.Check.rejectMissingGetter_some MojoGrimoire.Check.rejectMissingGetter_none MojoGrimoire.Check.rejectMissingGetter_list
+:::readable MojoGrimoire.Check.missingGetter_none MojoGrimoire.Check.missingGetter_some MojoGrimoire.Check.rejectMissingGetter_run MojoGrimoire.Check.rejectMissingGetter_some MojoGrimoire.Check.rejectMissingGetter_none MojoGrimoire.Check.rejectMissingGetter_never MojoGrimoire.Check.rejectMissingGetter_list
 *Rule: the missing getter of a read subscript.* A subscript of a struct
 that declares a setter and no getter gives the error of the setter's
-signature, or else `missingMethod` of `__getitem__`, when it is read; a subscript of any other type, or of no
-known type, gives none. The check that rejects it throws that error when
-there is one, and otherwise does nothing. A list has no setter, so the
-check does nothing for a subscript of a list.
+signature, resolved from the structs that the declarations resolve in
+their order, or else `missingMethod` of `__getitem__`, when it is read; a subscript of any other type, or of no
+known type, gives none. The check that rejects it takes those structs
+from the state, and throws that error when there is one, and otherwise
+does nothing. A type that has no missing getter from any structs
+resolved is never rejected: a list has no setter, so the check does
+nothing for a subscript of a list.
 :::
 
 :::readable MojoGrimoire.Check.typePlace_var MojoGrimoire.Check.typePlace_field MojoGrimoire.Check.typePlace_index MojoGrimoire.Check.typePlace_transferred
@@ -155,13 +158,13 @@ MojoGrimoire.Check.subscriptsMutable_eq 9678026886063726207
 
 MojoGrimoire.Check.mayChange_eq 9004986341455646514
 
-MojoGrimoire.Check.missingGetter_none 5018526471240655807
+MojoGrimoire.Check.missingGetter_none 14588200673440031022
 
-MojoGrimoire.Check.missingGetter_some 2872438817477890013
+MojoGrimoire.Check.missingGetter_some 7843970261053512882
 
-MojoGrimoire.Check.rejectMissingGetter_some 8008889796372120238
+MojoGrimoire.Check.rejectMissingGetter_some 9897747493519699835
 
-MojoGrimoire.Check.rejectMissingGetter_none 8285597093113017788
+MojoGrimoire.Check.rejectMissingGetter_none 12612882306589072616
 
 MojoGrimoire.Check.rejectMissingGetter_list 4663534106565850544
 
@@ -182,4 +185,8 @@ MojoGrimoire.Check.subscript_def 6139517631381420309
 MojoGrimoire.Check.throughGetter_index_var 8317835520597012361
 
 MojoGrimoire.Check.checkIndices_var 5050689740956684671
+
+MojoGrimoire.Check.rejectMissingGetter_run 14833140967759582022
+
+MojoGrimoire.Check.rejectMissingGetter_never 14959258502891221558
 ```

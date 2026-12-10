@@ -63,13 +63,13 @@ MojoGrimoire.Check.ReceiverPreservation.fieldwise_moved 5659759641286540524
 
 MojoGrimoire.Check.ReceiverPreservation.selfField 11677647077446731505
 
-MojoGrimoire.Check.ReceiverPreservation.selfField_type 2575006756966649200
+MojoGrimoire.Check.ReceiverPreservation.selfField_type 11242493294447173842
 
-MojoGrimoire.Check.ReceiverPreservation.drop_field 16215491864881804438
+MojoGrimoire.Check.ReceiverPreservation.drop_field 684993276461965472
 
 MojoGrimoire.Check.ReceiverPreservation.dropStmt 7673811436610949561
 
-MojoGrimoire.Check.ReceiverPreservation.field_drops 17589255473291138597
+MojoGrimoire.Check.ReceiverPreservation.field_drops 10277785560163390411
 
 MojoGrimoire.Check.ReceiverPreservation.droppedFields 816076978985273569
 
@@ -81,7 +81,7 @@ MojoGrimoire.Check.ReceiverPreservation.dropped_nodup 7009542142101821522
 
 MojoGrimoire.Check.ReceiverPreservation.dropped_typed 5304473587592238273
 
-MojoGrimoire.Check.ReceiverPreservation.deinit_entry 7833566733333024440
+MojoGrimoire.Check.ReceiverPreservation.deinit_entry 11027839512842150727
 
 MojoGrimoire.Check.ReceiverPreservation.outerOnly_selfFields 15708192045252870655
 ```

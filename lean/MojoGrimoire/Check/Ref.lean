@@ -36,9 +36,9 @@ a place of a struct whose `__bool__` has such an error (`structMisfit`,
 #231). The left operand of `and` or `or` is looked at first, and the right
 one only when the left has no such error, as the compiler types them. -/
 def testMisfit (prog : Program) : Expr → CheckM Bool
-  | .call f _ => pure (calleeResolution prog f matches .error _)
-  | .method p m _ => do pure (structMisfit prog (← placeTy prog p) m).isSome
-  | .place p => do pure (structMisfit prog (← placeTy prog p) "__bool__").isSome
+  | .call f _ => do pure (calleeResolution prog (← get).resolved f matches .error _)
+  | .method p m _ => do pure (structMisfit prog (← get).resolved (← placeTy prog p) m).isSome
+  | .place p => do pure (structMisfit prog (← get).resolved (← placeTy prog p) "__bool__").isSome
   | .unary .not a | .withDrops a _ _ _ => testMisfit prog a
   | .binary op a b => do
     if op == .and || op == .or then do
@@ -60,11 +60,11 @@ call, is checked as the call is, at any depth of releases (#38). Any other
 expression is no reference. -/
 def refCall (prog : Program) : Expr → CheckM Bool
   | .call f _ => do
-    if (← findVar f).isSome || misfit f then return true
+    if (← findVar f).isSome || misfit (← get).resolved f then return true
     pure (callSig prog f matches .ok ⟨_, _, _, some _, _⟩)
   | .method p m args => do
     let t ← placeTy prog p
-    if (structMisfit prog t m).isSome then return true
+    if (structMisfit prog (← get).resolved t m).isSome then return true
     match methodSig prog t m args.length with
     | .ok ⟨_, _, _, some _, _⟩ | .error _ => pure true
     | .ok sig => pure (sig.params.length != args.length)
@@ -74,7 +74,7 @@ def refCall (prog : Program) : Expr → CheckM Bool
 where
   /-- Whether the resolution of the callee of `f` fails, which the call
   reports before it has no memory origin (`calleeResolution`). -/
-  misfit (f : Name) : Bool := calleeResolution prog f matches .error _
+  misfit (resolved : List Name) (f : Name) : Bool := calleeResolution prog resolved f matches .error _
 
 /-- The type and origins of the reference that the call `e` returns, and
 whether it may be changed: `e` is checked by reference, with its releases,

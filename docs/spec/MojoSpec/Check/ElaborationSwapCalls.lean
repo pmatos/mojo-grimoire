@@ -97,7 +97,7 @@ MojoGrimoire.Check.SwapPreservation.operandTy_eq 15058068959102752943
 
 MojoGrimoire.Check.SwapPreservation.lacks_eq 11691075176134120861
 
-MojoGrimoire.Check.SwapPreservation.missingGetter_eq 15221219194959936198
+MojoGrimoire.Check.SwapPreservation.missingGetter_eq 9659312072472395893
 
 MojoGrimoire.Check.SwapPreservation.rejectMissingGetter_eq 9404874598920168410
 
