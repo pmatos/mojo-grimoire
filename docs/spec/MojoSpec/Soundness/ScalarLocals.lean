@@ -17,15 +17,15 @@ A declaration with an initializer of a local's type introduces a definitely full
 :::
 
 :::readable MojoGrimoire.Soundness.declareSlot MojoGrimoire.Soundness.ScalarFrame.eval MojoGrimoire.Soundness.execDecl
-A declaration is of a scalar or of a list of scalars, and its initializer, if any, gives a value of that type. An initializer is evaluated in the previous scope; it may call functions, which add cells and may overwrite the scalars of variables passed `mut`. Successful allocation extends that scope by exactly the declared binding and assigns the new local a fresh root just past the end of the store, so every other cell keeps its contents.
+A declaration of a name other than `_` is of a scalar or of a list of scalars, and its initializer, if any, gives a value of that type. An initializer is evaluated in the previous scope; it may call functions, which add cells and may overwrite the scalars of variables passed `mut`. Successful allocation extends that scope by exactly the declared binding and assigns the new local a fresh root just past the end of the store, so every other cell keeps its contents.
 :::
 
 :::readable MojoGrimoire.Soundness.assignVariable MojoGrimoire.Soundness.ScalarCell.nonempty MojoGrimoire.Soundness.execScalarAssign
 Assignment to a variable, owned or a `mut` parameter, evaluates the right side, which may call functions, then locates the target by name, stores the new value and destroys the old value if present. Such a variable shares its cell with no other variable that is no reference. A nonempty cell holds a complete value of its variable's type even after conditional initialization. The resulting store agrees with the updated initialization facts. No cell outside those of the variables changes.
 :::
 
-:::readable MojoGrimoire.Soundness.execLocalDecl MojoGrimoire.Soundness.execLocalAssign
-An initializer may change an existing list local as well as scalar cells. Allocation extends the resulting frame. A whole-local assignment, to an owned variable or a `mut` parameter, fills the destination in the resulting frame and destroys its old value when present.
+:::readable MojoGrimoire.Soundness.execStmt_decl MojoGrimoire.Soundness.execLocalDecl MojoGrimoire.Soundness.execLocalAssign
+A declaration of a name other than `_` binds it to a new cell. An initializer may change an existing list local as well as scalar cells. Allocation extends the resulting frame. A whole-local assignment, to an owned variable or a `mut` parameter, fills the destination in the resulting frame and destroys its old value when present.
 :::
 
 ```pins
@@ -41,7 +41,7 @@ MojoGrimoire.Soundness.declareSlot 15670114340759099360
 
 MojoGrimoire.Soundness.ScalarFrame.eval 1815378300369880216
 
-MojoGrimoire.Soundness.execDecl 16371863441963548908
+MojoGrimoire.Soundness.execDecl 6040940565265751806
 
 MojoGrimoire.Soundness.assignVariable 328684931944280344
 
@@ -49,7 +49,9 @@ MojoGrimoire.Soundness.ScalarCell.nonempty 12722426271094584813
 
 MojoGrimoire.Soundness.execScalarAssign 542833703739422453
 
-MojoGrimoire.Soundness.execLocalDecl 12452359922185973297
+MojoGrimoire.Soundness.execStmt_decl 7719098064871977493
+
+MojoGrimoire.Soundness.execLocalDecl 15469942852721671440
 
 MojoGrimoire.Soundness.execLocalAssign 9930475482506819165
 ```

@@ -48,12 +48,12 @@ theorem push_after (m : CheckM Unit) (v : VarState) (s t : State) (ok : m.run s 
   rw [StateT.run_bind,ok]
   rfl
 
-theorem declare_blank (p : Program) (sig : FunDecl) (s : State) (x : Name) (ty : Ty)
+theorem declare_blank (p : Program) (sig : FunDecl) (s : State) (x : Name) (ty : Ty) (named : x ≠ "_")
     (visible : ∀ v ∈ s.vars, v.name ≠ x) (valid : declarableTy p ty = true) (ordinary : ty.hidden = none) :
   (checkBlock p sig [.decl x ty none]).run s = .ok ((),{s with vars := SlotPreservation.vacant x ty [] :: s.vars, changes := []}) := by
   have absent : ¬ ∃ (v : VarState), v ∈ s.vars ∧ v.name = x := fun ⟨v, h, eq⟩ => visible v h eq
   rw [SlotPreservation.checkBlock_singleton]
-  simp only [checkStmt]
+  simp only [checkStmt, checkSimple_decl _ _ _ _ _ named]
   have input : (checkDeclInput p x ty none).run {s with changes := []} = .ok ((), {s with changes := []}) := by
     simp [checkDeclInput, rejectTypeName, typeNameError, ordinary, valid,
       unknownTyName_eq_none_of_declarable, StateT.run_bind, absent]
@@ -74,7 +74,7 @@ theorem tempDecls_checked {definitions : Program} (p : Program) (sig : FunDecl) 
     have ds : tempDecls ((n,ty)::cells) = tempDecls cells ++ [.decl (tempName n) ty none] := by simp [tempDecls]
     rw [ds,SlotPreservation.checkBlock_append,StateT.run_bind,past]
     change (checkBlock p sig [.decl (tempName n) ty none]).run (newState s cells) = _
-    rw [declare_blank p sig _ _ _ fresh new.1 new.2]
+    rw [declare_blank p sig _ _ _ (SlotPreservation.tempName_ne_discard n) fresh new.1 new.2]
     rfl
 
 

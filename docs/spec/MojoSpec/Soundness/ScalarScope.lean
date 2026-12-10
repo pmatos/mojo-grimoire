@@ -25,7 +25,7 @@ When every function is safe to call with less fuel, execution of a statement or 
 :::
 
 :::readable MojoGrimoire.Soundness.RunsStmt.declare MojoGrimoire.Soundness.RunsStmt.assign MojoGrimoire.Soundness.RunsStmt.print
-A declaration of a scalar, or of a list of scalars, enters one fresh name, when its initializer, if any, runs and gives a value of the declared type. Assignment to a variable, an owned one or a `mut` parameter, so one that shares its cell with no other variable that is no reference, updates its existing cell, and keeps the variable's name, type and access. Printing values leaves all local bindings intact.
+A declaration of a scalar, or of a list of scalars, under a name other than `_`, enters one fresh name, when its initializer, if any, runs and gives a value of the declared type. Assignment to a variable, an owned one or a `mut` parameter, so one that shares its cell with no other variable that is no reference, updates its existing cell, and keeps the variable's name, type and access. Printing values leaves all local bindings intact.
 :::
 
 ```pins
@@ -55,7 +55,7 @@ MojoGrimoire.Soundness.RunsStmt.ofExec 4132444986619629993
 
 MojoGrimoire.Soundness.RunsStmt.pass 5248710741833394884
 
-MojoGrimoire.Soundness.RunsStmt.declare 13471140336671040224
+MojoGrimoire.Soundness.RunsStmt.declare 9999881301002910608
 
 MojoGrimoire.Soundness.RunsStmt.assign 12248925441020348568
 

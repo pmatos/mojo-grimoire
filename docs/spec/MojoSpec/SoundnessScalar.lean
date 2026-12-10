@@ -52,6 +52,7 @@ import MojoSpec.Soundness.ScalarWriteEffect
 import MojoSpec.Soundness.ScalarAssignCheck
 import MojoSpec.Soundness.ScalarControlEffect
 import MojoSpec.Soundness.ScalarSimple
+import MojoSpec.Soundness.ScalarDiscardDecl
 import MojoSpec.Soundness.ScalarCallCheck
 import MojoSpec.Soundness.ScalarReturnCheck
 import MojoSpec.Soundness.ScalarWhileCheck
@@ -176,6 +177,8 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 {includeReadable "." MojoGrimoire.Soundness.ScalarControlEffect "Executing joined branches and loop heads" MojoSpec.Soundness.ScalarControlEffect (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarSimple "Checking and executing simple scalar statements" MojoSpec.Soundness.ScalarSimple (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarDiscardDecl "Running a typed discard" MojoSpec.Soundness.ScalarDiscardDecl (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarCallCheck "Validating an expression statement" MojoSpec.Soundness.ScalarCallCheck (level := 1)}
 
