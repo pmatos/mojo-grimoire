@@ -180,7 +180,9 @@ receiver by its convention: $`p` is passed as a place, or by value to a
 or, when $`p` is $`q\hat{}` and `self` is `var`, $`q` is consumed once
 the arguments are read. A `var` argument that is a transfer is consumed
 the same way. The arguments' own expressions come before any misfit, the
-receiver is passed before the arguments are matched, and the receiver
+receiver is passed before the arguments are matched, a misfit of the
+receiver waits for the arguments' own expressions and its implicit copy
+for their misfits (`deferMatch`), and the receiver
 and the location arguments must not alias a mutable one, which is
 checked last (`callOrder`). The receiver and the arguments are
 checked with the fit
@@ -226,13 +228,11 @@ arguments; each argument's type and mutability, left to right, the
 receiver of a method first; the implicit copies; and the exclusivity of
 the arguments passed by reference, whose locations are found before the
 arguments are checked. Validation checks the arguments in one pass and puts its errors in that
-order where they meet. When the check fails with an error of the type
-phase, the arguments' own expressions are typed first, and an error
-inside one comes first. A wrong number of arguments comes before any
-argument is matched (`arityMisfit`). When an argument fails with an
-implicit copy, the arguments are checked again from the same state
-without copies (`copyChecks`), and a misfit that this finds comes
-first.
+order where they meet. A wrong number of arguments comes once the
+arguments' own expressions are typed, before any argument is checked
+(`arityMisfit`, `rejectMisfit`). Each argument's own expression is
+checked once, and an error inside it comes at once; a failed match waits
+for what comes after its argument (`deferMatch`).
 :::
 
 :::readable MojoGrimoire.Check.rejectNoneCopy
@@ -304,9 +304,9 @@ MojoGrimoire.Check.seqCallMisfit 1091333460525568723
 
 MojoGrimoire.Check.lenMisfit 2731257626479272286
 
-MojoGrimoire.Check.lenCall 17615712938865987102
+MojoGrimoire.Check.lenCall 16965187927303335867
 
-MojoGrimoire.Check.methodCall 12146635803548889171
+MojoGrimoire.Check.methodCall 538248372726416657
 
 MojoGrimoire.Check.operatorArity 5601710039923366594
 
@@ -320,7 +320,7 @@ MojoGrimoire.Check.typedFirst 12527906039174197249
 
 MojoGrimoire.Check.throughGetter 8183006692171022245
 
-MojoGrimoire.Check.callOrder 1714185693302174864
+MojoGrimoire.Check.callOrder 9754292265316904619
 
 MojoGrimoire.Check.arityMisfit 10957337802406929653
 

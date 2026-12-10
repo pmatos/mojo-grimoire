@@ -56,14 +56,13 @@ theorem formTy_binary (prog : Program) (op : BinOp) (a b : Expr) :
       else pure (some (binaryResult op))) := by
   first | (rw [operandTy.formTy]; done) | (rw [operandTy.formTy]; rfl) | (unfold operandTy.formTy; rfl)
 
-/-- A call checks its arguments' types first, with its arity, copies last,
-then the exclusivity of the locations it passes. -/
+/-- A call checks its arity once its arguments' own expressions are typed,
+then its arguments, then the exclusivity of the locations it passes. -/
 theorem callOrder_eq {α : Type} (typing : CheckM Unit) (arity : Option CheckError) (locs : List PassedLoc)
     (check : CheckM α) :
     callOrder typing arity locs check = (do
-      let r ← typedFirst typing do
-        if let some err := arity then throw err
-        copyLast check
+      rejectMisfit arity typing
+      let r ← check
       checkExclusive locs
       pure r) := by
   first | (rw [callOrder]; done) | (rw [callOrder]; rfl) | (unfold callOrder; rfl) | (rw [callOrder] <;> (intros; contradiction))

@@ -35,5 +35,5 @@ MojoGrimoire.Check.TypeCleanup.tracks_intElemBool 6671968723836373158
 
 MojoGrimoire.Check.TypeCleanup.tracks_passIntElem 16801728054971785477
 
-MojoGrimoire.Check.TypeCleanup.placeArg_tracks 15149581371039773115
+MojoGrimoire.Check.TypeCleanup.placeArg_tracks 12159287656715431821
 ```

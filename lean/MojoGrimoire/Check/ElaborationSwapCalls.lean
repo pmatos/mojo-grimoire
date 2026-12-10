@@ -22,6 +22,14 @@ theorem refResult_eq (p : Program) (asRef : Bool) (sig : Signature) (args : List
 theorem returnsRef_eq (p : Program) (e : Expr) : returnsRef (elabProgram p) e = returnsRef p e := by
   unfold returnsRef; split <;> simp only [callSig_eq, placeTy_eq, methodSig_eq]
 
+theorem copiesRef_eq (p : Program) (e : Expr) : copiesRef (elabProgram p) e = copiesRef p e := by
+  simp only [copiesRef, methodRef, callSig_eq, placeTy_eq, methodSig_eq]
+
+theorem valueArg_eq (p : Program) (rest : Option (CheckError → CheckM Unit)) (e : Expr) (fit : Fit) (t : Ty)
+    (check : Bool → CheckM Ty) (retry : CheckM Bool) :
+    valueArg (elabProgram p) rest e fit t check retry = valueArg p rest e fit t check retry := by
+  simp only [valueArg, resultArg, copiesRef_eq, requireImplicitCopy_eq]
+
 theorem rejectIntElem_eq (p : Program) (q : Place) (check : CheckM Unit) :
     rejectIntElem (elabProgram p) q check = rejectIntElem p q check := by
   simp only [rejectIntElem, intIndexed_eq, placeTy_eq]
@@ -60,10 +68,17 @@ theorem typeFirst_eq (p : Program) (f : Name) (recv : CheckM Unit) (rest : List 
   simp only [typeFirst, callSig_eq, copyingOf_eq]
 
 theorem passExprArg_eq (p : Program) (fit : Fit) (callee : Name) (prm : Param) (e : Expr)
-    (check : Bool → CheckM Ty) (mutableTransfer : CheckM Unit) :
-    passExprArg (elabProgram p) fit callee prm e check mutableTransfer =
-      passExprArg p fit callee prm e check mutableTransfer := by
-  simp only [passExprArg, locOf_eq, notPlaceError_eq, returnsRef_eq, lateLocs_eq, passedByValue_eq]
+    (check : Bool → CheckM Ty) (mutableTransfer typing : CheckM Unit)
+    (rest : Option (CheckError → CheckM Unit)) :
+    passExprArg (elabProgram p) fit callee prm e check mutableTransfer typing rest =
+      passExprArg p fit callee prm e check mutableTransfer typing rest := by
+  simp only [passExprArg, locOf_eq, notPlaceError_eq, returnsRef_eq, lateLocs_eq, passedByValue_eq, valueArg_eq]
+
+theorem passTransferArg_eq (p : Program) (fit : Fit) (callee : Name) (prm : Param) (q : Place)
+    (origin indices : CheckM Unit) (rest : Option (CheckError → CheckM Unit)) :
+    passTransferArg (elabProgram p) fit callee prm q origin indices rest =
+      passTransferArg p fit callee prm q origin indices rest := by
+  simp only [passTransferArg, requireTransferable_eq]
 
 theorem cleanup_eq (p : Program) :
     (∀ e, getterHasCleanup (elabProgram p) e = getterHasCleanup p e) ∧
