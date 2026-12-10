@@ -1,7 +1,6 @@
 import MojoGrimoire.Parse.Compared
 import MojoGrimoire.Parse.Declaration
 import MojoGrimoire.Check.Ref
-import MojoGrimoire.Check.Resolve
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Overloads
 

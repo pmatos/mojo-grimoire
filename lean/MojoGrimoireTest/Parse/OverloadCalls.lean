@@ -93,6 +93,10 @@ private def ambiguousF : Option Outcome := some (.rejected ⟨"main", .ambiguous
   pair "x: Int" "var x: Int" ["print(f(g(1, 2)))"]) ==
   some (.rejected ⟨"main", .arityMismatch "g" 1 2⟩)
 #guard runLines (pair "x: Int" "var x: Int" ["var a = 5", "print(f(a + 1) + nope)"]) == ambiguousF
+-- A `ref` binding of an ambiguous call reports the ambiguity, not a
+-- missing reference.
+#guard runLines (pair "x: Int" "var x: Int" ["var a = 5", "ref r = f(a + 1)", "print(r)"]) ==
+  ambiguousF
 #guard prints (pair "k: List[Int]" "k: Bool" ["print(f([1, 2]))"]) "1"
 -- An empty literal fits any list, and a literal of literals a list of
 -- lists, as the forms of their elements give them.

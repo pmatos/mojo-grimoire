@@ -34,8 +34,7 @@ outside the subset:
   compiler takes as overloads, by the same ruling (#408), where the model
   does not resolve their calls yet (#417): overloads of `print`, `len` or
   `range`, of a method that the language calls by an operator, a
-  subscript, a test, a call of a value, a construction or a copy. A call
-  that two declarations fit equally well is `ambiguousCall` (#761);
+  subscript, a test, a call of a value, a construction or a copy;
 - `List[…]` or `Array[…]` where the program declares a struct of that name,
   which the compiler rejects because the struct takes no type arguments
   (#452). The naming decision is #452's, which leaves the application
@@ -263,12 +262,11 @@ def overloadOutside (prog : Program) (all : List Declared) :
 subset, which is checked on the program as parsed. -/
 def parseSubset (source : String) : Except ReadError Program := do
   let (raw, bodies, declared) ← (parseLines source).mapError ReadError.syntax
-  let prog := inferRaw raw
   let toks ← (lex source).mapError ReadError.syntax
   let applied := (shadowApplication raw toks).map fun (l, m) => (⟨l, m⟩ : Outside)
   let found := Outside.first applied (Outside.first (outSelfOutside declared)
     (Outside.first (overloadOutside raw declared [] declared) (outsideSubset raw bodies)))
   if let some o := found then throw (ReadError.outside o)
-  pure prog
+  pure (inferRaw raw)
 
 end MojoGrimoire.Parse

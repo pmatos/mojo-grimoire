@@ -60,7 +60,8 @@ $`\mathsf{unknownAttribute}`, or $`\mathsf{missingMethod}` of `__call__`
 for a call of a field, before the missing origin, and a method
 call with another number of arguments than its signature takes, such as
 $`xs.\mathtt{copy}(1)`, which reports its arguments' errors and then the
-misfit. An `and`, `or` or
+misfit. So is a call that two overloads fit equally well, which reports
+its arguments' errors and then $`\mathsf{ambiguousCall}`. An `and`, `or` or
 `not` is no call, so a `ref` binding of one whose operand's `__bool__`
 has the wrong number of operands is still $`\mathsf{notAReference}`, where Mojo
 reports the count first.
@@ -129,7 +130,7 @@ MojoGrimoire.Check.noMemoryOrigin 14965463027077775464
 
 MojoGrimoire.Check.refTarget 3619579956020525997
 
-MojoGrimoire.Check.refCall 10627813839007322898
+MojoGrimoire.Check.refCall 8802423433449168468
 
 MojoGrimoire.Check.refLocated 3230477231793381985
 

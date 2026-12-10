@@ -276,7 +276,7 @@ MojoGrimoire.Check.repeatsFieldwise 4530826872049176279
 
 MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
 
-MojoGrimoire.Check.callSig 10099403098243615783
+MojoGrimoire.Check.callSig 4949439030974200697
 
 MojoGrimoire.Check.methodSig 6391192416930635558
 

@@ -168,5 +168,5 @@ MojoGrimoire.Parse.FunDecl.outside 84632644658999873
 
 MojoGrimoire.Parse.outsideSubset 9870871517366746047
 
-MojoGrimoire.Parse.parseSubset 9988617345427691869
+MojoGrimoire.Parse.parseSubset 12806766763340911691
 ```

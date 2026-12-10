@@ -32,13 +32,15 @@ is checked as a call, which rejects it (#176). So is a call of an operator
 method of the wrong number of operands, which reports that before the
 missing origin (#231), a method that the receiver's type lacks, such as a
 call of a field (#196), and a method called with another number of
-arguments than it takes, such as `xs.copy(1)` (#410). A call with releases
+arguments than it takes, such as `xs.copy(1)` (#410). So is a call that two
+overloads fit equally well, which reports `ambiguousCall` after its
+arguments' own errors (#761). A call with releases
 around it (`withDrops`), which elaboration makes when a value dies at the
 call, is checked as the call is, at any depth of releases (#38). Any other
 expression is no reference. -/
 def refCall (prog : Program) : Expr → CheckM Bool
   | .call f _ => do
-    if (← findVar f).isSome || misfit f then return true
+    if (← findVar f).isSome || misfit f || isAmbiguousName f then return true
     pure (callSig prog f matches .ok ⟨_, _, _, some _, _⟩)
   | .method p m args => do
     let t ← placeTy prog p

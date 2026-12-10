@@ -190,7 +190,8 @@ since it takes a list or an array of any type, or an `Int`. A method that the ca
 names and its struct lacks is `missingMethod` for `p += e`'s in-place
 method (#191), and otherwise `unknownAttribute` (#387). A call of an
 overloaded name that no declaration fits is `noMatchingInit`, and one
-that two fit equally well `ambiguousCall` (#417, #761). -/
+that two fit equally well `ambiguousCall` of the function's or the
+method's name (#417, #761). -/
 def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   match findStruct prog f, findCallee prog f with
   | some sd, _ => match sd.init with
@@ -201,7 +202,9 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
       else throw (.noInitializer f)
   | none, some fd => pure (funSig fd false)
   | none, none => if isNoMatchName f then throw (.noMatchingInit .unknown) else
-    if isAmbiguousName f then throw (.ambiguousCall (markedBaseName f)) else
+    if isAmbiguousName f then
+      let g := markedBaseName f
+      throw (.ambiguousCall ((calleeMethod g).elim g (·.2.1))) else
     match calleeMethod f with
     | some (s, m, _) =>
       throw (if inPlaceCallee f then .missingMethod (.struct s) m
