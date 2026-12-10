@@ -97,6 +97,7 @@ theorem checked (ctx : Ctx) (terms : Program) (sig : FunDecl) (names : List Name
         (srcStable ▸ fa) (changed.phase.trans fb) (srcStable ▸ la) ((live_kept changed).trans lb) source
       have compiled : elabBlock ctx (copies (x :: xs)) after = elabStmt ctx (copyStmt x) tail.1 ++ tail.2 := by
         simp [copies,elabBlock,elabBlockLive,scopeAfter,tail,copyStmt]
+        rfl
       refine ⟨out,?_,preservePhase.trans changed.phase,preserveLive.trans (live_kept (s := {b with changes := []}) changed),?_⟩
       · rw [compiled,checkBlock_append,StateT.run_bind,headValid]
         exact restOk
