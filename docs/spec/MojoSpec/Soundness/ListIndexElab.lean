@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Destruction and elements of a list" =>
 
-:::moduleDocs (fingerprint := "4315258009903424363")
+:::moduleDocs (fingerprint := "7737857921475482003")
 :::
 
 An element `p[i]` gets no destruction when its place and its index get none.
@@ -16,6 +16,6 @@ An element `p[i]` gets no destruction when its place and its index get none.
 Naming the temporaries that references point into keeps an element of a place when it keeps the place and the index.
 :::
 
-:::readable MojoGrimoire.Soundness.elabPlace_index (fingerprint := "12411657453650056741")
+:::readable MojoGrimoire.Soundness.elabPlace_index (fingerprint := "12999669997740956253")
 In a function that owns nothing to destroy, placing the destructions keeps an element of a place, when it keeps the place and the index, which makes no temporary.
 :::

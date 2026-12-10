@@ -223,14 +223,16 @@ theorem keptSlots_nullary (ctx : Ctx) (f : Name) : keptSlots ctx (.call f []) = 
 
 /-- A terminal declaration from a zero-argument call inserts a strict destruction
 when its result is the only owned slot. -/
-theorem elab_terminal_call (ctx : Ctx) (x f : Name) (t : Ty) (onlyOwned : ctx.owned = [.var x]) :
+theorem elab_terminal_call (ctx : Ctx) (x f : Name) (t : Ty) (onlyOwned : ctx.owned = [.var x])
+    (hparts : ctx.sl.parts = []) :
   elabStmt ctx (.decl x t (some (.call f []))) [] = [.decl x t (some (.call f [])), .drop (.var x)] := by
   simp [elabStmt, elabStmtLive, elabExpr, elabOps, Elaborated.opAt, Elaborated.op, withDropsOf, splitPost,
     opDrops, directArgs, dying, usesStmt, usesOpt, uses, usesList, movesStmt, moves, movesList,
     defs, consumedIn, consumedList, partlyMoved, union, diff, drops, dropsAfter,
-    keptSlots_nullary, onlyOwned]
-  change (x == x) = true
-  simp
+    keptSlots_nullary, onlyOwned, hparts, MojoGrimoire.Elab.Slots.partsUnder]
+  simp [MojoGrimoire.Elab.belowPlace, retained, splitPlace, outerOnly]
+  show Place.beq (Place.var x) (Place.var x) = true
+  rw [Place.beq_iff]
 
 /-- Elaboration of a parameterless function whose sole statement creates an
 unused managed local from a nullary call adds exactly one strict destruction. -/
@@ -241,10 +243,16 @@ theorem elabFun_single_call (p : Program) (fd : FunDecl) (x f : Name) (t : Ty) (
     simp [body, tempBlock, tempStmt, tempExpr, MojoGrimoire.Elab.tempArgs,
       MojoGrimoire.Elab.wrapLateGetters, withTemps, tempDecls]
   have resNone : fd.resultOut = none := by simp [FunDecl.resultOut, pars]
+  have partsNil : assignedParts p (paramEnv fd.params) fd.params fd.body = [] := by
+    simp [body, assignedParts, orderedParts, scanBlock, scanStmt]
+  rw [pars, body] at partsNil
+  have penv : paramEnv ([] : List Param) = [] := rfl
+  rw [penv] at partsNil
   simp only [elabFun]
   rw [tmp, body, pars, outResult_nil (by simp [FunDecl.resultOut, pars])]
-  simp [resNone, elabBody, slotsOf, ownedParams, paramSlots, paramEnv, declaredBlock, declared, managed,
-    union, drops, diff, elabBlockLive, elabStmtLive_snd, elab_terminal_call]
+  simp [resNone, elabBody, slotsOf, ownedParams, paramSlots, paramParts, paramEnv, declaredBlock, declared,
+    managed, union, drops, diff, elabBlockLive, elabStmtLive_snd, elab_terminal_call, partsNil,
+    MojoGrimoire.Elab.Slots.partsUnder, outerOnly, bareDecl]
 
 /-- In the same declaration environment, the real body checker accepts the
 output of the real function elaborator for any unused managed local initialized

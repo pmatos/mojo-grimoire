@@ -80,12 +80,26 @@ theorem skipEntry_append_passes (r : Name) (d : List Stmt) (n : Nat) :
 theorem lowered_passes (p : Program) (fd : FunDecl) (n : Nat) (body : fd.body = passes n) :
     (elabFun p fd).body = (elabFun p {fd with body := []}).body ++ passes n := by
   have h' : ({fd with body := []} : FunDecl).resultOut = fd.resultOut := rfl
+  have scanNil : ∀ n, (scanBlock p (List.map (fun prm => (prm.name, prm.ty)) fd.params) []
+      (startHeld fd.params) [] (List.replicate n .pass)).parts = [] := by
+    intro k
+    induction k with
+    | zero => simp [scanBlock]
+    | succ j ih => simp [List.replicate_succ, scanBlock, scanStmt, ih]
+  have partsNil : assignedParts p (List.map (fun prm => (prm.name, prm.ty)) fd.params) fd.params
+      (List.replicate n .pass) = [] := by
+    simp [assignedParts, orderedParts, scanNil]
+  have partsNilEmpty : assignedParts p (List.map (fun prm => (prm.name, prm.ty)) fd.params) fd.params [] = [] := by
+    simp [assignedParts, orderedParts, scanBlock]
   cases h : fd.resultOut with
   | none =>
-    simp [elabFun,h,h',outResult,body,elabBody,temp_passes,declared_passes,live_passes,tempBlock,elabBlockLive,declaredBlock]
+    simp [elabFun,h,h',outResult,body,elabBody,temp_passes,declared_passes,live_passes,tempBlock,elabBlockLive,
+      declaredBlock,passes,partsNil,partsNilEmpty,paramParts,paramEnv,slotsOf,paramSlots,
+      MojoGrimoire.Elab.Slots.partsUnder]
   | some po =>
     simp [elabFun,h,h',outResult,body,elabBody,temp_passes,declared_passes,live_passes,tempBlock,elabBlockLive,
-      declaredBlock,skipEntry_append_passes]
+      declaredBlock,skipEntry_append_passes,partsNil,partsNilEmpty,paramParts,paramEnv,slotsOf,paramSlots,
+      MojoGrimoire.Elab.Slots.partsUnder]
 
 
 def initial (fd : FunDecl) (_mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) : State :=

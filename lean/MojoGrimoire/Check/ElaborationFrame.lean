@@ -327,25 +327,37 @@ theorem stmt_drop (p : Program) (sig : FunDecl) (q : Place) (conditional : Bool)
 
 /-- The real block checker preserves other bindings when checking the
 elaborator’s strict or conditional destruction statements. -/
+theorem drops_map_keeps (p : Program) (sig : FunDecl) (x : Name) (ds : List Place)
+    (conditional : Place → Bool) (ps : List Place)
+    (due : ∀ q ∈ ps, ds.contains q = true) (away : ∀ q ∈ ps, (splitPlace q).1 ≠ x) :
+    Keeps x (checkBlock p sig (ps.map fun q =>
+      if conditional q then .dropIfPresent q else .drop q)) := by
+  induction ps with
+  | nil => simp only [List.map_nil, checkBlock_nil]; exact Keeps.pure _ _
+  | cons q rest ih =>
+    have tail := ih (fun a h => due a (List.mem_cons_of_mem _ h))
+      (fun a h => away a (List.mem_cons_of_mem _ h))
+    simp only [List.map_cons, checkBlock_cons, stmt_drop]
+    apply Keeps.bind _ _ (fun _ => Keeps.bind _ (checkDrop_keeps _ _ _ _ _
+      (away q List.mem_cons_self)) (fun _ => tail))
+    intro s a t h; cases h; rfl
+
 theorem drops_keeps (p : Program) (sig : FunDecl) (x : Name) (owned ds : List Place) (conditional : Place → Bool)
     (away : ∀ q ∈ owned, ds.contains q = true → (splitPlace q).1 ≠ x) :
     Keeps x (checkBlock p sig (drops owned ds conditional)) := by
-  induction owned with
-  | nil => simp only [drops, List.filter_nil, List.map_nil, checkBlock]; exact Keeps.pure _ _
-  | cons q rest ih =>
-    have tail := ih (fun a h => away a (List.mem_cons_of_mem _ h))
-    cases due : ds.contains q with
-    | false => simpa [drops, due] using tail
-    | true =>
-      simp only [drops, List.filter_cons, due, ite_true, List.map_cons, checkBlock, stmt_drop]
-      apply Keeps.bind _ _ (fun _ => Keeps.bind _ (checkDrop_keeps _ _ _ _ _ (away q List.mem_cons_self due)) (fun _ => tail))
-      intro s a t h; cases h; rfl
+  unfold drops
+  apply drops_map_keeps
+  · intro q hq
+    exact (List.mem_filter.mp (mem_of_mem_outerOnly hq)).2
+  · intro q hq
+    exact away q (List.mem_filter.mp (mem_of_mem_outerOnly hq)).1
+      (List.mem_filter.mp (mem_of_mem_outerOnly hq)).2
 
 /-- The destructive preamble of an ordinary function leaves every root the
 elaborator computes live on entry in its original state on success. -/
 theorem entryDrops_keeps (prog : Program) (sig : FunDecl) (sl : Slots) (env : TyEnv) (ps : List Param) (body : List Stmt)
     (x : Name) : let params := (ownedParams ps).reverse; let owned := union params (declaredBlock body).reverse
-    let entry := (elabBlockLive ⟨prog, sl, owned, env, params, false⟩ body sl.kept).1
+    let entry := (elabBlockLive ⟨prog, sl, owned, env, params, false, []⟩ body sl.kept).1
     entry.contains (.var x) = true → Keeps x (checkBlock prog sig (drops owned (diff params entry))) := by
   intro params owned entry live
   apply drops_keeps

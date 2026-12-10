@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "In-place destruction through a reference" =>
 
-:::moduleDocs (fingerprint := "8435312079119463342")
+:::moduleDocs (fingerprint := "10315682763565040936")
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.bindingKey MojoGrimoire.Check.TypeCleanup.Aligned MojoGrimoire.Check.TypeCleanup.Aligned.refl MojoGrimoire.Check.TypeCleanup.Aligned.trans MojoGrimoire.Check.TypeCleanup.Aligned.symm MojoGrimoire.Check.TypeCleanup.Aligned.find (fingerprint := "17571119245224465700")
@@ -38,6 +38,6 @@ An assignment target is replaceable when its variable is a visible mutable local
 A schedule at an expression boundary is a sequence of destructible places, or such a sequence with the replaceable target at one position. In a quiet state outside instantiation, every such schedule succeeds, gives back the expression's type, and keeps the shape of the state.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.Kept MojoGrimoire.Check.TypeCleanup.drop_block (fingerprint := "14572314742395359390")
+:::readable MojoGrimoire.Check.TypeCleanup.Kept MojoGrimoire.Check.TypeCleanup.drop_map MojoGrimoire.Check.TypeCleanup.drop_block (fingerprint := "14326233510454414404")
 Two states agree up to the current statement when their bindings are aligned and they differ at most in the changes that the current statement records. In a quiet state outside instantiation, a block of strict and conditional destruction statements of destructible places succeeds and keeps the state up to the current statement.
 :::

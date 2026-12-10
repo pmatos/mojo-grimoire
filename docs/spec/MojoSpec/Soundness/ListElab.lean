@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Destruction and list locals" =>
 
-:::moduleDocs (fingerprint := "2788523261043474824")
+:::moduleDocs (fingerprint := "9125635680212216514")
 :::
 
 A list of `Int`s or `Bool`s needs no destruction, so a list declaration, like a scalar one, owns no slot that a drop destroys, and its literal of scalar elements, which makes no call that returns a reference and keeps its elements, is itself once its implicit operations are made explicit. So is every statement of the fragment of struct parameters where every list name in scope has a list type of `Int`s or `Bool`s, whose field reads and constructions keep their form, every function of that fragment whose locals have source names, and every source program of them, whose structs the fragment leaves as they are. A struct parameter is `read`, so it owns no slot either. A hidden temporary, recognizable by its reserved name, can own a slot even at scalar type, so the theorems about functions and programs state that their bodies declare no such slot.
@@ -16,8 +16,8 @@ A list of `Int`s or `Bool`s needs no destruction, so a list declaration, like a 
 In a program of the fragment of struct parameters, where every list name in scope has a list type of `Int`s or `Bool`s, naming temporary origins preserves every statement and block of the fragment, and introduces no declaration.
 :::
 
-:::readable MojoGrimoire.Soundness.elabStmt_struct MojoGrimoire.Soundness.elabBlock_struct (fingerprint := "17521100967374746810")
-In a program of the fragment of struct parameters, with no owned slot to destroy and every list name in scope of a list type of `Int`s or `Bool`s, making the implicit operations of a statement or a block of the fragment explicit keeps it, even as the declarations change the environment of what follows.
+:::readable MojoGrimoire.Soundness.scanStmt_parts_nil MojoGrimoire.Soundness.elabStmt_struct MojoGrimoire.Soundness.elabBlock_struct (fingerprint := "711257387330817216")
+A statement or a block of the fragment assigns no proper part of a variable, so it gathers no assigned part whose replaced value would die early. In a program of the fragment of struct parameters, with no owned slot to destroy and every list name in scope of a list type of `Int`s or `Bool`s, making the implicit operations of a statement or a block of the fragment explicit keeps it, even as the declarations change the environment of what follows.
 :::
 
 :::readable MojoGrimoire.Soundness.ownedParams_struct (fingerprint := "7635423186937608298")

@@ -92,6 +92,26 @@ where its temporaries were never filled.
   body runs when the body assigns it before reading it (#251). A
   `return` of a call whose reference may point into it does not destroy
   it.
+- A field's replaced value dies at its last use, as a whole variable's
+  does (#396): `var h = Holder(Res(1, True), 5); print("go", h.r.go);
+  print("mid"); h.r = Res(10, False)` prints `go True`, `drop 1`, `mid`.
+  So does the value of a field in a branch or a loop body, of a `var`, a
+  `mut` or a `mut self` parameter, and of a field whose old value is moved
+  out before the assignment. On a path that does not replace the field
+  before its variable dies, the old value stays in the variable and dies
+  with it: after `if go: w.a = C(10)`, the else path destroys `w.a` with
+  `w`, and the `if` path at the start of its branch. A replaced field of
+  a parameter that the body replaces before any use dies before the body
+  runs. A field's first value, assigned where the
+  field held nothing, as in a struct built field by field, dies with its
+  variable instead, unless a later assignment replaces it. A list element
+  is no such field: the element an assignment replaces dies when the new
+  value is stored.
+  A place on a line of its own, `w.a` or `w.a^`, uses and moves nothing,
+  so it leaves the field's value where it is (#719). When a reference
+  that a statement's call returns keeps the variable alive past the
+  statement's other values (#422), a field of it that dies there dies
+  with the variable, not before it.
 - Inside `__deinit__`, each field of `self` dies on its own, after its own
   last use, and a field never used dies before the body runs. The human
   ruled on 2026-11-15 that the model gets this right from the start.

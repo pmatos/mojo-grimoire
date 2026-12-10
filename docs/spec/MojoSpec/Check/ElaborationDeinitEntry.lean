@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "Destroying the fields of a destructor's receiver" =>
 
-:::moduleDocs (fingerprint := "8550197844851129833")
+:::moduleDocs (fingerprint := "10963064983347486581")
 :::
 
 :::readable MojoGrimoire.Check.ReceiverPreservation.Fieldwise MojoGrimoire.Check.ReceiverPreservation.dyingSelf MojoGrimoire.Check.ReceiverPreservation.fieldwise_start (fingerprint := "8732866860995964145")
@@ -34,6 +34,6 @@ The place of a direct field of the receiver has the field's declared type. A str
 Any sequence of distinct direct fields, none destroyed yet, may be destroyed in order, strictly or conditionally. The receiver stays destroyed field by field, with exactly those fields added.
 :::
 
-:::readable MojoGrimoire.Check.ReceiverPreservation.droppedFields MojoGrimoire.Check.ReceiverPreservation.deinit_params MojoGrimoire.Check.ReceiverPreservation.drops_fields MojoGrimoire.Check.ReceiverPreservation.dropped_nodup MojoGrimoire.Check.ReceiverPreservation.dropped_typed MojoGrimoire.Check.ReceiverPreservation.deinit_entry (fingerprint := "15845949520941843790")
+:::readable MojoGrimoire.Check.ReceiverPreservation.droppedFields MojoGrimoire.Check.ReceiverPreservation.deinit_params MojoGrimoire.Check.ReceiverPreservation.outerOnly_selfFields MojoGrimoire.Check.ReceiverPreservation.drops_fields MojoGrimoire.Check.ReceiverPreservation.dropped_nodup MojoGrimoire.Check.ReceiverPreservation.dropped_typed MojoGrimoire.Check.ReceiverPreservation.deinit_entry (fingerprint := "12176806696489855750")
 A destructor's explicit form first destroys the direct fields that need destruction and that are not live on entry to its body. These are distinct fields of the struct when its fields have distinct names. From the real entry state of a destructor this preamble succeeds, whatever its body keeps alive, and leaves the receiver destroyed field by field.
 :::

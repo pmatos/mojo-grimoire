@@ -1,0 +1,19 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "go 1",
+    "stop",
+    "drop 1",
+    "drop 2",
+    "2",
+    "--",
+    "go 3",
+    "drop 3",
+    "on",
+    "drop 10",
+    "drop 4",
+    "10"
+  ],
+  "class": null,
+  "diagnostic": null
+}

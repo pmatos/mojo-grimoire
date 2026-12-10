@@ -83,30 +83,44 @@ theorem consume (p : Program) (s : State) (x : Name) (phase : s.phase ≠ .inst)
     · exact .consumed _ _
     · exact ends v (hv ▸ List.mem_append_right _ (List.mem_cons_of_mem _ rest))
 
+theorem consume_map (p : Program) (sig : FunDecl) (s : State) (ps : List Place)
+    (unique : ps.Nodup) (ready : ∀ q ∈ ps, ∃ x, q = .var x ∧ OwnedReady x s)
+    (phase : s.phase ≠ .inst) (ends : EndState s) :
+    ∃ t, (checkBlock p sig (ps.map .drop)).run s = .ok ((),t) ∧
+      t.phase = s.phase ∧ t.live = s.live ∧ t.events = s.events ∧ EndState t := by
+  induction ps generalizing s with
+  | nil => exact ⟨s, by simp only [List.map_nil, checkBlock_nil, StateT.run_pure]; rfl,rfl,rfl,rfl,ends⟩
+  | cons q rest ih =>
+    obtain ⟨fresh, distinct⟩ := List.nodup_cons.mp unique
+    have later (a : Place) (h : a ∈ rest) := ready a (List.mem_cons_of_mem _ h)
+    obtain ⟨x, rfl, root⟩ := ready q List.mem_cons_self
+    let reset := {s with changes := []}
+    obtain ⟨mid, step, ph, live, ev, wholeState, kept⟩ := consume p reset x phase root ends
+    have next (a : Place) (h : a ∈ rest) : ∃ y, a = .var y ∧ OwnedReady y mid := by
+      obtain ⟨y, rfl, ty, vis⟩ := later a h
+      have diff : x ≠ y := by intro eq; subst y; exact fresh h
+      exact ⟨y, rfl, ty, (kept y diff).trans vis⟩
+    obtain ⟨t, ok, ph',l',e',safe⟩ := ih mid distinct next (ph ▸ phase) wholeState
+    refine ⟨t, ?_, ph'.trans ph,l'.trans live,e'.trans ev,safe⟩
+    simp only [List.map_cons, checkBlock_cons, StateT.run_bind, StateT.run_modify,
+      pure_bind]
+    have dropFalse : checkStmt p sig (.drop (.var x)) = checkDrop p (.var x) false := by
+      simpa using stmt_drop p sig (.var x) false
+    dsimp only [reset] at step
+    rw [dropFalse, step]; exact ok
+
 theorem consume_drops (p : Program) (sig : FunDecl) (s : State) (owned ds : List Place) (unique : owned.Nodup)
     (ready : ∀ q ∈ owned, ds.contains q = true → ∃ x, q = .var x ∧ OwnedReady x s)
     (phase : s.phase ≠ .inst) (ends : EndState s) :
     ∃ t, (checkBlock p sig (drops owned ds)).run s = .ok ((),t) ∧ t.phase = s.phase ∧ t.live = s.live ∧ t.events = s.events ∧ EndState t := by
-  induction owned generalizing s with
-  | nil => exact ⟨s, by simp only [drops, List.filter_nil, List.map_nil, checkBlock, StateT.run_pure]; rfl,rfl,rfl,rfl,ends⟩
-  | cons q rest ih =>
-    obtain ⟨fresh, distinct⟩ := List.nodup_cons.mp unique
-    have later (a : Place) (h : a ∈ rest) := ready a (List.mem_cons_of_mem _ h)
-    cases due : ds.contains q with
-    | false => simpa [drops, due] using ih s distinct later phase ends
-    | true =>
-      obtain ⟨x, rfl, root⟩ := ready q List.mem_cons_self due
-      let reset := {s with changes := []}
-      obtain ⟨mid, step, ph, live, ev, wholeState, kept⟩ := consume p reset x phase root ends
-      have next (a : Place) (h : a ∈ rest) (target : ds.contains a = true) : ∃ y, a = .var y ∧ OwnedReady y mid := by
-        obtain ⟨y, rfl, ty, vis⟩ := later a h target
-        have diff : x ≠ y := by intro eq; subst y; exact fresh h
-        exact ⟨y, rfl, ty, (kept y diff).trans vis⟩
-      obtain ⟨t, ok, ph',l',e',safe⟩ := ih mid distinct next (ph ▸ phase) wholeState
-      refine ⟨t, ?_, ph'.trans ph,l'.trans live,e'.trans ev,safe⟩
-      simp only [drops, List.filter_cons, due, ite_true, List.map_cons, checkBlock, stmt_drop, StateT.run_bind]
-      change (do let pair ← (checkDrop p (.var x) false).run reset; (checkBlock p sig (drops rest ds)).run pair.2) = _
-      rw [step]; exact ok
+  unfold drops
+  have uniq : (outerOnly (owned.filter (ds.contains ·))).Nodup :=
+    (unique.filter (ds.contains ·)).filter _
+  have hready : ∀ q ∈ outerOnly (owned.filter (ds.contains ·)), ∃ x, q = .var x ∧ OwnedReady x s := by
+    intro q hq
+    obtain ⟨hown, hdue⟩ := List.mem_filter.mp (mem_of_mem_outerOnly hq)
+    exact ready q hown hdue
+  exact consume_map p sig s _ uniq hready phase ends
 
 theorem selected_owned (ps : List Param) (q : Place) (selected : (diff (ownedParams ps).reverse (paramSlots [.mutable] ps)).contains q = true) :
     ∃ prm ∈ ps, q = .var prm.name ∧ prm.conv = .owned := by
@@ -152,12 +166,15 @@ theorem empty_body_exit (p env : Program) (fd : FunDecl) (sig : FunDecl) (s : St
     intro v h
     obtain ⟨a,mem,rfl⟩ := List.mem_map.mp h
     exact param_complete a (ordinary _ (List.mem_reverse.mp mem))
+  have partsNil : assignedParts p (paramEnv fd.params) fd.params [] = [] := by
+    simp [assignedParts, orderedParts, scanBlock]
   obtain ⟨t,run,_,live,ev,ending⟩ := consume_drops env sig start params targets (reverse_distinct (owned_distinct _ distinct)) eligible phase initial
   refine ⟨t,?_,live,ev,ending,complete_exit env t ending⟩
   cases hres : fd.resultOut with
   | none =>
     simpa [elabFun,hres,empty,tempBlock,elabBody,elabBlockLive,declaredBlock,slotsOf,union,targets,params,start,
-      outResult_nil resNone] using run
+      outResult_nil resNone, assignedParts, orderedParts, scanBlock, scanStmt, paramEnv, paramParts,
+      MojoGrimoire.Elab.Slots.partsUnder] using run
   | some pp => simp [hres] at resNone
 
 
@@ -175,7 +192,7 @@ theorem checked_empty (p env : Program) (fd : FunDecl) (mode : Bool) (ph : Phase
   | ok token =>
     have names := signature_distinct _ _ h
     obtain ⟨after,checked,alive,events,_,exit⟩ := empty_body_exit p env fd (elabFun p fd) start empty names ordinary phase
-    have orig : (checkBlock env fd fd.body).run start = .ok ((),start) := by simp only [empty,checkBlock,StateT.run_pure]; rfl
+    have orig : (checkBlock env fd fd.body).run start = .ok ((),start) := by simp only [empty,checkBlock_nil,StateT.run_pure]; rfl
     have ini : EndState start := by
       intro v mem
       obtain ⟨a,ma,rfl⟩ := List.mem_map.mp mem

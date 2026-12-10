@@ -90,8 +90,8 @@ before the place is read or assigned (#306, #377). -/
 def indexEarly (ctx : Ctx) (e out : Expr) (keep : List Place) (indexOwned : Bool) : List Place :=
   if indexOwned && isPlace e then
     let inside := union (droppedIn out) (match out with | .place q => placeDrops q | _ => [])
-    ctx.owned.filter fun s => (uses ctx.sl e).contains s && !keep.contains s &&
-      !(transferredIn ctx e).contains s && !inside.contains s
+    outerOnly (ctx.owned.filter fun s => (uses ctx.sl e).contains s && !keep.contains s &&
+      !(transferredIn ctx e).contains s && !inside.contains s)
   else []
 
 /-- The index expression of a place, given its elaboration `i`: the slots

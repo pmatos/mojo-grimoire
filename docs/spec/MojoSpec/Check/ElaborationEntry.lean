@@ -7,10 +7,10 @@ open MojoSpecSite
 
 #doc (Manual) "Checking destruction on function entry" =>
 
-:::moduleDocs (fingerprint := "10490383461996961116")
+:::moduleDocs (fingerprint := "1467877373283694443")
 :::
 
-:::readable MojoGrimoire.Check.EntryPreservation.Ready MojoGrimoire.Check.EntryPreservation.ReadyPlace MojoGrimoire.Check.EntryPreservation.ready_run MojoGrimoire.Check.EntryPreservation.ready_drops (fingerprint := "687384419829485041")
+:::readable MojoGrimoire.Check.EntryPreservation.Ready MojoGrimoire.Check.EntryPreservation.ReadyPlace MojoGrimoire.Check.EntryPreservation.ready_run MojoGrimoire.Check.EntryPreservation.ready_map MojoGrimoire.Check.EntryPreservation.ready_drops (fingerprint := "12161694341228511671")
 A ready target is a whole, initialized variable held with owned or mutable access. Given a list of distinct places, block validation accepts the destruction statements that make ownership explicit if every selected target is ready. This holds for strict and conditional destruction, in either type or flow checking. Each checked destruction preserves the readiness of the other selected variables.
 :::
 
@@ -18,7 +18,7 @@ A ready target is a whole, initialized variable held with owned or mutable acces
 After a signature checks, parameter names are distinct. All managed parameters eligible for destruction start in ready states, including after the reverse ordering in which validation initializes the function’s scope.
 :::
 
-:::readable MojoGrimoire.Check.EntryPreservation.drops_entry MojoGrimoire.Check.EntryPreservation.entry_accepts (fingerprint := "10166203411340702631")
+:::readable MojoGrimoire.Check.EntryPreservation.drops_entry MojoGrimoire.Check.EntryPreservation.entry_accepts (fingerprint := "17037492858919501130")
 Entry liveness selects which parameters die before the first statement. The local declarations collected from the function cannot add another destruction of a selected parameter. In the actual initial parameter state, checking this entire preamble succeeds for any body with distinct parameter names, independently of whether that body later checks.
 :::
 

@@ -90,13 +90,18 @@ theorem stripBlock_append (a b : List Stmt) :
   | nil => rfl
   | cons s rest ih => simp [stripBlock, ih]
 
+/-- A list of drops, guarded or not, erases to nothing. -/
+theorem stripBlock_dropList (l : List Place) (ifPresent : Place → Bool) :
+    stripBlock (l.map fun p => if ifPresent p then .dropIfPresent p else .drop p) = [] := by
+  induction l with
+  | nil => rfl
+  | cons p rest ih => cases h : ifPresent p <;> simp [stripBlock, stripStmt, h, ih]
+
 /-- Dropped slots erase to nothing. -/
 theorem stripBlock_drops (owned d : List Place) (ifPresent : Place → Bool) :
     stripBlock (drops owned d ifPresent) = [] := by
   unfold drops
-  induction owned.filter (d.contains ·) with
-  | nil => rfl
-  | cons p rest ih => cases h : ifPresent p <;> simp [stripBlock, stripStmt, h, ih]
+  exact stripBlock_dropList _ ifPresent
 
 /-- The drops of a statement's values, the kept ones last, erase to
 nothing. -/
@@ -256,7 +261,7 @@ theorem stripBlock_elabBlockLive (ctx : Ctx) (b : List Stmt) (after : List Place
   | [] => simp [elabBlockLive, stripBlock]
   | s :: rest =>
     simp only [elabBlockLive, stripBlock, stripBlock_append, stripBlock_elabBlockLive _ rest after]
-    simp [elabStmtLive_snd, stripBlock_elabStmt]
+    split <;> simp [stripBlock, elabStmtLive_snd, stripBlock_elabStmt]
 end
 
 /-- Elaborating a block only inserts drops. -/
@@ -266,7 +271,8 @@ theorem stripBlock_elabBlock (ctx : Ctx) (b : List Stmt) (after : List Place) :
 
 /-- Elaborating a function body only inserts drops. -/
 theorem stripBlock_elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
-    (body : List Stmt) : stripBlock (elabBody prog sl env params body) = stripBlock body := by
+    (body : List Stmt) (entry : List Place) :
+    stripBlock (elabBody prog sl env params body entry) = stripBlock body := by
   simp [elabBody, stripBlock_append, stripBlock_drops, stripBlock_elabBlockLive]
 
 /-- The hidden variable of a temporary is one (`isTempName`). -/
