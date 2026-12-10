@@ -14,7 +14,7 @@ when the Lean changes under it.
 
 #doc (Manual) "Overloads the subset keeps: readable blocks" =>
 
-:::moduleDocs (fingerprint := "18404524520713206980")
+:::moduleDocs (fingerprint := "5060812797666589968")
 :::
 
 Two free functions, or two methods of one struct, may share a name: Mojo
@@ -24,19 +24,20 @@ its name; each declaration then stands under a name of its own (`f`,
 `f$1`, …), and each call of the name names the declaration it runs, as
 the section "Overload resolution" picks it.
 
-:::readable MojoGrimoire.Parse.Declared.memResult MojoGrimoire.Parse.Declared.distinct MojoGrimoire.Parse.pairwiseDistinct (fingerprint := "11867078113299819314")
+:::readable MojoGrimoire.Parse.Declared.memResult MojoGrimoire.Parse.Declared.distinct MojoGrimoire.Parse.pairwiseDistinct (fingerprint := "16280995478119819152")
 *Definition: redefinitions.* Two declarations whose signatures match
 (`Declared.signature`, the section on the declarations of one name) may
 still differ in their results. The result of a declaration is the type of its `out`
 parameter, but an `out self`, named with that parameter's name, or else
-the type of its `-> T`, with no name; a result of `None`, or of a type
-used by value, such as $`\mathsf{Int}`, compares by its type alone, and
-another by its type and its name. Two declarations of one name in one
-scope are distinct when their signatures differ, or when their results
-are of one type, not used by value, under two names, one of which may be
-the result's: `def f() -> S` and `def f(out r: S)` are distinct, and so
-are `def f(out r: S)` and `def f(out q: S)`. Any other two are a
-redefinition, such as `def f(x: Int)` and `def f(mut y: Int)`, or
+the type of its `-> T`, with no name. Two declarations of one name in
+one scope are distinct when their signatures differ, or when both
+results are of types neither `None` nor used by value, such as
+$`\mathsf{Int}`, under two names, one of which may be the result's:
+`def f() -> S` and `def f(out r: S)` are distinct, and so are
+`def f() -> T` and `def f(out r: S)`, and `def f(out r: S)` and
+`def f(out q: T)`. Any other two are a redefinition, such as
+`def f(x: Int)` and `def f(mut y: Int)`, `def f() -> T` and
+`def f() -> S`, `def f(out r: S)` and `def f(out r: T)`,
 `def f() -> Int` and `def f(out r: Int)`, or `def f()` and
 `def f(out r: S)`: Mojo reports "redefinition of function 'f' with
 identical signature", or that it "cannot overload on return type" or on
@@ -80,13 +81,16 @@ program under those names has each declaration of a set renamed, in
 place, so that the order of its declarations is the same.
 :::
 
-:::readable MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.ambiguousOverloads (fingerprint := "5789922366005378502")
+:::readable MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.constantArg MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.ambiguousOverloads (fingerprint := "17041768287296293500")
 *Rule: a call of overloads.* A call of an overloaded name, `f(…)` of a
 free function, `p.m(…)` of a method, its receiver first, or `S.m(…)` of
 a method of the struct `S`, gives of each argument its type, whether it
-is a place that may change, a value or a transfer, a call that returns a
-reference being a place, which may change when what it points into may,
-and, for a list literal with no type of its own, the types it fits. When each argument
+is a place that may change, as one of a variable that may does, and an
+$`\mathsf{Int}` element of any $`\mathsf{Int}`, a value or a
+transfer, a call that returns a reference being a place, which may
+change when what it points into may,
+for a list literal with no type of its own, the types it fits, and
+whether it is a constant (`constantArg`). When each argument
 has a type, the call names the declaration that
 fits best, with its arguments inferred for that declaration's parameters,
 and has its result; when none fits, the call is no matching function, or
@@ -97,8 +101,10 @@ elements, at any depth, but such a literal, has a type
 `[1, nope]` does not. When an argument has no type, as one with an
 error has, the call names the first declaration, and the argument's
 error comes first. An
-argument that is a call, or a method call, is the same for each
-declaration, and is not inferred again for the one chosen.
+argument is inferred once: for the declaration chosen, a list literal
+with no type of its own takes the type of its parameter as it would
+have, had it expected it from the start (`TyEnv.retype`), and any other
+argument but a place stays as it is, since its type expects nothing.
 The overloaded names that a call names ambiguously are outside the
 subset.
 :::

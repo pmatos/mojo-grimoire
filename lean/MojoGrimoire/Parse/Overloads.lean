@@ -15,8 +15,8 @@ rejects, when their parameters, but `out` ones, match in order, in type
 `mut` are one kind, `var` and `deinit` another, and `ref` a third
 (`Declared.signature`), and their results do not tell them apart: a
 result of a type not used by value, from an `out` parameter, tells its
-declaration from one whose result of that type comes from a `-> T`, or
-from an `out` parameter of another name (`Declared.distinct`). Any other
+declaration from one whose result, of such a type too, comes from a
+`-> T`, or from an `out` parameter of another name (`Declared.distinct`). Any other
 pair is an overload.
 
 An overload set is supported when the compiler takes it and the model
@@ -42,7 +42,7 @@ open MojoGrimoire.Core MojoGrimoire.Check
 name whose other parameters match: the type of its `out` parameter, but an
 `out self`, with that parameter's name, or else the type of its result,
 with no name; none when that type is `None` or a type used by value
-(`MojoGrimoire.Check.byValueIn`), whose results compare by type alone. -/
+(`MojoGrimoire.Check.byValueIn`), which no result tells apart. -/
 def Declared.memResult (prog : Program) (d : Declared) : Option (Option Name × Ty) :=
   let (n, t) := match d.decl.params.find? (fun p => p.conv == .out && p.name != "self") with
     | some p => (some p.name, d.ty p.ty)
@@ -51,14 +51,15 @@ def Declared.memResult (prog : Program) (d : Declared) : Option (Option Name × 
 
 /-- Whether the compiler takes the declarations `a` and `b` of one name for
 overloads: their parameters but the `out` ones differ (`signature`), or
-their results are of one type that is not used by value, one from an
-`out` parameter and the other from a result, or from `out` parameters of
-two names (`memResult`). Two results of other types, or of a type used
-by value, or one result where the other has none, are a redefinition. -/
+both results are of types not used by value, under two names, one of
+which may be a result's, which has none (`memResult`): `def f() -> T`
+and `def f(out r: S)` are overloads. Two results of one name, or one of
+a type used by value, or one result where the other has none, are a
+redefinition. -/
 def Declared.distinct (prog : Program) (a b : Declared) : Bool :=
   a.signature != b.signature ||
     match a.memResult prog, b.memResult prog with
-    | some (n, t), some (m, u) => t == u && n != m
+    | some (n, _), some (m, _) => n != m
     | _, _ => false
 
 /-- Whether each two of the declarations `ds` are distinct
@@ -192,6 +193,15 @@ def TyEnv.knownLeavesAll (prog : Program) (env : TyEnv) : List Expr → Bool
   | e :: es => env.knownLeaves prog e && env.knownLeavesAll prog es
 end
 
+/-- Whether the expression `e` is a constant: an `Int` or a `Bool`
+literal, or an operator but `and` and `or` on constants, which a `read`
+parameter takes as it is (`MojoGrimoire.Check.ResArg`). -/
+def constantArg : Expr → Bool
+  | .int _ | .bool _ => true
+  | .unary _ a => constantArg a
+  | .binary op a b => op != .and && op != .or && constantArg a && constantArg b
+  | _ => false
+
 /-- Whether the expression `e` is a call that returns a reference. -/
 def TyEnv.refResult (prog : Program) (env : TyEnv) : Expr → Bool
   | .call f _ => (callSig prog f).toOption.any (·.origin.isSome)
@@ -201,25 +211,37 @@ def TyEnv.refResult (prog : Program) (env : TyEnv) : Expr → Bool
   | _ => false
 
 /-- What a call knows of the argument `e`, of the type `t`: its type, the
-form it is passed with, a call that returns a reference being a place,
-which may change when what it points into may (`TyEnv.mutableAt`), and,
-when it is a list literal with no type of its own, the types it fits
-(`TyEnv.literalFit`; one it is not known to fit, it does not). -/
+form it is passed with, a place that may change being one of a variable
+that may (`TyEnv.freePlace`), or an `Int` element of an `Int` of any
+variable (`TyEnv.intElemPlace`), and a
+call that returns a reference being a place, which may change when what
+it points into may (`TyEnv.mutableAt`); when it is a list literal with
+no type of its own, the types it fits (`TyEnv.literalFit`; one it is not
+known to fit, it does not); and whether it is a constant
+(`constantArg`). -/
 def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : ResArg :=
   let form : ArgForm := match e with
-    | .place p => .place (env.mutableAt prog (.place p))
+    | .place p => .place (env.freePlace p || env.intElemPlace prog p)
     | .transfer _ => .transfer
     | e => if env.refResult prog e then .place (env.mutableAt prog e) else .value
   let litFit := (untypedList e).map fun es u =>
     env.literalFit prog false u (.list .unknown es) == some true
-  ⟨t, form, litFit⟩
+  ⟨t, form, litFit, constantArg e⟩
 
 /-- Of the arguments `args` of a call, with `typed` what inference gave
 each with no type expected, the ones that need no inferring again for a
-parameter: a call or a method call, whose inference expects nothing, so
-that a call nested in the arguments of overloaded calls is inferred once. -/
-def reusedArgs (args : List Expr) (typed : List (Expr × Option Ty)) : List (Option Expr) :=
-  List.zipWith (fun a (e, _) => if a matches .call .. | .method .. then some e else none) args typed
+parameter, each given that parameter: a list literal with no type of its
+own takes the parameter's type (`TyEnv.retype`, `literalArg`); a place,
+which a `mut` or `ref` parameter takes as it is, is inferred again; any
+other is what inference gave it, since its type expects nothing. So a
+call nested in the arguments of overloaded calls is inferred once. -/
+def TyEnv.reusedArgs (prog : Program) (env : TyEnv) (args : List Expr)
+    (typed : List (Expr × Option Ty)) : List (Option (Param → Expr)) :=
+  List.zipWith (fun a (e, _) => match a, e with
+    | .list .unknown _, .list .unknown _ =>
+      some fun prm => literalArg prm (env.retype prog prm.ty e).1
+    | .list .., _ | .place _, _ | .withDrops .., _ | .temp .., _ => none
+    | _, _ => some fun _ => e) args typed
 
 /-- The call of the overloaded name `f` among the declarations `cands`,
 with the typed arguments `args`, a method's receiver first: the call of

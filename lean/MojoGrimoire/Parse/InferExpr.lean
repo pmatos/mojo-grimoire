@@ -156,7 +156,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       let hidden := (env.lookup f).isSome
       let typed := Thunk.mk fun _ => inferList prog env [] args
       match env.overloadCall prog (if hidden then [] else funCandidates prog f) f typed false
-          (inferArgsWith prog env · args (reusedArgs args typed.get)) .call with
+          (inferArgsWith prog env · args (env.reusedArgs prog args typed.get)) .call with
       | some r => r
       | none =>
       let sig := if hidden then none else (callSig prog f).toOption
@@ -175,7 +175,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       | some sd =>
         let typed := Thunk.mk fun _ => inferList prog env [] args
         match env.overloadCall prog (methodCandidates prog (.struct x) m) m typed false
-            (inferArgsWith prog env · args (reusedArgs args typed.get))
+            (inferArgsWith prog env · args (env.reusedArgs prog args typed.get))
             (.call <| methodCallee x ·) with
         | some r => r
         | none =>
@@ -189,7 +189,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       let typed := Thunk.mk fun _ => inferList prog env [] args
       match env.overloadCall prog (pt.elim [] (methodCandidates prog · m)) m
           (Thunk.mk fun _ => (.place p, pt) :: typed.get) true
-          (inferArgsWith prog env · args (reusedArgs args typed.get)) (.method p' ·) with
+          (inferArgsWith prog env · args (env.reusedArgs prog args typed.get)) (.method p' ·) with
       | some r => r
       | none =>
       match sig, declaredMethod prog (pt.bind fun t => (fieldOf prog t m).toOption) "__call__" with
@@ -298,11 +298,11 @@ def inferArgs (prog : Program) (env : TyEnv) : List Param → List Expr → List
   termination_by _ args => (sizeOf args, 3)
 
 /-- `inferArgs`, but each argument that `done` already holds inferred
-(`reusedArgs`) is taken as it is, not inferred again. -/
+(`TyEnv.reusedArgs`) is taken from it, not inferred again. -/
 def inferArgsWith (prog : Program) (env : TyEnv) :
-    List Param → List Expr → List (Option Expr) → List Expr
+    List Param → List Expr → List (Option (Param → Expr)) → List Expr
   | prm :: prms, a :: args, d :: ds =>
-    (match d with | some e => e | none => inferArg prog env prm a) ::
+    (match d with | some r => r prm | none => inferArg prog env prm a) ::
       inferArgsWith prog env prms args ds
   | prms, args, _ => inferArgs prog env prms args
   termination_by _ args _ => (sizeOf args, 5)

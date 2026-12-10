@@ -62,6 +62,23 @@ private def prints (ls : List String) (out : String) : Bool :=
   some (.rejected ⟨"main", .unknownVariable "nope"⟩)
 #guard runLines (pair "k: Bool" "k: List[Int]" ["print(f([1, nope]))"]) ==
   some (.rejected ⟨"main", .unknownVariable "nope"⟩)
+-- An argument's own error comes before the call's no match.
+#guard runLines (["def g(x: Int) -> Int:", "    return x"] ++
+  pair "k: List[Int]" "k: Bool" ["print(f(g(1, 2)))"]) ==
+  some (.rejected ⟨"main", .arityMismatch "g" 1 2⟩)
+-- A constant `Int` fits `read` better than `var`; any other `Int` value
+-- fits both equally well, which is ambiguous.
+#guard prints (pair "x: Int" "var x: Int" ["print(f(3 + 4), f(-3), f(3 * 2 - 1))"]) "1 1 1"
+#guard (pair "x: Int" "var x: Int" ["var a = 5", "print(f(a + 1))"] |> runLines).isNone
+-- An `Int` element of an `Int` may change, whatever its variable, so a
+-- `mut` parameter takes it, and rejects it when its variable may not.
+#guard prints (pair "mut x: Int" "var x: Int" ["var a = 5", "print(f(a[0]))"]) "1"
+#guard match runLines (pair "mut x: Int" "var x: Int" ["print(h(5))"] ++
+    ["def h(a: Int) -> Int:", "    return f(a[0])"]) with
+  | some (.rejected ⟨"h", .immutablePlace _⟩) => true
+  | _ => false
+-- A literal passed to an `Int` mismatches `var` as `read`: it is ambiguous.
+#guard (pair "x: Int" "var x: Int" ["print(f([3]))"] |> runLines).isNone
 -- A literal that fits a list and an array equally well is ambiguous, and
 -- keeps the name outside the subset, until the class of the message is
 -- ruled (#761).

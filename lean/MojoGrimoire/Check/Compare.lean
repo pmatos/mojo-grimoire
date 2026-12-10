@@ -364,11 +364,14 @@ the call is one of the field: its type has no `__call__`, which is
 `missingMethod` once `typing` has typed the call's arguments, since the
 compiler finds the field and types them before it looks up `__call__`
 (#196). A field whose struct type declares `__call__` never reaches it:
-inference makes the call one of the method. -/
+inference makes the call one of the method. A call that no method of
+its name fits is `noMatchingMethod` once `typing` has typed its
+arguments, whose own errors come first (#417). -/
 def calledMethodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) (typing : CheckM Unit) :
     CheckM Signature :=
   match methodSig prog t m n with
   | .ok sig => pure sig
+  | .error err@(.noMatchingMethod _) => rejectAfter typing err
   | .error err => do
     rejectMisfit (lacks prog "__call__" (fieldOf prog t m).toOption) typing
     throw err

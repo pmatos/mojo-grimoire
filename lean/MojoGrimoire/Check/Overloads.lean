@@ -9,17 +9,19 @@ and then the one with the fewest bound parameters; a tie is an ambiguous
 call (#417). Each declaration of the overloaded name is a candidate.
 
 What a call knows of an argument is its type, whether it is a place that
-may change, and, when it is a list literal with no type of its own, the
-types it fits, as the forms of its elements give them: it converts to
+may change, whether it is a constant, and, when it is a list literal with
+no type of its own, the types it fits, as the forms of its elements give them: it converts to
 any list or array type it fits, or to an `Int`, at one implicit
 conversion, and it
-passes to an owned parameter without a convention mismatch and to a
-borrowed one with one. Any other argument fits its own type alone.
+passes to a borrowed parameter with one convention mismatch, and to an
+owned one with none, or one when its type is register-passable. Any other argument fits its own type alone.
 
 A register-passable value, such as an `Int`, passed in memory mismatches
 its convention by one; a value passed to an owned parameter that is not a
 temporary is an implicit copy, which mismatches by two; and a temporary
-passed to a borrowed parameter mismatches by one. Each `ref` parameter
+passed to a borrowed parameter mismatches by one, but a register-passable
+constant, made of literals and operators but `and` and `or`, as `3 + 4`
+is and `a + 1` is not. Each `ref` parameter
 binds an origin of its own, which counts as a parameter for the tie of
 bound parameters, so that `mut` is a better fit than `ref` on a place,
 and `read` a better one than both.
@@ -38,12 +40,14 @@ inductive ArgForm where
   deriving DecidableEq, Repr
 
 /-- What a call knows of an argument before it checks it: its type, how it
-is passed, and, when it is a list literal with no type of its own, which
-types it fits, as the forms of its elements give them. -/
+is passed, when it is a list literal with no type of its own, which
+types it fits, as the forms of its elements give them, and whether it is
+a constant, made of literals and operators but `and` and `or`. -/
 structure ResArg where
   ty : Option Ty
   form : ArgForm
   litFit : Option (Ty → Bool) := none
+  constant : Bool := false
 
 /-- A declaration a call may run, and the name the call names it by, which
 is the internal name of an overloaded declaration (`overloadName`). -/
@@ -90,9 +94,8 @@ def argMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :=
   let value := a.form matches .value | .transfer
   let literal := a.untypedLiteral
   match p.conv with
-  | .read => some (if literal then 1 else if value && !reg then 1 else 0)
-  | .owned | .deinit => some (if literal then 0
-    else (if reg then 1 else 0) + (if lvalue then 2 else 0))
+  | .read => some (if literal then 1 else if value && !(reg && a.constant) then 1 else 0)
+  | .owned | .deinit => some ((if reg then 1 else 0) + (if lvalue then 2 else 0))
   | .ref => some (if literal then 1
     else (if reg then 1 else 0) + (if value then 1 else 0))
   | .mutable => match a.form with

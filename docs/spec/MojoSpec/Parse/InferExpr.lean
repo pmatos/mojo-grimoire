@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Type inference in expressions: readable blocks" =>
 
-:::moduleDocs (fingerprint := "3796274180121156204")
+:::moduleDocs (fingerprint := "9865427757793582018")
 :::
 
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
@@ -118,7 +118,7 @@ one, which keeps its value.
 
 
 
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArgsWith MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "5711011358127429132")
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArgsWith MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (fingerprint := "5031520621238332294")
 *Definition: the types of places and expressions.* A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list or array, or $`\mathsf{Int}` for the element of
@@ -129,8 +129,8 @@ A call or a method call
 has the result of its signature; a call of an overloaded function or
 method, `f(…)`, `p.m(…)` or $`S.m(…)`, names the declaration that fits
 its arguments best and has its result, as the section "Overloads the
-subset keeps" sets out (`TyEnv.overloadCall`); an argument that is a
-call is inferred once, for the choice and for the declaration chosen
+subset keeps" sets out (`TyEnv.overloadCall`); each argument is
+inferred once, for the choice and for the declaration chosen
 (`inferArgsWith`). A call of a struct that cannot be built
 still has the struct's type, so that validation reports why, and `len`
 gives an $`\mathsf{Int}`. Its one argument, when the program declares no

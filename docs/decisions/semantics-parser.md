@@ -192,10 +192,10 @@ fits is "no matching function in call to 'f'", `noMatchingInit`, or "no
 matching method in call to 'm'" for `p.m(…)`, `noMatchingMethod`. Two
 declarations of one name whose parameters, but `out` ones, match are a
 redefinition unless their results tell them apart: a result of a type not
-used by value, from an `out` parameter, differs from one of that type from
-`-> T` or from an `out` parameter of another name, so `def f() -> S` and
-`def f(out r: S)` are overloads, and `def f(out r: Int)` and
-`def f(out q: Int)`, `def f() -> Int` and `def f(out r: Int)`, or
+used by value, from an `out` parameter, differs from one of such a type
+from `-> T` or from an `out` parameter of another name, so `def f() -> T`
+and `def f(out r: S)` are overloads, and `def f(out r: Int)` and
+`def f(out q: Int)`, `def f(out r: S)` and `def f(out r: T)`, or
 `def f()` and `def f(out r: S)` are not.
 
 The excluded constructs, each temporary:
