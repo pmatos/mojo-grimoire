@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "The program's tables: readable blocks" =>
 
-:::moduleDocs (fingerprint := "13596049260593770104")
+:::moduleDocs (fingerprint := "1374743645803664982")
 :::
 
 What validation looks up in a program: its structs and functions, the
@@ -95,7 +95,7 @@ repeats it when it is `@fieldwise_init` and one of its initializers,
 in declaration order, equals it.
 :::
 
-:::readable MojoGrimoire.Check.callSig MojoGrimoire.Check.methodSig (fingerprint := "13754148756326517826")
+:::readable MojoGrimoire.Check.callSig MojoGrimoire.Check.methodSig (fingerprint := "7027915025126597468")
 *Definition: the signature of a call.* $`f(e^*)` constructs the struct
 $`f`, when the program declares one, with the parameters of its `__init__`
 after `self`, or with one `var` parameter per field if it is
@@ -105,7 +105,10 @@ receiver as its first argument. A method callee whose struct lacks the
 method is `missingMethod` for the in-place method of $`p \mathrel{+}= e`
 on a struct that lacks `__iadd__`, and otherwise an unknown attribute of
 the struct's name, as a call written through the struct's name,
-$`S.m(r, \ldots)`, names a method that the struct does not declare. `len` has no signature, since it takes a list or an
+$`S.m(r, \ldots)`, names a method that the struct does not declare. A call
+of an overloaded function that no declaration fits, `f$?`, is no
+matching function, and a call of an overloaded method that none fits,
+`m$?`, is no matching method. `len` has no signature, since it takes a list or an
 array of any type, or an $`\mathsf{Int}`. $`p.m(e^*)` calls a method of the type of $`p`: one of
 a list's methods, or a method of a struct, whose `self` takes $`p`; a
 method of a struct with no parameter at all is rejected. Every type that

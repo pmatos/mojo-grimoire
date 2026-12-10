@@ -1,9 +1,8 @@
 import MojoGrimoire.Check.Env
 
 /-!
-The cycles of fields that a program's structs may not form: a field leads
-to the struct of its element type, and a cycle none of whose fields is
-through a list is rejected (`rejectedCycle`).
+The cycles of fields that a struct cannot hold: which structs the fields
+of a struct lead to, and which cycles of them have no finite layout.
 -/
 
 namespace MojoGrimoire.Check

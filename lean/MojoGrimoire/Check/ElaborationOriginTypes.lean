@@ -63,7 +63,11 @@ theorem call_valid (p : Program) (ok : checkProgram p = .ok ()) (name : Name) (s
         have same : (funSig fd false).params = fd.params := by simp [funSig, h]
         rw [same]
         exact findCallee_valid p ok name fd f
-    | none => cases c : calleeMethod name <;> simp only [callSig,st,f,c] at found <;> cases found
+    | none =>
+      simp only [callSig,st,f] at found
+      split at found
+      · cases found
+      · cases c : calleeMethod name <;> simp only [c] at found <;> cases found
 
 theorem listMethod_origin (t : Ty) (m : Name) (n : Nat) (sig : Signature) (found : listMethod t m n = some sig) : sig.origin = none := by
   unfold listMethod at found
@@ -82,7 +86,9 @@ theorem method_valid (p : Program) (ok : checkProgram p = .ok ()) (t : Ty) (name
         · cases found
         · split at found
           · cases found
-          · cases found; cases ret
+          · split at found
+            · cases found
+            · cases found; cases ret
       | some fd =>
         simp only [methodSig,st,me] at found
         split at found

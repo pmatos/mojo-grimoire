@@ -1,4 +1,3 @@
-import MojoGrimoire.Check.Cycle
 import MojoGrimoire.Check.Elaboration
 import MojoGrimoire.Check.TypePhase
 import MojoGrimoire.Check.EnvCases

@@ -1,5 +1,4 @@
 import MojoGrimoire.Check.Block
-import MojoGrimoire.Check.Cycle
 import MojoGrimoire.Check.Declarations
 import MojoGrimoire.Check.Params
 import MojoGrimoire.Check.Resolve

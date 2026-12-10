@@ -73,7 +73,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
         let _ ← finishGetterLoads prog ps .getters .noneType
         ps.forM (checkPrintLiteralDrops prog)
         pure .noneType
-      | _, _, .missingMethod .. => rejectAfter (typeArgs prog args) err
+      | _, _, .missingMethod .. | _, _, .noMatchingInit .. => rejectAfter (typeArgs prog args) err
       | _, _, _ => throw err
   | .method p m args => do
     checkIndices prog p

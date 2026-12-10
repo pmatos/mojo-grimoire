@@ -198,7 +198,8 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
         pure ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct f, none, false⟩
       else throw (.noInitializer f)
   | none, some fd => pure (funSig fd false)
-  | none, none => match calleeMethod f with
+  | none, none => if isNoMatchName f then throw (.noMatchingInit .unknown) else
+    match calleeMethod f with
     | some (s, m, _) =>
       throw (if inPlaceCallee f then .missingMethod (.struct s) m
         else .unknownAttribute s m)
@@ -266,6 +267,7 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
   | .struct s => do
     let some sd := findStruct prog s | throw (.unknownStruct s)
     let some fd := findMethod sd m | do
+      if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
       if m != "copy" || (fieldTy sd m).isSome then throw (.unknownAttribute s m)
       if copyingOf prog t == .none then throw (.notCopyable t)
       pure (copySig t)
@@ -345,9 +347,9 @@ none may have. -/
 def declarableTy (prog : Program) (t : Ty) : Bool :=
   elemBase t == .noneType || validTy prog t
 
-/-- Whether a place is passed by value: to a `var` or `deinit`
-parameter, or a value used by value (`byValueIn`) to a `read` one, which
-Mojo copies. Any other place is passed by reference. -/
+/-- Whether a place passed to the parameter `prm` is passed by value: to a
+`var` or `deinit` parameter, or a value used by value (`byValueIn`) to a
+`read` one, which Mojo copies. Any other place is passed by reference. -/
 def passedByValue (prog : Program) (prm : Param) : Bool :=
   prm.conv == .owned || prm.conv == .deinit || (prm.conv == .read && byValueIn prog prm.ty)
 

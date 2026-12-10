@@ -1,12 +1,12 @@
 import VersoManual
-import MojoGrimoire.Check.Cycle
+import MojoGrimoire.Check.Cycles
 import MojoSpecSite.ReadableElab
 
 open Verso.Genre Manual
 open MojoSpecSite
 
 /-!
-The readable blocks of the section that renders `MojoGrimoire.Check.Cycle`
+The readable blocks of the section that renders `MojoGrimoire.Check.Cycles`
 (ADR-2026-11-15-2030). Each block explains declarations of that module and
 pins their fingerprint; the build fails when the Lean changes under it.
 -/
@@ -16,9 +16,9 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs (fingerprint := "10358628152094582592")
 :::
 
-The cycles of fields that the structs of a program may not form: a field
-leads to the struct of its element type, and a cycle none of whose fields
-is through a list is rejected.
+A struct cannot hold itself, directly or through arrays, since it would
+have no finite layout. These definitions find the structs that the fields
+of a struct lead to, and the cycles of fields that are rejected.
 
 :::readable MojoGrimoire.Check.throughList (fingerprint := "13152613785686072270")
 *Definition: list edges.* A field of type $`t` holds the struct it reaches
