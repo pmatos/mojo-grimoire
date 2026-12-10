@@ -22,7 +22,9 @@ struct or function named `print`, which hides the standard library's
 (#244). The value of `_ = p^` is the place `p^`, which the compiler
 checks as a transfer but does not move, and `_ = print(…)` is read as
 `print(…)` on a line of its own: the `print` statement, whose value is
-`None`, or a call, whose value is discarded (#250). The condition of an
+`None`, or a call, whose value is discarded (#250). The value of the typed
+discard `_: T = e` is inferred with `T` expected, and its `p^` is the place
+too; it puts no `_` in scope (#401). The condition of an
 `if` or a loop that is an `Int` or a list is tested by its `__bool__`
 (`inferCond`, #187). Each declaration of a set of overloads that the
 model supports stands under a name of its own before inference starts
@@ -78,6 +80,8 @@ mutual
 `result`, and gives the types in scope after it. -/
 def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
     Stmt → Stmt × TyEnv
+  | .decl "_" t init =>
+    (.decl "_" t (init.map fun e => borrowedTransfer (inferExpr prog env t e).1), env)
   | .decl x t init =>
     let init' := init.map fun e => inferExpr prog env t e
     let t' := if t == .unknown then ((init'.bind (·.2)).getD .unknown) else t

@@ -66,8 +66,8 @@ termination_by structural p
 /-- Locating a place of the fragment that is no element reads nothing: a
 variable, or a field of a `read` struct parameter, is only located in its
 cell. -/
-theorem placeRef_read {prog : Program} {vars : List VarState} {env : Env} {m : Machine}
-    {p : Place} {t : Ty} (fuel : Nat) (typed : ScalarTypedAs prog False vars (.place p) t)
+theorem placeRef_read {prog : Program} {strict : Prop} {vars : List VarState} {env : Env} {m : Machine}
+    {p : Place} {t : Ty} (fuel : Nat) (typed : ScalarTypedAs prog strict vars (.place p) t)
     (notElem : ∀ q i, p ≠ .index q i) (frame : ScalarFrame prog m.store vars env) :
     ∃ r, ReadOnly (placeRef prog fuel env p) m r := by
   cases typed with
@@ -139,8 +139,8 @@ theorem RunsStmt.call {prog : Program} {res : Ty} {vars : List VarState} {f : Na
 
 /-- A place on a line of its own that is no element keeps the scope and the
 values of its variables: it is only located. -/
-theorem RunsStmt.exprPlace {prog : Program} {res : Ty} {vars : List VarState} {p : Place} {t : Ty}
-    (typed : ScalarTypedAs prog False vars (.place p) t) (notElem : ∀ q i, p ≠ .index q i) :
+theorem RunsStmt.exprPlace {prog : Program} {strict : Prop} {res : Ty} {vars : List VarState} {p : Place}
+    {t : Ty} (typed : ScalarTypedAs prog strict vars (.place p) t) (notElem : ∀ q i, p ≠ .index q i) :
     RunsStmt prog res vars vars true (.expr (.place p)) := by
   apply RunsStmt.ofExec
   intro fuel env m calls frame
