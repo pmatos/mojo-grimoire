@@ -253,7 +253,7 @@ theorem missingGetter_eq (p : Program) (t : Option Ty) :
   | none => rw [missingGetter_none, missingGetter_none]
   | some t =>
     rw [missingGetter_some, missingGetter_some]
-    simp only [hasMethod_eq, lacks_eq]
+    simp only [hasMethod_eq, lacks_eq, structMisfit_eq]
 
 theorem rejectMissingGetter_eq (p : Program) (t : Option Ty) :
     rejectMissingGetter (elabProgram p) t = rejectMissingGetter p t := by
@@ -277,14 +277,6 @@ theorem throughGetter_eq (p : Program) : (q : Place) → throughGetter (elabProg
   | .var _ => rfl
   | .field q _ | .transferred q => by simp only [throughGetter, throughGetter_eq p q]
   | .index q _ => by simp only [throughGetter, placeTy_eq, hasMethod_eq, throughGetter_eq p q]
-
-theorem structMisfit_eq (p : Program) (t : Ty) (m : Name) :
-    structMisfit (elabProgram p) t m = structMisfit p t m := by
-  cases t with
-  | struct s =>
-    simp only [structMisfit, structMethod_eq]
-    cases (findStruct p s).bind (findMethod · m) <;> rfl
-  | _ => rfl
 
 theorem seqCallMisfit_eq (p : Program) (t : Ty) (m : Name) (args : List Expr) :
     seqCallMisfit (elabProgram p) t m args = seqCallMisfit p t m args := by
