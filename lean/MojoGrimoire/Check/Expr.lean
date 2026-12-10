@@ -46,14 +46,17 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     requireCopyable prog (← readPlace prog p)
   | .call f args => do
     if let .place p :: rest := args then
+      resolveCallee prog f (typePlace prog p)
       typeFirst prog f (typePlace prog p) (rest.attach.map fun ⟨a, _⟩ => (a, typeArg prog a))
+    else resolveCallee prog f
     requireInPlace f args
     rejectCalledVar prog f (typeArgs prog args)
     match callSig prog f with
     | .ok sig =>
       let fit := if (findStruct prog f).isSome then Fit.init (.struct f) else .call
       let locs ← locationArgs prog sig.params args
-      let ks ← callOrder (ownArgs prog args) (arityMisfit fit f sig.params.length args.length) locs
+      let ks ← callOrder (ownArgs prog args)
+        (lateResolution prog f <|> arityMisfit fit f sig.params.length args.length) locs
         (checkArgs prog fit f .call sig.params args sig.params.length args.length)
       finishCall prog asRef late f sig args ks
     | .error err =>
@@ -393,8 +396,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
           && !(prm.ty matches .list _ | .array ..) then
         rejectAfter (typeArgs prog es) (fit.misfit (CheckError.typeMismatch prm.ty t))
       else if !(t matches .list _ | .array ..) || fit matches .init _ then
-        checkExprAs prog false (.list t es) false none
-          ((load matches .call) && prm.conv != .owned && prm.conv != .deinit)
+        checkExprAs prog false (.list t es) false none (load.borrowedBy prm)
       else do
         let u ← literalElem prog .call t es.length
         recheckLocs prog (literalElemLocs es
@@ -407,7 +409,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
   | .transfer p, rest =>
     passTransferArg prog fit callee prm p (requireOwnOrigin prog p) (checkIndices prog p) rest
   | e, rest => passExprArg prog fit callee prm e (checkExprAs prog · e (!(load matches .value)) none
-      ((load matches .call) && prm.conv != .owned && prm.conv != .deinit)) (pure ()) (discard (typeArg prog e)) rest
+      (load.borrowedBy prm)) (pure ()) (discard (typeArg prog e)) rest
   termination_by e => (sizeOf e, 3)
 
 end

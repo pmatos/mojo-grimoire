@@ -237,12 +237,14 @@ theorem mayChange_eq (p : Place) :
 
 theorem missingGetter_none (prog : Program) : missingGetter prog none = none := rfl
 
-/-- The missing getter of a read subscript of type `t`: `missingMethod` of
-`__getitem__` when `t` declares a setter and no getter, and none
-otherwise. -/
+/-- The missing getter of a read subscript of type `t`: the error of the
+setter's resolution, or else `missingMethod` of `__getitem__`, when `t`
+declares a setter and no getter, and none otherwise. -/
 theorem missingGetter_some (prog : Program) (t : Ty) :
     missingGetter prog (some t) =
-      (if hasMethod prog t "__setitem__" then lacks prog "__getitem__" (some t) else none) :=
+      (if hasMethod prog t "__setitem__" then
+        (lacks prog "__getitem__" (some t)).map fun err => (structMisfit prog t "__setitem__").getD err
+      else none) :=
   rfl
 
 /-- The check rejects the error of a read subscript when there is one. -/

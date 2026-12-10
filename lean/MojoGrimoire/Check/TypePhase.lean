@@ -15,56 +15,6 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- The struct whose declaration the parameter `q` resolves at its
-function's place: a list or an array of a struct, under any number of lists
-and arrays, resolves that struct (`containerStruct`). A `mut`, `var` or
-`ref` parameter resolves it only through a list or an array of lists or
-arrays (`nestedContainer`): `mut x: List[Pair]` resolves nothing, and
-`mut x: List[List[Pair]]` resolves `Pair`, as Mojo does (#359). -/
-def paramStruct (q : Param) : Option Name :=
-  match q.conv with
-  | .mutable | .owned | .ref => if nestedContainer q.ty then containerStruct q.ty else none
-  | _ => containerStruct q.ty
-
-/-- Resolves the declaration of the struct that a signature reaches, if
-any, now (`resolveStruct`), as a struct that starts its own resolution. -/
-def resolveReached (prog : Program) (started : List Name) :
-    Option Name → Except Rejection (List Name)
-  | some v => resolveStruct prog (prog.structs.length + 1) [] started v
-  | none => pure started
-
-/-- Resolves the structs whose declarations the parameters `qs` reach, one
-parameter after the other, as Mojo does: each parameter's type must be
-declarable, then its convention is not `deinit`, which only a method's
-`self` may have, then the struct that it reaches (`paramStruct`) is
-resolved now (`resolveReached`), and then its name is not one of the names
-`seen` before it. So `def g(deinit x: Nope)` is an unknown type,
-`def g(x: Int, x: Int, y: Nope)` a duplicate, and both
-`def g(x: List[Pair], deinit y: Int)` and `def g(x: Int, x: List[Pair])`
-are `Pair`'s error. The errors of the signature itself are at `who`. -/
-def resolveParams (prog : Program) (who : Name) (seen started : List Name) :
-    List Param → Except Rejection (List Name)
-  | [] => pure started
-  | q :: qs => do
-    unless validTy prog q.ty do throw ⟨who, typeError prog q.ty⟩
-    if q.conv == .deinit then throw ⟨who, .invalidConvention who⟩
-    let started ← resolveReached prog started (paramStruct q)
-    if seen.contains q.name then throw ⟨who, .duplicate q.name⟩
-    resolveParams prog who (q.name :: seen) started qs
-
-/-- Resolves the structs whose declarations a free function's signature
-reaches, at the function's place among the declarations: each parameter in
-order (`resolveParams`), then the result, which resolves the struct that
-a list or an array of it reaches at any depth (`containerStruct`). A
-parameter or a result of the struct's own type resolves nothing, nor does a
-type in the body (#359). -/
-def resolveSignature (prog : Program) (started : List Name) (fd : FunDecl) :
-    Except Rejection (List Name) := do
-  let started ← resolveParams prog fd.name [] started fd.params
-  unless fd.result == .noneType || validTy prog fd.result do
-    throw ⟨fd.name, typeError prog fd.result⟩
-  resolveReached prog started (containerStruct fd.result)
-
 /-- Checks a program in the type phase, in the compiler's order (#96 part
 6): it is accepted, with the missing returns of its bodies, which the flow
 phase reports, or rejected with the first error found and where it was
