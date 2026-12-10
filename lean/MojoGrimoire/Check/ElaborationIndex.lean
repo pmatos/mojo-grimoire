@@ -131,7 +131,7 @@ theorem index_elabBlockLive (ctx : Ctx) (h : NoIndexCalls ctx.owned) (b : List S
   | s :: rest =>
     simp only [elabBlockLive, indexCallBlock, index_append]
     rw [index_elabBlockLive {ctx with sl := (scopeAfter ctx.prog ctx.sl ctx.env s).1, env := (scopeAfter ctx.prog ctx.sl ctx.env s).2} h rest after]
-    split <;> simp [indexCallBlock, elabStmtLive_snd, index_elabStmt _ h]
+    simp [elabStmtLive_snd, index_elabStmt _ h]
 end
 
 theorem index_elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)

@@ -278,7 +278,7 @@ def elabBlockLive (ctx : Ctx) (b : List Stmt) (after : List Place) : List Place 
     let (sl, env) := scopeAfter ctx.prog ctx.sl ctx.env s
     let tail := elabBlockLive { ctx with sl, env } rest after
     let here := elabStmtLive ctx s tail.1
-    (here.1, (if s matches .decl _ _ none then [s] else here.2) ++ tail.2)
+    (here.1, here.2 ++ tail.2)
 end
 
 /-- Elaborates the statement `s` given the slots live after it. -/

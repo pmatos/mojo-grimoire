@@ -14,11 +14,10 @@ def consume(var r: Res):
     print("consume", r.id)
 
 
-def main():
+def run(x: Int):
     var a = Res(1)
     var b = Res(2)
     var c = Res(3)
-    var x = 3
     if x > 0:
         show(a)
         if x > 1:
@@ -34,3 +33,8 @@ def main():
     else:
         show(c)
     print("end")
+
+
+def main():
+    run(3)
+    run(1)

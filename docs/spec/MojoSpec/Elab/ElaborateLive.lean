@@ -17,16 +17,12 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::
 
 Making destruction explicit finds the slots live before each statement on
-its way back through a block. An `if` takes them from the explicit forms of
-its branches, a loop computes them once for its body and for the block
-around it, and a simple statement takes them from `liveStmt`.
+its way back through a block, as the liveness analysis does.
 
 :::readable MojoGrimoire.Elab.elabStmtLive_fst MojoGrimoire.Elab.elabBlockLive_fst (fingerprint := "11921167960755125473")
 *Theorem: the same liveness.* The slots that the explicit form of a
 statement finds live before it are those that `liveStmt` gives, and those
 that the explicit form of a block finds live on entry are those that
-`liveBlock` gives: the same slots, in the same order. So an `if` that
-takes them from its branches, and a loop that computes them once for its
-body and for the block around it, destroy each value where the liveness
-analysis says it dies.
+`liveBlock` gives: the same slots, in the same order. So the explicit form
+destroys each value where the liveness analysis says it dies.
 :::

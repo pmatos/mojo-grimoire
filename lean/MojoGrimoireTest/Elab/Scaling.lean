@@ -1,9 +1,10 @@
 import MojoGrimoire.Elab.Elaborate
 
 /-!
-Tests of the cost of elaborating deeply nested statements (#304). Each
-nested block is walked once, so the work grows linearly with the depth:
-twice the depth costs about twice the work, not four times. The work is
+Tests of the cost of elaborating deeply nested `if` statements (#304),
+also inside a loop. No `if` walks its branches again to find the slots
+live before it, so the work grows linearly with the depth: twice the depth
+costs about twice the work, not four times. The work is
 counted in heartbeats, the allocations that Lean counts, which do not
 depend on the load of the machine. The bodies are built as syntax, so the
 size of their source, which grows with the square of the depth through its

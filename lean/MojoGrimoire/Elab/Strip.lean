@@ -256,7 +256,7 @@ theorem stripBlock_elabBlockLive (ctx : Ctx) (b : List Stmt) (after : List Place
   | [] => simp [elabBlockLive, stripBlock]
   | s :: rest =>
     simp only [elabBlockLive, stripBlock, stripBlock_append, stripBlock_elabBlockLive _ rest after]
-    split <;> simp [stripBlock, elabStmtLive_snd, stripBlock_elabStmt]
+    simp [elabStmtLive_snd, stripBlock_elabStmt]
 end
 
 /-- Elaborating a block only inserts drops. -/

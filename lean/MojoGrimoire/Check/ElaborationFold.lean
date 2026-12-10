@@ -98,7 +98,7 @@ theorem folds_elabBlockLive (ctx : Ctx) (b : List Stmt) (after : List Place) :
   | [] => simp [elabBlockLive, blockFolds]
   | s :: rest =>
     simp only [elabBlockLive, blockFolds, folds_append, folds_elabBlockLive _ rest after]
-    split <;> simp [blockFolds, elabStmtLive_snd, folds_elabStmt]
+    simp [elabStmtLive_snd, folds_elabStmt]
 end
 
 theorem folds_elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
