@@ -48,10 +48,16 @@ owns live until then, and die then in the order of `owned`. The inner
 `withDrops` makes the call one operand, so that they die after it is read,
 not before it is made. A subscript read late keeps only what its getter's
 reference points into: its getter destroys what else it last uses. The
-`mut` parameters live on, for the caller (`Slots.kept`). -/
+`mut` parameters live on, for the caller (`Slots.kept`). A field of a
+parameter that dies field by field is copied, and the field dies once it
+is read (#842). -/
 def elabReturn (ctx : Ctx) (e : Expr) : Expr :=
   match e, diff (opKeep ctx e) ctx.sl.kept with
-  | .place p, _ => .place (elabPlace ctx p ctx.sl.kept false).1
+  | .place p, _ =>
+    let q := (elabPlace ctx p ctx.sl.kept false).1
+    let dies := if (ctx.sl.fieldwise.lookup (splitPlace p).1).isSome then
+      diff (outerOnly (ctx.owned.filter (ctx.sl.of p).contains)) ctx.sl.kept else []
+    if dies.isEmpty then .place q else .withDrops (.place q) [] [] dies
   | e, keep =>
     let e' := (elabExpr ctx false e (union keep ctx.sl.kept)).out
     if keep.isEmpty then e' else .withDrops (.withDrops e' [] [] []) keep [] []

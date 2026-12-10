@@ -22,10 +22,6 @@ After a signature checks, parameter names are distinct. All managed parameters e
 Entry liveness selects which parameters die before the first statement. The local declarations collected from the function cannot add another destruction of a selected parameter. In the actual initial parameter state, checking this entire preamble succeeds for any body with distinct parameter names, independently of whether that body later checks.
 :::
 
-:::readable MojoGrimoire.Check.EntryPreservation.elabFun_empty_accepts
-For an empty ordinary function, making ownership explicit can turn the empty body into a sequence of strict destructions of owned arguments. For every valid signature without an `out` result, block validation accepts the complete explicit block in the type and flow passes, with arbitrary parameter count and types. The enclosing function check still reports a missing return if the signature requires a result.
-:::
-
 ```pins
 MojoGrimoire.Check.EntryPreservation.Ready 17944387393351417807
 
@@ -53,7 +49,6 @@ MojoGrimoire.Check.EntryPreservation.drops_entry 17543178467615350311
 
 MojoGrimoire.Check.EntryPreservation.entry_accepts 16424005327822033066
 
-MojoGrimoire.Check.EntryPreservation.elabFun_empty_accepts 4695505534609959664
 
 MojoGrimoire.Check.EntryPreservation.ready_map 10184062730952361873
 ```

@@ -26,6 +26,10 @@ Skipping the entry drop of an `out` result keeps the dead constant tests.
 Naming temporaries inserts blank declarations before an expression that still computes the same value. Conditions in nested blocks and in the remaining statements are therefore preserved throughout the temporary-naming pass.
 :::
 
+:::readable MojoGrimoire.Check.folds_insertRead MojoGrimoire.Check.folds_readStmt MojoGrimoire.Check.folds_readBlock MojoGrimoire.Check.folds_ordered
+Moving the drops of the fields of a `deinit` parameter into the order an operation reads them keeps the dead constant tests: a drop tests nothing, and the conditions and nested blocks stay the same.
+:::
+
 :::readable MojoGrimoire.Check.programFolds_elabProgram
 Validation checks constant conditions for precisely the same programs in source form and in explicit form. The proof follows expressions, indexed places, nested branches and loops, functions, initializers, methods and destructors. Generated blank variables and destruction statements add no constant conditions. The equality holds for all programs and covers both folded dead code and disagreements about integer precision.
 :::
@@ -70,4 +74,12 @@ MojoGrimoire.Check.FoldPreservation.folds_tempBlock 15544681188352034152
 MojoGrimoire.Check.programFolds_elabProgram 5032409315274546892
 
 MojoGrimoire.Check.FoldPreservation.folds_dropList 17583858499744915428
+
+MojoGrimoire.Check.folds_insertRead 9402759335565057489
+
+MojoGrimoire.Check.folds_readStmt 8458710481906040815
+
+MojoGrimoire.Check.folds_readBlock 16853728081413759943
+
+MojoGrimoire.Check.folds_ordered 17838274261792391745
 ```
