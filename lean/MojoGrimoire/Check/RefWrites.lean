@@ -15,7 +15,8 @@ variable does, the change invalidates no reference.
 `y` is found initialized in the state that checking `e` leaves. The run
 reads `y` before it evaluates `e` (`MojoGrimoire.Soundness.assignRef_eq`),
 so `y` holds a value on entry wherever checking `e` leaves the variables as
-they were, as it does for the expressions of the fragments of #37.
+they were. That is not proved here: the restated frame (`37-2-frame`) is
+to prove it for the expressions of its fragment.
 
 The restated frame of step 2 of #37 (`37-2-frame`), and then the proof of
 references to `Int` and `Bool` (`RefFunctions`, the feature PR of that
@@ -38,7 +39,7 @@ theorem resolvePlace_refVar {vars : List VarState} {r y : Name} {v : VarState} {
   resolvePlace_alias (p := .var r) found access
 
 /-- A loop whose every step yields the value it is given gives that value. -/
-theorem forIn_yields {α β : Type} (xs : List α) (f : α → β → CheckM (ForInStep β))
+theorem forIn_keep {α β : Type} (xs : List α) (f : α → β → CheckM (ForInStep β))
     (skip : ∀ x ∈ xs, ∀ b, f x b = pure (.yield b)) (b : β) : forIn xs b f = pure b := by
   induction xs generalizing b with
   | nil => rfl
@@ -52,12 +53,12 @@ theorem invalidatedBy_varOrigins (prog : Program) (m : Shape) {s : State} (whole
   have get : (MonadState.get : CheckM State).run s = .ok (s, s) := rfl
   unfold invalidatedBy
   rw [bind_value get]
-  rw [forIn_yields s.vars _ (by
+  rw [forIn_keep s.vars _ (by
     intro v member acc
     cases access : v.access with
     | alias os mu sub tmp =>
       simp only
-      rw [forIn_yields os _ (by
+      rw [forIn_keep os _ (by
         intro o inOs acc'
         obtain ⟨z, rfl⟩ := whole v member os mu sub tmp access o inOs
         simp [shapeOf, invalidates])]
@@ -90,6 +91,21 @@ theorem requireMutable_alias {s : State} {r : Name} {v : VarState} {os : List Pl
   simp only [splitPlace]
   rw [bind_value (lookup_visible r s v found)]
   cases m <;> simp [access, Access.canChange, throughTransfer] <;> rfl
+
+/-- Where the checker validates ownership, an accepted read of a variable
+`r` bound with `ref` to the variable `y` finds `r` still valid and `y`
+initialized. -/
+theorem readAlias_refVar {prog : Program} {s out : State} {r y : Name} {v : VarState} {t : Ty}
+    {m sub tmp : Bool} (read : (readPlace prog (.var r)).run s = .ok (t, out))
+    (found : s.vars.find? (·.name == r) = some v) (access : v.access = .alias [.var y] m sub tmp)
+    (live : s.live = true) (flow : s.phase = .flow) :
+    s.stale.contains r = false ∧ s.interior.contains r = false ∧
+      ∃ w, s.vars.find? (·.name == y) = some w ∧ initialized w.uninit [] = true := by
+  have name : v.name = r := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == r) found)
+  obtain ⟨stale, interior, origins⟩ := readAlias_ok read found access live flow
+  rw [name] at stale interior
+  obtain ⟨w, seen, init⟩ := origins (.var y) (.head _)
+  exact ⟨stale, interior, w, seen, init⟩
 
 /-- The end of an accepted assignment through a variable bound with `ref`
 to the variable `y`: the change is recorded on `y`, and then the reference
@@ -126,12 +142,7 @@ theorem assignRef_end {prog : Program} {c out : State} {r y : Name} {v : VarStat
   obtain ⟨_, st3, setting, ok⟩ := bind_success ok
   cases setting
   cases ok
-  refine ⟨rfl, fun live flow => ?_⟩
-  have name : v.name = r := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == r) found)
-  obtain ⟨stale, interior, origins⟩ := readAlias_ok read found access live flow
-  rw [name] at stale interior
-  obtain ⟨w, seen, init⟩ := origins (.var y) (.head _)
-  exact ⟨stale, interior, w, seen, init⟩
+  exact ⟨rfl, readAlias_refVar read found access⟩
 
 /-- The check of the value `e` of an assignment to the variable `x`, once
 the target is checked: against the type of `x`. -/
@@ -158,9 +169,7 @@ theorem checkAssign_refVar {prog : Program} {s out : State} {r y : Name} {v : Va
           out.stale.contains r = false ∧ s.interior.contains r = false ∧
           ∃ w, out.vars.find? (·.name == y) = some w ∧ initialized w.uninit [] = true)) := by
   rw [checkAssign_eq] at ok
-  have find : (findVar r).run s = .ok (some v, s) := by
-    change Except.ok (s.vars.find? (·.name == r), s) = _
-    rw [found]
+  have find : (findVar r).run s = .ok (some v, s) := by rw [findVar_run, found]
   have get : (MonadState.get : CheckM State).run s = .ok (s, s) := rfl
   have marked : mark.run s = .ok (s.changes.length, s) := rfl
   cases hd : declarationTarget prog r <;>

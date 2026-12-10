@@ -7,10 +7,10 @@ open MojoSpecSite
 
 #doc (Manual) "Writes through a reference variable" =>
 
-:::moduleDocs (fingerprint := "5723841141674131057")
+:::moduleDocs (fingerprint := "11842651570517921208")
 :::
 
-A variable `r` bound with `ref` to a variable `y` may be `y` only. A valid assignment `r = e` needs a reference that may be changed through, records the change on `y`, as a whole, and then reads `r`. So, where ownership is validated, `r` is still valid after the value and `y` is initialized. `y` is found initialized in the state that the value leaves: the value is evaluated after `y` is read, so `y` holds a value before the assignment wherever validating the value leaves the variables as they were. When every reference in scope points into whole variables, as a reference to an `Int` or a `Bool` variable does, the change invalidates no reference.
+A variable `r` bound with `ref` to a variable `y` may be `y` only. A valid assignment `r = e` needs a reference that may be changed through, records the change on `y`, as a whole, and then reads `r`. So, where ownership is validated, `r` is still valid after the value and `y` is initialized. `y` is found initialized in the state that the value leaves. The value is evaluated after `y` is read, so `y` holds a value before the assignment wherever validating the value leaves the variables as they were; that condition is not proved here. When every reference in scope points into whole variables, as a reference to an `Int` or a `Bool` variable does, the change invalidates no reference.
 
 :::readable MojoGrimoire.Check.RefFacts.VarOrigins (fingerprint := "2478389655184488825")
 *Definition: references into whole variables.* The references among the variables in scope point into whole variables when each origin of each of them is a variable.
@@ -20,7 +20,7 @@ A variable `r` bound with `ref` to a variable `y` may be `y` only. A valid assig
 A variable bound with `ref` to the variable `y` may be `y` only.
 :::
 
-:::readable MojoGrimoire.Check.RefFacts.forIn_yields MojoGrimoire.Check.RefFacts.invalidatedBy_varOrigins (fingerprint := "243965085266234146")
+:::readable MojoGrimoire.Check.RefFacts.forIn_keep MojoGrimoire.Check.RefFacts.invalidatedBy_varOrigins (fingerprint := "243965085266234146")
 A loop whose every step keeps the value it is given gives that value. A change invalidates no reference into a whole variable.
 :::
 
@@ -30,6 +30,10 @@ A change of a variable bound with `ref` to the variable `y` is recorded on `y`, 
 
 :::readable MojoGrimoire.Check.RefFacts.requireMutable_alias (fingerprint := "12894035913881390018")
 A variable bound with `ref` may be changed exactly when the reference may be changed through; requiring it changes nothing.
+:::
+
+:::readable MojoGrimoire.Check.RefFacts.readAlias_refVar (fingerprint := "12722443548095285390")
+Where ownership is validated, a valid read of a variable `r` bound with `ref` to the variable `y` finds `r` not invalidated and `y` initialized.
 :::
 
 :::readable MojoGrimoire.Check.RefFacts.assignRef_end (fingerprint := "431636106423646078")

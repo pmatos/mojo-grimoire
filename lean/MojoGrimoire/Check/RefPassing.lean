@@ -8,16 +8,19 @@ reference may be changed through and, where the checker validates
 ownership, when `r` is still valid and `y` is initialized
 (`checkArg_refMut`). `r` is passed as the location `y`, whole
 (`passedPlace_refVar`), so the check of exclusivity compares it with the
-other locations of the call as `y`. A location passed `mut` that it
-accepts clashes with no other (`checkExclusive_apart`), so `two(x, r)`,
-with `r` bound to `x`, is rejected (`checkExclusive_refVar_origin`), as
-any two locations that may both be `x` whole are (`checkExclusive_same`).
-The call then records the change of `r` on `y`
-(`changedArgs_cons_mutable_place`, `changePlace_refVar`).
+other locations of the call as `y`. A location passed `mut` that the check
+accepts clashes with no other (`checkExclusive_apart`), so the check
+rejects the locations of `two(x, r)`, with `r` bound to `x`
+(`checkExclusive_refVar_origin`), as it rejects any two locations that may
+both be `x` whole, one of them passed `mut` (`checkExclusive_same`). A call
+records a change of each place passed `mut`
+(`changedArgs_cons_mutable_place`), and a change of `r` is recorded on `y`
+(`changePlace_refVar`).
 
-The restated frame of step 2 of #37 (`37-2-frame`), and then the proof of
-references to `Int` and `Bool` (`RefFunctions`, the feature PR of that
-step), use these facts. They admit no new program.
+These are facts about the parts of a call. The restated frame of step 2 of
+#37 (`37-2-frame`), and then the proof of references to `Int` and `Bool`
+(`RefFunctions`, the feature PR of that step), compose them over the
+whole call. They admit no new program.
 -/
 
 namespace MojoGrimoire.Check.RefFacts
@@ -43,23 +46,14 @@ theorem checkArg_refMut {prog : Program} {fit : Fit} {callee n : Name} {t : Ty} 
   have same : s3 = s := read_readonly prog (.var r) s s3 ty read
   rw [same] at pass
   obtain ⟨_, s4, fits, req⟩ := bind_success pass
-  have kept : s4 = s := by
-    unfold expectArg at fits
-    split at fits
-    · cases fits; rfl
-    · cases fits
+  have kept : s4 = s := readonly_expect fit t ty s s4 _ fits
   rw [kept, requireMutable_alias fit found access] at req
   cases m with
   | false => cases req
   | true =>
     cases req
     cases ok
-    refine ⟨rfl, rfl, rfl, fun live flow => ?_⟩
-    have name : v.name = r := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == r) found)
-    obtain ⟨stale, interior, origins⟩ := readAlias_ok read found access live flow
-    rw [name] at stale interior
-    obtain ⟨w, seen, init⟩ := origins (.var y) (.head _)
-    exact ⟨stale, interior, w, seen, init⟩
+    exact ⟨rfl, rfl, rfl, readAlias_refVar read found access⟩
 
 /-- A variable is located at its own shape, whole. -/
 theorem placeShape_var (prog : Program) (x : Name) : placeShape prog (.var x) = pure (some (x, [])) := rfl
@@ -73,9 +67,7 @@ theorem passedPlace_refVar (prog : Program) (c : Conv) {s : State} {r y : Name} 
       .ok ({ conv := c, place := .var r, places := [.var y], shapes := [some (y, [])],
              lent := c == .ref && sub }, s) := by
   have get : (MonadState.get : CheckM State).run s = .ok (s, s) := rfl
-  have find : (findVar r).run s = .ok (some v, s) := by
-    change Except.ok (s.vars.find? (·.name == r), s) = _
-    rw [found]
+  have find : (findVar r).run s = .ok (some v, s) := by rw [findVar_run, found]
   rw [passedPlace_eq, bind_value get, resolvePlace_refVar found access]
   simp only [List.mapM_cons, List.mapM_nil, placeShape_var, pure_bind, subscriptsMutable_eq,
     throughTransfer, Bool.false_eq_true, ite_false, mayChange_eq, bind_assoc, splitPlace]
@@ -91,9 +83,7 @@ theorem passedPlace_plainVar (prog : Program) (c : Conv) {s : State} {y : Name} 
       .ok ({ conv := c, place := .var y, places := [.var y], shapes := [some (y, [])],
              lent := c == .ref && w.access.subscriptsMutable }, s) := by
   have get : (MonadState.get : CheckM State).run s = .ok (s, s) := rfl
-  have find : (findVar y).run s = .ok (some w, s) := by
-    change Except.ok (s.vars.find? (·.name == y), s) = _
-    rw [found]
+  have find : (findVar y).run s = .ok (some w, s) := by rw [findVar_run, found]
   rw [passedPlace_eq, bind_value get,
     resolvePlace_plain fun u seen => by
       change s.vars.find? (·.name == y) = some u at seen
@@ -147,31 +137,26 @@ theorem checkExclusive_apart {locs : List PassedLoc} {s out : State}
   exact go pre [] s ok (by simpa using other)
 
 /-- Two locations of one call that may both be the variable `y` whole, the
-first passed `mut` and not lent, are rejected. -/
+first passed `mut`, are rejected. -/
 theorem checkExclusive_same {locs : List PassedLoc} {s out : State}
     (ok : (checkExclusive locs).run s = .ok ((), out)) {pre post : List PassedLoc} {l o : PassedLoc}
     (split : locs = pre ++ l :: post) (other : o ∈ pre ++ post) (mutable : l.conv = .mutable)
-    (lent : l.lent = false) {a b : Place} {y : Name} (inL : (a, some (y, [])) ∈ l.located)
+    {a b : Place} {y : Name} (inL : (a, some (y, [])) ∈ l.located)
     (inO : (b, some (y, [])) ∈ o.located) : False := by
   have apart := checkExclusive_apart ok split other mutable _ inL _ inO
-  simp [lent, clashes, shapesOverlap] at apart
+  simp [clashes, shapesOverlap, listOf] at apart
 
 /-- A variable `r` bound with `ref` to the variable `y`, passed `mut`, may
 not be passed beside `y` itself, by any convention that passes `y` as a
-location: both are located at `y`, whole. -/
-theorem checkExclusive_refVar_origin (prog : Program) (c : Conv) {s s' out : State} {r y : Name}
-    {v w : VarState} {m sub tmp : Bool} (found : s.vars.find? (·.name == r) = some v)
-    (access : v.access = .alias [.var y] m sub tmp) (foundY : s.vars.find? (·.name == y) = some w)
-    (plain : ¬ w.access matches .alias ..) {lr ly : PassedLoc} {pre post : List PassedLoc}
-    (passR : (passedPlace prog .mutable (.var r)).run s = .ok (lr, s))
-    (passY : (passedPlace prog c (.var y)).run s = .ok (ly, s)) (other : ly ∈ pre ++ post) :
-    (checkExclusive (pre ++ lr :: post)).run s' ≠ .ok ((), out) := by
-  intro ok
-  rw [passedPlace_refVar prog .mutable found access] at passR
-  rw [passedPlace_plainVar prog c foundY plain] at passY
-  cases passR
-  cases passY
-  exact checkExclusive_same ok rfl other rfl rfl (a := .var y) (y := y) (b := .var y)
+location: both are located at `y`, whole (`passedPlace_refVar`,
+`passedPlace_plainVar`). -/
+theorem checkExclusive_refVar_origin {s out : State} {r y : Name} {c : Conv} {sub lent : Bool}
+    {pre post : List PassedLoc}
+    (other : { conv := c, place := .var y, places := [.var y], shapes := [some (y, [])], lent } ∈ pre ++ post) :
+    (checkExclusive (pre ++
+      { conv := .mutable, place := .var r, places := [.var y], shapes := [some (y, [])], lent := Conv.mutable == Conv.ref && sub } ::
+        post)).run s ≠ .ok ((), out) :=
+  fun ok => checkExclusive_same ok rfl other rfl (a := .var y) (y := y) (b := .var y)
     (by simp [PassedLoc.located]) (by simp [PassedLoc.located])
 
 end MojoGrimoire.Check.RefFacts

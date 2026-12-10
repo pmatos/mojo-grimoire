@@ -4,13 +4,14 @@ import MojoGrimoire.Check.RefPassing
 
 /-!
 Writes through a reference to an `Int` or a `Bool` variable, and the
-reference passed `mut`. The examples feed the facts of
-`MojoGrimoire.Check.RefWrites` and `MojoGrimoire.Check.RefPassing` the
-state that `var x: Int = 0` and `ref r = x` leave, so that their premises
-are met. The programs pin what the checker accepts and rejects. Their
-outputs and rejections are the reference compiler's (1.3.0.dev2026111905).
-`MojoGrimoireTest.Soundness.RefScalars` already pins `r = 5` on a variable
-with no value, `r = r + 2` and `bump(r)`.
+reference passed `mut`. The examples feed `resolvePlace_refVar`,
+`changePlace_refVar`, `passedPlace_refVar`, `passedPlace_plainVar`,
+`locationArgs_mutVar` and `checkExclusive_refVar_origin` the state that
+`var x: Int = 1` and `ref r = x` leave, so that their premises are met. The
+programs pin what the checker accepts and rejects. Their outputs and
+rejections are the reference compiler's (1.3.0.dev2026111905). A program
+rejected for a use with no value ends at that use, so that no later use
+could be the one rejected.
 -/
 
 namespace MojoGrimoireTest.Check.RefWrites
@@ -24,7 +25,7 @@ private def xVar : VarState := ⟨"x", .int, .owned, [], [], [[]], [], []⟩
 /-- The variable `r`, bound with `ref` to `x`, which may be changed through. -/
 private def rVar : VarState := ⟨"r", .int, .alias [.var "x"] true false false, [], [], [], [], []⟩
 
-/-- The state after `var x: Int = 0` and `ref r = x`. -/
+/-- The state after `var x: Int = 1` and `ref r = x`. -/
 private def bound : State := { vars := [rVar, xVar], live := true, stale := [], changes := [] }
 
 private theorem boundOrigins : VarOrigins bound.vars := by
@@ -70,10 +71,8 @@ example (prog : Program) :
   rfl
 
 /-- Its exclusivity check rejects them. -/
-example (prog : Program) (s out : State) : (checkExclusive [xPassed, rPassed]).run s ≠ .ok ((), out) :=
-  checkExclusive_refVar_origin prog .mutable (s := bound) (pre := [_]) (post := []) rfl rfl rfl
-    (by simp [xVar]) (passedPlace_refVar prog .mutable rfl rfl)
-    (passedPlace_plainVar prog .mutable rfl (by simp [xVar])) (List.mem_singleton.mpr rfl)
+example (s out : State) : (checkExclusive [xPassed, rPassed]).run s ≠ .ok ((), out) :=
+  checkExclusive_refVar_origin (pre := [_]) (post := []) (sub := false) (List.mem_singleton.mpr rfl)
 
 /-- The outcome of checking and running the source. -/
 private def outcome (source : String) : Option Outcome :=
@@ -162,22 +161,28 @@ private def mutParam : String :=
 
 #guard outcome mutParam == some (.finished ["6", "6"])
 
-/-- A write through a reference to a `Bool` with no value is rejected. -/
+/-- A write through a reference to an `Int` with no value is rejected. -/
+private def intUninitialized : String :=
+  "def main():\n    var x: Int\n    ref r = x\n    r = 5\n"
+
+#guard rejection intUninitialized matches some (.uninitializedUse ..)
+
+/-- So is one to a `Bool`. -/
 private def boolUninitialized : String :=
-  "def main():\n    var b: Bool\n    ref c = b\n    c = True\n    print(b)\n"
+  "def main():\n    var b: Bool\n    ref c = b\n    c = True\n"
 
 #guard rejection boolUninitialized matches some (.uninitializedUse ..)
 
 /-- So is a reference to a variable with no value passed `mut`. -/
 private def passUninitialized : String :=
-  bumps ++ "def main():\n    var x: Int\n    ref r = x\n    bump(r)\n    print(x)\n"
+  bumps ++ "def main():\n    var x: Int\n    ref r = x\n    bump(r)\n"
 
 #guard rejection passUninitialized matches some (.uninitializedUse ..)
 
 /-- The value of the write may not give the variable its first value. -/
 private def valueInitializes : String :=
   "def set(mut n: Int) -> Int:\n    n = 7\n    return 1\n\n\n" ++
-  "def main():\n    var x: Int\n    ref r = x\n    r = set(x)\n    print(x, r)\n"
+  "def main():\n    var x: Int\n    ref r = x\n    r = set(x)\n"
 
 #guard rejection valueInitializes matches some (.uninitializedUse ..)
 
