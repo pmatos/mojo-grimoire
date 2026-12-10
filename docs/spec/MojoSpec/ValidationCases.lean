@@ -1,6 +1,7 @@
 import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Check.EnvCases
+import MojoSpec.Check.ProgramCases
 import MojoSpec.Check.PlaceCases
 import MojoSpec.Check.ArgCases
 import MojoSpec.Check.StmtCases
@@ -46,6 +47,8 @@ The soundness of each fragment rests on these cases.
 
 
 {includeReadable "." MojoGrimoire.Check.EnvCases "The tables of a program, case by case" MojoSpec.Check.EnvCases (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ProgramCases "A program's checks, case by case" MojoSpec.Check.ProgramCases (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.PlaceCases "Places, case by case" MojoSpec.Check.PlaceCases (level := 1)}
 

@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.ElaborationSignatureValidity
 import MojoGrimoire.Check.ElaborationReceiverAccepted
 import MojoGrimoire.Check.ElaborationEntry
+import MojoGrimoire.Check.ProgramCases
 import MojoGrimoire.Soundness.Statement
 
 /-!
@@ -136,7 +137,7 @@ theorem checkTypes_fun {prog : Program} {missing : List Rejection}
     (h : checkTypes prog false = .ok missing) {i : Nat} {fd : FunDecl} (found : prog.funs[i]? = some fd) :
     ∃ r ev, checkFun prog false .type .ends fd = .ok (r, ev) ∧
       (∀ e, r = some e → ⟨fd.name, e⟩ ∈ missing) ∧ (fd.name = "main" → fd.params = []) := by
-  unfold checkTypes at h
+  rw [checkTypes_eq] at h
   cases hd : Except.mapError (fun x => (⟨"", x⟩ : Rejection)) (checkDistinct (prog.structs.map (·.name))) with
   | error e => simp [hd, bind, Except.bind] at h
   | ok u =>
@@ -183,13 +184,8 @@ theorem checkTypes_fun {prog : Program} {missing : List Rejection}
                 | error e => simp [hs] at hr
                 | ok st' =>
                   simp only [hs] at hr
-                  cases hm : Except.mapError (fun x => (⟨sd.name, x⟩ : Rejection))
-                    (checkDistinct (sd.methods.map (·.name))) with
-                  | error e => simp [hm] at hr
-                  | ok _ =>
-                    simp only [hm] at hr
-                    cases hr
-                    exact ⟨_, rfl, List.Subset.refl _, fun _ _ eq => nomatch eq⟩
+                  cases hr
+                  exact ⟨_, rfl, List.Subset.refl _, fun _ _ eq => nomatch eq⟩
               · cases hr
                 exact ⟨_, rfl, List.Subset.refl _, fun _ _ eq => nomatch eq⟩
             | func j =>

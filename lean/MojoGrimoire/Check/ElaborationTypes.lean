@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.ElaborationBodies
+import MojoGrimoire.Check.ProgramCases
 import MojoGrimoire.Check.TypePhase
 
 /-!
@@ -89,18 +90,26 @@ theorem struct_carries (p : Program) (strict : Bool) (sim : Bodies p strict Type
   have fields : (elabStruct p sd).fields = sd.fields := rfl
   have copying : (elabStruct p sd).copying = sd.copying := rfl
   have init : (elabStruct p sd).init.isNone = sd.init.isNone := by simp [elabStruct]
-  simp only [checkStruct,n,fields,copying,init,checkCopying_eq,rejectedCycle_eq]
+  simp only [checkStruct_eq,orderedMembers_eq,repeatedBefore_eq,n,fields,copying,init,
+    checkCopying_eq,rejectedCycle_eq]
   apply seq (f := id) _ (fun _ => same _)
   apply loop
   intro m _ missing
   rw [step_id]
-  let finish (out : List Rejection) : Except Rejection (ForInStep (List Rejection)) := do
-    if m == .init then
-      (checkCopying p sd (sd.copying == .implicit)).mapError (⟨sd.name, ·⟩)
-    return .yield out
-  have paired := sameMember _ _ (member_sim p strict sim i sd hs m) missing finish
-  cases head : memberCheck p strict sd m <;> cases lowered : memberCheck (elabProgram p) strict (elabStruct p sd) m
-  all_goals rw [head, lowered] at paired; exact paired
+  cases dup : repeatedBefore sd (orderedMembers sd ms) m with
+  | some name =>
+    simp only [Except.bind, bind, pure, Except.pure]
+    intro v ok
+    cases ok
+  | none =>
+    simp only [Except.bind, bind, pure, Except.pure]
+    let finish (out : List Rejection) : Except Rejection (ForInStep (List Rejection)) := do
+      if m == .init then
+        (checkCopying p sd (sd.copying == .implicit)).mapError (⟨sd.name, ·⟩)
+      return .yield out
+    have paired := sameMember _ _ (member_sim p strict sim i sd hs m) missing finish
+    cases head : memberCheck p strict sd m <;> cases lowered : memberCheck (elabProgram p) strict (elabStruct p sd) m
+    all_goals rw [head, lowered] at paired; exact paired
 
 abbrev Sim {ε α β : Type} (r : α → β → Prop) (s : Except ε α) (t : Except ε β) : Prop :=
   ∀ a, s = .ok a → ∃ b, t = .ok b ∧ r a b
@@ -173,8 +182,7 @@ theorem types_carry (p : Program) (strict : Bool) (sim : Bodies p strict TypeRes
   have params fd : (elabFun p fd).params = fd.params := rfl
   have result fd : (elabFun p fd).result = fd.result := rfl
   have nameStruct sd : (elabStruct p sd).name = sd.name := rfl
-  have methods sd : (elabStruct p sd).methods.map (·.name) = sd.methods.map (·.name) := by simp [elabStruct,elabFun]
-  simp only [checkTypes,names,findFun_eq,Option.isSome_map,declOrder_eq]
+  simp only [checkTypes_eq,names,findFun_eq,Option.isSome_map,declOrder_eq]
   apply seq (same _); intro
   cases dupe : (p.structs.map (·.name)).find? (fun n => (findFun p n).isSome) with
   | some n => intro u h; cases h
@@ -215,9 +223,8 @@ theorem types_carry (p : Program) (strict : Bool) (sim : Bodies p strict TypeRes
             simp only [ss,List.getElem?_map,lookup,Option.map_none]
             exact sim_pure ⟨rfl,original⟩
           | some sd =>
-            simp only [ss,List.getElem?_map,lookup,Option.map_some,nameStruct,methods,List.length_map,resolveStruct_eq,lowerAcc]
+            simp only [ss,List.getElem?_map,lookup,Option.map_some,nameStruct,List.length_map,resolveStruct_eq,lowerAcc]
             apply sim_carry (same _); intro started
-            apply sim_carry (same _); intro
             apply sim_pure
             refine ⟨rfl, ?_⟩
             intro entry membership
