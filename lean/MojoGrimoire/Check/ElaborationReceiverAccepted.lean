@@ -54,18 +54,20 @@ theorem resolve_grows (p : Program) (fuel : Nat) : ∀ stack started s out,
       split at run
       · cases run; rename_i none; exact ⟨inv, List.Subset.refl _, fun h => by simp [none] at h⟩
       · rename_i sd found
+        cases triv : checkTrivialDestructor sd with
+        | error e => simp [triv, Except.mapError, bind, Except.bind] at run
+        | ok _ =>
         cases fields : checkFieldDecls p sd with
-        | error e => simp [fields, Except.mapError, bind, Except.bind] at run
+        | error e => simp [triv, fields, Except.mapError, bind, Except.bind] at run
         | ok u =>
           by_cases del : (sd.methods.filter (·.name == "__del__")).length > 1
-          · simp only [fields, ite_eq_left del] at run
-            simp [throw, throwThe, MonadExceptOf.throw, Except.bind, bind] at run
-            cases run
-          · simp only [fields, ite_eq_right del] at run
+          · simp only [triv, fields, ite_eq_left del] at run
+            simp [throw, throwThe, MonadExceptOf.throw, Except.mapError, Except.bind, bind] at run
+          · simp only [triv, fields, ite_eq_right del] at run
             cases inits : checkInitDecls p sd with
             | error e => simp [inits, Except.mapError, bind, Except.bind] at run
             | ok v =>
-              cases rep : repeatedFieldwise sd with
+              cases rep : (repeatedFieldwise sd && !trivialMisfit p sd) with
               | true => simp [inits, rep, Except.mapError, bind, Except.bind, throw, throwThe, MonadExceptOf.throw] at run
               | false =>
                 simp only [inits, rep, Except.mapError, bind, Except.bind, Bool.false_eq_true, ite_false] at run
@@ -73,13 +75,14 @@ theorem resolve_grows (p : Program) (fuel : Nat) : ∀ stack started s out,
                 | error e =>
                   simp only [copy] at run
                   generalize loop : (forIn sd.fields (s :: started) _ : Except Rejection (List Name)) = loop0 at run
-                  cases loop0 <;> simp_all
+                  cases loop0 <;> (cases misfit : trivialMisfit p sd <;> simp [misfit, throw, throwThe, MonadExceptOf.throw] at run)
                 | ok w =>
                   simp only [copy] at run
                   generalize loop : (forIn sd.fields (s :: started) _ : Except Rejection (List Name)) = loop0 at run
                   cases loop0 with
                   | error err => simp_all
                   | ok final =>
+                    cases misfit : trivialMisfit p sd <;> simp [misfit, throw, throwThe, MonadExceptOf.throw] at run
                     cases run
                     let P : List Name → Prop := fun b => Resolved p b ∧ s :: started ⊆ b
                     have start : P (s :: started) := by
@@ -308,7 +311,7 @@ theorem accepted_struct {p : Program} (ok : checkProgram p = .ok ()) (i : Nat) (
   cases found'
   refine ⟨found, ?_⟩
   cases d : checkDistinct (sd.fields.map (·.1)) with
-  | error e => simp [checkFieldDecls, d, bind, Except.bind] at fields
+  | error e => simp [checkFieldDecls, checkFieldNames, d, bind, Except.bind] at fields
   | ok v => exact EntryPreservation.distinct_of_check _ d
 
 end MojoGrimoire.Check.ReceiverPreservation

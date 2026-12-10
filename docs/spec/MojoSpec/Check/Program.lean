@@ -27,7 +27,9 @@ those it declares, no struct lies on a cycle of fields none of which is
 through a list, every function and method has parameters of the conventions its
 kind allows, every operator method that inference calls takes as many
 operands as its operator, every body is accepted, every field of a struct that declares `Copyable`
-or `ImplicitlyCopyable` can be copied so, and it has a `main` that takes
+or `ImplicitlyCopyable` can be copied so, every struct that declares
+`TrivialRegisterPassable` has register-passable fields and no destructor,
+and it has a `main` that takes
 nothing and returns nothing. Validation checks all of it in the type
 phase, then checks every body in the flow phase, in Mojo's
 order, and a rejection names the first error found, and where.
@@ -88,15 +90,20 @@ Each is checked in the phase it is given.
 :::readable MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it, or a
-free function's signature before it, reaches it. Its fields, its
-destructor's shape and its repeated initializers are checked first
+free function's signature before it, reaches it. Once its fields have
+distinct names and no method has a field's name (`checkFieldNames`), a
+`TrivialRegisterPassable` struct with a destructor breaks its trait,
+`traitConformance` (`checkTrivialDestructor`). Then its fields, its
+destructor's shape and its repeated initializers are checked
 (`checkFieldDecls`), then that it declares no destructor `__del__` twice,
 `duplicate`, then the signature and shape of each of its initializers, in
 the order they are declared (`checkInitDecls`).
 Then no initializer of a
 `@fieldwise_init` struct repeats the one it synthesizes
 (`repeatedFieldwise`), `duplicate`, as Mojo reports "'S' has an
-explicitly declared fieldwise initializer" here. Then, field by field, a field that is a
+explicitly declared fieldwise initializer" here, unless the struct is a
+`TrivialRegisterPassable` one with a field that is not register-passable
+(`trivialMisfit`), for which Mojo synthesizes no initializer. Then, field by field, a field that is a
 list or an array of a struct, at any depth, resolves that struct now if
 it is not resolved yet. A struct that declares no destructor,
 `__deinit__` or its older name `__del__`, gets one synthesized,
@@ -106,7 +113,9 @@ there, `recursiveStruct`, when it lies on a cycle with no field through a
 list; the others are accepted, which Appendix A lists as a divergence. A struct that declares either
 goes on only through a field of lists or arrays of lists or
 arrays, and is never rejected so. A field of a struct type leads nowhere.
-Lastly, a struct whose values a trait makes copyable, explicitly or
+Then a `TrivialRegisterPassable` struct with a field that is not
+register-passable breaks its trait, `traitConformance`, after the structs
+its fields resolve. Lastly, a struct whose values a trait makes copyable, explicitly or
 implicitly, has the method `copy`, so a field named `copy` redefines it,
 `duplicate` (`checkCopyField`); Mojo reports it here too, at the end of
 the declaration, before the struct's other methods and every body.
@@ -183,7 +192,7 @@ MojoGrimoire.Check.containerStruct 13179957797239373147
 
 MojoGrimoire.Check.nestedContainer 8189343124578578157
 
-MojoGrimoire.Check.resolveStruct 5238675068643753418
+MojoGrimoire.Check.resolveStruct 4148938835435006380
 
 MojoGrimoire.Check.memberCheck 5169084219601024924
 
@@ -195,7 +204,7 @@ MojoGrimoire.Check.located 3041557527262072667
 
 MojoGrimoire.Check.declBodies 10016240619378074796
 
-MojoGrimoire.Check.checkFlow 3758392472820111538
+MojoGrimoire.Check.checkFlow 15460152593068672569
 
 MojoGrimoire.Check.memberName 16227513644646732290
 
