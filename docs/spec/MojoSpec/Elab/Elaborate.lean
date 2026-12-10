@@ -212,7 +212,8 @@ whose last use was the test.
 
 :::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.outResult MojoGrimoire.Elab.outResult_nil MojoGrimoire.Elab.skipEntry MojoGrimoire.Elab.elabFun
 *Definition: function bodies.* A function owns its `var` and `mut`
-parameters and its local variables whose values are dropped, and the
+parameters, the fields of its `deinit` parameters (`ownedSlots`), and its
+local variables whose values are dropped, and the
 `out` parameter that is its result, with the assigned parts of these: a
 field that the body replaces dies at its own last use, before the variable
 it belongs to. A `mut`
@@ -235,7 +236,9 @@ kept slots live at its end. Each block tracks the references in its own scope. T
 its temporary is made, so a temporary dies with the values that die
 where it does, as the one declared last, or, when it dies at the
 call in whose arguments it is made, with that call's temporaries, the
-last made first (`Elaborated.opAt`).
+last made first (`Elaborated.opAt`). A `deinit` parameter dies field by
+field, as the `self` of a destructor does, and its fields that die at one
+operation die in the order it reads them (`readBlock`).
 :::
 
 :::readable MojoGrimoire.Elab.elabDeinit
@@ -291,9 +294,9 @@ MojoGrimoire.Elab.outResult_nil 474485785732775423
 
 MojoGrimoire.Elab.skipEntry 8317558006584587012
 
-MojoGrimoire.Elab.elabFun 2230160129817560608
+MojoGrimoire.Elab.elabFun 16721910249102262643
 
-MojoGrimoire.Elab.elabDeinit 4201230633365754194
+MojoGrimoire.Elab.elabDeinit 4536404030387450771
 
 MojoGrimoire.Elab.elabStruct 16292006726367650633
 

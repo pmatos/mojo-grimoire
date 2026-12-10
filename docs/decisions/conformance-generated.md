@@ -87,8 +87,9 @@ otherwise adds a few statements to the end of `main`, or a declaration of
 its own when the program has none that fits, so that every class is
 reached from every program. Every build checks the mutations of 40
 programs, each read back from its text and rejected with its class, and
-`scripts/test_conformance.py` checks that every class of the patterns has
-a mutation.
+`scripts/test_conformance.py` checks that the classes of the mutations are
+those of the patterns, each once, and that the Lean test's count of the
+mutations is the number of classes (#868).
 
 ## Variants
 

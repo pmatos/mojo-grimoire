@@ -109,6 +109,13 @@ The overloaded names that a call names ambiguously are outside the
 subset.
 :::
 
+:::readable MojoGrimoire.Parse.listSubscript
+*Definition: a list's getter called by name.* A call `p.__getitem__(i)` of
+the getter of a list with one argument is the subscript `p[i]`, and is
+checked and runs as the subscript does. With any other number of
+arguments, the call fits none of the getter's overloads.
+:::
+
 ```pins
 MojoGrimoire.Parse.Declared.memResult 14917122435060763740
 
@@ -153,4 +160,6 @@ MojoGrimoire.Parse.TyEnv.reusedArgs 12640975638112933747
 MojoGrimoire.Parse.TyEnv.overloadCall 11785192162617441523
 
 MojoGrimoire.Parse.ambiguousOverloads 11090300309272897263
+
+MojoGrimoire.Parse.listSubscript 3202002391719809675
 ```

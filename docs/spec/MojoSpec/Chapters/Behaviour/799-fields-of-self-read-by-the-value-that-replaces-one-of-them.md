@@ -7,5 +7,6 @@
 
 The compiler destroys the two fields in the order the call reads them,
 `self.b.r` and then `self.a`: `pick 2 1`, `drop res 2`, `drop res 1`. The
-specification destroys `self.a` first
+specification destroys `self.a` first. A `deinit self` parameter of
+another method shows the same difference
 ([#799](https://github.com/pmatos/mojo-grimoire/issues/799)).

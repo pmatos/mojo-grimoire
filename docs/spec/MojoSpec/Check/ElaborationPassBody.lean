@@ -27,7 +27,7 @@ An ordinary body starts with its parameters in scope and control at entry. If it
 :::
 
 :::readable MojoGrimoire.Check.PassBodyPreservation.pass_normal MojoGrimoire.Check.PassBodyPreservation.explicit_normal MojoGrimoire.Check.PassBodyPreservation.pass_body_eq
-For any number of `pass` statements, an ordinary function with a value result has exactly the same type and ownership verdict in the explicit program as in the source program. Owned managed arguments end before the first statement. Mutable and borrowed arguments survive for the caller. A required return is still reported missing.
+For any number of `pass` statements, an ordinary function with a value result has exactly the same type and ownership verdict in the explicit program as in the source program. Owned managed arguments, and the fields of `deinit` arguments whose values are dropped, end before the first statement. Mutable and borrowed arguments survive for the caller. A required return is still reported missing.
 :::
 
 :::readable MojoGrimoire.Check.PassBodyPreservation.methodSignature_noOrigin
@@ -61,7 +61,7 @@ MojoGrimoire.Check.PassBodyPreservation.normal_verdict 4438759861778655752
 
 MojoGrimoire.Check.PassBodyPreservation.pass_normal 11675513839152785540
 
-MojoGrimoire.Check.PassBodyPreservation.explicit_normal 15567227938841870645
+MojoGrimoire.Check.PassBodyPreservation.explicit_normal 244479674938545719
 
 MojoGrimoire.Check.PassBodyPreservation.pass_body_eq 13370942886701607333
 

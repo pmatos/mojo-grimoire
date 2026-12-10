@@ -317,9 +317,9 @@ theorem elabReturn_field (ctx : Ctx) {P : List (Name × Ty)} (owned : ctx.owned 
   match e with
   | .place p =>
     rcases opArg_place ha with ⟨x, steps, path⟩ | ⟨x, i, rfl, hi⟩
-    · simp [elabReturn, elabPlace_fields ctx _ false path]
+    · simp [elabReturn, elabPlace_fields ctx _ false path, owned, diff, outerOnly]
     · have hIndex := opArg_of_expr hi
-      simp [elabReturn, elabPlace_index ctx owned (p := .var x) (by intro; rfl) (opArg_noTemps hIndex)
+      simp [elabReturn, owned, diff, outerOnly, elabPlace_index ctx owned (p := .var x) (by intro; rfl) (opArg_noTemps hIndex)
         (fun a => elabExpr_field { ctx with owned := [], indexOwned := true } rfl true i a hIndex)]
   | .int _ | .bool _ | .call .. | .unary .. | .binary .. =>
     simp [elabReturn, opKeep, directOf, locOperand, owned, diff, (opArg_not_late ha).2,

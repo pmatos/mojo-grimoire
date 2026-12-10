@@ -161,14 +161,64 @@ theorem folds_skipEntry (r : Name) (b : List Stmt) : blockFolds (skipEntry r b) 
       | transferred q => rfl
     | _ => rfl
 
+theorem folds_insertRead (xs : List Name) (ops : List Place) (s : Stmt) (hs : (dropOf s).isSome)
+    (l : List Stmt) : blockFolds (insertRead xs ops dropOf s l) = blockFolds (s :: l) := by
+  have quiet : Stmt.folds s = false := by
+    unfold dropOf at hs; split at hs <;> first | rfl | cases hs
+  induction l with
+  | nil => rfl
+  | cons b bs ih =>
+    unfold insertRead
+    split
+    · simp only [blockFolds, ih, quiet, Bool.false_or]
+    · rfl
+
+mutual
+theorem folds_readStmt (xs : Reads) (s : Stmt) : Stmt.folds (readStmt xs s) = Stmt.folds s := by
+  match s with
+  | .ifElse c a b =>
+    simp [readStmt, Stmt.folds, condFolds, folding_of_strip_eq (stripExpr_readExpr xs c),
+      folds_readBlock xs [] a, folds_readBlock xs [] b]
+  | .whileLoop c b =>
+    simp [readStmt, Stmt.folds, condFolds, folding_of_strip_eq (stripExpr_readExpr xs c), folds_readBlock xs [] b]
+  | .decl x t (some e) | .refDecl x e | .expr e | .discard e | .ret (some e) =>
+    simp [readStmt, Stmt.folds, folding_of_strip_eq (stripExpr_readExpr xs e)]
+  | .decl _ _ none | .ret none => rfl
+  | .assign p e =>
+    simp [readStmt, Stmt.folds, folding_of_strip_eq (stripExpr_readExpr xs e),
+      placeFolds_of_strip_eq (stripPlace_readPlace xs p)]
+  | .print es => simp [readStmt, Stmt.folds, listFolds_of_strip_eq (stripExprs_readExprs xs es)]
+  | .pass | .drop _ | .dropIfPresent _ => rfl
+termination_by structural s
+
+theorem folds_readBlock (xs : Reads) (ops : List Place) (b : List Stmt) :
+    blockFolds (readBlock xs ops b) = blockFolds b := by
+  match b with
+  | [] => simp [readBlock]
+  | s :: rest =>
+    match h : dropOf s with
+    | some q =>
+      simp only [readBlock, h]
+      rw [folds_insertRead xs.dying ops s (by simp [h])]
+      simp [blockFolds, folds_readBlock xs ops rest]
+    | none =>
+      simp only [readBlock, h]
+      simp [blockFolds, folds_readStmt xs s, folds_readBlock xs (xs.resolve (stmtOps xs.refFns s)) rest]
+termination_by structural b
+end
+
+theorem folds_ordered (xs : Reads) (b : List Stmt) (c : Prop) [Decidable c] :
+    blockFolds (if c then b else readBlock xs [] b) = blockFolds b := by
+  split <;> simp [folds_readBlock]
+
 /-- Whole-program elaboration preserves the diagnostic for dead constant
 branches and disagreements between full and fixed-width integer folding.
 The equality holds for all programs, before any checker premise. -/
 theorem programFolds_elabProgram (prog : Program) : programFolds (elabProgram prog) = programFolds prog := by
   have hf (fd : FunDecl) : blockFolds (elabFun prog fd).body = blockFolds fd.body := by
     cases h : fd.resultOut with
-    | none => simp [elabFun, h, folds_elabBody, folds_tempBlock]
-    | some p => simp [elabFun, h, folds_skipEntry, folds_elabBody, folds_tempBlock]
+    | none => simp [elabFun, h, folds_ordered, folds_elabBody, folds_tempBlock]
+    | some p => simp [elabFun, h, folds_skipEntry, folds_ordered, folds_elabBody, folds_tempBlock]
   simp [programFolds, elabProgram, elabStruct, elabDeinit, Option.any_map, Function.comp_def,
     hf, folds_elabBody, folds_tempBlock]
 

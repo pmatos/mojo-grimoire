@@ -92,4 +92,4 @@ arithmetic gives, as for every range that does not abort.
 ## Upstream report
 
 Not filed yet. [The draft](compiler-bugs/d0008.json) awaits the human's
-approval; its link goes here once it is filed.
+approval; once it is filed, its link goes in that record.

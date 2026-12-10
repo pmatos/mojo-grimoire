@@ -9,6 +9,7 @@ import MojoSpec.Check.ElaborationLivenessInput
 import MojoSpec.Check.ElaborationLiveness
 import MojoSpec.Check.ElaborationFrame
 import MojoSpec.Check.ElaborationEntry
+import MojoSpec.Check.ElaborationDyingEntry
 import MojoSpec.Check.ElaborationFunctionExit
 import MojoSpec.Check.ElaborationEmptyBody
 import MojoSpec.Check.ElaborationPassBody
@@ -118,6 +119,8 @@ induction, and the sections that state what each check does.
 {includeReadable "." MojoGrimoire.Check.ElaborationFrame "Checker state after a destruction" MojoSpec.Check.ElaborationFrame (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationEntry "Checking destruction on function entry" MojoSpec.Check.ElaborationEntry (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ElaborationDyingEntry "Destroying owned parameters and dying fields on entry" MojoSpec.Check.ElaborationDyingEntry (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ElaborationFunctionExit "Parameters at the end of an empty body" MojoSpec.Check.ElaborationFunctionExit (level := 1)}
 

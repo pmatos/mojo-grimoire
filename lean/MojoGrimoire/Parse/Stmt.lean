@@ -4,8 +4,13 @@ import MojoGrimoire.Parse.Expr
 /-!
 The parsing of statements, blocks, functions, structs and programs.
 
-A block follows a `:`: either one simple statement on the same line, or
-statements on the lines after it, indented further. `elif` is an `if` in
+A block follows a `:`: either simple statements on the same line, or
+statements on the lines after it, indented further. Simple statements
+share a line when `;` separates them, and a `;` may end the line, as in
+`x = 1; print(x);` (#780). A `;` where a statement starts, `;;` and
+`return;` are syntax errors, as the compiler fails to parse them, and so
+is a compound statement after a `;` or on the line of a block's `:`, with
+the compiler's first error. `elif` is an `if` in
 the `else` block. `print(…)` is a statement of its own, and `x += e`,
 `x -= e` and `x *= e` are calls of the callees `+=`, `-=` and `*=` with
 `x` and `e`, which inference replaces: by `x.__iadd__(e)` when `x` is a
@@ -54,6 +59,34 @@ library's `print` (#176, #244). -/
 def exprStmt : Expr → Stmt
   | .call "print" args => .print args
   | e => .expr e
+
+/-- The keywords that start a compound statement in the compiler's
+grammar (`parseStmt`), which must stand on a line of its own. -/
+def compoundKeywords : List String :=
+  ["if", "for", "while", "try", "with", "match", "async", "def", "fn", "struct", "trait",
+   "__extension", "class"]
+
+/-- Fails, with the compiler's first error, when a compound statement
+is next, where only a simple statement may stand: after a `;`, or on the
+line of a block's `:`. -/
+def ownLine : P Unit := do
+  if let some (.ident k) ← peek then
+    if compoundKeywords.contains k then fail s!"'{k}' statement must be on its own line"
+
+/-- Reads the end of a simple statement: the end of its line, or a `;`
+and then the end of the line or, as it says, another simple statement on
+the same line, which must not be a compound one. -/
+def lineEnd : P Bool := do
+  if ← acceptSym ";" then
+    if (← peek) == some .newline then
+      let _ ← next
+      pure false
+    else
+      ownLine
+      pure true
+  else
+    expectNewline
+    pure false
 
 mutual
 /-- Reads a simple statement, one that holds no block. -/
@@ -107,21 +140,31 @@ def exprTail (fuel : Nat) (e : Expr) : P Expr :=
       | none => pure e
     orRest n (← andRest n e)
 
-/-- Reads a statement and the end of its line, and records where it
+/-- Reads simple statements that `;` separates, an optional `;` after
+them and the end of their line, and records where each after the first
 starts. -/
-def stmt (fuel : Nat) : P Stmt :=
+def simpleStmts (fuel : Nat) : P (List Stmt) :=
+  match fuel with
+  | 0 => fail "a line too long"
+  | n + 1 => do
+    let s ← simpleStmt n
+    if ← lineEnd then
+      markStmt
+      pure (s :: (← simpleStmts n))
+    else pure [s]
+
+/-- Reads a compound statement, or the simple statements of a line, and
+records where each starts. -/
+def stmt (fuel : Nat) : P (List Stmt) :=
   match fuel with
   | 0 => fail "a statement too deeply nested"
   | n + 1 => do
     markStmt
-    if ← acceptKw "if" then ifRest n
+    if ← acceptKw "if" then pure [← ifRest n]
     else if ← acceptKw "while" then
       let c ← expr n
-      pure (.whileLoop c (← block n))
-    else
-      let s ← simpleStmt n
-      expectNewline
-      pure s
+      pure [.whileLoop c (← block n)]
+    else simpleStmts n
 
 /-- Reads the rest of an `if` or `elif`, after its keyword. An `elif` is a
 statement of its own, in the `else` block, and is recorded so. -/
@@ -137,8 +180,8 @@ def ifRest (fuel : Nat) : P Stmt :=
     else if ← acceptKw "else" then pure (.ifElse c a (← block n))
     else pure (.ifElse c a [])
 
-/-- Reads a block, from its `:`. A simple statement on the same line is
-recorded where it starts. -/
+/-- Reads a block, from its `:`. The simple statements on the same line
+are recorded where they start. -/
 def block (fuel : Nat) : P (List Stmt) :=
   match fuel with
   | 0 => fail "a block too deeply nested"
@@ -150,10 +193,9 @@ def block (fuel : Nat) : P (List Stmt) :=
       let _ ← next
       stmts n
     else
+      ownLine
       markStmt
-      let s ← simpleStmt n
-      expectNewline
-      pure [s]
+      simpleStmts n
 
 /-- Reads statements up to the end of their block, and the dedent that ends
 it. A docstring is skipped. -/
@@ -169,8 +211,8 @@ def stmts (fuel : Nat) : P (List Stmt) :=
         let _ ← next
         let _ ← next
         stmts n
-      else pure ((← stmt n) :: (← stmts n))
-    | _ => pure ((← stmt n) :: (← stmts n))
+      else pure ((← stmt n) ++ (← stmts n))
+    | _ => pure ((← stmt n) ++ (← stmts n))
 end
 
 /-- Reads an argument convention, if one is next. `imm` is the immutable
@@ -275,23 +317,34 @@ def PState.deinitScope (s : Name) (st : PState) : PState :=
     { st with bodies := ({ fd with params := [⟨.deinit, "self", .struct s⟩] }, ls) :: rest }
   | [] => st
 
+/-- Reads the end of a field or a `pass` of a struct, where another
+member on the same line, after a `;`, must be a field or `pass` too. -/
+def memberEnd : P Unit := do
+  if ← lineEnd then
+    unless (← atKw "var") || (← atKw "pass") do fail "expected a field or `pass` after `;`"
+
 /-- Reads the members of a struct up to the dedent that ends them: fields,
 methods, `pass` and docstrings, and gives their order in the source after
-the order `ms` of those before them. A second `__init__` or
+the order `ms` of those before them. A string literal is a docstring only
+alone on its line; anything after it is, as in the compiler, an error. A second `__init__` or
 `__deinit__` replaces the first, and stands where it is written. -/
 def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl × List Member)
   | 0, _, _ => fail "a struct too long"
   | n + 1, sd, ms => do
     match ← peek with
     | some .dedent => let _ ← next; pure (sd, ms)
-    | some .newline | some (.str _) => let _ ← next; members s n sd ms
-    | some (.ident "pass") => let _ ← next; expectNewline; members s n sd ms
+    | some .newline => let _ ← next; members s n sd ms
+    | some (.str _) =>
+      unless (← peek2) == some .newline do fail "bare expressions must not appear within structs"
+      let _ ← next
+      members s n sd ms
+    | some (.ident "pass") => let _ ← next; memberEnd; members s n sd ms
     | some (.ident "var") =>
       let _ ← next
       let f ← name
       expectSym ":"
       let t ← ty n
-      expectNewline
+      memberEnd
       members s n { sd with fields := sd.fields ++ [(f, t)] } (ms ++ [.field sd.fields.length])
     | some (.ident "fn") => fnRemoved
     | some (.ident "def") =>
