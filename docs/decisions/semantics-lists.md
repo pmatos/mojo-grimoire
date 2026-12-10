@@ -289,7 +289,7 @@ here (#27).
   `@fieldwise_init` builds the initializers. The compiler rejects some
   of these cycles, depending on which of their structs have a `__deinit__`
   (D-0006, #136), and some `@fieldwise_init` forms (D-0004, #47), both
-  compiler bugs ([conformance-classes.md](conformance-classes.md#cycles-of-structs)). The
+  compiler bugs ([conformance-classes-structs.md](conformance-classes-structs.md#cycles-of-structs)). The
   ruling on #136 is provisional until the human has discussed it with
   Modular.
 

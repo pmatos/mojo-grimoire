@@ -13,7 +13,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 #doc (Manual) "Comparisons: readable blocks" =>
 
-:::moduleDocs (fingerprint := "1409344240687847852")
+:::moduleDocs (fingerprint := "17763912257144852856")
 :::
 
 The comparisons of arrays and of lists, and the misfits of a binary
@@ -180,14 +180,15 @@ $`\mathsf{and}` and $`\mathsf{or}` on operands of the same struct type, or two $
 that decides, of that type: each place operand was copied, implicitly.
 :::
 
-:::readable MojoGrimoire.Check.calledMethodSig (fingerprint := "11397204562476547955")
+:::readable MojoGrimoire.Check.calledMethodSig (fingerprint := "6838308354901536567")
 *Rule: a called field.* A method call $`p.m(e^*)` has the signature of
 the method $`m` of its receiver's type (`methodSig`). When the type has
 no such method but a field $`m`, the call is one of the field: when the
 field's type has no `__call__`, it is `missingMethod` of that type and
 `__call__`, once the arguments are typed, since Mojo finds the
-field and types them before it looks up `__call__`. Otherwise the
-error of `methodSig` stands. A field whose struct type declares
+field and types them before it looks up `__call__`. A call that no
+method of the name fits is `noMatchingMethod` once the arguments are
+typed too. Otherwise the error of `methodSig` stands. A field whose struct type declares
 `__call__` never reaches this rule: inference makes the call one of the
 method, on the place $`p.m`.
 :::

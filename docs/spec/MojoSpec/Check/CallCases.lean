@@ -7,7 +7,7 @@ open MojoSpecSite
 
 #doc (Manual) "What validation does with a call and an expression, case by case" =>
 
-:::moduleDocs (fingerprint := "343160146839174639")
+:::moduleDocs (fingerprint := "17468859010185413960")
 :::
 
 Validation checks a call in an order: the types of its arguments, its arity and the exclusivity of the locations it passes, then, once its arguments are checked, what it reads again, the getters it loads, the places its `var` arguments transfer, the places it changes, and its result. It checks each form of expression by its own rule. Each fact below states one case.
@@ -28,8 +28,8 @@ A call types its arguments first, then checks them with its arity, copies last, 
 `len` of one argument types it, then checks and reads it, and gives an `Int` when its type fits; of another number of arguments it rejects.
 :::
 
-:::readable MojoGrimoire.Check.checkExprAs_int MojoGrimoire.Check.checkExprAs_bool MojoGrimoire.Check.checkExprAs_place MojoGrimoire.Check.checkExprAs_unary_modes MojoGrimoire.Check.checkExprAs_binary_modes MojoGrimoire.Check.checkExprAs_call_modes MojoGrimoire.Check.checkExprAs_call (fingerprint := "861340052138635850")
-A literal has its type; a place is checked by its indices, then read by reference or copied; a call is checked by its signature, or as the standard library's `len`, or as its `print`, a value of type $`\mathsf{None}`. Whether a getter is used and which place a value is assigned to does not change the check of a literal, a place, an operator, or a call that reads no getter late.
+:::readable MojoGrimoire.Check.checkExprAs_int MojoGrimoire.Check.checkExprAs_bool MojoGrimoire.Check.checkExprAs_place MojoGrimoire.Check.checkExprAs_unary_modes MojoGrimoire.Check.checkExprAs_binary_modes MojoGrimoire.Check.checkExprAs_call_modes MojoGrimoire.Check.checkExprAs_call (fingerprint := "14985610496822500001")
+A literal has its type; a place is checked by its indices, then read by reference or copied; a call is checked by its signature, or as the standard library's `len`, or as its `print`, a value of type $`\mathsf{None}`; a call that no declaration of its overloaded name fits is rejected once its arguments are typed. Whether a getter is used and which place a value is assigned to does not change the check of a literal, a place, an operator, or a call that reads no getter late.
 :::
 
 :::readable MojoGrimoire.Check.checkPrintArg_place MojoGrimoire.Check.checkPrintArg_value MojoGrimoire.Check.printable_int MojoGrimoire.Check.printable_bool MojoGrimoire.Check.printable_none (fingerprint := "357530978677268208")
