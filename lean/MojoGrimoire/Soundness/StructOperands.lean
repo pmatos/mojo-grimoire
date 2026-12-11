@@ -3,7 +3,9 @@ import MojoGrimoire.Soundness.ListUseGrammar
 /-! Scalar operands of the shared grammar may use an ordinary scalar
 local, read a known list element, read a scalar struct field, or call a
 function with arguments of the same fragment. A struct may be constructed
-as an argument when its fields and constructor meet the same restrictions. -/
+as an argument when its fields and constructor meet the same restrictions.
+A call can also pass a read-only struct parameter or a struct field
+of that parameter to another read-only struct parameter. -/
 
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab
@@ -53,6 +55,16 @@ def fieldRead (prog : Program) (P : List (Name × Ty)) : Place → Bool
     | none => false
   | _ => false
 
+/-- A struct parameter or one of its struct fields, for forwarding. -/
+def forwardPlace (prog : Program) (P : List (Name × Ty)) : Expr → Bool
+  | .place p => (placeRoot p).any fun x => (P.lookup x).any fun t =>
+      (pathTy prog t p).any fun u => (u matches .struct _)
+  | _ => false
+
+/-- Only ordinary functions take forwarded borrows. -/
+def borrowParams (prog : Program) (f : Name) : List Param :=
+  if constructs prog f then [] else ((findCallee prog f).map (·.params)).getD []
+
 mutual
 /-- The expressions of the fragment in a function whose struct parameters
 are `P`, where a scalar value goes: a literal, a variable that is no
@@ -65,7 +77,7 @@ def opExpr (prog : Program) (P : List (Name × Ty)) : Expr → Bool
   | .place (.var x) => (P.lookup x).isNone
   | .place (.index (.var x) i) => (P.lookup x).isNone && opExpr prog P i
   | .place p => fieldRead prog P p
-  | .call f args => (P.lookup f).isNone && structFree prog f && opArgs prog P args
+  | .call f args => (P.lookup f).isNone && structFree prog f && opActuals prog P args (borrowParams prog f)
   | .unary _ a => opExpr prog P a
   | .binary _ a b => opExpr prog P a && opExpr prog P b
   | _ => false
@@ -83,7 +95,38 @@ def opArg (prog : Program) (P : List (Name × Ty)) : Expr → Bool
 def opArgs (prog : Program) (P : List (Name × Ty)) : List Expr → Bool
   | [] => true
   | a :: rest => opArg prog P a && opArgs prog P rest
+
+/-- Function arguments may also forward a struct borrow where the
+corresponding parameter takes a struct by reference. -/
+def opActuals (prog : Program) (P : List (Name × Ty)) : List Expr → List Param → Bool
+  | [], _ => true
+  | a :: rest, params =>
+    (opArg prog P a || (params.head?.any (structParam prog) && forwardPlace prog P a)) &&
+      opActuals prog P rest params.tail
 end
+
+/-- Arguments without forwarded borrows fit any parameter list. -/
+theorem opActuals_of_args {prog P args} (h : opArgs prog P args = true) (params : List Param) :
+    opActuals prog P args params = true := by
+  induction args generalizing params with
+  | nil => simp [opActuals]
+  | cons a rest ih =>
+    simp only [opArgs, Bool.and_eq_true] at h
+    simp [opActuals, h.1, ih h.2]
+
+/-- Without parameters, as for a built-in or a constructor, no argument
+can be a forwarded borrow. -/
+theorem opActuals_nil (prog : Program) (P : List (Name × Ty)) (args : List Expr) :
+    opActuals prog P args [] = opArgs prog P args := by
+  induction args with
+  | nil => simp [opActuals, opArgs]
+  | cons a rest ih => simp [opActuals, opArgs, ih]
+
+/-- The first argument is an ordinary argument or borrows a place. -/
+theorem opActuals_cons {prog P a rest params} (h : opActuals prog P (a :: rest) params = true) :
+    (opArg prog P a = true ∨ forwardPlace prog P a = true) ∧ opActuals prog P rest params.tail = true := by
+  simp only [opActuals, Bool.and_eq_true, Bool.or_eq_true] at h
+  exact ⟨h.1.imp_right And.right, h.2⟩
 
 /-- A print statement also accepts literal text as a whole argument. -/
 def opPrintExpr (prog : Program) (P : List (Name × Ty)) (e : Expr) : Bool :=
@@ -132,7 +175,7 @@ theorem opExpr_of_scalar {prog : Program} : (e : Expr) → scalarExpr e = true �
   | .int _, _, _ | .bool _, _, _ | .place (.var _), _, _ => by simp [opExpr]
   | .call f args, scalar, free => by
     simp only [callsFree, Bool.and_eq_true] at free
-    simp [opExpr, free.1, List.lookup, opArgs_of_scalar args (scalarCall_args scalar) free.2]
+    simp [opExpr, free.1, List.lookup, opActuals_of_args (opArgs_of_scalar args (scalarCall_args scalar) free.2)]
   | .unary _ a, scalar, free => by simpa [opExpr] using opExpr_of_scalar a scalar free
   | .binary _ a b, scalar, free => by
     simp only [scalarExpr, Bool.and_eq_true] at scalar

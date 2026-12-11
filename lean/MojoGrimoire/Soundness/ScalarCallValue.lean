@@ -53,7 +53,11 @@ theorem mutNames_root {prog : Program} {vars : List VarState} {env : Env} {store
       b.ref.loc = loc ∧ w.access ≠ .readOnly := by
   obtain ⟨prm, hp⟩ := mem_mutNames mem
   generalize hty : prm.ty = t
-  have typed := argsRun.typed _ _ hp
+  have typed := argsRun.typed _ _ hp (by
+    rintro ⟨-, p, y, v, eq, root, found, read, -⟩
+    cases eq
+    obtain rfl := Option.some.inj root
+    exact canChange_readOnly (argsRun.changeable _ mem _ found) read)
   rw [hty] at typed
   cases typed with
   | var found access scalar =>
@@ -215,7 +219,7 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
     refine RunsAs.executes (callOrder (Q := fun r s => Returns fd.result r ∧ Overwrites env m.store s.store)
       (findStruct_free callee.free) callee.found callee.noOut callee.origin
       (evalArgs_typed fd.params args [] j m callee.params argsRun.arity
-        argsRun.shape argsRun.typed argsRun.places argsRun.runs (calls.mono (Nat.le_succ j))
+        argsRun.typed argsRun.places argsRun.runs (calls.mono (Nat.le_succ j))
         frame).runs
       ?_ ?_ ?_)
     · rintro qs s ⟨ps, hq, len, pending, -, -⟩ p mem

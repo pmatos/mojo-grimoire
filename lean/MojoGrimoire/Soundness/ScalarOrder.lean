@@ -185,7 +185,7 @@ theorem PendingAt.loads {prog : Program} {env : Env} {store : Array Value} {prm 
   | .arg (.temp _), ⟨_, _, ⟨S, ty⟩, _⟩ => rw [ty] at scalar; rcases scalar with h | h <;> cases h
 
 /-- An evaluated argument of a scalar or a `read` struct parameter loads:
-that of a struct parameter is its temporary. -/
+a struct parameter receives a temporary or a borrowed place. -/
 theorem PendingAt.loadsTyped {prog : Program} {env : Env} {store : Array Value} {prm : Param} {p : Pending}
     (h : PendingAt prog env store prm p) (param : scalarParam prm = true ∨ structParam prog prm = true) :
     PendingLoads store p := by

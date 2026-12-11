@@ -29,7 +29,7 @@ An operand that is no place, and is not read late, is evaluated at once, the cal
 :::
 
 :::readable MojoGrimoire.Soundness.PendingLoads MojoGrimoire.Soundness.PendingAt.loads MojoGrimoire.Soundness.PendingAt.loadsTyped MojoGrimoire.Soundness.PendingLoads.read MojoGrimoire.Soundness.PendingLoads.rank MojoGrimoire.Soundness.loadArgs_loads
-*Definition: an evaluated argument that loads.* It is the copy or the load of an operand that loads, a value, or a cell passed by reference, of a variable or of a temporary; every evaluated argument of a scalar parameter or of a struct parameter loads. Reading it gives its value and changes nothing, so reading the evaluated arguments of a call gives their values, whatever the order of the reads.
+*Definition: an evaluated argument that loads.* It is the copy or the load of an operand that loads, a value, or a place passed by reference in a variable or temporary. Every evaluated argument of a scalar parameter or of a struct parameter loads. Reading it gives its value and changes nothing, so reading the evaluated arguments of a call gives their values, whatever the order of the reads.
 :::
 
 :::readable MojoGrimoire.Soundness.callEnd MojoGrimoire.Soundness.callOrder

@@ -10,18 +10,18 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-A call of the fragment calls a function of the program or the fieldwise initializer of a struct, which takes each field `var`. Once its signature is found, the only locations passed are the variables passed `mut`: each argument has its parameter's type, and a place has the type `Int` or `Bool`, so none goes to a struct parameter. Validation rechecks the places read, requires that each variable passed `mut` may change and that no two reach the same variable, records the variables they reach as changed, and gives the signature's result, changing nothing else.
+A call can pass both mutable scalar variables and read-only struct places. The latter may overlap. The variables passed to mutable parameters must be changeable and must reach distinct roots. After validating all arguments, the call rechecks the places read and records changes only to the mutable roots.
 
-:::readable MojoGrimoire.Soundness.ScalarTypedAs.place_scalar MojoGrimoire.Soundness.ScalarTypedAs.valueOrStruct
-A place is typed `Int` or `Bool`, and every typed expression has a value type or is a construction of a struct.
+:::readable MojoGrimoire.Soundness.ScalarTypedAs.valueOrStruct
+Every expression with a typing derivation has a value type or constructs a struct.
 :::
 
 :::readable MojoGrimoire.Soundness.opExpr_notConstruct MojoGrimoire.Soundness.opExpr_free MojoGrimoire.Soundness.LocalVars.unnamed
 An expression of the fragment is no construction, the function it calls runs no code of a struct, and a variable that no struct parameter names is a scalar or a list.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.PassedShapes.of_typed
-Arguments typed at their parameters' types, with a variable for each `mut` parameter, are where their parameters take them.
+:::readable MojoGrimoire.Soundness.opActuals_parts MojoGrimoire.Soundness.checkForwarded
+A forwarded argument is a place paired with a read-only struct parameter. Validation reads the place, determines the type at the end of its path and requires that type to match the parameter. The read is recorded at the place itself.
 :::
 
 :::readable MojoGrimoire.Soundness.scalarRecheckLiterals
@@ -37,8 +37,6 @@ Validating a call whose signature has no origin and parameters its arguments may
 :::
 
 ```pins
-MojoGrimoire.Soundness.ScalarTypedAs.place_scalar 1549597400893586986
-
 MojoGrimoire.Soundness.ScalarTypedAs.valueOrStruct 6750590753450560469
 
 MojoGrimoire.Soundness.opExpr_notConstruct 16977601704707362580
@@ -47,13 +45,15 @@ MojoGrimoire.Soundness.opExpr_free 16160433378539283721
 
 MojoGrimoire.Soundness.LocalVars.unnamed 2164733644200147806
 
-MojoGrimoire.Soundness.ScalarCheck.PassedShapes.of_typed 2297339771397834610
-
-MojoGrimoire.Soundness.scalarRecheckLiterals 7614416918166899990
+MojoGrimoire.Soundness.scalarRecheckLiterals 1864196873284082553
 
 MojoGrimoire.Soundness.constructSig 3837528478964868182
 
-MojoGrimoire.Soundness.typed_fields 8187748264273829367
+MojoGrimoire.Soundness.typed_fields 13445027574774800224
 
-MojoGrimoire.Soundness.sigCallReads 3049733690327386872
+MojoGrimoire.Soundness.sigCallReads 16736670105663848601
+
+MojoGrimoire.Soundness.opActuals_parts 2468062644593330276
+
+MojoGrimoire.Soundness.checkForwarded 579174642741083968
 ```

@@ -21,7 +21,7 @@ A place of fields keeps its form, and nothing is destroyed at it.
 :::
 
 :::readable MojoGrimoire.Soundness.lateGetter_constructs MojoGrimoire.Soundness.lateGetter_field MojoGrimoire.Soundness.opArg_call MojoGrimoire.Soundness.opArg_not_late MojoGrimoire.Soundness.opArg_place MojoGrimoire.Soundness.opArg_cases MojoGrimoire.Soundness.opArg_noTemps MojoGrimoire.Soundness.opArgs_noTemps
-No construction and no call of a function admitted here is a subscript read late. An argument that is a call calls a function or constructs a struct, under no struct parameter's name, and a place is a variable, a place of fields, or an element of a list variable. An argument can also be a literal or an operator on expressions. No argument contains a named temporary.
+No construction and no call of a function admitted here is a subscript read late. An argument that is a call calls a function or constructs a struct, under no struct parameter's name, and a place is a variable, a place of fields, or an element of a list variable. An argument can also be a literal or an operator on expressions. A forwarded argument is a variable or a sequence of fields with no index. No argument contains a named temporary.
 :::
 
 :::readable MojoGrimoire.Soundness.tempExpr_field MojoGrimoire.Soundness.tempArgs_field MojoGrimoire.Soundness.tempPrintArgs
@@ -51,25 +51,25 @@ MojoGrimoire.Soundness.lateGetter_constructs 6927095217802254309
 
 MojoGrimoire.Soundness.lateGetter_field 17685721102747915103
 
-MojoGrimoire.Soundness.opArg_call 3917930088966968946
+MojoGrimoire.Soundness.opArg_call 328576581630185666
 
 MojoGrimoire.Soundness.opArg_not_late 11533643881976706421
 
 MojoGrimoire.Soundness.opArg_place 18436458667512243666
 
-MojoGrimoire.Soundness.opArg_cases 1770015482767724938
+MojoGrimoire.Soundness.opArg_cases 9187091217100352276
 
 MojoGrimoire.Soundness.opArg_noTemps 14339684012545615580
 
-MojoGrimoire.Soundness.opArgs_noTemps 8803928507447627857
+MojoGrimoire.Soundness.opArgs_noTemps 9885846791715052688
 
 MojoGrimoire.Soundness.tempExpr_field 14619971568479482236
 
-MojoGrimoire.Soundness.tempArgs_field 6474709976117530160
+MojoGrimoire.Soundness.tempArgs_field 16020726980279548713
 
 MojoGrimoire.Soundness.elabExpr_field 12848886775408785771
 
-MojoGrimoire.Soundness.elabOps_field 2522808663952182835
+MojoGrimoire.Soundness.elabOps_field 18259986956537198462
 
 MojoGrimoire.Soundness.buildPlaces_field 11013074977808191053
 

@@ -13,7 +13,7 @@ open MojoSpecSite
 An operator can use the form of an operand to select a typing rule. An integer literal, a variable and a nested expression can supply different information before the whole expression has a type.
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.placeDrops_fields MojoGrimoire.Soundness.ScalarCheck.scalarGetterCleanup MojoGrimoire.Soundness.ScalarCheck.scalarGettersCleanup MojoGrimoire.Soundness.ScalarCheck.scalarExprDrops MojoGrimoire.Soundness.ScalarCheck.scalarExprsDrops MojoGrimoire.Soundness.ScalarCheck.scalarExprModes
-A place of fields contains no explicit destruction, so neither does an argument of the fragment, a field read or a construction included, nor a list of them such as the arguments of a call. Evaluating them leaves no getter cleanup to perform. Delaying the read, retaining an argument, or assigning directly to a destination preserves the outcome of validating an argument of the fragment.
+A place of fields contains no explicit destruction, so neither does an argument of the fragment, a forwarded struct, a field read or a construction included, nor a list of them such as the arguments of a call. Evaluating them leaves no getter cleanup to perform. Delaying the read, retaining an argument, or assigning directly to a destination preserves the outcome of validating an argument of the fragment.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.formTyReads MojoGrimoire.Soundness.ScalarCheck.operandTyReads
@@ -45,11 +45,11 @@ MojoGrimoire.Soundness.ScalarCheck.placeDrops_fields 7061762820803067860
 
 MojoGrimoire.Soundness.ScalarCheck.scalarGetterCleanup 3997216048614285951
 
-MojoGrimoire.Soundness.ScalarCheck.scalarGettersCleanup 9156388692102508250
+MojoGrimoire.Soundness.ScalarCheck.scalarGettersCleanup 5578093666043095742
 
 MojoGrimoire.Soundness.ScalarCheck.scalarExprDrops 7533712508190924051
 
-MojoGrimoire.Soundness.ScalarCheck.scalarExprsDrops 5521136498267010693
+MojoGrimoire.Soundness.ScalarCheck.scalarExprsDrops 4538046585882426826
 
 MojoGrimoire.Soundness.ScalarCheck.scalarExprModes 13144578431928139338
 

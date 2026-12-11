@@ -132,12 +132,20 @@ theorem canChange_readOnly {a : Access} (h : a.canChange = true) : a ≠ .readOn
   rintro rfl
   cases h
 
+/-- A read-only struct argument forwarded from a read-only parameter.
+The empty field path passes the parameter itself. -/
+def Forwarded (prog : Program) (vars : List VarState) (a : Expr) (prm : Param) : Prop :=
+  structParam prog prm = true ∧ ∃ p x v, a = .place p ∧ placeRoot p = some x ∧
+    vars.find? (·.name == x) = some v ∧ v.access = .readOnly ∧
+    (∃ S, v.ty = .struct S) ∧ pathTy prog v.ty p = some prm.ty
+
 /-- An expression whose operands type-check in the scalar context of the
 program `prog`. Each variable it reads is no reference, or a reference
 to an `Int` or a `Bool` into a whole variable, and when `strict` holds
 it, or the variable a reference points into, is initialized. A call has
 its function's result type, no variable hides the function, and it
-passes one argument of each parameter's type; the argument of a `mut`
+passes one argument of each parameter's type, either a forwarded borrow
+or an expression with its own derivation. The argument of a `mut`
 parameter is a variable that may be changed, and no two of them reach the
 same variable. A call of `len` when the program declares no function of
 that name is the standard library's `len` of an `Int`, a SIMD vector of
@@ -159,7 +167,8 @@ inductive ScalarTypedAs (prog : Program) (strict : Prop) (vars : List VarState) 
       ScalarTypedAs prog strict vars (.place (.index (.var x) i)) u
   | call {f fd args} (callee : ScalarCallee prog f fd) (unbound : vars.find? (·.name == f) = none)
       (result : ValueTy fd.result) (arity : args.length = fd.params.length)
-      (typed : ∀ a prm, (a, prm) ∈ args.zip fd.params → ScalarTypedAs prog strict vars a prm.ty)
+      (typed : ∀ a prm, (a, prm) ∈ args.zip fd.params →
+        ¬ Forwarded prog vars a prm → ScalarTypedAs prog strict vars a prm.ty)
       (places : ∀ a prm, (a, prm) ∈ args.zip fd.params → prm.conv = .mutable → ∃ x, a = .place (.var x))
       (exclusive : ((mutNames args fd.params).map (varRoot vars)).Nodup)
       (changeable : MutChangeable vars args fd.params) :

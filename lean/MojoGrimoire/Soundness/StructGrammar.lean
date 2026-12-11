@@ -11,6 +11,14 @@ the run follows the path of its fields (`FieldPath`) from its variable.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
+/-- A forwarded struct is reached through fields alone, possibly none. -/
+theorem forwardPlace_parts {prog P e} (h : forwardPlace prog P e = true) :
+    ∃ p x t S, e = .place p ∧ placeRoot p = some x ∧ P.lookup x = some t ∧
+      pathTy prog t p = some (.struct S) := by
+  cases e <;> simp [forwardPlace, Option.any_eq_true] at h
+  obtain ⟨x, root, t, named, u, typed, isStruct⟩ := h
+  cases u <;> first | exact ⟨_, x, t, _, rfl, root, named, typed⟩ | cases isStruct
+
 /-- A place that starts from a variable through fields has the path of
 those fields. -/
 theorem fieldSteps_of_root : ∀ {p : Place} {x : Name}, placeRoot p = some x →

@@ -67,7 +67,7 @@ theorem tempExpr_listMethod {prog : Program} {env : TyEnv} {L : List Name} {P : 
     {x name : Name} {args : List Expr} (noOrigins : NoOrigins prog) (locals : ListLocalTypes L env)
     (inL : x ∈ L) (method : name = "append" ∨ name = "pop") (argsOk : opArgs prog P args = true) (acc : Temps) :
     tempExpr prog env acc (.method (.var x) name args) = (.method (.var x) name args, acc) := by
-  have operands := tempArgs_field noOrigins env acc args argsOk
+  have operands := tempArgs_field noOrigins env acc args (opActuals_of_args argsOk [])
   cases sig : refCallee prog env (.method (.var x) name args) with
   | none => simp [tempExpr, sig, tempPlace, operands, wrapLateGetters_nil]
   | some pair =>
@@ -92,7 +92,7 @@ theorem elabExpr_listMethod (ctx : Ctx) {P : List (Name × Ty)} (owned : ctx.own
     (top : Bool) (x name : Name) (args : List Expr) (after : List Place) (argsOk : opArgs ctx.prog P args = true) :
     (elabExpr ctx top (.method (.var x) name args) after).out = .method (.var x) name args := by
   simp only [elabExpr, owned, (opDrops_no_owned ..).1, (opDrops_no_owned ..).2, consumedSlot_var,
-    diff, List.filter_nil, elabPlace, out_no_drops, elabOps_field ctx owned args _ [] argsOk]
+    diff, List.filter_nil, elabPlace, out_no_drops, elabOps_field ctx owned args _ [] (opActuals_of_args argsOk [])]
 
 /-- A scalar list method builds no value in place: its result needs no
 destruction. -/
@@ -152,7 +152,7 @@ theorem tempExpr_listLiteral {P : List (Name × Ty)} (prog : Program) (fragment 
     tempExpr prog env acc (.list t es) = (.list t es, acc) := by
   have args : opArgs prog P es = true := (opArgs_eq_all prog P es).trans
     (List.all_eq_true.mpr fun e mem => opArg_of_expr (h e mem))
-  simp [tempExpr, tempArgs_field fragment.noOrigins env acc es args]
+  simp [tempExpr, tempArgs_field fragment.noOrigins env acc es (opActuals_of_args args [])]
 
 /-- With no owned slots to destroy, elaborating a literal of a list type
 whose elements are expressions of the fragment keeps its syntax. -/
@@ -162,7 +162,7 @@ theorem elabExpr_listLiteral {P : List (Name × Ty)} (ctx : Ctx) (owned : ctx.ow
   have args : opArgs ctx.prog P es = true := (opArgs_eq_all ctx.prog P es).trans
     (List.all_eq_true.mpr fun e mem => opArg_of_expr (h e mem))
   simp only [elabExpr, owned, (opDrops_no_owned ..).1, (opDrops_no_owned ..).2, out_no_drops,
-    elabOps_field ctx owned es _ [] args, reduceCtorEq, beq_iff_eq, ite_false]
+    elabOps_field ctx owned es _ [] (opActuals_of_args args []), reduceCtorEq, beq_iff_eq, ite_false]
 
 end MojoGrimoire.Soundness
 

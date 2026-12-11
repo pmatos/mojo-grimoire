@@ -16,6 +16,10 @@ A field read names the variable it starts from and the fields it goes through. I
 A place that starts from a variable through fields has the steps of those fields, and the type a place of fields has by its declarations is the type its path leads to.
 :::
 
+:::readable MojoGrimoire.Soundness.forwardPlace_parts
+A place eligible for forwarding starts at a struct parameter and follows zero or more fields to a struct. The declarations determine its type.
+:::
+
 :::readable MojoGrimoire.Soundness.fieldRead_parts
 A field read is a place of at least one field, whose variable is a struct parameter, whose type by the struct declarations is `Int` or `Bool`, and that is no variable.
 :::
@@ -26,4 +30,6 @@ MojoGrimoire.Soundness.fieldSteps_of_root 10032801579393059143
 MojoGrimoire.Soundness.typeOfPath_of_pathTy 11806895600580269903
 
 MojoGrimoire.Soundness.fieldRead_parts 2118755020478601808
+
+MojoGrimoire.Soundness.forwardPlace_parts 11331946312284385637
 ```

@@ -139,7 +139,7 @@ theorem scalarBinaryReads {prog : Program} {L R : List Name} {P : List (Name × 
     apply CheckReads.bind (binaryOperandReads fragment ha hb locals va vb _ _ id)
     intro t typed
     have clean : gettersHaveCleanup prog [a,b] = false :=
-      scalarGettersCleanup prog (P := P) (by simp [opArgs, opArg_of_expr ha, opArg_of_expr hb])
+      scalarGettersCleanup prog (P := P) (params := []) (by simp [opActuals_nil, opArgs, opArg_of_expr ha, opArg_of_expr hb])
     simp only [finishGetterLoads, clean, Bool.false_eq_true, ↓reduceIte, pure_bind]
     exact CheckReads.pure _ typed
   case x_1 =>
@@ -187,12 +187,9 @@ theorem checkedFieldArg {prog : Program} {s : Check.State} {L R : List Name} {P 
               (opArg_of_expr h.2) avoid.2
         | _ => simp [opArg, opExpr, fieldRead] at h
       | transferred q => simp [opArg, opExpr, fieldRead] at h
-    · have fieldsAll : ∀ a ∈ args, opArg prog P a = true := by
-        rw [opArgs_eq_all, List.all_eq_true] at fields
-        exact fields
-      simp only [Expr.call.sizeOf_spec] at lt
+    · simp only [Expr.call.sizeOf_spec] at lt
       exact checkedCallOperand mode fragment locals h avoid
-        (fun a mem ha => ih s mode noTemps locals a (by have := List.sizeOf_lt_of_mem mem; omega) (fieldsAll a mem) ha)
+        (fun a mem field ha => ih s mode noTemps locals a (by have := List.sizeOf_lt_of_mem mem; omega) field ha)
         asRef false none false
     · simp only [Expr.unary.sizeOf_spec] at lt
       exact scalarUnaryReads asRef ha (ih s mode noTemps locals a (by omega) (opArg_of_expr ha)
