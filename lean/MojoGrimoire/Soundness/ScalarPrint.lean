@@ -1,7 +1,7 @@
 import MojoGrimoire.Soundness.ScalarLocals
 
 /-!
-A print of checked scalar arguments either stops early, for lack of
+A print of scalars and literal text either stops early, for lack of
 fuel or stack or at an index out of bounds, or succeeds, in the order `printOrder` states: every argument is evaluated,
 from left to right, before any is read. A successful print keeps the
 local environment and overwrites the store for its variables: a call
@@ -22,24 +22,25 @@ theorem PartLoads.overwrite {env : Env} {store store' : Array Value} {part : Sum
   | .inl _, _ => trivial
   | .inr _, ⟨t, typed⟩ => exact ⟨t, typed.overwrite more⟩
 
-/-- Evaluating scalar arguments of `print`, from left to right, gives
-for each an operand that loads in the store the last one leaves, and
-overwrites the store for the variables: an argument may call a function.
--/
+/-- Evaluating arguments of `print` from left to right gives literal
+text or operands that load in the store the last argument leaves. A
+scalar argument may call a function and overwrite a variable. -/
 theorem partsScalar {prog : Program} {vars : List VarState} {env : Env} {fuel : Nat}
     (calls : SafeCalls prog fuel) :
     ∀ (args : List Expr) (m : Machine), ScalarFrame prog m.store vars env →
-      (∀ e ∈ args, ∃ t, ScalarTyped prog vars e t ∧ ValueTy t) →
+      (∀ e ∈ args, (∃ t, ScalarTyped prog vars e t ∧ ValueTy t) ∨ ∃ text, e = .str text) →
       RunsAs (args.mapM (printPart (evalOperand prog fuel env))) m
         (fun os s => (∀ part ∈ os, PartLoads s.store part) ∧ Overwrites env m.store s.store)
   | [], _, _, _ => partsDone ⟨by simp, Overwrites.refl _ _⟩
   | e :: rest, m, frame, typed => by
-    obtain ⟨t, deriv, value⟩ := typed e (.head _)
-    have run := (evalScalarTyped deriv value fuel m calls frame).operand.runs
-    have first : RunsAs (do pure (Sum.inr (α := String) (← evalOperand prog fuel env e))) m
-        (fun part s => PartLoads s.store part ∧ Overwrites env m.store s.store) :=
-      run.bind fun _ _ ⟨typed, more⟩ => RunsAs.pure ⟨⟨t, typed⟩, more⟩
-    apply partsOrder (by cases deriv <;> exact first)
+    have first : RunsAs (printPart (evalOperand prog fuel env) e) m
+        (fun part s => PartLoads s.store part ∧ Overwrites env m.store s.store) := by
+      rcases typed e (.head _) with ⟨t, deriv, value⟩ | ⟨text, rfl⟩
+      · have run := (evalScalarTyped deriv value fuel m calls frame).operand.runs
+        rw [printPart_operand _ (a := e) (by intro _ eq; subst e; cases deriv)]
+        exact run.bind fun _ _ ⟨loaded, more⟩ => RunsAs.pure ⟨⟨t, loaded⟩, more⟩
+      · exact RunsAs.pure (a := Sum.inl text) ⟨trivial, Overwrites.refl _ _⟩
+    apply partsOrder first
     rintro part s ⟨loads, grown⟩
     refine (partsScalar calls rest s (frame.overwrite grown) fun e mem => typed e (.tail _ mem)).weaken ?_
     rintro _ _ ⟨all, more⟩
@@ -51,7 +52,9 @@ theorem partsScalar {prog : Program} {vars : List VarState} {env : Env} {fuel : 
 /-- A scalar print statement keeps the local environment, and overwrites
 the store for its variables by calling functions. -/
 theorem execScalarPrint {prog vars env m fuel} (frame : ScalarFrame prog m.store vars env)
-    (args : List Expr) (typed : ∀ e ∈ args, ∃ t, ScalarTyped prog vars e t ∧ ValueTy t) (refs : Bool)
+    (args : List Expr)
+    (typed : ∀ e ∈ args, (∃ t, ScalarTyped prog vars e t ∧ ValueTy t) ∨ ∃ text, e = .str text)
+    (refs : Bool)
     (calls : SafeCalls prog fuel) :
     Executes (execStmt prog fuel refs env (.print args)) m (fun env' store =>
       env' = env ∧ ScalarFrame prog store vars env' ∧ Confined env env m.store store) := by

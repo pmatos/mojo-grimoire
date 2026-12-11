@@ -125,10 +125,8 @@ theorem tempStmt_struct {L R : List Name} {P : List (Name × Ty)} (prog : Progra
     exact tempStmt_listElementAssign prog fragment env k x i e h.1.1.1.2 h.1.2
   | .print args =>
     simp only [opStmt, List.all_eq_true, Bool.and_eq_true] at h
-    have ha : opArgs prog P args = true := by
-      rw [opArgs_eq_all, List.all_eq_true]
-      exact fun e mem => opArg_of_expr (h e mem).1
-    simp [tempStmt, tempArgs_field noOrigins env (k, []) args ha, withTemps, tempDecls]
+    have same := tempPrintArgs noOrigins env (k, []) args fun e mem => (h e mem).1
+    simp [tempStmt, same, withTemps, tempDecls]
   | .ifElse c yes no =>
     simp only [opStmt, Bool.and_eq_true] at h
     obtain ⟨⟨⟨hc, -⟩, hy⟩, hn⟩ := h

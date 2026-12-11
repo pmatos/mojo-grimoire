@@ -187,7 +187,12 @@ theorem stmt_shared {prog : Program} {L : List Name} : ∀ s : Stmt, stmt prog L
     obtain ⟨is, iu⟩ := expr_shared i index
     obtain ⟨es, eu⟩ := expr_shared e rhs
     simp [opStmt, List.lookup, List.contains_iff_mem.mp named, is, iu, es, eu]
-  | .print args, h => by simpa [opStmt] using exprs_shared_all h
+  | .print args, h => by
+    simp only [stmt, exprs_eq_all, List.all_eq_true] at h
+    simp only [opStmt, List.all_eq_true, Bool.and_eq_true]
+    intro e mem
+    obtain ⟨shape, uses⟩ := expr_shared e (h e mem)
+    exact ⟨opPrintExpr_iff.mpr (.inl shape), uses⟩
   | .ifElse c yes no, h => by
     simp only [stmt, Bool.and_eq_true] at h
     obtain ⟨⟨cond, y⟩, n⟩ := h
