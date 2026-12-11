@@ -73,13 +73,15 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   `nested_array`), and the shapes its conversion orders
   (`right_unconforming`, `right_bool_conversion` and `left_int`, a
   literal of two elements beside an `Int`).
-- `main852/`: #852's probes of a second free `main` whose first error
-  has no class: a shape message of `main`, which has none by design
+- `main852/`: #852's probes of a later free function of an earlier one's
+  name, a second `main` included, whose first error has no class: a
+  shape message of `main`, which has none by design
   ([the entry point](../../docs/decisions/conformance-classes-main.md)),
-  or, in `deinit_param`, a `deinit` parameter of a free function:
-  the second `main` is checked where the first stands, after its body
-  and before every later declaration. The probes whose first error has a
-  class are in the suite's `order/type_852_*`.
+  or, in `deinit_param` and `redef_deinit_param`, a `deinit` parameter of
+  a free function: the later function is checked where the first of its
+  name stands, after its body and before every later declaration. The
+  probes whose first error has a class are in the suite's
+  `order/type_852_*`.
 - `corpus/`: random programs of #260's review whose class Part 4 or Part
   11 of #96 changed, each listed on its PR with the open issue of its rejection,
   named `GROUP_NAME` after their place in that corpus.

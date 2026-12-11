@@ -234,7 +234,8 @@ theorem types_fields (p : Program) (strict : Bool) (missing : List Rejection) (o
                   obtain ⟨_, _, step⟩ := bind_ok _ _ step; cases step
                   exact same started res sub _ rfl
                 · exact absurd step (thrown _ _ _)
-              · obtain ⟨_, _, step⟩ := bind_ok _ _ step; cases step
+              · obtain ⟨_, _, step⟩ := bind_ok _ _ step
+                obtain ⟨_, _, step⟩ := bind_ok _ _ step; cases step
                 exact same started res sub _ rfl
           · cases step
             exact same b.2.2.2 hb (List.Subset.refl _) _ rfl

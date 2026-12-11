@@ -63,7 +63,9 @@ cleanly before its origin when no declaration that Mojo may resolve
 first (`resolvedBefore`) has an error in its parameters, its conventions
 or its result, or an origin that names no parameter or a `mut` or `var`
 $`\mathsf{Int}`, $`\mathsf{Bool}` or $`\mathsf{None}`, and no such struct
-an error in its fields. So an origin
+an error in its fields, its destructor or its last initializer; an error
+in an earlier initializer, or two initializers of one signature, does not
+come first. So an origin
 that names a `read` parameter of a type used by value (`byValueIn`), which Mojo finds as it resolves that function, is
 $`\mathsf{escapingReference}` only then; otherwise the other error is
 reported, as before. Nor is it so when one of those structs
@@ -146,7 +148,7 @@ MojoGrimoire.Check.BodyResult 17882839694158875064
 
 MojoGrimoire.Check.checkBody 2215331994346722430
 
-MojoGrimoire.Check.resolvesBefore 8102883885225074472
+MojoGrimoire.Check.resolvesBefore 7354799938627107912
 
 MojoGrimoire.Check.resolvedBefore 5316218493113587304
 

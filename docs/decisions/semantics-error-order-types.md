@@ -28,12 +28,14 @@ The type phase follows the order of the compiler's first pass (#96 part
    resolved at the function's place
    ([below](#resolving-a-structs-declaration)); `main`'s parameters and
    result are resolved, and then it must take nothing and return nothing,
-   before its body; a function of the name of an earlier one fails at its
-   place, but a second `main`, which is checked where the first stands,
-   after its body and before every later declaration: its signature,
-   then a redefinition, `duplicate`, when it takes nothing but `out`
-   parameters, and otherwise its shape, `noMain` (#852,
-   `tests/sweep/main852/`). A struct's own declaration, resolved unless a
+   before its body. A later function of the name of an earlier one that
+   is no overload of it, a second `main` included, is checked where the
+   first of its name stands, after that one's body and before every later
+   declaration: its signature, then a redefinition, `duplicate`, or for a
+   second `main` that takes anything but `out` parameters its shape,
+   `noMain` (#852, `tests/sweep/main852/`). The bodies of an overload set
+   the model supports stay at their own places (#854). A struct's own
+   declaration, resolved unless a
    struct before it resolved it already
    ([below](#resolving-a-structs-declaration)).
 3. Then each struct in the order of the declarations, its members by

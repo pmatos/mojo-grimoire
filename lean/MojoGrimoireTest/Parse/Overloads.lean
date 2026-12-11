@@ -191,7 +191,9 @@ private def twoDestructors (n : String) (a b : String) : List String :=
 #guard (readLines ["struct S:", "    var v: Int", "    def __init__(out self, k: Int):",
   "        self.v = k", "    def __init__(out self, out r: Int):", "        self.v = 0",
   "        r = 1", "def main():", "    print(1)"]) matches .error (.syntax ⟨5, "function may not have multiple 'out' arguments"⟩)
-#guard runLines (twoFuns "x: Int" "deinit x: Int") == some (.rejected ⟨"", .duplicate "f"⟩)
+-- The later `f`'s signature is resolved where the first `f` stands, before
+-- the redefinition, so its `deinit` parameter is its error (#852).
+#guard runLines (twoFuns "x: Int" "deinit x: Int") == some (.rejected ⟨"f", .invalidConvention "f"⟩)
 #guard runLines (twoMethods "self, k: Int" "out self, k: Int") == none
 -- Any other declaration that the compiler rejects alone keeps the
 -- checker's error too: a parameter name repeated, a type that is not one

@@ -26,8 +26,8 @@ Each selected initializer, method or destructor contributes its missing return i
 Following the same declaration order preserves a relation between the two intermediate results. At each step the relation supplies a corresponding successful continuation.
 :::
 
-:::readable MojoGrimoire.Check.ValidationPreservation.declFun_eq MojoGrimoire.Check.ValidationPreservation.secondMain_eq MojoGrimoire.Check.ValidationPreservation.laterMain_eq
-Making ownership explicit keeps which declarations are functions and their names, so it finds the same second `main`, with the same parameters and result, and reports it the same way.
+:::readable MojoGrimoire.Check.ValidationPreservation.declFun_eq MojoGrimoire.Check.ValidationPreservation.laterDecl_eq MojoGrimoire.Check.ValidationPreservation.laterDecls_eq
+Making ownership explicit keeps which declarations are functions and their names, so it finds the same later function of each name, with the same parameters and result, and reports it the same way.
 :::
 
 :::readable MojoGrimoire.Check.ValidationPreservation.Structs MojoGrimoire.Check.ValidationPreservation.Acc MojoGrimoire.Check.ValidationPreservation.lowerEntry MojoGrimoire.Check.ValidationPreservation.lowerAcc MojoGrimoire.Check.ValidationPreservation.AccRel
@@ -41,9 +41,9 @@ If every type-valid body retains its missing-return result when ownership become
 ```pins
 MojoGrimoire.Check.ValidationPreservation.declFun_eq 7616038181983435415
 
-MojoGrimoire.Check.ValidationPreservation.secondMain_eq 18386231960803294803
+MojoGrimoire.Check.ValidationPreservation.laterDecl_eq 5101369292897055391
 
-MojoGrimoire.Check.ValidationPreservation.laterMain_eq 12016392131920331082
+MojoGrimoire.Check.ValidationPreservation.laterDecls_eq 3732288856941981560
 
 MojoGrimoire.Check.ValidationPreservation.Carries 12896157461522107162
 

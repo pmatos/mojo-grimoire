@@ -47,8 +47,8 @@ resolved, before its fields.
 *Rule: a struct's initializers.* A struct's initializers, the earlier
 ones and the last, are checked in the order they are declared, each whole
 before the next. Each one's first parameter is `out self` of the struct's
-type and it has no result (`initReceiver`), and no other parameter is
-`out`. Then its parameters, one at a time: each one's type is
+type and it has no result (`initReceiver`), and at most one later
+parameter is `out`. Then its parameters, one at a time: each one's type is
 declarable, then its convention is not `deinit`, then its name is not
 the name of an earlier parameter (`initParams`). So
 `(out self, x: Int, x: Nope)` names an unknown type, and

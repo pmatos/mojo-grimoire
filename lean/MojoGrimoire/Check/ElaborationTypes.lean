@@ -161,19 +161,20 @@ theorem declFun_eq (p : Program) : declFun (elabProgram p) = fun d => (declFun p
   | func i => simp [declFun, elabProgram, List.getElem?_map]
   | struct i ms => rfl
 
-/-- Elaboration finds the same second `main`, elaborated. -/
-theorem secondMain_eq (p : Program) : secondMain (elabProgram p) = (secondMain p).map (elabFun p) := by
-  have name : (fun fd : FunDecl => fd.name == "main") ∘ elabFun p = fun fd => fd.name == "main" := rfl
-  simp only [secondMain, declOrder_eq, declFun_eq, ← List.map_filterMap, List.filter_map, name,
+/-- Elaboration finds the same later function of a name, elaborated. -/
+theorem laterDecl_eq (p : Program) (name : Name) :
+    laterDecl (elabProgram p) name = (laterDecl p name).map (elabFun p) := by
+  have same : (fun fd : FunDecl => fd.name == name) ∘ elabFun p = fun fd => fd.name == name := rfl
+  simp only [laterDecl, declOrder_eq, declFun_eq, ← List.map_filterMap, List.filter_map, same,
     List.getElem?_map]
 
-/-- A second `main` is reported the same way under elaboration, which keeps
-its parameters and its result. -/
-theorem laterMain_eq (p : Program) (started : List Name) :
-    laterMain (elabProgram p) started = laterMain p started := by
-  unfold laterMain
-  rw [secondMain_eq]
-  cases secondMain p with
+/-- A later function of a name is reported the same way under elaboration,
+which keeps its parameters and its result. -/
+theorem laterDecls_eq (p : Program) (started : List Name) (name : Name) :
+    laterDecls (elabProgram p) started name = laterDecls p started name := by
+  unfold laterDecls
+  rw [laterDecl_eq]
+  cases laterDecl p name with
   | none => rfl
   | some fd =>
     simp only [Option.map_some, resolveSignature_eq]
@@ -224,7 +225,7 @@ theorem types_carry (p : Program) (strict : Bool) (sim : Bodies p strict TypeRes
             exact sim_pure ⟨rfl,original⟩
           | some fd =>
             simp only [fs,List.getElem?_map,lookup,Option.map_some,nameFun,params,result,
-              checkSignature_eq,resolveSignature_eq,laterMain_eq,lowerAcc]
+              checkSignature_eq,resolveSignature_eq,laterDecls_eq,lowerAcc]
             by_cases duplicate : a.2.1.contains fd.name = true
             · simp only [duplicate,ite_true]; intro z ok; cases ok
             · simp only [duplicate]
@@ -242,9 +243,8 @@ theorem types_carry (p : Program) (strict : Bool) (sim : Bodies p strict TypeRes
                 next bad => intro z ok; cases ok
               · simp only [main]
                 apply sim_carry (located_carries _ _ _ (sim.funs _ _ lookup)); intro ms
-                first
-                  | exact sim_pure ⟨rfl,original⟩
-                  | (apply sim_carry (same _); intro; exact sim_pure ⟨rfl,original⟩)
+                apply sim_carry (same _); intro
+                exact sim_pure ⟨rfl,original⟩
         | struct i ms =>
           cases lookup : p.structs[i]? with
           | none =>

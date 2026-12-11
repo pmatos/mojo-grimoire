@@ -2,11 +2,12 @@ import MojoGrimoire.Check.Instantiate
 import MojoGrimoire.Parse.Infer
 
 /-!
-Tests of a second free `main` (#852). Mojo checks it where the first `main`
-stands, once the first one's body is checked and before any later
-declaration: its signature, then a redefinition when it takes nothing but
-`out` parameters, and otherwise its shape, `noMain`, whichever `main`
-comes first. Each program was probed on the pinned compiler; the recorded
+Tests of a later free function of the name of an earlier one, a second
+`main` included (#852). Mojo checks it where the first of its name stands,
+once the first one's body is checked and before any later declaration:
+its signature, then a redefinition, or for a second `main` that takes
+anything but `out` parameters its shape, `noMain`, whichever `main` comes
+first. Each program was probed on the pinned compiler; the recorded
 ones are under `tests/sweep/main852/` and `tests/conformance/order/`.
 -/
 
@@ -69,5 +70,20 @@ private def mainX : String := "def main(x: Int):\n    print(x)\n"
 #guard rejection (source [main0, main0, "def main(y: Nope):\n    pass\n"]) == some ("", .duplicate "main")
 -- A declaration before the first `main` comes first.
 #guard rejection (source ["def f(x: Nope):\n    pass\n", main0, mainX]) == some ("f", .unknownVariable "Nope")
+
+private def f0 : String := "def f():\n    pass\n"
+
+-- Any other name's redefinition comes where the first of its name stands,
+-- after that one's body, before the declarations between the two.
+#guard rejection (source [f0, main0, f0, mainX]) == some ("", .duplicate "f")
+#guard rejection (source [f0, main0, mainX, f0]) == some ("", .duplicate "f")
+#guard rejection (source ["def f(x: Int):\n    pass\n", main0, "def f(y: Int):\n    pass\n", mainX]) ==
+  some ("", .duplicate "f")
+#guard rejection (source [f0, "struct S:\n    var x: Nope\n", f0, main0]) == some ("", .duplicate "f")
+#guard rejection (source [f0, "def main():\n    var b: Bool = 1\n", f0]) == some ("", .duplicate "f")
+#guard rejection (source ["def f():\n    var a = zz\n", "def g():\n    pass\n", f0, main0]) ==
+  some ("f", .unknownVariable "zz")
+-- Its signature comes before the redefinition.
+#guard rejection (source [f0, main0, "def f(x: Nope):\n    pass\n", f0]) == some ("f", .unknownVariable "Nope")
 
 end MojoGrimoireTest.Check.SecondMain

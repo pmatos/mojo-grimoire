@@ -232,7 +232,7 @@ theorem checkTypes_fun {prog : Program} {missing : List Rejection}
                         exact finish _ started _ _ (fun _ => List.isEmpty_iff.mp (Bool.and_eq_true_iff.mp shape).1) hr
                       · simp [throw, throwThe, MonadExceptOf.throw] at hr
                   · rename_i notMain
-                    exact finish _ started (pure ()) _ (fun h => absurd (by simp [h]) notMain) hr
+                    exact finish _ started _ _ (fun h => absurd (by simp [h]) notMain) hr
               · cases hr
                 refine ⟨_, rfl, List.Subset.refl _, fun i fd eq f => ?_⟩
                 cases eq
