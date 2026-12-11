@@ -68,7 +68,7 @@ theorem assignRef_eq {prog : Program} {env : Env} {x : Name} {b : Binding}
       let v ← eval e
       pure (v, ← locate (.var x))) := by
   simp only [assignTo, splitPlace, bound, alias, ite_true, Interp.intElem, fixIndices, locatedDrops_self,
-    pure_bind]
+    pure_bind, List.map_nil, List.append_nil]
 
 /-- *Writing through a reference.* Let `x` be bound with `ref` to a
 reference at the variable `y`, whose cell at `loc` holds a scalar of the

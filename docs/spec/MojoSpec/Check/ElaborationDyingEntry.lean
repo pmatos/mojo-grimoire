@@ -18,8 +18,8 @@ A wholly initialized parameter can end. A consumed owned parameter can also end 
 At an ordinary function exit, the mutable parameters must be initialized and every remaining owned value must be in a state in which it may end. Initialized ordinary parameters, fully consumed owned parameters and variables destroyed field by field satisfy these obligations together.
 :::
 
-:::readable MojoGrimoire.Check.FunctionExitPreservation.OwnedReady MojoGrimoire.Check.FunctionExitPreservation.consume
-Destroying one initialized owned parameter leaves the other bindings alone and preserves reachability and the recorded instantiations in the type and flow phases. When every variable may end before it, every variable may end after it.
+:::readable MojoGrimoire.Check.FunctionExitPreservation.OwnedReady MojoGrimoire.Check.FunctionExitPreservation.OwnedReady.ready MojoGrimoire.Check.FunctionExitPreservation.consume
+Destroying one whole, initialized parameter held with owned or mutable access leaves the other bindings alone and preserves reachability and the recorded instantiations in the type and flow phases. When the parameter is owned and every variable may end before it, every variable may end after it.
 :::
 
 :::readable MojoGrimoire.Check.FunctionExitPreservation.SameFields MojoGrimoire.Check.FunctionExitPreservation.sameFields_refl MojoGrimoire.Check.FunctionExitPreservation.sameFields_elabProgram
@@ -27,7 +27,7 @@ Two programs agree on the fields of the structs of the first when each of its st
 :::
 
 :::readable MojoGrimoire.Check.FunctionExitPreservation.EntrySlot MojoGrimoire.Check.FunctionExitPreservation.visible_access MojoGrimoire.Check.FunctionExitPreservation.visible_moved MojoGrimoire.Check.FunctionExitPreservation.entry_map
-The entry of a function destroys whole owned parameters and the fields of the variables destroyed field by field, each of these fields still held. A variable is never both. Any sequence of distinct such destructions succeeds in order, preserves reachability and the recorded instantiations, and when every variable may end before it, every variable may end after it.
+The entry of a function destroys whole owned or mutable parameters and the fields of the variables destroyed field by field, each of these fields still held. A variable is never both. Any sequence of distinct such destructions succeeds in order and preserves reachability and the recorded instantiations; when each whole parameter among them is owned and every variable may end before it, every variable may end after it.
 :::
 
 ```pins
@@ -45,7 +45,7 @@ MojoGrimoire.Check.FunctionExitPreservation.EndState 1060447026174346940
 
 MojoGrimoire.Check.FunctionExitPreservation.OwnedReady 4125203211516795286
 
-MojoGrimoire.Check.FunctionExitPreservation.consume 18306625279299521194
+MojoGrimoire.Check.FunctionExitPreservation.consume 14895428450678584715
 
 MojoGrimoire.Check.FunctionExitPreservation.SameFields 6416448987712320694
 
@@ -53,11 +53,13 @@ MojoGrimoire.Check.FunctionExitPreservation.sameFields_refl 6081779769096254670
 
 MojoGrimoire.Check.FunctionExitPreservation.sameFields_elabProgram 5283089335256023281
 
-MojoGrimoire.Check.FunctionExitPreservation.EntrySlot 18389199321632844320
+MojoGrimoire.Check.FunctionExitPreservation.EntrySlot 1857387448849822720
 
-MojoGrimoire.Check.FunctionExitPreservation.visible_access 11962210821550585011
+MojoGrimoire.Check.FunctionExitPreservation.visible_access 15861490367375836683
 
 MojoGrimoire.Check.FunctionExitPreservation.visible_moved 9010091390665938100
 
-MojoGrimoire.Check.FunctionExitPreservation.entry_map 12759739690796522836
+MojoGrimoire.Check.FunctionExitPreservation.entry_map 8575966515833187222
+
+MojoGrimoire.Check.FunctionExitPreservation.OwnedReady.ready 3281034451800522712
 ```

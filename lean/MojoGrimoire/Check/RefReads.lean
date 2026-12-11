@@ -62,6 +62,7 @@ theorem checkedAliasVar {prog : Program} {s s' : State} {x : Name} {v : VarState
       exact original
   obtain ⟨ty, same⟩ := readVar_ty found read
   exact ⟨ty, same, fun live flow =>
-    readAlias_ok read (by simpa [splitPlace] using found) access live flow⟩
+    (List.map_id' os : os.map (rebase · (.var x)) = os) ▸
+      readAlias_ok read (by simpa [splitPlace] using found) access live flow⟩
 
 end MojoGrimoire.Check.RefFacts

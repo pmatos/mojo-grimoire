@@ -222,9 +222,9 @@ theorem scanStmt_whileLoop (prog : Program) (env : TyEnv) (refs : List Name)
       (scanBlock prog env refs first.held (emptyExpr first.empty c) body).parts := by
   simp only [scanStmt, ← scanBlock_state prog env refs held (emptyExpr empty c) body]
 
-/-- A `var` or `mut` parameter starts holding its value whole. -/
+/-- A `var`, `mut` or `deinit` parameter starts holding its value whole. -/
 def startHeld (params : List Param) : List (Name × Path) :=
-  (params.filter fun p => p.conv == .owned || p.conv == .mutable).map fun p => (p.name, [])
+  (params.filter fun p => p.conv == .owned || p.conv == .mutable || p.conv == .deinit).map fun p => (p.name, [])
 
 /-- The assigned parts of a block, in field order and with no duplicates. -/
 def orderedParts (prog : Program) (raw : List (Name × Ty × Path)) : List Place :=

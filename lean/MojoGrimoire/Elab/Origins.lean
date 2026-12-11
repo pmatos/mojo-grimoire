@@ -173,6 +173,20 @@ are apart; otherwise their paths decide (`apartSteps`). -/
 def apartPlaces (prog : Program) (env : TyEnv) (p q : Place) : Bool :=
   rootOf p != rootOf q || apartSteps (placeSteps prog env p) (placeSteps prog env q)
 
+/-- The place that a reference bound to `e` is bound to (`Slots.targets`):
+a place with no subscript and no `q^` on the way, with a reference it
+starts from replaced by its own target; none when it starts from a
+reference that may point into several places. -/
+def refTarget (sl : Slots) : Expr → Option Place
+  | .place p =>
+    let (x, path) := splitPlace p
+    if p != partPlace x path then none else
+    match sl.aliases.lookup x, sl.targets.lookup x with
+    | none, _ => some p
+    | some _, some q => some (graftPlace q path)
+    | some _, none => none
+  | _ => none
+
 /-- The slots and types in scope after a statement. A declaration enters
 only the remainder of its own block. Each branch inherits the incoming
 scope and can bind a reference to its own origins. -/
@@ -181,7 +195,8 @@ def scopeAfter (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) : Slots ×
   | .decl x t _ => (sl, (x, t) :: env)
   | .refDecl x e =>
     let (os, t) := refSlots prog sl env e
-    ({ sl with aliases := (x, os) :: sl.aliases, binds := (x, refPlaces prog sl env e) :: sl.binds },
+    let targets := (refTarget sl e).elim sl.targets fun q => (x, q) :: sl.targets
+    ({ sl with aliases := (x, os) :: sl.aliases, binds := (x, refPlaces prog sl env e) :: sl.binds, targets },
       match t with | some t => (x, t) :: env | none => env)
   | _ => (sl, env)
 
@@ -189,7 +204,7 @@ def scopeAfter (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) : Slots ×
 parameters alive across a return, and the assigned parts of each one. -/
 def slotsOf (fieldwise : List (Name × List Name)) (parts : List Place) (params : List Param) :
     Slots :=
-  { fieldwise := fieldwise, parts := parts, aliases := [], binds := [],
+  { fieldwise := fieldwise, parts := parts, aliases := [], binds := [], targets := [],
     kept := paramSlots [.mutable] params ++ paramParts [.mutable] params parts }
 
 /-- The assigned parts that the slots `dies` destroy as they die, but those

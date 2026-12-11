@@ -48,8 +48,9 @@ fragments and their theorems are unchanged.
 - **What the checker does** is stated beside it, in `Check/RefFacts`
   (#527): what an accepted `ref` binding to a place adds to
   the state (`refPlace_ok`), and that a read through a reference needs it
-  valid and its origins initialized, where the checker validates ownership:
-  in reachable code, in the flow phase (`readAlias_ok`).
+  valid and the place it reads initialized in each origin (#917), where the
+  checker validates ownership: in reachable code, in the flow phase
+  (`readAlias_ok`).
 
 ### What the agreement does not say
 
@@ -58,8 +59,8 @@ fragments and their theorems are unchanged.
   again, and the path of `r` then names no element. So no invariant may
   claim that every reference in scope resolves. The claim holds only for a
   reference that the checker has not recorded as invalidated and whose
-  origins are initialized, which is what `readAlias_ok` gives at a read in
-  reachable code. In code after a `return` the checker checks neither, and
+  read place is initialized in each origin, which is what `readAlias_ok`
+  gives at a read in reachable code. In code after a `return` the checker checks neither, and
   the run never gets there.
 - **It leaves out references that may point into a temporary.** Their
   origins leave the temporary out (#80), so where they point needs the

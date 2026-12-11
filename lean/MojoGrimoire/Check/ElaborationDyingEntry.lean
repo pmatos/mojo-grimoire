@@ -4,8 +4,9 @@ import MojoGrimoire.Check.ElaborationDeinitEntry
 A variable may end whole, after the destruction of an owned value, or
 destroyed field by field, as `self` in a destructor or a `deinit`
 parameter of a method (#842). The entry of a function drops whole owned
-variables and the fields of its `deinit` parameters in any order; each
-drop passes the checker, and every variable may still end afterwards.
+or mutable variables and the fields of its `deinit` parameters in any
+order; each drop passes the checker, and when each whole variable dropped
+is owned, every variable may still end afterwards (#919).
 -/
 
 namespace MojoGrimoire.Check.FunctionExitPreservation
@@ -67,17 +68,26 @@ def EndState (s : State) : Prop := ∀ v ∈ s.vars, Complete v
 
 def OwnedReady (x : Name) (s : State) : Prop := ∃ t, visible x s = some (whole x t .owned)
 
-theorem consume (p : Program) (s : State) (x : Name) (phase : s.phase ≠ .inst) (ready : OwnedReady x s) :
+/-- An owned variable is ready for destruction. -/
+theorem OwnedReady.ready {x : Name} {s : State} (owned : OwnedReady x s) : Ready x s :=
+  let ⟨t, seen⟩ := owned
+  ⟨t, .owned, .inl rfl, seen⟩
+
+theorem consume (p : Program) (s : State) (x : Name) (phase : s.phase ≠ .inst) (ready : Ready x s) :
   ∃ t, (checkDrop p (.var x) false).run s = .ok ((),t) ∧ t.phase = s.phase ∧ t.live = s.live ∧ t.events = s.events ∧
-    (EndState s → EndState t) ∧ ∀ y, x ≠ y → visible y t = visible y s := by
-  obtain ⟨ty,found⟩ := ready
+    (OwnedReady x s → EndState s → EndState t) ∧ ∀ y, x ≠ y → visible y t = visible y s := by
+  obtain ⟨ty, access, own, found⟩ := ready
   obtain ⟨_, pre, post, hv, skip⟩ := List.find?_eq_some_iff_append.mp found
-  let t := {s with vars := pre ++ vacant x ty [[]] .owned :: post}
-  have exactDrop := drop_whole p s x ty .owned pre post (by simpa using skip) (.inl rfl) phase false
-  have same : {s with vars := pre ++ whole x ty .owned :: post} = s := by rw [← hv]
+  let t := {s with vars := pre ++ vacant x ty [[]] access :: post}
+  have exactDrop := drop_whole p s x ty access pre post (by simpa using skip) own phase false
+  have same : {s with vars := pre ++ whole x ty access :: post} = s := by rw [← hv]
   rw [same] at exactDrop
   refine ⟨t,exactDrop,rfl,rfl,rfl,?_,fun y h => checkDrop_keeps p y (.var x) false none h s () t exactDrop⟩
-  intro ends v mem
+  intro ⟨ty', owned⟩ ends v mem
+  have isOwned : access = .owned := by
+    rw [found] at owned
+    exact congrArg VarState.access (Option.some.inj owned)
+  subst isOwned
   change v ∈ pre ++ vacant x ty [[]] :: post at mem
   rcases List.mem_append.mp mem with left | right
   · exact ends v (hv ▸ List.mem_append_left _ left)
@@ -99,19 +109,21 @@ theorem sameFields_elabProgram (p : Program) : SameFields p (elabProgram p) := b
   rw [lowered, found]; rfl
 
 /-- A slot that the entry of a function drops in the state `s`, given the
-slots `ps` it drops: a whole owned variable, or a field of a variable that
-is destroyed field by field and still holds each of its fields among `ps`. -/
+slots `ps` it drops: a whole owned or `mut` variable, or a field of a
+variable that is destroyed field by field and still holds each of its
+fields among `ps`. -/
 def EntrySlot (p : Program) (s : State) (ps : List Place) (q : Place) : Prop :=
-  (∃ x, q = .var x ∧ OwnedReady x s) ∨
+  (∃ x, q = .var x ∧ Ready x s) ∨
   ∃ x f v sd ds t, q = paramField x f ∧ visible x s = some v ∧ v.ty = .struct sd.name ∧
     findStruct p sd.name = some sd ∧ fieldTy sd f = some t ∧ Fieldwise v ds ∧
     ∀ g, paramField x g ∈ ps → g ∉ ds
 
-theorem visible_access {x : Name} {s : State} {v : VarState} {t : Ty} {ds : List Name} (owned : visible x s = some (whole x t .owned))
+theorem visible_access {x : Name} {s : State} {v : VarState} {ds : List Name} (ready : Ready x s)
     (seen : visible x s = some v) (fw : Fieldwise v ds) : False := by
-  rw [owned] at seen
+  obtain ⟨t, access, own, found⟩ := ready
+  rw [found] at seen
   cases seen
-  exact absurd fw.dying (by simp [whole])
+  rcases own with rfl | rfl <;> exact absurd fw.dying (by simp [whole])
 
 theorem visible_moved {s : State} {before after : List VarState} {w : VarState} {x : Name}
     (skip : ∀ a ∈ before, (a.name == x) = false) (named : w.name = x) :
@@ -119,15 +131,17 @@ theorem visible_moved {s : State} {before after : List VarState} {w : VarState} 
   have empty : before.find? (·.name == x) = none := List.find?_eq_none.mpr (fun a mem => by simp [skip a mem])
   simp [visible, List.find?_append, empty, named]
 
-/-- The drops of whole owned variables and of fields of variables destroyed
-field by field, all distinct, pass the checker in any order, and every
-variable may still end afterwards. -/
+/-- The drops of whole owned or `mut` variables and of fields of variables
+destroyed field by field, all distinct, pass the checker in any order, and
+every variable may still end afterwards when each whole variable among
+them is owned. -/
 theorem entry_map (p : Program) (sig : FunDecl) (ps : List Place) (s : State)
     (unique : ps.Nodup) (ready : ∀ q ∈ ps, EntrySlot p s ps q) (phase : s.phase ≠ .inst) :
     ∃ t, (checkBlock p sig (ps.map .drop)).run s = .ok ((),t) ∧
-      t.phase = s.phase ∧ t.live = s.live ∧ t.events = s.events ∧ (EndState s → EndState t) := by
+      t.phase = s.phase ∧ t.live = s.live ∧ t.events = s.events ∧
+      ((∀ x, Place.var x ∈ ps → OwnedReady x s) → EndState s → EndState t) := by
   induction ps generalizing s with
-  | nil => exact ⟨s, by simp only [List.map_nil, checkBlock_nil, StateT.run_pure]; rfl,rfl,rfl,rfl,id⟩
+  | nil => exact ⟨s, by simp only [List.map_nil, checkBlock_nil, StateT.run_pure]; rfl,rfl,rfl,rfl,fun _ => id⟩
   | cons q rest ih =>
     obtain ⟨fresh, distinct⟩ := List.nodup_cons.mp unique
     have later (a : Place) (h : a ∈ rest) := ready a (List.mem_cons_of_mem _ h)
@@ -137,20 +151,23 @@ theorem entry_map (p : Program) (sig : FunDecl) (ps : List Place) (s : State)
     rcases ready q List.mem_cons_self with ⟨x, rfl, root⟩ | ⟨x, f, v, sd, ds, t, rfl, seen, typed, found, field, fw, held⟩
     · obtain ⟨mid, step, ph, live, ev, wholeState, kept⟩ := consume p reset x phase root
       have next (a : Place) (h : a ∈ rest) : EntrySlot p mid rest a := by
-        rcases later a h with ⟨y, rfl, ty, vis⟩ | ⟨y, g, w, sd', ds', t', rfl, seen', typed', found', field', fw', held'⟩
+        rcases later a h with ⟨y, rfl, ty, access, own, vis⟩ | ⟨y, g, w, sd', ds', t', rfl, seen', typed', found', field', fw', held'⟩
         · have diff : x ≠ y := by intro eq; subst y; exact fresh h
-          exact .inl ⟨y, rfl, ty, (kept y diff).trans vis⟩
+          exact .inl ⟨y, rfl, ty, access, own, (kept y diff).trans vis⟩
         · have diff : x ≠ y := by
             intro eq; subst y
-            obtain ⟨tx, owned⟩ := root
-            exact visible_access owned seen' fw'
+            exact visible_access root seen' fw'
           exact .inr ⟨y, g, w, sd', ds', t', rfl, (kept y diff).trans seen', typed', found', field', fw',
             fun g' mem => held' g' (List.mem_cons_of_mem _ mem)⟩
       obtain ⟨t, ok, ph', l', e', safe⟩ := ih mid distinct next (ph ▸ phase)
-      refine ⟨t, ?_, ph'.trans ph, l'.trans live, e'.trans ev, fun ends => safe (wholeState ends)⟩
-      simp only [List.map_cons, checkBlock_cons, StateT.run_bind, StateT.run_modify, pure_bind]
-      dsimp only [reset] at step
-      rw [dropFalse, step]; exact ok
+      refine ⟨t, ?_, ph'.trans ph, l'.trans live, e'.trans ev, fun owned ends => ?_⟩
+      · simp only [List.map_cons, checkBlock_cons, StateT.run_bind, StateT.run_modify, pure_bind]
+        dsimp only [reset] at step
+        rw [dropFalse, step]; exact ok
+      · refine safe (fun y mem => ?_) (wholeState (owned x List.mem_cons_self) ends)
+        have diff : x ≠ y := by intro eq; subst y; exact fresh mem
+        obtain ⟨ty, vis⟩ := owned y (List.mem_cons_of_mem _ mem)
+        exact ⟨ty, (kept y diff).trans vis⟩
     · obtain ⟨_, before, after, hv, skip⟩ := List.find?_eq_some_iff_append.mp seen
       have named : v.name = x := by simpa using (List.find?_some seen)
       have skip' : ∀ a ∈ before, a.name ≠ v.name := by
@@ -174,11 +191,11 @@ theorem entry_map (p : Program) (sig : FunDecl) (ps : List Place) (s : State)
           · exact .fieldwise _ _ (fieldwise_moved p v ds fw f notDropped)
           · exact ends w (hv ▸ List.mem_append_right _ (List.mem_cons_of_mem _ rest))
       have next (a : Place) (h : a ∈ rest) : EntrySlot p mid rest a := by
-        rcases later a h with ⟨y, rfl, ty, vis⟩ | ⟨y, g, w, sd', ds', t', rfl, seen', typed', found', field', fw', held'⟩
+        rcases later a h with ⟨y, rfl, ty, access, own, vis⟩ | ⟨y, g, w, sd', ds', t', rfl, seen', typed', found', field', fw', held'⟩
         · have diff : x ≠ y := by
             intro eq; subst y
-            exact visible_access vis seen fw
-          exact .inl ⟨y, rfl, ty, (kept y diff).trans vis⟩
+            exact visible_access ⟨ty, access, own, vis⟩ seen fw
+          exact .inl ⟨y, rfl, ty, access, own, (kept y diff).trans vis⟩
         · by_cases same : x = y
           · subst y
             rw [seen] at seen'
@@ -194,9 +211,14 @@ theorem entry_map (p : Program) (sig : FunDecl) (ps : List Place) (s : State)
           · exact .inr ⟨y, g, w, sd', ds', t', rfl, (kept y same).trans seen', typed', found', field', fw',
               fun g' mem => held' g' (List.mem_cons_of_mem _ mem)⟩
       obtain ⟨t', ok, ph', l', e', safe⟩ := ih mid distinct next phase
-      refine ⟨t', ?_, ph', l', e', fun ends => safe (wholeState ends)⟩
-      simp only [List.map_cons, checkBlock_cons, StateT.run_bind, StateT.run_modify, pure_bind]
-      dsimp only [reset] at step
-      rw [dropFalse, step]; exact ok
+      refine ⟨t', ?_, ph', l', e', fun owned ends => safe (fun y mem => ?_) (wholeState ends)⟩
+      · simp only [List.map_cons, checkBlock_cons, StateT.run_bind, StateT.run_modify, pure_bind]
+        dsimp only [reset] at step
+        rw [dropFalse, step]; exact ok
+      · have diff : x ≠ y := by
+          intro eq; subst y
+          exact visible_access (owned x (List.mem_cons_of_mem _ mem)).ready seen fw
+        obtain ⟨ty, vis⟩ := owned y (List.mem_cons_of_mem _ mem)
+        exact ⟨ty, (kept y diff).trans vis⟩
 
 end MojoGrimoire.Check.FunctionExitPreservation

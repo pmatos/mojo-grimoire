@@ -45,7 +45,7 @@ A valid read or reference target starts from a variable in scope.
 :::
 
 :::readable MojoGrimoire.Check.RefFacts.origins_ready MojoGrimoire.Check.RefFacts.readAlias_ok
-Where ownership is validated, a valid read through a reference finds the reference not invalidated, the variable of each of its origins in scope, and each origin initialized.
+Where ownership is validated, a valid read through a reference finds the reference not invalidated, the variable of each of its origins in scope, and the same place in each origin initialized.
 :::
 
 ```pins
@@ -95,5 +95,5 @@ MojoGrimoire.Check.RefFacts.locatePlace_root 18075243678197285210
 
 MojoGrimoire.Check.RefFacts.origins_ready 5960364385492004120
 
-MojoGrimoire.Check.RefFacts.readAlias_ok 1371455422675273431
+MojoGrimoire.Check.RefFacts.readAlias_ok 17524547881750794496
 ```

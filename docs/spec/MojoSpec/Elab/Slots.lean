@@ -1,0 +1,101 @@
+import VersoManual
+import MojoGrimoire.Elab.Slots
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders `MojoGrimoire.Elab.Slots`
+(ADR-2026-11-15-2030). Each block explains declarations of that module and
+pins their fingerprint; the build fails when the Lean changes under it.
+-/
+
+#doc (Manual) "Slots: readable blocks" =>
+
+:::moduleDocs
+:::
+
+The slots of a function, the units that the destruction of values destroys
+on their own, and the slots that a use, an assignment or a transfer of a
+place touches.
+
+:::readable MojoGrimoire.Elab.Slots MojoGrimoire.Elab.Slots.within MojoGrimoire.Elab.graftPlace MojoGrimoire.Elab.Slots.of MojoGrimoire.Elab.Slots.isSlot MojoGrimoire.Elab.Slots.defines MojoGrimoire.Elab.Slots.above MojoGrimoire.Elab.Slots.movesOf MojoGrimoire.Elab.transferSlots
+*Definition: slots.* A slot is what the destruction of values destroys on its own. It is
+a variable, except in `__deinit__`, where each field $`f` of `self` is
+the slot $`\mathit{self}.f`, and so is each field of a `deinit` parameter
+of another method. A field that a statement assigns is a slot of
+its own too, and so is a field inside a field of a variable that dies
+field by field: the value an assignment replaces dies at its last use,
+which may lie before the assignment. A use of a place touches the slot of its
+variable, through any $`p\,\hat{}` on the way, and every assigned part
+that holds the place or lies in it; in `__deinit__`, a use of $`\mathit{self}.f.\ldots` touches
+$`\mathit{self}.f` and the assigned parts that hold the place or lie in
+it, and a use of `self` itself touches every field and every assigned
+part. A
+place is a slot when transferring it or assigning to it moves or defines
+it: a variable, other than `self` in `__deinit__`, a field of `self`
+there, or an assigned part. An assignment defines the slot and the parts
+below it, and, while it writes a proper part, the slot of the variable and
+the parts above the part stay live; for a part inside a field of a
+variable that dies field by field, the slot of the field and the parts
+above the part stay live, and the field itself has no slot above it. A
+transfer of a slot moves the slot and the parts below it away. A
+reference is no slot: a use of it touches every slot it may point into, so
+that their values live as long as it is used. A reference bound to a
+place with no subscript on the way is used through its parts: a use of
+$`r.p` touches the slots that a use of that part of the place touches, so
+that a part never used through the reference dies at its own last use. A
+reference also records the
+places it may point into, with each reference among them replaced by its
+own, so that a value built in place can be told apart from them. The `mut`
+parameters whose
+values are dropped, `self` among them, are kept: the caller reads them once
+the function returns; so is each assigned part of one, and of an `out`
+parameter.
+:::
+
+:::readable MojoGrimoire.Elab.placeOverlaps MojoGrimoire.Elab.belowPlace MojoGrimoire.Elab.belowPlace_self MojoGrimoire.Elab.Slots.partsUnder MojoGrimoire.Elab.Slots.partsIn MojoGrimoire.Elab.Slots.isPart MojoGrimoire.Elab.slotPlace
+*Definition: parts and overlaps.* Two places overlap when
+their roots are the same and one path is a prefix of the other; a place
+lies strictly below another when its path is longer, with the same root,
+and the other's path is a prefix of it; no place lies below itself. The
+assigned parts under a variable are those whose root is the variable, and
+those in a slot are those strictly below it; a place is one of the
+assigned parts when transferring or assigning to it can make it a slot of
+its own.
+:::
+
+```pins
+MojoGrimoire.Elab.Slots 1799432627926495869
+
+MojoGrimoire.Elab.Slots.within 8407302318093249380
+
+MojoGrimoire.Elab.graftPlace 12405213190423672524
+
+MojoGrimoire.Elab.Slots.of 9879893099129900593
+
+MojoGrimoire.Elab.Slots.isSlot 14769832645930638562
+
+MojoGrimoire.Elab.Slots.defines 12397241303956198711
+
+MojoGrimoire.Elab.Slots.above 55037796198869285
+
+MojoGrimoire.Elab.Slots.movesOf 2118818529561132888
+
+MojoGrimoire.Elab.transferSlots 8778925992873147584
+
+MojoGrimoire.Elab.placeOverlaps 907862572025812476
+
+MojoGrimoire.Elab.belowPlace 11106194724179071466
+
+MojoGrimoire.Elab.belowPlace_self 6694210611469408662
+
+MojoGrimoire.Elab.Slots.partsUnder 2990708345728915145
+
+MojoGrimoire.Elab.Slots.partsIn 5070285908315871172
+
+MojoGrimoire.Elab.Slots.isPart 14902581057575938364
+
+MojoGrimoire.Elab.slotPlace 1581089977227036838
+```

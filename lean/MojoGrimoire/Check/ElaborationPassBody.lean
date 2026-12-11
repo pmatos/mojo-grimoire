@@ -96,12 +96,12 @@ theorem lowered_passes (p : Program) (fd : FunDecl) (n : Nat) (body : fd.body = 
     simp [elabFun,h,h',outResult,body,elabBody_live,temp_passes,declared_passes,live_passes,tempBlock,elabBlockLive,
       declaredBlock,passes,partsNil,partsNilEmpty,paramParts,paramEnv,slotsOf,paramSlots,keptParts,
       readBlock_drops,readBlock_drops_passes,
-      MojoGrimoire.Elab.Slots.partsUnder]
+      MojoGrimoire.Elab.Slots.partsIn]
   | some po =>
     simp [elabFun,h,h',outResult,body,elabBody_live,temp_passes,declared_passes,live_passes,tempBlock,elabBlockLive,
       declaredBlock,skipEntry_append_passes,partsNil,partsNilEmpty,paramParts,paramEnv,slotsOf,paramSlots,keptParts,
       readBlock_drops,readBlock_drops_passes,
-      MojoGrimoire.Elab.Slots.partsUnder]
+      MojoGrimoire.Elab.Slots.partsIn]
 
 
 def initial (fd : FunDecl) (_mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) (resolved : List Name) : State :=

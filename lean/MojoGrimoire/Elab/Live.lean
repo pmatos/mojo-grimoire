@@ -1,21 +1,15 @@
-import MojoGrimoire.Check.State
+import MojoGrimoire.Elab.Slots
 
 /-!
 The uses, moves and liveness that ASAP elaboration needs.
 
 Mojo destroys each value as soon as possible: right after its last use.
 Elaboration finds those points with a liveness analysis that runs backwards
-through each block. The unit it tracks is a slot: a variable, except for
-`self` in a `__deinit__` and a `deinit` parameter of a method, whose fields
-are slots of their own, since Mojo destroys the fields of a value being
-destroyed one by one, each after its own last use (#842). A field that the
-body assigns is a slot of its own too (`parts`), in any function: an assignment replaces the field's value, so
-the old value dies at its last use, which may lie before the assignment
-(#396). A use of a field is a use of the variable and of each slot it may
-hold; a use of the variable whole is a use of every slot in it. A
-reference bound with `ref` is no slot: a use of it is a use
-of every slot it may point into, while binding it is not a use of a bare or
-field place it only locates, so an unused binding keeps nothing alive. A
+through each block. The unit it tracks is a slot (`MojoGrimoire.Elab.Slots`):
+a variable, a field of a value that dies field by field, or a part that
+the body assigns. A reference bound with `ref` is no slot: binding it is
+not a use of a bare or field place it only locates, so an unused binding
+keeps nothing alive. A
 subscript or `q^` on the way is read, as the compiler reads it. A `mut`
 parameter is live at every exit, since the caller reads it (#251), and so
 is a field of one that the body assigns.
@@ -30,111 +24,6 @@ and hidden slots that must live as long as a reference into them.
 namespace MojoGrimoire.Elab
 
 open MojoGrimoire.Core MojoGrimoire.Check
-
-/-- The slots of a function: `fieldwise` maps each parameter that dies in
-it, `self` in a `__deinit__` or a `deinit` parameter of a method, to its
-fields, which are slots of their own (#842). `parts` are the proper parts
-of a variable that the body assigns, each a slot of its own, in the order of the fields of their
-structs (#396). `aliases` maps each reference bound with `ref` to the slots
-it may point into, and `binds` to the places themselves, with each
-reference among them replaced by the places it may point into. `kept` holds
-the `mut` parameters, `self` among them, whose values are dropped: the
-caller reads them once the function returns, so they are live at every exit
-(#251); so are the assigned parts of a `mut` or `out` parameter. -/
-structure Slots where
-  fieldwise : List (Name × List Name)
-  parts : List Place
-  aliases : List (Name × List Place)
-  binds : List (Name × List Place)
-  kept : List Place
-
-/-- How the place `q` lies relative to the slot `p`: `q` is `p` or a part
-of it, or `p` is a part of `q`. -/
-def placeOverlaps (p q : Place) : Bool :=
-  let (x, a) := splitPlace p
-  let (y, b) := splitPlace q
-  x == y && (a.isPrefixOf b || b.isPrefixOf a)
-
-/-- Whether the slot `q` is strictly below the slot `p`: a part of it, not
-it. -/
-def belowPlace (p q : Place) : Bool :=
-  let (x, a) := splitPlace p
-  let (y, b) := splitPlace q
-  x == y && a != b && a.isPrefixOf b
-
-/-- A place is not below itself. -/
-@[simp] theorem belowPlace_self (p : Place) : belowPlace p p = false := by
-  unfold belowPlace
-  cases splitPlace p with
-  | mk x a => simp
-
-/-- The assigned parts of the variable `x`, in field order. -/
-def Slots.partsUnder (sl : Slots) (x : Name) : List Place :=
-  sl.parts.filter fun q => (splitPlace q).1 == x
-
-/-- The slots that a use of the place `p` touches: the slot of its variable,
-or, for a parameter that dies field by field, the slot of the field it is
-in, or every field's slot for the parameter itself, and then every
-assigned part that holds `p` or lies in it. A use through a reference
-touches every slot it may point into, so that they live as long as it is
-used. -/
-def Slots.of (sl : Slots) (p : Place) : List Place :=
-  match sl.aliases.lookup (splitPlace p).1 with
-  | some os => os
-  | none =>
-    match sl.fieldwise.lookup (splitPlace p).1, splitPlace p with
-    | some fs, (x, []) => fs.map (.field (.var x) ·)
-    | some _, (x, f :: _) => [.field (.var x) f]
-    | _, (x, _) => .var x :: sl.parts.filter (placeOverlaps p)
-
-/-- Whether `p` is the assigned part `q`, whatever its `p^` or index on the
-way: the place of its variable and path. -/
-def Slots.isPart (sl : Slots) (p : Place) : Bool :=
-  sl.parts.any fun q => splitPlace q == splitPlace p
-
-/-- The place of the slot `p` itself, without a `p^` on the way. -/
-def slotPlace (p : Place) : Place :=
-  partPlace (splitPlace p).1 (splitPlace p).2
-
-/-- Whether the place `p` is a slot, so that transferring it or assigning to
-it moves or defines the slot: a whole variable, a field of a parameter that
-dies field by field, or a proper part that the body assigns. A reference is
-not a slot: assigning to it writes through it. -/
-def Slots.isSlot (sl : Slots) (p : Place) : Bool :=
-  if (sl.aliases.lookup (splitPlace p).1).isSome then false else
-  match sl.fieldwise.lookup (splitPlace p).1, p with
-  | some _, .var _ => false
-  | some _, .field (.var _) _ => true
-  | _, .var _ => true
-  | _, _ => !splitPlace.indexed p && sl.isPart p
-
-/-- The slots that an assignment to the slot `p` defines: `p` and the
-assigned parts below it. -/
-def Slots.defines (sl : Slots) (p : Place) : List Place :=
-  p :: sl.parts.filter (belowPlace p ·)
-
-/-- The slots that hold an assignment to the proper part `p` while it
-writes: the variable and the assigned parts above it; none for a field of
-a variable that dies field by field, which is a slot of its own. -/
-def Slots.above (sl : Slots) (p : Place) : List Place :=
-  if (splitPlace p).2.isEmpty || (sl.fieldwise.lookup (splitPlace p).1).isSome then [] else
-    .var (splitPlace p).1 :: sl.parts.filter fun q => belowPlace q p
-
-/-- The slots that a transfer of `p` moves away: the slot itself and the
-assigned parts below it. -/
-def Slots.movesOf (sl : Slots) (p : Place) : List Place :=
-  sl.defines (slotPlace p)
-
-/-- The slots of a transfer of `p` for liveness: those it moves away whole,
-every field's slot for a parameter that dies field by field, or, with
-`partsOnly`, those that may hold no value once it moves a proper part,
-whose drops then check the slot first. -/
-def transferSlots (sl : Slots) (p : Place) (partsOnly := false) : List Place :=
-  if sl.isSlot p then
-    if partsOnly && (splitPlace p).2.isEmpty then [] else sl.movesOf p
-  else if partsOnly || (sl.fieldwise.lookup (splitPlace p).1).isSome && (splitPlace p).2.isEmpty then
-    sl.of p
-  else []
 
 /-- The slots of `a` that are not in `b`. -/
 def diff (a b : List Place) : List Place := a.filter (!b.contains ·)

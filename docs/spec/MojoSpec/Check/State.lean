@@ -229,8 +229,9 @@ field moved out and refilled one sub-field at a time is still not whole,
 and nor is a struct built field by field, even once every field is
 assigned, as Mojo reports. Through a
 reference, the reference must be in neither set of invalidated
-references, and every origin must be
-initialized: a value moved away cannot be used through a reference to it.
+references, and the same place in every origin must be initialized: a
+value moved away cannot be used through a reference to it, while a part
+that remains of a value whose other parts died or were moved out can be.
 A place reached through a reference resolves to the same place in each of
 its origins, the reference's variable replaced by the origin; any other
 place resolves to itself. Replacing the variable of a place keeps each
@@ -352,7 +353,7 @@ MojoGrimoire.Check.resolvePlace 2992867137871428148
 
 MojoGrimoire.Check.requireInit 16662098213804381070
 
-MojoGrimoire.Check.readPlace 6541147241175070582
+MojoGrimoire.Check.readPlace 11205953941526767594
 
 MojoGrimoire.Check.shapeOf 13226368123174824816
 
