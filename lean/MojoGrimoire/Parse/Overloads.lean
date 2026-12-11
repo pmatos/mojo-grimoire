@@ -1,7 +1,6 @@
 import MojoGrimoire.Parse.Compared
 import MojoGrimoire.Parse.Declaration
 import MojoGrimoire.Check.Ref
-import MojoGrimoire.Check.Resolve
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Overloads
 
@@ -30,9 +29,9 @@ function written by its name, and of a method written `p.m(…)` or
 subset (#417): those of `print`, `len` and `range`; those of a method
 that the language calls by an operator, a subscript, a test, a call of a
 value, a construction or a copy, whose name is a special name `__m__` or
-`copy`, initializers included; and those with a call that fits two declarations
-equally well (`ambiguousOverloads`), which the compiler rejects as
-ambiguous. -/
+`copy`, initializers included. A call that fits two declarations equally
+well names `ambiguousName f`, which validation rejects as
+`ambiguousCall`, as the compiler does (#761). -/
 
 namespace MojoGrimoire.Parse
 
@@ -268,18 +267,6 @@ def TyEnv.overloadCall (prog : Program) (env : TyEnv) (cands : List Candidate) (
       some (build c.name (argsFor sig.params), some sig.result)
     | .noneFit => some (build (noMatchName f) (rest.map (·.1)), none)
     | .ambiguous => some (build (ambiguousName f) (rest.map (·.1)), none)
-
-/-- The overloaded names of the program `prog` that a call names
-ambiguously (`ambiguousName`), without the struct of a callee
-`S.m`. -/
-def ambiguousOverloads (prog : Program) : List Name :=
-  let bodies := prog.funs.flatMap (·.body) ++ prog.structs.flatMap fun sd =>
-    (sd.init.toList ++ sd.methods).flatMap (·.body) ++ sd.deinit.getD []
-  (MojoGrimoire.Check.stmtsNames bodies).filterMap fun n =>
-    if isAmbiguousName n then
-      let f := markedBaseName n
-      some ((calleeMethod f).elim f (·.2.1))
-    else none
 
 /-- The subscript `p[i]` that a call `p.__getitem__(i)` of a list's getter
 with one argument is, inferred as `r`: the standard library's subscript of

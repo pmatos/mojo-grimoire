@@ -6,7 +6,8 @@ import MojoGrimoireTest.Soundness.Fragments
 /-! `ref` bindings in the shared grammar. A function may bind a reference
 to a scalar local, to a `mut` parameter or to another reference, in any
 block, whether or not the variable holds a value yet, and read through it
-(`MojoGrimoireTest.Soundness.RefReads`); it writes no reference yet. A
+(`MojoGrimoireTest.Soundness.RefReads`) and write through it
+(`MojoGrimoireTest.Soundness.RefWrites`). A
 reference to an `Int` passed by value has no memory origin, and both the
 reference compiler and the checker reject it. A reference to a list is
 outside the grammar. The expected outputs are those of the reference

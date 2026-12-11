@@ -1,10 +1,6 @@
-import MojoGrimoire.Check.Ownership
+import MojoGrimoire.Elab.Assign
 import MojoGrimoire.Elab.Dying
-import MojoGrimoire.Elab.InPlace
-import MojoGrimoire.Elab.Operations
-import MojoGrimoire.Elab.Parts
-import MojoGrimoire.Elab.Return
-import MojoGrimoire.Elab.Temps
+import MojoGrimoire.Elab.LiveTree
 
 /-!
 ASAP elaboration: making each destruction explicit.
@@ -29,139 +25,17 @@ slot that a reference returned by the operation at the top of a statement
 may point into dies after the statement's other values, since the
 statement reads the reference (#422).
 
-`MojoGrimoire.Elab.Operations` elaborates expressions; this module
-elaborates statements, blocks and bodies.
+`MojoGrimoire.Elab.Operations` elaborates expressions and
+`MojoGrimoire.Elab.Assign` assignments; this module elaborates statements,
+blocks and bodies. A body is elaborated from the summaries of its liveness
+(`MojoGrimoire.Elab.LiveTree`), which give the slots live before each loop
+without walking its body again (#811); `elabStmtLive` computes them with
+`liveStmt`, and `MojoGrimoire.Elab.ElaborateTree` proves that both give the
+same statements.
 -/
 namespace MojoGrimoire.Elab
 
 open MojoGrimoire.Core MojoGrimoire.Check
-
-/-- The operands that the operation at the top of `e` reads where they are:
-those of a call or a method call that it takes by reference, the receiver
-among them, and those of an operator but `and` and `or`. -/
-def topOperands (ctx : Ctx) (e : Expr) : List Expr :=
-  match e with
-  | .call f args => refOperands args (callModes ctx.prog f)
-  | .method p m args =>
-    let ms := methodModes ctx.prog ctx.env p m args.length
-    refOperands (.place p :: args) (ms.1 :: ms.2)
-  | .binary op a b => if op == BinOp.and || op == BinOp.or then [] else [a, b]
-  | .unary _ a => [a]
-  | .copy p => [.place p]
-  | _ => []
-
-/-- The slots the top operation of `e` reads where they are (`topOperands`),
-including what the references its other operands return point into. -/
-def topDirect (ctx : Ctx) (e : Expr) : List Place :=
-  (topOperands ctx e).foldl (fun acc o => union acc (match o with
-    | .place q => ctx.sl.of q
-    | o => locSlots ctx.prog ctx.sl ctx.env o)) []
-
-/-- The places among the top operands of `e`. -/
-def topPlaces (ctx : Ctx) (e : Expr) : List Place :=
-  (topOperands ctx e).filterMap fun
-    | .place q => some q
-    | _ => none
-
-/-- The places that the top operands of `e` read where they are, each
-reference among them, a variable bound with `ref` or a call that returns a
-reference, replaced by the places it may point into (`refPlaces`). -/
-def topReads (ctx : Ctx) (e : Expr) : List Place :=
-  (topOperands ctx e).foldl (fun acc o => union acc (refPlaces ctx.prog ctx.sl ctx.env o)) []
-
-/-- The places that the operation at the top of the elaborated `e`
-destroys once it is done. -/
-def topDrops : Expr → List Place
-  | .withDrops _ _ early post => early ++ post
-  | _ => []
-
-/-- The slots of `d` that die before the store, in the order of `owned`,
-when the top operation of `e` reads the old value of `p` where it is
-(#252), directly or, for a slot, through a reference (#453); `none`
-otherwise. An old whole slot or field dies in its place, and an element's
-or a reference's old value dies at the store, after the rest. -/
-def storeSplit (ctx : Ctx) (p : Place) (e e' : Expr) (d : List Place) : Option (List Place) :=
-  let before (x : Place) :=
-    if ctx.owned.contains x then d.filter (ctx.owned.takeWhile (· != x)).contains else []
-  if ctx.sl.isSlot p then
-    if !(topReads ctx e).any (overlaps p) then none
-    else if d.contains p then some (before p)
-    else if (topDrops e').contains p then some d
-    else none
-  else if (ctx.sl.aliases.lookup (splitPlace p).1).isNone && !splitPlace.indexed p then
-    let h : Place := .var (splitPlace p).1
-    if (topPlaces ctx e).any (overlaps p) then some (before h) else none
-  else if (ctx.sl.of p).any (topDirect ctx e).contains then some d
-  else none
-
-/-- The value of an assignment, which destroys `ds` once it is read. -/
-def beforeStore (e : Expr) : List Place → Expr
-  | [] => e
-  | ds => .withDrops (.withDrops e [] [] []) (outerOnly ds) [] []
-
-/-- The owned slots that a reference that the operation at the top of `e`,
-a call or a method call, returns may point into (`locSlots`), in the order
-of `owned`. A `var` declaration that copies the reference's value, and an
-assignment that stores it, read the reference at the statement, so these
-slots die after the statement's other values (#422). A `ref` binding and
-an expression statement only locate a returned reference, and `_ = e`
-discards it, so they keep no slot (#523, #250). -/
-def keptSlots (ctx : Ctx) : Expr → List Place
-  | e@(.call ..) | e@(.method ..) =>
-    ctx.owned.filter (locSlots ctx.prog ctx.sl ctx.env e).contains
-  | _ => []
-
-/-- The statements that drop the slots `d` that die at a statement, given
-the slots `kept` that a reference its operation returns keeps until the
-statement reads it: the others die first, then those and the slots that
-hold one of them, both in the order of `owned` (#407, #422). A part that
-a dying slot holds dies with it, whichever of the two it falls in (#396). -/
-def dropsAfter (ctx : Ctx) (kept d : List Place) (ifPresent : Place → Bool := fun _ => false) :
-    List Stmt :=
-  if kept.isEmpty then drops ctx.owned d ifPresent
-  else
-    let d := outerOnly (ctx.owned.filter d.contains)
-    let holds (q : Place) := kept.any fun k => k == q || belowPlace q k
-    drops ctx.owned (d.filter fun q => !holds q) ifPresent ++
-      drops ctx.owned (d.filter holds) ifPresent
-
-/-- The elaboration of the assignment `p = e`, given the slots live after
-it. The indices of `p` are evaluated first, and a slot whose last use is
-one of them dies there (#306). The old value dies with the values `e` last
-uses, before or at the store, unless it dies at the top of `e` too
-(`storeSplit`); a whole slot's new value that is not live after the
-statement dies last, with the assigned parts it holds (#252), and so does
-a variable that holds an assigned part and is not live after it, with its
-parts, unless it dies before the store or holds a slot that a reference
-`e` returns keeps, which `dropsAfter` orders (#453). The other parts of
-such a variable stay live while `e` is evaluated, so that it dies whole,
-even when they are a parameter's (#453). -/
-def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List Stmt :=
-  let sl := ctx.sl
-  let target := if sl.isSlot p then sl.above p else sl.of p
-  let x := (splitPlace p).1
-  let held := if target.isEmpty || after.any (fun r => (splitPlace r).1 == x) then [] else
-    (sl.partsUnder x).filter fun r => r != p && !belowPlace p r
-  let live := union (union (diff after (if sl.isSlot p then sl.defines p else [])) target) held
-  let late := match p with | .index q _ => placeTyOf ctx.prog ctx.env q == some .int | _ => false
-  let (q, pending) := elabPlace ctx p (union after (uses sl e)) late
-  let e' := elabExpr ctx true e live
-  let gone := e'.dropped ++ consumedIn ctx e ++ consumedIndex ctx p ++ placeDrops q
-  let out := buildInPlace ctx q e e'.out
-  let dead := union (diff (dying sl (.assign p e) gone after)
-    (retained sl ctx.mustWrite after (.assign p e))) pending
-  let d := ctx.owned.filter (diff e'.uses (union (moves sl e) (union gone live))).contains
-  let guarded := (union pending (partlyMoved ctx (.assign p e))).contains
-  match (storeSplit ctx p e e'.out d).map (diff · (locSlots ctx.prog sl ctx.env e)) with
-  | none => .assign q out :: dropsAfter ctx (keptSlots ctx e) dead guarded
-  | some pre =>
-    let kept := keptSlots ctx e
-    let holders := (outerOnly dead).filter fun r =>
-      r != p && underAny [r] p && !underAny pre r && !kept.any fun k => k == r || belowPlace r k
-    .assign q (beforeStore out pre) ::
-      (dropsAfter ctx kept (dead.filter fun r => !underAny (p :: pre ++ holders) r) guarded ++
-        drops ctx.owned ((outerOnly dead).filter fun r => r == p || holders.contains r)
-          fun r => r != p && guarded r)
 
 mutual
 /-- Elaborates the statement `s`, given the slots live after it, and gives
@@ -244,6 +118,54 @@ def elabBlockLive (ctx : Ctx) (b : List Stmt) (after : List Place) : List Place 
     (here.1, (if bareDecl s then [s] else here.2) ++ tail.2)
 end
 
+mutual
+/-- Elaborates the statement `s` as `elabStmtLive` does, given the summaries
+`t` of its liveness (`treeStmt`): a loop reads the slots live before it from
+its summary instead of walking its body again, so no loop body is walked
+once for each loop around it (#811). A statement without a block is
+elaborated by `elabStmtLive`. -/
+def elabStmtTree (ctx : Ctx) (s : Stmt) (t : LiveTree) (after : List Place) : List Place × List Stmt :=
+  let sl := ctx.sl
+  match s with
+  | .ifElse c a b =>
+    let yes := elabBlockTree ctx a t.kids.1 after
+    let no := elabBlockTree ctx b t.kids.2 after
+    let branches := union yes.1 no.1
+    let c' := elabExpr ctx true c branches
+    let held := heldBy sl (union (diff branches yes.1) (diff branches no.1)) []
+    let avail := diff (diff (union c'.uses (union branches held)) (moves sl c))
+      (c'.dropped ++ consumedIn ctx c)
+    let live := union (uses sl c) branches
+    (union live (heldBy sl (union (diff live yes.1) (diff live no.1)) []), [.ifElse c'.out
+      (drops ctx.owned (diff avail yes.1) (fun _ => true) ++ yes.2)
+      (drops ctx.owned (diff avail no.1) (fun _ => true) ++ no.2)])
+  | .whileLoop c body =>
+    let entry := t.sum.toList after
+    let head := diff entry (tempsIn c)
+    let loop := elabBlockTree ctx body t.kids.1 head
+    -- Read a returned Boolean reference before either loop edge releases its origins.
+    let origins := locSlots ctx.prog sl ctx.env c
+    let c' := elabExpr ctx false c (union origins (union loop.1 after))
+    let gone := c'.dropped ++ consumedIn ctx c
+    let avail := (diff (diff (union head origins) (moves sl c)) gone).filter (!underAny gone ·)
+    (entry, .whileLoop c'.out (drops ctx.owned (diff avail loop.1) (fun _ => true) ++ loop.2) ::
+      drops ctx.owned (diff avail after) (fun _ => true))
+  | s => elabStmtLive ctx s after
+
+/-- Elaborates the block `b` as `elabBlockLive` does, given the summaries
+`ts` of its statements (`treeBlock`). -/
+def elabBlockTree (ctx : Ctx) (b : List Stmt) (ts : List LiveTree) (after : List Place) :
+    List Place × List Stmt :=
+  match b with
+  | [] => (after, [])
+  | s :: rest =>
+    let (sl, env) := scopeAfter ctx.prog ctx.sl ctx.env s
+    let tail := elabBlockTree { ctx with sl, env } rest ts.tail after
+    let must := mustWriteBlock sl rest ctx.mustWrite
+    let here := elabStmtTree { ctx with mustWrite := must } s (ts.headD (.leaf LiveSum.id)) tail.1
+    (here.1, (if bareDecl s then [s] else here.2) ++ tail.2)
+end
+
 /-- Elaborates the statement `s` given the slots live after it. -/
 def elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) : List Stmt :=
   (elabStmtLive ctx s after).2
@@ -266,7 +188,9 @@ the parameters, before a call's temporaries (#453). The slots the caller
 reads (`Slots.kept`) are live once it ends; the locals die after them,
 the last declared first. The assigned
 parts `entry` of the parameters that hold a value on entry die before the
-body runs when it replaces them before any use (#396). -/
+body runs when it replaces them before any use (#396). The block is
+elaborated from the summaries of its liveness (`elabBlockTree`), which
+gives what `elabBlockLive` gives (`elabBody_live`). -/
 def elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
     (body : List Stmt) (entry : List Place := []) : List Stmt :=
   let declared := union params (declaredBlock body).reverse
@@ -275,7 +199,8 @@ def elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
     !(declared.any fun p => (splitPlace p).1 == (splitPlace q).1)
   let owned := orphans ++ owned
   let paramsAndParts := orphans ++ params.flatMap fun p => p :: sl.partsUnder (splitPlace p).1
-  let block := elabBlockLive ⟨prog, sl, owned, env, paramsAndParts, false, []⟩ body sl.kept
+  let block := elabBlockTree ⟨prog, sl, owned, env, paramsAndParts, false, []⟩ body
+    (treeBlock prog sl env body) sl.kept
   drops owned (diff (params ++ entry) block.1) ++ block.2
 
 /-- The slots of the `var` and `mut` parameters among `params` whose values

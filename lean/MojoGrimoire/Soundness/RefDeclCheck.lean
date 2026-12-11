@@ -12,14 +12,8 @@ changes a cell, and the frame keeps its shape.
 
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check ScalarCheck ScalarStmtCheck
-
-/-- A variable of the function's frame is no reference, or a reference
-into one whole variable that may point into no temporary. -/
-theorem LocalVars.shape {L R : List Name} {P : List (Name × Ty)} {vars : List VarState}
-    (h : LocalVars L R P vars) {v : VarState} (mem : v ∈ vars) : VarShape v.access := by
-  rcases h v mem with ⟨access, -⟩ | ⟨-, -, -, -, z, m, sub, access⟩
-  · exact .inl access
-  · exact .inr ⟨z, m, sub, access⟩
+open MojoGrimoire.Check.RefFacts MojoGrimoire.Check.TypeCleanup MojoGrimoire.Check.CallInput
+  MojoGrimoire.Check.RootCleanup
 
 /-- A variable of the frame that no list variable and no struct parameter
 names has type `Int` or `Bool`, whether or not it is a reference. -/
@@ -83,6 +77,58 @@ theorem refVar_check {prog : Program} {sig : FunDecl} {s out : Check.State} {x y
     subst none
     exact ⟨w, m, sub, rfl, fresh, rfl⟩
 
+/-- An accepted `ref` binding to a variable gives a reference that may be
+changed through exactly when the variable may. -/
+theorem refVar_mutable {prog : Program} {sig : FunDecl} {s out : Check.State} {x y : Name}
+    (ok : (checkSimple prog sig (.refDecl x (.place (.var y)))).run s = .ok ((), out)) :
+    ∃ t os sub tmp, out.vars.head? =
+      some ⟨x, t, .alias os (canChangeIn s.vars (.var y)) sub tmp, [], [], [], [], []⟩ := by
+  have get (st : Check.State) : (MonadState.get : CheckM Check.State).run st = .ok (st, st) := rfl
+  unfold checkSimple at ok
+  rw [bind_value (get s)] at ok
+  cases fresh : s.vars.any (·.name == x) with
+  | true =>
+    simp only [fresh, ite_true] at ok
+    obtain ⟨_, _, never, -⟩ := bind_success ok
+    exact absurd never (typedFirst_throw _ _ _ _ _)
+  | false =>
+    simp only [fresh, Bool.false_eq_true, ite_false] at ok
+    obtain ⟨⟨t, os, m⟩, mid, target, ok⟩ := bind_success ok
+    unfold refTarget at target
+    obtain ⟨int, st, probe, target⟩ := bind_success target
+    have same : st = s := readonly_try ((shape_readonly prog (.var y)).bind fun _ => Preserves.pure _)
+      (fun _ => Preserves.pure _) s st int probe
+    subst st
+    cases int with
+    | true =>
+      simp only [ite_true] at target
+      obtain ⟨_, _, _, target⟩ := bind_success target
+      obtain ⟨_, _, never, _⟩ := bind_success target
+      cases never
+    | false =>
+      simp only [Bool.false_eq_true, ite_false] at target
+      obtain ⟨_, mid1, indices, target⟩ := bind_success target
+      rw [Check.checkIndices_var] at indices
+      cases indices
+      obtain ⟨_, mid2, base, target⟩ := bind_success target
+      cases base
+      obtain ⟨ty, mid3, loc, target⟩ := bind_success target
+      have same : mid3 = s := locate_readonly prog (.var y) s mid3 ty loc
+      subst mid3
+      unfold refOfPlace at target
+      simp only [StateT.run] at target
+      split at target
+      · cases target
+      · cases target
+        obtain ⟨sub, mid', subs, rest⟩ := bind_success ok
+        change Except.ok (ε := CheckError) (_, s) = _ at subs
+        cases subs
+        obtain ⟨tmp, mid2, temp, last⟩ := bind_success rest
+        have same : mid2 = s := tempOrigin_place prog _ s mid2 tmp temp
+        subst mid2
+        cases last
+        exact ⟨_, _, _, _, rfl⟩
+
 /-- An accepted `ref` binding of the fragment, to a variable that is no
 list variable and no struct parameter, runs in its frame, binding a fresh
 reference in front of it, writes no variable, and keeps the frame of the
@@ -93,8 +139,10 @@ theorem checkedRefDeclStmt {L R : List Name} {P : List (Name × Ty)} {prog : Pro
     (outY : y ∉ L) (notPY : P.lookup y = none)
     (ok : (checkSimple prog sig (.refDecl x (.place (.var y)))).run s = .ok ((), s')) :
     CheckedScalarStmt prog L R P res (.refDecl x (.place (.var y))) s s' := by
+  obtain ⟨t, os, sub0, tmp, head⟩ := refVar_mutable ok
   obtain ⟨w, m, sub, found, fresh, rfl⟩ := refVar_check (fun w found =>
     (locals.access.shape (List.mem_of_find?_eq_some found)).notTemp) ok
+  simp only [List.head?_cons, Option.some.injEq, VarState.mk.injEq, Access.alias.injEq] at head
   have mem := List.mem_of_find?_eq_some found
   have nameY : w.name = y := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == y) found)
   have shape := locals.access.shape mem
@@ -107,7 +155,7 @@ theorem checkedRefDeclStmt {L R : List Name} {P : List (Name × Ty)} {prog : Pro
   · change RunsStmt prog res s.vars _ s.live _
     rw [strict.1]
     exact RunsStmt.refVar (w := w) rfl rfl (List.find?_eq_none.mpr fun u hu eq => freshAll u hu (eq_of_beq eq)) found
-      shape rfl
+      shape rfl head.2.2.1.2.1
   · intro v hv
     rcases List.mem_singleton.mp hv with rfl
     refine .inr ⟨named, out, notP, locals.access.scalarTy (v := w) mem (nameY ▸ outY) (nameY ▸ notPY), z, m, sub, ?_⟩

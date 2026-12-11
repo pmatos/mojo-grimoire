@@ -33,7 +33,9 @@ makes each call name the declaration that fits its arguments best, by the
 fewest implicit conversions, then the fewest convention mismatches, then
 the fewest bound parameters, as the pin picks them. A call that none
 fits is "no matching function in call to 'f'", `noMatchingInit`, or "no
-matching method in call to 'm'" for `p.m(…)`, `noMatchingMethod`. Two
+matching method in call to 'm'" for `p.m(…)`, `noMatchingMethod`. A
+call that two fit equally well, "ambiguous call to 'f'", is
+`ambiguousCall`, by the ruling of 2026-12-10 (#761). Two
 declarations of one name whose parameters, but `out` ones, match are a
 redefinition unless their results tell them apart: a result of a type not
 used by value, from an `out` parameter, differs from one of such a type
@@ -90,10 +92,9 @@ The excluded constructs, each temporary:
   of a method that the language calls by a construct of its own, an
   operator, a subscript, a test, a call of a value, a construction or a
   copy, whose name is a special name `__m__`, initializers included, or
-  `copy`; and of a name that a call names ambiguously, "ambiguous call to
-  'f'", whose class waits for a ruling (#761). The compiler takes two
-  declarations of one name as overloads unless their parameters, but `out` ones, match in
-  order, in type, with `Self` as its struct, and in the kind of their
+  `copy`. The compiler takes two declarations of one name as overloads
+  unless their parameters, but `out` ones, match in order, in type, with
+  `Self` as its struct, and in the kind of their
   convention: `imm` and `mut` are one kind, `var` and `deinit` another,
   and `ref` a third. The names of the parameters and the results are not
   compared, so `def f(a: Int) -> Int` and `def f(b: Int) -> Bool` match.

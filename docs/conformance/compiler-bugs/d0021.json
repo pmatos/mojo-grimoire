@@ -1,0 +1,40 @@
+{
+  "issue": 861,
+  "title": "a field moved out before nested loops that only the inner loop stores again is rejected as consumed while used later",
+  "ruled": "2026-12-10",
+  "decision_log": "D-0021",
+  "reference": {
+    "release": "1.3.0.dev2026111905",
+    "commit": "a549e6a6"
+  },
+  "reproducer": "struct C(ImplicitlyCopyable):\n    var id: Int\n\n    def __init__(out self, id: Int):\n        self.id = id\n\n    def __deinit__(deinit self):\n        print(\"drop\", self.id)\n\n\nstruct W(Copyable):\n    var a: C\n    var b: C\n\n    def __init__(out self, var a: C, var b: C):\n        self.a = a^\n        self.b = b^\n\n\ndef take(var c: C) -> C:\n    print(\"took\", c.id)\n    return C(c.id + 1)\n\n\ndef main():\n    var w = W(C(1), C(2))\n    var t = take(w.a^)\n    var i = 0\n    while i < 2:\n        var j = 0\n        while j < 2:\n            w.a = C(620 + j)\n            j += 1\n        i += 1\n    w.a = C(699)\n    print(\"after\", w.a.id, t.id)\n",
+  "compiler": "rejects it at the default level and with -O0: \"value 'w.a' cannot be consumed, because 'w' is used later\" at `take(w.a^)`; the same with a `print` after the store in the inner loop, with three nested loops and with no read of `w.a` after the loops. It accepts the same program with one loop, with the inner loop alone under an `if`, with an `if` in the loop, and with the nested loops on a whole local",
+  "fixed": "accepts it and destroys each value once: `took 1`, `drop 1`, `drop 620`, `drop 621`, `drop 620`, `drop 621`, `after 699 2`, `drop 2`, `drop 699`, `drop 2`, as the pin builds the one-loop program; the human ruled it a bug on 2026-12-10",
+  "model": "accepts it and prints `took 1`, `drop 1`, `drop 620`, `drop 621`, `drop 620`, `drop 621`, `after 699 2`, `drop 2`, `drop 699`, `drop 2` (checked on 2026-12-10 at 8ea5b450)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "One more shape of this bug that the report and its table do not show: the inner loop itself stores the moved-out field. I have not run it against a fix. Could it be checked with it, and added to its tests if it covers it?\n\n```mojo\nstruct C(ImplicitlyCopyable):\n    var id: Int\n\n    def __init__(out self, id: Int):\n        self.id = id\n\n    def __deinit__(deinit self):\n        print(\"drop\", self.id)\n\n\nstruct W(Copyable):\n    var a: C\n    var b: C\n\n    def __init__(out self, var a: C, var b: C):\n        self.a = a^\n        self.b = b^\n\n\ndef take(var c: C) -> C:\n    print(\"took\", c.id)\n    return C(c.id + 1)\n\n\ndef main():\n    var w = W(C(1), C(2))\n    var t = take(w.a^)\n    var i = 0\n    while i < 2:\n        var j = 0\n        while j < 2:\n            w.a = C(620 + j)\n            j += 1\n        i += 1\n    w.a = C(699)\n    print(\"after\", w.a.id, t.id)\n```\n\n`mojo build`, with no flag and with `-O0`:\n\n```text\nrepro.mojo:27:17: error: value 'w.a' cannot be consumed, because 'w' is used later\n    var t = take(w.a^)\n                ^\nmojo: error: failed to run the pass manager\n```\n\nThe field is stored again in the inner loop, before any read of it or of `w`. The same error comes with a `print` of `w.a.id` after the store in the inner loop, with three nested loops, and with no read of `w.a` after the loops. With one loop, `while i < 2: w.a = C(620 + i); i += 1`, or with the inner loop alone under an `if`, the program builds and destroys each value once. Expected, as the one-loop version builds:\n\n```text\ntook 1\ndrop 1\ndrop 620\ndrop 621\ndrop 620\ndrop 621\nafter 699 2\ndrop 2\ndrop 699\ndrop 2\n```\n\nSystem information: `Mojo 1.3.0.dev2026111905 (a549e6a6)`, Linux x86-64.\n\nAssisted-by: AI\n",
+    "target": "comment on https://github.com/modular/modular/issues/7787",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7787"
+    ],
+    "notes": "2026-12-10: the draft is a comment, listed on #177, which the human decides whether to post on modular/modular#7787 or to drop, as for D-0018. modular/modular#7787, open and labelled accepted, filed by someone else on 2026-11-25, reports the same rejection with nested loops that do not store the field; a Modular engineer confirmed it with three loops and with no read after the reassignment, and named the lifetime checker's fixed point over the outer loop as the cause. The comment gives only the shape it lacks, a store in the inner loop. States checked read-only on 2026-12-10."
+  },
+  "notes": [
+    "2026-12-10: the four suite programs are #861's probes n1, n2, n9 and n10: ownership/assign_field_moved_before_nested_loops, _print, _three and _unread. Three controls on which the pin and the model agree: ownership/assign_field_moved_before_loop_in_if (s_if), ownership/assign_field_moved_before_if_in_loop (n5) and ownership/assign_local_moved_before_nested_loops (n7). The one-loop shape is ownership/assign_field_loop_moved_before. A one-loop twin of n10, with no read of `w.a` after the loop, prints `took 1`, `drop 1`, `drop 620`, `drop 621`, `drop 699`, `drop 2`, `after 2`, `drop 2` on the pin at both levels, the order the model gives n10.",
+    "2026-12-10: with the outer loop also storing `w.a`, before the inner loop (n4) or after it, `mojo build` does not finish at either level (killed after 120 s). That hang is added to the draft in compiler-bugs/issue-846.json, as the ruling says; the human may move it to this comment instead. With no store after the loops (n3, n6), the pin rejects the move and the model rejects the program as `partiallyDestroyed`; they are not part of this entry."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "provisional ruling, until the human has discussed it with Modular"
+  },
+  "nightly": {
+    "version": "1.3.0.dev2026111905",
+    "checked": "2026-12-10",
+    "reproduces": true,
+    "result": "checked on the pin only; no newer nightly was run"
+  }
+}

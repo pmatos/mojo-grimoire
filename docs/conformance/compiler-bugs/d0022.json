@@ -1,0 +1,38 @@
+{
+  "issue": 898,
+  "title": "a field of a value that dies field by field, read only through a sub-field in a while loop, is destroyed before the loop",
+  "ruled": "2026-12-10",
+  "decision_log": "D-0022",
+  "reference": {
+    "release": "1.3.0.dev2026111905",
+    "commit": "a549e6a6"
+  },
+  "reproducer": "struct C(ImplicitlyCopyable):\n    var id: Int\n\n    def __init__(out self, id: Int):\n        self.id = id\n\n    def __deinit__(deinit self):\n        print(\"drop\", self.id)\n\n\nstruct W(Movable):\n    var a: C\n    var b: C\n\n    def __init__(out self, var a: C, var b: C):\n        self.a = a^\n        self.b = b^\n\n    def __deinit__(deinit self):\n        var i = 0\n        while i < 2:\n            print(\"loop\", self.a.id, i)\n            i += 1\n        print(\"after\", self.b.id)\n\n\ndef main():\n    var w = W(C(1), C(2))\n    print(\"end\")\n",
+  "compiler": "prints `drop 1`, `loop 1 0`, `loop 1 1`, `after 2`, `drop 2`, `end` at the default level and with -O0: it destroys `self.a` before the loop that reads `self.a.id`. The same in the loop's test, through a nested struct's field, and in a method that takes `deinit self`; with a `List` sub-field read in the loop it rejects the program: \"field 'self.a.s._storage._alloc' destroyed out of the middle of a value, preventing the overall value from being destroyed\"",
+  "fixed": "destroys `self.a` after the loop, at its last use, as the pin does with no loop, with a read after the loop, with the field passed whole in the loop and for a local; it prints `loop 1 0`, `loop 1 1`, `drop 1`, `after 2`, `drop 2`, `end`; the human ruled it a bug on 2026-12-10",
+  "model": "prints `loop 1 0`, `loop 1 1`, `drop 1`, `after 2`, `drop 2`, `end` (checked on 2026-12-10 at 8ea5b450), and the same order for every program of the entry, the `deinit self` method included since #904",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `__deinit__` destroys a field before a `while` loop that still reads it through a sub-field\n\n### Bug description\n\nIn `__deinit__`, where `self` dies field by field, a field whose last uses are reads of one of its sub-fields inside a `while` loop is destroyed before the loop. The loop then reads the destroyed field. Without the loop, with a read of the field after the loop, or with the field passed whole in the loop, the field is destroyed after its last use.\n\n### Steps to reproduce\n\n`repro.mojo`:\n\n```mojo\nstruct C(ImplicitlyCopyable):\n    var id: Int\n\n    def __init__(out self, id: Int):\n        self.id = id\n\n    def __deinit__(deinit self):\n        print(\"drop\", self.id)\n\n\nstruct W(Movable):\n    var a: C\n    var b: C\n\n    def __init__(out self, var a: C, var b: C):\n        self.a = a^\n        self.b = b^\n\n    def __deinit__(deinit self):\n        var i = 0\n        while i < 2:\n            print(\"loop\", self.a.id, i)\n            i += 1\n        print(\"after\", self.b.id)\n\n\ndef main():\n    var w = W(C(1), C(2))\n    print(\"end\")\n```\n\n`mojo build repro.mojo`, at the default level and with `-O0`, then running it, prints:\n\n```text\ndrop 1\nloop 1 0\nloop 1 1\nafter 2\ndrop 2\nend\n```\n\n`drop 1`, the destructor of `self.a`, runs before the loop that reads `self.a.id`.\n\n### Further observations\n\n- When `C` holds a struct `D` with a printing `__deinit__`, as `var inner: D`, and the loop reads `self.a.inner.id`, the output starts `dropD 10`, `drop 1`, `loop 10 0`, `loop 10 1`: the loop reads a field of a value whose destructor has already run.\n- The same happens when the loop's test reads the field, `while i < self.a.id + 1`, and in a method `def consume(deinit self)` with the same body, called as `w^.consume()`.\n- When `C` also holds a `List[Int]` field `s` and the loop reads `len(self.a.s)` and `self.a.s[0]`, the compiler rejects the program instead: \"field 'self.a.s._storage._alloc' destroyed out of the middle of a value, preventing the overall value from being destroyed\", at `def __deinit__(deinit self)`.\n- With `print(\"again\", self.a.id)` after the loop, with `show(self.a)` (a function that takes a `C`) in the loop in place of the read, with an `if` in place of the loop, or with a local `var a = C(1)` read the same way in a loop, the field or local is destroyed after its last use.\n\n### Expected behavior\n\nThe field is destroyed after the loop, at its last use:\n\n```text\nloop 1 0\nloop 1 1\ndrop 1\nafter 2\ndrop 2\nend\n```\n\nSystem information: `Mojo 1.3.0.dev2026111905 (a549e6a6)`, Linux x86-64.\n\nAssisted-by: AI\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-10: the draft awaits the human, who files it. No upstream issue found reports this shape (searched read-only on modular/modular on 2026-12-10 for `__deinit__` with loops, use after destruction and \"destroyed out of the middle of a value\")."
+  },
+  "notes": [
+    "2026-12-10: the five suite programs are #898's probes a, t_inner, t_test, s_string and v_consume_loop: structs/deinit_field_read_in_loop, deinit_field_inner_read_in_loop, deinit_field_read_in_loop_test, deinit_field_list_read_in_loop and deinit_method_field_read_in_loop. Four controls on which the pin and the model agree: structs/deinit_field_read_straight (v_straight), deinit_field_read_after_loop (v_loop_readafter), deinit_field_whole_in_loop (v_loop_whole) and local_field_read_in_loop (s_local). Also probed, with the pin destroying the field before the loop: v_loop, v_loop_assign_int, v_loop_both (where `self.b` survives the loop) and s_loop_id_only; with the pin destroying it at its last use: v_if, s_straight_list and s_loop_whole_list; v_loop_zero, a loop that runs no iteration, prints the same either way.",
+    "2026-12-10: the Appendix A entry moved from the Behaviour chapter, where #904 put it, to the compiler-bug chapter."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "provisional ruling, until the human has discussed it with Modular"
+  },
+  "nightly": {
+    "version": "1.3.0.dev2026111905",
+    "checked": "2026-12-10",
+    "reproduces": true,
+    "result": "checked on the pin only; no newer nightly was run"
+  }
+}

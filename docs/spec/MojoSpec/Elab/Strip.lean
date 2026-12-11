@@ -117,7 +117,7 @@ MojoGrimoire.Elab.stripBlock 4552548916396914129
 
 MojoGrimoire.Elab.stripFun 1402633755800676764
 
-MojoGrimoire.Elab.stripStruct 12921862695716982327
+MojoGrimoire.Elab.stripStruct 10417402074679415499
 
 MojoGrimoire.Elab.stripProgram 13322195022071811682
 

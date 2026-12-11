@@ -8,7 +8,7 @@ import MojoGrimoire.Soundness.StructArgCheck
 Validating one argument of a call to a function with scalar and struct
 parameters, in a program of the fragment. A scalar argument of a `read`
 or `var` parameter is passed by value; one of a `mut` parameter must be a
-variable, which the fragment requires to be no reference. A construction passed to a `read` struct parameter is located
+variable, or a reference into a whole variable, whose cell is passed. A construction passed to a `read` struct parameter is located
 nowhere. Checking an argument reads the state, and types it at its
 parameter's type. A place is read once every argument is checked, and so
 is checked again then, which only reads the state.

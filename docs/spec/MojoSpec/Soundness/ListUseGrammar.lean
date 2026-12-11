@@ -10,22 +10,14 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-A list local can appear as the base of an element read or as the argument of the standard library's `len`. An ordinary scalar variable cannot be the base of an element read in this fragment. The fragment also excludes passing an element to a `mut` parameter. A reference of the function can be read as an operand, but it is not passed to a `mut` parameter.
-
-:::readable MojoGrimoire.Soundness.namesRef MojoGrimoire.Soundness.namesRef_nil
-An operand names a reference when it is a variable that the reference names name. With no reference names, no operand names one.
-:::
-
-:::readable MojoGrimoire.Soundness.opNoRefMut MojoGrimoire.Soundness.NoMutableRef MojoGrimoire.Soundness.opNoRefMut_for MojoGrimoire.Soundness.NoMutableRef.owned MojoGrimoire.Soundness.opNoRefMut_nil
-*Rule: no reference passed `mut`.* The parameter and its actual argument are paired. When the parameter is `mut`, the argument is no variable that names a reference. A list of owned parameters trivially meets this rule, and so does every call when there are no reference names.
-:::
+A list local can appear as the base of an element read or as the argument of the standard library's `len`. An ordinary scalar variable cannot be the base of an element read in this fragment. The fragment also excludes passing an element to a `mut` parameter. A reference of the function can be read as an operand and passed to a `mut` parameter, as a variable can.
 
 :::readable MojoGrimoire.Soundness.opBuiltinLen MojoGrimoire.Soundness.opListUses MojoGrimoire.Soundness.opListUsesArgs MojoGrimoire.Soundness.opListUsesArgs_eq_all
-*Definition: uses of list and reference names.* These conditions apply to a variable, an indexed variable and its index, the arguments of a call, or the operands of an operator. A variable is no list variable, and may be a reference. `len(x)` can read the entire list only when it names the standard library function; any other call passes no element and no reference to a `mut` parameter, and its arguments meet these conditions.
+*Definition: uses of list and reference names.* These conditions apply to a variable, an indexed variable and its index, the arguments of a call, or the operands of an operator. A variable is no list variable, and may be a reference. `len(x)` can read the entire list only when it names the standard library function; any other call passes no element to a `mut` parameter, and its arguments meet these conditions.
 :::
 
-:::readable MojoGrimoire.Soundness.opListUses_var MojoGrimoire.Soundness.opListUses_call MojoGrimoire.Soundness.opListUses_call_nil
-A variable used as an operand is no list variable. A call that meets the conditions is the standard library's `len` of a variable, or it passes no element and no reference to a `mut` parameter and has arguments that meet them. With no reference names, a call meets the conditions when it is the standard library's `len` of a variable, or passes no element to a `mut` parameter and has arguments that meet them.
+:::readable MojoGrimoire.Soundness.opListUses_var MojoGrimoire.Soundness.opListUses_call
+A variable used as an operand is no list variable. A call that meets the conditions is the standard library's `len` of a variable, or it passes no element to a `mut` parameter and has arguments that meet them.
 :::
 
 :::readable MojoGrimoire.Soundness.opNoElemMut MojoGrimoire.Soundness.NoMutableElement MojoGrimoire.Soundness.opNoElemMut_for MojoGrimoire.Soundness.NoMutableElement.owned
@@ -41,23 +33,9 @@ Arguments of which none is a subscript never pass a list element mutably. The ex
 :::
 
 ```pins
-MojoGrimoire.Soundness.namesRef 15908165716011960850
-
-MojoGrimoire.Soundness.namesRef_nil 8710859188725507674
-
-MojoGrimoire.Soundness.opNoRefMut 1502182177510530607
-
-MojoGrimoire.Soundness.NoMutableRef 17374957706674211172
-
-MojoGrimoire.Soundness.opNoRefMut_for 13773630853022618003
-
-MojoGrimoire.Soundness.NoMutableRef.owned 17848963203919006562
-
-MojoGrimoire.Soundness.opNoRefMut_nil 15402507412706439809
-
 MojoGrimoire.Soundness.opBuiltinLen 14697599596542650
 
-MojoGrimoire.Soundness.opListUses 5640084986908520377
+MojoGrimoire.Soundness.opListUses 7026814068571170706
 
 MojoGrimoire.Soundness.opListUsesArgs 9381765681614269133
 
@@ -65,9 +43,7 @@ MojoGrimoire.Soundness.opListUsesArgs_eq_all 17018021598752673874
 
 MojoGrimoire.Soundness.opListUses_var 13679872512367522953
 
-MojoGrimoire.Soundness.opListUses_call 9106892144133092105
-
-MojoGrimoire.Soundness.opListUses_call_nil 16318102075513730846
+MojoGrimoire.Soundness.opListUses_call 913791849296777384
 
 MojoGrimoire.Soundness.opNoElemMut 14714150534951349731
 

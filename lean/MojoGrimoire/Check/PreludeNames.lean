@@ -5,7 +5,9 @@ The names in scope in every Mojo program that an assignment without `var`
 may not take as its target (#411): the declarations of the standard
 library's prelude, every trait among them (#875), and the few names that
 Mojo itself puts in scope (#890). The lookup that uses them is the
-environment's (`MojoGrimoire.Check.Env`).
+environment's (`MojoGrimoire.Check.Env`); the check of a struct's
+conformances uses the traits (`MojoGrimoire.Check.checkConformances`,
+#435).
 -/
 
 namespace MojoGrimoire.Check
@@ -18,7 +20,12 @@ constraint `T: NAME & AnyType` of a function's parameter, which the
 compiler accepts only for a trait in scope; no other name of the prelude
 passes. An assignment without `var` to each is "expression must be
 mutable in assignment", and an augmented one "expression must be mutable
-for in-place operator destination". -/
+for in-place operator destination". They are also the traits a struct
+may declare (#435): each was probed as the only conformance of a struct
+with one `Int` field, which the compiler accepts, or rejects only for a
+requirement the struct does not implement, which the model does not check
+(#857). A conformance of none of these names is the compiler's "use of
+unknown declaration", `unknownVariable`. -/
 def preludeTraits : List Name :=
   ["Absable", "AnyType", "Boolable", "Comparable", "Copyable", "Defaultable", "Deinitable",
    "EnumLike", "Equatable", "Floatable", "FloatableRaising", "Hashable", "Identifiable",

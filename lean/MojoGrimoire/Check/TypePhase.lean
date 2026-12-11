@@ -6,9 +6,10 @@ order (#96 part 6). It checks the declarations in the order of the source,
 resolves each free function's signature, the structs that a list or an
 array of it in that signature reaches included, and checks each struct's
 own declaration, and then each struct's members. A free function's
-signature resolves nothing of the struct's own type, and a `mut`, `var` or
-`ref` parameter resolves a struct only through a list or an array of lists
-or arrays.
+signature resolves nothing of the struct's own declaration, and a `mut`,
+`var` or `ref` parameter resolves a struct only through a list or an array
+of lists or arrays. A free function's signature checks the conformances of
+every struct it names, though, whatever the convention (#435).
 -/
 
 namespace MojoGrimoire.Check
