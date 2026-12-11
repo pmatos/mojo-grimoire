@@ -354,15 +354,15 @@ theorem argsDone {prog : Program} {env : Env} {acc : List Pending} {n : Nat} {m 
 
 /-- The arguments `args` of a call of `fd`: one for each parameter, each an
 expression of its parameter's type that runs at it, a scalar expression
-or, for a struct parameter, a construction; the argument of a `mut`
+or, for a struct parameter, a construction or a forwarded borrow.
+The argument of a `mut`
 parameter is a variable that may be changed, and no two of them reach the
 same variable. -/
 structure ArgsRun (prog : Program) (vars : List VarState) (env : Env) (fd : FunDecl)
     (args : List Expr) : Prop where
   arity : args.length = fd.params.length
-  shape : ∀ a ∈ args, exprShape a = true
-  typed : ∀ a prm, (a, prm) ∈ args.zip fd.params → ScalarTyped prog vars a prm.ty
-  runs : ∀ a prm, (a, prm) ∈ args.zip fd.params → TypedRuns prog vars env a prm.ty
+  typed : ∀ a prm, (a, prm) ∈ args.zip fd.params → ¬ Forwarded prog vars a prm → ScalarTyped prog vars a prm.ty
+  runs : ∀ a prm, (a, prm) ∈ args.zip fd.params → ¬ Forwarded prog vars a prm → TypedRuns prog vars env a prm.ty
   places : ∀ a prm, (a, prm) ∈ args.zip fd.params → prm.conv = .mutable → ∃ x, a = .place (.var x)
   exclusive : ((mutNames args fd.params).map (varRoot vars)).Nodup
   changeable : MutChangeable vars args fd.params

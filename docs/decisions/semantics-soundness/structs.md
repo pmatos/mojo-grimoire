@@ -242,6 +242,30 @@ entire struct cell, including fields outside the borrow (`callFun_mut`).
 
 In `MojoGrimoireTest/Soundness/SharedFrame.lean`, `bindRepeatedField`
 applies the binding theorem to two occurrences of `o.inner` and checks
-the exact environment and unchanged store. To cover `f(p)`, `f(p, p)`
-and `f(o.inner)` in the shared proof, step 2c still needs argument
-evaluation and the checking and grammar rules for forwarding.
+the exact environment and unchanged store.
+
+## Step 2c, part 3 — forwarding in the shared proof
+
+The shared grammar `OpFunctions` covers forwarding a read-only struct
+parameter in `f(p)` and `f(p, p)`, and forwarding a struct field in
+`f(o.inner)`. The pinned `StructFunctions` fragment stays unchanged.
+
+- **Arguments.** `opActuals` admits a forwarded place only at a read-only
+  struct parameter of a function. Neither a fieldwise constructor nor a
+  built-in takes such an argument. In particular, forwarding does not
+  turn a borrowed struct into a scalar expression or an owned value.
+- **Validation.** `checkForwarded` types the place through its fields
+  and checks that the receiving parameter has the same type.
+  The mutable arguments form an ordered sublist of all locations passed
+  (`scalarLocationArgs`). Even with read-only places between them,
+  `exclusiveMut` gives distinct roots for the mutable arguments.
+- **Execution.** `prepareArg_forward` appends the field steps to the
+  original borrow. A call can pass that borrow on again, keeping its
+  path and allocating no temporary. A construction still needs one.
+
+`MojoGrimoireTest/Soundness/StructParams.lean` checks source acceptance,
+unchanged elaboration and the outputs `21 16` and `54` recorded from the
+pinned compiler. The second program uses one mutable scalar between two
+borrows of the same field. Negative cases cover a mismatched struct type,
+passing a read-only parameter as mutable, and passing one mutable scalar
+twice with a read-only borrow between the two occurrences.

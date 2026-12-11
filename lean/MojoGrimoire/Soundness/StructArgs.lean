@@ -1,3 +1,4 @@
+import MojoGrimoire.Soundness.StructGrammar
 import MojoGrimoire.Soundness.StructConstruct
 import MojoGrimoire.Soundness.ScalarBind
 
@@ -5,9 +6,8 @@ import MojoGrimoire.Soundness.ScalarBind
 The arguments of a call of a function whose parameters are scalars or
 `read` parameters of a struct type. Each argument is evaluated in order,
 without being read. A scalar argument is evaluated as for a function with
-scalar parameters. The argument of a struct parameter is a construction:
-it is evaluated into a temporary, a new cell at the end of the store,
-which holds a whole value of the parameter's type. The temporaries of a
+scalar parameters. A struct argument forwards a read-only borrow at
+its field path or constructs a value in a fresh temporary. The temporaries of a
 call lie past every cell that the caller had, in distinct cells, and a
 later argument, which may overwrite only scalars in the caller's cells,
 leaves them as they are.
@@ -70,6 +70,40 @@ theorem ArgParam.struct {prog : Program} {prm : Param} (h : structParam prog prm
 theorem ArgParam.owned {prog : Program} {prm : Param} (h : prm.conv = .owned) : ArgParam prog prm :=
   ⟨.inr (.inl h), fun byRef => by simp [Check.passedByValue_owned prog h] at byRef⟩
 
+/-- Passing a struct parameter or one of its struct fields on appends
+the field path to the borrow without allocating or changing any cell. -/
+theorem prepareArg_forward {prog : Program} {vars : List VarState} {env : Env} {prm : Param} {a : Expr}
+    (borrowed : Forwarded prog vars a prm) (n : Nat) (m : Machine)
+    (frame : ScalarFrame prog m.store vars env) :
+    Executes (prepareArg prog (placeRef prog n env) (evalOperand prog n env) (evalResult prog n env ·)
+      (fun a => match (generalizing := false) n with
+        | 0 => fail .outOfFuel
+        | k + 1 => evalResult prog k env a) prm a) m
+      (fun p store => PendingAt prog env store prm p ∧ Overwrites env m.store store ∧
+        placeLocs [prm] [p] = (mutNames [a] [prm]).map (cellOf env) ∧
+        (∀ l ∈ pendingTemps [p], m.store.size ≤ l ∧ l < store.size) ∧
+        (∀ b r, p ≠ .arg (.tempBack b r))) := by
+  obtain ⟨param, p, x, v, rfl, root, found, read, ⟨S, hS⟩, typed⟩ := borrowed
+  obtain ⟨byRef, conv⟩ := passedByValue_struct param
+  have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
+  obtain ⟨r, w, lookup, held, cell⟩ := frame.lookupAny (List.mem_of_find?_eq_some found) (.inr (.inl read))
+  rw [name] at lookup
+  obtain ⟨-, scalar⟩ | ⟨cell, structRoot⟩ := cell
+  · have ty := scalar.ty
+    rw [hS] at ty
+    rcases ty with (h | h) | ⟨_, h, -⟩ <;> cases h
+  obtain ⟨steps, path⟩ := fieldSteps_of_root root
+  obtain ⟨w', part, whole⟩ := cell.whole.get (fieldPath_of_typeOf p steps _ path (typeOfPath_of_pathTy typed))
+  obtain ⟨c, slot, inner⟩ := Option.bind_eq_some_iff.mp held
+  simp only [prepareArg, conv, byRef, Bool.false_eq_true, ite_false]
+  refine ((placeRef_fields (prog := prog) lookup m p steps n path).bind
+    (ReadOnly.pure (Pending.arg (.place _)) m)).executes.weaken fun _ _ ⟨eq, same⟩ => ?_
+  subst eq same
+  refine ⟨.inr ⟨conv, structParam_ty param, ⟨_, lookup_mem lookup, rfl⟩, structRoot,
+    w', ?_, whole⟩, Overwrites.refl _ _, by simp [placeLocs, conv, mutNames],
+    by simp [pendingTemps], by rintro b r ⟨⟩⟩
+  simp [partAt, partBinding, slot, Value.get_append, inner, part]
+
 /-- An argument of a struct parameter, a construction of a whole value of
 its type, is evaluated into a temporary at the end of the store it leaves. -/
 theorem prepareArg_struct {prog : Program} {vars : List VarState} {env : Env} {prm : Param} {a : Expr}
@@ -87,12 +121,7 @@ theorem prepareArg_struct {prog : Program} {vars : List VarState} {env : Env} {p
   obtain ⟨byRef, conv⟩ := passedByValue_struct param
   have notMut : mutNames [a] [prm] = [] := by simp [mutNames, conv]
   rw [notMut]
-  have isStruct : ∃ S, prm.ty = .struct S := by
-    simp only [structParam, Bool.and_eq_true] at param
-    have ty := param.2
-    split at ty
-    · exact ⟨_, ‹_›⟩
-    · cases ty
+  have isStruct := structParam_ty param
   by_cases notCons : NotConstruct prog a
   · obtain ⟨S, hS⟩ := isStruct
     rcases typed.valueTy notCons with h | h | h <;> rw [hS] at h <;> cases h
@@ -146,10 +175,10 @@ the variables. -/
 theorem evalArgs_typed {prog : Program} {vars : List VarState} {env : Env} :
     ∀ (params : List Param) (args : List Expr) (acc : List Pending) (fuel : Nat) (m : Machine),
       (∀ prm ∈ params, scalarParam prm = true ∨ structParam prog prm = true) →
-      args.length = params.length → (∀ a ∈ args, exprShape a = true) →
-      (∀ a prm, (a, prm) ∈ args.zip params → ScalarTyped prog vars a prm.ty) →
+      args.length = params.length →
+      (∀ a prm, (a, prm) ∈ args.zip params → ¬ Forwarded prog vars a prm → ScalarTyped prog vars a prm.ty) →
       (∀ a prm, (a, prm) ∈ args.zip params → prm.conv = .mutable → ∃ x, a = .place (.var x)) →
-      (∀ a prm, (a, prm) ∈ args.zip params → TypedRuns prog vars env a prm.ty) →
+      (∀ a prm, (a, prm) ∈ args.zip params → ¬ Forwarded prog vars a prm → TypedRuns prog vars env a prm.ty) →
       SafeCalls prog fuel → ScalarFrame prog m.store vars env →
       Executes (evalArgs prog fuel env params args acc) m (fun ps store => ∃ new,
         ps = acc.reverse ++ new ∧ new.length = params.length ∧
@@ -157,14 +186,14 @@ theorem evalArgs_typed {prog : Program} {vars : List VarState} {env : Env} :
         placeLocs params new = (mutNames args params).map (cellOf env) ∧ Overwrites env m.store store ∧
         (pendingTemps new).Nodup ∧ (∀ l ∈ pendingTemps new, m.store.size ≤ l ∧ l < store.size) ∧
         (∀ p ∈ new, ∀ b r, p ≠ .arg (.tempBack b r)))
-  | _, _, _, 0, _, _, _, _, _, _, _, _, _ => Executes.out _ _
-  | [], [], acc, n + 1, m, _, _, _, _, _, _, _, _ =>
+  | _, _, _, 0, _, _, _, _, _, _, _, _ => Executes.out _ _
+  | [], [], acc, n + 1, m, _, _, _, _, _, _, _ =>
     RunsAs.executes (argsDone ⟨[], by simp, rfl, by simp, rfl, Overwrites.refl _ _, .nil, by simp [pendingTemps],
       by simp⟩)
-  | [], _ :: _, _, _ + 1, _, _, length, _, _, _, _, _, _
-  | _ :: _, [], _, _ + 1, _, _, length, _, _, _, _, _, _ => by
+  | [], _ :: _, _, _ + 1, _, _, length, _, _, _, _, _
+  | _ :: _, [], _, _ + 1, _, _, length, _, _, _, _, _ => by
     simp at length
-  | prm :: tail, a :: rest, acc, n + 1, m, each, length, shapes, typed, places, runs, calls,
+  | prm :: tail, a :: rest, acc, n + 1, m, each, length, typed, places, runs, calls,
       frame => by
     have split : mutNames (a :: rest) (prm :: tail) = mutNames [a] [prm] ++ mutNames rest tail := by
       simp [mutNames]
@@ -176,25 +205,27 @@ theorem evalArgs_typed {prog : Program} {vars : List VarState} {env : Env} :
           placeLocs [prm] [p] = (mutNames [a] [prm]).map (cellOf env) ∧
           (∀ l ∈ pendingTemps [p], m.store.size ≤ l ∧ l < store.size) ∧
           (∀ b r, p ≠ .arg (.tempBack b r))) := by
+      by_cases borrowed : Forwarded prog vars a prm
+      · exact prepareArg_forward borrowed n m frame
       rcases each prm (.head _) with param | param
       · have scalar := (scalarParam_parts param).2
         have value : ValueTy prm.ty := by rcases scalar with h | h <;> simp [ValueTy, h]
-        exact (prepareArg_scalar param (shapes a (.head _)) (typed a prm (by simp))
+        have arg := typed a prm (by simp) borrowed
+        exact (prepareArg_scalar param arg.shape arg
           (places a prm (by simp))
-          ((runs a prm (by simp)).1 value) n m (calls.mono (Nat.le_succ n))
+          ((runs a prm (by simp) borrowed).1 value) n m (calls.mono (Nat.le_succ n))
           frame).weaken fun p store ⟨pending, grown, locs, noBack⟩ =>
             ⟨pending, grown, locs, by simp [pendingTemps_scalar param pending noBack], noBack⟩
-      · obtain ⟨S, hS⟩ : ∃ S, prm.ty = .struct S := by
-          simp only [structParam, Bool.and_eq_true] at param
-          have ty := param.2
-          split at ty
-          · exact ⟨_, ‹_›⟩
-          · cases ty
-        exact prepareArg_struct param (typed a prm (by simp)) ((runs a prm (by simp)).2 S hS) n m
+      · obtain ⟨S, hS⟩ := structParam_ty param
+        exact prepareArg_struct param (typed a prm (by simp) borrowed) ((runs a prm (by simp) borrowed).2 S hS) n m
           (calls.mono (Nat.le_succ n)) frame
     have noIndex : ∀ q, a = .place q → intElemAt prog env q = false := by
       intro q hq
-      have typedA : ScalarTyped prog vars (.place q) prm.ty := hq ▸ typed a prm (by simp)
+      by_cases borrowed : Forwarded prog vars a prm
+      · obtain ⟨-, p, x, _, rfl, root, -⟩ := borrowed
+        cases hq
+        cases q <;> first | rfl | simp [placeRoot] at root
+      have typedA : ScalarTyped prog vars (.place q) prm.ty := hq ▸ typed a prm (by simp) borrowed
       generalize hty : prm.ty = t at typedA
       cases q with
       | var x => rfl
@@ -215,7 +246,7 @@ theorem evalArgs_typed {prog : Program} {vars : List VarState} {env : Env} :
       fun p s ⟨pending, grown, locs, temps, noBackHead⟩ => ?_)
     · rw [intElemArg_eq_pure prog env prm a p noIndex]; exact RunsAs.pure hp
     refine (evalArgs_typed tail rest (p :: acc) n s (fun q mem => each q (.tail _ mem))
-      (by simpa using length) (fun b mem => shapes b (.tail _ mem))
+      (by simpa using length)
       (fun b q mem => typed b q (by simp [mem])) (fun b q mem => places b q (by simp [mem]))
       (fun b q mem => runs b q (by simp [mem])) (calls.mono (Nat.le_succ n))
       (frame.overwrite grown)).runs.weaken ?_

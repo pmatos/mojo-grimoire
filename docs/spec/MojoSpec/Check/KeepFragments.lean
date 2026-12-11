@@ -25,7 +25,8 @@ fields that starts from a variable.
 :::readable MojoGrimoire.Check.Untouched.opExpr_plain MojoGrimoire.Check.Untouched.opArgs_plain MojoGrimoire.Check.Untouched.fieldExpr_plain MojoGrimoire.Check.Untouched.fieldArgs_plain
 The operands and arguments of the operand grammar of struct parameters
 are plain, and so are those of the fragment of read-only struct
-parameters, which that grammar includes.
+parameters, which that grammar includes. A forwarded argument
+is plain because it follows only fields from its variable.
 :::
 
 :::readable MojoGrimoire.Check.Untouched.plainInit_of_all MojoGrimoire.Check.Untouched.plainInit_literal MojoGrimoire.Check.Untouched.listInit_plain
@@ -44,7 +45,7 @@ MojoGrimoire.Check.Untouched.fieldRead_plain 1108385426632291207
 
 MojoGrimoire.Check.Untouched.opExpr_plain 14481143100905594353
 
-MojoGrimoire.Check.Untouched.opArgs_plain 14193220755514210104
+MojoGrimoire.Check.Untouched.opArgs_plain 5558214224405016545
 
 MojoGrimoire.Check.Untouched.fieldExpr_plain 15056880334262355494
 

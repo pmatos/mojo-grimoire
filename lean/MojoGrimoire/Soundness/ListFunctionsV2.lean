@@ -54,9 +54,9 @@ theorem expr_shared {prog : Program} {L : List Name} :
       have argsOk : opArgs prog [] args = true := by
         match args, len.2 with
         | [.place (.var _)], _ => simp [opArgs, opArg, opExpr, List.lookup]
-      simp [opExpr, opListUses, List.lookup, free, argsOk, builtin]
+      simp [opExpr, opListUses, List.lookup, free, opActuals_of_args argsOk, builtin]
     · obtain ⟨shape, uses⟩ := exprs_shared args exprsOk
-      simp [opExpr, opListUses, List.lookup, free, shape, noElemMut_shared, mutable, uses]
+      simp [opExpr, opListUses, List.lookup, free, opActuals_of_args shape, noElemMut_shared, mutable, uses]
   | .unary _ a, h => by simpa [opExpr, opListUses] using expr_shared a h
   | .binary _ a b, h => by
     obtain ⟨left, right⟩ := Bool.and_eq_true_iff.mp h

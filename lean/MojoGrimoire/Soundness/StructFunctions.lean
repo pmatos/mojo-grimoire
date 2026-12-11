@@ -194,7 +194,7 @@ theorem fieldExpr_ops (prog : Program) (P : List (Name × Ty)) :
   | .call f args, h => by
     simp only [fieldExpr, Bool.and_eq_true] at h
     simp only [opExpr, Bool.and_eq_true]
-    exact ⟨h.1, fieldArgs_ops prog P args h.2⟩
+    exact ⟨h.1, opActuals_of_args (fieldArgs_ops prog P args h.2) _⟩
   | .unary _ a, h => by
     simpa only [opExpr] using fieldExpr_ops prog P a (by simpa only [fieldExpr] using h)
   | .binary _ a b, h => by

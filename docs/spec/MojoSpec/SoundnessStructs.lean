@@ -42,7 +42,7 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 
 {includeReadable "." MojoGrimoire.Soundness.StructCall "The temporaries of a call" MojoSpec.Soundness.StructCall (level := 1)}
 
-{includeReadable "." MojoGrimoire.Soundness.StructArgs "Passing a construction to a struct parameter" MojoSpec.Soundness.StructArgs (level := 1)}
+{includeReadable "." MojoGrimoire.Soundness.StructArgs "Passing a place or construction to a struct parameter" MojoSpec.Soundness.StructArgs (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.StructEval "Running field reads and constructions" MojoSpec.Soundness.StructEval (level := 1)}
 

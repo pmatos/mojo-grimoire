@@ -145,8 +145,7 @@ theorem printValueReads {prog : Program} {P : List (Name × Ty)} {s : Check.Stat
       (ScalarTypedAs prog (Strict s) s.vars (.call "print" args)) := by
   obtain ⟨-, fields, -⟩ := opArg_call h
   have fieldsAll : ∀ a ∈ args, opArg prog P a = true := by
-    rw [opArgs_eq_all, List.all_eq_true] at fields
-    exact fields
+    simpa [borrowParams, constructs_free free, builtin, opActuals_nil, opArgs_eq_all, List.all_eq_true] using fields
   have eachAvoid : ∀ a ∈ args, opListUses prog L R a = true := by
     rcases opListUses_call avoid with len | ⟨-, all⟩
     · simp [opBuiltinLen] at len

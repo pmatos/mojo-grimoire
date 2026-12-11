@@ -10,17 +10,13 @@ import MojoGrimoire.Check.ElementRead
 import MojoGrimoire.Check.RefPassing
 
 /-!
-Validating the `mut` arguments of a call in a program of the
-fragment. A `mut` argument is a variable, the only location a call
-passes: an `Int` or a `Bool` passed `read` or `var` is copied. A
-variable is passed as the variable it reaches: itself, or the variable
-that a reference into a whole variable points into, so the check of the
-call's exclusivity compares these variables only (`ScalarExclusive`).
-Once the arguments are checked, the call
-records each of them as changed, on the variable it reaches; every
-reference bound with `ref` in the frame points into a whole variable, so
-recording a change invalidates nothing, and no later check of a whole
-variable finds it invalidated.
+A `mut` argument is a variable, located at the whole variable it
+reaches. Other locations can be interspersed, since a `read` parameter
+can borrow an existing struct or one of its fields. Exclusivity still
+requires distinct roots for the mutable arguments (`ScalarExclusive`).
+Only the variables passed `mut` count as changes, each recorded on the
+variable it reaches. Every reference bound with `ref` in the frame
+points into a whole variable, so recording a change invalidates nothing.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -137,19 +133,18 @@ def mutLoc (vars : List VarState) (x : Name) : PassedLoc :=
   { conv := .mutable, place := .var x, places := [.var (varRoot vars x)],
     shapes := [some (varRoot vars x, [])] }
 
-/-- The arguments of a call where its parameters take them: a variable for
-each `mut` parameter, and no place for a struct parameter. -/
-def PassedShapes (prog : Program) (args : List Expr) (params : List Param) : Prop :=
+/-- Each `mut` parameter receives a variable. -/
+def PassedShapes (args : List Expr) (params : List Param) : Prop :=
   ∀ a prm, (a, prm) ∈ args.zip params →
-    (prm.conv = .mutable → ∃ x, a = .place (.var x)) ∧ (structParam prog prm = true → ∀ p, a ≠ .place p)
+    prm.conv = .mutable → ∃ x, a = .place (.var x)
 
-theorem PassedShapes.tail {prog : Program} {a : Expr} {args : List Expr} {prm : Param} {params : List Param}
-    (h : PassedShapes prog (a :: args) (prm :: params)) : PassedShapes prog args params :=
+theorem PassedShapes.tail {a : Expr} {args : List Expr} {prm : Param} {params : List Param}
+    (h : PassedShapes (a :: args) (prm :: params)) : PassedShapes args params :=
   fun b q mem => h b q (by simp [mem])
 
-theorem PassedShapes.head {prog : Program} {a : Expr} {args : List Expr} {prm : Param} {params : List Param}
-    (h : PassedShapes prog (a :: args) (prm :: params)) :
-    (prm.conv = .mutable → ∃ x, a = .place (.var x)) ∧ (structParam prog prm = true → ∀ p, a ≠ .place p) :=
+theorem PassedShapes.head {a : Expr} {args : List Expr} {prm : Param} {params : List Param}
+    (h : PassedShapes (a :: args) (prm :: params)) :
+    prm.conv = .mutable → ∃ x, a = .place (.var x) :=
   h a prm (by simp)
 
 /-- An argument that is no place adds no location of its own. -/
@@ -223,34 +218,39 @@ theorem recheckIntElemArgsReads (prog : Program) (s : Check.State) :
         | _ =>
           rw [Check.recheckIntElemArgs_other _ _ _ _ _ _ _ _ (by intro p hp; cases hp)]
           exact ih args marks
-/-- The arguments of a call to a function with scalar and struct
-parameters that are passed as locations, where the parameters take the
-arguments, are the variables passed `mut`, each as the variable it
-reaches. -/
+
+/-- The locations include the variables passed `mut`, in order, each as
+the variable it reaches. A borrowed struct may add a location. -/
 theorem scalarLocationArgs {prog : Program} {P : List (Name × Ty)} {s : Check.State}
     (fragment : OpFunctions prog) :
     ∀ (params : List Param) (args : List Expr),
       (∀ prm ∈ params, ArgParam prog prm) →
-      (∀ a ∈ args, opArg prog P a = true) →
+      (∀ a ∈ args, opArg prog P a = true ∨ ∃ p, a = .place p) →
       CheckReads (locationArgs prog params args) s (fun locs =>
-        PassedShapes prog args params → (∀ v ∈ s.vars, VarShape v.access) → locs = (mutNames args params).map (mutLoc s.vars))
-  | [], _, _, _ => by
-    rw [Check.locationArgs_nil]; exact CheckReads.pure _ (fun _ _ => by cases ‹List Expr› <;> rfl)
-  | _ :: _, [], _, _ => by rw [Check.locationArgs_cons_nil]; exact CheckReads.pure _ (fun _ _ => rfl)
+        PassedShapes args params → (∀ v ∈ s.vars, VarShape v.access) →
+          List.Sublist ((mutNames args params).map (mutLoc s.vars)) locs)
+  | [], args, _, _ => by
+    rw [Check.locationArgs_nil]
+    exact CheckReads.pure _ fun _ _ => by cases args <;> exact .slnil
+  | _ :: _, [], _, _ => by rw [Check.locationArgs_cons_nil]; exact CheckReads.pure _ (fun _ _ => .slnil)
   | prm :: prms, a :: rest, params, fields => by
     rw [Check.locationArgs_cons]
     apply CheckReads.bind (scalarLocationArgs fragment prms rest
       (fun q mem => params q (.tail _ mem)) (fun b mem => fields b (.tail _ mem)))
     intro locs hlocs
+    have ordinary (np : ∀ p, a ≠ .place p) : opArg prog P a = true :=
+      (fields _ (.head _)).resolve_right fun ⟨p, eq⟩ => np p eq
     have notMut (h : prm.conv ≠ .mutable) : mutNames (a :: rest) (prm :: prms) = mutNames rest prms := by
       simp [mutNames, h]
     by_cases byValue : passedByValue prog prm = true
     · cases a with
-      | transfer p => exact absurd rfl (opArg_not_transfer (fields _ (.head _)) p)
+      | transfer p => exact absurd rfl (opArg_not_transfer (ordinary (by simp)) p)
       | _ =>
         simp only [byValue, ite_true]
         have conv : prm.conv ≠ .mutable := fun isMut => by simp [Check.passedByValue_mutable prog isMut] at byValue
-        exact CheckReads.pure _ fun h sh => by rw [hlocs h.tail sh, notMut conv]
+        exact CheckReads.pure _ fun h sh => by
+          rw [notMut conv]
+          exact hlocs h.tail sh
     · simp only [byValue, Bool.false_eq_true, ite_false]
       cases a with
       | place p =>
@@ -280,22 +280,21 @@ theorem scalarLocationArgs {prog : Program} {P : List (Name × Ty)} {s : Check.S
                     prog .mutable found access) fun _ => by simp [mutLoc, varRoot_alias found access rfl]
                 · exact (passedPlaceReads prog s _ _).weaken fun _ _ sh => absurd sh shaped
             · rintro l hl
-              exact CheckReads.pure _ fun h sh => by simp [hl sh, hlocs h.tail sh, mutNames, isMut]
+              exact CheckReads.pure _ fun h sh => by
+                simp only [hl sh, mutNames, isMut, beq_self_eq_true, ite_true, List.cons_append,
+                  List.nil_append, List.map_cons]
+                exact (hlocs h.tail sh).cons_cons _
           · refine (intElemBoolReads prog p s).bind fun b _ => ?_
             cases b with
             | true =>
               rw [Bool.and_true, isMut]
-              exact CheckReads.pure _ fun h sh => by
-                have hn : mutNames (.place p :: rest) (prm :: prms) = mutNames rest prms := by
-                  cases p with
-                  | var y => exact absurd ⟨y, rfl⟩ isVar
-                  | field q f | index q i | transferred q => simp [mutNames, isMut]
-                rw [hn]
-                exact hlocs h.tail sh
+              exact CheckReads.pure _ fun h _ => by
+                obtain ⟨x, hx⟩ := h.head isMut
+                exact absurd ⟨x, by injection hx⟩ isVar
             | false =>
               rw [Bool.and_false]
-              exact CheckReads.bind (passedPlaceReads prog s _ p) fun _ _ => CheckReads.pure _ fun h sh => by
-                obtain ⟨x, hx⟩ := h.head.1 isMut
+              exact CheckReads.bind (passedPlaceReads prog s _ p) fun _ _ => CheckReads.pure _ fun h _ => by
+                obtain ⟨x, hx⟩ := h.head isMut
                 exact absurd ⟨x, by injection hx⟩ isVar
         · have cond : (prm.conv == .mutable || prm.conv == .ref) = false := by
             rcases (params prm (.head _)).1 with h | h | h
@@ -306,25 +305,22 @@ theorem scalarLocationArgs {prog : Program} {P : List (Name × Ty)} {s : Check.S
           cases b <;> rw [cond, Bool.false_and]
           all_goals
             exact CheckReads.bind (passedPlaceReads prog s _ p) fun _ _ => CheckReads.pure _ fun h sh => by
-              rcases (params prm (.head _)).2 (by simpa using byValue) with m | param
-              · exact absurd m isMut
-              · exact absurd rfl (h.head.2 param p)
-      | transfer p => exact absurd rfl (opArg_not_transfer (fields _ (.head _)) p)
+              rw [notMut isMut]
+              exact (hlocs h.tail sh).cons _
+      | transfer p => exact absurd rfl (opArg_not_transfer (ordinary (by simp)) p)
       | _ =>
-        refine (nonPlaceLoc fragment (fields _ (.head _)) (by simp) _ _).weaken fun _ eq h sh => ?_
-        rw [eq, hlocs h.tail sh]
-        simp [mutNames]
+        refine (nonPlaceLoc fragment (ordinary (by simp)) (by simp) _ _).weaken fun _ eq h sh => ?_
+        rw [eq]
+        simpa [mutNames] using hlocs h.tail sh
 
-/-- The places among the arguments of a call to a function with scalar
-and struct parameters that the call changes, where the parameters take
-the arguments, are the variables passed `mut`: a struct parameter is
-`read`. -/
+/-- A call records exactly the variables passed `mut` as changes.
+A borrowed struct is passed `read`. -/
 theorem scalarChangedArgs {prog : Program} {P : List (Name × Ty)} {s : Check.State} (fragment : OpFunctions prog) :
     ∀ (params : List Param) (args : List Expr),
       (∀ prm ∈ params, ArgParam prog prm) →
-      (∀ a ∈ args, opArg prog P a = true) →
+      (∀ a ∈ args, opArg prog P a = true ∨ ∃ p, a = .place p) →
       CheckReads (changedArgs prog params args) s (fun ps =>
-        PassedShapes prog args params → ps = (mutNames args params).map Place.var)
+        PassedShapes args params → ps = (mutNames args params).map Place.var)
   | [], _, _, _ => by rw [Check.changedArgs_nil]; exact CheckReads.pure _ (fun _ => by cases ‹List Expr› <;> rfl)
   | _ :: _, [], _, _ => by rw [Check.changedArgs_cons_nil]; exact CheckReads.pure _ (fun _ => rfl)
   | prm :: prms, a :: rest, params, fields => by
@@ -332,6 +328,8 @@ theorem scalarChangedArgs {prog : Program} {P : List (Name × Ty)} {s : Check.St
     apply CheckReads.bind (scalarChangedArgs fragment prms rest (fun q mem => params q (.tail _ mem))
       (fun b mem => fields b (.tail _ mem)))
     intro ps hps
+    have ordinary (np : ∀ p, a ≠ .place p) : opArg prog P a = true :=
+      (fields _ (.head _)).resolve_right fun ⟨p, eq⟩ => np p eq
     rcases (params prm (.head _)).1 with h | h | h
     · rw [h]; simp only [mutNames, h]; exact CheckReads.pure _ fun shapes => by simpa using hps shapes.tail
     · rw [h]; simp only [mutNames, h]; exact CheckReads.pure _ fun shapes => by simpa using hps shapes.tail
@@ -339,18 +337,18 @@ theorem scalarChangedArgs {prog : Program} {P : List (Name × Ty)} {s : Check.St
       cases a with
       | place p =>
         exact CheckReads.pure _ fun shapes => by
-          obtain ⟨x, hx⟩ := shapes.head.1 h
+          obtain ⟨x, hx⟩ := shapes.head h
           cases hx
           simp [mutNames, h, hps shapes.tail]
       | _ =>
         dsimp only
         rw [Check.possibleLocation_eq]
         first
-          | exact CheckReads.pure _ fun shapes => absurd ((PassedShapes.head shapes).1 h) (by simp)
-          | exact CheckReads.bind (scalarLocOfGet fragment (fields _ (.head _)) (by simp) _)
+          | exact CheckReads.pure _ fun shapes => absurd (shapes.head h) (by simp)
+          | exact CheckReads.bind (scalarLocOfGet fragment (ordinary (by simp)) (by simp) _)
               fun _ hr => by
                 rcases hr with rfl | rfl <;>
-                  exact CheckReads.pure _ fun shapes => absurd ((PassedShapes.head shapes).1 h) (by simp)
+                  exact CheckReads.pure _ fun shapes => absurd (shapes.head h) (by simp)
 
 end ScalarCheck
 

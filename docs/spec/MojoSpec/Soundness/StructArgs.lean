@@ -5,12 +5,12 @@ import MojoSpecSite.ReadableElab
 open Verso.Genre Manual
 open MojoSpecSite
 
-#doc (Manual) "Passing a construction to a struct parameter" =>
+#doc (Manual) "Passing a place or construction to a struct parameter" =>
 
 :::moduleDocs
 :::
 
-A struct parameter is passed by reference. A construction passed to it is evaluated into a temporary, a new cell at the end of the store, which holds a whole value of the parameter's type; an argument passed to a scalar parameter makes no temporary. Evaluating the arguments of a call to a function of the fragment, in order, gives each parameter its argument and makes the temporaries past every cell of the caller.
+A struct parameter borrows a place in the caller’s store or a temporary by reference. A construction passed to it is evaluated into a temporary, a new cell at the end of the store, which holds a whole value of the parameter's type; an argument passed to a scalar parameter makes no temporary. Evaluating the arguments of a call to a function of the fragment, in order, gives each parameter its argument and makes the temporaries past every cell of the caller.
 
 :::readable MojoGrimoire.Soundness.pendingTemps MojoGrimoire.Soundness.tempLocs_map MojoGrimoire.Soundness.pendingTemps_cons
 *Definition: the temporaries of evaluated arguments.* They are the cells of the arguments made as temporaries, in order: those of the first argument, then those of the rest. The cell that an element of an `Int` passed `mut` is copied into is one too.
@@ -22,6 +22,10 @@ A struct parameter is `read` and passed by reference.
 
 :::readable MojoGrimoire.Soundness.ArgParam MojoGrimoire.Soundness.ArgParam.scalar MojoGrimoire.Soundness.ArgParam.struct MojoGrimoire.Soundness.ArgParam.owned
 *Definition: a parameter an argument may be passed to.* It is `read`, `var` or `mut`, and passed by reference only when it is `mut` or a struct parameter. Each scalar parameter, each struct parameter and each field of a fieldwise initializer, which takes it `var`, is one.
+:::
+
+:::readable MojoGrimoire.Soundness.prepareArg_forward
+Passing a read-only struct parameter on uses its existing cell and path. Passing a struct field appends the steps to that path. Neither form changes the store or contributes a mutable place or temporary.
 :::
 
 :::readable MojoGrimoire.Soundness.prepareArg_struct
@@ -49,9 +53,11 @@ MojoGrimoire.Soundness.ArgParam.struct 5127557267056559455
 
 MojoGrimoire.Soundness.ArgParam.owned 6549721995109019276
 
-MojoGrimoire.Soundness.prepareArg_struct 18055169176720116407
+MojoGrimoire.Soundness.prepareArg_struct 13578602703857321109
 
 MojoGrimoire.Soundness.pendingTemps_scalar 18295250597857767148
 
-MojoGrimoire.Soundness.evalArgs_typed 15013053884743047502
+MojoGrimoire.Soundness.evalArgs_typed 5119786918842214107
+
+MojoGrimoire.Soundness.prepareArg_forward 882965640734965409
 ```

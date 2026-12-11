@@ -24,10 +24,9 @@ those of the first version of the fragment of list locals,
   assigned value of a scalar variable (`opListPop`, `opListMutation`).
 
 A print statement may interleave string literals and scalar expressions.
-A scalar expression may be evaluated on a line of its own. A struct
-parameter is named only as the variable of a field read: no
-expression uses it as a variable, no call names it, and no statement
-declares or assigns a variable of its name.
+A scalar expression may stand alone. A function may pass a struct
+parameter or its struct field on by reference. The parameter's name
+cannot be a callee, a new variable or an assignment target.
 
 A function may bind a reference, `ref r = y`, to a variable `y` that is
 neither a list variable nor a struct parameter, read through it in any

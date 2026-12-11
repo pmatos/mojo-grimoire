@@ -43,11 +43,13 @@ theorem scalarGetterCleanup (prog : Program) {P : List (Name × Ty)} {e : Expr} 
 /-- No argument of a list of arguments of the fragment has cleanup until a
 getter is called. -/
 theorem scalarGettersCleanup (prog : Program) {P : List (Name × Ty)} :
-    ∀ {es : List Expr}, opArgs prog P es = true → gettersHaveCleanup prog es = false
-  | [], _ => Check.gettersHaveCleanup_nil prog
-  | e :: es, h => by
-    obtain ⟨he, hes⟩ := Bool.and_eq_true_iff.mp (by simpa only [opArgs] using h)
-    simp [Check.gettersHaveCleanup_cons, scalarGetterCleanup prog he, scalarGettersCleanup prog hes]
+    ∀ {es params}, opActuals prog P es params = true → gettersHaveCleanup prog es = false
+  | [], _, _ => Check.gettersHaveCleanup_nil prog
+  | e :: es, _, h => by
+    obtain ⟨he | he, hes⟩ := opActuals_cons h
+    · simp [Check.gettersHaveCleanup_cons, scalarGetterCleanup prog he, scalarGettersCleanup prog hes]
+    · obtain ⟨_, _, _, _, rfl, -⟩ := forwardPlace_parts he
+      simp [Check.gettersHaveCleanup_cons, Check.getterHasCleanup_place, scalarGettersCleanup prog hes]
 
 mutual
 /-- An argument of the fragment destroys nothing inside it. -/
@@ -70,12 +72,15 @@ theorem scalarExprDrops {prog : Program} {P : List (Name × Ty)} : ∀ {e : Expr
   | .withDrops .., h | .temp .., h => by simp [opArg, opExpr] at h
 
 /-- The arguments of the fragment destroy nothing inside them. -/
-theorem scalarExprsDrops {prog : Program} {P : List (Name × Ty)} : ∀ {es : List Expr},
-    opArgs prog P es = true → exprsDrops es = []
-  | [], _ => Check.exprsDrops_nil
-  | e :: es, h => by
-    obtain ⟨he, hes⟩ := Bool.and_eq_true_iff.mp (by simpa only [opArgs] using h)
-    simp [Check.exprsDrops_cons, scalarExprDrops he, scalarExprsDrops hes]
+theorem scalarExprsDrops {prog : Program} {P : List (Name × Ty)} : ∀ {es params},
+    opActuals prog P es params = true → exprsDrops es = []
+  | [], _, _ => Check.exprsDrops_nil
+  | e :: es, _, h => by
+    obtain ⟨he | he, hes⟩ := opActuals_cons h
+    · simp [Check.exprsDrops_cons, scalarExprDrops he, scalarExprsDrops hes]
+    · obtain ⟨_, _, _, _, rfl, root, -⟩ := forwardPlace_parts he
+      obtain ⟨_, hs⟩ := fieldSteps_of_root root
+      simp [Check.exprsDrops_cons, Check.exprDrops_place, placeDrops_fields hs, scalarExprsDrops hes]
 end
 
 /-- Tracking the use of a getter or its assignment target does not change

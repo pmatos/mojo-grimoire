@@ -61,13 +61,13 @@ theorem lateGetter_field {prog : Program} {f : Name} (h : structFree prog f = tr
 constructs a struct. -/
 theorem opArg_call {prog : Program} {P : List (Name × Ty)} {f : Name} {args : List Expr}
     (h : opArg prog P (.call f args) = true) :
-    (structFree prog f = true ∨ constructs prog f = true) ∧ opArgs prog P args = true ∧
+    (structFree prog f = true ∨ constructs prog f = true) ∧ opActuals prog P args (borrowParams prog f) = true ∧
       (P.lookup f).isNone = true := by
   simp only [opArg] at h
   split at h
   · rename_i cons
     simp only [Bool.and_eq_true] at h
-    exact ⟨.inr cons, h.2, h.1⟩
+    exact ⟨.inr cons, opActuals_of_args h.2 _, h.1⟩
   · simp only [opExpr, Bool.and_eq_true] at h
     exact ⟨.inl h.1.2, h.2, h.1.1⟩
 
@@ -103,7 +103,7 @@ fragment, or an operator on expressions of the fragment. -/
 theorem opArg_cases {prog : Program} {P : List (Name × Ty)} {e : Expr} (h : opArg prog P e = true) :
     (∃ n, e = .int n) ∨ (∃ b, e = .bool b) ∨ (∃ p, e = .place p) ∨
     (∃ f args, e = .call f args ∧ (structFree prog f = true ∨ constructs prog f = true) ∧
-      opArgs prog P args = true) ∨
+      opActuals prog P args (borrowParams prog f) = true) ∨
     (∃ op a, e = .unary op a ∧ opExpr prog P a = true) ∨
     (∃ op a b, e = .binary op a b ∧ opExpr prog P a = true ∧ opExpr prog P b = true) := by
   cases e with
@@ -136,11 +136,14 @@ theorem opArg_noTemps {prog : Program} {P : List (Name × Ty)} : ∀ {e : Expr},
   | .withDrops .., h | .temp .., h => by simp [opArg, opExpr] at h
 
 /-- A list of arguments of the fragment contains no named temporary. -/
-theorem opArgs_noTemps {prog : Program} {P : List (Name × Ty)} : ∀ {args : List Expr}, opArgs prog P args = true → tempsList args = []
-  | [], _ => rfl
-  | a :: args, h => by
-    simp only [opArgs, Bool.and_eq_true] at h
-    simp [tempsList, opArg_noTemps h.1, opArgs_noTemps h.2]
+theorem opArgs_noTemps {prog : Program} {P : List (Name × Ty)} : ∀ {args params},
+    opActuals prog P args params = true → tempsList args = []
+  | [], _, _ => rfl
+  | a :: args, _, h => by
+    obtain ⟨ha | ha, tail⟩ := opActuals_cons h
+    · simp [tempsList, opArg_noTemps ha, opArgs_noTemps tail]
+    · obtain ⟨_, _, _, _, rfl, -⟩ := forwardPlace_parts ha
+      simp [tempsList, tempsIn, opArgs_noTemps tail]
 end
 
 mutual
@@ -177,13 +180,17 @@ theorem tempExpr_field {prog : Program} {P : List (Name × Ty)} (noOrigins : NoO
 /-- Naming temporaries keeps the arguments of the fragment, passed to
 parameters with no origin. -/
 theorem tempArgs_field {prog : Program} {P : List (Name × Ty)} (noOrigins : NoOrigins prog)
-    (env : TyEnv) (acc : Temps) : (args : List Expr) → opArgs prog P args = true →
+    (env : TyEnv) (acc : Temps) : (args : List Expr) → ∀ {params}, opActuals prog P args params = true →
     tempArgs prog env [] acc args = (args, acc)
-  | [], _ => rfl
-  | a :: rest, h => by
-    simp only [opArgs, Bool.and_eq_true] at h
-    simp [tempArgs, tempExpr_field noOrigins env acc a h.1, wrapTemp,
-      tempArgs_field noOrigins env acc rest h.2]
+  | [], _, _ => rfl
+  | a :: rest, _, h => by
+    obtain ⟨ha | ha, tail⟩ := opActuals_cons h
+    · simp [tempArgs, tempExpr_field noOrigins env acc a ha, wrapTemp,
+        tempArgs_field noOrigins env acc rest tail]
+    · obtain ⟨p, x, _, _, rfl, root, -⟩ := forwardPlace_parts ha
+      obtain ⟨steps, path⟩ := fieldSteps_of_root root
+      simp [tempArgs, tempExpr, tempPlace_fields prog env acc path, wrapTemp,
+        tempArgs_field noOrigins env acc rest tail]
 end
 
 mutual
@@ -221,19 +228,26 @@ theorem elabExpr_field (ctx : Ctx) {P : List (Name × Ty)} (owned : ctx.owned = 
 /-- With no owned slots to destroy, elaborating the arguments of the
 fragment keeps them in order. -/
 theorem elabOps_field (ctx : Ctx) {P : List (Name × Ty)} (owned : ctx.owned = []) :
-    (es : List Expr) → (after held : List Place) → opArgs ctx.prog P es = true →
+    (es : List Expr) → (after held : List Place) → ∀ {params}, opActuals ctx.prog P es params = true →
     (elabOps ctx es after held).out = es
-  | [], _, _, _ => rfl
-  | e :: rest, after, held, h => by
-    simp only [opArgs, Bool.and_eq_true] at h
+  | [], _, _, _, _ => rfl
+  | e :: rest, after, held, _, h => by
+    obtain ⟨he, tail⟩ := opActuals_cons h
+    rcases he with he | he
+    case inr =>
+      obtain ⟨p, x, _, _, rfl, root, -⟩ := forwardPlace_parts he
+      obtain ⟨steps, path⟩ := fieldSteps_of_root root
+      simp [elabOps, lateValue, isGetter, literalReads, wrapLiteral, elabExpr,
+        MojoGrimoire.Check.union, elabPlace_fields ctx _ false path, elabOps_field ctx owned rest after held tail]
+    clear h
     have hl : literalReads ctx e = [] := by
       cases e <;> simp_all [opArg, opExpr, literalReads]
     have hw : wrapLiteral e = false := by
       cases e <;> simp_all [opArg, opExpr, wrapLiteral]
-    simp only [elabOps, (opArg_not_late h.1).1, (opArg_not_late h.1).2,
+    simp only [elabOps, (opArg_not_late he).1, (opArg_not_late he).2,
       Bool.false_eq_true, ite_false, hl, hw, MojoGrimoire.Check.union, List.filter_nil,
-      List.append_nil, elabExpr_field ctx owned false e _ h.1,
-      elabOps_field ctx owned rest after held h.2]
+      List.append_nil, elabExpr_field ctx owned false e _ he,
+      elabOps_field ctx owned rest after held tail]
 end
 
 /-- In a program of the fragment, every call it admits returns a value:

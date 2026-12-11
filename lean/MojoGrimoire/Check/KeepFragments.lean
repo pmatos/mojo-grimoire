@@ -93,24 +93,20 @@ theorem opExpr_plain (prog : Program) (P : List (Name × Ty)) :
   | .withDrops .., h | .temp .., h => by simp [opExpr] at h
 
 theorem opArgs_plain (prog : Program) (P : List (Name × Ty)) :
-    (es : List Expr) → opArgs prog P es = true → plainArgs es = true
-  | [], _ => rfl
-  | e :: es, h => by
-    simp only [opArgs, Bool.and_eq_true] at h
+    (es : List Expr) → ∀ {params}, opActuals prog P es params = true → plainArgs es = true
+  | [], _, _ => rfl
+  | e :: es, _, h => by
+    obtain ⟨first, tail⟩ := opActuals_cons h
     simp only [plainArgs, Bool.and_eq_true]
-    refine ⟨?_, opArgs_plain prog P es h.2⟩
-    have first := h.1
-    cases e with
-    | call f args =>
-      simp only [opArg] at first
-      split at first
-      · simp only [Bool.and_eq_true] at first
+    refine ⟨?_, opArgs_plain prog P es tail⟩
+    rcases first with first | borrowed
+    · cases e with
+      | call f args =>
         simp only [plainExpr]
-        exact opArgs_plain prog P args first.2
-      · simp only [opExpr, Bool.and_eq_true] at first
-        simp only [plainExpr]
-        exact opArgs_plain prog P args first.2
-    | _ => simp only [opArg] at first; exact opExpr_plain prog P _ first
+        exact opArgs_plain prog P args (opArg_call first).2.1
+      | _ => simp only [opArg] at first; exact opExpr_plain prog P _ first
+    · obtain ⟨p, x, _, _, rfl, root, -⟩ := forwardPlace_parts borrowed
+      exact placeRoot_plain p x root
 end
 
 theorem fieldExpr_plain (prog : Program) (P : List (Name × Ty)) (e : Expr)
@@ -119,7 +115,7 @@ theorem fieldExpr_plain (prog : Program) (P : List (Name × Ty)) (e : Expr)
 
 theorem fieldArgs_plain (prog : Program) (P : List (Name × Ty)) (es : List Expr)
     (h : fieldArgs prog P es = true) : plainArgs es = true :=
-  opArgs_plain prog P es (fieldArgs_ops prog P es h)
+  opArgs_plain prog P es (opActuals_of_args (fieldArgs_ops prog P es h) [])
 
 /-- An initializer each of whose values is plain. -/
 theorem plainInit_of_all {p : Expr → Bool} (each : ∀ e, p e = true → plainExpr e = true) :
