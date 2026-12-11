@@ -57,6 +57,14 @@ def repeatedInit (prog : Program) (sd : StructDecl) : Bool :=
       (checkSignature prog fd matches .ok _)
   !decide ((inits.map initSignature).Nodup)
 
+/-- Rejects the struct `sd` when one of its conformances is not a trait of
+the standard library's prelude (`preludeTraits`): the compiler reports
+"use of unknown declaration", `unknownVariable`, at the struct's
+declaration (#435). -/
+def checkConformances (sd : StructDecl) : Except CheckError Unit :=
+  for c in sd.conformances do
+    unless preludeTraits.contains c do throw (.unknownVariable c)
+
 /-- Checks the fields of the struct `sd`, as the compiler does when it
 resolves the struct's declaration: they have distinct names, no method has
 the name of a field, its destructor has the shape of a destructor, and no

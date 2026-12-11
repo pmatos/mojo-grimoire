@@ -66,7 +66,9 @@ reports it at the declaration, in step 2 for a free function and in step
   duplicate field in `S`, the origin comes first;
 - for `u.m(...)`, `S.m(u, ...)`, a subscript `u[i]` or `u[i] = v`, the
   struct's declaration (`resolveStruct`), and then the method's signature
-  alone (`methodResolution`), before the arguments are typed. A
+  alone (`methodResolution`), before the arguments are typed; Mojo also
+  checks there the conformances of the structs the signature names,
+  which the model does not yet do (#951). A
   subscript's receiver is typed first: `xs[zz][0]` with a bad getter is
   `zz`'s error. `u[i] = v` resolves `__getitem__` and then
   `__setitem__`, and a subscript, read or
@@ -144,7 +146,20 @@ call of a value (#859).
 The compiler resolves a struct's declaration, in step 2, in this order
 (#358, `resolveStruct`), probed on the pin (`order/type_358_*`):
 
-1. Its fields have distinct names, and no method has a field's name.
+1. Its conformances name traits of the prelude; the first name of no such
+   trait is `unknownVariable` at the struct, before its fields
+   (`rejected/struct_unknown_trait*`, #435). A free function's
+   signature checks the conformances of each struct it names, at any
+   depth and under any convention, right after each parameter's type and
+   the result's type, so before that parameter's convention and name and
+   before the origin (`resolveConformances`,
+   `order/type_435_signature_*`); the rest of the struct
+   waits. A struct that the signature does not name, which a field's
+   name, the body or a field's type reaches, has its conformances
+   checked after the origin (`order/type_435_unnamed_*`); the compiler
+   checks them where a body first refers to the struct, which the model
+   does not yet do (#790). Then its fields
+   have distinct names, and no method has a field's name.
    Then a `TrivialRegisterPassable` struct with a destructor breaks its
    trait, `traitConformance`, before the destructor's shape, the fields'
    types and the initializers (#217, `order/type_217_*deinit*`). Then
