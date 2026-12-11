@@ -166,8 +166,17 @@ To change a pinned statement: on the branch that changes it, run
 `scripts/check-pinned-statements.sh --add NAME`, which adds its current
 statement; move that manifest change alone to a draft PR whose body says
 why; the human approves and queues it; land the Lean once it is on `main`,
-then drop the old statement with `--prune`. A change to the text alone,
+and remove the old statement in the same PR. A change to the text alone,
 such as a reformatted definition, takes the same path.
+
+Remove the old statement by hand: delete its object, fingerprint and
+source, from the declaration's list in its file of
+`docs/pinned-statements/`, keep the JSON valid, and run
+`scripts/check-pinned-statements.sh`, which must pass. The PR removes
+only the statements that its own Lean replaces. `--prune` drops every
+statement that is not current, among them statements the human approved
+for PRs that have not landed yet, so never run it while one is pending.
+The human ruled this on 2026-12-10.
 
 Widening a fragment is a statement change too, and takes the path of
 [widening a fragment](#widening-a-fragment).
@@ -206,7 +215,8 @@ A widening of the pinned fragment `F` takes three PRs:
      in the fragment and are accepted.
    The human approves and queues it.
 3. A Lean PR makes `F` the alias, proves `F`'s theorem from that of
-   `F.vN`, and drops the old statement with `--prune`. `F.vN.contains`
+   `F.vN`, and removes by hand only the old statement of `F`, as for any
+   [statement change](#pinned-statements). `F.vN.contains`
    stays, now true of the alias by definition. This may be the first PR
    of the next widening.
 
@@ -262,7 +272,8 @@ up to three PRs, each queued by the human: one that makes
 `pinned_statements.lean` compile on both versions, if it does not; one
 that changes only the manifest, adding each statement as the new version
 gives it (made on the bump's branch with `--add`); then the bump, which
-drops the old statements with `--prune`.
+drops the old statements, with `--prune` only when no other approved
+statement is pending.
 
 Rejected: CODEOWNERS on the statement files. The project has one
 maintainer, agent PRs are opened as `pmatos`, and GitHub refuses a review
