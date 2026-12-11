@@ -79,7 +79,16 @@ where `bindings w` holds a variable, a typed variable, a `ref` binding,
 a parameter, a `var` parameter, a `mut` parameter, a field, a function
 and a struct named `w`, and `uses w` an assignment, an operand, a type,
 a result type and a conformance; each program's error is at the line of
-`w`, as the compiler's is.
+`w`, as the compiler's is. Where a type, a conformance or an operand
+starts with `not`, `var`, `ref`, `async`, `await` or `comptime`
+(`expressionKeywords`), the compiler reads an expression or a pattern of
+the word's own and reports the token after it, which inside brackets may
+stand on a later line, probed on 2026-12-11 with the word alone on a line
+of `print(x +` … `)`, `List[` … `]` and `struct S(` … `)`; the model
+reports that token's line too (`operandLines` in the same file). A
+parameter whose name is on a line after the `,` is reported by the
+compiler at the line of the `,` ("expected argument name" at its end), and
+by the model at the line of the word.
 
 | Program | Compiler's first error | Guard |
 |---|---|---|

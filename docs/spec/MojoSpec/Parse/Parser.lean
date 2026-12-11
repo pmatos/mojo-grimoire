@@ -20,7 +20,7 @@ The names, keywords and types of the concrete syntax. A type that a
 program leaves implicit is written $`?` here; the section on type
 inference says which type it stands for.
 
-:::readable MojoGrimoire.Parse.loopExits MojoGrimoire.Parse.reservedWords MojoGrimoire.Parse.keywords MojoGrimoire.Parse.unbindableNames MojoGrimoire.Parse.name MojoGrimoire.Parse.bindingName MojoGrimoire.Parse.memberName MojoGrimoire.Parse.fnRemoved MojoGrimoire.Parse.declName
+:::readable MojoGrimoire.Parse.loopExits MojoGrimoire.Parse.reservedWords MojoGrimoire.Parse.keywords MojoGrimoire.Parse.expressionKeywords MojoGrimoire.Parse.unbindableNames MojoGrimoire.Parse.name MojoGrimoire.Parse.bindingName MojoGrimoire.Parse.memberName MojoGrimoire.Parse.fnRemoved MojoGrimoire.Parse.declName
 *Definition: names.* A name is an identifier token that is not a keyword:
 `def`, `fn`, `struct`, `var`, `ref`, the control-flow words, the boolean
 operators and literals, the argument conventions `mut`, `out` and
@@ -31,7 +31,10 @@ statements and expressions or keeps for later (`reservedWords`), such as
 convention only where a parameter starts. `break` and `continue`
 (`loopExits`) are keywords. So a variable, a parameter, a field, a
 function, a struct, a type or an operand named by a keyword is a syntax
-error, at the line of the keyword. `None` and
+error, at the line of the keyword, except where a type or an operand is
+read: there `not`, `var`, `ref`, `async`, `await` and `comptime` start an
+expression or a pattern of their own, and the error is at the token after
+the keyword (`expressionKeywords`). `None` and
 `__is_run_in_comptime_interpreter` are values of the prelude, and `None`
 is also a type, but no declaration may bind either (`unbindableNames`,
 `bindingName`): a variable, a parameter, a field, a function or a struct
@@ -66,7 +69,7 @@ MojoGrimoire.Parse.loopExits 13999457515259845351
 
 MojoGrimoire.Parse.keywords 14809911561631476065
 
-MojoGrimoire.Parse.name 8673039488148504966
+MojoGrimoire.Parse.name 11903480761234541715
 
 MojoGrimoire.Parse.memberName 971240499141070649
 
@@ -82,5 +85,7 @@ MojoGrimoire.Parse.reservedWords 16679267944137123501
 
 MojoGrimoire.Parse.unbindableNames 5077959854918325628
 
-MojoGrimoire.Parse.bindingName 5857393323246413009
+MojoGrimoire.Parse.bindingName 7894447016310468615
+
+MojoGrimoire.Parse.expressionKeywords 3671478587881352742
 ```

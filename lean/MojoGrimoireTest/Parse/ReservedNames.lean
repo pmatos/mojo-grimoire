@@ -10,8 +10,9 @@ type, a conformance or an operand named by a reserved word such as
 "expected argument name", "expected name for 'var' declaration",
 "'W' cannot be used as a function name in this context" or "expected
 struct name", or a message of the construct the word starts, such as
-"expected '(' after 'comptime'", always at the line of the word, but
-for two shapes of `lambda` (`conformance-parse-rejections.md`). It
+"expected '(' after 'comptime'", at the line of the word, or of the token
+after it for a word that starts an expression, and for two shapes of
+`lambda` elsewhere (`conformance-parse-rejections.md`). It
 fails to parse a declaration that binds `None` or
 `__is_run_in_comptime_interpreter` in the same way. The model gives a
 syntax error at that line, which the driver reports with exit 3. A
@@ -88,15 +89,24 @@ private def uses (w : String) : List (List String × Nat) :=
 -- A reserved word ends the line: the error is at the line of the word.
 #guard syntaxAt ["def f() -> Int:", "    return class", "def main():", "    print(1)"] 2
 #guard syntaxAt ["def main():", "    var x = (1 +", "        yield)", "    print(x)"] 3
--- An operand that starts with `async`, `await` or `comptime` is an
--- expression of the keyword's own, whose error is at the next token: here
--- the `)` of line 5, as the compiler reports "expected '(' for argument
--- list", "unexpected token in expression" and "expected '(' after
--- 'comptime'". `lambda` and `class` stay at their own line, 4.
-#guard expressionKeywords.all fun w =>
-  syntaxAt ["def main():", "    var x = 1", "    print(x +", s!"        {w}", "    )"] 5
-#guard ["lambda", "class"].all fun w =>
-  syntaxAt ["def main():", "    var x = 1", "    print(x +", s!"        {w}", "    )"] 4
+-- An operand, a type or a conformance that starts with `not`, `var`,
+-- `ref`, `async`, `await` or `comptime` is an expression or a pattern of
+-- the keyword's own, whose error is at the next token: here the closing
+-- bracket on the line after the word, as the compiler reports
+-- "unexpected token in expression", "expected '(' for argument list" or
+-- "expected '(' after 'comptime'". Other keywords, such as `lambda`,
+-- `class`, `def` and `struct`, stay at their own line, as does a
+-- declared name.
+private def operandLines (w : String) : List (List String × Nat) :=
+  [(["def main():", "    var x = 1", "    print(x +", s!"        {w}", "    )"], 4),
+   (["def main():", "    var x: List[", s!"        {w}", "    ] = []", "    print(1)"], 3),
+   (["struct S(", s!"    {w}", "    ):", "    var x: Int", "def main():", "    print(1)"], 2)]
+#guard expressionKeywords.all fun w => (operandLines w).all fun (ls, n) => syntaxAt ls (n + 1)
+#guard ["lambda", "class", "def", "struct"].all fun w =>
+  (operandLines w).all fun (ls, n) => syntaxAt ls n
+-- A missing name is reported at the line where it is missing, as the
+-- compiler reports `var` alone at its own line.
+#guard syntaxAt ["def main():", "    var", "    print(1)"] 2
 
 -- `None` and `__is_run_in_comptime_interpreter` bind no declaration.
 #guard unbindableNames.all fun w => (bindings w).all fun (ls, n) => syntaxAt ls n

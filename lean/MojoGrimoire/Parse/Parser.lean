@@ -38,6 +38,12 @@ def reservedWords : List String :=
 /-- The keywords, which are not names. -/
 def keywords : List String := Core.Name.keywords ++ reservedWords
 
+/-- The keywords that start an expression or a pattern of their own,
+outside the subset, where a name or a type is read: a syntax error at the
+token after the keyword, which may stand on a later line, inside
+brackets. -/
+def expressionKeywords : List String := ["async", "await", "comptime", "not", "ref", "var"]
+
 /-- The names of the prelude's values that no declaration may bind,
 though an expression may use them, and `None` is also a type (#921). -/
 def unbindableNames : List String := ["None", "__is_run_in_comptime_interpreter"]
@@ -50,18 +56,23 @@ def memberName : P Name := do
   let _ ← next
   pure x
 
-/-- Reads a name, or fails at the line of a keyword. -/
+/-- Reads a name, or fails at a keyword: at the token after it for one
+that starts an expression, and at its own line otherwise. -/
 def name : P Name := do
   if let some (.ident x) ← peek then
+    if expressionKeywords.contains x then
+      let _ ← next
+      fail s!"`{x}` is a keyword"
     if keywords.contains x then fail s!"`{x}` is a keyword"
   memberName
 
 /-- Reads the name that a declaration binds: of a variable, a parameter,
-a field, a function or a struct. -/
+a field, a function or a struct, or fails at the line of a keyword. -/
 def bindingName : P Name := do
   if let some (.ident x) ← peek then
     if unbindableNames.contains x then fail s!"`{x}` cannot be the name of a declaration"
-  name
+    if keywords.contains x then fail s!"`{x}` is a keyword"
+  memberName
 
 /-- Fails on `fn`, which the compiler removed and fails to parse (#434). -/
 def fnRemoved {α : Type} : P α := fail "`fn` has been removed; use `def` instead"

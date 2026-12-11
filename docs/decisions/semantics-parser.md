@@ -102,7 +102,10 @@ reads but the subset excludes end with exit 3 too
   field, a function, a struct, a type, a conformance or an operand named
   by one is a syntax error at the line of the word, with exit 3, where
   the compiler fails to parse each, but for two shapes of `lambda` that
-  it reads as a lambda expression (#1012). A declaration that binds
+  it reads as a lambda expression (#1012). Where a type, a conformance
+  or an operand is read, `not`, `var`, `ref`, `async`, `await` and
+  `comptime` start an expression or a pattern of their own, and the error
+  is at the token after the word, as the compiler's (`expressionKeywords`). A declaration that binds
   `None` or `__is_run_in_comptime_interpreter` (`unbindableNames`) is
   one too (#921); `None = e` stays
   `immutablePlace` (#890). The compiler's first errors differ by
