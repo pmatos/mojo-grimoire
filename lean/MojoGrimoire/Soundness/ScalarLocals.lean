@@ -168,7 +168,9 @@ theorem execLocalAssign {prog : Program} {env vars m e fuel} {old new : VarState
         env' = env ∧ ScalarFrame prog store (setVar.go new vars) env' ∧ Confined env env m.store store) :=
       Executes.pure ⟨rfl, stored ▸ afterEval.writeVar member name type access
         (by rcases writable with h | h <;> rw [h] <;> nofun) lookup (newCell w.narrow hw.narrow),
-        confined.trans (stored ▸ Confined.set w.narrow named)⟩
+        confined.trans (stored ▸ Confined.set w.narrow named fun s fs eq => by
+          rw [slot] at eq
+          exact cell.notStruct s fs (Option.some.inj eq))⟩
     by_cases empty : prior.empty = true
     · simpa only [empty, ite_true] using ready
     · simp only [empty]

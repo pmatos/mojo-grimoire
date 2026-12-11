@@ -239,12 +239,13 @@ literal of an unknown element type nor a wrong `Int` literal. It composes
 `r = 2` after `var x: Int = 1` and `ref r = x`, and checks that the
 assignment is accepted.
 
-Not done here:
+Later work:
 
-- **Paths.** `ParamCells.cells`, `Borrowed` and `CleanupBindings.borrowed`
-  still bind a variable at the root of its cell, as `varBinding` does.
-  A path there needs a path in `ScalarFrame.cells` and in every root read
-  and write. It waits for #34 step 2c.
+- **Paths.** #34 step 2c gives `ParamCells.cells`, `Borrowed`,
+  `CleanupBindings` and `ScalarFrame.cells` a part of a cell, but only a
+  `read` struct parameter is bound off the root
+  ([structs, step 2c](structs.md#step-2c-part-1-parameters-at-parts-of-cells)).
+  Scalar and list variables, and so their reads and writes, stay at roots.
 
 ## Step 2: the shared grammar
 

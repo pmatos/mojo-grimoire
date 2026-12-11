@@ -73,10 +73,10 @@ theorem bindParams_scalar {prog : Program} {outer : Env} (fuel : Nat) :
     (argLocs as).Nodup → (tempLocs as).Nodup → (∀ l ∈ tempLocs as, l ∉ argLocs as) →
     Executes (bindParams prog fuel params as) m (fun env store => ParamCells prog params store env ∧
       Overwrites [] m.store store ∧ (∀ b ∈ env, m.store.size ≤ b.2.ref.loc ∨
-        (b.2.ref.loc ∈ argLocs as ∧ b.2.owned = false ∧ (∃ c ∈ outer, c.2.ref.loc = b.2.ref.loc) ∧
-          ∃ w, m.store[b.2.ref.loc]? = some w ∧ ScalarValue b.2.ty w) ∨
+        (b.2.ref.loc ∈ argLocs as ∧ b.2.owned = false ∧ b.2.ref.path = [] ∧
+          (∃ c ∈ outer, c.2.ref.loc = b.2.ref.loc) ∧ ∃ w, m.store[b.2.ref.loc]? = some w ∧ ScalarValue b.2.ty w) ∨
         (b.2.ref.loc ∈ tempLocs as ∧ b.2.owned = false)) ∧
-      ∀ l ∈ tempLocs as, ∃ b ∈ env, b.2.ref.loc = l ∧ b.2.owned = false)
+      ∀ l ∈ tempLocs as, ∃ b ∈ env, b.2.ref = ⟨l, []⟩ ∧ b.2.owned = false)
   | [], [], m, _, _, _, _, _, _ =>
     Executes.pure ⟨ParamCells.nil _ _, Overwrites.refl _ _, by simp, by simp [tempLocs]⟩
   | [], _ :: _, _, _, length, _, _, _, _ | _ :: _, [], _, _, length, _, _, _, _ => by simp at length
@@ -105,17 +105,17 @@ theorem bindParams_scalar {prog : Program} {outer : Env} (fuel : Nat) :
       (fun q b mem => typed q b (List.mem_cons_of_mem _ mem)) restDistinct restTemps restApart).bind
     rintro rest state ⟨cells, grown, past, bound⟩
     have boundLater (l) (mem : l ∈ tempLocs as) (b : Name × Binding) :
-        ∃ c ∈ b :: rest, c.2.ref.loc = l ∧ c.2.owned = false := by
+        ∃ c ∈ b :: rest, c.2.ref = ⟨l, []⟩ ∧ c.2.owned = false := by
       obtain ⟨c, hc, eq, owned⟩ := bound l mem
       exact ⟨c, .tail _ hc, eq, owned⟩
     have restLocs (b) (mem : b ∈ rest) : b.2.ref.loc < state.store.size := by
       obtain ⟨q, hq⟩ := exists_zip_of_mem cells.length mem
-      obtain ⟨-, loc, w, binding, slot, -⟩ := cells.cells q b hq
+      obtain ⟨-, r, w, binding, part, -⟩ := cells.cells q b hq
       rw [binding]
-      exact (getElem?_eq_some_iff.mp slot).choose
+      exact partAt_lt part
     have widen (b) (mem : b ∈ rest) : m.store.size ≤ b.2.ref.loc ∨
-        (b.2.ref.loc ∈ argLocs (a :: as) ∧ b.2.owned = false ∧ (∃ c ∈ outer, c.2.ref.loc = b.2.ref.loc) ∧
-          ∃ w, m.store[b.2.ref.loc]? = some w ∧ ScalarValue b.2.ty w) ∨
+        (b.2.ref.loc ∈ argLocs (a :: as) ∧ b.2.owned = false ∧ b.2.ref.path = [] ∧
+          (∃ c ∈ outer, c.2.ref.loc = b.2.ref.loc) ∧ ∃ w, m.store[b.2.ref.loc]? = some w ∧ ScalarValue b.2.ty w) ∨
         (b.2.ref.loc ∈ tempLocs (a :: as) ∧ b.2.owned = false) := by
       rcases past b mem with high | ⟨inArgs, rest⟩ | ⟨inTemps, owned⟩
       · exact .inl high
@@ -125,19 +125,12 @@ theorem bindParams_scalar {prog : Program} {outer : Env} (fuel : Nat) :
     | value v =>
       apply (allocRoot v.narrow state).bind
       rintro _ last ⟨rfl, pushed⟩
-      refine Executes.pure ⟨⟨by simpa using cells.length, fun q b mem => ?_, ?_⟩, ?_, ?_, ?_⟩
-      · simp only [List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at mem
-        rcases mem with ⟨rfl, rfl⟩ | mem
-        · exact ⟨rfl, _, v.narrow, rfl, by simp [pushed], .scalar here.narrow⟩
-        · obtain ⟨name, loc, w, binding, slot, typed⟩ := cells.cells q b mem
-          refine ⟨name, loc, w, binding, ?_, typed⟩
-          have ne := Nat.ne_of_lt (getElem?_eq_some_iff.mp slot).choose
-          rw [pushed, Array.getElem?_push]
-          simp [ne, slot]
-      · refine cells.apart.cons _ fun b mem => ?_
-        have := restLocs b mem
-        simp only
-        omega
+      have kept : ∀ i < state.store.size, last.store[i]? = state.store[i]? := fun i lt => by
+        rw [pushed, Array.getElem?_push]; simp [Nat.ne_of_lt lt]
+      refine Executes.pure ⟨(cells.grow kept).cons rfl _ v.narrow rfl
+        (by rw [partAt_root, pushed]; simp) (.scalar here.narrow) (.inl rfl) fun q c hc over => ?_, ?_, ?_, ?_⟩
+      · have := restLocs c (List.of_mem_zip hc).2
+        exact absurd over.1 (by simp only; omega)
       · rw [pushed]
         exact grown.trans (Overwrites.push _ _ _)
       · intro b mem
@@ -160,20 +153,15 @@ theorem bindParams_scalar {prog : Program} {outer : Env} (fuel : Nat) :
       simp only [pure_bind]
       refine Executes.pure ?_
       rw [same]
-      refine ⟨⟨by simpa using cells.length, fun q b mem => ?_, ?_⟩, grown, ?_, ?_⟩
-      · simp only [List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at mem
-        rcases mem with ⟨rfl, rfl⟩ | mem
-        · exact ⟨rfl, r.loc, w', by simp [notOwned], slot', .scalar hw'⟩
-        · exact cells.cells q b mem
-      · refine cells.apart.cons _ fun b mem => ?_
-        rcases past b mem with high | ⟨inArgs, -⟩ | ⟨inTemps, -⟩
-        · simp only
-          omega
-        · exact fun eq => fresh (by simpa [← eq] using inArgs)
-        · exact fun eq => apartTemps _ inTemps (by simp [argLocs, ← eq])
+      refine ⟨cells.cons rfl ⟨r.loc, []⟩ w' (by simp [notOwned]) (by rw [partAt_root]; exact slot')
+        (.scalar hw') (.inl rfl) fun q c hc over => ?_, grown, ?_, ?_⟩
+      · rcases past c (List.of_mem_zip hc).2 with high | ⟨inArgs, -⟩ | ⟨inTemps, -⟩
+        · exact absurd over.1 (by simp only; omega)
+        · exact absurd over.1 fun eq => fresh (by simpa [← eq] using inArgs)
+        · exact absurd over.1 fun eq => apartTemps _ inTemps (by simp [argLocs, ← eq])
       · intro b mem
         rcases List.mem_cons.mp mem with rfl | mem
-        · exact .inr (.inl ⟨by simp [argLocs], by simp [notOwned], named, w, slot, hw⟩)
+        · exact .inr (.inl ⟨by simp [argLocs], by simp [notOwned], rfl, named, w, slot, hw⟩)
         · exact widen b mem
       · exact fun l mem => boundLater l (by simpa [tempLocs] using mem) _
     | tempBack base r =>
@@ -188,17 +176,12 @@ theorem bindParams_scalar {prog : Program} {outer : Env} (fuel : Nat) :
         · exact same.trans slot
         · simp at mem
       simp only [pure_bind]
-      refine Executes.pure ⟨⟨by simpa using cells.length, fun q b mem => ?_, ?_⟩, grown, ?_, ?_⟩
-      · simp only [List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at mem
-        rcases mem with ⟨rfl, rfl⟩ | mem
-        · exact ⟨rfl, r.loc, w, by rw [root]; simp [notOwned], slot', .scalar typed⟩
-        · exact cells.cells q b mem
-      · refine cells.apart.cons _ fun b mem => ?_
-        rcases past b mem with high | ⟨inArgs, -⟩ | ⟨inTemps, -⟩
-        · simp only
-          omega
-        · exact fun eq => notArg (by simpa [← eq] using inArgs)
-        · exact fun eq => fresh (by simpa [← eq] using inTemps)
+      refine Executes.pure ⟨cells.cons rfl ⟨r.loc, []⟩ w (by rw [root]; simp [notOwned])
+        (by rw [partAt_root]; exact slot') (.scalar typed) (.inl rfl) fun q c hc over => ?_, grown, ?_, ?_⟩
+      · rcases past c (List.of_mem_zip hc).2 with high | ⟨inArgs, -⟩ | ⟨inTemps, -⟩
+        · exact absurd over.1 (by simp only; omega)
+        · exact absurd over.1 fun eq => notArg (by simpa [← eq] using inArgs)
+        · exact absurd over.1 fun eq => fresh (by simpa [← eq] using inTemps)
       · intro b mem
         rcases List.mem_cons.mp mem with rfl | mem
         · exact .inr (.inr ⟨by simp [tempLocs], rfl⟩)
@@ -206,7 +189,7 @@ theorem bindParams_scalar {prog : Program} {outer : Env} (fuel : Nat) :
       · intro l mem
         simp only [tempLocs, List.mem_cons] at mem
         rcases mem with rfl | mem
-        · exact ⟨_, .head _, rfl, rfl⟩
+        · exact ⟨_, .head _, by rw [root], rfl⟩
         · exact boundLater l mem _
     | temp r =>
       obtain ⟨conv, path, -, w, slot, whole⟩ := here
@@ -220,17 +203,12 @@ theorem bindParams_scalar {prog : Program} {outer : Env} (fuel : Nat) :
         · exact same.trans slot
         · simp at mem
       simp only [pure_bind]
-      refine Executes.pure ⟨⟨by simpa using cells.length, fun q b mem => ?_, ?_⟩, grown, ?_, ?_⟩
-      · simp only [List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at mem
-        rcases mem with ⟨rfl, rfl⟩ | mem
-        · exact ⟨rfl, r.loc, w, by rw [root]; simp [notOwned], slot', whole⟩
-        · exact cells.cells q b mem
-      · refine cells.apart.cons _ fun b mem => ?_
-        rcases past b mem with high | ⟨inArgs, -⟩ | ⟨inTemps, -⟩
-        · simp only
-          omega
-        · exact fun eq => notArg (by simpa [← eq] using inArgs)
-        · exact fun eq => fresh (by simpa [← eq] using inTemps)
+      refine Executes.pure ⟨cells.cons rfl ⟨r.loc, []⟩ w (by rw [root]; simp [notOwned])
+        (by rw [partAt_root]; exact slot') whole (.inl rfl) fun q c hc over => ?_, grown, ?_, ?_⟩
+      · rcases past c (List.of_mem_zip hc).2 with high | ⟨inArgs, -⟩ | ⟨inTemps, -⟩
+        · exact absurd over.1 (by simp only; omega)
+        · exact absurd over.1 fun eq => notArg (by simpa [← eq] using inArgs)
+        · exact absurd over.1 fun eq => fresh (by simpa [← eq] using inTemps)
       · intro b mem
         rcases List.mem_cons.mp mem with rfl | mem
         · exact .inr (.inr ⟨by simp [tempLocs], rfl⟩)
@@ -238,7 +216,7 @@ theorem bindParams_scalar {prog : Program} {outer : Env} (fuel : Nat) :
       · intro l mem
         simp only [tempLocs, List.mem_cons] at mem
         rcases mem with rfl | mem
-        · exact ⟨_, .head _, rfl, rfl⟩
+        · exact ⟨_, .head _, by rw [root], rfl⟩
         · exact boundLater l mem _
 
 end MojoGrimoire.Soundness

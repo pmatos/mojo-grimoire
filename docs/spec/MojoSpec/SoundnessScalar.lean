@@ -26,7 +26,9 @@ import MojoSpec.Soundness.ScalarPrintOperand
 import MojoSpec.Soundness.ScalarCheckOperand
 import MojoSpec.Soundness.ScalarUnaryCheck
 import MojoSpec.Soundness.Execution
+import MojoSpec.Soundness.CallStore
 import MojoSpec.Soundness.CallFrame
+import MojoSpec.Soundness.FrameCell
 import MojoSpec.Soundness.ScalarFrame
 import MojoSpec.Soundness.ScalarStore
 import MojoSpec.Soundness.ScalarBinaryOperands
@@ -127,7 +129,11 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 
 {includeReadable "." MojoGrimoire.Soundness.Execution "Stateful execution at every budget" MojoSpec.Soundness.Execution (level := 1)}
 
+{includeReadable "." MojoGrimoire.Soundness.CallStore "The store a run leaves" MojoSpec.Soundness.CallStore (level := 1)}
+
 {includeReadable "." MojoGrimoire.Soundness.CallFrame "Calls and the cells of the caller" MojoSpec.Soundness.CallFrame (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.FrameCell "The cells of frame variables" MojoSpec.Soundness.FrameCell (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarFrame "Scalar local frames" MojoSpec.Soundness.ScalarFrame (level := 1)}
 

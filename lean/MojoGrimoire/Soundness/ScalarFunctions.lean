@@ -207,21 +207,25 @@ theorem ParamCells.frame {fd : FunDecl} {store : Array Value} {env : Env} (phase
   · obtain ⟨prm, hp, rfl⟩ := List.mem_map.mp mem
     have hp := List.mem_reverse.mp hp
     obtain ⟨b, hb⟩ := exists_zip_of_mem_left cells.length.symm hp
-    obtain ⟨name, loc, w, binding, slot, typed⟩ := cells.cells prm b hb
+    obtain ⟨name, r, w, binding, part, typed, root⟩ := cells.cells prm b hb
     have found := lookup_of_mem envDistinct (List.of_mem_zip hb).2
     rcases params prm hp with param | param
     · obtain ⟨vname, vty, access, owned, uninit, held⟩ := paramState_scalar param
       have scalar := (scalarParam_parts param).2
       have typed := typed.toScalar scalar
-      refine ⟨loc, w, ?_, slot, .inl ⟨access, .inl (vty ▸ scalar),
+      have atRoot : r.path = [] := root.resolve_right fun ⟨⟨S, hS⟩, _⟩ => by
+        rcases scalar with h | h <;> rw [hS] at h <;> cases h
+      refine ⟨r, w, ?_, part, .inl ⟨atRoot, access, .inl (vty ▸ scalar),
         .inr (.scalar (vty ▸ typed)), fun _ => .scalar (vty ▸ typed), fun h => by simp [held, initialized] at h,
         fun _ => vty ▸ typed⟩⟩
       rw [vname, ← name, found, binding]
-      simp [varBinding, vty, owned]
+      simp [partBinding, vty, owned]
     · obtain ⟨vname, vty, readOnly, owned⟩ := paramState_struct param
-      refine ⟨loc, w, ?_, slot, .inr ⟨readOnly, vty ▸ structParam_ty param, vty ▸ typed⟩⟩
+      obtain ⟨S, hS⟩ := structParam_ty param
+      have sroot : StructRoot store r := root.elim (fun atRoot => .ofRoot atRoot part (hS ▸ typed)) (·.2)
+      refine ⟨r, w, ?_, part, .inr ⟨⟨readOnly, vty ▸ ⟨S, hS⟩, vty ▸ typed⟩, sroot⟩⟩
       rw [vname, ← name, found, binding]
-      simp [varBinding, vty, owned]
+      simp [partBinding, vty, owned]
   · obtain ⟨prm, hp, rfl⟩ := List.mem_map.mp mem
     exact absurd (access prm (List.mem_reverse.mp hp)) free
   · intro v hv w hw ne a b la lb _ _ over
@@ -233,9 +237,9 @@ theorem ParamCells.frame {fd : FunDecl} {store : Array Value} {env : Env} (phase
     obtain ⟨r, r'⟩ := cells.apart prm c hc prm' c' hc' names over
     exact ⟨Check.paramState_read r, Check.paramState_read r'⟩
   · obtain ⟨q, hq⟩ := exists_zip_of_mem cells.length mem
-    obtain ⟨-, loc, w, binding, slot, -⟩ := cells.cells q b hq
+    obtain ⟨-, r, w, binding, part, -⟩ := cells.cells q b hq
     rw [binding]
-    exact (getElem?_eq_some_iff.mp slot).choose
+    exact partAt_lt part
 
 /-- The body of every function of an accepted program of the fragment,
 run from variables that bind its parameters to cells, which two parameters

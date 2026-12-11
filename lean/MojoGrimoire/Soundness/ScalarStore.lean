@@ -98,11 +98,16 @@ theorem ScalarFrame.write {prog store vars env} (frame : ScalarFrame prog store 
     fun u mem access => ?_, fun u mem access => ?_, frame.apart.aligned aligned, frame.refs.aligned aligned,
     frame.positional.aligned aligned, fun b mem => by simpa using frame.allocated b mem, frame.noDeinit⟩
   · rcases mem_setVar frame.distinct mem with rfl | ⟨mem, ne⟩
-    · exact ⟨loc, w, name, Array.getElem?_setIfInBounds_self_of_lt valid, .inl fits⟩
-    · obtain ⟨loc', w', found, slot, cell⟩ := frame.lookupAny mem access
-      have other : loc ≠ loc' := frame.apart_root he mem (named ▸ Ne.symm ne) (oldAccess ▸ writable)
-        (by rw [named]; exact name) found rfl rfl rfl rfl
-      exact ⟨loc', w', found, (Array.getElem?_setIfInBounds_ne other).trans slot, cell⟩
+    · exact ⟨⟨loc, []⟩, w, name, by rw [partAt_root]; exact Array.getElem?_setIfInBounds_self_of_lt valid,
+        .inl ⟨rfl, fits⟩⟩
+    · obtain ⟨r, w', found, slot, cell⟩ := frame.lookupAny mem access
+      have other : loc ≠ r.loc := frame.apart_root he mem (named ▸ Ne.symm ne) (oldAccess ▸ writable)
+        (by rw [named]; exact name) found rfl rfl rfl
+      have keep : (store.set! loc w)[r.loc]? = store[r.loc]? := Array.getElem?_setIfInBounds_ne other
+      refine ⟨r, w', found, by simpa only [partAt, keep] using slot, ?_⟩
+      rcases cell with cell | ⟨cell, s, fs, root⟩
+      · exact .inl cell
+      · exact .inr ⟨cell, s, fs, keep.trans root⟩
   · rcases mem_setVar frame.distinct mem with rfl | ⟨mem, -⟩
     · exact absurd fits.access access
     · exact frame.refBindings u mem access
