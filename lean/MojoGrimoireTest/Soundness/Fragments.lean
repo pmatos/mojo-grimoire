@@ -31,7 +31,7 @@ mutual
 theorem stmtBeq_iff (s t : Stmt) : s.beq t = true ↔ s = t := by
   match s with
   | .pass | .decl .. | .refDecl .. | .assign .. | .expr _ | .discard _ | .print _ | .ifElse .. |
-    .whileLoop .. | .ret _ | .drop _ | .dropIfPresent _ =>
+    .whileLoop .. | .ret _ | .drop _ | .dropIfPresent _ | .loopExit _ =>
     cases t <;> simp [Stmt.beq, placeBeq_eq, Place.beq_iff, Expr.beq_iff, Expr.beqList_iff,
       exprBeqOption_iff, stmtBeqList_iff, and_assoc]
 termination_by structural s

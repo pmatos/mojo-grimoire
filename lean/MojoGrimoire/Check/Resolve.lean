@@ -68,7 +68,7 @@ def stmtsNames : List Stmt → List Name
       | .ifElse c a b => exprNames c ++ stmtsNames a ++ stmtsNames b
       | .whileLoop c b => exprNames c ++ stmtsNames b
       | .ret e => (e.map exprNames).getD []
-      | .pass | .drop _ | .dropIfPresent _ => []) ++ stmtsNames ss
+      | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => []) ++ stmtsNames ss
 
 /-- Whether the member `m` of the struct `sd` is its method `name`. -/
 def isMethod (sd : StructDecl) (name : Name) : Member → Bool

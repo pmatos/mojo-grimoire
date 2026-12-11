@@ -35,7 +35,7 @@ An identifier token begins with a letter or underscore and continues with letter
 :::
 
 :::readable MojoGrimoire.Core.Name.loopExits MojoGrimoire.Core.Name.keywords MojoGrimoire.Core.Name.isStructName
-A struct declaration requires a non-keyword identifier after `struct`. Reserved words include `break` and `continue` even where the subset gives those statements no control-flow rule.
+A struct declaration requires a non-keyword identifier after `struct`. Reserved words include `break` and `continue`, the words of the statements that leave a loop's body.
 :::
 
 :::readable MojoGrimoire.Core.Ty

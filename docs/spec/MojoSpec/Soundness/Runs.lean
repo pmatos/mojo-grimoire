@@ -29,7 +29,7 @@ A run described by the machine it leaves is described by the store it leaves, an
 :::
 
 ```pins
-MojoGrimoire.Soundness.RunEnd 1266415630231412327
+MojoGrimoire.Soundness.RunEnd 1187765836148913997
 
 MojoGrimoire.Soundness.RunsAs 15999351698005764220
 

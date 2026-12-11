@@ -67,7 +67,7 @@ MojoGrimoire.Elab.unionInto 9496739655176437119
 
 MojoGrimoire.Elab.unionInto_eq 2618900368822728157
 
-MojoGrimoire.Elab.assignsTo 11457339810399890908
+MojoGrimoire.Elab.assignsTo 16550114463695857572
 
 MojoGrimoire.Elab.assignsToBlock 10245392356756884458
 
@@ -75,19 +75,19 @@ MojoGrimoire.Elab.mustWrite_scope 17985824705667525411
 
 MojoGrimoire.Elab.mustWriteBlock_scope 3646278763944427568
 
-MojoGrimoire.Elab.isSlot_bind 8705659109083740800
+MojoGrimoire.Elab.isSlot_bind 1015516856970062615
 
-MojoGrimoire.Elab.mustWriteBlock_refDecl 7547056294966032004
+MojoGrimoire.Elab.mustWriteBlock_refDecl 3059498151639262630
 
-MojoGrimoire.Elab.mustWriteJoin 5085532037383595994
+MojoGrimoire.Elab.mustWriteJoin 14689279262018922513
 
-MojoGrimoire.Elab.mustWriteBlockJoin 5363753371047481427
+MojoGrimoire.Elab.mustWriteBlockJoin 15439582110363393299
 
 MojoGrimoire.Elab.mustWriteJoin_eq 5798184496905891906
 
 MojoGrimoire.Elab.mustWriteBlockJoin_eq 17083137481319866304
 
-MojoGrimoire.Elab.mustStep 2363643090074112846
+MojoGrimoire.Elab.mustStep 13212197812997795853
 
 MojoGrimoire.Elab.mustStep_eq 7270888462921513913
 ```

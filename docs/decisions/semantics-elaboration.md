@@ -90,6 +90,10 @@ where its temporaries were never filled.
   that a `while` body assigns and only the loop test reads dies once,
   after the test's last read of it; the pin destroys it twice, a compiler
   bug (#398, [D-0015](../conformance/decision-log-d0015.md), provisional).
+- A `break` goes on with the values live after its loop, and a
+  `continue` with those live at the loop's next test, so a value that
+  neither uses dies before it, at its last use or at the start of the
+  branch that holds it, as the pin does (#276).
 - A `var` parameter that the body never uses dies before the body runs.
 - A `mut` parameter, `self` in a `mut self` method among them, is the
   caller's: the function never destroys its value, which lives at every

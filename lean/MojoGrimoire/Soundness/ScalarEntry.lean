@@ -38,7 +38,7 @@ theorem declared_struct_source {prog : Program} {L R : List Name} {P : List (Nam
     simp only [opStmt, Bool.and_eq_true] at hs
     exact declaredBlock_struct_source body hs.2 (Bool.and_eq_true_iff.mp src).2
   | .pass | .assign .. | .print _ | .refDecl .. | .expr _ | .discard _ | .ret _
-  | .drop _ | .dropIfPresent _ => rfl
+  | .loopExit _ | .drop _ | .dropIfPresent _ => rfl
 termination_by structural s
 
 /-- Neither the source locals of a block of the fragment nor those of its

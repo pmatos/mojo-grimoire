@@ -15,7 +15,7 @@ The rest of a receiver's body is its block. A simulation of the block relates an
 :::
 
 :::readable MojoGrimoire.Check.ReceiverPreservation.receiver_body
-Given such a simulation and a relation that carries the receiver's tests over, an accepted receiver body gives the same result in the explicit program: it returns nothing, so no return is missing, and where its end is reachable its return passes.
+Given such a simulation and a relation that carries the receiver's tests over, an accepted receiver body that, like its explicit body, holds no `break` or `continue` outside a loop gives the same result in the explicit program: it returns nothing, so no return is missing, and where its end is reachable its return passes.
 :::
 
 :::readable MojoGrimoire.Check.ReceiverPreservation.checkOrigin_elab MojoGrimoire.Check.ReceiverPreservation.checkSignature_deinit MojoGrimoire.Check.ReceiverPreservation.KeepsUnowned MojoGrimoire.Check.ReceiverPreservation.initOwned MojoGrimoire.Check.ReceiverPreservation.init_receiver MojoGrimoire.Check.ReceiverPreservation.init_shape_result MojoGrimoire.Check.ReceiverPreservation.init_types MojoGrimoire.Check.ReceiverPreservation.init_flow
@@ -31,13 +31,13 @@ MojoGrimoire.Check.ReceiverPreservation.ReceiverBlocks 5219340073313375485
 
 MojoGrimoire.Check.ReceiverPreservation.exit_inactive 17912146648253730938
 
-MojoGrimoire.Check.ReceiverPreservation.bodyRun 3650067932966695692
+MojoGrimoire.Check.ReceiverPreservation.bodyRun 16187615982573587320
 
 MojoGrimoire.Check.ReceiverPreservation.checkBody_run 9329701234432011625
 
 MojoGrimoire.Check.ReceiverPreservation.initial_params 3760455499356313135
 
-MojoGrimoire.Check.ReceiverPreservation.receiver_body 11476762331896089014
+MojoGrimoire.Check.ReceiverPreservation.receiver_body 1337832609835260400
 
 MojoGrimoire.Check.ReceiverPreservation.checkOrigin_elab 8160264330482742161
 
@@ -51,15 +51,15 @@ MojoGrimoire.Check.ReceiverPreservation.init_receiver 12426284933701812204
 
 MojoGrimoire.Check.ReceiverPreservation.init_shape_result 1275944631638393684
 
-MojoGrimoire.Check.ReceiverPreservation.init_types 2589328487536089999
+MojoGrimoire.Check.ReceiverPreservation.init_types 7782548855748986695
 
-MojoGrimoire.Check.ReceiverPreservation.init_flow 1802744170057265820
+MojoGrimoire.Check.ReceiverPreservation.init_flow 9000233006773751690
 
 MojoGrimoire.Check.ReceiverPreservation.FieldwiseEnd 17865986660478099493
 
 MojoGrimoire.Check.ReceiverPreservation.deinit_receiver 643291500908197190
 
-MojoGrimoire.Check.ReceiverPreservation.deinit_types 8107322018552767573
+MojoGrimoire.Check.ReceiverPreservation.deinit_types 5702121318679403702
 
-MojoGrimoire.Check.ReceiverPreservation.deinit_flow 8208028409017667299
+MojoGrimoire.Check.ReceiverPreservation.deinit_flow 4979856434680356470
 ```

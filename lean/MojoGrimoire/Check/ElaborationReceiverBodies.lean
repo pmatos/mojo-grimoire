@@ -47,6 +47,7 @@ theorem exit_inactive (p : Program) (s : State) (active : ExitActive s = false) 
 /-- What a body runs after its signature and origin are checked. -/
 def bodyRun (p : Program) (fd : FunDecl) : CheckM (Option CheckError) := do
   checkBlock p fd fd.body
+  if let some k := exitOutside fd.body then return some (CheckError.notInLoop k.keyword)
   if !(← get).live then return none
   if fd.result != Ty.noneType then return some (CheckError.missingReturn fd.name)
   checkExit p
@@ -67,13 +68,14 @@ theorem initial_params (fd fd' : FunDecl) (params : fd'.params = fd.params) (nam
 
 /-- The block of a receiver's body decides its whole result once the
 signature and origin agree: the body returns nothing, so its missing
-return is none, and the tests of a return carry over binding by binding. -/
+return is none, and the tests of a return carry over binding by binding.
+Neither body holds a `break` or `continue` outside a loop. -/
 theorem receiver_body (src low : Program) (fd fd' : FunDecl) (mode : Bool) (ph : Phase) (folds : Bool)
     (resolved : List Name) (Receiver : VarState → VarState → Prop)
     (signature : checkSignature low fd' = checkSignature src fd)
     (origin : ∀ b, checkOrigin low fd' b = checkOrigin src fd b)
     (params : fd'.params = fd.params) (none : fd.result = .noneType) (none' : fd'.result = .noneType)
-    (names : fd'.name = fd.name)
+    (names : fd'.name = fd.name) (quiet : exitOutside fd.body = .none) (quiet' : exitOutside fd'.body = .none)
     (blocks : ReceiverBlocks src low fd fd' (initial fd mode ph .ends folds resolved) Receiver)
     (receiver : ∀ v v', v.name = "self" → Receiver v v' → ExitBinding src v → ExitBinding low v') :
     ∀ r events, checkBody src mode ph .ends fd folds (resolved := resolved) = .ok (r, events) →
@@ -87,7 +89,7 @@ theorem receiver_body (src low : Program) (fd fd' : FunDecl) (mode : Bool) (ph :
   simp only [sig, org, bind, Except.bind]
   obtain ⟨⟨m, s⟩, run, fin⟩ := bind_ok _ _ ok
   cases fin
-  simp only [bodyRun, StateT.run_bind] at run
+  simp only [bodyRun, StateT.run_bind, quiet] at run
   obtain ⟨⟨_, t⟩, block, run⟩ := bind_ok _ _ run
   have result : (fd.result != Ty.noneType) = false := by simp [none]
   have result' : (fd'.result != Ty.noneType) = false := by simp [none']
@@ -109,7 +111,7 @@ theorem receiver_body (src low : Program) (fd fd' : FunDecl) (mode : Bool) (ph :
       · obtain ⟨v, inT, vn, rel⟩ := self on v' mem named
         exact receiver v v' vn rel (srcBindings v inT)
       · exact others srcBindings v' mem named
-  simp only [bodyRun, StateT.run_bind, block', StateT.run_get, pure_bind, result', Bool.false_eq_true, ite_false]
+  simp only [bodyRun, StateT.run_bind, block', quiet', StateT.run_get, pure_bind, result', Bool.false_eq_true, ite_false]
   cases alive : t.live
   · simp only [alive, Bool.not_false, ite_true] at run
     cases run
@@ -185,6 +187,7 @@ its body declares no slot named `self`. -/
 theorem init_types (p : Program) (strict : Bool) (s : Name) (fd : FunDecl)
     (selfOut : ∀ prm ∈ fd.params, prm.name = "self" → prm.conv = .out)
     (fresh : Place.var "self" ∉ declaredBlock fd.body)
+    (quiet : exitOutside fd.body = none) (quiet' : exitOutside (elabFun p fd).body = none)
     (blocks : ReceiverBlocks p (elabProgram p) fd (elabFun p fd) (initial fd strict .type .ends false (resolvedInOrder p))
       (KeepsUnowned (initOwned p fd))) :
     TypeResults (fun ph st => checkInit p strict ph st s fd)
@@ -196,12 +199,13 @@ theorem init_types (p : Program) (strict : Bool) (s : Name) (fd : FunDecl)
   rw [same, shape]
   have none := init_shape_result s fd u shape
   exact receiver_body p (elabProgram p) fd (elabFun p fd) strict .type false _ _ (DeclPreservation.checkSignature_eq p fd)
-    (checkOrigin_elab p fd) rfl none none rfl blocks (init_receiver p fd selfOut fresh) r events ok
+    (checkOrigin_elab p fd) rfl none none rfl quiet quiet' blocks (init_receiver p fd selfOut fresh) r events ok
 
 /-- The flow results of an initializer carry over likewise. -/
 theorem init_flow (p : Program) (strict : Bool) (s : Name) (fd : FunDecl)
     (selfOut : ∀ prm ∈ fd.params, prm.name = "self" → prm.conv = .out)
     (fresh : Place.var "self" ∉ declaredBlock fd.body)
+    (quiet : exitOutside fd.body = none) (quiet' : exitOutside (elabFun p fd).body = none)
     (blocks : ReceiverBlocks p (elabProgram p) fd (elabFun p fd) (initial fd strict .flow .ends false (resolvedInOrder p))
       (KeepsUnowned (initOwned p fd))) :
     FlowResults (fun ph st => checkInit p strict ph st s fd)
@@ -213,7 +217,7 @@ theorem init_flow (p : Program) (strict : Bool) (s : Name) (fd : FunDecl)
   rw [same, shape]
   have none := init_shape_result s fd u shape
   obtain ⟨emitted, low⟩ := receiver_body p (elabProgram p) fd (elabFun p fd) strict .flow false _ _ (DeclPreservation.checkSignature_eq p fd)
-    (checkOrigin_elab p fd) rfl none none rfl blocks (init_receiver p fd selfOut fresh) r events ok
+    (checkOrigin_elab p fd) rfl none none rfl quiet quiet' blocks (init_receiver p fd selfOut fresh) r events ok
   exact ⟨(r, emitted), low⟩
 
 /-- A receiver relation for destructors: the elaborated receiver ends
@@ -237,18 +241,20 @@ carries the destructor's tests of a return over. -/
 theorem deinit_types (p : Program) (strict : Bool) (sd : StructDecl) (b : List Stmt)
     (Receiver : VarState → VarState → Prop)
     (receiver : ∀ v w, v.name = "self" → Receiver v w → ExitBinding p v → ExitBinding (elabProgram p) w)
+    (quiet : exitOutside b = none) (quiet' : exitOutside (elabDeinit p sd b) = none)
     (blocks : ReceiverBlocks p (elabProgram p) (deinitDecl sd.name b) (deinitDecl sd.name (elabDeinit p sd b))
       (initial (deinitDecl sd.name b) strict .type .ends false (resolvedInOrder p)) Receiver) :
     TypeResults (fun ph st => checkBody p strict ph st (deinitDecl sd.name b))
       (fun ph st => checkBody (elabProgram p) strict ph st (deinitDecl sd.name (elabDeinit p sd b))) := by
   simp only [SwapPreservation.resolvedInOrder_eq]
   exact receiver_body p (elabProgram p) (deinitDecl sd.name b) (deinitDecl sd.name (elabDeinit p sd b)) strict .type false
-    _ Receiver (checkSignature_deinit p sd.name b _) (fun _ => rfl) rfl rfl rfl rfl blocks receiver
+    _ Receiver (checkSignature_deinit p sd.name b _) (fun _ => rfl) rfl rfl rfl rfl quiet quiet' blocks receiver
 
 /-- The flow results of a destructor carry over likewise. -/
 theorem deinit_flow (p : Program) (strict : Bool) (sd : StructDecl) (b : List Stmt)
     (Receiver : VarState → VarState → Prop)
     (receiver : ∀ v w, v.name = "self" → Receiver v w → ExitBinding p v → ExitBinding (elabProgram p) w)
+    (quiet : exitOutside b = none) (quiet' : exitOutside (elabDeinit p sd b) = none)
     (blocks : ReceiverBlocks p (elabProgram p) (deinitDecl sd.name b) (deinitDecl sd.name (elabDeinit p sd b))
       (initial (deinitDecl sd.name b) strict .flow .ends false (resolvedInOrder p)) Receiver) :
     FlowResults (fun ph st => checkBody p strict ph st (deinitDecl sd.name b))
@@ -257,7 +263,7 @@ theorem deinit_flow (p : Program) (strict : Bool) (sd : StructDecl) (b : List St
   simp only [SwapPreservation.resolvedInOrder_eq] at ok ⊢
   obtain ⟨emitted, low⟩ := receiver_body p (elabProgram p) (deinitDecl sd.name b)
     (deinitDecl sd.name (elabDeinit p sd b)) strict .flow false _ Receiver
-    (checkSignature_deinit p sd.name b _) (fun _ => rfl) rfl rfl rfl rfl blocks receiver r events ok
+    (checkSignature_deinit p sd.name b _) (fun _ => rfl) rfl rfl rfl rfl quiet quiet' blocks receiver r events ok
   exact ⟨(r, emitted), low⟩
 
 end MojoGrimoire.Check.ReceiverPreservation

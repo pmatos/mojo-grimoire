@@ -38,8 +38,8 @@ statement. The typed discard `_: T = e`, also written `var _: T = e`, and
 `_: T` and `var _: T` are declarations named `_`, which declare nothing
 either; `var _` alone is a read of `_`. A function, a struct or a field
 may still be named `_`. An expression beginning with unary `-` or `not` is also an
-expression statement. `break` and `continue` are calls
-of callees of their names too (`loopExits`). A string literal alone on a
+expression statement. `break` and `continue` are the
+statements $`\mathsf{break}` and $`\mathsf{continue}`. A string literal alone on a
 line is skipped. When it starts a function's body it is the function's
 docstring, which is no statement; any other is a statement whose value
 is discarded. The line where each statement starts is recorded with its
@@ -53,10 +53,7 @@ program is: inference replaces each with a call of the in-place method of
 $`p`'s struct, or with `p = p + e`, `p = p - e` or `p = p * e`. A
 call of `print` on a line of its own is the $`\mathsf{print}` statement;
 any other expression there is evaluated and its value discarded.
-$`\mathsf{break}` and $`\mathsf{continue}` are read as calls with no
-arguments of the callees `break` and `continue`, which no
-function or struct of a program has, since both are keywords. Both are outside the
-subset, which the check of the constructs outside it reports. A compound
+A compound
 statement, one that starts with a keyword of `compoundKeywords`, must
 stand on a line of its own: after a `;`, or on the line of a block's `:`,
 it is a syntax error, "'if' statement must be on its own line" for `if`
@@ -131,7 +128,7 @@ MojoGrimoire.Parse.atDocstring 6862467445909746822
 
 MojoGrimoire.Parse.lineEnd 10524153563242887110
 
-MojoGrimoire.Parse.simpleStmt 6798066638398358791
+MojoGrimoire.Parse.simpleStmt 16504110197320384937
 
 MojoGrimoire.Parse.exprTail 16504749970875177692
 

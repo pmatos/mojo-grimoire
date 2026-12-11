@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "notInLoop",
+  "diagnostic": "'break' is not inside a loop"
+}

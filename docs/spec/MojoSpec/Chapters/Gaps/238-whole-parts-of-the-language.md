@@ -15,9 +15,9 @@ that uses one is a syntax error here.
   ([#445](https://github.com/pmatos/mojo-grimoire/issues/445)); the
   methods of `List` the specification lacks are listed under the
   constructs it rejects.
-- `for` loops, `break` and `continue`
-  ([#276](https://github.com/pmatos/mojo-grimoire/issues/276)), and the
-  statements `with`, `match`, `del` and `assert`.
+- `for` loops, and the statements `with`, `match`, `del` and `assert`.
+- Static methods, declared with `@staticmethod` and called as `S.m(…)`
+  ([#781](https://github.com/pmatos/mojo-grimoire/issues/781)).
 - Errors: `raise`, `try`, `except` and `finally`
   ([#974](https://github.com/pmatos/mojo-grimoire/issues/974)). A function
   may declare `raises`; a call of one in a function that does not is

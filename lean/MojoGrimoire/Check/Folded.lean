@@ -126,7 +126,7 @@ def Stmt.folds : Stmt → Bool
   | .print es => Expr.listFolds es
   | .ifElse c a b => condFolds c || blockFolds a || blockFolds b
   | .whileLoop c body => condFolds c || blockFolds body
-  | .decl _ _ none | .ret none | .pass | .drop _ | .dropIfPresent _ => false
+  | .decl _ _ none | .ret none | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => false
 
 /-- Whether one of the statements `ss` holds a constant test that makes
 code dead (`Stmt.folds`). -/

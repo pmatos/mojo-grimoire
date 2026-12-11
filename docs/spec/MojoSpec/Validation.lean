@@ -7,6 +7,7 @@ import MojoSpec.Check.Cycles
 import MojoSpec.Check.PreludeNames
 import MojoSpec.Check.Printable
 import MojoSpec.Check.State
+import MojoSpec.Check.Places
 import MojoSpec.Check.Loc
 import MojoSpec.Check.GenericLocs
 import MojoSpec.Check.Fit
@@ -83,6 +84,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Printable "Printable types" MojoSpec.Check.Printable (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.State "The context of validation" MojoSpec.Check.State (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Places "Variables and places" MojoSpec.Check.Places (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Loc "Located operands" MojoSpec.Check.Loc (level := 1)}
 

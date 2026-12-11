@@ -21,7 +21,7 @@ The constructs outside the subset of Mojo that this specification covers.
 This specification says nothing of a program outside the subset: it
 neither accepts nor rejects it, since Mojo may accept it. Every exclusion
 is temporary, since the goal is a specification of the whole of Mojo.
-Eight constructs are outside the subset today:
+Seven constructs are outside the subset today:
 
 - a string literal anywhere but as an argument of a call of the standard
   library's `print`, a statement or a value, also written
@@ -29,9 +29,6 @@ Eight constructs are outside the subset today:
   string literals;
 - a call of the standard library's `range` anywhere but as the one
   argument of `List[T](…)`;
-- the statements `break` and `continue`, wherever they stand. Each reads
-  as a call of a callee of its name (`loopExits`), which no function or
-  struct of a program has, since both are keywords;
 - a function of the program used as a value, any use of its name but a
   call of it or the target of an assignment, which is an immutable place;
 - the overloads of a name that the subset does not resolve: of `print`,
@@ -67,13 +64,10 @@ reported, at the line where the statement that holds it starts, or for an
 overload at the line of the `def` that repeats the name, as
 `outside the subset: line N: MESSAGE`.
 
-:::readable MojoGrimoire.Parse.outSelfOutside MojoGrimoire.Parse.loopExit (pin := MojoGrimoire.Parse.loopExits)
-*Definition: two constructs found without their bodies.* A
-$`\mathsf{break}` or $`\mathsf{continue}` statement reads as a call with
-no arguments of a callee of that name (`loopExit`), which names the
-construct. A free function with an `out` parameter named `self`
-(`outSelfOutside`) is outside the subset at its declaration: it is the
-result under the name `self`.
+:::readable MojoGrimoire.Parse.outSelfOutside
+*Definition: a construct found without its body.* A free function with
+an `out` parameter named `self` (`outSelfOutside`) is outside the subset
+at its declaration: it is the result under the name `self`.
 :::
 
 :::readable MojoGrimoire.Parse.funValue
@@ -119,7 +113,7 @@ variable named `print`, or a struct or a function of the program of that
 name, makes the call a call of it. So may the arguments of a `print` call
 used as a value. The target of an augmented assignment is walked as the
 target of an assignment. A $`\mathsf{break}` or $`\mathsf{continue}`
-statement is outside the subset wherever it stands.
+statement holds no construct.
 :::
 
 :::readable MojoGrimoire.Parse.overloadOutside
@@ -147,10 +141,6 @@ program that `parse` gives. The construct is reported as
 ```pins
 MojoGrimoire.Parse.outSelfOutside 11108583560743598299
 
-MojoGrimoire.Parse.loopExit 4830611942021908259
-
-MojoGrimoire.Parse.loopExits 13999457515259845351
-
 MojoGrimoire.Parse.funValue 8318866092176132597
 
 MojoGrimoire.Parse.stdRange 12363406301872528563
@@ -167,7 +157,7 @@ MojoGrimoire.Parse.Expr.listOutsidePrint 132457679067947506
 
 MojoGrimoire.Parse.foundIn 5896131624561175104
 
-MojoGrimoire.Parse.Stmt.outside 13001054997274933793
+MojoGrimoire.Parse.Stmt.outside 6508344773743394774
 
 MojoGrimoire.Parse.Stmt.blockOutside 6612200030747391726
 

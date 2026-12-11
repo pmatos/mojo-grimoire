@@ -218,8 +218,11 @@ theorem elabStmt_struct {L R : List Name} {P : List (Name × Ty)} (ctx : Ctx) (f
   | .whileLoop c body =>
     simp only [opStmt, Bool.and_eq_true] at h
     obtain ⟨⟨hc, -⟩, hb⟩ := h
-    simp [elabStmt, elabStmtLive, owned, drops, elabExpr_field ctx owned false c _ (opArg_of_expr hc),
-      elabBlock_struct ctx fragment owned locals body _ hb]
+    have inner := elabBlock_struct { ctx with sl := (ctx.sl.atLoop body
+      after (diff (liveStmt ctx.prog ctx.sl ctx.env (.whileLoop c body) after) (tempsIn c))) }
+      fragment owned locals body (diff (liveStmt ctx.prog ctx.sl ctx.env (.whileLoop c body) after) (tempsIn c)) hb
+    simp only [owned] at inner
+    simp [elabStmt, elabStmtLive, owned, drops, elabExpr_field ctx owned false c _ (opArg_of_expr hc), inner]
   | .expr e =>
     rcases opStmt_expr h with plain | mutation
     · simp [elabStmt, elabStmtLive, owned, drops, dropsAfter,

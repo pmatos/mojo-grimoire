@@ -13,7 +13,7 @@ open MojoSpecSite
 Every body check validates the signature and the origin, then runs one core from a start state of its phase and flags and of the structs that the declarations resolve in their order. Type and ownership validation run it after the convention and shape checks, with an owner for free functions and methods. The rules for folded conditions run the bare body check with the folding flag set and no owner. The rules for strict indices rerun type and ownership validation with the strict flag set. So validity of the whole explicit program reduces to one obligation per body core and mode, together with one fact about resolution.
 
 :::readable MojoGrimoire.Check.ValidationPreservation.bodyCore MojoGrimoire.Check.ValidationPreservation.checkBody_core
-*Definition: the body core.* The core of a body runs its block. When the end of the block is reachable, it then reports a missing return for a function with a result, or runs the exit checks. A body check is its signature check, then its origin check, then the core from the start state of its phase, its flags and the structs that the declarations resolve in their order.
+*Definition: the body core.* The core of a body runs its block. It then reports a `break` or `continue` that stands outside any loop and can be reached. Otherwise, when the end of the block is reachable, it then reports a missing return for a function with a result, or runs the exit checks. A body check is its signature check, then its origin check, then the core from the start state of its phase, its flags and the structs that the declarations resolve in their order.
 :::
 
 :::readable MojoGrimoire.Check.ValidationPreservation.Carried MojoGrimoire.Check.ValidationPreservation.Carried.accepts MojoGrimoire.Check.ValidationPreservation.Carried.checks MojoGrimoire.Check.ValidationPreservation.prefix_carried
@@ -45,7 +45,7 @@ Each free function, initializer, method and destructor carries the verdict of a 
 :::
 
 ```pins
-MojoGrimoire.Check.ValidationPreservation.bodyCore 3650067932966695692
+MojoGrimoire.Check.ValidationPreservation.bodyCore 8418087933354301133
 
 MojoGrimoire.Check.ValidationPreservation.checkBody_core 7932334321974544461
 
@@ -71,7 +71,7 @@ MojoGrimoire.Check.ValidationPreservation.signature_lowered 11655747183293494293
 
 MojoGrimoire.Check.ValidationPreservation.origin_lowered 1459764545644202688
 
-MojoGrimoire.Check.PassBodyPreservation.initial 783289590438512804
+MojoGrimoire.Check.PassBodyPreservation.initial 142939571147299971
 
 MojoGrimoire.Check.ValidationPreservation.origin_weaker 17599726549265588727
 

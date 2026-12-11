@@ -23,13 +23,13 @@ Consecutive destructions compose in program order. They retain the current valid
 :::
 
 ```pins
-MojoGrimoire.Check.RootCleanup.end_cons_owned 11171931521952274718
+MojoGrimoire.Check.RootCleanup.end_cons_owned 6096845696812729939
 
 MojoGrimoire.Check.RootCleanup.Ready 6513029757109094272
 
-MojoGrimoire.Check.RootCleanup.Consumed 10549721754454036709
+MojoGrimoire.Check.RootCleanup.Consumed 8478850526599277965
 
-MojoGrimoire.Check.RootCleanup.visible_other 1270540896289465749
+MojoGrimoire.Check.RootCleanup.visible_other 4331888950756916131
 
 MojoGrimoire.Check.RootCleanup.end_roots 3563005173157932452
 

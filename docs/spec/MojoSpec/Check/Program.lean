@@ -49,9 +49,11 @@ program shares. If its end can be reached,
 the result type must be $`\mathsf{None}`, and the state there is checked
 as at a return.
 The body is checked in the phase it is given, and in the flow phase up
-to the stage it is given. A body that can reach its end where it must
-return a result gives its missing return instead of the check at a
-return; the flow phase reports it first. The body also gives what the
+to the stage it is given. A body that holds a `break` or a `continue`
+outside any loop, at a point that can be reached, gives the first such
+statement, `notInLoop` (`exitOutside`); otherwise a body that can reach its end where it
+must return a result gives its missing return instead of the check at a
+return. The flow phase reports either first. The body also gives what the
 instantiation phase records in it (`InstEvent`).
 :::
 
@@ -142,7 +144,7 @@ Last, `main` must be declared.
 ```pins
 MojoGrimoire.Check.BodyResult 17882839694158875064
 
-MojoGrimoire.Check.checkBody 17990304463421364114
+MojoGrimoire.Check.checkBody 2215331994346722430
 
 MojoGrimoire.Check.resolvesBefore 8102883885225074472
 
@@ -160,7 +162,7 @@ MojoGrimoire.Check.operatorMisfit 9215680027990845174
 
 MojoGrimoire.Check.memberCheck 1496923754385666584
 
-MojoGrimoire.Check.checkStruct 3671919668985526451
+MojoGrimoire.Check.checkStruct 13038300106137869369
 
 MojoGrimoire.Check.checkCopying 10290883560234934305
 
@@ -168,7 +170,7 @@ MojoGrimoire.Check.located 3041557527262072667
 
 MojoGrimoire.Check.declBodies 8836073345669201658
 
-MojoGrimoire.Check.checkFlow 13944599681977232857
+MojoGrimoire.Check.checkFlow 17087759258952884645
 
 MojoGrimoire.Check.memberName 16227513644646732290
 

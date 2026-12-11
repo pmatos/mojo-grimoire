@@ -21,8 +21,8 @@ standard error and exits with 3. `N` is the line where the statement that
 holds the first construct in the order of the file starts, or for an
 overload the line of the `def` that repeats the name, and `MESSAGE`
 names the construct: `` a string literal outside `print` ``,
-`` a call of `range` outside `List[T](...)` ``, `` a `break` statement ``,
-`` a `continue` statement ``, `` the function `f` used as a value ``,
+`` a call of `range` outside `List[T](...)` ``,
+`` the function `f` used as a value ``,
 `` an overloaded function `f` ``, `` an overloaded method `S.m` ``,
 `` a type argument applied to the struct `List` ``,
 `` the member `index` of a list `` or
@@ -65,19 +65,6 @@ The excluded constructs, each temporary:
   a struct or a function of the program, named `range` hides it, as in a
   call (#176). A destructor's body has `self` alone in scope, as in the
   checker. Covering a range as a value is #239.
-- The statements `break` and `continue`, wherever they stand: in a loop,
-  in a block on the line of its `:`, or outside any loop, which the
-  compiler rejects after parsing ("'break' is not inside a loop"). The
-  human ruled on 2026-11-22 (#268) that they are excluded now and
-  supported after #96's flow parts, so that the flow checks across loop
-  exits are written once. The parser reads each as a call of a callee of
-  its name, which no function or struct of a program has. As names, both are keywords: a
-  variable, a parameter, a function or a field named `break` or
-  `continue` is a syntax error, as the compiler fails to parse it
-  ([conformance-parse-rejections.md](conformance-parse-rejections.md)). A
-  method's name in a struct and the name after `.` may be either word, or
-  any other keyword, as in the compiler (#278). Supporting the two
-  statements is #276.
 - A function of the program used as a value: any use but a call of it, such as `var x = f`, `print(f)`, `[f, f]`, `f == f`,
   `g(f)`, `return f`, or `f.x`, since the function is no place. An assignment target, `f = 5` or `f += 1`, is
   `immutablePlace` (#431); a subscript of it, `f[0] = 1`, stays outside,

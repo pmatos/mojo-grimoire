@@ -42,6 +42,7 @@ def runMain (prog : Program) (fuel : Nat) (depth : Nat := maxDepth) : Outcome :=
     | (.ok _, m') => .finished m'.output.toList
     | (.error (.error e), m') => .failed e m'.output.toList
     | (.error (.returned _), m') => .failed (.stuck "a return outside a call") m'.output.toList
+    | (.error (.exited _), m') => .failed (.stuck "a loop exit outside a loop") m'.output.toList
 
 /-- Checks a program, elaborates it and runs it with `fuel`, its steps of
 evaluation nested at most `depth` levels deep. -/

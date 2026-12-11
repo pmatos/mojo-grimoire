@@ -25,8 +25,9 @@ fits. Every class of the file is reached:
   reference, or takes a `read` struct or list, and `invalidReturn` by a `return` of the `out` result by
   name;
 - `uninitializedAtExit` by an `__init__` that leaves a field without a
-  value, `notAMethod` by a free function named `__init__`, and `noMain`
-  by the program without its `main`;
+  value, `notAMethod` by a free function named `__init__`, `noMain` by
+  the program without its `main`, and `notInLoop` by a function whose
+  body is a `break`;
 - `recursiveStruct`, `uncopyableField`, `traitConformance`,
   `notCopyable`, `notPrintable`, `missingMethod`, `valueAsType`,
   `noMatchingInit` and `partiallyDestroyed` by a struct that holds itself,
@@ -170,6 +171,7 @@ def dropReturn (fd : FunDecl) : FunDecl :=
 class, or functions of its own when it has none that fits. -/
 def bodies : List (String × (Program → Program)) := [
   ("notAMethod", fun p => addFun p ⟨"__init__", [⟨.out, "a", .int⟩], .noneType, [.pass], none⟩),
+  ("notInLoop", fun p => addFun p ⟨"mf", [], .noneType, [.loopExit .breakLoop], none⟩),
   ("noMain", fun p => reorder { p with funs := funsOf p }),
   ("invalidSelf", fun p =>
     addStruct p { plainStruct "M1" [("a", .int)] with

@@ -1,0 +1,23 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "in",
+    "1",
+    "False",
+    "True",
+    "True",
+    "False 1",
+    "False",
+    "del 10",
+    "1",
+    "True",
+    "del 20",
+    "1",
+    "d",
+    "del 30",
+    "1",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

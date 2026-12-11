@@ -87,7 +87,7 @@ MojoGrimoire.Check.Place.folds 16115783116871587724
 
 MojoGrimoire.Check.condFolds 7552271442700063592
 
-MojoGrimoire.Check.Stmt.folds 18219540318037856000
+MojoGrimoire.Check.Stmt.folds 5160316387336210981
 
 MojoGrimoire.Check.blockFolds 6358119318407006564
 

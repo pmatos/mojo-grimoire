@@ -31,7 +31,7 @@ An accepted `ref` binding to a variable `y` adds a reference that may be changed
 ```pins
 MojoGrimoire.Soundness.LocalVars.scalarTy 12949161398020232287
 
-MojoGrimoire.Soundness.refVar_check 11377154220167953791
+MojoGrimoire.Soundness.refVar_check 11585015850125578894
 
 MojoGrimoire.Soundness.refVar_mutable 1241175566359964525
 

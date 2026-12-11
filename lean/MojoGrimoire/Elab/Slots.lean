@@ -36,7 +36,10 @@ of a part of the reference is a use of that part of the place (#917).
 `kept` holds
 the `mut` parameters, `self` among them, whose values are dropped: the
 caller reads them once the function returns, so they are live at every exit
-(#251); so are the assigned parts of a `mut` or `out` parameter. -/
+(#251); so are the assigned parts of a `mut` or `out` parameter.
+`exits` holds, inside the body of a loop with a `break` or a `continue`
+of its own (`Slots.atLoop`), the slots live after the loop, where a
+`break` goes, and at its next test, where a `continue` goes (#276). -/
 structure Slots where
   fieldwise : List (Name × List Name)
   parts : List Place
@@ -44,6 +47,7 @@ structure Slots where
   binds : List (Name × List Place)
   targets : List (Name × Place)
   kept : List Place
+  exits : List Place × List Place := ([], [])
 
 /-- How the place `q` lies relative to the slot `p`: `q` is `p` or a part
 of it, or `p` is a part of `q`. -/

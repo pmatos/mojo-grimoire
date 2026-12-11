@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.State
+import MojoGrimoire.Check.Places
 
 /-!
 Located operands: the expressions that name a location, which an argument

@@ -51,7 +51,9 @@ callee `p`: the compiler reports both alike (#81). `notAPlace` is an
 expression that the checker cannot locate where a `ref` binding or an
 expression statement needs a location: a subscript read late as an origin
 argument (#378), or a reference returned through one bound to a temporary
-(#379). -/
+(#379). `notInLoop` is a `break` or a `continue`, written `keyword`, that
+no loop holds: the compiler reports both alike, and the human ruled on
+2026-12-09 that they are one class (#276). -/
 inductive CheckError where
   | unknownVariable (name : Name)
   | unknownFunction (name : Name)
@@ -96,6 +98,7 @@ inductive CheckError where
   | invalidOrigin (name : Name)
   | escapingReference (name : Name)
   | invalidatedReference (p : Place)
+  | notInLoop (keyword : Name)
   deriving BEq
 
 /-- A rejection: the error, and the declaration it was found in, a function,

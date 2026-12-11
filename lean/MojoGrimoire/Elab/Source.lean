@@ -62,7 +62,7 @@ mutual
 theorem stripStmt_source (s : Stmt) (h : s.sourceSyntax = true) : stripStmt s = [s] := by
   match s with
   | .drop _ | .dropIfPresent _ => simp [Stmt.sourceSyntax] at h
-  | .pass => rfl
+  | .pass | .loopExit _ => rfl
   | .decl _ _ _ =>
     simp [Stmt.sourceSyntax] at h
     simp [stripStmt, h.1.1, mapOption_eq_self_of_all _ h.2 stripExpr_source]

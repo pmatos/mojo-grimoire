@@ -71,11 +71,12 @@ the flow phase up to the stage `stage`, with the test of an `Int` or a
 list when `folds` does (`State.folds`), and from the structs that the
 declarations resolve in their order (`resolved`, `State.resolved`), which
 a caller that checks many bodies finds once (#880).
-When the body can
-reach its end and the function returns a result, it gives the missing
-return, which the flow phase reports before its other errors
-(`checkFlow`); otherwise the state at the end is checked as at a
-return. -/
+When the body has a
+`break` or a `continue` outside any loop that can be reached, it gives
+that error (`notInLoop`, #276); otherwise, when it can reach its end and
+the function returns a result, it gives the missing return. The flow phase
+reports either before its other errors (`checkFlow`). Otherwise the state
+at the end is checked as at a return. -/
 def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl)
     (folds : Bool := false) (owner : Option (Option Name) := none)
     (resolved : List Name := resolvedInOrder prog) :
@@ -87,6 +88,7 @@ def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) 
       stage, folds, resolved }
   let (missing, s) ← (do
       checkBlock prog fd fd.body
+      if let some k := exitOutside fd.body then return some (CheckError.notInLoop k.keyword)
       if !(← get).live then return none
       if fd.result != Ty.noneType then return some (CheckError.missingReturn fd.name)
       checkExit prog

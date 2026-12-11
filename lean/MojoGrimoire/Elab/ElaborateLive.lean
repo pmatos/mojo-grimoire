@@ -22,7 +22,7 @@ theorem elabStmtLive_fst (ctx : Ctx) (s : Stmt) (after : List Place) :
   match s with
   | .ifElse c a b =>
     simp only [elabStmtLive, liveStmt, elabBlockLive_fst ctx a after, elabBlockLive_fst ctx b after]
-  | .whileLoop _ _ | .ret _ | .pass | .drop _ | .dropIfPresent _ | .decl .. | .refDecl ..
+  | .whileLoop _ _ | .ret _ | .loopExit _ | .pass | .drop _ | .dropIfPresent _ | .decl .. | .refDecl ..
   | .assign .. | .expr _ | .discard _ | .print _ => simp only [elabStmtLive]
 termination_by structural s
 

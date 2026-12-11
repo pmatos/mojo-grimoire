@@ -76,6 +76,11 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
 - `corpus/`: random programs of #260's review whose class Part 4 or Part
   11 of #96 changed, each listed on its PR with the open issue of its rejection,
   named `GROUP_NAME` after their place in that corpus.
+- `loopexit/`: #276's probes of a `break` outside any loop in code that a
+  constant test makes dead, and of a `while True:` that ends only at a
+  `break`. The compiler checks neither as reachable code, at every
+  optimization level; the model tests no constant, so each disagrees
+  until #346 is ruled.
 
 A program that the compiler's result differs on at `-O0` is not recorded,
 as in the suite, and the sweep lists it as unrecorded.
