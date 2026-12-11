@@ -54,7 +54,10 @@ place, which it locates: a bare or field place is not read, while a
 subscript reads the container it indexes; or a call or a method call whose
 signature returns a reference. A place gives a reference to itself, or
 to the origins of the reference it goes through, and may be changed when
-its variable may be: through $`p\,\hat{}` too, as Mojo allows. A
+its variable may be: through $`p\,\hat{}` too, as Mojo allows, but not
+through an element of a place reached through $`p\,\hat{}`, such as
+`p^.l[0]` or `l^.__getitem__(0)`, which Mojo passes to the
+element's getter as a value that cannot be changed. A
 call gives its origins as a located operand, a temporary origin argument
 left out. A `return` names its reference through the same located
 operand, but a call that locates none, since an origin argument is a
@@ -103,7 +106,8 @@ change, and each reference as one that may when it is subscripted so. Mojo does 
 subscripts `ref e = v`, with `v` a `ref` parameter, as one that may
 change, though nothing may be changed through `e`. A reference that a
 call returns through a `read` parameter is subscripted as one that may
-not.
+not, and neither is a reference to an element of a place reached through
+$`p\,\hat{}`.
 :::
 
 :::readable MojoGrimoire.Check.withinOrigin
@@ -119,7 +123,7 @@ MojoGrimoire.Check.locatePlace 8185432249138086994
 
 MojoGrimoire.Check.readOuterIndexBase 1421313206474741548
 
-MojoGrimoire.Check.refOfPlace 230962414609795833
+MojoGrimoire.Check.refOfPlace 18265952776284340354
 
 MojoGrimoire.Check.noMemoryOrigin 14965463027077775464
 
@@ -133,7 +137,7 @@ MojoGrimoire.Check.refReturn 11325505356999429074
 
 MojoGrimoire.Check.structMisfit 12466636300393603242
 
-MojoGrimoire.Check.refSubscripts 12600636633277814195
+MojoGrimoire.Check.refSubscripts 9011007786544511173
 
 MojoGrimoire.Check.withinOrigin 16684585582372494429
 

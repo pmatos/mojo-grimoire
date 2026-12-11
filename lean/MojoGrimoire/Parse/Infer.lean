@@ -89,7 +89,7 @@ def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
   | .refDecl x e =>
     let (e', t) := inferTarget prog env .unknown e
     let mutable := match e' with
-      | .place p => !env.fixed.contains (splitPlace p).1
+      | .place p => !env.fixed.contains (splitPlace p).1 && !elementThroughTransfer p
       | e' => env.mutableAt prog e'
     (.refDecl x e', match t with
       | some t => { env.push x t with fixed := if mutable then env.fixed else x :: env.fixed }

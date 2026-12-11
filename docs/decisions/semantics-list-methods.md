@@ -61,8 +61,8 @@ recommended; the human chose to model them now.
   overloads. A member, a subscript or a transfer of its result, and its
   use as the target of an assignment, are not read yet: the parser
   takes it as a value that is no place (#206). A `ref` bound to it on a
-  transferred receiver, `xs^.__getitem__(i)`, may still be changed through,
-  where the compiler gives `immutablePlace` (#931).
+  transferred receiver, `xs^.__getitem__(i)`, may not be changed through
+  (`immutablePlace`), as the compiler does (#931).
 - A method with one signature reports a wrong number of arguments as
   `arityMismatch` ("invalid call to 'clear': unexpected argument") and an
   argument of the wrong type as `typeMismatch`; a method that takes its
