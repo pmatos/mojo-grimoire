@@ -26,7 +26,8 @@ loop again at each loop around it.
 from its summaries gives the statements that `elabStmtLive` and
 `elabBlockLive` give, and finds the same slots live before it, perhaps in
 another order: the summaries find the slots that `liveStmt` finds, and the
-explicit form depends only on which slots are live.
+explicit form depends only on which slots are live. The pass from the end
+of a block finds what the block assigns on every path (`mustStep_eq`).
 :::
 
 :::readable MojoGrimoire.Elab.elabBody_live
@@ -39,7 +40,7 @@ MojoGrimoire.Elab.loop_out_congr 10028355146554815715
 
 MojoGrimoire.Elab.elabStmtTree_live 15344076612431255335
 
-MojoGrimoire.Elab.elabBlockTree_live 16956676489126125091
+MojoGrimoire.Elab.elabBlockTree_live 1607677514173388576
 
 MojoGrimoire.Elab.elabBody_live 4845783481545162089
 ```
