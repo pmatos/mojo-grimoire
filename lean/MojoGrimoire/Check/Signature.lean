@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Traits
 import MojoGrimoire.Check.Operators
+import MojoGrimoire.Check.Resolve
 
 /-!
 The resolution of signatures: what Mojo reports as it resolves a struct's
@@ -39,7 +40,8 @@ it. `started` holds the structs resolved or being
 resolved, and `stack` those being resolved, innermost first. It gives
 `started` with the structs resolved.
 
-Once its fields have distinct names and no method has a field's name
+Its conformances are checked first (`checkConformances`). Once its
+fields have distinct names and no method has a field's name
 (`checkFieldNames`), a `TrivialRegisterPassable` struct with a destructor
 is rejected (`checkTrivialDestructor`, #217). The rest of the struct's
 fields are checked next (`checkFieldDecls`), then that it declares no
@@ -77,6 +79,7 @@ def resolveStruct (prog : Program) :
     match findStruct prog s with
     | none => pure started
     | some sd => do
+      (checkConformances sd).mapError (⟨s, ·⟩)
       (checkTrivialDestructor sd).mapError (⟨s, ·⟩)
       (checkFieldDecls prog sd).mapError (⟨s, ·⟩)
       if (sd.methods.filter (·.name == "__del__")).length > 1 then
@@ -115,9 +118,23 @@ def resolveReached (prog : Program) (started : List Name) :
   | some v => resolveStruct prog (prog.structs.length + 1) [] started v
   | none => pure started
 
+/-- Checks the conformances (`checkConformances`) of the structs `ss`, in
+order: Mojo checks a struct's conformances wherever a free function's
+signature names it, itself or as its elements, under any convention, before
+the rest of that parameter, while its fields wait for the struct's
+declaration (#435). A method's signature does not at its declaration, but
+does where a body first looks the method up, and an initializer's does,
+which the model does not yet do (#951, #873). -/
+def resolveConformances (prog : Program) : List Name → Except Rejection Unit
+  | [] => pure ()
+  | s :: ss => do
+    if let some sd := findStruct prog s then (checkConformances sd).mapError (⟨s, ·⟩)
+    resolveConformances prog ss
+
 /-- Resolves the structs whose declarations the parameters `qs` reach, one
 parameter after the other, as Mojo does: each parameter's type must be
-declarable, then its convention is not `deinit`, which only a method's
+declarable, then the structs that it names have their conformances checked
+(`resolveConformances`), then its convention is not `deinit`, which only a method's
 `self` may have, then the struct that it reaches (`paramStruct`) is
 resolved now (`resolveReached`), and then its name is not one of the names
 `seen` before it. So `def g(deinit x: Nope)` is an unknown type,
@@ -129,6 +146,7 @@ def resolveParams (prog : Program) (who : Name) (seen started : List Name) :
   | [] => pure started
   | q :: qs => do
     unless validTy prog q.ty do throw ⟨who, typeError prog q.ty⟩
+    resolveConformances prog (tyStructs q.ty)
     if q.conv == .deinit then throw ⟨who, .invalidConvention who⟩
     let started ← resolveReached prog started (paramStruct q)
     if seen.contains q.name then throw ⟨who, .duplicate q.name⟩
@@ -136,15 +154,17 @@ def resolveParams (prog : Program) (who : Name) (seen started : List Name) :
 
 /-- Resolves the structs whose declarations a free function's signature
 reaches, at the function's place among the declarations: each parameter in
-order (`resolveParams`), then the result, which resolves the struct that
-a list or an array of it reaches at any depth (`containerStruct`). A
-parameter or a result of the struct's own type resolves nothing, nor does a
-type in the body (#359). -/
+order (`resolveParams`), then the result, whose structs have their
+conformances checked (`resolveConformances`) and which resolves the struct
+that a list or an array of it reaches at any depth (`containerStruct`). A
+parameter or a result of the struct's own type resolves nothing of its
+declaration, nor does a type in the body (#359). -/
 def resolveSignature (prog : Program) (started : List Name) (fd : FunDecl) :
     Except Rejection (List Name) := do
   let started ← resolveParams prog fd.name [] started fd.params
   unless fd.result == .noneType || validTy prog fd.result do
     throw ⟨fd.name, typeError prog fd.result⟩
+  resolveConformances prog (tyStructs fd.result)
   resolveReached prog started (containerStruct fd.result)
 
 /-- Rejects a function whose origin is not made of its parameters passed as
@@ -222,26 +242,29 @@ def resolvedInOrder (prog : Program) : List Name :=
 
 /-- What Mojo reports where a body first looks up the method `fd` of the
 struct `s`: it resolves the struct's declaration (`resolveStruct`), unless
-the declarations resolved it already (`resolvedInOrder`), and then the
+the declarations resolved it already (`resolved`, which callers pass as
+the program's `resolvedInOrder`, #880), and then the
 method's signature as at its declaration (`methodSignature`), with a
 `read` `Int` or `Bool` in its origin rejected. Looking one method up
 resolves no other method of the struct (#231). -/
-def methodResolution (prog : Program) (s : Name) (fd : FunDecl) : Except CheckError Unit := do
-  let _ ← (resolveStruct prog (prog.structs.length + 1) [] (resolvedInOrder prog) s).mapError (·.error)
+def methodResolution (prog : Program) (resolved : List Name) (s : Name) (fd : FunDecl) :
+    Except CheckError Unit := do
+  let _ ← (resolveStruct prog (prog.structs.length + 1) [] resolved s).mapError (·.error)
   methodSignature prog s fd (Thunk.pure true)
 
 /-- What Mojo reports where a body first calls the free function `fd`: what
 it reports at the function's own place before its body, its name, its
 `out` parameters, its signature, with the structs that a list or an array
 in it reaches and the declarations have not resolved (`resolveSignature`,
-`resolvedInOrder`), and its conventions, and then the names of its origin,
+`resolved`, as in `methodResolution`), and its conventions, and then the names of its origin,
 where a `read` `Int` or `Bool` is rejected (`originNames`). The rest of
 the origin, a `None` result or a `var` parameter, is checked with the
 function's body (#231). -/
-def funResolution (prog : Program) (fd : FunDecl) : Except CheckError Unit := do
+def funResolution (prog : Program) (resolved : List Name) (fd : FunDecl) :
+    Except CheckError Unit := do
   checkFunctionName fd
   checkOuts fd.name fd.params
-  let _ ← (resolveSignature prog (resolvedInOrder prog) fd).mapError (·.error)
+  let _ ← (resolveSignature prog resolved fd).mapError (·.error)
   checkConventions fd.name fd.params
   checkSignature prog fd
   originNames prog fd (Thunk.pure true) (fd.origin.getD [])
@@ -251,12 +274,12 @@ body calls it: the free function `f` (`funResolution`), or the method that
 the callee `f` names, which an operator or a subscript calls
 (`methodResolution`). A struct's initializer is resolved with its struct,
 and a name of no declaration resolves nothing. -/
-def calleeResolution (prog : Program) (f : Name) : Except CheckError Unit :=
+def calleeResolution (prog : Program) (resolved : List Name) (f : Name) : Except CheckError Unit :=
   if (findStruct prog f).isSome then pure () else
   match findFun prog f, calleeMethod f with
-  | some fd, _ => funResolution prog fd
+  | some fd, _ => funResolution prog resolved fd
   | none, some (s, m, _) => match (findStruct prog s).bind (findMethod · m) with
-    | some fd => methodResolution prog s fd
+    | some fd => methodResolution prog resolved s fd
     | none => pure ()
   | none, none => pure ()
 
@@ -283,32 +306,54 @@ are typed (`resolvedEarly`) and whose resolution fails
 (`calleeResolution`), unless a variable in scope of that name hides it.
 The receiver of a subscript, which `recv` types, comes before the
 resolution of its getter or its setter, which Mojo looks up on the
-receiver's type: `xs[zz][0]` reports `zz` first (#231). -/
+receiver's type: `xs[zz][0]` reports `zz` first (#231). The structs
+resolved in declaration order are the state's (`State.resolved`). -/
 def resolveCallee (prog : Program) (f : Name) (recv : CheckM Unit := pure ()) : CheckM Unit := do
   if resolvedEarly f && (← findVar f).isNone then
-    if let .error err := calleeResolution prog f then
+    if let .error err := calleeResolution prog (← get).resolved f then
       (if subscriptCallee f then inTypePhase recv else pure ()) >>= fun _ => throw err
 
 /-- The error of the resolution of the callee of a call of `f` that an
 operator makes (`calleeResolution`), which the call reports once its
 operands are typed, as it reports another number of arguments than the
 callee takes; none for a callee resolved before (`resolvedEarly`). -/
-def lateResolution (prog : Program) (f : Name) : Option CheckError :=
+def lateResolution (prog : Program) (resolved : List Name) (f : Name) : Option CheckError :=
   if resolvedEarly f then none else
-  match calleeResolution prog f with
+  match calleeResolution prog resolved f with
   | .error err => some err
   | .ok _ => none
 
 /-- The error of the method `m` of a value of type `t`, a struct, that Mojo
 reports as it looks the method up (`methodResolution`): an operator method
 that takes another number of operands than its operator, for one. -/
-def structMisfit (prog : Program) (t : Ty) (m : Name) : Option CheckError :=
+def structMisfit (prog : Program) (resolved : List Name) (t : Ty) (m : Name) : Option CheckError :=
   match t with
   | .struct s => match (findStruct prog s).bind (findMethod · m) with
-    | some fd => match methodResolution prog s fd with
+    | some fd => match methodResolution prog resolved s fd with
       | .error err => some err
       | .ok _ => none
     | none => none
   | _ => none
+
+/-- Looking up a method from the structs resolved in declaration order
+(`resolvedInOrder`) is what the lookup was when it found them again at
+each use (#880). -/
+theorem methodResolution_inOrder (prog : Program) (s : Name) (fd : FunDecl) :
+    methodResolution prog (resolvedInOrder prog) s fd = (do
+      let _ ← (resolveStruct prog (prog.structs.length + 1) [] (resolvedFrom prog prog.declOrder [])
+        s).mapError (·.error)
+      methodSignature prog s fd (Thunk.pure true)) := rfl
+
+/-- Resolving a free function from the structs resolved in declaration
+order (`resolvedInOrder`) is what it was when it found them again at each
+use (#880). -/
+theorem funResolution_inOrder (prog : Program) (fd : FunDecl) :
+    funResolution prog (resolvedInOrder prog) fd = (do
+      checkFunctionName fd
+      checkOuts fd.name fd.params
+      let _ ← (resolveSignature prog (resolvedFrom prog prog.declOrder []) fd).mapError (·.error)
+      checkConventions fd.name fd.params
+      checkSignature prog fd
+      originNames prog fd (Thunk.pure true) (fd.origin.getD [])) := rfl
 
 end MojoGrimoire.Check

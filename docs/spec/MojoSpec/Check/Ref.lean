@@ -25,8 +25,8 @@ that returns a reference, whose temporary origin arguments are left out. Its ori
 place itself, or the origins of the arguments, a method's receiver
 included, passed to the parameters that the callee's origin names. A
 reference may be changed only when every origin may be, and a use of it
-needs every origin initialized, so a value cannot be moved away and then
-used through a reference to it. Binding the reference to a place, or
+needs the place it uses initialized in every origin, so a value cannot be
+moved away and then used through a reference to it. Binding the reference to a place, or
 returning it, is no use of the place: the place may be uninitialized or
 moved away, and only a later use of the reference is rejected.
 
@@ -44,7 +44,8 @@ operand, at any depth
 of them, that is a call or a method call whose callee's signature fails
 to resolve, or whose `__bool__` has an error in its signature, such as
 another number of operands than one, is that error, before the binding
-is no reference.
+is no reference. So is a call or a method call that two overloads fit
+equally well, which is $`\mathsf{ambiguousCall}`.
 :::
 
 :::readable MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refCall MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn (pin := MojoGrimoire.Check.structMisfit)
@@ -71,8 +72,10 @@ $`\mathsf{unknownAttribute}`, or $`\mathsf{missingMethod}` of `__call__`
 for a call of a field, before the missing origin, and a method
 call with another number of arguments than its signature takes, such as
 $`xs.\mathtt{copy}(1)`, which reports its arguments' errors and then the
-misfit. An `and`, `or` or `not` is no call, but a `ref` binding of one
-whose operand fails so reports that error first (`testMisfit`).
+misfit. So is a call that two overloads fit equally well, which reports
+its arguments' errors and then $`\mathsf{ambiguousCall}`. An `and`, `or`
+or `not` is no call, but a `ref` binding of one whose operand fails so,
+or is such an ambiguous call, reports that error first (`testMisfit`).
 A call with destructions around it, at any depth, names what the call
 names, and its destructions are checked with it; a place with
 destructions around it names nothing.
@@ -122,17 +125,17 @@ MojoGrimoire.Check.noMemoryOrigin 14965463027077775464
 
 MojoGrimoire.Check.refTarget 5861361551476799965
 
-MojoGrimoire.Check.refCall 15532751008158552751
+MojoGrimoire.Check.refCall 12084162660986370265
 
 MojoGrimoire.Check.refLocated 9477465480783591846
 
 MojoGrimoire.Check.refReturn 11325505356999429074
 
-MojoGrimoire.Check.structMisfit 8576716890096011633
+MojoGrimoire.Check.structMisfit 12466636300393603242
 
 MojoGrimoire.Check.refSubscripts 12600636633277814195
 
 MojoGrimoire.Check.withinOrigin 16684585582372494429
 
-MojoGrimoire.Check.testMisfit 6732328591991878671
+MojoGrimoire.Check.testMisfit 6823714585395815696
 ```

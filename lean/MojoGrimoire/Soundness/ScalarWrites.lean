@@ -28,17 +28,18 @@ end
 
 mutual
 /-- Whether a scalar statement can write an existing local of the given
-name on a path that reaches its end. -/
-def scalarWrites (x : Name) : Stmt → Bool
-  | .assign (.var y) _ => x == y
-  | .ifElse _ a b => (fallsBlock a && scalarWritesBlock x a) || (fallsBlock b && scalarWritesBlock x b)
-  | .whileLoop _ body => fallsBlock body && scalarWritesBlock x body
+name on a path that reaches its end. An assignment to a reference among
+`R` writes through it, and leaves the reference itself as it was. -/
+def scalarWrites (R : List Name) (x : Name) : Stmt → Bool
+  | .assign (.var y) _ => x == y && !R.contains y
+  | .ifElse _ a b => (fallsBlock a && scalarWritesBlock R x a) || (fallsBlock b && scalarWritesBlock R x b)
+  | .whileLoop _ body => fallsBlock body && scalarWritesBlock R x body
   | _ => false
 
 /-- A scalar block may write a local when one of its statements may write it. -/
-def scalarWritesBlock (x : Name) : List Stmt → Bool
+def scalarWritesBlock (R : List Name) (x : Name) : List Stmt → Bool
   | [] => false
-  | st :: tail => scalarWrites x st || scalarWritesBlock x tail
+  | st :: tail => scalarWrites R x st || scalarWritesBlock R x tail
 end
 
 /-- Effect on an existing scalar: assignments keep initialized values
@@ -78,6 +79,14 @@ theorem ScalarChanges.unchanged (vars : List VarState) : ScalarChanges (fun _ =>
   induction vars with
   | nil => exact .nil
   | cons v rest ih => exact .cons ⟨rfl, id, by simp⟩ ih
+
+/-- An assignment to a variable that is no reference among `R` writes that
+variable. -/
+theorem ScalarChanges.assignVar {R : List Name} {x : Name} {e : Expr} {a b : List VarState}
+    (notR : x ∉ R) (changes : ScalarChanges (· == x) a b) :
+    ScalarChanges (fun z => scalarWrites R z (.assign (.var x) e)) a b :=
+  funext (fun z => by simp [scalarWrites, notR] : ∀ z, (z == x) = scalarWrites R z (.assign (.var x) e)) ▸
+    changes
 
 /-- Consecutive constructs can write a variable when either construct can. -/
 theorem ScalarChanges.then_ {f g a b c} (one : ScalarChanges f a b) (two : ScalarChanges g b c) :

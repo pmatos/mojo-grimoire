@@ -102,6 +102,11 @@ theorem Preserves.deferMatch? {α view : Type} {observe : State → view}
     (check : Preserves observe act) : Preserves observe (deferMatch? rest typing act) :=
   Preserves.agrees check (deferMatch?_agrees rest typing act)
 
+theorem Preserves.deferList? {α view : Type} {observe : State → view} (retry : Bool)
+    (rest : Option (CheckError → CheckM Unit)) (typing : CheckM Unit) {act : CheckM α}
+    (check : Preserves observe act) : Preserves observe (deferList? retry rest typing act) :=
+  Preserves.agrees check (deferList?_agrees retry rest typing act)
+
 theorem Preserves.rejectMisfit {view : Type} {observe : State → view} (misfit : Option CheckError)
     (typing : CheckM Unit) : Preserves observe (rejectMisfit misfit typing) := by
   cases misfit with
@@ -194,6 +199,7 @@ macro "keep_steps" : tactic => `(tactic| repeat' first
   | with_reducible apply Preserves.copyLast
   | with_reducible apply Preserves.callOrder
   | with_reducible apply Preserves.deferMatch?
+  | with_reducible apply Preserves.deferList?
   | with_reducible apply Preserves.deferMatch
   | with_reducible apply Preserves.ite
   | dsimp -zeta only

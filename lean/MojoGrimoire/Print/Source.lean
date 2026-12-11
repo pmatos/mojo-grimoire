@@ -23,7 +23,7 @@ lie:
   comment, so that an elaborated program still prints, but none parses back;
 - forms the parser never builds, such as `-` applied to an integer literal
   (the parser reads `-1` as the literal), an empty block, a string literal
-  that holds `"` or a line break, a name that is a keyword, the type
+  that holds `"""` or ends with `"`, a name that is a keyword, the type
   `String`, an order of declarations that does not number each kind in
   the order of the text (`Program.order`), or a `TrivialRegisterPassable`
   struct that is not implicitly copyable.
@@ -35,7 +35,8 @@ and the postfix forms. A transfer `p^` that an operator applies to is
 parenthesized, since `p^` before an operand is XOR. A statement whose
 expression starts with `-` or `not`, which no statement may start with, or
 which is a string literal, which a line of its own makes a docstring, is
-parenthesized too.
+parenthesized too. A string literal that holds a line break or `"` is
+written between `"""`, as the parser reads it (#939).
 -/
 
 namespace MojoGrimoire.Print
@@ -112,7 +113,9 @@ argument or an index. -/
 def exprText (ctx : Nat) : Expr → String
   | .int k => parenIf (k < 0 && ctx > 7) (intText k)
   | .bool b => if b then "True" else "False"
-  | .str s => "\"" ++ s ++ "\""
+  | .str s =>
+    let q := if s.any (fun c => c == '\n' || c == '"') then "\"\"\"" else "\""
+    q ++ s ++ q
   | .place p => placeText p
   | .transfer p => parenIf (ctx > 0) (placeText p ++ "^")
   | .copy p => placeText p ++ ".copy()"
@@ -240,10 +243,12 @@ def copyingText : Copying → String
   | .explicit => "(Copyable)"
   | .implicit => "(ImplicitlyCopyable)"
 
-/-- The conformances of the struct `sd`: `TrivialRegisterPassable` when it
-is so, which implies implicit copying, and otherwise its copying's. -/
+/-- The conformances of the struct `sd`: the traits it declares, in their
+order, or, for a struct that records none, the one its copying and
+`TrivialRegisterPassable` give. -/
 def conformanceText (sd : StructDecl) : String :=
-  if sd.registerPassable then "(TrivialRegisterPassable)" else copyingText sd.copying
+  if !sd.conformances.isEmpty then "(" ++ ", ".intercalate sd.conformances ++ ")"
+  else if sd.registerPassable then "(TrivialRegisterPassable)" else copyingText sd.copying
 
 /-- The lines of a member of the struct `sd`. Its `__init__` comes after
 the ones it replaces, so that the parser keeps it, and its destructor

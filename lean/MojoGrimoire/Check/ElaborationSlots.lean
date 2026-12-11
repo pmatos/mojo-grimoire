@@ -259,10 +259,10 @@ theorem elabFun_single_call (p : Program) (fd : FunDecl) (x f : Name) (t : Ty) (
   rw [penv] at partsNil
   simp only [elabFun]
   rw [tmp, body, pars, outResult_nil (by simp [FunDecl.resultOut, pars])]
-  simp [resNone, elabBody, slotsOf, paramSlots, paramParts, paramEnv, declaredBlock, declared,
+  simp [resNone, elabBody_live, slotsOf, paramSlots, paramParts, paramEnv, declaredBlock, declared,
     dyingParams, ownedSlots, keptParts,
     managed, union, drops, diff, elabBlockLive, elabStmtLive_snd, elab_terminal_call _ _ _ _ named, partsNil, named,
-    MojoGrimoire.Elab.Slots.partsUnder, outerOnly, bareDecl]
+    MojoGrimoire.Elab.Slots.partsIn, outerOnly, bareDecl]
 
 /-- In the same declaration environment, the real body checker accepts the
 output of the real function elaborator for any unused managed local initialized

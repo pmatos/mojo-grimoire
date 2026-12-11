@@ -19,14 +19,14 @@ private def res : Ty := .struct "Res"
 /-- `@fieldwise_init struct Res: var id: Int; def __deinit__(deinit self): print("drop", self.id)` -/
 private def resDecl : StructDecl :=
   ⟨"Res", [("id", .int)], .none, true, none,
-    some [.print [.str "drop", .place (fld "self" "id")]], [], [], false⟩
+    some [.print [.str "drop", .place (fld "self" "id")]], [], [], false, []⟩
 
 /-- `@fieldwise_init struct Pt(Copyable): var x: Int; var y: Int` -/
-private def ptDecl : StructDecl := ⟨"Pt", [("x", .int), ("y", .int)], .explicit, true, none, none, [], [], false⟩
+private def ptDecl : StructDecl := ⟨"Pt", [("x", .int), ("y", .int)], .explicit, true, none, none, [], [], false, []⟩
 
 /-- `@fieldwise_init struct Pair: var a: Res; var b: Res` -/
 private def pairDecl : StructDecl :=
-  ⟨"Pair", [("a", res), ("b", res)], .none, true, none, none, [], [], false⟩
+  ⟨"Pair", [("a", res), ("b", res)], .none, true, none, none, [], [], false, []⟩
 
 /-- `def consume(var r: Res): print(r.id)` -/
 private def consume : FunDecl := ⟨"consume", [⟨.owned, "r", res⟩], .noneType,
@@ -157,23 +157,23 @@ private def verdict (p : Program) : Option CheckError :=
 -- Moving the `Res` out of a struct with a `__deinit__` of its own is not.
 #guard verdict (prog [.decl "h" (.struct "Holder") (some (.call "Holder" [.call "Res" [.int 1]])),
   .expr (.call "consume" [.transfer (fld "h" "r")])] []
-  [⟨"Holder", [("r", res)], .none, true, none, some [.print [.str "holder"]], [], [], false⟩]) ==
+  [⟨"Holder", [("r", res)], .none, true, none, some [.print [.str "holder"]], [], [], false, []⟩]) ==
   some (.partiallyDestroyed "h")
 
 -- In its own `__deinit__`, a struct may move its fields out.
 #guard verdict (prog [] [] [⟨"Holder", [("r", res)], .none, true, none,
-  some [.expr (.call "consume" [.transfer (fld "self" "r")])], [], [], false⟩]) == none
+  some [.expr (.call "consume" [.transfer (fld "self" "r")])], [], [], false, []⟩]) == none
 
 -- `__init__` must initialize every field of `self`.
 #guard verdict (prog [] [] [⟨"Two", [("x", .int), ("y", .int)], .none, false,
   some ⟨"__init__", [⟨.out, "self", .struct "Two"⟩], .noneType,
-    [.assign (fld "self" "x") (.int 1)], none⟩, none, [], [], false⟩]) == some (.uninitializedAtExit "self")
+    [.assign (fld "self" "x") (.int 1)], none⟩, none, [], [], false, []⟩]) == some (.uninitializedAtExit "self")
 
 -- It may initialize them one by one.
 #guard verdict (prog [.decl "t" (.struct "Two") (some (.call "Two" []))] []
   [⟨"Two", [("x", .int), ("y", .int)], .none, false,
   some ⟨"__init__", [⟨.out, "self", .struct "Two"⟩], .noneType,
-    [.assign (fld "self" "x") (.int 1), .assign (fld "self" "y") (.int 2)], none⟩, none, [], [], false⟩]) == none
+    [.assign (fld "self" "x") (.int 1), .assign (fld "self" "y") (.int 2)], none⟩, none, [], [], false, []⟩]) == none
 
 -- `def f() -> Int: pass`: a function with a result must return.
 #guard verdict (prog [] [⟨"f", [], .int, [.pass], none⟩]) == some (.missingReturn "f")
@@ -216,16 +216,16 @@ private def verdict (p : Program) : Option CheckError :=
 
 -- A struct that contains itself directly or through an array, and a program
 -- without `main`. Through a list it is accepted (D-0006).
-#guard verdict (prog [] [] [⟨"Loop", [("next", .struct "Loop")], .none, true, none, none, [], [], false⟩]) ==
+#guard verdict (prog [] [] [⟨"Loop", [("next", .struct "Loop")], .none, true, none, none, [], [], false, []⟩]) ==
   some (.recursiveStruct "Loop")
-#guard verdict (prog [] [] [⟨"Loop", [("next", .list (.struct "Loop"))], .none, true, none, none, [], [], false⟩]) ==
+#guard verdict (prog [] [] [⟨"Loop", [("next", .list (.struct "Loop"))], .none, true, none, none, [], [], false, []⟩]) ==
   none
-#guard verdict (prog [] [] [⟨"Loop", [("next", .array (.struct "Loop") 2)], .none, true, none, none, [], [], false⟩]) ==
+#guard verdict (prog [] [] [⟨"Loop", [("next", .array (.struct "Loop") 2)], .none, true, none, none, [], [], false, []⟩]) ==
   some (.recursiveStruct "Loop")
 #guard verdict { structs := [], funs := [] } == some .noMain
 
 /-- `@fieldwise_init struct S: var f₁: t₁; …`, a struct of the fields `fs`. -/
-private def fw (n : Name) (fs : List (Name × Ty)) : StructDecl := ⟨n, fs, .none, true, none, none, [], [], false⟩
+private def fw (n : Name) (fs : List (Name × Ty)) : StructDecl := ⟨n, fs, .none, true, none, none, [], [], false, []⟩
 
 private def sA : Ty := .struct "A"
 private def sB : Ty := .struct "B"
@@ -272,7 +272,7 @@ private def cyc (ss : List StructDecl) : Option CheckError := verdict (prog [] [
 -- before an earlier struct's field that cannot be copied, in either order; a
 -- cycle by value, or one through a struct that declares `__deinit__`, after.
 private def resR : StructDecl := fw "R" [("id", .int)]
-private def bad : StructDecl := ⟨"Bad", [("r", .struct "R")], .explicit, true, none, none, [], [], false⟩
+private def bad : StructDecl := ⟨"Bad", [("r", .struct "R")], .explicit, true, none, none, [], [], false, []⟩
 private def twin (t : Ty) : StructDecl := fw "Twin" [("halves", t)]
 private def withDeinit (sd : StructDecl) : StructDecl := { sd with deinit := some [] }
 private def uncopyable : Option CheckError := some (.uncopyableField "Bad" "r" (.struct "R"))

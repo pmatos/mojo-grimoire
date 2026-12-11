@@ -31,9 +31,9 @@ MojoGrimoire.Soundness.checkedListMutationInit 15881285979342288665
 
 MojoGrimoire.Soundness.ListMutation.evalLocal 14675592446701409982
 
-MojoGrimoire.Soundness.checkedBlankListDecl 8937057544776802749
+MojoGrimoire.Soundness.checkedBlankListDecl 3748944975388723256
 
-MojoGrimoire.Soundness.checkedListMutationDecl 15207160380873993914
+MojoGrimoire.Soundness.checkedListMutationDecl 8439277989228218603
 
 MojoGrimoire.Soundness.checkedBlankListDeclStmt 11345657587757938235
 

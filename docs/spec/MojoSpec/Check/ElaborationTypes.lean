@@ -59,7 +59,7 @@ MojoGrimoire.Check.ValidationPreservation.sameMember 12651877833991468826
 
 MojoGrimoire.Check.ValidationPreservation.step_id 8911630468823437260
 
-MojoGrimoire.Check.ValidationPreservation.struct_carries 7436875975301357818
+MojoGrimoire.Check.ValidationPreservation.struct_carries 15148534604302694326
 
 MojoGrimoire.Check.ValidationPreservation.Sim 2164201422739013749
 
@@ -85,5 +85,5 @@ MojoGrimoire.Check.ValidationPreservation.lowerAcc 2899449675204440332
 
 MojoGrimoire.Check.ValidationPreservation.AccRel 14520349435934777920
 
-MojoGrimoire.Check.ValidationPreservation.types_carry 11623252947191092785
+MojoGrimoire.Check.ValidationPreservation.types_carry 8726698036767059975
 ```

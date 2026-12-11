@@ -247,8 +247,8 @@ theorem operandTy_eq (p : Program) (e : Expr) : operandTy (elabProgram p) e = op
 theorem lacks_eq (p : Program) (m : Name) (t : Option Ty) : lacks (elabProgram p) m t = lacks p m t := by
   cases t <;> simp only [lacks, hasMethod_eq]
 
-theorem missingGetter_eq (p : Program) (t : Option Ty) :
-    missingGetter (elabProgram p) t = missingGetter p t := by
+theorem missingGetter_eq (p : Program) (r : List Name) (t : Option Ty) :
+    missingGetter (elabProgram p) r t = missingGetter p r t := by
   cases t with
   | none => rw [missingGetter_none, missingGetter_none]
   | some t =>
@@ -257,13 +257,7 @@ theorem missingGetter_eq (p : Program) (t : Option Ty) :
 
 theorem rejectMissingGetter_eq (p : Program) (t : Option Ty) :
     rejectMissingGetter (elabProgram p) t = rejectMissingGetter p t := by
-  cases h : missingGetter p t with
-  | none =>
-    have h' : missingGetter (elabProgram p) t = none := by rw [missingGetter_eq, h]
-    rw [rejectMissingGetter_none p h, rejectMissingGetter_none (elabProgram p) h']
-  | some err =>
-    have h' : missingGetter (elabProgram p) t = some err := by rw [missingGetter_eq, h]
-    rw [rejectMissingGetter_some p h, rejectMissingGetter_some (elabProgram p) h']
+  simp only [rejectMissingGetter, missingGetter_eq]
 
 theorem unaryMisfit_eq (p : Program) (op : UnOp) (t : Option Ty) :
     unaryMisfit (elabProgram p) op t = unaryMisfit p op t := by
@@ -285,12 +279,26 @@ theorem seqCallMisfit_eq (p : Program) (t : Ty) (m : Name) (args : List Expr) :
   · simp only [operandTy_eq]
   · rfl
 
+theorem fillLoc_eq (p : Program) (a : Expr) : fillLoc (elabProgram p) a = fillLoc p a := by
+  cases a <;> simp only [fillLoc, passedPlace_eq, possibleLocation_eq, placeShape_eq]
+
+theorem genericLocs_eq (p : Program) (t : Ty) (m : Name) (args : List Expr) :
+    genericLocs (elabProgram p) t m args = genericLocs p t m args := by
+  have value : byValueIn (elabProgram p) = byValueIn p := funext (byValueIn_eq p)
+  have fill : fillLoc (elabProgram p) = fillLoc p := funext (fillLoc_eq p)
+  unfold genericLocs resizesByValue
+  rw [value, fill]
+
+theorem methodLocs_eq (p : Program) (t : Ty) (m : Name) (ps : List Param) (args : List Expr) :
+    methodLocs (elabProgram p) t m ps args = methodLocs p t m ps args := by
+  simp only [methodLocs, locationArgs_eq, genericLocs_eq]
+
 theorem methodCall_eq (p : Program) (asRef : Bool) (q : Place) (t : Ty) (m : Name) (args : List Expr)
     (sig : Signature) (typing : CheckM Unit) (check : Fit → CheckM (List (List Place × Nat))) :
     methodCall (elabProgram p) asRef q t m args sig typing check = methodCall p asRef q t m args sig typing check := by
   unfold methodCall
-  rw [structMisfit_eq, locationArgs_eq]
-  simp only [passPlace_eq, recheckLocs_eq, recheckLiterals_eq, forM_checkArgLiteralDrops_eq,
+  rw [methodLocs_eq]
+  simp only [structMisfit_eq, passPlace_eq, recheckLocs_eq, recheckLiterals_eq, forM_checkArgLiteralDrops_eq,
     gettersHaveCleanup_eq, checkGetterLoads_eq, StoragePreservation.readPlace_eq, transferPlace_eq,
     markMoved_eq, changedArgs_eq,
     changePlace_eq, refResult_eq, passedByValue_eq, passedPlace_eq, seqCallMisfit_eq]

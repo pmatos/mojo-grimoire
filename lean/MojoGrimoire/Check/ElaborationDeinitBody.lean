@@ -34,10 +34,10 @@ theorem fieldwise_exit (p : Program) (s : State) (w : VarState) (ds : List Name)
 /-- A body whose checked block reaches its end live, records nothing and
 exits cleanly has the verdict of its signature, origin and result alone. -/
 theorem exit_verdict (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool)
-    (owner : Option (Option Name))
-    (normal : checkSignature p fd = .ok () → ∃ t, (checkBlock p fd fd.body).run (initial fd mode ph stage folds) = .ok ((), t) ∧
+    (owner : Option (Option Name)) (resolved : List Name)
+    (normal : checkSignature p fd = .ok () → ∃ t, (checkBlock p fd fd.body).run (initial fd mode ph stage folds resolved) = .ok ((), t) ∧
       t.live = true ∧ t.events = [] ∧ (checkExit p).run t = .ok ((), t)) :
-    checkBody p mode ph stage fd folds owner = (do
+    checkBody p mode ph stage fd folds owner resolved = (do
       checkSignature p fd
       checkOrigin p fd (Thunk.mk fun _ => owner.any (fun o => resolvesBefore p (o, fd.name)))
       pure (if fd.result == .noneType then none else some (.missingReturn fd.name), [])) := by
@@ -69,18 +69,33 @@ theorem elabDeinit_passes (p : Program) (sd : StructDecl) (n : Nat) :
   have hpp : paramParts [Conv.mutable]
       [{ conv := .deinit, name := "self", ty := .struct sd.name }] [] = [] := by
     simp [paramParts]
-  simp only [elabDeinit, temp_passes, elabBody, declared_passes, List.reverse_nil, live_passes, deinit_params,
-    slotsOf, MojoGrimoire.Elab.Slots.partsUnder, union, List.filter_nil,
-    List.append_nil, List.nil_append, flat_id, hps, hpp]
+  have hpd : paramParts [Conv.deinit]
+      [{ conv := .deinit, name := "self", ty := .struct sd.name }] [] = [] := by
+    simp [paramParts]
+  have scanNil : ∀ k, (scanBlock p (paramEnv [⟨.deinit, "self", .struct sd.name⟩]) []
+      (startHeld [⟨.deinit, "self", .struct sd.name⟩]) [] (List.replicate k .pass)).parts = [] := by
+    intro k
+    induction k with
+    | zero => simp [scanBlock]
+    | succ j ih => simp [List.replicate_succ, scanBlock, scanStmt, ih]
+  have partsNil : keptParts [("self", sd.fields.map (·.1))]
+      (assignedParts p (paramEnv [⟨.deinit, "self", .struct sd.name⟩]) [⟨.deinit, "self", .struct sd.name⟩]
+        (passes n)) = [] := by
+    simp [assignedParts, orderedParts, scanNil, keptParts]
+  simp only [elabDeinit, temp_passes, partsNil, elabBody_live, declared_passes, List.reverse_nil, live_passes,
+    deinit_params, slotsOf, MojoGrimoire.Elab.Slots.partsIn, union, List.filter_nil,
+    List.append_nil, List.nil_append, flat_id, hps, hpp, hpd]
 
-theorem deinit_start (s : Name) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) (body : List Stmt) :
-    (initial (deinitDecl s body) mode ph stage folds).vars = [dyingSelf (.struct s)] := rfl
+theorem deinit_start (s : Name) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) (resolved : List Name)
+    (body : List Stmt) :
+    (initial (deinitDecl s body) mode ph stage folds resolved).vars = [dyingSelf (.struct s)] := rfl
 
-theorem source_normal (p : Program) (s : Name) (n : Nat) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) :
+theorem source_normal (p : Program) (s : Name) (n : Nat) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool)
+    (resolved : List Name) :
     ∃ t, (checkBlock p (deinitDecl s (passes n)) (deinitDecl s (passes n)).body).run
-        (initial (deinitDecl s (passes n)) mode ph stage folds) = .ok ((), t) ∧
+        (initial (deinitDecl s (passes n)) mode ph stage folds resolved) = .ok ((), t) ∧
       t.live = true ∧ t.events = [] ∧ (checkExit p).run t = .ok ((), t) := by
-  let st := initial (deinitDecl s (passes n)) mode ph stage folds
+  let st := initial (deinitDecl s (passes n)) mode ph stage folds resolved
   refine ⟨if n = 0 then st else {st with changes := []}, run_passes p _ n st, ?_, ?_, ?_⟩
   all_goals split
   · rfl
@@ -92,14 +107,14 @@ theorem source_normal (p : Program) (s : Name) (n : Nat) (mode : Bool) (ph : Pha
 
 theorem lowered_normal (p env : Program) (sd : StructDecl) (found : findStruct env sd.name = some sd)
     (distinct : (sd.fields.map (·.1)).Nodup) (n : Nat) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool)
-    (phase : ph ≠ .inst) :
+    (resolved : List Name) (phase : ph ≠ .inst) :
     ∃ t, (checkBlock env (deinitDecl sd.name (elabDeinit p sd (passes n)))
         (deinitDecl sd.name (elabDeinit p sd (passes n))).body).run
-        (initial (deinitDecl sd.name (elabDeinit p sd (passes n))) mode ph stage folds) = .ok ((), t) ∧
+        (initial (deinitDecl sd.name (elabDeinit p sd (passes n))) mode ph stage folds resolved) = .ok ((), t) ∧
       t.live = true ∧ t.events = [] ∧ (checkExit env).run t = .ok ((), t) := by
   let fd := deinitDecl sd.name (elabDeinit p sd (passes n))
-  let st := initial fd mode ph stage folds
-  obtain ⟨w, ch, ds, entry, fw⟩ := deinit_entry env fd sd found distinct st phase (deinit_start _ _ _ _ _ _) [] []
+  let st := initial fd mode ph stage folds resolved
+  obtain ⟨w, ch, ds, entry, fw⟩ := deinit_entry env fd sd found distinct st phase (deinit_start _ _ _ _ _ _ _) [] []
   let mid := {st with vars := [w], changes := ch}
   refine ⟨if n = 0 then mid else {mid with changes := []}, ?_, ?_, ?_, ?_⟩
   · change (checkBlock env fd (elabDeinit p sd (passes n))).run st = _
@@ -126,12 +141,13 @@ theorem deinit_pass_eq (p : Program) (sd : StructDecl) (found : findStruct p sd.
   have fields : (elabStruct p sd).fields = sd.fields := rfl
   have named : (elabStruct p sd).name = sd.name := rfl
   have run := lowered_normal p (elabProgram p) (elabStruct p sd) lowered (by rw [fields]; exact distinct) n mode ph
-    stage folds phase
+    stage folds (resolvedInOrder (elabProgram p)) phase
   rw [named] at run
   have same : elabDeinit p (elabStruct p sd) (passes n) = elabDeinit p sd (passes n) := by
     simp only [elabDeinit_passes, droppedFields, fields]
   rw [same] at run
-  rw [exit_verdict _ _ _ _ _ _ _ (fun _ => run), exit_verdict _ _ _ _ _ _ _ (fun _ => source_normal p sd.name n mode ph stage folds)]
+  rw [exit_verdict _ _ _ _ _ _ _ _ (fun _ => run),
+    exit_verdict _ _ _ _ _ _ _ _ (fun _ => source_normal p sd.name n mode ph stage folds (resolvedInOrder p))]
   have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by
     simp [elabProgram, elabStruct]
   simp only [checkSignature, checkOrigin, deinitDecl, validTy_names _ _ names,

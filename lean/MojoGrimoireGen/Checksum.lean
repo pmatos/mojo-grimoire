@@ -51,4 +51,11 @@ def fold (verbose : Bool) (e : Expr) (t : Ty) : List Stmt :=
 /-- The checkpoint of the function `f`: `print("f", h)`. -/
 def checkpoint (f : Name) : Stmt := .print [.str f, .place acc]
 
+/-- The conformance a generated struct copied as `c` declares, which the
+printer writes and the parser reads back (#435). -/
+def copyingTraits : Copying → List Name
+  | .none => []
+  | .explicit => ["Copyable"]
+  | .implicit => ["ImplicitlyCopyable"]
+
 end MojoGrimoireGen

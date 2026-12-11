@@ -27,11 +27,11 @@ For such a print, whose arguments also use list variables and references only wh
 :::
 
 ```pins
-MojoGrimoire.Soundness.CheckedScalarStmt 14336959837650684063
+MojoGrimoire.Soundness.CheckedScalarStmt 11112730132595068724
 
 MojoGrimoire.Soundness.CheckedScalarStmt.mode 11074364247145239130
 
-MojoGrimoire.Soundness.CheckedScalarStmt.ofScope 1307810818214500536
+MojoGrimoire.Soundness.CheckedScalarStmt.ofScope 8516284959295145425
 
 MojoGrimoire.Soundness.checkedDeclStmt 16011872850143903237
 

@@ -26,6 +26,8 @@ reports both alike, as an expression with no origin of its own.
 `noMatchingMethod` is a call of the method or operator `method` that has
 several overloads, none of which its arguments fit, a wrong number of them
 included: the compiler reports only that none fits (#88).
+`ambiguousCall` is a call of the program's own overloaded function or
+method `callee` that two of its declarations fit equally well (#761).
 `missingMethod` is a method that an operator or a call needs and the type
 `ty` lacks: an operator's method on its operand, `__call__` on a
 variable that is called (#176), or `__getitem__` on a struct that declares
@@ -70,6 +72,7 @@ inductive CheckError where
   | arityMismatch (callee : Name) (expected actual : Nat)
   | noMatchingInit (ty : Ty)
   | noMatchingMethod (method : Name)
+  | ambiguousCall (callee : Name)
   | missingMethod (ty : Ty) (method : Name)
   | violatedConstraint (ty : Ty) (method : Name)
   | invalidConvention (name : Name)

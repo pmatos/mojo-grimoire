@@ -43,7 +43,7 @@ Unless its value is an `Int` of one element passed to a borrowing parameter, whi
 ```pins
 MojoGrimoire.Check.TypeCleanup.erase 4211470366053784750
 
-MojoGrimoire.Check.TypeCleanup.Erased 5875842004742936428
+MojoGrimoire.Check.TypeCleanup.Erased 10469892243508142597
 
 MojoGrimoire.Check.TypeCleanup.erase_aligned 14587283704485858129
 
@@ -63,11 +63,11 @@ MojoGrimoire.Check.TypeCleanup.Erased.back 16551254173241191611
 
 MojoGrimoire.Check.TypeCleanup.Erased.legal 3036014850996675332
 
-MojoGrimoire.Check.TypeCleanup.Erased.declare 1884345677634113769
+MojoGrimoire.Check.TypeCleanup.Erased.declare 6495275280680210284
 
 MojoGrimoire.Check.TypeCleanup.cell_legal 4506409244948549150
 
-MojoGrimoire.Check.TypeCleanup.set_found 12477179756561674098
+MojoGrimoire.Check.TypeCleanup.set_found 6218330926923130026
 
 MojoGrimoire.Check.TypeCleanup.fill_cell 15395914547186588596
 

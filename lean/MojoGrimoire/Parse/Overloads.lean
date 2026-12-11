@@ -1,7 +1,6 @@
 import MojoGrimoire.Parse.Compared
 import MojoGrimoire.Parse.Declaration
 import MojoGrimoire.Check.Ref
-import MojoGrimoire.Check.Resolve
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Overloads
 
@@ -30,9 +29,9 @@ function written by its name, and of a method written `p.m(…)` or
 subset (#417): those of `print`, `len` and `range`; those of a method
 that the language calls by an operator, a subscript, a test, a call of a
 value, a construction or a copy, whose name is a special name `__m__` or
-`copy`, initializers included; and those with a call that fits two declarations
-equally well (`ambiguousOverloads`), which the compiler rejects as
-ambiguous. -/
+`copy`, initializers included. A call that fits two declarations equally
+well names `ambiguousName f`, which validation rejects as
+`ambiguousCall`, as the compiler does (#761). -/
 
 namespace MojoGrimoire.Parse
 
@@ -121,7 +120,7 @@ def supportedOverloads (prog : Program) (owner : Option Name) (ds : List FunDecl
   | [] => false
   | d :: _ =>
     resolvedName owner d.name &&
-      overloads prog ⟨owner, 0, d⟩ (ds.map fun fd => ⟨owner, 0, fd⟩)
+      overloads prog ⟨owner, 0, d, false⟩ (ds.map fun fd => ⟨owner, 0, fd, false⟩)
 
 /-- A supported overload set: its scope and the name the program wrote,
 under which its declarations stand as `overloadName` names them. -/
@@ -269,25 +268,30 @@ def TyEnv.overloadCall (prog : Program) (env : TyEnv) (cands : List Candidate) (
     | .noneFit => some (build (noMatchName f) (rest.map (·.1)), none)
     | .ambiguous => some (build (ambiguousName f) (rest.map (·.1)), none)
 
-/-- The overloaded names of the program `prog` that a call names
-ambiguously (`ambiguousName`), without the struct of a callee
-`S.m`. -/
-def ambiguousOverloads (prog : Program) : List Name :=
-  let bodies := prog.funs.flatMap (·.body) ++ prog.structs.flatMap fun sd =>
-    (sd.init.toList ++ sd.methods).flatMap (·.body) ++ sd.deinit.getD []
-  (MojoGrimoire.Check.stmtsNames bodies).filterMap fun n =>
-    if isAmbiguousName n then
-      let f := markedBaseName n
-      some ((calleeMethod f).elim f (·.2.1))
-    else none
+/-- The index `i` with any literal of one `Int` around it taken off: Mojo
+makes a literal `[e]` passed where an `Int` is expected the `Int` `e`. -/
+def unwrapIntLiteral : Expr → Expr
+  | .list .int [a] => unwrapIntLiteral a
+  | e => e
 
 /-- The subscript `p[i]` that a call `p.__getitem__(i)` of a list's getter
 with one argument is, inferred as `r`: the standard library's subscript of
 a list is that call, so it is checked and run as the subscript (#427). A
-call of the getter with any other number of arguments, and any other
-call, stays as it is. -/
-def listSubscript : Option Ty → Expr × Option Ty → Expr × Option Ty
+call `p.unsafe_get(i)` is that subscript too, a reference to the element,
+when its index, once a literal of one `Int` around it is taken off
+(`unwrapIntLiteral`), is an `Int` that is not a constant below zero: the
+subscript would reject that constant as the compiler does
+(`negativeIndex`), where the compiler takes it for `unsafe_get`, whose
+one signature takes an `Int` and which checks no index (#910). A call of
+either with any other number of arguments, and any other call, stays as
+it is. -/
+def listSubscript (prog : Program) (env : TyEnv) : Option Ty → Expr × Option Ty → Expr × Option Ty
   | some (.list _), (.method p "__getitem__" [i], t) => (.place (.index p i), t)
+  | some (.list _), (.method p "unsafe_get" [i], t) =>
+    let k := unwrapIntLiteral i
+    if env.leafTy prog k == some .int && ((MojoGrimoire.Check.constInt k).map wrap).all (0 ≤ ·) then
+      (.place (.index p k), t)
+    else (.method p "unsafe_get" [i], t)
   | _, r => r
 
 end MojoGrimoire.Parse

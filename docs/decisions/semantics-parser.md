@@ -23,8 +23,11 @@ reads but the subset excludes end with exit 3 too
   rules on the declaration, register-passable fields and no destructor,
   are `traitConformance` (#217,
   [conformance-classes-traits.md](conformance-classes-traits.md)).
-  Other conformances, `raises` and the decorator `@fieldwise_init` aside,
-  are read and ignored.
+  Other conformances, and the decorator `@fieldwise_init` aside, are
+  read and ignored. `raises` after a function's parameters is recorded
+  beside the program, for the calls that may raise, which are outside the
+  subset ([semantics-subset.md](semantics-subset.md#outside-the-subset),
+  #938); the program does not record it.
 - `imm` is the immutable convention, which the checker calls `read`, as
   is a parameter with no convention; `var` is owned; `self` may omit its
   type. As in the compiler, `read` where a parameter starts, `imm` with no
@@ -187,12 +190,31 @@ reads but the subset excludes end with exit 3 too
   field; their first errors are on
   [conformance-parse-rejections.md](conformance-parse-rejections.md#semicolons).
   The compound keywords are those of the compiler's `parseStmt`, `match`
-  among them. A struct's string literal is a docstring only alone on its
-  line; anything after it, `;` included, is the compiler's "bare
-  expressions must not appear within structs". A `;` that starts a line,
-  which the compiler takes as the end of the simple statement on the line
-  before, is still a syntax error (#906), and so is a struct's body on
-  the line of its `:` (#925).
+  among them.
+- A `;` that starts a line ends the simple statement on the line before,
+  as the compiler reads it (#906): the lexer gives it the token
+  `lineSemi` with the line's indentation, and changes no indentation for
+  that line. The parser takes it as a `;` after that statement when its
+  column is greater than the column of the innermost `if`, `def` or
+  `struct` around the statement, a `while` not counting; otherwise it is a
+  `;` where a statement starts, a syntax error, as it is after a `;` that
+  already ended the statement, as a block's first line, and after a
+  function's or a struct's docstring. So after a one-line `if`, a deeper
+  `; print(2)` joins the `if`'s body, as on the pin, while a deeper plain
+  line stays a syntax error, which the compiler's bug of #930 accepts.
+- A struct's body may stand on the line of its `:`: fields and `pass`
+  that `;` joins (#925); a method there is the compiler's "'def'
+  statement must be on its own line". A struct's docstring is a string
+  literal alone on the first line of its body, which must hold a member
+  besides it ("body must not be empty"), and a field's is one alone on
+  the line after the field, when no `;` ends the field; every other
+  string literal in a struct's body, joined to anything or alone, is the
+  compiler's "bare expressions must not appear within structs" (#939). A
+  function's docstring, a string literal alone at the start of its body,
+  is no statement either, and a body of it alone is still read as empty,
+  where the compiler rejects it (#980); docstrings at another indentation
+  than the members' are still syntax errors (#981). A `"""` string may
+  span lines, and the tokens after it are on the line where it closes.
 - `List[T]()` is an empty list. `List[T](e1, …, en)` with arguments is
   read as its own expression, which the checker accepts only for one
   argument that is a list or an array of `T`, or a call of `range` (see

@@ -43,9 +43,9 @@ MojoGrimoire.Check.ValidationPreservation.FlowPreserves 7450750488040600604
 
 MojoGrimoire.Check.ValidationPreservation.FlowResults 12335166323282002690
 
-MojoGrimoire.Check.ValidationPreservation.memberWitness 8656868565664689224
+MojoGrimoire.Check.ValidationPreservation.memberWitness 15844131185322800019
 
-MojoGrimoire.Check.ValidationPreservation.declarationWitness 16218325696349153246
+MojoGrimoire.Check.ValidationPreservation.declarationWitness 7851584211743634427
 
 MojoGrimoire.Check.ValidationPreservation.list_steps 3209946832356031028
 
@@ -55,13 +55,13 @@ MojoGrimoire.Check.ValidationPreservation.missingStep 13889871685255004709
 
 MojoGrimoire.Check.ValidationPreservation.missing_eq 2151802487324052210
 
-MojoGrimoire.Check.ValidationPreservation.errorsStep 8208225844447021570
+MojoGrimoire.Check.ValidationPreservation.errorsStep 3786561453893982707
 
 MojoGrimoire.Check.ValidationPreservation.errorsStep_success 15222322110256075765
 
 MojoGrimoire.Check.ValidationPreservation.errors_eq 6683268288561266230
 
-MojoGrimoire.Check.ValidationPreservation.flow_iff 12469509680785051281
+MojoGrimoire.Check.ValidationPreservation.flow_iff 16830180277358134935
 
 MojoGrimoire.Check.ValidationPreservation.flow_of_bodies 10263581929993839917
 ```

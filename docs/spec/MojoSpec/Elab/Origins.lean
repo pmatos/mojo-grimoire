@@ -77,12 +77,15 @@ while `p.a` and `p.a`, and `p.a` and `p`, are not. A value is built in place
 only from places that are apart.
 :::
 
-:::readable MojoGrimoire.Elab.scopeAfter MojoGrimoire.Elab.slotsOf
+:::readable MojoGrimoire.Elab.refTarget MojoGrimoire.Elab.scopeAfter MojoGrimoire.Elab.slotsOf
 A function starts with its parameter types, the mutable parameters the
 caller keeps live, and the parameters that die field by field, each with
 the names of its fields. Each declaration extends the scope of the statements
 that follow it in the same block. Each reference records the slots that
-its expression can reach through the bindings already in scope. Sibling
+its expression can reach through the bindings already in scope. A
+reference bound to a place with no subscript on the way, directly or
+through such a reference, also records that place as its target: a use of
+a part of the reference is a use of that part of the target alone. Sibling
 branches start from the same incoming bindings and can use the same
 name for references into different slots.
 :::
@@ -170,9 +173,9 @@ MojoGrimoire.Elab.apartSteps 5249469370858648056
 
 MojoGrimoire.Elab.apartPlaces 4544523301247015277
 
-MojoGrimoire.Elab.scopeAfter 12994316925325758033
+MojoGrimoire.Elab.scopeAfter 9617757319651011601
 
-MojoGrimoire.Elab.slotsOf 5544294781952600615
+MojoGrimoire.Elab.slotsOf 7044285405410440450
 
 MojoGrimoire.Elab.liveStmt 11524788117482110765
 
@@ -185,4 +188,6 @@ MojoGrimoire.Elab.methodModes 1365216495592753047
 MojoGrimoire.Elab.heldBy 394740406129415764
 
 MojoGrimoire.Elab.withHeld 14343751628532633891
+
+MojoGrimoire.Elab.refTarget 13448648317698209990
 ```

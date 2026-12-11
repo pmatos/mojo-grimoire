@@ -35,13 +35,13 @@ MojoGrimoire.Check.ReceiverPreservation.forIn_marks 17844406230813801984
 
 MojoGrimoire.Check.ReceiverPreservation.TypesAcc 471359902624729950
 
-MojoGrimoire.Check.ReceiverPreservation.types_fields 2240090647819989349
+MojoGrimoire.Check.ReceiverPreservation.types_fields 4885253869179140526
 
 MojoGrimoire.Check.ReceiverPreservation.schedule_struct 13739865298581745562
 
 MojoGrimoire.Check.ReceiverPreservation.find_unique 13133820511459212452
 
-MojoGrimoire.Check.ReceiverPreservation.accepted_types 2320117536450958318
+MojoGrimoire.Check.ReceiverPreservation.accepted_types 979744682414933875
 
 MojoGrimoire.Check.ReceiverPreservation.accepted_struct 5079912987777561571
 

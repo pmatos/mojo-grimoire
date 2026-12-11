@@ -32,11 +32,11 @@ def bodyCore (p : Program) (fd : FunDecl) : CheckM (Option CheckError) := do
   return none
 
 theorem checkBody_core (p : Program) (strict : Bool) (ph : Phase) (st : Stage) (fd : FunDecl)
-    (folds : Bool) (owner : Option (Option Name)) :
-    checkBody p strict ph st fd folds owner = (do
+    (folds : Bool) (owner : Option (Option Name)) (resolved : List Name) :
+    checkBody p strict ph st fd folds owner resolved = (do
       checkSignature p fd
       checkOrigin p fd (Thunk.mk fun _ => owner.any fun s => resolvesBefore p (s, fd.name))
-      let (m, s) ← (bodyCore p fd).run (initial fd strict ph st folds)
+      let (m, s) ← (bodyCore p fd).run (initial fd strict ph st folds resolved)
       pure (m, s.events)) := rfl
 
 /-- The second result accepts whenever the first does, with the same missing
@@ -63,17 +63,20 @@ theorem prefix_carried {exact : Bool} (c : Except CheckError Unit) {x y : Except
   | ok _ => simp only [hc, bind, Except.bind] at ok ⊢; exact h r ev ok
 
 /-- The explicit body core accepts whenever the source body core does, from
-each body's start state of the given phase and flags, with the same missing
-return when `exact` holds. This is what the statement-level preservation of
-#38 (steps 1 to 4) supplies at a body's entry. -/
-def CoreKeeps (exact : Bool) (p : Program) (strict : Bool) (ph : Phase) (folds : Bool) (a b : FunDecl) : Prop :=
-  ∀ m t, (bodyCore p a).run (initial a strict ph .ends folds) = .ok (m, t) →
-    ∃ m' u, (bodyCore (elabProgram p) b).run (initial b strict ph .ends folds) = .ok (m', u) ∧
+each body's start state of the given phase and flags and the structs
+resolved in declaration order `resolved`, with the same missing return when
+`exact` holds. This is what the statement-level preservation of #38 (steps
+1 to 4) supplies at a body's entry. -/
+def CoreKeeps (exact : Bool) (p : Program) (strict : Bool) (ph : Phase) (folds : Bool) (resolved : List Name)
+    (a b : FunDecl) : Prop :=
+  ∀ m t, (bodyCore p a).run (initial a strict ph .ends folds resolved) = .ok (m, t) →
+    ∃ m' u, (bodyCore (elabProgram p) b).run (initial b strict ph .ends folds resolved) = .ok (m', u) ∧
       (exact = true → m' = m)
 
-/-- `CoreKeeps` at every lowered body of the program. -/
+/-- `CoreKeeps` at every lowered body of the program, from the structs
+that its declarations resolve in their order. -/
 def Keeps (exact : Bool) (p : Program) (strict : Bool) (ph : Phase) (folds : Bool) : Prop :=
-  ∀ a b, LoweredBody p a b → CoreKeeps exact p strict ph folds a b
+  ∀ a b, LoweredBody p a b → CoreKeeps exact p strict ph folds (resolvedInOrder p) a b
 
 /-- Resolution before an origin accepts on the explicit program only when it
 accepts on the source. -/
@@ -187,11 +190,12 @@ theorem thunk_weaker (p : Program) {a b : FunDecl} (h : SameSig a b) (owner : Op
 before its origin is kept or not asked for. -/
 theorem body_keeps {exact : Bool} (p : Program) {a b : FunDecl} (pair : LoweredBody p a b) (strict : Bool)
     (ph : Phase) (folds : Bool) (owner : Option (Option Name)) (resolution : owner = none ∨ ResolutionKept p)
-    (core : CoreKeeps exact p strict ph folds a b) :
+    (core : CoreKeeps exact p strict ph folds (resolvedInOrder p) a b) :
     Carried exact (checkBody p strict ph .ends a folds owner) (checkBody (elabProgram p) strict ph .ends b folds owner) := by
   intro r ev ok
   have h := pair.sig
   rw [checkBody_core] at ok ⊢
+  rw [resolvedInOrder_eq]
   rw [signature_lowered p h, origin_lowered p h]
   cases hs : checkSignature p a with
   | error e => simp [hs, bind, Except.bind] at ok
@@ -202,7 +206,7 @@ theorem body_keeps {exact : Bool} (p : Program) {a b : FunDecl} (pair : LoweredB
     | ok _ =>
       rw [origin_weaker p a _ _ (thunk_weaker p h owner resolution) ho]
       simp only [ho] at ok ⊢
-      cases hc : (bodyCore p a).run (initial a strict ph .ends folds) with
+      cases hc : (bodyCore p a).run (initial a strict ph .ends folds (resolvedInOrder p)) with
       | error e => simp [hc] at ok
       | ok mt =>
         obtain ⟨m, t⟩ := mt

@@ -9,16 +9,16 @@ import MojoGrimoire.Check.Range
 The checking of expressions and of the arguments of calls.
 
 An expression is checked from left to right, as Mojo evaluates it, and the
-state follows: a transfer `p^` leaves `p` uninitialized for what comes
+state follows: a transfer `p^` leaves `p` uninitialized
 after it (`Transfer`). Before a field or a method, `p^`
 borrows `p`, which must be whole and could be transferred, and cannot be
 changed through it; a method whose `self` is `var` takes it, once the
 arguments are read. A place passed as an argument is passed by its
 parameter's convention (`passPlace`), and so is a call that returns a
 reference and is a located operand (`locOf`), passed to
-a `read`, `mut` or `ref` parameter or to `len`: it is not copied, and it
-stands for its origins. The operands read late, and the places that a call
-changes, are checked as `Change` says. `print`,
+a `read`, `mut` or `ref` parameter or to `len`: it is not copied and
+stands for its origins. The operands read late and the places that a call
+changes are checked as `Change` says. `print`,
 used as a value, has type `None`. The checks of `Methods`, `Compare` and `Binary`
 follow.
 -/
@@ -56,7 +56,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       let fit := if (findStruct prog f).isSome then Fit.init (.struct f) else .call
       let locs ← locationArgs prog sig.params args
       let ks ← callOrder (ownArgs prog args)
-        (lateResolution prog f <|> arityMisfit fit f sig.params.length args.length) locs
+        (lateResolution prog (← get).resolved f <|> arityMisfit fit f sig.params.length args.length) locs
         (checkArgs prog fit f .call sig.params args sig.params.length args.length)
       finishCall prog asRef late f sig args ks
     | .error err =>
@@ -76,7 +76,8 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
         let _ ← finishGetterLoads prog ps .getters .noneType
         ps.forM (checkPrintLiteralDrops prog)
         pure .noneType
-      | _, _, .missingMethod .. | _, _, .noMatchingInit .. => rejectAfter (typeArgs prog args) err
+      | _, _, .missingMethod .. | _, _, .noMatchingInit .. | _, _, .ambiguousCall .. =>
+        rejectAfter (typeArgs prog args) err
       | _, _, _ => throw err
   | .method p m args => do
     checkIndices prog p
@@ -105,7 +106,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       let k ← mark
       recheckLocs prog (literalElemLocs (e :: es)
         ((← firstElemLocs prog e, k) ::
-          (← checkArgs prog .call "Array" .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
+          (← checkArgs prog .call literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
             es.length es.length)))
       finishGetterLoads prog (e :: es) .source t
     typedFirst (do ownArgs prog (e :: es); literalElems prog (e :: es)) (copyLast lit)
@@ -231,7 +232,7 @@ def lenLiteral (prog : Program) : List Expr → CheckM Ty
     let k ← mark
     recheckLocs prog (literalElemLocs (e :: es)
       ((← firstElemLocs prog e, k) ::
-        (← checkArgs prog (.init t) "Array" .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
+        (← checkArgs prog (.init t) literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
           es.length es.length)))
     pure t
   termination_by es => (sizeOf es, 3)
@@ -373,20 +374,19 @@ def checkArgs (prog : Program) (fit : Fit) (callee : Name) (load : ArgLoad) :
       omega
 
 /-- Checks the argument `e` of a call of `callee` of fit `fit`, passed to
-the parameter `prm`, as `checkArgs` says, and gives the places it is read
+its parameter `prm`, as `checkArgs` says, and gives the places it is read
 from once every argument is evaluated, with how many changes were
 recorded once it was checked. A string literal fits no overload, and a
-literal with no type that is or holds an empty literal fits no parameter
-but a list or an array, once its elements are typed (#341). A literal's
-written type reports a hidden or undeclared name first, before its
-convention, also `mut` (#367). `rest` is what follows the
-argument (`argRest`). -/
+literal with no type that is or holds an empty literal fits only a list or
+an array, once its elements are typed (#341). A literal's written type
+reports a hidden or undeclared name before its convention, even `mut`
+(#367). `rest` checks what follows (`argRest`). -/
 def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) :
     Expr → (rest : Option (CheckError → CheckM Unit) := none) → CheckM (List Place × Nat)
   | .place p, rest => do
     checkIndices prog p
     deferMatch? rest (discard (typeArg prog (.place p))) (passPlaceArg prog fit callee prm p)
-  | .list t es, rest => deferMatch? rest (ownArgs prog es) do
+  | .list t es, rest => deferList? (!elementCallee callee) rest (ownArgs prog es) do
     rejectTypeName prog t
     passValue fit callee prm.conv
     let t' ← if t == .int && es.length != 1 then do
@@ -394,7 +394,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
         pure prm.ty
       else if t == .unknown && holdsEmpty (.list t es)
           && !(prm.ty matches .list _ | .array ..) then
-        rejectAfter (typeArgs prog es) (fit.misfit (CheckError.typeMismatch prm.ty t))
+        rejectEmpty fit callee prm.ty es (typeArgs prog es)
       else if !(t matches .list _ | .array ..) || fit matches .init _ then
         checkExprAs prog false (.list t es) false none (load.borrowedBy prm)
       else do
@@ -403,7 +403,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
           (← checkArgs prog .call (typeName t) .operand
             (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length))
         finishGetterLoads prog es .source t
-    expectArg fit prm.ty t'
+    expectLiteralArg fit callee prm.ty es t'
     let k ← mark
     pure (← nestedLocs prog (.list t es), k)
   | .transfer p, rest =>

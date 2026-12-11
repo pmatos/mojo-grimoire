@@ -51,8 +51,6 @@ private def twoMethods (a b : String) : List String :=
 error nor outside the subset, so that the checker decides it. -/
 private def inSubset (ls : List String) : Bool := readLines ls matches .ok _
 
-private def overloadedF : String := outsideOverload none "f"
-
 private def overloadedM : String := outsideOverload (some "S") "m"
 
 private def dupF : Option Outcome := some (.rejected ⟨"", .duplicate "f"⟩)
@@ -248,11 +246,11 @@ private def twoDestructors (n : String) (a b : String) : List String :=
   "    r = 2", "def main():", "    print(1)"] == dupF
 #guard runLines ["def f():", "    pass", "def f(out r: Int):", "    r = 1",
   "def main():", "    print(1)"] == dupF
--- A call that fits two of them equally well is ambiguous, which keeps the
--- name outside the subset.
-#guard outside ["struct S:", "    var v: Int", "    def __init__(out self):",
+-- A call that fits two of them equally well is ambiguous (#761).
+#guard runLines ["struct S:", "    var v: Int", "    def __init__(out self):",
   "        self.v = 0", "def f() -> S:", "    return S()", "def f(out r: S):",
-  "    r = S()", "def main():", "    var s = f()"] 7 overloadedF
+  "    r = S()", "def main():", "    var s = f()"] ==
+  some (.rejected ⟨"main", .ambiguousCall "f"⟩)
 
 -- A method and a free function of one name are no overloads.
 #guard runLines ["struct S:", "    var v: Int", "    def __init__(out self):",

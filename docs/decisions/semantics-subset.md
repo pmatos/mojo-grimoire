@@ -11,10 +11,10 @@ class: a class claims that Mojo rejects the program, and the compiler may
 accept it. The human ruled this on 2026-11-20. What the parser cannot read
 is a syntax error. The parser reads the excluded constructs
 below; `MojoGrimoire.Parse.Subset` finds them, and
-`MojoGrimoire.Parse.Outside` names what it finds (#180). Each one needs
-only the syntax and the names in scope, so the check runs on the parsed program
-before inference, which rewrites `p += e` and a `print` statement that
-is a call into other forms. The program is outside the subset wherever the
+`MojoGrimoire.Parse.Outside` names what it finds (#180). Each one but the
+last two needs only the syntax and the names in scope, so the check runs
+on the parsed program before inference, which rewrites `p += e` and a
+`print` statement that is a call into other forms. The program is outside the subset wherever the
 construct stands, whatever other error it has; a syntax error anywhere
 comes first. The driver prints `outside the subset: line N: MESSAGE` on
 standard error and exits with 3. `N` is the line where the statement that
@@ -23,8 +23,10 @@ overload the line of the `def` that repeats the name, and `MESSAGE`
 names the construct: `` a string literal outside `print` ``,
 `` a call of `range` outside `List[T](...)` ``, `` a `break` statement ``,
 `` a `continue` statement ``, `` the function `f` used as a value ``,
-`` an overloaded function `f` ``, `` an overloaded method `S.m` `` or
-`` a type argument applied to the struct `List` ``.
+`` an overloaded function `f` ``, `` an overloaded method `S.m` ``,
+`` a type argument applied to the struct `List` ``,
+`` the member `index` of a list `` or
+`` a call of `boom`, which may raise, in a function that does not raise ``.
 
 Overloads of a free function, and of a method that a program calls by
 its name, `p.m(…)` or `S.m(…)`, are not excluded (#417): inference keeps
@@ -33,7 +35,9 @@ makes each call name the declaration that fits its arguments best, by the
 fewest implicit conversions, then the fewest convention mismatches, then
 the fewest bound parameters, as the pin picks them. A call that none
 fits is "no matching function in call to 'f'", `noMatchingInit`, or "no
-matching method in call to 'm'" for `p.m(…)`, `noMatchingMethod`. Two
+matching method in call to 'm'" for `p.m(…)`, `noMatchingMethod`. A
+call that two fit equally well, "ambiguous call to 'f'", is
+`ambiguousCall`, by the ruling of 2026-12-10 (#761). Two
 declarations of one name whose parameters, but `out` ones, match are a
 redefinition unless their results tell them apart: a result of a type not
 used by value, from an `out` parameter, differs from one of such a type
@@ -90,10 +94,9 @@ The excluded constructs, each temporary:
   of a method that the language calls by a construct of its own, an
   operator, a subscript, a test, a call of a value, a construction or a
   copy, whose name is a special name `__m__`, initializers included, or
-  `copy`; and of a name that a call names ambiguously, "ambiguous call to
-  'f'", whose class waits for a ruling (#761). The compiler takes two
-  declarations of one name as overloads unless their parameters, but `out` ones, match in
-  order, in type, with `Self` as its struct, and in the kind of their
+  `copy`. The compiler takes two declarations of one name as overloads
+  unless their parameters, but `out` ones, match in order, in type, with
+  `Self` as its struct, and in the kind of their
   convention: `imm` and `mut` are one kind, `var` and `deinit` another,
   and `ref` a third. The names of the parameters and the results are not
   compared, so `def f(a: Int) -> Int` and `def f(b: Int) -> Bool` match.
@@ -162,6 +165,36 @@ The excluded constructs, each temporary:
   excluded yet: the parser keeps the explicit `__init__` alone, so the
   model calls it where the compiler may pick the synthesized one, or
   rejects a call that only the synthesized one fits (#417).
+- A use of a member of the standard library's `List` whose types the
+  model does not have yet, called, read, assigned or named without a
+  call, such as `xs.index(2)`, `xs.try_index(2)`, `xs.__iter__()` or
+  `xs._len`, by the human's ruling of 2026-12-10 (#911), until each
+  type's own issue models it (#975). The members, and a name that `List`
+  lacks, which stays `unknownAttribute`, are listed in
+  [semantics-list-methods.md](semantics-list-methods.md#outside-the-subset).
+- A call of a function that declares `raises` in a function that does
+  not, such as `print(boom(1))` in a `def main()`, by the human's ruling
+  of 2026-12-10 (#938), until `raise` and `try` are modelled (#974): the
+  compiler's "cannot call function that may raise in a context that
+  cannot raise" gets its class then. Rejected: a new class such as
+  `raisingCall` now. The call may be a method's, an initializer's in a
+  construction, or the one that an operator, a subscript, a test, a call
+  of a value or `p += e` makes. A raising function called in one that
+  raises, `def main() raises` included, is in the subset, and runs: no
+  function of the subset raises, since `raise` has no syntax. Of an
+  overloaded name, only a call of an overload that raises counts, as
+  inference resolves it: `f(True)` runs when `f(x: Bool)` does not raise
+  and `f(x: Int)` does, as on the pin. No function
+  of the standard library that the model runs raises; `index`, the one
+  method of `List` that does, is outside the subset already (#911).
+
+The last two need the types that inference gives, so they are found by a
+walk of their own (`MojoGrimoire.Parse.typedOutsideSubset`), which infers
+each statement from the types declared before it, and reports the line of
+the statement too; the first of the two walks in the order of the file
+wins. A program whose first construct of the two follows an error of
+another class, such as `var b: Bool = 1` before `print(xs.index(2))`, is
+outside the subset as any other, where the compiler reports that error.
 
 Constructs that the checker still rejects with a class where the compiler
 accepts them, and that no ruling puts outside the subset, are not

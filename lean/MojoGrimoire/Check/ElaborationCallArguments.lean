@@ -79,7 +79,7 @@ theorem pass_state (p : Program) (s out : State) (x : Name) (prm : Param) (fit :
     exact readonly_expect fit _ _ s out _ checked
   case mutable =>
     rw [StateT.run_bind,read] at checked
-    exact ((readonly_expect fit _ _).bind (fun _ => readonly_mutable x fit)) s out _ checked
+    exact ((readonly_mutable x fit).bind (fun _ => readonly_expect fit _ _)) s out _ checked
   case owned | deinit =>
     have inner : (copyPlace p (.var x)).run s = (do requireImplicitCopy p t; pure t : CheckM Ty).run s := by
       unfold copyPlace; rw [StateT.run_bind,read]; rfl

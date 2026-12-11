@@ -24,8 +24,10 @@ resolve its signature at that use.
 :::readable MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it, or a
-free function's signature before it, reaches it. Once its fields have
-distinct names and no method has a field's name (`checkFieldNames`), a
+free function's signature before it, reaches it. Its conformances are
+checked first (`checkConformances`): a name that is no trait of the
+prelude is `unknownVariable`. Once its fields have distinct names and no
+method has a field's name (`checkFieldNames`), a
 `TrivialRegisterPassable` struct with a destructor breaks its trait,
 `traitConformance` (`checkTrivialDestructor`). Then its fields, its
 destructor's shape and its repeated initializers are checked
@@ -55,7 +57,7 @@ implicitly, has the method `copy`, so a field named `copy` redefines it,
 the declaration, before the struct's other methods and every body.
 :::
 
-:::readable MojoGrimoire.Check.paramStruct MojoGrimoire.Check.resolveReached MojoGrimoire.Check.resolveParams MojoGrimoire.Check.resolveSignature
+:::readable MojoGrimoire.Check.paramStruct MojoGrimoire.Check.resolveReached MojoGrimoire.Check.resolveConformances MojoGrimoire.Check.resolveParams MojoGrimoire.Check.resolveSignature
 *Rule: a signature resolves the structs it names.* The parameters resolve
 in their order, and then the result. A list or an array of a struct, under
 any number of lists and arrays, resolves that struct's declaration at the
@@ -63,12 +65,17 @@ function's place, as a field does (`resolveStruct`). A `mut`, `var` or
 `ref` parameter resolves it only through a list or an array of lists or
 arrays: `mut x: List[Pair]` resolves nothing, and `mut x:
 List[List[Pair]]` resolves `Pair`. A parameter of the struct's own type
-resolves nothing, and so does a type in the body. Each parameter is
-checked whole before the next: its type, a type that no declaration names
-being the error at the function, then a `deinit` convention, which only a
+resolves nothing of its declaration, and neither does a type in the body.
+But every struct that a parameter's type or the result names, itself or
+as its elements and under any convention, has its conformances checked
+there (`checkConformances`). Each parameter is checked whole before the
+next: its type, a type that no declaration names being the error at the
+function, then the conformances of the structs it names, an unknown trait
+being the error at the struct, then a `deinit` convention, which only a
 method's `self` may have, then its struct, then a name repeated from an
 earlier parameter, `duplicate`. So `def g(deinit x: Nope)` is the unknown
-type, and `def g(x: Int, x: List[Pair])` is `Pair`'s cycle.
+type, `def g(deinit x: S)` is `S`'s unknown trait, if it has one, and
+`def g(x: Int, x: List[Pair])` is `Pair`'s cycle.
 :::
 
 :::readable MojoGrimoire.Check.checkOrigin
@@ -107,7 +114,17 @@ declaration whose resolution fails. Those structs are resolved before a
 body that uses one: a cycle closes where the resolution that met it
 started, so of `struct B: var as_: Array[A, 1]` and a later `A` that
 declares a destructor and goes on only through `Array[Array[B, 1], 1]`,
-`B` resolves `A` and no cycle is rejected.
+`B` resolves `A` and no cycle is rejected. The program alone fixes these
+structs, so they are the same at every use.
+:::
+
+:::readable MojoGrimoire.Check.methodResolution_inOrder MojoGrimoire.Check.funResolution_inOrder
+*Theorem: resolution from the structs resolved in declaration order.*
+Resolving a method or a free function from the structs that the
+declarations resolve in their order (`resolvedInOrder`) is resolving it
+from the structs that the declarations resolve when they are taken in
+their order from the first, with none resolved yet (`resolvedFrom`): the
+two give the same result at every use.
 :::
 
 :::readable MojoGrimoire.Check.methodResolution MojoGrimoire.Check.funResolution MojoGrimoire.Check.calleeResolution MojoGrimoire.Check.subscriptCallee MojoGrimoire.Check.resolvedEarly MojoGrimoire.Check.resolveCallee MojoGrimoire.Check.lateResolution
@@ -146,19 +163,21 @@ MojoGrimoire.Check.containerStruct 13179957797239373147
 
 MojoGrimoire.Check.nestedContainer 8189343124578578157
 
-MojoGrimoire.Check.resolveStruct 10944792719437860924
+MojoGrimoire.Check.resolveStruct 5291141057370404998
 
 MojoGrimoire.Check.paramStruct 5360124173207051785
 
 MojoGrimoire.Check.resolveReached 2358794086127570018
 
-MojoGrimoire.Check.resolveParams 16301870376400975647
+MojoGrimoire.Check.resolveConformances 8227407086812345604
 
-MojoGrimoire.Check.resolveSignature 10779565043752053049
+MojoGrimoire.Check.resolveParams 2087275070777312758
+
+MojoGrimoire.Check.resolveSignature 8859326389082911009
 
 MojoGrimoire.Check.checkOrigin 5055113467984153344
 
-MojoGrimoire.Check.originNames 15101188877482803522
+MojoGrimoire.Check.originNames 1977160257358076909
 
 MojoGrimoire.Check.methodSignature 5642326402040909503
 
@@ -166,23 +185,27 @@ MojoGrimoire.Check.operatorArity 5601710039923366594
 
 MojoGrimoire.Check.operatorMisfit 9215680027990845174
 
-MojoGrimoire.Check.methodResolution 17818722098527814976
+MojoGrimoire.Check.methodResolution 15006014099290694427
 
-MojoGrimoire.Check.funResolution 9148730221786804047
+MojoGrimoire.Check.funResolution 12183111119495447714
 
-MojoGrimoire.Check.calleeResolution 17003275372601131399
+MojoGrimoire.Check.calleeResolution 15372601824747564260
 
 MojoGrimoire.Check.resolvedEarly 5342784912733464041
 
-MojoGrimoire.Check.resolveCallee 17766194127491467720
+MojoGrimoire.Check.resolveCallee 9522956877267364383
 
-MojoGrimoire.Check.lateResolution 2654179484224999607
+MojoGrimoire.Check.lateResolution 4227208632450965044
 
-MojoGrimoire.Check.structMisfit 8576716890096011633
+MojoGrimoire.Check.structMisfit 12466636300393603242
 
 MojoGrimoire.Check.resolvedFrom 711748836283772664
 
 MojoGrimoire.Check.resolvedInOrder 8074244562689089237
 
 MojoGrimoire.Check.subscriptCallee 15008275132665462168
+
+MojoGrimoire.Check.methodResolution_inOrder 4580148192768909567
+
+MojoGrimoire.Check.funResolution_inOrder 15826616143189956953
 ```

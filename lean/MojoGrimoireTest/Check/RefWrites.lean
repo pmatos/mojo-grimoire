@@ -26,7 +26,7 @@ private def xVar : VarState := ⟨"x", .int, .owned, [], [], [[]], [], []⟩
 private def rVar : VarState := ⟨"r", .int, .alias [.var "x"] true false false, [], [], [], [], []⟩
 
 /-- The state after `var x: Int = 1` and `ref r = x`. -/
-private def bound : State := { vars := [rVar, xVar], live := true, stale := [], changes := [] }
+private def bound : State := { vars := [rVar, xVar], live := true, stale := [], changes := [], resolved := [] }
 
 private theorem boundOrigins : VarOrigins bound.vars := by
   intro v mem os m sub tmp access o inOs

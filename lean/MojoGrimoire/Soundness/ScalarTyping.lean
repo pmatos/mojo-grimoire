@@ -88,12 +88,42 @@ theorem MutChangeable.of_args {vars : List VarState} :
     · exact of_args (fun b q m => h b q (by simp [m])) x there v found
   | [], _, _ | _ :: _, [], _ => by intro x mem; simp [mutNames] at mem
 
+/-- The variable that the name `x` reaches where `vars` finds it: the
+variable that a reference into one whole variable points into, or `x`
+itself. -/
+def varRoot (vars : List VarState) (x : Name) : Name :=
+  match vars.find? (·.name == x) with
+  | some v => match v.access with
+    | .alias [.var y] _ _ _ => y
+    | _ => x
+  | none => x
+
+/-- A reference into the whole variable `y` reaches `y`. -/
+theorem varRoot_alias {vars : List VarState} {x y : Name} {v : VarState} {os m sub tmp}
+    (found : vars.find? (·.name == x) = some v) (access : v.access = .alias os m sub tmp)
+    (whole : os = [.var y]) : varRoot vars x = y := by
+  subst whole
+  simp [varRoot, found, access]
+
 namespace ScalarCheck
 
 /-- The variable that `vars` finds for the name `x`, if any, is no
 reference bound with `ref`. -/
 def PlainVar (vars : List VarState) (x : Name) : Prop :=
   ∀ v, vars.find? (·.name == x) = some v → ScalarAccess v.access
+
+/-- A variable that is no reference reaches itself. -/
+theorem PlainVar.root {vars : List VarState} {x : Name} (plain : PlainVar vars x) : varRoot vars x = x := by
+  unfold varRoot
+  cases found : vars.find? (·.name == x) with
+  | none => rfl
+  | some v =>
+    have h := plain v found
+    simp only
+    split
+    · rename_i y m sub tmp access
+      exact absurd access (h.notAlias _ _ _ _)
+    · rfl
 
 end ScalarCheck
 
@@ -108,8 +138,8 @@ to an `Int` or a `Bool` into a whole variable, and when `strict` holds
 it, or the variable a reference points into, is initialized. A call has
 its function's result type, no variable hides the function, and it
 passes one argument of each parameter's type; the argument of a `mut`
-parameter is a variable that may be changed and no reference, and no
-variable is passed to two `mut` parameters. A call of `len` when the program declares no function of
+parameter is a variable that may be changed, and no two of them reach the
+same variable. A call of `len` when the program declares no function of
 that name is the standard library's `len` of an `Int`, a SIMD vector of
 width one, or of a list variable: an `Int`. -/
 inductive ScalarTypedAs (prog : Program) (strict : Prop) (vars : List VarState) : Expr → Ty → Prop where
@@ -131,8 +161,8 @@ inductive ScalarTypedAs (prog : Program) (strict : Prop) (vars : List VarState) 
       (result : ValueTy fd.result) (arity : args.length = fd.params.length)
       (typed : ∀ a prm, (a, prm) ∈ args.zip fd.params → ScalarTypedAs prog strict vars a prm.ty)
       (places : ∀ a prm, (a, prm) ∈ args.zip fd.params → prm.conv = .mutable → ∃ x, a = .place (.var x))
-      (exclusive : (mutNames args fd.params).Nodup) (changeable : MutChangeable vars args fd.params)
-      (plainMut : ∀ x ∈ mutNames args fd.params, ScalarCheck.PlainVar vars x) :
+      (exclusive : ((mutNames args fd.params).map (varRoot vars)).Nodup)
+      (changeable : MutChangeable vars args fd.params) :
       ScalarTypedAs prog strict vars (.call f args) fd.result
   | len {a} (free : structFree prog "len" = true) (builtin : findCallee prog "len" = none) (unbound : vars.find? (·.name == "len") = none)
       (arg : ScalarTypedAs prog strict vars a .int) : ScalarTypedAs prog strict vars (.call "len" [a]) .int
@@ -174,8 +204,8 @@ theorem ScalarTypedAs.strict {P : Prop} {prog vars e t} (h : P) (typed : ScalarT
   | var found access scalar init => exact .var found access scalar fun _ => init h
   | refVar found access scalar init => exact .refVar found access scalar fun _ => init h
   | elem found access list scalar init _ ih => exact .elem found access list scalar (fun _ => init h) ih
-  | call callee unbound result arity _ places exclusive changeable plainMut ih =>
-    exact .call callee unbound result arity ih places exclusive changeable plainMut
+  | call callee unbound result arity _ places exclusive changeable ih =>
+    exact .call callee unbound result arity ih places exclusive changeable
   | len free builtin unbound _ ih => exact .len free builtin unbound ih
   | lenList free builtin unbound found access list init =>
     exact .lenList free builtin unbound found access list fun _ => init h

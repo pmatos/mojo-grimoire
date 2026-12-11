@@ -18,10 +18,16 @@ that uses one is a syntax error here.
 - `for` loops, `break` and `continue`
   ([#276](https://github.com/pmatos/mojo-grimoire/issues/276)), and the
   statements `with`, `match`, `del` and `assert`.
-- Errors: `raises`, `raise`, `try`, `except` and `finally`.
+- Errors: `raise`, `try`, `except` and `finally`
+  ([#974](https://github.com/pmatos/mojo-grimoire/issues/974)). A function
+  may declare `raises`; a call of one in a function that does not is
+  outside the subset.
 - Traits as declarations, parametric functions and structs (`[T: Trait]`),
   compile-time parameters, `comptime` and `@parameter`. A struct's
-  conformances are read only for its copying mode.
+  conformances are read for its copying mode and for a name that is not
+  a trait of the prelude; an empty list `()` and a composition `A & B`
+  are syntax errors here
+  ([#862](https://github.com/pmatos/mojo-grimoire/issues/862)).
 - Functions as values, closures and nested functions
   ([#418](https://github.com/pmatos/mojo-grimoire/issues/418)), and
   overloaded initializers, operators and the other methods that the

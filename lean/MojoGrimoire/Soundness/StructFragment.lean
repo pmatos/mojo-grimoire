@@ -29,10 +29,10 @@ expression uses it as a variable, no call names it, and no statement
 declares or assigns a variable of its name.
 
 A function may bind a reference, `ref r = y`, to a variable `y` that is
-neither a list variable nor a struct parameter, and read through it in
-any operand. A reference is neither
-passed `mut`, assigned nor declared otherwise, and no pinned fragment has
-the form yet.
+neither a list variable nor a struct parameter, read through it in any
+operand, pass it to a `mut` parameter, and write through it, `r = e`,
+with a scalar operand `e`. A reference is not declared otherwise, and no
+pinned fragment has the form yet.
 
 This grammar, `opExpr`, `opArg`, `opStmt` and the fragment
 `OpFunctions`, is the one the soundness lemmas share, and it is not
@@ -96,8 +96,9 @@ mutual
 except that pop may be the whole value of a scalar declaration or
 assignment. The scalar operands never change a list local. A reference
 `ref r = y` binds a name of `R` to a variable `y` that is neither a list
-nor a struct parameter; operands may read it (`opListUses`), and no other
-statement declares or assigns it. -/
+nor a struct parameter; operands may read it and pass it `mut`
+(`opListUses`), `r = e` writes a scalar operand through it, and no other
+statement declares it. -/
 def opStmt (prog : Program) (L R : List Name) (P : List (Name × Ty)) : Stmt → Bool
   | .pass => true
   | .expr e => (opExpr prog P e && opListUses prog L R e) || opListMutation prog L R P e
@@ -111,8 +112,8 @@ def opStmt (prog : Program) (L R : List Name) (P : List (Name × Ty)) : Stmt →
   | .refDecl x (.place (.var y)) =>
     R.contains x && !L.contains x && (P.lookup x).isNone && !L.contains y && (P.lookup y).isNone
   | .assign (.var x) e =>
-    (P.lookup x).isNone && !R.contains x && ((opExpr prog P e && opListUses prog L R e) ||
-      if L.contains x then opListLiteralValue prog L R P e else opListPop prog L R P e)
+    (P.lookup x).isNone && ((opExpr prog P e && opListUses prog L R e) ||
+      !R.contains x && if L.contains x then opListLiteralValue prog L R P e else opListPop prog L R P e)
   | .assign (.index (.var x) i) e =>
     L.contains x && (P.lookup x).isNone && opExpr prog P i && opListUses prog L R i &&
       opExpr prog P e && opListUses prog L R e

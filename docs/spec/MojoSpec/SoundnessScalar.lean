@@ -19,6 +19,7 @@ import MojoSpec.Soundness.ScalarLen
 import MojoSpec.Soundness.ScalarEval
 import MojoSpec.Soundness.CheckerReads
 import MojoSpec.Soundness.ScalarMutCheck
+import MojoSpec.Soundness.ScalarExclusive
 import MojoSpec.Soundness.ScalarArgCheck
 import MojoSpec.Soundness.ScalarCallOperand
 import MojoSpec.Soundness.ScalarPrintOperand
@@ -111,6 +112,8 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 {includeReadable "." MojoGrimoire.Soundness.CheckerReads "Validation that preserves local bindings" MojoSpec.Soundness.CheckerReads (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarMutCheck "Validating the `mut` arguments of a call" MojoSpec.Soundness.ScalarMutCheck (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarExclusive "Validating the exclusivity of the `mut` arguments of a call" MojoSpec.Soundness.ScalarExclusive (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarArgCheck "Validating the arguments of a call" MojoSpec.Soundness.ScalarArgCheck (level := 1)}
 

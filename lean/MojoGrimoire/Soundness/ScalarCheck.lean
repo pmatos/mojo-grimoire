@@ -47,6 +47,19 @@ def LocalVars (L R : List Name) (P : List (Name × Ty)) (vars : List VarState) :
     P.lookup v.name = some v.ty ∧ v.access = .readOnly ∧ ∃ S, v.ty = .struct S)) ∨
   RefLocal L R P v
 
+/-- A variable that is no reference, or a reference into one whole
+variable that may point into no temporary. -/
+def VarShape (a : Access) : Prop :=
+  ScalarAccess a ∨ ∃ z m sub, a = .alias [.var z] m sub false
+
+/-- A variable of the function's frame is no reference, or a reference
+into one whole variable that may point into no temporary. -/
+theorem LocalVars.shape {L R : List Name} {P : List (Name × Ty)} {vars : List VarState}
+    (h : LocalVars L R P vars) {v : VarState} (mem : v ∈ vars) : VarShape v.access := by
+  rcases h v mem with ⟨access, -⟩ | ⟨-, -, -, -, z, m, sub, access⟩
+  · exact .inl access
+  · exact .inr ⟨z, m, sub, access⟩
+
 /-- A variable that no reference names is held as a scalar variable is. -/
 theorem LocalVars.access {L R : List Name} {P : List (Name × Ty)} {vars : List VarState}
     (h : LocalVars L R P vars) {v : VarState} (mem : v ∈ vars) (notR : v.name ∉ R) :

@@ -113,8 +113,8 @@ method or a nested call, which the compiler reports as "l-value of type
 'T' cannot be converted to reference of type 'U'", and a place of the
 wrong type passed to a `ref` parameter, "cannot be converted from 'T' to
 ref 'U'" (#865). An immutable place of the wrong type passed `mut` gets
-"must be mutable", `immutablePlace`, which the model does not follow yet
-(#884). An ownership error, such as `implicitCopy` or
+"must be mutable", `immutablePlace`: the compiler checks that the place
+may change before its type, and the model does too (#884). An ownership error, such as `implicitCopy` or
 `uninitializedUse`, keeps its class, and so does an error inside an
 argument that the model checks before it finds the misfit. Where the
 order still differs from the compiler's is in
@@ -224,6 +224,22 @@ Rejected: mapping either message to an existing class, `noMatchingInit`,
 `typeMismatch` or `unknownAttribute`, which would merge errors that the
 compiler tells apart.
 
+## Calls that two overloads fit equally well
+
+The compiler gives "ambiguous call to 'NAME'" for a call of a program's
+own overloaded function or method that two declarations fit equally
+well, such as `f([1, 2])` with `List[Int]` and `Array[Int, 2]`
+overloads, `f(a + 1)` with `x: Int` and `var x: Int` ones, or `f()` with
+`def f() -> S` and `def f(out r: S)`. The human ruled on 2026-12-10
+(#761) that `diagnostics.json` maps it, matched whole, to a class of
+its own, `ambiguousCall`, which the model reports for a call `f(…)`,
+`p.m(…)` or `S.m(…)` of such a name. As for a call that no overload
+fits, each argument's own error comes first: `f(g(1, 2))` is
+`arityMismatch` of `g`. Rejected: `noMatchingInit` for a function and
+`noMatchingMethod` for a method, which would agree when the model finds
+no candidate where the compiler finds two, and leaving the message
+unmapped, which kept such programs outside the subset.
+
 ## Violated constraints
 
 The compiler gives "invalid call to 'NAME': violated constraint" for a
@@ -251,8 +267,8 @@ missing, and the human did not approve a runner change.
 ## Types that name no type
 
 The classes of a type whose name is no type of the program, one that a
-variable hides and one that names no declaration, are recorded in
-[types of names](conformance-classes-types.md).
+variable hides and one that names no declaration, and of a struct's
+unknown trait, are recorded in [types of names](conformance-classes-types.md).
 
 ## Structs that break a declared trait
 

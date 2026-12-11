@@ -16,14 +16,15 @@ order the names first appear (`orderedMembers`), rejecting a method that
 redefines an earlier one of its name there, and then meets a cycle of
 fields that no `__init__` meets, and its copy initializer when it declares
 no `__init__`, and gives every missing return. -/
-theorem checkStruct_eq (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Member) :
-    checkStruct prog strict sd ms = (do
+theorem checkStruct_eq (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Member)
+    (resolved : List Name) :
+    checkStruct prog strict sd ms resolved = (do
       let atStruct (c : Except CheckError Unit) : Except Rejection Unit := c.mapError (⟨sd.name, ·⟩)
       let mut missing : List Rejection := []
       let ordered := orderedMembers sd ms
       for m in ordered do
         if let some n := repeatedBefore sd ordered m then throw ⟨sd.name, .duplicate n⟩
-        if let some (where_, check) := memberCheck prog strict sd m then
+        if let some (where_, check) := memberCheck prog strict sd resolved m then
           missing := missing ++ (← located where_ (check .type .ends))
         if m == .init then atStruct (checkCopying prog sd (sd.copying == .implicit))
       atStruct do
@@ -37,8 +38,8 @@ another struct or of a function, then checks the declarations in their
 order, each free function's signature resolved at its place
 (`resolveSignature`), and last each struct's members (`checkStruct`),
 collecting every missing return. -/
-theorem checkTypes_eq (prog : Program) (strict : Bool) :
-    checkTypes prog strict = (do
+theorem checkTypes_eq (prog : Program) (strict : Bool) (resolved : List Name) :
+    checkTypes prog strict resolved = (do
       let structs := prog.structs.map (·.name)
       (checkDistinct structs).mapError (⟨"", ·⟩)
       if let some s := structs.find? fun s => (findFun prog s).isSome then
@@ -59,13 +60,13 @@ theorem checkTypes_eq (prog : Program) (strict : Bool) :
           if fd.name == "main" then
             (checkSignature prog fd).mapError (⟨"main", ·⟩)
             unless fd.params.isEmpty && fd.result == .noneType do throw ⟨"main", .noMain⟩
-          missing := missing ++ (← located fd.name (checkFun prog strict .type .ends fd))
+          missing := missing ++ (← located fd.name (checkFun prog strict .type .ends fd resolved))
         | .struct i ms =>
           let some sd := prog.structs[i]? | continue
           started ← resolveStruct prog (prog.structs.length + 1) [] started sd.name
           declared := (sd, ms) :: declared
       for (sd, ms) in declared.reverse do
-        missing := missing ++ (← checkStruct prog strict sd ms)
+        missing := missing ++ (← checkStruct prog strict sd ms resolved)
       pure missing) := rfl
 
 /-- Elaboration keeps a member's name. -/

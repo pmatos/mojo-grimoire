@@ -114,7 +114,8 @@ error when the receiver type, field or method is unavailable. -/
 theorem methodSig_eq (p : Program) (t : Ty) (m : Name) (n : Nat) :
     methodSig (elabProgram p) t m n = methodSig p t m n := by
   cases t with
-  | int | bool | str | noneType | unknown | array _ _ | list _ => rfl
+  | int | bool | str | noneType | unknown | array _ _ => rfl
+  | list u => simp only [methodSig, copyingOf_eq]
   | struct s =>
     simp only [methodSig, findStruct_eq]
     cases findStruct p s with
@@ -387,19 +388,30 @@ theorem resolveReached_eq (p : Program) (started : List Name) (o : Option Name) 
     simp only [resolveReached, resolveStruct_eq]
     simp only [elabProgram, List.length_map]
 
+/-- Checking the conformances of the structs a signature names gives the
+same verdict under elaboration. -/
+theorem resolveConformances_eq (p : Program) (ss : List Name) :
+    resolveConformances (elabProgram p) ss = resolveConformances p ss := by
+  induction ss with
+  | nil => rfl
+  | cons s ss ih =>
+    simp only [resolveConformances, findStruct_eq, ih]
+    cases findStruct p s <;> rfl
+
 /-- Resolving the structs that a list of parameters reaches gives the same
 verdict and the same resolved structs under elaboration. -/
 theorem resolveParams_eq (p : Program) (who : Name) (seen started : List Name) (qs : List Param) :
     resolveParams (elabProgram p) who seen started qs = resolveParams p who seen started qs := by
   induction qs generalizing seen started with
   | nil => rfl
-  | cons q qs ih => simp only [resolveParams, validTy_eq, typeError_eq, resolveReached_eq, ih]
+  | cons q qs ih =>
+    simp only [resolveParams, validTy_eq, typeError_eq, resolveConformances_eq, resolveReached_eq, ih]
 
 /-- A free function's signature resolves the same structs under elaboration. -/
 theorem resolveSignature_eq (p : Program) (started : List Name) (fd : FunDecl) :
     resolveSignature (elabProgram p) started (elabFun p fd) = resolveSignature p started fd := by
   simp only [resolveSignature, elabFun, resolveParams_eq, validTy_eq, typeError_eq,
-    resolveReached_eq]
+    resolveConformances_eq, resolveReached_eq]
 
 end DeclPreservation
 

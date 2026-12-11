@@ -108,7 +108,7 @@ end
 theorem folds_elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
     (body : List Stmt) (entry : List Place) :
     blockFolds (elabBody prog sl env params body entry) = blockFolds body := by
-  simp [elabBody, folds_append, folds_drops, folds_elabBlockLive]
+  simp [elabBody_live, folds_append, folds_drops, folds_elabBlockLive]
 
 theorem folds_tempDecls (ds : List (Nat × Ty)) : blockFolds (tempDecls ds) = false := by
   induction ds with
@@ -203,7 +203,7 @@ theorem folds_readBlock (xs : Reads) (ops : List Place) (b : List Stmt) :
       simp [blockFolds, folds_readBlock xs ops rest]
     | none =>
       simp only [readBlock, h]
-      simp [blockFolds, folds_readStmt xs s, folds_readBlock xs (xs.resolve (stmtOps xs.refFns s)) rest]
+      simp [blockFolds, folds_readStmt xs s, folds_readBlock (xs.bind s) (xs.resolve (stmtOps xs.refFns s)) rest]
 termination_by structural b
 end
 

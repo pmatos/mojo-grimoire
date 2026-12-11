@@ -41,7 +41,7 @@ MojoGrimoire.Check.RootCleanup.filter_none 2151844370212917330
 
 MojoGrimoire.Check.RootCleanup.clear_all 13071125685703230658
 
-MojoGrimoire.Check.RootCleanup.drop_readable 3977733628772588671
+MojoGrimoire.Check.RootCleanup.drop_readable 7275387612667397024
 
 MojoGrimoire.Check.RootCleanup.whole_read_iff 7985683678743290891
 

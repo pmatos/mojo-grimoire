@@ -17,7 +17,7 @@ Acceptance of a program supplies the missing-return reports from the type phase 
 :::
 
 :::readable MojoGrimoire.Soundness.funStart
-In its ordinary pass, validation starts the body of a function with its parameters as its only locals, each held as its convention says, with reachable control flow and the lifetime obligations that apply at the end of a variable's lifetime.
+In its ordinary pass, validation starts the body of a function with its parameters as its only locals, each held as its convention says, with reachable control flow, the lifetime obligations that apply at the end of a variable's lifetime, and the structs that the program's declarations resolve in their order.
 :::
 
 :::readable MojoGrimoire.Soundness.accepted_params_distinct
@@ -41,27 +41,27 @@ The type phase checks the body of every declared function and reports its missin
 :::
 
 ```pins
-MojoGrimoire.Soundness.accepted_phases 12705420851103616722
+MojoGrimoire.Soundness.accepted_phases 16136698791842712591
 
-MojoGrimoire.Soundness.funStart 11314654662710148530
+MojoGrimoire.Soundness.funStart 4150090202051862781
 
 MojoGrimoire.Soundness.accepted_params_distinct 6961534818665768598
 
-MojoGrimoire.Soundness.checkFun_block 12222599897277371087
+MojoGrimoire.Soundness.checkFun_block 12748539274638264462
 
-MojoGrimoire.Soundness.accepted_fun_flow 8790866779619892582
+MojoGrimoire.Soundness.accepted_fun_flow 8075931764978663909
 
 MojoGrimoire.Soundness.accepted_main 18226230987315407491
 
-MojoGrimoire.Soundness.accepted_fun_block 13661539123596375386
+MojoGrimoire.Soundness.accepted_fun_block 6659253271750797965
 
 MojoGrimoire.Soundness.forIn_yields 11772930289209094070
 
 MojoGrimoire.Soundness.located_ok 4933305447829888195
 
-MojoGrimoire.Soundness.checkTypes_fun 11341995089790284678
+MojoGrimoire.Soundness.checkTypes_fun 583677023425866217
 
-MojoGrimoire.Soundness.accepted_fun_ends 10381293308549926386
+MojoGrimoire.Soundness.accepted_fun_ends 16867309152163910751
 
 MojoGrimoire.Soundness.accepted_main_params 255468418511041007
 ```

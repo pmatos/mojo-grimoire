@@ -1,0 +1,86 @@
+import VersoManual
+import MojoGrimoire.Elab.Assign
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders `MojoGrimoire.Elab.Assign`
+(ADR-2026-11-15-2030). Each block explains declarations of that module and
+pins their fingerprint; the build fails when the Lean changes under it.
+-/
+
+#doc (Manual) "Assignments: readable blocks" =>
+
+:::moduleDocs
+:::
+
+An assignment evaluates the indices of its target, then its value, and
+stores the value; the drops that end a statement follow it.
+
+:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topReads MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.elabAssign
+*Definition: assignments.* In $`p = e`, the indices of $`p` are evaluated
+before $`e`, and a value whose last use is one of them dies there, before
+the value. The values that the operation at
+the top of $`e` last uses die with the statement's other values, in the
+order of the owned slots, but the ones a reference it returns may point
+into, which the store reads: they die after the others, with the slots
+that hold them (`keptSlots`, `dropsAfter`). A part that a dying slot
+holds dies with it, whichever group it is in. When that operation reads the old value of
+$`p` too, where it is, Mojo destroys it with them, not after them. It reads where they are the operands of an operator but `and` and
+`or`, and those that a call or a method call takes by reference, the
+receiver among them (`topOperands`); one it copies into a `var`
+parameter dies once the operands are read, as before:
+
+- the old value of a whole slot or of an assigned field, one of those
+  operands or a place that one of them, a reference bound with `ref` or a
+  call that returns a reference, may point into (`topReads`), not only
+  read in an index, dies in the place of its slot among them, whether the
+  statement destroys it or the operation does once done, and the new
+  value, when it is not live after the statement, dies after them all, as
+  does a variable that holds the assigned field and is not live after the
+  statement, whole: its other parts stay live while the value is
+  evaluated, even a parameter's. A variable that dies before the store,
+  or that holds a slot a reference the operation returns may point into,
+  dies where the other rules put it;
+- the old value of another field, one of those operands (`topPlaces`),
+  dies in the place of that field's slot, right after its variable, or
+  first when the function does not own the variable, as `self` in
+  `__init__`;
+- the old value of an element of a list, or of what a reference bound with
+  `ref` points to, which those operands, not their indices, or the
+  references they return use (`topDirect`), dies when the new value is
+  stored, after them all.
+
+Those that die before the old value die once the value is read, before it
+is stored (`beforeStore`), but those that a reference the operation
+returns may point into, which the store reads through it; the store destroys the old value, unless the
+operation did; the rest die after the statement. When the operation does
+not read the old value, or only a nested one does, the values die after
+the statement, as before. While the store writes a proper part, the
+variable and the parts above it stay live, so the part's new value dies
+where its variable does.
+:::
+
+```pins
+MojoGrimoire.Elab.topOperands 1390056984433688101
+
+MojoGrimoire.Elab.topDirect 12294493482128741904
+
+MojoGrimoire.Elab.topPlaces 4280974565465525942
+
+MojoGrimoire.Elab.topReads 13214528876908946725
+
+MojoGrimoire.Elab.topDrops 4851830574869415382
+
+MojoGrimoire.Elab.storeSplit 2017024249113179692
+
+MojoGrimoire.Elab.beforeStore 12025026276773327148
+
+MojoGrimoire.Elab.keptSlots 5228817198067561161
+
+MojoGrimoire.Elab.dropsAfter 10868992731084789109
+
+MojoGrimoire.Elab.elabAssign 9708105180083032806
+```

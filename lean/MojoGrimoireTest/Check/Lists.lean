@@ -20,7 +20,7 @@ private def newRes (n : Int) : Expr := .call "Res" [.int n]
 /-- `@fieldwise_init struct Res: var id: Int; def __deinit__(deinit self): print(self.id)` -/
 private def resDecl : StructDecl :=
   ⟨"Res", [("id", .int)], .none, true, none,
-    some [.print [.place (.field (v "self") "id")]], [], [], false⟩
+    some [.print [.place (.field (v "self") "id")]], [], [], false, []⟩
 
 private def lib : List FunDecl :=
   [⟨"show", [⟨.read, "r", res⟩], .noneType, [], none⟩,
@@ -114,11 +114,12 @@ private def ress : Stmt := .decl "rs" (.list res) (some (.list (.list res) [newR
 #guard verdict (prog [ress, .expr (.call "swapRes" [.place (at_ "rs" 0), .place (at_ "rs" 1)])]) ==
   some (.argumentExclusivity (at_ "rs" 0))
 
--- `xs.insert(0, 1)` is a method of a list (#427); `swap_elements` is not
--- modelled yet.
+-- `xs.insert(0, 1)` and `xs.swap_elements(0, 1)` are methods of a list
+-- (#427, #910); `extend` is not modelled yet (#907).
 #guard verdict (prog [ints, .expr (.method (v "xs") "insert" [.int 0, .int 1])]) == none
-#guard verdict (prog [ints, .expr (.method (v "xs") "swap_elements" [.int 0, .int 1])]) ==
-  some (.unknownAttribute "List" "swap_elements")
+#guard verdict (prog [ints, .expr (.method (v "xs") "swap_elements" [.int 0, .int 1])]) == none
+#guard verdict (prog [ints, .expr (.method (v "xs") "extend" [.place (v "xs")])]) ==
+  some (.unknownAttribute "List" "extend")
 
 -- `var n = 1; n[0]`: an `Int` is its own one element (#127), and its index
 -- is checked as an array's is.

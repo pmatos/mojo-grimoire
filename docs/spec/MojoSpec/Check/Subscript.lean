@@ -77,9 +77,9 @@ Validation's state is left as it was.
 ```pins
 MojoGrimoire.Check.valueSubscript 12469105936927497755
 
-MojoGrimoire.Check.rejectSetterOnly 16064886053948490771
+MojoGrimoire.Check.rejectSetterOnly 11394046700030016618
 
 MojoGrimoire.Check.assignGetter 13529389863745157033
 
-MojoGrimoire.Check.checkSetter 9926912547772082342
+MojoGrimoire.Check.checkSetter 4771595427336801681
 ```

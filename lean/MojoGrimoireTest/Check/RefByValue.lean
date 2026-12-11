@@ -22,22 +22,22 @@ private def v (x : Name) : Place := .var x
 
 /-- `@fieldwise_init struct R(TrivialRegisterPassable): var x: Int` -/
 private def trivial : StructDecl :=
-  ⟨"R", [("x", .int)], .implicit, true, none, none, [], [], true⟩
+  ⟨"R", [("x", .int)], .implicit, true, none, none, [], [], true, []⟩
 
 /-- `@fieldwise_init struct Q(TrivialRegisterPassable): var r: R` -/
 private def nested : StructDecl :=
-  ⟨"Q", [("r", .struct "R")], .implicit, true, none, none, [], [], true⟩
+  ⟨"Q", [("r", .struct "R")], .implicit, true, none, none, [], [], true, []⟩
 
 /-- `@fieldwise_init struct P(Copyable): var y: Int` -/
 private def plain : StructDecl :=
-  ⟨"P", [("y", .int)], .explicit, true, none, none, [], [], false⟩
+  ⟨"P", [("y", .int)], .explicit, true, none, none, [], [], false, []⟩
 
 /-- `@fieldwise_init struct R(TrivialRegisterPassable): var x: Int; def show(self):
 ref c = self; print(c.x)` -/
 private def readSelf : StructDecl :=
   ⟨"R", [("x", .int)], .implicit, true, none, none,
     [⟨"show", [⟨.read, "self", .struct "R"⟩], .noneType,
-      [.refDecl "c" (.place (v "self")), .print [.place (.field (v "c") "x")]], none⟩], [], true⟩
+      [.refDecl "c" (.place (v "self")), .print [.place (.field (v "c") "x")]], none⟩], [], true, []⟩
 
 /-- The program of the structs `ss` and the functions `fs`, with a `main`
 that takes nothing and returns nothing. -/
@@ -77,7 +77,7 @@ private def verdict (ss : List StructDecl) (fs : List FunDecl) : Option CheckErr
 -- `def show(self): ref c = self.x; print(c)`: a field of a `read self`.
 #guard verdict [⟨"R", [("x", .int)], .implicit, true, none, none,
   [⟨"show", [⟨.read, "self", .struct "R"⟩], .noneType,
-    [.refDecl "c" (.place (.field (v "self") "x")), .print [.place (v "c")]], none⟩], [], true⟩] [] ==
+    [.refDecl "c" (.place (.field (v "self") "x")), .print [.place (v "c")]], none⟩], [], true, []⟩] [] ==
   some (.escapingReference "show")
 
 -- `def show(p: P): ref c = p.y; print(c)`: `P` is used by location, so `p.y` is a place.

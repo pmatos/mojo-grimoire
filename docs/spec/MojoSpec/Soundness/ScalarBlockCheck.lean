@@ -17,19 +17,19 @@ A valid sequence determines its runtime frame and the assignments it may make to
 :::
 
 :::readable MojoGrimoire.Soundness.checkedStmtRun MojoGrimoire.Soundness.checkedBlockRun MojoGrimoire.Soundness.checkedScopeRun
-In a program of the fragment of struct parameters, in a function whose parameters its arguments may be passed to, with no origin, a result `None`, `Int` or `Bool`, and given list variables, reference names and struct parameters, from a scope of the function, each statement of the fragment, a list declaration, a `ref` binding, an expression statement and a `return` included, supplies the validation state for the remainder of its sequence, in either phase of validation, whether or not it is reachable. The remainder is reachable exactly when the sequence before it can finish normally. Leaving a nested scope discards its local declarations while retaining assignments to outer cells. A loop body may begin in different states on its first and later iterations.
+In a program of the fragment of struct parameters, in a function whose parameters its arguments may be passed to, with no origin, a result `None`, `Int` or `Bool`, and given list variables, reference names and struct parameters, from a scope of the function, each statement of the fragment, a list declaration, a `ref` binding, a write through a reference, an expression statement and a `return` included, supplies the validation state for the remainder of its sequence, in either phase of validation, whether or not it is reachable. The remainder is reachable exactly when the sequence before it can finish normally. Leaving a nested scope discards its local declarations while retaining assignments to outer cells. A loop body may begin in different states on its first and later iterations.
 :::
 
 ```pins
-MojoGrimoire.Soundness.CheckedScalarBlock 2388704119561319722
+MojoGrimoire.Soundness.CheckedScalarBlock 18122250444553163025
 
-MojoGrimoire.Soundness.keptBranch 11984871634091214127
+MojoGrimoire.Soundness.keptBranch 3676621129857176944
 
 MojoGrimoire.Soundness.branchOneDead 1626896682587561707
 
 MojoGrimoire.Soundness.branchOtherDead 14410219363305732167
 
-MojoGrimoire.Soundness.CheckedScalarStmt.events 17280082373216096269
+MojoGrimoire.Soundness.CheckedScalarStmt.events 294248992767427056
 
 MojoGrimoire.Soundness.checkedBranchStmt 1337405498954663331
 

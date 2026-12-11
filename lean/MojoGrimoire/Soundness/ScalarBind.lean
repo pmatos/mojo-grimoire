@@ -6,7 +6,7 @@ arguments of a call. A `read` or a `var` parameter gets a new cell of its
 own, past every cell of the caller, holding the value passed; a `mut`
 parameter gets the caller's own cell, which holds a scalar of its type,
 and a `read` struct parameter the cell of the temporary passed to it.
-When the call passes distinct variables to its `mut` parameters, the
+When the cells the call passes to its `mut` parameters are distinct, the
 cells of two parameters overlap, as the body's frame states it, only when
 both are `read`.
 -/

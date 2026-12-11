@@ -17,24 +17,32 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core
 
 /-- A function as declared: the struct whose member it is, if any, the line
-of its `def` and the function. A second `__init__` or `__deinit__` of a
-struct replaces the first in the program, but each keeps its declaration
-here, for the check of overloads (`MojoGrimoire.Parse.Subset`). -/
+of its `def`, the function, and whether it declares `raises`, which the
+program of the core calculus does not record. A second `__init__` or
+`__deinit__` of a struct replaces the first in the program, but each keeps
+its declaration here, for the check of overloads and of the calls that may
+raise (`MojoGrimoire.Parse.Subset`). -/
 structure Declared where
   owner : Option Name
   line : Nat
   decl : FunDecl
+  raises : Bool
 
 /-- The parser's state: the tokens left to read; the lines where the
 statements of the function being read start, last first; each function
-read so far, with those lines in order, last first; and each function
-declared so far, last first. The check of the constructs outside the
-subset reports a line from them (`MojoGrimoire.Parse.Subset`). -/
+read so far, as declared, with those lines in order, last first; and each
+function declared so far, last first. The check of the constructs outside
+the subset reports a line from them (`MojoGrimoire.Parse.Subset`). It also
+holds the indentation of the block being read, `block`; the context of a
+`;` that starts a line, `ctx`, the indentation of the innermost `if`,
+`def` or `struct` around it, past which the `;` must stand (#906). -/
 structure PState where
   toks : List Token
   lines : List Nat
-  bodies : List (FunDecl × List Nat)
+  bodies : List (Declared × List Nat)
   declared : List Declared := []
+  block : Nat := 0
+  ctx : Nat := 0
 
 /-- The parser's monad: its state, and failure with a syntax error. -/
 abbrev P := StateT PState (Except SyntaxError)
@@ -44,6 +52,28 @@ def peek : P (Option Tok) := do pure ((← get).toks.head?.map (·.tok))
 
 /-- The token after the next one, if any. -/
 def peek2 : P (Option Tok) := do pure ((← get).toks.drop 1 |>.head? |>.map (·.tok))
+
+/-- The token after the next two, if any. -/
+def peek3 : P (Option Tok) := do pure ((← get).toks.drop 2 |>.head? |>.map (·.tok))
+
+/-- Runs `p` with the indentation of the block being read set to `col`, and
+then restores it. -/
+def withBlock {α : Type} (col : Nat) (p : P α) : P α := do
+  let old := (← get).block
+  modify fun s => { s with block := col }
+  let r ← p
+  modify fun s => { s with block := old }
+  pure r
+
+/-- Runs `p` with the context of a `;` that starts a line set to the
+indentation of the block being read, where the `if`, `def` or `struct`
+that `p` reads stands, and then restores it. -/
+def withCtx {α : Type} (p : P α) : P α := do
+  let old := (← get).ctx
+  modify fun s => { s with ctx := s.block }
+  let r ← p
+  modify fun s => { s with ctx := old }
+  pure r
 
 /-- The line of the next token. -/
 def curLine : P Nat := do pure ((← get).toks.head?.map (·.line) |>.getD 0)
@@ -93,5 +123,18 @@ def expectNewline : P Unit := do
 def skipNewlines : Nat → P Unit
   | 0 => pure ()
   | fuel + 1 => do if (← peek) == some .newline then let _ ← next; skipNewlines fuel
+
+/-- Reads the end of a line and a `;` that starts the next one, past the
+context `ctx`, if both are next, and says whether they were: the `;`
+continues the simple statements of the line before (#906). -/
+def acceptLineSemi : P Bool := do
+  match ← peek, ← peek2 with
+  | some .newline, some (.lineSemi c) =>
+    if c > (← get).ctx then
+      let _ ← next
+      let _ ← next
+      pure true
+    else pure false
+  | _, _ => pure false
 
 end MojoGrimoire.Parse

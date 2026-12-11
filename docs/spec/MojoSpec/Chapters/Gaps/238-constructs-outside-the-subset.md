@@ -24,13 +24,25 @@ def main():
   ([#418](https://github.com/pmatos/mojo-grimoire/issues/418)).
 - Overloads of `print`, `len` or `range`, of an initializer, or of a
   method that an operator, a subscript, a test, a call of a value or a
-  copy calls, and overloads that a call names ambiguously, which Mojo
-  rejects as "ambiguous call to 'f'", also when an argument has an error
-  of its own, which the compiler reports first
-  ([#417](https://github.com/pmatos/mojo-grimoire/issues/417),
-  [#761](https://github.com/pmatos/mojo-grimoire/issues/761)). Overloads
+  copy calls
+  ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)). Overloads
   of a free function, and of a method called by its name, are not
-  outside the subset. Nor is one `__init__` of a `@fieldwise_init` struct
+  outside the subset, and a call of one that two declarations fit
+  equally well is rejected as ambiguous
+  ([#761](https://github.com/pmatos/mojo-grimoire/issues/761)). Nor is one `__init__` of a `@fieldwise_init` struct
   beside the initializer it synthesizes: the `__init__` the program
   declares stands alone, so a construction that only the synthesized
   one fits is rejected, where the compiler runs it.
+- A use of a member of `List` whose types the specification does not
+  define yet, such as `xs.index(2)`, `xs.try_index(2)`, `xs.__iter__()`,
+  `xs.write_to(w)`, `xs.unsafe_ptr()`, an explicit `xs.__init__()`, or a
+  private member such as `xs._len` or `xs._realloc(10)`
+  ([#975](https://github.com/pmatos/mojo-grimoire/issues/975)). A slice,
+  `xs[0:2]`, and a keyword argument are syntax errors
+  ([#352](https://github.com/pmatos/mojo-grimoire/issues/352)).
+- A call of a function that declares `raises` in a function that does not,
+  such as `print(boom(1))` in a `def main()`, which Mojo rejects as
+  "cannot call function that may raise in a context that cannot raise",
+  also when the call is one that an operator, a subscript, a test or a
+  construction makes
+  ([#974](https://github.com/pmatos/mojo-grimoire/issues/974)).

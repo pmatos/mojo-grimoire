@@ -60,7 +60,7 @@ theorem tracks_passPlace (p : Program) {s lowered : State} (same : Same s lowere
     simp only [passPlace]
     refine read.bind fun u u' _ _ eq same1 _ _ => ?_
     subst eq
-    exact (tracks_expectArg same1 fit t u).bind fun _ _ _ _ _ same2 _ _ => tracks_requireMutable same2 h fit
+    exact (tracks_requireMutable same1 h fit).bind fun _ _ _ _ _ same2 _ _ => tracks_expectArg same2 fit t u
   | owned | deinit =>
     simp only [passPlace,copyPlace]
     have copy : Tracks (Eq : Ty → Ty → Prop) (do let u ← readPlace p q; requireImplicitCopy p u; Pure.pure u)

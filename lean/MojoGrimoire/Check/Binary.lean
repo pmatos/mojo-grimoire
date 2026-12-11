@@ -186,6 +186,78 @@ def initializerLit : Expr → Bool
   | .list _ es => es.all initializerLit
   | e => intLiteral e
 
+/-- Whether the literal `e`, of type `t`, initializes a `Bool` from its
+elements: its own literals, nested to the depth of `t`'s arrays, hold at
+the bottom only values of type `Bool`, as `[b]`, `[a[0]]` and `[x == 1]`,
+or only integer literals, as `[1, 2]` and `[[1], [2]]`. `Bool` has no
+initializer that takes them, `noMatchingInit` (#883). An element of
+another type is a type mismatch instead: an `Int` that is no literal, a
+list, a struct, or an array, as `[a]` with `a = [True]`, whose own
+elements are no literal's. -/
+def initializesBool : Ty → Expr → Bool
+  | .array u _, .list _ es => es.all (initializesBool u)
+  | .bool, _ => true
+  | .int, e => intLiteral e
+  | _, _ => false
+
+/-- Whether a literal passed to `callee`'s parameter of type `t` in a call
+of fit `fit` may be taken as the argument list of `Bool`'s initializers:
+a `Bool` parameter of a function, a method or an initializer, but not an
+element of an array literal with no written type (`literalCallee`), whose
+elements are unified with its first one, nor an index. -/
+def boolInitSite (fit : Fit) (callee : Name) (t : Ty) : Bool :=
+  t == .bool && callee != literalCallee && !(fit matches .overload _)
+
+/-- Whether a literal of elements `es` and type `u`, passed to `callee`'s
+parameter of type `t` in a call of fit `fit`, is taken as the argument
+list of `Bool`'s initializers: at such a site (`boolInitSite`), one whose
+elements initialize a `Bool` (`initializesBool`). -/
+def literalInit (fit : Fit) (callee : Name) (t : Ty) (es : List Expr) (u : Ty) : Bool :=
+  boolInitSite fit callee t && u != .bool && initializesBool u (.list .unknown es)
+
+/-- Rejects unless the literal of elements `es`, whose elements give it the
+type `u`, fits `callee`'s parameter of type `t`, in a call of fit `fit`
+(`expectArg`). One that initializes a `Bool` (`literalInit`) fits no
+initializer of it, `noMatchingInit`, which comes as an implicit copy does,
+after the misfits of every argument (`copyTier`), so only while copies are
+checked. -/
+def expectLiteralArg (fit : Fit) (callee : Name) (t : Ty) (es : List Expr) (u : Ty) :
+    CheckM Unit := do
+  if literalInit fit callee t es u then
+    if (← get).copyChecks then throw (CheckError.noMatchingInit .bool)
+  else expectArg fit t u
+
+/-- A literal passed to a parameter of a type other than `Bool` fits it
+as any argument does. -/
+theorem expectLiteralArg_notBool (fit : Fit) (callee : Name) {t : Ty} (ht : t ≠ .bool)
+    (es : List Expr) (u : Ty) : expectLiteralArg fit callee t es u = expectArg fit t u := by
+  have h : (t == .bool) = false := by simpa using ht
+  simp [expectLiteralArg, literalInit, boolInitSite, h]
+
+/-- The misfit of a literal of elements `es` that holds an empty literal,
+so has no type of its own, passed to `callee`'s parameter of type `t`, no
+list nor array. One passed to a `Bool` that starts with an integer literal
+and holds only integer literals and literals (`initializerLit`) is the
+argument list of `Bool`'s initializers, which none matches,
+`noMatchingInit`, as `[1, []]` and `[1, [1], []]`; any other is a type
+mismatch, as `[[], 1]` and `[True, []]`. -/
+def emptyMisfit (fit : Fit) (callee : Name) (t : Ty) : List Expr → CheckError
+  | e :: es =>
+    if boolInitSite fit callee t && intLiteral e && es.all initializerLit then
+      .noMatchingInit .bool
+    else fit.misfit (.typeMismatch t .unknown)
+  | [] => fit.misfit (.typeMismatch t .unknown)
+
+/-- Rejects a literal that holds an empty list and has no written type,
+passed for a parameter of type `t`, once `typing` types its elements
+(`emptyMisfit`). A literal that initializes a `Bool` steps aside while
+copies are off, as in `expectLiteralArg`, so that a later misfit comes
+first: `g([[1, []], [x]])` is a type mismatch. -/
+def rejectEmpty (fit : Fit) (callee : Name) (t : Ty) (es : List Expr) (typing : CheckM Unit) :
+    CheckM Ty := do
+  let err := emptyMisfit fit callee t es
+  if err == .noMatchingInit .bool && !(← get).copyChecks then pure t else rejectAfter typing err
+
 /-- The misfit of the comparison `op` of `a`, a `Bool`, with `b`, a literal,
 found before its elements are built, once their own expressions are
 typed. A literal whose first element is an `Int`, a list, an array, a
@@ -255,7 +327,7 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
     let same := sameTest prog op a b ta
     let late := copiedLate prog same ta || logic && ta matches .list _
     let copied ← if logic then copiedValue prog a else pure false
-    if same then if let some err := structMisfit prog ta "__bool__" then throw err
+    if same then if let some err := structMisfit prog (← get).resolved ta "__bool__" then throw err
     if copied && !late then requireImplicitCopy prog ta
     leftTest prog op a ta same s sa
     let ka ← mark

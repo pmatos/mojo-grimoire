@@ -1,0 +1,147 @@
+import MojoGrimoire.Check.Ownership
+import MojoGrimoire.Elab.InPlace
+import MojoGrimoire.Elab.Operations
+import MojoGrimoire.Elab.Parts
+import MojoGrimoire.Elab.Return
+import MojoGrimoire.Elab.Temps
+
+/-!
+The elaboration of an assignment, for `MojoGrimoire.Elab.Elaborate`, and
+the drops that end a statement. The indices of the target are evaluated
+first; the old value dies with the values the value last uses, before or
+at the store (`storeSplit`, #252); a slot that a reference the value
+returns may point into dies after the statement's other values (#422).
+-/
+
+namespace MojoGrimoire.Elab
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- The operands that the operation at the top of `e` reads where they are:
+those of a call or a method call that it takes by reference, the receiver
+among them, and those of an operator but `and` and `or`. -/
+def topOperands (ctx : Ctx) (e : Expr) : List Expr :=
+  match e with
+  | .call f args => refOperands args (callModes ctx.prog f)
+  | .method p m args =>
+    let ms := methodModes ctx.prog ctx.env p m args.length
+    refOperands (.place p :: args) (ms.1 :: ms.2)
+  | .binary op a b => if op == BinOp.and || op == BinOp.or then [] else [a, b]
+  | .unary _ a => [a]
+  | .copy p => [.place p]
+  | _ => []
+
+/-- The slots the top operation of `e` reads where they are (`topOperands`),
+including what the references its other operands return point into. -/
+def topDirect (ctx : Ctx) (e : Expr) : List Place :=
+  (topOperands ctx e).foldl (fun acc o => union acc (match o with
+    | .place q => ctx.sl.of q
+    | o => locSlots ctx.prog ctx.sl ctx.env o)) []
+
+/-- The places among the top operands of `e`. -/
+def topPlaces (ctx : Ctx) (e : Expr) : List Place :=
+  (topOperands ctx e).filterMap fun
+    | .place q => some q
+    | _ => none
+
+/-- The places that the top operands of `e` read where they are, each
+reference among them, a variable bound with `ref` or a call that returns a
+reference, replaced by the places it may point into (`refPlaces`). -/
+def topReads (ctx : Ctx) (e : Expr) : List Place :=
+  (topOperands ctx e).foldl (fun acc o => union acc (refPlaces ctx.prog ctx.sl ctx.env o)) []
+
+/-- The places that the operation at the top of the elaborated `e`
+destroys once it is done. -/
+def topDrops : Expr → List Place
+  | .withDrops _ _ early post => early ++ post
+  | _ => []
+
+/-- The slots of `d` that die before the store, in the order of `owned`,
+when the top operation of `e` reads the old value of `p` where it is
+(#252), directly or, for a slot, through a reference (#453); `none`
+otherwise. An old whole slot or field dies in its place, and an element's
+or a reference's old value dies at the store, after the rest. -/
+def storeSplit (ctx : Ctx) (p : Place) (e e' : Expr) (d : List Place) : Option (List Place) :=
+  let before (x : Place) :=
+    if ctx.owned.contains x then d.filter (ctx.owned.takeWhile (· != x)).contains else []
+  if ctx.sl.isSlot p then
+    if !(topReads ctx e).any (overlaps p) then none
+    else if d.contains p then some (before p)
+    else if (topDrops e').contains p then some d
+    else none
+  else if (ctx.sl.aliases.lookup (splitPlace p).1).isNone && !splitPlace.indexed p then
+    let h : Place := .var (splitPlace p).1
+    if (topPlaces ctx e).any (overlaps p) then some (before h) else none
+  else if (ctx.sl.of p).any (topDirect ctx e).contains then some d
+  else none
+
+/-- The value of an assignment, which destroys `ds` once it is read. -/
+def beforeStore (e : Expr) : List Place → Expr
+  | [] => e
+  | ds => .withDrops (.withDrops e [] [] []) (outerOnly ds) [] []
+
+/-- The owned slots that a reference that the operation at the top of `e`,
+a call or a method call, returns may point into (`locSlots`), in the order
+of `owned`. A `var` declaration that copies the reference's value, and an
+assignment that stores it, read the reference at the statement, so these
+slots die after the statement's other values (#422). A `ref` binding and
+an expression statement only locate a returned reference, and `_ = e`
+discards it, so they keep no slot (#523, #250). -/
+def keptSlots (ctx : Ctx) : Expr → List Place
+  | e@(.call ..) | e@(.method ..) =>
+    ctx.owned.filter (locSlots ctx.prog ctx.sl ctx.env e).contains
+  | _ => []
+
+/-- The statements that drop the slots `d` that die at a statement, given
+the slots `kept` that a reference its operation returns keeps until the
+statement reads it: the others die first, then those and the slots that
+hold one of them, both in the order of `owned` (#407, #422). A part that
+a dying slot holds dies with it, whichever of the two it falls in (#396). -/
+def dropsAfter (ctx : Ctx) (kept d : List Place) (ifPresent : Place → Bool := fun _ => false) :
+    List Stmt :=
+  if kept.isEmpty then drops ctx.owned d ifPresent
+  else
+    let d := outerOnly (ctx.owned.filter d.contains)
+    let holds (q : Place) := kept.any fun k => k == q || belowPlace q k
+    drops ctx.owned (d.filter fun q => !holds q) ifPresent ++
+      drops ctx.owned (d.filter holds) ifPresent
+
+/-- The elaboration of the assignment `p = e`, given the slots live after
+it. The indices of `p` are evaluated first, and a slot whose last use is
+one of them dies there (#306). The old value dies with the values `e` last
+uses, before or at the store, unless it dies at the top of `e` too
+(`storeSplit`); a whole slot's new value that is not live after the
+statement dies last, with the assigned parts it holds (#252), and so does
+a variable that holds an assigned part and is not live after it, with its
+parts, unless it dies before the store or holds a slot that a reference
+`e` returns keeps, which `dropsAfter` orders (#453). The other parts of
+such a variable stay live while `e` is evaluated, so that it dies whole,
+even when they are a parameter's (#453). -/
+def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List Stmt :=
+  let sl := ctx.sl
+  let target := if sl.isSlot p then sl.above p else sl.of p
+  let x := (splitPlace p).1
+  let held := if target.isEmpty || after.any (fun r => (splitPlace r).1 == x) then [] else
+    (sl.partsUnder x).filter fun r => r != p && !belowPlace p r
+  let live := union (union (diff after (if sl.isSlot p then sl.defines p else [])) target) held
+  let late := match p with | .index q _ => placeTyOf ctx.prog ctx.env q == some .int | _ => false
+  let (q, pending) := elabPlace ctx p (union after (uses sl e)) late
+  let e' := elabExpr ctx true e live
+  let gone := e'.dropped ++ consumedIn ctx e ++ consumedIndex ctx p ++ placeDrops q
+  let out := buildInPlace ctx q e e'.out
+  let dead := union (diff (dying sl (.assign p e) gone after)
+    (retained sl ctx.mustWrite after (.assign p e))) pending
+  let d := ctx.owned.filter (diff e'.uses (union (moves sl e) (union gone live))).contains
+  let guarded := (union pending (partlyMoved ctx (.assign p e))).contains
+  match (storeSplit ctx p e e'.out d).map (diff · (locSlots ctx.prog sl ctx.env e)) with
+  | none => .assign q out :: dropsAfter ctx (keptSlots ctx e) dead guarded
+  | some pre =>
+    let kept := keptSlots ctx e
+    let holders := (outerOnly dead).filter fun r =>
+      r != p && underAny [r] p && !underAny pre r && !kept.any fun k => k == r || belowPlace r k
+    .assign q (beforeStore out pre) ::
+      (dropsAfter ctx kept (dead.filter fun r => !underAny (p :: pre ++ holders) r) guarded ++
+        drops ctx.owned ((outerOnly dead).filter fun r => r == p || holders.contains r)
+          fun r => r != p && guarded r)
+
+end MojoGrimoire.Elab

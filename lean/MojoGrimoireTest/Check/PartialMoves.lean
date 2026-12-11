@@ -28,17 +28,17 @@ private def newPair (a b : Int) : Expr := .call "Pair" [newRes a, newRes b]
 /-- `@fieldwise_init struct Res: var id: Int; def __deinit__(deinit self): print("drop", self.id)` -/
 private def resDecl : StructDecl :=
   ⟨"Res", [("id", .int)], .none, true, none,
-    some [.print [.str "drop", .place (fld "self" "id")]], [], [], false⟩
+    some [.print [.str "drop", .place (fld "self" "id")]], [], [], false, []⟩
 
 /-- `@fieldwise_init struct Pair: var a: Res; var b: Res` -/
-private def pairDecl : StructDecl := ⟨"Pair", [("a", res), ("b", res)], .none, true, none, none, [], [], false⟩
+private def pairDecl : StructDecl := ⟨"Pair", [("a", res), ("b", res)], .none, true, none, none, [], [], false, []⟩
 
 /-- `@fieldwise_init struct Box: var p: Pair; var n: Int` -/
 private def boxDecl : StructDecl :=
-  ⟨"Box", [("p", pair), ("n", .int)], .none, true, none, none, [], [], false⟩
+  ⟨"Box", [("p", pair), ("n", .int)], .none, true, none, none, [], [], false, []⟩
 
 /-- `@fieldwise_init struct Pt(Copyable): var x: Int; var y: Int` -/
-private def ptDecl : StructDecl := ⟨"Pt", [("x", .int), ("y", .int)], .explicit, true, none, none, [], [], false⟩
+private def ptDecl : StructDecl := ⟨"Pt", [("x", .int), ("y", .int)], .explicit, true, none, none, [], [], false, []⟩
 
 /-- `def consume(var r: Res): print(r.id)` -/
 private def consume : FunDecl := ⟨"consume", [⟨.owned, "r", res⟩], .noneType,
@@ -154,26 +154,26 @@ private def moveOut (p : Place) : Stmt := .expr (.call "consume" [.transfer p])
     [.assign (fld "self" "a") (newRes 1), .assign (fld "self" "b") (newRes 2),
      .decl "r" res (some (.transfer (fld "self" "a"))),
      .expr (.call "show" [.place (fld "self" "b")]),
-     .assign (fld "self" "a") (.transfer (v "r"))], none⟩, none, [], [], false⟩]) == none
+     .assign (fld "self" "a") (.transfer (v "r"))], none⟩, none, [], [], false, []⟩]) == none
 
 -- In `__deinit__`, a field of `self` may stay moved out, but not a field of a field.
 #guard verdict (prog [] [] [⟨"Holder", [("p", pair), ("r", res)], .none, true, none,
-  some [moveOut (fld "self" "r")], [], [], false⟩]) == none
+  some [moveOut (fld "self" "r")], [], [], false, []⟩]) == none
 #guard verdict (prog [] [] [⟨"Holder", [("p", pair), ("r", res)], .none, true, none,
-  some [moveOut (fld2 "self" "p" "a")], [], [], false⟩]) == some (.partiallyDestroyed "self")
+  some [moveOut (fld2 "self" "p" "a")], [], [], false, []⟩]) == some (.partiallyDestroyed "self")
 
 -- Elaboration's drops do not count as fields moved out: it drops whole
 -- variables, and the fields of `self` in `__deinit__` one by one.
 #guard verdict (elabProgram (prog [declPair "p", moveOut (fld "p" "a"),
   .expr (.call "show" [.place (fld "p" "b")]), .assign (fld "p" "a") (newRes 3)])) == none
 #guard verdict (elabProgram (prog [] [] [⟨"Holder", [("p", pair), ("r", res)], .none, true, none,
-  some [moveOut (fld "self" "r")], [], [], false⟩])) == none
+  some [moveOut (fld "self" "r")], [], [], false, []⟩])) == none
 
 -- A destructor may leave self.r moved or replace it whole. Rebuilding the
 -- resource through its only subfield cannot restore the consumed value.
 private def deinitRecheck (tail : List Stmt) : Option CheckError × Option CheckError :=
   let body := moveOut (fld "self" "r") :: tail
-  let p := prog [] [] [⟨"Holder", [("p", pair), ("r", res)], .none, true, none, some body, [], [], false⟩]
+  let p := prog [] [] [⟨"Holder", [("p", pair), ("r", res)], .none, true, none, some body, [], [], false, []⟩]
   let actual := match checkElaborated ⟨elabProgram p⟩ with
     | .ok () => none
     | .error r => some r.error

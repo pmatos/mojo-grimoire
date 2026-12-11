@@ -158,9 +158,10 @@ the call is rejected (`rejectCalledVar_unbound`).
 ## Argument exclusivity
 
 Exclusivity is proved from the checker, not assumed. The locations a
-call passes are exactly the variables passed `mut`
-(`scalarLocationArgs`), and the exclusivity check succeeds only when they
-are pairwise distinct (`exclusiveMut`). `ScalarTypedAs.call` records this
+call passes are exactly the variables its `mut` arguments reach, a
+reference reaching the variable it points into (`scalarLocationArgs`,
+`varRoot`), and the exclusivity check succeeds only when they are pairwise
+distinct (`exclusiveMut`). `ScalarTypedAs.call` records this
 (`exclusive`), and the run uses it to give the `mut` parameters cells
 apart (`argLocs_nodup`). A variable passed both `mut` and `read` is no
 clash: the `read` argument is a copy, as the compiler accepts (#217).

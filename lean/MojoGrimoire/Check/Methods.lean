@@ -2,6 +2,7 @@ import MojoGrimoire.Check.ArgOrder
 import MojoGrimoire.Check.Ownership
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Signature
+import MojoGrimoire.Check.GenericLocs
 
 /-!
 The methods that operators and calls need, and errors found from the types
@@ -107,10 +108,11 @@ def hasMethod (prog : Program) (t : Ty) (m : Name) : Bool :=
   | .str => true
 
 /-- Whether the method `m` of a value of type `t` has several overloads,
-of the methods that the model calls: a list's `pop`, and `__getitem__`
-of a list or an array, which an index calls. -/
+of the methods that the model calls: a list's `pop` and `resize`, and
+`__getitem__` of a list or an array, which an index calls. -/
 def overloaded (t : Ty) (m : Name) : Bool :=
-  t matches .list _ && m == "pop" || t matches .list _ | .array .. && m == "__getitem__"
+  t matches .list _ && (m == "pop" || m == "resize") ||
+    t matches .list _ | .array .. && m == "__getitem__"
 
 /-- Whether the expression `e` is an integer literal, or is made only of
 them, negation and arithmetic (`constInt`): its type is `IntLiteral`,
@@ -312,7 +314,7 @@ are read. -/
 def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (args : List Expr)
     (sig : Signature) (typing : CheckM Unit) (check : Fit → CheckM (List (List Place × Nat))) :
     CheckM Ty := do
-  if let some err := structMisfit prog t m then throw err
+  if let some err := structMisfit prog (← get).resolved t m then throw err
   rejectMisfit (← seqCallMisfit prog t m args) typing
   let some self := sig.self | throw (CheckError.invalidSelf m)
   let fit := if overloaded t m then Fit.overload m else .call
@@ -320,7 +322,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
   let recv ← match consumed with
     | some q => do pure [← passedPlace prog .mutable q]
     | none => if passedByValue prog self then pure [] else do pure [← passedPlace prog self.conv p]
-  let locs := recv ++ (← locationArgs prog sig.params args)
+  let locs := recv ++ (← methodLocs prog t m sig.params args)
   let (k, ks) ← callOrder typing (arityMisfit fit m sig.params.length args.length) locs do
     if consumed.isNone then
       deferMatch (misfitRest typing (check fit)) (passPlace prog fit m self.conv t p)
@@ -381,18 +383,19 @@ def rejectCalledVar (prog : Program) (f : Name) (typing : CheckM Unit) : CheckM 
 `__setitem__` but no `__getitem__`: `missingMethod` of its getter, which
 Mojo reports once it has typed the receiver (#298), after the setter's
 resolution, whose error comes first (`structMisfit`, #231). -/
-def missingGetter (prog : Program) (t : Option Ty) : Option CheckError :=
+def missingGetter (prog : Program) (resolved : List Name) (t : Option Ty) : Option CheckError :=
   match t with
   | some t =>
     if hasMethod prog t "__setitem__" then
-      (lacks prog "__getitem__" (some t)).map fun err => (structMisfit prog t "__setitem__").getD err
+      (lacks prog "__getitem__" (some t)).map fun err =>
+        (structMisfit prog resolved t "__setitem__").getD err
     else none
   | none => none
 
 /-- Rejects the error of a read subscript of a value of type `t`
 (`missingGetter`), and nothing when it gives none. -/
-def rejectMissingGetter (prog : Program) (t : Option Ty) : CheckM Unit :=
-  match missingGetter prog t with
+def rejectMissingGetter (prog : Program) (t : Option Ty) : CheckM Unit := do
+  match missingGetter prog (← get).resolved t with
   | some err => throw err
   | none => pure ()
 

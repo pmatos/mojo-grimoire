@@ -11,8 +11,8 @@ that returns a reference, whose temporary origin arguments are left out
 place itself, or the origins of the arguments, a method's receiver
 included, passed to the parameters that the callee's origin names. A
 reference may be changed only when every origin may be, and a use of it
-needs every origin initialized, so a value cannot be moved away and then
-used through a reference to it.
+needs the place it uses initialized in every origin, so a value cannot be
+moved away and then used through a reference to it.
 
 A function returns a reference within its own origin: each origin of the
 returned reference is a parameter the origin names, or an element of an
@@ -33,12 +33,14 @@ any depth of them, that is a call whose callee's resolution fails
 (`calleeResolution`), such as the `__bool__` of a struct of the wrong
 number of operands, a method called on a place whose resolution fails, or
 a place of a struct whose `__bool__` has such an error (`structMisfit`,
-#231). The left operand of `and` or `or` is looked at first, and the right
-one only when the left has no such error, as the compiler types them. -/
+#231). So is a call that two overloads fit equally well, which reports
+`ambiguousCall` (#761). The left operand of `and` or `or` is looked at
+first, and the right one only when the left has no such error, as the
+compiler types them. -/
 def testMisfit (prog : Program) : Expr → CheckM Bool
-  | .call f _ => pure (calleeResolution prog f matches .error _)
-  | .method p m _ => do pure (structMisfit prog (← placeTy prog p) m).isSome
-  | .place p => do pure (structMisfit prog (← placeTy prog p) "__bool__").isSome
+  | .call f _ => do pure (calleeResolution prog (← get).resolved f matches .error _ || isAmbiguousName f)
+  | .method p m _ => do pure ((structMisfit prog (← get).resolved (← placeTy prog p) m).isSome || isAmbiguousName m)
+  | .place p => do pure (structMisfit prog (← get).resolved (← placeTy prog p) "__bool__").isSome
   | .unary .not a | .withDrops a _ _ _ => testMisfit prog a
   | .binary op a b => do
     if op == .and || op == .or then do
@@ -54,17 +56,19 @@ of operands, which reports that before the missing origin (#231), a
 method that the receiver's type lacks, such as a
 call of a field (#196), and a method called with another number of
 arguments than it takes, such as `xs.copy(1)` (#410). So is a test with
-`not`, `and` or `or` whose resolution fails (`testMisfit`). A call with releases
+`not`, `and` or `or` whose resolution fails (`testMisfit`). So is a call
+that two overloads fit equally well, which reports `ambiguousCall` after
+its arguments' own errors (#761). A call with releases
 around it (`withDrops`), which elaboration makes when a value dies at the
 call, is checked as the call is, at any depth of releases (#38). Any other
 expression is no reference. -/
 def refCall (prog : Program) : Expr → CheckM Bool
   | .call f _ => do
-    if (← findVar f).isSome || misfit f then return true
+    if (← findVar f).isSome || misfit (← get).resolved f || isAmbiguousName f then return true
     pure (callSig prog f matches .ok ⟨_, _, _, some _, _⟩)
   | .method p m args => do
     let t ← placeTy prog p
-    if (structMisfit prog t m).isSome then return true
+    if (structMisfit prog (← get).resolved t m).isSome then return true
     match methodSig prog t m args.length with
     | .ok ⟨_, _, _, some _, _⟩ | .error _ => pure true
     | .ok sig => pure (sig.params.length != args.length)
@@ -74,7 +78,7 @@ def refCall (prog : Program) : Expr → CheckM Bool
 where
   /-- Whether the resolution of the callee of `f` fails, which the call
   reports before it has no memory origin (`calleeResolution`). -/
-  misfit (f : Name) : Bool := calleeResolution prog f matches .error _
+  misfit (resolved : List Name) (f : Name) : Bool := calleeResolution prog resolved f matches .error _
 
 /-- The type and origins of the reference that the call `e` returns, and
 whether it may be changed: `e` is checked by reference, with its releases,

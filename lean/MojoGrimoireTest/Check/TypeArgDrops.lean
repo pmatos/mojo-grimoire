@@ -19,7 +19,7 @@ namespace MojoGrimoireTest.Check.TypeArgDrops
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
-private def pDecl : StructDecl := ⟨"P", [("x", .int)], .none, true, none, none, [], [], false⟩
+private def pDecl : StructDecl := ⟨"P", [("x", .int)], .none, true, none, none, [], [], false, []⟩
 
 private def prog : Program := { structs := [pDecl], funs := [] }
 
@@ -27,7 +27,7 @@ private def binding (x : Name) (t : Ty) : VarState := ⟨x, t, .owned, [], [], [
 
 private def start : State :=
   { vars := [binding "p" (.struct "P"), binding "k" .int], live := true, stale := [], changes := [],
-    phase := .type }
+    phase := .type, resolved := resolvedInOrder prog }
 
 private def drops (e : Expr) : Expr := .withDrops e [] [] [.var "k"]
 

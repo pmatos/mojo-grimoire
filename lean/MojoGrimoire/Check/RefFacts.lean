@@ -9,8 +9,8 @@ Its origins are the places that `p` may be (`resolvePlace`), which start
 from variables that are no references, that is, no variables bound with
 `ref`; a `ref` or `mut` parameter is not one. A reference through another one
 takes over the other's origins (`Rooted`). Where the checker validates
-ownership, a read through a reference needs it still valid and each of its
-origins initialized.
+ownership, a read through a reference needs it still valid and the place
+it reads initialized in each of its origins.
 -/
 
 namespace MojoGrimoire.Check.RefFacts
@@ -319,14 +319,14 @@ theorem origins_ready {s out : State} (live : s.live = true) (flow : s.phase = .
     · exact origins_ready live flow tail o mem
 
 /-- Where the checker validates ownership, a read that it accepts through
-the reference `v` finds the reference still valid and each of its origins
-initialized. -/
+the reference `v` finds the reference still valid and the same place in
+each of its origins initialized. -/
 theorem readAlias_ok {prog : Program} {s out : State} {p : Place} {t : Ty} {v : VarState} {os : List Place}
     {m sub tmp : Bool} (ok : (readPlace prog p).run s = .ok (t, out))
     (found : s.vars.find? (·.name == (splitPlace p).1) = some v) (access : v.access = .alias os m sub tmp)
     (live : s.live = true) (flow : s.phase = .flow) :
     s.stale.contains v.name = false ∧ s.interior.contains v.name = false ∧
-      ∀ o ∈ os, ∃ w, s.vars.find? (·.name == (splitPlace o).1) = some w ∧
+      ∀ o ∈ os.map (rebase · p), ∃ w, s.vars.find? (·.name == (splitPlace o).1) = some w ∧
         initialized w.uninit (splitPlace o).2 = true := by
   have get : (MonadState.get : CheckM State).run s = .ok (s, s) := rfl
   unfold readPlace at ok

@@ -137,8 +137,8 @@ theorem flowThrow_run (err : CheckError) (s : State) :
   split <;> rfl
 
 /-- Reading a place types it, then requires it initialized, or, through a
-reference, the reference valid and every place it may point into
-initialized. -/
+reference, the reference valid and the same place in every place it may
+point into initialized. -/
 theorem readPlace_eq (prog : Program) (p : Place) :
     readPlace prog p = (do
       let t ← placeTy prog p
@@ -148,7 +148,7 @@ theorem readPlace_eq (prog : Program) (p : Place) :
         let s ← get
         if s.stale.contains v.name || s.interior.contains v.name then
           flowThrow (CheckError.invalidatedReference p)
-        for o in os do requireInit (← lookup (splitPlace o).1) o
+        for o in os.map (rebase · p) do requireInit (← lookup (splitPlace o).1) o
       | _ => requireInit v p
       pure t) := by
   rw [readPlace]; rfl
@@ -235,29 +235,48 @@ theorem mayChange_eq (p : Place) :
     mayChange p = (do pure ((← findVar (splitPlace p).1).any (·.access.subscriptsMutable))) := by
   rw [mayChange]
 
-theorem missingGetter_none (prog : Program) : missingGetter prog none = none := rfl
+theorem missingGetter_none (prog : Program) (r : List Name) : missingGetter prog r none = none := rfl
 
 /-- The missing getter of a read subscript of type `t`: the error of the
 setter's resolution, or else `missingMethod` of `__getitem__`, when `t`
 declares a setter and no getter, and none otherwise. -/
-theorem missingGetter_some (prog : Program) (t : Ty) :
-    missingGetter prog (some t) =
+theorem missingGetter_some (prog : Program) (r : List Name) (t : Ty) :
+    missingGetter prog r (some t) =
       (if hasMethod prog t "__setitem__" then
-        (lacks prog "__getitem__" (some t)).map fun err => (structMisfit prog t "__setitem__").getD err
+        (lacks prog "__getitem__" (some t)).map fun err => (structMisfit prog r t "__setitem__").getD err
       else none) :=
   rfl
 
+/-- The check of a read subscript looks for its missing getter from the
+structs that the state says the declarations resolve in their order. -/
+theorem rejectMissingGetter_run (prog : Program) (t : Option Ty) (s : State) :
+    (rejectMissingGetter prog t).run s =
+      (match missingGetter prog s.resolved t with
+        | some err => throw err
+        | none => pure () : CheckM Unit).run s := rfl
+
 /-- The check rejects the error of a read subscript when there is one. -/
-theorem rejectMissingGetter_some (prog : Program) {t : Option Ty} {err : CheckError}
-    (h : missingGetter prog t = some err) : rejectMissingGetter prog t = throw err := by
-  unfold rejectMissingGetter
-  rw [h]
+theorem rejectMissingGetter_some (prog : Program) {t : Option Ty} {err : CheckError} {s : State}
+    (h : missingGetter prog s.resolved t = some err) :
+    (rejectMissingGetter prog t).run s = .error err := by
+  rw [rejectMissingGetter_run, h]
+  rfl
 
 /-- The check does nothing when a read subscript has no missing getter. -/
-theorem rejectMissingGetter_none (prog : Program) {t : Option Ty}
-    (h : missingGetter prog t = none) : rejectMissingGetter prog t = pure () := by
-  unfold rejectMissingGetter
-  rw [h]
+theorem rejectMissingGetter_none (prog : Program) {t : Option Ty} {s : State}
+    (h : missingGetter prog s.resolved t = none) :
+    (rejectMissingGetter prog t).run s = .ok ((), s) := by
+  rw [rejectMissingGetter_run, h]
+  rfl
+
+/-- The check does nothing for a type that has no missing getter, whatever
+the structs resolved. -/
+theorem rejectMissingGetter_never (prog : Program) {t : Option Ty}
+    (h : ∀ r, missingGetter prog r t = none) : rejectMissingGetter prog t = pure () := by
+  apply StateT.ext
+  intro s
+  rw [rejectMissingGetter_none prog (h s.resolved)]
+  rfl
 
 /-- The subscript `p[i]`, once its index is evaluated, requires that no
 later change invalidates `p`, and records a change of an array that may
@@ -274,7 +293,8 @@ theorem subscript_def (prog : Program) (p : Place) (k : Nat) :
 getter. -/
 theorem rejectMissingGetter_list (prog : Program) (u : Ty) :
     rejectMissingGetter prog (some (.list u)) = pure () := by
-  apply rejectMissingGetter_none
+  apply rejectMissingGetter_never
+  intro r
   rw [missingGetter_some]
   have h : hasMethod prog (.list u) "__setitem__" = false := by
     simp only [hasMethod]

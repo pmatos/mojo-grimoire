@@ -209,8 +209,43 @@ theorem requireInit_sameSuccess (v : VarState) (a b : Place) (same : splitPlace 
   simp only [requireInit, same]
   split <;> first | exact SameSuccess.refl _ | exact flowThrow_sameSuccess _ _
 
+theorem indexed_rebase (o : Place) : (a : Place) →
+    splitPlace.indexed (rebase o a) = (splitPlace.indexed o || splitPlace.indexed a)
+  | .var _ => by simp [rebase, splitPlace.indexed]
+  | .field a _ | .transferred a => by simp only [rebase, splitPlace.indexed, indexed_rebase o a]
+  | .index _ _ => by simp [rebase, splitPlace.indexed]
+
+/-- The same place in an origin `o` of a reference splits as `o` followed by
+the fields of the place up to its first subscript. -/
+theorem splitPlace_rebase (o : Place) : (a : Place) →
+    splitPlace (rebase o a) = if splitPlace.indexed o then splitPlace o
+      else ((splitPlace o).1, (splitPlace o).2 ++ (splitPlace a).2)
+  | .var _ => by simp only [rebase, splitPlace, List.append_nil]; split <;> rfl
+  | .field a f => by
+    simp only [rebase, splitPlace, indexed_rebase o a, splitPlace_rebase o a]
+    cases splitPlace.indexed o <;> cases splitPlace.indexed a <;> simp
+  | .index a _ | .transferred a => by simp only [rebase, splitPlace, splitPlace_rebase o a]
+
+theorem forIn_requireInit_sameSuccess (os : List Place) (f g : Place → Place)
+    (same : ∀ o, splitPlace (f o) = splitPlace (g o)) :
+    SameSuccess (forIn (os.map f) PUnit.unit fun o (_ : PUnit) => do
+        requireInit (← lookup (splitPlace o).1) o; pure (ForInStep.yield PUnit.unit))
+      (forIn (os.map g) PUnit.unit fun o (_ : PUnit) => do
+        requireInit (← lookup (splitPlace o).1) o; pure (ForInStep.yield PUnit.unit)) := by
+  induction os with
+  | nil => exact SameSuccess.refl _
+  | cons o os ih =>
+    simp only [List.map_cons, List.forIn_cons, same o]
+    refine SameSuccess.bind (SameSuccess.bind (SameSuccess.refl _) fun v =>
+      SameSuccess.bind (requireInit_sameSuccess v _ _ (same o)) fun _ => SameSuccess.refl _) ?_
+    intro step
+    cases step with
+    | done => exact SameSuccess.refl _
+    | yield => exact ih
+
 /-- Successful reads need the same place type and the same initialization
-path. Any alias is checked against its stored origins in both actions. -/
+path. Any alias is checked against the same place in its stored origins in
+both actions. -/
 theorem readPlace_sameSuccess (p : Program) (a b : Place) (ty : placeTy p a = placeTy p b) (same : splitPlace a = splitPlace b) :
     SameSuccess (readPlace p a) (readPlace p b) := by
   simp only [readPlace, ty, same]
@@ -222,9 +257,12 @@ theorem readPlace_sameSuccess (p : Program) (a b : Place) (ty : placeTy p a = pl
   | alias os m sub tmp =>
     apply SameSuccess.bind (SameSuccess.refl _)
     intro st
+    have origins := forIn_requireInit_sameSuccess os (rebase · a) (rebase · b) fun o => by
+      simp only [splitPlace_rebase, same]
     split
-    · apply SameSuccess.bind (flowThrow_sameSuccess _ _); intro; exact SameSuccess.refl _
-    · exact SameSuccess.refl _
+    · apply SameSuccess.bind (flowThrow_sameSuccess _ _); intro
+      exact SameSuccess.bind origins fun _ => SameSuccess.refl _
+    · exact SameSuccess.bind origins fun _ => SameSuccess.refl _
   | _ => exact SameSuccess.bind (requireInit_sameSuccess v a b same) (fun _ => SameSuccess.refl _)
 
 theorem copyPlace_sameSuccess (p : Program) (a b : Place) (ty : placeTy p a = placeTy p b) (same : splitPlace a = splitPlace b) :
