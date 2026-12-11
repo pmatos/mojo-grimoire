@@ -53,6 +53,7 @@ def CheckError.className : CheckError → String
   | .arityMismatch .. => "arityMismatch"
   | .noMatchingInit .. => "noMatchingInit"
   | .noMatchingMethod .. => "noMatchingMethod"
+  | .ambiguousCall .. => "ambiguousCall"
   | .missingMethod .. => "missingMethod"
   | .violatedConstraint .. => "violatedConstraint"
   | .invalidConvention .. => "invalidConvention"

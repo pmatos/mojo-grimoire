@@ -35,6 +35,9 @@ private def withS (a b : String) (body : List String) : List String :=
 private def prints (ls : List String) (out : String) : Bool :=
   runLines ls == some (.finished [out])
 
+/-- A call of `f` in `main` that two declarations fit equally well. -/
+private def ambiguousF : Option Outcome := some (.rejected ⟨"main", .ambiguousCall "f"⟩)
+
 -- By type and by number of arguments.
 #guard prints (pair "k: Int" "k: Bool" ["print(f(3), f(True))"]) "1 2"
 #guard prints (pair "k: Int" "k: Int, j: Int" ["print(f(3), f(3, 4))"]) "1 2"
@@ -67,9 +70,9 @@ private def prints (ls : List String) (out : String) : Bool :=
   pair "k: List[Int]" "k: Bool" ["print(f(g(1, 2)))"]) ==
   some (.rejected ⟨"main", .arityMismatch "g" 1 2⟩)
 -- A constant `Int` fits `read` better than `var`; any other `Int` value
--- fits both equally well, which is ambiguous.
+-- fits both equally well, which is ambiguous (#761).
 #guard prints (pair "x: Int" "var x: Int" ["print(f(3 + 4), f(-3), f(3 * 2 - 1))"]) "1 1 1"
-#guard (pair "x: Int" "var x: Int" ["var a = 5", "print(f(a + 1))"] |> runLines).isNone
+#guard runLines (pair "x: Int" "var x: Int" ["var a = 5", "print(f(a + 1))"]) == ambiguousF
 -- An `Int` element of an `Int` may change, whatever its variable, so a
 -- `mut` parameter takes it, and rejects it when its variable may not.
 #guard prints (pair "mut x: Int" "var x: Int" ["var a = 5", "print(f(a[0]))"]) "1"
@@ -78,14 +81,22 @@ private def prints (ls : List String) (out : String) : Bool :=
   | some (.rejected ⟨"h", .immutablePlace _⟩) => true
   | _ => false
 -- A literal passed to an `Int` mismatches `var` as `read`: it is ambiguous.
-#guard (pair "x: Int" "var x: Int" ["print(f([3]))"] |> runLines).isNone
--- A literal that fits a list and an array equally well is ambiguous, and
--- keeps the name outside the subset, until the class of the message is
--- ruled (#761).
-#guard (pair "k: List[Int]" "k: Array[Int, 2]" ["print(f([1, 2]))"] |> runLines).isNone
+#guard runLines (pair "x: Int" "var x: Int" ["print(f([3]))"]) == ambiguousF
+-- A literal that fits a list and an array equally well is ambiguous.
+#guard runLines (pair "k: List[Int]" "k: Array[Int, 2]" ["print(f([1, 2]))"]) == ambiguousF
 -- An `Int` takes a literal of `Int`s of any length while a call is
 -- resolved, so a literal fits a list and an `Int` equally well.
-#guard (pair "k: List[Int]" "k: Int" ["print(f([1, 2, 3]))"] |> runLines).isNone
+#guard runLines (pair "k: List[Int]" "k: Int" ["print(f([1, 2, 3]))"]) == ambiguousF
+-- An ambiguous call types its arguments first, so an argument's own error
+-- comes first, and the call's ambiguity before a later operand's error.
+#guard runLines (["def g(x: Int) -> Int:", "    return x"] ++
+  pair "x: Int" "var x: Int" ["print(f(g(1, 2)))"]) ==
+  some (.rejected ⟨"main", .arityMismatch "g" 1 2⟩)
+#guard runLines (pair "x: Int" "var x: Int" ["var a = 5", "print(f(a + 1) + nope)"]) == ambiguousF
+-- A `ref` binding of an ambiguous call reports the ambiguity, not a
+-- missing reference.
+#guard runLines (pair "x: Int" "var x: Int" ["var a = 5", "ref r = f(a + 1)", "print(r)"]) ==
+  ambiguousF
 #guard prints (pair "k: List[Int]" "k: Bool" ["print(f([1, 2]))"]) "1"
 -- An empty literal fits any list, and a literal of literals a list of
 -- lists, as the forms of their elements give them.

@@ -192,7 +192,8 @@ theorem checkExprAs_call (prog : Program) (asRef : Bool) (f : Name) (args : List
           let _ ← finishGetterLoads prog ps .getters .noneType
           ps.forM (checkPrintLiteralDrops prog)
           pure .noneType
-        | _, _, .missingMethod .. | _, _, .noMatchingInit .. => rejectAfter (typeArgs prog args) err
+        | _, _, .missingMethod .. | _, _, .noMatchingInit .. | _, _, .ambiguousCall .. =>
+          rejectAfter (typeArgs prog args) err
         | _, _, _ => throw err) := by
   rw [checkExprAs.eq_def]; rfl
 

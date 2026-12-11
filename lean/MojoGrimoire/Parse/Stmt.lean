@@ -33,7 +33,8 @@ with `fn`, which the compiler removed, is a syntax error, as the compiler
 fails to parse it (#434).
 
 A struct's `self` parameters may be written without a type: the struct is
-their type. A struct's conformances say how it is copied:
+their type. A struct's conformances are recorded in the order written,
+for the check of their names (#435), and say how it is copied:
 `ImplicitlyCopyable` implicitly, as `TrivialRegisterPassable`, which
 implies it (#164); `Copyable` explicitly; and otherwise not at all.
 `TrivialRegisterPassable` also makes it used by value (#217).
@@ -294,19 +295,20 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
   pure fd
 
 /-- Reads the conformances of a struct, after its `(`, and gives how its
-values are copied, and whether it is `TrivialRegisterPassable`. -/
-def conformances : Nat → Copying → Bool → P (Copying × Bool)
-  | 0, _, _ => fail "too many conformances"
-  | n + 1, c, r => do
+values are copied, whether it is `TrivialRegisterPassable`, and the trait
+names, in the order written. -/
+def conformances : Nat → Copying → Bool → List Name → P (Copying × Bool × List Name)
+  | 0, _, _, _ => fail "too many conformances"
+  | n + 1, c, r, ns => do
     let t ← name
     let c' := match t, c with
       | "ImplicitlyCopyable", _ | "TrivialRegisterPassable", _ => Copying.implicit
       | "Copyable", .none => .explicit
       | _, c => c
     let r' := r || t == "TrivialRegisterPassable"
-    if ← acceptSym "," then conformances n c' r' else
+    if ← acceptSym "," then conformances n c' r' (t :: ns) else
       expectSym ")"
-      pure (c', r')
+      pure (c', r', (t :: ns).reverse)
 
 /-- The state `st` with the destructor of the struct `s` just recorded
 given `self` alone as its parameter: the later passes check its body with
@@ -367,13 +369,13 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
 `@fieldwise_init`, and gives the order of its members. -/
 def structDecl (fieldwise : Bool) (fuel : Nat) : P (StructDecl × List Member) := do
   let s ← name
-  let (copying, registerPassable) ←
-    if ← acceptSym "(" then conformances fuel .none false else pure (.none, false)
+  let (copying, registerPassable, names) ←
+    if ← acceptSym "(" then conformances fuel .none false [] else pure (.none, false, [])
   expectSym ":"
   expectNewline
   unless (← peek) == some .indent do fail "expected an indented struct body"
   let _ ← next
-  let (sd, ms) ← members s fuel ⟨s, [], copying, fieldwise, none, none, [], [], registerPassable⟩ []
+  let (sd, ms) ← members s fuel ⟨s, [], copying, fieldwise, none, none, [], [], registerPassable, names⟩ []
   -- The destructor declarations follow the initializers, in source order,
   -- so that the printer, which writes the one group at `__init__` and the
   -- other at the destructor, reads back the same list.

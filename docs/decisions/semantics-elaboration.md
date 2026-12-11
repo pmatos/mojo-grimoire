@@ -127,10 +127,12 @@ where its temporaries were never filled.
   does each field of a `deinit` parameter of another method, `deinit self`
   or `deinit o: Self` (#842): a field moved out is not destroyed, a field
   returned by copy dies once it is read, and the struct's own `__deinit__`
-  never runs. The compiler differs where such a parameter is transferred
-  whole on one path only (#915), where the body assigns a nested part of
-  it (#916), takes a reference to all of it (#917) or assigns it whole
-  before any use (#918).
+  never runs. Where such a parameter is moved out whole on one branch
+  and the branches rejoin, the compiler destroys it whole on the other
+  path, which the human ruled a compiler bug (D-0023, #915). The compiler
+  also differs where the body assigns a nested part of it (#916), takes a
+  reference to all of it (#917) or assigns it whole before any use
+  (#918).
 - Only values of struct type are dropped. Values destroyed at the same
   point die as the compiler destroys them: the parameters first, then the
   values that a call made, then the local variables, each the last

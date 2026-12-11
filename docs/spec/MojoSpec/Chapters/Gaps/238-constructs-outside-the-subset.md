@@ -24,13 +24,12 @@ def main():
   ([#418](https://github.com/pmatos/mojo-grimoire/issues/418)).
 - Overloads of `print`, `len` or `range`, of an initializer, or of a
   method that an operator, a subscript, a test, a call of a value or a
-  copy calls, and overloads that a call names ambiguously, which Mojo
-  rejects as "ambiguous call to 'f'", also when an argument has an error
-  of its own, which the compiler reports first
-  ([#417](https://github.com/pmatos/mojo-grimoire/issues/417),
-  [#761](https://github.com/pmatos/mojo-grimoire/issues/761)). Overloads
+  copy calls
+  ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)). Overloads
   of a free function, and of a method called by its name, are not
-  outside the subset. Nor is one `__init__` of a `@fieldwise_init` struct
+  outside the subset, and a call of one that two declarations fit
+  equally well is rejected as ambiguous
+  ([#761](https://github.com/pmatos/mojo-grimoire/issues/761)). Nor is one `__init__` of a `@fieldwise_init` struct
   beside the initializer it synthesizes: the `__init__` the program
   declares stands alone, so a construction that only the synthesized
   one fits is rejected, where the compiler runs it.

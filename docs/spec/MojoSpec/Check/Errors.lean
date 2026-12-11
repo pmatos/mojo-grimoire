@@ -52,7 +52,9 @@ of these classes, each with the names or types it concerns:
   initializes, or that initializes another type, `List[u](e1, …, en)`,
   and a call of the built-in `len` that no overload fits, a call of a method or an operator with several overloads, none of which
   its arguments fit, a wrong number of them included (`noMatchingMethod`,
-  one class for the same reason), and a method that a type lacks, an
+  one class for the same reason), a call of a program's own overloaded
+  function or method that two of its declarations fit equally well
+  (`ambiguousCall`), and a method that a type lacks, an
   operator's on its operand's type, `__call__` on a variable that is
   called, or `__getitem__` on a struct with a setter whose subscript is
   assigned to (`missingMethod`), and a call of a method whose constraint
@@ -106,7 +108,7 @@ its fields, or nothing for an error about the whole program.
 :::
 
 ```pins
-MojoGrimoire.Check.CheckError 11515498697780700189
+MojoGrimoire.Check.CheckError 11586771128055145776
 
 MojoGrimoire.Check.Rejection 11806667538347354827
 ```

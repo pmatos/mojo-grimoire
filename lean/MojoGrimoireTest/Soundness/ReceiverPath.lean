@@ -14,10 +14,10 @@ namespace MojoGrimoireTest.Soundness.ReceiverPath
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp MojoGrimoire.Soundness
 
 private def nestedPair : StructDecl :=
-  ⟨"Pair", [("first", .int), ("second", .int)], .none, true, none, none, [], [], false⟩
+  ⟨"Pair", [("first", .int), ("second", .int)], .none, true, none, none, [], [], false, []⟩
 
 private def nestedOuter : StructDecl :=
-  ⟨"Outer", [("inner", .struct "Pair")], .none, true, none, none, [], [], false⟩
+  ⟨"Outer", [("inner", .struct "Pair")], .none, true, none, none, [], [], false, []⟩
 
 private def nestedProgram : Program :=
   ⟨[nestedPair, nestedOuter], [⟨"main", [], .noneType, [], none⟩], []⟩

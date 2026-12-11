@@ -26,7 +26,8 @@ open MojoGrimoire.Check.RefFacts MojoGrimoire.Check.TypeCleanup
 /-- The origins of each reference in `vars`, newest first, start from
 variables declared before the reference that are no references. A
 reference whose only origin is a whole variable, and which may point into
-no temporary, has that variable's type. -/
+no temporary, has that variable's type, and the variable may change when
+the reference may be changed through. -/
 inductive PositionalRooted : List VarState → Prop where
   | nil : PositionalRooted []
   | cons {v : VarState} {vars : List VarState}
@@ -34,6 +35,8 @@ inductive PositionalRooted : List VarState → Prop where
         ∃ w, vars.find? (·.name == (splitPlace o).1) = some w ∧ ¬ w.access matches .alias ..)
       (typed : ∀ y m sub, v.access = .alias [.var y] m sub false → ∀ w,
         vars.find? (·.name == y) = some w → w.ty = v.ty)
+      (mutable : ∀ y sub, v.access = .alias [.var y] true sub false → ∀ w,
+        vars.find? (·.name == y) = some w → w.access.canChange = true)
       (tail : PositionalRooted vars) : PositionalRooted (v :: vars)
 
 /-- Where no variable is a reference, as at the start of a function, the
@@ -45,6 +48,7 @@ theorem PositionalRooted.start {vars : List VarState} (plain : ∀ v ∈ vars, �
   | cons v vars ih =>
     exact .cons (fun _ _ _ _ access => absurd (by rw [access]) (plain v List.mem_cons_self))
       (fun _ _ _ access => absurd (by rw [access]) (plain v List.mem_cons_self))
+      (fun _ _ access => absurd (by rw [access]) (plain v List.mem_cons_self))
       (ih fun w member => plain w (List.mem_cons_of_mem _ member))
 
 /-- The positional condition depends on the names, the types and the access
@@ -56,13 +60,14 @@ theorem PositionalRooted.aligned {vars other : List VarState} (positional : Posi
     cases other with
     | nil => exact .nil
     | cons _ _ => cases same
-  | @cons v vars origins typed _ ih =>
+  | @cons v vars origins typed mutable _ ih =>
     cases other with
     | nil => cases same
     | cons w tail =>
       simp only [Aligned, List.map_cons, List.cons.injEq, bindingKey, Prod.mk.injEq] at same
       obtain ⟨⟨_, ty, access⟩, keys⟩ := same
-      refine .cons (fun os m sub tmp alias o mem => ?_) (fun y m sub alias u seen => ?_) (ih keys)
+      refine .cons (fun os m sub tmp alias o mem => ?_) (fun y m sub alias u seen => ?_)
+        (fun y sub alias u seen => ?_) (ih keys)
       · obtain ⟨old, found, plain⟩ := origins os m sub tmp (access.trans alias) o mem
         obtain ⟨new, seen, _, retained⟩ := Aligned.find keys _ old found
         exact ⟨new, seen, by rw [retained]; exact plain⟩
@@ -72,6 +77,13 @@ theorem PositionalRooted.aligned {vars other : List VarState} (positional : Posi
         rw [again] at seen
         cases seen
         rw [sameTy, typed y m sub (access.trans alias) old found, ty]
+      · obtain ⟨old, found, -⟩ := origins _ true sub false (access.trans alias) (.var y) (List.mem_singleton_self _)
+        replace found : vars.find? (·.name == y) = some old := by simpa [splitPlace] using found
+        obtain ⟨new, again, -, sameAccess⟩ := Aligned.find keys _ old found
+        rw [again] at seen
+        cases seen
+        rw [sameAccess]
+        exact mutable y sub (access.trans alias) old found
 
 /-- Dropping the newest variables keeps the positional condition. -/
 theorem PositionalRooted.drop {vars : List VarState} (positional : PositionalRooted vars) (cut : Nat) :
@@ -81,7 +93,7 @@ theorem PositionalRooted.drop {vars : List VarState} (positional : PositionalRoo
   | succ cut ih =>
     cases positional with
     | nil => exact .nil
-    | cons _ _ rest => exact ih rest
+    | cons _ _ _ rest => exact ih rest
 
 /-- When the names are distinct, the positional condition gives that each
 origin starts from a variable in scope that is no reference. -/
@@ -91,7 +103,7 @@ theorem PositionalRooted.rooted {vars : List VarState} (positional : PositionalR
   | nil =>
     intro x v os m sub tmp found
     cases found
-  | @cons v vars origins _ _ ih =>
+  | @cons v vars origins _ _ _ ih =>
     obtain ⟨fresh, tailDistinct⟩ := List.nodup_cons.mp distinct
     refine (ih tailDistinct).push (List.find?_eq_none.mpr fun w mem equal => fresh ?_) origins
     exact eq_of_beq equal ▸ List.mem_map_of_mem mem
@@ -104,7 +116,7 @@ theorem PositionalRooted.rootTy {vars : List VarState} (positional : PositionalR
     (root : vars.find? (·.name == y) = some w) : w.ty = v.ty := by
   induction positional with
   | nil => cases found
-  | @cons u tail origins typed rest ih =>
+  | @cons u tail origins typed _ rest ih =>
     obtain ⟨fresh, tailDistinct⟩ := List.nodup_cons.mp distinct
     have past {z : Name} {t : VarState} (seen : tail.find? (·.name == z) = some t) : u.name ≠ z := fun eq =>
       fresh (eq ▸ (by simpa using List.find?_some seen : t.name = z) ▸
@@ -118,6 +130,34 @@ theorem PositionalRooted.rootTy {vars : List VarState} (positional : PositionalR
       exact typed y m sub access w root
     · rw [List.find?_cons_of_neg (by simpa using hit)] at found
       obtain ⟨t, seen, -⟩ := rest.rooted tailDistinct x v _ m sub false found access (.var y)
+        (List.mem_singleton_self _)
+      replace seen : tail.find? (·.name == y) = some t := by simpa [splitPlace] using seen
+      rw [List.find?_cons_of_neg (by simpa using past seen)] at root
+      exact ih tailDistinct found root
+
+/-- When the names are distinct, the variable that a reference into a
+whole variable points into may change when the reference may be changed
+through. -/
+theorem PositionalRooted.rootMutable {vars : List VarState} (positional : PositionalRooted vars)
+    (distinct : (vars.map VarState.name).Nodup) {x y : Name} {v w : VarState} {sub : Bool}
+    (found : vars.find? (·.name == x) = some v) (access : v.access = .alias [.var y] true sub false)
+    (root : vars.find? (·.name == y) = some w) : w.access.canChange = true := by
+  induction positional with
+  | nil => cases found
+  | @cons u tail origins _ mutable rest ih =>
+    obtain ⟨fresh, tailDistinct⟩ := List.nodup_cons.mp distinct
+    have past {z : Name} {t : VarState} (seen : tail.find? (·.name == z) = some t) : u.name ≠ z := fun eq =>
+      fresh (eq ▸ (by simpa using List.find?_some seen : t.name = z) ▸
+        List.mem_map_of_mem (List.mem_of_find?_eq_some seen))
+    by_cases hit : u.name = x
+    · rw [List.find?_cons_of_pos (by simp [hit])] at found
+      cases found
+      obtain ⟨t, seen, -⟩ := origins _ true sub false access (.var y) (List.mem_singleton_self _)
+      replace seen : tail.find? (·.name == y) = some t := by simpa [splitPlace] using seen
+      rw [List.find?_cons_of_neg (by simpa using past seen)] at root
+      exact mutable y sub access w root
+    · rw [List.find?_cons_of_neg (by simpa using hit)] at found
+      obtain ⟨t, seen, -⟩ := rest.rooted tailDistinct x v _ true sub false found access (.var y)
         (List.mem_singleton_self _)
       replace seen : tail.find? (·.name == y) = some t := by simpa [splitPlace] using seen
       rw [List.find?_cons_of_neg (by simpa using past seen)] at root

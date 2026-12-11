@@ -20,7 +20,7 @@ private def newRes (n : Int) : Expr := .call "Res" [.int n]
 /-- `@fieldwise_init struct Res: var id: Int; def __deinit__(deinit self): print(self.id)` -/
 private def resDecl : StructDecl :=
   ⟨"Res", [("id", .int)], .none, true, none,
-    some [.print [.place (.field (v "self") "id")]], [], [], false⟩
+    some [.print [.place (.field (v "self") "id")]], [], [], false, []⟩
 
 private def lib : List FunDecl :=
   [⟨"show", [⟨.read, "r", res⟩], .noneType, [], none⟩,

@@ -34,8 +34,8 @@ Checking parameter and field declarations, active or replaced fieldwise initiali
 Making ownership explicit preserves the validity of recorded declaration and member ordering. A complete order is reused. For empty or malformed metadata, both programs choose the same fallback with every struct and function.
 :::
 
-:::readable MojoGrimoire.Check.DeclPreservation.delCount_eq MojoGrimoire.Check.DeclPreservation.resolveStruct_eq MojoGrimoire.Check.DeclPreservation.resolveReached_eq MojoGrimoire.Check.DeclPreservation.resolveParams_eq MojoGrimoire.Check.DeclPreservation.resolveSignature_eq
-Making ownership explicit keeps the number of a struct's `__del__` methods, and recursive struct resolution gives the exact same located rejection or the same ordered list of started declarations. The theorem covers every fuel, starting stack and set of already started structs. Resolving the struct that a signature reaches, the structs that a list of parameters reaches, and then a signature's parameters and result, gives the same verdict and the same started declarations.
+:::readable MojoGrimoire.Check.DeclPreservation.delCount_eq MojoGrimoire.Check.DeclPreservation.resolveStruct_eq MojoGrimoire.Check.DeclPreservation.resolveReached_eq MojoGrimoire.Check.DeclPreservation.resolveConformances_eq MojoGrimoire.Check.DeclPreservation.resolveParams_eq MojoGrimoire.Check.DeclPreservation.resolveSignature_eq
+Making ownership explicit keeps the number of a struct's `__del__` methods, and recursive struct resolution gives the exact same located rejection or the same ordered list of started declarations. The theorem covers every fuel, starting stack and set of already started structs. Checking the conformances of the structs that a signature names, resolving the struct that a signature reaches, the structs that a list of parameters reaches, and then a signature's parameters and result, gives the same verdict and the same started declarations.
 :::
 
 ```pins
@@ -128,6 +128,8 @@ MojoGrimoire.Check.DeclPreservation.repeatedInit_eq 3907774345730667665
 MojoGrimoire.Check.DeclPreservation.delCount_eq 6948735123825496890
 
 MojoGrimoire.Check.DeclPreservation.resolveReached_eq 6322527694922367527
+
+MojoGrimoire.Check.DeclPreservation.resolveConformances_eq 5555502937380622625
 
 MojoGrimoire.Check.DeclPreservation.resolveParams_eq 14933808874610542364
 

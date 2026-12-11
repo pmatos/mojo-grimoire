@@ -84,7 +84,8 @@ a move initializer for a struct that declares no conformance.
   them. The destructor declarations follow them, in source order, and
   `deinitDecls` gives them; a struct that makes two is invalid;
 * whether it declares `TrivialRegisterPassable`, in which case its values
-  are used by value, as an $`\mathsf{Int}`'s are.
+  are used by value, as an $`\mathsf{Int}`'s are;
+* the traits it declares, in the order written.
 
 Copy and move initializers are always the ones Mojo synthesizes.
 :::
@@ -157,7 +158,7 @@ MojoGrimoire.Core.FunDecl.resultOut 18215110685430982011
 
 MojoGrimoire.Core.Copying 6297036913896180406
 
-MojoGrimoire.Core.StructDecl 7799619536509861953
+MojoGrimoire.Core.StructDecl 4137180512690216100
 
 MojoGrimoire.Core.StructDecl.deinitDecls 16812478990924822045
 
