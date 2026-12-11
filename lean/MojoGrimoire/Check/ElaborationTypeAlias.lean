@@ -121,33 +121,6 @@ theorem legal_step (p : Program) (target : Option Place) (q : Place) (flag : Boo
   cases h : v.access <;> first | (rw [h] at plain; contradiction) | skip
   all_goals simp [endStep,StateT.run_bind,found,h,released]; rfl
 
-/-- A read of a typed place in a quiet state, whose reference origins, if
-any, are visible, succeeds and keeps the state. -/
-theorem quiet_read (p : Program) (s : State) (q : Place) (t : Ty) (v : VarState) (quiet : Silent s)
-    (typed : (placeTy p q).run s = .ok (t,s)) (seen : visible (splitPlace q).1 s = some v)
-    (origins : ∀ os m sub tmp, v.access = .alias os m sub tmp → ∀ o ∈ os, ∃ w, visible (splitPlace o).1 s = some w) :
-    (readPlace p q).run s = .ok (t,s) := by
-  unfold readPlace
-  rw [bind_value typed,bind_value (lookup_visible _ s v seen)]
-  cases kind : v.access with
-  | alias os mutable sub tmp =>
-    have ready := quiet_origins os s quiet (origins os mutable sub tmp kind)
-    have getState : (get : CheckM State).run s = .ok (s,s) := rfl
-    rw [bind_value getState]
-    by_cases bad : (s.stale.contains v.name || s.interior.contains v.name) = true
-    · simp only [bad,ite_true]
-      have clear : (flowThrow (.invalidatedReference q)).run s = .ok ((),s) := skip_flow s quiet .uses _
-      rw [bind_value clear]
-      change (do let _ ← forIn os PUnit.unit originsStep; pure t : CheckM Ty).run s = _
-      rw [bind_value ready]; rfl
-    · simp only [ite_eq_right bad]
-      change (do let _ ← forIn os PUnit.unit originsStep; pure t : CheckM Ty).run s = _
-      rw [bind_value ready]; rfl
-  | _ =>
-    change (do requireInit v q; pure t : CheckM Ty).run s = _
-    rw [StateT.run_bind,quiet_init v q s quiet]
-    rfl
-
 theorem rebase_root (o : Place) : (q : Place) → (splitPlace (rebase o q)).1 = (splitPlace o).1
   | .var _ => rfl
   | .field a f => by
@@ -158,6 +131,37 @@ theorem rebase_root (o : Place) : (q : Place) → (splitPlace (rebase o q)).1 = 
     split <;> exact ih
   | .index a _ => by simpa [rebase,splitPlace] using rebase_root o a
   | .transferred a => by simpa [rebase,splitPlace] using rebase_root o a
+
+/-- A read of a typed place in a quiet state, whose reference origins, if
+any, are visible, succeeds and keeps the state. -/
+theorem quiet_read (p : Program) (s : State) (q : Place) (t : Ty) (v : VarState) (quiet : Silent s)
+    (typed : (placeTy p q).run s = .ok (t,s)) (seen : visible (splitPlace q).1 s = some v)
+    (origins : ∀ os m sub tmp, v.access = .alias os m sub tmp → ∀ o ∈ os, ∃ w, visible (splitPlace o).1 s = some w) :
+    (readPlace p q).run s = .ok (t,s) := by
+  unfold readPlace
+  rw [bind_value typed,bind_value (lookup_visible _ s v seen)]
+  cases kind : v.access with
+  | alias os mutable sub tmp =>
+    have ready := quiet_origins (os.map (rebase · q)) s quiet fun o mem => by
+      obtain ⟨o', mem', rfl⟩ := List.mem_map.mp mem
+      rw [rebase_root]
+      exact origins os mutable sub tmp kind o' mem'
+    have getState : (get : CheckM State).run s = .ok (s,s) := rfl
+    rw [bind_value getState]
+    by_cases bad : (s.stale.contains v.name || s.interior.contains v.name) = true
+    · simp only [bad,ite_true]
+      have clear : (flowThrow (.invalidatedReference q)).run s = .ok ((),s) := skip_flow s quiet .uses _
+      rw [bind_value clear]
+      change (do let _ ← forIn (os.map (rebase · q)) PUnit.unit originsStep; pure t : CheckM Ty).run s = _
+      rw [bind_value ready]; rfl
+    · simp only [ite_eq_right bad]
+      change (do let _ ← forIn (os.map (rebase · q)) PUnit.unit originsStep; pure t : CheckM Ty).run s = _
+      rw [bind_value ready]; rfl
+  | _ =>
+    change (do requireInit v q; pure t : CheckM Ty).run s = _
+    rw [StateT.run_bind,quiet_init v q s quiet]
+    rfl
+
 
 /-- In a quiet state, the end checks of the places that a reference may
 point into find each root and record nothing. -/

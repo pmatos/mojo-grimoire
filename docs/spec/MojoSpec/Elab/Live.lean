@@ -20,13 +20,8 @@ The uses, moves and liveness that destroying values as soon as possible needs.
 
 Mojo destroys each value as soon as possible: right after its last use.
 The destruction of values finds those points with a liveness analysis that runs backwards
-through each block. The unit it tracks is a slot: a variable, except in a
-`__deinit__`, where each field of `self` is a slot of its own, since Mojo
-destroys the fields of a value being destroyed one by one, each after its
-own last use. A field that the body assigns is a slot of its own too, in
-any function: the value an assignment replaces dies at its last use, which
-may lie before the assignment. A reference bound with `ref` is no slot: a
-use of it is a use of every slot it may point into, while binding it is not
+through each block. The unit it tracks is a slot, which the previous
+section defines. A reference bound with `ref` is no slot: binding it is not
 a use of a bare or field place it only locates, so an unused binding keeps
 nothing alive; a subscript or `q^` on the way is read. A `mut`
 parameter is live at every exit, since the caller reads it, and so is
@@ -38,42 +33,8 @@ simple statement follow from the slots it uses, moves and defines (`dying`).
 The destruction of values drops struct values, lists and arrays of them (`needsDrop`),
 and hidden slots that must live as long as a reference into them.
 
-:::readable MojoGrimoire.Elab.Slots MojoGrimoire.Elab.Slots.of MojoGrimoire.Elab.Slots.isSlot MojoGrimoire.Elab.Slots.defines MojoGrimoire.Elab.Slots.above MojoGrimoire.Elab.Slots.movesOf MojoGrimoire.Elab.transferSlots
-*Definition: slots.* A slot is what the destruction of values destroys on its own. It is
-a variable, except in `__deinit__`, where each field $`f` of `self` is
-the slot $`\mathit{self}.f`, and so is each field of a `deinit` parameter
-of another method. A field that a statement assigns is a slot of
-its own too, unless it lies below a field of a variable that dies field
-by field: the value an assignment replaces dies at its last use, which
-may lie before the assignment. A use of a place touches the slot of its
-variable, through any $`p\,\hat{}` on the way, and every assigned part
-that holds the place or lies in it; in `__deinit__`, a use of $`\mathit{self}.f.\ldots` touches
-$`\mathit{self}.f`, and a use of `self` itself touches every field. A
-place is a slot when transferring it or assigning to it moves or defines
-it: a variable, other than `self` in `__deinit__`, a field of `self`
-there, or an assigned part. An assignment defines the slot and the parts
-below it, and, while it writes a proper part, the slot of the variable and
-the parts above the part stay live; a field of a variable that dies field
-by field has no slot above it. A transfer of a slot moves the slot
-and the parts below it away. A
-reference is no slot: a use of it touches every slot it may point into, so
-that their values live as long as it is used. A reference also records the
-places it may point into, with each reference among them replaced by its
-own, so that a value built in place can be told apart from them. The `mut`
-parameters whose
-values are dropped, `self` among them, are kept: the caller reads them once
-the function returns; so is each assigned part of one, and of an `out`
-parameter.
-:::
-
-:::readable MojoGrimoire.Elab.placeOverlaps MojoGrimoire.Elab.belowPlace MojoGrimoire.Elab.belowPlace_self MojoGrimoire.Elab.Slots.partsUnder MojoGrimoire.Elab.Slots.isPart MojoGrimoire.Elab.slotPlace MojoGrimoire.Elab.underAny MojoGrimoire.Elab.mustWrite MojoGrimoire.Elab.retained MojoGrimoire.Elab.outerOnly MojoGrimoire.Elab.outerOnly_nil MojoGrimoire.Elab.not_mem_outerOnly MojoGrimoire.Elab.mem_of_mem_outerOnly MojoGrimoire.Elab.outerOnly_filter_var MojoGrimoire.Elab.outerOnly_filter_var_mem MojoGrimoire.Elab.outerOnly_filter_singleton
-*Definition: parts, overlaps and retention.* Two places overlap when
-their roots are the same and one path is a prefix of the other; a place
-lies strictly below another when its path is longer, with the same root,
-and the other's path is a prefix of it; no place lies below itself. The
-assigned parts under a variable are those whose root is the variable, and
-a place is one of the assigned parts when transferring or assigning to it
-can make it a slot of its own. A destroyed place covers the assigned
+:::readable MojoGrimoire.Elab.underAny MojoGrimoire.Elab.mustWrite MojoGrimoire.Elab.retained MojoGrimoire.Elab.outerOnly MojoGrimoire.Elab.outerOnly_nil MojoGrimoire.Elab.not_mem_outerOnly MojoGrimoire.Elab.mem_of_mem_outerOnly MojoGrimoire.Elab.outerOnly_filter_var MojoGrimoire.Elab.outerOnly_filter_var_mem MojoGrimoire.Elab.outerOnly_filter_singleton
+*Definition: retention.* A destroyed place covers the assigned
 parts it holds: a slot that such a place holds dies with it (`underAny`).
 The slots a statement assigns on every later path, and the slots a block
 assigns on every path to its end or to the slots a path reaches when it
@@ -144,7 +105,8 @@ it, move nothing but what their index expressions transfer. An
 assignment to a part of a slot, such as an element, uses the
 slot that holds it, and one to an assigned part uses the variable and the
 parts above it; one through a reference uses the slots it may point
-into. A declaration or an assignment defines the slot and the assigned
+into, only those of the part it names when the reference is bound to
+a place. A declaration or an assignment defines the slot and the assigned
 parts below it, and never defines a part above it. The
 slots that die right after it are those it uses but neither moves away nor
 destroys or consumes in its expressions, and those it defines, unless they
@@ -193,12 +155,6 @@ name, and then share a slot, since neither is live in the other.
 :::
 
 ```pins
-MojoGrimoire.Elab.Slots 15078408340661804041
-
-MojoGrimoire.Elab.Slots.of 3997101984867159530
-
-MojoGrimoire.Elab.Slots.isSlot 15448038407507786399
-
 MojoGrimoire.Elab.diff 9653185907753345644
 
 MojoGrimoire.Elab.indexUses 14464343417301852765
@@ -221,11 +177,11 @@ MojoGrimoire.Elab.locatedReads 16107331193765877326
 
 MojoGrimoire.Elab.locatedUses 5169913935939359206
 
-MojoGrimoire.Elab.defs 16103854221186009849
+MojoGrimoire.Elab.defs 16068002928385291764
 
 MojoGrimoire.Elab.usesStmt 1435664979958872605
 
-MojoGrimoire.Elab.movesStmt 11690104048807208255
+MojoGrimoire.Elab.movesStmt 10723725494989663631
 
 MojoGrimoire.Elab.dying 13780916194952161084
 
@@ -238,26 +194,6 @@ MojoGrimoire.Elab.paramSlots 5809128010274488444
 MojoGrimoire.Elab.declared 1096437878148220881
 
 MojoGrimoire.Elab.declaredBlock 14465889959325508622
-
-MojoGrimoire.Elab.Slots.defines 12397241303956198711
-
-MojoGrimoire.Elab.Slots.above 10832299982082033801
-
-MojoGrimoire.Elab.Slots.movesOf 2118818529561132888
-
-MojoGrimoire.Elab.transferSlots 8778925992873147584
-
-MojoGrimoire.Elab.placeOverlaps 907862572025812476
-
-MojoGrimoire.Elab.belowPlace 11106194724179071466
-
-MojoGrimoire.Elab.belowPlace_self 6694210611469408662
-
-MojoGrimoire.Elab.Slots.partsUnder 2990708345728915145
-
-MojoGrimoire.Elab.Slots.isPart 14902581057575938364
-
-MojoGrimoire.Elab.slotPlace 1581089977227036838
 
 MojoGrimoire.Elab.underAny 10749958326494187204
 

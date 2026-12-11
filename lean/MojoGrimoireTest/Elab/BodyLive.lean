@@ -27,11 +27,11 @@ body runs when it replaces them before any use (#396). -/
 def elabBodyLive (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
     (body : List Stmt) (entry : List Place := []) : List Stmt :=
   let declared := union params (declaredBlock body).reverse
-  let owned := declared.flatMap fun p => p :: sl.partsUnder (splitPlace p).1
+  let owned := declared.flatMap fun p => p :: sl.partsIn p
   let orphans := sl.parts.filter fun q =>
     !(declared.any fun p => (splitPlace p).1 == (splitPlace q).1)
   let owned := orphans ++ owned
-  let paramsAndParts := orphans ++ params.flatMap fun p => p :: sl.partsUnder (splitPlace p).1
+  let paramsAndParts := orphans ++ params.flatMap fun p => p :: sl.partsIn p
   let block := elabBlockLive ⟨prog, sl, owned, env, paramsAndParts, false, []⟩ body sl.kept
   drops owned (diff (params ++ entry) block.1) ++ block.2
 

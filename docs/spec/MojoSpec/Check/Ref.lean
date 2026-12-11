@@ -25,8 +25,8 @@ that returns a reference, whose temporary origin arguments are left out. Its ori
 place itself, or the origins of the arguments, a method's receiver
 included, passed to the parameters that the callee's origin names. A
 reference may be changed only when every origin may be, and a use of it
-needs every origin initialized, so a value cannot be moved away and then
-used through a reference to it. Binding the reference to a place, or
+needs the place it uses initialized in every origin, so a value cannot be
+moved away and then used through a reference to it. Binding the reference to a place, or
 returning it, is no use of the place: the place may be uninitialized or
 moved away, and only a later use of the reference is rejected.
 

@@ -38,8 +38,8 @@ Explicit destruction, ending a lexical scope and returning from a function perfo
 Two actions agree on success when every initial state gives the same optional pair of result and final validation state. The relation composes through sequential checks. A flow diagnostic may name its source place or its annotated place. In both cases validation reports the diagnostic under the same conditions.
 :::
 
-:::readable MojoGrimoire.Check.StoragePreservation.indexed_strip MojoGrimoire.Check.StoragePreservation.splitPlace_strip MojoGrimoire.Check.StoragePreservation.splitPlace_elabPlace MojoGrimoire.Check.StoragePreservation.requireInit_sameSuccess MojoGrimoire.Check.StoragePreservation.readPlace_sameSuccess MojoGrimoire.Check.StoragePreservation.copyPlace_sameSuccess MojoGrimoire.Check.StoragePreservation.transferPlace_sameSuccess MojoGrimoire.Check.StoragePreservation.uses_elabPlace
-Whenever ownership is made explicit in a place, the result has the same root, field path and intervening subscript shape. Reading, implicitly copying and transferring its storage therefore succeed with the identical value and exact final state. This covers mutable and borrowed roots, stale aliases and all source field paths. Checking an index expression itself remains part of expression checking.
+:::readable MojoGrimoire.Check.StoragePreservation.indexed_strip MojoGrimoire.Check.StoragePreservation.splitPlace_strip MojoGrimoire.Check.StoragePreservation.splitPlace_elabPlace MojoGrimoire.Check.StoragePreservation.requireInit_sameSuccess MojoGrimoire.Check.StoragePreservation.indexed_rebase MojoGrimoire.Check.StoragePreservation.splitPlace_rebase MojoGrimoire.Check.StoragePreservation.forIn_requireInit_sameSuccess MojoGrimoire.Check.StoragePreservation.readPlace_sameSuccess MojoGrimoire.Check.StoragePreservation.copyPlace_sameSuccess MojoGrimoire.Check.StoragePreservation.transferPlace_sameSuccess MojoGrimoire.Check.StoragePreservation.uses_elabPlace
+Whenever ownership is made explicit in a place, the result has the same root, field path and intervening subscript shape. Reading, implicitly copying and transferring its storage therefore succeed with the identical value and exact final state. The same place in an origin of a reference is the origin followed by the fields of the place up to its first subscript, so two places with the same root and field path read the same part of every origin. This covers mutable and borrowed roots, stale aliases and all source field paths. Checking an index expression itself remains part of expression checking.
 :::
 
 ```pins
@@ -124,4 +124,10 @@ MojoGrimoire.Check.StoragePreservation.copyPlace_sameSuccess 1609020820538100759
 MojoGrimoire.Check.StoragePreservation.transferPlace_sameSuccess 14938129095409394658
 
 MojoGrimoire.Check.StoragePreservation.uses_elabPlace 12501226963370989326
+
+MojoGrimoire.Check.StoragePreservation.indexed_rebase 17891921606344177638
+
+MojoGrimoire.Check.StoragePreservation.splitPlace_rebase 9512058147680388161
+
+MojoGrimoire.Check.StoragePreservation.forIn_requireInit_sameSuccess 5966953257331439533
 ```

@@ -93,9 +93,11 @@ end
 
 /-- Binding the reference `x` changes no slot but those of `x`, and none
 when `x` already names a reference. -/
-theorem isSlot_bind (sl : Slots) (x : Name) (os : List Place) (bs : List (Name × List Place)) (p : Place)
+theorem isSlot_bind (sl : Slots) (x : Name) (os : List Place) (bs : List (Name × List Place))
+    (ts : List (Name × Place)) (p : Place)
     (h : (splitPlace p).1 ≠ x ∨ (sl.aliases.lookup x).isSome = true) :
-    ({ sl with aliases := (x, os) :: sl.aliases, binds := bs } : Slots).isSlot p = sl.isSlot p := by
+    ({ sl with aliases := (x, os) :: sl.aliases, binds := bs, targets := ts } : Slots).isSlot p =
+      sl.isSlot p := by
   simp only [Slots.isSlot, Slots.isPart, List.lookup]
   by_cases e : (splitPlace p).1 = x
   · have hx : (sl.aliases.lookup x).isSome = true := h.resolve_left fun ne => ne e
@@ -107,12 +109,13 @@ theorem isSlot_bind (sl : Slots) (x : Name) (os : List Place) (bs : List (Name �
 after binding the reference `x`, when `x` already named a reference or the
 rest assigns no place of `x`. -/
 theorem mustWriteBlock_refDecl (sl : Slots) (x : Name) (os : List Place) (bs : List (Name × List Place))
-    (b : List Stmt)
+    (ts : List (Name × Place)) (b : List Stmt)
     (after : List Place) (h : (sl.aliases.lookup x).isSome = true ∨ assignsToBlock x b = false) :
-    mustWriteBlock { sl with aliases := (x, os) :: sl.aliases, binds := bs } b after =
+    mustWriteBlock { sl with aliases := (x, os) :: sl.aliases, binds := bs, targets := ts } b after =
       mustWriteBlock sl b after :=
-  mustWriteBlock_scope (sl := sl) (sl' := { sl with aliases := (x, os) :: sl.aliases, binds := bs }) rfl
-    (isSlot_bind sl x os bs) b after h
+  mustWriteBlock_scope (sl := sl)
+    (sl' := { sl with aliases := (x, os) :: sl.aliases, binds := bs, targets := ts }) rfl
+    (isSlot_bind sl x os bs ts) b after h
 
 mutual
 /-- `mustWrite`, joining with `unionInto`. -/
@@ -179,7 +182,7 @@ theorem mustStep_eq (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (rest
     split
     · next h =>
       simp only [Bool.or_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true] at h
-      exact mustWriteBlock_refDecl sl x _ _ rest after h
+      exact mustWriteBlock_refDecl sl x _ _ _ rest after h
     · rfl
   | _ => simp only [mustStep, scopeAfter, mustWriteBlock, unionInto_eq, mustWriteJoin_eq]
 

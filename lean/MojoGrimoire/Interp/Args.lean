@@ -323,10 +323,12 @@ locate a place, evaluate an operand, read it and evaluate an expression. -/
 def assignTo (prog : Program) (env : Env) (locate : Place → EvalM Ref)
     (operand : Expr → EvalM Operand) (load : Operand → EvalM Value) (eval : Expr → EvalM Value)
     (p : Place) (e : Expr) : EvalM (Value × Ref) := do
-  -- A write through an alias needs its referent on entry. An in-place
+  -- A write through an alias needs the part of its referent that it writes
+  -- on entry, whose other parts may have died (#917). An in-place
   -- initializer on the right can legitimately destroy it before the store.
   if let some b := env.lookup (splitPlace p).1 then
-    if b.alias then discard (readRef b.ref (elements := false))
+    if b.alias then
+      discard (readRef { b.ref with path := b.ref.path ++ (splitPlace p).2.map .field } (elements := false))
   match intElem prog env p with
   | some (q, i) => do
     let r ← locate q

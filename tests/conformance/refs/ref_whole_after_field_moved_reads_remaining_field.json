@@ -1,0 +1,16 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "take 3",
+    "drop 3",
+    "x 1",
+    "drop 1",
+    "drop 2",
+    "drop 5",
+    "wdrop",
+    "tail",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

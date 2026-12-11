@@ -33,7 +33,7 @@ Requiring a place initialized rejects, where ownership is validated, a place wit
 :::
 
 :::readable MojoGrimoire.Check.readPlace_eq MojoGrimoire.Check.copyPlace_eq MojoGrimoire.Check.usePlace_true MojoGrimoire.Check.usePlace_false
-Reading a place types it, then requires it initialized, or, through a reference, the reference valid and every place it may point into initialized. Copying reads it and requires an implicit copy. A place is used by reference or copied.
+Reading a place types it, then requires it initialized, or, through a reference, the reference valid and the same place in every place it may point into initialized. Copying reads it and requires an implicit copy. A place is used by reference or copied.
 :::
 
 :::readable MojoGrimoire.Check.intIndexed_of_shape MojoGrimoire.Check.rejectIntElem_of_not
@@ -132,7 +132,7 @@ MojoGrimoire.Check.requireInit_eq 8665350462676604320
 
 MojoGrimoire.Check.flowThrow_run 5067181093738440921
 
-MojoGrimoire.Check.readPlace_eq 17877472345135480098
+MojoGrimoire.Check.readPlace_eq 7934487294464964114
 
 MojoGrimoire.Check.copyPlace_eq 17487756443493778457
 

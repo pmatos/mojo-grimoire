@@ -137,8 +137,8 @@ theorem flowThrow_run (err : CheckError) (s : State) :
   split <;> rfl
 
 /-- Reading a place types it, then requires it initialized, or, through a
-reference, the reference valid and every place it may point into
-initialized. -/
+reference, the reference valid and the same place in every place it may
+point into initialized. -/
 theorem readPlace_eq (prog : Program) (p : Place) :
     readPlace prog p = (do
       let t ← placeTy prog p
@@ -148,7 +148,7 @@ theorem readPlace_eq (prog : Program) (p : Place) :
         let s ← get
         if s.stale.contains v.name || s.interior.contains v.name then
           flowThrow (CheckError.invalidatedReference p)
-        for o in os do requireInit (← lookup (splitPlace o).1) o
+        for o in os.map (rebase · p) do requireInit (← lookup (splitPlace o).1) o
       | _ => requireInit v p
       pure t) := by
   rw [readPlace]; rfl
