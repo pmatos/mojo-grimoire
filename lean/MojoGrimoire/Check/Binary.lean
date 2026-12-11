@@ -255,7 +255,7 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
     let same := sameTest prog op a b ta
     let late := copiedLate prog same ta || logic && ta matches .list _
     let copied ← if logic then copiedValue prog a else pure false
-    if same then if let some err := structMisfit prog ta "__bool__" then throw err
+    if same then if let some err := structMisfit prog (← get).resolved ta "__bool__" then throw err
     if copied && !late then requireImplicitCopy prog ta
     leftTest prog op a ta same s sa
     let ka ← mark

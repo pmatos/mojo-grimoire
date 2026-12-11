@@ -163,36 +163,40 @@ end
 /-- What inference starts the body of the function `fd` from: the type it
 expects of a returned value, the `out` parameter that is the result, if
 any, and the types of the parameters, of which those taken `read` or
-`ref` may not change. A function that returns a reference expects no
-`Int` of the value it returns, which must be a place: a literal there is
-no place, as Mojo reports. -/
-def FunDecl.inferStart (fd : FunDecl) : Ty × Option Name × TyEnv :=
+`ref` may not change, with the structs that the declarations resolve in
+their order, `resolved` (`TyEnv.resolved`). A function that returns a
+reference expects no `Int` of the value it returns, which must be a
+place: a literal there is no place, as Mojo reports. -/
+def FunDecl.inferStart (resolved : List Name) (fd : FunDecl) : Ty × Option Name × TyEnv :=
   let result := if fd.origin.isSome then Ty.unknown
     else fd.resultOut.map (·.ty) |>.getD fd.result
   let fixed := fd.params.filter fun p => p.conv == .read || p.conv == .ref
-  (result, fd.resultOut.map (·.name), ⟨fd.params.map fun p => (p.name, p.ty), fixed.map (·.name)⟩)
+  (result, fd.resultOut.map (·.name),
+    ⟨fd.params.map fun p => (p.name, p.ty), fixed.map (·.name), resolved⟩)
 
 /-- Infers inside a function, from its parameters (`FunDecl.inferStart`). -/
-def inferFun (prog : Program) (fd : FunDecl) : FunDecl :=
-  let (result, out, env) := FunDecl.inferStart fd
+def inferFun (prog : Program) (resolved : List Name) (fd : FunDecl) : FunDecl :=
+  let (result, out, env) := FunDecl.inferStart resolved fd
   { fd with body := inferBlock prog result out env fd.body }
 
 /-- Infers inside a struct's initializer, destructor and methods. -/
-def inferStruct (prog : Program) (sd : StructDecl) : StructDecl :=
+def inferStruct (prog : Program) (resolved : List Name) (sd : StructDecl) : StructDecl :=
   { sd with
-    init := sd.init.map (inferFun prog)
-    deinit := sd.deinit.map (inferBlock prog .noneType none ⟨[("self", .struct sd.name)], []⟩)
-    methods := sd.methods.map (inferFun prog) }
+    init := sd.init.map (inferFun prog resolved)
+    deinit := sd.deinit.map (inferBlock prog .noneType none ⟨[("self", .struct sd.name)], [], resolved⟩)
+    methods := sd.methods.map (inferFun prog resolved) }
 
 /-- Infers inside every declaration of a program, whose supported overload
 sets it first puts under their internal names (`renameOverloads`), so that
 each declaration of one name stands alone and each call of an overloaded
-name names the declaration it runs. -/
+name names the declaration it runs. The structs that the declarations
+resolve in their order are found once for the program (#880). -/
 def inferProgram (prog : Program) : Program :=
   let renamed := renameOverloads prog
+  let resolved := resolvedInOrder renamed
   { renamed with
-    structs := renamed.structs.map (inferStruct renamed),
-    funs := renamed.funs.map (inferFun renamed) }
+    structs := renamed.structs.map (inferStruct renamed resolved),
+    funs := renamed.funs.map (inferFun renamed resolved) }
 
 /-- The program of the core calculus that the program `raw`, as parsed,
 stands for: the types that a variable hides are marked (`markHidden`), then

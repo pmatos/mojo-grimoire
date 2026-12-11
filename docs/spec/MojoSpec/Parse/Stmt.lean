@@ -11,100 +11,27 @@ The readable blocks of the section that renders `MojoGrimoire.Parse.Stmt`
 pins their fingerprint; the build fails when the Lean changes under it.
 -/
 
-#doc (Manual) "Statements and declarations: readable blocks" =>
+#doc (Manual) "Functions, structs and programs: readable blocks" =>
 
 :::moduleDocs
 :::
 
-The syntax of statements, blocks, functions, structs and programs.
+The syntax of functions, structs and programs, whose bodies are blocks.
 
-A block follows a `:`: either simple statements on the same line, or
-statements on the lines after it, indented further. Simple statements
-share a line when `;` separates them, and a `;` may end the line. A `;`
-where a statement starts, `;;` and `return;` are syntax errors, and so is
-a compound statement after a `;` or on the line of a block's `:`. `elif` is an `if` in
-the `else` block. `print(…)` is a statement of its own, and `x += e`,
-`x -= e` and `x *= e` are calls of the callees `+=`, `-=` and `*=` with
-`x` and `e`, which inference replaces: by `x.__iadd__(e)` when `x` is a
-struct, and otherwise by `x = x + e`, `x = x - e` or `x = x * e`.
-No name of a program is such a callee. `_ = e` is the statement
-`discard e`, and so is `var _ = e`, which declares nothing, so that a
-read of `_` after either is `unknownVariable`. `ref _ = e` is the same
-statement. The typed discard `_: T = e`, also written `var _: T = e`, and
-`_: T` and `var _: T` are declarations named `_`, which declare nothing
-either; `var _` alone is a read of `_`. A function, a struct or a field
-may still be named `_`. An expression beginning with unary `-` or `not` is also an
-expression statement. `break` and `continue` are calls
-of callees of their names too (`loopExits`). A string literal on a line
-of its own, a docstring, is skipped. The line where each statement
-starts is recorded with its function, and each function with its struct
-and the line of its `def`, for the check of the constructs outside the
-subset (`MojoGrimoire.Parse.Subset`). A function or a method declared
-with `fn`, which is no longer part of Mojo, is a syntax error.
+Each function is recorded with the lines where its statements start, and
+with its struct and the line of its `def`, for the check of the
+constructs outside the subset (`MojoGrimoire.Parse.Subset`). A function
+or a method declared with `fn`, which is no longer part of Mojo, is a
+syntax error.
 
 A struct's `self` parameters may be written without a type: the struct is
 their type. A struct's conformances are recorded in the order written,
-and say how it is copied: `ImplicitlyCopyable` implicitly, as `TrivialRegisterPassable`, which
-implies it; `Copyable` explicitly; and otherwise not at all.
-
-:::readable MojoGrimoire.Parse.augOps MojoGrimoire.Parse.augCallee MojoGrimoire.Parse.exprStmt MojoGrimoire.Parse.compoundKeywords MojoGrimoire.Parse.ownLine MojoGrimoire.Parse.lineEnd
-*Definition: sugar.* `p += e`, `p -= e` and `p *= e` are read as calls of
-the callees `+=`, `-=` and `*=` with $`p` and $`e`, which no name of a
-program is: inference replaces each with a call of the in-place method of
-$`p`'s struct, or with `p = p + e`, `p = p - e` or `p = p * e`. A
-call of `print` on a line of its own is the $`\mathsf{print}` statement;
-any other expression there is evaluated and its value discarded.
-$`\mathsf{break}` and $`\mathsf{continue}` are read as calls with no
-arguments of the callees `break` and `continue`, which no
-function or struct of a program has, since both are keywords. Both are outside the
-subset, which the check of the constructs outside it reports. A compound
-statement, one that starts with a keyword of `compoundKeywords`, must
-stand on a line of its own: after a `;`, or on the line of a block's `:`,
-it is a syntax error, "'if' statement must be on its own line" for `if`
-(`ownLine`). A simple statement ends with the end of its line, or with a
-`;` and then either the end of the line or another simple statement on
-the same line (`lineEnd`).
-:::
-
-:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.simpleStmts MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts
-*Definition: statements and blocks.*
-
-$$`\begin{array}{lcl}
-s & ::= & \mathsf{pass} \mid \mathsf{break} \mid \mathsf{continue} \mid \mathsf{return}~e^? \\
- & \mid & \mathsf{var}~x~(:\mathit{type})^?~(= e)^? \mid \mathsf{ref}~x = e \mid \_ : \mathit{type}~(= e)^? \\
- & \mid & p = e \mid p \mathrel{\mathit{op}{=}} e \mid e \\
- & \mid & \mathsf{if}~e~\mathit{block}~(\mathsf{elif}~e~\mathit{block})^*~(\mathsf{else}~\mathit{block})^? \\
- & \mid & \mathsf{while}~e~\mathit{block} \\
-\mathit{line} & ::= & s~(;~s)^*~;^?~\mathsf{newline} \\
-\mathit{block} & ::= & :~\mathit{line} \mid :~\mathsf{newline}~\mathsf{indent}~\mathit{stmt}^*~\mathsf{dedent}
-\end{array}`
-
-Here $`s` is a simple statement, the forms before $`\mathsf{if}`, and a
-statement of a block on its own lines, $`\mathit{stmt}`, is an
-$`\mathsf{if}`, a $`\mathsf{while}` or a $`\mathit{line}`. A block follows
-a `:`: a line of simple statements, on the same line, or an indented
-sequence of statements. In a line, `;` separates simple statements and
-may end it; a `;` where a statement starts, so also `;;`, is a syntax
-error, as is $`\mathsf{return}~;`, since `;` cannot start the returned
-value. Each statement of a line is recorded at that line. `elif` is an `if` alone in the `else`
-block. A string literal alone on a line, a docstring, is skipped. A
-statement that starts with unary `-` or `not` is an expression statement
-read by the full expression grammar. Otherwise, a statement that starts
-with a postfix chain is an assignment when the chain is a place followed
-by `=`, but the discard statement $`\_ = e` when the place is the name
-`_`, an augmented assignment, read as a call of its callee (`augCallee`),
-when it is followed by an augmented operator, and otherwise an expression
-whose first operand is that chain. The line where each statement starts is
-recorded, an `elif`'s and a simple statement's on the line of its block's
-`:` included, each statement before the statements it holds. The name of a
-`var` or `ref` declaration is read by `declName`, so `fn` there is the
-syntax error for `fn`. A declaration $`\mathsf{var}~\_ = e`, with no type,
-declares nothing: it is the discard statement $`\_ = e`, and so is
-$`\mathsf{ref}~\_ = e`. Only the place `_` may be followed by `:` and a
-type: $`\_ : \mathit{type}~(= e)^?` is the declaration named `_` that
-$`\mathsf{var}~\_ : \mathit{type}~(= e)^?` also is, and declares nothing.
-After any other place, a `:` is a syntax error.
-:::
+and say how it is copied: `ImplicitlyCopyable` implicitly, as
+`TrivialRegisterPassable`, which implies it; `Copyable` explicitly; and
+otherwise not at all. A struct's body may stand on the line of its `:`. A
+string literal alone on the first line of a struct's body is the struct's
+docstring, and one alone on the line after a field is the field's; every
+other string literal in a struct's body is a syntax error.
 
 :::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.funDecl
 *Definition: functions.*
@@ -134,13 +61,15 @@ the struct it belongs to, the line of its `def` and whether it declares
 subset.
 :::
 
-:::readable MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.memberEnd MojoGrimoire.Parse.members MojoGrimoire.Parse.structDecl
+:::readable MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.memberEnd MojoGrimoire.Parse.emptyBody MojoGrimoire.Parse.simpleMember MojoGrimoire.Parse.lineMembers MojoGrimoire.Parse.members MojoGrimoire.Parse.structDecl
 *Definition: structs.*
 
 $$`\begin{array}{lcl}
-\mathit{struct} & ::= & (@\mathsf{fieldwise\_init})^?~\mathsf{struct}~S~((\mathit{name}^+))^?:~\mathit{member}^* \\
-\mathit{member} & ::= & \mathit{field}~(;~\mathit{field})^*~;^?~\mathsf{newline} \mid \mathit{fun} \mid \mathit{string} \\
-\mathit{field} & ::= & \mathsf{var}~x:\mathit{type} \mid \mathsf{pass}
+\mathit{struct} & ::= & (@\mathsf{fieldwise\_init})^?~\mathsf{struct}~S~((\mathit{name}^+))^?~\mathit{body} \\
+\mathit{body} & ::= & :~\mathit{fields} \mid :~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent} \\
+\mathit{member} & ::= & \mathit{fields} \mid \mathit{fun} \\
+\mathit{fields} & ::= & \mathit{field}~(;~\mathit{field})^*~;^?~\mathsf{newline} \\
+\mathit{field} & ::= & \mathsf{var}~x:\mathit{type}~(\mathsf{newline}~\mathit{string})^? \mid \mathsf{pass}
 \end{array}`
 
 A struct's conformances are recorded in the order written. They say how
@@ -162,9 +91,19 @@ a struct's destructors, where it stands; a second destructor is a
 redefinition. A member declared with `fn`
 is a syntax error (`fnRemoved`). Fields and `pass` share a line when `;`
 separates them, and a `;` may end it (`memberEnd`); a method after a `;`
-is a syntax error, and so are a string literal and any other expression
-on such a line. A string literal is a docstring only alone on its line;
-followed by anything, `;` included, it is a syntax error.
+is a syntax error, "'def' statement must be on its own line", and so are
+a string literal and any other expression on such a line. A body may
+stand on the line of the struct's `:`, as fields and `pass` alone
+(`lineMembers`). A string literal alone on the first line of a body on
+lines of its own is the struct's docstring, which is no member: a body
+that holds nothing else is a syntax error, "body must not be empty"
+(`emptyBody`). A string literal alone on the line after a field, when no
+`;` ends the field, is the field's docstring, and a `;` that starts the
+line after it continues the field's line (`simpleMember`). Every other
+string literal in a body, alone on its line or not, is a syntax error,
+"bare expressions must not appear within structs". A `;` that starts a
+line among the members continues the line before when it stands right of
+the `struct`, and in a method's body when it stands right of the `def`.
 :::
 
 :::readable MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
@@ -182,57 +121,37 @@ that the program's structs take are bound to them as it is read
 :::
 
 ```pins
-MojoGrimoire.Parse.augOps 6447526159147855332
+MojoGrimoire.Parse.conv 9877288429185158718
 
-MojoGrimoire.Parse.augCallee 12094097229775910933
+MojoGrimoire.Parse.params 15164158924548382366
 
-MojoGrimoire.Parse.exprStmt 7115006509255472202
+MojoGrimoire.Parse.originNames 18061193856003816230
 
-MojoGrimoire.Parse.compoundKeywords 8921904498852462353
-
-MojoGrimoire.Parse.ownLine 12583501816145083062
-
-MojoGrimoire.Parse.lineEnd 8926954436586196360
-
-MojoGrimoire.Parse.simpleStmt 7839058027330554913
-
-MojoGrimoire.Parse.exprTail 16504749970875177692
-
-MojoGrimoire.Parse.simpleStmts 15306305050328360088
-
-MojoGrimoire.Parse.stmt 16001710846747203782
-
-MojoGrimoire.Parse.ifRest 5170045111129149800
-
-MojoGrimoire.Parse.block 8321439088403954712
-
-MojoGrimoire.Parse.stmts 15204516464221326763
-
-MojoGrimoire.Parse.conv 1004141425779477717
-
-MojoGrimoire.Parse.params 13257033118491842442
-
-MojoGrimoire.Parse.originNames 4618460948220783121
-
-MojoGrimoire.Parse.funDecl 5104838494966424319
+MojoGrimoire.Parse.funDecl 94465050244441011
 
 MojoGrimoire.Parse.conformances 2962242754317640471
 
-MojoGrimoire.Parse.PState.deinitScope 2995607623912489356
+MojoGrimoire.Parse.PState.deinitScope 7443762935881080144
 
-MojoGrimoire.Parse.memberEnd 10227675942626240118
+MojoGrimoire.Parse.memberEnd 9651604206980622779
 
-MojoGrimoire.Parse.members 9078682389275172448
+MojoGrimoire.Parse.members 8680660120758809659
 
-MojoGrimoire.Parse.structDecl 12657012344846343033
+MojoGrimoire.Parse.structDecl 4782274481768304255
 
 MojoGrimoire.Parse.addStruct 1547940709712580163
 
 MojoGrimoire.Parse.addFun 7896299472636129246
 
-MojoGrimoire.Parse.decls 6988410408260135465
+MojoGrimoire.Parse.decls 11266925573067709104
 
-MojoGrimoire.Parse.parseLines 7016440369774971787
+MojoGrimoire.Parse.parseLines 3547306915058213988
 
 MojoGrimoire.Parse.parseRaw 10897762275554237166
+
+MojoGrimoire.Parse.emptyBody 14400839984932252793
+
+MojoGrimoire.Parse.simpleMember 17839860006588484351
+
+MojoGrimoire.Parse.lineMembers 9646865178051628953
 ```

@@ -1,0 +1,147 @@
+import VersoManual
+import MojoGrimoire.Parse.Block
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders `MojoGrimoire.Parse.Block`
+(ADR-2026-11-15-2030). Each block explains declarations of that module and
+pins their fingerprint; the build fails when the Lean changes under it.
+-/
+
+#doc (Manual) "Statements and blocks: readable blocks" =>
+
+:::moduleDocs
+:::
+
+The syntax of statements and blocks.
+
+A block follows a `:`: either simple statements on the same line, or
+statements on the lines after it, indented further. Simple statements
+share a line when `;` separates them, and a `;` may end the line. A `;`
+where a statement starts, `;;` and `return;` are syntax errors, and so is
+a compound statement after a `;` or on the line of a block's `:`. A `;`
+that starts a line ends the simple statement on the line before, as a `;`
+on that line would, when it stands further right than the innermost `if`,
+`def` or `struct` around that statement, a `while` not counting;
+elsewhere it is a `;` where a statement starts. `elif` is an `if` in
+the `else` block. `print(…)` is a statement of its own, and `x += e`,
+`x -= e` and `x *= e` are calls of the callees `+=`, `-=` and `*=` with
+`x` and `e`, which inference replaces: by `x.__iadd__(e)` when `x` is a
+struct, and otherwise by `x = x + e`, `x = x - e` or `x = x * e`.
+No name of a program is such a callee. `_ = e` is the statement
+`discard e`, and so is `var _ = e`, which declares nothing, so that a
+read of `_` after either is `unknownVariable`. `ref _ = e` is the same
+statement. The typed discard `_: T = e`, also written `var _: T = e`, and
+`_: T` and `var _: T` are declarations named `_`, which declare nothing
+either; `var _` alone is a read of `_`. A function, a struct or a field
+may still be named `_`. An expression beginning with unary `-` or `not` is also an
+expression statement. `break` and `continue` are calls
+of callees of their names too (`loopExits`). A string literal alone on a
+line is skipped. When it starts a function's body it is the function's
+docstring, which is no statement; any other is a statement whose value
+is discarded. The line where each statement starts is recorded with its
+function, for the check of the constructs outside the subset
+(`MojoGrimoire.Parse.Subset`).
+
+:::readable MojoGrimoire.Parse.augOps MojoGrimoire.Parse.augCallee MojoGrimoire.Parse.exprStmt MojoGrimoire.Parse.compoundKeywords MojoGrimoire.Parse.ownLine MojoGrimoire.Parse.atDocstring MojoGrimoire.Parse.lineEnd
+*Definition: sugar.* `p += e`, `p -= e` and `p *= e` are read as calls of
+the callees `+=`, `-=` and `*=` with $`p` and $`e`, which no name of a
+program is: inference replaces each with a call of the in-place method of
+$`p`'s struct, or with `p = p + e`, `p = p - e` or `p = p * e`. A
+call of `print` on a line of its own is the $`\mathsf{print}` statement;
+any other expression there is evaluated and its value discarded.
+$`\mathsf{break}` and $`\mathsf{continue}` are read as calls with no
+arguments of the callees `break` and `continue`, which no
+function or struct of a program has, since both are keywords. Both are outside the
+subset, which the check of the constructs outside it reports. A compound
+statement, one that starts with a keyword of `compoundKeywords`, must
+stand on a line of its own: after a `;`, or on the line of a block's `:`,
+it is a syntax error, "'if' statement must be on its own line" for `if`
+(`ownLine`). A simple statement ends with the end of its line, or with a
+`;` and then either the end of the line or another simple statement on
+the same line (`lineEnd`). A `;` that starts the next line is such a `;`
+when its column is greater than the context: the column of the innermost
+`if`, `def` or `struct` around the statement. A string literal alone on
+its line is a candidate docstring (`atDocstring`).
+:::
+
+:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.simpleStmts MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts
+*Definition: statements and blocks.*
+
+$$`\begin{array}{lcl}
+s & ::= & \mathsf{pass} \mid \mathsf{break} \mid \mathsf{continue} \mid \mathsf{return}~e^? \\
+ & \mid & \mathsf{var}~x~(:\mathit{type})^?~(= e)^? \mid \mathsf{ref}~x = e \mid \_ : \mathit{type}~(= e)^? \\
+ & \mid & p = e \mid p \mathrel{\mathit{op}{=}} e \mid e \\
+ & \mid & \mathsf{if}~e~\mathit{block}~(\mathsf{elif}~e~\mathit{block})^*~(\mathsf{else}~\mathit{block})^? \\
+ & \mid & \mathsf{while}~e~\mathit{block} \\
+\mathit{line} & ::= & s~(;~s)^*~;^?~\mathsf{newline} \\
+\mathit{block} & ::= & :~\mathit{line} \mid :~\mathsf{newline}~\mathsf{indent}~\mathit{stmt}^*~\mathsf{dedent}
+\end{array}`
+
+Here $`s` is a simple statement, the forms before $`\mathsf{if}`, and a
+statement of a block on its own lines, $`\mathit{stmt}`, is an
+$`\mathsf{if}`, a $`\mathsf{while}` or a $`\mathit{line}`. A block follows
+a `:`: a line of simple statements, on the same line, or an indented
+sequence of statements. In a line, `;` separates simple statements and
+may end it; a `;` where a statement starts, so also `;;`, is a syntax
+error, as is $`\mathsf{return}~;`, since `;` cannot start the returned
+value. A `;` that starts a line and stands right of the context
+continues the line before; at or left of it, it is a `;` where a
+statement starts, and so is one after a `;` that already ended the line
+before. Each statement of a line is recorded at that line. `elif` is an `if` alone in the `else`
+block, and an `if` sets the context of its blocks to its own column. A
+string literal alone on a line is skipped, but a `;` that starts the next
+line continues it. A function's docstring, a string literal alone at the
+start of its body, is no statement: a `;` that starts the next line is a
+`;` where a statement starts, and on the line of the `:` it is a
+statement of its own, which no `;` on the next line continues. A
+statement that starts with unary `-` or `not` is an expression statement
+read by the full expression grammar. Otherwise, a statement that starts
+with a postfix chain is an assignment when the chain is a place followed
+by `=`, but the discard statement $`\_ = e` when the place is the name
+`_`, an augmented assignment, read as a call of its callee (`augCallee`),
+when it is followed by an augmented operator, and otherwise an expression
+whose first operand is that chain. The line where each statement starts is
+recorded, an `elif`'s and a simple statement's on the line of its block's
+`:` included, each statement before the statements it holds. The name of a
+`var` or `ref` declaration is read by `declName`, so `fn` there is the
+syntax error for `fn`. A declaration $`\mathsf{var}~\_ = e`, with no type,
+declares nothing: it is the discard statement $`\_ = e`, and so is
+$`\mathsf{ref}~\_ = e`. Only the place `_` may be followed by `:` and a
+type: $`\_ : \mathit{type}~(= e)^?` is the declaration named `_` that
+$`\mathsf{var}~\_ : \mathit{type}~(= e)^?` also is, and declares nothing.
+After any other place, a `:` is a syntax error.
+:::
+
+```pins
+MojoGrimoire.Parse.augOps 6447526159147855332
+
+MojoGrimoire.Parse.augCallee 12094097229775910933
+
+MojoGrimoire.Parse.exprStmt 7115006509255472202
+
+MojoGrimoire.Parse.compoundKeywords 8921904498852462353
+
+MojoGrimoire.Parse.ownLine 14628662097965907378
+
+MojoGrimoire.Parse.atDocstring 6862467445909746822
+
+MojoGrimoire.Parse.lineEnd 10524153563242887110
+
+MojoGrimoire.Parse.simpleStmt 6798066638398358791
+
+MojoGrimoire.Parse.exprTail 16504749970875177692
+
+MojoGrimoire.Parse.simpleStmts 15306305050328360088
+
+MojoGrimoire.Parse.stmt 5063136866251520388
+
+MojoGrimoire.Parse.ifRest 7253747975787407009
+
+MojoGrimoire.Parse.block 4178599341785890568
+
+MojoGrimoire.Parse.stmts 7177400920140144825
+```

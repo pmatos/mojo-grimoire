@@ -29,7 +29,7 @@ MojoGrimoire.Soundness.branchOneDead 1626896682587561707
 
 MojoGrimoire.Soundness.branchOtherDead 14410219363305732167
 
-MojoGrimoire.Soundness.CheckedScalarStmt.events 17280082373216096269
+MojoGrimoire.Soundness.CheckedScalarStmt.events 294248992767427056
 
 MojoGrimoire.Soundness.checkedBranchStmt 1337405498954663331
 

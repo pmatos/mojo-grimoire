@@ -31,7 +31,7 @@ In a program of the fragment of struct parameters, a valid `return`, whose value
 ```pins
 MojoGrimoire.Soundness.exitReads 7768848823737349446
 
-MojoGrimoire.Soundness.transferVar 1098438888794737802
+MojoGrimoire.Soundness.transferVar 7459332294356329341
 
 MojoGrimoire.Soundness.setVar_layout 4153335108167608167
 

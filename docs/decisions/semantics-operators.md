@@ -184,8 +184,8 @@ is: `t < u` may give an `Int`.
   As the pin does for any other target, the old value dies at its last
   use: for a fresh target that comes before the expression, and when the
   target is an operand, it comes inside the expression, at the copy when
-  the target decides, so the old value dies after it.
-  `known.json` lists the six `structs/assign_target_*` programs.
+  the target decides, so the old value dies after it; through a returned
+  reference (#879), at the store, after the copy.
 - A subscript `p[i]` read as a value calls `__getitem__`. When the struct
   also declares `__setitem__`, the subscript is a place: Mojo locates `p`
   and evaluates `i` in order, but calls the getter only when it reads the

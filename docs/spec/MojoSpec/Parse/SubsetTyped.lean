@@ -74,9 +74,9 @@ statement.
 :::
 
 ```pins
-MojoGrimoire.Parse.typedOutsideSubset 5862154050626056376
+MojoGrimoire.Parse.typedOutsideSubset 806140202579242944
 
-MojoGrimoire.Parse.Declared.typedOutside 2212570538074130788
+MojoGrimoire.Parse.Declared.typedOutside 12376734655483652138
 
 MojoGrimoire.Parse.Stmt.blockTypedOutside 16060889229204227059
 

@@ -33,9 +33,9 @@ MojoGrimoire.Check.ValidationPreservation.namedMember_witness 173477495479622459
 
 MojoGrimoire.Check.ValidationPreservation.sourceBodies_witness 13368883573698642195
 
-MojoGrimoire.Check.ValidationPreservation.foldStep 10821463364223101939
+MojoGrimoire.Check.ValidationPreservation.foldStep 13154906533086253399
 
-MojoGrimoire.Check.ValidationPreservation.folded_iff 16500488741036657387
+MojoGrimoire.Check.ValidationPreservation.folded_iff 6071722036393011992
 
-MojoGrimoire.Check.ValidationPreservation.folded_of_bodies 17314327214951829049
+MojoGrimoire.Check.ValidationPreservation.folded_of_bodies 12259542830875903548
 ```

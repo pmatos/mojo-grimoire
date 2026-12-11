@@ -314,7 +314,7 @@ are read. -/
 def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (args : List Expr)
     (sig : Signature) (typing : CheckM Unit) (check : Fit → CheckM (List (List Place × Nat))) :
     CheckM Ty := do
-  if let some err := structMisfit prog t m then throw err
+  if let some err := structMisfit prog (← get).resolved t m then throw err
   rejectMisfit (← seqCallMisfit prog t m args) typing
   let some self := sig.self | throw (CheckError.invalidSelf m)
   let fit := if overloaded t m then Fit.overload m else .call
@@ -383,18 +383,19 @@ def rejectCalledVar (prog : Program) (f : Name) (typing : CheckM Unit) : CheckM 
 `__setitem__` but no `__getitem__`: `missingMethod` of its getter, which
 Mojo reports once it has typed the receiver (#298), after the setter's
 resolution, whose error comes first (`structMisfit`, #231). -/
-def missingGetter (prog : Program) (t : Option Ty) : Option CheckError :=
+def missingGetter (prog : Program) (resolved : List Name) (t : Option Ty) : Option CheckError :=
   match t with
   | some t =>
     if hasMethod prog t "__setitem__" then
-      (lacks prog "__getitem__" (some t)).map fun err => (structMisfit prog t "__setitem__").getD err
+      (lacks prog "__getitem__" (some t)).map fun err =>
+        (structMisfit prog resolved t "__setitem__").getD err
     else none
   | none => none
 
 /-- Rejects the error of a read subscript of a value of type `t`
 (`missingGetter`), and nothing when it gives none. -/
-def rejectMissingGetter (prog : Program) (t : Option Ty) : CheckM Unit :=
-  match missingGetter prog t with
+def rejectMissingGetter (prog : Program) (t : Option Ty) : CheckM Unit := do
+  match missingGetter prog (← get).resolved t with
   | some err => throw err
   | none => pure ()
 

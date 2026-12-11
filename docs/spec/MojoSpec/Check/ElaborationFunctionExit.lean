@@ -25,13 +25,13 @@ Against declarations that give each struct of the program the same fields, makin
 ```pins
 MojoGrimoire.Check.FunctionExitPreservation.param_complete 4067025977514887874
 
-MojoGrimoire.Check.FunctionExitPreservation.empty_body_exit 14446119063740794996
+MojoGrimoire.Check.FunctionExitPreservation.empty_body_exit 10869474394917932376
 
-MojoGrimoire.Check.FunctionExitPreservation.checked_empty 7070832919158903070
+MojoGrimoire.Check.FunctionExitPreservation.checked_empty 12887246454813065028
 
 MojoGrimoire.Check.FunctionExitPreservation.empty_body 10347650755927931803
 
-MojoGrimoire.Check.FunctionExitPreservation.entry_run 17331589913104040150
+MojoGrimoire.Check.FunctionExitPreservation.entry_run 3489521022038214524
 
-MojoGrimoire.Check.FunctionExitPreservation.elabFun_empty_accepts 4695505534609959664
+MojoGrimoire.Check.FunctionExitPreservation.elabFun_empty_accepts 8426895486652649581
 ```

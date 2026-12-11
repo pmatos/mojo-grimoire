@@ -43,7 +43,9 @@ declaration that Mojo resolves first may fail (`resolvesBefore`). The body is
 checked from the parameters' states on entry (`bodyStates`), with no reference
 invalidated and no change recorded, and with the test of an
 $`\mathsf{Int}` or a list rejected when it is checked for a constant
-test (`checkFolded`). If its end can be reached,
+test (`checkFolded`), and from the structs that the program's declarations
+resolve in their order (`resolvedInOrder`), which every body of the
+program shares. If its end can be reached,
 the result type must be $`\mathsf{None}`, and the state there is checked
 as at a return.
 The body is checked in the phase it is given, and in the flow phase up
@@ -140,33 +142,33 @@ Last, `main` must be declared.
 ```pins
 MojoGrimoire.Check.BodyResult 17882839694158875064
 
-MojoGrimoire.Check.checkBody 14941142754593667772
+MojoGrimoire.Check.checkBody 17990304463421364114
 
 MojoGrimoire.Check.resolvesBefore 8102883885225074472
 
 MojoGrimoire.Check.resolvedBefore 5316218493113587304
 
-MojoGrimoire.Check.checkFun 1573936738376676730
+MojoGrimoire.Check.checkFun 211150738539138540
 
-MojoGrimoire.Check.checkMethod 11964231074446861104
+MojoGrimoire.Check.checkMethod 142606523727686283
 
-MojoGrimoire.Check.checkInit 12515310871840989268
+MojoGrimoire.Check.checkInit 17152198626268460987
 
 MojoGrimoire.Check.operatorArity 5601710039923366594
 
 MojoGrimoire.Check.operatorMisfit 9215680027990845174
 
-MojoGrimoire.Check.memberCheck 5169084219601024924
+MojoGrimoire.Check.memberCheck 1496923754385666584
 
-MojoGrimoire.Check.checkStruct 10203189488314858527
+MojoGrimoire.Check.checkStruct 3671919668985526451
 
 MojoGrimoire.Check.checkCopying 10290883560234934305
 
 MojoGrimoire.Check.located 3041557527262072667
 
-MojoGrimoire.Check.declBodies 10016240619378074796
+MojoGrimoire.Check.declBodies 8836073345669201658
 
-MojoGrimoire.Check.checkFlow 16283108806806840299
+MojoGrimoire.Check.checkFlow 13944599681977232857
 
 MojoGrimoire.Check.memberName 16227513644646732290
 

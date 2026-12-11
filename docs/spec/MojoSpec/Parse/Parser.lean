@@ -60,13 +60,13 @@ MojoGrimoire.Parse.keywords 3405403498051927731
 
 MojoGrimoire.Parse.name 2010506954610408850
 
-MojoGrimoire.Parse.memberName 322983900042013972
+MojoGrimoire.Parse.memberName 9475698510760866426
 
 MojoGrimoire.Parse.fnRemoved 2049785970913906867
 
 MojoGrimoire.Parse.declName 14071805188070828739
 
-MojoGrimoire.Parse.ty 11937423967197996019
+MojoGrimoire.Parse.ty 2817368870206110584
 
 MojoGrimoire.Parse.typeArgument 2436857757630965073
 ```

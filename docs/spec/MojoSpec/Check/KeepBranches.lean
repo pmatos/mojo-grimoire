@@ -49,7 +49,7 @@ MojoGrimoire.Check.Untouched.joinStates_keeps_visible 7370759074339453906
 
 MojoGrimoire.Check.Untouched.checkIf_keeps_visible 15381900205006839937
 
-MojoGrimoire.Check.Untouched.visible_joinMay 16857744807082026427
+MojoGrimoire.Check.Untouched.visible_joinMay 11354571099387939556
 
 MojoGrimoire.Check.Untouched.checkLoop_readonly 9125450428592323164
 

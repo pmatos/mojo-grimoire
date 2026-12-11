@@ -78,7 +78,7 @@ one, is the error, as the compiler resolves it (`structMisfit`, #231). -/
 def testOperand (prog : Program) (s : Name) (e : Expr) (isLeft : Bool)
     (pass : Option (Ty × State × State)) : CheckM Unit := do
   let some fd := (findStruct prog s).bind (findMethod · "__bool__") | return
-  if let some err := structMisfit prog (.struct s) "__bool__" then throw err
+  if let some err := structMisfit prog (← get).resolved (.struct s) "__bool__" then throw err
   if let some self := fd.params.head? then
     if isLeft && (self.conv == .owned || self.conv == .deinit) && !(e matches .place _) &&
         copyingOf prog (.struct s) != .implicit then

@@ -31,7 +31,7 @@ MojoGrimoire.Check.ManagedProgramPreservation.EqualBodies 14999155872956269004
 
 MojoGrimoire.Check.ManagedProgramPreservation.selection 14926886086240529643
 
-MojoGrimoire.Check.ManagedProgramPreservation.fold_bodies 9791338624370100179
+MojoGrimoire.Check.ManagedProgramPreservation.fold_bodies 18142389076631992752
 
 MojoGrimoire.Check.ManagedProgramPreservation.checkElaborated_passProgram 3992736629300934128
 

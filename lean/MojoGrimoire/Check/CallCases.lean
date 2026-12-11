@@ -172,7 +172,7 @@ theorem checkExprAs_call (prog : Program) (asRef : Bool) (f : Name) (args : List
         let fit := if (findStruct prog f).isSome then Fit.init (.struct f) else .call
         let locs ← locationArgs prog sig.params args
         let ks ← callOrder (ownArgs prog args)
-          (lateResolution prog f <|> arityMisfit fit f sig.params.length args.length) locs
+          (lateResolution prog (← get).resolved f <|> arityMisfit fit f sig.params.length args.length) locs
           (checkArgs prog fit f .call sig.params args sig.params.length args.length)
         finishCall prog asRef late f sig args ks
       | .error err =>
