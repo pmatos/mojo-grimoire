@@ -1,0 +1,29 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "drop 3",
+    "x 1",
+    "drop 1",
+    "drop 2",
+    "drop 7",
+    "wdrop",
+    "tail",
+    "drop 23",
+    "gx 21",
+    "drop 21",
+    "drop 22",
+    "drop 27",
+    "wdrop",
+    "gtail",
+    "hx 31",
+    "drop 31",
+    "drop 39",
+    "drop 32",
+    "drop 33",
+    "wdrop",
+    "htail",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

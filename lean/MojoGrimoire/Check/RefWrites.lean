@@ -102,6 +102,7 @@ theorem readAlias_refVar {prog : Program} {s out : State} {r y : Name} {v : VarS
       ∃ w, s.vars.find? (·.name == y) = some w ∧ initialized w.uninit [] = true := by
   have name : v.name = r := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == r) found)
   obtain ⟨stale, interior, origins⟩ := readAlias_ok read found access live flow
+  change ∀ o ∈ [Place.var y], _ at origins
   rw [name] at stale interior
   obtain ⟨w, seen, init⟩ := origins (.var y) (.head _)
   exact ⟨stale, interior, w, seen, init⟩

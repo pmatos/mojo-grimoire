@@ -1,5 +1,6 @@
 import VersoManual
 import MojoSpecSite.ReadableElab
+import MojoSpec.Elab.Slots
 import MojoSpec.Elab.Live
 import MojoSpec.Elab.Origins
 import MojoSpec.Elab.LiveFormula
@@ -40,6 +41,8 @@ Mojo destroys each value as soon as possible, right after its last use.
 This chapter says where that is. It makes each point of destruction
 explicit as a `drop` of the value, so that execution destroys only what a
 `drop` names and what remains when a function returns.
+
+{includeReadable "." MojoGrimoire.Elab.Slots "Slots" MojoSpec.Elab.Slots (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Live "Uses, moves and liveness" MojoSpec.Elab.Live (level := 1)}
 

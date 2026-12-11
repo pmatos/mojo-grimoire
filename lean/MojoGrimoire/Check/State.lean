@@ -426,8 +426,10 @@ def requireInit (v : VarState) (p : Place) : CheckM Unit := do
 
 /-- The type of a place that is initialized, so that its value may be read;
 it rejects a use of a part that is uninitialized. A place reached through a
-reference needs the reference still valid, and every place it may point
-into initialized. -/
+reference needs the reference still valid, and the same place in every
+place it may point into initialized, so that a reference to a value whose
+other parts died or were moved out still reads the parts that remain
+(#917). -/
 def readPlace (prog : Program) (p : Place) : CheckM Ty := do
   let t ← placeTy prog p
   let v ← lookup (splitPlace p).1
@@ -436,7 +438,7 @@ def readPlace (prog : Program) (p : Place) : CheckM Ty := do
     let s ← get
     if s.stale.contains v.name || s.interior.contains v.name then
       flowThrow (CheckError.invalidatedReference p)
-    for o in os do requireInit (← lookup (splitPlace o).1) o
+    for o in os.map (rebase · p) do requireInit (← lookup (splitPlace o).1) o
   | _ => requireInit v p
   pure t
 

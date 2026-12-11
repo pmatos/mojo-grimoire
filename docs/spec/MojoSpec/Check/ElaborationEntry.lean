@@ -14,12 +14,12 @@ open MojoSpecSite
 A ready target is a whole, initialized variable held with owned or mutable access. Given a list of distinct places, block validation accepts the destruction statements that make ownership explicit if every selected target is ready. This holds for strict and conditional destruction, in either type or flow checking. Each checked destruction preserves the readiness of the other selected variables.
 :::
 
-:::readable MojoGrimoire.Check.EntryPreservation.paramName MojoGrimoire.Check.EntryPreservation.param_visible MojoGrimoire.Check.EntryPreservation.reverse_distinct MojoGrimoire.Check.EntryPreservation.ready_params MojoGrimoire.Check.EntryPreservation.owned_distinct MojoGrimoire.Check.EntryPreservation.distinct_of_check MojoGrimoire.Check.EntryPreservation.signature_distinct
-After a signature checks, parameter names are distinct. All managed parameters eligible for destruction start in ready states, including after the reverse ordering in which validation initializes the function’s scope.
+:::readable MojoGrimoire.Check.EntryPreservation.paramName MojoGrimoire.Check.EntryPreservation.param_visible MojoGrimoire.Check.EntryPreservation.reverse_distinct MojoGrimoire.Check.EntryPreservation.distinct_of_check MojoGrimoire.Check.EntryPreservation.signature_distinct
+After a signature checks, parameter names are distinct, and each parameter is found in the scope that validation initializes for the function, in reverse order.
 :::
 
-:::readable MojoGrimoire.Check.EntryPreservation.drops_entry MojoGrimoire.Check.EntryPreservation.entry_accepts
-Entry liveness selects which parameters die before the first statement. The local declarations collected from the function cannot add another destruction of a selected parameter. In the actual initial parameter state, checking this entire preamble succeeds for any body with distinct parameter names, independently of whether that body later checks. A `deinit` parameter of a method other than `__deinit__` also loses its unused fields at entry; that longer preamble is covered here only for the empty body.
+:::readable MojoGrimoire.Check.EntryPreservation.drops_entry
+Entry liveness selects which parameters die before the first statement. The local declarations collected from the function cannot add another destruction of a selected parameter.
 :::
 
 ```pins
@@ -37,17 +37,11 @@ MojoGrimoire.Check.EntryPreservation.param_visible 5172053901165610316
 
 MojoGrimoire.Check.EntryPreservation.reverse_distinct 888313234996889021
 
-MojoGrimoire.Check.EntryPreservation.ready_params 17386016256390939124
-
-MojoGrimoire.Check.EntryPreservation.owned_distinct 12531233383873855799
-
 MojoGrimoire.Check.EntryPreservation.distinct_of_check 16108449364041750714
 
 MojoGrimoire.Check.EntryPreservation.signature_distinct 15381489973275331454
 
 MojoGrimoire.Check.EntryPreservation.drops_entry 17543178467615350311
-
-MojoGrimoire.Check.EntryPreservation.entry_accepts 16424005327822033066
 
 MojoGrimoire.Check.EntryPreservation.ready_map 10184062730952361873
 ```

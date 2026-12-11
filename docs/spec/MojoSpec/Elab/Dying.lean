@@ -26,8 +26,9 @@ never runs.
 *Definition: parameters that die field by field.* A `deinit` parameter
 whose type is a struct the program declares dies field by field, each
 field of its struct a slot of its own, each name once. An assigned part
-of such a parameter is not a part of its own: the field it lies in is
-already a slot, and a part below that field shares its slot.
+of such a parameter that is a whole field is not a part of its own: the
+field is already a slot. A part below a field, `x.a.b`, is a part of its
+own, below the field's slot, so its old value dies at its own last use.
 :::
 
 :::readable MojoGrimoire.Elab.dyingSlots MojoGrimoire.Elab.ownedSlots
@@ -51,13 +52,16 @@ its own order. A statement reads the places of the operation at its top.
 The rank of a slot is the position of the first place read that holds it.
 :::
 
-:::readable MojoGrimoire.Elab.resolvePlaces MojoGrimoire.Elab.refsStmt MojoGrimoire.Elab.refsBlock MojoGrimoire.Elab.Reads MojoGrimoire.Elab.Reads.resolve MojoGrimoire.Elab.Reads.resolve_nil
+:::readable MojoGrimoire.Elab.Refs MojoGrimoire.Elab.Refs.resolve MojoGrimoire.Elab.Refs.target MojoGrimoire.Elab.refsStmt MojoGrimoire.Elab.refsBlock MojoGrimoire.Elab.Reads MojoGrimoire.Elab.Reads.resolve MojoGrimoire.Elab.Reads.resolve_nil
 *Definition: places read through a reference.* Each reference that the
 body binds points into the places its expression reads, those read
 through an earlier reference among them. A place read through a
 reference is read as the places it points into, so that
 `ref r = x.a` followed by `print(r.id, x.b.id)` reads `x.a` before
-`x.b`.
+`x.b`. A reference bound to a place itself, with no subscript on the way,
+`ref r = x` or `ref r = x.a`, is its target: a place read through it is
+that place with the rest of the path, so that `ref r = x` followed by
+`print(r.b.id, r.a.id)` reads `x.b` before `x.a`.
 :::
 
 :::readable MojoGrimoire.Elab.sameDying MojoGrimoire.Elab.insertRead MojoGrimoire.Elab.readOrder MojoGrimoire.Elab.dropOf
@@ -103,7 +107,7 @@ MojoGrimoire.Elab.dyingFields 16654269155891591764
 
 MojoGrimoire.Elab.dyingParams 18125730725148781916
 
-MojoGrimoire.Elab.keptParts 12276302346019683458
+MojoGrimoire.Elab.keptParts 9448967027727715138
 
 MojoGrimoire.Elab.keptParts_nil 8795883295517058344
 
@@ -165,15 +169,19 @@ MojoGrimoire.Elab.operandReads 17644150479993505348
 
 MojoGrimoire.Elab.operandsReads 12011808968132651364
 
-MojoGrimoire.Elab.resolvePlaces 16398076442004145317
+MojoGrimoire.Elab.refsStmt 8382504966634098270
 
-MojoGrimoire.Elab.refsStmt 3030365916106062037
+MojoGrimoire.Elab.refsBlock 2260501543148416638
 
-MojoGrimoire.Elab.refsBlock 11538696370322189611
+MojoGrimoire.Elab.Reads 1986774971810595661
 
-MojoGrimoire.Elab.Reads 4345878900734205647
-
-MojoGrimoire.Elab.Reads.resolve 13302808940895810980
+MojoGrimoire.Elab.Reads.resolve 7068522415331664874
 
 MojoGrimoire.Elab.Reads.resolve_nil 11917967499609471297
+
+MojoGrimoire.Elab.Refs 10768208066647969931
+
+MojoGrimoire.Elab.Refs.resolve 11261078910997897101
+
+MojoGrimoire.Elab.Refs.target 11296043280125045508
 ```

@@ -59,8 +59,10 @@ corrected against the compiler's recorded results (#25):
   so its fields can be assigned one by one. Reading or printing a value
   requires it to be initialized. A read through a reference to a destroyed
   value gets `stuck` at the read, and a second destruction gets `stuck`
-  too (#31). An assignment through a `ref` binding checks its referent
-  before evaluating the new value, since evaluation itself may destroy
+  too (#31). An assignment through a `ref` binding checks the part of its
+  referent that it writes, up to the first subscript, before evaluating
+  the new value, since other parts may have died (#917), and since
+  evaluation itself may destroy
   the old value during in-place construction. Cleanup at scope exit
   destroys only what the scope still owns. For example, when one branch
   moves a local away, cleanup destroys it only on the other branch. The checker rejects a struct that

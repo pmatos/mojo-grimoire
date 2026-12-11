@@ -194,11 +194,11 @@ gives what `elabBlockLive` gives (`elabBody_live`). -/
 def elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
     (body : List Stmt) (entry : List Place := []) : List Stmt :=
   let declared := union params (declaredBlock body).reverse
-  let owned := declared.flatMap fun p => p :: sl.partsUnder (splitPlace p).1
+  let owned := declared.flatMap fun p => p :: sl.partsIn p
   let orphans := sl.parts.filter fun q =>
     !(declared.any fun p => (splitPlace p).1 == (splitPlace q).1)
   let owned := orphans ++ owned
-  let paramsAndParts := orphans ++ params.flatMap fun p => p :: sl.partsUnder (splitPlace p).1
+  let paramsAndParts := orphans ++ params.flatMap fun p => p :: sl.partsIn p
   let block := elabBlockTree ⟨prog, sl, owned, env, paramsAndParts, false, []⟩ body
     (treeBlock prog sl env body) sl.kept
   drops owned (diff (params ++ entry) block.1) ++ block.2
@@ -245,21 +245,24 @@ def elabFun (prog : Program) (fd : FunDecl) : FunDecl :=
   let out := outResult fd
   let kept := slots.kept ++ out ++ paramParts [.out] fd.params parts
   let elaborated := elabBody prog { slots with kept } env
-    (ownedSlots prog fd.params ++ out) body (paramParts [.owned, .mutable] fd.params parts)
+    (ownedSlots prog fd.params ++ out) body (paramParts [.owned, .mutable, .deinit] fd.params parts)
   let ordered := if dying.isEmpty then elaborated else
     let refFns := prog.funs.filterMap fun g => g.origin.map fun _ => g.name
-    readBlock ⟨dying.map (·.1), refFns, refsBlock refFns [] elaborated⟩ [] elaborated
+    readBlock ⟨dying.map (·.1), refFns, refsBlock refFns {} elaborated⟩ [] elaborated
   { fd with body := match fd.resultOut with
       | some p => skipEntry p.name ordered
       | none => ordered }
 
 /-- Elaborates the body of the `__deinit__` of the struct `sd`: each field
-is a slot of its own, and those whose values are dropped are owned. -/
+is a slot of its own, and those whose values are dropped are owned. A part
+inside a field that the body assigns is a slot below it (#916). -/
 def elabDeinit (prog : Program) (sd : StructDecl) (body : List Stmt) : List Stmt :=
   let self : Param := ⟨.deinit, "self", .struct sd.name⟩
   let body := (tempBlock prog (paramEnv [self]) 0 body).1
-  elabBody prog (slotsOf [("self", sd.fields.map (·.1))] [] [self]) (paramEnv [self])
-    ((sd.fields.filter (needsDrop ·.2)).map (.field (.var "self") ·.1)) body
+  let dying := [("self", sd.fields.map (·.1))]
+  let parts := keptParts dying (assignedParts prog (paramEnv [self]) [self] body)
+  elabBody prog (slotsOf dying parts [self]) (paramEnv [self])
+    ((sd.fields.filter (needsDrop ·.2)).map (.field (.var "self") ·.1)) body parts
 
 /-- Elaborates a struct: its initializer, destructor and methods. -/
 def elabStruct (prog : Program) (sd : StructDecl) : StructDecl :=

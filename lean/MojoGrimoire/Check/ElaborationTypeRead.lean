@@ -94,7 +94,7 @@ theorem choose_read (p : Program) (s lowered mid : State) (q : Place) (ty : Ty)
       if z.stale.contains name || z.interior.contains name then flowThrow (.invalidatedReference q) else pure ()
     have getOriginal : (get : CheckM State).run s = .ok (s,s) := rfl
     rw [bind_value getOriginal] at finished
-    have sourceLoop : (do stale s v.name; let _ ← forIn os PUnit.unit originsStep; pure t : CheckM Ty).run s = .ok (ty,mid) := by
+    have sourceLoop : (do stale s v.name; let _ ← forIn (os.map (rebase · q)) PUnit.unit originsStep; pure t : CheckM Ty).run s = .ok (ty,mid) := by
       unfold originsStep
       by_cases bad : (s.stale.contains v.name || s.interior.contains v.name) = true
       all_goals simpa only [stale,bad,Bool.false_eq_true,ite_true,ite_false,pure_bind] using finished
@@ -107,8 +107,8 @@ theorem choose_read (p : Program) (s lowered mid : State) (q : Place) (ty : Ty)
     injection ret with eq
     have result : ty = t := (congrArg Prod.fst eq).symm
     subst ty
-    have retained := origin_presence os s last _ checked
-    have ready := quiet_origins os lowered silent (fun place mem => by
+    have retained := origin_presence (os.map (rebase · q)) s last _ checked
+    have ready := quiet_origins (os.map (rebase · q)) lowered silent (fun place mem => by
       obtain ⟨v,seen⟩ := retained place mem
       obtain ⟨w,seen,_,_⟩ := scope _ v seen
       exact ⟨w,seen⟩)
@@ -119,10 +119,10 @@ theorem choose_read (p : Program) (s lowered mid : State) (q : Place) (ty : Ty)
     · simp only [bad,ite_true]
       have clear : (flowThrow (.invalidatedReference q)).run lowered = .ok ((),lowered) := skip_flow lowered silent .uses _
       rw [bind_value clear]
-      change (do let _ ← forIn os PUnit.unit originsStep; pure t : CheckM Ty).run lowered = _
+      change (do let _ ← forIn (os.map (rebase · q)) PUnit.unit originsStep; pure t : CheckM Ty).run lowered = _
       rw [bind_value ready]; rfl
     · simp only [ite_eq_right bad]
-      change (do let _ ← forIn os PUnit.unit originsStep; pure t : CheckM Ty).run lowered = _
+      change (do let _ ← forIn (os.map (rebase · q)) PUnit.unit originsStep; pure t : CheckM Ty).run lowered = _
       rw [bind_value ready]; rfl
   | _ =>
     rw [access,kind]

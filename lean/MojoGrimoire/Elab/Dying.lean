@@ -47,10 +47,11 @@ def dyingParams (prog : Program) (params : List Param) : List (Name × List Name
       | _ => none
     else none
 
-/-- The assigned parts among `parts` of the parameters that do not die
-field by field: a field of one that does is a slot of its own already. -/
+/-- The assigned parts among `parts` but the fields of the parameters that
+die field by field: each such field is a slot of its own already, and a
+part inside one is a slot below it (#916). -/
 def keptParts (dying : List (Name × List Name)) (parts : List Place) : List Place :=
-  parts.filter fun q => (dying.lookup (splitPlace q).1).isNone
+  parts.filter fun q => (dying.lookup (splitPlace q).1).isNone || 1 < (splitPlace q).2.length
 
 @[simp] theorem keptParts_nil (parts : List Place) : keptParts [] parts = parts :=
   List.filter_eq_self.mpr fun _ _ => rfl
@@ -100,38 +101,67 @@ def stmtOps (fs : List Name) : Stmt → List Place
   | .decl _ _ (some e) | .refDecl _ e | .assign _ e | .expr e | .discard e => opPlaces fs e
   | _ => []
 
+/-- The references of a body: `aliases` maps each to the places it may
+point into, and `targets` each one bound to a place with no subscript on
+the way to that place, so that a part of the reference is that part of
+the place (#917). -/
+structure Refs where
+  aliases : List (Name × List Place) := []
+  targets : List (Name × Place) := []
+
 /-- The places `ops`, each read through a reference replaced by the places
-`aliases` say it points into. -/
-def resolvePlaces (aliases : List (Name × List Place)) (ops : List Place) : List Place :=
-  ops.flatMap fun p => (aliases.lookup (splitPlace p).1).getD [p]
+it points into: a part of a reference bound to a place by that part of
+the place. -/
+def Refs.resolve (rs : Refs) (ops : List Place) : List Place :=
+  ops.flatMap fun p =>
+    match rs.targets.lookup (splitPlace p).1 with
+    | some q => [graftPlace q (splitPlace p).2]
+    | none => (rs.aliases.lookup (splitPlace p).1).getD [p]
+
+/-- The place that a reference bound to `e` is bound to: a place with no
+subscript and no `q^` on the way, with a reference bound to a place that
+it starts from replaced by that place. -/
+def Refs.target (rs : Refs) : Expr → Option Place
+  | .withDrops e _ _ _ => rs.target e
+  | .place p =>
+    let (x, path) := splitPlace p
+    if p != partPlace x path then none else
+    match rs.targets.lookup x, rs.aliases.lookup x with
+    | some q, _ => some (graftPlace q path)
+    | none, none => some p
+    | none, some _ => none
+  | _ => none
 
 mutual
-/-- The references bound in the statement `s`, each with the places it
-points into, added to `acc`. -/
-def refsStmt (fs : List Name) (acc : List (Name × List Place)) : Stmt → List (Name × List Place)
-  | .refDecl x e => (x, resolvePlaces acc (opPlaces fs e)) :: acc
-  | .ifElse _ a b => refsBlock fs (refsBlock fs acc a) b
-  | .whileLoop _ body => refsBlock fs acc body
-  | _ => acc
+/-- The references bound in the statement `s`, added to `rs`. -/
+def refsStmt (fs : List Name) (rs : Refs) : Stmt → Refs
+  | .refDecl x e =>
+    match rs.target e with
+    | some q => { rs with targets := (x, q) :: rs.targets }
+    | none => { rs with aliases := (x, rs.resolve (opPlaces fs e)) :: rs.aliases }
+  | .ifElse _ a b => refsBlock fs (refsBlock fs rs a) b
+  | .whileLoop _ body => refsBlock fs rs body
+  | _ => rs
 
-/-- The references bound in the block `b`, added to `acc`. -/
-def refsBlock (fs : List Name) (acc : List (Name × List Place)) : List Stmt → List (Name × List Place)
-  | [] => acc
-  | s :: rest => refsBlock fs (refsStmt fs acc s) rest
+/-- The references bound in the block `b`, added to `rs`. -/
+def refsBlock (fs : List Name) (rs : Refs) : List Stmt → Refs
+  | [] => rs
+  | s :: rest => refsBlock fs (refsStmt fs rs s) rest
 end
 
 /-- What reordering the drops of a body needs: the parameters that die
-field by field, the functions that return a reference, and the places
-each reference of the body points into. -/
+field by field, the functions that return a reference, and the references
+of the body. -/
 structure Reads where
   dying : List Name
   refFns : List Name
-  aliases : List (Name × List Place)
+  refs : Refs
 
 /-- The places `ops`, read through the references of `xs`. -/
-def Reads.resolve (xs : Reads) (ops : List Place) : List Place := resolvePlaces xs.aliases ops
+def Reads.resolve (xs : Reads) (ops : List Place) : List Place := xs.refs.resolve ops
 
-@[simp] theorem Reads.resolve_nil (xs : Reads) : xs.resolve [] = [] := rfl
+@[simp] theorem Reads.resolve_nil (xs : Reads) : xs.resolve [] = [] := by
+  simp [Reads.resolve, Refs.resolve]
 
 /-- Where the places `ops` first read the slot `q`: past them when they do
 not read it. -/

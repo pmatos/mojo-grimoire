@@ -4,10 +4,11 @@ import MojoGrimoire.Check.ElaborationFrame
 The destruction statements inserted at entry to an ordinary function check
 successfully in the real initial parameter state. In each type or flow pass,
 every parameter starts with the ownership appropriate to its convention. The
-body’s entry liveness chooses a subset of the managed parameters to destroy.
-The block checker accepts the drops of any such subset, for any body. A
-function with a `deinit` parameter also drops its fields at entry; its
-empty body is `FunctionExitPreservation.elabFun_empty_accepts` (#919).
+block checker accepts the drops of any distinct whole variables held with
+owned or mutable access, in any order. The body’s entry liveness chooses a
+subset of the slots that a function owns to destroy, for any body; that
+the checker accepts the drops of such a subset, the fields of its `deinit`
+parameters among them, is `FunctionExitPreservation.entry_accepts` (#919).
 -/
 
 namespace MojoGrimoire.Check.EntryPreservation
@@ -85,20 +86,6 @@ theorem param_visible (ps : List Param) (names : (ps.map Param.name).Nodup) (prm
 theorem reverse_distinct {α : Type} {ps : List α} (distinct : ps.Nodup) : ps.reverse.Nodup :=
   List.pairwise_reverse.mpr (distinct.imp (fun e => Ne.symm e))
 
-theorem ready_params (s : State) (ps : List Param) (distinct : (ps.map Param.name).Nodup)
-    (x : Place) (mem : x ∈ ownedParams ps) : ReadyPlace x {s with vars := ps.reverse.map paramState} := by
-  simp only [ownedParams, paramSlots, List.mem_map, List.mem_filter] at mem
-  obtain ⟨prm, ⟨hp, kind⟩, rfl⟩ := mem
-  have found := param_visible ps.reverse (by simpa using reverse_distinct distinct) prm (List.mem_reverse.mpr hp)
-  cases conv : prm.conv <;> simp [conv] at kind
-  all_goals first
-    | exact ⟨prm.name, rfl, prm.ty, .owned, .inl rfl, by simpa [visible, paramState, conv, whole] using found⟩
-    | exact ⟨prm.name, rfl, prm.ty, .mutable, .inr rfl, by simpa [visible, paramState, conv, whole] using found⟩
-
-theorem owned_distinct (ps : List Param) (distinct : (ps.map Param.name).Nodup) : (ownedParams ps).Nodup := by
-  have pairs := (List.pairwise_map.mp distinct).filter (fun (prm : Param) => [Conv.owned, .mutable].contains prm.conv && needsDrop prm.ty)
-  exact pairs.map (S := fun a b : Place => a ≠ b) (fun prm => Place.var prm.name) (fun _ _ h e => h (Place.var.inj e))
-
 theorem drops_entry (params locals entry : List Place) :
   drops (union params locals) (diff params entry) = drops params (diff params entry) := by
   haveI : LawfulBEq Place := {eq_of_beq := (Place.beq_iff _ _).mp, rfl := (Place.beq_iff _ _).mpr rfl}
@@ -115,21 +102,6 @@ theorem drops_entry (params locals entry : List Place) :
     simp [hnp]
   simp only [drops, union, diff, List.filter_append]
   rw [hB, List.append_nil]
-
-/-- The actual checking of the destruction preamble succeeds on the initial
-parameter state of every ordinary function with distinct parameter names. -/
-theorem entry_accepts (p : Program) (sig : FunDecl) (s : State) (stage : s.phase ≠ .inst) (sl : Slots) (env : TyEnv)
-    (body : List Stmt) (distinct : (sig.params.map Param.name).Nodup) :
-    let params := (ownedParams sig.params).reverse
-    let owned := union params (declaredBlock body).reverse
-    let entry := (elabBlockLive ⟨p, sl, owned, env, params, false, []⟩ body sl.kept).1
-    let start := {s with vars := sig.params.reverse.map paramState}
-    ∃ t, (checkBlock p sig (drops owned (diff params entry))).run start = .ok ((),t) ∧ t.phase = s.phase := by
-  intro params owned entry start
-  change ∃ t, (checkBlock p sig (drops (union params (declaredBlock body).reverse) (diff params entry))).run start = _ ∧ _
-  rw [drops_entry]
-  exact ready_drops p sig start params _ _ (reverse_distinct (owned_distinct _ distinct))
-    (fun q mem _ => ready_params s sig.params distinct q (List.mem_reverse.mp mem)) stage
 
 theorem distinct_of_check (xs : List Name) (ok : checkDistinct xs = .ok ()) : xs.Nodup := by
   induction xs with

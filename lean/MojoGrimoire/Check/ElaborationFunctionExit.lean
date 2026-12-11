@@ -8,7 +8,9 @@ and exit state. It preserves the exact verdict after lowering. For a
 value-returning function the theorem also compares the source declaration
 environment to the lowered one. No limits are placed on the number, types,
 order or ownership of its ordinary parameters, and a `deinit` parameter
-of a method dies field by field (#842).
+of a method dies field by field (#842). For any body, the drops that
+entry liveness selects among the slots a function owns pass the checker
+from the initial state of the parameters (`entry_accepts`, #919).
 -/
 
 namespace MojoGrimoire.Check.FunctionExitPreservation
@@ -22,35 +24,33 @@ theorem empty_body (p : Program) (fd : FunDecl) (empty : fd.body = []) (resNone 
     (elabFun p fd).body = drops (ownedSlots p fd.params) (diff (ownedSlots p fd.params) (paramSlots [.mutable] fd.params)) := by
   simp [elabFun, resNone, empty, tempBlock, elabBody_live, elabBlockLive, declaredBlock, slotsOf, union, outResult_nil resNone,
     assignedParts, orderedParts, scanBlock, paramEnv, paramParts, keptParts, readBlock_drops,
-    MojoGrimoire.Elab.Slots.partsUnder]
+    MojoGrimoire.Elab.Slots.partsIn]
 
-/-- The drops at the entry of an empty body pass the checker from the
-initial state of distinct parameters, at declarations that keep the fields
-of the source structs, and every variable that may end still may. -/
-theorem entry_run (p env : Program) (sig : FunDecl) (params : List Param) (s : State)
+/-- The drops of any selection `ds` of the slots that a function owns, whole
+`var` and `mut` parameters and the fields of its `deinit` parameters, pass
+the checker from the initial state of distinct parameters, at declarations
+that keep the fields of the source structs. When the selection holds no
+`mut` parameter, every variable that may end still may. -/
+theorem owned_drops (p env : Program) (sig : FunDecl) (params : List Param) (s : State) (ds : List Place)
     (distinct : (params.map Param.name).Nodup) (fields : SameFields p env) (phase : s.phase ≠ .inst) :
-    ∃ t, (checkBlock env sig (drops (ownedSlots p params) (diff (ownedSlots p params) (paramSlots [.mutable] params)))).run
+    ∃ t, (checkBlock env sig (drops (ownedSlots p params) ds)).run
         {s with vars := params.reverse.map paramState} = .ok ((),t) ∧
       t.phase = s.phase ∧ t.live = s.live ∧ t.events = s.events ∧
-      (EndState {s with vars := params.reverse.map paramState} → EndState t) := by
-  haveI : LawfulBEq Place := {eq_of_beq := (Place.beq_iff _ _).mp, rfl := (Place.beq_iff _ _).mpr rfl}
+      ((∀ q ∈ paramSlots [.mutable] params, ds.contains q = false) →
+        EndState {s with vars := params.reverse.map paramState} → EndState t) := by
   let start := {s with vars := params.reverse.map paramState}
-  let targets := diff (ownedSlots p params) (paramSlots [.mutable] params)
-  let ps := outerOnly ((ownedSlots p params).filter (targets.contains ·))
+  let ps := outerOnly ((ownedSlots p params).filter (ds.contains ·))
   have unique : ps.Nodup := ((ownedSlots_nodup p params distinct).filter _).filter _
   have seen (prm : Param) (mem : prm ∈ params) : visible prm.name start = some (paramState prm) :=
     param_visible params.reverse (by simpa using reverse_distinct distinct) prm (List.mem_reverse.mpr mem)
   have ready (q : Place) (mem : q ∈ ps) : EntrySlot env start ps q := by
-    obtain ⟨owned, selected⟩ := List.mem_filter.mp (mem_of_mem_outerOnly mem)
-    rcases mem_ownedSlots owned with ⟨prm, inParams, rfl, kind, needed⟩ |
+    obtain ⟨owned, _⟩ := List.mem_filter.mp (mem_of_mem_outerOnly mem)
+    rcases mem_ownedSlots owned with ⟨prm, inParams, rfl, kind, _⟩ |
         ⟨prm, inParams, dies, st, sd, f, t, typed, found, field, rfl⟩
     · rcases kind with own | mutable
-      · exact .inl ⟨prm.name, rfl, prm.ty, by simpa [paramState, own, whole] using seen prm inParams⟩
-      · have kept : (paramSlots [.mutable] params).contains (.var prm.name) = true :=
-          List.contains_iff_mem.mpr (List.mem_map.mpr ⟨prm, List.mem_filter.mpr ⟨inParams, by simp [mutable, needed]⟩, rfl⟩)
-        simp only [targets, diff, List.contains_iff_mem, List.mem_filter] at selected
-        rw [kept] at selected
-        cases selected.2
+      · exact .inl ⟨prm.name, rfl, prm.ty, .owned, .inl rfl, by simpa [paramState, own, whole] using seen prm inParams⟩
+      · exact .inl ⟨prm.name, rfl, prm.ty, .mutable, .inr rfl,
+          by simpa [paramState, mutable, whole] using seen prm inParams⟩
     · obtain ⟨sd', found', same⟩ := fields st sd found
       have named := (findStruct_some found').2
       have lookup : ∃ t', fieldTy sd' f = some t' := by
@@ -62,10 +62,58 @@ theorem entry_run (p env : Program) (sig : FunDecl) (params : List Param) (s : S
       exact .inr ⟨prm.name, f, paramState prm, sd', [], t', rfl, seen prm inParams,
         by simp [paramState, dies, typed, named], by rw [named]; exact found', lookup, fieldwise_param prm dies,
         fun _ _ none => by cases none⟩
-  have shape : drops (ownedSlots p params) targets = ps.map .drop := by
+  have shape : drops (ownedSlots p params) ds = ps.map .drop := by
     simp only [drops, ps]; rfl
   obtain ⟨t, run, ph, live, ev, ends⟩ := entry_map env sig ps start unique ready phase
-  exact ⟨t, shape ▸ run, ph, live, ev, ends⟩
+  refine ⟨t, shape ▸ run, ph, live, ev, fun noMut => ends fun x mem => ?_⟩
+  obtain ⟨owned, selected⟩ := List.mem_filter.mp (mem_of_mem_outerOnly mem)
+  rcases mem_ownedSlots owned with ⟨prm, inParams, eq, kind, needed⟩ | ⟨_, _, _, _, _, _, _, _, _, _, eq⟩
+  · have named := Place.var.inj eq
+    subst named
+    rcases kind with own | mutable
+    · exact ⟨prm.ty, by simpa [paramState, own, whole] using seen prm inParams⟩
+    · have kept : Place.var prm.name ∈ paramSlots [.mutable] params :=
+        List.mem_map.mpr ⟨prm, List.mem_filter.mpr ⟨inParams, by simp [mutable, needed]⟩, rfl⟩
+      rw [noMut _ kept] at selected
+      cases selected
+  · cases eq
+
+/-- The drops at the entry of an empty body pass the checker from the
+initial state of distinct parameters, at declarations that keep the fields
+of the source structs, and every variable that may end still may. -/
+theorem entry_run (p env : Program) (sig : FunDecl) (params : List Param) (s : State)
+    (distinct : (params.map Param.name).Nodup) (fields : SameFields p env) (phase : s.phase ≠ .inst) :
+    ∃ t, (checkBlock env sig (drops (ownedSlots p params) (diff (ownedSlots p params) (paramSlots [.mutable] params)))).run
+        {s with vars := params.reverse.map paramState} = .ok ((),t) ∧
+      t.phase = s.phase ∧ t.live = s.live ∧ t.events = s.events ∧
+      (EndState {s with vars := params.reverse.map paramState} → EndState t) := by
+  haveI : LawfulBEq Place := {eq_of_beq := (Place.beq_iff _ _).mp, rfl := (Place.beq_iff _ _).mpr rfl}
+  obtain ⟨t, run, ph, live, ev, ends⟩ := owned_drops p env sig params s _ distinct fields phase
+  refine ⟨t, run, ph, live, ev, ends fun q kept => ?_⟩
+  cases h : (diff (ownedSlots p params) (paramSlots [.mutable] params)).contains q with
+  | false => rfl
+  | true =>
+    have mem := List.mem_filter.mp (List.contains_iff_mem.mp h)
+    simp at mem
+    exact absurd kept mem.2
+
+/-- The destruction preamble of any body passes the checker from the
+initial state of distinct parameters: entry liveness selects among the
+slots that the function owns, whole `var` and `mut` parameters and the
+fields of its `deinit` parameters, and the local declarations add no drop
+of a selected slot (#919). -/
+theorem entry_accepts (p : Program) (sig : FunDecl) (s : State) (stage : s.phase ≠ .inst) (sl : Slots) (env : TyEnv)
+    (body : List Stmt) (distinct : (sig.params.map Param.name).Nodup) :
+    let params := ownedSlots p sig.params
+    let owned := union params (declaredBlock body).reverse
+    let entry := (elabBlockLive ⟨p, sl, owned, env, params, false, []⟩ body sl.kept).1
+    let start := {s with vars := sig.params.reverse.map paramState}
+    ∃ t, (checkBlock p sig (drops owned (diff params entry))).run start = .ok ((),t) ∧ t.phase = s.phase := by
+  intro params owned entry start
+  change ∃ t, (checkBlock p sig (drops (union params (declaredBlock body).reverse) (diff params entry))).run start = _ ∧ _
+  rw [drops_entry]
+  obtain ⟨t, run, ph, _⟩ := owned_drops p p sig sig.params s (diff params entry) distinct (sameFields_refl p) stage
+  exact ⟨t, run, ph⟩
 
 theorem param_complete (prm : Param) (ordinary : prm.conv ≠ .out) : Complete (paramState prm) := by
   cases h : prm.conv <;> simp only [paramState,h]

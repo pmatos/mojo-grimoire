@@ -65,7 +65,11 @@ where its temporaries were never filled.
   locates it, and a place reached through `p^.f` reads `p`, so the value
   the place starts from dies after the binding, and so does a temporary
   that the binding's expression made. A use of the reference, if
-  there is one, keeps the place alive to that use. A value moved away with
+  there is one, keeps the place alive to that use. A use of a part of a
+  reference bound to a place with no subscript on the way, `r.a` after
+  `ref r = w`, is a use of that part of the place alone: a field never
+  used through it, and an assigned part replaced before any use through
+  it, die at their own last use, as the compiler does (#917). A value moved away with
   `^` is not destroyed there, nor one that `p^.m(…)` gives to a method
   that takes `var self`.
 - The index expressions of a place are evaluated before the place is
@@ -129,10 +133,13 @@ where its temporaries were never filled.
   returned by copy dies once it is read, and the struct's own `__deinit__`
   never runs. Where such a parameter is moved out whole on one branch
   and the branches rejoin, the compiler destroys it whole on the other
-  path, which the human ruled a compiler bug (D-0023, #915). The compiler
-  also differs where the body assigns a nested part of it (#916), takes a
-  reference to all of it (#917) or assigns it whole before any use
-  (#918).
+  path, which the human ruled a compiler bug (D-0023, #915). A part
+  inside a field of such a value that the body assigns, `self.a.x`, is a
+  slot below the field's: its old value dies at its last use, before the
+  body runs when the body replaces it before any use (#916), and a
+  reference to all of such a value keeps alive only the fields used
+  through it (#917). The compiler also differs where the body assigns
+  such a value whole before any use (#918).
 - Only values of struct type are dropped. Values destroyed at the same
   point die as the compiler destroys them: the parameters first, then the
   values that a call made, then the local variables, each the last

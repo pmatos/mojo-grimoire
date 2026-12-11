@@ -106,8 +106,10 @@ value's own drops change; those of its operands keep their places.
 
 :::readable MojoGrimoire.Interp.intElem MojoGrimoire.Interp.fixIndices MojoGrimoire.Interp.assignTo
 *Definition: the indices of an assigned place.* Assignment through a
-`ref` binding requires a live referent before evaluation of the new
-value begins. An initializer can then replace that value in place.
+`ref` binding requires the part of the referent that it writes, up to the
+first subscript, to be live before evaluation of the new value begins;
+another part of the referent may have died already. An initializer can
+then replace that value in place.
 Assignment into the element of an $`\mathsf{Int}` keeps the order of `__setitem__`'s
 arguments. Into any other place, the indices are evaluated first,
 outermost first, each replaced by its value, as Mojo does before
@@ -209,7 +211,7 @@ MojoGrimoire.Interp.intElem 9847081829187007898
 
 MojoGrimoire.Interp.fixIndices 14809767080756448585
 
-MojoGrimoire.Interp.assignTo 223838050727858435
+MojoGrimoire.Interp.assignTo 9699679412841164871
 
 MojoGrimoire.Interp.testedResult 5543794586588491712
 

@@ -192,8 +192,8 @@ owned slots are parameters, so that an operation destroys them before its
 temporaries even at the top of a statement (`splitPost`). An assigned
 part of a parameter is one of them, and so is a part of a parameter the
 function does not own, such as a field of `self` in `__init__`. An owned parameter that its body does not use before it defines it is
-dropped before the body runs, and so is an assigned part of a `var` or
-`mut` parameter that the body replaces before any use; the `out` result is kept for the caller,
+dropped before the body runs, and so is an assigned part of a `var`,
+`mut` or `deinit` parameter that the body replaces before any use; the `out` result is kept for the caller,
 like a `mut` parameter, so only the value an assignment to it replaces
 dies, at its last use (`outResult`); the entry drop of that slot is
 skipped, since it holds an uninitialized blank on entry, which is no value
@@ -215,8 +215,11 @@ explicit from the summaries of its liveness, which gives the body that
 `self` are slots of their own. Those whose values are dropped are owned on
 entry, and die in their order when several die at once. So such a field
 that the body never uses is destroyed before the body runs, and every
-other one right after its own last use, as Mojo does. The body's
-temporaries are named as in a function.
+other one right after its own last use, as Mojo does. A part inside a
+field that the body assigns, `self.a.x`, is a slot below the field's:
+its old value dies at its own last use, before the body runs when the
+body replaces it before any use. The body's temporaries are named as in
+a function.
 :::
 
 :::readable MojoGrimoire.Elab.elabStruct MojoGrimoire.Elab.elabProgram
@@ -231,7 +234,7 @@ MojoGrimoire.Elab.elabBlockLive 10959688126310680809
 
 MojoGrimoire.Elab.elabBlock 17302016011124808687
 
-MojoGrimoire.Elab.elabBody 2642308868156943601
+MojoGrimoire.Elab.elabBody 13746767562028845941
 
 MojoGrimoire.Elab.ownedParams 5274301220578950193
 
@@ -243,9 +246,9 @@ MojoGrimoire.Elab.outResult_nil 474485785732775423
 
 MojoGrimoire.Elab.skipEntry 8317558006584587012
 
-MojoGrimoire.Elab.elabFun 16721910249102262643
+MojoGrimoire.Elab.elabFun 6251520704407675881
 
-MojoGrimoire.Elab.elabDeinit 4536404030387450771
+MojoGrimoire.Elab.elabDeinit 966887766507609086
 
 MojoGrimoire.Elab.elabStruct 16292006726367650633
 

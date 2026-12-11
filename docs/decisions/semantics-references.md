@@ -52,8 +52,11 @@ choices (#18):
   remembers that it may point into a temporary (`tempOrigin` counts the
   element of an `Int`), and a later change of `k` does not reach it:
   `ref r = same(k[0]); k = 9; print(r)` prints `7`.
-- A use of a reference needs every origin initialized, so a value moved
-  away cannot be used through a reference to it. Binding a reference to a
+- A use of a reference needs the same place in every origin initialized,
+  so a value moved away cannot be used through a reference to it, while
+  `r.a` after `ref r = w` needs only `w.a`: a part that remains of a value
+  whose other parts died or were moved out can be used through it, as the
+  compiler does (#917). Binding a reference to a
   place, or returning one, is no such use: a bare or field place may be
   moved away or never initialized, and only a later use of the reference
   is `uninitializedUse`, as the compiler does (#523). The container of a
