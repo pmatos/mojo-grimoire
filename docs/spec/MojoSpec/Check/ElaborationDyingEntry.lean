@@ -57,7 +57,7 @@ MojoGrimoire.Check.FunctionExitPreservation.EntrySlot 18389199321632844320
 
 MojoGrimoire.Check.FunctionExitPreservation.visible_access 11962210821550585011
 
-MojoGrimoire.Check.FunctionExitPreservation.visible_moved 11884426498514567334
+MojoGrimoire.Check.FunctionExitPreservation.visible_moved 9010091390665938100
 
 MojoGrimoire.Check.FunctionExitPreservation.entry_map 12759739690796522836
 ```

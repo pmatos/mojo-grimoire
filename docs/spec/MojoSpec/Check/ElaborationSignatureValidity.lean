@@ -33,13 +33,13 @@ MojoGrimoire.Check.TempPrefixPreservation.schedule_method 4079912849474133202
 
 MojoGrimoire.Check.TempPrefixPreservation.accepts_bind 7340281161434793481
 
-MojoGrimoire.Check.TempPrefixPreservation.body_signature 7693652086668672461
+MojoGrimoire.Check.TempPrefixPreservation.body_signature 8891636479511152402
 
-MojoGrimoire.Check.TempPrefixPreservation.free_action 8631388766166998517
+MojoGrimoire.Check.TempPrefixPreservation.free_action 721129406370986116
 
-MojoGrimoire.Check.TempPrefixPreservation.method_action 17985390191196385877
+MojoGrimoire.Check.TempPrefixPreservation.method_action 3822570486146960144
 
-MojoGrimoire.Check.TempPrefixPreservation.accepted_actions 13370711875389562284
+MojoGrimoire.Check.TempPrefixPreservation.accepted_actions 10682419122279199783
 
 MojoGrimoire.Check.TempPrefixPreservation.accepted_free 12516001689302706752
 

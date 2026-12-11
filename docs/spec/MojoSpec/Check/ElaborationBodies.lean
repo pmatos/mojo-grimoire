@@ -23,9 +23,9 @@ MojoGrimoire.Check.ValidationPreservation.BodyCheck 12931374968078323104
 
 MojoGrimoire.Check.ValidationPreservation.MemberAction 656424865503780204
 
-MojoGrimoire.Check.ValidationPreservation.Bodies 3965053912703578294
+MojoGrimoire.Check.ValidationPreservation.Bodies 15874919229946545567
 
 MojoGrimoire.Check.ValidationPreservation.MemberSim 13766374057948710444
 
-MojoGrimoire.Check.ValidationPreservation.member_sim 5795625094473236529
+MojoGrimoire.Check.ValidationPreservation.member_sim 17010137776803346151
 ```

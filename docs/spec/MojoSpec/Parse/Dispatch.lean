@@ -78,7 +78,8 @@ change: `read` and `ref` parameters, and `ref` bindings that may not
 change what they point to. A place may change when its variable may and
 it is no transfer. An operator's result has its `binaryResult`. A place
 is the element of an `Int` when its outermost index is into one, which a
-subscript of a list is not.
+subscript of a list is not. It keeps, too, the structs that the
+program's declarations resolve in their order (`resolvedInOrder`).
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.mutableAt MojoGrimoire.Parse.TyEnv.mutableArgs MojoGrimoire.Parse.TyEnv.canPass
@@ -103,7 +104,8 @@ operand can be passed with their conventions: a `mut` parameter, `self`
 among them, takes only a place that may change, so a temporary or a
 read-only operand moves the choice on. A method that is looked up, the
 forward one, and the reflected one when the forward one does not fit, is
-called when its signature fails to resolve (`methodResolution`), such as
+called when its signature fails to resolve (`methodResolution`), from the
+structs that the declarations resolve in their order, such as
 one that takes another number of operands than its operator
 (`operatorMisfit`): an error found after the operands are typed, and the
 call's misfit of its arguments is that error.
@@ -161,11 +163,11 @@ MojoGrimoire.Parse.inPlaceMethod 8417528278957770631
 
 MojoGrimoire.Parse.otherParam 11436423962362085944
 
-MojoGrimoire.Parse.TyEnv 5878882981880562234
+MojoGrimoire.Parse.TyEnv 2028667712232215460
 
 MojoGrimoire.Parse.TyEnv.lookup 14144854929894854736
 
-MojoGrimoire.Parse.TyEnv.push 13660950796810857808
+MojoGrimoire.Parse.TyEnv.push 14462215638051537607
 
 MojoGrimoire.Parse.TyEnv.freePlace 11411844086640667962
 
@@ -179,7 +181,7 @@ MojoGrimoire.Parse.TyEnv.mutableArgs 12385302099919902913
 
 MojoGrimoire.Parse.TyEnv.canPass 16618222566118423124
 
-MojoGrimoire.Parse.chooseBinary 15645060009841273579
+MojoGrimoire.Parse.chooseBinary 5064732625029701025
 
 MojoGrimoire.Check.operatorArity 5601710039923366594
 

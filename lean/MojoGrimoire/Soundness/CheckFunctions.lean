@@ -30,9 +30,9 @@ theorem accepted_phases {prog : Program} (h : checkProgram prog = .ok ()) :
 /-- The state just before the ordinary, non-strict pass of the type or flow
 phase checks the body of `fd` up to its final stage: its parameters, bound
 by their conventions, are its only locals. -/
-def funStart (fd : FunDecl) (phase : Phase) : Check.State :=
+def funStart (prog : Program) (fd : FunDecl) (phase : Phase) : Check.State :=
   { vars := bodyStates fd, live := true, stale := [], changes := [], phase,
-    stage := .ends, folds := false }
+    stage := .ends, folds := false, resolved := resolvedInOrder prog }
 
 /-- The parameters of every function of an accepted program have distinct
 names. -/
@@ -44,8 +44,8 @@ theorem accepted_params_distinct {prog : Program} (accepted : checkProgram prog 
 of its parameters. -/
 theorem checkFun_block {prog : Program} {fd : FunDecl} {phase : Phase} {r : BodyResult}
     (hc : checkFun prog false phase .ends fd = .ok r) :
-    ∃ st, (checkBlock prog fd fd.body).run (funStart fd phase) = .ok ((), st) := by
-  cases hb : (checkBlock prog fd fd.body).run (funStart fd phase) with
+    ∃ st, (checkBlock prog fd fd.body).run (funStart prog fd phase) = .ok ((), st) := by
+  cases hb : (checkBlock prog fd fd.body).run (funStart prog fd phase) with
   | ok pair => exact ⟨pair.2, rfl⟩
   | error err =>
     exfalso
@@ -87,7 +87,7 @@ theorem accepted_main {prog : Program} (accepted : checkProgram prog = .ok ()) :
 whole body, from the frame of its parameters. -/
 theorem accepted_fun_block {prog : Program} (accepted : checkProgram prog = .ok ())
     {fd : FunDecl} (mem : fd ∈ prog.funs) :
-    ∃ st, (checkBlock prog fd fd.body).run (funStart fd .flow) = .ok ((), st) := by
+    ∃ st, (checkBlock prog fd fd.body).run (funStart prog fd .flow) = .ok ((), st) := by
   obtain ⟨r, hc⟩ := accepted_fun_flow accepted mem
   exact checkFun_block hc
 
@@ -239,7 +239,7 @@ phase checks its whole body, and the end of the body is unreachable unless
 the function returns nothing. -/
 theorem accepted_fun_ends {prog : Program} (accepted : checkProgram prog = .ok ())
     {fd : FunDecl} (mem : fd ∈ prog.funs) :
-    ∃ st, (checkBlock prog fd fd.body).run (funStart fd .type) = .ok ((), st) ∧
+    ∃ st, (checkBlock prog fd fd.body).run (funStart prog fd .type) = .ok ((), st) ∧
       (st.live = true → fd.result = .noneType) := by
   obtain ⟨missing, typed, flow⟩ := accepted_phases accepted
   obtain ⟨i, found⟩ := List.mem_iff_getElem?.mp mem

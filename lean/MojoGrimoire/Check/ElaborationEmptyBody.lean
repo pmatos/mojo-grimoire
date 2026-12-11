@@ -15,11 +15,12 @@ open MojoGrimoire.Core MojoGrimoire.Elab
 /-- Checking an empty value-returning body with ordinary parameters depends
 on its signature and return type. The value report includes missing returns. -/
 theorem empty_verdict (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool)
-    (owner : Option (Option Name)) (empty : fd.body = []) (ordinary : ∀ a ∈ fd.params, a.conv ≠ .out)
+    (owner : Option (Option Name)) (resolved : List Name) (empty : fd.body = []) (ordinary : ∀ a ∈ fd.params, a.conv ≠ .out)
     (noOrigin : fd.origin = none) :
-  checkBody p mode ph stage fd folds owner = (do checkSignature p fd
-                                                 pure (if fd.result == .noneType then none else some (.missingReturn fd.name), [])) := by
-  let start : State := { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase := ph, stage := stage, folds := folds }
+  checkBody p mode ph stage fd folds owner resolved = (do
+    checkSignature p fd
+    pure (if fd.result == .noneType then none else some (.missingReturn fd.name), [])) := by
+  let start : State := { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase := ph, stage := stage, folds := folds, resolved }
   have allComplete : EndState start := by
     intro v h
     obtain ⟨a,ma,rfl⟩ := List.mem_map.mp h
@@ -50,9 +51,9 @@ theorem checkBody_empty_elabProgram (p : Program) (fd : FunDecl) (mode : Bool) (
     (owner : Option (Option Name)) (empty : fd.body = []) (ordinary : ∀ a ∈ fd.params, a.conv ≠ .out)
     (noOrigin : fd.origin = none) (phase : ph ≠ .inst) :
     checkBody (elabProgram p) mode ph stage (elabFun p fd) folds owner = checkBody p mode ph stage fd folds owner := by
-  rw [checked_empty p (elabProgram p) fd mode ph stage folds owner empty ordinary (sameFields_elabProgram p) phase,
-    empty_verdict (elabProgram p) fd mode ph stage folds owner empty ordinary noOrigin,
-    empty_verdict p fd mode ph stage folds owner empty ordinary noOrigin]
+  rw [checked_empty p (elabProgram p) fd mode ph stage folds owner _ empty ordinary (sameFields_elabProgram p) phase,
+    empty_verdict (elabProgram p) fd mode ph stage folds owner _ empty ordinary noOrigin,
+    empty_verdict p fd mode ph stage folds owner _ empty ordinary noOrigin]
   have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by simp [elabProgram,elabStruct]
   simp only [checkSignature, validTy_names _ _ names, typeError_names _ _ names]
 

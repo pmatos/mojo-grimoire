@@ -34,9 +34,10 @@ own declaration, resolved unless a struct before it resolved it
 each struct's members, in the order of the declarations, and a method
 that redefines an earlier one of its name rejected with them, by name. A body that can reach its end without returning the result
 it declares is not rejected there: the type phase gives it to the flow
-phase.
+phase. Every body is checked from the structs that the declarations
+resolve in their order (`resolvedInOrder`).
 :::
 
 ```pins
-MojoGrimoire.Check.checkTypes 13671842234242575150
+MojoGrimoire.Check.checkTypes 9361153505179866263
 ```

@@ -53,8 +53,8 @@ theorem paramState_scalar {prm : Param} (param : scalarParam prm = true) :
 
 /-- A function starts with its parameters, listed in the reverse of their
 order. -/
-theorem funStart_names (fd : FunDecl) (phase : Phase) :
-    (funStart fd phase).vars.map VarState.name = (fd.params.map Param.name).reverse := by
+theorem funStart_names (prog : Program) (fd : FunDecl) (phase : Phase) :
+    (funStart prog fd phase).vars.map VarState.name = (fd.params.map Param.name).reverse := by
   simp only [funStart]
   exact bodyStates_names fd
 
@@ -115,7 +115,7 @@ theorem funStart_scalarVars {prog : Program} {L R : List Name} {fd : FunDecl} (p
     (out : ∀ prm ∈ fd.params, prm.name ∉ L) (notRef : ∀ prm ∈ fd.params, prm.name ∉ R)
     (ordinary : ∀ prm ∈ fd.params, isTempName prm.name = false)
     (distinct : (fd.params.map Param.name).Nodup) :
-    ScalarVars L R (structParams prog fd) (funStart fd phase).vars := by
+    ScalarVars L R (structParams prog fd) (funStart prog fd phase).vars := by
   have notOut : ∀ prm ∈ fd.params, prm.conv ≠ .out := by
     intro prm mem h
     rcases params prm mem with param | param
@@ -127,7 +127,7 @@ theorem funStart_scalarVars {prog : Program} {L R : List Name} {fd : FunDecl} (p
       simp at hc
   have bs := bodyStates_of_no_out fd notOut
   have names : ((fd.params.reverse.map paramState).map VarState.name) = (fd.params.map Param.name).reverse := by
-    simpa [funStart, bs] using funStart_names fd phase
+    simpa [funStart, bs] using funStart_names prog fd phase
   simp only [funStart, bs]
   refine ⟨fun v mem => ?_, fun v mem => ?_, ?_⟩
   · obtain ⟨prm, hp, rfl⟩ := List.mem_map.mp mem
@@ -169,7 +169,7 @@ theorem ParamCells.frame {fd : FunDecl} {store : Array Value} {env : Env} (phase
     (cells : ParamCells prog fd.params store env)
     (params : ∀ prm ∈ fd.params, scalarParam prm = true ∨ structParam prog prm = true)
     (distinct : (fd.params.map Param.name).Nodup) (noDeinit : NoDeinit prog) :
-    ScalarFrame prog store (funStart fd phase).vars env := by
+    ScalarFrame prog store (funStart prog fd phase).vars env := by
   have notOut : ∀ prm ∈ fd.params, prm.conv ≠ .out := by
     intro prm mem h
     rcases params prm mem with param | param
@@ -181,7 +181,7 @@ theorem ParamCells.frame {fd : FunDecl} {store : Array Value} {env : Env} (phase
       simp at hc
   have bs := bodyStates_of_no_out fd notOut
   have names : ((fd.params.reverse.map paramState).map VarState.name) = (fd.params.map Param.name).reverse := by
-    simpa [funStart, bs] using funStart_names fd phase
+    simpa [funStart, bs] using funStart_names prog fd phase
   simp only [funStart, bs]
   have envNames := cells.names
   have envDistinct : (env.map Prod.fst).Nodup := envNames ▸ distinct
@@ -260,16 +260,16 @@ theorem opBodyRuns (p : SourceProgram) (fragment : OpFunctions p.core)
   obtain ⟨after, flow⟩ := accepted_fun_block accepted mem
   obtain ⟨typeAfter, typeFlow, noMissing⟩ := accepted_fun_ends accepted mem
   have source := sourceBlock_of_fun p mem
-  have checked := checkedBlockRun fd.body fragment origin argParams result (s := funStart fd .flow)
+  have checked := checkedBlockRun fd.body fragment origin argParams result (s := funStart p.core fd .flow)
     ⟨.inl rfl, rfl⟩ (funStart_scalarVars .flow params out refs ordinary distinct) body source flow
-  have typeChecked := checkedBlockRun fd.body fragment origin argParams result (s := funStart fd .type)
+  have typeChecked := checkedBlockRun fd.body fragment origin argParams result (s := funStart p.core fd .type)
     ⟨.inr rfl, rfl⟩ (funStart_scalarVars .type params out refs ordinary distinct) body source typeFlow
   have noneResult : after.live = true → fd.result = .noneType := fun live => by
     rw [checked.live] at live
     exact noMissing (typeChecked.live.trans live)
   have block : ∀ n, fuel = n + 1 → Executes (execBlock p.core n false env fd.body) m
       (fun env' store => after.live = true ∧
-        ScopePost p.core (funStart fd .flow).vars after.vars env m.store env' store)
+        ScopePost p.core (funStart p.core fd .flow).vars after.vars env m.store env' store)
       (ReturnPost p.core fd.result env m.store) := fun n eq =>
     checked.run ⟨rfl, rfl⟩ n env m (calls.mono (by omega)) (cells.frame .flow params distinct (noDeinit_of fragment.1))
   have runs := runBody_of_block (done := fun store => fd.result = .noneType ∧

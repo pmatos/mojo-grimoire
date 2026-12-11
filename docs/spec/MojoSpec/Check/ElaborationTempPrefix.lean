@@ -31,7 +31,7 @@ For any accepted source program and fresh starting counter, every declaration in
 :::
 
 ```pins
-MojoGrimoire.Check.TempPrefixPreservation.newState 2139412215587797001
+MojoGrimoire.Check.TempPrefixPreservation.newState 10190528548859437600
 
 MojoGrimoire.Check.TempPrefixPreservation.FreshFrom 1821851753814062343
 
@@ -39,9 +39,9 @@ MojoGrimoire.Check.TempPrefixPreservation.fresh_source_params 160675296788317524
 
 MojoGrimoire.Check.TempPrefixPreservation.Allocates.next_fresh 14715623042723246116
 
-MojoGrimoire.Check.TempPrefixPreservation.push_after 10295645685578526242
+MojoGrimoire.Check.TempPrefixPreservation.push_after 6168415978728284592
 
-MojoGrimoire.Check.TempPrefixPreservation.declare_blank 1728192912397034775
+MojoGrimoire.Check.TempPrefixPreservation.declare_blank 6487352222441016790
 
 MojoGrimoire.Check.TempPrefixPreservation.tempDecls_checked 3650339463285610009
 

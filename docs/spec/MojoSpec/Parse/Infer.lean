@@ -101,7 +101,8 @@ the variables of an inner block do not leave it.
 
 :::readable MojoGrimoire.Parse.inferFun MojoGrimoire.Parse.inferStruct MojoGrimoire.Parse.inferProgram MojoGrimoire.Parse.inferRaw MojoGrimoire.Parse.parse
 *Definition: parsing a program.* Inference starts each function from its
-parameters, and each destructor from `self`. The values a function returns
+parameters, and each destructor from `self`, with the structs that the
+program's declarations resolve in their order (`resolvedInOrder`). The values a function returns
 are expected to have its result type, unless it returns a reference: then
 none is expected, since a literal is no place. Reading a program splits
 its text into tokens and reads its syntax, binds the builtin type names
@@ -125,15 +126,15 @@ MojoGrimoire.Parse.inferCond 11844788269487853868
 
 MojoGrimoire.Parse.inferTarget 611163056951022123
 
-MojoGrimoire.Parse.inferStmt 7124879897202510988
+MojoGrimoire.Parse.inferStmt 15561724184593518096
 
 MojoGrimoire.Parse.inferBlock 16471971681146088750
 
-MojoGrimoire.Parse.inferFun 9686934498696669093
+MojoGrimoire.Parse.inferFun 7805249996580908949
 
-MojoGrimoire.Parse.inferStruct 3654959090451375385
+MojoGrimoire.Parse.inferStruct 742873788409435395
 
-MojoGrimoire.Parse.inferProgram 992918357813598931
+MojoGrimoire.Parse.inferProgram 880958361962294933
 
 MojoGrimoire.Parse.inferRaw 16952778841475052320
 
