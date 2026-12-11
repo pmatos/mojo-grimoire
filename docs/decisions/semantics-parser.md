@@ -65,8 +65,8 @@ reads but the subset excludes end with exit 3 too
   #452). `NoneType` is read as a struct name, so a program's struct of that
   name binds as the others do; with no such struct, the compiler's
   `NoneType` is the type of `None`, which the model does not read, and it
-  rejects the name as `unknownVariable`. `None` is a keyword, so no struct
-  takes it. A literal keeps the builtin type, which the struct
+  rejects the name as `unknownVariable`. No declaration binds `None`, so
+  no struct takes it. A literal keeps the builtin type, which the struct
   does not take: `5` is an `IntLiteral` and `True` is a `Bool`, so
   `var x: Int = 5` is `typeMismatch` beside a struct named `Int`, and a
   `read` `Int` parameter of the struct is a location in an origin, as the
@@ -93,6 +93,28 @@ reads but the subset excludes end with exit 3 too
   the first errors listed in
   [conformance-parse-rejections.md](conformance-parse-rejections.md). A
   method may still be named `fn`, as any keyword (#278).
+- The words the compiler reserves, `reservedWords`, are keywords as
+  `break` and `continue` are: `class`, `case`, `match`, `as`, `assert`,
+  `del`, `from`, `global`, `import`, `in`, `is`, `nonlocal`, `raise`,
+  `trait`, `try`, `with`, `yield`, `comptime`, `lambda`, `async`,
+  `await`, `except`, `finally`, `for`, `__extension`, `__mlir_region`,
+  `__match` and `__enum` (#929). A variable, a `ref` binding, an
+  assignment target, a parameter, a field, a function, a struct, a type,
+  a conformance or an operand named by one is a syntax error at the line
+  of the word, with exit 3, where the compiler fails to parse each, and a
+  declaration that binds `None` or `__is_run_in_comptime_interpreter`
+  (`unbindableNames`) is one too (#921); `None = e` stays
+  `immutablePlace` (#890). The compiler's first errors differ by
+  position, "unexpected token in expression", "expected argument name",
+  "expected name for 'var' declaration", "'W' cannot be used as a
+  function name in this context" or "expected struct name", or name the
+  construct that the word starts, as "expected '(' after 'comptime'";
+  the model's message is "`W` is a keyword" or "`W` cannot be the name of
+  a declaration", since no exit-3 message is compared, a routine choice.
+  `alias` is a name, as in the compiler, and so are `mut`, `out`,
+  `deinit` and `raises` outside a convention in the compiler, which the
+  model still reads as keywords (#78). A method and a name after `.` may
+  be any of these words.
 - An `out` parameter of a function or a method is the call's result: the
   caller does not pass it, and the call gives a value of its type (#448).
   `return e` initializes it with `e`, replacing the value assigned to it;

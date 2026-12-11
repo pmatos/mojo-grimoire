@@ -24,8 +24,23 @@ report: no function or struct of a program has either name, since both
 are keywords. -/
 def loopExits : List String := Core.Name.loopExits
 
+/-- The words that Mojo reserves beyond `Core.Name.keywords`: those of
+other statements and expressions, and those it keeps for later. None of
+them can name a variable, a parameter, a field, a function or a struct,
+or stand where a type or a name is read (#929). `alias` is not among
+them. -/
+def reservedWords : List String :=
+  ["as", "assert", "async", "await", "case", "class", "comptime", "del", "except",
+   "finally", "for", "from", "global", "import", "in", "is", "lambda", "match", "nonlocal",
+   "raise", "trait", "try", "with", "yield", "__enum", "__extension", "__match",
+   "__mlir_region"]
+
 /-- The keywords, which are not names. -/
-def keywords : List String := Core.Name.keywords
+def keywords : List String := Core.Name.keywords ++ reservedWords
+
+/-- The names of the prelude's values that no declaration may bind,
+though an expression may use them, and `None` is also a type (#921). -/
+def unbindableNames : List String := ["None", "__is_run_in_comptime_interpreter"]
 
 /-- Reads a name where the compiler also takes every keyword, since it reads
 it with `allowKeyword`: a method's name in a struct, and the name of a field
@@ -35,10 +50,18 @@ def memberName : P Name := do
   | .ident x => pure x
   | _ => fail "expected a name"
 
-/-- Reads a name, or fails. -/
+/-- Reads a name, or fails at the line of a keyword. -/
 def name : P Name := do
-  let x ← memberName
-  if keywords.contains x then fail s!"`{x}` is a keyword" else pure x
+  if let some (.ident x) ← peek then
+    if keywords.contains x then fail s!"`{x}` is a keyword"
+  memberName
+
+/-- Reads the name that a declaration binds: of a variable, a parameter,
+a field, a function or a struct. -/
+def bindingName : P Name := do
+  if let some (.ident x) ← peek then
+    if unbindableNames.contains x then fail s!"`{x}` cannot be the name of a declaration"
+  name
 
 /-- Fails on `fn`, which the compiler removed and fails to parse (#434). -/
 def fnRemoved {α : Type} : P α := fail "`fn` has been removed; use `def` instead"
@@ -46,7 +69,7 @@ def fnRemoved {α : Type} : P α := fail "`fn` has been removed; use `def` inste
 /-- Reads the name of a `var` or `ref` declaration, which the compiler reads
 as an expression, where `fn` is removed. -/
 def declName : P Name := do
-  if ← atKw "fn" then fnRemoved else name
+  if ← atKw "fn" then fnRemoved else bindingName
 
 /-- A type argument of `List` or `Array` as the parser reads it: `None`
 there is a value where Mojo expects a type, which the compiler rejects. It

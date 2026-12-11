@@ -241,7 +241,7 @@ def params (selfTy : Option Ty) : Nat → P (List Param)
   | n + 1 => do
     if ← acceptSym ")" then return []
     let c := (← conv).getD .read
-    let x ← name
+    let x ← bindingName
     if x == "_" then fail "expected a name" else pure ()
     let t ← if ← acceptSym ":" then ty n else
       match selfTy, x with
@@ -267,7 +267,7 @@ the struct it belongs to and the line of its `def`. -/
 def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
   modify fun s => { s with lines := [] }
   let line ← curLine
-  let f ← if selfTy.isSome then memberName else name
+  let f ← if selfTy.isSome then memberName else bindingName
   expectSym "("
   let ps ← params selfTy fuel
   let _ ← acceptKw "raises"
@@ -341,7 +341,7 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
     | some (.ident "pass") => let _ ← next; memberEnd; members s n sd ms
     | some (.ident "var") =>
       let _ ← next
-      let f ← name
+      let f ← bindingName
       expectSym ":"
       let t ← ty n
       memberEnd
@@ -365,7 +365,7 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
 /-- Reads a struct, from its `struct`, with whether it is
 `@fieldwise_init`, and gives the order of its members. -/
 def structDecl (fieldwise : Bool) (fuel : Nat) : P (StructDecl × List Member) := do
-  let s ← name
+  let s ← bindingName
   let (copying, registerPassable, names) ←
     if ← acceptSym "(" then conformances fuel .none false [] else pure (.none, false, [])
   expectSym ":"

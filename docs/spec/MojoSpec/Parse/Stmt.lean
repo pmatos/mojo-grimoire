@@ -126,7 +126,8 @@ a method, whose type is its struct. A function without a result returns
 $`\mathsf{None}`. `raises` is read and ignored: the subset raises no
 errors. A result `ref [a, b] T` is a reference with the origins of the
 parameters named; it names at least one. A method's name may be a
-keyword, and a function's may not (`memberName`). Each function is
+keyword, `None` or `__is_run_in_comptime_interpreter` (`memberName`), and
+a function's, like a parameter's, may be none of them (`bindingName`). Each function is
 recorded with the lines where the statements of its body start, and with
 the struct it belongs to and the line of its `def`, for the check of
 overloads.
@@ -141,7 +142,9 @@ $$`\begin{array}{lcl}
 \mathit{field} & ::= & \mathsf{var}~x:\mathit{type} \mid \mathsf{pass}
 \end{array}`
 
-A struct's conformances are recorded in the order written. They say how
+Neither a struct nor a field may be named `None` or
+`__is_run_in_comptime_interpreter` (`bindingName`). A struct's
+conformances are recorded in the order written. They say how
 its values are copied: `ImplicitlyCopyable` implicitly, and so `TrivialRegisterPassable`, which implies it;
 `Copyable` explicitly; and otherwise not at all. `TrivialRegisterPassable`
 also makes the struct's values used by value. Other conformances, such
@@ -207,11 +210,11 @@ MojoGrimoire.Parse.stmts 15204516464221326763
 
 MojoGrimoire.Parse.conv 1004141425779477717
 
-MojoGrimoire.Parse.params 13257033118491842442
+MojoGrimoire.Parse.params 6468192424370219394
 
 MojoGrimoire.Parse.originNames 4618460948220783121
 
-MojoGrimoire.Parse.funDecl 4506999575759250508
+MojoGrimoire.Parse.funDecl 2949808435306415748
 
 MojoGrimoire.Parse.conformances 2962242754317640471
 
@@ -219,9 +222,9 @@ MojoGrimoire.Parse.PState.deinitScope 9659931752313621713
 
 MojoGrimoire.Parse.memberEnd 10227675942626240118
 
-MojoGrimoire.Parse.members 9078682389275172448
+MojoGrimoire.Parse.members 10601175074929437224
 
-MojoGrimoire.Parse.structDecl 12657012344846343033
+MojoGrimoire.Parse.structDecl 13988495209405896404
 
 MojoGrimoire.Parse.addStruct 1547940709712580163
 

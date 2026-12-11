@@ -20,15 +20,23 @@ The names, keywords and types of the concrete syntax. A type that a
 program leaves implicit is written $`?` here; the section on type
 inference says which type it stands for.
 
-:::readable MojoGrimoire.Parse.loopExits MojoGrimoire.Parse.keywords MojoGrimoire.Parse.name MojoGrimoire.Parse.memberName MojoGrimoire.Parse.fnRemoved MojoGrimoire.Parse.declName
+:::readable MojoGrimoire.Parse.loopExits MojoGrimoire.Parse.reservedWords MojoGrimoire.Parse.keywords MojoGrimoire.Parse.unbindableNames MojoGrimoire.Parse.name MojoGrimoire.Parse.bindingName MojoGrimoire.Parse.memberName MojoGrimoire.Parse.fnRemoved MojoGrimoire.Parse.declName
 *Definition: names.* A name is an identifier token that is not a keyword:
 `def`, `fn`, `struct`, `var`, `ref`, the control-flow words, the boolean
 operators and literals, the argument conventions `mut`, `out` and
-`deinit`, and `raises`. `imm`, `read` and `owned` are names, and `imm`
-and `read` mean a convention only where a parameter starts. `break` and
-`continue` (`loopExits`) are keywords, so that a variable, a parameter,
-a function or a field of either name is a syntax error. A method's name
-in a struct and the name after `.` may be any identifier, a keyword
+`deinit`, and `raises`, and the words that Mojo reserves for its other
+statements and expressions or keeps for later (`reservedWords`), such as
+`class`, `in`, `is`, `match`, `case`, `lambda`, `comptime` and `async`.
+`imm`, `read`, `owned` and `alias` are names, and `imm` and `read` mean a
+convention only where a parameter starts. `break` and `continue`
+(`loopExits`) are keywords. So a variable, a parameter, a field, a
+function, a struct, a type or an operand named by a keyword is a syntax
+error, at the line of the keyword. `None` and
+`__is_run_in_comptime_interpreter` are values of the prelude, and `None`
+is also a type, but no declaration may bind either (`unbindableNames`,
+`bindingName`): a variable, a parameter, a field, a function or a struct
+of either name is a syntax error. A method's name in a struct and the
+name after `.` may be any identifier, a keyword or one of these two
 included (`memberName`). `fn` is no longer part of Mojo: where a
 function, a method, a statement or an expression starts, and as the
 name of a `var` or `ref` declaration, which then reads as an
@@ -56,17 +64,23 @@ rejects as `invalidType`.
 ```pins
 MojoGrimoire.Parse.loopExits 13999457515259845351
 
-MojoGrimoire.Parse.keywords 3405403498051927731
+MojoGrimoire.Parse.keywords 14809911561631476065
 
-MojoGrimoire.Parse.name 2010506954610408850
+MojoGrimoire.Parse.name 17087106494932681954
 
 MojoGrimoire.Parse.memberName 322983900042013972
 
 MojoGrimoire.Parse.fnRemoved 2049785970913906867
 
-MojoGrimoire.Parse.declName 14071805188070828739
+MojoGrimoire.Parse.declName 6990126213935249565
 
 MojoGrimoire.Parse.ty 11937423967197996019
 
 MojoGrimoire.Parse.typeArgument 2436857757630965073
+
+MojoGrimoire.Parse.reservedWords 16679267944137123501
+
+MojoGrimoire.Parse.unbindableNames 5077959854918325628
+
+MojoGrimoire.Parse.bindingName 4217783986949941611
 ```
