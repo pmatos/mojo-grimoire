@@ -25,11 +25,11 @@ A struct parameter is `read` and passed by reference.
 :::
 
 :::readable MojoGrimoire.Soundness.prepareArg_struct
-An argument of a struct parameter, a construction of a whole value of its type, is evaluated into a temporary at the end of the store, which the parameter is bound to; it overwrites no cell of the caller and is passed `mut` nowhere.
+A construction passed to a struct parameter produces a whole value of its type. Calls inside the construction may overwrite caller scalars. Allocating the temporary at the end of the store preserves existing cells. The parameter borrows this temporary and contributes no mutable place.
 :::
 
 :::readable MojoGrimoire.Soundness.pendingTemps_scalar MojoGrimoire.Soundness.evalArgs_typed
-An argument passed to a scalar parameter makes no temporary, unless it is the element of an `Int`, whose temporary the step after preparing it makes. Evaluating typed arguments in order gives each parameter its argument and makes every temporary past the cells of the caller, as the evaluation of each argument does, and no argument of the function is the temporary of an element of an `Int`.
+An argument passed to a scalar parameter makes no temporary, unless it is the element of an `Int`, whose temporary the step after preparing it makes. Evaluating typed arguments in order gives each parameter its argument. The mutable places in the result are exactly the cells of the variables passed `mut`, in order. Each temporary is fresh and lies past the caller's cells. No argument of the function is the temporary of an element of an `Int`.
 :::
 
 ```pins
@@ -49,9 +49,9 @@ MojoGrimoire.Soundness.ArgParam.struct 5127557267056559455
 
 MojoGrimoire.Soundness.ArgParam.owned 6549721995109019276
 
-MojoGrimoire.Soundness.prepareArg_struct 15840196142530158376
+MojoGrimoire.Soundness.prepareArg_struct 18055169176720116407
 
 MojoGrimoire.Soundness.pendingTemps_scalar 18295250597857767148
 
-MojoGrimoire.Soundness.evalArgs_typed 4633243119553981108
+MojoGrimoire.Soundness.evalArgs_typed 15013053884743047502
 ```
