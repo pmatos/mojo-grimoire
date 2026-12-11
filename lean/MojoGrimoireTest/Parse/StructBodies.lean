@@ -12,7 +12,7 @@ ends as the field's; any other string literal in a struct's body is "bare
 expressions must not appear within structs", and a body that holds only
 the struct's docstring is "body must not be empty". The model gives a
 syntax error at that line, which the driver reports with exit 3; the
-first errors are listed in `docs/decisions/conformance-parse-rejections.md`.
+first errors are listed in `docs/decisions/conformance-parse-docstrings.md`.
 -/
 
 namespace MojoGrimoireTest.Parse.StructBodies

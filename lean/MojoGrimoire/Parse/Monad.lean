@@ -35,7 +35,9 @@ function declared so far, last first. The check of the constructs outside
 the subset reports a line from them (`MojoGrimoire.Parse.Subset`). It also
 holds the indentation of the block being read, `block`; the context of a
 `;` that starts a line, `ctx`, the indentation of the innermost `if`,
-`def` or `struct` around it, past which the `;` must stand (#906). -/
+`def` or `struct` around it, past which the `;` must stand (#906). The
+line `earlyFileError` caches a later file-scope error found while reading
+a docstring-only body. It is zero until such a line is found. -/
 structure PState where
   toks : List Token
   lines : List Nat
@@ -43,6 +45,7 @@ structure PState where
   declared : List Declared := []
   block : Nat := 0
   ctx : Nat := 0
+  earlyFileError : Nat := 0
 
 /-- The parser's monad: its state, and failure with a syntax error. -/
 abbrev P := StateT PState (Except SyntaxError)

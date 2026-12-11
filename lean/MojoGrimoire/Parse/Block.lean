@@ -78,6 +78,77 @@ def atDocstring : P Bool := do
   | some (.str _), some .newline => pure true
   | _, _ => pure false
 
+/-- The compiler's error for a function's or a struct's body that holds
+only its docstring (#939, #980). -/
+def emptyBody : String :=
+  "body must not be empty; use 'pass' or check that the lines below are indented"
+
+/-- The line of a file-scope error that precedes an empty-body error:
+most statements, a declaration with no bindable name, or a semicolon
+at column zero. A named declaration and bare `pass`, `break`, `continue`
+or `...` leave the empty-body error first (#980). The blocks open before
+`ts` are those that its dedents close beyond its indents, since the file
+closes them all. -/
+def laterTopLevel (ts : List Token) : Option Nat :=
+  let top := ts.foldl (init := (0 : Int)) fun d t => match t.tok with
+    | .indent _ => d + 1
+    | .dedent => d - 1
+    | _ => d
+  go top 0 true ts
+where
+  go (top depth : Int) (start : Bool) : List Token → Option Nat
+    | [] => none
+    | t :: ts => match t.tok with
+      | .indent _ => go top (depth + 1) start ts
+      | .dedent => go top (depth - 1) start ts
+      | .newline => go top depth true ts
+      | .lineSemi 0 => some t.line
+      | .lineSemi _ => go top depth false ts
+      | _ =>
+        if start && depth == top then
+          match t.tok with
+          | .ident "pass" | .ident "break" | .ident "continue" | .sym "." =>
+            let line := ((t :: ts).takeWhile (·.tok != .newline)).map (·.tok)
+            let parts := line.splitOn (.sym ";")
+            let parts := if parts.getLast? == some [] then parts.dropLast else parts
+            let bare := parts.all fun (part : List Tok) => match part with
+              | [.ident "pass"] | [.ident "break"] | [.ident "continue"] => true
+              | [.sym ".", .sym ".", .sym "."] => true
+              | _ => false
+            if bare then go top depth false ts else some t.line
+          | .ident "def" | .ident "struct" | .ident "fn" | .ident "trait" =>
+            if (bindingName.run { toks := ts, lines := [], bodies := [] }).isOk then
+              go top depth false ts
+            else some t.line
+          | .ident "comptime" | .ident "from" | .ident "import" | .sym "@" =>
+            go top depth false ts
+          | _ => some t.line
+        else go top depth false ts
+
+/-- Reads the docstring that starts a function's or a struct's body, and
+the end of its line, when it is the whole body, and says whether it was:
+on the line of the `:` (`line`) unless the next line is deeper or starts
+with `;`, and on lines of their own when the block ends after it. Such a
+body is "body must not be empty", at the docstring's last line, unless
+the file ends after it, or a later file-scope error comes first
+(`laterTopLevel`, #939, #980). Keep that error's line to avoid rescanning
+for each earlier docstring-only body. -/
+def docstringOnly (line : Bool) : P Bool := do
+  unless ← atDocstring do return false
+  let whole := match ← peek3 with
+    | some (.lineSemi _) | some (.indent _) => false
+    | some .dedent => true
+    | _ => line
+  unless whole do return false
+  let _ ← next
+  let line ← curLine
+  let rest := (← get).toks.drop 1
+  if (← get).earlyFileError ≤ line && !rest.all (fun t => t.tok == .newline || t.tok == .dedent) then
+    let some errorLine := laterTopLevel rest | fail emptyBody
+    modify fun s => { s with earlyFileError := errorLine }
+  let _ ← next
+  pure true
+
 /-- Reads the end of a simple statement: the end of its line, or a `;`
 and then the end of the line or, as it says, another simple statement on
 the same line, which must not be a compound one. A `;` that starts the
@@ -193,7 +264,9 @@ simple statements on the same line are recorded where they start. A
 function's docstring, a string literal alone at the start of its body, is
 skipped on lines of its own, and on the line of the `:` it is a statement
 of its own, which a `;` that starts the next line does not continue
-(#906). -/
+(#906). A body that holds only the docstring, where it is no syntax
+error, is read as `pass`, recorded at the docstring's line
+(`docstringOnly`, #980). -/
 def block (doc : Bool) (fuel : Nat) : P (List Stmt) :=
   match fuel with
   | 0 => fail "a block too deeply nested"
@@ -205,12 +278,19 @@ def block (doc : Bool) (fuel : Nat) : P (List Stmt) :=
       let _ ← next
       withBlock col do
         if doc && (← atDocstring) then
+          let l ← curLine
+          if ← docstringOnly false then
+            modify fun s => { s with lines := l :: s.lines }
+            let _ ← stmts n
+            return [.pass]
           let _ ← next
           let _ ← next
         stmts n
     else
       ownLine
       markStmt
+      if doc then
+        if ← docstringOnly true then return [.pass]
       if doc && (← atDocstring) then
         let s ← simpleStmt n
         expectNewline
