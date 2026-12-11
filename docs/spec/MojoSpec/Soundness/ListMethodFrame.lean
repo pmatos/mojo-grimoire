@@ -15,7 +15,7 @@ Resolve the list receiver, evaluate the scalar argument if present, then change 
 :::readable MojoGrimoire.Soundness.listMethodRun_plain MojoGrimoire.Soundness.listArgs_plain
 `append` and `pop` run as they do beside the methods that destroy the
 elements they take out of the list, and evaluate their arguments, which
-no element read by reference is among.
+no element read by reference is among, leaving no temporary to destroy.
 :::
 
 :::readable MojoGrimoire.Soundness.evalListMethod MojoGrimoire.Soundness.evalListMethodFrame MojoGrimoire.Soundness.listMethodArg
@@ -39,7 +39,7 @@ MojoGrimoire.Soundness.evalPopLastFrame 806080880161722685
 
 MojoGrimoire.Soundness.evalPopIndexFrame 12505004495736142767
 
-MojoGrimoire.Soundness.listMethodRun_plain 9251692501396645190
+MojoGrimoire.Soundness.listMethodRun_plain 5079169998662506071
 
-MojoGrimoire.Soundness.listArgs_plain 3524557691818657530
+MojoGrimoire.Soundness.listArgs_plain 7836631947188715535
 ```

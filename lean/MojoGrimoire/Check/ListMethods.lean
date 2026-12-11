@@ -48,7 +48,7 @@ theorem methodCall_listRoot (prog : Program) (ref : Bool) (x name : Name) (args 
       ⟨some ⟨.mutable, "self", .list u⟩, params, r, none, generic⟩ typing check = (do
       let fit := if overloaded (.list u) name then Fit.overload name else .call
       let recv ← passedPlace prog .mutable (.var x)
-      let locs ← locationArgs prog params args
+      let locs ← methodLocs prog (.list u) name params args
       let (k, ks) ← callOrder typing (arityMisfit fit name params.length args.length) (recv :: locs) do
         deferMatch (misfitRest typing (check fit)) (passPlace prog fit name .mutable (.list u) (.var x))
         let k ← mark

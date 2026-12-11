@@ -50,13 +50,15 @@ followed by the parameter's name, a parameter's name is not `_`, and
 `owned` is a name, not a convention: `owned xs: T` lacks a type. A parameter
 must have a type, except `self` in
 a method, whose type is its struct. A function without a result returns
-$`\mathsf{None}`. `raises` is read and ignored: the subset raises no
+$`\mathsf{None}`. `raises` is recorded beside the function, for the
+calls that may raise, which are outside the subset; the subset raises no
 errors. A result `ref [a, b] T` is a reference with the origins of the
 parameters named; it names at least one. A method's name may be a
 keyword, and a function's may not (`memberName`). Each function is
 recorded with the lines where the statements of its body start, and with
-the struct it belongs to and the line of its `def`, for the check of
-overloads.
+the struct it belongs to, the line of its `def` and whether it declares
+`raises`, for the check of overloads and of the constructs outside the
+subset.
 :::
 
 :::readable MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.memberEnd MojoGrimoire.Parse.emptyBody MojoGrimoire.Parse.simpleMember MojoGrimoire.Parse.lineMembers MojoGrimoire.Parse.members MojoGrimoire.Parse.structDecl
@@ -112,7 +114,8 @@ struct with the order of its members. The only decorator is
 (`fnRemoved`), after the decorator too. `parseLines` also gives every function, method,
 initializer and destructor in the order of the file, with the lines of its
 statements, and each declaration, a replaced `__init__` or `__deinit__`
-included, with its struct and the line of its `def`. The builtin type names
+included, with its struct, the line of its `def` and whether it declares
+`raises`. The builtin type names
 that the program's structs take are bound to them as it is read
 (`bindBuiltinNames`).
 :::
@@ -124,11 +127,11 @@ MojoGrimoire.Parse.params 15164158924548382366
 
 MojoGrimoire.Parse.originNames 18061193856003816230
 
-MojoGrimoire.Parse.funDecl 12298461568817869357
+MojoGrimoire.Parse.funDecl 94465050244441011
 
 MojoGrimoire.Parse.conformances 2962242754317640471
 
-MojoGrimoire.Parse.PState.deinitScope 2533343144799238926
+MojoGrimoire.Parse.PState.deinitScope 7443762935881080144
 
 MojoGrimoire.Parse.memberEnd 9651604206980622779
 
@@ -142,9 +145,9 @@ MojoGrimoire.Parse.addFun 7896299472636129246
 
 MojoGrimoire.Parse.decls 11266925573067709104
 
-MojoGrimoire.Parse.parseLines 12867269248065831340
+MojoGrimoire.Parse.parseLines 3547306915058213988
 
-MojoGrimoire.Parse.parseRaw 18278574751963141852
+MojoGrimoire.Parse.parseRaw 10897762275554237166
 
 MojoGrimoire.Parse.emptyBody 14400839984932252793
 

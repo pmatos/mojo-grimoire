@@ -53,6 +53,15 @@ def outsideOverload : Option Name → Name → String
   | none, f => s!"an overloaded function `{f}`"
   | some s, f => s!"an overloaded method `{s}.{f}`"
 
+/-- What a use of the member `m` of a list is, a member of the standard
+library's `List` whose types the model does not have yet (#911). -/
+def outsideListMember (m : Name) : String := s!"the member `{m}` of a list"
+
+/-- What a call of the function `f`, which declares `raises`, is in a
+function that does not (#938). -/
+def outsideRaisingCall (f : String) : String :=
+  s!"a call of `{f}`, which may raise, in a function that does not raise"
+
 /-- The first application of a type argument to a name that the program
 declares as a struct, `List[…]` or `Array[…]`, in the tokens `toks`, with
 the line of the name: the compiler resolves `List` or `Array` to the struct

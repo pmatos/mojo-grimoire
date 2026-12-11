@@ -7,7 +7,8 @@ def main():
     print(xs[0])
 ```
 
-The compiler lets `xs.__getitem__(i)` stand wherever the subscript `xs[i]`
-does: assigned, changed in place, transferred or before a field or a
-method. The specification reads the call as the subscript only where it is
-a value ([#913](https://github.com/pmatos/mojo-grimoire/issues/913)).
+The compiler lets `xs.__getitem__(i)` and `xs.unsafe_get(i)` stand
+wherever the subscript `xs[i]` does: assigned, changed in place,
+transferred, indexed or before a field or a method. The specification reads the
+call as the subscript only where it is a value
+([#913](https://github.com/pmatos/mojo-grimoire/issues/913)).

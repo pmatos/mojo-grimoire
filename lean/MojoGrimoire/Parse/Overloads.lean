@@ -120,7 +120,7 @@ def supportedOverloads (prog : Program) (owner : Option Name) (ds : List FunDecl
   | [] => false
   | d :: _ =>
     resolvedName owner d.name &&
-      overloads prog ⟨owner, 0, d⟩ (ds.map fun fd => ⟨owner, 0, fd⟩)
+      overloads prog ⟨owner, 0, d, false⟩ (ds.map fun fd => ⟨owner, 0, fd, false⟩)
 
 /-- A supported overload set: its scope and the name the program wrote,
 under which its declarations stand as `overloadName` names them. -/
@@ -268,13 +268,30 @@ def TyEnv.overloadCall (prog : Program) (env : TyEnv) (cands : List Candidate) (
     | .noneFit => some (build (noMatchName f) (rest.map (·.1)), none)
     | .ambiguous => some (build (ambiguousName f) (rest.map (·.1)), none)
 
+/-- The index `i` with any literal of one `Int` around it taken off: Mojo
+makes a literal `[e]` passed where an `Int` is expected the `Int` `e`. -/
+def unwrapIntLiteral : Expr → Expr
+  | .list .int [a] => unwrapIntLiteral a
+  | e => e
+
 /-- The subscript `p[i]` that a call `p.__getitem__(i)` of a list's getter
 with one argument is, inferred as `r`: the standard library's subscript of
 a list is that call, so it is checked and run as the subscript (#427). A
-call of the getter with any other number of arguments, and any other
-call, stays as it is. -/
-def listSubscript : Option Ty → Expr × Option Ty → Expr × Option Ty
+call `p.unsafe_get(i)` is that subscript too, a reference to the element,
+when its index, once a literal of one `Int` around it is taken off
+(`unwrapIntLiteral`), is an `Int` that is not a constant below zero: the
+subscript would reject that constant as the compiler does
+(`negativeIndex`), where the compiler takes it for `unsafe_get`, whose
+one signature takes an `Int` and which checks no index (#910). A call of
+either with any other number of arguments, and any other call, stays as
+it is. -/
+def listSubscript (prog : Program) (env : TyEnv) : Option Ty → Expr × Option Ty → Expr × Option Ty
   | some (.list _), (.method p "__getitem__" [i], t) => (.place (.index p i), t)
+  | some (.list _), (.method p "unsafe_get" [i], t) =>
+    let k := unwrapIntLiteral i
+    if env.leafTy prog k == some .int && ((MojoGrimoire.Check.constInt k).map wrap).all (0 ≤ ·) then
+      (.place (.index p k), t)
+    else (.method p "unsafe_get" [i], t)
   | _, r => r
 
 end MojoGrimoire.Parse

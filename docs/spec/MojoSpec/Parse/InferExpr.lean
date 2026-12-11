@@ -134,7 +134,8 @@ its arguments best and has its result, as the section "Overloads the
 subset keeps" sets out (`TyEnv.overloadCall`); each argument is
 inferred once, for the choice and for the declaration chosen
 (`inferArgsWith`). A call `p.__getitem__(i)` of a list's getter with one
-argument is the subscript `p[i]` (`listSubscript`). A call of a struct that cannot be built
+argument is the subscript `p[i]`, and so are most calls
+`p.unsafe_get(i)` (`listSubscript`). A call of a struct that cannot be built
 still has the struct's type, so that validation reports why, and `len`
 gives an $`\mathsf{Int}`. Its one argument, when the program declares no
 function or struct `len` and no variable hides it, is inferred by `inferLenArgs`: a
@@ -244,7 +245,7 @@ $`p` itself.
 ```pins
 MojoGrimoire.Parse.inferPlace 13838682978538503023
 
-MojoGrimoire.Parse.inferExpr 6726422773168504069
+MojoGrimoire.Parse.inferExpr 15540536466547513792
 
 MojoGrimoire.Parse.inferArgs 17755868355736695218
 

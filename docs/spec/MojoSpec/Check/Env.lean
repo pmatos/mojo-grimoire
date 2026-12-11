@@ -34,38 +34,6 @@ rejected as such. `fieldNames` gives the names of the fields of a struct
 type, and none for any other type.
 :::
 
-:::readable MojoGrimoire.Check.Signature MojoGrimoire.Check.Signature.allParams MojoGrimoire.Check.funSig
-*Definition: signatures.* What a call needs to know of what it calls is
-its signature: the parameter that takes a method's receiver, absent for a
-function or a construction; its other parameters; its result; for a result
-that is a reference, the parameters it points into; and whether the result
-has a generic type, which Mojo builds in place whatever type it stands
-for. A function's signature takes its parameters as they are declared; a
-method's takes the first, `self`, as its receiver. A function's `out`
-parameter other than that `self` is its result, not one of its parameters,
-and that result has no origin.
-:::
-
-:::readable MojoGrimoire.Check.listMethod
-*Definition: the methods of a list.* The methods of a list of $`t` depend
-on the number $`n` of arguments of the call. `append` takes one `var`
-argument of type $`t` and gives $`\mathsf{None}`, and `pop` gives a $`t`,
-a generic result: with $`n = 0`, `pop` takes no argument; with any other
-$`n`, it takes one `read` argument `i` of type $`\mathsf{Int}`. `pop` has
-several overloads, so a call with two arguments fits none of them.
-`insert` takes a `read` $`\mathsf{Int}` and a `var` $`t`, and `clear` and
-`reverse` take nothing; each gives $`\mathsf{None}`. These five change
-the list, and take it `mut`.
-`__len__` gives an $`\mathsf{Int}` and `__bool__` a $`\mathsf{Bool}`,
-`count` and `__contains__` take one `read` $`t` and give an
-$`\mathsf{Int}` and a $`\mathsf{Bool}`, and `__getitem__` takes a `read`
-$`\mathsf{Int}` and gives a generic $`t`; these take the list `read`.
-`count` and `__contains__` exist only when the elements are compared as
-for a list's `__eq__` (`seqElem`); for a struct element they are not yet
-specified. A call of `__getitem__` with one argument is the subscript of
-the list.
-:::
-
 :::readable MojoGrimoire.Check.typeName
 *Definition: type names.* The name of a type, as Mojo writes it without
 its parameters, names the type in an error about its methods or about
@@ -122,7 +90,8 @@ matching function, and a call of an overloaded method that none fits,
 fit equally well, `f$!` or `m$!`, is ambiguous (`ambiguousCall`). `len` has no signature, since it takes a list or an
 array of any type, or an $`\mathsf{Int}`. $`p.m(e^*)` calls a method of the type of $`p`: one of
 a list's methods, or a method of a struct, whose `self` takes $`p`; a
-method of a struct with no parameter at all is rejected. Every type that
+method of a struct with no parameter at all is rejected. `resize` of a
+list whose elements cannot be copied is no matching method. Every type that
 can be copied has `copy`, which takes `self` `read` and nothing else: a
 list and an array whatever their elements, $`\mathsf{Int}`, $`\mathsf{Bool}`
 and a struct that declares no method and no field of that name.
@@ -136,17 +105,13 @@ Inference, validation and the destruction of values all read the signatures of c
 here.
 :::
 
-
-:::readable MojoGrimoire.Check.seqElem MojoGrimoire.Check.seqMethod MojoGrimoire.Check.seqMethodSig
+:::readable MojoGrimoire.Check.seqMethod MojoGrimoire.Check.seqMethodSig
 *Definition: the comparison methods a sequence has.* An array has the six
 comparisons `__lt__`, `__le__`, `__gt__`, `__ge__`, `__eq__` and `__ne__`,
 and a list `__eq__` and `__ne__`, when its element type is one that the
-specification compares: $`\mathsf{Int}`, $`\mathsf{Bool}`, `None`, or
-arrays and lists of them. An element type that holds a struct is not yet
-specified. Each of these methods takes its receiver and its operand by
-reference, and gives a $`\mathsf{Bool}`.
+specification compares (`seqElem`). Each of these methods takes its
+receiver and its operand by reference, and gives a $`\mathsf{Bool}`.
 :::
-
 
 :::readable MojoGrimoire.Check.copySig
 *Definition: the signature of copy.* The method `copy` of a value of type
@@ -264,14 +229,6 @@ MojoGrimoire.Check.fieldOf 15484684401420855043
 
 MojoGrimoire.Check.fieldNames 2855259848421635837
 
-MojoGrimoire.Check.Signature 2300470404853162033
-
-MojoGrimoire.Check.Signature.allParams 4206249027805521377
-
-MojoGrimoire.Check.funSig 13400757527487105515
-
-MojoGrimoire.Check.listMethod 16932533595435646625
-
 MojoGrimoire.Check.typeName 2691527890258549914
 
 MojoGrimoire.Check.asCallee 1101732593297696181
@@ -288,9 +245,7 @@ MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
 
 MojoGrimoire.Check.callSig 4949439030974200697
 
-MojoGrimoire.Check.methodSig 6391192416930635558
-
-MojoGrimoire.Check.seqElem 18068182914413927999
+MojoGrimoire.Check.methodSig 11860617595288887220
 
 MojoGrimoire.Check.seqMethod 2765478685179083359
 

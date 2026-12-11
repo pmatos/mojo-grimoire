@@ -87,8 +87,8 @@ taken to have them all: the model claims nothing of it.
 
 :::readable MojoGrimoire.Check.overloaded MojoGrimoire.Check.intLiteral
 *Definition: methods with several overloads.* Of the methods the model
-calls, a list's `pop` has several overloads, and so has `__getitem__`
-of a list or an array, which an index calls. Their misfits are
+calls, a list's `pop` and `resize` have several overloads, and so has
+`__getitem__` of a list or an array, which an index calls. Their misfits are
 `noMatchingMethod`. An index of an $`\mathsf{Int}` reports its misfit as
 an ordinary call does. An integer literal, or an expression made only of
 them, negation and arithmetic, has the type `IntLiteral`, whose operators
@@ -274,7 +274,7 @@ MojoGrimoire.Check.unaryMethod 354000182392610028
 
 MojoGrimoire.Check.hasMethod 2991799410413763253
 
-MojoGrimoire.Check.overloaded 3657943199968731800
+MojoGrimoire.Check.overloaded 12755994297429867310
 
 MojoGrimoire.Check.intLiteral 10691404466785505740
 
@@ -306,7 +306,7 @@ MojoGrimoire.Check.lenMisfit 2731257626479272286
 
 MojoGrimoire.Check.lenCall 16965187927303335867
 
-MojoGrimoire.Check.methodCall 6052512290957804226
+MojoGrimoire.Check.methodCall 4906904268002156589
 
 MojoGrimoire.Check.operatorArity 5601710039923366594
 

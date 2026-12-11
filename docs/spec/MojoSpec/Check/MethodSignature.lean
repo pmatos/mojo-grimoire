@@ -1,0 +1,78 @@
+import VersoManual
+import MojoGrimoire.Check.MethodSignature
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders
+`MojoGrimoire.Check.MethodSignature` (ADR-2026-11-15-2030). Each block
+explains declarations of that module and pins their fingerprint; the build
+fails when the Lean changes under it.
+-/
+
+#doc (Manual) "Signatures and the methods of a list: readable blocks" =>
+
+:::moduleDocs
+:::
+
+What a call needs to know of what it calls, and the methods of a list,
+which the standard library declares.
+
+:::readable MojoGrimoire.Check.Signature MojoGrimoire.Check.Signature.allParams MojoGrimoire.Check.funSig
+*Definition: signatures.* What a call needs to know of what it calls is
+its signature: the parameter that takes a method's receiver, absent for a
+function or a construction; its other parameters; its result; for a result
+that is a reference, the parameters it points into; and whether the result
+has a generic type, which Mojo builds in place whatever type it stands
+for. A function's signature takes its parameters as they are declared; a
+method's takes the first, `self`, as its receiver. A function's `out`
+parameter other than that `self` is its result, not one of its parameters,
+and that result has no origin.
+:::
+
+:::readable MojoGrimoire.Check.seqElem
+*Definition: compared elements.* The element types that the comparison of
+two sequences covers are $`\mathsf{Int}`, $`\mathsf{Bool}`, `None`, and
+arrays and lists of them. An element type that holds a struct is not yet
+specified.
+:::
+
+:::readable MojoGrimoire.Check.listMethod
+*Definition: the methods of a list.* The methods of a list of $`t` depend
+on the number $`n` of arguments of the call. `append` takes one `var`
+argument of type $`t` and gives $`\mathsf{None}`, and `pop` gives a $`t`,
+a generic result: with $`n = 0`, `pop` takes no argument; with any other
+$`n`, it takes one `read` argument `i` of type $`\mathsf{Int}`. `pop` has
+several overloads, so a call with two arguments fits none of them.
+`insert` takes a `read` $`\mathsf{Int}` and a `var` $`t`, and `clear` and
+`reverse` take nothing; `swap_elements` takes two `read`
+$`\mathsf{Int}`s, `shrink` one, `unsafe_set` a `read` $`\mathsf{Int}` and
+a `var` $`t`, and `resize` a `read` $`\mathsf{Int}` and a `read` $`t`;
+each gives $`\mathsf{None}`. These change the list, and take it `mut`.
+`resize` has several overloads, and exists only for elements that can be
+copied.
+`__len__` gives an $`\mathsf{Int}` and `__bool__` a $`\mathsf{Bool}`,
+`count` and `__contains__` take one `read` $`t` and give an
+$`\mathsf{Int}` and a $`\mathsf{Bool}`, and `__getitem__` and `unsafe_get`
+take a `read` $`\mathsf{Int}` and give a generic $`t`; these take the
+list `read`. `count` and `__contains__` exist only when the elements are
+compared as for a list's `__eq__` (`seqElem`); for a struct element they
+are not yet specified. A call of `__getitem__` with one argument is the
+subscript of the list, and so is a call of `unsafe_get` whose index is an
+$`\mathsf{Int}` that is no constant below zero, a literal of one
+$`\mathsf{Int}` read as that $`\mathsf{Int}`.
+:::
+
+```pins
+MojoGrimoire.Check.Signature 2300470404853162033
+
+MojoGrimoire.Check.Signature.allParams 4206249027805521377
+
+MojoGrimoire.Check.funSig 13400757527487105515
+
+MojoGrimoire.Check.seqElem 18068182914413927999
+
+MojoGrimoire.Check.listMethod 12020985931542626093
+```

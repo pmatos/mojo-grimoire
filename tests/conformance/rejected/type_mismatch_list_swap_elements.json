@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'swap_elements': value passed to 'elt_idx_2' cannot be converted from 'Bool' to 'Int'"
+}
