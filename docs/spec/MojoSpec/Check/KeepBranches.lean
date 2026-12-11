@@ -33,9 +33,10 @@ the same variables, end with variables of the same names.
 :::readable MojoGrimoire.Check.Untouched.visible_joinMay MojoGrimoire.Check.Untouched.checkLoop_readonly MojoGrimoire.Check.Untouched.checkWhile_keeps_visible
 Joining a state's records with records aligned by name keeps a record on
 which both agree. The check of what a loop's body leaves reads the state
-and changes nothing. So a `while` loop keeps the record of a variable
-when its condition and body do and keep the names of all the variables,
-through the second pass over its condition and body too.
+and changes nothing. So a `while` loop whose body holds no
+$`\mathsf{break}` or $`\mathsf{continue}` of its own keeps the record of
+a variable when its condition and body do and keep the names of all the
+variables, through the second pass over its condition and body too.
 :::
 
 ```pins
@@ -49,9 +50,9 @@ MojoGrimoire.Check.Untouched.joinStates_keeps_visible 7370759074339453906
 
 MojoGrimoire.Check.Untouched.checkIf_keeps_visible 15381900205006839937
 
-MojoGrimoire.Check.Untouched.visible_joinMay 11354571099387939556
+MojoGrimoire.Check.Untouched.visible_joinMay 15166629592109397857
 
 MojoGrimoire.Check.Untouched.checkLoop_readonly 9125450428592323164
 
-MojoGrimoire.Check.Untouched.checkWhile_keeps_visible 14369076753038683030
+MojoGrimoire.Check.Untouched.checkWhile_keeps_visible 468517887843715644
 ```

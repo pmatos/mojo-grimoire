@@ -265,7 +265,8 @@ theorem declared_roots (s : Stmt) : AllRoots (declared s) := by
     · intro q h; cases h
   | .ifElse _ a b => exact allRoots_union _ _ (declaredBlock_roots a) (declaredBlock_roots b)
   | .whileLoop _ a => exact declaredBlock_roots a
-  | .pass | .refDecl .. | .assign .. | .expr .. | .discard .. | .print .. | .ret .. | .drop .. | .dropIfPresent .. =>
+  | .pass | .loopExit _ | .refDecl .. | .assign .. | .expr .. | .discard .. | .print .. | .ret ..
+  | .drop .. | .dropIfPresent .. =>
     intro q h; cases h
 termination_by structural s
 

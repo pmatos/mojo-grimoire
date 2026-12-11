@@ -62,7 +62,7 @@ These runs were made on 2026-12-10 with the pinned nightly
 | complete in an `if` body that ends in `return` | crashes | dominance error | `1` |
 | complete in an `if` body with no `return` | `1 2`, `0` | dominance error | `1 2`, `0` |
 | partly built (`p.x` only) at a `return` from an `if` body | crashes | dominance error | `partiallyDestroyed` |
-| partly built at a `break` | crashes | crashes | outside the subset (#276) |
+| partly built at a `break` | crashes | crashes | `partiallyDestroyed` |
 | declared at the top of `main`, filled field by field | `1 2` | `1 2` | `1 2` |
 | declared in the loop, assigned whole, `p = Pair(1, 2)` | `1 2`, `1 2`, `2` | the same | the same |
 | declared before the loop, filled inside it | `1 2`, `1 2`, `2` | the same | `partiallyDestroyed` (D-0003) |

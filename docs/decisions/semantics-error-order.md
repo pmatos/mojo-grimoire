@@ -369,5 +369,5 @@ order tracked on #338. No bridge to `main`'s order remains: Part 4c of
 #96 removed the last two, for the struct tests of #191 and the
 comparisons of part 2 of #166 (#281).
 
-`break` and `continue` stay outside the subset until #276 supports them
-after #96's flow parts ([semantics-parser.md](semantics-parser.md)).
+Where `notInLoop` falls in this order is on
+[semantics-loop-exits.md](semantics-loop-exits.md#break-and-continue-outside-a-loop).

@@ -10,7 +10,7 @@
   "reproducer": "@fieldwise_init\nstruct W:\n    var a: Int\n\n\ndef f(c: Bool):\n    var w = W(1)\n    while c:\n        w.a = 10\n        if c:\n            return\n    w.a = 4\n\n\ndef main():\n    f(True)\n",
   "compiler": "never finishes building it, with no diagnostic and no binary: killed after 300 s at the default level and after 200 s with -O0 (#846), and after 120 s at the default level when re-checked on 2026-12-10, while the variant with `break` for `return` built in 8 s on the same loaded machine; `mojo build --emit llvm` and `mojo run` hang too, and `mojo doc` finishes in under 2 s",
   "fixed": "builds it in a few seconds, as it does each variant in `notes`; the program prints nothing, as the variant with `break` does",
-  "model": "accepts it and runs it, printing nothing (checked on 2026-12-10 at c64fd69e); it reads the variant with `break` as outside the subset until #276 lands",
+  "model": "accepts it and runs it, printing nothing (checked on 2026-12-10 at c64fd69e); it accepts the variant with `break` too and runs it, printing nothing, as the fixed compiler would (checked on 2026-12-11 at #276's PR)",
   "upstream": {
     "status": "unfiled",
     "draft": null,

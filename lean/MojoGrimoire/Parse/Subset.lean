@@ -14,7 +14,7 @@ class: a class claims that Mojo rejects the program, and the compiler may
 accept it. The human ruled this on 2026-11-20. Every exclusion is
 temporary, since the goal is a model of the whole of Mojo, and only the
 human adds a construct to the list on `docs/decisions/semantics-subset.md`.
-Eight constructs are on it today, each a ruling or a decision page puts
+Seven constructs are on it today, each a ruling or a decision page puts
 outside the subset:
 
 - a string literal anywhere but as an argument of a call of the standard
@@ -23,11 +23,6 @@ outside the subset:
   string literals;
 - a call of the standard library's `range` anywhere but as the one
   argument of `List[T](…)`, by the ruling of 2026-11-19 on #121;
-- the statements `break` and `continue`, wherever they stand, by the
-  ruling of 2026-11-22 on #268, until #276 supports them after #96's flow
-  parts. The parser reads each as a call of a callee of its name
-  (`loopExits`), which no function or struct of a program has, since both
-  are keywords;
 - a function of the program used as a value, any use of its name but a
   call of it, by the ruling of 2026-11-30 on #197 (#409), but an
   assignment's target is `immutablePlace` (#431);
@@ -96,12 +91,6 @@ of the program `prog` used as a value: no variable or parameter in scope
 hides it. -/
 def funValue (prog : Program) (vs : List Name) (x : Name) : Bool :=
   !vs.contains x && (MojoGrimoire.Check.findFun prog x).isSome
-
-/-- The statement `break` or `continue` that the expression `e` on a line
-of its own stands for, as the parser reads it, if it is one. -/
-def loopExit : Expr → Option String
-  | .call k [] => if loopExits.contains k then some (outsideLoopExit k) else none
-  | _ => none
 
 /-- Whether a call of `range`, where the names `vs` are in scope, calls the
 standard library's: no variable or parameter in scope has that name, and
@@ -182,7 +171,7 @@ unless a variable in scope, or a struct or a function of the program,
 named `print` makes it a call (#244). -/
 def Stmt.outside (prog : Program) (vs : List Name) (k : Nat) :
     Stmt → Except (Nat × String) (Nat × List Name)
-  | .pass | .drop _ | .dropIfPresent _ => pure (k + 1, vs)
+  | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => pure (k + 1, vs)
   | .decl x _ init => do foundIn k (init.bind (Expr.outside prog vs)); pure (k + 1, x :: vs)
   | .refDecl x e => do foundIn k (Expr.outside prog vs e); pure (k + 1, x :: vs)
   | .assign p e => do
@@ -195,7 +184,7 @@ def Stmt.outside (prog : Program) (vs : List Name) (k : Nat) :
     match aug with
     | some (p, rhs) => do
       foundIn k (Place.outsideTarget prog vs p <|> Expr.outside prog vs rhs)
-    | none => do foundIn k (loopExit e <|> Expr.outside prog vs e)
+    | none => do foundIn k (Expr.outside prog vs e)
     pure (k + 1, vs)
   | .discard (.call "print" args) | .print args => do
     foundIn k (Expr.listOutside prog vs

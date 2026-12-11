@@ -134,6 +134,27 @@ moved out in each iteration. As Mojo does, validation reports such a part as a u
 The check is the flow phase's.
 :::
 
+:::readable MojoGrimoire.Check.joinEdge MojoGrimoire.Check.joinWithEdge MojoGrimoire.Check.checkLoopExit MojoGrimoire.Check.Stmt.ownExits MojoGrimoire.Check.blockOwnExits MojoGrimoire.Check.stmtExitOutside MojoGrimoire.Check.blockExitOutside_quiet MojoGrimoire.Check.blockExitOutside MojoGrimoire.Check.exitOutside MojoGrimoire.Check.exitOutside_nil
+*Rule: leaving a loop's body.* At a `break` or a `continue` that can be
+reached inside a loop's body, the variables declared in the body end,
+each checked as at the end of its scope; what is left, the variables in
+scope outside the body and the invalidated references among them, joins
+what the loop's other statements of the same kind leave, as two branches
+join (`joinEdge`), and the point after it cannot be reached. One that no
+loop holds changes nothing, and the point after it can be reached. The
+first such that can be reached in a function's body, in the order of the
+text, is `notInLoop` (`exitOutside`), which the body reports before a
+missing return and every other error of the flow phase. It can be
+reached when no `return` comes before it in its block or a block around
+it, nor an `if` whose branches both cannot reach their ends.
+:::
+
+:::readable MojoGrimoire.Check.Stmt.anyExit MojoGrimoire.Check.blockAnyExit MojoGrimoire.Check.Stmt.ownExits_of_anyExit MojoGrimoire.Check.blockOwnExits_of_anyExit
+A statement or a block holds a `break` or a `continue` of any loop when
+it is one, or an `if` or a loop holds one in a block. One that holds none
+holds none of the loop around it either.
+:::
+
 ```pins
 MojoGrimoire.Check.holdsAll 14941134587914973476
 
@@ -145,17 +166,45 @@ MojoGrimoire.Check.checkEnd 13194619127335181239
 
 MojoGrimoire.Check.checkExit 6489388238245429757
 
-MojoGrimoire.Check.endScope 16678018406787542438
+MojoGrimoire.Check.endScope 16057388559578702956
 
 MojoGrimoire.Check.joinUninit 9075847648046076364
 
 MojoGrimoire.Check.joinMay 12338993243098932445
 
-MojoGrimoire.Check.joinStates 6815390852438531371
+MojoGrimoire.Check.joinStates 5604731553984237746
 
 MojoGrimoire.Check.initialized_uninitialize 8344931726536368034
 
 MojoGrimoire.Check.initialized_join 591734202313884487
 
 MojoGrimoire.Check.checkLoop 18358043729125519016
+
+MojoGrimoire.Check.joinEdge 3740425500519168419
+
+MojoGrimoire.Check.joinWithEdge 11467530322884933802
+
+MojoGrimoire.Check.checkLoopExit 4030927116048713628
+
+MojoGrimoire.Check.Stmt.ownExits 11703518075261255657
+
+MojoGrimoire.Check.blockOwnExits 14735514321980163797
+
+MojoGrimoire.Check.stmtExitOutside 4159222042911072172
+
+MojoGrimoire.Check.blockExitOutside_quiet 14559668232921739972
+
+MojoGrimoire.Check.blockExitOutside 1431595771080977892
+
+MojoGrimoire.Check.exitOutside 7462415522068873977
+
+MojoGrimoire.Check.exitOutside_nil 5072605202673060490
+
+MojoGrimoire.Check.Stmt.anyExit 10837385546751124923
+
+MojoGrimoire.Check.blockAnyExit 6081818110285458937
+
+MojoGrimoire.Check.Stmt.ownExits_of_anyExit 4981185021310559180
+
+MojoGrimoire.Check.blockOwnExits_of_anyExit 574277542639784457
 ```

@@ -23,9 +23,11 @@ namespace MojoGrimoire.Check.ValidationPreservation
 open MojoGrimoire.Core MojoGrimoire.Elab DeclPreservation PassBodyPreservation SwapPreservation
 
 /-- The part of a body check that runs after its signature and origin: the
-block, then the missing return or the exit checks. -/
+block, then a `break` or `continue` outside a loop, the missing return or
+the exit checks. -/
 def bodyCore (p : Program) (fd : FunDecl) : CheckM (Option CheckError) := do
   checkBlock p fd fd.body
+  if let some k := exitOutside fd.body then return some (CheckError.notInLoop k.keyword)
   if !(← get).live then return none
   if fd.result != Ty.noneType then return some (CheckError.missingReturn fd.name)
   checkExit p

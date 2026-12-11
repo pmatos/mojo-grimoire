@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.Places
 import MojoGrimoire.Elab.Slots
 
 /-!

@@ -77,7 +77,8 @@ An ownership or type error stops the run with `stuck` and a description.
 Reading a location after its value was moved out is an ownership error.
 A call gives back a value, or a reference when its function has an origin.
 A `return` carries it to the call, and a returned value narrows its integer
-literals to their type.
+literals to their type. A `break` or a `continue` carries which it is to
+the innermost loop, whose body it leaves (`exited`).
 :::
 
 :::readable MojoGrimoire.Interp.Machine MojoGrimoire.Interp.EvalM MojoGrimoire.Interp.fail MojoGrimoire.Interp.stuck
@@ -224,7 +225,7 @@ MojoGrimoire.Interp.Result 16336357655891057598
 
 MojoGrimoire.Interp.Result.narrow 15232622200111818101
 
-MojoGrimoire.Interp.Signal 18295623717916517038
+MojoGrimoire.Interp.Signal 16630050918769702277
 
 MojoGrimoire.Interp.Machine 5731084466091675894
 
@@ -286,7 +287,7 @@ MojoGrimoire.Interp.withAlias 2300611496470295526
 
 MojoGrimoire.Interp.initStore 5585192122119690497
 
-MojoGrimoire.Interp.initBody 5367800293144696982
+MojoGrimoire.Interp.initBody 5035135528106751825
 
 MojoGrimoire.Interp.initReturns 14024678682495953450
 

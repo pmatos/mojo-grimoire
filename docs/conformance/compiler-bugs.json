@@ -36,6 +36,8 @@
         "structs/field_by_field_branch_move_other_both",
         "structs/field_by_field_move_after_last_use",
         "structs/field_by_field_move_after_last_use_loop",
+        "structs/field_by_field_move_after_last_use_loop_guarded_break",
+        "structs/field_by_field_move_after_last_use_loop_guarded_continue",
         "structs/field_by_field_unset_branch",
         "structs/field_by_field_unset_destroyed",
         "structs/field_by_field_unset_destructor",
@@ -44,6 +46,8 @@
         "structs/field_by_field_unset_overwritten",
         "structs/field_by_field_unset_whole_branch",
         "structs/field_by_field_unset_whole_loop",
+        "structs/field_by_field_unset_whole_loop_guarded_break",
+        "structs/field_by_field_unset_whole_loop_guarded_continue",
         "structs/field_by_field_whole_branch_then_fields"
       ],
       "entry": "compiler-bugs/d0003.json"

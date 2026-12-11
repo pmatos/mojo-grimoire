@@ -82,6 +82,7 @@ theorem Executes.bind {α β : Type} {x : EvalM α} {f : α → EvalM β} {m q p
   | error sig =>
     cases sig with
     | returned v => exact prior
+    | exited _ => exact prior.elim
     | error err => cases err <;> first | trivial | exact prior.elim
 
 /-- A read-only prefix passes its fixed result to a stateful continuation
@@ -111,6 +112,7 @@ theorem Executes.mono {α : Type} {x : EvalM α} {m q post ret ret'} (exec : Exe
   | ok a => exact ⟨prior.1, imp a s.store prior.2⟩
   | error sig => cases sig with
     | returned v => exact impRet v s.store prior
+    | exited _ => exact prior.elim
     | error err => cases err <;> first | trivial | exact prior.elim
 
 /-- A postcondition can forget details of a successful run. -/
@@ -145,6 +147,7 @@ theorem Executes.nested {α : Type} {x : EvalM α} {m post ret} (levels : Nat)
     | error sig =>
       cases sig with
       | returned v => exact prior
+      | exited _ => exact prior.elim
       | error err => cases err <;> first | trivial | exact prior.elim
 
 /-- A computation valid with a fixed charge of stack levels is valid at
@@ -164,6 +167,7 @@ theorem Executes.unnested {α : Type} {x : EvalM α} {m post ret} (levels : Nat)
   | error sig =>
     cases sig with
     | returned v => exact run
+    | exited _ => exact run
     | error err => cases err <;> exact run
 
 /-- If applying a pure function gives a result meeting the postcondition,
@@ -181,6 +185,40 @@ theorem Executes.unmap {α β : Type} {x : EvalM α} {m post ret} (f : α → β
   | error sig =>
     cases sig with
     | returned v => exact run
+    | exited _ => exact run
     | error err => cases err <;> exact run
+
+/-- Running `tryCatch x handler` runs `x`, and `handler` on the signal
+that stops it. -/
+theorem runTryCatch {α : Type} (x : EvalM α) (handler : Signal → EvalM α) (m : Machine) :
+    (tryCatch x handler).run m =
+      match x.run m with
+      | (.ok a, s) => (.ok a, s)
+      | (.error e, s) => (handler e).run s := by
+  cases h : x.run m with
+  | mk r s =>
+    change x m = (r,s) at h
+    change ExceptT.tryCatch x handler m = _
+    cases r <;> simp only [ExceptT.tryCatch, ExceptT.mk, bind, StateT.bind, h] <;> rfl
+
+/-- An iteration of a loop's body that no `break` or `continue` leaves
+goes on to the loop's next test, with what the body meets. -/
+theorem Executes.iterate {α : Type} {act : EvalM α} {m post ret} (exec : Executes act m post ret) :
+    Executes (Interp.iterate act) m (fun b store => b = true ∧ ∃ a, post a store) ret := by
+  intro depth
+  have prior := exec depth
+  unfold Interp.iterate
+  rw [runReadBind]
+  change ExecResult depth _ ret ((tryCatch _ _ : EvalM Bool).run {m with depth})
+  rw [runTryCatch, runReadBind]
+  generalize act.run {m with depth} = res at prior ⊢
+  obtain ⟨r, s⟩ := res
+  cases r with
+  | ok a => exact ⟨prior.1, rfl, a, prior.2⟩
+  | error sig =>
+    cases sig with
+    | returned v => exact prior
+    | exited _ => exact prior.elim
+    | error err => cases err <;> first | trivial | exact prior.elim
 
 end MojoGrimoire.Soundness

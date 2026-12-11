@@ -245,14 +245,9 @@ two disagree, the model follows the compiler.
   `Int`, a `Bool` or a `TrivialRegisterPassable` struct passed to a
   `read` parameter is copied, so it never clashes (#217).
 - After an `if`, a part counts as initialized only when both branches leave
-  it initialized. A loop body must leave initialized every part that was
-  initialized before the loop, and before its condition, which runs
-  again, so a part the condition moves out must be assigned again (#272);
-  as the compiler does, the checker reports a body that does not as
-  `uninitializedUse`. A part uninitialized before
-  the loop may be assigned and moved out in each iteration. What the body
-  moves out still counts in the next iteration, which the checker checks
-  again from that state, and after the loop (#51).
+  it initialized. What a loop's body must leave initialized, and how
+  `break` and `continue` join states, is on
+  [semantics-loop-exits.md](semantics-loop-exits.md#the-state-at-a-loop).
 - Only a struct has fields; a struct, a list and an array have methods,
   but `copy`, which a list and an array have whatever their elements, as
   do an `Int`, a `Bool` and a struct that can be copied; a list's or an

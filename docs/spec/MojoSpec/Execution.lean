@@ -8,6 +8,7 @@ import MojoSpec.Interp.Builtins
 import MojoSpec.Interp.ListMethods
 import MojoSpec.Interp.Prepare
 import MojoSpec.Interp.Release
+import MojoSpec.Interp.Loop
 import MojoSpec.Interp.Eval
 import MojoSpec.Interp.Run
 
@@ -41,6 +42,8 @@ explicit, step by step: what it prints, and how the run ends.
 
 {includeReadable "." MojoGrimoire.Interp.Prepare "Preparing arguments" MojoSpec.Interp.Prepare (level := 1)}
 {includeReadable "." MojoGrimoire.Interp.Release "Releases around an operation that is no call" MojoSpec.Interp.Release (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.Loop "Loops" MojoSpec.Interp.Loop (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Eval "Evaluation" MojoSpec.Interp.Eval (level := 1)}
 

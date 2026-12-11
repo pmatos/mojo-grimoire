@@ -54,7 +54,7 @@ MojoGrimoire.Soundness.VarShape.aliasOf 9886456711351451415
 
 MojoGrimoire.Soundness.ScalarCheck.resolveScalar 3507848515445467416
 
-MojoGrimoire.Soundness.ScalarCheck.recordScalar 9631733129252562339
+MojoGrimoire.Soundness.ScalarCheck.recordScalar 12042965512654759858
 
 MojoGrimoire.Soundness.ScalarCheck.changePlaceReads 18435420894156580080
 

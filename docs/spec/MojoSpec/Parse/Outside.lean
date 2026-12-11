@@ -24,12 +24,11 @@ temporary, since the goal is a specification of the whole of Mojo. A
 program outside the subset is reported with the line where the statement
 that holds the first construct starts, and the text is read no further.
 
-:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideString MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideLoopExit MojoGrimoire.Parse.outsideShadow MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.outsideListMember MojoGrimoire.Parse.outsideRaisingCall MojoGrimoire.Parse.shadowApplication MojoGrimoire.Parse.Outside.first
+:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideString MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideShadow MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.outsideListMember MojoGrimoire.Parse.outsideRaisingCall MojoGrimoire.Parse.shadowApplication MojoGrimoire.Parse.Outside.first
 *Definition: constructs outside the subset.* A construct outside the
 subset is reported with the line where the statement that holds it starts
 and what it is: a string literal outside `print`, a call of `range`
-outside $`\mathsf{List}[T](\ldots)`, a $`\mathsf{break}` or
-$`\mathsf{continue}` statement, a type argument applied to a struct of the
+outside $`\mathsf{List}[T](\ldots)`, a type argument applied to a struct of the
 program (`outsideShadow`), a function of the program used as a value,
 an overloaded function or method, a member of a list whose types are not
 specified yet, or a call that may raise in a function that does not. A type argument applied to a name that
@@ -56,8 +55,6 @@ MojoGrimoire.Parse.outsideString 12462135805764742399
 MojoGrimoire.Parse.outsideOutSelf 6757449440262919945
 
 MojoGrimoire.Parse.outsideRange 7779921034340739190
-
-MojoGrimoire.Parse.outsideLoopExit 10923529647916313181
 
 MojoGrimoire.Parse.outsideShadow 13463108893414005259
 

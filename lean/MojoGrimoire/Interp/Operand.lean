@@ -1,5 +1,5 @@
 import MojoGrimoire.Interp.Machine
-import MojoGrimoire.Check.State
+import MojoGrimoire.Check.Places
 
 /-!
 The arguments and operands of the evaluator (`MojoGrimoire.Interp.Eval`):

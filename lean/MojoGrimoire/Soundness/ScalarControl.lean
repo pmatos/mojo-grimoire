@@ -3,7 +3,9 @@ import MojoGrimoire.Soundness.ScalarScope
 /-!
 Scalar branch and loop execution follows the Boolean value of the
 condition, which may call a function and so overwrite the store. Each iteration starts with the loop head's invariant, runs
-in its own local scope, and uses the remaining fuel for the next test.
+in its own local scope, and uses the remaining fuel for the next test;
+no `break` or `continue` leaves it, so it always goes on to that test
+(`Executes.iterate`).
 Neither changes a cell that the outer variables do not name, and a
 `return` inside either leaves it early.
 -/
@@ -106,12 +108,14 @@ theorem execScalarWhile {prog res head c body live} (condition : ScalarTyped pro
   | succ n ih =>
     have calls := calls.mono (Nat.le_succ n)
     rw [execWhile]
+    unfold loopTest
     apply (scalarCondition frame calls condition).bind
     rintro _ s ⟨⟨b, rfl⟩, grown⟩
     cases b <;> simp only [asBool, pure_bind, Bool.false_eq_true, ite_false, ite_true]
     · exact Executes.pure ⟨rfl, frame.overwrite grown, Confined.ofOverwrites grown⟩
-    · apply (bodyRuns.after calls frame grown).bind
-      intro _ state done
+    · apply (bodyRuns.after calls frame grown).iterate.bind
+      rintro _ state ⟨rfl, _, done⟩
+      simp only [ite_true]
       apply (ih state calls done.2.1).mono
       · rintro _ store ⟨rfl, last, confined⟩
         exact ⟨rfl, last, done.2.2.trans confined⟩
@@ -132,13 +136,15 @@ theorem RunsStmt.loop {prog res before head after c body live} (entry : ScalarWe
     have calls := calls.mono (Nat.le_succ n)
     apply Executes.nested 1
     apply Executes.nested 1
+    unfold loopTest
     apply (scalarCondition frame calls condition).bind
     rintro _ s ⟨⟨b, rfl⟩, grown⟩
     cases b <;> simp only [asBool, pure_bind, Bool.false_eq_true, ite_false, ite_true]
     · exact Executes.pure ⟨by trivial, ScopePost.same ((frame.overwrite grown).weaken exit) names
         (Confined.ofOverwrites grown)⟩
-    · apply (bodyRuns.after calls frame grown).bind
-      intro _ state done
+    · apply (bodyRuns.after calls frame grown).iterate.bind
+      rintro _ state ⟨rfl, _, done⟩
+      simp only [ite_true]
       apply (execScalarWhile condition bodyRuns n env state calls done.2.1).mono
       · rintro _ store ⟨rfl, last, confined⟩
         exact ⟨by trivial, ScopePost.same (last.weaken exit) names (done.2.2.trans confined)⟩

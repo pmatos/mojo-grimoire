@@ -75,8 +75,8 @@ theorem scanStmt_twice (prog : Program) (s : Stmt) :
     simp only [scanStmtTwice, scanStmt, scanBlock_twice prog body,
       ← scanBlock_state prog env refs held (emptyExpr empty c) body]
   | .expr e => cases e <;> rfl
-  | .pass | .decl .. | .refDecl .. | .assign .. | .discard _ | .print _ | .ret _ | .drop _
-  | .dropIfPresent _ => rfl
+  | .pass | .decl .. | .refDecl .. | .assign .. | .discard _ | .print _ | .ret _ | .loopExit _
+  | .drop _ | .dropIfPresent _ => rfl
 
 /-- The scan of a block finds what the doubled scan finds. -/
 theorem scanBlock_twice (prog : Program) (b : List Stmt) :

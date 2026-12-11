@@ -72,7 +72,7 @@ def elabStmtLive (ctx : Ctx) (s : Stmt) (after : List Place) : List Place × Lis
   | .whileLoop c body =>
     let entry := liveStmt ctx.prog sl ctx.env (.whileLoop c body) after
     let head := diff entry (tempsIn c)
-    let loop := elabBlockLive ctx body head
+    let loop := elabBlockLive { ctx with sl := sl.atLoop body after head } body head
     -- Read a returned Boolean reference before either loop edge releases its origins.
     let origins := locSlots ctx.prog sl ctx.env c
     let c' := elabExpr ctx false c (union origins (union loop.1 after))
@@ -81,6 +81,7 @@ def elabStmtLive (ctx : Ctx) (s : Stmt) (after : List Place) : List Place × Lis
     (entry, .whileLoop c'.out (drops ctx.owned (diff avail loop.1) (fun _ => true) ++ loop.2) ::
       drops ctx.owned (diff avail after) (fun _ => true))
   | .ret value => here [.ret (value.map (elabReturn ctx))]
+  | .loopExit k => here [.loopExit k]
   | .pass => here [.pass]
   | .drop p => here [.drop p]
   | .dropIfPresent p => here [.dropIfPresent p]
@@ -195,9 +196,11 @@ the parameters, before a call's temporaries (#453). The slots the caller
 reads (`Slots.kept`) are live once it ends; the locals die after them,
 the last declared first. The assigned
 parts `entry` of the parameters that hold a value on entry die before the
-body runs when it replaces them before any use (#396). The block is
-elaborated from the summaries of its liveness (`elabBlockTree`), which
-gives what `elabBlockLive` gives (`elabBody_live`). -/
+body runs when it replaces them before any use (#396). A block without a
+`break` or a `continue` is elaborated from the summaries of its liveness
+(`elabBlockTree`), which gives what `elabBlockLive` gives
+(`elabBody_live`); one with them by `elabBlockLive`, since a loop's
+liveness then depends on where its `break` and `continue` go (#276). -/
 def elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
     (body : List Stmt) (entry : List Place := []) : List Stmt :=
   let declared := union params (declaredBlock body).reverse
@@ -206,8 +209,11 @@ def elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
     !(declared.any fun p => (splitPlace p).1 == (splitPlace q).1)
   let owned := orphans ++ owned
   let paramsAndParts := orphans ++ params.flatMap fun p => p :: sl.partsIn p
-  let block := elabBlockTree ⟨prog, sl, owned, env, paramsAndParts, false, []⟩ body
-    (treeBlock prog sl env body) sl.kept
+  let ctx : Ctx := ⟨prog, sl, owned, env, paramsAndParts, false, []⟩
+  let block := if blockAnyExit body then
+      let b := elabBlockLive ctx body sl.kept
+      (b.1, b.2, Thunk.pure [])
+    else elabBlockTree ctx body (treeBlock prog sl env body) sl.kept
   drops owned (diff (params ++ entry) block.1) ++ block.2.1
 
 /-- The slots of the `var` and `mut` parameters among `params` whose values

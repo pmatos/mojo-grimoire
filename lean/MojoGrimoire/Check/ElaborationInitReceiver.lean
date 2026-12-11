@@ -76,7 +76,8 @@ theorem declared_tempStmt (p : Program) (env : TyEnv) (k : Nat) (s : Stmt) (q : 
     rcases mem_declaredBlock_append _ _ _ mem with left | right
     · exact .inr (declared_tempDecls _ q left)
     · simp [declaredBlock, declared, union] at right
-  | .ret none | .pass | .drop _ | .dropIfPresent _ => simp [tempStmt, declaredBlock, declared, union] at mem
+  | .ret none | .pass | .loopExit _ | .drop _ | .dropIfPresent _ =>
+    simp [tempStmt, declaredBlock, declared, union] at mem
   | .ifElse c a b =>
     simp only [tempStmt] at mem
     rcases mem_declaredBlock_append _ _ _ mem with left | right

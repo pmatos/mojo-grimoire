@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "notInLoop",
+  "diagnostic": "'continue' is not inside a loop"
+}

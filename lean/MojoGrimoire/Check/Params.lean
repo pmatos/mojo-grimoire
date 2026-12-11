@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.State
+import MojoGrimoire.Check.Places
 
 /-!
 How a function holds each of its parameters on entry: the convention of a

@@ -92,11 +92,13 @@ def Result.narrow : Result → Result
   | .value v => .value v.narrow
   | .ref r => .ref r
 
-/-- Why evaluation stopped going forward: an error, or a `return` with its
-result, which the call catches. -/
+/-- Why evaluation stopped going forward: an error, a `return` with its
+result, which the call catches, or a `break` or a `continue`, which the
+innermost loop catches (`iterate`). -/
 inductive Signal where
   | error (e : RunError)
   | returned (r : Result)
+  | exited (k : LoopExit)
 
 /-- The machine: the store, the lines printed so far, and how many more
 levels of the depth of calls are left (`nested`). -/

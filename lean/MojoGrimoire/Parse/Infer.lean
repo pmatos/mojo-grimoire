@@ -137,6 +137,7 @@ def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
     (.ret (value.map fun e => (if result == .unknown then inferTarget prog env result e
       else inferExpr prog env result e).1), env)
   | .pass => (.pass, env)
+  | .loopExit k => (.loopExit k, env)
   | .drop p => (.drop p, env)
   | .dropIfPresent p => (.dropIfPresent p, env)
 

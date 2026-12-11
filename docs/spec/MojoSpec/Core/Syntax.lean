@@ -117,6 +117,12 @@ Here $`n` is an integer, $`b` a boolean and $`s` a string literal.
   program contains it either: the destruction of values adds it.
 :::
 
+:::readable MojoGrimoire.Core.LoopExit MojoGrimoire.Core.LoopExit.keyword
+*Definition: loop exits.* A loop exit is $`\mathsf{break}`, which leaves
+the innermost loop, or $`\mathsf{continue}`, which goes on to its next
+test.
+:::
+
 :::readable MojoGrimoire.Core.Stmt
 *Definition: statements.* A statement $`s` is one of the following, where a
 block $`s^*` is a sequence of statements:
@@ -133,12 +139,14 @@ print      \mathsf{print}(e^*)
 ifElse     \mathsf{if}~e : s^*~\mathsf{else} : s^*
 whileLoop  \mathsf{while}~e : s^*
 ret        \mathsf{return}~e^?
+loopExit   \mathsf{break} \mid \mathsf{continue}
 drop       \mathsf{drop}~p
 dropIfPresent  \mathsf{dropIfPresent}~p
 ```
 
 An $`\mathsf{if}` with no $`\mathsf{else}` has an empty else block. The Lean
-calls the declaration `decl`, the loop `whileLoop` and the return `ret`.
+calls the declaration `decl`, the loop `whileLoop`, the return `ret`, and
+$`\mathsf{break}` and $`\mathsf{continue}` the loop exit `loopExit`.
 $`\mathsf{ref}~x = e` binds $`x` to the location that $`e` names, a place
 or a call that returns a reference, so that $`x` is another name for it.
 $`\_ = e`, also written $`\mathsf{var}~\_ = e`, evaluates $`e` and
@@ -195,7 +203,7 @@ MojoGrimoire.Core.Place 3140173656748331168
 
 MojoGrimoire.Core.Expr 11593910691130889592
 
-MojoGrimoire.Core.Stmt 5996268315942938883
+MojoGrimoire.Core.Stmt 6024465665840456387
 
 MojoGrimoire.Core.tempName 3102838610598899545
 
@@ -212,4 +220,8 @@ MojoGrimoire.Core.calleeMethod 12376173765103263475
 MojoGrimoire.Core.inPlaceCallee 66831210327192047
 
 MojoGrimoire.Core.boolTest 2399614366432885191
+
+MojoGrimoire.Core.LoopExit 16051971981709104493
+
+MojoGrimoire.Core.LoopExit.keyword 10487624744176691293
 ```

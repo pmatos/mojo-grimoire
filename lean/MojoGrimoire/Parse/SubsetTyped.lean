@@ -145,7 +145,7 @@ def Stmt.ownTypedOutside (sc : TypedScope) (env : TyEnv) : Stmt → Option Strin
   | .assign p e => Place.typedOutside sc env p <|> Expr.typedOutside sc env e
   | .print args => Expr.listTypedOutside sc env args
   | .ifElse c _ _ | .whileLoop c _ => Expr.typedOutside sc env c
-  | .pass | .drop _ | .dropIfPresent _ => none
+  | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => none
 
 /-- Fails with the construct `found`, if any, of the statement whose index
 is `k`. -/

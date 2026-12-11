@@ -41,31 +41,31 @@ MojoGrimoire.Check.SlotPreservation.vacant 3273686645544050382
 
 MojoGrimoire.Check.SlotPreservation.replace_visible 4056750857077261090
 
-MojoGrimoire.Check.SlotPreservation.drop_whole 16338432798920217693
+MojoGrimoire.Check.SlotPreservation.drop_whole 2103967009857416770
 
-MojoGrimoire.Check.SlotPreservation.dropIfPresent_vacant 10361781628005326419
+MojoGrimoire.Check.SlotPreservation.dropIfPresent_vacant 3688513129324865020
 
-MojoGrimoire.Check.SlotPreservation.drop_vacant_rejects 16291891102916563529
+MojoGrimoire.Check.SlotPreservation.drop_vacant_rejects 463042242967463283
 
-MojoGrimoire.Check.SlotPreservation.fill_vacant 2363253390341720418
+MojoGrimoire.Check.SlotPreservation.fill_vacant 2922718283687874827
 
-MojoGrimoire.Check.SlotPreservation.fill_then_drop 16468797635920001062
+MojoGrimoire.Check.SlotPreservation.fill_then_drop 10297876990304144860
 
-MojoGrimoire.Check.SlotPreservation.pushed_slot 5316087361636427216
+MojoGrimoire.Check.SlotPreservation.pushed_slot 2884236652096430589
 
 MojoGrimoire.Check.SlotPreservation.declared_slot 5276890282619868352
 
 MojoGrimoire.Check.SlotPreservation.tempName_ne_discard 12703813773483109013
 
-MojoGrimoire.Check.SlotPreservation.check_decl_then_drop 4140656579614204843
+MojoGrimoire.Check.SlotPreservation.check_decl_then_drop 13168632565462530812
 
-MojoGrimoire.Check.SlotPreservation.check_decl_fill_drop 4027944724864448193
+MojoGrimoire.Check.SlotPreservation.check_decl_fill_drop 8589627825396601499
 
-MojoGrimoire.Check.SlotPreservation.checkBlock_singleton 16840642741935287363
+MojoGrimoire.Check.SlotPreservation.checkBlock_singleton 6226181070414220603
 
 MojoGrimoire.Check.SlotPreservation.checkBlock_append 15981760826680974363
 
-MojoGrimoire.Check.SlotPreservation.checkBlock_decl_drop 13533821359912375897
+MojoGrimoire.Check.SlotPreservation.checkBlock_decl_drop 6575203753567136296
 
 MojoGrimoire.Check.SlotPreservation.locSlots_nullary 11239229643032181164
 
@@ -75,5 +75,5 @@ MojoGrimoire.Check.SlotPreservation.elab_terminal_call 17931044866532727118
 
 MojoGrimoire.Check.SlotPreservation.elabFun_single_call 5231619318688953682
 
-MojoGrimoire.Check.SlotPreservation.checkBlock_elabFun_single_call 8844152470584275013
+MojoGrimoire.Check.SlotPreservation.checkBlock_elabFun_single_call 13596528436969817830
 ```

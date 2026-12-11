@@ -32,8 +32,12 @@ Leaving with a `return` satisfies the postcondition for a `return`. Consequences
 A postcondition for charging a fixed stack depth also holds for the body at the depth left available. A postcondition after transforming a result by a pure function holds on the original result with that transformation included in the postcondition.
 :::
 
+:::readable MojoGrimoire.Soundness.runTryCatch MojoGrimoire.Soundness.Executes.iterate
+A computation that catches a signal runs its body, and its handler on the signal that stops the body. An iteration of a loop's body that no `break` or `continue` leaves meets what the body meets, and goes on to the loop's next test.
+:::
+
 ```pins
-MojoGrimoire.Soundness.ExecResult 15460863886446174459
+MojoGrimoire.Soundness.ExecResult 3591116539357435225
 
 MojoGrimoire.Soundness.Executes 10831451413148273449
 
@@ -64,4 +68,8 @@ MojoGrimoire.Soundness.Executes.noReturn 8682763514106039016
 MojoGrimoire.Soundness.Executes.unnested 2701912069678875375
 
 MojoGrimoire.Soundness.Executes.unmap 5299945144626813008
+
+MojoGrimoire.Soundness.runTryCatch 13639833508245477965
+
+MojoGrimoire.Soundness.Executes.iterate 4308942490866211831
 ```

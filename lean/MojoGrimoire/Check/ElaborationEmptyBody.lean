@@ -28,7 +28,8 @@ theorem empty_verdict (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (s
   have ex := complete_exit p start allComplete
   dsimp only [start] at ex
   have bs := bodyStates_of_no_out fd ordinary
-  simp only [checkBody,bs,checkOrigin,noOrigin,empty,checkBlock,pure_bind,StateT.run_bind,StateT.run_get]
+  simp only [checkBody,bs,checkOrigin,noOrigin,empty,checkBlock,pure_bind,StateT.run_bind,StateT.run_get,
+    exitOutside_nil]
   by_cases h : fd.result == Ty.noneType
   · simp only [List.map_reverse] at ex
     cases checkSignature p fd <;> simp [h,ex,bne] <;> rfl

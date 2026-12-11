@@ -167,8 +167,6 @@ def simpleText : Stmt → String
     "var " ++ x ++ annot ++ (init.map (" = " ++ exprText 0 ·)).getD ""
   | .refDecl x e => "ref " ++ x ++ " = " ++ exprText 0 e
   | .assign p e => placeText p ++ " = " ++ exprText 0 e
-  | .expr (.call k []) =>
-    if loopExits.contains k then k else exprStmtText (.call k [])
   | .expr (.call f [.place p, e]) => match augText f with
     | some op => placeText p ++ " " ++ op ++ " " ++ exprText 0 e
     | none => exprStmtText (.call f [.place p, e])
@@ -177,6 +175,7 @@ def simpleText : Stmt → String
   | .print args => "print(" ++ argsText args ++ ")"
   | .ret none => "return"
   | .ret (some e) => "return " ++ exprText 0 e
+  | .loopExit k => k.keyword
   | .drop p => "pass  # drop " ++ placeText p
   | .dropIfPresent p => "pass  # drop if present " ++ placeText p
   | .ifElse .. | .whileLoop .. => "pass"
@@ -319,7 +318,7 @@ def stmtPrintable : Stmt → Bool
   | .print args => argsPrintable args
   | .ifElse c a b => exprPrintable c && blockPrintable a && blockPrintable b
   | .whileLoop c body => exprPrintable c && blockPrintable body
-  | .ret none => true
+  | .ret none | .loopExit _ => true
   | .drop _ | .dropIfPresent _ => false
 
 /-- Whether statements hold no construct that only elaboration inserts. -/

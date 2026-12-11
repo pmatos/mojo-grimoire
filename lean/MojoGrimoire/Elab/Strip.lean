@@ -56,6 +56,7 @@ def stripStmt : Stmt → List Stmt
   | .ifElse c a b => [.ifElse (stripExpr c) (stripBlock a) (stripBlock b)]
   | .whileLoop c body => [.whileLoop (stripExpr c) (stripBlock body)]
   | .pass => [.pass]
+  | .loopExit k => [.loopExit k]
   | .decl x t init => if isTempName x then [] else [.decl x t (init.map stripExpr)]
   | .refDecl x e => [.refDecl x (stripExpr e)]
   | .assign p e => [.assign (stripPlace p) (stripExpr e)]
@@ -245,7 +246,7 @@ theorem stripBlock_elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) :
       stripBlock_elabBlockLive, stripExpr_elabExpr]
   | .ret value =>
     cases value <;> simp [elabStmt, elabStmtLive, stripBlock, stripStmt, stripExpr_elabReturn]
-  | .pass | .drop _ | .dropIfPresent _ => simp [elabStmt, elabStmtLive, stripBlock, stripStmt]
+  | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => simp [elabStmt, elabStmtLive, stripBlock, stripStmt]
   | .decl x t init =>
     cases init <;> simp [elabStmt, elabStmtLive, stripBlock, stripStmt, stripBlock_dropsAfter,
       stripExpr_elabExpr]
@@ -382,7 +383,7 @@ theorem stripBlock_tempStmt (prog : Program) (env : TyEnv) (k : Nat) (s : Stmt) 
   | .ifElse .. | .whileLoop .. =>
     simp [tempStmt, stripBlock_append, stripBlock_tempDecls, stripBlock, stripStmt,
       stripExpr_tempExpr, stripBlock_tempBlock]
-  | .decl _ _ none | .ret none | .pass | .drop _ | .dropIfPresent _ => simp [tempStmt, stripBlock]
+  | .decl _ _ none | .ret none | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => simp [tempStmt, stripBlock]
 
 /-- Naming the temporaries of a block only inserts them. -/
 theorem stripBlock_tempBlock (prog : Program) (env : TyEnv) (k : Nat) (b : List Stmt) :

@@ -51,11 +51,11 @@ MojoGrimoire.Soundness.avoids_nil 14266757255485300564
 
 MojoGrimoire.Soundness.listInit 14075525540619210672
 
-MojoGrimoire.Soundness.listStmt 18328566236853874579
+MojoGrimoire.Soundness.listStmt 4317458697987334298
 
 MojoGrimoire.Soundness.listBlock 8379612630095411222
 
-MojoGrimoire.Soundness.listNames 14866934848393458515
+MojoGrimoire.Soundness.listNames 11669319363610023361
 
 MojoGrimoire.Soundness.listNamesBlock 7274955604325013759
 

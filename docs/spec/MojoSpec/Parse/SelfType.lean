@@ -56,7 +56,7 @@ MojoGrimoire.Parse.Expr.withSelf 12167718382552316844
 
 MojoGrimoire.Parse.Expr.listWithSelf 4881502216053505668
 
-MojoGrimoire.Parse.Stmt.withSelf 17375140561354758937
+MojoGrimoire.Parse.Stmt.withSelf 11980204134700010897
 
 MojoGrimoire.Parse.Stmt.blockWithSelf 2003818576468509597
 

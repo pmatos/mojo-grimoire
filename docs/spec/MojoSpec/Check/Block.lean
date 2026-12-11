@@ -44,6 +44,14 @@ program that holds a constant test that makes code dead
   second check of the body when it can reach its end. When nothing was
   added, or the first check of the body cannot reach its end, it is the
   state after the first check of the condition.
+* Inside a loop's body, a `break` or a `continue` ends the variables of
+  the scopes it leaves (`checkLoopExit`), and the point after it cannot
+  be reached. The state at the next test joins, as branches join, the
+  state at the end of the body with those that the body's `continue`
+  statements leave; the state after the loop joins the state above with
+  those that the body's `break` statements leave, in either check of the
+  body. A `break` or a `continue` of a loop nested in the body belongs to
+  that loop alone.
 
 A block checks its statements in order, and the changes recorded for
 operands start afresh with each statement: its empty case succeeds and
@@ -68,11 +76,11 @@ name.
 ```pins
 MojoGrimoire.Check.checkCond 560925219209091127
 
-MojoGrimoire.Check.checkStmt 7506619779911098460
+MojoGrimoire.Check.checkStmt 5210032842039777396
 
 MojoGrimoire.Check.checkScope 12124084810783980656
 
-MojoGrimoire.Check.checkBlock 8051943057797378003
+MojoGrimoire.Check.checkBlock 14618436639663816719
 
 MojoGrimoire.Check.checkStmt_expr 2285130373008814901
 
@@ -86,7 +94,7 @@ MojoGrimoire.Check.bodyStates_congr 2423622948174088307
 
 MojoGrimoire.Check.bodyStates_of_no_out 17804726308065467341
 
-MojoGrimoire.Check.checkBlock_cons 17844837096539890567
+MojoGrimoire.Check.checkBlock_cons 6121203061211706275
 
 MojoGrimoire.Check.checkBlock_nil 15288416783403398730
 ```
