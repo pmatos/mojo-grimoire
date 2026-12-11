@@ -193,7 +193,7 @@ theorem arg_notInt (p : Program) {t : Ty} (es : List Expr) (ht : t ≠ .int) {s 
       .ok (r,mid) := by
   intro run
   rw [checkArg.eq_def] at run
-  replace run := (deferList?_agrees _ _ _ s _).mp run
+  replace run := (deferList?_agrees _ _ _ _ s _).mp run
   simp only [passValue_read] at run
   obtain ⟨_,_,_,run⟩ := bind_success run
   obtain ⟨_,_,_,run⟩ := bind_success run

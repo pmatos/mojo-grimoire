@@ -386,7 +386,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
   | .place p, rest => do
     checkIndices prog p
     deferMatch? rest (discard (typeArg prog (.place p))) (passPlaceArg prog fit callee prm p)
-  | .list t es, rest => deferList? rest (ownArgs prog es) do
+  | .list t es, rest => deferList? (!elementCallee callee) rest (ownArgs prog es) do
     rejectTypeName prog t
     passValue fit callee prm.conv
     let t' ← if t == .int && es.length != 1 then do

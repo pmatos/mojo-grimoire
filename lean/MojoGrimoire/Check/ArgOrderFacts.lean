@@ -84,10 +84,13 @@ theorem deferMatch?_agrees {α : Type} (rest : Option (CheckError → CheckM Uni
   | some r => exact tryCatch_agrees x _ fun _ s v => bind_never _ (fun _ => throw_never _) s v
 
 /-- A deferred literal argument succeeds as its match does. -/
-theorem deferList?_agrees {α : Type} (rest : Option (CheckError → CheckM Unit)) (typing : CheckM Unit)
-    (x : CheckM α) : SameOk (deferList? rest typing x) x := by
+theorem deferList?_agrees {α : Type} (retry : Bool) (rest : Option (CheckError → CheckM Unit))
+    (typing : CheckM Unit) (x : CheckM α) : SameOk (deferList? retry rest typing x) x := by
   cases rest with
-  | none => exact tryCatch_agrees x _ fun _ s v => bind_never _ (fun _ => throw_never _) s v
+  | none =>
+    cases retry
+    · exact SameOk.refl x
+    · exact tryCatch_agrees x _ fun _ s v => bind_never _ (fun _ => throw_never _) s v
   | some r => exact deferMatch?_agrees (some r) typing x
 
 /-- The handler of `resultCopyLast` never succeeds. -/
@@ -358,7 +361,7 @@ theorem checkArg_agrees (prog : Program) (fit : Fit) (callee : Name) (prm : Para
   rw [checkArg.eq_def, checkArg.eq_def]
   split
   · exact SameOk.bind (SameOk.refl _) fun _ => deferMatch?_agrees _ _ _
-  · exact (deferList?_agrees _ _ _).trans (deferList?_agrees _ _ _).symm
+  · exact (deferList?_agrees _ _ _ _).trans (deferList?_agrees _ _ _ _).symm
   · exact passTransferArg_agrees _ _ _ _ _ _ _ _
   · exact passExprArg_agrees _ _ _ _ _ _ _ _ _ _ (checkExprAs_copiesRef _ _ _ _ _)
 

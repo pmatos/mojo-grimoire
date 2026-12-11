@@ -62,14 +62,14 @@ theorem same_tail (x : CheckM Unit) (tail : CheckM Unit) (ht : ∀ s, tail.run s
   | ok pair => rw [bind_value hx,ht]
 
 /-- A deferred literal argument has the successes of its match. -/
-theorem deferList?_success {α : Type} (rest : Option (CheckError → CheckM Unit)) (typing : CheckM Unit)
-    (x : CheckM α) : SameSuccess (deferList? rest typing x) x := by
+theorem deferList?_success {α : Type} (retry : Bool) (rest : Option (CheckError → CheckM Unit))
+    (typing : CheckM Unit) (x : CheckM α) : SameSuccess (deferList? retry rest typing x) x := by
   intro s
   cases hx : x.run s with
-  | ok v => rw [((deferList?_agrees rest typing x) s v).mpr hx]
+  | ok v => rw [((deferList?_agrees retry rest typing x) s v).mpr hx]
   | error e =>
-    cases hd : (deferList? rest typing x).run s with
-    | ok v => rw [((deferList?_agrees rest typing x) s v).mp hd] at hx; cases hx
+    cases hd : (deferList? retry rest typing x).run s with
+    | ok v => rw [((deferList?_agrees retry rest typing x) s v).mp hd] at hx; cases hx
     | error _ => rfl
 
 /-- A literal of `Int`s as the index of a list or an array is checked as an
@@ -85,7 +85,7 @@ theorem intArg_same (p : Program) (es : List Expr) :
     rw [bind_value (show (mark : CheckM Nat).run s = .ok (s.changes.length,s) from rfl),bind_value hr,hf]
   rw [checkArg.eq_def]
   dsimp only
-  refine fun s => ((SameSuccess.bind (deferList?_success _ _ _) fun _ => SameSuccess.refl _) s).trans ?_
+  refine fun s => ((SameSuccess.bind (deferList?_success _ _ _ _) fun _ => SameSuccess.refl _) s).trans ?_
   revert s
   simp only [show rejectTypeName p Ty.int = pure () from rfl,passValue_read,pure_bind,ArgLoad.borrowedBy,beq_self_eq_true,Bool.true_and,Bool.not_false,Bool.or_false,ite_true,
     show (Ty.int == Ty.unknown) = false from rfl,Bool.false_and,Bool.false_eq_true,ite_false]

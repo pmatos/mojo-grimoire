@@ -82,7 +82,7 @@ MojoGrimoire.Check.deferMatch_agrees 13144087842081167064
 
 MojoGrimoire.Check.deferMatch?_agrees 11330337943239777351
 
-MojoGrimoire.Check.deferList?_agrees 3288291001464194374
+MojoGrimoire.Check.deferList?_agrees 15585322017775542256
 
 MojoGrimoire.Check.resultCopyLast_handler_fails 7054452733322805768
 

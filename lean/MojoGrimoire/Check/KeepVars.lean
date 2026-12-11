@@ -102,10 +102,10 @@ theorem Preserves.deferMatch? {α view : Type} {observe : State → view}
     (check : Preserves observe act) : Preserves observe (deferMatch? rest typing act) :=
   Preserves.agrees check (deferMatch?_agrees rest typing act)
 
-theorem Preserves.deferList? {α view : Type} {observe : State → view}
+theorem Preserves.deferList? {α view : Type} {observe : State → view} (retry : Bool)
     (rest : Option (CheckError → CheckM Unit)) (typing : CheckM Unit) {act : CheckM α}
-    (check : Preserves observe act) : Preserves observe (deferList? rest typing act) :=
-  Preserves.agrees check (deferList?_agrees rest typing act)
+    (check : Preserves observe act) : Preserves observe (deferList? retry rest typing act) :=
+  Preserves.agrees check (deferList?_agrees retry rest typing act)
 
 theorem Preserves.rejectMisfit {view : Type} {observe : State → view} (misfit : Option CheckError)
     (typing : CheckM Unit) : Preserves observe (rejectMisfit misfit typing) := by

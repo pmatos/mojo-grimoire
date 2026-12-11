@@ -80,14 +80,22 @@ def deferMatch? {α : Type} : Option (CheckError → CheckM Unit) → CheckM Uni
   | some rest, typing, x => tryCatch x fun err => do
     throw (← deferredError rest x err (inTypePhase typing))
 
+/-- Whether `callee` is the one that the elements of a literal are checked
+for, a list's or an array's (`checkArgs`). -/
+def elementCallee (callee : Name) : Bool := callee == "List" || callee == "Array"
+
 /-- Runs `x`, the match of a literal argument, deferred as `deferMatch?`
-says. With nothing after it, as an operand or an element of a literal, a
-literal that initializes a `Bool` that no initializer of it takes
-(`expectLiteralArg`) still lets its later elements' misfits come first
-(`retryCopies`): `bs == [[1], [x]]` is a type mismatch. -/
-def deferList? {α : Type} : Option (CheckError → CheckM Unit) → CheckM Unit → CheckM α → CheckM α
-  | none, _, x => tryCatch x fun err =>
-    (if err matches .noMatchingInit .bool then retryCopies x err else pure err) >>= throw
+says. With nothing after it, a literal that initializes a `Bool` that no
+initializer of it takes (`expectLiteralArg`) still lets its later
+elements' misfits come first when `retry` holds, as for an operand
+(`retryCopies`): `bs == [[1], [x]]` is a type mismatch. An element of a
+literal does not try again: the literal that holds it is tried again as a
+whole. -/
+def deferList? {α : Type} (retry : Bool) :
+    Option (CheckError → CheckM Unit) → CheckM Unit → CheckM α → CheckM α
+  | none, _, x => if retry then tryCatch x fun err =>
+      (if err matches .noMatchingInit .bool then retryCopies x err else pure err) >>= throw
+    else x
   | some rest, typing, x => deferMatch? (some rest) typing x
 
 /-- What comes after an argument whose match failed with `err`: the own

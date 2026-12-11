@@ -45,7 +45,7 @@ MojoGrimoire.Check.TypeCleanup.same_tail 6102329817497651423
 
 MojoGrimoire.Check.TypeCleanup.intArg_same 16215791706437247061
 
-MojoGrimoire.Check.TypeCleanup.deferList?_success 7462011008572511530
+MojoGrimoire.Check.TypeCleanup.deferList?_success 100833976456476614
 
 MojoGrimoire.Check.TypeCleanup.ArgForm 876212167741596129
 

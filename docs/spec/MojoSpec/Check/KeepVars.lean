@@ -87,6 +87,6 @@ MojoGrimoire.Check.Untouched.Preserves.deferMatch 12050755756353014239
 
 MojoGrimoire.Check.Untouched.Preserves.deferMatch? 376495418455102478
 
-MojoGrimoire.Check.Untouched.Preserves.deferList? 278285878761566500
+MojoGrimoire.Check.Untouched.Preserves.deferList? 9712783900374797442
 
 ```
