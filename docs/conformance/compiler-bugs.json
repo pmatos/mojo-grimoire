@@ -138,7 +138,10 @@
         "structs/assign_target_or_right",
         "structs/assign_target_and_left",
         "structs/assign_target_or_right_unread",
-        "structs/assign_target_field"
+        "structs/assign_target_field",
+        "structs/assign_target_returned_ref",
+        "structs/assign_target_returned_ref_right",
+        "structs/assign_target_returned_ref_single"
       ],
       "entry": "compiler-bugs/d0012.json"
     },
