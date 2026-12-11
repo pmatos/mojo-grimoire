@@ -8,6 +8,7 @@ import MojoSpec.Core.Source
 import MojoSpec.Core.Equality
 import MojoSpec.Parse.Parser
 import MojoSpec.Parse.Expr
+import MojoSpec.Parse.Block
 import MojoSpec.Parse.Stmt
 import MojoSpec.Parse.Outside
 import MojoSpec.Parse.Declaration
@@ -47,7 +48,9 @@ syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.Expr "The syntax of expressions" MojoSpec.Parse.Expr (level := 1)}
 
-{includeReadable "." MojoGrimoire.Parse.Stmt "The syntax of statements and declarations" MojoSpec.Parse.Stmt (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.Block "The syntax of statements and blocks" MojoSpec.Parse.Block (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Stmt "The syntax of functions, structs and programs" MojoSpec.Parse.Stmt (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Outside "Excluded constructs" MojoSpec.Parse.Outside (level := 1)}
 

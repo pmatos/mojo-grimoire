@@ -232,7 +232,9 @@ theorem methodCall_false (prog : Program) (p : Place) (t : Ty) (m : Name) (args 
   have ib : ∀ {α β : Type} {c : Prop} [Decidable c] (a b : CheckM α) (k : α → CheckM β),
       (if c then a else b) >>= k = if c then a >>= k else b >>= k := by
     intros; split <;> rfl
-  cases h1 : structMisfit prog t m <;> cases h2 : sig.self <;>
+  rw [bind_assoc]
+  refine congrArg (fun k => (get : CheckM State) >>= k) (funext fun st => ?_)
+  cases h1 : structMisfit prog st.resolved t m <;> cases h2 : sig.self <;>
     simp only [origin, Bool.not_false, Bool.not_true, Bool.and_true, Bool.and_false, Bool.false_eq_true,
       ↓reduceIte, bind_assoc, pure_bind, tb]
   rename_i self

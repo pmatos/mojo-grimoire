@@ -114,7 +114,7 @@ that makes code dead (`rejectFolded`).
 ```pins
 MojoGrimoire.Check.passLeft 595265551370755049
 
-MojoGrimoire.Check.testOperand 10204038602216333624
+MojoGrimoire.Check.testOperand 3384076407252150782
 
 MojoGrimoire.Check.operatorArity 5601710039923366594
 

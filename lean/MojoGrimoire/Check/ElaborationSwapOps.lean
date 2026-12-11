@@ -24,7 +24,8 @@ theorem passLeft_eq (p : Program) (self : Param) (callee : Name) (a : Expr) (t :
 theorem testOperand_eq (p : Program) (s : Name) (e : Expr) (isLeft : Bool) (pass : Option (Ty × State × State)) :
     testOperand (elabProgram p) s e isLeft pass = testOperand p s e isLeft pass := by
   unfold testOperand
-  rw [structMethod_eq, structMisfit_eq]
+  rw [structMethod_eq]
+  simp only [structMisfit_eq]
   cases (findStruct p s).bind (findMethod · "__bool__") with
   | none => rfl
   | some fd => simp [elabFun, testOperand.resultIsBool, passLeft_eq]

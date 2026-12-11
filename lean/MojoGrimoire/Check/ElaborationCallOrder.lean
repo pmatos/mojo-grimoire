@@ -264,7 +264,9 @@ theorem resolve_callee_state (p : Program) (f : Name) (recv : CheckM Unit) :
   apply (Preserves.get.bind (fun _ => Preserves.pure _)).bind
   intro v
   split
-  · split
+  · apply Preserves.get.bind
+    intro _
+    split
     · intro s out a run
       obtain ⟨_, _, _, right⟩ := bind_success run
       cases right

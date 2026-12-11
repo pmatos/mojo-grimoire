@@ -34,7 +34,10 @@ theorem method_inputs (p : Program) (s out : State) (x f : Name) (ty : Ty) (sig 
           let pair ← callOrder typing (arityMisfit fit f sig.params.length (places xs).length) (receiver ++ locs) resultOfArgs
           finish pair).run s = .ok (res,out) := by
     unfold methodCall at checked
-    cases mismatch : structMisfit p ty f with
+    have atGet : ∀ k : State → CheckM Ty, ((get : CheckM State) >>= k).run s = (k s).run s := fun _ => rfl
+    rw [atGet] at checked
+    dsimp only at checked
+    cases mismatch : structMisfit p s.resolved ty f with
     | some err => rw [mismatch] at checked; contradiction
     | none =>
       simp only [mismatch,pure_bind] at checked

@@ -299,7 +299,7 @@ a type `print` writes, and the call has the type $`\mathsf{None}`.
 :::
 
 ```pins
-MojoGrimoire.Check.checkExprAs 6735900570329368160
+MojoGrimoire.Check.checkExprAs 12115601003098378952
 
 MojoGrimoire.Check.checkOperands 1473491280403230888
 

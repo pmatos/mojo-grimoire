@@ -125,17 +125,17 @@ MojoGrimoire.Check.noMemoryOrigin 14965463027077775464
 
 MojoGrimoire.Check.refTarget 5861361551476799965
 
-MojoGrimoire.Check.refCall 8300696705334124017
+MojoGrimoire.Check.refCall 12084162660986370265
 
 MojoGrimoire.Check.refLocated 9477465480783591846
 
 MojoGrimoire.Check.refReturn 11325505356999429074
 
-MojoGrimoire.Check.structMisfit 8576716890096011633
+MojoGrimoire.Check.structMisfit 12466636300393603242
 
 MojoGrimoire.Check.refSubscripts 12600636633277814195
 
 MojoGrimoire.Check.withinOrigin 16684585582372494429
 
-MojoGrimoire.Check.testMisfit 11207371869994416695
+MojoGrimoire.Check.testMisfit 6823714585395815696
 ```

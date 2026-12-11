@@ -22,11 +22,11 @@ abbrev FlowResults (old new : BodyCheck) := FlowPreserves (old .flow) (new .flow
 
 theorem memberWitness (p : Program) (strict : Bool) (sim : Bodies p strict FlowResults) (i : Nat) (sd : StructDecl)
     (hs : p.structs[i]? = some sd) (m : Member) (w : Name) (k : Phase → Stage → Except CheckError BodyResult)
-    (head : memberCheck (elabProgram p) strict (elabStruct p sd) m = some (w,k)) :
-  ∃ old, memberCheck p strict sd m = some (w,old) ∧ FlowPreserves (old .flow) (k .flow) := by
+    (head : memberCheck (elabProgram p) strict (elabStruct p sd) (resolvedInOrder (elabProgram p)) m = some (w,k)) :
+  ∃ old, memberCheck p strict sd (resolvedInOrder p) m = some (w,old) ∧ FlowPreserves (old .flow) (k .flow) := by
   have found := member_sim p strict sim i sd hs m
   rw [head] at found
-  cases h : memberCheck p strict sd m with
+  cases h : memberCheck p strict sd (resolvedInOrder p) m with
   | none => rw [h] at found; cases found
   | some pair =>
     obtain ⟨v,old⟩ := pair
@@ -56,7 +56,7 @@ theorem declarationWitness (p : Program) (strict : Bool) (sim : Bodies p strict 
     | some sd =>
       simp only [ss,List.getElem?_map,h,Option.map_some,List.mem_filterMap] at select
       obtain ⟨m,hm,act⟩ := select
-      cases hd : memberCheck (elabProgram p) strict (elabStruct p sd) m with
+      cases hd : memberCheck (elabProgram p) strict (elabStruct p sd) (resolvedInOrder (elabProgram p)) m with
       | none => rw [hd] at act; cases act
       | some pair =>
         obtain ⟨w,k⟩ := pair

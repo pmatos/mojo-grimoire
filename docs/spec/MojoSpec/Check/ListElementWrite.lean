@@ -35,7 +35,7 @@ MojoGrimoire.Check.shapeOf_listElement 5647628660251481103
 
 MojoGrimoire.Check.resolvePlace_local 425974143555680696
 
-MojoGrimoire.Check.changePlace_known 642044158814389632
+MojoGrimoire.Check.changePlace_known 10864216220550534650
 
 MojoGrimoire.Check.rejectIntElem_list 9417368782072273031
 
@@ -43,5 +43,5 @@ MojoGrimoire.Check.rejectSubscriptTarget_found 4341479316068231705
 
 MojoGrimoire.Check.rejectBinarySelf_list 7035424685009270855
 
-MojoGrimoire.Check.checkSimple_listElemPrefix 4608040389823942713
+MojoGrimoire.Check.checkSimple_listElemPrefix 4781009679801426877
 ```

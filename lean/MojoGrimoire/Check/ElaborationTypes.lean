@@ -108,7 +108,7 @@ theorem struct_carries (p : Program) (strict : Bool) (sim : Bodies p strict Type
         (checkCopying p sd (sd.copying == .implicit)).mapError (⟨sd.name, ·⟩)
       return .yield out
     have paired := sameMember _ _ (member_sim p strict sim i sd hs m) missing finish
-    cases head : memberCheck p strict sd m <;> cases lowered : memberCheck (elabProgram p) strict (elabStruct p sd) m
+    cases head : memberCheck p strict sd (resolvedInOrder p) m <;> cases lowered : memberCheck (elabProgram p) strict (elabStruct p sd) (resolvedInOrder (elabProgram p)) m
     all_goals rw [head, lowered] at paired; exact paired
 
 abbrev Sim {ε α β : Type} (r : α → β → Prop) (s : Except ε α) (t : Except ε β) : Prop :=
