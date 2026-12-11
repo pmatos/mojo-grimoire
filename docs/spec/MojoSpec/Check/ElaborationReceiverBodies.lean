@@ -33,11 +33,11 @@ MojoGrimoire.Check.ReceiverPreservation.exit_inactive 17912146648253730938
 
 MojoGrimoire.Check.ReceiverPreservation.bodyRun 3650067932966695692
 
-MojoGrimoire.Check.ReceiverPreservation.checkBody_run 12716041595150317226
+MojoGrimoire.Check.ReceiverPreservation.checkBody_run 9329701234432011625
 
-MojoGrimoire.Check.ReceiverPreservation.initial_params 7380923376728994561
+MojoGrimoire.Check.ReceiverPreservation.initial_params 3760455499356313135
 
-MojoGrimoire.Check.ReceiverPreservation.receiver_body 16298368228958635678
+MojoGrimoire.Check.ReceiverPreservation.receiver_body 11476762331896089014
 
 MojoGrimoire.Check.ReceiverPreservation.checkOrigin_elab 8160264330482742161
 
@@ -51,15 +51,15 @@ MojoGrimoire.Check.ReceiverPreservation.init_receiver 12426284933701812204
 
 MojoGrimoire.Check.ReceiverPreservation.init_shape_result 1275944631638393684
 
-MojoGrimoire.Check.ReceiverPreservation.init_types 16489487368276088217
+MojoGrimoire.Check.ReceiverPreservation.init_types 2589328487536089999
 
-MojoGrimoire.Check.ReceiverPreservation.init_flow 6530598898144922319
+MojoGrimoire.Check.ReceiverPreservation.init_flow 1802744170057265820
 
 MojoGrimoire.Check.ReceiverPreservation.FieldwiseEnd 17865986660478099493
 
 MojoGrimoire.Check.ReceiverPreservation.deinit_receiver 643291500908197190
 
-MojoGrimoire.Check.ReceiverPreservation.deinit_types 3140152763895490996
+MojoGrimoire.Check.ReceiverPreservation.deinit_types 8107322018552767573
 
-MojoGrimoire.Check.ReceiverPreservation.deinit_flow 18049325100160524235
+MojoGrimoire.Check.ReceiverPreservation.deinit_flow 8208028409017667299
 ```

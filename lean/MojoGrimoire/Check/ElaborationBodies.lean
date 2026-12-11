@@ -36,7 +36,8 @@ def MemberSim (R : BodyCheck → BodyCheck → Prop) (old new : Option MemberAct
 
 theorem member_sim (p : Program) (strict : Bool) {R : BodyCheck → BodyCheck → Prop} (sim : Bodies p strict R) (i : Nat) (sd : StructDecl)
     (hs : p.structs[i]? = some sd) (m : Member) :
-  MemberSim R (memberCheck p strict sd m) (memberCheck (elabProgram p) strict (elabStruct p sd) m) := by
+  MemberSim R (memberCheck p strict sd (resolvedInOrder p) m)
+    (memberCheck (elabProgram p) strict (elabStruct p sd) (resolvedInOrder (elabProgram p)) m) := by
   cases m with
   | field j => trivial
   | init => cases h : sd.init with

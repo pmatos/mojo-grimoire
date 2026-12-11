@@ -33,9 +33,9 @@ its place, and last each struct's members.
 :::
 
 ```pins
-MojoGrimoire.Check.checkStruct_eq 18032927014111285649
+MojoGrimoire.Check.checkStruct_eq 6096574067553184241
 
-MojoGrimoire.Check.checkTypes_eq 4739448469562570908
+MojoGrimoire.Check.checkTypes_eq 9640184713132809611
 
 MojoGrimoire.Check.memberName_eq 4086852360592063768
 

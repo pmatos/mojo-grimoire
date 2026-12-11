@@ -22,7 +22,7 @@ theorem call_input_state (p : Program) (s out : State) (f : Name) (sig : Signatu
     rejectCalledVar p f (typeArgs p args)
     let locs ← locationArgs p sig.params args
     let ks ← callOrder (ownArgs p args)
-      (lateResolution p f <|> arityMisfit fit f sig.params.length args.length) locs
+      (lateResolution p (← get).resolved f <|> arityMisfit fit f sig.params.length args.length) locs
       (checkArgs p fit f .call sig.params args sig.params.length args.length)
     finishCall p asRef false f sig args ks
   have found : matching.run s = .ok (t,out) := by
@@ -58,6 +58,9 @@ theorem call_input_state (p : Program) (s out : State) (f : Name) (sig : Signatu
   obtain ⟨locs,mid,located,post⟩ := bind_success post
   have stable : mid = s := location_state p sig.params xs s mid locs located
   subst mid
+  obtain ⟨st,mid,atGet,post⟩ := bind_success post
+  change Except.ok (ε := CheckError) (s,s) = .ok (st,mid) at atGet
+  cases atGet
   obtain ⟨ks,mid,order,finished⟩ := bind_success post
   have accepted := order_ok _ _ _ _ s mid ks order
   obtain ⟨stable,shape,full⟩ := args_state p s mid sig.params xs fit f .call _ _ phase reachable scope ks accepted
