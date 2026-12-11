@@ -10,8 +10,11 @@ before it, which it reads from the summaries of the body's liveness
 (#811), even where a field that each loop's body refills holds a value
 until the loop's variable dies, or where each loop has a variable of its
 own. A loop around a long body that declares and assigns many variables
-costs little more than the body alone. The scan for assigned parts, which
-scans no loop body twice (#834), is tested alone. The work is counted in
+costs little more than the body alone, and that body, a long block with no
+loop, costs about twice as much at twice its length: no statement walks
+the rest of its block again to find what it assigns on every path (#959).
+The scan for assigned parts, which scans no loop body twice (#834), is
+tested alone. The work is counted in
 heartbeats, the allocations that Lean counts, which do not depend on the
 load of the machine. The bodies are built as syntax, so the size of their
 source, which grows with the square of the depth through its indentation,
@@ -129,9 +132,12 @@ private def loopAround (name : String) (body : List Stmt) : IO Unit := do
 -- Loops nested 8 and 16 deep, directly and each inside an `if`, through
 -- the whole elaboration, then 500 and 1,000 deep, and loops that refill
 -- the field `w.a` 250 and 500 deep, so that the walks of #811 fail them,
--- and loops each with a variable of its own, 100 and 200 deep, and a loop
--- around a body of 800 statements, which summaries whose work grows with
--- the square of their size fail.
+-- and loops each with a variable of its own, 100 and 200 deep, then 400 and
+-- 800 deep, which joining what each statement's suffix assigns to what the
+-- enclosing levels assign by copying fails (#971), and a loop around a body
+-- of 800 statements, which summaries whose work grows with the square of
+-- their size fail, and a block of 800 and 1,600 statements with no loop,
+-- which walking the rest of the block at each statement fails (#959).
 -- Then the scan for assigned parts alone, 2,000 and 4,000 deep, which the
 -- first checks guard: a scan that took time exponential in the depth would
 -- fail them, not hang here.
@@ -142,7 +148,9 @@ private def loopAround (name : String) (body : List Stmt) : IO Unit := do
   linear "loop in an if, deep" (nested ifLoops) 500
   linear "loop refilling a field" (nested refillLoops) 250 elaboratedFields
   linear "loops with a variable each" (distinct 0) 100 elaboratedStructs
+  linear "loops with a variable each, deep" (distinct 0) 400 elaboratedStructs
   loopAround "a loop around 400 variables" (flat 400)
+  linear "a flat block" flat 400 elaboratedStructs
   linear "assigned parts of loops" (nested loops) 2000 scanned
   linear "assigned parts of loops in an if" (nested ifLoops) 2000 scanned
 
