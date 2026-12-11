@@ -297,8 +297,8 @@ current. For each pending entry:
    only on an unmerged branch, keep the entry unchanged and never remove
    it. Its own PR asks the human again when it lands.
 
-While any statement is pending, the bump drops these by hand: the old
-statements of what is on `main`, the old entry of each carried-over
+While any statement is pending, the bump drops these by hand: the
+statements that its own Lean replaces, the old entry of each carried-over
 statement and the superseded entries. The human ruled this on 2026-12-11
 (#1046).
 
