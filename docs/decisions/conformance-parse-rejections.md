@@ -68,6 +68,54 @@ agrees with a compiler parse error, and holding these programs in
 `tests/conformance/rejected/` under a class of `diagnostics.json`. It
 changes the checking machinery for programs that the guards already pin.
 
+## Reserved words and unbindable names
+
+The compiler reserves words beyond the keywords above, and fails to
+parse a declaration that binds `None` or
+`__is_run_in_comptime_interpreter`, probed against the nightly
+1.3.0.dev2026111905 on 2026-12-11 (#929, #921) for every word below in
+every position of the guards. Each guard is in `ReservedNames.lean`,
+where `bindings w` holds a variable, a typed variable, a `ref` binding,
+a parameter, a `var` parameter, a `mut` parameter, a field, a function
+and a struct named `w`, and `uses w` an assignment, an operand, a type,
+a result type and a conformance; each program's error is at the line of
+`w`, as the compiler's is. Where a type, a conformance or an operand
+starts with `not`, `var`, `ref`, `async`, `await` or `comptime`
+(`expressionKeywords`), the compiler reads an expression or a pattern of
+the word's own and reports the token after it, which inside brackets may
+stand on a later line, probed on 2026-12-11 with the word alone on a line
+of `print(x +` … `)`, `List[` … `]` and `struct S(` … `)`; the model
+reports that token's line too (`operandLines` in the same file). A
+parameter whose name is on a line after the `,` is reported by the
+compiler at the line of the `,` ("expected argument name" at its end), and
+by the model at the line of the word.
+
+| Program | Compiler's first error | Guard |
+|---|---|---|
+| `var class = 1`, `var class: Int = 1`, `ref class = x`, `class = 1`, `print(x + class)`, for `class`, `case`, `match`, `as`, `assert`, `del`, `from`, `global`, `import`, `in`, `is`, `nonlocal`, `raise`, `trait`, `try`, `with`, `yield`, `except`, `finally`, `for`, `__extension`, `__mlir_region`, `__match`, `__enum` | unexpected token in expression; for `class = 1`, `trait = 1`, `__extension = 1`, `__enum = 1`, `import = 1`, `from = 1`, `try = 1` and `__mlir_region = 1` a message of the statement the word starts, such as "classes are not supported yet" | `reservedWords.all fun w => (bindings w ++ uses w).all …` |
+| `var comptime = 1`, `var lambda = 1`, `var async = 1`, `var await = 1` | expected '(' after 'comptime'; expected ':' in lambda expression; expected '(' for argument list; unexpected token in expression | the same |
+| `def f(class: Int)`, `def f(var class: Int)`, `def f(mut class: Int)` | expected argument name | the same |
+| `var class: Int`, a field | expected name for 'var' declaration | the same |
+| `def class() -> Int` | 'class' cannot be used as a function name in this context | the same, and `readError ["def None() -> Int:" …]` |
+| `struct class(Movable)` | expected struct name | the same |
+| `var x: class`, `def f() -> class`, `struct S(class)` | unexpected token in expression, or the message of the construct the word starts | the same |
+| `var None = 1`, `var None: Int = 1`, `ref None = x`, for `None` and `__is_run_in_comptime_interpreter` | 'var' patterns are only valid on the left side of an assignment; 'ref' patterns are only valid on the left side of an assignment | `unbindableNames.all fun w => (bindings w).all …` |
+| `def f(None: Int)`, `def f(var None: Int)`, a field, a function, a struct named `None` | expected argument name; expected name for 'var' declaration; 'None' cannot be used as a function name in this context; expected struct name | the same |
+
+Two shapes of `lambda` differ, since the compiler reads `lambda:` as a
+lambda expression (#1012, an entry of Appendix A): `def f() -> lambda:`,
+whose error it reports on the next line, where the body stands, and
+which the guard leaves out; and `var lambda: Int = 1`, also `var lambda: Int`
+and `ref lambda: Int = x`, whose first error is "cannot implicitly convert
+'AnyStruct[Int]' value to 'None' in return value", `typeMismatch`, where
+the model gives a syntax error at the same line. A method named by any of these words, and the name after
+`.`, are accepted on both sides: the method runs and `s.class` is
+`unknownAttribute`, pinned by the same file. `alias`, `classy`,
+`_class`, `Class`, `matchy`, `Match`, `None_` and `_None` are names in
+every position on both sides. `mut`, `out`, `deinit` and `raises`, which
+the compiler takes as names outside a convention, stay keywords in the
+model (#78).
+
 ## Semicolons
 
 The compiler reads simple statements that `;` separates on one line

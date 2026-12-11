@@ -54,7 +54,8 @@ $`\mathsf{None}`. `raises` is recorded beside the function, for the
 calls that may raise, which are outside the subset; the subset raises no
 errors. A result `ref [a, b] T` is a reference with the origins of the
 parameters named; it names at least one. A method's name may be a
-keyword, and a function's may not (`memberName`). Each function is
+keyword, `None` or `__is_run_in_comptime_interpreter` (`memberName`), and
+a function's, like a parameter's, may be none of them (`bindingName`). Each function is
 recorded with the lines where the statements of its body start, and with
 the struct it belongs to, the line of its `def` and whether it declares
 `raises`, for the check of overloads and of the constructs outside the
@@ -72,7 +73,9 @@ $$`\begin{array}{lcl}
 \mathit{field} & ::= & \mathsf{var}~x:\mathit{type}~(\mathsf{newline}~\mathit{string})^? \mid \mathsf{pass}
 \end{array}`
 
-A struct's conformances are recorded in the order written. They say how
+Neither a struct nor a field may be named `None` or
+`__is_run_in_comptime_interpreter` (`bindingName`). A struct's
+conformances are recorded in the order written. They say how
 its values are copied: `ImplicitlyCopyable` implicitly, and so `TrivialRegisterPassable`, which implies it;
 `Copyable` explicitly; and otherwise not at all. `TrivialRegisterPassable`
 also makes the struct's values used by value. Other conformances, such
@@ -123,11 +126,11 @@ that the program's structs take are bound to them as it is read
 ```pins
 MojoGrimoire.Parse.conv 9877288429185158718
 
-MojoGrimoire.Parse.params 15164158924548382366
+MojoGrimoire.Parse.params 4317713251209468840
 
 MojoGrimoire.Parse.originNames 18061193856003816230
 
-MojoGrimoire.Parse.funDecl 94465050244441011
+MojoGrimoire.Parse.funDecl 9587879161605364948
 
 MojoGrimoire.Parse.conformances 2962242754317640471
 
@@ -137,7 +140,7 @@ MojoGrimoire.Parse.memberEnd 9651604206980622779
 
 MojoGrimoire.Parse.members 8680660120758809659
 
-MojoGrimoire.Parse.structDecl 4782274481768304255
+MojoGrimoire.Parse.structDecl 17642895378303030879
 
 MojoGrimoire.Parse.addStruct 1547940709712580163
 
@@ -151,7 +154,7 @@ MojoGrimoire.Parse.parseRaw 10897762275554237166
 
 MojoGrimoire.Parse.emptyBody 14400839984932252793
 
-MojoGrimoire.Parse.simpleMember 17839860006588484351
+MojoGrimoire.Parse.simpleMember 1505376402915028106
 
 MojoGrimoire.Parse.lineMembers 9646865178051628953
 ```
