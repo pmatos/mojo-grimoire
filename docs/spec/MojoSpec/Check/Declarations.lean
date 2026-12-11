@@ -43,26 +43,35 @@ discard pattern. The conformances are checked when the struct is
 resolved, before its fields.
 :::
 
-:::readable MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.overloadKind MojoGrimoire.Check.initSignature MojoGrimoire.Check.repeatedInit MojoGrimoire.Check.checkCopyField MojoGrimoire.Check.checkInitList MojoGrimoire.Check.checkInitDecls
-*Rule: a struct's fields and initializers.* A struct's fields have
-distinct names, no method has a field's name, its destructor has the
-shape of a destructor (`checkDeinitShape`), and no initializer repeats the
-signature of another (`repeatedInit`). Two initializers, each with the
-shape and signature of an initializer, repeat one signature when their
-parameters but the `out` ones match in order, in type and in the kind of
-their convention, which takes `read` and `mut` as one and `var` and
-`deinit` as one (`initSignature`, `overloadKind`), whatever their names:
-that is `duplicate`. The destructor comes before the field types, since
-Mojo reports a destructor's shape when it resolves the struct, before it
-resolves a field's type, and so does a repeated initializer. Its fields
-have declarable types. The signature and shape of each of its
-initializers are checked in the order they are declared
-(`checkInitDecls`): `out self` of the struct's type, then parameters of
-declarable types with distinct names, and no result. The destructor
-declarations, kept beside the replaced initializers, are no initializers:
-each is checked for its own shape. A struct whose values a trait makes
-copyable, explicitly or implicitly, has the method `copy`, so a field
-named `copy` redefines it, `duplicate` (`checkCopyField`).
+:::readable MojoGrimoire.Check.overloadKind MojoGrimoire.Check.initSignature MojoGrimoire.Check.initParams MojoGrimoire.Check.checkInits MojoGrimoire.Check.checkInitDecls
+*Rule: a struct's initializers.* A struct's initializers, the earlier
+ones and the last, are checked in the order they are declared, each whole
+before the next. Each one's first parameter is `out self` of the struct's
+type and it has no result (`initReceiver`), and no other parameter is
+`out`. Then its parameters, one at a time: each one's type is
+declarable, then its convention is not `deinit`, then its name is not
+the name of an earlier parameter (`initParams`). So
+`(out self, x: Int, x: Nope)` names an unknown type, and
+`(out self, x: Int, x: Int, deinit y: Int)` repeats `x`. Then its
+signature repeats none of the earlier initializers': two initializers
+repeat one signature when their parameters but the `out` ones match in
+order, in type and in the kind of their convention, which takes `read`
+and `mut` as one and `var` and `deinit` as one (`initSignature`,
+`overloadKind`), whatever their names and results; that is `duplicate`,
+at the second.
+:::
+
+:::readable MojoGrimoire.Check.checkDelCount MojoGrimoire.Check.checkFieldDecls MojoGrimoire.Check.checkCopyField
+*Rule: a struct's declaration.* A struct's declaration is checked in
+this order: its fields have distinct names and no method has a field's
+name, its destructor has the shape of a destructor
+(`checkDeinitShape`) and is declared once (`checkDelCount`), its initializers are checked
+(`checkInitDecls`), and then its fields have declarable types, in their
+order. So an initializer's error comes before a field's unknown type,
+wherever the field stands, and a destructor's shape before both. A struct
+whose values a trait makes copyable, explicitly or implicitly, has the
+method `copy`, so a field named `copy` redefines it, `duplicate`
+(`checkCopyField`).
 :::
 
 ```pins
@@ -74,17 +83,19 @@ MojoGrimoire.Check.checkSignature 9849106702708647902
 
 MojoGrimoire.Check.checkConformances 2984589584430121933
 
-MojoGrimoire.Check.checkFieldDecls 9084139823320354301
-
 MojoGrimoire.Check.overloadKind 7576087872825368724
 
 MojoGrimoire.Check.initSignature 10262873763747649089
 
-MojoGrimoire.Check.repeatedInit 2111995008641434021
+MojoGrimoire.Check.initParams 10963002506425431119
+
+MojoGrimoire.Check.checkInits 14111930639857716242
+
+MojoGrimoire.Check.checkInitDecls 10395593453756426480
+
+MojoGrimoire.Check.checkDelCount 8709068749736729683
+
+MojoGrimoire.Check.checkFieldDecls 2291766228320035606
 
 MojoGrimoire.Check.checkCopyField 3576141401962622404
-
-MojoGrimoire.Check.checkInitList 8296459294733519562
-
-MojoGrimoire.Check.checkInitDecls 1559979498572528658
 ```

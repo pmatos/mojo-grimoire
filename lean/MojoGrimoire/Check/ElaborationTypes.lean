@@ -154,6 +154,31 @@ theorem sim_loop {ε α β γ : Type} (xs : List α) (r : β → γ → Prop) (i
     · cases ok
     · exact ih _ _ ok (fun y mem => step y (List.mem_cons_of_mem _ mem))
 
+/-- Elaboration keeps which declarations are functions, and their names. -/
+theorem declFun_eq (p : Program) : declFun (elabProgram p) = fun d => (declFun p d).map (elabFun p) := by
+  funext d
+  cases d with
+  | func i => simp [declFun, elabProgram, List.getElem?_map]
+  | struct i ms => rfl
+
+/-- Elaboration finds the same second `main`, elaborated. -/
+theorem secondMain_eq (p : Program) : secondMain (elabProgram p) = (secondMain p).map (elabFun p) := by
+  have name : (fun fd : FunDecl => fd.name == "main") ∘ elabFun p = fun fd => fd.name == "main" := rfl
+  simp only [secondMain, declOrder_eq, declFun_eq, ← List.map_filterMap, List.filter_map, name,
+    List.getElem?_map]
+
+/-- A second `main` is reported the same way under elaboration, which keeps
+its parameters and its result. -/
+theorem laterMain_eq (p : Program) (started : List Name) :
+    laterMain (elabProgram p) started = laterMain p started := by
+  unfold laterMain
+  rw [secondMain_eq]
+  cases secondMain p with
+  | none => rfl
+  | some fd =>
+    simp only [Option.map_some, resolveSignature_eq]
+    rfl
+
 abbrev Structs := List (StructDecl × List Member)
 abbrev Acc := List Rejection × List Name × Structs × List Name
 
@@ -199,7 +224,7 @@ theorem types_carry (p : Program) (strict : Bool) (sim : Bodies p strict TypeRes
             exact sim_pure ⟨rfl,original⟩
           | some fd =>
             simp only [fs,List.getElem?_map,lookup,Option.map_some,nameFun,params,result,
-              checkSignature_eq,resolveSignature_eq,lowerAcc]
+              checkSignature_eq,resolveSignature_eq,laterMain_eq,lowerAcc]
             by_cases duplicate : a.2.1.contains fd.name = true
             · simp only [duplicate,ite_true]; intro z ok; cases ok
             · simp only [duplicate]
@@ -212,11 +237,14 @@ theorem types_carry (p : Program) (strict : Bool) (sim : Bodies p strict TypeRes
                 split
                 next _ =>
                   apply sim_carry (located_carries _ _ _ (sim.funs _ _ lookup)); intro ms
+                  apply sim_carry (same _); intro
                   exact sim_pure ⟨rfl,original⟩
                 next bad => intro z ok; cases ok
               · simp only [main]
                 apply sim_carry (located_carries _ _ _ (sim.funs _ _ lookup)); intro ms
-                exact sim_pure ⟨rfl,original⟩
+                first
+                  | exact sim_pure ⟨rfl,original⟩
+                  | (apply sim_carry (same _); intro; exact sim_pure ⟨rfl,original⟩)
         | struct i ms =>
           cases lookup : p.structs[i]? with
           | none =>

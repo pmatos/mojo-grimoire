@@ -108,7 +108,9 @@ The excluded constructs, each temporary:
   wrong number of operands. The compiler rejects those for other reasons,
   and the checker keeps its class. Two `out` parameters, or one beside a
   result, are no declarations of this list: the parser rejects them, as
-  the compiler fails to parse them (#448). Where
+  the compiler fails to parse them (#448). A second free `main` is
+  rejected where the first stands, with its shape, `noMain`, or as a
+  redefinition when it takes nothing but `out` parameters (#852). Where
   the other parameters match, an `out` parameter is compared as a result
   (`Declared.distinct`), as above. A second `__init__` of one signature
   is no overload: the compiler rejects it as a redefinition, and the

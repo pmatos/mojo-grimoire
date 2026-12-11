@@ -36,7 +36,8 @@ theorem checkStruct_eq (prog : Program) (strict : Bool) (sd : StructDecl) (ms : 
 /-- The type-phase check of a program first rejects a struct of the name of
 another struct or of a function, then checks the declarations in their
 order, each free function's signature resolved at its place
-(`resolveSignature`), and last each struct's members (`checkStruct`),
+(`resolveSignature`), a second `main` after the first one's body
+(`laterMain`), and last each struct's members (`checkStruct`),
 collecting every missing return. -/
 theorem checkTypes_eq (prog : Program) (strict : Bool) (resolved : List Name) :
     checkTypes prog strict resolved = (do
@@ -61,6 +62,7 @@ theorem checkTypes_eq (prog : Program) (strict : Bool) (resolved : List Name) :
             (checkSignature prog fd).mapError (⟨"main", ·⟩)
             unless fd.params.isEmpty && fd.result == .noneType do throw ⟨"main", .noMain⟩
           missing := missing ++ (← located fd.name (checkFun prog strict .type .ends fd resolved))
+          if fd.name == "main" then laterMain prog started
         | .struct i ms =>
           let some sd := prog.structs[i]? | continue
           started ← resolveStruct prog (prog.structs.length + 1) [] started sd.name

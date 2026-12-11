@@ -26,8 +26,8 @@ Calls produce the same signature or the same resolution error. This covers expli
 Every field edge in a struct has the same destination. The bounded graph walk gives the same reached names or exhaustion result with any starting frontier and fuel. Recursive layout diagnostics therefore agree.
 :::
 
-:::readable MojoGrimoire.Check.DeclPreservation.checkFieldNames_eq MojoGrimoire.Check.DeclPreservation.checkTrivialDestructor_eq MojoGrimoire.Check.DeclPreservation.trivialMisfit_eq MojoGrimoire.Check.DeclPreservation.repeatedFieldwise_eq MojoGrimoire.Check.DeclPreservation.checkSignature_eq MojoGrimoire.Check.DeclPreservation.checkSignature_prog_eq MojoGrimoire.Check.DeclPreservation.map_filter_elabFun MojoGrimoire.Check.DeclPreservation.repeatedInit_eq MojoGrimoire.Check.DeclPreservation.checkFunctionName_eq MojoGrimoire.Check.DeclPreservation.checkFieldDecls_eq MojoGrimoire.Check.DeclPreservation.checkCopying_eq MojoGrimoire.Check.DeclPreservation.checkCopyField_eq MojoGrimoire.Check.DeclPreservation.checkInitShape_elabFun MojoGrimoire.Check.DeclPreservation.forIn_prog_eq MojoGrimoire.Check.DeclPreservation.forIn_map_elab MojoGrimoire.Check.DeclPreservation.checkInitList_prog_eq MojoGrimoire.Check.DeclPreservation.checkInitList_elabFun MojoGrimoire.Check.DeclPreservation.checkInitDecls_eq
-Checking parameter and field declarations, active or replaced fieldwise initializers, and synthesized copy initializers produces the same verdict. This includes duplicate field or method names, repeated initializer signatures, and invalid copy policies. So do the two rules of `TrivialRegisterPassable`, a destructor and a field that is not register-passable. So does the check of every initializer's signature and shape, before the fieldwise repeat, and the clash of a field named copy with the method a copyable struct has: making ownership explicit changes only bodies, not names, parameters or results, and a loop over a list agrees when its bodies do at every state.
+:::readable MojoGrimoire.Check.DeclPreservation.checkFieldNames_eq MojoGrimoire.Check.DeclPreservation.checkTrivialDestructor_eq MojoGrimoire.Check.DeclPreservation.trivialMisfit_eq MojoGrimoire.Check.DeclPreservation.repeatedFieldwise_eq MojoGrimoire.Check.DeclPreservation.checkSignature_eq MojoGrimoire.Check.DeclPreservation.checkFunctionName_eq MojoGrimoire.Check.DeclPreservation.checkFieldDecls_eq MojoGrimoire.Check.DeclPreservation.checkCopying_eq MojoGrimoire.Check.DeclPreservation.checkCopyField_eq MojoGrimoire.Check.DeclPreservation.initParams_eq MojoGrimoire.Check.DeclPreservation.checkInits_congr MojoGrimoire.Check.DeclPreservation.checkInitDecls_eq
+Checking parameter and field declarations, active or replaced fieldwise initializers, and synthesized copy initializers produces the same verdict. This includes duplicate field or method names, repeated initializer signatures, and invalid copy policies. So do the two rules of `TrivialRegisterPassable`, a destructor and a field that is not register-passable. So does the check of every initializer, its receiver, then each parameter, then a repeated signature, before the fieldwise repeat, and the clash of a field named copy with the method a copyable struct has: making ownership explicit changes only bodies, not names, parameters or results, and the checks of a list of initializers read only their names, parameters and results.
 :::
 
 :::readable MojoGrimoire.Check.DeclPreservation.completeMembers_eq MojoGrimoire.Check.DeclPreservation.defaultMembers_eq MojoGrimoire.Check.DeclPreservation.completeOrder_eq MojoGrimoire.Check.DeclPreservation.declOrder_eq
@@ -89,8 +89,6 @@ MojoGrimoire.Check.DeclPreservation.repeatedFieldwise_eq 10737719147165679178
 
 MojoGrimoire.Check.DeclPreservation.checkSignature_eq 333786298784887290
 
-MojoGrimoire.Check.DeclPreservation.checkSignature_prog_eq 997689537084881185
-
 MojoGrimoire.Check.DeclPreservation.checkFunctionName_eq 14306471993379940403
 
 MojoGrimoire.Check.DeclPreservation.checkFieldDecls_eq 16992902536220303075
@@ -99,15 +97,9 @@ MojoGrimoire.Check.DeclPreservation.checkCopying_eq 16525886143019615318
 
 MojoGrimoire.Check.DeclPreservation.checkCopyField_eq 17329411365568001932
 
-MojoGrimoire.Check.DeclPreservation.checkInitShape_elabFun 11406398901325622295
+MojoGrimoire.Check.DeclPreservation.initParams_eq 8997144604515798471
 
-MojoGrimoire.Check.DeclPreservation.forIn_prog_eq 11827494817393160270
-
-MojoGrimoire.Check.DeclPreservation.forIn_map_elab 14218458591745959058
-
-MojoGrimoire.Check.DeclPreservation.checkInitList_prog_eq 9540464797692001323
-
-MojoGrimoire.Check.DeclPreservation.checkInitList_elabFun 17127296260946014783
+MojoGrimoire.Check.DeclPreservation.checkInits_congr 10444564855972667453
 
 MojoGrimoire.Check.DeclPreservation.checkInitDecls_eq 12254751296287311117
 
@@ -120,10 +112,6 @@ MojoGrimoire.Check.DeclPreservation.completeOrder_eq 14675472242572881008
 MojoGrimoire.Check.DeclPreservation.declOrder_eq 5734179185892532965
 
 MojoGrimoire.Check.DeclPreservation.resolveStruct_eq 12545772462347829840
-
-MojoGrimoire.Check.DeclPreservation.map_filter_elabFun 10654068246405898988
-
-MojoGrimoire.Check.DeclPreservation.repeatedInit_eq 3907774345730667665
 
 MojoGrimoire.Check.DeclPreservation.delCount_eq 6948735123825496890
 

@@ -162,9 +162,10 @@ private def twoDestructors (n : String) (a b : String) : List String :=
   "    return 2", "def f(k: Int) -> Int:", "    return 3", "def main():", "    print(1)"] ==
   dupF
 -- A free `main` takes no overloads, nor a name that is also a struct's or a
--- field's of the method's struct: the compiler rejects them.
+-- field's of the method's struct: the compiler rejects them, a second `main`
+-- with a parameter with its shape (#852).
 #guard runLines ["def main():", "    print(1)", "def main(x: Int):", "    print(x)"] ==
-  some (.rejected ⟨"", .duplicate "main"⟩)
+  some (.rejected ⟨"main", .noMain⟩)
 #guard runLines ["struct S:", "    var m: Int", "    def __init__(out self):",
   "        self.m = 0", "    def m(self, a: Int) -> Int:", "        return a",
   "    def m(self, b: Bool) -> Int:", "        return 1", "def main():", "    print(1)"] ==

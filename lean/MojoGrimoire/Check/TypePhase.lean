@@ -9,12 +9,40 @@ own declaration, and then each struct's members. A free function's
 signature resolves nothing of the struct's own declaration, and a `mut`,
 `var` or `ref` parameter resolves a struct only through a list or an array
 of lists or arrays. A free function's signature checks the conformances of
-every struct it names, though, whatever the convention (#435).
+every struct it names, though, whatever the convention (#435). A second
+free `main` is checked where the first stands, once the first one's body
+is checked (#852).
 -/
 
 namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
+
+/-- The free function that the declaration `d` declares, if it is one. -/
+def declFun (prog : Program) : Decl → Option FunDecl
+  | .func i => prog.funs[i]?
+  | .struct .. => none
+
+/-- The second free function named `main` in the order of the
+declarations, if the program declares one. -/
+def secondMain (prog : Program) : Option FunDecl :=
+  ((prog.declOrder.filterMap (declFun prog)).filter (·.name == "main"))[1]?
+
+/-- What Mojo reports for a second free `main`, which it checks where the
+first `main` stands, once the first one's signature, shape and body are
+checked, before any later declaration: its signature resolved from
+`started` (`resolveSignature`), then, when it takes nothing but `out`
+parameters, as the first `main()` does, a redefinition, `duplicate`, and
+otherwise its shape, `noMain`, as for a first `main` of that shape. A
+later `main` is checked so wherever it stands, and so is its redefinition
+(#852). -/
+def laterMain (prog : Program) (started : List Name) : Except Rejection Unit :=
+  match secondMain prog with
+  | none => pure ()
+  | some fd => do
+    let _ ← resolveSignature prog started fd
+    if fd.params.all (·.conv == .out) then throw ⟨"", .duplicate fd.name⟩
+    throw ⟨"main", .noMain⟩
 
 /-- Checks a program in the type phase, in the compiler's order (#96 part
 6): it is accepted, with the missing returns of its bodies, which the flow
@@ -24,8 +52,9 @@ Then, in the order of the declarations, each free function, its name, then
 at most one `out` parameter, and then its signature resolved at the
 function's place, each parameter's convention with its type
 (`resolveSignature`), with `main`'s signature resolved and then of
-the shape that takes nothing and returns nothing, before its body, and a
-function of the name of an earlier one, and each struct's
+the shape that takes nothing and returns nothing, before its body, and
+after it a second `main` (`laterMain`), and a function of the name of an
+earlier one, and each struct's
 own declaration: resolved, unless a struct before it resolved it already
 (`resolveStruct`). Last, each struct in the order of the declarations
 (`checkStruct`), which rejects a method that redefines an earlier one of
@@ -55,6 +84,7 @@ def checkTypes (prog : Program) (strict : Bool) (resolved : List Name := resolve
         (checkSignature prog fd).mapError (⟨"main", ·⟩)
         unless fd.params.isEmpty && fd.result == .noneType do throw ⟨"main", .noMain⟩
       missing := missing ++ (← located fd.name (checkFun prog strict .type .ends fd resolved))
+      if fd.name == "main" then laterMain prog started
     | .struct i ms =>
       let some sd := prog.structs[i]? | continue
       started ← resolveStruct prog (prog.structs.length + 1) [] started sd.name

@@ -192,19 +192,24 @@ theorem checkTypes_fun {prog : Program} {missing : List Rejection}
               simp only at hr
               split at hr
               · rename_i g gfound
-                have finish : ∀ (seen started : List Name) (r : ForInStep _), (g.name = "main" → g.params = []) →
+                have finish : ∀ (seen started : List Name) (tail : Except Rejection PUnit) (r : ForInStep _),
+                    (g.name = "main" → g.params = []) →
                     (do
                       let out ← located g.name (checkFun prog false .type .ends g)
+                      tail
                       pure (ForInStep.yield (mi ++ out, seen, de, started))) = Except.ok r →
                     ∃ c, r = .yield c ∧ mi ⊆ c.1 ∧ ∀ i fd, Decl.func j = .func i →
                       prog.funs[i]? = some fd → (∃ r ev, checkFun prog false .type .ends fd = .ok (r, ev) ∧
                         ∀ e, r = some e → (⟨fd.name, e⟩ : Rejection) ∈ c.1) ∧
                       (fd.name = "main" → fd.params = []) := by
-                  intro seen started r mainP eq
+                  intro seen started tail r mainP eq
                   cases hl : located g.name (checkFun prog false .type .ends g) with
                   | error e => simp [hl, bind, Except.bind] at eq
                   | ok out =>
-                    simp only [hl, bind, Except.bind, pure, Except.pure] at eq
+                    cases ht : tail with
+                    | error e => simp [hl, ht, bind, Except.bind] at eq
+                    | ok _ =>
+                    simp only [hl, ht, bind, Except.bind, pure, Except.pure] at eq
                     cases eq
                     refine ⟨_, rfl, List.subset_append_left _ _, fun i fd eq f => ?_⟩
                     cases eq
@@ -224,10 +229,10 @@ theorem checkTypes_fun {prog : Program} {missing : List Rejection}
                       simp only [hsig] at hr
                       split at hr
                       · rename_i shape
-                        exact finish _ started _ (fun _ => List.isEmpty_iff.mp (Bool.and_eq_true_iff.mp shape).1) hr
+                        exact finish _ started _ _ (fun _ => List.isEmpty_iff.mp (Bool.and_eq_true_iff.mp shape).1) hr
                       · simp [throw, throwThe, MonadExceptOf.throw] at hr
                   · rename_i notMain
-                    exact finish _ started _ (fun h => absurd (by simp [h]) notMain) hr
+                    exact finish _ started (pure ()) _ (fun h => absurd (by simp [h]) notMain) hr
               · cases hr
                 refine ⟨_, rfl, List.Subset.refl _, fun i fd eq f => ?_⟩
                 cases eq
