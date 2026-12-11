@@ -71,7 +71,9 @@ and `ref x = e` binds $`x` with the type of $`e`; $`x` may change what
 it points to when $`e`, once inferred, may (`TyEnv.mutableAt`), so also
 when it is a call of a method or of `__call__` that returns a reference
 through a `mut` parameter, or a place of a variable that may change, also
-through $`q\,\hat{}`, whose transfer has no effect there. An initial value is
+through $`q\,\hat{}`, whose transfer has no effect there, unless the place
+goes through an element of $`q\,\hat{}` (`elementThroughTransfer`). An
+initial value is
 expected to have the declared type of its variable, an assigned value the
 type of the place it is assigned to, and a returned value the function's
 result. The target of a `ref` binding, and the value a function that
@@ -128,7 +130,7 @@ MojoGrimoire.Parse.inferCond 11844788269487853868
 
 MojoGrimoire.Parse.inferTarget 611163056951022123
 
-MojoGrimoire.Parse.inferStmt 15561724184593518096
+MojoGrimoire.Parse.inferStmt 16311668284825732743
 
 MojoGrimoire.Parse.inferBlock 16471971681146088750
 
