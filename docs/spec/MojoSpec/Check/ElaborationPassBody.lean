@@ -23,7 +23,7 @@ A sequence of `pass` statements introduces no declarations, reads no variables a
 :::
 
 :::readable MojoGrimoire.Check.PassBodyPreservation.initial MojoGrimoire.Check.PassBodyPreservation.NormalExit MojoGrimoire.Check.PassBodyPreservation.normal_verdict
-An ordinary body starts with its parameters in scope and control at entry. If it reaches the end with all ordinary variables in an admissible final state and no instantiations recorded, its result is determined by its signature, its reference origin and whether its result type requires a return.
+An ordinary body starts with its parameters in scope and control at entry, and with the structs resolved in declaration order that it is given. If it reaches the end with all ordinary variables in an admissible final state and no instantiations recorded, its result is determined by its signature, its reference origin and whether its result type requires a return.
 :::
 
 :::readable MojoGrimoire.Check.PassBodyPreservation.pass_normal MojoGrimoire.Check.PassBodyPreservation.explicit_normal MojoGrimoire.Check.PassBodyPreservation.pass_body_eq
@@ -39,7 +39,7 @@ MojoGrimoire.Check.PassBodyPreservation.passes 4211164857251942209
 
 MojoGrimoire.Check.PassBodyPreservation.check_pass 909407633764750839
 
-MojoGrimoire.Check.PassBodyPreservation.run_passes 8288349842504411175
+MojoGrimoire.Check.PassBodyPreservation.run_passes 392545993807085726
 
 MojoGrimoire.Check.PassBodyPreservation.append_blocks 15981760826680974363
 
@@ -53,17 +53,17 @@ MojoGrimoire.Check.PassBodyPreservation.live_passes 17936356608501768777
 
 MojoGrimoire.Check.PassBodyPreservation.lowered_passes 11176346298003924584
 
-MojoGrimoire.Check.PassBodyPreservation.initial 11913696388693929895
+MojoGrimoire.Check.PassBodyPreservation.initial 783289590438512804
 
 MojoGrimoire.Check.PassBodyPreservation.NormalExit 9127464360915145941
 
-MojoGrimoire.Check.PassBodyPreservation.normal_verdict 4438759861778655752
+MojoGrimoire.Check.PassBodyPreservation.normal_verdict 14071254288882420974
 
-MojoGrimoire.Check.PassBodyPreservation.pass_normal 11675513839152785540
+MojoGrimoire.Check.PassBodyPreservation.pass_normal 7225956621292823661
 
-MojoGrimoire.Check.PassBodyPreservation.explicit_normal 244479674938545719
+MojoGrimoire.Check.PassBodyPreservation.explicit_normal 5481556240237304086
 
-MojoGrimoire.Check.PassBodyPreservation.pass_body_eq 13370942886701607333
+MojoGrimoire.Check.PassBodyPreservation.pass_body_eq 12299349515218457568
 
 MojoGrimoire.Check.PassBodyPreservation.methodSignature_noOrigin 576044788427495866
 ```

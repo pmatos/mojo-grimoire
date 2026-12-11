@@ -66,13 +66,13 @@ waits as a failed match does.
 :::
 
 ```pins
-MojoGrimoire.Check.deferredError 2330291169890536553
+MojoGrimoire.Check.deferredError 15024802262394446947
 
 MojoGrimoire.Check.deferMatch 13493218393803205061
 
 MojoGrimoire.Check.deferMatch? 3931005893164989127
 
-MojoGrimoire.Check.misfitRest 9047833865416605417
+MojoGrimoire.Check.misfitRest 1805342609766625934
 
 MojoGrimoire.Check.argRest 17907206454134014715
 

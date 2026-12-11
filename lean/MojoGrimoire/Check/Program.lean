@@ -68,20 +68,23 @@ where
 have declarable types, its origin must name parameters passed as locations,
 and the body must be accepted. It is checked in the phase `phase`, and in
 the flow phase up to the stage `stage`, with the test of an `Int` or a
-list when `folds` does (`State.folds`).
+list when `folds` does (`State.folds`), and from the structs that the
+declarations resolve in their order (`resolved`, `State.resolved`), which
+a caller that checks many bodies finds once (#880).
 When the body can
 reach its end and the function returns a result, it gives the missing
 return, which the flow phase reports before its other errors
 (`checkFlow`); otherwise the state at the end is checked as at a
 return. -/
 def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl)
-    (folds : Bool := false) (owner : Option (Option Name) := none) :
+    (folds : Bool := false) (owner : Option (Option Name) := none)
+    (resolved : List Name := resolvedInOrder prog) :
     Except CheckError BodyResult := do
   checkSignature prog fd
   checkOrigin prog fd (Thunk.mk fun _ => owner.any fun s => resolvesBefore prog (s, fd.name))
   let start : State :=
     { vars := bodyStates fd, live := true, stale := [], changes := [], phase,
-      stage, folds }
+      stage, folds, resolved }
   let (missing, s) ← (do
       checkBlock prog fd fd.body
       if !(← get).live then return none
@@ -91,11 +94,12 @@ def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) 
   pure (missing, s.events)
 
 /-- Checks a function. -/
-def checkFun (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl) :
+def checkFun (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl)
+    (resolved : List Name := resolvedInOrder prog) :
     Except CheckError BodyResult := do
   checkFunctionName fd
   checkConventions fd.name fd.params
-  checkBody prog strict phase stage fd (owner := some none)
+  checkBody prog strict phase stage fd (owner := some none) (resolved := resolved)
 
 /-- Checks a method of the struct `s`: its signature (`methodSignature`),
 which the compiler resolves here, once the bodies of the functions are
@@ -105,32 +109,32 @@ accepted, its first parameter is `self`, of the struct's type, with the
 convention `read`, `mut`, `var` or `ref`, and an operator method takes as
 many operands as its operator. Then its body. -/
 def checkMethod (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (s : Name)
-    (fd : FunDecl) :
+    (fd : FunDecl) (resolved : List Name := resolvedInOrder prog) :
     Except CheckError BodyResult := do
   methodSignature prog s fd (Thunk.mk fun _ => resolvesBefore prog (some s, fd.name))
-  checkBody prog strict phase stage fd (owner := some (some s))
+  checkBody prog strict phase stage fd (owner := some (some s)) (resolved := resolved)
 
 /-- Checks the initializer of the struct `s`: its first parameter is
 `out self`, and it returns nothing. -/
 def checkInit (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (s : Name)
-    (fd : FunDecl) :
+    (fd : FunDecl) (resolved : List Name := resolvedInOrder prog) :
     Except CheckError BodyResult := do
   checkInitShape s fd
-  checkBody prog strict phase stage fd
+  checkBody prog strict phase stage fd (resolved := resolved)
 
 /-- The member `m` of the struct `sd` that has a body, with where it is
 and its check in a phase, up to a stage: its initializer, its destructor,
 checked with the single parameter `deinit self`, or a method; none for a
 field. -/
-def memberCheck (prog : Program) (strict : Bool) (sd : StructDecl) :
+def memberCheck (prog : Program) (strict : Bool) (sd : StructDecl) (resolved : List Name) :
     Member → Option (Name × (Phase → Stage → Except CheckError BodyResult))
   | .init => sd.init.map fun fd =>
-      (sd.name ++ ".__init__", fun ph st => checkInit prog strict ph st sd.name fd)
+      (sd.name ++ ".__init__", fun ph st => checkInit prog strict ph st sd.name fd resolved)
   | .deinit => sd.deinit.map fun body =>
       (sd.name ++ ".__deinit__", fun ph st =>
-        checkBody prog strict ph st (deinitDecl sd.name body))
+        checkBody prog strict ph st (deinitDecl sd.name body) (resolved := resolved))
   | .method j => sd.methods[j]?.map fun fd =>
-      (sd.name ++ "." ++ fd.name, fun ph st => checkMethod prog strict ph st sd.name fd)
+      (sd.name ++ "." ++ fd.name, fun ph st => checkMethod prog strict ph st sd.name fd resolved)
   | .field _ => none
 
 /-- Checks that every field of the struct `sd` can be copied as `sd`
@@ -208,14 +212,15 @@ implicit one also meets a cycle of fields that the fixed compiler rejects,
 field by field. Otherwise a cycle comes after the last member, and then
 the copy initializer when the struct declares no `__init__` (#164, #96 part
 6). -/
-def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Member) :
+def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Member)
+    (resolved : List Name := resolvedInOrder prog) :
     Except Rejection (List Rejection) := do
   let atStruct (c : Except CheckError Unit) : Except Rejection Unit := c.mapError (⟨sd.name, ·⟩)
   let mut missing : List Rejection := []
   let ordered := orderedMembers sd ms
   for m in ordered do
     if let some n := repeatedBefore sd ordered m then throw ⟨sd.name, .duplicate n⟩
-    if let some (where_, check) := memberCheck prog strict sd m then
+    if let some (where_, check) := memberCheck prog strict sd resolved m then
       missing := missing ++ (← located where_ (check .type .ends))
     if m == .init then atStruct (checkCopying prog sd (sd.copying == .implicit))
   atStruct do
@@ -228,12 +233,14 @@ def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Me
 the source, the free functions and the members of the structs
 interleaved, as the compiler's pass manager visits them, each with where
 it is and its check in the phase `ph`, up to a stage. -/
-def declBodies (prog : Program) (strict : Bool) (ph : Phase) :
+def declBodies (prog : Program) (strict : Bool) (ph : Phase)
+    (resolved : List Name := resolvedInOrder prog) :
     List (Name × (Stage → Except CheckError BodyResult)) :=
   prog.declOrder.flatMap fun
-    | .func i => (prog.funs[i]?.map fun fd => (fd.name, fun st => checkFun prog strict ph st fd)).toList
+    | .func i =>
+      (prog.funs[i]?.map fun fd => (fd.name, fun st => checkFun prog strict ph st fd resolved)).toList
     | .struct i ms => match prog.structs[i]? with
-      | some sd => ms.filterMap fun m => (memberCheck prog strict sd m).map fun (w, c) => (w, c ph)
+      | some sd => ms.filterMap fun m => (memberCheck prog strict sd resolved m).map fun (w, c) => (w, c ph)
       | none => []
 
 /-- Checks a program in the flow phase, on a program that the type phase

@@ -144,7 +144,10 @@ copies (`copyChecks`), and another rejects every temporary origin
 argument (`strictOrigins`); an accepted temporary is named and kept
 alive, a place's index among them. A last flag
 rejects the test of an $`\mathsf{Int}` or a list, in the check of a
-program that holds a constant test that makes code dead (`folds`). The flow phase checks a function up to a
+program that holds a constant test that makes code dead (`folds`). It
+holds, last, the structs that the program's declarations resolve in their
+order (`resolved`, `resolvedInOrder`), the same for every body of the
+program. The flow phase checks a function up to a
 stage (`Stage`), in the order in which Mojo reports them: the
 uses and what the function leaves at a return, then the values that may
 not end. A check of uses runs in both stages, one of ends only in the
@@ -270,7 +273,7 @@ MojoGrimoire.Check.VarState 5423415296378895444
 
 MojoGrimoire.Check.Phase 14542947424897948214
 
-MojoGrimoire.Check.State 14648460970847035713
+MojoGrimoire.Check.State 10085953411710422067
 
 MojoGrimoire.Check.CheckM 15563031731104366237
 
@@ -286,15 +289,15 @@ MojoGrimoire.Check.flowThrow 8185863004467649543
 
 MojoGrimoire.Check.InstEvent 6456791325905002468
 
-MojoGrimoire.Check.restoreKeeping 5491771751412242815
+MojoGrimoire.Check.restoreKeeping 12600058592436570854
 
-MojoGrimoire.Check.inTypePhase 10988641035478360343
+MojoGrimoire.Check.inTypePhase 10968234306873219001
 
 MojoGrimoire.Check.instCheck 4199956552677207540
 
 MojoGrimoire.Check.instThrow 6350863323766318582
 
-MojoGrimoire.Check.instRecord 10495134958577395468
+MojoGrimoire.Check.instRecord 13968386117589992927
 
 MojoGrimoire.Check.splitPlace 8045017396450353270
 
@@ -330,7 +333,7 @@ MojoGrimoire.Check.findVar 5297501606184221531
 
 MojoGrimoire.Check.lookup 10260878475915114464
 
-MojoGrimoire.Check.setVar 13591058601059184809
+MojoGrimoire.Check.setVar 12719411793019421260
 
 MojoGrimoire.Check.setVar.go 1544094974719714913
 

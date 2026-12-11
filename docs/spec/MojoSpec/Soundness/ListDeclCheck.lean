@@ -37,5 +37,5 @@ MojoGrimoire.Soundness.list_declarable 12931197709493773185
 
 MojoGrimoire.Soundness.checkedListInitValue 4912072154388896508
 
-MojoGrimoire.Soundness.checkedListDecl 7059509145663478907
+MojoGrimoire.Soundness.checkedListDecl 11171089764840747613
 ```

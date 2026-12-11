@@ -32,6 +32,24 @@ macro "same_members" : tactic => `(tactic| repeat (with_reducible first
   | apply SameMembers.heldBy
   | apply SameMembers.filter))
 
+/-- *Theorem: a block finds what it assigns in one pass.* What `elabBlockTree` gives, when
+asked, as what its block assigns on every path is `mustWriteBlock` (`mustStep_eq`). -/
+theorem elabBlockTree_must (ctx : Ctx) (b : List Stmt) (ts : List LiveTree) (after : List Place) :
+    (elabBlockTree ctx b ts after).2.2.get = mustWriteBlock ctx.sl b ctx.mustWrite := by
+  match b with
+  | [] => simp only [elabBlockTree, mustWriteBlock]; rfl
+  | s :: rest =>
+    have step := mustStep_eq ctx.prog ctx.sl ctx.env s rest ctx.mustWrite
+    simp only [elabBlockTree]
+    rcases hs : scopeAfter ctx.prog ctx.sl ctx.env s with ⟨sl', env'⟩
+    rw [hs] at step
+    have ih := elabBlockTree_must { ctx with sl := sl', env := env' } rest ts.tail after
+    show mustStep ctx.sl s rest (elabBlockTree { ctx with sl := sl', env := env' } rest ts.tail after).2.2.get
+      ctx.mustWrite = _
+    rw [ih]
+    exact step
+termination_by structural b
+
 mutual
 /-- *Theorem: elaboration from summaries gives the same statements.* Elaborating a statement
 with the slots live before each loop read from its summary gives the statements that
@@ -91,7 +109,7 @@ termination_by structural s
 /-- Elaborating a block from its summaries gives the statements that `elabBlockLive` gives. -/
 theorem elabBlockTree_live (ctx : Ctx) (b : List Stmt) {A A' : List Place} (h : SameMembers A A') :
     SameMembers (elabBlockTree ctx b (treeBlock ctx.prog ctx.sl ctx.env b) A).1 (elabBlockLive ctx b A').1 ∧
-      (elabBlockTree ctx b (treeBlock ctx.prog ctx.sl ctx.env b) A).2 = (elabBlockLive ctx b A').2 := by
+      (elabBlockTree ctx b (treeBlock ctx.prog ctx.sl ctx.env b) A).2.1 = (elabBlockLive ctx b A').2 := by
   match b with
   | [] => simp only [elabBlockTree, elabBlockLive]; exact ⟨h, trivial⟩
   | s :: rest =>
@@ -99,6 +117,7 @@ theorem elabBlockTree_live (ctx : Ctx) (b : List Stmt) {A A' : List Place} (h : 
     rcases hs : scopeAfter ctx.prog ctx.sl ctx.env s with ⟨sl', env'⟩
     simp only [List.tail_cons, List.headD_cons]
     obtain ⟨ht, ht2⟩ := elabBlockTree_live { ctx with sl := sl', env := env' } rest h
+    rw [elabBlockTree_must]
     obtain ⟨hs1, hs2⟩ := elabStmtTree_live { ctx with mustWrite := mustWriteBlock sl' rest ctx.mustWrite } s ht
     exact ⟨hs1, by rw [hs2, ht2]⟩
 termination_by structural b

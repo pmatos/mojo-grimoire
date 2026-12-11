@@ -77,7 +77,7 @@ MojoGrimoire.Check.TypeCleanup.invalidated_lowered 8611942666685898202
 
 MojoGrimoire.Check.TypeCleanup.unchanged_lowered 9109046958821981471
 
-MojoGrimoire.Check.TypeCleanup.Same.modify 11371598638912587733
+MojoGrimoire.Check.TypeCleanup.Same.modify 2781082403237612198
 
 MojoGrimoire.Check.TypeCleanup.record_lowered 13163016669610367424
 

@@ -281,25 +281,25 @@ theorem resolvedFrom_eq (p : Program) (ds : List Decl) (started : List Name) :
 theorem resolvedInOrder_eq (p : Program) : resolvedInOrder (elabProgram p) = resolvedInOrder p := by
   simp only [resolvedInOrder, declOrder_eq, resolvedFrom_eq]
 
-theorem methodResolution_eq (p : Program) (s : Name) (fd : FunDecl) :
-    methodResolution (elabProgram p) s (elabFun p fd) = methodResolution p s fd := by
+theorem methodResolution_eq (p : Program) (r : List Name) (s : Name) (fd : FunDecl) :
+    methodResolution (elabProgram p) r s (elabFun p fd) = methodResolution p r s fd := by
   have len : (elabProgram p).structs.length = p.structs.length := by simp [elabProgram]
-  simp only [methodResolution, resolveStruct_eq, len, resolvedInOrder_eq, methodSignature_eq]
+  simp only [methodResolution, resolveStruct_eq, len, methodSignature_eq]
 
-theorem funResolution_eq (p : Program) (fd : FunDecl) :
-    funResolution (elabProgram p) (elabFun p fd) = funResolution p fd := by
+theorem funResolution_eq (p : Program) (r : List Name) (fd : FunDecl) :
+    funResolution (elabProgram p) r (elabFun p fd) = funResolution p r fd := by
   have outs : checkOuts (elabFun p fd).name (elabFun p fd).params = checkOuts fd.name fd.params := rfl
   have conv : checkConventions (elabFun p fd).name (elabFun p fd).params =
       checkConventions fd.name fd.params := rfl
   have os : (elabFun p fd).origin = fd.origin := rfl
-  simp only [funResolution, checkFunctionName_eq, outs, resolvedInOrder_eq, resolveSignature_eq, conv,
+  simp only [funResolution, checkFunctionName_eq, outs, resolveSignature_eq, conv,
     checkSignature_eq, originNames_eq, os]
 
 /-- The resolution of a callee, a free function or a method that an
 operator or a subscript calls, is the same under the declarations of the
 explicit form, which keep every signature and every struct. -/
-theorem calleeResolution_eq (p : Program) (f : Name) :
-    calleeResolution (elabProgram p) f = calleeResolution p f := by
+theorem calleeResolution_eq (p : Program) (r : List Name) (f : Name) :
+    calleeResolution (elabProgram p) r f = calleeResolution p r f := by
   unfold calleeResolution
   rw [findStruct_eq, findFun_eq]
   cases findStruct p f with
@@ -312,7 +312,7 @@ theorem calleeResolution_eq (p : Program) (f : Name) :
       cases calleeMethod f with
       | none => rfl
       | some c =>
-        obtain ⟨s, m, r⟩ := c
+        obtain ⟨s, m, _⟩ := c
         simp only [findStruct_eq]
         cases findStruct p s with
         | none => rfl
@@ -322,8 +322,8 @@ theorem calleeResolution_eq (p : Program) (f : Name) :
           | none => rfl
           | some fd => simp only [Option.map_some, methodResolution_eq]
 
-theorem structMisfit_eq (p : Program) (t : Ty) (m : Name) :
-    structMisfit (elabProgram p) t m = structMisfit p t m := by
+theorem structMisfit_eq (p : Program) (r : List Name) (t : Ty) (m : Name) :
+    structMisfit (elabProgram p) r t m = structMisfit p r t m := by
   cases t with
   | struct s =>
     simp only [structMisfit, findStruct_eq]
@@ -340,8 +340,8 @@ theorem resolveCallee_eq (p : Program) (f : Name) (recv : CheckM Unit) :
     resolveCallee (elabProgram p) f recv = resolveCallee p f recv := by
   simp only [resolveCallee, calleeResolution_eq]
 
-theorem lateResolution_eq (p : Program) (f : Name) :
-    lateResolution (elabProgram p) f = lateResolution p f := by
+theorem lateResolution_eq (p : Program) (r : List Name) (f : Name) :
+    lateResolution (elabProgram p) r f = lateResolution p r f := by
   simp only [lateResolution, calleeResolution_eq]
 
 end MojoGrimoire.Check.SwapPreservation

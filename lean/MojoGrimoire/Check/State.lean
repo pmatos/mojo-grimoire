@@ -155,8 +155,10 @@ copies are checked (`copyChecks`, cleared only while a value or a call's
 arguments are matched again before their copies, `copyLast`), whether a
 temporary origin argument is rejected (`strictOrigins`), whether the test
 of an `Int` or a list is rejected, in a program where a constant test
-makes code dead (`folds`, #346), and what the
-instantiation phase records (`InstEvent`). After a
+makes code dead (`folds`, #346), what the
+instantiation phase records (`InstEvent`), and the structs that the
+declarations resolve in their order (`resolved`, `resolvedInOrder`), which
+the body never changes (#880). After a
 `return`, the current point cannot be reached. -/
 structure State where
   vars : List VarState
@@ -171,6 +173,7 @@ structure State where
   strictOrigins : Bool := false
   folds : Bool := false
   events : List InstEvent := []
+  resolved : List Name
   deriving BEq
 
 /-- The monad of the checker: it reads and updates the state, and may reject

@@ -1,0 +1,15 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "1",
+    "a",
+    "",
+    "# not a comment",
+    "  b",
+    "x y",
+    "z 2",
+    "3"
+  ],
+  "class": null,
+  "diagnostic": null
+}

@@ -129,17 +129,28 @@ theorem tracks_operandPlace (p : Program) {s lowered : State} (same : Same s low
     (h : stripPlace q = stripPlace q') : Tracks Eq (operandTy p (.place q)) (operandTy p (.place q')) s lowered :=
   ⟨follows_operandPlace p same h,Fails.back (follows_operandPlace p same.symm h.symm)⟩
 
-/-- The missing-getter check of a subscript reads only the program and the
-receiver's type, so it is the same check at a wrapping of the place. -/
+/-- The missing-getter check of a subscript reads only the program, the
+receiver's type and the structs resolved in declaration order, which
+`Same` keeps, so it is the same check at a wrapping of the place. -/
 theorem tracks_rejectMissingGetter (p : Program) {s lowered : State} (same : Same s lowered)
     (t : Option Ty) : Tracks Eq (rejectMissingGetter p t) (rejectMissingGetter p t) s lowered := by
-  cases h : missingGetter p t with
+  have res : lowered.resolved = s.resolved := by rw [same.2]
+  cases h : missingGetter p s.resolved t with
   | none =>
-    rw [rejectMissingGetter_none p h]
-    exact Tracks.pure same rfl
+    have h' : missingGetter p lowered.resolved t = none := by rw [res, h]
+    obtain ⟨follows, _⟩ := (Tracks.pure (R := Eq) same (rfl : () = ()) :
+      Tracks Eq (pure () : CheckM Unit) (pure ()) s lowered)
+    refine ⟨fun a mid run => ?_, fun e run => ?_⟩
+    · rw [rejectMissingGetter_none p h] at run
+      obtain ⟨b, out, r, sm, fr, low⟩ := follows a mid run
+      exact ⟨b, out, r, sm, fr, by rw [rejectMissingGetter_none p h']; exact low⟩
+    · rw [rejectMissingGetter_none p h] at run
+      cases run
   | some err =>
-    rw [rejectMissingGetter_some p h]
-    exact tracks_throw _ _
+    have h' : missingGetter p lowered.resolved t = some err := by rw [res, h]
+    refine ⟨fun a mid run => ?_, fun _ _ => ⟨err, rejectMissingGetter_some p h'⟩⟩
+    rw [rejectMissingGetter_some p h] at run
+    cases run
 
 theorem typePlace_step (p : Program) (q q' : Place) (w : WrapsPlace q q') {s lowered : State}
     (st : Start p s lowered (releasesPlace q')) (h : DropBelow p (5 * sizeOf q)) :
