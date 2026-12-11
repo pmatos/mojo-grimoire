@@ -234,6 +234,12 @@ theorem originsOf_agrees {s out : State} (frame : Same s out) (p : Program) (str
     refine (originsOf_agrees frame p strict mo os prms args).bind fun r => ?_
     split
     · rename_i rest m
+      by_cases hv : (os.contains prm.name && prm.conv == .owned) = true
+      · rw [ite_eq_left hv]
+        have getO : (get : CheckM State).run out = .ok (out,out) := rfl
+        refine ⟨_, rfl, ?_⟩
+        cases a <;> first | rfl | (rw [bind_value getO]; dsimp only; rw [resolve_same frame]; rfl)
+      rw [ite_eq_right hv]
       by_cases hc : os.contains prm.name = true
       · rw [ite_eq_left hc]
         split

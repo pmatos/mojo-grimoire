@@ -80,7 +80,7 @@ theorem checkMethod_empty (p : Program) (s : Name) (fd : FunDecl) (mode : Bool) 
   have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by
     simp [elabProgram,elabStruct]
   simp only [checkMethod, methodSignature, checkSignature, originNames, Option.getD_none, ps, rs, os,
-    valueResult, op, shape,
+    valueResult, op, shape, ownedByValue, List.any_nil, Bool.false_and, Bool.false_eq_true, ite_false,
     validTy_names _ _ names, typeError_names _ _ names,
     checkBody_empty_elabProgram p fd mode ph stage false (some (some s)) empty ordinary valueResult phase]
 
@@ -99,12 +99,9 @@ theorem good_origin (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (sta
       cases h : fd.origin with
       | none => rfl
       | some os =>
-        by_cases noneType : fd.result = .noneType
-        · simp only [checkOrigin,h,noneType, BEq.rfl,ite_true] at origin
-          generalize (_root_.List.mapM _ os : Except CheckError (List Param)) = result at origin
-          cases result <;> cases origin
-        · simp [empty,checkBlock,noneType] at valid
-          cases valid
+        simp [empty,checkBlock,h,exitOutside_nil] at valid
+        simp [StateT.bind, StateT.run, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure,
+          Except.pure, bind, Except.bind] at valid
 
 /-- An empty free function that succeeds without a missing return carries
 its exact verdict into the lowered program under both type and flow. -/

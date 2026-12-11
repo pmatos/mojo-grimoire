@@ -68,7 +68,7 @@ example {prog : Program} {env : Env} {f x : Name} {fd : FunDecl} {q : Param} {e 
     {l : Nat} {owned : Bool} {ty : Ty} {isRef : Bool} {n : Nat} {m : Machine}
     {Q : Pending → Machine → Prop} {R : Result → Machine → Prop}
     (struct : findStruct prog f = none) (found : findCallee prog f = some fd)
-    (params : fd.params = [⟨.read, "a", .int⟩, q]) (noOut : q.conv ≠ .out)
+    (params : fd.params = [⟨.read, "a", .int⟩, q]) (noOut : q.conv ≠ .out) (noOrigin : fd.origin = none)
     (lookup : env.lookup x = some ⟨⟨l, []⟩, owned, ty, isRef⟩)
     (second : RunsAs (do
       let p ← prepareArg prog (placeRef prog (n + 1) env) (evalOperand prog (n + 1) env)
@@ -88,7 +88,7 @@ example {prog : Program} {env : Env} {f x : Name} {fd : FunDecl} {q : Param} {e 
     rcases mem with rfl | rfl
     · simp
     · exact noOut
-  apply callOrder (Pargs := fun ps s => ∃ p, ps = [.load (.loc ⟨l, []⟩), p] ∧ Q p s) struct found ordinary
+  apply callOrder (Pargs := fun ps s => ∃ p, ps = [.load (.loc ⟨l, []⟩), p] ∧ Q p s) struct found ordinary noOrigin
   · rw [params]
     refine argsOrder (P := fun p s => p = .load (.loc ⟨l, []⟩) ∧ s = m)
       (first.runs.bind fun p s hp => ?_) fun p0 s0 h => ?_

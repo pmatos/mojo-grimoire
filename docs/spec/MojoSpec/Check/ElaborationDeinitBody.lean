@@ -25,7 +25,7 @@ Such a destructor has the same type and ownership verdict in the explicit progra
 ```pins
 MojoGrimoire.Check.ReceiverPreservation.fieldwise_exit 15297156874998117046
 
-MojoGrimoire.Check.ReceiverPreservation.exit_verdict 18230380330127171227
+MojoGrimoire.Check.ReceiverPreservation.exit_verdict 97656208384357484
 
 MojoGrimoire.Check.ReceiverPreservation.elabDeinit_passes 10852269857971312378
 

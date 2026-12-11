@@ -92,6 +92,10 @@ origin names has no memory origin. Passed to a `mut` or `ref`
 parameter, the element is the temporary Mojo passes, so the reference a
 call returns points into the temporary, and that parameter's origin is
 left out.
+Reading the result of a reference-returning call whose origin names
+a `var` parameter is a use of the consumed argument. A call that
+passes a temporary at such an origin is rejected as described in
+Appendix A.
 :::
 
 :::readable MojoGrimoire.Check.resultCopyLast MojoGrimoire.Check.returnsRef MojoGrimoire.Check.misfitFirst
@@ -191,7 +195,7 @@ MojoGrimoire.Check.destructorOf 7974832603499624125
 
 MojoGrimoire.Check.dropCall 3952888851104780886
 
-MojoGrimoire.Check.refResult 9395422792950066593
+MojoGrimoire.Check.refResult 13272055008162649339
 
 MojoGrimoire.Check.resultCopyLast 11064216028205182634
 

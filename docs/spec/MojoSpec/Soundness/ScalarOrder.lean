@@ -34,6 +34,8 @@ An operand that is no place, and is not read late, is evaluated at once, the cal
 
 :::readable MojoGrimoire.Soundness.callEnd MojoGrimoire.Soundness.callOrder
 *The order of a call.* Its arguments are evaluated, left to right, from the machine the call starts from, in the order of a call's arguments. They are read, with no change, from the machine the last one leaves, and the function runs from that machine on the values read, then destroys its result when the call is a statement, and the temporaries it made for its arguments, the last made first. Any description of the runs of the arguments and of the function gives one of the whole call.
+This result applies to a free function with no result origin and no
+`out` parameters.
 :::
 
 :::readable MojoGrimoire.Soundness.printPart MojoGrimoire.Soundness.printPart_operand MojoGrimoire.Soundness.PartLoads MojoGrimoire.Soundness.partText
@@ -71,7 +73,7 @@ MojoGrimoire.Soundness.loadArgs_loads 18277544368175474668
 
 MojoGrimoire.Soundness.callEnd 13800364067972725422
 
-MojoGrimoire.Soundness.callOrder 8663384945238158732
+MojoGrimoire.Soundness.callOrder 15564985293017614801
 
 MojoGrimoire.Soundness.printPart 16171152308280447048
 

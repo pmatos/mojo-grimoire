@@ -17,7 +17,8 @@ theorem checkSimple_decl (prog : Program) (sig : FunDecl) (x : Name) (t : Ty)
     checkSimple prog sig (.decl x t init) = checkDecl prog x t init := by
   simp [checkSimple, named]
 
-/-- Validating an expression statement types its expression and checks
+/-- Validating an expression statement types its expression, by reference
+when it returns one through a `var` parameter (`deadCall`), and checks
 that a returned reference does not point into a temporary. -/
 theorem checkSimple_expr (prog : Program) (sig : FunDecl) (e : Expr) :
     checkSimple prog sig (.expr e) = (match e with
@@ -31,7 +32,7 @@ theorem checkSimple_expr (prog : Program) (sig : FunDecl) (e : Expr) :
         discard (requireTransferable prog p))
       | e => (do
         checkSetter prog e
-        let _ ← checkExprAs prog false e
+        let _ ← checkExprAs prog (← deadCall prog e).isSome e
         if (← tempOrigin prog false e) then
           throw (CheckError.notAPlace (calleeOf e)))) := by
   cases e <;> rfl

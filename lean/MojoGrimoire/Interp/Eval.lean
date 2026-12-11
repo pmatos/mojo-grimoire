@@ -290,7 +290,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
           dropAll prog n env pre; fin 0 [] (pure v) []
           pure (.value v)
       | none, some fd, _, _ => do
-        let ps ← evalArgs prog n env (fd.params.filter (·.conv != .out)) args
+        let ps ← evalArgs prog n env (callParams fd args) args
         let as ← loadArgs prog n env ps
         dropAll prog n env pre
         callFun prog n fd as fun r as => fin 0 ps (pure r.owned) as
@@ -320,12 +320,8 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
       | .struct s _ => do
         let some fd := (findStruct prog s).bind (findMethod · m) | stuck s!"unknown method {m}"
         let some self := fd.params.head? | stuck "a method with no self"
-        let rest ← evalArgs prog n env (fd.params.tail.filter (·.conv != .out)) args
-        let recv := match consumedReceiver self.conv p with
-          | some q => Pending.move q
-          | none => if self.conv == .owned || self.conv == .deinit then Pending.copy (.loc r)
-            else if passedByValue prog self then .load (.loc r) else .arg (.place r)
-        let args ← loadArgs prog n env (recv :: rest)
+        let rest ← evalArgs prog n env (methodParams fd args) args
+        let args ← loadArgs prog n env (receiverPending prog fd self p r :: rest)
         dropAll prog n env pre
         callFun prog n fd args fun r as => fin 1 rest (pure r.owned) as
       | _ => stuck "a method call on a value that is not a struct"

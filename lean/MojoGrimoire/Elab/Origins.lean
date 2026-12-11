@@ -70,12 +70,15 @@ def locSlots (prog : Program) (sl : Slots) (env : TyEnv) : Expr → List Place
   | _ => []
 
 /-- The slots of the arguments `args` passed to the parameters named `os`
-among `params`. -/
+among `params`: those of `p` for a transfer `p^` passed `var`, which the
+call takes in place (#888). -/
 def originArgs (prog : Program) (sl : Slots) (env : TyEnv) (os : List Name) :
     List Param → List Expr → List Place
   | prm :: prms, a :: args =>
     let rest := originArgs prog sl env os prms args
-    if os.contains prm.name then union (locSlots prog sl env a) rest else rest
+    if os.contains prm.name then
+      union (match prm.conv, a with | .owned, .transfer p => sl.of p | _, _ => locSlots prog sl env a) rest
+    else rest
   | _, _ => []
 end
 
@@ -125,12 +128,14 @@ def refPlaces (prog : Program) (sl : Slots) (env : TyEnv) : Expr → List Place
   | _ => []
 
 /-- The places among the arguments `args` passed to the parameters named
-`os` among `params`. -/
+`os` among `params`, `p` for a transfer `p^` passed `var` (#888). -/
 def originPlaces (prog : Program) (sl : Slots) (env : TyEnv) (os : List Name) :
     List Param → List Expr → List Place
   | prm :: prms, a :: args =>
     let rest := originPlaces prog sl env os prms args
-    if os.contains prm.name then union (refPlaces prog sl env a) rest else rest
+    if os.contains prm.name then
+      union (match prm.conv, a with | .owned, .transfer p => expandPlace sl p | _, _ => refPlaces prog sl env a) rest
+    else rest
   | _, _ => []
 end
 

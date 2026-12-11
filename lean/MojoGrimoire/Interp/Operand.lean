@@ -163,7 +163,7 @@ def lateTemp (prog : Program) : Expr → Option (Name × Expr)
   | _ => none
 
 /-- The variables a function starts with: its parameters bound to the
-arguments, each owned when it is passed `var`. The temporaries are given
+arguments, each owned when it is passed `var`, even in place (#888). The temporaries are given
 locations of their own. The result of an `out` parameter is a value of its
 own type that the function leaves in a fresh cell, which the call reads
 once the body returns. -/
@@ -180,7 +180,7 @@ def bindParams (prog : Program) (fuel : Nat) : List Param → List Arg → EvalM
         let b ← match a with
           | .place r => do
             unless prm.conv == .out do discard (readRef r (elements := false))
-            pure ⟨r, false, prm.ty, false⟩
+            pure ⟨r, prm.conv == .owned, prm.ty, false⟩
           | .value v => do pure ⟨← alloc v.narrow, prm.conv == .owned, prm.ty, false⟩
           | .temp r | .tempBack _ r => pure ⟨r, false, prm.ty, false⟩
         pure ((prm.name, b) :: bound)

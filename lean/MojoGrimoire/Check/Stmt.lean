@@ -336,9 +336,11 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
       discard (requireTransferable prog p)
     | e => do
       checkSetter prog e
-      let _ ← checkExpr prog e
+      let _ ← checkExprAs prog (← deadCall prog e).isSome e
       if ← tempOrigin prog false e then throw (CheckError.notAPlace (calleeOf e))
-  | .discard e => do let _ ← checkExprAs prog true e
+  | .discard e => do
+    let _ ← checkExprAs prog true e
+    deadValue prog e
   | .print args => do
     rejectCalledVar prog "print" (typeArgs prog args)
     let ks ← typedFirst (args.forM (argOwn prog))
@@ -349,8 +351,9 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     args.forM (checkPrintLiteralDrops prog)
   | .ret value => do
     match value, sig.origin with
-    | none, _ => unless sig.result == .noneType do
-      throw (CheckError.typeMismatch sig.result .noneType)
+    | none, os => do
+      unless sig.result == .noneType do throw (CheckError.typeMismatch sig.result .noneType)
+      if os.isSome then throw (CheckError.escapingReference sig.name)
     | some e, none => match sig.resultOut with
       | some out => do
         checkInitValue prog out.ty e (checkReturnValue prog e)
@@ -361,6 +364,12 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
         else
           checkInitValue prog sig.result e (checkReturnValue prog e)
     | some e, some os => do
+      if ← noneValue e then
+        expect sig.result .noneType
+        throw (CheckError.escapingReference sig.name)
+      if ← valueReturn prog e then
+        checkInitValue prog sig.result e (checkExpr prog e)
+        throw (CheckError.escapingReference sig.name)
       let (t, located) ← refReturn prog sig.name e sig.result
       expect sig.result t
       let some (origins, _) := located | throw (CheckError.escapingReference sig.name)

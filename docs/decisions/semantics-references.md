@@ -87,14 +87,26 @@ choices (#18):
   `ref r = l^.__getitem__(0)`, which the compiler passes to the getter as
   a value that cannot be changed (#931). Such a reference is subscripted
   as one that may not change either.
-- An origin names only `read`, `mut` or `ref` parameters, and a returned
-  reference must stay within the function's origin (`escapingReference`).
+- A function that returns a reference returns a location. A value, such
+  as a literal, `None`, an arithmetic result or a call that returns no
+  reference, is checked against the result type first, then rejected as
+  `escapingReference`, since it has no memory origin ("value of type
+  'Int' doesn't have a memory origin in return value", #835, #1016). With
+  a result `ref [a] None`, reaching the end of the body is
+  `missingReturn`, a bare `return` and `return None` are
+  `escapingReference`, and `return a` of a `List[Int]` is `typeMismatch`.
+- An origin names `read`, `mut`, `ref` or `var` parameters, and a
+  returned reference must stay within the function's origin
+  (`escapingReference`).
   A `read` parameter of type `Int` or `Bool` has no memory origin, so an
   origin that names one is `escapingReference`, as the compiler reports
   it ("value of type 'Int' doesn't have a memory origin in origin
   specifier", #225). The compiler finds it as it resolves the origin's
   names in order, after the types of the parameters and the result and
-  before a `None` result and the other parameters' conventions, so
+  before the other parameters' conventions. A `var` parameter of a type
+  used by value, such as `Int` or a `TrivialRegisterPassable` struct, is
+  `escapingReference` too, once every name resolves ("cannot return 'a's
+  origin, because it has RegisterPassable type 'Int'", #888), so
   `def f(var b: Int, a: Int) -> ref [b, a] Int` is `escapingReference`
   too. The compiler resolves some declarations before the function
   first: those declared before it, with each struct's fields and
@@ -118,6 +130,17 @@ choices (#18):
   and in any program that declares a struct named like a type of the
   prelude, such as `Int`, which the parser reads as the builtin type
   (#452).
+- A `var` parameter in the origin dies with the call (#888). The call
+  consumes its argument, so the reference it returns names the place `p`
+  of the argument `p^`, which stays uninitialized until it is assigned
+  again. Binding the reference with `ref` or calling the function as a
+  statement uses nothing; using the call's value, or the binding while
+  `p` is uninitialized, is `uninitializedUse`, and once `p` is assigned
+  again the binding reads from its new value. The body may return the
+  parameter itself or an element of an array. A field or a list element
+  has its own origin (`escapingReference`). The model rejects a call that
+  passes a temporary there as `uninitializedUse`, though the compiler accepts one
+  whose reference is never read (#1043).
   A field or a list element has an origin of its own and may not be
   returned, as the compiler does (#56, #67): `return p.a`, or `return
   xs[0]` for a list `xs`. An element of an array may be returned.

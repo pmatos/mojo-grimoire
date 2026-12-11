@@ -180,18 +180,19 @@ theorem initParams_eq (p : Program) (fn : Name) (seen : List Name) (qs : List Pa
   | nil => rfl
   | cons q qs ih => simp only [initParams, validTy_eq, typeError_eq, ih]
 
-/-- The checks of initializers read only their names, parameters and
-results, and not the program's bodies. -/
+/-- The checks of initializers read their names, parameters, result
+types and reference origins. -/
 theorem checkInits_congr (p : Program) (s : Name) : ∀ (sigs : List (List (Ty × Conv))) (l l' : List FunDecl),
-    l.map (fun fd => (fd.name, fd.params, fd.result)) = l'.map (fun fd => (fd.name, fd.params, fd.result)) →
+    l.map (fun fd => (fd.name, fd.params, fd.result, fd.origin)) =
+      l'.map (fun fd => (fd.name, fd.params, fd.result, fd.origin)) →
     checkInits (elabProgram p) s sigs l' = checkInits p s sigs l
   | _, [], [], _ => rfl
   | _, [], _ :: _, h => by simp at h
   | _, _ :: _, [], h => by simp at h
   | sigs, fd :: l, fd' :: l', h => by
     simp only [List.map_cons, List.cons.injEq, Prod.mk.injEq] at h
-    obtain ⟨⟨n, ps, r⟩, rest⟩ := h
-    have recv : initReceiver s fd' = initReceiver s fd := by simp only [initReceiver, n, ps, r]
+    obtain ⟨⟨n, ps, r, o⟩, rest⟩ := h
+    have recv : initReceiver s fd' = initReceiver s fd := by simp only [initReceiver, n, ps, r, o]
     have sig : initSignature fd' = initSignature fd := by simp only [initSignature, ps]
     simp only [checkInits, recv, sig, ← n, ← ps, initParams_eq,
       checkInits_congr p s (initSignature fd :: sigs) l l' rest]
@@ -261,8 +262,8 @@ theorem declOrder_eq (p : Program) : (elabProgram p).declOrder = p.declOrder := 
   · rfl
   · simp [elabProgram, List.zip_map_right, Function.comp_def, defaultMembers_eq]
 
-/-- The initializers of a struct keep their names, parameters and results
-under elaboration, which changes only their bodies, so their checks agree. -/
+/-- The initializers of a struct keep their names, parameters, result
+types and reference origins under elaboration, so their checks agree. -/
 theorem checkInitDecls_eq (p : Program) (sd : StructDecl) :
     checkInitDecls (elabProgram p) (elabStruct p sd) = checkInitDecls p sd := by
   unfold checkInitDecls

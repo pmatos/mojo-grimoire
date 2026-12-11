@@ -30,7 +30,14 @@ Whether a type has a method, the type an operand's form gives, the method a type
 The locations that a method call's arguments pass, a generic parameter's and a generic index included, a method call, the misfit of a unary operator, the type of a unary operator, a call of `len`, the rejection of a copy of a value that cannot be copied, of a call of a variable, the signature of a called method, and the misfit of a call of a comparison method from the types of its receiver and its named operand, are the same under the declarations of the explicit form, for every check of the arguments.
 :::
 
+:::readable MojoGrimoire.Check.SwapPreservation.deadCall_eq
+Making releases explicit preserves whether a call identifies a
+consumed argument and what error reading its result gives.
+:::
+
 ```pins
+MojoGrimoire.Check.SwapPreservation.deadCall_eq 141063188864442483
+
 MojoGrimoire.Check.SwapPreservation.fillLoc_eq 3209174033850008179
 
 MojoGrimoire.Check.SwapPreservation.methodLocs_eq 14495389586400292319

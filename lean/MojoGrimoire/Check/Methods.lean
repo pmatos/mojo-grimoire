@@ -335,6 +335,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
     unless self.conv == .owned do discard (readPlace prog p)
   args.forM (checkArgLiteralDrops prog)
   if let some q := consumed then let _ ← transferPlace prog q
+  if consumed.isNone then copiedReceiver sig self args
   for q in consumedArgs sig.params args do markMoved prog q
   for q in ← changedArgs prog sig.allParams (.place p :: args) do changePlace prog q
   refResult prog asRef sig args
@@ -350,6 +351,7 @@ def lenCall (prog : Program) (args : List Expr) (typing : CheckM Unit)
   let [e] := args | rejectAfter typing (.noMatchingInit .unknown)
   rejectMisfit ((← operandTy prog e).bind lenMisfit) typing
   if let some err := lenMisfit (← reading) then throw err
+  deadValue prog e
   pure .int
 
 /-- Rejects the call of the in-place method `f` of a struct, `p += e`

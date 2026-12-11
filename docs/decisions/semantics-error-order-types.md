@@ -64,10 +64,9 @@ reports it at the declaration, in step 2 for a free function and in step
 - for a call `f(...)` of a free function, the function as at its own
   place: its name, its `out` parameters, its parameters one by one, with
   the structs that a list or an array in them reaches, its result, its
-  conventions, and then the names of its origin (`funResolution`). A
-  `None` result or a `var` parameter in the origin is left to the
-  function's own place: `f(zz)` with `def f(a: List[Int]) -> ref [a]
-  None` is `zz`'s error. It comes before the call's arguments are typed,
+  conventions, and then the names of its origin, a `var` parameter of a
+  type used by value in it last (`funResolution`). It
+  comes before the call's arguments are typed,
   so `f(zz, mk())` with `def f(P: Int, q: P)` is `valueAsType`. A struct named by a parameter's own type is not
   resolved there: of `def f(a: Int, s: S) -> ref [a] Int` with a
   duplicate field in `S`, the origin comes first;
@@ -122,10 +121,12 @@ operands, and `def __radd__() -> Int` used as `1 + u` is `invalidSelf`.
 A `deinit` `self` is accepted as a `var` one, at a use as at the
 declaration (#361), so `a or T(zz)` with `def __bool__(deinit self)` is
 `zz`'s error (`order/logic_left_deinit_*`).
-The rest of the origin, a `None` result or a `var` parameter, is checked
-with the body, after the `self`: `def other(a: List[Int]) -> ref [a]
-None` with no `self` is `invalidSelf`. The compiler accepts a `None`
-result there and rejects the body instead (#835).
+A `var` parameter of a type used by value in the origin is
+`escapingReference` after the origin's names and before the `self`
+(#888). A reference result of type `None` is no error of the signature:
+the body has no location of that type to return, so reaching its end is
+`missingReturn`, and `return None` or a returned value is
+`escapingReference` (#835).
 
 At a use, a `read` `Int` or `Bool` in the origin is always
 `escapingReference`; at the declaration, only when no declaration that

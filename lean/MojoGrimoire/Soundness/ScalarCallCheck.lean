@@ -29,6 +29,27 @@ theorem tempOrigin_call {prog : Program} {s : Check.State} {f : Name} {args : Li
   · simp only [pure_bind]
     split <;> exact CheckReads.pure s rfl
 
+/-- A call of a function of the fragment returns no reference through a
+`var` parameter. -/
+theorem deadCall_call {prog : Program} {s : Check.State} {f : Name} {args : List Expr}
+    (fragment : OpFunctions prog) (free : structFree prog f = true) :
+    CheckReads (Check.deadCall prog (.call f args)) s (· = none) := by
+  rw [Check.deadCall]
+  simp only [findVar, bind_assoc]
+  apply CheckReads.bind (CheckReads.get s)
+  intro st same
+  rw [same]
+  simp only [pure_bind]
+  split
+  · exact CheckReads.pure s rfl
+  · cases hsig : callSig prog f with
+    | error _ => exact CheckReads.pure s rfl
+    | ok sig =>
+      obtain ⟨fd, callee, rfl⟩ := fragment.signature free hsig
+      have none := Check.Signature.ownedOrigin_none (sig := funSig fd false) (by
+        rw [Check.funSig_origin]; cases fd.resultOut <;> simp [callee.origin])
+      exact CheckReads.pure s (by simp [Except.toOption, none])
+
 /-- Checking a call statement as the setter of a subscript, which
 inference makes of an assignment to one, restores the state. -/
 theorem checkSetterReads (prog : Program) (e : Expr) (s : Check.State) :
@@ -54,6 +75,8 @@ theorem checkedScalarExprStmt {prog : Program} {sig : FunDecl} {s : Check.State}
     rw [Check.checkSimple_expr]
     apply CheckReads.bind (checkSetterReads prog _ s)
     intro _ _
+    apply CheckReads.bind (deadCall_call (args := args) fragment (opExpr_free h))
+    rintro _ rfl
     apply CheckReads.bind typed
     intro t hty
     apply CheckReads.bind (tempOrigin_call (s := s) fragment (opExpr_free h))

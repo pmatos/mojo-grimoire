@@ -34,6 +34,9 @@ theorem refResult_readonly (prog : Program) (asRef : Bool) (sig : Signature) (ar
     ReadOnly (refResult prog asRef sig args) := by
   unfold refResult
   keep_steps
+  all_goals
+    unfold flowThrow flowThrowAt flowCheckAt
+    keep_steps
 
 theorem passIntElem_readonly (prog : Program) (fit : Fit) (prm : Param) (p : Place) :
     ReadOnly (passIntElem prog fit prm p) := by

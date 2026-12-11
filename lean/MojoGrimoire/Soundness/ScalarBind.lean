@@ -173,7 +173,7 @@ theorem bindParams_scalar {prog : Program} {outer : Env} (fuel : Nat) :
         · exact fun eq => apartTemps _ inTemps (by simp [argLocs, ← eq])
       · intro b mem
         rcases List.mem_cons.mp mem with rfl | mem
-        · exact .inr (.inl ⟨by simp [argLocs], rfl, named, w, slot, hw⟩)
+        · exact .inr (.inl ⟨by simp [argLocs], by simp [notOwned], named, w, slot, hw⟩)
         · exact widen b mem
       · exact fun l mem => boundLater l (by simpa [tempLocs] using mem) _
     | tempBack base r =>

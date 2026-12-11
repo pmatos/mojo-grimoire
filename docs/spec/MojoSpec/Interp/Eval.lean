@@ -208,6 +208,10 @@ uses the same loading order and fills its hidden slot then. A literal
   (`initReturns`). `drop p` takes the value out of $`p` and destroys
   it. A second such destruction of the empty place is stuck.
   `dropIfPresent p` inspects $`p` first and skips an empty place.
+A transfer to a `var` parameter named by the result origin, including
+a `var self` receiver, uses the existing location. The callee owns
+and releases its contents there, so a returned reference can name
+that same place after a later assignment initializes it.
 :::
 
 ```pins
@@ -241,7 +245,7 @@ MojoGrimoire.Interp.evalArgs 10438229567742509683
 
 MojoGrimoire.Interp.callFun 12665040619795759761
 
-MojoGrimoire.Interp.evalCall 16252669816289761808
+MojoGrimoire.Interp.evalCall 849510494681453262
 
 MojoGrimoire.Interp.invertStruct 6960215752154014351
 

@@ -13,7 +13,7 @@ open MojoSpecSite
 Every body check validates the signature and the origin, then runs one core from a start state of its phase and flags and of the structs that the declarations resolve in their order. Type and ownership validation run it after the convention and shape checks, with an owner for free functions and methods. The rules for folded conditions run the bare body check with the folding flag set and no owner. The rules for strict indices rerun type and ownership validation with the strict flag set. So validity of the whole explicit program reduces to one obligation per body core and mode, together with one fact about resolution.
 
 :::readable MojoGrimoire.Check.ValidationPreservation.bodyCore MojoGrimoire.Check.ValidationPreservation.checkBody_core
-*Definition: the body core.* The core of a body runs its block. It then reports a `break` or `continue` that stands outside any loop and can be reached. Otherwise, when the end of the block is reachable, it then reports a missing return for a function with a result, or runs the exit checks. A body check is its signature check, then its origin check, then the core from the start state of its phase, its flags and the structs that the declarations resolve in their order.
+*Definition: the body core.* The core of a body runs its block. It then reports a `break` or `continue` that stands outside any loop and can be reached. Otherwise, when the end of the block is reachable, it then reports a missing return for a function with a result type other than `None` or a reference result, or runs the exit checks. A body check is its signature check, then its origin check, then the core from the start state of its phase, its flags and the structs that the declarations resolve in their order.
 :::
 
 :::readable MojoGrimoire.Check.ValidationPreservation.Carried MojoGrimoire.Check.ValidationPreservation.Carried.accepts MojoGrimoire.Check.ValidationPreservation.Carried.checks MojoGrimoire.Check.ValidationPreservation.prefix_carried
@@ -32,6 +32,11 @@ A corresponding explicit body keeps the name, parameters, result and origin of i
 An accepted origin check, or check of an origin's names, stays accepted when its resolution test holds less often. When resolution is kept, or not asked for, the explicit body's test holds only where its source's does.
 :::
 
+:::readable MojoGrimoire.Check.ValidationPreservation.ownedByValue_weaker
+Turning off the check of by-value origins cannot reject a signature
+accepted with the check on.
+:::
+
 :::readable MojoGrimoire.Check.ValidationPreservation.body_keeps
 *Theorem.* A body check on the corresponding explicit body carries the source's whenever its core is kept, provided resolution is kept or not asked for. The missing return is kept when the core keeps it.
 :::
@@ -45,7 +50,9 @@ Each free function, initializer, method and destructor carries the verdict of a 
 :::
 
 ```pins
-MojoGrimoire.Check.ValidationPreservation.bodyCore 8418087933354301133
+MojoGrimoire.Check.ValidationPreservation.ownedByValue_weaker 2027707856863722047
+
+MojoGrimoire.Check.ValidationPreservation.bodyCore 9813734779521511527
 
 MojoGrimoire.Check.ValidationPreservation.checkBody_core 7932334321974544461
 

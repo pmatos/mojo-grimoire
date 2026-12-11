@@ -32,6 +32,39 @@ def seqMethodValue (r : Ref) (locateP : Place → EvalM Ref) (eval : Expr → Ev
   let vs ← args.mapM (readMethodArg locateP eval)
   listMethodOn r m vs
 
+/-- The parameters `ps` of a call of `fd` with the arguments `args`, as
+the call passes them: a `var` parameter that `fd`'s origin names and whose
+argument is a transfer `p^` takes `p` in place, as a `ref` one, so that
+the reference the call returns names `p`, whose value the callee consumes
+(#888). -/
+def inPlace (fd : FunDecl) (ps : List Param) (args : List Expr) : List Param :=
+  match fd.origin with
+  | none => ps
+  | some os => (ps.zip args).map fun (prm, a) =>
+    if prm.conv == .owned && os.contains prm.name && a matches .transfer _ then { prm with conv := .ref }
+    else prm
+
+/-- The parameters of a call of the function `fd` that take its arguments
+`args`, its `out` parameters left out (`inPlace`). -/
+def callParams (fd : FunDecl) (args : List Expr) : List Param :=
+  inPlace fd (fd.params.filter (·.conv != .out)) args
+
+/-- The parameters of a call of the method `fd` that take its arguments
+`args`, after its receiver, its `out` parameters left out (`inPlace`). -/
+def methodParams (fd : FunDecl) (args : List Expr) : List Param :=
+  inPlace fd (fd.params.tail.filter (·.conv != .out)) args
+
+/-- The receiver `p`, at `r`, of a call of the method `fd` whose `self` is
+`self`, prepared by its convention: `q^` passed to a `var` or `deinit`
+`self` is moved, or taken in place when `fd`'s origin names a `var` `self`
+(`inPlace`); any other receiver is copied to those, and is borrowed
+otherwise, but loaded when it is used by value. -/
+def receiverPending (prog : Program) (fd : FunDecl) (self : Param) (p : Place) (r : Ref) : Pending :=
+  match consumedReceiver self.conv p with
+  | some q => if self.conv == .owned && (fd.origin.getD []).contains self.name then .arg (.place r) else .move q
+  | none => if self.conv == .owned || self.conv == .deinit then .copy (.loc r)
+    else if passedByValue prog self then .load (.loc r) else .arg (.place r)
+
 /-- Prepare one call argument in evaluation order. A `var` argument that is
 a transfer `p^` is moved once every argument has been read, and a `read`,
 `ref` or `mut` one borrows `p`, as Mojo borrows a transfer that it does not

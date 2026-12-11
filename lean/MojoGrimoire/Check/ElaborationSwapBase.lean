@@ -247,12 +247,18 @@ theorem originNames_eq (p : Program) (fd : FunDecl) (t : Thunk Bool) (os : List 
     have name : (elabFun p fd).name = fd.name := rfl
     simp only [originNames, params, name, byValueIn_eq, ih]
 
+theorem ownedByValue_eq (p : Program) (fd : FunDecl) (t : Thunk Bool) (os : List Name) :
+    ownedByValue (elabProgram p) (elabFun p fd) t os = ownedByValue p fd t os := by
+  have params : (elabFun p fd).params = fd.params := rfl
+  have name : (elabFun p fd).name = fd.name := rfl
+  simp only [ownedByValue, params, name, byValueIn_eq]
+
 theorem methodSignature_eq (p : Program) (s : Name) (fd : FunDecl) (t : Thunk Bool) :
     methodSignature (elabProgram p) s (elabFun p fd) t = methodSignature p s fd t := by
   have shape : checkMethodShape s (elabFun p fd) = checkMethodShape s fd := rfl
   have op : operatorMisfit (elabFun p fd) = operatorMisfit fd := rfl
   have os : (elabFun p fd).origin = fd.origin := rfl
-  simp only [methodSignature, checkSignature_eq, originNames_eq, os, shape, op]
+  simp only [methodSignature, checkSignature_eq, originNames_eq, ownedByValue_eq, os, shape, op]
 
 /-- The declarations resolve the same structs in their order under the
 declarations of the explicit form, which keep every signature and every
@@ -293,7 +299,7 @@ theorem funResolution_eq (p : Program) (r : List Name) (fd : FunDecl) :
       checkConventions fd.name fd.params := rfl
   have os : (elabFun p fd).origin = fd.origin := rfl
   simp only [funResolution, checkFunctionName_eq, outs, resolveSignature_eq, conv,
-    checkSignature_eq, originNames_eq, os]
+    checkSignature_eq, originNames_eq, ownedByValue_eq, os]
 
 /-- The resolution of a callee, a free function or a method that an
 operator or a subscript calls, is the same under the declarations of the

@@ -61,16 +61,16 @@ def checkMethodShape (s : Name) (fd : FunDecl) : Except CheckError Unit := do
 
 /-- Checks the signature of a destructor of the struct `s`, named
 `__deinit__` or `__del__`: one parameter, of the struct's type, passed
-`deinit` or `var`, and no result. The parameter may be named anything. The
-compiler reports a missing `self` first, then its type, then a second
-parameter, then the result, and then any convention but `deinit` or
-`var`. -/
+`deinit` or `var`, and no result, not even a reference to `None`. The
+parameter may be named anything. The compiler reports a missing `self`
+first, then its type, then a second parameter, then the result, and then
+any convention but `deinit` or `var`. -/
 def checkDeinitShape (s : Name) (fd : FunDecl) : Except CheckError Unit := do
   let some self := fd.params.head? | throw (.invalidSelf fd.name)
   if self.conv == .out then throw (.invalidSelf fd.name)
   unless self.ty == .struct s do throw (.invalidSelf fd.name)
   if fd.params.length > 1 then throw (.arityMismatch fd.name 1 fd.params.length)
-  unless fd.result == .noneType do throw (.invalidReturn fd.name)
+  unless fd.result == .noneType && fd.origin.isNone do throw (.invalidReturn fd.name)
   unless self.conv == .deinit || self.conv == .owned do throw (.invalidSelf fd.name)
 
 /-- Checks the destructor declarations of the struct `s` in source order:
@@ -86,11 +86,11 @@ def checkDeinitDecls (s : Name) : List FunDecl → Except CheckError Unit
     throw (.duplicate "__deinit__")
 
 /-- Checks the receiver and the result of the initializer `fd` of the
-struct `s`: its first parameter is `out self`, and it returns nothing. -/
+struct `s`: its first parameter is `out self`, and it has no value or reference result. -/
 def initReceiver (s : Name) (fd : FunDecl) : Except CheckError Unit := do
   let some self := fd.params.head? | throw (.invalidSelf fd.name)
   unless self == ⟨.out, "self", .struct s⟩ do throw (.invalidSelf fd.name)
-  unless fd.result == .noneType do throw (.invalidReturn fd.name)
+  unless fd.result == .noneType && fd.origin.isNone do throw (.invalidReturn fd.name)
 
 /-- Checks the shape of the initializer `fd` of the struct `s`: its first
 parameter is `out self`, it returns nothing (`initReceiver`), and no other

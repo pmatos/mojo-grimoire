@@ -213,7 +213,7 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
   | zero => exact Executes.out _ _
   | succ j =>
     refine RunsAs.executes (callOrder (Q := fun r s => Returns fd.result r ∧ Overwrites env m.store s.store)
-      (findStruct_free callee.free) callee.found callee.noOut
+      (findStruct_free callee.free) callee.found callee.noOut callee.origin
       (evalArgs_typed fd.params args [] j m callee.params argsRun.arity
         argsRun.shape argsRun.typed argsRun.places argsRun.runs (calls.mono (Nat.le_succ j))
         frame).runs
