@@ -21,6 +21,11 @@ decides its order (#338). A literal passed to a `mut` or `ref` parameter
 that became an `Int` is put back in a literal, so that it stays a
 temporary (`literalArg`).
 
+Fresh inference and retyping share literal formation (`literalResult`):
+each supplies its own recursive conversion of the elements, while the
+expected element type, literal form and inferred result type are chosen
+here once.
+
 A literal compared with an array or a list is expected to have
 that operand's type, as the argument of its comparison method, when it
 fits it (`MojoGrimoire.Check.literalFits`): on the right, of the left
@@ -64,6 +69,30 @@ def foldable : Expr → Bool
   | .binary _ a b => foldable a && foldable b
   | .list .int [a] => foldable a
   | _ => false
+
+/-- Forms a literal of annotation `written`, with type `expected` expected
+of it, and gives its inferred type. `elements` converts its elements in
+order under the supplied element expectation, preserving their count.
+It is called once. Fresh inference and retyping differ only in that
+conversion; the literal's annotation and result type follow the same rules.
+An open singleton expected as `Int` becomes its element when that element
+is an `Int`, unless it is `foldable`. Explicit annotations take precedence. -/
+def literalResult (written expected : Ty) (elements : Ty → List (Expr × Option Ty)) :
+    Expr × Option Ty :=
+  let intExpected := written == .unknown && expected == .int
+  let t := if written == .unknown then openLiteralTy expected else written
+  let es := elements (if intExpected then .int else elemExpected t)
+  if intExpected then
+    match es with
+    | [(e, te)] =>
+      if te == some .int then (if foldable e then .list .int [e] else e, some .int)
+      else (.list .unknown [e], te.map (.array · 1))
+    | es => (.list .int (es.map (·.1)), some .int)
+  else
+    let t' := match t, es.head?.bind (·.2) with
+      | .unknown, some u => .array u es.length
+      | t, _ => t
+    (.list t (es.map (·.1)), if t' == .unknown then none else some t')
 
 /-- The type of the operand `e` that its form gives, once inference has
 made an operator or a call of a struct a call of its method: what
@@ -124,19 +153,7 @@ literal depends on the type expected of it. Any other expression stays,
 with the type its form gives (`TyEnv.leafTy`). -/
 def TyEnv.retype (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option Ty
   | .list .unknown es =>
-    match exp, es with
-    | .int, [e] =>
-      let (e', te) := env.retype prog .int e
-      if te == some .int then (if foldable e' then .list .int [e'] else e', some .int)
-      else (.list .unknown [e'], te.map (.array · 1))
-    | .int, es => (.list .int ((env.retypeList prog .int es).map (·.1)), some .int)
-    | exp, es =>
-      let t := openLiteralTy exp
-      let es' := env.retypeList prog (elemExpected t) es
-      let t' := match t, es'.head?.bind (·.2) with
-        | .unknown, some u => .array u es.length
-        | t, _ => t
-      (.list t (es'.map (·.1)), if t' == .unknown then none else some t')
+    literalResult .unknown exp (fun u => env.retypeList prog u es)
   | e => (e, env.leafTy prog e)
 
 /-- Each of the expressions `es`, inferred with no type expected, once it

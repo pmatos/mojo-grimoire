@@ -48,6 +48,24 @@ $`[e]` of type $`\mathsf{Int}` that holds one stays a literal, so that
 no index is computed from it, as Mojo computes none.
 :::
 
+:::readable MojoGrimoire.Parse.literalResult
+*Rule: literal formation.* An explicit literal annotation takes precedence
+over its expected type. An open literal expected to have a list or array
+type takes that annotation, and each element is expected to have its
+element type. Otherwise the annotation stays open; the first element's type
+and the number of elements determine the inferred array type. Without the
+first element's type the result has no inferred type.
+
+An open literal expected to have type $`\mathsf{Int}` expects an
+$`\mathsf{Int}` of every element. A singleton whose element has that type
+becomes the element itself, except that a `foldable` element stays inside
+an $`\mathsf{Int}` literal. A singleton whose element has another type
+stays open and has the inferred array type of that element, if known.
+Other lengths stay annotated $`\mathsf{Int}` for validation to reject.
+These rules apply both when expressions first receive their types and
+when a comparison gives an open literal a new expectation.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.leafTy MojoGrimoire.Parse.TyEnv.literalFit MojoGrimoire.Parse.TyEnv.heldCopy MojoGrimoire.Parse.converts
 *Rule: the fit of a compared literal.* The literal is inferred once with
 no type expected, so that an operator or a call of a struct in it is a
@@ -105,6 +123,8 @@ MojoGrimoire.Parse.elemExpected 9424719100606871846
 
 MojoGrimoire.Parse.foldable 6396045654190727511
 
+MojoGrimoire.Parse.literalResult 5377527077705546913
+
 MojoGrimoire.Parse.TyEnv.leafTy 10519632799057371446
 
 MojoGrimoire.Parse.TyEnv.literalFit 14059044543708670346
@@ -113,7 +133,7 @@ MojoGrimoire.Parse.TyEnv.heldCopy 6557929698418600666
 
 MojoGrimoire.Parse.converts 522835092726115506
 
-MojoGrimoire.Parse.TyEnv.retype 5800913399971683177
+MojoGrimoire.Parse.TyEnv.retype 11966124990231995493
 
 MojoGrimoire.Parse.TyEnv.retypeList 6131890073734193968
 
