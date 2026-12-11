@@ -9,7 +9,10 @@ the switch, that it covers every program that the approved `ListFunctions`
 covered. The widening is done: `ListFunctions` is now the alias
 `def ListFunctions : Program → Prop := ListFunctions.v2`, the first
 version is `ListFunctions.v1`, and `ListFunctions.v2.contains` holds of
-the alias by definition.
+the alias by definition. `ListFunctions.v1.included` keeps the inclusion
+of the first version in `ListFunctions`, proved as before statement by
+statement against the first version's definitions, which stay pinned and
+unchanged.
 
 ## Soundness
 
@@ -37,9 +40,7 @@ after it made the switch and dropped the old statement
 ([widening a fragment](../lean-model-trust.md#widening-a-fragment)).
 `soundListFunctions : SoundOnSource ListFunctions` is now
 `soundListFunctionsV2`, in `Soundness/ListFunctionsV2.lean`, and keeps
-its pinned statement. The lemmas that proved the old inclusion statement
-by statement are gone, since `ListFunctions.v2.contains` is now the
-identity.
+its pinned statement.
 
 ## The fragment
 
@@ -110,9 +111,10 @@ of the 2,573 programs and `ListFunctions.v2` covered 26
 elaboration and could run at eleven fuels, from 0 to 100,000, without
 getting stuck. At main `b58acdad`, with the switch, `ListFunctions`, and
 so `ListFunctions.v2`, covers 52 of the 3,861 programs, and
-`ListFunctions.v1` 44; #895 gave 42 and 50 at `e1d736f9`, and the two
-added since are `basics/semicolons_blocks.mojo` and
-`basics/semicolons_functions.mojo`, which both versions cover.
+`ListFunctions.v1` 44 (`scripts/fragment_counts.lean`); #895 gave 42 and
+50 at `e1d736f9`, and the two added since are
+`basics/semicolons_blocks.mojo` and `basics/semicolons_functions.mojo`,
+which both versions cover.
 
 Three exclusions run, with the compiler's output: an element passed `mut`,
 `pop` inside an operand, and `pop` inside the argument of `append`.

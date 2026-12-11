@@ -74,8 +74,6 @@ instance : DecidablePred ListFunctions.v2 := fun prog => by
 
 instance : DecidablePred ListFunctions := inferInstanceAs (DecidablePred ListFunctions.v2)
 
-/-- The first version of `ListFunctions` is no entry of `registry`, since
-no pinned theorem is about it. -/
 instance : DecidablePred ListFunctions.v1 := fun prog => by
   unfold ListFunctions.v1; infer_instance
 
@@ -93,6 +91,7 @@ def registry : List (String × (Program → Bool)) :=
   [("ScalarMain", fun p => decide (ScalarMain p)),
    ("ScalarFunctions", fun p => decide (ScalarFunctions p)),
    ("ListFunctions", fun p => decide (ListFunctions p)),
+   ("ListFunctions.v1", fun p => decide (ListFunctions.v1 p)),
    ("ListFunctions.v2", fun p => decide (ListFunctions.v2 p)),
    ("StructFunctions", fun p => decide (StructFunctions p))]
 

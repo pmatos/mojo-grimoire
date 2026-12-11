@@ -5,11 +5,11 @@ fragment is now its first version, `ListFunctions.v1`: `ListFunctions`
 has since been widened to `ListFunctions.v2`
 ([reading and changing list elements](list-elements.md)), and
 `soundListFunctions : SoundOnSource ListFunctions` is
-`soundListFunctionsV2`. Every accepted source program of the first
-version, after one elaboration, finishes, runs out of fuel or reports an
-allowed error at every fuel and stack depth (`runOpFunctions`, which
-proves it of a wider fragment that contains this one,
-`ListFunctions.v1.ops`). The first version contains every program of
+`soundListFunctionsV2`. Every program of the first version is one of
+`ListFunctions` (`ListFunctions.v1.included`), so `soundListFunctions`
+covers it. `runOpFunctions` proves soundness, at every fuel and stack
+depth, for a wider fragment that contains the first version
+(`ListFunctions.v1.ops`). The first version contains every program of
 [scalar functions](scalar-functions.md) (`ScalarFunctions.lists`), so
 `soundScalarFunctions` and `soundScalarMain` follow in the same way. The
 plan of #36's later steps is on the issue.
