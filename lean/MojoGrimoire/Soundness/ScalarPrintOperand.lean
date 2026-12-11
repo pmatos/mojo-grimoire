@@ -19,7 +19,7 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- A printable value typed in a program of the fragment is an `Int` or a
-`Bool`: a struct, `None` and a string have no text that `print` writes. -/
+`Bool`. String literals in print statements are separate from typed values. -/
 theorem printable_scalar {prog : Program} {strict : Prop} {vars : List VarState} {a : Expr} {t : Ty}
     (typed : ScalarTypedAs prog strict vars a t) (pr : printable t = true) :
     t = .int ∨ t = .bool := by
@@ -155,15 +155,14 @@ theorem printValueReads {prog : Program} {P : List (Name × Ty)} {s : Check.Stat
     (fun a mem ref => argChecks a mem (eachAvoid a mem) ref)
   apply CheckReads.bind (CheckReads.typedFirst (typeArgs prog args) prep)
   intro ks typed
-  apply CheckReads.bind (ScalarStmtCheck.printRecheck fragment args ks fieldsAll)
+  have printed : ∀ a ∈ args, opArg prog P a = true ∨ ∃ text, a = .str text :=
+    fun a mem => .inl (fieldsAll a mem)
+  apply CheckReads.bind (ScalarStmtCheck.printRecheck fragment args ks printed)
   intro _ _
-  rw [ScalarStmtCheck.printLiterals prog args ks fieldsAll]
-  have clean := ScalarCheck.scalarGettersCleanup prog
-    ((opArgs_eq_all prog P args).trans (List.all_eq_true.mpr fieldsAll))
-  simp only [finishGetterLoads, clean, Bool.false_eq_true, ite_false, pure_bind]
-  have notWrapped : ∀ a ∈ args, ∀ t es pre early post, a ≠ .withDrops (.list t es) pre early post :=
-    fun a mem => ScalarStmtCheck.notWrapped_of_opArg (fieldsAll a mem)
-  rw [ScalarStmtCheck.printDrops prog P args notWrapped]
+  rw [ScalarStmtCheck.printLiterals prog args ks printed,
+    Check.finishGetterLoads_clean prog _ _ (ScalarStmtCheck.printGettersCleanup prog args printed),
+    ScalarStmtCheck.printDrops prog args printed]
+  simp only [pure_bind]
   exact CheckReads.pure _ (.print free builtin unbound
     (by simpa using printTypes_length args typed) (printTypes_typed args typed)
     (printTypes_scalar args typed))

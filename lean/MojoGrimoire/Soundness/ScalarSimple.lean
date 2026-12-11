@@ -94,10 +94,10 @@ theorem checkedAssignStmt {L R : List Name} {P : List (Name × Ty)} {prog sig re
   obtain ⟨run, writes, live, stay, quiet⟩ := checkedScalarAssign mode fragment locals notR h avoid check
   exact .ofScope locals rfl run (ScalarChanges.assignVar notR writes) live stay quiet
 
-/-- Checking a print supplies all argument types and preserves the input frame. -/
+/-- Checking a print types its scalar arguments and preserves the input frame. -/
 theorem checkedPrintStmt {L R : List Name} {P : List (Name × Ty)} {prog sig res s s' args} (mode : ScalarMode s)
     (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars)
-    (exprs : ∀ e ∈ args, opExpr prog P e = true) (avoid : ∀ e ∈ args, opListUses prog L R e = true)
+    (exprs : ∀ e ∈ args, opPrintExpr prog P e = true) (avoid : ∀ e ∈ args, opListUses prog L R e = true)
     (check : (checkSimple prog sig (.print args)).run s = .ok ((),s')) :
     CheckedScalarStmt prog L R P res (.print args) s s' := by
   obtain ⟨eq, typed⟩ :=
@@ -105,8 +105,9 @@ theorem checkedPrintStmt {L R : List Name} {P : List (Name × Ty)} {prog sig res
   rw [eq]
   refine .ofScope locals rfl (fun strict => RunsStmt.print fun e mem => ?_)
     (ScalarChanges.unchanged _) rfl rfl rfl
-  obtain ⟨t, h, ty⟩ := typed e mem
-  exact ⟨t, h.strict strict, by rcases ty with rfl | rfl <;> simp [ValueTy]⟩
+  rcases typed e mem with ⟨t, h, ty⟩ | text
+  · exact .inl ⟨t, h.strict strict, by rcases ty with rfl | rfl <;> simp [ValueTy]⟩
+  · exact .inr text
 
 /-- A pass leaves the checker and interpreter frames unchanged. -/
 theorem checkedPassStmt {L R : List Name} {P : List (Name × Ty)} {prog sig res s s'} (locals : ScalarVars L R P s.vars)

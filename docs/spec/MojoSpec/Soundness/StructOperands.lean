@@ -25,8 +25,12 @@ A scalar operand can be a list element, a field of a struct parameter, or an ord
 :::
 
 :::readable MojoGrimoire.Soundness.opExpr MojoGrimoire.Soundness.opArg MojoGrimoire.Soundness.opArgs MojoGrimoire.Soundness.opArgs_eq_all MojoGrimoire.Soundness.opArg_not_transfer
-*Definition: expressions and arguments.* An expression is a literal, a variable that is no struct parameter, a field read, a list element read with a scalar index, a call of a function that runs no code of a struct, or of the standard library's `len`, whose arguments are arguments, or an operator on expressions. An argument is an expression, or a construction whose arguments are arguments. No callee is named like a struct parameter. A list of arguments is one whose every element is an argument, and
+*Definition: expressions and arguments.* An expression is an integer or Boolean literal, a variable that is no struct parameter, a field read, a list element read with a scalar index, a call of a function that runs no code of a struct, or of the standard library's `len`, whose arguments are arguments, or an operator on expressions. An argument is an expression, or a construction whose arguments are arguments. No callee is named like a struct parameter. A list of arguments is one whose every element is an argument, and
 a transfer $`q\,\hat{}` is no argument.
+:::
+
+:::readable MojoGrimoire.Soundness.opPrintExpr MojoGrimoire.Soundness.opPrintExpr_iff
+*Definition of a print argument.* In a print statement, each argument may be a scalar expression or a string literal. The literal must be a whole argument.
 :::
 
 :::readable MojoGrimoire.Soundness.opArg_of_expr MojoGrimoire.Soundness.opExpr_of_scalar MojoGrimoire.Soundness.opArgs_of_scalar
@@ -34,6 +38,10 @@ Every expression is an argument. With no struct parameters, every scalar express
 :::
 
 ```pins
+MojoGrimoire.Soundness.opPrintExpr 5432808802664557695
+
+MojoGrimoire.Soundness.opPrintExpr_iff 4810175682621305911
+
 MojoGrimoire.Soundness.constructs 5504169696003029217
 
 MojoGrimoire.Soundness.constructs_free 6323724018371747520

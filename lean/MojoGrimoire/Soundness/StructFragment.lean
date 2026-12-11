@@ -23,6 +23,7 @@ those of the first version of the fragment of list locals,
   `xs.pop()` or `xs.pop(i)`, as a statement or as the whole initializer or
   assigned value of a scalar variable (`opListPop`, `opListMutation`).
 
+A print statement may interleave string literals and scalar expressions.
 A scalar expression may be evaluated on a line of its own. A struct
 parameter is named only as the variable of a field read: no
 expression uses it as a variable, no call names it, and no statement
@@ -117,7 +118,7 @@ def opStmt (prog : Program) (L R : List Name) (P : List (Name × Ty)) : Stmt →
   | .assign (.index (.var x) i) e =>
     L.contains x && (P.lookup x).isNone && opExpr prog P i && opListUses prog L R i &&
       opExpr prog P e && opListUses prog L R e
-  | .print args => args.all fun e => opExpr prog P e && opListUses prog L R e
+  | .print args => args.all fun e => opPrintExpr prog P e && opListUses prog L R e
   | .ifElse c yes no =>
     opExpr prog P c && opListUses prog L R c && opBlock prog L R P yes && opBlock prog L R P no
   | .whileLoop c body => opExpr prog P c && opListUses prog L R c && opBlock prog L R P body
@@ -290,7 +291,8 @@ theorem opStmt_of_list (prog : Program) (L : List Name) : ∀ s : Stmt, listStmt
     simp only [listStmt, List.all_eq_true, Bool.and_eq_true] at h
     simp only [stmtFree, List.all_eq_true] at free
     simp only [opStmt, List.all_eq_true, Bool.and_eq_true]
-    exact fun e mem => ⟨opExpr_of_scalar e (h e mem).1 (free e mem), opListUses_of_scalar e (h e mem).1 (h e mem).2⟩
+    exact fun e mem => ⟨opPrintExpr_iff.mpr (.inl (opExpr_of_scalar e (h e mem).1 (free e mem))),
+      opListUses_of_scalar e (h e mem).1 (h e mem).2⟩
   | .ifElse c yes no, h, free => by
     simp only [listStmt, Bool.and_eq_true] at h
     simp only [stmtFree, Bool.and_eq_true] at free

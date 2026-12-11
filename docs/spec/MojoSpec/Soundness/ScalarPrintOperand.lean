@@ -16,7 +16,7 @@ and literals, which reads the state; success types each argument at a
 printable scalar and the call at `None`.
 
 :::readable MojoGrimoire.Soundness.printable_scalar MojoGrimoire.Soundness.printTypes MojoGrimoire.Soundness.printTypes_length MojoGrimoire.Soundness.printTypes_typed MojoGrimoire.Soundness.printTypes_scalar MojoGrimoire.Soundness.printArgReads MojoGrimoire.Soundness.printArgsReads MojoGrimoire.Soundness.printValueReads
-A printable scalar type is an `Int` or a `Bool`, so each argument of `print`
+A printable scalar type is an `Int` or a `Bool`, so each argument of `print` used as a value
 has such a type in the derivation built for it: the types are as many as
 the arguments, each argument has its type, and each type is an `Int` or a
 `Bool`. Checking one argument of `print`, or all of them in order, reads the

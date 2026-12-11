@@ -21,7 +21,7 @@ A list change on a line of its own appends one scalar operand to a list local, o
 :::
 
 :::readable MojoGrimoire.Soundness.opStmt MojoGrimoire.Soundness.opBlock MojoGrimoire.Soundness.opStmt_decl MojoGrimoire.Soundness.opStmt_expr
-*Definition: the statements of the fragment.* A statement is `pass`, a `return` with or without a scalar operand, a `print` of scalar operands, an `if` or a `while` on a scalar condition with blocks of the fragment, an expression statement, a declaration, a `ref` binding or an assignment. A `ref` binding `ref r = y` binds a name of the function's references to a variable, and neither names a list variable or a struct parameter. No declaration binds a reference name. An operand may read a reference and pass it to a `mut` parameter, and a reference may be assigned a scalar expression, which writes through it. An expression statement is a scalar expression or a list change. A declaration of a list local declares a list of `Int`s or `Bool`s, blank or from a literal of its type; any other declaration declares an `Int` or a `Bool`, with no initializer, a scalar expression or a `pop`. A whole list local may be assigned a scalar expression or a list literal of `Int`s or `Bool`s, a reference a scalar expression, any other variable a scalar expression or a `pop`, and an element of a list local a scalar expression at a scalar index. Every operand names a list local only as the base of an element read or as the argument of `len`. No declaration or assignment binds a struct parameter. A block sequences statements under the same grammar.
+*Definition: the statements of the fragment.* A statement is `pass`, a `return` with or without a scalar operand, a `print` of scalar operands and string literals in any order, an `if` or a `while` on a scalar condition with blocks of the fragment, an expression statement, a declaration, a `ref` binding or an assignment. A `ref` binding `ref r = y` binds a name of the function's references to a variable, and neither names a list variable or a struct parameter. No declaration binds a reference name. An operand may read a reference and pass it to a `mut` parameter, and a reference may be assigned a scalar expression, which writes through it. An expression statement is a scalar expression or a list change. A declaration of a list local declares a list of `Int`s or `Bool`s, blank or from a literal of its type; any other declaration declares an `Int` or a `Bool`, with no initializer, a scalar expression or a `pop`. A whole list local may be assigned a scalar expression or a list literal of `Int`s or `Bool`s, a reference a scalar expression, any other variable a scalar expression or a `pop`, and an element of a list local a scalar expression at a scalar index. Every operand names a list local only as the base of an element read or as the argument of `len`. No declaration or assignment binds a struct parameter. A block sequences statements under the same grammar.
 :::
 
 :::readable MojoGrimoire.Soundness.opStmt_decl_notRef MojoGrimoire.Soundness.opStmt_refDecl
@@ -69,7 +69,7 @@ MojoGrimoire.Soundness.opListPop_args 12982655870160747336
 
 MojoGrimoire.Soundness.opListMutation_args 13817603714644250762
 
-MojoGrimoire.Soundness.opStmt 231215945952271600
+MojoGrimoire.Soundness.opStmt 17162553684671524185
 
 MojoGrimoire.Soundness.opBlock 543573531201485521
 

@@ -85,6 +85,15 @@ def opArgs (prog : Program) (P : List (Name × Ty)) : List Expr → Bool
   | a :: rest => opArg prog P a && opArgs prog P rest
 end
 
+/-- A print statement also accepts literal text as a whole argument. -/
+def opPrintExpr (prog : Program) (P : List (Name × Ty)) (e : Expr) : Bool :=
+  opExpr prog P e || (e matches .str _)
+
+/-- A printed argument is a scalar expression or a string literal. -/
+theorem opPrintExpr_iff {prog : Program} {P : List (Name × Ty)} {e : Expr} :
+    opPrintExpr prog P e = true ↔ opExpr prog P e = true ∨ ∃ text, e = .str text := by
+  cases e <;> simp [opPrintExpr]
+
 /-- The arguments are in the fragment when each one is. -/
 theorem opArgs_eq_all (prog : Program) (P : List (Name × Ty)) (args : List Expr) :
     opArgs prog P args = args.all (opArg prog P) := by

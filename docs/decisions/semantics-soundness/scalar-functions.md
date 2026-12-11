@@ -220,6 +220,27 @@ The outputs in `Arguments.lean`, `CallOperands.lean` and
 `MutArguments.lean` pin the same orders against the compiler, among them
 `a + get(a)`, `two(a, get(a))` and `print(b, get(b), b)`.
 
+## Literal text in print statements
+
+A print statement of the shared grammar (`OpFunctions`) may interleave
+scalar expressions and string literals (#36, step 8, G1). A string
+literal has to be a whole argument. It supplies text directly and needs
+no scalar type. This changes neither the pinned fragments nor the
+arguments of a call of `print` used as a value.
+
+`tempPrintArgs` and `printOps_field` keep the literals unchanged through
+elaboration. `checkedScalarPrint` gives a scalar derivation or a literal
+for each argument. The cases in `Check/PrintCases.lean` show why the
+literal has no delayed read or getter cleanup. In `partsScalar`, a
+literal leaves the store unchanged. A variable printed before a literal
+is still read after every argument has run.
+
+`MojoGrimoireTest/Soundness/PrintStrings.lean` checks the outputs recorded
+from Mojo 1.3.0.dev2026111905. In `print(x, "then", change(x), "last", xs[0])`,
+`change` sets `x` to 7, prints `changed` and returns 3. The next line is
+`7 then 3 last 4`. A separate case checks that a string literal before
+an uninitialized variable leaves the read rejected.
+
 ## Calls inside expressions
 
 A call inside an expression changes the store, so scalar expression

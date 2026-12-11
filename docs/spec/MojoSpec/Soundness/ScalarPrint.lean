@@ -10,20 +10,20 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-A print of scalar arguments either stops early, for lack of fuel or stack or at an index out of bounds, or succeeds, in the order of `print`: every argument is evaluated, from left to right, before any is read. It overwrites the store for the variables; an argument may call a function, which adds cells and may overwrite the scalars of variables passed `mut`.
+A print statement evaluates its arguments from left to right before reading any of them. A function called by an argument may add cells and overwrite variables passed `mut`. The statement can stop early for lack of fuel or stack space or at an index out of bounds.
 
 :::readable MojoGrimoire.Soundness.PartLoads.overwrite MojoGrimoire.Soundness.partsScalar
-An evaluated argument of `print` that loads still loads once the store is overwritten. Evaluating scalar arguments of `print`, from left to right, gives for each one an operand that loads in the store the last one leaves, and overwrites the store for the variables, since an argument may call a function.
+An evaluated argument of `print` that loads still loads once the store is overwritten. A string literal gives its text directly and leaves the store unchanged. Scalar operands evaluate from left to right and can call functions. All of them still load in the store the last argument leaves.
 :::
 
 :::readable MojoGrimoire.Soundness.execScalarPrint
-A print of scalar arguments, in the order of `print`, keeps the variables in scope and overwrites the store for them.
+Printing scalar arguments interleaved with string literals keeps the variables in scope and overwrites the store for them.
 :::
 
 ```pins
 MojoGrimoire.Soundness.PartLoads.overwrite 11609352844543958243
 
-MojoGrimoire.Soundness.partsScalar 3212964697420968056
+MojoGrimoire.Soundness.partsScalar 5922643309153058039
 
-MojoGrimoire.Soundness.execScalarPrint 9287700263569965962
+MojoGrimoire.Soundness.execScalarPrint 12790321749042102726
 ```
