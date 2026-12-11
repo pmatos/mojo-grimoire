@@ -11,8 +11,8 @@ that returns a reference, whose temporary origin arguments are left out
 place itself, or the origins of the arguments, a method's receiver
 included, passed to the parameters that the callee's origin names. A
 reference may be changed only when every origin may be, and a use of it
-needs every origin initialized, so a value cannot be moved away and then
-used through a reference to it.
+needs the place it uses initialized in every origin, so a value cannot be
+moved away and then used through a reference to it.
 
 A function returns a reference within its own origin: each origin of the
 returned reference is a parameter the origin names, or an element of an

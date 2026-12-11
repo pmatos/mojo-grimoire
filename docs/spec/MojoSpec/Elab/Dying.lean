@@ -52,10 +52,11 @@ its own order. A statement reads the places of the operation at its top.
 The rank of a slot is the position of the first place read that holds it.
 :::
 
-:::readable MojoGrimoire.Elab.Refs MojoGrimoire.Elab.Refs.resolve MojoGrimoire.Elab.Refs.target MojoGrimoire.Elab.refsStmt MojoGrimoire.Elab.refsBlock MojoGrimoire.Elab.Reads MojoGrimoire.Elab.Reads.resolve MojoGrimoire.Elab.Reads.resolve_nil
-*Definition: places read through a reference.* Each reference that the
-body binds points into the places its expression reads, those read
-through an earlier reference among them. A place read through a
+:::readable MojoGrimoire.Elab.Refs MojoGrimoire.Elab.Refs.resolve MojoGrimoire.Elab.Refs.target MojoGrimoire.Elab.Refs.bind MojoGrimoire.Elab.Reads MojoGrimoire.Elab.Reads.resolve MojoGrimoire.Elab.Reads.resolve_nil MojoGrimoire.Elab.Reads.bind
+*Definition: places read through a reference.* Each reference in scope
+points into the places its expression reads, those read through an
+earlier reference among them; one bound in a block is in scope in the
+rest of the block, and replaces an earlier one of its name. A place read through a
 reference is read as the places it points into, so that
 `ref r = x.a` followed by `print(r.id, x.b.id)` reads `x.a` before
 `x.b`. A reference bound to a place itself, with no subscript on the way,
@@ -137,7 +138,7 @@ MojoGrimoire.Elab.readExprs 822670047240992828
 
 MojoGrimoire.Elab.readStmt 1423808209448453018
 
-MojoGrimoire.Elab.readBlock 12656738904933221471
+MojoGrimoire.Elab.readBlock 2775326375387469162
 
 MojoGrimoire.Elab.dyingSlots_nil 7167580682452410182
 
@@ -169,9 +170,9 @@ MojoGrimoire.Elab.operandReads 17644150479993505348
 
 MojoGrimoire.Elab.operandsReads 12011808968132651364
 
-MojoGrimoire.Elab.refsStmt 8382504966634098270
+MojoGrimoire.Elab.Refs.bind 1096668535183568151
 
-MojoGrimoire.Elab.refsBlock 2260501543148416638
+MojoGrimoire.Elab.Reads.bind 3805634417326829654
 
 MojoGrimoire.Elab.Reads 1986774971810595661
 

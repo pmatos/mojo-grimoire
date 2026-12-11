@@ -9,8 +9,8 @@ Its origins are the places that `p` may be (`resolvePlace`), which start
 from variables that are no references, that is, no variables bound with
 `ref`; a `ref` or `mut` parameter is not one. A reference through another one
 takes over the other's origins (`Rooted`). Where the checker validates
-ownership, a read through a reference needs it still valid and each of its
-origins initialized.
+ownership, a read through a reference needs it still valid and the place
+it reads initialized in each of its origins.
 -/
 
 namespace MojoGrimoire.Check.RefFacts

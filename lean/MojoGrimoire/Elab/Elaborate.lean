@@ -255,7 +255,7 @@ def elabFun (prog : Program) (fd : FunDecl) : FunDecl :=
     (ownedSlots prog fd.params ++ out) body (paramParts [.owned, .mutable, .deinit] fd.params parts)
   let ordered := if dying.isEmpty then elaborated else
     let refFns := prog.funs.filterMap fun g => g.origin.map fun _ => g.name
-    readBlock ⟨dying.map (·.1), refFns, refsBlock refFns {} elaborated⟩ [] elaborated
+    readBlock ⟨dying.map (·.1), refFns, {}⟩ [] elaborated
   { fd with body := match fd.resultOut with
       | some p => skipEntry p.name ordered
       | none => ordered }
@@ -269,7 +269,7 @@ def elabDeinit (prog : Program) (sd : StructDecl) (body : List Stmt) : List Stmt
   let dying := [("self", sd.fields.map (·.1))]
   let parts := keptParts dying (assignedParts prog (paramEnv [self]) [self] body)
   elabBody prog (slotsOf dying parts [self]) (paramEnv [self])
-    ((sd.fields.filter (needsDrop ·.2)).map (.field (.var "self") ·.1)) body parts
+    ((sd.fields.filter (needsDrop ·.2)).map (.field (.var "self") ·.1)) body (paramParts [.deinit] [self] parts)
 
 /-- Elaborates a struct: its initializer, destructor and methods. -/
 def elabStruct (prog : Program) (sd : StructDecl) : StructDecl :=

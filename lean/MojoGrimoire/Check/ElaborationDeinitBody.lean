@@ -69,6 +69,9 @@ theorem elabDeinit_passes (p : Program) (sd : StructDecl) (n : Nat) :
   have hpp : paramParts [Conv.mutable]
       [{ conv := .deinit, name := "self", ty := .struct sd.name }] [] = [] := by
     simp [paramParts]
+  have hpd : paramParts [Conv.deinit]
+      [{ conv := .deinit, name := "self", ty := .struct sd.name }] [] = [] := by
+    simp [paramParts]
   have scanNil : ∀ k, (scanBlock p (paramEnv [⟨.deinit, "self", .struct sd.name⟩]) []
       (startHeld [⟨.deinit, "self", .struct sd.name⟩]) [] (List.replicate k .pass)).parts = [] := by
     intro k
@@ -81,7 +84,7 @@ theorem elabDeinit_passes (p : Program) (sd : StructDecl) (n : Nat) :
     simp [assignedParts, orderedParts, scanNil, keptParts]
   simp only [elabDeinit, temp_passes, partsNil, elabBody_live, declared_passes, List.reverse_nil, live_passes,
     deinit_params, slotsOf, MojoGrimoire.Elab.Slots.partsIn, union, List.filter_nil,
-    List.append_nil, List.nil_append, flat_id, hps, hpp]
+    List.append_nil, List.nil_append, flat_id, hps, hpp, hpd]
 
 theorem deinit_start (s : Name) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) (resolved : List Name)
     (body : List Stmt) :

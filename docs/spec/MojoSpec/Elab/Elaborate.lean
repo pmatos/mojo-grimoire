@@ -220,8 +220,9 @@ that the body never uses is destroyed before the body runs, and every
 other one right after its own last use, as Mojo does. A part inside a
 field that the body assigns, `self.a.x`, is a slot below the field's:
 its old value dies at its own last use, before the body runs when the
-body replaces it before any use. The body's temporaries are named as in
-a function.
+body replaces it before any use; only the parts of `self` can die before
+the body runs, as a local variable does not exist yet. The body's
+temporaries are named as in a function.
 :::
 
 :::readable MojoGrimoire.Elab.elabStruct MojoGrimoire.Elab.elabProgram
@@ -248,9 +249,9 @@ MojoGrimoire.Elab.outResult_nil 474485785732775423
 
 MojoGrimoire.Elab.skipEntry 8317558006584587012
 
-MojoGrimoire.Elab.elabFun 6251520704407675881
+MojoGrimoire.Elab.elabFun 2839911648139834422
 
-MojoGrimoire.Elab.elabDeinit 966887766507609086
+MojoGrimoire.Elab.elabDeinit 6065774123849324871
 
 MojoGrimoire.Elab.elabStruct 16292006726367650633
 

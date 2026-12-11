@@ -87,7 +87,7 @@ theorem stripBlock_readBlock (xs : Reads) (ops : List Place) (b : List Stmt) :
       simp [stripBlock, stripBlock_readBlock xs ops rest]
     | none =>
       simp only [readBlock, h]
-      simp [stripBlock, stripStmt_readStmt xs s, stripBlock_readBlock xs (xs.resolve (stmtOps xs.refFns s)) rest]
+      simp [stripBlock, stripStmt_readStmt xs s, stripBlock_readBlock (xs.bind s) (xs.resolve (stmtOps xs.refFns s)) rest]
 termination_by structural b
 end
 
