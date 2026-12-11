@@ -299,7 +299,42 @@ It changes neither `OpFunctions` nor the pinned fragments.
 an initializer that assigns a Boolean field. Source tests check the
 outputs `11 10` with a struct temporary and a mutable scalar, and
 `23 56` with a recursive `return Box(self.m)`. A missing field on one
-exit gives `uninitializedAtExit`. These tests do not establish the
-general body obligation. The rest of `34-2b-body` must derive it from
-validation, including nested writes, reads, calls and both evaluation
-orders of `return e`, and connect it to the shared grammar.
+exit gives `uninitializedAtExit`. The body proof below discharges the
+Boolean example through the general construction rule.
+
+## Step 2b, part 3 — straight-line receiver writes
+
+`safeInitializerWrites` derives `SafeInitializerBody` from successful
+program validation for `InitializerWrites`. The grammar describes the
+syntax, declared field paths and types. It leaves initialization at
+each read and the completeness of the final receiver to validation.
+`evalInitializerWrites` applies this result to `evalInitializer`, so
+a caller needs no separate premise for the initializer body.
+
+- `accepted_initializer_block` finds the selected initializer in the
+  program order, or in the default order, and recovers distinct parameter
+  names, the block and the reachable exit. `ReceiverFrame` keeps the
+  constructing receiver last in the validation state and separate
+  from all parameter cells at run time.
+- The body writes declared fields of `self`, including nested fields.
+  A scalar source is a literal, a scalar parameter (including `mut`)
+  or a previously initialized field. The first write may also install
+  a whole fieldwise construction from literals or scalar parameters.
+  The empty receiver guarantees that this struct destination has no
+  old parts to destroy. Subsequent scalar writes can replace and
+  destroy a complete scalar.
+- `InitializerWrites.run` follows each actual write and the corresponding
+  `initPart` update. The exit rule leaves no pending receiver paths.
+  Ordinary parameter cleanup skips the receiver itself.
+
+`MojoGrimoireTest/Soundness/InitializerBody.lean` applies this proof to
+`self.payload = Inner(x, 0)`, a nested sibling read and two more
+assignments. The pinned compiler and the model print `535 3`. Both
+reject reading the blank sibling first, and both reject filling the
+two scalar slots without constructing `payload` as a whole.
+
+The rest of `34-2b-body` on #34 includes mutations of parameters, calls
+with effects, control flow and both evaluation orders of `return e`
+under #709. These need to track the effects between locating and reading
+a value, and the old receiver's lifetime. The shared `OpFunctions`
+grammar and the pinned fragments are unchanged.

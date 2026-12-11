@@ -1,0 +1,71 @@
+import MojoGrimoire.Soundness.InitializerWrite
+import MojoGrimoire.Soundness.InitializerAssignCheck
+
+/-!
+A scalar field of the receiver can be read before the entire receiver is
+initialized. Successful validation of that read, at a reachable statement,
+excludes pending paths that would leave the field blank.
+-/
+
+namespace MojoGrimoire.Soundness
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
+
+variable {prog : Program} {s : Check.State} {name : Name} {ps : List Param}
+  {v : VarState} {p : Place} {t : Ty}
+
+/-- In live flow validation, a successful initialization test excludes
+an uninitialized part. -/
+theorem requireInitLive (strict : Strict s) (v : VarState) (p : Place) :
+    CheckReads (requireInit v p) s (fun _ => initialized v.uninit (splitPlace p).2 = true) := by
+  rw [Check.requireInit_eq]
+  split
+  · rename_i h
+    exact CheckReads.pure _ (Bool.and_eq_true_iff.mp h).1
+  · intro c a next ok
+    simp [Check.flowThrow_run, strict.1, strict.2, show (Phase.flow == Phase.flow) = true from rfl] at ok
+
+/-- Validating a read of a scalar receiver field establishes that the
+field is initialized without changing the state. -/
+theorem ReceiverFrame.read (frame : ReceiverFrame name ps s v)
+    (path : ReceiverField prog name p t) (scalar : t = .int ∨ t = .bool) :
+    CheckReads (checkExprAs prog false (.place p)) s
+      (fun _ => initialized v.uninit (splitPlace p).2 = true) := by
+  have found : ∀ c, ({s with changes := c} : Check.State).vars.find? (·.name == "self") = some v :=
+    fun _ => frame.found
+  have typed : typeOfPath prog v.ty p = some t := by rw [frame.typed]; exact path.typed
+  have read : CheckReads (readPlace prog p) s
+      (fun u => u = t ∧ initialized v.uninit (splitPlace p).2 = true) := by
+    rw [Check.readPlace_eq]
+    apply CheckReads.bind (CheckReads.ofRun (fun c => placeTy_fields (found c) p _ t path.steps typed) rfl)
+    rintro _ rfl
+    rw [(splitPlace_fields path.steps).1]
+    apply CheckReads.bind (CheckReads.ofRun (fun c => ScalarCheck.lookup_found (found c)) rfl)
+    rintro _ rfl
+    simp only [frame.out]
+    exact CheckReads.bind (requireInitLive frame.strict v p) fun _ ready => CheckReads.pure _ ⟨rfl, ready⟩
+  rw [Check.checkExprAs_place]
+  apply CheckReads.bind (checkIndicesFields prog s path.steps)
+  intro _ _
+  rw [Check.usePlace_false, Check.copyPlace_eq]
+  apply CheckReads.bind read
+  rintro _ ⟨rfl, ready⟩
+  apply CheckReads.bind (CheckReads.ofRun (post := fun _ => True) (fun _ => ScalarCheck.implicitScalar scalar) trivial)
+  exact fun _ _ => CheckReads.pure _ ready
+
+/-- At every fuel, reading such a field returns a whole scalar or
+exhausts the evaluation budget. -/
+theorem readReceiverField {m : Machine} {loc : Nat} {val : Value} {pending : List Path}
+    (ok : checkProgram prog = .ok ()) (path : ReceiverField prog name p t) (scalar : t = .int ∨ t = .bool)
+    (slot : m.store[loc]? = some val) (ready : ReceiverPathReady prog (.struct name) pending val)
+    (filled : initialized pending (splitPlace p).2 = true) (rest : Env) (fuel : Nat) :
+    Gives (evalExpr prog fuel (receiverEnv name loc rest) (.place p)) m (WholeValue prog t) := by
+  obtain ⟨w, part, whole⟩ := ready.read ok path.declared filled
+  cases fuel with
+  | zero => exact Gives.out m whole
+  | succ n =>
+    have lookup : (receiverEnv name loc rest).lookup "self" =
+        some ⟨⟨loc, []⟩, false, .struct name, false⟩ := rfl
+    refine ⟨w, whole, ReadOnly.nested 1 ((placeRef_fields lookup m p _ n path.steps).bind ?_)⟩
+    exact readPart (r := ⟨loc, (splitPlace p).2.map Step.field⟩) slot part (whole.toScalar scalar)
+
+end MojoGrimoire.Soundness
