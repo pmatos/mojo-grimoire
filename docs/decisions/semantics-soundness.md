@@ -33,8 +33,10 @@ The shared input is `Core.SourceProgram`. Its grammar includes inferred
 and desugared expressions, earlier initializers retained for checking, and
 core programs built by hand. It excludes explicit ownership operations
 and names reserved for their hidden cells at every depth. Its membership
-depends only on syntax. A struct declaration name uses the same non-keyword
-identifier rule as the text parser. Hidden type uses marked with `$` remain
+depends only on syntax. A struct declaration name is a non-keyword
+identifier, by `Core.Name.keywords`; the text parser also rejects the
+words that Mojo reserves beyond those, and `None`, so every struct it reads
+has such a name. Hidden type uses marked with `$` remain
 in the grammar, but a hand-built declaration cannot introduce a struct under
 that marker. `Elab.elaborateSource` produces an
 `ElaboratedProgram`. Erasing that result recovers the exact original

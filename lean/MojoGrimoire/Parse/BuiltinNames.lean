@@ -7,8 +7,8 @@ The parser reads `Int`, `Bool` and `None`, and `List[…]` and `Array[…]`, as
 the builtin types. The compiler resolves a name in a type to a declaration
 of the program first, so a struct named `Int` or `Bool` shadows the builtin
 type, and every such name in a type of the program is the struct, wherever
-it stands, before the struct's declaration too (#452). `None` is a keyword,
-so no struct takes its name. `List[…]` and `Array[…]` of a struct of that
+it stands, before the struct's declaration too (#452). No declaration may
+bind `None` (`MojoGrimoire.Parse.bindingName`), so no struct takes its name. `List[…]` and `Array[…]` of a struct of that
 name are outside the subset (`MojoGrimoire.Parse.shadowApplication`), since
 the struct takes no type arguments and the compiler rejects the application.
 
