@@ -69,11 +69,15 @@ instance : DecidablePred ScalarMain := fun prog => decidable_of_iff _ (scalarMai
 instance : DecidablePred ScalarFunctions := fun prog => by
   unfold ScalarFunctions; infer_instance
 
-instance : DecidablePred ListFunctions := fun prog => by
-  unfold ListFunctions; infer_instance
-
 instance : DecidablePred ListFunctions.v2 := fun prog => by
   unfold ListFunctions.v2; infer_instance
+
+instance : DecidablePred ListFunctions := inferInstanceAs (DecidablePred ListFunctions.v2)
+
+/-- The first version of `ListFunctions` is no entry of `registry`, since
+no pinned theorem is about it. -/
+instance : DecidablePred ListFunctions.v1 := fun prog => by
+  unfold ListFunctions.v1; infer_instance
 
 instance : DecidablePred StructFunctions := fun prog => by
   unfold StructFunctions; infer_instance
@@ -106,7 +110,8 @@ def inFragment (name source : String) : Bool :=
 #guard inFragment "ScalarFunctions" "def f() -> Int:\n    return 1\n\n\ndef main():\n    print(f())\n"
 #guard !inFragment "ScalarFunctions" "def main():\n    var xs: List[Int] = [1, 2]\n    print(len(xs))\n"
 #guard inFragment "ListFunctions" "def main():\n    var xs: List[Int] = [1, 2]\n    print(len(xs))\n"
-#guard !inFragment "ListFunctions" "def main():\n    var xs: List[Int] = [1, 2]\n    print(xs[0])\n"
+#guard inFragment "ListFunctions" "def main():\n    var xs: List[Int] = [1, 2]\n    print(xs[0])\n"
+#guard !inFragment "ListFunctions" "def main():\n    var xs: List[Int] = [1, 2]\n    print(xs)\n"
 #guard inFragment "ListFunctions.v2" "def main():\n    var xs: List[Int] = [1, 2]\n    print(xs[0])\n"
 #guard !inFragment "ListFunctions.v2" "def main():\n    var xs: List[Int] = [1, 2]\n    print(xs)\n"
 

@@ -44,8 +44,8 @@ No parameter of a function of the fragment is named like one of its references.
 A statement or a block of the fragment with no reference names binds no reference.
 :::
 
-:::readable MojoGrimoire.Soundness.opStmt_of_list MojoGrimoire.Soundness.opBlock_of_list MojoGrimoire.Soundness.ListFunctions.ops
-A statement or a block of the fragment of list locals whose calls run no code of a struct is one of this fragment with no references and no struct parameters, so every program of the fragment of list locals is a program of this fragment.
+:::readable MojoGrimoire.Soundness.opStmt_of_list MojoGrimoire.Soundness.opBlock_of_list MojoGrimoire.Soundness.ListFunctions.v1.ops
+A statement or a block of the first version of the fragment of list locals whose calls run no code of a struct is one of this fragment with no references and no struct parameters, so every program of the first version of the fragment of list locals is a program of this fragment.
 :::
 
 ```pins
@@ -97,5 +97,5 @@ MojoGrimoire.Soundness.opStmt_of_list 10368835714702073869
 
 MojoGrimoire.Soundness.opBlock_of_list 9610242411438805190
 
-MojoGrimoire.Soundness.ListFunctions.ops 5309052667208515297
+MojoGrimoire.Soundness.ListFunctions.v1.ops 16080707408404212930
 ```

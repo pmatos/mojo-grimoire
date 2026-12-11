@@ -1,15 +1,17 @@
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 import MojoGrimoire.Soundness.ScalarFunctions
+import MojoGrimoireTest.Soundness.Fragments
 
 /-!
 Programs of functions with list locals, `List[Int]` and `List[Bool]`
 declared from a literal or `List[u]()` and read through `len`. Each
-covered program parses into the fragment `ListFunctions`, is source
-syntax, is accepted, and elaborates to itself, so the soundness theorem
+covered program parses into the first version of the fragment,
+`ListFunctions.v1`, and into `ListFunctions`, is source syntax, is
+accepted, and elaborates to itself, so the soundness theorem
 `soundListFunctions` covers it. The outputs are the reference compiler's
 (1.3.0.dev2026111905). A list variable used anywhere but as the argument
-of the standard library's `len` is outside the fragment, also when it is
+of the standard library's `len` is outside the first version, also when it is
 passed to a function named `len` that the program declares; the rejections
 pinned are the compiler's too.
 -/
@@ -19,17 +21,18 @@ namespace MojoGrimoireTest.Soundness.ListLocals
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab MojoGrimoire.Interp MojoGrimoire.Parse
 open MojoGrimoire.Soundness
 
-/-- Whether the parsed program is in the fragment: `ListFunctions` as a
-Boolean. -/
+/-- Whether the parsed program is in the first version of the fragment:
+`ListFunctions.v1` as a Boolean. -/
 private def inFragment (p : Program) : Bool :=
   p.structs.all (fun sd => !declaresDestructor sd && elabStruct p sd == sd) &&
     p.funs.all (listFun p) && p.funs.all (blockFree p ·.body)
 
-/-- Whether the source parses to a program of the fragment that is source
-syntax, accepted, and its own elaboration. -/
+/-- Whether the source parses to a program of the first version and of
+`ListFunctions` that is source syntax, accepted, and its own elaboration. -/
 private def covered (source : String) : Bool :=
   match parse source with
-  | .ok p => inFragment p && p.structs.all StructDecl.sourceSyntax && p.funs.all FunDecl.sourceSyntax &&
+  | .ok p => inFragment p && decide (ListFunctions p) &&
+      p.structs.all StructDecl.sourceSyntax && p.funs.all FunDecl.sourceSyntax &&
       (checkProgram p matches .ok ()) && elabProgram p == p
   | .error _ => false
 

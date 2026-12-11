@@ -32,8 +32,8 @@ By induction on fuel, every function of such a program is safe to call at every 
 Every valid source program of the fragment of struct parameters, with its implicit operations made explicit once, finishes or reports an allowed error at every fuel and available stack depth. The run calls its `main`, which is safe like every other function. A call that never returns, such as a function that calls itself, runs out of fuel or stack. No execution of such a program gets stuck or is rejected.
 :::
 
-:::readable MojoGrimoire.Soundness.soundListFunctions MojoGrimoire.Soundness.soundScalarFunctions
-The guarantee applies in particular at the default stack depth: every program of the fragment of list locals, and so every program of scalar functions, is a program of this fragment, and has it.
+:::readable MojoGrimoire.Soundness.soundScalarFunctions
+The guarantee applies in particular at the default stack depth: every program of scalar functions is a program of the first version of the fragment of list locals, and so of this fragment, and has it.
 :::
 
 ```pins
@@ -60,8 +60,6 @@ MojoGrimoire.Soundness.opBodyRuns 13230691836112676095
 MojoGrimoire.Soundness.opSafeCalls 11904703179445700343
 
 MojoGrimoire.Soundness.runOpFunctions 9066149916552224687
-
-MojoGrimoire.Soundness.soundListFunctions 16086946737826504694
 
 MojoGrimoire.Soundness.soundScalarFunctions 11198637395752956447
 ```

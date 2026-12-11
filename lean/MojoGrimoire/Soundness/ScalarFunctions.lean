@@ -307,11 +307,6 @@ theorem runOpFunctions (p : SourceProgram) (fragment : OpFunctions p.core)
       (accepted_main_params accepted found ▸ ParamCells.nil _ _)
       (opSafeCalls p fragment accepted n)).weaken fun _ _ _ => True.intro) fuel depth
 
-/-- The fragment of functions with list locals is an instance of the
-whole-language source soundness statement. -/
-theorem soundListFunctions : SoundOnSource ListFunctions :=
-  fun p fragment accepted fuel => runOpFunctions p fragment.ops accepted fuel _
-
 /-- The fragment of scalar functions is an instance of the whole-language
 source soundness statement. -/
 theorem soundScalarFunctions : SoundOnSource ScalarFunctions :=

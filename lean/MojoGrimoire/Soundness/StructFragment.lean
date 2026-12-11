@@ -346,7 +346,7 @@ end
 
 /-- A program of the fragment of list locals is a program of this
 fragment. -/
-theorem ListFunctions.ops {prog : Program} (h : ListFunctions prog) : OpFunctions prog := by
+theorem ListFunctions.v1.ops {prog : Program} (h : ListFunctions.v1 prog) : OpFunctions prog := by
   refine ⟨h.1, fun fd mem => ?_⟩
   obtain ⟨list, free⟩ := h.2 fd mem
   obtain ⟨params, out, origin, body⟩ := listFun_parts list

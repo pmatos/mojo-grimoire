@@ -110,11 +110,11 @@ approves and queues before the Lean changes (ADR-2026-12-05-0915). It pins:
 - the statement: `Allowed`, `SoundOn`, `SoundOnSource`, `SourceSoundness`;
 - the fragments: `ScalarMain`, `ScalarFunctions`, `scalarFun`,
   `scalarParam`, `scalarBlock`, `scalarStmt`, `scalarExpr`, `scalarArgs`,
-  and `ListFunctions`, `listFun`, `listStmt`, `listBlock`, `listInit`,
+  and `ListFunctions`, the alias of `ListFunctions.v2`, the definitions
+  under that name and `ListFunctions.v2.contains`, and the definitions
+  of its first version, `listFun`, `listStmt`, `listBlock`, `listInit`,
   `listNames`, `listNamesBlock`, `avoids` and `avoidsList`, and
   `StructFunctions` and the grammar in its namespace;
-- the widenings that wait for their switch: `ListFunctions.v2`, the
-  definitions under its name, and `ListFunctions.v2.contains`;
 - the source domain of `Core/Source.lean`: `SourceProgram`,
   `Program.IsSource`, `Stmt.IsSource` and the `sourceSyntax` functions;
 - `Outcome`, `RunError` and `maxDepth`, the default depth: a depth of zero
