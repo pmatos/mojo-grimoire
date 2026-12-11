@@ -105,7 +105,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       let k ← mark
       recheckLocs prog (literalElemLocs (e :: es)
         ((← firstElemLocs prog e, k) ::
-          (← checkArgs prog .call "Array" .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
+          (← checkArgs prog .call literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
             es.length es.length)))
       finishGetterLoads prog (e :: es) .source t
     typedFirst (do ownArgs prog (e :: es); literalElems prog (e :: es)) (copyLast lit)
@@ -231,7 +231,7 @@ def lenLiteral (prog : Program) : List Expr → CheckM Ty
     let k ← mark
     recheckLocs prog (literalElemLocs (e :: es)
       ((← firstElemLocs prog e, k) ::
-        (← checkArgs prog (.init t) "Array" .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
+        (← checkArgs prog (.init t) literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
           es.length es.length)))
     pure t
   termination_by es => (sizeOf es, 3)

@@ -81,8 +81,9 @@ def deferMatch? {α : Type} : Option (CheckError → CheckM Unit) → CheckM Uni
     throw (← deferredError rest x err (inTypePhase typing))
 
 /-- Whether `callee` is the one that the elements of a literal are checked
-for, a list's or an array's (`checkArgs`). -/
-def elementCallee (callee : Name) : Bool := callee == "List" || callee == "Array"
+for, a list's or an array's (`checkArgs`, `literalCallee`). -/
+def elementCallee (callee : Name) : Bool :=
+  callee == "List" || callee == "Array" || callee == literalCallee
 
 /-- Runs `x`, the match of a literal argument, deferred as `deferMatch?`
 says. With nothing after it, a literal that initializes a `Bool` that no

@@ -200,14 +200,20 @@ def initializesBool : Ty → Expr → Bool
   | .int, e => intLiteral e
   | _, _ => false
 
+/-- Whether a literal passed to `callee`'s parameter of type `t` in a call
+of fit `fit` may be taken as the argument list of `Bool`'s initializers:
+a `Bool` parameter of a function, a method or an initializer, but not an
+element of an array literal with no written type (`literalCallee`), whose
+elements are unified with its first one, nor an index. -/
+def boolInitSite (fit : Fit) (callee : Name) (t : Ty) : Bool :=
+  t == .bool && callee != literalCallee && !(fit matches .overload _)
+
 /-- Whether a literal of elements `es` and type `u`, passed to `callee`'s
 parameter of type `t` in a call of fit `fit`, is taken as the argument
-list of `Bool`'s initializers (`initializesBool`): by a function, a method
-or an initializer, but not as an element of an array literal, whose
-elements are unified with its first one, nor as an index. -/
+list of `Bool`'s initializers: at such a site (`boolInitSite`), one whose
+elements initialize a `Bool` (`initializesBool`). -/
 def literalInit (fit : Fit) (callee : Name) (t : Ty) (es : List Expr) (u : Ty) : Bool :=
-  t == .bool && u != .bool && callee != "Array" && !(fit matches .overload _) &&
-    initializesBool u (.list .unknown es)
+  boolInitSite fit callee t && u != .bool && initializesBool u (.list .unknown es)
 
 /-- Rejects unless the literal of elements `es`, whose elements give it the
 type `u`, fits `callee`'s parameter of type `t`, in a call of fit `fit`
@@ -226,7 +232,7 @@ as any argument does. -/
 theorem expectLiteralArg_notBool (fit : Fit) (callee : Name) {t : Ty} (ht : t ≠ .bool)
     (es : List Expr) (u : Ty) : expectLiteralArg fit callee t es u = expectArg fit t u := by
   have h : (t == .bool) = false := by simpa using ht
-  simp [expectLiteralArg, literalInit, h]
+  simp [expectLiteralArg, literalInit, boolInitSite, h]
 
 /-- The misfit of a literal of elements `es` that holds an empty literal,
 so has no type of its own, passed to `callee`'s parameter of type `t`, no
@@ -237,8 +243,8 @@ argument list of `Bool`'s initializers, which none matches,
 mismatch, as `[[], 1]` and `[True, []]`. -/
 def emptyMisfit (fit : Fit) (callee : Name) (t : Ty) : List Expr → CheckError
   | e :: es =>
-    if t == .bool && callee != "Array" && !(fit matches .overload _) && intLiteral e &&
-        es.all initializerLit then .noMatchingInit .bool
+    if boolInitSite fit callee t && intLiteral e && es.all initializerLit then
+      .noMatchingInit .bool
     else fit.misfit (.typeMismatch t .unknown)
   | [] => fit.misfit (.typeMismatch t .unknown)
 

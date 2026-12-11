@@ -133,7 +133,7 @@ $`\mathsf{Bool}` or a literal is not yet specified here: Mojo
 tries the initializers and gives `noMatchingInit` for `f >= [f, f]`.
 :::
 
-:::readable MojoGrimoire.Check.initializesBool MojoGrimoire.Check.literalInit MojoGrimoire.Check.expectLiteralArg MojoGrimoire.Check.expectLiteralArg_notBool
+:::readable MojoGrimoire.Check.initializesBool MojoGrimoire.Check.boolInitSite MojoGrimoire.Check.literalInit MojoGrimoire.Check.expectLiteralArg MojoGrimoire.Check.expectLiteralArg_notBool
 *Rule: a literal passed to a $`\mathsf{Bool}`.* A list literal passed
 to a parameter of type $`\mathsf{Bool}`, of a function, of a method with
 one overload or of an initializer, and in any convention, is taken as the
@@ -142,9 +142,11 @@ could initialize one: each element a $`\mathsf{Bool}`, as in `f([True])`,
 `f([b])`, `f([x == 1])` and `f([a[0]])`, an integer literal, as in
 `f([1, 2])` and `f([-1])`, or a literal whose own elements could, as in
 `f([[1], [2]])` and `f([[True]])`. None matches, so the call is
-`noMatchingInit`. The same holds for an inner literal passed to a list of
-$`\mathsf{Bool}`s, `g([[1]])` with `g(a: List[Bool])`, and for
-`bs == [[True]]` and `t == [1]`, an argument of a method. A literal whose
+`noMatchingInit`. The same holds for a function or a method named
+`Array`, for an inner literal passed to a list or an array of
+$`\mathsf{Bool}`s, `g([[1]])` with `g(a: List[Bool])` or
+`g(a: Array[Bool, 1])`, and for `bs == [[True]]` and `p == [1]`, with `p`
+a struct whose `__eq__` takes a $`\mathsf{Bool}`. A literal whose
 elements have no type, `f([])`, differ, `f([1, x])`, or are of another
 type, `f([x])` with `x: Int` and `f([a])` with `a` an array of
 $`\mathsf{Bool}`s, is a `typeMismatch`; so is an element of a literal
@@ -270,9 +272,11 @@ MojoGrimoire.Check.initializerLit 16838533993984921838
 
 MojoGrimoire.Check.boolRhsMisfit 8541837579043754099
 
-MojoGrimoire.Check.literalInit 15760663110926461178
+MojoGrimoire.Check.boolInitSite 16484674487356554342
 
-MojoGrimoire.Check.emptyMisfit 5654203794661600621
+MojoGrimoire.Check.literalInit 2889724054593848437
+
+MojoGrimoire.Check.emptyMisfit 7121857518956311464
 
 MojoGrimoire.Check.rejectEmpty 6688871182520544008
 

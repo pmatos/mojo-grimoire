@@ -202,7 +202,7 @@ theorem arg_notInt (p : Program) {t : Ty} (es : List Expr) (ht : t ≠ .int) {s 
   split at run
   · obtain ⟨_,_,ra,_⟩ := bind_success run
     have h : (emptyMisfit (.overload "__getitem__") "__getitem__" .int es == .noMatchingInit .bool) = false := by
-      cases es <;> first | rfl | simp [emptyMisfit, Fit.misfit]
+      cases es <;> first | rfl | simp [emptyMisfit, boolInitSite, Fit.misfit]
     simp only [rejectEmpty, h, Bool.false_and, Bool.false_eq_true, ite_false] at ra
     obtain ⟨_,_,_,ra⟩ := bind_success ra
     unfold rejectAfter at ra
