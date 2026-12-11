@@ -65,7 +65,7 @@ MojoGrimoire.Check.RefFacts.readAlias_refVar 12722443548095285390
 
 MojoGrimoire.Check.RefFacts.assignRef_end 11285902586387005677
 
-MojoGrimoire.Check.RefFacts.assignValue 8518318108623152345
+MojoGrimoire.Check.RefFacts.assignValue 6366761614722535398
 
 MojoGrimoire.Check.RefFacts.checkAssign_refVar 14737650378539756727
 ```

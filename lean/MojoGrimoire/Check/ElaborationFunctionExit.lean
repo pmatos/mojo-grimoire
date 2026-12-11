@@ -20,7 +20,7 @@ open SlotPreservation ElaborationFrame EntryPreservation ReceiverPreservation
 function owns, but those of its `mut` parameters. -/
 theorem empty_body (p : Program) (fd : FunDecl) (empty : fd.body = []) (resNone : fd.resultOut = none) :
     (elabFun p fd).body = drops (ownedSlots p fd.params) (diff (ownedSlots p fd.params) (paramSlots [.mutable] fd.params)) := by
-  simp [elabFun, resNone, empty, tempBlock, elabBody, elabBlockLive, declaredBlock, slotsOf, union, outResult_nil resNone,
+  simp [elabFun, resNone, empty, tempBlock, elabBody_live, elabBlockLive, declaredBlock, slotsOf, union, outResult_nil resNone,
     assignedParts, orderedParts, scanBlock, paramEnv, paramParts, keptParts, readBlock_drops,
     MojoGrimoire.Elab.Slots.partsUnder]
 

@@ -1,0 +1,37 @@
+{
+  "issue": 915,
+  "title": "a deinit self moved out whole on one branch of an if that rejoins is destroyed whole, running __deinit__, on the path that keeps it",
+  "ruled": "2026-12-10",
+  "decision_log": "D-0023",
+  "reference": {
+    "release": "1.3.0.dev2026111905",
+    "commit": "a549e6a6"
+  },
+  "reproducer": "struct C(ImplicitlyCopyable):\n    var id: Int\n\n    def __init__(out self, id: Int):\n        self.id = id\n\n    def __deinit__(deinit self):\n        print(\"drop\", self.id)\n\n\nstruct W(Movable):\n    var a: C\n    var b: C\n\n    def __init__(out self, var a: C, var b: C):\n        self.a = a^\n        self.b = b^\n\n    def __deinit__(deinit self):\n        print(\"wdrop\", self.a.id, self.b.id)\n        if self.a.id == 7:\n            self^.other()\n        else:\n            print(\"no\", self.b.id)\n        print(\"tail\")\n\n    def other(deinit self):\n        print(\"other\", self.a.id)\n\n\ndef main():\n    var w = W(C(1), C(2))\n    _ = w^\n    print(\"end\")\n",
+  "compiler": "prints `wdrop 1 2` and `no 2` about 150,000 times each at the default level and about 30,000 with -O0, then crashes with a segmentation fault in a stack of `W::__deinit__` frames: on the `else` path, which keeps `self`, `self` is destroyed whole, which runs `W.__deinit__` again; in an ordinary method, `get(deinit self, c: Bool)` with the same `if`, `get(False)` prints `no 2`, `wdrop 1 2`, `drop 1`, `drop 2`, `tail`",
+  "fixed": "destroys the fields of `self` one by one after their last uses on the path that keeps it, and does not run `__deinit__`, as the pin does when the moving branch ends in `return`; the reproducer prints `wdrop 1 2`, `drop 1`, `no 2`, `drop 2`, `tail`, `end`; the human ruled it a bug on 2026-12-10",
+  "model": "prints `wdrop 1 2`, `drop 1`, `no 2`, `drop 2`, `tail`, `end` for the reproducer, and `drop 1`, `no 2`, `drop 2`, `tail` for `get(False)` (checked on 2026-12-11 at 21f64981)",
+  "confirmation": {
+    "status": "pending",
+    "notes": "provisional ruling, until the human has discussed it with Modular"
+  },
+  "nightly": {
+    "version": "1.3.0.dev2026111905",
+    "checked": "2026-12-10",
+    "reproduces": true,
+    "result": "checked on the pin only; no newer nightly was run"
+  },
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A `deinit self` moved out whole on one branch is destroyed whole, running `__deinit__`, on the other\n\n### Bug description\n\nIn a method that takes `deinit self`, when one branch of an `if` moves `self` out whole (`self^.other()` or `var t = self^`) and the branches rejoin, the path that keeps `self` destroys it whole after its last use and runs the struct's own `__deinit__`. Without the branch, a `deinit self` dies field by field and `__deinit__` never runs. Inside `__deinit__` itself, the same shape makes `__deinit__` call itself until the stack overflows.\n\n### Steps to reproduce\n\n`repro.mojo`:\n\n```mojo\nstruct C(ImplicitlyCopyable):\n    var id: Int\n\n    def __init__(out self, id: Int):\n        self.id = id\n\n    def __deinit__(deinit self):\n        print(\"drop\", self.id)\n\n\nstruct W(Movable):\n    var a: C\n    var b: C\n\n    def __init__(out self, var a: C, var b: C):\n        self.a = a^\n        self.b = b^\n\n    def __deinit__(deinit self):\n        print(\"wdrop\", self.a.id, self.b.id)\n        if self.a.id == 7:\n            self^.other()\n        else:\n            print(\"no\", self.b.id)\n        print(\"tail\")\n\n    def other(deinit self):\n        print(\"other\", self.a.id)\n\n\ndef main():\n    var w = W(C(1), C(2))\n    _ = w^\n    print(\"end\")\n```\n\n`mojo build repro.mojo`, at the default level and with `-O0`, builds it. Running it prints `wdrop 1 2` and `no 2` over and over, about 150,000 times each at the default level and about 30,000 with `-O0`, then crashes with a segmentation fault; the stack is `W::__deinit__` frames. On the `else` path, which keeps `self`, `self` is destroyed whole, which runs `W.__deinit__` again.\n\nThe same shape in an ordinary method, with a `W.__deinit__` that only prints `wdrop` and both ids (no `if`):\n\n```mojo\n    def get(deinit self, c: Bool):\n        if c:\n            self^.other()\n        else:\n            print(\"no\", self.b.id)\n        print(\"tail\")\n```\n\nWith `w^.get(False)`, it prints `no 2`, `wdrop 1 2`, `drop 1`, `drop 2`, `tail`: `self` is destroyed whole after its last use, and `W.__deinit__` runs. The same happens with `var t = self^` in place of `self^.other()`.\n\n### The compiler gets close variants right\n\n- Without the `if`, a `__deinit__` that prints `wdrop`, `no` and `tail` prints `wdrop 1 2`, `drop 1`, `no 2`, `drop 2`, `tail`, `end`: each field dies after its last use, and nothing recurses.\n- When the branch that moves `self` out ends with `return`, so the paths do not rejoin, `get` prints `drop 1`, `no 2`, `drop 2`, `tail`: field by field, with no `wdrop`.\n\n### Expected behavior\n\nOn the path that keeps `self`, its fields die one by one after their last uses, and the struct's `__deinit__` does not run, as when the moving branch returns. The first program prints `wdrop 1 2`, `drop 1`, `no 2`, `drop 2`, `tail`, `end`, and `get(False)` prints `drop 1`, `no 2`, `drop 2`, `tail`.\n\nSystem information: `Mojo 1.3.0.dev2026111905 (a549e6a6)`, Linux x86-64.\n\nAssisted-by: AI\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-11: the draft awaits the human, who files it. No upstream issue found reports it (searched read-only on modular/modular on 2026-12-11 for `deinit self` moved on one branch, `__deinit__` run or recursing, and recent destructor reports). modular/modular#7820, open, is about a `deinit self` method too, but reports a rejection of a `finally` that reads `self` after a `return`, a different bug; the draft does not name it."
+  },
+  "notes": [
+    "2026-12-11: the probes of #915's triage, re-run on the pin at both levels, which print the same for each program. The two suite programs, structs/deinit_method_moved_whole_on_one_branch (i915) and structs/deinit_method_moved_whole_into_local_on_one_branch (p915e's first call, `var t = self^` in place of `self^.other()`), print `no 2`, `wdrop 1 2`, `drop 1`, `drop 2`, `tail`, `end` where the model prints `drop 1`, `no 2`, `drop 2`, `tail`, `end`. The control structs/deinit_method_moved_whole_on_branch_taken_or_returning, p915e's other two calls, takes the moving branch once and calls a `get2` whose moving branch ends in `return`; the pin and the model agree on it. The same `__deinit__` without the `if` (p915c) prints `wdrop 1 2`, `drop 1`, `no 2`, `drop 2`, `tail`, `end` on the pin and in the model; the reproducer (p915d) has no suite program, since the pin's run of it does not end."
+  ]
+}

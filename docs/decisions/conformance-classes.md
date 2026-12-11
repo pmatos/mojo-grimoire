@@ -224,6 +224,22 @@ Rejected: mapping either message to an existing class, `noMatchingInit`,
 `typeMismatch` or `unknownAttribute`, which would merge errors that the
 compiler tells apart.
 
+## Calls that two overloads fit equally well
+
+The compiler gives "ambiguous call to 'NAME'" for a call of a program's
+own overloaded function or method that two declarations fit equally
+well, such as `f([1, 2])` with `List[Int]` and `Array[Int, 2]`
+overloads, `f(a + 1)` with `x: Int` and `var x: Int` ones, or `f()` with
+`def f() -> S` and `def f(out r: S)`. The human ruled on 2026-12-10
+(#761) that `diagnostics.json` maps it, matched whole, to a class of
+its own, `ambiguousCall`, which the model reports for a call `f(…)`,
+`p.m(…)` or `S.m(…)` of such a name. As for a call that no overload
+fits, each argument's own error comes first: `f(g(1, 2))` is
+`arityMismatch` of `g`. Rejected: `noMatchingInit` for a function and
+`noMatchingMethod` for a method, which would agree when the model finds
+no candidate where the compiler finds two, and leaving the message
+unmapped, which kept such programs outside the subset.
+
 ## Violated constraints
 
 The compiler gives "invalid call to 'NAME': violated constraint" for a

@@ -69,7 +69,7 @@ theorem elabDeinit_passes (p : Program) (sd : StructDecl) (n : Nat) :
   have hpp : paramParts [Conv.mutable]
       [{ conv := .deinit, name := "self", ty := .struct sd.name }] [] = [] := by
     simp [paramParts]
-  simp only [elabDeinit, temp_passes, elabBody, declared_passes, List.reverse_nil, live_passes, deinit_params,
+  simp only [elabDeinit, temp_passes, elabBody_live, declared_passes, List.reverse_nil, live_passes, deinit_params,
     slotsOf, MojoGrimoire.Elab.Slots.partsUnder, union, List.filter_nil,
     List.append_nil, List.nil_append, flat_id, hps, hpp]
 

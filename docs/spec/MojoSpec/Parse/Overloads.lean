@@ -81,7 +81,7 @@ program under those names has each declaration of a set renamed, in
 place, so that the order of its declarations is the same.
 :::
 
-:::readable MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.constantArg MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.ambiguousOverloads
+:::readable MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.constantArg MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall
 *Rule: a call of overloads.* A call of an overloaded name, `f(…)` of a
 free function, `p.m(…)` of a method, its receiver first, or `S.m(…)` of
 a method of the struct `S`, gives of each argument its type, whether it
@@ -105,8 +105,9 @@ argument is inferred once: for the declaration chosen, a list literal
 with no type of its own takes the type of its parameter as it would
 have, had it expected it from the start (`TyEnv.retype`), and any other
 argument but a place stays as it is, since its type expects nothing.
-The overloaded names that a call names ambiguously are outside the
-subset.
+A call that no declaration fits, or that two fit equally well, is
+rejected once its arguments are typed, as `noMatchingInit` or
+`noMatchingMethod`, or as `ambiguousCall`.
 :::
 
 :::readable MojoGrimoire.Parse.listSubscript
@@ -158,8 +159,6 @@ MojoGrimoire.Parse.TyEnv.resArg 17670190459701234978
 MojoGrimoire.Parse.TyEnv.reusedArgs 12640975638112933747
 
 MojoGrimoire.Parse.TyEnv.overloadCall 11785192162617441523
-
-MojoGrimoire.Parse.ambiguousOverloads 11090300309272897263
 
 MojoGrimoire.Parse.listSubscript 3202002391719809675
 ```

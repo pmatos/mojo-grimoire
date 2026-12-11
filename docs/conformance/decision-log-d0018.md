@@ -13,8 +13,10 @@ when it came to keep one line for each entry and the fields moved here
 
 - Date: 2026-12-10
 - Mojo release and commit: nightly 1.3.0.dev2026111905 (D-0007)
-- Programs: two in `tests/conformance/ownership/`
+- Programs: four in `tests/conformance/ownership/`
   ([detail](#programs)).
+- Widened on 2026-12-10 (#928) to a field stored in the loop and stored
+  again after it, before any read ([detail](#a-field-stored-again-after-the-loop)).
 - Compiler: when the body uses `w` only through `w.a`, assigned before
   any read, and `w` is unused after the loop, `w` is destroyed whole after
   each iteration and its old `w.a` again ([detail](#compiler)).
@@ -22,15 +24,16 @@ when it came to keep one line for each entry and the fields moved here
 - Classification: compiler bug, ruled by the human on 2026-12-10 (#776),
   provisional.
 - Decision and rationale: the fixed compiler destroys each value once, as
-  the pin does when `w` is read after the loop
-  ([evidence](#evidence)). The model did so already.
+  the pin does when `w` is read after the loop before any store into the
+  field ([evidence](#evidence)). The model did so already.
 - Upstream report: modular/modular#7759, filed by others;
   [a comment](compiler-bugs/d0018.json) for it awaits the human.
 
 ## Programs
 
-Two suite programs hold the shape, and `tests/conformance/known.json`
-lists both under D-0018:
+Four suite programs hold the shape, and `tests/conformance/known.json`
+lists them under D-0018: the two below, and the two of
+[a field stored again after the loop](#a-field-stored-again-after-the-loop).
 
 - `tests/conformance/ownership/assign_field_loop_unused_after.mojo`, the
   program of #776: a `var` parameter `w: W` with two fields `a` and `b`,
@@ -84,6 +87,34 @@ The pin also destroys values repeatedly for a `var` parameter `w`. It
 destroys each value once when the loop runs no iteration, printing
 `drop 1`, `drop 2`, `end`, `done`.
 
+## A field stored again after the loop
+
+The human widened this entry on 2026-12-10 (#928) to a second shape: `w`
+is read after the loop, but the loop's last use of `w.a` is a store, and
+`w.a` is stored again after the loop before any read. A local
+`w = W(C(1), C(2))`, a `while` loop whose body prints `"in", w.a.id` and
+then stores into `w.a`, then `w.a = C(101)` and
+`print("end", w.a.id, w.b.id)`. These runs were made on 2026-12-10 with
+the pinned nightly; the two levels print the same in every row:
+
+| Program, in `tests/conformance/ownership/` | Pin prints | Model prints |
+|---|---|---|
+| `assign_field_loop_stored_again_after`, one iteration, `w.a = C(102)` | `in 1`, `drop 1`, `drop 102`, `drop 102`, `end 101 2`, `drop 101`, `drop 2` | `in 1`, `drop 1`, `drop 102`, `end 101 2`, `drop 101`, `drop 2` |
+| `assign_field_loop_stored_again_after_twice`, two iterations, `w.a = C(100 + c1)` | `in 1`, `drop 1`, `drop 101`, `in 101`, `drop 101`, `drop 102`, `drop 102`, `end 101 2`, `drop 101`, `drop 2` | `in 1`, `drop 1`, `in 101`, `drop 101`, `drop 102`, `end 101 2`, `drop 101`, `drop 2` |
+
+The pin destroys the value stored in the last iteration twice, and in
+the second program also destroys `C(101)` at the end of the first iteration,
+reads it in the next (`in 101`) and destroys it again. It warns that the
+store in the loop is never used. `w.b` is destroyed once. The pin
+destroys each value once, as the model prints, with
+`print("mid", w.a.id)` between the loop and the second store, which is
+`assign_field_loop_read_before_stored_again` in the suite, and
+`assign_field_loop_read_before_stored_again_twice` for the second
+program, and for a whole local `x` in place of `w.a`. The fixed compiler destroys each value
+once here too, for the reasons below; the model is unchanged. The draft
+comment in [compiler-bugs/d0018.json](compiler-bugs/d0018.json) adds this
+shape, which the tests of modular/modular#7801 do not name.
+
 ## Evidence
 
 The fixed compiler destroys each value once: an old `w.a` after its last
@@ -119,8 +150,9 @@ with Modular. It is a bug apart from D-0015, where the body assigns the
 whole variable and only the loop test reads it, a shape that
 modular/modular#7759 and modular/modular#7801 leave out.
 
-The comment for modular/modular#7759, with the early `return`, the one
-shape that it and modular/modular#7801 lack, is stored in full in
+The comment for modular/modular#7759, with the two shapes that it and
+modular/modular#7801 lack, the early `return` and the field stored again
+after the loop, is stored in full in
 `upstream.draft_text` of [compiler-bugs/d0018.json](compiler-bugs/d0018.json),
 for the human. The sibling field destroyed on every iteration is already
 in the report, whose `double_free.mojo` stores into one field of a struct

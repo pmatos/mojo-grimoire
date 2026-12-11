@@ -9,16 +9,16 @@ import MojoGrimoire.Check.Range
 The checking of expressions and of the arguments of calls.
 
 An expression is checked from left to right, as Mojo evaluates it, and the
-state follows: a transfer `p^` leaves `p` uninitialized for what comes
+state follows: a transfer `p^` leaves `p` uninitialized
 after it (`Transfer`). Before a field or a method, `p^`
 borrows `p`, which must be whole and could be transferred, and cannot be
 changed through it; a method whose `self` is `var` takes it, once the
 arguments are read. A place passed as an argument is passed by its
 parameter's convention (`passPlace`), and so is a call that returns a
 reference and is a located operand (`locOf`), passed to
-a `read`, `mut` or `ref` parameter or to `len`: it is not copied, and it
-stands for its origins. The operands read late, and the places that a call
-changes, are checked as `Change` says. `print`,
+a `read`, `mut` or `ref` parameter or to `len`: it is not copied and
+stands for its origins. The operands read late and the places that a call
+changes are checked as `Change` says. `print`,
 used as a value, has type `None`. The checks of `Methods`, `Compare` and `Binary`
 follow.
 -/
@@ -76,7 +76,8 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
         let _ ← finishGetterLoads prog ps .getters .noneType
         ps.forM (checkPrintLiteralDrops prog)
         pure .noneType
-      | _, _, .missingMethod .. | _, _, .noMatchingInit .. => rejectAfter (typeArgs prog args) err
+      | _, _, .missingMethod .. | _, _, .noMatchingInit .. | _, _, .ambiguousCall .. =>
+        rejectAfter (typeArgs prog args) err
       | _, _, _ => throw err
   | .method p m args => do
     checkIndices prog p

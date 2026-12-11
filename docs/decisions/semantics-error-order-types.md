@@ -91,7 +91,8 @@ reports it at the declaration, in step 2 for a free function and in step
   for a `var` or `deinit` `self` too;
 - for `ref r = e`, where `e` is a call whose callee's resolution fails,
   or a test with `not`, `and` or `or` whose operand's `__bool__` or
-  method fails (`testMisfit`), that error, before `e`'s missing origin.
+  method fails, or whose operand is a call that two overloads fit
+  equally well (`testMisfit`), that error, before `e`'s missing origin.
 
 A use resolves no struct that the declarations have resolved in their
 order, up to the first that fails (`resolvedInOrder`): the compiler

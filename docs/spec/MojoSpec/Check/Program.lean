@@ -168,7 +168,7 @@ MojoGrimoire.Check.located 3041557527262072667
 
 MojoGrimoire.Check.declBodies 8836073345669201658
 
-MojoGrimoire.Check.checkFlow 16703090716421075513
+MojoGrimoire.Check.checkFlow 13944599681977232857
 
 MojoGrimoire.Check.memberName 16227513644646732290
 

@@ -312,7 +312,7 @@ MojoGrimoire.Check.checkDecl 2971873409112522284
 
 MojoGrimoire.Check.checkDiscardDecl 5179482387817685729
 
-MojoGrimoire.Check.checkAssign 1423067722676738985
+MojoGrimoire.Check.checkAssign 2719263172919055400
 
 MojoGrimoire.Check.listUnknown 9214298956045258247
 

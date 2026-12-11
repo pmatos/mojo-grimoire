@@ -1,0 +1,38 @@
+{
+  "issue": 930,
+  "title": "a line indented further than a one-line if, elif or else block before it is accepted and never run",
+  "ruled": "2026-12-10",
+  "decision_log": "D-0024",
+  "reference": {
+    "release": "1.3.0.dev2026111905",
+    "commit": "a549e6a6"
+  },
+  "reproducer": "def main():\n    if True: print(1)\n        print(2)\n    print(3)\n",
+  "compiler": "builds it at the default level and with -O0, and the program prints `1`, `3`: the deeper `print(2)` is neither run nor reported; the deeper lines are read into tokens but never parsed or checked, so a call of an undefined name there builds, and an unclosed `print(2 +` there also swallows the next line; the same deeper line after a one-line `while` or `for`, or in a multi-line `if` block, is rejected with \"statement indentation must match the rest of the block; adjust to align\"",
+  "fixed": "rejects the deeper line with \"statement indentation must match the rest of the block; adjust to align\", as the pin does after a one-line `while` or `for`; the human ruled it a bug on 2026-12-10",
+  "model": "rejects it: \"syntax error: line 3: expected a name\", exit 3 (checked on 2026-12-11 at 21f64981); the `#guard` tests of lean/MojoGrimoireTest/Parse/OneLineBlockIndent.lean pin the rejection",
+  "confirmation": {
+    "status": "pending",
+    "notes": "provisional ruling, until the human has discussed it with Modular"
+  },
+  "nightly": {
+    "version": "1.3.0.dev2026111905",
+    "checked": "2026-12-10",
+    "reproduces": true,
+    "result": "checked on the pin only; no newer nightly was run"
+  },
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A further-indented line after a one-line `if`/`elif`/`else` block is silently skipped\n\n### Bug description\n\nWhen an `if`, `elif` or `else` block stands on the line of its colon and the next line is indented further, the compiler accepts the program and never runs that line. After a one-line `while` or `for`, and after a multi-line `if` block, the same deeper line is rejected with \"statement indentation must match the rest of the block; adjust to align\".\n\n### Steps to reproduce\n\n`repro.mojo`:\n\n```mojo\ndef main():\n    if True: print(1)\n        print(2)\n    print(3)\n```\n\n`mojo build repro.mojo`, at the default level and with `-O0`, builds it, and the program prints:\n\n```text\n1\n3\n```\n\n`print(2)` is neither run nor reported.\n\n### Further observations\n\n- With `if x == 1: print(1)` and `x = 0`, the program prints `3`; after `elif x == 0: print(4)` or `else: print(4)`, it prints `4` and `3`. Two deeper lines are both skipped.\n- The skipped lines are not parsed or checked: a call of an undefined name there builds with no error, and an unclosed `print(2 +` there builds too and also swallows the following `print(3)`, so the program prints only `1`.\n- The same deeper line after a one-line `while` is rejected:\n\n  ```mojo\n  def main():\n      var i = 0\n      while i < 2: i += 1\n          print(9)\n      print(i)\n  ```\n\n  ```text\n  while.mojo:4:9: error: statement indentation must match the rest of the block; adjust to align\n          print(9)\n          ^\n  ```\n\n  So is it after a one-line `for` and inside a multi-line `if` block.\n\n### Expected behavior\n\nThe deeper line is rejected, as it is after a one-line `while` or `for`: \"statement indentation must match the rest of the block; adjust to align\".\n\nSystem information: `Mojo 1.3.0.dev2026111905 (a549e6a6)`, Linux x86-64.\n\nAssisted-by: AI\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-11: the draft awaits the human, who files it. No upstream issue found reports it (searched read-only on modular/modular on 2026-12-11 for \"statement indentation must match\", indentation and a one-line `if`). modular/modular#6862, open, reports duplicate lexer and parser diagnostics; it came up in the search and is unrelated; the draft does not name it."
+  },
+  "notes": [
+    "2026-12-11: the probes v01 to v17 of #930's triage, re-run on the pin at both levels; the page, docs/conformance/decision-log-d0024.md, lists each. No suite program holds them: the model rejects them all as a syntax error, which the suite does not compare.",
+    "2026-12-11: a deeper line that starts with `;` after a one-line `if` (v17) is not skipped: the pin joins it to the `if`'s block and prints `1`, `2`, `3`; that is #906's question, not this entry's."
+  ]
+}
