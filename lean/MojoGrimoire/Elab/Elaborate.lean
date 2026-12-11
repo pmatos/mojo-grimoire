@@ -1,6 +1,7 @@
 import MojoGrimoire.Elab.Assign
 import MojoGrimoire.Elab.Dying
 import MojoGrimoire.Elab.LiveTree
+import MojoGrimoire.Elab.MustWrite
 
 /-!
 ASAP elaboration: making each destruction explicit.
@@ -29,9 +30,11 @@ statement reads the reference (#422).
 `MojoGrimoire.Elab.Assign` assignments; this module elaborates statements,
 blocks and bodies. A body is elaborated from the summaries of its liveness
 (`MojoGrimoire.Elab.LiveTree`), which give the slots live before each loop
-without walking its body again (#811); `elabStmtLive` computes them with
-`liveStmt`, and `MojoGrimoire.Elab.ElaborateTree` proves that both give the
-same statements.
+without walking its body again (#811), and each block finds what the rest
+of it assigns on every path in one pass from its end (`mustStep`, #959);
+`elabStmtLive` and `elabBlockLive` compute both again at each statement,
+and `MojoGrimoire.Elab.ElaborateTree` proves that both give the same
+statements.
 -/
 namespace MojoGrimoire.Elab
 
@@ -137,8 +140,8 @@ def elabStmtTree (ctx : Ctx) (s : Stmt) (t : LiveTree) (after : List Place) : Li
       (c'.dropped ++ consumedIn ctx c)
     let live := union (uses sl c) branches
     (union live (heldBy sl (union (diff live yes.1) (diff live no.1)) []), [.ifElse c'.out
-      (drops ctx.owned (diff avail yes.1) (fun _ => true) ++ yes.2)
-      (drops ctx.owned (diff avail no.1) (fun _ => true) ++ no.2)])
+      (drops ctx.owned (diff avail yes.1) (fun _ => true) ++ yes.2.1)
+      (drops ctx.owned (diff avail no.1) (fun _ => true) ++ no.2.1)])
   | .whileLoop c body =>
     let entry := t.sum.toList after
     let head := diff entry (tempsIn c)
@@ -148,22 +151,26 @@ def elabStmtTree (ctx : Ctx) (s : Stmt) (t : LiveTree) (after : List Place) : Li
     let c' := elabExpr ctx false c (union origins (union loop.1 after))
     let gone := c'.dropped ++ consumedIn ctx c
     let avail := (diff (diff (union head origins) (moves sl c)) gone).filter (!underAny gone ·)
-    (entry, .whileLoop c'.out (drops ctx.owned (diff avail loop.1) (fun _ => true) ++ loop.2) ::
+    (entry, .whileLoop c'.out (drops ctx.owned (diff avail loop.1) (fun _ => true) ++ loop.2.1) ::
       drops ctx.owned (diff avail after) (fun _ => true))
   | s => elabStmtLive ctx s after
 
 /-- Elaborates the block `b` as `elabBlockLive` does, given the summaries
-`ts` of its statements (`treeBlock`). -/
+`ts` of its statements (`treeBlock`), and gives, when asked, what `b`
+assigns on every path (`mustWriteBlock`). Each statement reads what the
+rest of the block assigns from the rest's own result, found once from the
+end of the block (`mustStep`), not by walking the rest again (#959). -/
 def elabBlockTree (ctx : Ctx) (b : List Stmt) (ts : List LiveTree) (after : List Place) :
-    List Place × List Stmt :=
+    List Place × List Stmt × Thunk (List Place) :=
   match b with
-  | [] => (after, [])
+  | [] => (after, [], Thunk.pure ctx.mustWrite)
   | s :: rest =>
     let (sl, env) := scopeAfter ctx.prog ctx.sl ctx.env s
     let tail := elabBlockTree { ctx with sl, env } rest ts.tail after
-    let must := mustWriteBlock sl rest ctx.mustWrite
+    let must := tail.2.2.get
     let here := elabStmtTree { ctx with mustWrite := must } s (ts.headD (.leaf LiveSum.id)) tail.1
-    (here.1, (if bareDecl s then [s] else here.2) ++ tail.2)
+    (here.1, (if bareDecl s then [s] else here.2) ++ tail.2.1,
+      Thunk.mk fun _ => mustStep ctx.sl s rest must ctx.mustWrite)
 end
 
 /-- Elaborates the statement `s` given the slots live after it. -/
@@ -201,7 +208,7 @@ def elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
   let paramsAndParts := orphans ++ params.flatMap fun p => p :: sl.partsUnder (splitPlace p).1
   let block := elabBlockTree ⟨prog, sl, owned, env, paramsAndParts, false, []⟩ body
     (treeBlock prog sl env body) sl.kept
-  drops owned (diff (params ++ entry) block.1) ++ block.2
+  drops owned (diff (params ++ entry) block.1) ++ block.2.1
 
 /-- The slots of the `var` and `mut` parameters among `params` whose values
 are dropped. A `mut` parameter is the caller's, which it reads once the
