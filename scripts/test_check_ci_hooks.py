@@ -25,7 +25,7 @@ CONFIG = {
         {
             "repo": "https://example.com/msg",
             "rev": "v1",
-            "hooks": [{"id": "msg", "stages": ["commit-msg"]}],
+            "hooks": [{"id": "conventional-pre-commit", "stages": ["commit-msg"]}],
         },
     ]
 }
@@ -60,7 +60,7 @@ TITLE = {
             "steps": [
                 {
                     "run": 'printf "%s" "$T" > t\n'
-                    "uvx pre-commit@4.6.2 run msg \\\n"
+                    "uvx pre-commit@4.6.2 run conventional-pre-commit \\\n"
                     '  --hook-stage commit-msg --commit-msg-filename "t"\n'
                 }
             ]
@@ -174,28 +174,34 @@ class CheckCiHooks(unittest.TestCase):
         self.assertEqual(
             found,
             [
-                f".github/workflows/ci.yml, job a runs {hook} without"
-                " --hook-stage and one of its stages, pre-push"
+                f".github/workflows/ci.yml, job a selects 'pre-commit' for {hook}."
+                " Valid stages are pre-push"
                 for hook in ("lint", "tests")
             ],
         )
 
     def test_a_commit_msg_hook_needs_its_stage(self):
-        title = {"jobs": {"pr-title": job("msg")}}
+        title = {"jobs": {"pr-title": job("conventional-pre-commit")}}
         self.workflow("pr-title.yml", title)
         found = self.found(ci(a=job("lint", "tests"), **{"pre-commit": gate("a")}))
         self.assertEqual(
             found,
             [
                 (
-                    ".github/workflows/pr-title.yml, job pr-title runs msg without"
-                    " --hook-stage and one of its stages, commit-msg"
+                    ".github/workflows/pr-title.yml, job pr-title selects 'pre-commit'"
+                    " for conventional-pre-commit. Valid stages are commit-msg"
                 )
             ],
         )
 
-    def test_slow_manual_hooks_stay_behind_the_ci_gate(self):
-        for hook in ("lean-build", "spec", "conformance", "pinned-statements"):
+    def test_manual_hooks_stay_behind_the_ci_gate(self):
+        for hook in (
+            "lean-build",
+            "spec",
+            "conformance",
+            "pinned-statements",
+            "future",
+        ):
             config = deepcopy(CONFIG)
             config["repos"][0]["hooks"][1].update(id=hook, stages=["manual"])
             self.config(config)
@@ -222,6 +228,73 @@ class CheckCiHooks(unittest.TestCase):
                         f".github/workflows/ci.yml, job b runs {hook} without --all-files"
                     ],
                 )
+
+    def test_a_manual_hook_in_the_queue_gate_fails(self):
+        config = deepcopy(CONFIG)
+        config["repos"][0]["hooks"][1].update(stages=["manual"])
+        self.config(config)
+        full_suite = queue_gate("a")
+        full_suite["steps"] = [{"run": RUN.format("tests") + " --hook-stage manual"}]
+        found = self.found(
+            ci(
+                a=job("lint"),
+                **{"pre-commit": gate("a"), "full-suite": full_suite},
+            )
+        )
+        self.assertEqual(
+            found,
+            [
+                (
+                    "the hook tests runs in .github/workflows/ci.yml, job full-suite,"
+                    " not in a job of ci.yml that the gate needs"
+                )
+            ],
+        )
+
+    def test_the_effective_hook_stage_must_be_supported(self):
+        config = deepcopy(CONFIG)
+        config["repos"][0]["hooks"][1].update(stages=["manual"])
+        self.config(config)
+        for flags, problem in (
+            ("--hook-stage=manual", ""),
+            ("--hook-stage pre-commit --hook-stage=manual", ""),
+            (
+                "--hook-stage manual --hook-stage pre-commit",
+                "selects 'pre-commit' for tests. Valid stages are manual",
+            ),
+        ):
+            with self.subTest(flags=flags):
+                suite = job("lint")
+                suite["steps"].append({"run": f"{RUN.format('tests')} {flags}"})
+                expected = (
+                    [f".github/workflows/ci.yml, job a {problem}"] if problem else []
+                )
+                self.assertEqual(
+                    self.found(ci(a=suite, **{"pre-commit": gate("a")})), expected
+                )
+
+    def test_a_hook_that_uses_the_default_stage_rejects_an_unsupported_stage(self):
+        self.config({**CONFIG, "default_stages": ["pre-commit", "pre-push"]})
+        suite = job("lint")
+        suite["steps"].append({"run": RUN.format("tests") + " --hook-stage manual"})
+        found = self.found(ci(a=suite, **{"pre-commit": gate("a")}))
+        self.assertEqual(
+            found,
+            [
+                (
+                    ".github/workflows/ci.yml, job a selects 'manual' for tests."
+                    " Valid stages are pre-commit, pre-push"
+                )
+            ],
+        )
+
+    def test_legacy_stage_names_use_their_current_names(self):
+        self.config({**CONFIG, "default_stages": ["push"]})
+        suite = job("lint", "tests")
+        for step in suite["steps"][1:]:
+            step["run"] += " --hook-stage=pre-push"
+        suite["steps"][1]["run"] += " --hook-stage push"
+        self.assertEqual(self.found(ci(a=suite, **{"pre-commit": gate("a")})), [])
 
     def test_skip_anywhere_fails(self):
         base = ci(a=job("lint", "tests"), **{"pre-commit": gate("a")})
@@ -326,7 +399,10 @@ class CheckCiHooks(unittest.TestCase):
             self.assertEqual(main([str(self.repo)]), 0)
         text = summary.read_text()
         self.assertIn("- .github/workflows/ci.yml, job a: `lint`, `tests`\n", text)
-        self.assertIn("- .github/workflows/pr-title.yml, job pr-title: `msg`\n", text)
+        self.assertIn(
+            "- .github/workflows/pr-title.yml, job pr-title: `conventional-pre-commit`\n",
+            text,
+        )
         self.assertEqual(out.getvalue(), text)
 
     def test_main_fails_with_each_problem(self):

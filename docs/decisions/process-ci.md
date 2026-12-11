@@ -18,10 +18,10 @@ one step of one job:
   ([lean-model-trust.md](lean-model-trust.md#pinned-statements)). `spec`
   runs only in the merge queue, below.
 
-Two hooks run outside `ci.yml`: the manual-stage `kernels`, which
-`.github/workflows/kernels.yml` runs nightly on `main`
-([lean-model-trust.md](lean-model-trust.md#independent-kernels)), and
-`pinned-pr-body`, below.
+Three hooks run in separate workflows. `.github/workflows/kernels.yml` runs
+the manual-stage `kernels` hook nightly on `main`
+([lean-model-trust.md](lean-model-trust.md#independent-kernels)). The title and
+body hooks run as described below.
 
 The gate job `pre-commit` needs both, always runs, and passes only when both
 passed. It is the check that the ruleset requires. `.github/workflows/pr-title.yml`
@@ -30,9 +30,10 @@ runs `conventional-pre-commit` on the PR title as the `PR title` check, and
 PR's body as the `PR body` check, which no rule requires: the human reads it
 before queueing a PR that changes a pinned statement
 ([lean-model-trust.md](lean-model-trust.md#widening-a-fragment)). The
-`ci-hooks` hook fails when a hook runs in no step or in two, or when the gate
-does not need every job. The four slow suite hooks must run on all files in
-`ci.yml` even though their local stage is `manual`.
+`ci-hooks` hook requires each hook in exactly one step, with a stage the
+hook supports. It requires suite hooks, including new manual-stage hooks, to
+run on all files in suite jobs of `ci.yml`. The gate must depend on every
+suite job.
 
 Rejected: requiring each job's check in the ruleset, so that every new job
 would need a ruleset change.

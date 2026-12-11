@@ -6,12 +6,12 @@ Every check is a hook of .pre-commit-config.yaml, and the workflows of
 `run`. It fails when:
 
 - a hook is run by no step, or by more than one;
-- a hook of the `pre-commit` stage or one of the slow suite hooks runs
-  outside ci.yml, whose jobs the gate needs;
+- a hook other than the three separate workflow hooks runs outside a suite
+  job of ci.yml that the gate needs;
 - a step runs a hook that the config does not have, or runs pre-commit
   without an id right after `run`;
-- a hook behind the gate runs without `--all-files`, or a hook that
-  excludes the `pre-commit` stage runs without its own `--hook-stage`;
+- a suite hook runs without `--all-files`, or the stage selected by a
+  command is not supported by its hook;
 - a workflow, job or step sets SKIP, or a step's command does;
 - ci.yml's job `pre-commit`, the required status check, is missing, is
   named otherwise, does not need every other job of ci.yml but
@@ -30,7 +30,6 @@ import os
 import re
 import shlex
 import sys
-from itertools import pairwise
 from pathlib import Path
 
 import yaml
@@ -40,21 +39,24 @@ QUEUE_GATE, QUEUE_GATE_NAME = "full-suite", "Full suite"
 QUEUE_IF = "always() && startsWith(github.head_ref, 'mergify/merge-queue/')"
 WORKFLOWS = Path(".github/workflows")
 CI = WORKFLOWS / "ci.yml"
-SLOW_SUITE_HOOKS = {"lean-build", "spec", "conformance", "pinned-statements"}
+SEPARATE_WORKFLOW_HOOKS = {"conventional-pre-commit", "kernels", "pinned-pr-body"}
+STAGE_ALIASES = {
+    "commit": "pre-commit",
+    "merge-commit": "pre-merge-commit",
+    "push": "pre-push",
+}
 
 
 def hook_stages(config: dict) -> dict[str, list[str]]:
     """Each hook id of the config, with the stages it runs in ([] for all)."""
     default = config.get("default_stages", [])
     return {
-        hook["id"]: hook.get("stages", default)
+        hook["id"]: [
+            STAGE_ALIASES.get(stage, stage) for stage in hook.get("stages", default)
+        ]
         for repo in config.get("repos", [])
         for hook in repo.get("hooks", [])
     }
-
-
-def gated_hook(hook: str, stages: list[str]) -> bool:
-    return not stages or "pre-commit" in stages or hook in SLOW_SUITE_HOOKS
 
 
 def commands(script: str) -> list[list[str]]:
@@ -73,6 +75,17 @@ def commands(script: str) -> list[list[str]]:
 
 def sets_skip(env) -> bool:
     return isinstance(env, dict) and "SKIP" in env
+
+
+def selected_stage(args: list[str]) -> str:
+    """The stage pre-commit uses. A later flag overrides an earlier one."""
+    stage = "pre-commit"
+    arguments = iter(args)
+    for argument in arguments:
+        flag, equals, value = argument.partition("=")
+        if flag == "--hook-stage":
+            stage = value if equals else next(arguments, "")
+    return STAGE_ALIASES.get(stage, stage)
 
 
 def workflow_problems(name: str, workflow: dict, stages: dict, runs: dict) -> list[str]:
@@ -103,22 +116,24 @@ def workflow_problems(name: str, workflow: dict, stages: dict, runs: dict) -> li
                     continue
                 runs.setdefault(hook, []).append(where)
                 hook_stages = stages[hook]
-                if gated_hook(hook, hook_stages) and "--all-files" not in words:
+                if hook not in SEPARATE_WORKFLOW_HOOKS and "--all-files" not in words:
                     found.append(f"{where} runs {hook} without --all-files")
-                if hook_stages and "pre-commit" not in hook_stages:
-                    pairs = pairwise(words)
-                    stage = next((b for a, b in pairs if a == "--hook-stage"), None)
-                    if stage not in hook_stages:
-                        found.append(
-                            f"{where} runs {hook} without --hook-stage and one of"
-                            f" its stages, {', '.join(hook_stages)}"
-                        )
+                stage = selected_stage(words[2:])
+                if hook_stages and stage not in hook_stages:
+                    found.append(
+                        f"{where} selects {stage!r} for {hook}."
+                        f" Valid stages are {', '.join(hook_stages)}"
+                    )
     return found
 
 
 def job_needs(job: dict) -> list[str]:
     needs = job.get("needs") or []
     return [needs] if isinstance(needs, str) else needs
+
+
+def suite_jobs(ci: dict) -> set[str]:
+    return set(ci.get("jobs") or {}) - {GATE, QUEUE_GATE}
 
 
 def gate_problems(ci: dict) -> list[str]:
@@ -129,7 +144,7 @@ def gate_problems(ci: dict) -> list[str]:
     found = []
     if gate.get("name", GATE) != GATE:
         found.append(f"ci.yml's job {GATE} is named {gate['name']!r}, not {GATE!r}")
-    suites = set(jobs) - {GATE, QUEUE_GATE}
+    suites = suite_jobs(ci)
     missing = sorted(suites - set(job_needs(gate)))
     if missing:
         found.append(f"ci.yml's job {GATE} does not need {', '.join(missing)}")
@@ -160,22 +175,24 @@ def problems(repo: Path) -> tuple[list[str], dict[str, list[str]]]:
     config = yaml.safe_load((repo / ".pre-commit-config.yaml").read_text())
     stages = hook_stages(config)
     found, runs = [], {}
+    ci_suites = set()
     paths = sorted((repo / WORKFLOWS).glob("*.y*ml"))
     for path in paths:
         workflow = yaml.safe_load(path.read_text()) or {}
         name = str(path.relative_to(repo))
         found += workflow_problems(name, workflow, stages, runs)
-        if path.name == "ci.yml":
+        if path == repo / CI:
             found += gate_problems(workflow)
+            ci_suites = {f"{name}, job {job}" for job in suite_jobs(workflow)}
     if repo / CI not in paths:
         found.append(f"{CI} is missing")
-    for hook, its_stages in stages.items():
+    for hook in stages:
         where = runs.get(hook, [])
         if not where:
             found.append(f"no CI job runs the hook {hook}")
         elif len(where) > 1:
             found.append(f"the hook {hook} runs more than once: in {'; '.join(where)}")
-        elif gated_hook(hook, its_stages) and not where[0].startswith(f"{CI}, "):
+        elif hook not in SEPARATE_WORKFLOW_HOOKS and where[0] not in ci_suites:
             found.append(
                 f"the hook {hook} runs in {where[0]}, not in a job of ci.yml"
                 " that the gate needs"
