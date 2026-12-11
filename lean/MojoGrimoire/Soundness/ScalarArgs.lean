@@ -3,17 +3,12 @@ import MojoGrimoire.Soundness.Runs
 import MojoGrimoire.Check.Methods
 
 /-!
-The arguments of a call to a function with scalar parameters. Each
-argument is evaluated in order: one passed `var` is copied, its place
-located or its value computed, one passed `read` is a place located or a
-value computed, and one passed `mut`, a variable that may change, is located: the callee
-gets the caller's own cell, or, for a reference into a whole variable,
-the cell of that variable. A variable passed by value is located, not
-read (`prepareVar`); once every argument is evaluated, each is read into a
-value, from the store the last one leaves
-(`MojoGrimoire.Soundness.ScalarOrder`). A later argument may call a
-function that overwrites the cell of a variable located before it, with a
-scalar of the same type.
+A call evaluates arguments from left to right. A scalar variable passed
+by value is located during evaluation and read from the store the last
+argument leaves. A later argument can change its value to another scalar
+of the same type. A mutable argument names the cell of a variable,
+directly or through a reference. A read-only struct argument can borrow
+a place in a struct cell, which scalar overwrites preserve.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -22,12 +17,15 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 /-- An argument for the parameter `prm` as the call receives it: a value
 of the parameter's type; for a `mut` parameter, the root of the cell of a
 variable of `env` that holds a scalar of the type; or, for a `read`
-parameter of a struct type, the root of a temporary cell that holds a
-whole value of the program `prog` of the type. -/
+parameter of a struct type, a place in a struct cell or the root of a
+temporary holding a whole value of the type. -/
 def ArgAt (prog : Program) (env : Env) (store : Array Value) (prm : Param) : Arg → Prop
   | .value v => ScalarValue prm.ty v
-  | .place r => prm.conv = .mutable ∧ r.path = [] ∧ (∃ b ∈ env, b.2.ref.loc = r.loc) ∧
-      ∃ w, store[r.loc]? = some w ∧ ScalarValue prm.ty w
+  | .place r =>
+    (prm.conv = .mutable ∧ r.path = [] ∧ (∃ b ∈ env, b.2.ref.loc = r.loc) ∧
+      ∃ w, store[r.loc]? = some w ∧ ScalarValue prm.ty w) ∨
+    (prm.conv = .read ∧ (∃ S, prm.ty = .struct S) ∧ (∃ b ∈ env, b.2.ref.loc = r.loc) ∧
+      StructRoot store r ∧ ∃ w, partAt store r = some w ∧ WholeValue prog prm.ty w)
   | .temp r => prm.conv = .read ∧ r.path = [] ∧ (∃ S, prm.ty = .struct S) ∧
       ∃ w, store[r.loc]? = some w ∧ WholeValue prog prm.ty w
   | .tempBack _ r => prm.conv = .mutable ∧ r.path = [] ∧
@@ -38,22 +36,20 @@ in a store that overwrites the first: only scalars are overwritten. -/
 theorem Overwrites.struct {prog : Program} {env : Env} {old new : Array Value} (h : Overwrites env old new)
     {i : Nat} {S : Name} {w : Value} (slot : old[i]? = some w) (whole : WholeValue prog (.struct S) w) :
     new[i]? = some w := by
-  rcases h.cells i (getElem?_eq_some_iff.mp slot).choose with same | ⟨-, t, w0, w', o, -, hw, -⟩
-  · exact same.trans slot
-  · rw [slot] at o
-    cases o
-    cases whole with
-    | scalar typed => cases typed
-    | struct => cases hw
+  obtain ⟨s, fs, rfl⟩ := whole.structShape
+  exact (h.keepsStruct (getElem?_eq_some_iff.mp slot).choose slot).trans slot
 
 /-- An argument keeps its type in a store that overwrites its own. -/
 theorem ArgAt.overwrite {prog env outer store store' prm a} (h : ArgAt prog env store prm a)
     (ext : Overwrites outer store store') : ArgAt prog env store' prm a := by
   match a, h with
   | .value _, h => exact h
-  | .place _, ⟨conv, path, named, w, slot, typed⟩ =>
+  | .place _, .inl ⟨conv, path, named, w, slot, typed⟩ =>
     obtain ⟨w', slot', typed'⟩ := ext.scalar slot typed
-    exact ⟨conv, path, named, w', slot', typed'⟩
+    exact .inl ⟨conv, path, named, w', slot', typed'⟩
+  | .place r, .inr ⟨conv, ty, named, ⟨s, fs, slot⟩, w, part, whole⟩ =>
+    have kept := ext.keepsStruct (getElem?_eq_some_iff.mp slot).choose slot
+    exact .inr ⟨conv, ty, named, ⟨s, fs, kept.trans slot⟩, w, by simpa only [partAt, kept] using part, whole⟩
   | .temp _, ⟨conv, path, ⟨S, ty⟩, w, slot, whole⟩ =>
     exact ⟨conv, path, ⟨S, ty⟩, w, ext.struct slot (ty ▸ whole), whole⟩
   | .tempBack _ _, ⟨conv, path, w, slot, typed⟩ =>
@@ -197,17 +193,19 @@ theorem copiedTest_typed {prog : Program} {strict : Prop} {vars : List VarState}
 /-- The cell that the environment `env` binds to the name `x`. -/
 def cellOf (env : Env) (x : Name) : Nat := ((env.lookup x).map (·.ref.loc)).getD 0
 
-/-- The cells that the evaluated arguments `ps` pass by reference, in order. -/
-def placeLocs : List Pending → List Nat
-  | .arg (.place r) :: ps => r.loc :: placeLocs ps
-  | _ :: ps => placeLocs ps
-  | [] => []
+/-- The places passed to mutable parameters, in order. A forwarded
+`read` argument is also a place but may occur more than once. -/
+def placeLocs : List Param → List Pending → List Nat
+  | prm :: prms, .arg (.place r) :: ps =>
+    if prm.conv == .mutable then r.loc :: placeLocs prms ps else placeLocs prms ps
+  | _ :: prms, _ :: ps => placeLocs prms ps
+  | _, _ => []
 
-/-- The cells passed by reference by a list of evaluated arguments are
-those of its first, then those of the rest. -/
-theorem placeLocs_cons (p : Pending) (ps : List Pending) :
-    placeLocs (p :: ps) = placeLocs [p] ++ placeLocs ps := by
-  rcases p with (_ | _ | _ | _) | _ | _ | _ | _ | _ <;> rfl
+/-- The mutable places of a list are those of its first argument,
+then those of the rest. -/
+theorem placeLocs_cons (prm : Param) (prms : List Param) (p : Pending) (ps : List Pending) :
+    placeLocs (prm :: prms) (p :: ps) = placeLocs [prm] [p] ++ placeLocs prms ps := by
+  rcases p with (_ | _ | _ | _) | _ | _ | _ | _ | _ <;> first | rfl | simp [placeLocs]; split <;> rfl
 
 /-- A variable passed to a scalar parameter is located, not read: it is
 passed as a copy of its cell to a `var` parameter, as a load of its cell
@@ -254,7 +252,7 @@ theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {p
         | 0 => fail .outOfFuel
         | k + 1 => evalResult prog k env a) prm a) m
       (fun p store => PendingAt prog env store prm p ∧ Overwrites env m.store store ∧
-        placeLocs [p] = (mutNames [a] [prm]).map (cellOf env) ∧
+        placeLocs [prm] [p] = (mutNames [a] [prm]).map (cellOf env) ∧
         (∀ b r, p ≠ .arg (.tempBack b r))) := by
   have run := runs n m calls frame
   have scalarTy := (scalarParam_parts param).2
@@ -311,7 +309,7 @@ theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {p
       simp only [conv, varBinding] at read
       refine read.executes.weaken fun _ _ ⟨eq, same⟩ => ?_
       subst eq same
-      refine ⟨⟨conv, rfl, ⟨_, lookup_mem lookup, rfl⟩, w, slot, hty ▸ (cell.full (init trivial)).toScalar scalar⟩,
+      refine ⟨.inl ⟨conv, rfl, ⟨_, lookup_mem lookup, rfl⟩, w, slot, hty ▸ (cell.full (init trivial)).toScalar scalar⟩,
         Overwrites.refl _ _, ?_, by rintro b r ⟨⟩⟩
       simp [placeLocs, mutNames, conv, cell']
     | refVar found access scalar init =>
@@ -324,7 +322,7 @@ theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {p
       simp only [conv] at read
       refine read.executes.weaken fun _ _ ⟨eq, same⟩ => ?_
       subst eq same
-      refine ⟨⟨conv, by rw [at_], ⟨_, lookup_mem lookup, rfl⟩, cell, by rw [at_]; exact slot,
+      refine ⟨.inl ⟨conv, by rw [at_], ⟨_, lookup_mem lookup, rfl⟩, cell, by rw [at_]; exact slot,
         hty ▸ value (init trivial w root)⟩, Overwrites.refl _ _, ?_, by rintro b r ⟨⟩⟩
       simp [placeLocs, mutNames, conv, cell', at_]
     | field _ _ _ notVar => exact absurd rfl (notVar x)
