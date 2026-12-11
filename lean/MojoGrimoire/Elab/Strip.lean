@@ -1,4 +1,4 @@
-import MojoGrimoire.Elab.Elaborate
+import MojoGrimoire.Elab.ElaborateTree
 
 /-!
 Elaboration only inserts drops and the hidden variables of temporaries.
@@ -275,7 +275,7 @@ theorem stripBlock_elabBlock (ctx : Ctx) (b : List Stmt) (after : List Place) :
 theorem stripBlock_elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
     (body : List Stmt) (entry : List Place) :
     stripBlock (elabBody prog sl env params body entry) = stripBlock body := by
-  simp [elabBody, stripBlock_append, stripBlock_drops, stripBlock_elabBlockLive]
+  simp [elabBody_live, stripBlock_append, stripBlock_drops, stripBlock_elabBlockLive]
 
 /-- The hidden variable of a temporary is one (`isTempName`). -/
 theorem isTempName_tempName (k : Nat) : isTempName (tempName k) = true := by

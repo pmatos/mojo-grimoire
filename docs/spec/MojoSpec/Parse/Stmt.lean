@@ -25,13 +25,13 @@ or a method declared with `fn`, which is no longer part of Mojo, is a
 syntax error.
 
 A struct's `self` parameters may be written without a type: the struct is
-their type. A struct's conformances say how it is copied:
-`ImplicitlyCopyable` implicitly, as `TrivialRegisterPassable`, which
-implies it; `Copyable` explicitly; and otherwise not at all. A struct's
-body may stand on the line of its `:`. A string literal alone on the first
-line of a struct's body is the struct's docstring, and one alone on the
-line after a field is the field's; every other string literal in a
-struct's body is a syntax error.
+their type. A struct's conformances are recorded in the order written,
+and say how it is copied: `ImplicitlyCopyable` implicitly, as
+`TrivialRegisterPassable`, which implies it; `Copyable` explicitly; and
+otherwise not at all. A struct's body may stand on the line of its `:`. A
+string literal alone on the first line of a struct's body is the struct's
+docstring, and one alone on the line after a field is the field's; every
+other string literal in a struct's body is a syntax error.
 
 :::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.funDecl
 *Definition: functions.*
@@ -70,11 +70,11 @@ $$`\begin{array}{lcl}
 \mathit{field} & ::= & \mathsf{var}~x:\mathit{type}~(\mathsf{newline}~\mathit{string})^? \mid \mathsf{pass}
 \end{array}`
 
-A struct's conformances say how its values are copied: `ImplicitlyCopyable`
-implicitly, and so `TrivialRegisterPassable`, which implies it;
+A struct's conformances are recorded in the order written. They say how
+its values are copied: `ImplicitlyCopyable` implicitly, and so `TrivialRegisterPassable`, which implies it;
 `Copyable` explicitly; and otherwise not at all. `TrivialRegisterPassable`
 also makes the struct's values used by value. Other conformances, such
-as `Movable`, are read and ignored. Parentheses after
+as `Movable`, are recorded and otherwise ignored. Parentheses after
 the name hold at least one conformance. The method `__init__` is the
 initializer, the last one declared, with the ones before it kept apart,
 and the bodies of `__deinit__` and of `__del__`, the destructor's older
@@ -126,15 +126,15 @@ MojoGrimoire.Parse.originNames 18061193856003816230
 
 MojoGrimoire.Parse.funDecl 5412441007058450867
 
-MojoGrimoire.Parse.conformances 7238771745561158631
+MojoGrimoire.Parse.conformances 2962242754317640471
 
 MojoGrimoire.Parse.PState.deinitScope 272336753195829411
 
 MojoGrimoire.Parse.memberEnd 9651604206980622779
 
-MojoGrimoire.Parse.members 1745736983805675725
+MojoGrimoire.Parse.members 8680660120758809659
 
-MojoGrimoire.Parse.structDecl 10196392544984647974
+MojoGrimoire.Parse.structDecl 4782274481768304255
 
 MojoGrimoire.Parse.addStruct 1547940709712580163
 
@@ -148,7 +148,7 @@ MojoGrimoire.Parse.parseRaw 18278574751963141852
 
 MojoGrimoire.Parse.emptyBody 14400839984932252793
 
-MojoGrimoire.Parse.simpleMember 4465005118690684678
+MojoGrimoire.Parse.simpleMember 17839860006588484351
 
 MojoGrimoire.Parse.lineMembers 9646865178051628953
 ```

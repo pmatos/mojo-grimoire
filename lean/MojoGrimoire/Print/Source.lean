@@ -243,10 +243,12 @@ def copyingText : Copying → String
   | .explicit => "(Copyable)"
   | .implicit => "(ImplicitlyCopyable)"
 
-/-- The conformances of the struct `sd`: `TrivialRegisterPassable` when it
-is so, which implies implicit copying, and otherwise its copying's. -/
+/-- The conformances of the struct `sd`: the traits it declares, in their
+order, or, for a struct that records none, the one its copying and
+`TrivialRegisterPassable` give. -/
 def conformanceText (sd : StructDecl) : String :=
-  if sd.registerPassable then "(TrivialRegisterPassable)" else copyingText sd.copying
+  if !sd.conformances.isEmpty then "(" ++ ", ".intercalate sd.conformances ++ ")"
+  else if sd.registerPassable then "(TrivialRegisterPassable)" else copyingText sd.copying
 
 /-- The lines of a member of the struct `sd`. Its `__init__` comes after
 the ones it replaces, so that the parser keeps it, and its destructor

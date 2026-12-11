@@ -46,7 +46,7 @@ private def arrayCopy : Program :=
 
 private def structCopy (methods : List FunDecl) (result : Stmt) : Program :=
   let ty := Ty.struct "Record"
-  let sd : StructDecl := ⟨"Record", [("value", .int)], .explicit, true, none, none, methods, [], false⟩
+  let sd : StructDecl := ⟨"Record", [("value", .int)], .explicit, true, none, none, methods, [], false, []⟩
   program [.decl "item" ty (some (.call "Record" [.int 6])), result] [sd]
 
 #guard checkedRun (structCopy []

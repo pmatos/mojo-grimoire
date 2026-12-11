@@ -275,6 +275,7 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
         · exact printValueReads fragment hf (callSig_error hf hsig) h avoid unbound argChecks
         · exact CheckReads.rejectAfter _ _
         · exact CheckReads.rejectAfter _ _
+        · exact CheckReads.rejectAfter _ _
         · exact CheckReads.fail _
       · obtain ⟨sd, -, hs⟩ := constructSig cons
         rw [hs] at hsig

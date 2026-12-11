@@ -28,7 +28,9 @@ prelude are `Absable`, `AnyType`, `Boolable`, `Comparable`, `Copyable`,
 `TrivialRegisterPassable`, `Writable` and `Writer`: the names of the
 prelude that Mojo accepts as a trait, in the constraint `T: NAME & AnyType`
 of a parameter. Each is a name of the prelude, which an assignment may not
-change.
+change. They are also the traits a struct may declare: a conformance of
+none of them is Mojo's "use of unknown declaration", `unknownVariable`
+(`MojoGrimoire.Check.checkConformances`).
 :::
 
 :::readable MojoGrimoire.Check.preludeNonTraits
