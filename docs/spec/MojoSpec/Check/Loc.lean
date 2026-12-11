@@ -47,7 +47,8 @@ same rule. Passing an `Int` or `Bool` by `read` copies its value.
 *Definition: places that may change.* A function may change a place, by
 assigning to it or passing it `mut`, unless its variable is a `read` or
 `ref` parameter, or a reference that may not be changed; a `ref` binding
-to a place reached through $`p\,\hat{}` may change it, as Mojo allows. A
+to a place reached through $`p\,\hat{}` may change it, as Mojo allows,
+unless it goes through an element of a place so reached. A
 place passes on a reference that may be changed through, as far as Mojo
 knows, when it may be changed and is not reached through $`p\,\hat{}`,
 which Mojo borrows as a value that cannot be changed. A `ref` parameter,
