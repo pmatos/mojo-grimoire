@@ -176,7 +176,8 @@ source, from the declaration's list in its file of
 only the statements that its own Lean replaces. `--prune` drops every
 statement that is not current, among them statements the human approved
 for PRs that have not landed yet, so never run it while one is pending.
-The human ruled this on 2026-12-10.
+The human ruled this on 2026-12-10. A
+[Lean version bump](#lean-version-bumps) carries pending statements over.
 
 Widening a fragment is a statement change too, and takes the path of
 [widening a fragment](#widening-a-fragment).
@@ -272,8 +273,34 @@ up to three PRs, each queued by the human: one that makes
 `pinned_statements.lean` compile on both versions, if it does not; one
 that changes only the manifest, adding each statement as the new version
 gives it (made on the bump's branch with `--add`); then the bump, which
-drops the old statements, with `--prune` only when no other approved
-statement is pending.
+drops the old statements: with `--prune` only when no approved statement
+is pending, and by hand otherwise.
+
+An approved statement is pending while its Lean has not landed, such as
+the alias that a widening's second PR approves, before the switch lands.
+The bump carries it over: it keeps the approved text and recomputes the
+fingerprint under the new Lean, so the human is not asked again. The
+manifest does not mark which entries are pending and which are superseded
+but never pruned, so the bump's author judges each entry that is not
+current. For each pending entry:
+
+1. Build its statement in a throwaway copy of the bump's branch, which is
+   never pushed: write the declaration as the approved text says, delete
+   what no longer compiles, without adding a `sorry`, and run
+   `scripts/check-pinned-statements.sh --add NAME` there.
+2. The text must come out identical. If it does, the bump's manifest-only
+   PR adds the new fingerprint with the approved text, next to the old
+   entry, and its body lists every carried-over entry under `### Why`. If
+   the new Lean prints the statement differently, even slightly, the human
+   approves it again.
+3. If the statement cannot be built, for example because its Lean exists
+   only on an unmerged branch, keep the entry unchanged and never remove
+   it. Its own PR asks the human again when it lands.
+
+While any statement is pending, the bump drops these by hand: the
+statements that its own Lean replaces, the old entry of each carried-over
+statement and the superseded entries. The human ruled this on 2026-12-11
+(#1046).
 
 Rejected: CODEOWNERS on the statement files. The project has one
 maintainer, agent PRs are opened as `pmatos`, and GitHub refuses a review
