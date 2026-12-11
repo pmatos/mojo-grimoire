@@ -99,7 +99,7 @@ A block is inferred in order, each statement seeing the variables declared befor
 the variables of an inner block do not leave it.
 :::
 
-:::readable MojoGrimoire.Parse.inferFun MojoGrimoire.Parse.inferStruct MojoGrimoire.Parse.inferProgram MojoGrimoire.Parse.inferRaw MojoGrimoire.Parse.parse
+:::readable MojoGrimoire.Parse.FunDecl.inferStart MojoGrimoire.Parse.inferFun MojoGrimoire.Parse.inferStruct MojoGrimoire.Parse.inferProgram MojoGrimoire.Parse.inferRaw MojoGrimoire.Parse.parse
 *Definition: parsing a program.* Inference starts each function from its
 parameters, and each destructor from `self`. The values a function returns
 are expected to have its result type, unless it returns a reference: then
@@ -129,7 +129,9 @@ MojoGrimoire.Parse.inferStmt 7124879897202510988
 
 MojoGrimoire.Parse.inferBlock 16471971681146088750
 
-MojoGrimoire.Parse.inferFun 9686934498696669093
+MojoGrimoire.Parse.FunDecl.inferStart 440068452418593734
+
+MojoGrimoire.Parse.inferFun 4451792112692639633
 
 MojoGrimoire.Parse.inferStruct 3771644568523687882
 

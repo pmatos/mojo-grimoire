@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'shrink': value passed to 'new_length' cannot be converted from 'Bool' to 'Int'"
+}

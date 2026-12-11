@@ -1,0 +1,206 @@
+import MojoGrimoire.Parse.Infer
+import MojoGrimoire.Parse.Outside
+import MojoGrimoire.Parse.BuiltinNames
+
+/-!
+The constructs outside the subset that only the types of a program find,
+by the human's rulings of 2026-12-10:
+
+- a use of a member of the standard library's `List` whose types the
+  model does not have yet, called, read or assigned (#911), until each
+  type's own issue models it: the methods that take or give an
+  `Optional`, an iterator, a hasher, a writer, a pointer, an allocation or
+  a closure, or that raise, `index` among them; an explicit `__init__` or
+  `__deinit__`; and the private methods and fields that Mojo does not
+  hide, such as `_len` and `_realloc` (`unmodelledListMembers`). A name
+  that `List` lacks stays `unknownAttribute`, as the compiler reports it;
+- a call of a function that declares `raises`, made in a function that
+  does not (#938), until `raise` and `try` are modelled: the compiler
+  reports it as "cannot call function that may raise in a context that
+  cannot raise", whose class waits for them. The call may be one that an
+  operator, a subscript, a test, a call of a value, a construction or
+  `p += e` makes, as inference makes each of them a call of its method. No
+  function of the standard library that the model runs raises: `index`,
+  the one method of `List` that does, is outside the subset already.
+
+The walk follows the subset's (`MojoGrimoire.Parse.Stmt.blockOutside`),
+statement by statement in the order of the file, each before the
+statements it holds, and reports the line where the statement starts. It
+infers each statement as inference does, from the types of the variables
+declared before it (`MojoGrimoire.Parse.inferStmt`), and looks at what
+inference makes of it: the type of a member's receiver, and the method
+that an operator calls.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core
+
+/-- The members of the standard library's `List` that the pinned compiler
+has and whose types the model does not have yet (#911). The others that
+the model does not run, `extend`, `__add__`, `__iadd__`, `__mul__`,
+`__imul__`, `capacity` and `reserve`, take and give types it has, and
+stay unknown attributes until their own issues (#907, #908, #909). -/
+def unmodelledListMembers : List Name :=
+  ["index", "try_index", "__iter__", "__reversed__", "__hash__", "write_to", "write_repr_to",
+   "byte_length", "unsafe_ptr", "unsafe_take_allocation", "deinit_with", "__init__", "__deinit__",
+   "_len", "_storage", "_realloc", "_grow_amortized", "_unchecked_grow", "_storage_ptr",
+   "_unsafe_next_uninit_ptr", "_unsafe_assume_destroyed_and_deallocate", "_dangling_storage",
+   "_dealloc_storage", "_write_self_to", "_annotate_new", "_annotate_delete",
+   "_annotate_increase", "_annotate_shrink", "_PointerType", "_InteriorOrigin"]
+
+/-- The functions of the declarations `ds` that declare `raises`: the
+struct of a method, `none` for a free function, and the name. -/
+def raisingNames (ds : List Declared) : List (Option Name × Name) :=
+  ds.filterMap fun d => if d.raises then some (d.owner, d.decl.name) else none
+
+/-- What the typed walk of one body needs: the program as inference reads
+it, the functions that declare `raises`, whether the body's own function
+does, and the type it expects of a returned value and its `out` result
+(`FunDecl.inferStart`). -/
+structure TypedScope where
+  prog : Program
+  raising : List (Option Name × Name)
+  raises : Bool
+  result : Ty
+  out : Option Name
+
+/-- The call of the method `m` of the struct `s`, or of the function `m`
+when `s` is `none`, if it declares `raises` and the body does not. Each
+declaration of an overloaded name stands for all of them. -/
+def TypedScope.raisingOf (sc : TypedScope) (s : Option Name) (m : Name) : Option String :=
+  if !sc.raises && sc.raising.contains (s, baseName m) then
+    some (outsideRaisingCall (s.elim (baseName m) (s!"{·}.{baseName m}")))
+  else none
+
+/-- The raising call that a call of the callee `f` is, where the names of
+`env` are in scope: a method that the callee names, the initializer of a
+struct, which wins over a function of its name, or a function that no
+variable hides. -/
+def TypedScope.raisingCall (sc : TypedScope) (env : TyEnv) (f : Name) : Option String :=
+  match calleeMethod f with
+  | some (s, m, _) => sc.raisingOf (some s) m
+  | none =>
+    if (env.lookup f).isSome then none
+    else if (MojoGrimoire.Check.findStruct sc.prog f).isSome then sc.raisingOf (some f) "__init__"
+    else sc.raisingOf none f
+
+/-- The construct outside the subset that the member `m` of the place
+`p`, called or not, is: a member of a list whose types the model lacks
+(`unmodelledListMembers`), or a method that raises of a struct. -/
+def TypedScope.memberOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Name) (call : Bool) :
+    Option String :=
+  match env.placeTy sc.prog p with
+  | some (.list _) => if unmodelledListMembers.contains m then some (outsideListMember m) else none
+  | some (.struct s) => if call then sc.raisingOf (some s) m else none
+  | _ => none
+
+mutual
+/-- The first construct outside the subset in the inferred place `p`,
+where the names of `env` are in scope: a member of a list in
+`unmodelledListMembers`, or a subscript of a struct whose getter raises. -/
+def Place.typedOutside (sc : TypedScope) (env : TyEnv) : Place → Option String
+  | .var _ => none
+  | .field p f => Place.typedOutside sc env p <|> sc.memberOutside env p f false
+  | .index p i =>
+    Place.typedOutside sc env p <|> Expr.typedOutside sc env i <|>
+      match env.placeTy sc.prog p with
+      | some (.struct s) => sc.raisingOf (some s) "__getitem__"
+      | _ => none
+  | .transferred p => Place.typedOutside sc env p
+
+/-- The first construct outside the subset in the inferred expression `e`,
+in the order of its text. -/
+def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
+  | .int _ | .bool _ | .str _ => none
+  | .place p | .transfer p | .copy p => Place.typedOutside sc env p
+  | .call f args => sc.raisingCall env f <|> Expr.listTypedOutside sc env args
+  | .method p m args =>
+    Place.typedOutside sc env p <|> sc.memberOutside env p m true <|>
+      Expr.listTypedOutside sc env args
+  | .unary _ a => Expr.typedOutside sc env a
+  | .binary _ a b => Expr.typedOutside sc env a <|> Expr.typedOutside sc env b
+  | .list _ es | .listInit _ es => Expr.listTypedOutside sc env es
+  | .withDrops e _ _ _ | .temp _ e => Expr.typedOutside sc env e
+
+/-- The first construct outside the subset in the expressions `es`. -/
+def Expr.listTypedOutside (sc : TypedScope) (env : TyEnv) : List Expr → Option String
+  | [] => none
+  | e :: es => Expr.typedOutside sc env e <|> Expr.listTypedOutside sc env es
+end
+
+/-- The first construct outside the subset in the inferred statement `st`,
+but in the blocks it holds. -/
+def Stmt.ownTypedOutside (sc : TypedScope) (env : TyEnv) : Stmt → Option String
+  | .decl _ _ init | .ret init => init.bind (Expr.typedOutside sc env)
+  | .refDecl _ e | .expr e | .discard e => Expr.typedOutside sc env e
+  | .assign p e => Place.typedOutside sc env p <|> Expr.typedOutside sc env e
+  | .print args => Expr.listTypedOutside sc env args
+  | .ifElse c _ _ | .whileLoop c _ => Expr.typedOutside sc env c
+  | .pass | .drop _ | .dropIfPresent _ => none
+
+/-- Fails with the construct `found`, if any, of the statement whose index
+is `k`. -/
+def foundTyped (k : Nat) : Option String → Except (Nat × String) Unit
+  | some m => throw (k, m)
+  | none => pure ()
+
+mutual
+/-- Walks the statement `st`, whose index is `k`, where the names of `env`
+are in scope, as `Stmt.outside` does: fails with the index of the
+statement that holds the first construct outside the subset that the
+types find, and the construct, or gives the index after `st` and those it
+holds, and the types in scope after it. The condition of an `if` or a
+loop is inferred as a condition (`inferCond`), and its blocks statement
+by statement. -/
+def Stmt.typedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
+    Stmt → Except (Nat × String) (Nat × TyEnv)
+  | .ifElse c a b => do
+    foundTyped k (Expr.typedOutside sc env (inferCond sc.prog env c))
+    let k' ← Stmt.blockTypedOutside sc env (k + 1) a
+    pure (← Stmt.blockTypedOutside sc env k' b, env)
+  | .whileLoop c body => do
+    foundTyped k (Expr.typedOutside sc env (inferCond sc.prog env c))
+    pure (← Stmt.blockTypedOutside sc env (k + 1) body, env)
+  | st => do
+    let (st', env') := inferStmt sc.prog sc.result sc.out env st
+    foundTyped k (Stmt.ownTypedOutside sc env st')
+    pure (k + 1, env')
+
+/-- Walks the statements `b` of a block, from the index `k`, as
+`Stmt.typedOutside` does, and gives the index after them. -/
+def Stmt.blockTypedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
+    List Stmt → Except (Nat × String) Nat
+  | [] => pure k
+  | st :: rest => do
+    let (k', env') ← Stmt.typedOutside sc env k st
+    Stmt.blockTypedOutside sc env' k' rest
+end
+
+/-- The first construct outside the subset that the types find in the body
+of the function `d`, as declared in the program `raw`, which inference
+reads as `prog`, at the line where its statement starts: `lines` gives
+the line of each statement of the body, in the order of the walk. The
+body is read as inference reads it, with its builtin type names bound,
+the types that a variable hides marked, and `Self` resolved. -/
+def Declared.typedOutside (raw prog : Program) (raising : List (Option Name × Name)) (d : Declared)
+    (lines : List Nat) : Option Outside :=
+  let fd := FunDecl.markHidden (FunDecl.bindBuiltin raw d.decl)
+  let fd := d.owner.elim fd (FunDecl.withSelf · fd)
+  let (result, out, env) := FunDecl.inferStart fd
+  match Stmt.blockTypedOutside ⟨prog, raising, d.raises, result, out⟩ env 0 fd.body with
+  | .error (k, m) => some ⟨lines.getD k 0, m⟩
+  | .ok _ => none
+
+/-- The first construct outside the subset that the types find in the
+program `raw`, as parsed, whose declarations are `declared`, in the order
+of its file: `bodies` gives each function, method, initializer and
+destructor in that order, as declared, with the lines of its
+statements. -/
+def typedOutsideSubset (raw : Program) (declared : List Declared)
+    (bodies : List (Declared × List Nat)) : Option Outside :=
+  let prog := renameOverloads (resolveSelf (markHidden raw))
+  let raising := raisingNames declared
+  bodies.findSome? fun (d, lines) => d.typedOutside raw prog raising lines
+
+end MojoGrimoire.Parse

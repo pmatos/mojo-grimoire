@@ -152,7 +152,7 @@ def dropAll (prog : Program) (fuel : Nat) (env : Env) (ps : List Place) : EvalM 
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <| ps.forM fun p => do destroyRef (← placeRef prog n env p) (destroy prog n)
 
-/-- The operand `e`: a place, returned reference or literal is located; a late subscript has its arguments evaluated and its getter called when read; the rest is evaluated. -/
+/-- The operand `e`: a place, returned reference or literal is located; a late subscript's getter is called when read; the rest is evaluated. -/
 def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Operand :=
   match fuel with
   | 0 => fail .outOfFuel
@@ -199,7 +199,7 @@ def loadGetter (prog : Program) (fuel : Nat) (env : Env) (fd : FunDecl) (args : 
     dropAll prog n env post
     pure r
 
-/-- The arguments of a call read, late subscripts first (`loadFirst`). -/
+/-- The arguments of a call read, late subscripts first. -/
 def loadArgs (prog : Program) (fuel : Nat) (env : Env) (ps : List Pending) :
     EvalM (List Arg) :=
   match fuel with
@@ -257,7 +257,7 @@ def callFun (prog : Program) (fuel : Nat) (fd : FunDecl) (args : List Arg)
     fin r args
     pure r.narrow
 
-/-- Evaluates a call, construction or method call, releasing its temporaries and made values (`madeBy`, #199). -/
+/-- Evaluates a call, construction or method call, releasing its temporaries and made values (#199). -/
 def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early post : List Place)
     (discard : Bool) : EvalM Result :=
   match fuel with
@@ -314,10 +314,11 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
       else
       match ← readRef r (elements := false) with
       | .list _ => do
-        let vs ← listArgs (placeRef prog n env) (evalExpr prog n env) m args
+        let (vs, ts) ← listArgs (placeRef prog n env) (evalExpr prog n env) (evalResult prog n env) m args
         dropAll prog n env pre
         let res ← listMethodRun (destroy prog n) r m vs
         fin 0 [] (pure res.owned) []
+        ts.forM (destroy prog n)
         pure res
       | .struct s _ => do
         let some fd := (findStruct prog s).bind (findMethod · m) | stuck s!"unknown method {m}"

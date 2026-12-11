@@ -72,6 +72,76 @@ recommended; the human chose to model them now.
   an argument of the wrong type, and only then a receiver or an argument
   that is not initialized.
 
+- `swap_elements(i, j)`, `shrink(n)`, `resize(n, value)`,
+  `unsafe_get(i)` and `unsafe_set(i, value)` (#910). In range they follow
+  the pin. `swap_elements` takes its list `mut` and two `read` `Int`s,
+  swaps the two elements, and gives `None`; `swap_elements(i, i)` keeps
+  the list. `shrink` takes its list `mut` and an `Int`, keeps the first
+  `n` elements and destroys the others, the first first, before the call
+  returns; a length beyond the list's aborts at every level ("You are
+  calling List.shrink with a new_size bigger than the current size"), a
+  run-time failure. `resize` takes its list `mut`, an `Int` and an
+  element `read`, which it copies: to a shorter length it destroys the
+  elements past it, the first first, and to a longer one it appends
+  copies of the element; a transfer `e^` passed as the element borrows
+  `e`, and an element that the argument makes, such as `S(9)`, is
+  destroyed once the call is done, after the elements. It has several overloads, so a wrong number of arguments, `resize(5)`
+  included, an argument of the wrong type, a list that may not change, and
+  elements that cannot be copied (`Movable` alone) are `noMatchingMethod`;
+  its keyword form, `resize(unsafe_uninit_length=n)`, is a syntax error
+  until keyword arguments come (#352). `unsafe_get` takes its list `read`
+  and an `Int`, and gives a reference to the element: inference makes it
+  the subscript `xs[i]`, as for `__getitem__`, so a `ref` bound to it, a
+  `mut` argument and an implicit copy behave as they do for `xs[i]`, but
+  where its index is a constant below zero or a list literal, which the
+  subscript would reject (`negativeIndex`, `noMatchingMethod`) and the
+  compiler takes for `unsafe_get`: those stay a call, which gives a copy
+  of the element (`MojoGrimoire.Parse.listSubscript`). `unsafe_set` takes
+  its list `mut`, an `Int` and an element `var`, puts the element at the
+  index and destroys the one it replaces before the call returns. The
+  methods of one signature report a misfit as the others do, below.
+
+  Out of range, the compiler's default build checks none of them but
+  `shrink` beyond the length: `swap_elements(0, -1)` prints what memory
+  holds, `shrink(-1)` and `resize(-1, 0)` leave a length of -1, and
+  `unsafe_get` and `unsafe_set` read and write past the list. The human
+  ruled on 2026-12-10 (#910) that the model fails at run time wherever an
+  index or a length is out of range, as a checked build (`-D ASSERT=all`)
+  does for `swap_elements` ("The indices provided to swap_elements must
+  be within the range [0, len(List))"); `indexOutOfBounds`, as for the
+  other methods. Those programs stay out of the suite, which cannot
+  compare undefined behaviour. Rejected: exit 3 when a run reaches such a
+  call, which has no precedent, and leaving the five methods
+  `unknownAttribute`.
+
+## Outside the subset
+
+The human ruled on 2026-12-10 (#911) that a use of a member of `List`
+whose types the model does not have yet is outside the subset (exit 3),
+until each type's own issue models it, so that the model makes no class
+claim where the compiler accepts the program; those programs stay out of
+the suite. Rejected: reporting them `unknownAttribute` until each type
+arrives. The members are `index` (which raises), `try_index` (an
+`Optional`), `__iter__` and `__reversed__` (iterators), `__hash__`,
+`write_to`, `write_repr_to`, `byte_length`, `unsafe_ptr`,
+`unsafe_take_allocation`, `deinit_with` (a closure), an explicit
+`__init__` or `__deinit__`, and the private methods, fields and
+parameters that Mojo does not hide: `_len`, `_storage`, `_realloc`,
+`_grow_amortized`, `_unchecked_grow`, `_storage_ptr`,
+`_unsafe_next_uninit_ptr`, `_unsafe_assume_destroyed_and_deallocate`,
+`_dangling_storage`, `_dealloc_storage`, `_write_self_to`, the four
+`_annotate_*` methods, `_PointerType` and `_InteriorOrigin`
+(`MojoGrimoire.Parse.unmodelledListMembers`), each probed on the pin. A
+use is a call, a read, an assignment or a method named without a call,
+on a receiver that inference types as a list
+(`MojoGrimoire.Parse.typedOutsideSubset`). A name that `List` lacks, such
+as `xs.appendd(1)` or `xs._foo`, stays `unknownAttribute`, as the pin
+reports it. A slice, `xs[0:2]`, and a keyword argument are syntax errors
+until their own issues (#352). The public parameters of `List`, `T`,
+`IteratorType`, `IteratorOwnedType` and the `__*_is_trivial` flags, are
+no methods, and stay `unknownAttribute` (#977). What remains of each
+type is #975.
+
 ## Not yet modelled
 
 The compiler's other methods on a list stay `unknownAttribute`, where the
@@ -83,16 +153,6 @@ compiler accepts them, until the sub-issues of #427 cover them:
   operators `+`, `+=`, `*` and `*=` of #188.
 - `capacity()` and `reserve(n)`, which need the capacity of a list and
   the stdlib's growth policy (#909).
-- `swap_elements`, `shrink`, `resize`, `unsafe_get` and `unsafe_set`,
-  which do not check their indices or sizes in the default build: what
-  they do out of range waits for a ruling (#910).
-- The methods whose types the model lacks: `index` (which raises),
-  `try_index` (an `Optional`), `__iter__`, `__reversed__`, `__hash__`,
-  `write_to`, `write_repr_to`, `byte_length`, `unsafe_ptr`,
-  `unsafe_take_allocation`, `__getitem__` of a slice, the keyword form of
-  `resize`, an explicit `__init__` or `__deinit__`, and the private
-  methods and fields such as `_len`. Whether they exit 3 until their types
-  come waits for a ruling (#911).
-- `xs.__getitem__(i)` as an assigned place, changed in place, transferred
+- `xs.__getitem__(i)` and `xs.unsafe_get(i)` as an assigned place, changed in place, transferred
   or before a field or a method (#913, #206). The methods of an `Array`
   are #912.

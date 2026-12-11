@@ -105,7 +105,11 @@ theorem method_valid (p : Program) (ok : checkProgram p = .ok ()) (t : Ty) (name
             exact signature_types p fd (accepted_method ok _ (List.mem_of_find?_eq_some st) _ (List.mem_of_find?_eq_some me)) a (List.mem_of_mem_tail mem)
   | list u =>
     cases hit : listMethod u name arity with
-    | some sg => simp only [methodSig,hit] at found; cases found; rw [listMethod_origin _ _ _ _ hit] at ret; cases ret
+    | some sg =>
+      simp only [methodSig,hit] at found
+      split at found
+      · cases found
+      · cases found; rw [listMethod_origin _ _ _ _ hit] at ret; cases ret
     | none =>
       simp only [methodSig,hit] at found
       split at found

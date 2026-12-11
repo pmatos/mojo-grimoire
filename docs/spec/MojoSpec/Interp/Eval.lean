@@ -164,7 +164,7 @@ uses the same loading order and fills its hidden slot then. A literal
   names and gives it back, failing with $`\mathsf{indexOutOfBounds}` when
   $`i` is negative or past the last element, the other methods of a list
   run as the section on the methods of a list says, destroying what
-  `clear` takes out, and
+  they take out, and then the temporaries that `resize` reads, and
   `len` gives the length of a list or an array, 1 for an $`\mathsf{Int}`, and destroys its argument
   when that is neither a place nor a reference that a call returns. A
   method gets its receiver by reference, or a copy for a `var self` and,
@@ -237,7 +237,7 @@ MojoGrimoire.Interp.evalArgs 10438229567742509683
 
 MojoGrimoire.Interp.callFun 12665040619795759761
 
-MojoGrimoire.Interp.evalCall 9436797416247726761
+MojoGrimoire.Interp.evalCall 11992491995248205630
 
 MojoGrimoire.Interp.invertStruct 6960215752154014351
 

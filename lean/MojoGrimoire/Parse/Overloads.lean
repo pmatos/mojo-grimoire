@@ -121,7 +121,7 @@ def supportedOverloads (prog : Program) (owner : Option Name) (ds : List FunDecl
   | [] => false
   | d :: _ =>
     resolvedName owner d.name &&
-      overloads prog ⟨owner, 0, d⟩ (ds.map fun fd => ⟨owner, 0, fd⟩)
+      overloads prog ⟨owner, 0, d, false⟩ (ds.map fun fd => ⟨owner, 0, fd, false⟩)
 
 /-- A supported overload set: its scope and the name the program wrote,
 under which its declarations stand as `overloadName` names them. -/
@@ -284,10 +284,20 @@ def ambiguousOverloads (prog : Program) : List Name :=
 /-- The subscript `p[i]` that a call `p.__getitem__(i)` of a list's getter
 with one argument is, inferred as `r`: the standard library's subscript of
 a list is that call, so it is checked and run as the subscript (#427). A
-call of the getter with any other number of arguments, and any other
-call, stays as it is. -/
-def listSubscript : Option Ty → Expr × Option Ty → Expr × Option Ty
+call `p.unsafe_get(i)` is that subscript too, a reference to the element,
+when its index is an `Int` that is not a constant below zero and no
+literal: the subscript would reject those as the compiler does
+(`negativeIndex`, `noMatchingMethod`), where the compiler takes them
+for `unsafe_get`, whose one signature takes an `Int` and which checks no
+index (#910). A call of either with any other number of arguments, and
+any other call, stays as it is. -/
+def listSubscript (prog : Program) (env : TyEnv) : Option Ty → Expr × Option Ty → Expr × Option Ty
   | some (.list _), (.method p "__getitem__" [i], t) => (.place (.index p i), t)
+  | some (.list _), (.method p "unsafe_get" [i], t) =>
+    if env.leafTy prog i == some .int && !(i matches .list ..) &&
+        ((MojoGrimoire.Check.constInt i).map wrap).all (0 ≤ ·) then
+      (.place (.index p i), t)
+    else (.method p "unsafe_get" [i], t)
   | _, r => r
 
 end MojoGrimoire.Parse

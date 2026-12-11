@@ -17,23 +17,26 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core
 
 /-- A function as declared: the struct whose member it is, if any, the line
-of its `def` and the function. A second `__init__` or `__deinit__` of a
-struct replaces the first in the program, but each keeps its declaration
-here, for the check of overloads (`MojoGrimoire.Parse.Subset`). -/
+of its `def`, the function, and whether it declares `raises`, which the
+program of the core calculus does not record. A second `__init__` or
+`__deinit__` of a struct replaces the first in the program, but each keeps
+its declaration here, for the check of overloads and of the calls that may
+raise (`MojoGrimoire.Parse.Subset`). -/
 structure Declared where
   owner : Option Name
   line : Nat
   decl : FunDecl
+  raises : Bool
 
 /-- The parser's state: the tokens left to read; the lines where the
 statements of the function being read start, last first; each function
-read so far, with those lines in order, last first; and each function
-declared so far, last first. The check of the constructs outside the
-subset reports a line from them (`MojoGrimoire.Parse.Subset`). -/
+read so far, as declared, with those lines in order, last first; and each
+function declared so far, last first. The check of the constructs outside
+the subset reports a line from them (`MojoGrimoire.Parse.Subset`). -/
 structure PState where
   toks : List Token
   lines : List Nat
-  bodies : List (FunDecl × List Nat)
+  bodies : List (Declared × List Nat)
   declared : List Declared := []
 
 /-- The parser's monad: its state, and failure with a syntax error. -/

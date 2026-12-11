@@ -1,6 +1,7 @@
 import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Check.Errors
+import MojoSpec.Check.MethodSignature
 import MojoSpec.Check.Env
 import MojoSpec.Check.Cycles
 import MojoSpec.Check.PreludeNames
@@ -70,6 +71,8 @@ error; when a program has several errors, the rules below say which one it
 reports.
 
 {includeReadable "." MojoGrimoire.Check.Errors "Errors" MojoSpec.Check.Errors (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.MethodSignature "Signatures and the methods of a list" MojoSpec.Check.MethodSignature (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Env "The program's tables" MojoSpec.Check.Env (level := 1)}
 

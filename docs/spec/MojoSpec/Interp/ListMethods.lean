@@ -28,11 +28,20 @@ hold the same value, and two arrays or two lists when they have the
 same length and equal elements in order.
 :::
 
-:::readable MojoGrimoire.Interp.listArgs
-*Definition: the arguments of a list method.* The element that `count`
-and `__contains__` take `read` is read as the argument of a comparison
-method called by name: $`p\hat{}` borrows $`p`, which keeps its value.
-The arguments of the other methods are evaluated in order.
+:::readable MojoGrimoire.Interp.resizeArg MojoGrimoire.Interp.listArgs
+*Definition: the arguments of a list method.* The element that `count`,
+`__contains__` and `resize` take `read` is read as the argument of a
+comparison method called by name: $`p\hat{}` borrows $`p`, which keeps
+its value. The arguments of the other methods are evaluated in order.
+A struct or a list that an argument of `resize` makes, neither a place
+nor a returned reference, is a temporary, destroyed once the call is
+done.
+:::
+
+:::readable MojoGrimoire.Interp.newLength
+*Definition: a new length.* The length that `shrink` or `resize` gives a
+list stops the program with an index out of bounds when it is negative,
+and, for `shrink`, when it is beyond the length of the list.
 :::
 
 :::readable MojoGrimoire.Interp.listMethodRun
@@ -44,14 +53,25 @@ first. `reverse()` reverses the order of the elements. `__len__()` gives
 the number of elements, and `__bool__()` whether there is one.
 `count(v)` gives the number of elements equal to $`v`, and
 `__contains__(v)` whether there is one, comparing the elements in order
-and stopping at the first that is equal. Any other method runs as for
+and stopping at the first that is equal. `swap_elements(i, j)` swaps the
+elements at $`i` and $`j`. `shrink(n)` keeps the first $`n` elements and
+destroys the others, the first first. `resize(n, v)` does so too when
+$`n` is at most the length, and otherwise appends copies of $`v` until
+the list has $`n` elements. `unsafe_get(i)` gives the element at $`i`,
+and `unsafe_set(i, v)` puts $`v` there and destroys the element it
+replaces. An index out of the list, or a length out of range, stops the
+program with an index out of bounds. Any other method runs as for
 `append` and `pop`.
 :::
 
 ```pins
 MojoGrimoire.Interp.elementsEqual 17314699365805996460
 
-MojoGrimoire.Interp.listMethodRun 5495896368455644169
+MojoGrimoire.Interp.listMethodRun 11512925531343514738
 
-MojoGrimoire.Interp.listArgs 10364222848750620296
+MojoGrimoire.Interp.listArgs 9748995452969114167
+
+MojoGrimoire.Interp.newLength 8353490624480000493
+
+MojoGrimoire.Interp.resizeArg 6171337456484092104
 ```

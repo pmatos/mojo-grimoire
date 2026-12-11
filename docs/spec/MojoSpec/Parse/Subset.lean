@@ -21,7 +21,7 @@ The constructs outside the subset of Mojo that this specification covers.
 This specification says nothing of a program outside the subset: it
 neither accepts nor rejects it, since Mojo may accept it. Every exclusion
 is temporary, since the goal is a specification of the whole of Mojo.
-Six constructs are outside the subset today:
+Eight constructs are outside the subset today:
 
 - a string literal anywhere but as an argument of a call of the standard
   library's `print`, a statement or a value, also written
@@ -39,7 +39,14 @@ Six constructs are outside the subset today:
   subscript, a test, a call of a value, a construction or a copy, and of a
   name that a call names ambiguously;
 - a `List[…]` or an `Array[…]` whose name a struct of the program takes,
-  since the struct takes no type arguments.
+  since the struct takes no type arguments;
+- a use of a member of `List` whose types this specification does not
+  define yet, such as `index`, `try_index` or `_len`;
+- a call of a function that declares `raises` in a function that does
+  not, until raising is specified.
+
+The last two need the types of the program, and are the section "Members
+and calls that the types find".
 
 Which repeated declarations Mojo takes as overloads, and which of them the
 subset keeps, is the section "Overloads the subset keeps". A repeated
@@ -51,7 +58,8 @@ names in scope: a variable, a parameter, a struct or a function named
 `print` makes a `print` call a call of it, whose string arguments are
 outside the subset, and one named `range` hides the standard library's
 `range`. A destructor's body has `self` alone in scope. Telling
-needs no types, but for an overload that a call names ambiguously, so it
+needs no types, but for an overload that a call names ambiguously and the
+last two constructs, so it
 applies to the program as written, before inference, which rewrites `p += e` and a `print` statement that is a call
 into other forms. Docstrings are no string literals of the program.
 
@@ -132,8 +140,9 @@ initializers and destructors are walked in the order of the file, each
 with its parameters in scope, and the first construct is reported at the
 line recorded for its statement. `parseSubset` reads a file, fails with
 its syntax error or the first construct outside the subset, a type
-argument, an overload or one in a body, whichever comes first in the file,
-the type argument and then the overload on a tie, and otherwise gives the
+argument, an overload, one in a body or one that the types find in a body
+(`typedOutsideSubset`), whichever comes first in the file, in that order
+on a tie, and otherwise gives the
 program that `parse` gives. The construct is reported as
 `outside the subset: line N: MESSAGE`.
 :::
@@ -169,7 +178,7 @@ MojoGrimoire.Parse.overloadOutside 6462986082105496250
 
 MojoGrimoire.Parse.FunDecl.outside 84632644658999873
 
-MojoGrimoire.Parse.outsideSubset 9870871517366746047
+MojoGrimoire.Parse.outsideSubset 2358125930327192731
 
-MojoGrimoire.Parse.parseSubset 11735318370554053964
+MojoGrimoire.Parse.parseSubset 10654269918683853890
 ```

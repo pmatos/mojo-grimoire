@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.Errors
+import MojoGrimoire.Check.MethodSignature
 import MojoGrimoire.Check.PreludeNames
 
 /-!
@@ -99,75 +99,6 @@ def repeatsFieldwise (sd : StructDecl) (fd : FunDecl) : Bool :=
 initializers repeats the synthesized one (`repeatsFieldwise`). -/
 def repeatedFieldwise (sd : StructDecl) : Bool :=
   sd.fieldwiseInit && (sd.replacedInits ++ sd.init.toList).any (repeatsFieldwise sd)
-/-- What a call needs to know of what it calls, Mojo's signature: the
-parameter that takes the receiver of a method, `none` for a function or a
-construction; the other parameters; the result; and, for a result that is a
-reference, the parameters it points into, Mojo's `ref [a, b]`. `generic`
-holds when the result has a generic type, an element of a list: Mojo builds
-it in place whatever type it stands for. -/
-structure Signature where
-  self : Option Param
-  params : List Param
-  result : Ty
-  origin : Option (List Name)
-  generic : Bool
-
-/-- The parameters of a signature, its receiver's first. -/
-def Signature.allParams (sig : Signature) : List Param :=
-  sig.self.toList ++ sig.params
-
-/-- The signature of the function `fd`, or of the method `fd` with its
-first parameter as the receiver. An `out` parameter that is the result
-(`FunDecl.resultOut`) is not one that a caller passes, and its type is the
-call's result. -/
-def funSig (fd : FunDecl) (method : Bool) : Signature :=
-  let ps := if method then fd.params.tail else fd.params
-  let self := if method then fd.params.head? else none
-  match fd.resultOut with
-  | some out => ⟨self, ps.filter (·.conv != .out), out.ty, none, false⟩
-  | none => ⟨self, ps, fd.result, fd.origin, false⟩
-
-/-- Whether the element type `u` is one that the model's comparison of two
-sequences covers: `Int`, `Bool`, `None`, whose comparison the checker
-rejects as a violated constraint, or an array or a list of such. An
-element type that holds a struct waits for its conformances (#194). -/
-def seqElem : Ty → Bool
-  | .int | .bool | .noneType => true
-  | .list u | .array u _ => seqElem u
-  | _ => false
-
-/-- The signature of the method `m` of a list of elements of type `t` when
-it is called with `n` arguments. `append` takes an element and gives
-nothing. `pop` gives an element, and has two overloads: `pop()` takes
-nothing, and `pop(i)` takes an `Int`, which the overload for any number of
-arguments other than zero also takes. `insert` takes an `Int` and an
-element, and `clear` and `reverse` nothing; these change the list, and so
-take their `self` `mut`. `__len__` gives an `Int` and `__bool__` a `Bool`,
-and `count` and `__contains__` take an element `read` and give an `Int`
-and a `Bool`; these take their `self` `read`. `count` and `__contains__`
-need elements that the model compares (`seqElem`): the conformance to
-`Equatable` that a struct element needs is not modelled yet (#194).
-`__getitem__` takes an `Int` and has several overloads; inference makes
-a call of it with one argument a subscript of the list
-(`MojoGrimoire.Parse.listSubscript`), so the checker meets only its
-misfits. -/
-def listMethod (t : Ty) (m : Name) (n : Nat) : Option Signature :=
-  let self : Param := ⟨.mutable, "self", .list t⟩
-  let read : Param := ⟨.read, "self", .list t⟩
-  match m, n with
-  | "append", _ => some ⟨some self, [⟨.owned, "value", t⟩], .noneType, none, false⟩
-  | "pop", 0 => some ⟨some self, [], t, none, true⟩
-  | "pop", _ => some ⟨some self, [⟨.read, "i", .int⟩], t, none, true⟩
-  | "insert", _ => some ⟨some self, [⟨.read, "i", .int⟩, ⟨.owned, "value", t⟩], .noneType, none, false⟩
-  | "clear", _ => some ⟨some self, [], .noneType, none, false⟩
-  | "reverse", _ => some ⟨some self, [], .noneType, none, false⟩
-  | "__len__", _ => some ⟨some read, [], .int, none, false⟩
-  | "__bool__", _ => some ⟨some read, [], .bool, none, false⟩
-  | "count", _ => if seqElem t then some ⟨some read, [⟨.read, "value", t⟩], .int, none, false⟩ else none
-  | "__contains__", _ =>
-    if seqElem t then some ⟨some read, [⟨.read, "value", t⟩], .bool, none, false⟩ else none
-  | "__getitem__", _ => some ⟨some read, [⟨.read, "idx", .int⟩], t, none, true⟩
-  | _, _ => none
 
 /-- The name of the type `t`, as Mojo writes it without its parameters. -/
 def typeName : Ty → Name
@@ -272,15 +203,18 @@ parameter takes the receiver. Every type that can be copied has `copy`
 (`copySig`), a list and an array whatever their elements, and a struct
 unless it declares a method or a field of that name; a struct that cannot
 be copied has no `copy`, which the compiler reports as `notCopyable`
-(#410). The other methods that a type lacks, and `copy` on `None`, are
-unknown attributes, named with the type's name. -/
+(#410). `resize` of a list whose elements cannot be copied is
+`noMatchingMethod`: each of its overloads that takes an element needs
+`Copyable` (#910). The other methods that a type lacks, and `copy` on
+`None`, are unknown attributes, named with the type's name. -/
 def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError Signature :=
   let noMethod : Except CheckError Signature :=
     if m == "copy" && t matches .list _ | .array .. | .int | .bool then pure (copySig t)
     else throw (.unknownAttribute (typeName t) m)
   match t with
   | .list u => match listMethod u m n with
-    | some sig => pure sig
+    | some sig =>
+      if m == "resize" && copyingOf prog u == .none then throw (.noMatchingMethod m) else pure sig
     | none => if seqMethod t m then pure (seqMethodSig t) else noMethod
   | .array .. => if seqMethod t m then pure (seqMethodSig t) else noMethod
   | .struct s => do

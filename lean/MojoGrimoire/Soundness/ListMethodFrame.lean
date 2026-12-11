@@ -15,11 +15,13 @@ theorem listMethodRun_plain (drop : Value → EvalM Unit) (r : Ref) {name : Name
   unfold listMethodRun
   rcases plain with rfl | rfl <;> split <;> simp_all
 
-/-- `append` and `pop` evaluate their arguments: only the elements that
-`count` and `__contains__` take `read` are read another way. -/
-theorem listArgs_plain (locate : Place → EvalM Ref) (eval : Expr → EvalM Value) {name : Name}
+/-- `append` and `pop` evaluate their arguments, and leave no temporary
+to destroy: only the elements that `count`, `__contains__` and `resize`
+take `read` are read another way. -/
+theorem listArgs_plain (locate : Place → EvalM Ref) (eval : Expr → EvalM Value)
+    (result : Expr → EvalM Result) {name : Name}
     (args : List Expr) (plain : name = "append" ∨ name = "pop") :
-    listArgs locate eval name args = args.mapM eval := by
+    listArgs locate eval result name args = (·, []) <$> args.mapM eval := by
   unfold listArgs
   rcases plain with rfl | rfl <;> rfl
 
@@ -48,7 +50,7 @@ theorem evalListMethod {prog : Program} {env : Env} {m : Machine} {x name : Name
     apply (readVariableRef lookup prog n m).bindExec
     rw [root]
     apply (readListRoot slot).bindExec
-    rw [listArgs_plain _ _ _ plain]
+    rw [listArgs_plain _ _ _ _ plain, bind_map_left]
     apply (arg n (Nat.lt_succ_self n)).bind
     rintro vs s0 ⟨hv, grown⟩
     apply (dropEmptyRead prog n env s0).bindExec
@@ -57,13 +59,13 @@ theorem evalListMethod {prog : Program} {env : Env} {m : Machine} {x name : Name
     rintro r s1 ⟨returns, stored⟩
     obtain ⟨w, rfl, typed⟩ := returns
     have made : madeBy 0 [] [] = [] := rfl
-    simp only [made, dropMade, Result.owned]
+    simp only [made, dropMade, Result.owned, bind_pure_unit]
     apply (dropEmptyRead prog n env s1).bindExec
     cases discard
     · simp only [Bool.false_eq_true, ite_false, Bool.false_and, pure_bind]
       apply (dropEmptyRead prog n env s1).bindExec
       exact Executes.pure ⟨⟨w, rfl, typed⟩, stored⟩
-    · simp only [ite_true, bind_assoc, pure_bind, Bool.true_and]
+    · simp only [ite_true, pure_bind, Bool.true_and]
       have safe := destroy_returned (r := .value w) (t := t) ⟨w, rfl, typed⟩ prog n s1
       refine safe.bind fun _ s2 same => ?_
       apply (dropEmptyRead prog n env s2).bindExec

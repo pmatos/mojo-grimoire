@@ -34,3 +34,16 @@ def main():
   beside the initializer it synthesizes: the `__init__` the program
   declares stands alone, so a construction that only the synthesized
   one fits is rejected, where the compiler runs it.
+- A use of a member of `List` whose types the specification does not
+  define yet, such as `xs.index(2)`, `xs.try_index(2)`, `xs.__iter__()`,
+  `xs.write_to(w)`, `xs.unsafe_ptr()`, an explicit `xs.__init__()`, or a
+  private member such as `xs._len` or `xs._realloc(10)`
+  ([#975](https://github.com/pmatos/mojo-grimoire/issues/975)). A slice,
+  `xs[0:2]`, and a keyword argument are syntax errors
+  ([#352](https://github.com/pmatos/mojo-grimoire/issues/352)).
+- A call of a function that declares `raises` in a function that does not,
+  such as `print(boom(1))` in a `def main()`, which Mojo rejects as
+  "cannot call function that may raise in a context that cannot raise",
+  also when the call is one that an operator, a subscript, a test or a
+  construction makes
+  ([#974](https://github.com/pmatos/mojo-grimoire/issues/974)).
