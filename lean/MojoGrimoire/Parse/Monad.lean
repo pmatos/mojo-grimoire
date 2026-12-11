@@ -32,9 +32,7 @@ declared so far, last first. The check of the constructs outside the
 subset reports a line from them (`MojoGrimoire.Parse.Subset`). It also
 holds the indentation of the block being read, `block`; the context of a
 `;` that starts a line, `ctx`, the indentation of the innermost `if`,
-`def` or `struct` around it, past which the `;` must stand (#906); and
-whether the block about to be read is a function's body, whose first
-string literal alone on its line is its docstring, `doc`. -/
+`def` or `struct` around it, past which the `;` must stand (#906). -/
 structure PState where
   toks : List Token
   lines : List Nat
@@ -42,7 +40,6 @@ structure PState where
   declared : List Declared := []
   block : Nat := 0
   ctx : Nat := 0
-  doc : Bool := false
 
 /-- The parser's monad: its state, and failure with a syntax error. -/
 abbrev P := StateT PState (Except SyntaxError)
@@ -74,13 +71,6 @@ def withCtx {α : Type} (p : P α) : P α := do
   let r ← p
   modify fun s => { s with ctx := old }
   pure r
-
-/-- Says whether the block about to be read is a function's body, and
-clears it, so that the blocks inside are not. -/
-def takeDoc : P Bool := do
-  let d := (← get).doc
-  modify fun s => { s with doc := false }
-  pure d
 
 /-- The line of the next token. -/
 def curLine : P Nat := do pure ((← get).toks.head?.map (·.line) |>.getD 0)

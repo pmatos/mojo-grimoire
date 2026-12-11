@@ -57,22 +57,23 @@ def isNameStart := Core.Name.isStart
 def isNameChar := Core.Name.isContinue
 
 /-- The tokens of the characters `cs` of one line, given the bracket depth
-before them, with the bracket depth after them, or `none` when a `"""`
-string is still open at their end. A `"""` string may hold line breaks:
-the tokens after it are on the line where it closes. Each step reads at
-least one character, so `fuel`, the number of characters, is enough. -/
+before them, with the bracket depth after them, or, when a `"""` string
+is still open at their end, the line where it opens. A `"""` string may
+hold line breaks: the tokens after it are on the line where it closes.
+Each step reads at least one character, so `fuel`, the number of
+characters, is enough. -/
 def lexChars (line : Nat) : Nat → List Char → Nat →
-    Except SyntaxError (Option (List Token × Nat))
-  | _, [], depth => pure (some ([], depth))
+    Except SyntaxError (Sum Nat (List Token × Nat))
+  | _, [], depth => pure (.inr ([], depth))
   | 0, _ :: _, _ => throw ⟨line, "a line too long to read"⟩
   | fuel + 1, c :: cs, depth =>
     let nextAt (line' : Nat) (t : Tok) (rest : List Char) (depth' : Nat) := do
       match ← lexChars line' fuel rest depth' with
-      | some (toks, d) => pure (some (⟨t, line⟩ :: toks, d))
-      | none => pure none
+      | .inr (toks, d) => pure (.inr (⟨t, line⟩ :: toks, d))
+      | .inl l => pure (.inl l)
     let next := nextAt line
     if c == ' ' || c == '\t' || c == '\r' then lexChars line fuel cs depth
-    else if c == '#' then pure (some ([], depth))
+    else if c == '#' then pure (.inr ([], depth))
     else if c.isDigit then
       let digits := (c :: cs).takeWhile Char.isDigit
       let value := digits.foldl (fun n d => 10 * n + (d.toNat - '0'.toNat)) 0
@@ -89,7 +90,7 @@ def lexChars (line : Nat) : Nat → List Char → Nat →
       match close body [] with
       | some (text, rest) =>
         nextAt (line + text.count '\n') (.str (String.ofList text)) rest depth
-      | none => pure none
+      | none => pure (.inl line)
     else if c == '"' then
       match cs.dropWhile (· != '"') with
       | _ :: rest => next (.str (String.ofList (cs.takeWhile (· != '"')))) rest depth
@@ -105,10 +106,10 @@ def lexChars (line : Nat) : Nat → List Char → Nat →
       | none => throw ⟨line, s!"unexpected character {c}"⟩
 
 /-- The tokens of the characters `cs` of one line, given the bracket depth
-before them, with the bracket depth after them, or `none` when a `"""`
-string is still open at their end. -/
+before them, with the bracket depth after them, or, when a `"""` string
+is still open at their end, the line where it opens. -/
 def lexLine (line : Nat) (cs : List Char) (depth : Nat) :
-    Except SyntaxError (Option (List Token × Nat)) :=
+    Except SyntaxError (Sum Nat (List Token × Nat)) :=
   lexChars line cs.length cs depth
 
 /-- The indentation of a line: its leading spaces. -/
@@ -120,57 +121,70 @@ def isBlank (cs : List Char) : Bool :=
   | [] => true
   | c :: _ => c == '#'
 
-/-- Whether a line's first character is `;`: its `;` is `lineSemi`. -/
-def startsWithSemi (cs : List Char) : Bool := (cs.dropWhile (· == ' ')).head? == some ';'
+/-- Whether `"""` occurs in the characters of a line: only such a line can
+close a `"""` string. -/
+def hasTripleQuote : List Char → Bool
+  | '"' :: '"' :: '"' :: _ => true
+  | _ :: cs => hasTripleQuote cs
+  | [] => false
 
-/-- A logical line that a `"""` string left open: the line `line` where it
-starts, its characters so far, the tokens of its layout, and the stack of
-indentations and the bracket depth after its layout. -/
+/-- A logical line that a `"""` string may leave open: the line `line`
+where it starts, its characters read so far, and, reversed, the characters
+of the lines after them that no `"""` closed; the tokens of its layout;
+the stack of indentations and the bracket depth after its layout; and the
+line where the open string opens. -/
 structure OpenLine where
   line : Nat
   chars : List Char
+  held : List Char
   layout : List Token
   stack : List Nat
   depth : Nat
+  opened : Nat
 
 /-- The tokens of the lines `lines`, numbered from `n`, given the stack of
 enclosing indentations and the bracket depth, and the logical line that a
 `"""` string left open, if any, which the next line continues, whatever
 it holds. A line inside brackets continues the logical line before it, and
 so does a line whose first character is `;`, as far as the layout goes:
-its indentation is the column of its `lineSemi`. -/
+its indentation is the column of its `lineSemi`. A line that holds no
+`"""` leaves an open string open, so the logical line is read again only
+at a line that holds one. -/
 def lexLines : List String → Nat → List Nat → Nat → Option OpenLine →
     Except SyntaxError (List Token)
-  | [], _, _, _, some o => throw ⟨o.line, "unterminated string"⟩
+  | [], _, _, _, some o => throw ⟨o.opened, "unterminated string"⟩
   | [], n, stack, _, none =>
     pure ((stack.dropLast.map fun _ => ⟨.dedent, n⟩) ++ [⟨.newline, n⟩])
   | l :: ls, n, stack, depth, pending => do
     let cs := l.toList
     let o : Option OpenLine ←
       match pending with
-      | some o => pure (some { o with chars := o.chars ++ '\n' :: cs })
+      | some o => pure (some { o with held := cs.reverse ++ '\n' :: o.held })
       | none =>
+        let fresh (chars : List Char) (layout : List Token) (stack' : List Nat) (d : Nat) :
+            Option OpenLine := some ⟨n, chars, [], layout, stack', d, n⟩
+        let col := indentation cs
         if isBlank cs then pure none
-        else if depth > 0 then pure (some ⟨n, cs, [], stack, depth⟩)
-        else if startsWithSemi cs then
-          pure (some ⟨n, (cs.dropWhile (· == ' ')).drop 1, [⟨.lineSemi (indentation cs), n⟩],
-            stack, 0⟩)
-        else
-          let col := indentation cs
-          let top := stack.headD 0
-          if col > top then pure (some ⟨n, cs, [⟨.indent col, n⟩], col :: stack, 0⟩)
-          else if col == top then pure (some ⟨n, cs, [], stack, 0⟩)
-          else
-            let popped := stack.takeWhile (· > col)
-            let rest := stack.dropWhile (· > col)
-            if rest.headD 0 != col then throw ⟨n, "a dedent to no enclosing indentation"⟩
-            pure (some ⟨n, cs, popped.map fun _ => ⟨.dedent, n⟩, rest, 0⟩)
+        else if depth > 0 then pure (fresh cs [] stack depth)
+        else match cs.drop col with
+          | ';' :: rest => pure (fresh rest [⟨.lineSemi col, n⟩] stack 0)
+          | _ =>
+            let top := stack.headD 0
+            if col > top then pure (fresh cs [⟨.indent col, n⟩] (col :: stack) 0)
+            else if col == top then pure (fresh cs [] stack 0)
+            else
+              let popped := stack.takeWhile (· > col)
+              let rest := stack.dropWhile (· > col)
+              if rest.headD 0 != col then throw ⟨n, "a dedent to no enclosing indentation"⟩
+              pure (fresh cs (popped.map fun _ => ⟨.dedent, n⟩) rest 0)
     match o with
     | none => lexLines ls (n + 1) stack depth none
     | some o =>
+      if pending.isSome && !hasTripleQuote cs then lexLines ls (n + 1) stack depth (some o) else
+      let o := { o with chars := o.chars ++ o.held.reverse, held := [] }
       match ← lexLine o.line o.chars o.depth with
-      | none => lexLines ls (n + 1) stack depth (some o)
-      | some (toks, d) =>
+      | .inl l => lexLines ls (n + 1) stack depth (some { o with opened := l })
+      | .inr (toks, d) =>
         let nl : List Token := if d > 0 then [] else [⟨.newline, n⟩]
         pure (o.layout ++ toks ++ nl ++ (← lexLines ls (n + 1) o.stack d none))
 

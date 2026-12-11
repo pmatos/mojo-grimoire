@@ -117,5 +117,7 @@ private def empty : String :=
   "    var s = \"a\""] 5 outsideString
 #guard syntaxErr ["def main():", "    print(1)", "    print(\"\"\"a", "    print(2)"] 3
   "unterminated string"
+#guard syntaxErr ["def main():", "    print(\"\"\"a", "b\"\"\", \"\"\"c", "    print(2)"] 3
+  "unterminated string"
 
 end MojoGrimoireTest.Parse.StructBodies

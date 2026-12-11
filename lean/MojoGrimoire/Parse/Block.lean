@@ -170,7 +170,7 @@ def stmt (fuel : Nat) : P (List Stmt) :=
     if ← acceptKw "if" then pure [← withCtx (ifRest n)]
     else if ← acceptKw "while" then
       let c ← expr n
-      pure [.whileLoop c (← block n)]
+      pure [.whileLoop c (← block false n)]
     else simpleStmts n
 
 /-- Reads the rest of an `if` or `elif`, after its keyword. An `elif` is a
@@ -180,24 +180,24 @@ def ifRest (fuel : Nat) : P Stmt :=
   | 0 => fail "a statement too deeply nested"
   | n + 1 => do
     let c ← expr n
-    let a ← block n
+    let a ← block false n
     if ← acceptKw "elif" then
       markStmt
       pure (.ifElse c a [← ifRest n])
-    else if ← acceptKw "else" then pure (.ifElse c a (← block n))
+    else if ← acceptKw "else" then pure (.ifElse c a (← block false n))
     else pure (.ifElse c a [])
 
-/-- Reads a block, from its `:`. The simple statements on the same line
-are recorded where they start. A function's docstring, a string literal
-alone at the start of its body, is skipped on lines of its own, and on the
-line of the `:` it is a statement of its own, which a `;` that starts the
-next line does not continue (#906). -/
-def block (fuel : Nat) : P (List Stmt) :=
+/-- Reads a block, from its `:`, with whether it is a function's body. The
+simple statements on the same line are recorded where they start. A
+function's docstring, a string literal alone at the start of its body, is
+skipped on lines of its own, and on the line of the `:` it is a statement
+of its own, which a `;` that starts the next line does not continue
+(#906). -/
+def block (doc : Bool) (fuel : Nat) : P (List Stmt) :=
   match fuel with
   | 0 => fail "a block too deeply nested"
   | n + 1 => do
     expectSym ":"
-    let doc ← takeDoc
     if (← peek) == some .newline then
       expectNewline
       let some (.indent col) ← peek | fail "expected an indented block"
@@ -226,7 +226,7 @@ def stmts (fuel : Nat) : P (List Stmt) :=
     match ← peek with
     | some .dedent => let _ ← next; pure []
     | some .newline => let _ ← next; stmts n
-    | some (.str _) =>
+    | _ =>
       if ← atDocstring then
         let _ ← next
         if ← lineEnd then
@@ -234,7 +234,6 @@ def stmts (fuel : Nat) : P (List Stmt) :=
           pure ((← simpleStmts n) ++ (← stmts n))
         else stmts n
       else pure ((← stmt n) ++ (← stmts n))
-    | _ => pure ((← stmt n) ++ (← stmts n))
 end
 
 end MojoGrimoire.Parse

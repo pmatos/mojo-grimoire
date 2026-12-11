@@ -62,22 +62,24 @@ digits and `_`.
 to right. Blanks are skipped and `#` ends the line. Digits make an integer
 literal, and a name start makes a name. `"""…"""` is a string literal,
 which may hold line breaks: when it is still open at the end of the
-characters, there are no tokens yet, and the next line continues them; the
-tokens after it are on the line where it closes. `"…"` is a string
+characters, there are no tokens yet, but the line where it opens, and
+the next line continues them; the tokens after it are on the line where
+it closes. `"…"` is a string
 literal on one line. Anything else is the longest symbol that matches, or
 an error. Open parentheses and square brackets are counted across lines:
 the bracket depth. Each step reads at least one character, so the length
 of the line bounds the steps.
 :::
 
-:::readable MojoGrimoire.Parse.indentation MojoGrimoire.Parse.isBlank MojoGrimoire.Parse.startsWithSemi MojoGrimoire.Parse.OpenLine
+:::readable MojoGrimoire.Parse.indentation MojoGrimoire.Parse.isBlank MojoGrimoire.Parse.hasTripleQuote MojoGrimoire.Parse.OpenLine
 *Definition: indentation and blank lines.* A line's indentation is its
 number of leading spaces. A line that is empty, or holds only blanks and a
-comment, is blank, and holds no token. A line whose first character after
-its leading spaces is `;` starts with a `;` (`startsWithSemi`). A logical
-line that a `"""` string leaves open is held with the line where it
-starts, its characters so far, the tokens of its layout, and the stack and
-the bracket depth after them (`OpenLine`).
+comment, is blank, and holds no token. Only a line that holds `"""` can
+close a `"""` string (`hasTripleQuote`). A logical line that a `"""`
+string may leave open is held with the line where it starts, its
+characters read so far and those of the later lines that no `"""` closed,
+the tokens of its layout, the stack and the bracket depth after them, and
+the line where the open string opens (`OpenLine`).
 :::
 
 :::readable MojoGrimoire.Parse.lexLines MojoGrimoire.Parse.lex
@@ -90,10 +92,11 @@ unless a bracket is still open: then the next line continues it, whatever
 its indentation. A line that starts with a `;` changes no indentation:
 it starts with $`\mathsf{lineSemi}~c`, where $`c` is its indentation. A
 line that continues an open `"""` string is part of that logical line,
-whatever it holds, and the $`\mathsf{newline}` that ends the logical line
-is on the line where the string closes. At the end of the file every open
-block is closed, and a last $`\mathsf{newline}` ends the tokens; a `"""`
-string still open there is a syntax error, "unterminated string".
+whatever it holds; the logical line is read again only once a line holds
+`"""`, and the $`\mathsf{newline}` that ends it is on the line where the
+string closes. At the end of the file every open block is closed, and a
+last $`\mathsf{newline}` ends the tokens; a `"""` string still open there
+is a syntax error, "unterminated string", on the line where it opens.
 :::
 
 ```pins
@@ -109,21 +112,21 @@ MojoGrimoire.Parse.isNameStart 12145746076763411351
 
 MojoGrimoire.Parse.isNameChar 15688081334514981233
 
-MojoGrimoire.Parse.lexChars 2863625630503266141
+MojoGrimoire.Parse.lexChars 9796310578500526135
 
 MojoGrimoire.Parse.lexChars.close 10875279206002815729
 
-MojoGrimoire.Parse.lexLine 14390300643180763350
+MojoGrimoire.Parse.lexLine 3465602680117476515
 
 MojoGrimoire.Parse.indentation 7706377898411478886
 
 MojoGrimoire.Parse.isBlank 6589348807452596774
 
-MojoGrimoire.Parse.lexLines 8937836302429385144
+MojoGrimoire.Parse.lexLines 13731319907437185794
 
 MojoGrimoire.Parse.lex 5106423963792971339
 
-MojoGrimoire.Parse.startsWithSemi 8633821787735198957
+MojoGrimoire.Parse.hasTripleQuote 8492832387501087928
 
-MojoGrimoire.Parse.OpenLine 10134166650359409332
+MojoGrimoire.Parse.OpenLine 17409829862222657095
 ```

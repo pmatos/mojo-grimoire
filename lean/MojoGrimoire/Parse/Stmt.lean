@@ -97,9 +97,7 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
     fail "function may not have multiple 'out' arguments"
   if arrow && ps.any (·.conv == .out) then
     fail "functions must not declare both an 'out' argument and a return type"
-  let body ← withCtx do
-    modify fun s => { s with doc := true }
-    block fuel
+  let body ← withCtx (block true fuel)
   let fd : FunDecl := ⟨f, ps, result, body, origin⟩
   let owner := match selfTy with
     | some (.struct s) => some s
