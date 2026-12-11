@@ -66,20 +66,17 @@ $`\mathsf{Int}` read as that $`\mathsf{Int}`.
 :::
 
 :::readable MojoGrimoire.Check.arrayMethod
-*Definition: the methods of an array.* The methods of an array of $`k`
-elements of type $`t`, beside `copy` and its comparisons, take the array
-`read`: `__len__` gives an $`\mathsf{Int}`, `__contains__` takes a `read`
-$`t` and gives a $`\mathsf{Bool}`, under the condition of a list's and
-only for elements that hold no `None`, and
-`__getitem__` takes a `read` $`\mathsf{Int}` and gives a generic $`t`, as
-for a list. `unsafe_get`, with one signature, takes the array `ref` and
-an $`\mathsf{Int}` index `read`, and gives a reference into the array: its
-index may be of any `Indexer` type, which is passed by reference and
-immutably, so it may not alias the array when the array is passed
-mutably. `concat`, named
-with the size $`j` of its argument, takes the array and an array of $`j`
-elements of type $`t`, both `var`, and gives an array of $`k + j`
-elements of type $`t`.
+*Definition: the methods of an array.* For an array of $`k` elements of
+type $`t`, `__len__` and `__contains__` take the array `read`.
+`__len__` gives an $`\mathsf{Int}`, and `__contains__` takes a `read` $`t`
+and gives a $`\mathsf{Bool}`, under the condition of a list's and only
+for elements that hold no `None`. `__getitem__` takes the array `ref` and
+an index and returns a reference into the array. `unsafe_get` also takes
+the array `ref` and returns a reference into it. Its index may be of any
+`Indexer` type and is passed by reference and immutably, so it may not
+alias a mutably passed array. `concat`, named with the size $`j` of its
+argument, takes the array and an array of $`j` elements of type $`t`, both
+`deinit`, and gives an array of $`k + j` elements of type $`t`.
 :::
 
 ```pins

@@ -95,6 +95,8 @@ $`\_ = \mathsf{print}(\ldots)` is read as `print(…)` on a line of its
 own: the `print` statement, whose value is $`\mathsf{None}`, or a call,
 whose value is discarded. The value of the typed discard $`\_ : t = e`
 is expected to have the type $`t`, and $`\_` stays out of scope.
+A stand-alone call of an array's `unsafe_get` discards its returned
+reference without copying the element.
 The condition of an `if` or a loop is
 inferred by `inferCond`, which tests an $`\mathsf{Int}` or a list.
 A block is inferred in order, each statement seeing the variables declared before it;
@@ -130,7 +132,7 @@ MojoGrimoire.Parse.inferCond 11844788269487853868
 
 MojoGrimoire.Parse.inferTarget 611163056951022123
 
-MojoGrimoire.Parse.inferStmt 3478432627531905369
+MojoGrimoire.Parse.inferStmt 6644144684332940149
 
 MojoGrimoire.Parse.inferBlock 15284706890662800756
 

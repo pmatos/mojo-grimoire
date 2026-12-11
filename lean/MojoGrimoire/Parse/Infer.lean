@@ -77,7 +77,9 @@ def inferPrint (prog : Program) (env : TyEnv) (args : List Expr) : Stmt :=
 
 mutual
 /-- Infers inside the statement `s` of a function whose result type is
-`result`, and gives the types in scope after it. -/
+`result`, and gives the types in scope after it. A stand-alone call of an
+array's `unsafe_get` discards its returned reference without copying the
+element (#912). -/
 def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
     Stmt → Stmt × TyEnv
   | .decl "_" t init =>
@@ -121,7 +123,11 @@ def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
         let u := if t == some .int && e matches .list .. then .int else .unknown
         (.assign p' (.binary op (.place p') (inferExpr prog env u e).1), env)
     | none => (.expr (inferExpr prog env .unknown (.call f [.place p, e])).1, env)
-  | .expr e => (.expr (inferExpr prog env .unknown e).1, env)
+  | .expr e =>
+    let (e', _) := inferExpr prog env .unknown e
+    match e' with
+    | .method _ m _ => if m == arrayGetName then (.discard e', env) else (.expr e', env)
+    | _ => (.expr e', env)
   | .discard (.call "print" args) =>
     match inferPrint prog env args with
     | .expr e => (.discard e, env)
