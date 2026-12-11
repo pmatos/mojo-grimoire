@@ -72,7 +72,7 @@ def startsOperand : Tok → Bool
   | .int _ | .str _ => true
   | .ident x => !nonOperandKeywords.contains x
   | .sym s => ["+", "-", "*", "(", "[", "=="].contains s
-  | .newline | .indent | .dedent => false
+  | .lineSemi _ | .newline | .indent _ | .dedent => false
 
 mutual
 /-- Reads an expression. -/
