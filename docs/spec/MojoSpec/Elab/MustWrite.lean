@@ -20,9 +20,8 @@ Each statement of a block needs the slots that the rest of its block
 assigns on every path. They are found for every statement in one pass from
 the end of the block.
 
-:::readable MojoGrimoire.Elab.filter_keep MojoGrimoire.Elab.unionInto MojoGrimoire.Elab.unionInto_eq
-*Definition: joining to a set.* A filter that keeps every slot keeps the
-list. Joining the slots $`A` to a set $`B` gives
+:::readable MojoGrimoire.Elab.unionInto MojoGrimoire.Elab.unionInto_eq
+*Definition: joining to a set.* Joining the slots $`A` to a set $`B` gives
 $`A \cup B`; when $`A` is empty or $`B` holds none of the slots of $`A`,
 $`B` is kept as it is, after $`A`.
 :::
@@ -44,20 +43,26 @@ after a `ref` binding, unless the rest assigns a place of the new
 reference.
 :::
 
+:::readable MojoGrimoire.Elab.mustWriteJoin MojoGrimoire.Elab.mustWriteBlockJoin MojoGrimoire.Elab.mustWriteJoin_eq MojoGrimoire.Elab.mustWriteBlockJoin_eq
+*Theorem: the slots assigned, joined.* Finding the slots that a statement
+or a block assigns on every path while joining them to a set as above
+finds the same slots in the same order.
+:::
+
 :::readable MojoGrimoire.Elab.mustStep MojoGrimoire.Elab.mustStep_eq
 *Theorem: one pass finds what each suffix assigns.* What a block assigns
 on every path follows from what the rest of it assigns in the scope after
 its first statement: nothing after a `return`; for a `ref` binding, the
-same slots, unless the rest assigns a place of the new reference, which is
-then found again in the scope before it; for any other statement, its own
-slots joined to them. This is what the block assigns on every path, so a
-pass from the end of a block gives each statement what the rest of its
-block assigns, walking the rest again only at such a binding.
+same slots, unless the name denoted no reference before and the rest
+assigns a place of it, which are then found again in the scope before the
+binding; for any other statement, its own slots joined to them. This is
+what the block assigns on every path, so a pass from the end of a block
+gives each statement what the rest of its block assigns. The rest is
+walked again only at such a binding, and scanned for an assignment to the
+name at each binding of a name that denoted no reference.
 :::
 
 ```pins
-MojoGrimoire.Elab.filter_keep 4930100319016041302
-
 MojoGrimoire.Elab.unionInto 9496739655176437119
 
 MojoGrimoire.Elab.unionInto_eq 2618900368822728157
@@ -74,7 +79,15 @@ MojoGrimoire.Elab.isSlot_bind 7959691514640052098
 
 MojoGrimoire.Elab.mustWriteBlock_refDecl 11842735985781362537
 
-MojoGrimoire.Elab.mustStep 13303305611712461077
+MojoGrimoire.Elab.mustWriteJoin 5085532037383595994
+
+MojoGrimoire.Elab.mustWriteBlockJoin 5363753371047481427
+
+MojoGrimoire.Elab.mustWriteJoin_eq 5798184496905891906
+
+MojoGrimoire.Elab.mustWriteBlockJoin_eq 17083137481319866304
+
+MojoGrimoire.Elab.mustStep 2363643090074112846
 
 MojoGrimoire.Elab.mustStep_eq 7270888462921513913
 ```

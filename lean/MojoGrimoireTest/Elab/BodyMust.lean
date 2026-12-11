@@ -74,8 +74,8 @@ reads (`Slots.kept`) are live once it ends; the locals die after them,
 the last declared first. The assigned
 parts `entry` of the parameters that hold a value on entry die before the
 body runs when it replaces them before any use (#396). The block is
-elaborated from the summaries of its liveness (`elabBlockTree`), which
-gives what `elabBlockLive` gives (`elabBody_live`). -/
+elaborated from the summaries of its liveness (`elabBlockTreeWalk`), which
+gives what `elabBlockLive` gives (`elabBlockTreeWalk_live`). -/
 def elabBodyWalk (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
     (body : List Stmt) (entry : List Place := []) : List Stmt :=
   let declared := union params (declaredBlock body).reverse
