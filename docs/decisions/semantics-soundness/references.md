@@ -110,7 +110,8 @@ condition, and `ScalarFrame.exit` uses `RefFrame.exit_positional`.
 
 `RefScalars` proves what the run does for reads and writes through a
 reference to an `Int` or a `Bool` variable `y`. The reference is bound to
-`y`'s own reference (`At.var_ref`), so the two share `y`'s cell.
+`y`'s own reference (`At.var_ref`, in `RefRoot`), so the two share `y`'s
+cell.
 
 - **A read loads `y`'s cell** (`readRefVar`): when the cell holds a scalar
   of the type `t` where `y` names it, the read gives it as a value, an
@@ -122,7 +123,9 @@ reference to an `Int` or a `Bool` variable `y`. The reference is bound to
   value". #662 lets the binding itself form without a value, so the
   restated frame (`37-2-frame`) records where `r` points, not that `y`
   holds a value, and initialization is recovered at each use: with
-  `checkedAliasVar` for reads and `checkArg_refMut` for `mut` arguments.
+  `checkedAliasVar` for reads and the typing of the argument
+  (`ScalarTypedAs.refVar`, used by `prepareArg_scalar`) for `mut`
+  arguments.
   For `r = e`, `checkAssign_refVar` gives `y` initialized only after `e`
   is checked; `refAssign_entry` carries it back to entry, under premises
   that step 2 discharges (below).
@@ -137,8 +140,8 @@ reference to an `Int` or a `Bool` variable `y`. The reference is bound to
 The facts are stated over the bindings of the run and a cell of its store,
 not over `ScalarFrame`, so the frame restatement (`37-2-frame`) did not
 change them. The reads PR of `37-2-grammar` uses `readRefVar`
-(`refVarRuns`); the writes PR is to use the rest. They
-admit no new program. `MojoGrimoireTest/Soundness/RefScalars.lean` feeds
+(`refVarRuns`), and its writes PR uses `execRefAssign`
+(`RunsStmt.refAssign`). They admit no new program. `MojoGrimoireTest/Soundness/RefScalars.lean` feeds
 them the binding that running `ref r = x` gives (`execRef_var`), and pins
 three programs with the reference compiler's outcomes.
 
@@ -174,11 +177,15 @@ and records when `r`, bound with `ref` to an `Int` or a `Bool` variable
   and of `two(r, q)` with both bound to `x` (`checkExclusive_same`).
   These facts are about the parts of a call: the location of each
   argument (`locationArgs_mutVar`), its check, the check of exclusivity
-  and the change recorded. The writes PR of step 2 composes them over
-  the whole call.
+  and the change recorded. The writes PR of step 2 composes the location,
+  the change and exclusivity over the whole call, with exclusivity stated
+  over the variables the arguments reach (`exclusiveMut`), and needs
+  neither `checkArg_refMut` nor `checkExclusive_apart`
+  ([reference grammar](reference-grammar.md#writes-and-mut-passing)).
 
-They admit no new program. `refAssign_entry` uses `checkAssign_refVar`;
-the writes PR of step 2 (`37-2-grammar`) is to use the rest.
+They admit no new program. `refAssign_entry` uses `checkAssign_refVar`,
+and the writes PR of step 2 (`37-2-grammar`) uses `passedPlace_refVar`
+and `changePlace_refVar`.
 `MojoGrimoireTest/Check/RefWrites.lean` feeds them the state that `var x:
 Int = 1` and `ref r = x` leave, and pins fifteen programs with the
 reference compiler's outcomes.
@@ -202,9 +209,11 @@ and changes no pinned statement.
 - **Readers and writers**: each read of a variable or a list in the
   typing (`ScalarTypedAs`, `ListReceiver`) recorded that the variable is
   no reference; since the reads PR of `37-2-grammar`, `ScalarTypedAs`
-  also reads a reference (`refVar`) and records instead that each
-  variable a call passes `mut` is none (`plainMut`). A write needs a variable that may change: an assignment's
-  target is owned or `mut`, a list that is changed is owned
+  also reads a reference (`refVar`), and since its writes PR a call may
+  pass a reference `mut`: no two variables it passes `mut` reach the same
+  variable (`varRoot`). A write needs a variable that may change: an assignment's
+  target is owned or `mut`, or a reference that may be changed through,
+  whose root then may change too (`PositionalRooted.rootMutable`), a list that is changed is owned
   (`ScalarCell.list_owned`), and a call passes `mut` only variables that
   may change (`MutChangeable`, `requireMutableVar`).
 - **Cleanup** (`CleanupBindings`, `Owners`, `Borrowed`): references are

@@ -22,7 +22,7 @@ then. -/
 structure CheckedScalarStmt (prog : Program) (L R : List Name) (P : List (Name × Ty)) (res : Ty) (stmt : Stmt) (before after : Check.State) :
     Prop where
   run : Strict before → RunsStmt prog res before.vars after.vars after.live stmt
-  writes : after.live = true → BlockChanges (fun x => scalarWrites x stmt) before.vars after.vars
+  writes : after.live = true → BlockChanges (fun x => scalarWrites R x stmt) before.vars after.vars
   vars : ScalarVars L R P after.vars
   live : after.live = (before.live && falls stmt)
   phase : after.phase = before.phase
@@ -39,7 +39,7 @@ ownership and type layout of its enclosing scope. -/
 theorem CheckedScalarStmt.ofScope {L R : List Name} {P : List (Name × Ty)} {prog res stmt s s'} (locals : ScalarVars L R P s.vars)
     (through : falls stmt = true)
     (run : Strict s → RunsStmt prog res s.vars s'.vars true stmt)
-    (writes : ScalarChanges (fun x => scalarWrites x stmt) s.vars s'.vars)
+    (writes : ScalarChanges (fun x => scalarWrites R x stmt) s.vars s'.vars)
     (live : s'.live = s.live) (phase : s'.phase = s.phase) (quiet : s'.allChecks = s.allChecks) :
     CheckedScalarStmt prog L R P res stmt s s' :=
   ⟨fun strict => by rw [live, strict.1]; exact run strict, fun _ => ⟨[], _, rfl, writes⟩,
@@ -92,7 +92,7 @@ theorem checkedAssignStmt {L R : List Name} {P : List (Name × Ty)} {prog sig re
     (check : (checkSimple prog sig (.assign (.var x) e)).run s = .ok ((),s')) :
     CheckedScalarStmt prog L R P res (.assign (.var x) e) s s' := by
   obtain ⟨run, writes, live, stay, quiet⟩ := checkedScalarAssign mode fragment locals notR h avoid check
-  exact .ofScope locals rfl run writes live stay quiet
+  exact .ofScope locals rfl run (ScalarChanges.assignVar notR writes) live stay quiet
 
 /-- Checking a print supplies all argument types and preserves the input frame. -/
 theorem checkedPrintStmt {L R : List Name} {P : List (Name × Ty)} {prog sig res s s' args} (mode : ScalarMode s)

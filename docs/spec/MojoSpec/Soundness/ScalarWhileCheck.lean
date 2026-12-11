@@ -19,7 +19,7 @@ A valid loop whose condition is an expression of the fragment of struct paramete
 :::
 
 ```pins
-MojoGrimoire.Soundness.CheckedScalarScope 13265227404396398711
+MojoGrimoire.Soundness.CheckedScalarScope 11108027874356620145
 
 MojoGrimoire.Soundness.CheckedScalarScope.runs 1753665556890973772
 

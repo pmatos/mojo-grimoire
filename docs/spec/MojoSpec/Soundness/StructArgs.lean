@@ -29,7 +29,7 @@ An argument of a struct parameter, a construction of a whole value of its type, 
 :::
 
 :::readable MojoGrimoire.Soundness.pendingTemps_scalar MojoGrimoire.Soundness.evalArgs_typed
-An argument passed to a scalar parameter makes no temporary, unless it is the element of an `Int`, whose temporary the step after preparing it makes. Evaluating typed arguments in order, with no reference passed `mut`, gives each parameter its argument and makes every temporary past the cells of the caller, as the evaluation of each argument does, and no argument of the function is the temporary of an element of an `Int`.
+An argument passed to a scalar parameter makes no temporary, unless it is the element of an `Int`, whose temporary the step after preparing it makes. Evaluating typed arguments in order gives each parameter its argument and makes every temporary past the cells of the caller, as the evaluation of each argument does, and no argument of the function is the temporary of an element of an `Int`.
 :::
 
 ```pins
@@ -53,5 +53,5 @@ MojoGrimoire.Soundness.prepareArg_struct 15840196142530158376
 
 MojoGrimoire.Soundness.pendingTemps_scalar 18295250597857767148
 
-MojoGrimoire.Soundness.evalArgs_typed 5966404243041039805
+MojoGrimoire.Soundness.evalArgs_typed 4633243119553981108
 ```
