@@ -97,7 +97,7 @@ MojoGrimoire.Check.withDropStmt 17526909929033878082
 
 MojoGrimoire.Check.withDropStmts 8462188809995181205
 
-MojoGrimoire.Check.instantiationView 1116543903147407319
+MojoGrimoire.Check.instantiationView 1817747096381306432
 
 MojoGrimoire.Check.dropsProgram 7770467816509790225
 

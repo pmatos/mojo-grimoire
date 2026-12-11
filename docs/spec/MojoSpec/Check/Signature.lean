@@ -24,8 +24,10 @@ resolve its signature at that use.
 :::readable MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it, or a
-free function's signature before it, reaches it. Once its fields have
-distinct names and no method has a field's name (`checkFieldNames`), a
+free function's signature before it, reaches it. Its conformances are
+checked first (`checkConformances`): a name that is no trait of the
+prelude is `unknownVariable`. Once its fields have distinct names and no
+method has a field's name (`checkFieldNames`), a
 `TrivialRegisterPassable` struct with a destructor breaks its trait,
 `traitConformance` (`checkTrivialDestructor`). Then its fields, its
 destructor's shape and its repeated initializers are checked
@@ -55,7 +57,7 @@ implicitly, has the method `copy`, so a field named `copy` redefines it,
 the declaration, before the struct's other methods and every body.
 :::
 
-:::readable MojoGrimoire.Check.paramStruct MojoGrimoire.Check.resolveReached MojoGrimoire.Check.resolveParams MojoGrimoire.Check.resolveSignature
+:::readable MojoGrimoire.Check.paramStruct MojoGrimoire.Check.resolveReached MojoGrimoire.Check.resolveConformances MojoGrimoire.Check.resolveParams MojoGrimoire.Check.resolveSignature
 *Rule: a signature resolves the structs it names.* The parameters resolve
 in their order, and then the result. A list or an array of a struct, under
 any number of lists and arrays, resolves that struct's declaration at the
@@ -63,12 +65,17 @@ function's place, as a field does (`resolveStruct`). A `mut`, `var` or
 `ref` parameter resolves it only through a list or an array of lists or
 arrays: `mut x: List[Pair]` resolves nothing, and `mut x:
 List[List[Pair]]` resolves `Pair`. A parameter of the struct's own type
-resolves nothing, and so does a type in the body. Each parameter is
-checked whole before the next: its type, a type that no declaration names
-being the error at the function, then a `deinit` convention, which only a
+resolves nothing of its declaration, and neither does a type in the body.
+But every struct that a parameter's type or the result names, itself or
+as its elements and under any convention, has its conformances checked
+there (`checkConformances`). Each parameter is checked whole before the
+next: its type, a type that no declaration names being the error at the
+function, then the conformances of the structs it names, an unknown trait
+being the error at the struct, then a `deinit` convention, which only a
 method's `self` may have, then its struct, then a name repeated from an
 earlier parameter, `duplicate`. So `def g(deinit x: Nope)` is the unknown
-type, and `def g(x: Int, x: List[Pair])` is `Pair`'s cycle.
+type, `def g(deinit x: S)` is `S`'s unknown trait, if it has one, and
+`def g(x: Int, x: List[Pair])` is `Pair`'s cycle.
 :::
 
 :::readable MojoGrimoire.Check.checkOrigin
@@ -156,19 +163,21 @@ MojoGrimoire.Check.containerStruct 13179957797239373147
 
 MojoGrimoire.Check.nestedContainer 8189343124578578157
 
-MojoGrimoire.Check.resolveStruct 10944792719437860924
+MojoGrimoire.Check.resolveStruct 5291141057370404998
 
 MojoGrimoire.Check.paramStruct 5360124173207051785
 
 MojoGrimoire.Check.resolveReached 2358794086127570018
 
-MojoGrimoire.Check.resolveParams 16301870376400975647
+MojoGrimoire.Check.resolveConformances 8227407086812345604
 
-MojoGrimoire.Check.resolveSignature 10779565043752053049
+MojoGrimoire.Check.resolveParams 2087275070777312758
+
+MojoGrimoire.Check.resolveSignature 8859326389082911009
 
 MojoGrimoire.Check.checkOrigin 5055113467984153344
 
-MojoGrimoire.Check.originNames 15101188877482803522
+MojoGrimoire.Check.originNames 1977160257358076909
 
 MojoGrimoire.Check.methodSignature 5642326402040909503
 

@@ -251,8 +251,8 @@ missing, and the human did not approve a runner change.
 ## Types that name no type
 
 The classes of a type whose name is no type of the program, one that a
-variable hides and one that names no declaration, are recorded in
-[types of names](conformance-classes-types.md).
+variable hides and one that names no declaration, and of a struct's
+unknown trait, are recorded in [types of names](conformance-classes-types.md).
 
 ## Structs that break a declared trait
 

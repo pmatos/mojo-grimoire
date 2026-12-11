@@ -33,19 +33,19 @@ private def param (x : Name) (t : Ty) : Param := ⟨.read, x, t⟩
 
 /-- `struct Pair(Movable): var halves: Array[Pair, 2]` -/
 private def pair : StructDecl :=
-  ⟨"Pair", [("halves", .array (.struct "Pair") 2)], .none, true, none, none, [], [], false⟩
+  ⟨"Pair", [("halves", .array (.struct "Pair") 2)], .none, true, none, none, [], [], false, []⟩
 
 /-- `struct B(Movable): var x: Nope` -/
 private def b : StructDecl :=
-  ⟨"B", [("x", .struct "Nope")], .none, true, none, none, [], [], false⟩
+  ⟨"B", [("x", .struct "Nope")], .none, true, none, none, [], [], false, []⟩
 
 /-- `struct A(Movable): var bs: Array[B, 1]` -/
 private def a : StructDecl :=
-  ⟨"A", [("bs", .array (.struct "B") 1)], .none, true, none, none, [], [], false⟩
+  ⟨"A", [("bs", .array (.struct "B") 1)], .none, true, none, none, [], [], false, []⟩
 
 /-- `struct B2(Movable): var a: Array[A, 1]` -/
 private def b2 : StructDecl :=
-  ⟨"B", [("a", .array (.struct "A") 1)], .none, true, none, none, [], [], false⟩
+  ⟨"B", [("a", .array (.struct "A") 1)], .none, true, none, none, [], [], false, []⟩
 
 private def gParams (ps : List Param) (result : Ty := .noneType) : FunDecl :=
   ⟨"g", ps, result, body, none⟩

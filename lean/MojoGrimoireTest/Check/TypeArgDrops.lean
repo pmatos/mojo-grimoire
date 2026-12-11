@@ -19,7 +19,7 @@ namespace MojoGrimoireTest.Check.TypeArgDrops
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
-private def pDecl : StructDecl := ⟨"P", [("x", .int)], .none, true, none, none, [], [], false⟩
+private def pDecl : StructDecl := ⟨"P", [("x", .int)], .none, true, none, none, [], [], false, []⟩
 
 private def prog : Program := { structs := [pDecl], funs := [] }
 
