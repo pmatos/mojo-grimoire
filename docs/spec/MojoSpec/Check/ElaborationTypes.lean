@@ -39,7 +39,7 @@ If every type-valid body retains its missing-return result when ownership become
 :::
 
 ```pins
-MojoGrimoire.Check.ValidationPreservation.declFun_eq 7616038181983435415
+MojoGrimoire.Check.ValidationPreservation.declFun_eq 15397903278325221766
 
 MojoGrimoire.Check.ValidationPreservation.laterDecl_eq 5101369292897055391
 

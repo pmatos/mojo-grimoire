@@ -52,9 +52,9 @@ resolve in their order (`resolvedInOrder`).
 :::
 
 ```pins
-MojoGrimoire.Check.declFun 15753075145956540556
+MojoGrimoire.Check.declFun 6089765858146703359
 
-MojoGrimoire.Check.laterDecl 3107447787966478398
+MojoGrimoire.Check.laterDecl 893357811499685849
 
 MojoGrimoire.Check.laterDecls 15679941154939423479
 

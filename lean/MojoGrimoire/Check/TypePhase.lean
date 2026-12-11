@@ -20,14 +20,15 @@ namespace MojoGrimoire.Check
 open MojoGrimoire.Core
 
 /-- The free function that the declaration `d` declares, if it is one. -/
-def declFun (prog : Program) : Decl → Option FunDecl
-  | .func i => prog.funs[i]?
+def declFun (funs : Array FunDecl) : Decl → Option FunDecl
+  | .func i => funs[i]?
   | .struct .. => none
 
 /-- The second free function named `name` in the order of the
 declarations, if the program declares one. -/
 def laterDecl (prog : Program) (name : Name) : Option FunDecl :=
-  ((prog.declOrder.filterMap (declFun prog)).filter (·.name == name))[1]?
+  let funs := prog.funs.toArray
+  ((prog.declOrder.filterMap (declFun funs)).filter (·.name == name))[1]?
 
 /-- What Mojo reports for a later free function of the name `name`, which
 it checks where the first of that name stands, once the first one's

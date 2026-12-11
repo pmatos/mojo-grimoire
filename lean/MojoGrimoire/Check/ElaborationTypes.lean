@@ -155,7 +155,8 @@ theorem sim_loop {ε α β γ : Type} (xs : List α) (r : β → γ → Prop) (i
     · exact ih _ _ ok (fun y mem => step y (List.mem_cons_of_mem _ mem))
 
 /-- Elaboration keeps which declarations are functions, and their names. -/
-theorem declFun_eq (p : Program) : declFun (elabProgram p) = fun d => (declFun p d).map (elabFun p) := by
+theorem declFun_eq (p : Program) :
+    declFun (elabProgram p).funs.toArray = fun d => (declFun p.funs.toArray d).map (elabFun p) := by
   funext d
   cases d with
   | func i => simp [declFun, elabProgram, List.getElem?_map]
