@@ -113,7 +113,9 @@ location. Reading a program splits
 its text into tokens and reads its syntax, binds the builtin type names
 that a struct of the program takes (`bindBuiltinNames`), marks the types
 whose name a variable hides (`markHidden`), replaces `Self` in each
-struct's methods (`resolveSelf`), gives each declaration of a set of
+struct's methods (`resolveSelf`), gives each declaration that shadows a
+variable of an enclosing block a name of its own (`unshadow`), gives each
+declaration of a set of
 overloads a name of its own (`renameOverloads`), and then infers inside
 every declaration
 (`inferRaw`).
@@ -143,7 +145,7 @@ MojoGrimoire.Parse.inferStruct 742873788409435395
 
 MojoGrimoire.Parse.inferProgram 880958361962294933
 
-MojoGrimoire.Parse.inferRaw 16952778841475052320
+MojoGrimoire.Parse.inferRaw 15056420546763097128
 
 MojoGrimoire.Parse.parse 11898110500683748399
 ```

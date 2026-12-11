@@ -66,6 +66,21 @@ reads but the subset excludes end with exit 3 too
   it as `valueAsType`
   ([conformance-classes.md](conformance-classes-types.md#types-that-a-variable-hides),
   #193).
+- A block is a scope. A `var` or `ref` declared in the block of an `if`, an
+  `else` or a `while` may have the name of a variable or a parameter of an
+  enclosing block: it shadows the outer one from its declaration to the end
+  of its block, as the pin does (#1017). After `Self` is resolved and
+  before inference, the parser gives each such declaration, and each use in
+  its scope, a name of its own, `x$shadowK`, which no program can write
+  (`unshadow`). A use before the declaration, its initializer included,
+  stays the outer variable's, so `var x = x + 1` reads the outer `x`, and
+  each variable dies after its own last use. A use renamed is a place, the
+  callee of a call of the variable, or `print`, which is then the call of
+  the variable named `print`. The checker and elaboration so still see a
+  name that denotes one variable in its scope, and their proofs need no
+  change. A declaration in the block that declares its name, or at the top
+  of a body with a parameter's name, keeps the name and is the
+  redefinition that the checker rejects as `duplicate`, as the pin does.
 - A struct of the program whose name is that of a builtin type binds that
   name in every type of the program, wherever it stands: `Int` and `Bool`
   in a parameter, a result, a field, a variable and the elements of a

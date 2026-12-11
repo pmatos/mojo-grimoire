@@ -305,10 +305,9 @@ two disagree, the model follows the compiler.
   comes among the compiler's errors is in
   [semantics-error-order-types.md](semantics-error-order-types.md#the-order-of-the-type-phase)
   (#164).
-- A declaration may not reuse the name of a variable in scope, a
-  parameter included, so no variable hides another. Sibling blocks may
-  reuse a name. ASAP elaboration relies on this, since it tracks
-  variables by name.
+- A declaration may not reuse the name of a variable of its block, or a
+  parameter's at a body's top. A nested one shadows; ASAP elaboration needs
+  it renamed ([semantics-parser.md](semantics-parser.md#the-parser-and-the-driver)).
 
 ### Lists and arrays
 

@@ -1,0 +1,169 @@
+import MojoGrimoire.Core.Program
+
+/-!
+Declarations that shadow a variable of an enclosing block.
+
+A block is a scope. A variable declared with `var` or bound with `ref` in
+a nested block, the block of an `if`, an `else` or a `while`, may have the
+name of a variable or a parameter of an enclosing block: it is a new
+variable, which shadows the outer one from its declaration to the end of
+its block, as the pinned nightly 1.3.0.dev2026111905 does (#1017). Before
+the declaration, its initializer included, the name is the outer
+variable's, so `var x = x + 1` reads the outer `x`; after the block it is
+the outer variable's again, whose value the inner one never touches.
+
+This pass gives each such declaration a name of its own, `shadowName`,
+and each use in its scope that name, after the types that a variable hides
+are marked and before inference, so that no later pass sees a name that
+denotes two variables: the checker keeps its rule that a declaration may
+not reuse the name of a variable in scope, and elaboration its rule that a
+name denotes one variable in its scope. A declaration in the block of the
+variable it repeats, or at the top of a body with a parameter's name,
+keeps that variable's name: it is the redefinition that the checker
+rejects as `duplicate`, as the compiler does. A use of a name that a shadowing
+variable hides is renamed wherever it stands: a place, a call of the
+variable (#176), or the `print` statement, which is then a call of the
+variable named `print`.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core
+
+/-- The name of the `k`th declaration of a body that shadows a variable of
+an enclosing block, declared as `x`: no name of a program holds `$`, and
+none of the other internal names (`overloadName`, `hiddenTy`) ends as
+this one does. -/
+def shadowName (x : Name) (k : Nat) : Name := x ++ "$shadow" ++ toString k
+
+/-- The variables in scope in a body, a block's first: each declared name
+with the name it stands under. -/
+abbrev Scopes := List (List (Name × Name))
+
+/-- The name that the variable `x` in scope stands under, if one is. -/
+def Scopes.find? (sc : Scopes) (x : Name) : Option Name :=
+  sc.findSome? fun block => block.lookup x
+
+/-- The name under which a use of `x` stands: the innermost variable's of
+that name, or `x` itself when none is in scope. -/
+def Scopes.resolve (sc : Scopes) (x : Name) : Name := (sc.find? x).getD x
+
+/-- Declares `x` in the innermost block of `sc`, the `k`th shadowing
+declaration of the body unless it is the first: the name it stands under,
+the scopes after it and the next `k`. A name the block already declares
+keeps that declaration's name, a redefinition; one that only an
+enclosing block declares takes a new one (`shadowName`). -/
+def Scopes.declare (sc : Scopes) (k : Nat) (x : Name) : Name × Scopes × Nat :=
+  match sc with
+  | [] => (x, [[(x, x)]], k)
+  | block :: outer =>
+    match block.lookup x, Scopes.find? outer x with
+    | some n, _ => (n, ((x, n) :: block) :: outer, k)
+    | none, some _ => (shadowName x k, ((x, shadowName x k) :: block) :: outer, k + 1)
+    | none, none => (x, ((x, x) :: block) :: outer, k)
+
+mutual
+/-- The place `p` with each variable in it under the name it stands
+under in `sc`. -/
+def Place.unshadow (sc : Scopes) : Place → Place
+  | .var x => .var (sc.resolve x)
+  | .field p f => .field (Place.unshadow sc p) f
+  | .index p i => .index (Place.unshadow sc p) (Expr.unshadow sc i)
+  | .transferred p => .transferred (Place.unshadow sc p)
+
+/-- The expression `e` with each variable in it under the name it stands
+under in `sc`, the callee of a call too, which names a variable when one
+in scope hides the function. -/
+def Expr.unshadow (sc : Scopes) : Expr → Expr
+  | .int n => .int n
+  | .bool b => .bool b
+  | .str s => .str s
+  | .place p => .place (Place.unshadow sc p)
+  | .transfer p => .transfer (Place.unshadow sc p)
+  | .copy p => .copy (Place.unshadow sc p)
+  | .call f args => .call (sc.resolve f) (Expr.listUnshadow sc args)
+  | .method p m args => .method (Place.unshadow sc p) m (Expr.listUnshadow sc args)
+  | .unary op a => .unary op (Expr.unshadow sc a)
+  | .binary op a b => .binary op (Expr.unshadow sc a) (Expr.unshadow sc b)
+  | .list t es => .list t (Expr.listUnshadow sc es)
+  | .listInit u es => .listInit u (Expr.listUnshadow sc es)
+  | .withDrops e pre early post =>
+    .withDrops (Expr.unshadow sc e) (pre.map (Place.unshadow sc)) (early.map (Place.unshadow sc))
+      (post.map (Place.unshadow sc))
+  | .temp x e => .temp x (Expr.unshadow sc e)
+
+/-- The expressions `es` with their variables renamed. -/
+def Expr.listUnshadow (sc : Scopes) : List Expr → List Expr
+  | [] => []
+  | e :: es => Expr.unshadow sc e :: Expr.listUnshadow sc es
+end
+
+mutual
+/-- The statement `st` where the variables `sc` are in scope, the `k`th
+shadowing declaration of its body coming next, with its variables
+renamed, and the scopes and the next `k` after it. A declaration's
+initializer, and a `ref`'s target, see the scopes before it. `print` is
+the call of the variable that a shadowing `print` stands for. The blocks
+of `if` and `while` are scopes of their own. -/
+def Stmt.unshadow (sc : Scopes) (k : Nat) : Stmt → Stmt × Scopes × Nat
+  | .pass => (.pass, sc, k)
+  | .decl "_" t init => (.decl "_" t (init.map (Expr.unshadow sc)), sc, k)
+  | .decl x t init =>
+    let (n, sc', k') := sc.declare k x
+    (.decl n t (init.map (Expr.unshadow sc)), sc', k')
+  | .refDecl x e =>
+    let (n, sc', k') := sc.declare k x
+    (.refDecl n (Expr.unshadow sc e), sc', k')
+  | .assign p e => (.assign (Place.unshadow sc p) (Expr.unshadow sc e), sc, k)
+  | .expr e => (.expr (Expr.unshadow sc e), sc, k)
+  | .discard e => (.discard (Expr.unshadow sc e), sc, k)
+  | .print args =>
+    let args' := Expr.listUnshadow sc args
+    let f := sc.resolve "print"
+    (if f == "print" then .print args' else .expr (.call f args'), sc, k)
+  | .ifElse c a b =>
+    let (a', k₁) := Stmt.blockUnshadow ([] :: sc) k a
+    let (b', k₂) := Stmt.blockUnshadow ([] :: sc) k₁ b
+    (.ifElse (Expr.unshadow sc c) a' b', sc, k₂)
+  | .whileLoop c body =>
+    let (body', k') := Stmt.blockUnshadow ([] :: sc) k body
+    (.whileLoop (Expr.unshadow sc c) body', sc, k')
+  | .ret value => (.ret (value.map (Expr.unshadow sc)), sc, k)
+  | .drop p => (.drop (Place.unshadow sc p), sc, k)
+  | .dropIfPresent p => (.dropIfPresent (Place.unshadow sc p), sc, k)
+
+/-- The statements `b` with their variables renamed, each where the
+variables declared before it are in scope too, and the next `k` after
+them. -/
+def Stmt.blockUnshadow (sc : Scopes) (k : Nat) : List Stmt → List Stmt × Nat
+  | [] => ([], k)
+  | st :: rest =>
+    let (st', sc', k') := Stmt.unshadow sc k st
+    let (rest', k'') := Stmt.blockUnshadow sc' k' rest
+    (st' :: rest', k'')
+end
+
+/-- The body `body` with its variables renamed, where the parameters
+`params` are in scope in its top block. -/
+def bodyUnshadow (params : List Name) (body : List Stmt) : List Stmt :=
+  (Stmt.blockUnshadow [params.map fun x => (x, x)] 0 body).1
+
+/-- The function `fd` with its body's variables renamed. -/
+def FunDecl.unshadow (fd : FunDecl) : FunDecl :=
+  { fd with body := bodyUnshadow (fd.params.map (·.name)) fd.body }
+
+/-- The program `prog` with each declaration that shadows a variable of an
+enclosing block under a name of its own, in its functions and in the
+methods, initializer and destructor of each struct, whose destructor body
+has `self` in scope. The initializers declared before the last
+(`replacedInits`) are left as written, as inference leaves them: nothing
+runs them. -/
+def unshadow (prog : Program) : Program :=
+  { prog with
+    structs := prog.structs.map fun sd =>
+      { sd with init := sd.init.map FunDecl.unshadow,
+                deinit := sd.deinit.map (bodyUnshadow ["self"]),
+                methods := sd.methods.map FunDecl.unshadow }
+    funs := prog.funs.map FunDecl.unshadow }
+
+end MojoGrimoire.Parse
