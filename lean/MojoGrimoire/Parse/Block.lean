@@ -29,7 +29,7 @@ nothing either: the checker checks `e` against `T` by reference and the
 value is discarded as `_ = e`'s (#401, #756). A bare `var _` is a
 declaration of `_` with no type, which reads the discard pattern. A
 function, a struct or a field may still be named `_` (#770). `break` and
-`continue` are calls of callees of their names too (`loopExits`). A string
+`continue` are the statement `loopExit` (#276). A string
 literal on a line of its own is skipped. The first statement of a
 function's body, when it is one, is the function's docstring, which is no
 statement: a `;` that starts the next line is a syntax error. Any other is
@@ -102,7 +102,8 @@ def simpleStmt (fuel : Nat) : P Stmt :=
   | 0 => fail "a statement too deeply nested"
   | n + 1 => do
     if ← acceptKw "pass" then pure .pass
-    else if let some k ← loopExits.findM? acceptKw then pure (.expr (.call k []))
+    else if let some k ← loopExits.findM? acceptKw then
+      pure (.loopExit (if k == "break" then .breakLoop else .continueLoop))
     else if ← acceptKw "return" then
       if (← peek) == some .newline then pure (.ret none) else pure (.ret (some (← expr n)))
     else if ← acceptKw "var" then

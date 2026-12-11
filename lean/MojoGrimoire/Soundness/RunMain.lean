@@ -13,22 +13,6 @@ cleanup at the end of the body.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
-namespace MainCall
-
-/-- The state after an interpreter exception enters its handler. -/
-theorem runCatch {α : Type} (x : EvalM α) (handler : Signal → EvalM α) (m : Machine) :
-    (tryCatch x handler).run m =
-      match x.run m with
-      | (.ok a, s) => (.ok a, s)
-      | (.error e, s) => (handler e).run s := by
-  cases h : x.run m with
-  | mk r s =>
-    change x m = (r,s) at h
-    change ExceptT.tryCatch x handler m = _
-    cases r <;> simp only [ExceptT.tryCatch, ExceptT.mk, bind, StateT.bind, h] <;> rfl
-
-end MainCall
-
 /-- Running a body from the variables `env` with fuel `fuel` either falls
 through into the cleanup of the locals it leaves, and gives back nothing,
 or returns, and gives back what `ret` describes. Both steps need hold only
@@ -60,11 +44,12 @@ theorem runBody_of_block {prog : Program} {refs : Bool} {env : Env} {body : List
     obtain ⟨signal, after⟩ := r
     rw [runBody, runReadBind]
     change ExecResult d _ _ ((tryCatch _ _ : EvalM Result).run {m with depth := d})
-    rw [MainCall.runCatch, h]
+    rw [runTryCatch, h]
     cases signal with
     | ok => exact actual
     | error e => cases e with
       | returned r => exact ⟨rfl, .inr actual⟩
+      | exited _ => exact actual.elim
       | error err => cases err <;> first | trivial | exact actual.elim
 
 /-- Calling `fd` with the arguments `args` is safe when binding them, running
@@ -124,6 +109,7 @@ theorem runMain_of_body {prog : Program} {fd : FunDecl}
   | ok => trivial
   | error sig => cases sig with
     | returned => exact safe.elim
+    | exited _ => exact safe.elim
     | error err => cases err <;> first | trivial | exact safe.elim
 
 end MojoGrimoire.Soundness

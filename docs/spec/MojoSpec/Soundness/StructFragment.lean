@@ -69,7 +69,7 @@ MojoGrimoire.Soundness.opListPop_args 12982655870160747336
 
 MojoGrimoire.Soundness.opListMutation_args 13817603714644250762
 
-MojoGrimoire.Soundness.opStmt 14927591766540864704
+MojoGrimoire.Soundness.opStmt 231215945952271600
 
 MojoGrimoire.Soundness.opBlock 543573531201485521
 

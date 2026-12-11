@@ -84,7 +84,7 @@ theorem folds_elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) :
       folds_elabBlockLive, folding_of_strip_eq (stripExpr_elabExpr ..)]
   | .ret value =>
     cases value <;> simp [elabStmt, elabStmtLive, blockFolds, Stmt.folds, folding_of_strip_eq (stripExpr_elabReturn ..)]
-  | .pass | .drop _ | .dropIfPresent _ => simp [elabStmt, elabStmtLive, blockFolds, Stmt.folds]
+  | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => simp [elabStmt, elabStmtLive, blockFolds, Stmt.folds]
   | .decl x t init =>
     cases init <;> simp [elabStmt, elabStmtLive, blockFolds, Stmt.folds, folds_dropsAfter,
       folding_of_strip_eq (stripExpr_elabExpr ..)]
@@ -132,7 +132,8 @@ theorem folds_tempStmt (prog : Program) (env : TyEnv) (k : Nat) (s : Stmt) :
   | .ifElse .. | .whileLoop .. =>
     simp [tempStmt, folds_append, folds_tempDecls, blockFolds, Stmt.folds, condFolds,
       folding_of_strip_eq (stripExpr_tempExpr ..), folds_tempBlock]
-  | .decl _ _ none | .ret none | .pass | .drop _ | .dropIfPresent _ => simp [tempStmt, blockFolds]
+  | .decl _ _ none | .ret none | .pass | .loopExit _ | .drop _ | .dropIfPresent _ =>
+    simp [tempStmt, blockFolds, Stmt.folds]
 
 theorem folds_tempBlock (prog : Program) (env : TyEnv) (k : Nat) (b : List Stmt) :
     blockFolds (tempBlock prog env k b).1 = blockFolds b := by
@@ -188,7 +189,7 @@ theorem folds_readStmt (xs : Reads) (s : Stmt) : Stmt.folds (readStmt xs s) = St
     simp [readStmt, Stmt.folds, folding_of_strip_eq (stripExpr_readExpr xs e),
       placeFolds_of_strip_eq (stripPlace_readPlace xs p)]
   | .print es => simp [readStmt, Stmt.folds, listFolds_of_strip_eq (stripExprs_readExprs xs es)]
-  | .pass | .drop _ | .dropIfPresent _ => rfl
+  | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => rfl
 termination_by structural s
 
 theorem folds_readBlock (xs : Reads) (ops : List Place) (b : List Stmt) :

@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.State
+import MojoGrimoire.Check.Places
 
 /-!
 The shapes of declarations: the conventions the parameters of a free

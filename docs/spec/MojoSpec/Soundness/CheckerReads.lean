@@ -49,13 +49,13 @@ A step that only reads satisfies what it gives at its starting state, with the c
 :::
 
 ```pins
-MojoGrimoire.Soundness.CheckReads 11500470394404030128
+MojoGrimoire.Soundness.CheckReads 6331883457016338271
 
 MojoGrimoire.Soundness.CheckReads.pure 4227650670986540000
 
-MojoGrimoire.Soundness.CheckReads.get 2548885083652352921
+MojoGrimoire.Soundness.CheckReads.get 12016047306712577939
 
-MojoGrimoire.Soundness.CheckReads.bindGet 14150309046992973655
+MojoGrimoire.Soundness.CheckReads.bindGet 2487282009280371789
 
 MojoGrimoire.Soundness.CheckReads.lift 14186939226060046109
 
@@ -77,7 +77,7 @@ MojoGrimoire.Soundness.CheckReads.rejectFolded 12599045911006142768
 
 MojoGrimoire.Soundness.CheckReads.afterAny 7314421520543203954
 
-MojoGrimoire.Soundness.CheckReads.copyLastRetry 17922209430666886688
+MojoGrimoire.Soundness.CheckReads.copyLastRetry 13016330221073878270
 
 MojoGrimoire.Soundness.CheckReads.copyLast 1305911903586279414
 
@@ -85,7 +85,7 @@ MojoGrimoire.Soundness.CheckReads.forIn_unit 17154028065691958456
 
 MojoGrimoire.Soundness.CheckDoes 3611229816296738960
 
-MojoGrimoire.Soundness.CheckDoes.ofReads 17721363246032614896
+MojoGrimoire.Soundness.CheckDoes.ofReads 15348073115528169494
 
 MojoGrimoire.Soundness.CheckDoes.bind 14176156881441180369
 

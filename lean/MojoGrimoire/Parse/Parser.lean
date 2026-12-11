@@ -17,11 +17,8 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
-/-- The statements `break` and `continue`, which are outside the subset
-until #276 supports them (#268). The parser reads each as a call of a
-callee of its name, for the check of the constructs outside the subset to
-report: no function or struct of a program has either name, since both
-are keywords. -/
+/-- The keywords of the statements `break` and `continue`, which the parser
+reads as the statement `loopExit` (#276). -/
 def loopExits : List String := Core.Name.loopExits
 
 /-- The words that Mojo reserves beyond `Core.Name.keywords`: those of

@@ -260,7 +260,7 @@ such test the result is `unaryTy`'s (`methodUnaryTy_of_not_invert`).
 :::
 
 ```pins
-MojoGrimoire.Check.checkLogicTemps 10851652142969577202
+MojoGrimoire.Check.checkLogicTemps 10592251321426413413
 
 MojoGrimoire.Check.checkBinaryTemps 17751410868260954670
 

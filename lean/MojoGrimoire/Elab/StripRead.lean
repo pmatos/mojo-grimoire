@@ -71,7 +71,7 @@ theorem stripStmt_readStmt (xs : Reads) (s : Stmt) : stripStmt (readStmt xs s) =
   | .assign p e => simp [readStmt, stripStmt, stripExpr_readExpr, stripPlace_readPlace]
   | .print es => simp [readStmt, stripStmt, stripExprs_readExprs]
   | .ret v => simp [readStmt, stripStmt, stripExpr_comp_readExpr]
-  | .pass | .drop _ | .dropIfPresent _ => rfl
+  | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => rfl
 termination_by structural s
 
 /-- Reordering the drops of a block erases to the block. -/

@@ -81,11 +81,11 @@ MojoGrimoire.Elab.holdsAbove 12656187804069382003
 
 MojoGrimoire.Elab.emptyExpr 884155266900075036
 
-MojoGrimoire.Elab.stateStmt 9712099077306374675
+MojoGrimoire.Elab.stateStmt 15994940547279469919
 
 MojoGrimoire.Elab.stateBlock 399446500961346203
 
-MojoGrimoire.Elab.scanStmt 15735665250509518586
+MojoGrimoire.Elab.scanStmt 9392398292446448559
 
 MojoGrimoire.Elab.startHeld 17103450450922676557
 

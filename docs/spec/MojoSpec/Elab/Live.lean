@@ -177,11 +177,11 @@ MojoGrimoire.Elab.locatedReads 16107331193765877326
 
 MojoGrimoire.Elab.locatedUses 5169913935939359206
 
-MojoGrimoire.Elab.defs 16068002928385291764
+MojoGrimoire.Elab.defs 12365293513355134702
 
-MojoGrimoire.Elab.usesStmt 1435664979958872605
+MojoGrimoire.Elab.usesStmt 16329997567024219002
 
-MojoGrimoire.Elab.movesStmt 10723725494989663631
+MojoGrimoire.Elab.movesStmt 5835791782404119803
 
 MojoGrimoire.Elab.dying 13780916194952161084
 
@@ -191,13 +191,13 @@ MojoGrimoire.Elab.drops 11491408302026872188
 
 MojoGrimoire.Elab.paramSlots 5809128010274488444
 
-MojoGrimoire.Elab.declared 1096437878148220881
+MojoGrimoire.Elab.declared 2435901465515135364
 
 MojoGrimoire.Elab.declaredBlock 14465889959325508622
 
 MojoGrimoire.Elab.underAny 10749958326494187204
 
-MojoGrimoire.Elab.mustWrite 14938745961813638291
+MojoGrimoire.Elab.mustWrite 15908447913492108903
 
 MojoGrimoire.Elab.retained 4553045776380640222
 

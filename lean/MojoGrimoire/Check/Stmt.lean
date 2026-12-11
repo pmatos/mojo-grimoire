@@ -368,6 +368,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
         throw (CheckError.escapingReference sig.name)
     checkExit prog
     modify fun s => { s with live := false }
+  | .loopExit k => checkLoopExit prog k
   | .dropIfPresent p => checkDrop prog p true
   | .drop p => checkDrop prog p false
   | .ifElse .. | .whileLoop .. => pure ()

@@ -111,7 +111,8 @@ def NormalExit (p : Program) (fd : FunDecl) (s : State) : Prop :=
     ∃ t, (checkBlock p fd fd.body).run s = .ok ((),t) ∧ t.live = true ∧ t.events = [] ∧ EndState t
 
 theorem normal_verdict (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) (owner : Option (Option Name))
-    (resolved : List Name) (normal : checkSignature p fd = .ok () → NormalExit p fd (initial fd mode ph stage folds resolved)) :
+    (resolved : List Name) (quiet : ∀ s ∈ fd.body, stmtExitOutside s = (none, false))
+    (normal : checkSignature p fd = .ok () → NormalExit p fd (initial fd mode ph stage folds resolved)) :
   checkBody p mode ph stage fd folds owner resolved = (do
     checkSignature p fd
     checkOrigin p fd (Thunk.mk fun _ => owner.any (fun o => resolvesBefore p (o,fd.name)))
@@ -122,7 +123,8 @@ theorem normal_verdict (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (
     obtain ⟨after,checked,alive,events,he⟩ := normal h
     have ex := complete_exit p after he
     dsimp only [initial] at checked
-    simp only [checkBody,h,StateT.run_bind,StateT.run_get,pure_bind,checked]
+    have noExit : exitOutside fd.body = none := by simp [exitOutside, blockExitOutside_quiet _ quiet]
+    simp only [checkBody,h,StateT.run_bind,StateT.run_get,pure_bind,checked,noExit]
     have bindOK {α β : Type} (a : α) (next : α → Except CheckError β) : (Except.ok a >>= next) = next a := rfl
     simp only [bindOK,alive,Bool.not_true,Bool.false_eq_true,ite_false]
     cases res : fd.result == Ty.noneType <;>
@@ -170,11 +172,61 @@ theorem explicit_normal (p env : Program) (fd : FunDecl) (mode : Bool) (ph : Pha
     rw [run]; change (checkBlock env (elabFun p fd) (passes (k+1))).run t = _
     exact run_passes _ _ _ _
 
+theorem mem_skipEntry (r : Name) (b : List Stmt) {s : Stmt} (h : s ∈ skipEntry r b) : s ∈ b := by
+  fun_induction skipEntry r b <;> simp_all
+  rcases h with h | h
+  · exact .inl h
+  · rename_i ih; exact .inr (ih h)
+
+/-- `pass` statements hold no `break`, `continue` or `return`. -/
+theorem quiet_pass_list (n : Nat) : ∀ s ∈ passes n, stmtExitOutside s = (none, false) := by
+  intro s mem
+  rw [List.eq_of_mem_replicate mem]; rfl
+
+/-- Drops hold no `break`, `continue` or `return`. -/
+theorem quiet_drops (owned d : List Place) (ifPresent : Place → Bool) :
+    ∀ s ∈ drops owned d ifPresent, stmtExitOutside s = (none, false) := by
+  intro s mem
+  obtain ⟨q, -, rfl⟩ := List.mem_map.mp mem
+  split <;> rfl
+
+/-- The explicit form of an empty body only destroys values. -/
+theorem quiet_elabBody_nil (p : Program) (sl : Slots) (env : TyEnv) (params entry : List Place) :
+    ∀ s ∈ elabBody p sl env params [] entry, stmtExitOutside s = (none, false) := by
+  intro s mem
+  simp only [elabBody_live, elabBlockLive, List.append_nil] at mem
+  exact quiet_drops _ _ _ s mem
+
+/-- The explicit body of a function whose body is empty only destroys
+values, so it holds no `break`, `continue` or `return`. -/
+theorem quiet_empty (p : Program) (fd : FunDecl) :
+    ∀ s ∈ (elabFun p {fd with body := []}).body, stmtExitOutside s = (none, false) := by
+  intro s mem
+  simp only [elabFun, tempBlock, elabBody_live, elabBlockLive, List.append_nil, readBlock_drops, ite_self] at mem
+  split at mem
+  · exact quiet_drops _ _ _ s (mem_skipEntry _ _ mem)
+  · exact quiet_drops _ _ _ s mem
+
+/-- A body of `pass` statements holds no `break`, `continue` or `return`,
+and neither does its explicit body. -/
+theorem quiet_passes (p : Program) (fd : FunDecl) (n : Nat) (body : fd.body = passes n) :
+    (∀ s ∈ fd.body, stmtExitOutside s = (none, false)) ∧
+      ∀ s ∈ (elabFun p fd).body, stmtExitOutside s = (none, false) := by
+  have pass := quiet_pass_list n
+  refine ⟨body ▸ pass, ?_⟩
+  rw [lowered_passes _ _ _ body]
+  intro s mem
+  rcases List.mem_append.mp mem with mem | mem
+  · exact quiet_empty p fd s mem
+  · exact pass s mem
+
 theorem pass_body_eq (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) (owner : Option (Option Name))
     (n : Nat) (body : fd.body = passes n) (ordinary : ∀ a ∈ fd.params, a.conv ≠ .out) (noOrigin : fd.origin = none) (phase : ph ≠ .inst) :
     checkBody (elabProgram p) mode ph stage (elabFun p fd) folds owner = checkBody p mode ph stage fd folds owner := by
-  rw [normal_verdict _ _ _ _ _ _ _ _ (explicit_normal p _ fd mode ph stage folds _ n body ordinary (sameFields_elabProgram p) phase),
-    normal_verdict _ _ _ _ _ _ _ _ (fun _ => pass_normal p fd mode ph stage folds _ n body ordinary)]
+  obtain ⟨quietSource, quietExplicit⟩ := quiet_passes p fd n body
+  rw [normal_verdict _ _ _ _ _ _ _ _ quietExplicit
+      (explicit_normal p _ fd mode ph stage folds _ n body ordinary (sameFields_elabProgram p) phase),
+    normal_verdict _ _ _ _ _ _ _ _ quietSource (fun _ => pass_normal p fd mode ph stage folds _ n body ordinary)]
   have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by simp [elabProgram,elabStruct]
   simp only [checkSignature,checkOrigin,elabFun,noOrigin,validTy_names _ _ names,
     typeError_names _ _ names]

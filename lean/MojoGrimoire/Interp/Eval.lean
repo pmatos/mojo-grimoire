@@ -2,6 +2,7 @@ import MojoGrimoire.Interp.Builtins
 import MojoGrimoire.Interp.ListMethods
 import MojoGrimoire.Interp.Prepare
 import MojoGrimoire.Interp.Release
+import MojoGrimoire.Interp.Loop
 
 /-!
 The big-step evaluation of elaborated programs.
@@ -386,10 +387,8 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
       pure env
     | .whileLoop c body => nested 1 do
       -- This statement spent the first iteration's unit of fuel.
-      if ← asBool (← evalExpr prog n env c) then
-        let _ ← execBlock prog n refs env body
-        execWhile prog n refs env c body
-      else pure env
+      loopTest env (evalExpr prog n env c) (execBlock prog n refs env body)
+        (execWhile prog n refs env c body)
     | .ret value => do
       let r ← match value with
         | none => pure (Result.value .none)
@@ -398,6 +397,7 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
           else evalReturn prog n env e
       destroyOwned prog n env
       throw (.returned r)
+    | .loopExit k => throw (.exited k)
     | .dropIfPresent p => do
       destroyRef (← placeRef prog n env p) (destroy prog n) (ifPresent := true)
       pure env
@@ -415,16 +415,15 @@ def evalReturn (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Resu
       pure (.value (← if b.owned then take b.ref else readRef b.ref))
     | e => do pure (.value (← evalExpr prog n env e))
 
-/-- Runs `while c: body` until `c` fails, each iteration in its own scope. -/
+/-- Runs `while c: body` until `c` fails, each iteration in its own scope
+(`loopTest`). -/
 def execWhile (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (c : Expr)
     (body : List Stmt) : EvalM Env :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => do
-    if ← asBool (← evalExpr prog n env c) then
-      let _ ← execBlock prog n refs env body
-      execWhile prog n refs env c body
-    else pure env
+  | n + 1 =>
+    loopTest env (evalExpr prog n env c) (execBlock prog n refs env body)
+      (execWhile prog n refs env c body)
 
 /-- Runs a block's statements in order. -/
 def execBlock (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (b : List Stmt) :

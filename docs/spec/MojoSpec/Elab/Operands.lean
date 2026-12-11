@@ -144,7 +144,7 @@ MojoGrimoire.Elab.consumedIndex 975458628331257313
 
 MojoGrimoire.Elab.transferredIn 14089099868389676054
 
-MojoGrimoire.Elab.partlyMoved 11067131170395068891
+MojoGrimoire.Elab.partlyMoved 8905122136674936780
 
 MojoGrimoire.Elab.withDropsOf_empty 16245313163217767897
 

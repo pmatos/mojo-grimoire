@@ -2,7 +2,9 @@
 
 This page says what holds today for the differential tests against the Mojo
 compiler. [conformance-classes.md](conformance-classes.md) continues it
-with the classes of error that the compiler's diagnostics map to, and
+with the classes of error that the compiler's diagnostics map to,
+[semantics-loop-exits.md](semantics-loop-exits.md#break-and-continue-outside-a-loop)
+with the class `notInLoop`, and
 [conformance-generated.md](conformance-generated.md) with generated programs
 and their differential run, `scripts/conformance.py differ`.
 

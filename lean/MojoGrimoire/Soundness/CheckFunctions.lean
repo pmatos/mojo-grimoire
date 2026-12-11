@@ -271,12 +271,15 @@ theorem accepted_fun_ends {prog : Program} (accepted : checkProgram prog = .ok (
         · simp only [funStart, StateT.run] at hb
           simp only [StateT.run, StateT.bind, bind, Except.bind] at hc
           rw [hb] at hc
-          simp only [get, getThe, MonadStateOf.get, StateT.get, pure, Except.pure, live,
-            Bool.not_true, Bool.false_eq_true, ite_false] at hc
-          cases eq : fd.result == Ty.noneType with
-          | true => exact eq_of_beq eq
-          | false =>
-            simp [bne, eq, StateT.pure, pure, Except.pure] at hc
+          cases ex : exitOutside fd.body with
+          | some k => simp [ex, StateT.pure, pure, Except.pure] at hc
+          | none =>
+            simp only [ex, bind, StateT.bind, Except.bind, get, getThe, MonadStateOf.get, StateT.get,
+              pure, Except.pure, live, Bool.not_true, Bool.false_eq_true, ite_false] at hc
+            cases eq : fd.result == Ty.noneType with
+            | true => exact eq_of_beq eq
+            | false =>
+              simp [bne, eq, StateT.pure, pure, Except.pure] at hc
 
 /-- The `main` of an accepted program takes no parameters. -/
 theorem accepted_main_params {prog : Program} (accepted : checkProgram prog = .ok ())

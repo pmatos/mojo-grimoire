@@ -150,7 +150,11 @@ explicit statements, blocks and bodies.
   drops are conditional on finding a value at run time. The body is
   made explicit with the slots live at the loop's head live at its end, since
   the next iteration may use them. The temporaries that the test makes are
-  not live at the head (`tempsIn`), so it destroys them each time it runs;
+  not live at the head (`tempsIn`), so it destroys them each time it runs.
+  In the body, a `break` has the slots live after the loop live after it,
+  and a `continue` those live at the loop's head, so what neither uses
+  dies before it, as at the end of the body;
+- a `break` or a `continue` gets no drops of its own;
 - a `return` gets no drops of its own: its value is made explicit with
   only the kept slots live after it, and returning destroys whatever is
   still alive. When the value is a call that returns a reference, the
@@ -207,9 +211,12 @@ where it does, as the one declared last, or, when it dies at the
 call in whose arguments it is made, with that call's temporaries, the
 last made first (`Elaborated.opAt`). A `deinit` parameter dies field by
 field, as the `self` of a destructor does, and its fields that die at one
-operation die in the order it reads them (`readBlock`). The body is made
-explicit from the summaries of its liveness, which gives the body that
-`elabBlockLive` gives (`elabBody_live`).
+operation die in the order it reads them (`readBlock`). A body without a
+`break` or a `continue` is made explicit from the summaries of its
+liveness, which gives the body that `elabBlockLive` gives
+(`elabBody_live`), and one with them by `elabBlockLive`, since the slots
+live where a `break` or a `continue` goes depend on those live after its
+loop.
 :::
 
 :::readable MojoGrimoire.Elab.elabDeinit
@@ -237,7 +244,7 @@ MojoGrimoire.Elab.elabBlockLive 10959688126310680809
 
 MojoGrimoire.Elab.elabBlock 17302016011124808687
 
-MojoGrimoire.Elab.elabBody 15459255055429092348
+MojoGrimoire.Elab.elabBody 15400203903937177819
 
 MojoGrimoire.Elab.ownedParams 5274301220578950193
 
@@ -247,9 +254,9 @@ MojoGrimoire.Elab.outResult 7104727928106073074
 
 MojoGrimoire.Elab.outResult_nil 474485785732775423
 
-MojoGrimoire.Elab.skipEntry 8317558006584587012
+MojoGrimoire.Elab.skipEntry 14920727947714855944
 
-MojoGrimoire.Elab.elabFun 2839911648139834422
+MojoGrimoire.Elab.elabFun 14549640962094820304
 
 MojoGrimoire.Elab.elabDeinit 6065774123849324871
 
@@ -257,11 +264,11 @@ MojoGrimoire.Elab.elabStruct 16292006726367650633
 
 MojoGrimoire.Elab.elabProgram 551583899916934462
 
-MojoGrimoire.Elab.elabStmtLive 6841377268761589188
+MojoGrimoire.Elab.elabStmtLive 10326637353369333081
 
 MojoGrimoire.Elab.elabStmtLive_snd 4941703082564434782
 
-MojoGrimoire.Elab.elabStmtTree 2390552804476019129
+MojoGrimoire.Elab.elabStmtTree 5694980476614538321
 
 MojoGrimoire.Elab.elabBlockTree 17877291855728924733
 ```

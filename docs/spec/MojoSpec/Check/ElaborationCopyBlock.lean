@@ -29,9 +29,9 @@ MojoGrimoire.Check.CopySequence.copyStmt 6030689260890308733
 
 MojoGrimoire.Check.CopySequence.lives 6332024945410493990
 
-MojoGrimoire.Check.CopySequence.single 4442120816325874455
+MojoGrimoire.Check.CopySequence.single 4289556252893644611
 
-MojoGrimoire.Check.CopySequence.same_copy 12552333875540981188
+MojoGrimoire.Check.CopySequence.same_copy 16641419305673257559
 
 MojoGrimoire.Check.CopySequence.live_kept 7747552604023236424
 

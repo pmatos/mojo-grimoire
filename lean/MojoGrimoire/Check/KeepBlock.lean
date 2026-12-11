@@ -39,6 +39,24 @@ def plainBlock : List Stmt → Bool
   | s :: rest => plainStmt s && plainBlock rest
 end
 
+mutual
+/-- A plain statement holds no `break` or `continue`. -/
+theorem plainStmt_ownExits : (s : Stmt) → plainStmt s = true → Stmt.ownExits s = false
+  | .ifElse _ yes no, h => by
+    simp only [plainStmt, Bool.and_eq_true] at h
+    simp [Stmt.ownExits, plainBlock_ownExits yes h.1.2, plainBlock_ownExits no h.2]
+  | .loopExit _, h => by simp [plainStmt] at h
+  | .pass, _ | .expr _, _ | .ret _, _ | .decl .., _ | .assign .., _ | .print _, _
+  | .whileLoop .., _ | .refDecl .., _ | .discard _, _ | .drop _, _ | .dropIfPresent _, _ => rfl
+
+/-- A plain block holds no `break` or `continue`. -/
+theorem plainBlock_ownExits : (b : List Stmt) → plainBlock b = true → blockOwnExits b = false
+  | [], _ => rfl
+  | s :: rest, h => by
+    obtain ⟨hs, hr⟩ := Bool.and_eq_true_iff.mp h
+    simp [blockOwnExits, plainStmt_ownExits s hs, plainBlock_ownExits rest hr]
+end
+
 /-- Whether a `return` of the function `sig` assigns its value to `self`. -/
 def returnsSelf (sig : FunDecl) : Bool :=
   sig.result == .noneType && sig.params.head?.any (·.conv == .out)
@@ -124,11 +142,11 @@ theorem checkStmt_settles (prog : Program) (sig : FunDecl) (noOrigin : sig.origi
   | .whileLoop c body, plain, absent => by
     simp only [plainStmt, Bool.and_eq_true] at plain
     simp only [stmtWrites] at absent
-    exact checkWhile_settles prog sig plain.1
+    exact checkWhile_settles prog sig plain.1 (plainBlock_ownExits body plain.2)
       (checkScope_keeps prog sig (checkBlock_settles prog sig noOrigin x body plain.2 absent))
   | .assign (.field ..) _, plain, _ | .assign (.index ..) _, plain, _
   | .assign (.transferred _) _, plain, _ | .refDecl .., plain, _ | .discard _, plain, _
-  | .dropIfPresent _, plain, _ | .drop _, plain, _ => by simp [plainStmt] at plain
+  | .dropIfPresent _, plain, _ | .drop _, plain, _ | .loopExit _, plain, _ => by simp [plainStmt] at plain
 
 theorem checkBlock_settles (prog : Program) (sig : FunDecl) (noOrigin : sig.origin = none) (x : Name) :
     (b : List Stmt) → plainBlock b = true → x ∉ blockWrites sig b → Settles x (checkBlock prog sig b)

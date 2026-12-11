@@ -47,7 +47,7 @@ MojoGrimoire.Soundness.RunsStmt.discardMutation 3947632140447761743
 
 MojoGrimoire.Soundness.RunsStmt.discardList 2269694936459689335
 
-MojoGrimoire.Soundness.checkedDiscardDecl 7915870220774008288
+MojoGrimoire.Soundness.checkedDiscardDecl 995756995986391343
 
 MojoGrimoire.Soundness.checkedDiscardDeclStmt 11678824170682322258
 ```

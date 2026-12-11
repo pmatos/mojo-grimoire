@@ -50,6 +50,7 @@ theorem RunsAs.bind {α β : Type} {x : EvalM α} {f : α → EvalM β} {m : Mac
   | error sig =>
     cases sig with
     | returned v => exact prior
+    | exited _ => exact prior.elim
     | error err => cases err <;> first | trivial | exact prior.elim
 
 /-- A postcondition can forget details of a run. -/
@@ -64,6 +65,7 @@ theorem RunsAs.weaken {α : Type} {x : EvalM α} {m : Machine} {q post : α → 
   | error sig =>
     cases sig with
     | returned v => exact prior
+    | exited _ => exact prior.elim
     | error err => cases err <;> first | trivial | exact prior.elim
 
 /-- Taking stack levels for a computation keeps what it meets. -/
@@ -87,6 +89,7 @@ theorem RunsAs.nested {α : Type} {x : EvalM α} {m : Machine} {post : α → Ma
     | error sig =>
       cases sig with
       | returned v => exact prior
+      | exited _ => exact prior.elim
       | error err => cases err <;> first | trivial | exact prior.elim
 
 /-- A read-only computation leaves the machine as it was. -/
@@ -121,6 +124,7 @@ theorem RunsAs.executes {α : Type} {x : EvalM α} {m : Machine} {post : α → 
   | error sig =>
     cases sig with
     | returned v => exact prior
+    | exited _ => exact prior.elim
     | error err => cases err <;> first | trivial | exact prior.elim
 
 /-- A run described by its store is described by its machine. -/
@@ -135,6 +139,7 @@ theorem Executes.runs {α : Type} {x : EvalM α} {m : Machine} {post : α → Ar
   | error sig =>
     cases sig with
     | returned v => exact prior.elim
+    | exited _ => exact prior.elim
     | error err => cases err <;> first | trivial | exact prior.elim
 
 end MojoGrimoire.Soundness

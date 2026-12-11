@@ -36,9 +36,6 @@ def outsideOutSelf : String := "a free function with an `out` parameter named `s
 /-- What a call of the standard library's `range` outside `List[T](…)` is. -/
 def outsideRange : String := "a call of `range` outside `List[T](...)`"
 
-/-- What the statement `break` or `continue`, named `k`, is. -/
-def outsideLoopExit (k : Name) : String := s!"a `{k}` statement"
-
 /-- What a type argument applied to the struct `n` of the program is, as in
 `List[…]` or `Array[…]` where the program declares that struct: the struct
 takes no type arguments, and the compiler rejects the application. -/

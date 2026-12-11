@@ -57,15 +57,15 @@ MojoGrimoire.Check.RefFacts.forIn_keep 4870783237064728329
 
 MojoGrimoire.Check.RefFacts.invalidatedBy_varOrigins 16034027520672184484
 
-MojoGrimoire.Check.RefFacts.changePlace_refVar 7653169669638953219
+MojoGrimoire.Check.RefFacts.changePlace_refVar 12198916361858825135
 
 MojoGrimoire.Check.RefFacts.requireMutable_alias 12894035913881390018
 
 MojoGrimoire.Check.RefFacts.readAlias_refVar 12722443548095285390
 
-MojoGrimoire.Check.RefFacts.assignRef_end 11285902586387005677
+MojoGrimoire.Check.RefFacts.assignRef_end 14663172436968290467
 
-MojoGrimoire.Check.RefFacts.assignValue 6366761614722535398
+MojoGrimoire.Check.RefFacts.assignValue 1261237554088412440
 
-MojoGrimoire.Check.RefFacts.checkAssign_refVar 14737650378539756727
+MojoGrimoire.Check.RefFacts.checkAssign_refVar 2091175646293199325
 ```

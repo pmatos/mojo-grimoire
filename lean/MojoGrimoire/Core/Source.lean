@@ -57,6 +57,7 @@ def Stmt.sourceSyntax : Stmt → Bool
   | .ifElse c a b => c.sourceSyntax && sourceBlock a && sourceBlock b
   | .whileLoop c b => c.sourceSyntax && sourceBlock b
   | .ret e => e.all Expr.sourceSyntax
+  | .loopExit _ => true
   | .drop _ | .dropIfPresent _ => false
 
 /-- All statements of a source block belong to source syntax. -/

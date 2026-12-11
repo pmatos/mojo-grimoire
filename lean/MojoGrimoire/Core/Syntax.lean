@@ -25,6 +25,18 @@ which `temp` fills (`tempName`).
 
 namespace MojoGrimoire.Core
 
+/-- How a statement leaves the body of the innermost loop around it:
+`break` leaves the loop, and `continue` goes on to its next test. -/
+inductive LoopExit where
+  | breakLoop
+  | continueLoop
+  deriving DecidableEq, Repr
+
+/-- The keyword that writes the loop exit `k`. -/
+def LoopExit.keyword : LoopExit → Name
+  | .breakLoop => "break"
+  | .continueLoop => "continue"
+
 mutual
 /-- A place: a variable `x`, a field `p.f` of a place `p`, the element
 `p[i]` of a list or an array, or `p^` when a field or a method follows it
@@ -88,7 +100,8 @@ which binds `x` to the location that `e` names: a place, or a call that
 returns a reference. `discard e` is Mojo's `_ = e`: it evaluates `e` and
 destroys the value it gives, if any, after the values that its operation
 last uses; a place, or a call that returns a reference, is
-only located, neither copied nor moved (#250). `drop p` destroys the value
+only located, neither copied nor moved (#250). `loopExit k` is Mojo's
+`break` or `continue` (#276). `drop p` destroys the value
 in `p`; `dropIfPresent p` cleans up that slot if it holds a value. Both
 are inserted by elaboration. -/
 inductive Stmt where
@@ -102,6 +115,7 @@ inductive Stmt where
   | ifElse (cond : Expr) (thenBlock elseBlock : List Stmt)
   | whileLoop (cond : Expr) (body : List Stmt)
   | ret (value : Option Expr)
+  | loopExit (k : LoopExit)
   | drop (p : Place)
   /-- Cleans up a slot whose last use may leave it empty on this path. -/
   | dropIfPresent (p : Place)

@@ -6,8 +6,9 @@ The summaries of liveness of a whole body, built once
 statement and, for an `if` or a loop, the trees of its blocks, so that
 elaboration reads the slots live before a loop from its summary instead of
 walking its body again at each enclosing loop, which made nested loops
-quadratic (#811). The summaries find exactly the slots that `liveStmt` and
-`liveBlock` find (`treeStmt_mem`); the order of those slots aside, the
+quadratic (#811). The summaries of statements without a `break` or a
+`continue` find exactly the slots that `liveStmt` and `liveBlock` find
+(`treeStmt_mem`); the order of those slots aside, the
 slots live before a statement depend only on which slots are live after it.
 -/
 
@@ -86,6 +87,7 @@ def stmtSum (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) : LiveSum :=
   | .expr e | .discard e => simple sl (uses sl e) [] [] []
   | .print args => simple sl (usesList sl args) [] [] []
   | .ret v => ofPlaces (liveStmt prog sl env (.ret v) []) false
+  | .loopExit k => ofPlaces (liveStmt prog sl env (.loopExit k) []) false
   | .ifElse .. | .whileLoop .. => LiveSum.id
 
 /-- The summaries of a statement and of the statements its blocks hold: a
@@ -129,22 +131,24 @@ end
 
 /-- The slots live before a loop are those its body finds live before an iteration that starts
 with the slots live after the loop, those its test uses and the parts that die at either edge. -/
-theorem loop_live (prog : Program) (sl : Slots) (env : TyEnv) (c : Expr) (body : List Stmt) (A : List Place) :
+theorem loop_live (prog : Program) (sl : Slots) (env : TyEnv) (c : Expr) {body : List Stmt}
+    (free : blockOwnExits body = false) (A : List Place) :
     liveStmt prog sl env (.whileLoop c body) A =
       (let start := union (uses sl c) A
        let held := heldBy sl (union (diff (union start (liveBlock prog sl env body start))
          (liveBlock prog sl env body start)) (diff (union start (liveBlock prog sl env body start)) A)) []
        union (union start held) (liveBlock prog sl env body (union start held))) := by
-  simp only [liveStmt]
+  simp only [liveStmt, Slots.atLoop_quiet sl free]
   split
   · next h => rw [h]; simp [union]
   · rfl
 
 
 mutual
-/-- *Theorem: summaries find the live slots.* The summary of a statement finds live the slots
-that `liveStmt` finds live before it. -/
-theorem treeStmt_mem (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (A : List Place) (q : Place) :
+/-- *Theorem: summaries find the live slots.* The summary of a statement without a `break` or
+a `continue` finds live the slots that `liveStmt` finds live before it. -/
+theorem treeStmt_mem (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (hs : Stmt.anyExit s = false)
+    (A : List Place) (q : Place) :
     (liveStmt prog sl env s A).contains q = (treeStmt prog sl env s).sum.mem A q := by
   match s with
   | .pass | .drop _ | .dropIfPresent _ =>
@@ -172,24 +176,30 @@ theorem treeStmt_mem (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (A :
   | .ret v =>
     simp only [treeStmt, LiveTree.sum, Thunk.get, stmtSum, ofPlaces_mem, Bool.false_and, Bool.or_false]
     rfl
+  | .loopExit _ => simp [Stmt.anyExit] at hs
   | .ifElse c a b =>
+    simp only [Stmt.anyExit, Bool.or_eq_false_iff] at hs
     simp only [liveStmt, treeStmt, LiveTree.sum, Thunk.get]
-    exact ifSum_mem sl _ _ _ (treeBlock_mem prog sl env a A) (treeBlock_mem prog sl env b A) q
+    exact ifSum_mem sl _ _ _ (treeBlock_mem prog sl env a hs.1 A) (treeBlock_mem prog sl env b hs.2 A) q
   | .whileLoop c body =>
-    rw [loop_live]
+    simp only [Stmt.anyExit] at hs
+    rw [loop_live prog sl env c (blockOwnExits_of_anyExit body hs)]
     simp only [treeStmt, LiveTree.sum, Thunk.get]
-    exact loopSum_mem sl _ _ _ (fun X d => treeBlock_mem prog sl env body X d) A q
+    exact loopSum_mem sl _ _ _ (fun X d => treeBlock_mem prog sl env body hs X d) A q
 termination_by structural s
 
-/-- The summary of a block finds live the slots that `liveBlock` finds live before it. -/
-theorem treeBlock_mem (prog : Program) (sl : Slots) (env : TyEnv) (b : List Stmt) (A : List Place) (q : Place) :
+/-- The summary of a block without a `break` or a `continue` finds live the slots that
+`liveBlock` finds live before it. -/
+theorem treeBlock_mem (prog : Program) (sl : Slots) (env : TyEnv) (b : List Stmt) (hb : blockAnyExit b = false)
+    (A : List Place) (q : Place) :
     (liveBlock prog sl env b A).contains q = (blockSum (treeBlock prog sl env b)).mem A q := by
   match b with
   | [] => simp only [liveBlock, treeBlock, blockSum, id_mem]
   | s :: rest =>
+    simp only [blockAnyExit, Bool.or_eq_false_iff] at hb
     simp only [liveBlock, treeBlock, blockSum]
-    rw [comp_mem, treeStmt_mem]
-    exact LiveSum.mem_congr _ (fun d => by rw [treeBlock_mem, contains_toList]) q
+    rw [comp_mem, treeStmt_mem _ _ _ _ hb.1]
+    exact LiveSum.mem_congr _ (fun d => by rw [treeBlock_mem _ _ _ _ hb.2, contains_toList]) q
 termination_by structural b
 end
 
@@ -199,9 +209,11 @@ def LiveTree.kids : LiveTree → List LiveTree × List LiveTree
   | .loop _ b => (b, [])
   | .leaf _ => ([], [])
 
-/-- The slots live before a statement depend on the members of those live after it. -/
-theorem liveStmt_congr (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) {A A' : List Place}
-    (h : SameMembers A A') : SameMembers (liveStmt prog sl env s A) (liveStmt prog sl env s A') := fun d => by
-  rw [treeStmt_mem, treeStmt_mem]; exact LiveSum.mem_congr _ h d
+/-- The slots live before a statement without a `break` or a `continue` depend on the members
+of those live after it. -/
+theorem liveStmt_congr (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (hs : Stmt.anyExit s = false)
+    {A A' : List Place} (h : SameMembers A A') :
+    SameMembers (liveStmt prog sl env s A) (liveStmt prog sl env s A') := fun d => by
+  rw [treeStmt_mem _ _ _ _ hs, treeStmt_mem _ _ _ _ hs]; exact LiveSum.mem_congr _ h d
 
 end MojoGrimoire.Elab

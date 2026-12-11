@@ -61,7 +61,8 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   A body, statement, expression or argument holds levels of the call-depth
   budget while it runs, as does destroying a value. Loop iterations
   (`execWhile`) and successive statements reuse the same levels.
-  A `return` gives back the levels of the steps it leaves.
+  A `return`, a `break` and a `continue` give back the levels of the
+  steps they leave.
   Preparing an owned argument spends the same operand fuel when it forwards
   an expression directly to the result evaluator. Converting its result
   into a pending copy uses the active argument frame. Each successive argument
@@ -198,7 +199,10 @@ uses the same loading order and fills its hidden slot then. A literal
   nothing is moved. $`\_ = e` locates a place, and destroys any other value $`e`
   gives, but a reference that a call returns (`discardWith`).
   `print` writes its arguments separated by spaces (`printLine`). `if` and
-  `while` run their blocks in scopes of their own. `return x` of an owned
+  `while` run their blocks in scopes of their own, each iteration of a
+  loop in one (`loopTest`). `break` and `continue` leave the body of the
+  innermost loop: the first ends the loop, and the second goes on to its
+  next test. `return x` of an owned
   variable takes it out. In an initializer, `return e` destroys the value
   in `self` if it holds one, evaluates `e`, and stores it in `self`
   (`initReturns`). `drop p` takes the value out of $`p` and destroys
@@ -209,7 +213,7 @@ uses the same loading order and fills its hidden slot then. A literal
 ```pins
 MojoGrimoire.Interp.destroy 5803670798812544535
 
-MojoGrimoire.Interp.runBody 7897460570388880212
+MojoGrimoire.Interp.runBody 18011803133055216092
 
 MojoGrimoire.Interp.destroyOwned 1721220060323317868
 
@@ -247,11 +251,11 @@ MojoGrimoire.Interp.evalListArg 10279252942049798918
 
 MojoGrimoire.Interp.evalRef 8401369797313757793
 
-MojoGrimoire.Interp.execStmt 1093607440415570466
+MojoGrimoire.Interp.execStmt 16564774748063144043
 
 MojoGrimoire.Interp.evalReturn 11313486712974690198
 
-MojoGrimoire.Interp.execWhile 15056074693378482612
+MojoGrimoire.Interp.execWhile 5674481758361219206
 
 MojoGrimoire.Interp.execBlock 10485332126775171105
 ```

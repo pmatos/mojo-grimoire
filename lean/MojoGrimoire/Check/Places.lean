@@ -1,0 +1,132 @@
+import MojoGrimoire.Check.State
+
+/-!
+The checker's operations on the variables in scope and on places: finding
+a variable by name and updating it, the type of a place, how a place
+through a reference resolves to its origins, reading a place's value, and
+the shapes that tell which references a change invalidates.
+-/
+
+namespace MojoGrimoire.Check
+
+open MojoGrimoire.Core
+
+/-- The variable named `x` that is innermost in scope, if there is one. -/
+def findVar (x : Name) : CheckM (Option VarState) := do
+  pure ((← get).vars.find? (·.name == x))
+
+/-- The variable named `x` that is innermost in scope. -/
+def lookup (x : Name) : CheckM VarState := do
+  let some v ← findVar x | throw (CheckError.unknownVariable x)
+  pure v
+
+/-- Replaces the innermost variable named as `v` by `v`. -/
+def setVar (v : VarState) : CheckM Unit :=
+  modify fun s => { s with vars := go s.vars }
+where
+  /-- Replaces the first variable with `v`'s name. -/
+  go : List VarState → List VarState
+    | [] => []
+    | w :: ws => if w.name == v.name then v :: ws else w :: go ws
+
+/-- The type of the elements of a list or an array of type `t`. -/
+def elemOf : Ty → Except CheckError Ty
+  | .list t | .array t _ => pure t
+  | t => throw (.notAList t)
+
+/-- The type of the elements of an indexed place of type `t`: those of a
+list or an array, or an `Int` itself. `Int` is a SIMD vector of width 1,
+whose one element, at index 0, is the `Int` (#127). -/
+def indexedOf : Ty → Except CheckError Ty
+  | .int => pure .int
+  | t => elemOf t
+
+/-- The number of elements of an indexed place of type `t` when the type
+fixes it: `n` for an array, and 1 for an `Int`. -/
+def fixedLength : Ty → Option Nat
+  | .array _ n => some n
+  | .int => some 1
+  | _ => none
+
+/-- The type of a place, given the variables in scope. -/
+def placeTy (prog : Program) : Place → CheckM Ty
+  | .var x => do pure (← lookup x).ty
+  | .field p f => do liftM (fieldOf prog (← placeTy prog p) f)
+  | .index p _ => do liftM (indexedOf (← placeTy prog p))
+  | .transferred p => placeTy prog p
+where
+  /-- Lifts a result of the program's tables into the checker. -/
+  liftM {α : Type} (r : Except CheckError α) : CheckM α := StateT.lift r
+
+/-- The place `p` with the variable it starts from replaced by the place
+`o`. -/
+def rebase (o : Place) : Place → Place
+  | .var _ => o
+  | .field p f => .field (rebase o p) f
+  | .index p i => .index (rebase o p) i
+  | .transferred p => .transferred (rebase o p)
+
+/-- The places that the place `p` may be, given the variables `vars`: for a
+place reached through a reference, the same place in each of its origins,
+or `p` itself. -/
+def resolvePlace (vars : List VarState) (p : Place) : List Place :=
+  match vars.find? (·.name == (splitPlace p).1) with
+  | some ⟨_, _, .alias os _ _ _, _, _, _, _, _⟩ => os.map (rebase · p)
+  | _ => [p]
+
+/-- The shape of the place `p`. -/
+def shapeOf (prog : Program) : Place → CheckM Shape
+  | .var x => pure (x, [])
+  | .field p f => do
+    let (x, steps) ← shapeOf prog p
+    pure (x, steps ++ [.field f])
+  | .index p _ => do
+    let (x, steps) ← shapeOf prog p
+    let step := match ← placeTy prog p with
+      | .list _ => ShapeStep.listElem
+      | .int => .intElem
+      | _ => .arrayElem
+    pure (x, steps ++ [step])
+  | .transferred p => shapeOf prog p
+
+/-- Whether the place `p` goes through the element of an `Int`, which the
+compiler reads with `__getitem__` and writes with `__setitem__`: a value
+with no memory origin, which no reference may point into (#127). A place
+that cannot be typed is left to the checking that reports its error. -/
+def intIndexed (prog : Program) (p : Place) : CheckM Bool :=
+  tryCatch (do pure ((← shapeOf prog p).2.contains .intElem)) fun _ => pure false
+
+/-- Whether changing the place of shape `m` as a whole invalidates a
+reference into the place of shape `o`: `o` is inside an element of a list
+that `m` holds. -/
+def invalidates (m o : Shape) : Bool :=
+  m.1 == o.1 && m.2.isPrefixOf o.2 && (o.2.drop m.2.length).contains .listElem
+
+/-- Rejects unless the place `p` of the variable `v` is initialized, with no
+part moved out or built from its fields at or below it: a part moved out
+and refilled one sub-field at a time is still not whole, nor is one built
+field by field. -/
+def requireInit (v : VarState) (p : Place) : CheckM Unit := do
+  let q := (splitPlace p).2
+  unless initialized v.uninit q && !(v.moved ++ v.pieces).any (q.isPrefixOf ·) do
+    flowThrow (CheckError.uninitializedUse p)
+
+/-- The type of a place that is initialized, so that its value may be read;
+it rejects a use of a part that is uninitialized. A place reached through a
+reference needs the reference still valid, and the same place in every
+place it may point into initialized, so that a reference to a value whose
+other parts died or were moved out still reads the parts that remain
+(#917). -/
+def readPlace (prog : Program) (p : Place) : CheckM Ty := do
+  let t ← placeTy prog p
+  let v ← lookup (splitPlace p).1
+  match v.access with
+  | .alias os _ _ _ =>
+    let s ← get
+    if s.stale.contains v.name || s.interior.contains v.name then
+      flowThrow (CheckError.invalidatedReference p)
+    for o in os.map (rebase · p) do requireInit (← lookup (splitPlace o).1) o
+  | _ => requireInit v p
+  pure t
+
+end MojoGrimoire.Check

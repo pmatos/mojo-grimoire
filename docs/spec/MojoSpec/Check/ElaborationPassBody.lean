@@ -23,7 +23,11 @@ A sequence of `pass` statements introduces no declarations, reads no variables a
 :::
 
 :::readable MojoGrimoire.Check.PassBodyPreservation.initial MojoGrimoire.Check.PassBodyPreservation.NormalExit MojoGrimoire.Check.PassBodyPreservation.normal_verdict
-An ordinary body starts with its parameters in scope and control at entry, and with the structs resolved in declaration order that it is given. If it reaches the end with all ordinary variables in an admissible final state and no instantiations recorded, its result is determined by its signature, its reference origin and whether its result type requires a return.
+An ordinary body starts with its parameters in scope and control at entry, and with the structs resolved in declaration order that it is given. If it holds no `break` or `continue` outside a loop, reaches the end with all ordinary variables in an admissible final state and no instantiations recorded, its result is determined by its signature, its reference origin and whether its result type requires a return.
+:::
+
+:::readable MojoGrimoire.Check.PassBodyPreservation.quiet_pass_list MojoGrimoire.Check.PassBodyPreservation.quiet_drops MojoGrimoire.Check.PassBodyPreservation.mem_skipEntry MojoGrimoire.Check.PassBodyPreservation.quiet_elabBody_nil MojoGrimoire.Check.PassBodyPreservation.quiet_empty MojoGrimoire.Check.PassBodyPreservation.quiet_passes
+`pass` statements and drops hold no `break`, `continue` or `return`. The explicit body of a function whose body is empty only destroys values. A body of `pass` statements and its explicit body therefore hold no `break`, `continue` or `return`.
 :::
 
 :::readable MojoGrimoire.Check.PassBodyPreservation.pass_normal MojoGrimoire.Check.PassBodyPreservation.explicit_normal MojoGrimoire.Check.PassBodyPreservation.pass_body_eq
@@ -39,7 +43,7 @@ MojoGrimoire.Check.PassBodyPreservation.passes 4211164857251942209
 
 MojoGrimoire.Check.PassBodyPreservation.check_pass 909407633764750839
 
-MojoGrimoire.Check.PassBodyPreservation.run_passes 392545993807085726
+MojoGrimoire.Check.PassBodyPreservation.run_passes 14066022944564491358
 
 MojoGrimoire.Check.PassBodyPreservation.append_blocks 15981760826680974363
 
@@ -53,11 +57,11 @@ MojoGrimoire.Check.PassBodyPreservation.live_passes 17936356608501768777
 
 MojoGrimoire.Check.PassBodyPreservation.lowered_passes 11176346298003924584
 
-MojoGrimoire.Check.PassBodyPreservation.initial 783289590438512804
+MojoGrimoire.Check.PassBodyPreservation.initial 142939571147299971
 
 MojoGrimoire.Check.PassBodyPreservation.NormalExit 9127464360915145941
 
-MojoGrimoire.Check.PassBodyPreservation.normal_verdict 14071254288882420974
+MojoGrimoire.Check.PassBodyPreservation.normal_verdict 8197864980235389266
 
 MojoGrimoire.Check.PassBodyPreservation.pass_normal 7225956621292823661
 
@@ -66,4 +70,16 @@ MojoGrimoire.Check.PassBodyPreservation.explicit_normal 5481556240237304086
 MojoGrimoire.Check.PassBodyPreservation.pass_body_eq 12299349515218457568
 
 MojoGrimoire.Check.PassBodyPreservation.methodSignature_noOrigin 576044788427495866
+
+MojoGrimoire.Check.PassBodyPreservation.quiet_pass_list 1462548905978427842
+
+MojoGrimoire.Check.PassBodyPreservation.quiet_drops 9548716259332236056
+
+MojoGrimoire.Check.PassBodyPreservation.mem_skipEntry 17695059085342823305
+
+MojoGrimoire.Check.PassBodyPreservation.quiet_elabBody_nil 766885501007933392
+
+MojoGrimoire.Check.PassBodyPreservation.quiet_empty 10114096653817074545
+
+MojoGrimoire.Check.PassBodyPreservation.quiet_passes 15244855652474350484
 ```

@@ -27,7 +27,7 @@ MojoGrimoire.Check.TypeCleanup.indexed_reads 1576022265126328277
 
 MojoGrimoire.Check.TypeCleanup.try_fails 3953900005634585503
 
-MojoGrimoire.Check.TypeCleanup.Excused 4982827233758524413
+MojoGrimoire.Check.TypeCleanup.Excused 10068155035722351797
 
 MojoGrimoire.Check.TypeCleanup.elem_excused 17089628886158324079
 

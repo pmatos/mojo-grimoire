@@ -49,6 +49,9 @@ corrected against the compiler's recorded results (#25):
   drops due before it, then reads the initialized receiver once, including
   its elements, then those due after it. A declared struct method named `copy`
   keeps its own behavior.
+- A `break` ends its innermost loop and a `continue` goes on to the
+  loop's next test; each gives back the levels of the call-depth budget
+  that the steps it leaves held, as a `return` does (#276).
 - `print` writes its values separated by spaces: an `Int` in decimal, a
   `Bool` as `True` or `False`, and a list or an array as `[1, 2]`, its
   elements written so and separated by `, `, `[]` when it is empty (#41).

@@ -114,7 +114,7 @@ element of an $`\mathsf{Int}` is a step of its own, since it is no
 location.
 :::
 
-:::readable MojoGrimoire.Check.Path MojoGrimoire.Check.VarState MojoGrimoire.Check.Phase MojoGrimoire.Check.State MojoGrimoire.Check.CheckM MojoGrimoire.Check.Stage MojoGrimoire.Check.flowCheckAt MojoGrimoire.Check.flowCheck MojoGrimoire.Check.flowThrowAt MojoGrimoire.Check.flowThrow MojoGrimoire.Check.InstEvent MojoGrimoire.Check.restoreKeeping MojoGrimoire.Check.inTypePhase MojoGrimoire.Check.instCheck MojoGrimoire.Check.instThrow MojoGrimoire.Check.instRecord
+:::readable MojoGrimoire.Check.Path MojoGrimoire.Check.VarState MojoGrimoire.Check.Phase MojoGrimoire.Check.State MojoGrimoire.Check.CheckM MojoGrimoire.Check.Stage MojoGrimoire.Check.flowCheckAt MojoGrimoire.Check.flowCheck MojoGrimoire.Check.flowThrowAt MojoGrimoire.Check.flowThrow MojoGrimoire.Check.InstEvent MojoGrimoire.Check.LoopEdge MojoGrimoire.Check.restoreKeeping MojoGrimoire.Check.inTypePhase MojoGrimoire.Check.instCheck MojoGrimoire.Check.instThrow MojoGrimoire.Check.instRecord
 Reachable paths must meet ownership rules. After a return, or after both branches return, later statements still require valid names and types.
 *Definition: validation's state.* A path $`\pi = f_1 \dots f_n` names a
 part of a variable: the empty path $`\epsilon` is the variable itself, and
@@ -127,7 +127,11 @@ $`H` of its parts that may hold a value, on some path through the
 function; the set $`T` of its touched parts, held whole when a part
 inside them was moved out or assigned; and the set $`P` of its pieces,
 the parts built from their fields, which Mojo never counts as whole. The state also says whether the current
-point can be reached; after a `return` it cannot. It holds the set of
+point can be reached; after a `return`, a `break` or a `continue` it
+cannot. Inside a loop's body, it holds how many variables are in scope
+outside the body, and what the body's `break` statements and its
+`continue` statements leave so far, joined (`LoopEdge`), which a state
+restored to an earlier one keeps. It holds the set of
 references bound with `ref` that are invalidated, the set of those that
 only a subscript of an array invalidated, and the shapes of the
 places changed as a whole so far in the current statement, in order. The state holds the phase too, type, flow or instantiation
@@ -211,57 +215,6 @@ uninitialized, assigning $`\rho` builds from their fields the parts from
 $`\pi` down to the part just above $`\rho`.
 :::
 
-:::readable MojoGrimoire.Check.findVar MojoGrimoire.Check.lookup MojoGrimoire.Check.setVar MojoGrimoire.Check.setVar.go
-*Definition: variables in scope.* A name refers to the innermost variable in
-scope with that name, if there is one, and updating a variable replaces
-the innermost variable with its name. An unknown name is rejected.
-:::
-
-:::readable MojoGrimoire.Check.elemOf MojoGrimoire.Check.indexedOf MojoGrimoire.Check.fixedLength MojoGrimoire.Check.placeTy MojoGrimoire.Check.placeTy.liftM MojoGrimoire.Check.rebase MojoGrimoire.Check.resolvePlace MojoGrimoire.Check.requireInit MojoGrimoire.Check.readPlace
-*Definition: reading a place.* The type of a place is the type of its
-variable, then of each field or element on the way; only a list or an
-array has elements, and $`p\,\hat{}` has the type of $`p`. An index
-may also go into an $`\mathsf{Int}`, a SIMD vector of width 1, whose one
-element, at index 0, is the $`\mathsf{Int}` itself. An array of
-$`n` elements, and an $`\mathsf{Int}`, fix how many elements they have:
-$`n` and 1. Reading a place's value needs the
-part it names to be initialized, with no part in $`M` or $`P` at or
-below it, and is otherwise rejected as a use of an uninitialized value: a
-field moved out and refilled one sub-field at a time is still not whole,
-and nor is a struct built field by field, even once every field is
-assigned, as Mojo reports. Through a
-reference, the reference must be in neither set of invalidated
-references, and the same place in every origin must be initialized: a
-value moved away cannot be used through a reference to it, while a part
-that remains of a value whose other parts died or were moved out can be.
-A place reached through a reference resolves to the same place in each of
-its origins, the reference's variable replaced by the origin; any other
-place resolves to itself. Replacing the variable of a place keeps each
-$`\hat{}` on the way.
-Both rejections are checks of the flow phase, which the type phase skips
-(`flowCheck`): there every variable is whole and no reference is
-invalidated.
-:::
-
-:::readable MojoGrimoire.Check.shapeOf MojoGrimoire.Check.invalidates MojoGrimoire.Check.intIndexed
-*Definition: invalidation.* The shape of $`p[e]` ends in
-$`[\cdot]_{\mathsf{list}}` when $`p` is a list, in
-$`[\cdot]_{\mathsf{Int}}` when it is an $`\mathsf{Int}`, and in
-$`[\cdot]_{\mathsf{array}}` otherwise, and $`p\,\hat{}` has
-the shape of $`p`. Changing a place of
-shape $`(x, \mu)` as a whole invalidates a reference into a place of
-shape $`(y, \omega)` when $`x = y`, $`\mu` is a prefix of $`\omega`,
-and the rest of $`\omega` holds a $`[\cdot]_{\mathsf{list}}`: the
-reference points into an element of a list that the changed place holds.
-Changing one element does not invalidate a reference into it, and an
-array keeps its elements in place. A place whose shape holds a
-$`[\cdot]_{\mathsf{Int}}` goes through the element of an
-$`\mathsf{Int}`, which Mojo reads with `__getitem__` and writes
-with `__setitem__`: a value with no memory origin, into which no reference
-may point. A place that cannot be typed is not one, and is left to the
-checking that reports its error.
-:::
-
 ```pins
 MojoGrimoire.Check.Access 10407628009956681730
 
@@ -275,7 +228,7 @@ MojoGrimoire.Check.VarState 5423415296378895444
 
 MojoGrimoire.Check.Phase 14542947424897948214
 
-MojoGrimoire.Check.State 10085953411710422067
+MojoGrimoire.Check.State 15713119871126791188
 
 MojoGrimoire.Check.CheckM 15563031731104366237
 
@@ -291,15 +244,15 @@ MojoGrimoire.Check.flowThrow 8185863004467649543
 
 MojoGrimoire.Check.InstEvent 6456791325905002468
 
-MojoGrimoire.Check.restoreKeeping 12600058592436570854
+MojoGrimoire.Check.restoreKeeping 4168013081490237316
 
-MojoGrimoire.Check.inTypePhase 10968234306873219001
+MojoGrimoire.Check.inTypePhase 17100462658893396756
 
 MojoGrimoire.Check.instCheck 4199956552677207540
 
 MojoGrimoire.Check.instThrow 6350863323766318582
 
-MojoGrimoire.Check.instRecord 13968386117589992927
+MojoGrimoire.Check.instRecord 6861925481219546858
 
 MojoGrimoire.Check.splitPlace 8045017396450353270
 
@@ -333,35 +286,5 @@ MojoGrimoire.Check.above 1687328629887440970
 
 MojoGrimoire.Check.piecesTo 12720132650290453631
 
-MojoGrimoire.Check.findVar 5297501606184221531
-
-MojoGrimoire.Check.lookup 10260878475915114464
-
-MojoGrimoire.Check.setVar 12719411793019421260
-
-MojoGrimoire.Check.setVar.go 1544094974719714913
-
-MojoGrimoire.Check.elemOf 2038829254613520092
-
-MojoGrimoire.Check.indexedOf 5768248230092297058
-
-MojoGrimoire.Check.fixedLength 6848087986910517988
-
-MojoGrimoire.Check.placeTy 6525265696272757347
-
-MojoGrimoire.Check.placeTy.liftM 16312255200435881585
-
-MojoGrimoire.Check.rebase 7859954303990617609
-
-MojoGrimoire.Check.resolvePlace 2992867137871428148
-
-MojoGrimoire.Check.requireInit 16662098213804381070
-
-MojoGrimoire.Check.readPlace 11205953941526767594
-
-MojoGrimoire.Check.shapeOf 13226368123174824816
-
-MojoGrimoire.Check.invalidates 6150879350001797368
-
-MojoGrimoire.Check.intIndexed 15155628736128652149
+MojoGrimoire.Check.LoopEdge 9481888134753461445
 ```

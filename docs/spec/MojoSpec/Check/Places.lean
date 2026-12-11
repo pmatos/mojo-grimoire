@@ -1,0 +1,107 @@
+import VersoManual
+import MojoGrimoire.Check.Places
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders `MojoGrimoire.Check.Places`
+(ADR-2026-11-15-2030). Each block explains declarations of that module and
+pins their fingerprint; the build fails when the Lean changes under it.
+-/
+
+#doc (Manual) "Variables and places: readable blocks" =>
+
+:::moduleDocs
+:::
+
+This section covers the variables in scope and places: how a name finds
+its variable, how a place has a type and a value, how a place reached
+through a reference resolves to its origins, and which references a
+change invalidates.
+
+:::readable MojoGrimoire.Check.findVar MojoGrimoire.Check.lookup MojoGrimoire.Check.setVar MojoGrimoire.Check.setVar.go
+*Definition: variables in scope.* A name refers to the innermost variable in
+scope with that name, if there is one, and updating a variable replaces
+the innermost variable with its name. An unknown name is rejected.
+:::
+
+:::readable MojoGrimoire.Check.elemOf MojoGrimoire.Check.indexedOf MojoGrimoire.Check.fixedLength MojoGrimoire.Check.placeTy MojoGrimoire.Check.placeTy.liftM MojoGrimoire.Check.rebase MojoGrimoire.Check.resolvePlace MojoGrimoire.Check.requireInit MojoGrimoire.Check.readPlace
+*Definition: reading a place.* The type of a place is the type of its
+variable, then of each field or element on the way; only a list or an
+array has elements, and $`p\,\hat{}` has the type of $`p`. An index
+may also go into an $`\mathsf{Int}`, a SIMD vector of width 1, whose one
+element, at index 0, is the $`\mathsf{Int}` itself. An array of
+$`n` elements, and an $`\mathsf{Int}`, fix how many elements they have:
+$`n` and 1. Reading a place's value needs the
+part it names to be initialized, with no part in $`M` or $`P` at or
+below it, and is otherwise rejected as a use of an uninitialized value: a
+field moved out and refilled one sub-field at a time is still not whole,
+and nor is a struct built field by field, even once every field is
+assigned, as Mojo reports. Through a
+reference, the reference must be in neither set of invalidated
+references, and the same place in every origin must be initialized: a
+value moved away cannot be used through a reference to it, while a part
+that remains of a value whose other parts died or were moved out can be.
+A place reached through a reference resolves to the same place in each of
+its origins, the reference's variable replaced by the origin; any other
+place resolves to itself. Replacing the variable of a place keeps each
+$`\hat{}` on the way.
+Both rejections are checks of the flow phase, which the type phase skips
+(`flowCheck`): there every variable is whole and no reference is
+invalidated.
+:::
+
+:::readable MojoGrimoire.Check.shapeOf MojoGrimoire.Check.invalidates MojoGrimoire.Check.intIndexed
+*Definition: invalidation.* The shape of $`p[e]` ends in
+$`[\cdot]_{\mathsf{list}}` when $`p` is a list, in
+$`[\cdot]_{\mathsf{Int}}` when it is an $`\mathsf{Int}`, and in
+$`[\cdot]_{\mathsf{array}}` otherwise, and $`p\,\hat{}` has
+the shape of $`p`. Changing a place of
+shape $`(x, \mu)` as a whole invalidates a reference into a place of
+shape $`(y, \omega)` when $`x = y`, $`\mu` is a prefix of $`\omega`,
+and the rest of $`\omega` holds a $`[\cdot]_{\mathsf{list}}`: the
+reference points into an element of a list that the changed place holds.
+Changing one element does not invalidate a reference into it, and an
+array keeps its elements in place. A place whose shape holds a
+$`[\cdot]_{\mathsf{Int}}` goes through the element of an
+$`\mathsf{Int}`, which Mojo reads with `__getitem__` and writes
+with `__setitem__`: a value with no memory origin, into which no reference
+may point. A place that cannot be typed is not one, and is left to the
+checking that reports its error.
+:::
+
+```pins
+MojoGrimoire.Check.findVar 5297501606184221531
+
+MojoGrimoire.Check.lookup 10260878475915114464
+
+MojoGrimoire.Check.setVar 5213493360591585008
+
+MojoGrimoire.Check.setVar.go 1544094974719714913
+
+MojoGrimoire.Check.elemOf 2038829254613520092
+
+MojoGrimoire.Check.indexedOf 5768248230092297058
+
+MojoGrimoire.Check.fixedLength 6848087986910517988
+
+MojoGrimoire.Check.placeTy 13370558771780851856
+
+MojoGrimoire.Check.placeTy.liftM 16312255200435881585
+
+MojoGrimoire.Check.rebase 10783143149041103611
+
+MojoGrimoire.Check.resolvePlace 7007878037625926683
+
+MojoGrimoire.Check.requireInit 16662098213804381070
+
+MojoGrimoire.Check.readPlace 6129877537683246629
+
+MojoGrimoire.Check.shapeOf 6920086527144153935
+
+MojoGrimoire.Check.invalidates 6150879350001797368
+
+MojoGrimoire.Check.intIndexed 15155628736128652149
+```

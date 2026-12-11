@@ -92,7 +92,7 @@ def stmtShrinks : Stmt → List (List Stmt)
   | .whileLoop c body => (exprShrinks c).map (fun c' => [.whileLoop c' body]) ++
     (blockShrinks body).map fun body' => [.whileLoop c body']
   | .ret (some e) => (exprShrinks e).map fun e' => [.ret (some e')]
-  | .pass | .decl _ _ none | .ret none | .drop _ | .dropIfPresent _ => []
+  | .pass | .loopExit _ | .decl _ _ none | .ret none | .drop _ | .dropIfPresent _ => []
 
 /-- The blocks one step smaller than `ss`: a statement removed, or one
 replaced by what may stand for it. -/

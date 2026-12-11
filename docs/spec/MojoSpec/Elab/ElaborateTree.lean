@@ -28,16 +28,17 @@ summaries and any slots live after it (`mustStep_eq`).
 :::
 
 :::readable MojoGrimoire.Elab.loop_out_congr MojoGrimoire.Elab.elabStmtTree_live MojoGrimoire.Elab.elabBlockTree_live
-*Theorem: the same statements.* Making a statement or a block explicit
-from its summaries gives the statements that `elabStmtLive` and
+*Theorem: the same statements.* Making a statement or a block without a
+`break` or a `continue` explicit from its summaries gives the statements that `elabStmtLive` and
 `elabBlockLive` give, and finds the same slots live before it, perhaps in
 another order: the summaries find the slots that `liveStmt` finds, and the
 explicit form depends only on which slots are live.
 :::
 
 :::readable MojoGrimoire.Elab.elabBody_live
-*Theorem: the same bodies.* A body made explicit from its summaries is the
-body that `elabBlockLive` makes explicit.
+*Theorem: the same bodies.* A body made explicit from its summaries, or,
+when it holds a `break` or a `continue`, with `elabBlockLive`, is the body
+that `elabBlockLive` makes explicit.
 :::
 
 ```pins
@@ -45,9 +46,9 @@ MojoGrimoire.Elab.elabBlockTree_must 1443358883116668820
 
 MojoGrimoire.Elab.loop_out_congr 10028355146554815715
 
-MojoGrimoire.Elab.elabStmtTree_live 15344076612431255335
+MojoGrimoire.Elab.elabStmtTree_live 5989974568722749098
 
-MojoGrimoire.Elab.elabBlockTree_live 5691367144293707442
+MojoGrimoire.Elab.elabBlockTree_live 8773427642052600558
 
 MojoGrimoire.Elab.elabBody_live 4075983756204546809
 ```

@@ -200,6 +200,7 @@ def tempStmt (prog : Program) (env : TyEnv) (k : Nat) : Stmt → List Stmt × Na
   | .decl x t none => ([.decl x t none], k)
   | .ret none => ([.ret none], k)
   | .pass => ([.pass], k)
+  | .loopExit x => ([.loopExit x], k)
   | .drop p => ([.drop p], k)
   | .dropIfPresent p => ([.dropIfPresent p], k)
 
@@ -209,7 +210,7 @@ def tempBlock (prog : Program) (env : TyEnv) (k : Nat) : List Stmt → List Stmt
   | [] => ([], k)
   | s :: rest =>
     let r := tempStmt prog env k s
-    let q := tempBlock prog (scopeAfter prog ⟨[], [], [], [], [], []⟩ env s).2 r.2 rest
+    let q := tempBlock prog (scopeAfter prog ⟨[], [], [], [], [], [], ([], [])⟩ env s).2 r.2 rest
     (r.1 ++ q.1, q.2)
 end
 

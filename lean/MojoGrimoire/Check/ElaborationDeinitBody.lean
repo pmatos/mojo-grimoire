@@ -34,7 +34,7 @@ theorem fieldwise_exit (p : Program) (s : State) (w : VarState) (ds : List Name)
 /-- A body whose checked block reaches its end live, records nothing and
 exits cleanly has the verdict of its signature, origin and result alone. -/
 theorem exit_verdict (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool)
-    (owner : Option (Option Name)) (resolved : List Name)
+    (owner : Option (Option Name)) (resolved : List Name) (quiet : ∀ s ∈ fd.body, stmtExitOutside s = (none, false))
     (normal : checkSignature p fd = .ok () → ∃ t, (checkBlock p fd fd.body).run (initial fd mode ph stage folds resolved) = .ok ((), t) ∧
       t.live = true ∧ t.events = [] ∧ (checkExit p).run t = .ok ((), t)) :
     checkBody p mode ph stage fd folds owner resolved = (do
@@ -46,7 +46,8 @@ theorem exit_verdict (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (st
   | ok tok =>
     obtain ⟨after, checked, alive, events, ex⟩ := normal h
     dsimp only [initial] at checked
-    simp only [checkBody, h, StateT.run_bind, StateT.run_get, pure_bind, checked]
+    have noExit : exitOutside fd.body = none := by simp [exitOutside, blockExitOutside_quiet _ quiet]
+    simp only [checkBody, h, StateT.run_bind, StateT.run_get, pure_bind, checked, noExit]
     have bindOK {α β : Type} (a : α) (next : α → Except CheckError β) : (Except.ok a >>= next) = next a := rfl
     simp only [bindOK, alive, Bool.not_true, Bool.false_eq_true, ite_false]
     cases res : fd.result == Ty.noneType <;>
@@ -146,8 +147,16 @@ theorem deinit_pass_eq (p : Program) (sd : StructDecl) (found : findStruct p sd.
   have same : elabDeinit p (elabStruct p sd) (passes n) = elabDeinit p sd (passes n) := by
     simp only [elabDeinit_passes, droppedFields, fields]
   rw [same] at run
-  rw [exit_verdict _ _ _ _ _ _ _ _ (fun _ => run),
-    exit_verdict _ _ _ _ _ _ _ _ (fun _ => source_normal p sd.name n mode ph stage folds (resolvedInOrder p))]
+  have quietExplicit : ∀ s ∈ (deinitDecl sd.name (elabDeinit p sd (passes n))).body,
+      stmtExitOutside s = (none, false) := by
+    intro s mem
+    simp only [deinitDecl, elabDeinit_passes] at mem
+    rcases List.mem_append.mp mem with mem | mem
+    · exact quiet_drops _ _ _ s mem
+    · exact quiet_pass_list n s mem
+  rw [exit_verdict _ _ _ _ _ _ _ _ quietExplicit (fun _ => run),
+    exit_verdict _ _ _ _ _ _ _ _ (quiet_pass_list n)
+      (fun _ => source_normal p sd.name n mode ph stage folds (resolvedInOrder p))]
   have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by
     simp [elabProgram, elabStruct]
   simp only [checkSignature, checkOrigin, deinitDecl, validTy_names _ _ names,

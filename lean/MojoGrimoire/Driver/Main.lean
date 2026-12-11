@@ -77,6 +77,7 @@ def CheckError.className : CheckError → String
   | .invalidOrigin .. => "invalidOrigin"
   | .escapingReference .. => "escapingReference"
   | .invalidatedReference .. => "invalidatedReference"
+  | .notInLoop .. => "notInLoop"
 
 /-- The name of a run-time error, as the driver reports it. -/
 def RunError.name : RunError → String

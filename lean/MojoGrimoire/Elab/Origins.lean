@@ -1,5 +1,6 @@
 import MojoGrimoire.Elab.Live
 import MojoGrimoire.Check.Ref
+import MojoGrimoire.Check.Exit
 
 /-!
 The slots that each reference of a function body may point into.
@@ -219,6 +220,18 @@ parts that the slots dying at it destroy (`heldBy`), but those it defines. -/
 def withHeld (sl : Slots) (live after defined : List Place) : List Place :=
   union live (heldBy sl (diff live after) defined)
 
+/-- The slots in scope in the body `body` of a loop whose `break` goes on
+with the slots `brk` and whose `continue` with `cont`: a body with a
+`break` or a `continue` of its own records them (`Slots.exits`), and
+another keeps the slots of the loop. -/
+def Slots.atLoop (sl : Slots) (body : List Stmt) (brk cont : List Place) : Slots :=
+  if blockOwnExits body then { sl with exits := (brk, cont) } else sl
+
+/-- A body without a `break` or a `continue` of its own keeps the slots of its loop. -/
+theorem Slots.atLoop_quiet (sl : Slots) {body : List Stmt} (h : blockOwnExits body = false)
+    (brk cont : List Place) : sl.atLoop body brk cont = sl := by
+  simp [Slots.atLoop, h]
+
 mutual
 /-- The slots live before the statement `s`, given those live after it. A
 declaration or an assignment to a whole slot defines it, so it is not live
@@ -233,7 +246,14 @@ liveness only adds the slots it uses and keeps or removes the others. A
 Where a slot dies, at a statement, at the start of a branch, of a loop's
 body or after the loop, the assigned parts it still holds are live before
 (`heldBy`), so that they die with it; the loop's body then runs again with
-them live at its end. -/
+them live at its end. A `break` goes on with the slots live after the
+innermost loop, and a `continue` with those of its next test
+(`Slots.atLoop`). The body's liveness is then `X ↦ G ∪ (X ∩ K)` in the
+slots `X` live at its end and at its `continue` statements, so the
+loop's head, the least `H` with `H = S ∪ G ∪ (H ∩ K)` where `S` is the
+condition's and those live after the loop, is `S ∪ G`: one pass from `S`
+reaches it. The body itself is made explicit with the head at its end and
+its `continue` statements. -/
 def liveStmt (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : List Place) : List Place :=
   match s with
   | .pass | .drop _ | .dropIfPresent _ => after
@@ -258,16 +278,18 @@ def liveStmt (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : Lis
     union live (heldBy sl (union (diff live yes) (diff live no)) [])
   | .whileLoop c body =>
     let start := union (uses sl c) after
-    let first := liveBlock prog sl env body start
+    let first := liveBlock prog (sl.atLoop body after start) env body start
     let head := union start first
     match heldBy sl (union (diff head first) (diff head after)) [] with
     | [] => head
     | held =>
       let start := union start held
-      union start (liveBlock prog sl env body start)
+      union start (liveBlock prog (sl.atLoop body after start) env body start)
   | .ret value =>
     let live := union (usesOpt sl value) sl.kept
     union live (heldBy sl (diff live sl.kept) [])
+  | .loopExit .breakLoop => sl.exits.1
+  | .loopExit .continueLoop => sl.exits.2
 
 /-- The slots live before the block `b`, given those live after it. -/
 def liveBlock (prog : Program) (sl : Slots) (env : TyEnv) (b : List Stmt) (after : List Place) : List Place :=

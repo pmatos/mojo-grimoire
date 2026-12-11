@@ -11,7 +11,7 @@ open MojoSpecSite
 :::
 
 :::readable MojoGrimoire.Check.ReceiverPreservation.fieldwise_exit MojoGrimoire.Check.ReceiverPreservation.exit_verdict
-A body whose only binding is a receiver destroyed field by field may return. A body that reaches its end, records no instantiation and may return has the verdict of its signature, origin and result alone.
+A body whose only binding is a receiver destroyed field by field may return. A body that holds no `break` or `continue` outside a loop, reaches its end, records no instantiation and may return has the verdict of its signature, origin and result alone.
 :::
 
 :::readable MojoGrimoire.Check.ReceiverPreservation.elabDeinit_passes MojoGrimoire.Check.ReceiverPreservation.deinit_start MojoGrimoire.Check.ReceiverPreservation.source_normal MojoGrimoire.Check.ReceiverPreservation.lowered_normal
@@ -25,7 +25,7 @@ Such a destructor has the same type and ownership verdict in the explicit progra
 ```pins
 MojoGrimoire.Check.ReceiverPreservation.fieldwise_exit 15297156874998117046
 
-MojoGrimoire.Check.ReceiverPreservation.exit_verdict 16489606419755822580
+MojoGrimoire.Check.ReceiverPreservation.exit_verdict 18230380330127171227
 
 MojoGrimoire.Check.ReceiverPreservation.elabDeinit_passes 10852269857971312378
 

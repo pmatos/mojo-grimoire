@@ -172,7 +172,19 @@ theorem checked_empty (p env : Program) (fd : FunDecl) (mode : Bool) (ph : Phase
     have ex := complete_exit env start ini
     have bs := bodyStates_of_no_out fd ordinary
     have bs' : bodyStates (elabFun p fd) = fd.params.reverse.map paramState := bs
-    simp only [checkBody,bs,bs',hs,ho,h]
+    have resNone : fd.resultOut = none := by
+      rw [FunDecl.resultOut, List.find?_eq_none]
+      intro q mem
+      simp [ordinary q mem]
+    have srcExit : exitOutside fd.body = none := by rw [empty]; exact exitOutside_nil
+    have elabExit : exitOutside (elabFun p fd).body = none := by
+      have quiet : ∀ s ∈ (elabFun p fd).body, stmtExitOutside s = (none, false) := by
+        intro s mem
+        rw [empty_body p fd empty resNone, drops] at mem
+        obtain ⟨q, -, rfl⟩ := List.mem_map.mp mem
+        split <;> rfl
+      simp [exitOutside, blockExitOutside_quiet _ quiet]
+    simp only [checkBody,bs,bs',hs,ho,h,srcExit,elabExit]
     congr 1
     funext token
     simp only [StateT.run_bind, StateT.run_get, pure_bind]

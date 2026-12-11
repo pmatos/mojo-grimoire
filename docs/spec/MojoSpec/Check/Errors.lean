@@ -97,7 +97,9 @@ of these classes, each with the names or types it concerns:
 * references: a `ref` binding to something that is not a location
   (`notAReference`), a returned reference that may point outside the
   function's origin (`escapingReference`), and a use of a reference into
-  an element of a list after the list changed (`invalidatedReference`).
+  an element of a list after the list changed (`invalidatedReference`);
+* loops: a `break` or a `continue` that no loop holds (`notInLoop`, one
+  class for both, named by its keyword).
 :::
 
 :::readable MojoGrimoire.Check.Rejection
@@ -108,7 +110,7 @@ its fields, or nothing for an error about the whole program.
 :::
 
 ```pins
-MojoGrimoire.Check.CheckError 11586771128055145776
+MojoGrimoire.Check.CheckError 1093570486616898304
 
 MojoGrimoire.Check.Rejection 11806667538347354827
 ```

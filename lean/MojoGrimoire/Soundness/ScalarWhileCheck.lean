@@ -38,13 +38,15 @@ returns leaves the incoming state. -/
 theorem checkedWhileStmt {L R : List Name} {P : List (Name × Ty)} {prog sig res s s' c body} (mode : ScalarMode s)
     (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars)
     (h : opExpr prog P c = true) (avoid : opListUses prog L R c = true)
+    (free : blockOwnExits body = false)
     (bodyStep : ∀ before after : Check.State, ScalarMode before → ScalarVars L R P before.vars →
       (checkScope prog sig body).run before = .ok ((),after) → CheckedScalarScope prog L R P res body before after)
     (ok : (checkStmt prog sig (.whileLoop c body)).run s = .ok ((),s')) :
     CheckedScalarStmt prog L R P res (.whileLoop c body) s s' := by
   have get (t : Check.State) : (MonadState.get : CheckM State).run t = .ok (t,t) := rfl
   have setTo (a b : Check.State) : (set a : CheckM Unit).run b = .ok ((),a) := rfl
-  rw [checkStmt, bindOk _ (get s)] at ok
+  rw [checkStmt, ite_eq_right_of_eq_false _ _ (show (blockOwnExits body = true) = False by simp [free]),
+    bindOk _ (get s)] at ok
   obtain ⟨⟨⟩,s0,condition,rest⟩ := bind_ok ok
   obtain ⟨s0Eq, typed⟩ := checkedScalarCond mode fragment locals.noTemps locals.access h avoid
     s.changes () s0 condition
