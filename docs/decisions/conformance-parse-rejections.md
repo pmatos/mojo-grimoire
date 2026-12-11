@@ -142,7 +142,7 @@ where `withMain` puts a `main` after the struct.
 | A second docstring after the struct's or a field's, a docstring after `pass`, a method, `var x: Int;` or `var x: Int; pass`, and `"""A."""; var y: Int` after a field | bare expressions must not appear within structs; … | `syntaxErr (withMain ["struct S:", "    \"\"\"Doc.\"\"\"", "    \"b\"", "    var x: Int"]) 3 bare` and seven more |
 | A body that holds only the struct's docstring | body must not be empty; … | `syntaxErr (withMain ["struct S:", "    \"\"\"Doc.\"\"\""]) 2 empty` |
 | A body that holds only a docstring over two lines | unterminated string, at the closing `"""` | `syntaxErr (withMain ["struct S:", "    \"\"\"Doc.", "    more.\"\"\""]) 3 empty` |
-| `print("""a` and no closing `"""` | unterminated string | `syntaxErr ["def main():", "    print(1)", "    print(\"\"\"a", "    print(2)"] 3 "unterminated string"` |
+| `print("""a` and no closing `"""`; `print("""a`, then `b""", """c`, which closes one string and opens another | unterminated string, at the line where the open string opens | `syntaxErr ["def main():", "    print(1)", "    print(\"\"\"a", "    print(2)"] 3 "unterminated string"` and one more |
 
 For a body that holds only a docstring over two lines, the pin's first
 error is "unterminated string" at the closing `"""`, which closes the
