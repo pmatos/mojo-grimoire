@@ -154,10 +154,12 @@ here (#27).
   an empty literal, passed where no list, array or `Int` is expected,
   does not fit: `typeMismatch` for a parameter, `noMatchingInit` for an
   initializer (#341).
-- An array has no methods but `copy` and the six comparison methods
+- An array has `copy` and the six comparison methods
   `__lt__`, `__le__`, `__gt__`, `__ge__`, `__eq__` and `__ne__`, which are
   its operators called by name (#236,
-  [semantics-comparisons.md](semantics-comparisons.md#the-comparison-methods-by-name));
+  [semantics-comparisons.md](semantics-comparisons.md#the-comparison-methods-by-name)),
+  and the methods of
+  [semantics-array-methods.md](semantics-array-methods.md) (#912);
   two arrays compare
   ([semantics-comparisons.md](semantics-comparisons.md#comparisons-of-arrays-and-lists)).
   `len` and indexing work as on a list. At run time an array is a list

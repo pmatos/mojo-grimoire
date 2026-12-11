@@ -10,8 +10,8 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.CallInput.method_inputs MojoGrimoire.Check.CallInput.method_input_state
-Successful reachable flow validation of a method on directly named non-alias variables requires the receiver and every argument to be whole and readable. The receiver’s type selects the declaration. All accepted parameter conventions and result origins are covered, including mutable self and reference returns.
+:::readable MojoGrimoire.Check.CallInput.methodArgLocs_state MojoGrimoire.Check.CallInput.method_inputs MojoGrimoire.Check.CallInput.method_input_state
+Finding the locations that a method's arguments pass, a generic index among them, leaves the state unchanged. Successful reachable flow validation of a method on directly named non-alias variables requires the receiver and every argument to be whole and readable. The receiver’s type selects the declaration. All accepted parameter conventions and result origins are covered, including mutable self and reference returns.
 :::
 
 :::readable MojoGrimoire.Check.CallInput.accepted_method
@@ -22,6 +22,8 @@ Under the same whole-slot and ownership conditions as a free call, its actual la
 MojoGrimoire.Check.CallInput.method_inputs 8660847491605047567
 
 MojoGrimoire.Check.CallInput.method_input_state 6044765137374862006
+
+MojoGrimoire.Check.CallInput.methodArgLocs_state 2525585650616845730
 
 MojoGrimoire.Check.CallInput.accepted_method 1351747366432891390
 ```

@@ -1,10 +1,11 @@
-import MojoGrimoire.Check.MethodSignature
 import MojoGrimoire.Check.PreludeNames
+import MojoGrimoire.Check.MethodSignature
 
 /-!
 What the checker looks up in a program: its structs and functions, the
-fields and methods of a struct, the signature of each call and method call,
-and how the values of a type are copied and destroyed. Inference, the
+fields and methods of a struct, the signature of each call and method call
+(from those of `MojoGrimoire.Check.MethodSignature`), and how the values of
+a type are copied and destroyed. Inference, the
 checker and elaboration all read the signatures of calls here.
 -/
 
@@ -204,8 +205,8 @@ def seqMethodSig (t : Ty) : Signature :=
   ⟨some ⟨.read, "self", t⟩, [⟨.read, "other", t⟩], .bool, none, false⟩
 
 /-- The signature of the method `m` on a value of type `t`, called with `n`
-arguments: one of a list's methods, or a method of a struct, whose first
-parameter takes the receiver. Every type that can be copied has `copy`
+arguments: one of a list's or an array's methods, or a method of a
+struct, whose first parameter takes the receiver. Every type that can be copied has `copy`
 (`copySig`), a list and an array whatever their elements, and a struct
 unless it declares a method or a field of that name; a struct that cannot
 be copied has no `copy`, which the compiler reports as `notCopyable`
@@ -224,7 +225,9 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     | some sig =>
       if m == "resize" && copyingOf prog u == .none then throw (.noMatchingMethod m) else pure sig
     | none => if seqMethod t m then pure (seqMethodSig t) else noMethod
-  | .array .. => if seqMethod t m then pure (seqMethodSig t) else noMethod
+  | .array u k => match arrayMethod u k m with
+    | some sig => pure sig
+    | none => if seqMethod t m then pure (seqMethodSig t) else noMethod
   | .struct s => do
     let some sd := findStruct prog s | throw (.unknownStruct s)
     let some fd := findMethod sd m | do

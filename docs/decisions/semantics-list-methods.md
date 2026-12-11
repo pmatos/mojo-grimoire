@@ -166,4 +166,4 @@ compiler accepts them, until the sub-issues of #427 cover them:
   the stdlib's growth policy (#909).
 - `xs.__getitem__(i)` and `xs.unsafe_get(i)` as an assigned place, changed in place, transferred
   or before a field or a method (#913, #206). The methods of an `Array`
-  are #912.
+  are on [semantics-array-methods.md](semantics-array-methods.md).

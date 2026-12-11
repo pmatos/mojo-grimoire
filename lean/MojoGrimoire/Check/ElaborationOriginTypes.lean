@@ -75,6 +75,15 @@ theorem listMethod_origin (t : Ty) (m : Name) (n : Nat) (sig : Signature) (found
   unfold listMethod at found
   split at found <;> (try split at found) <;> cases found <;> rfl
 
+theorem arrayMethod_valid (p : Program) (t : Ty) (k : Nat) (m : Name) (sig : Signature)
+    (found : arrayMethod t k m = some sig) (ret : sig.origin.isSome = true) : ParamsValid p sig.params := by
+  unfold arrayMethod at found
+  split at found <;> (try split at found) <;> (try split at found) <;> cases found
+  all_goals first
+    | (have o := listMethod_origin _ _ _ _ ‹listMethod _ _ _ = some _›; simp only [o] at ret; cases ret)
+    | (intro a mem; simp only [List.mem_singleton] at mem; subst mem; rfl)
+    | (simp at ret; done)
+
 theorem method_valid (p : Program) (ok : checkProgram p = .ok ()) (t : Ty) (name : Name) (arity : Nat) (sig : Signature) (ret : sig.origin.isSome = true) (found : methodSig p t name arity = .ok sig) : ParamsValid p sig.params := by
   cases t with
   | struct s =>
@@ -120,10 +129,13 @@ theorem method_valid (p : Program) (ok : checkProgram p = .ok ()) (t : Ty) (name
       · cases found; simp [seqMethodSig] at ret
       · split at found <;> cases found <;> cases ret
   | array u n =>
-    simp only [methodSig] at found
-    split at found
-    · cases found; simp [seqMethodSig] at ret
-    · split at found <;> cases found <;> cases ret
+    cases hit : arrayMethod u n name with
+    | some sg => simp only [methodSig,hit] at found; cases found; exact arrayMethod_valid p _ _ _ _ hit ret
+    | none =>
+      simp only [methodSig,hit] at found
+      split at found
+      · cases found; simp [seqMethodSig] at ret
+      · split at found <;> cases found <;> cases ret
   | int | bool | str | noneType | unknown =>
     simp only [methodSig] at found
     split at found <;> cases found <;> cases ret

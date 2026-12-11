@@ -12,9 +12,10 @@ accept it. The human ruled this on 2026-11-20. What the parser cannot read
 is a syntax error. The parser reads the excluded constructs
 below; `MojoGrimoire.Parse.Subset` finds them, and
 `MojoGrimoire.Parse.Outside` names what it finds (#180). Each one but the
-last two needs only the syntax and the names in scope, so the check runs
-on the parsed program before inference, which rewrites `p += e` and a
-`print` statement that is a call into other forms. The program is outside the subset wherever the
+members of a list or of an array and the calls that may raise needs only
+the syntax and the names in scope, so the check runs on the parsed
+program before inference, which rewrites `p += e` and a `print` statement
+that is a call into other forms. The program is outside the subset wherever the
 construct stands, whatever other error it has; a syntax error anywhere
 comes first. The driver prints `outside the subset: line N: MESSAGE` on
 standard error and exits with 3. `N` is the line where the statement that
@@ -25,8 +26,11 @@ names the construct: `` a string literal outside `print` ``,
 `` the function `f` used as a value ``,
 `` an overloaded function `f` ``, `` an overloaded method `S.m` ``,
 `` a type argument applied to the struct `List` ``,
-`` the member `index` of a list `` or
+`` the member `index` of a list ``, `` the member `m` of an array `` or
 `` a call of `boom`, which may raise, in a function that does not raise ``.
+The members and the calls need types: `MojoGrimoire.Parse.typedOutsideSubset`
+walks each body as the other check does, inferring each statement from
+the types of the variables declared before it.
 
 Overloads of a free function, and of a method that a program calls by
 its name, `p.m(…)` or `S.m(…)`, are not excluded (#417): inference keeps
@@ -139,6 +143,14 @@ The excluded constructs, each temporary:
   struct of keeps the builtin type, and `Int` or `Bool` in any type of the
   program is the struct when one of that name is declared (`Int` and
   `Bool` above).
+- A member of a value that inference types as an array that the
+  compiler accepts and whose types the model does not have yet, such as
+  `a.write_to(w)`, `a.__iter__()`, `a.get_type_name()`, `a.__hash__(h)`
+  or `a._array`, by the human's ruling of 2026-12-10 on #911, which the
+  ruling on #912 extends to an array. The list is
+  [semantics-array-methods.md](semantics-array-methods.md); a member of
+  that name of a struct, or of a value whose type inference does not
+  give, is checked as usual.
 - An `__init__` of a `@fieldwise_init` struct is compared with the
   initializer that the compiler synthesizes, by a rule of its own (#449).
   One that takes, after `out self`, one parameter per field, of the
@@ -175,8 +187,8 @@ The excluded constructs, each temporary:
   of the standard library that the model runs raises; `index`, the one
   method of `List` that does, is outside the subset already (#911).
 
-The last two need the types that inference gives, so they are found by a
-walk of their own (`MojoGrimoire.Parse.typedOutsideSubset`), which infers
+These last two and the members of an array above need the types that
+inference gives, so they are found by a walk of their own (`MojoGrimoire.Parse.typedOutsideSubset`), which infers
 each statement from the types declared before it, and reports the line of
 the statement too; the first of the two walks in the order of the file
 wins. A program whose first construct of the two follows an error of

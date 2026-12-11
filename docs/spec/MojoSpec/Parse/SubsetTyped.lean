@@ -17,8 +17,10 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-Two constructs outside the subset need the types of the program: a use of
-a member of `List` whose types this specification does not define yet,
+Three constructs outside the subset need the types of the program: a use
+of a member of `List` whose types this specification does not define
+yet, a use of a member of an array that takes or gives a type this
+specification does not define yet, or of a private member of an array,
 and a call of a function that declares `raises` in a function that does
 not. Each statement is inferred from the types of the variables declared
 before it, and what inference makes of it tells the type of a member's
@@ -44,7 +46,12 @@ outside the subset; of an overloaded name, only a call that resolves to
 an overload that declares `raises` is. A call of a struct's name calls its initializer, which wins over
 a function of that name, and a variable in scope hides a function. A
 member of a receiver whose type is a list is outside the subset when it
-is one of the members listed above, called or not; a method of a struct
+is one of the members listed above, called or not, and so is a member of
+an array that is one of the members of an array outside the subset,
+named "the member $`m` of an array". Only the type of the receiver tells
+such a member apart: a struct's member of the same name is part of the
+subset, and so is one of a value whose type inference does not give. A
+method of a struct
 called on its receiver may raise.
 :::
 
@@ -92,7 +99,7 @@ MojoGrimoire.Parse.Expr.typedOutside 4576972582583371902
 
 MojoGrimoire.Parse.Place.typedOutside 5531332778541871886
 
-MojoGrimoire.Parse.TypedScope.memberOutside 8504024247286929011
+MojoGrimoire.Parse.TypedScope.memberOutside 3292916626673878229
 
 MojoGrimoire.Parse.TypedScope.raisingCall 9313784494255414037
 

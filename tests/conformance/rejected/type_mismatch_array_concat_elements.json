@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'concat': value passed to 'rhs' cannot be converted from 'Array[Bool, Int(1)]' to 'Array[Int, rhs.length]'"
+}

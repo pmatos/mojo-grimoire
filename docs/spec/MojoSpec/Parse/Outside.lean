@@ -24,14 +24,14 @@ temporary, since the goal is a specification of the whole of Mojo. A
 program outside the subset is reported with the line where the statement
 that holds the first construct starts, and the text is read no further.
 
-:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideString MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideShadow MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.outsideListMember MojoGrimoire.Parse.outsideRaisingCall MojoGrimoire.Parse.shadowApplication MojoGrimoire.Parse.Outside.first
+:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideString MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideShadow MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.outsideListMember MojoGrimoire.Parse.outsideArrayMember MojoGrimoire.Parse.outsideRaisingCall MojoGrimoire.Parse.shadowApplication MojoGrimoire.Parse.Outside.first
 *Definition: constructs outside the subset.* A construct outside the
 subset is reported with the line where the statement that holds it starts
 and what it is: a string literal outside `print`, a call of `range`
 outside $`\mathsf{List}[T](\ldots)`, a type argument applied to a struct of the
 program (`outsideShadow`), a function of the program used as a value,
-an overloaded function or method, a member of a list whose types are not
-specified yet, or a call that may raise in a function that does not. A type argument applied to a name that
+an overloaded function or method, a member of a list or of an array whose
+types are not specified yet, or a call that may raise in a function that does not. A type argument applied to a name that
 the program declares as a struct, $`\mathsf{List}[\ldots]` or
 $`\mathsf{Array}[\ldots, n]`, is outside the subset (`shadowApplication`),
 at the line of the name: the struct takes no type arguments, so Mojo
@@ -45,6 +45,8 @@ line that holds both.
 MojoGrimoire.Parse.Outside 11459961351761570382
 
 MojoGrimoire.Parse.outsideListMember 736028153322259318
+
+MojoGrimoire.Parse.outsideArrayMember 16165854554840627418
 
 MojoGrimoire.Parse.outsideRaisingCall 2663454787690747770
 

@@ -12,13 +12,13 @@ explains declarations of that module and pins their fingerprint; the build
 fails when the Lean changes under it.
 -/
 
-#doc (Manual) "Signatures and the methods of a list: readable blocks" =>
+#doc (Manual) "Signatures and the methods of a list and an array: readable blocks" =>
 
 :::moduleDocs
 :::
 
-What a call needs to know of what it calls, and the methods of a list,
-which the standard library declares.
+What a call needs to know of what it calls, and the methods of a list and
+of an array, which the standard library declares.
 
 :::readable MojoGrimoire.Check.Signature MojoGrimoire.Check.Signature.allParams MojoGrimoire.Check.funSig
 *Definition: signatures.* What a call needs to know of what it calls is
@@ -65,6 +65,23 @@ $`\mathsf{Int}` that is no constant below zero, a literal of one
 $`\mathsf{Int}` read as that $`\mathsf{Int}`.
 :::
 
+:::readable MojoGrimoire.Check.arrayMethod
+*Definition: the methods of an array.* The methods of an array of $`k`
+elements of type $`t`, beside `copy` and its comparisons, take the array
+`read`: `__len__` gives an $`\mathsf{Int}`, `__contains__` takes a `read`
+$`t` and gives a $`\mathsf{Bool}`, under the condition of a list's and
+only for elements that hold no `None`, and
+`__getitem__` takes a `read` $`\mathsf{Int}` and gives a generic $`t`, as
+for a list. `unsafe_get`, with one signature, takes the array `ref` and
+an $`\mathsf{Int}` index `read`, and gives a reference into the array: its
+index may be of any `Indexer` type, which is passed by reference and
+immutably, so it may not alias the array when the array is passed
+mutably. `concat`, named
+with the size $`j` of its argument, takes the array and an array of $`j`
+elements of type $`t`, both `var`, and gives an array of $`k + j`
+elements of type $`t`.
+:::
+
 ```pins
 MojoGrimoire.Check.Signature 2300470404853162033
 
@@ -75,4 +92,6 @@ MojoGrimoire.Check.funSig 13400757527487105515
 MojoGrimoire.Check.seqElem 18068182914413927999
 
 MojoGrimoire.Check.listMethod 12020985931542626093
+
+MojoGrimoire.Check.arrayMethod 1255036483996788919
 ```

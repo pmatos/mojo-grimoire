@@ -184,7 +184,8 @@ receiver is passed before the arguments are matched, a misfit of the
 receiver waits for the arguments' own expressions and its implicit copy
 for their misfits (`deferMatch`), and the receiver
 and the location arguments must not alias a mutable one, which is
-checked last (`callOrder`). The receiver and the arguments are
+checked last (`callOrder`); a generic index, which the `unsafe_get` of an
+array takes, is a location passed immutably (`methodArgLocs`). The receiver and the arguments are
 checked with the fit
 `overload m` when the method has several overloads, `pop` of a list, so
 that every misfit, a wrong number of arguments or a receiver that may not
@@ -306,7 +307,7 @@ MojoGrimoire.Check.lenMisfit 2731257626479272286
 
 MojoGrimoire.Check.lenCall 16965187927303335867
 
-MojoGrimoire.Check.methodCall 4906904268002156589
+MojoGrimoire.Check.methodCall 11000243514542586887
 
 MojoGrimoire.Check.operatorArity 5601710039923366594
 

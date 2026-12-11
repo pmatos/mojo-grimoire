@@ -144,7 +144,9 @@ list. `pop()` removes the last element and gives it back, failing with
 $`\mathsf{indexOutOfBounds}` on an empty list, and `pop(i)` removes the
 element at the position $`i` names and gives it back, failing with
 $`\mathsf{indexOutOfBounds}` when $`i` is negative or past the last
-element.
+element. `concat`, which only an array has, moves the array out of its
+place and gives an array of its elements followed by those of its
+argument.
 :::
 
 :::readable MojoGrimoire.Interp.rangeOf
@@ -217,9 +219,9 @@ MojoGrimoire.Interp.testedResult 5543794586588491712
 
 MojoGrimoire.Interp.copiedTest 11492609385923160208
 
-MojoGrimoire.Interp.listMethodOn 6151848916672087940
+MojoGrimoire.Interp.listMethodOn 5086136126685696446
 
-MojoGrimoire.Interp.rangeOf 13008472266773568732
+MojoGrimoire.Interp.rangeOf 10018284207353434153
 
 MojoGrimoire.Interp.logicWith 14879128646946797157
 

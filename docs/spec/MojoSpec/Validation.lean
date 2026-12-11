@@ -5,6 +5,8 @@ import MojoSpec.Check.MethodSignature
 import MojoSpec.Check.Env
 import MojoSpec.Check.Cycles
 import MojoSpec.Check.PreludeNames
+import MojoSpec.Check.ArrayMembers
+import MojoSpec.Check.GenericIndex
 import MojoSpec.Check.Printable
 import MojoSpec.Check.State
 import MojoSpec.Check.Places
@@ -74,13 +76,14 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.Errors "Errors" MojoSpec.Check.Errors (level := 1)}
 
-{includeReadable "." MojoGrimoire.Check.MethodSignature "Signatures and the methods of a list" MojoSpec.Check.MethodSignature (level := 1)}
+{includeReadable "." MojoGrimoire.Check.MethodSignature "Signatures and the methods of a list and an array" MojoSpec.Check.MethodSignature (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Env "The program's tables" MojoSpec.Check.Env (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Cycles "Cycles of fields" MojoSpec.Check.Cycles (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.PreludeNames "Names of the prelude" MojoSpec.Check.PreludeNames (level := 1)}
+{includeReadable "." MojoGrimoire.Check.ArrayMembers "Names of the members of an array" MojoSpec.Check.ArrayMembers (level := 1)}
 {includeReadable "." MojoGrimoire.Check.Printable "Printable types" MojoSpec.Check.Printable (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.State "The context of validation" MojoSpec.Check.State (level := 1)}
@@ -90,6 +93,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Loc "Located operands" MojoSpec.Check.Loc (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.GenericLocs "Locations passed to a generic parameter" MojoSpec.Check.GenericLocs (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.GenericIndex "Generic indices" MojoSpec.Check.GenericIndex (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Fit "Arguments that do not fit" MojoSpec.Check.Fit (level := 1)}
 

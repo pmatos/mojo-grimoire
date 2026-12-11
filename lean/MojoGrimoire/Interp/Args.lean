@@ -200,7 +200,9 @@ def copiedTest (prog : Program) (e : Expr) : Option (FunDecl × Expr) :=
 
 /-- Calls the method `m` of the list at `r` with the values `vs` of its
 arguments: `append` adds its element at the end, and `pop` takes out the
-last element, or the one at its index, and gives it. -/
+last element, or the one at its index, and gives it. `concat`, which only
+an array has (`concatLength`, #912), moves the array out of `r` and gives
+it with the elements of its argument after its own. -/
 def listMethodOn (r : Ref) (m : Name) (vs : List Value) : EvalM Result := do
   let .list es ← readRef r (elements := false) | stuck s!"{m} on a value that is not a list"
   match m, vs with
@@ -218,9 +220,12 @@ def listMethodOn (r : Ref) (m : Name) (vs : List Value) : EvalM Result := do
     let w ← readValue v
     writeRef r (.list (es.eraseIdx j))
     pure (.value w)
-  | m, [v] => match BinOp.ofMethod m with
-    | some op => do pure (.value (← binary op (.list es) v))
-    | none => stuck s!"unknown list method {m}"
+  | m, [v] => match BinOp.ofMethod m, concatLength m, v with
+    | some op, _, _ => do pure (.value (← binary op (.list es) v))
+    | none, some _, .list fs => do
+      let .list es ← take r | stuck "concat on a value that is not an array"
+      pure (.value (Value.list (es ++ fs)).narrow)
+    | none, _, _ => stuck s!"unknown list method {m}"
   | _, _ => stuck s!"unknown list method {m}"
 
 /-- The list that the standard library's `range`, which only `List[u](…)`
