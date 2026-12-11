@@ -23,7 +23,7 @@ A declaration of a list variable, named neither `_` nor like a struct parameter 
 :::
 
 :::readable MojoGrimoire.Soundness.checkedPrintStmt MojoGrimoire.Soundness.checkedPassStmt
-For such a print, whose arguments also use list variables and references only where the fragment allows, the argument checks produce the types needed to print every value. Printing and passing both preserve the existing local bindings.
+A print statement may interleave string literals and expressions that use list variables and references only where the fragment allows. Each expression has a printable scalar type. Each string literal supplies its own text. Printing and passing both preserve the existing local bindings.
 :::
 
 ```pins
@@ -39,7 +39,7 @@ MojoGrimoire.Soundness.checkedAssignStmt 9865943821157464607
 
 MojoGrimoire.Soundness.checkedListDeclStmt 8940138942572898882
 
-MojoGrimoire.Soundness.checkedPrintStmt 16079954627785359229
+MojoGrimoire.Soundness.checkedPrintStmt 11426035014884744076
 
 MojoGrimoire.Soundness.checkedPassStmt 4496784100085422123
 ```

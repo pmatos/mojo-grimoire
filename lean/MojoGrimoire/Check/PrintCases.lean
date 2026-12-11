@@ -18,6 +18,27 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- A string literal in a print statement needs no type check. -/
+theorem checkPrintArg_str (prog : Program) (text : String) :
+    checkPrintArg prog (.str text) = pure () := by
+  rw [checkPrintArg]
+
+/-- A string literal has no place to read once the other arguments have run. -/
+theorem lateLocs_str (prog : Program) (text : String) :
+    lateLocs prog (.str text) = pure [] := by
+  simp only [lateLocs, locsOf, locOf, locOfAs]
+  rfl
+
+/-- A string literal has no element locations to recheck. -/
+theorem literalLocs_str (prog : Program) (text : String) :
+    literalLocs prog (.str text) = pure [] := by
+  simp [literalLocs]
+
+/-- A string literal has no getter to clean up. -/
+theorem getterHasCleanup_str (prog : Program) (text : String) :
+    getterHasCleanup prog (.str text) = false := by
+  simp [getterHasCleanup]
+
 /-- `print` writes a string literal as it is. -/
 theorem printArg_str (prog : Program) (t : String) : printArg prog (.str t) = pure () := by
   simp [printArg]

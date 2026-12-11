@@ -328,7 +328,9 @@ theorem structStmt_ops (prog : Program) (L : List Name) (P : List (Name × Ty)) 
   | .print args, h => by
     simp only [structStmt, List.all_eq_true, Bool.and_eq_true] at h
     simp only [opStmt, List.all_eq_true, Bool.and_eq_true]
-    exact fun e he => fieldExpr_operand (h e he).1 (h e he).2
+    intro e he
+    obtain ⟨shape, uses⟩ := fieldExpr_operand (h e he).1 (h e he).2
+    exact ⟨opPrintExpr_iff.mpr (.inl shape), uses⟩
   | .ifElse c yes no, h => by
     simp only [structStmt, Bool.and_eq_true] at h
     simp only [opStmt, Bool.and_eq_true]

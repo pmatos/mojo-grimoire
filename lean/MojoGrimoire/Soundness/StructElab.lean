@@ -285,18 +285,35 @@ theorem buildInPlace_field (ctx : Ctx) (fragment : OpFunctions ctx.prog) {P : Li
     (x : Name) (e : Expr) (h : opExpr ctx.prog P e = true) : buildInPlace ctx (.var x) e e = e := by
   simp [buildInPlace, buildPlaces_field ctx fragment e h]
 
-/-- Elaborating the operands of `print`, expressions of the fragment,
-keeps them when no slots are owned. -/
+/-- Naming temporaries leaves a print statement's arguments as they are,
+including literal text. -/
+theorem tempPrintArgs {prog : Program} {P : List (Name × Ty)} (noOrigins : NoOrigins prog)
+    (env : TyEnv) (acc : Temps) (args : List Expr)
+    (h : ∀ a ∈ args, opPrintExpr prog P a = true) :
+    tempArgs prog env [] acc args = (args, acc) := by
+  induction args with
+  | nil => rfl
+  | cons a rest ih =>
+    have tail := ih fun e mem => h e (.tail _ mem)
+    rcases opPrintExpr_iff.mp (h a (.head _)) with ha | ⟨text, rfl⟩
+    · simp [tempArgs, tempExpr_field noOrigins env acc a (opArg_of_expr ha), wrapTemp, tail]
+    · simp [tempArgs, tempExpr, wrapTemp, tail]
+
+/-- Elaborating a print statement keeps its scalar expressions and
+string literals when no slots are owned. -/
 theorem printOps_field (ctx : Ctx) {P : List (Name × Ty)} (owned : ctx.owned = [])
     (args : List Expr) (after : List Place) (es : List Expr)
-    (h : ∀ e ∈ es, opExpr ctx.prog P e = true) : elabPrintOps ctx args after es = es := by
+    (h : ∀ e ∈ es, opPrintExpr ctx.prog P e = true) : elabPrintOps ctx args after es = es := by
   induction es with
   | nil => rfl
   | cons a rest ih =>
-    have ha := opArg_of_expr (h a (.head _))
+    have tail := ih fun e mem => h e (.tail _ mem)
+    rcases opPrintExpr_iff.mp (h a (.head _)) with scalar | ⟨text, rfl⟩
+    case inr => simp [elabPrintOps, isGetter, wrapLiteral, elabExpr, tail]
+    have ha := opArg_of_expr scalar
     have hw : wrapLiteral a = false := by
       cases a <;> simp_all [opArg, opExpr, wrapLiteral]
-    simp [elabPrintOps, (opArg_not_late ha).2, hw, ih fun e mem => h e (.tail _ mem),
+    simp [elabPrintOps, (opArg_not_late ha).2, hw, tail,
       elabExpr_field ctx owned false a _ ha]
 
 /-- An assignment of an expression of the fragment to a variable

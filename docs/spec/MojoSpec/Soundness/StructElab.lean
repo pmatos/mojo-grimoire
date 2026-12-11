@@ -24,8 +24,8 @@ A place of fields keeps its form, and nothing is destroyed at it.
 No construction and no call of a function admitted here is a subscript read late. An argument that is a call calls a function or constructs a struct, under no struct parameter's name, and a place is a variable, a place of fields, or an element of a list variable. An argument can also be a literal or an operator on expressions. No argument contains a named temporary.
 :::
 
-:::readable MojoGrimoire.Soundness.tempExpr_field MojoGrimoire.Soundness.tempArgs_field
-When every call returns a value, naming temporaries keeps every argument, and every list of arguments.
+:::readable MojoGrimoire.Soundness.tempExpr_field MojoGrimoire.Soundness.tempArgs_field MojoGrimoire.Soundness.tempPrintArgs
+When every call returns a value, naming temporaries keeps every argument and every list of arguments, including string literals in print statements.
 :::
 
 :::readable MojoGrimoire.Soundness.elabExpr_field MojoGrimoire.Soundness.elabOps_field
@@ -33,10 +33,12 @@ With no owned slot to destroy, every argument, and every list of arguments, keep
 :::
 
 :::readable MojoGrimoire.Soundness.buildPlaces_field MojoGrimoire.Soundness.buildInPlace_field MojoGrimoire.Soundness.printOps_field MojoGrimoire.Soundness.assign_field MojoGrimoire.Soundness.elabReturn_field
-With no owned slot to destroy, the arguments of a print, an assignment to a variable and the value of a `return` keep their form. The value of a call needs no destruction, so assigning it to a variable destroys nothing more.
+With no owned slot to destroy, the scalar arguments and literal text of a print statement, an assignment to a variable and the value of a `return` keep their form. The value of a call needs no destruction, so assigning it to a variable destroys nothing more.
 :::
 
 ```pins
+MojoGrimoire.Soundness.tempPrintArgs 1337819602823936889
+
 MojoGrimoire.Soundness.tempPlace_fields 6819454841247059117
 
 MojoGrimoire.Soundness.elabPlace_fields 10677682899580136304
@@ -73,7 +75,7 @@ MojoGrimoire.Soundness.buildPlaces_field 11013074977808191053
 
 MojoGrimoire.Soundness.buildInPlace_field 13292056511377348237
 
-MojoGrimoire.Soundness.printOps_field 13189991187839838330
+MojoGrimoire.Soundness.printOps_field 16359697838206758584
 
 MojoGrimoire.Soundness.assign_field 10759595280950419763
 

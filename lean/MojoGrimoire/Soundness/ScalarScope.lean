@@ -168,7 +168,7 @@ theorem RunsStmt.assign {prog res vars e} {old new : VarState} (member : old ∈
 
 /-- Printing values preserves the entire local scope. -/
 theorem RunsStmt.print {prog res vars args}
-    (typed : ∀ e ∈ args, ∃ t, ScalarTyped prog vars e t ∧ ValueTy t) :
+    (typed : ∀ e ∈ args, (∃ t, ScalarTyped prog vars e t ∧ ValueTy t) ∨ ∃ text, e = .str text) :
     RunsStmt prog res vars vars true (.print args) := by
   apply RunsStmt.ofExec
   intro fuel env m calls frame
