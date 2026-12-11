@@ -166,9 +166,10 @@ the element `mut` and the list `read`, is accepted; the model rejects the
 
 ### D-0018: a loop whose last use of a variable stores into a field destroys it each iteration (provisional)
 
-Compiler bug, ruled on 2026-12-10 (#776), provisional: a loop whose last
-use of a variable stores into a field destroys the variable whole each
-iteration; the model destroys each value once.
+Compiler bug, ruled on 2026-12-10 (#776, widened by #928), provisional:
+a loop whose last use of a variable stores into a field destroys the
+variable whole each iteration, and a field stored in a loop and again
+after it is destroyed twice; the model destroys each value once.
 [The entry](decision-log-d0018.md).
 
 ### D-0019: a list element built in place before a call that reads its list (provisional)
@@ -198,3 +199,18 @@ Compiler bug, ruled on 2026-12-10 (#898), provisional: a field of a value
 that dies field by field, read only through a sub-field in a `while`
 loop, is destroyed before the loop; the model destroys it after.
 [The entry](decision-log-d0022.md).
+
+### D-0023: a `deinit self` moved out whole on one rejoining branch is destroyed whole on the other (provisional)
+
+Compiler bug, ruled on 2026-12-10 (#915), provisional: when one branch of
+an `if` moves a `deinit self` out whole and the branches rejoin, the
+compiler destroys it whole on the other path and runs `__deinit__`; the
+model destroys its fields one by one.
+[The entry](decision-log-d0023.md).
+
+### D-0024: a further-indented line after a one-line `if`, `elif` or `else` is skipped (provisional)
+
+Compiler bug, ruled on 2026-12-10 (#930), provisional: a line indented
+further than a one-line `if`, `elif` or `else` block is accepted and never
+run; the model rejects it, as the compiler does after a one-line `while`.
+[The entry](decision-log-d0024.md).

@@ -68,11 +68,16 @@ theorem shared {prog : Program} (noDeinit : NoDeinit prog) :
     subst name
     exact ⟨_, rfl, .var "x", List.mem_singleton_self _, At.var (b := varBinding 0 x) rfl⟩
   · refine .cons (fun os m sub tmp alias o mem => ?_) (fun y m sub alias w found => ?_)
-      (PositionalRooted.start fun v mem => ?_)
+      (fun y sub alias w found => ?_) (PositionalRooted.start fun v mem => ?_)
     · simp only [r, Access.alias.injEq] at alias
       rw [← alias.1, List.mem_singleton] at mem
       subst mem
       exact ⟨x, by simp [x, a, b, splitPlace], by simp [x]⟩
+    · simp only [r, Access.alias.injEq, List.cons.injEq, Place.var.injEq] at alias
+      rw [← alias.1.1] at found
+      simp only [x, List.find?_cons_of_pos, beq_self_eq_true, Option.some.injEq] at found
+      subst found
+      rfl
     · simp only [r, Access.alias.injEq, List.cons.injEq, Place.var.injEq] at alias
       rw [← alias.1.1] at found
       simp only [x, List.find?_cons_of_pos, beq_self_eq_true, Option.some.injEq] at found
