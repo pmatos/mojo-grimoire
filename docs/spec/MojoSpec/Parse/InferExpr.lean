@@ -118,7 +118,7 @@ one, which keeps its value.
 
 
 
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArgsWith MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArgsWith MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (pin := MojoGrimoire.Parse.literalResult)
 *Definition: the types of places and expressions.* A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list or array, or $`\mathsf{Int}` for the element of
@@ -245,7 +245,9 @@ $`p` itself.
 ```pins
 MojoGrimoire.Parse.inferPlace 13838682978538503023
 
-MojoGrimoire.Parse.inferExpr 15540536466547513792
+MojoGrimoire.Parse.inferExpr 15247386452224615355
+
+MojoGrimoire.Parse.literalResult 5377527077705546913
 
 MojoGrimoire.Parse.inferArgs 17755868355736695218
 
