@@ -10,14 +10,14 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-A call of a function with scalar and struct parameters evaluates its arguments, left to right, reads them, from the store the last one leaves, into values or, for `mut` parameters, the cells of the variables passed and, for struct parameters, the cells of the temporaries its constructions were made in, binds each parameter to its cell, runs the body of its function from those variables with less fuel, and gives back what the body returns, once it has destroyed the temporaries. As a statement it destroys that value; inside an expression it is the value of the call. The cells of `read` and `var` parameters, temporaries included, lie past every cell of the caller, and those of `mut` parameters are the cells of distinct variables of the caller, so either way, when every function is safe to call with less fuel, the call, once its arguments are evaluated, changes the caller's cells only in those of the variables passed `mut`, each from a scalar of the parameter's type to another. Its arguments may contain calls of their own, which change the cells of the variables they pass `mut`.
+A call of a function with scalar and struct parameters evaluates its arguments, left to right, reads them, from the store the last one leaves, into values or, for `mut` parameters, the cells of the variables passed and, for struct parameters, the cells of the temporaries its constructions were made in, binds each parameter to its cell, runs the body of its function from those variables with less fuel, and gives back what the body returns, once it has destroyed the temporaries. As a statement it destroys that value; inside an expression it is the value of the call. The cells of `read` and `var` parameters, temporaries included, lie past every cell of the caller, and those of `mut` parameters are the cells of distinct variables of the caller, the variables passed or those that the references passed point into, so either way, when every function is safe to call with less fuel, the call, once its arguments are evaluated, changes the caller's cells only in those of the variables passed `mut`, each from a scalar of the parameter's type to another. Its arguments may contain calls of their own, which change the cells of the variables they pass `mut`.
 
 :::readable MojoGrimoire.Soundness.destroy_none MojoGrimoire.Soundness.destroy_returned MojoGrimoire.Soundness.argLocs_nodup
-Destroying `None`, or any value that a function of the fragment gives back, changes nothing. The cells a call passes to `mut` parameters are pairwise distinct: it passes distinct variables that may be changed, and a variable of a frame that may be changed shares its cell with no other variable that is no reference.
+Destroying `None`, or any value that a function of the fragment gives back, changes nothing. The cells a call passes to `mut` parameters are pairwise distinct: the variables it passes reach distinct variables that may be changed, each bound in the cell of the variable it reaches, and a variable of a frame that may be changed shares its cell with no other variable that is no reference.
 :::
 
-:::readable MojoGrimoire.Soundness.mutBindings MojoGrimoire.Soundness.mutNames_found MojoGrimoire.Soundness.mutNames_bound MojoGrimoire.Soundness.mutBindings_sub
-*Definition: the variables passed `mut`.* They are the variables of the caller whose names the call passes to its `mut` parameters. Each name a call passes `mut` is a variable of the caller's frame, no reference, bound at the root of its cell, and the variables passed `mut` are variables of the caller.
+:::readable MojoGrimoire.Soundness.mutBindings MojoGrimoire.Soundness.mutNames_root MojoGrimoire.Soundness.mutNames_bound MojoGrimoire.Soundness.mutBindings_sub
+*Definition: the variables passed `mut`.* They are the variables of the caller whose names the call passes to its `mut` parameters. Each name a call passes `mut` is bound in the caller's frame, in the cell of the variable it reaches: itself, or the variable that a reference into a whole variable points into. That variable is bound at the root of its cell, and its access is not `read`. The variables passed `mut` are variables of the caller.
 :::
 
 :::readable MojoGrimoire.Soundness.Overwrites.back MojoGrimoire.Soundness.callFun_mut MojoGrimoire.Soundness.Overwrites.past
@@ -41,6 +41,8 @@ MojoGrimoire.Soundness.argLocs_nodup 4616438370586550220
 
 MojoGrimoire.Soundness.mutBindings 9737005024039830801
 
+MojoGrimoire.Soundness.mutNames_root 3270529955889844700
+
 MojoGrimoire.Soundness.mutNames_bound 10962142850409225135
 
 MojoGrimoire.Soundness.mutBindings_sub 8746698021133802781
@@ -58,6 +60,4 @@ MojoGrimoire.Soundness.evalResult_call 13110420949594520384
 MojoGrimoire.Soundness.ScalarEvaluation.ofCall 6395152165828131719
 
 MojoGrimoire.Soundness.ScalarEvaluation.call 14370176698373019544
-
-MojoGrimoire.Soundness.mutNames_found 14494180417322271478
 ```

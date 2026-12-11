@@ -19,7 +19,7 @@ open ScalarStmtCheck ScalarCheck
 structure CheckedScalarScope (prog : Program) (L R : List Name) (P : List (Name × Ty)) (res : Ty) (body : List Stmt) (before after : Check.State) :
     Prop where
   run : Strict before → RunsScope prog res before.vars after.vars after.live body
-  writes : after.live = true → ScalarChanges (fun x => scalarWritesBlock x body) before.vars after.vars
+  writes : after.live = true → ScalarChanges (fun x => scalarWritesBlock R x body) before.vars after.vars
   vars : ScalarVars L R P after.vars
   live : after.live = (before.live && fallsBlock body)
   phase : after.phase = before.phase
@@ -79,7 +79,7 @@ theorem checkedWhileStmt {L R : List Name} {P : List (Name × Ty)} {prog sig res
       have := first.live; rw [live1] at this; exact (Bool.and_eq_true_iff.mp this.symm).1
     have falls1 : fallsBlock body = true := by
       have := first.live; rw [live1] at this; exact (Bool.and_eq_true_iff.mp this.symm).2
-    have bodyWrites : ∀ x, scalarWritesBlock x body = scalarWrites x (.whileLoop c body) := by
+    have bodyWrites : ∀ x, scalarWritesBlock R x body = scalarWrites R x (.whileLoop c body) := by
       intro x; simp [scalarWrites, falls1]
     simp only [live1, Bool.true_and] at rest
     have writes1 := (first.writes live1).congr bodyWrites
