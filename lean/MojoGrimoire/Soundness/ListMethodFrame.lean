@@ -107,7 +107,7 @@ theorem evalListMethodFrame {prog : Program} {env : Env} {m : Machine} {vars : L
     have kept := (frame.overwrite grown).writeSame (nameEq.symm ▸ found) lookup
       (cell.replaceList list elem scalars)
     exact ⟨returned, updated.symm ▸ kept,
-      (Confined.ofOverwrites grown).trans (updated.symm ▸ Confined.set (.list ws) named)⟩
+      (Confined.ofOverwrites grown).trans (updated.symm ▸ Confined.set (.list ws) named fun _ _ eq => by rw [grown.list slot] at eq; cases eq)⟩
 
 /-- Evaluating the one argument of a list method gives a scalar of its
 expected type and preserves the receiver. -/

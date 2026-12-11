@@ -5,11 +5,10 @@ import MojoGrimoire.Soundness.ReadOnly
 /-!
 Reading a field of a struct parameter, and destroying the temporary that
 a call made for a construction passed to a `read` parameter. A place
-`x.f.g` of fields of a variable is located by its variable's cell with
-the path of its fields, `[f, g]`, read as the value there. Destroying a whole value of a program none of whose structs has a
-destructor changes nothing: a struct with no `__deinit__` is destroyed
-by destroying its fields in order. A temporary that holds a whole value is cleared and its value destroyed, which leaves
-its blank in the cell and changes nothing else.
+`x.f.g` follows the path of `x` in its cell and then the fields `[f, g]`.
+Destroying a whole value in a program without destructors destroys its
+fields in order and changes nothing. Destroying a temporary that holds a
+whole value leaves its blank in the cell and changes nothing else.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -22,8 +21,8 @@ def fieldSteps : Place → Option (Name × List Step)
   | .field q f => (fieldSteps q).map fun (x, steps) => (x, steps ++ [.field f])
   | _ => none
 
-/-- A place of fields is located, with no change, by the cell of its
-variable and the path of its fields. -/
+/-- Locating a field appends the field steps to the variable's path in
+its cell and changes nothing. -/
 theorem placeRef_fields {prog : Program} {env : Env} {x : Name} {b : Binding} (lookup : env.lookup x = some b)
     (m : Machine) : ∀ (p : Place) (steps : List Step) (fuel : Nat), fieldSteps p = some (x, steps) →
       ReadOnly (placeRef prog fuel env p) m {b.ref with path := b.ref.path ++ steps}
@@ -45,21 +44,23 @@ theorem placeRef_fields {prog : Program} {env : Env} {x : Name} {b : Binding} (l
     exact ReadOnly.pure _ m
   | .index .., _, _ + 1, h | .transferred _, _, _ + 1, h => by simp [fieldSteps] at h
 
-/-- A place of fields of a variable whose cell holds, at the root, a whole
-value, reaches a scalar of the type its path leads to, and is read, as a
-value, with no change. -/
+/-- A place of fields of a variable bound at a part of a cell that holds
+a whole value reaches a scalar of the type its path leads to, and is read,
+as a value, with no change. -/
 theorem fieldValue {prog : Program} {env : Env} {x : Name} {b : Binding} {p : Place}
     {steps : List Step} {t u : Ty} {m : Machine} {c : Value} (lookup : env.lookup x = some b)
-    (root : b.ref.path = []) (slot : m.store[b.ref.loc]? = some c) (whole : WholeValue prog t c)
+    (held : partAt m.store b.ref = some c) (whole : WholeValue prog t c)
     (path : fieldSteps p = some (x, steps)) (typed : FieldPath prog t steps u) (scalar : u = .int ∨ u = .bool)
     (fuel : Nat) : Gives (evalExpr prog fuel env (.place p)) m (ScalarValue u) := by
   obtain ⟨w, part, hw⟩ := whole.get typed
   have sw := hw.toScalar scalar
+  obtain ⟨cell, slot, inner⟩ := Option.bind_eq_some_iff.mp held
   cases fuel with
   | zero => exact Gives.out m sw
   | succ n =>
     refine ⟨w, sw, ReadOnly.nested 1 ((placeRef_fields lookup m p steps n path).bind ?_)⟩
-    exact readPart (r := {b.ref with path := b.ref.path ++ steps}) slot (by simpa [root] using part) sw
+    exact readPart (r := {b.ref with path := b.ref.path ++ steps}) slot
+      (by simp [Value.get_append, inner, part]) sw
 
 mutual
 /-- Destroying a whole value of a program none of whose structs has a

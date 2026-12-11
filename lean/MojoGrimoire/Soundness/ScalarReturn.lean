@@ -35,7 +35,10 @@ theorem takeScalar {m : Machine} {env : Env} {loc : Nat} {t : Ty} {w : Value} {r
   apply (writeRoot slot w.blank).noReturn.bind
   intro _ state stored
   rw [typed.blank] at stored
-  exact Executes.pure ⟨rfl, stored ▸ cleared, stored ▸ Confined.set .uninit named⟩
+  exact Executes.pure ⟨rfl, stored ▸ cleared, stored ▸ Confined.set .uninit named fun s fs eq => by
+    rw [slot] at eq
+    cases Option.some.inj eq
+    cases typed⟩
 
 /-- The value of `return e` for a scalar expression `e` of the type `t`. -/
 theorem evalScalarReturn {prog : Program} {vars env m e t ret fuel}

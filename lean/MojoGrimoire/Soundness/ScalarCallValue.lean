@@ -63,20 +63,20 @@ theorem mutNames_root {prog : Program} {vars : List VarState} {env : Env} {store
   have typed := argsRun.typed _ _ hp
   rw [hty] at typed
   cases typed with
-  | var found access =>
+  | var found access scalar =>
     have name : _ = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
     have root : varRoot vars x = x := ScalarCheck.PlainVar.root fun u seen => by
       rw [found] at seen
       cases seen
       exact access
-    obtain ⟨loc, w, lookup, -⟩ := frame.lookupAny (List.mem_of_find?_eq_some found) access
+    obtain ⟨loc, w, lookup, -⟩ := frame.lookup (List.mem_of_find?_eq_some found) access scalar
     rw [root]
     exact ⟨_, loc, _, found, name, name ▸ lookup, name ▸ lookup, rfl,
       canChange_readOnly (argsRun.changeable x mem _ found)⟩
-  | @refVar _ _ y m sub found access _ _ =>
-    obtain ⟨b, w, bound, origin, root, plain, -⟩ := frame.refRoot found access
+  | @refVar _ _ y m sub found access scalar _ =>
+    obtain ⟨b, w, bound, origin, root, plain, ty⟩ := frame.refRoot found access
     have nameW : w.name = y := eq_of_beq (List.find?_some (p := fun u : VarState => u.name == y) root)
-    obtain ⟨loc, -, held, -⟩ := frame.lookupAny (List.mem_of_find?_eq_some root) plain
+    obtain ⟨loc, -, held, -⟩ := frame.lookup (List.mem_of_find?_eq_some root) plain (ty ▸ scalar)
     rw [nameW] at held
     have changes := argsRun.changeable x mem _ found
     rw [access, Access.canChange] at changes
@@ -118,7 +118,7 @@ theorem argLocs_nodup {prog : Program} {vars : List VarState} {env : Env} {store
   by_cases ne : varRoot vars x = varRoot vars x'
   · exact ne
   · exact absurd eq (frame.apart_root (List.mem_of_find?_eq_some fw) (List.mem_of_find?_eq_some fw')
-      (by rw [nw, nw']; exact ne) writable (nw ▸ held) (nw' ▸ held') rfl rfl rfl rfl)
+      (by rw [nw, nw']; exact ne) writable (nw ▸ held) (nw' ▸ held') rfl rfl rfl)
 
 /-- The variables a call passes `mut` are variables of the caller. -/
 theorem mutBindings_sub (env : Env) (args : List Expr) (params : List Param) :
@@ -163,10 +163,10 @@ theorem callFun_mut {prog : Program} {fd : FunDecl} {env passed : Env} {as : Lis
   apply callFun_of_body (narrow := fun r s post => ⟨post.1.narrow, post.2⟩)
     (bound := fun env' store => ParamCells prog fd.params store env' ∧
       Overwrites [] s.store store ∧ (∀ b ∈ env', s.store.size ≤ b.2.ref.loc ∨
-        (b.2.ref.loc ∈ argLocs as ∧ b.2.owned = false ∧ (∃ c ∈ env, c.2.ref.loc = b.2.ref.loc) ∧
-          ∃ w, s.store[b.2.ref.loc]? = some w ∧ ScalarValue b.2.ty w) ∨
+        (b.2.ref.loc ∈ argLocs as ∧ b.2.owned = false ∧ b.2.ref.path = [] ∧
+          (∃ c ∈ env, c.2.ref.loc = b.2.ref.loc) ∧ ∃ w, s.store[b.2.ref.loc]? = some w ∧ ScalarValue b.2.ty w) ∨
         (b.2.ref.loc ∈ tempLocs as ∧ b.2.owned = false)) ∧
-      ∀ l ∈ tempLocs as, ∃ b ∈ env', b.2.ref.loc = l ∧ b.2.owned = false)
+      ∀ l ∈ tempLocs as, ∃ b ∈ env', b.2.ref = ⟨l, []⟩ ∧ b.2.owned = false)
     (returned := fun r store => Returns fd.result r ∧ Overwrites passed base store ∧
       ∀ l ∈ tempLocs as, ∃ w ty, store[l]? = some w ∧ WholeValue prog ty w) j (by
       rw [List.find?_eq_none]; intro p mem; simp [noOut p mem])
@@ -176,12 +176,13 @@ theorem callFun_mut {prog : Program} {fd : FunDecl} {env passed : Env} {as : Lis
       ⟨r, confined.overwrites_bound borrowed (grown.trans (bound.mono (by simp))) (fun b mem => by
         rcases past b mem with high | ⟨inArgs, rest⟩ | ⟨inTemps, -⟩
         · exact .inl (Nat.le_trans grown.size high)
-        · obtain ⟨owned, -, w, slot, typed⟩ := rest
+        · obtain ⟨owned, root, -, w, slot, typed⟩ := rest
           obtain ⟨w0, slot0, typed0⟩ := grown.back (below _ inArgs) slot typed
-          exact .inr ⟨owned, named _ inArgs, w0, slot0, typed0⟩
+          exact .inr (.inl ⟨owned, root, named _ inArgs, w0, slot0, typed0⟩)
         · exact .inl (above _ inTemps)) cells.plain, fun l hl => by
-        obtain ⟨b, hb, rfl, owned⟩ := temps l hl
+        obtain ⟨b, hb, at_, owned⟩ := temps l hl
         obtain ⟨w, slot, whole⟩ := borrowed b hb (cells.plain b hb) owned
+        rw [at_, partAt_root] at slot
         exact ⟨w, b.2.ty, slot, whole⟩⟩
   · rintro n r t - ⟨typed, e3, temps⟩
     exact (finish r t typed e3 temps).weaken fun _ store h => ⟨typed, h⟩

@@ -80,9 +80,10 @@ theorem ScalarFrame.weaken {prog store ss ws env} (frame : ScalarFrame prog stor
     fun w mem access => ?_, frame.apart.aligned aligned, frame.refs.aligned aligned,
     frame.positional.aligned aligned, frame.allocated, frame.noDeinit⟩
   · obtain ⟨s, hs, h⟩ := less.mem mem
-    obtain ⟨loc, v, found, slot, cell⟩ := frame.lookupAny hs (h.access ▸ access)
-    have same : varBinding loc s = varBinding loc w := by simp [varBinding, h.type, h.access]
-    exact ⟨loc, v, h.name ▸ same ▸ found, slot, cell.imp (·.weaken h) (·.weaken h)⟩
+    obtain ⟨r, v, found, slot, cell⟩ := frame.lookupAny hs (h.access ▸ access)
+    have same : partBinding r s = partBinding r w := by simp [partBinding, h.type, h.access]
+    exact ⟨r, v, h.name ▸ same ▸ found, slot,
+      cell.imp (fun ⟨root, c⟩ => ⟨root, c.weaken h⟩) (fun ⟨c, rt⟩ => ⟨c.weaken h, rt⟩)⟩
   · obtain ⟨s, hs, h⟩ := less.mem mem
     obtain ⟨b, found, ⟨alias, owned, ref⟩⟩ := frame.refBindings s hs (h.access ▸ access)
     exact ⟨b, h.name ▸ found, ⟨h.access ▸ alias, owned, ref⟩⟩

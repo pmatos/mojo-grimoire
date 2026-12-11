@@ -199,3 +199,29 @@ facts are in `Soundness/InitializerValue.lean` and
 `MojoGrimoireTest/Soundness/ReceiverPath.lean` writes `self.inner.first`
 into a blank `Outer` and shows that `self.inner.second` stays blank and
 exactly `inner.second` stays uninitialized.
+
+## Step 2c, part 1: parameters at parts of cells
+
+The shared frame now allows a callee to borrow a whole struct or one
+of its fields. This change admits no new program. The second part of
+step 2c still has to prove that argument evaluation and binding can
+forward a `read` parameter in `f(p)`, `f(p, p)` and `f(o.inner)`.
+
+- **Parts of cells.** A reference names the part of its cell that
+  `partAt` reads (`Soundness/CallStore.lean`). `ParamCells.cells`,
+  `Borrowed` and `CleanupBindings` now describe each borrowed parameter
+  at that part. In `ScalarFrame.cells`, only a `read` struct parameter may
+  be off the root, and then its cell holds a struct (`StructRoot`).
+  Scalar and list variables stay at roots and may still be blank.
+  `ScalarFrame.lookupAny` gives the part.
+- **Struct cells stay whole.** `Confined.structs` and
+  `Overwrites.keepsStruct` preserve every cell that holds a struct.
+  Even when a parameter names just a field, the caller keeps the whole
+  struct unchanged (`Confined.overwrites_bound`).
+- **Owners.** Two bindings in one cell, neither a reference bound with
+  `ref`, agree on ownership. Each is at a root or is a `read` parameter
+  (`ScalarFrame.rootOrRead`, `ScalarFrame.owners`).
+
+`MojoGrimoireTest/Soundness/SharedFrame.lean` binds two `read` parameters
+to `o` and `o.inner` in one cell. The same overlap violates `ParamsApart`
+if the first parameter is `mut`.

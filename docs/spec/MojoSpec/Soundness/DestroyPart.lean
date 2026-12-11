@@ -12,8 +12,8 @@ open MojoSpecSite
 
 A place of the store is a cell or a part of one. Destroying the value in a place takes it out, leaving its blank, and then destroys it. This section follows several places destroyed one after the other, where no two share a part: each destruction leaves the others as they were.
 
-:::readable MojoGrimoire.Soundness.partAt MojoGrimoire.Soundness.RefApart MojoGrimoire.Soundness.RefApart.symm
-*Definition: places and their parts.* A reference names the part that its path reaches in its cell. Two references are apart when they are in different cells, or when their paths part ways; the relation is symmetric.
+:::readable MojoGrimoire.Soundness.RefApart MojoGrimoire.Soundness.RefApart.symm
+*Definition: places apart.* Two references are apart when they are in different cells, or when their paths part ways; the relation is symmetric.
 :::
 
 :::readable MojoGrimoire.Soundness.Spares MojoGrimoire.Soundness.Spares.refl MojoGrimoire.Soundness.Spares.trans MojoGrimoire.Soundness.Spares.mono
@@ -61,8 +61,6 @@ A drop statement names a place, and says whether its destruction is conditional.
 :::
 
 ```pins
-MojoGrimoire.Soundness.partAt 6632041882729753353
-
 MojoGrimoire.Soundness.RefApart 17503796627027693015
 
 MojoGrimoire.Soundness.RefApart.symm 18248228675904717079

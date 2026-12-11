@@ -25,7 +25,7 @@ Allocating a cell pushes it at the end of the store, and gives the root of that 
 :::
 
 :::readable MojoGrimoire.Soundness.tempLocs MojoGrimoire.Soundness.bindParams_scalar
-The cells of the temporaries that arguments pass are those of the temporaries among them, in order, including the call's temporary for an element of an `Int` passed `mut`. Binding the parameters to arguments, one for each, where each is an argument of its parameter and no cell, of a variable or of a temporary, is passed twice, gives each parameter a cell that holds a whole value of its type, which the cell of another parameter overlaps only when both are `read`. A value gets a new cell past the end of the store it starts from; a `mut` parameter gets the cell passed, a cell of the caller's variables that holds a scalar of the parameter's type; and a struct parameter gets the cell of its temporary. The function owns neither of the last two, and each temporary passed is bound so. Binding only allocates: it overwrites no cell.
+The cells of the temporaries that arguments pass are those of the temporaries among them, in order, including the call's temporary for an element of an `Int` passed `mut`. Binding the parameters to arguments, one for each, where each is an argument of its parameter and no cell, of a variable or of a temporary, is passed twice, gives each parameter a cell that holds a whole value of its type, which the cell of another parameter overlaps only when both are `read`. A value gets a new cell past the end of the store it starts from; a `mut` parameter gets the root of the cell passed, a cell of the caller's variables that holds a scalar of the parameter's type; and a struct parameter gets the root of the cell of its temporary. The function owns neither of the last two, and each temporary passed is bound so, at its root. Binding only allocates: it overwrites no cell.
 :::
 
 ```pins
@@ -41,5 +41,5 @@ MojoGrimoire.Soundness.allocRoot 5544071354971193761
 
 MojoGrimoire.Soundness.tempLocs 7415811853674612271
 
-MojoGrimoire.Soundness.bindParams_scalar 9566457659927727196
+MojoGrimoire.Soundness.bindParams_scalar 17881938976558226578
 ```
