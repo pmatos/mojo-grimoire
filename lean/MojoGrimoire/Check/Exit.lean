@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.State
+import MojoGrimoire.Check.Places
 
 /-!
 What the checking of statements and blocks needs where variables end,
@@ -204,5 +204,134 @@ def checkLoop (before after : State) : CheckM Unit := flowCheck do
       let fresh := w.uninit.filter (fun u => !v.uninit.any (·.isPrefixOf u)) ++
         w.moved.filter fun m => !v.moved.contains m && !v.uninit.any (·.isPrefixOf m)
       if let some u := fresh.head? then throw (CheckError.uninitializedUse (partPlace v.name u))
+
+/-- What two `break` or two `continue` statements of one loop leave for
+the point they go to, joined as two branches are (`joinStates`). -/
+def joinEdge : Option LoopEdge → LoopEdge → LoopEdge
+  | none, e => e
+  | some (vs, st, int), (ws, st', int') =>
+    (List.zipWith (fun v w => { joinMay v w with uninit := joinUninit v.uninit w.uninit }) vs ws,
+      union st st', union int int')
+
+/-- The state `s` at a point that the `break` or `continue` statements
+that left `e` also reach. -/
+def joinWithEdge (s : State) : Option LoopEdge → State
+  | none => s
+  | some (vs, st, int) => joinStates s { s with vars := vs, stale := st, interior := int, live := true }
+
+/-- Checks the `break` or `continue` statement `k`. Inside a loop, the
+variables of the scopes it leaves end there, and what it leaves joins what
+the loop's other statements of its kind leave: a `break` for the loop's
+exit, a `continue` for its next test. The point after it cannot be
+reached. Outside any loop it changes nothing: the point after it can
+still be reached, and the function's body reports it (`exitOutside`). -/
+def checkLoopExit (prog : Program) (k : LoopExit) : CheckM Unit := do
+  let s ← get
+  if !s.live then return
+  match s.loop with
+  | none => pure ()
+  | some n =>
+    let ended := s.vars.take (s.vars.length - n)
+    for v in ended do checkEnd prog v
+    let s ← get
+    let kept (x : Name) := !ended.any (·.name == x)
+    let edge : LoopEdge := (s.vars.drop (s.vars.length - n), s.stale.filter kept, s.interior.filter kept)
+    match k with
+    | .breakLoop => set { s with breaks := some (joinEdge s.breaks edge), live := false }
+    | .continueLoop => set { s with continues := some (joinEdge s.continues edge), live := false }
+
+mutual
+/-- Whether the statement `s` holds a `break` or a `continue` of the loop
+around it: not one of a loop nested in it. -/
+def Stmt.ownExits : Stmt → Bool
+  | .loopExit _ => true
+  | .ifElse _ yes no => blockOwnExits yes || blockOwnExits no
+  | _ => false
+
+/-- Whether the block `b` holds a `break` or a `continue` of the loop
+around it. -/
+def blockOwnExits : List Stmt → Bool
+  | [] => false
+  | s :: rest => Stmt.ownExits s || blockOwnExits rest
+end
+
+mutual
+/-- Whether the statement `s` holds a `break` or a `continue`, of any loop. -/
+def Stmt.anyExit : Stmt → Bool
+  | .loopExit _ => true
+  | .ifElse _ yes no => blockAnyExit yes || blockAnyExit no
+  | .whileLoop _ body => blockAnyExit body
+  | _ => false
+
+/-- Whether the block `b` holds a `break` or a `continue`, of any loop. -/
+def blockAnyExit : List Stmt → Bool
+  | [] => false
+  | s :: rest => Stmt.anyExit s || blockAnyExit rest
+end
+
+mutual
+/-- A statement without a `break` or a `continue` holds none of its own. -/
+theorem Stmt.ownExits_of_anyExit : (s : Stmt) → Stmt.anyExit s = false → Stmt.ownExits s = false
+  | .ifElse _ yes no, h => by
+    simp only [Stmt.anyExit, Bool.or_eq_false_iff] at h
+    simp [Stmt.ownExits, blockOwnExits_of_anyExit yes h.1, blockOwnExits_of_anyExit no h.2]
+  | .loopExit _, h => by simp [Stmt.anyExit] at h
+  | .pass, _ | .expr _, _ | .ret _, _ | .decl .., _ | .assign .., _ | .print _, _
+  | .whileLoop .., _ | .refDecl .., _ | .discard _, _ | .drop _, _ | .dropIfPresent _, _ => rfl
+
+/-- A block without a `break` or a `continue` holds none of its own. -/
+theorem blockOwnExits_of_anyExit : (b : List Stmt) → blockAnyExit b = false → blockOwnExits b = false
+  | [], _ => rfl
+  | s :: rest, h => by
+    simp only [blockAnyExit, Bool.or_eq_false_iff] at h
+    simp [blockOwnExits, Stmt.ownExits_of_anyExit s h.1, blockOwnExits_of_anyExit rest h.2]
+end
+
+mutual
+/-- The first `break` or `continue` outside any loop that can be reached
+in the statement `s`, and whether the point after `s` cannot be reached,
+as the checker's state says: not after a `return`, nor after an `if`
+whose branches both cannot reach their ends. A loop's body is skipped,
+since a `break` or a `continue` in it is inside a loop (#276). -/
+def stmtExitOutside : Stmt → Option LoopExit × Bool
+  | .loopExit k => (some k, false)
+  | .ret _ => (none, true)
+  | .ifElse _ yes no =>
+    match blockExitOutside yes with
+    | (some k, _) => (some k, false)
+    | (none, endsYes) =>
+      match blockExitOutside no with
+      | (some k, _) => (some k, false)
+      | (none, endsNo) => (none, endsYes && endsNo)
+  | _ => (none, false)
+
+/-- The first `break` or `continue` outside any loop that can be reached
+in the block `b`, and whether its end cannot be reached. -/
+def blockExitOutside : List Stmt → Option LoopExit × Bool
+  | [] => (none, false)
+  | s :: rest =>
+    match stmtExitOutside s with
+    | (some k, _) => (some k, false)
+    | (none, true) => (none, true)
+    | (none, false) => blockExitOutside rest
+end
+
+/-- The first `break` or `continue` outside any loop that can be reached
+in the body `b`, which the body reports as `notInLoop`. -/
+def exitOutside (b : List Stmt) : Option LoopExit := (blockExitOutside b).1
+
+/-- An empty body holds no `break` or `continue`. -/
+theorem exitOutside_nil : exitOutside [] = none := rfl
+
+/-- A block of statements none of which is a `break`, a `continue`, a
+`return` or an `if` that holds one reaches its end, with no `break` or
+`continue` outside a loop. -/
+theorem blockExitOutside_quiet (b : List Stmt) (h : ∀ s ∈ b, stmtExitOutside s = (none, false)) :
+    blockExitOutside b = (none, false) := by
+  induction b with
+  | nil => rfl
+  | cons s rest ih =>
+    rw [blockExitOutside, h s List.mem_cons_self]
+    exact ih fun t mem => h t (List.mem_cons_of_mem _ mem)
 
 end MojoGrimoire.Check

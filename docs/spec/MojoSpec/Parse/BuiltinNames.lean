@@ -73,7 +73,7 @@ MojoGrimoire.Parse.Expr.bindBuiltin 8141955253063233758
 
 MojoGrimoire.Parse.Expr.listBindBuiltin 14268447117607293609
 
-MojoGrimoire.Parse.Stmt.bindBuiltin 12983718878981561106
+MojoGrimoire.Parse.Stmt.bindBuiltin 4409137980509201642
 
 MojoGrimoire.Parse.Stmt.blockBindBuiltin 11485797668683721671
 

@@ -64,7 +64,7 @@ MojoGrimoire.Soundness.scalarExpr 10862658490840845017
 
 MojoGrimoire.Soundness.scalarArgs 10886802607238931087
 
-MojoGrimoire.Soundness.scalarStmt 10100704707966129226
+MojoGrimoire.Soundness.scalarStmt 18149971120526748495
 
 MojoGrimoire.Soundness.scalarBlock 14969999340698996641
 
@@ -84,7 +84,7 @@ MojoGrimoire.Soundness.callsFree 3384070163997730685
 
 MojoGrimoire.Soundness.callsFreeArgs 7878974847493728144
 
-MojoGrimoire.Soundness.stmtFree 7409526379660147685
+MojoGrimoire.Soundness.stmtFree 16310699513230681550
 
 MojoGrimoire.Soundness.blockFree 14292079908374569789
 

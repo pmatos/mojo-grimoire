@@ -24,6 +24,11 @@ the record of the variable it declares or assigns, the one a `return`
 moves out, `self` when a `return` assigns it, and those of its blocks.
 :::
 
+:::readable MojoGrimoire.Check.Untouched.plainStmt_ownExits MojoGrimoire.Check.Untouched.plainBlock_ownExits
+A plain statement or block holds no $`\mathsf{break}` or
+$`\mathsf{continue}`.
+:::
+
 :::readable MojoGrimoire.Check.Untouched.stmt_decl_settles MojoGrimoire.Check.Untouched.checkStmt_settles MojoGrimoire.Check.Untouched.checkBlock_settles MojoGrimoire.Check.Untouched.checkScope_plain
 In a function with no origin, a plain statement or block settles each
 variable it does not write, and a plain scope keeps it and the names of
@@ -31,13 +36,13 @@ all the variables.
 :::
 
 ```pins
-MojoGrimoire.Check.Untouched.plainStmt 6046808356301517321
+MojoGrimoire.Check.Untouched.plainStmt 13437577702050890740
 
 MojoGrimoire.Check.Untouched.plainBlock 13159459111661997788
 
 MojoGrimoire.Check.Untouched.returnsSelf 7144818242390160676
 
-MojoGrimoire.Check.Untouched.stmtWrites 14164514588901143510
+MojoGrimoire.Check.Untouched.stmtWrites 15727567152640103320
 
 MojoGrimoire.Check.Untouched.blockWrites 10365050735936131363
 
@@ -48,4 +53,8 @@ MojoGrimoire.Check.Untouched.checkStmt_settles 7578058105795575718
 MojoGrimoire.Check.Untouched.checkBlock_settles 300084273402404117
 
 MojoGrimoire.Check.Untouched.checkScope_plain 2081704379297089379
+
+MojoGrimoire.Check.Untouched.plainStmt_ownExits 14463323417168311625
+
+MojoGrimoire.Check.Untouched.plainBlock_ownExits 4415323504242335091
 ```

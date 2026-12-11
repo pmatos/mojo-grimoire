@@ -90,7 +90,7 @@ branches start from the same incoming bindings and can use the same
 name for references into different slots.
 :::
 
-:::readable MojoGrimoire.Elab.heldBy MojoGrimoire.Elab.withHeld MojoGrimoire.Elab.liveStmt MojoGrimoire.Elab.liveBlock
+:::readable MojoGrimoire.Elab.Slots.atLoop MojoGrimoire.Elab.Slots.atLoop_quiet MojoGrimoire.Elab.heldBy MojoGrimoire.Elab.withHeld MojoGrimoire.Elab.liveStmt MojoGrimoire.Elab.liveBlock
 *Definition: liveness.* A slot is live at a point when a path from there
 uses it before defining it again. Liveness runs backwards:
 
@@ -111,7 +111,9 @@ uses it before defining it again. Liveness runs backwards:
   either branch are live;
 - before a `while`, the slots its test uses, those live after it, and those
   live at the start of its body when those two are live at its end;
-- before a `return`, the slots its value uses and the kept slots.
+- before a `return`, the slots its value uses and the kept slots;
+- before a `break`, the slots live after the innermost loop, and before a
+  `continue`, those live at the end of its body.
 
 A slot destroys the assigned parts it still holds when it dies. So where a
 slot dies, at a simple statement, at a `return`, at the start of a branch
@@ -127,6 +129,13 @@ slots: the body's liveness keeps each slot live after it, or removes it,
 or adds it, whatever else is live. The parts that a slot dying at the loop
 holds are then added to what is live after the body, and a second pass
 carries them through it.
+A `break` goes on with the slots live after the innermost loop, and a
+`continue` with those live at the end of its body, in each pass, which a
+body records only when it holds a `break` or a `continue` of its own: the
+slots the test uses and those live after the loop, and in the second pass
+the held parts too. That gives the same head as the loop's own, since the
+body adds the same slots whatever is live at its end and at its
+`continue` statements.
 :::
 
 :::readable MojoGrimoire.Elab.callModes MojoGrimoire.Elab.methodModes
@@ -173,11 +182,11 @@ MojoGrimoire.Elab.apartSteps 5249469370858648056
 
 MojoGrimoire.Elab.apartPlaces 4544523301247015277
 
-MojoGrimoire.Elab.scopeAfter 9617757319651011601
+MojoGrimoire.Elab.scopeAfter 9391917419633509199
 
-MojoGrimoire.Elab.slotsOf 7044285405410440450
+MojoGrimoire.Elab.slotsOf 14075420784853423705
 
-MojoGrimoire.Elab.liveStmt 11524788117482110765
+MojoGrimoire.Elab.liveStmt 16412602412512162214
 
 MojoGrimoire.Elab.liveBlock 7887461284912270342
 
@@ -190,4 +199,8 @@ MojoGrimoire.Elab.heldBy 394740406129415764
 MojoGrimoire.Elab.withHeld 14343751628532633891
 
 MojoGrimoire.Elab.refTarget 13448648317698209990
+
+MojoGrimoire.Elab.Slots.atLoop 7733859047406331938
+
+MojoGrimoire.Elab.Slots.atLoop_quiet 4222719774086417118
 ```

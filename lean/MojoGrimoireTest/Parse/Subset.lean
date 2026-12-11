@@ -3,9 +3,9 @@ import MojoGrimoire.Interp.Run
 
 /-!
 Tests of the check of the constructs outside the subset (#180): a string
-literal outside the `print` statement, a call of the standard library's
-`range` outside `List[T](…)`, and the statements `break` and `continue`
-(#268). The driver reports such a program as
+literal outside the `print` statement and a call of the standard library's
+`range` outside `List[T](…)`; and of the statements `break` and
+`continue`, which were outside it until #276. The driver reports such a program as
 `outside the subset: line N: MESSAGE` with exit 3, at the line where the
 statement that holds the first construct starts, in the order of the file,
 and a free function with an `out` parameter named `self` at its
@@ -154,41 +154,35 @@ private def inMain (body : List String) : List String :=
 #guard outside ["def main():", "    var xs: List[Int] = [5, 6]", "    print(xs.pop(\"a\"))"] 3
   outsideString
 
--- `break` and `continue` are outside the subset wherever they stand, by the
--- human's ruling of 2026-11-22 (#268): in a `while`, in an `if` inside it,
--- in a block on the line of its `:`, outside any loop, in a method and in a
--- destructor. Supporting them is #276.
-#guard outside (inMain ["while True:", "    break"]) 8 (outsideLoopExit "break")
-#guard outside (inMain ["var i = 0", "while i < 3:", "    i += 1", "    if i == 2:",
-  "        continue", "    print(i)"]) 11 (outsideLoopExit "continue")
-#guard outside (inMain ["while True: break"]) 7 (outsideLoopExit "break")
-#guard outside (inMain ["var i = 0", "while i < 3:", "    i += 1", "    if i == 2: continue"]) 10
-  (outsideLoopExit "continue")
-#guard outside (inMain ["break"]) 7 (outsideLoopExit "break")
-#guard outside (inMain ["if True:", "    pass", "else:", "    continue"]) 10
-  (outsideLoopExit "continue")
-#guard outside ["struct S(Movable):", "    var n: Int", "    def m(self):", "        while True:",
-  "            continue", "    def __init__(out self):", "        self.n = 1", "def main():",
-  "    print(1)"] 5 (outsideLoopExit "continue")
-#guard outside ["struct S(Movable):", "    var n: Int", "    def __init__(out self):",
-  "        self.n = 1", "    def __deinit__(deinit self):", "        break", "def main():",
-  "    var s = S()"] 6 (outsideLoopExit "break")
--- The first construct in the order of the file is reported, against a
--- string literal or a call of `range` before it or after it, also on the
--- line of an `if` whose condition holds one.
+-- `break` and `continue` are statements (#276): the first leaves the
+-- innermost loop and the second goes on to its next test, also on the line
+-- of a block's `:`, and either may end with `;`. The pin prints the same.
+#guard runLines (inMain ["var i = 0", "while i < 3:", "    i += 1", "    if i == 2:",
+  "        continue", "    print(i)"]) == some (.finished ["1", "3"])
+#guard runLines (inMain ["while True: break", "print(1)"]) == some (.finished ["1"])
+#guard runLines (inMain ["var i = 0", "while i < 3:", "    i += 1", "    if i == 2: continue",
+  "    print(i)"]) == some (.finished ["1", "3"])
+#guard runLines (inMain ["var i = 0", "while True:", "    i += 1", "    if i == 3: break;",
+  "print(i)"]) == some (.finished ["3"])
+-- Outside any loop, either is rejected as `notInLoop`, with the missing
+-- returns and before the other errors of the flow phase.
+#guard runLines (inMain ["break"]) == some (.rejected ⟨"main", .notInLoop "break"⟩)
+#guard runLines (inMain ["if True:", "    pass", "else:", "    continue"]) ==
+  some (.rejected ⟨"main", .notInLoop "continue"⟩)
+-- A string literal or a call of `range` is still outside the subset beside
+-- them.
 #guard outside (inMain ["var s = \"a\"", "while True:", "    break"]) 7 outsideString
-#guard outside (inMain ["while True:", "    break", "var r = range(3)"]) 8
-  (outsideLoopExit "break")
 #guard outside (inMain ["while True:", "    if \"a\" == \"b\": break"]) 8 outsideString
-#guard outside (inMain ["while True:", "    if True: continue", "    print(len(range(2)))"]) 8
-  (outsideLoopExit "continue")
--- Whatever other error the program has, and a syntax error anywhere comes
--- first.
-#guard outside (inMain ["print(nope)", "while True:", "    break"]) 9 (outsideLoopExit "break")
+-- A syntax error anywhere comes first, and nothing may follow either on
+-- its line but a `;`, as after any simple statement: `;;` is a syntax
+-- error, as the compiler fails to parse it.
 #guard readError (inMain ["while True:", "    break", "var = 1"]) ==
   some (.syntax ⟨9, "expected a name"⟩)
 #guard readError (inMain ["while True:", "    break 1"]) ==
   some (.syntax ⟨8, "expected the end of the line"⟩)
+#guard match readError (inMain ["while True:", "    break;;"]) with
+  | some (.syntax e) => e.line == 8
+  | _ => false
 -- As names, both are keywords: the compiler fails to parse `var break = 1`
 -- ("unexpected token in expression") and a parameter named `continue`
 -- ("expected argument name"), and the model reads each as a syntax error.
@@ -206,13 +200,12 @@ private def inMain (body : List String) : List String :=
 #guard readError ["struct S(Movable):", "    var break: Int", "def main():", "    pass"] ==
   some (.syntax ⟨2, "`break` is a keyword"⟩)
 -- The programs of #268, which the pin builds and runs: the first prints
--- `3`, and the second `1`, `2`, `4` and `5`. Main read each word as a name
--- and rejected them as `unknownVariable`.
-#guard outside ["def main():", "    var i = 0", "    while i < 5:", "        i += 1",
-  "        if i == 3:", "            break", "    print(i)"] 6 (outsideLoopExit "break")
-#guard outside ["def main():", "    var i = 0", "    while i < 5:", "        i += 1",
-  "        if i == 3:", "            continue", "        print(i)"] 6
-  (outsideLoopExit "continue")
+-- `3`, and the second `1`, `2`, `4` and `5`.
+#guard runLines ["def main():", "    var i = 0", "    while i < 5:", "        i += 1",
+  "        if i == 3:", "            break", "    print(i)"] == some (.finished ["3"])
+#guard runLines ["def main():", "    var i = 0", "    while i < 5:", "        i += 1",
+  "        if i == 3:", "            continue", "        print(i)"] ==
+  some (.finished ["1", "2", "4", "5"])
 
 /-- A struct with a method named `k`, which another method calls, then
 `main`, which calls both. -/

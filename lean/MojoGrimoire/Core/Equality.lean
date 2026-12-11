@@ -98,6 +98,7 @@ def Stmt.beq : Stmt → Stmt → Bool
   | .ifElse c t e, .ifElse d u f => Expr.beq c d && Stmt.beqList t u && Stmt.beqList e f
   | .whileLoop c b, .whileLoop d e => Expr.beq c d && Stmt.beqList b e
   | .ret e, .ret f => Expr.beqOption e f
+  | .loopExit k, .loopExit k' => k == k'
   | .drop p, .drop q | .dropIfPresent p, .dropIfPresent q => p == q
   | _, _ => false
 

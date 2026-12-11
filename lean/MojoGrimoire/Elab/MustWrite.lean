@@ -72,7 +72,7 @@ theorem mustWrite_scope {sl sl' : Slots} {x : Name} {Q : Prop} (parts : sl'.part
     have hb : Q ∨ assignsToBlock x b = false := h.imp_right fun h => (Bool.or_eq_false_iff.mp h).2
     simp only [mustWrite, mustWriteBlock_scope parts slot a [] ha, mustWriteBlock_scope parts slot b [] hb]
   | .pass | .decl .. | .refDecl .. | .expr _ | .discard _ | .print _ | .whileLoop .. | .ret _
-  | .drop _ | .dropIfPresent _ => simp only [mustWrite]
+  | .drop _ | .dropIfPresent _ | .loopExit _ => simp only [mustWrite]
 termination_by structural s
 
 /-- What a block assigns on every path is the same in both scopes
@@ -137,7 +137,7 @@ theorem mustWriteJoin_eq (sl : Slots) (s : Stmt) : mustWriteJoin sl s = mustWrit
   match s with
   | .ifElse _ a b => simp only [mustWriteJoin, mustWrite, mustWriteBlockJoin_eq sl a, mustWriteBlockJoin_eq sl b]
   | .assign .. | .pass | .decl .. | .refDecl .. | .expr _ | .discard _ | .print _ | .whileLoop .. | .ret _
-  | .drop _ | .dropIfPresent _ => simp only [mustWriteJoin, mustWrite]
+  | .drop _ | .dropIfPresent _ | .loopExit _ => simp only [mustWriteJoin, mustWrite]
 termination_by structural s
 
 /-- `mustWriteBlockJoin` is `mustWriteBlock`. -/

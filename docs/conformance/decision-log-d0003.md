@@ -44,7 +44,11 @@ In `tests/conformance/structs/`:
   `field_by_field_unset_whole_loop.mojo`, `field_by_field_unset_ints.mojo`;
 - `field_by_field_move_after_last_use.mojo` and its `_loop` variant (#144);
 - `field_by_field_branch_move_other.mojo` and its `_both` variant (#137);
-- `field_by_field_whole_branch_then_fields.mojo`.
+- `field_by_field_whole_branch_then_fields.mojo`;
+- the `_guarded_break` and `_guarded_continue` variants of
+  `field_by_field_unset_whole_loop.mojo` and of
+  `field_by_field_move_after_last_use_loop.mojo`, whose loops start with a
+  `break` or a `continue` that never runs (#276).
 
 And `rejected/field_by_field_move_all_one_path.mojo`, the moved-out mirror
 of a struct built wholly on one path, on which the model agrees.

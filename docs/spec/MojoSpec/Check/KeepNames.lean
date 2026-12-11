@@ -33,7 +33,9 @@ its start. So a scope whose block settles `x` keeps it.
 :::readable MojoGrimoire.Check.Untouched.zipWith_names MojoGrimoire.Check.Untouched.joinStates_names MojoGrimoire.Check.Untouched.checkCond_vars MojoGrimoire.Check.Untouched.checkIf_settles MojoGrimoire.Check.Untouched.checkWhile_settles
 Merging lists of records aligned by name keeps the names, and so does a
 join. The condition of a plain test keeps every record. An `if` and a
-`while` loop of a plain test whose scopes keep `x` settle it.
+`while` loop of a plain test whose scopes keep `x` settle it, when the
+loop's body holds no $`\mathsf{break}` or $`\mathsf{continue}` of its
+own.
 :::
 
 ```pins
@@ -61,5 +63,5 @@ MojoGrimoire.Check.Untouched.checkCond_vars 9252844902555153235
 
 MojoGrimoire.Check.Untouched.checkIf_settles 17576038595448817996
 
-MojoGrimoire.Check.Untouched.checkWhile_settles 15985395514232866728
+MojoGrimoire.Check.Untouched.checkWhile_settles 4355047552629298814
 ```

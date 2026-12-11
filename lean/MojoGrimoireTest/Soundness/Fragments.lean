@@ -31,7 +31,7 @@ mutual
 theorem stmtBeq_iff (s t : Stmt) : s.beq t = true ↔ s = t := by
   match s with
   | .pass | .decl .. | .refDecl .. | .assign .. | .expr _ | .discard _ | .print _ | .ifElse .. |
-    .whileLoop .. | .ret _ | .drop _ | .dropIfPresent _ =>
+    .whileLoop .. | .ret _ | .drop _ | .dropIfPresent _ | .loopExit _ =>
     cases t <;> simp [Stmt.beq, placeBeq_eq, Place.beq_iff, Expr.beq_iff, Expr.beqList_iff,
       exprBeqOption_iff, stmtBeqList_iff, and_assoc]
 termination_by structural s
@@ -69,11 +69,13 @@ instance : DecidablePred ScalarMain := fun prog => decidable_of_iff _ (scalarMai
 instance : DecidablePred ScalarFunctions := fun prog => by
   unfold ScalarFunctions; infer_instance
 
-instance : DecidablePred ListFunctions := fun prog => by
-  unfold ListFunctions; infer_instance
-
 instance : DecidablePred ListFunctions.v2 := fun prog => by
   unfold ListFunctions.v2; infer_instance
+
+instance : DecidablePred ListFunctions := inferInstanceAs (DecidablePred ListFunctions.v2)
+
+instance : DecidablePred ListFunctions.v1 := fun prog => by
+  unfold ListFunctions.v1; infer_instance
 
 instance : DecidablePred StructFunctions := fun prog => by
   unfold StructFunctions; infer_instance
@@ -89,6 +91,7 @@ def registry : List (String × (Program → Bool)) :=
   [("ScalarMain", fun p => decide (ScalarMain p)),
    ("ScalarFunctions", fun p => decide (ScalarFunctions p)),
    ("ListFunctions", fun p => decide (ListFunctions p)),
+   ("ListFunctions.v1", fun p => decide (ListFunctions.v1 p)),
    ("ListFunctions.v2", fun p => decide (ListFunctions.v2 p)),
    ("StructFunctions", fun p => decide (StructFunctions p))]
 
@@ -106,7 +109,8 @@ def inFragment (name source : String) : Bool :=
 #guard inFragment "ScalarFunctions" "def f() -> Int:\n    return 1\n\n\ndef main():\n    print(f())\n"
 #guard !inFragment "ScalarFunctions" "def main():\n    var xs: List[Int] = [1, 2]\n    print(len(xs))\n"
 #guard inFragment "ListFunctions" "def main():\n    var xs: List[Int] = [1, 2]\n    print(len(xs))\n"
-#guard !inFragment "ListFunctions" "def main():\n    var xs: List[Int] = [1, 2]\n    print(xs[0])\n"
+#guard inFragment "ListFunctions" "def main():\n    var xs: List[Int] = [1, 2]\n    print(xs[0])\n"
+#guard !inFragment "ListFunctions" "def main():\n    var xs: List[Int] = [1, 2]\n    print(xs)\n"
 #guard inFragment "ListFunctions.v2" "def main():\n    var xs: List[Int] = [1, 2]\n    print(xs[0])\n"
 #guard !inFragment "ListFunctions.v2" "def main():\n    var xs: List[Int] = [1, 2]\n    print(xs)\n"
 

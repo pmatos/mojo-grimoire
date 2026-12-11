@@ -81,7 +81,8 @@ theorem checkIf_keeps_visible (prog : Program) (sig : FunDecl) (test : Expr)
       a'.vars.map VarState.name = b'.vars.map VarState.name) :
     Keeps x (checkStmt prog sig (.ifElse test yes no)) := by
   have getState (s : State) : (get : CheckM State).run s = .ok (s, s) := rfl
-  have restore (a b : State) : (restoreKeeping a).run b = .ok ((), {a with events := b.events}) := rfl
+  have restore (a b : State) : (restoreKeeping a).run b =
+      .ok ((), {a with events := b.events, breaks := b.breaks, continues := b.continues}) := rfl
   intro s result out ran
   rw [checkStmt] at ran
   obtain ⟨_, afterTest, testRan, rest⟩ := bind_success ran
@@ -94,7 +95,9 @@ theorem checkIf_keeps_visible (prog : Program) (sig : FunDecl) (test : Expr)
   have yesSame := yesKeeps _ _ _ yesRan
   have noSame := noKeeps _ _ _ noRan
   change visible x afterNo = visible x afterTest at noSame
-  have sameNames := aligned afterTest {afterTest with events := afterYes.events} afterYes afterNo rfl yesRan noRan
+  have sameNames := aligned afterTest
+    {afterTest with events := afterYes.events, breaks := afterYes.breaks, continues := afterYes.continues}
+    afterYes afterNo rfl yesRan noRan
   have joined := joinStates_keeps_visible sameNames (yesSame.trans noSame.symm)
   exact joined.trans (yesSame.trans (testKeeps _ _ _ testRan))
 
@@ -123,7 +126,8 @@ theorem checkLoop_readonly (before after : State) : ReadOnly (checkLoop before a
 /-- A loop keeps the visible record if checking its test and body keeps
 that record and the names of all the variables. -/
 theorem checkWhile_keeps_visible (prog : Program) (sig : FunDecl) (test : Expr)
-    (body : List Stmt) (x : Name) (testKeeps : Keeps x (checkCond prog test))
+    (body : List Stmt) (x : Name) (free : blockOwnExits body = false)
+    (testKeeps : Keeps x (checkCond prog test))
     (bodyKeeps : Keeps x (checkScope prog sig body))
     (testNames : ∀ a b, (checkCond prog test).run a = .ok ((), b) →
       a.vars.map VarState.name = b.vars.map VarState.name)
@@ -133,7 +137,8 @@ theorem checkWhile_keeps_visible (prog : Program) (sig : FunDecl) (test : Expr)
   have getState (s : State) : (get : CheckM State).run s = .ok (s, s) := rfl
   have setState (a b : State) : (set a : CheckM PUnit).run b = .ok (.unit, a) := rfl
   intro s result out ran
-  rw [checkStmt, bind_value (getState s)] at ran
+  rw [checkStmt, ite_eq_right_of_eq_false _ _ (show (blockOwnExits body = true) = False by simp [free]),
+    bind_value (getState s)] at ran
   obtain ⟨⟨⟩, afterTest, testRan, rest⟩ := bind_success ran
   rw [bind_value (getState afterTest)] at rest
   obtain ⟨⟨⟩, afterBody, bodyRan, rest⟩ := bind_success rest

@@ -53,7 +53,13 @@ reads but the subset excludes end with exit 3 too
   and the interpreter treat as the discard. None declares `_`, so a read of
   `_` after it, or `var _` alone, is
   [`unknownVariable`](conformance-classes.md#reads-of-the-discard-pattern);
-  docstrings are skipped. Inside a
+  docstrings are skipped.
+  `break` and `continue` are statements (#276), simple ones, so a `;`
+  may follow either as it may any simple statement. As names, both are keywords: a variable, a parameter, a
+  function or a field named either is a syntax error, as the compiler
+  fails to parse it
+  ([conformance-parse-rejections.md](conformance-parse-rejections.md)); a
+  method's name and the name after `.` may be either word (#278). Inside a
   struct's methods, `Self` is the struct, also as the constructor `Self(…)`;
   not yet as a field's type (#203). Before that, each name in a type that a
   variable or a parameter in scope hides is marked, and the checker rejects

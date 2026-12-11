@@ -23,5 +23,5 @@ MojoGrimoire.Soundness.CheckedScalarScope 11108027874356620145
 
 MojoGrimoire.Soundness.CheckedScalarScope.runs 1753665556890973772
 
-MojoGrimoire.Soundness.checkedWhileStmt 7965126646295365357
+MojoGrimoire.Soundness.checkedWhileStmt 2604236843707287970
 ```

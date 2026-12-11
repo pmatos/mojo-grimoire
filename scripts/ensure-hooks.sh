@@ -45,15 +45,12 @@ else
 fi
 hooks_installed || fail "pre-commit and commit-msg must both be executable pre-commit hooks."
 
-# The lean-build hook builds the Lean package in lean/ (ADR-2026-11-15-1905).
-# A warning, not a failure: a commit that does not touch lean/ can go on. It
-# goes to stdout too, because a SessionStart hook that exits 0 shows only
-# stdout.
+# The manual lean-build hook builds the Lean package in lean/
+# (ADR-2026-11-15-1905). Warn on stdout too, because a SessionStart hook
+# that exits 0 shows only stdout.
 if ! command -v elan >/dev/null && [[ ! -x "$HOME/.elan/bin/elan" ]]; then
     warning="Warning: elan, the Lean toolchain manager, is not installed.
-The lean-build hook needs it. A commit that changes lean/ runs it, and so
-does every full 'pre-commit run --all-files'. The smoke run before a push
-does not.
+Local Lean builds and the manual Lean suite hooks need it.
 Install it as https://github.com/leanprover/elan#installation says."
     echo "$warning"
     echo "$warning" >&2

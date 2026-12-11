@@ -127,7 +127,7 @@ theorem statement_prefix (p : Program) (env : TyEnv) (start : Nat) (stmt : Stmt)
     | none => exact raw_prefix _ _ _
     | some e => exact ⟨_,_,expr_allocates p env (start,[]) e,rfl⟩
   | ifElse c a b | whileLoop c a => exact ⟨_,_,expr_allocates p env (start,[]) c,rfl⟩
-  | pass | drop _ | dropIfPresent _ => exact raw_prefix _ _ _
+  | pass | loopExit _ | drop _ | dropIfPresent _ => exact raw_prefix _ _ _
 
 /-- For every accepted source, all the generated hidden declarations that immediately
 precede a statement pass their real name and type checks. Only the single rewritten

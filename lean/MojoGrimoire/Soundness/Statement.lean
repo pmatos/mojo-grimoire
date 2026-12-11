@@ -200,7 +200,8 @@ theorem stmtFree_nil {prog : Program} (noStructs : prog.structs = []) : (s : Stm
   | .ifElse c yes no => by
     simp [stmtFree, callsFree_nil noStructs c, blockFree_nil noStructs yes, blockFree_nil noStructs no]
   | .whileLoop c body => by simp [stmtFree, callsFree_nil noStructs c, blockFree_nil noStructs body]
-  | .pass | .ret none | .refDecl .. | .discard _ | .drop _ | .dropIfPresent _ => by simp [stmtFree]
+  | .pass | .ret none | .refDecl .. | .discard _ | .loopExit _ | .drop _ | .dropIfPresent _ => by
+    simp [stmtFree]
 
 /-- With no structs, every call of a block runs no code of a struct. -/
 theorem blockFree_nil {prog : Program} (noStructs : prog.structs = []) : (b : List Stmt) →

@@ -61,7 +61,7 @@ MojoGrimoire.Soundness.opListUses_of_scalar 16085653352669744189
 
 MojoGrimoire.Soundness.opListUsesArgs_of_scalar 5047882248769969630
 
-MojoGrimoire.Soundness.refNames 5688669949236532400
+MojoGrimoire.Soundness.refNames 10981657631039501710
 
 MojoGrimoire.Soundness.refNamesBlock 11789894735754096202
 ```

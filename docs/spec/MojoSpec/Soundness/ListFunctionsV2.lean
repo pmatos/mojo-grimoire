@@ -36,6 +36,10 @@ Every program of the second version of the fragment of list locals belongs to th
 Every valid source program of the second version of the fragment of list locals, with its implicit operations made explicit once, finishes, runs out of fuel or stack, or stops at an index out of bounds, at every fuel and the default stack depth. No run of such a program gets stuck or is rejected.
 :::
 
+:::readable MojoGrimoire.Soundness.soundListFunctions
+The fragment of list locals is its second version, so every one of its programs has the same guarantee.
+:::
+
 ```pins
 MojoGrimoire.Soundness.ListFunctions.v2.noElemMut_shared 14812670124080175413
 
@@ -62,4 +66,6 @@ MojoGrimoire.Soundness.ListFunctions.v2.block_shared 17489223321588606571
 MojoGrimoire.Soundness.ListFunctions.v2.ops 1322997734981043794
 
 MojoGrimoire.Soundness.soundListFunctionsV2 14023232921188832075
+
+MojoGrimoire.Soundness.soundListFunctions 16086946737826504694
 ```

@@ -52,7 +52,9 @@ own, so that a value built in place can be told apart from them. The `mut`
 parameters whose
 values are dropped, `self` among them, are kept: the caller reads them once
 the function returns; so is each assigned part of one, and of an `out`
-parameter.
+parameter. Inside a loop's body, the slots live after the innermost
+loop and those live at its next test are where a `break` and a
+`continue` go.
 :::
 
 :::readable MojoGrimoire.Elab.placeOverlaps MojoGrimoire.Elab.belowPlace MojoGrimoire.Elab.belowPlace_self MojoGrimoire.Elab.Slots.partsUnder MojoGrimoire.Elab.Slots.partsIn MojoGrimoire.Elab.Slots.isPart MojoGrimoire.Elab.slotPlace
@@ -67,7 +69,7 @@ its own.
 :::
 
 ```pins
-MojoGrimoire.Elab.Slots 1799432627926495869
+MojoGrimoire.Elab.Slots 9902019701631220078
 
 MojoGrimoire.Elab.Slots.within 8407302318093249380
 

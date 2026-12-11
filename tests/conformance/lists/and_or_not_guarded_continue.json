@@ -1,0 +1,25 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "False True",
+    "True True False",
+    "True",
+    "False",
+    "mk 1",
+    "mk 2",
+    "2",
+    "mk 0",
+    "mk 3",
+    "3",
+    "mk 1",
+    "mk 0",
+    "False True",
+    "0",
+    "1",
+    "zs",
+    "1",
+    "0"
+  ],
+  "class": null,
+  "diagnostic": null
+}

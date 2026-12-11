@@ -197,8 +197,8 @@ theorem scanStmt_state (prog : Program) (env : TyEnv) (refs : List Name)
       ← scanBlock_state prog env refs held (emptyExpr empty c) b]
   | .assign p e => simp only [scanStmt, stateStmt]
   | .expr e => cases e <;> rfl
-  | .pass | .decl .. | .refDecl .. | .discard _ | .print _ | .whileLoop .. | .ret _ | .drop _
-  | .dropIfPresent _ => rfl
+  | .pass | .decl .. | .refDecl .. | .discard _ | .print _ | .whileLoop .. | .ret _ | .loopExit _
+  | .drop _ | .dropIfPresent _ => rfl
 
 /-- The scan of a block leaves the paths that `stateBlock` finds. -/
 theorem scanBlock_state (prog : Program) (env : TyEnv) (refs : List Name)

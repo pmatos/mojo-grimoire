@@ -89,9 +89,12 @@ theorem branchOtherDead {L R : List Name} {P : List (Name × Ty)} {prog res s c 
     ((two.runs strict deadR).dead left.vars false) (fun h => names (by simpa using h))
   simpa using run
 
-/-- The checker's record of events takes no part in a statement's certificate. -/
+/-- The checker's record of events, and what the `break` and `continue`
+statements of a loop around leave, take no part in a statement's
+certificate. -/
 theorem CheckedScalarStmt.events {L R : List Name} {P : List (Name × Ty)} {prog res stmt s t} (checked : CheckedScalarStmt prog L R P res stmt s t)
-    (e : List InstEvent) : CheckedScalarStmt prog L R P res stmt s {t with events := e} :=
+    (e : List InstEvent) (b c : Option LoopEdge) :
+    CheckedScalarStmt prog L R P res stmt s {t with events := e, breaks := b, continues := c} :=
   ⟨checked.run, checked.writes, checked.vars, checked.live, checked.phase, checked.quiet⟩
 
 /-- Successful checking of both branches joins their scalar effects and
@@ -117,7 +120,8 @@ theorem checkedBranchStmt {L R : List Name} {P : List (Name × Ty)} {prog sig re
   have one' := thenStep _ left (mode.changes c0) locals hy
   have one : CheckedScalarScope prog L R P res yes s left :=
     ⟨one'.run, one'.writes, one'.vars, one'.live, one'.phase, one'.quiet⟩
-  let start := {s with changes := c0, events := left.events}
+  let start := {s with changes := c0, events := left.events, breaks := left.breaks,
+                       continues := left.continues}
   have restore : (restoreKeeping {s with changes := c0}).run left = .ok ((),start) := rfl
   rw [bindOk _ (get left), bindOk _ restore] at rest
   obtain ⟨⟨⟩,right,hn,rest⟩ := bind_ok rest
@@ -125,18 +129,19 @@ theorem checkedBranchStmt {L R : List Name} {P : List (Name × Ty)} {prog sig re
   have two : CheckedScalarScope prog L R P res no s right :=
     ⟨two'.run, two'.writes, two'.vars, two'.live, two'.phase, two'.quiet⟩
   rw [bindOk _ (get right)] at rest
-  change Except.ok (ε := CheckError) ((), {joinStates left right with events := right.events}) = _ at rest
+  change Except.ok (ε := CheckError) ((), {joinStates left right with events := right.events,
+                                                                      breaks := right.breaks, continues := right.continues}) = _ at rest
   cases rest
   unfold joinStates
   cases liveL : left.live with
   | false =>
     simp only [Bool.not_false, ite_true]
-    exact (branchOneDead typed one two liveL).events _
+    exact (branchOneDead typed one two liveL).events _ _ _
   | true =>
     cases liveR : right.live with
     | false =>
       simp only [Bool.not_true, Bool.false_eq_true, ite_false, Bool.not_false, ite_true]
-      exact (branchOtherDead typed one two liveR).events _
+      exact (branchOtherDead typed one two liveR).events _ _ _
     | true =>
       simp only [Bool.not_true, Bool.false_eq_true, ite_false]
       have liveS : s.live = true := by
@@ -157,6 +162,26 @@ theorem checkedBranchStmt {L R : List Name} {P : List (Name × Ty)} {prog sig re
       exact .ofScope locals through (fun strict => (scalarBranchEffects (typed.strict strict)
         (one.runs strict liveL) (two.runs strict liveR) (one.writes liveL) (two.writes liveR)))
         writes liveS.symm one.phase one.quiet
+
+mutual
+/-- A statement of the fragment holds no `break` or `continue`. -/
+theorem opStmt_ownExits {prog : Program} {L R : List Name} {P : List (Name × Ty)} :
+    (s : Stmt) → opStmt prog L R P s = true → Stmt.ownExits s = false
+  | .ifElse _ yes no, h => by
+    simp only [opStmt, Bool.and_eq_true] at h
+    simp [Stmt.ownExits, opBlock_ownExits yes h.1.2, opBlock_ownExits no h.2]
+  | .loopExit _, h => by simp [opStmt] at h
+  | .pass, _ | .expr _, _ | .ret _, _ | .decl .., _ | .assign .., _ | .print _, _
+  | .whileLoop .., _ | .refDecl .., _ | .discard _, _ | .drop _, _ | .dropIfPresent _, _ => rfl
+
+/-- A block of the fragment holds no `break` or `continue`. -/
+theorem opBlock_ownExits {prog : Program} {L R : List Name} {P : List (Name × Ty)} :
+    (b : List Stmt) → opBlock prog L R P b = true → blockOwnExits b = false
+  | [], _ => rfl
+  | s :: rest, h => by
+    obtain ⟨hs, hr⟩ := Bool.and_eq_true_iff.mp h
+    simp [blockOwnExits, opStmt_ownExits s hs, opBlock_ownExits rest hr]
+end
 
 mutual
 /-- Every checked source statement of the fragment, in a function with
@@ -243,7 +268,7 @@ theorem checkedStmtRun {L R : List Name} {P : List (Name × Ty)} (stmt : Stmt) {
     simp only [opStmt, Bool.and_eq_true] at scalar
     obtain ⟨⟨hc, ac⟩, hb⟩ := scalar
     obtain ⟨_, sb⟩ := Bool.and_eq_true_iff.mp source
-    exact checkedWhileStmt mode fragment locals hc ac
+    exact checkedWhileStmt mode fragment locals hc ac (opBlock_ownExits body hb)
       (fun a b md vs => checkedScopeRun body (s := a) (s' := b) fragment origin params result md vs hb sb) ok
   | .expr e =>
     rcases opStmt_expr scalar with plain | mutation

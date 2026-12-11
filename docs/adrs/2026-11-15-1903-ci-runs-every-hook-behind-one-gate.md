@@ -8,9 +8,10 @@ Tier: direction; area: process
 - Every check is a hook of `.pre-commit-config.yaml`, which keeps local and CI
   one list. CI runs each suite of hooks as its own job of
   `.github/workflows/ci.yml`: `static` and `lean` today.
-- One step per hook, in one form:
-  `uvx pre-commit@4.6.2 run ID --all-files --verbose --show-diff-on-failure`.
-  Each step runs even when one before it failed. No job sets `SKIP`.
+- One step per hook:
+  `uvx pre-commit@4.6.2 run ID --all-files --verbose --show-diff-on-failure`,
+  with `--hook-stage manual` for the slow suite hooks. Each step runs even
+  when one before it failed. No job sets `SKIP`.
 - A gate job, `pre-commit`, needs every suite job, always runs, and passes
   only when each of them succeeded. It is the check that the ruleset
   requires (ADR-2026-11-15-1900).
@@ -25,9 +26,10 @@ Tier: direction; area: process
   gates disagree. A new hook needs a step in one job, and a new job a place in
   the `needs` of both gates.
 - In CI, each test suite writes its counts to the job summary and the log.
-- Before a push, an agent runs the smoke test,
-  `pre-commit run --all-files --hook-stage pre-push`. Slow hooks, such as
-  `lean-build`, set `stages: [pre-commit]`, so it skips them; CI runs them.
+- Commits and the smoke test before a push run the fast hooks. The human
+  moved the four slow suite hooks to the manual stage on 2026-12-11 (#1045).
+  CI runs them at the stages above, and a worker can run any of them locally
+  by id with `--hook-stage manual`.
 
 The human asked on 2026-11-15 for this repository to follow funk's setup.
 

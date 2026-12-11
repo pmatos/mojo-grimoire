@@ -66,7 +66,15 @@ def checkCond (prog : Program) (c : Expr) : CheckM Unit := do
 mutual
 /-- Checks the statement `s` of the function `sig`. A statement that holds
 no block is checked by `checkSimple`; an `if` and a loop check their
-conditions and their blocks. -/
+conditions and their blocks. A loop's body is checked from the state its
+test leaves, and the state at its next test joins those that the end of
+its body and its `continue` statements leave; the state after the loop
+joins the state that its test leaves when it fails, the first time or
+once the body has run, with those that its `break` statements leave
+(#276). A body with no `break` or `continue` of its own
+(`blockOwnExits`) has nothing to join, and its loop is checked without
+them, as it was before #276: the soundness proofs of the fragments, whose
+bodies have none, follow that rule. -/
 def checkStmt (prog : Program) (sig : FunDecl) (s : Stmt) : CheckM Unit :=
   match s with
   | .ifElse c thenBlock elseBlock => do
@@ -77,25 +85,50 @@ def checkStmt (prog : Program) (sig : FunDecl) (s : Stmt) : CheckM Unit :=
     restoreKeeping s0
     checkScope prog sig elseBlock
     restoreKeeping (joinStates s1 (← get))
-  | .whileLoop c body => do
-    let pre ← get
-    checkCond prog c
-    let s0 ← get
-    checkScope prog sig body
-    let s1 ← get
-    checkLoop pre s1
-    let head := { pre with vars := List.zipWith joinMay pre.vars s1.vars,
-                           stale := union pre.stale s1.stale,
-                           interior := union pre.interior s1.interior }
-    if s1.live && head != pre then
-      set head
+  | .whileLoop c body =>
+    if blockOwnExits body then do
+      let pre ← get
       checkCond prog c
-      let c1 ← get
+      let s0 ← get
+      set { s0 with loop := some s0.vars.length, breaks := none, continues := none }
       checkScope prog sig body
-      let s2 ← get
-      set (if s2.live then { c1 with vars := List.zipWith joinMay c1.vars s2.vars } else c1)
-    else set s0
-    modify fun s => { s with events := s1.events }
+      let e1 ← get
+      let s1 := joinWithEdge e1 e1.continues
+      checkLoop pre s1
+      let head := { pre with vars := List.zipWith joinMay pre.vars s1.vars,
+                             stale := union pre.stale s1.stale,
+                             interior := union pre.interior s1.interior }
+      if s1.live && head != pre then
+        set head
+        checkCond prog c
+        let c1 ← get
+        set { c1 with loop := some c1.vars.length, breaks := none, continues := none }
+        checkScope prog sig body
+        let e2 ← get
+        let s2 := joinWithEdge e2 e2.continues
+        let exit := if s2.live then { c1 with vars := List.zipWith joinMay c1.vars s2.vars } else c1
+        set (joinWithEdge (joinWithEdge exit e1.breaks) e2.breaks)
+      else set (joinWithEdge s0 e1.breaks)
+      modify fun s => { s with events := e1.events }
+    else do
+      let pre ← get
+      checkCond prog c
+      let s0 ← get
+      checkScope prog sig body
+      let s1 ← get
+      checkLoop pre s1
+      let head := { pre with vars := List.zipWith joinMay pre.vars s1.vars,
+                             stale := union pre.stale s1.stale,
+                             interior := union pre.interior s1.interior }
+      if s1.live && head != pre then
+        set head
+        checkCond prog c
+        let c1 ← get
+        checkScope prog sig body
+        let s2 ← get
+        set (if s2.live then { c1 with vars := List.zipWith joinMay c1.vars s2.vars } else c1)
+      else set s0
+      modify fun s => { s with events := s1.events }
   | s => checkSimple prog sig s
 
 /-- Checks the block `b` as a scope of its own. -/

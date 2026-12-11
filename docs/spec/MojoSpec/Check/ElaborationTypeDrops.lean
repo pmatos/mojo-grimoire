@@ -25,11 +25,11 @@ MojoGrimoire.Check.TypeCleanup.skip_flow 8048939669889070839
 
 MojoGrimoire.Check.TypeCleanup.skip_end 438730848668570894
 
-MojoGrimoire.Check.TypeCleanup.allowed_drop 14835782791905436920
+MojoGrimoire.Check.TypeCleanup.allowed_drop 2780078713814135415
 
-MojoGrimoire.Check.TypeCleanup.silent_drop 14349056796505150415
+MojoGrimoire.Check.TypeCleanup.silent_drop 15899886633732100349
 
 MojoGrimoire.Check.TypeCleanup.head_end 2289449943427247048
 
-MojoGrimoire.Check.TypeCleanup.end_schedule 17039753542028402769
+MojoGrimoire.Check.TypeCleanup.end_schedule 5548369337156862871
 ```

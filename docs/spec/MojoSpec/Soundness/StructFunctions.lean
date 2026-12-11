@@ -73,7 +73,7 @@ MojoGrimoire.Soundness.StructFunctions.fieldArgs 10399830039701451949
 
 MojoGrimoire.Soundness.StructFunctions.listLiteralElems 2768656134688137778
 
-MojoGrimoire.Soundness.StructFunctions.structStmt 15776201868741250016
+MojoGrimoire.Soundness.StructFunctions.structStmt 2024608862142340703
 
 MojoGrimoire.Soundness.StructFunctions.structBlock 13188822311623377687
 

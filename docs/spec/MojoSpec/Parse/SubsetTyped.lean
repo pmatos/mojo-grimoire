@@ -80,11 +80,11 @@ MojoGrimoire.Parse.Declared.typedOutside 12376734655483652138
 
 MojoGrimoire.Parse.Stmt.blockTypedOutside 16060889229204227059
 
-MojoGrimoire.Parse.Stmt.typedOutside 1832609512988802329
+MojoGrimoire.Parse.Stmt.typedOutside 12160534019435554287
 
 MojoGrimoire.Parse.foundTyped 10777154662167271852
 
-MojoGrimoire.Parse.Stmt.ownTypedOutside 6979211396031676861
+MojoGrimoire.Parse.Stmt.ownTypedOutside 4004582752170265918
 
 MojoGrimoire.Parse.Expr.listTypedOutside 12749647019827677862
 

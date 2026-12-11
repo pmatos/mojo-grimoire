@@ -4,9 +4,10 @@ import MojoGrimoireTest.Soundness.Fragments
 
 /-!
 Programs that read and change the elements of list locals, the second
-version of the fragment of list locals, `ListFunctions.v2`. Each covered
-program is outside `ListFunctions`, inside `ListFunctions.v2`, source
-syntax, accepted and its own elaboration. The outputs are the reference
+version of the fragment of list locals, `ListFunctions.v2`, which
+`ListFunctions` now is. Each covered program is outside the first
+version, `ListFunctions.v1`, inside `ListFunctions.v2`, source syntax,
+accepted and its own elaboration. The outputs are the reference
 compiler's (1.3.0.dev2026111905); where a run stops at an index out of
 bounds, the compiler's stops there too, after the same output. A negative
 constant index, an index that is no initialized `Int`, a list used before
@@ -18,17 +19,17 @@ operand, are outside the fragment.
 namespace MojoGrimoireTest.Soundness.ListElements
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab MojoGrimoire.Interp MojoGrimoire.Parse
-open MojoGrimoireTest.Soundness.Fragments
+open MojoGrimoire.Soundness MojoGrimoireTest.Soundness.Fragments
 
 /-- Whether the source parses to a program that the second version
-covers and `ListFunctions` does not, which is source syntax, accepted
-and its own elaboration. -/
+covers and the first, `ListFunctions.v1`, does not, which is source
+syntax, accepted and its own elaboration. -/
 private def newlyCovered (source : String) : Bool :=
-  inFragment "ListFunctions.v2" source && !inFragment "ListFunctions" source &&
-    match parse source with
-    | .ok p => p.structs.all StructDecl.sourceSyntax && p.funs.all FunDecl.sourceSyntax &&
-        (checkProgram p matches .ok ()) && elabProgram p == p
-    | .error _ => false
+  match parse source with
+  | .ok p => decide (ListFunctions.v2 p) && !decide (ListFunctions.v1 p) &&
+      p.structs.all StructDecl.sourceSyntax && p.funs.all FunDecl.sourceSyntax &&
+      (checkProgram p matches .ok ()) && elabProgram p == p
+  | .error _ => false
 
 /-- The error the checker rejects the source with, if it parses. -/
 private def rejection (source : String) : Option CheckError :=

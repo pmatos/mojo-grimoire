@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-The fragment extends the fragment of list locals with structs passed by reference. A function may take `read` parameters of a struct type of the program that is not used by value. The fragment admits reads of an `Int` or a `Bool` field of such a parameter, through any number of fields, in scalar initializers, assignments, conditions, returns, expression statements, elements of list literals, and call and print arguments. An expression may read a scalar element of a list local, including as an element of a new list literal. A list local of `Int`s or `Bool`s may also change: it may be declared without a value, assigned a list literal of `Int`s or `Bool`s, have one element assigned by `xs[i] = e`, have an element added by `xs.append(e)`, or have one taken out by `xs.pop()` or `xs.pop(i)`, as a statement or as the whole initializer or assigned value of a scalar local. Every operand of such a change is a scalar expression of the fragment. A construction of a struct that is `@fieldwise_init`, declares no `__init__`, is not used by value and has fields of type `Int`, `Bool` or a struct, is an argument of a call, or of another construction. A struct parameter is named only as the variable of a field read: never as a variable, a callee or a declared or assigned name. A function may also bind a reference, `ref r = y`, to a variable that is neither a list local nor a struct parameter, read an `Int` or a `Bool` through it wherever it may read a scalar variable, pass it to a `mut` parameter as it may pass a variable, and write a scalar expression through it, `r = e`. The program's structs declare no destructor, and making destruction explicit leaves them as they are.
+The fragment extends the first version of the fragment of list locals with structs passed by reference. A function may take `read` parameters of a struct type of the program that is not used by value. The fragment admits reads of an `Int` or a `Bool` field of such a parameter, through any number of fields, in scalar initializers, assignments, conditions, returns, expression statements, elements of list literals, and call and print arguments. An expression may read a scalar element of a list local, including as an element of a new list literal. A list local of `Int`s or `Bool`s may also change: it may be declared without a value, assigned a list literal of `Int`s or `Bool`s, have one element assigned by `xs[i] = e`, have an element added by `xs.append(e)`, or have one taken out by `xs.pop()` or `xs.pop(i)`, as a statement or as the whole initializer or assigned value of a scalar local. Every operand of such a change is a scalar expression of the fragment. A construction of a struct that is `@fieldwise_init`, declares no `__init__`, is not used by value and has fields of type `Int`, `Bool` or a struct, is an argument of a call, or of another construction. A struct parameter is named only as the variable of a field read: never as a variable, a callee or a declared or assigned name. A function may also bind a reference, `ref r = y`, to a variable that is neither a list local nor a struct parameter, read an `Int` or a `Bool` through it wherever it may read a scalar variable, pass it to a `mut` parameter as it may pass a variable, and write a scalar expression through it, `r = e`. The program's structs declare no destructor, and making destruction explicit leaves them as they are.
 
 :::readable MojoGrimoire.Soundness.opListInit MojoGrimoire.Soundness.opListLiteralValue MojoGrimoire.Soundness.opBlankListDecl MojoGrimoire.Soundness.opListLiteralValue_parts MojoGrimoire.Soundness.opBlankListDecl_parts MojoGrimoire.Soundness.opListInit_parts
 A list declaration may leave a scalar list blank or initialize it with a literal of the declared type. A whole-list assignment also accepts a literal of scalar elements.
@@ -44,8 +44,8 @@ No parameter of a function of the fragment is named like one of its references.
 A statement or a block of the fragment with no reference names binds no reference.
 :::
 
-:::readable MojoGrimoire.Soundness.opStmt_of_list MojoGrimoire.Soundness.opBlock_of_list MojoGrimoire.Soundness.ListFunctions.ops
-A statement or a block of the fragment of list locals whose calls run no code of a struct is one of this fragment with no references and no struct parameters, so every program of the fragment of list locals is a program of this fragment.
+:::readable MojoGrimoire.Soundness.opStmt_of_list MojoGrimoire.Soundness.opBlock_of_list MojoGrimoire.Soundness.ListFunctions.v1.ops
+A statement or a block of the first version of the fragment of list locals whose calls run no code of a struct is one of this fragment with no references and no struct parameters, so every program of the first version of the fragment of list locals is a program of this fragment.
 :::
 
 ```pins
@@ -69,7 +69,7 @@ MojoGrimoire.Soundness.opListPop_args 12982655870160747336
 
 MojoGrimoire.Soundness.opListMutation_args 13817603714644250762
 
-MojoGrimoire.Soundness.opStmt 14927591766540864704
+MojoGrimoire.Soundness.opStmt 231215945952271600
 
 MojoGrimoire.Soundness.opBlock 543573531201485521
 
@@ -97,5 +97,5 @@ MojoGrimoire.Soundness.opStmt_of_list 10368835714702073869
 
 MojoGrimoire.Soundness.opBlock_of_list 9610242411438805190
 
-MojoGrimoire.Soundness.ListFunctions.ops 5309052667208515297
+MojoGrimoire.Soundness.ListFunctions.v1.ops 16080707408404212930
 ```

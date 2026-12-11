@@ -4,8 +4,8 @@ Theorem `soundScalarFunctions` proves `SoundOnSource ScalarFunctions`
 (#33). Every accepted source program of the fragment, after one
 elaboration, finishes, runs out of fuel or reports an allowed error at
 every fuel: it is never stuck. It follows from a wider fragment, which
-contains the one of [list locals](list-locals.md)
-(`ScalarFunctions.lists`, `ListFunctions.ops`) and whose
+contains the first version of the one of [list locals](list-locals.md)
+(`ScalarFunctions.lists`, `ListFunctions.v1.ops`) and whose
 `runOpFunctions` allows every interpreter stack depth as well as
 every amount of fuel. So does `soundScalarMain`
 (`ScalarMain.functions`). The lemmas named here are stated for that

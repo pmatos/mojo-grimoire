@@ -39,10 +39,10 @@ generates, 321 `f._unsafe_rec` and 78 `ctorIdx` pairs.
 
 ## `sorry` on every branch
 
-No branch may hold a `sorry` or `admit`, WIP branches included. The
-`lean-build` hook builds with `--wfail` on every commit that touches
-`lean/`, so a `sorry` cannot be committed, and an unfinished proof
-obligation is tracked in its issue instead.
+No branch may hold a `sorry` or `admit`, WIP branches included. Track an
+unfinished proof obligation in its issue. The `lean-build` hook builds with
+`--wfail` in CI and when run locally on the manual hook stage
+([local hooks](process-ci.md#hooks-locally)).
 
 Rejected: allowing `sorry` on draft branches whose CI is red. That is the
 route by which a leftover `sorry` reaches a PR.
@@ -110,11 +110,11 @@ approves and queues before the Lean changes (ADR-2026-12-05-0915). It pins:
 - the statement: `Allowed`, `SoundOn`, `SoundOnSource`, `SourceSoundness`;
 - the fragments: `ScalarMain`, `ScalarFunctions`, `scalarFun`,
   `scalarParam`, `scalarBlock`, `scalarStmt`, `scalarExpr`, `scalarArgs`,
-  and `ListFunctions`, `listFun`, `listStmt`, `listBlock`, `listInit`,
+  and `ListFunctions`, the alias of `ListFunctions.v2`, the definitions
+  under that name and `ListFunctions.v2.contains`, and the definitions
+  of its first version, `listFun`, `listStmt`, `listBlock`, `listInit`,
   `listNames`, `listNamesBlock`, `avoids` and `avoidsList`, and
   `StructFunctions` and the grammar in its namespace;
-- the widenings that wait for their switch: `ListFunctions.v2`, the
-  definitions under its name, and `ListFunctions.v2.contains`;
 - the source domain of `Core/Source.lean`: `SourceProgram`,
   `Program.IsSource`, `Stmt.IsSource` and the `sourceSyntax` functions;
 - `Outcome`, `RunError` and `maxDepth`, the default depth: a depth of zero

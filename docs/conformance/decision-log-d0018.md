@@ -81,8 +81,8 @@ the call. Each `while i < n` loop increments `i` and stores
 | `w.b = C(20 + i)` too, two iterations | `drop 1`, `drop 2`, `drop 10`, `drop 20`, `drop 10`, `drop 20`, `drop 11`, `drop 21`, `drop 11`, `drop 21`, `end`, `done` | `drop 1`, `drop 2`, `drop 10`, `drop 20`, `drop 11`, `drop 21`, `end`, `done` |
 | `w.b = C(20 + i)` only | `drop 2`, `drop 1`, `drop 20`, `drop 20`, `drop 1`, `drop 21`, `drop 21`, `drop 1`, `drop 22`, `drop 1`, `drop 22`, `end`, `done` | `drop 2`, `drop 20`, `drop 21`, `drop 1`, `drop 22`, `end`, `done` |
 
-The model prints the last column in the first and the last three rows. It
-reads no `break` or `continue` yet, so it cannot run the second and third.
+The model prints the last column in every row (checked at #276's PR,
+which added `break` and `continue`).
 The pin also destroys values repeatedly for a `var` parameter `w`. It
 destroys each value once when the loop runs no iteration, printing
 `drop 1`, `drop 2`, `end`, `done`.

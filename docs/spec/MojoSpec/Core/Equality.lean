@@ -54,7 +54,7 @@ MojoGrimoire.Core.Expr.beqOption 8674711356836497043
 
 MojoGrimoire.Core.instBEqExpr 52391069106126950
 
-MojoGrimoire.Core.Stmt.beq 12998340305741904496
+MojoGrimoire.Core.Stmt.beq 4320906364293771270
 
 MojoGrimoire.Core.Stmt.beqList 12650730493024209689
 

@@ -33,11 +33,11 @@ The effects on a scope split between its newly bound variables and its enclosing
 :::
 
 ```pins
-MojoGrimoire.Soundness.falls 2005888437684630275
+MojoGrimoire.Soundness.falls 9277384752608951047
 
 MojoGrimoire.Soundness.fallsBlock 7291657534972003932
 
-MojoGrimoire.Soundness.scalarWrites 9481077521466650435
+MojoGrimoire.Soundness.scalarWrites 17488667879290816975
 
 MojoGrimoire.Soundness.scalarWritesBlock 1022503533868776292
 

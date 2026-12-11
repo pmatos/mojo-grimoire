@@ -118,7 +118,7 @@ MojoGrimoire.Elab.ownedSlots 16212873251602986989
 
 MojoGrimoire.Elab.opPlaces 11967629733378933988
 
-MojoGrimoire.Elab.stmtOps 10931282366513807652
+MojoGrimoire.Elab.stmtOps 1962874386184630549
 
 MojoGrimoire.Elab.readRank 5995714170468072917
 
@@ -128,7 +128,7 @@ MojoGrimoire.Elab.insertRead 4531272809547625557
 
 MojoGrimoire.Elab.readOrder 8309113062641069111
 
-MojoGrimoire.Elab.dropOf 9242056391639660876
+MojoGrimoire.Elab.dropOf 11760405673191342716
 
 MojoGrimoire.Elab.readPlace 22913938687414385
 
@@ -136,7 +136,7 @@ MojoGrimoire.Elab.readExpr 8516680861537299654
 
 MojoGrimoire.Elab.readExprs 822670047240992828
 
-MojoGrimoire.Elab.readStmt 1423808209448453018
+MojoGrimoire.Elab.readStmt 3953501397101051694
 
 MojoGrimoire.Elab.readBlock 2775326375387469162
 
@@ -170,7 +170,7 @@ MojoGrimoire.Elab.operandReads 17644150479993505348
 
 MojoGrimoire.Elab.operandsReads 12011808968132651364
 
-MojoGrimoire.Elab.Refs.bind 1096668535183568151
+MojoGrimoire.Elab.Refs.bind 14212487749006154631
 
 MojoGrimoire.Elab.Reads.bind 3805634417326829654
 
