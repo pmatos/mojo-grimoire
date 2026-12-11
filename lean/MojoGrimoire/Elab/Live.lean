@@ -15,8 +15,10 @@ subscript or `q^` on the way is read, as the compiler reads it. A `mut`
 parameter is live at every exit, since the caller reads it (#251), and so
 is a field of one that the body assigns.
 
-The checker forbids a declaration that hides a variable in scope, so a name
-denotes one variable within its lexical scope. The slots that die after a
+The checker forbids a declaration that hides a variable in scope, and the
+parser gives one that shadows a variable of an enclosing block a name of
+its own (`MojoGrimoire.Parse.unshadow`), so a name denotes one variable
+within its lexical scope. The slots that die after a
 simple statement follow from the slots it uses, moves and defines (`dying`).
 Elaboration drops struct values, lists and arrays of them (`needsDrop`),
 and hidden slots that must live as long as a reference into them.
