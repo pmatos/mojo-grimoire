@@ -83,35 +83,56 @@ only its docstring (#939, #980). -/
 def emptyBody : String :=
   "body must not be empty; use 'pass' or check that the lines below are indented"
 
-/-- Whether the tokens `ts`, the rest of a file, hold a line at the top
-level that starts no declaration, such as an expression or a `var`: a
-syntax error that the compiler reports before any error in a body (#980).
-The blocks open before `ts` are those that its dedents close beyond its
-indents, since the file closes them all. -/
-def laterTopLevel (ts : List Token) : Bool :=
+/-- The line of a file-scope error that precedes an empty-body error:
+most statements, a declaration with no bindable name, or a semicolon
+at column zero. A named declaration and bare `pass`, `break`, `continue`
+or `...` leave the empty-body error first (#980). The blocks open before
+`ts` are those that its dedents close beyond its indents, since the file
+closes them all. -/
+def laterTopLevel (ts : List Token) : Option Nat :=
   let top := ts.foldl (init := (0 : Int)) fun d t => match t.tok with
     | .indent _ => d + 1
     | .dedent => d - 1
     | _ => d
   go top 0 true ts
 where
-  go (top depth : Int) (start : Bool) : List Token → Bool
-    | [] => false
+  go (top depth : Int) (start : Bool) : List Token → Option Nat
+    | [] => none
     | t :: ts => match t.tok with
       | .indent _ => go top (depth + 1) start ts
       | .dedent => go top (depth - 1) start ts
       | .newline => go top depth true ts
-      | .ident "def" | .ident "struct" | .ident "fn" | .ident "trait" | .ident "comptime"
-      | .ident "from" | .ident "import" | .sym "@" | .lineSemi _ => go top depth false ts
-      | _ => (start && depth == top) || go top depth false ts
+      | .lineSemi 0 => some t.line
+      | .lineSemi _ => go top depth false ts
+      | _ =>
+        if start && depth == top then
+          match t.tok with
+          | .ident "pass" | .ident "break" | .ident "continue" | .sym "." =>
+            let line := ((t :: ts).takeWhile (·.tok != .newline)).map (·.tok)
+            let parts := line.splitOn (.sym ";")
+            let parts := if parts.getLast? == some [] then parts.dropLast else parts
+            let bare := parts.all fun (part : List Tok) => match part with
+              | [.ident "pass"] | [.ident "break"] | [.ident "continue"] => true
+              | [.sym ".", .sym ".", .sym "."] => true
+              | _ => false
+            if bare then go top depth false ts else some t.line
+          | .ident "def" | .ident "struct" | .ident "fn" | .ident "trait" =>
+            if (bindingName.run { toks := ts, lines := [], bodies := [] }).isOk then
+              go top depth false ts
+            else some t.line
+          | .ident "comptime" | .ident "from" | .ident "import" | .sym "@" =>
+            go top depth false ts
+          | _ => some t.line
+        else go top depth false ts
 
 /-- Reads the docstring that starts a function's or a struct's body, and
 the end of its line, when it is the whole body, and says whether it was:
 on the line of the `:` (`line`) unless the next line is deeper or starts
 with `;`, and on lines of their own when the block ends after it. Such a
 body is "body must not be empty", at the docstring's last line, unless
-the file ends after it, or a later line at the top level is the syntax
-error that comes first (`laterTopLevel`, #939, #980). -/
+the file ends after it, or a later file-scope error comes first
+(`laterTopLevel`, #939, #980). Keep that error's line to avoid rescanning
+for each earlier docstring-only body. -/
 def docstringOnly (line : Bool) : P Bool := do
   unless ← atDocstring do return false
   let whole := match ← peek3 with
@@ -120,9 +141,11 @@ def docstringOnly (line : Bool) : P Bool := do
     | _ => line
   unless whole do return false
   let _ ← next
+  let line ← curLine
   let rest := (← get).toks.drop 1
-  unless rest.all (fun t => t.tok == .newline || t.tok == .dedent) || laterTopLevel rest do
-    fail emptyBody
+  if (← get).earlyFileError ≤ line && !rest.all (fun t => t.tok == .newline || t.tok == .dedent) then
+    let some errorLine := laterTopLevel rest | fail emptyBody
+    modify fun s => { s with earlyFileError := errorLine }
   let _ ← next
   pure true
 

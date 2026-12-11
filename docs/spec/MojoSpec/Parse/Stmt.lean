@@ -100,11 +100,11 @@ stand on the line of the struct's `:`, as fields and `pass` alone
 (`lineMembers`). A string literal alone on the first line of a body on
 lines of its own is the struct's docstring, which is no member: a body
 that holds nothing else is a syntax error, "body must not be empty"
-(`emptyBody`), unless the file ends after it, or a later line at the top
-level that starts no declaration is the error that comes first
-(`docstringOnly`). A docstring alone on the line of the `:` is the whole
-body too, unless the next line is deeper or starts with `;`, which then
-stands where a member starts. A string literal alone on the line after a field, when no
+(`emptyBody`), unless the file ends after it or an early file-scope
+error takes precedence (`docstringOnly`). A docstring alone on the line
+of the `:` is also the whole body unless the next line is deeper or
+starts with `;`, which then stands where a member starts. A string
+literal alone on the line after a field, when no
 `;` ends the field, is the field's docstring, and a `;` that starts the
 line after it continues the field's line (`simpleMember`). Every other
 string literal in a body, alone on its line or not, is a syntax error,
@@ -134,23 +134,23 @@ MojoGrimoire.Parse.params 4317713251209468840
 
 MojoGrimoire.Parse.originNames 18061193856003816230
 
-MojoGrimoire.Parse.funDecl 9587879161605364948
+MojoGrimoire.Parse.funDecl 14171939644713609458
 
 MojoGrimoire.Parse.conformances 2962242754317640471
 
-MojoGrimoire.Parse.PState.deinitScope 7443762935881080144
+MojoGrimoire.Parse.PState.deinitScope 2944987232245882751
 
 MojoGrimoire.Parse.memberEnd 9651604206980622779
 
 MojoGrimoire.Parse.members 8680660120758809659
 
-MojoGrimoire.Parse.structDecl 2364814730732769790
+MojoGrimoire.Parse.structDecl 13199617762638682044
 
 MojoGrimoire.Parse.emptyBody 14400839984932252793
 
-MojoGrimoire.Parse.laterTopLevel 623396521065303142
+MojoGrimoire.Parse.laterTopLevel 12358353582117717765
 
-MojoGrimoire.Parse.docstringOnly 4569362507961040334
+MojoGrimoire.Parse.docstringOnly 13535025314240828011
 
 MojoGrimoire.Parse.addStruct 1547940709712580163
 
@@ -158,7 +158,7 @@ MojoGrimoire.Parse.addFun 7896299472636129246
 
 MojoGrimoire.Parse.decls 11266925573067709104
 
-MojoGrimoire.Parse.parseLines 3547306915058213988
+MojoGrimoire.Parse.parseLines 14613167491973982507
 
 MojoGrimoire.Parse.parseRaw 10897762275554237166
 

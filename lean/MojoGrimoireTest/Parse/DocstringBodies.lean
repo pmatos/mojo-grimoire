@@ -5,13 +5,13 @@ import MojoGrimoire.Interp.Run
 Tests of a function's or a struct's body that holds only its docstring
 (#980). The pinned compiler rejects such a body with "body must not be
 empty", at the docstring's last line, when any token follows it in the
-file, unless a later line at the top level starts no declaration, which
-is the first error, and accepts it at the end of the file, after which only blank
+file, unless an early file-scope error takes precedence. The compiler
+accepts it at the end of the file, after which only blank
 lines, whitespace and comments may stand. Any string literal alone on its
 line counts, on lines of their own or on the line of the `:`. The model
 gives a syntax error at that line, which the driver reports with exit 3;
 the first errors are listed in
-`docs/decisions/conformance-parse-rejections.md`.
+`docs/decisions/conformance-parse-docstrings.md`.
 -/
 
 namespace MojoGrimoireTest.Parse.DocstringBodies
@@ -99,6 +99,22 @@ private def printOne : List String := ["def main():", "    print(1)"]
   "print(3)"]) 9
 #guard empty (printOne ++ ["", "def f():", "    \"\"\"Doc.\"\"\"", "", "trait T:", "    pass"]) 5
 #guard empty (printOne ++ ["", "def f():", "    \"\"\"Doc.\"\"\"", "", "comptime N = 3"]) 5
+-- A missing or forbidden declaration name and a column-zero semicolon
+-- are early file-scope errors. The syntax of a named header is checked
+-- later, as are `pass`, `break`, `continue` and an ellipsis alone.
+#guard syntaxAt (printOne ++ ["", "def f():", "    \"Doc.\"", "", "def ():", "    pass"]) 7
+#guard syntaxAt (printOne ++ ["", "def f():", "    \"Doc.\"", "", "def return():", "    pass"]) 7
+#guard syntaxAt (printOne ++ ["", "def f():", "    \"Doc.\"", "", "struct None:", "    pass"]) 7
+#guard syntaxAt (printOne ++ ["", "def f():", "    \"Doc.\"", "", "trait :", "    pass"]) 7
+#guard syntaxAt (printOne ++ ["", "def f():", "    \"Doc.\"", "", "def g():", "    pass", "; pass"]) 9
+#guard empty (printOne ++ ["", "def f():", "    \"Doc.\"", "", "def g:", "    pass"]) 5
+#guard ["pass", "break", "continue", "...", "break; pass"].all fun st =>
+  empty (printOne ++ ["", "struct S:", "    \"Doc.\"", "", st]) 5
+#guard ["pass 1", "continue 1", "pass; print(2)", "... x"].all fun st =>
+  syntaxAt (printOne ++ ["", "struct S:", "    \"Doc.\"", "", st]) 7
+#guard syntaxAt (printOne ++ ["", "def f():", "    \"Doc.\"", "", "def g():", "    \"Doc.\"",
+  "", "print(2)"]) 10
+
 -- A deeper line after a docstring on the line of the `:` is no body that
 -- holds only the docstring (#1007).
 #guard !empty (printOne ++ ["", "def f(): \"\"\"Doc.\"\"\"", "        print(2)"]) 4

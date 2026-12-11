@@ -65,9 +65,13 @@ when its column is greater than the context: the column of the innermost
 its line is a candidate docstring (`atDocstring`). A function's or a
 struct's body that holds only its docstring, on lines of their own or on
 the line of the `:`, is a syntax error, "body must not be empty", at the
-docstring's last line, when any token follows it in the file, unless a
-later line at the top level starts no declaration: that line is the
-syntax error that comes first (`laterTopLevel`). At the end of the file,
+docstring's last line, when any token follows it in the file. An early
+file-scope error that follows it takes precedence (`laterTopLevel`), such
+as an expression at file scope, a missing or forbidden declaration name,
+or a semicolon at column zero. A named declaration with a malformed
+signature leaves the empty-body error first. The same holds for a line
+containing only `pass`, `break`, `continue` or `...`, including when
+semicolons separate them. At the end of the file,
 after which only blank lines, whitespace and comments stand, a
 function's is read as $`\mathsf{pass}`, at the docstring's line, and a
 struct's has no members (`docstringOnly`). On the line of the `:`, a
@@ -142,11 +146,11 @@ MojoGrimoire.Parse.lineEnd 10524153563242887110
 
 MojoGrimoire.Parse.emptyBody 14400839984932252793
 
-MojoGrimoire.Parse.laterTopLevel 623396521065303142
+MojoGrimoire.Parse.laterTopLevel 12358353582117717765
 
-MojoGrimoire.Parse.laterTopLevel.go 17048882694545695590
+MojoGrimoire.Parse.laterTopLevel.go 9109645147517150251
 
-MojoGrimoire.Parse.docstringOnly 4569362507961040334
+MojoGrimoire.Parse.docstringOnly 13535025314240828011
 
 MojoGrimoire.Parse.simpleStmt 16504110197320384937
 
@@ -158,7 +162,7 @@ MojoGrimoire.Parse.stmt 5063136866251520388
 
 MojoGrimoire.Parse.ifRest 7253747975787407009
 
-MojoGrimoire.Parse.block 1144366588354217983
+MojoGrimoire.Parse.block 11821067306086580418
 
 MojoGrimoire.Parse.stmts 7177400920140144825
 ```
