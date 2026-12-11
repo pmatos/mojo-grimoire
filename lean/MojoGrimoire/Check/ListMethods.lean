@@ -61,7 +61,7 @@ theorem methodCall_listRoot (prog : Program) (ref : Bool) (x name : Name) (args 
     unfold seqCallMisfit
     rw [notOperator]
   unfold methodCall
-  rw [refResult_none _ _ _ rfl, misfit, forM_checkArgLiteralDrops_other prog args noDrops,
+  rw [methodArgLocs_plain prog (.list u) name params args rfl, refResult_none _ _ _ rfl, misfit, forM_checkArgLiteralDrops_other prog args noDrops,
     consumedArgs_of_noTransfer params args noTransfer]
   rfl
 

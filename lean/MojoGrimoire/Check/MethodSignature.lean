@@ -1,10 +1,12 @@
 import MojoGrimoire.Check.Errors
+import MojoGrimoire.Check.ArrayMembers
 
 /-!
 The signature of a call, what a call needs to know of what it calls, and
-the signatures of the methods of a list, which the standard library
-declares and the program cannot (#427). `MojoGrimoire.Check.Env` finds
-the signature of each call and method call from them.
+the signatures of the methods of a list and of an array, which the
+standard library declares and the program cannot (#427, #912).
+`MojoGrimoire.Check.Env` finds the signature of each call and method call
+from them.
 -/
 
 namespace MojoGrimoire.Check
@@ -96,5 +98,26 @@ def listMethod (t : Ty) (m : Name) (n : Nat) : Option Signature :=
   | "unsafe_set", _ =>
     some ⟨some self, [⟨.read, "idx", .int⟩, ⟨.owned, "value", t⟩], .noneType, none, false⟩
   | _, _ => none
+
+/-- The signature of the method `m` of an array of `k` elements of type
+`t` (#912): `__len__`, `__contains__` and `__getitem__` as a list's, with
+the array `read`, but `__contains__` on elements that hold `None`
+(`holdsNone`); `unsafe_get`, which inference names `arrayGetName`, takes
+the array `ref`, gives a reference into it, and has one signature; and `concat`, which consumes
+the array and another of `j` elements (`concatLength`), and gives one of
+`k + j`. The index of `unsafe_get` takes any `Indexer`, a generic type,
+so the compiler passes it by reference and immutably: a location passed
+beside the array, which it may not alias when the array is passed
+mutably (`methodArgLocs`). -/
+def arrayMethod (t : Ty) (k : Nat) (m : Name) : Option Signature :=
+  let self : Param := ⟨.read, "self", .array t k⟩
+  if m == arrayGetName then
+    some ⟨some ⟨.ref, "self", .array t k⟩, [⟨.read, "idx", .int⟩], t, some ["self"], true⟩
+  else match concatLength m, m, listMethod t m 1 with
+  | some j, _, _ => some ⟨some ⟨.owned, "self", .array t k⟩, [⟨.owned, "rhs", .array t j⟩],
+      .array t (k + j), none, false⟩
+  | none, "__contains__", some s => if holdsNone t then none else some { s with self := some self }
+  | none, "__len__", some s | none, "__getitem__", some s => some { s with self := some self }
+  | _, _, _ => none
 
 end MojoGrimoire.Check

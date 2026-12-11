@@ -2,7 +2,7 @@ import MojoGrimoire.Check.ArgOrder
 import MojoGrimoire.Check.Ownership
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Signature
-import MojoGrimoire.Check.GenericLocs
+import MojoGrimoire.Check.GenericIndex
 
 /-!
 The methods that operators and calls need, and errors found from the types
@@ -310,7 +310,7 @@ the method's signature: an operator method of a struct that takes another
 number of operands than its operator is that error (`operatorMisfit`,
 #231). The receiver is passed by its convention, but when
 it is `q^` and `self` is `var`: then `q` is consumed once the arguments
-are read. -/
+are read. The arguments pass the locations of `methodArgLocs`. -/
 def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (args : List Expr)
     (sig : Signature) (typing : CheckM Unit) (check : Fit → CheckM (List (List Place × Nat))) :
     CheckM Ty := do
@@ -322,7 +322,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
   let recv ← match consumed with
     | some q => do pure [← passedPlace prog .mutable q]
     | none => if passedByValue prog self then pure [] else do pure [← passedPlace prog self.conv p]
-  let locs := recv ++ (← methodLocs prog t m sig.params args)
+  let locs := recv ++ (← methodArgLocs prog t m sig.params args)
   let (k, ks) ← callOrder typing (arityMisfit fit m sig.params.length args.length) locs do
     if consumed.isNone then
       deferMatch (misfitRest typing (check fit)) (passPlace prog fit m self.conv t p)

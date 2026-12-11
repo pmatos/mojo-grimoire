@@ -10,6 +10,14 @@ namespace MojoGrimoire.Check.CallInput
 
 open MojoGrimoire.Core MojoGrimoire.Elab SlotPreservation ElaborationFrame RootCleanup CallBorrow CallLive
 
+/-- The locations of a method's arguments, a generic index among them, are
+found without changing the state. -/
+theorem methodArgLocs_state (p : Program) (t : Ty) (m : Name) (params : List Param) (xs : List Name) :
+    ReadOnly (methodArgLocs p t m params (places xs)) := by
+  unfold methodArgLocs
+  exact (location_state p (indexParams t m params) xs).bind fun _ =>
+    (generic_state p t m xs).bind fun _ => Preserves.pure _
+
 theorem method_inputs (p : Program) (s out : State) (x f : Name) (ty : Ty) (sig : Signature)
     (self : Param) (xs : List Name) (asRef : Bool) (res : Ty) (load : ArgLoad) (typing : CheckM Unit)
     (selfParam : sig.self = some self) (phase : s.phase = .flow) (reachable : s.live = true)
@@ -30,7 +38,7 @@ theorem method_inputs (p : Program) (s out : State) (x f : Name) (ty : Ty) (sig 
     changes
     refResult p asRef sig (places xs)
   have prepared : ∃ receiver : List PassedLoc,
-      (do let locs ← methodLocs p ty f sig.params (places xs)
+      (do let locs ← methodArgLocs p ty f sig.params (places xs)
           let pair ← callOrder typing (arityMisfit fit f sig.params.length (places xs).length) (receiver ++ locs) resultOfArgs
           finish pair).run s = .ok (res,out) := by
     unfold methodCall at checked
@@ -68,7 +76,7 @@ theorem method_inputs (p : Program) (s out : State) (x f : Name) (ty : Ty) (sig 
             forM_checkArgLiteralDrops_places p xs] using valid
   obtain ⟨receiver,prepared⟩ := prepared
   obtain ⟨locs,mid,located,post⟩ := bind_success prepared
-  have stable : mid = s := method_locs_state p ty f sig.params xs s mid locs located
+  have stable : mid = s := methodArgLocs_state p ty f sig.params xs s mid locs located
   subst mid
   obtain ⟨pair,mid,order,ended⟩ := bind_success post
   have run := order_ok _ _ _ _ s mid pair order

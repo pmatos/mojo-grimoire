@@ -170,12 +170,13 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
         if hidden then none else sig.elim (unsignedResult prog f) (some ·.result))
   | .method p m args =>
     let (p', pt) := inferPlace prog env p
+    let typed := Thunk.mk fun _ => inferList prog env [] args
+    let m := arrayMethodName pt m args typed
     let sig := pt.bind fun t => (methodSig prog t m args.length).toOption
     match p, pt with
     | .var x, none =>
       match findStruct prog x with
       | some sd =>
-        let typed := Thunk.mk fun _ => inferList prog env [] args
         match env.overloadCall prog (methodCandidates prog (.struct x) m) m typed false
             (inferArgsWith prog env · args (env.reusedArgs prog args typed.get))
             (.call <| methodCallee x ·) with
@@ -188,7 +189,6 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
         | none => (.call (methodCallee x m) (inferArgs prog env [] args), none)
       | none => (.method p' m (inferArgs prog env [] args), none)
     | _, _ =>
-      let typed := Thunk.mk fun _ => inferList prog env [] args
       match env.overloadCall prog (pt.elim [] (methodCandidates prog · m)) m
           (Thunk.mk fun _ => (.place p, pt) :: typed.get) true
           (inferArgsWith prog env · args (env.reusedArgs prog args typed.get)) (.method p' ·) with
@@ -196,8 +196,8 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       | none =>
       match sig, declaredMethod prog (pt.bind fun t => (fieldOf prog t m).toOption) "__call__" with
       | none, some (s, fd) => callOfCallable s fd (.field p' m) (inferArgs prog env fd.params.tail args)
-      | _, _ => listSubscript prog env pt
-        (.method p' m (inferArgs prog env (sig.elim [] (·.params)) args), sig.map (·.result))
+      | _, _ => listSubscript prog env typed pt p' m (sig.map (·.result)) args
+        (Thunk.mk fun _ => inferArgs prog env (sig.elim [] (·.params)) args)
   | .unary op a =>
     let (a', ta) := inferExpr prog env .unknown a
     match declaredMethod prog ta (unaryMethod op), op with

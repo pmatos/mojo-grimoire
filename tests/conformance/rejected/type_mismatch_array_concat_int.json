@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'concat': value passed to 'rhs' cannot be converted from 'IntLiteral[3]' to 'Array[Int, rhs.length]', it depends on an unresolved parameter 'rhs.length'"
+}

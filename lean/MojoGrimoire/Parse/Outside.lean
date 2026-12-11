@@ -54,6 +54,10 @@ def outsideOverload : Option Name → Name → String
 library's `List` whose types the model does not have yet (#911). -/
 def outsideListMember (m : Name) : String := s!"the member `{m}` of a list"
 
+/-- What a use of the member `m` of an array is, a member whose types the
+model does not have yet (#912, `MojoGrimoire.Check.arrayOutsideMembers`). -/
+def outsideArrayMember (m : Name) : String := s!"the member `{m}` of an array"
+
 /-- What a call of the function `f`, which declares `raises`, is in a
 function that does not (#938). -/
 def outsideRaisingCall (f : String) : String :=

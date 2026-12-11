@@ -14,7 +14,7 @@ class: a class claims that Mojo rejects the program, and the compiler may
 accept it. The human ruled this on 2026-11-20. Every exclusion is
 temporary, since the goal is a model of the whole of Mojo, and only the
 human adds a construct to the list on `docs/decisions/semantics-subset.md`.
-Seven constructs are on it today, each a ruling or a decision page puts
+These constructs are on it today, each a ruling or a decision page puts
 outside the subset:
 
 - a string literal anywhere but as an argument of a call of the standard
@@ -36,9 +36,10 @@ outside the subset:
   (#452). The naming decision is #452's, which leaves the application
   unmodelled until its own issue reads it, and the compiler's message
   "'List' has no free parameters" has no class in the model;
-- a member of `List` whose types the model lacks, and a call that may
-  raise in a function that does not, by the rulings of 2026-12-10 on #911
-  and #938, which the types find (`MojoGrimoire.Parse.typedOutsideSubset`).
+- a member of `List` or of an array whose types the model lacks, and a
+  call that may raise in a function that does not, by the rulings of
+  2026-12-10 on #911, which the ruling on #912 extends to an array, and
+  on #938, which the types find (`MojoGrimoire.Parse.typedOutsideSubset`).
 
 The compiler takes two declarations of one name as overloads unless their
 parameters, but `out` ones, match in order, in type and in the kind of
@@ -254,7 +255,7 @@ def overloadOutside (prog : Program) (all : List Declared) :
 /-- Parses the text of a `.mojo` file into a program of the subset, as
 `parse` does, unless it has a syntax error or a construct outside the
 subset, which is checked on the program as parsed, but for the members
-of a list and the calls that may raise, which the types find
+of a list or an array and the calls that may raise, which the types find
 (`typedOutsideSubset`). -/
 def parseSubset (source : String) : Except ReadError Program := do
   let (raw, bodies, declared) ← (parseLines source).mapError ReadError.syntax

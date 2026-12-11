@@ -268,30 +268,74 @@ def TyEnv.overloadCall (prog : Program) (env : TyEnv) (cands : List Candidate) (
     | .noneFit => some (build (noMatchName f) (rest.map (·.1)), none)
     | .ambiguous => some (build (ambiguousName f) (rest.map (·.1)), none)
 
+/-- The index `i` of a call of an array's `__getitem__` by name, as a
+subscript reads it: the compiler computes no index of such a
+call when it compiles the program, so a constant one (`constInt`) stands
+as the one element of an `Int` literal, which is checked only at run
+time, as the compiler's bounds check does (#912). -/
+def runtimeIndex (i : Expr) : Expr :=
+  if (constInt i).isSome then .list .int [i] else i
+
 /-- The index `i` with any literal of one `Int` around it taken off: Mojo
 makes a literal `[e]` passed where an `Int` is expected the `Int` `e`. -/
 def unwrapIntLiteral : Expr → Expr
   | .list .int [a] => unwrapIntLiteral a
   | e => e
 
-/-- The subscript `p[i]` that a call `p.__getitem__(i)` of a list's getter
-with one argument is, inferred as `r`: the standard library's subscript of
-a list is that call, so it is checked and run as the subscript (#427). A
-call `p.unsafe_get(i)` is that subscript too, a reference to the element,
-when its index, once a literal of one `Int` around it is taken off
+/-- The call `p.m(raw)` on a value of type `pt`, whose result has the type
+`res`, with its arguments inferred against its signature (`args`), or with
+no type expected (`typed`), where the names of `env` are in scope. The
+subscript `p[i]` is a call `p.__getitem__(i)` of a list's getter with one
+argument, so it is checked and run as the subscript (#427). A list's
+`p.unsafe_get(i)` is that subscript too, a reference to the element, when
+its index, once a literal of one `Int` around it is taken off
 (`unwrapIntLiteral`), is an `Int` that is not a constant below zero: the
 subscript would reject that constant as the compiler does
 (`negativeIndex`), where the compiler takes it for `unsafe_get`, whose
-one signature takes an `Int` and which checks no index (#910). A call of
-either with any other number of arguments, and any other call, stays as
-it is. -/
-def listSubscript (prog : Program) (env : TyEnv) : Option Ty → Expr × Option Ty → Expr × Option Ty
-  | some (.list _), (.method p "__getitem__" [i], t) => (.place (.index p i), t)
-  | some (.list _), (.method p "unsafe_get" [i], t) =>
-    let k := unwrapIntLiteral i
-    if env.leafTy prog k == some .int && ((MojoGrimoire.Check.constInt k).map wrap).all (0 ≤ ·) then
-      (.place (.index p k), t)
-    else (.method p "unsafe_get" [i], t)
-  | _, r => r
+one signature takes an `Int` and which checks no index (#910). On an
+array, the getter, whose index an `Int` must be, is the subscript of its
+index read at run time (`runtimeIndex`, #912). An array's `unsafe_get`,
+named `arrayGetName`, stays a call, whose index the compiler passes by reference
+(`MojoGrimoire.Check.arrayMethod`), with its arguments inferred with no
+type expected, as its parameter takes any `Indexer`, which no list
+literal converts to; so does the argument of `concat` but a list literal,
+which its parameter types. Any other call stays as it is. Each call infers
+its arguments once, so nested calls take time linear in their depth. -/
+def listSubscript (prog : Program) (env : TyEnv) (typed : Thunk (List (Expr × Option Ty)))
+    (pt : Option Ty) (p : Place) (m : Name) (res : Option Ty) (raw : List Expr)
+    (args : Thunk (List Expr)) : Expr × Option Ty :=
+  let call := fun (as : List Expr) => (Expr.method p m as, res)
+  match pt, m, concatLength m with
+  | some (.list _), "__getitem__", _ | some (.array ..), "__getitem__", _ => match args.get with
+    | [i] => (.place (.index p (if pt matches some (.array ..) then runtimeIndex i else i)), res)
+    | as => call as
+  | some (.list _), "unsafe_get", _ => match args.get with
+    | [i] =>
+      let k := unwrapIntLiteral i
+      if env.leafTy prog k == some .int && ((MojoGrimoire.Check.constInt k).map wrap).all (0 ≤ ·) then
+        (.place (.index p k), res)
+      else call [i]
+    | as => call as
+  | some (.array ..), _, some _ => match raw with
+    | [.list ..] => call args.get
+    | _ => call (typed.get.map (·.1))
+  | _, _, _ => if m == arrayGetName then call (typed.get.map (·.1)) else call args.get
+
+/-- The name of the method `m` called on a value of type `pt` with the
+arguments `args`, inferred as `typed`: a call of an array's `concat` whose
+argument is an array of `j` elements, or a list literal of `j` elements,
+whose type inference may not tell with no type expected, is named with `j`
+(`concatName`), as the signature of the call depends on it, and a call of
+an array's `unsafe_get` is named `arrayGetName`, as it gives a reference
+where a list's gives a copy (#912). -/
+def arrayMethodName (pt : Option Ty) (m : Name) (args : List Expr)
+    (typed : Thunk (List (Expr × Option Ty))) : Name :=
+  match pt, m, args with
+  | some (.array ..), "concat", [.list _ es] => concatName es.length
+  | some (.array ..), "concat", [_] => match typed.get with
+    | [(_, some (.array _ j))] => concatName j
+    | _ => m
+  | some (.array ..), "unsafe_get", _ => arrayGetName
+  | _, _, _ => m
 
 end MojoGrimoire.Parse

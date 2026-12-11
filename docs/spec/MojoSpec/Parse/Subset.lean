@@ -21,7 +21,7 @@ The constructs outside the subset of Mojo that this specification covers.
 This specification says nothing of a program outside the subset: it
 neither accepts nor rejects it, since Mojo may accept it. Every exclusion
 is temporary, since the goal is a specification of the whole of Mojo.
-Seven constructs are outside the subset today:
+Eight constructs are outside the subset today:
 
 - a string literal anywhere but as an argument of a call of the standard
   library's `print`, a statement or a value, also written
@@ -38,10 +38,13 @@ Seven constructs are outside the subset today:
   since the struct takes no type arguments;
 - a use of a member of `List` whose types this specification does not
   define yet, such as `index`, `try_index` or `_len`;
+- a use of a member of an array that takes or gives a type this
+  specification does not define yet, such as a writer, an iterator or a
+  hasher, and of the private members of an array;
 - a call of a function that declares `raises` in a function that does
   not, until raising is specified.
 
-The last two need the types of the program, and are the section "Members
+The last three need the types of the program, and are the section "Members
 and calls that the types find".
 
 Which repeated declarations Mojo takes as overloads, and which of them the
@@ -54,7 +57,7 @@ names in scope: a variable, a parameter, a struct or a function named
 `print` makes a `print` call a call of it, whose string arguments are
 outside the subset, and one named `range` hides the standard library's
 `range`. A destructor's body has `self` alone in scope. Telling
-needs no types, but for the last two constructs, so it
+needs no types, but for the last three constructs, so it
 applies to the program as written, before inference, which rewrites `p += e` and a `print` statement that is a call
 into other forms. Docstrings are no string literals of the program.
 
