@@ -97,9 +97,54 @@ where `main` starts on line 1 and its body on line 2.
 | `"""d"""; var x: Int`, `"""d""" var x: Int`, `"d" pass`, `var x: Int; print(1)`, fields | bare expressions must not appear within structs; use 'var' for a field or move this into a method body | `syntaxAt ["struct S:", "    \"\"\"d\"\"\"; var x: Int", …] 2` and four more |
 | `struct S:;`, `@fieldwise_init;` | unexpected token in expression, unexpected tokens after decorator, each need to be on their own line | `syntaxAt ["struct S:;", …] 1` and one more |
 
-A `;` that starts a line after a simple statement, alone or before more
-statements, is not on the list where the compiler accepts it: it takes
-the `;` as the end of the simple statement on the line before, within
-limits that depend on the enclosing `if` or `while`, and the model gives
-a syntax error (#906). The guards above hold only shapes the compiler
-rejects too.
+## A `;` that starts a line
+
+The compiler takes a `;` that starts a line as the end of the simple
+statement on the line before when it stands right of the innermost `if`,
+`def` or `struct` around that statement, a `while` not counting (#906,
+[semantics-parser.md](semantics-parser.md#the-parser-and-the-driver)).
+It fails to parse the other shapes below, probed against the nightly
+1.3.0.dev2026111905 on 2026-12-11. Each guard is in `LineSemicolons.lean`,
+where `main` starts on line 1 and its body on line 2.
+
+| Program | Compiler's first error | Guard |
+|---|---|---|
+| `if x == 1: print(1)`, then `; print(2)` at the `if`'s column | unexpected token in expression | `syntaxAt (inMain ["var x = 1", "if x == 1: print(1)", "; print(2)"]) 4` |
+| `; print(x)` at the `if`'s column after an `else` or an `elif` block, or at a nested `if`'s column | unexpected token in expression | `syntaxAt (inMain [… "else:", "    x = 3", "; print(x)"]) 7` and two more |
+| `;` left of an `if`'s column, after its block or inside a `while`'s, or left of a method's `def` | statement indentation must match the rest of the block; adjust to align | `syntaxAt ["def main():", "    if False:", "        print(1)", "  ; print(2)", …] 4` and two more |
+| `;` at column 1 after `main`'s body, or at a struct's column after a field | unexpected token in expression | `syntaxAt ["def main():", "    print(1)", ";"] 3` and one more |
+| `print(1);`, then `;`; `print(1)`, `;`, then `; print(2)`; `;;` | unexpected token in expression | `syntaxAt (inMain ["print(1);", ";"]) 3` and two more |
+| `;` after a function's docstring, on lines of their own or on the line of `def main():`, or after a struct's docstring | unexpected token in expression | `syntaxAt (inMain ["\"\"\"Doc.\"\"\"", "; print(2)"]) 3` and two more |
+| `print(1)`, `; print(2)`, then a deeper `print(3)` | statement indentation must match the rest of the block; adjust to align | `syntaxAt (inMain ["print(1)", "; print(2)", "    print(3)"]) 4` |
+| `; if True: print(2)`, `; while False: pass`, `; def f(self): pass` after a field | 'if' statement must be on its own line, and so for `while` and `def` | `syntaxErr (inMain ["print(1)", "; if True: print(2)"]) 3 …` and two more |
+
+The deeper plain line after a one-line `if`, `if True: print(1)` then
+`    print(2)`, is no parse error on the pin, which swallows the line: a
+compiler bug (#930), whose fixed compiler rejects it, as the guard
+`syntaxAt (inMain ["if True: print(1)", "    print(2)", "print(3)"]) 3`
+holds.
+
+## Struct bodies and docstrings
+
+The compiler reads a struct's body on the line of its `:` (#925), a
+struct's docstring alone on the first line of its body and a field's
+alone on the line after the field (#939), and `"""` strings that span
+lines, and fails to parse these, probed against the nightly
+1.3.0.dev2026111905 on 2026-12-11. Each guard is in `StructBodies.lean`,
+where `withMain` puts a `main` after the struct.
+
+| Program | Compiler's first error | Guard |
+|---|---|---|
+| `struct S: def f(self): pass`, `struct S: var x: Int; def f(self): pass` | 'def' statement must be on its own line | `syntaxErr (withMain ["struct S: def f(self): pass"]) 1 …` and one more |
+| `struct S: """Doc."""` | body must not be empty; use 'pass' or check that the lines below are indented | `syntaxErr (withMain ["struct S: \"\"\"Doc.\"\"\""]) 1 empty` |
+| `struct S: """Doc."""; var x: Int` | bare expressions must not appear within structs; use 'var' for a field or move this into a method body | `syntaxErr (withMain ["struct S: \"\"\"Doc.\"\"\"; var x: Int"]) 1 bare` |
+| `struct S: var x: Int`, then a deeper `var y: Int` | definition isn't on its own line at the correct indentation | `syntaxErr (withMain ["struct S: var x: Int", "    var y: Int"]) 2 …` |
+| A second docstring after the struct's or a field's, a docstring after `pass`, a method, `var x: Int;` or `var x: Int; pass`, and `"""A."""; var y: Int` after a field | bare expressions must not appear within structs; … | `syntaxErr (withMain ["struct S:", "    \"\"\"Doc.\"\"\"", "    \"b\"", "    var x: Int"]) 3 bare` and seven more |
+| A body that holds only the struct's docstring | body must not be empty; … | `syntaxErr (withMain ["struct S:", "    \"\"\"Doc.\"\"\""]) 2 empty` |
+| A body that holds only a docstring over two lines | unterminated string, at the closing `"""` | `syntaxErr (withMain ["struct S:", "    \"\"\"Doc.", "    more.\"\"\""]) 3 empty` |
+| `print("""a` and no closing `"""` | unterminated string | `syntaxErr ["def main():", "    print(1)", "    print(\"\"\"a", "    print(2)"] 3 "unterminated string"` |
+
+For a body that holds only a docstring over two lines, the pin's first
+error is "unterminated string" at the closing `"""`, which closes the
+string; its second error is "body must not be empty", which the model
+gives at that line. Both reject the program while parsing.

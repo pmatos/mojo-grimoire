@@ -29,12 +29,20 @@ structure Declared where
 statements of the function being read start, last first; each function
 read so far, with those lines in order, last first; and each function
 declared so far, last first. The check of the constructs outside the
-subset reports a line from them (`MojoGrimoire.Parse.Subset`). -/
+subset reports a line from them (`MojoGrimoire.Parse.Subset`). It also
+holds the indentation of the block being read, `block`; the context of a
+`;` that starts a line, `ctx`, the indentation of the innermost `if`,
+`def` or `struct` around it, past which the `;` must stand (#906); and
+whether the block about to be read is a function's body, whose first
+string literal alone on its line is its docstring, `doc`. -/
 structure PState where
   toks : List Token
   lines : List Nat
   bodies : List (FunDecl × List Nat)
   declared : List Declared := []
+  block : Nat := 0
+  ctx : Nat := 0
+  doc : Bool := false
 
 /-- The parser's monad: its state, and failure with a syntax error. -/
 abbrev P := StateT PState (Except SyntaxError)
@@ -44,6 +52,35 @@ def peek : P (Option Tok) := do pure ((← get).toks.head?.map (·.tok))
 
 /-- The token after the next one, if any. -/
 def peek2 : P (Option Tok) := do pure ((← get).toks.drop 1 |>.head? |>.map (·.tok))
+
+/-- The token after the next two, if any. -/
+def peek3 : P (Option Tok) := do pure ((← get).toks.drop 2 |>.head? |>.map (·.tok))
+
+/-- Runs `p` with the indentation of the block being read set to `col`, and
+then restores it. -/
+def withBlock {α : Type} (col : Nat) (p : P α) : P α := do
+  let old := (← get).block
+  modify fun s => { s with block := col }
+  let r ← p
+  modify fun s => { s with block := old }
+  pure r
+
+/-- Runs `p` with the context of a `;` that starts a line set to the
+indentation of the block being read, where the `if`, `def` or `struct`
+that `p` reads stands, and then restores it. -/
+def withCtx {α : Type} (p : P α) : P α := do
+  let old := (← get).ctx
+  modify fun s => { s with ctx := s.block }
+  let r ← p
+  modify fun s => { s with ctx := old }
+  pure r
+
+/-- Says whether the block about to be read is a function's body, and
+clears it, so that the blocks inside are not. -/
+def takeDoc : P Bool := do
+  let d := (← get).doc
+  modify fun s => { s with doc := false }
+  pure d
 
 /-- The line of the next token. -/
 def curLine : P Nat := do pure ((← get).toks.head?.map (·.line) |>.getD 0)
@@ -93,5 +130,18 @@ def expectNewline : P Unit := do
 def skipNewlines : Nat → P Unit
   | 0 => pure ()
   | fuel + 1 => do if (← peek) == some .newline then let _ ← next; skipNewlines fuel
+
+/-- Reads the end of a line and a `;` that starts the next one, past the
+context `ctx`, if both are next, and says whether they were: the `;`
+continues the simple statements of the line before (#906). -/
+def acceptLineSemi : P Bool := do
+  match ← peek, ← peek2 with
+  | some .newline, some (.lineSemi c) =>
+    if c > (← get).ctx then
+      let _ ← next
+      let _ ← next
+      pure true
+    else pure false
+  | _, _ => pure false
 
 end MojoGrimoire.Parse
