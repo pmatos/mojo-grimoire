@@ -63,17 +63,11 @@ theorem resolve_grows (p : Program) (fuel : Nat) : ∀ stack started s out,
         cases fields : checkFieldDecls p sd with
         | error e => simp [conf, triv, fields, Except.mapError, bind, Except.bind] at run
         | ok u =>
-          by_cases del : (sd.methods.filter (·.name == "__del__")).length > 1
-          · simp only [conf, triv, fields, ite_eq_left del] at run
-            simp [throw, throwThe, MonadExceptOf.throw, Except.mapError, Except.bind, bind] at run
-          · simp only [conf, triv, fields, ite_eq_right del] at run
-            cases inits : checkInitDecls p sd with
-            | error e => simp [inits, Except.mapError, bind, Except.bind] at run
-            | ok v =>
+              simp only [conf, triv, fields] at run
               cases rep : (repeatedFieldwise sd && !trivialMisfit p sd) with
-              | true => simp [inits, rep, Except.mapError, bind, Except.bind, throw, throwThe, MonadExceptOf.throw] at run
+              | true => simp [rep, Except.mapError, bind, Except.bind, throw, throwThe, MonadExceptOf.throw] at run
               | false =>
-                simp only [inits, rep, Except.mapError, bind, Except.bind, Bool.false_eq_true, ite_false] at run
+                simp only [rep, Except.mapError, bind, Except.bind, Bool.false_eq_true, ite_false] at run
                 cases copy : checkCopyField sd with
                 | error e =>
                   simp only [copy] at run
@@ -236,10 +230,12 @@ theorem types_fields (p : Program) (strict : Bool) (missing : List Rejection) (o
               split at step
               · obtain ⟨_, _, step⟩ := bind_ok _ _ step
                 split at step
-                · obtain ⟨_, _, step⟩ := bind_ok _ _ step; cases step
+                · obtain ⟨_, _, step⟩ := bind_ok _ _ step
+                  obtain ⟨_, _, step⟩ := bind_ok _ _ step; cases step
                   exact same started res sub _ rfl
                 · exact absurd step (thrown _ _ _)
-              · obtain ⟨_, _, step⟩ := bind_ok _ _ step; cases step
+              · obtain ⟨_, _, step⟩ := bind_ok _ _ step
+                obtain ⟨_, _, step⟩ := bind_ok _ _ step; cases step
                 exact same started res sub _ rfl
           · cases step
             exact same b.2.2.2 hb (List.Subset.refl _) _ rfl

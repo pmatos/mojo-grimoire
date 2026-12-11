@@ -41,8 +41,9 @@ A second initializer of one signature, two `__init__`s whose parameters
 but the `out` ones match in type and in the kind of their convention, is a
 redefinition too: the compiler reports it when it resolves the struct's
 declaration, before its fields' types and any body, and the checker reports
-`duplicate` there, comparing the signatures of the initializers it accepts
-alone (`repeatedInit`, #419). This is the class the human ruled for the
+`duplicate` there, at the second of the two, once each earlier initializer
+is checked whole, its receiver, its parameters' types, conventions and
+names (`checkInits`, #419, #882). This is the class the human ruled for the
 message on 2026-12-02 (#319). Two destructor declarations of one struct,
 `__deinit__` and its older name `__del__` alike, are
 "redefinition of function '__deinit__' with identical signature", or

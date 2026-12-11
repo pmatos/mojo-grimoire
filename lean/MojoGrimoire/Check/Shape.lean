@@ -85,13 +85,18 @@ def checkDeinitDecls (s : Name) : List FunDecl → Except CheckError Unit
     checkDeinitShape s fd2
     throw (.duplicate "__deinit__")
 
-/-- Checks the shape of the initializer `fd` of the struct `s`: its first
-parameter is `out self`, no other is `out` or `deinit`, and it returns
-nothing. -/
-def checkInitShape (s : Name) (fd : FunDecl) : Except CheckError Unit := do
+/-- Checks the receiver and the result of the initializer `fd` of the
+struct `s`: its first parameter is `out self`, and it returns nothing. -/
+def initReceiver (s : Name) (fd : FunDecl) : Except CheckError Unit := do
   let some self := fd.params.head? | throw (.invalidSelf fd.name)
   unless self == ⟨.out, "self", .struct s⟩ do throw (.invalidSelf fd.name)
   unless fd.result == .noneType do throw (.invalidReturn fd.name)
+
+/-- Checks the shape of the initializer `fd` of the struct `s`: its first
+parameter is `out self`, it returns nothing (`initReceiver`), and no other
+parameter is `out` or `deinit`. -/
+def checkInitShape (s : Name) (fd : FunDecl) : Except CheckError Unit := do
+  initReceiver s fd
   checkConventions fd.name fd.params.tail
 
 end MojoGrimoire.Check

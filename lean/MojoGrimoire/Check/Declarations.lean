@@ -5,7 +5,7 @@ import MojoGrimoire.Check.Shape
 The checks of declarations that the compiler makes as it resolves them,
 before any body: names that must be distinct, a function's signature, and
 a struct's fields and initializers, among them two initializers of one
-signature (#419).
+signature (#419), in the order Mojo checks them (#882).
 -/
 
 namespace MojoGrimoire.Check
@@ -48,15 +48,6 @@ ones, which are its result. -/
 def initSignature (fd : FunDecl) : List (Ty × Conv) :=
   (fd.params.filter (·.conv != .out)).map fun p => (p.ty, overloadKind p.conv)
 
-/-- Whether the struct `sd` declares two initializers of one signature that
-the compiler accepts alone, which it rejects as a redefinition, whatever
-the parameter names and the results (#419). -/
-def repeatedInit (prog : Program) (sd : StructDecl) : Bool :=
-  let inits := (sd.replacedInits ++ sd.init.toList).filter fun fd =>
-    fd.name == "__init__" && (checkInitShape sd.name fd matches .ok _) &&
-      (checkSignature prog fd matches .ok _)
-  !decide ((inits.map initSignature).Nodup)
-
 /-- Rejects the struct `sd` when one of its conformances is not a trait of
 the standard library's prelude (`preludeTraits`): the compiler reports
 "use of unknown declaration", `unknownVariable`, at the struct's
@@ -65,19 +56,65 @@ def checkConformances (sd : StructDecl) : Except CheckError Unit :=
   for c in sd.conformances do
     unless preludeTraits.contains c do throw (.unknownVariable c)
 
-/-- Checks the fields of the struct `sd`, as the compiler does when it
-resolves the struct's declaration: they have distinct names, no method has
-the name of a field, its destructor has the shape of a destructor, and no
-initializer repeats the signature of another (`repeatedInit`, #419). The
-destructor comes before the field types, since the compiler reports a
-destructor's shape when it resolves the struct, before it resolves a
-field's type (#364). So does a repeated initializer (#419). It has
-declarable types. Two methods of one name are not checked here:
-`checkStruct` checks them with the struct's members. -/
+/-- Checks the parameters `qs` of the initializer `fn` one after the
+other, as Mojo resolves them: each one's type is declarable, then its
+convention is not `deinit`, then its name is not one of the names `seen`
+before it. So `(out self, x: Int, x: Int, deinit y: Int)` repeats `x`, and
+`(out self, deinit x: Nope)` names an unknown type (#882). -/
+def initParams (prog : Program) (fn : Name) : List Name → List Param → Except CheckError Unit
+  | _, [] => pure ()
+  | seen, q :: qs => do
+    unless validTy prog q.ty do throw (typeError prog q.ty)
+    if q.conv == .deinit then throw (.invalidConvention fn)
+    if seen.contains q.name then throw (.duplicate q.name)
+    initParams prog fn (q.name :: seen) qs
+
+/-- Checks the initializers `fds` of the struct `s`, in the order they are
+declared, each whole before the next: its receiver and result
+(`initReceiver`), at most one `out` parameter, its parameters
+(`initParams`), and then that its signature repeats none of the earlier
+ones, `sigs` (`initSignature`), which Mojo rejects as a redefinition,
+`duplicate`, at the second, whatever the parameter names and the results
+(#419). The earlier ones passed every check, so a repeat is of two
+initializers that Mojo accepts alone (#882). -/
+def checkInits (prog : Program) (s : Name) : List (List (Ty × Conv)) → List FunDecl →
+    Except CheckError Unit
+  | _, [] => pure ()
+  | sigs, fd :: fds => do
+    initReceiver s fd
+    checkOuts fd.name fd.params.tail
+    initParams prog fd.name [] fd.params
+    if sigs.contains (initSignature fd) then throw (.duplicate "__init__")
+    checkInits prog s (initSignature fd :: sigs) fds
+
+/-- Checks the initializers of the struct `sd`, the replaced ones and the
+last, in the order they are declared (`checkInits`). The destructor
+declarations, which the parser keeps beside them for their shapes, are not
+initializers and are checked by `checkDeinitDecls`. -/
+def checkInitDecls (prog : Program) (sd : StructDecl) : Except CheckError Unit :=
+  checkInits prog sd.name [] ((sd.replacedInits ++ sd.init.toList).filter fun fd =>
+    fd.name != "__deinit__" && fd.name != "__del__")
+
+/-- Rejects a struct that declares the method `__del__` twice,
+`duplicate`. -/
+def checkDelCount (sd : StructDecl) : Except CheckError Unit :=
+  if (sd.methods.filter (·.name == "__del__")).length > 1 then throw (.duplicate "__del__")
+  else pure ()
+
+/-- Checks the declaration of the struct `sd`, as the compiler does when it
+resolves it, in its order: its fields have distinct names and no method
+has the name of a field, its destructor has the shape of a destructor and
+it declares no `__del__` twice (`checkDelCount`), its initializers are checked
+(`checkInitDecls`), and then its fields have declarable types. So a
+repeated parameter of an initializer comes before an unknown field type,
+wherever the field stands (#882), and a destructor's shape before both
+(#364). Two methods of one name are not checked here: `checkStruct`
+checks them with the struct's members. -/
 def checkFieldDecls (prog : Program) (sd : StructDecl) : Except CheckError Unit := do
   checkFieldNames sd
   checkDeinitDecls sd.name sd.deinitDecls
-  if repeatedInit prog sd then throw (.duplicate "__init__")
+  checkDelCount sd
+  checkInitDecls prog sd
   for (_, t) in sd.fields do
     unless validTy prog t do throw (typeError prog t)
 
@@ -90,21 +127,5 @@ struct is the field that `p.copy()` calls, and has no `__call__` (#429). -/
 def checkCopyField (sd : StructDecl) : Except CheckError Unit :=
   if sd.copying != .none && (fieldTy sd "copy").isSome then throw (.duplicate "copy")
   else pure ()
-
-/-- Checks the signature and shape of the initializers `fds` of the struct
-`s`, in their order: the compiler resolves them where it resolves the
-struct's declaration, before the struct's other methods and every body.
-The destructor declarations, which the parser keeps beside them for their
-shapes, are not initializers and are checked by `checkDeinitDecls`. -/
-def checkInitList (prog : Program) (s : Name) (fds : List FunDecl) : Except CheckError Unit :=
-  for fd in fds.filter fun fd => fd.name != "__deinit__" && fd.name != "__del__" do
-    checkInitShape s fd
-    checkSignature prog fd
-
-/-- Checks the initializers of the struct `sd`, the replaced ones and the
-last, in the order they are declared. -/
-def checkInitDecls (prog : Program) (sd : StructDecl) : Except CheckError Unit := do
-  checkInitList prog sd.name sd.replacedInits
-  checkInitList prog sd.name sd.init.toList
 
 end MojoGrimoire.Check

@@ -172,13 +172,17 @@ theorem init_shape_result (s : Name) (fd : FunDecl) (u : Unit) (shape : checkIni
   by_cases r : fd.result = .noneType
   · exact r
   · exfalso
-    unfold checkInitShape at shape
     have rb : (fd.result == Ty.noneType) = false := by simpa using r
-    cases head : fd.params.head? with
-    | none => simp [head] at shape
-    | some self =>
-      simp only [head, rb] at shape
-      split at shape <;> cases shape
+    unfold checkInitShape at shape
+    cases recv : initReceiver s fd with
+    | error e => simp [recv, bind, Except.bind] at shape
+    | ok v =>
+      unfold initReceiver at recv
+      cases head : fd.params.head? with
+      | none => simp [head] at recv
+      | some self =>
+        simp only [head, rb] at recv
+        split at recv <;> cases recv
 
 /-- The type results of an initializer carry over to the elaborated
 program, given the statement simulation of its block that keeps every

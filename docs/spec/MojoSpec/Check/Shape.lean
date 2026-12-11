@@ -30,7 +30,7 @@ struct's type, may be `deinit` (`checkMethodShape`). A free function's
 (`MojoGrimoire.Parse.Subset`), so validation never sees it.
 :::
 
-:::readable MojoGrimoire.Check.checkMethodShape MojoGrimoire.Check.checkInitShape
+:::readable MojoGrimoire.Check.checkMethodShape MojoGrimoire.Check.initReceiver MojoGrimoire.Check.checkInitShape
 *Rule: methods and initializers.* A method of the struct $`S` has a first
 parameter `self` of type $`S`, `read`, `mut`, `var`, `deinit` or `out`
 ($`\mathtt{invalidSelf}` otherwise). A method whose `self` is `out`
@@ -39,9 +39,9 @@ argument is the parameter after `self`, which is there and of the type
 $`S` ($`\mathtt{invalidSelf}` otherwise). A second `out` parameter is
 `invalidConvention`, so a method whose `self` is `out` takes no later
 one, and so is a later `deinit` one of another type than $`S`. An
-initializer's first parameter is `out self` of type $`S`, it returns
-nothing, and its other parameters have the conventions of a free
-function's.
+initializer's first parameter is `out self` of type $`S` and it returns
+nothing (`initReceiver`), and its other parameters have the conventions
+of a free function's.
 :::
 
 :::readable MojoGrimoire.Check.checkDeinitShape MojoGrimoire.Check.checkDeinitDecls
@@ -61,7 +61,9 @@ MojoGrimoire.Check.checkConventions 744751437337314303
 
 MojoGrimoire.Check.checkMethodShape 13812109426728040402
 
-MojoGrimoire.Check.checkInitShape 10009827657242986690
+MojoGrimoire.Check.initReceiver 3349429664506560295
+
+MojoGrimoire.Check.checkInitShape 2810631070992594880
 
 MojoGrimoire.Check.checkDeinitShape 9781113621620135900
 

@@ -36,7 +36,9 @@ abbrev BodyResult := Option CheckError × List InstEvent
 /-- Whether no declaration that the compiler resolves before the origin of
 the function `f` has an error in its resolution (`resolvedBefore`): in a
 function's, a method's or an initializer's parameters, conventions,
-result and origin, or in a struct's fields. So a `read` `Int` or `Bool` in
+result and origin, or in a struct's fields, its destructor or its last
+initializer: an error in an earlier initializer, or two initializers of
+one signature, does not come first. So a `read` `Int` or `Bool` in
 an origin, which the compiler finds as it resolves `f`, is reported only
 when none of those comes first (`checkOrigin`, #225). It is never so when
 one of those structs declares no destructor and has a field of arrays on
@@ -47,7 +49,8 @@ def resolvesBefore (prog : Program) (f : Option Name × Name) : Bool :=
   !structs.any (fun sd => !declaresDestructor sd &&
       sd.fields.any fun (_, t) => t matches .array .. && rejectedCycle prog sd.name t) &&
   funs.all (fun fd => ok do checkFunctionName fd; checkConventions fd.name fd.params; checkSignature prog fd; origin fd) &&
-    structs.all (fun sd => ok (checkFieldDecls prog sd) &&
+    structs.all (fun sd => ok (checkFieldNames sd) && ok (checkDeinitDecls sd.name sd.deinitDecls) &&
+      sd.fields.all (fun (_, t) => validTy prog t) &&
       sd.init.all fun fd => ok do checkInitShape sd.name fd; checkSignature prog fd) &&
     methods.all fun (s, fd) => ok do checkMethodShape s fd; checkSignature prog fd; origin fd
 where
