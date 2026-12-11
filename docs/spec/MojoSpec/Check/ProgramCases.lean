@@ -29,13 +29,14 @@ meets the cycle of its fields that no initializer meets, and its copy
 initializer when it declares none. A program's check begins with the
 names of its structs, then visits its declarations in their order, each
 free function's name, its `out` parameters and its signature resolved at
-its place, and last each struct's members.
+its place, the later functions of its name right after the first one's
+body, and last each struct's members.
 :::
 
 ```pins
 MojoGrimoire.Check.checkStruct_eq 6096574067553184241
 
-MojoGrimoire.Check.checkTypes_eq 9640184713132809611
+MojoGrimoire.Check.checkTypes_eq 1751404000240900671
 
 MojoGrimoire.Check.memberName_eq 4086852360592063768
 

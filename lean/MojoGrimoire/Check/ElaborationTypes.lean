@@ -154,6 +154,33 @@ theorem sim_loop {ε α β γ : Type} (xs : List α) (r : β → γ → Prop) (i
     · cases ok
     · exact ih _ _ ok (fun y mem => step y (List.mem_cons_of_mem _ mem))
 
+/-- Elaboration keeps which declarations are functions, and their names. -/
+theorem declFun_eq (p : Program) :
+    declFun (elabProgram p).funs.toArray = fun d => (declFun p.funs.toArray d).map (elabFun p) := by
+  funext d
+  cases d with
+  | func i => simp [declFun, elabProgram, List.getElem?_map]
+  | struct i ms => rfl
+
+/-- Elaboration finds the same later function of a name, elaborated. -/
+theorem laterDecl_eq (p : Program) (name : Name) :
+    laterDecl (elabProgram p) name = (laterDecl p name).map (elabFun p) := by
+  have same : (fun fd : FunDecl => fd.name == name) ∘ elabFun p = fun fd => fd.name == name := rfl
+  simp only [laterDecl, declOrder_eq, declFun_eq, ← List.map_filterMap, List.filter_map, same,
+    List.getElem?_map]
+
+/-- A later function of a name is reported the same way under elaboration,
+which keeps its parameters and its result. -/
+theorem laterDecls_eq (p : Program) (started : List Name) (name : Name) :
+    laterDecls (elabProgram p) started name = laterDecls p started name := by
+  unfold laterDecls
+  rw [laterDecl_eq]
+  cases laterDecl p name with
+  | none => rfl
+  | some fd =>
+    simp only [Option.map_some, resolveSignature_eq]
+    rfl
+
 abbrev Structs := List (StructDecl × List Member)
 abbrev Acc := List Rejection × List Name × Structs × List Name
 
@@ -199,7 +226,7 @@ theorem types_carry (p : Program) (strict : Bool) (sim : Bodies p strict TypeRes
             exact sim_pure ⟨rfl,original⟩
           | some fd =>
             simp only [fs,List.getElem?_map,lookup,Option.map_some,nameFun,params,result,
-              checkSignature_eq,resolveSignature_eq,lowerAcc]
+              checkSignature_eq,resolveSignature_eq,laterDecls_eq,lowerAcc]
             by_cases duplicate : a.2.1.contains fd.name = true
             · simp only [duplicate,ite_true]; intro z ok; cases ok
             · simp only [duplicate]
@@ -212,10 +239,12 @@ theorem types_carry (p : Program) (strict : Bool) (sim : Bodies p strict TypeRes
                 split
                 next _ =>
                   apply sim_carry (located_carries _ _ _ (sim.funs _ _ lookup)); intro ms
+                  apply sim_carry (same _); intro
                   exact sim_pure ⟨rfl,original⟩
                 next bad => intro z ok; cases ok
               · simp only [main]
                 apply sim_carry (located_carries _ _ _ (sim.funs _ _ lookup)); intro ms
+                apply sim_carry (same _); intro
                 exact sim_pure ⟨rfl,original⟩
         | struct i ms =>
           cases lookup : p.structs[i]? with

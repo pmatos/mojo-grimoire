@@ -29,11 +29,9 @@ checked first (`checkConformances`): a name that is no trait of the
 prelude is `unknownVariable`. Once its fields have distinct names and no
 method has a field's name (`checkFieldNames`), a
 `TrivialRegisterPassable` struct with a destructor breaks its trait,
-`traitConformance` (`checkTrivialDestructor`). Then its fields, its
-destructor's shape and its repeated initializers are checked
-(`checkFieldDecls`), then that it declares no destructor `__del__` twice,
-`duplicate`, then the signature and shape of each of its initializers, in
-the order they are declared (`checkInitDecls`).
+`traitConformance` (`checkTrivialDestructor`). Then the rest of its
+declaration is checked (`checkFieldDecls`): its destructor, each of its
+initializers in the order they are declared, and then its field types.
 Then no initializer of a
 `@fieldwise_init` struct repeats the one it synthesizes
 (`repeatedFieldwise`), `duplicate`, as Mojo reports "'S' has an
@@ -163,7 +161,7 @@ MojoGrimoire.Check.containerStruct 13179957797239373147
 
 MojoGrimoire.Check.nestedContainer 8189343124578578157
 
-MojoGrimoire.Check.resolveStruct 5291141057370404998
+MojoGrimoire.Check.resolveStruct 11198426725955697880
 
 MojoGrimoire.Check.paramStruct 5360124173207051785
 

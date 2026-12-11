@@ -112,13 +112,17 @@ The excluded constructs, each temporary:
   wrong number of operands. The compiler rejects those for other reasons,
   and the checker keeps its class. Two `out` parameters, or one beside a
   result, are no declarations of this list: the parser rejects them, as
-  the compiler fails to parse them (#448). Where
+  the compiler fails to parse them (#448). A later free function of the
+  name of an earlier one that is no overload of it, a second `main`
+  included, is rejected where the first of its name stands, after its
+  own signature: as a redefinition, or a second `main` that takes
+  anything but `out` parameters with its shape, `noMain` (#852). Where
   the other parameters match, an `out` parameter is compared as a result
   (`Declared.distinct`), as above. A second `__init__` of one signature
   is no overload: the compiler rejects it as a redefinition, and the
-  checker compares the initializers it accepts alone (`repeatedInit`) for
-  the `duplicate` it reports at the struct's declaration, before its
-  fields' types (#419). A second destructor, under either name, is
+  checker reports the `duplicate` at the struct's declaration, at the
+  second of the two, once every earlier initializer is checked whole, and
+  before its fields' types (`checkInits`, #419, #882). A second destructor, under either name, is
   `duplicate`: the parser keeps every declaration in source order, and the
   checker reports the redefinition where the compiler resolves the
   struct (#364). A destructor's parameter may have any name in the

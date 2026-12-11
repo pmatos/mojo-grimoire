@@ -162,9 +162,10 @@ private def twoDestructors (n : String) (a b : String) : List String :=
   "    return 2", "def f(k: Int) -> Int:", "    return 3", "def main():", "    print(1)"] ==
   dupF
 -- A free `main` takes no overloads, nor a name that is also a struct's or a
--- field's of the method's struct: the compiler rejects them.
+-- field's of the method's struct: the compiler rejects them, a second `main`
+-- with a parameter with its shape (#852).
 #guard runLines ["def main():", "    print(1)", "def main(x: Int):", "    print(x)"] ==
-  some (.rejected ⟨"", .duplicate "main"⟩)
+  some (.rejected ⟨"main", .noMain⟩)
 #guard runLines ["struct S:", "    var m: Int", "    def __init__(out self):",
   "        self.m = 0", "    def m(self, a: Int) -> Int:", "        return a",
   "    def m(self, b: Bool) -> Int:", "        return 1", "def main():", "    print(1)"] ==
@@ -190,7 +191,9 @@ private def twoDestructors (n : String) (a b : String) : List String :=
 #guard (readLines ["struct S:", "    var v: Int", "    def __init__(out self, k: Int):",
   "        self.v = k", "    def __init__(out self, out r: Int):", "        self.v = 0",
   "        r = 1", "def main():", "    print(1)"]) matches .error (.syntax ⟨5, "function may not have multiple 'out' arguments"⟩)
-#guard runLines (twoFuns "x: Int" "deinit x: Int") == some (.rejected ⟨"", .duplicate "f"⟩)
+-- The later `f`'s signature is resolved where the first `f` stands, before
+-- the redefinition, so its `deinit` parameter is its error (#852).
+#guard runLines (twoFuns "x: Int" "deinit x: Int") == some (.rejected ⟨"f", .invalidConvention "f"⟩)
 #guard runLines (twoMethods "self, k: Int" "out self, k: Int") == none
 -- Any other declaration that the compiler rejects alone keeps the
 -- checker's error too: a parameter name repeated, a type that is not one

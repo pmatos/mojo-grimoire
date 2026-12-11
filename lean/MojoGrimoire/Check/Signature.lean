@@ -44,11 +44,10 @@ Its conformances are checked first (`checkConformances`). Once its
 fields have distinct names and no method has a field's name
 (`checkFieldNames`), a `TrivialRegisterPassable` struct with a destructor
 is rejected (`checkTrivialDestructor`, #217). The rest of the struct's
-fields are checked next (`checkFieldDecls`), then that it declares no
-destructor `__del__` twice, and then the
-signature and shape of each of its initializers, in the order they are
-declared (`checkInitShape`, `checkSignature`), which the compiler resolves
-here too, even when another struct resolves this one early. Then that no
+declaration is checked next (`checkFieldDecls`): its destructor, then
+each of its initializers, in the order they are declared, which the
+compiler resolves here too, even when another struct resolves this one
+early, and then its field types (#882). Then that no
 initializer repeats the one that `@fieldwise_init` synthesizes
 (`repeatedFieldwise`, #449), which the compiler reports here too, unless
 the struct is a `TrivialRegisterPassable` one with a field that is not
@@ -82,9 +81,6 @@ def resolveStruct (prog : Program) :
       (checkConformances sd).mapError (⟨s, ·⟩)
       (checkTrivialDestructor sd).mapError (⟨s, ·⟩)
       (checkFieldDecls prog sd).mapError (⟨s, ·⟩)
-      if (sd.methods.filter (·.name == "__del__")).length > 1 then
-        throw ⟨s, .duplicate "__del__"⟩
-      (checkInitDecls prog sd).mapError (⟨s, ·⟩)
       let misfit := trivialMisfit prog sd
       if repeatedFieldwise sd && !misfit then throw ⟨s, .duplicate "__init__"⟩
       let synthesized := !declaresDestructor sd

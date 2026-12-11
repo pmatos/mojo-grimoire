@@ -33,12 +33,9 @@ theorem validFieldType_of_check {prog : Program} {sd : StructDecl} (checked : ch
   have ran : loop = .ok .unit := by
     unfold checkFieldDecls at checked
     obtain ⟨_, _, names⟩ := ReceiverPreservation.bind_ok _ _ checked
-    obtain ⟨_, _, inits⟩ := ReceiverPreservation.bind_ok _ _ names
-    have finished : (loop >>= fun _ => pure ()) = .ok () := by
-      cases repeated : repeatedInit prog sd <;>
-        simp only [repeated, Bool.false_eq_true, ↓reduceIte] at inits
-      · exact inits
-      · cases inits
+    obtain ⟨_, _, deinits⟩ := ReceiverPreservation.bind_ok _ _ names
+    obtain ⟨_, _, dels⟩ := ReceiverPreservation.bind_ok _ _ deinits
+    obtain ⟨_, _, finished⟩ := ReceiverPreservation.bind_ok _ _ dels
     obtain ⟨token, ran, _⟩ := ReceiverPreservation.bind_ok _ _ finished
     cases token
     exact ran

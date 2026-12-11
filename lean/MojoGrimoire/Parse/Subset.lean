@@ -63,7 +63,10 @@ result, a `deinit` one but on a method's parameter of its struct's type, an
 `out self` but on `__init__`, a method whose first parameter is not its
 `self`, an `__init__` without `out self`, an origin that names no
 parameter passed as a location, or an operator method of the wrong number
-of operands.
+of operands. A later free function of the name of an earlier one that is
+no overload of it, a second `main` included, is rejected where the first
+of its name stands: as a redefinition, or a second `main` that takes
+anything but `out` parameters with its shape, `noMain` (#852).
 
 Whether `print` and `range` are the standard library's needs the names in
 scope: a variable, parameter, struct or function named `print` makes the

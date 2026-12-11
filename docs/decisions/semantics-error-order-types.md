@@ -28,9 +28,16 @@ The type phase follows the order of the compiler's first pass (#96 part
    resolved at the function's place
    ([below](#resolving-a-structs-declaration)); `main`'s parameters and
    result are resolved, and then it must take nothing and return nothing,
-   before its body; a function of the name of an earlier one fails at its
-   place. A struct's own declaration, resolved unless a struct before it
-   resolved it already ([below](#resolving-a-structs-declaration)).
+   before its body. A later function of the name of an earlier one that
+   is no overload of it, a second `main` included, is checked where the
+   first of its name stands, after that one's body and before every later
+   declaration: its signature, then a redefinition, `duplicate`, or for a
+   second `main` that takes anything but `out` parameters its shape,
+   `noMain` (#852, `tests/sweep/main852/`). The bodies of an overload set
+   the model supports stay at their own places (#854). A struct's own
+   declaration, resolved unless a
+   struct before it resolved it already
+   ([below](#resolving-a-structs-declaration)).
 3. Then each struct in the order of the declarations, its members by
    name: a name's declarations are checked together, in their order, and
    the names in the order they first appear, so a method that redefines
@@ -169,17 +176,18 @@ The compiler resolves a struct's declaration, in step 2, in this order
    `var`, and no result. The parameter may be named anything, and a
    second declaration, whose own shape holds, is `duplicate`, the
    redefinition the compiler reports at its place (#364,
-   `order/type_364_*`). Then no two initializers have one signature
-   (`repeatedInit`, #419), after a `TrivialRegisterPassable` struct's
-   destructor and before its field that is not register-passable
-   (`order/type_217_*repinit*`). Then the fields have declarable types. Then the
-   signature and shape of each
+   `order/type_364_*`), and no `__del__` is declared twice. Then each
    initializer, the replaced ones and the last, in the order they are
-   declared: `out self` of the struct's type, then parameters of
-   declarable types with distinct names, and no result. Mojo resolves a
-   field's type and an initializer's signature where they stand in the
-   source; the model resolves the fields first, then the initializers,
-   which reports the same class, an unknown type either way (#429).
+   declared, whole before the next (`checkInits`, #882): its `out self`
+   of the struct's type and no result, then its parameters one at a
+   time, each one's type declarable, then its convention not `deinit`,
+   then its name distinct from the earlier ones, and then its signature
+   repeats none of the earlier initializers' (#419), reported at the
+   second. This comes after a `TrivialRegisterPassable` struct's
+   destructor and before its field that is not register-passable
+   (`order/type_217_*repinit*`). Then the fields have declarable types,
+   in their order: an initializer's error comes before a field's
+   unknown type wherever the field stands (`order/type_882_*`).
    Then no `__init__` of a
    `@fieldwise_init` struct repeats the initializer it synthesizes: "'S'
    has an explicitly declared fieldwise initializer", `duplicate` (#449,
