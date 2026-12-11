@@ -85,18 +85,29 @@ recommended; the human chose to model them now.
   elements past it, the first first, and to a longer one it appends
   copies of the element; a transfer `e^` passed as the element borrows
   `e`, and an element that the argument makes, such as `S(9)`, is
-  destroyed once the call is done, after the elements. It has several overloads, so a wrong number of arguments, `resize(5)`
+  destroyed once the call is done, after the elements. Its element is
+  the standard library's `fill: T`, of the generic element type, which
+  Mojo passes by reference even for an `Int`, a `Bool` or a
+  register-passable struct: so an element of the list itself, or a `ref`
+  to one, passed to it aliases the list, `argumentExclusivity`
+  ("aliasing values passed mutably to 'self' argument and passed
+  immutably to 'fill' argument"), where `xs[0] + 0` or a copy in a
+  variable does not (`MojoGrimoire.Check.genericLocs`). Its growth is
+  bounded by the fuel, as a range's length is. It has several overloads, so a wrong number of arguments, `resize(5)`
   included, an argument of the wrong type, a list that may not change, and
   elements that cannot be copied (`Movable` alone) are `noMatchingMethod`;
   its keyword form, `resize(unsafe_uninit_length=n)`, is a syntax error
   until keyword arguments come (#352). `unsafe_get` takes its list `read`
   and an `Int`, and gives a reference to the element: inference makes it
   the subscript `xs[i]`, as for `__getitem__`, so a `ref` bound to it, a
-  `mut` argument and an implicit copy behave as they do for `xs[i]`, but
-  where its index is a constant below zero or a list literal, which the
-  subscript would reject (`negativeIndex`, `noMatchingMethod`) and the
-  compiler takes for `unsafe_get`: those stay a call, which gives a copy
-  of the element (`MojoGrimoire.Parse.listSubscript`). `unsafe_set` takes
+  `mut` argument and an implicit copy behave as they do for `xs[i]`. An
+  index written as a literal of one `Int`, `[e]`, which Mojo makes the
+  `Int` `e` and the subscript would reject (`noMatchingMethod`), is read
+  as `e`, as the pin does, `[[e]]` too. An index that is a constant below
+  zero, which the subscript would reject (`negativeIndex`) and the
+  compiler takes for `unsafe_get`, stays a call, which gives a copy of
+  the element (`MojoGrimoire.Parse.listSubscript`): such a call is always
+  out of range, and its reference uses wait for #998. `unsafe_set` takes
   its list `mut`, an `Int` and an element `var`, puts the element at the
   index and destroys the one it replaces before the call returns. The
   methods of one signature report a misfit as the others do, below.

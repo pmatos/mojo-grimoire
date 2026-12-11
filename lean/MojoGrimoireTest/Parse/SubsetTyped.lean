@@ -102,5 +102,15 @@ private def raising (raises : Bool) (body : List String) : List String :=
   "    def __init__(out self, v: Int):", "        self.v = v",
   "    def m(self) -> Int:", "        return self.v",
   "def main():", "    var t = T(3)", "    print(t.m())"] == some (.finished ["3"])
+-- Of an overloaded name, only a call of the overload that raises counts,
+-- the second declaration's as well as the first's.
+private def overloads (raisingFirst : Bool) (arg : String) : List String :=
+  [if raisingFirst then "def f(x: Int) raises -> Int:" else "def f(x: Int) -> Int:", "    return x",
+   if raisingFirst then "def f(x: Bool) -> Int:" else "def f(x: Bool) raises -> Int:", "    return 7",
+   "def main():", s!"    print(f({arg}))"]
+#guard runLines (overloads true "True") == some (.finished ["7"])
+#guard outside (overloads true "1") 6 (outsideRaisingCall "f")
+#guard runLines (overloads false "1") == some (.finished ["1"])
+#guard outside (overloads false "True") 6 (outsideRaisingCall "f")
 
 end MojoGrimoireTest.Parse.SubsetTyped

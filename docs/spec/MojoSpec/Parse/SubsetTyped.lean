@@ -33,14 +33,15 @@ allocation or a closure, or that raise, an explicit initializer or
 destructor, and the private methods, fields and parameters of the list.
 A name that `List` lacks is no such member, and stays an unknown
 attribute. The functions that may raise are those that declare `raises`,
-each named with its struct when it is a method.
+each named with its struct when it is a method, and the $`k`-th
+declaration of an overloaded name by the name of that overload.
 :::
 
 :::readable MojoGrimoire.Parse.TypedScope MojoGrimoire.Parse.TypedScope.raisingOf MojoGrimoire.Parse.TypedScope.raisingCall MojoGrimoire.Parse.TypedScope.memberOutside
 *Definition: a call that may raise, and a member.* In a body that does
 not raise, a call of a function or a method that declares `raises` is
-outside the subset; each declaration of an overloaded name stands for all
-of them. A call of a struct's name calls its initializer, which wins over
+outside the subset; of an overloaded name, only a call that resolves to
+an overload that declares `raises` is. A call of a struct's name calls its initializer, which wins over
 a function of that name, and a variable in scope hides a function. A
 member of a receiver whose type is a list is outside the subset when it
 is one of the members listed above, called or not; a method of a struct
@@ -95,11 +96,11 @@ MojoGrimoire.Parse.TypedScope.memberOutside 8504024247286929011
 
 MojoGrimoire.Parse.TypedScope.raisingCall 9313784494255414037
 
-MojoGrimoire.Parse.TypedScope.raisingOf 9053216348358197743
+MojoGrimoire.Parse.TypedScope.raisingOf 4147166881947486558
 
 MojoGrimoire.Parse.TypedScope 12494746932815404520
 
-MojoGrimoire.Parse.raisingNames 13469578544150954381
+MojoGrimoire.Parse.raisingNames 3794981538030070965
 
 MojoGrimoire.Parse.unmodelledListMembers 2604357008249798327
 ```

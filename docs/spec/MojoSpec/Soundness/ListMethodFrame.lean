@@ -39,7 +39,7 @@ MojoGrimoire.Soundness.evalPopLastFrame 806080880161722685
 
 MojoGrimoire.Soundness.evalPopIndexFrame 12505004495736142767
 
-MojoGrimoire.Soundness.listMethodRun_plain 9251692501396645190
+MojoGrimoire.Soundness.listMethodRun_plain 5079169998662506071
 
 MojoGrimoire.Soundness.listArgs_plain 7836631947188715535
 ```

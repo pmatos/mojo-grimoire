@@ -14,8 +14,8 @@ open MojoSpecSite
 An accepted call has passed its ordinary parameter matching and exclusivity requirements. Retrying a failed type check or implicit copy can change which error is reported. A successful call retains the original matching result and change marks.
 :::
 
-:::readable MojoGrimoire.Check.CallInput.type_readonly MojoGrimoire.Check.CallInput.shape_readonly MojoGrimoire.Check.CallInput.readonly_try MojoGrimoire.Check.CallInput.readonly_mapM MojoGrimoire.Check.CallInput.shapes_readonly MojoGrimoire.Check.CallInput.subscripts_readonly MojoGrimoire.Check.CallInput.passed_state MojoGrimoire.Check.CallInput.location_state MojoGrimoire.Check.CallInput.inplace_state MojoGrimoire.Check.CallInput.reject_called_state MojoGrimoire.Check.CallInput.resolve_callee_state MojoGrimoire.Check.CallInput.type_first_state MojoGrimoire.Check.CallInput.operandTy_place_readonly MojoGrimoire.Check.CallInput.seqCallMisfit_places_readonly
-Finding a place's type and following its path through fields and subscripts, with or without a fallback when it cannot be typed, and taking argument locations with their shapes, testing the receiver of an in-place operation, asking whether a name is shadowed, resolving the callee's signature and probing types ahead of the arguments, reading the type of a place, and finding the misfit of a call of a comparison method from the receiver and its named operand, preserve the starting state on success.
+:::readable MojoGrimoire.Check.CallInput.type_readonly MojoGrimoire.Check.CallInput.shape_readonly MojoGrimoire.Check.CallInput.readonly_try MojoGrimoire.Check.CallInput.readonly_mapM MojoGrimoire.Check.CallInput.shapes_readonly MojoGrimoire.Check.CallInput.subscripts_readonly MojoGrimoire.Check.CallInput.passed_state MojoGrimoire.Check.CallInput.location_state MojoGrimoire.Check.CallInput.generic_state MojoGrimoire.Check.CallInput.method_locs_state MojoGrimoire.Check.CallInput.inplace_state MojoGrimoire.Check.CallInput.reject_called_state MojoGrimoire.Check.CallInput.resolve_callee_state MojoGrimoire.Check.CallInput.type_first_state MojoGrimoire.Check.CallInput.operandTy_place_readonly MojoGrimoire.Check.CallInput.seqCallMisfit_places_readonly
+Finding a place's type and following its path through fields and subscripts, with or without a fallback when it cannot be typed, and taking argument locations with their shapes, those of a generic parameter included, testing the receiver of an in-place operation, asking whether a name is shadowed, resolving the callee's signature and probing types ahead of the arguments, reading the type of a place, and finding the misfit of a call of a comparison method from the receiver and its named operand, preserve the starting state on success.
 :::
 
 
@@ -32,6 +32,10 @@ state too, and its answer is the reference's own or the element test's.
 :::
 
 ```pins
+MojoGrimoire.Check.CallInput.method_locs_state 2402126971152524215
+
+MojoGrimoire.Check.CallInput.generic_state 13833316236848137328
+
 MojoGrimoire.Check.CallInput.no_reject_after 6380868093088177926
 
 MojoGrimoire.Check.CallInput.typed_first_ok 16178164978626707099

@@ -49,10 +49,17 @@ def unmodelledListMembers : List Name :=
    "_dealloc_storage", "_write_self_to", "_annotate_new", "_annotate_delete",
    "_annotate_increase", "_annotate_shrink", "_PointerType", "_InteriorOrigin"]
 
-/-- The functions of the declarations `ds` that declare `raises`: the
-struct of a method, `none` for a free function, and the name. -/
+/-- The functions of the declarations `ds`, in the order of the file, that
+declare `raises`: the struct of a method, `none` for a free function, and
+the name that inference calls it by, which for the `k`-th declaration of
+an overloaded name is `overloadName` of it and `k`, as
+`MojoGrimoire.Parse.renameDecls` names it. -/
 def raisingNames (ds : List Declared) : List (Option Name × Name) :=
-  ds.filterMap fun d => if d.raises then some (d.owner, d.decl.name) else none
+  let step (acc : List (Option Name × Name) × List (Option Name × Name)) (d : Declared) :=
+    let key := (d.owner, d.decl.name)
+    let name := overloadName d.decl.name (acc.2.countP (· == key))
+    (if d.raises then (d.owner, name) :: acc.1 else acc.1, key :: acc.2)
+  (ds.foldl step ([], [])).1
 
 /-- What the typed walk of one body needs: the program as inference reads
 it, the functions that declare `raises`, whether the body's own function
@@ -66,10 +73,11 @@ structure TypedScope where
   out : Option Name
 
 /-- The call of the method `m` of the struct `s`, or of the function `m`
-when `s` is `none`, if it declares `raises` and the body does not. Each
-declaration of an overloaded name stands for all of them. -/
+when `s` is `none`, if it declares `raises` and the body does not. An
+overloaded name is called by the internal name of the declaration that
+inference picked, and only that declaration counts. -/
 def TypedScope.raisingOf (sc : TypedScope) (s : Option Name) (m : Name) : Option String :=
-  if !sc.raises && sc.raising.contains (s, baseName m) then
+  if !sc.raises && sc.raising.contains (s, m) then
     some (outsideRaisingCall (s.elim (baseName m) (s!"{·}.{baseName m}")))
   else none
 

@@ -64,12 +64,14 @@ order. `swap_elements` swaps the elements at its two indices; `shrink`
 keeps the first elements and destroys the others, first first; `resize`
 does so too, or appends copies of its element up to the new length;
 `unsafe_get` gives the element at its index, and `unsafe_set` puts its
-element there and destroys the one it replaces. The compiler's default
+element there and destroys the one it replaces. The fuel left at the call,
+`fuel`, bounds the elements that `resize` appends, as it bounds the length
+of a range (`rangeOf`). The compiler's default
 build checks none of these indices and lengths but `shrink`'s beyond the
 length, so out of range they are undefined there; here, as in a checked
 build (`-D ASSERT=all`), they fail at run time (#910). The other methods
 are `listMethodOn`'s. -/
-def listMethodRun (drop : Value → EvalM Unit) (r : Ref) (m : Name) (vs : List Value) :
+def listMethodRun (drop : Value → EvalM Unit) (fuel : Nat) (r : Ref) (m : Name) (vs : List Value) :
     EvalM Result := do
   let elements : EvalM (List Value) := do
     let .list es ← readRef r (elements := false) | stuck s!"{m} on a value that is not a list"
@@ -113,6 +115,7 @@ def listMethodRun (drop : Value → EvalM Unit) (r : Ref) (m : Name) (vs : List 
   | "resize", [k, v] => do
     let es ← elements
     let n ← newLength es.length (← asInt k) true
+    if fuel < n - es.length then fail .outOfFuel
     writeRef r (.list (es.take n ++ List.replicate (n - es.length) v.narrow))
     for e in es.drop n do drop e
     pure (.value .none)
@@ -128,5 +131,21 @@ def listMethodRun (drop : Value → EvalM Unit) (r : Ref) (m : Name) (vs : List 
     drop old
     pure (.value .none)
   | m, vs => listMethodOn r m vs
+
+/-- Runs the call of the method `m` of the list at `r` with the arguments
+`args`: reads them (`listArgs`), runs `before`, which drops the places
+that the call ends, calls the method (`listMethodRun`) with the fuel
+`fuel`, gives its result to `finish`, which releases what the call made,
+and destroys with `drop` the temporaries that the arguments made, last. -/
+def listCall (locate : Place → EvalM Ref) (eval : Expr → EvalM Value)
+    (result : Expr → EvalM Result) (drop : Value → EvalM Unit) (before : EvalM Unit)
+    (finish : EvalM Value → EvalM Unit) (fuel : Nat) (r : Ref) (m : Name) (args : List Expr) :
+    EvalM Result := do
+  let (vs, ts) ← listArgs locate eval result m args
+  before
+  let res ← listMethodRun drop fuel r m vs
+  finish (pure res.owned)
+  ts.forM drop
+  pure res
 
 end MojoGrimoire.Interp

@@ -8,6 +8,7 @@ import MojoSpec.Check.PreludeNames
 import MojoSpec.Check.Printable
 import MojoSpec.Check.State
 import MojoSpec.Check.Loc
+import MojoSpec.Check.GenericLocs
 import MojoSpec.Check.Fit
 import MojoSpec.Check.Change
 import MojoSpec.Check.Transfer
@@ -84,6 +85,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.State "The context of validation" MojoSpec.Check.State (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Loc "Located operands" MojoSpec.Check.Loc (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.GenericLocs "Locations passed to a generic parameter" MojoSpec.Check.GenericLocs (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Fit "Arguments that do not fit" MojoSpec.Check.Fit (level := 1)}
 

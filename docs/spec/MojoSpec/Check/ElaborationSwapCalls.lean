@@ -26,11 +26,15 @@ The order in which the loads of a call's getter arguments are checked, each load
 Whether a type has a method, the type an operand's form gives, the method a type lacks, the missing getter of a subscript of a struct with a setter and no getter and the check that rejects it, the misfit of a unary operator, whether an expression is a test of a struct's `__bool__`, whether a type has an `__invert__`, its type, and the result of a unary operator, and whether a place goes through a struct's getter are the same, and a struct's method of a given name is the method of the source with its body made explicit, so it has the same parameters and result under the declarations of the explicit form.
 :::
 
-:::readable MojoGrimoire.Check.SwapPreservation.invertible_eq MojoGrimoire.Check.SwapPreservation.invertTy_eq MojoGrimoire.Check.SwapPreservation.methodCall_eq MojoGrimoire.Check.SwapPreservation.unaryOperandMisfit_eq MojoGrimoire.Check.SwapPreservation.methodUnaryTy_eq MojoGrimoire.Check.SwapPreservation.lenCall_eq MojoGrimoire.Check.SwapPreservation.rejectNoneCopy_eq MojoGrimoire.Check.SwapPreservation.rejectCalledVar_eq MojoGrimoire.Check.SwapPreservation.calledMethodSig_eq MojoGrimoire.Check.SwapPreservation.seqCallMisfit_eq
-A method call, the misfit of a unary operator, the type of a unary operator, a call of `len`, the rejection of a copy of a value that cannot be copied, of a call of a variable, the signature of a called method, and the misfit of a call of a comparison method from the types of its receiver and its named operand, are the same under the declarations of the explicit form, for every check of the arguments.
+:::readable MojoGrimoire.Check.SwapPreservation.invertible_eq MojoGrimoire.Check.SwapPreservation.invertTy_eq MojoGrimoire.Check.SwapPreservation.genericLocs_eq MojoGrimoire.Check.SwapPreservation.methodLocs_eq MojoGrimoire.Check.SwapPreservation.methodCall_eq MojoGrimoire.Check.SwapPreservation.unaryOperandMisfit_eq MojoGrimoire.Check.SwapPreservation.methodUnaryTy_eq MojoGrimoire.Check.SwapPreservation.lenCall_eq MojoGrimoire.Check.SwapPreservation.rejectNoneCopy_eq MojoGrimoire.Check.SwapPreservation.rejectCalledVar_eq MojoGrimoire.Check.SwapPreservation.calledMethodSig_eq MojoGrimoire.Check.SwapPreservation.seqCallMisfit_eq
+The locations that a method call's arguments pass, a generic parameter's included, a method call, the misfit of a unary operator, the type of a unary operator, a call of `len`, the rejection of a copy of a value that cannot be copied, of a call of a variable, the signature of a called method, and the misfit of a call of a comparison method from the types of its receiver and its named operand, are the same under the declarations of the explicit form, for every check of the arguments.
 :::
 
 ```pins
+MojoGrimoire.Check.SwapPreservation.methodLocs_eq 14495389586400292319
+
+MojoGrimoire.Check.SwapPreservation.genericLocs_eq 15739296433911392189
+
 MojoGrimoire.Check.SwapPreservation.refResult_eq 1707132700543141316
 
 MojoGrimoire.Check.SwapPreservation.returnsRef_eq 13105335876592664571

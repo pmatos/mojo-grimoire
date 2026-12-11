@@ -285,11 +285,20 @@ theorem seqCallMisfit_eq (p : Program) (t : Ty) (m : Name) (args : List Expr) :
   · simp only [operandTy_eq]
   · rfl
 
+theorem genericLocs_eq (p : Program) (t : Ty) (m : Name) (args : List Expr) :
+    genericLocs (elabProgram p) t m args = genericLocs p t m args := by
+  unfold genericLocs
+  split <;> simp only [byValueIn_eq, passedPlace_eq]
+
+theorem methodLocs_eq (p : Program) (t : Ty) (m : Name) (ps : List Param) (args : List Expr) :
+    methodLocs (elabProgram p) t m ps args = methodLocs p t m ps args := by
+  simp only [methodLocs, locationArgs_eq, genericLocs_eq]
+
 theorem methodCall_eq (p : Program) (asRef : Bool) (q : Place) (t : Ty) (m : Name) (args : List Expr)
     (sig : Signature) (typing : CheckM Unit) (check : Fit → CheckM (List (List Place × Nat))) :
     methodCall (elabProgram p) asRef q t m args sig typing check = methodCall p asRef q t m args sig typing check := by
   unfold methodCall
-  rw [structMisfit_eq, locationArgs_eq]
+  rw [structMisfit_eq, methodLocs_eq]
   simp only [passPlace_eq, recheckLocs_eq, recheckLiterals_eq, forM_checkArgLiteralDrops_eq,
     gettersHaveCleanup_eq, checkGetterLoads_eq, StoragePreservation.readPlace_eq, transferPlace_eq,
     markMoved_eq, changedArgs_eq,

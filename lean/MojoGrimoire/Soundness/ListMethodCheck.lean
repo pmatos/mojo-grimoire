@@ -13,6 +13,16 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
 open ScalarCheck
 
+/-- The location that a generic parameter passes only reads the frame. -/
+theorem genericLocsReads (prog : Program) (s : Check.State) (t : Ty) (m : Name) (args : List Expr) :
+    CheckReads (genericLocs prog t m args) s (fun _ => True) := by
+  unfold genericLocs
+  split
+  · split
+    · exact CheckReads.bind (passedPlaceReads prog s .read _) fun _ _ => CheckReads.pure _ trivial
+    · exact CheckReads.pure _ trivial
+  · exact CheckReads.pure _ trivial
+
 /-- Checking a list mutation reads the frame, requires the list already
 initialized on a live flow path, and gives what checking its arguments
 establishes. Only the list root is recorded as changed by the method. -/
@@ -36,7 +46,10 @@ theorem methodCall_listReads {prog : Program} {s : Check.State} {x name : Name} 
     fun a mem p => opArg_not_transfer (fields a mem) p]
   apply CheckReads.bind (passedPlaceReads prog s .mutable (.var x))
   intro recv _
-  apply CheckReads.bind (scalarLocationArgs fragment params args parameter fields)
+  apply CheckReads.bind (P := fun _ => True) (by
+    unfold methodLocs
+    exact CheckReads.bind (scalarLocationArgs fragment params args parameter fields) fun _ _ =>
+      CheckReads.bind (genericLocsReads prog s _ name args) fun _ _ => CheckReads.pure _ trivial)
   intro locs _
   let fit := if overloaded (.list u) name then Fit.overload name else .call
   have passed : CheckReads (passPlace prog fit name .mutable (.list u) (.var x)) s

@@ -240,6 +240,20 @@ theorem location_state (p : Program) (params : List Param) (xs : List Name) :
         simp only [pure_bind, Bool.and_false]
         exact (passed_state p prm.conv (.var x)).bind fun _ => Preserves.pure _
 
+theorem generic_state (p : Program) (t : Ty) (m : Name) (args : List Expr) :
+    ReadOnly (genericLocs p t m args) := by
+  unfold genericLocs
+  split
+  · split
+    · exact (passed_state p .read _).bind fun _ => Preserves.pure _
+    · exact Preserves.pure _
+  · exact Preserves.pure _
+
+theorem method_locs_state (p : Program) (t : Ty) (m : Name) (params : List Param) (xs : List Name) :
+    ReadOnly (methodLocs p t m params (places xs)) := by
+  unfold methodLocs
+  exact (location_state p params xs).bind fun _ => (generic_state p t m _).bind fun _ => Preserves.pure _
+
 theorem inplace_state (f : Name) (xs : List Name) : ReadOnly (requireInPlace f (places xs)) := by
   cases xs with
   | nil => simp [requireInPlace,places]; exact Preserves.pure _

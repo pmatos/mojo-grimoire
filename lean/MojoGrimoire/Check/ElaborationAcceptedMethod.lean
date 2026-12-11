@@ -30,7 +30,7 @@ theorem method_inputs (p : Program) (s out : State) (x f : Name) (ty : Ty) (sig 
     changes
     refResult p asRef sig (places xs)
   have prepared : ∃ receiver : List PassedLoc,
-      (do let locs ← locationArgs p sig.params (places xs)
+      (do let locs ← methodLocs p ty f sig.params (places xs)
           let pair ← callOrder typing (arityMisfit fit f sig.params.length (places xs).length) (receiver ++ locs) resultOfArgs
           finish pair).run s = .ok (res,out) := by
     unfold methodCall at checked
@@ -65,7 +65,7 @@ theorem method_inputs (p : Program) (s out : State) (x f : Name) (ty : Ty) (sig 
             forM_checkArgLiteralDrops_places p xs] using valid
   obtain ⟨receiver,prepared⟩ := prepared
   obtain ⟨locs,mid,located,post⟩ := bind_success prepared
-  have stable : mid = s := location_state p sig.params xs s mid locs located
+  have stable : mid = s := method_locs_state p ty f sig.params xs s mid locs located
   subst mid
   obtain ⟨pair,mid,order,ended⟩ := bind_success post
   have run := order_ok _ _ _ _ s mid pair order

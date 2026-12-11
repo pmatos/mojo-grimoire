@@ -181,8 +181,10 @@ The excluded constructs, each temporary:
   construction, or the one that an operator, a subscript, a test, a call
   of a value or `p += e` makes. A raising function called in one that
   raises, `def main() raises` included, is in the subset, and runs: no
-  function of the subset raises, since `raise` has no syntax. Each
-  declaration of an overloaded name stands for all of them. No function
+  function of the subset raises, since `raise` has no syntax. Of an
+  overloaded name, only a call of an overload that raises counts, as
+  inference resolves it: `f(True)` runs when `f(x: Bool)` does not raise
+  and `f(x: Int)` does, as on the pin. No function
   of the standard library that the model runs raises; `index`, the one
   method of `List` that does, is outside the subset already (#911).
 

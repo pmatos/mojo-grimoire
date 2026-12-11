@@ -9,9 +9,9 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- `append` and `pop` run as `listMethodOn` runs them: the methods that
 take elements out to destroy them are others. -/
-theorem listMethodRun_plain (drop : Value → EvalM Unit) (r : Ref) {name : Name} (vs : List Value)
-    (plain : name = "append" ∨ name = "pop") :
-    listMethodRun drop r name vs = listMethodOn r name vs := by
+theorem listMethodRun_plain (drop : Value → EvalM Unit) (fuel : Nat) (r : Ref) {name : Name}
+    (vs : List Value) (plain : name = "append" ∨ name = "pop") :
+    listMethodRun drop fuel r name vs = listMethodOn r name vs := by
   unfold listMethodRun
   rcases plain with rfl | rfl <;> split <;> simp_all
 
@@ -50,11 +50,12 @@ theorem evalListMethod {prog : Program} {env : Env} {m : Machine} {x name : Name
     apply (readVariableRef lookup prog n m).bindExec
     rw [root]
     apply (readListRoot slot).bindExec
+    simp only [listCall, bind_assoc]
     rw [listArgs_plain _ _ _ _ plain, bind_map_left]
     apply (arg n (Nat.lt_succ_self n)).bind
     rintro vs s0 ⟨hv, grown⟩
     apply (dropEmptyRead prog n env s0).bindExec
-    rw [listMethodRun_plain _ _ _ plain]
+    rw [listMethodRun_plain _ _ _ _ plain]
     apply (method vs s0 hv grown).bind
     rintro r s1 ⟨returns, stored⟩
     obtain ⟨w, rfl, typed⟩ := returns

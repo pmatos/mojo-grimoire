@@ -64,8 +64,10 @@ a call of it with one argument a subscript of the list
 (`MojoGrimoire.Parse.listSubscript`), so the checker meets only its
 misfits. `swap_elements` takes two `Int`s, `shrink` one, and `unsafe_set`
 an `Int` and an element `var`; these take their `self` `mut` and give
-nothing. `resize` takes an `Int` and an element `read`, which it copies,
-takes its `self` `mut`, and has several overloads; it needs elements that
+nothing. `resize` takes an `Int` and an element `read`, which it copies
+and which is passed by reference whatever its type
+(`MojoGrimoire.Check.genericLocs`), takes its `self` `mut`, and has
+several overloads; it needs elements that
 can be copied (`MojoGrimoire.Check.methodSig`). `unsafe_get` takes an
 `Int` and gives an element, as `__getitem__` does, but has one signature;
 inference makes most of its calls a subscript of the list too (#910). -/

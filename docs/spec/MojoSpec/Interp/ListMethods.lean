@@ -57,17 +57,26 @@ and stopping at the first that is equal. `swap_elements(i, j)` swaps the
 elements at $`i` and $`j`. `shrink(n)` keeps the first $`n` elements and
 destroys the others, the first first. `resize(n, v)` does so too when
 $`n` is at most the length, and otherwise appends copies of $`v` until
-the list has $`n` elements. `unsafe_get(i)` gives the element at $`i`,
+the list has $`n` elements, as many as the call's fuel allows. `unsafe_get(i)` gives the element at $`i`,
 and `unsafe_set(i, v)` puts $`v` there and destroys the element it
 replaces. An index out of the list, or a length out of range, stops the
 program with an index out of bounds. Any other method runs as for
 `append` and `pop`.
 :::
 
+:::readable MojoGrimoire.Interp.listCall
+*Definition: a call of a list method.* A call of a method of a list reads
+its arguments, ends the places the call ends, runs the method, releases
+what the call made, and last destroys the values that its arguments
+made.
+:::
+
 ```pins
+MojoGrimoire.Interp.listCall 11320578809171016713
+
 MojoGrimoire.Interp.elementsEqual 17314699365805996460
 
-MojoGrimoire.Interp.listMethodRun 11512925531343514738
+MojoGrimoire.Interp.listMethodRun 3281229214382959821
 
 MojoGrimoire.Interp.listArgs 9748995452969114167
 
