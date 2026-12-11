@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.Infer
+import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Interp.Run
 
 /-!
@@ -83,5 +83,20 @@ private def rejectsIn (d : Name) (pre body : List String) (e : CheckError) : Boo
 #guard rejectsIn "main" [] ["var x = 1", "if True:", "    var x = 2", "    var x = 3", "    print(x)"]
   (.duplicate "x$shadow0")
 #guard rejectsIn "f" ["def f(x: Int):", "    var x = 2", "    print(x)"] ["f(1)"] (.duplicate "x")
+
+-- The mutable shadow selects the forward operator. Report that call
+-- when it raises, at the statement containing the call.
+#guard
+  let source := "\n".intercalate [
+    "@fieldwise_init", "struct B(Copyable):", "    var n: Int",
+    "    def __radd__(self, a: A) -> Int:", "        return self.n + a.n",
+    "@fieldwise_init", "struct A(Copyable):", "    var n: Int",
+    "    def __add__(mut self, b: B) raises -> Int:", "        return self.n + b.n",
+    "def use(a: A, b: B, take_shadow: Bool) -> Int:", "    if take_shadow:",
+    "        var a = A(10)", "        return a + b", "    return 0",
+    "def main():", "    print(use(A(1), B(2), True))"]
+  match parseSubset source with
+  | .error (.outside out) => out == ⟨14, outsideRaisingCall "A.__add__"⟩
+  | _ => false
 
 end MojoGrimoireTest.Parse.Shadows

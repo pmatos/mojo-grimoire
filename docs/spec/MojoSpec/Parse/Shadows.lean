@@ -24,8 +24,9 @@ name of a variable or a parameter of an enclosing block. It is a new
 variable, which shadows the outer one from its declaration to the end of
 its block. Before the declaration, its initializer included, the name is
 the outer variable's, so $`\mathsf{var}~x = x + 1` reads the outer $`x`;
-after the block it is the outer variable's again, whose value the inner
-one never touches. Each variable is destroyed after its own last use.
+after the block it is the outer variable's again. The initializer can
+move the outer value, and `ref x = x` can bind another reference to the
+same value. Each variable is destroyed after its own last use.
 
 Each such declaration takes a name of its own, and each use in its scope
 that name, so that in the later chapters a name denotes one variable in
@@ -64,7 +65,8 @@ renames $`e` before it declares $`x`, as $`\mathsf{ref}~x = e` does, and
 $`\mathsf{var}~\_` declares nothing. `print` is a call of the variable
 named `print` when one that shadows another is in scope. The blocks of
 `if`, `else` and `while` are renamed in a scope of their own, which ends
-with them; their condition is renamed in the enclosing scope.
+with them; their condition is renamed in the enclosing scope. A
+`break` or `continue` retains its loop exit.
 :::
 
 :::readable MojoGrimoire.Parse.bodyUnshadow MojoGrimoire.Parse.FunDecl.unshadow MojoGrimoire.Parse.unshadow
@@ -92,7 +94,7 @@ MojoGrimoire.Parse.Expr.unshadow 8978628787434062474
 
 MojoGrimoire.Parse.Expr.listUnshadow 17422040226074304847
 
-MojoGrimoire.Parse.Stmt.unshadow 3616960620563434091
+MojoGrimoire.Parse.Stmt.unshadow 16223543740726388565
 
 MojoGrimoire.Parse.Stmt.blockUnshadow 13960452519360021509
 

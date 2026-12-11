@@ -100,7 +100,10 @@ reference without copying the element.
 The condition of an `if` or a loop is
 inferred by `inferCond`, which tests an $`\mathsf{Int}` or a list.
 A block is inferred in order, each statement seeing the variables declared before it;
-the variables of an inner block do not leave it.
+the variables of an inner block do not leave it. A bare name in a
+`return` that spells the result's `out` parameter is rejected even when
+an inner variable shadows it. Other returned expressions initialize the
+`out` parameter before the function exits.
 :::
 
 :::readable MojoGrimoire.Parse.FunDecl.inferStart MojoGrimoire.Parse.inferFun MojoGrimoire.Parse.inferStruct MojoGrimoire.Parse.inferProgram MojoGrimoire.Parse.inferRaw MojoGrimoire.Parse.parse
@@ -137,7 +140,7 @@ MojoGrimoire.Parse.inferTarget 611163056951022123
 
 MojoGrimoire.Parse.inferStmt 6644144684332940149
 
-MojoGrimoire.Parse.inferBlock 15284706890662800756
+MojoGrimoire.Parse.inferBlock 17541987336303407467
 
 MojoGrimoire.Parse.inferFun 12413837686250692413
 

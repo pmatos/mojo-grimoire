@@ -75,15 +75,15 @@ condition, and its blocks statement by statement.
 :::readable MojoGrimoire.Parse.Declared.typedOutside MojoGrimoire.Parse.typedOutsideSubset
 *Definition: in a program.* Each function, method, initializer and
 destructor is walked as inference reads it, with its builtin type names
-bound, the types a variable hides marked and `Self` resolved, from its
-parameters; the first construct is reported at the line recorded for its
-statement.
+bound, the types a variable hides marked, `Self` resolved, and each
+shadowing variable under its own name. The walk starts from the
+parameters and reports the first construct at the line of its statement.
 :::
 
 ```pins
-MojoGrimoire.Parse.typedOutsideSubset 806140202579242944
+MojoGrimoire.Parse.typedOutsideSubset 18053746213668090440
 
-MojoGrimoire.Parse.Declared.typedOutside 12376734655483652138
+MojoGrimoire.Parse.Declared.typedOutside 10045410108384360841
 
 MojoGrimoire.Parse.Stmt.blockTypedOutside 16060889229204227059
 

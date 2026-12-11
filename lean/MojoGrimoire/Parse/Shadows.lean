@@ -10,7 +10,8 @@ variable, which shadows the outer one from its declaration to the end of
 its block, as the pinned nightly 1.3.0.dev2026111905 does (#1017). Before
 the declaration, its initializer included, the name is the outer
 variable's, so `var x = x + 1` reads the outer `x`; after the block it is
-the outer variable's again, whose value the inner one never touches.
+the outer variable's again. The initializer can move the outer value
+or, for a `ref`, make the inner name another reference to that value.
 
 This pass gives each such declaration a name of its own, `shadowName`,
 and each use in its scope that name, after the types that a variable hides
@@ -107,6 +108,7 @@ the call of the variable that a shadowing `print` stands for. The blocks
 of `if` and `while` are scopes of their own. -/
 def Stmt.unshadow (sc : Scopes) (k : Nat) : Stmt → Stmt × Scopes × Nat
   | .pass => (.pass, sc, k)
+  | .loopExit kind => (.loopExit kind, sc, k)
   | .decl "_" t init => (.decl "_" t (init.map (Expr.unshadow sc)), sc, k)
   | .decl x t init =>
     let (n, sc', k') := sc.declare k x

@@ -151,7 +151,8 @@ def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
 /-- Infers inside the statements of a block, in order. In a function whose
 `out` parameter `out` is the result, `return e` initializes it with `e`,
 which the model reads as the assignment to it and then a bare `return`; a
-`return` of the parameter itself is left for validation to reject. -/
+`return` of its bare source name is left for validation to reject,
+even if a declaration in that block shadows it. -/
 def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
     List Stmt → List Stmt
   | [] => []
@@ -159,7 +160,10 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
     match out with
     | some r =>
       let e' := (inferExpr prog env result e).1
-      if e == .place (.var r) then .ret (some e') :: inferBlock prog result out env rest
+      let namesOut := match e with
+        | .place (.var x) => x == r || x.startsWith (r ++ "$shadow")
+        | _ => false
+      if namesOut then .ret (some e') :: inferBlock prog result out env rest
       else .assign (.var r) e' :: .ret none :: inferBlock prog result out env rest
     | none => .ret (some (inferExpr prog env result e).1) ::
         inferBlock prog result out env rest
