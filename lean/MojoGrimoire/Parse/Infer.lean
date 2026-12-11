@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.InferExpr
 import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Parse.Shadows
 
 /-!
 Type inference for what the parser leaves open: the type of a variable
@@ -150,7 +151,8 @@ def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
 /-- Infers inside the statements of a block, in order. In a function whose
 `out` parameter `out` is the result, `return e` initializes it with `e`,
 which the model reads as the assignment to it and then a bare `return`; a
-`return` of the parameter itself is left for validation to reject. -/
+`return` of its bare source name is left for validation to reject,
+even if a declaration in that block shadows it. -/
 def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
     List Stmt → List Stmt
   | [] => []
@@ -158,7 +160,10 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
     match out with
     | some r =>
       let e' := (inferExpr prog env result e).1
-      if e == .place (.var r) then .ret (some e') :: inferBlock prog result out env rest
+      let namesOut := match e with
+        | .place (.var x) => x == r || x.startsWith (r ++ "$shadow")
+        | _ => false
+      if namesOut then .ret (some e') :: inferBlock prog result out env rest
       else .assign (.var r) e' :: .ret none :: inferBlock prog result out env rest
     | none => .ret (some (inferExpr prog env result e).1) ::
         inferBlock prog result out env rest
@@ -206,11 +211,13 @@ def inferProgram (prog : Program) : Program :=
 
 /-- The program of the core calculus that the program `raw`, as parsed,
 stands for: the types that a variable hides are marked (`markHidden`), then
-`Self` is resolved, then inference fills in what the program leaves open.
-The parser has already bound the builtin type names that the program's
-structs take (`MojoGrimoire.Parse.parseLines`). -/
+`Self` is resolved, then each declaration that shadows a variable of an
+enclosing block takes a name of its own (`unshadow`, #1017), then
+inference fills in what the program leaves open. The parser has already
+bound the builtin type names that the program's structs take
+(`MojoGrimoire.Parse.parseLines`). -/
 def inferRaw (raw : Program) : Program :=
-  inferProgram (resolveSelf (markHidden raw))
+  inferProgram (unshadow (resolveSelf (markHidden raw)))
 
 /-- Parses the text of a `.mojo` file into a program of the core calculus,
 as `inferRaw` gives it. It does not check the constructs outside the

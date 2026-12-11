@@ -11,7 +11,8 @@ the branches of an `if` join and what a loop's body must leave.
 
 A block is a scope: the variables it declares end with it. A declaration
 may not reuse the name of a variable in scope, so no variable hides
-another, though sibling blocks may reuse a name; a variable named `print`
+another, though sibling blocks may reuse a name; the parser renames one
+that shadows a variable of an enclosing block (`unshadow`, #1017); a variable named `print`
 hides it, and printing is then a call of the variable (#176); inference
 makes it a call of the method when its struct type declares `__call__`
 (#191). With no variable of that name in scope, inference makes it a call

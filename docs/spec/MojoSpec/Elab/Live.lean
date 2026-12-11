@@ -27,8 +27,10 @@ nothing alive; a subscript or `q^` on the way is read. A `mut`
 parameter is live at every exit, since the caller reads it, and so is
 each assigned part of one.
 
-Validation forbids a declaration that hides a variable in scope, so a name
-denotes one variable within its lexical scope. The slots that die after a
+Validation forbids a declaration that hides a variable in scope, and a
+declaration that shadows a variable of an enclosing block has a name of
+its own (`unshadow`), so a name denotes one variable within its lexical
+scope. The slots that die after a
 simple statement follow from the slots it uses, moves and defines (`dying`).
 The destruction of values drops struct values, lists and arrays of them (`needsDrop`),
 and hidden slots that must live as long as a reference into them.

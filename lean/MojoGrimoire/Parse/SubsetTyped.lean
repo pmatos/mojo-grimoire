@@ -200,12 +200,12 @@ of the function `d`, as declared in the program `raw`, which inference
 reads as `prog`, at the line where its statement starts: `lines` gives
 the line of each statement of the body, in the order of the walk. The
 body is read as inference reads it, with its builtin type names bound,
-the types that a variable hides marked, and `Self` resolved, and with
-the structs that the declarations resolve in their order, `resolved`. -/
+the types that a variable hides marked, `Self` resolved, and shadowing
+variables renamed, and with the structs that the declarations resolve in their order, `resolved`. -/
 def Declared.typedOutside (raw prog : Program) (resolved : List Name)
     (raising : List (Option Name × Name)) (d : Declared) (lines : List Nat) : Option Outside :=
   let fd := FunDecl.markHidden (FunDecl.bindBuiltin raw d.decl)
-  let fd := d.owner.elim fd (FunDecl.withSelf · fd)
+  let fd := FunDecl.unshadow (d.owner.elim fd (FunDecl.withSelf · fd))
   let (result, out, env) := FunDecl.inferStart resolved fd
   match Stmt.blockTypedOutside ⟨prog, raising, d.raises, result, out⟩ env 0 fd.body with
   | .error (k, m) => some ⟨lines.getD k 0, m⟩
@@ -218,7 +218,7 @@ destructor in that order, as declared, with the lines of its
 statements. -/
 def typedOutsideSubset (raw : Program) (declared : List Declared)
     (bodies : List (Declared × List Nat)) : Option Outside :=
-  let prog := renameOverloads (resolveSelf (markHidden raw))
+  let prog := renameOverloads (unshadow (resolveSelf (markHidden raw)))
   let resolved := MojoGrimoire.Check.resolvedInOrder prog
   let raising := raisingNames declared
   bodies.findSome? fun (d, lines) => d.typedOutside raw prog resolved raising lines
