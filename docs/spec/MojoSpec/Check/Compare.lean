@@ -187,8 +187,8 @@ no such method but a field $`m`, the call is one of the field: when the
 field's type has no `__call__`, it is `missingMethod` of that type and
 `__call__`, once the arguments are typed, since Mojo finds the
 field and types them before it looks up `__call__`. A call that no
-method of the name fits is `noMatchingMethod` once the arguments are
-typed too. Otherwise the error of `methodSig` stands. A field whose struct type declares
+method of the name fits is `noMatchingMethod`, and one that two fit
+equally well `ambiguousCall`, once the arguments are typed too. Otherwise the error of `methodSig` stands. A field whose struct type declares
 `__call__` never reaches this rule: inference makes the call one of the
 method, on the place $`p.m`.
 :::
@@ -244,5 +244,5 @@ MojoGrimoire.Check.rightParamOf 7886158151512438097
 
 MojoGrimoire.Check.methodBinaryTy 10037846033912567083
 
-MojoGrimoire.Check.calledMethodSig 6838308354901536567
+MojoGrimoire.Check.calledMethodSig 14834004133118445224
 ```

@@ -32,8 +32,7 @@ changes, are checked as `MojoGrimoire.Check.Change` says. An argument that
 does not fit is reported as `MojoGrimoire.Check.Fit` says, which also gives
 the rules of literals, of `List[u](…)` and of its `range` argument; the
 elements of some literals are checked as `MojoGrimoire.Check.Elems` says,
-and the arguments of `range` as `MojoGrimoire.Check.Range` says. The literal
-accepted by `len` and its diagnostic order are described at `lenLiteral`.
+and the arguments of `range` as `MojoGrimoire.Check.Range` says.
 `print`, used as a value, checks and marks its arguments as
 `MojoGrimoire.Check.printable` says, and has type `None`. The temporary
 expressions that the destruction of values adds fill and release their
@@ -77,7 +76,8 @@ type:
   when the receiver's type has no method $`m` but a field $`m`, it is a
   call of that field, rejected once its arguments are typed.
   A call of an overloaded name that no declaration fits is
-  `noMatchingInit`, or `noMatchingMethod` for $`p.m(e^*)`, once its
+  `noMatchingInit`, or `noMatchingMethod` for $`p.m(e^*)`, and one that
+  two declarations fit equally well is `ambiguousCall`, once its
   arguments are typed, so that an argument's own error comes first.
   A call resolves its callee's signature as `resolveCallee` says, or as
   its misfit (`lateResolution`).
@@ -299,7 +299,7 @@ a type `print` writes, and the call has the type $`\mathsf{None}`.
 :::
 
 ```pins
-MojoGrimoire.Check.checkExprAs 14628718700616553091
+MojoGrimoire.Check.checkExprAs 43537716171932573
 
 MojoGrimoire.Check.checkOperands 1473491280403230888
 
