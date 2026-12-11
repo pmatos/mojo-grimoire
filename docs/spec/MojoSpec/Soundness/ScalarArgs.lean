@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-A call to a function whose parameters are `Int` or `Bool` values, passed `read`, `var` or `mut`, or `read` structs, evaluates its arguments, left to right, and then reads each of them into a value, or, for a `mut` parameter, passes the cell of the variable passed. A variable passed by value is located when it is evaluated and read only once every argument is evaluated. A later argument may call a function that overwrites the cell of a variable located before it, with a scalar of the same type. A construction passed to a `read` struct parameter is passed as a temporary, whose cell no later argument overwrites.
+A call to a function whose parameters are `Int` or `Bool` values, passed `read`, `var` or `mut`, or `read` structs, evaluates its arguments, left to right, and then reads each of them into a value, or, for a `mut` parameter, passes the cell of the variable passed, which for a reference is the cell of the variable it points into. A variable passed by value is located when it is evaluated and read only once every argument is evaluated. A later argument may call a function that overwrites the cell of a variable located before it, with a scalar of the same type. A construction passed to a `read` struct parameter is passed as a temporary, whose cell no later argument overwrites.
 
 :::readable MojoGrimoire.Soundness.ArgAt MojoGrimoire.Soundness.Overwrites.struct MojoGrimoire.Soundness.ArgAt.overwrite MojoGrimoire.Soundness.PendingAt MojoGrimoire.Soundness.PendingAt.overwrite
 An argument for a parameter as a call receives it is a value of the parameter's scalar type, or, for a `mut` parameter, the root of the cell of a variable that holds a scalar of the type, or, for a `read` parameter of a struct type, the root of the cell of a temporary that holds a whole value of the type. Evaluated but not yet read, it is the copy of an operand of the parameter's type, the load of such an operand, or such an argument. An overwrite of a store changes only scalars, so a cell that holds a whole struct keeps it, and an argument, evaluated or received, keeps its type in every store that overwrites its own.
@@ -29,7 +29,7 @@ A variable passed to a scalar parameter is located, not read: it is passed as a 
 :::
 
 :::readable MojoGrimoire.Soundness.cellOf MojoGrimoire.Soundness.placeLocs MojoGrimoire.Soundness.placeLocs_cons MojoGrimoire.Soundness.prepareArg_scalar
-The cell of a name is the cell its binding has. The cells that evaluated arguments pass by reference are those of their places, in order. When every function is safe to call below the fuel and the store agrees with the frame of the variables, evaluating, without reading it, a typed expression of the type of a scalar parameter, a field read included, which runs at that type and is a variable that is no reference when the parameter is `mut`, gives an argument of the parameter, evaluated but not yet read, overwrites the store for the variables, passes by reference the cell of the variable passed `mut`, if any, and leaves no temporary of an element of an `Int`.
+The cell of a name is the cell its binding has. The cells that evaluated arguments pass by reference are those of their places, in order. When every function is safe to call below the fuel and the store agrees with the frame of the variables, evaluating, without reading it, a typed expression of the type of a scalar parameter, a field read included, which runs at that type and is a variable when the parameter is `mut`, gives an argument of the parameter, evaluated but not yet read, overwrites the store for the variables, passes by reference the cell of the variable passed `mut`, if any, and leaves no temporary of an element of an `Int`.
 :::
 
 :::readable MojoGrimoire.Soundness.argsOrder MojoGrimoire.Soundness.argsDone
@@ -37,7 +37,7 @@ The cell of a name is the cell its binding has. The cells that evaluated argumen
 :::
 
 :::readable MojoGrimoire.Soundness.ArgsRun
-*Definition: the arguments of a call run.* There is one argument for each parameter of the function, and each has its parameter's type and runs at it: a scalar expression for a scalar parameter, a construction for a struct parameter. The argument of a `mut` parameter is a variable that may be changed and is no reference, and no variable is passed to two `mut` parameters.
+*Definition: the arguments of a call run.* There is one argument for each parameter of the function, and each has its parameter's type and runs at it: a scalar expression for a scalar parameter, a construction for a struct parameter. The argument of a `mut` parameter is a variable that may be changed, and no two of them reach the same variable.
 :::
 
 ```pins
@@ -81,11 +81,11 @@ MojoGrimoire.Soundness.placeLocs 12042884891602857851
 
 MojoGrimoire.Soundness.placeLocs_cons 15434817152827000179
 
-MojoGrimoire.Soundness.prepareArg_scalar 3452991843373949852
+MojoGrimoire.Soundness.prepareArg_scalar 8300597042804341393
 
 MojoGrimoire.Soundness.argsOrder 3399913111098497866
 
 MojoGrimoire.Soundness.argsDone 1081562723607889948
 
-MojoGrimoire.Soundness.ArgsRun 1467766231053682157
+MojoGrimoire.Soundness.ArgsRun 3542268428030207586
 ```

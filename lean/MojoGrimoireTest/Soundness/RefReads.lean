@@ -10,10 +10,9 @@ or `var`, on a line of its own, and returned. A read through a reference
 passed `read` is made once every argument is evaluated, so a later
 argument that changes the variable is seen, and so is an operand of an
 operator. A reference may be the argument of the standard library's
-`len`. A read through a reference to a variable with no value is
-rejected on both sides. A reference passed `mut` waits for the writes
-PR: it is accepted and outside the grammar. The expected outputs are
-those of the reference compiler. -/
+`len`, and may be passed `mut` (`RefWrites` tests writes). A read through
+a reference to a variable with no value is rejected on both sides. The
+expected outputs are those of the reference compiler. -/
 
 namespace MojoGrimoireTest.Soundness.RefReads
 
@@ -29,11 +28,6 @@ private def covered (p : Program) : Bool :=
 /-- The program is covered and prints `out`. -/
 private def runsCovered (src : String) (out : List String) : Bool :=
   (parse src).toOption.any fun p => covered p && MojoGrimoire.Interp.run p 1000 == .finished out
-
-/-- The program is outside the grammar, accepted, and prints `out`. -/
-private def runsOutside (src : String) (out : List String) : Bool :=
-  (parse src).toOption.any fun p =>
-    !decide (OpFunctions p) && (checkProgram p matches .ok ()) && MojoGrimoire.Interp.run p 1000 == .finished out
 
 private def readsAll : String :=
   "def get(a: Int) -> Int:\n    return a\n\ndef own(var a: Int) -> Int:\n" ++
@@ -102,6 +96,6 @@ private def passedMut : String :=
   "def set(mut a: Int) -> Int:\n    a = 7\n    return 1\n\ndef main():\n" ++
   "    var x: Int = 1\n    ref r = x\n    print(set(r), x)\n"
 
-#guard runsOutside passedMut ["1 7"]
+#guard runsCovered passedMut ["1 7"]
 
 end MojoGrimoireTest.Soundness.RefReads

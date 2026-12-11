@@ -5,17 +5,13 @@ Binding a reference with `ref r = y`, to a variable `y` that is either no
 reference or a reference into a whole variable, keeps the scalar frame,
 whether or not `y` holds a value. The reference points into the variable
 that `y` is, or that `y` points into: a chain of references resolves to
-the variable at its root. The run binds `r` at the place of `y`'s binding,
+the variable at its root, which may change where the new reference may
+be changed through. The run binds `r` at the place of `y`'s binding,
 changes no cell, and adds no cell.
 -/
 
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
-
-/-- A variable that is no reference, or a reference into one whole
-variable that may point into no temporary. -/
-def VarShape (a : Access) : Prop :=
-  ScalarAccess a ∨ ∃ z m sub, a = .alias [.var z] m sub false
 
 /-- A variable of such a shape is the one place it is, or the variable
 its origin names. -/
@@ -70,14 +66,16 @@ theorem ScalarFrame.refOrigin {prog : Program} {store : Array Value} {vars : Lis
     exact ⟨b, z, wz, bound, by rw [Check.RefFacts.resolvePlace_alias (by simpa [splitPlace] using found) access]; rfl,
       root, notAlias, at_, frame.positional.rootTy frame.distinct found access root⟩
 
-/-- Binding a reference into the variable `z`, in scope, no reference and
-of the reference's type, at what the binding `by_` points at, which lies
-at `z`, keeps the frame. -/
+/-- Binding a reference into the variable `z`, in scope, no reference, of
+the reference's type and one that may change if the reference may be
+changed through, at what the binding `by_` points at, which lies at `z`,
+keeps the frame. -/
 theorem ScalarFrame.pushRef {prog : Program} {store : Array Value} {vars : List VarState} {env : Env}
     (frame : ScalarFrame prog store vars env) {y z : Name} {wz : VarState} {by_ : Binding}
     (bound : env.lookup y = some by_) (root : vars.find? (·.name == z) = some wz)
     (plainZ : ¬ wz.access matches .alias ..) (at_ : At env (.var z) by_.ref) {v : VarState} {m sub : Bool}
-    (ty : wz.ty = v.ty) (fresh : vars.find? (·.name == v.name) = none) (access : v.access = .alias [.var z] m sub false) :
+    (ty : wz.ty = v.ty) (mutable : m = true → wz.access.canChange = true)
+    (fresh : vars.find? (·.name == v.name) = none) (access : v.access = .alias [.var z] m sub false) :
     ScalarFrame prog store (v :: vars) ((v.name, ⟨by_.ref, false, by_.ty, true⟩) :: env) := by
   have notIn : v.name ∉ vars.map VarState.name := fun h => by
     obtain ⟨u, hu, eq⟩ := List.mem_map.mp h
@@ -102,9 +100,16 @@ theorem ScalarFrame.pushRef {prog : Program} {store : Array Value} {vars : List 
     rw [← h.1.1, root] at seen
     cases seen
     exact ty
+  have changes : ∀ y sub, v.access = .alias [.var y] true sub false → ∀ w,
+      vars.find? (·.name == y) = some w → w.access.canChange = true := by
+    intro y sub' h w seen
+    rw [access, Access.alias.injEq, List.cons.injEq, Place.var.injEq] at h
+    rw [← h.1.1, root] at seen
+    cases seen
+    exact mutable h.2.1
   refine ⟨.cons _ frame.names, List.nodup_cons.mpr ⟨notIn, frame.distinct⟩, fun u hu ok => ?_, fun u hu free => ?_,
     fun u hu u' hu' ne a b ha hb pa pb over => ?_,
-    frame.refs.push fresh roots fun os m sub h => ?_, .cons roots typed frame.positional, fun e he => ?_,
+    frame.refs.push fresh roots fun os m sub h => ?_, .cons roots typed changes frame.positional, fun e he => ?_,
     frame.noDeinit⟩
   · rcases List.mem_cons.mp hu with rfl | hu
     · exact absurd ok notRef
@@ -130,21 +135,39 @@ theorem ScalarFrame.pushRef {prog : Program} {store : Array Value} {vars : List 
     · exact frame.allocated e he
 
 /-- Binding a fresh reference `x` of `y`'s type to a variable `y` of such
-a shape runs, whether or not `y` holds a value: it adds `x` in front of
-the frame, as a reference into the variable that `y` resolves to, and
-changes no cell. -/
+a shape, which may be changed through when `y` may, runs, whether or not
+`y` holds a value: it adds `x` in front of the frame, as a reference into
+the variable that `y` resolves to, and changes no cell. -/
 theorem RunsStmt.refVar {prog : Program} {res : Ty} {vars : List VarState} {x y : Name} {w v : VarState}
     {m sub : Bool} (name : v.name = x) (ty : v.ty = w.ty) (fresh : vars.find? (·.name == x) = none)
     (found : vars.find? (·.name == y) = some w) (shape : VarShape w.access)
-    (access : v.access = .alias (resolvePlace vars (.var y)) m sub false) :
+    (access : v.access = .alias (resolvePlace vars (.var y)) m sub false)
+    (mutable : m = canChangeIn vars (.var y)) :
     RunsStmt prog res vars (v :: vars) true (.refDecl x (.place (.var y))) := by
   apply RunsStmt.ofExec
   intro fuel env mach _ frame
   obtain ⟨b, z, wz, bound, resolved, root, plainZ, at_, rootTy⟩ := frame.refOrigin found shape
+  have changes (hm : m = true) : wz.access.canChange = true := by
+    rw [mutable, canChangeIn, splitPlace, found, Option.any_some] at hm
+    rcases shape with plain | ⟨z', m', sub', alias⟩
+    · rw [Check.RefFacts.resolvePlace_plain fun u seen => by
+        simp only [splitPlace] at seen
+        rw [found] at seen
+        cases seen
+        rcases plain with h | h | h <;> rw [h] <;> simp] at resolved
+      cases resolved
+      rw [found] at root
+      cases root
+      exact hm
+    · rw [Check.RefFacts.resolvePlace_alias (by simpa [splitPlace] using found) alias] at resolved
+      cases resolved
+      rw [alias, Access.canChange] at hm
+      subst hm
+      exact frame.positional.rootMutable frame.distinct found alias root
   rw [resolved] at access
   apply ((execRef_var bound prog fuel false x mach).executes).weaken
   rintro _ store ⟨rfl, rfl⟩
-  have pushed := frame.pushRef bound root plainZ at_ (rootTy.trans ty.symm) (name ▸ fresh) access
+  have pushed := frame.pushRef bound root plainZ at_ (rootTy.trans ty.symm) changes (name ▸ fresh) access
   rw [name] at pushed
   exact ScopePost.decl pushed (Confined.alias ⟨(y, b), lookup_mem bound, rfl⟩)
 

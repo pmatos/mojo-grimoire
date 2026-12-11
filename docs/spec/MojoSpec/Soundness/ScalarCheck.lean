@@ -20,6 +20,10 @@ Ownership is validated at a point that is reachable, in the flow phase. Elsewher
 *Definition: the variables of a function with list variables, references and struct parameters.* A reference of the function is one that its reference names name. It is no list variable and no struct parameter, it is an `Int` or a `Bool`, and its only origin is a whole variable; it may point into no temporary. Every other variable is held as a scalar variable is, owned, `read` or `mut`, and no reference name names it. One that the function's struct parameters name is `read` and of the struct type they give it. Any other is an `Int` or a `Bool` unless the function's list variables name it, and then a list of either.
 :::
 
+:::readable MojoGrimoire.Soundness.VarShape MojoGrimoire.Soundness.LocalVars.shape
+*Definition: the shape of a variable that a reference may name.* A variable has this shape when it is no reference, or when it is a reference whose only origin is a whole variable and which may point into no temporary. Each variable of the frame of a function has it.
+:::
+
 :::readable MojoGrimoire.Soundness.LocalVars.access MojoGrimoire.Soundness.LocalVars.notScalarAccess MojoGrimoire.Soundness.LocalVars.scalar MojoGrimoire.Soundness.LocalVars.list MojoGrimoire.Soundness.LocalVars.ty MojoGrimoire.Soundness.LocalVars.struct MojoGrimoire.Soundness.LocalVars.varOrigins
 A variable that no reference name names, or that is neither an `Int` nor a `Bool`, is held as a scalar variable is. One that neither the list variables, the reference names nor the struct parameters name is a scalar. Every variable is a scalar, a list or a struct, and a variable that the struct parameters name is `read` and of the type they give it. Every origin of every reference is a whole variable.
 :::
@@ -58,6 +62,10 @@ MojoGrimoire.Soundness.ScalarMode.changes 1756549704835259387
 MojoGrimoire.Soundness.RefLocal 4945551610964591402
 
 MojoGrimoire.Soundness.LocalVars 15915768346649458941
+
+MojoGrimoire.Soundness.VarShape 1224001722363333335
+
+MojoGrimoire.Soundness.LocalVars.shape 2535653716096290235
 
 MojoGrimoire.Soundness.LocalVars.access 17837563697428193236
 

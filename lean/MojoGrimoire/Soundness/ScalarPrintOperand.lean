@@ -148,7 +148,7 @@ theorem printValueReads {prog : Program} {P : List (Name × Ty)} {s : Check.Stat
     rw [opArgs_eq_all, List.all_eq_true] at fields
     exact fields
   have eachAvoid : ∀ a ∈ args, opListUses prog L R a = true := by
-    rcases opListUses_call avoid with len | ⟨-, -, all⟩
+    rcases opListUses_call avoid with len | ⟨-, all⟩
     · simp [opBuiltinLen] at len
     · exact all
   have prep := printArgsReads (P := P) args fieldsAll
