@@ -34,7 +34,7 @@ state too, and its answer is the reference's own or the element test's.
 ```pins
 MojoGrimoire.Check.CallInput.method_locs_state 2402126971152524215
 
-MojoGrimoire.Check.CallInput.generic_state 13833316236848137328
+MojoGrimoire.Check.CallInput.generic_state 10137477402412523651
 
 MojoGrimoire.Check.CallInput.no_reject_after 6380868093088177926
 

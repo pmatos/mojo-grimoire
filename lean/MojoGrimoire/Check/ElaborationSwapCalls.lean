@@ -279,10 +279,15 @@ theorem seqCallMisfit_eq (p : Program) (t : Ty) (m : Name) (args : List Expr) :
   · simp only [operandTy_eq]
   · rfl
 
+theorem fillLoc_eq (p : Program) (a : Expr) : fillLoc (elabProgram p) a = fillLoc p a := by
+  cases a <;> simp only [fillLoc, passedPlace_eq, possibleLocation_eq, placeShape_eq]
+
 theorem genericLocs_eq (p : Program) (t : Ty) (m : Name) (args : List Expr) :
     genericLocs (elabProgram p) t m args = genericLocs p t m args := by
-  unfold genericLocs
-  split <;> simp only [byValueIn_eq, passedPlace_eq]
+  have value : byValueIn (elabProgram p) = byValueIn p := funext (byValueIn_eq p)
+  have fill : fillLoc (elabProgram p) = fillLoc p := funext (fillLoc_eq p)
+  unfold genericLocs resizesByValue
+  rw [value, fill]
 
 theorem methodLocs_eq (p : Program) (t : Ty) (m : Name) (ps : List Param) (args : List Expr) :
     methodLocs (elabProgram p) t m ps args = methodLocs p t m ps args := by

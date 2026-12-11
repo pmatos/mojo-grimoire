@@ -13,13 +13,26 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
 open ScalarCheck
 
+/-- The location that an operand passes to a generic parameter only reads
+the frame. -/
+theorem fillLocReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} {a : Expr}
+    (fragment : OpFunctions prog) (h : opArg prog P a = true) :
+    CheckReads (fillLoc prog a) s (fun _ => True) := by
+  cases a with
+  | place p =>
+    simp only [fillLoc]
+    exact CheckReads.bind (passedPlaceReads prog s .read p) fun _ _ => CheckReads.pure _ trivial
+  | transfer p => simp only [fillLoc]; exact CheckReads.pure _ trivial
+  | _ => simp only [fillLoc]; exact (nonPlaceLoc fragment h (by simp) .read []).weaken fun _ _ => trivial
+
 /-- The location that a generic parameter passes only reads the frame. -/
-theorem genericLocsReads (prog : Program) (s : Check.State) (t : Ty) (m : Name) (args : List Expr) :
+theorem genericLocsReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} (t : Ty) (m : Name)
+    {args : List Expr} (fragment : OpFunctions prog) (fields : ∀ e ∈ args, opArg prog P e = true) :
     CheckReads (genericLocs prog t m args) s (fun _ => True) := by
   unfold genericLocs
   split
   · split
-    · exact CheckReads.bind (passedPlaceReads prog s .read _) fun _ _ => CheckReads.pure _ trivial
+    · exact fillLocReads fragment (fields _ (by simp))
     · exact CheckReads.pure _ trivial
   · exact CheckReads.pure _ trivial
 
@@ -49,7 +62,7 @@ theorem methodCall_listReads {prog : Program} {s : Check.State} {x name : Name} 
   apply CheckReads.bind (P := fun _ => True) (by
     unfold methodLocs
     exact CheckReads.bind (scalarLocationArgs fragment params args parameter fields) fun _ _ =>
-      CheckReads.bind (genericLocsReads prog s _ name args) fun _ _ => CheckReads.pure _ trivial)
+      CheckReads.bind (genericLocsReads _ name fragment fields) fun _ _ => CheckReads.pure _ trivial)
   intro locs _
   let fit := if overloaded (.list u) name then Fit.overload name else .call
   have passed : CheckReads (passPlace prog fit name .mutable (.list u) (.var x)) s
