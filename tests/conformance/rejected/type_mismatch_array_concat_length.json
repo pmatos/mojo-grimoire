@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "cannot implicitly convert 'Array[Int, Int(3)]' value to 'Array[Int, Int(4)]'"
+}

@@ -13,7 +13,7 @@ theorem listMethodRun_plain (drop : Value → EvalM Unit) (fuel : Nat) (r : Ref)
     (vs : List Value) (plain : name = "append" ∨ name = "pop") :
     listMethodRun drop fuel r name vs = listMethodOn r name vs := by
   unfold listMethodRun
-  rcases plain with rfl | rfl <;> split <;> simp_all
+  rcases plain with rfl | rfl <;> split <;> simp_all [arrayGetName]
 
 /-- `append` and `pop` evaluate their arguments, and leave no temporary
 to destroy: only the elements that `count`, `__contains__` and `resize`

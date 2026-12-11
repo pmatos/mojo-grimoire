@@ -15,6 +15,12 @@ def main():
   ([#239](https://github.com/pmatos/mojo-grimoire/issues/239)).
 - A function used as a value
   ([#418](https://github.com/pmatos/mojo-grimoire/issues/418)).
+- A member of an array that takes or gives a type the specification does
+  not define yet, such as `write_to`, `__iter__`, `__hash__`,
+  `unsafe_ptr` or `get_type_name`, and the private members of an array,
+  such as `_array`
+  ([#911](https://github.com/pmatos/mojo-grimoire/issues/911),
+  [#912](https://github.com/pmatos/mojo-grimoire/issues/912)).
 - Overloads of `print`, `len` or `range`, of an initializer, or of a
   method that an operator, a subscript, a test, a call of a value or a
   copy calls

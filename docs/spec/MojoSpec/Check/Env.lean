@@ -89,7 +89,7 @@ matching function, and a call of an overloaded method that none fits,
 `m$?`, is no matching method; a call of either that two declarations
 fit equally well, `f$!` or `m$!`, is ambiguous (`ambiguousCall`). `len` has no signature, since it takes a list or an
 array of any type, or an $`\mathsf{Int}`. $`p.m(e^*)` calls a method of the type of $`p`: one of
-a list's methods, or a method of a struct, whose `self` takes $`p`; a
+a list's or an array's methods, or a method of a struct, whose `self` takes $`p`; a
 method of a struct with no parameter at all is rejected. `resize` of a
 list whose elements cannot be copied is no matching method. Every type that
 can be copied has `copy`, which takes `self` `read` and nothing else: a
@@ -98,8 +98,8 @@ and a struct that declares no method and no field of that name.
 $`p.\mathtt{copy}()` reads as a copy, so a call of the method has
 arguments, which validation reports as `arityMismatch` once it has typed
 them, as Mojo does. A struct that cannot be copied has no
-`copy`: `notCopyable`. An array has no other methods, nor does any other
-type: a method that the type lacks, and `copy` on `None`, is an unknown
+`copy`: `notCopyable`. An array has its comparisons beside its own
+methods, and no other type has more: a method that the type lacks, and `copy` on `None`, is an unknown
 attribute of the type, as a missing field is, named with the type's name.
 Inference, validation and the destruction of values all read the signatures of calls
 here.
@@ -245,7 +245,7 @@ MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
 
 MojoGrimoire.Check.callSig 4949439030974200697
 
-MojoGrimoire.Check.methodSig 11860617595288887220
+MojoGrimoire.Check.methodSig 16082537935107663015
 
 MojoGrimoire.Check.seqMethod 2765478685179083359
 

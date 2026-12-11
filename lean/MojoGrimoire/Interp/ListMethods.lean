@@ -3,7 +3,8 @@ import MojoGrimoire.Interp.Prepare
 /-!
 The methods of a list that change its elements in place or read them,
 beyond `append` and `pop` (`MojoGrimoire.Interp.listMethodOn`), as the
-standard library's `List` runs them (#427).
+standard library's `List` runs them (#427), and an array's `unsafe_get`
+(#912).
 -/
 
 namespace MojoGrimoire.Interp
@@ -63,8 +64,9 @@ its argument, and `__contains__` whether one does, comparing them in
 order. `swap_elements` swaps the elements at its two indices; `shrink`
 keeps the first elements and destroys the others, first first; `resize`
 does so too, or appends copies of its element up to the new length;
-`unsafe_get` gives the element at its index, and `unsafe_set` puts its
-element there and destroys the one it replaces. The fuel left at the call,
+`unsafe_get` gives the element at its index, and an array's, named
+`arrayGetName`, a reference to it, as a subscript does (#912);
+`unsafe_set` puts its element there and destroys the one it replaces. The fuel left at the call,
 `fuel`, bounds the elements that `resize` appends, as it bounds the length
 of a range (`rangeOf`). The compiler's default
 build checks none of these indices and lengths but `shrink`'s beyond the
@@ -130,6 +132,11 @@ def listMethodRun (drop : Value → EvalM Unit) (fuel : Nat) (r : Ref) (m : Name
     writeRef r (.list (es.set i v.narrow))
     drop old
     pure (.value .none)
+  | m, [k] =>
+    if m == arrayGetName then do
+      let j ← position (← elements).length (← asInt k)
+      pure (.ref { r with path := r.path ++ [.elem j] })
+    else listMethodOn r m [k]
   | m, vs => listMethodOn r m vs
 
 /-- Runs the call of the method `m` of the list at `r` with the arguments

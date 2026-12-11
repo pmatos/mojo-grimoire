@@ -17,4 +17,6 @@ The compiler calls `__len__` and prints `2`; the specification rejects the
 program with `noMatchingInit`, since it does not read the conformance to
 `Sized` ([#230](https://github.com/pmatos/mojo-grimoire/issues/230)). The
 same holds for the comparison methods that `Equatable` and `Comparable`
-supply ([#194](https://github.com/pmatos/mojo-grimoire/issues/194)).
+supply, and for `__contains__` of a list or an array whose elements are
+structs or hold `None`, which the compiler checks against `Equatable`
+([#194](https://github.com/pmatos/mojo-grimoire/issues/194)).

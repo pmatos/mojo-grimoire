@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Parse.BuiltinNames
+import MojoGrimoire.Check.ArrayMembers
 
 /-!
 The constructs outside the subset that only the types of a program find,
@@ -14,6 +15,11 @@ by the human's rulings of 2026-12-10:
   `__deinit__`; and the private methods and fields that Mojo does not
   hide, such as `_len` and `_realloc` (`unmodelledListMembers`). A name
   that `List` lacks stays `unknownAttribute`, as the compiler reports it;
+- a use of a member of an array whose types the model does not have yet
+  (`MojoGrimoire.Check.arrayOutsideMembers`), by the same ruling, which
+  the ruling on #912 extends to an array. A member of that name of a
+  struct, or of a value whose type inference does not give, is checked as
+  usual;
 - a call of a function that declares `raises`, made in a function that
   does not (#938), until `raise` and `try` are modelled: the compiler
   reports it as "cannot call function that may raise in a context that
@@ -94,19 +100,23 @@ def TypedScope.raisingCall (sc : TypedScope) (env : TyEnv) (f : Name) : Option S
     else sc.raisingOf none f
 
 /-- The construct outside the subset that the member `m` of the place
-`p`, called or not, is: a member of a list whose types the model lacks
-(`unmodelledListMembers`), or a method that raises of a struct. -/
+`p`, called or not, is: a member of a list or of an array whose types the
+model lacks (`unmodelledListMembers`,
+`MojoGrimoire.Check.arrayOutsideMembers`), or a method that raises of a
+struct. -/
 def TypedScope.memberOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Name) (call : Bool) :
     Option String :=
   match env.placeTy sc.prog p with
   | some (.list _) => if unmodelledListMembers.contains m then some (outsideListMember m) else none
+  | some (.array ..) =>
+    if MojoGrimoire.Check.arrayOutsideMembers.contains m then some (outsideArrayMember m) else none
   | some (.struct s) => if call then sc.raisingOf (some s) m else none
   | _ => none
 
 mutual
 /-- The first construct outside the subset in the inferred place `p`,
-where the names of `env` are in scope: a member of a list in
-`unmodelledListMembers`, or a subscript of a struct whose getter raises. -/
+where the names of `env` are in scope: a member of a list or of an array
+whose types the model lacks, or a subscript of a struct whose getter raises. -/
 def Place.typedOutside (sc : TypedScope) (env : TyEnv) : Place → Option String
   | .var _ => none
   | .field p f => Place.typedOutside sc env p <|> sc.memberOutside env p f false
