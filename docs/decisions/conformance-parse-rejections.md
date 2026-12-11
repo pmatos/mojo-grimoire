@@ -93,12 +93,13 @@ a result type and a conformance; each program's error is at the line of
 | `var None = 1`, `var None: Int = 1`, `ref None = x`, for `None` and `__is_run_in_comptime_interpreter` | 'var' patterns are only valid on the left side of an assignment; 'ref' patterns are only valid on the left side of an assignment | `unbindableNames.all fun w => (bindings w).all …` |
 | `def f(None: Int)`, `def f(var None: Int)`, a field, a function, a struct named `None` | expected argument name; expected name for 'var' declaration; 'None' cannot be used as a function name in this context; expected struct name | the same |
 
-`def f() -> lambda:` is the one shape whose error the compiler reports
-on the next line, since it reads `lambda:` as a lambda expression whose
-body follows; the model reports the line of `lambda`, and the guard
-leaves that shape out. `var lambda: Int = 1` is "cannot implicitly
-convert 'AnyStruct[...]'" on the compiler, a type error that also stops
-the build. A method named by any of these words, and the name after
+Two shapes of `lambda` differ, since the compiler reads `lambda:` as a
+lambda expression (#1012, an entry of Appendix A): `def f() -> lambda:`,
+whose error it reports on the next line, where the body stands, and
+which the guard leaves out; and `var lambda: Int = 1`, also `var lambda: Int`
+and `ref lambda: Int = x`, whose first error is "cannot implicitly convert
+'AnyStruct[Int]' value to 'None' in return value", `typeMismatch`, where
+the model gives a syntax error at the same line. A method named by any of these words, and the name after
 `.`, are accepted on both sides: the method runs and `s.class` is
 `unknownAttribute`, pinned by the same file. `alias`, `classy`,
 `_class`, `Class`, `matchy`, `Match`, `None_` and `_None` are names in

@@ -66,6 +66,11 @@ def nonOperandKeywords : List String :=
    "nonlocal", "or", "pass", "raise", "return", "struct", "trait", "try", "while", "with",
    "yield", "__extension", "__mlir_region", "__match", "__enum"]
 
+/-- The keywords that start an expression of their own, which is outside
+the subset: a syntax error at the token after the keyword, which may stand
+on a later line, inside brackets. -/
+def expressionKeywords : List String := ["async", "await", "comptime"]
+
 /-- Whether the token `t` can start an expression, by the compiler's
 `isPrimaryExprStart`, less `.`. Of its symbols, the lexer reads only these. -/
 def startsOperand : Tok → Bool
@@ -222,6 +227,11 @@ def primary (fuel : Nat) : P Term :=
     | some (.sym "[") =>
       let _ ← next
       pure (.expr (.list .unknown (← exprList n "]")))
+    | some (.ident k) =>
+      if expressionKeywords.contains k then
+        let _ ← next
+        fail s!"`{k}` is a keyword"
+      else pure (.place (.var (← name)))
     | _ => pure (.place (.var (← name)))
 
 /-- Reads expressions separated by commas, up to the closing symbol

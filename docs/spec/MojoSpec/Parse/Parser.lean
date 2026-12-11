@@ -66,9 +66,9 @@ MojoGrimoire.Parse.loopExits 13999457515259845351
 
 MojoGrimoire.Parse.keywords 14809911561631476065
 
-MojoGrimoire.Parse.name 15650830907119888837
+MojoGrimoire.Parse.name 8673039488148504966
 
-MojoGrimoire.Parse.memberName 9475698510760866426
+MojoGrimoire.Parse.memberName 971240499141070649
 
 MojoGrimoire.Parse.fnRemoved 2049785970913906867
 
@@ -82,5 +82,5 @@ MojoGrimoire.Parse.reservedWords 16679267944137123501
 
 MojoGrimoire.Parse.unbindableNames 5077959854918325628
 
-MojoGrimoire.Parse.bindingName 5818297175603595325
+MojoGrimoire.Parse.bindingName 5857393323246413009
 ```

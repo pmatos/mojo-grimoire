@@ -46,9 +46,9 @@ def unbindableNames : List String := ["None", "__is_run_in_comptime_interpreter"
 it with `allowKeyword`: a method's name in a struct, and the name of a field
 or a method after `.` (#268, #278). -/
 def memberName : P Name := do
-  match ← next with
-  | .ident x => pure x
-  | _ => fail "expected a name"
+  let some (.ident x) ← peek | fail "expected a name"
+  let _ ← next
+  pure x
 
 /-- Reads a name, or fails at the line of a keyword. -/
 def name : P Name := do

@@ -23,7 +23,7 @@ A struct named `Int` or `Bool` shadows the builtin type of that name in
 every type of the program, wherever it stands, before the struct's own
 declaration too: `Int` or `Bool` in a parameter, a result, a field or a
 variable is the struct, and so is the element type of a `List[…]` or an
-`Array[…]`. The name `None` is a keyword, so no struct takes it, and
+`Array[…]`. No declaration binds the name `None`, so no struct takes it, and
 `NoneType` is a type of the program from the start. A literal keeps the
 builtin type, which a struct named `Int` or `Bool` does not take: `5` is
 an `IntLiteral` and `True` is a `Bool`, so an `IntLiteral` initializes no

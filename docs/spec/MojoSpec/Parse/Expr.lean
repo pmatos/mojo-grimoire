@@ -62,7 +62,7 @@ logical line, a change of indentation and a `;` that starts a line start
 no expression.
 :::
 
-:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.sum MojoGrimoire.Parse.sumRest MojoGrimoire.Parse.product MojoGrimoire.Parse.productRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.chain MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList
+:::readable MojoGrimoire.Parse.expressionKeywords MojoGrimoire.Parse.expr MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.sum MojoGrimoire.Parse.sumRest MojoGrimoire.Parse.product MojoGrimoire.Parse.productRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.chain MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList
 *Definition: expressions.*
 
 $$`\begin{array}{lcl}
@@ -89,7 +89,9 @@ expression, unless `.` follows it: then it is the place $`p\,\hat{}`,
 whose fields and methods the chain goes on to read, as in `p^.f` and
 `p^.m(…)`. The name after `.` may be a keyword (`memberName`). `fn`,
 which is no longer part of Mojo, cannot start a primary expression
-(`fnRemoved`).
+(`fnRemoved`). `async`, `await` and `comptime` start expressions of
+their own, which are outside the subset: an operand that starts with one
+is a syntax error at the token after it (`expressionKeywords`).
 A literal $`[e^*]` is left for inference to type, and $`\mathsf{List}[\mathit{type}]()` is an empty list literal.
 Its type is a type argument, read by `typeArgument`, so $`\mathsf{List}[\mathsf{None}]` is no list of $`\mathsf{None}`.
 With arguments, $`\mathsf{List}[\mathit{type}](e^+)` is its own
@@ -138,7 +140,9 @@ MojoGrimoire.Parse.chain 9622568664248983754
 
 MojoGrimoire.Parse.trailers 675227778697260554
 
-MojoGrimoire.Parse.primary 8697381614284143483
+MojoGrimoire.Parse.primary 13832282348156958356
 
 MojoGrimoire.Parse.exprList 8653207499783105768
+
+MojoGrimoire.Parse.expressionKeywords 14739637881646948026
 ```

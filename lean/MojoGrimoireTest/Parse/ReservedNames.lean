@@ -10,7 +10,8 @@ type, a conformance or an operand named by a reserved word such as
 "expected argument name", "expected name for 'var' declaration",
 "'W' cannot be used as a function name in this context" or "expected
 struct name", or a message of the construct the word starts, such as
-"expected '(' after 'comptime'", always at the line of the word. It
+"expected '(' after 'comptime'", always at the line of the word, but
+for two shapes of `lambda` (`conformance-parse-rejections.md`). It
 fails to parse a declaration that binds `None` or
 `__is_run_in_comptime_interpreter` in the same way. The model gives a
 syntax error at that line, which the driver reports with exit 3. A
@@ -27,18 +28,18 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
 private def readLines (ls : List String) : Except ReadError Program :=
   parseSubset ("\n".intercalate ls)
 
-/-- Whether the program whose lines are `ls` is a syntax error at the
-line `n`. -/
-private def syntaxAt (ls : List String) (n : Nat) : Bool :=
-  match readLines ls with
-  | .error (.syntax e) => e.line == n
-  | _ => false
-
 /-- Why the driver does not read the program whose lines are `ls`. -/
 private def readError (ls : List String) : Option ReadError :=
   match readLines ls with
   | .error e => some e
   | .ok _ => none
+
+/-- Whether the program whose lines are `ls` is a syntax error at the
+line `n`. -/
+private def syntaxAt (ls : List String) (n : Nat) : Bool :=
+  (readError ls).any fun
+    | .syntax e => e.line == n
+    | _ => false
 
 /-- The outcome of a run of the program whose lines are `ls`, once read as
 the driver reads it; `none` when it is not read. -/
@@ -87,6 +88,15 @@ private def uses (w : String) : List (List String × Nat) :=
 -- A reserved word ends the line: the error is at the line of the word.
 #guard syntaxAt ["def f() -> Int:", "    return class", "def main():", "    print(1)"] 2
 #guard syntaxAt ["def main():", "    var x = (1 +", "        yield)", "    print(x)"] 3
+-- An operand that starts with `async`, `await` or `comptime` is an
+-- expression of the keyword's own, whose error is at the next token: here
+-- the `)` of line 5, as the compiler reports "expected '(' for argument
+-- list", "unexpected token in expression" and "expected '(' after
+-- 'comptime'". `lambda` and `class` stay at their own line, 4.
+#guard expressionKeywords.all fun w =>
+  syntaxAt ["def main():", "    var x = 1", "    print(x +", s!"        {w}", "    )"] 5
+#guard ["lambda", "class"].all fun w =>
+  syntaxAt ["def main():", "    var x = 1", "    print(x +", s!"        {w}", "    )"] 4
 
 -- `None` and `__is_run_in_comptime_interpreter` bind no declaration.
 #guard unbindableNames.all fun w => (bindings w).all fun (ls, n) => syntaxAt ls n
@@ -110,12 +120,13 @@ private def method (w : String) : List String :=
    s!"        return self.{w}() + 1", "def main():", "    var s = S()", s!"    print(s.{w}())",
    "    print(s.other())"]
 
--- A method may have any of these names, and a name after `.` may be any
--- of them, as in the compiler, which prints `1` and `2`, and reports
--- `s.W` as "'S' value has no attribute 'W'".
-#guard (reservedWords ++ unbindableNames).all fun w =>
+-- A method may have either name, and a name after `.` may be either, as
+-- in the compiler, which prints `1` and `2`, and reports `s.W` as "'S'
+-- value has no attribute 'W'". `Subset` tests the keywords, reserved words
+-- included, in the same two positions.
+#guard unbindableNames.all fun w =>
   runLines (method w) == some (.finished ["1", "2"])
-#guard (reservedWords ++ unbindableNames).all fun w =>
+#guard unbindableNames.all fun w =>
   runLines ["@fieldwise_init", "struct S(Movable):", "    var n: Int", "def main():",
     "    var s = S(1)", s!"    print(s.{w})"] == some (.rejected ⟨"main", .unknownAttribute "S" w⟩)
 

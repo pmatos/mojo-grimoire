@@ -93,17 +93,18 @@ reads but the subset excludes end with exit 3 too
   the first errors listed in
   [conformance-parse-rejections.md](conformance-parse-rejections.md). A
   method may still be named `fn`, as any keyword (#278).
-- The words the compiler reserves, `reservedWords`, are keywords as
-  `break` and `continue` are: `class`, `case`, `match`, `as`, `assert`,
-  `del`, `from`, `global`, `import`, `in`, `is`, `nonlocal`, `raise`,
-  `trait`, `try`, `with`, `yield`, `comptime`, `lambda`, `async`,
-  `await`, `except`, `finally`, `for`, `__extension`, `__mlir_region`,
-  `__match` and `__enum` (#929). A variable, a `ref` binding, an
-  assignment target, a parameter, a field, a function, a struct, a type,
-  a conformance or an operand named by one is a syntax error at the line
-  of the word, with exit 3, where the compiler fails to parse each, and a
-  declaration that binds `None` or `__is_run_in_comptime_interpreter`
-  (`unbindableNames`) is one too (#921); `None = e` stays
+- The words the compiler reserves beyond the keywords of the core
+  syntax, `reservedWords`, such as `class`, `match`, `in`, `lambda` or
+  `__extension`, are keywords as `break` and `continue` are (#929); the
+  words probed are listed in
+  [conformance-parse-rejections.md](conformance-parse-rejections.md#reserved-words-and-unbindable-names).
+  A variable, a `ref` binding, an assignment target, a parameter, a
+  field, a function, a struct, a type, a conformance or an operand named
+  by one is a syntax error at the line of the word, with exit 3, where
+  the compiler fails to parse each, but for two shapes of `lambda` that
+  it reads as a lambda expression (#1012). A declaration that binds
+  `None` or `__is_run_in_comptime_interpreter` (`unbindableNames`) is
+  one too (#921); `None = e` stays
   `immutablePlace` (#890). The compiler's first errors differ by
   position, "unexpected token in expression", "expected argument name",
   "expected name for 'var' declaration", "'W' cannot be used as a
