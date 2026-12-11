@@ -20,6 +20,10 @@ Evaluating arguments as operands, left to right, gives one operand per argument,
 What holds of each operand at its field's type holds of the value read from it at the field. Values that are whole at their fields' types make whole fields.
 :::
 
+:::readable MojoGrimoire.Soundness.readFieldValues
+Once all arguments have been evaluated, suppose each operand reads as a whole value of its field’s type. Reading them in order of rank and narrowing each value yields a whole struct. These reads preserve the machine even when evaluating the arguments changed it.
+:::
+
 :::readable MojoGrimoire.Soundness.evalConstruct
 A construction whose arguments each run to an operand that reads as a whole value of its field's type gives a whole value of the struct, and overwrites only what its arguments overwrite.
 :::
@@ -40,6 +44,8 @@ MojoGrimoire.Soundness.zip_map_zip 14581292082241647104
 MojoGrimoire.Soundness.wholeFields_zip 14416351451809913276
 
 MojoGrimoire.Soundness.wholeFields_zip_narrow 1232441099335029240
+
+MojoGrimoire.Soundness.readFieldValues 7548898954638418730
 
 MojoGrimoire.Soundness.evalConstruct 1795396295131678444
 

@@ -1,6 +1,6 @@
 import MojoGrimoire.Check.Elaboration
 import MojoGrimoire.Parse.Infer
-import MojoGrimoire.Soundness.InitializerCall
+import MojoGrimoire.Soundness.InitializerBody
 
 /-!
 The two reads of an initializer's result. Exercise a bare return inside
@@ -64,6 +64,34 @@ private def mixed : String :=
 
 #guard outcome mixed == some (.inr (.finished ["11 10"]))
 
+private def nested (first : String) : String :=
+  "@fieldwise_init\n" ++
+  "struct Inner(Movable):\n" ++
+  "    var a: Int\n" ++
+  "    var b: Int\n" ++
+  "\n" ++
+  "struct Box(Movable):\n" ++
+  "    var payload: Inner\n" ++
+  "    var n: Int\n" ++
+  "\n" ++
+  "    def __init__(out self, mut x: Int):\n" ++
+  "        " ++ first ++ "\n" ++
+  "        self.payload.b = self.payload.a\n" ++
+  "        self.n = 5\n" ++
+  "        self.payload.a = self.n\n" ++
+  "\n" ++
+  "def readBox(p: Box) -> Int:\n" ++
+  "    return p.payload.a * 100 + p.payload.b * 10 + p.n\n" ++
+  "\n" ++
+  "def main():\n" ++
+  "    var x: Int = 3\n" ++
+  "    print(readBox(Box(x)), x)\n"
+
+#guard outcome (nested "self.payload = Inner(x, 0)") == some (.inr (.finished ["535 3"]))
+#guard outcome (nested "self.payload.a = x") == some (.inl (.uninitializedAtExit "self"))
+#guard outcome (nested "self.payload.a = self.payload.b") ==
+  some (.inl (.uninitializedUse (.field (.field (.var "self") "payload") "b")))
+
 private def flagInit : FunDecl :=
   ⟨"__init__", [⟨.out, "self", .struct "Flag"⟩], .noneType,
     [.assign (.field (.var "self") "set") (.bool true)], none⟩
@@ -76,39 +104,6 @@ private def sample : Program :=
 
 #guard (checkProgram sample).toOption.isSome
 
-private def receiver (loc : Nat) : Env :=
-  [("self", ⟨⟨loc, []⟩, false, .struct "Flag", false⟩)]
-
-private def complete : Value := .struct "Flag" [("set", .bool true)]
-
-private theorem setFlag {m : Machine} {loc : Nat}
-    (slot : m.store[loc]? = some (.struct "Flag" [("set", .uninit)])) (k : Nat) :
-    Executes (execStmt sample k false (receiver loc) (.assign (.field (.var "self") "set") (.bool true)))
-      m (fun env store => env = receiver loc ∧ store = m.store.setIfInBounds loc complete) := by
-  cases k with
-  | zero => exact Executes.out _ _
-  | succ n =>
-    rw [execStmt]
-    apply Executes.nested 1
-    have lookup : (receiver loc).lookup "self" = some ⟨⟨loc, []⟩, false, .struct "Flag", false⟩ := rfl
-    have target := placeRef_fields (prog := sample) lookup m (.field (.var "self") "set") [.field "set"] n rfl
-    have value : ReadOnly (evalExpr sample n (receiver loc) (.bool true)) m (.bool true) :=
-      fun _ => readBool ..
-    simp only [assignTo, splitPlace, splitPlace.indexed, lookup, Bool.false_eq_true, ite_false, MojoGrimoire.Interp.intElem,
-      fixIndices, locatedDrops_self, pure_bind, bind_assoc]
-    apply value.bindExec
-    apply target.bindExec
-    let r : Ref := ⟨loc, [.field "set"]⟩
-    apply (inspectPart (m := m) (r := r) slot (w := .uninit) rfl).bindExec
-    have writes : Executes (writeRef r (.bool true)) m
-        (fun _ store => store = m.store.setIfInBounds loc complete) := by
-      intro depth
-      rw [writeRun (r := r) (m := {m with depth}) (v' := complete) slot rfl]
-      exact ⟨rfl, rfl⟩
-    apply writes.bind
-    intro _ _ held
-    exact Executes.pure ⟨rfl, held⟩
-
 /-- Prove the body obligation for a field assignment and exercise the
 construction theorem at every fuel, including both reads of the result. -/
 example {m : Machine} {env : Env} {vars : List VarState} {n : Nat}
@@ -117,52 +112,10 @@ example {m : Machine} {env : Env} {vars : List VarState} {n : Nat}
     Executes (evalCall sample (n + 1) env (.call "Flag" []) [] [] [] false) m
       (fun r store => (∃ v, r = .value v ∧ WholeValue sample (.struct "Flag") v) ∧
         Overwrites env m.store store) := by
-  apply evalInitializer (sd := flagDecl) (fd := flagInit) (vars := vars) (env := env)
-    (args := []) (params := []) ok rfl rfl rfl (by simp)
-    ⟨rfl, by simp, by simp, by simp, .nil, by simp [MutChangeable, mutNames]⟩ calls _ frame
-  intro k _ t rest loc blank cells _ slot ready empty
-  have none : rest = [] := List.eq_nil_of_length_eq_zero cells.length
-  subst rest
-  have value : blank = .struct "Flag" [("set", .uninit)] := by
-    have lookup : findStruct sample flagDecl.name = some flagDecl := rfl
-    cases ready.typed with
-    | uninit leaf => exact absurd rfl (leaf _)
-    | scalar scalar => cases scalar
-    | emptyStruct found noFields =>
-      rw [lookup] at found
-      cases found
-      cases noFields
-    | struct found fields =>
-      rw [lookup] at found
-      cases found
-      cases fields with
-      | cons head tail =>
-        cases tail
-        cases head with
-        | uninit => rfl
-        | scalar typed => cases typed; cases empty
-  subst blank
-  have done : ReceiverPathReady sample (.struct "Flag") [] complete :=
-    ⟨.struct (sd := flagDecl) rfl (.cons (.scalar (.bool true)) .nil),
-      fun _ h => (initializedPath_not_blank complete _ rfl h).elim⟩
-  let result := t.store.setIfInBounds loc complete
-  rw [initReturns_of_noValueReturn flagInit (by simp [flagInit, noValueReturn])]
-  change Executes (runBody sample k false (receiver loc) flagInit.body) t _
-  refine (runBody_of_block (post := fun env store => env = receiver loc ∧ store = result)
-    (done := fun store => store = result) (ret := fun _ _ => False) k ?_ ?_).weaken ?_
-  · rintro (_ | fuel) _
-    · exact Executes.out _ _
-    · simp only [flagInit, execBlock]
-      apply (setFlag slot fuel).noReturn.bind
-      rintro _ u ⟨rfl, held⟩
-      cases fuel with
-      | zero => exact Executes.out _ _
-      | succ _ => exact Executes.pure (post := fun env store => env = receiver loc ∧ store = result) ⟨rfl, held⟩
-  · rintro (_ | fuel) _ _ _ ⟨rfl, held⟩
-    · exact Executes.out _ _
-    · exact Executes.nested 1 (Executes.pure held)
-  · rintro _ _ (⟨_, rfl⟩ | impossible)
-    · exact ⟨_, done, Confined.refl _ _, by simp [Borrowed]⟩
-    · exact impossible.elim
+  have field : ReceiverField sample flagDecl.name (.field (.var "self") "set") .bool :=
+    ⟨by simp [fieldSteps]; rfl, by simp, by simp [typeOfPath]; rfl⟩
+  exact evalInitializerWrites (sd := flagDecl) (fd := flagInit) (params := []) ok rfl rfl rfl rfl
+    (by simp) (.cons field (.atom (.bool true)) .nil)
+    ⟨rfl, by simp, by simp, by simp, .nil, by simp [MutChangeable, mutNames]⟩ calls frame
 
 end MojoGrimoireTest.Soundness.InitializerCall

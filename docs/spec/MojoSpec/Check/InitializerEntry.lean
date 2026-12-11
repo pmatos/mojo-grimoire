@@ -1,0 +1,43 @@
+import VersoManual
+import MojoGrimoire.Check.InitializerEntry
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Validation of an explicit initializer" =>
+
+:::moduleDocs
+:::
+
+Lifetime validation covers the explicit initializer selected for construction, even when no expression constructs the struct.
+
+:::readable MojoGrimoire.Check.schedule_initializer MojoGrimoire.Check.initializer_action
+A complete declaration order includes the initializer among the members of its struct. If that order is absent or incomplete, the default order places the initializer after the fields. Either way, its body participates in lifetime validation.
+:::
+
+:::readable MojoGrimoire.Check.checkInit_block MojoGrimoire.Check.initializerExitActive
+Validation covers the initializer's signature and then its block, starting with the parameters in scope. An initializer has no separate result to return. If control can reach the end of the block and there is no `break` or `continue` outside a loop, the bindings must satisfy the exit rules there.
+:::
+
+:::readable MojoGrimoire.Check.bodyStates_initializer MojoGrimoire.Check.paramState_notAlias MojoGrimoire.Check.checkBlock_assignment MojoGrimoire.Check.exitOutside_assignment
+At entry, `out self` keeps its declared struct type. No parameter is a local reference binding. An assignment begins with an empty record of changes and passes the resulting state to the remaining statements. It introduces no loop exit.
+:::
+
+```pins
+MojoGrimoire.Check.schedule_initializer 5493352215749070899
+
+MojoGrimoire.Check.initializer_action 14603974140435815069
+
+MojoGrimoire.Check.checkInit_block 1303200622015308881
+
+MojoGrimoire.Check.initializerExitActive 16159987214784765179
+
+MojoGrimoire.Check.bodyStates_initializer 8859467099030928308
+
+MojoGrimoire.Check.paramState_notAlias 11921916551775314761
+
+MojoGrimoire.Check.checkBlock_assignment 10400282294978383807
+
+MojoGrimoire.Check.exitOutside_assignment 13204072994544219390
+```

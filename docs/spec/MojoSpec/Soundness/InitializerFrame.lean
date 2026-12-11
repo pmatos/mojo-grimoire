@@ -1,0 +1,53 @@
+import VersoManual
+import MojoGrimoire.Soundness.InitializerFrame
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "The parameters and receiver during construction" =>
+
+:::moduleDocs
+:::
+
+The receiver has separate storage. Its fields may still be blank while the other parameters already hold values.
+
+:::readable MojoGrimoire.Soundness.receiverEnv MojoGrimoire.Soundness.ReceiverFrame
+A live initializer binds `self` to the root of its own cell, which it does not own. The receiver is the first runtime binding. In validation the parameters are in reverse order, with the constructing receiver last. All names are distinct.
+:::
+
+:::readable MojoGrimoire.Soundness.ReceiverFrame.skip MojoGrimoire.Soundness.ReceiverFrame.found MojoGrimoire.Soundness.ReceiverFrame.param MojoGrimoire.Soundness.ReceiverFrame.origins
+No ordinary parameter hides `self`. Each name reaches its own binding, and there are no local aliases that a write could invalidate.
+:::
+
+:::readable MojoGrimoire.Soundness.ReceiverFrame.reset MojoGrimoire.Soundness.ReceiverFrame.set
+Clearing the record of changes between statements preserves these facts. So does updating the receiver record with the same name, type and access.
+:::
+
+:::readable MojoGrimoire.Soundness.ParamCells.receiverParam MojoGrimoire.Soundness.ParamCells.setReceiver MojoGrimoire.Soundness.destroyOwned_receiver
+A scalar parameter names a cell containing a scalar of its type, including a cell passed by `mut`. A write to the separate receiver preserves all parameter cells. When the parameters die, cleanup skips the receiver itself.
+:::
+
+```pins
+MojoGrimoire.Soundness.receiverEnv 8469596245421260830
+
+MojoGrimoire.Soundness.ReceiverFrame 13376980022703878096
+
+MojoGrimoire.Soundness.ReceiverFrame.skip 12306619042115644918
+
+MojoGrimoire.Soundness.ReceiverFrame.found 6502229599648356575
+
+MojoGrimoire.Soundness.ReceiverFrame.param 12474374118318617251
+
+MojoGrimoire.Soundness.ReceiverFrame.origins 16589462432666538535
+
+MojoGrimoire.Soundness.ReceiverFrame.reset 10734509384546344481
+
+MojoGrimoire.Soundness.ReceiverFrame.set 16753559145132739192
+
+MojoGrimoire.Soundness.ParamCells.receiverParam 1555426580894789304
+
+MojoGrimoire.Soundness.ParamCells.setReceiver 7435433098167361153
+
+MojoGrimoire.Soundness.destroyOwned_receiver 3793238828981509350
+```

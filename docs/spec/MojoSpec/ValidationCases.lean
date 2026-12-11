@@ -17,6 +17,8 @@ import MojoSpec.Check.ListElementWrite
 import MojoSpec.Check.ListMethods
 import MojoSpec.Check.InitializerCases
 import MojoSpec.Check.InitializerPaths
+import MojoSpec.Check.InitializerEntry
+import MojoSpec.Check.InitializerAssign
 import MojoSpec.Check.KeepVars
 import MojoSpec.Check.KeepProbes
 import MojoSpec.Check.KeepPlain
@@ -79,6 +81,10 @@ The soundness of each fragment rests on these cases.
 {includeReadable "." MojoGrimoire.Check.InitializerCases "The fields of an accepted struct" MojoSpec.Check.InitializerCases (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.InitializerPaths "Uninitialized parts and assignments to parts" MojoSpec.Check.InitializerPaths (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.InitializerEntry "Validation of an explicit initializer" MojoSpec.Check.InitializerEntry (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.InitializerAssign "Assignment to a receiver field" MojoSpec.Check.InitializerAssign (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.KeepVars "Steps that keep the variables" MojoSpec.Check.KeepVars (level := 1)}
 
