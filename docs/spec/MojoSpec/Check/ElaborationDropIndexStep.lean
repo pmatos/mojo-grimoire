@@ -16,8 +16,8 @@ An index of a place that is not a list or an array is checked as an `Int` value,
 A check that succeeds exactly as another does, with the same value and state, is tracked by what tracks the other. A check followed by the misfit of its type is tracked by the check of a value whose copy comes last when the value's check is. A check followed by one that never fails and changes nothing succeeds exactly as it does.
 :::
 
-:::readable MojoGrimoire.Check.TypeCleanup.intArg_same
-A literal of `Int`s as the index of a list or an array is checked as an argument exactly as it is checked as an `Int` value followed by the misfit of its type.
+:::readable MojoGrimoire.Check.TypeCleanup.deferList?_success MojoGrimoire.Check.TypeCleanup.intArg_same
+A deferred literal argument has the successes of its match. A literal of `Int`s as the index of a list or an array is checked as an argument exactly as it is checked as an `Int` value followed by the misfit of its type.
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.ArgForm MojoGrimoire.Check.TypeCleanup.checkIndex_arg MojoGrimoire.Check.TypeCleanup.checkIndex_val MojoGrimoire.Check.TypeCleanup.argForm_wraps
@@ -44,6 +44,8 @@ MojoGrimoire.Check.TypeCleanup.tracks_toCopyLast 6390349613532117700
 MojoGrimoire.Check.TypeCleanup.same_tail 6102329817497651423
 
 MojoGrimoire.Check.TypeCleanup.intArg_same 16215791706437247061
+
+MojoGrimoire.Check.TypeCleanup.deferList?_success 100833976456476614
 
 MojoGrimoire.Check.TypeCleanup.ArgForm 876212167741596129
 

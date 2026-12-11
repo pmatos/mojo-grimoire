@@ -27,21 +27,38 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- Whether the error `err` of an argument's match comes as an implicit copy
+does, after every argument's misfit: an implicit copy, and a literal that
+initializes a `Bool` that no initializer of it takes (`expectLiteralArg`,
+#883). -/
+def copyTier : CheckError → Bool
+  | .implicitCopy _ | .noMatchingInit .bool => true
+  | _ => false
+
+/-- The error that `x`, a match that failed with `err`, reports once its
+errors of the tier of copies (`copyTier`) step aside: while copies are
+checked, `x` is run again without them, and the first error it then finds
+comes in the stead of `err`. With copies already off, as inside such a
+run, `err` stands, so a nesting of failed matches runs each once more. -/
+def retryCopies {α : Type} (x : CheckM α) (err : CheckError) : CheckM CheckError := do
+  unless (← get).copyChecks && copyTier err do return err
+  let err ← tryCatch (do modify ({ · with copyChecks := false }); discard x; pure err) pure
+  modify ({ · with copyChecks := true })
+  pure err
+
 /-- The error that `x`, the match of an argument with its parameter, reports
 once it failed with `err`. An error of a later phase than the type phase
 comes at once, as the arguments are checked in order then. In the type
-phase, the error waits: an implicit copy is first matched again without
-copies, and a misfit found so comes in its stead; then `rest` checks what
-comes after the argument (`misfitRest`), and an error that it finds comes
-first. -/
-def deferredError {α : Type} (rest : CheckError → CheckM Unit) (x : CheckM α) (err : CheckError) :
-    CheckM CheckError := do
+phase, the error waits: `first` runs, and an error that it finds comes
+first; then an implicit copy, or an error of its tier, is matched again
+without copies (`retryCopies`), and a misfit found so comes in its stead;
+then `rest` checks what comes after the argument (`misfitRest`), and an
+error that it finds comes first. -/
+def deferredError {α : Type} (rest : CheckError → CheckM Unit) (x : CheckM α) (err : CheckError)
+    (first : CheckM Unit := pure ()) : CheckM CheckError := do
   unless err.phase == .type do return err
-  let copies := (← get).copyChecks
-  let err ← if err matches .implicitCopy _ then
-      tryCatch (do modify ({ · with copyChecks := false }); discard x; pure err) pure
-    else pure err
-  modify ({ · with copyChecks := copies })
+  first
+  let err ← retryCopies x err
   rest err
   pure err
 
@@ -54,19 +71,43 @@ def deferMatch {α : Type} (rest : CheckError → CheckM Unit) (x : CheckM α) :
 /-- Runs `x`, the match of an argument, deferred as `deferMatch` says when
 `rest` checks what comes after the argument, after `typing` types the
 argument's own expression if it was not yet checked; and as it is when
-there is nothing after it. -/
+there is nothing after it. An error that `typing` finds comes before the
+match is tried again without copies, which it would make vain: a call's
+literal that initializes a `Bool`, `h(f([1]), s)`, is reported where the
+call is typed. -/
 def deferMatch? {α : Type} : Option (CheckError → CheckM Unit) → CheckM Unit → CheckM α → CheckM α
   | none, _, x => x
-  | some rest, typing, x => deferMatch (fun err => do inTypePhase typing; rest err) x
+  | some rest, typing, x => tryCatch x fun err => do
+    throw (← deferredError rest x err (inTypePhase typing))
+
+/-- Whether `callee` is the one that the elements of a literal are checked
+for, a list's or an array's (`checkArgs`, `literalCallee`). -/
+def elementCallee (callee : Name) : Bool :=
+  callee == "List" || callee == "Array" || callee == literalCallee
+
+/-- Runs `x`, the match of a literal argument, deferred as `deferMatch?`
+says. With nothing after it, a literal that initializes a `Bool` that no
+initializer of it takes (`expectLiteralArg`) still lets its later
+elements' misfits come first when `retry` holds, as for an operand
+(`retryCopies`): `bs == [[1], [x]]` is a type mismatch. An element of a
+literal does not try again: the literal that holds it is tried again as a
+whole. -/
+def deferList? {α : Type} (retry : Bool) :
+    Option (CheckError → CheckM Unit) → CheckM Unit → CheckM α → CheckM α
+  | none, _, x => if retry then tryCatch x fun err =>
+      (if err matches .noMatchingInit .bool then retryCopies x err else pure err) >>= throw
+    else x
+  | some rest, typing, x => deferMatch? (some rest) typing x
 
 /-- What comes after an argument whose match failed with `err`: the own
 expressions of the arguments after it, which `typing` types in the type
-phase, and when `err` is an implicit copy, their matches, which `check`
-checks without copies, so that a misfit among them comes first. -/
+phase, and when `err` is an implicit copy or of its tier (`copyTier`),
+their matches, which `check` checks without copies, so that a misfit among
+them comes first. -/
 def misfitRest {α : Type} (typing : CheckM Unit) (check : CheckM α) (err : CheckError) :
     CheckM Unit := do
   inTypePhase typing
-  if err matches .implicitCopy _ then
+  if copyTier err then
     modify ({ · with copyChecks := false })
     discard check
 
@@ -148,7 +189,8 @@ implicit copy of a returned reference and the mutability of a transferred
 place. Its match waits as `deferMatch?` says, when `rest` checks what comes
 after it: a string literal's misfit and a convention that takes no value
 come before `e` is checked, and wait for `typing`, which types it; so does
-a value passed `mut`. -/
+a value passed `mut`. A located value passed `mut` must be mutable before
+its type is matched (#884). -/
 def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : Expr)
     (check : Bool → CheckM Ty) (mutableTransfer : CheckM Unit) (typing : CheckM Unit := pure ())
     (rest : Option (CheckError → CheckM Unit) := none) : CheckM (List Place × Nat) := do
@@ -159,9 +201,9 @@ def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : 
   match ← if passedByValue prog prm then pure none else locOf prog e with
   | some (os, mq) =>
     let t ← check true
-    deferMatch? rest (pure ()) (expectArg fit prm.ty t)
     if prm.conv == .mutable && !mq then
       deferMatch? rest (pure ()) (throw (fit.misfit (CheckError.immutablePlace (os.headD (.var callee)))))
+    deferMatch? rest (pure ()) (expectArg fit prm.ty t)
     pure (os, ← mark)
   | none =>
     if prm.conv == .mutable then

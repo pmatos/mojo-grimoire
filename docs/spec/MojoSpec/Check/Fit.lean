@@ -70,6 +70,14 @@ or an operator $`m` with several overloads reports it, a wrong number of
 arguments included, as `noMatchingMethod` $`m`, for the same reason. An argument whose type is not its parameter's is such a misfit.
 :::
 
+:::readable MojoGrimoire.Check.literalCallee
+*Definition: the elements of an array literal.* The elements of an array
+literal with no written type are checked as the arguments of its
+initializer, one per element. That initializer has a name no declaration
+can have, so a function, a method or a struct named `Array` is never
+taken for it.
+:::
+
 :::readable MojoGrimoire.Check.temporaryPassedMut
 *Definition: a temporary passed `mut`.* A temporary passed `mut`, a
 literal, a call's result, a construction, an operation or a transfer, is
@@ -214,6 +222,8 @@ failure: there the literal passes once its elements are read.
 MojoGrimoire.Check.Fit 12533026167032967115
 
 MojoGrimoire.Check.Fit.misfit 7167137247754753922
+
+MojoGrimoire.Check.literalCallee 2275288844265913462
 
 MojoGrimoire.Check.expectArg 13707561349707187529
 

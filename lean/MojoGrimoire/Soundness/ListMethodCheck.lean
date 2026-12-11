@@ -46,9 +46,9 @@ theorem methodCall_listReads {prog : Program} {s : Check.State} {x name : Name} 
     rw [scalarCheckVariableRead] at read
     apply CheckReads.bind read
     rintro _ ⟨rfl, init⟩
-    apply CheckReads.bind (expectSame fit (.list u) v.ty)
+    apply CheckReads.bind (requireMutableReads _ fit s)
     intro _ _
-    exact (requireMutableReads _ fit s).weaken fun _ _ => init
+    exact (expectSame fit (.list u) v.ty).weaken fun _ _ => init
   have arguments : CheckReads (do
       deferMatch (misfitRest typing (check fit)) (passPlace prog fit name .mutable (.list u) (.var x))
       let k ← mark
