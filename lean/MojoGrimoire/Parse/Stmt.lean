@@ -19,10 +19,11 @@ implies it (#164); `Copyable` explicitly; and otherwise not at all.
 body may stand on the line of its `:`, fields and `pass` that `;` joins,
 where a method is the compiler's "'def' statement must be on its own line"
 (#925). As in the compiler, a struct's docstring is a string literal alone
-on the first line of its body, which must hold a member besides it, and a
-field's is a string literal alone on the line after the field, when no `;`
-ends the field; every other string literal in a struct's body is "bare
-expressions must not appear within structs" (#939).
+on the first line of its body, which must hold a member besides it unless
+the file ends after it (#980), and a field's is a string literal alone on
+the line after the field, when no `;` ends the field; every other string
+literal in a struct's body is "bare expressions must not appear within
+structs" (#939).
 -/
 
 namespace MojoGrimoire.Parse
@@ -143,11 +144,6 @@ def memberEnd : P Bool := do
     unless (← atKw "var") || (← atKw "pass") do fail "expected a field or `pass` after `;`"
   pure more
 
-/-- The compiler's error for a struct's body that holds only its
-docstring. -/
-def emptyBody : String :=
-  "body must not be empty; use 'pass' or check that the lines below are indented"
-
 /-- Reads a field or a `pass` of a struct, after the members `ms` of `sd`,
 and, when `docs` holds, the field's docstring: a string literal alone on
 the line after it, which leaves that line's end to `memberEnd` (#939). A
@@ -209,7 +205,10 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
 /-- Reads a struct, from its `struct`, with whether it is
 `@fieldwise_init`, and gives the order of its members. Its body stands on
 the lines after its `:`, where a string literal alone on the first line is
-its docstring, or on the line of the `:` (#925, #939). -/
+its docstring, or on the line of the `:` (#925, #939). A body that holds
+only the docstring is "body must not be empty", unless the file ends after
+it, and a `;` that starts the line after a docstring on the line of the
+`:` stands where a member starts (`docstringOnly`, #980). -/
 def structDecl (fieldwise : Bool) (fuel : Nat) : P (StructDecl × List Member) := do
   let s ← bindingName
   let (copying, registerPassable, names) ←
@@ -223,13 +222,17 @@ def structDecl (fieldwise : Bool) (fuel : Nat) : P (StructDecl × List Member) :
       let _ ← next
       withBlock col do
         if ← atDocstring then
-          let _ ← next
-          if (← peek2) == some .dedent then fail emptyBody
+          unless ← docstringOnly false do let _ ← next
         members s fuel empty []
     else
       ownLine
-      if ← atDocstring then fail emptyBody
-      lineMembers fuel empty []
+      if ← atDocstring then
+        if ← docstringOnly true then pure (empty, [])
+        else
+          let _ ← next
+          let _ ← next
+          fail "expected a field or `pass`"
+      else lineMembers fuel empty []
   -- The destructor declarations follow the initializers, in source order,
   -- so that the printer, which writes the one group at `__init__` and the
   -- other at the destructor, reads back the same list.

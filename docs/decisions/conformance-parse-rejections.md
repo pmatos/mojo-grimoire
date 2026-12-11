@@ -188,7 +188,7 @@ where `withMain` puts a `main` after the struct.
 | `struct S: """Doc."""; var x: Int` | bare expressions must not appear within structs; use 'var' for a field or move this into a method body | `syntaxErr (withMain ["struct S: \"\"\"Doc.\"\"\"; var x: Int"]) 1 bare` |
 | `struct S: var x: Int`, then a deeper `var y: Int` | definition isn't on its own line at the correct indentation | `syntaxErr (withMain ["struct S: var x: Int", "    var y: Int"]) 2 …` |
 | A second docstring after the struct's or a field's, a docstring after `pass`, a method, `var x: Int;` or `var x: Int; pass`, and `"""A."""; var y: Int` after a field | bare expressions must not appear within structs; … | `syntaxErr (withMain ["struct S:", "    \"\"\"Doc.\"\"\"", "    \"b\"", "    var x: Int"]) 3 bare` and seven more |
-| A body that holds only the struct's docstring | body must not be empty; … | `syntaxErr (withMain ["struct S:", "    \"\"\"Doc.\"\"\""]) 2 empty` |
+| A body that holds only the struct's docstring, before another declaration | body must not be empty; … | `syntaxErr (withMain ["struct S:", "    \"\"\"Doc.\"\"\""]) 2 empty` |
 | A body that holds only a docstring over two lines | unterminated string, at the closing `"""` | `syntaxErr (withMain ["struct S:", "    \"\"\"Doc.", "    more.\"\"\""]) 3 empty` |
 | `print("""a` and no closing `"""`; `print("""a`, then `b""", """c`, which closes one string and opens another | unterminated string, at the line where the open string opens | `syntaxErr ["def main():", "    print(1)", "    print(\"\"\"a", "    print(2)"] 3 "unterminated string"` and one more |
 
@@ -196,3 +196,28 @@ For a body that holds only a docstring over two lines, the pin's first
 error is "unterminated string" at the closing `"""`, which closes the
 string; its second error is "body must not be empty", which the model
 gives at that line. Both reject the program while parsing.
+
+## Bodies that hold only a docstring
+
+A function's, a method's or a struct's body that holds only its
+docstring, any string literal alone on its line, is "body must not be
+empty", at the docstring's last line, when any token follows it in the
+file; at the end of the file, after which only blank lines, whitespace
+and comments stand, the pin accepts it, and so does the model (#980).
+Probed against the nightly 1.3.0.dev2026111905 on 2026-12-11; each guard
+is in `DocstringBodies.lean`, where `callF` and `printOne` are a `main`.
+
+| Program | Compiler's first error | Guard |
+|---|---|---|
+| `def f():`, then `"""Doc."""`, before `main` | body must not be empty; use 'pass' or check that the lines below are indented | `empty (["def f():", "    \"\"\"Doc.\"\"\"", ""] ++ callF) 2` and four more |
+| `def f(): """Doc."""` and `def f(): "Doc."`, on the line of the `:`, before `main` | body must not be empty; … | `empty (["def f(): \"\"\"Doc.\"\"\"", ""] ++ callF) 1` and one more |
+| `def f() -> Int:` and `def f() raises -> Int:`, then `"""Doc."""` | body must not be empty; … | `empty (["def f() -> Int:", "    \"\"\"Doc.\"\"\"", ""] ++ printOne) 2` and one more |
+| `"""Doc."""`, then a comment line, or with a comment on its line | body must not be empty; … | `empty (["def f():", "    \"\"\"Doc.\"\"\"", "    # c", ""] ++ callF) 2` and one more |
+| A docstring over two lines, before `main` | unterminated string, at the closing `"""` | `empty (["def f():", "    \"\"\"Doc", "    more.\"\"\"", ""] ++ callF) 3` |
+| A method's, before a field or `main`, an initializer's, and a method's on the line of the `:` | body must not be empty; … | `empty (printOne ++ ["", "struct S:", "    def f(self):", "        \"\"\"Doc.\"\"\"", "    var x: Int"]) 6` and three more |
+| A struct's single-quoted docstring, or one before another struct | body must not be empty; … | `empty (["struct S:", "    \"Doc.\""] ++ printOne) 2` and one more |
+| `struct S: """Doc."""`, then `; var x: Int` | unexpected token in expression | `syntaxAt (printOne ++ ["", "struct S: \"\"\"Doc.\"\"\"", "    ; var x: Int"]) 5` |
+
+For a docstring over two lines, the pin's first error is "unterminated
+string" at the closing `"""`, and its second "body must not be empty";
+the model gives the second at that line, as for a struct's.

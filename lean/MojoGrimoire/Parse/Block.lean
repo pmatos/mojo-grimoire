@@ -78,6 +78,30 @@ def atDocstring : P Bool := do
   | some (.str _), some .newline => pure true
   | _, _ => pure false
 
+/-- The compiler's error for a function's or a struct's body that holds
+only its docstring (#939, #980). -/
+def emptyBody : String :=
+  "body must not be empty; use 'pass' or check that the lines below are indented"
+
+/-- Reads the docstring that starts a function's or a struct's body, and
+the end of its line, when it is the whole body, and says whether it was:
+on the line of the `:` (`line`) unless a `;` starts the next line, and on
+lines of their own when the block ends after it. Such a body is "body
+must not be empty", at the docstring's last line, unless the file ends
+after it (#939, #980). -/
+def docstringOnly (line : Bool) : P Bool := do
+  unless ← atDocstring do return false
+  let whole ← match ← peek3 with
+    | some (.lineSemi _) => pure false
+    | some .dedent => pure true
+    | _ => pure line
+  unless whole do return false
+  let _ ← next
+  let rest := (← get).toks.drop 1
+  unless rest.all (fun t => t.tok == .newline || t.tok == .dedent) do fail emptyBody
+  let _ ← next
+  pure true
+
 /-- Reads the end of a simple statement: the end of its line, or a `;`
 and then the end of the line or, as it says, another simple statement on
 the same line, which must not be a compound one. A `;` that starts the
@@ -193,7 +217,9 @@ simple statements on the same line are recorded where they start. A
 function's docstring, a string literal alone at the start of its body, is
 skipped on lines of its own, and on the line of the `:` it is a statement
 of its own, which a `;` that starts the next line does not continue
-(#906). -/
+(#906). A body that holds only the docstring is "body must not be empty",
+unless the file ends after it, where it is read as `pass`, recorded at the
+docstring's line (`docstringOnly`, #980). -/
 def block (doc : Bool) (fuel : Nat) : P (List Stmt) :=
   match fuel with
   | 0 => fail "a block too deeply nested"
@@ -205,11 +231,21 @@ def block (doc : Bool) (fuel : Nat) : P (List Stmt) :=
       let _ ← next
       withBlock col do
         if doc && (← atDocstring) then
+          let l ← curLine
+          if ← docstringOnly false then
+            modify fun s => { s with lines := l :: s.lines }
+            let _ ← stmts n
+            return [.pass]
           let _ ← next
           let _ ← next
         stmts n
     else
       ownLine
+      if doc then
+        let l ← curLine
+        if ← docstringOnly true then
+          modify fun s => { s with lines := l :: s.lines }
+          return [.pass]
       markStmt
       if doc && (← atDocstring) then
         let s ← simpleStmt n
