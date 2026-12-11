@@ -5,6 +5,7 @@ import os
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from copy import deepcopy
 from pathlib import Path
 from unittest import mock
 
@@ -195,7 +196,7 @@ class CheckCiHooks(unittest.TestCase):
 
     def test_slow_manual_hooks_stay_behind_the_ci_gate(self):
         for hook in ("lean-build", "spec", "conformance", "pinned-statements"):
-            config = yaml.safe_load(yaml.safe_dump(CONFIG))
+            config = deepcopy(CONFIG)
             config["repos"][0]["hooks"][1].update(id=hook, stages=["manual"])
             self.config(config)
             manual = job(hook)
