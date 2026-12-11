@@ -2,6 +2,7 @@ import MojoGrimoire.Check.ArgOrder
 import MojoGrimoire.Check.Ownership
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Signature
+import MojoGrimoire.Check.GenericLocs
 
 /-!
 The methods that operators and calls need, and errors found from the types
@@ -107,10 +108,11 @@ def hasMethod (prog : Program) (t : Ty) (m : Name) : Bool :=
   | .str => true
 
 /-- Whether the method `m` of a value of type `t` has several overloads,
-of the methods that the model calls: a list's `pop`, and `__getitem__`
-of a list or an array, which an index calls. -/
+of the methods that the model calls: a list's `pop` and `resize`, and
+`__getitem__` of a list or an array, which an index calls. -/
 def overloaded (t : Ty) (m : Name) : Bool :=
-  t matches .list _ && m == "pop" || t matches .list _ | .array .. && m == "__getitem__"
+  t matches .list _ && (m == "pop" || m == "resize") ||
+    t matches .list _ | .array .. && m == "__getitem__"
 
 /-- Whether the expression `e` is an integer literal, or is made only of
 them, negation and arithmetic (`constInt`): its type is `IntLiteral`,
@@ -320,7 +322,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
   let recv ← match consumed with
     | some q => do pure [← passedPlace prog .mutable q]
     | none => if passedByValue prog self then pure [] else do pure [← passedPlace prog self.conv p]
-  let locs := recv ++ (← locationArgs prog sig.params args)
+  let locs := recv ++ (← methodLocs prog t m sig.params args)
   let (k, ks) ← callOrder typing (arityMisfit fit m sig.params.length args.length) locs do
     if consumed.isNone then
       deferMatch (misfitRest typing (check fit)) (passPlace prog fit m self.conv t p)

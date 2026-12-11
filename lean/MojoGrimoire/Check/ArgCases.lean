@@ -64,7 +64,7 @@ theorem checkArg_operand (prog : Program) (fit : Fit) (callee : Name) (prm : Par
 places, when its parameter takes it by value or it is located nowhere,
 and passed `mut` it is then rejected. An operand located somewhere and
 passed by reference is checked where it is located, and passed `mut` it
-must be a place that may change. -/
+must be a place that may change, before its type is matched. -/
 theorem passExprArg_eq (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : Expr)
     (check : Bool → CheckM Ty) (mutableTransfer : CheckM Unit) :
     passExprArg prog fit callee prm e check mutableTransfer = (do
@@ -74,9 +74,10 @@ theorem passExprArg_eq (prog : Program) (fit : Fit) (callee : Name) (prm : Param
         throw (CheckError.invalidConvention callee)
       match ← if passedByValue prog prm then pure none else locOf prog e with
       | some (os, mq) =>
-        expectArg fit prm.ty (← check true)
+        let t ← check true
         if prm.conv == .mutable && !mq then
           throw (fit.misfit (CheckError.immutablePlace (os.headD (.var callee))))
+        expectArg fit prm.ty t
         pure (os, ← mark)
       | none =>
         if prm.conv == .mutable then
@@ -98,8 +99,9 @@ theorem passPlace_owned (prog : Program) (fit : Fit) (callee : Name) (t : Ty) (p
 
 theorem passPlace_mutable (prog : Program) (fit : Fit) (callee : Name) (t : Ty) (p : Place) :
     passPlace prog fit callee .mutable t p = (do
-      expectArg fit t (← readPlace prog p)
-      requireMutable p fit) := by
+      let u ← readPlace prog p
+      requireMutable p fit
+      expectArg fit t u) := by
   first | (rw [passPlace]; done) | (rw [passPlace]; rfl) | (unfold passPlace; rfl) | (rw [passPlace] <;> (intros; contradiction))
 
 /-- A place through the element of an `Int` passed `mut` or `ref` is read

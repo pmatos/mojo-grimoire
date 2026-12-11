@@ -54,7 +54,7 @@ theorem notPlaceMut {prog : Program} {P : List (Name × Ty)} {s : Check.State} {
     apply CheckReads.bind located
     rintro _ (rfl | rfl)
     · exact CheckReads.afterAny fun _ _ => CheckReads.fail _
-    · exact CheckReads.afterAny fun _ _ => CheckReads.afterAny fun _ _ => by
+    · exact CheckReads.afterAny fun _ _ => by
         simp only [Bool.not_false, Bool.and_true, ite_true]
         exact CheckReads.bind (CheckReads.fail (post := fun _ => False) _) fun _ f => f.elim
 
@@ -153,8 +153,6 @@ theorem fieldArgument {prog : Program} {L R : List Name} {P : List (Name × Ty)}
   · simp only [c, Check.passPlace_mutable, bind_assoc]
     apply CheckReads.bind (fieldTyped (Strict s) locals h true)
     intro t _
-    apply CheckReads.bind (expectSame fit prm.ty t)
-    intro _ _
     exact CheckReads.bind (fieldNotMutable locals h fit) fun _ f => f.elim
 
 /-- Requiring that a variable may change reads the state, and succeeds
@@ -224,10 +222,10 @@ theorem scalarArgument {prog : Program} {L R : List Name} {P : List (Name × Ty)
         rw [scalarCheckVariableRead] at read
         apply CheckReads.bind read
         intro t typed
-        apply CheckReads.bind (expectSame fit prm.ty t)
-        rintro _ rfl
         apply CheckReads.bind (requireMutableVar x fit s)
         intro _ change
+        apply CheckReads.bind (expectSame fit prm.ty t)
+        rintro _ rfl
         apply CheckReads.bind (markReads s)
         intro k _
         exact CheckReads.pure _ ⟨typed, rfl, fun _ => ⟨x, rfl⟩, fun _ y eq => by cases eq; exact change⟩

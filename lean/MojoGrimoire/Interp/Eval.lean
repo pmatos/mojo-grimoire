@@ -313,12 +313,9 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
         pure res
       else
       match ← readRef r (elements := false) with
-      | .list _ => do
-        let vs ← listArgs (placeRef prog n env) (evalExpr prog n env) m args
-        dropAll prog n env pre
-        let res ← listMethodRun (destroy prog n) r m vs
-        fin 0 [] (pure res.owned) []
-        pure res
+      | .list _ =>
+        listCall (placeRef prog n env) (evalExpr prog n env) (evalResult prog n env) (destroy prog n)
+          (dropAll prog n env pre) (fin 0 [] · []) n r m args
       | .struct s _ => do
         let some fd := (findStruct prog s).bind (findMethod · m) | stuck s!"unknown method {m}"
         let some self := fd.params.head? | stuck "a method with no self"

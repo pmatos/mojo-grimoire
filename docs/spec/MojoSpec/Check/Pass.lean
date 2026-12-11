@@ -140,7 +140,9 @@ ends with no parameter, no argument or no mark left.
 :::readable MojoGrimoire.Check.passPlace
 *Rule: passing a place.* A place passed to a `read` or `ref` parameter
 must be initialized and of the parameter's type; one passed `mut` must
-also be a place the function may change; one passed `var` or `deinit`
+also be a place the function may change, before its type is matched:
+a `read` parameter `b: Bool` passed to `mut a: Int` is `immutablePlace`;
+one passed `var` or `deinit`
 is copied implicitly. No argument may be passed `out`. A misfit is
 reported as the call's fit says.
 :::
@@ -217,7 +219,7 @@ MojoGrimoire.Check.recheckIntElemArgs_place 18217619883267225992
 
 MojoGrimoire.Check.recheckIntElemArgs_other 4193861416772239125
 
-MojoGrimoire.Check.passPlace 13810852093986350365
+MojoGrimoire.Check.passPlace 4455892833916914053
 
 MojoGrimoire.Check.typeFirst 5759645852835614018
 

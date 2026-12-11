@@ -12,8 +12,8 @@ open MojoSpecSite
 
 Append takes an element of the list and returns `None`. Pop takes no argument or an `Int` index and gives one element.
 
-:::readable MojoGrimoire.Soundness.methodCall_listReads MojoGrimoire.Soundness.checkedListRootMethod MojoGrimoire.Soundness.checkedListMethodLocal
-A valid method receiver of a list method that is no operator method is a named scalar list. On a live path it is initialized. The receiver, a list variable that is no reference, may change, and the typed operands preserve its binding.
+:::readable MojoGrimoire.Soundness.fillLocReads MojoGrimoire.Soundness.genericLocsReads MojoGrimoire.Soundness.methodCall_listReads MojoGrimoire.Soundness.checkedListRootMethod MojoGrimoire.Soundness.checkedListMethodLocal
+The location that an operand passes to a generic parameter only reads the frame. A valid method receiver of a list method that is no operator method is a named scalar list. On a live path it is initialized. The receiver, a list variable that is no reference, may change, and the typed operands preserve its binding.
 :::
 
 :::readable MojoGrimoire.Soundness.checkedAppend MojoGrimoire.Soundness.checkedPopLast MojoGrimoire.Soundness.checkedPopIndex MojoGrimoire.Soundness.checkedOpListPop MojoGrimoire.Soundness.checkedOpListMutation
@@ -21,6 +21,10 @@ The append and pop forms require their corresponding signatures and operands. An
 :::
 
 ```pins
+MojoGrimoire.Soundness.fillLocReads 2343251599131019039
+
+MojoGrimoire.Soundness.genericLocsReads 3946769706940241178
+
 MojoGrimoire.Soundness.methodCall_listReads 146095249091723940
 
 MojoGrimoire.Soundness.checkedListRootMethod 7698698788036018090

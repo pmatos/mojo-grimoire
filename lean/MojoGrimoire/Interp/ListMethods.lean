@@ -16,14 +16,41 @@ element (`binary`). -/
 def elementsEqual (a b : Value) : EvalM Bool := do
   asBool (← binary .eq a b)
 
-/-- The values of the arguments `args` of the list method `m`. The element
-that `count` and `__contains__` take `read` is read as a comparison method
-reads its argument, so a transfer $`p\hat{}` borrows $`p`
-(`readMethodArg`); the other arguments are evaluated. -/
-def listArgs (locate : Place → EvalM Ref) (eval : Expr → EvalM Value) (m : Name)
-    (args : List Expr) : EvalM (List Value) :=
-  if m == "count" || m == "__contains__" then args.mapM (readMethodArg locate eval)
-  else args.mapM eval
+/-- The element that `resize` takes `read`, and the value it leaves to
+destroy once the call is done: a struct or a list that the argument makes,
+as Mojo destroys a temporary passed to a `read` parameter (#910). A
+transfer $`p\hat{}` borrows $`p`, and a place or a returned reference is
+read in place. -/
+def resizeArg (locate : Place → EvalM Ref) (eval : Expr → EvalM Value)
+    (result : Expr → EvalM Result) : Expr → EvalM (Value × Option Value)
+  | .transfer p => do pure (← readRef (← locate p), none)
+  | e@(.place _) => do pure (← eval e, none)
+  | e => do
+    match ← result e with
+    | .ref r => pure (← readRef r, none)
+    | .value v => pure (v, if v matches .struct .. | .list _ then some v else none)
+
+/-- The values of the arguments `args` of the list method `m`, and the
+temporaries among them to destroy once it is done (`resizeArg`). The
+element that `count` and `__contains__` take `read` is read as a
+comparison method reads its argument, so a transfer $`p\hat{}` borrows
+$`p` (`readMethodArg`); the other arguments are evaluated. -/
+def listArgs (locate : Place → EvalM Ref) (eval : Expr → EvalM Value)
+    (result : Expr → EvalM Result) (m : Name) (args : List Expr) :
+    EvalM (List Value × List Value) :=
+  if m == "resize" then do
+    let rs ← args.mapM (resizeArg locate eval result)
+    pure (rs.map (·.1), rs.filterMap (·.2))
+  else if m == "count" || m == "__contains__" then
+    (·, []) <$> args.mapM (readMethodArg locate eval)
+  else (·, []) <$> args.mapM eval
+
+/-- The length `n` that `shrink` or `resize` gives a list of `len`
+elements: a negative one fails at run time, as a checked build fails
+(#910), and so does one beyond `len` when `grow` does not hold, as
+`shrink` aborts. -/
+def newLength (len : Nat) (n : Int) (grow : Bool) : EvalM Nat :=
+  if 0 ≤ n && (grow || n ≤ len) then pure n.toNat else fail .indexOutOfBounds
 
 /-- Calls the method `m` of the list at `r` with the values `vs` of its
 arguments, and destroys with `drop` the elements that it takes out of the
@@ -33,8 +60,18 @@ included; `clear` empties the list, then destroys its elements in order;
 `reverse` reverses their order; `__len__` gives the length, `__bool__`
 whether the list holds an element, `count` how many of its elements equal
 its argument, and `__contains__` whether one does, comparing them in
-order. The other methods are `listMethodOn`'s. -/
-def listMethodRun (drop : Value → EvalM Unit) (r : Ref) (m : Name) (vs : List Value) :
+order. `swap_elements` swaps the elements at its two indices; `shrink`
+keeps the first elements and destroys the others, first first; `resize`
+does so too, or appends copies of its element up to the new length;
+`unsafe_get` gives the element at its index, and `unsafe_set` puts its
+element there and destroys the one it replaces. The fuel left at the call,
+`fuel`, bounds the elements that `resize` appends, as it bounds the length
+of a range (`rangeOf`). The compiler's default
+build checks none of these indices and lengths but `shrink`'s beyond the
+length, so out of range they are undefined there; here, as in a checked
+build (`-D ASSERT=all`), they fail at run time (#910). The other methods
+are `listMethodOn`'s. -/
+def listMethodRun (drop : Value → EvalM Unit) (fuel : Nat) (r : Ref) (m : Name) (vs : List Value) :
     EvalM Result := do
   let elements : EvalM (List Value) := do
     let .list es ← readRef r (elements := false) | stuck s!"{m} on a value that is not a list"
@@ -62,6 +99,53 @@ def listMethodRun (drop : Value → EvalM Unit) (r : Ref) (m : Name) (vs : List 
   | "__contains__", [v] => do
     let w := v.narrow
     pure (.value (.bool (← (← elements).anyM fun e => do elementsEqual (← readValue e) w)))
+  | "swap_elements", [a, b] => do
+    let es ← elements
+    let i ← position es.length (← asInt a)
+    let j ← position es.length (← asInt b)
+    let (some x, some y) := (es[i]?, es[j]?) | stuck "swap_elements out of range"
+    writeRef r (.list ((es.set i y).set j x))
+    pure (.value .none)
+  | "shrink", [k] => do
+    let es ← elements
+    let n ← newLength es.length (← asInt k) false
+    writeRef r (.list (es.take n))
+    for e in es.drop n do drop e
+    pure (.value .none)
+  | "resize", [k, v] => do
+    let es ← elements
+    let n ← newLength es.length (← asInt k) true
+    if fuel < n - es.length then fail .outOfFuel
+    writeRef r (.list (es.take n ++ List.replicate (n - es.length) v.narrow))
+    for e in es.drop n do drop e
+    pure (.value .none)
+  | "unsafe_get", [k] => do
+    let es ← elements
+    let some e := es[← position es.length (← asInt k)]? | stuck "unsafe_get out of range"
+    pure (.value (← readValue e))
+  | "unsafe_set", [k, v] => do
+    let es ← elements
+    let i ← position es.length (← asInt k)
+    let some old := es[i]? | stuck "unsafe_set out of range"
+    writeRef r (.list (es.set i v.narrow))
+    drop old
+    pure (.value .none)
   | m, vs => listMethodOn r m vs
+
+/-- Runs the call of the method `m` of the list at `r` with the arguments
+`args`: reads them (`listArgs`), runs `before`, which drops the places
+that the call ends, calls the method (`listMethodRun`) with the fuel
+`fuel`, gives its result to `finish`, which releases what the call made,
+and destroys with `drop` the temporaries that the arguments made, last. -/
+def listCall (locate : Place → EvalM Ref) (eval : Expr → EvalM Value)
+    (result : Expr → EvalM Result) (drop : Value → EvalM Unit) (before : EvalM Unit)
+    (finish : EvalM Value → EvalM Unit) (fuel : Nat) (r : Ref) (m : Name) (args : List Expr) :
+    EvalM Result := do
+  let (vs, ts) ← listArgs locate eval result m args
+  before
+  let res ← listMethodRun drop fuel r m vs
+  finish (pure res.owned)
+  ts.forM drop
+  pure res
 
 end MojoGrimoire.Interp

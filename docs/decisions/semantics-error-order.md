@@ -217,9 +217,13 @@ part 9, #89), probed on the pin (`order/call_*`):
 3. The number of arguments.
 4. Each argument's type and mutability, left to right, the receiver of a
    method first: a value of the wrong type, a receiver or a place passed
-   `mut` that may not change.
+   `mut` that may not change. It is that error even when its type does
+   not fit (#884); a mutable one of the wrong type, and the
+   element of an `Int`, are the type's misfit (#222).
 5. The implicit copies of the arguments, and of the value that a call
-   returns a reference to.
+   returns a reference to. A literal passed to a `Bool` whose elements
+   initialize one, `f([1, 2])`, is `noMatchingInit`, in this tier too
+   (#883).
 6. The exclusivity of the arguments passed by reference.
 
 The checker checks a call's arguments in one pass, and puts its errors in
@@ -229,9 +233,10 @@ argument's own expression is checked once, as the checker reaches it, and
 an error inside it comes at once. The argument's match with its parameter,
 its type, mutability and copy, waits when it fails in the type phase
 (`deferMatch`): the own expressions of the arguments after it are typed
-first, an implicit copy is matched again without copies, and when it is
-still a copy, the arguments after it are matched without copies, so that a
-later misfit comes first (`misfitRest`). An error of a later phase comes
+first, an error of the tier of copies (`copyTier`) is matched again
+without copies, and when it still is, the arguments after it are matched
+without copies, so that a later misfit comes first
+(`misfitRest`). An error of a later phase comes
 at once. A call that returns a reference, passed as a value, is checked by
 reference once, and the copy of its result is part of its match
 (`copiesRef`). So a failing argument is checked once at each level, and a
