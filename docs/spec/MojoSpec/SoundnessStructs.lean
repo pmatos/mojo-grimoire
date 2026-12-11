@@ -14,6 +14,7 @@ import MojoSpec.Soundness.StructArgument
 import MojoSpec.Soundness.StructCallCheck
 import MojoSpec.Soundness.InitializerValue
 import MojoSpec.Soundness.ReceiverPath
+import MojoSpec.Soundness.InitializerCall
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -22,7 +23,7 @@ open MojoSpecSite
 The sections of soundness on structs: the `Struct*` modules under
 `MojoGrimoire.Soundness`, but the fragments, the soundness theorems and the
 `*Elab` modules, and the modules on the receiver of an initializer
-(`InitializerValue`, `ReceiverPath`).
+(`InitializerValue`, `ReceiverPath`, `InitializerCall`).
 A new section goes in reading order (`docs/decisions/spec.md#every-module-from-the-first`).
 -/
 
@@ -55,3 +56,5 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 {includeReadable "." MojoGrimoire.Soundness.InitializerValue "The receiver of an initializer" MojoSpec.Soundness.InitializerValue (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ReceiverPath "The receiver of an initializer and its uninitialized parts" MojoSpec.Soundness.ReceiverPath (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.InitializerCall "Construction by an explicit initializer" MojoSpec.Soundness.InitializerCall (level := 1)}
