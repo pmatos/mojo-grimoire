@@ -1,5 +1,5 @@
-# Runs every pre-commit hook on every tracked file, the same checks as the
-# local hooks, in one job per suite, so that each suite is its own check
+# Runs the static and Lean suite hooks on every tracked file, in one job
+# per suite, so that each suite is its own check
 # (ADR-2026-11-15-1903). Each step runs one hook by id with --verbose, so the
 # log shows what it ran, and its counts go to the job summary. The ci-hooks
 # hook checks that each hook runs in exactly one job. The job pre-commit is
@@ -190,17 +190,17 @@ jobs:
           restore-keys: ${{ env.KEY }}
           lookup-only: ${{ github.event_name != 'pull_request' }}
       - if: ${{ !cancelled() }}
-        run: uvx pre-commit@4.6.2 run lean-build --all-files --verbose --show-diff-on-failure
+        run: uvx pre-commit@4.6.2 run lean-build --all-files --hook-stage manual --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
-        run: uvx pre-commit@4.6.2 run conformance --all-files --verbose --show-diff-on-failure
+        run: uvx pre-commit@4.6.2 run conformance --all-files --hook-stage manual --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
         env:
           PINNED_BASE: HEAD^1
-        run: uvx pre-commit@4.6.2 run pinned-statements --all-files --verbose --show-diff-on-failure
+        run: uvx pre-commit@4.6.2 run pinned-statements --all-files --hook-stage manual --verbose --show-diff-on-failure
       # Only in the merge queue: it takes about ten minutes.
       - id: spec
         if: ${{ !cancelled() && env.FULL_SUITE == 'true' }}
-        run: uvx pre-commit@4.6.2 run spec --all-files --verbose --show-diff-on-failure
+        run: uvx pre-commit@4.6.2 run spec --all-files --hook-stage manual --verbose --show-diff-on-failure
       # Saved once per key, by the first run that built Verso, when every
       # hook passed. Only a run that rendered the spec has Verso's build. A
       # queue run saves for its own branch alone; pages.yml saves for main,

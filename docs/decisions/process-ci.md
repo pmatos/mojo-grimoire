@@ -31,7 +31,8 @@ PR's body as the `PR body` check, which no rule requires: the human reads it
 before queueing a PR that changes a pinned statement
 ([lean-model-trust.md](lean-model-trust.md#widening-a-fragment)). The
 `ci-hooks` hook fails when a hook runs in no step or in two, or when the gate
-does not need every job.
+does not need every job. The four slow suite hooks must run on all files in
+`ci.yml` even though their local stage is `manual`.
 
 Rejected: requiring each job's check in the ruleset, so that every new job
 would need a ruleset change.
@@ -78,10 +79,15 @@ Claude's `SessionStart` hook runs it, and its `PreToolUse` gate blocks edits
 and shell commands until the hooks are installed. Nobody bypasses a check: no
 `--no-verify`, no `SKIP=`, no overridden `core.hooksPath`.
 
-Before a push, run the smoke test,
-`pre-commit run --all-files --hook-stage pre-push`. It runs the fast hooks on
-every file. `lean-build` is slow and sets `stages: [pre-commit]`, so the smoke
-test skips it; it runs on a commit that touches `lean/`, and in CI.
+Commits run the fast hooks. Before a push, run the smoke test,
+`pre-commit run --all-files --hook-stage pre-push`, which runs the fast hooks
+on every file.
+
+The human moved `lean-build`, `spec`, `conformance` and `pinned-statements`
+to the manual stage on 2026-12-11 (#1045). CI runs them as described above.
+For local feedback, run one by id with
+`pre-commit run ID --all-files --hook-stage manual`. Automatic feedback
+from these hooks arrives after a push, when their CI steps run.
 
 ## The Python test runner
 

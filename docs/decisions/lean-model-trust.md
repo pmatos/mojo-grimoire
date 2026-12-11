@@ -39,10 +39,10 @@ generates, 321 `f._unsafe_rec` and 78 `ctorIdx` pairs.
 
 ## `sorry` on every branch
 
-No branch may hold a `sorry` or `admit`, WIP branches included. The
-`lean-build` hook builds with `--wfail` on every commit that touches
-`lean/`, so a `sorry` cannot be committed, and an unfinished proof
-obligation is tracked in its issue instead.
+No branch may hold a `sorry` or `admit`, WIP branches included. Track an
+unfinished proof obligation in its issue. The `lean-build` hook builds with
+`--wfail` in CI and when run locally on the manual hook stage
+([local hooks](process-ci.md#hooks-locally)).
 
 Rejected: allowing `sorry` on draft branches whose CI is red. That is the
 route by which a leftover `sorry` reaches a PR.

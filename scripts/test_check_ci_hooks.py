@@ -193,6 +193,35 @@ class CheckCiHooks(unittest.TestCase):
             ],
         )
 
+    def test_slow_manual_hooks_stay_behind_the_ci_gate(self):
+        for hook in ("lean-build", "spec", "conformance", "pinned-statements"):
+            config = yaml.safe_load(yaml.safe_dump(CONFIG))
+            config["repos"][0]["hooks"][1].update(id=hook, stages=["manual"])
+            self.config(config)
+            manual = job(hook)
+            manual["steps"][1]["run"] += " --hook-stage manual"
+            with self.subTest(hook=hook):
+                self.workflow("other.yml", {"jobs": {"x": manual}})
+                self.assertEqual(
+                    self.found(ci(a=job("lint"), **{"pre-commit": gate("a")})),
+                    [
+                        (
+                            f"the hook {hook} runs in .github/workflows/other.yml, job x,"
+                            " not in a job of ci.yml that the gate needs"
+                        )
+                    ],
+                )
+                self.workflow("other.yml", {})
+                good = ci(a=job("lint"), b=manual, **{"pre-commit": gate("a", "b")})
+                self.assertEqual(self.found(good), [])
+                manual["steps"][1]["run"] = f"pre-commit run {hook} --hook-stage manual"
+                self.assertEqual(
+                    self.found(good),
+                    [
+                        f".github/workflows/ci.yml, job b runs {hook} without --all-files"
+                    ],
+                )
+
     def test_skip_anywhere_fails(self):
         base = ci(a=job("lint", "tests"), **{"pre-commit": gate("a")})
         for where in ("workflow", "job", "step"):

@@ -239,9 +239,8 @@ toolchain bump moves Verso's `rev` to the matching tag in the same PR.
 `docs/spec/` builds without `--wfail`: Verso's warnings are not ours. Our
 code in `lean/` still fails on any warning through `lean-build`.
 
-The `spec` pre-commit hook runs the script when a file under `lean/` or
-`docs/spec/` changes, and CI runs it in the `lean` job after
-`lean-build`, in the merge queue only
+The manual `spec` hook runs the script. CI runs it in the `lean` job
+after `lean-build`, in the merge queue only
 ([process-ci.md](process-ci.md#pull-requests-and-the-queue)). CI caches
 `docs/spec/.lake/packages` with the toolchain, keyed by
 `lean/lean-toolchain` and `docs/spec/lake-manifest.json`; Verso's build

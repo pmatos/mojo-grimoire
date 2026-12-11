@@ -6,12 +6,12 @@ Every check is a hook of .pre-commit-config.yaml, and the workflows of
 `run`. It fails when:
 
 - a hook is run by no step, or by more than one;
-- a hook of the `pre-commit` stage runs outside ci.yml, whose jobs the
-  gate needs: a workflow that runs only on main, for one;
+- a hook of the `pre-commit` stage or one of the slow suite hooks runs
+  outside ci.yml, whose jobs the gate needs;
 - a step runs a hook that the config does not have, or runs pre-commit
   without an id right after `run`;
-- a hook of the `pre-commit` stage runs without `--all-files`, or a hook
-  of other stages runs without `--hook-stage` and one of them;
+- a hook behind the gate runs without `--all-files`, or a hook that
+  excludes the `pre-commit` stage runs without its own `--hook-stage`;
 - a workflow, job or step sets SKIP, or a step's command does;
 - ci.yml's job `pre-commit`, the required status check, is missing, is
   named otherwise, does not need every other job of ci.yml but
@@ -40,6 +40,7 @@ QUEUE_GATE, QUEUE_GATE_NAME = "full-suite", "Full suite"
 QUEUE_IF = "always() && startsWith(github.head_ref, 'mergify/merge-queue/')"
 WORKFLOWS = Path(".github/workflows")
 CI = WORKFLOWS / "ci.yml"
+SLOW_SUITE_HOOKS = {"lean-build", "spec", "conformance", "pinned-statements"}
 
 
 def hook_stages(config: dict) -> dict[str, list[str]]:
@@ -50,6 +51,10 @@ def hook_stages(config: dict) -> dict[str, list[str]]:
         for repo in config.get("repos", [])
         for hook in repo.get("hooks", [])
     }
+
+
+def gated_hook(hook: str, stages: list[str]) -> bool:
+    return not stages or "pre-commit" in stages or hook in SLOW_SUITE_HOOKS
 
 
 def commands(script: str) -> list[list[str]]:
@@ -98,10 +103,9 @@ def workflow_problems(name: str, workflow: dict, stages: dict, runs: dict) -> li
                     continue
                 runs.setdefault(hook, []).append(where)
                 hook_stages = stages[hook]
-                if not hook_stages or "pre-commit" in hook_stages:
-                    if "--all-files" not in words:
-                        found.append(f"{where} runs {hook} without --all-files")
-                else:
+                if gated_hook(hook, hook_stages) and "--all-files" not in words:
+                    found.append(f"{where} runs {hook} without --all-files")
+                if hook_stages and "pre-commit" not in hook_stages:
                     pairs = pairwise(words)
                     stage = next((b for a, b in pairs if a == "--hook-stage"), None)
                     if stage not in hook_stages:
@@ -167,12 +171,11 @@ def problems(repo: Path) -> tuple[list[str], dict[str, list[str]]]:
         found.append(f"{CI} is missing")
     for hook, its_stages in stages.items():
         where = runs.get(hook, [])
-        gated = not its_stages or "pre-commit" in its_stages
         if not where:
             found.append(f"no CI job runs the hook {hook}")
         elif len(where) > 1:
             found.append(f"the hook {hook} runs more than once: in {'; '.join(where)}")
-        elif gated and not where[0].startswith(f"{CI}, "):
+        elif gated_hook(hook, its_stages) and not where[0].startswith(f"{CI}, "):
             found.append(
                 f"the hook {hook} runs in {where[0]}, not in a job of ci.yml"
                 " that the gate needs"

@@ -157,8 +157,12 @@ commands until it succeeds. Start agents in another worktree with
   `core.hooksPath`. If hooks cannot install or run, report why and do not
   commit until the environment is fixed.
 - Before pushing, run the smoke test,
-  `pre-commit run --all-files --hook-stage pre-push`. The slow `lean-build`
-  hook is skipped there; it runs on a commit that touches `lean/`, and in CI.
+  `pre-commit run --all-files --hook-stage pre-push`. Commits and the smoke
+  test run the fast hooks. CI runs `lean-build`, `conformance` and
+  `pinned-statements` on PRs and in the merge queue, and runs `spec` in the
+  queue. Run a slow hook locally when needed with
+  `pre-commit run ID --all-files --hook-stage manual`. See
+  [local hooks](docs/decisions/process-ci.md#hooks-locally).
 - Every check lives in `.pre-commit-config.yaml`. Add new checks there, not in
   a workflow, and give each new hook a step in one job of
   `.github/workflows/ci.yml`: the `ci-hooks` hook fails until it has one
