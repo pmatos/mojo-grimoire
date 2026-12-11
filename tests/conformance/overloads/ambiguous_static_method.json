@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "ambiguousCall",
+  "diagnostic": "ambiguous call to 'm'"
+}

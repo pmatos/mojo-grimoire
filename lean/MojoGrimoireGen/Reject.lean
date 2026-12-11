@@ -17,7 +17,9 @@ fits. Every class of the file is reached:
   of `main`;
 - `arityMismatch`, `immutablePlace` and `argumentExclusivity` by a call of
   one of the program's functions, with an argument left out, a literal
-  passed for its `mut h`, or `h` passed for its `ref` parameter too;
+  passed for its `mut h`, or `h` passed for its `ref` parameter too, and
+  `ambiguousCall` by two functions of their own, one of a `List[Int]` and
+  one of an `Array[Int, 2]`, called with `[1, 2]`, which fits both;
 - `missingReturn`, `escapingReference` and `transferFromBorrowed` by a
   change of the body of a function that returns a value, returns a
   reference, or takes a `read` struct or list, and `invalidReturn` by a `return` of the `out` result by
@@ -152,7 +154,11 @@ def calls : List (String × (Program → Program)) := [
     | some fd => atEnd p (callOf p fd fun args => .place acc :: args.drop 1)
     | none =>
       atEnd (addFun p ⟨"mf", [⟨.mutable, "a", .int⟩, ⟨.mutable, "b", .int⟩], .noneType, [.pass], none⟩)
-        [.expr (.call "mf" [.place acc, .place acc])])]
+        [.expr (.call "mf" [.place acc, .place acc])]),
+  ("ambiguousCall", fun p =>
+    let mf (t : Ty) (k : Int) : FunDecl := ⟨"mf", [⟨.read, "a", t⟩], .int, [.ret (some (.int k))], none⟩
+    atEnd (addFun (addFun p (mf (.list .int) 1)) (mf (.array .int 2) 2))
+      [.print [.call "mf" [.list .unknown [.int 1, .int 2]]]])]
 
 /-- `fd` without the `return` that ends it. -/
 def dropReturn (fd : FunDecl) : FunDecl :=

@@ -245,6 +245,15 @@ still doubles at each level. A call of a method on a place that holds an
 index, whose reference is copied, is checked again by reference, so a
 chain such as `l[0].pick(l[0].pick(…p))` still doubles at each level.
 
+A call of a program's own overloaded name that no declaration fits, or
+that two fit equally well, fails after every argument's own expression
+is typed, in the place of step 3: `noMatchingInit` or `noMatchingMethod`
+(#417), and `ambiguousCall` (#761). So `f(g(1, 2))` is `g`'s
+`arityMismatch`, and `f(a + 1) + nope` and `[f(a + 1), nope]` are
+`ambiguousCall`, as on the pin (`overloads/ambiguous_*`). An ambiguous
+call bound by `ref r = f(…)` or returned as a reference is `ambiguousCall`
+too, not `notAReference` (`overloads/ambiguous_ref_*`).
+
 ## The order inside a place
 
 The order in which a place is typed, from its variable outward, and the

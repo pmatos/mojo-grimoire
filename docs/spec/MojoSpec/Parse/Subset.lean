@@ -36,8 +36,7 @@ Six constructs are outside the subset today:
   call of it or the target of an assignment, which is an immutable place;
 - the overloads of a name that the subset does not resolve: of `print`,
   `len` or `range`, of a method that the language calls by an operator, a
-  subscript, a test, a call of a value, a construction or a copy, and of a
-  name that a call names ambiguously;
+  subscript, a test, a call of a value, a construction or a copy;
 - a `List[…]` or an `Array[…]` whose name a struct of the program takes,
   since the struct takes no type arguments.
 
@@ -51,8 +50,7 @@ names in scope: a variable, a parameter, a struct or a function named
 `print` makes a `print` call a call of it, whose string arguments are
 outside the subset, and one named `range` hides the standard library's
 `range`. A destructor's body has `self` alone in scope. Telling
-needs no types, but for an overload that a call names ambiguously, so it
-applies to the program as written, before inference, which rewrites `p += e` and a `print` statement that is a call
+needs no types, so it applies to the program as written, before inference, which rewrites `p += e` and a `print` statement that is a call
 into other forms. Docstrings are no string literals of the program.
 
 The program is outside the subset wherever the construct stands, whatever
@@ -119,8 +117,7 @@ statement is outside the subset wherever it stands.
 :::readable MojoGrimoire.Parse.overloadOutside
 *Definition: overloads outside the subset.* The declarations of a name
 that are overloads (`overloads`) are outside the subset when the subset
-does not resolve their calls (`resolvedName`), or when a call of the program,
-once inferred, names them ambiguously (`ambiguousOverloads`). The first
+does not resolve their calls (`resolvedName`). The first
 such overload is the declaration, in the order of the file, that repeats
 the name, reported at the line of its `def`; each name is decided once, at
 its first repeat.
@@ -165,11 +162,11 @@ MojoGrimoire.Parse.Stmt.outside 13001054997274933793
 
 MojoGrimoire.Parse.Stmt.blockOutside 6612200030747391726
 
-MojoGrimoire.Parse.overloadOutside 6462986082105496250
+MojoGrimoire.Parse.overloadOutside 16102013986665522191
 
 MojoGrimoire.Parse.FunDecl.outside 84632644658999873
 
 MojoGrimoire.Parse.outsideSubset 9870871517366746047
 
-MojoGrimoire.Parse.parseSubset 11735318370554053964
+MojoGrimoire.Parse.parseSubset 12806766763340911691
 ```
