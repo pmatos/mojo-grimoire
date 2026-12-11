@@ -58,7 +58,7 @@ keywords `and`, `as`, `assert`, `break`, `case`, `class`,
 `global`, `if`, `import`, `in`, `is`, `match`, `nonlocal`, `or`, `pass`,
 `raise`, `return`, `struct`, `trait`, `try`, `while`, `with`, `yield`,
 `__extension`, `__mlir_region`, `__match` and `__enum`. The end of a
-logical line and a change of indentation start
+logical line, a change of indentation and a `;` that starts a line start
 no expression.
 :::
 
@@ -108,11 +108,11 @@ MojoGrimoire.Parse.addOps 2473460508631056529
 
 MojoGrimoire.Parse.mulOps 3133180319673337101
 
-MojoGrimoire.Parse.acceptOp 16661728788479705771
+MojoGrimoire.Parse.acceptOp 6644768702880201118
 
 MojoGrimoire.Parse.nonOperandKeywords 7321819735596380591
 
-MojoGrimoire.Parse.startsOperand 15973342297058639426
+MojoGrimoire.Parse.startsOperand 16727404103149162555
 
 MojoGrimoire.Parse.expr 8344607956152728764
 
@@ -136,9 +136,9 @@ MojoGrimoire.Parse.unaryExpr 5992742018282772956
 
 MojoGrimoire.Parse.chain 9622568664248983754
 
-MojoGrimoire.Parse.trailers 10429985576702424771
+MojoGrimoire.Parse.trailers 675227778697260554
 
-MojoGrimoire.Parse.primary 714393214830022459
+MojoGrimoire.Parse.primary 8697381614284143483
 
 MojoGrimoire.Parse.exprList 8653207499783105768
 ```
