@@ -1,8 +1,8 @@
 default_install_hook_types: [pre-commit, commit-msg]
 # A hook runs on commit, on the commit message as before, and in the smoke
-# run before a push: `pre-commit run --all-files --hook-stage pre-push`. A
-# slow hook, one that builds Lean, sets `stages: [pre-commit]`: CI runs it on
-# every file (ADR-2026-11-15-1903).
+# run before a push: `pre-commit run --all-files --hook-stage pre-push`.
+# The slow suite hooks use the manual stage. CI runs them on every file
+# with `--hook-stage manual` (ADR-2026-11-15-1903).
 default_stages: [pre-commit, commit-msg, pre-push]
 minimum_pre_commit_version: 4.4.0
 
@@ -73,7 +73,7 @@ repos:
         name: Build the Lean model, run its tests and check its axioms
         entry: scripts/build-lean.sh
         language: unsupported_script
-        stages: [pre-commit]
+        stages: [manual]
         pass_filenames: false
         files: ^(lean/|scripts/(build-lean\.sh|suite_summary\.py)$|tests/.+\.mojo$)
       # Renders the spec, which checks every readable block against its Lean,
@@ -83,7 +83,7 @@ repos:
         name: Render the spec and check it against the Lean
         entry: scripts/build-spec.sh
         language: unsupported_script
-        stages: [pre-commit]
+        stages: [manual]
         pass_filenames: false
         files: ^(lean/|docs/spec/|scripts/build-spec\.sh$)
       # Runs the model's executable on the conformance suite and compares
@@ -94,7 +94,7 @@ repos:
         name: The model agrees with the compiler on the conformance suite
         entry: scripts/conformance.py check
         language: unsupported_script
-        stages: [pre-commit]
+        stages: [manual]
         pass_filenames: false
         files: ^(lean/|tests/conformance/|docs/conformance/decision-log\.md$|scripts/(conformance(_compiler)?\.py|build-lean\.sh)$)
       # Fails a change whose pinned statements differ from what the base's
@@ -104,7 +104,7 @@ repos:
         name: Pinned statements match the manifest of the base
         entry: scripts/check-pinned-statements.sh
         language: unsupported_script
-        stages: [pre-commit]
+        stages: [manual]
         pass_filenames: false
         files: ^(lean/|docs/pinned-statements/|scripts/(check-pinned-statements\.sh|check_pinned_statements\.py|pinned_statements\.lean|build-lean\.sh)$)
       # Checks the model's proofs with every kernel that Lean bundles. Slow,
