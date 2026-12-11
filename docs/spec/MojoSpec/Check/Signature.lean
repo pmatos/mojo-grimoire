@@ -77,8 +77,8 @@ type, `def g(deinit x: S)` is `S`'s unknown trait, if it has one, and
 :::
 
 :::readable MojoGrimoire.Check.checkOrigin
-*Rule: declared origins.* A function that returns a reference has a result,
-and its origin names only parameters passed as locations: `read`, `mut`
+*Rule: declared origins.* The origin of a function that returns a
+reference names only parameters passed as locations: `read`, `mut`
 or `ref`. A `var` parameter dies with the call, so a reference into it
 would outlive its value. A `read` parameter of a type used by value
 (`byValueIn`), such as $`\mathsf{Int}` or a `TrivialRegisterPassable`
@@ -88,8 +88,9 @@ always, and at its own place, when what Mojo resolves first resolves
 cleanly (`resolvesBefore`). Only reaching a read-by-value parameter
 in the origin forces that resolution check. Mojo finds it as it resolves the origin's
 names in order, until a name it does not know, once it has resolved the
-types of the parameters and the result, and before a $`\mathsf{None}`
-result and the other parameters' conventions.
+types of the parameters and the result, and before the other
+parameters' conventions. A reference of type $`\mathsf{None}` is
+declared as any other; its body has no location of that type to return.
 :::
 
 :::readable MojoGrimoire.Check.originNames MojoGrimoire.Check.methodSignature (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
@@ -139,8 +140,8 @@ the operands first, as `-zz + u` and `S.__add__(s, zz)` report `zz`. A free func
 own place, its name, its `out` parameters, its signature, with the
 structs that a list or an array in it reaches, and its conventions, and
 then the names of its origin, where a `read` $`\mathsf{Int}` or
-$`\mathsf{Bool}` is rejected; a `None` result and the other conventions
-are left to its body. A method's lookup resolves its struct's
+$`\mathsf{Bool}` is rejected; the other conventions are left to its
+body. A method's lookup resolves its struct's
 declaration first, and then the method's signature alone, as at its
 declaration: no other method of the struct. A
 struct that the declarations resolved in their order is not resolved
@@ -173,7 +174,7 @@ MojoGrimoire.Check.resolveParams 2087275070777312758
 
 MojoGrimoire.Check.resolveSignature 8859326389082911009
 
-MojoGrimoire.Check.checkOrigin 5055113467984153344
+MojoGrimoire.Check.checkOrigin 15488102492450127988
 
 MojoGrimoire.Check.originNames 1977160257358076909
 

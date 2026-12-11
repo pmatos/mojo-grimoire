@@ -48,7 +48,7 @@ is no reference. So is a call or a method call that two overloads fit
 equally well, which is $`\mathsf{ambiguousCall}`.
 :::
 
-:::readable MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refCall MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn (pin := MojoGrimoire.Check.structMisfit)
+:::readable MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refCall MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn MojoGrimoire.Check.noneValue MojoGrimoire.Check.valueReturn (pin := MojoGrimoire.Check.structMisfit)
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which it locates: a bare or field place is not read, while a
 subscript reads the container it indexes; or a call or a method call whose
@@ -63,7 +63,11 @@ left out. A `return` names its reference through the same located
 operand, but a call that locates none, since an origin argument is a
 temporary or is read late, is $`\mathsf{escapingReference}` there
 (`refReturn`), once the returned value's type has been compared with the
-result's. A call of a name that a variable in scope hides
+result's. A returned value that is no location, `None` where no variable
+has that name (`noneValue`), or any expression but a place, $`p\,\hat{}`
+and a call that returns a reference (`valueReturn`), has no memory
+origin: it is checked against the result type, and is
+$`\mathsf{escapingReference}` then. A call of a name that a variable in scope hides
 is checked as a call, which rejects it when the variable's type has no
 `__call__`. So is a call whose callee's signature fails to resolve
 (`calleeResolution`), such as an operator method of a struct of the
@@ -119,6 +123,10 @@ one, or anything under one, is $`\mathsf{escapingReference}`; an element
 of an array, at any depth, stays within the array's origin.
 :::
 ```pins
+MojoGrimoire.Check.valueReturn 16374011180299928376
+
+MojoGrimoire.Check.noneValue 17122822017418563943
+
 MojoGrimoire.Check.locatePlace 8185432249138086994
 
 MojoGrimoire.Check.readOuterIndexBase 1421313206474741548

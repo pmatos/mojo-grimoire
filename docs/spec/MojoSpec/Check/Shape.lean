@@ -39,15 +39,15 @@ argument is the parameter after `self`, which is there and of the type
 $`S` ($`\mathtt{invalidSelf}` otherwise). A second `out` parameter is
 `invalidConvention`, so a method whose `self` is `out` takes no later
 one, and so is a later `deinit` one of another type than $`S`. An
-initializer's first parameter is `out self` of type $`S` and it returns
-nothing (`initReceiver`), and its other parameters have the conventions
-of a free function's.
+initializer's first parameter is `out self` of type $`S`. It has no
+value or reference result (`initReceiver`), and its other parameters have
+the conventions of a free function's.
 :::
 
 :::readable MojoGrimoire.Check.checkDeinitShape MojoGrimoire.Check.checkDeinitDecls
 *Rule: destructors.* A destructor, `__deinit__` or its older name
 `__del__`, has one parameter, of the struct's type, passed `deinit` or
-`var`, and no result. Its parameter may be named anything. A missing
+`var`, and no result, not even a reference to $`\mathsf{None}`. Its parameter may be named anything. A missing
 `self` is `invalidSelf`, as is one of another type or another convention;
 a second parameter is `arityMismatch` ($`\mathtt{invalidReturn}` a
 result). A struct declares one destructor: a second declaration is
@@ -65,7 +65,7 @@ MojoGrimoire.Check.initReceiver 3349429664506560295
 
 MojoGrimoire.Check.checkInitShape 2810631070992594880
 
-MojoGrimoire.Check.checkDeinitShape 9781113621620135900
+MojoGrimoire.Check.checkDeinitShape 455376393059185080
 
 MojoGrimoire.Check.checkDeinitDecls 8117805939116707894
 

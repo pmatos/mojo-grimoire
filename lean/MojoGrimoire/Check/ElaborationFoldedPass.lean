@@ -29,7 +29,7 @@ def bodyCore (p : Program) (fd : FunDecl) : CheckM (Option CheckError) := do
   checkBlock p fd fd.body
   if let some k := exitOutside fd.body then return some (CheckError.notInLoop k.keyword)
   if !(← get).live then return none
-  if fd.result != Ty.noneType then return some (CheckError.missingReturn fd.name)
+  if fd.result != Ty.noneType || fd.origin.isSome then return some (CheckError.missingReturn fd.name)
   checkExit p
   return none
 
@@ -103,7 +103,7 @@ theorem signature_lowered (p : Program) {a b : FunDecl} (h : SameSig a b) :
 
 theorem origin_lowered (p : Program) {a b : FunDecl} (h : SameSig a b) (t : Thunk Bool) :
     checkOrigin (elabProgram p) b t = checkOrigin p a t := by
-  simp only [checkOrigin, h.origin, h.params, h.name, h.result, byValueIn_eq]
+  simp only [checkOrigin, h.origin, h.params, h.name, byValueIn_eq]
 
 /-- An origin check that accepts keeps accepting when its resolution test
 holds less often. -/

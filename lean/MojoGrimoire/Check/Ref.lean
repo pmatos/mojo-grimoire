@@ -186,6 +186,24 @@ def refReturn (prog : Program) (fn : Name) (e : Expr) (expected : Ty) :
       let (t, os, m) ← refTarget prog fn e (some expected)
       pure (t, some (os, m))
 
+/-- Whether `e` is `None`, the value, where no variable has that name. A
+function returning a reference that returns it returns a value of type
+`None`, which has no memory origin (#835). -/
+def noneValue : Expr → CheckM Bool
+  | .place (.var "None") => do pure !((← get).vars.any (·.name == "None"))
+  | _ => pure false
+
+/-- Whether the expression `e` that a function returning a reference
+returns is a value: neither a place, nor `p^`, nor a call that returns a
+reference (`refCall`). The compiler checks such a value against the
+result type, as any returned value, and then finds that it has no memory
+origin, "value of type 'T' doesn't have a memory origin in return value"
+or "cannot return reference with incompatible origin", both
+`escapingReference` (#1016). -/
+def valueReturn (prog : Program) : Expr → CheckM Bool
+  | .place _ | .transfer _ => pure false
+  | e => do pure !(← refCall prog e)
+
 /-- Whether a reference bound to `e` with `ref` is subscripted as one that
 may change: whether the compiler may take `e` as passed mutably
 (`subscriptsMutable`, `possibleLocation`). The compiler does not know the

@@ -197,7 +197,7 @@ theorem checkedRetStmt {L R : List Name} {P : List (Name × Ty)} {prog : Program
       obtain ⟨_, _, h, _⟩ := bind_ok check
       exact nomatch h
     | true =>
-      simp only [none, ite_true] at check
+      simp only [none, ite_true, origin, Option.isSome_none, Bool.false_eq_true, ite_false] at check
       rw [finish check]
       exact ⟨fun _ => RunsStmt.ret (fun _ h => nomatch h) result (fun _ => eq_of_beq none),
         (fun h => nomatch h), locals, by simp [falls], rfl, rfl⟩

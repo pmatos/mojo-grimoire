@@ -277,7 +277,11 @@ an expression, so a place is copied implicitly.
   is $`\mathsf{escapingReference}` otherwise, a call whose origin
   argument is itself a temporary or is read late included, which locates
   no reference, once the returned value's type has been compared with the
-  result's (`refReturn`);
+  result's (`refReturn`). A value that is no location, such as a literal,
+  `None`, an arithmetic result or a call that returns no reference, is
+  checked as the value of the result type first, and is
+  $`\mathsf{escapingReference}` then (`noneValue`, `valueReturn`), as is a
+  bare `return` there, even with a result of type $`\mathsf{None}`;
 * `drop p` requires all of $`p` to be initialized. A struct built by
   assigning all its fields may be destroyed here. A conditional
   drop also permits an empty slot. Each drop records its destructor call

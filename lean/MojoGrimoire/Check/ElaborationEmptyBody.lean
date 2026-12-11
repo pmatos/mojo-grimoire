@@ -99,12 +99,9 @@ theorem good_origin (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (sta
       cases h : fd.origin with
       | none => rfl
       | some os =>
-        by_cases noneType : fd.result = .noneType
-        · simp only [checkOrigin,h,noneType, BEq.rfl,ite_true] at origin
-          generalize (_root_.List.mapM _ os : Except CheckError (List Param)) = result at origin
-          cases result <;> cases origin
-        · simp [empty,checkBlock,noneType] at valid
-          cases valid
+        simp [empty,checkBlock,h] at valid
+        simp [StateT.bind, StateT.run, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure,
+          Except.pure, bind, Except.bind] at valid
 
 /-- An empty free function that succeeds without a missing return carries
 its exact verdict into the lowered program under both type and flow. -/

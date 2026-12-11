@@ -15,11 +15,11 @@ The rest of a receiver's body is its block. A simulation of the block relates an
 :::
 
 :::readable MojoGrimoire.Check.ReceiverPreservation.receiver_body
-Given such a simulation and a relation that carries the receiver's tests over, an accepted receiver body that, like its explicit body, holds no `break` or `continue` outside a loop gives the same result in the explicit program: it returns nothing, so no return is missing, and where its end is reachable its return passes.
+Given such a simulation and a relation that carries the receiver's tests over, an accepted receiver body that, like its explicit body, holds no `break` or `continue` outside a loop gives the same result in the explicit program: it has neither a value nor a reference result, so no return is missing, and where its end is reachable its return passes.
 :::
 
 :::readable MojoGrimoire.Check.ReceiverPreservation.checkOrigin_elab MojoGrimoire.Check.ReceiverPreservation.checkSignature_deinit MojoGrimoire.Check.ReceiverPreservation.KeepsUnowned MojoGrimoire.Check.ReceiverPreservation.initOwned MojoGrimoire.Check.ReceiverPreservation.init_receiver MojoGrimoire.Check.ReceiverPreservation.init_shape_result MojoGrimoire.Check.ReceiverPreservation.init_types MojoGrimoire.Check.ReceiverPreservation.init_flow
-An initializer keeps its signature, origin and shape and returns nothing. When every parameter of the receiver's name is an `out` parameter and the body declares no slot of that name, the receiver roots no owned slot, so a simulation that keeps the record of every binding rooting no owned slot keeps the receiver's record. Its type and ownership results then carry over given the simulation of its block.
+An initializer keeps its signature, origin and shape and returns nothing, with no origin. When every parameter of the receiver's name is an `out` parameter and the body declares no slot of that name, the receiver roots no owned slot, so a simulation that keeps the record of every binding rooting no owned slot keeps the receiver's record. Its type and ownership results then carry over given the simulation of its block.
 :::
 
 :::readable MojoGrimoire.Check.ReceiverPreservation.FieldwiseEnd MojoGrimoire.Check.ReceiverPreservation.deinit_receiver MojoGrimoire.Check.ReceiverPreservation.deinit_types MojoGrimoire.Check.ReceiverPreservation.deinit_flow
@@ -49,7 +49,7 @@ MojoGrimoire.Check.ReceiverPreservation.initOwned 2126780766542689223
 
 MojoGrimoire.Check.ReceiverPreservation.init_receiver 12426284933701812204
 
-MojoGrimoire.Check.ReceiverPreservation.init_shape_result 1275944631638393684
+MojoGrimoire.Check.ReceiverPreservation.init_shape_result 17466567711271540327
 
 MojoGrimoire.Check.ReceiverPreservation.init_types 7782548855748986695
 

@@ -93,7 +93,7 @@ def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) 
       checkBlock prog fd fd.body
       if let some k := exitOutside fd.body then return some (CheckError.notInLoop k.keyword)
       if !(← get).live then return none
-      if fd.result != Ty.noneType then return some (CheckError.missingReturn fd.name)
+      if fd.result != Ty.noneType || fd.origin.isSome then return some (CheckError.missingReturn fd.name)
       checkExit prog
       return none).run start
   pure (missing, s.events)

@@ -164,20 +164,19 @@ def resolveSignature (prog : Program) (started : List Name) (fd : FunDecl) :
   resolveReached prog started (containerStruct fd.result)
 
 /-- Rejects a function whose origin is not made of its parameters passed as
-locations, `read`, `mut` or `ref`, or that returns a reference to nothing.
+locations, `read`, `mut` or `ref`. A reference of type `None` is declared
+as any other, and its body rejected (#835).
 When `byValue` holds, a `read` parameter of a type used by value
 (`byValueIn`), such as `Int`, `Bool` or a `TrivialRegisterPassable` struct,
 has no memory origin (`escapingReference`), which the compiler finds as it
 resolves the origin's names in order, once it has resolved the types of the
-parameters and the result, and before a `None` result and the conventions
-(#225). -/
+parameters and the result, and before the conventions (#225). -/
 def checkOrigin (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) : Except CheckError Unit := do
   let some os := fd.origin | pure ()
   let prms ← os.mapM fun o => do
     let some prm := fd.params.find? (·.name == o) | throw (.invalidOrigin fd.name)
     if prm.conv == .read && byValueIn prog prm.ty && byValue.get then throw (.escapingReference fd.name)
     pure prm
-  if fd.result == .noneType then throw (.invalidOrigin fd.name)
   unless prms.all fun prm => prm.conv == .read || prm.conv == .mutable || prm.conv == .ref do
     throw (.invalidOrigin fd.name)
 
@@ -200,8 +199,7 @@ order Mojo resolves it: the types of its parameters and its result
 (`checkMethodShape`), and last the number of operands of an operator
 method (`operatorMisfit`). So a parameter of no type comes before the
 missing `self` of `def other(a: Nope)`, and an origin on a `read` `Int`
-before the missing `self` or the wrong number of operands, while an
-origin with a `None` result comes after the missing `self` (#231). -/
+before the missing `self` or the wrong number of operands (#231). -/
 def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk Bool) :
     Except CheckError Unit := do
   checkSignature prog fd
@@ -254,8 +252,8 @@ it reports at the function's own place before its body, its name, its
 in it reaches and the declarations have not resolved (`resolveSignature`,
 `resolved`, as in `methodResolution`), and its conventions, and then the names of its origin,
 where a `read` `Int` or `Bool` is rejected (`originNames`). The rest of
-the origin, a `None` result or a `var` parameter, is checked with the
-function's body (#231). -/
+the origin, a `var` parameter, is checked with the function's body
+(#231). -/
 def funResolution (prog : Program) (resolved : List Name) (fd : FunDecl) :
     Except CheckError Unit := do
   checkFunctionName fd

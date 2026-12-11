@@ -116,7 +116,8 @@ theorem normal_verdict (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (
   checkBody p mode ph stage fd folds owner resolved = (do
     checkSignature p fd
     checkOrigin p fd (Thunk.mk fun _ => owner.any (fun o => resolvesBefore p (o,fd.name)))
-    pure (if fd.result == .noneType then none else some (.missingReturn fd.name), [])) := by
+    pure (if fd.result != .noneType || fd.origin.isSome then some (.missingReturn fd.name) else none,
+      [])) := by
   cases h : checkSignature p fd with
   | error err => simp only [checkBody,h,Bind.bind,Except.bind]
   | ok tok =>
@@ -127,8 +128,8 @@ theorem normal_verdict (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (
     simp only [checkBody,h,StateT.run_bind,StateT.run_get,pure_bind,checked,noExit]
     have bindOK {α β : Type} (a : α) (next : α → Except CheckError β) : (Except.ok a >>= next) = next a := rfl
     simp only [bindOK,alive,Bool.not_true,Bool.false_eq_true,ite_false]
-    cases res : fd.result == Ty.noneType <;>
-      simp only [bne,res,Bool.not_true,Bool.not_false,Bool.false_eq_true,ite_true,ite_false,StateT.run_pure,StateT.run_bind,ex,bindOK,pure_bind,events]
+    cases (fd.result != Ty.noneType || fd.origin.isSome) <;>
+      simp only [Bool.false_eq_true,ite_true,ite_false,StateT.run_pure,StateT.run_bind,ex,bindOK,pure_bind,events]
 
 theorem pass_normal (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool)
     (resolved : List Name) (n : Nat) (body : fd.body = passes n) (ordinary : ∀ a ∈ fd.params, a.conv ≠ .out) :
