@@ -101,51 +101,8 @@ after the statement's other values, and so does a local variable the
 reference may point into.
 
 `MojoGrimoire.Elab.Operations` makes explicit the operations inside
-expressions; this module makes explicit statements, blocks and bodies.
-
-:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topReads MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.elabAssign
-*Definition: assignments.* In $`p = e`, the indices of $`p` are evaluated
-before $`e`, and a value whose last use is one of them dies there, before
-the value. The values that the operation at
-the top of $`e` last uses die with the statement's other values, in the
-order of the owned slots, but the ones a reference it returns may point
-into, which the store reads: they die after the others, with the slots
-that hold them (`keptSlots`, `dropsAfter`). A part that a dying slot
-holds dies with it, whichever group it is in. When that operation reads the old value of
-$`p` too, where it is, Mojo destroys it with them, not after them. It reads where they are the operands of an operator but `and` and
-`or`, and those that a call or a method call takes by reference, the
-receiver among them (`topOperands`); one it copies into a `var`
-parameter dies once the operands are read, as before:
-
-- the old value of a whole slot or of an assigned field, one of those
-  operands or a place that one of them, a reference bound with `ref` or a
-  call that returns a reference, may point into (`topReads`), not only
-  read in an index, dies in the place of its slot among them, whether the
-  statement destroys it or the operation does once done, and the new
-  value, when it is not live after the statement, dies after them all, as
-  does a variable that holds the assigned field and is not live after the
-  statement, whole: its other parts stay live while the value is
-  evaluated, even a parameter's. A variable that dies before the store,
-  or that holds a slot a reference the operation returns may point into,
-  dies where the other rules put it;
-- the old value of another field, one of those operands (`topPlaces`),
-  dies in the place of that field's slot, right after its variable, or
-  first when the function does not own the variable, as `self` in
-  `__init__`;
-- the old value of an element of a list, or of what a reference bound with
-  `ref` points to, which those operands, not their indices, or the
-  references they return use (`topDirect`), dies when the new value is
-  stored, after them all.
-
-Those that die before the old value die once the value is read, before it
-is stored (`beforeStore`), but those that a reference the operation
-returns may point into, which the store reads through it; the store destroys the old value, unless the
-operation did; the rest die after the statement. When the operation does
-not read the old value, or only a nested one does, the values die after
-the statement, as before. While the store writes a proper part, the
-variable and the parts above it stay live, so the part's new value dies
-where its variable does.
-:::
+expressions and `MojoGrimoire.Elab.Assign` assignments; this module makes
+explicit statements, blocks and bodies.
 
 :::readable MojoGrimoire.Elab.elabStmtLive MojoGrimoire.Elab.elabBlockLive MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabStmtLive_snd MojoGrimoire.Elab.elabBlock
 *Definition: the destruction of values.* Given the slots live after a statement:
@@ -210,6 +167,16 @@ A while test that returns a Boolean reference keeps its origins until execution 
 whose last use was the test.
 :::
 
+:::readable MojoGrimoire.Elab.elabStmtTree MojoGrimoire.Elab.elabBlockTree
+*Definition: destruction from the summaries.* A statement and a block are
+made explicit as above, given the tree of the summaries of their liveness
+(`treeStmt`): the slots live before a loop are read from its summary, not
+found by walking its body again, so a loop nested in other loops is not
+walked once for each of them. A statement without a block is made
+explicit as above. The slots live before a statement are the same, perhaps
+in another order, and so are the statements (`elabStmtTree_live`).
+:::
+
 :::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.outResult MojoGrimoire.Elab.outResult_nil MojoGrimoire.Elab.skipEntry MojoGrimoire.Elab.elabFun
 *Definition: function bodies.* A function owns its `var` and `mut`
 parameters, the fields of its `deinit` parameters (`ownedSlots`), and its
@@ -238,7 +205,9 @@ where it does, as the one declared last, or, when it dies at the
 call in whose arguments it is made, with that call's temporaries, the
 last made first (`Elaborated.opAt`). A `deinit` parameter dies field by
 field, as the `self` of a destructor does, and its fields that die at one
-operation die in the order it reads them (`readBlock`).
+operation die in the order it reads them (`readBlock`). The body is made
+explicit from the summaries of its liveness, which gives the body that
+`elabBlockLive` gives (`elabBody_live`).
 :::
 
 :::readable MojoGrimoire.Elab.elabDeinit
@@ -256,33 +225,13 @@ every function, initializer, method and destructor. The initializers a struct de
 :::
 
 ```pins
-MojoGrimoire.Elab.topOperands 1390056984433688101
-
-MojoGrimoire.Elab.topDirect 12294493482128741904
-
-MojoGrimoire.Elab.topPlaces 4280974565465525942
-
-MojoGrimoire.Elab.topReads 13214528876908946725
-
-MojoGrimoire.Elab.topDrops 4851830574869415382
-
-MojoGrimoire.Elab.storeSplit 2017024249113179692
-
-MojoGrimoire.Elab.beforeStore 12025026276773327148
-
-MojoGrimoire.Elab.keptSlots 5228817198067561161
-
-MojoGrimoire.Elab.dropsAfter 10868992731084789109
-
-MojoGrimoire.Elab.elabAssign 9708105180083032806
-
 MojoGrimoire.Elab.elabStmt 16170278818032574263
 
 MojoGrimoire.Elab.elabBlockLive 10959688126310680809
 
 MojoGrimoire.Elab.elabBlock 17302016011124808687
 
-MojoGrimoire.Elab.elabBody 4811878298967502159
+MojoGrimoire.Elab.elabBody 2642308868156943601
 
 MojoGrimoire.Elab.ownedParams 5274301220578950193
 
@@ -305,4 +254,8 @@ MojoGrimoire.Elab.elabProgram 551583899916934462
 MojoGrimoire.Elab.elabStmtLive 6841377268761589188
 
 MojoGrimoire.Elab.elabStmtLive_snd 4941703082564434782
+
+MojoGrimoire.Elab.elabStmtTree 14096387269076925903
+
+MojoGrimoire.Elab.elabBlockTree 3847941828985251519
 ```
