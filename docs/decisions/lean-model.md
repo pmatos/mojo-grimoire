@@ -20,8 +20,7 @@ has seven libraries and an executable:
   the disk: the printer's round trip (#499), and the elaboration recheck
   of every accepted source program (#38, ADR-2026-12-07-0953). It needs the input
   directory `suitePrograms`, the `.mojo` files under `tests/`, whose text
-  Lake traces, so that a new or changed program reruns its one module. The
-  `lean-build` hook runs on a change to such a program too.
+  Lake traces, so that a new or changed program reruns its one module.
   The axiom check names it as a root;
 - `MojoGrimoireGen`, the generators of Mojo programs on Plausible (#493):
   today the scalar fragment, `MojoGrimoireGen.Scalar`, and the shrinker,
