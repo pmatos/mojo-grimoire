@@ -95,7 +95,7 @@ left out.
 Reading the result of a reference-returning call whose origin names
 a `var` parameter is a use of the consumed argument. A call that
 passes a temporary at such an origin is rejected as described in
-Appendix A (#1043).
+Appendix A.
 :::
 
 :::readable MojoGrimoire.Check.resultCopyLast MojoGrimoire.Check.returnsRef MojoGrimoire.Check.misfitFirst

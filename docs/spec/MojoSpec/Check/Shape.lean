@@ -61,7 +61,7 @@ MojoGrimoire.Check.checkConventions 744751437337314303
 
 MojoGrimoire.Check.checkMethodShape 13812109426728040402
 
-MojoGrimoire.Check.initReceiver 3349429664506560295
+MojoGrimoire.Check.initReceiver 6918085413584399162
 
 MojoGrimoire.Check.checkInitShape 2810631070992594880
 

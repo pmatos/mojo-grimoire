@@ -204,7 +204,7 @@ number of operands than its operator is `arityMismatch`
 (`operatorMisfit`), as Mojo resolves the method's signature
 before it types the arguments.
 A copied receiver passed to a `var self` named by the result origin
-is treated as a temporary passed to a `var` origin (#1043).
+is treated as a temporary passed to a `var` origin.
 :::
 
 :::readable MojoGrimoire.Check.rejectAfter MojoGrimoire.Check.rejectMisfit

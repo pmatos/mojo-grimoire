@@ -39,7 +39,7 @@ parameter that the origin names gives the reference a place: $`p` for an
 argument $`p\,\hat{}`, none for any other argument, a temporary. A call
 that passes a temporary there is rejected wherever it appears, since no
 use of its reference is valid. See Appendix A for the case of an
-unused result (#1043). A read of the consumed value is `uninitializedUse`
+unused result. A read of the consumed value is `uninitializedUse`
 of the first such $`p`, or of the temporary.
 :::
 
