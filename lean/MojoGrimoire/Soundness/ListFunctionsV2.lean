@@ -237,4 +237,9 @@ source program it covers. -/
 theorem soundListFunctionsV2 : SoundOnSource ListFunctions.v2 :=
   fun p fragment accepted fuel => runOpFunctions p fragment.ops accepted fuel _
 
+/-- The fragment of functions with list locals is an instance of the
+whole-language source soundness statement. -/
+theorem soundListFunctions : SoundOnSource ListFunctions :=
+  soundListFunctionsV2
+
 end MojoGrimoire.Soundness

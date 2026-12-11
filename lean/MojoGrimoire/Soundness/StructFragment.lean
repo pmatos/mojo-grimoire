@@ -2,7 +2,8 @@ import MojoGrimoire.Soundness.StructOperands
 
 /-!
 The fragment of functions with `read` struct parameters. Its programs are
-those of the fragment of list locals, with five more forms:
+those of the first version of the fragment of list locals,
+`ListFunctions.v1`, with five more forms:
 
 - a function may take `read` parameters of a struct type of the program
   that is not used by value (`structParam`);
@@ -250,8 +251,9 @@ theorem opFun_refs {prog : Program} {fd : FunDecl} (h : opFun prog fd = true) :
   simp [inR] at out
 
 mutual
-/-- A statement of the fragment of list locals whose calls run no code of
-a struct is a statement of this fragment with no struct parameters. -/
+/-- A statement of the first version of the fragment of list locals whose
+calls run no code of a struct is a statement of this fragment with no
+struct parameters. -/
 theorem opStmt_of_list (prog : Program) (L : List Name) : ∀ s : Stmt, listStmt prog L s = true →
     stmtFree prog s = true → opStmt prog L [] [] s = true
   | .pass, _, _ | .ret none, _, _ => by simp [opStmt]
@@ -307,8 +309,9 @@ theorem opStmt_of_list (prog : Program) (L : List Name) : ∀ s : Stmt, listStmt
   | .refDecl .., h, _ | .discard _, h, _ | .drop _, h, _ | .dropIfPresent _, h, _ => by
     simp [listStmt] at h
 
-/-- A block of the fragment of list locals whose calls run no code of a
-struct is a block of this fragment with no struct parameters. -/
+/-- A block of the first version of the fragment of list locals whose
+calls run no code of a struct is a block of this fragment with no struct
+parameters. -/
 theorem opBlock_of_list (prog : Program) (L : List Name) : ∀ b : List Stmt, listBlock prog L b = true →
     blockFree prog b = true → opBlock prog L [] [] b = true
   | [], _, _ => by simp [opBlock]
@@ -345,9 +348,9 @@ theorem refNamesBlock_of_op (prog : Program) (L : List Name) (P : List (Name × 
     simp [refNamesBlock, refNames_of_op prog L P s h.1, refNamesBlock_of_op prog L P rest h.2]
 end
 
-/-- A program of the fragment of list locals is a program of this
-fragment. -/
-theorem ListFunctions.ops {prog : Program} (h : ListFunctions prog) : OpFunctions prog := by
+/-- A program of the first version of the fragment of list locals is a
+program of this fragment. -/
+theorem ListFunctions.v1.ops {prog : Program} (h : ListFunctions.v1 prog) : OpFunctions prog := by
   refine ⟨h.1, fun fd mem => ?_⟩
   obtain ⟨list, free⟩ := h.2 fd mem
   obtain ⟨params, out, origin, body⟩ := listFun_parts list

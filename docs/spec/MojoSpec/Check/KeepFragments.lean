@@ -11,7 +11,8 @@ open MojoSpecSite
 :::
 
 The operands of the soundness fragments are plain: those of the scalar
-fragment, of the fragment of list locals, of the operand grammar shared
+fragment, of the first version of the fragment of list locals, of the
+operand grammar shared
 by the fragments of struct parameters, and so of the fragment of
 read-only struct parameters. So are the initializers of
 their declarations, a list literal included.

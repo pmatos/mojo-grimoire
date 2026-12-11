@@ -1,7 +1,9 @@
 import MojoGrimoire.Soundness.Statement
 
 /-!
-The fragment of functions with list locals. A function of the fragment
+The first version of the fragment of functions with list locals,
+`ListFunctions.v1`; `ListFunctions` is now its second version (module
+`ListFragmentV2`). A function of the fragment
 may declare locals of type `List[Int]` and `List[Bool]`, each from a
 literal of scalar elements, or `List[u]()`, and read each through `len`.
 Its statements are otherwise those of the scalar fragment.
@@ -123,12 +125,12 @@ def listFun (prog : Program) (fd : FunDecl) : Bool :=
     (fd.result == .noneType || fd.result == .int || fd.result == .bool) && fd.origin.isNone &&
     listBlock prog (listNamesBlock fd.body) fd.body
 
-/-- A program whose functions are all functions of the fragment, in any
-number, beside structs that declare no destructor and that elaboration
-leaves as they are, as in a program of scalar functions. No call in a
-function body runs code of a struct (`blockFree`, and `listInit` for the
-elements of a literal). -/
-def ListFunctions (prog : Program) : Prop :=
+/-- The first version of `ListFunctions`: a program whose functions are
+all functions of the fragment, in any number, beside structs that declare
+no destructor and that elaboration leaves as they are, as in a program of
+scalar functions. No call in a function body runs code of a struct
+(`blockFree`, and `listInit` for the elements of a literal). -/
+def ListFunctions.v1 (prog : Program) : Prop :=
   (∀ sd ∈ prog.structs, declaresDestructor sd = false ∧ elabStruct prog sd = sd) ∧
     ∀ fd ∈ prog.funs, listFun prog fd = true ∧ blockFree prog fd.body = true
 
@@ -204,7 +206,7 @@ theorem listBlock_of_scalar (prog : Program) : ∀ b : List Stmt, scalarBlock b 
 end
 
 /-- A program of scalar functions is a program of this fragment. -/
-theorem ScalarFunctions.lists {prog : Program} (h : ScalarFunctions prog) : ListFunctions prog := by
+theorem ScalarFunctions.lists {prog : Program} (h : ScalarFunctions prog) : ListFunctions.v1 prog := by
   have body : ∀ fd ∈ prog.funs, listBlock prog [] fd.body = true ∧ listNamesBlock fd.body = [] :=
     fun fd mem => listBlock_of_scalar prog _ (scalarFun_parts (h.2 fd mem).1).2.2
   refine ⟨h.1, fun fd mem => ⟨?_, (h.2 fd mem).2⟩⟩

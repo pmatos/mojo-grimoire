@@ -1,18 +1,22 @@
 # List locals
 
-Theorem `soundListFunctions` proves `SoundOnSource ListFunctions`, the
-first step of #36. Every accepted source program of the fragment, after
-one elaboration, finishes, runs out of fuel or reports an allowed error
-at every fuel and stack depth (`runOpFunctions`, which proves it of
-a wider fragment that contains this one, `ListFunctions.ops`). The fragment
-contains every program of [scalar functions](scalar-functions.md)
-(`ScalarFunctions.lists`), so `soundScalarFunctions` and
-`soundScalarMain` follow in the same way. The plan of #36's later steps is
-on the issue.
+The first step of #36 proved the fragment of list locals sound. That
+fragment is now its first version, `ListFunctions.v1`: `ListFunctions`
+has since been widened to `ListFunctions.v2`
+([reading and changing list elements](list-elements.md)), and
+`soundListFunctions : SoundOnSource ListFunctions` is
+`soundListFunctionsV2`. Every program of the first version is one of
+`ListFunctions` (`ListFunctions.v1.included`), so `soundListFunctions`
+covers it. `runOpFunctions` proves soundness, at every fuel and stack
+depth, for a wider fragment that contains the first version
+(`ListFunctions.v1.ops`). The first version contains every program of
+[scalar functions](scalar-functions.md) (`ScalarFunctions.lists`), so
+`soundScalarFunctions` and `soundScalarMain` follow in the same way. The
+plan of #36's later steps is on the issue.
 
 ## The fragment
 
-`ListFunctions` admits the programs of scalar functions, whose
+`ListFunctions.v1` admits the programs of scalar functions, whose
 functions may also declare locals of type `List[Int]` and `List[Bool]`
 (`listFun`, `listStmt`). Such a declaration has a value:
 - a literal of the declared type, of scalar elements, such as
@@ -22,7 +26,7 @@ functions may also declare locals of type `List[Int]` and `List[Bool]`
 A list local is read only through the standard library's `len`, as
 `len(xs)`, which may stand anywhere a scalar expression goes.
 
-The pinned fragment still restricts uses of a list variable. It excludes a list:
+The first version restricts uses of a list variable. It excludes a list:
 - printed, `print(xs)`;
 - compared, `xs == ys`;
 - tested, as in `if xs:`;
@@ -43,7 +47,7 @@ may since the first step of #34 ([structs](structs.md)): none declares a
 destructor, elaboration leaves each as it is, and no call in a function
 body runs code of a struct (`blockFree`). The elements of a list literal
 are held to the same rule (`listInit`, `callsFree`), and the proofs pass
-the fact on as the scalar ones do. So `ListFunctions` admits every
+the fact on as the scalar ones do. So `ListFunctions.v1` admits every
 program that `ScalarFunctions` admits.
 
 The element types are `Int` and `Bool` for this step. A list of lists, an
@@ -154,7 +158,7 @@ The shared internal fragment admits `xs[i]` anywhere a scalar expression
 goes, including in an index of another read and in the elements of a list
 literal. `opListUses` identifies list locals by name and excludes passing
 an element to a `mut` parameter. `runOpFunctions` proves soundness for
-that grammar. The pinned `ListFunctions` predicate keeps its definition.
+that grammar. The first version, `ListFunctions.v1`, keeps its definition.
 
 The proof uses these facts:
 - A run described by `Executes` or `RunsAs` may stop at an index out of
@@ -191,9 +195,10 @@ assignment of a list literal of scalar elements to a whole list local
 (`opListLiteralValue`), `xs[i] = e`, an `xs.append(e)` statement, and
 `xs.pop()` or `xs.pop(i)` as a statement or as the whole initializer or
 assigned value of a scalar variable (`opListPop`, `opListMutation`).
-`runOpFunctions` proves soundness for that grammar. The pinned
-`ListFunctions` predicate keeps its definition, and `soundListFunctionsV2`
-proves `ListFunctions.v2` sound through `runOpFunctions`
+`runOpFunctions` proves soundness for that grammar. The first version,
+`ListFunctions.v1`, keeps its definition, and `soundListFunctionsV2`
+proves `ListFunctions.v2`, which `ListFunctions` now is, sound through
+`runOpFunctions`
 ([reading and changing list elements](list-elements.md)).
 
 The proof uses these facts:

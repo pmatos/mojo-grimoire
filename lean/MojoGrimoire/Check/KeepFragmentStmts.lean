@@ -1,8 +1,9 @@
 import MojoGrimoire.Check.KeepFragments
 
 /-!
-The statements of the pinned soundness fragments are plain: those of the
-scalar fragment, of the fragment of list locals, and of the fragment of
+The statements of three soundness fragments are plain: those of the
+scalar fragment, of the first version of the fragment of list locals,
+and of the fragment of
 read-only struct parameters. So `checkStmt_settles` and
 `checkScope_plain` apply to each of their bodies. The statements that
 the shared operand grammar of struct parameters adds to change a list,

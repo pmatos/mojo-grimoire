@@ -3,7 +3,7 @@ import MojoGrimoire.Soundness.ListFragment
 /-!
 The second version of the fragment of functions with list locals: reading
 and changing the elements of a list local. A function of the fragment may,
-beside what `ListFunctions` admits:
+beside what the first version, `ListFunctions.v1`, admits:
 - read an element `xs[i]` of one of its list variables, with any index of
   the fragment, wherever a scalar expression goes;
 - use a scalar expression as a statement, and assign an element, `xs[i] = e`;
@@ -16,7 +16,11 @@ beside what `ListFunctions` admits:
 An element is never passed to a `mut` parameter. The positions above
 are the only places this fragment admits `pop`. A list variable is
 otherwise named only as the argument of the standard library's `len`,
-as in `ListFunctions`.
+as in the first version.
+
+`ListFunctions`, the fragment that `soundListFunctions` is about, is this
+version, and every program of the first version is one of it
+(`ListFunctions.v1.included`).
 -/
 
 namespace MojoGrimoire.Soundness
@@ -125,6 +129,10 @@ def ListFunctions.v2 (prog : Program) : Prop :=
   (∀ sd ∈ prog.structs, declaresDestructor sd = false ∧ elabStruct prog sd = sd) ∧
     ∀ fd ∈ prog.funs, ListFunctions.v2.function prog fd = true ∧ blockFree prog fd.body = true
 
+/-- The fragment of functions with list locals, which reads and changes
+their elements: the second version, `ListFunctions.v2`. -/
+def ListFunctions : Program → Prop := ListFunctions.v2
+
 namespace ListFunctions.v2
 
 theorem exprs_eq_all (prog : Program) (L : List Name) (es : List Expr) :
@@ -149,7 +157,8 @@ theorem noElemMut_scalar {prog : Program} {f : Name} {args : List Expr} (h : sca
   | _ => simp
 
 mutual
-/-- A scalar expression of `ListFunctions` is an expression of the fragment. -/
+/-- A scalar expression of `ListFunctions.v1` is an expression of the
+fragment. -/
 theorem expr_of_avoids {prog : Program} {L : List Name} : (e : Expr) → scalarExpr e = true →
     callsFree prog e = true → avoids prog L e = true → expr prog L e = true
   | .int _, _, _, _ | .bool _, _, _, _ => by simp [expr]
@@ -170,8 +179,8 @@ theorem expr_of_avoids {prog : Program} {L : List Name} : (e : Expr) → scalarE
   | .str _, s, _, _ | .transfer _, s, _, _ | .copy _, s, _, _ | .method .., s, _, _ | .list .., s, _, _
   | .listInit .., s, _, _ | .withDrops .., s, _, _ | .temp .., s, _, _ => by simp [scalarExpr] at s
 
-/-- The scalar arguments of a call of `ListFunctions` are expressions of
-the fragment. -/
+/-- The scalar arguments of a call of `ListFunctions.v1` are expressions
+of the fragment. -/
 theorem exprs_of_avoids {prog : Program} {L : List Name} : (es : List Expr) → scalarArgs es = true →
     callsFreeArgs prog es = true → avoidsList prog L es = true → exprs prog L es = true
   | [], _, _, _ => rfl
@@ -183,8 +192,8 @@ theorem exprs_of_avoids {prog : Program} {L : List Name} : (es : List Expr) → 
 end
 
 mutual
-/-- A statement of `ListFunctions` whose calls run no code of a struct is
-a statement of the fragment. -/
+/-- A statement of `ListFunctions.v1` whose calls run no code of a struct
+is a statement of the fragment. -/
 theorem stmt_of_list {prog : Program} {L : List Name} : (s : Stmt) → listStmt prog L s = true →
     stmtFree prog s = true → stmt prog L s = true
   | .pass, _, _ | .ret none, _, _ => rfl
@@ -241,8 +250,8 @@ theorem stmt_of_list {prog : Program} {L : List Name} : (s : Stmt) → listStmt 
   | .assign (.field ..) _, h, _ | .assign (.index ..) _, h, _ | .assign (.transferred _) _, h, _
   | .refDecl .., h, _ | .discard _, h, _ | .drop _, h, _ | .dropIfPresent _, h, _ => by simp [listStmt] at h
 
-/-- A block of `ListFunctions` whose calls run no code of a struct is a
-block of the fragment. -/
+/-- A block of `ListFunctions.v1` whose calls run no code of a struct is
+a block of the fragment. -/
 theorem block_of_list {prog : Program} {L : List Name} : (b : List Stmt) → listBlock prog L b = true →
     blockFree prog b = true → block prog L b = true
   | [], _, _ => rfl
@@ -252,15 +261,23 @@ theorem block_of_list {prog : Program} {L : List Name} : (b : List Stmt) → lis
     simp [block, stmt_of_list s h.1 fr.1, block_of_list rest h.2 fr.2]
 end
 
-/-- Every program that `ListFunctions` covers, the second version covers. -/
-theorem contains : ∀ prog, ListFunctions prog → ListFunctions.v2 prog := by
+
+/-- Every program that `ListFunctions` covers, the second version covers:
+`ListFunctions` is the second version. -/
+theorem contains : ∀ prog, ListFunctions prog → ListFunctions.v2 prog :=
+  fun _ h => h
+
+end ListFunctions.v2
+
+/-- Every program of the first version of the fragment of list locals is a
+program of `ListFunctions`, its second version. -/
+theorem ListFunctions.v1.included : ∀ prog, ListFunctions.v1 prog → ListFunctions prog := by
   intro prog h
+  show ListFunctions.v2 prog
   refine ⟨h.1, fun fd mem => ⟨?_, (h.2 fd mem).2⟩⟩
   have old := (h.2 fd mem).1
   simp only [listFun, Bool.and_eq_true] at old
-  simp only [function, Bool.and_eq_true]
-  exact ⟨old.1, block_of_list _ old.2 (h.2 fd mem).2⟩
-
-end ListFunctions.v2
+  simp only [ListFunctions.v2.function, Bool.and_eq_true]
+  exact ⟨old.1, ListFunctions.v2.block_of_list _ old.2 (h.2 fd mem).2⟩
 
 end MojoGrimoire.Soundness
