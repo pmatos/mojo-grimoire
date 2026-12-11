@@ -55,9 +55,10 @@ def isTempArg (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
 
 /-- For each parameter among `params`, the type of a temporary passed to
 it that gets a hidden variable: the parameter's own, when the origin `os`
-names it. This keeps even a scalar referent alive until its last use. -/
+names it and it is not passed `var`, which takes its argument in place.
+This keeps even a scalar referent alive until its last use. -/
 def tempParams (os : List Name) (params : List Param) : List (Option Ty) :=
-  params.map fun prm => if os.contains prm.name then some prm.ty else none
+  params.map fun prm => if os.contains prm.name && prm.conv != .owned then some prm.ty else none
 
 /-- The temporaries made so far in a statement: the number of the next one,
 and the number and type of each, the last made first. -/

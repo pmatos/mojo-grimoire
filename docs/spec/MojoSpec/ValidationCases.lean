@@ -7,6 +7,7 @@ import MojoSpec.Check.ArgCases
 import MojoSpec.Check.ArgOrderFacts
 import MojoSpec.Check.StmtCases
 import MojoSpec.Check.CallCases
+import MojoSpec.Check.CallCleanupCases
 import MojoSpec.Check.PrintCases
 import MojoSpec.Check.ElementRead
 import MojoSpec.Check.RefReads
@@ -58,6 +59,8 @@ The soundness of each fragment rests on these cases.
 {includeReadable "." MojoGrimoire.Check.StmtCases "Statements, case by case" MojoSpec.Check.StmtCases (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.CallCases "Calls and expressions, case by case" MojoSpec.Check.CallCases (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.CallCleanupCases "Expression destructions and deferred getters" MojoSpec.Check.CallCleanupCases (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.PrintCases "Print, case by case" MojoSpec.Check.PrintCases (level := 1)}
 

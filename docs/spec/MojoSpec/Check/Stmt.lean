@@ -292,6 +292,9 @@ an expression, so a place is copied implicitly.
   struct would end partly built (D-0003).
 That the old value may not end is a check of the flow phase's last
 stage, `ends`.
+A standalone call that returns a reference through a `var` origin
+does not read the result. A discard of that result does read it,
+and is rejected as `uninitializedUse`.
 :::
 ```pins
 MojoGrimoire.Check.checkExpr 3223054206876701945
@@ -322,5 +325,5 @@ MojoGrimoire.Check.listUnknown 9214298956045258247
 
 MojoGrimoire.Check.rejectBinarySelf 6238620135737697616
 
-MojoGrimoire.Check.checkSimple 7974735487528850834
+MojoGrimoire.Check.checkSimple 6585747663053590710
 ```

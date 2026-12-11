@@ -107,7 +107,7 @@ theorem tempOrigin_listMethod {prog : Program} {s : State} {x name : Name} {v : 
 /-- In a method expression statement, the setter check is vacuous. -/
 theorem checkSimple_methodExpr (prog : Program) (sig : FunDecl) (x name : Name) (args : List Expr) :
     checkSimple prog sig (.expr (.method (.var x) name args)) = (do
-      let _ ← checkExprAs prog false (.method (.var x) name args)
+      let _ ← checkExprAs prog (← deadCall prog (.method (.var x) name args)).isSome (.method (.var x) name args)
       if ← tempOrigin prog false (.method (.var x) name args) then
         throw (CheckError.notAPlace name)) := rfl
 

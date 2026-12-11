@@ -194,6 +194,10 @@
       "class": "escapingReference"
     },
     {
+      "pattern": "^cannot return '.*'s origin, because it has RegisterPassable type '.*'(; use a 'ref' argument with a (Mut|Imm)Origin instead)?$",
+      "class": "escapingReference"
+    },
+    {
       "pattern": "^invalid call to 'print': an element of '.*' with type '.*' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance$",
       "class": "notPrintable"
     },

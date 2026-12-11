@@ -31,7 +31,16 @@ refer to, that a value refers to, and that it may refer to, reads the
 state.
 :::
 
+:::readable MojoGrimoire.Check.Untouched.deadCall_readonly MojoGrimoire.Check.Untouched.deadValue_readonly
+Identifying a consumed argument of a call and checking a read of
+its result leave the state untouched when they succeed.
+:::
+
 ```pins
+MojoGrimoire.Check.Untouched.deadValue_readonly 312275692032009965
+
+MojoGrimoire.Check.Untouched.deadCall_readonly 2381483494468609524
+
 MojoGrimoire.Check.Untouched.findVar_readonly 14019151142121458926
 
 MojoGrimoire.Check.Untouched.formTy_readonly 351535682230109189

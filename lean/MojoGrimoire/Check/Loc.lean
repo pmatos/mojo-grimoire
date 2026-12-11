@@ -124,12 +124,12 @@ def subscriptsMutable (p : Place) : CheckM Bool := do
   mayChange p
 
 /-- Whether a reference that a callee returns through a parameter of
-convention `c` may be changed, when its argument `m` may be: a `mut`
-parameter gives a mutable reference, a `ref` parameter one as mutable as its
-argument, and a `read` parameter an immutable one. -/
+convention `c` may be changed, when its argument `m` may be: a `mut` or
+`var` parameter gives a mutable reference, a `ref` parameter one as mutable
+as its argument, and a `read` parameter an immutable one. -/
 def passOn (c : Conv) (m : Bool) : Bool :=
   match c with
-  | .mutable => true
+  | .mutable | .owned => true
   | .ref => m
   | _ => false
 
@@ -204,13 +204,18 @@ def placeOf : Expr → Option Place
 
 /-- The origins of the arguments `args` passed to the parameters among
 `params` that the names `os` of a callee's origin name, and whether the
-reference the callee returns may be changed through. -/
+reference the callee returns may be changed through. A `var` parameter
+gives the place `p` of its argument `p^`, which a temporary has none of
+(#888). -/
 def originsOf (prog : Program) (strict : Bool) (os : List Name) (params : List Param) (args : List Expr)
     (mutableOf : Place → CheckM Bool) : CheckM (Option (List Place × Bool)) :=
   match params, args with
   | prm :: prms, a :: args => do
     let some (rest, m) ← originsOf prog strict os prms args mutableOf | pure none
-    if os.contains prm.name then
+    if os.contains prm.name && prm.conv == .owned then
+      let vars := (← get).vars
+      pure (some (match a with | .transfer p => resolvePlace vars p ++ rest | _ => rest, m))
+    else if os.contains prm.name then
       if let some p := placeOf a then
         if ← intElemBool prog p then
           pure (some (rest, false))
@@ -269,11 +274,11 @@ def tempOrigin (prog : Program) (direct : Bool) : Expr → CheckM Bool
 
 /-- Whether an argument among `args` passed to a parameter among `params`
 that the names `os` of a callee's origin name may point into a temporary
-(`tempOrigin`). -/
+(`tempOrigin`), but for a `var` one, which the call consumes (#888). -/
 def tempArgs (prog : Program) (direct : Bool) (os : List Name) :
     List Param → List Expr → CheckM Bool
   | prm :: prms, a :: args => do
-    if os.contains prm.name && (← tempOrigin prog direct a) then return true
+    if os.contains prm.name && prm.conv != .owned && (← tempOrigin prog direct a) then return true
     tempArgs prog direct os prms args
   | _, _ => pure false
 end

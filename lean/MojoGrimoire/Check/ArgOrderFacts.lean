@@ -190,7 +190,7 @@ def CopiesRef (prog : Program) (e : Expr) (check : Bool → CheckM Ty) : Prop :=
 that holds no index, whose type and the method's signature are known. -/
 theorem methodRef_true {prog : Program} {p : Place} {m : Name} {n : Nat} {s : State}
     (h : methodRef prog p m n s = true) : unindexed p = true ∧ ∃ t s' sig, (placeTy prog p).run s = .ok (t, s') ∧
-      methodSig prog t m n = .ok sig ∧ sig.origin.isSome = true := by
+      methodSig prog t m n = .ok sig ∧ sig.liveRef = true := by
   unfold methodRef at h
   rw [Bool.and_eq_true] at h
   refine ⟨h.1, ?_⟩
@@ -223,9 +223,10 @@ theorem checkIndices_unindexed (prog : Program) {p : Place} (h : unindexed p = t
 by reference and then copying its result. -/
 theorem methodCall_false (prog : Program) (p : Place) (t : Ty) (m : Name) (args : List Expr)
     (sig : Signature) (typing : CheckM Unit) (check : Fit → CheckM (List (List Place × Nat)))
-    (origin : sig.origin.isSome = true) :
+    (live : sig.liveRef = true) :
     methodCall prog false p t m args sig typing check =
       (do let r ← methodCall prog true p t m args sig typing check; requireImplicitCopy prog r; pure r) := by
+  obtain ⟨origin, owned⟩ := Signature.liveRef_parts live
   unfold methodCall refResult
   have tb : ∀ {α β : Type} (e : CheckError) (f : α → CheckM β), (throw e : CheckM α) >>= f = throw e :=
     fun _ _ => rfl
@@ -235,8 +236,8 @@ theorem methodCall_false (prog : Program) (p : Place) (t : Ty) (m : Name) (args 
   rw [bind_assoc]
   refine congrArg (fun k => (get : CheckM State) >>= k) (funext fun st => ?_)
   cases h1 : structMisfit prog st.resolved t m <;> cases h2 : sig.self <;>
-    simp only [origin, Bool.not_false, Bool.not_true, Bool.and_true, Bool.and_false, Bool.false_eq_true,
-      ↓reduceIte, bind_assoc, pure_bind, tb]
+    simp only [origin, owned, Bool.not_false, Bool.not_true, Bool.and_true, Bool.and_false, Bool.false_eq_true,
+      Bool.false_and, ↓reduceIte, bind_assoc, pure_bind, tb]
   rename_i self
   cases h3 : consumedReceiver self.conv p <;> cases h4 : passedByValue prog self <;>
     simp only [Bool.false_eq_true, ↓reduceIte, bind_assoc, pure_bind, ib]
@@ -249,11 +250,12 @@ theorem checkExprAs_copiesRef (prog : Program) (e : Expr) (late : Bool) (target 
   dsimp only
   match e with
   | .call f args =>
-    have hb : (callSig prog f).toOption.any (·.origin.isSome) = true := (Prod.mk.inj (Except.ok.inj h)).1
+    have hb : (callSig prog f).toOption.any Signature.liveRef = true := (Prod.mk.inj (Except.ok.inj h)).1
     cases hs : callSig prog f with
     | error err => simp [hs, Except.toOption] at hb
     | ok sig =>
-      have origin : sig.origin.isSome = true := by simpa [hs, Except.toOption] using hb
+      have live : sig.liveRef = true := by simpa [hs, Except.toOption] using hb
+      obtain ⟨origin, owned⟩ := Signature.liveRef_parts live
       suffices same : checkExprAs prog false (.call f args) late target arg =
           (do let u ← checkExprAs prog true (.call f args) late target arg; requireImplicitCopy prog u; pure u) by
         rw [same]
@@ -262,17 +264,17 @@ theorem checkExprAs_copiesRef (prog : Program) (e : Expr) (late : Bool) (target 
           (if c then a else b) >>= k = if c then a >>= k else b >>= k := by
         intros; split <;> rfl
       rcases args with _ | ⟨a, rest⟩
-      · simp only [hs, finishCall_eq, refResult, origin, Bool.not_false, Bool.not_true, Bool.and_true,
+      · simp only [hs, finishCall_eq, refResult, origin, owned, Bool.false_and, Bool.not_false, Bool.not_true, Bool.and_true,
           Bool.and_false, Bool.false_eq_true, ↓reduceIte, bind_assoc, pure_bind, ib]
-      · cases a <;> simp only [hs, finishCall_eq, refResult, origin, Bool.not_false, Bool.not_true, Bool.and_true,
+      · cases a <;> simp only [hs, finishCall_eq, refResult, origin, owned, Bool.false_and, Bool.not_false, Bool.not_true, Bool.and_true,
           Bool.and_false, Bool.false_eq_true, ↓reduceIte, bind_assoc, pure_bind, ib]
   | .method p m args =>
     have hb : methodRef prog p m args.length s = true := (Prod.mk.inj (Except.ok.inj h)).1
-    obtain ⟨hp, t, s1, sig, ht, hsig, origin⟩ := methodRef_true hb
+    obtain ⟨hp, t, s1, sig, ht, hsig, live⟩ := methodRef_true hb
     rw [checkExprAs, checkExprAs, checkIndices_unindexed prog hp]
     simp only [pure_bind, bind_assoc]
     rw [run_bind_ok ht, run_bind_ok ht]
-    simp only [calledMethodSig, hsig, pure_bind, methodCall_false prog p t m args sig _ _ origin, bind_assoc]
+    simp only [calledMethodSig, hsig, pure_bind, methodCall_false prog p t m args sig _ _ live, bind_assoc]
     refine (SameOk.bind (SameOk.refl _) fun r => ?_) s1 v
     cases t <;> simp only [pure_bind, bind_assoc] <;>
       first | exact SameOk.refl _ | exact copy_commutes prog r _ (instCall_keeps prog _)

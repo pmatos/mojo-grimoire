@@ -30,7 +30,11 @@ theorem lenCallReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} 
   intro u given
   cases misfit : lenMisfit u with
   | some err => exact CheckReads.fail _
-  | none => exact CheckReads.pure _ ⟨rfl, u, given, misfit⟩
+  | none =>
+    simp only
+    refine CheckReads.bind (CheckReads.deadValue prog s e ?_ ?_) fun _ _ => CheckReads.pure _ ⟨rfl, u, given, misfit⟩
+    · rintro p m args rfl; simp [opArg, opExpr] at h
+    · rintro e' pre early post rfl; simp [opArg, opExpr] at h
 
 /-- Reading a list variable by reference reads the state, and gives its
 type, and its initialization where the checker validates ownership. -/

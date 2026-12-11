@@ -80,7 +80,7 @@ theorem checkMethod_empty (p : Program) (s : Name) (fd : FunDecl) (mode : Bool) 
   have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by
     simp [elabProgram,elabStruct]
   simp only [checkMethod, methodSignature, checkSignature, originNames, Option.getD_none, ps, rs, os,
-    valueResult, op, shape,
+    valueResult, op, shape, ownedByValue, List.any_nil, Bool.false_and, Bool.false_eq_true, ite_false,
     validTy_names _ _ names, typeError_names _ _ names,
     checkBody_empty_elabProgram p fd mode ph stage false (some (some s)) empty ordinary valueResult phase]
 
@@ -99,7 +99,7 @@ theorem good_origin (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (sta
       cases h : fd.origin with
       | none => rfl
       | some os =>
-        simp [empty,checkBlock,h] at valid
+        simp [empty,checkBlock,h,exitOutside_nil] at valid
         simp [StateT.bind, StateT.run, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure,
           Except.pure, bind, Except.bind] at valid
 

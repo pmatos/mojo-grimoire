@@ -31,13 +31,13 @@ MojoGrimoire.Check.ReceiverPreservation.ReceiverBlocks 5219340073313375485
 
 MojoGrimoire.Check.ReceiverPreservation.exit_inactive 17912146648253730938
 
-MojoGrimoire.Check.ReceiverPreservation.bodyRun 16187615982573587320
+MojoGrimoire.Check.ReceiverPreservation.bodyRun 3672414553258697908
 
 MojoGrimoire.Check.ReceiverPreservation.checkBody_run 9329701234432011625
 
 MojoGrimoire.Check.ReceiverPreservation.initial_params 3760455499356313135
 
-MojoGrimoire.Check.ReceiverPreservation.receiver_body 1337832609835260400
+MojoGrimoire.Check.ReceiverPreservation.receiver_body 8573859313355361087
 
 MojoGrimoire.Check.ReceiverPreservation.checkOrigin_elab 8160264330482742161
 

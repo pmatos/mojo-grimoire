@@ -51,7 +51,8 @@ a place nor a call of a function or a method that returns a reference. A
 subscript that Mojo reads late (`lateGetter`) is one too: its getter
 fills the hidden variable when the operand is read. An origin temporary
 gets a hidden variable even if it is an integer, since the returned
-reference needs the same live storage.
+reference needs the same live storage. A `var` origin gets no hidden
+variable this way because the callee consumes its argument.
 The `k`th temporary of a body is the place `tempName k`,
 and `wrapTemp` replaces the argument with `temp (tempName k) a'`. Here `a'`
 is the argument with its own temporaries named, and it records `k` and the
@@ -95,7 +96,7 @@ again, so that none of them lives across the back edge.
 ```pins
 MojoGrimoire.Elab.isTempArg 9957157455110386
 
-MojoGrimoire.Elab.tempParams 6344738354353904945
+MojoGrimoire.Elab.tempParams 8376190202528406239
 
 MojoGrimoire.Elab.Temps 17848351856455529349
 

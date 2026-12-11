@@ -61,7 +61,7 @@ MojoGrimoire.Check.PassBodyPreservation.initial 142939571147299971
 
 MojoGrimoire.Check.PassBodyPreservation.NormalExit 9127464360915145941
 
-MojoGrimoire.Check.PassBodyPreservation.normal_verdict 8197864980235389266
+MojoGrimoire.Check.PassBodyPreservation.normal_verdict 9308311797996555228
 
 MojoGrimoire.Check.PassBodyPreservation.pass_normal 7225956621292823661
 

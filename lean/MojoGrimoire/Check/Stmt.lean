@@ -336,9 +336,11 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
       discard (requireTransferable prog p)
     | e => do
       checkSetter prog e
-      let _ ← checkExpr prog e
+      let _ ← checkExprAs prog (← deadCall prog e).isSome e
       if ← tempOrigin prog false e then throw (CheckError.notAPlace (calleeOf e))
-  | .discard e => do let _ ← checkExprAs prog true e
+  | .discard e => do
+    let _ ← checkExprAs prog true e
+    deadValue prog e
   | .print args => do
     rejectCalledVar prog "print" (typeArgs prog args)
     let ks ← typedFirst (args.forM (argOwn prog))

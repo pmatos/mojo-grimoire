@@ -244,6 +244,6 @@ theorem methodSignature_noOrigin (p : Program) (s : Name) (fd : FunDecl) (t u : 
   unfold methodSignature
   rw [op, shape]
   simp only [checkSignature,originNames,elabFun,noOrigin,Option.getD_none,validTy_names _ _ names,
-    typeError_names _ _ names]
+    typeError_names _ _ names,ownedByValue,List.any_nil,Bool.false_and,Bool.false_eq_true,ite_false]
 
 end MojoGrimoire.Check.PassBodyPreservation

@@ -136,10 +136,10 @@ choices (#18):
   again. Binding the reference with `ref` or calling the function as a
   statement uses nothing; using the call's value, or the binding while
   `p` is uninitialized, is `uninitializedUse`, and once `p` is assigned
-  again the binding reads its new value. The body may return the
-  parameter itself, but `return a[0]` or `return a.x` of a `var` `a` is
-  `escapingReference`. The model rejects every call that passes a
-  temporary there as `uninitializedUse`, though the compiler accepts one
+  again the binding reads from its new value. The body may return the
+  parameter itself or an element of an array. A field or a list element
+  has its own origin (`escapingReference`). The model rejects a call that
+  passes a temporary there as `uninitializedUse`, though the compiler accepts one
   whose reference is never read (#1043).
   A field or a list element has an origin of its own and may not be
   returned, as the compiler does (#56, #67): `return p.a`, or `return

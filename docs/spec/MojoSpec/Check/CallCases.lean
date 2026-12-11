@@ -26,6 +26,7 @@ A call checks its arity once its arguments are typed, then checks its arguments,
 
 :::readable MojoGrimoire.Check.lenCall_eq
 `len` of one argument types it, then checks and reads it, and gives an `Int` when its type fits; of another number of arguments it rejects.
+A fitting argument must still be readable if it points into a consumed `var` argument.
 :::
 
 :::readable MojoGrimoire.Check.checkExprAs_int MojoGrimoire.Check.checkExprAs_bool MojoGrimoire.Check.checkExprAs_place MojoGrimoire.Check.checkExprAs_unary_modes MojoGrimoire.Check.checkExprAs_binary_modes MojoGrimoire.Check.checkExprAs_call_modes MojoGrimoire.Check.checkExprAs_call
@@ -38,10 +39,6 @@ A literal has its type; a place is checked by its indices, then read by referenc
 
 :::readable MojoGrimoire.Check.checkConstructed_value MojoGrimoire.Check.checkConstructed_call
 A value that no call or method builds in place, and a call whose result is passed by value, change nothing that the assigned place could alias.
-:::
-
-:::readable MojoGrimoire.Check.placeDrops_var MojoGrimoire.Check.placeDrops_field MojoGrimoire.Check.placeDrops_index MojoGrimoire.Check.exprDrops_int MojoGrimoire.Check.exprDrops_bool MojoGrimoire.Check.exprDrops_place MojoGrimoire.Check.exprDrops_call MojoGrimoire.Check.exprDrops_unary MojoGrimoire.Check.exprDrops_binary MojoGrimoire.Check.exprsDrops_nil MojoGrimoire.Check.exprsDrops_cons MojoGrimoire.Check.getterHasCleanup_call MojoGrimoire.Check.getterHasCleanup_int MojoGrimoire.Check.getterHasCleanup_bool MojoGrimoire.Check.getterHasCleanup_place MojoGrimoire.Check.getterHasCleanup_unary MojoGrimoire.Check.getterHasCleanup_binary MojoGrimoire.Check.gettersHaveCleanup_nil MojoGrimoire.Check.gettersHaveCleanup_cons
-A variable, a field of a place, a literal and the forms built from them hold the destructions of their parts. A call has cleanup until its getter is called only when it reads a getter late, and a literal, a place and an operator have none.
 :::
 
 :::readable MojoGrimoire.Check.lackingTy_candidate_binary MojoGrimoire.Check.lackingTy_candidate_other
@@ -79,7 +76,7 @@ MojoGrimoire.Check.instCall_run 109450203157484531
 
 MojoGrimoire.Check.refResult_none 13915021360614457217
 
-MojoGrimoire.Check.lenCall_eq 17495602488809417981
+MojoGrimoire.Check.lenCall_eq 16211887484112348193
 
 MojoGrimoire.Check.checkExprAs_int 16726681235337965120
 
@@ -108,44 +105,6 @@ MojoGrimoire.Check.printable_none 3226207720921763026
 MojoGrimoire.Check.checkConstructed_value 16058059619982901756
 
 MojoGrimoire.Check.checkConstructed_call 850021240236432182
-
-MojoGrimoire.Check.placeDrops_var 13926137944496030823
-
-MojoGrimoire.Check.placeDrops_field 3634059848531003586
-
-MojoGrimoire.Check.placeDrops_index 169154988182970548
-
-MojoGrimoire.Check.exprDrops_int 6663878812533335638
-
-MojoGrimoire.Check.exprDrops_bool 7674228895441179636
-
-MojoGrimoire.Check.exprDrops_place 13196089684253244244
-
-MojoGrimoire.Check.exprDrops_call 2022819187440850572
-
-MojoGrimoire.Check.exprDrops_unary 6963587975490430365
-
-MojoGrimoire.Check.exprDrops_binary 12259451043295465526
-
-MojoGrimoire.Check.exprsDrops_nil 13867889321855900269
-
-MojoGrimoire.Check.exprsDrops_cons 8970500751230289434
-
-MojoGrimoire.Check.getterHasCleanup_call 1767973907658587156
-
-MojoGrimoire.Check.getterHasCleanup_int 8302791817849958298
-
-MojoGrimoire.Check.getterHasCleanup_bool 13695360499618572464
-
-MojoGrimoire.Check.getterHasCleanup_place 10410832934245147730
-
-MojoGrimoire.Check.getterHasCleanup_unary 15490681279281313874
-
-MojoGrimoire.Check.getterHasCleanup_binary 6161103673807886294
-
-MojoGrimoire.Check.gettersHaveCleanup_nil 8586772862250352903
-
-MojoGrimoire.Check.gettersHaveCleanup_cons 10181874745792994473
 
 MojoGrimoire.Check.lackingTy_candidate_binary 2986618110057196449
 

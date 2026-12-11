@@ -54,10 +54,11 @@ with the $`\mathsf{Int}` its argument located, which the call writes it
 back into. A borrowing parameter and the caller's cleanup refer to that
 same location. Once cleanup takes its value, reading through a reference
 to it is stuck.
-The callee binds each parameter to its argument, using a fresh location
-for each by-value parameter. A borrowed place must hold a value when
-the call binds it. An `out` parameter may receive empty storage to
-initialize.
+The callee binds each parameter to its argument. A transferred argument
+to a `var` parameter named in the result origin keeps its location, which
+the callee owns and empties at exit. An ordinary by-value argument gets
+a fresh location. A borrowed place must hold a value when the call binds
+it. An `out` parameter may receive empty storage to initialize.
 :::
 
 :::readable MojoGrimoire.Interp.Operand MojoGrimoire.Interp.Pending MojoGrimoire.Interp.Operand.ofResult
@@ -116,7 +117,7 @@ is read.
 ```pins
 MojoGrimoire.Interp.Arg 9578070565323236717
 
-MojoGrimoire.Interp.bindParams 7140935817203432807
+MojoGrimoire.Interp.bindParams 17222342004223690337
 
 MojoGrimoire.Interp.Operand 8081881753499091336
 

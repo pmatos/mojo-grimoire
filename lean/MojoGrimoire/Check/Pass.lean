@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Fit
 import MojoGrimoire.Check.Transfer
+import MojoGrimoire.Check.OwnedOrigin
 
 /-!
 Helpers for the checking of expressions (`MojoGrimoire.Check.Expr`):
@@ -92,10 +93,13 @@ call that returns a reference, used as a value, copies the value it points
 to implicitly, unless `asRef` holds. An argument through the element of an
 `Int` passed to a parameter that the origin names is a temporary (#222):
 its value is copied there, and the reference points into the temporary,
-which is left out of the origins (`locOfAs`). -/
-def refResult (prog : Program) (asRef : Bool) (sig : Signature) (_args : List Expr) :
+which is left out of the origins (`locOfAs`). A reference returned through
+a `var` parameter, used as a value, or through a temporary passed to one,
+points into a value the call consumed (`deadUse`, #888). -/
+def refResult (prog : Program) (asRef : Bool) (sig : Signature) (args : List Expr) :
     CheckM Ty := do
   if sig.origin.isSome && !asRef then requireImplicitCopy prog sig.result
+  if sig.ownedOrigin && (!asRef || ownedTemp sig args) then flowThrow (deadUse sig args)
   pure sig.result
 
 /-- Checks the value `e`, given `check`, which checks it as a value

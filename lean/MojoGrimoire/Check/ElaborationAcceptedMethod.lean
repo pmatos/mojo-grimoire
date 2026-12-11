@@ -35,6 +35,7 @@ theorem method_inputs (p : Program) (s out : State) (x f : Name) (ty : Ty) (sig 
   let changes : CheckM Unit := do for q in ← changedArgs p sig.allParams (places (x :: xs)) do changePlace p q
   let finish (pair : Nat × List (List Place × Nat)) : CheckM Ty := do
     recheckLocs p (([.var x],pair.1) :: pair.2)
+    copiedReceiver sig self (places xs)
     changes
     refResult p asRef sig (places xs)
   have prepared : ∃ receiver : List PassedLoc,
@@ -104,9 +105,14 @@ theorem method_inputs (p : Program) (s out : State) (x f : Name) (ty : Ty) (sig 
   have pairShape := (congrArg Prod.fst pairEq).symm
   change pair = (s.changes.length,ks) at pairShape
   rw [pairShape,shape] at ended
-  change (do recheckLocs p (marks (x :: xs) s.changes.length); changes; refResult p asRef sig (places xs)).run s = .ok (res,out) at ended
+  change (do
+    recheckLocs p (marks (x :: xs) s.changes.length)
+    copiedReceiver sig self (places xs)
+    changes
+    refResult p asRef sig (places xs)).run s = .ok (res,out) at ended
   rw [StateT.run_bind,named_rechecks p (x::xs) s allFull] at ended
-  have final := ((changed_storage p sig.allParams (x :: xs)).bind (fun _ => (ref_result_readonly p asRef sig xs).observed)) s out res ended
+  have final := ((copiedReceiver_readonly sig self (places xs)).observed.bind fun _ =>
+    (changed_storage p sig.allParams (x :: xs)).bind (fun _ => (ref_result_readonly p asRef sig xs).observed)) s out res ended
   exact ⟨final,fun y h => whole_storage y s out final (allFull y h)⟩
 
 /-- Invert the actual method check, including the receiver, every explicit operand, the result origin and the method instantiation. -/

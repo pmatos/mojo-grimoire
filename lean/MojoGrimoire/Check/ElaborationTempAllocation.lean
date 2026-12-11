@@ -30,7 +30,7 @@ theorem paramTypes_permitted (p : Program) (env : TyEnv) (e : Expr) (t : Ty) (me
       obtain ⟨prm,hm,hit⟩ := mem
       split at hit
       · rename_i name
-        exact ⟨env,e,⟨self,params,r,some os,b⟩,args,os,h,rfl,prm,hm,by simpa using name,Option.some.inj hit⟩
+        exact ⟨env,e,⟨self,params,r,some os,b⟩,args,os,h,rfl,prm,hm,by simp at name; exact name.1,Option.some.inj hit⟩
       · cases hit
 
 inductive Allocates (prog : Program) (start : Temps) : Temps → Prop where
