@@ -32,6 +32,10 @@ A field read passed to a parameter is typed at the parameter's type and read fro
 Requiring that a variable may change changes nothing, and succeeds only when the variable, where it is in scope, may be changed.
 :::
 
+:::readable MojoGrimoire.Soundness.ScalarCheck.checkedArguments
+Suppose the arguments have no explicit drops around them. If each argument satisfies its parameter's requirements, validating the list checks the arity, pairs the arguments and parameters in order, and records the places read. Each mutable parameter receives a variable that may change.
+:::
+
 :::readable MojoGrimoire.Soundness.ScalarCheck.scalarArgument MojoGrimoire.Soundness.ScalarCheck.scalarArguments
 An argument passed to a parameter that may take it, and that is no element when the parameter is `mut`, is typed at the parameter's type, gives the place it is read from, and is a variable that may be changed when the parameter is `mut`. The arguments of a call, in order, are one for each parameter.
 :::
@@ -50,4 +54,6 @@ MojoGrimoire.Soundness.ScalarCheck.scalarArgument 96993550377872952
 MojoGrimoire.Soundness.ScalarCheck.scalarArguments 12544887196085622679
 
 MojoGrimoire.Soundness.ScalarCheck.requireMutableVar 11534762658041808385
+
+MojoGrimoire.Soundness.ScalarCheck.checkedArguments 17870349820406129293
 ```

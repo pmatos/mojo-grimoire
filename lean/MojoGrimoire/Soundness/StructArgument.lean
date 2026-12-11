@@ -271,6 +271,49 @@ theorem scalarArgument {prog : Program} {L R : List Name} {P : List (Name × Ty)
       exact (nonPlaceArgument fragment h notPlace conv' fit callee load value).weaken
         fun _ ⟨typed, hl⟩ => ⟨typed, hl, fun m => absurd m isMut, fun m => absurd m isMut⟩
 
+/-- Checking a list lifts the typing judgment for each argument to the
+entire call, preserving the order of its read places. -/
+theorem checkedArguments {prog : Program} {s : Check.State}
+    (accept : Expr → Param → Prop) (fit : Fit) (callee : Name) (load : ArgLoad) (n m : Nat) :
+    ∀ (params : List Param) (args : List Expr),
+      (∀ a ∈ args, ∀ inner pre early post, a ≠ .withDrops inner pre early post) →
+      (∀ a prm, (a, prm) ∈ args.zip params →
+        CheckReads (checkArg prog fit callee prm load a) s (fun l =>
+          accept a prm ∧ l.1 = scalarPlaces a ∧
+          (prm.conv = .mutable → ∃ x, a = .place (.var x)) ∧ MutArgChangeable s.vars a prm)) →
+      CheckReads (checkArgs prog fit callee load params args n m) s (fun ls =>
+        args.length = params.length ∧
+        (∀ a prm, (a, prm) ∈ args.zip params → accept a prm) ∧
+        ls.map Prod.fst = args.map scalarPlaces ∧
+        (∀ a prm, (a, prm) ∈ args.zip params → prm.conv = .mutable → ∃ x, a = .place (.var x)) ∧
+        ∀ a prm, (a, prm) ∈ args.zip params → MutArgChangeable s.vars a prm)
+  | [], [], _, _ => by
+    rw [checkArgs]
+    exact CheckReads.pure _ ⟨rfl, by simp, rfl, by simp, by simp⟩
+  | [], _ :: _, _, _ | _ :: _, [], _, _ => by
+    rw [checkArgs] <;> first | exact CheckReads.fail _ | (intros; simp_all)
+  | prm :: prms, a :: rest, bare, each => by
+    rw [checkArgs, argChecked_other (load := load) (bare _ (.head _))]
+    apply CheckReads.bind ((each a prm (by simp)).agrees (checkArg_agrees _ _ _ _ _ _ _))
+    rintro l ⟨typed, hl, place, change⟩
+    apply CheckReads.bind (checkedArguments accept fit callee load n m prms rest
+      (fun b mem => bare b (.tail _ mem)) (fun b q mem => each b q (by simp [mem])))
+    rintro ls ⟨length, typedRest, hls, placesRest, changeRest⟩
+    refine CheckReads.pure _ ⟨by simp [length], fun b q mem => ?_, by simp [hl, hls], fun b q mem => ?_,
+      fun b q mem => ?_⟩
+    · simp only [List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at mem
+      rcases mem with ⟨rfl, rfl⟩ | mem
+      · exact typed
+      · exact typedRest b q mem
+    · simp only [List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at mem
+      rcases mem with ⟨rfl, rfl⟩ | mem
+      · exact place
+      · exact placesRest b q mem
+    · simp only [List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at mem
+      rcases mem with ⟨rfl, rfl⟩ | mem
+      · exact change
+      · exact changeRest b q mem
+
 /-- Checking the arguments of a call against scalar and struct
 parameters, in order, reads the state, finds one argument for each
 parameter, types each at its parameter's type, and gives the places each
@@ -289,39 +332,15 @@ theorem scalarArguments {prog : Program} {L R : List Name} {P : List (Name × Ty
         ls.map Prod.fst = args.map scalarPlaces ∧
         (∀ a prm, (a, prm) ∈ args.zip params → prm.conv = .mutable → ∃ x, a = .place (.var x)) ∧
         ∀ a prm, (a, prm) ∈ args.zip params → MutArgChangeable s.vars a prm)
-  | [], [], _, _, _, _ => by
-    rw [checkArgs]
-    exact CheckReads.pure _ ⟨rfl, by simp, rfl, by simp, by simp⟩
-  | [], _ :: _, _, _, _, _ | _ :: _, [], _, _, _, _ => by
-    rw [checkArgs] <;> first | exact CheckReads.fail _ | (intros; simp_all)
-  | prm :: prms, a :: rest, params, fields, noElemMut, value => by
-    have same : argChecked load a = a := by
-      apply argChecked_other
-      intro inner pre early post h
-      subst h
-      simpa [opArg, opExpr] using fields (.withDrops inner pre early post) (.head rest)
-    rw [checkArgs, same]
-    apply CheckReads.bind ((scalarArgument fragment locals (fields a (.head _)) (params prm (.head _)) fit
-      callee load (noElemMut a prm (by simp)) (value a (.head _))).agrees (checkArg_agrees _ _ _ _ _ _ _))
-    rintro l ⟨typed, hl, place, change⟩
-    apply CheckReads.bind (scalarArguments fragment locals fit callee load n m prms rest
-      (fun q mem => params q (.tail _ mem)) (fun b mem => fields b (.tail _ mem))
-      (fun b q mem => noElemMut b q (by simp [mem])) (fun b mem => value b (.tail _ mem)))
-    rintro ls ⟨length, typedRest, hls, placesRest, changeRest⟩
-    refine CheckReads.pure _ ⟨by simp [length], fun b q mem => ?_, by simp [hl, hls], fun b q mem => ?_,
-      fun b q mem => ?_⟩
-    · simp only [List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at mem
-      rcases mem with ⟨rfl, rfl⟩ | mem
-      · exact typed
-      · exact typedRest b q mem
-    · simp only [List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at mem
-      rcases mem with ⟨rfl, rfl⟩ | mem
-      · exact place
-      · exact placesRest b q mem
-    · simp only [List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at mem
-      rcases mem with ⟨rfl, rfl⟩ | mem
-      · exact change
-      · exact changeRest b q mem
+  := by
+  intro params args paramsOk fields noElemMut value
+  apply checkedArguments (fun a prm => ScalarTypedAs prog (Strict s) s.vars a prm.ty)
+  · rintro a mem inner pre early post rfl
+    simpa [opArg, opExpr] using fields _ mem
+  · intro a prm mem
+    have ha := (List.of_mem_zip mem).1
+    exact scalarArgument fragment locals (fields _ ha) (paramsOk _ (List.of_mem_zip mem).2)
+      fit callee load (noElemMut _ _ mem) (value _ ha)
 
 end ScalarCheck
 

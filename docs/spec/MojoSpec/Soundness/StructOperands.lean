@@ -24,9 +24,13 @@ A scalar operand can be a list element, a field of a struct parameter, or an ord
 *Definition: a field read.* A place of fields starts from a variable, and its type, when the variable has a type, is the type of its last field, each field declared by the struct of the type before it. A field read is a place of at least one field whose variable is a struct parameter and whose type is `Int` or `Bool`.
 :::
 
-:::readable MojoGrimoire.Soundness.opExpr MojoGrimoire.Soundness.opArg MojoGrimoire.Soundness.opArgs MojoGrimoire.Soundness.opArgs_eq_all MojoGrimoire.Soundness.opArg_not_transfer
+:::readable MojoGrimoire.Soundness.opExpr MojoGrimoire.Soundness.opArg MojoGrimoire.Soundness.opArgs MojoGrimoire.Soundness.opActuals MojoGrimoire.Soundness.opArgs_eq_all MojoGrimoire.Soundness.opArg_not_transfer
 *Definition: expressions and arguments.* An expression is an integer or Boolean literal, a variable that is no struct parameter, a field read, a list element read with a scalar index, a call of a function that runs no code of a struct, or of the standard library's `len`, whose arguments are arguments, or an operator on expressions. An argument is an expression, or a construction whose arguments are arguments. No callee is named like a struct parameter. A list of arguments is one whose every element is an argument, and
 a transfer $`q\,\hat{}` is no argument.
+:::
+
+:::readable MojoGrimoire.Soundness.forwardPlace MojoGrimoire.Soundness.borrowParams MojoGrimoire.Soundness.opActuals_of_args MojoGrimoire.Soundness.opActuals_nil MojoGrimoire.Soundness.opActuals_cons
+A function can also receive a read-only struct parameter or one of its struct fields by reference. In `f(p, p)` both arguments can refer to the same struct. In `f(o.inner)` the argument refers to a field. Each such argument requires a corresponding read-only struct parameter. Ordinary arguments remain available at any position. A built-in or a fieldwise construction has no parameter for forwarding.
 :::
 
 :::readable MojoGrimoire.Soundness.opPrintExpr MojoGrimoire.Soundness.opPrintExpr_iff
@@ -66,7 +70,7 @@ MojoGrimoire.Soundness.pathTy 1733252322705926320
 
 MojoGrimoire.Soundness.fieldRead 12298760021301331776
 
-MojoGrimoire.Soundness.opExpr 3428670286572355375
+MojoGrimoire.Soundness.opExpr 4750971566313991715
 
 MojoGrimoire.Soundness.opArg 9826005981353744813
 
@@ -81,4 +85,16 @@ MojoGrimoire.Soundness.opArg_of_expr 4670226569036056613
 MojoGrimoire.Soundness.opExpr_of_scalar 1237458705859628353
 
 MojoGrimoire.Soundness.opArgs_of_scalar 3672103117115047078
+
+MojoGrimoire.Soundness.forwardPlace 18232152811644529082
+
+MojoGrimoire.Soundness.borrowParams 8599237638539450341
+
+MojoGrimoire.Soundness.opActuals 13427332137356020485
+
+MojoGrimoire.Soundness.opActuals_of_args 16378680218303959903
+
+MojoGrimoire.Soundness.opActuals_nil 6423191587099506222
+
+MojoGrimoire.Soundness.opActuals_cons 17693111114171688618
 ```

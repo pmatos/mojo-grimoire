@@ -173,11 +173,7 @@ theorem evalTyped {prog : Program} {vars env e t} (typed : ScalarTyped prog vars
       (elemRuns found access list (init trivial) (ih.1 (.inl rfl)))
   | call callee _ result arity typed places exclusive changeable ih =>
     refine scalarOnly (valueNot result) fun fuel m calls frame => ?_
-    refine ScalarEvaluation.call callee
-      ⟨arity, fun a mem => ?_, typed, ih, places, exclusive, changeable⟩
-      calls frame
-    obtain ⟨prm, hp⟩ := exists_zip_of_mem_left arity mem
-    exact (typed a prm hp).shape
+    exact ScalarEvaluation.call callee ⟨arity, typed, ih, places, exclusive, changeable⟩ calls frame
   | len free builtin _ _ ih =>
     exact scalarOnly (by simp) fun fuel m calls frame => ScalarEvaluation.len free builtin lenOf_int
       fun j lt => evalListArg_int j (ih.1 (.inl rfl)) (calls.mono (Nat.le_of_lt lt)) frame

@@ -2,7 +2,7 @@ import MojoGrimoire.Check.Elaboration
 import MojoGrimoireTest.Soundness.Fragments
 
 /-!
-Fieldwise constructions passed to read-only struct parameters. The tests
+Constructions and forwarded places passed to read-only struct parameters. The tests
 exercise source acceptance and the single elaboration from the soundness
 statement. Expected output and error classes come from the reference Mojo
 compiler.
@@ -118,6 +118,64 @@ private def forwardBorrow : String :=
   "def main():\n" ++
   "    print(relay(Box(7)))\n"
 
+private def forwardedDecls : String :=
+  "@fieldwise_init\n" ++
+  "struct Inner(Movable):\n" ++
+  "    var count: Int\n" ++
+  "\n" ++
+  "@fieldwise_init\n" ++
+  "struct Outer(Movable):\n" ++
+  "    var inner: Inner\n" ++
+  "\n" ++
+  "def inspect(p: Inner) -> Int:\n" ++
+  "    return p.count\n" ++
+  "\n" ++
+  "def combine(p: Inner, q: Inner) -> Int:\n" ++
+  "    return p.count + q.count\n" ++
+  "\n" ++
+  "def relay(p: Inner) -> Int:\n" ++
+  "    return combine(p, p) + inspect(p)\n" ++
+  "\n" ++
+  "def nested(o: Outer) -> Int:\n" ++
+  "    return relay(o.inner) + inspect(o.inner)\n\n"
+
+private def forwardedFields : String :=
+  forwardedDecls ++
+  "def main():\n" ++
+  "    print(relay(Inner(7)), nested(Outer(Inner(4))))\n"
+
+private def mixedBorrow : String :=
+  forwardedDecls ++
+  "def combine_mut(p: Inner, mut x: Int, q: Inner) -> Int:\n" ++
+  "    x = x + p.count\n" ++
+  "    return q.count\n" ++
+  "\n" ++
+  "def again(o: Outer) -> Int:\n" ++
+  "    var x: Int = 1\n" ++
+  "    var y: Int = combine_mut(o.inner, x, o.inner)\n" ++
+  "    return x * 10 + y\n" ++
+  "\n" ++
+  "def main():\n" ++
+  "    print(again(Outer(Inner(4))))\n"
+
+private def repeatedMutable : String :=
+  mixedBorrow.replace "mut x: Int, q: Inner" "mut x: Int, q: Inner, mut z: Int"
+    |>.replace "x = x + p.count" "x = z + p.count"
+    |>.replace "o.inner, x, o.inner)" "o.inner, x, o.inner, x)"
+
+private def wrongBorrow : String :=
+  forwardedFields.replace "relay(o.inner) + inspect(o.inner)" "inspect(o)"
+
+private def mutableBorrow : String :=
+  forwardedFields.replace "def inspect(p: Inner)" "def inspect(mut p: Inner)"
+
+private def shared (text : String) : Bool :=
+  (sourceProgram text).any fun p => decide (OpFunctions p.core)
+
+private def forwarded (text : String) : Bool :=
+  (sourceProgram text).any fun p =>
+    decide (OpFunctions p.core) && (checkSource p).toOption.any fun ir => ir.core == p.core
+
 private def userInitializer : String :=
   "struct Box(Movable):\n" ++
   "    var count: Int\n" ++
@@ -165,6 +223,21 @@ private def listFromScalar : String := listFrom "    var count: Int = p.count\n"
 #guard inFragment "StructFunctions" immutableField
 #guard (rejection badType matches some (.typeMismatch ..))
 #guard (rejection immutableField matches some (.immutablePlace ..))
+
+-- The shared proof admits forwarding before the pinned fragment widens.
+#guard forwarded forwardBorrow
+#guard forwarded forwardedFields
+#guard outside forwardedFields
+#guard outcome forwardedFields == some (.finished ["21 16"])
+#guard forwarded mixedBorrow
+#guard outside mixedBorrow
+#guard outcome mixedBorrow == some (.finished ["54"])
+#guard shared repeatedMutable
+#guard rejection repeatedMutable == some (.argumentExclusivity (.var "x"))
+#guard shared wrongBorrow
+#guard (rejection wrongBorrow matches some (.typeMismatch ..))
+#guard !shared mutableBorrow
+#guard (rejection mutableBorrow matches some (.immutablePlace ..))
 
 #guard outside forwardBorrow
 #guard outside userInitializer

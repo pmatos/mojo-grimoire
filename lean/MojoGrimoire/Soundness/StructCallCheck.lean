@@ -4,9 +4,9 @@ import MojoGrimoire.Soundness.ScalarExclusive
 /-!
 The check of a call of the fragment once its callee's signature is found:
 a function of the program, or the fieldwise initializer of a struct that
-a construction calls. The only locations passed are the variables passed
-`mut`, once each argument has its parameter's type: a place has the type
-`Int` or `Bool`, so none goes to a struct parameter. The check rechecks
+a construction calls. Besides mutable scalar variables, a
+function can borrow read-only struct parameters and their fields.
+These borrows may repeat. The check rechecks
 places, requires that each variable passed `mut` may change and that no
 two reach the same variable, records the variables they reach as changed,
 and returns the signature's result, changing nothing else.
@@ -14,13 +14,6 @@ and returns the signature's result, changing nothing else.
 
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
-
-/-- A place is typed `Int` or `Bool`. -/
-theorem ScalarTypedAs.place_scalar {prog : Program} {strict : Prop} {vars : List VarState} {p : Place} {t : Ty}
-    (h : ScalarTypedAs prog strict vars (.place p) t) : t = .int ∨ t = .bool := by
-  cases h with
-  | var _ _ scalar _ | refVar _ _ scalar _ | elem _ _ _ scalar _ _ => exact scalar
-  | field _ _ _ _ _ scalar => exact scalar
 
 /-- A derivation types a value, or a construction of a struct. -/
 theorem ScalarTypedAs.valueOrStruct {prog : Program} {strict : Prop} {vars : List VarState} {e : Expr} {t : Ty}
@@ -63,26 +56,80 @@ theorem LocalVars.unnamed {L R : List Name} {P : List (Name × Ty)} {vars : List
     cases named
   · exact .inl ty
 
-/-- Arguments typed at their parameters' types, with a variable for each
-`mut` parameter, are where their parameters take them. -/
-theorem ScalarCheck.PassedShapes.of_typed {prog : Program} {strict : Prop} {vars : List VarState}
-    {args : List Expr} {params : List Param}
-    (typed : ∀ a prm, (a, prm) ∈ args.zip params → ScalarTypedAs prog strict vars a prm.ty)
-    (places : ∀ a prm, (a, prm) ∈ args.zip params → prm.conv = .mutable → ∃ x, a = .place (.var x)) :
-    ScalarCheck.PassedShapes prog args params := by
-  intro a prm mem
-  refine ⟨places a prm mem, fun param p ha => ?_⟩
-  subst ha
-  obtain ⟨S, hS⟩ := structParam_ty param
-  rcases (typed _ prm mem).place_scalar with h | h <;> rw [hS] at h <;> cases h
+/-- Each extra argument form is a place, and the corresponding
+parameter borrows a struct. -/
+theorem opActuals_parts {prog P} : ∀ {args params}, opActuals prog P args params = true →
+    (∀ a ∈ args, opArg prog P a = true ∨ ∃ p, a = .place p) ∧
+    ∀ a prm, (a, prm) ∈ args.zip params →
+      opArg prog P a = true ∨ structParam prog prm = true ∧ forwardPlace prog P a = true
+  | [], _, _ => by simp
+  | a :: rest, params, h => by
+    obtain ⟨head, tail⟩ := opActuals_cons h
+    obtain ⟨all, paired⟩ := opActuals_parts tail
+    constructor
+    · intro b mem
+      rcases List.mem_cons.mp mem with rfl | mem
+      · refine head.imp_right fun hb => ?_
+        obtain ⟨p, _, _, _, eq, -⟩ := forwardPlace_parts hb
+        exact ⟨p, eq⟩
+      · exact all b mem
+    · cases params with
+      | nil => simp
+      | cons prm prms =>
+        intro b q mem
+        simp only [List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at mem
+        rcases mem with ⟨rfl, rfl⟩ | mem
+        · simp only [opActuals, Bool.and_eq_true, Bool.or_eq_true, List.head?_cons, Option.any_some] at h
+          exact h.1
+        · exact paired b q mem
+
+/-- Checking a forwarded place reads its fields from the caller's
+parameter and compares the resulting struct type with the callee's. -/
+theorem checkForwarded {prog : Program} {s : Check.State} {L R : List Name} {P : List (Name × Ty)}
+    {a : Expr} {prm : Param} (locals : LocalVars L R P s.vars) (param : structParam prog prm = true)
+    (borrowed : forwardPlace prog P a = true) (fit : Fit) (f : Name) :
+    CheckReads (checkArg prog fit f prm .call a) s
+      (fun l => Forwarded prog s.vars a prm ∧ l.1 = ScalarCheck.scalarPlaces a) := by
+  obtain ⟨p, x, t, S, rfl, root, named, typed⟩ := forwardPlace_parts borrowed
+  obtain ⟨steps, path⟩ := fieldSteps_of_root root
+  have conv := (passedByValue_struct param).2
+  obtain ⟨c, y, ty⟩ := prm
+  change c = .read at conv
+  subst c
+  rw [Check.checkArg_readPlace, Check.checkExprAs_place]
+  simp only [bind_assoc]
+  apply CheckReads.bind (checkIndicesFields prog s path)
+  intro _ _
+  rw [Check.usePlace_true]
+  cases found : s.vars.find? (·.name == x) with
+  | none =>
+    have never : CheckReads (readPlace prog p) s (fun _ => False) := by
+      rw [Check.readPlace_eq]
+      exact CheckReads.bind (placeTyFound prog s path) fun _ ⟨v, hv⟩ => by rw [found] at hv; cases hv
+    exact CheckReads.bind never fun _ f => f.elim
+  | some v =>
+    have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
+    obtain ⟨type, read, structTy⟩ := locals.struct (List.mem_of_find?_eq_some found) (by rwa [name])
+    rw [← type] at typed
+    have plain : ∀ os m o i, v.access ≠ .alias os m o i := by intros; simp [read]
+    apply CheckReads.bind (readPlaceFields found plain path (typeOfPath_of_pathTy typed))
+    rintro _ rfl
+    apply CheckReads.bind (ScalarCheck.expectSame fit ty _)
+    rintro _ rfl
+    exact CheckReads.bind (ScalarCheck.markReads s) fun _ _ =>
+      CheckReads.pure _ ⟨⟨param, p, x, v, rfl, root, found, read, structTy, typed⟩, rfl⟩
 
 /-- Checking again the literals among arguments of the fragment reads the
 state: there are none. -/
 theorem scalarRecheckLiterals {P : List (Name × Ty)} (prog : Program) (s : Check.State) :
-    ∀ (args : List Expr) (ks : List Nat), (∀ a ∈ args, opArg prog P a = true) →
+    ∀ (args : List Expr) (ks : List Nat), (∀ a ∈ args, opArg prog P a = true ∨ ∃ p, a = .place p) →
       CheckReads (recheckLiterals prog args ks) s (fun _ => True)
   | a :: rest, k :: ks, fields => by
-    rw [Check.recheckLiterals_cons prog a rest k ks (ScalarCheck.scalarLiteralLocs (fields a (.head _)))]
+    have none : literalLocs prog a = pure [] := by
+      rcases fields a (.head _) with field | ⟨p, rfl⟩
+      · exact ScalarCheck.scalarLiteralLocs field
+      · rfl
+    rw [Check.recheckLiterals_cons prog a rest k ks none]
     exact scalarRecheckLiterals prog s rest ks fun b mem => fields b (.tail _ mem)
   | [], _, _ => by rw [Check.recheckLiterals_nil]; exact CheckReads.pure _ trivial
   | _ :: _, [], _ => by rw [Check.recheckLiterals_cons_nil]; exact CheckReads.pure _ trivial
@@ -102,12 +149,14 @@ the struct's fields. -/
 theorem typed_fields {prog : Program} {strict : Prop} {vars : List VarState} {args : List Expr}
     {fields : List (Name × Ty)}
     (typed : ∀ a prm, (a, prm) ∈ args.zip (fields.map fun (x, t) => (⟨.owned, x, t⟩ : Param)) →
-      ScalarTypedAs prog strict vars a prm.ty) :
+      ¬ Forwarded prog vars a prm → ScalarTypedAs prog strict vars a prm.ty) :
     ∀ a d, (a, d) ∈ args.zip fields → ScalarTypedAs prog strict vars a d.2 := by
   intro a d mem
   apply typed a ⟨.owned, d.1, d.2⟩
-  rw [List.zip_map_right]
-  exact List.mem_map.mpr ⟨(a, d), mem, rfl⟩
+  · rw [List.zip_map_right]
+    exact List.mem_map.mpr ⟨(a, d), mem, rfl⟩
+  · intro borrow
+    simpa [structParam] using borrow.1
 
 /-- Checking a call of the fragment whose signature `sig` has parameters
 that its arguments are passed to and no origin, and that passes no list
@@ -120,9 +169,9 @@ theorem sigCallReads {prog : Program} {L R : List Name} {P : List (Name × Ty)} 
     {args : List Expr} (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : LocalVars L R P s.vars)
     (callee : structFree prog f = true ∨ constructs prog f = true) (sig : Signature)
     (origin : sig.origin = none) (params : ∀ prm ∈ sig.params, ArgParam prog prm)
-    (fields : opArgs prog P args = true) (fit : Fit) (misfit : Check.State → Option CheckError) (asRef late : Bool)
+    (fields : opActuals prog P args sig.params = true) (fit : Fit) (misfit : Check.State → Option CheckError) (asRef late : Bool)
     (noElemMut : NoMutableElement args sig.params)
-    (argChecks : ∀ a ∈ args, ∀ ref,
+    (argChecks : ∀ a ∈ args, opArg prog P a = true → ∀ ref,
       CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a)) :
     CheckReads (do
       let locs ← locationArgs prog sig.params args
@@ -130,16 +179,17 @@ theorem sigCallReads {prog : Program} {L R : List Name} {P : List (Name × Ty)} 
         (checkArgs prog fit f .call sig.params args sig.params.length args.length)
       finishCall prog asRef late f sig args ks) s
       (fun t => t = sig.result ∧ args.length = sig.params.length ∧
-        (∀ a prm, (a, prm) ∈ args.zip sig.params → ScalarTypedAs prog (Strict s) s.vars a prm.ty) ∧
+        (∀ a prm, (a, prm) ∈ args.zip sig.params →
+          ¬ Forwarded prog s.vars a prm → ScalarTypedAs prog (Strict s) s.vars a prm.ty) ∧
         (∀ a prm, (a, prm) ∈ args.zip sig.params → prm.conv = .mutable → ∃ x, a = .place (.var x)) ∧
         ((mutNames args sig.params).map (varRoot s.vars)).Nodup ∧ MutChangeable s.vars args sig.params) := by
-  have fieldsAll : ∀ a ∈ args, opArg prog P a = true := by
-    rw [opArgs_eq_all, List.all_eq_true] at fields
-    exact fields
+  obtain ⟨fieldsAll, paired⟩ := opActuals_parts fields
   have noDrops : ∀ a ∈ args, ∀ inner pre early post, a ≠ .withDrops inner pre early post := by
-    intro a mem inner pre early post h
-    subst h
-    simpa [opArg, opExpr] using fieldsAll (.withDrops inner pre early post) mem
+    rintro a mem inner pre early post rfl
+    simpa [opArg, opExpr] using fieldsAll _ mem
+  have checked := ScalarCheck.checkedArguments (prog := prog) (s := s)
+    (fun a prm => ¬ Forwarded prog s.vars a prm → ScalarTypedAs prog (Strict s) s.vars a prm.ty)
+    fit f .call sig.params.length args.length sig.params args noDrops
   have whole := locals.varOrigins
   apply CheckReads.bind (ScalarCheck.scalarLocationArgs fragment sig.params args params fieldsAll)
   intro locs hlocs
@@ -149,17 +199,27 @@ theorem sigCallReads {prog : Program} {L R : List Name} {P : List (Name × Ty)} 
   simp only [bind_assoc]
   apply CheckReads.bind (CheckReads.rejectMisfit _ _ s)
   intro _ _
-  apply CheckReads.bind (ScalarCheck.scalarArguments fragment locals fit f .call _ _ sig.params
-    args params fieldsAll noElemMut argChecks)
+  refine CheckReads.bind (checked ?_) ?_
+  · intro a prm mem
+    obtain ⟨ha, hp⟩ := List.of_mem_zip mem
+    rcases paired a prm mem with field | ⟨param, borrow⟩
+    · exact (ScalarCheck.scalarArgument fragment locals field (params _ hp) fit f .call
+        (noElemMut _ _ mem) (argChecks a ha field)).weaken fun _ ⟨typed, rest⟩ => ⟨fun _ => typed, rest⟩
+    · have read := (passedByValue_struct param).2
+      have immutable : prm.conv ≠ .mutable := by simp [read]
+      exact (checkForwarded locals param borrow fit f).weaken fun _ ⟨forward, locs⟩ =>
+        ⟨fun no => absurd forward no, locs, fun m => absurd m immutable, fun m => absurd m immutable⟩
   rintro ks ⟨arity, typed, -, places, change⟩
-  have shapes := ScalarCheck.PassedShapes.of_typed typed places
-  rw [hlocs shapes fun _ => locals.shape]
-  apply CheckReads.bind (ScalarCheck.exclusiveMut s s.vars _)
+  apply CheckReads.bind (ScalarCheck.exclusiveMut s s.vars _ (hlocs places fun _ => locals.shape))
   intro _ exclusive
   simp only [pure_bind, Check.finishCall_eq, Check.recheckArgs_eq, bind_assoc, lateGetter_field callee,
     Bool.and_false, Check.finishGetterLoads_clean prog _ _ (ScalarCheck.scalarGettersCleanup prog fields),
     Bool.false_eq_true, ite_false, pure_bind]
-  have noTransfer : ∀ a ∈ args, ∀ p, a ≠ .transfer p := fun a mem p => opArg_not_transfer (fieldsAll a mem) p
+  have noTransfer : ∀ a ∈ args, ∀ p, a ≠ .transfer p := by
+    intro a mem p
+    rcases fieldsAll a mem with field | ⟨q, rfl⟩
+    · exact opArg_not_transfer field p
+    · simp
   rw [Check.consumedArgs_of_noTransfer sig.params args noTransfer]
   simp only [List.forIn_nil, pure_bind]
   apply CheckReads.bind (ScalarCheck.recheckLocsReads prog s ks)
@@ -170,7 +230,7 @@ theorem sigCallReads {prog : Program} {L R : List Name} {P : List (Name × Ty)} 
   simp only [pure_bind]
   apply CheckReads.bind (ScalarCheck.scalarChangedArgs (s := s) fragment sig.params args params fieldsAll)
   intro qs hqs
-  rw [hqs shapes]
+  rw [hqs places]
   apply CheckReads.bind (CheckReads.forIn_unit _ _ fun q mem => ?_)
   rotate_left
   · obtain ⟨x, hx, rfl⟩ := List.mem_map.mp mem

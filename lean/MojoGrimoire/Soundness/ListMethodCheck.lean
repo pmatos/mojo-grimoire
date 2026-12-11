@@ -61,7 +61,7 @@ theorem methodCall_listReads {prog : Program} {s : Check.State} {x name : Name} 
   intro recv _
   apply CheckReads.bind (P := fun _ => True) (by
     unfold methodLocs
-    exact CheckReads.bind (scalarLocationArgs fragment params args parameter fields) fun _ _ =>
+    exact CheckReads.bind (scalarLocationArgs (P := P) fragment params args parameter fun a mem => .inl (fields a mem)) fun _ _ =>
       CheckReads.bind (genericLocsReads _ name fragment fields) fun _ _ => CheckReads.pure _ trivial)
   intro locs _
   let fit := if overloaded (.list u) name then Fit.overload name else .call
