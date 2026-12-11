@@ -237,16 +237,25 @@ reads but the subset excludes end with exit 3 too
 - A struct's body may stand on the line of its `:`: fields and `pass`
   that `;` joins (#925); a method there is the compiler's "'def'
   statement must be on its own line". A struct's docstring is a string
-  literal alone on the first line of its body, which must hold a member
-  besides it ("body must not be empty"), and a field's is one alone on
-  the line after the field, when no `;` ends the field; every other
+  literal alone on the first line of its body, and a field's is one alone
+  on the line after the field, when no `;` ends the field; every other
   string literal in a struct's body, joined to anything or alone, is the
   compiler's "bare expressions must not appear within structs" (#939). A
   function's docstring, a string literal alone at the start of its body,
-  is no statement either, and a body of it alone is still read as empty,
-  where the compiler rejects it (#980); docstrings at another indentation
-  than the members' are still syntax errors (#981). A `"""` string may
-  span lines, and the tokens after it are on the line where it closes.
+  is no statement either. A function's or a struct's body that holds only
+  its docstring is the compiler's "body must not be empty", at the
+  docstring's last line, when any token follows it in the file; at the
+  end of the file, after which only blank lines, whitespace and comments
+  stand, the compiler accepts it, and so does the model, which reads a
+  function's body there as `pass` (#980). A later line at the top level
+  that starts no declaration, such as an expression, is the compiler's
+  first error, before any error in a body; the model reports it first
+  only after such a body (`laterTopLevel`). A docstring on the line of
+  the `:` followed by a deeper line is not the whole body; the compiler
+  reads the deeper lines as the body, and the model rejects them (#1007).
+  Docstrings at another indentation than the members' are still syntax
+  errors (#981). A `"""` string may span lines, and the tokens after it
+  are on the line where it closes.
 - `List[T]()` is an empty list. `List[T](e1, …, en)` with arguments is
   read as its own expression, which the checker accepts only for one
   argument that is a list or an array of `T`, or a call of `range` (see

@@ -21,7 +21,8 @@ the guard that pins the
 model's side, named by its file and program. The guards run in every
 build. When the Mojo pin moves, build each program again with the new
 compiler and compare its first error with this list
-([moving the pin](#moving-the-pin)).
+([moving the pin](conformance.md#moving-the-pin)). The list includes
+[struct bodies and docstrings](conformance-parse-docstrings.md).
 
 | Program | Compiler's first error | Guard |
 |---|---|---|
@@ -172,27 +173,5 @@ compiler bug (#930), whose fixed compiler rejects it, as the guard
 `syntaxAt (inMain ["if True: print(1)", "    print(2)", "print(3)"]) 3`
 holds.
 
-## Struct bodies and docstrings
-
-The compiler reads a struct's body on the line of its `:` (#925), a
-struct's docstring alone on the first line of its body and a field's
-alone on the line after the field (#939), and `"""` strings that span
-lines, and fails to parse these, probed against the nightly
-1.3.0.dev2026111905 on 2026-12-11. Each guard is in `StructBodies.lean`,
-where `withMain` puts a `main` after the struct.
-
-| Program | Compiler's first error | Guard |
-|---|---|---|
-| `struct S: def f(self): pass`, `struct S: var x: Int; def f(self): pass` | 'def' statement must be on its own line | `syntaxErr (withMain ["struct S: def f(self): pass"]) 1 …` and one more |
-| `struct S: """Doc."""` | body must not be empty; use 'pass' or check that the lines below are indented | `syntaxErr (withMain ["struct S: \"\"\"Doc.\"\"\""]) 1 empty` |
-| `struct S: """Doc."""; var x: Int` | bare expressions must not appear within structs; use 'var' for a field or move this into a method body | `syntaxErr (withMain ["struct S: \"\"\"Doc.\"\"\"; var x: Int"]) 1 bare` |
-| `struct S: var x: Int`, then a deeper `var y: Int` | definition isn't on its own line at the correct indentation | `syntaxErr (withMain ["struct S: var x: Int", "    var y: Int"]) 2 …` |
-| A second docstring after the struct's or a field's, a docstring after `pass`, a method, `var x: Int;` or `var x: Int; pass`, and `"""A."""; var y: Int` after a field | bare expressions must not appear within structs; … | `syntaxErr (withMain ["struct S:", "    \"\"\"Doc.\"\"\"", "    \"b\"", "    var x: Int"]) 3 bare` and seven more |
-| A body that holds only the struct's docstring | body must not be empty; … | `syntaxErr (withMain ["struct S:", "    \"\"\"Doc.\"\"\""]) 2 empty` |
-| A body that holds only a docstring over two lines | unterminated string, at the closing `"""` | `syntaxErr (withMain ["struct S:", "    \"\"\"Doc.", "    more.\"\"\""]) 3 empty` |
-| `print("""a` and no closing `"""`; `print("""a`, then `b""", """c`, which closes one string and opens another | unterminated string, at the line where the open string opens | `syntaxErr ["def main():", "    print(1)", "    print(\"\"\"a", "    print(2)"] 3 "unterminated string"` and one more |
-
-For a body that holds only a docstring over two lines, the pin's first
-error is "unterminated string" at the closing `"""`, which closes the
-string; its second error is "body must not be empty", which the model
-gives at that line. Both reject the program while parsing.
+The rejections of struct bodies and of docstrings continue in
+[conformance-parse-docstrings.md](conformance-parse-docstrings.md).
