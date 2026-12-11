@@ -66,15 +66,15 @@ MojoGrimoire.Parse.loopExits 13999457515259845351
 
 MojoGrimoire.Parse.keywords 14809911561631476065
 
-MojoGrimoire.Parse.name 17087106494932681954
+MojoGrimoire.Parse.name 15650830907119888837
 
-MojoGrimoire.Parse.memberName 322983900042013972
+MojoGrimoire.Parse.memberName 9475698510760866426
 
 MojoGrimoire.Parse.fnRemoved 2049785970913906867
 
 MojoGrimoire.Parse.declName 6990126213935249565
 
-MojoGrimoire.Parse.ty 11937423967197996019
+MojoGrimoire.Parse.ty 2817368870206110584
 
 MojoGrimoire.Parse.typeArgument 2436857757630965073
 
@@ -82,5 +82,5 @@ MojoGrimoire.Parse.reservedWords 16679267944137123501
 
 MojoGrimoire.Parse.unbindableNames 5077959854918325628
 
-MojoGrimoire.Parse.bindingName 4217783986949941611
+MojoGrimoire.Parse.bindingName 5818297175603595325
 ```

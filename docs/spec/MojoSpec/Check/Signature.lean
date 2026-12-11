@@ -114,7 +114,17 @@ declaration whose resolution fails. Those structs are resolved before a
 body that uses one: a cycle closes where the resolution that met it
 started, so of `struct B: var as_: Array[A, 1]` and a later `A` that
 declares a destructor and goes on only through `Array[Array[B, 1], 1]`,
-`B` resolves `A` and no cycle is rejected.
+`B` resolves `A` and no cycle is rejected. The program alone fixes these
+structs, so they are the same at every use.
+:::
+
+:::readable MojoGrimoire.Check.methodResolution_inOrder MojoGrimoire.Check.funResolution_inOrder
+*Theorem: resolution from the structs resolved in declaration order.*
+Resolving a method or a free function from the structs that the
+declarations resolve in their order (`resolvedInOrder`) is resolving it
+from the structs that the declarations resolve when they are taken in
+their order from the first, with none resolved yet (`resolvedFrom`): the
+two give the same result at every use.
 :::
 
 :::readable MojoGrimoire.Check.methodResolution MojoGrimoire.Check.funResolution MojoGrimoire.Check.calleeResolution MojoGrimoire.Check.subscriptCallee MojoGrimoire.Check.resolvedEarly MojoGrimoire.Check.resolveCallee MojoGrimoire.Check.lateResolution
@@ -175,23 +185,27 @@ MojoGrimoire.Check.operatorArity 5601710039923366594
 
 MojoGrimoire.Check.operatorMisfit 9215680027990845174
 
-MojoGrimoire.Check.methodResolution 17818722098527814976
+MojoGrimoire.Check.methodResolution 15006014099290694427
 
-MojoGrimoire.Check.funResolution 9148730221786804047
+MojoGrimoire.Check.funResolution 12183111119495447714
 
-MojoGrimoire.Check.calleeResolution 17003275372601131399
+MojoGrimoire.Check.calleeResolution 15372601824747564260
 
 MojoGrimoire.Check.resolvedEarly 5342784912733464041
 
-MojoGrimoire.Check.resolveCallee 17766194127491467720
+MojoGrimoire.Check.resolveCallee 9522956877267364383
 
-MojoGrimoire.Check.lateResolution 2654179484224999607
+MojoGrimoire.Check.lateResolution 4227208632450965044
 
-MojoGrimoire.Check.structMisfit 8576716890096011633
+MojoGrimoire.Check.structMisfit 12466636300393603242
 
 MojoGrimoire.Check.resolvedFrom 711748836283772664
 
 MojoGrimoire.Check.resolvedInOrder 8074244562689089237
 
 MojoGrimoire.Check.subscriptCallee 15008275132665462168
+
+MojoGrimoire.Check.methodResolution_inOrder 4580148192768909567
+
+MojoGrimoire.Check.funResolution_inOrder 15826616143189956953
 ```

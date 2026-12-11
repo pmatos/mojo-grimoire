@@ -31,7 +31,7 @@ MojoGrimoire.Check.TypeCleanup.lift_same 17578233806514025040
 
 MojoGrimoire.Check.TypeCleanup.preserves_place 14565954045301473551
 
-MojoGrimoire.Check.TypeCleanup.replace_scope 15148638978018668200
+MojoGrimoire.Check.TypeCleanup.replace_scope 8579684087493423222
 
 MojoGrimoire.Check.TypeCleanup.Legal 1287868756255134974
 

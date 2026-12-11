@@ -27,19 +27,19 @@ If an empty free function or method is accepted with no missing return, its expl
 :::
 
 ```pins
-MojoGrimoire.Check.FunctionExitPreservation.empty_verdict 2650061425127859643
+MojoGrimoire.Check.FunctionExitPreservation.empty_verdict 14480603980393517042
 
 MojoGrimoire.Check.FunctionExitPreservation.validTy_names 4121740135622896132
 
-MojoGrimoire.Check.FunctionExitPreservation.checkBody_empty_elabProgram 1519893752781389454
+MojoGrimoire.Check.FunctionExitPreservation.checkBody_empty_elabProgram 1277290546387230241
 
-MojoGrimoire.Check.FunctionExitPreservation.checkFun_empty 743784755585854024
+MojoGrimoire.Check.FunctionExitPreservation.checkFun_empty 15080180471952103583
 
-MojoGrimoire.Check.FunctionExitPreservation.checkMethod_empty 5327802033098060619
+MojoGrimoire.Check.FunctionExitPreservation.checkMethod_empty 4669824521523483775
 
-MojoGrimoire.Check.FunctionExitPreservation.good_origin 8094437473178077701
+MojoGrimoire.Check.FunctionExitPreservation.good_origin 4734986427349055472
 
-MojoGrimoire.Check.FunctionExitPreservation.checkFun_accepted_empty 5863533380829896072
+MojoGrimoire.Check.FunctionExitPreservation.checkFun_accepted_empty 10870515655491960660
 
-MojoGrimoire.Check.FunctionExitPreservation.checkMethod_accepted_empty 5071088547577203607
+MojoGrimoire.Check.FunctionExitPreservation.checkMethod_accepted_empty 12070181163653282711
 ```

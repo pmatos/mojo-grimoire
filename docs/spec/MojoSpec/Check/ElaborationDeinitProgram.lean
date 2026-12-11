@@ -27,7 +27,7 @@ MojoGrimoire.Check.ReceiverPreservation.DeinitPassProgram 3769394259896272102
 
 MojoGrimoire.Check.ReceiverPreservation.deinit_selection 8816787573872062529
 
-MojoGrimoire.Check.ReceiverPreservation.deinit_fold_bodies 7531734810153291863
+MojoGrimoire.Check.ReceiverPreservation.deinit_fold_bodies 1511859359882967620
 
 MojoGrimoire.Check.ReceiverPreservation.checkElaborated_deinitPassProgram 1487687968489341671
 

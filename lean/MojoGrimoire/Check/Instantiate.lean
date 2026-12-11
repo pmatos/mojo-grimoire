@@ -160,10 +160,13 @@ def sourceBodies (prog : Program) : List (Name × FunDecl) :=
 /-- Rejects a program that the checker accepts, and that holds a constant
 test that makes code dead (`programFolds`, #346), at its first test of an
 `Int` or a list, as `typeMismatch`: its bodies are checked again in the
-type phase with such a test rejected (`State.folds`). -/
-def checkFolded (prog : Program) : Except Rejection Unit :=
+type phase with such a test rejected (`State.folds`), from the structs
+that the declarations resolve in their order (`resolved`), found once for
+them all (#880). -/
+def checkFolded (prog : Program) (resolved : List Name := resolvedInOrder prog) :
+    Except Rejection Unit :=
   for (w, fd) in sourceBodies prog do
-    let _ ← (checkBody prog false .type .ends fd true).mapError (⟨w, ·⟩)
+    let _ ← (checkBody prog false .type .ends fd true (resolved := resolved)).mapError (⟨w, ·⟩)
 
 /-- Checks the given terms, and rejects a program that holds a constant
 test that makes code dead at its first test of an `Int` or a list

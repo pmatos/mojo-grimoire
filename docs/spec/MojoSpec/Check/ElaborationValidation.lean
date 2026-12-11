@@ -23,13 +23,13 @@ Suppose each relevant valid function, initializer, method and destructor remains
 :::
 
 ```pins
-MojoGrimoire.Check.ValidationPreservation.BodyPasses 18149486088755862248
+MojoGrimoire.Check.ValidationPreservation.BodyPasses 5334644279142012322
 
 MojoGrimoire.Check.ValidationPreservation.tiers_iff 3681037101680728111
 
-MojoGrimoire.Check.ValidationPreservation.checks_iff 3769633676193587240
+MojoGrimoire.Check.ValidationPreservation.checks_iff 7090778999970991473
 
-MojoGrimoire.Check.ValidationPreservation.recheck_iff 6371606468340429377
+MojoGrimoire.Check.ValidationPreservation.recheck_iff 16103841480918143640
 
-MojoGrimoire.Check.ValidationPreservation.checkElaborated_of_bodies 12062893506878095844
+MojoGrimoire.Check.ValidationPreservation.checkElaborated_of_bodies 13013985137156303040
 ```
