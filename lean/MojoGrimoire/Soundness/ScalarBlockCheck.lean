@@ -6,6 +6,7 @@ import MojoGrimoire.Soundness.ScalarWhileCheck
 import MojoGrimoire.Soundness.ScalarCallCheck
 import MojoGrimoire.Soundness.ScalarReturnCheck
 import MojoGrimoire.Soundness.RefDeclCheck
+import MojoGrimoire.Soundness.RefWrite
 import MojoGrimoire.Soundness.ScalarDiscardDecl
 
 /-!
@@ -27,7 +28,7 @@ open ScalarStmtCheck ScalarCheck
 structure CheckedScalarBlock (prog : Program) (L R : List Name) (P : List (Name × Ty)) (res : Ty) (body : List Stmt) (before after : Check.State) :
     Prop where
   run : Strict before → RunsBlock prog res before.vars after.vars after.live body
-  writes : after.live = true → BlockChanges (fun x => scalarWritesBlock x body) before.vars after.vars
+  writes : after.live = true → BlockChanges (fun x => scalarWritesBlock R x body) before.vars after.vars
   vars : ScalarVars L R P after.vars
   live : after.live = (before.live && fallsBlock body)
   phase : after.phase = before.phase
@@ -40,8 +41,8 @@ theorem keptBranch {L R : List Name} {P : List (Name × Ty)} {prog res s dead ke
     (gone : CheckedScalarScope prog L R P res dead s exit) (stays : CheckedScalarScope prog L R P res kept s kexit)
     (never : exit.live = false) :
     kexit.live = (s.live && (fallsBlock dead || fallsBlock kept)) ∧
-      (kexit.live = true → ∀ x, scalarWritesBlock x kept =
-        ((fallsBlock dead && scalarWritesBlock x dead) || (fallsBlock kept && scalarWritesBlock x kept))) := by
+      (kexit.live = true → ∀ x, scalarWritesBlock R x kept =
+        ((fallsBlock dead && scalarWritesBlock R x dead) || (fallsBlock kept && scalarWritesBlock R x kept))) := by
   have l := gone.live
   rw [never] at l
   constructor
@@ -147,8 +148,8 @@ theorem checkedBranchStmt {L R : List Name} {P : List (Name × Ty)} {prog sig re
       have through : falls (.ifElse c yes no) = true := by
         show (fallsBlock yes || fallsBlock no) = true
         rw [fallsY]; rfl
-      have same : ∀ x, (scalarWritesBlock x yes || scalarWritesBlock x no) =
-          scalarWrites x (.ifElse c yes no) := by
+      have same : ∀ x, (scalarWritesBlock R x yes || scalarWritesBlock R x no) =
+          scalarWrites R x (.ifElse c yes no) := by
         intro x
         show _ = ((fallsBlock yes && _) || (fallsBlock no && _))
         rw [fallsY, fallsN, Bool.true_and, Bool.true_and]
@@ -199,17 +200,20 @@ theorem checkedStmtRun {L R : List Name} {P : List (Name × Ty)} (stmt : Stmt) {
   | .assign (.var x) e =>
     simp only [checkStmt] at ok
     simp only [opStmt, Bool.and_eq_true, Bool.or_eq_true] at scalar
-    have notR : x ∉ R := by simpa using scalar.1.2
-    rcases scalar.2 with plain | special
-    · exact checkedAssignStmt mode fragment locals notR plain.1 plain.2 ok
+    by_cases inR : x ∈ R
+    · rcases scalar.2 with plain | ⟨notR, -⟩
+      · exact checkedRefAssignStmt mode fragment locals inR plain.1 plain.2 ok
+      · simp [inR] at notR
+    rcases scalar.2 with plain | ⟨-, special⟩
+    · exact checkedAssignStmt mode fragment locals inR plain.1 plain.2 ok
     · split at special
       · obtain ⟨u, es, rfl, elem, uses, exprs⟩ := opListLiteralValue_parts special
-        exact checkedListLiteralAssign mode fragment locals notR elem exprs uses ok
+        exact checkedListLiteralAssign mode fragment locals inR elem exprs uses ok
       · rename_i out
-        have notP : P.lookup x = none := by simpa using scalar.1.1
+        have notP : P.lookup x = none := by simpa using scalar.1
         have notL : x ∉ L := by simpa using out
         obtain ⟨recv, args, rfl, -, -⟩ := opListPop_args special
-        exact checkedListMutationAssign locals notL notR notP (checkedOpListPop mode fragment locals special false) ok
+        exact checkedListMutationAssign locals notL inR notP (checkedOpListPop mode fragment locals special false) ok
   | .assign (.index (.var x) i) e =>
     simp only [checkStmt] at ok
     simp only [opStmt, Bool.and_eq_true, List.contains_iff_mem, Option.isNone_iff_eq_none] at scalar

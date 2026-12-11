@@ -20,8 +20,12 @@ The scalar expression rules assign types to literals, variable references, reads
 When two lists have the same length, each element of either is paired with an element of the other.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.PlainVar
-*Definition: a variable that is no reference.* The variable that a name finds, if any, is owned, `read` or `mut`, and so no reference bound with `ref`.
+:::readable MojoGrimoire.Soundness.varRoot MojoGrimoire.Soundness.varRoot_alias
+*Definition: the variable a name reaches.* A name reaches the variable `y` when the variable it finds is a reference whose only origin is the whole variable `y`, and reaches itself otherwise.
+:::
+
+:::readable MojoGrimoire.Soundness.ScalarCheck.PlainVar MojoGrimoire.Soundness.ScalarCheck.PlainVar.root
+*Definition: a variable that is no reference.* The variable that a name finds, if any, is owned, `read` or `mut`, and so no reference bound with `ref`. Such a name reaches itself.
 :::
 
 :::readable MojoGrimoire.Soundness.MutChangeable MojoGrimoire.Soundness.MutArgChangeable MojoGrimoire.Soundness.MutChangeable.of_args MojoGrimoire.Soundness.canChange_readOnly
@@ -29,7 +33,7 @@ The variables that a call passes to its `mut` parameters may change when each of
 :::
 
 :::readable MojoGrimoire.Soundness.mutNames MojoGrimoire.Soundness.NotConstruct MojoGrimoire.Soundness.ScalarTypedAs MojoGrimoire.Soundness.ScalarTyped MojoGrimoire.Soundness.ScalarTypedAs.strict
-Integer and Boolean literals have their respective types. A variable that is owned, `read` or `mut`, and no reference, has the scalar type of its innermost binding. Where a condition holds, such as reachability on a path whose ownership is validated, it must also be definitely initialized; the ordinary typing requires this always. A reference of type `Int` or `Bool` whose only origin is a whole variable, and which may point into no temporary, has its declared type, and where the condition holds the variable that its origin names must be definitely initialized. An element read `xs[i]` of a list variable that is no reference has the scalar type of the list's elements. Its index has type `Int`, and the same initialization requirement applies to `xs`. A call of `f` that no variable hides and that runs no code of a struct has the result type of the function `f` that it runs, which has scalar and struct parameters and no origin, whatever its name; it passes one argument of each parameter's type, a variable that may be changed and is no reference for each `mut` parameter, and no variable to two `mut` parameters: the variables it passes to them, in order, are pairwise distinct. A call of `len` with one argument, in a program that declares no struct and no function of that name and in which no variable of that name is visible, is the standard library's `len` of an `Int`, a SIMD vector of width one, or of a list variable that is no reference, initialized where the condition holds, and has the type `Int`. A call of `print` with arguments that `print` writes, in a program that declares no struct and no function of that name and in which no variable of that name is visible, has the type `None`, and each of its arguments is typed at an `Int` or a `Bool`. For a unary or binary expression, the operator and its operand types determine the result type, and no operand is a construction. A field read `x.f`, through any number of fields, of a `read` variable of a struct type has the type that the struct declarations give it, an `Int` or a `Bool`. A construction `S(...)` of a struct that no variable hides passes one argument of its type for each field, and has the type `S`.
+Integer and Boolean literals have their respective types. A variable that is owned, `read` or `mut`, and no reference, has the scalar type of its innermost binding. Where a condition holds, such as reachability on a path whose ownership is validated, it must also be definitely initialized; the ordinary typing requires this always. A reference of type `Int` or `Bool` whose only origin is a whole variable, and which may point into no temporary, has its declared type, and where the condition holds the variable that its origin names must be definitely initialized. An element read `xs[i]` of a list variable that is no reference has the scalar type of the list's elements. Its index has type `Int`, and the same initialization requirement applies to `xs`. A call of `f` that no variable hides and that runs no code of a struct has the result type of the function `f` that it runs, which has scalar and struct parameters and no origin, whatever its name; it passes one argument of each parameter's type, a variable that may be changed for each `mut` parameter, and no two that reach the same variable: the variables that those it passes to them reach, in order, are pairwise distinct. A call of `len` with one argument, in a program that declares no struct and no function of that name and in which no variable of that name is visible, is the standard library's `len` of an `Int`, a SIMD vector of width one, or of a list variable that is no reference, initialized where the condition holds, and has the type `Int`. A call of `print` with arguments that `print` writes, in a program that declares no struct and no function of that name and in which no variable of that name is visible, has the type `None`, and each of its arguments is typed at an `Int` or a `Bool`. For a unary or binary expression, the operator and its operand types determine the result type, and no operand is a construction. A field read `x.f`, through any number of fields, of a `read` variable of a struct type has the type that the struct declarations give it, an `Int` or a `Bool`. A construction `S(...)` of a struct that no variable hides passes one argument of its type for each field, and has the type `S`.
 :::
 
 :::readable MojoGrimoire.Soundness.unaryTy_scalar MojoGrimoire.Soundness.binaryTy_scalar MojoGrimoire.Soundness.unaryTy_result MojoGrimoire.Soundness.binaryTy_result
@@ -51,7 +55,13 @@ MojoGrimoire.Soundness.exists_zip_of_mem 1900744821770028026
 
 MojoGrimoire.Soundness.exists_zip_of_mem_left 14271938736871072377
 
+MojoGrimoire.Soundness.varRoot 13120122405866657551
+
+MojoGrimoire.Soundness.varRoot_alias 6037227084131385679
+
 MojoGrimoire.Soundness.ScalarCheck.PlainVar 6602381828651944969
+
+MojoGrimoire.Soundness.ScalarCheck.PlainVar.root 1991135225265053282
 
 MojoGrimoire.Soundness.MutChangeable 11405601302058308915
 
@@ -65,7 +75,7 @@ MojoGrimoire.Soundness.mutNames 3978851282989723235
 
 MojoGrimoire.Soundness.NotConstruct 15543105932032185063
 
-MojoGrimoire.Soundness.ScalarTypedAs 15084097642408923012
+MojoGrimoire.Soundness.ScalarTypedAs 17554442210581258810
 
 MojoGrimoire.Soundness.ScalarTyped 119412359436885317
 

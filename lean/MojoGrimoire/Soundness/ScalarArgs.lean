@@ -1,4 +1,4 @@
-import MojoGrimoire.Soundness.ScalarFrame
+import MojoGrimoire.Soundness.RefRoot
 import MojoGrimoire.Soundness.Runs
 import MojoGrimoire.Check.Methods
 
@@ -7,7 +7,8 @@ The arguments of a call to a function with scalar parameters. Each
 argument is evaluated in order: one passed `var` is copied, its place
 located or its value computed, one passed `read` is a place located or a
 value computed, and one passed `mut`, a variable that may change, is located: the callee
-gets the caller's own cell. A variable passed by value is located, not
+gets the caller's own cell, or, for a reference into a whole variable,
+the cell of that variable. A variable passed by value is located, not
 read (`prepareVar`); once every argument is evaluated, each is read into a
 value, from the store the last one leaves
 (`MojoGrimoire.Soundness.ScalarOrder`). A later argument may call a
@@ -246,7 +247,6 @@ variables. -/
 theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {prm : Param} {a : Expr}
     (param : scalarParam prm = true) (shape : exprShape a = true)
     (typed : ScalarTyped prog vars a prm.ty) (place : prm.conv = .mutable → ∃ x, a = .place (.var x))
-    (plain : prm.conv = .mutable → ∀ x, a = .place (.var x) → ScalarCheck.PlainVar vars x)
     (runs : ScalarRuns prog vars env a prm.ty) (n : Nat) (m : Machine) (calls : SafeCalls prog n)
     (frame : ScalarFrame prog m.store vars env) :
     Executes (prepareArg prog (placeRef prog n env) (evalOperand prog n env) (evalResult prog n env ·)
@@ -314,7 +314,19 @@ theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {p
       refine ⟨⟨conv, rfl, ⟨_, lookup_mem lookup, rfl⟩, w, slot, hty ▸ (cell.full (init trivial)).toScalar scalar⟩,
         Overwrites.refl _ _, ?_, by rintro b r ⟨⟩⟩
       simp [placeLocs, mutNames, conv, cell']
-    | refVar found access => exact absurd access ((plain conv x rfl _ found).notAlias _ _ _ _)
+    | refVar found access scalar init =>
+      obtain ⟨b, w, loc, cell, lookup, -, at_, slot, root, value⟩ := frame.refCell found access scalar
+      have cell' : cellOf env x = loc := by simp [cellOf, lookup, at_]
+      have read := prepareVar (prog := prog) (n := n) (m := m) (copyResult := fun a =>
+        match (generalizing := false) n with
+        | 0 => fail .outOfFuel
+        | k + 1 => evalResult prog k env a) lookup param
+      simp only [conv] at read
+      refine read.executes.weaken fun _ _ ⟨eq, same⟩ => ?_
+      subst eq same
+      refine ⟨⟨conv, by rw [at_], ⟨_, lookup_mem lookup, rfl⟩, cell, by rw [at_]; exact slot,
+        hty ▸ value (init trivial w root)⟩, Overwrites.refl _ _, ?_, by rintro b r ⟨⟩⟩
+      simp [placeLocs, mutNames, conv, cell', at_]
     | field _ _ _ notVar => exact absurd rfl (notVar x)
 
 /-- The order of a call's arguments: the first is prepared, without being
@@ -345,8 +357,8 @@ theorem argsDone {prog : Program} {env : Env} {acc : List Pending} {n : Nat} {m 
 /-- The arguments `args` of a call of `fd`: one for each parameter, each an
 expression of its parameter's type that runs at it, a scalar expression
 or, for a struct parameter, a construction; the argument of a `mut`
-parameter is a variable that may be changed and no reference, and no
-variable is passed to two `mut` parameters. -/
+parameter is a variable that may be changed, and no two of them reach the
+same variable. -/
 structure ArgsRun (prog : Program) (vars : List VarState) (env : Env) (fd : FunDecl)
     (args : List Expr) : Prop where
   arity : args.length = fd.params.length
@@ -354,8 +366,7 @@ structure ArgsRun (prog : Program) (vars : List VarState) (env : Env) (fd : FunD
   typed : ∀ a prm, (a, prm) ∈ args.zip fd.params → ScalarTyped prog vars a prm.ty
   runs : ∀ a prm, (a, prm) ∈ args.zip fd.params → TypedRuns prog vars env a prm.ty
   places : ∀ a prm, (a, prm) ∈ args.zip fd.params → prm.conv = .mutable → ∃ x, a = .place (.var x)
-  exclusive : (mutNames args fd.params).Nodup
+  exclusive : ((mutNames args fd.params).map (varRoot vars)).Nodup
   changeable : MutChangeable vars args fd.params
-  plainMut : ∀ x ∈ mutNames args fd.params, ScalarCheck.PlainVar vars x
 
 end MojoGrimoire.Soundness
