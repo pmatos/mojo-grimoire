@@ -14,11 +14,19 @@
       {
         "fingerprint": "8930149151207550635",
         "source": "/-- The expression `e` with every `withDrops` and `temp` in it erased. -/\ndef stripExpr : Expr → Expr\n  | .int k => .int k\n  | .bool b => .bool b\n  | .str t => .str t\n  | .place p => .place (stripPlace p)\n  | .transfer p => .transfer (stripPlace p)\n  | .copy p => .copy (stripPlace p)\n  | .call f args => .call f (stripExprs args)\n  | .method p m args => .method (stripPlace p) m (stripExprs args)\n  | .unary op a => .unary op (stripExpr a)\n  | .binary op a b => .binary op (stripExpr a) (stripExpr b)\n  | .list t es => .list t (stripExprs es)\n  | .listInit u es => .listInit u (stripExprs es)\n  | .withDrops e _ _ _ | .temp _ e => stripExpr e"
+      },
+      {
+        "fingerprint": "3754870134047666004",
+        "source": "/-- The expression `e` with every `withDrops` and `temp` in it erased. -/\ndef stripExpr : Expr → Expr\n  | .int k => .int k\n  | .bool b => .bool b\n  | .str t => .str t\n  | .place p => .place (stripPlace p)\n  | .transfer p => .transfer (stripPlace p)\n  | .copy p => .copy (stripPlace p)\n  | .call f args => .call f (stripExprs args)\n  | .method p m args => .method (stripPlace p) m (stripExprs args)\n  | .unary op a => .unary op (stripExpr a)\n  | .binary op a b => .binary op (stripExpr a) (stripExpr b)\n  | .list t es => .list t (stripExprs es)\n  | .listInit u es => .listInit u (stripExprs es)\n  | .funRef f => .funRef f\n  | .callValue t c args => .callValue t (stripExpr c) (stripExprs args)\n  | .withDrops e _ _ _ | .temp _ e => stripExpr e"
       }
     ],
     "MojoGrimoire.Elab.stripExprs": [
       {
         "fingerprint": "317772030291680004",
+        "source": "/-- The expressions `es` with every `withDrops` in them erased. -/\ndef stripExprs : List Expr → List Expr\n  | [] => []\n  | e :: es => stripExpr e :: stripExprs es"
+      },
+      {
+        "fingerprint": "8348695940112752158",
         "source": "/-- The expressions `es` with every `withDrops` in them erased. -/\ndef stripExprs : List Expr → List Expr\n  | [] => []\n  | e :: es => stripExpr e :: stripExprs es"
       }
     ],
@@ -26,11 +34,19 @@
       {
         "fingerprint": "3885382102635587176",
         "source": "/-- A function with every `drop` erased from its body. -/\ndef stripFun (fd : FunDecl) : FunDecl := { fd with body := stripBlock fd.body }"
+      },
+      {
+        "fingerprint": "17708306767449268232",
+        "source": "/-- A function with every `drop` erased from its body. -/\ndef stripFun (fd : FunDecl) : FunDecl := { fd with body := stripBlock fd.body }"
       }
     ],
     "MojoGrimoire.Elab.stripPlace": [
       {
         "fingerprint": "11879536176969314968",
+        "source": "/-- The place `p` with every `withDrops` in its indices erased. -/\ndef stripPlace : Place → Place\n  | .var x => .var x\n  | .field p f => .field (stripPlace p) f\n  | .index p i => .index (stripPlace p) (stripExpr i)\n  | .transferred p => .transferred (stripPlace p)"
+      },
+      {
+        "fingerprint": "8085520756294763012",
         "source": "/-- The place `p` with every `withDrops` in its indices erased. -/\ndef stripPlace : Place → Place\n  | .var x => .var x\n  | .field p f => .field (stripPlace p) f\n  | .index p i => .index (stripPlace p) (stripExpr i)\n  | .transferred p => .transferred (stripPlace p)"
       }
     ],

@@ -6,16 +6,6 @@
         "source": "/-- A permitted outcome of running an accepted program. The program can\nfinish or encounter a resource or bounds error. -/\ndef Allowed : Outcome → Prop\n  | .finished _ | .failed .outOfFuel _ | .failed .indexOutOfBounds _ => True\n  | .rejected _ | .failed (.stuck _) _ => False"
       }
     ],
-    "MojoGrimoire.Soundness.ListFunctions": [
-      {
-        "fingerprint": "517568516121492691",
-        "source": "/-- A program whose functions are all functions of the fragment, in any\nnumber, beside structs that declare no destructor and that elaboration\nleaves as they are, as in a program of scalar functions. No call in a\nfunction body runs code of a struct (`blockFree`, and `listInit` for the\nelements of a literal). -/\ndef ListFunctions (prog : Program) : Prop :=\n  (∀ sd ∈ prog.structs, declaresDestructor sd = false ∧ elabStruct prog sd = sd) ∧\n    ∀ fd ∈ prog.funs, listFun prog fd = true ∧ blockFree prog fd.body = true"
-      },
-      {
-        "fingerprint": "15428103186106736724",
-        "source": "/-- The fragment of functions with list locals, which reads and changes\ntheir elements: the second version, `ListFunctions.v2`. -/\ndef ListFunctions : Program → Prop := ListFunctions.v2"
-      }
-    ],
     "MojoGrimoire.Soundness.ScalarFunctions": [
       {
         "fingerprint": "8192645818935577935",
@@ -26,6 +16,10 @@
       {
         "fingerprint": "1801064342488855819",
         "source": "/-- A single parameterless `main` returning `None`, built only from the\nscalar grammar. The syntax predicate makes no claim about acceptance. -/\ndef ScalarMain (prog : Program) : Prop :=\n  prog.structs = [] ∧ ∃ body, prog.funs = [⟨\"main\", [], .noneType, body, none⟩] ∧\n    scalarBlock body = true"
+      },
+      {
+        "fingerprint": "16955187095832330867",
+        "source": "/-- A single parameterless `main` returning `None`, built only from the\nscalar grammar. The syntax predicate makes no claim about acceptance. -/\ndef ScalarMain (prog : Program) : Prop :=\n  prog.structs = [] ∧ ∃ body raises, prog.funs = [⟨\"main\", [], .noneType, body, none, raises⟩] ∧\n    scalarBlock body = true"
       }
     ],
     "MojoGrimoire.Soundness.SoundOn": [
@@ -52,18 +46,6 @@
         "source": "/-- The soundness obligation of the entire source language. -/\nabbrev SourceSoundness : Prop := SoundOnSource (fun _ => True)"
       }
     ],
-    "MojoGrimoire.Soundness.avoids": [
-      {
-        "fingerprint": "18269346813358728657",
-        "source": "/-- Whether the expression `e`, a scalar expression or a literal of them,\nnames none of the variables `L` but as the one argument of the standard\nlibrary's `len`, in the program `prog`. It says nothing of any other\nexpression, such as `xs[i]` or `xs^`: the grammar that uses it excludes\nthem (`listStmt`). -/\ndef avoids (prog : Program) (L : List Name) : Expr → Bool\n  | .place (.var x) => !L.contains x\n  | .call f args => (f == \"len\" && (findCallee prog \"len\").isNone && args matches [.place (.var _)]) ||\n      avoidsList prog L args\n  | .unary _ a => avoids prog L a\n  | .binary _ a b => avoids prog L a && avoids prog L b\n  | .list _ es => avoidsList prog L es\n  | _ => true"
-      }
-    ],
-    "MojoGrimoire.Soundness.avoidsList": [
-      {
-        "fingerprint": "10013959428288084234",
-        "source": "/-- Whether each of the expressions `es` avoids the variables `L`. -/\ndef avoidsList (prog : Program) (L : List Name) : List Expr → Bool\n  | [] => true\n  | e :: es => avoids prog L e && avoidsList prog L es"
-      }
-    ],
     "MojoGrimoire.Soundness.blockFree": [
       {
         "fingerprint": "17014252096218271327",
@@ -78,58 +60,10 @@
       {
         "fingerprint": "15776000360607052057",
         "source": "/-- Whether every call that the scalar grammar admits in the expression\n`e`, among its operands and arguments, runs no code of a struct of the\nprogram (`structFree`). It says nothing of the forms outside that\ngrammar, such as a method call or a list, which hold `true`. -/\ndef callsFree (prog : Program) : Expr → Bool\n  | .call f args => structFree prog f && callsFreeArgs prog args\n  | .unary _ a => callsFree prog a\n  | .binary _ a b => callsFree prog a && callsFree prog b\n  | _ => true"
-      }
-    ],
-    "MojoGrimoire.Soundness.listBlock": [
-      {
-        "fingerprint": "6248627737613039618",
-        "source": "/-- A block of statements of the fragment. -/\ndef listBlock (prog : Program) (L : List Name) : List Stmt → Bool\n  | [] => true\n  | s :: rest => listStmt prog L s && listBlock prog L rest"
       },
       {
-        "fingerprint": "5056680665404692479",
-        "source": "/-- A block of statements of the fragment. -/\ndef listBlock (prog : Program) (L : List Name) : List Stmt → Bool\n  | [] => true\n  | s :: rest => listStmt prog L s && listBlock prog L rest"
-      }
-    ],
-    "MojoGrimoire.Soundness.listFun": [
-      {
-        "fingerprint": "5802501078631611692",
-        "source": "/-- A function of the fragment: it takes scalar parameters, none named\nlike one of its list variables, returns `None`, an `Int` or a `Bool`, has\nno origin, and its body is in the fragment's grammar. -/\ndef listFun (prog : Program) (fd : FunDecl) : Bool :=\n  fd.params.all (fun prm => scalarParam prm && !(listNamesBlock fd.body).contains prm.name) &&\n    (fd.result == .noneType || fd.result == .int || fd.result == .bool) && fd.origin.isNone &&\n    listBlock prog (listNamesBlock fd.body) fd.body"
-      }
-    ],
-    "MojoGrimoire.Soundness.listInit": [
-      {
-        "fingerprint": "946521655921541895",
-        "source": "/-- The initializer of a list declaration of the type `t` in the\nfragment: a literal of the type `List[u]`, with `u` an `Int` or a `Bool`,\nof scalar elements whose calls run no code of a struct of the program\n`prog` (`callsFree`), or none for `List[u]()`. -/\ndef listInit (prog : Program) : Ty → Option Expr → Bool\n  | .list u, some (.list (.list u') es) =>\n    (u == .int || u == .bool) && u' == u && es.all fun e => scalarExpr e && callsFree prog e\n  | _, _ => false"
-      }
-    ],
-    "MojoGrimoire.Soundness.listNames": [
-      {
-        "fingerprint": "9777015565422182312",
-        "source": "/-- The names that the list declarations of the statement `s` declare. -/\ndef listNames : Stmt → List Name\n  | .decl x (.list _) _ => [x]\n  | .ifElse _ yes no => listNamesBlock yes ++ listNamesBlock no\n  | .whileLoop _ body => listNamesBlock body\n  | _ => []"
-      },
-      {
-        "fingerprint": "651843297507689407",
-        "source": "/-- The names that the list declarations of the statement `s` declare. -/\ndef listNames : Stmt → List Name\n  | .decl x (.list _) _ => [x]\n  | .ifElse _ yes no => listNamesBlock yes ++ listNamesBlock no\n  | .whileLoop _ body => listNamesBlock body\n  | _ => []"
-      }
-    ],
-    "MojoGrimoire.Soundness.listNamesBlock": [
-      {
-        "fingerprint": "921182586846979892",
-        "source": "/-- The names that the list declarations of the block `b` declare. -/\ndef listNamesBlock : List Stmt → List Name\n  | [] => []\n  | s :: rest => listNames s ++ listNamesBlock rest"
-      },
-      {
-        "fingerprint": "3022219077559715082",
-        "source": "/-- The names that the list declarations of the block `b` declare. -/\ndef listNamesBlock : List Stmt → List Name\n  | [] => []\n  | s :: rest => listNames s ++ listNamesBlock rest"
-      }
-    ],
-    "MojoGrimoire.Soundness.listStmt": [
-      {
-        "fingerprint": "18247757722772793854",
-        "source": "/-- The statements of the fragment, in a function of the program `prog`\nwhose list variables are `L`: those of the scalar fragment, whose expressions avoid `L`, and\nthe declarations of the list variables. -/\ndef listStmt (prog : Program) (L : List Name) : Stmt → Bool\n  | .pass => true\n  | .expr (.call f args) => scalarExpr (.call f args) && avoids prog L (.call f args)\n  | .ret none => true\n  | .ret (some e) => scalarExpr e && avoids prog L e\n  | .decl x t init =>\n    if L.contains x then listInit prog t init && init.all (avoids prog L)\n    else (t == .int || t == .bool) && init.all fun e => scalarExpr e && avoids prog L e\n  | .assign (.var _) e => scalarExpr e && avoids prog L e\n  | .print args => args.all fun e => scalarExpr e && avoids prog L e\n  | .ifElse c yes no => scalarExpr c && avoids prog L c && listBlock prog L yes && listBlock prog L no\n  | .whileLoop c body => scalarExpr c && avoids prog L c && listBlock prog L body\n  | _ => false"
-      },
-      {
-        "fingerprint": "7153138314549578210",
-        "source": "/-- The statements of the fragment, in a function of the program `prog`\nwhose list variables are `L`: those of the scalar fragment, whose expressions avoid `L`, and\nthe declarations of the list variables. -/\ndef listStmt (prog : Program) (L : List Name) : Stmt → Bool\n  | .pass => true\n  | .expr (.call f args) => scalarExpr (.call f args) && avoids prog L (.call f args)\n  | .ret none => true\n  | .ret (some e) => scalarExpr e && avoids prog L e\n  | .decl x t init =>\n    if L.contains x then listInit prog t init && init.all (avoids prog L)\n    else (t == .int || t == .bool) && init.all fun e => scalarExpr e && avoids prog L e\n  | .assign (.var _) e => scalarExpr e && avoids prog L e\n  | .print args => args.all fun e => scalarExpr e && avoids prog L e\n  | .ifElse c yes no => scalarExpr c && avoids prog L c && listBlock prog L yes && listBlock prog L no\n  | .whileLoop c body => scalarExpr c && avoids prog L c && listBlock prog L body\n  | _ => false"
+        "fingerprint": "6205470100761543821",
+        "source": "/-- Whether every call that the scalar grammar admits in the expression\n`e`, among its operands and arguments, runs no code of a struct of the\nprogram (`structFree`). It says nothing of the forms outside that\ngrammar, such as a method call or a list, which hold `true`. -/\ndef callsFree (prog : Program) : Expr → Bool\n  | .call f args => structFree prog f && callsFreeArgs prog args\n  | .unary _ a => callsFree prog a\n  | .binary _ a b => callsFree prog a && callsFree prog b\n  | _ => true"
       }
     ],
     "MojoGrimoire.Soundness.run_of_accepted": [
@@ -142,6 +76,10 @@
       {
         "fingerprint": "4677986279310416259",
         "source": "/-- A list of expressions of the scalar fragment: the arguments of a call. -/\ndef scalarArgs : List Expr → Bool\n  | [] => true\n  | a :: rest => scalarExpr a && scalarArgs rest"
+      },
+      {
+        "fingerprint": "11795156743483932422",
+        "source": "/-- A list of expressions of the scalar fragment: the arguments of a call. -/\ndef scalarArgs : List Expr → Bool\n  | [] => true\n  | a :: rest => scalarExpr a && scalarArgs rest"
       }
     ],
     "MojoGrimoire.Soundness.scalarBlock": [
@@ -152,11 +90,19 @@
       {
         "fingerprint": "10682275006362928886",
         "source": "/-- A block of statements in the scalar fragment. -/\ndef scalarBlock : List Stmt → Bool\n  | [] => true\n  | s :: rest => scalarStmt s && scalarBlock rest"
+      },
+      {
+        "fingerprint": "9193318782099241560",
+        "source": "/-- A block of statements in the scalar fragment. -/\ndef scalarBlock : List Stmt → Bool\n  | [] => true\n  | s :: rest => scalarStmt s && scalarBlock rest"
       }
     ],
     "MojoGrimoire.Soundness.scalarExpr": [
       {
         "fingerprint": "6894805557888094025",
+        "source": "/-- The expressions over integer and Boolean literals, simple variables and\ncalls whose arguments are themselves such expressions, in the scalar\nfragment. A call may run a function of the program, whatever its name,\nor the standard library's `len`. The checker determines operand types. -/\ndef scalarExpr : Expr → Bool\n  | .int _ | .bool _ | .place (.var _) => true\n  | .call _ args => scalarArgs args\n  | .unary _ a => scalarExpr a\n  | .binary _ a b => scalarExpr a && scalarExpr b\n  | _ => false"
+      },
+      {
+        "fingerprint": "10676733234029811035",
         "source": "/-- The expressions over integer and Boolean literals, simple variables and\ncalls whose arguments are themselves such expressions, in the scalar\nfragment. A call may run a function of the program, whatever its name,\nor the standard library's `len`. The checker determines operand types. -/\ndef scalarExpr : Expr → Bool\n  | .int _ | .bool _ | .place (.var _) => true\n  | .call _ args => scalarArgs args\n  | .unary _ a => scalarExpr a\n  | .binary _ a b => scalarExpr a && scalarExpr b\n  | _ => false"
       }
     ],
@@ -180,18 +126,20 @@
       {
         "fingerprint": "11813629772472405461",
         "source": "/-- The statements in the scalar fragment. Declarations may start empty,\nblocks have lexical scope, and loops can take arbitrarily many steps. A\nstatement may call a function, recursively too, with scalar arguments,\nand may return, with or without a value. -/\ndef scalarStmt : Stmt → Bool\n  | .pass => true\n  | .expr (.call f args) => scalarExpr (.call f args)\n  | .ret none => true\n  | .ret (some e) => scalarExpr e\n  | .decl _ t init => (t == .int || t == .bool) && init.all scalarExpr\n  | .assign (.var _) e => scalarExpr e\n  | .print args => args.all scalarExpr\n  | .ifElse c yes no => scalarExpr c && scalarBlock yes && scalarBlock no\n  | .whileLoop c body => scalarExpr c && scalarBlock body\n  | _ => false"
+      },
+      {
+        "fingerprint": "8325682751614878315",
+        "source": "/-- The statements in the scalar fragment. Declarations may start empty,\nblocks have lexical scope, and loops can take arbitrarily many steps. A\nstatement may call a function, recursively too, with scalar arguments,\nand may return, with or without a value. -/\ndef scalarStmt : Stmt → Bool\n  | .pass => true\n  | .expr (.call f args) => scalarExpr (.call f args)\n  | .ret none => true\n  | .ret (some e) => scalarExpr e\n  | .decl _ t init => (t == .int || t == .bool) && init.all scalarExpr\n  | .assign (.var _) e => scalarExpr e\n  | .print args => args.all scalarExpr\n  | .ifElse c yes no => scalarExpr c && scalarBlock yes && scalarBlock no\n  | .whileLoop c body => scalarExpr c && scalarBlock body\n  | _ => false"
       }
     ],
     "MojoGrimoire.Soundness.soundEmptyMain": [
       {
         "fingerprint": "2518725132",
         "source": "theorem MojoGrimoire.Soundness.soundEmptyMain :\n  MojoGrimoire.Soundness.SoundOn fun p =>\n  ∃ order,\n    p =\n      { structs := [], funs := [{ name := \"main\", params := [], result := MojoGrimoire.Core.Ty.noneType, body := [] }],\n        order := order }"
-      }
-    ],
-    "MojoGrimoire.Soundness.soundListFunctions": [
+      },
       {
-        "fingerprint": "3457055958",
-        "source": "theorem MojoGrimoire.Soundness.soundListFunctions :\n  MojoGrimoire.Soundness.SoundOnSource MojoGrimoire.Soundness.ListFunctions"
+        "fingerprint": "771511025",
+        "source": "theorem MojoGrimoire.Soundness.soundEmptyMain :\n  MojoGrimoire.Soundness.SoundOn fun p =>\n  ∃ order raises,\n    p =\n      { structs := [],\n        funs :=\n          [{ name := \"main\", params := [], result := MojoGrimoire.Core.Ty.noneType, body := [], raises := raises }],\n        order := order }"
       }
     ],
     "MojoGrimoire.Soundness.soundListFunctionsV2": [
