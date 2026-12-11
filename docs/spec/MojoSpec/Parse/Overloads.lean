@@ -110,14 +110,21 @@ rejected once its arguments are typed, as `noMatchingInit` or
 `noMatchingMethod`, or as `ambiguousCall`.
 :::
 
-:::readable MojoGrimoire.Parse.listSubscript
+:::readable MojoGrimoire.Parse.unwrapIntLiteral MojoGrimoire.Parse.listSubscript
 *Definition: a list's getter called by name.* A call `p.__getitem__(i)` of
 the getter of a list with one argument is the subscript `p[i]`, and is
 checked and runs as the subscript does. With any other number of
-arguments, the call fits none of the getter's overloads.
+arguments, the call fits none of the getter's overloads. A call
+`p.unsafe_get(i)` is the subscript `p[i]` too when its index is an
+$`\mathsf{Int}` that is no constant below zero, which the subscript
+rejects and `unsafe_get` takes; otherwise it stays a call. An index
+written as a literal of one $`\mathsf{Int}`, `[e]`, is the
+$`\mathsf{Int}` `e`, at any depth.
 :::
 
 ```pins
+MojoGrimoire.Parse.unwrapIntLiteral 10341446780744521488
+
 MojoGrimoire.Parse.Declared.memResult 14917122435060763740
 
 MojoGrimoire.Parse.Declared.distinct 196119042476892869
@@ -132,7 +139,7 @@ MojoGrimoire.Parse.overloads 3564279039805441678
 
 MojoGrimoire.Parse.resolvedName 18350974381995496180
 
-MojoGrimoire.Parse.supportedOverloads 9114266983112240459
+MojoGrimoire.Parse.supportedOverloads 1436090298834957254
 
 MojoGrimoire.Parse.OverloadGroup 12755788902898043509
 
@@ -160,5 +167,5 @@ MojoGrimoire.Parse.TyEnv.reusedArgs 12640975638112933747
 
 MojoGrimoire.Parse.TyEnv.overloadCall 11785192162617441523
 
-MojoGrimoire.Parse.listSubscript 3202002391719809675
+MojoGrimoire.Parse.listSubscript 1681693878335902418
 ```

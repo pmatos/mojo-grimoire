@@ -160,16 +160,23 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
     s' :: inferBlock prog result out env' rest
 end
 
-/-- Infers inside a function, from its parameters. A function that returns
-a reference expects no `Int` of the value it returns, which must be a
-place: a literal there is no place, as Mojo reports. The structs that the
-declarations resolve in their order are `resolved` (`TyEnv.resolved`). -/
-def inferFun (prog : Program) (resolved : List Name) (fd : FunDecl) : FunDecl :=
+/-- What inference starts the body of the function `fd` from: the type it
+expects of a returned value, the `out` parameter that is the result, if
+any, and the types of the parameters, of which those taken `read` or
+`ref` may not change, with the structs that the declarations resolve in
+their order, `resolved` (`TyEnv.resolved`). A function that returns a
+reference expects no `Int` of the value it returns, which must be a
+place: a literal there is no place, as Mojo reports. -/
+def FunDecl.inferStart (resolved : List Name) (fd : FunDecl) : Ty × Option Name × TyEnv :=
   let result := if fd.origin.isSome then Ty.unknown
     else fd.resultOut.map (·.ty) |>.getD fd.result
-  let out := fd.resultOut.map (·.name)
   let fixed := fd.params.filter fun p => p.conv == .read || p.conv == .ref
-  let env : TyEnv := ⟨fd.params.map fun p => (p.name, p.ty), fixed.map (·.name), resolved⟩
+  (result, fd.resultOut.map (·.name),
+    ⟨fd.params.map fun p => (p.name, p.ty), fixed.map (·.name), resolved⟩)
+
+/-- Infers inside a function, from its parameters (`FunDecl.inferStart`). -/
+def inferFun (prog : Program) (resolved : List Name) (fd : FunDecl) : FunDecl :=
+  let (result, out, env) := FunDecl.inferStart resolved fd
   { fd with body := inferBlock prog result out env fd.body }
 
 /-- Infers inside a struct's initializer, destructor and methods. -/

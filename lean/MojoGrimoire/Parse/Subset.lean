@@ -2,6 +2,7 @@ import MojoGrimoire.Parse.Declaration
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.Outside
+import MojoGrimoire.Parse.SubsetTyped
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Ref
 
@@ -12,8 +13,8 @@ A program outside the subset ends with exit 3, never with a checker error
 class: a class claims that Mojo rejects the program, and the compiler may
 accept it. The human ruled this on 2026-11-20. Every exclusion is
 temporary, since the goal is a model of the whole of Mojo, and only the
-human adds a construct to the list on `docs/decisions/semantics-parser.md`.
-Six constructs are on it today, each a ruling or a decision page puts
+human adds a construct to the list on `docs/decisions/semantics-subset.md`.
+Eight constructs are on it today, each a ruling or a decision page puts
 outside the subset:
 
 - a string literal anywhere but as an argument of a call of the standard
@@ -39,7 +40,10 @@ outside the subset:
   which the compiler rejects because the struct takes no type arguments
   (#452). The naming decision is #452's, which leaves the application
   unmodelled until its own issue reads it, and the compiler's message
-  "'List' has no free parameters" has no class in the model.
+  "'List' has no free parameters" has no class in the model;
+- a member of `List` whose types the model lacks, and a call that may
+  raise in a function that does not, by the rulings of 2026-12-10 on #911
+  and #938, which the types find (`MojoGrimoire.Parse.typedOutsideSubset`).
 
 The compiler takes two declarations of one name as overloads unless their
 parameters, but `out` ones, match in order, in type and in the kind of
@@ -229,10 +233,11 @@ def FunDecl.outside (prog : Program) (fd : FunDecl) (lines : List Nat) : Option 
 
 /-- The first construct outside the subset of the program `prog`, in the
 order of its file: `bodies` gives each function, method, initializer and
-destructor in that order, with the lines of its statements. -/
-def outsideSubset (prog : Program) : List (FunDecl × List Nat) → Option Outside
+destructor in that order, as declared, with the lines of its
+statements. -/
+def outsideSubset (prog : Program) : List (Declared × List Nat) → Option Outside
   | [] => none
-  | (fd, lines) :: rest => FunDecl.outside prog fd lines <|> outsideSubset prog rest
+  | (d, lines) :: rest => FunDecl.outside prog d.decl lines <|> outsideSubset prog rest
 
 /-- The first free function with an `out` parameter named `self`: the
 compiler accepts it, and the specification leaves the form out. -/
@@ -259,13 +264,16 @@ def overloadOutside (prog : Program) (all : List Declared) :
 
 /-- Parses the text of a `.mojo` file into a program of the subset, as
 `parse` does, unless it has a syntax error or a construct outside the
-subset, which is checked on the program as parsed. -/
+subset, which is checked on the program as parsed, but for the members
+of a list and the calls that may raise, which the types find
+(`typedOutsideSubset`). -/
 def parseSubset (source : String) : Except ReadError Program := do
   let (raw, bodies, declared) ← (parseLines source).mapError ReadError.syntax
   let toks ← (lex source).mapError ReadError.syntax
   let applied := (shadowApplication raw toks).map fun (l, m) => (⟨l, m⟩ : Outside)
   let found := Outside.first applied (Outside.first (outSelfOutside declared)
-    (Outside.first (overloadOutside raw declared [] declared) (outsideSubset raw bodies)))
+    (Outside.first (overloadOutside raw declared [] declared)
+      (Outside.first (outsideSubset raw bodies) (typedOutsideSubset raw declared bodies))))
   if let some o := found then throw (ReadError.outside o)
   pure (inferRaw raw)
 

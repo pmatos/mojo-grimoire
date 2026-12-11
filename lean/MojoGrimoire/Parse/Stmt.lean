@@ -77,14 +77,15 @@ def originNames : Nat → P (List Name)
 
 /-- Reads a function, from its `def`, with the type of `self` for a
 method, and records it with the lines where its statements start, and with
-the struct it belongs to and the line of its `def`. -/
+the struct it belongs to, the line of its `def` and whether it declares
+`raises`. -/
 def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
   modify fun s => { s with lines := [] }
   let line ← curLine
   let f ← if selfTy.isSome then memberName else name
   expectSym "("
   let ps ← params selfTy fuel
-  let _ ← acceptKw "raises"
+  let raises ← acceptKw "raises"
   let arrow ← acceptSym "->"
   let (origin, result) ← if arrow then
       if ← acceptKw "ref" then
@@ -102,8 +103,9 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
   let owner := match selfTy with
     | some (.struct s) => some s
     | _ => none
-  modify fun s => { s with bodies := (fd, s.lines.reverse) :: s.bodies,
-                           declared := ⟨owner, line, fd⟩ :: s.declared }
+  let d : Declared := ⟨owner, line, fd, raises⟩
+  modify fun s => { s with bodies := (d, s.lines.reverse) :: s.bodies,
+                           declared := d :: s.declared }
   pure fd
 
 /-- Reads the conformances of a struct, after its `(`, and gives how its
@@ -127,8 +129,9 @@ given `self` alone as its parameter: the later passes check its body with
 `self` alone in scope, whatever its parameters. -/
 def PState.deinitScope (s : Name) (st : PState) : PState :=
   match st.bodies with
-  | (fd, ls) :: rest =>
-    { st with bodies := ({ fd with params := [⟨.deinit, "self", .struct s⟩] }, ls) :: rest }
+  | (d, ls) :: rest =>
+    { st with bodies :=
+        ({ d with decl := { d.decl with params := [⟨.deinit, "self", .struct s⟩] } }, ls) :: rest }
   | [] => st
 
 /-- Reads the end of a field or a `pass` of a struct, where another
@@ -271,13 +274,13 @@ def decls : Nat → Program → P Program
     | _ => fail "expected a struct or a function"
 
 /-- Parses the text of a `.mojo` file, before inference, and gives each
-function, method, initializer and destructor in the order of the file,
-with the lines where its statements start, in the order that a walk of its
-body visits them, each statement before the statements it holds. The
-builtin type names that the program's structs take are bound to them
-(`bindBuiltinNames`), in the declarations it gives too. -/
+function, method, initializer and destructor in the order of the file, as
+declared, with the lines where its statements start, in the order that a
+walk of its body visits them, each statement before the statements it
+holds. The builtin type names that the program's structs take are bound
+to them (`bindBuiltinNames`), in the declarations it gives too. -/
 def parseLines (source : String) :
-    Except SyntaxError (Program × List (FunDecl × List Nat) × List Declared) := do
+    Except SyntaxError (Program × List (Declared × List Nat) × List Declared) := do
   let toks ← lex source
   let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
     { toks, lines := [], bodies := [] }

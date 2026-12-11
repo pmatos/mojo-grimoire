@@ -114,7 +114,8 @@ error when the receiver type, field or method is unavailable. -/
 theorem methodSig_eq (p : Program) (t : Ty) (m : Name) (n : Nat) :
     methodSig (elabProgram p) t m n = methodSig p t m n := by
   cases t with
-  | int | bool | str | noneType | unknown | array _ _ | list _ => rfl
+  | int | bool | str | noneType | unknown | array _ _ => rfl
+  | list u => simp only [methodSig, copyingOf_eq]
   | struct s =>
     simp only [methodSig, findStruct_eq]
     cases findStruct p s with

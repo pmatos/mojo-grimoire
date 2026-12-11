@@ -1,0 +1,100 @@
+import MojoGrimoire.Check.Errors
+
+/-!
+The signature of a call, what a call needs to know of what it calls, and
+the signatures of the methods of a list, which the standard library
+declares and the program cannot (#427). `MojoGrimoire.Check.Env` finds
+the signature of each call and method call from them.
+-/
+
+namespace MojoGrimoire.Check
+
+open MojoGrimoire.Core
+
+/-- What a call needs to know of what it calls, Mojo's signature: the
+parameter that takes the receiver of a method, `none` for a function or a
+construction; the other parameters; the result; and, for a result that is a
+reference, the parameters it points into, Mojo's `ref [a, b]`. `generic`
+holds when the result has a generic type, an element of a list: Mojo builds
+it in place whatever type it stands for. -/
+structure Signature where
+  self : Option Param
+  params : List Param
+  result : Ty
+  origin : Option (List Name)
+  generic : Bool
+
+/-- The parameters of a signature, its receiver's first. -/
+def Signature.allParams (sig : Signature) : List Param :=
+  sig.self.toList ++ sig.params
+
+/-- The signature of the function `fd`, or of the method `fd` with its
+first parameter as the receiver. An `out` parameter that is the result
+(`FunDecl.resultOut`) is not one that a caller passes, and its type is the
+call's result. -/
+def funSig (fd : FunDecl) (method : Bool) : Signature :=
+  let ps := if method then fd.params.tail else fd.params
+  let self := if method then fd.params.head? else none
+  match fd.resultOut with
+  | some out => ⟨self, ps.filter (·.conv != .out), out.ty, none, false⟩
+  | none => ⟨self, ps, fd.result, fd.origin, false⟩
+
+/-- Whether the element type `u` is one that the model's comparison of two
+sequences covers: `Int`, `Bool`, `None`, whose comparison the checker
+rejects as a violated constraint, or an array or a list of such. An
+element type that holds a struct waits for its conformances (#194). -/
+def seqElem : Ty → Bool
+  | .int | .bool | .noneType => true
+  | .list u | .array u _ => seqElem u
+  | _ => false
+
+/-- The signature of the method `m` of a list of elements of type `t` when
+it is called with `n` arguments. `append` takes an element and gives
+nothing. `pop` gives an element, and has two overloads: `pop()` takes
+nothing, and `pop(i)` takes an `Int`, which the overload for any number of
+arguments other than zero also takes. `insert` takes an `Int` and an
+element, and `clear` and `reverse` nothing; these change the list, and so
+take their `self` `mut`. `__len__` gives an `Int` and `__bool__` a `Bool`,
+and `count` and `__contains__` take an element `read` and give an `Int`
+and a `Bool`; these take their `self` `read`. `count` and `__contains__`
+need elements that the model compares (`seqElem`): the conformance to
+`Equatable` that a struct element needs is not modelled yet (#194).
+`__getitem__` takes an `Int` and has several overloads; inference makes
+a call of it with one argument a subscript of the list
+(`MojoGrimoire.Parse.listSubscript`), so the checker meets only its
+misfits. `swap_elements` takes two `Int`s, `shrink` one, and `unsafe_set`
+an `Int` and an element `var`; these take their `self` `mut` and give
+nothing. `resize` takes an `Int` and an element `read`, which it copies
+and which is passed by reference whatever its type
+(`MojoGrimoire.Check.genericLocs`), takes its `self` `mut`, and has
+several overloads; it needs elements that
+can be copied (`MojoGrimoire.Check.methodSig`). `unsafe_get` takes an
+`Int` and gives an element, as `__getitem__` does, but has one signature;
+inference makes most of its calls a subscript of the list too (#910). -/
+def listMethod (t : Ty) (m : Name) (n : Nat) : Option Signature :=
+  let self : Param := ⟨.mutable, "self", .list t⟩
+  let read : Param := ⟨.read, "self", .list t⟩
+  match m, n with
+  | "append", _ => some ⟨some self, [⟨.owned, "value", t⟩], .noneType, none, false⟩
+  | "pop", 0 => some ⟨some self, [], t, none, true⟩
+  | "pop", _ => some ⟨some self, [⟨.read, "i", .int⟩], t, none, true⟩
+  | "insert", _ => some ⟨some self, [⟨.read, "i", .int⟩, ⟨.owned, "value", t⟩], .noneType, none, false⟩
+  | "clear", _ => some ⟨some self, [], .noneType, none, false⟩
+  | "reverse", _ => some ⟨some self, [], .noneType, none, false⟩
+  | "__len__", _ => some ⟨some read, [], .int, none, false⟩
+  | "__bool__", _ => some ⟨some read, [], .bool, none, false⟩
+  | "count", _ => if seqElem t then some ⟨some read, [⟨.read, "value", t⟩], .int, none, false⟩ else none
+  | "__contains__", _ =>
+    if seqElem t then some ⟨some read, [⟨.read, "value", t⟩], .bool, none, false⟩ else none
+  | "__getitem__", _ => some ⟨some read, [⟨.read, "idx", .int⟩], t, none, true⟩
+  | "swap_elements", _ =>
+    some ⟨some self, [⟨.read, "elt_idx_1", .int⟩, ⟨.read, "elt_idx_2", .int⟩], .noneType, none, false⟩
+  | "shrink", _ => some ⟨some self, [⟨.read, "new_length", .int⟩], .noneType, none, false⟩
+  | "resize", _ =>
+    some ⟨some self, [⟨.read, "new_length", .int⟩, ⟨.read, "value", t⟩], .noneType, none, false⟩
+  | "unsafe_get", _ => some ⟨some read, [⟨.read, "idx", .int⟩], t, none, true⟩
+  | "unsafe_set", _ =>
+    some ⟨some self, [⟨.read, "idx", .int⟩, ⟨.owned, "value", t⟩], .noneType, none, false⟩
+  | _, _ => none
+
+end MojoGrimoire.Check
