@@ -7,7 +7,8 @@ reference `r`, bound with `ref r = x`, shares the cell of the owned `Int`
 restated `ScalarFrame` holds of it, so its new conditions are not vacuous,
 and writing `x` keeps it.
 Two `read` parameters may share a cell where a call binds them too
-(`ParamsApart`).
+(`ParamsApart`), even when one names a field of the other. Making the
+outer parameter mutable rules out the same overlap.
 -/
 
 namespace MojoGrimoireTest.Soundness.SharedFrame
@@ -49,9 +50,9 @@ theorem shared {prog : Program} (noDeinit : NoDeinit prog) :
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl | rfl
     · simp [ScalarAccess, r] at access
-    · exact ⟨0, .int 1, rfl, rfl, .inl (intCell x 1 (.inl rfl) rfl rfl)⟩
-    · exact ⟨1, .int 2, rfl, rfl, .inl (intCell a 2 (.inr (.inl rfl)) rfl rfl)⟩
-    · exact ⟨1, .int 2, rfl, rfl, .inl (intCell b 2 (.inr (.inl rfl)) rfl rfl)⟩
+    · exact ⟨⟨0, []⟩, .int 1, rfl, rfl, .inl ⟨rfl, intCell x 1 (.inl rfl) rfl rfl⟩⟩
+    · exact ⟨⟨1, []⟩, .int 2, rfl, rfl, .inl ⟨rfl, intCell a 2 (.inr (.inl rfl)) rfl rfl⟩⟩
+    · exact ⟨⟨1, []⟩, .int 2, rfl, rfl, .inl ⟨rfl, intCell b 2 (.inr (.inl rfl)) rfl rfl⟩⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl | rfl
     · exact ⟨_, rfl, ⟨_, _, _, _, rfl⟩, rfl, rfl⟩
@@ -100,5 +101,45 @@ theorem readParamsShare :
   simp only [List.zip_cons_cons, List.zip_nil_right, List.mem_cons, List.not_mem_nil, or_false] at hc hc'
   rcases hc with h | h <;> rcases hc' with h' | h' <;>
     rw [(Prod.mk.inj h).1, (Prod.mk.inj h').1] <;> exact ⟨rfl, rfl⟩
+
+private def inner : StructDecl :=
+  ⟨"Inner", [("count", .int)], .none, true, none, none, [], [], false, []⟩
+
+private def outer : StructDecl :=
+  ⟨"Outer", [("inner", .struct "Inner")], .none, true, none, none, [], [], false, []⟩
+
+private def nested : Program := { structs := [inner, outer], funs := [] }
+private def field : Value := .struct "Inner" [("count", .int 3)]
+private def record : Value := .struct "Outer" [("inner", field)]
+private def wholeRef : Ref := ⟨0, []⟩
+private def fieldRef : Ref := ⟨0, [.field "inner"]⟩
+private def wholeArg : Name × Binding := ("o", ⟨wholeRef, false, .struct "Outer", false⟩)
+private def fieldArg : Name × Binding := ("p", ⟨fieldRef, false, .struct "Inner", false⟩)
+
+/-- The bindings for two read-only arguments, `o` and `o.inner`, can
+share one cell at different paths. -/
+theorem nestedParamsShare :
+    ParamCells nested [⟨.read, "o", .struct "Outer"⟩, ⟨.read, "p", .struct "Inner"⟩]
+      #[record] [wholeArg, fieldArg] := by
+  have inside : WholeValue nested (.struct "Inner") field :=
+    .struct (sd := inner) rfl (.cons (.scalar (.int 3)) .nil)
+  have outside : WholeValue nested (.struct "Outer") record :=
+    .struct (sd := outer) rfl (.cons inside .nil)
+  have tail : ParamCells nested [⟨.read, "p", .struct "Inner"⟩] #[record] [fieldArg] :=
+    (ParamCells.nil nested #[record]).cons rfl fieldRef field rfl rfl inside
+      (.inr ⟨⟨"Inner", rfl⟩, "Outer", [("inner", field)], rfl⟩) (by simp)
+  refine tail.cons rfl wholeRef record rfl rfl outside (.inl rfl) ?_
+  intro q c mem _
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (List.mem_singleton.mp mem)
+  exact ⟨rfl, rfl⟩
+
+/-- A mutable borrow of the enclosing struct would overlap the field. -/
+theorem mutableOverlap :
+    ¬ ParamsApart [⟨.mutable, "o", .struct "Outer"⟩, ⟨.read, "p", .struct "Inner"⟩]
+      [wholeArg, fieldArg] := by
+  intro apart
+  have both := apart _ _ (.head _) _ _ (.tail _ (.head _)) (by decide)
+    ⟨rfl, .inl List.nil_prefix⟩
+  cases both.1
 
 end MojoGrimoireTest.Soundness.SharedFrame

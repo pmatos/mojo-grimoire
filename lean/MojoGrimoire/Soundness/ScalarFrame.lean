@@ -1,13 +1,11 @@
-import MojoGrimoire.Soundness.ScalarOperand
-import MojoGrimoire.Soundness.ListValue
-import MojoGrimoire.Soundness.StructValue
-import MojoGrimoire.Soundness.RefScope
+import MojoGrimoire.Soundness.FrameCell
 
 /-!
 Scalar frames relate the checker's list of variables to the
 interpreter's environment by name. Each variable that is no reference has
-an allocated root cell: an owned local, a parameter passed by value, or a
-`mut` parameter, in the caller's cell. The checker
+an allocated cell: an owned local, a parameter passed by value, or a
+`mut` parameter, in the caller's cell, at its root, and a `read` struct
+parameter at a part of a cell that holds a struct. The checker
 lists a function's parameters in the reverse of the order in which the
 interpreter binds them, so the relation is by name, not by position.
 Two such variables overlap only when both are `read` parameters, which the
@@ -25,117 +23,11 @@ initialization of its origins from the checker (`checkedAliasVar`).
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp MojoGrimoire.Check.TypeCleanup
 
-/-- An owned scalar binding allocated at the root of a fresh store cell. -/
-def scalarBinding (loc : Nat) (t : Ty) : Binding := ⟨⟨loc, []⟩, true, t, false⟩
-
-/-- The binding of the scalar variable `v` at the root of the cell `loc`:
-owned when the function owns `v`. -/
-def varBinding (loc : Nat) (v : VarState) : Binding := ⟨⟨loc, []⟩, v.access == .owned, v.ty, false⟩
-
-/-- A scalar variable that the function does not own has a binding it
-does not own. -/
-theorem ScalarAccess.free {a : Access} (h : ScalarAccess a) (ne : a ≠ .owned) : (a == .owned) = false := by
-  rcases h with rfl | rfl | rfl
-  · exact absurd rfl ne
-  · rfl
-  · rfl
-
-/-- An owned variable has an owned binding. -/
-theorem varBinding_owned {loc : Nat} {v : VarState} (owned : v.access = .owned) :
-    varBinding loc v = scalarBinding loc v.ty := by
-  simp only [varBinding, scalarBinding, owned]
-  rfl
-
-/-- The cell of a variable of the fragment, a scalar or a list of
-scalars, is blank or complete. Definite initialization and definite
-emptiness each restrict the choice made by the current path. The cell of a
-parameter that the function does not own, `read` or `mut`, always holds a
-scalar. -/
-structure ScalarCell (v : VarState) (w : Value) : Prop where
-  access : ScalarAccess v.access
-  ty : LocalTy v.ty
-  fits : w = .uninit ∨ LocalValue v.ty w
-  full : initialized v.uninit [] = true → LocalValue v.ty w
-  empty : initialized v.held [] = true → w = .uninit
-  borrowed : v.access ≠ .owned → ScalarValue v.ty w
-
-/-- A value type of a local is a scalar. -/
-theorem ValueTy.local {t : Ty} (value : ValueTy t) (ty : LocalTy t) : t = .int ∨ t = .bool := by
-  rcases ty with h | ⟨u, rfl, -⟩
-  · exact h
-  · rcases value with h | h | h <;> cases h
-
-/-- A variable that the environment finds is one of its bindings. -/
-theorem lookup_mem {env : Env} {x : Name} {b : Binding} (found : env.lookup x = some b) :
-    (x, b) ∈ env := by
-  obtain ⟨pre, post, eq, _⟩ := List.lookup_eq_some_iff.mp found
-  simp [eq]
-
-/-- In an environment whose names are distinct, each binding is the one
-its name finds. -/
-theorem lookup_of_mem {env : Env} (distinct : (env.map Prod.fst).Nodup) {e : Name × Binding}
-    (mem : e ∈ env) : env.lookup e.1 = some e.2 := by
-  induction env with
-  | nil => simp at mem
-  | cons h t ih =>
-    rw [List.map_cons, List.nodup_cons] at distinct
-    rcases List.mem_cons.mp mem with rfl | mem
-    · simp [List.lookup]
-    · have ne : e.1 ≠ h.1 := fun eq => distinct.1 (eq ▸ List.mem_map_of_mem mem)
-      simp [List.lookup, beq_eq_false_iff_ne.mpr ne, ih distinct.2 mem]
-
-/-- A name that no binding of `new` has is found past them. -/
-theorem lookup_append_out {new env : Env} {x : Name} (out : x ∉ new.map Prod.fst) :
-    (new ++ env).lookup x = env.lookup x := by
-  induction new with
-  | nil => rfl
-  | cons h t ih =>
-    simp only [List.map_cons, List.mem_cons, not_or] at out
-    simp [List.lookup, beq_eq_false_iff_ne.mpr out.1, ih out.2]
-
-/-- The cells of two variables of `vars` of different names that are no
-references, as `env` binds them, overlap only when both are `read`
-parameters, which the function never changes. -/
-def CellsApart (vars : List VarState) (env : Env) : Prop :=
-  ∀ v ∈ vars, ∀ w ∈ vars, v.name ≠ w.name → ∀ a b, env.lookup v.name = some a → env.lookup w.name = some b →
-    a.alias = false → b.alias = false → Overlaps a.ref b.ref → v.access = .readOnly ∧ w.access = .readOnly
-
-/-- A variable of the second of two aligned lists has one of the same
-name, type and access in the first. -/
-theorem Aligned.mem {vars other : List VarState} (same : Aligned vars other) {u : VarState} (mem : u ∈ other) :
-    ∃ u' ∈ vars, u'.name = u.name ∧ u'.ty = u.ty ∧ u'.access = u.access := by
-  have key : bindingKey u ∈ vars.map bindingKey := same ▸ List.mem_map_of_mem mem
-  obtain ⟨u', hu', eq⟩ := List.mem_map.mp key
-  simp only [bindingKey, Prod.mk.injEq] at eq
-  exact ⟨u', hu', eq.1, eq.2.1, eq.2.2⟩
-
-/-- Overlap depends only on the names and the access of the variables. -/
-theorem CellsApart.aligned {vars other : List VarState} {env : Env} (apart : CellsApart vars env)
-    (same : Aligned vars other) : CellsApart other env := by
-  intro v hv w hw ne a b seenA seenB pa pb over
-  obtain ⟨v', hv', nv, -, av⟩ := Aligned.mem same hv
-  obtain ⟨w', hw', nw, -, aw⟩ := Aligned.mem same hw
-  rw [← nv] at seenA ne
-  rw [← nw] at seenB ne
-  rw [← av, ← aw]
-  exact apart v' hv' w' hw' ne a b seenA seenB pa pb over
-
-/-- The binding of a reference bound with `ref`: the function does not own
-it, and it writes through to its referent. -/
-def RefBinding (v : VarState) (b : Binding) : Prop :=
-  (∃ os m sub tmp, v.access = .alias os m sub tmp) ∧ b.owned = false ∧ b.alias = true
-
-/-- The cell of a `read` parameter of a struct type: it holds a whole
-value of the type, which the function never changes. -/
-structure StructCell (prog : Program) (v : VarState) (w : Value) : Prop where
-  access : v.access = .readOnly
-  struct : ∃ S, v.ty = .struct S
-  whole : WholeValue prog v.ty w
-
 /-- The checker's variables `vars` and the environment `env` name the same
-variables, each once. Each variable that is no reference has a cell,
-allocated in the store and agreeing with the checker's state of the
-variable: a local's cell, or a struct parameter's, which holds a whole
+variables, each once. Each variable that is no reference is bound at a
+part of a cell, allocated in the store, whose contents agree with the
+checker's state of the variable: the root of a local's cell, or a part of
+a cell that holds a struct, a struct parameter's, which holds a whole
 value of the program `prog`. Two such variables overlap only when both
 are `read` parameters. Every other variable is a reference bound with
 `ref`, bound, unless it may point into a temporary, to a reference at one
@@ -143,8 +35,8 @@ of its origins, which start from variables declared before it. -/
 structure ScalarFrame (prog : Program) (store : Array Value) (vars : List VarState) (env : Env) : Prop where
   names : (vars.map VarState.name).Perm (env.map Prod.fst)
   distinct : (vars.map VarState.name).Nodup
-  cells : ∀ v ∈ vars, ScalarAccess v.access → ∃ loc w, env.lookup v.name = some (varBinding loc v) ∧
-    store[loc]? = some w ∧ (ScalarCell v w ∨ StructCell prog v w)
+  cells : ∀ v ∈ vars, ScalarAccess v.access → ∃ r w, env.lookup v.name = some (partBinding r v) ∧
+    partAt store r = some w ∧ (r.path = [] ∧ ScalarCell v w ∨ StructCell prog v w ∧ StructRoot store r)
   refBindings : ∀ v ∈ vars, ¬ ScalarAccess v.access → ∃ b, env.lookup v.name = some b ∧ RefBinding v b
   apart : CellsApart vars env
   refs : RefFrame vars env
@@ -159,22 +51,23 @@ theorem envDistinct {prog store vars env} (frame : ScalarFrame prog store vars e
     (env.map Prod.fst).Nodup :=
   frame.names.nodup_iff.mp frame.distinct
 
-/-- Two variables of a frame of different names, each bound at the root of
-a cell and neither a reference, are in different cells when one of them
+/-- Two variables of a frame of different names, neither a reference, the
+first bound at the root of a cell, are in different cells when the first
 may change. -/
 theorem apart_root {prog store vars env} (frame : ScalarFrame prog store vars env) {v w : VarState}
     (hv : v ∈ vars) (hw : w ∈ vars) (ne : v.name ≠ w.name) (writable : v.access ≠ .readOnly)
     {a b : Binding} (seenA : env.lookup v.name = some a) (seenB : env.lookup w.name = some b)
-    (pa : a.alias = false) (pb : b.alias = false) (ra : a.ref.path = []) (rb : b.ref.path = []) :
+    (pa : a.alias = false) (pb : b.alias = false) (ra : a.ref.path = []) :
     a.ref.loc ≠ b.ref.loc :=
-  fun same => writable (frame.apart v hv w hw ne a b seenA seenB pa pb (Overlaps.root ra rb same)).1
+  fun same => writable (frame.apart v hv w hw ne a b seenA seenB pa pb
+    ⟨same, .inl (by rw [ra]; exact List.nil_prefix)⟩).1
 
-/-- Looking up any checker variable that is no reference finds its
-cell in the store. -/
+/-- Looking up any checker variable that is no reference finds the part
+of a cell it is bound at in the store. -/
 theorem lookupAny {prog store vars env} (frame : ScalarFrame prog store vars env)
     {v : VarState} (mem : v ∈ vars) (access : ScalarAccess v.access) :
-    ∃ loc w, env.lookup v.name = some (varBinding loc v) ∧
-      store[loc]? = some w ∧ (ScalarCell v w ∨ StructCell prog v w) :=
+    ∃ r w, env.lookup v.name = some (partBinding r v) ∧ partAt store r = some w ∧
+      (r.path = [] ∧ ScalarCell v w ∨ StructCell prog v w ∧ StructRoot store r) :=
   frame.cells v mem access
 
 /-- Looking up a checker variable of no struct type, and no reference,
@@ -183,8 +76,10 @@ theorem lookupLocal {prog store vars env} (frame : ScalarFrame prog store vars e
     {v : VarState} (mem : v ∈ vars) (access : ScalarAccess v.access) (ty : ∀ S, v.ty ≠ .struct S) :
     ∃ loc w, env.lookup v.name = some (varBinding loc v) ∧
       store[loc]? = some w ∧ ScalarCell v w := by
-  obtain ⟨loc, w, name, slot, cell | cell⟩ := frame.cells v mem access
-  · exact ⟨loc, w, name, slot, cell⟩
+  obtain ⟨⟨loc, path⟩, w, name, slot, ⟨root, cell⟩ | ⟨cell, -⟩⟩ := frame.cells v mem access
+  · dsimp only at root
+    subst root
+    exact ⟨loc, w, name, by rwa [partAt_root] at slot, cell⟩
   · obtain ⟨S, hS⟩ := cell.struct
     exact absurd hS (ty S)
 
@@ -216,49 +111,29 @@ theorem lookupList {prog : Program} {vars : List VarState} {env : Env} {store : 
 
 end ScalarFrame
 
-/-- A cell that holds a scalar fits a variable whose cell it held one of
-the same type. -/
-theorem ScalarCell.overwrite {v : VarState} {t : Ty} {w w' : Value} (cell : ScalarCell v w)
-    (old : ScalarValue t w) (new : ScalarValue t w') : ScalarCell v w' := by
-  have ty : v.ty = t := by
-    rcases cell.fits with rfl | typed
-    · cases old
-    · exact typed.scalarTy old
-  have typed : ScalarValue v.ty w' := by rw [ty]; exact new
-  refine ⟨cell.access, cell.ty, .inr (.scalar typed), fun _ => .scalar typed, fun held => ?_, fun _ => typed⟩
-  have blank := cell.empty held
-  subst blank
-  cases old
-
 /-- A store that overwrites the frame's store, with scalars of the same
 types, keeps the frame. -/
 theorem ScalarFrame.overwrite {prog store other vars env outer} (frame : ScalarFrame prog store vars env)
     (ext : Overwrites outer store other) : ScalarFrame prog other vars env := by
   refine ⟨frame.names, frame.distinct, fun v mem access => ?_, frame.refBindings, frame.apart, frame.refs,
     frame.positional, fun b mem => Nat.lt_of_lt_of_le (frame.allocated b mem) ext.size, frame.noDeinit⟩
-  obtain ⟨loc, w, name, slot, cell⟩ := frame.lookupAny mem access
-  rcases ext.cells loc (getElem?_eq_some_iff.mp slot).choose with same | ⟨-, t, w0, w', old, now, hw, hw'⟩
-  · exact ⟨loc, w, name, same.trans slot, cell⟩
-  · rw [slot] at old
-    cases old
-    rcases cell with cell | cell
-    · exact ⟨loc, w', name, now, .inl (cell.overwrite hw hw')⟩
-    · obtain ⟨S, hS⟩ := cell.struct
-      have whole := cell.whole
-      rw [hS] at whole
-      cases whole with
-      | scalar typed => cases typed
-      | struct => cases hw
+  obtain ⟨⟨loc, path⟩, w, name, slot, ⟨root, cell⟩ | ⟨cell, s, fs, rootSlot⟩⟩ := frame.lookupAny mem access
+  · dsimp only at root
+    subst root
+    rw [partAt_root] at slot
+    rcases ext.cells loc (getElem?_eq_some_iff.mp slot).choose with same | ⟨-, t, w0, w', old, now, hw, hw'⟩
+    · exact ⟨⟨loc, []⟩, w, name, by rw [partAt_root, same, slot], .inl ⟨rfl, cell⟩⟩
+    · rw [slot] at old
+      cases old
+      exact ⟨⟨loc, []⟩, w', name, by rw [partAt_root, now], .inl ⟨rfl, cell.overwrite hw hw'⟩⟩
+  · have kept := ext.keepsStruct (getElem?_eq_some_iff.mp rootSlot).choose rootSlot
+    refine ⟨⟨loc, path⟩, w, name, ?_, .inr ⟨cell, s, fs, kept.trans rootSlot⟩⟩
+    simpa only [partAt, kept] using slot
 
 /-- The old addresses remain allocated and unchanged when a new local is allocated. -/
 theorem ScalarFrame.push {prog store vars env} (frame : ScalarFrame prog store vars env) (w : Value) :
     ScalarFrame prog (store.push w) vars env :=
   frame.overwrite (Overwrites.push ([] : Env) store w)
-
-/-- A name that a new binding does not have is looked up past it. -/
-theorem lookup_cons_ne {env : Env} {x y : Name} {b : Binding} (ne : y ≠ x) :
-    ((x, b) :: env).lookup y = env.lookup y := by
-  simp [List.lookup, beq_eq_false_iff_ne.mpr ne]
 
 /-- Allocating at the end of the store extends the matching frame. -/
 theorem ScalarFrame.declare {prog store vars env v w} (frame : ScalarFrame prog store vars env)
@@ -278,9 +153,9 @@ theorem ScalarFrame.declare {prog store vars env v w} (frame : ScalarFrame prog 
     obtain ⟨u, mem, eq⟩ := List.mem_map.mp h
     exact fresh u mem eq
   · rcases List.mem_cons.mp mem with rfl | mem
-    · exact ⟨_, _, here, Array.getElem?_push_size, .inl cell⟩
-    · obtain ⟨loc, w', name, slot, old⟩ := pushed.lookupAny mem access
-      exact ⟨loc, w', (past mem).trans name, slot, old⟩
+    · exact ⟨⟨store.size, []⟩, _, here, by rw [partAt_root, Array.getElem?_push_size], .inl ⟨rfl, cell⟩⟩
+    · obtain ⟨r, w', name, slot, old⟩ := pushed.lookupAny mem access
+      exact ⟨r, w', (past mem).trans name, slot, old⟩
   · rcases List.mem_cons.mp mem with rfl | mem
     · exact absurd cell.access access
     · obtain ⟨b, found, ref⟩ := frame.refBindings u mem access
@@ -331,8 +206,8 @@ theorem ScalarFrame.exit {prog store vars new env} {outer : List VarState}
     frame.positional.drop k, fun b mem => ?_, frame.noDeinit⟩
   · rw [List.map_drop]
     exact frame.distinct.sublist (List.drop_sublist _ _)
-  · obtain ⟨loc, w, name, slot, cell⟩ := frame.lookupAny (List.mem_of_mem_drop mem) access
-    exact ⟨loc, w, (keep mem).symm.trans name, slot, cell⟩
+  · obtain ⟨r, w, name, slot, cell⟩ := frame.lookupAny (List.mem_of_mem_drop mem) access
+    exact ⟨r, w, (keep mem).symm.trans name, slot, cell⟩
   · obtain ⟨b, found, ref⟩ := frame.refBindings v (List.mem_of_mem_drop mem) access
     exact ⟨b, (keep mem).symm.trans found, ref⟩
   · intro v hv w hw ne a b seenA seenB

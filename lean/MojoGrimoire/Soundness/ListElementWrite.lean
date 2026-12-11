@@ -128,6 +128,6 @@ theorem RunsStmt.assignElem {prog : Program} {res : Ty} {vars : List VarState} {
       have updated := (frame.overwrite grown).writeSame (name.symm ▸ found) lookup
         (cell.replaceList list elem newList)
       exact Executes.pure (ScopePost.same (written.symm ▸ updated) rfl
-        ((Confined.ofOverwrites grown).trans (written.symm ▸ Confined.set _ named)))
+        ((Confined.ofOverwrites grown).trans (written.symm ▸ Confined.set _ named fun _ _ eq => by rw [now] at eq; cases eq)))
 
 end MojoGrimoire.Soundness

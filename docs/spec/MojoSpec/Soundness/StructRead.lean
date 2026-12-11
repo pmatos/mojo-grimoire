@@ -10,18 +10,18 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-A place `x.f.g` of fields of a variable is located by the variable's cell with the path of its fields, and read as the value at that path. A temporary that holds a whole value is cleared and its value destroyed, which leaves its blank in the cell and changes nothing else.
+To read `x.f.g`, follow the path of `x` in its cell and then the fields `f` and `g`. A temporary that holds a whole value is cleared and its value destroyed, which leaves its blank in the cell and changes nothing else.
 
 :::readable MojoGrimoire.Soundness.fieldSteps
 *Definition: the steps of a place of fields.* `x.f.g` starts from the variable `x` and follows the fields `f` and `g`, in order. Any other place has no such steps.
 :::
 
 :::readable MojoGrimoire.Soundness.placeRef_fields
-A place of fields is located, with no change, by its variable's cell and the path of its fields.
+Locating a field appends the field steps to the variable's path in its cell and changes nothing.
 :::
 
 :::readable MojoGrimoire.Soundness.fieldValue
-A place of fields of a variable whose cell holds a whole value at its root reaches a scalar of the type its path leads to, and reading it as a value changes nothing.
+A place of fields of a variable bound at a part of a cell that holds a whole value reaches a scalar of the type its path leads to, and reading it as a value changes nothing.
 :::
 
 :::readable MojoGrimoire.Soundness.destroyWhole MojoGrimoire.Soundness.destroyFields MojoGrimoire.Soundness.destroyTemp
@@ -33,7 +33,7 @@ MojoGrimoire.Soundness.fieldSteps 17760194847854580726
 
 MojoGrimoire.Soundness.placeRef_fields 3454373098284631764
 
-MojoGrimoire.Soundness.fieldValue 9927249695819166546
+MojoGrimoire.Soundness.fieldValue 10028142950931892725
 
 MojoGrimoire.Soundness.destroyWhole 13377599122019279831
 

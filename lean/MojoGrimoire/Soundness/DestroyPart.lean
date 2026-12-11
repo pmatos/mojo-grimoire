@@ -16,9 +16,6 @@ or destroying it unconditionally once there is fuel to do so, is stuck.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
-/-- The part of the store that the reference `r` names. -/
-def partAt (store : Array Value) (r : Ref) : Option Value := store[r.loc]?.bind (·.get r.path)
-
 /-- Two references name places that share no part: they are in different
 cells, or their paths part ways. -/
 def RefApart (a b : Ref) : Prop := a.loc ≠ b.loc ∨ Diverge a.path b.path

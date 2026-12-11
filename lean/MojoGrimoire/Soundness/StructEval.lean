@@ -22,9 +22,9 @@ theorem fieldRuns {prog : Program} {vars : List VarState} {env : Env} {p : Place
     ScalarRuns prog vars env (.place p) u := by
   intro fuel m calls frame
   have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-  obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookupAny (List.mem_of_find?_eq_some found) (.inr (.inl param.1))
+  obtain ⟨r, w, lookup, held, cell⟩ := frame.lookupAny (List.mem_of_find?_eq_some found) (.inr (.inl param.1))
   have whole : WholeValue prog v.ty w := by
-    rcases cell with cell | cell
+    rcases cell with ⟨-, cell⟩ | ⟨cell, -⟩
     · obtain ⟨S, hS⟩ := param.2
       have ty := cell.ty
       rw [hS] at ty
@@ -36,7 +36,7 @@ theorem fieldRuns {prog : Program} {vars : List VarState} {env : Env} {p : Place
   obtain ⟨w', part, hw'⟩ := whole.get fieldPath
   have sw := hw'.toScalar scalar
   have value (k : Nat) : Gives (evalExpr prog k env (.place p)) m (ValueOf u) := by
-    obtain ⟨r, hr, read⟩ := fieldValue (prog := prog) (b := varBinding loc v) lookup rfl slot whole path
+    obtain ⟨r, hr, read⟩ := fieldValue (prog := prog) (b := partBinding r v) lookup held whole path
       fieldPath scalar k
     exact ⟨r, hr.valueOf, read⟩
   refine ⟨(value fuel).exec, ?_, ?_⟩
@@ -45,12 +45,13 @@ theorem fieldRuns {prog : Program} {vars : List VarState} {env : Env} {p : Place
     | succ n =>
       have locate := placeRef_fields (prog := prog) lookup m p steps n path
       have operand : ReadOnly (evalOperand prog (n + 1) env (.place p)) m
-          (.loc {(varBinding loc v).ref with path := (varBinding loc v).ref.path ++ steps}) := by
+          (.loc {(partBinding r v).ref with path := (partBinding r v).ref.path ++ steps}) := by
         simp only [evalOperand]
         exact (locate.bind (ReadOnly.pure (Operand.loc _) m)).nested 1
       refine (Gives.exec (q := OperandAt m.store u) ⟨_, ?_, operand⟩).weaken
         fun _ _ ⟨h, grown⟩ => ⟨h.overwrite grown, grown⟩
-      exact .loc (by simpa [varBinding] using slot) (by simpa [varBinding] using part) sw
+      obtain ⟨cell, slot, inner⟩ := Option.bind_eq_some_iff.mp held
+      exact .loc (by simpa [partBinding] using slot) (by simp [partBinding, Value.get_append, inner, part]) sw
   · cases fuel with
     | zero => exact Executes.out _ _
     | succ n =>
