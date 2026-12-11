@@ -150,10 +150,9 @@ literal. The fragment registry makes
 ## Step 2b, part 1: the receiver of an initializer
 
 This part proves facts about the `out self` receiver of `__init__` while
-its body builds it. It admits no new program: no fragment changes, and
-nothing uses the facts yet. The next part, `34-2b-body` in the plan on
-#34, carries them through the shared body and call proof, so that a
-construction through `__init__` reads a whole receiver.
+its body builds it. It changes no fragment. The call proof in part 2
+uses the facts at allocation, binding and return. The remaining work
+in `34-2b-body` on #34 carries them through the body.
 
 - **Values under construction.** `InitializerValue` and
   `InitializerFields` describe a receiver that is partly built. It keeps
@@ -269,3 +268,38 @@ pinned compiler. The second program uses one mutable scalar between two
 borrows of the same field. Negative cases cover a mismatched struct type,
 passing a read-only parameter as mutable, and passing one mutable scalar
 twice with a read-only borrow between the two occurrences.
+
+## Step 2b, part 2 — calling an explicit initializer
+
+`evalInitializer` proves that a construction used as a value gives a
+whole struct, assuming the initializer body is safe at smaller fuel
+(`SafeInitializerBody`). This is the call part of `34-2b-body` on #34.
+It changes neither `OpFunctions` nor the pinned fragments.
+
+- The blank receiver occupies a new cell before argument evaluation.
+  Mutable scalar arguments and forwarded borrows name earlier cells.
+  Argument temporaries and new parameter cells lie after it.
+- A safe body starts with the receiver's root pending. The other
+  parameters have whole values and none shares the receiver's cell. On exit,
+  no path in the receiver is pending. With the completed receiver in
+  place of the blank, the remaining changes satisfy the usual
+  `Confined` and `Borrowed` conditions. This lets cleanup clear owned
+  scalar parameters and keeps borrowed structs intact.
+- `callInitializer` proves the receiver whole for the read in
+  `outResult`, before argument cleanup. The receiver shifts temporary
+  indices by one and is itself no temporary (`madeBy_receiver`).
+  `callEnd_temps` then preserves its cell for the second read in
+  `evalCall`. Of the caller's original cells, only scalar cells of
+  its variables may change.
+- The body contract is about the body after `initReturns`. For bodies
+  without a value return, even in a branch or loop, that is the original
+  body (`initReturns_of_noValueReturn`).
+
+`MojoGrimoireTest/Soundness/InitializerCall.lean` applies the theorem to
+an initializer that assigns a Boolean field. Source tests check the
+outputs `11 10` with a struct temporary and a mutable scalar, and
+`23 56` with a recursive `return Box(self.m)`. A missing field on one
+exit gives `uninitializedAtExit`. These tests do not establish the
+general body obligation. The rest of `34-2b-body` must derive it from
+validation, including nested writes, reads, calls and both evaluation
+orders of `return e`, and connect it to the shared grammar.
