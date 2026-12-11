@@ -13,7 +13,7 @@ open MojoSpecSite
 A call to a function whose parameters are `Int` or `Bool` values, passed `read`, `var` or `mut`, or `read` structs, evaluates its arguments, left to right, and then reads each of them into a value, or, for a `mut` parameter, passes the cell of the variable passed, which for a reference is the cell of the variable it points into. A variable passed by value is located when it is evaluated and read only once every argument is evaluated. A later argument may call a function that overwrites the cell of a variable located before it, with a scalar of the same type. A construction passed to a `read` struct parameter is passed as a temporary, whose cell no later argument overwrites.
 
 :::readable MojoGrimoire.Soundness.ArgAt MojoGrimoire.Soundness.Overwrites.struct MojoGrimoire.Soundness.ArgAt.overwrite MojoGrimoire.Soundness.PendingAt MojoGrimoire.Soundness.PendingAt.overwrite
-An argument for a parameter as a call receives it is a value of the parameter's scalar type, or, for a `mut` parameter, the root of the cell of a variable that holds a scalar of the type, or, for a `read` parameter of a struct type, the root of the cell of a temporary that holds a whole value of the type. Evaluated but not yet read, it is the copy of an operand of the parameter's type, the load of such an operand, or such an argument. An overwrite of a store changes only scalars, so a cell that holds a whole struct keeps it, and an argument, evaluated or received, keeps its type in every store that overwrites its own.
+A scalar argument is a value or, for a mutable parameter, the root of a variable's cell. A read-only struct argument names a whole value of the parameter's type. It may name a temporary at its root, a struct in a caller's cell, or a field of that struct. Evaluated but not yet read, it is the copy of an operand of the parameter's type, the load of such an operand, or such an argument. An overwrite of a store changes only scalars, so a cell that holds a whole struct keeps it, and an argument, evaluated or received, keeps its type in every store that overwrites its own.
 :::
 
 :::readable MojoGrimoire.Soundness.operandValue MojoGrimoire.Soundness.pendingValue MojoGrimoire.Soundness.OperandAt.loadExact MojoGrimoire.Soundness.OperandAt.notStruct MojoGrimoire.Soundness.OperandAt.value MojoGrimoire.Soundness.pendingValues_args MojoGrimoire.Soundness.operandVar
@@ -29,7 +29,7 @@ A variable passed to a scalar parameter is located, not read: it is passed as a 
 :::
 
 :::readable MojoGrimoire.Soundness.cellOf MojoGrimoire.Soundness.placeLocs MojoGrimoire.Soundness.placeLocs_cons MojoGrimoire.Soundness.prepareArg_scalar
-The cell of a name is the cell its binding has. The cells that evaluated arguments pass by reference are those of their places, in order. When every function is safe to call below the fuel and the store agrees with the frame of the variables, evaluating, without reading it, a typed expression of the type of a scalar parameter, a field read included, which runs at that type and is a variable when the parameter is `mut`, gives an argument of the parameter, evaluated but not yet read, overwrites the store for the variables, passes by reference the cell of the variable passed `mut`, if any, and leaves no temporary of an element of an `Int`.
+The cell of a name is the cell its binding has. The mutable places of evaluated arguments are the places paired with mutable parameters, in order. A repeated read-only place contributes no mutable cell. When every function is safe to call below the fuel and the store agrees with the frame of the variables, evaluating, without reading it, a typed expression of the type of a scalar parameter, a field read included, which runs at that type and is a variable when the parameter is `mut`, gives an argument of the parameter, evaluated but not yet read, overwrites the store for the variables, passes by reference the cell of the variable passed `mut`, if any, and leaves no temporary of an element of an `Int`.
 :::
 
 :::readable MojoGrimoire.Soundness.argsOrder MojoGrimoire.Soundness.argsDone
@@ -41,7 +41,7 @@ The cell of a name is the cell its binding has. The cells that evaluated argumen
 :::
 
 ```pins
-MojoGrimoire.Soundness.ArgAt 6459984388633899280
+MojoGrimoire.Soundness.ArgAt 11677167635373783657
 
 MojoGrimoire.Soundness.Overwrites.struct 2809068837930790607
 
@@ -77,11 +77,11 @@ MojoGrimoire.Soundness.prepareVar 1398184797492807432
 
 MojoGrimoire.Soundness.cellOf 4262507380303527751
 
-MojoGrimoire.Soundness.placeLocs 12042884891602857851
+MojoGrimoire.Soundness.placeLocs 4234377016325789463
 
-MojoGrimoire.Soundness.placeLocs_cons 15434817152827000179
+MojoGrimoire.Soundness.placeLocs_cons 12811016912881766882
 
-MojoGrimoire.Soundness.prepareArg_scalar 8300597042804341393
+MojoGrimoire.Soundness.prepareArg_scalar 17509408894206574397
 
 MojoGrimoire.Soundness.argsOrder 3399913111098497866
 

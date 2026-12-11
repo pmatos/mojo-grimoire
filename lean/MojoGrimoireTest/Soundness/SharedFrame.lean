@@ -1,3 +1,4 @@
+import MojoGrimoire.Soundness.ScalarBind
 import MojoGrimoire.Soundness.ScalarStore
 
 /-!
@@ -8,7 +9,8 @@ restated `ScalarFrame` holds of it, so its new conditions are not vacuous,
 and writing `x` keeps it.
 Two `read` parameters may share a cell where a call binds them too
 (`ParamsApart`), even when one names a field of the other. Making the
-outer parameter mutable rules out the same overlap.
+outer parameter mutable rules out the same overlap. Binding the field
+twice at a call gives the same path to both read-only parameters.
 -/
 
 namespace MojoGrimoireTest.Soundness.SharedFrame
@@ -141,5 +143,35 @@ theorem mutableOverlap :
   have both := apart _ _ (.head _) _ _ (.tail _ (.head _)) (by decide)
     ⟨rfl, .inl List.nil_prefix⟩
   cases both.1
+
+/-- A struct field can be passed directly, with no fresh temporary. -/
+theorem forwardedField (name : Name) :
+    ArgAt nested [wholeArg] #[record] ⟨.read, name, .struct "Inner"⟩ (.place fieldRef) :=
+  .inr ⟨rfl, ⟨"Inner", rfl⟩, ⟨wholeArg, .head _, rfl⟩, ⟨"Outer", [("inner", field)], rfl⟩,
+    field, rfl, .struct (sd := inner) rfl (.cons (.scalar (.int 3)) .nil)⟩
+
+private def pair : List Param :=
+  [⟨.read, "p", .struct "Inner"⟩, ⟨.read, "q", .struct "Inner"⟩]
+
+/-- Passing `o.inner` twice binds both parameters to the same part of
+the original cell, without allocating a temporary. -/
+theorem bindRepeatedField :
+    ParamCells nested pair #[record] [fieldArg, ("q", fieldArg.2)] := by
+  let m : Machine := ⟨#[record], #[], 0⟩
+  let args : List Arg := [.place fieldRef, .place fieldRef]
+  have typed : ∀ prm arg, (prm, arg) ∈ pair.zip args → ArgAt nested [wholeArg] m.store prm arg := by
+    intro prm arg mem
+    simp only [pair, args, List.zip_cons_cons, List.zip_nil_right, List.mem_cons,
+      List.not_mem_nil, or_false, Prod.mk.injEq] at mem
+    rcases mem with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> exact forwardedField _
+  have bound := (bindParams_scalar 1 m (by simp [pair]) rfl typed
+    (by decide) (by decide) (by simp [args, tempLocs]) (by simp [args, tempLocs])).run
+  have result : (bindParams nested 1 pair args).run m = (.ok [fieldArg, ("q", fieldArg.2)], m) := rfl
+  rw [result] at bound
+  exact bound.2.1
+
+/-- Mutable contacts are preserved in order, even alongside read borrows. -/
+example : argLocs (pair ++ [⟨.mutable, "x", .int⟩, ⟨.mutable, "y", .int⟩])
+    [.place fieldRef, .place fieldRef, .place ⟨2, []⟩, .place ⟨1, []⟩] = [2, 1] := rfl
 
 end MojoGrimoireTest.Soundness.SharedFrame

@@ -203,9 +203,7 @@ exactly `inner.second` stays uninitialized.
 ## Step 2c, part 1: parameters at parts of cells
 
 The shared frame now allows a callee to borrow a whole struct or one
-of its fields. This change admits no new program. The second part of
-step 2c still has to prove that argument evaluation and binding can
-forward a `read` parameter in `f(p)`, `f(p, p)` and `f(o.inner)`.
+of its fields. This change admits no new program.
 
 - **Parts of cells.** A reference names the part of its cell that
   `partAt` reads (`Soundness/CallStore.lean`). `ParamCells.cells`,
@@ -225,3 +223,25 @@ forward a `read` parameter in `f(p)`, `f(p, p)` and `f(o.inner)`.
 `MojoGrimoireTest/Soundness/SharedFrame.lean` binds two `read` parameters
 to `o` and `o.inner` in one cell. The same overlap violates `ParamsApart`
 if the first parameter is `mut`.
+
+## Step 2c, part 2 — binding a borrowed struct
+
+Once a call has located a struct argument, it can pass the whole
+struct or one of its fields by reference (`ArgAt`). The lists of
+mutable cells before and after the arguments are loaded (`placeLocs`
+and `argLocs`) count only places passed to mutable parameters.
+A repeated read-only argument therefore leaves the distinctness
+requirement on mutable places intact.
+
+`bindParams_scalar` binds a borrowed struct at its original path.
+A temporary occupies a fresh cell beyond every variable of the caller,
+so it cannot coincide with a forwarded borrow. A mutable scalar needs
+a scalar cell, which cannot hold the borrowed struct. Thus overlap is
+possible only between read-only parameters. The call preserves the
+entire struct cell, including fields outside the borrow (`callFun_mut`).
+
+In `MojoGrimoireTest/Soundness/SharedFrame.lean`, `bindRepeatedField`
+applies the binding theorem to two occurrences of `o.inner` and checks
+the exact environment and unchanged store. To cover `f(p)`, `f(p, p)`
+and `f(o.inner)` in the shared proof, step 2c still needs argument
+evaluation and the checking and grammar rules for forwarding.

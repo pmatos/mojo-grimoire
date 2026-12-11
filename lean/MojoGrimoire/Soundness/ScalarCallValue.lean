@@ -5,21 +5,14 @@ import MojoGrimoire.Soundness.StructCall
 import MojoGrimoire.Soundness.StructArgs
 
 /-!
-A call of a function with scalar parameters evaluates its arguments in
-order, then reads them, from the store the last one leaves, into values
-or, for `mut` parameters, the cells of the variables passed
-(`callOrder`), binds each parameter to its cell, runs the body of the
-function from those variables with less fuel, and gives back what the
-body returns: a value of the function's result type, or nothing when the
-call is a statement, which destroys the value. The cells of `read` and
-`var` parameters lie past every cell of the caller, and those of `mut`
-parameters are cells of distinct variables of the caller that may change,
-the variables passed or those that the references passed point into,
-which share their cells with no other variable that is no reference, so, when every
-function is safe to call with less fuel, the call, once its arguments are
-evaluated, changes the caller's cells only in those of the variables
-passed `mut`, each from a scalar of the parameter's type to another. The same call is a value, an operand and a result
-of an expression.
+A call evaluates its arguments in order and reads them from the store
+the last one leaves. It binds scalar values to fresh cells, borrows
+distinct caller cells for mutable scalars, and borrows struct values
+from temporaries or places in the caller's store. Read-only struct
+borrows may overlap. Given safety at smaller fuel, only the mutable
+scalars can change among the caller's cells after argument evaluation.
+The call returns a value of the declared type or destroys the result
+when the call is a statement.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -138,8 +131,8 @@ theorem Overwrites.back {env : Env} {base new : Array Value} (h : Overwrites env
 
 /-- Calling a function on its evaluated and read arguments, when every
 function is safe to call with less fuel, changes, of the cells of the
-store `base` the caller had before its arguments, only those it passes by
-reference, which are cells of the variables `passed`: each goes from a
+store `base` the caller had before its arguments, only those it passes
+mutable, which are cells of the variables `passed`: each goes from a
 scalar of its parameter's type to another, and every other cell keeps its
 contents. The temporaries it passes lie past `base`, and the function
 leaves each whole. The store only grows, and the call gives back a value
@@ -148,38 +141,44 @@ theorem callFun_mut {prog : Program} {fd : FunDecl} {env passed : Env} {as : Lis
     {fin : Result → List Arg → EvalM Unit} (base : Array Value) (s : Machine) (j : Nat) (mem : fd ∈ prog.funs)
     (calls : SafeCalls prog (j + 1)) (lenAs : as.length = fd.params.length)
     (typedAs : ∀ prm a, (prm, a) ∈ fd.params.zip as → ArgAt prog env s.store prm a)
-    (distinct : (argLocs as).Nodup) (tempDistinct : (tempLocs as).Nodup)
-    (named : ∀ loc ∈ argLocs as, ∃ c ∈ passed, c.2.ref.loc = loc)
-    (grown : Overwrites passed base s.store) (below : ∀ l ∈ argLocs as, l < base.size)
+    (distinct : (argLocs fd.params as).Nodup) (tempDistinct : (tempLocs as).Nodup)
+    (named : ∀ loc ∈ argLocs fd.params as, ∃ c ∈ passed, c.2.ref.loc = loc)
+    (grown : Overwrites passed base s.store) (below : ∀ l ∈ argLocs fd.params as, l < base.size)
     (above : ∀ l ∈ tempLocs as, base.size ≤ l)
+    (allocated : ∀ b ∈ env, b.2.ref.loc < base.size)
     (noOut : ∀ prm ∈ fd.params, prm.conv ≠ .out)
     (finish : ∀ r (t : Machine), Returns fd.result r → Overwrites passed base t.store →
       (∀ l ∈ tempLocs as, ∃ w ty, t.store[l]? = some w ∧ WholeValue prog ty w) →
       Executes (fin r as) t (fun _ store => Overwrites passed base store)) :
     Executes (callFun prog j fd as fin) s
       (fun r store => Returns fd.result r ∧ Overwrites passed base store) := by
-  have apartTemps : ∀ l ∈ tempLocs as, l ∉ argLocs as := fun l hl ha =>
+  have apartTemps : ∀ l ∈ tempLocs as, l ∉ argLocs fd.params as := fun l hl ha =>
     absurd (above l hl) (Nat.not_le.mpr (below l ha))
   apply callFun_of_body (narrow := fun r s post => ⟨post.1.narrow, post.2⟩)
     (bound := fun env' store => ParamCells prog fd.params store env' ∧
-      Overwrites [] s.store store ∧ (∀ b ∈ env', s.store.size ≤ b.2.ref.loc ∨
-        (b.2.ref.loc ∈ argLocs as ∧ b.2.owned = false ∧ b.2.ref.path = [] ∧
-          (∃ c ∈ env, c.2.ref.loc = b.2.ref.loc) ∧ ∃ w, s.store[b.2.ref.loc]? = some w ∧ ScalarValue b.2.ty w) ∨
-        (b.2.ref.loc ∈ tempLocs as ∧ b.2.owned = false)) ∧
+      Overwrites [] s.store store ∧
+      (∀ q b, (q, b) ∈ fd.params.zip env' → BoundCell env s.store fd.params as q b) ∧
       ∀ l ∈ tempLocs as, ∃ b ∈ env', b.2.ref = ⟨l, []⟩ ∧ b.2.owned = false)
     (returned := fun r store => Returns fd.result r ∧ Overwrites passed base store ∧
       ∀ l ∈ tempLocs as, ∃ w ty, store[l]? = some w ∧ WholeValue prog ty w) j (by
       rw [List.find?_eq_none]; intro p mem; simp [noOut p mem])
   · exact bindParams_scalar (j - 1) s noOut lenAs typedAs distinct tempDistinct apartTemps
+      fun l hl b hb => Nat.ne_of_lt (Nat.lt_of_lt_of_le (allocated b hb) (above l hl))
   · rintro n env' t eq ⟨cells, bound, past, temps⟩
     exact (calls fd mem n (by omega) t env' cells).weaken fun _ _ ⟨r, confined, borrowed⟩ =>
       ⟨r, confined.overwrites_bound borrowed (grown.trans (bound.mono (by simp))) (fun b mem => by
-        rcases past b mem with high | ⟨inArgs, rest⟩ | ⟨inTemps, -⟩
+        obtain ⟨q, hq⟩ := exists_zip_of_mem cells.length mem
+        rcases past q b hq with high | ⟨inArgs, rest⟩ | ⟨inTemps, -⟩ | ⟨-, ⟨s0, fs, held⟩, d, hd, same⟩
         · exact .inl (Nat.le_trans grown.size high)
-        · obtain ⟨owned, root, -, w, slot, typed⟩ := rest
+        · obtain ⟨owned, root, w, slot, typed⟩ := rest
           obtain ⟨w0, slot0, typed0⟩ := grown.back (below _ inArgs) slot typed
           exact .inr (.inl ⟨owned, root, named _ inArgs, w0, slot0, typed0⟩)
-        · exact .inl (above _ inTemps)) cells.plain, fun l hl => by
+        · exact .inl (above _ inTemps)
+        · have lt : b.2.ref.loc < base.size := same ▸ allocated d hd
+          rcases grown.cells _ lt with kept | ⟨-, _, _, _, -, now, -, hv⟩
+          · exact .inr (.inr ⟨s0, fs, kept.symm.trans held⟩)
+          · rw [held] at now
+            exact (hv.ne_struct (Option.some.inj now).symm).elim) cells.plain, fun l hl => by
         obtain ⟨b, hb, at_, owned⟩ := temps l hl
         obtain ⟨w, slot, whole⟩ := borrowed b hb (cells.plain b hb) owned
         rw [at_, partAt_root] at slot
@@ -228,10 +227,10 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
       simp only [List.reverse_nil, List.nil_append] at hq
       subst qs
       have lenAs : (ps.map (pendingValue s.store)).length = fd.params.length := by simp [len]
-      have distinct : (argLocs (ps.map (pendingValue s.store))).Nodup := by
+      have distinct : (argLocs fd.params (ps.map (pendingValue s.store))).Nodup := by
         rw [argLocs_map, locs]
         exact argLocs_nodup argsRun frame
-      have named (loc : Nat) (inArgs : loc ∈ argLocs (ps.map (pendingValue s.store))) :
+      have named (loc : Nat) (inArgs : loc ∈ argLocs fd.params (ps.map (pendingValue s.store))) :
           ∃ c ∈ mutBindings env args fd.params, c.2.ref.loc = loc := by
         rw [argLocs_map, locs] at inArgs
         obtain ⟨x, hx, eq⟩ := List.mem_map.mp inArgs
@@ -239,7 +238,7 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
         refine ⟨(x, c), List.mem_filter.mpr ⟨lookup_mem lookup, by simpa using hx⟩, ?_⟩
         rw [← eq]
         simp [cellOf, lookup]
-      have below (l : Nat) (inArgs : l ∈ argLocs (ps.map (pendingValue s.store))) : l < m.store.size := by
+      have below (l : Nat) (inArgs : l ∈ argLocs fd.params (ps.map (pendingValue s.store))) : l < m.store.size := by
         rw [argLocs_map, locs] at inArgs
         obtain ⟨x, hx, rfl⟩ := List.mem_map.mp inArgs
         obtain ⟨c, lookup⟩ := mutNames_bound argsRun frame hx
@@ -254,7 +253,7 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
       refine (callFun_mut m.store s j callee.mem calls lenAs (pendingValues_args (fun prm mem => (callee.params prm mem).imp_right structParam_ty) pending)
         distinct tempNodup (fun l mem => (named l mem).imp fun c h =>
           ⟨mutBindings_sub env args fd.params c h.1, h.2⟩) e0 below (fun l mem => (tempHigh l mem).1)
-        callee.noOut
+        frame.allocated callee.noOut
         fun r t typed e3 temps => ?_).runs.weaken ?_
       · have each : ∀ p ∈ ps, NoPendingTemp p := fun p mem o n => by
           obtain ⟨prm, hp⟩ := exists_zip_of_mem len mem

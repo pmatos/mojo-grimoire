@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-A call of a function with scalar and struct parameters evaluates its arguments, left to right, reads them, from the store the last one leaves, into values or, for `mut` parameters, the cells of the variables passed and, for struct parameters, the cells of the temporaries its constructions were made in, binds each parameter to its cell, runs the body of its function from those variables with less fuel, and gives back what the body returns, once it has destroyed the temporaries. As a statement it destroys that value; inside an expression it is the value of the call. The cells of `read` and `var` parameters, temporaries included, lie past every cell of the caller, and those of `mut` parameters are the cells of distinct variables of the caller, the variables passed or those that the references passed point into, so either way, when every function is safe to call with less fuel, the call, once its arguments are evaluated, changes the caller's cells only in those of the variables passed `mut`, each from a scalar of the parameter's type to another. Its arguments may contain calls of their own, which change the cells of the variables they pass `mut`.
+A call evaluates arguments from left to right and reads them from the store the last one leaves. It binds parameters, runs the body with less fuel, and destroys any argument temporaries. As a statement it destroys the returned value. Inside an expression that value is the result. Calling the function can change only the caller's mutable arguments, though evaluating the arguments may itself make calls that change other cells.
 
 :::readable MojoGrimoire.Soundness.destroy_none MojoGrimoire.Soundness.destroy_returned MojoGrimoire.Soundness.argLocs_nodup
 Destroying `None`, or any value that a function of the fragment gives back, changes nothing. The cells a call passes to `mut` parameters are pairwise distinct: the variables it passes reach distinct variables that may be changed, each bound in the cell of the variable it reaches, and a variable of a frame that may be changed shares its cell with no other variable that is no reference.
@@ -21,7 +21,7 @@ Destroying `None`, or any value that a function of the fragment gives back, chan
 :::
 
 :::readable MojoGrimoire.Soundness.Overwrites.back MojoGrimoire.Soundness.callFun_mut MojoGrimoire.Soundness.Overwrites.past
-A cell of a store that holds a scalar after an overwrite of the store held a scalar of the same type before it, and changing cells past the end of the store keeps an overwrite of it one. When every function is safe to call with less fuel, calling a function on its arguments, read and passed one for each parameter, where each is an argument of its parameter, no cell is passed twice, the cells passed `mut` are cells of some variables in the store the caller had before its arguments, and the temporaries passed lie past that store, changes, of the cells of that store, only the cells passed `mut`: each goes from a scalar of its parameter's type to another, and every other cell keeps its contents. The function leaves a whole value in each temporary. The store only grows, and the call gives back a value of the function's result type when what it runs on return keeps the cells of that store so.
+After a scalar overwrite, each original cell that holds a scalar held one of the same type before it. Changes past the end of the original store preserve this property. Suppose calls with less fuel are safe, the caller's variables are already allocated before argument evaluation, and each parameter receives an argument of its type. Mutable places are distinct and name variables in that original store. Temporaries are distinct and lie beyond it. Read-only borrows of a struct cell may overlap. The function can change only the mutable places in the original store, preserving the scalar type of each. It leaves a whole value in each temporary. The store can only grow, and the result has the declared type when the work on return respects the same restrictions on the original cells.
 :::
 
 :::readable MojoGrimoire.Soundness.evalCall_returns
@@ -49,7 +49,7 @@ MojoGrimoire.Soundness.mutBindings_sub 8746698021133802781
 
 MojoGrimoire.Soundness.Overwrites.back 10214088841469720981
 
-MojoGrimoire.Soundness.callFun_mut 13558481285885053593
+MojoGrimoire.Soundness.callFun_mut 9668264843610525030
 
 MojoGrimoire.Soundness.Overwrites.past 15482839466427167977
 

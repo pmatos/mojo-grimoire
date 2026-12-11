@@ -81,7 +81,7 @@ theorem prepareArg_struct {prog : Program} {vars : List VarState} {env : Env} {p
         | 0 => fail .outOfFuel
         | k + 1 => evalResult prog k env a) prm a) m
       (fun p store => PendingAt prog env store prm p ∧ Overwrites env m.store store ∧
-        placeLocs [p] = (mutNames [a] [prm]).map (cellOf env) ∧
+        placeLocs [prm] [p] = (mutNames [a] [prm]).map (cellOf env) ∧
         (∀ l ∈ pendingTemps [p], m.store.size ≤ l ∧ l < store.size) ∧
         (∀ b r, p ≠ .arg (.tempBack b r))) := by
   obtain ⟨byRef, conv⟩ := passedByValue_struct param
@@ -154,7 +154,7 @@ theorem evalArgs_typed {prog : Program} {vars : List VarState} {env : Env} :
       Executes (evalArgs prog fuel env params args acc) m (fun ps store => ∃ new,
         ps = acc.reverse ++ new ∧ new.length = params.length ∧
         (∀ prm p, (prm, p) ∈ params.zip new → PendingAt prog env store prm p) ∧
-        placeLocs new = (mutNames args params).map (cellOf env) ∧ Overwrites env m.store store ∧
+        placeLocs params new = (mutNames args params).map (cellOf env) ∧ Overwrites env m.store store ∧
         (pendingTemps new).Nodup ∧ (∀ l ∈ pendingTemps new, m.store.size ≤ l ∧ l < store.size) ∧
         (∀ p ∈ new, ∀ b r, p ≠ .arg (.tempBack b r)))
   | _, _, _, 0, _, _, _, _, _, _, _, _, _ => Executes.out _ _
@@ -173,7 +173,7 @@ theorem evalArgs_typed {prog : Program} {vars : List VarState} {env : Env} :
           | 0 => fail .outOfFuel
           | k + 1 => evalResult prog k env a) prm a) m
         (fun p store => PendingAt prog env store prm p ∧ Overwrites env m.store store ∧
-          placeLocs [p] = (mutNames [a] [prm]).map (cellOf env) ∧
+          placeLocs [prm] [p] = (mutNames [a] [prm]).map (cellOf env) ∧
           (∀ l ∈ pendingTemps [p], m.store.size ≤ l ∧ l < store.size) ∧
           (∀ b r, p ≠ .arg (.tempBack b r))) := by
       rcases each prm (.head _) with param | param
@@ -208,7 +208,7 @@ theorem evalArgs_typed {prog : Program} {vars : List VarState} {env : Env} :
           simp [intElemAt, Interp.placeTy, lookup, varBinding, list]
     refine RunsAs.executes (argsOrder (P := fun p s =>
         PendingAt prog env s.store prm p ∧ Overwrites env m.store s.store ∧
-        placeLocs [p] = (mutNames [a] [prm]).map (cellOf env) ∧
+        placeLocs [prm] [p] = (mutNames [a] [prm]).map (cellOf env) ∧
         (∀ l ∈ pendingTemps [p], m.store.size ≤ l ∧ l < s.store.size) ∧
         (∀ b r, p ≠ .arg (.tempBack b r)))
       (here.runs.bind fun p s hp => ?_)
