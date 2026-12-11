@@ -23,7 +23,7 @@ private def verdict (p : Program) : Option CheckError :=
 private def copyInitDecl : StructDecl :=
   ⟨"C", [("n", .int)], .explicit, false,
     some ⟨"__init__", [⟨.out, "self", .struct "C"⟩, ⟨.read, "n", .int⟩], .noneType,
-      [.assign (fld "self" "n") (.place (v "n"))], none⟩, none, [], [], false⟩
+      [.assign (fld "self" "n") (.place (v "n"))], none⟩, none, [], [], false, []⟩
 
 /-- `C` with `def __copyinit__(out self, other: Self)` of body `body`. -/
 private def copyInit (body : List Stmt) : StructDecl :=
