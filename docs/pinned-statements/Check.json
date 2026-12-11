@@ -4,6 +4,10 @@
       {
         "fingerprint": "7069429743648561351",
         "source": "/-- The method `fd` called as a function, its receiver first, or, when\nit is `reflected`, with its first two parameters swapped\n(`MojoGrimoire.Core.methodCallee`). -/\ndef asCallee (fd : FunDecl) (reflected : Bool) : FunDecl :=\n  match reflected, fd.params with\n  | true, a :: b :: ps => { fd with params := b :: a :: ps }\n  | _, _ => fd"
+      },
+      {
+        "fingerprint": "1864365053943536837",
+        "source": "/-- The method `fd` called as a function, its receiver first, or, when\nit is `reflected`, with its first two parameters swapped\n(`MojoGrimoire.Core.methodCallee`). -/\ndef asCallee (fd : FunDecl) (reflected : Bool) : FunDecl :=\n  match reflected, fd.params with\n  | true, a :: b :: ps => { fd with params := b :: a :: ps }\n  | _, _ => fd"
       }
     ],
     "MojoGrimoire.Check.checkElaborated_of_fixed": [

@@ -4,6 +4,10 @@
       {
         "fingerprint": "8528604654215417912",
         "source": "/-- Source expressions can use every ordinary operand. They cannot fill a\ntemporary cell or perform the explicit destructions of an elaboration. -/\ndef Expr.sourceSyntax : Expr → Bool\n  | .int _ | .bool _ | .str _ => true\n  | .place p | .transfer p | .copy p => p.sourceSyntax\n  | .call f args => !isTempName f && sourceOperands args\n  | .method p m args => p.sourceSyntax && !isTempName m && sourceOperands args\n  | .unary _ a => a.sourceSyntax\n  | .binary _ a b => a.sourceSyntax && b.sourceSyntax\n  | .list t es | .listInit t es => t.sourceNames && sourceOperands es\n  | .temp .. | .withDrops .. => false"
+      },
+      {
+        "fingerprint": "13214553689333396064",
+        "source": "/-- Source expressions can use every ordinary operand. They cannot fill a\ntemporary cell or perform the explicit destructions of an elaboration. -/\ndef Expr.sourceSyntax : Expr → Bool\n  | .int _ | .bool _ | .str _ => true\n  | .place p | .transfer p | .copy p => p.sourceSyntax\n  | .call f args => !isTempName f && sourceOperands args\n  | .method p m args => p.sourceSyntax && !isTempName m && sourceOperands args\n  | .unary _ a => a.sourceSyntax\n  | .binary _ a b => a.sourceSyntax && b.sourceSyntax\n  | .list t es | .listInit t es => t.sourceNames && sourceOperands es\n  | .funRef f => !isTempName f\n  | .callValue t c args => t.sourceNames && c.sourceSyntax && sourceOperands args\n  | .temp .. | .withDrops .. => false"
       }
     ],
     "MojoGrimoire.Core.FunDecl.sourceSyntax": [
@@ -58,6 +62,10 @@
       {
         "fingerprint": "13839575635661344853",
         "source": "/-- Source locations, including computed indices and borrowed transfers. -/\ndef Place.sourceSyntax : Place → Bool\n  | .var x => !isTempName x\n  | .field p f => p.sourceSyntax && !isTempName f\n  | .index p e => p.sourceSyntax && e.sourceSyntax\n  | .transferred p => p.sourceSyntax"
+      },
+      {
+        "fingerprint": "18442138195127365946",
+        "source": "/-- Source locations, including computed indices and borrowed transfers. -/\ndef Place.sourceSyntax : Place → Bool\n  | .var x => !isTempName x\n  | .field p f => p.sourceSyntax && !isTempName f\n  | .index p e => p.sourceSyntax && e.sourceSyntax\n  | .transferred p => p.sourceSyntax"
       }
     ],
     "MojoGrimoire.Core.Program.IsSource": [
@@ -98,6 +106,10 @@
       {
         "fingerprint": "14689268208389510657",
         "source": "/-- A type in source cannot name an elaboration temporary. Desugared type\nnames, including names marked hidden by the parser, remain available. -/\ndef Ty.sourceNames : Ty → Bool\n  | .struct n => !isTempName n\n  | .list t | .array t _ => t.sourceNames\n  | .int | .bool | .str | .noneType | .unknown => true"
+      },
+      {
+        "fingerprint": "11797209890668273915",
+        "source": "/-- A type in source cannot name an elaboration temporary. Desugared type\nnames, including names marked hidden by the parser, remain available. -/\ndef Ty.sourceNames : Ty → Bool\n  | .struct n => !isTempName n\n  | .list t | .array t _ => t.sourceNames\n  | .fn ps r _ => ps.sourceNames && r.sourceNames\n  | .int | .bool | .str | .noneType | .unknown => true"
       }
     ],
     "MojoGrimoire.Core.calleeMethod": [
@@ -125,6 +137,10 @@
     "MojoGrimoire.Core.sourceOperands": [
       {
         "fingerprint": "9476151501101552738",
+        "source": "/-- Every operand in the list belongs to source syntax. -/\ndef sourceOperands : List Expr → Bool\n  | [] => true\n  | e :: es => e.sourceSyntax && sourceOperands es"
+      },
+      {
+        "fingerprint": "10490182167831875867",
         "source": "/-- Every operand in the list belongs to source syntax. -/\ndef sourceOperands : List Expr → Bool\n  | [] => true\n  | e :: es => e.sourceSyntax && sourceOperands es"
       }
     ]

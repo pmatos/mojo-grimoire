@@ -14,11 +14,19 @@
       {
         "fingerprint": "18097414791050293452",
         "source": "/-- A block of statements of the fragment. -/\ndef block (prog : Program) (L : List Name) : List Stmt → Bool\n  | [] => true\n  | s :: rest => stmt prog L s && block prog L rest"
+      },
+      {
+        "fingerprint": "12785324253526173360",
+        "source": "/-- A block of statements of the fragment. -/\ndef block (prog : Program) (L : List Name) : List Stmt → Bool\n  | [] => true\n  | s :: rest => stmt prog L s && block prog L rest"
       }
     ],
     "MojoGrimoire.Soundness.ListFunctions.v2.change": [
       {
         "fingerprint": "3274848617369634046",
+        "source": "/-- A call of `append` on a list variable with an element of the fragment,\nor of `pop`, as a statement. -/\ndef change (prog : Program) (L : List Name) : Expr → Bool\n  | .method (.var x) \"append\" [e] => L.contains x && expr prog L e\n  | e => pop prog L e"
+      },
+      {
+        "fingerprint": "7761739662474376386",
         "source": "/-- A call of `append` on a list variable with an element of the fragment,\nor of `pop`, as a statement. -/\ndef change (prog : Program) (L : List Name) : Expr → Bool\n  | .method (.var x) \"append\" [e] => L.contains x && expr prog L e\n  | e => pop prog L e"
       }
     ],
@@ -32,11 +40,19 @@
       {
         "fingerprint": "10693354416127285038",
         "source": "/-- The scalar expressions of the fragment, in a function of the program\n`prog` whose list variables are `L`: literals, variables that are no list\nvariable, an element of a list variable at an index of the fragment, a\ncall that runs no code of a struct, of the standard library's `len` of a\nvariable, or with arguments of the fragment, none of them an element\npassed `mut`, and operators on expressions of the fragment. -/\ndef expr (prog : Program) (L : List Name) : Expr → Bool\n  | .int _ | .bool _ => true\n  | .place (.var x) => !L.contains x\n  | .place (.index (.var x) i) => L.contains x && expr prog L i\n  | .call f args => structFree prog f &&\n      ((f == \"len\" && (findCallee prog \"len\").isNone && args matches [.place (.var _)]) ||\n        noElemMut prog f args && exprs prog L args)\n  | .unary _ a => expr prog L a\n  | .binary _ a b => expr prog L a && expr prog L b\n  | _ => false"
+      },
+      {
+        "fingerprint": "9143483779102064013",
+        "source": "/-- The scalar expressions of the fragment, in a function of the program\n`prog` whose list variables are `L`: literals, variables that are no list\nvariable, an element of a list variable at an index of the fragment, a\ncall that runs no code of a struct, of the standard library's `len` of a\nvariable, or with arguments of the fragment, none of them an element\npassed `mut`, and operators on expressions of the fragment. -/\ndef expr (prog : Program) (L : List Name) : Expr → Bool\n  | .int _ | .bool _ => true\n  | .place (.var x) => !L.contains x\n  | .place (.index (.var x) i) => L.contains x && expr prog L i\n  | .call f args => structFree prog f &&\n      ((f == \"len\" && (findCallee prog \"len\").isNone && args matches [.place (.var _)]) ||\n        noElemMut prog f args && exprs prog L args)\n  | .unary _ a => expr prog L a\n  | .binary _ a b => expr prog L a && expr prog L b\n  | _ => false"
       }
     ],
     "MojoGrimoire.Soundness.ListFunctions.v2.exprs": [
       {
         "fingerprint": "17541895242904832095",
+        "source": "/-- Whether each of the expressions `es` is an expression of the fragment. -/\ndef exprs (prog : Program) (L : List Name) : List Expr → Bool\n  | [] => true\n  | e :: es => expr prog L e && exprs prog L es"
+      },
+      {
+        "fingerprint": "11581055871275475457",
         "source": "/-- Whether each of the expressions `es` is an expression of the fragment. -/\ndef exprs (prog : Program) (L : List Name) : List Expr → Bool\n  | [] => true\n  | e :: es => expr prog L e && exprs prog L es"
       }
     ],
@@ -50,11 +66,19 @@
       {
         "fingerprint": "7594164133760358585",
         "source": "/-- The declaration of a list variable of the type `t`: `List[u]`, with\n`u` an `Int` or a `Bool`, with no value, or with a literal of that type\nwhose elements are expressions of the fragment. -/\ndef listDecl (prog : Program) (L : List Name) : Ty → Option Expr → Bool\n  | .list u, none => u == .int || u == .bool\n  | .list u, some (.list (.list u') es) => (u == .int || u == .bool) && u' == u && exprs prog L es\n  | _, _ => false"
+      },
+      {
+        "fingerprint": "3228828202115042172",
+        "source": "/-- The declaration of a list variable of the type `t`: `List[u]`, with\n`u` an `Int` or a `Bool`, with no value, or with a literal of that type\nwhose elements are expressions of the fragment. -/\ndef listDecl (prog : Program) (L : List Name) : Ty → Option Expr → Bool\n  | .list u, none => u == .int || u == .bool\n  | .list u, some (.list (.list u') es) => (u == .int || u == .bool) && u' == u && exprs prog L es\n  | _, _ => false"
       }
     ],
     "MojoGrimoire.Soundness.ListFunctions.v2.literal": [
       {
         "fingerprint": "8466423785799880236",
+        "source": "/-- A literal of the type `List[u]`, with `u` an `Int` or a `Bool`, whose\nelements are expressions of the fragment. -/\ndef literal (prog : Program) (L : List Name) : Expr → Bool\n  | .list (.list u) es => (u == .int || u == .bool) && exprs prog L es\n  | _ => false"
+      },
+      {
+        "fingerprint": "14484403315097277848",
         "source": "/-- A literal of the type `List[u]`, with `u` an `Int` or a `Bool`, whose\nelements are expressions of the fragment. -/\ndef literal (prog : Program) (L : List Name) : Expr → Bool\n  | .list (.list u) es => (u == .int || u == .bool) && exprs prog L es\n  | _ => false"
       }
     ],
@@ -62,11 +86,19 @@
       {
         "fingerprint": "1617468594337216119",
         "source": "/-- Whether no argument among `args` of a call of `f` is an element of a\nlist that a function of the program `prog` named `f` takes `mut`. -/\ndef noElemMut (prog : Program) (f : Name) (args : List Expr) : Bool :=\n  (findCallee prog f).all fun fd => (fd.params.zip args).all fun (prm, a) =>\n    prm.conv != .mutable || !(a matches .place (.index ..))"
+      },
+      {
+        "fingerprint": "12328194756808603139",
+        "source": "/-- Whether no argument among `args` of a call of `f` is an element of a\nlist that a function of the program `prog` named `f` takes `mut`. -/\ndef noElemMut (prog : Program) (f : Name) (args : List Expr) : Bool :=\n  (findCallee prog f).all fun fd => (fd.params.zip args).all fun (prm, a) =>\n    prm.conv != .mutable || !(a matches .place (.index ..))"
       }
     ],
     "MojoGrimoire.Soundness.ListFunctions.v2.pop": [
       {
         "fingerprint": "10916886154351856151",
+        "source": "/-- A call of `pop` on a list variable, with no index or an index of the\nfragment. -/\ndef pop (prog : Program) (L : List Name) : Expr → Bool\n  | .method (.var x) \"pop\" [] => L.contains x\n  | .method (.var x) \"pop\" [i] => L.contains x && expr prog L i\n  | _ => false"
+      },
+      {
+        "fingerprint": "12191882150120530257",
         "source": "/-- A call of `pop` on a list variable, with no index or an index of the\nfragment. -/\ndef pop (prog : Program) (L : List Name) : Expr → Bool\n  | .method (.var x) \"pop\" [] => L.contains x\n  | .method (.var x) \"pop\" [i] => L.contains x && expr prog L i\n  | _ => false"
       }
     ],
@@ -77,6 +109,10 @@
       },
       {
         "fingerprint": "13663998746793464464",
+        "source": "/-- The statements of the fragment, in a function of the program `prog`\nwhose list variables are `L`. -/\ndef stmt (prog : Program) (L : List Name) : Stmt → Bool\n  | .pass => true\n  | .expr e => expr prog L e || change prog L e\n  | .ret none => true\n  | .ret (some e) => expr prog L e\n  | .decl x t init =>\n    if L.contains x then listDecl prog L t init\n    else (t == .int || t == .bool) && init.all fun e => expr prog L e || pop prog L e\n  | .assign (.var x) e =>\n    if L.contains x then expr prog L e || literal prog L e else expr prog L e || pop prog L e\n  | .assign (.index (.var x) i) e => L.contains x && expr prog L i && expr prog L e\n  | .print args => exprs prog L args\n  | .ifElse c yes no => expr prog L c && block prog L yes && block prog L no\n  | .whileLoop c body => expr prog L c && block prog L body\n  | _ => false"
+      },
+      {
+        "fingerprint": "17382542768693469870",
         "source": "/-- The statements of the fragment, in a function of the program `prog`\nwhose list variables are `L`. -/\ndef stmt (prog : Program) (L : List Name) : Stmt → Bool\n  | .pass => true\n  | .expr e => expr prog L e || change prog L e\n  | .ret none => true\n  | .ret (some e) => expr prog L e\n  | .decl x t init =>\n    if L.contains x then listDecl prog L t init\n    else (t == .int || t == .bool) && init.all fun e => expr prog L e || pop prog L e\n  | .assign (.var x) e =>\n    if L.contains x then expr prog L e || literal prog L e else expr prog L e || pop prog L e\n  | .assign (.index (.var x) i) e => L.contains x && expr prog L i && expr prog L e\n  | .print args => exprs prog L args\n  | .ifElse c yes no => expr prog L c && block prog L yes && block prog L no\n  | .whileLoop c body => expr prog L c && block prog L body\n  | _ => false"
       }
     ]
