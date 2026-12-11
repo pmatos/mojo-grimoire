@@ -135,6 +135,31 @@ theorem possibleLocation_readonly (prog : Program) (e : Expr) : ReadOnly (possib
 theorem locsOf_readonly (prog : Program) (e : Expr) : ReadOnly (locsOf prog e) :=
   (locOf_readonly prog e).bind fun _ => Preserves.pure _
 
+/-- The error of a use of a call's value reads the state. -/
+theorem deadCall_readonly (prog : Program) : (e : Expr) → ReadOnly (deadCall prog e)
+  | .withDrops e _ _ _ => by rw [deadCall]; exact deadCall_readonly prog e
+  | .call f args => by
+    rw [deadCall]
+    exact (findVar_readonly f).bind fun _ => by split <;> exact Preserves.pure _
+  | .method p m args => by
+    rw [deadCall]
+    exact (Preserves.tryCatch ((type_readonly prog p).bind fun _ => Preserves.pure _) fun _ => Preserves.pure _).bind
+      fun _ => Preserves.pure _
+  | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .unary .. | .binary .. | .list ..
+  | .listInit .. | .temp .. => Preserves.pure _
+
+/-- Rejecting a use of what a call consumed reads the state. -/
+theorem deadValue_readonly (prog : Program) (e : Expr) : ReadOnly (deadValue prog e) := by
+  unfold deadValue
+  refine (deadCall_readonly prog e).bind fun d => ?_
+  cases d with
+  | none => exact Preserves.pure _
+  | some err =>
+    unfold flowThrow flowThrowAt flowCheckAt
+    exact Preserves.get.bind fun _ => by split <;> first | exact Preserves.pure _ | exact Preserves.throw _
+
+macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (deadValue_readonly _ _).observed)
+macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (deadCall_readonly _ _).observed)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (readonly_lookup _).observed)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (findVar_readonly _).observed)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (type_readonly _ _).observed)

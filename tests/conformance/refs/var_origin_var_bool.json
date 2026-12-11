@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "escapingReference",
+  "diagnostic": "cannot return 'a's origin, because it has RegisterPassable type 'Bool'"
+}

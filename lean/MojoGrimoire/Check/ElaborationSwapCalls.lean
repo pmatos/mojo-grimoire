@@ -25,6 +25,12 @@ theorem returnsRef_eq (p : Program) (e : Expr) : returnsRef (elabProgram p) e = 
 theorem copiesRef_eq (p : Program) (e : Expr) : copiesRef (elabProgram p) e = copiesRef p e := by
   simp only [copiesRef, methodRef, callSig_eq, placeTy_eq, methodSig_eq]
 
+theorem deadCall_eq (p : Program) : (e : Expr) → deadCall (elabProgram p) e = deadCall p e
+  | .call .. | .method .. => by simp only [deadCall, callSig_eq, placeTy_eq, methodSig_eq]
+  | .withDrops e _ _ _ => by simp only [deadCall]; exact deadCall_eq p e
+  | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .unary .. | .binary .. | .list ..
+  | .listInit .. | .temp .. => rfl
+
 theorem valueArg_eq (p : Program) (rest : Option (CheckError → CheckM Unit)) (e : Expr) (fit : Fit) (t : Ty)
     (check : Bool → CheckM Ty) (retry : CheckM Bool) :
     valueArg (elabProgram p) rest e fit t check retry = valueArg p rest e fit t check retry := by
@@ -313,7 +319,7 @@ theorem methodUnaryTy_eq (p : Program) (op : UnOp) (a : Expr) (t : Ty) :
 
 theorem lenCall_eq (p : Program) (args : List Expr) (typing : CheckM Unit) (reading : CheckM Ty) :
     lenCall (elabProgram p) args typing reading = lenCall p args typing reading := by
-  simp only [lenCall, operandTy_eq]
+  simp only [lenCall, operandTy_eq, deadValue, deadCall_eq]
 
 theorem rejectNoneCopy_eq (p : Program) (q : Place) (typing : CheckM Unit) :
     rejectNoneCopy (elabProgram p) q typing = rejectNoneCopy p q typing := by

@@ -140,22 +140,22 @@ def unindexed : Place → Bool
   | _ => false
 
 /-- Whether the method `m`, called with `n` arguments on the place `p`
-that holds no index, returns a reference, as its signature says, in the
-state `s`. -/
+that holds no index, returns a reference that stays live
+(`Signature.liveRef`), as its signature says, in the state `s`. -/
 def methodRef (prog : Program) (p : Place) (m : Name) (n : Nat) (s : State) : Bool :=
   unindexed p && match (placeTy prog p).run s with
-    | .ok (t, _) => (methodSig prog t m n).toOption.any (·.origin.isSome)
+    | .ok (t, _) => (methodSig prog t m n).toOption.any Signature.liveRef
     | .error _ => false
 
 /-- Whether `e` is a call, or a call of a method on a place that holds no
-index, that returns a reference, as its signature says, leaving the state
-as it was. Then checking `e` as a value is checking it by reference and
+index, that returns a reference that stays live (`Signature.liveRef`), as
+its signature says, leaving the state as it was. Then checking `e` as a value is checking it by reference and
 then copying its result (`refResult`), and both are known before `e` is
 checked. -/
 def copiesRef (prog : Program) (e : Expr) : CheckM Bool := do
   let s ← get
   pure (match e with
-    | .call f _ => (callSig prog f).toOption.any (·.origin.isSome)
+    | .call f _ => (callSig prog f).toOption.any Signature.liveRef
     | .method p m args => methodRef prog p m args.length s
     | _ => false)
 

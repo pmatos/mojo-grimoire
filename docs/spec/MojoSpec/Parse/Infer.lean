@@ -107,8 +107,9 @@ the variables of an inner block do not leave it.
 *Definition: parsing a program.* Inference starts each function from its
 parameters, and each destructor from `self`, with the structs that the
 program's declarations resolve in their order (`resolvedInOrder`). The values a function returns
-are expected to have its result type, unless it returns a reference: then
-none is expected, since a literal is no place. Reading a program splits
+are expected to have its result type, a reference's included: a literal
+returned there is checked against it before it is found to be no
+location. Reading a program splits
 its text into tokens and reads its syntax, binds the builtin type names
 that a struct of the program takes (`bindBuiltinNames`), marks the types
 whose name a variable hides (`markHidden`), replaces `Self` in each
@@ -122,7 +123,7 @@ are found apart, by `parseSubset`.
 :::
 
 ```pins
-MojoGrimoire.Parse.FunDecl.inferStart 13396739528472604864
+MojoGrimoire.Parse.FunDecl.inferStart 7069911409007973381
 
 MojoGrimoire.Parse.eagerValue 1235852850142766857
 

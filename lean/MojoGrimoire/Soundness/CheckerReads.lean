@@ -86,6 +86,43 @@ theorem catchAll {α : Type} {x : CheckM α} {s} {handler : CheckError → Check
   | ok pair => rw [hx, Except.tryCatch] at ok; cases ok; exact h _ _ _ hx
   | error e => apply k e c _ _; simpa [hx, Except.tryCatch, StateT.run] using ok
 
+theorem flowThrow (err : CheckError) (s : Check.State) : CheckReads (Check.flowThrow err) s (fun _ => True) := by
+  unfold Check.flowThrow flowThrowAt flowCheckAt
+  apply bindGet
+  intro c
+  split
+  · exact fail _
+  · exact pure _ trivial
+
+/-- The error of a use of a call's value, which a statement or `len`
+checks, reads the state when the call has no method at its top. -/
+theorem deadCall (prog : Program) (s : Check.State) (f : Name) (args : List Expr) :
+    CheckReads (Check.deadCall prog (.call f args)) s (fun _ => True) := by
+  rw [Check.deadCall]
+  simp only [findVar]
+  apply bindGet
+  intro c
+  split
+  · exact pure _ trivial
+  · exact pure _ trivial
+
+/-- Rejecting the use of a call's value reads the state. -/
+theorem deadValue (prog : Program) (s : Check.State) (e : Expr) (noMethod : ∀ p m args, e ≠ .method p m args)
+    (noDrops : ∀ e' pre early post, e ≠ .withDrops e' pre early post) :
+    CheckReads (Check.deadValue prog e) s (fun _ => True) := by
+  have dead : CheckReads (Check.deadCall prog e) s (fun _ => True) := by
+    cases e with
+    | call f args => exact deadCall prog s f args
+    | method p m args => exact absurd rfl (noMethod p m args)
+    | withDrops e' pre early post => exact absurd rfl (noDrops e' pre early post)
+    | _ => exact pure _ trivial
+  unfold Check.deadValue
+  apply bind dead
+  intro d _
+  cases d with
+  | some err => exact flowThrow err s
+  | none => exact pure _ trivial
+
 theorem rejectAfter {α : Type} (x : CheckM Unit) (err : CheckError) {s} {P : α → Prop} :
     CheckReads (Check.rejectAfter x err) s P := by
   intro c a s' h

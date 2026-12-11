@@ -52,6 +52,8 @@ returns a reference in turn, its own, and for a temporary, its hidden
 variable (`MojoGrimoire.Elab.tempBlock`). A signature with no
 origin, such as a struct's construction, points into nothing. The
 reference has the type of the place, or the result type of the call.
+The slots of $`p` are used directly for a transfer $`p\,\hat{}`
+passed to an origin parameter of convention `var`.
 :::
 
 :::readable MojoGrimoire.Elab.expandPlace MojoGrimoire.Elab.isListPlace MojoGrimoire.Elab.refPlaces MojoGrimoire.Elab.originPlaces
@@ -63,6 +65,8 @@ may point into (`expandPlace`), so that every place names a variable that
 is no reference. The places are then those of the binding's expression, or
 those of the arguments passed to the parameters its origin names, the
 receiver of a method among them (`refPlaces`, `originPlaces`).
+For a transfer $`p\,\hat{}` to a `var` origin parameter, the expanded
+places of $`p` contribute to the result reference.
 :::
 
 :::readable MojoGrimoire.Elab.rootOf MojoGrimoire.Elab.placeSteps MojoGrimoire.Elab.apartSteps MojoGrimoire.Elab.apartPlaces
@@ -162,7 +166,7 @@ MojoGrimoire.Elab.refCallee 11192303926424115238
 
 MojoGrimoire.Elab.locSlots 650421567690962604
 
-MojoGrimoire.Elab.originArgs 10298486688232338998
+MojoGrimoire.Elab.originArgs 5121576532659076206
 
 MojoGrimoire.Elab.refSlots 15396747361714199474
 
@@ -172,7 +176,7 @@ MojoGrimoire.Elab.isListPlace 249836142265058398
 
 MojoGrimoire.Elab.refPlaces 17790106933022681175
 
-MojoGrimoire.Elab.originPlaces 11555217155508096458
+MojoGrimoire.Elab.originPlaces 9262152139678268190
 
 MojoGrimoire.Elab.rootOf 9906035467577162884
 

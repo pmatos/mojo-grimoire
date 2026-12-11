@@ -17,6 +17,15 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
+:::readable MojoGrimoire.Interp.inPlace MojoGrimoire.Interp.callParams MojoGrimoire.Interp.methodParams MojoGrimoire.Interp.receiverPending
+*Rule: a transfer into a `var` origin.* When the result names a `var`
+parameter and its argument is a transfer, argument preparation passes
+the existing place. Other arguments follow their ordinary conventions.
+A method prepares its receiver separately by the same transfer rule.
+The receiver is copied for `var self` or `deinit self` when it is
+not transferred, loaded if it is passed by value, and otherwise borrowed.
+:::
+
 :::readable MojoGrimoire.Interp.prepareArg
 *Definition: preparing an argument.* Preparing each argument preserves
 its evaluation order. For an owned or `deinit` argument, a place is
@@ -58,6 +67,14 @@ are supplied by the caller.
 :::
 
 ```pins
+MojoGrimoire.Interp.receiverPending 9819312265049685343
+
+MojoGrimoire.Interp.methodParams 11349882060301871844
+
+MojoGrimoire.Interp.callParams 5302248982974667824
+
+MojoGrimoire.Interp.inPlace 8570315678484495747
+
 MojoGrimoire.Interp.prepareArg 6752132969634994025
 
 MojoGrimoire.Interp.intElemAt 7404746469781995687

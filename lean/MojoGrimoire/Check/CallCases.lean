@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.ArgCases
+import MojoGrimoire.Check.CallCleanupCases
 import MojoGrimoire.Check.Stmt
 import MojoGrimoire.Check.Program
 
@@ -6,8 +7,8 @@ import MojoGrimoire.Check.Program
 What the checker does with a call and with an expression, one case at a
 time: the signature a call finds, the order in which it checks its
 arguments, what it does once they are checked, the forms of expression it
-checks, and the destructions an expression holds. Proofs reach these
-functions through the lemmas here, and only these lemmas unfold them
+checks. Proofs reach these functions through the lemmas here, and only
+these lemmas unfold them
 (ADR-2026-12-04-1042).
 -/
 
@@ -108,7 +109,7 @@ theorem instCall_run (prog : Program) (f : Name) {s : State} (phase : s.phase �
 /-- A call whose signature has no origin gives its result. -/
 theorem refResult_none (prog : Program) (asRef : Bool) {sig : Signature} (args : List Expr)
     (none : sig.origin = none) : refResult prog asRef sig args = pure sig.result := by
-  simp [refResult, none]
+  simp [refResult, none, Signature.ownedOrigin_none none]
 
 /-- The standard library's `len` of one argument types it, then checks and
 reads it, and gives an `Int` when its type fits; of another number of
@@ -118,6 +119,7 @@ theorem lenCall_eq (prog : Program) (args : List Expr) (typing : CheckM Unit) (r
       let [e] := args | rejectAfter typing (.noMatchingInit .unknown)
       rejectMisfit ((← operandTy prog e).bind lenMisfit) typing
       if let some err := lenMisfit (← reading) then throw err
+      deadValue prog e
       pure .int) := by
   first | (rw [lenCall]; done) | (rw [lenCall]; rfl) | (unfold lenCall; rfl) | (rw [lenCall] <;> (intros; contradiction))
 
@@ -243,47 +245,6 @@ theorem checkConstructed_call (prog : Program) (p : Place) (f : Name) (args : Li
   | ok sig =>
     simp only [byValue sig h, Bool.false_eq_true, ite_false]
     funext s; rfl
-
-theorem placeDrops_var (x : Name) : placeDrops (.var x) = [] := by first | (rw [placeDrops]; done) | (rw [placeDrops]; rfl) | (unfold placeDrops; rfl) | (rw [placeDrops] <;> (intros; contradiction))
-theorem placeDrops_field (q : Place) (f : Name) : placeDrops (.field q f) = placeDrops q := by first | (rw [placeDrops]; done) | (rw [placeDrops]; rfl) | (unfold placeDrops; rfl) | (rw [placeDrops] <;> (intros; contradiction))
-
-theorem placeDrops_index (q : Place) (i : Expr) : placeDrops (.index q i) = placeDrops q ++ exprDrops i := by
-  rw [placeDrops]
-
-theorem exprDrops_int (n : Int) : exprDrops (.int n) = [] := by first | (rw [exprDrops]; done) | (rw [exprDrops]; rfl) | (unfold exprDrops; rfl) | (rw [exprDrops] <;> (intros; contradiction))
-theorem exprDrops_bool (b : Bool) : exprDrops (.bool b) = [] := by first | (rw [exprDrops]; done) | (rw [exprDrops]; rfl) | (unfold exprDrops; rfl) | (rw [exprDrops] <;> (intros; contradiction))
-theorem exprDrops_place (p : Place) : exprDrops (.place p) = placeDrops p := by first | (rw [exprDrops]; done) | (rw [exprDrops]; rfl) | (unfold exprDrops; rfl) | (rw [exprDrops] <;> (intros; contradiction))
-theorem exprDrops_call (f : Name) (args : List Expr) : exprDrops (.call f args) = exprsDrops args := by
-  first | (rw [exprDrops]; done) | (rw [exprDrops]; rfl) | (unfold exprDrops; rfl) | (rw [exprDrops] <;> (intros; contradiction))
-theorem exprDrops_unary (op : UnOp) (a : Expr) : exprDrops (.unary op a) = exprDrops a := by first | (rw [exprDrops]; done) | (rw [exprDrops]; rfl) | (unfold exprDrops; rfl) | (rw [exprDrops] <;> (intros; contradiction))
-theorem exprDrops_binary (op : BinOp) (a b : Expr) : exprDrops (.binary op a b) = exprDrops a ++ exprDrops b := by
-  first | (rw [exprDrops]; done) | (rw [exprDrops]; rfl) | (unfold exprDrops; rfl) | (rw [exprDrops] <;> (intros; contradiction))
-theorem exprsDrops_nil : exprsDrops [] = [] := by first | (rw [exprsDrops]; done) | (rw [exprsDrops]; rfl) | (unfold exprsDrops; rfl) | (rw [exprsDrops] <;> (intros; contradiction))
-theorem exprsDrops_cons (e : Expr) (es : List Expr) : exprsDrops (e :: es) = exprDrops e ++ exprsDrops es := by
-  first | (rw [exprsDrops]; done) | (rw [exprsDrops]; rfl) | (unfold exprsDrops; rfl) | (rw [exprsDrops] <;> (intros; contradiction))
-
-/-- A call has cleanup until its getter is called only when it reads a
-getter late; a literal, a place and an operator have none. -/
-theorem getterHasCleanup_call (prog : Program) (f : Name) (args : List Expr) :
-    getterHasCleanup prog (.call f args) = (lateGetter prog f && gettersHaveCleanup prog args) := by
-  first | (rw [getterHasCleanup]; done) | (rw [getterHasCleanup]; rfl) | (unfold getterHasCleanup; rfl) | (rw [getterHasCleanup] <;> (intros; contradiction))
-theorem getterHasCleanup_int (prog : Program) (n : Int) : getterHasCleanup prog (.int n) = false := by
-  first | (rw [getterHasCleanup]; done) | (rw [getterHasCleanup]; rfl) | (unfold getterHasCleanup; rfl) | (rw [getterHasCleanup] <;> (intros; contradiction))
-theorem getterHasCleanup_bool (prog : Program) (b : Bool) : getterHasCleanup prog (.bool b) = false := by
-  first | (rw [getterHasCleanup]; done) | (rw [getterHasCleanup]; rfl) | (unfold getterHasCleanup; rfl) | (rw [getterHasCleanup] <;> (intros; contradiction))
-theorem getterHasCleanup_place (prog : Program) (p : Place) : getterHasCleanup prog (.place p) = false := by
-  first | (rw [getterHasCleanup]; done) | (rw [getterHasCleanup]; rfl) | (unfold getterHasCleanup; rfl) | (rw [getterHasCleanup] <;> (intros; contradiction))
-theorem getterHasCleanup_unary (prog : Program) (op : UnOp) (a : Expr) :
-    getterHasCleanup prog (.unary op a) = false := by
-  first | (rw [getterHasCleanup]; done) | (rw [getterHasCleanup]; rfl) | (unfold getterHasCleanup; rfl) | (rw [getterHasCleanup] <;> (intros; contradiction))
-theorem getterHasCleanup_binary (prog : Program) (op : BinOp) (a b : Expr) :
-    getterHasCleanup prog (.binary op a b) = false := by
-  first | (rw [getterHasCleanup]; done) | (rw [getterHasCleanup]; rfl) | (unfold getterHasCleanup; rfl) | (rw [getterHasCleanup] <;> (intros; contradiction))
-theorem gettersHaveCleanup_nil (prog : Program) : gettersHaveCleanup prog [] = false := by
-  first | (rw [gettersHaveCleanup]; done) | (rw [gettersHaveCleanup]; rfl) | (unfold gettersHaveCleanup; rfl) | (rw [gettersHaveCleanup] <;> (intros; contradiction))
-theorem gettersHaveCleanup_cons (prog : Program) (e : Expr) (es : List Expr) :
-    gettersHaveCleanup prog (e :: es) = (getterHasCleanup prog e || gettersHaveCleanup prog es) := by
-  first | (rw [gettersHaveCleanup]; done) | (rw [gettersHaveCleanup]; rfl) | (unfold gettersHaveCleanup; rfl) | (rw [gettersHaveCleanup] <;> (intros; contradiction))
 
 /-- Whether an `and` or an `or` may give a type that lacks `__bool__`:
 both operands may, the one that is no nested test asked first. Any other

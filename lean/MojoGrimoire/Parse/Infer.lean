@@ -172,11 +172,10 @@ expects of a returned value, the `out` parameter that is the result, if
 any, and the types of the parameters, of which those taken `read` or
 `ref` may not change, with the structs that the declarations resolve in
 their order, `resolved` (`TyEnv.resolved`). A function that returns a
-reference expects no `Int` of the value it returns, which must be a
-place: a literal there is no place, as Mojo reports. -/
+reference expects its result type of the value it returns: Mojo checks a
+literal against that type before checking its memory origin (#1016). -/
 def FunDecl.inferStart (resolved : List Name) (fd : FunDecl) : Ty × Option Name × TyEnv :=
-  let result := if fd.origin.isSome then Ty.unknown
-    else fd.resultOut.map (·.ty) |>.getD fd.result
+  let result := fd.resultOut.map (·.ty) |>.getD fd.result
   let fixed := fd.params.filter fun p => p.conv == .read || p.conv == .ref
   (result, fd.resultOut.map (·.name),
     ⟨fd.params.map fun p => (p.name, p.ty), fixed.map (·.name), resolved⟩)

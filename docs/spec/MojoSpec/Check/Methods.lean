@@ -170,6 +170,8 @@ found from the argument's form once the arguments are typed, so that an
 error inside one comes first, and again from its checked type once it is
 read. Any other number of arguments is `noMatchingInit` of $`?`, once
 they are typed.
+When its argument gives a reference into a consumed `var` parameter,
+reading the argument is `uninitializedUse`.
 :::
 
 :::readable MojoGrimoire.Check.methodCall (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
@@ -201,6 +203,8 @@ Before all of it, an operator method of a struct that takes another
 number of operands than its operator is `arityMismatch`
 (`operatorMisfit`), as Mojo resolves the method's signature
 before it types the arguments.
+A copied receiver passed to a `var self` named by the result origin
+is treated as a temporary passed to a `var` origin.
 :::
 
 :::readable MojoGrimoire.Check.rejectAfter MojoGrimoire.Check.rejectMisfit
@@ -305,9 +309,9 @@ MojoGrimoire.Check.seqCallMisfit 1091333460525568723
 
 MojoGrimoire.Check.lenMisfit 2731257626479272286
 
-MojoGrimoire.Check.lenCall 16965187927303335867
+MojoGrimoire.Check.lenCall 2952622642826186450
 
-MojoGrimoire.Check.methodCall 11000243514542586887
+MojoGrimoire.Check.methodCall 12246751552898805452
 
 MojoGrimoire.Check.operatorArity 5601710039923366594
 

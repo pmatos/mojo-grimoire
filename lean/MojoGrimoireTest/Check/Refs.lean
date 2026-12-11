@@ -203,9 +203,15 @@ private def br : Place := .field (v "b") "r"
             funs := [⟨"main", [], .noneType, [], none⟩] } ==
     some (.escapingReference "get")
 
--- `def owned(var a: Res) -> ref [a] Res`: a `var` parameter dies with the call.
+-- `def owned(var a: Res) -> ref [a] Res`: the reference names the
+-- argument's place, which the call consumes (#888).
 #guard verdict (prog [] [⟨"owned", [⟨.owned, "a", res⟩], res,
-  [.ret (some (use "a"))], some ["a"]⟩]) == some (.invalidOrigin "owned")
+  [.ret (some (use "a"))], some ["a"]⟩]) == none
+
+-- `def ownedInt(var a: Int) -> ref [a] Int`: a `var` `Int` has no
+-- memory origin (#888).
+#guard verdict (prog [] [⟨"ownedInt", [⟨.owned, "a", .int⟩], .int,
+  [.ret (some (use "a"))], some ["a"]⟩]) == some (.escapingReference "ownedInt")
 
 -- `def sr(a: Int) -> ref [a] Int`: a `read` `Int` or `Bool` has no memory
 -- origin (#225). A `mut` or `ref` one does not count.

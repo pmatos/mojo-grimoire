@@ -16,6 +16,11 @@ A statement may evaluate an expression and discard its result. In a program of t
 A call to a function of a program of the fragment of struct parameters that runs no code of a struct, whatever its arguments, points into no temporary value. Validating a call statement as the setter of a subscript, which an assignment to a subscript is made into, puts back the state it started from.
 :::
 
+:::readable MojoGrimoire.Soundness.deadCall_call
+A call of a free function in the scalar fragment supplies no result
+through a `var` origin. Checking for such an origin preserves the state.
+:::
+
 :::readable MojoGrimoire.Soundness.checkedScalarExprStmt
 In a scope of variables with ordinary names and the types and conventions of the fragment, validating an expression statement that is no place reads the state. If the expression uses list variables and references only where the fragment allows, a valid statement gives it a type.
 :::
@@ -25,6 +30,8 @@ A place of fields on a line of its own reaches no element, so locating it needs 
 :::
 
 ```pins
+MojoGrimoire.Soundness.deadCall_call 17670348551969415218
+
 MojoGrimoire.Soundness.tempOrigin_call 11644516578378806926
 
 MojoGrimoire.Soundness.checkSetterReads 16544720552190675944

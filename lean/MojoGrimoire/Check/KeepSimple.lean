@@ -165,7 +165,7 @@ theorem checkSimple_expr_vars (prog : Program) (sig : FunDecl) {e : Expr} (plain
   obtain ⟨ec, _, _, _, ei⟩ := exprKept prog e plain
   rw [checkSimple_expr]
   keep_steps
-  all_goals first | rfl | simp [plainExpr] at plain
+  all_goals first | rfl | exact ec _ _ _ _ | simp [plainExpr] at plain
 
 theorem checkSimple_print_vars (prog : Program) (sig : FunDecl) {args : List Expr}
     (plain : plainArgs args = true) : SameVars (checkSimple prog sig (.print args)) := by

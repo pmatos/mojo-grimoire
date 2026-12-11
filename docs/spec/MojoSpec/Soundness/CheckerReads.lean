@@ -24,6 +24,13 @@ Using a known result or looking up the current state preserves all facts about l
 For a sequence of such rules, each result is available to the next rule in the same state, with the changes it recorded. Any consequence of the result also holds. If a rule recovers from an error, the recovery starts in the original state and must meet the same requirements. A rule that succeeds exactly where one that meets them does meets them too.
 :::
 
+:::readable MojoGrimoire.Soundness.CheckReads.flowThrow MojoGrimoire.Soundness.CheckReads.deadCall MojoGrimoire.Soundness.CheckReads.deadValue
+Ownership rejection preserves the state on success. A function call
+can be inspected for a consumed origin without changing the state.
+Checking whether a value reads such an origin also preserves the
+state when its head is neither a method call nor a release.
+:::
+
 :::readable MojoGrimoire.Soundness.CheckReads.rejectAfter MojoGrimoire.Soundness.CheckReads.rejectMisfit MojoGrimoire.Soundness.CheckReads.typedFirst
 If an operator already has a type mismatch, an error in an operand can take precedence. Choosing the first error still rejects the expression.
 :::
@@ -49,6 +56,12 @@ A step that only reads satisfies what it gives at its starting state, with the c
 :::
 
 ```pins
+MojoGrimoire.Soundness.CheckReads.deadValue 5464054190686611519
+
+MojoGrimoire.Soundness.CheckReads.deadCall 13255440336132210106
+
+MojoGrimoire.Soundness.CheckReads.flowThrow 5532376460834613346
+
 MojoGrimoire.Soundness.CheckReads 6331883457016338271
 
 MojoGrimoire.Soundness.CheckReads.pure 4227650670986540000

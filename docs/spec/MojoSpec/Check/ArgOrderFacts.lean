@@ -47,7 +47,7 @@ the same states with the same result and state.
 :::readable MojoGrimoire.Check.CopiesRef MojoGrimoire.Check.methodRef_true MojoGrimoire.Check.throughGetter_unindexed MojoGrimoire.Check.indicesOf_unindexed MojoGrimoire.Check.checkIndices_unindexed MojoGrimoire.Check.methodCall_false MojoGrimoire.Check.checkExprAs_copiesRef
 *Fact: a returned reference, taken as a value, is copied.* A call of a
 function, or of a method on a place that holds no index, whose signature
-says it returns a reference, succeeds as a value exactly where it
+says it returns a reference that stays live, succeeds as a value exactly where it
 succeeds by reference and the copy of its result then succeeds. A place
 that holds no index has no index to check.
 :::
@@ -114,7 +114,7 @@ MojoGrimoire.Check.expect_commutes 10655280040440352080
 
 MojoGrimoire.Check.CopiesRef 4294216302918555172
 
-MojoGrimoire.Check.methodRef_true 15069888894736267397
+MojoGrimoire.Check.methodRef_true 2315882324208739561
 
 MojoGrimoire.Check.throughGetter_unindexed 561835954325445750
 
@@ -122,7 +122,7 @@ MojoGrimoire.Check.indicesOf_unindexed 3771901588634867334
 
 MojoGrimoire.Check.checkIndices_unindexed 10634179782737573602
 
-MojoGrimoire.Check.methodCall_false 15002527006669463209
+MojoGrimoire.Check.methodCall_false 1757595963128517441
 
 MojoGrimoire.Check.checkExprAs_copiesRef 14420315089509222791
 ```

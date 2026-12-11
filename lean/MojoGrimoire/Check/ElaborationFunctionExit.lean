@@ -197,8 +197,9 @@ theorem checked_empty (p env : Program) (fd : FunDecl) (mode : Bool) (ph : Phase
     change after.events = [] at events
     have nr : (elabFun p fd).result = fd.result := rfl
     have nm : (elabFun p fd).name = fd.name := rfl
-    simp only [alive, Bool.not_true, Bool.false_eq_true, ite_false,nr,nm]
-    by_cases nonvoid : (fd.result != Ty.noneType) = true
+    have no : (elabFun p fd).origin = fd.origin := rfl
+    simp only [alive, Bool.not_true, Bool.false_eq_true, ite_false,nr,nm,no]
+    by_cases nonvoid : (fd.result != Ty.noneType || fd.origin.isSome) = true
     · simp only [nonvoid,ite_true,StateT.run_pure,pure_bind,events]
     · dsimp only [start] at ex
       simp only [nonvoid,Bool.false_eq_true,ite_false,StateT.run_bind,exit,ex,bindOK,StateT.run_pure,pure_bind,events]

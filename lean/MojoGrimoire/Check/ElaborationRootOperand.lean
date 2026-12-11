@@ -142,12 +142,16 @@ theorem checked_discard_copy (ctx : Ctx) (terms : Program) (sig : FunDecl) (x : 
     ∃ out, Consumed (elabExpr ctx false (.copy (.var x)) after).dropped mid out ∧
       (checkBlock terms sig (elabStmt ctx (.discard (.copy (.var x))) after)).run s = .ok ((),out) := by
   let start := {s with changes := []}
-  have singleton (e : Expr) : (checkBlock terms sig [.discard e]).run s =
+  have singleton (e : Expr) (core : callCore e = false) : (checkBlock terms sig [.discard e]).run s =
       ((checkExprAs terms true e).run start).bind (fun pair => .ok ((),pair.2)) := by
     rw [checkBlock_singleton]
     rw [checkStmt.eq_3 _ _ _ (by intro _ _ _ h; cases h) (by intro _ _ h; cases h)]
+    simp only [checkSimple, deadValue, deadCall_of_core terms e core, pure_bind]
     rfl
-  rw [singleton] at source
+  have elabCore : callCore (elabExpr ctx false (.copy (.var x)) after).out = false := by
+    simp only [elabExpr, Elaborated.opAt, Elaborated.op, withDropsOf]
+    repeat' (first | rfl | split)
+  rw [singleton _ rfl] at source
   cases run : (checkExprAs terms true (.copy (.var x))).run start with
   | error err => rw [run] at source; contradiction
   | ok pair =>
@@ -162,5 +166,5 @@ theorem checked_discard_copy (ctx : Ctx) (terms : Program) (sig : FunDecl) (x : 
       v scope owned flow reachable run
     have stable := (copy_readable terms start mid x v ty true none scope owned flow reachable run).1
     rw [← stable] at frame
-    exact ⟨out,frame, by rw [discard_copy ctx x after normal,singleton,valid]; rfl⟩
+    exact ⟨out,frame, by rw [discard_copy ctx x after normal,singleton _ elabCore,valid]; rfl⟩
 end MojoGrimoire.Check.RootCleanup

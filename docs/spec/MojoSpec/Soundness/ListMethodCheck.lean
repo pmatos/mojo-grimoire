@@ -18,6 +18,8 @@ The location that an operand passes to a generic parameter only reads the frame.
 
 :::readable MojoGrimoire.Soundness.checkedAppend MojoGrimoire.Soundness.checkedPopLast MojoGrimoire.Soundness.checkedPopIndex MojoGrimoire.Soundness.checkedOpListPop MojoGrimoire.Soundness.checkedOpListMutation
 The append and pop forms require their corresponding signatures and operands. An admitted method has the matching scalar list operation and result type.
+The list-mutation result holds both for validation by reference and
+for validation by value.
 :::
 
 ```pins
@@ -39,5 +41,5 @@ MojoGrimoire.Soundness.checkedPopIndex 6938707805777132001
 
 MojoGrimoire.Soundness.checkedOpListPop 9828527918022678876
 
-MojoGrimoire.Soundness.checkedOpListMutation 13452992480524563445
+MojoGrimoire.Soundness.checkedOpListMutation 11932140231708044318
 ```

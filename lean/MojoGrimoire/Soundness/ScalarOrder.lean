@@ -253,7 +253,7 @@ theorem callOrder {prog : Program} {env : Env} {f : Name} {fd : FunDecl} {args :
     {discard : Bool} {n : Nat} {m : Machine} {Pargs : List Pending → Machine → Prop}
     {Q : Result → Machine → Prop} {post : Result → Machine → Prop}
     (struct : findStruct prog f = none) (found : findCallee prog f = some fd)
-    (noOut : ∀ p ∈ fd.params, p.conv ≠ .out)
+    (noOut : ∀ p ∈ fd.params, p.conv ≠ .out) (noOrigin : fd.origin = none)
     (argsRun : RunsAs (evalArgs prog n env fd.params args) m Pargs)
     (loads : ∀ ps s, Pargs ps s → ∀ p ∈ ps, PendingLoads s.store p)
     (call : ∀ ps s, Pargs ps s →
@@ -265,7 +265,7 @@ theorem callOrder {prog : Program} {env : Env} {f : Name} {fd : FunDecl} {args :
     rw [List.filter_eq_self]
     intro p mem
     simp [noOut p mem]
-  simp only [struct, found, List.isEmpty_nil, ite_true, List.filter_nil, same]
+  simp only [struct, found, List.isEmpty_nil, ite_true, List.filter_nil, callParams, inPlace, noOrigin, same]
   apply RunsAs.nested 1
   apply argsRun.bind
   intro ps s hps

@@ -23,7 +23,7 @@ A sequence of `pass` statements introduces no declarations, reads no variables a
 :::
 
 :::readable MojoGrimoire.Check.PassBodyPreservation.initial MojoGrimoire.Check.PassBodyPreservation.NormalExit MojoGrimoire.Check.PassBodyPreservation.normal_verdict
-An ordinary body starts with its parameters in scope and control at entry, and with the structs resolved in declaration order that it is given. If it holds no `break` or `continue` outside a loop, reaches the end with all ordinary variables in an admissible final state and no instantiations recorded, its result is determined by its signature, its reference origin and whether its result type requires a return.
+An ordinary body starts with its parameters in scope and control at entry, and with the structs resolved in declaration order that it is given. If it holds no `break` or `continue` outside a loop, reaches the end with all ordinary variables in an admissible final state and no instantiations recorded, its result is determined by its signature, its reference origin and whether it must return a value or a reference.
 :::
 
 :::readable MojoGrimoire.Check.PassBodyPreservation.quiet_pass_list MojoGrimoire.Check.PassBodyPreservation.quiet_drops MojoGrimoire.Check.PassBodyPreservation.mem_skipEntry MojoGrimoire.Check.PassBodyPreservation.quiet_elabBody_nil MojoGrimoire.Check.PassBodyPreservation.quiet_empty MojoGrimoire.Check.PassBodyPreservation.quiet_passes
@@ -61,7 +61,7 @@ MojoGrimoire.Check.PassBodyPreservation.initial 142939571147299971
 
 MojoGrimoire.Check.PassBodyPreservation.NormalExit 9127464360915145941
 
-MojoGrimoire.Check.PassBodyPreservation.normal_verdict 8197864980235389266
+MojoGrimoire.Check.PassBodyPreservation.normal_verdict 9308311797996555228
 
 MojoGrimoire.Check.PassBodyPreservation.pass_normal 7225956621292823661
 

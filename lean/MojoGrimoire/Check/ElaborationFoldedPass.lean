@@ -29,7 +29,7 @@ def bodyCore (p : Program) (fd : FunDecl) : CheckM (Option CheckError) := do
   checkBlock p fd fd.body
   if let some k := exitOutside fd.body then return some (CheckError.notInLoop k.keyword)
   if !(← get).live then return none
-  if fd.result != Ty.noneType then return some (CheckError.missingReturn fd.name)
+  if fd.result != Ty.noneType || fd.origin.isSome then return some (CheckError.missingReturn fd.name)
   checkExit p
   return none
 
@@ -103,7 +103,18 @@ theorem signature_lowered (p : Program) {a b : FunDecl} (h : SameSig a b) :
 
 theorem origin_lowered (p : Program) {a b : FunDecl} (h : SameSig a b) (t : Thunk Bool) :
     checkOrigin (elabProgram p) b t = checkOrigin p a t := by
-  simp only [checkOrigin, h.origin, h.params, h.name, h.result, byValueIn_eq]
+  simp only [checkOrigin, ownedByValue, h.origin, h.params, h.name, byValueIn_eq]
+
+/-- The test of a `var` parameter used by value that accepts keeps
+accepting when its resolution test holds less often. -/
+theorem ownedByValue_weaker (prog : Program) (fd : FunDecl) (t u : Thunk Bool)
+    (le : u.get = true → t.get = true) (os : List Name)
+    (ok : ownedByValue prog fd t os = .ok ()) : ownedByValue prog fd u os = .ok () := by
+  unfold ownedByValue at ok ⊢
+  cases hu : u.get
+  · simp; rfl
+  · simp only [le hu] at ok ⊢
+    exact ok
 
 /-- An origin check that accepts keeps accepting when its resolution test
 holds less often. -/
@@ -151,7 +162,12 @@ theorem origin_weaker (prog : Program) (fd : FunDecl) (t u : Thunk Bool) (le : u
     | error e => simp [hm, bind, Except.bind] at ok
     | ok prms =>
       rw [all os prms hm]
-      simpa [hm, bind, Except.bind] using ok
+      simp only [hm, bind, Except.bind] at ok ⊢
+      cases hv : ownedByValue prog fd t os with
+      | error e => simp [hv] at ok
+      | ok x =>
+        rw [ownedByValue_weaker prog fd t u le os (by cases x; exact hv)]
+        simpa [hv] using ok
 
 /-- The names of an origin that are accepted stay accepted when the test
 of a `read` parameter used by value holds less often. -/
@@ -249,13 +265,19 @@ theorem phase_bodies {exact : Bool} (p : Program) (strict : Bool) (ph : Phase) (
               (fd.origin.getD []) with
           | error e => simp [ho] at hm
           | ok _ =>
-            rw [originNames_weaker p fd (Thunk.mk fun _ => resolvesBefore p (some sd.name, fd.name))
-              (Thunk.mk fun _ => resolvesBefore (elabProgram p) (some sd.name, (elabFun p fd).name))
-              (fun hb => by
-                change resolvesBefore (elabProgram p) (some sd.name, fd.name) = true at hb
-                show resolvesBefore p (some sd.name, fd.name) = true
-                exact resolution _ hb) _ ho]
-            simpa only [ho] using hm
+            have le : (Thunk.mk fun _ => resolvesBefore (elabProgram p) (some sd.name, (elabFun p fd).name)).get =
+                true → (Thunk.mk fun _ => resolvesBefore p (some sd.name, fd.name)).get = true := fun hb => by
+              change resolvesBefore (elabProgram p) (some sd.name, fd.name) = true at hb
+              show resolvesBefore p (some sd.name, fd.name) = true
+              exact resolution _ hb
+            rw [originNames_weaker p fd _ _ le _ ho]
+            simp only [ho] at hm ⊢
+            cases hv : ownedByValue p fd (Thunk.mk fun _ => resolvesBefore p (some sd.name, fd.name))
+                (fd.origin.getD []) with
+            | error e => simp [hv] at hm
+            | ok x =>
+              rw [ownedByValue_weaker p fd _ _ le _ (by cases x; exact hv)]
+              simpa only [hv] using hm
       simp only [checkMethod, hm, bind, Except.bind] at ok
       simp only [checkMethod, kept, bind, Except.bind]
       exact h r ev ok

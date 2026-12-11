@@ -67,12 +67,29 @@ theorem changes_readonly (p : Program) (ps : List Param) (xs : List Name) : Read
         rw [changedArgs_cons_other p ⟨.deinit, name, ty⟩ ps (.place (.var x)) (places xs) (by simp) (by simp)]
         exact (ih xs).bind fun _ => Preserves.pure _
 
+theorem flowThrow_readonly (err : CheckError) : ReadOnly (flowThrow err) := by
+  unfold flowThrow flowThrowAt flowCheckAt
+  apply Preserves.get.bind
+  intro s
+  split <;> first | apply Preserves.pure | apply Preserves.throw
+
+theorem copiedReceiver_readonly (sig : Signature) (self : Param) (args : List Expr) :
+    ReadOnly (copiedReceiver sig self args) := by
+  unfold copiedReceiver
+  split
+  · exact flowThrow_readonly _
+  · exact Preserves.pure _
+
 theorem ref_result_readonly (p : Program) (asRef : Bool) (sig : Signature) (xs : List Name) :
     ReadOnly (refResult p asRef sig (places xs)) := by
+  have dead := flowThrow_readonly (deadUse sig (places xs))
   unfold refResult
-  split
-  · exact (readonly_implicit p sig.result).bind fun _ => Preserves.pure _
-  · exact Preserves.pure _
+  dsimp only
+  repeat' first
+    | exact dead.bind fun _ => Preserves.pure _
+    | exact Preserves.pure _
+    | (refine (readonly_implicit p sig.result).bind fun _ => ?_)
+    | split
 
 theorem inst_storage (p : Program) (f : Name) : SameStorage (instCall p f) := by
   intro s out v run

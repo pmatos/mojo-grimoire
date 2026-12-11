@@ -36,18 +36,18 @@ order, and a rejection names the first error found, and where.
 
 :::readable MojoGrimoire.Check.BodyResult MojoGrimoire.Check.checkBody
 *Rule: function bodies.* The signature is checked first
-(`checkSignature`). An origin
-names parameters passed as locations, and needs a result; it names no
-`read` parameter of a type used by value (`byValueIn`) when no
-declaration that Mojo resolves first may fail (`resolvesBefore`). The body is
+(`checkSignature`). An origin names `read`, `mut`, `ref` or `var`
+parameters. It cannot name a `read` or `var` parameter of a type used by
+value (`byValueIn`) when no declaration that Mojo resolves first may fail
+(`resolvesBefore`). The body is
 checked from the parameters' states on entry (`bodyStates`), with no reference
 invalidated and no change recorded, and with the test of an
 $`\mathsf{Int}` or a list rejected when it is checked for a constant
 test (`checkFolded`), and from the structs that the program's declarations
 resolve in their order (`resolvedInOrder`), which every body of the
-program shares. If its end can be reached,
-the result type must be $`\mathsf{None}`, and the state there is checked
-as at a return.
+program shares. If its end can be reached, the result type must be
+$`\mathsf{None}` and no reference returned, and the state there is
+checked as at a return.
 The body is checked in the phase it is given, and in the flow phase up
 to the stage it is given. A body that holds a `break` or a `continue`
 outside any loop, at a point that can be reached, gives the first such
@@ -146,7 +146,7 @@ Last, `main` must be declared.
 ```pins
 MojoGrimoire.Check.BodyResult 17882839694158875064
 
-MojoGrimoire.Check.checkBody 2215331994346722430
+MojoGrimoire.Check.checkBody 1924069794228901123
 
 MojoGrimoire.Check.resolvesBefore 7354799938627107912
 

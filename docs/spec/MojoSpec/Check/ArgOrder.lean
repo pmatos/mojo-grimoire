@@ -54,8 +54,9 @@ a literal are checked in their own order, with nothing after them.
 returns a reference, passed as a value, has the copy of the value it
 returns as part of its match: its type's misfit comes before its copy,
 and both wait as a failed match does. A call of a function, or of a
-method on a place that holds no index, whose signature says it returns a
-reference, is checked by reference once, and its result is then copied.
+method on a place that holds no index, whose signature returns a
+reference that stays live, is checked by reference once and its result
+is then copied.
 Any other call is checked as a value, and when the copy of the value it
 returns fails and its callee may return a reference, it is checked again
 by reference. With nothing after it, the argument is checked as
@@ -105,7 +106,7 @@ MojoGrimoire.Check.passTransferArg 17968217370179999534
 
 MojoGrimoire.Check.unindexed 8773987758893391179
 
-MojoGrimoire.Check.methodRef 7563159681183916423
+MojoGrimoire.Check.methodRef 13342139245263617395
 
-MojoGrimoire.Check.copiesRef 7191900975113105956
+MojoGrimoire.Check.copiesRef 18168279876034102966
 ```

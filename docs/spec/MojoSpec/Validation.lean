@@ -12,6 +12,7 @@ import MojoSpec.Check.State
 import MojoSpec.Check.Places
 import MojoSpec.Check.Loc
 import MojoSpec.Check.GenericLocs
+import MojoSpec.Check.OwnedOrigin
 import MojoSpec.Check.Fit
 import MojoSpec.Check.Change
 import MojoSpec.Check.Transfer
@@ -95,6 +96,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.GenericLocs "Locations passed to a generic parameter" MojoSpec.Check.GenericLocs (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.GenericIndex "Generic indices" MojoSpec.Check.GenericIndex (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.OwnedOrigin "A var parameter in an origin" MojoSpec.Check.OwnedOrigin (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Fit "Arguments that do not fit" MojoSpec.Check.Fit (level := 1)}
 

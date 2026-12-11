@@ -247,8 +247,8 @@ theorem checkedOpListPop {prog : Program} {s : Check.State} {L R : List Name} {P
 appropriate type and initialized list receiver on a live path. -/
 theorem checkedOpListMutation {prog : Program} {s : Check.State} {L R : List Name} {P : List (Name × Ty)} {e : Expr}
     (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars)
-    (h : opListMutation prog L R P e = true) :
-    CheckReads (checkExprAs prog false e) s (ListMutation prog (Strict s) s.vars e) := by
+    (h : opListMutation prog L R P e = true) (ref : Bool := false) :
+    CheckReads (checkExprAs prog ref e) s (ListMutation prog (Strict s) s.vars e) := by
   unfold opListMutation at h
   split at h
   · simp only [Bool.and_eq_true, List.contains_iff_mem, Option.isNone_iff_eq_none] at h
@@ -258,6 +258,6 @@ theorem checkedOpListMutation {prog : Program} {s : Check.State} {L R : List Nam
     obtain ⟨result, _, receiver, typed⟩ := facts
     subst t
     exact .append receiver typed
-  · exact checkedOpListPop mode fragment locals h false
+  · exact checkedOpListPop mode fragment locals h ref
 
 end MojoGrimoire.Soundness

@@ -61,7 +61,7 @@ rule is a function of the variables in scope (`canChangeIn`).
 
 :::readable MojoGrimoire.Check.passOn
 *Definition: mutability through a parameter.* A reference that a callee
-returns through a `mut` parameter may be changed; through a `ref`
+returns through a `mut` or `var` parameter may be changed; through a `ref`
 parameter, when its argument may be; through a `read` parameter, never.
 :::
 
@@ -91,6 +91,9 @@ out, nor a call that returns a reference with one among its origin
 arguments, at any depth (`lateCall`), for the same reason. Argument
 exclusivity reads a located operand with places passed mutably in place
 of those that pass on a mutable reference (`possibleLocation`).
+A transfer $`p\,\hat{}` passed to a `var` parameter that the origin names
+contributes the place $`p`. A temporary passed to such a parameter
+contributes no place.
 :::
 
 :::readable MojoGrimoire.Check.calleeOf MojoGrimoire.Check.throughTemp MojoGrimoire.Check.tempOrigin MojoGrimoire.Check.tempArgs
@@ -110,6 +113,9 @@ $`\mathsf{escapingReference}`, once the result type is compared, as Mojo
 reports it. The name of the callee is what `notAPlace` reports where a
 `ref` binding or an expression statement needs a location
 (`calleeOf`).
+A temporary passed to a `var` parameter is consumed at the call.
+The rules for a returned reference into that argument are in the
+section on a `var` parameter in an origin.
 :::
 
 :::readable MojoGrimoire.Check.Access.subscriptsMutable MojoGrimoire.Check.mayChange MojoGrimoire.Check.subscriptsMutable
@@ -162,6 +168,8 @@ call, so `inspect(xs[0], xs)` is accepted when `inspect` takes its first
 argument `ref` and its second `read`. An element passed `mut`, and an
 element of an array, have no such exemption. The diagnostic names the
 place passed, or the first origin of a call returning a reference.
+A transfer $`p\,\hat{}` passed to a `var` parameter that the origin names
+also counts as $`p` passed mutably.
 :::
 
 ```pins
@@ -175,7 +183,7 @@ MojoGrimoire.Check.placeMutable 3371171494321348050
 
 MojoGrimoire.Check.passedMutable 12971611278006034397
 
-MojoGrimoire.Check.passOn 2491400132329808649
+MojoGrimoire.Check.passOn 16211745439690078897
 
 MojoGrimoire.Check.lateCall 14809925829444760523
 
@@ -185,7 +193,7 @@ MojoGrimoire.Check.locOfAs 3162020810094759452
 
 MojoGrimoire.Check.placeOf 9449606092232237243
 
-MojoGrimoire.Check.originsOf 8774982490282243851
+MojoGrimoire.Check.originsOf 16943860646110927673
 
 MojoGrimoire.Check.locOf 4749290519612735949
 
@@ -195,7 +203,7 @@ MojoGrimoire.Check.throughTemp 2434101086855850691
 
 MojoGrimoire.Check.tempOrigin 17186607842387163086
 
-MojoGrimoire.Check.tempArgs 235077279994884754
+MojoGrimoire.Check.tempArgs 15669278846314988746
 
 MojoGrimoire.Check.Access.subscriptsMutable 8292349612939885681
 
@@ -229,7 +237,7 @@ MojoGrimoire.Check.possibleLocation 11200906430888642128
 
 MojoGrimoire.Check.passedPlace 12934569050027844450
 
-MojoGrimoire.Check.locationArgs 15667749673926192956
+MojoGrimoire.Check.locationArgs 8680739610537211557
 
 MojoGrimoire.Check.shapesOverlap 10434191539006809805
 

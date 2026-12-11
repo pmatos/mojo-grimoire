@@ -40,16 +40,26 @@ theorem ListMutation.tempOrigin {prog : Program} {s : Check.State} {e : Expr} {t
   cases ok
   exact ⟨rfl, rfl⟩
 
+/-- The error of a use of a method call's value only reads the state. -/
+theorem deadCallMethodReads (prog : Program) (s : Check.State) (p : Place) (m : Name) (args : List Expr) :
+    CheckReads (deadCall prog (.method p m args)) s (fun _ => True) := by
+  rw [Check.deadCall]
+  refine CheckReads.bind (P := fun _ => True) ?_ fun _ _ => CheckReads.pure _ trivial
+  exact CheckReads.catchAll (CheckReads.bind (placeTyReads prog s p) fun _ _ => CheckReads.pure _ trivial)
+    fun _ => CheckReads.pure _ trivial
+
 /-- A list method that is checked for its effect preserves the checker
 frame and supplies the checked mutation. -/
 theorem checkedListMutationStmt {prog : Program} {s : Check.State} {fd : FunDecl}
     {x name : Name} {args : List Expr}
-    (checked : CheckReads (checkExprAs prog false (.method (.var x) name args)) s
+    (checked : ∀ ref, CheckReads (checkExprAs prog ref (.method (.var x) name args)) s
       (ListMutation prog (Strict s) s.vars (.method (.var x) name args))) :
     CheckReads (checkStmt prog fd (.expr (.method (.var x) name args))) s
       (fun _ => ∃ t, ListMutation prog (Strict s) s.vars (.method (.var x) name args) t) := by
   rw [Check.checkStmt_expr, Check.checkSimple_methodExpr]
-  apply CheckReads.bind checked
+  apply CheckReads.bind (deadCallMethodReads prog s _ _ _)
+  intro _ _
+  apply CheckReads.bind (checked _)
   intro t mutation
   apply CheckReads.bind mutation.tempOrigin
   rintro _ rfl
@@ -162,7 +172,7 @@ theorem checkedOpListMutationStmt {prog : Program} {fd : FunDecl} {s s' : Check.
     (h : opListMutation prog L R P e = true) (check : (checkStmt prog fd (.expr e)).run s = .ok ((), s')) :
     CheckedScalarStmt prog L R P res (.expr e) s s' := by
   obtain ⟨x, name, args, rfl, -, -, -⟩ := opListMutation_args h
-  obtain ⟨state, _, typed⟩ := checkedListMutationStmt (checkedOpListMutation mode fragment locals h)
+  obtain ⟨state, _, typed⟩ := checkedListMutationStmt (checkedOpListMutation mode fragment locals h ·)
     s.changes () s' check
   rw [state]
   exact .ofScope locals rfl (fun live => RunsStmt.listMutation typed live) (ScalarChanges.unchanged _) rfl rfl rfl

@@ -76,11 +76,16 @@ type, `def g(deinit x: S)` is `S`'s unknown trait, if it has one, and
 `def g(x: Int, x: List[Pair])` is `Pair`'s cycle.
 :::
 
+:::readable MojoGrimoire.Check.ownedByValue
+*Rule: a by-value `var` origin.* After all origin names resolve, a
+`var` parameter of a type used by value has no memory origin. Where
+this check applies, naming that parameter is `escapingReference`.
+:::
+
 :::readable MojoGrimoire.Check.checkOrigin
-*Rule: declared origins.* A function that returns a reference has a result,
-and its origin names only parameters passed as locations: `read`, `mut`
-or `ref`. A `var` parameter dies with the call, so a reference into it
-would outlive its value. A `read` parameter of a type used by value
+*Rule: declared origins.* The origin of a function that returns a
+reference names only parameters passed as `read`, `mut`, `ref` or
+`var`. A `read` parameter of a type used by value
 (`byValueIn`), such as $`\mathsf{Int}` or a `TrivialRegisterPassable`
 struct, is passed by value and has no memory origin, which is
 $`\mathsf{escapingReference}`: where a body first uses the function,
@@ -88,20 +93,21 @@ always, and at its own place, when what Mojo resolves first resolves
 cleanly (`resolvesBefore`). Only reaching a read-by-value parameter
 in the origin forces that resolution check. Mojo finds it as it resolves the origin's
 names in order, until a name it does not know, once it has resolved the
-types of the parameters and the result, and before a $`\mathsf{None}`
-result and the other parameters' conventions.
+types of the parameters and the result, and before the other
+parameters' conventions. A reference of type $`\mathsf{None}` is
+declared as any other; its body has no location of that type to return.
 :::
 
 :::readable MojoGrimoire.Check.originNames MojoGrimoire.Check.methodSignature (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
 *Rule: a method's signature.* A method's signature is resolved in this
 order: the types of its parameters and its result, then the names of its
 origin, each a parameter, where a `read` $`\mathsf{Int}` or
-$`\mathsf{Bool}` is rejected when that check is asked for, then its
-`self`, and last the number of operands of an operator method. So
+$`\mathsf{Bool}` is rejected when that check is asked for. Next the
+same restriction is checked for `var` parameters, then `self`, and last the number of operands of an operator method. So
 `def other(a: Nope)`, with no `self`, is the unknown type, and an origin
 on a `read` $`\mathsf{Int}` comes before a missing `self` or a wrong
-number of operands. The rest of the origin, such as a $`\mathsf{None}`
-result, is checked with the method's body, after its `self`.
+number of operands. The remaining origin conventions are checked
+with the body, after `self`.
 :::
 
 :::readable MojoGrimoire.Check.resolvedFrom MojoGrimoire.Check.resolvedInOrder
@@ -139,8 +145,8 @@ the operands first, as `-zz + u` and `S.__add__(s, zz)` report `zz`. A free func
 own place, its name, its `out` parameters, its signature, with the
 structs that a list or an array in it reaches, and its conventions, and
 then the names of its origin, where a `read` $`\mathsf{Int}` or
-$`\mathsf{Bool}` is rejected; a `None` result and the other conventions
-are left to its body. A method's lookup resolves its struct's
+$`\mathsf{Bool}` is rejected. Then a by-value `var` origin is
+checked, and the other conventions are left to its body. A method's lookup resolves its struct's
 declaration first, and then the method's signature alone, as at its
 declaration: no other method of the struct. A
 struct that the declarations resolved in their order is not resolved
@@ -157,6 +163,8 @@ other type has none.
 :::
 
 ```pins
+MojoGrimoire.Check.ownedByValue 15837839528039633656
+
 MojoGrimoire.Check.containerStruct 13179957797239373147
 
 MojoGrimoire.Check.nestedContainer 8189343124578578157
@@ -173,11 +181,11 @@ MojoGrimoire.Check.resolveParams 2087275070777312758
 
 MojoGrimoire.Check.resolveSignature 8859326389082911009
 
-MojoGrimoire.Check.checkOrigin 5055113467984153344
+MojoGrimoire.Check.checkOrigin 17201832120498815235
 
 MojoGrimoire.Check.originNames 1977160257358076909
 
-MojoGrimoire.Check.methodSignature 5642326402040909503
+MojoGrimoire.Check.methodSignature 16566077369771298486
 
 MojoGrimoire.Check.operatorArity 5601710039923366594
 
@@ -185,7 +193,7 @@ MojoGrimoire.Check.operatorMisfit 9215680027990845174
 
 MojoGrimoire.Check.methodResolution 15006014099290694427
 
-MojoGrimoire.Check.funResolution 12183111119495447714
+MojoGrimoire.Check.funResolution 2359453834447174366
 
 MojoGrimoire.Check.calleeResolution 15372601824747564260
 
@@ -205,5 +213,5 @@ MojoGrimoire.Check.subscriptCallee 15008275132665462168
 
 MojoGrimoire.Check.methodResolution_inOrder 4580148192768909567
 
-MojoGrimoire.Check.funResolution_inOrder 15826616143189956953
+MojoGrimoire.Check.funResolution_inOrder 14392197178313432859
 ```

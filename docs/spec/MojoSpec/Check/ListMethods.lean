@@ -22,6 +22,9 @@ The call may change its list receiver. A read or owned argument contributes no a
 
 :::readable MojoGrimoire.Check.tempOrigin_listMethod MojoGrimoire.Check.checkSimple_methodExpr MojoGrimoire.Check.checkExprAs_methodRootModes
 A list method has no temporary reference origin. Evaluating it as a statement or using its scalar result as an assigned value keeps those type and receiver rules.
+A method call in an expression statement chooses whether to check by
+reference from its result origin. The list methods have no consumed
+result origin, so this choice leaves their typing unchanged.
 :::
 
 ```pins
@@ -39,7 +42,7 @@ MojoGrimoire.Check.checkConstructed_listMethodRoot 2954792471304955895
 
 MojoGrimoire.Check.tempOrigin_listMethod 10018869064610743744
 
-MojoGrimoire.Check.checkSimple_methodExpr 6958935787709144912
+MojoGrimoire.Check.checkSimple_methodExpr 1128168090654891233
 
 MojoGrimoire.Check.checkExprAs_methodRootModes 918870052524084229
 ```
