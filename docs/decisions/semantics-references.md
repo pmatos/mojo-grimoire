@@ -79,7 +79,11 @@ choices (#18):
   it borrows such a place as a value that cannot be changed, so after
   `ref r = a^.me()` or `ref r = pick(a^.k)` a change through `r` is
   rejected (`immutablePlace`), and the call changes nothing. A `ref`
-  binding to the place itself, `ref r = a^.k`, may still change it.
+  binding to the place itself, `ref r = a^.k`, may still change it, but
+  not one to an element reached through `p^`, `ref r = p^.l[0]` or
+  `ref r = l^.__getitem__(0)`, which the compiler passes to the getter as
+  a value that cannot be changed (#931). Such a reference is subscripted
+  as one that may not change either.
 - An origin names only `read`, `mut` or `ref` parameters, and a returned
   reference must stay within the function's origin (`escapingReference`).
   A `read` parameter of type `Int` or `Bool` has no memory origin, so an

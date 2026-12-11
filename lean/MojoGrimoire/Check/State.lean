@@ -256,6 +256,14 @@ def throughTransfer : Place → Bool
   | .field p _ | .index p _ => throughTransfer p
   | .transferred _ => true
 
+/-- Whether the place `p` goes through an element of a place reached
+through `q^`, as `q^.l[0]` does: the compiler passes `q^` to the getter as
+a value that cannot be changed, unlike `q^.f` (#931). -/
+def elementThroughTransfer : Place → Bool
+  | .var _ | .transferred _ => false
+  | .field p _ => elementThroughTransfer p
+  | .index p _ => throughTransfer p
+
 /-- The place of the part `path` of the variable `x`: the inverse of
 `splitPlace` for a place that goes through no element. -/
 def partPlace (x : Name) (path : Path) : Place := path.foldl .field (.var x)

@@ -6,7 +6,9 @@ Tests of a place reached through `p^` passed to a `ref` parameter or a
 `ref self` receiver (#91). The compiler borrows such a place as a value that
 cannot be changed, so a reference that the call returns through it cannot be
 changed either, and the call changes nothing. A `ref` binding to the place
-itself, `ref r = p^.f`, may still change it. Each expected outcome is the
+itself, `ref r = p^.f`, may still change it, but not one to an element of
+a place reached through `p^`, by subscript or by the list's getter called
+by name (#931). Each expected outcome is the
 compiler's. The programs are parsed from text, one line per string, after
 the shared declarations.
 -/
@@ -87,6 +89,30 @@ private def r : Place := .var "r"
     "    print(a.k)"] == some (.finished ["5", "drop 1"])
 #guard inMain ["    var a = Pair(Res(1), 7)", "    ref r = a^.k", "    r = 5",
     "    print(a.k)"] == some (.finished ["5", "drop 1"])
+
+-- A `ref` binding to an element of a place reached through `h^` cannot be
+-- changed, by assignment, in place, passed `mut` or through a second
+-- `ref`; a binding to the field `h^.l` can be, and so can its elements
+-- through it (#931).
+#guard inMain ["    var h = H([1, 2], 3)", "    ref r = h^.l[0]", "    r = 7"] ==
+  rejects (.immutablePlace r)
+#guard inMain ["    var h = H([1, 2], 3)", "    ref r = h^.l.__getitem__(0)", "    r += 7"] ==
+  rejects (.immutablePlace r)
+#guard inMain ["    var h = H([1, 2], 3)", "    ref r = h^.l[0]", "    setk(r)"] ==
+  rejects (.immutablePlace r)
+#guard inMain ["    var l: List[Int] = [1, 2]", "    ref r = l^.__getitem__(0)", "    r = 5"] ==
+  rejects (.immutablePlace r)
+#guard inMain ["    var h = H([1, 2], 3)", "    ref r = h^.l[0]", "    ref q = r", "    q = 7"] ==
+  rejects (.immutablePlace (.var "q"))
+#guard inMain ["    var h = H([1, 2], 3)", "    ref r = h^.l[0]", "    ref q = pick(r)", "    q = 5"] ==
+  rejects (.immutablePlace (.var "q"))
+#guard match inMain ["    var h = H([1, 2], 3)", "    ref r = h^.l[0]", "    setk(pick(r))"] with
+  | some (.rejected ⟨"main", .immutablePlace _⟩) => true
+  | _ => false
+#guard inMain ["    var h = H([1, 2], 3)", "    ref r = h^.l[0]", "    print(r)"] ==
+  some (.finished ["1"])
+#guard inMain ["    var h = H([1, 2], 3)", "    ref s = h^.l", "    s[0] = 7", "    ref r = s[1]",
+    "    r = 8", "    print(h.l[0], h.l[1])"] == some (.finished ["7 8"])
 
 -- A call that borrows a place through `h^` changes nothing, so a reference
 -- into an element of the list it holds stays valid. Without `^` the call may

@@ -156,7 +156,7 @@ runs in a monad that reads and updates this state and may reject the
 program.
 :::
 
-:::readable MojoGrimoire.Check.splitPlace MojoGrimoire.Check.splitPlace.indexed MojoGrimoire.Check.throughTransfer
+:::readable MojoGrimoire.Check.splitPlace MojoGrimoire.Check.splitPlace.indexed MojoGrimoire.Check.throughTransfer MojoGrimoire.Check.elementThroughTransfer
 *Definition: the parts of a place.* A place is a variable and a path:
 $`x` is $`x` with $`\epsilon`, and $`p.f` is the variable of $`p`
 with the path of $`p` followed by $`f`. Validation does not follow the
@@ -165,6 +165,8 @@ $`p[e]` stops at $`p`, so an element counts as initialized when its list
 or array is. $`p\,\hat{}` has the variable and path of $`p`. A place is
 reached through a transfer when $`p\,\hat{}` is on its way down from its
 variable, not counting its indices: nothing may be changed through it.
+It goes through an element of a place reached through a transfer when
+an index follows $`p\,\hat{}` on that way down, as in $`p\,\hat{}.l[0]`.
 :::
 
 :::readable MojoGrimoire.Check.initialized MojoGrimoire.Check.uninitialize
@@ -303,6 +305,8 @@ MojoGrimoire.Check.splitPlace 8045017396450353270
 MojoGrimoire.Check.splitPlace.indexed 17280872500650298063
 
 MojoGrimoire.Check.throughTransfer 11069123212486386922
+
+MojoGrimoire.Check.elementThroughTransfer 17207818904372136081
 
 MojoGrimoire.Check.initialized 16070083054110685247
 

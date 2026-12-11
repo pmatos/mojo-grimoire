@@ -117,7 +117,9 @@ def noMemoryOrigin (prog : Program) (vars : List VarState) (p : Place) : Bool :=
     v.access == .readOnly && byValueIn prog v.ty
 
 /-- The reference that a read place gives, from the variables in scope: its
-type `t`, the places it may be, and whether it may be changed. A `ref`
+type `t`, the places it may be, and whether it may be changed. It may be
+when its variable may be, through `q^.f` too, but not through an element
+of a place reached through `q^` (`elementThroughTransfer`). A `ref`
 binding, whose `expected` is none, of a place with no memory origin is
 `escapingReference` (#569); a `return` of such a place is rejected by its
 function's origin or by `withinOrigin`. -/
@@ -125,7 +127,7 @@ def refOfPlace (prog : Program) (fn : Name) (p : Place) (t : Ty) (expected : Opt
     CheckM (Ty × List Place × Bool) := fun s =>
   if expected.isNone && noMemoryOrigin prog s.vars p then
     .error (CheckError.escapingReference fn)
-  else .ok ((t, resolvePlace s.vars p, canChangeIn s.vars p), s)
+  else .ok ((t, resolvePlace s.vars p, !elementThroughTransfer p && canChangeIn s.vars p), s)
 
 
 /-- Reads the container that the outermost subscript of `p` indexes, with
@@ -188,10 +190,12 @@ def refReturn (prog : Program) (fn : Name) (e : Expr) (expected : Ty) :
 may change: whether the compiler may take `e` as passed mutably
 (`subscriptsMutable`, `possibleLocation`). The compiler does not know the
 mutability of a `ref` parameter, so it subscripts a reference to one as
-one that may change, though the reference may not be changed through. -/
+one that may change, though the reference may not be changed through. An
+element of a place reached through `q^` is subscripted as one that may not
+(`elementThroughTransfer`). -/
 def refSubscripts (prog : Program) (e : Expr) : CheckM Bool := do
   match e with
-  | .place p => mayChange p
+  | .place p => pure (!elementThroughTransfer p && (← mayChange p))
   | e => pure (((← possibleLocation prog e).map (·.2)).getD false)
 
 /-- Whether a returned reference to the place `o` stays within the origin
