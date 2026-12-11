@@ -226,12 +226,11 @@ def structDecl (fieldwise : Bool) (fuel : Nat) : P (StructDecl × List Member) :
         members s fuel empty []
     else
       ownLine
-      if ← atDocstring then
-        if ← docstringOnly true then pure (empty, [])
-        else
-          let _ ← next
-          let _ ← next
-          fail "expected a field or `pass`"
+      if ← docstringOnly true then pure (empty, [])
+      else if ← atDocstring then
+        let _ ← next
+        let _ ← next
+        fail "expected a field or `pass`"
       else lineMembers fuel empty []
   -- The destructor declarations follow the initializers, in source order,
   -- so that the printer, which writes the one group at `__init__` and the

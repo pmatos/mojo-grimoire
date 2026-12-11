@@ -5,7 +5,8 @@ import MojoGrimoire.Interp.Run
 Tests of a function's or a struct's body that holds only its docstring
 (#980). The pinned compiler rejects such a body with "body must not be
 empty", at the docstring's last line, when any token follows it in the
-file, and accepts it at the end of the file, after which only blank
+file, unless a later line at the top level starts no declaration, which
+is the first error, and accepts it at the end of the file, after which only blank
 lines, whitespace and comments may stand. Any string literal alone on its
 line counts, on lines of their own or on the line of the `:`. The model
 gives a syntax error at that line, which the driver reports with exit 3;
@@ -79,6 +80,28 @@ private def printOne : List String := ["def main():", "    print(1)"]
 #guard empty (["struct S:", "    \"\"\"Doc.\"\"\"", "struct T:", "    pass"] ++ printOne) 2
 #guard empty (["struct S:", "    \"Doc.\""] ++ printOne) 2
 #guard syntaxAt (printOne ++ ["", "struct S: \"\"\"Doc.\"\"\"", "    ; var x: Int"]) 5
+
+-- A later line at the top level that starts no declaration is the first
+-- error: an expression, a string, a `var` or an `alias`, after a
+-- function's or a struct's body, on lines of its own or on the line of
+-- the `:`, and after a struct whose method holds only its docstring. A
+-- later `trait` or `comptime` is no such line.
+#guard syntaxAt (printOne ++ ["", "def f():", "    \"\"\"Doc.\"\"\"", "\"\"\"tail\"\"\""]) 6
+#guard syntaxAt (printOne ++ ["", "def f():", "    \"\"\"Doc.\"\"\"", "1 + 2"]) 6
+#guard syntaxAt (printOne ++ ["", "def f():", "    \"\"\"Doc.\"\"\"", "var x = 1"]) 6
+#guard syntaxAt (printOne ++ ["", "def f():", "    \"\"\"Doc.\"\"\"", "", "alias N = 3"]) 7
+#guard syntaxAt (printOne ++ ["", "def f(): \"\"\"Doc.\"\"\"", "\"\"\"tail\"\"\""]) 5
+#guard syntaxAt (printOne ++ ["", "struct S:", "    \"\"\"Doc.\"\"\"", "\"\"\"tail\"\"\""]) 6
+#guard syntaxAt (["def f():", "    \"\"\"Doc.\"\"\"", ""] ++ printOne ++ ["x"]) 6
+#guard syntaxAt (["struct S:", "    var x: Int", "", "    def f(self):", "        \"\"\"Doc.\"\"\"", "",
+  "    var y: Int", ""] ++ printOne ++ ["", "x = 2"]) 12
+#guard syntaxAt (printOne ++ ["", "def f():", "    \"\"\"Doc.\"\"\"", "", "def g():", "    pass",
+  "print(3)"]) 9
+#guard empty (printOne ++ ["", "def f():", "    \"\"\"Doc.\"\"\"", "", "trait T:", "    pass"]) 5
+#guard empty (printOne ++ ["", "def f():", "    \"\"\"Doc.\"\"\"", "", "comptime N = 3"]) 5
+-- A deeper line after a docstring on the line of the `:` is no body that
+-- holds only the docstring (#1007).
+#guard !empty (printOne ++ ["", "def f(): \"\"\"Doc.\"\"\"", "        print(2)"]) 4
 
 -- At the end of the file, after blank lines, whitespace or a comment,
 -- with and without a final newline, the body is accepted.

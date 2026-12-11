@@ -203,7 +203,10 @@ A function's, a method's or a struct's body that holds only its
 docstring, any string literal alone on its line, is "body must not be
 empty", at the docstring's last line, when any token follows it in the
 file; at the end of the file, after which only blank lines, whitespace
-and comments stand, the pin accepts it, and so does the model (#980).
+and comments stand, the pin accepts it, and so does the model (#980). A
+later line at the top level that starts no declaration is the pin's
+first error, before any error in a body, and the model's first error
+too; a later `trait` or `comptime` is a declaration.
 Probed against the nightly 1.3.0.dev2026111905 on 2026-12-11; each guard
 is in `DocstringBodies.lean`, where `callF` and `printOne` are a `main`.
 
@@ -217,6 +220,7 @@ is in `DocstringBodies.lean`, where `callF` and `printOne` are a `main`.
 | A method's, before a field or `main`, an initializer's, and a method's on the line of the `:` | body must not be empty; … | `empty (printOne ++ ["", "struct S:", "    def f(self):", "        \"\"\"Doc.\"\"\"", "    var x: Int"]) 6` and three more |
 | A struct's single-quoted docstring, or one before another struct | body must not be empty; … | `empty (["struct S:", "    \"Doc.\""] ++ printOne) 2` and one more |
 | `struct S: """Doc."""`, then `; var x: Int` | unexpected token in expression | `syntaxAt (printOne ++ ["", "struct S: \"\"\"Doc.\"\"\"", "    ; var x: Int"]) 5` |
+| A body that holds only a docstring, then a later line at the top level: a string, an expression, a `var`, an `alias` or a call | expressions must not appear at file scope; …, or global variables are not supported; …, at that line | `syntaxAt (printOne ++ ["", "def f():", "    \"\"\"Doc.\"\"\"", "\"\"\"tail\"\"\""]) 6` and eight more |
 
 For a docstring over two lines, the pin's first error is "unterminated
 string" at the closing `"""`, and its second "body must not be empty";

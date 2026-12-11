@@ -62,7 +62,7 @@ the struct it belongs to, the line of its `def` and whether it declares
 subset.
 :::
 
-:::readable MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.memberEnd MojoGrimoire.Parse.simpleMember MojoGrimoire.Parse.lineMembers MojoGrimoire.Parse.members MojoGrimoire.Parse.structDecl
+:::readable MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.memberEnd MojoGrimoire.Parse.simpleMember MojoGrimoire.Parse.lineMembers MojoGrimoire.Parse.members MojoGrimoire.Parse.structDecl (pin := MojoGrimoire.Parse.emptyBody) (pin := MojoGrimoire.Parse.laterTopLevel) (pin := MojoGrimoire.Parse.docstringOnly)
 *Definition: structs.*
 
 $$`\begin{array}{lcl}
@@ -100,9 +100,11 @@ stand on the line of the struct's `:`, as fields and `pass` alone
 (`lineMembers`). A string literal alone on the first line of a body on
 lines of its own is the struct's docstring, which is no member: a body
 that holds nothing else is a syntax error, "body must not be empty"
-(`emptyBody`), unless the file ends after it (`docstringOnly`). A
-docstring alone on the line of the `:` is the whole body too, and a `;`
-that starts the line after it stands where a member starts. A string literal alone on the line after a field, when no
+(`emptyBody`), unless the file ends after it, or a later line at the top
+level that starts no declaration is the error that comes first
+(`docstringOnly`). A docstring alone on the line of the `:` is the whole
+body too, unless the next line is deeper or starts with `;`, which then
+stands where a member starts. A string literal alone on the line after a field, when no
 `;` ends the field, is the field's docstring, and a `;` that starts the
 line after it continues the field's line (`simpleMember`). Every other
 string literal in a body, alone on its line or not, is a syntax error,
@@ -142,7 +144,13 @@ MojoGrimoire.Parse.memberEnd 9651604206980622779
 
 MojoGrimoire.Parse.members 8680660120758809659
 
-MojoGrimoire.Parse.structDecl 15100712081714102246
+MojoGrimoire.Parse.structDecl 2364814730732769790
+
+MojoGrimoire.Parse.emptyBody 14400839984932252793
+
+MojoGrimoire.Parse.laterTopLevel 623396521065303142
+
+MojoGrimoire.Parse.docstringOnly 4569362507961040334
 
 MojoGrimoire.Parse.addStruct 1547940709712580163
 

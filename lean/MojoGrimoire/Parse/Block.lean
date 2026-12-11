@@ -83,22 +83,46 @@ only its docstring (#939, #980). -/
 def emptyBody : String :=
   "body must not be empty; use 'pass' or check that the lines below are indented"
 
+/-- Whether the tokens `ts`, the rest of a file, hold a line at the top
+level that starts no declaration, such as an expression or a `var`: a
+syntax error that the compiler reports before any error in a body (#980).
+The blocks open before `ts` are those that its dedents close beyond its
+indents, since the file closes them all. -/
+def laterTopLevel (ts : List Token) : Bool :=
+  let top := ts.foldl (init := (0 : Int)) fun d t => match t.tok with
+    | .indent _ => d + 1
+    | .dedent => d - 1
+    | _ => d
+  go top 0 true ts
+where
+  go (top depth : Int) (start : Bool) : List Token → Bool
+    | [] => false
+    | t :: ts => match t.tok with
+      | .indent _ => go top (depth + 1) start ts
+      | .dedent => go top (depth - 1) start ts
+      | .newline => go top depth true ts
+      | .ident "def" | .ident "struct" | .ident "fn" | .ident "trait" | .ident "comptime"
+      | .ident "from" | .ident "import" | .sym "@" | .lineSemi _ => go top depth false ts
+      | _ => (start && depth == top) || go top depth false ts
+
 /-- Reads the docstring that starts a function's or a struct's body, and
 the end of its line, when it is the whole body, and says whether it was:
-on the line of the `:` (`line`) unless a `;` starts the next line, and on
-lines of their own when the block ends after it. Such a body is "body
-must not be empty", at the docstring's last line, unless the file ends
-after it (#939, #980). -/
+on the line of the `:` (`line`) unless the next line is deeper or starts
+with `;`, and on lines of their own when the block ends after it. Such a
+body is "body must not be empty", at the docstring's last line, unless
+the file ends after it, or a later line at the top level is the syntax
+error that comes first (`laterTopLevel`, #939, #980). -/
 def docstringOnly (line : Bool) : P Bool := do
   unless ← atDocstring do return false
-  let whole ← match ← peek3 with
-    | some (.lineSemi _) => pure false
-    | some .dedent => pure true
-    | _ => pure line
+  let whole := match ← peek3 with
+    | some (.lineSemi _) | some (.indent _) => false
+    | some .dedent => true
+    | _ => line
   unless whole do return false
   let _ ← next
   let rest := (← get).toks.drop 1
-  unless rest.all (fun t => t.tok == .newline || t.tok == .dedent) do fail emptyBody
+  unless rest.all (fun t => t.tok == .newline || t.tok == .dedent) || laterTopLevel rest do
+    fail emptyBody
   let _ ← next
   pure true
 
@@ -217,9 +241,9 @@ simple statements on the same line are recorded where they start. A
 function's docstring, a string literal alone at the start of its body, is
 skipped on lines of its own, and on the line of the `:` it is a statement
 of its own, which a `;` that starts the next line does not continue
-(#906). A body that holds only the docstring is "body must not be empty",
-unless the file ends after it, where it is read as `pass`, recorded at the
-docstring's line (`docstringOnly`, #980). -/
+(#906). A body that holds only the docstring, where it is no syntax
+error, is read as `pass`, recorded at the docstring's line
+(`docstringOnly`, #980). -/
 def block (doc : Bool) (fuel : Nat) : P (List Stmt) :=
   match fuel with
   | 0 => fail "a block too deeply nested"
@@ -241,12 +265,9 @@ def block (doc : Bool) (fuel : Nat) : P (List Stmt) :=
         stmts n
     else
       ownLine
-      if doc then
-        let l ← curLine
-        if ← docstringOnly true then
-          modify fun s => { s with lines := l :: s.lines }
-          return [.pass]
       markStmt
+      if doc then
+        if ← docstringOnly true then return [.pass]
       if doc && (← atDocstring) then
         let s ← simpleStmt n
         expectNewline

@@ -46,7 +46,7 @@ is discarded. The line where each statement starts is recorded with its
 function, for the check of the constructs outside the subset
 (`MojoGrimoire.Parse.Subset`).
 
-:::readable MojoGrimoire.Parse.augOps MojoGrimoire.Parse.augCallee MojoGrimoire.Parse.exprStmt MojoGrimoire.Parse.compoundKeywords MojoGrimoire.Parse.ownLine MojoGrimoire.Parse.atDocstring MojoGrimoire.Parse.lineEnd MojoGrimoire.Parse.emptyBody MojoGrimoire.Parse.docstringOnly
+:::readable MojoGrimoire.Parse.augOps MojoGrimoire.Parse.augCallee MojoGrimoire.Parse.exprStmt MojoGrimoire.Parse.compoundKeywords MojoGrimoire.Parse.ownLine MojoGrimoire.Parse.atDocstring MojoGrimoire.Parse.lineEnd MojoGrimoire.Parse.emptyBody MojoGrimoire.Parse.laterTopLevel MojoGrimoire.Parse.laterTopLevel.go MojoGrimoire.Parse.docstringOnly
 *Definition: sugar.* `p += e`, `p -= e` and `p *= e` are read as calls of
 the callees `+=`, `-=` and `*=` with $`p` and $`e`, which no name of a
 program is: inference replaces each with a call of the in-place method of
@@ -65,12 +65,14 @@ when its column is greater than the context: the column of the innermost
 its line is a candidate docstring (`atDocstring`). A function's or a
 struct's body that holds only its docstring, on lines of their own or on
 the line of the `:`, is a syntax error, "body must not be empty", at the
-docstring's last line, when any token follows it in the file; at the end
-of the file, after which only blank lines, whitespace and comments stand,
-a function's is read as $`\mathsf{pass}`, at the docstring's line, and a
-struct's has no members (`docstringOnly`). On the line of the `:`, a `;`
-that starts the next line leaves the docstring to the body's reader, which
-rejects that `;`.
+docstring's last line, when any token follows it in the file, unless a
+later line at the top level starts no declaration: that line is the
+syntax error that comes first (`laterTopLevel`). At the end of the file,
+after which only blank lines, whitespace and comments stand, a
+function's is read as $`\mathsf{pass}`, at the docstring's line, and a
+struct's has no members (`docstringOnly`). On the line of the `:`, a
+docstring followed by a deeper line, or by a line that starts with `;`,
+is not the whole body, and that line is a syntax error.
 :::
 
 :::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.simpleStmts MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts
@@ -103,8 +105,8 @@ line continues it. A function's docstring, a string literal alone at the
 start of its body, is no statement: a `;` that starts the next line is a
 `;` where a statement starts, and on the line of the `:` it is a
 statement of its own, which no `;` on the next line continues. A body
-that holds only the docstring is "body must not be empty", unless the
-file ends after it, and is then read as $`\mathsf{pass}`. A
+that holds only the docstring, where it is no syntax error
+(`docstringOnly`), is read as $`\mathsf{pass}`. A
 statement that starts with unary `-` or `not` is an expression statement
 read by the full expression grammar. Otherwise, a statement that starts
 with a postfix chain is an assignment when the chain is a place followed
@@ -140,7 +142,11 @@ MojoGrimoire.Parse.lineEnd 10524153563242887110
 
 MojoGrimoire.Parse.emptyBody 14400839984932252793
 
-MojoGrimoire.Parse.docstringOnly 16386453699939469401
+MojoGrimoire.Parse.laterTopLevel 623396521065303142
+
+MojoGrimoire.Parse.laterTopLevel.go 17048882694545695590
+
+MojoGrimoire.Parse.docstringOnly 4569362507961040334
 
 MojoGrimoire.Parse.simpleStmt 16504110197320384937
 
@@ -152,7 +158,7 @@ MojoGrimoire.Parse.stmt 5063136866251520388
 
 MojoGrimoire.Parse.ifRest 7253747975787407009
 
-MojoGrimoire.Parse.block 17381226611238333222
+MojoGrimoire.Parse.block 1144366588354217983
 
 MojoGrimoire.Parse.stmts 7177400920140144825
 ```
