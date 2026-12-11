@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-The second version of the fragment of list locals extends it with the elements of a list local. An element `xs[i]` of a list variable, at any index of the fragment, stands wherever a scalar expression goes. A scalar expression may be a statement on its own. An element may be assigned. An `append` statement adds an element. A `pop` takes one out and occurs only as a statement or as the whole initializer or assigned value of a scalar variable. A whole list may be assigned a literal, and a list variable may be declared without a value. An element is never passed to a `mut` parameter.
+The second version of the fragment of list locals extends the first with the elements of a list local, and is the fragment of list locals. An element `xs[i]` of a list variable, at any index of the fragment, stands wherever a scalar expression goes. A scalar expression may be a statement on its own. An element may be assigned. An `append` statement adds an element. A `pop` takes one out and occurs only as a statement or as the whole initializer or assigned value of a scalar variable. A whole list may be assigned a literal, and a list variable may be declared without a value. An element is never passed to a `mut` parameter.
 
 :::readable MojoGrimoire.Soundness.ListFunctions.v2.noElemMut
 *Definition: no element passed `mut`.* No argument of a call of a function of the program is an element of a list that the function takes `mut`.
@@ -28,16 +28,20 @@ The second version of the fragment of list locals extends it with the elements o
 *Definition: the statements of the fragment.* A statement of the fragment is `pass`; an expression of the fragment on its own, or a change; `return`, with no value or an expression of the fragment; the declaration of a list variable, as above, or of a scalar that is no list variable, with no value, an expression of the fragment or a `pop`; the assignment of a list variable from an expression or a literal of the fragment, or of any other variable from an expression of the fragment or a `pop`; the assignment of an element of a list variable, at an index of the fragment, from an expression of the fragment; `print` of expressions of the fragment; or `if` and `while` on a condition of the fragment, with blocks of the fragment. A block is a sequence of such statements.
 :::
 
-:::readable MojoGrimoire.Soundness.ListFunctions.v2.function MojoGrimoire.Soundness.ListFunctions.v2
-*Definition: the second version of the fragment.* A function of the fragment takes scalar parameters, none named like one of its list variables, returns `None`, an `Int` or a `Bool`, returns no reference, and has a body of the fragment's statements over its list variables. A program of the fragment declares structs, if any, that have no destructor and that making destruction explicit leaves as they are, and every one of its functions is of the fragment and runs no code of a struct in its calls.
+:::readable MojoGrimoire.Soundness.ListFunctions.v2.function MojoGrimoire.Soundness.ListFunctions.v2 MojoGrimoire.Soundness.ListFunctions
+*Definition: the second version of the fragment.* A function of the fragment takes scalar parameters, none named like one of its list variables, returns `None`, an `Int` or a `Bool`, returns no reference, and has a body of the fragment's statements over its list variables. A program of the fragment declares structs, if any, that have no destructor and that making destruction explicit leaves as they are, and every one of its functions is of the fragment and runs no code of a struct in its calls. The fragment of list locals is this second version.
 :::
 
 :::readable MojoGrimoire.Soundness.ListFunctions.v2.noElemMut_scalar MojoGrimoire.Soundness.ListFunctions.v2.expr_of_avoids MojoGrimoire.Soundness.ListFunctions.v2.exprs_of_avoids
 No argument of a call of scalar expressions is an element. A scalar expression that avoids the list variables, none of whose calls runs code of a struct, is an expression of the fragment, and so are such arguments.
 :::
 
-:::readable MojoGrimoire.Soundness.ListFunctions.v2.stmt_of_list MojoGrimoire.Soundness.ListFunctions.v2.block_of_list MojoGrimoire.Soundness.ListFunctions.v2.contains
-A statement or a block of the first version of the fragment, none of whose calls runs code of a struct, is one of the second version. So every program that the first version covers, the second version covers.
+:::readable MojoGrimoire.Soundness.ListFunctions.v2.stmt_of_list MojoGrimoire.Soundness.ListFunctions.v2.block_of_list MojoGrimoire.Soundness.ListFunctions.v1.included
+A statement or a block of the first version of the fragment, none of whose calls runs code of a struct, is one of the second version. So every program that the first version covers, the fragment of list locals covers.
+:::
+
+:::readable MojoGrimoire.Soundness.ListFunctions.v2.contains
+Every program that the fragment of list locals covers, the second version covers, since the fragment is the second version.
 :::
 
 ```pins
@@ -65,6 +69,8 @@ MojoGrimoire.Soundness.ListFunctions.v2.function 14492270397369219032
 
 MojoGrimoire.Soundness.ListFunctions.v2 16052301113787643025
 
+MojoGrimoire.Soundness.ListFunctions 15506158041348248739
+
 MojoGrimoire.Soundness.ListFunctions.v2.noElemMut_scalar 6069422676861457068
 
 MojoGrimoire.Soundness.ListFunctions.v2.expr_of_avoids 16727349367848551428
@@ -74,6 +80,8 @@ MojoGrimoire.Soundness.ListFunctions.v2.exprs_of_avoids 3250878831635897936
 MojoGrimoire.Soundness.ListFunctions.v2.stmt_of_list 11863266216638040537
 
 MojoGrimoire.Soundness.ListFunctions.v2.block_of_list 18422022520838118914
+
+MojoGrimoire.Soundness.ListFunctions.v1.included 13323257458215929817
 
 MojoGrimoire.Soundness.ListFunctions.v2.contains 10216819434353095321
 ```
