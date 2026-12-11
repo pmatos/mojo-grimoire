@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'mu3': value passed to 'c' cannot be converted from 'IntLiteral[3]' to 'A'"
+}

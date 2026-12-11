@@ -72,6 +72,11 @@ def Fit.misfit : Fit → CheckError → CheckError
   | .init t, _ => .noMatchingInit t
   | .overload m, _ => .noMatchingMethod m
 
+/-- The callee that the elements of an array literal with no written type
+are checked for, as arguments of its initializer. It is no identifier, so
+no function, method or struct of a program has it. -/
+def literalCallee : Name := "[]"
+
 /-- Rejects unless the type of an argument, `actual`, is its parameter's,
 `expected`, by the error that `fit` reports. -/
 def expectArg (fit : Fit) (expected actual : Ty) : CheckM Unit :=

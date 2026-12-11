@@ -20,7 +20,8 @@ the left of a comparison with a `Bool` that starts with an integer
 literal and holds an empty literal, `print([1, []] == b)`, is
 `noMatchingInit` in the compiler and `invalidType` in the specification
 ([#165](https://github.com/pmatos/mojo-grimoire/issues/165)).
-A literal passed to a `Bool` parameter, in any convention, as `f([1, 2])`
-for `def f(a: Bool)`, is `noMatchingInit` in the compiler for the same
-reason, and `typeMismatch` in the specification
-([#883](https://github.com/pmatos/mojo-grimoire/issues/883)).
+An inner literal compared with an array of `Bool`s, `a == [[True]]`, a
+literal on the left of a list of `Bool`s, `[[True]] == bs`, and a `Bool`
+compared with a literal, `b == [1]`, are `noMatchingInit` in the compiler
+and `typeMismatch` or `implicitCopy` in the specification
+([#165](https://github.com/pmatos/mojo-grimoire/issues/165)).

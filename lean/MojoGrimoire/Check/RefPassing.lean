@@ -44,13 +44,14 @@ theorem checkArg_refMut {prog : Program} {fit : Fit} {callee n : Name} {t : Ty} 
   obtain ⟨ty, s3, read, pass⟩ := bind_success pass
   have same : s3 = s := read_readonly prog (.var r) s s3 ty read
   rw [same] at pass
-  obtain ⟨_, s4, fits, req⟩ := bind_success pass
-  have kept : s4 = s := readonly_expect fit t ty s s4 _ fits
-  rw [kept, requireMutable_alias fit found access] at req
+  obtain ⟨_, s4, req, fits⟩ := bind_success pass
+  rw [requireMutable_alias fit found access] at req
   cases m with
   | false => cases req
   | true =>
     cases req
+    have kept : s2 = s := readonly_expect fit t ty s s2 _ fits
+    rw [kept] at ok
     cases ok
     exact ⟨rfl, rfl, rfl, readAlias_refVar read found access⟩
 
