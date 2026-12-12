@@ -13,33 +13,37 @@ open MojoSpecSite
 An initializer must make each field ready before reading it, on every path that reaches the read. An assignment in a loop alone cannot guarantee this after the loop.
 
 :::readable MojoGrimoire.Check.checkCond_eq MojoGrimoire.Check.checkScope_block
-The condition of an `if` or `while` must have type `Bool`. When the block adds no bindings, leaving its scope preserves that state.
+The condition of an `if` or `while` must have type `Bool`. Leaving a scope preserves reachability. If the block adds no bindings, it also preserves the entire state reached at the end of the block.
 :::
 
 :::readable MojoGrimoire.Check.checkStmt_if MojoGrimoire.Check.joinStates_live
 The two arms start with the same bindings, after evaluating the condition. Both arms contribute events and loop edges. When both can reach their ends, a part that may be uninitialized on either path remains pending after the join.
 :::
 
+:::readable MojoGrimoire.Check.checkStmt_bareReturn MojoGrimoire.Check.joinStates_deadLeft MojoGrimoire.Check.joinStates_deadRight
+A bare `return` requires a valid exit from the current state. Only the other arm can then contribute to the join. If both arms return, the join is unreachable.
+:::
+
 :::readable MojoGrimoire.Check.join_last MojoGrimoire.Check.branch_last MojoGrimoire.Check.loop_last
-Consider a receiver whose binding follows the ordinary parameters. When those parameter records agree, only the receiver record can differ after the join. A branch combines the pending paths of both arms. A loop keeps the incoming pending paths.
+Consider a receiver whose binding follows the ordinary parameters. When those parameter records agree, only the receiver record can differ after the join. A branch combines the pending paths of the arms that reach the join. A loop keeps the incoming pending paths.
 :::
 
 :::readable MojoGrimoire.Check.checkStmt_while
-For a loop with no `break` or `continue` of its own, validation first covers the condition and body from the incoming state. When validation revisits a changed loop head, it covers both again. The result may update ownership information even though the body might never run.
+For a loop with no `break` or `continue` of its own, validation first covers the condition and body from the incoming state. Only a body that can reach its end can cause validation to revisit a changed loop head. In that case validation covers both again. The result may update ownership information even though the body might never run.
 :::
 
 :::readable MojoGrimoire.Check.initPart_covered
 Filling a field can remove a pending path or replace it with more specific paths. It cannot introduce pending parts outside the ones that were already pending.
 :::
 
-:::readable MojoGrimoire.Check.QuietBlock MojoGrimoire.Check.QuietBlock.nil MojoGrimoire.Check.QuietBlock.assign MojoGrimoire.Check.QuietBlock.branch MojoGrimoire.Check.QuietBlock.loop MojoGrimoire.Check.QuietBlock.outside
-An empty block has no loop exits and can reach its end. Assignments preserve this property, as do branches whose arms both have it. A nested loop contributes no exit to the surrounding block. Such a block has no reachable `break` or `continue` outside a loop.
+:::readable MojoGrimoire.Check.QuietBlock MojoGrimoire.Check.QuietBlock.nil MojoGrimoire.Check.QuietBlock.assign MojoGrimoire.Check.QuietBlock.branch MojoGrimoire.Check.QuietBlock.loop MojoGrimoire.Check.QuietBlock.ret
+An empty block, an assignment and a return have no loop exits. A conditional inherits this property when both arms have it. A nested loop contributes no exit to the surrounding block.
 :::
 
 ```pins
 MojoGrimoire.Check.checkCond_eq 11488754505717914633
 
-MojoGrimoire.Check.checkScope_block 392249532347029117
+MojoGrimoire.Check.checkScope_block 16216952477423221492
 
 MojoGrimoire.Check.checkStmt_if 16952286764004534783
 
@@ -51,11 +55,11 @@ MojoGrimoire.Check.branch_last 7834213295498656063
 
 MojoGrimoire.Check.loop_last 14937984440980666392
 
-MojoGrimoire.Check.checkStmt_while 7724941109964427435
+MojoGrimoire.Check.checkStmt_while 6769634328557727290
 
 MojoGrimoire.Check.initPart_covered 200678378490168322
 
-MojoGrimoire.Check.QuietBlock 14340112652257116111
+MojoGrimoire.Check.QuietBlock 9199984298899236674
 
 MojoGrimoire.Check.QuietBlock.nil 1031523341810190369
 
@@ -65,5 +69,11 @@ MojoGrimoire.Check.QuietBlock.branch 128491827893336009
 
 MojoGrimoire.Check.QuietBlock.loop 10116348735329382553
 
-MojoGrimoire.Check.QuietBlock.outside 3700480617627777680
+MojoGrimoire.Check.checkStmt_bareReturn 1973261726379273481
+
+MojoGrimoire.Check.joinStates_deadLeft 9391483068705118624
+
+MojoGrimoire.Check.joinStates_deadRight 6584809986304888684
+
+MojoGrimoire.Check.QuietBlock.ret 644383656424589000
 ```

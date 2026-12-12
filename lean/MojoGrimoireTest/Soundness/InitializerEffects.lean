@@ -2,7 +2,8 @@ import MojoGrimoire.Soundness.InitializerBody
 
 /-! Two initializers share a prefix and pass an initialized field alongside
 a mutable argument. One executes the call in a loop and branches on
-the accumulated result. A third joins two writes to a missing field. -/
+the accumulated result. A third joins two writes to a missing field.
+The remaining cases exercise early returns inside the arms and loops. -/
 
 namespace MojoGrimoireTest.Soundness.InitializerEffects
 
@@ -108,7 +109,7 @@ example {n : Nat} (loop : Bool) (src : (sample (makePair loop)).IsSource)
       (.loop (.effect fragment ordinary (.binary read (.int 9)) (.inr rfl))
         (.cons (lastPath _) (.effect fragment ordinary (combined previous) (.inl rfl)) .nil)
         (.branch (.effect fragment ordinary (.binary previous (.int 12)) (.inr rfl))
-          (.cons (firstPath _) (.read (lastPath _) (.inl rfl)) .nil) .nil .nil))
+          (.cons (firstPath _) (.read (lastPath _) (.inl rfl)) .nil) .nil .nil (fun _ => rfl)))
 
 -- Both arms fill the missing field. The loop can execute zero times.
 private def joining : FunDecl :=
@@ -132,6 +133,59 @@ example {n : Nat} (src : (sample joining).IsSource) (ok : checkProgram (sample j
     (.loop (.effect fragment ordinary (.binary read (.int 0)) (.inr rfl))
       (.param (p := x) (by simp) rfl rfl (.atom (.int 0)) .nil)
       (.cons (lastPath _) (.atom (.int 2)) .nil))
-    (.cons (firstPath _) (.read (lastPath _) (.inl rfl)) .nil)
+    (.cons (firstPath _) (.read (lastPath _) (.inl rfl)) .nil) (by decide)
+
+-- In the first body either arm of a conditional may return. In the
+-- second, neither arm reaches the end of the loop body.
+private def early (both : Bool) : FunDecl :=
+  let read := Expr.place (.var "x")
+  let finish := [Stmt.assign last (.place first), .ret none]
+  {makePair false with body := .assign first read ::
+    if both then [
+      .whileLoop (.binary .lt read (.int 4)) [
+        .ifElse (.binary .eq read (.int 2)) finish [.assign last next, .ret none]],
+      .assign last (.int 9)]
+    else [
+      .ifElse (.binary .eq next (.int 1)) [.assign last read, .ret none] [],
+      .whileLoop (.binary .lt read (.int 4)) [
+        .ifElse (.binary .eq read (.int 2)) finish [],
+        .assign (.var "x") next],
+      .ifElse (.binary .eq read (.int 4)) [.assign last read] [.assign last (.int 8), .ret none],
+      .assign first (.place last)]}
+
+#guard accepted (early false)
+#guard accepted (early true)
+
+example {n : Nat} (both : Bool) (src : (sample (early both)).IsSource)
+    (ok : checkProgram (sample (early both)) = .ok ()) (fragment : OpFunctions (sample (early both)))
+    (free : structFree (sample (early both)) "bump" = true) :
+    SafeInitializerBody (sample (early both)) (pair (early both)) (early both) n := by
+  let prog := sample (early both)
+  have read : InitializerExpr prog "Pair" (.place (.var "x")) := .var (by decide)
+  have change : InitializerExpr prog "Pair" next :=
+    .call (fd := bump) (by decide) free rfl (by simp [bump]) (by simpa using read)
+  have finish : InitializerWrites prog "Pair" [x] false [.assign last (.place first), .ret none] :=
+    .cons (lastPath _) (.read (firstPath _) (.inl rfl)) .ret
+  have value : InitializerSource prog "Pair" [x] false (.place (.var "x")) .int :=
+    .atom (.param (p := x) (by simp) rfl)
+  have test {e : Expr} (simple : InitializerExpr prog "Pair" e) :
+      InitializerSource prog "Pair" [x] false e .bool := .effect fragment ordinary simple (.inr rfl)
+  refine safeSourceInitializerWrites (params := [x]) ⟨prog, src⟩ ok rfl rfl rfl rfl
+    (fun p mem => .inl (ordinary p mem).1) (noDeinit_of fragment.1)
+    (.cons (firstPath _) (.atom (.param (p := x) (by simp) rfl)) ?_) n
+  cases both with
+  | false =>
+    exact .branch (test (.binary change (.int 1))) (.cons (lastPath _) value .ret) .nil
+      (.loop (test (.binary read (.int 4)))
+        (.branch (test (.binary read (.int 2))) finish .nil
+          (.param (p := x) (by simp) rfl rfl (.effect fragment ordinary change (.inl rfl)) .nil) (by decide))
+        (.branch (test (.binary read (.int 4))) (.cons (lastPath _) value .nil)
+          (.cons (lastPath _) (.atom (.int 8)) .ret)
+          (.cons (firstPath _) (.read (lastPath _) (.inl rfl)) .nil) (by decide))) (by decide)
+  | true =>
+    exact .loop (test (.binary read (.int 4)))
+      (.branch (test (.binary read (.int 2))) finish
+        (.cons (lastPath _) (.effect fragment ordinary change (.inl rfl)) .ret) .nil (fun _ => rfl))
+      (.cons (lastPath _) (.atom (.int 9)) .nil)
 
 end MojoGrimoireTest.Soundness.InitializerEffects
