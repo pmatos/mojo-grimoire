@@ -194,8 +194,8 @@ and distinct field names) and `Check/InitializerPaths.lean` (declared
 paths and `initPart`). The soundness proofs reach the checker through
 them and through `bindings_of_exit` of
 `Check/ElaborationReceiverExit.lean` (ADR-2026-12-04-1042). The runtime
-facts are in `Soundness/InitializerValue.lean` and
-`Soundness/ReceiverPath.lean`.
+relations live in `Soundness/ReceiverShape.lean`, with proofs in
+`Soundness/InitializerValue.lean` and `Soundness/ReceiverPath.lean`.
 `MojoGrimoireTest/Soundness/ReceiverPath.lean` writes `self.inner.first`
 into a blank `Outer` and shows that `self.inner.second` stays blank and
 exactly `inner.second` stays uninitialized.
@@ -270,4 +270,4 @@ borrows of the same field. Negative cases cover a mismatched struct type,
 passing a read-only parameter as mutable, and passing one mutable scalar
 twice with a read-only borrow between the two occurrences.
 
-[Explicit initializer calls and bodies](initializers.md) continues step 2b.
+The shared proof also covers [construction by explicit initializers](initializers.md#step-2b-part-11--construction-in-ordinary-functions), including forwarding to a read-only struct parameter after `out self`.

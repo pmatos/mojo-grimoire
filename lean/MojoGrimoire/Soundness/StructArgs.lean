@@ -129,7 +129,7 @@ theorem prepareArg_struct {prog : Program} {vars : List VarState} {env : Env} {p
     rcases typed.valueTy notCons with h | h | h <;> rw [hS] at h <;> cases h
   generalize hty : prm.ty = t at typed runs
   cases typed with
-  | @construct S sd args found cons unbound arity _ =>
+  | @construct S _ args _ cons | @initializer S _ _ args _ cons =>
     have late : Interp.lateCall prog (.call S args) = none := by
       simp [Interp.lateCall, Check.lateGetter_of_none prog (calleeMethod_constructs cons)]
     refine (prepareConstruct conv byRef late ((runs n m calls frame).1)).weaken

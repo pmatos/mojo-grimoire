@@ -29,7 +29,7 @@ Passing a read-only struct parameter on uses its existing cell and path. Passing
 :::
 
 :::readable MojoGrimoire.Soundness.prepareArg_struct
-A construction passed to a struct parameter produces a whole value of its type. Calls inside the construction may overwrite caller scalars. Allocating the temporary at the end of the store preserves existing cells. The parameter borrows this temporary and contributes no mutable place.
+A construction passed to a struct parameter produces a whole value of its type. Evaluation of the arguments and execution of an explicit initializer may overwrite caller scalars. Allocating the temporary at the end of the store preserves existing cells. The parameter borrows this temporary and contributes no mutable place.
 :::
 
 :::readable MojoGrimoire.Soundness.pendingTemps_scalar MojoGrimoire.Soundness.evalArgs_typed

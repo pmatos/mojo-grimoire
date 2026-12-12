@@ -1,6 +1,6 @@
 import MojoGrimoire.Check.Elaboration
 import MojoGrimoire.Parse.Infer
-import MojoGrimoire.Soundness.InitializerBody
+import MojoGrimoireTest.Soundness.Fragments
 
 /-!
 The two reads of an initializer's result. Exercise a bare return inside
@@ -52,12 +52,19 @@ private def effects (first : String) (extra : String := "") (last : String := "b
      "    var y: Int = show(Pair(x))\n" ++
      "    print(y, x)\n") extra
 
+-- A construction in main must be admitted by the same grammar as the
+-- functions it calls. The public fragment stays fieldwise.
+private def shared (text : String) : Bool :=
+  ((parse text).toOption.bind SourceProgram.ofCore?).any fun p =>
+    decide (OpFunctions p.core) && !decide (StructFunctions p.core)
+
 private def outcome (text : String) : Option (Sum CheckError Outcome) := do
   let p ← (parse text).toOption.bind SourceProgram.ofCore?
   match checkSource p with
   | .error r => return .inl r.error
   | .ok ir => return .inr (runMain ir.core 1000)
 
+#guard shared (effects "x + bump(x)")
 #guard outcome (effects "bump(x)") == some (.inr (.finished ["47 7"]))
 #guard outcome (effects "x + bump(x)") == some (.inr (.finished ["87 7"]))
 #guard outcome (effects "plus(bump(x))" "def plus(n: Int) -> Int:\n    return n + 1\n\n") ==
@@ -195,6 +202,7 @@ private def nested (first : String) : String :=
   "    var x: Int = 3\n" ++
   "    print(readBox(Box(x)), x)\n"
 
+#guard shared (nested "self.payload = Inner(x, 0)")
 #guard outcome (nested "self.payload = Inner(x, 0)") == some (.inr (.finished ["535 3"]))
 #guard outcome (nested "self.payload.a = x") == some (.inl (.uninitializedAtExit "self"))
 #guard outcome (nested "self.payload.a = self.payload.b") ==
@@ -219,6 +227,8 @@ private def joined (extra : String) : String :=
   "def main():\n" ++
   "    print(readBox(Box(2)), readBox(Box(5)), readBox(Box(9)))\n"
 
+#guard shared (joined "                self.m = self.n + 1\n")
+#guard shared (joined "")
 #guard outcome (joined "                self.m = self.n + 1\n") == some (.inr (.finished ["133 166 100"]))
 #guard outcome (joined "") == some (.inl (.partiallyDestroyed "self"))
 
@@ -244,6 +254,7 @@ private def replacements (middle : String) (unreachable := false) : String :=
   "def main():\n" ++
   "    print(readBox(Box(1)), readBox(Box(4)), readBox(Box(6)))\n"
 
+#guard shared (replacements "" true)
 #guard outcome (replacements "" true) == some (.inr (.finished ["23 56 78"]))
 #guard outcome (replacements "") == some (.inr (.finished ["23 56 78"]))
 #guard outcome (replacements "        if n == 0:\n            return Box(n + 1)\n") ==
@@ -281,6 +292,7 @@ private def copyBox : StructDecl :=
 private def copies : Program :=
   ⟨[copyBox], [⟨"main", [], .noneType, [], none⟩], []⟩
 
+#guard initializerEligible copies copyBox copyInit
 #guard (checkProgram copies).toOption.isSome && (SourceProgram.ofCore? copies).isSome
 
 /-- A direct return of a copy uses the borrowed parameter after the

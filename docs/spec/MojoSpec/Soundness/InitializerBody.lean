@@ -28,8 +28,8 @@ Both fallthrough and a bare return require an exit with no uninitialized part of
 A nested block can leave some receiver paths pending. Every assignment preserves the types of the parameter cells. A value return can replace the receiver only when the old value’s lifetime may end. Values in scalar cells may change, and new cells can be allocated. Whether a block returns or reaches the end of the initializer, successful execution leaves no receiver path pending.
 :::
 
-:::readable MojoGrimoire.Soundness.safeInitializerWrites MojoGrimoire.Soundness.safeSourceInitializerWrites
-In an accepted program without destructors, take an explicit initializer with `out self` followed by scalar or borrowed struct parameters and a body of these assignments, branches, loops and returns. To apply the initializer body rule, assume that if the program is in the shared fragment, its functions can run safely at smaller fuel. For a source program, validation supplies this fact. Induction on fuel justifies each recursive construction, even when the initializer need not terminate. Cleanup of owned parameters leaves the completed receiver intact, and every borrowed parameter still holds a whole value of its type.
+:::readable MojoGrimoire.Soundness.safeInitializerWrites
+In an accepted program without destructors, take an explicit initializer with `out self` followed by scalar or borrowed struct parameters and a body of these assignments, branches, loops and returns. To apply the initializer body rule, assume that if the program is in the shared fragment, call safety holds at the preceding fuel bound. Induction on fuel justifies each recursive construction, even when the initializer need not terminate. Cleanup of owned parameters leaves the completed receiver intact, and every borrowed parameter still holds a whole value of its type.
 :::
 
 :::readable MojoGrimoire.Soundness.evalInitializerWrites
@@ -43,11 +43,9 @@ MojoGrimoire.Soundness.InitializerWrites.quiet 2105158023286600675
 
 MojoGrimoire.Soundness.InitializerWrites.run 11953727113977471043
 
-MojoGrimoire.Soundness.safeInitializerWrites 9556095101628097341
+MojoGrimoire.Soundness.safeInitializerWrites 14512568659319860865
 
 MojoGrimoire.Soundness.evalInitializerWrites 6201462650053070802
-
-MojoGrimoire.Soundness.safeSourceInitializerWrites 1776427243454802369
 
 MojoGrimoire.Soundness.InitializerWrites.valid 7242718183136730451
 

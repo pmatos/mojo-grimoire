@@ -196,8 +196,17 @@ inductive ScalarTypedAs (prog : Program) (strict : Prop) (vars : List VarState) 
       (typed : pathTy prog v.ty p = some u) (scalar : u = .int ∨ u = .bool) :
       ScalarTypedAs prog strict vars (.place p) u
   | construct {S sd args} (found : findStruct prog S = some sd) (cons : constructs prog S = true)
-      (unbound : vars.find? (·.name == S) = none) (arity : args.length = sd.fields.length)
+      (noInit : sd.init = none) (unbound : vars.find? (·.name == S) = none) (arity : args.length = sd.fields.length)
       (typed : ∀ a d, (a, d) ∈ args.zip sd.fields → ScalarTypedAs prog strict vars a d.2) :
+      ScalarTypedAs prog strict vars (.call S args) (.struct S)
+  | initializer {S sd fd args} (found : findStruct prog S = some sd) (cons : constructs prog S = true)
+      (init : sd.init = some fd) (eligible : initializerEligible prog sd fd = true)
+      (unbound : vars.find? (·.name == S) = none) (arity : args.length = fd.params.tail.length)
+      (typed : ∀ a prm, (a, prm) ∈ args.zip fd.params.tail →
+        ¬ Forwarded prog vars a prm → ScalarTypedAs prog strict vars a prm.ty)
+      (places : ∀ a prm, (a, prm) ∈ args.zip fd.params.tail → prm.conv = .mutable → ∃ x, a = .place (.var x))
+      (exclusive : ((mutNames args fd.params.tail).map (varRoot vars)).Nodup)
+      (changeable : MutChangeable vars args fd.params.tail) :
       ScalarTypedAs prog strict vars (.call S args) (.struct S)
 
 /-- An expression whose operands type-check, and whose variables are
@@ -223,7 +232,9 @@ theorem ScalarTypedAs.strict {P : Prop} {prog vars e t} (h : P) (typed : ScalarT
   | unary _ notCons checked ih => exact .unary ih notCons checked
   | binary _ _ lc rc checked ih1 ih2 => exact .binary ih1 ih2 lc rc checked
   | field found root param notVar typed scalar => exact .field found root param notVar typed scalar
-  | construct found cons unbound arity _ ih => exact .construct found cons unbound arity ih
+  | construct found cons noInit unbound arity _ ih => exact .construct found cons noInit unbound arity ih
+  | initializer found cons init eligible unbound arity _ places exclusive changeable ih =>
+    exact .initializer found cons init eligible unbound arity ih places exclusive changeable
 
 /-- The forms of expression that a derivation types: literals, places,
 calls and operators. -/
@@ -282,6 +293,6 @@ theorem ScalarTypedAs.valueTy {prog strict vars e t} (h : ScalarTypedAs prog str
     obtain ⟨sa, sb⟩ := binaryTy_scalar (ha lc) (hb rc) checked
     rcases binaryTy_result sa sb checked with h | h <;> simp [ValueTy, h]
   | field _ _ _ _ _ scalar => rcases scalar with h | h <;> simp [ValueTy, h]
-  | construct _ cons => exact absurd (notCons _ _ rfl) (by simp [cons])
+  | construct _ cons | initializer _ cons => exact absurd (notCons _ _ rfl) (by simp [cons])
 
 end MojoGrimoire.Soundness

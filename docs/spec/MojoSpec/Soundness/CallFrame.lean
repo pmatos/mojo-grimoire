@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-A function body starts with its parameters. It can change cells named by its parameters and cells it allocates. Every starting cell that holds a struct remains unchanged, even if a parameter names just a field of that struct. Two parameters of different names may overlap only when both are `read` parameters.
+An ordinary function body starts with its parameters. It can change cells named by its parameters and cells it allocates. Every starting cell that holds a struct remains unchanged, even if a parameter names just a field of that struct. Two parameters of different names may overlap only when both are `read` parameters.
 
 :::readable MojoGrimoire.Soundness.Returns MojoGrimoire.Soundness.Returns.narrow MojoGrimoire.Soundness.ParamCells MojoGrimoire.Soundness.ParamCells.nil MojoGrimoire.Soundness.ParamCells.plain MojoGrimoire.Soundness.ParamCells.grow MojoGrimoire.Soundness.ParamCells.cons
 A result of type `None` is `None`. A result of a scalar type is a complete scalar of that type. Narrowing a result preserves its type.
@@ -30,8 +30,12 @@ Suppose a confined run starts from an overwrite of the caller's store. Each para
 Two parameters bound under different names may overlap only if both are `read` parameters. The same rule applies when adding another parameter.
 :::
 
+:::readable MojoGrimoire.Soundness.SafeInitializerBody
+*Definition of a safe initializer body.* At each smaller fuel, the receiver starts in a separate cell with its root pending. The other parameters hold whole values. On successful exit from the body, including a return that supplies a value for the receiver, every part of the receiver is initialized. Apart from filling that cell, the body may allocate cells and change scalar parameters. Owned parameters can be cleared as they die. Borrowed parameters must still hold whole values.
+:::
+
 :::readable MojoGrimoire.Soundness.SafeCalls MojoGrimoire.Soundness.SafeCalls.mono
-A function is safe to call below a fuel bound if the following holds for every smaller amount of fuel and every store and environment that bind its parameters. Its body may exhaust fuel or stack or stop at an index out of bounds. Otherwise it returns a value of its result type, remains confined to the parameters and leaves a whole value of the expected type in each borrowed part. Safety of all functions below a bound implies their safety below every smaller bound.
+Call safety requires a valid program. It covers each ordinary function and each eligible explicit initializer of a declared struct. An ordinary function is safe to call below a fuel bound if the following holds for every smaller amount of fuel and every store and environment that bind its parameters. Its body may exhaust fuel or stack or stop at an index out of bounds. Otherwise it returns a value of its result type, remains confined to the parameters and leaves a whole value of the expected type in each borrowed part. An initializer must instead complete its separate receiver as described above. Both guarantees hold at every smaller fuel bound.
 :::
 
 ```pins
@@ -59,7 +63,9 @@ MojoGrimoire.Soundness.ParamsApart 5402993357227528168
 
 MojoGrimoire.Soundness.ParamsApart.consRead 16824646335157501203
 
-MojoGrimoire.Soundness.SafeCalls 2680969607386687853
+MojoGrimoire.Soundness.SafeCalls 7573813322717862054
 
 MojoGrimoire.Soundness.SafeCalls.mono 14773890815776842784
+
+MojoGrimoire.Soundness.SafeInitializerBody 17682183777163728095
 ```

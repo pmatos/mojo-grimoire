@@ -1,6 +1,6 @@
 import MojoGrimoire.Check.KeepBlock
 import MojoGrimoire.Soundness.StructFragment
-import MojoGrimoire.Soundness.StructFunctions
+import MojoGrimoire.Soundness.StructElab
 
 /-!
 The operands of the soundness fragments are plain: those of the scalar
@@ -17,7 +17,7 @@ plain yet, such as moves, method calls and field writes.
 
 namespace MojoGrimoire.Check.Untouched
 
-open MojoGrimoire.Core MojoGrimoire.Soundness StructFunctions
+open MojoGrimoire.Core MojoGrimoire.Soundness
 
 mutual
 theorem scalarExpr_plain : (e : Expr) → scalarExpr e = true → plainExpr e = true
@@ -108,14 +108,6 @@ theorem opArgs_plain (prog : Program) (P : List (Name × Ty)) :
     · obtain ⟨p, x, _, _, rfl, root, -⟩ := forwardPlace_parts borrowed
       exact placeRoot_plain p x root
 end
-
-theorem fieldExpr_plain (prog : Program) (P : List (Name × Ty)) (e : Expr)
-    (h : fieldExpr prog P e = true) : plainExpr e = true :=
-  opExpr_plain prog P e (fieldExpr_ops prog P e h)
-
-theorem fieldArgs_plain (prog : Program) (P : List (Name × Ty)) (es : List Expr)
-    (h : fieldArgs prog P es = true) : plainArgs es = true :=
-  opArgs_plain prog P es (opActuals_of_args (fieldArgs_ops prog P es h) [])
 
 /-- An initializer each of whose values is plain. -/
 theorem plainInit_of_all {p : Expr → Bool} (each : ∀ e, p e = true → plainExpr e = true) :

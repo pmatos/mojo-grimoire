@@ -198,7 +198,7 @@ theorem checkedNamedCall {prog : Program} {s : Check.State} {f : Name} {fd : Fun
   have sameOrigin := origin.trans c.origin
   refine (sigCallReads mode fragment _ (by rw [sameParams]; exact locals) sameOrigin
     (fun prm mem => (c.params prm (by rw [sameParams] at mem; exact mem)).elim ArgParam.scalar ArgParam.struct)
-    (by rw [sameParams]; simpa [borrowParams, constructs_free c.free, c.found] using fields) fit misfit asRef late
+    (by rw [sameParams]; simpa [borrowParams, findStruct_free c.free, c.found] using fields) fit misfit asRef late
     (by rw [sameParams]; exact opNoElemMut_for uses c.found) checks).weaken ?_
   rintro _ ⟨rfl, arity, typed, places, exclusive, changeable⟩
   rw [sameParams] at arity typed places exclusive changeable
@@ -222,8 +222,8 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
     CheckReads (checkExprAs prog asRef (.call f args) late target arg) s
       (ScalarTypedAs prog (Strict s) s.vars (.call f args)) := by
   obtain ⟨callee, fields, unnamed⟩ := opArg_call h
-  have builtinFields (noneFound : findCallee prog f = none) : ∀ a ∈ args, opArg prog P a = true := by
-    have noParams : borrowParams prog f = [] := by simp [borrowParams, noneFound]
+  have builtinFields (free : structFree prog f = true) (noneFound : findCallee prog f = none) : ∀ a ∈ args, opArg prog P a = true := by
+    have noParams : borrowParams prog f = [] := by simp [borrowParams, findStruct_free free, noneFound]
     simpa [noParams, opActuals_nil, opArgs_eq_all, List.all_eq_true] using fields
   have notP : P.lookup f = none := by simpa using unnamed
   have callUses (named : f = "len" → (findCallee prog "len").isSome) :
@@ -252,24 +252,36 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
         have uses := callUses (fun e => by subst e; rw [c.found]; rfl)
         exact checkedNamedCall mode fragment locals.calls c unbound fields uses.1
           (fun a mem arg => argChecks a mem arg (uses.2 a mem)) _ _ asRef late
-      · obtain ⟨sd, found, hs⟩ := constructSig cons
-        rw [hs] at hsig
-        cases hsig
-        have uses := callUses (fun named => absurd named (constructs_len cons))
+      · have uses := callUses (fun named => absurd named (constructs_len cons))
         have checks := fun a mem arg => argChecks a mem arg (uses.2 a mem)
-        refine (sigCallReads mode fragment _ locals.calls rfl
-          (fun prm mem => by
-            obtain ⟨d, -, rfl⟩ := List.mem_map.mp mem
-            exact ArgParam.owned rfl)
-          (opActuals_of_args (by simpa [borrowParams, cons, opActuals_nil] using fields) _) _ _ asRef late (NoMutableElement.owned (by
+        obtain ⟨sd, found, ⟨noInit, hs⟩ | ⟨fd, init, eligible, hs⟩⟩ := constructSig cons
+        · rw [hs] at hsig
+          cases hsig
+          refine (sigCallReads mode fragment _ locals.calls rfl
+            (fun prm mem => by
+              obtain ⟨d, -, rfl⟩ := List.mem_map.mp mem
+              exact ArgParam.owned rfl)
+            (opActuals_of_args (by simpa [borrowParams, found, noInit, opActuals_nil] using fields) _)
+            _ _ asRef late (NoMutableElement.owned (by
               intro prm mem
               obtain ⟨_, _, rfl⟩ := List.mem_map.mp mem
               rfl)) checks).weaken ?_
-        rintro _ ⟨rfl, arity, typed, -⟩
-        exact .construct found cons unbound (by simpa using arity) (typed_fields typed)
+          rintro _ ⟨rfl, arity, typed, -⟩
+          exact .construct found cons noInit unbound (by simpa using arity) (typed_fields typed)
+        · rw [hs] at hsig
+          cases hsig
+          have each := (initializerEligible_parts eligible).2.2
+          have params : borrowParams prog f = fd.params.tail := by simp [borrowParams, found, init]
+          rw [params] at fields
+          simp only [opArg, cons, ite_true, params, Bool.and_eq_true] at h
+          refine (sigCallReads mode fragment _ locals.calls rfl
+            (fun prm mem => (each prm mem).elim ArgParam.scalar ArgParam.struct)
+            fields _ _ asRef late (noElementMut_for h.2) checks).weaken ?_
+          rintro _ ⟨rfl, arity, typed, places, exclusive, changeable⟩
+          exact .initializer found cons init eligible unbound arity typed places exclusive changeable
     · rename_i err hsig
       rcases callee with hf | cons
-      · have fieldsAll := builtinFields (callSig_error hf hsig)
+      · have fieldsAll := builtinFields hf (callSig_error hf hsig)
         have checks := fun a mem => argChecks a mem (fieldsAll a mem)
         split
         · first
@@ -295,8 +307,7 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
         · exact CheckReads.rejectAfter _ _
         · exact CheckReads.rejectAfter _ _
         · exact CheckReads.fail _
-      · obtain ⟨sd, -, hs⟩ := constructSig cons
-        rw [hs] at hsig
-        cases hsig
+      · obtain ⟨_, _, ⟨_, hs⟩ | ⟨_, _, _, hs⟩⟩ := constructSig cons <;>
+          rw [hs] at hsig <;> cases hsig
 
 end MojoGrimoire.Soundness

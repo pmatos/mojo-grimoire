@@ -22,7 +22,7 @@ A scalar expression and scalar arguments are plain, and so is a place of
 fields that starts from a variable.
 :::
 
-:::readable MojoGrimoire.Check.Untouched.opExpr_plain MojoGrimoire.Check.Untouched.opArgs_plain MojoGrimoire.Check.Untouched.fieldExpr_plain MojoGrimoire.Check.Untouched.fieldArgs_plain
+:::readable MojoGrimoire.Check.Untouched.opExpr_plain MojoGrimoire.Check.Untouched.opArgs_plain
 The operands and arguments of the operand grammar of struct parameters
 are plain, and so are those of the fragment of read-only struct
 parameters, which that grammar includes. A forwarded argument
@@ -46,10 +46,6 @@ MojoGrimoire.Check.Untouched.fieldRead_plain 1108385426632291207
 MojoGrimoire.Check.Untouched.opExpr_plain 14481143100905594353
 
 MojoGrimoire.Check.Untouched.opArgs_plain 5558214224405016545
-
-MojoGrimoire.Check.Untouched.fieldExpr_plain 15056880334262355494
-
-MojoGrimoire.Check.Untouched.fieldArgs_plain 17676139636698860079
 
 MojoGrimoire.Check.Untouched.plainInit_of_all 965656796817256350
 

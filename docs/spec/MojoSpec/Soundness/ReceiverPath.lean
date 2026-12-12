@@ -20,8 +20,8 @@ A path of fields of a type is declared at it. Reading at a path of fields reads 
 A value that holds a value all the way down has no blank part. So a blank part left after a whole value is written lies apart from the written path: neither is a prefix of the other.
 :::
 
-:::readable MojoGrimoire.Soundness.ReceiverPathReady MojoGrimoire.Soundness.ReceiverPathReady.blank
-*Definition: a receiver ready for its uninitialized parts.* A receiver is ready for a list of uninitialized parts when it is a value under construction of its type and each blank slot at a path of fields lies at or below one of the parts. The blank receiver is ready for the whole receiver uninitialized.
+:::readable MojoGrimoire.Soundness.ReceiverPathReady.blank
+A newly allocated receiver has the required layout. Marking its root as uninitialized covers every blank slot.
 :::
 
 :::readable MojoGrimoire.Soundness.ReceiverPathReady.set MojoGrimoire.Soundness.ReceiverPathReady.write
@@ -48,8 +48,6 @@ MojoGrimoire.Soundness.initializedField_of_lookup 10646931217652053863
 MojoGrimoire.Soundness.initializedPath_not_blank 9388202549192843114
 
 MojoGrimoire.Soundness.blank_after_set_apart 16212560621964979209
-
-MojoGrimoire.Soundness.ReceiverPathReady 7779960735838330634
 
 MojoGrimoire.Soundness.ReceiverPathReady.blank 3745723570164765890
 

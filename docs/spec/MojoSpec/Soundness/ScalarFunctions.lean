@@ -10,22 +10,30 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-Soundness extends from a single main to programs with any number of functions over `Int` and `Bool`, which take `Int` and `Bool` parameters, passed `read`, `var` or `mut`, and `read` parameters of a struct type, may declare `List[Int]` and `List[Bool]` locals, blank or from literals, read them through `len` and their elements by index, and change them by assigning a whole list or one element, by `append` and by `pop`, may read the `Int` and `Bool` fields of their struct parameters, may call each other, recursively too, with scalar arguments and with constructions of `@fieldwise_init` structs, and may return an `Int` or a `Bool`. The program's structs have no destructor, and making destruction explicit leaves them as they are. Every function and every struct must pass validation. A call passes to its `mut` parameters variables, or references to variables, that reach distinct variables, and changes, of its caller's variables, only those it reaches, each to another value of its type; an `Int` or a `Bool` passed `read` or `var` is a copy, and a construction passed to a struct parameter is a temporary, which the call destroys once the function returns. The operands of an arithmetic operator or a comparison, and the arguments of a call, of a construction or of `print`, are evaluated left to right, and read only once every one is evaluated; `and` and `or` read their left operand before the right one runs, and run the right one only when the left one does not decide.
+The program may have any number of functions. Each takes `Int` and `Bool` parameters by `read`, `var` or `mut`, or struct parameters by `read`. It may read scalar fields and return an `Int`, a `Bool` or `None`. Local lists of integers or Booleans can start blank or with a literal. The operations on them include `len`, indexing, whole-list and element assignment, `append` and `pop`.
 
-:::readable MojoGrimoire.Soundness.sourceParams_of_fun MojoGrimoire.Soundness.paramState_scalar MojoGrimoire.Soundness.paramState_struct MojoGrimoire.Soundness.funStart_names MojoGrimoire.Soundness.lookup_absent MojoGrimoire.Soundness.lookup_structParams MojoGrimoire.Soundness.funStart_scalarVars
-The parameters of every function of a source program have ordinary names. Validation holds a scalar parameter as a variable of its name and type, owned exactly when the parameter is `var`, read-only when it is `read` and mutable when it is `mut`, and initialized, and a struct parameter as a read-only variable of its name and type. A function starts with its parameters as its variables, listed in the reverse of their order. A name that no entry of a list has is looked up in it in vain, and among parameters of distinct names the struct parameters name each struct parameter, with its type, and no other. A function whose scalar and struct parameters, none named like a list variable or a reference, have distinct ordinary names therefore starts from a scope of the fragment, whose struct parameters are its own.
-:::
+Functions may call one another recursively. An argument can construct a struct with `@fieldwise_init` or an eligible explicit initializer. Every function and struct must pass validation. Structs have no destructor, and making destruction explicit leaves them unchanged.
 
-:::readable MojoGrimoire.Soundness.ParamCells.names MojoGrimoire.Soundness.ParamCells.frame
-The variables that bind the parameters of a function have the parameters' names. When the parameters are scalar or struct parameters and have distinct names, in a program with no destructor, those variables form a frame with the variables that validation starts the function's body from: none is a reference, and two of them share a cell only when both are `read` parameters, which validation holds read-only.
+A call passes distinct variables to its `mut` parameters, directly or through references. Once argument evaluation finishes, the function can change only those variables of the caller, preserving their types. A scalar passed by `read` or `var` is a copy. A construction passed to a struct parameter is a temporary that the call destroys on return.
+
+Arithmetic and comparison operands and the arguments of a function, construction or `print` are evaluated left to right. Delayed reads use the store left by the last operand or argument. The operators `and` and `or` read the left operand first and evaluate the right operand only when the left does not decide the result.
+
+:::readable MojoGrimoire.Soundness.sourceParams_of_fun MojoGrimoire.Soundness.lookup_absent MojoGrimoire.Soundness.lookup_structParams MojoGrimoire.Soundness.funStart_scalarVars
+Every function parameter in a source program has an ordinary name. Looking up an absent name yields no entry. Among parameters with distinct names, the list of struct parameters records precisely the names and types of the struct parameters. When no scalar or struct parameter shares a name with a list variable or a reference, these parameters give the initial scope of the fragment.
 :::
 
 :::readable MojoGrimoire.Soundness.opBodyRuns
-The body of every function of a valid program of the fragment of struct parameters, run from variables that bind its parameters to cells, which two parameters share only when both are `read`, is safe at some fuel when every function is safe to call with less fuel. It gives back a value of the function's result type, only grows the store, changes no cell of the store it started from but those of its parameters, and leaves a whole value of its type in the cell of each `read` and `mut` parameter: its locals live in new cells or, a reference bound with `ref`, in the cell of the variable it points into, and its final cleanup, or the cleanup of a `return`, destroys only its owned locals and `var` parameters. A body whose end is reachable belongs to a function that returns `None`, since a valid program has no missing return, and reaching the end gives back `None`.
+Suppose ordinary functions and eligible explicit initializers are safe at smaller fuel. Start a function body with its parameters bound to cells. Overlapping bindings are allowed only for read-only parameters. On success the body returns a value of its result type. The store can grow, but only parameter cells can change among the original cells. Every borrowed part retains a whole value of its type.
+
+Locals occupy fresh cells, except that a reference points into an existing cell. Cleanup at a return or at the end of the function destroys only owned locals and `var` parameters. Validation permits a reachable end only for a function returning `None`, and reaching that end yields `None`.
 :::
 
 :::readable MojoGrimoire.Soundness.opSafeCalls
-By induction on fuel, every function of such a program is safe to call at every fuel. There is no fuel below zero, and the body of a function run at some fuel calls functions only with less.
+Induction on fuel establishes call safety for ordinary functions and eligible explicit initializers together. There is no fuel below zero. At the next bound, each body can rely on both guarantees at the preceding bound. A function may therefore construct a struct whose initializer calls that function again.
+:::
+
+:::readable MojoGrimoire.Soundness.safeSourceInitializerWrites
+For a valid source program without destructors, an initializer with the required signature and body completes its receiver on every successful exit. When the body relies on ordinary calls in the shared fragment, the joint induction supplies their safety.
 :::
 
 :::readable MojoGrimoire.Soundness.runOpFunctions
@@ -39,21 +47,11 @@ The guarantee applies in particular at the default stack depth: every program of
 ```pins
 MojoGrimoire.Soundness.sourceParams_of_fun 18191034817499981220
 
-MojoGrimoire.Soundness.paramState_scalar 14135784897806484185
-
-MojoGrimoire.Soundness.paramState_struct 5375769773199543500
-
-MojoGrimoire.Soundness.funStart_names 16430949722267573381
-
 MojoGrimoire.Soundness.lookup_absent 13336377204584343871
 
 MojoGrimoire.Soundness.lookup_structParams 14310301657606118400
 
 MojoGrimoire.Soundness.funStart_scalarVars 10958547304720156136
-
-MojoGrimoire.Soundness.ParamCells.names 16159785468114447431
-
-MojoGrimoire.Soundness.ParamCells.frame 3116907419659680342
 
 MojoGrimoire.Soundness.opBodyRuns 13230691836112676095
 
@@ -62,4 +60,6 @@ MojoGrimoire.Soundness.opSafeCalls 11904703179445700343
 MojoGrimoire.Soundness.runOpFunctions 9066149916552224687
 
 MojoGrimoire.Soundness.soundScalarFunctions 11198637395752956447
+
+MojoGrimoire.Soundness.safeSourceInitializerWrites 5663621646675866866
 ```
