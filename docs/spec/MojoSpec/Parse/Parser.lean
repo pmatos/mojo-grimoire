@@ -20,15 +20,17 @@ The names, keywords and types of the concrete syntax. A type that a
 program leaves implicit is written $`?` here; the section on type
 inference says which type it stands for.
 
-:::readable MojoGrimoire.Parse.loopExits MojoGrimoire.Parse.reservedWords MojoGrimoire.Parse.keywords MojoGrimoire.Parse.expressionKeywords MojoGrimoire.Parse.unbindableNames MojoGrimoire.Parse.name MojoGrimoire.Parse.bindingName MojoGrimoire.Parse.memberName MojoGrimoire.Parse.fnRemoved MojoGrimoire.Parse.declName
+:::readable MojoGrimoire.Parse.loopExits MojoGrimoire.Parse.reservedWords MojoGrimoire.Parse.keywords MojoGrimoire.Parse.expressionKeywords MojoGrimoire.Parse.unbindableNames MojoGrimoire.Parse.name MojoGrimoire.Parse.bindingName MojoGrimoire.Parse.memberName MojoGrimoire.Parse.fnRemoved MojoGrimoire.Parse.declName (pin := MojoGrimoire.Core.Name.keywords)
 *Definition: names.* A name is an identifier token that is not a keyword:
 `def`, `fn`, `struct`, `var`, `ref`, the control-flow words, the boolean
-operators and literals, the argument conventions `mut`, `out` and
-`deinit`, and `raises`, and the words that Mojo reserves for its other
-statements and expressions or keeps for later (`reservedWords`), such as
-`class`, `in`, `is`, `match`, `case`, `lambda`, `comptime` and `async`.
-`imm`, `read`, `owned` and `alias` are names, and `imm` and `read` mean a
-convention only where a parameter starts. `break` and `continue`
+operators and literals, and the words Mojo reserves for other statements
+and expressions or keeps for later (`reservedWords`), such as `class`,
+`in`, `is`, `match`, `case`, `lambda`, `comptime` and `async`.
+`imm`, `mut`, `out` and `deinit` are names except at the start of a
+parameter, where they give its convention. There `read` is an error.
+Elsewhere `read` is a name, as are `owned` and `alias`. After the
+parameter list `raises` marks an effect. It can also name a parameter,
+as in `def f(raises: Int) raises`. `break` and `continue`
 (`loopExits`) are keywords. So a variable, a parameter, a field, a
 function, a struct, a type or an operand named by a keyword is a syntax
 error, at the line of the keyword, except where a type or an operand is
@@ -65,6 +67,8 @@ rejects as `invalidType`.
 :::
 
 ```pins
+MojoGrimoire.Core.Name.keywords 5512139460937007926
+
 MojoGrimoire.Parse.loopExits 13999457515259845351
 
 MojoGrimoire.Parse.keywords 14809911561631476065

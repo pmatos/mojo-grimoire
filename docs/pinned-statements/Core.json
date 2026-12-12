@@ -48,10 +48,6 @@
     ],
     "MojoGrimoire.Core.Name.keywords": [
       {
-        "fingerprint": "16903415313546772326",
-        "source": "/-- Keywords that the source grammar excludes at an ordinary binding. -/\ndef Name.keywords : List Name :=\n  [\"def\", \"fn\", \"struct\", \"var\", \"ref\", \"if\", \"elif\", \"else\", \"while\", \"return\", \"pass\",\n   \"and\", \"or\", \"not\", \"True\", \"False\", \"out\", \"mut\", \"deinit\", \"raises\"] ++ loopExits"
-      },
-      {
         "fingerprint": "17775972433491407042",
         "source": "/-- Keywords that the source grammar excludes at an ordinary binding. -/\ndef Name.keywords : List Name :=\n  [\"def\", \"fn\", \"struct\", \"var\", \"ref\", \"if\", \"elif\", \"else\", \"while\", \"return\", \"pass\",\n   \"and\", \"or\", \"not\", \"True\", \"False\"] ++ loopExits"
       }
