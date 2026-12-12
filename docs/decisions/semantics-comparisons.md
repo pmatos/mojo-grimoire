@@ -252,10 +252,10 @@ parser reads as the place `p`.
 
 Not yet modelled. An array or a list whose element type holds a struct has
 no such method yet (#194): the call is `unknownAttribute` where the
-compiler accepts it, as the operators keep their earlier result. An
-`Int`'s or a `Bool`'s comparison methods by name, such as
-`x.__lt__(y)`, are not modelled either; the compiler accepts them, as it
-does the operators. Both wait for a ticket of their own.
+compiler accepts it, as the operators keep their earlier result.
+The compiler also accepts comparison methods called by name on an
+`Int` or a `Bool`, such as `x.__lt__(y)`. The model reports
+`unknownAttribute` for these calls (#1114).
 
 ## Tests of `Int` and list operands
 
