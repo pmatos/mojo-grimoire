@@ -45,15 +45,15 @@ $$`\begin{array}{lcl}
 \end{array}`
 
 `imm` is $`\mathsf{read}`, as is a parameter without a convention, and
-`var` is $`\mathsf{owned}`. `read` where a parameter
-starts is a syntax error, "`read` was removed; use `imm`", `imm` must be
-followed by the parameter's name, a parameter's name is not `_`, and
-`owned` is a name, not a convention: `owned xs: T` lacks a type. A parameter
-must have a type, except `self` in
-a method, whose type is its struct. A function without a result returns
-$`\mathsf{None}`. `raises` is part of the function type. A call that may
-raise is outside the subset when the enclosing function does not declare
-`raises`. A result `ref [a, b] T` is a reference with the origins of the
+`var` is $`\mathsf{owned}`. At the start of a parameter `read` is a
+syntax error, and `imm`, `mut`, `out` and `deinit` each require a name
+after them. Thus `mut: Int` lacks a name and `mut mut: Int` names a
+mutable parameter `mut`. A parameter cannot be named `_`. The name
+`owned` in `owned xs: T` lacks a type. A parameter must have a type,
+except `self` in a method, whose type is its struct. A function
+without a result returns $`\mathsf{None}`. `raises` is part of the
+function type. A call that may raise is outside the subset when the
+enclosing function does not declare `raises`. A result `ref [a, b] T` is a reference with the origins of the
 parameters named; it names at least one. A method's name may be a
 keyword, `_`, `None` or `__is_run_in_comptime_interpreter` (`memberName`).
 A free function or a parameter may have none of these names
@@ -130,7 +130,7 @@ that the program's structs take are bound to them as it is read
 :::
 
 ```pins
-MojoGrimoire.Parse.conv 9877288429185158718
+MojoGrimoire.Parse.conv 14511707058385757166
 
 MojoGrimoire.Parse.nonDiscardName 17355516790029495183
 

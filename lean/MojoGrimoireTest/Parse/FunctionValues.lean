@@ -139,4 +139,12 @@ private def rejectedAs (ls : List String) (p : CheckError → Bool) : Bool :=
   "    var copy: def() thin -> Int", "def main():", "    var ops = Ops(seven)", "    print(ops.copy())"] ==
   some (.finished ["7"])
 
+-- A leading convention takes precedence over a name, even before a colon.
+#guard rejectedAs ["def f(x: Int) -> Int:", "    return x", "def main():",
+  "    var g: def(mut: Int) thin -> Int = f", "    print(g(1))"] (· matches .immutablePlace ..)
+#guard runLines ["def f(x: Int) -> Int:", "    return x", "def main():",
+  "    var g: def(imm mut: Int) thin -> Int = f", "    print(g(1))"] == some (.finished ["1"])
+#guard ["out", "deinit", "read", "None", "__is_run_in_comptime_interpreter", "_"].all fun x =>
+  !(readLines (inMain [s!"var g: def({x}: Int) thin -> Int"])).isOk
+
 end MojoGrimoireTest.Parse.FunctionValues

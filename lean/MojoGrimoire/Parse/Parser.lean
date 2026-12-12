@@ -92,15 +92,15 @@ next: `mut`, `var` or `imm`. As in a declaration, `read` is an error. The
 model reads no other convention there: `ref` makes the type parametric,
 and the compiler rejects `out` beside a result and `deinit` (#418). -/
 def fnConv : P (Option Conv) := do
-  match ← peek, ← peek2 with
-  | some (.ident "read"), _ => fail "`read` was removed; use `imm`"
-  | some (.ident "imm"), _ => let _ ← next; pure (some .read)
-  | some (.ident "mut"), some (.ident _) => let _ ← next; pure (some .mutable)
-  | some (.ident "var"), some (.ident _) => let _ ← next; pure (some .owned)
-  | some (.ident k), some (.ident _) =>
+  match ← peek with
+  | some (.ident "read") => fail "`read` was removed; use `imm`"
+  | some (.ident "imm") => let _ ← next; pure (some .read)
+  | some (.ident "mut") => let _ ← next; pure (some .mutable)
+  | some (.ident "var") => let _ ← next; pure (some .owned)
+  | some (.ident k) =>
     if ["ref", "out", "deinit"].contains k then fail s!"a function type with a `{k}` parameter"
     else pure none
-  | _, _ => pure none
+  | _ => pure none
 
 /-- Reads the effects of a function type after its `)`, `thin` and
 `raises` in either order, each at most once, and gives whether it raises.
@@ -152,17 +152,19 @@ def ty : Nat → P Ty
     | s => pure (.struct s)
 
 /-- Reads the parameters of a function type, after its `(` and up to its
-`)`: each a type, `x: T` with a name, and either after a convention. -/
+`)`: each a type, optionally preceded by `:` or `x:`, after any convention. -/
 def fnParams : Nat → P FnParams
   | 0 => fail "a type too deeply nested"
   | fuel + 1 => do
     if ← acceptSym ")" then return .nil
     let c := (← fnConv).getD .read
     let x ← match ← peek, ← peek2 with
+      | some (.sym ":"), _ => do let _ ← next; pure none
       | some (.ident x), some (.sym ":") => do let _ ← next; let _ ← next; pure (some x)
       | _, _ => pure none
     if let some x := x then
-      if keywords.contains x || x == "_" then fail "expected ')' in argument list"
+      if keywords.contains x || unbindableNames.contains x || x == "_" then
+        fail "expected ')' in argument list"
     let t ← ty fuel
     if ← acceptSym "," then pure (.cons x c t (← fnParams fuel)) else
       expectSym ")"

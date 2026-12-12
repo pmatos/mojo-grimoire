@@ -20,15 +20,17 @@ The names, keywords and types of the concrete syntax. A type that a
 program leaves implicit is written $`?` here; the section on type
 inference says which type it stands for.
 
-:::readable MojoGrimoire.Parse.loopExits MojoGrimoire.Parse.reservedWords MojoGrimoire.Parse.keywords MojoGrimoire.Parse.expressionKeywords MojoGrimoire.Parse.unbindableNames MojoGrimoire.Parse.name MojoGrimoire.Parse.bindingName MojoGrimoire.Parse.memberName MojoGrimoire.Parse.fnRemoved MojoGrimoire.Parse.declName
+:::readable MojoGrimoire.Parse.loopExits MojoGrimoire.Parse.reservedWords MojoGrimoire.Parse.keywords MojoGrimoire.Parse.expressionKeywords MojoGrimoire.Parse.unbindableNames MojoGrimoire.Parse.name MojoGrimoire.Parse.bindingName MojoGrimoire.Parse.memberName MojoGrimoire.Parse.fnRemoved MojoGrimoire.Parse.declName (pin := MojoGrimoire.Core.Name.keywords)
 *Definition: names.* A name is an identifier token that is not a keyword:
 `def`, `fn`, `struct`, `var`, `ref`, the control-flow words, the boolean
-operators and literals, the argument conventions `mut`, `out` and
-`deinit`, and `raises`, and the words that Mojo reserves for its other
-statements and expressions or keeps for later (`reservedWords`), such as
-`class`, `in`, `is`, `match`, `case`, `lambda`, `comptime` and `async`.
-`imm`, `read`, `owned` and `alias` are names, and `imm` and `read` mean a
-convention only where a parameter starts. `break` and `continue`
+operators and literals, and the words Mojo reserves for other statements
+and expressions or keeps for later (`reservedWords`), such as `class`,
+`in`, `is`, `match`, `case`, `lambda`, `comptime` and `async`.
+`imm`, `mut`, `out` and `deinit` are names except at the start of a
+parameter, where they give its convention. There `read` is an error.
+Elsewhere `read` is a name, as are `owned` and `alias`. After the
+parameter list `raises` marks an effect. It can also name a parameter,
+as in `def f(raises: Int) raises`. `break` and `continue`
 (`loopExits`) are keywords. So a variable, a parameter, a field, a
 function, a struct, a type or an operand named by a keyword is a syntax
 error, at the line of the keyword, except where a type or an operand is
@@ -55,14 +57,19 @@ $$`\begin{array}{lcl}
  & \mid & \mathsf{List}[\mathit{type}] \mid \mathsf{Array}[\mathit{type}, n] \\
  & \mid & \mathit{name} \\
  & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to \mathit{type})^? \\
-\mathit{fparam} & ::= & \mathit{fconv}^?~(x:)^?~\mathit{type} \\
+\mathit{fparam} & ::= & \mathit{fconv}^?~(x^?:)^?~\mathit{type} \\
 \mathit{fconv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \\
 \mathit{effects} & ::= & \mathsf{thin} \mid \mathsf{thin}~\mathsf{raises} \mid \mathsf{raises}~\mathsf{thin}
 \end{array}`
 
 A function type's parameters are separated by commas, and a parameter
-with no convention is $`\mathsf{read}`. A function type with no result
-returns $`\mathsf{None}`. `read` there is a syntax error, as in a
+with no convention is $`\mathsf{read}`. An unnamed parameter may have
+a colon before the type. The first `mut` in `def(mut: Int) thin` makes
+the parameter mutable. In `def(imm mut: Int) thin`, `mut` names the
+parameter. If a struct is called `mut`, `def(imm mut) thin` takes an
+unnamed parameter of that type. A parameter cannot be named `_`, `None`
+or `__is_run_in_comptime_interpreter`. A function type with no result
+returns $`\mathsf{None}`. A leading `read` is a syntax error, as in a
 declaration, and so are a parameter with the convention `ref`, `out` or
 `deinit`, a function type with no `thin`, and an effect written twice.
 
@@ -75,6 +82,8 @@ rejects as `invalidType`.
 :::
 
 ```pins
+MojoGrimoire.Core.Name.keywords 5512139460937007926
+
 MojoGrimoire.Parse.loopExits 13999457515259845351
 
 MojoGrimoire.Parse.keywords 14809911561631476065
@@ -99,9 +108,9 @@ MojoGrimoire.Parse.bindingName 7894447016310468615
 
 MojoGrimoire.Parse.expressionKeywords 3671478587881352742
 
-MojoGrimoire.Parse.fnParams 9812098979833398753
+MojoGrimoire.Parse.fnParams 15526835529119973041
 
-MojoGrimoire.Parse.fnConv 4762031829845430750
+MojoGrimoire.Parse.fnConv 15112999930949236602
 
 MojoGrimoire.Parse.fnEffects 11281004091498224776
 ```

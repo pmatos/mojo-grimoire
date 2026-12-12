@@ -16,6 +16,14 @@ compiler's, probed on the nightly 1.3.0.dev2026111905.
   which is unwritten, `mut` or `var`) and a type. A type without `thin` is
   the trait of closures, which the model does not read: it is a syntax
   error (exit 3), as are nested functions and closures.
+- In a function type, the name and the colon can both be absent.
+  A colon alone still leaves the parameter unnamed. A convention
+  takes precedence even before a colon, so `def(mut: Int) thin` and
+  `def(mut Int) thin` have the same mutable parameter. To name a
+  read parameter `mut`, write `def(imm mut: Int) thin`. To take a
+  struct called `mut`, write `def(imm mut) thin`. The printer keeps
+  `imm` in both cases and before `imm`, `out`, `deinit` or `read` in
+  the same position (#418, #1165).
 - The type of the function `f` (`funTy`) is its parameters, without the
   `out` one, with their names, its result, which an `out` parameter gives,
   and whether it raises. `var g = f` gives `g` that type.

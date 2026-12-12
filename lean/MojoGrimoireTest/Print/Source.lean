@@ -84,8 +84,15 @@ private def y : Expr := .place (.var "y")
   "    def __init__(out self: Self, j: Int):", "        self.k = j", "        self.j = j",
   "    def __deinit__(deinit self: S):", "        print(self.k)", "",
   "struct T(ImplicitlyCopyable):", "    pass", "", "struct U:", "    var u: Int"]
--- A read parameter named `imm` keeps its convention's keyword.
+-- A read parameter named as a convention keeps its convention's keyword.
 #guard printsAs ["def f(imm imm: Int, mut m: Int):", "    pass"]
+#guard printsAs ["def f(imm mut: Int, imm out: Int, imm deinit: Int, imm imm: Int):", "    pass"]
+
+#guard printsAs ["def f(imm read: Int, g: def(imm read: Int, imm mut: Int, imm mut) thin -> Int):",
+  "    pass"]
+#guard raw ["def f(g: def(mut: Int, var: Int, imm: Int, : Int) thin -> Int):", "    pass"] ==
+  raw ["def f(g: def(mut Int, var Int, Int, Int) thin -> Int):", "    pass"]
+#guard printsAs ["def f(g: def(mut Int, var Int, Int, Int) thin -> Int):", "    pass"]
 
 /-- A program whose last use of `s` is inside a call, so that elaboration
 inserts a destruction. -/

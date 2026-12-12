@@ -53,6 +53,13 @@ def convText : Conv → String
   | .out => "out "
   | .deinit => "deinit "
 
+/-- Use an explicit `imm` when the first name would be read as a
+convention or as the removed spelling `read`. For an unnamed parameter
+of a function type, the name can be the type itself. -/
+private def paramConvText (c : Conv) (first : Name) : String :=
+  if c == .read && ["imm", "mut", "out", "deinit", "read"].contains first then "imm "
+  else convText c
+
 mutual
 /-- A type as Mojo writes it. `unknown` is a type that the program leaves
 implicit: it is `None` as the argument of `List` or `Array`, where the
@@ -69,12 +76,16 @@ def tyText : Ty → String
   | .fn ps r raises =>
     "def(" ++ fnParamsText ps ++ ") thin" ++ (if raises then " raises" else "") ++ " -> " ++ tyText r
 
-/-- The parameters of a function type, separated by commas: each with its
-convention's keyword, `mut` or `var`, and its name, when it has one. -/
+/-- The parameters of a function type, separated by commas. Use `mut`
+or `var` for those conventions and `imm` where omitting it would change
+the meaning of the following parameter name or type. -/
 def fnParamsText : FnParams → String
   | .nil => ""
   | .cons x c t ps =>
-    let conv := convText c
+    let first := match x, t with
+      | some n, _ | none, .struct n => n
+      | _, _ => ""
+    let conv := paramConvText c first
     let named := match x with
       | some x => x ++ ": "
       | none => ""
@@ -238,11 +249,9 @@ def stmtsLines (d : Nat) : List Stmt → List String
   | s :: rest => stmtLines d s ++ stmtsLines d rest
 end
 
-/-- The text of a parameter. A `read` parameter named `imm` is written
-`imm imm`, since `imm` where a parameter starts is the convention. -/
+/-- The text of a parameter, including the convention when needed. -/
 def paramText (p : Param) : String :=
-  let conv := if p.conv == .read && p.name == "imm" then "imm " else convText p.conv
-  conv ++ p.name ++ ": " ++ tyText p.ty
+  paramConvText p.conv p.name ++ p.name ++ ": " ++ tyText p.ty
 
 /-- The text of the result of a function: `-> ref [o₁, …] T` for one that
 returns a reference, nothing for one that returns `None`, and `-> T`
