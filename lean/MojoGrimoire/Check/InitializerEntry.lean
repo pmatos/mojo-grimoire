@@ -86,6 +86,16 @@ theorem bodyStates_initializer {fd : FunDecl} (named : fd.name = "__init__") :
     bodyStates fd = fd.params.reverse.map paramState := by
   simp [bodyStates, named]
 
+/-- The state after the first statement is the entry to the remaining block. -/
+theorem checkBlock_step {prog : Program} {fd : FunDecl} {stmt : Stmt}
+    {body : List Stmt} {s last : State}
+    (ok : (checkBlock prog fd (stmt :: body)).run s = .ok ((), last)) :
+    ∃ mid, (checkStmt prog fd stmt).run {s with changes := []} = .ok ((), mid) ∧
+      (checkBlock prog fd body).run mid = .ok ((), last) := by
+  rw [checkBlock_cons, StateT.run_bind, StateT.run_modify, pure_bind] at ok
+  obtain ⟨⟨⟩, mid, step, rest⟩ := CallInput.bind_success ok
+  exact ⟨mid, step, rest⟩
+
 /-- At the head of a block a field assignment starts with an empty
 change history, then passes its final state to the rest of the block. -/
 theorem checkBlock_assignment {prog : Program} {fd : FunDecl} {p : Place} {e : Expr}
@@ -93,8 +103,7 @@ theorem checkBlock_assignment {prog : Program} {fd : FunDecl} {p : Place} {e : E
     (ok : (checkBlock prog fd (.assign p e :: body)).run s = .ok ((), last)) :
     ∃ mid, (checkSimple prog fd (.assign p e)).run {s with changes := []} = .ok ((), mid) ∧
       (checkBlock prog fd body).run mid = .ok ((), last) := by
-  rw [checkBlock_cons, StateT.run_bind, StateT.run_modify, pure_bind] at ok
-  obtain ⟨⟨⟩, mid, step, rest⟩ := CallInput.bind_success ok
+  obtain ⟨mid, step, rest⟩ := checkBlock_step ok
   simp only [checkStmt] at step
   exact ⟨mid, step, rest⟩
 

@@ -95,9 +95,46 @@ calls of `bump(x)` around `x = x + 2`. Replacing the second call with
 `mix(self.first, bump(x), self.first + 1)` gives `56 7`. Both reject
 reading `self.last` there before its first assignment.
 
-On #34, `34-2b-body` still needs control flow, both orders of `return e`
-and the old receiver’s lifetime under #709, then integration with the
-shared grammar. Keep the grammar syntax-only. Derive the `.effect`
-evidence from `OpFunctions` and use the smaller-fuel call hypothesis of
-`safeInitializerWrites` inside the call induction. No pinned fragment
-has changed.
+## Step 2b, part 5 — branches and loops
+
+`InitializerWrites` now includes nested `if` and `while` blocks with the
+same scalar sources in conditions as in assignments. A conditional can
+start with the receiver empty. Both arms inherit that fact. After the
+join and inside a loop, writes make no assumption that the receiver
+remains empty. There are no local declarations, returns or explicit
+loop exits in this grammar.
+
+- `InitializerSource.checked` gives a result for every compatible input
+  store. This separates validation of the two branches from execution
+  of the selected one. A false condition can still change a mutable
+  parameter.
+- `ValidInitializer` relates the pending paths at the start of a block
+  to the ones at its own end. The final completeness check belongs to
+  the initializer exit. A branch keeps the pending paths of either
+  arm. `PendingWithin` records that each remaining marker was covered
+  by one at entry. The argument handles splitting a marker when an
+  assignment fills one part of a larger blank.
+- A loop can run zero times. Its exit keeps the incoming pending paths,
+  even if validation visits a changed head a second time. Since writes
+  only remove or split markers, every completed iteration gives a
+  receiver ready for the first test again. `execInitializerWhile`
+  composes the effects of each test and body at decreasing fuel.
+  `Check/InitializerControl.lean` characterizes the corresponding cases
+  of validation without changing them.
+
+`InitializerEffects.lean` applies the body theorem to a loop followed by
+a branch, and to a branch that fills a missing field in both arms with
+a loop nested in one. In `InitializerCall.lean`, the pinned compiler
+and the model agree on `440 9` for repeated calls in the loop, `44 7`
+after a false test that increments a parameter, and `44 55` when both
+branches fill the field. Both reject reading that field after a write
+in just one arm or only inside a loop.
+
+On #34, `34-2b-body` still needs both orders of `return e` and the old
+receiver’s lifetime under #709, then integration with the shared
+grammar. A return can make an arm unreachable at the join and the
+lowering may introduce a temporary. Extend the block result to track
+those exits before reusing the two-live-arm rule. Keep the grammar
+syntax-only. Derive the `.effect` evidence from `OpFunctions` and use the
+smaller-fuel call hypothesis of `safeInitializerWrites` inside the call
+induction. No pinned fragment has changed.

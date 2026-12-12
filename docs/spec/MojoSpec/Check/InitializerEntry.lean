@@ -20,8 +20,8 @@ A complete declaration order includes the initializer among the members of its s
 Validation covers the initializer's signature and then its block, starting with the parameters in scope. An initializer has no separate result to return. If control can reach the end of the block and there is no `break` or `continue` outside a loop, the bindings must satisfy the exit rules there.
 :::
 
-:::readable MojoGrimoire.Check.bodyStates_initializer MojoGrimoire.Check.paramState_notAlias MojoGrimoire.Check.checkBlock_assignment MojoGrimoire.Check.exitOutside_assignment
-At entry, `out self` keeps its declared struct type. No parameter is a local reference binding. An assignment begins with an empty record of changes and passes the resulting state to the remaining statements. It introduces no loop exit.
+:::readable MojoGrimoire.Check.bodyStates_initializer MojoGrimoire.Check.paramState_notAlias MojoGrimoire.Check.checkBlock_step MojoGrimoire.Check.checkBlock_assignment MojoGrimoire.Check.exitOutside_assignment
+At entry, `out self` keeps its declared struct type. No parameter is a local reference binding. Each statement begins with an empty record of changes and passes the resulting state to the remaining statements. An assignment introduces no loop exit.
 :::
 
 ```pins
@@ -40,4 +40,6 @@ MojoGrimoire.Check.paramState_notAlias 11921916551775314761
 MojoGrimoire.Check.checkBlock_assignment 10400282294978383807
 
 MojoGrimoire.Check.exitOutside_assignment 13204072994544219390
+
+MojoGrimoire.Check.checkBlock_step 14637351320578101520
 ```
