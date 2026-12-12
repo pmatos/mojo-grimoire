@@ -5,8 +5,8 @@ import MojoGrimoire.Soundness.ScalarTyping
 Scalar operands retain either a value or a reference to a complete
 scalar in a cell, including a field or a list element. Evaluation and
 subsequent loading may consume different fuel and depth. An operand may call a function, which adds cells and keeps every
-cell it had but those of variables it overwrites with scalars of the
-same types, so an operand located before a later one is evaluated
+scalar part at the same type, even inside a changed struct. An
+operand located before a later one is evaluated
 still holds a value of its type when the operation loads it. Dropping
 nothing, and destroying a complete scalar, change nothing.
 -/
@@ -27,20 +27,17 @@ inductive OperandAt (store : Array Value) (t : Ty) : Operand → Prop where
 theorem OperandAt.rank {store t o} (h : OperandAt store t o) : o.rank = 2 := by cases h <;> rfl
 
 /-- An operand keeps its type in a store that overwrites its own. -/
-theorem OperandAt.overwrite {env store store' t o} (h : OperandAt store t o)
-    (ext : Overwrites env store store') : OperandAt store' t o := by
+theorem OperandAt.overwrite {fields env store store' t o} (h : OperandAt store t o)
+    (ext : OverwritesAt fields env store store') : OperandAt store' t o := by
   cases h with
   | val typed => exact .val typed
   | @loc loc path c w slot part typed =>
-    rcases ext.cells loc (getElem?_eq_some_iff.mp slot).choose with same | ⟨-, u, c0, c', old, now, hc, hc'⟩
-    · exact .loc (same.trans slot) part typed
-    · rw [slot] at old
-      cases old
-      cases path with
-      | nil =>
-        cases part
-        exact .loc now rfl ((ScalarValue.unique typed hc) ▸ hc')
-      | cons step rest => cases hc <;> cases step <;> simp [Value.get] at part
+    have held : partAt store ⟨loc, path⟩ = some w := by simp [partAt, slot, part]
+    -- Scalar typing is independent of the program's declarations.
+    obtain ⟨_, current, whole⟩ := ext.whole (prog := ⟨[], [], []⟩) held (.scalar typed)
+      (fun _ eq => by rw [eq] at typed; cases typed)
+    obtain ⟨_, now, get⟩ := Option.bind_eq_some_iff.mp current
+    exact .loc now get (whole.toScalar typed.isScalar)
 
 /-- The part of a cell at a path, inspected with no change. -/
 theorem inspectPart {m : Machine} {r : Ref} {c w : Value} (slot : m.store[r.loc]? = some c)

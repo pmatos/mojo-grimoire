@@ -106,15 +106,14 @@ theorem callInitializer {prog : Program} {sd : StructDecl} {fd : FunDecl} {param
     have before := (grown.trans (bound.mono (by simp))).past
       (by simp : (u.store.setIfInBounds base.size v).size = u.store.size)
       [base.size] (by simp) (fun i ne => Array.getElem?_setIfInBounds_ne (Ne.symm (by simpa using ne)))
-    have changes := body.overwrites_bound borrowed before (fun b hb => (locations b hb).2) cells.plain
+    have changes := body.overwrites_bound borrowed before (fun b hb => (locations b hb).2) cells.plain (by simp)
     refine (finish t v whole changes ?_).bind fun _ _ result =>
       Executes.pure ⟨result.1, v, result.2.trans filled, whole⟩
     intro i high s fs held
-    have same := bound.keepsStruct (getElem?_eq_some_iff.mp held).choose held
+    have same := bound.outside (getElem?_eq_some_iff.mp held).choose (by simp)
     have other : (u.store.setIfInBounds base.size v)[i]? = m.store[i]? :=
       (Array.getElem?_setIfInBounds_ne (Nat.ne_of_lt high)).trans same
-    exact (body.structs i (getElem?_eq_some_iff.mp (other.trans held)).choose s fs
-      (other.trans held)).trans other
+    exact ((body.structs (other.trans held)).unchanged (by simp)).trans other
 
 /-- A construction whose initializer satisfies the body contract gives a
 whole struct and can overwrite only the caller's scalar variables. -/
@@ -169,7 +168,7 @@ theorem evalInitializer {prog : Program} {sd : StructDecl} {fd : FunDecl} {param
       (fun i hi inArgs => absurd (high i hi) (Nat.not_lt.mpr (Nat.le_of_lt (low i inArgs))))
       (fun i hi b hb => Nat.ne_of_lt (Nat.lt_trans (frame.allocated b hb) (high i hi)))).weaken ?_
     rintro rest store ⟨cells, bound, past, -⟩
-    have entered := allocated.trans grown
+    have entered : Overwrites env m.store s.store := allocated.trans grown
     refine ⟨cells, bound, fun b hb => ?_⟩
     obtain ⟨prm, hp⟩ := exists_zip_of_mem cells.length hb
     rcases past prm b hp with fresh | ⟨inArgs, owned, root, w, slot, typed⟩ | ⟨tmp, -⟩ |

@@ -4,8 +4,8 @@ import MojoGrimoire.Soundness.InitializerWrite
 Field writes through a borrowed struct. The borrow can name a part of a
 cell, with no typing or initialization premise on the rest of that cell.
 Splitting the write at the borrow gives the exact update seen through it.
-The next call-frame step of #34 uses this effect for changes to parts of
-the caller's cells. Assignment keeps the effects of the right-hand side
+`StructEffect` turns this update into an overwrite of the caller's store.
+Assignment keeps the effects of the right-hand side
 separate, since it can itself update the borrowed value.
 -/
 

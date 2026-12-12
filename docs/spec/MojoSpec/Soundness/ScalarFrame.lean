@@ -25,7 +25,7 @@ Each name has a unique binding. If a writable variable at the root of a cell sha
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarFrame.overwrite MojoGrimoire.Soundness.ScalarFrame.push MojoGrimoire.Soundness.ScalarFrame.declare
-An overwrite preserves a frame, including any receiver under construction. A scalar cell may hold another scalar of the same type, and each part of a struct cell keeps its contents. Allocating a new cell preserves all earlier cells, so the frame can bind a fresh name to the new cell, apart from every other.
+In a valid program an overwrite preserves the frame. A scalar cell keeps its type. In a struct cell every initialized path used by the frame still holds a whole value of its type, even in a receiver under construction. Without permission to change fields the same rule needs no validity assumption. Allocating a new cell preserves all earlier cells, so the frame can bind a fresh name to the new cell, apart from every other.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarFrame.exit
@@ -51,7 +51,7 @@ MojoGrimoire.Soundness.ScalarFrame.lookup 5776007277459400307
 
 MojoGrimoire.Soundness.ScalarFrame.lookupList 11244041046637118769
 
-MojoGrimoire.Soundness.ScalarFrame.overwrite 11795009389555665184
+MojoGrimoire.Soundness.ScalarFrame.overwrite 16392014877690083078
 
 MojoGrimoire.Soundness.ScalarFrame.push 16082837266944441909
 

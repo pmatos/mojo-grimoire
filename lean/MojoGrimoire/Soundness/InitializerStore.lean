@@ -14,34 +14,28 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 variable {prog : Program} {ps : List Param} {rest : Env} {store new : Array Value}
 
-/-- Overwriting scalar parameters keeps every parameter at a complete
-value of its type, including a borrowed field in a struct cell. -/
-theorem ParamCells.overwrite (cells : ParamCells prog ps store rest) (grown : Overwrites rest store new) :
+/-- Overwrites keep every parameter whole at its type, including
+a borrowed field whose containing cell changes. -/
+theorem ParamCells.overwrite {fields} (cells : ParamCells prog ps store rest)
+    (grown : OverwritesAt fields rest store new)
+    (valid : fields = [] ∨ checkProgram prog = .ok () := by left; rfl) :
     ParamCells prog ps new rest := by
   refine ⟨cells.length, fun p b mem => ?_, cells.apart⟩
   obtain ⟨name, r, w, bound, part, whole, root⟩ := cells.cells p b mem
-  rcases root with root | ⟨ty, s, fs, slot⟩
-  · obtain ⟨i, path⟩ := r
-    subst root
+  refine ⟨name, r, ?_⟩
+  rcases whole with whole | ⟨⟨u, ty⟩, value⟩
+  · obtain ⟨next, now, typed⟩ := grown.whole part whole (fun _ _ => valid)
+    exact ⟨next, bound, now, .inl typed, root.imp_right fun h => ⟨h.1, grown.root h.2⟩⟩
+  · have atRoot := root.resolve_right (by rintro ⟨⟨S, eq⟩, _⟩; rw [ty] at eq; cases eq)
+    obtain ⟨i, path⟩ := r
+    subst atRoot
     rw [partAt_root] at part
-    refine ⟨name, ⟨i, []⟩, ?_⟩
-    generalize p.ty = t at bound whole ⊢
-    rcases whole with whole | ⟨⟨u, rfl⟩, value⟩
-    · cases whole with
-      | scalar typed =>
-        obtain ⟨w', slot, typed'⟩ := grown.scalar part typed
-        exact ⟨w', bound, by rw [partAt_root]; exact slot, .inl (.scalar typed'), .inl rfl⟩
-      | struct found fields =>
-        have held := WholeValue.struct found fields
-        exact ⟨_, bound, by rw [partAt_root]; exact grown.struct part held, .inl held, .inl rfl⟩
-    · cases value with
-      | scalar typed => cases typed
-      | list elem typed =>
-        exact ⟨_, bound, by rw [partAt_root]; exact grown.list part,
-          .inr ⟨⟨_, rfl⟩, .list elem typed⟩, .inl rfl⟩
-  · have kept := grown.keepsStruct (partAt_lt part) slot
-    exact ⟨name, r, w, bound, by simpa only [partAt, kept] using part, whole,
-      .inr ⟨ty, s, fs, kept.trans slot⟩⟩
+    rw [ty] at value
+    cases value with
+    | scalar typed => cases typed
+    | list elem typed =>
+      exact ⟨_, bound, by rw [partAt_root]; exact grown.list part,
+        .inr ⟨⟨_, ty⟩, ty.symm ▸ LocalValue.list elem typed⟩, .inl rfl⟩
 
 /-- Installing the same receiver on both sides preserves the relation
 between a store and its scalar overwrites. -/
@@ -54,7 +48,7 @@ theorem Overwrites.setReceiver (grown : Overwrites rest store new) (loc : Nat) (
     exact .inl (by rw [Array.getElem?_setIfInBounds_self_of_lt (Nat.lt_of_lt_of_le lt grown.size),
       Array.getElem?_setIfInBounds_self_of_lt lt])
   · rw [Array.getElem?_setIfInBounds_ne same, Array.getElem?_setIfInBounds_ne same]
-    exact grown.cells i lt
+    exact grown.changes i lt
 
 /-- An assignment to a mutable scalar parameter preserves the environment
 and may overwrite only scalar cells of the ordinary parameters. -/
