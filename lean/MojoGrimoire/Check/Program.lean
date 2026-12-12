@@ -112,7 +112,8 @@ checked, unless a body looked the method up first and found its error
 there (#231): its parameters and result have types, its origin is
 accepted, its first parameter is `self`, of the struct's type, with the
 convention `read`, `mut`, `var` or `ref`, and an operator method takes as
-many operands as its operator. Then its body. -/
+many operands as its operator and returns nothing if it acts in place.
+Then its body. -/
 def checkMethod (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (s : Name)
     (fd : FunDecl) (resolved : List Name := resolvedInOrder prog) :
     Except CheckError BodyResult := do
