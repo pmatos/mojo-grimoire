@@ -60,6 +60,7 @@ exit tests. -/
 theorem checkInit_block {prog : Program} {s : Name} {fd : FunDecl} {r : BodyResult}
     (ok : checkInit prog false .flow .ends s fd = .ok r) :
     checkSignature prog fd = .ok () ∧
+    fd.result = .noneType ∧ fd.origin = none ∧
     ∃ st, (checkBlock prog fd fd.body).run
         (PassBodyPreservation.initial fd false .flow .ends false (resolvedInOrder prog)) = .ok ((), st) ∧
       (st.live = true → exitOutside fd.body = none →
@@ -73,7 +74,7 @@ theorem checkInit_block {prog : Program} {s : Name} {fd : FunDecl} {r : BodyResu
   obtain ⟨_, run, _⟩ := bind_ok _ _ body
   simp only [bodyRun, StateT.run_bind] at run
   obtain ⟨⟨_, st⟩, block, run⟩ := bind_ok _ _ run
-  refine ⟨signature, st, block, ?_⟩
+  refine ⟨signature, result, origin, st, block, ?_⟩
   intro live quiet
   have noResult : (fd.result != Ty.noneType || fd.origin.isSome) = false := by simp [result, origin]
   simp only [quiet, StateT.run_get, pure_bind, live, Bool.not_true, noResult, Bool.false_eq_true,

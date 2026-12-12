@@ -28,7 +28,7 @@ If the expression reads `self`, save the result in a fresh temporary before endi
 If the expression does not read `self`, end the old receiver before evaluating the expression. In either order, assume that at smaller fuel the expression safely supplies a whole struct from the corresponding store. It may allocate and may change ordinary scalar parameters. With scalar or borrowed struct parameters, the return leaves a completed receiver and preserves whole values for the borrowed parameters. No statement following the return executes.
 :::
 
-:::readable MojoGrimoire.Soundness.safeInitializerReplacement
+:::readable MojoGrimoire.Soundness.initialReceiver MojoGrimoire.Soundness.safeInitializerReplacement
 When an accepted initializer opens with a value return, its receiver starts empty if the struct has fields and whole if it has none. In both cases the expression rule may assume only that the receiver has its declared layout and that the root is pending. With the preceding assumptions, the whole body then satisfies the construction rule.
 :::
 
@@ -48,4 +48,6 @@ MojoGrimoire.Soundness.returnAfterReplacement 3752910771870622639
 MojoGrimoire.Soundness.execInitializerReturn 16787921988610187716
 
 MojoGrimoire.Soundness.safeInitializerReplacement 12595669645158559562
+
+MojoGrimoire.Soundness.initialReceiver 12583444350125751324
 ```

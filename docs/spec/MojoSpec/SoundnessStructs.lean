@@ -31,6 +31,7 @@ import MojoSpec.Soundness.InitializerRun
 import MojoSpec.Soundness.InitializerFlow
 import MojoSpec.Soundness.InitializerBody
 import MojoSpec.Soundness.InitializerReplace
+import MojoSpec.Soundness.InitializerReturn
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -106,3 +107,5 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 {includeReadable "." MojoGrimoire.Soundness.InitializerBody "Completing a receiver by field assignments" MojoSpec.Soundness.InitializerBody (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.InitializerReplace "Replacing the receiver on return" MojoSpec.Soundness.InitializerReplace (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.InitializerReturn "The lifetime of a replaced receiver" MojoSpec.Soundness.InitializerReturn (level := 1)}

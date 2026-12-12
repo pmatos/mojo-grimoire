@@ -21,6 +21,8 @@ import MojoSpec.Check.InitializerEntry
 import MojoSpec.Check.InitializerParam
 import MojoSpec.Check.InitializerAssign
 import MojoSpec.Check.InitializerControl
+import MojoSpec.Check.InitializerLifetime
+import MojoSpec.Check.InitializerReturn
 import MojoSpec.Check.KeepVars
 import MojoSpec.Check.KeepProbes
 import MojoSpec.Check.KeepPlain
@@ -91,6 +93,10 @@ The soundness of each fragment rests on these cases.
 {includeReadable "." MojoGrimoire.Check.InitializerAssign "Assignment to a receiver field" MojoSpec.Check.InitializerAssign (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.InitializerControl "Control flow during initialization" MojoSpec.Check.InitializerControl (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.InitializerLifetime "Ending the receiver’s lifetime during initialization" MojoSpec.Check.InitializerLifetime (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.InitializerReturn "Returning a replacement receiver" MojoSpec.Check.InitializerReturn (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.KeepVars "Steps that keep the variables" MojoSpec.Check.KeepVars (level := 1)}
 

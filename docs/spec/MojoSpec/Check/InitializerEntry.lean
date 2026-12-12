@@ -17,7 +17,7 @@ A complete declaration order includes the initializer among the members of its s
 :::
 
 :::readable MojoGrimoire.Check.checkInit_block MojoGrimoire.Check.initializerExitActive
-Validation covers the initializer's signature and then its block, starting with the parameters in scope. An initializer has no separate result to return. If control can reach the end of the block and there is no `break` or `continue` outside a loop, the bindings must satisfy the exit rules there.
+Validation covers the initializer’s signature and then its block, starting with the parameters in scope. The result type is `None` with no reference origin. If control can reach the end of the block and there is no `break` or `continue` outside a loop, the bindings must satisfy the exit rules there.
 :::
 
 :::readable MojoGrimoire.Check.bodyStates_initializer MojoGrimoire.Check.paramState_notAlias MojoGrimoire.Check.checkBlock_step MojoGrimoire.Check.checkBlock_assignment MojoGrimoire.Check.exitOutside_assignment
@@ -29,7 +29,7 @@ MojoGrimoire.Check.schedule_initializer 5493352215749070899
 
 MojoGrimoire.Check.initializer_action 14603974140435815069
 
-MojoGrimoire.Check.checkInit_block 1303200622015308881
+MojoGrimoire.Check.checkInit_block 16676543933415686225
 
 MojoGrimoire.Check.initializerExitActive 16159987214784765179
 
