@@ -36,11 +36,11 @@ type to the parameter and requires permission to change it for `mut`.
 reachable path in the flow phase.
 
 `checkListArguments` uses `ScalarCheck.checkedArguments` for any number
-of such arguments. `checkArgs_of_call` recovers the argument check
-from a successful call with a resolved signature, including a declared
-`len`. `checkedListCall` also applies the call's exclusivity result to
-the whole-list borrows. Argument checks alone give no guarantee that a
-variable passed twice is passed only for reading.
+of such arguments. For a successful call with a resolved signature,
+including a declared `len`, `checkExprAs_listArguments` recovers both
+the argument check and exclusivity. `checkedListCall` applies that
+exclusivity result to the whole-list borrows. Argument checks alone
+give no guarantee that a variable passed twice is passed only for reading.
 
 ## Preparing and binding a list variable
 

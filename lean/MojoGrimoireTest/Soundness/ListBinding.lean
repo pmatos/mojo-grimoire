@@ -91,7 +91,7 @@ private def rejection (body caller : String) : Option CheckError := do
 -- Reachable flow requires initialization. The same check in the type
 -- phase gives no such guarantee.
 private def blank : MojoGrimoire.Check.State :=
-  { vars := [⟨"ys", .list .int, .owned, [[]], [], [], [], []⟩], live := true,
+  { vars := [SlotPreservation.vacant "ys" (.list .int) []], live := true,
     stale := [], changes := [], resolved := [] }
 
 private def passing := checkArg (⟨[], [], []⟩ : Program) .call "f"

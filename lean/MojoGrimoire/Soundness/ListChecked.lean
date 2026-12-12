@@ -102,39 +102,6 @@ theorem checkListArguments {prog : Program} {s : Check.State} {L R : List Name} 
     exact checkListArgument mode locals plain passing elem fit f load
   · exact fun _ ⟨len, typed, locs, _, change⟩ => ⟨len, typed, locs, MutChangeable.of_args change⟩
 
-open Check.CallInput Check.TypeCleanup Check.RootCleanup in
-/-- A resolved call, including one to a declared `len`, successfully
-checks its arguments against its signature from the original state. -/
-theorem checkArgs_of_call {prog : Program} {s out : Check.State} {f : Name} {sig : Signature}
-    {args : List Expr} {asRef late arg : Bool} {target : Option Place} {t : Ty}
-    (callee : callSig prog f = .ok sig)
-    (ok : (checkExprAs prog asRef (.call f args) late target arg).run s = .ok (t, out)) :
-    ∃ fit ks mid, (checkArgs prog fit f .call sig.params args sig.params.length args.length).run s =
-      .ok (ks, mid) := by
-  have after {act : CheckM Unit} {next : Unit → CheckM Ty}
-      (run : (act >>= next).run s = .ok (t, out)) (reads : Check.CallInput.ReadOnly act) :
-      (next ()).run s = .ok (t, out) := by
-    obtain ⟨_, mid, first, rest⟩ := bind_success run
-    have same : mid = s := reads s mid () first
-    exact same ▸ rest
-  rw [checkExprAs_call] at ok
-  dsimp only at ok
-  split at ok
-  all_goals replace ok := after ok (resolve_callee_state _ _ _)
-  case' h_1 => replace ok := after ok (type_first_state _ _ _ _)
-  all_goals
-    replace ok := after ok (Untouched.requireInPlace_readonly _ _)
-    replace ok := after ok (reject_called_state _ _ _)
-    rw [callee] at ok
-    obtain ⟨locs, mid, located, ok⟩ := bind_success ok
-    have same : mid = s := Untouched.locationArgs_readonly prog sig.params _ s mid locs located
-    subst mid
-    obtain ⟨_, _, atGet, ok⟩ := bind_success ok
-    change Except.ok (ε := CheckError) (s, s) = _ at atGet
-    cases atGet
-    obtain ⟨_, _, ordered, _⟩ := bind_success ok
-    exact ⟨_, _, _, order_ok _ _ _ _ _ _ _ ordered⟩
-
 /-- In a resolved call on list variables, mutable arguments may change
 and repeated arguments are both reads. Only the call supplies exclusivity. -/
 theorem checkedListCall {prog : Program} {s out : Check.State} {f : Name} {sig : Signature}
@@ -149,10 +116,10 @@ theorem checkedListCall {prog : Program} {s out : Check.State} {f : Name} {sig :
     (∀ a p, (a, p) ∈ args.zip sig.params → CheckedListArg s a p) ∧
     MutChangeable s.vars args sig.params ∧
     (args.zip sig.params).Pairwise fun a b => a.1 = b.1 → a.2.conv = .read ∧ b.2.conv = .read := by
-  obtain ⟨fit, ks, mid, run⟩ := checkArgs_of_call callee ok
+  obtain ⟨⟨fit, ks, mid, run⟩, exclusive⟩ := checkExprAs_listArguments callee ok
   obtain ⟨-, len, typed, -, change⟩ := checkListArguments mode locals direct borrow fit f .call
     _ _ s.changes ks mid run
-  refine ⟨len, typed, change, (checkExprAs_listArgumentsApart callee ok).imp_of_mem ?_⟩
+  refine ⟨len, typed, change, exclusive.imp_of_mem ?_⟩
   intro a b ha hb apart eq
   obtain ⟨x, left, one⟩ := (typed _ _ ha).borrow
   obtain ⟨y, right, two⟩ := (typed _ _ hb).borrow
