@@ -4,10 +4,9 @@ import MojoGrimoire.Check.ElementRead
 import MojoGrimoire.Check.ArgOrderFacts
 
 /-!
-Checks that leave every variable record as it was. A check may record
-changes, invalidate references, switch its phase for a while or record
-instantiation events, but on success its variables are those it started
-with. A check that can only fail, such as the diagnostic a misfit
+Checks that preserve reachability and every variable record. A check may
+record changes, invalidate references, switch its phase for a while or
+record instantiation events. A check that can only fail, such as the diagnostic a misfit
 reports after typing its operands, leaves them too. Probes that read the
 state to decide a type, a location or an order leave the whole state.
 The expression and statement facts of `MojoGrimoire.Check.KeepExpr` and
@@ -22,8 +21,14 @@ namespace MojoGrimoire.Check.Untouched
 
 open MojoGrimoire.Core ElaborationFrame CallInput TypeCleanup
 
-/-- Each successful run leaves the variable records as they were. -/
-abbrev SameVars {α : Type} (act : CheckM α) := Preserves State.vars act
+/-- Each successful run preserves the variable records and reachability. -/
+abbrev SameVars {α : Type} (act : CheckM α) := Preserves (fun s => (s.vars, s.live)) act
+
+theorem SameVars.vars {α : Type} {act : CheckM α} (kept : SameVars act) : Preserves State.vars act :=
+  fun s out a ok => congrArg Prod.fst (kept s out a ok)
+
+theorem SameVars.live {α : Type} {act : CheckM α} (kept : SameVars act) : Preserves State.live act :=
+  fun s out a ok => congrArg Prod.snd (kept s out a ok)
 
 /-- A check named once, as a join point that a check is written with, and
 run in several places keeps the variables everywhere it runs once it

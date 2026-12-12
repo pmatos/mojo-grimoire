@@ -180,6 +180,8 @@ theorem checkSimple_ret_steady (prog : Program) (sig : FunDecl) {x : Name} {valu
     (self : (sig.result == .noneType && sig.params.head?.any (·.conv == .out)) = true →
       value.isSome = true → "self" ≠ x) :
     Steady x (checkSimple prog sig (.ret value)) := by
+  have leave : Steady x (modify fun s : State => {s with live := false}) :=
+    Preserves.modify fun _ => rfl
   cases value with
   | none => simp only [checkSimple]; keep_steps
   | some e =>

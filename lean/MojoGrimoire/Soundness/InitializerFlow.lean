@@ -65,7 +65,7 @@ theorem ValidInitializer.branch (ok : checkProgram prog = .ok ())
     (condition : InitializerSource prog name ps fresh c .bool)
     (left : ValidInitializer prog fd name ps fresh yes) (right : ValidInitializer prog fd name ps fresh no)
     (later : ValidInitializer prog fd name ps false tail)
-    (reachable : (fallsBlock yes || fallsBlock no) = false → tail = []) :
+    (unreachable : StaysDead prog fd tail) :
     ValidInitializer prog fd name ps fresh (.ifElse c yes no :: tail) := by
   intro s last v frame linked block
   obtain ⟨mid, step, rest⟩ := checkBlock_step block
@@ -111,14 +111,11 @@ theorem ValidInitializer.branch (ok : checkProgram prog = .ok ())
   simp only [fallsBlock, falls, ← fallYes, ← fallNo, initBody]
   cases active : (a.live || b.live) with
   | false =>
-    have empty := reachable (by rw [← fallYes, ← fallNo, active])
-    subst tail
-    rw [checkBlock_nil] at rest
-    cases rest
     obtain ⟨ha, hb⟩ := Bool.or_eq_false_iff.mp active
-    rw [joinStates_deadLeft ha]
+    rw [joinStates_deadLeft ha] at rest
+    have dead := unreachable (by exact hb) rest
     rw [active] at leftRun rightRun
-    exact ⟨hb, z, fun h => (by cases hb.symm.trans h), joinLinked, within,
+    exact ⟨dead, z, fun h => (by cases dead.symm.trans h), joinLinked, within,
       InitializerRuns.cons (active := false) (w := z)
         (fun h => by cases h) (execInitializerIf cond leftRun rightRun)⟩
   | true =>

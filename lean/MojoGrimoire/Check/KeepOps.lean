@@ -90,12 +90,13 @@ theorem checkLogicTemps_vars (prog : Program) (op : BinOp) (lhs rhs : Expr) (che
   obtain ⟨_, mid, ended, run⟩ := bind_success run
   cases ended
   obtain ⟨t, mid, checked, run⟩ := bind_success run
-  have keep : mid.vars = s.vars := right _ _ _ checked
+  have keep : mid.vars = s.vars := right.vars _ _ _ checked
   obtain ⟨after, mid', got, run⟩ := bind_success run
   cases got
   obtain ⟨_, last, set, run⟩ := bind_success run
   cases set
   cases run
+  refine Prod.ext ?_ (right.live _ _ _ checked)
   show List.zipWith _ mid.vars _ = s.vars
   rw [keep]
   cases lhs

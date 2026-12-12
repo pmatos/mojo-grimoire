@@ -13,7 +13,11 @@ open MojoSpecSite
 An initializer may write fields and mutable scalar parameters inside branches and loops. Which fields can be read depends on which assignments precede the read on every path.
 
 :::readable MojoGrimoire.Soundness.InitializerWrites MojoGrimoire.Soundness.InitializerWrites.quiet
-Each assignment targets a declared receiver field or a mutable scalar parameter. Both arms of an `if` inherit any guarantee that the receiver is empty. After a branch or inside a loop, this rule makes no such assumption. The block may end with a bare `return` or return an explicit copy of `self` or of a borrowed parameter of the same struct type. When all ordinary parameters are scalars with non-temporary names and functions belong to the shared fragment, it may also return a recursive construction using scalar expressions, including reads of initialized fields. A conditional with two returning arms must also end its block. These blocks contain no `break` or `continue`.
+Each assignment targets a declared receiver field or a mutable scalar parameter. Both arms of an `if` inherit any guarantee that the receiver is empty. After a branch or inside a loop, this rule makes no such assumption. The block may contain a bare `return` or return an explicit copy of `self` or of a borrowed parameter of the same struct type. When all ordinary parameters are scalars with non-temporary names and functions belong to the shared fragment, it may also return a recursive construction using scalar expressions, including reads of initialized fields. The same forms of statements may follow a return or a conditional with two returning arms. These blocks contain no `break` or `continue`.
+:::
+
+:::readable MojoGrimoire.Soundness.InitializerWrites.staysDead
+Once a path becomes unreachable, validation of the remaining statements cannot make it reachable again. These statements still need valid names and types. They impose no further obligation to complete the receiver.
 :::
 
 :::readable MojoGrimoire.Soundness.ReceiverFrame.complete
@@ -33,7 +37,7 @@ Consider a construction used as a value, with no inserted drops at the call. Ass
 :::
 
 ```pins
-MojoGrimoire.Soundness.InitializerWrites 11139236268828480126
+MojoGrimoire.Soundness.InitializerWrites 4049134102444252269
 
 MojoGrimoire.Soundness.InitializerWrites.quiet 2105158023286600675
 
@@ -48,4 +52,6 @@ MojoGrimoire.Soundness.safeSourceInitializerWrites 1776427243454802369
 MojoGrimoire.Soundness.InitializerWrites.valid 7242718183136730451
 
 MojoGrimoire.Soundness.ReceiverFrame.complete 9743773727781426770
+
+MojoGrimoire.Soundness.InitializerWrites.staysDead 14003192608453867743
 ```

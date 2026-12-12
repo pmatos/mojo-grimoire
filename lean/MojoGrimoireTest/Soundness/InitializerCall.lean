@@ -120,6 +120,18 @@ private def early (fill : String) := exercise (
   "                return\n" ++
   "        self.last = 9\n") == some (.inr (.finished ["1 1", "12 2", "22 2", "49 4", "-10 0"]))
 
+-- Both returns skip the final write. An unreachable write is still typed.
+private def afterReturn (value : String) := outcome (pairProgram (
+  "bump(x)\n        self.last = x\n" ++
+  "        if x == 4:\n            return\n            x = " ++ value ++ "\n" ++
+  "        else:\n            self.last = bump(x)\n            return\n" ++
+  "        x = x + 1\n") (
+  "    var x: Int = 3\n    var y: Int = show(Pair(x))\n    print(y, x)\n" ++
+  "    y = show(Pair(x))\n    print(y, x)\n"))
+
+#guard afterReturn "bump(x)" == some (.inr (.finished ["44 4", "56 6"]))
+#guard afterReturn "True" == some (.inl (.typeMismatch .int .bool))
+
 private def readAfter (body : String) := outcome (box (body ++ "        self.n = self.m\n"))
 
 private def oneArm := "        if n == 4:\n            self.m = self.n + 1\n"
@@ -210,17 +222,21 @@ private def joined (extra : String) : String :=
 #guard outcome (joined "                self.m = self.n + 1\n") == some (.inr (.finished ["133 166 100"]))
 #guard outcome (joined "") == some (.inl (.partiallyDestroyed "self"))
 
-private def replacements (middle : String) : String :=
+private def replacements (middle : String) (unreachable := false) : String :=
   "struct Box(Movable):\n" ++
   "    var n: Int\n" ++
   "    var m: Int\n\n" ++
   "    def __init__(out self, n: Int):\n" ++
   "        if n == 1:\n" ++
   "            return Box(n + 1)\n" ++
+  (if unreachable then "            self.n = 97\n" else "") ++
   "        self.n = n\n" ++ middle ++
   "        self.m = self.n + 1\n" ++
   "        if n == 4:\n" ++
-  "            return Box(self.m)\n" ++
+  (if unreachable then
+    "            if n == 4:\n                return Box(self.m)\n" ++
+    "            else:\n                return\n            self.n = 99\n"
+  else "            return Box(self.m)\n") ++
   "        if n == 6:\n" ++
   "            return Box(n + 1)\n\n" ++
   "def readBox(p: Box) -> Int:\n" ++
@@ -228,6 +244,7 @@ private def replacements (middle : String) : String :=
   "def main():\n" ++
   "    print(readBox(Box(1)), readBox(Box(4)), readBox(Box(6)))\n"
 
+#guard outcome (replacements "" true) == some (.inr (.finished ["23 56 78"]))
 #guard outcome (replacements "") == some (.inr (.finished ["23 56 78"]))
 #guard outcome (replacements "        if n == 0:\n            return Box(n + 1)\n") ==
   some (.inl (.partiallyDestroyed "self"))
@@ -351,11 +368,10 @@ example (ok : checkProgram (loops false) = .ok ()) (src : (loops false).IsSource
     rfl
   · exact .loop (.atom (.param (p := repeatLoop) (by simp) rfl))
       (.branch (.atom (.param (p := replaceNow) (by simp) rfl))
-        (.copy (.inr (.head _))) .nil
+        (.copy (.inr (.head _)) .nil) .nil
         (.cons field (.atom (.int 1))
-          (.param (p := replaceNow) (by simp) rfl rfl (.atom (.bool true)) .nil))
-        (by simp [fallsBlock]))
-      (.cons field (.atom (.int 2)) (.copy (.inl rfl)))
+          (.param (p := replaceNow) (by simp) rfl rfl (.atom (.bool true)) .nil)))
+      (.cons field (.atom (.int 2)) (.copy (.inl rfl) .nil))
 
 private def flagInit : FunDecl :=
   ⟨"__init__", [⟨.out, "self", .struct "Flag"⟩], .noneType,
