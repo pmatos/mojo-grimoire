@@ -205,12 +205,14 @@ theorem listArgumentsApart {prog : Program} {s mid checked out : State} {ps : Li
     exact checkExclusive_list ok atO (List.mem_append_left _ (List.mem_append_left _ inL))
       mutable rfl there here shape' shape
 
-/-- A call expression with a signature that validates successfully
-satisfies list exclusivity for the variables in scope at entry. -/
-theorem checkExprAs_listArgumentsApart {prog : Program} {s out : State} {f : Name} {sig : Signature}
+/-- A successful call with a resolved signature checks its arguments
+from the original state and satisfies list exclusivity there. -/
+theorem checkExprAs_listArguments {prog : Program} {s out : State} {f : Name} {sig : Signature}
     {args : List Expr} {asRef late arg : Bool} {target : Option Place} {t : Ty}
     (callee : callSig prog f = .ok sig)
     (ok : (checkExprAs prog asRef (.call f args) late target arg).run s = .ok (t, out)) :
+    (∃ fit ks mid, (checkArgs prog fit f .call sig.params args sig.params.length args.length).run s =
+      .ok (ks, mid)) ∧
     (args.zip sig.params).Pairwise fun a b => ∀ x, ListBorrow s.vars x a → ListBorrow s.vars x b →
       a.2.conv = .read ∧ b.2.conv = .read := by
   have after {act : CheckM Unit} {next : Unit → CheckM Ty}
@@ -228,13 +230,28 @@ theorem checkExprAs_listArgumentsApart {prog : Program} {s out : State} {f : Nam
     replace ok := after ok (Untouched.requireInPlace_readonly _ _)
     replace ok := after ok (reject_called_state _ _ _)
     rw [callee] at ok
-    obtain ⟨_, _, located, ok⟩ := bind_success ok
-    obtain ⟨_, _, _, ok⟩ := bind_success ok
+    obtain ⟨locs, mid, located, ok⟩ := bind_success ok
+    have same : mid = s := Untouched.locationArgs_readonly prog sig.params _ s mid locs located
+    subst mid
+    obtain ⟨_, _, atGet, ok⟩ := bind_success ok
+    change Except.ok (ε := CheckError) (s, s) = _ at atGet
+    cases atGet
     obtain ⟨_, _, ordered, _⟩ := bind_success ok
+    refine ⟨⟨_, _, _, order_ok _ _ _ _ _ _ _ ordered⟩, ?_⟩
     rw [callOrder_eq] at ordered
     obtain ⟨_, _, _, ordered⟩ := bind_success ordered
     obtain ⟨_, _, _, ordered⟩ := bind_success ordered
     obtain ⟨_, _, exclusive, _⟩ := bind_success ordered
     exact listArgumentsApart located exclusive
+
+/-- A call expression with a signature that validates successfully
+satisfies list exclusivity for the variables in scope at entry. -/
+theorem checkExprAs_listArgumentsApart {prog : Program} {s out : State} {f : Name} {sig : Signature}
+    {args : List Expr} {asRef late arg : Bool} {target : Option Place} {t : Ty}
+    (callee : callSig prog f = .ok sig)
+    (ok : (checkExprAs prog asRef (.call f args) late target arg).run s = .ok (t, out)) :
+    (args.zip sig.params).Pairwise fun a b => ∀ x, ListBorrow s.vars x a → ListBorrow s.vars x b →
+      a.2.conv = .read ∧ b.2.conv = .read :=
+  (checkExprAs_listArguments callee ok).2
 
 end MojoGrimoire.Check

@@ -28,8 +28,10 @@ The first argument contributes its locations before those of the remaining argum
 A whole list or an element passed to a `mut` parameter clashes with every other location of that list or of an element of it. Consequently, in a call that satisfies exclusivity, two borrows of the forms above from the same list variable must both be reads. The rule applies in either argument order.
 :::
 
-:::readable MojoGrimoire.Check.checkExprAs_listArgumentsApart
-Every valid call expression with a resolved signature satisfies this condition for the variables in scope on entry to the call.
+:::readable MojoGrimoire.Check.checkExprAs_listArguments MojoGrimoire.Check.checkExprAs_listArgumentsApart
+For every valid call expression with a resolved signature, the arguments
+match the parameters in the state on entry to the call. The exclusivity
+condition holds for the variables in scope in that same state.
 :::
 
 ```pins
@@ -46,6 +48,8 @@ MojoGrimoire.Check.locationArgs_selected 12869523874236432075
 MojoGrimoire.Check.checkExclusive_list 12115461033441743995
 
 MojoGrimoire.Check.listArgumentsApart 14978560605885328983
+
+MojoGrimoire.Check.checkExprAs_listArguments 3632986761677508668
 
 MojoGrimoire.Check.checkExprAs_listArgumentsApart 6784913804530580967
 ```
