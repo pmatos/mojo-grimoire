@@ -65,7 +65,9 @@ condition stays as inference gives it, so a struct that declares no
 :::
 
 :::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.inferBlock
-*Definition: statements.* `var x = e` declares $`x` with the type of $`e`,
+*Definition: statements.* A written type resolves its collection
+names in the scope before the declaration (`collectionType`).
+`var x = e` declares $`x` with the type of $`e`,
 $`\mathsf{None}` for a call that returns nothing,
 and `ref x = e` binds $`x` with the type of $`e`; $`x` may change what
 it points to when $`e`, once inferred, may (`TyEnv.mutableAt`), so also
@@ -107,7 +109,8 @@ an inner variable shadows it. Other returned expressions initialize the
 :::
 
 :::readable MojoGrimoire.Parse.FunDecl.inferStart MojoGrimoire.Parse.inferFun MojoGrimoire.Parse.inferStruct MojoGrimoire.Parse.inferProgram MojoGrimoire.Parse.inferRaw MojoGrimoire.Parse.parse
-*Definition: parsing a program.* Inference starts each function from its
+*Definition: parsing a program.* Inference resolves the collection
+names in a signature (`collectionTypes`) and starts each function from its
 parameters, and each destructor from `self`, with the structs that the
 program's declarations resolve in their order (`resolvedInOrder`). The values a function returns
 are expected to have its result type, a reference's included: a literal
@@ -128,7 +131,7 @@ are found apart, by `parseSubset`.
 :::
 
 ```pins
-MojoGrimoire.Parse.FunDecl.inferStart 7069911409007973381
+MojoGrimoire.Parse.FunDecl.inferStart 9283004221484953664
 
 MojoGrimoire.Parse.eagerValue 1235852850142766857
 
@@ -138,13 +141,13 @@ MojoGrimoire.Parse.inferCond 11844788269487853868
 
 MojoGrimoire.Parse.inferTarget 611163056951022123
 
-MojoGrimoire.Parse.inferStmt 6644144684332940149
+MojoGrimoire.Parse.inferStmt 14057343148919930426
 
 MojoGrimoire.Parse.inferBlock 17541987336303407467
 
-MojoGrimoire.Parse.inferFun 12413837686250692413
+MojoGrimoire.Parse.inferFun 3239991245568032115
 
-MojoGrimoire.Parse.inferStruct 742873788409435395
+MojoGrimoire.Parse.inferStruct 18241566799410221417
 
 MojoGrimoire.Parse.inferProgram 880958361962294933
 

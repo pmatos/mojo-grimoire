@@ -55,7 +55,9 @@ calls that may raise, which are outside the subset; the subset raises no
 errors. A result `ref [a, b] T` is a reference with the origins of the
 parameters named; it names at least one. A method's name may be a
 keyword, `None` or `__is_run_in_comptime_interpreter` (`memberName`), and
-a function's, like a parameter's, may be none of them (`bindingName`). Each function is
+a function's, like a parameter's, may be none of them (`bindingName`).
+The parameters are in scope throughout the body, including a parameter
+that hides `List` or `Array`. Each function is
 recorded with the lines where the statements of its body start, and with
 the struct it belongs to, the line of its `def` and whether it declares
 `raises`, for the check of overloads and of the constructs outside the
@@ -134,11 +136,11 @@ MojoGrimoire.Parse.params 4317713251209468840
 
 MojoGrimoire.Parse.originNames 18061193856003816230
 
-MojoGrimoire.Parse.funDecl 14171939644713609458
+MojoGrimoire.Parse.funDecl 4945672043478415467
 
 MojoGrimoire.Parse.conformances 2962242754317640471
 
-MojoGrimoire.Parse.PState.deinitScope 2944987232245882751
+MojoGrimoire.Parse.PState.deinitScope 11367170424317671716
 
 MojoGrimoire.Parse.memberEnd 9651604206980622779
 
@@ -150,7 +152,7 @@ MojoGrimoire.Parse.emptyBody 14400839984932252793
 
 MojoGrimoire.Parse.laterTopLevel 12358353582117717765
 
-MojoGrimoire.Parse.docstringOnly 13535025314240828011
+MojoGrimoire.Parse.docstringOnly 8685305313695537148
 
 MojoGrimoire.Parse.addStruct 1547940709712580163
 
@@ -158,7 +160,7 @@ MojoGrimoire.Parse.addFun 7896299472636129246
 
 MojoGrimoire.Parse.decls 11266925573067709104
 
-MojoGrimoire.Parse.parseLines 14613167491973982507
+MojoGrimoire.Parse.parseLines 8941046996370252855
 
 MojoGrimoire.Parse.parseRaw 10897762275554237166
 

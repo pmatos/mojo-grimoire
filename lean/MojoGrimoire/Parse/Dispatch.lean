@@ -58,6 +58,7 @@ structure TyEnv where
   vars : List (Name × Ty)
   fixed : List Name := []
   resolved : List Name
+  localRefs : List Name := []
 
 /-- The type of the variable `x`. -/
 def TyEnv.lookup (env : TyEnv) (x : Name) : Option Ty := env.vars.lookup x

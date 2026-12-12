@@ -40,9 +40,36 @@ declaration order, as the compiler does
 temporary's mutability, as the compiler reports it (#367); any other
 temporary passed `mut` is `immutablePlace` (#81).
 
-A variable named `List` or `Array` makes `List[...]` a subscript of the
-variable, which the compiler reports with other errors. The model does
-not mark those names, and keeps its result on `main` until #232 is ruled.
+### A variable named List or Array
+
+On 2026-11-22 the human ruled on #232 that `List[T]` or `Array[T, n]`
+in the scope of a variable or parameter of that name is a subscript of
+that value, including in an annotation and before a call. Excluding
+those variables would lose valid uses of the same names. Their own
+declarations still see the enclosing scope. Inference resolves each
+written collection name when it knows the variable's type
+(`TyEnv.collectionType`), including parameters to the left of a
+signature's type. A literal's inferred type never hides a name.
+
+- With an `Int` receiver, a type as the single index is `typeMismatch`.
+  The pattern for "cannot be converted from type value … to an instance
+  of …" includes the suggestion to instantiate the type, matched whole.
+  The two arguments of `Array[T, n]` are `arityMismatch`.
+- With a list or array receiver, a type as an index is
+  `noMatchingMethod` of `__getitem__` or `__getitem_param__`,
+  respectively. A `Bool` or a struct without a subscript is
+  `notAList`, even before an unknown index. Otherwise an unknown name
+  in the index comes before its misfit.
+- If `List` and `Int` are integer variables, `List[Int]` uses the
+  integer index. Its result in an annotation is a dynamic value,
+  `valueAsType`. Calling that result is `missingMethod` of `__call__`.
+  A local `ref List = x` in an annotation is itself a dynamic value,
+  including as a type parameter, where the pin says "cannot use a
+  dynamic value in type parameter" (#193). A `ref` parameter follows
+  the ordinary parameter rule.
+
+The suite's `shadow_list_*`, `shadow_array_*`, `shadow_nested_subscript`
+and `shadow_collection_values` programs cover these cases.
 
 Rejected: `invalidType`, which maps no compiler message, and treating the
 programs as outside the subset, exit 3, which would hide a real

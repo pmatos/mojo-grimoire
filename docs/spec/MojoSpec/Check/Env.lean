@@ -173,23 +173,28 @@ inference could not find, is no such type.
 :::readable MojoGrimoire.Check.unknownTyName
 *Definition: types that name no declaration.* A type names no declaration
 when a struct name in it names no struct the program declares, itself or
-through its lists and arrays at any depth. A name that a variable hides is
-no such name: the type is then a hidden name, `valueAsType`.
+through its lists and arrays at any depth. A variable that hides a
+name in a type gives its own error first (`hiddenTypeError`).
 :::
 
-:::readable MojoGrimoire.Check.typeNameError
-*Definition: the error of a name in a type.* A name in a type that is no
-type of the program is `valueAsType` of the name when a variable hides it
-there, and `unknownVariable` when it names a struct that the program does
-not declare. Any other type has no such error.
+:::readable MojoGrimoire.Check.hiddenTypeError MojoGrimoire.Check.typeNameError
+*Definition: the error of a name in a type.* A variable used as a type
+is `valueAsType`. Brackets on a variable named `List` or `Array` are
+a subscript. Its error is the error of the type at this position.
+A type as an index of an `Int` is `typeMismatch`, and two arguments
+to its getter are `arityMismatch`. A list or array has no matching
+getter for a type argument. A value with no subscript is `notAList`,
+and one with a setter alone lacks the getter. A subscript yielding
+an `Int` used as a callee lacks `__call__`. A name of a struct the
+program does not declare is `unknownVariable`. Any other type has
+no such error.
 :::
 
 :::readable MojoGrimoire.Check.typeError
 *Definition: the error of a type.* A parameter, a result or a variable
 declared with a type that no value may have is rejected with
-`valueAsType` of the name when a variable hides a name in the type, with
-`unknownVariable` when it names a struct that the program does not
-declare, and with `invalidType` otherwise.
+the error of its name if it has one (`typeNameError`), and with
+`invalidType` otherwise.
 :::
 
 :::readable MojoGrimoire.Check.elemBase
@@ -269,7 +274,7 @@ MojoGrimoire.Check.declarableTy 9281051138973713621
 
 MojoGrimoire.Check.unknownTyName 6327621965806157060
 
-MojoGrimoire.Check.typeNameError 156741063921407353
+MojoGrimoire.Check.typeNameError 9842068396554259462
 
 MojoGrimoire.Check.typeError 3851967465479419414
 
@@ -280,4 +285,6 @@ MojoGrimoire.Check.byValueIn 1915493493123431187
 MojoGrimoire.Check.passedByValue 1577395880473181318
 
 MojoGrimoire.Check.consumedReceiver 3853077175101157854
+
+MojoGrimoire.Check.hiddenTypeError 6453157285409365078
 ```
