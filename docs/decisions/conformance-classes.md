@@ -19,6 +19,15 @@ specification reports for either name. The messages of a missing `main`
 or of one of the wrong shape are recorded in
 [the entry point](conformance-classes-main.md).
 
+## Calls of undeclared names
+
+The pin reports "use of unknown declaration 'nope'" both for a read of
+`nope` and for a call `nope()`. The model reports `unknownVariable` for
+both (#126), with or without a declared type for the result. The suite
+uses the same pattern for each. The built-in `len` and `print` have their
+own rules when the program declares neither a function nor a struct of
+that name and no variable hides it.
+
 ## Unknown fields and methods
 
 The compiler gives one error, "'T' value has no attribute 'a'", for a field
