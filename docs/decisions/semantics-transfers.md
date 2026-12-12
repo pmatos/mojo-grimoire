@@ -2,8 +2,9 @@
 
 This page continues [semantics.md](semantics.md#the-static-checker) with
 how the checker reads a transfer `p^` that does not move: `p^` of a value
-with no ownership to give up, `p^` followed by a field or a method, and a
-bare `p^` on an operand that a comparison borrows. It was split from
+with no ownership to give up, `p^` followed by a field or a method, a bare
+`p^` on an operand that a comparison borrows, and a returned `p^` in a
+function that returns a reference. It was split from
 `semantics.md` to keep that page within the file-size budget.
 
 - `p^` of type `Int`, `Bool` or `None` (#131) is the place `p`: the
@@ -62,3 +63,15 @@ bare `p^` on an operand that a comparison borrows. It was split from
   bare `p^` passed to `print` or `len`, or as a struct's `__bool__`
   operand of `and`, `or` and `not`, still moves; the rest of #84 covers
   those. A tested `Int` or list is borrowed (#187).
+- `return p^` in a function that returns a reference, also inside an `if`
+  or a loop, is the place `transferred p` too (#1025): the compiler borrows
+  `p`, so the reference names it, its origin is checked as for `return p`,
+  and a `mut` argument is not moved. Inference rewrites it, after it has
+  made the `^` of an `Int` or a `Bool` the place itself, so the checker,
+  elaboration and the interpreter need no case of their own. A `.transfer`
+  case in each was rejected: liveness reads `.transfer` as a move. It
+  differs from `return p` in two ways, both the compiler's. `p` must be
+  whole (`uninitializedUse`) and a value that `p^` could transfer
+  (`transferFromBorrowed`, `transferFromElement`), and a borrowed or element
+  transfer is reported before the type, the origin and initialization, in
+  that order. And a `var` parameter lives until the `return`.

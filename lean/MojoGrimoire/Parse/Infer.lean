@@ -29,7 +29,9 @@ too; it puts no `_` in scope (#401). The condition of an
 `if` or a loop that is an `Int` or a list is tested by its `__bool__`
 (`inferCond`, #187). Each declaration of a set of overloads that the
 model supports stands under a name of its own before inference starts
-(`renameOverloads`, #417).
+(`renameOverloads`, #417). A function that returns a reference borrows a
+returned `p^`, which is the place `p^` too: the reference names `p`, which
+is checked as for `return p`, and is not moved (`borrowReturned`, #1025).
 -/
 
 namespace MojoGrimoire.Parse
@@ -172,6 +174,22 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
     s' :: inferBlock prog result out env' rest
 end
 
+mutual
+/-- The statement `s` of a function that returns a reference, but with each
+`p^` it returns, also inside `s`, as the place `p^`, which the compiler
+borrows (`borrowedTransfer`, #1025). -/
+def borrowReturned : Stmt → Stmt
+  | .ret value => .ret (value.map borrowedTransfer)
+  | .ifElse c a b => .ifElse c (borrowReturnedIn a) (borrowReturnedIn b)
+  | .whileLoop c body => .whileLoop c (borrowReturnedIn body)
+  | s => s
+
+/-- The statements of a block, each as `borrowReturned` gives it. -/
+def borrowReturnedIn : List Stmt → List Stmt
+  | [] => []
+  | s :: rest => borrowReturned s :: borrowReturnedIn rest
+end
+
 /-- What inference starts the body of the function `fd` from: the type it
 expects of a returned value, the `out` parameter that is the result, if
 any, and the types of the parameters, of which those taken `read` or
@@ -185,10 +203,14 @@ def FunDecl.inferStart (resolved : List Name) (fd : FunDecl) : Ty × Option Name
   (result, fd.resultOut.map (·.name),
     ⟨fd.params.map fun p => (p.name, p.ty), fixed.map (·.name), resolved⟩)
 
-/-- Infers inside a function, from its parameters (`FunDecl.inferStart`). -/
+/-- Infers inside a function, from its parameters (`FunDecl.inferStart`).
+A function that returns a reference borrows the `p^` it returns
+(`borrowReturned`), found once inference has made the `^` of a value
+passed by register the place itself. -/
 def inferFun (prog : Program) (resolved : List Name) (fd : FunDecl) : FunDecl :=
   let (result, out, env) := FunDecl.inferStart resolved fd
-  { fd with body := inferBlock prog result out env fd.body }
+  let body := inferBlock prog result out env fd.body
+  { fd with body := if fd.origin.isSome then borrowReturnedIn body else body }
 
 /-- Infers inside a struct's initializer, destructor and methods. -/
 def inferStruct (prog : Program) (resolved : List Name) (sd : StructDecl) : StructDecl :=

@@ -37,7 +37,8 @@ checks as a transfer but does not move, and `_ = print(…)` is read as
 `print(…)` on a line of its own: the `print` statement, whose value is
 `None`, or a call, whose value is discarded. The condition of an
 `if` or a loop that is an `Int` or a list is tested by its `__bool__`
-(`inferCond`).
+(`inferCond`). A function that returns a reference borrows a returned
+$`p\,\hat{}`: it is the place $`p\,\hat{}` (`borrowReturned`).
 
 :::readable MojoGrimoire.Parse.eagerValue
 *Definition: the value of a setter.* The value $`v` of $`q[i] = v` is
@@ -106,6 +107,16 @@ an inner variable shadows it. Other returned expressions initialize the
 `out` parameter before the function exits.
 :::
 
+:::readable MojoGrimoire.Parse.borrowReturned MojoGrimoire.Parse.borrowReturnedIn
+*Definition: a returned transfer.* In a function that returns a reference,
+each returned $`p\,\hat{}`, also inside an `if` or a loop, is the place
+$`p\,\hat{}`: Mojo borrows $`p` there and does not move it. The reference
+names $`p`, and its origin is checked as for `return p`. Unlike `return p`,
+the value $`p` must be whole, and $`p` may be neither a borrowed parameter
+nor an element or a place reached through a `ref` binding. A `var`
+parameter returned this way lives until the `return`.
+:::
+
 :::readable MojoGrimoire.Parse.FunDecl.inferStart MojoGrimoire.Parse.inferFun MojoGrimoire.Parse.inferStruct MojoGrimoire.Parse.inferProgram MojoGrimoire.Parse.inferRaw MojoGrimoire.Parse.parse
 *Definition: parsing a program.* Inference starts each function from its
 parameters, and each destructor from `self`, with the structs that the
@@ -142,7 +153,11 @@ MojoGrimoire.Parse.inferStmt 6644144684332940149
 
 MojoGrimoire.Parse.inferBlock 17541987336303407467
 
-MojoGrimoire.Parse.inferFun 12413837686250692413
+MojoGrimoire.Parse.borrowReturned 12098330295528288373
+
+MojoGrimoire.Parse.borrowReturnedIn 5092643093023748585
+
+MojoGrimoire.Parse.inferFun 948778053475616610
 
 MojoGrimoire.Parse.inferStruct 742873788409435395
 
