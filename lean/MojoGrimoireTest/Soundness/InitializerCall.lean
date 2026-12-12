@@ -1,6 +1,6 @@
 import MojoGrimoire.Check.Elaboration
 import MojoGrimoire.Parse.Infer
-import MojoGrimoire.Soundness.InitializerBody
+import MojoGrimoire.Soundness.InitializerReplace
 
 /-!
 The two reads of an initializer's result. Exercise a bare return inside
@@ -187,6 +187,96 @@ private def nested (first : String) : String :=
 #guard outcome (nested "self.payload.a = x") == some (.inl (.uninitializedAtExit "self"))
 #guard outcome (nested "self.payload.a = self.payload.b") ==
   some (.inl (.uninitializedUse (.field (.field (.var "self") "payload") "b")))
+
+private def replacements (middle : String) : String :=
+  "struct Box(Movable):\n" ++
+  "    var n: Int\n" ++
+  "    var m: Int\n\n" ++
+  "    def __init__(out self, n: Int):\n" ++
+  "        if n == 1:\n" ++
+  "            return Box(n + 1)\n" ++
+  "        self.n = n\n" ++ middle ++
+  "        self.m = self.n + 1\n" ++
+  "        if n == 4:\n" ++
+  "            return Box(self.m)\n" ++
+  "        if n == 6:\n" ++
+  "            return Box(n + 1)\n\n" ++
+  "def readBox(p: Box) -> Int:\n" ++
+  "    return p.n * 10 + p.m\n\n" ++
+  "def main():\n" ++
+  "    print(readBox(Box(1)), readBox(Box(4)), readBox(Box(6)))\n"
+
+#guard outcome (replacements "") == some (.inr (.finished ["23 56 78"]))
+#guard outcome (replacements "        if n == 0:\n            return Box(n + 1)\n") ==
+  some (.inl (.partiallyDestroyed "self"))
+
+/-- A copy reads the old receiver. Discharge the expression premise
+and prove that the lowered return never reaches the suffix. -/
+example {prog : Program} {name : Name} {loc fuel : Nat} {m : Machine} {val : Value}
+    (noDeinit : NoDeinit prog) (slot : m.store[loc]? = some val)
+    (whole : WholeValue prog (.struct name) val) (suffix : List Stmt) :
+    Executes (execBlock prog fuel false (receiverEnv name loc [])
+      (initBody [] (.ret (some (.copy (.var "self"))) :: suffix))) m
+      (fun _ _ => False) (fun _ => InitializerExit prog name [] loc m.store) := by
+  refine execInitializerReturn (ps := []) (by simp) noDeinit (by simp)
+    (ParamCells.nil _ _) (by simp) slot (.inr whole) ?_
+  intro state same n _
+  simp [aliasesSelf, exprReads, placeReads] at same
+  have read : ReadOnly (evalExpr prog n (receiverEnv name loc []) (.copy (.var "self"))) state val := by
+    cases n with
+    | zero => exact ReadOnly.out _ _
+    | succ k =>
+      have lookup : (receiverEnv name loc []).lookup "self" =
+          some ⟨⟨loc, []⟩, false, .struct name, false⟩ := rfl
+      exact ReadOnly.nested 1 ((readVariableRef lookup prog k state).bind
+        (readReceiver (by rw [same]; exact slot) whole))
+  exact Gives.exec ⟨_, whole, read⟩
+
+private def copyInit : FunDecl :=
+  ⟨"__init__", [⟨.out, "self", .struct "Box"⟩, ⟨.read, "other", .struct "Box"⟩], .noneType,
+    [.ret (some (.copy (.var "other")))], none⟩
+
+private def copyBox : StructDecl :=
+  ⟨"Box", [("n", .int)], .explicit, false, some copyInit, none, [], [], false, ["Copyable"]⟩
+
+private def copies : Program :=
+  ⟨[copyBox], [⟨"main", [], .noneType, [], none⟩], []⟩
+
+#guard (checkProgram copies).toOption.isSome && (SourceProgram.ofCore? copies).isSome
+
+/-- A direct return of a copy uses the borrowed parameter after the
+conditional drop, even when it names a field of an enclosing struct. -/
+example (ok : checkProgram copies = .ok ()) (fuel : Nat) :
+    SafeInitializerBody copies copyBox copyInit fuel := by
+  refine safeInitializerReplacement (params := [⟨.read, "other", .struct "Box"⟩])
+    (e := .copy (.var "other")) (tail := []) ok rfl rfl rfl rfl ?_ ?_ ?_
+  · simp only [List.mem_singleton]
+    rintro _ rfl
+    exact .inr rfl
+  · intro sd mem
+    simp [copies] at mem
+    subst sd
+    rfl
+  intro state env loc val input n _
+  obtain ⟨b, hb⟩ := exists_zip_of_mem_left input.cells.length.symm (List.mem_singleton_self _)
+  obtain ⟨named, r, w, bound, part, whole, _⟩ := input.cells.cells _ _ hb
+  have unique : ((receiverEnv copyBox.name loc env).map Prod.fst).Nodup := by
+    simp [receiverEnv, input.cells.names]
+  have lookup := lookup_of_mem unique (List.mem_cons_of_mem _ (List.of_mem_zip hb).2)
+  rw [named, bound] at lookup
+  have read : ReadOnly (evalExpr copies n (receiverEnv copyBox.name loc env)
+      (.copy (.var "other"))) state w := by
+    cases n with
+    | zero => exact ReadOnly.out _ _
+    | succ k =>
+      apply ReadOnly.nested 1
+      apply (readVariableRef lookup copies k state).bind
+      obtain ⟨_, slot, inner⟩ := Option.bind_eq_some_iff.mp part
+      unfold readRef readValue
+      apply (inspectPart slot inner).bind
+      simp only [whole.initialized, Bool.not_true, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+      exact ReadOnly.pure _ _
+  exact Gives.exec ⟨_, whole, read⟩
 
 private def flagInit : FunDecl :=
   ⟨"__init__", [⟨.out, "self", .struct "Flag"⟩], .noneType,
