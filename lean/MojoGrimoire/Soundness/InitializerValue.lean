@@ -1,7 +1,7 @@
 import MojoGrimoire.Check.InitializerCases
 import MojoGrimoire.Soundness.DestroyPart
 import MojoGrimoire.Soundness.ScalarBind
-import MojoGrimoire.Soundness.StructValue
+import MojoGrimoire.Soundness.ReceiverShape
 
 /-!
 The receiver of an initializer while it is built. A partly initialized
@@ -16,33 +16,13 @@ the store (`bindOutReceiver`), and writing a whole value at a declared
 field path keeps the shape and spares every other part
 (`InitializerValue.writeField_of_check`).
 
-These lemmas are groundwork: the body of an initializer, step 2b of #34
-(`34-2b-body`), uses them in the shared proof, and `ReceiverPath.lean`
-relates the receiver to its uninitialized parts.
+`ReceiverShape` defines the common layout. `ReceiverPath` relates the
+layout after a write to the paths that remain uninitialized.
 -/
 
 namespace MojoGrimoire.Soundness
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
-
-mutual
-/-- The runtime value under construction has the declared type and shape
-wherever it is initialized. Its nonempty struct nodes have materialized
-field storage even when some or all of those fields are blank. -/
-inductive InitializerValue (prog : Program) : Ty → Value → Prop where
-  | uninit {t} (leaf : ∀ s, t ≠ .struct s) : InitializerValue prog t .uninit
-  | emptyStruct {s sd} (found : findStruct prog s = some sd) (empty : sd.fields = []) :
-      InitializerValue prog (.struct s) .uninit
-  | scalar {t v} (h : ScalarValue t v) : InitializerValue prog t v
-  | struct {s sd fs} (found : findStruct prog s = some sd) (fields : InitializerFields prog sd.fields fs) :
-      InitializerValue prog (.struct s) (.struct s fs)
-
-/-- The fields under construction follow the declared field list. -/
-inductive InitializerFields (prog : Program) : List (Name × Ty) → List (Name × Value) → Prop where
-  | nil : InitializerFields prog [] []
-  | cons {x t v ds fs} (head : InitializerValue prog t v) (tail : InitializerFields prog ds fs) :
-      InitializerFields prog ((x, t) :: ds) ((x, v) :: fs)
-end
 
 mutual
 /-- A whole value can fill an initializer slot at the same type. -/

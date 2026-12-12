@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-An expression on a line of its own that is no place is evaluated and its result is discarded. A place there is only located. A call statement can call a function with scalar arguments and constructions, the standard library's `len` of an `Int` or of a list variable, or its `print` of values it writes. A call of a function evaluates its arguments, runs the function body at a smaller fuel, and discards what it gives back; `len` evaluates its argument and gives nothing back as a statement; `print` writes its arguments and gives `None`.
+An expression on a line of its own that is no place is evaluated and its result is discarded. A place there is only located. A call statement can call a function with scalar arguments and either fieldwise or explicit constructions, the standard library's `len` of an `Int` or of a list variable, or its `print` of values it writes. A call of a function evaluates its arguments, runs the function body at a smaller fuel, and discards what it gives back; `len` evaluates its argument and gives nothing back as a statement; `print` writes its arguments and gives `None`.
 
 :::readable MojoGrimoire.Soundness.execExprStmt
 An expression statement that is neither a place nor $`p\,\hat{}` keeps the scope. A discarded scalar result needs no destruction that changes a cell, so whatever holds of the store after evaluating the expression at a smaller fuel still holds after the statement.

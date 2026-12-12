@@ -172,7 +172,7 @@ private def mutableBorrow : String :=
 private def shared (text : String) : Bool :=
   (sourceProgram text).any fun p => decide (OpFunctions p.core)
 
-private def forwarded (text : String) : Bool :=
+private def covered (text : String) : Bool :=
   (sourceProgram text).any fun p =>
     decide (OpFunctions p.core) && (checkSource p).toOption.any fun ir => ir.core == p.core
 
@@ -188,6 +188,97 @@ private def userInitializer : String :=
   "\n" ++
   "def main():\n" ++
   "    print(inspect(Box(8)))\n"
+
+-- Mutation before a recursive replacement is visible to the next
+-- initializer and to the caller of the outermost construction.
+private def recursiveMutable : String :=
+  "struct Pair(Movable):\n" ++
+  "    var first: Int\n" ++
+  "    var last: Int\n" ++
+  "\n" ++
+  "    def __init__(out self, mut x: Int, n: Int):\n" ++
+  "        self.first = n\n" ++
+  "        self.last = x\n" ++
+  "        x = x + 1\n" ++
+  "        if n < 4:\n" ++
+  "            return Pair(x, self.first + 1)\n" ++
+  "\n" ++
+  "def show(p: Pair) -> Int:\n" ++
+  "    return p.first * 10 + p.last\n" ++
+  "\n" ++
+  "def main():\n" ++
+  "    var x: Int = 1\n" ++
+  "    var y: Int = show(Pair(x, 2))\n" ++
+  "    print(y, x)\n"
+
+-- Ordinary calls and construction can invoke each other at smaller fuel.
+private def mutualCalls : String :=
+  "struct Counter(Movable):\n" ++
+  "    var value: Int\n" ++
+  "\n" ++
+  "    def __init__(out self, n: Int):\n" ++
+  "        if n == 0:\n" ++
+  "            self.value = 1\n" ++
+  "        else:\n" ++
+  "            self.value = via(n - 1) + 1\n" ++
+  "\n" ++
+  "def readCounter(c: Counter) -> Int:\n" ++
+  "    return c.value\n" ++
+  "\n" ++
+  "def via(n: Int) -> Int:\n" ++
+  "    return readCounter(Counter(n))\n" ++
+  "\n" ++
+  "def main():\n" ++
+  "    print(via(3))\n"
+
+-- Forward the very same borrowed field on either side of a mutable
+-- argument. The initializer writes the old integer into its receiver.
+private def borrowedInitializer : String :=
+  "@fieldwise_init\n" ++
+  "struct Seed(Movable):\n" ++
+  "    var n: Int\n" ++
+  "\n" ++
+  "@fieldwise_init\n" ++
+  "struct Packet(Movable):\n" ++
+  "    var seed: Seed\n" ++
+  "\n" ++
+  "struct Box(Movable):\n" ++
+  "    var count: Int\n" ++
+  "\n" ++
+  "    def __init__(out self, left: Seed, mut n: Int, right: Seed):\n" ++
+  "        self.count = n\n" ++
+  "        n = 9\n" ++
+  "\n" ++
+  "def inspect(b: Box) -> Int:\n" ++
+  "    return b.count\n" ++
+  "\n" ++
+  "def relay(p: Packet) -> Int:\n" ++
+  "    var x: Int = 3\n" ++
+  "    var y: Int = inspect(Box(p.seed, x, p.seed))\n" ++
+  "    return y * 10 + x\n" ++
+  "\n" ++
+  "def main():\n" ++
+  "    print(relay(Packet(Seed(6))))\n"
+
+-- Forwarding is admitted. Combining the borrowed fields in an
+-- initializer expression still lies outside the shared grammar.
+private def borrowedReads : String :=
+  borrowedInitializer.replace "self.count = n" "self.count = left.n + n"
+    |>.replace "n = 9" "n = self.count + right.n"
+    |>.replace "y * 10" "y * 100"
+
+private def repeatedInitializer : String :=
+  borrowedInitializer.replace "right: Seed" "right: Seed, mut m: Int"
+    |>.replace "n = 9" "n = m"
+    |>.replace "p.seed, x, p.seed)" "p.seed, x, p.seed, x)"
+
+private def indexedInitializer : String :=
+  recursiveMutable.replace "var x: Int = 1" "var x: List[Int] = [1]"
+    |>.replace "Pair(x, 2)" "Pair(x[0], 2)"
+    |>.replace "print(y, x)" "print(y, x[0])"
+
+private def localInitializer : String :=
+  userInitializer.replace "self.count = n" "var y: Int = n\n        self.count = y"
 
 private def registerPassable : String :=
   "@fieldwise_init\n" ++
@@ -225,11 +316,11 @@ private def listFromScalar : String := listFrom "    var count: Int = p.count\n"
 #guard (rejection immutableField matches some (.immutablePlace ..))
 
 -- The shared proof admits forwarding before the pinned fragment widens.
-#guard forwarded forwardBorrow
-#guard forwarded forwardedFields
+#guard covered forwardBorrow
+#guard covered forwardedFields
 #guard outside forwardedFields
 #guard outcome forwardedFields == some (.finished ["21 16"])
-#guard forwarded mixedBorrow
+#guard covered mixedBorrow
 #guard outside mixedBorrow
 #guard outcome mixedBorrow == some (.finished ["54"])
 #guard shared repeatedMutable
@@ -241,6 +332,23 @@ private def listFromScalar : String := listFrom "    var count: Int = p.count\n"
 
 #guard outside forwardBorrow
 #guard outside userInitializer
+#guard covered userInitializer
+#guard covered recursiveMutable
+#guard outcome recursiveMutable == some (.finished ["43 4"])
+#guard covered mutualCalls
+#guard outcome mutualCalls == some (.finished ["4"])
+#guard covered borrowedInitializer
+#guard outcome borrowedInitializer == some (.finished ["39"])
+#guard outside borrowedReads
+#guard outcome borrowedReads == some (.finished ["915"])
+#guard !shared borrowedReads
+#guard shared repeatedInitializer
+#guard rejection repeatedInitializer == some (.argumentExclusivity (.var "x"))
+#guard outside indexedInitializer
+#guard outcome indexedInitializer == some (.finished ["43 4"])
+#guard !shared indexedInitializer
+#guard !shared localInitializer
+#guard outside localInitializer
 #guard outside registerPassable
 #guard outside listFromField
 #guard outcome forwardBorrow == some (.finished ["7"])

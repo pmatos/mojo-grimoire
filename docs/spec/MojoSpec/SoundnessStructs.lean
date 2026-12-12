@@ -1,5 +1,7 @@
 import VersoManual
 import MojoSpecSite.ReadableElab
+import MojoSpec.Soundness.StructPlaces
+import MojoSpec.Soundness.InitializerGrammar
 import MojoSpec.Soundness.StructOperands
 import MojoSpec.Soundness.StructValue
 import MojoSpec.Soundness.StructConstruct
@@ -12,6 +14,7 @@ import MojoSpec.Soundness.StructEval
 import MojoSpec.Soundness.StructArgCheck
 import MojoSpec.Soundness.StructArgument
 import MojoSpec.Soundness.StructCallCheck
+import MojoSpec.Soundness.ReceiverShape
 import MojoSpec.Soundness.InitializerValue
 import MojoSpec.Soundness.ReceiverPath
 import MojoSpec.Soundness.InitializerCall
@@ -30,6 +33,7 @@ import MojoSpec.Soundness.InitializerSource
 import MojoSpec.Soundness.InitializerRun
 import MojoSpec.Soundness.InitializerFlow
 import MojoSpec.Soundness.InitializerBody
+import MojoSpec.Soundness.InitializerGrammarProof
 import MojoSpec.Soundness.InitializerReplace
 import MojoSpec.Soundness.InitializerReturn
 import MojoSpec.Soundness.InitializerRecurCheck
@@ -49,6 +53,8 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 
 #doc (Manual) "Soundness of structs" =>
 
+{includeReadable "." MojoGrimoire.Soundness.StructPlaces "Struct parameters and field paths" MojoSpec.Soundness.StructPlaces (level := 1)}
+{includeReadable "." MojoGrimoire.Soundness.InitializerGrammar "Explicit initializers in the shared fragment" MojoSpec.Soundness.InitializerGrammar (level := 1)}
 {includeReadable "." MojoGrimoire.Soundness.StructOperands "Scalar operands, fields, and struct constructions" MojoSpec.Soundness.StructOperands (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.StructValue "Whole values of structs" MojoSpec.Soundness.StructValue (level := 1)}
@@ -73,6 +79,7 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 
 {includeReadable "." MojoGrimoire.Soundness.StructCallCheck "Validating a call once its callee is found" MojoSpec.Soundness.StructCallCheck (level := 1)}
 
+{includeReadable "." MojoGrimoire.Soundness.ReceiverShape "The shape of a receiver under construction" MojoSpec.Soundness.ReceiverShape (level := 1)}
 {includeReadable "." MojoGrimoire.Soundness.InitializerValue "The receiver of an initializer" MojoSpec.Soundness.InitializerValue (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ReceiverPath "The receiver of an initializer and its uninitialized parts" MojoSpec.Soundness.ReceiverPath (level := 1)}
@@ -109,6 +116,7 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 
 {includeReadable "." MojoGrimoire.Soundness.InitializerBody "Completing a receiver by field assignments" MojoSpec.Soundness.InitializerBody (level := 1)}
 
+{includeReadable "." MojoGrimoire.Soundness.InitializerGrammarProof "From initializer syntax to the body rules" MojoSpec.Soundness.InitializerGrammarProof (level := 1)}
 {includeReadable "." MojoGrimoire.Soundness.InitializerReplace "Replacing the receiver on return" MojoSpec.Soundness.InitializerReplace (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.InitializerReturn "The lifetime of a replaced receiver" MojoSpec.Soundness.InitializerReturn (level := 1)}

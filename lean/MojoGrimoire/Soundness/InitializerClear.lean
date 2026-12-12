@@ -110,8 +110,14 @@ theorem ScalarTypedAs.withReceiver {strict : Prop} {e : Expr} {t : Ty}
       rw [exprReads, ← eq, placeRoot_reads root] at independent
       cases independent
     exact .field ((frame.find_other next other).trans found) root param notVar typed scalar
-  | construct found cons unbound arity _ ih =>
-    exact .construct found cons (absent unbound) arity
+  | initializer found cons init eligible unbound arity _ places exclusive changeable ih =>
+    refine .initializer found cons init eligible (absent unbound) arity ?_ places
+      (by rwa [frame.roots next]) (frame.changeable next changeable)
+    intro a prm mem notForward
+    exact ih a prm mem (fun h => notForward (frame.forwarded next h))
+      (reads independent a (List.of_mem_zip mem).1)
+  | construct found cons noInit unbound arity _ ih =>
+    exact .construct found cons noInit (absent unbound) arity
       (fun a d mem => ih a d mem (reads independent a (List.of_mem_zip mem).1))
 
 /-- The arguments of a returned call that does not read the receiver can

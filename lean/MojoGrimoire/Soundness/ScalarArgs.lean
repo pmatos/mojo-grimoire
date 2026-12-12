@@ -169,7 +169,7 @@ theorem lateCall_typed {prog : Program} {strict : Prop} {vars : List VarState} {
   cases typed with
   | call callee => exact lateCall_free callee.free _
   | len free | lenList free => exact lateCall_free free _
-  | construct _ cons => simp [Interp.lateCall, Check.lateGetter_of_none prog (calleeMethod_constructs cons)]
+  | construct _ cons | initializer _ cons => simp [Interp.lateCall, Check.lateGetter_of_none prog (calleeMethod_constructs cons)]
   | print free => exact lateCall_free free _
   | _ => rfl
 
@@ -180,7 +180,7 @@ theorem copiedTest_typed {prog : Program} {strict : Prop} {vars : List VarState}
   cases typed with
   | call callee => exact copiedTest_free callee.free _
   | len free | lenList free => exact copiedTest_free free _
-  | construct _ cons =>
+  | construct _ cons | initializer _ cons =>
     have h := calleeMethod_constructs cons
     unfold copiedTest boolTest
     split

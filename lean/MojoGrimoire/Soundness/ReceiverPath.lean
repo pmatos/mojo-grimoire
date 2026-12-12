@@ -14,14 +14,11 @@ holds a whole value even while another field is blank
 end of the body, the receiver is whole (`ReceiverPathReady.whole`,
 `ReceiverPathReady.whole_of_exit`).
 
-The facts are about the receiver's value and parts, not about the
-statements that change them; they do not assume a body without
-`return e`. They cover only writes of whole values. A statement that
-leaves a blank in the receiver is not covered yet: the drop of the old
-`self` that `initReturns` runs before it assigns `e`, and a move out of
-`self` or of one of its fields. The body of an initializer, step 2b of
-#34 (`34-2b-body`), carries `ReceiverPathReady` through each statement in
-the shared proof and needs a lemma for those blanks.
+These lemmas cover writes of whole values. A value return may also
+clear the receiver before evaluating the replacement. In that case
+`InitializerRecursion` uses `InitializerValue.blank` to restore the
+layout with the root marked pending. Moves out of individual fields
+remain outside the body grammar.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -104,14 +101,6 @@ theorem blank_after_set_apart {v next w : Value} {write blank : Path}
     have eq := Option.some.inj read
     rw [← eq] at whole
     cases whole
-
-/-- Every blank slot at a declared field path is covered by one of the
-checker's uninitialized markers, which can name the slot or an ancestor.
-The runtime value under construction retains its typed field layout. -/
-structure ReceiverPathReady (prog : Program) (t : Ty) (pending : List Path) (v : Value) : Prop where
-  typed : InitializerValue prog t v
-  covered : ∀ {q : Path} {u : Ty}, FieldPath prog t (q.map Step.field) u →
-    v.get (q.map Step.field) = some .uninit → ∃ p ∈ pending, p <+: q
 
 /-- The blank at receiver entry is covered by the root pending marker. -/
 theorem ReceiverPathReady.blank {prog : Program} {t : Ty} {v : Value} (typed : InitializerValue prog t v) :

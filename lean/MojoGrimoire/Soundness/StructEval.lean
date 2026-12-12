@@ -1,3 +1,4 @@
+import MojoGrimoire.Soundness.InitializerCall
 import MojoGrimoire.Soundness.StructConstruct
 import MojoGrimoire.Soundness.StructGrammar
 
@@ -96,20 +97,45 @@ field: an operand of a scalar type, or the value of a struct type. -/
 def FieldOperand (prog : Program) (t : Ty) (o : Operand) (store : Array Value) : Prop :=
   ((t = .int ∨ t = .bool) ∧ OperandAt store t o) ∨ ∃ S, t = .struct S ∧ ∃ v, o = .val v ∧ WholeValue prog t v
 
+/-- The call step suffices for both a construction used as a result and
+one used as an operand. Both forms of constructor return a value directly. -/
+theorem structRuns_of_call {prog : Program} {vars : List VarState} {env : Env} {S : Name} {args : List Expr}
+    (cons : constructs prog S = true)
+    (step : ∀ {building : Bool} (k : Nat) (m : Machine), SafeCalls prog k →
+      ScalarFrame prog m.store vars env building →
+      Executes (evalCall prog (k + 1) env (.call S args) [] [] [] false) m
+        (fun r s => (∃ v, r = .value v ∧ WholeValue prog (.struct S) v) ∧ Overwrites env m.store s)) :
+    StructRuns prog vars env (.call S args) (.struct S) := by
+  have result {building : Bool} (n : Nat) (calls : SafeCalls prog n) (m : Machine) (frame : ScalarFrame prog m.store vars env building) :
+      Executes (evalResult prog n env (.call S args)) m
+        (fun r s => (∃ v, r = .value v ∧ WholeValue prog (.struct S) v) ∧ Overwrites env m.store s) := by
+    match n, calls with
+    | 0, _ => exact Executes.out _ _
+    | 1, _ => exact constructResult (by rw [evalCall]; exact Executes.out _ _)
+    | k + 2, calls => exact constructResult (step k m (calls.mono (by omega)) frame)
+  intro building fuel m calls frame
+  refine ⟨result fuel calls m frame, ?_⟩
+  cases fuel with
+  | zero => exact Executes.out _ _
+  | succ n =>
+    exact constructOperand (by simp [Interp.lateCall, Check.lateGetter_of_none prog (calleeMethod_constructs cons)])
+      (result n (calls.mono (Nat.le_succ n)) m frame)
+
 /-- A construction of a struct of the fragment whose arguments run at the
 types of its fields gives a whole value of the struct, as a result and
 as an operand. -/
 theorem constructRuns {prog : Program} {vars : List VarState} {env : Env} {S : Name} {sd : StructDecl}
     {args : List Expr} (found : findStruct prog S = some sd) (cons : constructs prog S = true)
-    (arity : args.length = sd.fields.length)
+    (noInit : sd.init = none) (arity : args.length = sd.fields.length)
     (runs : ∀ a d, (a, d) ∈ args.zip sd.fields → TypedRuns prog vars env a d.2) :
     StructRuns prog vars env (.call S args) (.struct S) := by
   have parts := cons
   simp only [constructs, Bool.and_eq_true, Option.any_eq_true] at parts
-  obtain ⟨-, sd', found', ⟨⟨⟨-, noInit⟩, -⟩, fieldTys⟩⟩ := parts
+  obtain ⟨-, sd', found', _, part⟩ := parts
   rw [found] at found'
   cases found'
-  simp only [Option.isNone_iff_eq_none] at noInit
+  rw [noInit] at part
+  have fieldTys := (Bool.and_eq_true_iff.mp part).2
   have tys : ∀ d ∈ sd.fields, (d.2 = .int ∨ d.2 = .bool) ∨ ∃ S', d.2 = .struct S' := by
     intro d mem
     have := List.all_eq_true.mp fieldTys d mem
@@ -148,24 +174,26 @@ theorem constructRuns {prog : Program} {vars : List VarState} {env : Env} {S : N
       exact ((run.1 value) n m' calls frame).operand.weaken fun o s ⟨h, grown⟩ => ⟨.inl ⟨sc, h⟩, grown⟩
     · exact ((run.2 S' hS') n m' calls frame).2.weaken fun o s ⟨⟨v, eq, whole⟩, grown⟩ =>
         ⟨.inr ⟨S', hS', v, eq, whole⟩, grown⟩
-  have result {building : Bool} (n : Nat) (calls : SafeCalls prog n) (m : Machine) (frame : ScalarFrame prog m.store vars env building) :
-      Executes (evalResult prog n env (.call S args)) m
-        (fun r s => (∃ v, r = .value v ∧ WholeValue prog (.struct S) v) ∧ Overwrites env m.store s) := by
-    match n, calls with
-    | 0, _ => exact Executes.out _ _
-    | 1, _ => exact constructResult (by rw [evalCall]; exact Executes.out _ _)
-    | k + 2, calls =>
-      exact constructResult (evalConstruct (F := fun s => ScalarFrame prog s vars env building)
-        (Q := fun t o s => FieldOperand prog t o s) found noInit arity
-        (fun _ _ frame ext => frame.overwrite ext) keepQ
-        (fun a t mem m' frame => (each k (calls.mono (by omega)) a t mem m' frame).weaken
-          fun o s h => h) (load k) frame)
-  intro building fuel m calls frame
-  refine ⟨result fuel calls m frame, ?_⟩
-  cases fuel with
-  | zero => exact Executes.out _ _
-  | succ n =>
-    exact constructOperand (by simp [Interp.lateCall, Check.lateGetter_of_none prog (calleeMethod_constructs cons)])
-      (result n (calls.mono (Nat.le_succ n)) m frame)
+  apply structRuns_of_call cons
+  intro building k m calls frame
+  exact evalConstruct (F := fun s => ScalarFrame prog s vars env building)
+    (Q := fun t o s => FieldOperand prog t o s) found noInit arity
+    (fun _ _ frame ext => frame.overwrite ext) keepQ (each k calls) (load k) frame
+
+/-- A call of an eligible initializer supplies a complete struct, both as
+a result and as an operand of the enclosing call. The smaller call budget
+covers evaluation of the arguments and construction of the receiver. -/
+theorem initializerRuns {prog : Program} {vars : List VarState} {env : Env} {S : Name}
+    {sd : StructDecl} {fd : FunDecl} {args : List Expr}
+    (found : findStruct prog S = some sd) (cons : constructs prog S = true)
+    (init : sd.init = some fd) (eligible : initializerEligible prog sd fd = true)
+    (arguments : ArgsRun prog vars env {fd with params := fd.params.tail} args) :
+    StructRuns prog vars env (.call S args) (.struct S) := by
+  obtain ⟨_, signature, each⟩ := initializerEligible_parts eligible
+  obtain rfl := (Check.findStruct_some found).2
+  apply structRuns_of_call cons
+  intro building k m calls frame
+  exact evalInitializer calls.accepted found init signature each arguments
+    calls (calls.initializers found init eligible) frame
 
 end MojoGrimoire.Soundness

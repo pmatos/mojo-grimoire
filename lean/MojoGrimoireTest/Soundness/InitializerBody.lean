@@ -1,4 +1,4 @@
-import MojoGrimoire.Soundness.InitializerBody
+import MojoGrimoire.Soundness.ScalarFunctions
 
 /-! A nested receiver populated through a fieldwise construction, a
 mutable scalar parameter, and reads of previously written fields. -/

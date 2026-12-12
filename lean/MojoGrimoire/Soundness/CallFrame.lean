@@ -1,3 +1,6 @@
+import MojoGrimoire.Check.Instantiate
+import MojoGrimoire.Soundness.InitializerGrammar
+import MojoGrimoire.Soundness.ReceiverShape
 import MojoGrimoire.Soundness.CallStore
 
 /-!
@@ -9,9 +12,10 @@ those of the variables passed to its `mut` parameters, which hold scalars
 of the same types. The frame of a body lets two parameters overlap only
 when both are `read` parameters, which the body never changes. A
 statement changes only the cells of its own variables and the ones it
-allocates. Proofs about a body that
-calls functions assume that every function is safe to call with less
-fuel than the body has.
+allocates. A body can rely on ordinary functions and eligible initializers
+being safe to call with less fuel. An explicit initializer additionally
+receives a blank receiver in a separate cell and must complete it on
+every successful exit.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -149,21 +153,39 @@ theorem ParamCells.cons {prog : Program} {prm : Param} {prms : List Param} {stor
   · exact ⟨name, r, w, binding, part, whole, root⟩
   · exact cells.cells q c mem
 
-/-- Every function of `prog` is safe to call at each fuel below `fuel`:
-run from variables that bind its parameters to parts of cells, which two
-parameters overlap only when both are `read`, its body gives back a value
-of its result type, changes no cell but those of its parameters and the
-ones it allocates, nor one that holds a struct, and leaves a whole value of its type
-in the cell of each parameter it does not own, `read` or `mut`, or runs
-out of fuel or stack, or stops at an index out of bounds. -/
-def SafeCalls (prog : Program) (fuel : Nat) : Prop :=
-  ∀ fd ∈ prog.funs, ∀ n < fuel, ∀ (m : Machine) (env : Env), ParamCells prog fd.params m.store env →
+/-- Safety of a single initializer body at each smaller fuel. The ordinary
+parameters are bound to whole values apart from the blank receiver. On
+return there are no pending paths. Apart from completing that receiver,
+the body may allocate cells, change its scalar parameters and clear owned
+ones. Each borrowed parameter still holds a whole value. -/
+def SafeInitializerBody (prog : Program) (sd : StructDecl) (fd : FunDecl) (fuel : Nat) : Prop :=
+  ∀ n < fuel, ∀ (m : Machine) (rest : Env) (loc : Nat) (blank : Value),
+    ParamCells prog fd.params.tail m.store rest →
+    (∀ b ∈ rest, b.2.ref.loc ≠ loc) →
+    m.store[loc]? = some blank →
+    ReceiverPathReady prog (.struct sd.name) [[]] blank →
+    blank.empty = !sd.fields.isEmpty →
+    Executes (runBody prog n fd.origin.isSome
+      (("self", ⟨⟨loc, []⟩, false, .struct sd.name, false⟩) :: rest) (initReturns fd).body) m
+      (fun _ store => ∃ v, ReceiverPathReady prog (.struct sd.name) [] v ∧
+        Confined rest rest (m.store.setIfInBounds loc v) store ∧ Borrowed prog rest store)
+
+/-- An accepted program supplies two call contracts at smaller fuel.
+Ordinary functions return a value of their result type and preserve
+borrowed arguments. Eligible initializers complete a fresh receiver. -/
+structure SafeCalls (prog : Program) (fuel : Nat) : Prop where
+  accepted : checkProgram prog = .ok ()
+  ordinary : ∀ fd ∈ prog.funs, ∀ n < fuel, ∀ (m : Machine) (env : Env), ParamCells prog fd.params m.store env →
     Executes (runBody prog n fd.origin.isSome env fd.body) m
       (fun r store => Returns fd.result r ∧ Confined env env m.store store ∧ Borrowed prog env store)
+  initializers : ∀ {sd : StructDecl} {fd : FunDecl}, findStruct prog sd.name = some sd → sd.init = some fd →
+    initializerEligible prog sd fd = true → SafeInitializerBody prog sd fd fuel
 
 /-- Safety below some fuel gives safety below any smaller fuel. -/
 theorem SafeCalls.mono {prog : Program} {fuel k : Nat} (calls : SafeCalls prog fuel)
-    (le : k ≤ fuel) : SafeCalls prog k :=
-  fun fd mem n lt m => calls fd mem n (Nat.lt_of_lt_of_le lt le) m
+    (le : k ≤ fuel) : SafeCalls prog k where
+  accepted := calls.accepted
+  ordinary fd mem n lt := calls.ordinary fd mem n (Nat.lt_of_lt_of_le lt le)
+  initializers found init eligible n lt := calls.initializers found init eligible n (Nat.lt_of_lt_of_le lt le)
 
 end MojoGrimoire.Soundness

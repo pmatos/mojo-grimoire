@@ -13,7 +13,7 @@ open MojoSpecSite
 In a program of the fragment, a call of the standard library's `print` used
 as a value checks each of its arguments, marks it, and rechecks its places
 and literals, which reads the state; success types each argument at a
-printable scalar and the call at `None`.
+printable scalar and the call at `None`. A struct construction can supply an argument of a nested function call that returns such a scalar.
 
 :::readable MojoGrimoire.Soundness.printable_scalar MojoGrimoire.Soundness.printTypes MojoGrimoire.Soundness.printTypes_length MojoGrimoire.Soundness.printTypes_typed MojoGrimoire.Soundness.printTypes_scalar MojoGrimoire.Soundness.printArgReads MojoGrimoire.Soundness.printArgsReads MojoGrimoire.Soundness.printValueReads
 A printable scalar type is an `Int` or a `Bool`, so each argument of `print` used as a value

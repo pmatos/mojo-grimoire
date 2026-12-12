@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-A program in this fragment can pass a struct made with a fieldwise initializer to a read-only parameter and read scalar fields through that parameter. It may read through nested fields and compose fieldwise constructions. The fragment also includes scalar functions with list locals initialized from literals and read through `len`.
+A program in this fragment can pass a struct made with a fieldwise initializer to a read-only parameter and read scalar fields through that parameter. It may read through nested fields and compose fieldwise constructions. The shared argument rules include all such constructions, which have no mutable or borrowed parameters. The fragment also includes scalar functions with list locals initialized from literals and read through `len`.
 
 :::readable MojoGrimoire.Soundness.StructFunctions.construction MojoGrimoire.Soundness.StructFunctions.structParam MojoGrimoire.Soundness.StructFunctions.structParams
 A construction names a struct declared in the program with `@fieldwise_init` and no explicit `__init__`. It uses a name other than `len` or a method name. The struct is passed by reference and its fields are integers, booleans or structs. A struct parameter in the fragment is a `read` parameter of a struct declared in the program and passed by reference. A function's struct parameters are recorded with their types.

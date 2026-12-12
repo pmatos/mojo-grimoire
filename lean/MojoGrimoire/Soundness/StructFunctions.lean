@@ -178,8 +178,7 @@ theorem fieldArg_of_expr {prog : Program} {P : List (Name × Ty)} {e : Expr}
   cases e with
   | call f args =>
     have free : structFree prog f = true := by simp only [fieldExpr, Bool.and_eq_true] at h; exact h.1.2
-    have same : construction prog f = constructs prog f := rfl
-    simp [fieldArg, same, constructs_free free, h]
+    simp [fieldArg, construction, findStruct_free free, h]
   | _ => simpa [fieldArg] using h
 
 mutual
@@ -208,11 +207,17 @@ theorem fieldExpr_ops (prog : Program) (P : List (Name × Ty)) :
 theorem fieldArg_ops (prog : Program) (P : List (Name × Ty)) :
     (e : Expr) → fieldArg prog P e = true → opArg prog P e = true
   | .call f args, h => by
-    have same : construction prog f = constructs prog f := rfl
     by_cases ctor : construction prog f = true
     · simp only [fieldArg, ctor, ite_true, Bool.and_eq_true] at h
-      simp only [opArg, ← same, ctor, ite_true, Bool.and_eq_true]
-      exact ⟨h.1, fieldArgs_ops prog P args h.2⟩
+      have parts := ctor
+      simp only [construction, Bool.and_eq_true, Option.any_eq_true, Option.isNone_iff_eq_none] at parts
+      obtain ⟨⟨len, method⟩, sd, found, ⟨⟨⟨field, init⟩, reg⟩, tys⟩⟩ := parts
+      have cons : constructs prog f = true := by
+        simp only [constructs, len, method, found, reg, init, field, Option.isNone_none,
+          Option.any_some, Bool.true_and]
+        exact tys
+      have params : borrowParams prog f = [] := by simp [borrowParams, found, init]
+      simp [opArg, cons, h.1, params, noElementMut, opActuals_nil, fieldArgs_ops prog P args h.2]
     · simp [fieldArg, ctor] at h
       exact opArg_of_expr (fieldExpr_ops prog P (.call f args) h)
   | .int _, h | .bool _, h | .str _, h | .place _, h | .transfer _, h | .copy _, h

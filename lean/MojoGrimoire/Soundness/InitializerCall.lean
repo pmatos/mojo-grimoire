@@ -43,23 +43,6 @@ theorem madeBy_receiver (r : Ref) (ps : List Pending) :
     madeBy 0 [] (.arg (.place r) :: ps) = madeBy 1 [] ps := by
   simp [madeBy, List.range_succ_eq_map, List.flatMap_map, List.zipIdx_cons]
 
-/-- Safety of a single initializer body at each smaller fuel. The ordinary
-parameters are bound to whole values apart from the blank receiver. On
-return there are no pending paths. Apart from completing that receiver,
-the body may allocate cells, change its scalar parameters and clear owned
-ones. Each borrowed parameter still holds a whole value. -/
-def SafeInitializerBody (prog : Program) (sd : StructDecl) (fd : FunDecl) (fuel : Nat) : Prop :=
-  ∀ n < fuel, ∀ (m : Machine) (rest : Env) (loc : Nat) (blank : Value),
-    ParamCells prog fd.params.tail m.store rest →
-    (∀ b ∈ rest, b.2.ref.loc ≠ loc) →
-    m.store[loc]? = some blank →
-    ReceiverPathReady prog (.struct sd.name) [[]] blank →
-    blank.empty = !sd.fields.isEmpty →
-    Executes (runBody prog n fd.origin.isSome
-      (("self", ⟨⟨loc, []⟩, false, .struct sd.name, false⟩) :: rest) (initReturns fd).body) m
-      (fun _ store => ∃ v, ReceiverPathReady prog (.struct sd.name) [] v ∧
-        Confined rest rest (m.store.setIfInBounds loc v) store ∧ Borrowed prog rest store)
-
 /-- A read of the completed receiver at the root of its cell succeeds
 without changing the store. -/
 theorem readReceiver {prog : Program} {s : Name} {m : Machine} {loc : Nat} {v : Value}

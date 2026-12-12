@@ -17,7 +17,7 @@ Changing which parts of the receiver are initialized preserves every other bindi
 :::
 
 :::readable MojoGrimoire.Soundness.placeRoot_reads MojoGrimoire.Soundness.ScalarTypedAs.withReceiver MojoGrimoire.Soundness.ArgsRun.withReceiver
-Reading a field counts as reading its root variable. If an expression never reads `self`, including in indices and nested calls, changing which parts of `self` are initialized preserves its type. No local reference can hide a read of the receiver. The arguments of such a call still run at their parameter types, even with the entire receiver blank.
+Reading a field counts as reading its root variable. If an expression never reads `self`, including in indices, nested calls and explicit constructions, changing which parts of `self` are initialized preserves its type. No local reference can hide a read of the receiver. The arguments of such a call still run at their parameter types, even with the entire receiver blank.
 :::
 
 ```pins

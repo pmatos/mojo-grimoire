@@ -1,6 +1,8 @@
 import MojoGrimoire.Check.InitializerEntry
 import MojoGrimoire.Soundness.InitializerCall
-import MojoGrimoire.Soundness.ScalarFunctions
+import MojoGrimoire.Soundness.ScalarParamState
+import MojoGrimoire.Soundness.ScalarCheck
+import MojoGrimoire.Soundness.ScalarCleanup
 import MojoGrimoire.Check.RefWrites
 
 /-!

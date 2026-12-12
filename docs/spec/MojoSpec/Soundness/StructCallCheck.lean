@@ -28,7 +28,7 @@ A forwarded argument is a place paired with a read-only struct parameter. Valida
 The arguments of the fragment hold no literal to read again once every argument is evaluated.
 :::
 
-:::readable MojoGrimoire.Soundness.constructSig MojoGrimoire.Soundness.typed_fields
+:::readable MojoGrimoire.Soundness.typed_fields
 For a fieldwise construction, the initializer takes one `var` parameter per field. Each argument has the type of the corresponding field.
 :::
 
@@ -47,9 +47,7 @@ MojoGrimoire.Soundness.LocalVars.unnamed 2164733644200147806
 
 MojoGrimoire.Soundness.scalarRecheckLiterals 1864196873284082553
 
-MojoGrimoire.Soundness.constructSig 3837528478964868182
-
-MojoGrimoire.Soundness.typed_fields 13445027574774800224
+MojoGrimoire.Soundness.typed_fields 17780597623482696226
 
 MojoGrimoire.Soundness.sigCallReads 14022148934983757663
 

@@ -13,24 +13,31 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- No element of a list is the actual argument of a `mut` parameter. -/
-def opNoElemMut (prog : Program) (f : Name) (args : List Expr) : Bool :=
-  (findCallee prog f).all fun fd => (args.zip fd.params).all fun (a, prm) =>
+def noElementMut (args : List Expr) (params : List Param) : Bool :=
+  (args.zip params).all fun (a, prm) =>
     prm.conv != .mutable || !(a matches .place (.index ..))
+
+/-- The element restriction for an ordinary function call. -/
+def opNoElemMut (prog : Program) (f : Name) (args : List Expr) : Bool :=
+  (findCallee prog f).all fun fd => noElementMut args fd.params
 
 /-- Every mutable actual argument is some expression other than a list
 subscript. -/
 def NoMutableElement (args : List Expr) (params : List Param) : Prop :=
   ∀ a prm, (a, prm) ∈ args.zip params → prm.conv = .mutable → ∀ p i, a ≠ .place (.index p i)
 
+theorem noElementMut_for {args params} (checked : noElementMut args params = true) :
+    NoMutableElement args params := by
+  intro a prm mem conv p i eq
+  have arg := List.all_eq_true.mp checked (a, prm) mem
+  simp [eq, conv] at arg
+
 /-- The list-use check excludes a mutable element for the found callee. -/
 theorem opNoElemMut_for {prog : Program} {f : Name} {args : List Expr} {fd : FunDecl}
     (checked : opNoElemMut prog f args = true) (found : findCallee prog f = some fd) :
     NoMutableElement args fd.params := by
-  intro a prm mem conv p i eq
   rw [opNoElemMut, Option.all_eq_true] at checked
-  have all := checked fd found
-  have arg := List.all_eq_true.mp all (a, prm) mem
-  simp [eq, conv] at arg
+  exact noElementMut_for (checked fd found)
 
 /-- When every parameter is owned, there is no mutable argument. -/
 theorem NoMutableElement.owned {args : List Expr} {params : List Param}
@@ -95,7 +102,7 @@ theorem opNoElemMut_noElem {prog : Program} {f : Name} {args : List Expr}
   unfold opNoElemMut
   rw [Option.all_eq_true]
   intro fd _
-  rw [List.all_eq_true]
+  rw [noElementMut, List.all_eq_true]
   rintro ⟨a, prm⟩ mem
   have ha := h a (List.of_mem_zip mem).1
   cases a with

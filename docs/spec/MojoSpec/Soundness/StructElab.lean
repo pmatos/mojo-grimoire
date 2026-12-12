@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-In a function that owns no slot to destroy, the expressions with struct parameters keep their form. A field read is a place of fields, with no index, so it has no temporary to name and nothing to destroy inside it. An element `xs[i]` of a list variable keeps its form because its index does. A construction, like a call of a function, returns a value, never a reference, and no subscript in it is read late.
+In a function that owns no slot to destroy, the expressions with struct parameters keep their form. A field read is a place of fields, with no index, so it has no temporary to name and nothing to destroy inside it. An element `xs[i]` of a list variable keeps its form because its index does. A fieldwise or explicit construction, like a call of a function, returns a value, never a reference, and no subscript in it is read late.
 
 :::readable MojoGrimoire.Soundness.tempPlace_fields MojoGrimoire.Soundness.elabPlace_fields
 A place of fields keeps its form, and nothing is destroyed at it.

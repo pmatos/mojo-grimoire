@@ -12,10 +12,6 @@ open MojoSpecSite
 
 An initializer starts with a blank receiver and assigns its fields one by one. While it does, the receiver keeps the layout of its struct: each struct with fields inside it has a slot for each field, whether or not the field holds a value yet.
 
-:::readable MojoGrimoire.Soundness.InitializerValue MojoGrimoire.Soundness.InitializerFields
-*Definition: values under construction.* A value under construction of a type is `uninit` at a type that is not a struct, `uninit` for a struct with no fields, a scalar of the type, or a struct of the program whose fields have the declared names, in the declared order, each a value under construction of its declared type.
-:::
-
 :::readable MojoGrimoire.Soundness.WholeValue.initializerValue MojoGrimoire.Soundness.WholeFields.initializerFields MojoGrimoire.Soundness.InitializerFields.names
 A whole value is a value under construction. Fields under construction have the declared names in the declared order.
 :::
@@ -41,10 +37,6 @@ Binding the receiver `out self` binds it to the receiver's cell, owned by the ca
 :::
 
 ```pins
-MojoGrimoire.Soundness.InitializerValue 8123493177062937793
-
-MojoGrimoire.Soundness.InitializerFields 5991509214464060683
-
 MojoGrimoire.Soundness.WholeValue.initializerValue 9526779461038593382
 
 MojoGrimoire.Soundness.WholeFields.initializerFields 4968196941751599880

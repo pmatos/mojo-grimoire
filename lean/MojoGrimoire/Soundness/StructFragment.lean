@@ -9,10 +9,10 @@ those of the first version of the fragment of list locals,
   that is not used by value (`structParam`);
 - a read of an `Int` or a `Bool` field of such a parameter, `p.f` or
   `p.f.g`, may stand wherever a scalar operand goes (`fieldRead`);
-- a construction `S(args)` of a struct that is `@fieldwise_init`,
-  declares no `__init__`, is not used by value and has fields of type
-  `Int`, `Bool` or a struct (`constructs`), may be an argument of a call or
-  of another construction;
+- a construction `S(args)` of a struct passed by reference may be an
+  argument of a call or of another construction. It uses fieldwise
+  initialization of scalar and struct fields or an eligible explicit
+  initializer (`constructs`);
 - an element `xs[i]` of a list variable, at any scalar index of the
   fragment, may be read wherever a scalar operand goes but as the argument
   of a `mut` parameter (`opListUses`);
