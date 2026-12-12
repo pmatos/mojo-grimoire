@@ -28,6 +28,8 @@ reads but the subset excludes end with exit 3 too
   beside the program, for the calls that may raise, which are outside the
   subset ([semantics-subset.md](semantics-subset.md#outside-the-subset),
   #938); the program does not record it.
+- `f(p).a` is read by binding the call
+  ([semantics-references-calls.md](semantics-references-calls.md), #83).
 - `imm` is the immutable convention, which the checker calls `read`, as
   is a parameter with no convention; `var` is owned; `self` may omit its
   type. As in the compiler, `read` where a parameter starts, `imm` with no

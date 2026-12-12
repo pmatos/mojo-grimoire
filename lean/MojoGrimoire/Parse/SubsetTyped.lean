@@ -113,6 +113,32 @@ def TypedScope.memberOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Na
   | some (.struct s) => if call then sc.raisingOf (some s) m else none
   | _ => none
 
+/-- Whether the signature `sig` of a callee that takes `n` arguments returns
+a value. With another number of arguments, the checker reports the call. -/
+def returnsValue (n : Nat) (sig : MojoGrimoire.Check.Signature) : Bool :=
+  sig.origin.isNone && sig.params.length == n
+
+/-- The construct outside the subset that a field, element or method of the
+call `e` is, when `e` gives no reference: a call that returns a value
+(#206), or one of a name that no function or struct of the program has,
+such as `len`. The others are left for the checker, which reports a call
+that does not resolve as any call. -/
+def TypedScope.boundValue (sc : TypedScope) (env : TyEnv) (e : Expr) : Option String :=
+  let value := "a field, element or method of a call that returns a value"
+  let method (p : Place) (m : Name) (n : Nat) : Option String :=
+    if ((env.placeTy sc.prog p).bind fun t =>
+        (MojoGrimoire.Check.methodSig sc.prog t m n).toOption).any (returnsValue n) then
+      some value else none
+  match e with
+  | .call f args => match MojoGrimoire.Check.callSig sc.prog f with
+    | .ok sig => if returnsValue args.length sig then some value else none
+    | .error (.unknownFunction _) => if (env.lookup f).isSome then none else
+        some "a field, element or method of a call of a name that the program does not declare"
+    | .error _ => none
+  | .method p m args => method p m args.length
+  | .copy p => method p "copy" 0
+  | _ => none
+
 mutual
 /-- The first construct outside the subset in the inferred place `p`,
 where the names of `env` are in scope: a member of a list or of an array
@@ -151,7 +177,9 @@ end
 but in the blocks it holds. -/
 def Stmt.ownTypedOutside (sc : TypedScope) (env : TyEnv) : Stmt → Option String
   | .decl _ _ init | .ret init => init.bind (Expr.typedOutside sc env)
-  | .refDecl _ e | .expr e | .discard e => Expr.typedOutside sc env e
+  | .refDecl x e => Expr.typedOutside sc env e <|>
+      if isRefCallName x then sc.boundValue env e else none
+  | .expr e | .discard e => Expr.typedOutside sc env e
   | .assign p e => Place.typedOutside sc env p <|> Expr.typedOutside sc env e
   | .print args => Expr.listTypedOutside sc env args
   | .ifElse c _ _ | .whileLoop c _ => Expr.typedOutside sc env c

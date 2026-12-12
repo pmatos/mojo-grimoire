@@ -134,11 +134,11 @@ MojoGrimoire.Parse.params 4317713251209468840
 
 MojoGrimoire.Parse.originNames 18061193856003816230
 
-MojoGrimoire.Parse.funDecl 14171939644713609458
+MojoGrimoire.Parse.funDecl 16475421281797185043
 
 MojoGrimoire.Parse.conformances 2962242754317640471
 
-MojoGrimoire.Parse.PState.deinitScope 2944987232245882751
+MojoGrimoire.Parse.PState.deinitScope 13489167491486693652
 
 MojoGrimoire.Parse.memberEnd 9651604206980622779
 
@@ -150,7 +150,7 @@ MojoGrimoire.Parse.emptyBody 14400839984932252793
 
 MojoGrimoire.Parse.laterTopLevel 12358353582117717765
 
-MojoGrimoire.Parse.docstringOnly 13535025314240828011
+MojoGrimoire.Parse.docstringOnly 12660170343234000069
 
 MojoGrimoire.Parse.addStruct 1547940709712580163
 
@@ -158,7 +158,7 @@ MojoGrimoire.Parse.addFun 7896299472636129246
 
 MojoGrimoire.Parse.decls 11266925573067709104
 
-MojoGrimoire.Parse.parseLines 14613167491973982507
+MojoGrimoire.Parse.parseLines 7947246334081359248
 
 MojoGrimoire.Parse.parseRaw 10897762275554237166
 

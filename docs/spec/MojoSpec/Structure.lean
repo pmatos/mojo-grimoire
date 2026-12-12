@@ -8,6 +8,7 @@ import MojoSpec.Core.Source
 import MojoSpec.Core.Equality
 import MojoSpec.Parse.Parser
 import MojoSpec.Parse.Expr
+import MojoSpec.Parse.RefCalls
 import MojoSpec.Parse.Block
 import MojoSpec.Parse.Stmt
 import MojoSpec.Parse.Outside
@@ -46,6 +47,8 @@ syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Equality "Equality of terms" MojoSpec.Core.Equality (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Parser "Names, keywords and types" MojoSpec.Parse.Parser (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.RefCalls "Fields of calls that return references" MojoSpec.Parse.RefCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Expr "The syntax of expressions" MojoSpec.Parse.Expr (level := 1)}
 

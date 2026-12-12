@@ -285,7 +285,8 @@ def parseLines (source : String) :
     Except SyntaxError (Program × List (Declared × List Nat) × List Declared) := do
   let toks ← lex source
   let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
-    { toks, lines := [], bodies := [] }
+    { toks, lines := [], bodies := [],
+      refs.used := toks.filterMap fun t => match t.tok with | .ident x => some x | _ => none }
   let prog := bindBuiltinNames raw
   pure (prog, st.bodies.reverse,
     st.declared.reverse.map fun d => { d with decl := FunDecl.bindBuiltin raw d.decl })

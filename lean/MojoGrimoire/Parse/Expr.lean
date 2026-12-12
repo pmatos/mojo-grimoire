@@ -1,9 +1,13 @@
 import MojoGrimoire.Parse.Parser
+import MojoGrimoire.Parse.RefCalls
 
 /-!
 The parsing of expressions, with Mojo's precedence, loosest first: `or`,
 `and`, `not`, comparisons, `+` and `-`, `*`, `//` and `%`, unary `-`, and
 then the postfix forms of a primary expression.
+
+A field, an index or a transfer after a call reads the location that the
+call names (`MojoGrimoire.Parse.bindCall`, #83).
 
 A postfix chain starts from a primary expression. From a name, it stays a
 place while it reads fields and indices; `x^`, `x.copy()`, a method call
@@ -38,6 +42,14 @@ inductive Term where
 def Term.toExpr : Term → Expr
   | .place p => .place p
   | .expr e => e
+
+/-- The place a postfix form reads from the term `t`: a place itself, or
+the location that a call names, bound as `bindCall` says. Any other value
+is `message`. -/
+def Term.asPlace (clean : Bool) (message : String) : Term → P Place
+  | .place p => pure p
+  | .expr e@(.call ..) | .expr e@(.method ..) | .expr e@(.copy ..) => bindCall clean e
+  | .expr _ => fail message
 
 /-- The comparison operators. -/
 def compOps : List (String × BinOp) :=
@@ -88,7 +100,10 @@ def orRest (fuel : Nat) (a : Expr) : P Expr :=
   match fuel with
   | 0 => fail "an expression too long"
   | n + 1 => do
-    if ← acceptKw "or" then orRest n (.binary .or a (← andExpr n)) else pure a
+    if ← acceptKw "or" then
+      sawEffect
+      orRest n (.binary .or a (← andExpr n))
+    else pure a
 
 /-- Reads a chain of `and`. -/
 def andExpr (fuel : Nat) : P Expr :=
@@ -103,18 +118,27 @@ def andRest (fuel : Nat) (a : Expr) : P Expr :=
   match fuel with
   | 0 => fail "an expression too long"
   | n + 1 => do
-    if ← acceptKw "and" then andRest n (.binary .and a (← notExpr n)) else pure a
+    if ← acceptKw "and" then
+      sawEffect
+      andRest n (.binary .and a (← notExpr n))
+    else pure a
 
 /-- Reads `not e`, or a comparison. -/
 def notExpr (fuel : Nat) : P Expr :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
   | n + 1 => do
-    if ← acceptKw "not" then pure (.unary .not (← notExpr n))
+    if ← acceptKw "not" then
+      let a ← notExpr n
+      sawEffect
+      pure (.unary .not a)
     else
       let a ← sum n
       match ← acceptOp compOps with
-      | some op => pure (.binary op a (← sum n))
+      | some op =>
+        let b ← sum n
+        sawEffect
+        pure (.binary op a b)
       | none => pure a
 
 /-- Reads a sum. -/
@@ -129,7 +153,10 @@ def sumRest (fuel : Nat) (a : Expr) : P Expr :=
   | 0 => fail "an expression too long"
   | n + 1 => do
     match ← acceptOp addOps with
-    | some op => sumRest n (.binary op a (← product n))
+    | some op =>
+      let b ← product n
+      sawEffect
+      sumRest n (.binary op a b)
     | none => pure a
 
 /-- Reads a product. -/
@@ -144,7 +171,10 @@ def productRest (fuel : Nat) (a : Expr) : P Expr :=
   | 0 => fail "an expression too long"
   | n + 1 => do
     match ← acceptOp mulOps with
-    | some op => productRest n (.binary op a (← unaryExpr n))
+    | some op =>
+      let b ← unaryExpr n
+      sawEffect
+      productRest n (.binary op a b)
     | none => pure a
 
 /-- Reads `-e`, or a postfix chain. A negated integer literal is a negative
@@ -156,41 +186,51 @@ def unaryExpr (fuel : Nat) : P Expr :=
     if ← acceptSym "-" then
       match ← unaryExpr n with
       | .int k => pure (.int (-k))
-      | e => pure (.unary .neg e)
+      | e =>
+        sawEffect
+        pure (.unary .neg e)
     else pure (← chain n).toExpr
 
 /-- Reads a primary expression and its postfix forms. -/
 def chain (fuel : Nat) : P Term :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
-  | n + 1 => do trailers n (← primary n)
+  | n + 1 => do
+    let clean ← cleanSoFar
+    trailers n clean (← primary n)
 
-/-- Reads the postfix forms after the term `t`. -/
-def trailers (fuel : Nat) (t : Term) : P Term :=
+/-- Reads the postfix forms after the term `t`, where `clean` says whether
+nothing with an effect was read before the term. -/
+def trailers (fuel : Nat) (clean : Bool) (t : Term) : P Term :=
   match fuel with
   | 0 => fail "an expression too long"
   | n + 1 => do
     if ← acceptSym "." then
       let f ← memberName
-      let .place p := t | fail "a field or method of a value that is not a place"
+      let p ← t.asPlace clean "a field or method of a value that is not a place"
       if ← acceptSym "(" then
         let args ← exprList n ")"
-        if f == "copy" && args.isEmpty then trailers n (.expr (.copy p))
-        else trailers n (.expr (.method p f args))
-      else trailers n (.place (.field p f))
+        sawEffect
+        if f == "copy" && args.isEmpty then trailers n clean (.expr (.copy p))
+        else trailers n clean (.expr (.method p f args))
+      else trailers n clean (.place (.field p f))
     else if ← acceptSym "[" then
-      let .place p := t | fail "an index into a value that is not a place"
+      let p ← t.asPlace clean "an index into a value that is not a place"
       let i ← expr n
       expectSym "]"
-      trailers n (.place (.index p i))
+      sawSubscript
+      trailers n clean (.place (.index p i))
     else if ← acceptSym "^" then
       if (← peek).any startsOperand then fail "a binary `^` (XOR), which is outside the subset"
-      let .place p := t | fail "a transfer of a value that is not a place"
-      if (← peek) matches some (.sym ".") then trailers n (.place (.transferred p))
+      let p ← t.asPlace clean "a transfer of a value that is not a place"
+      sawEffect
+      if (← peek) matches some (.sym ".") then trailers n clean (.place (.transferred p))
       else pure (.expr (.transfer p))
     else if ← acceptSym "(" then
       let .place (.var f) := t | fail "a call of something that is not a name"
-      trailers n (.expr (.call f (← exprList n ")")))
+      let args ← exprList n ")"
+      sawEffect
+      trailers n clean (.expr (.call f args))
     else pure t
 
 /-- Reads a primary expression: a literal, a name, a parenthesized
@@ -213,7 +253,9 @@ def primary (fuel : Nat) : P Term :=
       expectSym "("
       match ← exprList n ")" with
       | [] => pure (.expr (.list (.list t) []))
-      | args => pure (.expr (.listInit t args))
+      | args =>
+        sawEffect
+        pure (.expr (.listInit t args))
     | some (.sym "(") =>
       let _ ← next
       let e ← expr n

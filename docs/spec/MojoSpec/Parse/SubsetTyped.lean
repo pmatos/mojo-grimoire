@@ -80,6 +80,15 @@ shadowing variable under its own name. The walk starts from the
 parameters and reports the first construct at the line of its statement.
 :::
 
+:::readable MojoGrimoire.Parse.returnsValue MojoGrimoire.Parse.TypedScope.boundValue
+*Rule: a field of a call that gives a value.* A field, an element or a
+method is read only from a call that returns a reference. One of a call
+that returns a value, or of a name that no function or struct of the program
+declares, is outside the subset. A call with the wrong number of arguments,
+or of a method that the receiver lacks, is rejected as that call is
+anywhere.
+:::
+
 ```pins
 MojoGrimoire.Parse.typedOutsideSubset 18053746213668090440
 
@@ -91,7 +100,7 @@ MojoGrimoire.Parse.Stmt.typedOutside 12160534019435554287
 
 MojoGrimoire.Parse.foundTyped 10777154662167271852
 
-MojoGrimoire.Parse.Stmt.ownTypedOutside 4004582752170265918
+MojoGrimoire.Parse.Stmt.ownTypedOutside 13078275110379726057
 
 MojoGrimoire.Parse.Expr.listTypedOutside 12749647019827677862
 
@@ -110,4 +119,8 @@ MojoGrimoire.Parse.TypedScope 12494746932815404520
 MojoGrimoire.Parse.raisingNames 3794981538030070965
 
 MojoGrimoire.Parse.unmodelledListMembers 2604357008249798327
+
+MojoGrimoire.Parse.returnsValue 17990649279695124798
+
+MojoGrimoire.Parse.TypedScope.boundValue 12051163956693888681
 ```
