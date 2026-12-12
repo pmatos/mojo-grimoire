@@ -124,17 +124,14 @@ the lemmas of `Check/EnvCases.lean`, `Check/PlaceCases.lean`,
 
 ## Step 2a, part 2: the public fragment
 
-`soundStructFunctions` proves `SoundOnSource StructFunctions`. An accepted
-source program in the fragment has an allowed outcome at every fuel when
-its single elaboration runs. The proof uses `StructFunctions.ops` to apply
-`runOpFunctions` from the first part.
+The original fragment, now called `StructFunctions.fieldwise`, admits
+fieldwise constructions as call arguments, including a construction
+inside another construction. A function can take a non-register-passable
+struct as a `read` parameter and read its `Int` or `Bool` fields,
+including nested fields. Every use of the parameter names a scalar field.
+The [first widening](#first-widening--forwarding-borrows-and-calling-initializers)
+also covers forwarding a parameter and explicit initialization.
 
-The fragment admits fieldwise constructions as call arguments, including
-a construction inside another construction. A function can take a
-non-register-passable struct as a `read` parameter and read its `Int` or
-`Bool` fields, including nested fields. Every use of the parameter names a
-scalar field. Passing an existing struct parameter on belongs to step 2c,
-and construction through an explicit initializer belongs to step 2b.
 List declarations retain the list-local grammar. A field can supply a
 scalar local used in a list literal. A field read directly in the literal,
 as in `[p.count]`, requires the later integration of lists and structs.
@@ -142,10 +139,9 @@ as in `[p.count]`, requires the later integration of lists and structs.
 `MojoGrimoireTest/Soundness/StructParams.lean` checks the pinned compiler's
 results for field reads, nested constructions, left-to-right argument
 evaluation and the two invalid arguments. It also checks accepted programs
-outside the fragment that forward an existing borrow, use an explicit
-initializer, pass a struct by value or read a field directly in a list
-literal. The fragment registry makes
-`StructFunctions` available to the conformance coverage count.
+outside the original fragment that forward an existing borrow, use an
+explicit initializer, pass a struct by value or read a field directly
+in a list literal.
 
 ## Step 2b, part 1: the receiver of an initializer
 
@@ -248,7 +244,7 @@ the exact environment and unchanged store.
 
 The shared grammar `OpFunctions` covers forwarding a read-only struct
 parameter in `f(p)` and `f(p, p)`, and forwarding a struct field in
-`f(o.inner)`. The pinned `StructFunctions` fragment stays unchanged.
+`f(o.inner)`. The first widening below uses that proof.
 
 - **Arguments.** `opActuals` admits a forwarded place only at a read-only
   struct parameter of a function. Neither a fieldwise constructor nor a
@@ -274,11 +270,17 @@ The shared proof also covers [construction by explicit initializers](initializer
 
 ## First widening — forwarding borrows and calling initializers
 
-`soundStructFunctionsV1` proves `SoundOnSource StructFunctions.v1`.
-`StructFunctions.v1.contains` preserves every program in the original
-`StructFunctions`, even before validation. The original name still
-denotes the fieldwise fragment. The two versions have separate entries in
-the [fragment registry](../../../lean/MojoGrimoireTest/Soundness/Fragments.lean).
+`StructFunctions` is the alias of `StructFunctions.v1` approved in #1093.
+`soundStructFunctions : SoundOnSource StructFunctions` follows directly
+from `soundStructFunctionsV1`. An accepted source program in the fragment
+has an allowed outcome at every fuel when its single elaboration runs.
+
+Before the switch, `StructFunctions.v1.contains` proved inclusion of the
+original fragment (#1091). The pinned statement now holds by definition.
+`StructFunctions.fieldwise.included` keeps the original proof that every
+fieldwise program belongs to the public fragment, even before validation.
+The [fragment registry](../../../lean/MojoGrimoireTest/Soundness/Fragments.lean)
+counts the original grammar, the public name and the version separately.
 
 A call can forward an existing read-only struct parameter or a struct
 field of one to a read-only struct parameter. It can also construct a
@@ -303,8 +305,8 @@ and pass a borrow on again.
   It keeps the original condition that elaboration leave each struct
   unchanged. The definition of `elabStruct` remains unpinned.
 
-`StructParams.lean` checks the two public predicates on accepted source
-examples, including `forwardBorrow` (prints `7`), `userInitializer`
+`StructParams.lean` checks the widened fragment against the original on
+accepted source examples, including `forwardBorrow` (prints `7`), `userInitializer`
 (prints `8`) and `borrowedReads` (prints `915`). In `receiverBorrow`,
 passing the complete receiver to `inspect` also prints `915`, but neither
 version covers it. `InitializerCall.lean` checks nested writes and both

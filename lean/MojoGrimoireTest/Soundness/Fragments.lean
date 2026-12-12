@@ -80,13 +80,22 @@ instance : DecidablePred ListFunctions.v1 := fun prog => by
 instance : DecidablePred StructFunctions.v1 := fun prog => by
   unfold StructFunctions.v1; infer_instance
 
-instance : DecidablePred StructFunctions := fun prog => by
-  unfold StructFunctions; infer_instance
+instance : DecidablePred StructFunctions := inferInstanceAs (DecidablePred StructFunctions.v1)
+
+instance : DecidablePred StructFunctions.fieldwise := fun prog => by
+  unfold StructFunctions.fieldwise; infer_instance
 
 /-- The internal fragment of the shared proofs is no entry of `registry`,
 since no pinned theorem is about it. -/
 instance : DecidablePred OpFunctions := fun prog => by
   unfold OpFunctions; infer_instance
+
+/-- A new struct example must distinguish the public fragment from its
+fieldwise predecessor and also belong to the shared proof grammar. -/
+def addedByStructV1 (prog : Program) : Bool :=
+  decide (StructFunctions prog) && !decide (StructFunctions.fieldwise prog) && decide (OpFunctions prog)
+
+example : StructFunctions = StructFunctions.v1 := rfl
 
 /-- Each soundness fragment, by its name, with a test of whether a program
 is in it. -/
@@ -97,6 +106,7 @@ def registry : List (String × (Program → Bool)) :=
    ("ListFunctions.v1", fun p => decide (ListFunctions.v1 p)),
    ("ListFunctions.v2", fun p => decide (ListFunctions.v2 p)),
    ("StructFunctions", fun p => decide (StructFunctions p)),
+   ("StructFunctions.fieldwise", fun p => decide (StructFunctions.fieldwise p)),
    ("StructFunctions.v1", fun p => decide (StructFunctions.v1 p))]
 
 /-- Whether the source parses to a program in the fragment of the given
@@ -123,6 +133,7 @@ private def readField : String :=
   "def get(box: Box) -> Int:\n    return box.n\n\n" ++
   "def main():\n    print(get(Box(1)))\n"
 
+#guard inFragment "StructFunctions.fieldwise" readField
 #guard inFragment "StructFunctions" readField
 #guard inFragment "StructFunctions.v1" readField
 #guard !inFragment "ListFunctions" readField

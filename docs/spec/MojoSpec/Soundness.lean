@@ -48,7 +48,7 @@ fragments below.
 
 {includeReadable "." MojoGrimoire.Soundness.StructFragment "The fragment of functions with struct parameters" MojoSpec.Soundness.StructFragment (level := 1)}
 
-{includeReadable "." MojoGrimoire.Soundness.StructFunctions "Soundness of read-only struct parameters" MojoSpec.Soundness.StructFunctions (level := 1)}
+{includeReadable "." MojoGrimoire.Soundness.StructFunctions "The original fieldwise struct fragment" MojoSpec.Soundness.StructFunctions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.StructInitializerV1 "Building a struct with an explicit initializer" MojoSpec.Soundness.StructInitializerV1 (level := 1)}
 
