@@ -22,7 +22,7 @@ theorem refVarRuns {prog : Program} {vars : List VarState} {env : Env} {x y : Na
     (access : v.access = .alias [.var y] m sub false) (scalar : v.ty = .int ∨ v.ty = .bool)
     (init : ∀ w, vars.find? (·.name == y) = some w → initialized w.uninit [] = true) :
     ScalarRuns prog vars env (.place (.var x)) v.ty := by
-  intro fuel mach _ frame
+  intro building fuel mach _ frame
   obtain ⟨b, w, bound, origin, root, plain, ty⟩ := frame.refRoot found access
   have name : w.name = y := eq_of_beq (List.find?_some (p := fun u : VarState => u.name == y) root)
   obtain ⟨loc, cell, held, slot, ok⟩ := frame.lookup (List.mem_of_find?_eq_some root) plain (ty ▸ scalar)

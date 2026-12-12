@@ -27,7 +27,7 @@ A `return` gives back a value of the body's result type: the value of its expres
 ```pins
 MojoGrimoire.Soundness.takeScalar 10049028657933907823
 
-MojoGrimoire.Soundness.evalScalarReturn 256211750756034412
+MojoGrimoire.Soundness.evalScalarReturn 256781592365380444
 
 MojoGrimoire.Soundness.RunsStmt.ret 11755993313475493823
 ```

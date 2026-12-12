@@ -5,7 +5,9 @@ Scalar frames relate the checker's list of variables to the
 interpreter's environment by name. Each variable that is no reference has
 an allocated cell: an owned local, a parameter passed by value, or a
 `mut` parameter, in the caller's cell, at its root, and a `read` struct
-parameter at a part of a cell that holds a struct. The checker
+parameter at a part of a cell that holds a struct. During construction,
+the receiver occupies its own cell with whole values at initialized
+paths. The checker
 lists a function's parameters in the reverse of the order in which the
 interpreter binds them, so the relation is by name, not by position.
 Two such variables overlap only when both are `read` parameters, which the
@@ -23,21 +25,32 @@ initialization of its origins from the checker (`checkedAliasVar`).
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp MojoGrimoire.Check.TypeCleanup
 
+/-- The extra binding in an initializer expression is a receiver in
+its own cell. Every initialized field has a whole value, even when the
+whole receiver cannot yet be read. Ordinary frames instead have
+references, for which the binding records no value. -/
+abbrev ExtraBinding (building : Bool) (prog : Program) (store : Array Value)
+    (v : VarState) (b : Binding) : Prop :=
+  match building with
+  | false => RefBinding v b
+  | true => v.access = .constructing ∧ b.alias = false ∧ b.ref.path = [] ∧
+      ∃ w, store[b.ref.loc]? = some w ∧ (∀ t, ¬ ScalarValue t w) ∧
+        ∀ {q : Path} {u : Ty}, FieldPath prog v.ty (q.map Step.field) u →
+          initialized v.uninit q = true → ∃ part, w.get (q.map Step.field) = some part ∧ WholeValue prog u part
+
 /-- The checker's variables `vars` and the environment `env` name the same
-variables, each once. Each variable that is no reference is bound at a
-part of a cell, allocated in the store, whose contents agree with the
-checker's state of the variable: the root of a local's cell, or a part of
-a cell that holds a struct, a struct parameter's, which holds a whole
-value of the program `prog`. Two such variables overlap only when both
-are `read` parameters. Every other variable is a reference bound with
-`ref`, bound, unless it may point into a temporary, to a reference at one
-of its origins, which start from variables declared before it. -/
-structure ScalarFrame (prog : Program) (store : Array Value) (vars : List VarState) (env : Env) : Prop where
+variables, each once. A local is bound at a cell root and a `read` struct
+parameter at a whole value in a cell. Their contents agree with the
+checker's state. Two direct bindings overlap only when both are `read`
+parameters. Other bindings are references with earlier origins in
+ordinary frames, or the separate receiver during construction. -/
+structure ScalarFrame (prog : Program) (store : Array Value) (vars : List VarState) (env : Env)
+    (building : Bool := false) : Prop where
   names : (vars.map VarState.name).Perm (env.map Prod.fst)
   distinct : (vars.map VarState.name).Nodup
   cells : ∀ v ∈ vars, ScalarAccess v.access → ∃ r w, env.lookup v.name = some (partBinding r v) ∧
     partAt store r = some w ∧ (r.path = [] ∧ ScalarCell v w ∨ StructCell prog v w ∧ StructRoot store r)
-  refBindings : ∀ v ∈ vars, ¬ ScalarAccess v.access → ∃ b, env.lookup v.name = some b ∧ RefBinding v b
+  refBindings : ∀ v ∈ vars, ¬ ScalarAccess v.access → ∃ b, env.lookup v.name = some b ∧ ExtraBinding building prog store v b
   apart : CellsApart vars env
   refs : RefFrame vars env
   positional : PositionalRooted vars
@@ -46,15 +59,17 @@ structure ScalarFrame (prog : Program) (store : Array Value) (vars : List VarSta
 
 namespace ScalarFrame
 
+variable {building : Bool}
+
 /-- The environment of a frame binds each name once. -/
-theorem envDistinct {prog store vars env} (frame : ScalarFrame prog store vars env) :
+theorem envDistinct {prog store vars env} (frame : ScalarFrame prog store vars env building) :
     (env.map Prod.fst).Nodup :=
   frame.names.nodup_iff.mp frame.distinct
 
 /-- Two variables of a frame of different names, neither a reference, the
 first bound at the root of a cell, are in different cells when the first
 may change. -/
-theorem apart_root {prog store vars env} (frame : ScalarFrame prog store vars env) {v w : VarState}
+theorem apart_root {prog store vars env} (frame : ScalarFrame prog store vars env building) {v w : VarState}
     (hv : v ∈ vars) (hw : w ∈ vars) (ne : v.name ≠ w.name) (writable : v.access ≠ .readOnly)
     {a b : Binding} (seenA : env.lookup v.name = some a) (seenB : env.lookup w.name = some b)
     (pa : a.alias = false) (pb : b.alias = false) (ra : a.ref.path = []) :
@@ -64,7 +79,7 @@ theorem apart_root {prog store vars env} (frame : ScalarFrame prog store vars en
 
 /-- Looking up any checker variable that is no reference finds the part
 of a cell it is bound at in the store. -/
-theorem lookupAny {prog store vars env} (frame : ScalarFrame prog store vars env)
+theorem lookupAny {prog store vars env} (frame : ScalarFrame prog store vars env building)
     {v : VarState} (mem : v ∈ vars) (access : ScalarAccess v.access) :
     ∃ r w, env.lookup v.name = some (partBinding r v) ∧ partAt store r = some w ∧
       (r.path = [] ∧ ScalarCell v w ∨ StructCell prog v w ∧ StructRoot store r) :=
@@ -72,7 +87,7 @@ theorem lookupAny {prog store vars env} (frame : ScalarFrame prog store vars env
 
 /-- Looking up a checker variable of no struct type, and no reference,
 finds its cell in the store, a local's cell. -/
-theorem lookupLocal {prog store vars env} (frame : ScalarFrame prog store vars env)
+theorem lookupLocal {prog store vars env} (frame : ScalarFrame prog store vars env building)
     {v : VarState} (mem : v ∈ vars) (access : ScalarAccess v.access) (ty : ∀ S, v.ty ≠ .struct S) :
     ∃ loc w, env.lookup v.name = some (varBinding loc v) ∧
       store[loc]? = some w ∧ ScalarCell v w := by
@@ -85,7 +100,7 @@ theorem lookupLocal {prog store vars env} (frame : ScalarFrame prog store vars e
 
 /-- Looking up a checker variable of a scalar type, and no reference,
 finds its cell in the store, a local's cell. -/
-theorem lookup {prog store vars env} (frame : ScalarFrame prog store vars env)
+theorem lookup {prog store vars env} (frame : ScalarFrame prog store vars env building)
     {v : VarState} (mem : v ∈ vars) (access : ScalarAccess v.access) (ty : v.ty = .int ∨ v.ty = .bool) :
     ∃ loc w, env.lookup v.name = some (varBinding loc v) ∧
       store[loc]? = some w ∧ ScalarCell v w :=
@@ -94,7 +109,7 @@ theorem lookup {prog store vars env} (frame : ScalarFrame prog store vars env)
 /-- An initialized list variable, no reference, holds a list of complete
 scalars at its root. -/
 theorem lookupList {prog : Program} {vars : List VarState} {env : Env} {store : Array Value} {x : Name}
-    {v : VarState} {u : Ty} (frame : ScalarFrame prog store vars env)
+    {v : VarState} {u : Ty} (frame : ScalarFrame prog store vars env building)
     (found : vars.find? (·.name == x) = some v) (access : ScalarAccess v.access) (list : v.ty = .list u)
     (init : initialized v.uninit [] = true) :
     ∃ loc es, env.lookup x = some (varBinding loc v) ∧ store[loc]? = some (.list es) ∧
@@ -113,10 +128,23 @@ end ScalarFrame
 
 /-- A store that overwrites the frame's store, with scalars of the same
 types, keeps the frame. -/
-theorem ScalarFrame.overwrite {prog store other vars env outer} (frame : ScalarFrame prog store vars env)
-    (ext : Overwrites outer store other) : ScalarFrame prog other vars env := by
-  refine ⟨frame.names, frame.distinct, fun v mem access => ?_, frame.refBindings, frame.apart, frame.refs,
+theorem ScalarFrame.overwrite {building : Bool} {prog store other vars env outer} (frame : ScalarFrame prog store vars env building)
+    (ext : Overwrites outer store other) : ScalarFrame prog other vars env building := by
+  refine ⟨frame.names, frame.distinct, fun v mem access => ?_, ?bindings, frame.apart, frame.refs,
     frame.positional, fun b mem => Nat.lt_of_lt_of_le (frame.allocated b mem) ext.size, frame.noDeinit⟩
+  case bindings =>
+    intro v mem access
+    obtain ⟨b, found, extra⟩ := frame.refBindings v mem access
+    refine ⟨b, found, ?_⟩
+    cases building with
+    | false => exact extra
+    | true =>
+      obtain ⟨out, direct, root, w, slot, never, read⟩ := extra
+      refine ⟨out, direct, root, w, ?_, never, read⟩
+      rcases ext.cells _ (getElem?_eq_some_iff.mp slot).choose with same | ⟨-, t, _, _, old, -, scalar, -⟩
+      · exact same.trans slot
+      · cases old.symm.trans slot
+        exact absurd scalar (never t)
   obtain ⟨⟨loc, path⟩, w, name, slot, ⟨root, cell⟩ | ⟨cell, s, fs, rootSlot⟩⟩ := frame.lookupAny mem access
   · dsimp only at root
     subst root
@@ -222,14 +250,14 @@ theorem ScalarFrame.exit {prog store vars new env} {outer : List VarState}
 to call with less fuel, from every store where the frame of `vars` and
 `env` holds, and gives a value, an operand and a result of the type `t`. -/
 def ScalarRuns (prog : Program) (vars : List VarState) (env : Env) (e : Expr) (t : Ty) : Prop :=
-  ∀ fuel m, SafeCalls prog fuel → ScalarFrame prog m.store vars env → ScalarEvaluation prog fuel env m e t
+  ∀ ⦃building : Bool⦄ fuel m, SafeCalls prog fuel → ScalarFrame prog m.store vars env building → ScalarEvaluation prog fuel env m e t
 
 /-- The expression `e`, of a struct type `t`, runs at every fuel at which
 every function is safe to call with less fuel, from every store where the
 frame of `vars` and `env` holds, to a whole value of `t`, as a result and
 as an operand, and overwrites only scalars in cells of the variables. -/
 def StructRuns (prog : Program) (vars : List VarState) (env : Env) (e : Expr) (t : Ty) : Prop :=
-  ∀ fuel m, SafeCalls prog fuel → ScalarFrame prog m.store vars env →
+  ∀ ⦃building : Bool⦄ fuel m, SafeCalls prog fuel → ScalarFrame prog m.store vars env building →
     Executes (evalResult prog fuel env e) m
       (fun r s => (∃ v, r = .value v ∧ WholeValue prog t v) ∧ Overwrites env m.store s) ∧
     Executes (evalOperand prog fuel env e) m

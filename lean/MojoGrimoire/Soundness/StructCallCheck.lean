@@ -166,9 +166,9 @@ parameter's type, a variable that may change for each `mut` parameter,
 no two of which reach the same variable, and gives the signature's
 result. -/
 theorem sigCallReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} {f : Name}
-    {args : List Expr} (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : CallVars P s.vars)
+    {args : List Expr} (mode : ScalarMode s) (fragment : OpFunctions prog)
     (callee : structFree prog f = true ∨ constructs prog f = true) (sig : Signature)
-    (origin : sig.origin = none) (params : ∀ prm ∈ sig.params, ArgParam prog prm)
+    (locals : CallVars prog P s.vars args sig.params) (origin : sig.origin = none) (params : ∀ prm ∈ sig.params, ArgParam prog prm)
     (fields : opActuals prog P args sig.params = true) (fit : Fit) (misfit : Check.State → Option CheckError) (asRef late : Bool)
     (noElemMut : NoMutableElement args sig.params)
     (argChecks : ∀ a ∈ args, opArg prog P a = true → ∀ ref,
@@ -202,14 +202,16 @@ theorem sigCallReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} 
   refine CheckReads.bind (checked ?_) ?_
   · intro a prm mem
     obtain ⟨ha, hp⟩ := List.of_mem_zip mem
-    rcases paired a prm mem with field | ⟨param, borrow⟩
-    · exact (ScalarCheck.scalarArgument fragment locals field (params _ hp) fit f .call
+    by_cases field : opArg prog P a = true
+    · have mutableField : prm.conv = .mutable → ∀ q f, a = .place (.field q f) → ∃ L R, LocalVars L R P s.vars := by
+        intro mutableParam q f eq
+        exact locals.fields.resolve_right (fun only => (only a prm mem).2 mutableParam q f eq)
+      exact (ScalarCheck.scalarArgument fragment field mutableField (params _ hp) fit f .call
         (noElemMut _ _ mem) (argChecks a ha field)).weaken fun _ ⟨typed, rest⟩ => ⟨fun _ => typed, rest⟩
-    · have read := (passedByValue_struct param).2
+    · obtain ⟨param, borrow⟩ := (paired a prm mem).resolve_left field
+      have read := (passedByValue_struct param).2
       have immutable : prm.conv ≠ .mutable := by simp [read]
-      obtain ⟨L, R, context⟩ := locals.fields (by
-        rintro rfl
-        cases a <;> simp [forwardPlace] at borrow)
+      obtain ⟨L, R, context⟩ := locals.fields.resolve_right (fun only => field (only a prm mem).1)
       exact (checkForwarded context param borrow fit f).weaken fun _ ⟨forward, locs⟩ =>
         ⟨fun no => absurd forward no, locs, fun m => absurd m immutable, fun m => absurd m immutable⟩
   rintro ks ⟨arity, typed, -, places, change⟩

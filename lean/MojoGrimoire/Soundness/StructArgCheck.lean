@@ -108,7 +108,7 @@ theorem fieldTyped {prog : Program} {L R : List Name} {P : List (Name × Ty)} {s
     have notAlias : ∀ os m o i, v.access ≠ .alias os m o i := by intros; rw [ro]; simp
     rw [← ty] at typed
     have typedAs : ScalarTypedAs prog strict s.vars (.place p) u :=
-      .field found (placeRoot_of_fieldSteps path) ⟨ro, S, hS⟩ notVar typed scalar
+      .field found (placeRoot_of_fieldSteps path) ⟨.inl ro, S, hS⟩ notVar typed scalar
     cases asRef with
     | true =>
       rw [Check.usePlace_true]

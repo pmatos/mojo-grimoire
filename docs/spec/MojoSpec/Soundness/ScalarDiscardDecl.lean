@@ -35,7 +35,7 @@ MojoGrimoire.Soundness.execStmt_discardPlace 545647620768755588
 
 MojoGrimoire.Soundness.RunsStmt.discardBlank 18252828567956859401
 
-MojoGrimoire.Soundness.RunsStmt.discardValue 15916631476170224236
+MojoGrimoire.Soundness.RunsStmt.discardValue 11995037904278602334
 
 MojoGrimoire.Soundness.RunsStmt.discardPlace 3536900278888894486
 

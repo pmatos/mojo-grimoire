@@ -27,7 +27,7 @@ In a frame, such a reference to an `Int` or a `Bool` has a binding that owns not
 ```pins
 MojoGrimoire.Soundness.At.var_ref 13288420536716986865
 
-MojoGrimoire.Soundness.ScalarFrame.refRoot 3443613227997353743
+MojoGrimoire.Soundness.ScalarFrame.refRoot 16161009871217026722
 
-MojoGrimoire.Soundness.ScalarFrame.refCell 13957899440874670199
+MojoGrimoire.Soundness.ScalarFrame.refCell 16470832892792063151
 ```

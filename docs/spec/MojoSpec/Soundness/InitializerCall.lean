@@ -47,7 +47,7 @@ MojoGrimoire.Soundness.readReceiver 1544720177383877333
 
 MojoGrimoire.Soundness.callInitializer 8899530239008053285
 
-MojoGrimoire.Soundness.evalInitializer 10144341431787081958
+MojoGrimoire.Soundness.evalInitializer 12639843123914777817
 
 MojoGrimoire.Soundness.NoDeinit 10657658016755602137
 ```

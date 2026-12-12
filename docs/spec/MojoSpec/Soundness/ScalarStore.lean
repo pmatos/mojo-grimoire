@@ -25,15 +25,15 @@ MojoGrimoire.Soundness.setVar_names 12193743759495037498
 
 MojoGrimoire.Soundness.mem_setVar 15800467588080570042
 
-MojoGrimoire.Soundness.ScalarFrame.write 2384395351298445548
+MojoGrimoire.Soundness.ScalarFrame.write 11528313373328019238
 
 MojoGrimoire.Soundness.inspectRoot 10223291342947905182
 
 MojoGrimoire.Soundness.writeRoot 6884673489967350594
 
-MojoGrimoire.Soundness.ScalarFrame.same_name 9529171476400143173
+MojoGrimoire.Soundness.ScalarFrame.same_name 5681491597913192238
 
 MojoGrimoire.Soundness.setVar_aligned 5221035415256631326
 
-MojoGrimoire.Soundness.ScalarFrame.writeVar 7599172949533589959
+MojoGrimoire.Soundness.ScalarFrame.writeVar 9033653812220347326
 ```

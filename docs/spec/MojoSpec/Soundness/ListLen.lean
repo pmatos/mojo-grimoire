@@ -27,7 +27,7 @@ A list has a length.
 ```pins
 MojoGrimoire.Soundness.readListRoot 3459433651631637544
 
-MojoGrimoire.Soundness.lenArg_list 13202870678463366793
+MojoGrimoire.Soundness.lenArg_list 6372206155027953153
 
 MojoGrimoire.Soundness.lenOf_list 4440265148942304411
 ```

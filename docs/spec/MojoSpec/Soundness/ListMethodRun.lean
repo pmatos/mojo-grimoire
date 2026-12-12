@@ -25,11 +25,11 @@ MojoGrimoire.Soundness.ListReceiver 7266851719538833067
 
 MojoGrimoire.Soundness.ListMutation 15565055649949888060
 
-MojoGrimoire.Soundness.ListMutation.eval 2002990449787729298
+MojoGrimoire.Soundness.ListMutation.eval 7028440267379839679
 
-MojoGrimoire.Soundness.ListMutation.value 17505160202667050709
+MojoGrimoire.Soundness.ListMutation.value 5293631197897397965
 
-MojoGrimoire.Soundness.ListMutation.exec 3579881087848026198
+MojoGrimoire.Soundness.ListMutation.exec 13506670192693281241
 
 MojoGrimoire.Soundness.RunsStmt.listMutation 6098224086429957522
 ```

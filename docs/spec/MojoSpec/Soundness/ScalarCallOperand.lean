@@ -29,7 +29,7 @@ In a program of the fragment that declares neither a struct nor a function named
 :::
 
 :::readable MojoGrimoire.Soundness.checkedNamedCall
-A call to an ordinary function that no variable hides takes arguments of the declared types and gives the declared result type. Mutable arguments reach distinct variables. This rule also applies during construction when an unrelated binding may still be incomplete.
+A call to an ordinary function that no variable hides takes arguments of the declared types and gives the declared result type. Mutable arguments reach distinct variables. This rule also applies during construction. A call can read a field of an incomplete receiver if that field is initialized.
 :::
 
 :::readable MojoGrimoire.Soundness.checkedCallOperand
@@ -53,5 +53,5 @@ MojoGrimoire.Soundness.checkedCallOperand 9006066566470482793
 
 MojoGrimoire.Soundness.resolveCalleeReads 16385344386549878949
 
-MojoGrimoire.Soundness.checkedNamedCall 2352684004325220794
+MojoGrimoire.Soundness.checkedNamedCall 9327092686410582927
 ```
