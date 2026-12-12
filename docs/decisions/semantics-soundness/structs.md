@@ -208,10 +208,9 @@ of its fields. This change admits no new program.
   be off the root, and then its cell holds a struct (`StructRoot`).
   Scalar and list variables stay at roots and may still be blank.
   `ScalarFrame.lookupAny` gives the part.
-- **Struct cells stay whole.** `Confined.structs` and
-  `Overwrites.keepsStruct` preserve every cell that holds a struct.
-  Even when a parameter names just a field, the caller keeps the whole
-  struct unchanged (`Confined.overwrites_bound`).
+- **Read-only borrows.** With no mutable field paths, even when a
+  parameter names just a field the whole struct stays unchanged
+  (`ConfinedTo.overwrites_bound`, `StructChange.unchanged`).
 - **Owners.** Two bindings in one cell, neither a reference bound with
   `ref`, agree on ownership. Each is at a root or is a `read` parameter
   (`ScalarFrame.rootOrRead`, `ScalarFrame.owners`).
@@ -334,6 +333,20 @@ the pin on `6 12 13 4` for disjoint mutable arguments and `4 20 13 4`
 when a nested pair is forwarded and assigned through. Both reject
 passing the same field twice mutably or a temporary to a mutable parameter.
 
-These are store and statement rules. Step 3a still needs the call and
-frame contracts for writes to parts, the exclusivity checks and the
+## Step 3a, part 2 — field effects at return
+
+`OverwritesAt` and `ConfinedTo` take a list of permitted references.
+A binding alone cannot distinguish a read-only parameter from a mutable
+one. `Overwrites` and `Confined` use the empty list, so initializer
+expressions still preserve the receiver and calls preserve struct
+temporaries exactly.
+
+`FieldWrite.overwrites` establishes this relation for one write.
+`ConfinedTo.overwrites_bound` carries it back to the caller. In an
+accepted program every whole part keeps its type. Disjoint paths
+keep their contents. The same test file composes sibling writes,
+replaces a nested pair, transports a delayed operand and a forwarded
+borrow, and rules out the wrong sibling as authorization.
+
+Step 3a still needs mutable parameter bindings, exclusivity and the
 shared grammar. The public fragment is unchanged.

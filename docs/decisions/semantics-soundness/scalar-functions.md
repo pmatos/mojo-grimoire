@@ -94,7 +94,7 @@ the variables it adds live in new cells. `ScopePost` carries this fact.
   a `return`).
 - So the body changes, of the caller's cells, only those of the variables
   passed `mut`, each from a scalar of the parameter's type to another
-  (`Confined.overwrites_bound`).
+  (`ConfinedTo.overwrites_bound`).
 
 An argument passed to a `var` parameter is owned by the callee, but an
 `Int` or a `Bool` is passed by value (`passedByValue_scalar`): the callee

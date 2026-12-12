@@ -12,8 +12,8 @@ open MojoSpecSite
 
 A call evaluates arguments from left to right. A scalar variable passed by value is located during evaluation and read once all arguments have been evaluated. A later argument may call a function or construct a struct whose explicit initializer changes the scalar in that cell. A mutable parameter receives the variable's cell, possibly through a reference. A read-only struct parameter receives a place in the caller's store or a temporary by reference. A read-only list parameter can borrow a list variable at the root of its cell. Later scalar overwrites preserve both struct and list cells.
 
-:::readable MojoGrimoire.Soundness.ArgAt MojoGrimoire.Soundness.Overwrites.struct MojoGrimoire.Soundness.ArgAt.overwrite MojoGrimoire.Soundness.PendingAt MojoGrimoire.Soundness.PendingAt.overwrite
-A scalar argument is a value or, for a mutable parameter, the root of a variable's cell. A read-only struct argument names a whole value of the parameter's type. It may name a temporary at its root, a struct in a caller's cell, or a field of that struct. A read-only list argument names a cell of the caller with the same declared type as the parameter. Each element must have the declared element type. An evaluated argument awaiting its read is the copy of an operand of the parameter's type, the load of such an operand, or such an argument. An overwrite of a store changes only scalars, so a cell that holds a whole struct keeps it, and an argument, evaluated or received, keeps its type in every store that overwrites its own.
+:::readable MojoGrimoire.Soundness.ArgAt MojoGrimoire.Soundness.ArgAt.overwrite MojoGrimoire.Soundness.PendingAt MojoGrimoire.Soundness.PendingAt.overwrite
+A scalar argument is a value or, for a mutable parameter, the root of a variable's cell. A read-only struct argument names a whole value of the parameter's type. It may name a temporary at its root, a struct in a caller's cell, or a field of that struct. A read-only list argument names a cell of the caller with the same declared type as the parameter. Each element must have the declared element type. An evaluated argument awaiting its read is the copy of an operand of the parameter's type, the load of such an operand, or such an argument. In a valid program, an argument awaiting its read and an argument already received both keep their type across overwrites, including writes to permitted fields. When no field writes are permitted, the same rule holds without the validity assumption.
 :::
 
 :::readable MojoGrimoire.Soundness.operandValue MojoGrimoire.Soundness.pendingValue MojoGrimoire.Soundness.OperandAt.loadExact MojoGrimoire.Soundness.OperandAt.notStruct MojoGrimoire.Soundness.OperandAt.value MojoGrimoire.Soundness.pendingValues_args MojoGrimoire.Soundness.operandVar
@@ -43,13 +43,11 @@ The cell of a name is the cell its binding has. The mutable places of evaluated 
 ```pins
 MojoGrimoire.Soundness.ArgAt 135314409768812851
 
-MojoGrimoire.Soundness.Overwrites.struct 2809068837930790607
-
-MojoGrimoire.Soundness.ArgAt.overwrite 3891190422101112794
+MojoGrimoire.Soundness.ArgAt.overwrite 15170139591202910646
 
 MojoGrimoire.Soundness.PendingAt 8087844963887607569
 
-MojoGrimoire.Soundness.PendingAt.overwrite 1684554291168205232
+MojoGrimoire.Soundness.PendingAt.overwrite 15044114125523736731
 
 MojoGrimoire.Soundness.operandValue 13484327457421217715
 

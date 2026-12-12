@@ -40,6 +40,7 @@ import MojoSpec.Soundness.InitializerRecurCheck
 import MojoSpec.Soundness.InitializerClear
 import MojoSpec.Soundness.InitializerRecursion
 import MojoSpec.Soundness.StructWrite
+import MojoSpec.Soundness.StructEffect
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -129,3 +130,5 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 {includeReadable "." MojoGrimoire.Soundness.InitializerRecursion "Returning a recursive construction" MojoSpec.Soundness.InitializerRecursion (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.StructWrite "Writing through a borrowed struct" MojoSpec.Soundness.StructWrite (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.StructEffect "Field writes as seen by the caller" MojoSpec.Soundness.StructEffect (level := 1)}
