@@ -72,6 +72,12 @@ where its temporaries were never filled.
   it, die at their own last use, as the compiler does (#917). A value moved away with
   `^` is not destroyed there, nor one that `p^.m(…)` gives to a method
   that takes `var self`.
+- When `and` or `or` skips its right operand, a local value that the
+  operand would have consumed dies as soon as the left operand decides
+  the result (#93). This holds for a transferred argument in
+  `pick(False) and check(a^)` and a receiver passed to `var self` in
+  `pick(True) or a^.take()`. In an `if`, the value dies before the
+  selected branch runs.
 - The index expressions of a place are evaluated before the place is
   located, and a value whose last use is in one dies there, before the
   place is read or assigned: the index is elaborated like the operation at

@@ -101,8 +101,10 @@ points into (`opKeep`), it destroys what it uses once it is read when it
 runs, and the operation destroys what it uses when it does not, before
 what the left operand last uses, which dies once that is tested.
 When the right operand runs, a value that it consumes dies in that
-operation. When it is skipped, temporaries that it would have created
-need no cleanup.
+operation. When it is skipped, a local value it would have consumed
+dies as soon as the left operand decides the result, before either
+branch of an `if` runs. Temporaries that the right operand would have
+created need no cleanup.
 A method call never destroys the slot it
 consumes, though it uses it. The argument of $`\mathsf{List}[u](e)` is
 used by reference, as that of `len`, so a value whose last use it is dies
