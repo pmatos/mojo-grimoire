@@ -25,7 +25,7 @@ An argument that is no place, passed to a parameter that does not take it `mut`,
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.mutableFieldArgument
-A field of a read-only struct parameter cannot be passed to a mutable parameter. In expressions during construction, the argument rule separately excludes passing a receiver field directly to a mutable parameter.
+A field of a read-only struct parameter cannot be passed to a mutable parameter. During construction the argument rule excludes every direct field argument at a mutable position, including a field of the receiver.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.requireMutableVar
@@ -37,7 +37,7 @@ Suppose the arguments have no explicit drops around them. If each argument satis
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.scalarArgument MojoGrimoire.Soundness.ScalarCheck.scalarArguments
-Consider an argument whose use as a value preserves the bindings. For a mutable parameter, exclude list elements and require the ordinary local classification if the argument is a field. Successful validation gives the parameter’s type and the place read, if any. A mutable parameter must receive a variable that may change. The arguments of a call, in order, are one for each parameter.
+Consider an argument whose use as a value preserves the bindings. For a mutable parameter, exclude list elements and require a read-only root if the argument is a field. Successful validation gives the parameter’s type and the place read, if any. A mutable parameter must receive a variable that may change. The arguments of a call, in order, are one for each parameter.
 :::
 
 ```pins
@@ -47,9 +47,9 @@ MojoGrimoire.Soundness.ScalarCheck.notPlaceMut 16063861618800880572
 
 MojoGrimoire.Soundness.ScalarCheck.nonPlaceArgument 11497406921548131236
 
-MojoGrimoire.Soundness.ScalarCheck.mutableFieldArgument 16356407005938134409
+MojoGrimoire.Soundness.ScalarCheck.mutableFieldArgument 16712591918528990910
 
-MojoGrimoire.Soundness.ScalarCheck.scalarArgument 13075044435169500376
+MojoGrimoire.Soundness.ScalarCheck.scalarArgument 5552944949322005026
 
 MojoGrimoire.Soundness.ScalarCheck.scalarArguments 12544887196085622679
 

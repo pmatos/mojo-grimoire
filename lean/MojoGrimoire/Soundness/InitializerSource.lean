@@ -26,8 +26,8 @@ inductive InitializerSource (prog : Program) (name : Name) (ps : List Param) : B
   | read {fresh p t} (path : ReceiverField prog name p t) (scalar : t = .int ∨ t = .bool) :
       InitializerSource prog name ps fresh (.place p) t
   | effect {fresh e t} (fragment : OpFunctions prog)
-      (ordinary : ∀ p ∈ ps, scalarParam p = true ∧ isTempName p.name = false)
-      (expr : InitializerExpr prog name e) (scalar : t = .int ∨ t = .bool) :
+      (ordinary : ∀ p ∈ ps, (scalarParam p = true ∨ structParam prog p = true) ∧ isTempName p.name = false)
+      (expr : InitializerExpr prog name ps e) (scalar : t = .int ∨ t = .bool) :
       InitializerSource prog name ps fresh e t
   | construct {f args sd} (found : findStruct prog f = some sd)
       (noInit : sd.init = none) (fieldwise : sd.fieldwiseInit = true)
@@ -126,7 +126,7 @@ theorem InitializerSource.checked (source : InitializerSource prog name ps fresh
     refine ⟨.inr scalar, ?_⟩
     intro fuel calls n lt
     have locals := frame.operands ok (noDeinit_of fragment.1)
-      (fun p mem => .inl (ordinary p mem).1) input.cells input.away input.slot input.ready
+      (fun p mem => (ordinary p mem).1) input.cells input.away input.slot input.ready
     have value : ValueTy _ := scalar.imp_right Or.inl
     have run := evalScalarTyped (typed.strict frame.strict) value n m
       ((calls fragment).mono (Nat.le_of_lt lt)) locals

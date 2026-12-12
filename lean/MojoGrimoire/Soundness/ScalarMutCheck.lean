@@ -1,6 +1,6 @@
 import MojoGrimoire.Check.ListElementWrite
 import MojoGrimoire.Soundness.CheckerReads
-import MojoGrimoire.Soundness.StructReadCheck
+import MojoGrimoire.Soundness.StructArgCheck
 import MojoGrimoire.Soundness.StructElab
 import MojoGrimoire.Soundness.StructArgs
 import MojoGrimoire.Soundness.ScalarCheck
@@ -28,20 +28,20 @@ including a receiver under construction, are never resolved as references. -/
 def CallShape (a : Access) : Prop :=
   (∀ os m sub tmp, a ≠ .alias os m sub tmp) ∨ ∃ y m sub, a = .alias [.var y] m sub false
 
-/-- The call needs the full local classification only when forwarding
-struct places or ruling out a mutable borrow of a read-only field.
-During construction the scalar arguments instead carry their own
-derivations, and never pass a field to a mutable parameter. -/
+/-- In an ordinary frame the local classification identifies each
+borrowed struct. During construction each forwarded place supplies its
+own read-only root, and no field goes directly to a mutable parameter. -/
 structure CallVars (prog : Program) (P : List (Name × Ty)) (vars : List VarState)
     (args : List Expr) (params : List Param) : Prop where
   shape : ∀ v ∈ vars, CallShape v.access
   varOrigins : RefFacts.VarOrigins vars
-  fields : (∃ L R, LocalVars L R P vars) ∨ ∀ a prm, (a, prm) ∈ args.zip params →
+  fields : ∀ a prm, (a, prm) ∈ args.zip params → ReadOnlyRoot P vars a ∨
     opArg prog P a = true ∧ (prm.conv = .mutable → ∀ q f, a ≠ .place (.field q f))
 
 theorem LocalVars.calls {L R P vars prog args params} (locals : LocalVars L R P vars) :
     CallVars prog P vars args params :=
-  ⟨fun _ mem => (locals.shape mem).imp_left ScalarAccess.notAlias, locals.varOrigins, .inl ⟨_, _, locals⟩⟩
+  ⟨fun _ mem => (locals.shape mem).imp_left ScalarAccess.notAlias, locals.varOrigins,
+    fun _ _ _ => .inl locals.readOnlyRoot⟩
 
 /-- Among variables of such shapes, one that is not known to be no
 reference is a reference into a whole variable. -/

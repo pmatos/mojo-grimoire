@@ -15,7 +15,8 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 inherit the input freshness. After a branch or in a loop a write cannot
 rely on the receiver being entirely empty. Unreachable suffixes use the
 same grammar as other blocks. A value return can supply a copy
-or call the same initializer recursively with scalar arguments. -/
+or call the same initializer recursively with scalar expressions and
+forwarded borrows. -/
 inductive InitializerWrites (prog : Program) (name : Name) (ps : List Param) : Bool → List Stmt → Prop where
   | nil {fresh} : InitializerWrites prog name ps fresh []
   | ret {fresh tail} (rest : InitializerWrites prog name ps fresh tail) :
@@ -24,8 +25,9 @@ inductive InitializerWrites (prog : Program) (name : Name) (ps : List Param) : B
       (rest : InitializerWrites prog name ps fresh tail) :
       InitializerWrites prog name ps fresh (.ret (some (.copy (.var x))) :: tail)
   | recur {fresh args tail} (fragment : OpFunctions prog)
-      (ordinary : ∀ p ∈ ps, scalarParam p = true ∧ isTempName p.name = false)
-      (each : ∀ a ∈ args, InitializerExpr prog name a)
+      (ordinary : ∀ p ∈ ps, (scalarParam p = true ∨ structParam prog p = true) ∧ isTempName p.name = false)
+      (each : ∀ a ∈ args, initializerBorrow prog name ps a = false → InitializerExpr prog name ps a)
+      (forwards : initializerForward prog name ps args ps = true)
       (fields : ∀ a prm, (a, prm) ∈ args.zip ps → prm.conv = .mutable → ∀ q g, a ≠ .place (.field q g))
       (rest : InitializerWrites prog name ps fresh tail) :
       InitializerWrites prog name ps fresh (.ret (some (.call name args)) :: tail)
@@ -53,7 +55,7 @@ theorem InitializerWrites.quiet (writes : InitializerWrites prog name ps fresh b
     QuietBlock body := by
   induction writes with
   | nil => exact .nil
-  | ret _ ih | copy _ _ ih | recur _ _ _ _ _ ih => exact .ret _ ih
+  | ret _ ih | copy _ _ ih | recur _ _ _ _ _ _ ih => exact .ret _ ih
   | cons _ _ _ ih | param _ _ _ _ _ ih => exact .assign ih
   | branch _ _ _ _ l r tail => exact .branch l r tail
   | loop _ _ _ _ tail => exact .loop tail
@@ -64,7 +66,7 @@ theorem InitializerWrites.staysDead (writes : InitializerWrites prog name ps fre
     StaysDead prog fd body := by
   induction writes with
   | nil => exact .nil
-  | ret _ ih | copy _ _ ih | recur _ _ _ _ _ ih => exact .ret _ ih
+  | ret _ ih | copy _ _ ih | recur _ _ _ _ _ _ ih => exact .ret _ ih
   | param _ _ _ source _ ih => exact .assign rfl rfl source.plain ih
   | cons path source _ ih =>
     exact .assign (splitPlace_fields path.steps).2
@@ -125,11 +127,11 @@ theorem InitializerWrites.valid (writes : InitializerWrites prog name ps fresh b
     apply ValidInitializer.replace tail.staysDead signature result origin each noDeinit (copyVar_mode prog x) rfl rfl
     intro s v frame
     exact (frame.copyReplacement (fresh := fresh) ok source).weaken fun _ value _ => value
-  | @recur fresh args _ fragment ordinary allArgs fields tail _ =>
+  | @recur fresh args _ fragment ordinary allArgs forwards fields tail _ =>
     apply ValidInitializer.replace tail.staysDead signature result origin each noDeinit
       (by rw [Check.checkExpr_asValue, Check.checkExprAs_call, Check.checkExprAs_call]) rfl rfl
     intro s v frame
-    exact (frame.recursiveReplacement (fresh := fresh) ok found init signature fragment ordinary allArgs fields).weaken
+    exact (frame.recursiveReplacement (fresh := fresh) ok found init signature fragment ordinary allArgs forwards fields).weaken
       fun _ value _ => value
   | @param fresh p e body mem mutableParam sc source tail ih =>
     intro s last v frame linked block

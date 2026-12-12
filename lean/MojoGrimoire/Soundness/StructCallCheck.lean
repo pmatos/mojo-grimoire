@@ -84,8 +84,8 @@ theorem opActuals_parts {prog P} : ∀ {args params}, opActuals prog P args para
 
 /-- Checking a forwarded place reads its fields from the caller's
 parameter and compares the resulting struct type with the callee's. -/
-theorem checkForwarded {prog : Program} {s : Check.State} {L R : List Name} {P : List (Name × Ty)}
-    {a : Expr} {prm : Param} (locals : LocalVars L R P s.vars) (param : structParam prog prm = true)
+theorem checkForwarded {prog : Program} {s : Check.State} {P : List (Name × Ty)}
+    {a : Expr} {prm : Param} (readOnly : ReadOnlyRoot P s.vars a) (param : structParam prog prm = true)
     (borrowed : forwardPlace prog P a = true) (fit : Fit) (f : Name) :
     CheckReads (checkArg prog fit f prm .call a) s
       (fun l => Forwarded prog s.vars a prm ∧ l.1 = ScalarCheck.scalarPlaces a) := by
@@ -107,8 +107,7 @@ theorem checkForwarded {prog : Program} {s : Check.State} {L R : List Name} {P :
       exact CheckReads.bind (placeTyFound prog s path) fun _ ⟨v, hv⟩ => by rw [found] at hv; cases hv
     exact CheckReads.bind never fun _ f => f.elim
   | some v =>
-    have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-    obtain ⟨type, read, structTy⟩ := locals.struct (List.mem_of_find?_eq_some found) (by rwa [name])
+    obtain ⟨type, read, structTy⟩ := readOnly p x t v rfl root named found
     rw [← type] at typed
     have plain : ∀ os m o i, v.access ≠ .alias os m o i := by intros; simp [read]
     apply CheckReads.bind (readPlaceFields found plain path (typeOfPath_of_pathTy typed))
@@ -192,16 +191,15 @@ theorem sigCallReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} 
   · intro a prm mem
     obtain ⟨ha, hp⟩ := List.of_mem_zip mem
     by_cases field : opArg prog P a = true
-    · have mutableField : prm.conv = .mutable → ∀ q f, a = .place (.field q f) → ∃ L R, LocalVars L R P s.vars := by
-        intro mutableParam q f eq
-        exact locals.fields.resolve_right (fun only => (only a prm mem).2 mutableParam q f eq)
+    · have mutableField : prm.conv = .mutable → ∀ q f, a = .place (.field q f) → ReadOnlyRoot P s.vars a :=
+        fun mutableParam q f eq => (locals.fields a prm mem).resolve_right (fun h => h.2 mutableParam q f eq)
       exact (ScalarCheck.scalarArgument fragment field mutableField (params _ hp) fit f .call
         (noElemMut _ _ mem) (argChecks a ha field)).weaken fun _ ⟨typed, rest⟩ => ⟨fun _ => typed, rest⟩
     · obtain ⟨param, borrow⟩ := (paired a prm mem).resolve_left field
       have read := (passedByValue_struct param).2
       have immutable : prm.conv ≠ .mutable := by simp [read]
-      obtain ⟨L, R, context⟩ := locals.fields.resolve_right (fun only => field (only a prm mem).1)
-      exact (checkForwarded context param borrow fit f).weaken fun _ ⟨forward, locs⟩ =>
+      have root := (locals.fields a prm mem).resolve_right (fun h => field h.1)
+      exact (checkForwarded root param borrow fit f).weaken fun _ ⟨forward, locs⟩ =>
         ⟨fun no => absurd forward no, locs, fun m => absurd m immutable, fun m => absurd m immutable⟩
   rintro ks ⟨arity, typed, -, places, change⟩
   apply CheckReads.bind (ScalarCheck.exclusiveMut s s.vars _ (hlocs places locals.shape))

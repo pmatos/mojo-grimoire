@@ -52,10 +52,10 @@ private def accepted (fd : FunDecl) : Bool :=
 #guard accepted (makePair true)
 
 -- A mutable receiver field needs a different guarantee about writes.
-example (fd : FunDecl) : ¬ InitializerExpr (sample fd) "Pair" (.call "bump" [.place first]) := by
+example (fd : FunDecl) : ¬ InitializerExpr (sample fd) "Pair" [x] (.call "bump" [.place first]) := by
   intro expr
   cases expr with
-  | call _ _ found fields _ =>
+  | call _ _ found fields _ _ =>
     have target : findCallee (sample fd) "bump" = some bump := rfl
     cases Option.some.inj (found.symm.trans target)
     exact fields (.place first) x (by simp [bump]) rfl (.var "self") "first" rfl
@@ -66,10 +66,15 @@ private theorem firstPath (fd : FunDecl) : ReceiverField (sample fd) "Pair" firs
 private theorem lastPath (fd : FunDecl) : ReceiverField (sample fd) "Pair" last .int :=
   ⟨by simp [fieldSteps, last]; rfl, by simp [last], by simp [typeOfPath, last]; rfl⟩
 
-private theorem ordinary : ∀ p ∈ [x], scalarParam p = true ∧ isTempName p.name = false := by
+private theorem ordinary {prog : Program} :
+    ∀ p ∈ [x], (scalarParam p = true ∨ structParam prog p = true) ∧ isTempName p.name = false := by
   intro p mem
   obtain rfl := List.mem_singleton.mp mem
-  exact ⟨rfl, by rw [isTempName, String.startsWith_string_eq_false_iff]; decide⟩
+  exact ⟨.inl rfl, by rw [isTempName, String.startsWith_string_eq_false_iff]; decide⟩
+
+private theorem bumpExpr {fd : FunDecl} (free : structFree (sample fd) "bump" = true) :
+    InitializerExpr (sample fd) "Pair" [x] next :=
+  .call (fd := bump) rfl free rfl (by simp [bump]) (by simp; exact fun _ => .var rfl) rfl
 
 example {n : Nat} (loop : Bool) (src : (sample (makePair loop)).IsSource)
     (ok : checkProgram (sample (makePair loop)) = .ok ())
@@ -77,34 +82,35 @@ example {n : Nat} (loop : Bool) (src : (sample (makePair loop)).IsSource)
     (mixFree : structFree (sample (makePair loop)) "mix" = true) :
     SafeInitializerBody (sample (makePair loop)) (pair (makePair loop)) (makePair loop) n := by
   let prog := sample (makePair loop)
-  have read : InitializerExpr prog "Pair" (.place (.var "x")) := .var (by decide)
-  have change : InitializerExpr prog "Pair" next :=
-    .call (fd := bump) (by decide) free rfl (by simp [bump]) (by simpa using read)
-  have field : InitializerExpr prog "Pair" (.place first) :=
-    .field (by simp [first, fieldRead, placeRoot, List.lookup, pathTy]; rfl)
-  have combined {e : Expr} (extra : InitializerExpr prog "Pair" e) :
-      InitializerExpr prog "Pair" (.call "mix" [.place first, next, e]) := by
-    refine .call (fd := mix) (by decide) mixFree rfl ?_ ?_
+  have read : InitializerExpr prog "Pair" [x] (.place (.var "x")) := .var rfl
+  have change : InitializerExpr prog "Pair" [x] next := bumpExpr free
+  have field : InitializerExpr prog "Pair" [x] (.place first) :=
+    .field (by simp [first, fieldRead, initializerPlaces, placeRoot, pathTy]; rfl)
+  have combined {e : Expr} (extra : InitializerExpr prog "Pair" [x] e) :
+      InitializerExpr prog "Pair" [x] (.call "mix" [.place first, next, e]) := by
+    refine .call (fd := mix) rfl mixFree rfl ?_ ?_ ?_
     · intro a p mem changeable
       have hp := (List.of_mem_zip mem).2
       simp only [mix, List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl | rfl <;> cases changeable
-    · intro a mem
+    · intro a mem _
       simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
       rcases mem with rfl | rfl | rfl
       · exact field
       · exact change
       · exact extra
+    · simp [initializerForward, initializerBorrow_false (opArg_of_expr extra.operand),
+        initializerBorrow_false (opArg_of_expr field.operand), initializerBorrow_false (opArg_of_expr change.operand)]
   refine safeSourceInitializerWrites (params := [x]) ⟨prog, src⟩ ok rfl rfl rfl rfl
-    (fun p mem => .inl (ordinary p mem).1) (noDeinit_of fragment.1) ?_ n
+    (fun p mem => (ordinary p mem).1) (noDeinit_of fragment.1) ?_ n
   refine .cons (firstPath _) (.effect fragment ordinary change (.inl rfl))
     (.param (p := x) (by simp) rfl rfl (.effect fragment ordinary (.binary read (.int 2)) (.inl rfl)) ?_)
   cases loop with
   | false =>
     exact .cons (lastPath _) (.effect fragment ordinary (combined (.binary field (.int 1))) (.inl rfl)) .nil
   | true =>
-    have previous : InitializerExpr (sample (makePair true)) "Pair" (.place last) :=
-      .field (by simp [last, fieldRead, placeRoot, List.lookup, pathTy]; rfl)
+    have previous : InitializerExpr (sample (makePair true)) "Pair" [x] (.place last) :=
+      .field (by simp [last, fieldRead, initializerPlaces, placeRoot, pathTy]; rfl)
     exact .cons (lastPath _) (.read (firstPath _) (.inl rfl))
       (.loop (.effect fragment ordinary (.binary read (.int 9)) (.inr rfl))
         (.cons (lastPath _) (.effect fragment ordinary (combined previous) (.inl rfl)) .nil)
@@ -125,9 +131,9 @@ private def joining : FunDecl :=
 example {n : Nat} (src : (sample joining).IsSource) (ok : checkProgram (sample joining) = .ok ())
     (fragment : OpFunctions (sample joining)) :
     SafeInitializerBody (sample joining) (pair joining) joining n := by
-  have read : InitializerExpr (sample joining) "Pair" (.place (.var "x")) := .var (by decide)
+  have read : InitializerExpr (sample joining) "Pair" [x] (.place (.var "x")) := .var rfl
   refine safeSourceInitializerWrites (params := [x]) ⟨sample joining, src⟩ ok rfl rfl rfl rfl
-    (fun p mem => .inl (ordinary p mem).1) (noDeinit_of fragment.1) ?_ n
+    (fun p mem => (ordinary p mem).1) (noDeinit_of fragment.1) ?_ n
   exact .branch (.effect fragment ordinary (.binary read (.int 3)) (.inr rfl))
     (.cons (lastPath _) (.atom (.int 1)) .nil)
     (.loop (.effect fragment ordinary (.binary read (.int 0)) (.inr rfl))
@@ -161,17 +167,16 @@ example {n : Nat} (both : Bool) (src : (sample (early both)).IsSource)
     (free : structFree (sample (early both)) "bump" = true) :
     SafeInitializerBody (sample (early both)) (pair (early both)) (early both) n := by
   let prog := sample (early both)
-  have read : InitializerExpr prog "Pair" (.place (.var "x")) := .var (by decide)
-  have change : InitializerExpr prog "Pair" next :=
-    .call (fd := bump) (by decide) free rfl (by simp [bump]) (by simpa using read)
+  have read : InitializerExpr prog "Pair" [x] (.place (.var "x")) := .var rfl
+  have change : InitializerExpr prog "Pair" [x] next := bumpExpr free
   have finish : InitializerWrites prog "Pair" [x] false [.assign last (.place first), .ret none] :=
     .cons (lastPath _) (.read (firstPath _) (.inl rfl)) (.ret .nil)
   have value : InitializerSource prog "Pair" [x] false (.place (.var "x")) .int :=
     .atom (.param (p := x) (by simp) rfl)
-  have test {e : Expr} (simple : InitializerExpr prog "Pair" e) :
+  have test {e : Expr} (simple : InitializerExpr prog "Pair" [x] e) :
       InitializerSource prog "Pair" [x] false e .bool := .effect fragment ordinary simple (.inr rfl)
   refine safeSourceInitializerWrites (params := [x]) ⟨prog, src⟩ ok rfl rfl rfl rfl
-    (fun p mem => .inl (ordinary p mem).1) (noDeinit_of fragment.1)
+    (fun p mem => (ordinary p mem).1) (noDeinit_of fragment.1)
     (.cons (firstPath _) (.atom (.param (p := x) (by simp) rfl)) ?_) n
   cases both with
   | false =>
@@ -205,13 +210,12 @@ example {n : Nat} (src : (sample unreachable).IsSource) (ok : checkProgram (samp
     (fragment : OpFunctions (sample unreachable)) (free : structFree (sample unreachable) "bump" = true) :
     SafeInitializerBody (sample unreachable) (pair unreachable) unreachable n := by
   let prog := sample unreachable
-  have read : InitializerExpr prog "Pair" (.place (.var "x")) := .var (by decide)
-  have change : InitializerExpr prog "Pair" next :=
-    .call (fd := bump) (by decide) free rfl (by simp [bump]) (by simpa using read)
+  have read : InitializerExpr prog "Pair" [x] (.place (.var "x")) := .var rfl
+  have change : InitializerExpr prog "Pair" [x] next := bumpExpr free
   have write {fresh : Bool} : InitializerSource prog "Pair" [x] fresh next .int :=
     .effect fragment ordinary change (.inl rfl)
   refine safeSourceInitializerWrites (params := [x]) ⟨prog, src⟩ ok rfl rfl rfl rfl
-    (fun p mem => .inl (ordinary p mem).1) (noDeinit_of fragment.1) ?_ n
+    (fun p mem => (ordinary p mem).1) (noDeinit_of fragment.1) ?_ n
   exact .cons (firstPath _) write (.cons (lastPath _) (.atom (.param (p := x) (by simp) rfl))
     (.branch (.effect fragment ordinary (.binary read (.int 4)) (.inr rfl))
       (.ret (.param (p := x) (by simp) rfl rfl write .nil))
