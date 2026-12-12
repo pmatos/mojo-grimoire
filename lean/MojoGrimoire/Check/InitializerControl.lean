@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.InitializerEntry
-import MojoGrimoire.Check.KeepBranches
+import MojoGrimoire.Check.InitializerAssign
+import MojoGrimoire.Check.KeepNames
 import MojoGrimoire.Check.PartLists
 
 /-!
@@ -197,7 +198,8 @@ def QuietBlock (b : List Stmt) : Prop :=
 
 theorem QuietBlock.nil : QuietBlock [] := ⟨rfl, rfl⟩
 
-theorem QuietBlock.ret (value : Option Expr) : QuietBlock [.ret value] := ⟨rfl, rfl⟩
+theorem QuietBlock.ret (value : Option Expr) (rest : QuietBlock body) : QuietBlock (.ret value :: body) :=
+  ⟨rfl, by simp [blockOwnExits, Stmt.ownExits, rest.2]⟩
 
 theorem QuietBlock.assign {p : Place} {e : Expr} (rest : QuietBlock body) :
     QuietBlock (.assign p e :: body) :=
@@ -215,5 +217,94 @@ theorem QuietBlock.loop {tail : List Stmt} (rest : QuietBlock tail) :
     QuietBlock (.whileLoop c body :: tail) :=
   ⟨by simpa [exitOutside, blockExitOutside, stmtExitOutside] using rest.1,
     by simp [blockOwnExits, Stmt.ownExits, rest.2]⟩
+
+open Untouched
+
+/-- Validating a block that control cannot reach never makes its end reachable. -/
+def StaysDead (prog : Program) (fd : FunDecl) (body : List Stmt) : Prop :=
+  ∀ ⦃s last : State⦄, s.live = false → (checkBlock prog fd body).run s = .ok ((), last) → last.live = false
+
+variable {tail : List Stmt}
+
+theorem StaysDead.nil : StaysDead prog fd [] := by
+  intro s last dead ok
+  rw [checkBlock_nil] at ok
+  cases ok
+  exact dead
+
+theorem StaysDead.scoped (inner : StaysDead prog fd body) (dead : s.live = false)
+    (ok : (checkScope prog fd body).run s = .ok ((), last)) : last.live = false := by
+  obtain ⟨_, ran, same, _⟩ := checkScope_block ok
+  exact same.trans (inner dead ran)
+
+/-- Even when validation visits a return after another return, its
+final step marks the remainder of the block unreachable. -/
+theorem StaysDead.ret (value : Option Expr) (rest : StaysDead prog fd tail) :
+    StaysDead prog fd (.ret value :: tail) := by
+  intro s last _ ok
+  obtain ⟨mid, step, later⟩ := checkBlock_step ok
+  refine rest ?_ later
+  cases value with
+  | none => exact (checkStmt_bareReturn step).1
+  | some e =>
+    simp only [checkStmt, checkSimple] at step
+    repeat' first
+      | (cases step; rfl)
+      | (obtain ⟨_, _, _, step⟩ := bind_success step)
+      | split at step
+
+/-- A direct write with a plain source can change variable records,
+but never changes reachability. -/
+theorem checkAssign_live {p : Place} {e : Expr}
+    (flat : splitPlace.indexed p = false) (target : plainPlace p = true)
+    (source : plainExpr e = true) : Preserves State.live (checkAssign prog p e) := by
+  obtain ⟨setter, binary⟩ := unindexedAssignment prog p e flat
+  have checked := fun r l t a => ((exprKept prog e source).checked r l t a).live
+  have indices := (checkIndices_vars prog (placeKept prog p target).indexed).live
+  have changed := (changePlace_vars prog p).live
+  have declaration (x : Name) : Preserves State.live (rejectDeclaration prog x e) :=
+    fun s _ _ ok => absurd ok (rejectDeclaration_fails prog x e s _)
+  have update (v : VarState) : Preserves State.live (setVar v) := by
+    unfold setVar
+    keep_steps
+  cases p with
+  | index => cases flat
+  | transferred => cases target
+  | var | field =>
+    unfold checkAssign
+    simp only [setter, binary, rejectSubscriptTarget, valueSubscript,
+      plainExpr_listUnknown source, plainExpr_wrongIntLiteral source, Option.isSome_none,
+      Bool.or_false, Bool.false_eq_true, ↓reduceIte, pure_bind]
+    keep_steps
+
+theorem StaysDead.assign {p : Place} {e : Expr}
+    (flat : splitPlace.indexed p = false) (target : plainPlace p = true)
+    (source : plainExpr e = true) (rest : StaysDead prog fd tail) :
+    StaysDead prog fd (.assign p e :: tail) := by
+  intro s last dead ok
+  obtain ⟨mid, step, later⟩ := checkBlock_assignment ok
+  simp only [checkSimple] at step
+  exact rest ((checkAssign_live flat target source _ _ _ step).trans dead) later
+
+theorem StaysDead.branch (test : plainExpr c = true)
+    (left : StaysDead prog fd yes) (right : StaysDead prog fd no) (rest : StaysDead prog fd tail) :
+    StaysDead prog fd (.ifElse c yes no :: tail) := by
+  intro s last dead ok
+  obtain ⟨mid, step, later⟩ := checkBlock_step ok
+  obtain ⟨t, a, b, cond, y, n, rfl⟩ := checkStmt_if step
+  have start := ((checkCond_vars prog test).live _ _ _ cond).trans dead
+  rw [joinStates_deadLeft (left.scoped start y)] at later
+  exact rest (right.scoped (by exact start) n) later
+
+theorem StaysDead.loop (test : plainExpr c = true) (free : blockOwnExits body = false)
+    (rest : StaysDead prog fd tail) : StaysDead prog fd (.whileLoop c body :: tail) := by
+  intro s last dead ok
+  obtain ⟨mid, step, later⟩ := checkBlock_step ok
+  obtain ⟨t, a, cond, _, state⟩ := checkStmt_while free step
+  have same := (checkCond_vars prog test).live
+  refine rest ?_ later
+  rcases state with ⟨rfl, _⟩ | ⟨_, _, _, again, _, rfl⟩
+  · exact (same _ _ _ cond).trans dead
+  · exact (same _ _ _ again).trans dead
 
 end MojoGrimoire.Check

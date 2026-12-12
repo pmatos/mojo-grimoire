@@ -38,6 +38,23 @@ inductive InitializerSource (prog : Program) (name : Name) (ps : List Param) : B
 variable {prog : Program} {name : Name} {ps : List Param} {fresh : Bool} {p : Place} {e : Expr}
   {t : Ty} {s last : Check.State} {receiver : VarState}
 
+/-- Every source admitted by the initializer rules is a plain operand.
+This holds even on paths that cannot be executed. -/
+theorem InitializerSource.plain (source : InitializerSource prog name ps fresh e t) :
+    Untouched.plainExpr e = true := by
+  cases source with
+  | atom a => cases a <;> rfl
+  | read path _ =>
+    rw [Untouched.plainExpr]
+    exact Untouched.placeRoot_plain _ _ (placeRoot_of_fieldSteps path.steps)
+  | effect _ _ expr _ => exact Untouched.opExpr_plain _ _ _ expr.operand
+  | @construct f args sd _ _ _ len each =>
+    rw [Untouched.plainExpr, Untouched.plainArgs_iff]
+    intro a mem
+    obtain ⟨u, paired⟩ := exists_zip_of_mem_left
+      (ys := sd.fields.map (·.2)) (by simpa using len) mem
+    cases each a u paired <;> rfl
+
 theorem InitializerSource.mode (source : InitializerSource prog name ps fresh e t) (p : Place) :
     checkExprAs prog false e false (some p) = checkExpr prog e ∧
       listUnknown e = false ∧ wrongIntLiteral e = none := by

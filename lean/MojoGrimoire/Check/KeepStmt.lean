@@ -26,7 +26,7 @@ def steadyView (x : Name) (s : State) : Option VarState × List Name :=
 abbrev Steady (x : Name) {α : Type} (act : CheckM α) := Preserves (steadyView x) act
 
 theorem SameVars.steady {α : Type} {act : CheckM α} (x : Name) (kept : SameVars act) : Steady x act :=
-  fun s out a run => by simp only [steadyView, visible, kept s out a run]
+  fun s out a run => by simp only [steadyView, visible, kept.vars s out a run]
 
 /-- A check that ends in an error, whatever comes before it. -/
 theorem Preserves.bindThrow {α β view : Type} {observe : State → view} (act : CheckM α) (err : CheckError) :

@@ -40,6 +40,18 @@ Filling a field can remove a pending path or replace it with more specific paths
 An empty block, an assignment and a return have no loop exits. A conditional inherits this property when both arms have it. A nested loop contributes no exit to the surrounding block.
 :::
 
+:::readable MojoGrimoire.Check.StaysDead MojoGrimoire.Check.StaysDead.nil MojoGrimoire.Check.StaysDead.scoped MojoGrimoire.Check.StaysDead.ret
+Consider blocks where an unreachable entry implies an unreachable end. An empty block has this property, and leaving a nested scope preserves it. A return marks the following statements unreachable even if it is itself unreachable.
+:::
+
+:::readable MojoGrimoire.Check.checkAssign_live MojoGrimoire.Check.StaysDead.assign
+Assigning a plain value to a variable or a path of fields may change variable records. It leaves reachability unchanged, so a write cannot make the rest of an unreachable block reachable.
+:::
+
+:::readable MojoGrimoire.Check.StaysDead.branch MojoGrimoire.Check.StaysDead.loop
+Validation of a plain condition preserves reachability. When neither arm can reach its end, the join remains unreachable. For a loop without its own loop exits, an unreachable entry leaves the exit unreachable on either visit to the condition.
+:::
+
 ```pins
 MojoGrimoire.Check.checkCond_eq 11488754505717914633
 
@@ -75,9 +87,25 @@ MojoGrimoire.Check.joinStates_deadLeft 9391483068705118624
 
 MojoGrimoire.Check.joinStates_deadRight 6584809986304888684
 
-MojoGrimoire.Check.QuietBlock.ret 644383656424589000
+MojoGrimoire.Check.QuietBlock.ret 2817122118982731384
 
 MojoGrimoire.Check.vars_beq 7398153051543993375
 
 MojoGrimoire.Check.loop_stable 5472851722528284215
+
+MojoGrimoire.Check.StaysDead 8035575083615746869
+
+MojoGrimoire.Check.StaysDead.nil 11760972929410552183
+
+MojoGrimoire.Check.StaysDead.scoped 15787828540228316242
+
+MojoGrimoire.Check.StaysDead.ret 2209332584878366670
+
+MojoGrimoire.Check.checkAssign_live 6374236624785995601
+
+MojoGrimoire.Check.StaysDead.assign 598073558469340406
+
+MojoGrimoire.Check.StaysDead.branch 1720210987101986330
+
+MojoGrimoire.Check.StaysDead.loop 17651638120635951513
 ```

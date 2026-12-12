@@ -28,7 +28,7 @@ variable {prog : Program} {fd : FunDecl} {name x : Name} {ps : List Param} {fres
 
 /-- The root end test justifies the conditional drop in both orders
 of a value return. No path or lifetime obligation flows to a suffix. -/
-theorem ValidInitializer.replace
+theorem ValidInitializer.replace {tail : List Stmt} (unreachable : StaysDead prog fd tail)
     (signature : fd.params = ⟨.out, "self", .struct name⟩ :: ps)
     (result : fd.result = .noneType) (origin : fd.origin = none)
     (each : ∀ p ∈ ps, scalarParam p = true ∨ structParam prog p = true)
@@ -38,24 +38,23 @@ theorem ValidInitializer.replace
     (checked : ∀ ⦃s : Check.State⦄ ⦃v : VarState⦄, ReceiverFrame name ps s v →
       CheckReads (checkExpr prog e) s (fun actual => actual = .struct name →
         ReplacementValue prog name ps fresh v.uninit e)) :
-    ValidInitializer prog fd name ps fresh [.ret (some e)] := by
+    ValidInitializer prog fd name ps fresh (.ret (some e) :: tail) := by
   intro s last v frame linked block
   obtain ⟨mid, step, rest⟩ := checkBlock_step block
-  rw [checkBlock_nil] at rest
-  cases rest
   have params : fd.params = ⟨.out, "self", v.ty⟩ :: ps := by rw [frame.typed, signature]
   have target : CheckReads (placeTy prog (.var "self")) {s with changes := []} (· = v.ty) :=
     CheckReads.ofRun (fun c => placeTy_found (s := {s with changes := c}) frame.found) rfl
-  obtain ⟨dead, value, c, t, ended⟩ := checkStmt_initializerReturn
+  obtain ⟨left, value, c, t, ended⟩ := checkStmt_initializerReturn
     (P := fun actual => actual = .struct name → ReplacementValue prog name ps fresh v.uninit e)
     params result origin frame.reset.found frame.out frame.reset.origins mode noList wrong
     (fun mid => ScalarAssign.assignmentValueReads target (checked frame.reset) [] () mid) step
+  have dead := unreachable left rest
   have allow := receiverMayEnd_of_part (s := {s with changes := c}) linked
     frame.strict.1 frame.strict.2 frame.ending ended
   refine ⟨dead, v, fun h => (by cases dead.symm.trans h), linked,
     fun p mem => ⟨p, mem, List.prefix_refl p⟩, ?_⟩
   intro n refs m rest loc val calls input prior
-  exact (execInitializerReturn (aliases := []) (tail := []) each noDeinit frame.unique
+  exact (execInitializerReturn (aliases := []) (tail := tail) each noDeinit frame.unique
     input.cells input.away input.slot (prior allow) (value frame.typed input calls)).weaken fun _ _ h => h.elim
 
 /-- Copying a variable succeeds only after an initialization test

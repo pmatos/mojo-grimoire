@@ -39,7 +39,9 @@ plain `print` argument keep the variable records.
 
 :::readable MojoGrimoire.Check.Untouched.checkSimple_expr_vars MojoGrimoire.Check.Untouched.checkSimple_print_vars MojoGrimoire.Check.Untouched.checkSimple_ret_steady
 An expression statement and a `print` of plain operands keep every
-record. A `return` of a function with no origin keeps steady every
+record and preserve reachability. A return can change reachability
+while keeping other variables steady. In a function with no origin,
+a return keeps steady every
 variable that it neither moves nor, as the result of a function that
 assigns `self`, writes.
 :::

@@ -21,7 +21,7 @@ The relation on pending paths composes across blocks. A receiver ready at the mo
 :::
 
 :::readable MojoGrimoire.Soundness.ValidInitializer.branch
-When both arms can reach their ends, a field is definitely initialized after the join only when both arms initialize it or preserve its initialization. The receiver from the selected arm meets the joined requirements, including for nested fields. If the joined record permits replacement, so does the record of each arm reaching it. A returning arm contributes no pending paths. When both arms return there is no further execution in this block.
+When both arms can reach their ends, a field is definitely initialized after the join only when both arms initialize it or preserve its initialization. The receiver from the selected arm meets the joined requirements, including for nested fields. If the joined record permits replacement, so does the record of each arm reaching it. A returning arm contributes no pending paths. When both arms return there is no further execution in this block. Validation still covers the remaining statements, and the end of the block stays unreachable.
 :::
 
 :::readable MojoGrimoire.Soundness.ValidInitializer.loop
@@ -39,7 +39,7 @@ MojoGrimoire.Soundness.PendingWithin.ready 1795461670974802608
 
 MojoGrimoire.Soundness.ValidInitializer.scoped 15516597069240269641
 
-MojoGrimoire.Soundness.ValidInitializer.branch 8534871477549735216
+MojoGrimoire.Soundness.ValidInitializer.branch 12908628520975563915
 
 MojoGrimoire.Soundness.ValidInitializer.loop 3704640144842619746
 ```

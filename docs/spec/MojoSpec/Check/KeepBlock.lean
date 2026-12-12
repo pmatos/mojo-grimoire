@@ -32,7 +32,7 @@ $`\mathsf{continue}`.
 :::readable MojoGrimoire.Check.Untouched.stmt_decl_settles MojoGrimoire.Check.Untouched.checkStmt_settles MojoGrimoire.Check.Untouched.checkBlock_settles MojoGrimoire.Check.Untouched.checkScope_plain
 In a function with no origin, a plain statement or block settles each
 variable it does not write, and a plain scope keeps it and the names of
-all the variables.
+all the variables. In a declaration, validating the plain initializer preserves all existing records before any new one is introduced.
 :::
 
 ```pins

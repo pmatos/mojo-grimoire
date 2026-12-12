@@ -132,11 +132,9 @@ in just one arm or only inside a loop.
 
 ## Step 2b, part 6 — returning early
 
-`InitializerWrites` includes a bare `return` at the end of a block. An
-`if` whose arms both return must likewise end its block. These syntax
-conditions exclude unreachable suffixes from this proof. They do not
-change which programs are accepted. For a grammar allowing such suffixes,
-also prove that validating the suffix preserves an unreachable state.
+The first proof covered a bare `return` at the end of a block and an
+`if` with two returning arms in the same position. Part 10 below
+allows further statements in both cases.
 
 - `ValidInitializer` relates the final reachability flag to `fallsBlock`.
   Only reachable ends need a receiver frame. A branch with one returning
@@ -254,6 +252,32 @@ The initializer returns `Box(n + 1)` before any write, returns
 `Box(self.m)` after both writes, or returns `Box(n + 1)` after both
 writes. The pin and model print `23 56 78`.
 
-For #34, `34-2b-body` still needs a proof that validation of unreachable
-suffixes preserves unreachability and integration of these rules in
-the shared grammar. No pinned fragment has changed.
+## Step 2b, part 10 — statements after returns
+
+`InitializerWrites` admits further statements of the same grammar after
+a bare return, a copy or recursive construction returned as a value, or
+an `if` whose arms both return. The grammar still limits fieldwise
+construction to the first write to an empty receiver. The other rules
+for expressions and assignments are unchanged.
+
+- `Untouched.SameVars` preserves reachability along with variable records
+  through plain expressions. A direct assignment can change the records,
+  but `checkAssign_live` shows that it preserves reachability.
+- `InitializerWrites.staysDead` proves that validating such a block from
+  an unreachable state leaves it unreachable. A conditional joins two
+  unreachable arms. A loop with no explicit loop exits preserves the
+  condition’s reachability on either validation pass.
+- Neither `ValidInitializer.branch` nor the return cases require an
+  execution frame for these statements. The actual return still has to
+  satisfy its exit or replacement checks before control leaves the body.
+
+`InitializerEffects.lean` applies the body theorem to an assignment to
+a mutable parameter after a bare return and another after both arms
+return. In the corresponding source test in `InitializerCall.lean` the
+pin and model print `44 4` and `56 6`. Both reject assigning `True` to
+the integer parameter even in the unreachable code. The recursive
+`Box` example still prints `23 56 78` with unreachable field writes after
+a value return and after two returning arms.
+
+For #34, `34-2b-body` still needs integration of these rules in the
+shared grammar. No pinned fragment has changed.

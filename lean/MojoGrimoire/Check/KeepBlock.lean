@@ -91,12 +91,12 @@ theorem stmt_decl_settles (prog : Program) (sig : FunDecl) {x y : Name} {t : Ty}
   by_cases discard : y = "_"
   · subst discard
     simp only [checkSimple, beq_self_eq_true, ↓reduceIte] at run
-    have same := checkDiscardDecl_vars prog t plain s out a run
+    have same := (checkDiscardDecl_vars prog t plain).vars s out a run
     exact ⟨by simp [visible, same], [], by simp [same], by simp⟩
   rw [checkSimple_decl prog sig y t init discard] at run
   unfold checkDecl at run
   obtain ⟨_, mid, declared, run⟩ := bind_success run
-  have same := checkDeclInput_vars prog y t plain _ _ _ declared
+  have same := (checkDeclInput_vars prog y t plain).vars _ _ _ declared
   cases run
   refine ⟨?_, [y], ?_, fun mem => other (List.mem_singleton.mp mem).symm⟩
   · simp [visible, same, other]

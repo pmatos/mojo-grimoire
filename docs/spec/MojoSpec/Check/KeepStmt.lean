@@ -19,8 +19,8 @@ of what may end read the state.
 :::readable MojoGrimoire.Check.Untouched.steadyView MojoGrimoire.Check.Untouched.Steady MojoGrimoire.Check.Untouched.SameVars.steady MojoGrimoire.Check.Untouched.Preserves.bindThrow MojoGrimoire.Check.Untouched.lookup_name MojoGrimoire.Check.Untouched.Preserves.lookupBind
 A step keeps `x` steady when it keeps the record of `x` and the names of
 all the variables, and one that keeps every record keeps each variable
-steady. A step followed by an error keeps any observation. Looking up a
-name finds a record of that name, so what follows a lookup may use it.
+steady. A change in reachability alone cannot disturb this property.
+A step followed by an error keeps any observation. Looking up a name finds a record of that name, so what follows a lookup may use it.
 :::
 
 :::readable MojoGrimoire.Check.Untouched.setVar_names MojoGrimoire.Check.Untouched.setVar_steady MojoGrimoire.Check.Untouched.markMoved_steady MojoGrimoire.Check.Untouched.requireTransferable_readonly MojoGrimoire.Check.Untouched.transferPlace_steady

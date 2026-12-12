@@ -48,7 +48,7 @@ example (ok : checkProgram prog = .ok ()) (src : prog.IsSource) (fragment : OpFu
       (value : InitializerExpr prog "Box" e) (rest : InitializerWrites prog "Box" [n] false tail) :
       InitializerWrites prog "Box" [n] fresh (branch k e :: tail) :=
     .branch (.effect fragment ordinary (.binary read (.int k)) (.inr rfl))
-      (.recur fragment ordinary (by simpa using value) (by simp [n])) .nil rest (by simp [fallsBlock])
+      (.recur fragment ordinary (by simpa using value) (by simp [n]) .nil) .nil rest
   have firstPath : ReceiverField prog "Box" first .int :=
     ⟨by simp [fieldSteps, first]; rfl, by simp [first], by simp [typeOfPath, first]; rfl⟩
   have lastPath : ReceiverField prog "Box" last .int :=
