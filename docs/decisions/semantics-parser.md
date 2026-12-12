@@ -53,7 +53,9 @@ reads but the subset excludes end with exit 3 too
   and the interpreter treat as the discard. None declares `_`, so a read of
   `_` after it, or `var _` alone, is
   [`unknownVariable`](conformance-classes.md#reads-of-the-discard-pattern);
-  docstrings are skipped.
+  docstrings are skipped. A free function, parameter, struct or field
+  named `_` is a syntax error (`nonDiscardName`, #406, #770). A method may
+  be named `_`.
   `break` and `continue` are statements (#276), simple ones, so a `;`
   may follow either as it may any simple statement. As names, both are keywords: a variable, a parameter, a
   function or a field named either is a syntax error, as the compiler

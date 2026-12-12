@@ -237,4 +237,20 @@ private def keywordMethod (k : String) : List String :=
 #guard readError ["struct S(Movable):", "    var True: Int", "def main():", "    pass"] ==
   some (.syntax ⟨2, "`True` is a keyword"⟩)
 
+-- A free function, a struct and a field cannot bind the discard pattern
+-- (#770). A method can be called `_`, just as it can be called `break`.
+#guard readError ["def _() -> Int:", "    return 7", "def main():", "    print(_())"] ==
+  some (.syntax ⟨1, "expected a name"⟩)
+#guard readError ["def _() -> Int:", "    return 7", "def main():", "    print(_)"] ==
+  some (.syntax ⟨1, "expected a name"⟩)
+#guard readError ["@fieldwise_init", "struct _(Movable):", "    var v: Int", "def main():",
+  "    var s = _(1)", "    print(s.v)"] == some (.syntax ⟨2, "expected a name"⟩)
+#guard readError ["@fieldwise_init", "struct S(Movable):", "    var _: Int", "def main():",
+  "    var s = S(1)", "    print(s._)"] == some (.syntax ⟨3, "expected a name"⟩)
+#guard readError ["struct S: var i: Int; var _: Bool", "def main():", "    pass"] ==
+  some (.syntax ⟨1, "expected a name"⟩)
+#guard runLines ["@fieldwise_init", "struct S(Movable):", "    var v: Int",
+  "    def _(self) -> Int:", "        return self.v", "def main():",
+  "    var s = S(1)", "    print(s._())"] == some (.finished ["1"])
+
 end MojoGrimoireTest.Parse.Subset

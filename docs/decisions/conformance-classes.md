@@ -295,8 +295,10 @@ alternatives were a new class, and no class with a `#guard` test. The
 compiler reports it where it resolves names, before any ownership error,
 as the model does for an unknown name. `_: T = e`, `var _: T = e`,
 `_: T`, `var _: T` and `ref _ = e` declare nothing either, and `var _`
-alone is the same error (#401, #756). With a function, a struct or a
-field named `_`, the model still declares `_` and reads it (#770).
+alone is the same error (#401, #756). A free function, a struct or a
+field named `_` is a [syntax error](conformance-parse-rejections.md)
+(#770). A method may be named `_`. In a type or a conformance, `_` is
+a read of the discard pattern, `unknownVariable`.
 
 ## Subscripts of types that cannot be indexed
 
