@@ -1,7 +1,8 @@
 import MojoGrimoire.Soundness.InitializerBody
 
-/-! An initializer calls the same function twice with a mutable parameter.
-The same field occurs on either side of the nested second call. -/
+/-! Two initializers share a prefix and pass an initialized field alongside
+a mutable argument. One executes the call in a loop and branches on
+the accumulated result. A third joins two writes to a missing field. -/
 
 namespace MojoGrimoireTest.Soundness.InitializerEffects
 
@@ -22,52 +23,66 @@ private def last : Place := .field (.var "self") "last"
 private def next : Expr := .call "bump" [.place (.var "x")]
 private def combine : Expr :=
   .call "mix" [.place first, next, .binary .add (.place first) (.int 1)]
-private def makePair : FunDecl :=
+private def accumulate : Expr := .call "mix" [.place first, next, .place last]
+
+private def makePair (loop : Bool) : FunDecl :=
   ⟨"__init__", [⟨.out, "self", .struct "Pair"⟩, x], .noneType,
-    [.assign first next, .assign (.var "x") (.binary .add (.place (.var "x")) (.int 2)),
-     .assign last combine], none⟩
+    .assign first next :: .assign (.var "x") (.binary .add (.place (.var "x")) (.int 2)) ::
+    (if loop then [
+      .assign last (.place first),
+      .whileLoop (.binary .lt (.place (.var "x")) (.int 9)) [.assign last accumulate],
+      .ifElse (.binary .gt (.place last) (.int 12)) [.assign first (.place last)] []]
+    else [.assign last combine]), none⟩
 
-private def pair : StructDecl :=
-  ⟨"Pair", [("first", .int), ("last", .int)], .none, false, some makePair, none, [], [], false, []⟩
+private def pair (fd : FunDecl) : StructDecl :=
+  ⟨"Pair", [("first", .int), ("last", .int)], .none, false, some fd, none, [], [], false, []⟩
 
-private def sample : Program :=
-  ⟨[pair], [bump, mix, ⟨"main", [], .noneType, [], none⟩], []⟩
+private def sample (fd : FunDecl) : Program :=
+  ⟨[pair fd], [bump, mix, ⟨"main", [], .noneType, [], none⟩], []⟩
 
-#guard (checkProgram sample).toOption.isSome
-#guard structFree sample "bump"
-#guard structFree sample "mix"
-#guard findCallee sample "bump" == some bump
-#guard (SourceProgram.ofCore? sample).isSome
-#guard !declaresDestructor pair && elabStruct sample pair == pair
-#guard sample.funs.all (opFun sample)
+private def accepted (fd : FunDecl) : Bool :=
+  let prog := sample fd
+  (checkProgram prog).toOption.isSome && (SourceProgram.ofCore? prog).isSome &&
+    !declaresDestructor (pair fd) && elabStruct prog (pair fd) == pair fd &&
+    prog.funs.all (opFun prog) && structFree prog "bump" && structFree prog "mix" &&
+    findCallee prog "bump" == some bump && findCallee prog "mix" == some mix
+
+#guard accepted (makePair false)
+#guard accepted (makePair true)
 
 -- A mutable receiver field needs a different guarantee about writes.
-example : ¬ InitializerExpr sample pair.name (.call "bump" [.place first]) := by
+example (fd : FunDecl) : ¬ InitializerExpr (sample fd) "Pair" (.call "bump" [.place first]) := by
   intro expr
   cases expr with
   | call _ _ found fields _ =>
-    have target : findCallee sample "bump" = some bump := rfl
+    have target : findCallee (sample fd) "bump" = some bump := rfl
     cases Option.some.inj (found.symm.trans target)
     exact fields (.place first) x (by simp [bump]) rfl (.var "self") "first" rfl
 
-example {n : Nat} (src : sample.IsSource) (ok : checkProgram sample = .ok ())
-    (fragment : OpFunctions sample) (free : structFree sample "bump" = true)
-    (mixFree : structFree sample "mix" = true) :
-    SafeInitializerBody sample pair makePair n := by
-  have a : ReceiverField sample pair.name first .int :=
-    ⟨by simp [fieldSteps, first]; rfl, by simp [first], by simp [typeOfPath, first]; rfl⟩
-  have b : ReceiverField sample pair.name last .int :=
-    ⟨by simp [fieldSteps, last]; rfl, by simp [last], by simp [typeOfPath, last]; rfl⟩
-  have ordinary : ∀ p ∈ [x], scalarParam p = true ∧ isTempName p.name = false := by
-    intro p mem
-    obtain rfl := List.mem_singleton.mp mem
-    exact ⟨rfl, by rw [isTempName, String.startsWith_string_eq_false_iff]; decide⟩
-  have read : InitializerExpr sample pair.name (.place (.var "x")) := .var (by decide)
-  have change : InitializerExpr sample pair.name next :=
+private theorem firstPath (fd : FunDecl) : ReceiverField (sample fd) "Pair" first .int :=
+  ⟨by simp [fieldSteps, first]; rfl, by simp [first], by simp [typeOfPath, first]; rfl⟩
+
+private theorem lastPath (fd : FunDecl) : ReceiverField (sample fd) "Pair" last .int :=
+  ⟨by simp [fieldSteps, last]; rfl, by simp [last], by simp [typeOfPath, last]; rfl⟩
+
+private theorem ordinary : ∀ p ∈ [x], scalarParam p = true ∧ isTempName p.name = false := by
+  intro p mem
+  obtain rfl := List.mem_singleton.mp mem
+  exact ⟨rfl, by rw [isTempName, String.startsWith_string_eq_false_iff]; decide⟩
+
+example {n : Nat} (loop : Bool) (src : (sample (makePair loop)).IsSource)
+    (ok : checkProgram (sample (makePair loop)) = .ok ())
+    (fragment : OpFunctions (sample (makePair loop))) (free : structFree (sample (makePair loop)) "bump" = true)
+    (mixFree : structFree (sample (makePair loop)) "mix" = true) :
+    SafeInitializerBody (sample (makePair loop)) (pair (makePair loop)) (makePair loop) n := by
+  let prog := sample (makePair loop)
+  have read : InitializerExpr prog "Pair" (.place (.var "x")) := .var (by decide)
+  have change : InitializerExpr prog "Pair" next :=
     .call (fd := bump) (by decide) free rfl (by simp [bump]) (by simpa using read)
-  have field : InitializerExpr sample pair.name (.place first) :=
+  have field : InitializerExpr prog "Pair" (.place first) :=
     .field (by simp [first, fieldRead, placeRoot, List.lookup, pathTy]; rfl)
-  have combined : InitializerExpr sample pair.name combine := by
+  have combined {e : Expr} (extra : InitializerExpr prog "Pair" e) :
+      InitializerExpr prog "Pair" (.call "mix" [.place first, next, e]) := by
     refine .call (fd := mix) (by decide) mixFree rfl ?_ ?_
     · intro a p mem changeable
       have hp := (List.of_mem_zip mem).2
@@ -78,13 +93,45 @@ example {n : Nat} (src : sample.IsSource) (ok : checkProgram sample = .ok ())
       rcases mem with rfl | rfl | rfl
       · exact field
       · exact change
-      · exact .binary field (.int 1)
-  have source {fresh : Bool} : InitializerSource sample pair.name [x] fresh next .int :=
-    .effect fragment ordinary change (.inl rfl)
-  refine safeSourceInitializerWrites (params := [x]) ⟨sample, src⟩ ok rfl rfl rfl rfl
+      · exact extra
+  refine safeSourceInitializerWrites (params := [x]) ⟨prog, src⟩ ok rfl rfl rfl rfl
     (fun p mem => .inl (ordinary p mem).1) (noDeinit_of fragment.1) ?_ n
-  exact .cons a source (.param (p := x) (by simp) rfl rfl
-    (.effect fragment ordinary (.binary read (.int 2)) (.inl rfl))
-    (.cons b (.effect fragment ordinary combined (.inl rfl)) .nil))
+  refine .cons (firstPath _) (.effect fragment ordinary change (.inl rfl))
+    (.param (p := x) (by simp) rfl rfl (.effect fragment ordinary (.binary read (.int 2)) (.inl rfl)) ?_)
+  cases loop with
+  | false =>
+    exact .cons (lastPath _) (.effect fragment ordinary (combined (.binary field (.int 1))) (.inl rfl)) .nil
+  | true =>
+    have previous : InitializerExpr (sample (makePair true)) "Pair" (.place last) :=
+      .field (by simp [last, fieldRead, placeRoot, List.lookup, pathTy]; rfl)
+    exact .cons (lastPath _) (.read (firstPath _) (.inl rfl))
+      (.loop (.effect fragment ordinary (.binary read (.int 9)) (.inr rfl))
+        (.cons (lastPath _) (.effect fragment ordinary (combined previous) (.inl rfl)) .nil)
+        (.branch (.effect fragment ordinary (.binary previous (.int 12)) (.inr rfl))
+          (.cons (firstPath _) (.read (lastPath _) (.inl rfl)) .nil) .nil .nil))
+
+-- Both arms fill the missing field. The loop can execute zero times.
+private def joining : FunDecl :=
+  {makePair false with body := [
+    .ifElse (.binary .gt (.place (.var "x")) (.int 3))
+      [.assign last (.int 1)]
+      [.whileLoop (.binary .lt (.place (.var "x")) (.int 0)) [.assign (.var "x") (.int 0)],
+       .assign last (.int 2)],
+    .assign first (.place last)]}
+
+#guard accepted joining
+
+example {n : Nat} (src : (sample joining).IsSource) (ok : checkProgram (sample joining) = .ok ())
+    (fragment : OpFunctions (sample joining)) :
+    SafeInitializerBody (sample joining) (pair joining) joining n := by
+  have read : InitializerExpr (sample joining) "Pair" (.place (.var "x")) := .var (by decide)
+  refine safeSourceInitializerWrites (params := [x]) ⟨sample joining, src⟩ ok rfl rfl rfl rfl
+    (fun p mem => .inl (ordinary p mem).1) (noDeinit_of fragment.1) ?_ n
+  exact .branch (.effect fragment ordinary (.binary read (.int 3)) (.inr rfl))
+    (.cons (lastPath _) (.atom (.int 1)) .nil)
+    (.loop (.effect fragment ordinary (.binary read (.int 0)) (.inr rfl))
+      (.param (p := x) (by simp) rfl rfl (.atom (.int 0)) .nil)
+      (.cons (lastPath _) (.atom (.int 2)) .nil))
+    (.cons (firstPath _) (.read (lastPath _) (.inl rfl)) .nil)
 
 end MojoGrimoireTest.Soundness.InitializerEffects

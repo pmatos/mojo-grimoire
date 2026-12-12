@@ -29,7 +29,8 @@ private def box (body : String) : String :=
   "\ndef main():\n" ++
   "    print(readBox(Box(2)), readBox(Box(4)))\n"
 
-private def effects (first : String) (extra : String := "") (last : String := "bump(x)") : String :=
+private def effects (first : String) (extra : String := "") (last : String := "bump(x)")
+    (after : String := "") : String :=
   "def bump(mut n: Int) -> Int:\n" ++
   "    n = n + 1\n" ++
   "    return n\n\n" ++ extra ++
@@ -40,7 +41,7 @@ private def effects (first : String) (extra : String := "") (last : String := "b
   "    def __init__(out self, mut x: Int):\n" ++
   "        self.first = " ++ first ++ "\n" ++
   "        x = x + 2\n" ++
-  "        self.last = " ++ last ++ "\n" ++
+  "        self.last = " ++ last ++ "\n" ++ after ++
   "\n" ++
   "def show(p: Pair) -> Int:\n" ++
   "    return p.first * 10 + p.last\n" ++
@@ -69,6 +70,28 @@ private def mix := "def mix(a: Int, b: Int, c: Int) -> Int:\n    return a + b + 
   some (.inr (.finished ["56 7"]))
 #guard outcome (effects "bump(x)" mix "mix(self.first, bump(x), self.last + 1)") ==
   some (.inl (.uninitializedUse (.field (.var "self") "last")))
+
+#guard outcome (effects "bump(x)" mix "self.first" (
+  "        while x < 9:\n" ++
+  "            self.last = mix(self.first, bump(x), self.last)\n" ++
+  "        if self.last > 12:\n" ++
+  "            self.first = self.last\n")) == some (.inr (.finished ["440 9"]))
+
+-- Even a false condition commits the change to x.
+#guard outcome (effects "bump(x)" mix "self.first" (
+  "        if bump(x) > 7:\n" ++
+  "            self.last = x\n")) == some (.inr (.finished ["44 7"]))
+
+private def readAfter (body : String) := outcome (box (body ++ "        self.n = self.m\n"))
+
+private def oneArm := "        if n == 4:\n            self.m = self.n + 1\n"
+
+#guard readAfter (oneArm ++ "        else:\n            self.m = self.n + 2\n") ==
+  some (.inr (.finished ["44 55"]))
+#guard readAfter oneArm == some (.inl (.uninitializedUse (.field (.var "self") "m")))
+#guard readAfter ("        while self.n > 2:\n" ++
+  "            self.m = self.n\n" ++
+  "            self.n = 2\n") == some (.inl (.uninitializedUse (.field (.var "self") "m")))
 
 #guard outcome (box ("        self.m = self.n + 1\n" ++
   "        if n == 4:\n" ++

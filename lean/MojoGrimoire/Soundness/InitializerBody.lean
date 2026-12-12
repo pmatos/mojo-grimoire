@@ -1,14 +1,7 @@
-import MojoGrimoire.Check.KeepFragments
-import MojoGrimoire.Soundness.InitializerAtom
-import MojoGrimoire.Soundness.InitializerRead
-import MojoGrimoire.Soundness.InitializerEntry
-import MojoGrimoire.Soundness.InitializerConstruct
-import MojoGrimoire.Soundness.InitializerConstructCheck
-import MojoGrimoire.Soundness.InitializerParamCheck
-import MojoGrimoire.Soundness.InitializerEffectCheck
+import MojoGrimoire.Soundness.InitializerFlow
 
 /-!
-Straight-line construction with calls and mutable scalar assignments. The first
+Construction with nested branches, loops and calls. The first
 write to an empty receiver may install a fieldwise construction. A scalar
 write may use an initialized field of the receiver and may overwrite an
 earlier write. The grammar imposes no initialization or exit test of its
@@ -18,25 +11,9 @@ own. Those facts come from the successful validation of the body.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
-/-- Sources for a write to `self`. A struct construction is permitted
-when the receiver is known to be empty. This makes the old target empty
-even when it is a struct with storage for several fields. -/
-inductive InitializerSource (prog : Program) (name : Name) (ps : List Param) : Bool → Expr → Ty → Prop where
-  | atom {fresh e t} (a : InitializerAtom ps e t) : InitializerSource prog name ps fresh e t
-  | read {fresh p t} (path : ReceiverField prog name p t) (scalar : t = .int ∨ t = .bool) :
-      InitializerSource prog name ps fresh (.place p) t
-  | effect {fresh e t} (fragment : OpFunctions prog)
-      (ordinary : ∀ p ∈ ps, scalarParam p = true ∧ isTempName p.name = false)
-      (expr : InitializerExpr prog name e) (scalar : t = .int ∨ t = .bool) :
-      InitializerSource prog name ps fresh e t
-  | construct {f args sd} (found : findStruct prog f = some sd)
-      (noInit : sd.init = none) (fieldwise : sd.fieldwiseInit = true)
-      (len : args.length = sd.fields.length)
-      (each : ∀ a t, (a, t) ∈ args.zip (sd.fields.map (·.2)) → InitializerAtom ps a t) :
-      InitializerSource prog name ps true (.call f args) (.struct f)
-
-/-- A sequence of receiver and parameter writes. Only the first
-receiver write may rely on the receiver being entirely empty. -/
+/-- Receiver and parameter writes, conditional blocks and loops. Both arms
+inherit the input freshness. After a branch or in a loop a write cannot
+rely on the receiver being entirely empty. -/
 inductive InitializerWrites (prog : Program) (name : Name) (ps : List Param) : Bool → List Stmt → Prop where
   | nil {fresh} : InitializerWrites prog name ps fresh []
   | param {fresh p e body} (mem : p ∈ ps) (mutableParam : p.conv = .mutable)
@@ -47,90 +24,83 @@ inductive InitializerWrites (prog : Program) (name : Name) (ps : List Param) : B
       (source : InitializerSource prog name ps fresh e t)
       (tail : InitializerWrites prog name ps false body) :
       InitializerWrites prog name ps fresh (.assign p e :: body)
+  | branch {fresh c yes no tail} (test : InitializerSource prog name ps fresh c .bool)
+      (left : InitializerWrites prog name ps fresh yes) (right : InitializerWrites prog name ps fresh no)
+      (rest : InitializerWrites prog name ps false tail) :
+      InitializerWrites prog name ps fresh (.ifElse c yes no :: tail)
+  | loop {fresh c body tail} (test : InitializerSource prog name ps false c .bool)
+      (inner : InitializerWrites prog name ps false body) (rest : InitializerWrites prog name ps false tail) :
+      InitializerWrites prog name ps fresh (.whileLoop c body :: tail)
 
-variable {prog : Program} {name : Name} {ps : List Param} {fresh : Bool} {p : Place} {e : Expr}
-  {t : Ty} {s last : Check.State} {receiver : VarState} {m : Machine} {rest : Env} {loc : Nat}
+variable {prog : Program} {name : Name} {ps : List Param} {fresh : Bool}
+  {s last : Check.State} {receiver : VarState} {m : Machine} {rest : Env} {loc : Nat}
   {val : Value} {fd : FunDecl} {body : List Stmt}
 
-theorem InitializerSource.mode (source : InitializerSource prog name ps fresh e t) (p : Place) :
-    checkExprAs prog false e false (some p) = checkExpr prog e ∧
-      listUnknown e = false ∧ wrongIntLiteral e = none := by
-  cases source with
-  | effect _ _ expr _ =>
-    have plain := Untouched.opExpr_plain _ _ _ expr.operand
-    exact ⟨ScalarCheck.scalarExprModes (opArg_of_expr expr.operand) false false _ false,
-      Untouched.plainExpr_listUnknown plain, Untouched.plainExpr_wrongIntLiteral plain⟩
-  | construct =>
-    exact ⟨by rw [Check.checkExpr_asValue, Check.checkExprAs_call, Check.checkExprAs_call], rfl, rfl⟩
-  | read => exact ⟨by rw [Check.checkExpr_asValue, Check.checkExprAs_place, Check.checkExprAs_place], rfl, rfl⟩
-  | atom a =>
-    cases a <;> refine ⟨?_, rfl, rfl⟩ <;> rw [Check.checkExpr_asValue] <;>
-      first | rw [Check.checkExprAs_int, Check.checkExprAs_int]
-            | rw [Check.checkExprAs_bool, Check.checkExprAs_bool]
-            | rw [Check.checkExprAs_place, Check.checkExprAs_place]
-
-/-- Every validated source evaluates to a whole value of the target
-type. Evaluating it may overwrite ordinary scalar parameter cells,
-but leaves the receiver in place. -/
-theorem InitializerSource.checked (source : InitializerSource prog name ps fresh e t)
-    (ok : checkProgram prog = .ok ()) (frame : ReceiverFrame name ps s receiver)
-    (cells : ParamCells prog ps m.store rest) (away : ∀ b ∈ rest, b.2.ref.loc ≠ loc)
-    (slot : m.store[loc]? = some val) (ready : ReceiverPathReady prog (.struct name) receiver.uninit val)
-    (empty : fresh = true → val.empty = true) {fuel : Nat} (calls : OpFunctions prog → SafeCalls prog fuel) :
-    CheckReads (checkExpr prog e) s (fun actual => actual = t →
-      (val.empty = true ∨ t = .int ∨ t = .bool) ∧
-      ∀ n < fuel, Executes (evalExpr prog n (receiverEnv name loc rest) e) m
-        (fun w store => WholeValue prog t w ∧ Overwrites rest m.store store)) := by
-  cases source with
-  | atom a =>
-    have run := a.value cells frame.unique name loc
-    cases a with
-    | int k =>
-      rw [Check.checkExpr_asValue, Check.checkExprAs_int]
-      exact CheckReads.pure _ fun _ => ⟨.inr (.inl rfl), fun n _ => (run n).exec⟩
-    | bool b =>
-      rw [Check.checkExpr_asValue, Check.checkExprAs_bool]
-      exact CheckReads.pure _ fun _ => ⟨.inr (.inr rfl), fun n _ => (run n).exec⟩
-    | @param prm mem sc =>
-      have scalar := (scalarParam_parts sc).2
-      have read := copyPlaceFields (prog := prog) (frame.param mem) (paramState_scalar sc).2.2.1.notAlias
-        (p := .var prm.name) (steps := []) rfl (by rw [Check.paramState_ty]; rfl) scalar
-      rw [Check.checkExpr_asValue, ScalarCheck.scalarCheckVariableCopy]
-      exact read.weaken fun _ _ _ => ⟨.inr scalar, fun n _ => (run n).exec⟩
-  | read path scalar =>
-    exact (frame.read path scalar false).weaken fun _ ⟨_, filled⟩ _ =>
-      ⟨.inr scalar, fun n _ => (readReceiverField ok path scalar slot ready filled rest n).exec⟩
-  | effect fragment ordinary expr scalar =>
-    apply (expr.checked fragment frame ordinary false).weaken
-    rintro _ typed rfl
-    refine ⟨.inr scalar, fun n lt => ?_⟩
-    have locals := frame.operands ok (noDeinit_of fragment.1)
-      (fun p mem => .inl (ordinary p mem).1) cells away slot ready
-    have value : ValueTy _ := scalar.imp_right Or.inl
-    have run := evalScalarTyped (typed.strict frame.strict) value n m
-      ((calls fragment).mono (Nat.le_of_lt lt)) locals
-    exact run.value.weaken fun _ _ ⟨w, grown⟩ =>
-      ⟨.scalar (w.scalar scalar), grown.withoutReceiver slot ready⟩
-  | @construct f args sd found noInit fieldwise len each =>
-    have simple : ∀ a ∈ args, (∃ i, a = .int i) ∨ (∃ b, a = .bool b) ∨ ∃ x, a = .place (.var x) := by
-      intro a mem
-      obtain ⟨u, paired⟩ := exists_zip_of_mem_left
-        (ys := sd.fields.map (·.2)) (by simpa using len) mem
-      cases each a u paired <;> simp
-    apply (checkedInitializerConstruct frame.strict found noInit fieldwise simple).weaken
-    intro _ _ _
-    exact ⟨.inl (empty rfl), fun n _ => (initializerConstruct found noInit len
-      (fun a u mem => (each a u mem).operand cells frame.unique name loc) n).exec⟩
-
 theorem InitializerWrites.plain (writes : InitializerWrites prog name ps fresh body) :
-    noValueReturn body = true ∧ exitOutside body = none := by
+    noValueReturn body = true ∧ QuietBlock body := by
   induction writes with
-  | nil => exact ⟨by simp [noValueReturn], Check.exitOutside_nil⟩
-  | cons _ _ _ ih | param _ _ _ _ _ ih => simpa only [noValueReturn, Check.exitOutside_assignment] using ih
+  | nil => exact ⟨by simp [noValueReturn], .nil⟩
+  | cons _ _ _ ih | param _ _ _ _ _ ih => exact ⟨by simp [noValueReturn, ih.1], .assign ih.2⟩
+  | branch _ _ _ _ l r tail =>
+    exact ⟨by simp [noValueReturn, l.1, r.1, tail.1], .branch l.2 r.2 tail.2⟩
+  | loop _ _ _ inner tail => exact ⟨by simp [noValueReturn, inner.1, tail.1], .loop tail.2⟩
 
-/-- A validated sequence reaches the exit with no pending receiver
-paths. Among the original cells, only the receiver and ordinary
-scalar parameters can change. -/
+/-- Each checked block runs from its entry state to its own outgoing
+pending paths. Its receiver may still be incomplete. -/
+theorem InitializerWrites.valid (writes : InitializerWrites prog name ps fresh body)
+    (ok : checkProgram prog = .ok ()) : ValidInitializer prog fd name ps fresh body := by
+  induction writes with
+  | nil =>
+    intro s last v frame block
+    rw [Check.checkBlock_nil] at block
+    cases block
+    refine ⟨v, frame, fun p mem => ⟨p, mem, List.prefix_refl p⟩, ?_⟩
+    intro fuel refs m rest loc val calls input
+    cases fuel with
+    | zero => exact Executes.out _ _
+    | succ n => exact Executes.pure (input.post (.refl _ _))
+  | @param fresh p e body mem mutableParam sc source tail ih =>
+    intro s last v frame block
+    obtain ⟨mid, step, later⟩ := Check.checkBlock_assignment block
+    obtain ⟨mode, noList, wrong⟩ := source.mode (.var p.name)
+    obtain ⟨checked, nextFrame⟩ := checkedInitializerParam frame.reset mem mutableParam
+      mode noList wrong (source.checked ok frame.reset) step
+    obtain ⟨w, final, paths, run⟩ := ih nextFrame later
+    refine ⟨w, final, paths, ?_⟩
+    intro fuel refs m rest loc val calls input
+    cases fuel with
+    | zero => exact Executes.out _ _
+    | succ n =>
+      have smaller := fun fragment => (calls fragment).mono (Nat.le_succ n)
+      rw [execBlock]
+      apply (writeInitializerParam input.cells frame.unique mem mutableParam sc
+        ((checked rfl input).2 smaller) refs).bind
+      rintro _ state ⟨rfl, grown⟩
+      exact (run n refs smaller (input.overwrite grown)).weaken fun _ _ result =>
+        (input.post grown).trans result
+  | @cons fresh p e t body path source tail ih =>
+    intro s last v frame block
+    obtain ⟨mid, step, later⟩ := Check.checkBlock_assignment block
+    have typed : typeOfPath prog v.ty p = some t := by rw [frame.typed]; exact path.typed
+    obtain ⟨mode, noList, wrong⟩ := source.mode p
+    obtain ⟨w, same, ty, out, pending, checked, update⟩ :=
+      checkedInitializerAssign frame.reset.found frame.out path.steps path.field typed frame.reset.origins
+        mode noList wrong (source.checked ok frame.reset) step
+    obtain ⟨u, final, paths, run⟩ := ih (frame.reset.set same ty out update) later
+    rw [frame.typed] at pending
+    rw [pending] at paths run
+    have within : PendingWithin v.uninit (initPart prog v.uninit (.struct name) (splitPlace p).2) :=
+      fun _ mem => initPart_covered mem
+    refine ⟨u, final, within.trans paths, run.prepend ?_⟩
+    intro n refs m rest loc val calls input
+    obtain ⟨prior, value⟩ := checked rfl input
+    apply (writeReceiverField ok path input.slot input.ready prior input.away (value calls) refs).weaken
+    rintro _ _ ⟨rfl, next, held, filled⟩
+    exact ⟨rfl, next, filled, held⟩
+  | branch test _ _ _ l r tail => exact .branch ok test l r tail
+  | loop test inner _ bodyRun tail => exact .loop ok test inner.plain.2.2 bodyRun tail
+
+/-- At the final exit, validation requires the receiver to be complete. -/
 theorem InitializerWrites.run (writes : InitializerWrites prog name ps fresh body)
     (ok : checkProgram prog = .ok ()) (frame : ReceiverFrame name ps s receiver)
     (block : (checkBlock prog fd body).run s = .ok ((), last))
@@ -141,69 +111,14 @@ theorem InitializerWrites.run (writes : InitializerWrites prog name ps fresh bod
     Executes (execBlock prog fuel refs (receiverEnv name loc rest) body) m (fun env store =>
       env = receiverEnv name loc rest ∧ ∃ w, ReceiverPathReady prog (.struct name) [] w ∧
         Overwrites rest (m.store.setIfInBounds loc w) store) := by
-  induction writes generalizing s receiver m val fuel with
-  | nil =>
-    rw [Check.checkBlock_nil] at block
-    cases block
-    obtain ⟨after, pass⟩ := exit frame.strict.1
-    have active := Check.initializerExitActive frame.strict.1 frame.strict.2
-    have member : receiver ∈ last.vars := by simp [frame.vars]
-    have complete := (ReceiverPreservation.bindings_of_exit prog last active frame.ending () after pass
-      receiver member).1 (by rw [frame.out]; rfl)
-    rw [complete.1] at ready
-    have same : m.store = m.store.setIfInBounds loc val := by
-      obtain ⟨lt, eq⟩ := getElem?_eq_some_iff.mp slot
-      simp [Array.setIfInBounds, lt, ← eq]
-    cases fuel with
-    | zero => exact Executes.out _ _
-    | succ n => exact Executes.pure ⟨rfl, val, ready, by rw [← same]; exact .refl _ _⟩
-  | @param fresh p e body mem mutableParam sc source tail ih =>
-    obtain ⟨mid, step, later⟩ := Check.checkBlock_assignment block
-    obtain ⟨mode, noList, wrong⟩ := source.mode (.var p.name)
-    have checks := source.checked ok frame.reset cells away slot ready empty calls
-    obtain ⟨checked, nextFrame⟩ :=
-      checkedInitializerParam frame.reset mem mutableParam mode noList wrong checks step
-    cases fuel with
-    | zero => exact Executes.out _ _
-    | succ n =>
-      rw [execBlock]
-      apply (writeInitializerParam cells frame.unique mem mutableParam sc
-        (fun k lt => (checked rfl).2 k (Nat.lt_succ_of_lt lt)) refs).bind
-      rintro _ state ⟨rfl, grown⟩
-      have slot' := (grown.outside (getElem?_eq_some_iff.mp slot).choose away).trans slot
-      apply (ih nextFrame later (cells.overwrite grown) slot' ready empty
-        (fun fragment => (calls fragment).mono (Nat.le_succ n))).weaken
-      rintro env store ⟨rfl, final, done, result⟩
-      exact ⟨rfl, final, done, (grown.setReceiver loc final).trans result⟩
-  | @cons fresh p e t body path source tail ih =>
-    obtain ⟨mid, step, later⟩ := Check.checkBlock_assignment block
-    have typed : typeOfPath prog receiver.ty p = some t := by rw [frame.typed]; exact path.typed
-    obtain ⟨mode, noList, wrong⟩ := source.mode p
-    have checks := source.checked ok frame.reset cells away slot ready empty calls
-    obtain ⟨w, same, ty, out, pending, checked, update⟩ :=
-      checkedInitializerAssign frame.reset.found frame.out path.steps path.field typed frame.reset.origins
-        mode noList wrong checks step
-    have nextFrame := frame.reset.set same ty out update
-    rw [frame.typed] at pending
-    cases fuel with
-    | zero => exact Executes.out _ _
-    | succ n =>
-      rw [execBlock]
-      obtain ⟨prior, value⟩ := checked rfl
-      apply (writeReceiverField ok path slot ready prior away
-        (fun k lt => value k (Nat.lt_succ_of_lt lt)) refs).bind
-      rintro _ state ⟨rfl, next, held, filled⟩
-      have slot' : state.store[loc]? = some next := by
-        have lt := (getElem?_eq_some_iff.mp slot).choose
-        rw [held.outside (by simpa using lt) away]
-        exact Array.getElem?_setIfInBounds_self_of_lt lt
-      have cells' := (cells.setReceiver away next).overwrite held
-      rw [← pending] at filled
-      apply (ih nextFrame later cells' slot' filled (by simp) (fun fragment => (calls fragment).mono (Nat.le_succ n))).weaken
-      rintro env store ⟨rfl, final, done, result⟩
-      have priorWrites := held.setReceiver loc final
-      rw [Array.setIfInBounds_setIfInBounds] at priorWrites
-      exact ⟨rfl, final, done, priorWrites.trans result⟩
+  obtain ⟨w, final, _, run⟩ := writes.valid ok frame block
+  obtain ⟨after, pass⟩ := exit final.strict.1
+  have active := Check.initializerExitActive final.strict.1 final.strict.2
+  have member : w ∈ last.vars := by simp [final.vars]
+  have complete := (ReceiverPreservation.bindings_of_exit prog last active final.ending () after pass
+    w member).1 (by rw [final.out]; rfl)
+  rw [complete.1] at run
+  exact run fuel refs calls ⟨cells, away, slot, ready, empty⟩
 
 /-- The selected explicit initializer satisfies the body obligation of
 `evalInitializer` at every fuel. No premise assumes the receiver is
@@ -227,11 +142,10 @@ theorem safeInitializerWrites {sd : StructDecl} {params : List Param} {fuel : Na
   let completed := fun store => ∃ w, ReceiverPathReady prog (.struct sd.name) [] w ∧
     Confined rest rest (m.store.setIfInBounds loc w) store ∧ Borrowed prog rest store
   refine (runBody_of_block (ret := fun _ _ => False) (done := completed)
-    (post := fun env store => env = receiverEnv sd.name loc rest ∧ ∃ w,
-      ReceiverPathReady prog (.struct sd.name) [] w ∧ Overwrites rest (m.store.setIfInBounds loc w) store)
+    (post := InitializerPost prog sd.name [] rest loc m.store)
     n ?_ ?_).weaken ?_
   · intro k eq
-    exact writes.run ok frame block (fun live => exit live writes.plain.2)
+    exact writes.run ok frame block (fun live => exit live writes.plain.2.outside)
       cells away slot ready (fun fresh => empty.trans fresh) (fun fragment => (calls fragment).mono (show k ≤ fuel by omega)) _
   · rintro k _ state _ ⟨rfl, w, done, held⟩
     rw [destroyOwned_receiver]
