@@ -22,12 +22,12 @@ Each scalar expression and each ordinary argument belongs to the shared grammar.
 An argument or argument list that names list locals only in calls of the standard library's `len` satisfies the shared restrictions on list uses. This gives both the expression and list conditions of a scalar operand.
 :::
 
-:::readable MojoGrimoire.Soundness.StructFunctions.v1.stmt_ops MojoGrimoire.Soundness.StructFunctions.v1.block_ops MojoGrimoire.Soundness.StructFunctions.v1.ops
-Each statement and block in the wider grammar belongs to the shared fragment with no reference bindings. In particular, `StructFunctions.v1` is contained in `OpFunctions`.
+:::readable MojoGrimoire.Soundness.StructFunctions.v1.stmt_ops MojoGrimoire.Soundness.StructFunctions.v1.block_ops MojoGrimoire.Soundness.StructFunctions.v1.ops MojoGrimoire.Soundness.StructFunctions.ops
+Each statement and block in the wider grammar belongs to the shared fragment with no reference bindings. In particular, `StructFunctions`, also called `StructFunctions.v1`, is contained in `OpFunctions`.
 :::
 
-:::readable MojoGrimoire.Soundness.soundStructFunctionsV1
-For every amount of fuel, a valid source program in `StructFunctions.v1` run with destruction made explicit finishes, exhausts fuel or depth, or stops at an out-of-bounds index. No ownership or type error can occur.
+:::readable MojoGrimoire.Soundness.soundStructFunctionsV1 MojoGrimoire.Soundness.soundStructFunctions
+For every amount of fuel, a valid source program in `StructFunctions` run with destruction made explicit finishes, exhausts fuel or depth, or stops at an out-of-bounds index. No ownership or type error can occur.
 :::
 
 ```pins
@@ -53,5 +53,9 @@ MojoGrimoire.Soundness.StructFunctions.v1.block_ops 507115226787824585
 
 MojoGrimoire.Soundness.StructFunctions.v1.ops 14957128460429426644
 
+MojoGrimoire.Soundness.StructFunctions.ops 15162408507764474247
+
 MojoGrimoire.Soundness.soundStructFunctionsV1 6438338515641335279
+
+MojoGrimoire.Soundness.soundStructFunctions 14227970972729617217
 ```

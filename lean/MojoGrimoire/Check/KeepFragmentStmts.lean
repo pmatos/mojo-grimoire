@@ -2,14 +2,11 @@ import MojoGrimoire.Soundness.StructFunctions
 import MojoGrimoire.Check.KeepFragments
 
 /-!
-The statements of three soundness fragments are plain: those of the
-scalar fragment, of the first version of the fragment of list locals,
-and of the fragment of
-read-only struct parameters. So `checkStmt_settles` and
-`checkScope_plain` apply to each of their bodies. The statements that
-the shared operand grammar of struct parameters adds to change a list,
-an element assignment, `append`, `pop` and the assignment of a whole
-list, are not plain yet.
+The scalar fragment, the first version of the list-local fragment and
+the original fieldwise struct fragment have plain statements. So
+`checkStmt_settles` and `checkScope_plain` apply to each of their bodies.
+The shared grammar also allows element assignment, `append`, `pop` and
+whole-list assignment. These statements lie outside the plain grammar.
 The drops proof of #34 step 5 (`34-5d-drops`) and #35 step 3 are to
 build on this module once they extend the statement induction of
 `MojoGrimoire.Check.KeepBlock` to the statements they admit that are not
