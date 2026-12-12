@@ -78,6 +78,7 @@ here.
 - [Explicit initializer calls and bodies](semantics-soundness/initializers.md)
 - [List locals](semantics-soundness/list-locals.md)
 - [Reading and changing list elements](semantics-soundness/list-elements.md)
+- [Borrowing a list and its elements](semantics-soundness/list-passing.md)
 - [Destruction](semantics-soundness/destruction.md)
 - [References](semantics-soundness/references.md)
 - [References in the shared grammar](semantics-soundness/reference-grammar.md)
