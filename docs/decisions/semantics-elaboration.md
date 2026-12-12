@@ -116,7 +116,12 @@ where its temporaries were never filled.
   a parameter that the body replaces before any use dies before the body
   runs. A field's first value, assigned where the
   field held nothing, as in a struct built field by field, dies with its
-  variable instead, unless a later assignment replaces it. A list element
+  variable instead, unless a later assignment replaces it. This includes
+  a field filled on just one arm of an `if` (#775). In an initializer
+  or after a move from a local, the filled arm destroys the old value
+  at its last use. The empty arm has nothing to destroy. An arm that
+  returns contributes no fields to a later replacement
+  (`ownership/assign_fill_*`). A list element
   is no such field: the element an assignment replaces dies when the new
   value is stored. When a loop body uses a variable only through one
   field, which it assigns before reading, and the variable is not used

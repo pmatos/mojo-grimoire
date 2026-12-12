@@ -21,8 +21,8 @@ def scanStmtTwice (prog : Program) (env : TyEnv) (refs : List Name)
   match s with
   | .decl x _t init =>
     ⟨[], if init.isSome then markHeld held x [] else held,
-      match init with | some e => fillEmpty (emptyExpr empty e) x [] | none => empty⟩
-  | .refDecl _ e => ⟨[], held, emptyExpr empty e⟩
+      match init with | some e => fillEmpty (emptyExpr empty e) x [] | none => empty, false⟩
+  | .refDecl _ e => ⟨[], held, emptyExpr empty e, false⟩
   | .assign p e =>
     let (x, path) := splitPlace p
     let empty := emptyExpr empty e
@@ -32,26 +32,28 @@ def scanStmtTwice (prog : Program) (env : TyEnv) (refs : List Name)
         if splitPlace.indexed p || throughTransfer p || refs.contains x then []
         else if holdsAbove held empty x path && needsDrop t then [(x, rt, path)] else []
       | _, _ => []
-    ⟨here, markHeld held x path, fillEmpty empty x path⟩
-  | .expr (.place p) | .expr (.transfer p) => ⟨[], held, emptyPlace empty p⟩
-  | .expr e | .discard e => ⟨[], held, emptyExpr empty e⟩
-  | .print es => ⟨[], held, emptyExprs empty es⟩
-  | .ret e => ⟨[], held, match e with | some e => emptyExpr empty e | none => empty⟩
+    ⟨here, markHeld held x path, fillEmpty empty x path, false⟩
+  | .expr (.place p) | .expr (.transfer p) => ⟨[], held, emptyPlace empty p, false⟩
+  | .expr e | .discard e => ⟨[], held, emptyExpr empty e, false⟩
+  | .print es => ⟨[], held, emptyExprs empty es, false⟩
+  | .ret _ => ⟨[], [], [], true⟩
   | .ifElse c a b =>
     let yes := scanBlockTwice prog env refs held (emptyExpr empty c) a
     let no := scanBlockTwice prog env refs held (emptyExpr empty c) b
-    ⟨yes.parts ++ no.parts, yes.held.filter no.held.contains, union yes.empty no.empty⟩
+    ⟨yes.parts ++ no.parts, union yes.held no.held,
+      emptyAfterIf yes.held yes.empty no.held no.empty, yes.returns && no.returns⟩
   | .whileLoop c body =>
     let first := scanBlockTwice prog env refs held (emptyExpr empty c) body
-    ⟨(scanBlockTwice prog env refs first.held (emptyExpr first.empty c) body).parts, held, empty⟩
-  | _ => ⟨[], held, empty⟩
+    ⟨(scanBlockTwice prog env refs first.held (emptyExpr first.empty c) body).parts, held, empty, false⟩
+  | _ => ⟨[], held, empty, false⟩
 
 /-- `scanBlock` with the body of each loop scanned twice. -/
 def scanBlockTwice (prog : Program) (env : TyEnv) (refs : List Name)
     (held empty : List (Name × Path)) : List Stmt → Scan
-  | [] => ⟨[], held, empty⟩
+  | [] => ⟨[], held, empty, false⟩
   | s :: rest =>
     let here := scanStmtTwice prog env refs held empty s
+    if here.returns then here else
     let env := match s with
       | .decl x t _ => (x, t) :: env
       | _ => env
@@ -59,7 +61,7 @@ def scanBlockTwice (prog : Program) (env : TyEnv) (refs : List Name)
       | .refDecl x _ => x :: refs
       | _ => refs
     let tail := scanBlockTwice prog env refs here.held here.empty rest
-    ⟨here.parts ++ tail.parts, tail.held, tail.empty⟩
+    ⟨here.parts ++ tail.parts, tail.held, tail.empty, tail.returns⟩
 end
 
 mutual
