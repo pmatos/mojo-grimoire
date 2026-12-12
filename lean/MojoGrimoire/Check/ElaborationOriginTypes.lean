@@ -69,7 +69,9 @@ theorem call_valid (p : Program) (ok : checkProgram p = .ok ()) (name : Name) (s
       · cases found
       · split at found
         · cases found
-        · cases c : calleeMethod name <;> simp only [c] at found <;> cases found
+        · split at found
+          · cases found
+          · cases c : calleeMethod name <;> simp only [c] at found <;> cases found
 
 theorem listMethod_origin (t : Ty) (m : Name) (n : Nat) (sig : Signature) (found : listMethod t m n = some sig) : sig.origin = none := by
   unfold listMethod at found
@@ -94,14 +96,16 @@ theorem method_valid (p : Program) (ok : checkProgram p = .ok ()) (t : Ty) (name
       | none =>
         simp only [methodSig,st,me] at found
         split at found
-        · cases found
+        · cases found; cases ret
         · split at found
           · cases found
           · split at found
             · cases found
             · split at found
               · cases found
-              · cases found; cases ret
+              · split at found
+                · cases found
+                · cases found; cases ret
       | some fd =>
         simp only [methodSig,st,me] at found
         split at found

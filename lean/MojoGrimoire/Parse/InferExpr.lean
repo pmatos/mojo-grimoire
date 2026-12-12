@@ -1,6 +1,6 @@
 import MojoGrimoire.Parse.Compared
 import MojoGrimoire.Parse.HiddenTypes
-import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Parse.Defaults
 
 /-!
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
@@ -232,12 +232,13 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       (fun prm => (if a matches .list .. then (atA prm.ty).2 else ta₀) == some prm.ty)
       (fun prm => (if b matches .list .. then (atB prm.ty).2 else tb₀) == some prm.ty)
       (env.canPass prog a₀) (env.canPass prog b₀)
+      (fun s fd reflected => env.comparisonTarget prog s fd reflected (a₀, ta₀) (b₀, tb₀))
     with
     | some (s, fd, reflected) =>
       let prm := (otherParam fd).getD ⟨.read, "", .unknown⟩
       let a' := if a matches .list .. then literalArg prm (atA prm.ty).1 else a₀
       let b' := if b matches .list .. then literalArg prm (atB prm.ty).1 else b₀
-      let m := if reflected then reflectedMethod op else binaryMethod op
+      let m := fd.name
       let reads (q : Option Param) := q.any fun q => q.conv == .read || q.conv == .ref
       let (ra, rb) := if reflected then (reads (otherParam fd), reads fd.params.head?)
         else (reads fd.params.head?, reads (otherParam fd))

@@ -18,6 +18,12 @@ A successful step has a result in both forms. Its correspondence is preserved ac
 Corresponding type-valid bodies report the same presence or absence of a missing return. Each missing return acquires the name of its declaration. The ordered list of these reports does not depend on the sequence of destructor instantiations.
 :::
 
+:::readable MojoGrimoire.Check.ValidationPreservation.checkComparable_eq MojoGrimoire.Check.ValidationPreservation.suppliedMethod_eq
+*Theorem.* Elaboration preserves the distinction between declared and
+supplied methods, and the result of checking the strict order required
+by `Comparable`.
+:::
+
 :::readable MojoGrimoire.Check.ValidationPreservation.appendMember MojoGrimoire.Check.ValidationPreservation.sameMember MojoGrimoire.Check.ValidationPreservation.step_id MojoGrimoire.Check.ValidationPreservation.struct_carries
 Each selected initializer, method or destructor contributes its missing return in member order. A field or an absent body leaves the accumulated reports alone. This holds for every selected struct, including structs reached in the default order.
 :::
@@ -96,4 +102,8 @@ MojoGrimoire.Check.ValidationPreservation.lowerAcc 2899449675204440332
 MojoGrimoire.Check.ValidationPreservation.AccRel 14520349435934777920
 
 MojoGrimoire.Check.ValidationPreservation.types_carry 8726698036767059975
+
+MojoGrimoire.Check.ValidationPreservation.checkComparable_eq 17428799039969201737
+
+MojoGrimoire.Check.ValidationPreservation.suppliedMethod_eq 11000780080401649466
 ```

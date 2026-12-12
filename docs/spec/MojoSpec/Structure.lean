@@ -15,6 +15,7 @@ import MojoSpec.Parse.Declaration
 import MojoSpec.Parse.Subset
 import MojoSpec.Parse.SubsetTyped
 import MojoSpec.Parse.Overloads
+import MojoSpec.Parse.Defaults
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -62,3 +63,5 @@ syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.SubsetTyped "Members and calls that the types find" MojoSpec.Parse.SubsetTyped (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Overloads "Overloads the subset keeps" MojoSpec.Parse.Overloads (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Defaults "Comparison defaults" MojoSpec.Parse.Defaults (level := 1)}

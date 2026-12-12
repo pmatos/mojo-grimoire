@@ -25,9 +25,8 @@ Mojo's operators are methods of their operand's type: `a + b` calls
 is Mojo's error "'T' does not implement the `__X__` method",
 `missingMethod`: a `Bool` has no arithmetic and no negation, a list no
 `-`, `//`, `%`, ordering or negation, an array no arithmetic, negation
-or `__bool__`, a struct only the methods it declares, and `None` none.
-The methods that a trait such as `Equatable` supplies are not yet
-modelled. A variable that is called is such a value too: its type
+or `__bool__`, a struct the methods it declares or its traits supply,
+and `None` none. A variable that is called is such a value too: its type
 lacks `__call__`; so is a field called as a method, `p.m(…)`, when the
 receiver's struct has no method `m`. Inside its scope a variable, or a parameter, hides a
 function, `len`, `range`, `print` or a struct of the same name in a call,
@@ -80,7 +79,7 @@ calls need, an $`\mathsf{Int}` has every one but `__call__`. A
 $`\mathsf{Bool}` has the comparisons and `__bool__`, and no arithmetic
 or negation. A list has `__add__`, `__mul__`, `__eq__`, `__ne__` and
 `__bool__`. An array has the comparisons only. A struct has the methods
-it declares; those its traits supply are not yet modelled. `None`
+it declares and those its comparison traits supply. `None`
 has none, nor has $`?`. A string literal, which is only printed, is
 taken to have them all: the model claims nothing of it.
 :::
@@ -134,9 +133,8 @@ for $`==` and $`!=`; two lists compare with $`==` and $`!=` when their
 element type conforms to `Equatable`. $`\mathsf{Int}`, $`\mathsf{Bool}`
 and arrays of them conform, and lists of them to `Equatable`; `None` does
 not. A list has no order: it lacks the methods, and does not conform to
-`Comparable` as an element. An element type that holds a struct, itself or
-through lists and arrays, is not specified yet, since its conformances are
-not: the comparison is left to the rules of other operators.
+`Comparable` as an element. Direct comparisons between sequences whose elements hold
+structs are left to the rules of other operators.
 :::
 
 :::readable MojoGrimoire.Check.seqMisfit
@@ -192,8 +190,9 @@ checked with the fit
 `overload m` when the method has several overloads, `pop` of a list, so
 that every misfit, a wrong number of arguments or a receiver that may not
 change included, is `noMatchingMethod`, and as an ordinary
-call otherwise. The
-receiver and the arguments are checked again once all are read, and so
+call otherwise. Once the arguments match, a list's `count` and
+`__contains__` and an array's `__contains__` require elements that conform
+to `Equatable`. The receiver and the arguments are checked again once all are read, and so
 is what a literal argument reads late (`recheckLiterals`); the drops
 that a literal argument's build makes are checked then, before the
 places the call changes are changed, and the call gives its result.
@@ -311,7 +310,7 @@ MojoGrimoire.Check.lenMisfit 2731257626479272286
 
 MojoGrimoire.Check.lenCall 2952622642826186450
 
-MojoGrimoire.Check.methodCall 12246751552898805452
+MojoGrimoire.Check.methodCall 10170410367117014710
 
 MojoGrimoire.Check.operatorArity 5601710039923366594
 

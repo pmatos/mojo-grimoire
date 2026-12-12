@@ -106,7 +106,9 @@ free function and every struct's own declaration is: its initializer, its
 destructor, checked with the single parameter `deinit self`, and its
 methods, each with
 its signature and its body, in that order (`memberCheck`, which the flow
-phase uses too). The copy initializer that Mojo synthesizes is
+phase uses too). After the source methods and before the supplied
+methods, a `Comparable` struct must have its required strict order.
+The copy initializer that Mojo synthesizes is
 checked right after `__init__`: the struct's copyability holds, and for
 an implicit one no field, taken in order, leads to a rejected cycle back to
 the struct. Otherwise no field leads to such a cycle, checked after the
@@ -165,7 +167,7 @@ MojoGrimoire.Check.operatorMisfit 11633714259834690144
 
 MojoGrimoire.Check.memberCheck 1496923754385666584
 
-MojoGrimoire.Check.checkStruct 13038300106137869369
+MojoGrimoire.Check.checkStruct 15999990908426155646
 
 MojoGrimoire.Check.checkCopying 10290883560234934305
 

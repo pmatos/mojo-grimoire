@@ -40,8 +40,7 @@ what may change, a place or a returned reference (`TyEnv.mutableAt`);
 with no such method, the operator stays as it is, and validation
 reports the method that `a`'s type lacks, or the misfit of its built-in
 operator. `!=` never falls back to `__eq__`, nor `>` to `__lt__` of the
-left operand, and the methods that a trait supplies by default are
-outside this specification.
+left operand. Comparison traits supply methods before lookup.
 
 `-a` calls `__neg__`, and `not a` negates what `__bool__` gives. `a and b`
 and `a or b` convert each struct operand with `__bool__`, and each `Int`
@@ -99,7 +98,11 @@ fits its parameter, else the reflected method of $`b`'s struct when $`a`
 fits its parameter, whatever $`a`'s type, its own included, else the
 method of $`a`'s struct, whose misfit validation reports; with no
 method of $`a`'s struct and no reflected method that fits, the operator
-stays as it is. A method fits only when its receiver and its other
+stays as it is. A comparison default and a differently shaped source
+method compete before each direction is tested. When the forward
+method is ambiguous, a unique reflected match wins. A reflected overload
+with no candidate reports `noMatchingMethod` if there is no forward
+method. A method fits only when its receiver and its other
 operand can be passed with their conventions: a `mut` parameter, `self`
 among them, takes only a place that may change, so a temporary or a
 read-only operand moves the choice on. A method that is looked up, the
@@ -181,7 +184,7 @@ MojoGrimoire.Parse.TyEnv.mutableArgs 12385302099919902913
 
 MojoGrimoire.Parse.TyEnv.canPass 16618222566118423124
 
-MojoGrimoire.Parse.chooseBinary 5064732625029701025
+MojoGrimoire.Parse.chooseBinary 9887532536070982882
 
 MojoGrimoire.Check.operatorArity 5601710039923366594
 

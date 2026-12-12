@@ -34,7 +34,9 @@ variable that is called (#176), or `__getitem__` on a struct that declares
 `__setitem__`, whose subscript is assigned to (#296). `violatedConstraint` is a call of the
 method `method` of the type `ty` whose constraint on `ty`'s parameters
 fails: two arrays compared whose element type does not conform to the
-trait that the operator needs (#166), and the copy of a list or an array
+trait that the operator needs (#166), searching for a value when the
+element lacks equality or list iteration requires copying (#194, #1178),
+and the copy of a list or an array
 whose element type does not conform to `Copyable` (#428). `uncopyableField` is the field `field`, of
 type `ty`, of a struct `struct` that declares `Copyable` but whose `ty`
 cannot be copied, or declares `ImplicitlyCopyable` but whose `ty` cannot
@@ -42,7 +44,8 @@ be copied implicitly: the compiler cannot synthesize the struct's copy
 initializer from its fields (#164). `traitConformance` is a struct
 `struct` that breaks a rule of the trait `trait` that it declares, such as
 a `TrivialRegisterPassable` struct with a field that is not
-register-passable or with a destructor (#217). `valueAsType` is a type written as
+register-passable or with a destructor (#217), a missing strict order,
+or a field that prevents equality from being derived (#194). `valueAsType` is a type written as
 the name `name` that a variable or a parameter in scope hides
 (`MojoGrimoire.Core.hiddenTy`): the compiler reports the variable's value
 where it expects a type (#193). `immutablePlace` is a place `p` that may

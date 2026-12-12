@@ -34,6 +34,7 @@ theorem method_inputs (p : Program) (s out : State) (x f : Name) (ty : Ty) (sig 
     pure (k,← checkArgs p fit f load sig.params (places xs) sig.params.length (places xs).length)
   let changes : CheckM Unit := do for q in ← changedArgs p sig.allParams (places (x :: xs)) do changePlace p q
   let finish (pair : Nat × List (List Place × Nat)) : CheckM Ty := do
+    if self.conv == .read && searchMisfit p ty f then throw (.violatedConstraint ty f)
     recheckLocs p (([.var x],pair.1) :: pair.2)
     copiedReceiver sig self (places xs)
     changes
@@ -105,6 +106,9 @@ theorem method_inputs (p : Program) (s out : State) (x f : Name) (ty : Ty) (sig 
   have pairShape := (congrArg Prod.fst pairEq).symm
   change pair = (s.changes.length,ks) at pairShape
   rw [pairShape,shape] at ended
+  unfold finish at ended
+  split at ended
+  · contradiction
   change (do
     recheckLocs p (marks (x :: xs) s.changes.length)
     copiedReceiver sig self (places xs)

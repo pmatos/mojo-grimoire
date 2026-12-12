@@ -295,9 +295,9 @@ two disagree, the model follows the compiler.
   field's struct's `__call__`, on the place `p.f`, or `missingMethod` of
   the field's type and `__call__` once the arguments are typed; `p.copy()`
   too, when the struct has a field `copy` (#196). An operator or a
-  call on a struct calls the method it declares
-  ([semantics-operators.md](semantics-operators.md), #191); operator
-  methods that a trait supplies are not yet modelled (#194). The checker finds a missing method from the
+  call on a struct uses its [declared](semantics-operators.md) or
+  [supplied](semantics-comparison-traits.md) method (#191, #194).
+  The checker finds a missing method from the
   operands' types before it reads them, as the compiler does
   ([conformance-classes.md](conformance-classes.md#calls-that-fit-no-overload-and-methods-a-type-lacks),
   [semantics-error-order.md](semantics-error-order.md#calls-and-initializers)).

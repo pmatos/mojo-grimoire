@@ -35,10 +35,46 @@ register-passable (`trivialMisfit`) is reported later in the
 declaration's resolution (`resolveStruct`).
 :::
 
+:::readable MojoGrimoire.Check.defaultOther MojoGrimoire.Check.traitComparison MojoGrimoire.Check.checkComparable MojoGrimoire.Check.suppliedMethod
+*Comparison signatures.* The receiver and the other operand are both
+`read` parameters of the struct's type. The result is a Boolean value.
+A `Comparable` struct without `__lt__` of that signature fails with
+`traitConformance`. Source members are checked before this requirement,
+including the operand count of a declared operator. Methods supplied by
+traits come after the source members. Their second operand has a name
+reserved for that purpose.
+:::
+
+:::readable MojoGrimoire.Check.iterationErrors MojoGrimoire.Check.equalityEvents MojoGrimoire.Check.searchEvents MojoGrimoire.Check.derivedEqualities
+*Instantiating equality.* The default equality operation requires each
+field to conform to `Equatable`. It reports `traitConformance` when this
+fails. Construction alone never instantiates it. A search calls the
+element's `__eq__`. Derived equality and sequence equality test fields
+and elements with `__ne__`. The element comparison is instantiated
+first. Iteration over a list then requires copyable elements and reports
+`violatedConstraint` if they cannot be copied.
+:::
+
 ```pins
 MojoGrimoire.Check.trivialTrait 1174533198639013700
 
 MojoGrimoire.Check.checkTrivialDestructor 3518386227136889094
 
 MojoGrimoire.Check.trivialMisfit 4863030385582861251
+
+MojoGrimoire.Check.defaultOther 2999334733515590371
+
+MojoGrimoire.Check.traitComparison 13524380722303545521
+
+MojoGrimoire.Check.checkComparable 12306264500263872054
+
+MojoGrimoire.Check.suppliedMethod 12331872891867450809
+
+MojoGrimoire.Check.equalityEvents 2822493433763540225
+
+MojoGrimoire.Check.searchEvents 8023732707514427618
+
+MojoGrimoire.Check.derivedEqualities 16031087406942294991
+
+MojoGrimoire.Check.iterationErrors 1809613192781758129
 ```

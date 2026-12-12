@@ -76,12 +76,13 @@ condition, and its blocks statement by statement.
 *Definition: in a program.* Each function, method, initializer and
 destructor is walked as inference reads it, with its builtin type names
 bound, the types a variable hides marked, `Self` resolved, and each
-shadowing variable under its own name. The walk starts from the
+shadowing variable under its own name. Comparison defaults are available
+when inferring calls. The walk starts from the
 parameters and reports the first construct at the line of its statement.
 :::
 
 ```pins
-MojoGrimoire.Parse.typedOutsideSubset 18053746213668090440
+MojoGrimoire.Parse.typedOutsideSubset 2068897900508626406
 
 MojoGrimoire.Parse.Declared.typedOutside 10045410108384360841
 

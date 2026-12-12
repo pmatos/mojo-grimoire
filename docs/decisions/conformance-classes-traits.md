@@ -6,8 +6,25 @@ class of a struct that breaks a rule of a trait it declares.
 The human ruled on 2026-11-21 (#217): when a struct does not meet a trait
 it declares, the model reports one class, `traitConformance`, and each
 message of the pin for such a struct gets a pattern of
-`diagnostics.json`, matched whole. The class lands with the first PR that
-needs it; #194 and #230 share it.
+`diagnostics.json`, matched whole. The class also covers #194 and #230.
+
+The human ruled on 2026-11-21 (#194) that the following two errors
+share that class. Each pattern is anchored and accepts the name slots
+in the message, including the field and its type inside backticks.
+
+- "'C' does not implement all requirements for 'Comparable'" reports a
+  missing requirement. It can occur even for an unused type.
+- “function instantiation failed” with the note “constraint failed:
+  Could not derive Equatable for P - member field `q: Q` does not
+  implement Equatable” reports the field that prevents derivation. The
+  message and note must match together. An unused default is allowed.
+
+The human ruled on 2026-12-12 (#1178) that “function instantiation failed”
+with the note “constraint failed: List iteration requires the element to
+be `Copyable`.” is `violatedConstraint`. The pattern requires that whole
+message and note, including the period. The element implements its
+declared traits, but the operation needs an additional constraint.
+The rejected alternative was a class specific to this iteration error.
 
 `TrivialRegisterPassable` sets two rules on a declaration, which the pin
 reports where it resolves the struct, as errors of its parse phase:

@@ -83,6 +83,15 @@ theorem sameMember {α : Type} (old new : Option MemberAction) (h : MemberSim Ty
 
 theorem step_id {α : Type} : stepMap (@id α) = id := by funext a; cases a <;> rfl
 
+theorem checkComparable_eq (p : Program) (sd : StructDecl) :
+    checkComparable (elabStruct p sd) = checkComparable sd := by
+  simp only [checkComparable, findMethod_eq]
+  cases findMethod sd "__lt__" <;> rfl
+
+theorem suppliedMethod_eq (p : Program) (sd : StructDecl) (m : Member) :
+    suppliedMethod (elabStruct p sd) m = suppliedMethod sd m := by
+  cases m <;> simp [suppliedMethod, elabStruct, List.getElem?_map, Option.any_map, elabFun]
+
 theorem struct_carries (p : Program) (strict : Bool) (sim : Bodies p strict TypeResults) (i : Nat) (sd : StructDecl)
     (hs : p.structs[i]? = some sd) (ms : List Member) :
     Carries id (checkStruct p strict sd ms) (checkStruct (elabProgram p) strict (elabStruct p sd) ms) := by
@@ -91,11 +100,13 @@ theorem struct_carries (p : Program) (strict : Bool) (sim : Bodies p strict Type
   have copying : (elabStruct p sd).copying = sd.copying := rfl
   have init : (elabStruct p sd).init.isNone = sd.init.isNone := by simp [elabStruct]
   simp only [checkStruct_eq,orderedMembers_eq,repeatedBefore_eq,n,fields,copying,init,
-    checkCopying_eq,rejectedCycle_eq]
+    checkCopying_eq,rejectedCycle_eq,checkComparable_eq,suppliedMethod_eq]
   apply seq (f := id) _ (fun _ => same _)
   apply loop
   intro m _ missing
   rw [step_id]
+  apply seq (f := id) (same _)
+  intro _
   cases dup : repeatedBefore sd (orderedMembers sd ms) m with
   | some name =>
     simp only [Except.bind, bind, pure, Except.pure]

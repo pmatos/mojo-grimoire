@@ -24,7 +24,9 @@ those checks one case at a time.
 :::readable MojoGrimoire.Check.checkStruct_eq MojoGrimoire.Check.checkTypes_eq MojoGrimoire.Check.memberName_eq MojoGrimoire.Check.addGroup_eq MojoGrimoire.Check.orderedMembers_eq MojoGrimoire.Check.repeatedBefore_eq
 A struct's check visits its members by name, each name's declarations in
 their order and the names in the order they first appear, so a method
-that redefines an earlier one of its name is rejected there; it then
+that redefines an earlier one of its name is rejected there. The strict
+order required by `Comparable` is checked after the source members.
+The struct then
 meets the cycle of its fields that no initializer meets, and its copy
 initializer when it declares none. A program's check begins with the
 names of its structs, then visits its declarations in their order, each
@@ -34,7 +36,7 @@ body, and last each struct's members.
 :::
 
 ```pins
-MojoGrimoire.Check.checkStruct_eq 6096574067553184241
+MojoGrimoire.Check.checkStruct_eq 14015252172869514818
 
 MojoGrimoire.Check.checkTypes_eq 1751404000240900671
 

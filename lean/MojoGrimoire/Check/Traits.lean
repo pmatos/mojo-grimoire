@@ -6,7 +6,9 @@ those of copying. A struct that declares `TrivialRegisterPassable` holds
 only fields whose types are register-passable too, and declares no
 destructor; a struct that breaks either rule breaks the trait,
 `traitConformance`, the one class that the human chose on 2026-11-21 for
-a struct that breaks a trait it declares (#217).
+a struct that breaks a trait it declares (#217). Comparable requires
+strict order. Deriving equality requires each field to conform to
+Equatable once the method is instantiated (#194).
 -/
 
 namespace MojoGrimoire.Check
@@ -36,5 +38,65 @@ that declares `TrivialRegisterPassable`, whatever its own fields; a list,
 an array or another struct is not. -/
 def trivialMisfit (prog : Program) (sd : StructDecl) : Bool :=
   sd.registerPassable && sd.fields.any fun (_, t) => !byValueIn prog t
+
+/-- The second operand of a method supplied by a trait. A source
+identifier cannot contain a dollar sign. -/
+def defaultOther : Name := "$other"
+
+/-- The signature required of a comparison method of the trait: both
+parameters read values of the struct, the result is a Boolean value. -/
+def traitComparison (s : Name) (fd : FunDecl) : Bool :=
+  fd.origin.isNone && fd.result == .bool && fd.params.length == 2 &&
+    fd.params.all fun p => p.conv == .read && p.ty == .struct s
+
+/-- Comparable requires an implementation of strict order. A method with
+the wrong operand count has its own error at signature resolution. -/
+def checkComparable (sd : StructDecl) : Except CheckError Unit := do
+  unless sd.conformances.contains "Comparable" do return
+  unless (findMethod sd "__lt__").any (traitComparison sd.name) do
+    throw (.traitConformance sd.name "Comparable")
+
+/-- The synthesized methods follow all source members. Their bodies use
+the trait requirements, so check the latter before checking those bodies. -/
+def suppliedMethod (sd : StructDecl) : Member → Bool
+  | .method j => sd.methods[j]?.any fun fd => fd.params.any (·.name == defaultOther)
+  | _ => false
+
+/-- Iteration over a list requires a copyable element, even when the
+element's equality borrows it (#1178). -/
+def iterationErrors (prog : Program) (m : Name) (u : Ty) : List InstEvent :=
+  if copyingOf prog u == .none then [.fail (.violatedConstraint (.list u) m)]
+  else []
+
+/-- A search calls the element's equality. Sequence equality compares
+its elements with inequality, as derived equality does its fields.
+Each comparison is instantiated before the list iteration constraint. -/
+def equalityEvents (prog : Program) (m : Name) : Ty → List InstEvent
+  | .struct s => [.call (methodCallee s m)]
+  | .list u => equalityEvents prog "__ne__" u ++ iterationErrors prog m u
+  | .array u _ => equalityEvents prog "__ne__" u
+  | _ => []
+
+/-- Instantiating a search requires the element's equality and, for a
+list, iteration. An array's search borrows even noncopyable elements. -/
+def searchEvents (prog : Program) (m : Name) : Ty → List InstEvent
+  | .list u =>
+    if m == "count" || m == "__contains__" then
+      equalityEvents prog "__eq__" u ++ iterationErrors prog m u
+    else []
+  | .array u _ => if m == "__contains__" then equalityEvents prog "__eq__" u else []
+  | _ => []
+
+/-- Reflection bodies for derived equality. Only a reached call to the
+internal field comparison checks the fields. The requirements belong
+to that body, followed by its calls, latest first. -/
+def derivedEqualities (prog : Program) :
+    List (Name × Thunk (Except CheckError (List InstEvent))) :=
+  prog.structs.filterMap fun sd =>
+    if !equatable prog (.struct sd.name) then none else
+    some (methodCallee sd.name fieldEquality, Thunk.mk fun _ => do
+      unless sd.fields.all (fun (_, t) => equatable prog t) do
+        throw (.traitConformance sd.name "Equatable")
+      pure (sd.fields.reverse.flatMap fun (_, t) => equalityEvents prog "__ne__" t))
 
 end MojoGrimoire.Check

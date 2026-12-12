@@ -198,12 +198,13 @@ def inferStruct (prog : Program) (resolved : List Name) (sd : StructDecl) : Stru
     methods := sd.methods.map (inferFun prog resolved) }
 
 /-- Infers inside every declaration of a program, whose supported overload
-sets it first puts under their internal names (`renameOverloads`), so that
+sets it first puts under their internal names (`renameOverloads`), then
+supplying each comparison default (`supplyComparisons`), so that
 each declaration of one name stands alone and each call of an overloaded
 name names the declaration it runs. The structs that the declarations
 resolve in their order are found once for the program (#880). -/
 def inferProgram (prog : Program) : Program :=
-  let renamed := renameOverloads prog
+  let renamed := supplyComparisons (renameOverloads prog)
   let resolved := resolvedInOrder renamed
   { renamed with
     structs := renamed.structs.map (inferStruct renamed resolved),

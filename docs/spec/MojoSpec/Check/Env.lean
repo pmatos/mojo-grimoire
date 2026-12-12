@@ -105,6 +105,22 @@ Inference, validation and the destruction of values all read the signatures of c
 here.
 :::
 
+:::readable MojoGrimoire.Check.equatable MojoGrimoire.Check.searchMisfit MojoGrimoire.Check.fieldEquality
+*Equality of fields and elements.* `Int` and `Bool` conform to `Equatable`.
+A struct conforms if it declares `Equatable` or `Comparable`. A list or an
+array conforms if its element type does. A search for an element whose
+type lacks this conformance gives `violatedConstraint`. The internal
+operation `fieldEquality` compares the fields of a pair of struct values.
+It takes the two values by reference and gives a Boolean.
+:::
+
+:::readable MojoGrimoire.Check.operatorNoMatch MojoGrimoire.Check.failedOperator
+*Failure to select an overload.* If no overload fits a comparison
+operator, the method name is preserved and the diagnostic is
+`noMatchingMethod`. A static call through the struct name reports a
+function mismatch instead.
+:::
+
 :::readable MojoGrimoire.Check.seqMethod MojoGrimoire.Check.seqMethodSig
 *Definition: the comparison methods a sequence has.* An array has the six
 comparisons `__lt__`, `__le__`, `__gt__`, `__ge__`, `__eq__` and `__ne__`,
@@ -243,9 +259,9 @@ MojoGrimoire.Check.repeatsFieldwise 4530826872049176279
 
 MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
 
-MojoGrimoire.Check.callSig 4949439030974200697
+MojoGrimoire.Check.callSig 16235558709131181632
 
-MojoGrimoire.Check.methodSig 16082537935107663015
+MojoGrimoire.Check.methodSig 3719837325621200080
 
 MojoGrimoire.Check.seqMethod 2765478685179083359
 
@@ -273,11 +289,21 @@ MojoGrimoire.Check.typeNameError 156741063921407353
 
 MojoGrimoire.Check.typeError 3851967465479419414
 
-MojoGrimoire.Check.elemBase 16519205532748788881
+MojoGrimoire.Check.elemBase 7649942656210883174
 
 MojoGrimoire.Check.byValueIn 1915493493123431187
 
 MojoGrimoire.Check.passedByValue 1577395880473181318
 
 MojoGrimoire.Check.consumedReceiver 3853077175101157854
+
+MojoGrimoire.Check.equatable 15108442756667251343
+
+MojoGrimoire.Check.searchMisfit 6282448772241451790
+
+MojoGrimoire.Check.fieldEquality 6402555823403147589
+
+MojoGrimoire.Check.operatorNoMatch 14113842280271243426
+
+MojoGrimoire.Check.failedOperator 5481739824526496766
 ```

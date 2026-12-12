@@ -160,10 +160,10 @@ scope but names a struct of the program is a call of the method as a
 function, $`x.m` (`methodCallee`), with the method's own parameters and
 its receiver first, which a written $`S.m(r, \ldots)` passes by the
 method's `self` convention; `Self` in a struct's own methods is its name
-(`Expr.withSelf`). A method that the struct does not declare is then an
+(`Expr.withSelf`). A method that neither the struct nor its traits supply is an
 unknown attribute of the struct's name, as Mojo reports it. An operator, a
 subscript read as a value and a call whose operand is a struct that
-declares the method are calls of the method that `chooseBinary` and
+has the method are calls of the method that `chooseBinary` and
 `declaredMethod` pick, with the type of its result: a subscript calls
 `__getitem__`, its index expected to have the type of the getter's
 parameter; an
@@ -247,7 +247,7 @@ $`p` itself.
 ```pins
 MojoGrimoire.Parse.inferPlace 13838682978538503023
 
-MojoGrimoire.Parse.inferExpr 9923893307816442885
+MojoGrimoire.Parse.inferExpr 8606502207803671768
 
 MojoGrimoire.Parse.literalResult 5377527077705546913
 

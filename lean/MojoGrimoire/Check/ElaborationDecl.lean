@@ -13,11 +13,6 @@ open MojoGrimoire.Core MojoGrimoire.Elab
 
 namespace DeclPreservation
 
-/-- The selected struct is the elaboration of the exact source declaration. -/
-theorem findStruct_eq (p : Program) (s : Name) :
-    findStruct (elabProgram p) s = (findStruct p s).map (elabStruct p) := by
-  simp [findStruct, elabProgram, Function.comp_def, elabStruct]
-
 /-- The selected function and method keep their signatures and declaration order. -/
 theorem findFun_eq (p : Program) (f : Name) :
     findFun (elabProgram p) f = (findFun p f).map (elabFun p) := by
@@ -62,12 +57,6 @@ theorem rejectTypeName_eq (p : Program) (t : Ty) :
     rejectTypeName (elabProgram p) t = rejectTypeName p t := by
   simp only [rejectTypeName, typeNameError_eq]
 
-theorem copyingOf_eq (p : Program) (t : Ty) : copyingOf (elabProgram p) t = copyingOf p t := by
-  induction t with
-  | struct s => simp [copyingOf, findStruct_eq]; cases findStruct p s <;> rfl
-  | list _ ih | array _ _ ih => simp [copyingOf, ih]
-  | int | bool | str | noneType | unknown => rfl
-
 /-- A reflected call of an elaborated function swaps the same parameters as
 one of the declaration: elaboration changes only its body. -/
 theorem elabFun_swap (p : Program) (fd : FunDecl) (reflected : Bool) :
@@ -109,6 +98,10 @@ theorem callSig_eq (p : Program) (f : Name) : callSig (elabProgram p) f = callSi
           | none => simp [hs₂, findMethod_eq, hm]
           | some fd => simp [hs₂, findMethod_eq, hm, reflectedSig_eq]
 
+theorem searchMisfit_eq (p : Program) (t : Ty) (m : Name) :
+    searchMisfit (elabProgram p) t m = searchMisfit p t m := by
+  cases t <;> simp only [searchMisfit, equatable_eq]
+
 /-- Method lookup preserves overload selection, `copy`, and the reported
 error when the receiver type, field or method is unavailable. -/
 theorem methodSig_eq (p : Program) (t : Ty) (m : Name) (n : Nat) :
@@ -121,7 +114,7 @@ theorem methodSig_eq (p : Program) (t : Ty) (m : Name) (n : Nat) :
     cases findStruct p s with
     | none => rfl
     | some sd =>
-      simp only [Option.map_some, findMethod_eq, fieldTy_eq, copyingOf_eq]
+      simp only [Option.map_some, findMethod_eq, fieldTy_eq, copyingOf_eq, equatable_eq]
       cases findMethod sd m <;> rfl
 
 /-- The checker and elaborator defer exactly the same struct getters. -/

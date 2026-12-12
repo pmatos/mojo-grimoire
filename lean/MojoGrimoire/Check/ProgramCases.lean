@@ -23,6 +23,7 @@ theorem checkStruct_eq (prog : Program) (strict : Bool) (sd : StructDecl) (ms : 
       let mut missing : List Rejection := []
       let ordered := orderedMembers sd ms
       for m in ordered do
+        atStruct (if suppliedMethod sd m then checkComparable sd else pure ())
         if let some n := repeatedBefore sd ordered m then throw ⟨sd.name, .duplicate n⟩
         if let some (where_, check) := memberCheck prog strict sd resolved m then
           missing := missing ++ (← located where_ (check .type .ends))
@@ -30,6 +31,7 @@ theorem checkStruct_eq (prog : Program) (strict : Bool) (sd : StructDecl) (ms : 
       atStruct do
         for (_, t) in sd.fields do
           if rejectedCycle prog sd.name t then throw (.recursiveStruct sd.name)
+      atStruct (checkComparable sd)
       if sd.init.isNone then atStruct (checkCopying prog sd)
       pure missing) := rfl
 

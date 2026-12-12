@@ -311,7 +311,7 @@ theorem methodCall_eq (p : Program) (asRef : Bool) (q : Place) (t : Ty) (m : Nam
   simp only [structMisfit_eq, passPlace_eq, recheckLocs_eq, recheckLiterals_eq, forM_checkArgLiteralDrops_eq,
     gettersHaveCleanup_eq, checkGetterLoads_eq, StoragePreservation.readPlace_eq, transferPlace_eq,
     markMoved_eq, changedArgs_eq,
-    changePlace_eq, refResult_eq, passedByValue_eq, passedPlace_eq, seqCallMisfit_eq]
+    changePlace_eq, refResult_eq, passedByValue_eq, passedPlace_eq, seqCallMisfit_eq, searchMisfit_eq]
 
 theorem methodUnaryTy_eq (p : Program) (op : UnOp) (a : Expr) (t : Ty) :
     methodUnaryTy (elabProgram p) op a t = methodUnaryTy p op a t := by

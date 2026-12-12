@@ -25,7 +25,15 @@ list its receiver locates.
 *Definition: equal elements.* Two elements of a list are equal as their
 `__eq__` says: two $`\mathsf{Int}`s or two $`\mathsf{Bool}`s when they
 hold the same value, and two arrays or two lists when they have the
-same length and equal elements in order.
+same length and equal elements in order. A search calls the struct
+element's `__eq__` with the element as receiver. When comparing two
+sequences for equality, a differing element pair is detected by `__ne__`.
+:::
+
+:::readable MojoGrimoire.Interp.compareFields
+*Derived equality.* Test the fields of the two operands in declaration
+order. Stop with `False` at the first pair whose `__ne__` gives `True`.
+If no pair differs, including when there are no fields, give `True`.
 :::
 
 :::readable MojoGrimoire.Interp.resizeArg MojoGrimoire.Interp.listArgs
@@ -33,7 +41,7 @@ same length and equal elements in order.
 `__contains__` and `resize` take `read` is read as the argument of a
 comparison method called by name: $`p\hat{}` borrows $`p`, which keeps
 its value. The arguments of the other methods are evaluated in order.
-A struct or a list that an argument of `resize` makes, neither a place
+A struct or a list that an argument of `resize`, `count` or `__contains__` makes, neither a place
 nor a returned reference, is a temporary, destroyed once the call is
 done.
 :::
@@ -73,15 +81,17 @@ made.
 :::
 
 ```pins
-MojoGrimoire.Interp.listCall 11320578809171016713
+MojoGrimoire.Interp.listCall 1387111056639459523
 
-MojoGrimoire.Interp.elementsEqual 17314699365805996460
+MojoGrimoire.Interp.elementsEqual 11208464256953552051
 
-MojoGrimoire.Interp.listMethodRun 9077940632977408620
+MojoGrimoire.Interp.listMethodRun 8184493782094019905
 
-MojoGrimoire.Interp.listArgs 9748995452969114167
+MojoGrimoire.Interp.listArgs 5420650618161473417
 
 MojoGrimoire.Interp.newLength 8353490624480000493
 
 MojoGrimoire.Interp.resizeArg 6171337456484092104
+
+MojoGrimoire.Interp.compareFields 5349487912816323790
 ```

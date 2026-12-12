@@ -313,11 +313,15 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
         fin 0 [] (pure res.owned) []
         pure res
       else
+      let equal := elementsEqual prog (callFun prog n · ·) n
       match ← readRef r (elements := false) with
       | .list _ =>
-        listCall (placeRef prog n env) (evalExpr prog n env) (evalResult prog n env) (destroy prog n)
+        listCall (equal false) (placeRef prog n env) (evalExpr prog n env) (evalResult prog n env) (destroy prog n)
           (dropAll prog n env pre) (fin 0 [] · []) n r m args
       | .struct s _ => do
+        if m == fieldEquality then
+          compareFields (equal true) r (evalExpr prog n env) args (dropAll prog n env pre) (fin 0 [] · [])
+        else
         let some fd := (findStruct prog s).bind (findMethod · m) | stuck s!"unknown method {m}"
         let some self := fd.params.head? | stuck "a method with no self"
         let rest ← evalArgs prog n env (methodParams fd args) args

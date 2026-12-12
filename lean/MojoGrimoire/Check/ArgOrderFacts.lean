@@ -240,7 +240,7 @@ theorem methodCall_false (prog : Program) (p : Place) (t : Ty) (m : Name) (args 
       Bool.false_and, ↓reduceIte, bind_assoc, pure_bind, tb]
   rename_i self
   cases h3 : consumedReceiver self.conv p <;> cases h4 : passedByValue prog self <;>
-    simp only [Bool.false_eq_true, ↓reduceIte, bind_assoc, pure_bind, ib]
+    simp only [Bool.false_eq_true, ↓reduceIte, bind_assoc, pure_bind, ib, tb]
 
 /-- A call that `copiesRef` says returns a reference is checked as a value
 as it is checked by reference and then copied. -/

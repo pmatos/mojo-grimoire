@@ -14,9 +14,7 @@ Mojo's operators are methods of their type: `a + b` calls
 is the compiler's error "'T' does not implement the '__X__' method",
 `missingMethod`: a `Bool` has no arithmetic and no negation, a list no
 `-`, `//`, `%`, ordering or negation, an array no arithmetic, negation
-or `__bool__`, a struct only the methods it declares, and `None` none.
-The methods that a trait such as `Equatable` supplies are not yet
-modelled (#194). A variable that is called is such a value too: its type
+or `__bool__`, a struct its declared and supplied methods, and `None` none. A variable that is called is such a value too: its type
 lacks `__call__`; so is a field called as a method, `p.m(…)`, when the
 receiver's struct has no method `m` (#196). Inside its scope a variable, or a parameter, hides a
 function, `len`, `range`, `print` or a struct of the same name in a call,
@@ -95,7 +93,7 @@ def unaryMethod : UnOp → Name
 
 /-- Whether a value of type `t` has the method `m`, of those that the
 model's operators and calls need. A struct has those it declares; the
-defaults of its traits are not yet modelled (#194). A string literal is
+defaults of its traits are supplied before inference (#194). A string literal is
 only printed: the model claims nothing of its methods. -/
 def hasMethod (prog : Program) (t : Ty) (m : Name) : Bool :=
   match t with
@@ -180,7 +178,7 @@ modelled, and then whether `t`'s element type conforms to the trait that
 `Bool` and arrays of them conform, and lists of them for `==` and `!=`;
 `None` does not. A list has no order: it lacks the methods (`hasMethod`),
 and does not conform as an element. An element type that holds a struct
-is not modelled yet (#194). -/
+is not modelled yet (#166). -/
 def seqCompare (op : BinOp) : Ty → Option Bool
   | t@(.array u _) | t@(.list u) => if modelled u then conforms t else none
   | _ => none
@@ -327,6 +325,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
       deferMatch (misfitRest typing (check fit)) (passPlace prog fit m self.conv t p)
     let k ← mark
     pure (k, ← check fit)
+  if self.conv == .read && searchMisfit prog t m then throw (.violatedConstraint t m)
   recheckLocs prog (([p], k) :: ks)
   recheckLiterals prog args (ks.map (·.2))
   if (t matches .struct _) && gettersHaveCleanup prog args then

@@ -57,9 +57,8 @@ copied.
 `count` and `__contains__` take one `read` $`t` and give an
 $`\mathsf{Int}` and a $`\mathsf{Bool}`, and `__getitem__` and `unsafe_get`
 take a `read` $`\mathsf{Int}` and give a generic $`t`; these take the
-list `read`. `count` and `__contains__` exist only when the elements are
-compared as for a list's `__eq__` (`seqElem`); for a struct element they
-are not yet specified. A call of `__getitem__` with one argument is the
+list `read`. `count` and `__contains__` require an `Equatable` element
+type and a `Copyable` element for list iteration. A call of `__getitem__` with one argument is the
 subscript of the list, and so is a call of `unsafe_get` whose index is an
 $`\mathsf{Int}` that is no constant below zero, a literal of one
 $`\mathsf{Int}` read as that $`\mathsf{Int}`.
@@ -69,8 +68,8 @@ $`\mathsf{Int}` read as that $`\mathsf{Int}`.
 *Definition: the methods of an array.* For an array of $`k` elements of
 type $`t`, `__len__` and `__contains__` take the array `read`.
 `__len__` gives an $`\mathsf{Int}`, and `__contains__` takes a `read` $`t`
-and gives a $`\mathsf{Bool}`, under the condition of a list's and only
-for elements that hold no `None`. `__getitem__` takes the array `ref` and
+and gives a $`\mathsf{Bool}`, when the element type conforms to `Equatable`.
+The array search needs no copy. `__getitem__` takes the array `ref` and
 an index and returns a reference into the array. `unsafe_get` also takes
 the array `ref` and returns a reference into it. Its index may be of any
 `Indexer` type and is passed by reference and immutably, so it may not
@@ -88,7 +87,7 @@ MojoGrimoire.Check.funSig 13400757527487105515
 
 MojoGrimoire.Check.seqElem 18068182914413927999
 
-MojoGrimoire.Check.listMethod 12020985931542626093
+MojoGrimoire.Check.listMethod 4956558686734151645
 
-MojoGrimoire.Check.arrayMethod 1255036483996788919
+MojoGrimoire.Check.arrayMethod 3813775400257970312
 ```

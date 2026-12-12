@@ -119,7 +119,8 @@ whose name a variable hides (`markHidden`), replaces `Self` in each
 struct's methods (`resolveSelf`), gives each declaration that shadows a
 variable of an enclosing block a name of its own (`unshadow`), gives each
 declaration of a set of
-overloads a name of its own (`renameOverloads`), and then infers inside
+overloads a name of its own (`renameOverloads`), supplies comparison
+methods from the declared traits (`supplyComparisons`) and infers inside
 every declaration
 (`inferRaw`).
 The initializers a struct declares before its last (`replacedInits`) are
@@ -146,7 +147,7 @@ MojoGrimoire.Parse.inferFun 12413837686250692413
 
 MojoGrimoire.Parse.inferStruct 742873788409435395
 
-MojoGrimoire.Parse.inferProgram 880958361962294933
+MojoGrimoire.Parse.inferProgram 5321323300552073858
 
 MojoGrimoire.Parse.inferRaw 15056420546763097128
 

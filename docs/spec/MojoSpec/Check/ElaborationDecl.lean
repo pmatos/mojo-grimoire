@@ -10,12 +10,16 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.DeclPreservation.findStruct_eq MojoGrimoire.Check.DeclPreservation.findFun_eq MojoGrimoire.Check.DeclPreservation.findMethod_eq MojoGrimoire.Check.DeclPreservation.fieldTy_eq MojoGrimoire.Check.DeclPreservation.declaresDestructor_eq
+:::readable MojoGrimoire.Check.DeclPreservation.findFun_eq MojoGrimoire.Check.DeclPreservation.findMethod_eq MojoGrimoire.Check.DeclPreservation.fieldTy_eq MojoGrimoire.Check.DeclPreservation.declaresDestructor_eq
 Name lookup selects the same struct, function, or method in a program and in its explicit form, where only the bodies differ. Field types remain identical. Both forms recognize the same destructor spellings in the same declarations.
 :::
 
-:::readable MojoGrimoire.Check.DeclPreservation.validTy_eq MojoGrimoire.Check.DeclPreservation.declarableTy_eq MojoGrimoire.Check.DeclPreservation.typeNameError_eq MojoGrimoire.Check.DeclPreservation.typeError_eq MojoGrimoire.Check.DeclPreservation.rejectTypeName_eq MojoGrimoire.Check.DeclPreservation.copyingOf_eq MojoGrimoire.Check.DeclPreservation.byValueIn_eq
-Validation assigns the same type validity, the same error to a name in a type and to a type that no value may have, rejects a declared type that names no type alike, gives the same copy policy to all scalar, struct, list and array types, and uses the same types by value, in a program and in its explicit form, which keeps every struct with whether it is register-passable.
+:::readable MojoGrimoire.Check.DeclPreservation.validTy_eq MojoGrimoire.Check.DeclPreservation.declarableTy_eq MojoGrimoire.Check.DeclPreservation.typeNameError_eq MojoGrimoire.Check.DeclPreservation.typeError_eq MojoGrimoire.Check.DeclPreservation.rejectTypeName_eq MojoGrimoire.Check.DeclPreservation.byValueIn_eq
+A program and its explicit form agree on type validity and the errors of invalid type names and declarations. Both use the same types by value as each struct retains its register-passability.
+:::
+
+:::readable MojoGrimoire.Check.DeclPreservation.searchMisfit_eq
+*Theorem.* Elaboration preserves the result of checking the element type of a search.
 :::
 
 :::readable MojoGrimoire.Check.DeclPreservation.elabFun_swap MojoGrimoire.Check.DeclPreservation.reflectedSig_eq MojoGrimoire.Check.DeclPreservation.callSig_eq MojoGrimoire.Check.DeclPreservation.methodSig_eq MojoGrimoire.Check.DeclPreservation.lateGetter_eq
@@ -39,8 +43,6 @@ Making ownership explicit keeps the number of a struct's `__del__` methods, and 
 :::
 
 ```pins
-MojoGrimoire.Check.DeclPreservation.findStruct_eq 1769151302522711174
-
 MojoGrimoire.Check.DeclPreservation.findFun_eq 921405730128668661
 
 MojoGrimoire.Check.DeclPreservation.findMethod_eq 15192423647645068664
@@ -58,8 +60,6 @@ MojoGrimoire.Check.DeclPreservation.typeNameError_eq 10971983399958270184
 MojoGrimoire.Check.DeclPreservation.typeError_eq 4402409461067062358
 
 MojoGrimoire.Check.DeclPreservation.rejectTypeName_eq 5684369527400275811
-
-MojoGrimoire.Check.DeclPreservation.copyingOf_eq 105253443576116687
 
 MojoGrimoire.Check.DeclPreservation.byValueIn_eq 9545396950126930872
 
@@ -122,4 +122,6 @@ MojoGrimoire.Check.DeclPreservation.resolveConformances_eq 5555502937380622625
 MojoGrimoire.Check.DeclPreservation.resolveParams_eq 14933808874610542364
 
 MojoGrimoire.Check.DeclPreservation.resolveSignature_eq 15020481062811898444
+
+MojoGrimoire.Check.DeclPreservation.searchMisfit_eq 9812986460552899624
 ```

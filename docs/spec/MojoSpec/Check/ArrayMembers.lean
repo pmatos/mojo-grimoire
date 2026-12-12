@@ -47,13 +47,6 @@ and fields `_unchecked_get`, `_compare`, `_write_self_to`,
 `_array`, `_cabi_element_type`, `_cabi_length` and `_DeviceElementType`.
 :::
 
-:::readable MojoGrimoire.Check.holdsNone
-*Definition: elements that hold `None`.* An element type holds `None`
-when it is `None`, or a list or an array whose elements hold `None`. Such
-elements do not conform to `Equatable`, so an array of them has no
-`__contains__` that this specification defines yet.
-:::
-
 ```pins
 MojoGrimoire.Check.arrayGetName 1576772583496932499
 
@@ -62,6 +55,4 @@ MojoGrimoire.Check.concatName 590241450320094880
 MojoGrimoire.Check.concatLength 10494939149542379719
 
 MojoGrimoire.Check.arrayOutsideMembers 3493581059514797183
-
-MojoGrimoire.Check.holdsNone 11792482746022598127
 ```

@@ -127,10 +127,10 @@ private def ints : String := "var a = [1, 2, 3]"
     "        print(self.a.__hash__())"] with
   | .error (.outside o) => o == ⟨6, "the member `__hash__` of an array"⟩
   | _ => false
--- `__contains__` on elements that hold `None` is not modelled yet (#194).
+-- The element type of `__contains__` must conform to Equatable.
 #guard runLines ["def nothing():", "    pass", "def main():", "    var a = [nothing()]",
   "    print(a.__contains__(nothing()))"] |>.any
-  (· matches .rejected ⟨"main", .unknownAttribute "Array" "__contains__"⟩)
+  (· matches .rejected ⟨"main", .violatedConstraint (.array .noneType 1) "__contains__"⟩)
 -- A literal argument of `concat` gives its length even when inference types
 -- it only against the parameter.
 #guard runLines ["def main():", "    var x: List[Int] = [1]", "    var a = [x^]",
