@@ -263,10 +263,9 @@ reads but the subset excludes end with exit 3 too
   docstring's last line, when any token follows it in the file; at the
   end of the file, after which only blank lines, whitespace and comments
   stand, the compiler accepts it, and so does the model, which reads a
-  function's body there as `pass` (#980). A later line at the top level
-  that starts no declaration, such as an expression, is the compiler's
-  first error, before any error in a body; the model reports it first
-  only after such a body (`laterTopLevel`). A docstring on the line of
+  function's body there as `pass` (#980). A later top-level line that
+  declares nothing comes first
+  ([parse order](conformance-parse-order.md), #1035). A docstring on the line of
   the `:` followed by a deeper line is not the whole body; the compiler
   reads the deeper lines as the body, and the model rejects them (#1007).
   Docstrings at another indentation than the members' are still syntax

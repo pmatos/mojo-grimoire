@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Block
+import MojoGrimoire.Parse.FileScope
 
 /-!
 The parsing of functions, structs and programs, whose bodies are the
@@ -52,12 +53,6 @@ def conv : P (Option Conv) := do
     if c?.isSome then let _ ← next
     pure c?
   | _, _ => pure none
-
-/-- Reads a name where a declaration cannot use the discard pattern.
-Local declarations may discard, and methods take any member name. -/
-def nonDiscardName : P Name := do
-  if ← atKw "_" then fail "expected a name"
-  bindingName
 
 /-- Reads the parameters of a function, up to `)`. `self` has the type
 `selfTy`, when the function is a method of a struct. -/
@@ -293,6 +288,7 @@ to them (`bindBuiltinNames`), in the declarations it gives too. -/
 def parseLines (source : String) :
     Except SyntaxError (Program × List (Declared × List Nat) × List Declared) := do
   let toks ← lex source
+  if let some e := fileScopeError toks then throw e
   let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
     { toks, lines := [], bodies := [] }
   let prog := bindBuiltinNames raw
