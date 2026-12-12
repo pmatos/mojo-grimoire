@@ -221,8 +221,11 @@ private def keywordMethod (k : String) : List String :=
 -- `s.k()` and `self.k()` call, and `s.k` on a struct without such a member
 -- is "'S' value has no attribute 'k'". A method whose body uses the keyword
 -- of its name is the suite program `structs/method_named_keyword`.
-#guard keywords.all fun k => runLines (keywordMethod k) == some (.finished ["1", "2"])
-#guard keywords.all fun k =>
+-- `mut`, `out`, `deinit` and `raises` are not keywords (#78), but each is
+-- reserved where a convention or effect stands, so they are listed too.
+private def methodKeywords : List String := keywords ++ ["mut", "out", "deinit", "raises"]
+#guard methodKeywords.all fun k => runLines (keywordMethod k) == some (.finished ["1", "2"])
+#guard methodKeywords.all fun k =>
   runLines ["@fieldwise_init", "struct S(Movable):", "    var n: Int", "def main():",
     "    var s = S(1)", s!"    print(s.{k})"] ==
     some (.rejected ⟨"main", .unknownAttribute "S" k⟩)
