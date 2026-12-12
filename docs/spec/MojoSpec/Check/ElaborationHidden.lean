@@ -33,7 +33,7 @@ Declaring the hidden cells of a statement before it keeps the correspondence wit
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.set_found MojoGrimoire.Check.TypeCleanup.fill_cell
-Replacing the binding a name finds by one with the same name, declared type and access mode keeps the shape of the state. In a quiet state, filling a visible owned hidden cell with a value of its declared type succeeds, gives that type, and keeps the shape.
+Replacing the binding a name finds by one with the same name, declared type and access mode keeps the shape of the state. In a quiet state, filling a visible owned hidden cell with a value of its declared type, or of a function type that converts to it, succeeds, gives that type, and keeps the shape.
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.temp_fill MojoGrimoire.Check.TypeCleanup.temp_step
@@ -69,7 +69,7 @@ MojoGrimoire.Check.TypeCleanup.cell_legal 4506409244948549150
 
 MojoGrimoire.Check.TypeCleanup.set_found 3640094175963692183
 
-MojoGrimoire.Check.TypeCleanup.fill_cell 15395914547186588596
+MojoGrimoire.Check.TypeCleanup.fill_cell 9969877006368271524
 
 MojoGrimoire.Check.TypeCleanup.temp_fill 1489050132797951475
 

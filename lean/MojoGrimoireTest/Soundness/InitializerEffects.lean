@@ -12,12 +12,12 @@ open MojoGrimoire.Elab MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp 
 private def x : Param := ⟨.mutable, "x", .int⟩
 private def bump : FunDecl :=
   ⟨"bump", [x], .int, [.assign (.var "x") (.binary .add (.place (.var "x")) (.int 1)),
-    .ret (some (.place (.var "x")))], none⟩
+    .ret (some (.place (.var "x")))], none, false⟩
 
 private def mix : FunDecl :=
   ⟨"mix", [⟨.read, "a", .int⟩, ⟨.read, "b", .int⟩, ⟨.read, "c", .int⟩], .int,
    [.ret (some (.binary .add (.binary .add (.place (.var "a")) (.place (.var "b")))
-     (.place (.var "c"))))], none⟩
+     (.place (.var "c"))))], none, false⟩
 
 private def first : Place := .field (.var "self") "first"
 private def last : Place := .field (.var "self") "last"
@@ -33,13 +33,13 @@ private def makePair (loop : Bool) : FunDecl :=
       .assign last (.place first),
       .whileLoop (.binary .lt (.place (.var "x")) (.int 9)) [.assign last accumulate],
       .ifElse (.binary .gt (.place last) (.int 12)) [.assign first (.place last)] []]
-    else [.assign last combine]), none⟩
+    else [.assign last combine]), none, false⟩
 
 private def pair (fd : FunDecl) : StructDecl :=
   ⟨"Pair", [("first", .int), ("last", .int)], .none, false, some fd, none, [], [], false, []⟩
 
 private def sample (fd : FunDecl) : Program :=
-  ⟨[pair fd], [bump, mix, ⟨"main", [], .noneType, [], none⟩], []⟩
+  ⟨[pair fd], [bump, mix, ⟨"main", [], .noneType, [], none, false⟩], []⟩
 
 private def accepted (fd : FunDecl) : Bool :=
   let prog := sample fd

@@ -260,17 +260,17 @@ such test the result is `unaryTy`'s (`methodUnaryTy_of_not_invert`).
 :::
 
 ```pins
-MojoGrimoire.Check.checkLogicTemps 10592251321426413413
+MojoGrimoire.Check.checkLogicTemps 17742216541740093733
 
-MojoGrimoire.Check.checkBinaryTemps 17751410868260954670
+MojoGrimoire.Check.checkBinaryTemps 505514538320294852
 
-MojoGrimoire.Check.heldLeft 4267705005494167558
+MojoGrimoire.Check.heldLeft 18245212522765110921
 
-MojoGrimoire.Check.readsSelf 8923632973696637579
+MojoGrimoire.Check.readsSelf 11497015888815315677
 
-MojoGrimoire.Check.initializerLit 16838533993984921838
+MojoGrimoire.Check.initializerLit 3917542347753714448
 
-MojoGrimoire.Check.boolRhsMisfit 8541837579043754099
+MojoGrimoire.Check.boolRhsMisfit 16860722564591867837
 
 MojoGrimoire.Check.boolInitSite 16484674487356554342
 
@@ -280,15 +280,15 @@ MojoGrimoire.Check.emptyMisfit 7121857518956311464
 
 MojoGrimoire.Check.rejectEmpty 6688871182520544008
 
-MojoGrimoire.Check.initializesBool 539188952883306916
+MojoGrimoire.Check.initializesBool 15633042907218440171
 
 MojoGrimoire.Check.expectLiteralArg 11647629737229008436
 
 MojoGrimoire.Check.expectLiteralArg_notBool 5972446331926751375
 
-MojoGrimoire.Check.checkBinary 13962047704456459777
+MojoGrimoire.Check.checkBinary 3157539308143070323
 
-MojoGrimoire.Check.structMisfit 12466636300393603242
+MojoGrimoire.Check.structMisfit 4246493633043452654
 
 MojoGrimoire.Check.methodUnaryTy 6478928700362987877
 

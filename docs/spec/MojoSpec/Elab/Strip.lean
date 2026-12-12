@@ -107,7 +107,7 @@ lists of them, then on statements and blocks.
 ```pins
 MojoGrimoire.Elab.stripPlace 13126059197380780170
 
-MojoGrimoire.Elab.stripExpr 13793943935072921338
+MojoGrimoire.Elab.stripExpr 17931177140014173245
 
 MojoGrimoire.Elab.stripExprs 2697620207272560440
 
@@ -115,7 +115,7 @@ MojoGrimoire.Elab.stripStmt 9673672759820667125
 
 MojoGrimoire.Elab.stripBlock 4552548916396914129
 
-MojoGrimoire.Elab.stripFun 1402633755800676764
+MojoGrimoire.Elab.stripFun 17402266493753991643
 
 MojoGrimoire.Elab.stripStruct 10417402074679415499
 

@@ -135,7 +135,7 @@ theorem exprKept (prog : Program) : (e : Expr) → plainExpr e = true → ExprKe
           | cases ‹Expr.place _ :: _ = [Expr.list _ _]›
     exact operandKept plain (fun _ => nofun) checked (by rw [typeArg.eq_def]; keep_steps)
   | .str _, h | .transfer _, h | .copy _, h | .method .., h | .list .., h | .listInit .., h
-  | .withDrops .., h | .temp .., h => by simp [plainExpr] at h
+  | .withDrops .., h | .temp .., h | .funRef _, h | .callValue .., h => by simp [plainExpr] at h
 
 theorem argsKept (prog : Program) : (es : List Expr) → plainArgs es = true → ArgsKept prog es
   | [], _ => by

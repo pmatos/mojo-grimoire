@@ -34,9 +34,9 @@ is not.
 :::
 
 ```pins
-MojoGrimoire.Check.fillLoc 4942148785053818440
+MojoGrimoire.Check.fillLoc 12518650358174075512
 
-MojoGrimoire.Check.resizesByValue 70366937139402584
+MojoGrimoire.Check.resizesByValue 8264054279501079258
 
 MojoGrimoire.Check.methodLocs 15034028839709079656
 

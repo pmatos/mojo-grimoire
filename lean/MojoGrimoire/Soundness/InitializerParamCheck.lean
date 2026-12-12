@@ -18,6 +18,7 @@ theorem checkedInitializerParam {prog : Program} {fd : FunDecl} {s mid : Check.S
     {name : Name} {ps : List Param} {v : VarState} {p : Param} {e : Expr} {P : Ty → Prop}
     (frame : ReceiverFrame name ps s v) (mem : p ∈ ps) (mutableParam : p.conv = .mutable)
     (mode : checkExprAs prog false e false (some (.var p.name)) = checkExpr prog e)
+    (noConv : ∀ actual, fnConverts actual p.ty = false)
     (noList : listUnknown e = false) (wrong : wrongIntLiteral e = none)
     (checks : CheckReads (checkExpr prog e) s P)
     (step : (checkSimple prog fd (.assign (.var p.name) e)).run s = .ok ((), mid)) :
@@ -26,7 +27,7 @@ theorem checkedInitializerParam {prog : Program} {fd : FunDecl} {s mid : Check.S
   have target : CheckReads (placeTy prog (.var p.name)) s (· = p.ty) :=
     CheckReads.ofRun (fun c => placeTy_found (s := {s with changes := c}) found) (paramState_ty p)
   obtain ⟨post, update⟩ := checkSimple_mutableParam found mutableParam frame.origins mode noList wrong
-    (fun next => ScalarAssign.assignmentValueReads target checks s.changes () next) step
+    (fun next => ScalarAssign.assignmentValueReads target checks (fun t _ => noConv t) s.changes () next) step
   rw [setVar_found_self (v := paramState p) (by rw [paramState_name]; exact found)] at update
   rw [update]
   exact ⟨post, frame.vars, frame.named, frame.typed, frame.out, frame.strict, frame.ending, frame.unique, frame.quiet⟩

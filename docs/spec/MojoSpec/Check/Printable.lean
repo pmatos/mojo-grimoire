@@ -20,5 +20,5 @@ is, and no other type has a text that `print` writes.
 :::
 
 ```pins
-MojoGrimoire.Check.printable 7408151263249838034
+MojoGrimoire.Check.printable 15239193483355659035
 ```

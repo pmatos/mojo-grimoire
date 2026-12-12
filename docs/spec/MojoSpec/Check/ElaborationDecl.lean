@@ -63,7 +63,7 @@ MojoGrimoire.Check.DeclPreservation.copyingOf_eq 105253443576116687
 
 MojoGrimoire.Check.DeclPreservation.byValueIn_eq 9545396950126930872
 
-MojoGrimoire.Check.DeclPreservation.elabFun_swap 17838699144339707077
+MojoGrimoire.Check.DeclPreservation.elabFun_swap 14496808382048344065
 
 MojoGrimoire.Check.DeclPreservation.reflectedSig_eq 17899904774367510813
 

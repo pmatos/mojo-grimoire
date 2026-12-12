@@ -78,7 +78,8 @@ element by element, as a call converts its argument: an array of $`n`
 elements of $`u` takes $`n` elements that each fit $`u`; a list of $`u`
 any number of them; and $`\mathsf{Int}`, whose initializer from a literal
 takes $`\mathsf{Int}`s, any number of elements that fit
-$`\mathsf{Int}`, their count checked later. Any other element fits
+$`\mathsf{Int}`, their count checked later. A function element
+fits a type to which its name could convert. Any other element fits
 only its own type, as the operand's form gives it, and so does a literal
 that has a type, such as `List[u]()` or one that inference typed. A literal fits no
 other type, except that whether one fits $`\mathsf{Bool}` is not yet
@@ -196,47 +197,47 @@ method, on the place $`p.m`.
 ```pins
 MojoGrimoire.Check.binaryMisfit 6923297633895849814
 
-MojoGrimoire.Check.convertsTo 16975883388625724563
+MojoGrimoire.Check.convertsTo 2173524555166843587
 
-MojoGrimoire.Check.literalFits 227200864963008548
+MojoGrimoire.Check.literalFits 344591704306678860
 
 MojoGrimoire.Check.elemsFit 3247666015039114751
 
-MojoGrimoire.Check.nestedTest 6591903967742504066
+MojoGrimoire.Check.nestedTest 13767001362897480372
 
 MojoGrimoire.Check.lackingTy 7031919762825704802
 
-MojoGrimoire.Check.literalTy 6427052623030964828
+MojoGrimoire.Check.literalTy 5457909169746604939
 
-MojoGrimoire.Check.holdsLiteral 14076027834999513687
+MojoGrimoire.Check.holdsLiteral 16442788139723229518
 
-MojoGrimoire.Check.operandFit 10123559716764237148
+MojoGrimoire.Check.operandFit 10753337290124265180
 
 MojoGrimoire.Check.fitTy 10411612434990089336
 
-MojoGrimoire.Check.operandMisfit 3034760733792474980
+MojoGrimoire.Check.operandMisfit 1437485292755961844
 
-MojoGrimoire.Check.byRef 113075345874478027
+MojoGrimoire.Check.byRef 6425241932077940806
 
-MojoGrimoire.Check.literalPlaces 1742069078687125591
+MojoGrimoire.Check.literalPlaces 12625544372239801796
 
 MojoGrimoire.Check.placesOf 9578347882953329643
 
-MojoGrimoire.Check.heldCopy 9851196759255999419
+MojoGrimoire.Check.heldCopy 8078762775624420373
 
-MojoGrimoire.Check.emptyList 11068117697733821647
+MojoGrimoire.Check.emptyList 8871228838951634681
 
-MojoGrimoire.Check.keepsBefore 13390046641471686257
+MojoGrimoire.Check.keepsBefore 6314742395859616522
 
-MojoGrimoire.Check.Before.holdsLiteral 15024065194172290166
+MojoGrimoire.Check.Before.holdsLiteral 11584495789514119081
 
-MojoGrimoire.Check.Before.convertsLiteral 6743606689397884541
+MojoGrimoire.Check.Before.convertsLiteral 17068895600049608762
 
-MojoGrimoire.Check.Before.operandMisfit 12010535847226773057
+MojoGrimoire.Check.Before.operandMisfit 5654529475074588189
 
 MojoGrimoire.Check.Before.byRef 4261525148402296500
 
-MojoGrimoire.Check.Before.rightParam 2428923306834916327
+MojoGrimoire.Check.Before.rightParam 2783955295263637326
 
 MojoGrimoire.Check.rightParam 4835505971228234285
 

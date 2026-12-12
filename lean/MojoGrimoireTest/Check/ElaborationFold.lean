@@ -7,7 +7,7 @@ namespace MojoGrimoireTest.Check.ElaborationFold
 open MojoGrimoire.Core MojoGrimoire.Check
 
 private def mainWith (b : List Stmt) : Program :=
-  { structs := [], funs := [⟨"main", [], .noneType, b, none⟩] }
+  { structs := [], funs := [⟨"main", [], .noneType, b, none, false⟩] }
 
 private def condition (e : Expr) := Stmt.ifElse e [.pass] [.pass]
 private def raw := mainWith [condition (.int 1)]

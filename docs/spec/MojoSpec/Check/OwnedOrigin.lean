@@ -77,9 +77,9 @@ MojoGrimoire.Check.Signature.liveRef_parts 2315213379628565475
 
 MojoGrimoire.Check.Signature.ownedOrigin_none 1563442148761376880
 
-MojoGrimoire.Check.callCore 12634664127127012849
+MojoGrimoire.Check.callCore 12741237118752070974
 
-MojoGrimoire.Check.deadCall 7712427203068591540
+MojoGrimoire.Check.deadCall 16922429201880399790
 
 MojoGrimoire.Check.copiedReceiver 7405160971401239626
 
@@ -87,7 +87,7 @@ MojoGrimoire.Check.deadUse 6215307648100031029
 
 MojoGrimoire.Check.ownedTemp 11134522294195357257
 
-MojoGrimoire.Check.ownedArgs 9395313402830873428
+MojoGrimoire.Check.ownedArgs 322369968999606070
 
 MojoGrimoire.Check.Signature.liveRef 18097143750362831397
 

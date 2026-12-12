@@ -71,6 +71,7 @@ theorem copyLastIfList_other {α : Type} {base : Option Ty}
   | some (.struct _) => rfl
   | some (.array _ _) => rfl
   | some .unknown => rfl
+  | some (.fn ..) => rfl
 
 /-- Reads the place `p` as a value, which copies it implicitly
 (`requireImplicitCopy`). -/

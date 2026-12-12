@@ -1,0 +1,90 @@
+import VersoManual
+import MojoGrimoire.Check.FnTypes
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Function types: readable blocks" =>
+
+:::moduleDocs
+:::
+
+A function of the program named where a value is expected is a value of
+a function type, `def(P, …) thin [raises] -> T`. Any such value converts
+to a function type that differs from its own only in the names of its
+parameters; a function's name converts further, to a type that differs in
+what a caller may do with it.
+
+:::readable MojoGrimoire.Check.funTy MojoGrimoire.Check.fnParamList MojoGrimoire.Check.fnSig MojoGrimoire.Check.Ty.sizeOf_pos
+*Definition: the type of a function value.* The type of the function `f`
+used as a value has `f`'s parameters, but an `out` one, each with its
+name, convention and type, then `f`'s result, which an `out` parameter
+gives when there is one, and whether `f` raises. A value of a function
+type is called with the parameters of its type, where a parameter written
+with no name has the empty name, and the call gives a value of the
+type's result, never a reference. Every type is larger than nothing, so a
+call of a value is larger than its callee and its arguments.
+:::
+
+:::readable MojoGrimoire.Check.sameShape MojoGrimoire.Check.paramsSameShape
+*Definition: types of the same shape.* Two types have the same shape when
+they are the same but for the names of the parameters of the function
+types inside them. This comparison follows function parameters and
+results. At a list or array it requires identical element types,
+including the parameter names of any function in the element type.
+:::
+
+:::readable MojoGrimoire.Check.convAccepts MojoGrimoire.Check.fnParamsConvert MojoGrimoire.Check.nameConverts
+*Definition: conversion of a function's name.* A function named as a
+value, of the function type $`a`, converts to the function type $`e` when
+both have as many parameters, each of the same shape as the other's, with
+a convention that takes what the other's is given: the same convention,
+or `read` for any, since a function that reads a parameter may also be
+given one that the caller moves or lends mutably. The results have the
+same shape, and a function that does not raise converts to a type that
+may raise, never the other way round.
+:::
+
+:::readable MojoGrimoire.Check.fnConverts
+*Definition: conversion of function values.* Any value of a function type
+converts to a function type of the same shape: one that differs only in
+the names of its parameters or those of nested functions of the same shape. No type that is not a function
+type converts so.
+:::
+
+:::readable MojoGrimoire.Check.fnConverts_of_notFn MojoGrimoire.Check.fnConverts_int MojoGrimoire.Check.fnConverts_bool MojoGrimoire.Check.fnConverts_list
+*Fact: only function types convert.* A type that is not a function type
+converts to none, and no type converts to `Int`, `Bool` or a list as a
+function type does.
+:::
+
+```pins
+MojoGrimoire.Check.funTy 18366522278775383493
+
+MojoGrimoire.Check.fnParamList 2605452730972320108
+
+MojoGrimoire.Check.fnSig 14189447203454572680
+
+MojoGrimoire.Check.sameShape 1251397748824614762
+
+MojoGrimoire.Check.paramsSameShape 13520668845222577341
+
+MojoGrimoire.Check.convAccepts 5322290070542143008
+
+MojoGrimoire.Check.fnParamsConvert 6245688747894875500
+
+MojoGrimoire.Check.fnConverts 1512786038882460894
+
+MojoGrimoire.Check.fnConverts_of_notFn 18042168814294082191
+
+MojoGrimoire.Check.fnConverts_int 8995305413423217931
+
+MojoGrimoire.Check.fnConverts_bool 11785859533241793243
+
+MojoGrimoire.Check.fnConverts_list 6285256172661045789
+
+MojoGrimoire.Check.Ty.sizeOf_pos 17825115947257144527
+
+MojoGrimoire.Check.nameConverts 6341720757325351335
+```

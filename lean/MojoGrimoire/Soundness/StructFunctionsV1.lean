@@ -139,6 +139,7 @@ theorem expr_of_field (prog : Program) (P : List (Name × Ty)) :
     simp [expr, expr_of_field prog P a h.1, expr_of_field prog P b h.2]
   | .int _, _ | .bool _, _ => by simp [expr]
   | .place (.var _), h | .place (.field ..), h | .place (.index ..), h | .place (.transferred _), h
+  | .funRef .., h | .callValue .., h
   | .str _, h | .transfer _, h | .copy _, h | .method .., h
   | .list .., h | .listInit .., h | .withDrops .., h | .temp .., h => by simpa only [fieldExpr, expr] using h
 
@@ -153,6 +154,7 @@ theorem argument_of_field (prog : Program) (P : List (Name × Ty)) :
     · exact argument_of_expr (expr_of_field prog P _ h)
   | .int _, h | .bool _, h | .str _, h | .place _, h | .transfer _, h | .copy _, h
   | .method .., h | .unary .., h | .binary .., h | .list .., h | .listInit .., h
+  | .funRef .., h | .callValue .., h
   | .withDrops .., h | .temp .., h =>
     argument_of_expr (expr_of_field prog P _ (by simpa only [fieldArg] using h))
 

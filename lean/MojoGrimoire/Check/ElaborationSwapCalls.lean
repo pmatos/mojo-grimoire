@@ -29,7 +29,7 @@ theorem deadCall_eq (p : Program) : (e : Expr) → deadCall (elabProgram p) e = 
   | .call .. | .method .. => by simp only [deadCall, callSig_eq, placeTy_eq, methodSig_eq]
   | .withDrops e _ _ _ => by simp only [deadCall]; exact deadCall_eq p e
   | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .unary .. | .binary .. | .list ..
-  | .listInit .. | .temp .. => rfl
+  | .listInit .. | .temp .. | .funRef _ | .callValue .. => rfl
 
 theorem valueArg_eq (p : Program) (rest : Option (CheckError → CheckM Unit)) (e : Expr) (fit : Fit) (t : Ty)
     (check : Bool → CheckM Ty) (retry : CheckM Bool) :
@@ -61,9 +61,15 @@ theorem recheckIntElemArgs_eq (p : Program) :
       StoragePreservation.requireUnchanged_eq]
   | [], _, _ | _ :: _, [], _ | _ :: _, _ :: _, [] => by simp only [recheckIntElemArgs]
 
+theorem expectCopyArg_eq (p : Program) (fit : Fit) (callee : Name) (t u : Ty) :
+    expectCopyArg (elabProgram p) fit callee t u = expectCopyArg p fit callee t u := by
+  unfold expectCopyArg
+  rw [findStruct_eq]
+  cases findStruct p callee <;> simp [elabStruct]
+
 theorem passPlace_eq (p : Program) (fit : Fit) (callee : Name) (c : Conv) (t : Ty) (q : Place) :
     passPlace (elabProgram p) fit callee c t q = passPlace p fit callee c t q := by
-  simp only [passPlace, StoragePreservation.readPlace_eq, StoragePreservation.copyPlace_eq]
+  simp only [passPlace, expectCopyArg_eq, StoragePreservation.readPlace_eq, StoragePreservation.copyPlace_eq]
 
 theorem passPlaceArg_eq (p : Program) (fit : Fit) (callee : Name) (prm : Param) (q : Place) :
     passPlaceArg (elabProgram p) fit callee prm q = passPlaceArg p fit callee prm q := by
@@ -73,12 +79,27 @@ theorem typeFirst_eq (p : Program) (f : Name) (recv : CheckM Unit) (rest : List 
     typeFirst (elabProgram p) f recv rest = typeFirst p f recv rest := by
   simp only [typeFirst, callSig_eq, copyingOf_eq]
 
+theorem funTy_elabFun (p : Program) (fd : FunDecl) : funTy (elabFun p fd) = funTy fd := by
+  simp [funTy, funSig, FunDecl.resultOut, elabFun]
+
+theorem funRefTy_eq (p : Program) (f : Name) : funRefTy (elabProgram p) f = funRefTy p f := by
+  simp only [funRefTy, findFun_eq, instCall_eq]
+  cases findFun p f <;> simp [funTy_elabFun]
+
+theorem valueAt_eq (p : Program) (t : Ty) (e : Expr) (value : CheckM Ty) :
+    valueAt (elabProgram p) t e value = valueAt p t e value := by
+  cases e <;> simp only [valueAt, funRefTy_eq]
+
+theorem funRefAt_eq (p : Program) (f : Name) (target : Option Place) :
+    funRefAt (elabProgram p) f target = funRefAt p f target := by
+  cases target <;> simp only [funRefAt, funRefTy_eq, valueAt_eq, placeTy_eq]
+
 theorem passExprArg_eq (p : Program) (fit : Fit) (callee : Name) (prm : Param) (e : Expr)
     (check : Bool → CheckM Ty) (mutableTransfer typing : CheckM Unit)
     (rest : Option (CheckError → CheckM Unit)) :
     passExprArg (elabProgram p) fit callee prm e check mutableTransfer typing rest =
       passExprArg p fit callee prm e check mutableTransfer typing rest := by
-  simp only [passExprArg, locOf_eq, notPlaceError_eq, returnsRef_eq, lateLocs_eq, passedByValue_eq, valueArg_eq]
+  simp only [passExprArg, locOf_eq, notPlaceError_eq, returnsRef_eq, lateLocs_eq, passedByValue_eq, valueArg_eq, valueAt_eq]
 
 theorem passTransferArg_eq (p : Program) (fit : Fit) (callee : Name) (prm : Param) (q : Place)
     (origin indices : CheckM Unit) (rest : Option (CheckError → CheckM Unit)) :
@@ -131,7 +152,7 @@ theorem checkPrintLiteralDrops_eq (p : Program) :
     | list t es => simp only [checkPrintLiteralDrops.eq_def, checkPreCall_eq, endDrops_eq]
     | _ => simp [checkPrintLiteralDrops.eq_def]
   | int _ | bool _ | str _ | place _ | transfer _ | copy _ | call _ _ | method _ _ _
-  | unary _ _ | binary _ _ _ | list _ _ | listInit _ _ | temp _ _ =>
+  | unary _ _ | binary _ _ _ | list _ _ | listInit _ _ | temp _ _ | funRef _ | callValue _ _ _ =>
     simp [checkPrintLiteralDrops.eq_def]
 
 theorem checkCleanup_eq (p : Program) (e : Expr) (late : Bool) (target : Option Place) (pre post : List Place)
@@ -198,6 +219,13 @@ theorem finishCall_eq (p : Program) (asRef late : Bool) (callee : Name) (sig : S
     forM_checkArgLiteralDrops_eq, changedArgs_eq, changePlace_eq, markMoved_eq, instCall_eq,
     recheckIntElemArgs_eq, refResult_eq]
 
+theorem checkValueCall_eq (p : Program) (asRef late : Bool) (t : Ty) (c : Expr) (args : List Expr)
+    (callee : CheckM Ty) (typing own : CheckM Unit)
+    (check : List Param → Nat → Nat → CheckM (List (List Place × Nat))) :
+    checkValueCall (elabProgram p) asRef late t c args callee typing own check =
+      checkValueCall p asRef late t c args callee typing own check := by
+  simp only [checkValueCall, locationArgs_eq, finishCall_eq]
+
 theorem hasMethod_eq (p : Program) (t : Ty) (m : Name) : hasMethod (elabProgram p) t m = hasMethod p t m := by
   cases t with
   | struct s =>
@@ -231,7 +259,7 @@ theorem testResultTy_eq (p : Program) : (e : Expr) → testResultTy (elabProgram
   | .withDrops e _ _ _ => testResultTy_eq p e
   | .call f _ => by simp only [testResultTy, callSig_eq, invertTy_eq p]
   | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .method _ _ _
-  | .unary _ _ | .binary _ _ _ | .list _ _ | .listInit _ _ | .temp _ _ => rfl
+  | .unary _ _ | .binary _ _ _ | .list _ _ | .listInit _ _ | .temp _ _ | .funRef _ | .callValue _ _ _ => rfl
 
 attribute [local simp] placeTy_eq callSig_eq methodSig_eq invertTy_eq testResultTy_eq in
 theorem form_eq (p : Program) :

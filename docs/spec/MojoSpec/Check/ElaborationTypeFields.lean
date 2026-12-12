@@ -19,7 +19,7 @@ After any sequence of strict destructions of destructible storage in a quiet sta
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.type_fields MojoGrimoire.Check.TypeCleanup.probe_fields MojoGrimoire.Check.TypeCleanup.probe_state MojoGrimoire.Check.TypeCleanup.copy_read
-Typing a field path succeeds wherever its type is known. The probe that rejects an explicit copy of `None` restores its starting state, and on a field path it rejects exactly when the path has type `NoneType`. An explicit copy of a field path accepted in one scope is therefore accepted with the same type in any quiet extended scope, and changes nothing there.
+Typing a field path succeeds wherever its type is known. The probe that rejects an explicit copy of `None` or of a function value restores its starting state, and on a field path it rejects exactly when the path has type `NoneType` or a function type. An explicit copy of a field path accepted in one scope is therefore accepted with the same type in any quiet extended scope, and changes nothing there.
 :::
 
 ```pins
@@ -37,7 +37,7 @@ MojoGrimoire.Check.TypeCleanup.after_releases 13054539188726217228
 
 MojoGrimoire.Check.TypeCleanup.type_fields 8854865816707963744
 
-MojoGrimoire.Check.TypeCleanup.probe_fields 983513707919502832
+MojoGrimoire.Check.TypeCleanup.probe_fields 5490902246703479862
 
 MojoGrimoire.Check.TypeCleanup.probe_state 14438475339450588124
 

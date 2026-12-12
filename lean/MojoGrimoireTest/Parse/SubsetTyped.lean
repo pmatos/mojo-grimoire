@@ -90,6 +90,10 @@ private def raising (raises : Bool) (body : List String) : List String :=
 #guard outside (raising false ["_ = boom(1)"]) 12 (outsideRaisingCall "boom")
 #guard outside (raising false ["var k = 0", "while boom(k) < 1:", "    k += 1"]) 13
   (outsideRaisingCall "boom")
+-- Naming the function does not call it. Its type governs the later call.
+#guard reads (raising false ["var g = boom"])
+#guard outside (raising false ["var g = boom", "print(g(1))"]) 13 (outsideRaisingCall "function value")
+#guard runLines (raising true ["var g = boom", "print(g(1))"]) == some (.finished ["1"])
 -- The same calls in a function that raises are in the subset, and run.
 #guard runLines (raising true ["print(boom(1))"]) == some (.finished ["1"])
 #guard runLines (raising true ["var s = S(4)", "var t = s + s", "print(s.m(), t.v)"]) ==

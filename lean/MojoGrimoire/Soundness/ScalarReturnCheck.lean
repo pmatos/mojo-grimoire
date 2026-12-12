@@ -160,7 +160,7 @@ theorem checkedReturnValue {L R : List Name} {P : List (Name × Ty)} {prog : Pro
           refine CheckDoes.never ?_
           cases err <;> exact CheckReads.fail _
       · rintro t mid ⟨v, found, rfl, typed, rest⟩
-        exact CheckDoes.ofReads (expectSame .call target _) fun _ s'' eq same => by
+        exact CheckDoes.ofReads (expectSame .call target _ (typed.noConv _)) fun _ s'' eq same => by
           rw [eq]; exact ⟨same ▸ typed, rest⟩
     · intro err
       refine CheckDoes.never ?_
@@ -168,7 +168,8 @@ theorem checkedReturnValue {L R : List Name} {P : List (Name × Ty)} {prog : Pro
       · exact CheckReads.rejectAfter _ _
       · exact CheckReads.fail _
   | .place (.transferred _) | .list ..
-  | .method .. | .temp .. | .withDrops .. | .str _ | .transfer _ | .copy _ | .listInit .. =>
+  | .method .. | .temp .. | .withDrops .. | .str _ | .transfer _ | .copy _ | .listInit .. | .funRef _
+  | .callValue .. =>
     simp [opExpr, fieldRead] at h
 
 /-- A checked `return` in a body with no origin and scalar parameters gives

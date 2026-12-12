@@ -164,6 +164,11 @@ theorem wraps_refl (e : Expr) (free : exprDropFree e = true) : Wraps e e := by
     exact Wraps.listInit (pre := []) (early := []) (post := [])
       (wrapsList_refl es (by simpa [exprDropFree] using free))
   | .temp x v => exact .temp (wraps_refl v (by simpa [exprDropFree] using free))
+  | .funRef f => exact .funRef f
+  | .callValue t c args =>
+    simp only [exprDropFree,Bool.and_eq_true] at free
+    exact Wraps.callValue (pre := []) (early := []) (post := []) (wraps_refl c free.1)
+      (wrapsList_refl args free.2)
   | .withDrops .. => simp [exprDropFree] at free
 termination_by structural e
 
@@ -281,6 +286,11 @@ theorem elabExpr_wraps (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) 
   | .int k => exact .int k
   | .bool b => exact .bool b
   | .str t => exact .str t
+  | .funRef f => exact .funRef f
+  | .callValue t c args =>
+    simp only [exprDropFree,Bool.and_eq_true] at free
+    simp only [elabExpr,Elaborated.opAt,Elaborated.op]
+    exact .callValue (elabExpr_wraps ctx false c _ free.1) (elabOps_wraps ctx args _ _ free.2)
   | .withDrops .. => simp [exprDropFree] at free
 termination_by structural e
 
@@ -320,7 +330,7 @@ theorem elabLate_wraps (ctx : Ctx) (e : Expr) (after held : List Place) (free : 
       simp only [Elaborated.opAt,Elaborated.op]
       exact .list (by simpa using int) (elabOps_wraps ctx es _ _ free)
   | .method .. | .binary .. | .unary .. | .listInit .. | .copy _ | .int _ | .bool _
-    | .str _ | .place _ | .transfer _ | .withDrops .. | .temp .. =>
+    | .str _ | .place _ | .transfer _ | .withDrops .. | .temp .. | .funRef _ | .callValue .. =>
     simp only [elabLate]
     exact wraps_refl _ free
 termination_by structural e

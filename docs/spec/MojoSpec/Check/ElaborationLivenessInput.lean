@@ -11,7 +11,7 @@ open MojoSpecSite
 :::
 
 :::readable MojoGrimoire.Check.ExpressionLiveness.inputPlaceSlots MojoGrimoire.Check.ExpressionLiveness.inputExprSlots MojoGrimoire.Check.ExpressionLiveness.inputOperandSlots
-The targets explicitly named by an input expression are its temporary cells and its scheduled destructions. The traversal includes a method receiver, every operand and the expressions inside every subscript.
+The targets explicitly named by an input expression are its temporary cells and its scheduled destructions. The traversal includes a method receiver, the callee of a call of a value, every operand and the expressions inside every subscript.
 :::
 
 :::readable MojoGrimoire.Check.ExpressionLiveness.existingPlaceEffects MojoGrimoire.Check.ExpressionLiveness.existingExprEffects MojoGrimoire.Check.ExpressionLiveness.existingOperandEffects
@@ -33,7 +33,7 @@ The same exclusion holds for every place distinct from each generated cell. This
 ```pins
 MojoGrimoire.Check.ExpressionLiveness.inputPlaceSlots 17110649917174708196
 
-MojoGrimoire.Check.ExpressionLiveness.inputExprSlots 9908763080229548636
+MojoGrimoire.Check.ExpressionLiveness.inputExprSlots 2654110326350135615
 
 MojoGrimoire.Check.ExpressionLiveness.inputOperandSlots 9655120751408528549
 

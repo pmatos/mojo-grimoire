@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.CallCases
+import MojoGrimoire.Check.SameOk
 
 /-!
 The order of a call's errors changes no accepted program. Two checks
@@ -15,62 +15,6 @@ a check that succeeds carries over (#335).
 namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
-
-/-- The checks `x` and `y` succeed from the same states, with the same
-results and states. -/
-def SameOk {α : Type} (x y : CheckM α) : Prop :=
-  ∀ s v, x.run s = .ok v ↔ y.run s = .ok v
-
-theorem SameOk.refl {α : Type} (x : CheckM α) : SameOk x x := fun _ _ => Iff.rfl
-
-theorem SameOk.symm {α : Type} {x y : CheckM α} (h : SameOk x y) : SameOk y x :=
-  fun s v => (h s v).symm
-
-theorem SameOk.trans {α : Type} {x y z : CheckM α} (h : SameOk x y) (h' : SameOk y z) :
-    SameOk x z :=
-  fun s v => (h s v).trans (h' s v)
-
-/-- Two checks that agree fail from the same states. -/
-theorem SameOk.fails {α : Type} {x y : CheckM α} (h : SameOk x y) {s : State} {e : CheckError}
-    (fail : x.run s = .error e) : ∃ e', y.run s = .error e' := by
-  cases hy : y.run s with
-  | error e' => exact ⟨e', rfl⟩
-  | ok v => rw [(h s v).mpr hy] at fail; cases fail
-
-theorem SameOk.bind {α β : Type} {x x' : CheckM α} {f f' : α → CheckM β} (h : SameOk x x')
-    (hf : ∀ a, SameOk (f a) (f' a)) : SameOk (x >>= f) (x' >>= f') := by
-  intro s v
-  simp only [StateT.run_bind]
-  cases hx : x.run s with
-  | error e =>
-    obtain ⟨e', hx'⟩ := h.fails hx
-    rw [hx']
-    exact ⟨fun h => (by cases h), fun h => (by cases h)⟩
-  | ok p =>
-    rw [(h s p).mp hx]
-    exact hf p.1 p.2 v
-
-/-- A throw never succeeds. -/
-theorem throw_never {β : Type} (e : CheckError) (s : State) (v : β × State) :
-    (throw e : CheckM β).run s ≠ .ok v := nofun
-
-/-- A check followed by one that never succeeds never succeeds. -/
-theorem bind_never {α β : Type} (x : CheckM α) {f : α → CheckM β}
-    (h : ∀ a s v, (f a).run s ≠ .ok v) (s : State) (v : β × State) : (x >>= f).run s ≠ .ok v := by
-  intro ok
-  rw [StateT.run_bind] at ok
-  cases hx : x.run s with
-  | error e => rw [hx] at ok; cases ok
-  | ok p => rw [hx] at ok; exact h p.1 p.2 v ok
-
-/-- A check under a handler that never succeeds succeeds as the check does. -/
-theorem tryCatch_agrees {α : Type} (x : CheckM α) (h : CheckError → CheckM α)
-    (never : ∀ e s v, (h e).run s ≠ .ok v) : SameOk (tryCatch x h) x := by
-  intro s v
-  show tryCatch (x.run s) (fun e => (h e).run s) = _ ↔ _
-  cases hx : x.run s with
-  | error e => exact ⟨fun ok => absurd ok (never e s v), fun h => (by cases h)⟩
-  | ok p => exact Iff.rfl
 
 /-- A deferred match succeeds as the match does. -/
 theorem deferMatch_agrees {α : Type} (rest : CheckError → CheckM Unit) (x : CheckM α) :
@@ -135,9 +79,10 @@ theorem requireImplicitCopy_run (prog : Program) (t : Ty) (s : State) :
 
 theorem expectArg_run (fit : Fit) (t u : Ty) (s : State) :
     (expectArg fit t u).run s =
-      if t == u then .ok ((), s) else .error (fit.misfit (CheckError.typeMismatch t u)) := by
+      if t == u || fnConverts u t then .ok ((), s)
+      else .error (fit.misfit (CheckError.typeMismatch t u)) := by
   unfold expectArg
-  by_cases h : (t == u) = true
+  by_cases h : (t == u || fnConverts u t) = true
   · simp only [h, ite_true]; rfl
   · simp only [h]; rfl
 
@@ -173,7 +118,7 @@ theorem expect_commutes (prog : Program) (fit : Fit) (t u : Ty) :
       ((do requireImplicitCopy prog u; expectArg fit t u : CheckM Unit).run s ≠ .ok v ∧
        (do expectArg fit t u; requireImplicitCopy prog u : CheckM Unit).run s ≠ .ok v) := by
     by_cases hc : (s.copyChecks && copyingOf prog u != .implicit) = true <;>
-      by_cases ht : (t == u) = true <;>
+      by_cases ht : (t == u || fnConverts u t) = true <;>
       simp only [StateT.run_bind, requireImplicitCopy_run, expectArg_run, hc, ht, ite_true, ite_false,
         Bool.false_eq_true] <;> simp only [bind, Except.bind, hc, ite_true] <;> simp
   rcases e with e | ⟨l, r⟩
@@ -185,6 +130,17 @@ by reference and then copies its result. -/
 def CopiesRef (prog : Program) (e : Expr) (check : Bool → CheckM Ty) : Prop :=
   ∀ s, (copiesRef prog e).run s = .ok (true, s) → ∀ v,
     (check false).run s = .ok v ↔ (do let u ← check true; requireImplicitCopy prog u; pure u).run s = .ok v
+
+/-- A function's name converted to the type `t` (`valueAt`) copies no
+reference, so the check of a value converted so keeps `CopiesRef`. -/
+theorem CopiesRef.valueAt {prog : Program} {e : Expr} {check : Bool → CheckM Ty} (t : Ty)
+    (h : CopiesRef prog e check) : CopiesRef prog e (fun r => MojoGrimoire.Check.valueAt prog t e (check r)) := by
+  cases e with
+  | funRef f =>
+    intro s hs
+    simp [copiesRef, StateT.run, get, getThe, MonadStateOf.get, StateT.get, bind, StateT.bind, pure,
+      StateT.pure, Except.pure, Except.bind] at hs
+  | _ => exact h
 
 /-- A method that `methodRef` says returns a reference is called on a place
 that holds no index, whose type and the method's signature are known. -/
@@ -342,10 +298,11 @@ theorem passExprArg_agrees (prog : Program) (fit : Fit) (callee : Name) (prm : P
     (copies : CopiesRef prog e check) :
     SameOk (passExprArg prog fit callee prm e check mutableTransfer typing rest)
       (passExprArg prog fit callee prm e check mutableTransfer typing' none) := by
+  have conv := copies.valueAt prm.ty
   unfold passExprArg
   dsimp only
   agrees_steps
-  all_goals exact (valueArg_agrees _ _ _ _ _ _ _ copies).trans (valueArg_agrees _ _ _ _ _ _ _ copies).symm
+  all_goals exact (valueArg_agrees _ _ _ _ _ _ _ conv).trans (valueArg_agrees _ _ _ _ _ _ _ conv).symm
 
 /-- A transfer argument whose match waits succeeds as the same argument
 checked on its own does. -/

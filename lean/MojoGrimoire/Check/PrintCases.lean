@@ -63,7 +63,7 @@ theorem printArg_value (prog : Program) {e : Expr} (notStr : ∀ t, e ≠ .str t
     | list t es => exact absurd rfl (notWrapped t es pre early post)
     | _ => simp [printArg]
   | int _ | bool _ | place _ | transfer _ | copy _ | call _ _ | method _ _ _
-  | unary _ _ | binary _ _ _ | list _ _ | listInit _ _ | temp _ _ => simp [printArg]
+  | unary _ _ | binary _ _ _ | list _ _ | listInit _ _ | temp _ _ | funRef _ | callValue _ _ _ => simp [printArg]
 
 /-- `print` checks no arguments when it is given none. -/
 theorem printArgs_nil (prog : Program) : printArgs prog [] = pure [] := by
@@ -108,10 +108,10 @@ theorem checkPrintLiteralDrops_other (prog : Program) {e : Expr}
     cases inner with
     | list t es => exact absurd rfl (notWrapped t es pre early post)
     | int _ | bool _ | str _ | place _ | transfer _ | copy _ | call _ _ | method _ _ _
-    | unary _ _ | binary _ _ _ | listInit _ _ | temp _ _ | withDrops _ _ _ _ =>
+    | unary _ _ | binary _ _ _ | listInit _ _ | temp _ _ | withDrops _ _ _ _ | funRef _ | callValue _ _ _ =>
       simp [checkPrintLiteralDrops.eq_def]
   | int _ | bool _ | str _ | place _ | transfer _ | copy _ | call _ _ | method _ _ _
-  | unary _ _ | binary _ _ _ | list _ _ | listInit _ _ | temp _ _ =>
+  | unary _ _ | binary _ _ _ | list _ _ | listInit _ _ | temp _ _ | funRef _ | callValue _ _ _ =>
     simp [checkPrintLiteralDrops.eq_def]
 
 end MojoGrimoire.Check

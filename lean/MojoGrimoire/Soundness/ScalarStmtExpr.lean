@@ -18,7 +18,7 @@ theorem checkedScalarCond {prog : Program} {s : Check.State} {e : Expr} {L R : L
   apply CheckReads.bind (checkedScalarExpr mode fragment noTemps locals h avoid false)
   intro t typed
   have required : CheckReads (expect .bool t) s (fun _ => ScalarTypedAs prog (Strict s) s.vars e .bool) :=
-    (expectSame .call .bool _).weaken (fun _ same => same ▸ typed)
+    (expectSame .call .bool _ (fnConverts_bool _)).weaken (fun _ same => same ▸ typed)
   dsimp only
   split
   · exact CheckReads.bind (CheckReads.rejectFolded _) (fun _ _ => required)
@@ -65,7 +65,7 @@ theorem checkedScalarInitValue {prog : Program} {s : Check.State} {e : Expr} {L 
   have check := checkedScalarExpr mode fragment noTemps locals h avoid asRef
   have ordinary : CheckReads (misfitFirst e .call target fun r =>
       if r then checkExprAs prog true e else checkExprAs prog asRef e) s (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) := by
-    exact CheckReads.copyLast (resultCopyRetry .call target _ _ check)
+    exact CheckReads.copyLast (resultCopyRetry .call target _ _ check fun _ h => h.noConv _)
   cases e <;> first | (simp [opExpr] at h; done) | exact CheckReads.typedFirst _ ordinary
 
 end MojoGrimoire.Soundness

@@ -69,7 +69,7 @@ theorem scalarExprDrops {prog : Program} {P : List (Name × Ty)} : ∀ {e : Expr
   | .int _, _ => Check.exprDrops_int _
   | .bool _, _ => Check.exprDrops_bool _
   | .str _, h | .transfer _, h | .copy _, h | .method .., h | .list .., h | .listInit .., h
-  | .withDrops .., h | .temp .., h => by simp [opArg, opExpr] at h
+  | .withDrops .., h | .temp .., h | .funRef _, h | .callValue .., h => by simp [opArg, opExpr] at h
 
 /-- The arguments of the fragment destroy nothing inside them. -/
 theorem scalarExprsDrops {prog : Program} {P : List (Name × Ty)} : ∀ {es params},
@@ -128,7 +128,7 @@ theorem formTyReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} :
         exact CheckReads.pure _ trivial
     · exact CheckReads.pure _ trivial
   | .str _, h | .transfer _, h | .copy _, h | .method .., h | .list .., h | .listInit .., h
-  | .withDrops .., h | .temp .., h => by simp [opArg, opExpr] at h
+  | .withDrops .., h | .temp .., h | .funRef _, h | .callValue .., h => by simp [opArg, opExpr] at h
 
 theorem operandTyReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} {e : Expr}
     (h : opArg prog P e = true) :
@@ -240,7 +240,7 @@ theorem candidateReads {prog : Program} {P : List (Name × Ty)} (s : Check.State
     rw [Check.lackingTy_candidate_other _ _ _ (fun _ _ _ e => by cases e) (fun _ _ _ _ e => by cases e)]
     exact CheckReads.bind (operandTyReads h) (fun _ _ => CheckReads.pure _ trivial)
   | .str _, h | .transfer _, h | .copy _, h | .method .., h | .list .., h | .listInit .., h
-  | .withDrops .., h | .temp .., h => by simp [opArg, opExpr] at h
+  | .withDrops .., h | .temp .., h | .funRef _, h | .callValue .., h => by simp [opArg, opExpr] at h
 
 theorem scalarLackingReads {prog : Program} {P : List (Name × Ty)} {e : Expr} (scalar : opArg prog P e = true)
     (s : Check.State) :

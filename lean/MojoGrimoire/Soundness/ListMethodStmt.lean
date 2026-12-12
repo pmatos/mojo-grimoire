@@ -75,7 +75,8 @@ theorem checkedListMutationInit {prog : Program} {s : Check.State} {x name : Nam
     CheckReads (checkInitValue prog target (.method (.var x) name args)
       (checkExprAs prog asRef (.method (.var x) name args))) s
       (fun _ => ListMutation prog (Strict s) s.vars (.method (.var x) name args) target) := by
-  exact CheckReads.typedFirst _ (CheckReads.copyLast (ScalarCheck.resultCopyRetry .call target _ _ checked))
+  exact CheckReads.typedFirst _ (CheckReads.copyLast (ScalarCheck.resultCopyRetry .call target _ _ checked
+    fun _ h => h.noConv _))
 
 /-- The runtime value of a pop used to initialize a scalar can populate
 the destination, while the list root and frame reflect the method. -/

@@ -177,7 +177,8 @@ theorem expr_of_avoids {prog : Program} {L : List Name} : (e : Expr) → scalarE
     simp [expr, expr_of_avoids x s.1 fr.1 a.1, expr_of_avoids y s.2 fr.2 a.2]
   | .place (.field ..), s, _, _ | .place (.index ..), s, _, _ | .place (.transferred _), s, _, _
   | .str _, s, _, _ | .transfer _, s, _, _ | .copy _, s, _, _ | .method .., s, _, _ | .list .., s, _, _
-  | .listInit .., s, _, _ | .withDrops .., s, _, _ | .temp .., s, _, _ => by simp [scalarExpr] at s
+  | .listInit .., s, _, _ | .withDrops .., s, _, _ | .temp .., s, _, _ | .funRef _, s, _, _
+  | .callValue .., s, _, _ => by simp [scalarExpr] at s
 
 /-- The scalar arguments of a call of `ListFunctions.v1` are expressions
 of the fragment. -/

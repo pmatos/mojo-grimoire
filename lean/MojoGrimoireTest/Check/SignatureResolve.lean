@@ -16,7 +16,7 @@ private def verdict (p : Program) : Option Rejection :=
   | .ok () => none
   | .error r => some r
 
-private def main : FunDecl := ⟨"main", [], .noneType, [], none⟩
+private def main : FunDecl := ⟨"main", [], .noneType, [], none, false⟩
 
 /-- A program whose source order is the function `g`, then the structs, then
 `main`: the functions come before the structs they resolve. -/
@@ -48,7 +48,7 @@ private def b2 : StructDecl :=
   ⟨"B", [("a", .array (.struct "A") 1)], .none, true, none, none, [], [], false, []⟩
 
 private def gParams (ps : List Param) (result : Ty := .noneType) : FunDecl :=
-  ⟨"g", ps, result, body, none⟩
+  ⟨"g", ps, result, body, none, false⟩
 
 -- `def g(x: Array[Pair, 1])` with `var b: Bool = 5`, then `Pair`.
 #guard verdict (program [gParams [param "x" (.array (.struct "Pair") 1)]] [pair]) ==
@@ -87,15 +87,15 @@ private def gParams (ps : List Param) (result : Ty := .noneType) : FunDecl :=
   some ⟨"g", .typeMismatch .bool .int⟩
 -- `def g()` with `var x: Array[Pair, 1]` in its body: nor a body.
 #guard verdict (program [⟨"g", [], .noneType,
-  [.decl "x" (.array (.struct "Pair") 1) none] ++ body, none⟩] [pair]) ==
+  [.decl "x" (.array (.struct "Pair") 1) none] ++ body, none, false⟩] [pair]) ==
   some ⟨"g", .typeMismatch .bool .int⟩
 -- `def main(x: Array[Pair, 1])`: the signature resolves before its shape.
 #guard verdict (program [⟨"main", [param "x" (.array (.struct "Pair") 1)], .noneType,
-  [], none⟩] [pair]) ==
+  [], none, false⟩] [pair]) ==
   some ⟨"Pair", .recursiveStruct "Pair"⟩
 -- `def g(deinit x: Array[Pair, 1])`: the convention comes first.
 #guard verdict (program [⟨"g", [⟨.deinit, "x", .array (.struct "Pair") 1⟩], .noneType,
-  body, none⟩] [pair]) ==
+  body, none, false⟩] [pair]) ==
   some ⟨"g", .invalidConvention "g"⟩
 
 -- `def g(mut x: List[Pair])`: a `mut` parameter resolves nothing through
@@ -139,7 +139,7 @@ private def gParams (ps : List Param) (result : Ty := .noneType) : FunDecl :=
 #guard verdict (program [gParams [⟨.deinit, "x", .struct "Nope"⟩]] []) ==
   some ⟨"g", .unknownVariable "Nope"⟩
 -- `def main(deinit x: Nope)`: and so for `main`.
-#guard verdict (program [⟨"main", [⟨.deinit, "x", .struct "Nope"⟩], .noneType, [], none⟩] []) ==
+#guard verdict (program [⟨"main", [⟨.deinit, "x", .struct "Nope"⟩], .noneType, [], none, false⟩] []) ==
   some ⟨"main", .unknownVariable "Nope"⟩
 -- `def g(x: List[Pair], deinit y: Int)`: a parameter's struct comes before
 -- a later parameter's convention.

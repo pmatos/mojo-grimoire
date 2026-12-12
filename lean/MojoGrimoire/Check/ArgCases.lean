@@ -62,7 +62,8 @@ theorem checkArg_operand (prog : Program) (fit : Fit) (callee : Name) (prm : Par
 
 /-- An operand passed to a parameter is checked as a value, with its late
 places, when its parameter takes it by value or it is located nowhere,
-and passed `mut` it is then rejected. An operand located somewhere and
+a function's name converting to the parameter's type as it may
+(`valueAt`), and passed `mut` it is then rejected. An operand located somewhere and
 passed by reference is checked where it is located, and passed `mut` it
 must be a place that may change, before its type is matched. -/
 theorem passExprArg_eq (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : Expr)
@@ -83,7 +84,7 @@ theorem passExprArg_eq (prog : Program) (fit : Fit) (callee : Name) (prm : Param
         if prm.conv == .mutable then
           mutableTransfer
           throw (notPlaceError prog fit callee e)
-        resultCopyLast e fit prm.ty check (returnsRef prog e)
+        resultCopyLast e fit prm.ty (fun r => valueAt prog prm.ty e (check r)) (returnsRef prog e)
         let k ← mark
         pure (← lateLocs prog e, k)) := by
   unfold passExprArg; rfl
@@ -93,7 +94,7 @@ theorem passPlace_read (prog : Program) (fit : Fit) (callee : Name) (t : Ty) (p 
   first | (rw [passPlace]; done) | (rw [passPlace]; rfl) | (unfold passPlace; rfl) | (rw [passPlace] <;> (intros; contradiction))
 
 theorem passPlace_owned (prog : Program) (fit : Fit) (callee : Name) (t : Ty) (p : Place) :
-    passPlace prog fit callee .owned t p = (do expectArg fit t (← copyPlace prog p)) := by
+    passPlace prog fit callee .owned t p = (do expectCopyArg prog fit callee t (← copyPlace prog p)) := by
   first | (rw [passPlace]; done) | (rw [passPlace]; rfl) | (unfold passPlace; rfl) | (rw [passPlace] <;> (intros; contradiction))
 
 

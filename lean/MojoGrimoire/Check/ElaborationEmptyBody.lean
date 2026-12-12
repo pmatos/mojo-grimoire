@@ -37,13 +37,14 @@ theorem empty_verdict (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (s
 
 theorem validTy_names (p q : Program) (names : p.structs.map StructDecl.name = q.structs.map StructDecl.name) (t : Ty) :
     validTy p t = validTy q t := by
-  induction t with
+  induction t using Ty.ind with
   | struct n =>
     have named (r : Program) : (findStruct r n).isSome = (r.structs.map StructDecl.name).contains n := by
       apply Bool.eq_iff_iff.mpr
       simp [findStruct,List.isSome_find?]
     simp only [validTy,named,names]
   | list _ ih | array _ _ ih => exact ih
+  | fn ps r _ ihps ihr => simp only [validTy, validParams_congr p q ps ihps, ihr]
   | _ => rfl
 
 /-- Direct rechecking of a lowered ordinary function in the lowered

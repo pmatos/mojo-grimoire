@@ -36,7 +36,7 @@ theorem scalarExpr_plain : (e : Expr) → scalarExpr e = true → plainExpr e = 
     exact ⟨scalarExpr_plain a h.1, scalarExpr_plain b h.2⟩
   | .place (.field ..), h | .place (.index ..), h | .place (.transferred _), h | .str _, h
   | .transfer _, h | .copy _, h | .method .., h | .list .., h | .listInit .., h | .withDrops .., h
-  | .temp .., h => by simp [scalarExpr] at h
+  | .temp .., h | .funRef _, h | .callValue .., h => by simp [scalarExpr] at h
 
 theorem scalarArgs_plain : (es : List Expr) → scalarArgs es = true → plainArgs es = true
   | [], _ => rfl
@@ -90,7 +90,7 @@ theorem opExpr_plain (prog : Program) (P : List (Name × Ty)) :
     simp only [plainExpr, Bool.and_eq_true]
     exact ⟨opExpr_plain prog P a h.1, opExpr_plain prog P b h.2⟩
   | .str _, h | .transfer _, h | .copy _, h | .method .., h | .list .., h | .listInit .., h
-  | .withDrops .., h | .temp .., h => by simp [opExpr] at h
+  | .withDrops .., h | .temp .., h | .funRef _, h | .callValue .., h => by simp [opExpr] at h
 
 theorem opArgs_plain (prog : Program) (P : List (Name × Ty)) :
     (es : List Expr) → ∀ {params}, opActuals prog P es params = true → plainArgs es = true

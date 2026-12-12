@@ -53,7 +53,7 @@ An ordinary call first copies the non-getter values passed to `var` parameters. 
 :::
 
 ```pins
-MojoGrimoire.Check.literalArg 10905621623538485410
+MojoGrimoire.Check.literalArg 11898468830928119315
 
 MojoGrimoire.Check.literalArg_other 4139703810824957820
 
@@ -61,7 +61,7 @@ MojoGrimoire.Check.sizeOf_literalArg_le 9056138002528945693
 
 MojoGrimoire.Check.argChecked 12149492617703753506
 
-MojoGrimoire.Check.checkArgLiteralDrops 16342965991705182950
+MojoGrimoire.Check.checkArgLiteralDrops 2211916759490610172
 
 MojoGrimoire.Check.argChecked_place 9422944053843134848
 
@@ -73,7 +73,7 @@ MojoGrimoire.Check.forM_checkArgLiteralDrops_other 1147483017435304642
 
 MojoGrimoire.Check.sizeOf_argChecked_le 18093830912652741232
 
-MojoGrimoire.Check.checkGetterLoad 1298207653507498610
+MojoGrimoire.Check.checkGetterLoad 15424560115542516511
 
 MojoGrimoire.Check.checkGetterLoads 3210122155516750059
 
@@ -103,33 +103,33 @@ MojoGrimoire.Check.locateReads_transferred 1106711062294287566
 
 MojoGrimoire.Check.placeDrops 678859560758847215
 
-MojoGrimoire.Check.exprDrops 16243225804384010190
+MojoGrimoire.Check.exprDrops 4348940481421368933
 
 MojoGrimoire.Check.exprsDrops 7326167548376719139
 
-MojoGrimoire.Check.getterHasCleanup 5652482327923449993
+MojoGrimoire.Check.getterHasCleanup 5805901353701778063
 
 MojoGrimoire.Check.gettersHaveCleanup 16143990253727495160
 
-MojoGrimoire.Check.getterOperand 5211114507977434542
+MojoGrimoire.Check.getterOperand 2387284837420382494
 
-MojoGrimoire.Check.wrappedDrops 4248224917169129218
+MojoGrimoire.Check.wrappedDrops 1149279535064963243
 
 MojoGrimoire.Check.endDrops 17188351290556932544
 
-MojoGrimoire.Check.readCaptured 10028387992183429208
+MojoGrimoire.Check.readCaptured 17893532050622419909
 
-MojoGrimoire.Check.readBorrowingArgs 2042147623395624993
+MojoGrimoire.Check.readBorrowingArgs 6010541443399638976
 
-MojoGrimoire.Check.checkPreCall 14589029659247835238
+MojoGrimoire.Check.checkPreCall 5275560712440026662
 
-MojoGrimoire.Check.checkCleanup 9818879697298227682
+MojoGrimoire.Check.checkCleanup 2408914637205243526
 
 MojoGrimoire.Check.LoadOrder 6657993412044855696
 
 MojoGrimoire.Check.LoadOrder.param 9684473466905882092
 
-MojoGrimoire.Check.LoadOrder.rank 1539091558280212237
+MojoGrimoire.Check.LoadOrder.rank 2860169117627870678
 
 MojoGrimoire.Check.callLoadOrder 9651607826261843126
 ```

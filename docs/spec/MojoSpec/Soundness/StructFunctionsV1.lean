@@ -31,7 +31,7 @@ Every scalar expression, argument, statement and block of the original fragment 
 :::
 
 ```pins
-MojoGrimoire.Soundness.StructFunctions.v1.constructorCall 545762367629962151
+MojoGrimoire.Soundness.StructFunctions.v1.constructorCall 4980368437825842130
 
 MojoGrimoire.Soundness.StructFunctions.v1.parameters 10403666865013028511
 
@@ -39,15 +39,15 @@ MojoGrimoire.Soundness.StructFunctions.v1.constructorCall_of_fieldwise 166009552
 
 MojoGrimoire.Soundness.StructFunctions.v1.constructorCall_ops 5599955384287046742
 
-MojoGrimoire.Soundness.StructFunctions.v1.expr 2388612422253159217
+MojoGrimoire.Soundness.StructFunctions.v1.expr 8636697923256962689
 
-MojoGrimoire.Soundness.StructFunctions.v1.argument 96925330238357194
+MojoGrimoire.Soundness.StructFunctions.v1.argument 10147312618656772586
 
 MojoGrimoire.Soundness.StructFunctions.v1.arguments 17830507706855704132
 
 MojoGrimoire.Soundness.StructFunctions.v1.argument_of_expr 7415854057607606438
 
-MojoGrimoire.Soundness.StructFunctions.v1.stmt 8874980035382689130
+MojoGrimoire.Soundness.StructFunctions.v1.stmt 11401160206856269550
 
 MojoGrimoire.Soundness.StructFunctions.v1.block 15434985221050189532
 

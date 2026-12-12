@@ -19,7 +19,7 @@ which writes its arguments' line and gives `None`.
 :::
 
 ```pins
-MojoGrimoire.Interp.lenOf 5980776447708320064
+MojoGrimoire.Interp.lenOf 7495567166301061418
 
 MojoGrimoire.Interp.printResult 11175481962587219897
 

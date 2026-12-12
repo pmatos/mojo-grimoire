@@ -141,8 +141,8 @@ theorem set_found (s : State) (v w : VarState) (seen : visible v.name s = some v
 /-- Filling a visible owned hidden cell with a value of its declared type
 succeeds in a quiet state and keeps the shape. -/
 theorem fill_cell (s : State) (x : Name) (v : VarState) (t : Ty) (seen : visible x s = some v)
-    (hidden : isTempName x = true) (owned : v.access = .owned) (ty : v.ty = t) (quiet : Silent s) :
-    ∃ out, Same s out ∧ (checkTemp x t).run s = .ok (t,out) := by
+    (hidden : isTempName x = true) (owned : v.access = .owned) (ty : v.ty = t ∨ fnConverts t v.ty = true)
+    (quiet : Silent s) : ∃ out, Same s out ∧ (checkTemp x t).run s = .ok (t,out) := by
   have name : v.name = x := by
     change s.vars.find? (·.name == x) = some v at seen
     simpa using List.find?_some seen
@@ -151,7 +151,9 @@ theorem fill_cell (s : State) (x : Name) (v : VarState) (t : Ty) (seen : visible
   have look := lookup_visible x s v seen
   have flagged : (isTempName x && v.access == .owned) = true := by rw [hidden,owned]; rfl
   have typed : (expect v.ty t).run s = .ok ((),s) := by
-    rw [ty]; simp [expect]; rfl
+    rcases ty with ty | ty
+    · rw [ty]; simp [expect]; rfl
+    · simp [expect, ty]; rfl
   have skipped : (flowThrow (CheckError.duplicate x)).run s = .ok ((),s) := skip_flow s quiet .uses _
   rw [checkTemp,bind_value look]
   simp only [flagged,ite_true]
@@ -183,7 +185,7 @@ theorem temp_step (prog : Program) (asRef late scalarArg : Bool) (target : Optio
     (value : (checkExprAs prog asRef e).run lowered = .ok (t,mid)) (seen : visible x mid = some v)
     (hidden : isTempName x = true) (owned : v.access = .owned) (ty : v.ty = t) (quiet : Silent mid) :
     ∃ out, Same mid out ∧ (checkExprAs prog asRef (.temp x e) late target scalarArg).run lowered = .ok (t,out) := by
-  obtain ⟨out,same,filled⟩ := fill_cell mid x v t seen hidden owned ty quiet
+  obtain ⟨out,same,filled⟩ := fill_cell mid x v t seen hidden owned (.inl ty) quiet
   refine ⟨out,same,?_⟩
   rw [temp_fill prog asRef late scalarArg target x e plain,bind_value value]
   exact filled

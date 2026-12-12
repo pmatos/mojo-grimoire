@@ -95,7 +95,11 @@ theorem expr_allocates (p : Program) (env : TyEnv) (acc : Temps) (e : Expr) : Al
     exact (expr_allocates p env acc a).trans (expr_allocates p env _ b)
   | .list _ es | .listInit _ es => simpa only [tempExpr] using args_allocates p env [] acc es (by simp)
   | .place loc | .transfer loc | .copy loc => simpa only [tempExpr] using place_allocates p env acc loc
-  | .int _ | .bool _ | .str _ => exact .same
+  | .int _ | .bool _ | .str _ | .funRef _ => exact .same
+  | .callValue _ c args =>
+    simp only [tempExpr]
+    exact (expr_allocates p env acc c).trans ((args_allocates p env [] _ args (by simp)).trans
+      (wrapLateGetters_allocates p env [] _ args _ (by simp)))
 termination_by structural e
 
 theorem place_allocates (p : Program) (env : TyEnv) (acc : Temps) (loc : Place) : Allocates p acc (tempPlace p env acc loc).2 := by

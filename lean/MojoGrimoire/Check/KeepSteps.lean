@@ -46,6 +46,19 @@ theorem resultCopyLast_vars (e : Expr) (fit : Fit) (t : Ty) {check : Bool → Ch
 
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible apply resultCopyLast_vars)
 
+/-- A value converted to an expected type keeps the variables when its
+check does: a function's name only looks the function up and
+instantiates it. -/
+theorem valueAt_vars (prog : Program) (t : Ty) (e : Expr) {value : CheckM Ty} (h : SameVars value) :
+    SameVars (valueAt prog t e value) := by
+  cases e with
+  | funRef f =>
+    unfold valueAt funRefTy
+    keep_steps
+  | _ => exact h
+
+macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible apply valueAt_vars)
+
 /-- A value passed to a parameter keeps the variables when its checks do. -/
 theorem passExprArg_vars (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : Expr)
     {check : Bool → CheckM Ty} {mutableTransfer : CheckM Unit} (checked : ∀ r, SameVars (check r))

@@ -141,7 +141,7 @@ list's that stays a call gives a copy of its element.
 :::
 
 ```pins
-MojoGrimoire.Parse.unwrapIntLiteral 10341446780744521488
+MojoGrimoire.Parse.unwrapIntLiteral 3450947396581425805
 
 MojoGrimoire.Parse.Declared.memResult 14917122435060763740
 
@@ -151,7 +151,7 @@ MojoGrimoire.Parse.pairwiseDistinct 825425689047040393
 
 MojoGrimoire.Parse.Declared.fieldwiseOf 8984692800729364840
 
-MojoGrimoire.Parse.Declared.repeatsFieldwise 136673397622962324
+MojoGrimoire.Parse.Declared.repeatsFieldwise 12831242073783086692
 
 MojoGrimoire.Parse.overloads 3564279039805441678
 
@@ -165,29 +165,29 @@ MojoGrimoire.Parse.groupOf 1318028020456326864
 
 MojoGrimoire.Parse.overloadGroups 7425645932809345239
 
-MojoGrimoire.Parse.renameDecls 13602570057756802987
+MojoGrimoire.Parse.renameDecls 1166936180641707990
 
 MojoGrimoire.Parse.renameOverloads 10818320851107756477
 
-MojoGrimoire.Parse.untypedList 14919602426079293015
+MojoGrimoire.Parse.untypedList 7533278834096442290
 
-MojoGrimoire.Parse.TyEnv.knownLeaves 13240106271838978684
+MojoGrimoire.Parse.TyEnv.knownLeaves 15360542957215622711
 
 MojoGrimoire.Parse.TyEnv.knownLeavesAll 15463362106766339008
 
-MojoGrimoire.Parse.constantArg 1364775799070812222
+MojoGrimoire.Parse.constantArg 690620807658187318
 
-MojoGrimoire.Parse.TyEnv.refResult 18286725103724617276
+MojoGrimoire.Parse.TyEnv.refResult 16536221790691828623
 
-MojoGrimoire.Parse.TyEnv.resArg 17670190459701234978
+MojoGrimoire.Parse.TyEnv.resArg 7515660496371121158
 
-MojoGrimoire.Parse.TyEnv.reusedArgs 12640975638112933747
+MojoGrimoire.Parse.TyEnv.reusedArgs 51854578340380205
 
 MojoGrimoire.Parse.TyEnv.overloadCall 11785192162617441523
 
-MojoGrimoire.Parse.listSubscript 2168484906945090930
+MojoGrimoire.Parse.listSubscript 11295563121284484012
 
 MojoGrimoire.Parse.runtimeIndex 4201353017101240705
 
-MojoGrimoire.Parse.arrayMethodName 16692933867080105938
+MojoGrimoire.Parse.arrayMethodName 5608289743593670958
 ```

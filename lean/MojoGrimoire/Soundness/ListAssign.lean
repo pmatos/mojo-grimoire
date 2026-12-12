@@ -60,7 +60,7 @@ theorem checkedListMutationAssign {prog : Program} {fd : FunDecl} {s s' : Check.
     CheckedScalarStmt prog L R P res (.assign (.var x) (.method (.var recv) name args)) s s' := by
   obtain ⟨old, new, found, writable, oldName, newName, layout, typed, full, held, state⟩ :=
     ScalarAssign.assignedRootSource locals notR (Check.checkExprAs_methodRootModes prog recv name x args)
-      rfl rfl checked (fun old h t => t.constructedRoot h (locals.access.access (List.mem_of_find?_eq_some h)
+      rfl rfl checked (fun _ _ h => h.noConv _) (fun old h t => t.constructedRoot h (locals.access.access (List.mem_of_find?_eq_some h)
         ((eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) h)) ▸ notR))) ok
   have accessible := congrArg (fun q => q.2.2) layout
   have sameType := congrArg (fun q => q.2.1) layout
@@ -92,7 +92,8 @@ theorem checkedListLiteralAssign {prog : Program} {fd : FunDecl} {s s' : Check.S
     unfold checkExpr
     rw [checkExprAs, checkExprAs] <;> first | (intros; contradiction) | rfl
   obtain ⟨old, new, found, writable, oldName, newName, layout, ⟨type, elements⟩, full, held, state⟩ :=
-    ScalarAssign.assignedRootSource locals notR valueMode rfl rfl checked (by
+    ScalarAssign.assignedRootSource locals notR valueMode rfl rfl checked
+      (by rintro _ _ ⟨rfl, _⟩; exact fnConverts_of_notFn (fun _ _ _ h => by cases h) _) (by
       intro _ _ _
       rw [Check.checkConstructed_value prog (.var x) (e := .list (.list u) es) (by intro _ _ eq; cases eq)
         (by intro _ _ _ eq; cases eq) (by intro _ _ eq; cases eq)]

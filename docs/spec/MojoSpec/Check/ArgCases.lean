@@ -44,11 +44,11 @@ MojoGrimoire.Check.checkArg_transfer 8301832289911875929
 
 MojoGrimoire.Check.checkArg_operand 51784264819354880
 
-MojoGrimoire.Check.passExprArg_eq 6907822162624673410
+MojoGrimoire.Check.passExprArg_eq 5366274925714521097
 
 MojoGrimoire.Check.passPlace_read 10893218880153698143
 
-MojoGrimoire.Check.passPlace_owned 664215829233819377
+MojoGrimoire.Check.passPlace_owned 15486467261676427398
 
 MojoGrimoire.Check.passPlace_mutable 1711380846441675912
 

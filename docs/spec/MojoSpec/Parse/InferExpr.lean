@@ -127,7 +127,12 @@ an $`\mathsf{Int}`, and $`p\,\hat{}` the type of $`p`. A literal has its own typ
 binary operator the type of its result, as above; `not` gives an
 $`\mathsf{Int}` when its operand's `__bool__` gives one, since the test's
 result is inverted, and otherwise a $`\mathsf{Bool}`.
-A call or a method call
+The name of a function of the program that no variable hides, with no
+call, is the function as a value, of its function type, and a call of a
+variable, a field or any other expression of a function type is a call of
+that value, as the section "Inference of function values" says. An
+argument passed `mut` or `ref` that is a place is not read, but a
+function's name there is still the function as a value. A call or a method call
 has the result of its signature; a call of an overloaded function or
 method, `f(…)`, `p.m(…)` or $`S.m(…)`, names the declaration that fits
 its arguments best and has its result, as the section "Overloads the
@@ -149,12 +154,12 @@ each other element is expected to have (`lenConverted`). An empty
 literal, or one whose first element is, has no type, and stays open. A call of `range`, when the program declares no
 function or struct `range`, expects an $`\mathsf{Int}` of each argument, by
 `rangeParams`. A call of a name that a variable in scope hides
-follows no signature and has no type, so that validation rejects it, unless the variable's struct declares `__call__`. A method call
+follows no signature and has no type, so that validation rejects it, unless the variable has function type or its struct declares `__call__`. A method call
 $`p.m(e^*)` whose receiver's struct has no method $`m` but a field $`m`
 whose struct declares `__call__` is a call of that `__call__` on the
 place $`p.m`, its arguments inferred against the method's parameters
-after `self`, and a method call otherwise. So is `p.copy()` when
-$`p`'s struct has a field `copy`. Each call of a `__call__` is built by
+after `self`. A field of function type calls its value. This applies
+to `p.copy()` too when $`p`'s struct has a field `copy`. Each call of a `__call__` is built by
 `callOfCallable`. A method call whose receiver $`x` is no variable in
 scope but names a struct of the program is a call of the method as a
 function, $`x.m` (`methodCallee`), with the method's own parameters and
@@ -247,17 +252,17 @@ $`p` itself.
 ```pins
 MojoGrimoire.Parse.inferPlace 13838682978538503023
 
-MojoGrimoire.Parse.inferExpr 9923893307816442885
+MojoGrimoire.Parse.inferExpr 13817781637189607019
 
-MojoGrimoire.Parse.literalResult 5377527077705546913
+MojoGrimoire.Parse.literalResult 14370620064082935418
 
 MojoGrimoire.Parse.inferArgs 17755868355736695218
 
-MojoGrimoire.Parse.inferArg 4954901520524129969
+MojoGrimoire.Parse.inferArg 15206201321266018326
 
 MojoGrimoire.Parse.inferLenArgs 8509937245266280921
 
-MojoGrimoire.Parse.inferLenLiteral 3776600130736893498
+MojoGrimoire.Parse.inferLenLiteral 12595717093500115661
 
 MojoGrimoire.Parse.inferList 748304814689087742
 

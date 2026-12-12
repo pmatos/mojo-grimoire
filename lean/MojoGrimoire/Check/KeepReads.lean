@@ -80,7 +80,7 @@ theorem tempOrigin_readonly (prog : Program) (direct : Bool) : (e : Expr) → Re
     all_goals exact h _ _
   | .withDrops e .. => by simp only [tempOrigin]; exact tempOrigin_readonly prog direct e
   | .place _ | .int _ | .bool _ | .str _ | .transfer _ | .copy _ | .unary .. | .binary ..
-  | .list .. | .listInit .. | .temp .. => by simp only [tempOrigin]; keep_steps
+  | .list .. | .listInit .. | .temp .. | .funRef _ | .callValue .. => by simp only [tempOrigin]; keep_steps
 
 theorem tempArgs_readonly (prog : Program) (direct : Bool) (os : List Name) : (ps : List Param) →
     (args : List Expr) → ReadOnly (tempArgs prog direct os ps args)
@@ -107,8 +107,9 @@ theorem lateLocs_readonly (prog : Program) : (e : Expr) → ReadOnly (lateLocs p
   | .withDrops (.transfer _) .. | .withDrops (.copy _) .. | .withDrops (.method ..) ..
   | .withDrops (.unary ..) .. | .withDrops (.binary ..) .. | .withDrops (.list ..) ..
   | .withDrops (.listInit ..) .. | .withDrops (.withDrops ..) .. | .withDrops (.temp ..) ..
+  | .withDrops (.funRef _) .. | .withDrops (.callValue ..) ..
   | .place _ | .int _ | .bool _ | .str _ | .transfer _ | .copy _ | .method .. | .unary .. | .binary ..
-  | .list .. | .listInit .. | .temp .. => by simp only [lateLocs]; keep_steps
+  | .list .. | .listInit .. | .temp .. | .funRef _ | .callValue .. => by simp only [lateLocs]; keep_steps
 
 theorem lateLocsList_readonly (prog : Program) : (es : List Expr) → ReadOnly (lateLocsList prog es)
   | [] => by simp only [lateLocsList]; exact Preserves.pure _
@@ -133,7 +134,8 @@ theorem elemLocs_readonly (prog : Program) : (e : Expr) → ReadOnly (elemLocs p
     simp only [elemLocs]
     exact hs
   | .place _ | .int _ | .bool _ | .str _ | .transfer _ | .copy _ | .method .. | .unary .. | .binary ..
-  | .call .. | .listInit .. | .withDrops .. | .temp .. => by simp only [elemLocs]; keep_steps
+  | .call .. | .listInit .. | .withDrops .. | .temp .. | .funRef _ | .callValue .. => by
+    simp only [elemLocs]; keep_steps
 
 theorem elemLocsList_readonly (prog : Program) : (es : List Expr) → ReadOnly (elemLocsList prog es)
   | [] => by simp only [elemLocsList]; exact Preserves.pure _
@@ -217,7 +219,8 @@ theorem throughGetter_readonly (prog : Program) : (p : Place) → ReadOnly (thro
 theorem copiedValue_readonly (prog : Program) : (e : Expr) → ReadOnly (copiedValue prog e)
   | .withDrops e .. => by simp only [copiedValue]; exact copiedValue_readonly prog e
   | .place _ | .call .. | .method .. | .int _ | .bool _ | .str _ | .transfer _ | .copy _ | .unary ..
-  | .binary .. | .list .. | .listInit .. | .temp .. => by simp only [copiedValue]; keep_steps
+  | .binary .. | .list .. | .listInit .. | .temp .. | .funRef _ | .callValue .. => by
+    simp only [copiedValue]; keep_steps
 
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (recheckArgs_readonly _ _ _).observed)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (recheckIntElemArgs_readonly _ _ _ _).observed)
@@ -233,7 +236,7 @@ macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact copyPlace_r
 
 theorem passPlace_readonly (prog : Program) (fit : Fit) (callee : Name) (c : Conv) (t : Ty) (p : Place) :
     ReadOnly (passPlace prog fit callee c t p) := by
-  unfold passPlace
+  unfold passPlace expectCopyArg
   keep_steps
 
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (passPlace_readonly _ _ _ _ _ _).observed)

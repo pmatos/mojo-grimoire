@@ -34,11 +34,11 @@ Every expression is an argument. With no struct parameters, every scalar express
 :::
 
 ```pins
-MojoGrimoire.Soundness.opPrintExpr 5432808802664557695
+MojoGrimoire.Soundness.opPrintExpr 2949590462326561757
 
 MojoGrimoire.Soundness.opPrintExpr_iff 4810175682621305911
 
-MojoGrimoire.Soundness.constructs 15282944948023717995
+MojoGrimoire.Soundness.constructs 10579755956596036647
 
 MojoGrimoire.Soundness.constructs_free 6323724018371747520
 
@@ -46,9 +46,9 @@ MojoGrimoire.Soundness.constructs_len 10941477080560850700
 
 MojoGrimoire.Soundness.calleeMethod_constructs 5041395444575316191
 
-MojoGrimoire.Soundness.opExpr 4750971566313991715
+MojoGrimoire.Soundness.opExpr 18355375640371930995
 
-MojoGrimoire.Soundness.opArg 9466398751847702200
+MojoGrimoire.Soundness.opArg 8698109865781643113
 
 MojoGrimoire.Soundness.opArgs 2076860604771470511
 

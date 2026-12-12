@@ -34,34 +34,34 @@ self.count = start; def get(self) -> Int: return self.count` -/
 private def counterDecl : StructDecl :=
   ⟨"Counter", [("count", .int)], .explicit, false,
     some ⟨"__init__", [⟨.out, "self", .struct "Counter"⟩, ⟨.read, "start", .int⟩], .noneType,
-      [.assign (fld "self" "count") (use "start")], none⟩, none,
+      [.assign (fld "self" "count") (use "start")], none, false⟩, none,
     [⟨"get", [⟨.read, "self", .struct "Counter"⟩], .int,
-      [.ret (some (.place (fld "self" "count")))], none⟩], [], false, []⟩
+      [.ret (some (.place (fld "self" "count")))], none, false⟩], [], false, []⟩
 
 private def lib : List FunDecl :=
-  [⟨"show", [⟨.read, "r", res⟩], .noneType, [.print [.place (fld "r" "id")]], none⟩,
+  [⟨"show", [⟨.read, "r", res⟩], .noneType, [.print [.place (fld "r" "id")]], none, false⟩,
    ⟨"consume", [⟨.owned, "r", res⟩], .noneType,
-     [.print [.str "consumed", .place (fld "r" "id")]], none⟩,
+     [.print [.str "consumed", .place (fld "r" "id")]], none, false⟩,
    ⟨"bump", [⟨.mutable, "r", res⟩], .noneType,
-     [.assign (fld "r" "id") (.binary .add (.place (fld "r" "id")) (.int 10))], none⟩,
+     [.assign (fld "r" "id") (.binary .add (.place (fld "r" "id")) (.int 10))], none, false⟩,
    ⟨"make", [⟨.read, "n", .int⟩], res, [newRes "r" 0,
-     .assign (fld "r" "id") (use "n"), .ret (some (use "r"))], none⟩,
+     .assign (fld "r" "id") (use "n"), .ret (some (use "r"))], none, false⟩,
    ⟨"pick", [⟨.ref, "a", res⟩, ⟨.ref, "b", res⟩, ⟨.read, "first", .bool⟩], res,
-     [.ifElse (use "first") [.ret (some (use "a"))] [.ret (some (use "b"))]], some ["a", "b"]⟩,
+     [.ifElse (use "first") [.ret (some (use "a"))] [.ret (some (use "b"))]], some ["a", "b"], false⟩,
    ⟨"bumpGet", [⟨.mutable, "r", res⟩], .int,
      [.assign (fld "r" "id") (.binary .add (.place (fld "r" "id")) (.int 10)),
-      .ret (some (.int 0))], none⟩,
+      .ret (some (.int 0))], none, false⟩,
    ⟨"two", [⟨.read, "x", .int⟩, ⟨.read, "y", .int⟩], .noneType,
-     [.print [use "x", use "y"]], none⟩,
-   ⟨"echo", [⟨.read, "k", .int⟩], .int, [.print [use "k"], .ret (some (use "k"))], none⟩,
-   ⟨"rd", [⟨.read, "r", res⟩], .int, [.ret (some (.int 0))], none⟩]
+     [.print [use "x", use "y"]], none, false⟩,
+   ⟨"echo", [⟨.read, "k", .int⟩], .int, [.print [use "k"], .ret (some (use "k"))], none, false⟩,
+   ⟨"rd", [⟨.read, "r", res⟩], .int, [.ret (some (.int 0))], none, false⟩]
 
 /-- Runs a program whose `main` has the body `body`, where `Pair` has the
 destructor body `pairDeinit`, if one is given. -/
 private def go (body : List Stmt) (pairDeinit : Option (List Stmt) := none)
     (fuel : Nat := 10000) : Outcome :=
   run { structs := [resDecl, pairDecl pairDeinit, counterDecl],
-        funs := lib ++ [⟨"main", [], .noneType, body, none⟩] } fuel
+        funs := lib ++ [⟨"main", [], .noneType, body, none, false⟩] } fuel
 
 /-- `var xs = [1, 2]; xs[echo(i)] = echo(7); print(xs[0], xs[1])`. -/
 private def echoAt (i : Int) : Outcome :=
@@ -209,7 +209,7 @@ private def destroyStop (w : Value) : Option RunError :=
 
 /-- Execute core terms directly, including ones the checker would reject. -/
 private def unchecked (body : List Stmt) : Outcome :=
-  runMain { structs := [resDecl], funs := [⟨"main", [], .noneType, body, none⟩] } 1000
+  runMain { structs := [resDecl], funs := [⟨"main", [], .noneType, body, none, false⟩] } 1000
 
 private def badRead := RunError.stuck "reading an uninitialized or destroyed value"
 
@@ -237,10 +237,10 @@ private def badRead := RunError.stuck "reading an uninitialized or destroyed val
 -- Raw core without lifetime extension can return a reference to a temporary
 -- that the caller has already destroyed. The reference sees the emptied slot.
 private def escapeTemp : Program :=
-  let same : FunDecl := ⟨"same", [⟨.ref, "x", res⟩], res, [.ret (some (use "x"))], some ["x"]⟩
+  let same : FunDecl := ⟨"same", [⟨.ref, "x", res⟩], res, [.ret (some (use "x"))], some ["x"], false⟩
   let body := [Stmt.refDecl "r" (.call "same" [.call "Res" [.int 1]]),
     .print [.place (fld "r" "id")]]
-  { structs := [resDecl], funs := [same, ⟨"main", [], .noneType, body, none⟩] }
+  { structs := [resDecl], funs := [same, ⟨"main", [], .noneType, body, none, false⟩] }
 
 #guard runMain escapeTemp 1000 == .failed badRead ["drop 1"]
 #guard run escapeTemp 1000 == .finished ["1", "drop 1"]
@@ -263,7 +263,7 @@ private def conditionalMove (move : Bool) : Outcome :=
 -- has already destroyed its receiver before the surrounding list is read.
 private def takingRes : StructDecl :=
   { resDecl with methods := [⟨"popid", [⟨.owned, "self", res⟩], .int,
-    [.ret (some (.place (fld "self" "id")))], none⟩] }
+    [.ret (some (.place (fld "self" "id")))], none, false⟩] }
 
 private def popid (p : Place) : Expr := .method (.transferred p) "popid" []
 
@@ -272,7 +272,7 @@ private def popid (p : Place) : Expr := .method (.transferred p) "popid" []
    .print [popid (fld "p" "a")], newRes "i" 1,
    .decl "xs" (.list .int) (some (.list (.list .int) [.int 1, .int 2])),
    .print [.listInit .int [.call "range" [.place (.index (v "xs") (popid (v "i")))]]]],
-  none⟩] } 1000 == .finished ["drop 1", "1", "drop 1", "[0, 1]"]
+  none, false⟩] } 1000 == .finished ["drop 1", "1", "drop 1", "[0, 1]"]
 
 -- An integer operand reads the indexed element after its index has consumed
 -- the only initialized field of its owner.
@@ -280,19 +280,19 @@ private def popid (p : Place) : Expr := .method (.transferred p) "popid" []
   [.decl "p" (.struct "Pair") none, .assign (fld "p" "a") (.call "Res" [.int 1]),
    .decl "xs" (.list .int) (some (.list (.list .int) [.int 4, .int 5])),
    .decl "result" .int (some (.binary .add (.place (.index (v "xs") (popid (fld "p" "a")))) (.int 1))),
-   .print [use "result"]], none⟩] } 1000 == .finished ["drop 1", "6"]
+   .print [use "result"]], none, false⟩] } 1000 == .finished ["drop 1", "6"]
 
 -- An integer setter loads its index after the right side. The reference
 -- may select either a named temporary or the local changed by the RHS.
 private def lateIntSetter (first : Bool) : Outcome :=
   let pick : FunDecl := ⟨"pick", [⟨.ref, "a", .int⟩, ⟨.ref, "b", .int⟩, ⟨.read, "first", .bool⟩],
-    .int, [.ifElse (use "first") [.ret (some (use "a"))] [], .ret (some (use "b"))], some ["a", "b"]⟩
+    .int, [.ifElse (use "first") [.ret (some (use "a"))] [], .ret (some (use "b"))], some ["a", "b"], false⟩
   let zero : FunDecl := ⟨"zero", [⟨.mutable, "i", .int⟩], .int,
-    [.assign (v "i") (.int 0), .ret (some (.int 17))], none⟩
+    [.assign (v "i") (.int 0), .ret (some (.int 17))], none, false⟩
   let i := Expr.call "pick" [.int 0, use "i", .bool first]
   run { structs := [], funs := [pick, zero, ⟨"main", [], .noneType,
     [.decl "x" .int (some (.int 1)), .decl "i" .int (some (.int 1)),
-     .assign (.index (v "x") i) (.call "zero" [use "i"]), .print [use "x"]], none⟩] } 1000
+     .assign (.index (v "x") i) (.call "zero" [use "i"]), .print [use "x"]], none, false⟩] } 1000
 
 #guard lateIntSetter false == .finished ["17"]
 #guard lateIntSetter true == .finished ["17"]
@@ -312,11 +312,11 @@ private def placeIndexAssign : Outcome :=
 private def shortIndex (k : Int) : Outcome :=
   let idx := Expr.binary .or (use "k") (popid (v "r"))
   let left := Expr.binary .add (.place (.index (v "xs") idx)) (.int 1)
-  let side : FunDecl := ⟨"side", [], .int, [say "side", .ret (some (.int 0))], none⟩
+  let side : FunDecl := ⟨"side", [], .int, [say "side", .ret (some (.int 0))], none, false⟩
   run { structs := [takingRes], funs := [side, ⟨"main", [], .noneType,
     [.decl "k" .int (some (.int k)), newRes "r" 0, .decl "xs" (.list .int) (some (.list (.list .int) [.int 4, .int 5])),
      .decl "result" .int (some (.binary .add left (.call "side" []))), .print [use "result"]],
-    none⟩] } 1000
+    none, false⟩] } 1000
 
 #guard shortIndex 1 == .finished ["drop 0", "side", "6"]
 #guard shortIndex 0 == .finished ["drop 0", "side", "5"]
@@ -324,13 +324,13 @@ private def shortIndex (k : Int) : Outcome :=
 -- An index inside another index still releases its temporary before the
 -- outer operand is read and printed.
 private def nestedIndex : Program :=
-  let same : FunDecl := ⟨"same", [⟨.ref, "x", res⟩], res, [.ret (some (use "x"))], some ["x"]⟩
-  let pos : FunDecl := ⟨"pos", [⟨.ref, "x", res⟩], .int, [.ret (some (.place (fld "x" "id")))], none⟩
+  let same : FunDecl := ⟨"same", [⟨.ref, "x", res⟩], res, [.ret (some (use "x"))], some ["x"], false⟩
+  let pos : FunDecl := ⟨"pos", [⟨.ref, "x", res⟩], .int, [.ret (some (.place (fld "x" "id")))], none, false⟩
   let i := Expr.call "pos" [.call "same" [.call "Res" [.int 0]]]
   { structs := [{ resDecl with copying := .implicit }], funs := [same, pos, ⟨"main", [], .noneType,
     [.decl "xs" (.list .int) (some (.list (.list .int) [.int 4, .int 5])),
      .decl "ys" (.list .int) (some (.list (.list .int) [.int 1])),
-     .print [.place (.index (v "xs") (.place (.index (v "ys") i)))]], none⟩] }
+     .print [.place (.index (v "xs") (.place (.index (v "ys") i)))]], none, false⟩] }
 
 #guard run nestedIndex 1000 == .finished ["drop 0", "5"]
 

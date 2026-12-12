@@ -73,7 +73,7 @@ restores its starting state. -/
 theorem probe_fields (p : Program) (q : Place) (field : Fields q) (st : State) (t : Ty)
     (typed : (placeTy p q).run st = .ok (t,st)) :
     (rejectNoneCopy p q (typePlace p q)).run st =
-      (if t == .noneType then .error (.unknownAttribute (typeName t) "copy") else .ok ((),st)) := by
+      (if noAttributes t then .error (.unknownAttribute (typeName t) "copy") else .ok ((),st)) := by
   let body := (do typePlace p q; placeTy p q : CheckM Ty)
   let inner := {st with phase := .type, allChecks := false}
   have frame : Extends st inner := fun _ v seen => ⟨v,seen,rfl,rfl⟩
@@ -90,7 +90,7 @@ theorem probe_fields (p : Program) (q : Place) (field : Fields q) (st : State) (
     change Except.tryCatch ((inTypePhase body).run st) (fun _ => _) = _
     rw [check]
     rfl
-  let finish (ty : Ty) : CheckM Unit := if ty == .noneType then throw (CheckError.unknownAttribute (typeName ty) "copy") else pure ()
+  let finish (ty : Ty) : CheckM Unit := if noAttributes ty then throw (CheckError.unknownAttribute (typeName ty) "copy") else pure ()
   have norm : (rejectNoneCopy p q (typePlace p q)).run st = (probe.run st).bind (fun pair => (finish pair.1).run st) := rfl
   rw [norm,tested]
   change (finish t).run st = _
@@ -100,7 +100,7 @@ theorem probe_fields (p : Program) (q : Place) (field : Fields q) (st : State) (
 theorem probe_state (p : Program) (q : Place) (typing : CheckM Unit) (st out : State) (u : Unit)
     (ok : (rejectNoneCopy p q typing).run st = .ok (u,out)) : out = st := by
   let probe := tryCatch (inTypePhase (do typing; placeTy p q)) (fun (_ : CheckError) => pure Ty.unknown)
-  let finish (ty : Ty) : CheckM Unit := if ty == .noneType then throw (CheckError.unknownAttribute (typeName ty) "copy") else pure ()
+  let finish (ty : Ty) : CheckM Unit := if noAttributes ty then throw (CheckError.unknownAttribute (typeName ty) "copy") else pure ()
   have norm : (rejectNoneCopy p q typing).run st = (probe.run st).bind (fun pair => (finish pair.1).run st) := rfl
   rw [norm] at ok
   cases h : probe.run st with
@@ -134,8 +134,8 @@ theorem copy_read (p : Program) (s lowered mid : State) (q : Place) (fields : Fi
   have same : s3 = s2 := type_readonly p _ s2 s3 ty typed
   subst same
   rw [probe_fields p _ fields s3 ty typed] at reject
-  have notNone : (ty == .noneType) = false := by
-    cases h : (ty == .noneType)
+  have notNone : (noAttributes ty) = false := by
+    cases h : (noAttributes ty)
     · rfl
     · rw [h] at reject; contradiction
   have lowTy := preserves_place p s3 lowered s3 _ ty scope typed

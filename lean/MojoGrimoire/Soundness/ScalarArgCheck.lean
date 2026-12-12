@@ -20,10 +20,12 @@ open MojoGrimoire.Core MojoGrimoire.Check
 namespace ScalarCheck
 
 /-- Comparing an argument's type with its parameter's reads the state,
-and succeeds only when they are the same. -/
-theorem expectSame {s : Check.State} (fit : Fit) (target t : Ty) :
+and, where the argument's type converts to none as a function type does,
+succeeds only when they are the same. -/
+theorem expectSame {s : Check.State} (fit : Fit) (target t : Ty) (notFn : fnConverts t target = false) :
     CheckReads (expectArg fit target t) s (fun _ => t = target) := by
   unfold expectArg
+  rw [notFn, Bool.or_false]
   by_cases h : target = t
   · subst h
     simp only [beq_self_eq_true]
@@ -112,10 +114,10 @@ theorem scalarLiteralLocs {prog : Program} {P : List (Name × Ty)} {e : Expr} (h
 
 /-- Checking an operand as a value of the type `t`, with the retry after
 an implicit copy, reads the state and gives what its first check gives
-of `t`: the retry never succeeds. -/
+of `t` when that check gives no function type: the retry never succeeds. -/
 theorem resultCopyRetry {s : Check.State} {e : Expr} {Q : Ty → Prop} (fit : Fit) (t : Ty)
     (check : Bool → CheckM Ty) (retry : CheckM Bool)
-    (first : CheckReads (check false) s Q) :
+    (first : CheckReads (check false) s Q) (notFn : ∀ u, Q u → fnConverts u t = false) :
     CheckReads (resultCopyLast e fit t check retry) s (fun _ => Q t) := by
   unfold resultCopyLast
   apply CheckReads.bind (P := Q)
@@ -124,7 +126,7 @@ theorem resultCopyRetry {s : Check.State} {e : Expr} {Q : Ty → Prop} (fit : Fi
     dsimp only
     repeat' first | exact CheckReads.fail _ | (apply CheckReads.afterAny; intro _ _) | split
   · intro u typed
-    exact (expectSame fit t u).weaken fun _ ht => ht ▸ typed
+    exact (expectSame fit t u (notFn u typed)).weaken fun _ ht => ht ▸ typed
 
 /-- Where ownership is validated, an accepted read of a reference whose
 only origin is the whole variable `y` finds `y` initialized. -/

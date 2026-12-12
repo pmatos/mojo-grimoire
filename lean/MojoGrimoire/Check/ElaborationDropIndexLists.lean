@@ -115,6 +115,7 @@ theorem Tracks.copyLastIfListBoth {α β : Type} {R : α → β → Prop} {base 
     | struct _ => exact h
     | array _ _ => exact h
     | unknown => exact h
+    | fn _ _ _ => exact h
 
 /-- A tracked check whose source `copyLastIfList` wraps keeps tracking
 the other. -/
@@ -133,6 +134,7 @@ theorem Tracks.copyLastIfListLeft {α β : Type} {R : α → β → Prop} {base 
     | struct _ => exact h
     | array _ _ => exact h
     | unknown => exact h
+    | fn _ _ _ => exact h
 
 /-- A list literal whose type is not `Int` gives no `Int`. -/
 theorem list_notInt (p : Program) (asRef : Bool) {t : Ty} (es : List Expr) (late : Bool) (target : Option Place)
@@ -170,18 +172,23 @@ theorem wrapped_notInt (p : Program) {t : Ty} (es : List Expr) (pre early post :
     rw [endDrops_ok p _ _ _ ends]
     exact list_notInt p false es false none false ht inner
 
-theorem expectArg_ok (fit : Fit) (a b : Ty) {s mid : State} {u : Unit}
+theorem expectArg_ok (fit : Fit) (a b : Ty) (notFn : ∀ ps r e, a ≠ .fn ps r e) {s mid : State} {u : Unit}
     (run : (expectArg fit a b).run s = .ok (u,mid)) : a = b := by
   unfold expectArg at run
   split at run
-  · rename_i h; simpa using h
+  · rename_i h
+    rcases (by simpa using h : a = b ∨ fnConverts b a = true) with h | h
+    · exact h
+    · cases b <;> cases a <;> simp [fnConverts] at h
+      exact absurd rfl (notFn _ _ _)
   · cases run
 
-theorem expectLiteralArg_ok (fit : Fit) (callee : Name) {a : Ty} (ha : a ≠ .bool) (es : List Expr)
+theorem expectLiteralArg_ok (fit : Fit) (callee : Name) {a : Ty} (ha : a ≠ .bool)
+    (notFn : ∀ ps r e, a ≠ .fn ps r e) (es : List Expr)
     (b : Ty) {s mid : State} {u : Unit} (run : (expectLiteralArg fit callee a es b).run s = .ok (u,mid)) :
     a = b := by
   rw [expectLiteralArg_notBool fit callee ha] at run
-  exact expectArg_ok fit a b run
+  exact expectArg_ok fit a b notFn run
 
 theorem passValue_read (fit : Fit) (callee : Name) : passValue fit callee .read = pure () := by
   simp [passValue]
@@ -214,14 +221,14 @@ theorem arg_notInt (p : Program) {t : Ty} (es : List Expr) (ht : t ≠ .int) {s 
     | (obtain ⟨t',_,ce,rest⟩ := bind_success run
        obtain ⟨_,_,ea,_⟩ := bind_success rest
        exact list_notInt p false es false none _ ht ce
-         (expectLiteralArg_ok _ _ (a := .int) nofun _ _ ea).symm)
+         (expectLiteralArg_ok _ _ (a := .int) nofun (fun _ _ _ h => by cases h) _ _ ea).symm)
     | (obtain ⟨_,_,_,run⟩ := bind_success run
        obtain ⟨_,_,_,run⟩ := bind_success run
        obtain ⟨_,_,_,run⟩ := bind_success run
        obtain ⟨t',_,fin,rest⟩ := bind_success run
        obtain ⟨_,_,ea,_⟩ := bind_success rest
        rw [finishLoads_ok p _ _ _ fin] at ea
-       exact ht (expectLiteralArg_ok _ _ (a := .int) nofun _ _ ea).symm)
+       exact ht (expectLiteralArg_ok _ _ (a := .int) nofun (fun _ _ _ h => by cases h) _ _ ea).symm)
 
 /-- How a call reports a misfit of a literal of `Int`s does not change
 whether it is accepted, nor the state it leaves. -/
@@ -253,7 +260,8 @@ theorem lateLocs_agrees (p : Program) (s : State) (e : Expr) : Agrees (lateLocs 
       · exact locsOf_agrees (Same.refl s) p _
     | _ => simp only [lateLocs]; exact locsOf_agrees (Same.refl s) p _
   | .int _ | .bool _ | .str _ | .transfer _ | .copy _ | .method .. | .unary .. | .binary .. | .list ..
-  | .listInit .. | .temp .. => simp only [lateLocs]; exact locsOf_agrees (Same.refl s) p _
+  | .listInit .. | .temp .. | .funRef _ | .callValue .. =>
+    simp only [lateLocs]; exact locsOf_agrees (Same.refl s) p _
 termination_by structural e
 
 theorem lateLocsList_agrees (p : Program) (s : State) (es : List Expr) : Agrees (lateLocsList p es) s s := by

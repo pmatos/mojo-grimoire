@@ -66,7 +66,7 @@ theorem copiedLate_eq (p : Program) (same : Bool) (ta : Ty) :
 theorem copiedValue_eq (p : Program) : (e : Expr) → copiedValue (elabProgram p) e = copiedValue p e
   | .withDrops e .. => by simp only [copiedValue, copiedValue_eq p e]
   | .place _ | .call .. | .method .. | .int _ | .bool _ | .str _ | .transfer _ | .copy _ | .unary ..
-  | .binary .. | .list .. | .listInit .. | .temp .. => by simp [copiedValue]
+  | .binary .. | .list .. | .listInit .. | .temp .. | .funRef _ | .callValue .. => by simp [copiedValue]
 
 theorem binaryMisfit_eq (p : Program) (op : BinOp) (ta tb : Option Ty) :
     binaryMisfit (elabProgram p) op ta tb = binaryMisfit p op ta tb := by
@@ -194,6 +194,7 @@ theorem readIntElems_eq (p : Program) {r : List Expr} (check : Below Expr Ty r) 
   | .int _ :: es, h | .bool _ :: es, h | .str _ :: es, h | .place _ :: es, h | .transfer _ :: es, h
   | .copy _ :: es, h | .call .. :: es, h | .method .. :: es, h | .unary .. :: es, h
   | .binary .. :: es, h | .listInit .. :: es, h | .withDrops .. :: es, h | .temp .. :: es, h
+  | .funRef _ :: es, h | .callValue .. :: es, h | .list (.fn ..) _ :: es, h
   | .list .bool _ :: es, h | .list .str _ :: es, h | .list .noneType _ :: es, h
   | .list (.struct _) _ :: es, h | .list (.list _) _ :: es, h | .list (.array ..) _ :: es, h => by
     simp only [readIntElems, readIntElems_eq p check es (by below_bound h), lateLocs_eq]
@@ -220,6 +221,7 @@ theorem readRangeArgs_eq (p : Program) {r : List Expr} (checkIndices : Below Pla
   | .int _ :: as, h | .bool _ :: as, h | .str _ :: as, h | .transfer _ :: as, h
   | .copy _ :: as, h | .call .. :: as, h | .method .. :: as, h | .unary .. :: as, h
   | .binary .. :: as, h | .listInit .. :: as, h | .withDrops .. :: as, h | .temp .. :: as, h
+  | .funRef _ :: as, h | .callValue .. :: as, h | .list (.fn ..) _ :: as, h
   | .list .bool _ :: as, h | .list .str _ :: as, h | .list .noneType _ :: as, h
   | .list (.struct _) _ :: as, h | .list (.list _) _ :: as, h | .list (.array ..) _ :: as, h => by
     simp only [readRangeArgs, readRangeArgs_eq p checkIndices check as (by below_bound h), lateLocs_eq]

@@ -47,7 +47,8 @@ theorem ValidInitializer.replace {tail : List Stmt} (unreachable : StaysDead pro
   obtain ⟨left, value, c, t, ended⟩ := checkStmt_initializerReturn
     (P := fun actual => actual = .struct name → ReplacementValue prog name ps fresh v.uninit e)
     params result origin frame.reset.found frame.out frame.reset.origins mode noList wrong
-    (fun mid => ScalarAssign.assignmentValueReads target (checked frame.reset) [] () mid) step
+    (fun mid => ScalarAssign.assignmentValueReads target (checked frame.reset)
+      (by intro t _; rw [frame.typed]; cases t <;> rfl) [] () mid) step
   have dead := unreachable left rest
   have allow := receiverMayEnd_of_part (s := {s with changes := c}) linked
     frame.strict.1 frame.strict.2 frame.ending ended

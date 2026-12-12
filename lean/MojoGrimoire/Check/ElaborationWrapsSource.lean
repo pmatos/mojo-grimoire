@@ -37,6 +37,11 @@ theorem source_dropFree (e : Expr) (source : e.sourceSyntax = true) : exprDropFr
     simp only [Expr.sourceSyntax,Bool.and_eq_true] at source
     simp only [exprDropFree,Bool.and_eq_true]
     exact ⟨source_dropFree a source.1,source_dropFree b source.2⟩
+  | .funRef _ => rfl
+  | .callValue _ c args =>
+    simp only [Expr.sourceSyntax,Bool.and_eq_true] at source
+    simp only [exprDropFree,Bool.and_eq_true]
+    exact ⟨source_dropFree c source.1.2,sourceList_dropFree args source.2⟩
   | .temp .. | .withDrops .. => simp [Expr.sourceSyntax] at source
 termination_by structural e
 
@@ -125,7 +130,13 @@ theorem tempExpr_dropFree (prog : Program) (env : TyEnv) (acc : Temps) (e : Expr
   | .place p | .transfer p | .copy p =>
     simp only [exprDropFree] at free
     simp only [tempExpr,exprDropFree]; exact tempPlace_dropFree prog env acc p free
-  | .int _ | .bool _ | .str _ => simp [tempExpr,exprDropFree]
+  | .int _ | .bool _ | .str _ | .funRef _ => simp [tempExpr,exprDropFree]
+  | .callValue _ c args =>
+    simp only [exprDropFree,Bool.and_eq_true] at free
+    simp only [tempExpr,exprDropFree,Bool.and_eq_true]
+    exact ⟨tempExpr_dropFree prog env acc c free.1,
+      wrapLateGetters_dropFree prog env _ _ args _ (tempArgs_length prog env _ _ args).symm
+        (tempArgs_dropFree prog env _ _ args free.2)⟩
   | .withDrops .. => simp [exprDropFree] at free
 termination_by structural e
 

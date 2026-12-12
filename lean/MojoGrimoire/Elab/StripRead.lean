@@ -9,7 +9,46 @@ to the same program (`stripProgram_elabProgram`).
 
 namespace MojoGrimoire.Elab
 
-open MojoGrimoire.Core
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- Inserting after operands that read nothing keeps the order. -/
+theorem insertRead_none {α : Type} (xs : List Name) (key : α → Option Place) (a : α) (l : List α) :
+    insertRead xs [] key a l = a :: l := by
+  cases l with
+  | nil => rfl
+  | cons b bs => simp [insertRead, readRank]
+
+/-- A block of drops and `pass` statements is in read order already. -/
+theorem readBlock_plain (xs : Reads) (b : List Stmt)
+    (plain : ∀ s ∈ b, s = .pass ∨ (dropOf s).isSome) : readBlock xs [] b = b := by
+  induction b with
+  | nil => simp [readBlock]
+  | cons s rest ih =>
+    have tail := ih (fun t h => plain t (List.mem_cons_of_mem _ h))
+    rcases plain s List.mem_cons_self with rfl | hd
+    · simp [readBlock, dropOf, readStmt, stmtOps, Reads.bind, Refs.bind, tail]
+    · obtain ⟨q, hq⟩ := Option.isSome_iff_exists.mp hd
+      simp [readBlock, hq, tail, insertRead_none]
+
+/-- Drops are in read order already at the start of a block. -/
+theorem readBlock_drops (xs : Reads) (owned d : List Place) (ifPresent : Place → Bool) :
+    readBlock xs [] (drops owned d ifPresent) = drops owned d ifPresent := by
+  apply readBlock_plain
+  intro s mem
+  unfold drops at mem
+  obtain ⟨q, -, rfl⟩ := List.mem_map.mp mem
+  right; split <;> rfl
+
+/-- Drops followed by `pass` statements are in read order already. -/
+theorem readBlock_drops_passes (xs : Reads) (owned d : List Place) (ifPresent : Place → Bool) (n : Nat) :
+    readBlock xs [] (drops owned d ifPresent ++ List.replicate n .pass) = drops owned d ifPresent ++ List.replicate n .pass := by
+  apply readBlock_plain
+  intro s mem
+  rcases List.mem_append.mp mem with dropped | passed
+  · unfold drops at dropped
+    obtain ⟨q, -, rfl⟩ := List.mem_map.mp dropped
+    right; split <;> rfl
+  · exact .inl (List.eq_of_mem_replicate passed)
 
 /-- A drop erases to nothing. -/
 theorem stripStmt_drop (s : Stmt) (hs : (dropOf s).isSome) : stripStmt s = [] := by
@@ -41,6 +80,8 @@ theorem stripExpr_readExpr (xs : Reads) (e : Expr) : stripExpr (readExpr xs e) =
   | .int _ | .bool _ | .str _ => rfl
   | .place p | .transfer p | .copy p => simp [readExpr, stripExpr, stripPlace_readPlace xs p]
   | .call _ es | .list _ es | .listInit _ es => simp [readExpr, stripExpr, stripExprs_readExprs xs es]
+  | .funRef _ => rfl
+  | .callValue _ c es => simp [readExpr, stripExpr, stripExpr_readExpr xs c, stripExprs_readExprs xs es]
   | .method p _ es =>
     simp [readExpr, stripExpr, stripPlace_readPlace xs p, stripExprs_readExprs xs es]
   | .unary _ a | .withDrops a _ _ _ | .temp _ a => simp [readExpr, stripExpr, stripExpr_readExpr xs a]

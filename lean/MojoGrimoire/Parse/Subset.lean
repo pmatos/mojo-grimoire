@@ -23,9 +23,15 @@ outside the subset:
   string literals;
 - a call of the standard library's `range` anywhere but as the one
   argument of `List[T](…)`, by the ruling of 2026-11-19 on #121;
-- a function of the program used as a value, any use of its name but a
-  call of it, by the ruling of 2026-11-30 on #197 (#409), but an
-  assignment's target is `immutablePlace` (#431);
+- some uses of a function of the program as a value, by the ruling of
+  2026-11-30 on #197 (#409), which the ruling of 2026-12-10 on #418
+  narrows: its name with `^`, a subscript, a field or a method, tracked
+  by #932 and #933, and the value of a function that has an
+  overload, a `ref` parameter or a reference result (`thinValue`). Its
+  bare name is the function as a value, and an assignment's target is
+  `immutablePlace` (#431). `List[T](…)` of a function type `T`, with
+  arguments, is outside too: Mojo gives its elements a type that the
+  subset does not have (`outsideFnListInit`, #969);
 - two functions, or two methods of one struct, of one name that the
   compiler takes as overloads, by the same ruling (#408), where the model
   does not resolve their calls yet (#417): overloads of `print`, `len` or
@@ -96,6 +102,14 @@ hides it. -/
 def funValue (prog : Program) (vs : List Name) (x : Name) : Bool :=
   !vs.contains x && (MojoGrimoire.Check.findFun prog x).isSome
 
+/-- Whether the function `x` of the program, used as a value, has a value
+of a function type that the subset covers: it has no overload, no `ref`
+parameter, and returns no reference. -/
+def thinValue (prog : Program) (x : Name) : Bool :=
+  match prog.funs.filter (·.name == x) with
+  | [fd] => fd.origin.isNone && fd.params.all (·.conv != .ref)
+  | _ => false
+
 /-- Whether a call of `range`, where the names `vs` are in scope, calls the
 standard library's: no variable or parameter in scope has that name, and
 nor does a struct or a function of the program `prog`, as the checker
@@ -127,6 +141,8 @@ have string literals as arguments. -/
 def Expr.outside (prog : Program) (vs : List Name) : Expr → Option String
   | .int _ | .bool _ => none
   | .str _ => some outsideString
+  | .place (.var x) =>
+    if funValue prog vs x && !thinValue prog x then some (outsideFunValue x) else none
   | .place p | .transfer p | .copy p => Place.outside prog vs p
   | .call f args =>
     if f == "range" && stdRange prog vs then some outsideRange
@@ -137,9 +153,12 @@ def Expr.outside (prog : Program) (vs : List Name) : Expr → Option String
   | .unary _ a => Expr.outside prog vs a
   | .binary _ a b => Expr.outside prog vs a <|> Expr.outside prog vs b
   | .list _ es => Expr.listOutside prog vs es
+  | .listInit (.fn ..) (_ :: _) => some outsideFnListInit
   | .listInit _ [.call "range" args] => Expr.listOutside prog vs args
   | .listInit _ es => Expr.listOutside prog vs es
   | .withDrops e _ _ _ | .temp _ e => Expr.outside prog vs e
+  | .funRef _ => none
+  | .callValue _ c args => Expr.outside prog vs c <|> Expr.listOutside prog vs args
 
 /-- The first construct outside the subset in the expressions `es`. -/
 def Expr.listOutside (prog : Program) (vs : List Name) : List Expr → Option String

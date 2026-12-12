@@ -62,7 +62,7 @@ MojoGrimoire.Check.requireImplicitCopy 4845250065642132361
 
 MojoGrimoire.Check.copyLast 10777310593488792075
 
-MojoGrimoire.Check.copyLastIfList 14776045827529674553
+MojoGrimoire.Check.copyLastIfList 7231272553857859909
 
 MojoGrimoire.Check.copyLastIfList_list 10186316974565787411
 
@@ -80,5 +80,5 @@ MojoGrimoire.Check.transferPlace 1690593287825964560
 
 MojoGrimoire.Check.usePlace 173479358898358411
 
-MojoGrimoire.Check.requireCopyable 15485416038419570183
+MojoGrimoire.Check.requireCopyable 5756546174751706618
 ```

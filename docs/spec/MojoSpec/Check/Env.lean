@@ -37,7 +37,8 @@ type, and none for any other type.
 :::readable MojoGrimoire.Check.typeName
 *Definition: type names.* The name of a type, as Mojo writes it without
 its parameters, names the type in an error about its methods or about
-the elements of a list literal of that type.
+the elements of a list literal of that type. A function type's name is
+`def`.
 :::
 
 :::readable MojoGrimoire.Check.asCallee MojoGrimoire.Check.findCallee
@@ -148,16 +149,19 @@ number of arguments itself.
 
 :::readable MojoGrimoire.Check.copyingOf
 *Definition: how a type is copied.* $`\mathsf{Int}`,
-$`\mathsf{Bool}` and $`\mathsf{None}` are implicitly copyable, as in
-Mojo; a struct is copied as it declares; a list or an array is copied only
+$`\mathsf{Bool}`, $`\mathsf{None}` and function types are implicitly
+copyable, as in Mojo; a struct is copied as it declares; a list or an array is copied only
 explicitly, with `.copy()`, and only when its elements can be copied;
 string literals, and $`?`, are never copied.
 :::
 
-:::readable MojoGrimoire.Check.validTy
+:::readable MojoGrimoire.Check.validTy MojoGrimoire.Check.validParams
 *Definition: declarable types.* A parameter or a field may have the
-type $`\mathsf{Int}`, $`\mathsf{Bool}`, a struct of the program, or a
-list or an array of values of such a type, and no other. So may a
+type $`\mathsf{Int}`, $`\mathsf{Bool}`, a struct of the program, a
+list or an array of values of such a type, or a function type whose
+named parameters have distinct names, whose parameters have such types
+and whose result is one or $`\mathsf{None}`,
+and no other. So may a
 function's result, unless it is `None`, and the elements of a list or an
 array type that a program writes.
 :::
@@ -170,10 +174,11 @@ accepts; so may the elements of a literal. $`?`, a type that
 inference could not find, is no such type.
 :::
 
-:::readable MojoGrimoire.Check.unknownTyName
+:::readable MojoGrimoire.Check.unknownTyName MojoGrimoire.Check.unknownParamsName
 *Definition: types that name no declaration.* A type names no declaration
 when a struct name in it names no struct the program declares, itself or
-through its lists and arrays at any depth. A name that a variable hides is
+through its lists, arrays and the parameters and result of its function
+types, at any depth. A name that a variable hides is
 no such name: the type is then a hidden name, `valueAsType`.
 :::
 
@@ -184,12 +189,20 @@ there, and `unknownVariable` when it names a struct that the program does
 not declare. Any other type has no such error.
 :::
 
+:::readable MojoGrimoire.Check.repeatedParam MojoGrimoire.Check.repeatedInTy MojoGrimoire.Check.repeatedInParams
+*Definition: repeated parameter names.* Each function type introduces
+its own parameter names. A name can occur only once in that list, even
+in a function type inside a list, array, parameter or result. Any number
+of parameters may be unnamed.
+:::
+
 :::readable MojoGrimoire.Check.typeError
 *Definition: the error of a type.* A parameter, a result or a variable
 declared with a type that no value may have is rejected with
 `valueAsType` of the name when a variable hides a name in the type, with
 `unknownVariable` when it names a struct that the program does not
-declare, and with `invalidType` otherwise.
+declare, with `duplicate` for a repeated parameter name in a function
+type, and with `invalidType` otherwise.
 :::
 
 :::readable MojoGrimoire.Check.elemBase
@@ -225,13 +238,13 @@ MojoGrimoire.Check.findMethod 3480572130732337297
 
 MojoGrimoire.Check.declaresDestructor 17886954654791450062
 
-MojoGrimoire.Check.fieldOf 15484684401420855043
+MojoGrimoire.Check.fieldOf 3710313649942607530
 
-MojoGrimoire.Check.fieldNames 2855259848421635837
+MojoGrimoire.Check.fieldNames 3171307077644248488
 
-MojoGrimoire.Check.typeName 2691527890258549914
+MojoGrimoire.Check.typeName 676035839018041010
 
-MojoGrimoire.Check.asCallee 1101732593297696181
+MojoGrimoire.Check.asCallee 10505553262811556771
 
 MojoGrimoire.Check.findCallee 3746906990843329930
 
@@ -239,15 +252,15 @@ MojoGrimoire.Check.lateGetter 42637902341149441
 
 MojoGrimoire.Check.crashFieldTy 11681332380103729411
 
-MojoGrimoire.Check.repeatsFieldwise 4530826872049176279
+MojoGrimoire.Check.repeatsFieldwise 16504963590531049393
 
 MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
 
 MojoGrimoire.Check.callSig 4949439030974200697
 
-MojoGrimoire.Check.methodSig 16082537935107663015
+MojoGrimoire.Check.methodSig 11270651622141298542
 
-MojoGrimoire.Check.seqMethod 2765478685179083359
+MojoGrimoire.Check.seqMethod 6015140552793722929
 
 MojoGrimoire.Check.seqMethodSig 13330448709104539999
 
@@ -261,23 +274,33 @@ MojoGrimoire.Check.builtinRange 3852222911445177486
 
 MojoGrimoire.Check.rangeParams 13639151940936900013
 
-MojoGrimoire.Check.copyingOf 4929797041010489604
+MojoGrimoire.Check.copyingOf 5900842685575778953
 
-MojoGrimoire.Check.validTy 8576897572564801312
+MojoGrimoire.Check.validTy 14897567760185473530
 
 MojoGrimoire.Check.declarableTy 9281051138973713621
 
-MojoGrimoire.Check.unknownTyName 6327621965806157060
+MojoGrimoire.Check.unknownTyName 14504769267572784614
 
 MojoGrimoire.Check.typeNameError 156741063921407353
 
-MojoGrimoire.Check.typeError 3851967465479419414
+MojoGrimoire.Check.typeError 11450242547666230517
 
-MojoGrimoire.Check.elemBase 16519205532748788881
+MojoGrimoire.Check.elemBase 4778524246061357011
 
-MojoGrimoire.Check.byValueIn 1915493493123431187
+MojoGrimoire.Check.byValueIn 16858477290478077470
 
 MojoGrimoire.Check.passedByValue 1577395880473181318
 
-MojoGrimoire.Check.consumedReceiver 3853077175101157854
+MojoGrimoire.Check.consumedReceiver 12024072982298620135
+
+MojoGrimoire.Check.validParams 13586021599146582437
+
+MojoGrimoire.Check.unknownParamsName 7843687378210660410
+
+MojoGrimoire.Check.repeatedParam 3225993326253284542
+
+MojoGrimoire.Check.repeatedInTy 11711721394291361274
+
+MojoGrimoire.Check.repeatedInParams 15034752496282651452
 ```

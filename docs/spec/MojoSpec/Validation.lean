@@ -22,6 +22,8 @@ import MojoSpec.Check.Operators
 import MojoSpec.Check.Overloads
 import MojoSpec.Check.Signature
 import MojoSpec.Check.Methods
+import MojoSpec.Check.FnTypes
+import MojoSpec.Check.ValueCall
 import MojoSpec.Check.Params
 import MojoSpec.Check.Shape
 import MojoSpec.Check.Folded
@@ -116,6 +118,10 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Signature "Signatures" MojoSpec.Check.Signature (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Methods "Methods" MojoSpec.Check.Methods (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.FnTypes "Function types" MojoSpec.Check.FnTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ValueCall "Calls of values" MojoSpec.Check.ValueCall (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Folded "Constant tests" MojoSpec.Check.Folded (level := 1)}
 

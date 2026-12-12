@@ -25,7 +25,7 @@ A free call can release its distinct readable owned roots before entry under the
 ```pins
 MojoGrimoire.Check.CallBorrow.capture 4927574124120547325
 
-MojoGrimoire.Check.CallBorrow.retainedAtEntry 5172500470886753270
+MojoGrimoire.Check.CallBorrow.retainedAtEntry 13558949802786879368
 
 MojoGrimoire.Check.CallBorrow.wholeBinding 15517332415920916273
 

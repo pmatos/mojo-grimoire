@@ -21,8 +21,7 @@ Three constructs outside the subset need the types of the program: a use
 of a member of `List` whose types this specification does not define
 yet, a use of a member of an array that takes or gives a type this
 specification does not define yet, or of a private member of an array,
-and a call of a function that declares `raises` in a function that does
-not. Each statement is inferred from the types of the variables declared
+and a call that may raise in a function that does not declare `raises`. Each statement is inferred from the types of the variables declared
 before it, and what inference makes of it tells the type of a member's
 receiver and the method that an operator, a subscript, a test, a call of
 a value, a construction or $`p \mathrel{+}= e` calls.
@@ -44,7 +43,9 @@ declaration of an overloaded name by the name of that overload.
 not raise, a call of a function or a method that declares `raises` is
 outside the subset; of an overloaded name, only a call that resolves to
 an overload that declares `raises` is. A call of a struct's name calls its initializer, which wins over
-a function of that name, and a variable in scope hides a function. A
+a function of that name, and a variable in scope hides a function.
+For a call through a value, the value’s function type determines whether
+the call may raise. Taking the value alone makes no call. A
 member of a receiver whose type is a list is outside the subset when it
 is one of the members listed above, called or not, and so is a member of
 an array that is one of the members of an array outside the subset,
@@ -95,11 +96,11 @@ MojoGrimoire.Parse.Stmt.ownTypedOutside 4004582752170265918
 
 MojoGrimoire.Parse.Expr.listTypedOutside 12749647019827677862
 
-MojoGrimoire.Parse.Expr.typedOutside 4576972582583371902
+MojoGrimoire.Parse.Expr.typedOutside 4228389386171884773
 
-MojoGrimoire.Parse.Place.typedOutside 5531332778541871886
+MojoGrimoire.Parse.Place.typedOutside 15852121509847417836
 
-MojoGrimoire.Parse.TypedScope.memberOutside 3292916626673878229
+MojoGrimoire.Parse.TypedScope.memberOutside 9162967861181153751
 
 MojoGrimoire.Parse.TypedScope.raisingCall 9313784494255414037
 

@@ -1,6 +1,7 @@
 import MojoGrimoire.Elab.Live
 import MojoGrimoire.Check.Ref
 import MojoGrimoire.Check.Exit
+import MojoGrimoire.Check.FnTypes
 
 /-!
 The slots that each reference of a function body may point into.
@@ -313,6 +314,18 @@ def callModes (prog : Program) (f : Name) : List Bool :=
   | .ok sig => sig.params.map (passedByValue prog)
   | .error _ =>
     if builtinRange prog f then (rangeParams 3).map (passedByValue prog) else []
+
+/-- The parameters of the function type `t` (`fnParamList`), and none for
+any other type. -/
+def valueParams : Ty → List Param
+  | .fn ps _ _ => fnParamList ps
+  | _ => []
+
+/-- Whether the callee and each argument of the call of a value of the
+function type `t` is passed by value: the callee always, as a function
+value is, and each argument as the parameters of `t` say. -/
+def valueModes (prog : Program) (t : Ty) : List Bool :=
+  true :: (valueParams t).map (passedByValue prog)
 
 /-- Whether the receiver `p` of a call of the method `m` with `n` arguments,
 and each argument, is passed by value, as the method's signature says. -/

@@ -149,7 +149,8 @@ theorem scalar_eq (prog : Program) (name : Name) (ps : List Param) : (e : Expr) 
   | .unary _ a => scalar_eq prog name ps a
   | .binary _ a b => by simp only [scalar, initializerExpr, scalar_eq prog name ps a, scalar_eq prog name ps b]
   | .place (.var _) | .place (.index ..) | .place (.transferred _) | .int _ | .bool _ | .str _
-  | .transfer _ | .copy _ | .method .. | .list .. | .listInit .. | .withDrops .. | .temp .. => rfl
+  | .transfer _ | .copy _ | .method .. | .list .. | .listInit .. | .withDrops .. | .temp ..
+  | .funRef .. | .callValue .. => rfl
 
 theorem actuals_eq (prog : Program) (name : Name) (ps : List Param) : (args : List Expr) →
     actuals prog name ps args = initializerArgs prog name ps args

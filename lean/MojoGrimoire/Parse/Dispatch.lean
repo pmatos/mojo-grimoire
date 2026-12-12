@@ -31,7 +31,9 @@ operator. `!=` never falls back to `__eq__`, nor `>` to `__lt__` of the
 left operand, and the methods that a trait supplies by default are not
 modelled (#194).
 
-`-a` calls `__neg__`, and `not a` negates what `__bool__` gives. `a and b`
+`-a` calls `__neg__`, and `not a` negates what `__bool__` gives, or
+calls the `__invert__` of its result, whose type it gives (`invertTy`,
+#420). `a and b`
 and `a or b` convert each struct operand with `__bool__`, and each `Int`
 or list operand with `truth` (#187), unless both operands have the same
 type: then the operator gives the operand that decides, as the checker
@@ -43,6 +45,12 @@ both. A call `f(…)` of a variable `f` whose struct declares `__call__`
 calls it: the variable hides a function, `len`, `range`, `print` or a
 struct of its name. So does a call `p.f(…)` of a field `f` whose struct
 declares `__call__`, when the receiver's struct has no method `f` (#196).
+
+A bare `p^` on an operand of a comparison that borrows it, an array's or
+a list's, or a struct's method whose parameter for it is `read` or `ref`,
+is the place `transferred p`: Mojo warns that the transfer has no effect,
+and `p` stays usable (`borrowedOperand`, #84). One passed to a `var`
+parameter stays a transfer, which moves the value.
 -/
 
 namespace MojoGrimoire.Parse
@@ -184,11 +192,12 @@ def borrowedTransfer : Expr → Expr
 /-- The operand `e` of type `t` of a mixed `and` or `or`, or a condition,
 converted with `__bool__` when it is a struct that declares it, an `Int`
 or a list, whose test borrows a transfer (`truth`, `borrowedTransfer`,
-#187). -/
+#187). A function value is tested too, and has no `__bool__` (#418). -/
 def toBool (prog : Program) (e : Expr) (t : Option Ty) : Expr :=
   match declaredMethod prog t "__bool__" with
   | some (s, _) => .call (methodCallee s "__bool__") [e]
-  | none => if t.any builtinTested then .unary .truth (borrowedTransfer e) else e
+  | none =>
+    if t.any builtinTested || t.any (· matches .fn ..) then .unary .truth (borrowedTransfer e) else e
 
 /-- The type of a call of `f` with no signature: a struct's, even when it
 cannot be built, so that the checker reports why; `len`'s `Int`; the

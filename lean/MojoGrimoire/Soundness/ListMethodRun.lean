@@ -17,6 +17,17 @@ inductive ListMutation (prog : Program) (strict : Prop) (vars : List VarState) :
   | popIndex {x i u} : ListReceiver strict vars x u → ScalarTypedAs prog strict vars i .int →
       ListMutation prog strict vars (.method (.var x) "pop" [i]) u
 
+/-- A list change gives no function type, so its type converts to none. -/
+theorem ListMutation.noConv {prog : Program} {strict : Prop} {vars : List VarState} {e t}
+    (h : ListMutation prog strict vars e t) (u : Ty) : fnConverts t u = false := by
+  apply fnConverts_of_notFn
+  intro _ _ _ hf
+  cases h with
+  | append => cases hf
+  | popLast recv | popIndex recv _ =>
+    obtain ⟨_, _, _, _, scalar, _⟩ := recv
+    rcases scalar with t | t <;> rw [t] at hf <;> cases hf
+
 /-- A change to a list can rewrite that list and replace scalar cells, but
 still preserves the entire local frame. -/
 theorem ListMutation.eval {prog : Program} {strict : Prop} {vars : List VarState} {env m e t fuel}

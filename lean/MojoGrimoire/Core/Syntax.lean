@@ -74,7 +74,17 @@ call borrows are destroyed, and those in `post` after them; only
 elaboration inserts it. So does
 `temp x e`, a temporary origin argument of a call that returns a reference:
 it moves the value of `e` into the hidden variable `x` and is the place `x`,
-so that the temporary lives until the reference's last use (#80). -/
+so that the temporary lives until the reference's last use (#80).
+`funRef f` is the function `f` of the program used as a value, Mojo's `f`
+written with no call: a value of a function type (`Ty.fn`), and no place,
+since a function lives in no memory location (#418). `callValue t c args`
+calls the value of the expression `c`, of the function type `t`, Mojo's
+`c(args)` where `c` is no name of a function or a struct: a variable or a
+parameter, an element, a field, or any other expression. It evaluates `c`
+before the arguments, and passes them as `t` says, which may take as
+`var` or `mut` what the function called takes `read`. As parsed, `t` is
+`unknown`; inference gives it the type of `c`, as it gives a list literal
+its type. -/
 inductive Expr where
   | int (value : Int)
   | bool (value : Bool)
@@ -90,6 +100,8 @@ inductive Expr where
   | listInit (elem : Ty) (args : List Expr)
   | withDrops (e : Expr) (pre early post : List Place)
   | temp (name : Name) (value : Expr)
+  | funRef (name : Name)
+  | callValue (ty : Ty) (callee : Expr) (args : List Expr)
 end
 
 /-- The statements. `decl x t e` is Mojo's `var x: t = e`, or `var x: t`
@@ -137,7 +149,8 @@ def tempsIn : Expr → List Place
   | .call _ args | .method _ _ args | .list _ args | .listInit _ args => tempsList args
   | .unary _ a | .withDrops a _ _ _ => tempsIn a
   | .binary _ a b => tempsIn a ++ tempsIn b
-  | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ => []
+  | .callValue _ c args => tempsIn c ++ tempsList args
+  | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .funRef _ => []
 
 /-- The hidden variables of the temporaries in the expressions `es`, in the
 order they are filled. -/

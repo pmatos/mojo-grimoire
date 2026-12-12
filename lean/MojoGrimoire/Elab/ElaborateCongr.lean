@@ -58,6 +58,12 @@ theorem elabExpr_congr (ctx : Ctx) (top : Bool) (e : Expr) {A A' : List Place} (
     simp only [elabExpr]
     rw [hd.1, hd.2.1, elabOps_congr ctx args (SameMembers.union hd.2.2 (SameMembers.refl _))
       (SameMembers.refl [])]
+  | .callValue t c args =>
+    have hd := opDrops_congr ctx.owned (directArgs ctx (c :: args) (valueModes ctx.prog t)) h
+    have hu := SameMembers.union hd.2.2 (SameMembers.refl (transferredArgs ctx.sl false (valueParams t) args))
+    simp only [elabExpr]
+    rw [hd.1, hd.2.1, elabOps_congr ctx args hu (SameMembers.refl []),
+      elabExpr_congr ctx false c (SameMembers.union hu (SameMembers.refl _))]
   | .method p m args =>
     have hd := opDrops_congr ctx.owned (directOf ctx (.place p) (methodModes ctx.prog ctx.env p m args.length).1 ::
       directArgs ctx args (methodModes ctx.prog ctx.env p m args.length).2) h
@@ -104,7 +110,7 @@ theorem elabExpr_congr (ctx : Ctx) (top : Bool) (e : Expr) {A A' : List Place} (
   | .temp x v => simp only [elabExpr]; rw [elabExpr_congr ctx false v h]
   | .place p => simp only [elabExpr]; rw [elabPlace_congr ctx p h false]
   | .transfer p => simp only [elabExpr]; rw [elabPlace_congr ctx p h false]
-  | .int _ | .bool _ | .str _ | .withDrops .. => simp only [elabExpr]
+  | .int _ | .bool _ | .str _ | .withDrops .. | .funRef _ => simp only [elabExpr]
 termination_by structural e
 
 /-- Elaborated operands depend on the members of the slots live once they are read and of those
@@ -139,7 +145,7 @@ theorem elabLate_congr (ctx : Ctx) (e : Expr) {A A' H H' : List Place} (h : Same
     simp only [elabLate]
     rw [hd.1, hd.2.1, elabOps_congr ctx es hd.2.2 hh, elabOps_congr ctx es h hh]
   | .method .. | .binary .. | .unary .. | .listInit .. | .copy _ | .int _ | .bool _
-    | .str _ | .place _ | .transfer _ | .withDrops .. | .temp .. => simp only [elabLate]
+    | .str _ | .place _ | .transfer _ | .withDrops .. | .temp .. | .callValue .. | .funRef _ => simp only [elabLate]
 termination_by structural e
 
 /-- An elaborated place depends on the members of the slots live once it is read. -/

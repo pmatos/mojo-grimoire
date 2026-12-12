@@ -90,7 +90,7 @@ MojoGrimoire.Parse.Scopes.declare 2385477107446851849
 
 MojoGrimoire.Parse.Place.unshadow 17212081648347394039
 
-MojoGrimoire.Parse.Expr.unshadow 8978628787434062474
+MojoGrimoire.Parse.Expr.unshadow 8137201326991320187
 
 MojoGrimoire.Parse.Expr.listUnshadow 17422040226074304847
 
@@ -100,7 +100,7 @@ MojoGrimoire.Parse.Stmt.blockUnshadow 13960452519360021509
 
 MojoGrimoire.Parse.bodyUnshadow 1846078109159984701
 
-MojoGrimoire.Parse.FunDecl.unshadow 16386211811908342462
+MojoGrimoire.Parse.FunDecl.unshadow 7074669407514745116
 
 MojoGrimoire.Parse.unshadow 2897225203583211706
 ```

@@ -125,9 +125,9 @@ callee keeps its name. -/
 theorem testResultTy_wraps (p : Program) {e e' : Expr} (w : Wraps e e') :
     testResultTy p e' = testResultTy p e := by
   cases w with
-  | int _ | bool _ | str _ | place _ | transfer _ | intList _ | temp _ => rfl
+  | int _ | bool _ | str _ | place _ | transfer _ | intList _ | temp _ | funRef _ => rfl
   | call _ | copy _ | method _ _ | unary _ _ | arith _ _ _ _ | logic _ _ _ | list _ _
-  | listInit _ => unfold withDropsOf; split <;> rfl
+  | listInit _ | callValue _ _ => unfold withDropsOf; split <;> rfl
 
 mutual
 /-- The type of an operand found from its form, at an expression and at a
@@ -186,9 +186,12 @@ theorem mirror_form (p : Program) {s lowered : State} (same : Same s lowered) :
     | int => simp at ne
     | list _ => simp only [operandTy.formTy]; exact Mirror.pure _ _ _
     | array _ _ => simp only [operandTy.formTy]; exact Mirror.pure _ _ _
-    | bool | str | noneType | struct _ => simp only [operandTy.formTy]; exact Mirror.pure _ _ _
+    | bool | str | noneType | struct _ | fn _ _ _ => simp only [operandTy.formTy]; exact Mirror.pure _ _ _
   | _, _, .listInit _ => by rw [form_withDropsOf]; simp only [operandTy.formTy]; exact Mirror.pure _ _ _
   | _, _, .temp _ => by simp only [operandTy.formTy]; exact Mirror.pure _ _ _
+  | _, _, .funRef _ => by simp only [operandTy.formTy]; exact Mirror.pure _ _ _
+  | _, _, .callValue _ _ => by
+    rw [form_withDropsOf]; simp only [operandTy.formTy]; exact Mirror.pure _ _ _
 
 theorem mirror_inner (p : Program) {s lowered : State} (same : Same s lowered) :
     {e e' : Expr} → WrapsInner e e' → Mirror (operandTy.formTy p e) (operandTy.formTy p e') s lowered

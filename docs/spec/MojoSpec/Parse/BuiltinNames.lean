@@ -34,13 +34,13 @@ no type arguments.
 A program's struct of a builtin type's name is bound before `Self` is
 resolved and before inference writes the types that the program does not.
 
-:::readable MojoGrimoire.Parse.declaresStruct MojoGrimoire.Parse.Ty.bindBuiltin
+:::readable MojoGrimoire.Parse.declaresStruct MojoGrimoire.Parse.Ty.bindBuiltin MojoGrimoire.Parse.FnParams.bindBuiltin
 *Definition: binding a type.* The program declares a struct named $`n`
 (`declaresStruct`) when one of its struct declarations has that name. A
 type of the name $`\mathsf{Int}` or $`\mathsf{Bool}` is the struct when the
 program declares one of that name, and the builtin type otherwise, also
-as the element type of a list or an array, which is bound in the same
-way. `None` and the other types are left as they are.
+as the element type of a list or an array and as a parameter's type or
+the result of a function type, which are bound in the same way. `None` and the other types are left as they are.
 :::
 
 :::readable MojoGrimoire.Parse.Place.bindBuiltin MojoGrimoire.Parse.Expr.bindBuiltin MojoGrimoire.Parse.Expr.listBindBuiltin
@@ -65,11 +65,11 @@ destructor's and its methods' types too. A whole program is bound before
 ```pins
 MojoGrimoire.Parse.declaresStruct 9662902818472346756
 
-MojoGrimoire.Parse.Ty.bindBuiltin 12654799438756936253
+MojoGrimoire.Parse.Ty.bindBuiltin 12294353337372406265
 
 MojoGrimoire.Parse.Place.bindBuiltin 1844024383064837570
 
-MojoGrimoire.Parse.Expr.bindBuiltin 8141955253063233758
+MojoGrimoire.Parse.Expr.bindBuiltin 3582429946959869297
 
 MojoGrimoire.Parse.Expr.listBindBuiltin 14268447117607293609
 
@@ -77,9 +77,11 @@ MojoGrimoire.Parse.Stmt.bindBuiltin 4409137980509201642
 
 MojoGrimoire.Parse.Stmt.blockBindBuiltin 11485797668683721671
 
-MojoGrimoire.Parse.FunDecl.bindBuiltin 10667725228739344892
+MojoGrimoire.Parse.FunDecl.bindBuiltin 12283193136868967015
 
 MojoGrimoire.Parse.StructDecl.bindBuiltin 14321631923373122663
 
 MojoGrimoire.Parse.bindBuiltinNames 12412772203383485308
+
+MojoGrimoire.Parse.FnParams.bindBuiltin 10801400760213973935
 ```

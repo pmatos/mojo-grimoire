@@ -63,5 +63,5 @@ MojoGrimoire.Check.concatLength 10494939149542379719
 
 MojoGrimoire.Check.arrayOutsideMembers 3493581059514797183
 
-MojoGrimoire.Check.holdsNone 11792482746022598127
+MojoGrimoire.Check.holdsNone 14715797506194654094
 ```

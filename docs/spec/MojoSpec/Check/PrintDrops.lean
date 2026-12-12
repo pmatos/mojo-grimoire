@@ -20,5 +20,5 @@ as a value check them there, after their arguments and getter loads.
 :::
 
 ```pins
-MojoGrimoire.Check.checkPrintLiteralDrops 15033982083080897831
+MojoGrimoire.Check.checkPrintLiteralDrops 6968584544220004842
 ```

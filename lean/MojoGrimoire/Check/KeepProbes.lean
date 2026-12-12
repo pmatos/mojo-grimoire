@@ -35,9 +35,10 @@ theorem formTy_readonly (prog : Program) : (e : Expr) → ReadOnly (operandTy.fo
   | .withDrops e .. => by simp only [operandTy.formTy]; exact formTy_readonly prog e
   | .list .unknown [] | .list .int [] | .list .int [_] | .list .int (_ :: _ :: _) | .list .bool _
   | .list .str _ | .list .noneType _ | .list (.struct _) _ | .list (.list _) _ | .list (.array ..) _
+  | .list (.fn ..) _
   | .int _ | .bool _ | .str _ | .place _ | .copy _ | .transfer _ | .call .. | .method .. | .unary .neg _
   | .unary .not _ | .unary .truth _ | .unary .invert _
-  | .listInit .. | .temp .. => by
+  | .listInit .. | .temp .. | .funRef _ | .callValue .. => by
     simp only [operandTy.formTy]
     keep_steps
     all_goals first | exact type_readonly prog _ | exact findVar_readonly _
@@ -77,7 +78,7 @@ theorem lateCall_readonly (prog : Program) : (e : Expr) → ReadOnly (lateCall p
     all_goals first | exact h _ _ | exact type_readonly prog _ | exact findVar_readonly _
   | .withDrops e .. => by simp only [lateCall]; exact lateCall_readonly prog e
   | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .unary .. | .binary ..
-  | .list .. | .listInit .. | .temp .. => by simp only [lateCall]; exact Preserves.pure _
+  | .list .. | .listInit .. | .temp .. | .funRef _ | .callValue .. => by simp only [lateCall]; exact Preserves.pure _
 
 theorem lateArgs_readonly (prog : Program) (os : List Name) : (ps : List Param) → (args : List Expr) →
     ReadOnly (lateArgs prog os ps args)
@@ -109,7 +110,7 @@ theorem locOfAs_readonly (prog : Program) (strict : Bool) (mutableOf : Place →
     keep_steps
     all_goals exact probe _
   | .int _ | .bool _ | .str _ | .transfer _ | .copy _ | .unary .. | .binary ..
-  | .list .. | .listInit .. | .temp .. => by simp only [locOfAs]; exact Preserves.pure _
+  | .list .. | .listInit .. | .temp .. | .funRef _ | .callValue .. => by simp only [locOfAs]; exact Preserves.pure _
 
 theorem originsOf_readonly (prog : Program) (strict : Bool) (os : List Name) : (ps : List Param) →
     (args : List Expr) → (mutableOf : Place → CheckM Bool) → (∀ p, ReadOnly (mutableOf p)) →
@@ -146,7 +147,7 @@ theorem deadCall_readonly (prog : Program) : (e : Expr) → ReadOnly (deadCall p
     exact (Preserves.tryCatch ((type_readonly prog p).bind fun _ => Preserves.pure _) fun _ => Preserves.pure _).bind
       fun _ => Preserves.pure _
   | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .unary .. | .binary .. | .list ..
-  | .listInit .. | .temp .. => Preserves.pure _
+  | .listInit .. | .temp .. | .funRef .. | .callValue .. => Preserves.pure _
 
 /-- Rejecting a use of what a call consumed reads the state. -/
 theorem deadValue_readonly (prog : Program) (e : Expr) : ReadOnly (deadValue prog e) := by

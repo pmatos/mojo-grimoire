@@ -29,7 +29,7 @@ Such a valid assignment, in either phase of validation, whether or not it is rea
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarAssign.assignmentValueReads MojoGrimoire.Soundness.ScalarAssign.assignedRootSource
-In an assignment, in either phase of validation and whether or not it is reachable, the right operand must have the type of the place assigned, so what the validation of the operand establishes holds of that type. A valid assignment to a whole local that no reference name names writes an owned variable or a `mut` parameter when its value is validated as a value, is neither a list literal of an unknown element type nor a bracket literal of type `Int` whose length is not one, and builds nothing in place of the local. The write updates the same binding to record that it is initialized, keeps its name and layout, and keeps the remaining bindings.
+In an assignment, in either phase of validation and whether or not it is reachable, the right operand must have the type of the place assigned, so what the validation of the operand establishes holds of that type, given that no type it establishes it of converts to another as a function type does. A valid assignment to a whole local that no reference name names writes an owned variable or a `mut` parameter when its value is validated as a value, is neither a list literal of an unknown element type nor a bracket literal of type `Int` whose length is not one, and builds nothing in place of the local. The write updates the same binding to record that it is initialized, keeps its name and layout, and keeps the remaining bindings.
 :::
 
 ```pins
@@ -49,7 +49,7 @@ MojoGrimoire.Soundness.ScalarAssign.assignedSource 308676084985364391
 
 MojoGrimoire.Soundness.checkedScalarAssign 16236721549637731222
 
-MojoGrimoire.Soundness.ScalarAssign.assignmentValueReads 3061787732288905432
+MojoGrimoire.Soundness.ScalarAssign.assignmentValueReads 7785052574865168888
 
-MojoGrimoire.Soundness.ScalarAssign.assignedRootSource 2910607986116515232
+MojoGrimoire.Soundness.ScalarAssign.assignedRootSource 5245554248735498460
 ```

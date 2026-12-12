@@ -13,9 +13,9 @@ open MojoSpecSite
 :::readable MojoGrimoire.Soundness.checkedInitializerParam
 Consider an initializer with a `mut` parameter. Suppose the right-hand side of an assignment to that parameter validates as an ordinary value, can affect only the recorded changes and needs neither contextual list typing nor a length diagnostic for a list literal where `Int` is expected.
 
-If the assignment is accepted, the property established for the expression holds at the parameter's declared type. The parameter is still fully initialized and the receiver has exactly the same fields left to initialize. For example, assigning `x = 0` between writes to `self.left` and `self.right` preserves the first write and leaves the second field pending.
+Suppose also that the destination type admits no function conversion. If the assignment is accepted, the property established for the expression holds at the parameter's declared type. The parameter is still fully initialized and the receiver has exactly the same fields left to initialize. For example, assigning `x = 0` between writes to `self.left` and `self.right` preserves the first write and leaves the second field pending.
 :::
 
 ```pins
-MojoGrimoire.Soundness.checkedInitializerParam 13404754747276349729
+MojoGrimoire.Soundness.checkedInitializerParam 14468755356277797543
 ```

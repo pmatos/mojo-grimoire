@@ -171,7 +171,7 @@ function, destroying values and evaluating `b`.
 ```pins
 MojoGrimoire.Interp.Result.read 15772005762341630355
 
-MojoGrimoire.Interp.explicitBuiltinCopy 3930467683234402085
+MojoGrimoire.Interp.explicitBuiltinCopy 17873431662828715097
 
 MojoGrimoire.Interp.Made 13073804950842764741
 
@@ -185,31 +185,31 @@ MojoGrimoire.Interp.dropMade_eq 10905765895368348995
 
 MojoGrimoire.Interp.writeBacks_eq_pure 97137220968781352
 
-MojoGrimoire.Interp.printLine 1781251089785639257
+MojoGrimoire.Interp.printLine 5162812587994229949
 
 MojoGrimoire.Interp.declareWith 12240146041192731514
 
-MojoGrimoire.Interp.discardWith 5161982885727413904
+MojoGrimoire.Interp.discardWith 2877143431554323688
 
 MojoGrimoire.Interp.discardDeclWith 13583954316172117056
 
 MojoGrimoire.Interp.Result.owned 14008639374166575957
 
-MojoGrimoire.Interp.asInt 8781419692194125209
+MojoGrimoire.Interp.asInt 1681872889500111988
 
-MojoGrimoire.Interp.asBool 14103780598038687666
+MojoGrimoire.Interp.asBool 16602755033367058766
 
 MojoGrimoire.Interp.lookupVar 8435818687206724036
 
 MojoGrimoire.Interp.fillTemp 15124896967112799364
 
-MojoGrimoire.Interp.locatedDrops 7833724270164258784
+MojoGrimoire.Interp.locatedDrops 12753616580931133841
 
 MojoGrimoire.Interp.mapTarget 4807235052358666665
 
 MojoGrimoire.Interp.locatedDrops_self 495791246421750440
 
-MojoGrimoire.Interp.intElem 9847081829187007898
+MojoGrimoire.Interp.intElem 7356834930560114199
 
 MojoGrimoire.Interp.fixIndices 14809767080756448585
 
@@ -219,13 +219,13 @@ MojoGrimoire.Interp.testedResult 5543794586588491712
 
 MojoGrimoire.Interp.copiedTest 11492609385923160208
 
-MojoGrimoire.Interp.listMethodOn 5086136126685696446
+MojoGrimoire.Interp.listMethodOn 4978228121053028546
 
 MojoGrimoire.Interp.rangeOf 10018284207353434153
 
-MojoGrimoire.Interp.logicWith 14879128646946797157
+MojoGrimoire.Interp.logicWith 7291897866529077139
 
-MojoGrimoire.Interp.tempNumber 13768385102268695665
+MojoGrimoire.Interp.tempNumber 7495659208478168899
 
 MojoGrimoire.Interp.fillOrder 12179612013247539754
 ```

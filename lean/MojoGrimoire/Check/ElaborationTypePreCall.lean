@@ -62,7 +62,8 @@ theorem Borrows.same {p : Program} {s out : State} {R : List Place} {e : Expr} (
   | .place q, ⟨ready,apart⟩ => exact ⟨ready.extends frame.fwd,by rw [resolve_same frame]; exact apart⟩
   | .temp x _, ready => exact ready.extends frame.fwd
   | .int _, h | .bool _, h | .str _, h | .transfer _, h | .copy _, h | .call .., h | .method .., h
-    | .unary .., h | .binary .., h | .list .., h | .listInit .., h | .withDrops .., h =>
+    | .unary .., h | .binary .., h | .list .., h | .listInit .., h | .withDrops .., h
+    | .funRef _, h | .callValue .., h =>
     obtain ⟨ls,located,ready,apart⟩ := h
     obtain ⟨r,hs,ho⟩ := locsOf_agrees frame p _
     rw [located] at hs
@@ -90,7 +91,8 @@ theorem borrow_read (p : Program) (s : State) (R : List Place) (quiet : Silent s
   | .place q, ⟨ready,_⟩ => exact captured_loop p s quiet (pure [q]) [q] rfl (by simpa using ready)
   | .temp x _, ready => exact captured_loop p s quiet (pure [.var x]) [.var x] rfl (by simpa [Borrows] using ready)
   | .int _, h | .bool _, h | .str _, h | .transfer _, h | .copy _, h | .call .., h | .method .., h
-    | .unary .., h | .binary .., h | .list .., h | .listInit .., h | .withDrops .., h =>
+    | .unary .., h | .binary .., h | .list .., h | .listInit .., h | .withDrops .., h
+    | .funRef _, h | .callValue .., h =>
     obtain ⟨ls,located,ready,_⟩ := h
     exact captured_loop p s quiet _ ls located ready
 
@@ -131,7 +133,8 @@ theorem quiet_borrows (p : Program) (params : List Param) (args : List Expr) (R 
             rw [StateT.run_bind] at next
             exact next
           | .int _, h | .bool _, h | .str _, h | .transfer _, h | .copy _, h | .call .., h | .method .., h
-            | .unary .., h | .binary .., h | .list .., h | .listInit .., h | .withDrops .., h =>
+            | .unary .., h | .binary .., h | .list .., h | .listInit .., h | .withDrops .., h
+    | .funRef _, h | .callValue .., h =>
             obtain ⟨ls,located,_,apart⟩ := h
             have none := apart_none R ls apart
             rw [ok_bind]

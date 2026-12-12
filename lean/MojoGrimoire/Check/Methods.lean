@@ -55,44 +55,6 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- The method that the binary operator `op` calls: on its left operand,
-or `__bool__` on each operand of `and` and `or`. -/
-def binaryMethod : BinOp → Name
-  | .add => "__add__"
-  | .sub => "__sub__"
-  | .mul => "__mul__"
-  | .floorDiv => "__floordiv__"
-  | .mod => "__mod__"
-  | .lt => "__lt__"
-  | .le => "__le__"
-  | .gt => "__gt__"
-  | .ge => "__ge__"
-  | .eq => "__eq__"
-  | .ne => "__ne__"
-  | .and | .or => "__bool__"
-
-/-- The method that the reflected binary operator `op` calls on its right
-operand. -/
-def reflectedMethod : BinOp → Name
-  | .add => "__radd__"
-  | .sub => "__rsub__"
-  | .mul => "__rmul__"
-  | .floorDiv => "__rfloordiv__"
-  | .mod => "__rmod__"
-  | .lt => "__gt__"
-  | .le => "__ge__"
-  | .gt => "__lt__"
-  | .ge => "__le__"
-  | .eq => "__eq__"
-  | .ne => "__ne__"
-  | .and | .or => "__bool__"
-
-/-- The method that the unary operator `op` calls on its operand. -/
-def unaryMethod : UnOp → Name
-  | .neg => "__neg__"
-  | .not | .truth => "__bool__"
-  | .invert => "__invert__"
-
 /-- Whether a value of type `t` has the method `m`, of those that the
 model's operators and calls need. A struct has those it declares; the
 defaults of its traits are not yet modelled (#194). A string literal is
@@ -105,6 +67,7 @@ def hasMethod (prog : Program) (t : Ty) (m : Name) : Bool :=
   | .array .. => ["__lt__", "__le__", "__gt__", "__ge__", "__eq__", "__ne__"].contains m
   | .struct s => (findStruct prog s).any fun sd => (findMethod sd m).isSome
   | .noneType | .unknown => false
+  | .fn .. => m == "__call__"
   | .str => true
 
 /-- Whether the method `m` of a value of type `t` has several overloads,
@@ -178,7 +141,7 @@ def lacks (prog : Program) (m : Name) : Option Ty → Option CheckError
 modelled, and then whether `t`'s element type conforms to the trait that
 `op` needs: `Comparable` to order, `Equatable` for `==` and `!=`. `Int`,
 `Bool` and arrays of them conform, and lists of them for `==` and `!=`;
-`None` does not. A list has no order: it lacks the methods (`hasMethod`),
+`None` and a function type do not. A list has no order: it lacks the methods (`hasMethod`),
 and does not conform as an element. An element type that holds a struct
 is not modelled yet (#194). -/
 def seqCompare (op : BinOp) : Ty → Option Bool
@@ -193,7 +156,7 @@ where
     | .int | .bool => some true
     | .array u _ => conforms u
     | .list u => if op == .eq || op == .ne then conforms u else some false
-    | .noneType => some false
+    | .noneType | .fn .. => some false
     | _ => none
 
 /-- The error of the comparison `op` of operands of types `ta` and `tb`,
@@ -362,16 +325,21 @@ then, whatever the convention of the method's `self` (#191). -/
 def requireInPlace (f : Name) (args : List Expr) : CheckM Unit := do
   if let (true, .place p :: _) := (inPlaceCallee f, args) then requireMutable p
 
-/-- Rejects `p.copy()` when `p` has the type `None`, once `typing` has
-typed `p` in the type phase (`inTypePhase`): `None` has no `.copy()`, and the compiler
-says that it has no attributes as it types the call, before it reads `p`
-(#131). An error found while typing `p` is left to the checks that follow,
-and the state is restored. -/
+/-- Whether a value of the type `t` has no attributes, not even
+`.copy()`: `None`, and a function value (#418). -/
+def noAttributes (t : Ty) : Bool := t == .noneType || t matches .fn ..
+
+/-- Rejects `p.copy()` when `p` has a type with no attributes
+(`noAttributes`), once `typing` has typed `p` in the type phase
+(`inTypePhase`): `None` and a function value have no `.copy()`, and the
+compiler says that they have no attributes as it types the call, before it
+reads `p` (#131, #418). An error found while typing `p` is left to the
+checks that follow, and the state is restored. -/
 def rejectNoneCopy (prog : Program) (p : Place) (typing : CheckM Unit) : CheckM Unit := do
   let s ← get
   let t ← try inTypePhase (do typing; placeTy prog p) catch _ => pure .unknown
   set s
-  if t == .noneType then throw (CheckError.unknownAttribute (typeName t) "copy")
+  if noAttributes t then throw (CheckError.unknownAttribute (typeName t) "copy")
 
 /-- Rejects a call of `f` when a variable in scope of that name hides the
 function, `len`, `range`, `print` or the struct `f`, and its type has no

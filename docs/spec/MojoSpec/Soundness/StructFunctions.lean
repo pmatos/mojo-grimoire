@@ -41,27 +41,27 @@ Expressions and arguments in the fieldwise grammar also belong to the shared gra
 :::
 
 ```pins
-MojoGrimoire.Soundness.StructFunctions.construction 3378549164967887809
+MojoGrimoire.Soundness.StructFunctions.construction 697590860682907447
 
-MojoGrimoire.Soundness.StructFunctions.structParam 14882200537542386330
+MojoGrimoire.Soundness.StructFunctions.structParam 4947074713639461361
 
 MojoGrimoire.Soundness.StructFunctions.structParams 7432492698181988416
 
-MojoGrimoire.Soundness.StructFunctions.fieldRoot 14530871479046047415
+MojoGrimoire.Soundness.StructFunctions.fieldRoot 4347971232365004800
 
-MojoGrimoire.Soundness.StructFunctions.fieldPathTy 15180348651155365038
+MojoGrimoire.Soundness.StructFunctions.fieldPathTy 13481375658195589115
 
-MojoGrimoire.Soundness.StructFunctions.readsField 10111512336811870944
+MojoGrimoire.Soundness.StructFunctions.readsField 17721044977277529455
 
-MojoGrimoire.Soundness.StructFunctions.fieldExpr 17794284796269569615
+MojoGrimoire.Soundness.StructFunctions.fieldExpr 16060805919297612165
 
-MojoGrimoire.Soundness.StructFunctions.fieldArg 1428013977761910679
+MojoGrimoire.Soundness.StructFunctions.fieldArg 7994034771850728806
 
 MojoGrimoire.Soundness.StructFunctions.fieldArgs 10399830039701451949
 
-MojoGrimoire.Soundness.StructFunctions.listLiteralElems 2768656134688137778
+MojoGrimoire.Soundness.StructFunctions.listLiteralElems 7526844752499431593
 
-MojoGrimoire.Soundness.StructFunctions.structStmt 2024608862142340703
+MojoGrimoire.Soundness.StructFunctions.structStmt 15227285987728742554
 
 MojoGrimoire.Soundness.StructFunctions.structBlock 13188822311623377687
 

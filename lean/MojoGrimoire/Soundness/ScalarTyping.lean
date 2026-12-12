@@ -276,6 +276,29 @@ theorem binaryTy_result {op : BinOp} {ta tb t : Ty} (a : ta = .int ∨ ta = .boo
     (b : tb = .int ∨ tb = .bool) (checked : binaryTy op ta tb = .ok t) : t = .int ∨ t = .bool := by
   rcases a with rfl | rfl <;> rcases b with rfl | rfl <;> cases op <;> cases checked <;> simp
 
+/-- No binary operator gives a function. -/
+theorem binaryTy_ne_fn {op : BinOp} {ta tb : Ty} {ps : FnParams} {r : Ty} {x : Bool} :
+    binaryTy op ta tb ≠ .ok (.fn ps r x) := by
+  intro h
+  cases op <;> first
+    | (simp only [binaryTy] at h; repeat' split at h
+       all_goals (try cases h)
+       all_goals simp_all [testedSame, builtinTested]; done)
+    | (cases ta <;> cases tb <;> simp_all [binaryTy, testedSame, builtinTested]; done)
+
+/-- A scalar derivation gives no function type, so its type converts to
+none (#418). -/
+theorem ScalarTypedAs.noConv {prog strict vars e t} (h : ScalarTypedAs prog strict vars e t) (u : Ty) :
+    fnConverts t u = false := by
+  apply fnConverts_of_notFn
+  induction h with
+  | var _ _ t _ | refVar _ _ t _ | elem _ _ _ t _ _ | field _ _ _ _ _ t =>
+    intro _ _ _ hf; rcases t with t | t <;> rw [t] at hf <;> cases hf
+  | call _ _ result => intro _ _ _ hf; rcases result with t | t | t <;> rw [t] at hf <;> cases hf
+  | unary _ _ checked => intro _ _ _ hf; rcases unaryTy_result checked with t | t <;> rw [t] at hf <;> cases hf
+  | binary _ _ _ _ checked => intro _ _ _ hf; exact binaryTy_ne_fn (hf ▸ checked)
+  | _ => intro _ _ _ hf; cases hf
+
 /-- Every derivation of an expression that is no construction gives a
 value type. -/
 theorem ScalarTypedAs.valueTy {prog strict vars e t} (h : ScalarTypedAs prog strict vars e t)

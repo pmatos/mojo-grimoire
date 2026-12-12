@@ -91,7 +91,7 @@ end
 /-- A single parameterless `main` returning `None`, built only from the
 scalar grammar. The syntax predicate makes no claim about acceptance. -/
 def ScalarMain (prog : Program) : Prop :=
-  prog.structs = [] ∧ ∃ body, prog.funs = [⟨"main", [], .noneType, body, none⟩] ∧
+  prog.structs = [] ∧ ∃ body raises, prog.funs = [⟨"main", [], .noneType, body, none, raises⟩] ∧
     scalarBlock body = true
 
 /-- A parameter of the scalar fragment: an `Int` or a `Bool`, passed
@@ -181,7 +181,7 @@ theorem callsFree_nil {prog : Program} (noStructs : prog.structs = []) : (e : Ex
   | .unary _ a => by simp [callsFree, callsFree_nil noStructs a]
   | .binary _ a b => by simp [callsFree, callsFree_nil noStructs a, callsFree_nil noStructs b]
   | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .method .. | .list .. | .listInit ..
-  | .withDrops .. | .temp .. => by simp [callsFree]
+  | .withDrops .. | .temp .. | .funRef _ | .callValue .. => by simp [callsFree]
 
 /-- With no structs, every call of the expressions `es` runs no code of a struct. -/
 theorem callsFreeArgs_nil {prog : Program} (noStructs : prog.structs = []) : (es : List Expr) →
@@ -212,7 +212,7 @@ end
 
 /-- A single scalar main is one program of scalar functions. -/
 theorem ScalarMain.functions {prog : Program} (h : ScalarMain prog) : ScalarFunctions prog := by
-  obtain ⟨structs, body, funs, scalar⟩ := h
+  obtain ⟨structs, body, raises, funs, scalar⟩ := h
   refine ⟨fun sd mem => by simp [structs] at mem, fun fd mem => ?_⟩
   rw [funs, List.mem_singleton] at mem
   subst fd
@@ -221,9 +221,9 @@ theorem ScalarMain.functions {prog : Program} (h : ScalarMain prog) : ScalarFunc
 /-- The empty main satisfies the soundness statement at every fuel.
 This base case runs the actual elaborated function, including cleanup. -/
 theorem soundEmptyMain : SoundOn (fun p =>
-    ∃ order, p = ⟨[], [⟨"main", [], .noneType, [], none⟩], order⟩) := by
+    ∃ order raises, p = ⟨[], [⟨"main", [], .noneType, [], none, raises⟩], order⟩) := by
   intro prog mem _ fuel
-  obtain ⟨order, h⟩ := mem
+  obtain ⟨order, raises, h⟩ := mem
   subst prog
   cases fuel with
   | zero => trivial

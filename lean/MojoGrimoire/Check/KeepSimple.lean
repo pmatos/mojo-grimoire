@@ -77,10 +77,23 @@ theorem initKept (prog : Program) {e : Expr} (plain : plainInit (some e) = true)
       | _ => simp [plainLiteral] at literal
     | _ => simp [plainLiteral] at literal
 
+/-- A value converted to an expected type (`valueAt`) keeps what its check
+by reference keeps: a function's name is checked by reference as the
+lookup of its type, which the conversion only compares. -/
+theorem valueAt_preserves {view : Type} {observe : State → view} (prog : Program) (t : Ty)
+    {e : Expr} {value : CheckM Ty} (checked : Preserves observe (checkExprAs prog true e))
+    (valued : Preserves observe value) : Preserves observe (valueAt prog t e value) := by
+  cases e with
+  | funRef f =>
+    rw [checkExprAs.eq_def] at checked
+    exact Preserves.bind checked fun _ => Preserves.pure _
+  | _ => exact valued
+
 theorem checkInitValue_preserves {view : Type} {observe : State → view} (prog : Program) (t : Ty)
     {e : Expr} {value : CheckM Ty} (noWrong : wrongIntLiteral e = none)
     (checked : Preserves observe (checkExprAs prog true e)) (valued : Preserves observe value) :
     Preserves observe (checkInitValue prog t e value) := by
+  have converted := valueAt_preserves prog t checked valued
   unfold checkInitValue
   rw [noWrong]
   keep_steps

@@ -74,7 +74,7 @@ theorem methodCall_listReads {prog : Program} {s : Check.State} {x name : Name} 
     rintro _ ⟨rfl, init⟩
     apply CheckReads.bind (requireMutableReads (.var x) fit s)
     intro _ change
-    exact (expectSame fit (.list u) v.ty).weaken fun _ _ => ⟨canChange_readOnly (change v found), init⟩
+    exact (expectSame fit (.list u) v.ty (fnConverts_list _ _)).weaken fun _ _ => ⟨canChange_readOnly (change v found), init⟩
   have arguments : CheckReads (do
       deferMatch (misfitRest typing (check fit)) (passPlace prog fit name .mutable (.list u) (.var x))
       let k ← mark

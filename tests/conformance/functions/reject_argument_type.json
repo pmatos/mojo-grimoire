@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'apply': value passed to 'f' cannot be converted from 'IntLiteral[5]' to 'def(Int) thin -> Int'"
+}

@@ -89,6 +89,7 @@ those its operands read where they are (`operandReads`). -/
 def opPlaces (fs : List Name) : Expr → List Place
   | .withDrops e _ _ _ => opPlaces fs e
   | .call _ args | .list _ args | .listInit _ args => operandsReads fs args
+  | .callValue _ c args => operandsReads fs (c :: args)
   | .method p _ args => p :: operandsReads fs args
   | .unary _ a => operandReads fs a
   | .binary _ a b => operandReads fs a ++ operandReads fs b
@@ -201,6 +202,8 @@ def readExpr (xs : Reads) : Expr → Expr
   | .transfer p => .transfer (readPlace xs p)
   | .copy p => .copy (readPlace xs p)
   | .call f args => .call f (readExprs xs args)
+  | .funRef f => .funRef f
+  | .callValue t c args => .callValue t (readExpr xs c) (readExprs xs args)
   | .method p m args => .method (readPlace xs p) m (readExprs xs args)
   | .unary op a => .unary op (readExpr xs a)
   | .binary op a b => .binary op (readExpr xs a) (readExpr xs b)
@@ -394,44 +397,5 @@ theorem mem_ownedSlots {prog : Program} {params : List Param} {q : Place} (mem :
         obtain ⟨⟨f, t⟩, ⟨inFirst, _⟩, rfl⟩ := field
         exact ⟨s, sd, f, t, rfl, found, mem_firstFields inFirst, rfl⟩
     | _ => simp [dyingSlots, dyingFields, hc, ht] at field
-
-/-- Inserting after operands that read nothing keeps the order. -/
-theorem insertRead_none {α : Type} (xs : List Name) (key : α → Option Place) (a : α) (l : List α) :
-    insertRead xs [] key a l = a :: l := by
-  cases l with
-  | nil => rfl
-  | cons b bs => simp [insertRead, readRank]
-
-/-- A block of drops and `pass` statements is in read order already. -/
-theorem readBlock_plain (xs : Reads) (b : List Stmt)
-    (plain : ∀ s ∈ b, s = .pass ∨ (dropOf s).isSome) : readBlock xs [] b = b := by
-  induction b with
-  | nil => simp [readBlock]
-  | cons s rest ih =>
-    have tail := ih (fun t h => plain t (List.mem_cons_of_mem _ h))
-    rcases plain s List.mem_cons_self with rfl | hd
-    · simp [readBlock, dropOf, readStmt, stmtOps, Reads.bind, Refs.bind, tail]
-    · obtain ⟨q, hq⟩ := Option.isSome_iff_exists.mp hd
-      simp [readBlock, hq, tail, insertRead_none]
-
-/-- Drops are in read order already at the start of a block. -/
-theorem readBlock_drops (xs : Reads) (owned d : List Place) (ifPresent : Place → Bool) :
-    readBlock xs [] (drops owned d ifPresent) = drops owned d ifPresent := by
-  apply readBlock_plain
-  intro s mem
-  unfold drops at mem
-  obtain ⟨q, -, rfl⟩ := List.mem_map.mp mem
-  right; split <;> rfl
-
-/-- Drops followed by `pass` statements are in read order already. -/
-theorem readBlock_drops_passes (xs : Reads) (owned d : List Place) (ifPresent : Place → Bool) (n : Nat) :
-    readBlock xs [] (drops owned d ifPresent ++ List.replicate n .pass) = drops owned d ifPresent ++ List.replicate n .pass := by
-  apply readBlock_plain
-  intro s mem
-  rcases List.mem_append.mp mem with dropped | passed
-  · unfold drops at dropped
-    obtain ⟨q, -, rfl⟩ := List.mem_map.mp dropped
-    right; split <;> rfl
-  · exact .inl (List.eq_of_mem_replicate passed)
 
 end MojoGrimoire.Elab

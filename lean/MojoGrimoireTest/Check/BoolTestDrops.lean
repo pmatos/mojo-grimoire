@@ -20,7 +20,7 @@ private def plain : StructDecl :=
 private def invert : StructDecl :=
   { name := "W", fields := [], copying := .none, fieldwiseInit := false, init := .none,
     deinit := .none,
-    methods := [⟨"__invert__", [⟨.read, "self", .struct "W"⟩], .bool, [], none⟩] }
+    methods := [⟨"__invert__", [⟨.read, "self", .struct "W"⟩], .bool, [], none, false⟩] }
 
 private def prog : Program := { structs := [plain, invert], funs := [] }
 

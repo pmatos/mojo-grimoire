@@ -68,7 +68,10 @@ theorem tracks_passPlace (p : Program) {s lowered : State} (same : Same s lowere
       read.bind fun u u' _ _ eq same1 _ _ => by
         subst eq
         exact (tracks_implicitCopy p same1 u).bind fun _ _ _ _ _ same2 _ _ => Tracks.pure same2 rfl
-    exact copy.bind fun u u' _ _ eq same1 _ _ => by subst eq; exact tracks_expectArg same1 fit t u
+    exact copy.bind fun u u' _ _ eq same1 _ _ => by
+      subst eq
+      unfold expectCopyArg
+      split <;> split <;> first | exact tracks_throw _ _ | exact tracks_expectArg same1 _ t u
   | out => simp only [passPlace]; exact tracks_throw _ _
 
 /-- Whether a place is the element of an `Int` depends on the declared types

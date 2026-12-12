@@ -27,6 +27,20 @@ of the operands before they are read. An operator method declared
 with another number of operands than its operator takes is rejected where
 Mojo resolves its signature (`operatorMisfit`).
 
+:::readable MojoGrimoire.Check.binaryMethod MojoGrimoire.Check.reflectedMethod MojoGrimoire.Check.unaryMethod
+*Definition: the method of an operator.* $`a + b` calls `__add__` on
+$`a`, and likewise `__sub__`, `__mul__`, `__floordiv__` and `__mod__`
+for $`-`, $`\times`, `//` and `%`; $`<`, $`\le`, $`>`, $`\ge`, $`==`
+and $`!=` call `__lt__`, `__le__`, `__gt__`, `__ge__`, `__eq__` and
+`__ne__`. The reflected method of a binary operator, called on its right
+operand, is `__radd__`, `__rsub__`, `__rmul__`, `__rfloordiv__` and
+`__rmod__` for $`+`, $`-`, $`\times`, `//` and `%`; `__gt__`, `__ge__`,
+`__lt__` and `__le__` for $`<`, $`\le`, $`>` and $`\ge`; and `__eq__`
+and `__ne__` for $`==` and $`!=`. Negation calls `__neg__`, and
+$`\mathsf{not}`, $`\mathsf{truth}`, $`\mathsf{and}` and $`\mathsf{or}`
+call `__bool__` on each operand.
+:::
+
 :::readable MojoGrimoire.Check.compares
 *Definition: comparisons.* $`<`, $`\le`, $`>`, $`\ge`, $`==` and $`!=`
 compare.
@@ -112,31 +126,37 @@ the value a test gives is a temporary.
 :::
 
 ```pins
+MojoGrimoire.Check.binaryMethod 1928938296895439520
+
+MojoGrimoire.Check.reflectedMethod 2889999009294061668
+
+MojoGrimoire.Check.unaryMethod 354000182392610028
+
 MojoGrimoire.Check.compares 4667244952484152006
 
-MojoGrimoire.Check.boolLiteralMisfit 7438339560901310622
+MojoGrimoire.Check.boolLiteralMisfit 8576095927783741374
 
 MojoGrimoire.Check.binaryResult 7037857992261783058
 
-MojoGrimoire.Check.testedSame 14632447812345107743
+MojoGrimoire.Check.testedSame 15209569076249741103
 
-MojoGrimoire.Check.builtinTested 5226757684619243054
+MojoGrimoire.Check.builtinTested 4738251969933928858
 
 MojoGrimoire.Check.testable 12644706905414962643
 
-MojoGrimoire.Check.binaryTy 5852073676669699801
+MojoGrimoire.Check.binaryTy 15317665164565800057
 
-MojoGrimoire.Check.unaryTy 12493490378394360936
+MojoGrimoire.Check.unaryTy 5400209897731373785
 
 MojoGrimoire.Check.operatorArity 5601710039923366594
 
 MojoGrimoire.Check.operatorMisfit 9215680027990845174
 
-MojoGrimoire.Check.constInt 16318295471382167729
+MojoGrimoire.Check.constInt 7466835262357360814
 
-MojoGrimoire.Check.testResultTy 14448834718073559571
+MojoGrimoire.Check.testResultTy 2038754246359784045
 
-MojoGrimoire.Check.invertible 4365729810017882762
+MojoGrimoire.Check.invertible 2998279295445460090
 
-MojoGrimoire.Check.invertTy 9935520859798661987
+MojoGrimoire.Check.invertTy 207172581802477948
 ```

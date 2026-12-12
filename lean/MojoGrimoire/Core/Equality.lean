@@ -36,6 +36,8 @@ def Expr.beq : Expr → Expr → Bool
   | .withDrops a ps qs us, .withDrops b rs ss vs =>
     Expr.beq a b && Place.beqList ps rs && Place.beqList qs ss && Place.beqList us vs
   | .temp x a, .temp y b => x == y && Expr.beq a b
+  | .funRef f, .funRef g => f == g
+  | .callValue t a as, .callValue u b bs => t == u && Expr.beq a b && Expr.beqList as bs
   | _, _ => false
 
 /-- Whether two lists of places are the same, element by element. -/
@@ -61,7 +63,7 @@ termination_by structural p
 theorem Expr.beq_iff (e f : Expr) : e.beq f = true ↔ e = f := by
   match e with
   | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .call .. | .method .. | .unary .. | .binary .. |
-    .list .. | .listInit .. | .withDrops .. | .temp .. => cases f <;> simp [Expr.beq, Place.beq_iff, Expr.beq_iff, Place.beqList_iff, Expr.beqList_iff, and_assoc]
+    .list .. | .listInit .. | .withDrops .. | .temp .. | .funRef _ | .callValue .. => cases f <;> simp [Expr.beq, Place.beq_iff, Expr.beq_iff, Place.beqList_iff, Expr.beqList_iff, and_assoc]
 termination_by structural e
 
 theorem Place.beqList_iff (ps qs : List Place) : Place.beqList ps qs = true ↔ ps = qs := by

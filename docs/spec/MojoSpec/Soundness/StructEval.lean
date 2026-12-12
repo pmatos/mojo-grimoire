@@ -41,7 +41,7 @@ MojoGrimoire.Soundness.constructRuns 324064618079149933
 
 MojoGrimoire.Soundness.fieldSteps_path 11989200095988395508
 
-MojoGrimoire.Soundness.initializerRuns 2700784150783637024
+MojoGrimoire.Soundness.initializerRuns 12036713945319299309
 
 MojoGrimoire.Soundness.structRuns_of_call 18359114624090219493
 ```

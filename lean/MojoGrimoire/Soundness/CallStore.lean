@@ -57,7 +57,7 @@ theorem Value.get_append : ∀ (v : Value) (p q : List Step), v.get (p ++ q) = (
       | none => simp [Value.get, h]
       | some c => simp [Value.get, h, Value.get_append c p q]
     | uninit => simp [Value.get, Value.get_uninit]
-    | int _ | intLit _ | bool _ | none | list _ => rfl
+    | int _ | intLit _ | bool _ | none | fn _ | list _ => rfl
   | v, .elem i :: p, q => by
     cases v with
     | list es =>
@@ -65,7 +65,7 @@ theorem Value.get_append : ∀ (v : Value) (p q : List Step), v.get (p ++ q) = (
       | none => simp [Value.get, h]
       | some c => simp [Value.get, h, Value.get_append c p q]
     | uninit => simp [Value.get, Value.get_uninit]
-    | int _ | intLit _ | bool _ | none | struct _ _ => rfl
+    | int _ | intLit _ | bool _ | none | fn _ | struct _ _ => rfl
 
 /-- The reference `r` is in a cell that holds a struct. -/
 def StructRoot (store : Array Value) (r : Ref) : Prop := ∃ s fs, store[r.loc]? = some (.struct s fs)

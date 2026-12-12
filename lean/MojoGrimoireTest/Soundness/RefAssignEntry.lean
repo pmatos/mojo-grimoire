@@ -38,11 +38,11 @@ private theorem boundOrigins : VarOrigins bound.vars := by
   | .ok ((), out) => out.vars == bound.vars && out.changes == [("x", [])]
   | .error _ => false
 
-/-- Checking `2` reads the state. -/
-theorem twoReads : CheckReads (checkExpr prog (.int 2)) bound (fun _ => True) := by
+/-- Checking `2` reads the state and gives `Int`. -/
+theorem twoReads : CheckReads (checkExpr prog (.int 2)) bound (· = .int) := by
   unfold checkExpr
   rw [checkExprAs_int]
-  exact CheckReads.pure _ trivial
+  exact CheckReads.pure _ rfl
 
 /-- Nothing is built in place of `r`. -/
 theorem nothingBuilt :
@@ -57,8 +57,9 @@ theorem entry {out : State}
     (accepted : (checkAssign prog (.var "r") (.int 2)).run bound = .ok ((), out)) :
     out = {bound with changes := out.changes} ∧
       ∃ w, bound.vars.find? (·.name == "x") = some w ∧ initialized w.uninit [] = true := by
-  obtain ⟨same, -, post⟩ := refAssign_entry (r := "r") (v := rVar) (Q := fun _ => True) rfl rfl
+  obtain ⟨same, -, post⟩ := refAssign_entry (r := "r") (v := rVar) (Q := (· = .int)) rfl rfl
     boundOrigins (by rw [checkExpr, checkExprAs_int, checkExprAs_int]) rfl rfl twoReads
+    (fun _ h => by subst h; exact fnConverts_of_notFn (fun _ _ _ e => by cases e) _)
     (fun _ => nothingBuilt) accepted
   exact ⟨same, post (by rw [same]; rfl) (by rw [same]; rfl)⟩
 

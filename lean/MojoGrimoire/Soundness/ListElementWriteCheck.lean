@@ -115,7 +115,7 @@ theorem checkedListElementAssignPresent {prog : Program} {fd : FunDecl} {s s' : 
   simp only [scalarExprModes (opArg_of_expr rhs),
     ScalarAssign.scalarConstructed fragment rhs, pure_bind] at ok
   have checkedRhs := ScalarAssign.assignmentValueReads (listElementTypeReads (prog := prog) i found list)
-    (checkedScalarExpr mode fragment locals.noTemps locals.access rhs rhsUses false)
+    (checkedScalarExpr mode fragment locals.noTemps locals.access rhs rhsUses false) (fun _ h => h.noConv _)
   suffices safe : CheckReads ((do
       checkIndices prog (.index (.var x) i)
       let typeCheck : CheckM Unit := do

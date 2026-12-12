@@ -34,6 +34,8 @@ def exprDropFree : Expr → Bool
   | .unary _ a | .temp _ a => exprDropFree a
   | .binary _ a b => exprDropFree a && exprDropFree b
   | .withDrops .. => false
+  | .funRef _ => true
+  | .callValue _ c args => exprDropFree c && listDropFree args
 
 /-- The expressions `es` hold no `withDrops`. -/
 def listDropFree : List Expr → Bool
@@ -97,6 +99,10 @@ inductive Wraps : Expr → Expr → Prop
   | listInit {u : Ty} {es es' : List Expr} {pre early post : List Place} : WrapsList es es' →
       Wraps (.listInit u es) (withDropsOf (.listInit u es') pre early post)
   | temp {x : Name} {v v' : Expr} : Wraps v v' → Wraps (.temp x v) (.temp x v')
+  | funRef (f : Name) : Wraps (.funRef f) (.funRef f)
+  | callValue {t : Ty} {c c' : Expr} {args args' : List Expr} {pre early post : List Place} :
+      Wraps c c' → WrapsList args args' →
+      Wraps (.callValue t c args) (withDropsOf (.callValue t c' args') pre early post)
 
 /-- The operands `es'` are `es` with releases, one by one. -/
 inductive WrapsList : List Expr → List Expr → Prop

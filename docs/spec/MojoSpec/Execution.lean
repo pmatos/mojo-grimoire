@@ -4,6 +4,7 @@ import MojoSpec.Interp.Value
 import MojoSpec.Interp.Machine
 import MojoSpec.Interp.Operand
 import MojoSpec.Interp.Args
+import MojoSpec.Interp.Thunk
 import MojoSpec.Interp.Builtins
 import MojoSpec.Interp.ListMethods
 import MojoSpec.Interp.Prepare
@@ -35,6 +36,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.Operand "Operands and arguments" MojoSpec.Interp.Operand (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Args "Arguments and helpers" MojoSpec.Interp.Args (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.Thunk "Running a call of a value" MojoSpec.Interp.Thunk (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Builtins "The standard library's builtins" MojoSpec.Interp.Builtins (level := 1)}
 

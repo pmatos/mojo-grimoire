@@ -33,7 +33,7 @@ used for diagnostics and cannot establish successful acceptance. -/
 theorem assignmentValueReads {prog : Program} {s : Check.State} {p : Place} {e : Expr} {u : Ty}
     {Q : Ty → Prop}
     (target : CheckReads (placeTy prog p) s (· = u))
-    (value : CheckReads (checkExpr prog e) s Q) :
+    (value : CheckReads (checkExpr prog e) s Q) (notFn : ∀ t, Q t → fnConverts t u = false) :
     CheckReads (typedFirst (valueOwn prog e) <| copyLast do
       let t ← tryCatch (checkExpr prog e) fun err => do
         if err matches .implicitCopy _ && e matches .call .. | .method .. then
@@ -52,7 +52,7 @@ theorem assignmentValueReads {prog : Program} {s : Check.State} {p : Place} {e :
     apply CheckReads.bind target
     intro actual actualType
     subst actual
-    exact (expectSame .call u t).weaken (fun _ same => same ▸ typed)
+    exact (expectSame .call u t (notFn t typed)).weaken (fun _ same => same ▸ typed)
 
 /-- An assignment whose target is a variable in scope runs its remaining
 steps: a variable passes the declaration target and is no subscript. -/
@@ -114,7 +114,7 @@ theorem assignedRootSource {L R : List Name} {P : List (Name × Ty)}
     (valueMode : checkExprAs prog false e false (some (.var x)) = checkExpr prog e)
     (noList : listUnknown e = false)
     (wrong : wrongIntLiteral e = none)
-    (checked : CheckReads (checkExpr prog e) s Q)
+    (checked : CheckReads (checkExpr prog e) s Q) (notFn : ∀ t u, Q t → fnConverts t u = false)
     (construction : ∀ old : VarState, s.vars.find? (·.name == x) = some old → Q old.ty →
       CheckReads (checkConstructed prog (.var x) e) s (fun _ => True))
     (ok : (checkSimple prog sig (.assign (.var x) e)).run s = .ok ((),s')) :
@@ -171,7 +171,7 @@ theorem assignedRootSource {L R : List Name} {P : List (Name × Ty)}
       rw [typeOf_var (s := {s with changes := c}) found] at ok
       cases ok
       exact ⟨rfl, rfl⟩
-    obtain ⟨midEq, typed⟩ := assignmentValueReads target checked s.changes () mid rightOk
+    obtain ⟨midEq, typed⟩ := assignmentValueReads target checked (fun t h => notFn t _ h) s.changes () mid rightOk
     generalize mid.changes = c at midEq
     subst mid
     obtain ⟨⟨⟩, afterBuild, built, rest⟩ := bind_ok rest
@@ -222,7 +222,7 @@ theorem assignedSource {L R : List Name} {P : List (Name × Ty)}
   have wrong : wrongIntLiteral e = none := by cases e <;> first | rfl | simp [opExpr] at h
   exact assignedRootSource locals notR (scalarExprModes (opArg_of_expr h) false false (some (.var x)) false)
     noList wrong (checkedScalarExpr mode fragment locals.noTemps locals.access h uses false)
-    (by intro _ _ _; rw [scalarConstructed fragment h]; exact CheckReads.pure _ trivial) ok
+    (fun _ _ h => h.noConv _) (by intro _ _ _; rw [scalarConstructed fragment h]; exact CheckReads.pure _ trivial) ok
 
 end ScalarAssign
 

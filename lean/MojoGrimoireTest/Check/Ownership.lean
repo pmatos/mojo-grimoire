@@ -17,7 +17,7 @@ private def verdict (p : Program) : Option CheckError :=
   | .ok () => none
 
 private def withMain (b : List Stmt) : Program :=
-  { structs := [], funs := [⟨"main", [], .noneType, b, none⟩] }
+  { structs := [], funs := [⟨"main", [], .noneType, b, none, false⟩] }
 
 private def afterDrop (op : BinOp) (left : Expr) : Option CheckError :=
   verdict (withMain [.decl "x" .int (some (.int 1)), .decl "flag" .bool (some (.bool true)),

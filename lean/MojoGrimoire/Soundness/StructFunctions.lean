@@ -192,7 +192,7 @@ theorem fieldExpr_ops (prog : Program) (P : List (Name × Ty)) :
     simp only [opExpr, Bool.and_eq_true]
     exact ⟨fieldExpr_ops prog P a h.1, fieldExpr_ops prog P b h.2⟩
   | .str _, h | .transfer _, h | .copy _, h | .method .., h | .list .., h
-  | .listInit .., h | .withDrops .., h | .temp .., h => by
+  | .listInit .., h | .withDrops .., h | .temp .., h | .funRef _, h | .callValue .., h => by
     simp [fieldExpr] at h
 
 theorem fieldArg_ops (prog : Program) (P : List (Name × Ty)) :
@@ -213,7 +213,7 @@ theorem fieldArg_ops (prog : Program) (P : List (Name × Ty)) :
       exact opArg_of_expr (fieldExpr_ops prog P (.call f args) h)
   | .int _, h | .bool _, h | .str _, h | .place _, h | .transfer _, h | .copy _, h
   | .method .., h | .unary .., h | .binary .., h | .list .., h | .listInit .., h
-  | .withDrops .., h | .temp .., h =>
+  | .withDrops .., h | .temp .., h | .funRef _, h | .callValue .., h =>
     opArg_of_expr (fieldExpr_ops prog P _ (by simpa only [fieldArg] using h))
 
 theorem fieldArgs_ops (prog : Program) (P : List (Name × Ty)) :

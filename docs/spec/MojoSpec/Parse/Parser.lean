@@ -47,14 +47,24 @@ expression, `fn` is the syntax error "`fn` has been removed; use `def`
 instead" (`fnRemoved`, `declName`).
 :::
 
-:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.typeArgument
+:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnConv MojoGrimoire.Parse.fnEffects
 *Definition: types.*
 
 $$`\begin{array}{lcl}
 \mathit{type} & ::= & \mathsf{Int} \mid \mathsf{Bool} \mid \mathsf{None} \\
  & \mid & \mathsf{List}[\mathit{type}] \mid \mathsf{Array}[\mathit{type}, n] \\
- & \mid & \mathit{name}
+ & \mid & \mathit{name} \\
+ & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to \mathit{type})^? \\
+\mathit{fparam} & ::= & \mathit{fconv}^?~(x:)^?~\mathit{type} \\
+\mathit{fconv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \\
+\mathit{effects} & ::= & \mathsf{thin} \mid \mathsf{thin}~\mathsf{raises} \mid \mathsf{raises}~\mathsf{thin}
 \end{array}`
+
+A function type's parameters are separated by commas, and a parameter
+with no convention is $`\mathsf{read}`. A function type with no result
+returns $`\mathsf{None}`. `read` there is a syntax error, as in a
+declaration, and so are a parameter with the convention `ref`, `out` or
+`deinit`, a function type with no `thin`, and an effect written twice.
 
 The size $`n` of an array is an integer literal. Any other name is the
 name of a struct, which validation looks up. In the syntax, $`?` stands
@@ -77,9 +87,9 @@ MojoGrimoire.Parse.fnRemoved 2049785970913906867
 
 MojoGrimoire.Parse.declName 6990126213935249565
 
-MojoGrimoire.Parse.ty 2817368870206110584
+MojoGrimoire.Parse.ty 6831804310906218117
 
-MojoGrimoire.Parse.typeArgument 2436857757630965073
+MojoGrimoire.Parse.typeArgument 16222885907936359810
 
 MojoGrimoire.Parse.reservedWords 16679267944137123501
 
@@ -88,4 +98,10 @@ MojoGrimoire.Parse.unbindableNames 5077959854918325628
 MojoGrimoire.Parse.bindingName 7894447016310468615
 
 MojoGrimoire.Parse.expressionKeywords 3671478587881352742
+
+MojoGrimoire.Parse.fnParams 9812098979833398753
+
+MojoGrimoire.Parse.fnConv 4762031829845430750
+
+MojoGrimoire.Parse.fnEffects 11281004091498224776
 ```

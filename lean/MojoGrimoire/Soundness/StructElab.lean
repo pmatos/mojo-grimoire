@@ -133,7 +133,7 @@ theorem opArg_noTemps {prog : Program} {P : List (Name × Ty)} : ∀ {e : Expr},
     simp only [opArg, opExpr, Bool.and_eq_true] at h
     simp [tempsIn, opArg_noTemps (opArg_of_expr h.1), opArg_noTemps (opArg_of_expr h.2)]
   | .str _, h | .transfer _, h | .copy _, h | .method .., h | .list .., h | .listInit .., h
-  | .withDrops .., h | .temp .., h => by simp [opArg, opExpr] at h
+  | .withDrops .., h | .temp .., h | .funRef _, h | .callValue .., h => by simp [opArg, opExpr] at h
 
 /-- A list of arguments of the fragment contains no named temporary. -/
 theorem opArgs_noTemps {prog : Program} {P : List (Name × Ty)} : ∀ {args params},
@@ -175,7 +175,7 @@ theorem tempExpr_field {prog : Program} {P : List (Name × Ty)} (noOrigins : NoO
       tempExpr_field noOrigins env acc b (opArg_of_expr h.2)]
   | .int _, _ | .bool _, _ => rfl
   | .str _, h | .transfer _, h | .copy _, h | .method .., h | .list .., h | .listInit .., h
-  | .withDrops .., h | .temp .., h => by simp [opArg, opExpr] at h
+  | .withDrops .., h | .temp .., h | .funRef _, h | .callValue .., h => by simp [opArg, opExpr] at h
 
 /-- Naming temporaries keeps the arguments of the fragment, passed to
 parameters with no origin. -/
@@ -223,7 +223,8 @@ theorem elabExpr_field (ctx : Ctx) {P : List (Name × Ty)} (owned : ctx.owned = 
       elabExpr_field ctx owned false a _ ha, elabExpr_field ctx owned false b _ hb]
   | .int _, _, _ | .bool _, _, _ => rfl
   | .str _, _, h | .transfer _, _, h | .copy _, _, h | .method .., _, h | .list .., _, h
-  | .listInit .., _, h | .withDrops .., _, h | .temp .., _, h => by simp [opArg, opExpr] at h
+  | .listInit .., _, h | .withDrops .., _, h | .temp .., _, h | .funRef _, _, h | .callValue .., _, h =>
+    by simp [opArg, opExpr] at h
 
 /-- With no owned slots to destroy, elaborating the arguments of the
 fragment keeps them in order. -/
@@ -287,6 +288,8 @@ theorem buildPlaces_field (ctx : Ctx) (fragment : OpFunctions ctx.prog) {P : Lis
   | listInit t es => simp [opExpr] at h
   | withDrops x pre early post => simp [opExpr] at h
   | temp x v => simp [opExpr] at h
+  | funRef f => simp [opExpr] at h
+  | callValue t c as => simp [opExpr] at h
 
 /-- Assigning an expression of the fragment to a variable adds no
 destruction for a call's result: such a call returns a value that needs
@@ -351,7 +354,8 @@ theorem elabReturn_field (ctx : Ctx) {P : List (Name × Ty)} (owned : ctx.owned 
   | .int _ | .bool _ | .call .. | .unary .. | .binary .. =>
     simp [elabReturn, opKeep, directOf, locOperand, owned, diff, (opArg_not_late ha).2,
       (opArg_not_late ha).1, elabExpr_field ctx owned false _ _ ha]
-  | .str _ | .transfer _ | .copy _ | .method .. | .list .. | .listInit .. | .withDrops .. | .temp .. =>
+  | .str _ | .transfer _ | .copy _ | .method .. | .list .. | .listInit .. | .withDrops .. | .temp ..
+  | .funRef _ | .callValue .. =>
     simp [opExpr] at h
 
 end MojoGrimoire.Soundness

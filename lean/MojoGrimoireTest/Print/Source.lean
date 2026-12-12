@@ -26,11 +26,11 @@ private def printsAs (ls : List String) : Bool :=
 
 /-- The text of `main` whose body is `body`, as the printer writes it. -/
 private def mainText (body : List Stmt) : String :=
-  ({ structs := [], funs := [⟨"main", [], .noneType, body, none⟩], order := [.func 0] } : Program).print
+  ({ structs := [], funs := [⟨"main", [], .noneType, body, none, false⟩], order := [.func 0] } : Program).print
 
 /-- Whether `main` whose body is `body` comes back from its text. -/
 private def mainRoundTrips (body : List Stmt) : Bool :=
-  ({ structs := [], funs := [⟨"main", [], .noneType, body, none⟩], order := [.func 0] } : Program).roundTrips
+  ({ structs := [], funs := [⟨"main", [], .noneType, body, none, false⟩], order := [.func 0] } : Program).roundTrips
 
 private def x : Expr := .place (.var "x")
 private def y : Expr := .place (.var "y")

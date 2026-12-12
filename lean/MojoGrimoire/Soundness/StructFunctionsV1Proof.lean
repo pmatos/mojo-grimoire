@@ -47,6 +47,7 @@ theorem expr_ops (prog : Program) (P : List (Name × Ty)) :
     simp [opExpr, expr_ops prog P a h.1, expr_ops prog P b h.2]
   | .place (.var _), h | .place (.field ..), h => by simpa only [expr, opExpr, readsField_eq] using h
   | .int _, _ | .bool _, _ => by simp [opExpr]
+  | .funRef .., h | .callValue .., h
   | .place (.index ..), h | .place (.transferred _), h | .str _, h | .transfer _, h | .copy _, h
   | .method .., h | .list .., h | .listInit .., h | .withDrops .., h | .temp .., h => by
     simp [expr, readsField] at h
@@ -61,6 +62,7 @@ theorem argument_ops (prog : Program) (P : List (Name × Ty)) :
       exact ⟨⟨unbound, free⟩, arguments_ops prog P args _ argsOk⟩
     · simp only [opArg, constructorCall_ops ctor, ite_true, Bool.and_eq_true]
       exact ⟨⟨unbound, arguments_ops prog P args _ argsOk⟩, noElement argsOk⟩
+  | .funRef .., h | .callValue .., h
   | .int _, h | .bool _, h | .str _, h | .place _, h | .transfer _, h | .copy _, h
   | .method .., h | .unary .., h | .binary .., h | .list .., h | .listInit .., h
   | .withDrops .., h | .temp .., h =>
@@ -90,6 +92,7 @@ theorem argument_uses {prog L P} :
     simp only [argument, expr, avoids, Bool.and_eq_true] at h avoid
     simp [opListUses, argument_uses a (argument_of_expr h.1) avoid.1,
       argument_uses b (argument_of_expr h.2) avoid.2]
+  | .funRef .., h, _ | .callValue .., h, _
   | .place (.index ..), h, _ | .place (.transferred _), h, _ | .str _, h, _ | .transfer _, h, _
   | .copy _, h, _ | .method .., h, _ | .list .., h, _ | .listInit .., h, _ | .withDrops .., h, _
   | .temp .., h, _ => by simp [argument, expr, readsField] at h

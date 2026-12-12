@@ -29,11 +29,11 @@ theorem literalFits_readonly (leafTy : Expr → CheckM (Option Ty)) (probe : ∀
     · exact Preserves.pure _
     · exact Preserves.pure _
   | t, .list (.list _) _ | t, .list (.array ..) _ | t, .list .int _ | t, .list .bool _
-  | t, .list .str _ | t, .list .noneType _ | t, .list (.struct _) _ => by
+  | t, .list .str _ | t, .list .noneType _ | t, .list (.struct _) _ | t, .list (.fn ..) _ => by
     simp only [literalFits]; exact Preserves.pure _
   | t, .int _ | t, .bool _ | t, .str _ | t, .place _ | t, .transfer _ | t, .copy _ | t, .call ..
   | t, .method .. | t, .unary .. | t, .binary .. | t, .listInit .. | t, .withDrops ..
-  | t, .temp .. => by
+  | t, .temp .. | t, .funRef _ | t, .callValue .. => by
     simp only [literalFits]; exact (probe _).bind fun _ => Preserves.pure _
 
 theorem elemsFit_readonly (leafTy : Expr → CheckM (Option Ty)) (probe : ∀ e, ReadOnly (leafTy e)) :
@@ -72,7 +72,7 @@ theorem lackingTy_candidate_readonly (prog : Program) (formTy : Expr → CheckM 
   | .withDrops e .. => by
     simp only [lackingTy.candidate]; exact lackingTy_candidate_readonly prog formTy probe e
   | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .call .. | .method .. | .unary ..
-  | .list .. | .listInit .. | .temp .. => by
+  | .list .. | .listInit .. | .temp .. | .funRef _ | .callValue .. => by
     simp only [lackingTy.candidate]
     keep_steps
     all_goals exact probe _

@@ -41,6 +41,7 @@ a `ref` binds or a function that returns a reference returns: a place
 stays a place, so a subscript of a struct is not read through its getter. -/
 def inferTarget (prog : Program) (env : TyEnv) (exp : Ty) (e : Expr) : Expr × Option Ty :=
   match e with
+  | .place (.var x) => nameValue prog env x
   | .place p => let (p', t) := inferPlace prog env p; (.place p', t)
   | e => inferExpr prog env exp e
 
@@ -49,12 +50,11 @@ struct that declares `__bool__` with it, or an `Int` or a list, and
 borrows a transfer of an `Int` or a list (`toBool`, #187, #361). A struct
 condition is the call that the compiler makes, so a `deinit self` takes
 a copy or a transfer as any call does; a type that declares no `__bool__`
-stays as it is (`typeMismatch`, #195). -/
+stays as it is (`typeMismatch`, #195). A function value is tested, and has
+no `__bool__` (`missingMethod`, #418). -/
 def inferCond (prog : Program) (env : TyEnv) (c : Expr) : Expr :=
   let (c', t) := inferExpr prog env .unknown c
-  if t.any builtinTested || (declaredMethod prog t "__bool__").isSome then
-    toBool prog c' t
-  else c'
+  toBool prog c' t
 
 /-- The value `e` of `q[i] = e`, which the compiler reads before it calls
 the getters of the subscripts read late in `i` (#191): such a subscript is
@@ -69,8 +69,8 @@ named `print` whose struct declares one (#191), with no variable of that
 name in scope a call of the program's own struct or function named
 `print` (#244), and otherwise the `print` statement. -/
 def inferPrint (prog : Program) (env : TyEnv) (args : List Expr) : Stmt :=
-  match declaredMethod prog (env.lookup "print") "__call__" with
-  | some (s, fd) => .expr (callOfCallable s fd (.var "print") (inferArgs prog env fd.params.tail args)).1
+  match callableCall? prog (inferArgs prog env · args) (.place (.var "print")) (env.lookup "print") with
+  | some r => .expr r.1
   | none =>
     if (env.lookup "print").isNone && !builtinPrint prog then
       .expr (inferExpr prog env .unknown (.call "print" args)).1

@@ -27,11 +27,11 @@ theorem listIndexReads {prog : Program} {s : Check.State} {i : Expr} {Q : Ty →
     apply CheckReads.copyLast
     apply CheckReads.bind (value true)
     intro t typed
-    apply CheckReads.bind (ScalarCheck.expectSame _ .int t)
+    apply CheckReads.bind (ScalarCheck.expectSame _ .int t (fnConverts_int t))
     rintro _ rfl
     exact CheckReads.bind (ScalarCheck.markReads _) fun _ _ => CheckReads.pure _ typed
   · rw [checkIndex_value prog u (fun p eq => place ⟨p, eq⟩) list str]
-    exact ScalarCheck.resultCopyRetry _ .int (checkExprAs prog · i) _ (value false)
+    exact ScalarCheck.resultCopyRetry _ .int (checkExprAs prog · i) _ (value false) fun u _ => fnConverts_int u
 
 /-- Checking the indices of an element of a list variable reads the state,
 and gives what checking the index gives of an `Int`. -/

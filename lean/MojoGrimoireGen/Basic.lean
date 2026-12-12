@@ -60,6 +60,6 @@ def fresh (pfx : String) : G Name := do
 /-- The program whose one function is `main`, with the body `body`, in
 the order that the parser records. -/
 def mainProgram (body : List Stmt) : Program :=
-  { structs := [], funs := [⟨"main", [], .noneType, body, none⟩], order := [.func 0] }
+  { structs := [], funs := [⟨"main", [], .noneType, body, none, false⟩], order := [.func 0] }
 
 end MojoGrimoireGen

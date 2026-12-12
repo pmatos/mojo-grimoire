@@ -56,13 +56,13 @@ deriving instance DecidableEq for Program
 
 /-- `ScalarMain` with its one function found among the program's. -/
 theorem scalarMain_iff (prog : Program) : ScalarMain prog ↔ prog.structs = [] ∧
-    ∃ fd ∈ prog.funs, prog.funs = [⟨"main", [], .noneType, fd.body, none⟩] ∧
+    ∃ fd ∈ prog.funs, prog.funs = [⟨"main", [], .noneType, fd.body, none, fd.raises⟩] ∧
       scalarBlock fd.body = true := by
   constructor
-  · rintro ⟨structs, body, funs, block⟩
-    exact ⟨structs, ⟨"main", [], .noneType, body, none⟩, by simp [funs], funs, block⟩
+  · rintro ⟨structs, body, raises, funs, block⟩
+    exact ⟨structs, ⟨"main", [], .noneType, body, none, raises⟩, by simp [funs], funs, block⟩
   · rintro ⟨structs, fd, -, funs, block⟩
-    exact ⟨structs, fd.body, funs, block⟩
+    exact ⟨structs, fd.body, fd.raises, funs, block⟩
 
 instance : DecidablePred ScalarMain := fun prog => decidable_of_iff _ (scalarMain_iff prog).symm
 
@@ -120,6 +120,7 @@ def inFragment (name source : String) : Bool :=
 
 #guard inFragment "ScalarMain" "def main():\n    var x: Int = 1\n    print(x + 1)\n"
 #guard !inFragment "ScalarMain" "def f() -> Int:\n    return 1\n\n\ndef main():\n    print(f())\n"
+#guard inFragment "ScalarMain" "def main() raises:\n    var x: Int = 1\n    print(x + 1)\n"
 #guard inFragment "ScalarFunctions" "def f() -> Int:\n    return 1\n\n\ndef main():\n    print(f())\n"
 #guard !inFragment "ScalarFunctions" "def main():\n    var xs: List[Int] = [1, 2]\n    print(len(xs))\n"
 #guard inFragment "ListFunctions" "def main():\n    var xs: List[Int] = [1, 2]\n    print(len(xs))\n"

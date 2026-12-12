@@ -102,6 +102,8 @@ compared with an array or a list. It follows the checker's
 of a name that a variable hides, and a call that the program does not
 declare, but `len`, have none. -/
 def TyEnv.leafTy (prog : Program) (env : TyEnv) : Expr → Option Ty
+  | .funRef f => (findFun prog f).map funTy
+  | .callValue (.fn _ r _) _ _ => some r
   | .int _ => some .int
   | .bool _ => some .bool
   | .str _ => some .str

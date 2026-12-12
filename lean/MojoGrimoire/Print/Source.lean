@@ -43,9 +43,21 @@ namespace MojoGrimoire.Print
 
 open MojoGrimoire.Core MojoGrimoire.Parse
 
+/-- The keyword of an argument convention, with the space after it: none
+for `read`, which Mojo writes with no keyword. -/
+def convText : Conv → String
+  | .read => ""
+  | .mutable => "mut "
+  | .owned => "var "
+  | .ref => "ref "
+  | .out => "out "
+  | .deinit => "deinit "
+
+mutual
 /-- A type as Mojo writes it. `unknown` is a type that the program leaves
 implicit: it is `None` as the argument of `List` or `Array`, where the
-parser reads `None` so (`typeArgument`). -/
+parser reads `None` so (`typeArgument`). A function type is written
+`def(…) thin -> T`, with `raises` when it may raise. -/
 def tyText : Ty → String
   | .int => "Int"
   | .bool => "Bool"
@@ -54,6 +66,23 @@ def tyText : Ty → String
   | .struct s => s
   | .list t => s!"List[{tyText t}]"
   | .array t n => s!"Array[{tyText t}, {n}]"
+  | .fn ps r raises =>
+    "def(" ++ fnParamsText ps ++ ") thin" ++ (if raises then " raises" else "") ++ " -> " ++ tyText r
+
+/-- The parameters of a function type, separated by commas: each with its
+convention's keyword, `mut` or `var`, and its name, when it has one. -/
+def fnParamsText : FnParams → String
+  | .nil => ""
+  | .cons x c t ps =>
+    let conv := convText c
+    let named := match x with
+      | some x => x ++ ": "
+      | none => ""
+    let rest := match ps with
+      | .nil => ""
+      | ps => ", " ++ fnParamsText ps
+    conv ++ named ++ tyText t ++ rest
+end
 
 /-- The text of a binary operator. -/
 def binOpText : BinOp → String
@@ -133,6 +162,8 @@ def exprText (ctx : Nat) : Expr → String
   | .listInit t args => "List[" ++ tyText t ++ "](" ++ argsText args ++ ")"
   | .withDrops e _ _ _ => exprText ctx e
   | .temp _ e => exprText ctx e
+  | .funRef f => baseName f
+  | .callValue _ c args => exprText 10 c ++ "(" ++ argsText args ++ ")"
 
 /-- The texts of expressions separated by commas, each at any precedence. -/
 def argsText : List Expr → String
@@ -207,16 +238,6 @@ def stmtsLines (d : Nat) : List Stmt → List String
   | s :: rest => stmtLines d s ++ stmtsLines d rest
 end
 
-/-- The keyword of an argument convention, with the space after it: none
-for `read`, which Mojo writes with no keyword. -/
-def convText : Conv → String
-  | .read => ""
-  | .mutable => "mut "
-  | .owned => "var "
-  | .ref => "ref "
-  | .out => "out "
-  | .deinit => "deinit "
-
 /-- The text of a parameter. A `read` parameter named `imm` is written
 `imm imm`, since `imm` where a parameter starts is the convention. -/
 def paramText (p : Param) : String :=
@@ -234,7 +255,7 @@ def resultText (fd : FunDecl) : String :=
 /-- The lines of a function at the depth `d`. -/
 def funLines (d : Nat) (fd : FunDecl) : List String :=
   line d ("def " ++ fd.name ++ "(" ++ ", ".intercalate (fd.params.map paramText) ++ ")" ++
-    resultText fd ++ ":") ++ blockLines (d + 1) fd.body
+    (if fd.raises then " raises" else "") ++ resultText fd ++ ":") ++ blockLines (d + 1) fd.body
 
 /-- The conformances of a struct that give how its values are copied. -/
 def copyingText : Copying → String
@@ -299,6 +320,8 @@ def exprPrintable : Expr → Bool
   | .method p _ args => placePrintable p && argsPrintable args
   | .unary _ a => exprPrintable a
   | .binary _ a b => exprPrintable a && exprPrintable b
+  | .funRef _ => true
+  | .callValue _ c args => exprPrintable c && argsPrintable args
   | .withDrops .. | .temp .. => false
 
 /-- Whether expressions hold no construct that only elaboration inserts. -/

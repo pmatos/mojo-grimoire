@@ -55,7 +55,7 @@ theorem lookup_visible (x : Name) (s : State) (v : VarState) (seen : visible x s
 /-- Copying probes the declared type and restores its starting state. -/
 theorem probe_variable (prog : Program) (s : State) (x : Name) (v : VarState) (seen : visible x s = some v) :
     (rejectNoneCopy prog (.var x) (typePlace prog (.var x))).run s =
-      (if v.ty == .noneType then .error (.unknownAttribute (typeName v.ty) "copy") else .ok ((),s)) := by
+      (if noAttributes v.ty then .error (.unknownAttribute (typeName v.ty) "copy") else .ok ((),s)) := by
   let body := (do typePlace prog (.var x); placeTy prog (.var x) : CheckM Ty)
   let inner := {s with phase := .type, allChecks := false}
   have lookupInner := lookup_visible x inner v seen
@@ -73,7 +73,7 @@ theorem probe_variable (prog : Program) (s : State) (x : Name) (v : VarState) (s
     change Except.tryCatch ((inTypePhase body).run s) (fun _ => _) = _
     rw [check]
     rfl
-  let finish (ty : Ty) : CheckM Unit := if ty == .noneType then throw (CheckError.unknownAttribute (typeName ty) "copy") else pure ()
+  let finish (ty : Ty) : CheckM Unit := if noAttributes ty then throw (CheckError.unknownAttribute (typeName ty) "copy") else pure ()
   have norm : (rejectNoneCopy prog (.var x) (typePlace prog (.var x))).run s = (probe.run s).bind (fun pair => (finish pair.1).run s) := rfl
   rw [norm,tested]
   change (finish v.ty).run s = _
@@ -97,7 +97,7 @@ its visible binding. A successful copy returns the same state. -/
 theorem copy_verdict (prog : Program) (s : State) (x : Name) (v : VarState) (asRef : Bool) (target : Option Place)
     (seen : visible x s = some v) (owned : v.access = .owned) (flow : s.phase = .flow) (reachable : s.live = true) :
     (checkExprAs prog asRef (.copy (.var x)) false target).run s =
-      (if v.ty == .noneType then .error (.unknownAttribute (typeName v.ty) "copy")
+      (if noAttributes v.ty then .error (.unknownAttribute (typeName v.ty) "copy")
        else if !(initialized v.uninit [] && !(v.moved ++ v.pieces).any ([].isPrefixOf ·)) then .error (.uninitializedUse (.var x))
        else if copyingOf prog v.ty == Copying.none then
          (if (v.ty matches .list _ | .array ..) then .error (.violatedConstraint v.ty "copy")

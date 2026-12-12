@@ -146,7 +146,18 @@ theorem elabExpr_protects (ctx : Ctx) (q : Place) (top : Bool) (e : Expr) (after
     have cv : q ∉ inputExprSlots val := fun h => clear (List.mem_cons_of_mem _ h)
     simp only [elabExpr, exprDrops]; exact elabExpr_protects ctx q false val after live cv
   | .place p | .transfer p => simp only [elabExpr, exprDrops]; exact (elabPlace_protects ctx q p after false live clear).1
-  | .int _ | .bool _ | .str _ | .withDrops .. => simpa only [elabExpr] using (existingExprEffects _ _ clear).1
+  | .callValue t c args =>
+    simp only [inputExprSlots, List.mem_append, not_or] at clear
+    obtain ⟨first, last, keep⟩ := opDrops_protects q ctx.owned
+      (directArgs ctx (c :: args) (valueModes ctx.prog t)) after live
+    simp only [elabExpr]
+    apply opAt_keeps _ _ _ _ _ _ _ _ _ _ (absent_diff_of_absent _ _ _ first) (absent_diff_of_absent _ _ _ last)
+    simp only [exprDrops, List.mem_append, not_or]
+    exact ⟨elabExpr_protects ctx q false c _
+        (protected_union_left _ _ _ (protected_union_left _ _ _ keep)) clear.1,
+      elabOps_protects ctx q args _ [] (protected_union_left _ _ _ keep) clear.2⟩
+  | .int _ | .bool _ | .str _ | .withDrops .. | .funRef _ =>
+    simpa only [elabExpr] using (existingExprEffects _ _ clear).1
 termination_by structural e
 
 theorem elabOps_protects (ctx : Ctx) (q : Place) (es : List Expr) (after held : List Place)
@@ -179,7 +190,8 @@ theorem elabLate_protects (ctx : Ctx) (q : Place) (e : Expr) (after held : List 
     · obtain ⟨first, last, keep⟩ := opDrops_protects q ctx.owned (directArgs ctx es (es.map fun _ => true)) after live
       exact opAt_keeps _ _ _ _ _ _ _ _ _ _ first last (elabOps_protects ctx q es _ held keep clear)
   | .method .. | .binary .. | .unary .. | .listInit .. | .copy _ | .int _ | .bool _
-    | .str _ | .place _ | .transfer _ | .withDrops .. | .temp .. => simpa only [elabLate] using (existingExprEffects _ _ clear).1
+    | .str _ | .place _ | .transfer _ | .withDrops .. | .temp .. | .funRef _ | .callValue .. =>
+    simpa only [elabLate] using (existingExprEffects _ _ clear).1
 termination_by structural e
 
 /-- The drops a place read's single wrapper adds are the slots whose last

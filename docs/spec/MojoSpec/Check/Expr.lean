@@ -5,12 +5,6 @@ import MojoSpecSite.ReadableElab
 open Verso.Genre Manual
 open MojoSpecSite
 
-/-!
-The readable blocks of the section that renders `MojoGrimoire.Check.Expr`
-(ADR-2026-11-15-2030). Each block explains declarations of that module and
-pins their fingerprint; the build fails when the Lean changes under it.
--/
-
 #doc (Manual) "Expressions and arguments: readable blocks" =>
 
 :::moduleDocs
@@ -202,6 +196,9 @@ type:
   element's type. One with no type, empty or whose first element
   is, at any depth (`emptyFirst`), is `noMatchingInit` once its elements
   are typed;
+* a function used as a value, and a call of a value, are checked as
+  the sections "The order of a call's errors" and "Calls of values" say
+  (`funRefAt`, `checkValueCall`);
 * $`\mathsf{drops}(e; p^*; q^*; r^*)`, which only the destruction of values adds, after
   checking, has the type of $`e`. Its hidden temporary cells are released
   as specified at `endTemps` and `checkBinaryTemps`. A `temp` expression
@@ -299,31 +296,31 @@ a type `print` writes, and the call has the type $`\mathsf{None}`.
 :::
 
 ```pins
-MojoGrimoire.Check.checkExprAs 17983543506857003630
+MojoGrimoire.Check.checkExprAs 12117344108539903855
 
-MojoGrimoire.Check.checkOperands 1473491280403230888
+MojoGrimoire.Check.checkOperands 12088102038087323702
 
-MojoGrimoire.Check.typeArg 10101783326696795933
+MojoGrimoire.Check.typeArg 13915790765395676093
 
 MojoGrimoire.Check.typeArgs 15795244502492213005
 
-MojoGrimoire.Check.ownArgs 4552322792875558073
+MojoGrimoire.Check.ownArgs 14538571210817660744
 
-MojoGrimoire.Check.literalElems 5549857628415585004
+MojoGrimoire.Check.literalElems 18006560547548909691
 
 MojoGrimoire.Check.lenLiteral 16967008626209819943
 
-MojoGrimoire.Check.lenFirst 411422023074761510
+MojoGrimoire.Check.lenFirst 15740385325217655402
 
 MojoGrimoire.Check.checkArgs 1118195976962057194
 
-MojoGrimoire.Check.checkArg 14844442163484351028
+MojoGrimoire.Check.checkArg 8565506863293587879
 
 MojoGrimoire.Check.checkIndices 16093215046157547062
 
 MojoGrimoire.Check.indicesOf 16058994146487492807
 
-MojoGrimoire.Check.checkIndex 10759823199179124185
+MojoGrimoire.Check.checkIndex 14181252193808124359
 
 MojoGrimoire.Check.requireOwnOrigin 10637229569018778476
 

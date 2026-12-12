@@ -49,11 +49,11 @@ A statement or a block of the first version of the fragment of list locals whose
 :::
 
 ```pins
-MojoGrimoire.Soundness.opListInit 3259605419446285047
+MojoGrimoire.Soundness.opListInit 6244746335180981787
 
-MojoGrimoire.Soundness.opListLiteralValue 11135966752499755716
+MojoGrimoire.Soundness.opListLiteralValue 15747415239361843051
 
-MojoGrimoire.Soundness.opBlankListDecl 1754696796702761314
+MojoGrimoire.Soundness.opBlankListDecl 4530834696577212571
 
 MojoGrimoire.Soundness.opListLiteralValue_parts 8133375565345148804
 
@@ -61,15 +61,15 @@ MojoGrimoire.Soundness.opBlankListDecl_parts 11617410079420371860
 
 MojoGrimoire.Soundness.opListInit_parts 10576853239969631583
 
-MojoGrimoire.Soundness.opListPop 16774821565361833806
+MojoGrimoire.Soundness.opListPop 5380087407697996003
 
-MojoGrimoire.Soundness.opListMutation 7648701723907788752
+MojoGrimoire.Soundness.opListMutation 8057278808998988969
 
 MojoGrimoire.Soundness.opListPop_args 12982655870160747336
 
 MojoGrimoire.Soundness.opListMutation_args 13817603714644250762
 
-MojoGrimoire.Soundness.opStmt 17162553684671524185
+MojoGrimoire.Soundness.opStmt 17932450094629158436
 
 MojoGrimoire.Soundness.opBlock 543573531201485521
 

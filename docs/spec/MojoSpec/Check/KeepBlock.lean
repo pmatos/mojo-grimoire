@@ -36,13 +36,13 @@ all the variables. In a declaration, validating the plain initializer preserves 
 :::
 
 ```pins
-MojoGrimoire.Check.Untouched.plainStmt 13437577702050890740
+MojoGrimoire.Check.Untouched.plainStmt 14541219366018170167
 
 MojoGrimoire.Check.Untouched.plainBlock 13159459111661997788
 
 MojoGrimoire.Check.Untouched.returnsSelf 7144818242390160676
 
-MojoGrimoire.Check.Untouched.stmtWrites 15727567152640103320
+MojoGrimoire.Check.Untouched.stmtWrites 6993638046057182235
 
 MojoGrimoire.Check.Untouched.blockWrites 10365050735936131363
 

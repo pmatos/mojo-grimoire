@@ -12,7 +12,7 @@ namespace MojoGrimoireTest.Soundness.ListBinding
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp MojoGrimoire.Soundness
 
 private def pair (u : Ty) : FunDecl :=
-  ⟨"pair", [⟨.read, "a", .list u⟩, ⟨.read, "b", .list u⟩], .noneType, [], none⟩
+  ⟨"pair", [⟨.read, "a", .list u⟩, ⟨.read, "b", .list u⟩], .noneType, [], none, false⟩
 
 /-- Two read-only parameters can borrow the same list from the caller.
 The callee starts with a valid frame and neither parameter is owned. -/

@@ -24,12 +24,12 @@ private def ctor : FunDecl :=
     .assign first arg,
     .assign last (.binary .add (.place first) (.int 1)),
     branch 4 (.place last),
-    branch 6 next], none⟩
+    branch 6 next], none, false⟩
 
 private def box : StructDecl :=
   ⟨"Box", [("n", .int), ("m", .int)], .none, false, some ctor, none, [], [], false, []⟩
 
-private def prog : Program := ⟨[box], [⟨"main", [], .noneType, [], none⟩], []⟩
+private def prog : Program := ⟨[box], [⟨"main", [], .noneType, [], none, false⟩], []⟩
 
 #guard (checkProgram prog).toOption.isSome && (SourceProgram.ofCore? prog).isSome &&
   !declaresDestructor box && elabStruct prog box == box && prog.funs.all (opFun prog)

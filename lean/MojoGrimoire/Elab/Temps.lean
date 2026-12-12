@@ -135,6 +135,12 @@ def tempExpr (prog : Program) (env : TyEnv) (acc : Temps) (e : Expr) : Expr × T
   | .transfer p => let q := tempPlace prog env acc p; (.transfer q.1, q.2)
   | .copy p => let q := tempPlace prog env acc p; (.copy q.1, q.2)
   | e@(.int _) | e@(.bool _) | e@(.str _) => (e, acc)
+  | .funRef f => (.funRef f, acc)
+  | .callValue t c args =>
+    let q := tempExpr prog env acc c
+    let r := tempArgs prog env [] q.2 args
+    let l := wrapLateGetters prog env [] r.2 args r.1
+    (.callValue t q.1 l.1, l.2)
 
 /-- Names the temporary origins of each index as it is evaluated. -/
 def tempPlace (prog : Program) (env : TyEnv) (acc : Temps) : Place → Place × Temps

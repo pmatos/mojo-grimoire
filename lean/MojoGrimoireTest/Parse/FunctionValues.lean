@@ -2,14 +2,14 @@ import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of a function of the program used as a value, outside the subset
-(#409): any use of its name but a call of it ends with exit 3, at the line
-where its statement starts, by the ruling of 2026-11-30 on #197. A
-variable or a parameter of its name hides it, for the rest of its block,
-and a call, a field or a method of its name are unaffected. The target of
-an assignment, `f = 5` or `f += 1`, is `immutablePlace` instead (#431).
-Each verdict is the pinned compiler's, probed on the nightly
-1.3.0.dev2026111905.
+Tests of a function of the program used as a value (#418). The value is
+called, copied, passed, returned and held in a list; its misuse is
+rejected with the compiler's class, and `f^`, a subscript, a field and a
+method of a function's name stay outside the subset (exit 3), at the line
+where their statement starts. A variable or a parameter of its name hides
+it, for the rest of its block. The target of an assignment, `f = 5` or
+`f += 1`, is `immutablePlace` (#431). Each verdict is the pinned
+compiler's, probed on the nightly 1.3.0.dev2026111905.
 -/
 
 namespace MojoGrimoireTest.Parse.FunctionValues
@@ -43,48 +43,71 @@ private def inMain (body : List String) : List String :=
 
 private def fValue : String := outsideFunValue "f"
 
--- The function as a value: declared, printed, in a list, compared, in an
--- operation, a condition or an index, passed, discarded, transferred,
--- bound with `ref`, assigned to, or with a field or a method.
-#guard outside (inMain ["var x = f", "print(x())"]) 8 fValue
-#guard outside (inMain ["var x: Int = f"]) 8 fValue
-#guard outside (inMain ["print(f)"]) 8 fValue
-#guard outside (inMain ["_ = print(f)"]) 8 fValue
-#guard outside (inMain ["var xs = [f, f]"]) 8 fValue
-#guard outside (inMain ["print(f == f)"]) 8 fValue
-#guard outside (inMain ["print(f + 1)"]) 8 fValue
-#guard outside (inMain ["print(not f)"]) 8 fValue
-#guard outside (inMain ["if f:", "    print(1)"]) 8 fValue
-#guard outside (inMain ["while f:", "    print(1)"]) 8 fValue
-#guard outside (inMain ["var xs: List[Int] = [1]", "print(xs[f])"]) 9 fValue
-#guard outside (inMain ["print(len(f))"]) 8 fValue
-#guard outside (inMain ["var p = P(f)"]) 8 fValue
-#guard outside (inMain ["var xs = List[Int](f)"]) 8 fValue
-#guard outside (inMain ["_ = f"]) 8 fValue
-#guard outside (inMain ["f"]) 8 fValue
+/-- Whether the program whose lines are `ls` is rejected in `main` with
+an error that `p` accepts. -/
+private def rejectedAs (ls : List String) (p : CheckError → Bool) : Bool :=
+  match runLines ls with
+  | some (.rejected ⟨"main", e⟩) => p e
+  | _ => false
+
+-- The function as a value: bound, copied, called, held in a list,
+-- discarded, and `main` itself.
+#guard runLines (inMain ["var x = f", "print(x())"]) == some (.finished ["1"])
+#guard runLines (inMain ["var g = f", "var h = g", "print(h(), g())"]) == some (.finished ["1 1"])
+#guard runLines (inMain ["var xs = [f, f]", "print(xs[1]())"]) == some (.finished ["1"])
+#guard runLines (inMain ["_ = f", "print(2)"]) == some (.finished ["2"])
+#guard runLines (inMain ["f", "print(2)"]) == some (.finished ["2"])
+#guard runLines (inMain ["var x = main", "print(1)"]) == some (.finished ["1"])
+-- Passed to a function, returned from one, and from a method.
+#guard runLines ["def f() -> Int:", "    return 1", "def g(k: def() thin -> Int) -> Int:",
+  "    return k() + 1", "def main():", "    print(g(f))"] == some (.finished ["2"])
+#guard runLines ["def f() -> Int:", "    return 1", "def g() -> def() thin -> Int:", "    return f",
+  "def main():", "    print(g()())"] == some (.finished ["1"])
+#guard runLines ["def f() -> Int:", "    return 1", "struct P:", "    var v: Int",
+  "    def __init__(out self):", "        self.v = 0", "    def m(self) -> def() thin -> Int:",
+  "        return f", "def main():", "    var p = P()", "    print(p.m()())"] ==
+  some (.finished ["1"])
+
+-- Misuse: a function value has no operator, no `__bool__`, no
+-- conversion to `Int`, no `Writable` conformance and no memory origin.
+#guard rejectedAs (inMain ["var x: Int = f"]) (· matches .typeMismatch ..)
+#guard rejectedAs (inMain ["var y = 1", "y = f"]) (· matches .typeMismatch ..)
+#guard rejectedAs (inMain ["var g = f", "g = main", "print(1)"]) (· matches .typeMismatch ..)
+#guard rejectedAs (inMain ["print(f)"]) (· matches .notPrintable ..)
+#guard rejectedAs (inMain ["_ = print(f)"]) (· matches .notPrintable ..)
+#guard rejectedAs (inMain ["print(f == f)"]) (· matches .missingMethod ..)
+#guard rejectedAs (inMain ["print(f + 1)"]) (· matches .missingMethod ..)
+#guard rejectedAs (inMain ["print(not f)"]) (· matches .missingMethod ..)
+#guard rejectedAs (inMain ["print(f and True)"]) (· matches .missingMethod ..)
+#guard rejectedAs (inMain ["if f:", "    print(1)"]) (· matches .missingMethod ..)
+#guard rejectedAs (inMain ["while f:", "    print(1)"]) (· matches .missingMethod ..)
+#guard rejectedAs (inMain ["var xs: List[Int] = [1]", "print(xs[f])"]) (· matches .noMatchingMethod ..)
+#guard rejectedAs (inMain ["print(len(f))"]) (· matches .noMatchingInit ..)
+#guard rejectedAs (inMain ["var p = P(f)"]) (· matches .noMatchingInit ..)
+#guard rejectedAs (inMain ["var xs = List[Int](f)"]) (· matches .noMatchingInit ..)
+#guard rejectedAs (inMain ["ref r = f"]) (· matches .escapingReference ..)
+-- A variable of a function type has no attribute, not even `copy`, and no
+-- subscript.
+#guard rejectedAs (inMain ["var g = f", "print(g.x)"]) (· matches .unknownAttribute ..)
+#guard rejectedAs (inMain ["var g = f", "print(g.copy()())"]) (· matches .unknownAttribute ..)
+#guard rejectedAs (inMain ["var g = f", "print(g[0])"]) (· matches .notAList ..)
+
+-- Outside the subset: a transfer, a subscript, a field and a method of a
+-- function's name.
 #guard outside (inMain ["var x = f^"]) 8 fValue
-#guard outside (inMain ["ref r = f"]) 8 fValue
-#guard outside (inMain ["var y = 1", "y = f"]) 9 fValue
 #guard outside (inMain ["f[0] = 1"]) 8 fValue
 #guard outside (inMain ["f[0][1] = 1"]) 8 fValue
+#guard outside (inMain ["print(f[0])"]) 8 fValue
 #guard outside (inMain ["print(f.x)"]) 8 fValue
 #guard outside (inMain ["f.x = 1"]) 8 fValue
 #guard outside (inMain ["print(f.copy())"]) 8 fValue
-#guard outside (inMain ["print(f[0])"]) 8 fValue
-#guard outside (inMain ["var x = main"]) 8 (outsideFunValue "main")
--- Passed to a function, returned, and in a method.
-#guard outside ["def f() -> Int:", "    return 1", "def g(k: Int) -> Int:", "    return k",
-  "def main():", "    print(g(f))"] 6 fValue
-#guard outside ["def f() -> Int:", "    return 1", "def g() -> Int:", "    return f",
-  "def main():", "    print(g())"] 4 fValue
-#guard outside ["def f() -> Int:", "    return 1", "struct P:", "    var v: Int",
-  "    def __init__(out self):", "        self.v = 0", "    def m(self) -> Int:",
-  "        return f", "def main():", "    print(1)"] 8 fValue
--- Before a variable of its name, and after the block of one.
-#guard outside (inMain ["print(f)", "var f = 3"]) 8 fValue
-#guard outside (inMain ["if True:", "    var f = 3", "    print(f)", "print(f)"]) 11 fValue
--- Whatever other error the program has, before it or after it.
-#guard outside (inMain ["print(y)", "print(f)"]) 9 fValue
+-- Before a variable of its name, and after the block of one, the name is
+-- the function, which `print` cannot write.
+#guard rejectedAs (inMain ["print(f)", "var f = 3"]) (· matches .notPrintable ..)
+#guard rejectedAs (inMain ["if True:", "    var f = 3", "    print(f)", "print(f)"])
+  (· matches .notPrintable ..)
+-- Whatever other error the program has after it.
+#guard outside (inMain ["print(y)", "print(f^)"]) 9 fValue
 
 -- A call of the function, and a variable, a parameter or a field of its
 -- name, are unaffected.
@@ -104,5 +127,16 @@ private def fValue : String := outsideFunValue "f"
 -- standard-library function, a struct and a method.
 #guard runLines (inMain ["var x = len"]) == some (.rejected ⟨"main", .unknownVariable "len"⟩)
 #guard runLines (inMain ["var x = P"]) == some (.rejected ⟨"main", .unknownVariable "P"⟩)
+
+-- Parameter names are local to each function type. A function copied
+-- from a place to a literal element must keep its parameter names.
+#guard rejectedAs ["def plus(x: Int, y: Int) -> Int:", "    return x + y", "def main():",
+  "    var g: def(x: Int, x: Int) thin -> Int = plus", "    print(g(1, 2))"] (· matches .duplicate "x")
+#guard rejectedAs ["def inc(x: Int) -> Int:", "    return x + 1", "def main():",
+  "    var h = inc", "    var fs: List[def(Int) thin -> Int] = [h]", "    print(fs[0](1))"]
+  (· matches .typeMismatch ..)
+#guard runLines ["def seven() -> Int:", "    return 7", "@fieldwise_init", "struct Ops(Movable):",
+  "    var copy: def() thin -> Int", "def main():", "    var ops = Ops(seven)", "    print(ops.copy())"] ==
+  some (.finished ["7"])
 
 end MojoGrimoireTest.Parse.FunctionValues

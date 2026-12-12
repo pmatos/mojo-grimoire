@@ -37,23 +37,23 @@ MojoGrimoire.Soundness.initializerPlaces 17896488329635682267
 
 MojoGrimoire.Soundness.initializerParams 13998307051187128038
 
-MojoGrimoire.Soundness.initializerExpr 13104849724790102128
+MojoGrimoire.Soundness.initializerExpr 6323762564447130979
 
-MojoGrimoire.Soundness.initializerBorrow 805306257537429538
+MojoGrimoire.Soundness.initializerBorrow 4328377557941219809
 
 MojoGrimoire.Soundness.initializerForward 16636981958994704491
 
-MojoGrimoire.Soundness.initializerActuals 806405300523326684
+MojoGrimoire.Soundness.initializerActuals 11955453832026361310
 
 MojoGrimoire.Soundness.initializerArgs 15884406932274788142
 
-MojoGrimoire.Soundness.initializerAtom 5485056912989998864
+MojoGrimoire.Soundness.initializerAtom 12229532081804257444
 
-MojoGrimoire.Soundness.initializerField 6620876892422204229
+MojoGrimoire.Soundness.initializerField 17169418904280608532
 
-MojoGrimoire.Soundness.initializerSource 7552069525903250880
+MojoGrimoire.Soundness.initializerSource 10288652888443273407
 
-MojoGrimoire.Soundness.initializerBlock 10019165649079754013
+MojoGrimoire.Soundness.initializerBlock 1423069163430014538
 
 MojoGrimoire.Soundness.initializerEligible 16716161002613219425
 

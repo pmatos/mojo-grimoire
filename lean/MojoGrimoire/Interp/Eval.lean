@@ -3,6 +3,7 @@ import MojoGrimoire.Interp.ListMethods
 import MojoGrimoire.Interp.Prepare
 import MojoGrimoire.Interp.Release
 import MojoGrimoire.Interp.Loop
+import MojoGrimoire.Interp.Thunk
 
 /-!
 The big-step evaluation of elaborated programs.
@@ -102,6 +103,7 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) : EvalM Value 
       let os ← es.mapM (evalOperand prog n env)
       literalValue (loadOperand prog n env) os
     | .listInit _ [a] => evalListArg prog n env a
+    | .funRef f => pure (.fn f)
     | e => do (← evalResult prog n env e).read
 
 /-- Calls struct `s`'s `__invert__` on reference `r`, read. -/
@@ -136,14 +138,14 @@ def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (discard := 
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <| match explicitBuiltinCopy prog env e with
-    | .call .. | .method .. => evalCall prog n env e [] [] [] discard
+    | .call .. | .method .. | .callValue .. => evalCall prog n env e [] [] [] discard
     | .temp x e => do pure (.ref (← fillTemp env x (← evalExpr prog n env e)))
     | .withDrops e pre early post => do
       let e := explicitBuiltinCopy prog env e
       if let .binary op a b := e then if op == .and || op == .or then
         return .value (← evalLogic prog n env (op == .or) a b pre (early ++ post))
       match e with
-        | .call .. | .method .. => evalCall prog n env e pre early post discard
+        | .call .. | .method .. | .callValue .. => evalCall prog n env e pre early post discard
         | e => evalReleased (evalExpr prog n env) (dropAll prog n env) e pre early post
     | e => do pure (.value (← evalExpr prog n env e))
 
@@ -264,7 +266,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 do
-    let es := match e with | .call _ es | .method _ _ es => es | _ => []
+    let es := match e with | .call _ es | .method _ _ es | .callValue _ _ es => es | _ => []
     let hid := if post.isEmpty then [] else es.map fun a => fillOrder ((tempsIn a).filter post.contains)
     let fin := fun (k : Nat) (ps : List Pending) (res : EvalM Value) (as : List Arg) => do
       dropAll prog n env early
@@ -325,6 +327,10 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
         dropAll prog n env pre
         callFun prog n fd args fun r as => fin 1 rest (pure r.owned) as
       | _ => stuck "a method call on a value that is not a struct"
+    | .callValue t c args =>
+      callValueWith prog (evalArgs prog n env) (loadArgs prog n env)
+        (dropAll prog n env pre) (callFun prog n · · ·) (destroy prog n)
+        (fin 0) t c args
     | _ => stuck "not a call"
     dropAll prog n env (post.filter (!hid.flatten.contains ·))
     pure (if discard && r matches .value _ then .value .none else r)

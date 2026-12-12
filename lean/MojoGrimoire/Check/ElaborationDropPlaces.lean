@@ -57,8 +57,10 @@ theorem const_wraps : (e e' : Expr) → Wraps e e' → ∀ k, constInt e' = some
   | .transfer _, _, .transfer _, _, h | .temp _ _, _, .temp _, _, h => by simp [constInt] at h
   | .list .int _, _, .intList _, _, h => by simp [constInt] at h
   | .copy _, _, .copy _, _, h | .call .., _, .call _, _, h | .method .., _, .method _ _, _, h
-  | .list .., _, .list _ _, _, h | .listInit .., _, .listInit _, _, h => by
+  | .list .., _, .list _ _, _, h | .listInit .., _, .listInit _, _, h
+  | .callValue .., _, .callValue _ _, _, h => by
     unfold withDropsOf at h; split at h <;> simp [constInt] at h
+  | .funRef _, _, .funRef _, _, h => by simp [constInt] at h
 
 /-- A constant has no releases, so its wrapping is the same constant. -/
 theorem wraps_const : (e e' : Expr) → Wraps e e' → ∀ k, constInt e = some k → constInt e' = some k
@@ -99,7 +101,8 @@ theorem wraps_const : (e e' : Expr) → Wraps e e' → ∀ k, constInt e = some 
   | .transfer _, _, .transfer _, _, h | .temp _ _, _, .temp _, _, h => by simp [constInt] at h
   | .list .int _, _, .intList _, _, h => by simp [constInt] at h
   | .copy _, _, .copy _, _, h | .call .., _, .call _, _, h | .method .., _, .method _ _, _, h
-  | .list .., _, .list _ _, _, h | .listInit .., _, .listInit _, _, h => by simp [constInt] at h
+  | .list .., _, .list _ _, _, h | .listInit .., _, .listInit _, _, h
+  | .callValue .., _, .callValue _ _, _, h | .funRef _, _, .funRef _, _, h => by simp [constInt] at h
 
 /-- A constant holds no hidden cell. -/
 theorem const_temps (e : Expr) (h : constInt e ≠ none) : tempsIn e = [] := by
@@ -113,7 +116,7 @@ theorem const_temps (e : Expr) (h : constInt e ≠ none) : tempsIn e = [] := by
     have hb : constInt b ≠ none := by intro n; apply h; cases op.arith <;> simp [constInt,n]
     simp only [tempsIn,const_temps a ha,const_temps b hb]; rfl
   | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .call .. | .method .. | .list .. | .listInit ..
-  | .withDrops .. | .temp .. => simp [constInt] at h
+  | .withDrops .. | .temp .. | .funRef _ | .callValue .. => simp [constInt] at h
 
 /-- A wrapped index is a constant exactly where the index is the same
 constant: the second wrapper is around an index that holds a hidden cell,

@@ -63,13 +63,24 @@ by reference. With nothing after it, the argument is checked as
 `resultCopyLast` says.
 :::
 
+:::readable MojoGrimoire.Check.funRefTy MojoGrimoire.Check.valueAt MojoGrimoire.Check.funRefAt MojoGrimoire.Check.valueAt_of_ne
+*Definition: a function as a value.* The name of a function of the
+program, written where a value is expected and hidden by no variable, is
+a value of the function's type. Naming it instantiates the function, as a
+call of it does. Where a value of a function type is expected, as by a
+declaration, an assignment, a value argument, a returned value or an
+element of a typed literal, the name has that type when its own converts
+to it as a function's name does, and its own type otherwise; any other
+value has its own type.
+:::
+
 :::readable MojoGrimoire.Check.passExprArg MojoGrimoire.Check.passTransferArg
 *Rule: passing a value or a transfer.* A string literal fits no
 overload, and nothing may be passed `out`. An operand located
 somewhere and taken by reference is checked where it is located and must
 fit, and passed `mut` it must be a place that may change, before its
-type fits. Any other
-operand is checked as a value, and passed `mut` it is rejected once its
+type fits. Any other operand is checked as a value, with a
+function name converted to the parameter’s type when possible, and passed `mut` it is rejected once its
 own checks pass. A transfer `q^` is checked as a transfer of `q`, and
 passed `mut` it is a value that cannot change. Each of these misfits
 waits as a failed match does.
@@ -84,29 +95,37 @@ MojoGrimoire.Check.deferMatch? 131829072707928064
 
 MojoGrimoire.Check.retryCopies 15701434163987439067
 
-MojoGrimoire.Check.deferList? 17897810945624466509
+MojoGrimoire.Check.deferList? 1779368298177882252
 
 MojoGrimoire.Check.elementCallee 14968642772817899743
 
-MojoGrimoire.Check.copyTier 17072543061078748045
+MojoGrimoire.Check.copyTier 6060835495671499231
 
 MojoGrimoire.Check.misfitRest 6106515043285216378
 
 MojoGrimoire.Check.argRest 17907206454134014715
 
-MojoGrimoire.Check.resultError 402527089791349164
+MojoGrimoire.Check.resultError 12752445886993325672
 
 MojoGrimoire.Check.resultArg 9571414908495880355
 
 MojoGrimoire.Check.valueArg 4421967260095944542
 
-MojoGrimoire.Check.passExprArg 461443540017758458
+MojoGrimoire.Check.passExprArg 8655506912043354963
 
 MojoGrimoire.Check.passTransferArg 17968217370179999534
 
-MojoGrimoire.Check.unindexed 8773987758893391179
+MojoGrimoire.Check.unindexed 13689953744133259156
 
 MojoGrimoire.Check.methodRef 13342139245263617395
 
-MojoGrimoire.Check.copiesRef 18168279876034102966
+MojoGrimoire.Check.copiesRef 9807569661752515578
+
+MojoGrimoire.Check.funRefTy 11352129966097231926
+
+MojoGrimoire.Check.valueAt 8170564706651562726
+
+MojoGrimoire.Check.funRefAt 8200602720108332535
+
+MojoGrimoire.Check.valueAt_of_ne 258206986263261534
 ```

@@ -14,7 +14,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp MojoGrimoire.Parse
 
 private def plain : FunDecl :=
   ⟨"__init__", [⟨.out, "self", .struct "Empty"⟩], .noneType,
-    [.whileLoop (.bool false) [.ifElse (.bool true) [.ret none] [.pass]]], none⟩
+    [.whileLoop (.bool false) [.ifElse (.bool true) [.ret none] [.pass]]], none, false⟩
 
 example : initReturns plain = plain := initReturns_of_noValueReturn plain (by simp [plain, noValueReturn])
 
@@ -289,13 +289,13 @@ example {prog : Program} {name : Name} {loc fuel : Nat} {m : Machine} {val : Val
 
 private def copyInit : FunDecl :=
   ⟨"__init__", [⟨.out, "self", .struct "Box"⟩, ⟨.read, "other", .struct "Box"⟩], .noneType,
-    [.ret (some (.copy (.var "other")))], none⟩
+    [.ret (some (.copy (.var "other")))], none, false⟩
 
 private def copyBox : StructDecl :=
   ⟨"Box", [("n", .int)], .explicit, false, some copyInit, none, [], [], false, ["Copyable"]⟩
 
 private def copies : Program :=
-  ⟨[copyBox], [⟨"main", [], .noneType, [], none⟩], []⟩
+  ⟨[copyBox], [⟨"main", [], .noneType, [], none, false⟩], []⟩
 
 #guard initializerEligible copies copyBox copyInit
 #guard !StructFunctions.v1.eligible copies copyBox copyInit
@@ -394,13 +394,13 @@ example (ok : checkProgram (loops false) = .ok ()) (src : (loops false).IsSource
 
 private def flagInit : FunDecl :=
   ⟨"__init__", [⟨.out, "self", .struct "Flag"⟩], .noneType,
-    [.assign (.field (.var "self") "set") (.bool true)], none⟩
+    [.assign (.field (.var "self") "set") (.bool true)], none, false⟩
 
 private def flagDecl : StructDecl :=
   ⟨"Flag", [("set", .bool)], .none, false, some flagInit, none, [], [], false, []⟩
 
 private def sample : Program :=
-  ⟨[flagDecl], [⟨"main", [], .noneType, [], none⟩], []⟩
+  ⟨[flagDecl], [⟨"main", [], .noneType, [], none, false⟩], []⟩
 
 #guard (checkProgram sample).toOption.isSome
 

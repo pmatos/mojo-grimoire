@@ -279,9 +279,9 @@ theorem elemUnknown {prog : Program} {s out : State} {x : Name} {i : Expr} {asRe
 parameter's type. -/
 theorem checkArg_ownedPlace (prog : Program) (fit : Fit) (callee x : Name) (t : Ty) (load : ArgLoad) (p : Place) :
     checkArg prog fit callee ⟨.owned, x, t⟩ load (.place p) = (do
-      expectArg fit t (← checkExprAs prog false (.place p))
+      expectCopyArg prog fit callee t (← checkExprAs prog false (.place p))
       pure ([p], ← mark)) := by
-  have pass : passPlace prog fit callee .owned t p = (do expectArg fit t (← usePlace prog false p)) := rfl
+  have pass : passPlace prog fit callee .owned t p = (do expectCopyArg prog fit callee t (← usePlace prog false p)) := rfl
   rw [checkArg_place, checkExprAs_place, pass]
   have conv : (Conv.owned == .mutable || Conv.owned == .ref) = false := rfl
   simp only [conv, Bool.false_eq_true, ite_false, bind_assoc]

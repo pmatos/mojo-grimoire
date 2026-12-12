@@ -45,9 +45,9 @@ MojoGrimoire.Check.TypeCleanup.typedFirst_ok 8616639216776732458
 
 MojoGrimoire.Check.TypeCleanup.copyLast_check 7477831240429340241
 
-MojoGrimoire.Check.TypeCleanup.expectArg_ok 8607791848125703824
+MojoGrimoire.Check.TypeCleanup.expectArg_ok 12023438255764180964
 
-MojoGrimoire.Check.TypeCleanup.expectLiteralArg_ok 16373713822021986871
+MojoGrimoire.Check.TypeCleanup.expectLiteralArg_ok 17057968224099377823
 
 MojoGrimoire.Check.TypeCleanup.list_notInt 1597891195304128509
 

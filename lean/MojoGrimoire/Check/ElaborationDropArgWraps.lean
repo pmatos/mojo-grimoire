@@ -102,6 +102,12 @@ theorem wraps_literalArg {e e' : Expr} (w : Wraps e e') :
       literalArg_withDropsOf_other (fun _ _ _ _ eq => by cases eq) (fun t es eq => by cases eq) pre early post]
     exact Wraps.listInit h
   | temp h => exact Wraps.temp h
+  | funRef f => exact Wraps.funRef f
+  | callValue h1 h2 =>
+    rename_i t c c' args args' pre early post
+    rw [show literalArg (.callValue t c args) = .callValue t c args by rfl,
+      literalArg_withDropsOf_other (fun _ _ _ _ eq => by cases eq) (fun t es eq => by cases eq) pre early post]
+    exact Wraps.callValue h1 h2
 
 /-- Checking an argument as its inner literal keeps its wrapping. -/
 theorem wraps_argChecked (load : ArgLoad) {e e' : Expr} (w : Wraps e e') :
