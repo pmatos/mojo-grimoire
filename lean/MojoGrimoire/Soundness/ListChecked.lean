@@ -7,7 +7,7 @@ import MojoGrimoire.Soundness.ScalarOrder
 Borrowing list variables in a call. A successful argument check gives
 the list's declared type and, in reachable flow, its initialization.
 A mutable borrow also requires permission to change the variable.
-For read-only list arguments these facts suffice through evaluation,
+For calls on list variables these facts suffice through evaluation,
 loading and binding, even for repeated and forwarded borrows.
 -/
 
@@ -127,47 +127,127 @@ theorem checkedListCall {prog : Program} {s out : Check.State} {f : Name} {sig :
   cases eq
   exact apart _ one two
 
-/-- For read-only list variables, evaluating all the arguments locates
-one cell per parameter, in order, and makes no temporary. -/
-theorem evalArgs_listReads {prog : Program} {s : Check.State} {env : Env} {m : Machine} {building : Bool}
-    (strict : Strict s) (frame : ScalarFrame prog m.store s.vars env building) :
+/-- If two arguments borrow the same caller cell, both are reads.
+The call rules out repeating a mutable variable. Different variables
+at that root must both be read-only in the caller's frame. -/
+theorem ScalarFrame.rootBorrow_reads {prog store vars env building} {v w : VarState}
+    {a b : Conv} {i j : Nat} (frame : ScalarFrame prog store vars env building)
+    (hv : v ∈ vars) (hw : w ∈ vars)
+    (left : env.lookup v.name = some (varBinding i v)) (right : env.lookup w.name = some (varBinding j w))
+    (first : a = .read ∨ v.access.canChange = true) (second : b = .read ∨ w.access.canChange = true)
+    (repeated : v.name = w.name → a = .read ∧ b = .read) (same : i = j) :
+    a = .read ∧ b = .read := by
+  by_cases eq : v.name = w.name
+  · exact repeated eq
+  have reads := frame.apart v hv w hw eq _ _ left right rfl rfl ⟨same, .inl List.nil_prefix⟩
+  exact ⟨first.resolve_right (fun change => canChange_readOnly change reads.1),
+    second.resolve_right (fun change => canChange_readOnly change reads.2)⟩
+
+/-- After binding the remaining parameters, a borrowed list binds
+directly to its root. The store is unchanged even for a mutable borrow. -/
+theorem bindParams_listRoot {prog : Program} {fuel loc : Nat} {m : Machine} {es : List Value}
+    {tail : List Param} {actual : List Arg} {inner : Env} {prm : Param}
+    (borrow : prm.conv = .read ∨ prm.conv = .mutable)
+    (slot : m.store[loc]? = some (.list es))
+    (rest : ReadOnly (bindParams prog fuel tail actual) m inner) :
+    ReadOnly (bindParams prog fuel (prm :: tail) (.place ⟨loc, []⟩ :: actual)) m
+      ((prm.name, ⟨⟨loc, []⟩, false, prm.ty, false⟩) :: inner) := by
+  obtain ⟨notOut, notOwned⟩ : (prm.conv == .out) = false ∧ (prm.conv == .owned) = false := by
+    rcases borrow with h | h <;> simp [h]
+  rw [bindParams]
+  simp only [notOut, notOwned, Bool.false_eq_true, ↓reduceIte]
+  apply rest.bind
+  apply ((readListRoot slot).bind (f := fun _ => pure ()) (ReadOnly.pure () m)).bind
+  simp only [pure_bind]
+  exact ReadOnly.pure _ _
+
+/-- Evaluation and binding on list variables use the same caller cells.
+Keep each binding's origin so that a preceding argument can use the
+call's exclusivity condition, even across intervening arguments. -/
+theorem evalArgs_listBorrows {prog : Program} {s : Check.State} {env : Env} {m : Machine} {building : Bool}
+    (strict : Strict s) (frame : ScalarFrame prog m.store s.vars env building) (bindFuel : Nat) :
     ∀ (params : List Param) (args : List Expr) (acc : List Pending) (fuel : Nat),
-      args.length = params.length → (∀ p ∈ params, p.conv = .read) →
+      args.length = params.length →
       (∀ a p, (a, p) ∈ args.zip params → CheckedListArg s a p) →
-      RunsAs (evalArgs prog fuel env params args acc) m (fun ps after => after = m ∧ ∃ actual,
-        ps = acc.reverse ++ actual.map Pending.arg ∧ actual.length = params.length ∧
-        (∀ p a, (p, a) ∈ params.zip actual → ArgAt prog env m.store p a) ∧
-        argLocs params actual = [] ∧ tempLocs actual = [])
-  | _, _, _, 0, _, _, _ => fun _ => True.intro
-  | [], [], _, _ + 1, _, _, _ =>
-    argsDone ⟨rfl, [], by simp, rfl, by simp, rfl, rfl⟩
-  | [], _ :: _, _, _ + 1, len, _, _ | _ :: _, [], _, _ + 1, len, _, _ => by simp at len
-  | prm :: tail, a :: rest, acc, n + 1, len, read, typed => by
-    have conv := read prm (.head _)
+      MutChangeable s.vars args params →
+      (args.zip params).Pairwise (fun a b => a.1 = b.1 → a.2.conv = .read ∧ b.2.conv = .read) →
+      RunsAs (evalArgs prog fuel env params args acc) m (fun ps after => after = m ∧ ∃ inner : Env,
+        let actual := inner.map fun b => Arg.place b.2.ref
+        ps = acc.reverse ++ actual.map Pending.arg ∧
+        ReadOnly (bindParams prog bindFuel params actual) m inner ∧ ParamCells prog params m.store inner ∧
+        ∀ q b, (q, b) ∈ params.zip inner → ∃ v ∈ s.vars,
+          (.place (.var v.name), q) ∈ args.zip params ∧
+          env.lookup v.name = some (varBinding b.2.ref.loc v) ∧ (q.conv = .read ∨ v.access.canChange = true))
+  | _, _, _, 0, _, _, _, _ => fun _ => True.intro
+  | [], [], _, _ + 1, _, _, _, _ =>
+    argsDone ⟨rfl, [], by simp, ReadOnly.pure _ _, ParamCells.nil _ _, by simp⟩
+  | [], _ :: _, _, _ + 1, len, _, _, _ | _ :: _, [], _, _ + 1, len, _, _, _ => by simp at len
+  | prm :: tail, a :: rest, acc, n + 1, len, typed, change, exclusive => by
     cases typed a prm (by simp) with
-    | @root v x name c u _ elem found access ty init =>
-      change c = .read at conv
-      subst c
-      obtain ⟨loc, arg, prepared⟩ := prepareArg_readList frame found access ty elem (init strict)
-        n name (evalOperand prog n env) (evalResult prog n env ·)
-        (fun a => match (generalizing := false) n with
-          | 0 => fail .outOfFuel
-          | k + 1 => evalResult prog k env a)
+    | @root v x name c u borrow elem found access ty init =>
+      have key : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
+      subst x
+      obtain ⟨loc, es, lookup, slot, complete⟩ := frame.lookupList found access ty (init strict)
+      have allowed : c = .read ∨ v.access.canChange = true := borrow.imp_right fun mutable =>
+        change _ (by simp [mutNames, mutable]) _ found
+      rw [List.zip_cons_cons, List.pairwise_cons] at exclusive
       refine argsOrder (P := fun p after => p = .arg (.place ⟨loc, []⟩) ∧ after = m)
-        (prepared.bindRuns ?_) ?_
+        ((prepareArg_listRoot lookup borrow prog n m name u _ _ _).bindRuns ?_) ?_
       · rw [intElemArg_var]
         exact RunsAs.pure ⟨rfl, rfl⟩
       rintro p after ⟨rfl, rfl⟩
-      refine (evalArgs_listReads strict frame tail rest (_ :: acc) n (by simpa using len)
-        (fun q mem => read q (.tail _ mem)) (fun b q mem => typed b q (by simp [mem]))).weaken ?_
-      rintro ps machine ⟨same, actual, rfl, length, each, locs, temps⟩
-      refine ⟨same, .place ⟨loc, []⟩ :: actual, by simp, by simp [length], ?_,
-        by simp [argLocs, locs], by simp [tempLocs, temps]⟩
-      intro q b mem
-      simp only [List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at mem
-      rcases mem with ⟨rfl, rfl⟩ | mem
-      · exact arg
-      · exact each _ _ mem
+      refine (evalArgs_listBorrows strict frame bindFuel tail rest (_ :: acc) n (by simpa using len)
+        (fun b q mem => typed b q (by simp [mem]))
+        (fun y mem => change y (by simp [mutNames, mem])) exclusive.2).weaken ?_
+      rintro ps machine ⟨same, inner, rfl, bound, cells, origins⟩
+      have mem := List.mem_of_find?_eq_some found
+      let first : Name × Binding := (name, ⟨⟨loc, []⟩, false, .list u, false⟩)
+      refine ⟨same, first :: inner, by simp [first], bindParams_listRoot borrow slot bound, ?_, ?_⟩
+      · have full : LocalValue (.list u) (.list es) := .list elem complete
+        refine cells.cons rfl ⟨loc, []⟩ (.list es) ?_ (by rwa [partAt_root]) (full.param prog)
+          (.inl rfl) (fun q b h overlap => ?_)
+        · rcases borrow with rfl | rfl <;> rfl
+        obtain ⟨w, hw, pair, right, second⟩ := origins q b h
+        exact frame.rootBorrow_reads mem hw lookup right allowed second
+          (fun eq => exclusive.1 _ pair (by simp [eq])) overlap.1
+      · intro q b h
+        simp only [List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at h
+        rcases h with ⟨rfl, rfl⟩ | h
+        · exact ⟨v, mem, .head _, lookup, allowed⟩
+        obtain ⟨w, hw, pair, right, second⟩ := origins q b h
+        exact ⟨w, hw, .tail _ pair, right, second⟩
+
+/-- Evaluating, loading and binding a checked call on list variables
+leaves the store unchanged and gives valid parameter cells. A mutable
+borrow has its own cell, even when other parameters share a list. -/
+theorem bindCheckedListBorrows {prog : Program} {s out : Check.State} {f : Name} {sig : Signature}
+    {args : List Expr} {asRef late arg : Bool} {target : Option Place} {t : Ty}
+    {L R : List Name} {P : List (Name × Ty)} {m : Machine} {env : Env} {building : Bool}
+    (mode : ScalarMode s) (strict : Strict s) (locals : LocalVars L R P s.vars)
+    (callee : callSig prog f = .ok sig)
+    (ok : (checkExprAs prog asRef (.call f args) late target arg).run s = .ok (t, out))
+    (frame : ScalarFrame prog m.store s.vars env building) (fuel bindFuel : Nat)
+    (direct : ∀ a ∈ args, ∃ x, a = .place (.var x) ∧ x ∉ R)
+    (params : ∀ p ∈ sig.params, (p.conv = .read ∨ p.conv = .mutable) ∧
+      ∃ u, p.ty = .list u ∧ (u = .int ∨ u = .bool)) :
+    Executes (do
+      let pending ← evalArgs prog fuel env sig.params args
+      let actual ← loadArgs prog fuel env pending
+      bindParams prog bindFuel sig.params actual) m
+      (fun inner store => store = m.store ∧ ParamCells prog sig.params store inner) := by
+  obtain ⟨len, typed, change, exclusive⟩ := checkedListCall mode locals callee ok direct params
+  refine RunsAs.executes ((evalArgs_listBorrows strict frame bindFuel sig.params args [] fuel
+    len typed change exclusive).bind ?_)
+  rintro ps after ⟨same, inner, rfl, bound, cells, -⟩
+  subst after
+  let actual := inner.map fun b => Arg.place b.2.ref
+  have loads : ∀ p ∈ actual.map Pending.arg, PendingLoads m.store p := by
+    intro p mem
+    obtain ⟨_, -, rfl⟩ := List.mem_map.mp mem
+    trivial
+  have loaded := loadArgs_loads loads prog fuel env
+  simp only [List.map_map, show pendingValue m.store ∘ Pending.arg = id from rfl, List.map_id] at loaded
+  exact loaded.bindRuns (bound.runs.weaken fun _ _ ⟨rfl, rfl⟩ => ⟨rfl, cells⟩)
 
 /-- A resolved call on read-only list variables in reachable flow has
 valid parameter cells after evaluating, loading and binding its arguments.
@@ -185,25 +265,7 @@ theorem bindCheckedListReads {prog : Program} {s out : Check.State} {f : Name} {
       let pending ← evalArgs prog fuel env sig.params args
       let actual ← loadArgs prog fuel env pending
       bindParams prog bindFuel sig.params actual) m (fun inner store => ParamCells prog sig.params store inner) := by
-  obtain ⟨len, typed, -⟩ := checkedListCall mode locals callee ok direct
-    (fun p mem => ⟨.inl (params p mem).1, (params p mem).2⟩)
-  have read := fun p mem => (params p mem).1
-  refine RunsAs.executes ((evalArgs_listReads strict frame sig.params args [] fuel len read typed).bind ?_)
-  rintro ps after ⟨same, actual, rfl, length, each, locs, temps⟩
-  subst after
-  have loads : ∀ p ∈ actual.map Pending.arg, PendingLoads m.store p := by
-    intro p mem
-    obtain ⟨_, -, rfl⟩ := List.mem_map.mp mem
-    trivial
-  have loaded := loadArgs_loads loads prog fuel env
-  simp only [List.map_map, show pendingValue m.store ∘ Pending.arg = id from rfl, List.map_id] at loaded
-  refine loaded.bindRuns ((bindParams_scalar bindFuel m ?_ length each ?_ ?_ ?_ ?_).runs.weaken ?_)
-  · intro p mem
-    simp [read p mem]
-  · simp [locs]
-  · simp [temps]
-  · simp [temps]
-  · simp [temps]
-  · exact fun _ _ h => h.1
+  exact (bindCheckedListBorrows mode strict locals callee ok frame fuel bindFuel direct
+    (fun p mem => ⟨.inl (params p mem).1, (params p mem).2⟩)).weaken fun _ _ h => h.2
 
 end MojoGrimoire.Soundness

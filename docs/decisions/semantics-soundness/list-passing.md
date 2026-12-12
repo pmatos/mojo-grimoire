@@ -60,13 +60,22 @@ entry for ordinary conventions, with structs restricted to reads.
 Cleanup skips borrowed lists and keeps their values complete
 (`CleanupBindings.borrowed`).
 
-For calls entirely on such list variables with read-only parameters,
-`evalArgs_listReads` applies `prepareArg_readList` at each position.
-`bindCheckedListReads` starts with a successful call check in reachable
-flow and a matching frame, then composes `evalArgs`, `loadArgs` and
-`bindParams` for the signature's parameters. It gives `ParamCells` at
-entry to the body, allowing the fuel for binding to differ from that
-for evaluation.
+For a call entirely on list variables, `bindCheckedListBorrows`
+starts with a successful call check in reachable flow and a matching
+frame. It composes `evalArgs`, `loadArgs` and `bindParams`, allowing
+the fuel for binding to differ from that for evaluation. At body entry,
+the store is unchanged and `ParamCells` holds for all parameters,
+including mutable ones. `bindCheckedListReads` is the read-only case.
+
+`evalArgs_listBorrows` replaces the read-only induction. It uses
+`ScalarFrame.lookupList` and `prepareArg_listRoot` to locate the
+argument, then `bindParams_listRoot` to bind its parameter after
+binding the rest. It keeps the caller variable for each binding so
+that `ScalarFrame.rootBorrow_reads` can justify each overlap when
+applying `ParamCells.cons`. For one variable repeated in the call,
+exclusivity supplies the two reads. For different variables sharing a
+root, `ScalarFrame.apart` gives both read-only permissions at once.
+Neither could have passed the check for a mutable argument.
 
 A list cell no longer implies ownership. The proofs of element writes,
 `append` and both forms of `pop` now take the receiver's permission
@@ -104,10 +113,21 @@ model and pinned compiler. Both reject an uninitialized list. Direct
 argument checks also cover the type phase and unreachable flow, which
 allow a blank variable.
 
+A further example applies the result to a mutable parameter and a
+read-only parameter together. In a source program, two read-only
+parameters that share a cell are forwarded under distinct names,
+with a mutable borrow of an empty list between them. The program
+prints `10 20` in the model and pinned compiler. Both reject a repeated
+root passed mutably alongside reads, including through a `ref` alias,
+and a mutable destination that is uninitialized or an empty list of the
+wrong type. The `ref` case tests the language's rejection rule. The
+binding theorem covers direct variables only.
+
 [The fragment of list locals](list-elements.md) is unchanged. Step 4
-still needs mixed arguments, mutable list and element bindings,
-temporary list arguments, and the effects of a call on the caller's
-lists. The shared argument induction can use `checkListArgument` for
-a list variable alongside scalars and structs. The mutable binding
-proof needs the permissions and exclusivity of `checkedListCall`.
-`callFun_mut` still takes signatures without lists.
+still needs calls mixing lists with other types, mutable elements,
+temporary list arguments and the effects of a call on the caller's
+lists. The shared induction can use `checkListArgument` and
+`prepareArg_listRoot` for direct list variables. The binding proof
+can use `ScalarFrame.rootBorrow_reads` for two such arguments even
+when other arguments intervene. `ArgAt` still excludes mutable lists
+and `callFun_mut` still takes signatures without lists.

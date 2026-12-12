@@ -147,4 +147,34 @@ private def source : String :=
 
 #guard outcome source == some (.finished ["30"])
 
+private def distinct : List Expr := [.place (.var "dst"), .place (.var "src")]
+
+/-- Passing a mutable list and a read-only list to different parameters
+preserves the caller's store until entry to the body. -/
+example {p : Program} {s out : MojoGrimoire.Check.State} {t : Ty} {env : Env} {m : Machine}
+    (mode : ScalarMode s) (strict : Strict s) (locals : LocalVars ["dst", "src"] [] [] s.vars)
+    (callee : callSig p "f" = .ok ⟨none, mixed, .noneType, none, false⟩)
+    (ok : (checkExprAs p false (.call "f" distinct)).run s = .ok (t, out))
+    (frame : ScalarFrame p m.store s.vars env) (n k : Nat) :
+    Executes (do
+      let pending ← evalArgs p n env mixed distinct
+      let actual ← loadArgs p n env pending
+      bindParams p k mixed actual) m
+      (fun inner store => store = m.store ∧ ParamCells p mixed store inner) :=
+  bindCheckedListBorrows mode strict locals callee ok frame n k (by simp [distinct]) (by simp [mixed])
+
+-- x and y have different names but share a cell in the nested call.
+private def relay (decl : String) (dst : String := "ys") : Option Outcome :=
+  outcome <| "def combine(a: List[Int], mut dst: List[Int], b: List[Int]):\n    dst.append(a[0] + b[0])\n\n" ++
+    "def forward(x: List[Int], y: List[Int], mut z: List[Int]):\n    combine(x, z, y)\n\n" ++
+    "def main():\n    var xs: List[Int] = [10]\n    " ++ decl ++ "\n    forward(xs, xs, " ++ dst ++
+    ")\n    print(xs[0], ys[0])\n"
+
+#guard relay "var ys = List[Int]()" == some (.finished ["10 20"])
+
+#guard relay "var ys = List[Int]()" "xs" == some (.rejected ⟨"main", .argumentExclusivity (.var "xs")⟩)
+#guard relay "ref ys = xs" == some (.rejected ⟨"main", .argumentExclusivity (.var "ys")⟩)
+#guard relay "var ys = List[Bool]()" == some (.rejected ⟨"main", .typeMismatch (.list .int) (.list .bool)⟩)
+#guard relay "var ys: List[Int]" == some (.rejected ⟨"main", .uninitializedUse (.var "ys")⟩)
+
 end MojoGrimoireTest.Soundness.ListBinding
