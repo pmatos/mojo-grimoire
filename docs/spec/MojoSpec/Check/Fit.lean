@@ -151,6 +151,10 @@ for an initializer, so a literal with no elements, or an element of
 another type, fits no initializer: `noMatchingInit`
 $`\mathsf{List}[u]`. The places that the elements are read from
 are checked again once every element is evaluated.
+
+For example, if `g()` returns nothing, `[g()]` has type `Array[None, 1]`.
+The element type `None` differs from `Int`, so `List[Int]([g()])`
+gives `noMatchingInit`.
 :::
 
 :::readable MojoGrimoire.Check.holdsStrOrRange MojoGrimoire.Check.holdsStrOrRangeList
