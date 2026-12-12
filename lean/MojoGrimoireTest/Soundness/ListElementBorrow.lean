@@ -1,6 +1,4 @@
-import MojoGrimoire.Check.Elaboration
-import MojoGrimoire.Parse.Infer
-import MojoGrimoire.Interp.Run
+import MojoGrimoireTest.Soundness.ListCallOutcome
 import MojoGrimoire.Soundness.ListElementBorrow
 
 /-! A mutable list element is passed in place, even for an integer. -/
@@ -78,21 +76,12 @@ private def sample (xs : String) : String :=
   "    bump(xs[next(i)], next(i))\n    var ys: List[Bool] = [True]\n    flip(ys[0])\n" ++
   "    print(i, xs[0], xs[1], xs[2], ys[0])\n"
 
-private def outcome (text : String) : Option Outcome := do
-  let p ← (MojoGrimoire.Parse.parse text).toOption
-  let source ← SourceProgram.ofCore? p
-  match checkSource source with
-  | .error r => return .rejected r
-  | .ok ir =>
-    let _ ← (checkElaborated ir).toOption
-    return runMain ir.core 1000
-
 -- The second argument changes i again, after the element was chosen.
-#guard outcome (sample "[10, 20, 30]") == some (.finished ["1", "2", "2 10 22 30 False"])
-#guard outcome (sample "[10]") == some (.failed .indexOutOfBounds ["1"])
+#guard listCallOutcome 1000 (sample "[10, 20, 30]") == some (.finished ["1", "2", "2 10 22 30 False"])
+#guard listCallOutcome 1000 (sample "[10]") == some (.failed .indexOutOfBounds ["1"])
 
 private def reject (body : String) : Option CheckError := do
-  let .rejected r ← outcome ("def bump(mut a: Int):\n    a += 1\n\n" ++ body) | none
+  let .rejected r ← listCallOutcome 1000 ("def bump(mut a: Int):\n    a += 1\n\n" ++ body) | none
   return r.error
 
 #guard reject "def main():\n    var xs: List[Int]\n    bump(xs[0])\n" matches some (.uninitializedUse ..)
