@@ -41,17 +41,18 @@ theorem ReceiverFrame.recursiveReplacement {name : Name} {s : Check.State} {v : 
     (ok : checkProgram prog = .ok ()) (found : findStruct prog name = some sd)
     (init : sd.init = some fd) (signature : fd.params = ⟨.out, "self", .struct name⟩ :: ps)
     (fragment : OpFunctions prog)
-    (ordinary : ∀ p ∈ ps, scalarParam p = true ∧ isTempName p.name = false)
-    (each : ∀ a ∈ args, InitializerExpr prog name a)
+    (ordinary : ∀ p ∈ ps, (scalarParam p = true ∨ structParam prog p = true) ∧ isTempName p.name = false)
+    (each : ∀ a ∈ args, initializerBorrow prog name ps a = false → InitializerExpr prog name ps a)
+    (forwards : initializerForward prog name ps args ps = true)
     (fields : ∀ a prm, (a, prm) ∈ args.zip ps → prm.conv = .mutable → ∀ q g, a ≠ .place (.field q g)) :
     CheckReads (checkExpr prog (.call name args)) s
       (fun _ => ReplacementValue prog name ps fresh v.uninit (.call name args)) := by
   cases (findStruct_some found).2
-  apply (checkedInitializerRecur found init signature fragment frame ordinary each fields).weaken
+  apply (checkedInitializerRecur found init signature fragment frame ordinary each forwards fields).weaken
   intro _ arguments store rest loc val input fuel calls state same n lt
   let env := receiverEnv sd.name loc rest
   have params : ∀ p ∈ ps, scalarParam p = true ∨ structParam prog p = true :=
-    fun p mem => .inl (ordinary p mem).1
+    fun p mem => (ordinary p mem).1
   have prepared : ∃ w paths vars, state.store[loc]? = some w ∧
       ReceiverPathReady prog (.struct sd.name) paths w ∧
       ScalarFrame prog state.store vars env true ∧ ArgsRun prog vars env {fd with params := ps} args := by

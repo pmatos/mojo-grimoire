@@ -21,7 +21,7 @@ An expression of the fragment is no construction, the function it calls runs no 
 :::
 
 :::readable MojoGrimoire.Soundness.opActuals_parts MojoGrimoire.Soundness.checkForwarded
-A forwarded argument is a place paired with a read-only struct parameter. Validation reads the place, determines the type at the end of its path and requires that type to match the parameter. The read is recorded at the place itself.
+A forwarded argument is a place rooted in a read-only struct binding and paired with a read-only struct parameter. Validation reads the place, determines the type at the end of its path and requires that type to match the parameter. The read is recorded at the place itself.
 :::
 
 :::readable MojoGrimoire.Soundness.scalarRecheckLiterals
@@ -33,7 +33,7 @@ For a fieldwise construction, the initializer takes one `var` parameter per fiel
 :::
 
 :::readable MojoGrimoire.Soundness.sigCallReads
-This rule applies to functions and to fieldwise and explicit initializers. Suppose the signature has no origin, the arguments meet the parameter requirements and no list element is passed to a mutable parameter. In a frame that includes a receiver under construction, use ordinary operands without forwarding struct places or passing fields to mutable parameters. After the signature is found, validation changes only the record of changes. Success finds one argument of its parameter's type for each parameter, a variable that may be changed for each `mut` parameter, no two of which reach the same variable, and gives the signature's result.
+This rule applies to functions and to fieldwise and explicit initializers. Suppose the signature has no origin, the arguments meet the parameter requirements and no list element is passed to a mutable parameter. An initializer may forward a borrowed struct or one of its struct fields. Its receiver under construction cannot serve as the read-only root. No field may be passed directly to a mutable parameter in this frame. After the signature is found, validation changes only the record of changes. Success finds one argument of its parameter's type for each parameter, a variable that may be changed for each `mut` parameter, no two of which reach the same variable, and gives the signature's result.
 :::
 
 ```pins
@@ -53,5 +53,5 @@ MojoGrimoire.Soundness.sigCallReads 14022148934983757663
 
 MojoGrimoire.Soundness.opActuals_parts 2468062644593330276
 
-MojoGrimoire.Soundness.checkForwarded 579174642741083968
+MojoGrimoire.Soundness.checkForwarded 2654814441431670488
 ```

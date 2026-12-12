@@ -10,31 +10,52 @@ parameter list and never unfolds the same initializer again.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- Only scalar parameters with ordinary names may accompany an effectful source. -/
-def initializerScalars (ps : List Param) : Bool :=
-  ps.all fun p => scalarParam p && !isTempName p.name
+/-- The receiver and the borrowed structs whose scalar fields can be read. -/
+def initializerPlaces (prog : Program) (name : Name) (ps : List Param) : List (Name × Ty) :=
+  ("self", .struct name) :: ((ps.filter (structParam prog)).map fun p => (p.name, p.ty))
+
+/-- The ordinary parameters of an effectful initializer have source names. -/
+def initializerParams (prog : Program) (ps : List Param) : Bool :=
+  ps.all fun p => (scalarParam p || structParam prog p) && !isTempName p.name
+
+/-- Only a borrowed parameter or one of its struct fields may be forwarded.
+The receiver itself can still contain uninitialized fields. -/
+def initializerBorrow (prog : Program) (name : Name) (ps : List Param) (a : Expr) : Bool :=
+  forwardPlace prog (initializerPlaces prog name ps) a && match a with
+    | .place p => placeRoot p != some "self"
+    | _ => false
+
+/-- Each forwarded argument must have a corresponding read-only struct parameter. -/
+def initializerForward (prog : Program) (name : Name) (ps : List Param) : List Expr → List Param → Bool
+  | [], _ => true
+  | a :: rest, params => (!initializerBorrow prog name ps a || params.head?.any (structParam prog)) &&
+      initializerForward prog name ps rest params.tail
 
 /-- No field is passed directly to a mutable parameter. -/
 def initializerActuals (args : List Expr) (ps : List Param) : Bool :=
   (args.zip ps).all fun (a, p) => p.conv != .mutable || !(a matches .place (.field ..))
 
 mutual
-/-- Scalar expressions may call ordinary functions and read fields of the receiver. -/
-def initializerExpr (prog : Program) (name : Name) : Expr → Bool
+/-- Scalar expressions may read fields of the receiver and borrowed parameters
+and pass borrows to ordinary functions. -/
+def initializerExpr (prog : Program) (name : Name) (ps : List Param) : Expr → Bool
   | .int _ | .bool _ => true
-  | .place (.var x) => x != "self"
-  | .place p => fieldRead prog [("self", .struct name)] p
-  | .unary _ a => initializerExpr prog name a
-  | .binary _ a b => initializerExpr prog name a && initializerExpr prog name b
-  | .call f args => f != "self" && structFree prog f &&
-      (findCallee prog f).any (fun fd => initializerActuals args fd.params) &&
-      initializerArgs prog name args
+  | .place (.var x) => ((initializerPlaces prog name ps).lookup x).isNone
+  | .place p => fieldRead prog (initializerPlaces prog name ps) p
+  | .unary _ a => initializerExpr prog name ps a
+  | .binary _ a b => initializerExpr prog name ps a && initializerExpr prog name ps b
+  | .call f args => ((initializerPlaces prog name ps).lookup f).isNone && structFree prog f &&
+      (findCallee prog f).any (fun fd => initializerActuals args fd.params &&
+        initializerForward prog name ps args fd.params) &&
+      initializerArgs prog name ps args
   | _ => false
 
-/-- The arguments of a nested call or recursive construction. -/
-def initializerArgs (prog : Program) (name : Name) : List Expr → Bool
+/-- The arguments of a nested call or recursive construction are scalar
+expressions or borrowed struct places. -/
+def initializerArgs (prog : Program) (name : Name) (ps : List Param) : List Expr → Bool
   | [] => true
-  | a :: rest => initializerExpr prog name a && initializerArgs prog name rest
+  | a :: rest => (initializerExpr prog name ps a || initializerBorrow prog name ps a) &&
+      initializerArgs prog name ps rest
 end
 
 /-- A literal or a scalar parameter of the destination type. -/
@@ -54,7 +75,7 @@ when the receiver is known empty. Only fieldwise construction from atoms
 is allowed here, even when other calls can use explicit initializers. -/
 def initializerSource (prog : Program) (name : Name) (ps : List Param) (fresh : Bool) (t : Ty) (e : Expr) : Bool :=
   initializerAtom ps t e ||
-    ((t == .int || t == .bool) && initializerScalars ps && initializerExpr prog name e) ||
+    ((t == .int || t == .bool) && initializerParams prog ps && initializerExpr prog name ps e) ||
     match e with
     | .place p => (t == .int || t == .bool) && initializerField prog name p == some t
     | .call f args => fresh && t == .struct f && (findStruct prog f).any fun sd =>
@@ -72,7 +93,8 @@ def initializerBlock (prog : Program) (name : Name) (ps : List Param) : Bool →
     (x == "self" || ps.any (fun p => p.conv == .read && p.name == x && p.ty == .struct name)) &&
       initializerBlock prog name ps fresh rest
   | fresh, .ret (some (.call f args)) :: rest =>
-    f == name && initializerScalars ps && initializerArgs prog name args && initializerActuals args ps &&
+    f == name && initializerParams prog ps && initializerArgs prog name ps args &&
+      initializerForward prog name ps args ps && initializerActuals args ps &&
       initializerBlock prog name ps fresh rest
   | fresh, .assign (.var x) e :: rest =>
     ps.any (fun p => p.name == x && p.conv == .mutable && scalarParam p &&

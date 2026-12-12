@@ -13,9 +13,9 @@ open MojoGrimoire.Core MojoGrimoire.Check
 variable {prog : Program} {name : Name} {ps : List Param} {fresh : Bool}
   {e : Expr} {t : Ty} {p : Place} {args : List Expr}
 
-theorem initializerScalars_parts (h : initializerScalars ps = true) :
-    ∀ p ∈ ps, scalarParam p = true ∧ isTempName p.name = false := by
-  simpa [initializerScalars] using h
+theorem initializerParams_parts (h : initializerParams prog ps = true) :
+    ∀ p ∈ ps, (scalarParam p = true ∨ structParam prog p = true) ∧ isTempName p.name = false := by
+  simpa [initializerParams] using h
 
 theorem initializerActuals_fields (h : initializerActuals args ps = true) :
     ∀ a prm, (a, prm) ∈ args.zip ps → prm.conv = .mutable → ∀ q g, a ≠ .place (.field q g) := by
@@ -24,7 +24,8 @@ theorem initializerActuals_fields (h : initializerActuals args ps = true) :
   simp [eq, conv] at arg
 
 mutual
-theorem initializerExpr_parts : ∀ {a : Expr}, initializerExpr prog name a = true → InitializerExpr prog name a
+theorem initializerExpr_parts : ∀ {a : Expr}, initializerExpr prog name ps a = true →
+    InitializerExpr prog name ps a
   | .int k, _ => .int k
   | .bool b, _ => .bool b
   | .place (.var x), h => .var (by simpa [initializerExpr] using h)
@@ -34,21 +35,22 @@ theorem initializerExpr_parts : ∀ {a : Expr}, initializerExpr prog name a = tr
     simp only [initializerExpr, Bool.and_eq_true] at h
     exact .binary (initializerExpr_parts h.1) (initializerExpr_parts h.2)
   | .call f args, h => by
-    simp only [initializerExpr, Bool.and_eq_true, bne_iff_ne, Option.any_eq_true] at h
-    obtain ⟨⟨⟨other, free⟩, fd, found, fields⟩, each⟩ := h
-    exact .call other free found (initializerActuals_fields fields) (initializerArgs_parts each)
+    simp only [initializerExpr, Bool.and_eq_true, Option.isNone_iff_eq_none, Option.any_eq_true] at h
+    obtain ⟨⟨⟨other, free⟩, fd, found, fields, forwards⟩, each⟩ := h
+    exact .call other free found (initializerActuals_fields fields) (initializerArgs_parts each) forwards
   | .place (.index ..), h | .place (.transferred _), h | .copy _, h | .transfer _, h | .method .., h
   | .str _, h | .list .., h | .listInit .., h | .withDrops .., h | .temp .., h => by cases h
 
-theorem initializerArgs_parts : ∀ {es : List Expr}, initializerArgs prog name es = true →
-    ∀ a ∈ es, InitializerExpr prog name a
+theorem initializerArgs_parts : ∀ {es : List Expr}, initializerArgs prog name ps es = true →
+    ∀ a ∈ es, initializerBorrow prog name ps a = false → InitializerExpr prog name ps a
   | [], _ => by simp
   | a :: rest, h => by
     simp only [initializerArgs, Bool.and_eq_true] at h
     intro b mem
     rcases List.mem_cons.mp mem with eq | other
     · rw [eq]
-      exact initializerExpr_parts h.1
+      intro scalar
+      exact initializerExpr_parts (by simpa only [scalar, Bool.or_false] using h.1)
     · exact initializerArgs_parts h.2 b other
 end
 
@@ -79,7 +81,7 @@ theorem initializerSource_parts (fragment : OpFunctions prog) (h : initializerSo
   simp only [initializerSource, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at h
   rcases h with (atom | ⟨⟨scalar, ordinary⟩, expr⟩) | other
   · exact .atom (initializerAtom_parts atom)
-  · exact .effect fragment (initializerScalars_parts ordinary) (initializerExpr_parts expr) scalar
+  · exact .effect fragment (initializerParams_parts ordinary) (initializerExpr_parts expr) scalar
   split at other
   · simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at other
     exact .read (initializerField_parts other.2) other.1
@@ -102,8 +104,8 @@ theorem initializerBlock_writes (fragment : OpFunctions prog) {fresh : Bool} {bo
     exact mem
   · rename_i ih
     simp only [Bool.and_eq_true, beq_iff_eq] at h
-    obtain ⟨⟨⟨⟨rfl, ordinary⟩, each⟩, fields⟩, rest⟩ := h
-    exact .recur fragment (initializerScalars_parts ordinary) (initializerArgs_parts each)
+    obtain ⟨⟨⟨⟨⟨rfl, ordinary⟩, each⟩, forwards⟩, fields⟩, rest⟩ := h
+    exact .recur fragment (initializerParams_parts ordinary) (initializerArgs_parts each) forwards
       (initializerActuals_fields fields) (ih rest)
   · rename_i ih
     simp only [Bool.and_eq_true, List.any_eq_true, beq_iff_eq] at h
