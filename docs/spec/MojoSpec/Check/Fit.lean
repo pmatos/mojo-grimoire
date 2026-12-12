@@ -155,6 +155,10 @@ places in nested literals, which are read before any direct transfer
 among the elements. In `[[a[0]], a^]`, the first element reads `a[0]`
 before the second moves `a`. In `[[a[0]], take(a^)]`, the call has
 already taken `a` by then.
+
+For example, if `g()` returns nothing, `[g()]` has type `Array[None, 1]`.
+The element type `None` differs from `Int`, so `List[Int]([g()])`
+gives `noMatchingInit`.
 :::
 
 :::readable MojoGrimoire.Check.holdsStrOrRange MojoGrimoire.Check.holdsStrOrRangeList
