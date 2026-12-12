@@ -132,13 +132,16 @@ their order from the first, with none resolved yet (`resolvedFrom`): the
 two give the same result at every use.
 :::
 
-:::readable MojoGrimoire.Check.methodResolution MojoGrimoire.Check.funResolution MojoGrimoire.Check.calleeResolution MojoGrimoire.Check.subscriptCallee MojoGrimoire.Check.resolvedEarly MojoGrimoire.Check.resolveCallee MojoGrimoire.Check.lateResolution
+:::readable MojoGrimoire.Check.methodResolution MojoGrimoire.Check.funResolution MojoGrimoire.Check.calleeResolution MojoGrimoire.Check.subscriptCallee MojoGrimoire.Check.resolvedEarly MojoGrimoire.Check.resolveCallee MojoGrimoire.Check.lateResolution (pin := MojoGrimoire.Check.inferredOperatorArity) (pin := MojoGrimoire.Check.malformedRepeat)
 *Rule: a signature resolved where a body first uses it.* A body that
 calls a free function, or looks a method up, by name, by an operator or
 by a subscript, resolves the callee's signature there: its error is the
 call's, before the rest of the body. A call by name, of a function or of
 a method that no operator, subscript or value called through its
-`__call__` looks up, resolves it before its arguments are typed. A
+`__call__` looks up, resolves it before its arguments are typed. This
+includes `T.__truediv__(t, zz)`, where the operand count of the
+declaration is checked before `zz`. Only the operators that inference
+calls (`inferredOperatorArity`) have the later resolution below. A
 subscript, and a call by name of a getter or a setter, resolve it once
 the receiver is typed, as `xs[zz][0]` reports `zz`. An operator, a value
 called through its `__call__`, and a call by name of their methods, type
@@ -148,8 +151,10 @@ structs that a list or an array in it reaches, and its conventions, and
 then the names of its origin, where a `read` $`\mathsf{Int}` or
 $`\mathsf{Bool}` is rejected. Then a by-value `var` origin is
 checked, and the other conventions are left to its body. A method's lookup resolves its struct's
-declaration first, and then the method's signature alone, as at its
-declaration: no other method of the struct. A
+declaration first, then the method's signature as at its declaration.
+A second declaration with a wrong operator count or an invalid in-place
+result (`malformedRepeat`) resolves next. No method of another name
+resolves at this lookup. A
 struct that the declarations resolved in their order is not resolved
 again. A struct's initializer is resolved with its struct, and a
 variable that hides the callee's name resolves nothing.
@@ -188,17 +193,17 @@ MojoGrimoire.Check.originNames 1977160257358076909
 
 MojoGrimoire.Check.methodSignature 16566077369771298486
 
-MojoGrimoire.Check.operatorArity 5601710039923366594
+MojoGrimoire.Check.operatorArity 11012524014875023961
 
-MojoGrimoire.Check.operatorMisfit 11633714259834690144
+MojoGrimoire.Check.operatorMisfit 15368741229361155465
 
-MojoGrimoire.Check.methodResolution 15006014099290694427
+MojoGrimoire.Check.methodResolution 16943211174090315662
 
 MojoGrimoire.Check.funResolution 2359453834447174366
 
 MojoGrimoire.Check.calleeResolution 15372601824747564260
 
-MojoGrimoire.Check.resolvedEarly 5342784912733464041
+MojoGrimoire.Check.resolvedEarly 13767017208865608358
 
 MojoGrimoire.Check.resolveCallee 9522956877267364383
 
@@ -212,7 +217,11 @@ MojoGrimoire.Check.resolvedInOrder 8074244562689089237
 
 MojoGrimoire.Check.subscriptCallee 15008275132665462168
 
-MojoGrimoire.Check.methodResolution_inOrder 4580148192768909567
+MojoGrimoire.Check.methodResolution_inOrder 1672880511901877690
 
 MojoGrimoire.Check.funResolution_inOrder 14392197178313432859
+
+MojoGrimoire.Check.inferredOperatorArity 5601710039923366594
+
+MojoGrimoire.Check.malformedRepeat 13339866989587857647
 ```

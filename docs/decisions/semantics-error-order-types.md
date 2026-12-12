@@ -71,8 +71,8 @@ reports it at the declaration, in step 2 for a free function and in step
   resolved there: of `def f(a: Int, s: S) -> ref [a] Int` with a
   duplicate field in `S`, the origin comes first;
 - for `u.m(...)`, `S.m(u, ...)`, a subscript `u[i]` or `u[i] = v`, the
-  struct's declaration (`resolveStruct`), and then the method's signature
-  alone (`methodResolution`), before the arguments are typed; Mojo also
+  struct's declaration (`resolveStruct`), then the method's signature
+  (`methodResolution`), before the arguments are typed. Mojo also
   checks there the conformances of the structs the signature names,
   which the model does not yet do (#951). A
   subscript's receiver is typed first: `xs[zz][0]` with a bad getter is
@@ -80,7 +80,7 @@ reports it at the declaration, in step 2 for a free function and in step
   `__setitem__`, and a subscript, read or
   assigned, of a struct with a setter and no getter resolves the setter
   before its missing getter (`missingGetter`). Looking one
-  method up resolves no other method of the struct, so `1 + u` with a
+  method up resolves no method of another name, so `1 + u` with a
   good `__radd__` leaves a bad `__neg__` to step 3;
 - for `a op b`, `-u`, `not u`, `p += e` and a mixed `and` or `or`, the
   method that inference calls, once the operands are typed, as the
@@ -120,15 +120,28 @@ method (`operatorMisfit`). So `def other(a: Nope)` with no `self` is
 `read` `Int` comes before a missing `self` and before a wrong number of
 operands, and `def __radd__() -> Int` used as `1 + u` is `invalidSelf`.
 
-For an in-place method an `out` parameter gives the result and does
-not count as an operand. The pin checks for two operands (two or three
-for `__ipow__`) before it rejects a result (#200). With that count,
-a value other than `None` or any reference gives `invalidReturn`, even
-on an unused method. This holds for `__iadd__`, `__isub__`, `__imul__`,
-`__itruediv__`, `__ifloordiv__`, `__imod__`, `__ipow__`, `__imatmul__`,
-`__ilshift__`, `__irshift__`, `__iand__`, `__ior__` and `__ixor__`.
-The model reports a wrong operand count only for the first three of
-these (#215). Free functions of these names are a separate gap (#1123).
+The pin counts all parameters except `out` as operands (#215).
+`__pos__`, `__neg__`, `__bool__`, `__invert__`, `__await__` and
+`__mlir_i1__` take one. The comparisons, `__is__`, `__isnot__`,
+`__contains__` and the arithmetic, matrix, shift and bitwise methods
+(including reflected and in-place forms) take two. Only `__pow__`
+and `__ipow__` allow a third. The check applies even to unused methods.
+A call by name such as `T.__truediv__(t, zz)` reports the wrong count
+before `zz`. Only operators that inference calls share the late
+resolution of their syntax (#859).
+
+A second declaration with a wrong operand count or in-place result
+resolves before redefinition, at first lookup of that name or after
+the first declaration's body when unused. Its types, origin and `self`
+still come first (`order/operator_repeat_*`, #215).
+
+After the count fits, an in-place method returning a value other than
+`None` or any reference gives `invalidReturn` (#200). This holds for
+`__iadd__`, `__isub__`, `__imul__`, `__itruediv__`, `__ifloordiv__`,
+`__imod__`, `__ipow__`, `__imatmul__`, `__ilshift__`, `__irshift__`,
+`__iand__`, `__ior__` and `__ixor__`. The result of `__mlir_i1__`,
+`__new__` signatures and free functions of operator names are separate
+gaps (#1172, #1173, #1123, #1174).
 
 A `deinit` `self` is accepted as a `var` one, at a use as at the
 declaration (#361), so `a or T(zz)` with `def __bool__(deinit self)` is

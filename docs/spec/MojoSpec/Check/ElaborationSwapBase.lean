@@ -31,7 +31,13 @@ The error for an operand that is no place, the element type of a literal, whethe
 :::
 
 :::readable MojoGrimoire.Check.SwapPreservation.originNames_eq MojoGrimoire.Check.SwapPreservation.methodSignature_eq MojoGrimoire.Check.SwapPreservation.resolvedFrom_eq MojoGrimoire.Check.SwapPreservation.resolvedInOrder_eq MojoGrimoire.Check.SwapPreservation.methodResolution_eq MojoGrimoire.Check.SwapPreservation.funResolution_eq MojoGrimoire.Check.SwapPreservation.calleeResolution_eq MojoGrimoire.Check.SwapPreservation.structMisfit_eq MojoGrimoire.Check.SwapPreservation.resolveCallee_eq MojoGrimoire.Check.SwapPreservation.lateResolution_eq
-The names of a declared origin, a method's signature, the structs that the declarations resolve in their order, and the resolution of a free function's or a method's signature where a body first uses it, are the same under the declarations of the explicit form, which keep every signature and every struct. So are the misfit of a struct's method that a body looks up, and the error of a callee that a call resolves before or after its arguments are typed.
+Making releases explicit preserves every signature and every struct.
+It preserves the names of a declared origin, the resolution of structs
+in declaration order, and the resolution of a free function or a method
+at first use. This includes a repeated operator with a wrong operand
+count or invalid in-place result. A method lookup reports the same
+misfit, and a call reports the same error whether it resolves its callee
+before or after typing its arguments.
 :::
 
 :::readable MojoGrimoire.Check.SwapPreservation.ownedByValue_eq
