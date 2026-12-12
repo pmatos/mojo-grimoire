@@ -230,6 +230,10 @@
       "class": "invalidReturn"
     },
     {
+      "pattern": "^cannot emit an empty list without a contextual type$",
+      "class": "invalidType"
+    },
+    {
       "pattern": "cannot be transferred|transfer[^']*(borrow|immutable|read)",
       "class": "transferFromBorrowed"
     },

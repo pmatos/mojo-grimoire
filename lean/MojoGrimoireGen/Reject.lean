@@ -10,7 +10,7 @@ statements at the end of `main`, which may use the program's structs and
 functions, or a declaration of its own when the program has none that
 fits. Every class of the file is reached:
 
-- `duplicate`, `typeMismatch`, `unknownVariable`, `unknownAttribute`,
+- `duplicate`, `typeMismatch`, `invalidType`, `unknownVariable`, `unknownAttribute`,
   `notAList`, `noMatchingMethod`, `violatedConstraint`, `implicitCopy`,
   `uninitializedUse`, `invalidatedReference`, `transferFromElement`,
   `negativeIndex` and `constantIndexOutOfBounds` by statements at the end
@@ -123,6 +123,7 @@ program. -/
 def inMain : List (String × (Program → Program)) := [
   ("duplicate", fun p => atEnd p [.decl "m0" .int (some (.int 0)), .decl "m0" .int (some (.int 0))]),
   ("typeMismatch", fun p => atEnd p [.decl "m0" .int (some (.bool true))]),
+  ("invalidType", fun p => atEnd p [.decl "m0" .unknown (some (.list .unknown []))]),
   ("unknownVariable", fun p => atEnd p [.print [.place (.var "m0")]]),
   ("unknownAttribute", fun p =>
     atEnd p [.decl "m0" .int (some (.int 0)), .print [.place (.field (.var "m0") "m1")]]),
