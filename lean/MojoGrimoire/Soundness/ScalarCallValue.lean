@@ -124,17 +124,6 @@ theorem mutBindings_sub (env : Env) (args : List Expr) (params : List Param) :
     ∀ b ∈ mutBindings env args params, b ∈ env :=
   fun _ mem => (List.mem_filter.mp mem).1
 
-/-- A cell of `base` that holds a scalar in a store that overwrites `base`
-held a scalar of the same type in `base`. -/
-theorem Overwrites.back {env : Env} {base new : Array Value} (h : Overwrites env base new) {i : Nat}
-    (lt : i < base.size) {t : Ty} {w : Value} (slot : new[i]? = some w) (typed : ScalarValue t w) :
-    ∃ w0, base[i]? = some w0 ∧ ScalarValue t w0 := by
-  rcases h.cells i lt with same | ⟨-, u, w0, w', old, now, h0, h'⟩
-  · exact ⟨w, same ▸ slot, typed⟩
-  · rw [slot] at now
-    cases now
-    exact ⟨w0, old, ScalarValue.unique h' typed ▸ h0⟩
-
 /-- Calling a function on its evaluated and read arguments, when every
 function is safe to call with less fuel, changes, of the cells of the
 store `base` the caller had before its arguments, only those it passes
@@ -186,7 +175,7 @@ theorem callFun_mut {prog : Program} {fd : FunDecl} {env passed : Env} {as : Lis
           · exact .inr (.inr ⟨s0, fs, kept.symm.trans held⟩)
           · rw [held] at now
             exact (hv.ne_struct (Option.some.inj now).symm).elim
-        · exact absurd ty (noList q (List.of_mem_zip hq).1 _)) cells.plain, fun l hl => by
+        · exact absurd ty (noList q (List.of_mem_zip hq).1 _)) cells.plain (by simp), fun l hl => by
         obtain ⟨b, hb, at_, owned⟩ := temps l hl
         obtain ⟨w, slot, whole⟩ := borrowed b hb (cells.plain b hb) owned
         rw [at_, partAt_root] at slot
@@ -195,16 +184,6 @@ theorem callFun_mut {prog : Program} {fd : FunDecl} {env passed : Env} {as : Lis
         exact ⟨w, b.2.ty, slot, whole.whole (by rw [eq]; exact noList q (List.of_mem_zip hq).1)⟩⟩
   · rintro n r t - ⟨typed, e3, temps⟩
     exact (finish r t typed e3 temps).weaken fun _ store h => ⟨typed, h⟩
-
-/-- A store that overwrites `base` keeps doing so once cells past `base`
-change, as long as it keeps its size. -/
-theorem Overwrites.past {env : Env} {base old new : Array Value} (h : Overwrites env base old)
-    (size : new.size = old.size) (cells : List Nat) (high : ∀ l ∈ cells, base.size ≤ l)
-    (kept : ∀ i, i ∉ cells → new[i]? = old[i]?) : Overwrites env base new := by
-  refine ⟨size ▸ h.size, fun i lt => ?_⟩
-  have out : i ∉ cells := fun mem => absurd (high i mem) (Nat.not_le.mpr lt)
-  rw [kept i out]
-  exact h.cells i lt
 
 /-- A call to a function with scalar parameters, or `read` struct ones,
 of arguments of their types, when every function is safe to call with less fuel, first

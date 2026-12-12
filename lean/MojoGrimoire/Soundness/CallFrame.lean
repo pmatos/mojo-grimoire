@@ -6,11 +6,10 @@ import MojoGrimoire.Soundness.ListValue
 /-!
 What running code does to the cells it does not own. A function body
 starts with its parameters, each bound to a part of a cell, so it may
-change only those cells and the ones it allocates, and no cell that holds
-a struct: its caller's cells keep their contents across the call, but
-those of the variables passed to its `mut` parameters, which hold scalars
-of the same types. The frame of a body lets two parameters overlap only
-when both are `read` parameters, which the body never changes. A
+change only those cells and the ones it allocates. The current call
+grammar permits no writes to paths in struct cells. The frame of a body
+lets two parameters overlap only when both are `read` parameters,
+which the body never changes. A
 statement changes only the cells of its own variables and the ones it
 allocates. A body can rely on ordinary functions and eligible initializers
 being safe to call with less fuel. An explicit initializer additionally
@@ -68,18 +67,19 @@ theorem Borrowed.suffix {prog : Program} {new env : Env} {store : Array Value}
     (h : Borrowed prog (new ++ env) store) : Borrowed prog env store :=
   fun b mem => h b (List.mem_append_right new mem)
 
-/-- Code confined to variables that it does not own only in cells it was
-given scalars in, at their roots, or that hold structs, and past those of
-`base` otherwise, run from a store that overwrites `base`, leaves a store
-that overwrites `base`: each such cell held a scalar of its variable's
-type and holds another, or holds the struct it held. -/
-theorem Confined.overwrites_bound {prog : Program} {env result outer : Env} {old new base : Array Value}
-    (h : Confined env result old new) (borrowed : Borrowed prog env new) (grown : Overwrites outer base old)
+/-- At return, a borrowed scalar still has its type. A borrowed struct
+can share its cell with other arguments. Its whole parts keep their
+types, and a change to that cell requires a permitted path in one of
+the caller's cells. -/
+theorem ConfinedTo.overwrites_bound {fields : List Ref} {prog : Program} {env result outer : Env} {old new base : Array Value}
+    (h : ConfinedTo fields env result old new) (borrowed : Borrowed prog env new)
+    (grown : OverwritesAt fields outer base old)
     (bound : ∀ b ∈ env, base.size ≤ b.2.ref.loc ∨ (b.2.owned = false ∧ b.2.ref.path = [] ∧
       (∃ c ∈ outer, c.2.ref.loc = b.2.ref.loc) ∧ ∃ w, base[b.2.ref.loc]? = some w ∧ ScalarValue b.2.ty w) ∨
       StructRoot base b.2.ref)
-    (plain : ∀ b ∈ env, b.2.alias = false) :
-    Overwrites outer base new := by
+    (plain : ∀ b ∈ env, b.2.alias = false)
+    (authorized : ∀ r ∈ fields, ∃ c ∈ outer, c.2.ref.loc = r.loc) :
+    OverwritesAt fields outer base new := by
   refine ⟨Nat.le_trans grown.size h.size, fun i lt => ?_⟩
   by_cases named : ∃ b ∈ env, b.2.ref.loc = i
   · obtain ⟨b, mem, rfl⟩ := named
@@ -87,14 +87,17 @@ theorem Confined.overwrites_bound {prog : Program} {env result outer : Env} {old
     · omega
     · obtain ⟨w', now, typed'⟩ := borrowed b mem (plain b mem) free
       have now' : new[b.2.ref.loc]? = some w' := by simpa [partAt, root, Value.get] using now
-      exact .inr ⟨outerNamed, b.2.ty, w, w', slot, now', typed, typed'.toScalar typed.isScalar⟩
-    · have kept := grown.keepsStruct lt slot
-      exact .inl ((h.structs _ (Nat.lt_of_lt_of_le lt grown.size) s fs (kept.trans slot)).trans kept)
+      exact .inr ⟨outerNamed, .inl ⟨b.2.ty, w, w', slot, now', typed, typed'.toScalar typed.isScalar⟩⟩
+    · have prior := grown.structChange slot
+      obtain ⟨_, _, _, _, mid⟩ := prior.roots
+      have updated := prior.trans (h.structs mid)
+      by_cases named : ∃ c ∈ outer, c.2.ref.loc = b.2.ref.loc
+      · exact .inr ⟨named, .inr updated⟩
+      · exact .inl (updated.unchanged fun r hr eq => named (eq ▸ authorized r hr))
   · have keep : new[i]? = old[i]? := h.outside i (Nat.lt_of_lt_of_le lt grown.size)
       fun b mem eq => named ⟨b, mem, eq⟩
-    rcases grown.cells i lt with same | ⟨outerNamed, t, w, w', o, n, hw, hw'⟩
-    · exact .inl (keep.trans same)
-    · exact .inr ⟨outerNamed, t, w, w', o, keep.trans n, hw, hw'⟩
+    rw [keep]
+    exact grown.changes i lt
 
 /-- The cells of two of the variables `env` that bind the parameters
 `params`, of different names, overlap only when both parameters are `read`

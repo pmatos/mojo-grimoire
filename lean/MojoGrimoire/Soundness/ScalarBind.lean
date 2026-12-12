@@ -234,7 +234,7 @@ theorem bindParams_scalar {prog : Program} {outer : Env} (fuel : Nat) :
         · exact prepend _ (.inr (.inl ⟨by simp [argLocs, conv], by simp [notOwned], rfl, w, slot, hw⟩))
         · exact fun l mem => boundLater l (by simpa [tempLocs] using mem) _
       · have below : r.loc < m.store.size := partAt_lt part
-        have kept := grown.keepsStruct below root
+        have kept := grown.outside below (by simp)
         have held : partAt state.store r = some w := by simpa only [partAt, kept] using part
         apply ((readStructPart held (hS ▸ whole)).bind
           (f := fun _ => pure ()) (ReadOnly.pure () state)).bindExec
