@@ -23,7 +23,7 @@ Printing scalar arguments interleaved with string literals keeps the variables i
 ```pins
 MojoGrimoire.Soundness.PartLoads.overwrite 11609352844543958243
 
-MojoGrimoire.Soundness.partsScalar 5922643309153058039
+MojoGrimoire.Soundness.partsScalar 1507724881270660327
 
-MojoGrimoire.Soundness.execScalarPrint 12790321749042102726
+MojoGrimoire.Soundness.execScalarPrint 5709513143620479370
 ```

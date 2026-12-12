@@ -6,7 +6,6 @@ import MojoGrimoire.Soundness.InitializerConstruct
 import MojoGrimoire.Soundness.InitializerConstructCheck
 import MojoGrimoire.Soundness.InitializerParamCheck
 import MojoGrimoire.Soundness.InitializerEffectCheck
-import MojoGrimoire.Soundness.InitializerRestrict
 
 /-!
 Straight-line construction with calls and mutable scalar assignments. The first
@@ -28,7 +27,7 @@ inductive InitializerSource (prog : Program) (name : Name) (ps : List Param) : B
       InitializerSource prog name ps fresh (.place p) t
   | effect {fresh e t} (fragment : OpFunctions prog)
       (ordinary : ∀ p ∈ ps, scalarParam p = true ∧ isTempName p.name = false)
-      (expr : ReceiverFree prog e) (scalar : t = .int ∨ t = .bool) :
+      (expr : InitializerExpr prog name e) (scalar : t = .int ∨ t = .bool) :
       InitializerSource prog name ps fresh e t
   | construct {f args sd} (found : findStruct prog f = some sd)
       (noInit : sd.init = none) (fieldwise : sd.fieldwiseInit = true)
@@ -58,7 +57,7 @@ theorem InitializerSource.mode (source : InitializerSource prog name ps fresh e 
       listUnknown e = false ∧ wrongIntLiteral e = none := by
   cases source with
   | effect _ _ expr _ =>
-    have plain := Untouched.scalarExpr_plain _ expr.scalar
+    have plain := Untouched.opExpr_plain _ _ _ expr.operand
     exact ⟨ScalarCheck.scalarExprModes (opArg_of_expr expr.operand) false false _ false,
       Untouched.plainExpr_listUnknown plain, Untouched.plainExpr_wrongIntLiteral plain⟩
   | construct =>
@@ -75,7 +74,7 @@ type. Evaluating it may overwrite ordinary scalar parameter cells,
 but leaves the receiver in place. -/
 theorem InitializerSource.checked (source : InitializerSource prog name ps fresh e t)
     (ok : checkProgram prog = .ok ()) (frame : ReceiverFrame name ps s receiver)
-    (cells : ParamCells prog ps m.store rest)
+    (cells : ParamCells prog ps m.store rest) (away : ∀ b ∈ rest, b.2.ref.loc ≠ loc)
     (slot : m.store[loc]? = some val) (ready : ReceiverPathReady prog (.struct name) receiver.uninit val)
     (empty : fresh = true → val.empty = true) {fuel : Nat} (calls : OpFunctions prog → SafeCalls prog fuel) :
     CheckReads (checkExpr prog e) s (fun actual => actual = t →
@@ -99,22 +98,19 @@ theorem InitializerSource.checked (source : InitializerSource prog name ps fresh
       rw [Check.checkExpr_asValue, ScalarCheck.scalarCheckVariableCopy]
       exact read.weaken fun _ _ _ => ⟨.inr scalar, fun n _ => (run n).exec⟩
   | read path scalar =>
-    exact (frame.read path scalar).weaken fun _ filled _ =>
+    exact (frame.read path scalar false).weaken fun _ ⟨_, filled⟩ _ =>
       ⟨.inr scalar, fun n _ => (readReceiverField ok path scalar slot ready filled rest n).exec⟩
   | effect fragment ordinary expr scalar =>
     apply (expr.checked fragment frame ordinary false).weaken
     rintro _ typed rfl
     refine ⟨.inr scalar, fun n lt => ?_⟩
-    rw [expr.erase]
-    let fn : FunDecl := ⟨"__init__", ps, .noneType, [], none⟩
-    have locals := ParamCells.frame (fd := fn) .flow cells (fun p mem => .inl (ordinary p mem).1)
-      (List.nodup_cons.mp frame.unique).2 (noDeinit_of fragment.1)
-    unfold funStart at locals
-    simp only [bodyStates_initializer (fd := fn) rfl, fn] at locals
+    have locals := frame.operands ok (noDeinit_of fragment.1)
+      (fun p mem => .inl (ordinary p mem).1) cells away slot ready
     have value : ValueTy _ := scalar.imp_right Or.inl
-    have run := evalScalarTyped (expr.restrict frame (typed.strict frame.strict)) value n m
+    have run := evalScalarTyped (typed.strict frame.strict) value n m
       ((calls fragment).mono (Nat.le_of_lt lt)) locals
-    exact run.value.weaken fun _ _ ⟨w, grown⟩ => ⟨.scalar (w.scalar scalar), grown⟩
+    exact run.value.weaken fun _ _ ⟨w, grown⟩ =>
+      ⟨.scalar (w.scalar scalar), grown.withoutReceiver slot ready⟩
   | @construct f args sd found noInit fieldwise len each =>
     have simple : ∀ a ∈ args, (∃ i, a = .int i) ∨ (∃ b, a = .bool b) ∨ ∃ x, a = .place (.var x) := by
       intro a mem
@@ -164,7 +160,7 @@ theorem InitializerWrites.run (writes : InitializerWrites prog name ps fresh bod
   | @param fresh p e body mem mutableParam sc source tail ih =>
     obtain ⟨mid, step, later⟩ := Check.checkBlock_assignment block
     obtain ⟨mode, noList, wrong⟩ := source.mode (.var p.name)
-    have checks := source.checked ok frame.reset cells slot ready empty calls
+    have checks := source.checked ok frame.reset cells away slot ready empty calls
     obtain ⟨checked, nextFrame⟩ :=
       checkedInitializerParam frame.reset mem mutableParam mode noList wrong checks step
     cases fuel with
@@ -183,7 +179,7 @@ theorem InitializerWrites.run (writes : InitializerWrites prog name ps fresh bod
     obtain ⟨mid, step, later⟩ := Check.checkBlock_assignment block
     have typed : typeOfPath prog receiver.ty p = some t := by rw [frame.typed]; exact path.typed
     obtain ⟨mode, noList, wrong⟩ := source.mode p
-    have checks := source.checked ok frame.reset cells slot ready empty calls
+    have checks := source.checked ok frame.reset cells away slot ready empty calls
     obtain ⟨w, same, ty, out, pending, checked, update⟩ :=
       checkedInitializerAssign frame.reset.found frame.out path.steps path.field typed frame.reset.origins
         mode noList wrong checks step

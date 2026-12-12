@@ -6,38 +6,68 @@ The runs of the two forms of expression that the struct fragment adds. A
 read of a field of a `read` struct parameter finds the parameter's cell,
 which holds a whole value of its struct type, and reads the scalar at
 the path of its fields: as a value, as a result, and, located but not yet
-read, as an operand. A construction evaluates its arguments, each a
+read, as an operand. For a receiver under construction it suffices that
+the path itself holds a whole value. A construction evaluates its arguments, each a
 scalar expression or a construction of its field's type, and builds a
 whole value of its struct.
 -/
 
 namespace MojoGrimoire.Soundness
+
+variable {building : Bool}
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
-/-- A read of a scalar field of a `read` struct parameter gives a value,
-an operand and a result of the field's type, and changes nothing. -/
+/-- Runtime field steps and validation name the same path. -/
+theorem fieldSteps_path : ∀ {p : Place} {x : Name} {steps : List Step},
+    fieldSteps p = some (x, steps) → steps = (splitPlace p).2.map Step.field
+  | .var y, _, _, h => by
+    simp only [fieldSteps, Option.some.injEq, Prod.mk.injEq] at h
+    rw [← h.2, Check.splitPlace_var]
+    rfl
+  | .field q f, _, _, h => by
+    simp only [fieldSteps, Option.map_eq_some_iff] at h
+    obtain ⟨⟨y, inner⟩, hq, eq⟩ := h
+    simp only [Prod.mk.injEq] at eq
+    rw [← eq.2, fieldSteps_path hq, Check.splitPlace_field]
+    simp [(splitPlace_fields hq).2]
+  | .index .., _, _, h | .transferred _, _, _, h => by simp [fieldSteps] at h
+
+/-- A scalar field of a read-only parameter or an initialized part
+of the receiver gives a value, a location and a result of its type. -/
 theorem fieldRuns {prog : Program} {vars : List VarState} {env : Env} {p : Place} {x : Name}
     {v : VarState} {u : Ty} (found : vars.find? (·.name == x) = some v) (root : placeRoot p = some x)
-    (param : v.access = .readOnly ∧ ∃ S, v.ty = .struct S) (typed : pathTy prog v.ty p = some u) (scalar : u = .int ∨ u = .bool) :
+    (param : (v.access = .readOnly ∨ v.access = .constructing ∧ initialized v.uninit (splitPlace p).2 = true) ∧
+      ∃ S, v.ty = .struct S) (typed : pathTy prog v.ty p = some u) (scalar : u = .int ∨ u = .bool) :
     ScalarRuns prog vars env (.place p) u := by
-  intro fuel m calls frame
+  intro building fuel m calls frame
   have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-  obtain ⟨r, w, lookup, held, cell⟩ := frame.lookupAny (List.mem_of_find?_eq_some found) (.inr (.inl param.1))
-  have whole : WholeValue prog v.ty w := by
-    rcases cell with ⟨-, cell⟩ | ⟨cell, -⟩
-    · obtain ⟨S, hS⟩ := param.2
-      have ty := cell.ty
-      rw [hS] at ty
-      rcases ty with (h | h) | ⟨_, h, -⟩ <;> cases h
-    · exact cell.whole
-  rw [name] at lookup
   obtain ⟨steps, path⟩ := fieldSteps_of_root root
   have fieldPath := fieldPath_of_typeOf p steps u path (typeOfPath_of_pathTy typed)
-  obtain ⟨w', part, hw'⟩ := whole.get fieldPath
+  have read : ∃ (b : Binding) (w : Value), env.lookup v.name = some b ∧ partAt m.store b.ref = some w ∧
+      ∃ part, w.get steps = some part ∧ WholeValue prog u part := by
+    rcases param.1 with ro | ⟨out, filled⟩
+    · obtain ⟨r, w, lookup, held, cell⟩ := frame.lookupAny (List.mem_of_find?_eq_some found) (.inr (.inl ro))
+      rcases cell with ⟨-, cell⟩ | ⟨cell, -⟩
+      · obtain ⟨S, hS⟩ := param.2
+        have ty := cell.ty
+        rw [hS] at ty
+        rcases ty with (h | h) | ⟨_, h, -⟩ <;> cases h
+      · exact ⟨_, w, lookup, held, cell.whole.get fieldPath⟩
+    · obtain ⟨b, lookup, extra⟩ := frame.refBindings v (List.mem_of_find?_eq_some found) (by simp [ScalarAccess, out])
+      cases building with
+      | false =>
+        obtain ⟨⟨_, _, _, _, alias⟩, -⟩ := extra
+        rw [out] at alias
+        cases alias
+      | true =>
+        obtain ⟨-, -, atRoot, w, slot, -, ready⟩ := extra
+        rw [fieldSteps_path path] at fieldPath ⊢
+        exact ⟨b, w, lookup, by simp [partAt, atRoot, slot, Value.get], ready fieldPath filled⟩
+  obtain ⟨b, w, lookup, held, w', part, hw'⟩ := read
+  rw [name] at lookup
   have sw := hw'.toScalar scalar
   have value (k : Nat) : Gives (evalExpr prog k env (.place p)) m (ValueOf u) := by
-    obtain ⟨r, hr, read⟩ := fieldValue (prog := prog) (b := partBinding r v) lookup held whole path
-      fieldPath scalar k
+    obtain ⟨r, hr, read⟩ := fieldValue (prog := prog) lookup held path part sw k
     exact ⟨r, hr.valueOf, read⟩
   refine ⟨(value fuel).exec, ?_, ?_⟩
   · cases fuel with
@@ -45,13 +75,13 @@ theorem fieldRuns {prog : Program} {vars : List VarState} {env : Env} {p : Place
     | succ n =>
       have locate := placeRef_fields (prog := prog) lookup m p steps n path
       have operand : ReadOnly (evalOperand prog (n + 1) env (.place p)) m
-          (.loc {(partBinding r v).ref with path := (partBinding r v).ref.path ++ steps}) := by
+          (.loc {b.ref with path := b.ref.path ++ steps}) := by
         simp only [evalOperand]
         exact (locate.bind (ReadOnly.pure (Operand.loc _) m)).nested 1
       refine (Gives.exec (q := OperandAt m.store u) ⟨_, ?_, operand⟩).weaken
         fun _ _ ⟨h, grown⟩ => ⟨h.overwrite grown, grown⟩
       obtain ⟨cell, slot, inner⟩ := Option.bind_eq_some_iff.mp held
-      exact .loc (by simpa [partBinding] using slot) (by simp [partBinding, Value.get_append, inner, part]) sw
+      exact .loc slot (by simp [Value.get_append, inner, part]) sw
   · cases fuel with
     | zero => exact Executes.out _ _
     | succ n =>
@@ -101,8 +131,8 @@ theorem constructRuns {prog : Program} {vars : List VarState} {env : Env} {S : N
       cases n with
       | zero => exact ReadOnly.out _ _
       | succ k => exact (ReadOnly.pure _ m').nested 1
-  have each (n : Nat) (calls : SafeCalls prog n) : ∀ a t, (a, t) ∈ args.zip (sd.fields.map (·.2)) →
-      ∀ m' : Machine, ScalarFrame prog m'.store vars env →
+  have each {building : Bool} (n : Nat) (calls : SafeCalls prog n) : ∀ a t, (a, t) ∈ args.zip (sd.fields.map (·.2)) →
+      ∀ m' : Machine, ScalarFrame prog m'.store vars env building →
       Executes (evalOperand prog n env a) m' (fun o s => FieldOperand prog t o s ∧
         Overwrites env m'.store s) := by
     intro a t mem m' frame
@@ -118,19 +148,19 @@ theorem constructRuns {prog : Program} {vars : List VarState} {env : Env} {S : N
       exact ((run.1 value) n m' calls frame).operand.weaken fun o s ⟨h, grown⟩ => ⟨.inl ⟨sc, h⟩, grown⟩
     · exact ((run.2 S' hS') n m' calls frame).2.weaken fun o s ⟨⟨v, eq, whole⟩, grown⟩ =>
         ⟨.inr ⟨S', hS', v, eq, whole⟩, grown⟩
-  have result (n : Nat) (calls : SafeCalls prog n) (m : Machine) (frame : ScalarFrame prog m.store vars env) :
+  have result {building : Bool} (n : Nat) (calls : SafeCalls prog n) (m : Machine) (frame : ScalarFrame prog m.store vars env building) :
       Executes (evalResult prog n env (.call S args)) m
         (fun r s => (∃ v, r = .value v ∧ WholeValue prog (.struct S) v) ∧ Overwrites env m.store s) := by
     match n, calls with
     | 0, _ => exact Executes.out _ _
     | 1, _ => exact constructResult (by rw [evalCall]; exact Executes.out _ _)
     | k + 2, calls =>
-      exact constructResult (evalConstruct (F := fun s => ScalarFrame prog s vars env)
+      exact constructResult (evalConstruct (F := fun s => ScalarFrame prog s vars env building)
         (Q := fun t o s => FieldOperand prog t o s) found noInit arity
         (fun _ _ frame ext => frame.overwrite ext) keepQ
         (fun a t mem m' frame => (each k (calls.mono (by omega)) a t mem m' frame).weaken
           fun o s h => h) (load k) frame)
-  intro fuel m calls frame
+  intro building fuel m calls frame
   refine ⟨result fuel calls m frame, ?_⟩
   cases fuel with
   | zero => exact Executes.out _ _

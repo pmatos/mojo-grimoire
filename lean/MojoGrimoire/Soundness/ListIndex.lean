@@ -78,7 +78,7 @@ theorem elemRuns {prog : Program} {env : Env} {vars : List VarState} {x : Name} 
     (found : vars.find? (·.name == x) = some v) (access : ScalarAccess v.access) (list : v.ty = .list u)
     (init : initialized v.uninit [] = true) (index : ScalarRuns prog vars env i .int) :
     ScalarRuns prog vars env (.place (.index (.var x) i)) u := by
-  intro fuel m calls frame
+  intro building fuel m calls frame
   obtain ⟨loc, es, lookup, slot, typed⟩ := frame.lookupList found access list init
   have ref (k) (le : k ≤ fuel) := elemRef lookup (show (varBinding loc v).ref = ⟨loc, []⟩ from rfl) slot typed k
     (fun n lt => (index n m (calls.mono (by omega)) frame).value)

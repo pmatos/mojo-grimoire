@@ -21,7 +21,7 @@ Locating a field appends the field steps to the variable's path in its cell and 
 :::
 
 :::readable MojoGrimoire.Soundness.fieldValue
-A place of fields of a variable bound at a part of a cell that holds a whole value reaches a scalar of the type its path leads to, and reading it as a value changes nothing.
+When the field path leads to a whole scalar, reading it as a value gives that scalar without changing the store. The enclosing struct may still be incomplete.
 :::
 
 :::readable MojoGrimoire.Soundness.destroyWhole MojoGrimoire.Soundness.destroyFields MojoGrimoire.Soundness.destroyTemp
@@ -33,7 +33,7 @@ MojoGrimoire.Soundness.fieldSteps 17760194847854580726
 
 MojoGrimoire.Soundness.placeRef_fields 3454373098284631764
 
-MojoGrimoire.Soundness.fieldValue 10028142950931892725
+MojoGrimoire.Soundness.fieldValue 14626691285136218597
 
 MojoGrimoire.Soundness.destroyWhole 13377599122019279831
 

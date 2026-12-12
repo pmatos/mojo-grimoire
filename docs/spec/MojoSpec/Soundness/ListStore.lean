@@ -39,5 +39,5 @@ MojoGrimoire.Soundness.ScalarCell.replaceList 11355252864001489610
 
 MojoGrimoire.Soundness.ScalarCell.list_owned 4955798806062247973
 
-MojoGrimoire.Soundness.ScalarFrame.writeSame 9881963707162612055
+MojoGrimoire.Soundness.ScalarFrame.writeSame 2944383284161374012
 ```

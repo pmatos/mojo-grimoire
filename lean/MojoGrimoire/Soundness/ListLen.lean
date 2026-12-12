@@ -8,6 +8,8 @@ its length; nothing changes.
 -/
 
 namespace MojoGrimoire.Soundness
+
+variable {building : Bool}
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- The root of a cell that holds a list can be read without its elements,
@@ -21,7 +23,7 @@ theorem readListRoot {m : Machine} {loc : Nat} {es : List Value} (slot : m.store
 every fuel and without changing the machine, the list in the variable's
 cell. -/
 theorem lenArg_list {prog : Program} {vars : List VarState} {env : Env} {m : Machine} {x : Name}
-    {v : VarState} {u : Ty} (frame : ScalarFrame prog m.store vars env)
+    {v : VarState} {u : Ty} (frame : ScalarFrame prog m.store vars env building)
     (found : vars.find? (·.name == x) = some v) (access : ScalarAccess v.access) (list : v.ty = .list u)
     (init : initialized v.uninit [] = true) :
     ∃ loc es, env.lookup x = some (varBinding loc v) ∧ m.store[loc]? = some (.list es) ∧

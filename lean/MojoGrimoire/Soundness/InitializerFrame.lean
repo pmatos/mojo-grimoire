@@ -110,4 +110,99 @@ theorem destroyOwned_receiver (prog : Program) (fuel : Nat) (name : Name) (loc :
     destroyOwned prog fuel (receiverEnv name loc rest) = destroyOwned prog fuel rest := by
   cases fuel <;> simp [destroyOwned, receiverEnv, List.forM_append]
 
+/-- The receiver cell cannot be one of the scalar cells changed by
+expression evaluation, including when it holds the blank of an empty
+struct. -/
+theorem ReceiverPathReady.notScalar {pending : List Path} {w : Value}
+    (ready : ReceiverPathReady prog (.struct name) pending w) (t : Ty) : ¬ ScalarValue t w := by
+  cases ready.typed with
+  | scalar value => cases value
+  | _ => intro scalar; cases scalar
+
+/-- Only ordinary parameter cells can change while evaluating an
+expression in an initializer. -/
+theorem Overwrites.withoutReceiver {old new : Array Value} {w : Value} {pending : List Path}
+    (h : Overwrites (receiverEnv name loc rest) old new) (slot : old[loc]? = some w)
+    (ready : ReceiverPathReady prog (.struct name) pending w) : Overwrites rest old new := by
+  refine ⟨h.size, fun i lt => ?_⟩
+  rcases h.cells i lt with same | ⟨⟨b, mem, eq⟩, t, before, after, prev, now, was, isNow⟩
+  · exact .inl same
+  rcases List.mem_cons.mp mem with rfl | mem
+  · change loc = i at eq
+    subst i
+    cases prev.symm.trans slot
+    exact absurd was (ready.notScalar t)
+  exact .inr ⟨⟨b, mem, eq⟩, t, before, after, prev, now, was, isNow⟩
+
+/-- Supply the shared expression proof with the actual receiver cell.
+Initialization is needed only for the path that a field operand reads. -/
+theorem ReceiverFrame.operands {w : Value} (frame : ReceiverFrame name ps s v)
+    (ok : checkProgram prog = .ok ()) (noDeinit : NoDeinit prog)
+    (ordinary : ∀ p ∈ ps, scalarParam p = true ∨ structParam prog p = true)
+    (cells : ParamCells prog ps m.store rest) (away : ∀ b ∈ rest, b.2.ref.loc ≠ loc)
+    (slot : m.store[loc]? = some w) (ready : ReceiverPathReady prog (.struct name) v.uninit w) :
+    ScalarFrame prog m.store s.vars (receiverEnv name loc rest) true := by
+  let fn : FunDecl := ⟨"__init__", ps, .noneType, [], none⟩
+  have locals := ParamCells.frame (fd := fn) .flow cells ordinary
+    (List.nodup_cons.mp frame.unique).2 noDeinit
+  unfold funStart at locals
+  simp only [bodyStates_initializer (fd := fn) rfl, fn] at locals
+  have access : ∀ u ∈ ps.reverse.map paramState, ScalarAccess u.access := by
+    intro u mem
+    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp mem
+    rcases ordinary p (List.mem_reverse.mp hp) with scalar | struct
+    · exact (paramState_scalar scalar).2.2.1
+    · exact .inr (.inl (paramState_struct struct).2.2.1)
+  have tail {u : VarState} (mem : u ∈ ps.reverse.map paramState) :
+      (receiverEnv name loc rest).lookup u.name = rest.lookup u.name :=
+    lookup_cons_ne (by rw [← frame.named]; exact frame.skip u mem)
+  have here : (receiverEnv name loc rest).lookup v.name =
+      some ⟨⟨loc, []⟩, false, .struct name, false⟩ := by rw [frame.named]; rfl
+  have plain : ∀ u ∈ s.vars, ¬ u.access matches .alias .. := by
+    intro u mem
+    rw [frame.vars, List.mem_append, List.mem_singleton] at mem
+    rcases mem with mem | rfl
+    · rcases access u mem with h | h | h <;> rw [h] <;> simp
+    · rw [frame.out]; simp
+  have perm : (s.vars.map VarState.name).Perm ((receiverEnv name loc rest).map Prod.fst) := by
+    rw [frame.vars, List.map_append]
+    simp only [List.map_cons, List.map_nil, frame.named, receiverEnv]
+    exact List.perm_append_comm.trans (locals.names.cons "self")
+  have distinct : ((receiverEnv name loc rest).map Prod.fst).Nodup := by
+    simpa [receiverEnv, cells.names] using frame.unique
+  refine ⟨perm, perm.nodup_iff.mpr distinct, ?_, ?_, ?_, RefFrame.start plain _,
+    PositionalRooted.start plain, ?_, noDeinit⟩
+  · intro u mem scalar
+    rw [frame.vars, List.mem_append, List.mem_singleton] at mem
+    rcases mem with mem | rfl
+    · rw [tail mem]
+      exact locals.cells u mem scalar
+    · simp [ScalarAccess, frame.out] at scalar
+  · intro u mem other
+    rw [frame.vars, List.mem_append, List.mem_singleton] at mem
+    rcases mem with mem | rfl
+    · exact absurd (access u mem) other
+    · refine ⟨_, here, frame.out, rfl, rfl, w, slot, ready.notScalar, ?_⟩
+      rw [frame.typed]
+      exact fun path filled => ready.read ok path filled
+  · intro a ha b hb ne ra rb la lb na nb over
+    rw [frame.vars, List.mem_append, List.mem_singleton] at ha hb
+    rcases ha with ha | rfl <;> rcases hb with hb | rfl
+    · rw [tail ha] at la
+      rw [tail hb] at lb
+      exact locals.apart a ha b hb ne ra rb la lb na nb over
+    · rw [tail ha] at la
+      rw [here] at lb
+      cases lb
+      exact absurd over.1 (away _ (lookup_mem la))
+    · rw [tail hb] at lb
+      rw [here] at la
+      cases la
+      exact absurd over.1.symm (away _ (lookup_mem lb))
+    · exact absurd rfl ne
+  · intro b mem
+    rcases List.mem_cons.mp mem with rfl | mem
+    · exact (getElem?_eq_some_iff.mp slot).choose
+    · exact locals.allocated b mem
+
 end MojoGrimoire.Soundness

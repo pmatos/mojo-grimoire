@@ -14,6 +14,8 @@ leaves them as they are.
 -/
 
 namespace MojoGrimoire.Soundness
+
+variable {building : Bool}
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- The cells of the temporaries among the evaluated arguments `ps`. -/
@@ -74,7 +76,7 @@ theorem ArgParam.owned {prog : Program} {prm : Param} (h : prm.conv = .owned) : 
 the field path to the borrow without allocating or changing any cell. -/
 theorem prepareArg_forward {prog : Program} {vars : List VarState} {env : Env} {prm : Param} {a : Expr}
     (borrowed : Forwarded prog vars a prm) (n : Nat) (m : Machine)
-    (frame : ScalarFrame prog m.store vars env) :
+    (frame : ScalarFrame prog m.store vars env building) :
     Executes (prepareArg prog (placeRef prog n env) (evalOperand prog n env) (evalResult prog n env ·)
       (fun a => match (generalizing := false) n with
         | 0 => fail .outOfFuel
@@ -109,7 +111,7 @@ its type, is evaluated into a temporary at the end of the store it leaves. -/
 theorem prepareArg_struct {prog : Program} {vars : List VarState} {env : Env} {prm : Param} {a : Expr}
     (param : structParam prog prm = true) (typed : ScalarTyped prog vars a prm.ty)
     (runs : StructRuns prog vars env a prm.ty) (n : Nat) (m : Machine) (calls : SafeCalls prog n)
-    (frame : ScalarFrame prog m.store vars env) :
+    (frame : ScalarFrame prog m.store vars env building) :
     Executes (prepareArg prog (placeRef prog n env) (evalOperand prog n env) (evalResult prog n env ·)
       (fun a => match (generalizing := false) n with
         | 0 => fail .outOfFuel
@@ -179,7 +181,7 @@ theorem evalArgs_typed {prog : Program} {vars : List VarState} {env : Env} :
       (∀ a prm, (a, prm) ∈ args.zip params → ¬ Forwarded prog vars a prm → ScalarTyped prog vars a prm.ty) →
       (∀ a prm, (a, prm) ∈ args.zip params → prm.conv = .mutable → ∃ x, a = .place (.var x)) →
       (∀ a prm, (a, prm) ∈ args.zip params → ¬ Forwarded prog vars a prm → TypedRuns prog vars env a prm.ty) →
-      SafeCalls prog fuel → ScalarFrame prog m.store vars env →
+      SafeCalls prog fuel → ScalarFrame prog m.store vars env building →
       Executes (evalArgs prog fuel env params args acc) m (fun ps store => ∃ new,
         ps = acc.reverse ++ new ∧ new.length = params.length ∧
         (∀ prm p, (prm, p) ∈ params.zip new → PendingAt prog env store prm p) ∧

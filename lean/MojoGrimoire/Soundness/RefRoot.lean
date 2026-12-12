@@ -14,6 +14,8 @@ the arguments of a call passed `mut` (`ScalarArgs`) use these facts.
 -/
 
 namespace MojoGrimoire.Soundness
+
+variable {building : Bool}
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- A reference that lies at a variable is that variable's own reference. -/
@@ -26,10 +28,16 @@ theorem At.var_ref {env : Env} {y : Name} {r : Ref} {c : Binding} (origin : At e
 own reference, and `y` is in scope, no reference, and of the reference's
 type. -/
 theorem ScalarFrame.refRoot {prog : Program} {store : Array Value} {vars : List VarState} {env : Env}
-    (frame : ScalarFrame prog store vars env) {x y : Name} {v : VarState} {m sub : Bool}
+    (frame : ScalarFrame prog store vars env building) {x y : Name} {v : VarState} {m sub : Bool}
     (found : vars.find? (·.name == x) = some v) (access : v.access = .alias [.var y] m sub false) :
     ∃ b w, env.lookup x = some b ∧ At env (.var y) b.ref ∧ vars.find? (·.name == y) = some w ∧
       ScalarAccess w.access ∧ w.ty = v.ty := by
+  cases building
+  case true =>
+    obtain ⟨_, _, out, -⟩ := frame.refBindings v (List.mem_of_find?_eq_some found)
+      (fun h => h.notAlias _ _ _ _ access)
+    rw [access] at out
+    cases out
   obtain ⟨b, bound, o, mem, at_⟩ := frame.refs.origins x v [.var y] m sub found access
   rw [List.mem_singleton.mp mem] at at_
   obtain ⟨w, root, notAlias⟩ := frame.refs.rooted x v [.var y] m sub false found access (.var y)
@@ -44,7 +52,7 @@ theorem ScalarFrame.refRoot {prog : Program} {store : Array Value} {vars : List 
 `y` has a binding that it does not own, at the root of `y`'s cell, which
 holds a scalar of the reference's type where `y` is initialized. -/
 theorem ScalarFrame.refCell {prog : Program} {store : Array Value} {vars : List VarState} {env : Env}
-    (frame : ScalarFrame prog store vars env) {x y : Name} {v : VarState} {m sub : Bool}
+    (frame : ScalarFrame prog store vars env building) {x y : Name} {v : VarState} {m sub : Bool}
     (found : vars.find? (·.name == x) = some v) (access : v.access = .alias [.var y] m sub false)
     (scalar : v.ty = .int ∨ v.ty = .bool) :
     ∃ b w loc cell, env.lookup x = some b ∧ b.owned = false ∧ b.ref = ⟨loc, []⟩ ∧
@@ -56,7 +64,11 @@ theorem ScalarFrame.refCell {prog : Program} {store : Array Value} {vars : List 
   obtain ⟨loc, cell, held, slot, ok⟩ := frame.lookup (List.mem_of_find?_eq_some root) plain (ty ▸ scalar)
   rw [nameW] at held
   have notPlain : ¬ ScalarAccess v.access := fun h => h.notAlias _ _ _ _ access
-  obtain ⟨b', bound', -, owned, -⟩ := frame.refBindings v (List.mem_of_find?_eq_some found) notPlain
+  obtain ⟨b', bound', extra⟩ := frame.refBindings v (List.mem_of_find?_eq_some found) notPlain
+  have owned : b'.owned = false := by
+    cases building with
+    | false => exact extra.2.1
+    | true => have h := extra.1; rw [access] at h; cases h
   rw [nameV, bound] at bound'
   cases bound'
   exact ⟨b, w, loc, cell, bound, owned, origin.var_ref held, slot, root,

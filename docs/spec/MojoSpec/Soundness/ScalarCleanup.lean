@@ -31,11 +31,11 @@ MojoGrimoire.Soundness.CleanupBindings 7653161558563983730
 
 MojoGrimoire.Soundness.Owners 10441332046240608743
 
-MojoGrimoire.Soundness.ScalarFrame.cleanupBindings 15106033063991829297
+MojoGrimoire.Soundness.ScalarFrame.cleanupBindings 4871762450767356887
 
-MojoGrimoire.Soundness.ScalarFrame.rootOrRead 8268682989339034161
+MojoGrimoire.Soundness.ScalarFrame.rootOrRead 8109092977645809704
 
-MojoGrimoire.Soundness.ScalarFrame.owners 16029681331499818663
+MojoGrimoire.Soundness.ScalarFrame.owners 6695117342352559817
 
 MojoGrimoire.Soundness.CleanupBindings.borrowed 2023836911717318112
 
@@ -49,7 +49,7 @@ MojoGrimoire.Soundness.cleanupEach 17353271724571898510
 
 MojoGrimoire.Soundness.destroyOwnedBindings 8584132285692574967
 
-MojoGrimoire.Soundness.destroyOwnedScalar 16410079313683100193
+MojoGrimoire.Soundness.destroyOwnedScalar 9241170815605803442
 
-MojoGrimoire.Soundness.ScalarFrame.entry 1884100263968494294
+MojoGrimoire.Soundness.ScalarFrame.entry 1677670364947772316
 ```

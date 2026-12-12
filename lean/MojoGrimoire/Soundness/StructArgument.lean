@@ -7,7 +7,8 @@ parameters, or of a construction, by its form, in a program of the
 fragment. A variable is passed by value to a `read` or `var` scalar
 parameter, and as itself to a `mut` one, when it may change. A field read of a struct
 parameter is typed by the struct declarations, and rejected when passed
-`mut`: a `read` parameter cannot change. An element of a list variable is
+`mut` because a `read` parameter cannot change. During construction the
+grammar rules out passing a field to a mutable parameter directly. An element of a list variable is
 read by reference for a `read` parameter and copied for a `var` one, and
 the fragment passes none `mut`. Any other argument, a literal, a
 call, a construction or an operator, is passed by value, or located
@@ -114,46 +115,21 @@ theorem nonPlaceArgument {prog : Program} {P : List (Name × Ty)} {s : Check.Sta
       · exact none
       · simpa only [Bool.false_and, Bool.false_eq_true, ite_false] using some
 
-/-- A field read of a struct parameter passed to a parameter is typed at
-the parameter's type, and read from its place; it cannot be passed to a
-`mut` parameter. -/
-theorem fieldArgument {prog : Program} {L R : List Name} {P : List (Name × Ty)} {s : Check.State} {p : Place}
-    {prm : Param} (locals : LocalVars L R P s.vars) (h : fieldRead prog P p = true)
-    (conv : prm.conv = .read ∨ prm.conv = .owned ∨ prm.conv = .mutable) (fit : Fit) (callee : Name)
-    (load : ArgLoad) :
-    CheckReads (checkArg prog fit callee prm load (.place p)) s
-      (fun l => ScalarTypedAs prog (Strict s) s.vars (.place p) prm.ty ∧ l.1 = [p] ∧
-        prm.conv ≠ .mutable) := by
+/-- A field of a read-only parameter cannot be passed `mut`. -/
+theorem mutableFieldArgument {prog : Program} {L R : List Name} {P : List (Name × Ty)} {s : Check.State}
+    {q : Place} {f : Name} {prm : Param} (locals : LocalVars L R P s.vars)
+    (h : fieldRead prog P (.field q f) = true) (conv : prm.conv = .mutable)
+    (fit : Fit) (callee : Name) (load : ArgLoad) :
+    CheckReads (checkArg prog fit callee prm load (.place (.field q f))) s (fun _ => False) := by
   obtain ⟨x, -, -, steps, -, path, -⟩ := fieldRead_parts h
-  have elem : intElemBool prog p = pure false := by
-    cases p with
-    | field q f => rfl
-    | var y | index q i | transferred q => simp [fieldRead] at h
   rw [Check.checkArg_place]
-  simp only [elem, pure_bind, Bool.false_eq_true, ite_false]
+  simp only [Check.intElemBool_field, pure_bind, Bool.false_eq_true, ite_false]
   apply CheckReads.bind (checkIndicesFields prog s path)
   intro _ _
-  rcases conv with c | c | c
-  · simp only [c, Check.passPlace_read, bind_assoc]
-    apply CheckReads.bind (fieldTyped (Strict s) locals h true)
-    intro t typed
-    apply CheckReads.bind (expectSame fit prm.ty t)
-    rintro _ rfl
-    apply CheckReads.bind (markReads s)
-    intro k _
-    exact CheckReads.pure _ ⟨typed, rfl, fun m => by cases m⟩
-  · simp only [c, Check.passPlace_owned, bind_assoc]
-    apply CheckReads.bind (fieldTyped (Strict s) locals h false)
-    intro t typed
-    apply CheckReads.bind (expectSame fit prm.ty t)
-    rintro _ rfl
-    apply CheckReads.bind (markReads s)
-    intro k _
-    exact CheckReads.pure _ ⟨typed, rfl, fun m => by cases m⟩
-  · simp only [c, Check.passPlace_mutable, bind_assoc]
-    apply CheckReads.bind (fieldTyped (Strict s) locals h true)
-    intro t _
-    exact CheckReads.bind (fieldNotMutable locals h fit) fun _ f => f.elim
+  simp only [conv, Check.passPlace_mutable, bind_assoc]
+  apply CheckReads.bind (fieldTyped (Strict s) locals h true)
+  intro t _
+  exact CheckReads.bind (fieldNotMutable locals h fit) fun _ f => f.elim
 
 /-- Requiring that a variable may change reads the state, and succeeds
 only when the variable may be changed. -/
@@ -176,7 +152,8 @@ parameter reads the state, types the argument at the parameter's type,
 and gives the places it is read from once every argument is evaluated.
 The argument of a `mut` parameter is a variable. -/
 theorem scalarArgument {prog : Program} {P : List (Name × Ty)} {s : Check.State} {b : Expr}
-    {prm : Param} (fragment : OpFunctions prog) (locals : CallVars P s.vars) (h : opArg prog P b = true)
+    {prm : Param} (fragment : OpFunctions prog) (h : opArg prog P b = true)
+    (mutableField : prm.conv = .mutable → ∀ q f, b = .place (.field q f) → ∃ L R, LocalVars L R P s.vars)
     (param : ArgParam prog prm) (fit : Fit) (callee : Name) (load : ArgLoad)
     (noElemMut : prm.conv = .mutable → ∀ p i, b ≠ .place (.index p i))
     (value : ∀ ref, CheckReads (checkExprAs prog ref b) s (ScalarTypedAs prog (Strict s) s.vars b)) :
@@ -186,82 +163,48 @@ theorem scalarArgument {prog : Program} {P : List (Name × Ty)} {s : Check.State
   have conv := param.1
   by_cases isPlace : ∃ p, b = .place p
   · obtain ⟨p, rfl⟩ := isPlace
+    rcases conv with c | c | c
+    · obtain ⟨conv, x, t⟩ := prm
+      dsimp only at c
+      subst conv
+      rw [Check.checkArg_readPlace]
+      apply CheckReads.bind (value true)
+      intro w typed
+      apply CheckReads.bind (expectSame fit t w)
+      rintro _ rfl
+      exact CheckReads.bind (markReads s) fun _ _ =>
+        CheckReads.pure _ ⟨typed, rfl, (fun m => nomatch m), fun m => nomatch m⟩
+    · obtain ⟨conv, x, t⟩ := prm
+      dsimp only at c
+      subst conv
+      rw [Check.checkArg_ownedPlace]
+      apply CheckReads.bind (value false)
+      intro w typed
+      apply CheckReads.bind (expectSame fit t w)
+      rintro _ rfl
+      exact CheckReads.bind (markReads s) fun _ _ =>
+        CheckReads.pure _ ⟨typed, rfl, (fun m => nomatch m), fun m => nomatch m⟩
     cases p with
     | var x =>
       rw [Check.checkArg_place]
-      simp only [indicesOf_var, pure_bind]
-      rcases conv with c | c | c
-      · simp only [c, Check.passPlace_read]
-        simp only [Check.intElemBool_var, pure_bind, Bool.false_eq_true, ite_false,
-          bind_assoc]
-        have read := value true
-        rw [scalarCheckVariableRead] at read
-        apply CheckReads.bind read
-        intro t typed
-        apply CheckReads.bind (expectSame fit prm.ty t)
-        rintro _ rfl
-        apply CheckReads.bind (markReads s)
-        intro k _
-        exact CheckReads.pure _ ⟨typed, rfl, (fun h' => nomatch h'), fun m => by rw [c] at m; cases m⟩
-      · simp only [c, Check.passPlace_owned]
-        simp only [Check.intElemBool_var, pure_bind, Bool.false_eq_true, ite_false,
-          bind_assoc]
-        have read := value false
-        rw [scalarCheckVariableCopy] at read
-        apply CheckReads.bind read
-        intro t typed
-        apply CheckReads.bind (expectSame fit prm.ty t)
-        rintro _ rfl
-        apply CheckReads.bind (markReads s)
-        intro k _
-        exact CheckReads.pure _ ⟨typed, rfl, (fun h' => nomatch h'), fun m => by rw [c] at m; cases m⟩
-      · simp only [c, Check.passPlace_mutable]
-        simp only [Check.intElemBool_var, pure_bind, Bool.false_eq_true, ite_false,
-          bind_assoc]
-        have read := value true
-        rw [scalarCheckVariableRead] at read
-        apply CheckReads.bind read
-        intro t typed
-        apply CheckReads.bind (requireMutableVar x fit s)
-        intro _ change
-        apply CheckReads.bind (expectSame fit prm.ty t)
-        rintro _ rfl
-        apply CheckReads.bind (markReads s)
-        intro k _
-        exact CheckReads.pure _ ⟨typed, rfl, fun _ => ⟨x, rfl⟩, fun _ y eq => by cases eq; exact change⟩
+      simp only [indicesOf_var, pure_bind, c, Check.passPlace_mutable,
+        Check.intElemBool_var, Bool.false_eq_true, ite_false, bind_assoc]
+      have read := value true
+      rw [scalarCheckVariableRead] at read
+      apply CheckReads.bind read
+      intro t typed
+      apply CheckReads.bind (requireMutableVar x fit s)
+      intro _ change
+      apply CheckReads.bind (expectSame fit prm.ty t)
+      rintro _ rfl
+      apply CheckReads.bind (markReads s)
+      intro k _
+      exact CheckReads.pure _ ⟨typed, rfl, fun _ => ⟨x, rfl⟩, fun _ y eq => by cases eq; exact change⟩
     | field q f =>
       have field : fieldRead prog P (.field q f) = true := by simpa [opArg, opExpr] using h
-      obtain ⟨L, R, context⟩ := locals.fields (by
-        rintro rfl
-        simp [fieldRead] at field
-        split at field <;> contradiction)
-      exact (fieldArgument context field conv fit callee load).weaken
-        fun _ ⟨typed, hl, notMut⟩ => ⟨typed, hl, fun m => absurd m notMut, fun m => absurd m notMut⟩
-    | index q i =>
-      rcases conv with c | c | c
-      · have checked := value true
-        obtain ⟨conv, x, t⟩ := prm
-        dsimp only at c
-        subst conv
-        rw [Check.checkArg_readPlace]
-        apply CheckReads.bind checked
-        intro w typed
-        apply CheckReads.bind (expectSame fit t w)
-        rintro _ rfl
-        exact CheckReads.bind (markReads s) fun _ _ =>
-          CheckReads.pure _ ⟨typed, rfl, (fun m => nomatch m), fun m => nomatch m⟩
-      · have checked := value false
-        obtain ⟨conv, x, t⟩ := prm
-        dsimp only at c
-        subst conv
-        rw [Check.checkArg_ownedPlace]
-        apply CheckReads.bind checked
-        intro w typed
-        apply CheckReads.bind (expectSame fit t w)
-        rintro _ rfl
-        exact CheckReads.bind (markReads s) fun _ _ =>
-          CheckReads.pure _ ⟨typed, rfl, (fun m => nomatch m), fun m => nomatch m⟩
-      · exact (noElemMut c q i rfl).elim
+      obtain ⟨L, R, context⟩ := mutableField c q f rfl
+      exact (mutableFieldArgument context field c fit callee load).weaken fun _ never => never.elim
+    | index q i => exact (noElemMut c q i rfl).elim
     | transferred q => simp [opArg, opExpr, fieldRead] at h
   · have notPlace : ∀ p, b ≠ .place p := fun p e => isPlace ⟨p, e⟩
     by_cases isMut : prm.conv = .mutable
@@ -343,7 +286,7 @@ theorem scalarArguments {prog : Program} {L R : List Name} {P : List (Name × Ty
     simpa [opArg, opExpr] using fields _ mem
   · intro a prm mem
     have ha := (List.of_mem_zip mem).1
-    exact scalarArgument fragment locals.calls (fields _ ha) (paramsOk _ (List.of_mem_zip mem).2)
+    exact scalarArgument fragment (fields _ ha) (fun _ _ _ _ => ⟨_, _, locals⟩) (paramsOk _ (List.of_mem_zip mem).2)
       fit callee load (noElemMut _ _ mem) (value _ ha)
 
 end ScalarCheck

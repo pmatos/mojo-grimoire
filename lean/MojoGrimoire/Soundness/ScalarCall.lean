@@ -83,7 +83,13 @@ theorem placeRef_read {prog : Program} {strict : Prop} {vars : List VarState} {e
     exact ⟨_, readVariableRef bound prog fuel m⟩
   | @field p x v u found root param notVar typed scalar =>
     have mem := List.mem_of_find?_eq_some found
-    obtain ⟨loc, w, lookup, slot, cell⟩ := frame.cells v mem (.inr (.inl param.1))
+    have read : v.access = .readOnly := by
+      rcases param.1 with h | ⟨h, -⟩
+      · exact h
+      · obtain ⟨_, _, ⟨_, _, _, _, alias⟩, -⟩ := frame.refBindings v mem (by simp [ScalarAccess, h])
+        rw [h] at alias
+        cases alias
+    obtain ⟨loc, w, lookup, slot, cell⟩ := frame.cells v mem (.inr (.inl read))
     have name : v.name = x :=
       eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
     rw [name] at lookup

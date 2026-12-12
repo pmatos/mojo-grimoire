@@ -191,7 +191,8 @@ inductive ScalarTypedAs (prog : Program) (strict : Prop) (vars : List VarState) 
       (rightCons : NotConstruct prog b)
       (checked : binaryTy op ta tb = .ok t) : ScalarTypedAs prog strict vars (.binary op a b) t
   | field {p x v u} (found : vars.find? (·.name == x) = some v) (root : placeRoot p = some x)
-      (param : v.access = .readOnly ∧ ∃ S, v.ty = .struct S) (notVar : ∀ y, p ≠ .var y)
+      (param : (v.access = .readOnly ∨ v.access = .constructing ∧ initialized v.uninit (splitPlace p).2 = true) ∧
+        ∃ S, v.ty = .struct S) (notVar : ∀ y, p ≠ .var y)
       (typed : pathTy prog v.ty p = some u) (scalar : u = .int ∨ u = .bool) :
       ScalarTypedAs prog strict vars (.place p) u
   | construct {S sd args} (found : findStruct prog S = some sd) (cons : constructs prog S = true)

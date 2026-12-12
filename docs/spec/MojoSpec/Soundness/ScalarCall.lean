@@ -25,7 +25,7 @@ MojoGrimoire.Soundness.execExprStmt 12770214530853855417
 
 MojoGrimoire.Soundness.placeRefRootRead 12842164745491720276
 
-MojoGrimoire.Soundness.placeRef_read 17031683423643482497
+MojoGrimoire.Soundness.placeRef_read 1988701352392378734
 
 MojoGrimoire.Soundness.RunsStmt.call 7284473425945937390
 

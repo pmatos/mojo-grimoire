@@ -29,7 +29,7 @@ private def box (body : String) : String :=
   "\ndef main():\n" ++
   "    print(readBox(Box(2)), readBox(Box(4)))\n"
 
-private def effects (first : String) (extra : String := "") : String :=
+private def effects (first : String) (extra : String := "") (last : String := "bump(x)") : String :=
   "def bump(mut n: Int) -> Int:\n" ++
   "    n = n + 1\n" ++
   "    return n\n\n" ++ extra ++
@@ -40,7 +40,7 @@ private def effects (first : String) (extra : String := "") : String :=
   "    def __init__(out self, mut x: Int):\n" ++
   "        self.first = " ++ first ++ "\n" ++
   "        x = x + 2\n" ++
-  "        self.last = bump(x)\n" ++
+  "        self.last = " ++ last ++ "\n" ++
   "\n" ++
   "def show(p: Pair) -> Int:\n" ++
   "    return p.first * 10 + p.last\n" ++
@@ -62,6 +62,13 @@ private def outcome (text : String) : Option (Sum CheckError Outcome) := do
   some (.inr (.finished ["57 7"]))
 #guard outcome (effects "both(x, x)" "def both(mut n: Int, mut m: Int) -> Int:\n    return n + m\n\n") ==
   some (.inl (.argumentExclusivity (.var "x")))
+
+private def mix := "def mix(a: Int, b: Int, c: Int) -> Int:\n    return a + b + c\n\n"
+
+#guard outcome (effects "bump(x)" mix "mix(self.first, bump(x), self.first + 1)") ==
+  some (.inr (.finished ["56 7"]))
+#guard outcome (effects "bump(x)" mix "mix(self.first, bump(x), self.last + 1)") ==
+  some (.inl (.uninitializedUse (.field (.var "self") "last")))
 
 #guard outcome (box ("        self.m = self.n + 1\n" ++
   "        if n == 4:\n" ++

@@ -28,6 +28,10 @@ Clearing the record of changes between statements preserves these facts. So does
 A scalar parameter names a cell containing a scalar of its type, including a cell passed by `mut`. A write to the separate receiver preserves all parameter cells. When the parameters die, cleanup skips the receiver itself.
 :::
 
+:::readable MojoGrimoire.Soundness.ReceiverPathReady.notScalar MojoGrimoire.Soundness.Overwrites.withoutReceiver MojoGrimoire.Soundness.ReceiverFrame.operands
+When the receiver has its declared shape and each blank is covered by a pending path, its initialized paths hold whole values. This gives a frame for evaluating operands. The receiver cell cannot hold a scalar, so changes confined to scalar variables leave it intact.
+:::
+
 ```pins
 MojoGrimoire.Soundness.receiverEnv 8469596245421260830
 
@@ -50,4 +54,10 @@ MojoGrimoire.Soundness.ParamCells.receiverParam 1555426580894789304
 MojoGrimoire.Soundness.ParamCells.setReceiver 7435433098167361153
 
 MojoGrimoire.Soundness.destroyOwned_receiver 3793238828981509350
+
+MojoGrimoire.Soundness.ReceiverPathReady.notScalar 17683978876346623347
+
+MojoGrimoire.Soundness.Overwrites.withoutReceiver 14288511762602547976
+
+MojoGrimoire.Soundness.ReceiverFrame.operands 9483059693575808498
 ```

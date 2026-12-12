@@ -19,7 +19,7 @@ argument reaches. Since each reference bound with `ref` points into a
 whole variable, recording the change invalidates no reference.
 
 :::readable MojoGrimoire.Soundness.CallShape MojoGrimoire.Soundness.CallVars MojoGrimoire.Soundness.LocalVars.calls MojoGrimoire.Soundness.CallShape.aliasOf
-At a call, each binding is either a direct binding or a reference to one whole variable. Scalar locals meet this requirement. So does a direct binding for a receiver under construction. Field arguments and forwarded borrows additionally require the local classification for struct parameters.
+At a call, each binding is either a direct binding or a reference to one whole variable. Scalar locals meet this requirement. So does a direct binding for a receiver under construction. Without the local classification for struct parameters, each argument must be an ordinary operand of the fragment, with no forwarded borrows or fields passed directly to mutable parameters.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.resolveScalar
@@ -69,9 +69,9 @@ are `x` and `y`.
 ```pins
 MojoGrimoire.Soundness.CallShape 17330716382525536138
 
-MojoGrimoire.Soundness.CallVars 16512207077337059439
+MojoGrimoire.Soundness.CallVars 10334970390887426652
 
-MojoGrimoire.Soundness.LocalVars.calls 13680069400684826617
+MojoGrimoire.Soundness.LocalVars.calls 10450780596868182943
 
 MojoGrimoire.Soundness.CallShape.aliasOf 9814158738204339099
 

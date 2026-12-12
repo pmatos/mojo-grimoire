@@ -33,9 +33,9 @@ MojoGrimoire.Soundness.VarShape.resolve 10037279799704883441
 
 MojoGrimoire.Soundness.VarShape.notTemp 3155372218690390428
 
-MojoGrimoire.Soundness.ScalarFrame.refOrigin 9443108629662707573
+MojoGrimoire.Soundness.ScalarFrame.refOrigin 2231312342457000169
 
-MojoGrimoire.Soundness.ScalarFrame.pushRef 12040709012204869008
+MojoGrimoire.Soundness.ScalarFrame.pushRef 4847875418795486869
 
 MojoGrimoire.Soundness.RunsStmt.refVar 2371718847047444295
 ```
