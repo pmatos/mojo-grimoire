@@ -16,6 +16,7 @@ import MojoSpec.Soundness.ListMethodRun
 import MojoSpec.Soundness.ListMethodCheck
 import MojoSpec.Soundness.ListMethodStmt
 import MojoSpec.Soundness.ListAssign
+import MojoSpec.Soundness.ListChecked
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -60,3 +61,5 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 {includeReadable "." MojoGrimoire.Soundness.ListMethodStmt "Declaring and changing list locals" MojoSpec.Soundness.ListMethodStmt (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ListAssign "Assigning a list or a popped element" MojoSpec.Soundness.ListAssign (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ListChecked "Borrowing list variables in a call" MojoSpec.Soundness.ListChecked (level := 1)}

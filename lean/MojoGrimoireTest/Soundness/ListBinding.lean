@@ -2,6 +2,7 @@ import MojoGrimoire.Check.Elaboration
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 import MojoGrimoire.Soundness.ScalarBind
+import MojoGrimoire.Soundness.ListChecked
 import MojoGrimoire.Soundness.ScalarParamState
 import MojoGrimoire.Soundness.ScalarCleanup
 
@@ -86,5 +87,64 @@ private def rejection (body caller : String) : Option CheckError := do
 #guard rejection "print(len(xs))" "var ys = List[Bool]()" matches some (.typeMismatch ..)
 #guard rejection "xs[0] = 2" "var ys: List[Int] = [1]" matches some (.immutablePlace ..)
 #guard rejection "xs.append(2)" "var ys: List[Int] = [1]" matches some (.immutablePlace ..)
+
+-- Reachable flow requires initialization. The same check in the type
+-- phase gives no such guarantee.
+private def blank : MojoGrimoire.Check.State :=
+  { vars := [⟨"ys", .list .int, .owned, [[]], [], [], [], []⟩], live := true,
+    stale := [], changes := [], resolved := [] }
+
+private def passing := checkArg (⟨[], [], []⟩ : Program) .call "f"
+  ⟨.read, "xs", .list .int⟩ .call (.place (.var "ys"))
+
+#guard (passing.run blank) matches .error (.uninitializedUse (.var "ys"))
+#guard (passing.run {blank with phase := .type}) matches .ok _
+#guard (passing.run {blank with live := false}) matches .ok _
+#guard rejection "print(len(xs))" "var ys: List[Int]" == some (.uninitializedUse (.var "ys"))
+#guard (passing.run {blank with vars := [paramState ⟨.read, "ys", .list .bool⟩]}) matches
+  .error (.typeMismatch (.list .int) (.list .bool))
+
+private def reads : List Expr := [.place (.var "xs"), .place (.var "xs")]
+private def caller : MojoGrimoire.Check.State :=
+  { vars := [paramState ⟨.read, "xs", .list .int⟩], live := true, stale := [], changes := [], resolved := [] }
+
+/-- A real call check on a read-only parameter supplies both arguments.
+The amount of fuel for binding may differ from that for evaluation. -/
+example {prog : Program} {env : Env} {m : Machine}
+    (callee : callSig prog "len" = .ok ⟨none, (pair .int).params, .int, none, false⟩)
+    (ok : (checkExprAs prog false (.call "len" reads)).run caller = .ok (.int, caller))
+    (frame : ScalarFrame prog m.store caller.vars env) (n k : Nat) :
+    Executes (do
+      let pending ← evalArgs prog n env (pair .int).params reads
+      let actual ← loadArgs prog n env pending
+      bindParams prog k (pair .int).params actual) m
+      (fun inner store => ParamCells prog (pair .int).params store inner) := by
+  have locals : LocalVars ["xs"] [] [] caller.vars := by
+    simp [LocalVars, caller, paramState, ScalarAccess]
+  exact bindCheckedListReads ⟨.inl rfl, rfl⟩ ⟨rfl, rfl⟩ locals callee ok frame n k
+    (by simp [reads]) (by simp [pair])
+
+private def mixed : List Param := [⟨.mutable, "a", .list .int⟩, ⟨.read, "b", .list .int⟩]
+
+-- Matching both arguments succeeds before the call checks exclusivity.
+#guard ((checkArgs ⟨[], [], []⟩ .call "f" .call mixed reads 2 2).run
+  {caller with vars := [paramState ⟨.mutable, "xs", .list .int⟩]}) matches .ok _
+
+/-- A successful call excludes the repeated argument. -/
+example {p : Program} {sig : Signature} {s out : MojoGrimoire.Check.State} {t : Ty}
+    (mode : ScalarMode s) (locals : LocalVars ["xs"] [] [] s.vars)
+    (callee : callSig p "f" = .ok sig)
+    (ps : sig.params = mixed) :
+    (checkExprAs p false (.call "f" reads)).run s ≠ .ok (t, out) := by
+  intro ok
+  have apart := (checkedListCall mode locals callee ok (by simp [reads]) (by simp [ps, mixed])).2.2.2
+  simp [ps, mixed, reads] at apart
+
+private def source : String :=
+  "def len(a: List[Int], b: List[Int]) -> Int:\n    return a[0] + b[1]\n\n" ++
+  "def forward(xs: List[Int]) -> Int:\n    return len(xs, xs)\n\n" ++
+  "def main():\n    var xs: List[Int] = [10, 20]\n    print(forward(xs))\n"
+
+#guard outcome source == some (.finished ["30"])
 
 end MojoGrimoireTest.Soundness.ListBinding
