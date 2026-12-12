@@ -2,8 +2,9 @@ import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of a struct's body on the line of its `:` (#925), of a struct's and
-a field's docstrings (#939), and of `"""` strings that span lines. The
+Tests of `Self` in field types (#203), of a struct's body on the line
+of its `:` (#925), of a struct's and a field's docstrings (#939), and of
+`"""` strings that span lines. The
 pinned compiler reads fields and `pass` that `;` joins on the line of the
 `:`, where a method is "'def' statement must be on its own line". It takes
 a string literal alone on the first line of a struct's body as the
@@ -119,5 +120,36 @@ private def empty : String :=
   "unterminated string"
 #guard syntaxErr ["def main():", "    print(\"\"\"a", "b\"\"\", \"\"\"c", "    print(2)"] 3
   "unterminated string"
+
+-- Each field's Self is its own struct, including under list and array
+-- constructors. No enclosing struct supplies Self to a free function.
+#guard
+  match readLines (withMain ["struct A(Movable):", "    var x: Self",
+    "struct B(Movable):", "    var xs: List[Array[Self, 2]]"]) with
+  | .ok prog => prog.structs.map (·.fields) ==
+      [[("x", .struct "A")], [("xs", .list (.array (.struct "B") 2))]]
+  | .error _ => false
+#guard runLines (withMain ["struct T(Movable):", "    var y: Self"]) ==
+  some (.rejected ⟨"T", .recursiveStruct "T"⟩)
+#guard runLines (withMain ["struct T(Movable):", "    var y: Array[Self, 2]"]) ==
+  some (.rejected ⟨"T", .recursiveStruct "T"⟩)
+#guard runLines (withMain ["struct T(Movable):", "    var x: Int",
+  "def f(x: List[Self]):", "    pass"]) ==
+  some (.rejected ⟨"f", .unknownVariable "Self"⟩)
+
+-- The unresolved name is Self, before an initializer or an argument.
+#guard runLines ["def main():", "    var x: Self = zz"] ==
+  some (.rejected ⟨"main", .unknownVariable "Self"⟩)
+#guard runLines ["def main():", "    var xs = List[Self](missing)"] ==
+  some (.rejected ⟨"main", .unknownVariable "Self"⟩)
+#guard runLines ["def main():", "    f(zz)", "def f(x: Self):", "    pass"] ==
+  some (.rejected ⟨"main", .unknownVariable "Self"⟩)
+
+-- Like List[Node], List[Self] has a fixed size (D-0006). With or
+-- without a destructor the initializer builds the same empty list.
+#guard runLines ["struct Node(Movable):", "    var children: List[Self]",
+  "    def __init__(out self):", "        self.children = List[Self]()",
+  "def main():", "    var n = Node()", "    print(len(n.children))"] ==
+  some (.finished ["0"])
 
 end MojoGrimoireTest.Parse.StructBodies

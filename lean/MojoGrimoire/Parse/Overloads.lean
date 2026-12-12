@@ -78,10 +78,11 @@ def Declared.fieldwiseOf (prog : Program) (d : Declared) : Option StructDecl :=
   | none => none
 
 /-- Whether the declaration `d`, an initializer of the `@fieldwise_init`
-struct `sd`, repeats the synthesized one, with `Self` replaced by its
-struct (`MojoGrimoire.Check.repeatsFieldwise`). -/
+struct `sd`, repeats the synthesized one. Resolve `Self` in both the
+fields and the parameters before comparing their types, since the subset
+checks overloads on the raw declarations (`MojoGrimoire.Check.repeatsFieldwise`). -/
 def Declared.repeatsFieldwise (sd : StructDecl) (d : Declared) : Bool :=
-  MojoGrimoire.Check.repeatsFieldwise sd
+  MojoGrimoire.Check.repeatsFieldwise (StructDecl.withSelfFields sd)
     { d.decl with params := d.decl.params.map fun p => { p with ty := d.ty p.ty } }
 
 /-- Whether the declarations `ds` of the name of `d`, in its scope, are
