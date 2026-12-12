@@ -92,9 +92,10 @@ theorem cleanup_eq (p : Program) :
   apply getterHasCleanup.mutual_induct
   · intro f args _ _ _ ih; simp only [getterHasCleanup, lateGetter_eq, ih]
   · intro f args ih; simp only [getterHasCleanup, lateGetter_eq, ih]
-  · intro a ih; simp only [getterHasCleanup, ih]
+  · intro _ _ ih; simp only [getterHasCleanup, ih]
+  · intro _ _ _ _ _; simp only [getterHasCleanup]
   · intro _ _; simp only [getterHasCleanup]
-  · intro t h1 h2 h3 h4
+  · intro t h1 h2 h3 h4 h5
     rw [getterHasCleanup.eq_def, getterHasCleanup.eq_def]
     split <;> first | rfl | (exfalso; solve_by_elim)
   · simp only [gettersHaveCleanup]
@@ -109,7 +110,14 @@ theorem endDrops_eq (p : Program) (ps : List Place) (t : Ty) (target : Option Pl
     checkDrop_eq]
 
 theorem getterOperand_eq (p : Program) (e : Expr) : getterOperand (elabProgram p) e = getterOperand p e := by
-  unfold getterOperand; split <;> simp only [lateGetter_eq]
+  induction e using getterOperand.induct with
+  | case1 | case2 => simp only [getterOperand, lateGetter_eq]
+  | case3 _ _ ih | case4 _ _ _ _ _ ih =>
+    rw [getterOperand, getterOperand, Bool.eq_iff_iff, List.any_eq_true, List.any_eq_true]
+    exact exists_congr fun x => and_congr_right fun mem => by rw [ih x mem]
+  | case5 e h₁ h₂ h₃ h₄ =>
+    rw [getterOperand.eq_def, getterOperand.eq_def]
+    split <;> first | rfl | (exfalso; solve_by_elim)
 
 theorem readCaptured_eq (p : Program) (e : Expr) : readCaptured (elabProgram p) e = readCaptured p e := by
   simp only [readCaptured, locsOf_eq, StoragePreservation.readPlace_eq]
@@ -150,10 +158,17 @@ theorem callLoadOrder_eq (p : Program) (callee : Name) (ps : List Param) :
   | none => rfl
   | some sd => cases h : sd.init <;> simp [elabStruct, h]
 
+theorem checkArgLiteralDrops_eq (p : Program) (e : Expr) :
+    checkArgLiteralDrops (elabProgram p) e = checkArgLiteralDrops p e := by
+  cases e with
+  | withDrops inner pre early post =>
+    cases inner <;> simp [checkArgLiteralDrops, checkPreCall_eq, endDrops_eq]
+  | _ => rfl
+
 attribute [local congr] List.forIn'_congr
 
 theorem loads_eq (p : Program) :
-    (∀ prm e, checkGetterLoad (elabProgram p) prm e = checkGetterLoad p prm e) ∧
+    (∀ prm moves e, checkGetterLoad (elabProgram p) prm moves e = checkGetterLoad p prm moves e) ∧
       ∀ es order, checkGetterLoads (elabProgram p) es order = checkGetterLoads p es order := by
   apply checkGetterLoad.mutual_induct p
   all_goals intros
@@ -165,11 +180,15 @@ theorem loads_eq (p : Program) :
     simp_all [lateGetter_eq, callSig_eq, callLoadOrder_eq, lift]
   · rw [checkGetterLoad.eq_def, checkGetterLoad.eq_def]
     simp_all [lateGetter_eq, readCaptured_eq]
-  all_goals first
-    | (rw [checkGetterLoad.eq_def, checkGetterLoad.eq_def]
-       split <;> first | (exfalso; solve_by_elim) | simp_all [readCaptured_eq, StoragePreservation.readPlace_eq])
-    | (rw [checkGetterLoads.eq_def, checkGetterLoads.eq_def]
-       simp (disch := assumption) only [rank_eq, readBorrowingArgs_eq, *])
+  · rw [checkGetterLoad.eq_3, checkGetterLoad.eq_3]; assumption
+  · rw [checkGetterLoad.eq_4, checkGetterLoad.eq_4]; assumption
+  · rw [checkGetterLoad.eq_5, checkGetterLoad.eq_5]; simp_all
+  · rw [checkGetterLoad.eq_5, checkGetterLoad.eq_5]; simp_all [StoragePreservation.readPlace_eq]
+  · rw [checkGetterLoad.eq_6, checkGetterLoad.eq_6, readCaptured_eq] <;> assumption
+  · rw [checkGetterLoads.eq_def, checkGetterLoads.eq_def]
+    rename_i moves ih
+    dsimp only [moves] at ih
+    simp (disch := assumption) only [rank_eq, readBorrowingArgs_eq, checkArgLiteralDrops_eq, *]
 
 theorem checkGetterLoads_eq (p : Program) (es : List Expr) (order : LoadOrder) :
     checkGetterLoads (elabProgram p) es order = checkGetterLoads p es order := (loads_eq p).2 es order
@@ -178,12 +197,9 @@ theorem finishGetterLoads_eq (p : Program) (es : List Expr) (order : LoadOrder) 
     finishGetterLoads (elabProgram p) es order t = finishGetterLoads p es order t := by
   simp only [finishGetterLoads, gettersHaveCleanup_eq, checkGetterLoads_eq]
 
-theorem checkArgLiteralDrops_eq (p : Program) (e : Expr) :
-    checkArgLiteralDrops (elabProgram p) e = checkArgLiteralDrops p e := by
-  cases e with
-  | withDrops inner pre early post =>
-    cases inner <;> simp [checkArgLiteralDrops, checkPreCall_eq, endDrops_eq]
-  | _ => rfl
+theorem loadLiteral_eq (p : Program) (late : Bool) (es : List Expr) (t : Ty) :
+    loadLiteral (elabProgram p) late es t = loadLiteral p late es t := by
+  simp only [loadLiteral, finishGetterLoads_eq]
 
 theorem forM_checkArgLiteralDrops_eq (p : Program) (args : List Expr) :
     args.forM (checkArgLiteralDrops (elabProgram p)) = args.forM (checkArgLiteralDrops p) := by

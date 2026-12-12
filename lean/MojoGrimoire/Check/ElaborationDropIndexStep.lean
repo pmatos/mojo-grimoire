@@ -87,7 +87,8 @@ theorem intArg_same (p : Program) (es : List Expr) :
   dsimp only
   refine fun s => ((SameSuccess.bind (deferList?_success _ _ _ _) fun _ => SameSuccess.refl _) s).trans ?_
   revert s
-  simp only [show rejectTypeName p Ty.int = pure () from rfl,passValue_read,pure_bind,ArgLoad.borrowedBy,beq_self_eq_true,Bool.true_and,Bool.not_false,Bool.or_false,ite_true,
+  simp only [show rejectTypeName p Ty.int = pure () from rfl,passValue_read,pure_bind,ArgLoad.borrowedBy,
+    ArgLoad.retains,Bool.not_true,beq_self_eq_true,Bool.true_and,Bool.not_false,Bool.or_false,ite_true,
     show (Ty.int == Ty.unknown) = false from rfl,Bool.false_and,Bool.false_eq_true,ite_false]
   by_cases len : es.length = 1
   · obtain ⟨a,rfl⟩ : ∃ a, es = [a] := by

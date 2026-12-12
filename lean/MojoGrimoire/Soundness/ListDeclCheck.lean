@@ -73,7 +73,7 @@ theorem checkedListLiteral {prog : Program} {s : Check.State} {u : Ty} {es : Lis
   rw [literalElemLocs_scalar (P := P) exprs ls]
   apply CheckReads.bind (ScalarCheck.recheckLocsReads prog s ls)
   intro _ _
-  simp only [finishGetterLoads, ScalarCheck.scalarGettersCleanup prog
+  simp only [loadLiteral, finishGetterLoads, ScalarCheck.scalarGettersCleanup prog
     (opActuals_of_args ((opArgs_eq_all prog P es).trans (List.all_eq_true.mpr fields)) []), Bool.false_eq_true, ite_false]
   refine CheckReads.pure _ ⟨rfl, fun e mem => ?_⟩
   obtain ⟨prm, hp⟩ := exists_zip_of_mem_left

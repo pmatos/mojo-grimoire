@@ -18,8 +18,8 @@ The value a call that returns a reference gives, whether an operand returns a re
 Whether a call through a getter is followed by destructions, the destruction of the places released after an operation, the operand a getter reads, the reads of the operands a getter captures and of the arguments that borrow from a destroyed place, and the destructions before and after an operation, are the same under the declarations of the explicit form.
 :::
 
-:::readable MojoGrimoire.Check.SwapPreservation.rank_eq MojoGrimoire.Check.SwapPreservation.callLoadOrder_eq MojoGrimoire.Check.SwapPreservation.loads_eq MojoGrimoire.Check.SwapPreservation.checkGetterLoads_eq MojoGrimoire.Check.SwapPreservation.finishGetterLoads_eq MojoGrimoire.Check.SwapPreservation.checkArgLiteralDrops_eq MojoGrimoire.Check.SwapPreservation.forM_checkArgLiteralDrops_eq MojoGrimoire.Check.SwapPreservation.finishCall_eq
-The order in which the loads of a call's getter arguments are checked, each load, and the checks that finish a call once its arguments are read, are the same under the declarations of the explicit form.
+:::readable MojoGrimoire.Check.SwapPreservation.rank_eq MojoGrimoire.Check.SwapPreservation.callLoadOrder_eq MojoGrimoire.Check.SwapPreservation.loads_eq MojoGrimoire.Check.SwapPreservation.checkGetterLoads_eq MojoGrimoire.Check.SwapPreservation.finishGetterLoads_eq MojoGrimoire.Check.SwapPreservation.loadLiteral_eq MojoGrimoire.Check.SwapPreservation.checkArgLiteralDrops_eq MojoGrimoire.Check.SwapPreservation.forM_checkArgLiteralDrops_eq MojoGrimoire.Check.SwapPreservation.finishCall_eq
+The order of a call's getter loads, each load, the decision to defer a literal's getters, and the checks that finish a call once its arguments are read, are the same under the declarations of the explicit form.
 :::
 
 :::readable MojoGrimoire.Check.SwapPreservation.hasMethod_eq MojoGrimoire.Check.SwapPreservation.form_eq MojoGrimoire.Check.SwapPreservation.formTy_eq MojoGrimoire.Check.SwapPreservation.operandTy_eq MojoGrimoire.Check.SwapPreservation.lacks_eq MojoGrimoire.Check.SwapPreservation.missingGetter_eq MojoGrimoire.Check.SwapPreservation.rejectMissingGetter_eq MojoGrimoire.Check.SwapPreservation.unaryMisfit_eq MojoGrimoire.Check.SwapPreservation.testResultTy_eq MojoGrimoire.Check.SwapPreservation.throughGetter_eq MojoGrimoire.Check.SwapPreservation.structMethod_eq
@@ -88,11 +88,13 @@ MojoGrimoire.Check.SwapPreservation.rank_eq 13131017942056636284
 
 MojoGrimoire.Check.SwapPreservation.callLoadOrder_eq 2272150354367393174
 
-MojoGrimoire.Check.SwapPreservation.loads_eq 10549049148550872819
+MojoGrimoire.Check.SwapPreservation.loads_eq 15744775923811884305
 
 MojoGrimoire.Check.SwapPreservation.checkGetterLoads_eq 6424598482950865887
 
 MojoGrimoire.Check.SwapPreservation.finishGetterLoads_eq 558049036692366875
+
+MojoGrimoire.Check.SwapPreservation.loadLiteral_eq 10174012904213842870
 
 MojoGrimoire.Check.SwapPreservation.checkArgLiteralDrops_eq 10938017166801189084
 

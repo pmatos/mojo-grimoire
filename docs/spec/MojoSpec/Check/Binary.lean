@@ -73,7 +73,9 @@ The branch that evaluates the right operand releases the cells due before
 it and checks the right operand's own cleanups. After the branches join, a temporary cell or source slot that may have ended on one branch is possibly uninitialized. A literal
 left Boolean selects its known exit state. This also applies when the
 logical operator has no cleanup of its own. For an
-ordinary binary operation the cleanups follow its operands.
+ordinary binary operation the cleanups follow its operands. A wrapped
+literal releases its own places at the binary operation's load, after
+any getters in the literal have been loaded.
 :::
 
 :::readable MojoGrimoire.Check.heldLeft
@@ -262,7 +264,7 @@ such test the result is `unaryTy`'s (`methodUnaryTy_of_not_invert`).
 ```pins
 MojoGrimoire.Check.checkLogicTemps 10592251321426413413
 
-MojoGrimoire.Check.checkBinaryTemps 17751410868260954670
+MojoGrimoire.Check.checkBinaryTemps 4433152536850717200
 
 MojoGrimoire.Check.heldLeft 4267705005494167558
 

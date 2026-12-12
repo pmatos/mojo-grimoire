@@ -114,7 +114,8 @@ type:
   its first element, whose other elements must have that type. Once
   every element is evaluated, the first element is read again from its
   place, or, for a subscript that Mojo reads late, from its getter's
-  arguments, since the getter is called only then (`firstElemLocs`); so an element after it that moves that place is caught. When
+  arguments (`firstElemLocs`). A later move is caught. A retained literal
+  releases the getter's places at load. When
   the literal's check fails in the type phase, its elements' own
   expressions are typed first, at any depth (`ownArgs`, `typedFirst`), so an element's own error comes before the literal's
   element type, as Mojo does; then its elements that are literals
@@ -299,7 +300,7 @@ a type `print` writes, and the call has the type $`\mathsf{None}`.
 :::
 
 ```pins
-MojoGrimoire.Check.checkExprAs 17983543506857003630
+MojoGrimoire.Check.checkExprAs 10228296401944116072
 
 MojoGrimoire.Check.checkOperands 1473491280403230888
 
@@ -317,7 +318,7 @@ MojoGrimoire.Check.lenFirst 411422023074761510
 
 MojoGrimoire.Check.checkArgs 1118195976962057194
 
-MojoGrimoire.Check.checkArg 14844442163484351028
+MojoGrimoire.Check.checkArg 14048015756136919131
 
 MojoGrimoire.Check.checkIndices 16093215046157547062
 

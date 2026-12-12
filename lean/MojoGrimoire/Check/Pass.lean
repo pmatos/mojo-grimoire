@@ -323,6 +323,9 @@ plain operands. Built-in list methods evaluate each argument immediately. -/
 inductive ArgLoad where
   | call | operand | value
 
+/-- Whether the operation retains its operand until load. -/
+def ArgLoad.retains (load : ArgLoad) : Bool := !(load matches .value)
+
 /-- Whether a call borrows the argument it obtains as `load` for `prm`: an
 ordinary call's argument passed to a parameter that does not own it, so
 that a one-element literal of `Int`s in it is a borrowed integer literal. -/

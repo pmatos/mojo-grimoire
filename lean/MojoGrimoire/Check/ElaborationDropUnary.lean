@@ -3,7 +3,7 @@ import MojoGrimoire.Check.ElaborationDropOperand
 /-!
 The step of `TypeCleanup.DropBelow` for a unary operation, which the second
 pass may wrap in releases. Releases around an operation that is neither a
-call nor a binary operation run after it, the ones before it included, and
+call nor a binary operation run after it, at load when it retains a getter's cleanup, and
 in a quiet state outside instantiation they keep the shape when the places
 are destructible (`end_target`), and a failure of the operation is a
 failure of the wrapped one. Inside, the operation's misfit comes from its
@@ -20,8 +20,10 @@ open MojoGrimoire.Core MojoGrimoire.Elab SlotPreservation ElaborationFrame RootC
 theorem cleanup_plain (p : Program) (e : Expr) (late : Bool) (target : Option Place) (pre post : List Place)
     (inner : Bool → CheckM Ty) (nocall : noCall e = true) :
     checkCleanup p e late target pre post inner =
-      (do let t ← inner false; checkPreCall p e pre target; endDrops p post t) := by
+      (if late && (match (generalizing := false) e with | .list .. => true | _ => false) then inner true
+       else do let t ← inner false; checkPreCall p e pre target; endDrops p post t) := by
   cases e <;> simp only [noCall,Bool.false_eq_true] at nocall <;> simp [checkCleanup]
+  cases late <;> simp
 
 /-- Releases around an operation that is neither a call nor a binary
 operation: whatever its unwrapped check gives, the wrapped one gives once
@@ -38,6 +40,10 @@ theorem follows_wrapped (p : Program) (asRef late : Bool) (target : Option Place
   split
   · exact inner late scalarArg
   · rw [checkExprAs.eq_22 _ _ _ _ _ _ _ _ _ (fun op a b h => plain op a b h)]
+    rw [cleanup_plain p e' late target pre (early ++ post) _ nocall]
+    by_cases waits : (late && (match (generalizing := false) e' with | .list .. => true | _ => false)) = true
+    · rw [ite_eq_left waits]; exact inner true false
+    rw [ite_eq_right waits]
     intro t mid run
     obtain ⟨t',out,eqt,same,frame,low⟩ := inner false false t mid run
     subst eqt
@@ -51,7 +57,7 @@ theorem follows_wrapped (p : Program) (asRef late : Bool) (target : Option Place
         · exact .inl (.inr m)
         · exact .inr m)).extends (frame.trans same1.frame).extends)
     refine ⟨t,out2,rfl,same.trans (same1.trans same2),frame.trans (same1.trans same2).frame,?_⟩
-    rw [cleanup_plain p e' late target pre (early ++ post) _ nocall,bind_value low,pre_noCall p e' pre target plainPre,bind_value (bind_value ran1)]
+    rw [bind_value low,pre_noCall p e' pre target plainPre,bind_value (bind_value ran1)]
     exact ran2
 
 theorem tracks_wrapped (p : Program) (asRef late : Bool) (target : Option Place) (scalarArg : Bool) (e e' : Expr)
@@ -69,6 +75,9 @@ theorem tracks_wrapped (p : Program) (asRef late : Bool) (target : Option Place)
   · exact (inner late scalarArg).2 err run
   · rw [checkExprAs.eq_22 _ _ _ _ _ _ _ _ _ (fun op a b h => plain op a b h),
       cleanup_plain p e' late target pre (early ++ post) _ nocall]
+    by_cases waits : (late && (match (generalizing := false) e' with | .list .. => true | _ => false)) = true
+    · rw [ite_eq_left waits]; exact (inner true false).2 err run
+    rw [ite_eq_right waits]
     obtain ⟨e',low⟩ := (inner false false).2 err run
     exact ⟨e',by rw [StateT.run_bind,low]; rfl⟩
 

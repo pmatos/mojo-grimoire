@@ -63,7 +63,7 @@ theorem listLiteral_vars (prog : Program) {u : Ty} {es : List Expr} (plain : pla
   have clean := plainArgs_clean prog es plain
   rw [checkExprAs.eq_def]
   keep_steps
-  all_goals (rw [finishGetterLoads_clean prog _ _ clean]; exact Preserves.pure _)
+  all_goals (rw [loadLiteral, finishGetterLoads_clean prog _ _ clean, ite_self]; exact Preserves.pure _)
 
 theorem initKept (prog : Program) {e : Expr} (plain : plainInit (some e) = true) :
     wrongIntLiteral e = none ∧ ∀ asRef late target arg, SameVars (checkExprAs prog asRef e late target arg) := by

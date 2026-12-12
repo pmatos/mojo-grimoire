@@ -201,7 +201,7 @@ theorem checkArg_step (p : Program) (fit : Fit) (callee : Name) (prm : Param) (l
   split
   · simp (disch := swap_bound) only [h.checkIndices, h.typeArg, passPlaceArg_eq]
   · simp (disch := swap_bound) only [rejectTypeName_eq, rejectIntElems_eq, h.typePlace, h.expr, h.typeArgs, literalElem_eq,
-      h.checkArgs, recheckLocs_eq, finishGetterLoads_eq, nestedLocs_eq, h.ownArgs]
+      h.checkArgs, recheckLocs_eq, loadLiteral_eq, nestedLocs_eq, h.ownArgs]
   · simp (disch := swap_bound) only [h.checkIndices, h.requireOwnOrigin, passTransferArg_eq]
   · rw [passExprArg_eq]
     cases e <;> first | (exfalso; solve_by_elim) | simp (disch := swap_bound) only [h.expr, h.typeArg]

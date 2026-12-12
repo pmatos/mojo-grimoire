@@ -108,9 +108,9 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
         ((← firstElemLocs prog e, k) ::
           (← checkArgs prog .call literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
             es.length es.length)))
-      finishGetterLoads prog (e :: es) .source t
+      loadLiteral prog late (e :: es) t
     typedFirst (do ownArgs prog (e :: es); literalElems prog (e :: es)) (copyLast lit)
-  | .list .int [e] => do expect .int (← checkExprAs prog false e scalarArg); pure .int
+  | .list .int [e] => do expect .int (← checkExprAs prog false e (late || scalarArg)); pure .int
   | .list .int es => do
     rejectIntElems prog .call es (fun p _ => typePlace prog p) (fun a _ => checkExprAs prog false a)
     pure .int
@@ -119,7 +119,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     recheckLocs prog (literalElemLocs es
       (← checkArgs prog (.init t) (typeName t) .operand
         (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length))
-    finishGetterLoads prog es .source t
+    loadLiteral prog late es t
   | .listInit u [e] => do
     rejectTypeName prog u
     let t ← match e with
@@ -396,19 +396,19 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
           && !(prm.ty matches .list _ | .array ..) then
         rejectEmpty fit callee prm.ty es (typeArgs prog es)
       else if !(t matches .list _ | .array ..) || fit matches .init _ then
-        checkExprAs prog false (.list t es) false none (load.borrowedBy prm)
+        checkExprAs prog false (.list t es) load.retains none (load.borrowedBy prm)
       else do
         let u ← literalElem prog .call t es.length
         recheckLocs prog (literalElemLocs es
           (← checkArgs prog .call (typeName t) .operand
             (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length))
-        finishGetterLoads prog es .source t
+        loadLiteral prog load.retains es t
     expectLiteralArg fit callee prm.ty es t'
     let k ← mark
     pure (← nestedLocs prog (.list t es), k)
   | .transfer p, rest =>
     passTransferArg prog fit callee prm p (requireOwnOrigin prog p) (checkIndices prog p) rest
-  | e, rest => passExprArg prog fit callee prm e (checkExprAs prog · e (!(load matches .value)) none
+  | e, rest => passExprArg prog fit callee prm e (checkExprAs prog · e load.retains none
       (load.borrowedBy prm)) (pure ()) (discard (typeArg prog e)) rest
   termination_by e => (sizeOf e, 3)
 

@@ -134,6 +134,13 @@ theorem Tracks.copyLastIfListLeft {α β : Type} {R : α → β → Prop} {base 
     | array _ _ => exact h
     | unknown => exact h
 
+theorem loadLiteral_ok (p : Program) (late : Bool) (es : List Expr) (t : Ty) {s mid : State} {u : Ty}
+    (run : (loadLiteral p late es t).run s = .ok (u,mid)) : u = t := by
+  unfold loadLiteral at run
+  split at run
+  · cases run; rfl
+  · exact finishLoads_ok p _ _ _ run
+
 /-- A list literal whose type is not `Int` gives no `Int`. -/
 theorem list_notInt (p : Program) (asRef : Bool) {t : Ty} (es : List Expr) (late : Bool) (target : Option Place)
     (sa : Bool) (ht : t ≠ .int) {s mid : State} {u : Ty}
@@ -149,11 +156,11 @@ theorem list_notInt (p : Program) (asRef : Bool) {t : Ty} (es : List Expr) (late
       repeat' (first | (obtain ⟨_,_,_,lit⟩ := bind_success lit) | split at lit)
       all_goals first
         | (cases lit; done)
-        | (rw [finishLoads_ok p _ _ _ lit]; simp)
+        | (rw [loadLiteral_ok p _ _ _ lit]; simp)
   · rw [checkExprAs.eq_19 _ _ _ _ _ _ _ (fun h _ => unk h) (fun _ _ h _ => unk h) (fun _ h _ => ht h) ht] at run
     have body := typedFirst_ok _ _ run
     repeat' (obtain ⟨_,_,_,body⟩ := bind_success body)
-    rw [finishLoads_ok p _ _ _ body]; exact ht
+    rw [loadLiteral_ok p _ _ _ body]; exact ht
 
 /-- A wrapping of a list literal whose type is not `Int` gives no `Int`. -/
 theorem wrapped_notInt (p : Program) {t : Ty} (es : List Expr) (pre early post : List Place) (ht : t ≠ .int)
@@ -165,6 +172,7 @@ theorem wrapped_notInt (p : Program) {t : Ty} (es : List Expr) (pre early post :
   · exact list_notInt p false es false none false ht run
   · rw [checkExprAs.eq_22 _ _ _ _ _ _ _ _ _ (fun _ _ _ eq => by cases eq),
       cleanup_plain p _ false none pre (early ++ post) _ rfl] at run
+    simp only [Bool.false_and, Bool.false_eq_true, ite_false] at run
     obtain ⟨t0,_,inner,rest⟩ := bind_success run
     obtain ⟨_,_,_,ends⟩ := bind_success rest
     rw [endDrops_ok p _ _ _ ends]
@@ -220,7 +228,7 @@ theorem arg_notInt (p : Program) {t : Ty} (es : List Expr) (ht : t ≠ .int) {s 
        obtain ⟨_,_,_,run⟩ := bind_success run
        obtain ⟨t',_,fin,rest⟩ := bind_success run
        obtain ⟨_,_,ea,_⟩ := bind_success rest
-       rw [finishLoads_ok p _ _ _ fin] at ea
+       rw [loadLiteral_ok p _ _ _ fin] at ea
        exact ht (expectLiteralArg_ok _ _ (a := .int) nofun _ _ ea).symm)
 
 /-- How a call reports a misfit of a literal of `Int`s does not change

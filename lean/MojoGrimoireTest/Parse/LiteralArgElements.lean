@@ -71,11 +71,13 @@ private def prints (body : List String) (out : List String) : Bool :=
 #guard prints ["var g = G(1)", "print([g.n + 1], peek(g))"] ["peek 1", "del 1", "[2] 1"]
 
 -- A late getter inside the literal is called once the call reads its
--- arguments. The elaboration recheck rejects these two, which keeps them
--- out of the conformance suite until #762.
+-- arguments. The explicit drops wait for that read too (#762).
 #guard prints ["var g = G(1)", "var w = W(5)", "show([w[g.n]], bump_g(g))"]
   ["bump 2", "del 2", "getitem 2", "5 2"]
 #guard prints ["var g = G(1)", "var w = W(5)", "show([w[peek(g)]], bump_g(g))"]
   ["peek 1", "bump 2", "del 2", "getitem 1", "5 2"]
+
+#guard prints ["var g = G(1)", "var w = W(5)", "print([w[g.n]], bump_g(g))"]
+  ["bump 2", "del 2", "getitem 2", "[5] 2"]
 
 end MojoGrimoireTest.Parse.LiteralArgElements
