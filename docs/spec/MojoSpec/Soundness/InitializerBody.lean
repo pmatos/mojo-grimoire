@@ -13,7 +13,7 @@ open MojoSpecSite
 Consider a straight-line initializer that writes fields of `self` and may change its mutable parameters. The point at which a field can be read depends on which assignments precede the read.
 
 :::readable MojoGrimoire.Soundness.InitializerSource MojoGrimoire.Soundness.InitializerWrites
-Each assignment targets a declared receiver field or a mutable scalar parameter. The source may be a scalar literal, a scalar parameter or a scalar field of the receiver. When all ordinary parameters are scalars with ordinary names and the functions belong to the shared fragment, a scalar source can also be an expression independent of the receiver, including nested function calls. The first field assignment to an empty receiver can also construct a struct field by field from literals and scalar parameters. The arguments match the declared field types in order.
+Each assignment targets a declared receiver field or a mutable scalar parameter. The source may be a scalar literal, a scalar parameter or a scalar field of the receiver. When all ordinary parameters are scalars with ordinary names and the functions belong to the shared fragment, a scalar source can also combine these values with operators and nested function calls. A call may read initialized receiver fields and change mutable parameters. This rule excludes passing a receiver field directly to a mutable parameter. The first field assignment to an empty receiver can also construct a struct field by field from literals and scalar parameters. The arguments match the declared field types in order.
 :::
 
 :::readable MojoGrimoire.Soundness.InitializerSource.mode MojoGrimoire.Soundness.InitializerSource.checked
@@ -33,13 +33,13 @@ Consider a construction used as a value, with no inserted drops at the call. Ass
 :::
 
 ```pins
-MojoGrimoire.Soundness.InitializerSource 15349028518227952363
+MojoGrimoire.Soundness.InitializerSource 5059684675890692385
 
 MojoGrimoire.Soundness.InitializerWrites 12902376022265993432
 
 MojoGrimoire.Soundness.InitializerSource.mode 12491465066539824549
 
-MojoGrimoire.Soundness.InitializerSource.checked 17146111169026289980
+MojoGrimoire.Soundness.InitializerSource.checked 12272056625759690395
 
 MojoGrimoire.Soundness.InitializerWrites.plain 6318813991765159881
 
@@ -47,7 +47,7 @@ MojoGrimoire.Soundness.InitializerWrites.run 5348052558511120957
 
 MojoGrimoire.Soundness.safeInitializerWrites 9556095101628097341
 
-MojoGrimoire.Soundness.evalInitializerWrites 13923391908367763879
+MojoGrimoire.Soundness.evalInitializerWrites 6201462650053070802
 
 MojoGrimoire.Soundness.safeSourceInitializerWrites 1776427243454802369
 ```

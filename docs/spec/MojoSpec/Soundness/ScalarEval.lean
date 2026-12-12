@@ -33,13 +33,13 @@ When every function is safe to call with less fuel, in a scalar frame, where eac
 :::
 
 ```pins
-MojoGrimoire.Soundness.ScalarEval.ofValue 15530709639270914055
+MojoGrimoire.Soundness.ScalarEval.ofValue 481753218831423601
 
 MojoGrimoire.Soundness.ScalarEval.testedScalar 17039348917731952564
 
-MojoGrimoire.Soundness.ScalarEval.unaryStep 12104543069732492902
+MojoGrimoire.Soundness.ScalarEval.unaryStep 2026194914495679263
 
-MojoGrimoire.Soundness.ScalarEval.arithmeticStep 4926292893330019094
+MojoGrimoire.Soundness.ScalarEval.arithmeticStep 14490097212878071610
 
 MojoGrimoire.Soundness.ScalarEval.logicTypes 14251687675433864193
 

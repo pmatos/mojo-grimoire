@@ -29,11 +29,11 @@ type `None`.
 ```pins
 MojoGrimoire.Soundness.partLoads_overwrite 11609352844543958243
 
-MojoGrimoire.Soundness.partsPrint 14742730504451825651
+MojoGrimoire.Soundness.partsPrint 4512147122052510577
 
 MojoGrimoire.Soundness.emitRuns 16210381739123932294
 
-MojoGrimoire.Soundness.evalCall_print 3550295612272715897
+MojoGrimoire.Soundness.evalCall_print 11877866576858829425
 
-MojoGrimoire.Soundness.ScalarEvaluation.print 6521590940534844792
+MojoGrimoire.Soundness.ScalarEvaluation.print 4109809784826460363
 ```

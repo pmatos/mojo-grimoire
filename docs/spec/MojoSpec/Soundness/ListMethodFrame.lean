@@ -29,15 +29,15 @@ Append yields `None`. Pop yields the selected scalar element, or `None` when its
 ```pins
 MojoGrimoire.Soundness.evalListMethod 15568914906813245916
 
-MojoGrimoire.Soundness.evalListMethodFrame 6896798009000430766
+MojoGrimoire.Soundness.evalListMethodFrame 8686503632790830238
 
-MojoGrimoire.Soundness.listMethodArg 16606005374464102207
+MojoGrimoire.Soundness.listMethodArg 15547835360812840971
 
-MojoGrimoire.Soundness.evalAppendFrame 9597375720877996439
+MojoGrimoire.Soundness.evalAppendFrame 10453911067728052325
 
-MojoGrimoire.Soundness.evalPopLastFrame 806080880161722685
+MojoGrimoire.Soundness.evalPopLastFrame 15690262897489655289
 
-MojoGrimoire.Soundness.evalPopIndexFrame 12505004495736142767
+MojoGrimoire.Soundness.evalPopIndexFrame 15401259824523294780
 
 MojoGrimoire.Soundness.listMethodRun_plain 5079169998662506071
 

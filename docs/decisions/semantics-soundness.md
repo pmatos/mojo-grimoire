@@ -75,6 +75,7 @@ here.
 - [The scalar fragment](semantics-soundness/scalar-main.md)
 - [Programs of scalar functions](semantics-soundness/scalar-functions.md)
 - [Structs, copies and moves](semantics-soundness/structs.md)
+- [Explicit initializer calls and bodies](semantics-soundness/initializers.md)
 - [List locals](semantics-soundness/list-locals.md)
 - [Reading and changing list elements](semantics-soundness/list-elements.md)
 - [Destruction](semantics-soundness/destruction.md)

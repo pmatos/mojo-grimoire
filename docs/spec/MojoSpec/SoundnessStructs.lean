@@ -25,8 +25,6 @@ import MojoSpec.Soundness.InitializerWrite
 import MojoSpec.Soundness.InitializerRead
 import MojoSpec.Soundness.InitializerStore
 import MojoSpec.Soundness.InitializerParamCheck
-import MojoSpec.Soundness.InitializerErase
-import MojoSpec.Soundness.InitializerRestrict
 import MojoSpec.Soundness.InitializerEffectCheck
 import MojoSpec.Soundness.InitializerBody
 
@@ -92,10 +90,6 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 {includeReadable "." MojoGrimoire.Soundness.InitializerStore "Changing scalar parameters during construction" MojoSpec.Soundness.InitializerStore (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.InitializerParamCheck "The receiver after a parameter assignment" MojoSpec.Soundness.InitializerParamCheck (level := 1)}
-
-{includeReadable "." MojoGrimoire.Soundness.InitializerErase "Evaluating an expression without the receiver" MojoSpec.Soundness.InitializerErase (level := 1)}
-
-{includeReadable "." MojoGrimoire.Soundness.InitializerRestrict "Typing an expression without the receiver" MojoSpec.Soundness.InitializerRestrict (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.InitializerEffectCheck "Scalar operations during construction" MojoSpec.Soundness.InitializerEffectCheck (level := 1)}
 

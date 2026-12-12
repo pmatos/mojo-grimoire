@@ -37,21 +37,21 @@ MojoGrimoire.Soundness.ScalarCell.blank 16977933889436866783
 
 MojoGrimoire.Soundness.blankLocal 13049803193425804079
 
-MojoGrimoire.Soundness.declareSlot 15670114340759099360
+MojoGrimoire.Soundness.declareSlot 2603304963552123223
 
-MojoGrimoire.Soundness.ScalarFrame.eval 1815378300369880216
+MojoGrimoire.Soundness.ScalarFrame.eval 5932647553129177487
 
-MojoGrimoire.Soundness.execDecl 6040940565265751806
+MojoGrimoire.Soundness.execDecl 4658449178153563170
 
 MojoGrimoire.Soundness.assignVariable 328684931944280344
 
 MojoGrimoire.Soundness.ScalarCell.nonempty 12722426271094584813
 
-MojoGrimoire.Soundness.execScalarAssign 542833703739422453
+MojoGrimoire.Soundness.execScalarAssign 11860245517894968744
 
 MojoGrimoire.Soundness.execStmt_decl 7719098064871977493
 
-MojoGrimoire.Soundness.execLocalDecl 15469942852721671440
+MojoGrimoire.Soundness.execLocalDecl 8983595887450236968
 
-MojoGrimoire.Soundness.execLocalAssign 9930475482506819165
+MojoGrimoire.Soundness.execLocalAssign 114712502096419671
 ```

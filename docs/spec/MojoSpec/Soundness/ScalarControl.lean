@@ -25,7 +25,7 @@ A loop tests its condition with the current fuel, which may call functions. When
 :::
 
 ```pins
-MojoGrimoire.Soundness.RunsScope 8093114854027411116
+MojoGrimoire.Soundness.RunsScope 4382432615688175098
 
 MojoGrimoire.Soundness.RunsBlock.scoped 12414258569472641438
 
@@ -33,13 +33,13 @@ MojoGrimoire.Soundness.RunsScope.dead 3791347830453240246
 
 MojoGrimoire.Soundness.ValueOf.bool 9719297626264811118
 
-MojoGrimoire.Soundness.scalarCondition 13147375696991402197
+MojoGrimoire.Soundness.scalarCondition 13726344740259612019
 
-MojoGrimoire.Soundness.RunsScope.after 5260682276409451999
+MojoGrimoire.Soundness.RunsScope.after 15865930996710305009
 
 MojoGrimoire.Soundness.RunsStmt.branch 841937812017723438
 
-MojoGrimoire.Soundness.execScalarWhile 1625493594514025737
+MojoGrimoire.Soundness.execScalarWhile 12267215972752912740
 
 MojoGrimoire.Soundness.RunsStmt.loop 7858516775648076512
 ```

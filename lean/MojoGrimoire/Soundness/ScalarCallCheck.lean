@@ -152,7 +152,7 @@ theorem checkedPlaceExprStmt {prog : Program} {sig : FunDecl} {s : Check.State} 
       eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
     obtain ⟨ty, ro, S, hS⟩ := locals.struct mem (by rw [name]; exact inP)
     rw [← ty] at typed
-    exact ⟨u, .field found (placeRoot_of_fieldSteps path) ⟨ro, S, hS⟩ notVar typed scalar⟩
+    exact ⟨u, .field found (placeRoot_of_fieldSteps path) ⟨.inl ro, S, hS⟩ notVar typed scalar⟩
   | index q i => exact absurd rfl (notElem q i)
   | transferred q => simp [opExpr, fieldRead] at h
 

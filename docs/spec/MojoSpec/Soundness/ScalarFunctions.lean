@@ -53,7 +53,7 @@ MojoGrimoire.Soundness.funStart_scalarVars 10958547304720156136
 
 MojoGrimoire.Soundness.ParamCells.names 16159785468114447431
 
-MojoGrimoire.Soundness.ParamCells.frame 17054740940715774740
+MojoGrimoire.Soundness.ParamCells.frame 3116907419659680342
 
 MojoGrimoire.Soundness.opBodyRuns 13230691836112676095
 

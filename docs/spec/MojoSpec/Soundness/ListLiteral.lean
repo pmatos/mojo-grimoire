@@ -21,7 +21,7 @@ Under the same conditions, a list literal of scalar elements of the type `u`, an
 :::
 
 ```pins
-MojoGrimoire.Soundness.operandsScalar 13126450326262753185
+MojoGrimoire.Soundness.operandsScalar 9688959038677348020
 
-MojoGrimoire.Soundness.evalListLiteral 5982605397430630484
+MojoGrimoire.Soundness.evalListLiteral 16804599988257303449
 ```

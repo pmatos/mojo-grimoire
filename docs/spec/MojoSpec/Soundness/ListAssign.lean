@@ -21,7 +21,7 @@ Assigning a scalar pop result reads the result and overwrites the destination, w
 :::
 
 ```pins
-MojoGrimoire.Soundness.RunsStmt.assignRootValue 2894736497845569860
+MojoGrimoire.Soundness.RunsStmt.assignRootValue 4429356424469309210
 
 MojoGrimoire.Soundness.checkedListLiteralAssign 13853636644625669575
 

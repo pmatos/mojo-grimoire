@@ -3,7 +3,7 @@ import MojoGrimoire.Soundness.ScalarStore
 import MojoGrimoire.Soundness.ReadOnly
 
 /-!
-Reading a field of a struct parameter, and destroying the temporary that
+Reading a field of a struct parameter or a constructing receiver, and destroying the temporary that
 a call made for a construction passed to a `read` parameter. A place
 `x.f.g` follows the path of `x` in its cell and then the fields `[f, g]`.
 Destroying a whole value in a program without destructors destroys its
@@ -44,16 +44,13 @@ theorem placeRef_fields {prog : Program} {env : Env} {x : Name} {b : Binding} (l
     exact ReadOnly.pure _ m
   | .index .., _, _ + 1, h | .transferred _, _, _ + 1, h => by simp [fieldSteps] at h
 
-/-- A place of fields of a variable bound at a part of a cell that holds
-a whole value reaches a scalar of the type its path leads to, and is read,
-as a value, with no change. -/
+/-- Reading a scalar at a field path needs the value of that
+field only. The rest of the struct may be under construction. -/
 theorem fieldValue {prog : Program} {env : Env} {x : Name} {b : Binding} {p : Place}
-    {steps : List Step} {t u : Ty} {m : Machine} {c : Value} (lookup : env.lookup x = some b)
-    (held : partAt m.store b.ref = some c) (whole : WholeValue prog t c)
-    (path : fieldSteps p = some (x, steps)) (typed : FieldPath prog t steps u) (scalar : u = .int ∨ u = .bool)
+    {steps : List Step} {u : Ty} {m : Machine} {c w : Value} (lookup : env.lookup x = some b)
+    (held : partAt m.store b.ref = some c) (path : fieldSteps p = some (x, steps))
+    (part : c.get steps = some w) (sw : ScalarValue u w)
     (fuel : Nat) : Gives (evalExpr prog fuel env (.place p)) m (ScalarValue u) := by
-  obtain ⟨w, part, hw⟩ := whole.get typed
-  have sw := hw.toScalar scalar
   obtain ⟨cell, slot, inner⟩ := Option.bind_eq_some_iff.mp held
   cases fuel with
   | zero => exact Gives.out m sw

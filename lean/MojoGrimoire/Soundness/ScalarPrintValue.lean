@@ -7,6 +7,8 @@ and their calls overwrite only scalars in cells of the caller's variables.
 -/
 
 namespace MojoGrimoire.Soundness
+
+variable {building : Bool}
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- An evaluated argument of `print` that loads keeps loading in a store
@@ -23,7 +25,7 @@ the variables: an argument may call a function. -/
 theorem partsPrint {prog : Program} {vars : List VarState} {env : Env} {fuel : Nat}
     (calls : SafeCalls prog fuel) :
     ∀ (args : List Expr) (types : List Ty) (m : Machine), types.length = args.length →
-      ScalarFrame prog m.store vars env →
+      ScalarFrame prog m.store vars env building →
       (∀ a t, (a, t) ∈ args.zip types → ScalarRuns prog vars env a t ∧ (t = .int ∨ t = .bool)) →
       RunsAs (args.mapM fun
         | .str t => pure (Sum.inl t)
@@ -70,7 +72,7 @@ theorem evalCall_print {prog : Program} {vars : List VarState} {env : Env} {m : 
     (arity : types.length = args.length)
     (typed : ∀ a t, (a, t) ∈ args.zip types → ScalarRuns prog vars env a t)
     (scalar : ∀ t ∈ types, t = .int ∨ t = .bool)
-    (calls : SafeCalls prog fuel) (frame : ScalarFrame prog m.store vars env) :
+    (calls : SafeCalls prog fuel) (frame : ScalarFrame prog m.store vars env building) :
     Executes (evalCall prog fuel env (.call "print" args) [] [] [] discard) m
       (fun r store => r = .value .none ∧ Overwrites env m.store store) := by
   cases fuel with
@@ -121,7 +123,7 @@ theorem ScalarEvaluation.print {prog : Program} {vars : List VarState} {env : En
     (arity : types.length = args.length)
     (typed : ∀ a t, (a, t) ∈ args.zip types → ScalarRuns prog vars env a t)
     (scalar : ∀ t ∈ types, t = .int ∨ t = .bool)
-    (calls : SafeCalls prog fuel) (frame : ScalarFrame prog m.store vars env) :
+    (calls : SafeCalls prog fuel) (frame : ScalarFrame prog m.store vars env building) :
     ScalarEvaluation prog fuel env m (.call "print" args) .noneType :=
   ScalarEvaluation.ofCall free fun k le => by
     cases k with

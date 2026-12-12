@@ -37,13 +37,13 @@ MojoGrimoire.Soundness.destroy_none 12232241161803243701
 
 MojoGrimoire.Soundness.destroy_returned 1292144720838314547
 
-MojoGrimoire.Soundness.argLocs_nodup 4616438370586550220
+MojoGrimoire.Soundness.argLocs_nodup 16744153464989000837
 
 MojoGrimoire.Soundness.mutBindings 9737005024039830801
 
-MojoGrimoire.Soundness.mutNames_root 3270529955889844700
+MojoGrimoire.Soundness.mutNames_root 1237301104261334419
 
-MojoGrimoire.Soundness.mutNames_bound 10962142850409225135
+MojoGrimoire.Soundness.mutNames_bound 2081216839350334173
 
 MojoGrimoire.Soundness.mutBindings_sub 8746698021133802781
 
@@ -53,11 +53,11 @@ MojoGrimoire.Soundness.callFun_mut 9668264843610525030
 
 MojoGrimoire.Soundness.Overwrites.past 15482839466427167977
 
-MojoGrimoire.Soundness.evalCall_returns 16379727497899600602
+MojoGrimoire.Soundness.evalCall_returns 7847701369400004971
 
-MojoGrimoire.Soundness.evalResult_call 13110420949594520384
+MojoGrimoire.Soundness.evalResult_call 10855398213643768053
 
 MojoGrimoire.Soundness.ScalarEvaluation.ofCall 6395152165828131719
 
-MojoGrimoire.Soundness.ScalarEvaluation.call 14370176698373019544
+MojoGrimoire.Soundness.ScalarEvaluation.call 7638389660482671241
 ```

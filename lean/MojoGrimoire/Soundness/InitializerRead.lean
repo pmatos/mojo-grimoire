@@ -27,9 +27,9 @@ theorem requireInitLive (strict : Strict s) (v : VarState) (p : Place) :
 /-- Validating a read of a scalar receiver field establishes that the
 field is initialized without changing the state. -/
 theorem ReceiverFrame.read (frame : ReceiverFrame name ps s v)
-    (path : ReceiverField prog name p t) (scalar : t = .int ∨ t = .bool) :
-    CheckReads (checkExprAs prog false (.place p)) s
-      (fun _ => initialized v.uninit (splitPlace p).2 = true) := by
+    (path : ReceiverField prog name p t) (scalar : t = .int ∨ t = .bool) (asRef : Bool) :
+    CheckReads (checkExprAs prog asRef (.place p)) s
+      (fun u => u = t ∧ initialized v.uninit (splitPlace p).2 = true) := by
   have found : ∀ c, ({s with changes := c} : Check.State).vars.find? (·.name == "self") = some v :=
     fun _ => frame.found
   have typed : typeOfPath prog v.ty p = some t := by rw [frame.typed]; exact path.typed
@@ -46,11 +46,13 @@ theorem ReceiverFrame.read (frame : ReceiverFrame name ps s v)
   rw [Check.checkExprAs_place]
   apply CheckReads.bind (checkIndicesFields prog s path.steps)
   intro _ _
+  cases asRef
+  case true => rw [Check.usePlace_true]; exact read
   rw [Check.usePlace_false, Check.copyPlace_eq]
   apply CheckReads.bind read
   rintro _ ⟨rfl, ready⟩
   apply CheckReads.bind (CheckReads.ofRun (post := fun _ => True) (fun _ => ScalarCheck.implicitScalar scalar) trivial)
-  exact fun _ _ => CheckReads.pure _ ready
+  exact fun _ _ => CheckReads.pure _ ⟨rfl, ready⟩
 
 /-- At every fuel, reading such a field returns a whole scalar or
 exhausts the evaluation budget. -/
@@ -60,12 +62,10 @@ theorem readReceiverField {m : Machine} {loc : Nat} {val : Value} {pending : Lis
     (filled : initialized pending (splitPlace p).2 = true) (rest : Env) (fuel : Nat) :
     Gives (evalExpr prog fuel (receiverEnv name loc rest) (.place p)) m (WholeValue prog t) := by
   obtain ⟨w, part, whole⟩ := ready.read ok path.declared filled
-  cases fuel with
-  | zero => exact Gives.out m whole
-  | succ n =>
-    have lookup : (receiverEnv name loc rest).lookup "self" =
-        some ⟨⟨loc, []⟩, false, .struct name, false⟩ := rfl
-    refine ⟨w, whole, ReadOnly.nested 1 ((placeRef_fields lookup m p _ n path.steps).bind ?_)⟩
-    exact readPart (r := ⟨loc, (splitPlace p).2.map Step.field⟩) slot part (whole.toScalar scalar)
+  have lookup : (receiverEnv name loc rest).lookup "self" =
+      some ⟨⟨loc, []⟩, false, .struct name, false⟩ := rfl
+  obtain ⟨v, sv, read⟩ := fieldValue (prog := prog) (m := m) lookup
+    (by simp [partAt, slot, Value.get]) path.steps part (whole.toScalar scalar) fuel
+  exact ⟨v, .scalar sv, read⟩
 
 end MojoGrimoire.Soundness

@@ -13,7 +13,7 @@ open MojoSpecSite
 A read can use a field already filled while a sibling is still blank.
 
 :::readable MojoGrimoire.Soundness.requireInitLive MojoGrimoire.Soundness.ReceiverFrame.read
-Successful lifetime validation of a read on a reachable path establishes that the part being read is initialized. Copying a scalar field of `self` this way preserves the surrounding bindings.
+Successful lifetime validation of a read on a reachable path establishes that the part being read is initialized. Reading or copying a scalar field of `self` gives its declared type and preserves the surrounding bindings.
 :::
 
 :::readable MojoGrimoire.Soundness.readReceiverField
@@ -23,7 +23,7 @@ If the receiver has its declared shape and every blank slot is covered by a pend
 ```pins
 MojoGrimoire.Soundness.requireInitLive 7543319545976933313
 
-MojoGrimoire.Soundness.ReceiverFrame.read 3432504220906630320
+MojoGrimoire.Soundness.ReceiverFrame.read 1051320881396998696
 
 MojoGrimoire.Soundness.readReceiverField 16258306716328173007
 ```

@@ -179,7 +179,7 @@ and the roots of references in scope matter. Other bindings need not be
 initialized, including a receiver under construction. -/
 theorem checkedNamedCall {prog : Program} {s : Check.State} {f : Name} {fd : FunDecl}
     {args : List Expr} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog)
-    (locals : CallVars P s.vars) (c : ScalarCallee prog f fd)
+    (locals : CallVars prog P s.vars args fd.params) (c : ScalarCallee prog f fd)
     (unbound : s.vars.find? (·.name == f) = none)
     (fields : opActuals prog P args (borrowParams prog f) = true) (uses : opNoElemMut prog f args = true)
     (checks : ∀ a ∈ args, opArg prog P a = true → ∀ ref,
@@ -196,7 +196,7 @@ theorem checkedNamedCall {prog : Program} {s : Check.State} {f : Name} {fd : Fun
   have sameParams := Check.funSig_params_noOut c.noOut
   obtain ⟨sameResult, origin⟩ := Check.funSig_of_noOut c.noOut false
   have sameOrigin := origin.trans c.origin
-  refine (sigCallReads mode fragment locals (.inl c.free) _ sameOrigin
+  refine (sigCallReads mode fragment (.inl c.free) _ (by rw [sameParams]; exact locals) sameOrigin
     (fun prm mem => (c.params prm (by rw [sameParams] at mem; exact mem)).elim ArgParam.scalar ArgParam.struct)
     (by rw [sameParams]; simpa [borrowParams, constructs_free c.free, c.found] using fields) fit misfit asRef late
     (by rw [sameParams]; exact opNoElemMut_for uses c.found) checks).weaken ?_
@@ -257,7 +257,7 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
         cases hsig
         have uses := callUses (fun named => absurd named (constructs_len cons))
         have checks := fun a mem arg => argChecks a mem arg (uses.2 a mem)
-        refine (sigCallReads mode fragment locals.calls (.inr cons) _ rfl
+        refine (sigCallReads mode fragment (.inr cons) _ locals.calls rfl
           (fun prm mem => by
             obtain ⟨d, -, rfl⟩ := List.mem_map.mp mem
             exact ArgParam.owned rfl)

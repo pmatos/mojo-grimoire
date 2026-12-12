@@ -16,6 +16,8 @@ when the call is a statement.
 -/
 
 namespace MojoGrimoire.Soundness
+
+variable {building : Bool}
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- Destroying `None` changes nothing. -/
@@ -47,7 +49,7 @@ into a whole variable points into. That variable is bound at the root
 of its cell, and its access is not `read`. -/
 theorem mutNames_root {prog : Program} {vars : List VarState} {env : Env} {store : Array Value}
     {fd : FunDecl} {args : List Expr} (argsRun : ArgsRun prog vars env fd args)
-    (frame : ScalarFrame prog store vars env) {x : Name} (mem : x ∈ mutNames args fd.params) :
+    (frame : ScalarFrame prog store vars env building) {x : Name} (mem : x ∈ mutNames args fd.params) :
     ∃ w loc b, vars.find? (·.name == varRoot vars x) = some w ∧ w.name = varRoot vars x ∧
       env.lookup (varRoot vars x) = some (varBinding loc w) ∧ env.lookup x = some b ∧
       b.ref.loc = loc ∧ w.access ≠ .readOnly := by
@@ -86,7 +88,7 @@ theorem mutNames_root {prog : Program} {vars : List VarState} {env : Env} {store
 /-- Every variable a call passes `mut` is bound in the caller's frame. -/
 theorem mutNames_bound {prog : Program} {vars : List VarState} {env : Env} {store : Array Value}
     {fd : FunDecl} {args : List Expr} (argsRun : ArgsRun prog vars env fd args)
-    (frame : ScalarFrame prog store vars env) {x : Name} (mem : x ∈ mutNames args fd.params) :
+    (frame : ScalarFrame prog store vars env building) {x : Name} (mem : x ∈ mutNames args fd.params) :
     ∃ b, env.lookup x = some b := by
   obtain ⟨-, -, b, -, -, -, lookup, -⟩ := mutNames_root argsRun frame mem
   exact ⟨b, lookup⟩
@@ -97,7 +99,7 @@ which may change, and a variable of a frame that may change shares its
 cell with no other variable that is no reference. -/
 theorem argLocs_nodup {prog : Program} {vars : List VarState} {env : Env} {store : Array Value}
     {fd : FunDecl} {args : List Expr} (argsRun : ArgsRun prog vars env fd args)
-    (frame : ScalarFrame prog store vars env) :
+    (frame : ScalarFrame prog store vars env building) :
     ((mutNames args fd.params).map (cellOf env)).Nodup := by
   have same : (mutNames args fd.params).map (cellOf env) =
       ((mutNames args fd.params).map (varRoot vars)).map (cellOf env) := by
@@ -209,7 +211,7 @@ value of the function's result type, or nothing when it is discarded,
 once it destroys that value. -/
 theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Expr} (discard : Bool)
     (callee : ScalarCallee prog f fd) (argsRun : ArgsRun prog vars env fd args)
-    (calls : SafeCalls prog fuel) (frame : ScalarFrame prog m.store vars env) :
+    (calls : SafeCalls prog fuel) (frame : ScalarFrame prog m.store vars env building) :
     Executes (evalCall prog fuel env (.call f args) [] [] [] discard) m (fun r store =>
       (discard = true → r = .value .none) ∧ (discard = false → Returns fd.result r) ∧
         Overwrites env m.store store) := by
@@ -283,7 +285,7 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
 overwrites only scalars in cells of the caller's variables. -/
 theorem evalResult_call {prog : Program} {vars f fd env m fuel} {args : List Expr}
     (callee : ScalarCallee prog f fd) (argsRun : ArgsRun prog vars env fd args)
-    (calls : SafeCalls prog fuel) (frame : ScalarFrame prog m.store vars env) :
+    (calls : SafeCalls prog fuel) (frame : ScalarFrame prog m.store vars env building) :
     Executes (evalResult prog fuel env (.call f args)) m
       (fun r store => Returns fd.result r ∧ Overwrites env m.store store) := by
   cases fuel with
@@ -326,7 +328,7 @@ result type, in a store that overwrites only scalars in cells of the
 caller's variables. -/
 theorem ScalarEvaluation.call {prog : Program} {vars f fd env m fuel} {args : List Expr}
     (callee : ScalarCallee prog f fd) (argsRun : ArgsRun prog vars env fd args)
-    (calls : SafeCalls prog fuel) (frame : ScalarFrame prog m.store vars env) :
+    (calls : SafeCalls prog fuel) (frame : ScalarFrame prog m.store vars env building) :
     ScalarEvaluation prog fuel env m (.call f args) fd.result :=
   ScalarEvaluation.ofCall callee.free fun _ le =>
     evalResult_call callee argsRun (calls.mono le) frame

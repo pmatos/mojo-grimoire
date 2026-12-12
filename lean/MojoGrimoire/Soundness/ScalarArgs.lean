@@ -12,6 +12,8 @@ a place in a struct cell, which scalar overwrites preserve.
 -/
 
 namespace MojoGrimoire.Soundness
+
+variable {building : Bool}
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- An argument for the parameter `prm` as the call receives it: a value
@@ -246,7 +248,7 @@ theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {p
     (param : scalarParam prm = true) (shape : exprShape a = true)
     (typed : ScalarTyped prog vars a prm.ty) (place : prm.conv = .mutable → ∃ x, a = .place (.var x))
     (runs : ScalarRuns prog vars env a prm.ty) (n : Nat) (m : Machine) (calls : SafeCalls prog n)
-    (frame : ScalarFrame prog m.store vars env) :
+    (frame : ScalarFrame prog m.store vars env building) :
     Executes (prepareArg prog (placeRef prog n env) (evalOperand prog n env) (evalResult prog n env ·)
       (fun a => match (generalizing := false) n with
         | 0 => fail .outOfFuel

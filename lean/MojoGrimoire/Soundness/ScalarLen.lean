@@ -12,13 +12,15 @@ statement.
 -/
 
 namespace MojoGrimoire.Soundness
+
+variable {building : Bool}
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- A scalar argument of `len` yields an integer. The place case uses the
 located operand and reads the scalar without requiring any list elements. -/
 theorem evalListArg_int {prog : Program} {vars : List VarState} {env : Env} {m : Machine} {a : Expr}
     (fuel : Nat) (runs : ScalarRuns prog vars env a .int)
-    (calls : SafeCalls prog fuel) (frame : ScalarFrame prog m.store vars env) :
+    (calls : SafeCalls prog fuel) (frame : ScalarFrame prog m.store vars env building) :
     Executes (evalListArg prog fuel env a (elements := false)) m
       (fun v store => (∃ k, v = .int k ∨ v = .intLit k) ∧ Overwrites env m.store store) := by
   cases fuel with
