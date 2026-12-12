@@ -271,3 +271,41 @@ passing a read-only parameter as mutable, and passing one mutable scalar
 twice with a read-only borrow between the two occurrences.
 
 The shared proof also covers [construction by explicit initializers](initializers.md#step-2b-part-11--construction-in-ordinary-functions), including forwarding to a read-only struct parameter after `out self`.
+
+## First widening — forwarding borrows and calling initializers
+
+`soundStructFunctionsV1` proves `SoundOnSource StructFunctions.v1`.
+`StructFunctions.v1.contains` preserves every program in the original
+`StructFunctions`, even before validation. The original name still
+denotes the fieldwise fragment. The two versions have separate entries in
+the [fragment registry](../../../lean/MojoGrimoireTest/Soundness/Fragments.lean).
+
+A call can forward an existing read-only struct parameter or a struct
+field of one to a read-only struct parameter. It can also construct a
+struct argument with an explicit initializer. For example, in
+`Box(p.seed, x, p.seed)` the two borrows can name the same field on either
+side of a mutable integer. The initializer can read the borrowed fields
+and pass a borrow on again.
+
+- `StructInitializerV1` gives the public grammar of initializer bodies.
+  It includes writes to the receiver and mutable scalar parameters,
+  scalar calls, branches, loops, bare returns and recursive construction
+  on return. A recursive call can read a field of the old receiver.
+  Forwarding the receiver, declaring locals inside the initializer and
+  returning a copy remain outside this grammar.
+- `StructFunctionsV1` matches forwarded arguments to parameters by
+  position. It keeps the original list and statement rules. Neither
+  version admits method calls on struct values or by-value struct
+  parameters in ordinary functions. Validation still decides argument
+  types, exclusivity and initialization.
+- `StructFunctionsV1Proof` proves `StructFunctions.v1.ops` and applies
+  `runOpFunctions`. The public grammar is independent of `OpFunctions`.
+  It keeps the original condition that elaboration leave each struct
+  unchanged. The definition of `elabStruct` remains unpinned.
+
+`StructParams.lean` checks the two public predicates on accepted source
+examples, including `forwardBorrow` (prints `7`), `userInitializer`
+(prints `8`) and `borrowedReads` (prints `915`). In `receiverBorrow`,
+passing the complete receiver to `inspect` also prints `915`, but neither
+version covers it. `InitializerCall.lean` checks nested writes and both
+orders of replacement, with and without a suffix after a return.

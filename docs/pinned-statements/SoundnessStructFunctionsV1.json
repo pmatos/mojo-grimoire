@@ -1,0 +1,149 @@
+{
+  "pinned": {
+    "MojoGrimoire.Soundness.StructFunctions.v1": [
+      {
+        "fingerprint": "4070204518931908154",
+        "source": "/-- A program of functions that admit read-only struct parameters, beside\nstruct declarations with no destructor that elaborate to themselves. -/\ndef StructFunctions.v1 (prog : Program) : Prop :=\n  (∀ sd ∈ prog.structs, declaresDestructor sd = false ∧ elabStruct prog sd = sd) ∧\n    ∀ fd ∈ prog.funs, StructFunctions.v1.function prog fd = true"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.v1.actuals": [
+      {
+        "fingerprint": "7641924198643741307",
+        "source": "/-- The arguments of a nested call or recursive construction are scalar\nexpressions or borrowed struct places. -/\ndef actuals (prog : Program) (name : Name) (ps : List Param) : List Expr → Bool\n  | [] => true\n  | a :: rest => (scalar prog name ps a || forwarded prog name ps a) &&\n      actuals prog name ps rest"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.v1.argument": [
+      {
+        "fingerprint": "10156448679599471513",
+        "source": "/-- A scalar or a construction. Only a read-only struct parameter can\nalso receive an existing struct borrow. -/\ndef argument (prog : Program) (P : List (Name × Ty)) : Expr → Bool\n  | .call f args =>\n    (P.lookup f).isNone && (structFree prog f || constructorCall prog f) &&\n      arguments prog P args (parameters prog f)\n  | e => expr prog P e"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.v1.arguments": [
+      {
+        "fingerprint": "5055317131227537598",
+        "source": "/-- Match each forwarded borrow against its own parameter position. -/\ndef arguments (prog : Program) (P : List (Name × Ty)) : List Expr → List Param → Bool\n  | [], _ => true\n  | a :: rest, params => (argument prog P a || (params.head?.any (structParam prog) && borrow prog P a)) &&\n      arguments prog P rest params.tail"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.v1.atom": [
+      {
+        "fingerprint": "3140731088671851017",
+        "source": "/-- A literal or a scalar parameter of the destination type. -/\ndef atom (ps : List Param) (t : Ty) : Expr → Bool\n  | .int _ => t == .int\n  | .bool _ => t == .bool\n  | .place (.var x) => ps.any fun p => p.name == x && p.ty == t && scalarParam p\n  | _ => false"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.v1.block": [
+      {
+        "fingerprint": "13855557813966692466",
+        "source": "/-- A block of statements of the fragment. -/\ndef block (prog : Program) (L : List Name) (P : List (Name × Ty)) : List Stmt → Bool\n  | [] => true\n  | s :: rest => stmt prog L P s && block prog L P rest"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.v1.body": [
+      {
+        "fingerprint": "1534337175761384948",
+        "source": "/-- A write to a parameter leaves the receiver alone. A field write, a\njoin and a loop each end the guarantee of an empty receiver. Statements\nafter returns must still belong to the same grammar. -/\ndef body (prog : Program) (name : Name) (ps : List Param) : Bool → List Stmt → Bool\n  | _, [] => true\n  | fresh, .ret none :: rest => body prog name ps fresh rest\n  | fresh, .ret (some (.call f args)) :: rest =>\n    f == name && ordinaryNames prog ps && actuals prog name ps args &&\n      forwarding prog name ps args ps && mutableArgs args ps &&\n      body prog name ps fresh rest\n  | fresh, .assign (.var x) e :: rest =>\n    ps.any (fun p => p.name == x && p.conv == .mutable && scalarParam p &&\n      source prog name ps fresh p.ty e) && body prog name ps fresh rest\n  | fresh, .assign p e :: rest =>\n    (target prog name p).any (fun t => source prog name ps fresh t e) &&\n      body prog name ps false rest\n  | fresh, .ifElse c yes no :: rest =>\n    source prog name ps fresh .bool c &&\n      body prog name ps fresh yes && body prog name ps fresh no &&\n      body prog name ps false rest\n  | _, .whileLoop c loop :: rest =>\n    source prog name ps false .bool c && body prog name ps false loop &&\n      body prog name ps false rest\n  | _, _ => false"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.v1.borrow": [
+      {
+        "fingerprint": "5499466172529653425",
+        "source": "/-- A struct parameter or one of its struct fields, for forwarding. -/\ndef borrow (prog : Program) (P : List (Name × Ty)) : Expr → Bool\n  | .place p => (fieldRoot p).any fun x => (P.lookup x).any fun t =>\n      (fieldPathTy prog t p).any fun u => (u matches .struct _)\n  | _ => false"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.v1.constructorCall": [
+      {
+        "fingerprint": "6918053649005415588",
+        "source": "/-- Fieldwise initialization or an explicit initializer of the fragment. -/\ndef constructorCall (prog : Program) (f : Name) : Bool :=\n  f != \"len\" && (calleeMethod f).isNone && (findStruct prog f).any fun sd =>\n    !sd.registerPassable && match sd.init with\n    | none => sd.fieldwiseInit &&\n        sd.fields.all fun d => d.2 == .int || d.2 == .bool || (d.2 matches .struct _)\n    | some fd => eligible prog sd fd"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.v1.contains": [
+      {
+        "fingerprint": "3828718072",
+        "source": "theorem MojoGrimoire.Soundness.StructFunctions.v1.contains :\n  ∀ (prog : MojoGrimoire.Core.Program),\n  MojoGrimoire.Soundness.StructFunctions prog → MojoGrimoire.Soundness.StructFunctions.v1 prog"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.v1.eligible": [
+      {
+        "fingerprint": "17309730312016884977",
+        "source": "/-- An explicit initializer with the receiver first, then scalar or borrowed\nstruct parameters. A struct without fields is already whole on entry. -/\ndef eligible (prog : Program) (sd : StructDecl) (fd : FunDecl) : Bool :=\n  fd.name == \"__init__\" &&\n    fd.params.head?.any (fun p => p.conv == .out && p.name == \"self\" && p.ty == .struct sd.name) &&\n    fd.params.tail.all (fun p => scalarParam p || structParam prog p) &&\n    body prog sd.name fd.params.tail (!sd.fields.isEmpty) fd.body"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.v1.expr": [
+      {
+        "fingerprint": "8848346676256910508",
+        "source": "/-- A scalar expression may call an ordinary function with borrowed\nstruct arguments or new struct values. -/\ndef expr (prog : Program) (P : List (Name × Ty)) : Expr → Bool\n  | .int _ | .bool _ => true\n  | .place (.var x) => (P.lookup x).isNone\n  | .place p => readsField prog P p\n  | .call f args => (P.lookup f).isNone && structFree prog f && arguments prog P args (parameters prog f)\n  | .unary _ a => expr prog P a\n  | .binary _ a b => expr prog P a && expr prog P b\n  | _ => false"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.v1.forwarded": [
+      {
+        "fingerprint": "16034024397045372245",
+        "source": "/-- Only a borrowed parameter or one of its struct fields may be forwarded.\nThe receiver itself can still contain uninitialized fields. -/\ndef forwarded (prog : Program) (name : Name) (ps : List Param) (a : Expr) : Bool :=\n  borrow prog (places prog name ps) a && match a with\n    | .place p => fieldRoot p != some \"self\"\n    | _ => false"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.v1.forwarding": [
+      {
+        "fingerprint": "1017093123680238489",
+        "source": "/-- Each forwarded argument must have a corresponding read-only struct parameter. -/\ndef forwarding (prog : Program) (name : Name) (ps : List Param) : List Expr → List Param → Bool\n  | [], _ => true\n  | a :: rest, params => (!forwarded prog name ps a || params.head?.any (structParam prog)) &&\n      forwarding prog name ps rest params.tail"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.v1.function": [
+      {
+        "fingerprint": "4387738124595813252",
+        "source": "/-- A function of the fragment: it takes scalar parameters and struct\nparameters, none named like one of its list variables, returns `None`,\nan `Int` or a `Bool`, has no origin, and its body is in the fragment's\ngrammar. -/\ndef function (prog : Program) (fd : FunDecl) : Bool :=\n  let lists := listNamesBlock fd.body\n  fd.params.all (fun prm => (scalarParam prm || structParam prog prm) && !lists.contains prm.name) &&\n    (fd.result == .noneType || fd.result == .int || fd.result == .bool) && fd.origin.isNone &&\n    block prog lists (structParams prog fd) fd.body"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.v1.mutableArgs": [
+      {
+        "fingerprint": "14793395591325454122",
+        "source": "/-- No field is passed directly to a mutable parameter. -/\ndef mutableArgs (args : List Expr) (ps : List Param) : Bool :=\n  (args.zip ps).all fun (a, p) => p.conv != .mutable || !(a matches .place (.field ..))"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.v1.ordinaryNames": [
+      {
+        "fingerprint": "12505578145210660559",
+        "source": "/-- The ordinary parameters of an effectful initializer have source names. -/\ndef ordinaryNames (prog : Program) (ps : List Param) : Bool :=\n  ps.all fun p => (scalarParam p || structParam prog p) && !isTempName p.name"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.v1.parameters": [
+      {
+        "fingerprint": "5999482793999652595",
+        "source": "/-- A constructor supplies the receiver. Its arguments correspond to the\nremaining parameters. Fieldwise initialization takes no borrows. -/\ndef parameters (prog : Program) (f : Name) : List Param :=\n  match findStruct prog f with\n  | some sd => (sd.init.map (·.params.tail)).getD []\n  | none => ((findCallee prog f).map (·.params)).getD []"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.v1.places": [
+      {
+        "fingerprint": "2818864467518266068",
+        "source": "/-- The receiver and the borrowed structs whose scalar fields can be read. -/\ndef places (prog : Program) (name : Name) (ps : List Param) : List (Name × Ty) :=\n  (\"self\", .struct name) :: ((ps.filter (structParam prog)).map fun p => (p.name, p.ty))"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.v1.scalar": [
+      {
+        "fingerprint": "4887883884489497987",
+        "source": "/-- Scalar expressions may read fields of the receiver and borrowed parameters\nand pass borrows to ordinary functions. -/\ndef scalar (prog : Program) (name : Name) (ps : List Param) : Expr → Bool\n  | .int _ | .bool _ => true\n  | .place (.var x) => ((places prog name ps).lookup x).isNone\n  | .place p => readsField prog (places prog name ps) p\n  | .unary _ a => scalar prog name ps a\n  | .binary _ a b => scalar prog name ps a && scalar prog name ps b\n  | .call f args => ((places prog name ps).lookup f).isNone && structFree prog f &&\n      (findCallee prog f).any (fun fd => mutableArgs args fd.params &&\n        forwarding prog name ps args fd.params) &&\n      actuals prog name ps args\n  | _ => false"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.v1.source": [
+      {
+        "fingerprint": "15358743438997578926",
+        "source": "/-- A source other than a scalar expression can construct a struct field\nwhen the receiver is known empty. Only fieldwise construction from atoms\nis allowed here, even when other calls can use explicit initializers. -/\ndef source (prog : Program) (name : Name) (ps : List Param) (fresh : Bool) (t : Ty) (e : Expr) : Bool :=\n  atom ps t e ||\n    ((t == .int || t == .bool) && ordinaryNames prog ps && scalar prog name ps e) ||\n    match e with\n    | .place p => (t == .int || t == .bool) && target prog name p == some t\n    | .call f args => fresh && t == .struct f && (findStruct prog f).any fun sd =>\n        sd.init.isNone && sd.fieldwiseInit && args.length == sd.fields.length &&\n          (args.zip (sd.fields.map (·.2))).all fun (a, u) => atom ps u a\n    | _ => false"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.v1.stmt": [
+      {
+        "fingerprint": "6909368321221521462",
+        "source": "/-- The statements of the fragment, in a function of the program `prog`\nwhose list variables are `L` and whose struct parameters are `P`: those\nof the fragment of list locals, with expressions of this fragment, none\nof which names a list variable but as the argument of `len`, and no\ndeclaration or assignment of a variable named like a struct parameter.\nList literal elements retain the grammar of the list-local fragment. -/\ndef stmt (prog : Program) (L : List Name) (P : List (Name × Ty)) : Stmt → Bool\n  | .pass => true\n  | .expr (.call f args) => expr prog P (.call f args) && avoids prog L (.call f args)\n  | .ret none => true\n  | .ret (some e) => expr prog P e && avoids prog L e\n  | .decl x t init =>\n    (P.lookup x).isNone && if L.contains x then\n      listInit prog t init && init.all (avoids prog L) && (listLiteralElems init).all (expr prog P)\n    else (t == .int || t == .bool) && init.all fun e => expr prog P e && avoids prog L e\n  | .assign (.var x) e => (P.lookup x).isNone && expr prog P e && avoids prog L e\n  | .print args => args.all fun e => expr prog P e && avoids prog L e\n  | .ifElse c yes no =>\n    expr prog P c && avoids prog L c && block prog L P yes && block prog L P no\n  | .whileLoop c body => expr prog P c && avoids prog L c && block prog L P body\n  | _ => false"
+      }
+    ],
+    "MojoGrimoire.Soundness.StructFunctions.v1.target": [
+      {
+        "fingerprint": "6448507179429186592",
+        "source": "/-- The declared type of a nonempty field path of the receiver. -/\ndef target (prog : Program) (name : Name) : Place → Option Ty\n  | p@(.field ..) => if fieldRoot p == some \"self\" then fieldPathTy prog (.struct name) p else none\n  | _ => none"
+      }
+    ],
+    "MojoGrimoire.Soundness.soundStructFunctionsV1": [
+      {
+        "fingerprint": "3789985284",
+        "source": "theorem MojoGrimoire.Soundness.soundStructFunctionsV1 :\n  MojoGrimoire.Soundness.SoundOnSource MojoGrimoire.Soundness.StructFunctions.v1"
+      }
+    ]
+  },
+  "unpinned": []
+}
