@@ -220,6 +220,14 @@ here (#27).
   left operand of an arithmetic operator, `[True] + x`, or an operand of
   `and` and `or`, `x or [True]`, the compiler reports that the array has
   no `__add__` or `__bool__`, `missingMethod` (#176).
+- A literal on the left of an arithmetic operator that holds a place
+  whose value cannot be copied implicitly is built on its own (#763).
+  With `y: List[Int]` and `x: Int`, `[y] - x` and `[y, y] + x` report
+  `implicitCopy` before the operator's misfit. The operands' own
+  expressions are typed first, so `[y, missing] + x` reports the unknown
+  name and `[y, x] + x` reports incompatible element types. A literal
+  on the right still takes the type the operator expects, so
+  `x + [y, y]` is a type mismatch (`order/arith_held_*`).
 - A literal of any length but 1 where an `Int` is expected fits no
   initializer of `Int` either, and the model rejects it in every position
   (#153, #154). So does the pinned nightly, but for operands that it never

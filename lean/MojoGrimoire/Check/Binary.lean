@@ -38,14 +38,14 @@ comes first. `+` and `*` read a list on their left by reference
 its copy comes first, before a misfit, and so do the places that a
 literal on its right copies, unless the literal does not fit the list's
 type, which `+` converts it to (`literalFits`): then the misfit comes
-first (#391). A literal on the left
-of a comparison that holds a place whose value is not implicitly copyable
-is built once both operands' own expressions are typed, as the compiler
-builds it (`heldLeft`): one that the comparison does not convert, or that
-does not fit, is checked in full before the misfit, so that its own
-errors, its copies among them, come first. One that fits a `List[u]()`
-on the right is converted, as it is beside any other operand that is no
-open literal. A `Bool` compared with a literal
+first (#391). A literal on the left of a comparison or arithmetic
+operation that holds a place whose value is not implicitly copyable
+is built once both operands' own expressions are typed (`heldLeft`).
+In arithmetic it is built on its own, so its errors, its copies among
+them, come before the operator's misfit. The same holds in a comparison
+unless the literal fits and is converted to the right operand's type.
+In a comparison, a `List[u]()` on the right counts as a value of its
+type for this conversion. A `Bool` compared with a literal
 whose first element is an `Int`, a list, an array, a struct or `None` is a type mismatch,
 before the literal's elements are built (`boolRhsMisfit`).
 -/
@@ -152,19 +152,21 @@ def conversionConstraint (prog : Program) (op : BinOp) (a b : Expr)
     (typeA typeB : CheckM Ty) : CheckM Unit := do
   rejectMisfit (← convertedConstraint prog op a b) (do discard typeA; discard typeB)
 
-/-- How the comparison `op` builds its left operand `a`, a literal that
+/-- How the binary operator `op` builds its left operand `a`, a literal that
 holds a place whose value is not implicitly copyable (`heldCopy`):
 `true` when it is converted to the type of `b`, which is no open literal
 (`operandFit`), and `false` when it is built on its own, beside an open
 literal `b` or a known type of `b` that it is not converted to or does
-not fit. `List[u]()` is a value of its type, so `a` is converted to it
-too. The compiler types the operands' own expressions first, then builds
-the literal, and reports its copies before the comparison's misfit. -/
+not fit. In comparisons a `List[u]()` is a value of its type for this
+conversion. The compiler types the operands' own expressions first, then builds
+the literal, and reports its copies before the operator's misfit.
+Arithmetic builds such a literal on its own (#763). -/
 def heldLeft (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM Ty) :
     CheckM (Option Bool) := do
-  unless compares op do return none
+  if op == .and || op == .or then return none
   conversionConstraint prog op a b typeA typeB
   unless ← heldCopy prog a do return none
+  unless compares op do return some false
   if b matches .list .. && !emptyList b then return some false
   let some t ← operandTy prog b | return none
   pure (match ← operandFit prog op a (some t) true with

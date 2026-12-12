@@ -40,9 +40,9 @@ length where an `Int` is expected is typed `Int` too, and so is each of
 its elements, as SIMD's initializer takes them; validation rejects it. An `Int`
 is also expected by an index, and by either operand of an operator other
 than `and` and `or` whose other operand is an `Int`, as Mojo reads it,
-but for a literal on the left of a comparison that holds a place whose
-value is not implicitly copyable and an element that does not fit
-`Int`: it keeps its own type, so its copies come first. A literal
+but for a literal on the left of a comparison or arithmetic operation
+that holds a place whose value is not implicitly copyable and an element
+that does not fit `Int`: it keeps its own type, so its copies come first. A literal
 compared with an array or a list is expected to have
 that operand's type, as the argument of its comparison method, when it
 fits it (`MojoGrimoire.Check.literalFits`): on the right, of the left
@@ -247,7 +247,7 @@ $`p` itself.
 ```pins
 MojoGrimoire.Parse.inferPlace 13838682978538503023
 
-MojoGrimoire.Parse.inferExpr 9923893307816442885
+MojoGrimoire.Parse.inferExpr 16973413604754558211
 
 MojoGrimoire.Parse.literalResult 5377527077705546913
 

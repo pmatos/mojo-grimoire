@@ -30,9 +30,9 @@ its elements, as SIMD's initializer takes them; the checker rejects it
 (#153, #154). An `Int`
 is also expected by an index, and by either operand of an operator other
 than `and` and `or` whose other operand is an `Int`, as Mojo reads it
-(#160), but for a literal on the left of a comparison that holds a place
-whose value is not implicitly copyable and an element that does not fit
-`Int`: it keeps its own type, so its copies come first (#338). A
+(#160), but for a literal on the left of a comparison or arithmetic operation
+that holds a place whose value is not implicitly copyable and an element
+that does not fit `Int`: it keeps its own type, so its copies come first (#338, #763). A
 literal compared with an array or a list is expected to have that
 operand's type when it fits it, as `MojoGrimoire.Parse.Compared` says.
 Where none is expected, it is an `Array[t, n]` of its `n` elements, with
@@ -250,7 +250,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       env.heldCopy prog b && !(converts op ta₀ &&
         ta₀.any (env.literalFit prog · (inferExpr prog env .unknown b).1 == some false)))
     let (a', ta) := if a matches .list .. then
-        if tb₀ == some .int && !(compares op && env.heldCopy prog a &&
+        if tb₀ == some .int && !(env.heldCopy prog a &&
             env.literalFit prog .int (inferExpr prog env .unknown a).1 == some false) then
           inferExpr prog env .int a
         else if before then inferExpr prog env .unknown a
