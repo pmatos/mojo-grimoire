@@ -24,7 +24,7 @@ of a binary operation keep the variable records.
 :::readable MojoGrimoire.Check.Untouched.zipWith_same MojoGrimoire.Check.Untouched.joinStates_vars MojoGrimoire.Check.Untouched.checkLogicTemps_vars
 Merging a list with itself by a merge that keeps its first argument gives
 the list, and joining two states with the same variable records keeps
-them. So the temporaries of `and` and `or` keep the variable records when
+them. The temporaries of `and` and `or` preserve both reachability and the variable records when
 the check of the right operand does and the right operand destroys
 nothing.
 :::

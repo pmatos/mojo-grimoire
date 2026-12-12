@@ -271,7 +271,7 @@ theorem instThrow_vars (err : CheckError) : SameVars (instThrow err) := by
   keep_steps
 
 theorem instCall_vars (prog : Program) (f : Name) : SameVars (instCall prog f) :=
-  fun s out a run => congrArg (·.1) (inst_storage prog f s out a run)
+  fun s out a run => congrArg (fun p => (p.1, p.2.2)) (inst_storage prog f s out a run)
 
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact changePlace_vars _ _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact subscript_vars _ _ _)

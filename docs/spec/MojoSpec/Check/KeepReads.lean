@@ -12,7 +12,7 @@ open MojoSpecSite
 
 The checks that a place is mutable or in place, the rechecks of delayed
 loads, and the probes of the places a value refers to read the state. Recording a change, an instantiation of a
-destructor or a call changes no variable record.
+destructor or a call preserves all variable records and reachability.
 
 :::readable MojoGrimoire.Check.Untouched.requireMutable_readonly MojoGrimoire.Check.Untouched.requireInPlace_readonly MojoGrimoire.Check.Untouched.rejectFolded_readonly MojoGrimoire.Check.Untouched.refResult_readonly MojoGrimoire.Check.Untouched.passIntElem_readonly MojoGrimoire.Check.Untouched.returnsRef_readonly
 Requiring a mutable place or a place in place, rejecting a constant test,
@@ -40,7 +40,7 @@ or passing a place read the state.
 :::readable MojoGrimoire.Check.Untouched.recordChange_vars MojoGrimoire.Check.Untouched.changePlace_vars MojoGrimoire.Check.Untouched.subscript_vars MojoGrimoire.Check.Untouched.instRecord_vars MojoGrimoire.Check.Untouched.instThrow_vars MojoGrimoire.Check.Untouched.instCall_vars
 Recording the change of a place, a subscript, an instantiation of a
 destructor, or the instantiation of a call or of its error keeps the
-variable records.
+variable records and reachability.
 :::
 
 ```pins

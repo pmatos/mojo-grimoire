@@ -139,7 +139,7 @@ theorem checkIf_settles (prog : Program) (sig : FunDecl) {x : Name} {c : Expr} {
     (plain : plainExpr c = true) (yesKeeps : ScopeKeeps x (checkScope prog sig yes))
     (noKeeps : ScopeKeeps x (checkScope prog sig no)) :
     Settles x (checkStmt prog sig (.ifElse c yes no)) := by
-  have test := checkCond_vars prog plain
+  have test := (checkCond_vars prog plain).vars
   have keeps := checkIf_keeps_visible prog sig c yes no x
     (fun s a t run => by simp only [visible, test s t a run]) yesKeeps.keeps noKeeps.keeps
     fun _ _ _ _ same yesRan noRan => by
@@ -167,7 +167,7 @@ theorem checkWhile_settles (prog : Program) (sig : FunDecl) {x : Name} {c : Expr
     (plain : plainExpr c = true) (free : blockOwnExits body = false)
     (bodyKeeps : ScopeKeeps x (checkScope prog sig body)) :
     Settles x (checkStmt prog sig (.whileLoop c body)) := by
-  have test := checkCond_vars prog plain
+  have test := (checkCond_vars prog plain).vars
   have keeps := checkWhile_keeps_visible prog sig c body x free
     (fun s a t run => by simp only [visible, test s t a run]) bodyKeeps.keeps
     (fun a b run => (congrArg (List.map VarState.name) (test a b _ run)).symm)

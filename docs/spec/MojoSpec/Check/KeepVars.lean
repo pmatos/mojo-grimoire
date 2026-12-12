@@ -11,13 +11,13 @@ open MojoSpecSite
 :::
 
 A step of validation keeps the variables when each successful run of it
-leaves the list of variable records as it found it. Binds, branches,
+preserves both the list of variable records and reachability. Binds, branches,
 loops, recoveries and the combinators that order errors keep any
 observation of the state that their parts keep.
 
-:::readable MojoGrimoire.Check.Untouched.SameVars MojoGrimoire.Check.Untouched.SameVars.share0 MojoGrimoire.Check.Untouched.SameVars.share1 MojoGrimoire.Check.Untouched.SameVars.share2 MojoGrimoire.Check.Untouched.Preserves.never MojoGrimoire.Check.Untouched.Preserves.tryCatch MojoGrimoire.Check.Untouched.Preserves.modify MojoGrimoire.Check.Untouched.Preserves.ite
-An action keeps the variables when it keeps the observation of the list
-of variable records. A step that is named once and run in several places,
+:::readable MojoGrimoire.Check.Untouched.SameVars MojoGrimoire.Check.Untouched.SameVars.vars MojoGrimoire.Check.Untouched.SameVars.live MojoGrimoire.Check.Untouched.SameVars.share0 MojoGrimoire.Check.Untouched.SameVars.share1 MojoGrimoire.Check.Untouched.SameVars.share2 MojoGrimoire.Check.Untouched.Preserves.never MojoGrimoire.Check.Untouched.Preserves.tryCatch MojoGrimoire.Check.Untouched.Preserves.modify MojoGrimoire.Check.Untouched.Preserves.ite
+The records and reachability can each be used separately. A step
+that is named once and run in several places,
 with up to two arguments, keeps them everywhere once it keeps them for
 every argument. An action that never succeeds keeps any observation;
 a recovery keeps it when the action and its handler do; a change of the
@@ -43,7 +43,7 @@ Lifting a result and marking the state read it and change nothing.
 :::
 
 ```pins
-MojoGrimoire.Check.Untouched.SameVars 17206675740436491200
+MojoGrimoire.Check.Untouched.SameVars 2302493863255725245
 
 MojoGrimoire.Check.Untouched.SameVars.share0 15962014447941019894
 
@@ -89,4 +89,7 @@ MojoGrimoire.Check.Untouched.Preserves.deferMatch? 376495418455102478
 
 MojoGrimoire.Check.Untouched.Preserves.deferList? 9712783900374797442
 
+MojoGrimoire.Check.Untouched.SameVars.vars 11748240850469510093
+
+MojoGrimoire.Check.Untouched.SameVars.live 3758595356395989638
 ```

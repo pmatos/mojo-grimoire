@@ -12,8 +12,8 @@ open MojoSpecSite
 
 A scalar field can be read in an expression while other fields are still blank. The same initialization requirement applies in an assignment and in a condition.
 
-:::readable MojoGrimoire.Soundness.InitializerSource MojoGrimoire.Soundness.InitializerSource.mode
-A source may be a scalar literal, a scalar parameter or a scalar field of the receiver. When all ordinary parameters are scalars with non-temporary names and functions belong to the shared fragment, it may combine these values with operators and nested calls. A call may read initialized receiver fields and change mutable parameters. This rule excludes passing a receiver field directly to a mutable parameter. When the receiver is known to be empty, a source may also construct a struct field by field from literals and scalar parameters. The arguments match the declared field types in order. These expressions need no contextual list type. Validation with an assignment target agrees with validation as a value.
+:::readable MojoGrimoire.Soundness.InitializerSource MojoGrimoire.Soundness.InitializerSource.mode MojoGrimoire.Soundness.InitializerSource.plain
+A source may be a scalar literal, a scalar parameter or a scalar field of the receiver. When all ordinary parameters are scalars with non-temporary names and functions belong to the shared fragment, it may combine these values with operators and nested calls. A call may read initialized receiver fields and change mutable parameters. This rule excludes passing a receiver field directly to a mutable parameter. When the receiver is known to be empty, a source may also construct a struct field by field from literals and scalar parameters. The arguments match the declared field types in order. All these expressions are plain operands and need no contextual list type. Validation with an assignment target agrees with validation as a value.
 :::
 
 :::readable MojoGrimoire.Soundness.InitializerInput MojoGrimoire.Soundness.InitializerValueRuns
@@ -36,4 +36,6 @@ MojoGrimoire.Soundness.InitializerValueRuns 12408713233008143788
 MojoGrimoire.Soundness.InitializerSource.checked 10123422519613838072
 
 MojoGrimoire.Soundness.InitializerSource.condition 18296383058236848562
+
+MojoGrimoire.Soundness.InitializerSource.plain 13042598856952193220
 ```
