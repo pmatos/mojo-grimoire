@@ -56,18 +56,52 @@ def checkConformances (sd : StructDecl) : Except CheckError Unit :=
   for c in sd.conformances do
     unless preludeTraits.contains c do throw (.unknownVariable c)
 
-/-- Checks the parameters `qs` of the initializer `fn` one after the
-other, as Mojo resolves them: each one's type is declarable, then its
-convention is not `deinit`, then its name is not one of the names `seen`
-before it. So `(out self, x: Int, x: Int, deinit y: Int)` repeats `x`, and
-`(out self, deinit x: Nope)` names an unknown type (#882). -/
-def initParams (prog : Program) (fn : Name) : List Name → List Param → Except CheckError Unit
-  | _, [] => pure ()
-  | seen, q :: qs => do
-    unless validTy prog q.ty do throw (typeError prog q.ty)
-    if q.conv == .deinit then throw (.invalidConvention fn)
-    if seen.contains q.name then throw (.duplicate q.name)
-    initParams prog fn (q.name :: seen) qs
+/-- The struct that the elements of a list or an array of type `t` lead
+to, under any number of lists and arrays; none for any other type. -/
+def containerStruct : Ty → Option Name
+  | .list u | .array u _ => match elemBase u with
+    | .struct v => some v
+    | _ => none
+  | _ => none
+
+/-- Whether `t` is a list or an array whose elements are lists or arrays
+too. -/
+def nestedContainer : Ty → Bool
+  | .list (.list _) | .list (.array _ _) | .array (.list _) _ | .array (.array _ _) _ => true
+  | _ => false
+
+/-- The struct whose declaration the parameter `q` resolves at its
+function's or initializer's place: a list or an array of a struct, under any number of lists
+and arrays, resolves that struct (`containerStruct`). A `mut`, `var` or
+`ref` parameter resolves it only through a list or an array of lists or
+arrays (`nestedContainer`): `mut x: List[Pair]` resolves nothing, and
+`mut x: List[List[Pair]]` resolves `Pair`, as Mojo does (#359, #769). -/
+def paramStruct (q : Param) : Option Name :=
+  match q.conv with
+  | .mutable | .owned | .ref => if nestedContainer q.ty then containerStruct q.ty else none
+  | _ => containerStruct q.ty
+
+/-- The declarations reached by initializer parameters, in order, up to
+the first local error of the declaration, if any. Their resolution can
+itself report an earlier error (#769). -/
+structure DeclChecks where
+  reached : List Name := []
+  result : Except CheckError Unit := .ok ()
+
+/-- Each parameter has a declarable type and a convention other than
+`deinit`. It resolves the struct it reaches before its name is checked
+against the earlier ones and before any later parameter (#882, #769). -/
+def initParams (prog : Program) (fn : Name) : List Name → List Param → DeclChecks
+  | _, [] => {}
+  | seen, q :: qs =>
+    if !validTy prog q.ty then { result := .error (typeError prog q.ty) }
+    else if q.conv == .deinit then { result := .error (.invalidConvention fn) }
+    else
+      let rest : DeclChecks := if seen.contains q.name then { result := .error (.duplicate q.name) }
+        else initParams prog fn (q.name :: seen) qs
+      match paramStruct q with
+      | none => rest
+      | some v => { rest with reached := v :: rest.reached }
 
 /-- Checks the initializers `fds` of the struct `s`, in the order they are
 declared, each whole before the next: its receiver and result
@@ -77,21 +111,27 @@ ones, `sigs` (`initSignature`), which Mojo rejects as a redefinition,
 `duplicate`, at the second, whatever the parameter names and the results
 (#419). The earlier ones passed every check, so a repeat is of two
 initializers that Mojo accepts alone (#882). -/
-def checkInits (prog : Program) (s : Name) : List (List (Ty × Conv)) → List FunDecl →
-    Except CheckError Unit
-  | _, [] => pure ()
-  | sigs, fd :: fds => do
-    initReceiver s fd
-    checkOuts fd.name fd.params.tail
-    initParams prog fd.name [] fd.params
-    if sigs.contains (initSignature fd) then throw (.duplicate "__init__")
-    checkInits prog s (initSignature fd :: sigs) fds
+def checkInits (prog : Program) (s : Name) : List (List (Ty × Conv)) → List FunDecl → DeclChecks
+  | _, [] => {}
+  | sigs, fd :: fds =>
+    match initReceiver s fd *> checkOuts fd.name fd.params.tail with
+    | .error e => { result := .error e }
+    | .ok () =>
+      let params := initParams prog fd.name [] fd.params
+      match params.result with
+      | .error _ => params
+      | .ok () =>
+        if sigs.contains (initSignature fd) then
+          { params with result := .error (.duplicate "__init__") }
+        else
+          let rest := checkInits prog s (initSignature fd :: sigs) fds
+          { rest with reached := params.reached ++ rest.reached }
 
 /-- Checks the initializers of the struct `sd`, the replaced ones and the
 last, in the order they are declared (`checkInits`). The destructor
 declarations, which the parser keeps beside them for their shapes, are not
 initializers and are checked by `checkDeinitDecls`. -/
-def checkInitDecls (prog : Program) (sd : StructDecl) : Except CheckError Unit :=
+def checkInitDecls (prog : Program) (sd : StructDecl) : DeclChecks :=
   checkInits prog sd.name [] ((sd.replacedInits ++ sd.init.toList).filter fun fd =>
     fd.name != "__deinit__" && fd.name != "__del__")
 
@@ -110,13 +150,15 @@ repeated parameter of an initializer comes before an unknown field type,
 wherever the field stands (#882), and a destructor's shape before both
 (#364). Two methods of one name are not checked here: `checkStruct`
 checks them with the struct's members. -/
-def checkFieldDecls (prog : Program) (sd : StructDecl) : Except CheckError Unit := do
-  checkFieldNames sd
-  checkDeinitDecls sd.name sd.deinitDecls
-  checkDelCount sd
-  checkInitDecls prog sd
-  for (_, t) in sd.fields do
-    unless validTy prog t do throw (typeError prog t)
+def checkFieldDecls (prog : Program) (sd : StructDecl) : DeclChecks :=
+  match checkFieldNames sd *> checkDeinitDecls sd.name sd.deinitDecls *> checkDelCount sd with
+  | .error e => { result := .error e }
+  | .ok () =>
+    let inits := checkInitDecls prog sd
+    { inits with result := do
+      inits.result
+      for (_, t) in sd.fields do
+        unless validTy prog t do throw (typeError prog t) }
 
 /-- Rejects a struct whose values a trait gives the method `copy` and that
 has a field named `copy`: the compiler reports "invalid redefinition of
