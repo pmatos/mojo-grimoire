@@ -20,7 +20,7 @@ theorem ScalarTypedAs.valueOrStruct {prog : Program} {strict : Prop} {vars : Lis
   cases e with
   | call f args =>
     cases h with
-    | construct => exact .inr ⟨_, rfl⟩
+    | construct | initializer => exact .inr ⟨_, rfl⟩
     | call _ _ result => exact .inl result
     | len => exact .inl (.inl rfl)
     | lenList => exact .inl (.inl rfl)
@@ -132,16 +132,6 @@ theorem scalarRecheckLiterals {P : List (Name × Ty)} (prog : Program) (s : Chec
     exact scalarRecheckLiterals prog s rest ks fun b mem => fields b (.tail _ mem)
   | [], _, _ => by rw [Check.recheckLiterals_nil]; exact CheckReads.pure _ trivial
   | _ :: _, [], _ => by rw [Check.recheckLiterals_cons_nil]; exact CheckReads.pure _ trivial
-
-/-- The signature a construction of the fragment calls: the fieldwise
-initializer of its struct, which takes each field `var`. -/
-theorem constructSig {prog : Program} {f : Name} (cons : constructs prog f = true) :
-    ∃ sd, findStruct prog f = some sd ∧
-      callSig prog f = .ok ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct f, none, false⟩ := by
-  simp only [constructs, Bool.and_eq_true, Option.any_eq_true] at cons
-  obtain ⟨-, sd, found, parts⟩ := cons
-  simp only [Option.isNone_iff_eq_none] at parts
-  exact ⟨sd, found, Check.callSig_fieldwise found parts.1.1.2 parts.1.1.1⟩
 
 /-- Arguments typed at the fields of a fieldwise initializer are typed at
 the struct's fields. -/

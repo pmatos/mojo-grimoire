@@ -1,4 +1,4 @@
-import MojoGrimoire.Soundness.ListUseGrammar
+import MojoGrimoire.Soundness.InitializerGrammar
 
 /-! Scalar operands of the shared grammar may use an ordinary scalar
 local, read a known list element, read a scalar struct field, or call a
@@ -10,60 +10,22 @@ of that parameter to another read-only struct parameter. -/
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab
 
-/-- Whether a call of `f` constructs a struct of the fragment: a struct of
-the program, `@fieldwise_init`, with no `__init__`, not used by value,
-whose fields are `Int`s, `Bool`s or structs, and whose name names no
-method and is not `len`, so that no construction takes a list. -/
+/-- The two kinds of construction admitted as arguments. Fieldwise
+construction takes owned fields. An explicit initializer takes the
+parameters following its receiver and has a body of the initializer grammar. -/
 def constructs (prog : Program) (f : Name) : Bool :=
   f != "len" && (calleeMethod f).isNone && (findStruct prog f).any fun sd =>
-    sd.fieldwiseInit && sd.init.isNone && !sd.registerPassable &&
-      sd.fields.all fun d => d.2 == .int || d.2 == .bool || d.2 matches .struct _
+    !sd.registerPassable && match sd.init with
+    | none => sd.fieldwiseInit &&
+        sd.fields.all fun d => d.2 == .int || d.2 == .bool || (d.2 matches .struct _)
+    | some fd => initializerEligible prog sd fd
 
-/-- A `read` parameter of a struct type of the program that is not used by
-value. -/
-def structParam (prog : Program) (prm : Param) : Bool :=
-  prm.conv == .read && match prm.ty with
-    | .struct s => (findStruct prog s).any (!·.registerPassable)
-    | _ => false
-
-/-- The `read` struct parameters of the function `fd`, each with its type. -/
-def structParams (prog : Program) (fd : FunDecl) : List (Name × Ty) :=
-  (fd.params.filter (structParam prog)).map fun prm => (prm.name, prm.ty)
-
-/-- The variable that a place of fields starts from. -/
-def placeRoot : Place → Option Name
-  | .var x => some x
-  | .field q _ => placeRoot q
-  | _ => none
-
-/-- The type of the place of fields `p` whose variable has the type `t`:
-each field is one that the struct of the type before it declares. -/
-def pathTy (prog : Program) (t : Ty) : Place → Option Ty
-  | .var _ => some t
-  | .field q f => match pathTy prog t q with
-    | some (.struct s) => (findStruct prog s).bind (fieldTy · f)
-    | _ => none
-  | _ => none
-
-/-- Whether the place `p` reads an `Int` or a `Bool` field of one of the
-struct parameters `P`, through any number of fields. -/
-def fieldRead (prog : Program) (P : List (Name × Ty)) : Place → Bool
-  | p@(.field ..) => match placeRoot p with
-    | some x => match P.lookup x with
-      | some t => (pathTy prog t p).any fun u => u == .int || u == .bool
-      | none => false
-    | none => false
-  | _ => false
-
-/-- A struct parameter or one of its struct fields, for forwarding. -/
-def forwardPlace (prog : Program) (P : List (Name × Ty)) : Expr → Bool
-  | .place p => (placeRoot p).any fun x => (P.lookup x).any fun t =>
-      (pathTy prog t p).any fun u => (u matches .struct _)
-  | _ => false
-
-/-- Only ordinary functions take forwarded borrows. -/
+/-- Only ordinary functions and explicit initializers take forwarded borrows.
+The receiver itself is allocated by the call. -/
 def borrowParams (prog : Program) (f : Name) : List Param :=
-  if constructs prog f then [] else ((findCallee prog f).map (·.params)).getD []
+  match findStruct prog f with
+  | some sd => (sd.init.map (·.params.tail)).getD []
+  | none => ((findCallee prog f).map (·.params)).getD []
 
 mutual
 /-- The expressions of the fragment in a function whose struct parameters
@@ -87,7 +49,9 @@ fragment, or a construction of a struct of the fragment whose arguments
 are arguments of the fragment. -/
 def opArg (prog : Program) (P : List (Name × Ty)) : Expr → Bool
   | .call f args =>
-    if constructs prog f then (P.lookup f).isNone && opArgs prog P args
+    if constructs prog f then
+      (P.lookup f).isNone && opActuals prog P args (borrowParams prog f) &&
+        noElementMut args (borrowParams prog f)
     else opExpr prog P (.call f args)
   | e => opExpr prog P e
 
@@ -209,27 +173,5 @@ theorem calleeMethod_constructs {prog : Program} {f : Name} (h : constructs prog
 theorem constructs_len {prog : Program} {f : Name} (h : constructs prog f = true) : f ≠ "len" := by
   simp only [constructs, Bool.and_eq_true, bne_iff_ne] at h
   exact h.1.1
-
-/-- A struct parameter has a struct type. -/
-theorem structParam_ty {prog : Program} {prm : Param} (h : structParam prog prm = true) :
-    ∃ S, prm.ty = .struct S := by
-  simp only [structParam, Bool.and_eq_true] at h
-  have ty := h.2
-  split at ty
-  · exact ⟨_, ‹_›⟩
-  · cases ty
-
-/-- A scalar parameter is no struct parameter. -/
-theorem structParam_scalar {prog : Program} {prm : Param} (h : scalarParam prm = true) :
-    structParam prog prm = false := by
-  obtain ⟨-, ty⟩ := scalarParam_parts h
-  rcases ty with t | t <;> simp [structParam, t]
-
-/-- A function with scalar parameters has no struct parameters. -/
-theorem structParams_scalar {prog : Program} {fd : FunDecl} (h : ∀ prm ∈ fd.params, scalarParam prm = true) :
-    structParams prog fd = [] := by
-  simp only [structParams, List.map_eq_nil_iff, List.filter_eq_nil_iff]
-  intro prm mem
-  simp [structParam_scalar (h prm mem)]
 
 end MojoGrimoire.Soundness

@@ -67,7 +67,7 @@ theorem opArg_call {prog : Program} {P : List (Name × Ty)} {f : Name} {args : L
   split at h
   · rename_i cons
     simp only [Bool.and_eq_true] at h
-    exact ⟨.inr cons, opActuals_of_args h.2 _, h.1⟩
+    exact ⟨.inr cons, h.1.2, h.1.1⟩
   · simp only [opExpr, Bool.and_eq_true] at h
     exact ⟨.inl h.1.2, h.2, h.1.1⟩
 
@@ -258,12 +258,8 @@ theorem OpFunctions.noOrigins {prog : Program} (fragment : OpFunctions prog) : N
   · obtain ⟨fd, c, rfl⟩ := fragment.signature free ok
     rw [Check.funSig_origin, Check.resultOut_none c.noOut]
     exact c.origin
-  · simp only [constructs, Bool.and_eq_true, Option.any_eq_true] at cons
-    obtain ⟨-, sd, found, parts⟩ := cons
-    simp only [Option.isNone_iff_eq_none] at parts
-    rw [Check.callSig_fieldwise found parts.1.1.2 parts.1.1.1] at ok
-    cases ok
-    rfl
+  · obtain ⟨_, _, ⟨_, sig⟩ | ⟨_, _, _, sig⟩⟩ := constructSig cons <;>
+      rw [sig] at ok <;> cases ok <;> rfl
 
 /-- An expression of the fragment builds nothing in place: a call it
 admits returns a value that needs no destruction, and its other

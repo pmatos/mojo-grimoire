@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-The receiver has separate storage. Its fields may still be blank while the other parameters already hold values.
+The receiver has separate storage even when two read-only parameters borrow the same place. Its fields may still be blank while the other parameters already hold values.
 
 :::readable MojoGrimoire.Soundness.receiverEnv MojoGrimoire.Soundness.ReceiverFrame
 A live initializer binds `self` to the root of its own cell, which it does not own. The receiver is the first runtime binding. In validation the parameters are in reverse order, with the constructing receiver last. All names are distinct. The frame uses ordinary live flow validation at the stage that checks lifetimes, with no forced checks.

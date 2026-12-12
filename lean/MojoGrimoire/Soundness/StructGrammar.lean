@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.InitializerEntry
 import MojoGrimoire.Soundness.StructFragment
 import MojoGrimoire.Soundness.StructReadCheck
 
@@ -10,6 +11,28 @@ the run follows the path of its fields (`FieldPath`) from its variable.
 
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
+
+/-- The selected constructor takes the owned fields or all the explicit
+parameters after the receiver. Neither signature returns a reference. -/
+theorem constructSig {prog : Program} {f : Name} (cons : constructs prog f = true) :
+    ∃ sd, findStruct prog f = some sd ∧
+      ((sd.init = none ∧
+        callSig prog f = .ok ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct f, none, false⟩) ∨
+      ∃ fd, sd.init = some fd ∧ initializerEligible prog sd fd = true ∧
+        callSig prog f = .ok ⟨none, fd.params.tail, .struct f, none, false⟩) := by
+  simp only [constructs, Bool.and_eq_true, Option.any_eq_true] at cons
+  obtain ⟨-, sd, found, _, parts⟩ := cons
+  refine ⟨sd, found, ?_⟩
+  cases init : sd.init with
+  | none =>
+    rw [init] at parts
+    exact .inl ⟨rfl, Check.callSig_fieldwise found init (Bool.and_eq_true_iff.mp parts).1⟩
+  | some fd =>
+    rw [init] at parts
+    have eligible : initializerEligible prog sd fd = true := parts
+    have signature := (initializerEligible_parts eligible).2.1
+    rw [(Check.findStruct_some found).2] at signature
+    exact .inr ⟨fd, rfl, eligible, Check.callSig_initializer found init signature⟩
 
 /-- A forwarded struct is reached through fields alone, possibly none. -/
 theorem forwardPlace_parts {prog P e} (h : forwardPlace prog P e = true) :

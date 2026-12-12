@@ -1,3 +1,4 @@
+import MojoGrimoire.Soundness.StructFunctions
 import MojoGrimoire.Check.KeepFragments
 
 /-!
@@ -18,6 +19,14 @@ plain yet, such as moves, method calls and field writes.
 namespace MojoGrimoire.Check.Untouched
 
 open MojoGrimoire.Core MojoGrimoire.Soundness StructFunctions
+
+theorem fieldExpr_plain (prog : Program) (P : List (Name × Ty)) (e : Expr)
+    (h : fieldExpr prog P e = true) : plainExpr e = true :=
+  opExpr_plain prog P e (fieldExpr_ops prog P e h)
+
+theorem fieldArgs_plain (prog : Program) (P : List (Name × Ty)) (es : List Expr)
+    (h : fieldArgs prog P es = true) : plainArgs es = true :=
+  opArgs_plain prog P es (opActuals_of_args (fieldArgs_ops prog P es h) [])
 
 mutual
 theorem listStmt_plain (prog : Program) (L : List Name) :

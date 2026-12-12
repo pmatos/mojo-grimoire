@@ -1,0 +1,75 @@
+import MojoGrimoire.Soundness.ListUseGrammar
+
+/-!
+Which struct places the shared proof can use. The same field paths
+describe reads from parameters and from the receiver being initialized.
+-/
+
+namespace MojoGrimoire.Soundness
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- A `read` parameter of a struct type of the program that is not used by
+value. -/
+def structParam (prog : Program) (prm : Param) : Bool :=
+  prm.conv == .read && match prm.ty with
+    | .struct s => (findStruct prog s).any (!·.registerPassable)
+    | _ => false
+
+/-- The `read` struct parameters of the function `fd`, each with its type. -/
+def structParams (prog : Program) (fd : FunDecl) : List (Name × Ty) :=
+  (fd.params.filter (structParam prog)).map fun prm => (prm.name, prm.ty)
+
+/-- The variable that a place of fields starts from. -/
+def placeRoot : Place → Option Name
+  | .var x => some x
+  | .field q _ => placeRoot q
+  | _ => none
+
+/-- The type of the place of fields `p` whose variable has the type `t`:
+each field is one that the struct of the type before it declares. -/
+def pathTy (prog : Program) (t : Ty) : Place → Option Ty
+  | .var _ => some t
+  | .field q f => match pathTy prog t q with
+    | some (.struct s) => (findStruct prog s).bind (fieldTy · f)
+    | _ => none
+  | _ => none
+
+/-- Whether the place `p` reads an `Int` or a `Bool` field of one of the
+struct parameters `P`, through any number of fields. -/
+def fieldRead (prog : Program) (P : List (Name × Ty)) : Place → Bool
+  | p@(.field ..) => match placeRoot p with
+    | some x => match P.lookup x with
+      | some t => (pathTy prog t p).any fun u => u == .int || u == .bool
+      | none => false
+    | none => false
+  | _ => false
+
+/-- A struct parameter or one of its struct fields, for forwarding. -/
+def forwardPlace (prog : Program) (P : List (Name × Ty)) : Expr → Bool
+  | .place p => (placeRoot p).any fun x => (P.lookup x).any fun t =>
+      (pathTy prog t p).any fun u => (u matches .struct _)
+  | _ => false
+
+/-- A struct parameter has a struct type. -/
+theorem structParam_ty {prog : Program} {prm : Param} (h : structParam prog prm = true) :
+    ∃ S, prm.ty = .struct S := by
+  simp only [structParam, Bool.and_eq_true] at h
+  have ty := h.2
+  split at ty
+  · exact ⟨_, ‹_›⟩
+  · cases ty
+
+/-- A scalar parameter is no struct parameter. -/
+theorem structParam_scalar {prog : Program} {prm : Param} (h : scalarParam prm = true) :
+    structParam prog prm = false := by
+  obtain ⟨-, ty⟩ := scalarParam_parts h
+  rcases ty with t | t <;> simp [structParam, t]
+
+/-- A function with scalar parameters has no struct parameters. -/
+theorem structParams_scalar {prog : Program} {fd : FunDecl} (h : ∀ prm ∈ fd.params, scalarParam prm = true) :
+    structParams prog fd = [] := by
+  simp only [structParams, List.map_eq_nil_iff, List.filter_eq_nil_iff]
+  intro prm mem
+  simp [structParam_scalar (h prm mem)]
+
+end MojoGrimoire.Soundness

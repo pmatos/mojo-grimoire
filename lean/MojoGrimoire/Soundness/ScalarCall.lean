@@ -118,7 +118,7 @@ theorem RunsStmt.call {prog : Program} {res : Ty} {vars : List VarState} {f : Na
       obtain ⟨_, es, -, -, read⟩ := lenArg_list (prog := prog) frame found access list (init trivial)
       exact (evalCall_len (P := (· = .list es)) true k free builtin (lenOf_list es)
         fun j _ => Gives.exec ⟨_, rfl, read j⟩).weaken fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
-    | construct _ cons => simp [constructs_free free] at cons
+    | construct _ cons | initializer _ cons => simp [constructs_free free] at cons
     | print printFree builtin _ arity typedArgs scalar =>
       exact evalCall_print true k printFree builtin arity
         (fun a t hm => evalScalarTyped (typedArgs a t hm) (by

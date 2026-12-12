@@ -234,10 +234,14 @@ theorem evalTyped {prog : Program} {vars env e t} (typed : ScalarTyped prog vars
   | field found root param _ typed scalar =>
     exact scalarOnly (valueNot (by rcases scalar with h | h <;> simp [ValueTy, h]))
       (fieldRuns found root param typed scalar)
-  | construct found cons _ arity _ ih =>
+  | construct found cons noInit _ arity _ ih =>
     exact ⟨fun value => absurd rfl (valueNot value _), fun S eq => by
       cases eq
-      exact constructRuns found cons arity ih⟩
+      exact constructRuns found cons noInit arity ih⟩
+  | initializer found cons init eligible _ arity typed places exclusive changeable ih =>
+    exact ⟨fun value => absurd rfl (valueNot value _), fun S eq => by
+      cases eq
+      exact initializerRuns found cons init eligible ⟨arity, typed, ih, places, exclusive, changeable⟩⟩
   | print free builtin _ arity typed scalar ih =>
     refine scalarOnly (by simp) fun {_} fuel m calls frame => ?_
     exact ScalarEvaluation.print free builtin arity

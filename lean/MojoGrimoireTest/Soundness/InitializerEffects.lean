@@ -1,4 +1,4 @@
-import MojoGrimoire.Soundness.InitializerBody
+import MojoGrimoire.Soundness.ScalarFunctions
 
 /-! Two initializers share a prefix and pass an initialized field alongside
 a mutable argument. One executes the call in a loop and branches on

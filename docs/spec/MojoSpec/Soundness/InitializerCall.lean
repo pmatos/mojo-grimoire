@@ -20,16 +20,12 @@ When no return carries an expression, even inside a branch or loop, the initiali
 The receiver occupies the first argument position and contributes no temporary. Each argument temporary therefore has its position increased by one.
 :::
 
-:::readable MojoGrimoire.Soundness.SafeInitializerBody
-*Definition of a safe initializer body.* At each smaller fuel, the receiver starts in a separate cell with its root pending. The other parameters hold whole values. On successful exit from the body, including a return that supplies a value for the receiver, every part of the receiver is initialized. Apart from filling that cell, the body may allocate cells and change scalar parameters. Owned parameters can be cleared as they die. Borrowed parameters must still hold whole values.
-:::
-
 :::readable MojoGrimoire.Soundness.readReceiver MojoGrimoire.Soundness.callInitializer
 Reading the completed receiver at function return changes no cell. Filling it changes no cell of the caller. A struct held in an argument temporary remains intact until cleanup begins. When cleanup preserves the receiver and changes only permitted cells, the receiver remains whole.
 :::
 
 :::readable MojoGrimoire.Soundness.evalInitializer (pin := MojoGrimoire.Soundness.NoDeinit)
-In an accepted program with no destructors, take a construction used as a value with no inserted drops at the call. Assume the caller's frame holds, calls and the initializer body are safe at smaller fuel, and the arguments meet the rules for scalar and borrowed struct parameters. The caller may itself be constructing a receiver. The argument temporaries lie beyond the fresh receiver. Destroying them leaves the receiver intact for the second read. A successful construction gives a whole value of the declared struct type. Only scalar cells of the caller's variables can change among the original cells.
+In an accepted program with no destructors, take a construction used as a value with no inserted drops at the call. Assume a valid caller frame and safe ordinary functions and eligible initializers at smaller fuel. The selected body must also be safe at that fuel. The arguments must meet the rules for scalar and borrowed struct parameters. The caller may itself be constructing a receiver. The argument temporaries lie beyond the fresh receiver. Destroying them leaves the receiver intact for the second read. A successful construction gives a whole value of the declared struct type. Only scalar cells of the caller's variables can change among the original cells.
 :::
 
 ```pins
@@ -40,8 +36,6 @@ MojoGrimoire.Soundness.initBody_of_noValueReturn 14946397725061338197
 MojoGrimoire.Soundness.initReturns_of_noValueReturn 16671362405578247941
 
 MojoGrimoire.Soundness.madeBy_receiver 3991590995819912407
-
-MojoGrimoire.Soundness.SafeInitializerBody 17682183777163728095
 
 MojoGrimoire.Soundness.readReceiver 1544720177383877333
 

@@ -1,4 +1,5 @@
-import MojoGrimoire.Soundness.CheckFunctions
+import MojoGrimoire.Soundness.InitializerGrammarProof
+import MojoGrimoire.Soundness.ScalarParamState
 import MojoGrimoire.Soundness.RunMain
 import MojoGrimoire.Soundness.ScalarBlockCheck
 import MojoGrimoire.Soundness.ScalarCleanup
@@ -16,16 +17,16 @@ and may declare `List[Int]` and `List[Bool]` locals, read their
 elements, and change them: assign a whole list or one element, `append`
 and `pop`. A body may call any of the functions, itself included, whatever
 their names, with scalar arguments and with constructions of
-`@fieldwise_init` structs, and the standard library's `len` of an `Int` or
-of a list local. The structs declare no destructor, and elaboration leaves
+`@fieldwise_init` structs or structs with eligible explicit initializers,
+and the standard library's `len` of an `Int` or of a list local. The structs declare no destructor, and elaboration leaves
 them as they are.
 
 The body of every function, run from variables that bind its parameters
 to cells, the caller's for a `mut` parameter, which two parameters share
-only when both are `read`, is safe at some
-fuel when every function is safe at less fuel, and induction on fuel makes
-every function safe at every fuel. The flow check of a function, from the
-frame of its parameters, supplies the frame of its body and its final
+only when both are `read`, is safe at some fuel when ordinary functions
+and eligible initializers are safe at less fuel. Induction on fuel
+establishes both guarantees together. The flow check of a function,
+from the frame of its parameters, supplies the frame of its body and its final
 locals to the interpreter's function-exit cleanup, and a `return` cleans
 up the locals itself. The type phase's missing-return rule makes a body
 that reaches its end belong to a function returning `None`.
@@ -42,31 +43,6 @@ theorem sourceParams_of_fun (p : SourceProgram) {fd : FunDecl} (mem : fd ∈ p.c
   have source := List.all_eq_true.mp (Bool.and_eq_true_iff.mp p.source).1 fd mem
   simp only [FunDecl.sourceSyntax, Bool.and_eq_true, List.all_eq_true, Bool.not_eq_true'] at source
   exact fun prm mem => (source.1.1.2 prm mem).1
-
-/-- The checker's state of a scalar parameter. -/
-theorem paramState_scalar {prm : Param} (param : scalarParam prm = true) :
-    (paramState prm).name = prm.name ∧ (paramState prm).ty = prm.ty ∧
-      ScalarAccess (paramState prm).access ∧
-      ((paramState prm).access == .owned) = (prm.conv == .owned) ∧
-      (paramState prm).uninit = [] ∧ (paramState prm).held = [[]] := by
-  rcases (scalarParam_parts param).1 with h | h | h <;> simp [paramState, h, ScalarAccess] <;> rfl
-
-/-- A function starts with its parameters, listed in the reverse of their
-order. -/
-theorem funStart_names (prog : Program) (fd : FunDecl) (phase : Phase) :
-    (funStart prog fd phase).vars.map VarState.name = (fd.params.map Param.name).reverse := by
-  simp only [funStart]
-  exact bodyStates_names fd
-
-/-- The checker's state of a struct parameter. -/
-theorem paramState_struct {prog : Program} {prm : Param} (param : structParam prog prm = true) :
-    (paramState prm).name = prm.name ∧ (paramState prm).ty = prm.ty ∧
-      (paramState prm).access = .readOnly ∧ ((paramState prm).access == .owned) = (prm.conv == .owned) := by
-  have conv := (passedByValue_struct param).2
-  have ro := Check.paramState_read conv
-  refine ⟨Check.paramState_name prm, Check.paramState_ty prm, ro, ?_⟩
-  rw [ro, conv]
-  rfl
 
 /-- A name that no pair of a list starts with is looked up in vain. -/
 theorem lookup_absent {n : Name} {β : Type} : ∀ {l : List (Name × β)}, n ∉ l.map Prod.fst → l.lookup n = none
@@ -153,94 +129,6 @@ theorem funStart_scalarVars {prog : Program} {L R : List Name} {fd : FunDecl} (p
   · rw [names]
     exact (List.reverse_perm _).nodup_iff.mpr distinct
 
-/-- The names of the variables that a call binds are its parameters'. -/
-theorem ParamCells.names {params : List Param} {store : Array Value} {env : Env}
-    (cells : ParamCells prog params store env) : env.map Prod.fst = params.map Param.name := by
-  apply List.ext_getElem (by simp [cells.length])
-  intro i h1 h2
-  have lt : i < (params.zip env).length := by simp [List.length_zip, cells.length] at h1 ⊢; omega
-  have mem := List.getElem_mem (l := params.zip env) lt
-  simp only [List.getElem_zip] at mem
-  simpa using (cells.cells _ _ mem).1
-
-/-- The variables that a call binds to scalar and struct parameters of
-distinct names agree with the checker's start of the function. -/
-theorem ParamCells.frame {fd : FunDecl} {store : Array Value} {env : Env} (phase : Phase)
-    (cells : ParamCells prog fd.params store env)
-    (params : ∀ prm ∈ fd.params, scalarParam prm = true ∨ structParam prog prm = true)
-    (distinct : (fd.params.map Param.name).Nodup) (noDeinit : NoDeinit prog) :
-    ScalarFrame prog store (funStart prog fd phase).vars env := by
-  have notOut : ∀ prm ∈ fd.params, prm.conv ≠ .out := by
-    intro prm mem h
-    rcases params prm mem with param | param
-    · have hc := (Bool.and_eq_true_iff.mp param).1
-      rw [h] at hc
-      simp at hc
-    · have hc := (Bool.and_eq_true_iff.mp param).1
-      rw [h] at hc
-      simp at hc
-  have bs := bodyStates_of_no_out fd notOut
-  have names : ((fd.params.reverse.map paramState).map VarState.name) = (fd.params.map Param.name).reverse := by
-    simpa [funStart, bs] using funStart_names prog fd phase
-  simp only [funStart, bs]
-  have envNames := cells.names
-  have envDistinct : (env.map Prod.fst).Nodup := envNames ▸ distinct
-  have perm : ((fd.params.reverse.map paramState).map VarState.name).Perm (env.map Prod.fst) := by
-    rw [names, envNames]
-    exact List.reverse_perm _
-  have nodup : ((fd.params.reverse.map paramState).map VarState.name).Nodup := by
-    rw [names]
-    exact (List.reverse_perm _).nodup_iff.mpr distinct
-  have access : ∀ prm ∈ fd.params, ScalarAccess (paramState prm).access := fun prm mem =>
-    (params prm mem).elim (fun p => (paramState_scalar p).2.2.1) (fun p => .inr (.inl (paramState_struct p).2.2.1))
-  have plain : ∀ v ∈ fd.params.reverse.map paramState, ¬ v.access matches .alias .. := fun v mem => by
-    obtain ⟨prm, hp, rfl⟩ := List.mem_map.mp mem
-    rcases access prm (List.mem_reverse.mp hp) with h | h | h <;> rw [h] <;> simp
-  have entry : ∀ prm ∈ fd.params, ∀ a, env.lookup (paramState prm).name = some a →
-      ∃ c, (prm, c) ∈ fd.params.zip env ∧ c.1 = prm.name ∧ c.2 = a := fun prm hp a la => by
-    obtain ⟨c, hc⟩ := exists_zip_of_mem_left cells.length.symm hp
-    obtain ⟨name, -⟩ := cells.cells prm c hc
-    rw [Check.paramState_name, ← name, lookup_of_mem envDistinct (List.of_mem_zip hc).2] at la
-    exact ⟨c, hc, name, Option.some.inj la⟩
-  refine ⟨perm, nodup, fun v mem _ => ?_, fun v mem free => ?_, ?_, RefFrame.start plain env,
-    PositionalRooted.start plain, fun b mem => ?_, noDeinit⟩
-  · obtain ⟨prm, hp, rfl⟩ := List.mem_map.mp mem
-    have hp := List.mem_reverse.mp hp
-    obtain ⟨b, hb⟩ := exists_zip_of_mem_left cells.length.symm hp
-    obtain ⟨name, r, w, binding, part, typed, root⟩ := cells.cells prm b hb
-    have found := lookup_of_mem envDistinct (List.of_mem_zip hb).2
-    rcases params prm hp with param | param
-    · obtain ⟨vname, vty, access, owned, uninit, held⟩ := paramState_scalar param
-      have scalar := (scalarParam_parts param).2
-      have typed := typed.toScalar scalar
-      have atRoot : r.path = [] := root.resolve_right fun ⟨⟨S, hS⟩, _⟩ => by
-        rcases scalar with h | h <;> rw [hS] at h <;> cases h
-      refine ⟨r, w, ?_, part, .inl ⟨atRoot, access, .inl (vty ▸ scalar),
-        .inr (.scalar (vty ▸ typed)), fun _ => .scalar (vty ▸ typed), fun h => by simp [held, initialized] at h,
-        fun _ => vty ▸ typed⟩⟩
-      rw [vname, ← name, found, binding]
-      simp [partBinding, vty, owned]
-    · obtain ⟨vname, vty, readOnly, owned⟩ := paramState_struct param
-      obtain ⟨S, hS⟩ := structParam_ty param
-      have sroot : StructRoot store r := root.elim (fun atRoot => .ofRoot atRoot part (hS ▸ typed)) (·.2)
-      refine ⟨r, w, ?_, part, .inr ⟨⟨readOnly, vty ▸ ⟨S, hS⟩, vty ▸ typed⟩, sroot⟩⟩
-      rw [vname, ← name, found, binding]
-      simp [partBinding, vty, owned]
-  · obtain ⟨prm, hp, rfl⟩ := List.mem_map.mp mem
-    exact absurd (access prm (List.mem_reverse.mp hp)) free
-  · intro v hv w hw ne a b la lb _ _ over
-    obtain ⟨prm, hp, rfl⟩ := List.mem_map.mp hv
-    obtain ⟨prm', hp', rfl⟩ := List.mem_map.mp hw
-    obtain ⟨c, hc, name, rfl⟩ := entry prm (List.mem_reverse.mp hp) a la
-    obtain ⟨c', hc', name', rfl⟩ := entry prm' (List.mem_reverse.mp hp') b lb
-    have names : c.1 ≠ c'.1 := by rw [name, name']; simpa [Check.paramState_name] using ne
-    obtain ⟨r, r'⟩ := cells.apart prm c hc prm' c' hc' names over
-    exact ⟨Check.paramState_read r, Check.paramState_read r'⟩
-  · obtain ⟨q, hq⟩ := exists_zip_of_mem cells.length mem
-    obtain ⟨-, r, w, binding, part, -⟩ := cells.cells q b hq
-    rw [binding]
-    exact partAt_lt part
-
 /-- The body of every function of an accepted program of the fragment,
 run from variables that bind its parameters to cells, which two parameters
 share only when both are `read`, is safe at a fuel when every function is safe with less fuel. It gives back a
@@ -288,15 +176,38 @@ theorem opBodyRuns (p : SourceProgram) (fragment : OpFunctions p.core)
   · exact ⟨⟨.none, rfl, .inl ⟨rfl, none⟩⟩, confined, borrowed⟩
   · exact ⟨returns, confined.scope, borrowed⟩
 
-/-- Every function of an accepted program of the fragment is safe to
-call at every fuel. -/
+/-- The same induction on fuel covers ordinary functions and eligible
+initializers, including calls from one kind of body into the other. -/
 theorem opSafeCalls (p : SourceProgram) (fragment : OpFunctions p.core)
     (accepted : checkProgram p.core = .ok ()) (fuel : Nat) : SafeCalls p.core fuel := by
   induction fuel with
-  | zero => intro _ _ n lt; omega
+  | zero =>
+    refine ⟨accepted, ?_, ?_⟩
+    · intro _ _ n lt
+      omega
+    · intro _ _ _ _ _ n lt
+      omega
   | succ k ih =>
-    intro fd mem n lt m env cells
-    exact opBodyRuns p fragment accepted mem n m env cells (ih.mono (Nat.lt_succ_iff.mp lt))
+    refine ⟨accepted, ?_, ?_⟩
+    · intro fd mem n lt m env cells
+      exact opBodyRuns p fragment accepted mem n m env cells (ih.mono (Nat.lt_succ_iff.mp lt))
+    · intro sd fd found init eligible
+      obtain ⟨named, signature, each⟩ := initializerEligible_parts eligible
+      exact safeInitializerWrites accepted found init signature named each (noDeinit_of fragment.1)
+        (fun _ => ih) (initializerEligible_writes fragment eligible)
+
+/-- For a source program, the joint induction supplies call safety when
+the initializer uses ordinary functions of the shared fragment. -/
+theorem safeSourceInitializerWrites (program : SourceProgram) {fd : FunDecl} {sd : StructDecl} {params : List Param}
+    (ok : checkProgram program.core = .ok ()) (found : findStruct program.core sd.name = some sd)
+    (init : sd.init = some fd) (signature : fd.params = ⟨.out, "self", .struct sd.name⟩ :: params)
+    (named : fd.name = "__init__")
+    (each : ∀ p ∈ params, scalarParam p = true ∨ structParam program.core p = true)
+    (noDeinit : NoDeinit program.core)
+    (writes : InitializerWrites program.core sd.name params (!sd.fields.isEmpty) fd.body) (fuel : Nat) :
+    SafeInitializerBody program.core sd fd fuel :=
+  safeInitializerWrites ok found init signature named each noDeinit
+    (fun fragment => opSafeCalls program fragment ok (fuel - 1)) writes
 
 /-- Every program of the fragment is sound for every interpreter fuel and
 stack depth. -/

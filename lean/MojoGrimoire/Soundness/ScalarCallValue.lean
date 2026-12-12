@@ -171,7 +171,7 @@ theorem callFun_mut {prog : Program} {fd : FunDecl} {env passed : Env} {as : Lis
   · exact bindParams_scalar (j - 1) s noOut lenAs typedAs distinct tempDistinct apartTemps
       fun l hl b hb => Nat.ne_of_lt (Nat.lt_of_lt_of_le (allocated b hb) (above l hl))
   · rintro n env' t eq ⟨cells, bound, past, temps⟩
-    exact (calls fd mem n (by omega) t env' cells).weaken fun _ _ ⟨r, confined, borrowed⟩ =>
+    exact (calls.ordinary fd mem n (by omega) t env' cells).weaken fun _ _ ⟨r, confined, borrowed⟩ =>
       ⟨r, confined.overwrites_bound borrowed (grown.trans (bound.mono (by simp))) (fun b mem => by
         obtain ⟨q, hq⟩ := exists_zip_of_mem cells.length mem
         rcases past q b hq with high | ⟨inArgs, rest⟩ | ⟨inTemps, -⟩ | ⟨-, ⟨s0, fs, held⟩, d, hd, same⟩

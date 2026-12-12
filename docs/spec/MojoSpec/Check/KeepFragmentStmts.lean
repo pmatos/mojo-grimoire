@@ -23,12 +23,20 @@ The statements and blocks of the scalar fragment and of the fragment of
 list locals are plain.
 :::
 
+:::readable MojoGrimoire.Check.Untouched.fieldExpr_plain MojoGrimoire.Check.Untouched.fieldArgs_plain
+The expressions and arguments of the read-only struct fragment are plain because they are operands and arguments of the shared grammar.
+:::
+
 :::readable MojoGrimoire.Check.Untouched.structStmt_plain MojoGrimoire.Check.Untouched.structBlock_plain
 The statements and blocks of the fragment of read-only struct parameters
 are plain.
 :::
 
 ```pins
+MojoGrimoire.Check.Untouched.fieldExpr_plain 15056880334262355494
+
+MojoGrimoire.Check.Untouched.fieldArgs_plain 17676139636698860079
+
 MojoGrimoire.Check.Untouched.scalarStmt_plain 5919099706129557861
 
 MojoGrimoire.Check.Untouched.scalarBlock_plain 2379450106584369968

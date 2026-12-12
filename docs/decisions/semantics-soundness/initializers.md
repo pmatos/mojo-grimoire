@@ -279,5 +279,50 @@ the integer parameter even in the unreachable code. The recursive
 `Box` example still prints `23 56 78` with unreachable field writes after
 a value return and after two returning arms.
 
-For #34, `34-2b-body` still needs integration of these rules in the
-shared grammar. No pinned fragment has changed.
+## Step 2b, part 11 — construction in ordinary functions
+
+`runOpFunctions` covers an explicit constructor as an argument in the
+shared grammar, including calls in `main`. This completes `34-2b-body`
+on #34. The pinned `StructFunctions` still covers fieldwise construction
+only. A public widening needs its own inclusion proof, registry examples
+and pins.
+
+- **Syntax.** `constructs` tests `initializerEligible` only for an
+  explicit initializer selected by a construction. An unused initializer
+  imposes no new condition. The struct must be passed by reference.
+  `initializerEligible_writes` gives the `InitializerWrites` derivation
+  from syntax, with no safety or acceptance premise on membership in
+  `OpFunctions`. Scalar expressions with effects and recursive returns
+  require all parameters after the receiver to be ordinary scalars.
+  With borrowed struct parameters, sources can still be scalar atoms,
+  scalar receiver fields, or fieldwise construction from atoms on the
+  first write. A value return can copy the receiver or a borrowed
+  parameter of the same type.
+- **Arguments.** `borrowParams` drops `out self`. `opActuals` admits a
+  borrowed struct or one of its struct fields exactly at a read-only
+  struct parameter. A list element cannot supply a mutable argument.
+  `constructSig` gives the selected signature and `sigCallReads` checks
+  the arguments, including distinct roots for mutable variables.
+  `ScalarTypedAs.initializer` records those facts for execution.
+- **Execution.** `opSafeCalls` proves the ordinary and initializer
+  contracts together by induction on fuel. The successor step uses
+  `safeInitializerWrites` with call safety at the predecessor. At a
+  construction site, `initializerRuns` applies `evalInitializer` with
+  the checked arguments and that body contract. Both it and the
+  fieldwise case use `structRuns_of_call` for results and operands.
+
+`StructParams.lean` checks acceptance, shared membership, unchanged
+elaboration and execution. Replacing the receiver recursively after
+changing a mutable integer prints `43 4`. An initializer and a function
+calling each other print `4`. Forwarding the same field on either side
+of a mutable integer prints `39`. Passing that integer twice to mutable
+parameters is rejected.
+
+Two accepted programs show the remaining boundary. In `borrowedReads`
+the initializer reads the two borrowed fields in `left.n + n` and
+`self.count + right.n`, printing `915`. The grammar allows the borrows
+at the call but excludes these expressions in the body. A mutable list
+element also lies outside the grammar and prints `43 4`. The pin and
+model agree on each case. `InitializerCall.lean` checks membership for
+nested fields, effects, replacement returns and unreachable statements,
+including a partial-receiver join rejected by validation.

@@ -20,8 +20,8 @@ A list local can appear as the base of an element read or as the argument of the
 A variable used as an operand is no list variable. A call that meets the conditions is the standard library's `len` of a variable, or it passes no element to a `mut` parameter and has arguments that meet them.
 :::
 
-:::readable MojoGrimoire.Soundness.opNoElemMut MojoGrimoire.Soundness.NoMutableElement MojoGrimoire.Soundness.opNoElemMut_for MojoGrimoire.Soundness.NoMutableElement.owned
-*Rule: a mutable argument.* The parameter and its actual argument are paired. When the parameter is `mut`, the argument cannot be a subscript. A list of owned parameters trivially meets this rule.
+:::readable MojoGrimoire.Soundness.noElementMut MojoGrimoire.Soundness.noElementMut_for MojoGrimoire.Soundness.opNoElemMut MojoGrimoire.Soundness.NoMutableElement MojoGrimoire.Soundness.opNoElemMut_for MojoGrimoire.Soundness.NoMutableElement.owned
+*Rule: a mutable argument.* Ordinary calls pair each argument with its parameter. Explicit initializers start this pairing after the receiver. When the parameter is `mut`, the argument cannot be a subscript. A list of owned parameters trivially meets this rule.
 :::
 
 :::readable MojoGrimoire.Soundness.opNoElemMut_noElem MojoGrimoire.Soundness.opNoElemMut_scalar MojoGrimoire.Soundness.opListUses_of_scalar MojoGrimoire.Soundness.opListUsesArgs_of_scalar
@@ -33,7 +33,7 @@ Arguments of which none is a subscript never pass a list element mutably. The ex
 :::
 
 ```pins
-MojoGrimoire.Soundness.opBuiltinLen 14697599596542650
+MojoGrimoire.Soundness.opBuiltinLen 451204453221947790
 
 MojoGrimoire.Soundness.opListUses 7026814068571170706
 
@@ -45,7 +45,7 @@ MojoGrimoire.Soundness.opListUses_var 13679872512367522953
 
 MojoGrimoire.Soundness.opListUses_call 913791849296777384
 
-MojoGrimoire.Soundness.opNoElemMut 14714150534951349731
+MojoGrimoire.Soundness.opNoElemMut 9778596934818658740
 
 MojoGrimoire.Soundness.NoMutableElement 8720865703858400303
 
@@ -64,4 +64,8 @@ MojoGrimoire.Soundness.opListUsesArgs_of_scalar 5047882248769969630
 MojoGrimoire.Soundness.refNames 10981657631039501710
 
 MojoGrimoire.Soundness.refNamesBlock 11789894735754096202
+
+MojoGrimoire.Soundness.noElementMut 2315953615328499717
+
+MojoGrimoire.Soundness.noElementMut_for 6543176796615258743
 ```

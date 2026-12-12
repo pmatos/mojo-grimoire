@@ -29,7 +29,7 @@ theorem noElemMut_shared (prog : Program) (f : Name) (args : List Expr) :
     have swapped : (fd.params.zip args).map Prod.swap = args.zip fd.params := by
       rw [List.map_zip_eq_zipWith, List.zip_eq_zipWith, List.zipWith_comm]
       rfl
-    simp only [Option.all_some, ← swapped, List.all_map]
+    simp only [Option.all_some, noElementMut, ← swapped, List.all_map]
     rfl
 
 mutual

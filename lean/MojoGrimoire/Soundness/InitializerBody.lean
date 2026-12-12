@@ -210,13 +210,13 @@ theorem InitializerWrites.run (writes : InitializerWrites prog name ps fresh bod
   exact done
 
 /-- The selected explicit initializer satisfies the body obligation of
-`evalInitializer` at every fuel. No premise assumes the receiver is
-initialized during validation or complete at exit. -/
+`evalInitializer` with call safety one fuel level below the bound.
+The proof derives completeness from validation at each exit. -/
 theorem safeInitializerWrites {sd : StructDecl} {params : List Param} {fuel : Nat}
     (ok : checkProgram prog = .ok ()) (found : findStruct prog sd.name = some sd)
     (init : sd.init = some fd) (signature : fd.params = ⟨.out, "self", .struct sd.name⟩ :: params)
     (named : fd.name = "__init__") (each : ∀ p ∈ params, scalarParam p = true ∨ structParam prog p = true)
-    (noDeinit : NoDeinit prog) (calls : OpFunctions prog → SafeCalls prog fuel)
+    (noDeinit : NoDeinit prog) (calls : OpFunctions prog → SafeCalls prog (fuel - 1))
     (writes : InitializerWrites prog sd.name params (!sd.fields.isEmpty) fd.body) :
     SafeInitializerBody prog sd fd fuel := by
   obtain ⟨unique, result, origin, last, block, exit⟩ := accepted_initializer_block ok found init
@@ -238,31 +238,18 @@ theorem safeInitializerWrites {sd : StructDecl} {params : List Param} {fuel : Na
       (post := InitializerPost prog sd.name [] rest loc m.store) n ?_ ?_).weaken ?_
     · intro k eq
       have lt : k < fuel := by omega
-      have ordinary := fun fragment => (calls fragment).mono (Nat.le_of_lt lt)
+      have ordinary : OpFunctions prog → SafeCalls prog k := fun fragment => (calls fragment).mono (by omega)
       have smaller : InitializerCalls prog sd.name k := by
         refine ⟨ordinary, ?_⟩
         intro decl ctor selected chosen
         cases Option.some.inj (selected.symm.trans found)
         cases Option.some.inj (chosen.symm.trans init)
-        exact ih k lt ordinary
+        exact ih k lt (fun fragment => (ordinary fragment).mono (Nat.sub_le _ _))
       exact writes.run ok found init signature result origin each noDeinit frame linked safe block
         (fun live => exit live writes.quiet.1) ⟨cells, away, slot, ready, fun fresh => empty.trans fresh⟩ smaller _
     · intro k env state _ done
       exact done.cleanup fd k each noDeinit unique cells away
     · rintro _ _ (⟨_, done⟩ | done) <;> exact done
-
-/-- For a source program, validation supplies call safety exactly in
-the case where the body uses the ordinary scalar fragment. -/
-theorem safeSourceInitializerWrites (program : SourceProgram) {sd : StructDecl} {params : List Param}
-    (ok : checkProgram program.core = .ok ()) (found : findStruct program.core sd.name = some sd)
-    (init : sd.init = some fd) (signature : fd.params = ⟨.out, "self", .struct sd.name⟩ :: params)
-    (named : fd.name = "__init__")
-    (each : ∀ p ∈ params, scalarParam p = true ∨ structParam program.core p = true)
-    (noDeinit : NoDeinit program.core)
-    (writes : InitializerWrites program.core sd.name params (!sd.fields.isEmpty) fd.body) (fuel : Nat) :
-    SafeInitializerBody program.core sd fd fuel :=
-  safeInitializerWrites ok found init signature named each noDeinit
-    (fun fragment => opSafeCalls program fragment ok fuel) writes
 
 /-- Using the validated body at a construction site discharges the
 initializer premise at both reads of the completed receiver. -/
@@ -278,6 +265,7 @@ theorem evalInitializerWrites {sd : StructDecl} {params : List Param} {vars : Li
       (fun r store => (∃ w, r = .value w ∧ WholeValue prog (.struct sd.name) w) ∧
         Overwrites env m.store store) :=
   evalInitializer ok found init signature each argsRun calls
-    (safeInitializerWrites ok found init signature named each frame.noDeinit (fun _ => calls) writes) frame
+    (safeInitializerWrites ok found init signature named each frame.noDeinit
+      (fun _ => calls.mono (Nat.sub_le _ _)) writes) frame
 
 end MojoGrimoire.Soundness

@@ -1,4 +1,4 @@
-import MojoGrimoire.Soundness.InitializerBody
+import MojoGrimoire.Soundness.ScalarFunctions
 
 /-!
 The recursive Box initializer in the source test in InitializerCall.

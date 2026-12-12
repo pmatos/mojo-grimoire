@@ -13,7 +13,7 @@ open MojoSpecSite
 Every program of the second version of the fragment of list locals, which reads and changes the elements of its list locals, belongs to the shared grammar of the soundness proof. Each of its expressions, statements and blocks is one of that grammar, in a function with no struct parameters and no references, so the soundness of the shared grammar carries over to the fragment.
 
 :::readable MojoGrimoire.Soundness.ListFunctions.v2.noElemMut_shared
-The fragment and the shared grammar require the same arguments of a call not to be an element passed to a `mut` parameter: they pair each parameter with its argument in opposite orders, which does not change the requirement.
+Both rules exclude passing a list element to a `mut` parameter. Pairing parameters with arguments in the opposite order leaves the restriction unchanged.
 :::
 
 :::readable MojoGrimoire.Soundness.ListFunctions.v2.expr_shared MojoGrimoire.Soundness.ListFunctions.v2.exprs_shared MojoGrimoire.Soundness.ListFunctions.v2.operand_shared MojoGrimoire.Soundness.ListFunctions.v2.exprs_shared_all
