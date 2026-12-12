@@ -207,11 +207,11 @@ theorem literalElem_eq (p : Program) (fit : Fit) (t : Ty) (n : Nat) :
 theorem iterableFits_eq (p : Program) (u t : Ty) : iterableFits (elabProgram p) u t = iterableFits p u t := by
   simp only [iterableFits, copyingOf_eq]
 
-theorem iterableLiteralTy_eq (p : Program) (u : Ty) (ts : List (Ty × List Place × Nat)) :
-    iterableLiteralTy (elabProgram p) u ts = iterableLiteralTy p u ts := by
+theorem iterableLiteralTy_eq (p : Program) (u : Ty) (es : List Expr) (ts : List (Ty × List Place × Nat)) :
+    iterableLiteralTy (elabProgram p) u es ts = iterableLiteralTy p u es ts := by
   have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by
     simp [elabProgram, elabStruct]
-  simp only [iterableLiteralTy, declarableTy_eq, typeError_names _ _ names, recheckLocs_eq]
+  simp only [iterableLiteralTy, declarableTy_eq, typeError_names _ _ names, recheckArgs_eq]
 
 mutual
 theorem holdsStrOrRange_eq (p : Program) : (e : Expr) → holdsStrOrRange (elabProgram p) e = holdsStrOrRange p e

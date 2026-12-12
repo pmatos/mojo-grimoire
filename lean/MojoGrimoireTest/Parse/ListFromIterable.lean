@@ -159,4 +159,22 @@ private def outside (body : List String) (i : Nat) (m : String) : Bool :=
 #guard rejects ["var ys: List[Int] = [1]", "var xs = List[Int](ys, ys)"]
   (.noMatchingInit (.list .int))
 
+-- An iterable literal reads nested places after evaluating its later
+-- elements (#759). A computed value has already read its place.
+private def nestedSource (source : String) : Option Outcome :=
+  runLines ["def bump(mut w: List[Int]) -> Array[Int, 1]:", "    w[0] = 5", "    return [0]",
+    "def main():", "    var w: List[Int] = [1]", "    print(List[Array[Int, 1]](" ++ source ++ "))"]
+
+#guard nestedSource "[[w[0]], bump(w)]" ==
+  some (.rejected ⟨"main", .invalidatedReference (.index (.var "w") (.int 0))⟩)
+#guard nestedSource "[[w[0] + 1], bump(w)]" == some (.finished ["[[2], [0]]"])
+#guard nestedSource "[bump(w), [w[0]]]" == some (.finished ["[[0], [5]]"])
+
+-- The nested literal is built before a direct transfer, but after a
+-- call that takes the transfer.
+#guard prints ["var a = [1]", "print(List[Array[Int, 1]]([[a[0]], a^]))"] ["[[1], [1]]"]
+#guard runLines ["def take(var a: Array[Int, 1]) -> Array[Int, 1]:", "    return a^",
+    "def main():", "    var a = [1]", "    print(List[Array[Int, 1]]([[a[0]], take(a^)]))"] ==
+  some (.rejected ⟨"main", .uninitializedUse (.index (.var "a") (.int 0))⟩)
+
 end MojoGrimoireTest.Parse.ListFromIterable

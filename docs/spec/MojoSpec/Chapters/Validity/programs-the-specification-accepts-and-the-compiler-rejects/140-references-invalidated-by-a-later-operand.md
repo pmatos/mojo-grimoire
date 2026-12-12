@@ -7,8 +7,4 @@ where `grow` appends to `xs`; the specification accepts it
 a call that returns a reference inside a nested literal late too, and
 rejects `var q: List[List[Int]] = [[same(v[0])], grow(v)]`, where `same`
 returns a reference to its argument; the specification accepts it
-([#308](https://github.com/pmatos/mojo-grimoire/issues/308)). So it
-does for the nested literal of `List[u]([...])`, and rejects
-`List[Array[Int, 1]]([[w[0]], bump(w)])` where `bump` changes `w`; the
-specification accepts it
-([#759](https://github.com/pmatos/mojo-grimoire/issues/759)).
+([#308](https://github.com/pmatos/mojo-grimoire/issues/308)).

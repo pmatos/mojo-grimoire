@@ -27,7 +27,7 @@ The locations of a call's arguments, the places a call changes and the change it
 :::
 
 :::readable MojoGrimoire.Check.SwapPreservation.notPlaceError_eq MojoGrimoire.Check.SwapPreservation.literalElem_eq MojoGrimoire.Check.SwapPreservation.iterableFits_eq MojoGrimoire.Check.SwapPreservation.iterableLiteralTy_eq MojoGrimoire.Check.SwapPreservation.holdsStrOrRange_eq MojoGrimoire.Check.SwapPreservation.holdsStrOrRangeList_eq MojoGrimoire.Check.SwapPreservation.rangeList_eq MojoGrimoire.Check.SwapPreservation.rejectIntLiteral_eq
-The error for an operand that is no place, the element type of a literal, whether an iterable fits a list's element type, the type of a literal passed as an iterable, whether an operand holds a string or a call of `range`, the list built from a call of `range`, and the rejection of a nested literal of `Int`s, are the same under the declarations of the explicit form.
+The error for an operand that is no place, the element type of a literal, whether an iterable fits a list's element type, the type and late reads of a literal passed as an iterable, whether an operand holds a string or a call of `range`, the list built from a call of `range`, and the rejection of a nested literal of `Int`s, are the same under the declarations of the explicit form.
 :::
 
 :::readable MojoGrimoire.Check.SwapPreservation.originNames_eq MojoGrimoire.Check.SwapPreservation.methodSignature_eq MojoGrimoire.Check.SwapPreservation.resolvedFrom_eq MojoGrimoire.Check.SwapPreservation.resolvedInOrder_eq MojoGrimoire.Check.SwapPreservation.methodResolution_eq MojoGrimoire.Check.SwapPreservation.funResolution_eq MojoGrimoire.Check.SwapPreservation.calleeResolution_eq MojoGrimoire.Check.SwapPreservation.structMisfit_eq MojoGrimoire.Check.SwapPreservation.resolveCallee_eq MojoGrimoire.Check.SwapPreservation.lateResolution_eq
@@ -112,7 +112,7 @@ MojoGrimoire.Check.SwapPreservation.literalElem_eq 2243716145484739708
 
 MojoGrimoire.Check.SwapPreservation.iterableFits_eq 10640128034161703211
 
-MojoGrimoire.Check.SwapPreservation.iterableLiteralTy_eq 9405861890136426652
+MojoGrimoire.Check.SwapPreservation.iterableLiteralTy_eq 20760250054942634
 
 MojoGrimoire.Check.SwapPreservation.holdsStrOrRange_eq 732028635413625830
 

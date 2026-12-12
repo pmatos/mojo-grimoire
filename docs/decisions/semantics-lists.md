@@ -46,7 +46,15 @@ Lists, `List[T]`, follow the rules of
   the model follows the compiler here (#103). The argument may be a
   literal, a variable, a place such as an element, or a call's result. A
   literal there has no type expected, so it is an array, and `[[1], [2]]`
-  is an array of arrays, which fits no `List[Int]`. The initializer takes
+  is an array of arrays, which fits no `List[Int]`. Places in a nested
+  literal are read once all the enclosing literal's elements have been
+  evaluated (#759). In `List[Array[Int, 1]]([[w[0]], bump(w)])`, a call
+  `bump` that changes the list `w` invalidates the first element's
+  reference. In `[[w[0] + 1], bump(w)]` the addition has already read
+  `w[0]`, so its result is kept. A direct transfer waits until the
+  nested literal is built. With `a = [1]`, `[[a[0]], a^]` works, but
+  `[[a[0]], take(a^)]` is `uninitializedUse` when `take` consumes `a`.
+  The initializer takes
   the argument by `ref`: a place must be initialized, and is borrowed, so
   `^` on it has no effect, and `xs^` needs a value that could be
   transferred, as `xs^.f` does. A mutable place passed so may be changed,
