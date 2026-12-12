@@ -90,8 +90,9 @@ matching function, and a call of an overloaded method that none fits,
 fit equally well, `f$!` or `m$!`, is ambiguous (`ambiguousCall`). `len` has no signature, since it takes a list or an
 array of any type, or an $`\mathsf{Int}`. $`p.m(e^*)` calls a method of the type of $`p`: one of
 a list's or an array's methods, or a method of a struct, whose `self` takes $`p`; a
-method of a struct with no parameter at all is rejected. `resize` of a
-list whose elements cannot be copied is no matching method. Every type that
+method of a struct with no parameter at all is rejected. When a list's
+elements cannot be copied, neither `resize` with a fill value nor `extend`
+with an array has a matching method. Every type that
 can be copied has `copy`, which takes `self` `read` and nothing else: a
 list and an array whatever their elements, $`\mathsf{Int}`, $`\mathsf{Bool}`
 and a struct that declares no method and no field of that name.
@@ -245,7 +246,7 @@ MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
 
 MojoGrimoire.Check.callSig 4949439030974200697
 
-MojoGrimoire.Check.methodSig 16082537935107663015
+MojoGrimoire.Check.methodSig 17703486653408307533
 
 MojoGrimoire.Check.seqMethod 2765478685179083359
 

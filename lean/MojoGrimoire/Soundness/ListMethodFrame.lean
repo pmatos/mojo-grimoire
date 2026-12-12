@@ -13,11 +13,13 @@ theorem listMethodRun_plain (drop : Value → EvalM Unit) (fuel : Nat) (r : Ref)
     (vs : List Value) (plain : name = "append" ∨ name = "pop") :
     listMethodRun drop fuel r name vs = listMethodOn r name vs := by
   unfold listMethodRun
-  rcases plain with rfl | rfl <;> split <;> simp_all [arrayGetName]
+  rcases plain with rfl | rfl <;> split <;>
+    simp_all [arrayGetName, show extendSpanLength "append" = none from rfl,
+      show extendSpanLength "pop" = none from rfl]
 
 /-- `append` and `pop` evaluate their arguments, and leave no temporary
-to destroy: only the elements that `count`, `__contains__` and `resize`
-take `read` are read another way. -/
+to destroy. The elements read by `count`, `__contains__` and `resize` and
+the span read by `extend` use other argument rules. -/
 theorem listArgs_plain (locate : Place → EvalM Ref) (eval : Expr → EvalM Value)
     (result : Expr → EvalM Result) {name : Name}
     (args : List Expr) (plain : name = "append" ∨ name = "pop") :

@@ -213,8 +213,7 @@ theorem checkIndex_place (prog : Program) (u : Ty) (p : Place) :
       expectArg (.overload "__getitem__") .int (← checkExprAs prog true (.place p))
       let _ ← mark)) := by
   rw [checkIndex_arg prog _ _ (.inl ⟨p, rfl⟩), copyLastIfList_list, checkArg_readPlace]
-  simp only [bind_assoc]
-  rfl
+  simp [overloaded]
 
 /-- Checking an index of a list that is no place, literal or string checks
 its value, and then that it is an `Int`. -/
@@ -226,7 +225,7 @@ theorem checkIndex_value (prog : Program) (u : Ty) {i : Expr} (place : ∀ p, i 
     | .inl ⟨p, eq⟩ => place p eq
     | .inr (.inl ⟨t, es, eq⟩) => list t es eq
     | .inr (.inr ⟨t, eq⟩) => str t eq]
-  rfl
+  simp [overloaded]
 
 /-- An unknown variable supplies no operand type. -/
 theorem operandTy_var_missing {prog : Program} {s : State} {x : Name}

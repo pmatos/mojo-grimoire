@@ -273,10 +273,9 @@ $`\mathsf{transferFromBorrowed}`, as Mojo reports them. A $`q\,\hat{}`
 passed to a `var`, `deinit`, `read` or `ref` parameter is checked as a
 transfer of $`q`, which the call takes once its arguments are read when
 the parameter is `var` or `deinit`, and borrows otherwise.
-The numbers of arguments and parameters must be equal. A literal of an
-expected type passed to a function or a method is converted to the
-parameter's type, and one that does not fit, or holds such a literal, is a
-type mismatch, as Mojo reports it. A literal passed to a parameter is
+The argument and parameter counts must agree. A literal converts to its
+parameter's type. A misfit, even inside a nested literal, is a type
+mismatch except in `extend`, where it is `noMatchingMethod`. A literal passed to a parameter is
 read late, as a literal operand is, so what its elements read is checked
 again with the other operands, once the call's arguments are
 (`recheckArgs`), and a literal among the elements of a literal reads
@@ -317,7 +316,7 @@ MojoGrimoire.Check.lenFirst 411422023074761510
 
 MojoGrimoire.Check.checkArgs 1118195976962057194
 
-MojoGrimoire.Check.checkArg 14844442163484351028
+MojoGrimoire.Check.checkArg 3904697690188149981
 
 MojoGrimoire.Check.checkIndices 16093215046157547062
 

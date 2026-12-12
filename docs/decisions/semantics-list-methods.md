@@ -34,6 +34,25 @@ recommended; the human chose to model them now.
   and is rejected when it is negative (`negativeIndex`). `//` and `%` round toward negative infinity
   and give 0 for a zero divisor, as the compiler does.
 - `copy()` ([semantics-lists.md](semantics-lists.md#lists), #410, #428).
+- `extend(other)` takes the list `mut`, gives `None` and appends the
+  elements of `other` in order (#907). A list literal takes the receiver's
+  list type, including `[]`. The `var` list overload moves the elements
+  without destroying them. So `xs.extend(xs)` needs an implicit copy,
+  which fails, while `xs.extend(xs.copy())` doubles the list. Passing
+  `xs^` to the same receiver violates argument exclusivity.
+  An array of the element type converts to a `Span`. This overload reads
+  the array, even when passed as `a^`, and copies its elements. They
+  must be `Copyable`. A `List[Int]` also takes one scalar `Int`, which
+  is appended as one element. A `Bool` fits no scalar overload, even on a
+  `List[Bool]`. A wrong argument type, a wrong argument count, a list
+  that may not change or a span of elements that cannot be copied gives
+  `noMatchingMethod`. A wrong element inside a literal is also an
+  overload misfit. For example, on a list of integers,
+  `xs.extend([1, True])` reports `noMatchingMethod`.
+  Inference marks the scalar overload and carries the array length in
+  the span overload's name (`MojoGrimoire.Parse.sequenceMethodName`).
+  Both report the name `extend`. The size lets the span overload use a
+  `read` array parameter without introducing a general span type.
 - `insert(i, v)` takes its list `mut`, a `read` `Int` and a `var`
   element, and gives `None` (#427). It puts `v` before the element at `i`,
   or at the end when `i` is the length; any other index, a negative one
@@ -158,8 +177,6 @@ type is #975.
 The compiler's other methods on a list stay `unknownAttribute`, where the
 compiler accepts them, until the sub-issues of #427 cover them:
 
-- `extend`, with its overloads that take a list, a `Span` (an array
-  converts to one) or, on a list of `Int`s, an `Int` (#907).
 - `__add__`, `__iadd__`, `__mul__` and `__imul__` by name (#908), with the
   operators `+`, `+=`, `*` and `*=` of #188.
 - `capacity()` and `reserve(n)`, which need the capacity of a list and

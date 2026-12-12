@@ -126,13 +126,16 @@ literal, which is not computed beforehand, so one out of range fails as
 the program runs. An array's `p.unsafe_get(i)` stays a call, its
 arguments as they are with no type expected, since its parameter takes
 any `Indexer` and no list literal converts to one, and so does the
-argument of `concat` but a list literal, which is typed against its
-parameter. Every other argument is typed against the parameter it is
+argument of `concat` or `extend` except for a list literal, which is typed
+against its parameter. Every other argument is typed against the parameter it is
 passed to. Each argument is typed once.
 :::
 
-:::readable MojoGrimoire.Parse.arrayMethodName
-*Definition: the name of a call of `concat` or `unsafe_get`.* A call
+:::readable MojoGrimoire.Parse.sequenceMethodName
+*Definition: names of sequence methods.* On a list, `extend` selects
+its overload by the type of its argument. A list literal takes the
+list's type. An array selects the span overload, whose name carries the
+length. An `Int` selects the scalar overload on a list of `Int`s. A call
 $`p.\mathtt{concat}(b)` on an array whose argument is an array of $`j`
 elements, or a list literal of $`j` elements, is named with $`j`, since
 its signature depends on it. A call of an array's `unsafe_get` is named
@@ -185,9 +188,9 @@ MojoGrimoire.Parse.TyEnv.reusedArgs 12640975638112933747
 
 MojoGrimoire.Parse.TyEnv.overloadCall 11785192162617441523
 
-MojoGrimoire.Parse.listSubscript 2168484906945090930
+MojoGrimoire.Parse.listSubscript 2575856661779511174
 
 MojoGrimoire.Parse.runtimeIndex 4201353017101240705
 
-MojoGrimoire.Parse.arrayMethodName 16692933867080105938
+MojoGrimoire.Parse.sequenceMethodName 10270213985215435313
 ```

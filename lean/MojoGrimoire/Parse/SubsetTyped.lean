@@ -44,9 +44,9 @@ open MojoGrimoire.Core
 
 /-- The members of the standard library's `List` that the pinned compiler
 has and whose types the model does not have yet (#911). The others that
-the model does not run, `extend`, `__add__`, `__iadd__`, `__mul__`,
+the model does not run, `__add__`, `__iadd__`, `__mul__`,
 `__imul__`, `capacity` and `reserve`, take and give types it has, and
-stay unknown attributes until their own issues (#907, #908, #909). -/
+stay unknown attributes until their own issues (#908, #909). -/
 def unmodelledListMembers : List Name :=
   ["index", "try_index", "__iter__", "__reversed__", "__hash__", "write_to", "write_repr_to",
    "byte_length", "unsafe_ptr", "unsafe_take_allocation", "deinit_with", "__init__", "__deinit__",
