@@ -37,12 +37,25 @@ def InitializerReady (prog : Program) (name : Name) (v : VarState)
   InitializerPost prog name v.uninit rest loc old env store ∧
     ∀ w, store[loc]? = some w → ReceiverSafe prog name v w
 
+/-- At each call the ordinary functions and this same initializer
+are available at strictly smaller fuel. -/
+structure InitializerCalls (prog : Program) (name : Name) (fuel : Nat) : Prop where
+  ordinary : OpFunctions prog → SafeCalls prog fuel
+  recur : ∀ ⦃sd : StructDecl⦄ ⦃fd : FunDecl⦄, findStruct prog name = some sd →
+    sd.init = some fd → SafeInitializerBody prog sd fd fuel
+
+/-- Descending into a statement or expression preserves both allowances. -/
+theorem InitializerCalls.mono {prog : Program} {name : Name} {fuel k : Nat}
+    (calls : InitializerCalls prog name fuel) (le : k ≤ fuel) : InitializerCalls prog name k :=
+  ⟨fun fragment => (calls.ordinary fragment).mono le, fun _ _ found init n lt =>
+    calls.recur found init n (Nat.lt_of_lt_of_le lt le)⟩
+
 /-- A block runs from any compatible store, at any fuel at which
-ordinary functions are safe to call with less fuel. -/
+ordinary functions and recursive constructions are safe with less fuel. -/
 def InitializerRuns (prog : Program) (name : Name) (ps : List Param) (fresh : Bool)
     (before after : VarState) (live : Bool) (body : List Stmt) : Prop :=
   ∀ (fuel : Nat) (refs : Bool) ⦃m : Machine⦄ ⦃rest : Env⦄ ⦃loc : Nat⦄ ⦃val : Value⦄,
-    (OpFunctions prog → SafeCalls prog fuel) →
+    InitializerCalls prog name fuel →
     InitializerInput prog name ps fresh before.uninit rest loc val m.store →
     ReceiverSafe prog name before val →
     Executes (execBlock prog fuel refs (receiverEnv name loc rest) body) m
@@ -157,7 +170,7 @@ A return from either part accounts for all earlier writes. -/
 theorem InitializerRuns.cons {stmt : Stmt} {active : Bool}
     (tail : active = true → InitializerRuns prog name ps false w z live body)
     (step : ∀ (n : Nat) (refs : Bool) ⦃m : Machine⦄ ⦃rest : Env⦄ ⦃loc : Nat⦄ ⦃val : Value⦄,
-      (OpFunctions prog → SafeCalls prog n) →
+      InitializerCalls prog name n →
       InitializerInput prog name ps fresh v.uninit rest loc val m.store →
       ReceiverSafe prog name v val →
       Executes (execStmt prog n refs (receiverEnv name loc rest) stmt) m
@@ -168,7 +181,7 @@ theorem InitializerRuns.cons {stmt : Stmt} {active : Bool}
   cases n with
   | zero => exact Executes.out _ _
   | succ n =>
-    have smaller := fun fragment => (calls fragment).mono (Nat.le_succ n)
+    have smaller := calls.mono (Nat.le_succ n)
     rw [execBlock]
     apply (step n refs smaller input safe).bind
     rintro env state ⟨alive, done, prior⟩
@@ -184,7 +197,7 @@ theorem execInitializerIf
     (left : InitializerRuns prog name ps fresh v w live yes)
     (right : InitializerRuns prog name ps fresh v w live no)
     (n : Nat) (refs : Bool) ⦃m : Machine⦄ ⦃rest : Env⦄ ⦃loc : Nat⦄ ⦃val : Value⦄
-    (calls : OpFunctions prog → SafeCalls prog n)
+    (calls : InitializerCalls prog name n)
     (input : InitializerInput prog name ps fresh v.uninit rest loc val m.store)
     (safe : ReceiverSafe prog name v val) :
     Executes (execStmt prog n refs (receiverEnv name loc rest) (.ifElse c yes no)) m
@@ -193,10 +206,10 @@ theorem execInitializerIf
   cases n with
   | zero => exact Executes.out _ _
   | succ n =>
-    have smaller := fun fragment => (calls fragment).mono (Nat.le_succ n)
+    have smaller := calls.mono (Nat.le_succ n)
     rw [execStmt]
     apply Executes.nested 1
-    apply ((test input).2 calls n (Nat.lt_succ_self _)).noReturn.bind
+    apply ((test input).2 calls.ordinary n (Nat.lt_succ_self _)).noReturn.bind
     rintro u state ⟨whole, grown⟩
     have post := input.post grown
     have next := input.overwrite grown
@@ -217,7 +230,7 @@ theorem execInitializerWhile
     (test : InitializerValueRuns prog name ps false v.uninit c .bool)
     (step : InitializerRuns prog name ps false v v live body)
     (n : Nat) (refs : Bool) ⦃m : Machine⦄ ⦃rest : Env⦄ ⦃loc : Nat⦄ ⦃val : Value⦄
-    (calls : OpFunctions prog → SafeCalls prog n)
+    (calls : InitializerCalls prog name n)
     (input : InitializerInput prog name ps false v.uninit rest loc val m.store)
     (safe : ReceiverSafe prog name v val) :
     Executes (execWhile prog n refs (receiverEnv name loc rest) c body) m
@@ -226,10 +239,10 @@ theorem execInitializerWhile
   induction n generalizing m val with
   | zero => exact Executes.out _ _
   | succ n ih =>
-    have smaller := fun fragment => (calls fragment).mono (Nat.le_succ n)
+    have smaller := calls.mono (Nat.le_succ n)
     rw [execWhile]
     unfold loopTest
-    apply ((test input).2 calls n (Nat.lt_succ_self _)).noReturn.bind
+    apply ((test input).2 calls.ordinary n (Nat.lt_succ_self _)).noReturn.bind
     rintro u state ⟨whole, grown⟩
     have post := input.post grown
     cases whole.toScalar (.inr rfl) with

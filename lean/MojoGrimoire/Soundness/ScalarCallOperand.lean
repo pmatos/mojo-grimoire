@@ -196,7 +196,7 @@ theorem checkedNamedCall {prog : Program} {s : Check.State} {f : Name} {fd : Fun
   have sameParams := Check.funSig_params_noOut c.noOut
   obtain ⟨sameResult, origin⟩ := Check.funSig_of_noOut c.noOut false
   have sameOrigin := origin.trans c.origin
-  refine (sigCallReads mode fragment (.inl c.free) _ (by rw [sameParams]; exact locals) sameOrigin
+  refine (sigCallReads mode fragment _ (by rw [sameParams]; exact locals) sameOrigin
     (fun prm mem => (c.params prm (by rw [sameParams] at mem; exact mem)).elim ArgParam.scalar ArgParam.struct)
     (by rw [sameParams]; simpa [borrowParams, constructs_free c.free, c.found] using fields) fit misfit asRef late
     (by rw [sameParams]; exact opNoElemMut_for uses c.found) checks).weaken ?_
@@ -257,7 +257,7 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
         cases hsig
         have uses := callUses (fun named => absurd named (constructs_len cons))
         have checks := fun a mem arg => argChecks a mem arg (uses.2 a mem)
-        refine (sigCallReads mode fragment (.inr cons) _ locals.calls rfl
+        refine (sigCallReads mode fragment _ locals.calls rfl
           (fun prm mem => by
             obtain ⟨d, -, rfl⟩ := List.mem_map.mp mem
             exact ArgParam.owned rfl)

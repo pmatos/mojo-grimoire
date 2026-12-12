@@ -9,10 +9,10 @@ must complete the receiver before the first read, inside the function.
 The call then destroys argument temporaries, leaving that receiver for
 the second read, which gives the construction its value.
 
-Step 2b of #34 uses `evalInitializer` for constructions in the shared
-grammar. `safeInitializerWrites` establishes `SafeInitializerBody` for
-a sequence of field assignments. Value returns still need a proof for
-the transformed body after `initReturns`.
+The caller can itself be constructing a receiver. For the initializer
+blocks covered by `safeInitializerWrites`, the body obligation includes
+the replacement that `initReturns` inserts for a return of a copy or
+a recursive construction.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -142,7 +142,7 @@ theorem evalInitializer {prog : Program} {sd : StructDecl} {fd : FunDecl} {param
     (each : ∀ prm ∈ params, scalarParam prm = true ∨ structParam prog prm = true)
     (argsRun : ArgsRun prog vars env {fd with params} args)
     (calls : SafeCalls prog n) (safe : SafeInitializerBody prog sd fd n)
-    (frame : ScalarFrame prog m.store vars env) :
+    {building : Bool} (frame : ScalarFrame prog m.store vars env building) :
     Executes (evalCall prog (n + 1) env (.call sd.name args) [] [] [] false) m
       (fun r store => (∃ v, r = .value v ∧ WholeValue prog (.struct sd.name) v) ∧
         Overwrites env m.store store) := by

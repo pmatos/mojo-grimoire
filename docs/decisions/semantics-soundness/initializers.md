@@ -222,9 +222,38 @@ replacement. The pinned compiler and the model print `133 166 100`.
 Leaving out the second field on the nonempty path is accepted by the
 pin and rejected with `partiallyDestroyed "self"` by the model (D-0003).
 
-For #34, `34-2b-body` still needs the expression property for recursive
-constructions from smaller-fuel calls, generalizing `evalInitializer`
-to take the frame supplied by `ReceiverFrame.operands`. Prove that
-validation of unreachable suffixes preserves unreachability, and
-integrate these rules in the shared grammar. No pinned fragment has
-changed.
+## Step 2b, part 9 — recursive construction on return
+
+`InitializerWrites.recur` covers an initializer returning another
+construction of its own struct with scalar arguments. The program
+must satisfy `OpFunctions`. Each ordinary parameter is a scalar with a
+non-temporary name. The arguments use `InitializerExpr`, so they may call
+ordinary functions and read initialized receiver fields. A mutable
+argument cannot be a receiver field.
+
+- `checkedInitializerRecur` obtains the initializer signature without the
+  implicit receiver. The same argument checks as an ordinary call give
+  `ArgsRun`, including distinct roots for mutable arguments.
+- `ReceiverFrame.recursiveReplacement` uses that evidence directly when
+  an argument reads the receiver. In the other order the old receiver
+  has already been cleared. Its nested field slots remain available,
+  with the root marked pending. `ArgsRun.withReceiver` transports argument
+  safety to that frame because no argument reads the receiver, even
+  inside a call, and no local reference can hide a read.
+- `evalInitializer` now takes either kind of scalar frame, including a
+  caller still constructing its own receiver. `safeInitializerWrites`
+  supplies safety for the selected initializer itself by induction on
+  fuel. This does not require the recursion to terminate.
+
+`InitializerRecursion.lean` in the soundness tests applies the body
+theorem to the `Box` initializer from the source test in
+`InitializerCall.lean`. The proof uses an empty `main` because
+`OpFunctions` still excludes calls to explicit initializers from
+ordinary functions. The separate source test constructs three boxes.
+The initializer returns `Box(n + 1)` before any write, returns
+`Box(self.m)` after both writes, or returns `Box(n + 1)` after both
+writes. The pin and model print `23 56 78`.
+
+For #34, `34-2b-body` still needs a proof that validation of unreachable
+suffixes preserves unreachability and integration of these rules in
+the shared grammar. No pinned fragment has changed.

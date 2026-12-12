@@ -32,6 +32,9 @@ import MojoSpec.Soundness.InitializerFlow
 import MojoSpec.Soundness.InitializerBody
 import MojoSpec.Soundness.InitializerReplace
 import MojoSpec.Soundness.InitializerReturn
+import MojoSpec.Soundness.InitializerRecurCheck
+import MojoSpec.Soundness.InitializerClear
+import MojoSpec.Soundness.InitializerRecursion
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -109,3 +112,9 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 {includeReadable "." MojoGrimoire.Soundness.InitializerReplace "Replacing the receiver on return" MojoSpec.Soundness.InitializerReplace (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.InitializerReturn "The lifetime of a replaced receiver" MojoSpec.Soundness.InitializerReturn (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.InitializerRecurCheck "Arguments of a recursive construction" MojoSpec.Soundness.InitializerRecurCheck (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.InitializerClear "Arguments after clearing the receiver" MojoSpec.Soundness.InitializerClear (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.InitializerRecursion "Returning a recursive construction" MojoSpec.Soundness.InitializerRecursion (level := 1)}

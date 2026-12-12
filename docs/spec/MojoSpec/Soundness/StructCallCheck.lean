@@ -29,11 +29,11 @@ The arguments of the fragment hold no literal to read again once every argument 
 :::
 
 :::readable MojoGrimoire.Soundness.constructSig MojoGrimoire.Soundness.typed_fields
-A construction calls the fieldwise initializer of its struct, which takes each field `var`, and arguments typed at its parameters are typed at the struct's fields.
+For a fieldwise construction, the initializer takes one `var` parameter per field. Each argument has the type of the corresponding field.
 :::
 
 :::readable MojoGrimoire.Soundness.sigCallReads
-Suppose a call has a signature with no origin, the arguments meet the parameter requirements and no list element is passed to a mutable parameter. In a frame that includes a receiver under construction, use ordinary operands without forwarding struct places or passing fields to mutable parameters. After the signature is found, validation changes only the record of changes. Success finds one argument of its parameter's type for each parameter, a variable that may be changed for each `mut` parameter, no two of which reach the same variable, and gives the signature's result.
+This rule applies to functions and to fieldwise and explicit initializers. Suppose the signature has no origin, the arguments meet the parameter requirements and no list element is passed to a mutable parameter. In a frame that includes a receiver under construction, use ordinary operands without forwarding struct places or passing fields to mutable parameters. After the signature is found, validation changes only the record of changes. Success finds one argument of its parameter's type for each parameter, a variable that may be changed for each `mut` parameter, no two of which reach the same variable, and gives the signature's result.
 :::
 
 ```pins
@@ -51,7 +51,7 @@ MojoGrimoire.Soundness.constructSig 3837528478964868182
 
 MojoGrimoire.Soundness.typed_fields 13445027574774800224
 
-MojoGrimoire.Soundness.sigCallReads 16099032081257564176
+MojoGrimoire.Soundness.sigCallReads 14022148934983757663
 
 MojoGrimoire.Soundness.opActuals_parts 2468062644593330276
 

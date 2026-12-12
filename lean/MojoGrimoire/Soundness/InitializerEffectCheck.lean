@@ -55,15 +55,9 @@ theorem InitializerExpr.noIndex (h : InitializerExpr prog name e) (p : Place) (i
 theorem ReceiverFrame.callVars (frame : ReceiverFrame name ps s v) {args : List Expr} {params : List Param}
     (each : ∀ a ∈ args, InitializerExpr prog name a)
     (fields : ∀ a prm, (a, prm) ∈ args.zip params → prm.conv = .mutable → ∀ q g, a ≠ .place (.field q g)) :
-    CallVars prog [("self", .struct name)] s.vars args params := by
-  refine ⟨?_, frame.origins, .inr (fun a prm mem =>
+    CallVars prog [("self", .struct name)] s.vars args params :=
+  ⟨fun w mem => .inl (frame.noAlias w mem), frame.origins, .inr (fun a prm mem =>
     ⟨opArg_of_expr (each a (List.of_mem_zip mem).1).operand, fields a prm mem⟩)⟩
-  intro w mem
-  rw [frame.vars, List.mem_append, List.mem_singleton] at mem
-  rcases mem with mem | rfl
-  · obtain ⟨p, _, rfl⟩ := List.mem_map.mp mem
-    exact .inl (Check.paramState_notAlias p)
-  · exact .inl (by rw [frame.out]; simp)
 
 /-- A name other than the receiver's denotes an ordinary parameter. -/
 theorem ReceiverFrame.scalar (frame : ReceiverFrame name ps s v)

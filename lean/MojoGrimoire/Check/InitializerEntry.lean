@@ -13,6 +13,15 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core ReceiverPreservation
 
+/-- At a construction the caller supplies the parameters after `out self`
+and receives a value of the struct type. -/
+theorem callSig_initializer {prog : Program} {name : Name} {sd : StructDecl} {fd : FunDecl} {ps : List Param}
+    (found : findStruct prog name = some sd) (init : sd.init = some fd)
+    (signature : fd.params = ⟨.out, "self", .struct name⟩ :: ps) :
+    callSig prog name = .ok ⟨none, ps, .struct name, none, false⟩ := by
+  simp only [callSig, found, init, signature]
+  rfl
+
 /-- A struct with an explicit initializer has a visit to that initializer
 in its scheduled members. The complete order counts it once and the
 default order places it after the fields. -/
