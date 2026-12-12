@@ -73,6 +73,12 @@ theorem resultOut_none {fd : FunDecl} (h : ∀ p ∈ fd.params, p.conv ≠ .out)
   intro p mem
   simp [h p mem]
 
+/-- The non-method signature keeps all the declared parameters when
+the result is not passed through an output parameter. -/
+theorem funSig_params_noOut {fd : FunDecl} (h : ∀ p ∈ fd.params, p.conv ≠ .out) :
+    (funSig fd false).params = fd.params := by
+  simp [funSig, resultOut_none h]
+
 /-- The signature of a function with no `out` parameter is as declared. -/
 theorem funSig_of_noOut {fd : FunDecl} (h : ∀ p ∈ fd.params, p.conv ≠ .out) (method : Bool) :
     (funSig fd method).result = fd.result ∧ (funSig fd method).origin = fd.origin := by

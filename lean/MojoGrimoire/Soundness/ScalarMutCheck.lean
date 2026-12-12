@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.ListElementWrite
 import MojoGrimoire.Soundness.CheckerReads
 import MojoGrimoire.Soundness.StructReadCheck
 import MojoGrimoire.Soundness.StructElab
@@ -22,12 +23,27 @@ points into a whole variable, so recording a change invalidates nothing.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- At a call, each reference names one whole variable. Other bindings,
+including a receiver under construction, are never resolved as references. -/
+def CallShape (a : Access) : Prop :=
+  (∀ os m sub tmp, a ≠ .alias os m sub tmp) ∨ ∃ y m sub, a = .alias [.var y] m sub false
+
+/-- Only forwarding and field arguments need the full local classification.
+With no struct parameters in the operand grammar, the shapes suffice. -/
+structure CallVars (P : List (Name × Ty)) (vars : List VarState) : Prop where
+  shape : ∀ v ∈ vars, CallShape v.access
+  varOrigins : RefFacts.VarOrigins vars
+  fields : P ≠ [] → ∃ L R, LocalVars L R P vars
+
+theorem LocalVars.calls {L R P vars} (locals : LocalVars L R P vars) : CallVars P vars :=
+  ⟨fun _ mem => (locals.shape mem).imp_left ScalarAccess.notAlias, locals.varOrigins, fun _ => ⟨_, _, locals⟩⟩
+
 /-- Among variables of such shapes, one that is not known to be no
 reference is a reference into a whole variable. -/
-theorem VarShape.aliasOf {vars : List VarState} {x : Name} (shapes : ∀ v ∈ vars, VarShape v.access)
+theorem CallShape.aliasOf {vars : List VarState} {x : Name} (shapes : ∀ v ∈ vars, CallShape v.access)
     (plain : ¬ ScalarCheck.PlainVar vars x) :
     ∃ v, vars.find? (·.name == x) = some v ∧ ∃ y m sub, v.access = .alias [.var y] m sub false := by
-  obtain ⟨v, found, notPlain⟩ : ∃ v, vars.find? (·.name == x) = some v ∧ ¬ ScalarAccess v.access :=
+  obtain ⟨v, found, notPlain⟩ : ∃ v, vars.find? (·.name == x) = some v ∧ ¬ (∀ os m sub tmp, v.access ≠ .alias os m sub tmp) :=
     Classical.byContradiction fun none => plain fun v seen =>
       Classical.byContradiction fun notPlain => none ⟨v, seen, notPlain⟩
   rcases shapes v (List.mem_of_find?_eq_some found) with access | ⟨y, m, sub, access⟩
@@ -40,13 +56,11 @@ namespace ScalarCheck
 may be. -/
 theorem resolveScalar {vars : List VarState} {x : Name} (plain : PlainVar vars x) :
     resolvePlace vars (.var x) = [.var x] := by
-  unfold resolvePlace
-  cases found : vars.find? (·.name == (splitPlace (.var x)).1) with
-  | none => rfl
-  | some v =>
-    obtain ⟨name, ty, access, rest⟩ := v
-    have h := plain _ found
-    cases access <;> first | rfl | (simp [ScalarAccess] at h)
+  apply Check.RefFacts.resolvePlace_plain
+  intro v found
+  have direct := plain v found
+  cases h : v.access <;> simp
+  exact direct _ _ _ _ h
 
 /-- Recording a change of a scalar variable appends its shape to the
 changes and changes nothing else, when every reference in scope points
@@ -54,13 +68,8 @@ into a whole variable. -/
 theorem recordScalar {prog : Program} {s : Check.State} {x : Name}
     (whole : Check.RefFacts.VarOrigins s.vars) (plain : PlainVar s.vars x) :
     (changePlace prog (.var x)).run s = .ok ((), {s with changes := s.changes ++ [(x,[])]}) := by
-  have get : (MonadState.get : CheckM State).run s = .ok (s,s) := rfl
-  unfold changePlace recordChange
-  rw [bindOk _ get, resolveScalar plain]
-  simp only [List.forIn_cons, List.forIn_nil, shapeOf, pure_bind, bind_assoc]
-  rw [bindOk _ (Check.RefFacts.invalidatedBy_varOrigins prog (x,[]) whole)]
-  change Except.ok (ε := CheckError) ((), {s with stale := union s.stale [], changes := s.changes ++ [(x,[])]}) = _
-  simp [union]
+  exact Check.changePlace_known (resolveScalar plain) (by rw [Check.shapeOf_var]; rfl)
+    (Check.RefFacts.invalidatedBy_varOrigins _ _ whole)
 
 /-- Recording a change of a scalar variable only reads the frame. -/
 theorem changePlaceReads (prog : Program) (s : Check.State) (x : Name)
@@ -74,12 +83,12 @@ theorem changePlaceReads (prog : Program) (s : Check.State) (x : Name)
 /-- Recording a change of a variable of the fragment, no reference or a
 reference into a whole variable, only reads the frame. -/
 theorem changeVarReads (prog : Program) (s : Check.State) (x : Name)
-    (shapes : ∀ v ∈ s.vars, VarShape v.access) (whole : Check.RefFacts.VarOrigins s.vars) :
+    (shapes : ∀ v ∈ s.vars, CallShape v.access) (whole : Check.RefFacts.VarOrigins s.vars) :
     CheckReads (changePlace prog (.var x)) s (fun _ => True) := by
   by_cases plain : PlainVar s.vars x
   · exact changePlaceReads prog s x whole plain
   · intro c a s' ok
-    obtain ⟨v, found, y, m, sub, access⟩ := VarShape.aliasOf shapes plain
+    obtain ⟨v, found, y, m, sub, access⟩ := CallShape.aliasOf shapes plain
     rw [Check.RefFacts.changePlace_refVar (s := {s with changes := c}) prog found access whole] at ok
     cases ok
     exact ⟨rfl, trivial⟩
@@ -227,7 +236,7 @@ theorem scalarLocationArgs {prog : Program} {P : List (Name × Ty)} {s : Check.S
       (∀ prm ∈ params, ArgParam prog prm) →
       (∀ a ∈ args, opArg prog P a = true ∨ ∃ p, a = .place p) →
       CheckReads (locationArgs prog params args) s (fun locs =>
-        PassedShapes args params → (∀ v ∈ s.vars, VarShape v.access) →
+        PassedShapes args params → (∀ v ∈ s.vars, CallShape v.access) →
           List.Sublist ((mutNames args params).map (mutLoc s.vars)) locs)
   | [], args, _, _ => by
     rw [Check.locationArgs_nil]
@@ -263,7 +272,7 @@ theorem scalarLocationArgs {prog : Program} {P : List (Name × Ty)} {s : Check.S
               funext st
               rfl
             simp only [Check.intElemBool_var, pure_bind, Bool.and_false, Bool.false_eq_true, ite_false]
-            apply CheckReads.bind (P := fun l => (∀ v ∈ s.vars, VarShape v.access) → l = mutLoc s.vars x)
+            apply CheckReads.bind (P := fun l => (∀ v ∈ s.vars, CallShape v.access) → l = mutLoc s.vars x)
             · by_cases plain : PlainVar s.vars x
               · rw [Check.passedPlace_eq]
                 apply CheckReads.bindGet
@@ -274,8 +283,8 @@ theorem scalarLocationArgs {prog : Program} {P : List (Name × Ty)} {s : Check.S
                 intro _ _
                 exact CheckReads.pure _ fun _ => by simp [mutLoc, PlainVar.root plain]
               · rw [isMut]
-                by_cases shaped : (∀ v ∈ s.vars, VarShape v.access)
-                · obtain ⟨v, found, y, m, sub, access⟩ := VarShape.aliasOf shaped plain
+                by_cases shaped : (∀ v ∈ s.vars, CallShape v.access)
+                · obtain ⟨v, found, y, m, sub, access⟩ := CallShape.aliasOf shaped plain
                   exact CheckReads.ofRun (fun c => Check.RefFacts.passedPlace_refVar (s := {s with changes := c})
                     prog .mutable found access) fun _ => by simp [mutLoc, varRoot_alias found access rfl]
                 · exact (passedPlaceReads prog s _ _).weaken fun _ _ sh => absurd sh shaped

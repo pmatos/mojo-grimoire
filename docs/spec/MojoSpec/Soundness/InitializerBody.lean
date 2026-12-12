@@ -10,10 +10,10 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-Consider a straight-line initializer that writes fields of `self`. The point at which a field can be read depends on which assignments precede the read.
+Consider a straight-line initializer that writes fields of `self` and may change its mutable parameters. The point at which a field can be read depends on which assignments precede the read.
 
 :::readable MojoGrimoire.Soundness.InitializerSource MojoGrimoire.Soundness.InitializerWrites
-Each assignment targets a declared receiver field. The source may be a scalar literal, a scalar parameter or a scalar field of the receiver. The first assignment to an empty receiver can also construct a struct field by field from literals and scalar parameters. The arguments match the declared field types in order.
+Each assignment targets a declared receiver field or a mutable scalar parameter. The source may be a scalar literal, a scalar parameter or a scalar field of the receiver. When all ordinary parameters are scalars with ordinary names and the functions belong to the shared fragment, a scalar source can also be an expression independent of the receiver, including nested function calls. The first field assignment to an empty receiver can also construct a struct field by field from literals and scalar parameters. The arguments match the declared field types in order.
 :::
 
 :::readable MojoGrimoire.Soundness.InitializerSource.mode MojoGrimoire.Soundness.InitializerSource.checked
@@ -21,11 +21,11 @@ These expressions need no contextual list type, and validating them for the give
 :::
 
 :::readable MojoGrimoire.Soundness.InitializerWrites.plain MojoGrimoire.Soundness.InitializerWrites.run
-A sequence of these assignments has no value return or loop exit. Each assignment preserves the parameter cells. Validation at the reachable end requires that no part of the receiver remain uninitialized. On successful execution, no receiver path is pending at that end.
+A sequence of these assignments has no value return or loop exit. Each assignment preserves the types of the parameter cells. The values in scalar cells may change, and new cells can be allocated. Validation at the reachable end requires that no part of the receiver remain uninitialized. On successful execution, no receiver path is pending at that end.
 :::
 
-:::readable MojoGrimoire.Soundness.safeInitializerWrites
-In an accepted program without destructors, take an explicit initializer with `out self` followed by scalar or borrowed struct parameters and a body of these assignments. It satisfies the initializer body rule at every fuel. Cleanup of owned parameters leaves the completed receiver intact, and every borrowed parameter still holds a whole value of its type.
+:::readable MojoGrimoire.Soundness.safeInitializerWrites MojoGrimoire.Soundness.safeSourceInitializerWrites
+In an accepted program without destructors, take an explicit initializer with `out self` followed by scalar or borrowed struct parameters and a body of these assignments. To apply the initializer body rule, assume that if the program is in the shared fragment, its functions can run safely at smaller fuel. For a source program, validation supplies this fact. Cleanup of owned parameters leaves the completed receiver intact, and every borrowed parameter still holds a whole value of its type.
 :::
 
 :::readable MojoGrimoire.Soundness.evalInitializerWrites
@@ -33,19 +33,21 @@ Consider a construction used as a value, with no inserted drops at the call. Ass
 :::
 
 ```pins
-MojoGrimoire.Soundness.InitializerSource 1057122849447952897
+MojoGrimoire.Soundness.InitializerSource 15349028518227952363
 
-MojoGrimoire.Soundness.InitializerWrites 34976448694181129
+MojoGrimoire.Soundness.InitializerWrites 12902376022265993432
 
 MojoGrimoire.Soundness.InitializerSource.mode 12491465066539824549
 
-MojoGrimoire.Soundness.InitializerSource.checked 6953077006451884361
+MojoGrimoire.Soundness.InitializerSource.checked 17146111169026289980
 
 MojoGrimoire.Soundness.InitializerWrites.plain 6318813991765159881
 
-MojoGrimoire.Soundness.InitializerWrites.run 6763280416167969175
+MojoGrimoire.Soundness.InitializerWrites.run 5348052558511120957
 
-MojoGrimoire.Soundness.safeInitializerWrites 11897460526014549
+MojoGrimoire.Soundness.safeInitializerWrites 9556095101628097341
 
 MojoGrimoire.Soundness.evalInitializerWrites 13923391908367763879
+
+MojoGrimoire.Soundness.safeSourceInitializerWrites 1776427243454802369
 ```

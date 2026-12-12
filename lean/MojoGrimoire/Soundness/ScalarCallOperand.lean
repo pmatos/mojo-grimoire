@@ -174,6 +174,37 @@ theorem lenAnyOperand {prog : Program} {s : Check.State} {e : Expr} {reading : C
       obtain ⟨access, u, list, -⟩ := locals.list mem (name ▸ inL) (by rwa [name])
       exact lenListReads mode lenFree builtin unbound found access list
 
+/-- Once a call selects an ordinary function, only its argument places
+and the roots of references in scope matter. Other bindings need not be
+initialized, including a receiver under construction. -/
+theorem checkedNamedCall {prog : Program} {s : Check.State} {f : Name} {fd : FunDecl}
+    {args : List Expr} {P : List (Name × Ty)} (mode : ScalarMode s) (fragment : OpFunctions prog)
+    (locals : CallVars P s.vars) (c : ScalarCallee prog f fd)
+    (unbound : s.vars.find? (·.name == f) = none)
+    (fields : opActuals prog P args (borrowParams prog f) = true) (uses : opNoElemMut prog f args = true)
+    (checks : ∀ a ∈ args, opArg prog P a = true → ∀ ref,
+      CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a))
+    (fit : Fit) (misfit : Check.State → Option CheckError) (asRef late : Bool) :
+    CheckReads (do
+      let locs ← locationArgs prog (funSig fd false).params args
+      let ks ← callOrder (ownArgs prog args) (misfit (← get)) locs
+        (checkArgs prog fit f .call (funSig fd false).params args (funSig fd false).params.length args.length)
+      finishCall prog asRef late f (funSig fd false) args ks) s
+      (ScalarTypedAs prog (Strict s) s.vars (.call f args)) := by
+  have result : ValueTy fd.result := by
+    rcases fragment.result c.mem with h | h | h <;> simp [ValueTy, h]
+  have sameParams := Check.funSig_params_noOut c.noOut
+  obtain ⟨sameResult, origin⟩ := Check.funSig_of_noOut c.noOut false
+  have sameOrigin := origin.trans c.origin
+  refine (sigCallReads mode fragment locals (.inl c.free) _ sameOrigin
+    (fun prm mem => (c.params prm (by rw [sameParams] at mem; exact mem)).elim ArgParam.scalar ArgParam.struct)
+    (by rw [sameParams]; simpa [borrowParams, constructs_free c.free, c.found] using fields) fit misfit asRef late
+    (by rw [sameParams]; exact opNoElemMut_for uses c.found) checks).weaken ?_
+  rintro _ ⟨rfl, arity, typed, places, exclusive, changeable⟩
+  rw [sameParams] at arity typed places exclusive changeable
+  rw [sameResult]
+  exact .call c unbound result arity typed places exclusive changeable
+
 /-- Checking a call or a construction in a program of the fragment, from
 a frame of the fragment, with arguments whose own checks read the state
 when they use the list variables only where the grammar allows them,
@@ -218,29 +249,15 @@ theorem checkedCallOperand {prog : Program} {s : Check.State} {f : Name} {args :
     · rename_i sig hsig
       rcases callee with hf | cons
       · obtain ⟨fd, c, rfl⟩ := fragment.signature hf hsig
-        have result : ValueTy fd.result := by
-          rcases fragment.result c.mem with h | h | h <;> simp [ValueTy, h]
         have uses := callUses (fun e => by subst e; rw [c.found]; rfl)
-        have checks := fun a mem arg => argChecks a mem arg (uses.2 a mem)
-        have h : fd.resultOut = none := Check.resultOut_none c.noOut
-        have sameParams : (funSig fd false).params = fd.params := by simp [Check.funSig, h]
-        have sameOrigin : (funSig fd false).origin = none := by
-          rw [Check.funSig_origin, h]; exact c.origin
-        have sameResult : (funSig fd false).result = fd.result := by simp [Check.funSig, h]
-        refine (sigCallReads mode fragment locals (.inl hf) _ sameOrigin
-          (fun prm mem => (c.params prm (by rw [sameParams] at mem; exact mem)).elim ArgParam.scalar ArgParam.struct)
-          (by rw [sameParams]; simpa [borrowParams, constructs_free hf, c.found] using fields) _ _ asRef late
-          (by rw [sameParams]; exact opNoElemMut_for uses.1 c.found) checks).weaken ?_
-        rintro _ ⟨rfl, arity, typed, places, exclusive, changeable⟩
-        rw [sameParams] at arity typed places exclusive changeable
-        rw [sameResult]
-        exact .call c unbound result arity typed places exclusive changeable
+        exact checkedNamedCall mode fragment locals.calls c unbound fields uses.1
+          (fun a mem arg => argChecks a mem arg (uses.2 a mem)) _ _ asRef late
       · obtain ⟨sd, found, hs⟩ := constructSig cons
         rw [hs] at hsig
         cases hsig
         have uses := callUses (fun named => absurd named (constructs_len cons))
         have checks := fun a mem arg => argChecks a mem arg (uses.2 a mem)
-        refine (sigCallReads mode fragment locals (.inr cons) _ rfl
+        refine (sigCallReads mode fragment locals.calls (.inr cons) _ rfl
           (fun prm mem => by
             obtain ⟨d, -, rfl⟩ := List.mem_map.mp mem
             exact ArgParam.owned rfl)

@@ -13,7 +13,7 @@ open MojoSpecSite
 The receiver has separate storage. Its fields may still be blank while the other parameters already hold values.
 
 :::readable MojoGrimoire.Soundness.receiverEnv MojoGrimoire.Soundness.ReceiverFrame
-A live initializer binds `self` to the root of its own cell, which it does not own. The receiver is the first runtime binding. In validation the parameters are in reverse order, with the constructing receiver last. All names are distinct.
+A live initializer binds `self` to the root of its own cell, which it does not own. The receiver is the first runtime binding. In validation the parameters are in reverse order, with the constructing receiver last. All names are distinct. The frame uses ordinary live flow validation at the stage that checks lifetimes, with no forced checks.
 :::
 
 :::readable MojoGrimoire.Soundness.ReceiverFrame.skip MojoGrimoire.Soundness.ReceiverFrame.found MojoGrimoire.Soundness.ReceiverFrame.param MojoGrimoire.Soundness.ReceiverFrame.origins
@@ -31,7 +31,7 @@ A scalar parameter names a cell containing a scalar of its type, including a cel
 ```pins
 MojoGrimoire.Soundness.receiverEnv 8469596245421260830
 
-MojoGrimoire.Soundness.ReceiverFrame 13376980022703878096
+MojoGrimoire.Soundness.ReceiverFrame 2309622869344485668
 
 MojoGrimoire.Soundness.ReceiverFrame.skip 12306619042115644918
 

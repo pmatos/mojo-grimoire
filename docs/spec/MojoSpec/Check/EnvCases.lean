@@ -19,8 +19,8 @@ type the same unknown names and the same errors of its names.
 A parameter taken `var` is passed by value, and one taken `mut` by reference; one taken `read` is passed by value when its type is. An `Int`, a `Bool` and `None` are passed by value, and a struct exactly when it is register passable.
 :::
 
-:::readable MojoGrimoire.Check.callSig_fieldwise MojoGrimoire.Check.funSig_origin MojoGrimoire.Check.funSig_generic MojoGrimoire.Check.funSig_result MojoGrimoire.Check.funSig_body MojoGrimoire.Check.funSig_of_noOut MojoGrimoire.Check.resultOut_none
-A call of a `@fieldwise_init` struct that declares no `__init__` calls its fieldwise initializer, which takes each field `var` and gives the struct. The signature of a function has its origin and result, and is not generic. A function whose `out` parameter other than `self` is its result has no origin and returns that parameter's type; a function without one has neither fact, and its `out` parameter is absent.
+:::readable MojoGrimoire.Check.callSig_fieldwise MojoGrimoire.Check.funSig_origin MojoGrimoire.Check.funSig_generic MojoGrimoire.Check.funSig_result MojoGrimoire.Check.funSig_body MojoGrimoire.Check.funSig_of_noOut MojoGrimoire.Check.funSig_params_noOut MojoGrimoire.Check.resultOut_none
+A call of a `@fieldwise_init` struct that declares no `__init__` calls its fieldwise initializer, which takes each field `var` and gives the struct. The signature of a function has its origin and result, and is not generic. A function whose `out` parameter other than `self` is its result has no origin and returns that parameter's type; a function without one retains its declared origin and result. An ordinary function with no `out` parameter also retains every declared parameter in order.
 :::
 
 :::readable MojoGrimoire.Check.lateGetter_of_none
@@ -96,4 +96,6 @@ MojoGrimoire.Check.unknownTyName_names 9512638405759488781
 MojoGrimoire.Check.typeNameError_names 11872443764610595934
 
 MojoGrimoire.Check.typeError_names 17096843823170865828
+
+MojoGrimoire.Check.funSig_params_noOut 3094455989727706973
 ```

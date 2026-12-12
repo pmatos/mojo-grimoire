@@ -175,8 +175,8 @@ theorem requireMutableVar (x : Name) (fit : Fit) (s : Check.State) :
 parameter reads the state, types the argument at the parameter's type,
 and gives the places it is read from once every argument is evaluated.
 The argument of a `mut` parameter is a variable. -/
-theorem scalarArgument {prog : Program} {L R : List Name} {P : List (Name × Ty)} {s : Check.State} {b : Expr}
-    {prm : Param} (fragment : OpFunctions prog) (locals : LocalVars L R P s.vars) (h : opArg prog P b = true)
+theorem scalarArgument {prog : Program} {P : List (Name × Ty)} {s : Check.State} {b : Expr}
+    {prm : Param} (fragment : OpFunctions prog) (locals : CallVars P s.vars) (h : opArg prog P b = true)
     (param : ArgParam prog prm) (fit : Fit) (callee : Name) (load : ArgLoad)
     (noElemMut : prm.conv = .mutable → ∀ p i, b ≠ .place (.index p i))
     (value : ∀ ref, CheckReads (checkExprAs prog ref b) s (ScalarTypedAs prog (Strict s) s.vars b)) :
@@ -231,7 +231,11 @@ theorem scalarArgument {prog : Program} {L R : List Name} {P : List (Name × Ty)
         exact CheckReads.pure _ ⟨typed, rfl, fun _ => ⟨x, rfl⟩, fun _ y eq => by cases eq; exact change⟩
     | field q f =>
       have field : fieldRead prog P (.field q f) = true := by simpa [opArg, opExpr] using h
-      exact (fieldArgument locals field conv fit callee load).weaken
+      obtain ⟨L, R, context⟩ := locals.fields (by
+        rintro rfl
+        simp [fieldRead] at field
+        split at field <;> contradiction)
+      exact (fieldArgument context field conv fit callee load).weaken
         fun _ ⟨typed, hl, notMut⟩ => ⟨typed, hl, fun m => absurd m notMut, fun m => absurd m notMut⟩
     | index q i =>
       rcases conv with c | c | c
@@ -339,7 +343,7 @@ theorem scalarArguments {prog : Program} {L R : List Name} {P : List (Name × Ty
     simpa [opArg, opExpr] using fields _ mem
   · intro a prm mem
     have ha := (List.of_mem_zip mem).1
-    exact scalarArgument fragment locals (fields _ ha) (paramsOk _ (List.of_mem_zip mem).2)
+    exact scalarArgument fragment locals.calls (fields _ ha) (paramsOk _ (List.of_mem_zip mem).2)
       fit callee load (noElemMut _ _ mem) (value _ ha)
 
 end ScalarCheck

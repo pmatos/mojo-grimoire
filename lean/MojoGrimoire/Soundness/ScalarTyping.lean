@@ -110,7 +110,7 @@ namespace ScalarCheck
 /-- The variable that `vars` finds for the name `x`, if any, is no
 reference bound with `ref`. -/
 def PlainVar (vars : List VarState) (x : Name) : Prop :=
-  ∀ v, vars.find? (·.name == x) = some v → ScalarAccess v.access
+  ∀ v, vars.find? (·.name == x) = some v → ∀ os m sub tmp, v.access ≠ .alias os m sub tmp
 
 /-- A variable that is no reference reaches itself. -/
 theorem PlainVar.root {vars : List VarState} {x : Name} (plain : PlainVar vars x) : varRoot vars x = x := by
@@ -122,7 +122,7 @@ theorem PlainVar.root {vars : List VarState} {x : Name} (plain : PlainVar vars x
     simp only
     split
     · rename_i y m sub tmp access
-      exact absurd access (h.notAlias _ _ _ _)
+      exact absurd access (h _ _ _ _)
     · rfl
 
 end ScalarCheck

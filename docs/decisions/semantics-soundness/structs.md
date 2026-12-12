@@ -304,8 +304,8 @@ Boolean example through the general construction rule.
 
 ## Step 2b, part 3 — straight-line receiver writes
 
-`safeInitializerWrites` derives `SafeInitializerBody` from successful
-program validation for `InitializerWrites`. The grammar describes the
+`safeSourceInitializerWrites` derives `SafeInitializerBody` from successful
+source program validation for `InitializerWrites`. The grammar describes the
 syntax, declared field paths and types. It leaves initialization at
 each read and the completeness of the final receiver to validation.
 `evalInitializerWrites` applies this result to `evalInitializer`, so
@@ -333,8 +333,25 @@ assignments. The pinned compiler and the model print `535 3`. Both
 reject reading the blank sibling first, and both reject filling the
 two scalar slots without constructing `payload` as a whole.
 
-The rest of `34-2b-body` on #34 includes mutations of parameters, calls
-with effects, control flow and both evaluation orders of `return e`
-under #709. These need to track the effects between locating and reading
-a value, and the old receiver's lifetime. The shared `OpFunctions`
-grammar and the pinned fragments are unchanged.
+## Step 2b, part 4 — scalar effects
+
+`InitializerWrites` also admits assignment to a mutable scalar parameter.
+With ordinary scalar parameters and `OpFunctions`, `ReceiverFree` covers
+literals, variables other than `self`, operators and nested calls to
+ordinary functions with scalar parameters. Validation derives their
+typing with `self` still present. `CallVars` records what the shared
+argument rules need about aliases, allowing a constructing receiver.
+Removing its binding preserves the typing and gives the same evaluation.
+`evalScalarTyped` then supplies the value and `Overwrites` through each
+assignment, even if a call allocates or changes a parameter.
+
+`InitializerEffects.lean` applies the body theorem with an empty `main`.
+In the separate source test `InitializerCall.lean`, `main` calls `Pair(x)`.
+The pinned compiler and the model print `47 7` for two calls of `bump(x)`
+around `x = x + 2`. For integration, keep the grammar syntax-only. Derive
+the `.effect` evidence from `OpFunctions` and use the smaller-fuel call
+hypothesis of `safeInitializerWrites` inside the call induction.
+
+On #34, `34-2b-body` still needs calls on receiver fields, control flow,
+both orders of `return e` and the old receiver’s lifetime under #709,
+then integration with the shared grammar. No pinned fragment has changed.
