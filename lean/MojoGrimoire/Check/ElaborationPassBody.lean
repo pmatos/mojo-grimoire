@@ -104,15 +104,15 @@ theorem lowered_passes (p : Program) (fd : FunDecl) (n : Nat) (body : fd.body = 
       MojoGrimoire.Elab.Slots.partsIn]
 
 
-def initial (fd : FunDecl) (_mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) (resolved : List Name) : State :=
-  {vars := bodyStates fd, live := true, stale := [], changes := [], phase := ph, stage := stage, folds := folds, resolved}
+def initial (p : Program) (fd : FunDecl) (_mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) (resolved : List Name) : State :=
+  {vars := bodyStates p fd, live := true, stale := [], changes := [], phase := ph, stage := stage, folds := folds, resolved}
 
 def NormalExit (p : Program) (fd : FunDecl) (s : State) : Prop :=
     ∃ t, (checkBlock p fd fd.body).run s = .ok ((),t) ∧ t.live = true ∧ t.events = [] ∧ EndState t
 
 theorem normal_verdict (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) (owner : Option (Option Name))
     (resolved : List Name) (quiet : ∀ s ∈ fd.body, stmtExitOutside s = (none, false))
-    (normal : checkSignature p fd = .ok () → NormalExit p fd (initial fd mode ph stage folds resolved)) :
+    (normal : checkSignature p fd = .ok () → NormalExit p fd (initial p fd mode ph stage folds resolved)) :
   checkBody p mode ph stage fd folds owner resolved = (do
     checkSignature p fd
     checkOrigin p fd (Thunk.mk fun _ => owner.any (fun o => resolvesBefore p (o,fd.name)))
@@ -133,8 +133,8 @@ theorem normal_verdict (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (
 
 theorem pass_normal (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool)
     (resolved : List Name) (n : Nat) (body : fd.body = passes n) (ordinary : ∀ a ∈ fd.params, a.conv ≠ .out) :
-    NormalExit p fd (initial fd mode ph stage folds resolved) := by
-  have bs := bodyStates_of_no_out fd ordinary
+    NormalExit p fd (initial p fd mode ph stage folds resolved) := by
+  have bs := bodyStates_of_no_out p fd ordinary
   simp only [initial, bs]
   let s : State := { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase := ph, stage := stage, folds := folds, resolved }
   change NormalExit p fd s
@@ -149,9 +149,9 @@ theorem pass_normal (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (sta
 theorem explicit_normal (p env : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool)
     (resolved : List Name) (n : Nat) (body : fd.body = passes n) (ordinary : ∀ a ∈ fd.params, a.conv ≠ .out)
     (fields : SameFields p env) (phase : ph ≠ .inst) (signature : checkSignature env (elabFun p fd) = .ok ()) :
-    NormalExit env (elabFun p fd) (initial (elabFun p fd) mode ph stage folds resolved) := by
-  have bs0 := bodyStates_of_no_out fd ordinary
-  have bs : bodyStates (elabFun p fd) = fd.params.reverse.map paramState := bs0
+    NormalExit env (elabFun p fd) (initial env (elabFun p fd) mode ph stage folds resolved) := by
+  have bs0 := bodyStates_of_no_out env fd ordinary
+  have bs : bodyStates env (elabFun p fd) = fd.params.reverse.map paramState := bs0
   simp only [initial, bs]
   let s : State := { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase := ph, stage := stage, folds := folds, resolved }
   change NormalExit env (elabFun p fd) s

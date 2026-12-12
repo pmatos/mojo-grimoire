@@ -27,7 +27,7 @@ theorem empty_verdict (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (s
     exact param_complete a (ordinary _ (List.mem_reverse.mp ma))
   have ex := complete_exit p start allComplete
   dsimp only [start] at ex
-  have bs := bodyStates_of_no_out fd ordinary
+  have bs := bodyStates_of_no_out p fd ordinary
   simp only [checkBody,bs,checkOrigin,noOrigin,empty,checkBlock,pure_bind,StateT.run_bind,StateT.run_get,
     exitOutside_nil]
   by_cases h : fd.result == Ty.noneType

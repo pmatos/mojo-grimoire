@@ -162,7 +162,14 @@ theorem ReceiverFrame.operands {w : Value} (frame : ReceiverFrame name ps s v)
   have locals := ParamCells.frame (fd := fn) .flow cells ordinary
     (List.nodup_cons.mp frame.unique).2 noDeinit
   unfold funStart at locals
-  simp only [bodyStates_initializer (fd := fn) rfl, fn] at locals
+  have noOut : ∀ p ∈ fn.params, p.conv ≠ .out := by
+    intro p mem h
+    rcases ordinary p mem with scalar | struct
+    · have conv := (Bool.and_eq_true_iff.mp scalar).1
+      simp [h] at conv
+    · have conv := (Bool.and_eq_true_iff.mp struct).1
+      simp [h] at conv
+  simp only [bodyStates_of_no_out prog fn noOut, fn] at locals
   have access : ∀ u ∈ ps.reverse.map paramState, ScalarAccess u.access := by
     intro u mem
     obtain ⟨p, hp, rfl⟩ := List.mem_map.mp mem

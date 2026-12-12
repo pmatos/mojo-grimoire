@@ -233,6 +233,14 @@ private def mk (branches : List String) : List String :=
     "    var u = t^", "    print(u.a.x)"]
 #guard inMain ["    var t: Line", "    t.a.x = 1", "    var u = t.a.x", "    t.a.y = 2",
     "    t.b = Pt(3, 4)", "    print(u)"] == some (.finished ["1"])
+-- With no fields, `self` is whole on entry. With even one, the same
+-- initializer leaves a pending field at exit (#161).
+#guard inMain ["    var e = E()", "    print(1)"] [
+    "struct E(Movable):", "    def __init__(out self):", "        pass"] ==
+  some (.finished ["1"])
+#guard inMain ["    var e = E()", "    print(1)"] [
+    "struct E(Movable):", "    var i: Int", "    def __init__(out self):", "        pass"] ==
+  some (.rejected ⟨"E.__init__", .uninitializedAtExit "self"⟩)
 -- A part of `self` built field by field in `__init__` is not whole at its
 -- return, nor is a `mut` parameter, or a part of one, built so.
 #guard inMain ["    var m = Made()", "    print(m.b.y)"] [

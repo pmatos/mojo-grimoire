@@ -35,7 +35,7 @@ order. -/
 theorem funStart_names (prog : Program) (fd : FunDecl) (phase : Phase) :
     (funStart prog fd phase).vars.map VarState.name = (fd.params.map Param.name).reverse := by
   simp only [funStart]
-  exact bodyStates_names fd
+  exact bodyStates_names prog fd
 
 /-- The checker's state of a struct parameter. -/
 theorem paramState_struct {prog : Program} {prm : Param} (param : structParam prog prm = true) :
@@ -68,7 +68,7 @@ theorem ParamCells.frameOf {fd : FunDecl} {store : Array Value} {env : Env} (pha
   have notOut : ∀ prm ∈ fd.params, prm.conv ≠ .out := by
     intro prm mem
     rcases ordinary prm mem with h | h | h <;> simp [h]
-  have bs := bodyStates_of_no_out fd notOut
+  have bs := bodyStates_of_no_out prog fd notOut
   have names : ((fd.params.reverse.map paramState).map VarState.name) = (fd.params.map Param.name).reverse := by
     simpa [funStart, bs] using funStart_names prog fd phase
   simp only [funStart, bs]

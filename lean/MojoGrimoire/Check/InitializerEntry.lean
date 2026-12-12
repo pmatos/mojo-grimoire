@@ -71,7 +71,7 @@ theorem checkInit_block {prog : Program} {s : Name} {fd : FunDecl} {r : BodyResu
     checkSignature prog fd = .ok () ∧
     fd.result = .noneType ∧ fd.origin = none ∧
     ∃ st, (checkBlock prog fd fd.body).run
-        (PassBodyPreservation.initial fd false .flow .ends false (resolvedInOrder prog)) = .ok ((), st) ∧
+        (PassBodyPreservation.initial prog fd false .flow .ends false (resolvedInOrder prog)) = .ok ((), st) ∧
       (st.live = true → exitOutside fd.body = none →
         ∃ last, (checkExit prog).run st = .ok ((), last)) := by
   unfold checkInit at ok
@@ -91,10 +91,21 @@ theorem checkInit_block {prog : Program} {s : Name} {fd : FunDecl} {r : BodyResu
   obtain ⟨⟨_, last⟩, exit, _⟩ := bind_ok _ _ run
   exact ⟨last, exit⟩
 
-/-- An initializer retains the declared type of its `out self`. -/
-theorem bodyStates_initializer {fd : FunDecl} (named : fd.name = "__init__") :
-    bodyStates fd = fd.params.reverse.map paramState := by
-  simp [bodyStates, named]
+/-- The receiver comes last in the entry records. The remaining
+parameters are ordinary when none shares the receiver's name. -/
+theorem bodyStates_initializer {prog : Program} {fd : FunDecl} {sd : StructDecl} {ps : List Param}
+    (found : findStruct prog sd.name = some sd) (named : fd.name = "__init__")
+    (signature : fd.params = ⟨.out, "self", .struct sd.name⟩ :: ps)
+    (distinct : "self" ∉ ps.map Param.name) :
+    bodyStates prog fd = ps.reverse.map paramState ++
+      [initSelfState ⟨.out, "self", .struct sd.name⟩ sd.fields.isEmpty] := by
+  simp only [bodyStates, signature, named, List.reverse_cons, List.map_append,
+    List.map_cons, List.map_nil, fieldless, found, Option.any_some, beq_self_eq_true, Bool.and_self, ite_true]
+  congr 1
+  apply List.map_congr_left
+  intro prm mem
+  have ne : prm.name ≠ "self" := fun eq => distinct (List.mem_map.mpr ⟨prm, List.mem_reverse.mp mem, eq⟩)
+  simp [ne]
 
 /-- The state after the first statement is the entry to the remaining block. -/
 theorem checkBlock_step {prog : Program} {fd : FunDecl} {stmt : Stmt}

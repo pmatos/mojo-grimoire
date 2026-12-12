@@ -17,7 +17,7 @@ Acceptance of a program supplies the missing-return reports from the type phase 
 :::
 
 :::readable MojoGrimoire.Soundness.funStart
-In its ordinary pass, validation starts the body of a function with its parameters as its only locals, each held as its convention says, with reachable control flow, the lifetime obligations that apply at the end of a variable's lifetime, and the structs that the program's declarations resolve in their order.
+In its ordinary pass, validation starts the body of a function with its parameters as its only locals, each held as its convention and the receiver rules say, with reachable control flow, the lifetime obligations that apply at the end of a variable's lifetime, and the structs that the program's declarations resolve in their order.
 :::
 
 :::readable MojoGrimoire.Soundness.accepted_params_distinct
@@ -43,7 +43,7 @@ The type phase checks the body of every declared function and reports its missin
 ```pins
 MojoGrimoire.Soundness.accepted_phases 16136698791842712591
 
-MojoGrimoire.Soundness.funStart 10189749720651880297
+MojoGrimoire.Soundness.funStart 15344917829292301524
 
 MojoGrimoire.Soundness.accepted_params_distinct 6961534818665768598
 

@@ -29,7 +29,7 @@ A nested block can leave some receiver paths pending. Every assignment preserves
 :::
 
 :::readable MojoGrimoire.Soundness.safeInitializerWrites
-In an accepted program without destructors, take an explicit initializer with `out self` followed by scalar or borrowed struct parameters and a body of these assignments, branches, loops and returns. To apply the initializer body rule, assume that if the program is in the shared fragment, call safety holds at the preceding fuel bound. Induction on fuel justifies each recursive construction, even when the initializer need not terminate. Cleanup of owned parameters leaves the completed receiver intact, and every borrowed parameter still holds a whole value of its type.
+In an accepted program without destructors, take an explicit initializer with `out self` followed by scalar or borrowed struct parameters and a body of these assignments, branches, loops and returns. For a struct without fields, the allocated receiver is already whole, so there is no pending path at entry. Otherwise the root starts pending. To apply the initializer body rule, assume that if the program is in the shared fragment, call safety holds at the preceding fuel bound. Induction on fuel justifies each recursive construction, even when the initializer need not terminate. Cleanup of owned parameters leaves the completed receiver intact, and every borrowed parameter still holds a whole value of its type.
 :::
 
 :::readable MojoGrimoire.Soundness.evalInitializerWrites

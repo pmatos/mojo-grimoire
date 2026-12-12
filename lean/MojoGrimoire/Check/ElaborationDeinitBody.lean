@@ -35,7 +35,7 @@ theorem fieldwise_exit (p : Program) (s : State) (w : VarState) (ds : List Name)
 exits cleanly has the verdict of its signature, origin and result alone. -/
 theorem exit_verdict (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool)
     (owner : Option (Option Name)) (resolved : List Name) (quiet : ∀ s ∈ fd.body, stmtExitOutside s = (none, false))
-    (normal : checkSignature p fd = .ok () → ∃ t, (checkBlock p fd fd.body).run (initial fd mode ph stage folds resolved) = .ok ((), t) ∧
+    (normal : checkSignature p fd = .ok () → ∃ t, (checkBlock p fd fd.body).run (initial p fd mode ph stage folds resolved) = .ok ((), t) ∧
       t.live = true ∧ t.events = [] ∧ (checkExit p).run t = .ok ((), t)) :
     checkBody p mode ph stage fd folds owner resolved = (do
       checkSignature p fd
@@ -88,16 +88,16 @@ theorem elabDeinit_passes (p : Program) (sd : StructDecl) (n : Nat) :
     deinit_params, slotsOf, MojoGrimoire.Elab.Slots.partsIn, union, List.filter_nil,
     List.append_nil, List.nil_append, flat_id, hps, hpp, hpd]
 
-theorem deinit_start (s : Name) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) (resolved : List Name)
+theorem deinit_start (p : Program) (s : Name) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) (resolved : List Name)
     (body : List Stmt) :
-    (initial (deinitDecl s body) mode ph stage folds resolved).vars = [dyingSelf (.struct s)] := rfl
+    (initial p (deinitDecl s body) mode ph stage folds resolved).vars = [dyingSelf (.struct s)] := rfl
 
 theorem source_normal (p : Program) (s : Name) (n : Nat) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool)
     (resolved : List Name) :
     ∃ t, (checkBlock p (deinitDecl s (passes n)) (deinitDecl s (passes n)).body).run
-        (initial (deinitDecl s (passes n)) mode ph stage folds resolved) = .ok ((), t) ∧
+        (initial p (deinitDecl s (passes n)) mode ph stage folds resolved) = .ok ((), t) ∧
       t.live = true ∧ t.events = [] ∧ (checkExit p).run t = .ok ((), t) := by
-  let st := initial (deinitDecl s (passes n)) mode ph stage folds resolved
+  let st := initial p (deinitDecl s (passes n)) mode ph stage folds resolved
   refine ⟨if n = 0 then st else {st with changes := []}, run_passes p _ n st, ?_, ?_, ?_⟩
   all_goals split
   · rfl
@@ -112,11 +112,11 @@ theorem lowered_normal (p env : Program) (sd : StructDecl) (found : findStruct e
     (resolved : List Name) (phase : ph ≠ .inst) :
     ∃ t, (checkBlock env (deinitDecl sd.name (elabDeinit p sd (passes n)))
         (deinitDecl sd.name (elabDeinit p sd (passes n))).body).run
-        (initial (deinitDecl sd.name (elabDeinit p sd (passes n))) mode ph stage folds resolved) = .ok ((), t) ∧
+        (initial env (deinitDecl sd.name (elabDeinit p sd (passes n))) mode ph stage folds resolved) = .ok ((), t) ∧
       t.live = true ∧ t.events = [] ∧ (checkExit env).run t = .ok ((), t) := by
   let fd := deinitDecl sd.name (elabDeinit p sd (passes n))
-  let st := initial fd mode ph stage folds resolved
-  obtain ⟨w, ch, ds, entry, fw⟩ := deinit_entry env fd sd found distinct st phase (deinit_start _ _ _ _ _ _ _) [] []
+  let st := initial env fd mode ph stage folds resolved
+  obtain ⟨w, ch, ds, entry, fw⟩ := deinit_entry env fd sd found distinct st phase (deinit_start env _ _ _ _ _ _ _) [] []
   let mid := {st with vars := [w], changes := ch}
   refine ⟨if n = 0 then mid else {mid with changes := []}, ?_, ?_, ?_, ?_⟩
   · change (checkBlock env fd (elabDeinit p sd (passes n))).run st = _
