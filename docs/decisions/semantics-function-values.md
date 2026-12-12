@@ -89,7 +89,23 @@ the function alone is allowed.
   be passed by reference and its argument never destroyed, which the
   pin does destroy.
 - A function referenced as a value is instantiated: its body is checked as
-  if it were called (`instCall`).
+  if it were called (`instCall`). The walk from `main` visits only
+  [reachable statements](semantics-instantiation.md), including
+  temporary arguments of a computed callee and the discarded result
+  of an indirect call. A conversion that takes ownership on behalf of
+  a borrowing function instantiates the argument's destructor
+  (`instConversion`, `functions/fn_inst_*`). The pin disagrees across
+  optimization levels when the function value is unused and such an
+  instantiation fails. #1184 tracks the ruling on that case.
+
+## Indirect call diagnostics
+
+An `invalid indirect call` reports the same class as a direct call
+with the same problem (#418). Missing or extra arguments give
+`arityMismatch`. A mutable argument that cannot be changed gives
+`immutablePlace`. A conversion that fails gives `typeMismatch`,
+as does a failed conversion in assignment or an ambiguous merge
+of two function types that convert to each other.
 
 ## Misuse
 

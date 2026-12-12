@@ -21,7 +21,7 @@ In a valid program, replacing a declared field of a whole struct with a whole va
 :::
 
 :::readable MojoGrimoire.Soundness.FieldWrite MojoGrimoire.Soundness.WholeValue.writeField
-The cell must hold a struct and the borrowed part must be whole. The rest of the cell may contain blank fields. Writing a whole value of the declared type succeeds at every stack depth, leaves a struct in the cell and keeps the borrowed part whole. It preserves the output and the stack depth. The destination now holds the new value. Every disjoint part keeps its previous contents.
+The cell must hold a struct and the borrowed part must be whole. The rest of the cell may contain blank fields. Writing a whole value of the declared type succeeds at every stack depth, leaves a struct in the cell and keeps the borrowed part whole. It preserves the output and the stack depth. The destination now holds the new value. Every disjoint part keeps its previous contents, even if it is blank.
 :::
 
 :::readable MojoGrimoire.Soundness.FieldWrite.enclosing

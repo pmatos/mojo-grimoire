@@ -1,14 +1,11 @@
 import MojoGrimoire.Soundness.StructValue
 
 /-!
-The store that running code leaves, as its caller sees it. One store
-overwrites another for some variables when every cell keeps its contents
-but a scalar of one of those variables, which may come to hold another
-scalar of the same type. A run is confined to its variables when it
-changes no other cell of the store it starts from, and no cell that holds
-a struct, and every variable it adds lives in a new cell or in the cell
-of one of its variables. A reference names a part of a cell, and two
-references overlap when one leads to a part of what the other reaches.
+A scalar overwrite keeps its type. In a struct cell the caller
+specifies which paths may change. The empty list recovers the exact
+frame of calls without mutable struct arguments. A confined run may
+also clear or reassign a local, and add variables in fresh cells or
+as aliases into cells of existing variables.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -88,110 +85,246 @@ theorem StructRoot.ofRoot {prog : Program} {store : Array Value} {r : Ref} {S : 
   rw [partAt_root] at part
   exact ⟨s, fs, part⟩
 
-/-- The store `new` keeps every cell of `old`, and may have more, except
-that a cell of one of the variables `env` that holds a scalar may come to
-hold another scalar of the same type. -/
-structure Overwrites (env : Env) (old new : Array Value) : Prop where
+/-- A struct cell may change only at the given references. Every whole
+part keeps its type. For structs this uses the distinct field names of
+an accepted program. The rest of the cell may be partly initialized. -/
+structure StructChange (fields : List Ref) (i : Nat) (old new : Option Value) : Prop where
+  roots : ∃ s fs gs, old = some (.struct s fs) ∧ new = some (.struct s gs)
+  kept : ∀ path, (∀ r ∈ fields, ¬ Overlaps r ⟨i, path⟩) →
+    new.bind (·.get path) = old.bind (·.get path)
+  typed : ∀ path v, old.bind (·.get path) = some v →
+    ∀ prog t, WholeValue prog t v → (∀ s, t = .struct s → checkProgram prog = .ok ()) →
+    ∃ w, new.bind (·.get path) = some w ∧ WholeValue prog t w
+
+namespace StructChange
+
+variable {fields : List Ref} {i : Nat} {a b c : Option Value}
+
+/-- Keeping a struct is a permissible update at any set of paths. -/
+theorem same {s fs} (slot : a = some (.struct s fs)) (eq : b = a) : StructChange fields i a b :=
+  ⟨⟨s, fs, fs, slot, eq.trans slot⟩, fun _ _ => by rw [eq],
+    fun _ v get _ _ whole _ => ⟨v, by rw [eq, get], whole⟩⟩
+
+/-- A cell disjoint from all permitted writes is unchanged. -/
+theorem unchanged (h : StructChange fields i a b) (away : ∀ r ∈ fields, r.loc ≠ i) : b = a := by
+  obtain ⟨s, fs, gs, old, new⟩ := h.roots
+  rw [old, new]
+  simpa only [old, new, Option.bind_some, Value.get] using h.kept [] (fun r mem overlap => away r mem overlap.1)
+
+/-- Sequential writes preserve all the same typed and disjoint parts. -/
+theorem trans (h : StructChange fields i a b) (next : StructChange fields i b c) :
+    StructChange fields i a c := by
+  obtain ⟨s, fs, gs, old, mid⟩ := h.roots
+  obtain ⟨_, _, hs, mid', now⟩ := next.roots
+  cases mid.symm.trans mid'
+  refine ⟨⟨s, fs, hs, old, now⟩, fun p away => (next.kept p away).trans (h.kept p away), ?_⟩
+  intro path v get prog t whole valid
+  obtain ⟨w, part, typed⟩ := h.typed path v get prog t whole valid
+  exact next.typed path w part prog t typed valid
+
+end StructChange
+
+/-- Old cells may change only if named. A scalar keeps its type, and
+a struct changes only at the permitted paths. -/
+structure OverwritesAt (fields : List Ref) (env : Env) (old new : Array Value) : Prop where
   size : old.size ≤ new.size
-  cells : ∀ i < old.size, new[i]? = old[i]? ∨ (∃ b ∈ env, b.2.ref.loc = i) ∧
-    ∃ t w w', old[i]? = some w ∧ new[i]? = some w' ∧ ScalarValue t w ∧ ScalarValue t w'
+  changes : ∀ i < old.size, new[i]? = old[i]? ∨ (∃ b ∈ env, b.2.ref.loc = i) ∧
+    ((∃ t w w', old[i]? = some w ∧ new[i]? = some w' ∧ ScalarValue t w ∧ ScalarValue t w') ∨
+      StructChange fields i old[i]? new[i]?)
+
+/-- Calls without mutable struct arguments permit only scalar changes. -/
+abbrev Overwrites := OverwritesAt []
+
+namespace OverwritesAt
+
+variable {fields : List Ref} {env : Env} {old new : Array Value}
+
+/-- A struct cell keeps its name, its whole parts and all disjoint parts. -/
+theorem structChange (h : OverwritesAt fields env old new) {i : Nat} {s fs}
+    (slot : old[i]? = some (.struct s fs)) : StructChange fields i old[i]? new[i]? := by
+  rcases h.changes i (getElem?_eq_some_iff.mp slot).choose with same | ⟨_, ⟨t, w, _, prev, _, typed, _⟩ | change⟩
+  · exact .same slot same
+  · cases prev.symm.trans slot
+    cases typed
+  · exact change
+
+/-- A reference into a struct still starts in a struct cell. -/
+theorem root (h : OverwritesAt fields env old new) {r : Ref} (atStruct : StructRoot old r) :
+    StructRoot new r := by
+  obtain ⟨_, _, slot⟩ := atStruct
+  obtain ⟨s, _, fs, _, now⟩ := (h.structChange slot).roots
+  exact ⟨s, fs, now⟩
+
+/-- A whole part keeps its type. In the absence of writes to structs no
+well-formedness of the program is needed. -/
+theorem whole (h : OverwritesAt fields env old new) {r : Ref} {prog : Program} {t : Ty} {v : Value}
+    (part : partAt old r = some v) (typed : WholeValue prog t v)
+    (valid : ∀ s, t = .struct s → fields = [] ∨ checkProgram prog = .ok ()) :
+    ∃ w, partAt new r = some w ∧ WholeValue prog t w := by
+  obtain ⟨c, slot, get⟩ := Option.bind_eq_some_iff.mp part
+  rcases h.changes r.loc (partAt_lt part) with same | ⟨_, ⟨u, _, w, prev, now, was, scalar⟩ | change⟩
+  · exact ⟨v, by simpa only [partAt, same] using part, typed⟩
+  · cases prev.symm.trans slot
+    cases path : r.path with
+    | nil =>
+      rw [path] at get
+      cases get
+      cases typed with
+      | scalar hv => exact ⟨w, by simp [partAt, now, path, Value.get], .scalar (ScalarValue.unique hv was ▸ scalar)⟩
+      | struct => cases was
+    | cons step rest =>
+      rw [path] at get
+      cases was <;> cases step <;> cases get
+  · by_cases empty : fields = []
+    · subst fields
+      have kept := change.unchanged (by simp)
+      exact ⟨v, by simpa only [partAt, kept] using part, typed⟩
+    · exact change.typed _ _ part prog t typed fun s eq => (valid s eq).resolve_left empty
+
+/-- A cell of the old store that holds a scalar holds a scalar of the same
+type in the new one. -/
+theorem scalar (h : OverwritesAt fields env old new) {i : Nat} {t : Ty}
+    {w : Value} (slot : old[i]? = some w) (typed : ScalarValue t w) :
+    ∃ w', new[i]? = some w' ∧ ScalarValue t w' := by
+  rcases h.changes i (getElem?_eq_some_iff.mp slot).choose with same | ⟨_, ⟨u, _, w', prev, now, hw, hw'⟩ | change⟩
+  · exact ⟨w, same.trans slot, typed⟩
+  · cases prev.symm.trans slot
+    exact ⟨w', now, (ScalarValue.unique typed hw) ▸ hw'⟩
+  · obtain ⟨_, _, _, prev, _⟩ := change.roots
+    cases slot.symm.trans prev
+    cases typed
+
+/-- Sequential overwrites may change the same or different permitted parts. -/
+theorem trans {a b c : Array Value} (first : OverwritesAt fields env a b)
+    (second : OverwritesAt fields env b c) : OverwritesAt fields env a c := by
+  refine ⟨Nat.le_trans first.size second.size, fun i lt => ?_⟩
+  rcases first.changes i lt with same | ⟨named, ⟨t, w, _, prev, mid, hw, hw'⟩ | change⟩
+  · rw [← same]
+    exact second.changes i (Nat.lt_of_lt_of_le lt first.size)
+  · obtain ⟨w'', now, hw''⟩ := second.scalar mid hw'
+    exact .inr ⟨named, .inl ⟨t, w, w'', prev, now, hw, hw''⟩⟩
+  · obtain ⟨_, _, _, _, mid⟩ := change.roots
+    exact .inr ⟨named, .inr (change.trans (second.structChange mid))⟩
+
+/-- An overwrite for some variables is one for any variables that include them. -/
+theorem mono {env' : Env} (h : OverwritesAt fields env old new)
+    (sub : ∀ b ∈ env, b ∈ env') : OverwritesAt fields env' old new := by
+  refine ⟨h.size, fun i lt => ?_⟩
+  exact (h.changes i lt).imp_right fun ⟨⟨b, mem, eq⟩, rest⟩ => ⟨⟨b, sub b mem, eq⟩, rest⟩
+
+/-- Permitting a whole borrow includes all changes below it. This
+also admits a scalar-only step among field writes. -/
+theorem within {allowed : List Ref} (h : OverwritesAt fields env old new)
+    (covers : ∀ r ∈ fields, ∃ a ∈ allowed, a.loc = r.loc ∧ a.path <+: r.path) :
+    OverwritesAt allowed env old new := by
+  refine ⟨h.size, fun i lt => ?_⟩
+  rcases h.changes i lt with same | ⟨named, scalar | change⟩
+  · exact .inl same
+  · exact .inr ⟨named, .inl scalar⟩
+  · refine .inr ⟨named, .inr ⟨change.roots, ?_, change.typed⟩⟩
+    intro path away
+    apply change.kept
+    rintro r mem ⟨eq, overlap⟩
+    obtain ⟨a, ha, same, up⟩ := covers r mem
+    exact away a ha ⟨same.trans eq, overlap.elim (fun le => .inl (up.trans le))
+      (List.prefix_or_prefix_of_prefix up)⟩
+
+/-- A cell that no variable of the environment names keeps its contents. -/
+theorem outside (h : OverwritesAt fields env old new) {i : Nat}
+    (lt : i < old.size) (away : ∀ b ∈ env, b.2.ref.loc ≠ i) : new[i]? = old[i]? :=
+  (h.changes i lt).resolve_right fun ⟨⟨b, mem, eq⟩, _⟩ => away b mem eq
+
+/-- Overwrites do not change lists. -/
+theorem list (h : OverwritesAt fields env old new) {i : Nat}
+    {es : List Value} (slot : old[i]? = some (.list es)) : new[i]? = some (.list es) := by
+  rcases h.changes i (getElem?_eq_some_iff.mp slot).choose with same | ⟨_, ⟨_, _, _, prev, _, hw, _⟩ | change⟩
+  · exact same.trans slot
+  · cases prev.symm.trans slot
+    cases hw
+  · obtain ⟨_, _, _, prev, _⟩ := change.roots
+    cases prev.symm.trans slot
+
+end OverwritesAt
+
+/-- A cell of `base` that holds a scalar in a store that overwrites `base`
+held a scalar of the same type in `base`. -/
+theorem OverwritesAt.back {fields} {env : Env} {base new : Array Value} (h : OverwritesAt fields env base new) {i : Nat}
+    (lt : i < base.size) {t : Ty} {w : Value} (slot : new[i]? = some w) (typed : ScalarValue t w) :
+    ∃ w0, base[i]? = some w0 ∧ ScalarValue t w0 := by
+  rcases h.changes i lt with same | ⟨_, ⟨_, w0, _, old, now, h0, h'⟩ | change⟩
+  · exact ⟨w, same ▸ slot, typed⟩
+  · rw [slot] at now
+    cases now
+    exact ⟨w0, old, ScalarValue.unique h' typed ▸ h0⟩
+  · obtain ⟨_, _, _, _, now⟩ := change.roots
+    cases slot.symm.trans now
+    cases typed
+
+/-- A store that overwrites `base` keeps doing so once cells past `base`
+change, as long as it keeps its size. -/
+theorem OverwritesAt.past {fields} {env : Env} {base old new : Array Value} (h : OverwritesAt fields env base old)
+    (size : new.size = old.size) (cells : List Nat) (high : ∀ l ∈ cells, base.size ≤ l)
+    (kept : ∀ i, i ∉ cells → new[i]? = old[i]?) : OverwritesAt fields env base new := by
+  refine ⟨size ▸ h.size, fun i lt => ?_⟩
+  have out : i ∉ cells := fun mem => absurd (high i mem) (Nat.not_le.mpr lt)
+  rw [kept i out]
+  exact h.changes i lt
 
 namespace Overwrites
+
+/-- With no mutable struct paths, changed cells can only hold scalars. -/
+theorem cells {env old new} (h : Overwrites env old new) (i : Nat) (lt : i < old.size) :
+    new[i]? = old[i]? ∨ (∃ b ∈ env, b.2.ref.loc = i) ∧
+      ∃ t w w', old[i]? = some w ∧ new[i]? = some w' ∧ ScalarValue t w ∧ ScalarValue t w' := by
+  rcases h.changes i lt with same | ⟨named, scalar | change⟩
+  · exact .inl same
+  · exact .inr ⟨named, scalar⟩
+  · exact .inl (change.unchanged (by simp))
 
 /-- A store overwrites itself. -/
 theorem refl (env : Env) (store : Array Value) : Overwrites env store store :=
   ⟨Nat.le_refl _, fun _ _ => .inl rfl⟩
 
-/-- A cell of the old store that holds a scalar holds a scalar of the same
-type in the new one. -/
-theorem scalar {env : Env} {old new : Array Value} (h : Overwrites env old new) {i : Nat} {t : Ty}
-    {w : Value} (slot : old[i]? = some w) (typed : ScalarValue t w) :
-    ∃ w', new[i]? = some w' ∧ ScalarValue t w' := by
-  rcases h.cells i (getElem?_eq_some_iff.mp slot).choose with same | ⟨-, u, w0, w', old, now, hw, hw'⟩
-  · exact ⟨w, same.trans slot, typed⟩
-  · rw [slot] at old
-    cases old
-    exact ⟨w', now, (ScalarValue.unique typed hw) ▸ hw'⟩
-
-/-- Overwriting an overwrite of the first store overwrites it. -/
-theorem trans {env : Env} {a b c : Array Value} (first : Overwrites env a b)
-    (second : Overwrites env b c) : Overwrites env a c := by
-  refine ⟨Nat.le_trans first.size second.size, fun i lt => ?_⟩
-  have ltb := Nat.lt_of_lt_of_le lt first.size
-  rcases first.cells i lt with same | ⟨named, t, w, w', old, mid, hw, hw'⟩
-  · rcases second.cells i ltb with same' | ⟨named, t, w, w', old, now, hw, hw'⟩
-    · exact .inl (same'.trans same)
-    · exact .inr ⟨named, t, w, w', same ▸ old, now, hw, hw'⟩
-  · obtain ⟨w'', now, hw''⟩ := second.scalar mid hw'
-    exact .inr ⟨named, t, w, w'', old, now, hw, hw''⟩
-
-/-- An overwrite for some variables is one for any variables that include them. -/
-theorem mono {env env' : Env} {old new : Array Value} (h : Overwrites env old new)
-    (sub : ∀ b ∈ env, b ∈ env') : Overwrites env' old new := by
-  refine ⟨h.size, fun i lt => ?_⟩
-  rcases h.cells i lt with same | ⟨⟨b, mem, eq⟩, rest⟩
-  · exact .inl same
-  · exact .inr ⟨⟨b, sub b mem, eq⟩, rest⟩
-
 /-- Allocating a new cell at the end of the store overwrites nothing. -/
 theorem push (env : Env) (store : Array Value) (w : Value) : Overwrites env store (store.push w) :=
   ⟨by simp, fun i lt => .inl (by simp [Array.getElem?_push, Nat.ne_of_lt lt])⟩
 
-/-- A cell of the old store that no variable of `env` names keeps its contents. -/
-theorem outside {env : Env} {old new : Array Value} (h : Overwrites env old new) {i : Nat}
-    (lt : i < old.size) (away : ∀ b ∈ env, b.2.ref.loc ≠ i) : new[i]? = old[i]? := by
-  rcases h.cells i lt with same | ⟨⟨b, mem, eq⟩, -⟩
-  · exact same
-  · exact (away b mem eq).elim
-
-/-- A cell that holds a struct holds no scalar, so it keeps its contents. -/
-theorem keepsStruct {env : Env} {old new : Array Value} (h : Overwrites env old new) {i : Nat}
-    (lt : i < old.size) {s : Name} {fs : List (Name × Value)} (slot : old[i]? = some (.struct s fs)) :
-    new[i]? = old[i]? := by
-  rcases h.cells i lt with same | ⟨-, t, w, -, o, -, hw, -⟩
-  · exact same
-  · rw [slot] at o
-    cases o
-    cases hw
-
-/-- A cell that holds a list holds it in every store that overwrites the
-first: only scalars are overwritten. -/
-theorem list {env : Env} {old new : Array Value} (h : Overwrites env old new) {i : Nat}
-    {es : List Value} (slot : old[i]? = some (.list es)) : new[i]? = some (.list es) := by
-  rcases h.cells i (getElem?_eq_some_iff.mp slot).choose with same | ⟨-, t, w, w', old, -, hw, -⟩
-  · exact same.trans slot
-  · rw [slot] at old
-    cases old
-    cases hw
-
 end Overwrites
 
-/-- Running code from the variables `env` to the variables `result` changed
-no cell of `old` that `env` does not name, nor one that holds a struct,
-and each variable it added is in a cell that `old` did not have or in the
-cell of one of `env`, as a reference bound with `ref` is. -/
-structure Confined (env result : Env) (old new : Array Value) : Prop where
+/-- A confined run changes only cells of its variables. Changes in a
+struct cell are limited to the specified paths. New bindings are fresh
+or share an old variable's cell. -/
+structure ConfinedTo (fields : List Ref) (env result : Env) (old new : Array Value) : Prop where
   size : old.size ≤ new.size
   outside : ∀ i < old.size, (∀ b ∈ env, b.2.ref.loc ≠ i) → new[i]? = old[i]?
-  structs : ∀ i < old.size, ∀ s fs, old[i]? = some (.struct s fs) → new[i]? = old[i]?
+  structs : ∀ {i s fs}, old[i]? = some (.struct s fs) → StructChange fields i old[i]? new[i]?
   fresh : ∀ b ∈ result, b ∈ env ∨ old.size ≤ b.2.ref.loc ∨ ∃ c ∈ env, c.2.ref.loc = b.2.ref.loc
+
+/-- A run with no mutable struct paths. -/
+abbrev Confined := ConfinedTo []
 
 namespace Confined
 
 /-- Code that changes nothing is confined. -/
 theorem refl (env : Env) (store : Array Value) : Confined env env store store :=
-  ⟨Nat.le_refl _, fun _ _ _ => rfl, fun _ _ _ _ _ => rfl, fun _ mem => .inl mem⟩
+  ⟨Nat.le_refl _, fun _ _ _ => rfl, fun slot => .same slot rfl, fun _ mem => .inl mem⟩
 
 /-- Code that overwrites only cells of its variables is confined to them. -/
-theorem ofOverwrites {env : Env} {old new : Array Value} (h : Overwrites env old new) :
-    Confined env env old new :=
-  ⟨h.size, fun _ lt away => h.outside lt away, fun _ lt _ _ slot => h.keepsStruct lt slot,
+theorem ofOverwrites {fields} {env : Env} {old new : Array Value} (h : OverwritesAt fields env old new) :
+    ConfinedTo fields env env old new :=
+  ⟨h.size, fun _ lt away => h.outside lt away, fun slot => h.structChange slot,
     fun _ mem => .inl mem⟩
 
+end Confined
+
+namespace ConfinedTo
+
+variable {fields : List Ref}
+
 /-- Two confined steps in a row are confined to the variables of the first. -/
-theorem trans {env mid result : Env} {a b c : Array Value} (first : Confined env mid a b)
-    (second : Confined mid result b c) : Confined env result a c := by
-  refine ⟨Nat.le_trans first.size second.size, fun i lt away => ?_, fun i lt s fs slot => ?_,
+theorem trans {env mid result : Env} {a b c : Array Value} (first : ConfinedTo fields env mid a b)
+    (second : ConfinedTo fields mid result b c) : ConfinedTo fields env result a c := by
+  refine ⟨Nat.le_trans first.size second.size, fun i lt away => ?_, fun {i s fs} slot => ?_,
     fun x mem => ?_⟩
   · have notMid : ∀ x ∈ mid, x.2.ref.loc ≠ i := by
       intro x mem
@@ -201,8 +334,9 @@ theorem trans {env mid result : Env} {a b c : Array Value} (first : Confined env
       · exact same ▸ away c inEnv
     rw [second.outside i (Nat.lt_of_lt_of_le lt first.size) notMid]
     exact first.outside i lt away
-  · have kept := first.structs i lt s fs slot
-    rw [second.structs i (Nat.lt_of_lt_of_le lt first.size) s fs (kept.trans slot), kept]
+  · have kept := first.structs slot
+    obtain ⟨_, _, _, _, mid⟩ := kept.roots
+    exact kept.trans (second.structs mid)
   · rcases second.fresh x mem with old | high | ⟨c, inMid, same⟩
     · exact first.fresh x old
     · exact .inr (.inl (Nat.le_trans first.size high))
@@ -212,25 +346,29 @@ theorem trans {env mid result : Env} {a b c : Array Value} (first : Confined env
       · exact .inr (.inr ⟨d, inEnv, same'.trans same⟩)
 
 /-- Leaving a scope forgets the variables it added. -/
-theorem scope {env result : Env} {old new : Array Value} (h : Confined env result old new) :
-    Confined env env old new :=
+theorem scope {env result : Env} {old new : Array Value} (h : ConfinedTo fields env result old new) :
+    ConfinedTo fields env env old new :=
   ⟨h.size, h.outside, h.structs, fun _ mem => .inl mem⟩
+
+end ConfinedTo
+
+namespace Confined
 
 /-- Allocating a new variable at the end of the store is confined. -/
 theorem push {env : Env} {b : Name × Binding} {store : Array Value} (w : Value)
     (loc : b.2.ref.loc = store.size) : Confined env (b :: env) store (store.push w) := by
-  refine ⟨by simp, fun i lt _ => ?_, fun i lt _ _ _ => ?_, fun x mem => ?_⟩
-  · simp [Array.getElem?_push, Nat.ne_of_lt lt]
-  · simp [Array.getElem?_push, Nat.ne_of_lt lt]
-  · rcases List.mem_cons.mp mem with rfl | mem
-    · exact .inr (.inl (Nat.le_of_eq loc.symm))
-    · exact .inl mem
+  have h := Confined.ofOverwrites (Overwrites.push env store w)
+  refine ⟨h.size, h.outside, h.structs, fun x mem => ?_⟩
+  rcases List.mem_cons.mp mem with rfl | mem
+  · exact .inr (.inl (Nat.le_of_eq loc.symm))
+  · exact .inl mem
 
 /-- Adding a variable, such as a reference, in the cell of one of the
 variables changes nothing and is confined. -/
 theorem alias {env : Env} {b : Name × Binding} {store : Array Value}
     (shared : ∃ c ∈ env, c.2.ref.loc = b.2.ref.loc) : Confined env (b :: env) store store := by
-  refine ⟨Nat.le_refl _, fun _ _ _ => rfl, fun _ _ _ _ _ => rfl, fun x mem => ?_⟩
+  have h := Confined.refl env store
+  refine ⟨h.size, h.outside, h.structs, fun x mem => ?_⟩
   rcases List.mem_cons.mp mem with rfl | mem
   · exact .inr (.inr shared)
   · exact .inl mem
@@ -240,12 +378,12 @@ confined. -/
 theorem set {env : Env} {store : Array Value} {loc : Nat} (w : Value)
     (named : ∃ b ∈ env, b.2.ref.loc = loc) (notStruct : ∀ s fs, store[loc]? ≠ some (.struct s fs)) :
     Confined env env store (store.set! loc w) := by
-  refine ⟨by simp, fun i _ away => ?_, fun i _ s fs slot => ?_, fun _ mem => .inl mem⟩
+  refine ⟨by simp, fun i _ away => ?_, fun {i s fs} slot => ?_, fun _ mem => .inl mem⟩
   · obtain ⟨b, mem, eq⟩ := named
     have ne : loc ≠ i := eq ▸ away b mem
     exact Array.getElem?_setIfInBounds_ne ne
   · have ne : loc ≠ i := fun eq => notStruct s fs (eq ▸ slot)
-    exact Array.getElem?_setIfInBounds_ne ne
+    exact .same slot (Array.getElem?_setIfInBounds_ne ne)
 
 end Confined
 

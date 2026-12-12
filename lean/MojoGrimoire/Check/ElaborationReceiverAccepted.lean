@@ -63,23 +63,22 @@ theorem resolve_grows (p : Program) (fuel : Nat) : ∀ stack started s out,
         cases fields : checkFieldDecls p sd with
         | error e => simp [conf, triv, fields, Except.mapError, bind, Except.bind] at run
         | ok u =>
-              simp only [conf, triv, fields] at run
-              cases rep : (repeatedFieldwise sd && !trivialMisfit p sd) with
-              | true => simp [rep, Except.mapError, bind, Except.bind, throw, throwThe, MonadExceptOf.throw] at run
+          simp only [conf, triv, fields, Except.mapError, bind, Except.bind] at run
+          generalize loop : (forIn sd.fields (s :: started) _ : Except Rejection (List Name)) = loop0 at run
+          cases loop0 with
+          | error err => cases run
+          | ok final =>
+            cases rep : (repeatedFieldwise sd && !trivialMisfit p sd) with
+            | true => simp [rep, throw, throwThe, MonadExceptOf.throw] at run
+            | false =>
+              simp only [rep, Bool.false_eq_true, ite_false] at run
+              cases misfit : trivialMisfit p sd with
+              | true => simp [misfit, throw, throwThe, MonadExceptOf.throw] at run
               | false =>
-                simp only [rep, Except.mapError, bind, Except.bind, Bool.false_eq_true, ite_false] at run
                 cases copy : checkCopyField sd with
-                | error e =>
-                  simp only [copy] at run
-                  generalize loop : (forIn sd.fields (s :: started) _ : Except Rejection (List Name)) = loop0 at run
-                  cases loop0 <;> (cases misfit : trivialMisfit p sd <;> simp [misfit, throw, throwThe, MonadExceptOf.throw] at run)
+                | error e => simp [misfit, copy] at run
                 | ok w =>
-                  simp only [copy] at run
-                  generalize loop : (forIn sd.fields (s :: started) _ : Except Rejection (List Name)) = loop0 at run
-                  cases loop0 with
-                  | error err => simp_all
-                  | ok final =>
-                    cases misfit : trivialMisfit p sd <;> simp [misfit, throw, throwThe, MonadExceptOf.throw] at run
+                    simp only [misfit, Bool.false_eq_true, ite_false, copy] at run
                     cases run
                     let P : List Name → Prop := fun b => Resolved p b ∧ s :: started ⊆ b
                     have start : P (s :: started) := by

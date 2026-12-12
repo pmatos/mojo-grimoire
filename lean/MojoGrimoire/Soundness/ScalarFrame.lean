@@ -126,10 +126,11 @@ theorem lookupList {prog : Program} {vars : List VarState} {env : Env} {store : 
 
 end ScalarFrame
 
-/-- A store that overwrites the frame's store, with scalars of the same
-types, keeps the frame. -/
-theorem ScalarFrame.overwrite {building : Bool} {prog store other vars env outer} (frame : ScalarFrame prog store vars env building)
-    (ext : Overwrites outer store other) : ScalarFrame prog other vars env building := by
+/-- An overwrite keeps the frame, including whole parts of a receiver
+that need not yet be readable at its root. -/
+theorem ScalarFrame.overwrite {fields : List Ref} {building : Bool} {prog store other vars env outer} (frame : ScalarFrame prog store vars env building)
+    (ext : OverwritesAt fields outer store other)
+    (valid : fields = [] ∨ checkProgram prog = .ok () := by left; rfl) : ScalarFrame prog other vars env building := by
   refine ⟨frame.names, frame.distinct, fun v mem access => ?_, ?bindings, frame.apart, frame.refs,
     frame.positional, fun b mem => Nat.lt_of_lt_of_le (frame.allocated b mem) ext.size, frame.noDeinit⟩
   case bindings =>
@@ -140,23 +141,29 @@ theorem ScalarFrame.overwrite {building : Bool} {prog store other vars env outer
     | false => exact extra
     | true =>
       obtain ⟨out, direct, root, w, slot, never, read⟩ := extra
-      refine ⟨out, direct, root, w, ?_, never, read⟩
-      rcases ext.cells _ (getElem?_eq_some_iff.mp slot).choose with same | ⟨-, t, _, _, old, -, scalar, -⟩
-      · exact same.trans slot
-      · cases old.symm.trans slot
+      rcases ext.changes _ (getElem?_eq_some_iff.mp slot).choose with same | ⟨_, ⟨t, _, _, prev, _, scalar, _⟩ | change⟩
+      · exact ⟨out, direct, root, w, same.trans slot, never, read⟩
+      · cases prev.symm.trans slot
         exact absurd scalar (never t)
+      obtain ⟨s, _, gs, _, now⟩ := change.roots
+      refine ⟨out, direct, root, _, now, (fun _ sc => by cases sc), ?_⟩
+      intro q u path init
+      obtain ⟨part, get, whole⟩ := read path init
+      have held : partAt store ⟨b.ref.loc, q.map Step.field⟩ = some part := by simp [partAt, slot, get]
+      simpa only [partAt, now, Option.bind_some] using ext.whole held whole (fun _ _ => valid)
   obtain ⟨⟨loc, path⟩, w, name, slot, ⟨root, cell⟩ | ⟨cell, s, fs, rootSlot⟩⟩ := frame.lookupAny mem access
   · dsimp only at root
     subst root
     rw [partAt_root] at slot
-    rcases ext.cells loc (getElem?_eq_some_iff.mp slot).choose with same | ⟨-, t, w0, w', old, now, hw, hw'⟩
+    rcases ext.changes loc (getElem?_eq_some_iff.mp slot).choose with same | ⟨_, ⟨_, _, w', old, now, hw, hw'⟩ | change⟩
     · exact ⟨⟨loc, []⟩, w, name, by rw [partAt_root, same, slot], .inl ⟨rfl, cell⟩⟩
     · rw [slot] at old
       cases old
       exact ⟨⟨loc, []⟩, w', name, by rw [partAt_root, now], .inl ⟨rfl, cell.overwrite hw hw'⟩⟩
-  · have kept := ext.keepsStruct (getElem?_eq_some_iff.mp rootSlot).choose rootSlot
-    refine ⟨⟨loc, path⟩, w, name, ?_, .inr ⟨cell, s, fs, kept.trans rootSlot⟩⟩
-    simpa only [partAt, kept] using slot
+    · obtain ⟨_, _, _, prev, _⟩ := change.roots
+      exact absurd (Option.some.inj (slot.symm.trans prev)) (cell.notStruct _ _)
+  · obtain ⟨next, held, whole⟩ := ext.whole slot cell.whole (fun _ _ => valid)
+    exact ⟨⟨loc, path⟩, next, name, held, .inr ⟨⟨cell.access, cell.struct, whole⟩, ext.root ⟨s, fs, rootSlot⟩⟩⟩
 
 /-- The old addresses remain allocated and unchanged when a new local is allocated. -/
 theorem ScalarFrame.push {prog store vars env} (frame : ScalarFrame prog store vars env) (w : Value) :
