@@ -47,8 +47,8 @@ theorem checkScope_block (ok : (checkScope prog fd body).run s = .ok ((), last))
 Events and loop edges accumulate in program order. -/
 theorem checkStmt_if (ok : (checkStmt prog fd (.ifElse c yes no)).run s = .ok ((), last)) :
     ∃ t a b, (checkCond prog c).run s = .ok ((), t) ∧
-      (checkScope prog fd yes).run t = .ok ((), a) ∧
-      (checkScope prog fd no).run {t with events := a.events, breaks := a.breaks, continues := a.continues}
+      (checkScope prog fd yes).run (t.taking c true) = .ok ((), a) ∧
+      (checkScope prog fd no).run {t.taking c false with events := a.events, breaks := a.breaks, continues := a.continues}
         = .ok ((), b) ∧
       last = {joinStates a b with events := b.events, breaks := b.breaks, continues := b.continues} := by
   have getState (s : State) : (get : CheckM State).run s = .ok (s, s) := rfl
@@ -56,9 +56,9 @@ theorem checkStmt_if (ok : (checkStmt prog fd (.ifElse c yes no)).run s = .ok ((
       .ok ((), {a with events := b.events, breaks := b.breaks, continues := b.continues}) := rfl
   rw [checkStmt] at ok
   obtain ⟨⟨⟩, t, test, rest⟩ := bind_success ok
-  rw [bind_value (getState t)] at rest
+  rw [bind_value (getState t), bind_value (StateT.run_set _ _)] at rest
   obtain ⟨⟨⟩, a, left, rest⟩ := bind_success rest
-  rw [bind_value (getState a), bind_value (restore t a)] at rest
+  rw [bind_value (getState a), bind_value (restore (t.taking c false) a)] at rest
   obtain ⟨⟨⟩, b, right, rest⟩ := bind_success rest
   rw [bind_value (getState b), restore] at rest
   cases rest
@@ -132,19 +132,19 @@ entry. If a changed loop head is revisited, it checks both again. -/
 theorem checkStmt_while (free : blockOwnExits body = false)
     (ok : (checkStmt prog fd (.whileLoop c body)).run s = .ok ((), last)) :
     ∃ t a, (checkCond prog c).run s = .ok ((), t) ∧
-      (checkScope prog fd body).run t = .ok ((), a) ∧
-      ((last = {t with events := a.events} ∧
+      (checkScope prog fd body).run (t.taking c true) = .ok ((), a) ∧
+      ((last = {t.taking c false with events := a.events} ∧
         (a.live = true → (s.vars.zipWith joinMay a.vars == s.vars) = true)) ∨
         a.live = true ∧ ∃ u b, (checkCond prog c).run {s with
           vars := s.vars.zipWith joinMay a.vars
           stale := union s.stale a.stale, interior := union s.interior a.interior} = .ok ((), u) ∧
           (checkScope prog fd body).run u = .ok ((), b) ∧
-          last = {u with events := a.events, vars := if b.live then u.vars.zipWith joinMay b.vars else u.vars}) := by
+          last = {u.taking c false with events := a.events, vars := if b.live then u.vars.zipWith joinMay b.vars else u.vars}) := by
   have getState (s : State) : (get : CheckM State).run s = .ok (s, s) := rfl
   have setState (a b : State) : (set a : CheckM PUnit).run b = .ok (.unit, a) := rfl
   rw [checkStmt, ite_eq_right_of_eq_false _ _ (by simp [free]), bind_value (getState s)] at ok
   obtain ⟨⟨⟩, t, test, rest⟩ := bind_success ok
-  rw [bind_value (getState t)] at rest
+  rw [bind_value (getState t), bind_value (StateT.run_set _ _)] at rest
   obtain ⟨⟨⟩, a, first, rest⟩ := bind_success rest
   rw [bind_value (getState a)] at rest
   obtain ⟨⟨⟩, mid, _, rest⟩ := bind_success rest
@@ -210,12 +210,16 @@ theorem QuietBlock.branch (left : QuietBlock yes) (right : QuietBlock no) (rest 
   refine ⟨?_, by simp [blockOwnExits, Stmt.ownExits, left.2, right.2, rest.2]⟩
   have arm {b} (quiet : QuietBlock b) : blockExitOutside b = (none, (blockExitOutside b).2) :=
     Prod.ext quiet.1 rfl
-  rw [exitOutside, blockExitOutside, stmtExitOutside, arm left, arm right]
-  cases (blockExitOutside yes).2 <;> cases (blockExitOutside no).2 <;> first | exact rest.1 | rfl
+  have armFrom {b} (quiet : QuietBlock b) : blockExitFrom b false = (none, (blockExitOutside b).2) := arm quiet
+  simp only [exitOutside, blockExitOutside_cons, stmtExitOutside, stmtExitFrom, armFrom left, armFrom right]
+  cases canTake c true <;> cases canTake c false <;>
+    cases (blockExitOutside yes).2 <;> cases (blockExitOutside no).2 <;> first | exact rest.1 | rfl
 
 theorem QuietBlock.loop {tail : List Stmt} (rest : QuietBlock tail) :
     QuietBlock (.whileLoop c body :: tail) :=
-  ⟨by simpa [exitOutside, blockExitOutside, stmtExitOutside] using rest.1,
+  ⟨by
+    simp only [exitOutside, blockExitOutside_cons, stmtExitOutside, stmtExitFrom]
+    cases (!canTake c false && (blockExitFrom body true).1.isNone) <;> first | exact rest.1 | rfl,
     by simp [blockOwnExits, Stmt.ownExits, rest.2]⟩
 
 open Untouched
@@ -293,8 +297,8 @@ theorem StaysDead.branch (test : plainExpr c = true)
   obtain ⟨mid, step, later⟩ := checkBlock_step ok
   obtain ⟨t, a, b, cond, y, n, rfl⟩ := checkStmt_if step
   have start := ((checkCond_vars prog test).live _ _ _ cond).trans dead
-  rw [joinStates_deadLeft (left.scoped start y)] at later
-  exact rest (right.scoped (by exact start) n) later
+  rw [joinStates_deadLeft (left.scoped (by simp [State.taking, start]) y)] at later
+  exact rest (right.scoped (by simp [State.taking, start]) n) later
 
 theorem StaysDead.loop (test : plainExpr c = true) (free : blockOwnExits body = false)
     (rest : StaysDead prog fd tail) : StaysDead prog fd (.whileLoop c body :: tail) := by
@@ -304,7 +308,7 @@ theorem StaysDead.loop (test : plainExpr c = true) (free : blockOwnExits body = 
   have same := (checkCond_vars prog test).live
   refine rest ?_ later
   rcases state with ⟨rfl, _⟩ | ⟨_, _, _, again, _, rfl⟩
-  · exact (same _ _ _ cond).trans dead
-  · exact (same _ _ _ again).trans dead
+  · simp [State.taking, (same _ _ _ cond).trans dead]
+  · simp [State.taking, (same _ _ _ again).trans dead]
 
 end MojoGrimoire.Check

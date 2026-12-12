@@ -102,6 +102,9 @@ theorem ScalarTypedAs.withReceiver {strict : Prop} {e : Expr} {t : Ty}
       (fun a t mem => ih a t mem (reads independent a (List.of_mem_zip mem).1)) scalar
   | unary _ notCons checked ih =>
     exact .unary (ih (by simpa [exprReads] using independent)) notCons checked
+  | short _ lc decides ih =>
+    simp [exprReads] at independent
+    exact .short (ih independent.1) lc decides
   | binary _ _ lc rc checked ih1 ih2 =>
     simp [exprReads] at independent
     exact .binary (ih1 independent.1) (ih2 independent.2) lc rc checked

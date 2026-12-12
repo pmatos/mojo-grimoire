@@ -8,8 +8,10 @@ the model omits the arm that a constant `if` test rules out, the body of
 a constant-false loop and code after an unconditional exit. A loop whose
 test is always true can end only at a reachable `break` of its own.
 An unknown test keeps both edges. The condition itself is checked in
-full, including both operands of `and` and `or` (#346). This changes only
-instantiation. The type and flow passes still visit every body (#265).
+full, including both operands of `and` and `or` (#346). The type and flow
+passes still visit every body. Within each one the
+[flow checks](semantics-loop-exits.md#reachable-flow-paths) skip paths
+ruled out by literal tests, including a skipped logical operand (#265).
 
 The pin agrees at the default level and at `-O0` on uncalled bodies,
 branches ruled out by literals or comparisons and code after a `return`.

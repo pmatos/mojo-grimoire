@@ -41,7 +41,7 @@ A block may start from a stronger lifetime guarantee or promise fewer initialize
 :::
 
 :::readable MojoGrimoire.Soundness.execInitializerIf MojoGrimoire.Soundness.execInitializerWhile
-An `if` evaluates its condition and runs just the selected arm. A `while` tests again after each completed iteration, which must restore readiness for the test. A false test ends the loop without undoing changes made by the test itself. A return propagates through all enclosing branches and loops.
+An `if` evaluates its condition and runs just the selected arm. That arm is among those whose validation requires a ready receiver on entry. A `while` tests again after each completed iteration, which must restore readiness for the test. A false test ends the loop without undoing changes made by the test itself. A return propagates through all enclosing branches and loops.
 :::
 
 ```pins
@@ -59,9 +59,9 @@ MojoGrimoire.Soundness.InitializerPost.trans 15118104874086917034
 
 MojoGrimoire.Soundness.InitializerRuns.weaken 9001331344794374328
 
-MojoGrimoire.Soundness.execInitializerIf 6247472990778148219
+MojoGrimoire.Soundness.execInitializerIf 15169090146015378725
 
-MojoGrimoire.Soundness.execInitializerWhile 9926314270328980474
+MojoGrimoire.Soundness.execInitializerWhile 9311154947313431394
 
 MojoGrimoire.Soundness.InitializerExit 3838816597077401555
 

@@ -32,9 +32,9 @@ field by field. When a function returns, its `mut` parameters and the
 `self` of `__init__` must be wholly initialized, since the caller holds
 them.
 
-After an `if`, a part of a variable is initialized only when both branches
-leave it initialized, and a branch that returns does not count; a
-reference is invalidated when either branch invalidates it. A loop body
+After an `if`, a part of a variable is initialized only when every branch
+reaching the join leaves it initialized. A reference is invalidated
+when any such branch invalidates it. A loop body
 that can reach its end must leave initialized every part that was
 initialized before the loop, and may not leave a field moved out that was
 initialized before the loop and not moved out, or its next iteration would
@@ -113,7 +113,7 @@ sets of invalidated references.
 either branch leaves it so, and may hold a value when either branch may;
 $`M`, $`T` and $`P` are the unions of the branches' sets, and
 a reference is invalidated when either branch invalidates it. A branch
-that cannot reach its end, because it returned, does not count. A loop
+that cannot run or cannot reach its end does not count. A loop
 joins $`M`, $`H`, $`T` and $`P` the same way, as described below.
 :::
 
@@ -134,7 +134,7 @@ moved out in each iteration. As Mojo does, validation reports such a part as a u
 The check is the flow phase's.
 :::
 
-:::readable MojoGrimoire.Check.joinEdge MojoGrimoire.Check.joinWithEdge MojoGrimoire.Check.checkLoopExit MojoGrimoire.Check.Stmt.ownExits MojoGrimoire.Check.blockOwnExits MojoGrimoire.Check.stmtExitOutside MojoGrimoire.Check.blockExitOutside_quiet MojoGrimoire.Check.blockExitOutside MojoGrimoire.Check.exitOutside MojoGrimoire.Check.exitOutside_nil
+:::readable MojoGrimoire.Check.joinEdge MojoGrimoire.Check.joinWithEdge MojoGrimoire.Check.checkLoopExit MojoGrimoire.Check.Stmt.ownExits MojoGrimoire.Check.blockOwnExits MojoGrimoire.Check.stmtExitFrom MojoGrimoire.Check.blockExitFrom MojoGrimoire.Check.stmtExitOutside MojoGrimoire.Check.blockExitOutside_cons MojoGrimoire.Check.blockExitOutside_quiet MojoGrimoire.Check.blockExitOutside MojoGrimoire.Check.exitOutside MojoGrimoire.Check.exitOutside_nil
 *Rule: leaving a loop's body.* At a `break` or a `continue` that can be
 reached inside a loop's body, the variables declared in the body end,
 each checked as at the end of its scope; what is left, the variables in
@@ -144,9 +144,10 @@ join (`joinEdge`), and the point after it cannot be reached. One that no
 loop holds changes nothing, and the point after it can be reached. The
 first such that can be reached in a function's body, in the order of the
 text, is `notInLoop` (`exitOutside`), which the body reports before a
-missing return and every other error of the flow phase. It can be
-reached when no `return` comes before it in its block or a block around
-it, nor an `if` whose branches both cannot reach their ends.
+missing return and every other error of the flow phase. Only possible
+arms count. A return ends the path. A loop with an
+always true test can fall through only at a reachable `break` of its
+own. A `continue` skips the remainder of the current iteration.
 :::
 
 :::readable MojoGrimoire.Check.Stmt.anyExit MojoGrimoire.Check.blockAnyExit MojoGrimoire.Check.Stmt.ownExits_of_anyExit MojoGrimoire.Check.blockOwnExits_of_anyExit
@@ -190,11 +191,11 @@ MojoGrimoire.Check.Stmt.ownExits 11703518075261255657
 
 MojoGrimoire.Check.blockOwnExits 14735514321980163797
 
-MojoGrimoire.Check.stmtExitOutside 4159222042911072172
+MojoGrimoire.Check.stmtExitOutside 3823451761432055952
 
 MojoGrimoire.Check.blockExitOutside_quiet 14559668232921739972
 
-MojoGrimoire.Check.blockExitOutside 1431595771080977892
+MojoGrimoire.Check.blockExitOutside 18426174633808227487
 
 MojoGrimoire.Check.exitOutside 7462415522068873977
 
@@ -207,4 +208,10 @@ MojoGrimoire.Check.blockAnyExit 6081818110285458937
 MojoGrimoire.Check.Stmt.ownExits_of_anyExit 4981185021310559180
 
 MojoGrimoire.Check.blockOwnExits_of_anyExit 574277542639784457
+
+MojoGrimoire.Check.stmtExitFrom 14711941335942983032
+
+MojoGrimoire.Check.blockExitFrom 7756765896121238789
+
+MojoGrimoire.Check.blockExitOutside_cons 10942989881245224558
 ```

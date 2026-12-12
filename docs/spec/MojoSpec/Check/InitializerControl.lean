@@ -10,14 +10,14 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-An initializer must make each field ready before reading it, on every path that reaches the read. An assignment in a loop alone cannot guarantee this after the loop.
+An initializer must make each field ready before reading it, on every path that reaches the read. An assignment in a loop alone gives no such guarantee if the loop can run zero times.
 
 :::readable MojoGrimoire.Check.checkCond_eq MojoGrimoire.Check.checkScope_block
 The condition of an `if` or `while` must have type `Bool`. Leaving a scope preserves reachability. If the block adds no bindings, it also preserves the entire state reached at the end of the block.
 :::
 
 :::readable MojoGrimoire.Check.checkStmt_if MojoGrimoire.Check.joinStates_live
-The two arms start with the same bindings, after evaluating the condition. Both arms contribute events and loop edges. When both can reach their ends, a part that may be uninitialized on either path remains pending after the join.
+The two arms start with the same bindings, after evaluating the condition. Both arms may contribute events. Only a reachable arm can contribute a loop edge. When both can reach their ends, a part that may be uninitialized on either path remains pending after the join.
 :::
 
 :::readable MojoGrimoire.Check.checkStmt_bareReturn MojoGrimoire.Check.joinStates_deadLeft MojoGrimoire.Check.joinStates_deadRight
@@ -57,7 +57,7 @@ MojoGrimoire.Check.checkCond_eq 11488754505717914633
 
 MojoGrimoire.Check.checkScope_block 16216952477423221492
 
-MojoGrimoire.Check.checkStmt_if 16952286764004534783
+MojoGrimoire.Check.checkStmt_if 4843120460974286184
 
 MojoGrimoire.Check.joinStates_live 17454449579247185730
 
@@ -67,7 +67,7 @@ MojoGrimoire.Check.branch_last 12185414739991551342
 
 MojoGrimoire.Check.loop_last 61579374188003118
 
-MojoGrimoire.Check.checkStmt_while 10510826886414282396
+MojoGrimoire.Check.checkStmt_while 10463357371800915456
 
 MojoGrimoire.Check.initPart_covered 200678378490168322
 

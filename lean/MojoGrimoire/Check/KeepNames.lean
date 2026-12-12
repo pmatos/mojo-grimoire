@@ -152,16 +152,16 @@ theorem checkIf_settles (prog : Program) (sig : FunDecl) {x : Name} {c : Expr} {
       .ok ((), {a with events := b.events, breaks := b.breaks, continues := b.continues}) := rfl
   rw [checkStmt] at run
   obtain ⟨_, afterTest, testRan, rest⟩ := bind_success run
-  rw [bind_value (getState afterTest)] at rest
+  rw [bind_value (getState afterTest), bind_value (StateT.run_set _ _)] at rest
   obtain ⟨⟨⟩, afterYes, yesRan, rest⟩ := bind_success rest
-  rw [bind_value (getState afterYes), bind_value (restore afterTest afterYes)] at rest
+  rw [bind_value (getState afterYes), bind_value (restore (afterTest.taking c false) afterYes)] at rest
   obtain ⟨⟨⟩, afterNo, noRan, rest⟩ := bind_success rest
   rw [bind_value (getState afterNo), restore] at rest
   cases rest
   have yesNames := (yesKeeps _ _ _ yesRan).2
   have noNames := (noKeeps _ _ _ noRan).2
   show (joinStates afterYes afterNo).vars.map VarState.name = s.vars.map VarState.name
-  rw [joinStates_names (yesNames.trans noNames.symm), yesNames, test _ _ _ testRan]
+  rw [joinStates_names (yesNames.trans noNames.symm), yesNames, State.taking, test _ afterTest _ testRan]
 
 theorem checkWhile_settles (prog : Program) (sig : FunDecl) {x : Name} {c : Expr} {body : List Stmt}
     (plain : plainExpr c = true) (free : blockOwnExits body = false)
@@ -180,13 +180,13 @@ theorem checkWhile_settles (prog : Program) (sig : FunDecl) {x : Name} {c : Expr
   rw [checkStmt, ite_eq_right_of_eq_false _ _ (show (blockOwnExits body = true) = False by simp [free]),
     bind_value (getState s)] at run
   obtain ⟨⟨⟩, afterTest, testRan, rest⟩ := bind_success run
-  rw [bind_value (getState afterTest)] at rest
+  rw [bind_value (getState afterTest), bind_value (StateT.run_set _ _)] at rest
   obtain ⟨⟨⟩, afterBody, bodyRan, rest⟩ := bind_success rest
   rw [bind_value (getState afterBody)] at rest
   obtain ⟨⟨⟩, afterCheck, loopRan, rest⟩ := bind_success rest
   have same : afterCheck = afterBody := checkLoop_readonly _ _ _ _ _ loopRan
   subst same
-  have testSame := test _ _ _ testRan
+  have testSame := test _ afterTest _ testRan
   have bodyNames := (bodyKeeps _ _ _ bodyRan).2
   let head : State := { s with
     vars := s.vars.zipWith joinMay afterCheck.vars
@@ -203,7 +203,7 @@ theorem checkWhile_settles (prog : Program) (sig : FunDecl) {x : Name} {c : Expr
     have laterNames := (bodyKeeps _ _ _ laterRan).2
     have headNames : again.vars.map VarState.name = s.vars.map VarState.name := by
       rw [test _ _ _ againRan]
-      refine zipWith_names (fun _ _ => ?_) s.vars afterCheck.vars (by rw [bodyNames, testSame])
+      refine zipWith_names (fun _ _ => ?_) s.vars afterCheck.vars (by rw [bodyNames, State.taking, testSame])
       rfl
     show (if later.live then {again with vars := again.vars.zipWith joinMay later.vars}
       else again).vars.map VarState.name = _

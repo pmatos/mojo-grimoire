@@ -1,3 +1,4 @@
+import MojoGrimoire.Soundness.FlowLiteral
 import MojoGrimoire.Soundness.InitializerSource
 
 /-!
@@ -194,8 +195,8 @@ theorem InitializerRuns.cons {stmt : Stmt} {active : Bool}
 parameters. Only the selected branch executes. -/
 theorem execInitializerIf
     (test : InitializerValueRuns prog name ps fresh v.uninit c .bool)
-    (left : InitializerRuns prog name ps fresh v w live yes)
-    (right : InitializerRuns prog name ps fresh v w live no)
+    (left : canTake c true = true → InitializerRuns prog name ps fresh v w live yes)
+    (right : canTake c false = true → InitializerRuns prog name ps fresh v w live no)
     (n : Nat) (refs : Bool) ⦃m : Machine⦄ ⦃rest : Env⦄ ⦃loc : Nat⦄ ⦃val : Value⦄
     (calls : InitializerCalls prog name n)
     (input : InitializerInput prog name ps fresh v.uninit rest loc val m.store)
@@ -209,16 +210,17 @@ theorem execInitializerIf
     have smaller := calls.mono (Nat.le_succ n)
     rw [execStmt]
     apply Executes.nested 1
-    apply ((test input).2 calls.ordinary n (Nat.lt_succ_self _)).noReturn.bind
-    rintro u state ⟨whole, grown⟩
+    apply ((test input).2 calls.ordinary n (Nat.lt_succ_self _)).noReturn.condition.bind
+    rintro u state ⟨⟨whole, grown⟩, take⟩
     have post := input.post grown
     have next := input.overwrite grown
     cases whole.toScalar (.inr rfl) with
     | bool b =>
+      have taken := take b rfl
       have arm : InitializerRuns prog name ps fresh v w live (if b then yes else no) := by
         cases b
-        · exact right
-        · exact left
+        · exact right taken
+        · exact left taken
       simp only [asBool, pure_bind]
       have ran := (arm n refs smaller next safe).nested 1
       apply (ran.mono (fun _ _ h => h) (fun _ _ => post.exit)).bind
@@ -228,13 +230,13 @@ theorem execInitializerIf
 false evaluation. Each completed iteration restores readiness at entry. -/
 theorem execInitializerWhile
     (test : InitializerValueRuns prog name ps false v.uninit c .bool)
-    (step : InitializerRuns prog name ps false v v live body)
+    (step : canTake c true = true → InitializerRuns prog name ps false v v live body)
     (n : Nat) (refs : Bool) ⦃m : Machine⦄ ⦃rest : Env⦄ ⦃loc : Nat⦄ ⦃val : Value⦄
     (calls : InitializerCalls prog name n)
     (input : InitializerInput prog name ps false v.uninit rest loc val m.store)
     (safe : ReceiverSafe prog name v val) :
     Executes (execWhile prog n refs (receiverEnv name loc rest) c body) m
-      (InitializerReady prog name v rest loc m.store)
+      (fun env store => canTake c false = true ∧ InitializerReady prog name v rest loc m.store env store)
       (fun _ => InitializerExit prog name rest loc m.store) := by
   induction n generalizing m val with
   | zero => exact Executes.out _ _
@@ -242,19 +244,20 @@ theorem execInitializerWhile
     have smaller := calls.mono (Nat.le_succ n)
     rw [execWhile]
     unfold loopTest
-    apply ((test input).2 calls.ordinary n (Nat.lt_succ_self _)).noReturn.bind
-    rintro u state ⟨whole, grown⟩
+    apply ((test input).2 calls.ordinary n (Nat.lt_succ_self _)).noReturn.condition.bind
+    rintro u state ⟨⟨whole, grown⟩, take⟩
     have post := input.post grown
     cases whole.toScalar (.inr rfl) with
     | bool b =>
+      have taken := take b rfl
       cases b <;> simp only [asBool, pure_bind, Bool.false_eq_true, ite_false, ite_true]
-      · exact Executes.pure (input.preserve safe grown)
-      · have ran := (step n refs smaller (input.overwrite grown) safe).iterate
+      · exact Executes.pure ⟨taken, input.preserve safe grown⟩
+      · have ran := (step taken n refs smaller (input.overwrite grown) safe).iterate
         apply (ran.mono (fun _ _ h => h) (fun _ _ => post.exit)).bind
         rintro _ later ⟨rfl, _, _, done, prior⟩
         simp only [ite_true]
         have result := post.trans done
         obtain ⟨w, next⟩ := result.next input
-        exact (ih smaller next (prior w next.slot)).mono (fun _ _ h => ⟨result.trans h.1, h.2⟩) (fun _ _ => result.exit)
+        exact (ih smaller next (prior w next.slot)).mono (fun _ _ h => ⟨h.1, result.trans h.2.1, h.2.2⟩) (fun _ _ => result.exit)
 
 end MojoGrimoire.Soundness

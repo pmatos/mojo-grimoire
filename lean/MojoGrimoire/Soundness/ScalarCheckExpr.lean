@@ -92,12 +92,16 @@ theorem ScalarCheck.binaryOperandReads {prog : Program} {P : List (Name × Ty)} 
   simp only [ordinary, scalarTy, Bool.and_false, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
     sameScalar prog op a b (typed.valueTy nca), copiedLate, Bool.false_or, pure_bind,
     hcopy, scalarReturnsRef fragment fb, scalarRightParam op a b (typed.valueTy nca), leftConvention]
+  have short (decides : (s.phase == Phase.flow && shortCircuit op a) = true) :
+      CheckReads (right (pure ta)) s (ScalarTypedAs prog (Strict s) s.vars (.binary op a b)) :=
+    wrap (CheckReads.pure _ (.short typed nca (Bool.and_eq_true_iff.mp decides).2))
   cases (intLiteral a && op != .and && op != .or) <;>
     cases (op == .and || op == .or) <;> cases copy <;>
     simp only [Bool.false_eq_true, ↓reduceIte,
-      Bool.not_false, Bool.and_true, bind_assoc, pure_bind, bind_pure, Bool.or_false] <;>
+      Bool.not_false, Bool.and_true, Bool.and_false, Bool.false_and, bind_assoc, pure_bind, bind_pure, Bool.or_false] <;>
     repeat' first
       | with_reducible apply wrap
+      | (split; next h => exact short h)
       | with_reducible exact scalarCheckedBinary _ _ fragment ha hb typed (by assumption)
       | with_reducible apply CheckReads.bind (requireCopyReads prog s ta); intro _ _
       | refine CheckReads.bind (leftTestReads fa (typed.valueTy nca) false _ _) fun _ _ => ?_

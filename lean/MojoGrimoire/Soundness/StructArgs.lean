@@ -180,7 +180,7 @@ theorem prepareArg_struct {prog : Program} {vars : List VarState} {env : Env} {p
     obtain ⟨S, hS⟩ := isStruct
     rw [hty] at hS
     cases hS
-  | int | bool | var | refVar | elem | unary | binary | field =>
+  | int | bool | var | refVar | elem | unary | short | binary | field =>
     exact absurd (fun S as eq => by cases eq) notCons
 
 /-- An evaluated argument of a scalar parameter is no temporary, unless it

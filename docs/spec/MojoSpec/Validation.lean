@@ -37,6 +37,7 @@ import MojoSpec.Check.PrintCases
 import MojoSpec.Check.PlaceCases
 import MojoSpec.Check.Ref
 import MojoSpec.Check.Subscript
+import MojoSpec.Check.Reach
 import MojoSpec.Check.Exit
 import MojoSpec.Check.HoldsAll
 import MojoSpec.Check.PartLists
@@ -140,6 +141,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Ref "References" MojoSpec.Check.Ref (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Subscript "Assigning a subscript of a struct" MojoSpec.Check.Subscript (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Reach "Literal conditions and reachable paths" MojoSpec.Check.Reach (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Exit "Ends, exits, joins and loops" MojoSpec.Check.Exit (level := 1)}
 

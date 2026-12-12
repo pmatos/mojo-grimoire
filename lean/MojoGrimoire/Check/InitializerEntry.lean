@@ -120,7 +120,8 @@ theorem checkBlock_assignment {prog : Program} {fd : FunDecl} {p : Place} {e : E
 /-- Assignments introduce no loop exits. -/
 theorem exitOutside_assignment (p : Place) (e : Expr) (body : List Stmt) :
     exitOutside (.assign p e :: body) = exitOutside body := by
-  simp [exitOutside, blockExitOutside, stmtExitOutside]
+  rw [exitOutside, blockExitOutside_cons]
+  rfl
 
 /-- A reachable initializer exit in the flow phase checks its bindings. -/
 theorem initializerExitActive {s : State} (live : s.live = true) (flow : s.phase = .flow) :

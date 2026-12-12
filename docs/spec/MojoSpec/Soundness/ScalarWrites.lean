@@ -13,7 +13,7 @@ open MojoSpecSite
 The effects of a scalar block record which existing variables it may assign, independently of the values that determine the path through the block.
 
 :::readable MojoGrimoire.Soundness.falls MojoGrimoire.Soundness.fallsBlock MojoGrimoire.Soundness.scalarWrites MojoGrimoire.Soundness.scalarWritesBlock
-Control can reach the end of a statement unless it is a `return`, or a conditional neither of whose arms can finish; it can reach the end of a block when it can reach the end of each statement. A direct assignment may write its named variable, unless that variable is a reference of the function: a write through a reference leaves the reference as it was. A branch or loop may write any variable that an assignment in a body that can finish may write; a body that always returns contributes nothing to the code after it. A declaration introduces a fresh local and contributes no assignment to an existing one.
+A return ends its path. A conditional can finish only through a possible arm that reaches its end. A loop of this fragment has no break and can finish normally only on a false test. A block can reach its end when each statement can. A direct assignment may write its named variable, unless that variable is a reference of the function: a write through a reference leaves the reference as it was. A branch or loop may write any variable that an assignment in a reachable body that can finish may write. A body that always returns contributes nothing to the code after it. A declaration introduces a fresh local and contributes no assignment to an existing one.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarChange MojoGrimoire.Soundness.ScalarChanges MojoGrimoire.Soundness.ScalarChanges.layout MojoGrimoire.Soundness.ScalarChanges.full
@@ -33,11 +33,11 @@ The effects on a scope split between its newly bound variables and its enclosing
 :::
 
 ```pins
-MojoGrimoire.Soundness.falls 9277384752608951047
+MojoGrimoire.Soundness.falls 14643125761166952266
 
 MojoGrimoire.Soundness.fallsBlock 7291657534972003932
 
-MojoGrimoire.Soundness.scalarWrites 17488667879290816975
+MojoGrimoire.Soundness.scalarWrites 4308978250529285762
 
 MojoGrimoire.Soundness.scalarWritesBlock 1022503533868776292
 

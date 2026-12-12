@@ -1,3 +1,4 @@
+import MojoGrimoire.Soundness.FlowLiteral
 import MojoGrimoire.Soundness.ScalarScope
 
 /-!
@@ -73,8 +74,8 @@ theorem RunsScope.after {prog res before after live body} (run : RunsScope prog 
 branch statement finishes only if one of its branches may. -/
 theorem RunsStmt.branch {prog res before after c yes no liveYes liveNo}
     (condition : ScalarTyped prog before c .bool)
-    (thenRuns : RunsScope prog res before after liveYes yes)
-    (elseRuns : RunsScope prog res before after liveNo no)
+    (thenRuns : canTake c true = true → RunsScope prog res before after liveYes yes)
+    (elseRuns : canTake c false = true → RunsScope prog res before after liveNo no)
     (names : (liveYes || liveNo) = true → after.map VarState.name = before.map VarState.name) :
     RunsStmt prog res before after (liveYes || liveNo) (.ifElse c yes no) := by
   intro fuel env m calls frame
@@ -83,14 +84,15 @@ theorem RunsStmt.branch {prog res before after c yes no liveYes liveNo}
   | succ n =>
     have calls := calls.mono (Nat.le_succ n)
     apply Executes.nested 1
-    apply (scalarCondition frame calls condition).bind
-    rintro _ s ⟨⟨b, rfl⟩, grown⟩
+    apply (scalarCondition frame calls condition).condition.bind
+    rintro _ s ⟨⟨⟨b, rfl⟩, grown⟩, legal⟩
+    have take := legal b rfl
     cases b <;> simp only [asBool, pure_bind, Bool.false_eq_true, ite_false, ite_true]
-    · apply ((elseRuns.after calls frame grown).nested 1).bind
+    · apply (((elseRuns take).after calls frame grown).nested 1).bind
       intro _ state done
       have live : (liveYes || liveNo) = true := by simp [done.1]
       exact Executes.pure ⟨live, ScopePost.same done.2.1 (names live) done.2.2⟩
-    · apply ((thenRuns.after calls frame grown).nested 1).bind
+    · apply (((thenRuns take).after calls frame grown).nested 1).bind
       intro _ state done
       have live : (liveYes || liveNo) = true := by simp [done.1]
       exact Executes.pure ⟨live, ScopePost.same done.2.1 (names live) done.2.2⟩
@@ -98,10 +100,10 @@ theorem RunsStmt.branch {prog res before after c yes no liveYes liveNo}
 /-- The interpreter's loop worker can run any number of iterations. The
 backedge reestablishes the head frame used for the next condition. -/
 theorem execScalarWhile {prog res head c body live} (condition : ScalarTyped prog head c .bool)
-    (bodyRuns : RunsScope prog res head head live body) (fuel : Nat) (env : Env)
+    (bodyRuns : canTake c true = true → RunsScope prog res head head live body) (fuel : Nat) (env : Env)
     (m : Machine) (calls : SafeCalls prog fuel) (frame : ScalarFrame prog m.store head env) :
     Executes (execWhile prog fuel false env c body) m (fun env' store =>
-      env' = env ∧ ScalarFrame prog store head env' ∧ Confined env env m.store store)
+      canTake c false = true ∧ env' = env ∧ ScalarFrame prog store head env' ∧ Confined env env m.store store)
       (ReturnPost prog res env m.store) := by
   induction fuel generalizing m with
   | zero => exact Executes.out m _
@@ -109,24 +111,25 @@ theorem execScalarWhile {prog res head c body live} (condition : ScalarTyped pro
     have calls := calls.mono (Nat.le_succ n)
     rw [execWhile]
     unfold loopTest
-    apply (scalarCondition frame calls condition).bind
-    rintro _ s ⟨⟨b, rfl⟩, grown⟩
+    apply (scalarCondition frame calls condition).condition.bind
+    rintro _ s ⟨⟨⟨b, rfl⟩, grown⟩, legal⟩
+    have take := legal b rfl
     cases b <;> simp only [asBool, pure_bind, Bool.false_eq_true, ite_false, ite_true]
-    · exact Executes.pure ⟨rfl, frame.overwrite grown, Confined.ofOverwrites grown⟩
-    · apply (bodyRuns.after calls frame grown).iterate.bind
+    · exact Executes.pure ⟨take, rfl, frame.overwrite grown, Confined.ofOverwrites grown⟩
+    · apply ((bodyRuns take).after calls frame grown).iterate.bind
       rintro _ state ⟨rfl, _, done⟩
       simp only [ite_true]
       apply (ih state calls done.2.1).mono
-      · rintro _ store ⟨rfl, last, confined⟩
-        exact ⟨rfl, last, done.2.2.trans confined⟩
+      · rintro _ store ⟨reachable, rfl, last, confined⟩
+        exact ⟨reachable, rfl, last, done.2.2.trans confined⟩
       · exact fun _ _ ret => ⟨ret.1, done.2.2.trans ret.2.1, ret.2.2⟩
 
 /-- A loop's initial entry and every later iteration satisfy its head
 invariant. Its outer scope after termination satisfies the exit state. -/
 theorem RunsStmt.loop {prog res before head after c body live} (entry : ScalarWeaker before head)
-    (condition : ScalarTyped prog head c .bool) (bodyRuns : RunsScope prog res head head live body)
+    (condition : ScalarTyped prog head c .bool) (bodyRuns : canTake c true = true → RunsScope prog res head head live body)
     (exit : ScalarWeaker head after) :
-    RunsStmt prog res before after true (.whileLoop c body) := by
+    RunsStmt prog res before after (canTake c false) (.whileLoop c body) := by
   have names : after.map VarState.name = before.map VarState.name := exit.names.trans entry.names
   intro fuel env m calls pre
   have frame := pre.weaken entry
@@ -137,17 +140,18 @@ theorem RunsStmt.loop {prog res before head after c body live} (entry : ScalarWe
     apply Executes.nested 1
     apply Executes.nested 1
     unfold loopTest
-    apply (scalarCondition frame calls condition).bind
-    rintro _ s ⟨⟨b, rfl⟩, grown⟩
+    apply (scalarCondition frame calls condition).condition.bind
+    rintro _ s ⟨⟨⟨b, rfl⟩, grown⟩, legal⟩
+    have take := legal b rfl
     cases b <;> simp only [asBool, pure_bind, Bool.false_eq_true, ite_false, ite_true]
-    · exact Executes.pure ⟨by trivial, ScopePost.same ((frame.overwrite grown).weaken exit) names
+    · exact Executes.pure ⟨take, ScopePost.same ((frame.overwrite grown).weaken exit) names
         (Confined.ofOverwrites grown)⟩
-    · apply (bodyRuns.after calls frame grown).iterate.bind
+    · apply ((bodyRuns take).after calls frame grown).iterate.bind
       rintro _ state ⟨rfl, _, done⟩
       simp only [ite_true]
       apply (execScalarWhile condition bodyRuns n env state calls done.2.1).mono
-      · rintro _ store ⟨rfl, last, confined⟩
-        exact ⟨by trivial, ScopePost.same (last.weaken exit) names (done.2.2.trans confined)⟩
+      · rintro _ store ⟨reachable, rfl, last, confined⟩
+        exact ⟨reachable, ScopePost.same (last.weaken exit) names (done.2.2.trans confined)⟩
       · exact fun _ _ ret => ⟨ret.1, done.2.2.trans ret.2.1, ret.2.2⟩
 
 end MojoGrimoire.Soundness

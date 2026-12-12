@@ -1,3 +1,4 @@
+import MojoGrimoire.Soundness.FlowLiteral
 import MojoGrimoire.Soundness.ListIndex
 import MojoGrimoire.Soundness.ScalarPrintValue
 import MojoGrimoire.Soundness.ScalarFrame
@@ -120,6 +121,38 @@ theorem arithmeticStep {prog : Program} {vars env} {op a b ta tb t}
   rw [run]
   exact RunsAs.pure ⟨hw.valueOf, grown⟩
 
+/-- A literal left operand that decides a logical expression is the
+only operand evaluated. Its type comes from the ordinary scalar check. -/
+theorem shortLogic {prog : Program} {vars env a b t x}
+    (literal : flowLiteral a = some x) (noCopy : copiedTest prog a = none)
+    (left : ScalarRuns prog vars env a t) (fuel : Nat) (m : Machine)
+    (calls : SafeCalls prog fuel) (frame : ScalarFrame prog m.store vars env building) :
+    Executes (evalLogic prog fuel env x.truth a b [] []) m
+      (fun w store => ValueOf t w ∧ Overwrites env m.store store) := by
+  cases fuel with
+  | zero => exact Executes.out _ _
+  | succ k =>
+    have operand := (left k m (calls.mono (Nat.le_succ k)) frame).operand
+    have read := Literal.operand literal (fun n => Literal.literalRead literal n) k
+      (prog := prog) (env := env) (m := m)
+    apply RunsAs.executes
+    refine logicOrder noCopy (operand.withValue read).runs ?_ ?_ ?_
+    · rintro _ _ ⟨⟨held, _⟩, rfl⟩
+      cases held with
+      | val typed =>
+        refine ⟨t, .val typed, ?_⟩
+        rcases typed with ⟨eq, _⟩ | ty
+        · cases x <;> cases eq
+        · cases x <;> cases ty <;> simp
+    · rintro _ _ ⟨⟨held, grown⟩, rfl⟩ _
+      cases held with
+      | val typed => exact ⟨typed, grown⟩
+    · rintro _ _ ⟨_, rfl⟩ other
+      have same : truthOf (Literal.value x) = some x.truth := by cases x <;> rfl
+      change truthOf (Literal.value x) = _ at other
+      rw [same] at other
+      cases hx : x.truth <;> rw [hx] at other <;> contradiction
+
 theorem logicTypes {op ta tb t} (logic : op = .and ∨ op = .or)
     (a : ta = .int ∨ ta = .bool) (b : tb = .int ∨ tb = .bool)
     (checked : binaryTy op ta tb = .ok t) : ta = t ∧ tb = t := by
@@ -195,6 +228,21 @@ theorem evalTyped {prog : Program} {vars env e t} (typed : ScalarTyped prog vars
     cases fuel with
     | zero => exact Executes.out _ _
     | succ n => exact unaryStep ih scalar checked n m (calls.mono (Nat.le_succ n)) frame
+  | @short op a b t left lc decides ih =>
+    have value := left.valueTy lc
+    refine scalarOnly (valueNot value) ?_
+    apply ofValue (e := .binary op a b) (fun _ => ⟨rfl, rfl⟩)
+    intro building fuel m calls frame
+    cases fuel with
+    | zero => exact Executes.out _ _
+    | succ n =>
+      cases h : flowLiteral a with
+      | none => simp [shortCircuit, h] at decides
+      | some x =>
+        have run := shortLogic (b := b) h (copiedTest_typed left) (ih.1 value) n m
+          (calls.mono (Nat.le_succ n)) frame
+        cases hx : x.truth <;> rw [hx] at run <;> simp [shortCircuit, h, hx] at decides <;>
+          subst op <;> exact run.nested 1
   | @binary op a b ta tb t left right lc rc checked ihl ihr =>
     have va := left.valueTy lc
     have vb := right.valueTy rc

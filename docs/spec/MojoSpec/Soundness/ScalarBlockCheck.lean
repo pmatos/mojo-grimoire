@@ -12,8 +12,8 @@ open MojoSpecSite
 
 The guarantees for a scalar statement extend to sequences and nested lexical scopes. Code after a `return` is unreachable, and so is code after a conditional whose arms both return.
 
-:::readable MojoGrimoire.Soundness.CheckedScalarBlock MojoGrimoire.Soundness.keptBranch MojoGrimoire.Soundness.branchOneDead MojoGrimoire.Soundness.branchOtherDead MojoGrimoire.Soundness.CheckedScalarStmt.events MojoGrimoire.Soundness.checkedBranchStmt
-A valid sequence determines its runtime frame and the assignments it may make to existing variables. Both alternatives of a conditional must be valid, and its condition uses list variables and references only where the fragment allows. Their common initialization facts suffice to execute either selected arm. An arm that cannot finish normally takes no part in the join, and the conditional can finish only if one of its arms can.
+:::readable MojoGrimoire.Soundness.CheckedScalarBlock
+A valid sequence determines its runtime frame and the assignments it may make to existing variables.
 :::
 
 :::readable MojoGrimoire.Soundness.checkedStmtRun MojoGrimoire.Soundness.checkedBlockRun MojoGrimoire.Soundness.checkedScopeRun
@@ -26,16 +26,6 @@ A statement or a block of the fragment holds no `break` or `continue`, so a loop
 
 ```pins
 MojoGrimoire.Soundness.CheckedScalarBlock 18122250444553163025
-
-MojoGrimoire.Soundness.keptBranch 3676621129857176944
-
-MojoGrimoire.Soundness.branchOneDead 1626896682587561707
-
-MojoGrimoire.Soundness.branchOtherDead 14410219363305732167
-
-MojoGrimoire.Soundness.CheckedScalarStmt.events 9743046725570601943
-
-MojoGrimoire.Soundness.checkedBranchStmt 1337405498954663331
 
 MojoGrimoire.Soundness.checkedStmtRun 10770865368369231164
 

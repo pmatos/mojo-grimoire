@@ -55,6 +55,9 @@ private def returnInLoop : String :=
   "def first() -> Int:\n    var x: Int = 0\n    while x < 5:\n        x = x + 1\n" ++
   "        return x\n    return 0\n\ndef main():\n    first()\n"
 
+private def returnInTrueLoop : String :=
+  "def f() -> Int:\n    while True:\n        return 1\n\ndef main():\n    f()\n"
+
 private def recursive : String :=
   "def down() -> Int:\n    down()\n    return 1\n\ndef main():\n    down()\n"
 
@@ -74,12 +77,15 @@ private def deadCode : String :=
 #guard covered returnLocal
 #guard covered earlyExit
 #guard covered returnInLoop
+-- A literal true loop that returns cannot fall through (#265).
+#guard covered returnInTrueLoop
 #guard covered recursive
 #guard covered deadCode
 
 #guard outcome intResult 1000 == some (.finished ["1"])
 #guard outcome boolBranches 1000 == some (.finished ["2"])
 #guard outcome earlyExit 1000 == some (.finished ["1", "2"])
+#guard outcome returnInTrueLoop 1000 == some (.finished [])
 #guard outcome deadCode 1000 == some (.finished [])
 #guard (outcome recursive 1000).any (· matches .failed .outOfFuel _)
 
@@ -87,7 +93,7 @@ private def deadCode : String :=
 -- every iteration of a loop would return.
 #guard rejection "def f() -> Int:\n    var x: Int = 1\n\ndef main():\n    f()\n" ==
   some (.missingReturn "f")
-#guard rejection "def f() -> Int:\n    while True:\n        return 1\n\ndef main():\n    f()\n" ==
+#guard rejection "def f() -> Int:\n    while False:\n        return 1\n\ndef main():\n    f()\n" ==
   some (.missingReturn "f")
 #guard rejection ("def f() -> Bool:\n    var x: Int = 1\n    if x > 0:\n        return True\n\n" ++
   "def main():\n    f()\n") == some (.missingReturn "f")

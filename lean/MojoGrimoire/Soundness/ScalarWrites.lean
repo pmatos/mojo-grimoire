@@ -1,9 +1,9 @@
 import MojoGrimoire.Soundness.ScalarJoin
 
 /-!
-Scalar assignments do not move values out of a variable. Checking both
-branches therefore tracks the set of old variables that may have been
-written, independently of the values taken by their conditions. This
+Scalar assignments do not move values out of a variable. The reachable branches
+track the set of old variables that may have been written. The same
+literal test takes the same edges on each visit. This
 fact closes the initialization invariant after the second loop check.
 A branch or loop body that always returns contributes no write to the
 code after it, and the checker drops its state at the join.
@@ -17,7 +17,8 @@ mutual
 `return` leaves the body instead. -/
 def falls : Stmt → Bool
   | .ret _ => false
-  | .ifElse _ a b => fallsBlock a || fallsBlock b
+  | .ifElse c a b => canTake c true && fallsBlock a || canTake c false && fallsBlock b
+  | .whileLoop c _ => canTake c false
   | _ => true
 
 /-- Whether control can reach the end of a block. -/
@@ -32,8 +33,10 @@ name on a path that reaches its end. An assignment to a reference among
 `R` writes through it, and leaves the reference itself as it was. -/
 def scalarWrites (R : List Name) (x : Name) : Stmt → Bool
   | .assign (.var y) _ => x == y && !R.contains y
-  | .ifElse _ a b => (fallsBlock a && scalarWritesBlock R x a) || (fallsBlock b && scalarWritesBlock R x b)
-  | .whileLoop _ body => fallsBlock body && scalarWritesBlock R x body
+  | .ifElse c a b =>
+    (canTake c true && fallsBlock a && scalarWritesBlock R x a) ||
+    (canTake c false && fallsBlock b && scalarWritesBlock R x b)
+  | .whileLoop c body => canTake c true && fallsBlock body && scalarWritesBlock R x body
   | _ => false
 
 /-- A scalar block may write a local when one of its statements may write it. -/

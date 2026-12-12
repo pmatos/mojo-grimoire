@@ -25,7 +25,7 @@ The operator’s calling convention determines how the right operand is used. Wh
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.sourceLogicTemps
-In an ordinary scalar source scope there are no reserved temporary bindings. A short-circuit expression written without explicit destructions requires only the normal validation of its right operand at that point.
+In an ordinary scalar source scope there are no reserved temporary bindings. A short-circuit expression written without explicit destructions needs no temporary cleanup. When a literal decides it, the flow rule already has the result from the left operand.
 :::
 
 :::readable MojoGrimoire.Soundness.scalarBinaryReads

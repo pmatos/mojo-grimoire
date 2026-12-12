@@ -16,6 +16,7 @@ import MojoSpec.Soundness.ScalarBind
 import MojoSpec.Soundness.ScalarCallValue
 import MojoSpec.Soundness.ScalarPrintValue
 import MojoSpec.Soundness.ScalarLen
+import MojoSpec.Soundness.FlowLiteral
 import MojoSpec.Soundness.ScalarEval
 import MojoSpec.Soundness.CheckerReads
 import MojoSpec.Soundness.ScalarMutCheck
@@ -62,6 +63,7 @@ import MojoSpec.Soundness.ScalarWhileCheck
 import MojoSpec.Soundness.CheckFunctions
 import MojoSpec.Soundness.ScalarEntry
 import MojoSpec.Soundness.RunMain
+import MojoSpec.Soundness.ScalarBranchCheck
 import MojoSpec.Soundness.ScalarBlockCheck
 
 open Verso.Genre Manual
@@ -108,6 +110,8 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 {includeReadable "." MojoGrimoire.Soundness.ScalarPrintValue "Evaluating print used as a value" MojoSpec.Soundness.ScalarPrintValue (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarLen "The standard library's `len`" MojoSpec.Soundness.ScalarLen (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.FlowLiteral "Execution of literal tests" MojoSpec.Soundness.FlowLiteral (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarEval "Preservation of scalar expression types" MojoSpec.Soundness.ScalarEval (level := 1)}
 
@@ -200,5 +204,7 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 {includeReadable "." MojoGrimoire.Soundness.ScalarEntry "Source programs of the fragment" MojoSpec.Soundness.ScalarEntry (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.RunMain "Calling a function and running main" MojoSpec.Soundness.RunMain (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScalarBranchCheck "Reachable scalar branches" MojoSpec.Soundness.ScalarBranchCheck (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarBlockCheck "Checking scalar blocks and nested scopes" MojoSpec.Soundness.ScalarBlockCheck (level := 1)}

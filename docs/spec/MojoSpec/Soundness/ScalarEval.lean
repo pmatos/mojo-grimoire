@@ -24,8 +24,8 @@ Unary negation and testing a place read their argument directly. A truth test of
 An arithmetic operation or comparison on well-typed scalar operands gives a value of its type, and overwrites the store for the variables. The proof follows the order of evaluation of such an operation: the right operand may call a function, which overwrites the store, and the left operand still holds a value of its type there.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarEval.logicTypes
-In a valid scalar conjunction or disjunction, both operands have the result type.
+:::readable MojoGrimoire.Soundness.ScalarEval.shortLogic MojoGrimoire.Soundness.ScalarEval.logicTypes
+In a valid scalar conjunction or disjunction, both operands have the result type. A literal left operand that decides the result supplies this value without reading the right operand.
 :::
 
 :::readable MojoGrimoire.Soundness.evalTyped MojoGrimoire.Soundness.evalScalarTyped
@@ -46,4 +46,6 @@ MojoGrimoire.Soundness.ScalarEval.logicTypes 14251687675433864193
 MojoGrimoire.Soundness.evalTyped 807915919603895353
 
 MojoGrimoire.Soundness.evalScalarTyped 8743237548363641016
+
+MojoGrimoire.Soundness.ScalarEval.shortLogic 3948288571152467214
 ```

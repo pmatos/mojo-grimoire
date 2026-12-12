@@ -245,8 +245,9 @@ two disagree, the model follows the compiler.
   `mut` arguments, or `ref` arguments passed mutably, of any type. An
   `Int`, a `Bool` or a `TrivialRegisterPassable` struct passed to a
   `read` parameter is copied, so it never clashes (#217).
-- After an `if`, a part counts as initialized only when both branches leave
-  it initialized. What a loop's body must leave initialized, and how
+- After an `if`, a part counts as initialized if every path to the join
+  leaves it initialized.
+  What a loop's body must leave initialized, and how
   `break` and `continue` join states, is on
   [semantics-loop-exits.md](semantics-loop-exits.md#the-state-at-a-loop).
 - Only a struct has fields; a struct, a list and an array have methods,

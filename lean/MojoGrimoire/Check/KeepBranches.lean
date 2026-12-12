@@ -86,20 +86,20 @@ theorem checkIf_keeps_visible (prog : Program) (sig : FunDecl) (test : Expr)
   intro s result out ran
   rw [checkStmt] at ran
   obtain ⟨_, afterTest, testRan, rest⟩ := bind_success ran
-  rw [bind_value (getState afterTest)] at rest
+  rw [bind_value (getState afterTest), bind_value (StateT.run_set _ _)] at rest
   obtain ⟨⟨⟩, afterYes, yesRan, rest⟩ := bind_success rest
-  rw [bind_value (getState afterYes), bind_value (restore afterTest afterYes)] at rest
+  rw [bind_value (getState afterYes), bind_value (restore (afterTest.taking test false) afterYes)] at rest
   obtain ⟨⟨⟩, afterNo, noRan, rest⟩ := bind_success rest
   rw [bind_value (getState afterNo), restore] at rest
   cases rest
   have yesSame := yesKeeps _ _ _ yesRan
   have noSame := noKeeps _ _ _ noRan
   change visible x afterNo = visible x afterTest at noSame
-  have sameNames := aligned afterTest
-    {afterTest with events := afterYes.events, breaks := afterYes.breaks, continues := afterYes.continues}
+  have sameNames := aligned (afterTest.taking test true)
+    {afterTest.taking test false with events := afterYes.events, breaks := afterYes.breaks, continues := afterYes.continues}
     afterYes afterNo rfl yesRan noRan
   have joined := joinStates_keeps_visible sameNames (yesSame.trans noSame.symm)
-  exact joined.trans (yesSame.trans (testKeeps _ _ _ testRan))
+  exact joined.trans (yesSame.trans (testKeeps _ _ afterTest testRan))
 
 /-- Joining a state's records with records aligned by name that agree on a
 variable keeps that variable's record. -/
@@ -140,20 +140,20 @@ theorem checkWhile_keeps_visible (prog : Program) (sig : FunDecl) (test : Expr)
   rw [checkStmt, ite_eq_right_of_eq_false _ _ (show (blockOwnExits body = true) = False by simp [free]),
     bind_value (getState s)] at ran
   obtain ⟨⟨⟩, afterTest, testRan, rest⟩ := bind_success ran
-  rw [bind_value (getState afterTest)] at rest
+  rw [bind_value (getState afterTest), bind_value (StateT.run_set _ _)] at rest
   obtain ⟨⟨⟩, afterBody, bodyRan, rest⟩ := bind_success rest
   rw [bind_value (getState afterBody)] at rest
   obtain ⟨⟨⟩, afterCheck, loopRan, rest⟩ := bind_success rest
   have same : afterCheck = afterBody := checkLoop_readonly _ _ _ _ _ loopRan
   subst same
-  have afterTestVisible := testKeeps _ _ _ testRan
+  have afterTestVisible := testKeeps _ _ afterTest testRan
   have afterBodyVisible := bodyKeeps _ _ _ bodyRan
   let head : State := { s with
     vars := s.vars.zipWith joinMay afterCheck.vars
     stale := union s.stale afterCheck.stale
     interior := union s.interior afterCheck.interior }
   have headVisible : visible x head = visible x s :=
-    visible_joinMay ((testNames _ _ testRan).trans (bodyNames _ _ bodyRan))
+    visible_joinMay ((testNames _ _ testRan).trans (bodyNames (afterTest.taking test true) _ bodyRan))
       (afterBodyVisible.trans afterTestVisible).symm
   dsimp only at rest
   split at rest

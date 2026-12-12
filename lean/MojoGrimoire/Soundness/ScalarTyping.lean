@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.Reach
 import MojoGrimoire.Soundness.Frame
 import MojoGrimoire.Soundness.ScalarProgram
 import MojoGrimoire.Soundness.StructFragment
@@ -186,6 +187,8 @@ inductive ScalarTypedAs (prog : Program) (strict : Prop) (vars : List VarState) 
       ScalarTypedAs prog strict vars (.call "print" args) .noneType
   | unary {op a ta t} (arg : ScalarTypedAs prog strict vars a ta) (notCons : NotConstruct prog a)
       (checked : unaryTy op ta = .ok t) : ScalarTypedAs prog strict vars (.unary op a) t
+  | short {op a b t} (left : ScalarTypedAs prog strict vars a t) (leftCons : NotConstruct prog a)
+      (decides : shortCircuit op a = true) : ScalarTypedAs prog strict vars (.binary op a b) t
   | binary {op a b ta tb t} (left : ScalarTypedAs prog strict vars a ta)
       (right : ScalarTypedAs prog strict vars b tb) (leftCons : NotConstruct prog a)
       (rightCons : NotConstruct prog b)
@@ -230,6 +233,7 @@ theorem ScalarTypedAs.strict {P : Prop} {prog vars e t} (h : P) (typed : ScalarT
     exact .lenList free builtin unbound found access list fun _ => init h
   | print free builtin unbound arity _ scalar ih => exact .print free builtin unbound arity ih scalar
   | unary _ notCons checked ih => exact .unary ih notCons checked
+  | short _ lc decides ih => exact .short ih lc decides
   | binary _ _ lc rc checked ih1 ih2 => exact .binary ih1 ih2 lc rc checked
   | field found root param notVar typed scalar => exact .field found root param notVar typed scalar
   | construct found cons noInit unbound arity _ ih => exact .construct found cons noInit unbound arity ih
@@ -289,6 +293,7 @@ theorem ScalarTypedAs.valueTy {prog strict vars e t} (h : ScalarTypedAs prog str
   | print _ _ _ _ => exact .inr (.inr rfl)
   | unary arg _ checked ih =>
     rcases unaryTy_result checked with h | h <;> simp [ValueTy, h]
+  | short _ lc _ ih => exact ih lc
   | binary left right lc rc checked ha hb =>
     obtain ⟨sa, sb⟩ := binaryTy_scalar (ha lc) (hb rc) checked
     rcases binaryTy_result sa sb checked with h | h <;> simp [ValueTy, h]

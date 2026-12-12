@@ -83,6 +83,11 @@ as [process.md](process.md#one-issue-several-prs) allows.
 
 ## The order of the flow phase
 
+Flow checks apply only on
+[reachable paths](semantics-loop-exits.md#reachable-flow-paths) within
+each declared body (#265). This includes missing returns and loop exits
+outside loops.
+
 The flow phase follows the order of the compiler's pass manager (#96
 part 5, `checkFlow`), probed on the pin:
 

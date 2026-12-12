@@ -60,10 +60,31 @@ theorem ValidInitializer.scoped (valid : ValidInitializer prog fd name ps fresh 
   rw [same (by simp [frame.vars, final.vars])]
   exact final
 
+/-- A reachable arm preserves the receiver. An impossible arm remains
+dead even when its ordinary names and types are valid. -/
+theorem ValidInitializer.arm (valid : ValidInitializer prog fd name ps fresh body)
+    (dead : StaysDead prog fd body) (frame : ReceiverFrame name ps s v)
+    (linked : PartsLinked prog 0 v) {b : Bool}
+    (scope : (checkScope prog fd body).run (s.taking c b) = .ok ((), last)) :
+    last.live = (canTake c b && fallsBlock body) ∧ ∃ w, (last.live = true → ReceiverFrame name ps last w) ∧
+      PartsLinked prog 0 w ∧ PendingWithin v.uninit w.uninit ∧
+      (canTake c b = true → InitializerRuns prog name ps fresh v w last.live (initBody [] body)) := by
+  cases take : canTake c b with
+  | false =>
+    have off := dead.scoped (by simp [State.taking, take]) scope
+    exact ⟨off, v, fun h => (by cases off.symm.trans h), linked, fun p h => ⟨p, h, List.prefix_refl _⟩,
+      fun h => by contradiction⟩
+  | true =>
+    have start : s.taking c b = s := by simp [State.taking, take]
+    rw [start] at scope
+    obtain ⟨reach, w, out, link, within, runs⟩ := valid.scoped frame linked scope
+    exact ⟨reach, w, out, link, within, fun _ => runs⟩
+
 /-- Only arms reaching the join must leave the receiver ready there. -/
 theorem ValidInitializer.branch (ok : checkProgram prog = .ok ())
     (condition : InitializerSource prog name ps fresh c .bool)
     (left : ValidInitializer prog fd name ps fresh yes) (right : ValidInitializer prog fd name ps fresh no)
+    (deadYes : StaysDead prog fd yes) (deadNo : StaysDead prog fd no)
     (later : ValidInitializer prog fd name ps false tail)
     (unreachable : StaysDead prog fd tail) :
     ValidInitializer prog fd name ps fresh (.ifElse c yes no :: tail) := by
@@ -71,26 +92,26 @@ theorem ValidInitializer.branch (ok : checkProgram prog = .ok ())
   obtain ⟨mid, step, rest⟩ := checkBlock_step block
   obtain ⟨t, a, b, test, y, n, rfl⟩ := checkStmt_if step
   obtain ⟨start, cond⟩ := condition.condition ok frame.reset test
-  obtain ⟨fallYes, l, yesFrame, yesLinked, yesPaths, yesRun⟩ := left.scoped start linked y
-  obtain ⟨fallNo, r, noFrame, noLinked, noPaths, noRun⟩ := right.scoped
-    (v := v) (by exact ⟨start.vars, start.named, start.typed, start.out, start.strict,
-      start.ending, start.unique, start.quiet⟩) linked n
+  obtain ⟨fallYes, l, yesFrame, yesLinked, yesPaths, yesRun⟩ := left.arm deadYes start linked y
+  obtain ⟨fallNo, r, noFrame, noLinked, noPaths, noRun⟩ := right.arm deadNo
+    (s := {t with events := a.events, breaks := a.breaks, continues := a.continues}) (v := v) (by exact ⟨start.vars, start.named, start.typed, start.out, start.strict,
+      start.ending, start.unique, start.quiet⟩) linked (c := c) (b := false) n
   have joined : ∃ z, ((a.live || b.live) = true → ReceiverFrame name ps (joinStates a b) z) ∧
       PartsLinked prog 0 z ∧ PendingWithin v.uninit z.uninit ∧
-      InitializerRuns prog name ps fresh v z (a.live || b.live) (initBody [] yes) ∧
-      InitializerRuns prog name ps fresh v z (a.live || b.live) (initBody [] no) := by
+      (canTake c true = true → InitializerRuns prog name ps fresh v z (a.live || b.live) (initBody [] yes)) ∧
+      (canTake c false = true → InitializerRuns prog name ps fresh v z (a.live || b.live) (initBody [] no)) := by
     cases ha : a.live with
     | false =>
       rw [joinStates_deadLeft ha, Bool.false_or]
       rw [ha] at yesRun
-      exact ⟨r, noFrame, noLinked, noPaths, yesRun.dead, noRun⟩
+      exact ⟨r, noFrame, noLinked, noPaths, fun h => (yesRun h).dead, noRun⟩
     | true =>
       rw [ha] at yesRun
       cases hb : b.live with
       | false =>
         rw [joinStates_deadRight ha hb, Bool.true_or]
         rw [hb] at noRun
-        exact ⟨l, fun _ => yesFrame ha, yesLinked, yesPaths, yesRun, noRun.dead⟩
+        exact ⟨l, fun _ => yesFrame ha, yesLinked, yesPaths, yesRun, fun h => (noRun h).dead⟩
       | true =>
         rw [joinStates_live ha hb, Bool.true_or]
         rw [hb] at noRun
@@ -99,9 +120,9 @@ theorem ValidInitializer.branch (ok : checkProgram prog = .ok ())
         have ty := rightFrame.typed.trans leftFrame.typed.symm
         refine ⟨_, ?_, yesLinked.join noLinked ty,
           fun p mem => (mem_joinUninit mem).elim (yesPaths p) (noPaths p),
-          yesRun.weaken (fun _ => PendingWithin.ready (fun _ mem => joinUninit_covers_left mem))
+          fun h => (yesRun h).weaken (fun _ => PendingWithin.ready (fun _ mem => joinUninit_covers_left mem))
             (mayEnd_join_left (w := r) yesLinked),
-          noRun.weaken (fun _ => PendingWithin.ready (fun _ mem => joinUninit_covers_right mem))
+          fun h => (noRun h).weaken (fun _ => PendingWithin.ready (fun _ mem => joinUninit_covers_right mem))
             (mayEnd_join_right noLinked ty)⟩
         intro _
         refine ⟨?_, leftFrame.named, leftFrame.typed, leftFrame.out, leftFrame.strict,
@@ -133,21 +154,26 @@ second pass has the right input and needs no lifetime fact on output. -/
 theorem ValidInitializer.loop (ok : checkProgram prog = .ok ())
     (condition : InitializerSource prog name ps false c .bool)
     (free : blockOwnExits body = false) (inner : ValidInitializer prog fd name ps false body)
-    (later : ValidInitializer prog fd name ps false tail) :
+    (deadBody : StaysDead prog fd body) (later : ValidInitializer prog fd name ps false tail)
+    (deadTail : StaysDead prog fd tail) :
     ValidInitializer prog fd name ps fresh (.whileLoop c body :: tail) := by
   intro s last v frame linked block
   obtain ⟨mid, step, rest⟩ := checkBlock_step block
   obtain ⟨t, a, test, first, endState⟩ := checkStmt_while free step
   obtain ⟨start, cond⟩ := condition.condition ok frame.reset test
-  obtain ⟨firstFalls, l, firstFrame, firstLinked, within, run⟩ := inner.scoped start linked first
-  have exit : ∃ w z, ReceiverFrame name ps mid w ∧ PartsLinked prog 0 w ∧
+  obtain ⟨firstFalls, l, firstFrame, firstLinked, within, run⟩ := inner.arm deadBody start linked first
+  have exit : ∃ w z, mid.live = canTake c false ∧ (mid.live = true → ReceiverFrame name ps mid w) ∧
+      PartsLinked prog 0 w ∧
       w.uninit = z.uninit ∧ z.uninit = v.uninit ∧
       (ReceiverMayEnd prog w → ReceiverMayEnd prog z) ∧
       (ReceiverMayEnd prog z → ReceiverMayEnd prog v) ∧
-      InitializerRuns prog name ps false z z a.live (initBody [] body) := by
+      (canTake c true = true → InitializerRuns prog name ps false z z a.live (initBody [] body)) := by
     rcases endState with ⟨rfl, stable⟩ | ⟨active, u, b, again, second, rfl⟩
-    · refine ⟨v, v, ⟨start.vars, start.named, start.typed, start.out, start.strict,
-        start.ending, start.unique, start.quiet⟩, linked, rfl, rfl, id, id, ?_⟩
+    · refine ⟨v, v, by simp [State.taking, start.strict.1],
+        fun h => ⟨start.vars, start.named, start.typed, start.out, ⟨h, start.strict.2⟩,
+          start.ending, start.unique, start.quiet⟩, linked, rfl, rfl, id, id, ?_⟩
+      intro take
+      specialize run take
       cases active : a.live with
       | false => rw [active] at run; exact run.dead
       | true =>
@@ -165,25 +191,40 @@ theorem ValidInitializer.loop (ok : checkProgram prog = .ok ())
       (by exact ⟨by simpa only [frame.vars, back.vars] using loop_last (ps.reverse.map paramState) v l,
         frame.named, frame.typed, frame.out, frame.strict, frame.ending, frame.unique, frame.quiet⟩) again
     obtain ⟨secondFalls, r, secondFrame, secondLinked, cover, rerun⟩ := inner.scoped head joined second
-    have secondFrame := secondFrame (secondFalls.trans (firstFalls.symm.trans active))
+    have reaches := Bool.and_eq_true_iff.mp (firstFalls.symm.trans active)
+    have secondFrame := secondFrame (secondFalls.trans reaches.2)
     have secondTy := secondFrame.typed.trans head.typed.symm
     refine ⟨joinMay (joinMay v l) r, joinMay v l,
-      ⟨?_, head.named, head.typed, head.out, head.strict, head.ending, head.unique, head.quiet⟩,
+      by simp [State.taking, head.strict.1],
+      fun h => ⟨?_, head.named, head.typed, head.out, ⟨h, head.strict.2⟩, head.ending, head.unique, head.quiet⟩,
       joined.joinMay secondLinked secondTy, rfl, rfl, mayEnd_loop_left (w := r) joined,
       mayEnd_loop_left (w := l) linked, ?_⟩
     · simpa only [head.vars, secondFrame.vars, secondFrame.strict.1, ite_true] using
         loop_last (ps.reverse.map paramState) (joinMay v l) r
+    intro take
+    specialize run take
     by_cases permit : ReceiverMayEnd prog (joinMay v l)
     · exact (run.start (z := joinMay v l) rfl (fun _ => permit)).weaken (fun _ => within.ready)
         (mayEnd_loop_right firstLinked ty within)
-    · rw [firstFalls, ← secondFalls]
+    · rw [firstFalls, take, Bool.true_and, ← secondFalls]
       exact rerun.weaken (fun _ => cover.ready) (fun h => (permit h).elim)
-  obtain ⟨w, z, endFrame, endLinked, wz, zv, endHead, headEntry, again⟩ := exit
-  obtain ⟨ends, u, final, finalLinked, paths, steps⟩ := later endFrame endLinked rest
-  rw [wz, zv] at paths
+  obtain ⟨w, z, endLive, endFrame, endLinked, wz, zv, endHead, headEntry, again⟩ := exit
+  have tailRun : last.live = (canTake c false && fallsBlock tail) ∧ ∃ u,
+      (last.live = true → ReceiverFrame name ps last u) ∧ PartsLinked prog 0 u ∧ PendingWithin v.uninit u.uninit ∧
+      (canTake c false = true → InitializerRuns prog name ps false w u last.live (initBody [] tail)) := by
+    cases out : canTake c false with
+    | false =>
+      have off := deadTail (endLive.trans out) rest
+      exact ⟨off, v, fun h => (by cases off.symm.trans h), linked, fun p h => ⟨p, h, List.prefix_refl _⟩,
+        fun h => by contradiction⟩
+    | true =>
+      obtain ⟨ends, u, final, finalLinked, paths, steps⟩ :=
+        later (endFrame (endLive.trans out)) endLinked rest
+      rw [wz, zv] at paths
+      exact ⟨ends, u, final, finalLinked, paths, fun _ => steps⟩
+  obtain ⟨ends, u, final, finalLinked, paths, steps⟩ := tailRun
   simp only [initBody]
-  refine ⟨by simpa [fallsBlock, falls] using ends, u, final, finalLinked, paths,
-    InitializerRuns.cons (active := true) (fun _ => steps) ?_⟩
+  refine ⟨ends, u, final, finalLinked, paths, InitializerRuns.cons steps ?_⟩
   intro n refs m env loc val calls input prior
   cases n with
   | zero => exact Executes.out _ _
@@ -196,7 +237,7 @@ theorem ValidInitializer.loop (ok : checkProgram prog = .ok ())
       exact {input with empty := by simp}
     rw [← zv] at cond
     apply (execInitializerWhile cond again (n + 1) refs calls pre (fun h => prior (headEntry h))).weaken
-    rintro _ _ ⟨post, safe⟩
-    exact ⟨rfl, wz.symm ▸ post, fun x slot h => safe x slot (endHead h)⟩
+    rintro _ _ ⟨take, post, safe⟩
+    exact ⟨take, wz.symm ▸ post, fun x slot h => safe x slot (endHead h)⟩
 
 end MojoGrimoire.Soundness

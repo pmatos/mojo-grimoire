@@ -187,8 +187,10 @@ theorem InitializerWrites.valid (writes : InitializerWrites prog name ps fresh b
     have complete : w.uninit = [] := assigned_complete linked permit
     rw [complete] at filled
     exact .inr (filled.whole ok)
-  | branch test _ _ rest l r tail => exact .branch ok test l r tail rest.staysDead
-  | loop test inner _ bodyRun tail => exact .loop ok test inner.quiet.2 bodyRun tail
+  | branch test yes no rest l r tail =>
+    exact .branch ok test l r yes.staysDead no.staysDead tail rest.staysDead
+  | loop test inner rest bodyRun tail =>
+    exact .loop ok test inner.quiet.2 bodyRun inner.staysDead tail rest.staysDead
 
 /-- At the final exit, validation requires the receiver to be complete. -/
 theorem InitializerWrites.run (writes : InitializerWrites prog name ps fresh body)
