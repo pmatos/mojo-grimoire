@@ -72,17 +72,22 @@ theorem evalListMethod {prog : Program} {env : Env} {m : Machine} {x name : Name
       apply (dropEmptyRead prog n env s2).bindExec
       exact Executes.pure ⟨⟨.none, rfl, .inl ⟨rfl, rfl⟩⟩, same ▸ stored⟩
 
+/-- A checked list receiver is a writable list variable, initialized when the
+checker enforces initialization. -/
+def ListReceiver (strict : Prop) (vars : List VarState) (x : Name) (u : Ty) : Prop :=
+  ∃ v, vars.find? (·.name == x) = some v ∧ ScalarAccess v.access ∧ v.ty = .list u ∧
+    (u = .int ∨ u = .bool) ∧ v.access ≠ .readOnly ∧ (strict → initialized v.uninit [] = true)
+
 /-- A list method of an initialized local keeps the frame when its
 replacement has the same element type. Its argument can write scalars,
 and the method changes only the list's own root. -/
 theorem evalListMethodFrame {prog : Program} {env : Env} {m : Machine} {vars : List VarState}
-    {x name : Name} {v : VarState} {u t : Ty} {args : List Expr} {Arg : List Value → Prop}
-    (frame : ScalarFrame prog m.store vars env) (found : vars.find? (·.name == x) = some v)
-    (access : ScalarAccess v.access)
-    (list : v.ty = .list u) (elem : u = .int ∨ u = .bool) (init : initialized v.uninit [] = true)
+    {x name : Name} {strict : Prop} {u t : Ty} {args : List Expr} {Arg : List Value → Prop}
+    (frame : ScalarFrame prog m.store vars env)
+    (receiver : ListReceiver strict vars x u) (live : strict)
     (notOperator : BinOp.ofMethod name = none) (plain : name = "append" ∨ name = "pop")
     (fuel : Nat) (discard : Bool)
-    (arg : ∀ n < fuel, Executes (args.mapM (evalExpr prog n env)) m
+    (arg : (u = .int ∨ u = .bool) → ∀ n < fuel, Executes (args.mapM (evalExpr prog n env)) m
       (fun vs store => Arg vs ∧ Overwrites env m.store store))
     (method : ∀ loc es vs s, s.store[loc]? = some (.list es) → (∀ w ∈ es, ScalarValue u w) → Arg vs →
       Executes (listMethodOn ⟨loc, []⟩ name vs) s (fun r store => Returns t r ∧
@@ -90,21 +95,22 @@ theorem evalListMethodFrame {prog : Program} {env : Env} {m : Machine} {vars : L
     Executes (evalCall prog fuel env (.method (.var x) name args) [] [] [] discard) m
       (fun r store => Returns (if discard then .noneType else t) r ∧
         ScalarFrame prog store vars env ∧ Confined env env m.store store) := by
+  obtain ⟨v, found, access, list, elem, writable, init⟩ := receiver
   have nameEq : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
   obtain ⟨loc, w, lookup, slot, cell⟩ :=
     frame.lookupLocal (List.mem_of_find?_eq_some found) access (fun S eq => by rw [list] at eq; cases eq)
-  have complete := cell.full init
+  have complete := cell.full (init live)
   rw [list] at complete
   cases complete with
   | scalar typed => cases typed
   | @list _ es _ typed =>
     have named : ∃ b ∈ env, b.2.ref.loc = loc := ⟨(v.name, varBinding loc v), lookup_mem lookup, rfl⟩
     have nameLookup : env.lookup x = some (varBinding loc v) := nameEq ▸ lookup
-    refine evalListMethod nameLookup rfl slot notOperator plain fuel discard arg ?_
+    refine evalListMethod nameLookup rfl slot notOperator plain fuel discard (arg elem) ?_
     intro vs s given grown
     apply (method loc es vs s (grown.list slot) typed given).weaken
     rintro r _ ⟨returned, ws, updated, scalars⟩
-    have kept := (frame.overwrite grown).writeSame (nameEq.symm ▸ found) lookup
+    have kept := (frame.overwrite grown).writeSame (nameEq.symm ▸ found) lookup writable
       (cell.replaceList list elem scalars)
     exact ⟨returned, updated.symm ▸ kept,
       (Confined.ofOverwrites grown).trans (updated.symm ▸ Confined.set (.list ws) named fun _ _ eq => by rw [grown.list slot] at eq; cases eq)⟩
@@ -124,16 +130,14 @@ theorem listMethodArg {prog : Program} {vars : List VarState} {env : Env} {m : M
 
 /-- `append` adds the typed scalar to its list and preserves the frame. -/
 theorem evalAppendFrame {prog : Program} {env : Env} {m : Machine} {vars : List VarState}
-    {x : Name} {v : VarState} {u : Ty} {e : Expr} {fuel : Nat}
+    {x : Name} {strict : Prop} {u : Ty} {e : Expr} {fuel : Nat}
     (frame : ScalarFrame prog m.store vars env) (calls : SafeCalls prog fuel)
-    (found : vars.find? (·.name == x) = some v) (access : ScalarAccess v.access) (list : v.ty = .list u)
-    (elem : u = .int ∨ u = .bool)
-    (init : initialized v.uninit [] = true) (typed : ScalarTyped prog vars e u) (discard : Bool) :
+    (receiver : ListReceiver strict vars x u) (live : strict) (typed : ScalarTyped prog vars e u) (discard : Bool) :
     Executes (evalCall prog fuel env (.method (.var x) "append" [e]) [] [] [] discard) m
       (fun r store => Returns .noneType r ∧ ScalarFrame prog store vars env ∧ Confined env env m.store store) := by
-  have run := evalListMethodFrame (name := "append") (t := .noneType) frame found access list elem init rfl
+  have run := evalListMethodFrame (name := "append") (t := .noneType) frame receiver live rfl
     (.inl rfl) fuel discard
-    (fun n lt => listMethodArg frame (calls.mono (Nat.le_of_lt lt)) typed elem)
+    (fun elem n lt => listMethodArg frame (calls.mono (Nat.le_of_lt lt)) typed elem)
   refine (run ?_).weaken (by simp only [ite_self]; exact fun _ _ facts => facts)
   intro loc es vs s slot contents given
   obtain ⟨w, rfl, valued⟩ := given
@@ -147,17 +151,15 @@ theorem evalAppendFrame {prog : Program} {env : Env} {m : Machine} {vars : List 
 
 /-- `pop()` removes and returns the last scalar; the list keeps its type. -/
 theorem evalPopLastFrame {prog : Program} {env : Env} {m : Machine} {vars : List VarState}
-    {x : Name} {v : VarState} {u : Ty} {fuel : Nat}
+    {x : Name} {strict : Prop} {u : Ty} {fuel : Nat}
     (frame : ScalarFrame prog m.store vars env)
-    (found : vars.find? (·.name == x) = some v) (access : ScalarAccess v.access) (list : v.ty = .list u)
-    (elem : u = .int ∨ u = .bool)
-    (init : initialized v.uninit [] = true) (discard : Bool) :
+    (receiver : ListReceiver strict vars x u) (live : strict) (discard : Bool) :
     Executes (evalCall prog fuel env (.method (.var x) "pop" []) [] [] [] discard) m
       (fun r store => Returns (if discard then .noneType else u) r ∧
         ScalarFrame prog store vars env ∧ Confined env env m.store store) := by
-  refine evalListMethodFrame (Arg := (· = [])) frame found access list elem init rfl (.inr rfl) fuel
+  refine evalListMethodFrame (Arg := (· = [])) frame receiver live rfl (.inr rfl) fuel
     discard
-    (fun _ _ => Executes.pure ⟨rfl, Overwrites.refl _ _⟩) ?_
+    (fun _ _ _ => Executes.pure ⟨rfl, Overwrites.refl _ _⟩) ?_
   intro loc es vs s slot contents given
   subst vs
   exact (popLastRoot slot contents).weaken fun _ _ ⟨returned, updated⟩ =>
@@ -167,16 +169,14 @@ theorem evalPopLastFrame {prog : Program} {env : Env} {m : Machine} {vars : List
 index expression may overwrite scalar locals, while the list keeps its
 element type after removing the element. -/
 theorem evalPopIndexFrame {prog : Program} {env : Env} {m : Machine} {vars : List VarState}
-    {x : Name} {v : VarState} {u : Ty} {i : Expr} {fuel : Nat}
+    {x : Name} {strict : Prop} {u : Ty} {i : Expr} {fuel : Nat}
     (frame : ScalarFrame prog m.store vars env) (calls : SafeCalls prog fuel)
-    (found : vars.find? (·.name == x) = some v) (access : ScalarAccess v.access) (list : v.ty = .list u)
-    (elem : u = .int ∨ u = .bool)
-    (init : initialized v.uninit [] = true) (typed : ScalarTyped prog vars i .int) (discard : Bool) :
+    (receiver : ListReceiver strict vars x u) (live : strict) (typed : ScalarTyped prog vars i .int) (discard : Bool) :
     Executes (evalCall prog fuel env (.method (.var x) "pop" [i]) [] [] [] discard) m
       (fun r store => Returns (if discard then .noneType else u) r ∧
         ScalarFrame prog store vars env ∧ Confined env env m.store store) := by
-  refine evalListMethodFrame frame found access list elem init rfl (.inr rfl) fuel discard
-    (fun n lt => listMethodArg frame (calls.mono (Nat.le_of_lt lt)) typed (.inl rfl)) ?_
+  refine evalListMethodFrame frame receiver live rfl (.inr rfl) fuel discard
+    (fun _ n lt => listMethodArg frame (calls.mono (Nat.le_of_lt lt)) typed (.inl rfl)) ?_
   intro loc es vs s slot contents given
   obtain ⟨w, rfl, valued⟩ := given
   exact (popIndexRoot slot contents w valued).weaken fun _ _ ⟨returned, j, _, updated⟩ =>

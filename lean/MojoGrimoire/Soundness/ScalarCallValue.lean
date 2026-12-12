@@ -153,6 +153,7 @@ theorem callFun_mut {prog : Program} {fd : FunDecl} {env passed : Env} {as : Lis
     (above : ∀ l ∈ tempLocs as, base.size ≤ l)
     (allocated : ∀ b ∈ env, b.2.ref.loc < base.size)
     (noOut : ∀ prm ∈ fd.params, prm.conv ≠ .out)
+    (noList : ∀ prm ∈ fd.params, ∀ u, prm.ty ≠ .list u)
     (finish : ∀ r (t : Machine), Returns fd.result r → Overwrites passed base t.store →
       (∀ l ∈ tempLocs as, ∃ w ty, t.store[l]? = some w ∧ WholeValue prog ty w) →
       Executes (fin r as) t (fun _ store => Overwrites passed base store)) :
@@ -174,7 +175,7 @@ theorem callFun_mut {prog : Program} {fd : FunDecl} {env passed : Env} {as : Lis
     exact (calls.ordinary fd mem n (by omega) t env' cells).weaken fun _ _ ⟨r, confined, borrowed⟩ =>
       ⟨r, confined.overwrites_bound borrowed (grown.trans (bound.mono (by simp))) (fun b mem => by
         obtain ⟨q, hq⟩ := exists_zip_of_mem cells.length mem
-        rcases past q b hq with high | ⟨inArgs, rest⟩ | ⟨inTemps, -⟩ | ⟨-, ⟨s0, fs, held⟩, d, hd, same⟩
+        rcases past q b hq with high | ⟨inArgs, rest⟩ | ⟨inTemps, -⟩ | ⟨-, ⟨s0, fs, held⟩ | ⟨_, _, ty, -⟩, d, hd, same⟩
         · exact .inl (Nat.le_trans grown.size high)
         · obtain ⟨owned, root, w, slot, typed⟩ := rest
           obtain ⟨w0, slot0, typed0⟩ := grown.back (below _ inArgs) slot typed
@@ -184,11 +185,14 @@ theorem callFun_mut {prog : Program} {fd : FunDecl} {env passed : Env} {as : Lis
           rcases grown.cells _ lt with kept | ⟨-, _, _, _, -, now, -, hv⟩
           · exact .inr (.inr ⟨s0, fs, kept.symm.trans held⟩)
           · rw [held] at now
-            exact (hv.ne_struct (Option.some.inj now).symm).elim) cells.plain, fun l hl => by
+            exact (hv.ne_struct (Option.some.inj now).symm).elim
+        · exact absurd ty (noList q (List.of_mem_zip hq).1 _)) cells.plain, fun l hl => by
         obtain ⟨b, hb, at_, owned⟩ := temps l hl
         obtain ⟨w, slot, whole⟩ := borrowed b hb (cells.plain b hb) owned
         rw [at_, partAt_root] at slot
-        exact ⟨w, b.2.ty, slot, whole⟩⟩
+        obtain ⟨q, hq⟩ := exists_zip_of_mem cells.length hb
+        obtain ⟨-, _, _, eq, -⟩ := cells.cells q b hq
+        exact ⟨w, b.2.ty, slot, whole.whole (by rw [eq]; exact noList q (List.of_mem_zip hq).1)⟩⟩
   · rintro n r t - ⟨typed, e3, temps⟩
     exact (finish r t typed e3 temps).weaken fun _ store h => ⟨typed, h⟩
 
@@ -259,7 +263,7 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
       refine (callFun_mut m.store s j callee.mem calls lenAs (pendingValues_args (fun prm mem => (callee.params prm mem).imp_right structParam_ty) pending)
         distinct tempNodup (fun l mem => (named l mem).imp fun c h =>
           ⟨mutBindings_sub env args fd.params c h.1, h.2⟩) e0 below (fun l mem => (tempHigh l mem).1)
-        frame.allocated callee.noOut
+        frame.allocated callee.noOut (fun p hp => notListParam (callee.params p hp))
         fun r t typed e3 temps => ?_).runs.weaken ?_
       · have each : ∀ p ∈ ps, NoPendingTemp p := fun p mem o n => by
           obtain ⟨prm, hp⟩ := exists_zip_of_mem len mem

@@ -21,7 +21,7 @@ Destroying `None`, or any value that a function of the fragment gives back, chan
 :::
 
 :::readable MojoGrimoire.Soundness.Overwrites.back MojoGrimoire.Soundness.callFun_mut MojoGrimoire.Soundness.Overwrites.past
-After a scalar overwrite, each original cell that holds a scalar held one of the same type before it. Changes past the end of the original store preserve this property. Suppose ordinary functions and eligible initializers in a valid program are safe to call with less fuel, the caller's variables are already allocated before argument evaluation, and each parameter receives an argument of its type. Mutable places are distinct and name variables in that original store. Temporaries are distinct and lie beyond it. Read-only borrows of a struct cell may overlap. The function can change only the mutable places in the original store, preserving the scalar type of each. It leaves a whole value in each temporary. The store can only grow, and the result has the declared type when the work on return respects the same restrictions on the original cells.
+After a scalar overwrite, each original cell that holds a scalar held one of the same type before it. Changes past the end of the original store preserve this property. For the call rule here, the signature has no list or `out` parameter. Suppose ordinary functions and eligible initializers in a valid program are safe to call with less fuel, the caller's variables are already allocated before argument evaluation, and each parameter receives an argument of its type. Mutable places are distinct and name variables in that original store. Temporaries are distinct and lie beyond it. Read-only borrows of a struct cell may overlap. The function can change only the mutable places in the original store, preserving the scalar type of each. It leaves a whole value in each temporary. The store can only grow, and the result has the declared type when the work on return respects the same restrictions on the original cells.
 :::
 
 :::readable MojoGrimoire.Soundness.evalCall_returns
@@ -49,7 +49,7 @@ MojoGrimoire.Soundness.mutBindings_sub 8746698021133802781
 
 MojoGrimoire.Soundness.Overwrites.back 10214088841469720981
 
-MojoGrimoire.Soundness.callFun_mut 9668264843610525030
+MojoGrimoire.Soundness.callFun_mut 14946240441960134819
 
 MojoGrimoire.Soundness.Overwrites.past 15482839466427167977
 

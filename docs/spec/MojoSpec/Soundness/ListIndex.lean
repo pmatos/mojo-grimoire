@@ -12,10 +12,6 @@ open MojoSpecSite
 
 An element `xs[i]` is located in order: the variable, then the index, then the list in the variable's cell, whose length bounds the index. An index out of bounds ends the program with an error, which soundness permits.
 
-:::readable MojoGrimoire.Soundness.Overwrites.list
-A cell that holds a list still holds it once scalars of the store are overwritten.
-:::
-
 :::readable MojoGrimoire.Soundness.positionRuns
 The position that an index names in a list is below the list's length. Finding it changes nothing, and may stop at an index out of bounds.
 :::
@@ -29,8 +25,6 @@ An element of a list variable that is no reference is a scalar value in its list
 :::
 
 ```pins
-MojoGrimoire.Soundness.Overwrites.list 6317344712176965161
-
 MojoGrimoire.Soundness.positionRuns 10255763604027190259
 
 MojoGrimoire.Soundness.elemRef 17375166760956352821

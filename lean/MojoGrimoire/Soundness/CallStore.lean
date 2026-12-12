@@ -154,6 +154,16 @@ theorem keepsStruct {env : Env} {old new : Array Value} (h : Overwrites env old 
     cases o
     cases hw
 
+/-- A cell that holds a list holds it in every store that overwrites the
+first: only scalars are overwritten. -/
+theorem list {env : Env} {old new : Array Value} (h : Overwrites env old new) {i : Nat}
+    {es : List Value} (slot : old[i]? = some (.list es)) : new[i]? = some (.list es) := by
+  rcases h.cells i (getElem?_eq_some_iff.mp slot).choose with same | ⟨-, t, w, w', old, -, hw, -⟩
+  · exact same.trans slot
+  · rw [slot] at old
+    cases old
+    cases hw
+
 end Overwrites
 
 /-- Running code from the variables `env` to the variables `result` changed

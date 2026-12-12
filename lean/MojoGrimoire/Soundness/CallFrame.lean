@@ -1,7 +1,7 @@
 import MojoGrimoire.Check.Instantiate
 import MojoGrimoire.Soundness.InitializerGrammar
 import MojoGrimoire.Soundness.ReceiverShape
-import MojoGrimoire.Soundness.CallStore
+import MojoGrimoire.Soundness.ListValue
 
 /-!
 What running code does to the cells it does not own. A function body
@@ -32,14 +32,36 @@ theorem Returns.narrow {t : Ty} {r : Result} (h : Returns t r) : Returns t r.nar
   obtain ⟨v, rfl, hv⟩ := h
   exact ⟨v.narrow, rfl, hv.narrow⟩
 
+/-- A complete parameter value. A list is typed by its declared element
+type, even if it is empty. The types of struct fields stay unchanged. -/
+def ParamValue (prog : Program) (t : Ty) (w : Value) : Prop :=
+  WholeValue prog t w ∨ (∃ u, t = .list u) ∧ LocalValue t w
+
+/-- A complete local can be borrowed as a parameter. -/
+theorem LocalValue.param {t : Ty} {w : Value} (h : LocalValue t w) (prog : Program) :
+    ParamValue prog t w := by
+  cases h with
+  | scalar typed => exact .inl (.scalar typed)
+  | list elem typed => exact .inr ⟨⟨_, rfl⟩, .list elem typed⟩
+
+/-- Outside list types, the original whole-value relation suffices. -/
+theorem ParamValue.whole {prog : Program} {t : Ty} {w : Value} (h : ParamValue prog t w)
+    (other : ∀ u, t ≠ .list u) : WholeValue prog t w :=
+  h.resolve_right fun ⟨⟨u, eq⟩, _⟩ => other u eq
+
+/-- A complete parameter at a scalar type holds a scalar. -/
+theorem ParamValue.toScalar {prog : Program} {t : Ty} {w : Value} (h : ParamValue prog t w)
+    (scalar : t = .int ∨ t = .bool) : ScalarValue t w :=
+  h.elim (fun v => v.toScalar scalar) fun v => v.2.toScalar scalar
+
 /-- Every variable of `env` that the code does not own, a `read` or a
-`mut` parameter, holds a whole value of its type in `store`, at the part
-of the cell it is bound to: a scalar, or a struct of the program `prog`.
+`mut` parameter, holds a complete value of its type in `store`, at the part
+of the cell it is bound to: a scalar, a list of scalars, or a struct of the program `prog`.
 A reference bound with `ref` is left out: its referent may hold no value
 yet. -/
 def Borrowed (prog : Program) (env : Env) (store : Array Value) : Prop :=
   ∀ b ∈ env, b.2.alias = false → b.2.owned = false →
-    ∃ w, partAt store b.2.ref = some w ∧ WholeValue prog b.2.ty w
+    ∃ w, partAt store b.2.ref = some w ∧ ParamValue prog b.2.ty w
 
 /-- What holds of an environment holds of each of its later parts. -/
 theorem Borrowed.suffix {prog : Program} {new env : Env} {store : Array Value}
@@ -97,15 +119,15 @@ theorem ParamsApart.consRead {params : List Param} {env : Env} (apart : ParamsAp
 
 /-- The variables `env` that a call binds to the parameters `params`, in
 order: each parameter, under its name, at a part of a cell that holds a
-whole value of the parameter's type, owned when the parameter is `var`.
+complete value of the parameter's type, owned when the parameter is `var`.
 The part is the root of the cell, unless the parameter has a struct type
 and the cell holds a struct. A `mut` parameter's cell is the caller's,
-and so may be a `read` struct parameter's. The cells of two parameters of
+and so may be a `read` struct or list parameter's. The cells of two parameters of
 different names overlap only when both are `read` parameters. -/
 structure ParamCells (prog : Program) (params : List Param) (store : Array Value) (env : Env) : Prop where
   length : env.length = params.length
   cells : ∀ prm b, (prm, b) ∈ params.zip env → b.1 = prm.name ∧ ∃ r w,
-    b.2 = ⟨r, prm.conv == .owned, prm.ty, false⟩ ∧ partAt store r = some w ∧ WholeValue prog prm.ty w ∧
+    b.2 = ⟨r, prm.conv == .owned, prm.ty, false⟩ ∧ partAt store r = some w ∧ ParamValue prog prm.ty w ∧
       (r.path = [] ∨ (∃ S, prm.ty = .struct S) ∧ StructRoot store r)
   apart : ParamsApart params env
 
@@ -137,13 +159,13 @@ theorem ParamCells.grow {prog : Program} {params : List Param} {old new : Array 
   · exact .inl root
   · exact .inr ⟨ty, s, fs, same.trans slot⟩
 
-/-- A new parameter at a part of a cell that holds a whole value of its
+/-- A new parameter at a part of a cell that holds a complete value of its
 type, and that overlaps another only when both are `read`, binds the
 parameters. -/
 theorem ParamCells.cons {prog : Program} {prm : Param} {prms : List Param} {store : Array Value}
     {b : Name × Binding} {rest : Env} (cells : ParamCells prog prms store rest) (name : b.1 = prm.name)
     (r : Ref) (w : Value) (binding : b.2 = ⟨r, prm.conv == .owned, prm.ty, false⟩)
-    (part : partAt store r = some w) (whole : WholeValue prog prm.ty w)
+    (part : partAt store r = some w) (whole : ParamValue prog prm.ty w)
     (root : r.path = [] ∨ (∃ S, prm.ty = .struct S) ∧ StructRoot store r)
     (away : ∀ q c, (q, c) ∈ prms.zip rest → Overlaps b.2.ref c.2.ref → prm.conv = .read ∧ q.conv = .read) :
     ParamCells prog (prm :: prms) store (b :: rest) := by
@@ -154,10 +176,10 @@ theorem ParamCells.cons {prog : Program} {prm : Param} {prms : List Param} {stor
   · exact cells.cells q c mem
 
 /-- Safety of a single initializer body at each smaller fuel. The ordinary
-parameters are bound to whole values apart from the blank receiver. On
+parameters are bound to complete values apart from the blank receiver. On
 return there are no pending paths. Apart from completing that receiver,
 the body may allocate cells, change its scalar parameters and clear owned
-ones. Each borrowed parameter still holds a whole value. -/
+ones. Each borrowed parameter still holds a complete value. -/
 def SafeInitializerBody (prog : Program) (sd : StructDecl) (fd : FunDecl) (fuel : Nat) : Prop :=
   ∀ n < fuel, ∀ (m : Machine) (rest : Env) (loc : Nat) (blank : Value),
     ParamCells prog fd.params.tail m.store rest →

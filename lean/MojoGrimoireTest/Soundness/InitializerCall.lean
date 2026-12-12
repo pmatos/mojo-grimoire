@@ -317,6 +317,7 @@ example (ok : checkProgram copies = .ok ()) (fuel : Nat) :
   intro state env loc val input n _
   obtain ⟨b, hb⟩ := exists_zip_of_mem_left input.cells.length.symm (List.mem_singleton_self _)
   obtain ⟨named, r, w, bound, part, whole, _⟩ := input.cells.cells _ _ hb
+  have whole := whole.whole (by simp)
   have unique : ((receiverEnv copyBox.name loc env).map Prod.fst).Nodup := by
     simp [receiverEnv, input.cells.names]
   have lookup := lookup_of_mem unique (List.mem_cons_of_mem _ (List.of_mem_zip hb).2)

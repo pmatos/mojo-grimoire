@@ -214,9 +214,10 @@ and changes no pinned statement.
   pass a reference `mut`: no two variables it passes `mut` reach the same
   variable (`varRoot`). A write needs a variable that may change: an assignment's
   target is owned or `mut`, or a reference that may be changed through,
-  whose root then may change too (`PositionalRooted.rootMutable`), a list that is changed is owned
-  (`ScalarCell.list_owned`), and a call passes `mut` only variables that
-  may change (`MutChangeable`, `requireMutableVar`).
+  whose root then may change too (`PositionalRooted.rootMutable`). A
+  list update needs a writable receiver (`ScalarFrame.writeSame`). The
+  mutability check gives this permission for list updates and for
+  arguments passed `mut` (`ScalarCheck.requireMutableReads`, `MutChangeable`).
 - **Cleanup** (`CleanupBindings`, `Owners`, `Borrowed`): references are
   left out, since the function does not own them.
 

@@ -16,14 +16,33 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 variable {prog : Program}
 
+/-- Destroying the scalars of a list, one by one, changes nothing. -/
+theorem destroyScalars {u : Ty} (prog : Program) (fuel : Nat) (m : Machine) :
+    ∀ es : List Value, (∀ w ∈ es, ScalarValue u w) → ReadOnly (es.forM (destroy prog fuel)) m ()
+  | [], _ => ReadOnly.pure _ _
+  | w :: es, typed => by
+    rw [List.forM]
+    exact (destroyScalar (typed w (.head _)) prog fuel m).bind
+      (destroyScalars prog fuel m es fun x mem => typed x (.tail _ mem))
+
+/-- Destroying a local's value changes nothing, and may exhaust the fuel
+or the depth. -/
+theorem destroyLocal {t v} (h : LocalValue t v) (prog : Program) (fuel : Nat) (m : Machine) :
+    ReadOnly (destroy prog fuel v) m () := by
+  cases h with
+  | scalar typed => exact destroyScalar typed prog fuel m
+  | list _ typed =>
+    cases fuel with
+    | zero => exact ReadOnly.out _ _
+    | succ n => exact (destroyScalars prog n m _ typed).nested 3
+
 /-- The state of a scalar local after its declaration. -/
 def scalarLocal (x : Name) (t : Ty) (hasValue : Bool) : VarState :=
   ⟨x, t, .owned, if hasValue then [] else [[]], [], if hasValue then [[]] else [], [], []⟩
 
 /-- A complete initializer satisfies the state a declaration records. -/
 theorem ScalarCell.initial {x t w} (value : LocalValue t w) : ScalarCell (scalarLocal x t true) w :=
-  ⟨.inl rfl, value.ty, .inr value, fun _ => value, by simp [scalarLocal, initialized],
-    fun owned => absurd rfl owned⟩
+  .filled (.inl rfl) value (by simp [scalarLocal, initialized])
 
 /-- A declaration without an initializer starts blank. -/
 theorem ScalarCell.blank {x t} (ty : LocalTy t) :

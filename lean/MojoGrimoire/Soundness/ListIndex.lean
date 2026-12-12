@@ -13,16 +13,6 @@ later operand leaves at its type (`elemRuns`).
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
-/-- A cell that holds a list holds it in every store that overwrites the
-first: only scalars are overwritten. -/
-theorem Overwrites.list {env : Env} {old new : Array Value} (h : Overwrites env old new) {i : Nat}
-    {es : List Value} (slot : old[i]? = some (.list es)) : new[i]? = some (.list es) := by
-  rcases h.cells i (getElem?_eq_some_iff.mp slot).choose with same | ⟨-, t, w, w', old, -, hw, -⟩
-  · exact same.trans slot
-  · rw [slot] at old
-    cases old
-    cases hw
-
 /-- The position that an index names in a list of length `n` is below `n`.
 Checking it changes nothing, and may stop at an index out of bounds. -/
 theorem positionRuns (n : Nat) (k : Int) (m : Machine) :

@@ -3,6 +3,7 @@ import MojoGrimoire.Soundness.ListElementWrite
 import MojoGrimoire.Soundness.ScalarSimple
 import MojoGrimoire.Soundness.ListIndexCheck
 import MojoGrimoire.Soundness.ScalarMutCheck
+import MojoGrimoire.Soundness.StructArgument
 
 /-! The index and the assigned expression supply a scalar list
 element destination. This statement retains every existing binding. -/
@@ -97,7 +98,7 @@ theorem checkedListElementAssignPresent {prog : Program} {fd : FunDecl} {s s' : 
     (ok : (checkSimple prog fd (.assign (.index (.var x) i) e)).run s = .ok ((), s')) :
     s' = {s with changes := s'.changes} ∧
       ScalarTypedAs prog (Strict s) s.vars i .int ∧ ScalarTypedAs prog (Strict s) s.vars e u ∧
-      (Strict s → initialized v.uninit [] = true) := by
+      v.access ≠ .readOnly ∧ (Strict s → initialized v.uninit [] = true) := by
   have checkedIndex : ∀ ref, CheckReads (checkExprAs prog ref i) s
       (ScalarTypedAs prog (Strict s) s.vars i) :=
     checkedScalarExpr ⟨mode.phase, mode.quiet⟩ fragment locals.noTemps locals.access index indexUses
@@ -139,7 +140,7 @@ theorem checkedListElementAssignPresent {prog : Program} {fd : FunDecl} {s s' : 
       let _ ← readPlace prog (.index (.var x) i)
       set next) : CheckM Unit) s (fun _ =>
         ScalarTypedAs prog (Strict s) s.vars i .int ∧ ScalarTypedAs prog (Strict s) s.vars e u ∧
-        (Strict s → initialized v.uninit [] = true)) by
+        v.access ≠ .readOnly ∧ (Strict s → initialized v.uninit [] = true)) by
     apply safe s.changes () s'
     cases e <;> first
       | (simp [opExpr] at rhs; done)
@@ -154,14 +155,14 @@ theorem checkedListElementAssignPresent {prog : Program} {fd : FunDecl} {s s' : 
   apply CheckReads.bind typeCheck
   intro _ _
   apply CheckReads.bind mutable
-  intro _ _
+  intro _ writable
   apply CheckReads.bind checkedRhs
   intro _ typedRight
   apply CheckReads.bind (skipListIndexRecheck (prog := prog) i s.changes.length found list)
   intro _ _
   apply CheckReads.bind change
   intro _ _
-  exact finish.weaken fun _ init => ⟨typedIndex, typedRight, init⟩
+  exact finish.weaken fun _ init => ⟨typedIndex, typedRight, canChange_readOnly (writable v found), init⟩
 
 
 /-- An accepted list-element assignment writes the chosen scalar element
@@ -183,10 +184,10 @@ theorem checkedListElementAssign {prog : Program} {fd : FunDecl} {s s' : Check.S
     have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
     obtain ⟨access, u, list, scalar⟩ :=
       locals.access.list (List.mem_of_find?_eq_some found) (name ▸ inL) (by rwa [name])
-    obtain ⟨state, typedIndex, typedValue, init⟩ :=
+    obtain ⟨state, typedIndex, typedValue, writable, init⟩ :=
       checkedListElementAssignPresent mode fragment locals found list index indexUses rhs rhsUses ok
     rw [state]
-    exact .ofScope locals rfl (fun live => RunsStmt.assignElem found access list scalar (init live)
+    exact .ofScope locals rfl (fun live => RunsStmt.assignElem found access writable list scalar (init live)
       (typedIndex.strict live) (typedValue.strict live)) (ScalarChanges.unchanged _) rfl rfl rfl
 
 end MojoGrimoire.Soundness

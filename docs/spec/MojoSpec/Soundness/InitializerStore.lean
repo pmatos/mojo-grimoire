@@ -11,7 +11,7 @@ open MojoSpecSite
 :::
 
 :::readable MojoGrimoire.Soundness.ParamCells.overwrite
-Suppose the store grows or stays the same size, and the only changes to existing cells replace scalars of ordinary parameters with scalars of the same type. Each parameter still denotes a whole value of its type. A borrowed struct field retains its value because the entire struct cell stays intact.
+Suppose the store grows or stays the same size, and the only changes to existing cells replace scalars of ordinary parameters with scalars of the same type. Each parameter still denotes a complete value of its type. In particular a list keeps all its elements. A borrowed struct field retains its value because the entire struct cell stays intact.
 :::
 
 :::readable MojoGrimoire.Soundness.Overwrites.setReceiver

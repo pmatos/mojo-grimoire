@@ -114,4 +114,11 @@ theorem destroyScalar {t v} (h : ScalarValue t v) (prog : Program) (fuel : Nat) 
   | zero => exact ReadOnly.out _ _
   | succ n => cases h <;> exact (ReadOnly.pure _ _).nested 3
 
+/-- The root of a cell that holds a list can be read without its elements,
+at every depth, without changing the machine. -/
+theorem readListRoot {m : Machine} {loc : Nat} {es : List Value} (slot : m.store[loc]? = some (.list es)) :
+    ReadOnly (readRef ⟨loc, []⟩ (elements := false)) m (.list es) := by
+  unfold readRef
+  exact (inspectPart (r := ⟨loc, []⟩) slot rfl).bind (ReadOnly.pure _ _)
+
 end MojoGrimoire.Soundness
