@@ -311,9 +311,10 @@ it is not zero, and a list when it is not empty
   argument, or beside an `Int` operand (#433). A literal expression that
   makes a constant test also works out code the compiler makes dead,
   which the previous bullet covers (#346).
-- A struct condition is its `__bool__` call, as on `and` (#361); one
-  whose type declares none is as before (#195). An empty literal beside
-  a list, `xs and []`, which the compiler cannot type ("cannot emit an
-  empty list without a contextual type"), stays `invalidType` (#128).
+- A struct condition calls its `__bool__` as on `and` (#361). A struct
+  without it, an array or `None` gives `missingMethod` (#195).
+- An empty literal beside a list, `xs and []`, which the compiler
+  cannot type ("cannot emit an empty list without a contextual type"),
+  stays `invalidType` (#128).
 - On a struct, [`not s`](semantics-operators.md) applies `__invert__`
   to the result of `s.__bool__()` (#420). An `Int` result of `2` gives `-3`.
