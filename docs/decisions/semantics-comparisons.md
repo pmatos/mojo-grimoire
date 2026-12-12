@@ -314,6 +314,6 @@ it is not zero, and a list when it is not empty
 - A struct condition is its `__bool__` call, as on `and` (#361); one
   whose type declares none is as before (#195). An empty literal beside
   a list, `xs and []`, which the compiler cannot type ("cannot emit an
-  empty list without a contextual type"), stays `invalidType` (#128). `not s` on a struct
-  whose `__bool__` returns no `Bool` stays `typeMismatch`, where the
-  compiler inverts the result with its `__invert__` (#420).
+  empty list without a contextual type"), stays `invalidType` (#128).
+- On a struct, [`not s`](semantics-operators.md) applies `__invert__`
+  to the result of `s.__bool__()` (#420). An `Int` result of `2` gives `-3`.
