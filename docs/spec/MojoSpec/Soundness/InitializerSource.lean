@@ -13,7 +13,7 @@ open MojoSpecSite
 A scalar field can be read in an expression while other fields are still blank. The same initialization requirement applies in an assignment and in a condition.
 
 :::readable MojoGrimoire.Soundness.InitializerSource MojoGrimoire.Soundness.InitializerSource.mode MojoGrimoire.Soundness.InitializerSource.plain
-A source may be a scalar literal, a scalar parameter or a scalar field of the receiver. When all ordinary parameters are scalars with non-temporary names and functions belong to the shared fragment, it may combine these values with operators and nested calls. A call may read initialized receiver fields and change mutable parameters. This rule excludes passing a receiver field directly to a mutable parameter. When the receiver is known to be empty, a source may also construct a struct field by field from literals and scalar parameters. The arguments match the declared field types in order. All these expressions are plain operands and need no contextual list type. Validation with an assignment target agrees with validation as a value.
+A source may be a scalar literal, a scalar parameter or a scalar field of the receiver. When the parameters after the receiver have ordinary names and functions belong to the shared fragment, expressions may also read scalar fields of borrowed structs. Operators and nested calls can combine these values. A call may use initialized receiver fields, forward borrows and change mutable scalar parameters. This rule excludes passing a field directly to a mutable parameter. When the receiver is known to be empty, a source may also construct a struct field by field from literals and scalar parameters. The arguments match the declared field types in order. All these expressions are plain operands and need no contextual list type. Validation with an assignment target agrees with validation as a value.
 :::
 
 :::readable MojoGrimoire.Soundness.InitializerInput MojoGrimoire.Soundness.InitializerValueRuns
@@ -25,7 +25,7 @@ Successful validation gives this guarantee for each permitted source. For an ass
 :::
 
 ```pins
-MojoGrimoire.Soundness.InitializerSource 5059684675890692385
+MojoGrimoire.Soundness.InitializerSource 14772590971964767964
 
 MojoGrimoire.Soundness.InitializerSource.mode 12491465066539824549
 

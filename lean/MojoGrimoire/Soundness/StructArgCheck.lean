@@ -85,10 +85,22 @@ theorem placeTyFound (prog : Program) (s : Check.State) {x : Name} : ∀ {p : Pl
     exact CheckReads.bind (placeTyFound prog s hq) fun _ h => (CheckReads.lift s _).weaken fun _ _ => h
   | .index .., _, path | .transferred _, _, path => by simp [fieldSteps] at path
 
-/-- Reading or copying a field of a struct parameter, in a frame of the
-fragment, changes nothing and types the read. -/
-theorem fieldTyped {prog : Program} {L R : List Name} {P : List (Name × Ty)} {s : Check.State} {p : Place}
-    (strict : Prop) (locals : LocalVars L R P s.vars) (h : fieldRead prog P p = true) (asRef : Bool) :
+/-- Only the root of this argument needs to be a read-only struct.
+The same frame may contain a receiver still under construction. -/
+def ReadOnlyRoot (P : List (Name × Ty)) (vars : List VarState) (a : Expr) : Prop :=
+  ∀ (p : Place) x t v, a = .place p → placeRoot p = some x → P.lookup x = some t →
+    vars.find? (·.name == x) = some v → v.ty = t ∧ v.access = .readOnly ∧ ∃ S, v.ty = .struct S
+
+theorem LocalVars.readOnlyRoot {L R P vars a} (locals : LocalVars L R P vars) :
+    ReadOnlyRoot P vars a := by
+  intro _ x _ v _ _ named found
+  have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
+  exact locals.struct (List.mem_of_find?_eq_some found) (by rwa [name])
+
+/-- Reading or copying a field of a read-only struct parameter changes
+nothing and types the read. -/
+theorem fieldTyped {prog : Program} {P : List (Name × Ty)} {s : Check.State} {p : Place}
+    (strict : Prop) (root : ReadOnlyRoot P s.vars (.place p)) (h : fieldRead prog P p = true) (asRef : Bool) :
     CheckReads (usePlace prog asRef p) s (ScalarTypedAs prog strict s.vars (.place p)) := by
   obtain ⟨x, t, u, steps, inP, path, typed, scalar, notVar⟩ := fieldRead_parts h
   cases found : s.vars.find? (·.name == x) with
@@ -102,9 +114,7 @@ theorem fieldTyped {prog : Program} {L R : List Name} {P : List (Name × Ty)} {s
       rw [Check.usePlace_false, Check.copyPlace_eq]
       exact CheckReads.bind never fun _ f => f.elim
   | some v =>
-    have mem := List.mem_of_find?_eq_some found
-    have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-    obtain ⟨ty, ro, S, hS⟩ := locals.struct mem (by rw [name]; exact inP)
+    obtain ⟨ty, ro, S, hS⟩ := root p x t v rfl (placeRoot_of_fieldSteps path) inP found
     have notAlias : ∀ os m o i, v.access ≠ .alias os m o i := by intros; rw [ro]; simp
     rw [← ty] at typed
     have typedAs : ScalarTypedAs prog strict s.vars (.place p) u :=
@@ -120,26 +130,25 @@ theorem fieldTyped {prog : Program} {L R : List Name} {P : List (Name × Ty)} {s
 
 /-- Checking a field read of a struct parameter as an operand, in a frame
 of the fragment, changes nothing and types the read. -/
-theorem fieldUse {prog : Program} {L R : List Name} {P : List (Name × Ty)} {s : Check.State} {p : Place}
-    (strict : Prop) (locals : LocalVars L R P s.vars) (h : fieldRead prog P p = true)
+theorem fieldUse {prog : Program} {P : List (Name × Ty)} {s : Check.State} {p : Place}
+    (strict : Prop) (root : ReadOnlyRoot P s.vars (.place p)) (h : fieldRead prog P p = true)
     (asRef late : Bool) (target : Option Place) (arg : Bool) :
     CheckReads (checkExprAs prog asRef (.place p) late target arg) s
       (ScalarTypedAs prog strict s.vars (.place p)) := by
   obtain ⟨x, -, -, steps, -, path, -⟩ := fieldRead_parts h
   rw [Check.checkExprAs_place]
-  exact CheckReads.bind (checkIndicesFields prog s path) fun _ _ => fieldTyped strict locals h asRef
+  exact CheckReads.bind (checkIndicesFields prog s path) fun _ _ => fieldTyped strict root h asRef
 
 /-- A field of a `read` struct parameter cannot change: requiring that it
 may rejects. -/
-theorem fieldNotMutable {prog : Program} {L R : List Name} {P : List (Name × Ty)} {s : Check.State} {p : Place}
-    (locals : LocalVars L R P s.vars) (h : fieldRead prog P p = true) (fit : Fit) :
+theorem fieldNotMutable {prog : Program} {P : List (Name × Ty)} {s : Check.State} {p : Place}
+    (root : ReadOnlyRoot P s.vars (.place p)) (h : fieldRead prog P p = true) (fit : Fit) :
     CheckReads (requireMutable p fit) s (fun _ => False) := by
   obtain ⟨x, t, -, steps, inP, path, -⟩ := fieldRead_parts h
   rw [Check.requireMutable_eq, (splitPlace_fields path).1]
   apply CheckReads.bind (lookupFound x s)
   intro v found
-  have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-  obtain ⟨-, ro, -⟩ := locals.struct (List.mem_of_find?_eq_some found) (by rw [name]; exact inP)
+  obtain ⟨-, ro, -⟩ := root p x t v rfl (placeRoot_of_fieldSteps path) inP found
   simp only [ro, Check.canChange_readOnly, Bool.false_and, Bool.false_eq_true]
   exact CheckReads.fail _
 

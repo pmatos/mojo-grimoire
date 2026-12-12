@@ -116,8 +116,8 @@ theorem nonPlaceArgument {prog : Program} {P : List (Name × Ty)} {s : Check.Sta
       · simpa only [Bool.false_and, Bool.false_eq_true, ite_false] using some
 
 /-- A field of a read-only parameter cannot be passed `mut`. -/
-theorem mutableFieldArgument {prog : Program} {L R : List Name} {P : List (Name × Ty)} {s : Check.State}
-    {q : Place} {f : Name} {prm : Param} (locals : LocalVars L R P s.vars)
+theorem mutableFieldArgument {prog : Program} {P : List (Name × Ty)} {s : Check.State}
+    {q : Place} {f : Name} {prm : Param} (root : ReadOnlyRoot P s.vars (.place (.field q f)))
     (h : fieldRead prog P (.field q f) = true) (conv : prm.conv = .mutable)
     (fit : Fit) (callee : Name) (load : ArgLoad) :
     CheckReads (checkArg prog fit callee prm load (.place (.field q f))) s (fun _ => False) := by
@@ -127,9 +127,9 @@ theorem mutableFieldArgument {prog : Program} {L R : List Name} {P : List (Name 
   apply CheckReads.bind (checkIndicesFields prog s path)
   intro _ _
   simp only [conv, Check.passPlace_mutable, bind_assoc]
-  apply CheckReads.bind (fieldTyped (Strict s) locals h true)
+  apply CheckReads.bind (fieldTyped (Strict s) root h true)
   intro t _
-  exact CheckReads.bind (fieldNotMutable locals h fit) fun _ f => f.elim
+  exact CheckReads.bind (fieldNotMutable root h fit) fun _ f => f.elim
 
 /-- Requiring that a variable may change reads the state, and succeeds
 only when the variable may be changed. -/
@@ -153,7 +153,7 @@ and gives the places it is read from once every argument is evaluated.
 The argument of a `mut` parameter is a variable. -/
 theorem scalarArgument {prog : Program} {P : List (Name × Ty)} {s : Check.State} {b : Expr}
     {prm : Param} (fragment : OpFunctions prog) (h : opArg prog P b = true)
-    (mutableField : prm.conv = .mutable → ∀ q f, b = .place (.field q f) → ∃ L R, LocalVars L R P s.vars)
+    (mutableField : prm.conv = .mutable → ∀ q f, b = .place (.field q f) → ReadOnlyRoot P s.vars b)
     (param : ArgParam prog prm) (fit : Fit) (callee : Name) (load : ArgLoad)
     (noElemMut : prm.conv = .mutable → ∀ p i, b ≠ .place (.index p i))
     (value : ∀ ref, CheckReads (checkExprAs prog ref b) s (ScalarTypedAs prog (Strict s) s.vars b)) :
@@ -202,8 +202,7 @@ theorem scalarArgument {prog : Program} {P : List (Name × Ty)} {s : Check.State
       exact CheckReads.pure _ ⟨typed, rfl, fun _ => ⟨x, rfl⟩, fun _ y eq => by cases eq; exact change⟩
     | field q f =>
       have field : fieldRead prog P (.field q f) = true := by simpa [opArg, opExpr] using h
-      obtain ⟨L, R, context⟩ := mutableField c q f rfl
-      exact (mutableFieldArgument context field c fit callee load).weaken fun _ never => never.elim
+      exact (mutableFieldArgument (mutableField c q f rfl) field c fit callee load).weaken fun _ never => never.elim
     | index q i => exact (noElemMut c q i rfl).elim
     | transferred q => simp [opArg, opExpr, fieldRead] at h
   · have notPlace : ∀ p, b ≠ .place p := fun p e => isPlace ⟨p, e⟩
@@ -286,8 +285,8 @@ theorem scalarArguments {prog : Program} {L R : List Name} {P : List (Name × Ty
     simpa [opArg, opExpr] using fields _ mem
   · intro a prm mem
     have ha := (List.of_mem_zip mem).1
-    exact scalarArgument fragment (fields _ ha) (fun _ _ _ _ => ⟨_, _, locals⟩) (paramsOk _ (List.of_mem_zip mem).2)
-      fit callee load (noElemMut _ _ mem) (value _ ha)
+    exact scalarArgument fragment (fields _ ha) (fun _ _ _ _ => locals.readOnlyRoot)
+      (paramsOk _ (List.of_mem_zip mem).2) fit callee load (noElemMut _ _ mem) (value _ ha)
 
 end ScalarCheck
 

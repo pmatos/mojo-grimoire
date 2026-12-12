@@ -260,12 +260,45 @@ private def borrowedInitializer : String :=
   "def main():\n" ++
   "    print(relay(Packet(Seed(6))))\n"
 
--- Forwarding is admitted. Combining the borrowed fields in an
--- initializer expression still lies outside the shared grammar.
+-- Both borrows name the same field. Updating the integer reads the
+-- initialized receiver and the second borrow.
 private def borrowedReads : String :=
   borrowedInitializer.replace "self.count = n" "self.count = left.n + n"
     |>.replace "n = 9" "n = self.count + right.n"
     |>.replace "y * 10" "y * 100"
+
+-- The first call forwards a borrow to an ordinary function. The return
+-- forwards both borrows and the changed integer to the same initializer.
+private def borrowedRecursion : String :=
+  borrowedReads.replace "left.n + n" "add(left, n)"
+    |>.replace "n = self.count + right.n"
+        "n = self.count + right.n\n        if n < 20:\n            return Box(right, n, left)"
+    |>.replace "def inspect" "def add(s: Seed, n: Int) -> Int:\n    return s.n + n\n\ndef inspect"
+
+-- The old receiver must still be readable when evaluating the last
+-- argument. The independent return above can clear it first.
+private def borrowedReplacement : String :=
+  borrowedRecursion.replace "right: Seed" "right: Seed, old: Int"
+    |>.replace "n = self.count + right.n" "n = self.count + right.n + old"
+    |>.replace "Box(right, n, left)" "Box(right, n, left, self.count)"
+    |>.replace "Box(p.seed, x, p.seed)" "Box(p.seed, x, p.seed, 0)"
+
+-- A parameter can supply both a scalar field through two projections
+-- in the condition and a nested struct to each kind of call.
+private def nestedBorrow : String :=
+  borrowedRecursion.replace "left: Seed" "left: Packet"
+    |>.replace "add(left, n)" "add(left.seed, n)"
+    |>.replace "if n < 20:" "if n < left.seed.n + 14:"
+    |>.replace "Box(right, n, left)" "Box(left, n, left.seed)"
+    |>.replace "Box(p.seed, x, p.seed)" "Box(p, x, p.seed)"
+
+private def wrongRoot : String :=
+  nestedBorrow.replace "add(left.seed, n)" "add(left, n)"
+
+-- A complete receiver can be borrowed here, but the grammar only
+-- forwards ordinary read-only struct parameters.
+private def receiverBorrow : String :=
+  borrowedReads.replace "self.count + right.n" "inspect(self) + right.n"
 
 private def repeatedInitializer : String :=
   borrowedInitializer.replace "right: Seed" "right: Seed, mut m: Int"
@@ -341,7 +374,21 @@ private def listFromScalar : String := listFrom "    var count: Int = p.count\n"
 #guard outcome borrowedInitializer == some (.finished ["39"])
 #guard outside borrowedReads
 #guard outcome borrowedReads == some (.finished ["915"])
-#guard !shared borrowedReads
+#guard covered borrowedReads
+#guard outside borrowedRecursion
+#guard covered borrowedRecursion
+#guard outcome borrowedRecursion == some (.finished ["2127"])
+#guard outside borrowedReplacement
+#guard covered borrowedReplacement
+#guard outcome borrowedReplacement == some (.finished ["2136"])
+#guard outside nestedBorrow
+#guard covered nestedBorrow
+#guard outcome nestedBorrow == some (.finished ["2127"])
+#guard shared wrongRoot
+#guard (rejection wrongRoot matches some (.typeMismatch ..))
+#guard !shared receiverBorrow
+#guard outside receiverBorrow
+#guard outcome receiverBorrow == some (.finished ["915"])
 #guard shared repeatedInitializer
 #guard rejection repeatedInitializer == some (.argumentExclusivity (.var "x"))
 #guard outside indexedInitializer

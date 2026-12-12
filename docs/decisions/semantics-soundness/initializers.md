@@ -69,9 +69,9 @@ two scalar slots without constructing `payload` as a whole.
 ## Step 2b, part 4 — scalar effects
 
 `InitializerWrites` also admits assignment to a mutable scalar parameter.
-With ordinary scalar parameters and `OpFunctions`, `InitializerExpr` covers
-literals, variables other than `self`, scalar fields of `self`, operators
-and nested calls to ordinary functions. The grammar uses signatures and
+With `OpFunctions`, `InitializerExpr` covers literals, scalar variables,
+scalar fields of `self` and borrowed parameters, operators and nested
+calls to ordinary functions. The grammar uses signatures and
 field declarations. Validation supplies the initialization fact for the
 exact path of each read, including a field under an operator. Passing a
 field directly to a mutable parameter needs the field-write argument of
@@ -81,8 +81,9 @@ step S9. A call may borrow or copy a field, or mutate an ordinary scalar.
 Removing it would lose the location of a field borrowed by a call.
 In this frame, a binding outside the ordinary parameters represents the
 receiver, with a whole value at each initialized path. In ordinary frames
-such bindings remain references. `CallVars` allows the receiver when all
-arguments are ordinary operands with no direct mutable field argument.
+such bindings remain references. In an initializer, `CallVars` allows
+ordinary operands and borrows with read-only roots. It excludes direct
+mutable field arguments.
 `evalScalarTyped` then supplies the value and `Overwrites` through each
 assignment. The receiver cell cannot hold a scalar, so even nested calls
 that allocate or change a scalar parameter preserve it.
@@ -223,11 +224,11 @@ pin and rejected with `partiallyDestroyed "self"` by the model (D-0003).
 ## Step 2b, part 9 — recursive construction on return
 
 `InitializerWrites.recur` covers an initializer returning another
-construction of its own struct with scalar arguments. The program
-must satisfy `OpFunctions`. Each ordinary parameter is a scalar with a
-non-temporary name. The arguments use `InitializerExpr`, so they may call
-ordinary functions and read initialized receiver fields. A mutable
-argument cannot be a receiver field.
+construction of its own struct. The program must satisfy `OpFunctions`.
+Each parameter after the receiver is a scalar or borrowed struct with a
+non-temporary name. Arguments can forward borrowed structs or use
+`InitializerExpr` to call ordinary functions and read initialized fields.
+A mutable argument cannot be a field.
 
 - `checkedInitializerRecur` obtains the initializer signature without the
   implicit receiver. The same argument checks as an ordinary call give
@@ -245,9 +246,9 @@ argument cannot be a receiver field.
 
 `InitializerRecursion.lean` in the soundness tests applies the body
 theorem to the `Box` initializer from the source test in
-`InitializerCall.lean`. The proof uses an empty `main` because
-`OpFunctions` still excludes calls to explicit initializers from
-ordinary functions. The separate source test constructs three boxes.
+`InitializerCall.lean`. The proof uses an empty `main` to isolate the
+body. The source test constructs three boxes, using the integration
+from part 11.
 The initializer returns `Box(n + 1)` before any write, returns
 `Box(self.m)` after both writes, or returns `Box(n + 1)` after both
 writes. The pin and model print `23 56 78`.
@@ -292,11 +293,8 @@ and pins.
   imposes no new condition. The struct must be passed by reference.
   `initializerEligible_writes` gives the `InitializerWrites` derivation
   from syntax, with no safety or acceptance premise on membership in
-  `OpFunctions`. Scalar expressions with effects and recursive returns
-  require all parameters after the receiver to be ordinary scalars.
-  With borrowed struct parameters, sources can still be scalar atoms,
-  scalar receiver fields, or fieldwise construction from atoms on the
-  first write. A value return can copy the receiver or a borrowed
+  `OpFunctions`. A source can construct a struct field from scalar atoms
+  on the first write. A value return can copy the receiver or a borrowed
   parameter of the same type.
 - **Arguments.** `borrowParams` drops `out self`. `opActuals` admits a
   borrowed struct or one of its struct fields exactly at a read-only
@@ -318,11 +316,30 @@ calling each other print `4`. Forwarding the same field on either side
 of a mutable integer prints `39`. Passing that integer twice to mutable
 parameters is rejected.
 
-Two accepted programs show the remaining boundary. In `borrowedReads`
-the initializer reads the two borrowed fields in `left.n + n` and
-`self.count + right.n`, printing `915`. The grammar allows the borrows
-at the call but excludes these expressions in the body. A mutable list
-element also lies outside the grammar and prints `43 4`. The pin and
-model agree on each case. `InitializerCall.lean` checks membership for
-nested fields, effects, replacement returns and unreachable statements,
-including a partial-receiver join rejected by validation.
+A mutable list element still lies outside the grammar and prints
+`43 4`. The pin and model agree on each case. `InitializerCall.lean`
+checks membership for nested fields, effects, replacement returns and
+unreachable statements, including a partial-receiver join rejected by
+validation.
+
+## Step 2b, part 12 — reads and forwarding inside initializers
+
+`initializerPlaces` lists the receiver and the borrowed struct parameters.
+An initializer may combine their scalar fields with calls and arithmetic.
+`ReceiverFrame.readOnlyRoot` supplies the read-only guarantee for each
+borrowed root. Reads from `self` still use the initialization proof for
+that path. Ordinary calls and recursive returns can forward a borrowed
+parameter or a struct field of one to a read-only parameter.
+`initializerForward` checks the parameter at that position. No field
+supplies a mutable argument.
+
+In `StructParams.lean`, `borrowedReads` uses `left.n + n` followed by
+`self.count + right.n`, printing `915`. The same two borrows survive an
+ordinary call and a recursive return with a mutable integer. The pin and
+model print `2127` when the old receiver can be cleared before evaluating
+arguments and `2136` when the last argument reads its field. Borrowing
+the receiver itself in `inspect(self)` after filling it prints `915` in
+both and remains outside this grammar. Forwarding `left.seed` to a
+parameter of type `Seed` also works inside the initializer. Substituting
+`left` of type `Packet` meets the syntax rules but fails validation in
+both implementations.

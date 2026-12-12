@@ -15,66 +15,132 @@ variable {prog : Program} {name : Name} {ps : List Param} {s : Check.State}
   {v : VarState} {e : Expr}
 
 /-- Scalar expressions built from ordinary variables and scalar fields of
-the receiver. The grammar uses signatures and field declarations, leaving
-definite initialization to validation. -/
-inductive InitializerExpr (prog : Program) (name : Name) : Expr → Prop where
-  | int (n : Int) : InitializerExpr prog name (.int n)
-  | bool (b : Bool) : InitializerExpr prog name (.bool b)
-  | var {x} (other : x ≠ "self") : InitializerExpr prog name (.place (.var x))
-  | field {p} (read : fieldRead prog [("self", .struct name)] p = true) :
-      InitializerExpr prog name (.place p)
-  | unary {op a} (arg : InitializerExpr prog name a) : InitializerExpr prog name (.unary op a)
-  | binary {op a b} (left : InitializerExpr prog name a) (right : InitializerExpr prog name b) :
-      InitializerExpr prog name (.binary op a b)
-  | call {f fd args} (other : f ≠ "self") (free : structFree prog f = true)
-      (found : findCallee prog f = some fd)
+the receiver and borrowed parameters. A call may also forward a borrow. -/
+inductive InitializerExpr (prog : Program) (name : Name) (ps : List Param) : Expr → Prop where
+  | int (n : Int) : InitializerExpr prog name ps (.int n)
+  | bool (b : Bool) : InitializerExpr prog name ps (.bool b)
+  | var {x} (other : (initializerPlaces prog name ps).lookup x = none) :
+      InitializerExpr prog name ps (.place (.var x))
+  | field {p} (read : fieldRead prog (initializerPlaces prog name ps) p = true) :
+      InitializerExpr prog name ps (.place p)
+  | unary {op a} (arg : InitializerExpr prog name ps a) : InitializerExpr prog name ps (.unary op a)
+  | binary {op a b} (left : InitializerExpr prog name ps a) (right : InitializerExpr prog name ps b) :
+      InitializerExpr prog name ps (.binary op a b)
+  | call {f fd args} (other : (initializerPlaces prog name ps).lookup f = none)
+      (free : structFree prog f = true) (found : findCallee prog f = some fd)
       (fields : ∀ a prm, (a, prm) ∈ args.zip fd.params → prm.conv = .mutable → ∀ q g, a ≠ .place (.field q g))
-      (each : ∀ a ∈ args, InitializerExpr prog name a) : InitializerExpr prog name (.call f args)
+      (each : ∀ a ∈ args, initializerBorrow prog name ps a = false → InitializerExpr prog name ps a)
+      (forwards : initializerForward prog name ps args fd.params = true) :
+      InitializerExpr prog name ps (.call f args)
 
-theorem InitializerExpr.operand (h : InitializerExpr prog name e) :
-    opExpr prog [("self", .struct name)] e = true := by
+/-- A forwarded struct is never an ordinary scalar argument. -/
+theorem initializerBorrow_false (arg : opArg prog (initializerPlaces prog name ps) e = true) :
+    initializerBorrow prog name ps e = false := by
+  cases h : initializerBorrow prog name ps e with
+  | false => rfl
+  | true =>
+    simp only [initializerBorrow, Bool.and_eq_true] at h
+    obtain ⟨p, x, t, S, rfl, root, named, typed⟩ := forwardPlace_parts h.1
+    cases p with
+    | var y =>
+      cases Option.some.inj root
+      simp [opArg, opExpr, named] at arg
+    | field q f => simp [opArg, opExpr, fieldRead, root, named, typed] at arg
+    | _ => cases root
+
+/-- Argument positions that carry borrows must name struct parameters
+of the callee. All other arguments are scalar expressions. -/
+theorem opActuals_of_initializer {args : List Expr} {params : List Param}
+    (forwards : initializerForward prog name ps args params = true)
+    (each : ∀ a ∈ args, initializerBorrow prog name ps a = false →
+      opExpr prog (initializerPlaces prog name ps) a = true) :
+    opActuals prog (initializerPlaces prog name ps) args params = true := by
+  induction args generalizing params with
+  | nil => simp [opActuals]
+  | cons a rest ih =>
+    simp only [initializerForward, Bool.and_eq_true] at forwards
+    rw [opActuals, Bool.and_eq_true]
+    refine ⟨?_, ih forwards.2 (fun b mem => each b (List.mem_cons_of_mem _ mem))⟩
+    cases borrowed : initializerBorrow prog name ps a with
+    | false => simp [opArg_of_expr (each a (.head _) borrowed)]
+    | true =>
+      have target := forwards.1
+      simp [borrowed] at target
+      simp only [initializerBorrow, Bool.and_eq_true] at borrowed
+      simp [target, borrowed.1]
+
+theorem InitializerExpr.operand (h : InitializerExpr prog name ps e) :
+    opExpr prog (initializerPlaces prog name ps) e = true := by
   induction h with
   | int | bool => simp [opExpr]
-  | var other => simp [opExpr, List.lookup, beq_false_of_ne other]
+  | var other => simp [opExpr, other]
   | @field p read => cases p <;> first | simpa [opExpr] using read | simp [fieldRead] at read
   | unary _ ih => simpa [opExpr] using ih
   | binary _ _ l r => simp [opExpr, l, r]
-  | @call f fd args other free _ _ _ ih =>
-    simp only [opExpr, Bool.and_eq_true]
-    refine ⟨⟨by simp [List.lookup, beq_false_of_ne other], free⟩, opActuals_of_args ?_ _⟩
-    rw [opArgs_eq_all, List.all_eq_true]
-    exact fun a mem => opArg_of_expr (ih a mem)
+  | @call f fd args other free found _ _ forwards ih =>
+    have params : borrowParams prog f = fd.params := by simp [borrowParams, findStruct_free free, found]
+    simp [opExpr, other, free, params, opActuals_of_initializer forwards ih]
 
-theorem InitializerExpr.noIndex (h : InitializerExpr prog name e) (p : Place) (i : Expr) :
-    e ≠ .place (.index p i) := by
+theorem initializerArg_noIndex
+    (expr : initializerBorrow prog name ps e = false → InitializerExpr prog name ps e)
+    (p : Place) (i : Expr) : e ≠ .place (.index p i) := by
   intro eq
   subst e
-  cases h with
+  cases expr rfl with
   | field read => cases read
 
-theorem ReceiverFrame.callVars (frame : ReceiverFrame name ps s v) {args : List Expr} {params : List Param}
-    (each : ∀ a ∈ args, InitializerExpr prog name a)
-    (fields : ∀ a prm, (a, prm) ∈ args.zip params → prm.conv = .mutable → ∀ q g, a ≠ .place (.field q g)) :
-    CallVars prog [("self", .struct name)] s.vars args params :=
-  ⟨fun w mem => .inl (frame.noAlias w mem), frame.origins, .inr (fun a prm mem =>
-    ⟨opArg_of_expr (each a (List.of_mem_zip mem).1).operand, fields a prm mem⟩)⟩
+/-- A root other than the receiver in the table of struct places
+belongs to a borrowed parameter. -/
+theorem ReceiverFrame.readOnlyRoot (frame : ReceiverFrame name ps s v) {p : Place} {x : Name}
+    (root : placeRoot p = some x) (other : x ≠ "self") :
+    ReadOnlyRoot (initializerPlaces prog name ps) s.vars (.place p) := by
+  rintro q y t w eq hq named found
+  cases eq
+  cases Option.some.inj (root.symm.trans hq)
+  obtain ⟨pre, post, split, _⟩ := List.lookup_eq_some_iff.mp named
+  have mem : (x, t) ∈ initializerPlaces prog name ps := by simp [split]
+  simp only [initializerPlaces, List.mem_cons, Prod.mk.injEq, other, false_and, false_or,
+    List.mem_map, List.mem_filter] at mem
+  obtain ⟨prm, ⟨hp, struct⟩, rfl, rfl⟩ := mem
+  cases Option.some.inj ((frame.param hp).symm.trans found)
+  rw [Check.paramState_ty]
+  exact ⟨rfl, (paramState_struct struct).2.2.1, structParam_ty struct⟩
 
-/-- A name other than the receiver's denotes an ordinary parameter. -/
+theorem ReceiverFrame.callVars (frame : ReceiverFrame name ps s v) {args : List Expr} {params : List Param}
+    (each : ∀ a ∈ args, initializerBorrow prog name ps a = false → InitializerExpr prog name ps a)
+    (fields : ∀ a prm, (a, prm) ∈ args.zip params → prm.conv = .mutable → ∀ q g, a ≠ .place (.field q g)) :
+    CallVars prog (initializerPlaces prog name ps) s.vars args params := by
+  refine ⟨fun w mem => .inl (frame.noAlias w mem), frame.origins, ?_⟩
+  intro a prm mem
+  cases borrowed : initializerBorrow prog name ps a with
+  | false => exact .inr ⟨opArg_of_expr (each a (List.of_mem_zip mem).1 borrowed).operand, fields a prm mem⟩
+  | true =>
+    simp only [initializerBorrow, Bool.and_eq_true] at borrowed
+    obtain ⟨p, x, _, _, rfl, root, _⟩ := forwardPlace_parts borrowed.1
+    exact .inl (frame.readOnlyRoot root (by simpa [root] using borrowed.2))
+
+/-- The remaining bindings are scalar parameters. -/
 theorem ReceiverFrame.scalar (frame : ReceiverFrame name ps s v)
-    (ordinary : ∀ p ∈ ps, scalarParam p = true ∧ isTempName p.name = false)
-    {w : VarState} (mem : w ∈ s.vars) (other : w.name ≠ "self") :
+    (ordinary : ∀ p ∈ ps, (scalarParam p = true ∨ structParam prog p = true) ∧ isTempName p.name = false)
+    {w : VarState} (mem : w ∈ s.vars) (other : (initializerPlaces prog name ps).lookup w.name = none) :
     ScalarAccess w.access ∧ (w.ty = .int ∨ w.ty = .bool) := by
+  have absent := List.lookup_eq_none_iff.mp other
+  have ne : w.name ≠ "self" := by simpa using absent ("self", .struct name) (.head _)
   rw [frame.vars, List.mem_append, List.mem_singleton] at mem
-  obtain ⟨p, hp, rfl⟩ := List.mem_map.mp (mem.resolve_right (fun eq => other (eq ▸ frame.named)))
-  have scalar := (ordinary p (List.mem_reverse.mp hp)).1
+  obtain ⟨p, hp, rfl⟩ := List.mem_map.mp (mem.resolve_right (fun eq => ne (eq ▸ frame.named)))
+  have param := List.mem_reverse.mp hp
+  have scalar := (ordinary p param).1.resolve_right (fun struct => by
+    have mem : (p.name, p.ty) ∈ initializerPlaces prog name ps :=
+      .tail _ (List.mem_map.mpr ⟨p, List.mem_filter.mpr ⟨param, struct⟩, rfl⟩)
+    simpa [Check.paramState_name] using absent _ mem)
   exact ⟨(paramState_scalar scalar).2.2.1, by rw [Check.paramState_ty]; exact (scalarParam_parts scalar).2⟩
 
 /-- A successful check derives the ordinary scalar typing, including
 the result and argument types, exclusivity and mutability of every call.
 It leaves the receiver and ordinary parameters in place. -/
-theorem InitializerExpr.checked (h : InitializerExpr prog name e) (fragment : OpFunctions prog)
+theorem InitializerExpr.checked (h : InitializerExpr prog name ps e) (fragment : OpFunctions prog)
     (frame : ReceiverFrame name ps s v)
-    (ordinary : ∀ p ∈ ps, scalarParam p = true ∧ isTempName p.name = false) (asRef : Bool) :
+    (ordinary : ∀ p ∈ ps, (scalarParam p = true ∨ structParam prog p = true) ∧ isTempName p.name = false) (asRef : Bool) :
     CheckReads (checkExprAs prog asRef e) s (ScalarTypedAs prog (Strict s) s.vars e) := by
   have mode : ScalarMode s := ⟨.inl frame.strict.2, frame.quiet⟩
   induction h generalizing asRef with
@@ -92,10 +158,12 @@ theorem InitializerExpr.checked (h : InitializerExpr prog name e) (fragment : Op
       exact ⟨rfl, .var found access scalar init⟩
   | @field p read =>
     obtain ⟨x, t, u, steps, inP, path, typed, scalar, notVar⟩ := fieldRead_parts read
-    have named : x = "self" := Classical.byContradiction fun ne => by
-      simp [List.lookup, beq_false_of_ne ne] at inP
+    by_cases named : x = "self"
+    case neg =>
+      exact fieldUse (Strict s) (frame.readOnlyRoot (placeRoot_of_fieldSteps path) named)
+        read asRef false none false
     subst x
-    have ty : t = .struct name := by simpa [List.lookup] using inP.symm
+    have ty : t = .struct name := by simpa [initializerPlaces, List.lookup] using inP.symm
     subst t
     have place : ReceiverField prog name p u :=
       ⟨by rwa [← fieldSteps_path path], notVar, typeOfPath_of_pathTy typed⟩
@@ -116,7 +184,7 @@ theorem InitializerExpr.checked (h : InitializerExpr prog name e) (fragment : Op
       · rw [frame.named, isTempName, String.startsWith_string_iff]
         decide
     exact scalarBinaryReads asRef fragment noTemps left.operand right.operand ihl ihr
-  | @call f fd args other free found fields each ih =>
+  | @call f fd args other free found fields each forwards ih =>
     have callee := fragment.callee free found
     have names : ∀ w ∈ s.vars, w.name = f → (w.ty = .int ∨ w.ty = .bool) ∨ ∃ u, w.ty = .list u :=
       fun w mem eq => .inl (frame.scalar ordinary mem (by rwa [eq])).2
@@ -127,7 +195,7 @@ theorem InitializerExpr.checked (h : InitializerExpr prog name e) (fragment : Op
         obtain ⟨fd', selected, rfl⟩ := callSig_ok callee.free found
         cases Option.some.inj (selected.symm.trans callee.found)
         rfl
-    have h := InitializerExpr.call other free found fields each
+    have h := InitializerExpr.call other free found fields each forwards
     have actuals := (opArg_call (opArg_of_expr h.operand)).2.1
     rw [Check.checkExprAs_call]
     dsimp only
@@ -142,6 +210,7 @@ theorem InitializerExpr.checked (h : InitializerExpr prog name e) (fragment : Op
       intro _ unbound
       rw [sig]
       exact checkedNamedCall mode fragment (frame.callVars each fields) callee unbound actuals
-        (opNoElemMut_noElem fun a mem => (each a mem).noIndex) (fun a mem _ => ih a mem) _ _ _ _
+        (opNoElemMut_noElem fun a mem => initializerArg_noIndex (each a mem))
+        (fun a mem arg => ih a mem (initializerBorrow_false arg)) _ _ _ _
 
 end MojoGrimoire.Soundness

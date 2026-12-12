@@ -35,30 +35,32 @@ private def prog : Program := ⟨[box], [⟨"main", [], .noneType, [], none⟩],
   !declaresDestructor box && elabStruct prog box == box && prog.funs.all (opFun prog)
 #guard !aliasesSelf [] (.call "Box" [next]) && aliasesSelf [] (.call "Box" [.place last])
 
-private theorem ordinary : ∀ p ∈ [n], scalarParam p = true ∧ isTempName p.name = false := by
+private theorem ordinary {prog : Program} :
+    ∀ p ∈ [n], (scalarParam p = true ∨ structParam prog p = true) ∧ isTempName p.name = false := by
   intro p mem
   obtain rfl := List.mem_singleton.mp mem
-  exact ⟨rfl, by rw [isTempName, String.startsWith_string_eq_false_iff]; decide⟩
+  exact ⟨.inl rfl, by rw [isTempName, String.startsWith_string_eq_false_iff]; decide⟩
 
 example (ok : checkProgram prog = .ok ()) (src : prog.IsSource) (fragment : OpFunctions prog) (fuel : Nat) :
     SafeInitializerBody prog box ctor fuel := by
-  have read : InitializerExpr prog "Box" arg := .var (by decide)
-  have plus : InitializerExpr prog "Box" next := .binary read (.int 1)
+  have read : InitializerExpr prog "Box" [n] arg := .var rfl
+  have plus : InitializerExpr prog "Box" [n] next := .binary read (.int 1)
   have recur {fresh : Bool} {tail : List Stmt} {e : Expr} (k : Int)
-      (value : InitializerExpr prog "Box" e) (rest : InitializerWrites prog "Box" [n] false tail) :
+      (value : InitializerExpr prog "Box" [n] e) (rest : InitializerWrites prog "Box" [n] false tail) :
       InitializerWrites prog "Box" [n] fresh (branch k e :: tail) :=
     .branch (.effect fragment ordinary (.binary read (.int k)) (.inr rfl))
-      (.recur fragment ordinary (by simpa using value) (by simp [n]) .nil) .nil rest
+      (.recur fragment ordinary (by simp; exact fun _ => value)
+        (by simp [initializerForward, initializerBorrow_false (opArg_of_expr value.operand)]) (by simp [n]) .nil) .nil rest
   have firstPath : ReceiverField prog "Box" first .int :=
     ⟨by simp [fieldSteps, first]; rfl, by simp [first], by simp [typeOfPath, first]; rfl⟩
   have lastPath : ReceiverField prog "Box" last .int :=
     ⟨by simp [fieldSteps, last]; rfl, by simp [last], by simp [typeOfPath, last]; rfl⟩
-  have previous : InitializerExpr prog "Box" (.place first) :=
-    .field (by simp [first, fieldRead, placeRoot, List.lookup, pathTy]; rfl)
-  have filled : InitializerExpr prog "Box" (.place last) :=
-    .field (by simp [last, fieldRead, placeRoot, List.lookup, pathTy]; rfl)
+  have previous : InitializerExpr prog "Box" [n] (.place first) :=
+    .field (by simp [first, fieldRead, initializerPlaces, placeRoot, pathTy]; rfl)
+  have filled : InitializerExpr prog "Box" [n] (.place last) :=
+    .field (by simp [last, fieldRead, initializerPlaces, placeRoot, pathTy]; rfl)
   exact safeSourceInitializerWrites (params := [n]) ⟨prog, src⟩ ok rfl rfl rfl rfl
-    (fun p mem => .inl (ordinary p mem).1) (noDeinit_of fragment.1)
+    (fun p mem => (ordinary p mem).1) (noDeinit_of fragment.1)
     (recur 1 plus (.cons firstPath (.atom (.param (p := n) (by simp) rfl))
       (.cons lastPath (.effect fragment ordinary (.binary previous (.int 1)) (.inl rfl))
         (recur 4 filled (recur 6 plus .nil))))) fuel

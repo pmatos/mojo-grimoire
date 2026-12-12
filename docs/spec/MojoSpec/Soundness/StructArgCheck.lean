@@ -20,12 +20,16 @@ A place of fields starts from its variable, its shape is its variable followed b
 Looking up a variable finds the innermost one of its name, and typing a place of fields succeeds only when its variable is in scope.
 :::
 
+:::readable MojoGrimoire.Soundness.ReadOnlyRoot MojoGrimoire.Soundness.LocalVars.readOnlyRoot
+A place can name a whole parameter such as `p` or a path such as `p.inner.n`. In either case its root is `p`. When the parameter list and the current scope both contain this root, the binding must be read-only and have the declared struct type. An ordinary local scope supplies this guarantee for every struct parameter. During construction it suffices to establish it for the particular argument.
+:::
+
 :::readable MojoGrimoire.Soundness.fieldTyped MojoGrimoire.Soundness.fieldUse
-Reading or copying a field read of a struct parameter, and validating it as an operand, changes nothing and types it at the type its path of fields leads to.
+Reading or copying a scalar field of a read-only struct parameter preserves the state. The operand has the type at the end of its field path, even while another binding holds a receiver under construction.
 :::
 
 :::readable MojoGrimoire.Soundness.fieldNotMutable
-A field of a `read` struct parameter cannot change: requiring that it may rejects.
+Validation rejects a mutable borrow of a field whose root is a read-only struct parameter.
 :::
 
 ```pins
@@ -39,9 +43,13 @@ MojoGrimoire.Soundness.lookupFound 11941765797722862527
 
 MojoGrimoire.Soundness.placeTyFound 4606921223617851546
 
-MojoGrimoire.Soundness.fieldTyped 10191299338625759475
+MojoGrimoire.Soundness.ReadOnlyRoot 261974826832409046
 
-MojoGrimoire.Soundness.fieldUse 964308703275293772
+MojoGrimoire.Soundness.LocalVars.readOnlyRoot 1462037117625917481
 
-MojoGrimoire.Soundness.fieldNotMutable 13274094428138871532
+MojoGrimoire.Soundness.fieldTyped 13669244981657358092
+
+MojoGrimoire.Soundness.fieldUse 6851919107039960365
+
+MojoGrimoire.Soundness.fieldNotMutable 93898136994894153
 ```
