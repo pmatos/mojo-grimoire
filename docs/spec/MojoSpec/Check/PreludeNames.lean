@@ -37,14 +37,14 @@ none of them is Mojo's "use of unknown declaration", `unknownVariable`
 *Definition: names in scope that are not traits.* Besides its traits, every
 program has in scope the types, aliases, functions and values of the
 standard library's prelude, such as `Int8`, `SIMD`, `String`, `None`,
-`len`, `sort` and `open`, the package `std`, and the names that Mojo
-itself defines, `__mlir_attr`, `__mlir_deferred_attr`,
+`deinit`, `len`, `sort` and `open`, the package `std`, and the names that
+Mojo itself defines, `__mlir_attr`, `__mlir_deferred_attr`,
 `__mlir_deferred_type`, `__mlir_op`, `__mlir_type` and
-`__is_run_in_comptime_interpreter`: 138 names in all, each listed here. An
-assignment without `var` to any of them, or an augmented one, is "expression
-must be mutable". `List` and `deinit` are such names too, but `List` reads
-as a type and `deinit` as a keyword, so an assignment to either is outside
-the subset.
+`__is_run_in_comptime_interpreter`. These 139 names are listed here.
+An assignment without `var` to any of them, or an augmented one, is
+"expression must be mutable". For example, `deinit = 1` needs a mutable
+binding named `deinit` in scope. An assignment to the prelude type
+`List` is outside the subset.
 :::
 
 :::readable MojoGrimoire.Check.preludeNames
@@ -84,7 +84,7 @@ MojoGrimoire.Check.preludeTraits 2216918239336658858
 
 MojoGrimoire.Check.preludeNames 15789160787038729116
 
-MojoGrimoire.Check.preludeNonTraits 3515732720049493764
+MojoGrimoire.Check.preludeNonTraits 662927319026913186
 
 MojoGrimoire.Check.unsubscriptablePreludeNames 14244868146337956634
 
