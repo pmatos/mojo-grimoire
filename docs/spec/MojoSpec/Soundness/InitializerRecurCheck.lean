@@ -17,5 +17,5 @@ Suppose the parameters after `out self` are scalars or borrowed structs with non
 :::
 
 ```pins
-MojoGrimoire.Soundness.checkedInitializerRecur 5063400909459076997
+MojoGrimoire.Soundness.checkedInitializerRecur 15483666673325577005
 ```

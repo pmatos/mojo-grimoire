@@ -79,7 +79,7 @@ theorem nonPlaceArgument {prog : Program} {P : List (Name × Ty)} {s : Check.Sta
       let k ← mark
       pure (← lateLocs prog b, k)) s
       (fun l => ScalarTypedAs prog (Strict s) s.vars b prm.ty ∧ l.1 = scalarPlaces b) := by
-    apply CheckReads.bind (resultCopyRetry fit prm.ty (checkExprAs prog · b) _ (value false))
+    apply CheckReads.bind (resultCopyRetry fit prm.ty (checkExprAs prog · b) _ (value false) fun _ h => h.noConv _)
     intro _ typed
     apply CheckReads.bind (markReads s)
     intro k _
@@ -93,7 +93,7 @@ theorem nonPlaceArgument {prog : Program} {P : List (Name × Ty)} {s : Check.Sta
       (fun l => ScalarTypedAs prog (Strict s) s.vars b prm.ty ∧ l.1 = scalarPlaces b) := by
     apply CheckReads.bind (value true)
     intro t typed
-    apply CheckReads.bind (expectSame fit prm.ty t)
+    apply CheckReads.bind (expectSame fit prm.ty t (typed.noConv _))
     rintro _ rfl
     apply CheckReads.bind (markReads s)
     intro k _
@@ -170,7 +170,7 @@ theorem scalarArgument {prog : Program} {P : List (Name × Ty)} {s : Check.State
       rw [Check.checkArg_readPlace]
       apply CheckReads.bind (value true)
       intro w typed
-      apply CheckReads.bind (expectSame fit t w)
+      apply CheckReads.bind (expectSame fit t w (typed.noConv _))
       rintro _ rfl
       exact CheckReads.bind (markReads s) fun _ _ =>
         CheckReads.pure _ ⟨typed, rfl, (fun m => nomatch m), fun m => nomatch m⟩
@@ -180,7 +180,8 @@ theorem scalarArgument {prog : Program} {P : List (Name × Ty)} {s : Check.State
       rw [Check.checkArg_ownedPlace]
       apply CheckReads.bind (value false)
       intro w typed
-      apply CheckReads.bind (expectSame fit t w)
+      simp only [expectCopyArg, typed.noConv, Bool.false_and, Bool.false_eq_true, ite_false]
+      apply CheckReads.bind (expectSame fit t w (typed.noConv _))
       rintro _ rfl
       exact CheckReads.bind (markReads s) fun _ _ =>
         CheckReads.pure _ ⟨typed, rfl, (fun m => nomatch m), fun m => nomatch m⟩
@@ -195,7 +196,7 @@ theorem scalarArgument {prog : Program} {P : List (Name × Ty)} {s : Check.State
       intro t typed
       apply CheckReads.bind (requireMutableReads (.var x) fit s)
       intro _ change
-      apply CheckReads.bind (expectSame fit prm.ty t)
+      apply CheckReads.bind (expectSame fit prm.ty t (typed.noConv _))
       rintro _ rfl
       apply CheckReads.bind (markReads s)
       intro k _

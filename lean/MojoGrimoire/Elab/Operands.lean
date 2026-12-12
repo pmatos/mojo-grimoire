@@ -60,6 +60,7 @@ def consumedIn (ctx : Ctx) (e : Expr) (partsOnly := false) : List Place :=
   | .method p m args => union (consumedSlot ctx p m args.length partsOnly)
       (union (consumedIndex ctx p partsOnly) (consumedList ctx args partsOnly))
   | .call _ args | .list _ args | .listInit _ args => consumedList ctx args partsOnly
+  | .callValue _ c args => union (consumedIn ctx c partsOnly) (consumedList ctx args partsOnly)
   | .binary _ a b => union (consumedIn ctx a partsOnly) (consumedIn ctx b partsOnly)
   | .unary _ a | .withDrops a _ _ _ | .temp _ a => consumedIn ctx a partsOnly
   | .place p | .transfer p | .copy p => consumedIndex ctx p partsOnly

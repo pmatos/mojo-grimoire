@@ -57,7 +57,8 @@ macro "swap_bound" : tactic => `(tactic| (show _ < _; first
   | (have := List.sizeOf_lt_of_mem ‹_ ∈ _›; simp at this ⊢ <;> omega)
   | (have := List.sizeOf_lt_of_mem ‹Subtype _›.property; simp at this ⊢ <;> omega)
   | ((try injections); subst_vars; simp <;> omega)
-  | (simp at * <;> omega)))
+  | (simp at * <;> omega)
+  | (have := Ty.sizeOf_pos ‹Ty›; simp at * <;> omega)))
 
 theorem typePlace_step (p : Program) (q : Place) (h : SwapBelow p (5 * sizeOf q)) :
     typePlace (elabProgram p) q = typePlace p q := by

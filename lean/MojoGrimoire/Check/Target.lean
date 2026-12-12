@@ -57,6 +57,8 @@ mutual
 /-- The names that the expression `e` reads as variables, from left to
 right: the roots of its places. -/
 def valueRoots : Expr → List Name
+  | .funRef _ => []
+  | .callValue _ c args => valueRoots c ++ valuesRoots args
   | .call _ args | .list _ args | .listInit _ args => valuesRoots args
   | .method p _ args => placeRoots p ++ valuesRoots args
   | .unary _ a | .withDrops a _ _ _ | .temp _ a => valueRoots a

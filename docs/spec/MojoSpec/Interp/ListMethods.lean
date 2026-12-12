@@ -77,11 +77,11 @@ MojoGrimoire.Interp.listCall 11320578809171016713
 
 MojoGrimoire.Interp.elementsEqual 17314699365805996460
 
-MojoGrimoire.Interp.listMethodRun 9077940632977408620
+MojoGrimoire.Interp.listMethodRun 11327102424800822878
 
 MojoGrimoire.Interp.listArgs 9748995452969114167
 
 MojoGrimoire.Interp.newLength 8353490624480000493
 
-MojoGrimoire.Interp.resizeArg 6171337456484092104
+MojoGrimoire.Interp.resizeArg 14107509334017205927
 ```

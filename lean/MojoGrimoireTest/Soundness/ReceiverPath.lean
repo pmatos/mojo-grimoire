@@ -20,7 +20,7 @@ private def nestedOuter : StructDecl :=
   ⟨"Outer", [("inner", .struct "Pair")], .none, true, none, none, [], [], false, []⟩
 
 private def nestedProgram : Program :=
-  ⟨[nestedPair, nestedOuter], [⟨"main", [], .noneType, [], none⟩], []⟩
+  ⟨[nestedPair, nestedOuter], [⟨"main", [], .noneType, [], none, false⟩], []⟩
 
 private def nestedBlank : Value :=
   .struct "Outer" [("inner", .struct "Pair" [("first", .uninit), ("second", .uninit)])]

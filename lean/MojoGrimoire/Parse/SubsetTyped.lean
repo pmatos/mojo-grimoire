@@ -132,6 +132,11 @@ in the order of its text. -/
 def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
   | .int _ | .bool _ | .str _ => none
   | .place p | .transfer p | .copy p => Place.typedOutside sc env p
+  | .funRef _ => none
+  | .callValue t c args =>
+    Expr.typedOutside sc env c <|>
+      (if !sc.raises && t matches .fn _ _ true then some (outsideRaisingCall "function value")
+       else none) <|> Expr.listTypedOutside sc env args
   | .call f args => sc.raisingCall env f <|> Expr.listTypedOutside sc env args
   | .method p m args =>
     Place.typedOutside sc env p <|> sc.memberOutside env p m true <|>

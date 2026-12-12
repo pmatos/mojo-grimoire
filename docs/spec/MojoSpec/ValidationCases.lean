@@ -4,6 +4,7 @@ import MojoSpec.Check.EnvCases
 import MojoSpec.Check.ProgramCases
 import MojoSpec.Check.PlaceCases
 import MojoSpec.Check.ArgCases
+import MojoSpec.Check.SameOk
 import MojoSpec.Check.ArgOrderFacts
 import MojoSpec.Check.StmtCases
 import MojoSpec.Check.CallCases
@@ -62,6 +63,8 @@ The soundness of each fragment rests on these cases.
 {includeReadable "." MojoGrimoire.Check.PlaceCases "Places, case by case" MojoSpec.Check.PlaceCases (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ArgCases "Arguments, case by case" MojoSpec.Check.ArgCases (level := 1)}
+{includeReadable "." MojoGrimoire.Check.SameOk "Agreement on accepted programs" MojoSpec.Check.SameOk (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.ArgOrderFacts "The order of a call's errors accepts the same programs" MojoSpec.Check.ArgOrderFacts (level := 1)}
 {includeReadable "." MojoGrimoire.Check.StmtCases "Statements, case by case" MojoSpec.Check.StmtCases (level := 1)}
 

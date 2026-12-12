@@ -24,13 +24,16 @@ function that returns nothing has the result type `noneType`. A function
 whose `origin` is `some os` returns a reference into the values of its
 parameters named `os`, Mojo's `-> ref [a, b] T`; one whose origin is `none`
 returns a value. A method is a function whose first parameter is `self`; an
-initializer is a method whose `self` has the convention `out`. -/
+initializer is a method whose `self` has the convention `out`. `raises`
+holds when it is declared `raises`, which the type of the function used as
+a value records (#418). -/
 structure FunDecl where
   name : Name
   params : List Param
   result : Ty
   body : List Stmt
   origin : Option (List Name) := none
+  raises : Bool := false
   deriving BEq
 
 /-- The `out` parameter that is the function's result, if it has one: the
@@ -160,6 +163,6 @@ def Program.declOrder (prog : Program) : List Decl :=
 
 /-- The destructor of the struct `s`, whose body is `body`, as a function. -/
 def deinitDecl (s : Name) (body : List Stmt) : FunDecl :=
-  ⟨"__deinit__", [⟨.deinit, "self", .struct s⟩], .noneType, body, none⟩
+  ⟨"__deinit__", [⟨.deinit, "self", .struct s⟩], .noneType, body, none, false⟩
 
 end MojoGrimoire.Core

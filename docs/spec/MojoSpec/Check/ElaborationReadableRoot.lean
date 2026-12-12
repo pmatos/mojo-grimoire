@@ -23,7 +23,7 @@ A whole owned value is readable exactly when it has no uninitialized, moved-out 
 :::
 
 :::readable MojoGrimoire.Check.RootCleanup.lookup_visible MojoGrimoire.Check.RootCleanup.probe_variable MojoGrimoire.Check.RootCleanup.copy_verdict
-An explicit copy of an owned variable resolves its visible declaration. A variable of type None has no copy operation. A reachable flow path must supply a readable whole value of a copyable type. The successful result has that variable’s declared type and preserves all bindings.
+An explicit copy of an owned variable resolves its visible declaration. A variable of type None, or of a function type, has no copy operation. A reachable flow path must supply a readable whole value of a copyable type. The successful result has that variable’s declared type and preserves all bindings.
 :::
 
 :::readable MojoGrimoire.Check.RootCleanup.copy_readable
@@ -47,9 +47,9 @@ MojoGrimoire.Check.RootCleanup.whole_read_iff 7985683678743290891
 
 MojoGrimoire.Check.RootCleanup.lookup_visible 2823801610395193702
 
-MojoGrimoire.Check.RootCleanup.probe_variable 4981766713969947803
+MojoGrimoire.Check.RootCleanup.probe_variable 12550762730653623306
 
-MojoGrimoire.Check.RootCleanup.copy_verdict 14676904585163670449
+MojoGrimoire.Check.RootCleanup.copy_verdict 1930556759608424444
 
 MojoGrimoire.Check.RootCleanup.copy_readable 11219944852880830968
 ```

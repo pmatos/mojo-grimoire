@@ -128,13 +128,14 @@ def placeReads (x : Name) : Place → Bool
 /-- Whether the expression `e` reads the variable `x` anywhere: a place
 of it, a receiver, or an index. -/
 def exprReads (x : Name) : Expr → Bool
-  | .int _ | .bool _ | .str _ => false
+  | .int _ | .bool _ | .str _ | .funRef _ => false
   | .place p | .transfer p | .copy p => placeReads x p
   | .call _ args | .list _ args | .listInit _ args => args.any (exprReads x)
   | .method q _ args => placeReads x q || args.any (exprReads x)
   | .unary _ a | .temp _ a => exprReads x a
   | .binary _ a b => exprReads x a || exprReads x b
   | .withDrops a _ _ _ => exprReads x a
+  | .callValue _ c args => exprReads x c || args.any (exprReads x)
 end
 
 /-- Whether the expression `e` reads one of the variables `xs`. -/

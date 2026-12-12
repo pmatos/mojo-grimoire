@@ -14,7 +14,7 @@ open MojoGrimoire.Core MojoGrimoire.Interp
 mutual
 /-- What is left of a value taken out of its place holds nothing. -/
 theorem blank_empty : (v : Value) → v.blank.empty = true
-  | .int _ | .intLit _ | .bool _ | .list _ | .none | .uninit => rfl
+  | .int _ | .intLit _ | .bool _ | .list _ | .none | .uninit | .fn _ => rfl
   | .struct s [] => rfl
   | .struct s (x :: fs) => by
     simp [Value.blank, Value.blankFields, Value.empty, Value.emptyFields, blank_empty x.2,

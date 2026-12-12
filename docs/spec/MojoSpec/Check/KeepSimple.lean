@@ -22,7 +22,7 @@ expression is no list literal, so neither a literal of `Int` elements of
 a length other than one nor a literal of unknown type.
 :::
 
-:::readable MojoGrimoire.Check.Untouched.Preserves.setAround MojoGrimoire.Check.Untouched.Preserves.discard MojoGrimoire.Check.Untouched.listLiteral_vars MojoGrimoire.Check.Untouched.initKept MojoGrimoire.Check.Untouched.checkInitValue_preserves MojoGrimoire.Check.Untouched.checkDeclInput_vars MojoGrimoire.Check.Untouched.checkDiscardDecl_vars
+:::readable MojoGrimoire.Check.Untouched.Preserves.setAround MojoGrimoire.Check.Untouched.Preserves.discard MojoGrimoire.Check.Untouched.listLiteral_vars MojoGrimoire.Check.Untouched.initKept MojoGrimoire.Check.Untouched.valueAt_preserves MojoGrimoire.Check.Untouched.checkInitValue_preserves MojoGrimoire.Check.Untouched.checkDeclInput_vars MojoGrimoire.Check.Untouched.checkDiscardDecl_vars
 A step run in a changed state that is then set back keeps an observation,
 and so does a step whose result is discarded when the step keeps it.
 Checking a plain literal keeps the variable records, and so does checking
@@ -47,7 +47,7 @@ assigns `self`, writes.
 :::
 
 ```pins
-MojoGrimoire.Check.Untouched.plainLiteral 12219415485101775073
+MojoGrimoire.Check.Untouched.plainLiteral 17802243344703787459
 
 MojoGrimoire.Check.Untouched.plainInit 12020595497796619696
 
@@ -84,4 +84,6 @@ MojoGrimoire.Check.Untouched.checkSimple_expr_vars 14359439660087901970
 MojoGrimoire.Check.Untouched.checkSimple_print_vars 13071260071236402351
 
 MojoGrimoire.Check.Untouched.checkSimple_ret_steady 11269685618000098282
+
+MojoGrimoire.Check.Untouched.valueAt_preserves 17390676788093150062
 ```

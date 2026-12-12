@@ -25,7 +25,7 @@ A forwarded place is a read-only struct parameter or a sequence of fields of tha
 :::
 
 ```pins
-MojoGrimoire.Soundness.structParam 16801854492040210338
+MojoGrimoire.Soundness.structParam 4260086700018067723
 
 MojoGrimoire.Soundness.structParams 13232759934972907074
 
@@ -35,11 +35,11 @@ MojoGrimoire.Soundness.structParam_scalar 2153943427357446888
 
 MojoGrimoire.Soundness.structParams_scalar 4779308214843398896
 
-MojoGrimoire.Soundness.placeRoot 17825292538916358657
+MojoGrimoire.Soundness.placeRoot 10111818968440336580
 
-MojoGrimoire.Soundness.pathTy 17029991873182818657
+MojoGrimoire.Soundness.pathTy 4582878089287343753
 
-MojoGrimoire.Soundness.fieldRead 12298760021301331776
+MojoGrimoire.Soundness.fieldRead 118436527173936818
 
-MojoGrimoire.Soundness.forwardPlace 8071934514086032725
+MojoGrimoire.Soundness.forwardPlace 16315354127310162104
 ```

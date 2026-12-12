@@ -189,7 +189,7 @@ theorem blankOfInitializer {prog : Program}
       · simpa only [fields] using result.1
       · simp [Value.empty, nonempty, result.2.1]
   | _ + 1, .int, _, _ | _ + 1, .bool, _, _ | _ + 1, .str, _, _ | _ + 1, .noneType, _, _
-  | _ + 1, .unknown, _, _ | _ + 1, .list _, _, _ | _ + 1, .array _ _, _, _ =>
+  | _ + 1, .unknown, _, _ | _ + 1, .list _, _, _ | _ + 1, .array _ _, _, _ | _ + 1, .fn .., _, _ =>
     Executes.pure ⟨.uninit (by intro s h; cases h), rfl, rfl⟩
 
 /-- Fields of the receiver's shape are empty exactly when their

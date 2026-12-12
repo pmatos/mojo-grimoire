@@ -14,7 +14,7 @@ Expecting a type, rejecting a missing getter, and the copies, indices,
 binary operations and calls whose checks keep the variable records keep
 them too. A call of plain arguments does, once they are checked.
 
-:::readable MojoGrimoire.Check.Untouched.expect_readonly MojoGrimoire.Check.Untouched.rejectMissingGetter_readonly MojoGrimoire.Check.Untouched.Preserves.copyLastIfList MojoGrimoire.Check.Untouched.resultCopyLast_vars MojoGrimoire.Check.Untouched.passExprArg_vars
+:::readable MojoGrimoire.Check.Untouched.expect_readonly MojoGrimoire.Check.Untouched.rejectMissingGetter_readonly MojoGrimoire.Check.Untouched.Preserves.copyLastIfList MojoGrimoire.Check.Untouched.resultCopyLast_vars MojoGrimoire.Check.Untouched.valueAt_vars MojoGrimoire.Check.Untouched.passExprArg_vars
 Expecting a type and rejecting a missing getter read the state. Copying
 the last value of a list keeps an observation that the copied step keeps,
 and so does copying a result last. A value passed to a parameter keeps
@@ -55,4 +55,6 @@ MojoGrimoire.Check.Untouched.checkBinaryTemps_vars 2354776899185564946
 MojoGrimoire.Check.Untouched.finishCall_vars 12949405770386131247
 
 MojoGrimoire.Check.Untouched.forM_checkPrintLiteralDrops_plain 6227262424466793840
+
+MojoGrimoire.Check.Untouched.valueAt_vars 8170604068835638003
 ```

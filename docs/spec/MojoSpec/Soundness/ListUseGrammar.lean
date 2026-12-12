@@ -33,9 +33,9 @@ Arguments of which none is a subscript never pass a list element mutably. The ex
 :::
 
 ```pins
-MojoGrimoire.Soundness.opBuiltinLen 451204453221947790
+MojoGrimoire.Soundness.opBuiltinLen 8813059973038459222
 
-MojoGrimoire.Soundness.opListUses 7026814068571170706
+MojoGrimoire.Soundness.opListUses 14647896751018850632
 
 MojoGrimoire.Soundness.opListUsesArgs 9381765681614269133
 
@@ -65,7 +65,7 @@ MojoGrimoire.Soundness.refNames 10981657631039501710
 
 MojoGrimoire.Soundness.refNamesBlock 11789894735754096202
 
-MojoGrimoire.Soundness.noElementMut 2315953615328499717
+MojoGrimoire.Soundness.noElementMut 16868477930346729386
 
 MojoGrimoire.Soundness.noElementMut_for 6543176796615258743
 ```

@@ -37,7 +37,7 @@ MojoGrimoire.Soundness.falls 9277384752608951047
 
 MojoGrimoire.Soundness.fallsBlock 7291657534972003932
 
-MojoGrimoire.Soundness.scalarWrites 17488667879290816975
+MojoGrimoire.Soundness.scalarWrites 5432149037836073629
 
 MojoGrimoire.Soundness.scalarWritesBlock 1022503533868776292
 

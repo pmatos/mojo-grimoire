@@ -16,7 +16,7 @@ private def makeBox : FunDecl :=
     [.assign payload (.call "Inner" [.place (.var "x"), .int 0]),
      .assign (.field payload "b") (.place (.field payload "a")),
      .assign count (.int 5),
-     .assign (.field payload "a") (.place count)], none⟩
+     .assign (.field payload "a") (.place count)], none, false⟩
 
 private def inner : StructDecl :=
   ⟨"Inner", [("a", .int), ("b", .int)], .none, true, none, none, [], [], false, []⟩
@@ -25,7 +25,7 @@ private def box : StructDecl :=
   ⟨"Box", [("payload", .struct "Inner"), ("n", .int)], .none, false, some makeBox, none, [], [], false, []⟩
 
 private def sample : Program :=
-  ⟨[inner, box], [⟨"main", [], .noneType, [], none⟩], []⟩
+  ⟨[inner, box], [⟨"main", [], .noneType, [], none, false⟩], []⟩
 
 #guard (checkProgram sample).toOption.isSome
 

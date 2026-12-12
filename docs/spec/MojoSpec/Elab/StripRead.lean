@@ -47,7 +47,20 @@ holds none of these, since no Mojo name starts with `%`, so for such a
 program making destruction explicit changes only when values are destroyed.
 :::
 
+:::readable MojoGrimoire.Elab.insertRead_none MojoGrimoire.Elab.readBlock_plain MojoGrimoire.Elab.readBlock_drops MojoGrimoire.Elab.readBlock_drops_passes
+*Theorem: drops at the start of a block keep their order.* A block of
+drops and `pass` statements reads nothing, so its drops keep their order.
+:::
+
 ```pins
+MojoGrimoire.Elab.insertRead_none 11629379244969335993
+
+MojoGrimoire.Elab.readBlock_plain 12091424309314399624
+
+MojoGrimoire.Elab.readBlock_drops 11638637189593636208
+
+MojoGrimoire.Elab.readBlock_drops_passes 372823537875034498
+
 MojoGrimoire.Elab.stripStmt_drop 5189997553897179271
 
 MojoGrimoire.Elab.stripBlock_insertRead 11443322785921783238

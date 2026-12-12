@@ -112,7 +112,7 @@ theorem checkForwarded {prog : Program} {s : Check.State} {P : List (Name × Ty)
     have plain : ∀ os m o i, v.access ≠ .alias os m o i := by intros; simp [read]
     apply CheckReads.bind (readPlaceFields found plain path (typeOfPath_of_pathTy typed))
     rintro _ rfl
-    apply CheckReads.bind (ScalarCheck.expectSame fit ty _)
+    apply CheckReads.bind (ScalarCheck.expectSame fit ty (.struct S) (by cases ty <;> rfl))
     rintro _ rfl
     exact CheckReads.bind (ScalarCheck.markReads s) fun _ _ =>
       CheckReads.pure _ ⟨⟨param, p, x, v, rfl, root, found, read, structTy, typed⟩, rfl⟩

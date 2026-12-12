@@ -20,6 +20,7 @@ theorem checkedInitializerAssign {prog : Program} {fd : FunDecl} {s s' : Check.S
     (field : ∀ x, p ≠ .var x) (typed : typeOfPath prog receiver.ty p = some u)
     (origins : Check.RefFacts.VarOrigins s.vars)
     (valueMode : checkExprAs prog false e false (some p) = checkExpr prog e)
+    (noConv : ∀ actual, fnConverts actual u = false)
     (noList : listUnknown e = false) (wrong : wrongIntLiteral e = none)
     (checked : CheckReads (checkExpr prog e) s Q)
     (ok : (checkSimple prog fd (.assign p e)).run s = .ok ((), s')) :
@@ -39,6 +40,6 @@ theorem checkedInitializerAssign {prog : Program} {fd : FunDecl} {s s' : Check.S
     CheckReads.ofRun (fun c => placeTy_fields (s := {s with changes := c}) found _ _ u target typed) rfl
   exact Check.checkSimple_initializerField (by rw [root]; exact found) out flat indices getter
     (placeTy_fields found _ _ u target typed) shape origins valueMode noList wrong
-    (fun mid => ScalarAssign.assignmentValueReads place checked s.changes () mid) ok
+    (fun mid => ScalarAssign.assignmentValueReads place checked (fun t _ => noConv t) s.changes () mid) ok
 
 end MojoGrimoire.Soundness

@@ -68,7 +68,7 @@ private def structs : List StructDecl :=
 
 /-- The function `main` whose body is `var a = 1` followed by `block`. -/
 private def mainOf (block : List Stmt) : FunDecl :=
-  ⟨"main", [], .noneType, .decl "a" .int (some (.int 1)) :: block, none⟩
+  ⟨"main", [], .noneType, .decl "a" .int (some (.int 1)) :: block, none, false⟩
 
 /-- The size of the elaborated body of `var a = 1` followed by `block`. -/
 private def elaborated (block : List Stmt) : Nat :=
@@ -79,7 +79,7 @@ private def elaborated (block : List Stmt) : Nat :=
 followed by `block`. -/
 private def elaboratedFields (block : List Stmt) : Nat :=
   let fd : FunDecl := ⟨"f", [⟨.owned, "w", .struct "W"⟩], .noneType,
-    .decl "a" .int (some (.int 1)) :: block, none⟩
+    .decl "a" .int (some (.int 1)) :: block, none, false⟩
   (elabFun { structs, funs := [fd] } fd).body.length
 
 /-- The size of the elaborated body of `var a = 1` followed by `block`, in a

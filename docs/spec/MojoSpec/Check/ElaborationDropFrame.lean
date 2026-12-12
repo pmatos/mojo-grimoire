@@ -55,7 +55,7 @@ MojoGrimoire.Check.TypeCleanup.Frame.phase 9217085751475089068
 
 MojoGrimoire.Check.TypeCleanup.Frame.extends 14534949115695740351
 
-MojoGrimoire.Check.TypeCleanup.releasesIn 13091648906708312658
+MojoGrimoire.Check.TypeCleanup.releasesIn 5729699159438089518
 
 MojoGrimoire.Check.TypeCleanup.releasesPlace 11646292615007439175
 

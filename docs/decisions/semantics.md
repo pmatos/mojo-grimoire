@@ -12,7 +12,8 @@ driver](semantics-parser.md), [constructs outside the
 subset](semantics-subset.md), [error order](semantics-error-order.md),
 [the order inside a place](semantics-error-order-place.md),
 [the order of type errors](semantics-error-order-types.md),
-[the depth of calls](semantics-call-depth.md) and
+[the depth of calls](semantics-call-depth.md),
+[functions as values](semantics-function-values.md) and
 [soundness](semantics-soundness.md).
 
 ## The reference
@@ -176,9 +177,9 @@ two disagree, the model follows the compiler.
   whose type has none, such as `None[0] = 5`, is `notAList` first. A field of such a declaration,
   `len.x = 5` or `P.x = 5`, keeps `unknownVariable`, where the pin's
   messages have no class; for a type or a trait of the prelude, `Int.x =
-  5`, the pin says `unknownAttribute` (#891). Any other use of a function's name as a value
-  exits 3 (#409), as does a subscript of one, `f[0] = 1`, where the pin
-  says `immutablePlace`.
+  5`, the pin says `unknownAttribute` (#891). Function names can
+  denote [values](semantics-function-values.md). A subscript target
+  `f[0] = 1` still exits 3 (#932).
 - A struct variable declared without a value may be built field by field
   (#51). Mojo never counts such a struct, or a part built so, as
   initialized whole, even once every field is assigned: using it whole is

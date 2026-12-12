@@ -20,6 +20,8 @@ theorem folding_strip (e : Expr) : Expr.folding (stripExpr e) = Expr.folding e :
   | .call _ es | .list _ es | .listInit _ es => simp [stripExpr, Expr.folding, listFolds_strip es]
   | .place p | .copy p | .transfer p => simp [stripExpr, Expr.folding, placeFolds_strip p]
   | .method p _ es => simp [stripExpr, Expr.folding, placeFolds_strip p, listFolds_strip es]
+  | .funRef _ => rfl
+  | .callValue _ c es => simp [stripExpr, Expr.folding, folding_strip c, listFolds_strip es]
 termination_by structural e
 
 theorem listFolds_strip (es : List Expr) : Expr.listFolds (stripExprs es) = Expr.listFolds es := by

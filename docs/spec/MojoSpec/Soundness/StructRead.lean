@@ -29,7 +29,7 @@ In a program with no destructor, destroying a whole value, or the fields of one 
 :::
 
 ```pins
-MojoGrimoire.Soundness.fieldSteps 17760194847854580726
+MojoGrimoire.Soundness.fieldSteps 1407070923551655918
 
 MojoGrimoire.Soundness.placeRef_fields 3454373098284631764
 

@@ -1,0 +1,53 @@
+import MojoGrimoire.Check.Methods
+import MojoGrimoire.Check.FnTypes
+
+/-!
+The checking of functions used as values and of calls of values (#418),
+for `MojoGrimoire.Check.Expr`.
+
+A function of the program used as a value has its function type
+(`funTy`), and is instantiated where it is named, as a call instantiates
+it. Where a value of another function type is expected, it converts to it
+when its type does (`nameConverts`, `valueAt`). The call of a value
+checks, as an ordinary call does, its callee as its first argument,
+passed by value to a `read` parameter of the callee's function type, then
+its arguments against the parameters of that type: the callee is read
+once the arguments are evaluated, the arguments are passed by the type's
+conventions, and the call gives the type's result, a value. A callee of
+any other type lacks the method `__call__`. Inference records the
+callee's type in the call, and the interpreter passes the arguments as
+that type says.
+-/
+
+namespace MojoGrimoire.Check
+
+open MojoGrimoire.Core
+
+/-- The callee that the errors and records of the call of a value name:
+a hidden name, since no function of the program is found by it. -/
+def valueCallee : Name := "%value"
+
+/-- Checks the call, inferred of the type `t`, of the value of `c`, with
+the arguments `args`: `callee` checks `c` when `t` is no function type,
+`typing` types the arguments before such a callee is rejected, `own`
+types the callee's and the arguments' own expressions before an arity
+mismatch, and `check` checks the callee and the arguments against the
+given parameters, of which there are the first number, for the second
+number of operands. -/
+def checkValueCall (prog : Program) (asRef late : Bool) (t : Ty) (c : Expr) (args : List Expr)
+    (callee : CheckM Ty) (typing own : CheckM Unit)
+    (check : List Param → Nat → Nat → CheckM (List (List Place × Nat))) : CheckM Ty := do
+  match t with
+  | .fn ps r _ =>
+    let sig := { fnSig ps r with params := ⟨.read, valueCallee, t⟩ :: fnParamList ps }
+    let n := sig.params.length
+    let locs ← locationArgs prog sig.params (c :: args)
+    let ks ← callOrder own (arityMisfit .call valueCallee n (args.length + 1)) locs
+      (check sig.params n (args.length + 1))
+    finishCall prog asRef late valueCallee sig (c :: args) ks
+  | _ =>
+    match ← callee with
+    | ct@(.fn ..) => throw (.typeMismatch t ct)
+    | ct => rejectAfter typing (.missingMethod ct "__call__")
+
+end MojoGrimoire.Check

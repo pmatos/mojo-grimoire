@@ -29,6 +29,8 @@ def inputExprSlots : Expr → List Place
   | .binary _ a b => inputExprSlots a ++ inputExprSlots b
   | .call _ es | .list _ es | .listInit _ es => inputOperandSlots es
   | .method a _ es => inputPlaceSlots a ++ inputOperandSlots es
+  | .funRef _ => []
+  | .callValue _ c es => inputExprSlots c ++ inputOperandSlots es
 
 /-- The explicit targets of an input operand sequence. -/
 def inputOperandSlots : List Expr → List Place
@@ -72,6 +74,12 @@ theorem existingExprEffects (q : Place) (e : Expr) (h : q ∉ inputExprSlots e) 
     simp only [inputExprSlots, List.mem_append, not_or] at h
     obtain ⟨ad, atmp⟩ := existingOperandEffects q es h.2
     simp [exprDrops, tempsIn, existingPlaceEffects q a h.1, ad, atmp]
+  | .funRef _ => simp [exprDrops, tempsIn]
+  | .callValue _ c es =>
+    simp only [inputExprSlots, List.mem_append, not_or] at h
+    obtain ⟨cd, ctmp⟩ := existingExprEffects q c h.1
+    obtain ⟨ad, atmp⟩ := existingOperandEffects q es h.2
+    simp [exprDrops, tempsIn, cd, ctmp, ad, atmp]
 termination_by structural e
 
 theorem existingOperandEffects (q : Place) (es : List Expr) (h : q ∉ inputOperandSlots es) : q ∉ exprsDrops es ∧ q ∉ tempsList es := by
@@ -99,7 +107,7 @@ termination_by structural a
 
 theorem sourceExprSlots_empty (e : Expr) (h : e.sourceSyntax = true) : inputExprSlots e = [] := by
   match e with
-  | .int _ | .bool _ | .str _ => rfl
+  | .int _ | .bool _ | .str _ | .funRef _ => rfl
   | .temp .. | .withDrops .. => cases h
   | .place a | .transfer a | .copy a => exact sourcePlaceSlots_empty a h
   | .unary _ a => exact sourceExprSlots_empty a h
@@ -111,6 +119,9 @@ theorem sourceExprSlots_empty (e : Expr) (h : e.sourceSyntax = true) : inputExpr
   | .method a _ es =>
     simp only [Expr.sourceSyntax, Bool.and_eq_true] at h
     simp [inputExprSlots, sourcePlaceSlots_empty a h.1.1, sourceOperandSlots_empty es h.2]
+  | .callValue _ c es =>
+    simp only [Expr.sourceSyntax, Bool.and_eq_true] at h
+    simp [inputExprSlots, sourceExprSlots_empty c h.1.2, sourceOperandSlots_empty es h.2]
 termination_by structural e
 
 theorem sourceOperandSlots_empty (es : List Expr) (h : sourceOperands es = true) : inputOperandSlots es = [] := by
@@ -185,6 +196,13 @@ theorem tempExpr_keeps_slot (p : Program) (env : TyEnv) (q : Place) (fresh : ∀
     simp only [inputExprSlots, List.mem_append, not_or] at clear
     simp only [tempExpr, inputExprSlots, List.mem_append, not_or]
     exact ⟨tempPlace_keeps_slot p env q fresh acc a clear.1,
+      wrapLateGetters_keeps_slot p env q fresh _ _ es _ (tempArgs_length p env _ _ es).symm
+        (tempArgs_keeps_slot p env q fresh _ _ es clear.2)⟩
+  | .funRef _ => simp [tempExpr, inputExprSlots]
+  | .callValue _ c es =>
+    simp only [inputExprSlots, List.mem_append, not_or] at clear
+    simp only [tempExpr, inputExprSlots, List.mem_append, not_or]
+    exact ⟨tempExpr_keeps_slot p env q fresh acc c clear.1,
       wrapLateGetters_keeps_slot p env q fresh _ _ es _ (tempArgs_length p env _ _ es).symm
         (tempArgs_keeps_slot p env q fresh _ _ es clear.2)⟩
 termination_by structural e

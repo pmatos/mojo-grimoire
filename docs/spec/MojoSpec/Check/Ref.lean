@@ -86,7 +86,10 @@ or is such an ambiguous call, reports that error first (`testMisfit`).
 A call with destructions around it, at any depth, names what the call
 names, and its destructions are checked with it; a place with
 destructions around it names nothing.
-Any other expression, a struct's construction included, is rejected.
+Any other expression, a struct's construction included, is rejected. A
+function of the program used as a value lives in no memory, so a binding
+of it is $`\mathsf{escapingReference}`, and so is a return of it, once
+its type is compared with the result type.
 A place through the element of an $`\mathsf{Int}` has no memory origin,
 and is $`\mathsf{escapingReference}`, in a binding or a return alike,
 once the place is typed, and in a return once its type is compared with
@@ -123,9 +126,9 @@ one, or anything under one, is $`\mathsf{escapingReference}`; an element
 of an array, at any depth, stays within the array's origin.
 :::
 ```pins
-MojoGrimoire.Check.valueReturn 16374011180299928376
+MojoGrimoire.Check.valueReturn 4828222662030663312
 
-MojoGrimoire.Check.noneValue 17122822017418563943
+MojoGrimoire.Check.noneValue 527774158536420372
 
 MojoGrimoire.Check.locatePlace 8185432249138086994
 
@@ -135,19 +138,19 @@ MojoGrimoire.Check.refOfPlace 18265952776284340354
 
 MojoGrimoire.Check.noMemoryOrigin 14965463027077775464
 
-MojoGrimoire.Check.refTarget 5861361551476799965
+MojoGrimoire.Check.refTarget 13602051212956066432
 
-MojoGrimoire.Check.refCall 12084162660986370265
+MojoGrimoire.Check.refCall 14310078840341709290
 
 MojoGrimoire.Check.refLocated 9477465480783591846
 
-MojoGrimoire.Check.refReturn 11325505356999429074
+MojoGrimoire.Check.refReturn 10193755948106061853
 
-MojoGrimoire.Check.structMisfit 12466636300393603242
+MojoGrimoire.Check.structMisfit 4246493633043452654
 
-MojoGrimoire.Check.refSubscripts 9011007786544511173
+MojoGrimoire.Check.refSubscripts 18245522484289037972
 
 MojoGrimoire.Check.withinOrigin 16684585582372494429
 
-MojoGrimoire.Check.testMisfit 6823714585395815696
+MojoGrimoire.Check.testMisfit 1918204320698322520
 ```

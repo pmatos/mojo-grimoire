@@ -1,0 +1,126 @@
+# Current decisions: functions as values
+
+This page continues [semantics.md](semantics.md) with how the model reads
+a function of the program used as a value: its type, the call of a value,
+the conversions between function types and what stays outside the subset.
+The human ruled on 2026-12-10 that the model supports functions as values
+now (#418), which lifts the exit 3 of 2026-11-30 (#197, #409).
+ADR-2026-12-10-1833 records the design. Each verdict below is the pinned
+compiler's, probed on the nightly 1.3.0.dev2026111905.
+
+## Types
+
+- A function type is `def(P, …) thin [raises] -> T`, with `thin` and
+  `raises` in either order and `-> None` when there is no `->`
+  (`Ty.fn`). Each parameter has an optional name, a convention (`read`,
+  which is unwritten, `mut` or `var`) and a type. A type without `thin` is
+  the trait of closures, which the model does not read: it is a syntax
+  error (exit 3), as are nested functions and closures.
+- The type of the function `f` (`funTy`) is its parameters, without the
+  `out` one, with their names, its result, which an `out` parameter gives,
+  and whether it raises. `var g = f` gives `g` that type.
+- A function value is passed by value and copied implicitly: the compiler
+  passes it in registers. `g^` of a variable of function type is the place
+  `g`, whose transfer has no effect, as for an `Int` (#131).
+- Any value of a function type converts to a type that differs from its
+  own only in parameter names, including those of nested functions
+  (`fnConverts`). Lists and arrays require exact element types even in
+  the parameter or result of another function. Each function type has
+  its own parameter names. A repeated name there is `duplicate`.
+- A function's name converts further (`nameConverts`, `valueAt`, `funRefAt`): a
+  `read` parameter may become `mut` or `var`, and a function that does not
+  raise may become a raising type. Results must have the same shape. It
+  converts wherever it meets an expected type: an initializer, an
+  assignment, a value argument, a returned value and an element of a list
+  literal whose type is known. A literal with no type expected takes the
+  type of its first element (Known gaps).
+  Rejected: the same conversion for any value. The compiler rejects it for
+  a variable, a call's result or an element, with "TODO: function type
+  conversions between closures not supported yet". The human ruled
+  `typeMismatch` on 2026-12-11. The diagnostic mapping and suite
+  programs are tracked in #932.
+- A place copied into a `var` parameter needs the exact function type,
+  including parameter names. This applies to explicit initializers, list
+  methods and list and array literal elements. The synthesized fieldwise
+  initializer accepts name changes. The pin reports a mismatched copy
+  with "cannot pass ... in call argument" or "cannot implicitly convert
+  ... in 'ref' argument", both `typeMismatch` (#932).
+- Overload resolution counts all function types to which a name converts
+  as equal fits, even for a variable. After choosing a candidate, the
+  argument itself must convert. This also applies to a literal element.
+- A place passed `mut` or `ref` converts only by parameter names, since
+  the callee may store a function of the wider type into it. The compiler
+  accepts such a call when the callee never uses the parameter, and fails
+  its instantiation when the callee calls it. The human ruled
+  `typeMismatch` for the conversion on 2026-12-11 (#932).
+
+## Calls
+
+A call of a raising function value in a function that does not declare
+`raises` is outside the subset, just like a direct call (#938). Naming
+the function alone is allowed.
+
+- `g(…)` where `g` is a variable, a parameter or a field of function type,
+  and any call whose callee is not a name, such as `xs[i](…)` or
+  `pick(b)(…)`, is the call of a value (`Expr.callValue`). `(f)(…)` is
+  `f(…)`. The callee is the call's first operand, passed by value to a
+  `read` parameter of its type: an expression, such as `pick(b)`, is
+  evaluated before the arguments, and a place is read after them, so
+  `g(change(g))` calls the function that `change` stores in `g`, and
+  `fs[0](change(fs))` is `invalidatedReference`. The arguments are matched
+  against the parameters of the callee's type, by the rules of an
+  ordinary call; a callee whose type is no function type is
+  `missingMethod` of `__call__`, and a struct with `__call__` keeps its
+  own dispatch.
+- The call passes its arguments as the callee's type says, then calls the
+  function. Where a conversion has turned a `read` parameter into a `var`
+  one, the call destroys the argument once the callee returns, the last
+  such argument first.
+  Rejected: passing the arguments as the function's own declaration says,
+  looked up at run time, since a converted `read` parameter would then
+  be passed by reference and its argument never destroyed, which the
+  pin does destroy.
+- A function referenced as a value is instantiated: its body is checked as
+  if it were called (`instCall`).
+
+## Misuse
+
+A function value has no operator, no `__bool__`, no attribute, no
+subscript and no `Writable` conformance: `g == g`, `g + 1`, `not g`,
+`if g:` and `g and True` are `missingMethod`, `g.x` is `unknownAttribute`,
+`g[0]` is `notAList` and `print(g)` is `notPrintable`, as in the compiler.
+`ref r = f` is `escapingReference`, as the function has no memory origin.
+A value passed where an `Int` is expected, `xs[f]`, `len(f)`, `P(f)` or
+`List[Int](f)`, fits no overload: `noMatchingMethod` for the subscript,
+`noMatchingInit` for the others. The diagnostics of a call of a value,
+"invalid indirect call: …", have the classes of the same errors of a
+direct call (`tests/conformance/diagnostics.json`).
+
+## Still outside the subset
+
+These uses remain outside the subset.
+
+- A transfer `f^` or subscript `f[…]` of a function's name. On 2026-12-11
+  the human ruled `notAPlace` and `arityMismatch` respectively (#932).
+- A field or a method of a function's name, `f.x`, `f.x = e`, `f.m()` or
+  `f.copy()`, which the compiler reports as `unknownAttribute`: the root
+  of a place is a variable (#933).
+- An overloaded function, a function with a `ref` parameter and a
+  function whose result is a reference, used as a value (#934).
+- A function type that is not `thin`, a closure and a nested function,
+  which are syntax errors (#937).
+- `List[T](…)` of a function type `T`, with arguments, whose elements Mojo
+  gives a type other than `T`. The human ruled this a compiler bug on
+  2026-12-11. The modelled copy and its decision log are tracked by #969.
+
+A method used as a value, `S.m`, is an unknown name (#935), and a keyword
+argument of a call of a value is not read, as for any call (#352).
+
+## Known gaps
+
+- A list literal of function values with no type expected merges the
+  types of its elements in the compiler: `[inc, boom]`, with `boom`
+  raising, has `boom`'s type, and `[inc, neg]`, whose types differ only in
+  their parameter names, is "ambiguous merge". The model takes the first
+  element's type and converts the others to it, so it rejects the first
+  and accepts the second (#936, Appendix A).

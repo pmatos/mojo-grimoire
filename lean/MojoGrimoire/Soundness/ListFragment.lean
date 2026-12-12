@@ -58,7 +58,7 @@ theorem avoids_nil (prog : Program) : ∀ e : Expr, avoids prog [] e = true
   | .place (.var _) => rfl
   | .place (.field ..) | .place (.index ..) | .place (.transferred _) => rfl
   | .int _ | .bool _ | .str _ | .transfer _ | .copy _ | .method .. | .listInit .. | .withDrops ..
-  | .temp .. => rfl
+  | .temp .. | .funRef _ | .callValue .. => rfl
   | .call f args => by
     have : avoidsList prog [] args = true := by
       rw [avoidsList_eq_all, List.all_eq_true]

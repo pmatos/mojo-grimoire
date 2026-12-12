@@ -136,7 +136,7 @@ theorem method_valid (p : Program) (ok : checkProgram p = .ok ()) (t : Ty) (name
       split at found
       · cases found; simp [seqMethodSig] at ret
       · split at found <;> cases found <;> cases ret
-  | int | bool | str | noneType | unknown =>
+  | int | bool | str | noneType | unknown | fn _ _ _ =>
     simp only [methodSig] at found
     split at found <;> cases found <;> cases ret
 

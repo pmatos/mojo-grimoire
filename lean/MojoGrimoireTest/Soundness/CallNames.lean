@@ -88,11 +88,11 @@ of `not`, `and` and `or` too. -/
 private def boolNamed : Program :=
   { structs := [], funs := [
     ⟨"S.__bool__", [⟨.read, "x", .int⟩], .bool,
-      [.ret (some (.binary .gt (.place (.var "x")) (.int 0)))], none⟩,
+      [.ret (some (.binary .gt (.place (.var "x")) (.int 0)))], none, false⟩,
     ⟨"main", [], .noneType,
       [.print [.call "S.__bool__" [.int 1], .unary .not (.call "S.__bool__" [.int 0]),
         .binary .and (.call "S.__bool__" [.int 1]) (.call "S.__bool__" [.int 0]),
-        .binary .or (.call "S.__bool__" [.int 0]) (.call "S.__bool__" [.int 2])]], none⟩] }
+        .binary .or (.call "S.__bool__" [.int 0]) (.call "S.__bool__" [.int 2])]], none, false⟩] }
 
 #guard coveredProgram boolNamed
 #guard runMain (elabProgram boolNamed) 1000 matches .finished ["True True False True"]

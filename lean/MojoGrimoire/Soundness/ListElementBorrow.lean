@@ -46,6 +46,8 @@ theorem checkListElementArgument {prog : Program} {s : Check.State} {L R : List 
       locals.list (List.mem_of_find?_eq_some found) (key ▸ inL) (by rwa [key])
     apply CheckReads.bind (elemIndicesReads mode found ty list str index)
     intro _ typed
+    have noConv : fnConverts t u = false := by
+      rcases scalar with rfl | rfl <;> cases u <;> rfl
     have read := elemPlaceReads (prog := prog) i found access ty
     have writable := ScalarCheck.requireMutableReads (.index (.var x) i) fit s
     apply CheckReads.bind (ScalarCheck.intElemBoolReads prog _ s)
@@ -58,10 +60,10 @@ theorem checkListElementArgument {prog : Program} {s : Check.State} {L R : List 
     case' false =>
       apply CheckReads.bind writable
       intro _ change
-      apply CheckReads.bind (ScalarCheck.expectSame fit _ _)
+      apply CheckReads.bind (ScalarCheck.expectSame fit _ _ noConv)
       rintro _ rfl
     case' true =>
-      apply CheckReads.bind (ScalarCheck.expectSame fit _ _)
+      apply CheckReads.bind (ScalarCheck.expectSame fit _ _ noConv)
       rintro _ rfl
       apply CheckReads.bind writable
       intro _ change

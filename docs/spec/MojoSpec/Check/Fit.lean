@@ -67,7 +67,9 @@ a place that may not change passed `mut`. An initializer of the type $`t`
 reports every such misfit as `noMatchingInit` $`t`, since Mojo
 tries every initializer and reports only that none fits. A method
 or an operator $`m` with several overloads reports it, a wrong number of
-arguments included, as `noMatchingMethod` $`m`, for the same reason. An argument whose type is not its parameter's is such a misfit.
+arguments included, as `noMatchingMethod` $`m`, for the same reason. An argument whose type is not its parameter's, and does not convert to it
+as a function value converts to another function type (`fnConverts`), is
+such a misfit.
 :::
 
 :::readable MojoGrimoire.Check.literalCallee
@@ -229,31 +231,31 @@ MojoGrimoire.Check.Fit.misfit 7167137247754753922
 
 MojoGrimoire.Check.literalCallee 2275288844265913462
 
-MojoGrimoire.Check.expectArg 13707561349707187529
+MojoGrimoire.Check.expectArg 12886462467600752551
 
 MojoGrimoire.Check.temporaryPassedMut 15237807594116526412
 
 MojoGrimoire.Check.passValue 8752791695123048309
 
-MojoGrimoire.Check.notPlaceError 5501054228397729417
+MojoGrimoire.Check.notPlaceError 7428134182545781538
 
 MojoGrimoire.Check.iterableFits 17866204432643165276
 
 MojoGrimoire.Check.rejectTypeName 14807707378899194065
 
-MojoGrimoire.Check.literalElem 1886213976304649061
+MojoGrimoire.Check.literalElem 15502268297275934347
 
-MojoGrimoire.Check.emptyFirst 11238703264984131269
+MojoGrimoire.Check.emptyFirst 11669638358068352952
 
-MojoGrimoire.Check.holdsEmpty 9905743095560527614
+MojoGrimoire.Check.holdsEmpty 11601630964882069255
 
 MojoGrimoire.Check.iterableLiteralTy 12014681529338489187
 
-MojoGrimoire.Check.holdsStrOrRange 15480918052886269190
+MojoGrimoire.Check.holdsStrOrRange 16986454854242577584
 
 MojoGrimoire.Check.holdsStrOrRangeList 6254222172945958798
 
-MojoGrimoire.Check.callForm 13987500314534745040
+MojoGrimoire.Check.callForm 6738771309743869445
 
 MojoGrimoire.Check.RangeArgs 12160873983819649583
 
@@ -261,7 +263,7 @@ MojoGrimoire.Check.RangeArgs.append 3330412457291282816
 
 MojoGrimoire.Check.rangeList 58210336568892557
 
-MojoGrimoire.Check.wrongIntLiteral 3576699964356750154
+MojoGrimoire.Check.wrongIntLiteral 305506985198567105
 
 MojoGrimoire.Check.rejectIntLiteral 10315021002060328727
 ```

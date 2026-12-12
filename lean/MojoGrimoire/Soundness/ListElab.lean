@@ -304,7 +304,7 @@ theorem elabFun_struct {L R : List Name} {P : List (Name × Ty)} (prog : Program
     · simp only [structParam, Bool.and_eq_true] at h
       rw [hd] at h
       cases h.1
-  obtain ⟨name, ps, result, body, origin⟩ := fd
+  obtain ⟨name, ps, result, body, origin, raises⟩ := fd
   have noOut : ∀ prm ∈ ps, prm.conv ≠ .out := by
     intro prm mem
     rcases params prm mem with h | h
@@ -314,7 +314,7 @@ theorem elabFun_struct {L R : List Name} {P : List (Name × Ty)} (prog : Program
     · simp only [structParam, Bool.and_eq_true] at h
       intro hout; rw [hout] at h
       cases h.1
-  have resNone : (⟨name, ps, result, body, origin⟩ : FunDecl).resultOut = none := by
+  have resNone : (⟨name, ps, result, body, origin, raises⟩ : FunDecl).resultOut = none := by
     rw [FunDecl.resultOut, List.find?_eq_none]
     intro p mem
     simp [noOut p mem]

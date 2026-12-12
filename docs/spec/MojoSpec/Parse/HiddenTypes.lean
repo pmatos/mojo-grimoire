@@ -36,10 +36,10 @@ the type even where a variable of that name is in scope, which Appendix A
 lists as a divergence. Nor are `None`, which no variable may be named, and
 `Self`.
 
-:::readable MojoGrimoire.Parse.Ty.markHidden
+:::readable MojoGrimoire.Parse.Ty.markHidden MojoGrimoire.Parse.FnParams.markHidden
 *Definition: marking a type.* Where the variables $`vs` are in scope, a
 type $`\mathsf{Int}`, $`\mathsf{Bool}` or a struct $`S` other than
-`Self`, also inside a list or an array type, is marked as hidden
+`Self`, also inside a list, an array or a function type, is marked as hidden
 (`hiddenTy`) when one of $`vs` has its name. `List`, `Array` and `None`
 are never marked.
 :::
@@ -69,11 +69,11 @@ variable is in scope there. The initializers a struct declares before its last (
 :::
 
 ```pins
-MojoGrimoire.Parse.Ty.markHidden 2266457470116632289
+MojoGrimoire.Parse.Ty.markHidden 9078589159204599521
 
 MojoGrimoire.Parse.Place.markHidden 16393413311421378017
 
-MojoGrimoire.Parse.Expr.markHidden 10642032329392609772
+MojoGrimoire.Parse.Expr.markHidden 16581727183670957700
 
 MojoGrimoire.Parse.Expr.listMarkHidden 3216379545105854990
 
@@ -83,7 +83,9 @@ MojoGrimoire.Parse.Stmt.blockMarkHidden 14777377635649095953
 
 MojoGrimoire.Parse.Param.listMarkHidden 10092005406178970791
 
-MojoGrimoire.Parse.FunDecl.markHidden 9984637142957732304
+MojoGrimoire.Parse.FunDecl.markHidden 16185765374087766176
 
 MojoGrimoire.Parse.markHidden 12373051217119163965
+
+MojoGrimoire.Parse.FnParams.markHidden 14097876323950871984
 ```

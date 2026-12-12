@@ -96,17 +96,12 @@ distinct, so are the slots a function owns. Each is a whole `var` or
 `deinit` parameter.
 :::
 
-:::readable MojoGrimoire.Elab.insertRead_none MojoGrimoire.Elab.readBlock_plain MojoGrimoire.Elab.readBlock_drops MojoGrimoire.Elab.readBlock_drops_passes
-*Theorem: drops at the start of a block keep their order.* A block of
-drops and `pass` statements reads nothing, so its drops keep their order.
-:::
-
 ```pins
 MojoGrimoire.Elab.firstFields 10297146945040103756
 
-MojoGrimoire.Elab.dyingFields 16654269155891591764
+MojoGrimoire.Elab.dyingFields 12444499383450395143
 
-MojoGrimoire.Elab.dyingParams 18125730725148781916
+MojoGrimoire.Elab.dyingParams 11304800181107532336
 
 MojoGrimoire.Elab.keptParts 9448967027727715138
 
@@ -116,7 +111,7 @@ MojoGrimoire.Elab.dyingSlots 13073746096102289463
 
 MojoGrimoire.Elab.ownedSlots 16212873251602986989
 
-MojoGrimoire.Elab.opPlaces 11967629733378933988
+MojoGrimoire.Elab.opPlaces 8764495418952265566
 
 MojoGrimoire.Elab.stmtOps 1962874386184630549
 
@@ -132,7 +127,7 @@ MojoGrimoire.Elab.dropOf 11760405673191342716
 
 MojoGrimoire.Elab.readPlace 22913938687414385
 
-MojoGrimoire.Elab.readExpr 8516680861537299654
+MojoGrimoire.Elab.readExpr 16709994087133569746
 
 MojoGrimoire.Elab.readExprs 822670047240992828
 
@@ -158,15 +153,7 @@ MojoGrimoire.Elab.ownedSlots_nodup 2385806788247338844
 
 MojoGrimoire.Elab.mem_ownedSlots 9963969040889955175
 
-MojoGrimoire.Elab.insertRead_none 11629379244969335993
-
-MojoGrimoire.Elab.readBlock_plain 12091424309314399624
-
-MojoGrimoire.Elab.readBlock_drops 11638637189593636208
-
-MojoGrimoire.Elab.readBlock_drops_passes 372823537875034498
-
-MojoGrimoire.Elab.operandReads 17644150479993505348
+MojoGrimoire.Elab.operandReads 17525899945970235483
 
 MojoGrimoire.Elab.operandsReads 12011808968132651364
 
@@ -184,5 +171,5 @@ MojoGrimoire.Elab.Refs 10768208066647969931
 
 MojoGrimoire.Elab.Refs.resolve 11261078910997897101
 
-MojoGrimoire.Elab.Refs.target 11296043280125045508
+MojoGrimoire.Elab.Refs.target 14827196949683071084
 ```

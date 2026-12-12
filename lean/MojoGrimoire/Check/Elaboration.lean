@@ -30,7 +30,7 @@ theorem checkSource_eq (p : SourceProgram) :
 /-- Elaborating bodies preserves the destructor selected for every type. -/
 theorem destructorOf_elabProgram (p : Program) (t : Ty) :
     destructorOf (elabProgram p) t = destructorOf p t := by
-  induction t with
+  induction t using Ty.ind with
   | struct n =>
     have h : findStruct (elabProgram p) n = (findStruct p n).map (elabStruct p) := by
       simp [findStruct, elabProgram, Function.comp_def, elabStruct]
@@ -39,7 +39,7 @@ theorem destructorOf_elabProgram (p : Program) (t : Ty) :
     | none => rfl
     | some sd => simp [elabStruct]
   | list _ ih | array _ _ ih => exact ih
-  | int | bool | str | noneType | unknown => rfl
+  | int | bool | str | noneType | unknown | fn _ _ _ _ _ => rfl
 
 /-- Elaboration preserves the synthesized destructor bodies, including
 the order in which they invoke their fields' destructors. -/

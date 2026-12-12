@@ -105,7 +105,7 @@ theorem cleanupInitializerTemp {i : Nat} {ps : List Param}
   cases fuel with
   | zero => exact Executes.out _ _
   | succ n =>
-    let fd : FunDecl := ⟨"__init__", ps, .noneType, [], none⟩
+    let fd : FunDecl := ⟨"__init__", ps, .noneType, [], none, false⟩
     have ordinary := ParamCells.frame (fd := fd) .flow cells each
       (List.nodup_cons.mp unique).2 noDeinit
     obtain ⟨_, w, ready, grown⟩ := done
@@ -191,7 +191,7 @@ theorem execInitializerReturn {ps : List Param} {aliases : List Name} {tail : Li
         exact ⟨whole, _, (grown.outside (by simpa using lt) away).trans
           (Array.getElem?_setIfInBounds_self_of_lt lt), empty, grown, trivial⟩
       · rintro _ next ⟨rfl, done, _⟩
-        let fd : FunDecl := ⟨"__init__", ps, .noneType, [], none⟩
+        let fd : FunDecl := ⟨"__init__", ps, .noneType, [], none, false⟩
         exact returnAfterReplacement fun n => done.cleanup fd n each noDeinit unique cells away
   · simp only [initBody, initStore, reads, ite_true, List.cons_append, List.nil_append]
     rw [execBlock]

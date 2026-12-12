@@ -29,7 +29,7 @@ In an accepted program with no destructors, take a construction used as a value 
 :::
 
 ```pins
-MojoGrimoire.Soundness.noValueReturn 9188332528663176136
+MojoGrimoire.Soundness.noValueReturn 18258137718072820088
 
 MojoGrimoire.Soundness.initBody_of_noValueReturn 14946397725061338197
 
@@ -41,7 +41,7 @@ MojoGrimoire.Soundness.readReceiver 1544720177383877333
 
 MojoGrimoire.Soundness.callInitializer 8899530239008053285
 
-MojoGrimoire.Soundness.evalInitializer 16362298800033260337
+MojoGrimoire.Soundness.evalInitializer 9673405199794038147
 
 MojoGrimoire.Soundness.NoDeinit 10657658016755602137
 ```

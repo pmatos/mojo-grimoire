@@ -41,7 +41,7 @@ MojoGrimoire.Check.TypeCleanup.Readable.extends 17199125839798011200
 
 MojoGrimoire.Check.TypeCleanup.readable_reads 4845005847297228791
 
-MojoGrimoire.Check.TypeCleanup.Borrows 14196986419761401649
+MojoGrimoire.Check.TypeCleanup.Borrows 5363526856210695406
 
 MojoGrimoire.Check.TypeCleanup.Borrows.same 14332531473117952961
 

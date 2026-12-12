@@ -39,17 +39,19 @@ A field that a struct of the program declares has its declared type, and only su
 A struct that a name finds is one of the program's structs, and has that name. A field has a type exactly when the first declared field of its name has that type.
 :::
 
-:::readable MojoGrimoire.Check.unknownTyName_eq_none_of_declarable
+:::readable MojoGrimoire.Check.unknownTyName_eq_none_of_declarable MojoGrimoire.Check.validParams_iff MojoGrimoire.Check.unknownParamsName_eq_none_iff
 *Fact: a declared type names its declarations.* A type that a variable may
 have names no struct that the program does not declare: no name in it is
-left without a declaration.
+left without a declaration. The parameters of a function type are valid,
+and name no unknown struct, exactly when the type of each of them is so.
 :::
 
-:::readable MojoGrimoire.Check.unknownTyName_names MojoGrimoire.Check.typeNameError_names MojoGrimoire.Check.typeError_names
+:::readable MojoGrimoire.Check.unknownTyName_names MojoGrimoire.Check.validParams_congr MojoGrimoire.Check.unknownParamsName_congr MojoGrimoire.Check.typeNameError_names MojoGrimoire.Check.typeError_names
 *Fact: two programs that declare the same struct names name the same
 declarations.* A type that names no declaration in one names none in the
 other, and the error of a name in a type, and of a type that no value may
-have, is the same in both.
+have, is the same in both; so are the validity of the parameters of a
+function type, and the unknown struct they name, when their types are.
 :::
 
 ```pins
@@ -71,7 +73,7 @@ MojoGrimoire.Check.funSig_generic 18410840905668906814
 
 MojoGrimoire.Check.funSig_result 679701866512005223
 
-MojoGrimoire.Check.funSig_body 15938747474957626346
+MojoGrimoire.Check.funSig_body 12405815425573949868
 
 MojoGrimoire.Check.funSig_of_noOut 4682362572789935460
 
@@ -98,4 +100,12 @@ MojoGrimoire.Check.typeNameError_names 11872443764610595934
 MojoGrimoire.Check.typeError_names 17096843823170865828
 
 MojoGrimoire.Check.funSig_params_noOut 3094455989727706973
+
+MojoGrimoire.Check.validParams_iff 1196217237539420986
+
+MojoGrimoire.Check.unknownParamsName_eq_none_iff 3902608430078375167
+
+MojoGrimoire.Check.validParams_congr 9902158488096651967
+
+MojoGrimoire.Check.unknownParamsName_congr 1369827457888645172
 ```

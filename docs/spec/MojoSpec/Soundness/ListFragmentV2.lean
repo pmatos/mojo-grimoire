@@ -45,23 +45,23 @@ Every program that the fragment of list locals covers, the second version covers
 :::
 
 ```pins
-MojoGrimoire.Soundness.ListFunctions.v2.noElemMut 7645624535303970137
+MojoGrimoire.Soundness.ListFunctions.v2.noElemMut 5307775826392268826
 
-MojoGrimoire.Soundness.ListFunctions.v2.expr 15171027723222983159
+MojoGrimoire.Soundness.ListFunctions.v2.expr 18124421286215342300
 
 MojoGrimoire.Soundness.ListFunctions.v2.exprs 7960135235805509591
 
 MojoGrimoire.Soundness.ListFunctions.v2.exprs_eq_all 3560166753925385698
 
-MojoGrimoire.Soundness.ListFunctions.v2.literal 10914505823959351627
+MojoGrimoire.Soundness.ListFunctions.v2.literal 13498198460569634258
 
-MojoGrimoire.Soundness.ListFunctions.v2.pop 4794570380647881590
+MojoGrimoire.Soundness.ListFunctions.v2.pop 12021699207104102864
 
-MojoGrimoire.Soundness.ListFunctions.v2.change 337705893451820376
+MojoGrimoire.Soundness.ListFunctions.v2.change 13215294042936198392
 
-MojoGrimoire.Soundness.ListFunctions.v2.listDecl 17351969136464721161
+MojoGrimoire.Soundness.ListFunctions.v2.listDecl 18029607929459922386
 
-MojoGrimoire.Soundness.ListFunctions.v2.stmt 14319663196449575269
+MojoGrimoire.Soundness.ListFunctions.v2.stmt 13750429411408549252
 
 MojoGrimoire.Soundness.ListFunctions.v2.block 12682690221676236636
 

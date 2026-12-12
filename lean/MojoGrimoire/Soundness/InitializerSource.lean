@@ -38,6 +38,20 @@ inductive InitializerSource (prog : Program) (name : Name) (ps : List Param) : B
 variable {prog : Program} {name : Name} {ps : List Param} {fresh : Bool} {p : Place} {e : Expr}
   {t : Ty} {s last : Check.State} {receiver : VarState}
 
+/-- The destination of a write in this grammar is scalar or a struct.
+A function conversion can never establish a match for it. -/
+theorem InitializerSource.noConv (source : InitializerSource prog name ps fresh e t) (u : Ty) :
+    fnConverts u t = false := by
+  cases source with
+  | atom a =>
+    cases a with
+    | int => exact fnConverts_int _
+    | bool => exact fnConverts_bool _
+    | param _ sc =>
+      rcases (scalarParam_parts sc).2 with h | h <;> rw [h] <;> cases u <;> rfl
+  | read _ scalar | effect _ _ _ scalar => rcases scalar with rfl | rfl <;> cases u <;> rfl
+  | construct => cases u <;> rfl
+
 /-- Every source admitted by the initializer rules is a plain operand.
 This holds even on paths that cannot be executed. -/
 theorem InitializerSource.plain (source : InitializerSource prog name ps fresh e t) :
@@ -156,7 +170,7 @@ theorem InitializerSource.condition (source : InitializerSource prog name ps fre
     intro t run
     have need : CheckReads (expect .bool t) s
         (fun _ => InitializerValueRuns prog name ps fresh receiver.uninit e .bool) :=
-      (ScalarCheck.expectSame .call .bool t).weaken fun _ eq => run eq
+      (ScalarCheck.expectSame .call .bool t (fnConverts_bool _)).weaken fun _ eq => run eq
     dsimp only
     split
     · exact CheckReads.bind (CheckReads.rejectFolded _) (fun _ _ => need)

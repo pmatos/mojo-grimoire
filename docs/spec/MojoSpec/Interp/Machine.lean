@@ -247,7 +247,7 @@ MojoGrimoire.Interp.inspectRef 6521481833319660088
 
 MojoGrimoire.Interp.readValue 17881662484583122482
 
-MojoGrimoire.Interp.readRef 11237170103162880964
+MojoGrimoire.Interp.readRef 7591341471228476858
 
 MojoGrimoire.Interp.writeRef 13694635683534810629
 
@@ -257,25 +257,25 @@ MojoGrimoire.Interp.outResult 9426034087132900715
 
 MojoGrimoire.Interp.outResult_none 11501713605856227014
 
-MojoGrimoire.Interp.Value.order 14771950841775983622
+MojoGrimoire.Interp.Value.order 10976915413037182633
 
 MojoGrimoire.Interp.Value.orderList 12970016925139765584
 
 MojoGrimoire.Interp.ordered 5801649952603190874
 
-MojoGrimoire.Interp.truthOf 608356241978866548
+MojoGrimoire.Interp.truthOf 9356663051553719824
 
 MojoGrimoire.Interp.asTruth 4365823344829355595
 
-MojoGrimoire.Interp.binary 11369049754180248098
+MojoGrimoire.Interp.binary 74727705712246513
 
-MojoGrimoire.Interp.unary 1515273466261787153
+MojoGrimoire.Interp.unary 5866547750411267342
 
-MojoGrimoire.Interp.placeTy 8964272062942594710
+MojoGrimoire.Interp.placeTy 11864146768233921022
 
-MojoGrimoire.Interp.refTy 17968061100260044934
+MojoGrimoire.Interp.refTy 5581981161478743125
 
-MojoGrimoire.Interp.exprReads 5982640679428708307
+MojoGrimoire.Interp.exprReads 1895061575320736179
 
 MojoGrimoire.Interp.placeReads 18080913126322721202
 
@@ -287,13 +287,13 @@ MojoGrimoire.Interp.withAlias 2300611496470295526
 
 MojoGrimoire.Interp.initStore 5585192122119690497
 
-MojoGrimoire.Interp.initBody 5035135528106751825
+MojoGrimoire.Interp.initBody 8335229909671282948
 
-MojoGrimoire.Interp.initReturns 14024678682495953450
+MojoGrimoire.Interp.initReturns 4121112576169705496
 
 MojoGrimoire.Interp.position 5814371000094742611
 
-MojoGrimoire.Interp.blankOf 5657167341263129778
+MojoGrimoire.Interp.blankOf 16595282500249933348
 
 MojoGrimoire.Interp.emptyStruct 5379146982759204574
 

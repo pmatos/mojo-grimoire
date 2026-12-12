@@ -38,7 +38,7 @@ plain argument is checked as its expression is.
 ```pins
 MojoGrimoire.Check.Untouched.plainPlace 10132129051932209137
 
-MojoGrimoire.Check.Untouched.plainExpr 11347343459034378533
+MojoGrimoire.Check.Untouched.plainExpr 7386803265336847322
 
 MojoGrimoire.Check.Untouched.plainArgs 17338330309737240575
 

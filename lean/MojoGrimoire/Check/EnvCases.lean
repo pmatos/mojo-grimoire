@@ -129,11 +129,35 @@ theorem fieldTy_some {sd : StructDecl} {f : Name} {u : Ty} :
   unfold fieldTy
   exact Iff.rfl
 
+/-- The parameters of a function type are valid exactly when each of their
+types is. -/
+theorem validParams_iff (prog : Program) :
+    ∀ ps : FnParams, validParams prog ps = true ↔ ∀ t ∈ ps.types, validTy prog t = true
+  | .nil => by simp [validParams]
+  | .cons _ _ t ps => by simp [validParams, validParams_iff prog ps]
+
+/-- The parameters of a function type are valid in two programs alike when
+each of their types is. -/
+theorem validParams_congr (p q : Program) : ∀ ps : FnParams,
+    (∀ t ∈ ps.types, validTy p t = validTy q t) → validParams p ps = validParams q ps
+  | .nil, _ => rfl
+  | .cons _ _ t ps, h => by
+    simp only [validParams]
+    rw [h t (by simp), validParams_congr p q ps (fun u m => h u (by simp [m]))]
+
+/-- The parameters of a function type name no unknown struct exactly when
+none of their types does. -/
+theorem unknownParamsName_eq_none_iff (prog : Program) :
+    ∀ ps : FnParams, unknownParamsName prog ps = none ↔ ∀ t ∈ ps.types, unknownTyName prog t = none
+  | .nil => by simp [unknownParamsName]
+  | .cons _ _ t ps => by
+    simp [unknownParamsName, unknownParamsName_eq_none_iff prog ps]
+
 /-- A type that a variable may have names no struct that the program does
 not declare: `unknownTyName` finds none in it. -/
 theorem unknownTyName_eq_none_of_declarable (prog : Program) (t : Ty) :
     declarableTy prog t = true → unknownTyName prog t = none := by
-  induction t with
+  induction t using Ty.ind with
   | int | bool | noneType => intro _; rfl
   | str | unknown => intro h; simp [declarableTy, validTy, elemBase] at h
   | struct s =>
@@ -143,6 +167,29 @@ theorem unknownTyName_eq_none_of_declarable (prog : Program) (t : Ty) :
     · simp [declarableTy, validTy, elemBase, hs] at h
   | list t ih => intro h; exact ih (by simpa [declarableTy, validTy, elemBase] using h)
   | array t _ ih => intro h; exact ih (by simpa [declarableTy, validTy, elemBase] using h)
+  | fn ps r _ ihps ihr =>
+    intro h
+    replace h : validParams prog ps = true ∧ (r = .noneType ∨ validTy prog r = true) := by
+      simp [declarableTy, elemBase, validTy] at h
+      exact h.2
+    have params : unknownParamsName prog ps = none :=
+      (unknownParamsName_eq_none_iff prog ps).mpr fun t mem =>
+        ihps t mem (by simp [declarableTy, (validParams_iff prog ps).mp h.1 t mem])
+    have result : unknownTyName prog r = none := by
+      rcases h.2 with none | valid
+      · subst none; rfl
+      · exact ihr (by simp [declarableTy, valid])
+    simp [unknownTyName, params, result]
+
+/-- The parameters of a function type name the same unknown struct in two
+programs whose types name the same ones. -/
+theorem unknownParamsName_congr (p q : Program) : ∀ ps : FnParams,
+    (∀ t ∈ ps.types, unknownTyName p t = unknownTyName q t) →
+      unknownParamsName p ps = unknownParamsName q ps
+  | .nil, _ => rfl
+  | .cons _ _ t ps, h => by
+    simp only [unknownParamsName]
+    rw [h t (by simp), unknownParamsName_congr p q ps (fun u m => h u (by simp [m]))]
 
 /-- A type names the same declarations in two programs that declare the
 same struct names. -/
@@ -153,9 +200,10 @@ theorem unknownTyName_names (p q : Program)
       (findStruct r n).isSome = (r.structs.map StructDecl.name).contains n := by
     apply Bool.eq_iff_iff.mpr
     simp [findStruct, List.isSome_find?]
-  induction t with
+  induction t using Ty.ind with
   | struct s => simp only [unknownTyName, named, names]
   | list t ih | array t _ ih => exact ih
+  | fn ps r _ ihps ihr => simp only [unknownTyName, unknownParamsName_congr p q ps ihps, ihr]
   | _ => rfl
 
 /-- The error of a name in a type is the same in two programs that declare

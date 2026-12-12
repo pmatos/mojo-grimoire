@@ -75,7 +75,7 @@ theorem probe_wraps (p : Program) (q q' : Place) (w : WrapsPlace q q') {s lowere
 
 theorem noneCopy_run (p : Program) (q : Place) (s : State) :
     (rejectNoneCopy p q (typePlace p q)).run s = ((copyProbe p q).run s).bind fun pair =>
-      if pair.1 == .noneType then .error (.unknownAttribute (typeName pair.1) "copy") else .ok ((),s) := by
+      if noAttributes pair.1 then .error (.unknownAttribute (typeName pair.1) "copy") else .ok ((),s) := by
   change ((copyProbe p q).run s).bind _ = _
   cases (copyProbe p q).run s with
   | error e => rfl

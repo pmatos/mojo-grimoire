@@ -185,7 +185,7 @@ theorem copyLast_listFails (p : Program) {j : Expr}
     rw [copyLast_ok j _ _ (fun x => checkExprAs p x j) _ hc]
     have hb : (Ty.int == pair.1) = false := beq_eq_false_iff_ne.mpr fun e => form pair.1 pair.2 s hc e.symm
     unfold expectArg
-    simp only [hb,Bool.false_eq_true,ite_false]
+    simp only [hb,fnConverts_int,Bool.or_false,Bool.false_eq_true,ite_false]
     exact ⟨_,rfl⟩
 
 /-- A list literal whose type is not `Int`, as the index of a list or an

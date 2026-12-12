@@ -138,7 +138,7 @@ theorem InitializerWrites.valid (writes : InitializerWrites prog name ps fresh b
     obtain ⟨mid, step, later⟩ := Check.checkBlock_assignment block
     obtain ⟨mode, noList, wrong⟩ := source.mode (.var p.name)
     obtain ⟨checked, nextFrame⟩ := checkedInitializerParam frame.reset mem mutableParam
-      mode noList wrong (source.checked ok frame.reset) step
+      mode source.noConv noList wrong (source.checked ok frame.reset) step
     obtain ⟨ends, w, final, endLinked, paths, run⟩ := ih nextFrame linked later
     simp only [initBody]
     refine ⟨by simpa [fallsBlock, falls] using ends, w, final, endLinked, paths, ?_⟩
@@ -161,7 +161,7 @@ theorem InitializerWrites.valid (writes : InitializerWrites prog name ps fresh b
     obtain ⟨mode, noList, wrong⟩ := source.mode p
     obtain ⟨checked, update⟩ :=
       checkedInitializerAssign frame.reset.found frame.out path.steps path.field typed frame.reset.origins
-        mode noList wrong (source.checked ok frame.reset) step
+        mode source.noConv noList wrong (source.checked ok frame.reset) step
     let w := receiverAssigned prog v (splitPlace p).2
     have assigned : PartsLinked prog 0 w :=
       assigned_linked ok linked (by rw [frame.typed]; exact path.declared.declaredNames)

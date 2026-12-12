@@ -35,7 +35,7 @@ theorem pre_noCall (terms : Program) (e : Expr) (pre : List Place) (target : Opt
     | call f args | method p m args => simp [noCall] at nocall
     | copy p => simp at h
     | int n | bool b | str t | place p | transfer p | unary op a | binary op a b | list t es
-    | listInit t es | withDrops x pre early post | temp x v => simp [checkPreCall]
+    | listInit t es | withDrops x pre early post | temp x v | funRef _ | callValue _ _ _ => simp [checkPreCall]
 
 /-- A non-call with any pre-operation list, and a call with an empty list,
 only has to end the selected roots before the operation. -/

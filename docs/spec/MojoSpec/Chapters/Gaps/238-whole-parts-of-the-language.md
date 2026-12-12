@@ -28,8 +28,8 @@ that uses one is a syntax error here.
   a trait of the prelude; an empty list `()` and a composition `A & B`
   are syntax errors here
   ([#862](https://github.com/pmatos/mojo-grimoire/issues/862)).
-- Functions as values, closures and nested functions
-  ([#418](https://github.com/pmatos/mojo-grimoire/issues/418)), and
+- Closures, nested functions and function types that are not `thin`
+  ([#937](https://github.com/pmatos/mojo-grimoire/issues/937)), and
   overloaded initializers, operators and the other methods that the
   language calls by a construct of its own
   ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)).

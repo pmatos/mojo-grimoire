@@ -21,7 +21,7 @@ Before it reads a place, an explicit copy types the place in the type phase and 
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.noneCopy_run MojoGrimoire.Check.TypeCleanup.tracks_noneCopy
-The check that a copy is not of `None` rejects exactly when the probe gives `None`, and otherwise leaves the state as it was. So it tracks at a wrapping of the place.
+The check that a copy is not of `None` or of a function value rejects exactly when the probe gives a type with no attributes, and otherwise leaves the state as it was. So it tracks at a wrapping of the place.
 :::
 
 :::readable MojoGrimoire.Check.TypeCleanup.readPlace_tracks MojoGrimoire.Check.TypeCleanup.copy_step
@@ -41,7 +41,7 @@ MojoGrimoire.Check.TypeCleanup.probe_run 2154329138239861607
 
 MojoGrimoire.Check.TypeCleanup.probe_wraps 11182466032515786966
 
-MojoGrimoire.Check.TypeCleanup.noneCopy_run 9368512141475332458
+MojoGrimoire.Check.TypeCleanup.noneCopy_run 17243023297414324613
 
 MojoGrimoire.Check.TypeCleanup.tracks_noneCopy 3489006737264337238
 

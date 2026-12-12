@@ -33,7 +33,7 @@ theorem refAssign_scalar {L R : List Name} {P : List (Name × Ty)} {prog : Progr
   have wrong : wrongIntLiteral e = none := by cases e <;> first | rfl | simp [opExpr] at h
   exact refAssign_entry found access locals.access.varOrigins
     (scalarExprModes (opArg_of_expr h) false false (some (.var r)) false) noList wrong
-    (checkedScalarExpr mode fragment locals.noTemps locals.access h avoid false)
+    (checkedScalarExpr mode fragment locals.noTemps locals.access h avoid false) (fun _ h => h.noConv _)
     (fun _ => by rw [scalarConstructed fragment h]; exact CheckReads.pure _ trivial) ok
 
 end MojoGrimoire.Soundness

@@ -1,0 +1,57 @@
+import MojoGrimoire.Parse.Dispatch
+import MojoGrimoire.Check.FnTypes
+
+/-!
+The inference of functions used as values (#418), for
+`MojoGrimoire.Parse.InferExpr`.
+
+The name of a function of the program that no variable in scope hides,
+written with no call, is the function as a value, `funRef`, of its
+function type (`funTy`). A call of a variable or a parameter of a
+function type calls its value, as does a method call `p.m(…)` of a field
+`m` of a function type when the receiver's struct has no method `m`. A
+call of any other expression, such as `xs[0](…)` or `pick(b)(…)`, calls
+its value too: a value of a function type is called with the parameters of
+its type, which inference records in the call, and one of a struct that
+declares `__call__` calls that method, with the value as its receiver
+(`valueCall`).
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- The name `x` read as an expression, where the variables of `env` are
+in scope: a function of the program that no variable hides is the
+function as a value, of its type (`funTy`), and else the variable, of its
+type in `env`. -/
+def nameValue (prog : Program) (env : TyEnv) (x : Name) : Expr × Option Ty :=
+  match env.lookup x with
+  | some t => (.place (.var x), some t)
+  | none => match findFun prog x with
+    | some fd => (.funRef x, some (funTy fd))
+    | none => (.place (.var x), none)
+
+/-- The call of the value `c`, of type `t`, with the arguments that
+`infer` infers for the parameters it is given: a value of a function type
+is called with the parameters of its type, and gives its result; a struct
+that declares `__call__` calls it, with `c` as its receiver; the call of
+any other value has no type, and the checker rejects it. -/
+def valueCall (prog : Program) (infer : List Param → List Expr) (c : Expr) (t : Option Ty) :
+    Expr × Option Ty :=
+  match t with
+  | some t@(.fn ps r _) => (.callValue t c (infer (fnParamList ps)), some r)
+  | _ => match declaredMethod prog t "__call__" with
+    | some (s, fd) => (.call (methodCallee s "__call__") (c :: infer fd.params.tail), some fd.result)
+    | none => (.callValue (t.getD .unknown) c (infer []), none)
+
+/-- The call of the value `c`, of type `t`, as `valueCall` makes it, when
+`t` is a function type or a struct that declares `__call__`, and else
+none. -/
+def callableCall? (prog : Program) (infer : List Param → List Expr) (c : Expr) (t : Option Ty) :
+    Option (Expr × Option Ty) :=
+  if t.any (· matches .fn ..) || (declaredMethod prog t "__call__").isSome then
+    some (valueCall prog infer c t)
+  else none
+
+end MojoGrimoire.Parse

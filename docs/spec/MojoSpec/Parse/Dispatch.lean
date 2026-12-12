@@ -125,8 +125,9 @@ stays as it is.
 :::readable MojoGrimoire.Parse.toBool
 *Definition: converting to a Bool.* An operand of $`\mathsf{not}`,
 $`\mathsf{and}` or $`\mathsf{or}` whose struct declares `__bool__` is the
-call of it. An $`\mathsf{Int}` or a list is its test
-$`\mathsf{truth}\ e`, which borrows a bare $`p\,\hat{}`.
+call of it. An $`\mathsf{Int}`, a list or a function value is its test
+$`\mathsf{truth}\ e`, which borrows a bare $`p\,\hat{}`; a function
+value has no `__bool__`, so validation rejects that test.
 :::
 
 :::readable MojoGrimoire.Parse.borrowedOperand
@@ -157,7 +158,7 @@ $`\mathsf{None}`, or none.
 ```pins
 MojoGrimoire.Parse.callOfCallable 5133732423339043889
 
-MojoGrimoire.Parse.declaredMethod 17842569729205221116
+MojoGrimoire.Parse.declaredMethod 12720898520811815963
 
 MojoGrimoire.Parse.inPlaceMethod 8417528278957770631
 
@@ -173,13 +174,13 @@ MojoGrimoire.Parse.TyEnv.freePlace 11411844086640667962
 
 MojoGrimoire.Parse.TyEnv.placeTy 13831553295664862148
 
-MojoGrimoire.Parse.TyEnv.intElemPlace 10326655942526249973
+MojoGrimoire.Parse.TyEnv.intElemPlace 8166761291836909108
 
-MojoGrimoire.Parse.TyEnv.mutableAt 16811954807206004067
+MojoGrimoire.Parse.TyEnv.mutableAt 2883677378958732219
 
 MojoGrimoire.Parse.TyEnv.mutableArgs 12385302099919902913
 
-MojoGrimoire.Parse.TyEnv.canPass 16618222566118423124
+MojoGrimoire.Parse.TyEnv.canPass 9071739702846875212
 
 MojoGrimoire.Parse.chooseBinary 5064732625029701025
 
@@ -187,13 +188,13 @@ MojoGrimoire.Check.operatorArity 5601710039923366594
 
 MojoGrimoire.Check.operatorMisfit 11633714259834690144
 
-MojoGrimoire.Parse.borrowedTransfer 10469368262331001772
+MojoGrimoire.Parse.borrowedTransfer 1896202623502334097
 
-MojoGrimoire.Parse.toBool 16354005452214137451
+MojoGrimoire.Parse.toBool 2863944405362564279
 
 MojoGrimoire.Parse.borrowedOperand 15592028213812557815
 
-MojoGrimoire.Parse.seqTy 16057632344854378824
+MojoGrimoire.Parse.seqTy 6293569114806678951
 
 MojoGrimoire.Parse.unsignedResult 1452866974418532634
 ```

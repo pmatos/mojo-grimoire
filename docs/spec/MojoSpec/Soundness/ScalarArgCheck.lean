@@ -13,7 +13,7 @@ open MojoSpecSite
 In a program of the fragment of struct parameters, the arguments of a call are validated one by one, by their form, against parameters that may take them: an `Int` or `Bool` parameter passed `read` or `var` takes its argument by value, a `mut` one takes a variable by reference, and a struct parameter takes a construction by reference. Validating an argument reads the state, changing nothing but the changes it records, and a valid argument has its parameter's type. A place passed as an argument is read once every argument is evaluated, so it is validated again at that point, which only reads the state.
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.expectSame MojoGrimoire.Soundness.ScalarCheck.markReads
-Comparing the type of an argument with its parameter's reads the state, and succeeds only when the two types are the same. Taking the position of a read in the history of changes reads the state.
+Comparing the type of an argument with its parameter's, when it does not convert to it as a function type does, reads the state, and succeeds only when the two types are the same. Taking the position of a read in the history of changes reads the state.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.scalarCheckVariableRead MojoGrimoire.Soundness.ScalarCheck.scalarCheckVariableCopy MojoGrimoire.Soundness.ScalarCheck.aliasRootInit MojoGrimoire.Soundness.ScalarCheck.variableUse
@@ -33,11 +33,11 @@ Validating again, at any position in the history of changes, the places that ope
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.resultCopyRetry
-When an operand is validated as a value of the type `t`, and its first validation reads the state and gives a type with some property, the whole validation, which may retry after an implicit copy, reads the state, and `t` has that property. The retry never succeeds.
+When an operand is validated as a value of the type `t`, and its first validation reads the state and gives a type with some property, which no type that converts to `t` as a function type does has, the whole validation, which may retry after an implicit copy, reads the state, and `t` has that property. The retry never succeeds.
 :::
 
 ```pins
-MojoGrimoire.Soundness.ScalarCheck.expectSame 16029883578277907235
+MojoGrimoire.Soundness.ScalarCheck.expectSame 8427430897355823500
 
 MojoGrimoire.Soundness.ScalarCheck.markReads 7773676458306196618
 
@@ -51,7 +51,7 @@ MojoGrimoire.Soundness.ScalarCheck.variableUse 14463903371978232892
 
 MojoGrimoire.Soundness.ScalarCheck.lateLocs_call 4772419984311588936
 
-MojoGrimoire.Soundness.ScalarCheck.scalarPlaces 8659868233618063274
+MojoGrimoire.Soundness.ScalarCheck.scalarPlaces 11513257165888154724
 
 MojoGrimoire.Soundness.ScalarCheck.scalarLateLocs 11424843426657482952
 
@@ -61,5 +61,5 @@ MojoGrimoire.Soundness.ScalarCheck.recheckPlacesReads 14275829223777258163
 
 MojoGrimoire.Soundness.ScalarCheck.recheckLocsReads 12390200798330866760
 
-MojoGrimoire.Soundness.ScalarCheck.resultCopyRetry 14392104776414683224
+MojoGrimoire.Soundness.ScalarCheck.resultCopyRetry 727292975545318980
 ```

@@ -42,7 +42,7 @@ def indexUses (sl : Slots) : Place → List Place
 /-- The slots that the expression `e` uses. A place uses its own slot and
 those its index expressions use; a temporary its hidden variable too. -/
 def uses (sl : Slots) : Expr → List Place
-  | .int _ | .bool _ | .str _ => []
+  | .int _ | .bool _ | .str _ | .funRef _ => []
   | .place p | .transfer p | .copy p => union (sl.of p) (indexUses sl p)
   | .call _ args => usesList sl args
   | .method p _ args => union (union (sl.of p) (indexUses sl p)) (usesList sl args)
@@ -51,6 +51,7 @@ def uses (sl : Slots) : Expr → List Place
   | .list _ es | .listInit _ es => usesList sl es
   | .withDrops e _ _ _ => uses sl e
   | .temp x e => union (sl.of (.var x)) (uses sl e)
+  | .callValue _ c args => union (uses sl c) (usesList sl args)
 
 /-- The slots that the expressions `es` use. -/
 def usesList (sl : Slots) : List Expr → List Place
@@ -85,7 +86,7 @@ whole slot. With `partsOnly`, it reports the slots of transferred proper
 parts: after such a move the slot may hold no value to destroy. -/
 def moves (sl : Slots) (e : Expr) (partsOnly := false) : List Place :=
   match e with
-  | .int _ | .bool _ | .str _ => []
+  | .int _ | .bool _ | .str _ | .funRef _ => []
   | .transfer p =>
     union (transferSlots sl p partsOnly) (indexMoves sl p partsOnly)
   | .place p | .copy p => indexMoves sl p partsOnly
@@ -95,6 +96,7 @@ def moves (sl : Slots) (e : Expr) (partsOnly := false) : List Place :=
   | .binary _ a b => union (moves sl a partsOnly) (moves sl b partsOnly)
   | .list _ es | .listInit _ es => movesList sl es partsOnly
   | .withDrops e _ _ _ | .temp _ e => moves sl e partsOnly
+  | .callValue _ c args => union (moves sl c partsOnly) (movesList sl args partsOnly)
 
 /-- The whole-slot or proper-part transfers among `es` (see `moves`). -/
 def movesList (sl : Slots) (es : List Expr) (partsOnly := false) : List Place :=

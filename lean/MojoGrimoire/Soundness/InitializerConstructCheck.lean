@@ -33,7 +33,7 @@ theorem checkedFieldArgument {prog : Program} {s : Check.State} {a : Expr}
     have notOut : (Conv.owned == .out) = false := rfl
     have notMut : (Conv.owned == .mutable) = false := rfl
     simp only [byValue, notOut, notMut, Bool.false_and, Bool.false_eq_true, ite_false, ite_true, pure_bind]
-    apply CheckReads.bind (ScalarCheck.resultCopyRetry (Q := fun _ => True) _ _ _ _ ?_)
+    apply CheckReads.bind (ScalarCheck.resultCopyRetry (Q := fun u => u = .int ∨ u = .bool) _ _ _ _ ?_ ?_)
     · intro _ _
       apply CheckReads.bind (ScalarCheck.markReads s)
       intro _ _
@@ -46,7 +46,8 @@ theorem checkedFieldArgument {prog : Program} {s : Check.State} {a : Expr}
       simp only [pure_bind]
       exact CheckReads.pure _ rfl
     · first | rw [Check.checkExprAs_int] | rw [Check.checkExprAs_bool]
-      exact CheckReads.pure _ trivial
+      exact CheckReads.pure _ (by simp)
+    · rintro _ (rfl | rfl) <;> cases ty <;> rfl
 
 /-- Validation of a fieldwise construction from literals and variables
 reads the frame, even when the frame includes a receiver under construction. -/

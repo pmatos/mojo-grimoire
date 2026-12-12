@@ -166,9 +166,9 @@ other type has none.
 ```pins
 MojoGrimoire.Check.ownedByValue 15837839528039633656
 
-MojoGrimoire.Check.containerStruct 13179957797239373147
+MojoGrimoire.Check.containerStruct 11753722214825835603
 
-MojoGrimoire.Check.nestedContainer 8189343124578578157
+MojoGrimoire.Check.nestedContainer 4568071524784603152
 
 MojoGrimoire.Check.resolveStruct 11198426725955697880
 
@@ -204,7 +204,7 @@ MojoGrimoire.Check.resolveCallee 9522956877267364383
 
 MojoGrimoire.Check.lateResolution 4227208632450965044
 
-MojoGrimoire.Check.structMisfit 12466636300393603242
+MojoGrimoire.Check.structMisfit 4246493633043452654
 
 MojoGrimoire.Check.resolvedFrom 711748836283772664
 

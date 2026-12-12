@@ -23,7 +23,7 @@ theorem rejectBinarySelf_var (prog : Program) (x : Name) (e : Expr) :
       simp only [rejectBinarySelf, plainIndices, Bool.not_true, Bool.and_false,
         Bool.false_eq_true, ↓reduceIte]
   | int _ | bool _ | str _ | place _ | transfer _ | copy _ | call _ _ | method _ _ _
-  | unary _ _ | list _ _ | listInit _ _ | withDrops _ _ _ _ | temp _ _ => rfl
+  | unary _ _ | list _ _ | listInit _ _ | withDrops _ _ _ _ | temp _ _ | funRef _ | callValue _ _ _ => rfl
 
 /-- The value of `return e` is checked as any other expression unless `e`
 is a variable. -/

@@ -73,7 +73,7 @@ theorem follows_checkTemp {s lowered : State} (same : Same s lowered) (quiet : S
       revert h2; cases v.access <;> intro h2 <;> first | rfl | cases h2
     simp only [flag,ite_true] at rest1
     obtain ⟨_,u3,typed,_⟩ := bind_success rest1
-    have ty : v.ty = t := by
+    have ty : v.ty = t ∨ fnConverts t v.ty = true := by
       unfold expect at typed
       split at typed
       · rename_i eq; simpa using eq
@@ -82,7 +82,7 @@ theorem follows_checkTemp {s lowered : State} (same : Same s lowered) (quiet : S
     obtain ⟨src,srcSame,srcRun⟩ := fill_cell s x v t seen hidden.1 hidden.2 ty (same.symm.frame.silent quiet)
     rw [srcRun] at whole
     cases whole
-    obtain ⟨out,lowSame,lowRun⟩ := fill_cell lowered x w t look' hidden.1 (access'.trans hidden.2) (ty'.trans ty) quiet
+    obtain ⟨out,lowSame,lowRun⟩ := fill_cell lowered x w t look' hidden.1 (access'.trans hidden.2) (ty' ▸ ty) quiet
     exact ⟨srcSame,out,lowSame,lowRun⟩
   · simp only [flag,Bool.false_eq_true,ite_false] at rest1
     obtain ⟨_,_,thrown,_⟩ := bind_success rest1
@@ -112,7 +112,9 @@ theorem scalar_wraps {v v' : Expr} (w : Wraps v v') : scalarLit v = scalarLit v'
     · rw [plain]; rfl
   | copy _ | call _ | method _ _ | unary _ _ | arith _ _ _ _ | logic _ _ _ | listInit _ =>
     unfold withDropsOf; split <;> rfl
-  | int _ | bool _ | str _ | place _ | transfer _ | temp _ => rfl
+  | int _ | bool _ | str _ | place _ | transfer _ | temp _ | funRef _ => rfl
+  | callValue _ _ =>
+    unfold withDropsOf; split <;> rfl
 
 theorem cell_step (p : Program) (asRef late : Bool) (target : Option Place) (scalarArg : Bool) (x : Name)
     (v v' : Expr) (w : Wraps v v') {s lowered : State} (st : Start p s lowered (releasesIn (.temp x v')))

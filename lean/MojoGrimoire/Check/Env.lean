@@ -17,14 +17,23 @@ open MojoGrimoire.Core
 def findStruct (prog : Program) (s : Name) : Option StructDecl :=
   prog.structs.find? (·.name == s)
 
+mutual
 /-- The name of the struct that the type `t` names and the program does not
-declare, itself or through its lists and arrays, if any (#237). A name that
-a variable hides is not one of them: the type is then `valueAsType`
-(`Ty.hidden`). -/
+declare, itself or through its lists, arrays and function types, if any
+(#237, #418). A name that a variable hides is not one of them: the type is
+then `valueAsType` (`Ty.hidden`). -/
 def unknownTyName (prog : Program) : Ty → Option Name
   | .struct s => if (findStruct prog s).isSome then none else some s
   | .list t | .array t _ => unknownTyName prog t
-  | _ => none
+  | .fn ps r _ => unknownParamsName prog ps <|> unknownTyName prog r
+  | .int | .bool | .str | .noneType | .unknown => none
+
+/-- The first struct that the types of the parameters `ps` of a function
+type name and the program does not declare, if any. -/
+def unknownParamsName (prog : Program) : FnParams → Option Name
+  | .nil => none
+  | .cons _ _ t ps => unknownTyName prog t <|> unknownParamsName prog ps
+end
 
 /-- The error of a type that no value may have, for a name in it that names
 no type of the program: `valueAsType` when a variable hides the name
@@ -35,12 +44,34 @@ def typeNameError (prog : Program) (t : Ty) : Option CheckError :=
   | some x => some (.valueAsType x)
   | none => (unknownTyName prog t).map .unknownVariable
 
+/-- The first repeated name in one function type's parameter list.
+Unnamed parameters bind nothing. -/
+def repeatedParam (seen : List Name) : FnParams → Option Name
+  | .nil => none
+  | .cons none _ _ ps => repeatedParam seen ps
+  | .cons (some x) _ _ ps => if seen.contains x then some x else repeatedParam (x :: seen) ps
+
+mutual
+/-- A repeated parameter name in a function type within the type `t`.
+Each function type introduces its own names. -/
+def repeatedInTy : Ty → Option Name
+  | .list t | .array t _ => repeatedInTy t
+  | .fn ps r _ => repeatedParam [] ps <|> repeatedInParams ps <|> repeatedInTy r
+  | _ => none
+
+/-- A repeated name within one of the parameter types. -/
+def repeatedInParams : FnParams → Option Name
+  | .nil => none
+  | .cons _ _ t ps => repeatedInTy t <|> repeatedInParams ps
+end
+
 /-- The error of a parameter, a result or a variable declared with the
 type `t`, which no value may have: `valueAsType` when a variable hides a
 name in it, `unknownVariable` when it names a struct that the program does
-not declare, and `invalidType` otherwise. -/
+not declare, `duplicate` for repeated parameter names in a function type,
+and `invalidType` otherwise. -/
 def typeError (prog : Program) (t : Ty) : CheckError :=
-  (typeNameError prog t).getD (.invalidType t)
+  (typeNameError prog t <|> (repeatedInTy t).map CheckError.duplicate).getD (.invalidType t)
 
 /-- Whether Mojo uses a value of type `t` by value where it would otherwise
 use its location: one of `Ty.byValue`, an `Int`, a `Bool` or `None`, or a
@@ -111,6 +142,7 @@ def typeName : Ty → Name
   | .struct s => s
   | .list _ => "List"
   | .array .. => "Array"
+  | .fn .. => "def"
 
 /-- The method `fd` called as a function, its receiver first, or, when
 it is `reflected`, with its first two parameters swapped
@@ -171,12 +203,12 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
         else .unknownAttribute s m)
     | none => throw (.unknownFunction f)
 
-/-- How the values of the type `t` can be copied. `Int`, `Bool` and `None`
-are implicitly copyable, as in Mojo; a list or an array only explicitly,
-with `.copy()`, and only when its elements can be copied; string literals
-are never copied. -/
+/-- How the values of the type `t` can be copied. `Int`, `Bool`, `None`
+and functions are implicitly copyable, as in Mojo; a list or an array only
+explicitly, with `.copy()`, and only when its elements can be copied;
+string literals are never copied. -/
 def copyingOf (prog : Program) : Ty → Copying
-  | .int | .bool | .noneType => .implicit
+  | .int | .bool | .noneType | .fn .. => .implicit
   | .struct s => (findStruct prog s).elim .none (·.copying)
   | .list t | .array t _ => if copyingOf prog t == .none then .none else .explicit
   | .str | .unknown => .none
@@ -289,14 +321,26 @@ def fieldNames (prog : Program) : Ty → List Name
   | .struct s => (findStruct prog s).elim [] (·.fields.map (·.1))
   | _ => []
 
+mutual
 /-- Whether a parameter or a field may be declared with the type `t`:
-`Int`, `Bool`, a struct of the program, or a list or an array of such
-values. -/
+`Int`, `Bool`, a struct of the program, a list or an array of such values,
+or a function type whose parameters have distinct names when named,
+whose parameter types are such types and whose result is
+one or `None` (#418). -/
 def validTy (prog : Program) : Ty → Bool
   | .int | .bool => true
   | .struct s => (findStruct prog s).isSome
   | .list t | .array t _ => validTy prog t
+  | .fn ps r _ =>
+    (repeatedParam [] ps).isNone && (validParams prog ps && (r == .noneType || validTy prog r))
   | .str | .noneType | .unknown => false
+
+/-- Whether each parameter of a function type has a type that a parameter
+may be declared with (`validTy`). -/
+def validParams (prog : Program) : FnParams → Bool
+  | .nil => true
+  | .cons _ _ t ps => validTy prog t && validParams prog ps
+end
 
 /-- The type of what a value of type `t` holds through its lists and arrays:
 the element type, through any number of them, or `t` itself. -/

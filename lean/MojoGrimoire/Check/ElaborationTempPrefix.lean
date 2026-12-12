@@ -80,8 +80,20 @@ theorem tempDecls_checked {definitions : Program} (p : Program) (sig : FunDecl) 
 
 
 theorem declarable_not_hidden (p : Program) (source : p.IsSource) (t : Ty) (valid : declarableTy p t = true) : t.hidden = none := by
-  induction t with
+  induction t using Ty.ind with
   | int | bool | str | noneType | unknown => rfl
+  | fn ps r _ ihps ihr =>
+    replace valid : validParams p ps = true ∧ (r = .noneType ∨ validTy p r = true) := by
+      simp [declarableTy, elemBase, validTy] at valid
+      exact valid.2
+    have params : ps.hidden = none :=
+      (FnParams.hidden_eq_none_iff ps).mpr fun t mem =>
+        ihps t mem (by simp [declarableTy, (validParams_iff p ps).mp valid.1 t mem])
+    have result : r.hidden = none := by
+      rcases valid.2 with none | ok
+      · subst none; rfl
+      · exact ihr (by simp [declarableTy, ok])
+    simp [Ty.hidden, params, result]
   | list t ih => exact ih valid
   | array t _ ih => exact ih valid
   | struct s =>

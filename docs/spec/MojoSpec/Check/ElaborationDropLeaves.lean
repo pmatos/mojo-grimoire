@@ -43,7 +43,7 @@ MojoGrimoire.Check.TypeCleanup.follows_checkTemp 8533194088238609521
 
 MojoGrimoire.Check.TypeCleanup.tracks_checkTemp 3557599006936962649
 
-MojoGrimoire.Check.TypeCleanup.scalarLit 12739761067440530892
+MojoGrimoire.Check.TypeCleanup.scalarLit 11020995730480058889
 
 MojoGrimoire.Check.TypeCleanup.scalar_wraps 13106805042489496558
 

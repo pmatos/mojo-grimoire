@@ -40,12 +40,12 @@ A forwarded argument of a read-only struct parameter names a read-only struct pa
 Integer and Boolean literals have their respective types. A variable that is owned, `read` or `mut`, and no reference, has the scalar type of its innermost binding. Where a condition holds, such as reachability on a path whose ownership is validated, it must also be definitely initialized; the ordinary typing requires this always. A reference of type `Int` or `Bool` whose only origin is a whole variable, and which may point into no temporary, has its declared type, and where the condition holds the variable that its origin names must be definitely initialized. An element read `xs[i]` of a list variable that is no reference has the scalar type of the list's elements. Its index has type `Int`, and the same initialization requirement applies to `xs`. A call of `f` that no variable hides and that runs no code of a struct has the result type of the function `f` that it runs, which has scalar and struct parameters and no origin, whatever its name; it passes one argument of each parameter's type, a variable that may be changed for each `mut` parameter, and no two that reach the same variable: the variables that those it passes to them reach, in order, are pairwise distinct. A call of `len` with one argument, in a program that declares no struct and no function of that name and in which no variable of that name is visible, is the standard library's `len` of an `Int`, a SIMD vector of width one, or of a list variable that is no reference, initialized where the condition holds, and has the type `Int`. A call of `print` with arguments that `print` writes, in a program that declares no struct and no function of that name and in which no variable of that name is visible, has the type `None`, and each of its arguments is typed at an `Int` or a `Bool`. For a unary or binary expression, the operator and its operand types determine the result type, and no operand is a construction. A field read `x.f`, through any number of fields, of a `read` variable of a struct type has the type that the struct declarations give it, an `Int` or a `Bool`. A field of the receiver under construction has the same rule when the field path is initialized, even if other fields are still blank. A construction `S(...)` of a struct that no variable hides has type `S`. Fieldwise construction takes an argument of the declared type for each field. Explicit construction takes an argument for each parameter after `out self`, observing the same borrowing and mutable argument rules as a function call.
 :::
 
-:::readable MojoGrimoire.Soundness.unaryTy_scalar MojoGrimoire.Soundness.binaryTy_scalar MojoGrimoire.Soundness.unaryTy_result MojoGrimoire.Soundness.binaryTy_result
-An operator applies only to `Int` and `Bool` operands, and gives an `Int` or a `Bool`.
+:::readable MojoGrimoire.Soundness.unaryTy_scalar MojoGrimoire.Soundness.binaryTy_scalar MojoGrimoire.Soundness.unaryTy_result MojoGrimoire.Soundness.binaryTy_result MojoGrimoire.Soundness.binaryTy_ne_fn
+An operator applies only to `Int` and `Bool` operands, and gives an `Int` or a `Bool`, never a function type.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarTypedAs.valueTy
-Every typed expression that is no construction has type `Int`, `Bool` or `None`.
+:::readable MojoGrimoire.Soundness.ScalarTypedAs.valueTy MojoGrimoire.Soundness.ScalarTypedAs.noConv
+Every typed expression that is no construction has type `Int`, `Bool` or `None`. A typed expression's type converts to no type as a function type does.
 :::
 
 :::readable MojoGrimoire.Soundness.exprShape MojoGrimoire.Soundness.ScalarTypedAs.shape
@@ -59,7 +59,7 @@ MojoGrimoire.Soundness.exists_zip_of_mem 1900744821770028026
 
 MojoGrimoire.Soundness.exists_zip_of_mem_left 14271938736871072377
 
-MojoGrimoire.Soundness.varRoot 13120122405866657551
+MojoGrimoire.Soundness.varRoot 9221524234181336366
 
 MojoGrimoire.Soundness.varRoot_alias 6037227084131385679
 
@@ -75,7 +75,7 @@ MojoGrimoire.Soundness.MutChangeable.of_args 16690815016353577201
 
 MojoGrimoire.Soundness.canChange_readOnly 16549230335628625440
 
-MojoGrimoire.Soundness.mutNames 3978851282989723235
+MojoGrimoire.Soundness.mutNames 12052810735066326356
 
 MojoGrimoire.Soundness.NotConstruct 15543105932032185063
 
@@ -95,9 +95,13 @@ MojoGrimoire.Soundness.binaryTy_result 5677638745386628449
 
 MojoGrimoire.Soundness.ScalarTypedAs.valueTy 4622364195070187331
 
-MojoGrimoire.Soundness.exprShape 5892404942362041665
+MojoGrimoire.Soundness.exprShape 12102506709866057052
 
 MojoGrimoire.Soundness.ScalarTypedAs.shape 16661600370935408335
 
 MojoGrimoire.Soundness.Forwarded 3450576476309271127
+
+MojoGrimoire.Soundness.binaryTy_ne_fn 5271904595052128924
+
+MojoGrimoire.Soundness.ScalarTypedAs.noConv 14558527749049166114
 ```

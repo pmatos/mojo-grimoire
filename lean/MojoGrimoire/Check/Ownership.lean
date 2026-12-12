@@ -133,7 +133,8 @@ def exprDrops : Expr → List Place
   | .binary _ a b => exprDrops a ++ exprDrops b
   | .withDrops e pre early post => exprDrops e ++ pre ++ early ++ post
   | .temp _ e => exprDrops e
-  | .int _ | .bool _ | .str _ => []
+  | .callValue _ c args => exprDrops c ++ exprsDrops args
+  | .int _ | .bool _ | .str _ | .funRef _ => []
 
 /-- The places that the `withDrops` in the expressions `es` destroy. -/
 def exprsDrops : List Expr → List Place

@@ -47,7 +47,8 @@ its getter as a method.
 :::
 
 :::readable MojoGrimoire.Parse.inferPrint
-*Definition: `print`.* `print(…)` is a call of the `__call__` of a
+*Definition: `print`.* `print(…)` is a call of the value of a variable
+named `print` of a function type, or of the `__call__` of a
 variable named `print` whose struct declares one, its arguments expected
 to have the types of that method's parameters; with no variable
 of that name in scope, a call of the program's own struct or function
@@ -57,8 +58,9 @@ to have no type.
 
 :::readable MojoGrimoire.Parse.inferCond
 *Definition: a condition.* The condition of an `if` or a loop that is an
-$`\mathsf{Int}` or a list is its test $`\mathsf{truth}\ c`, which borrows
-a bare $`p\,\hat{}`; a struct condition is the call of its `__bool__`,
+$`\mathsf{Int}`, a list or a function value is its test
+$`\mathsf{truth}\ c`, which borrows a bare $`p\,\hat{}`, and which a
+function value, having no `__bool__`, fails; a struct condition is the call of its `__bool__`,
 which a bare $`p\,\hat{}` moves as a call does (`toBool`). Any other
 condition stays as inference gives it, so a struct that declares no
 `__bool__` is not specified.
@@ -78,7 +80,9 @@ expected to have the declared type of its variable, an assigned value the
 type of the place it is assigned to, and a returned value the function's
 result. The target of a `ref` binding, and the value a function that
 returns a reference returns, keep a place as it is (`inferTarget`), so a
-subscript of a struct there is not read through its getter.
+subscript of a struct there is not read through its getter; the name of
+a function of the program there is the function as a value, which has no
+location to bind.
 $`q[i] = e` on a struct that declares `__getitem__` and `__setitem__`
 calls the setter, $`e` read by `eagerValue`; with a getter and no setter
 it stays an assignment, which validation rejects.
@@ -130,19 +134,19 @@ are found apart, by `parseSubset`.
 ```pins
 MojoGrimoire.Parse.FunDecl.inferStart 7069911409007973381
 
-MojoGrimoire.Parse.eagerValue 1235852850142766857
+MojoGrimoire.Parse.eagerValue 11363361738237189547
 
-MojoGrimoire.Parse.inferPrint 16206445585531846833
+MojoGrimoire.Parse.inferPrint 17255371442859981919
 
-MojoGrimoire.Parse.inferCond 11844788269487853868
+MojoGrimoire.Parse.inferCond 12066116806913132507
 
-MojoGrimoire.Parse.inferTarget 611163056951022123
+MojoGrimoire.Parse.inferTarget 13506630244266960222
 
-MojoGrimoire.Parse.inferStmt 6644144684332940149
+MojoGrimoire.Parse.inferStmt 9496928668905413749
 
-MojoGrimoire.Parse.inferBlock 17541987336303407467
+MojoGrimoire.Parse.inferBlock 785740109414039267
 
-MojoGrimoire.Parse.inferFun 12413837686250692413
+MojoGrimoire.Parse.inferFun 5534583209383376787
 
 MojoGrimoire.Parse.inferStruct 742873788409435395
 

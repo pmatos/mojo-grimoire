@@ -38,9 +38,10 @@ theorem declaresDestructor_eq (p : Program) (sd : StructDecl) :
 
 /-- A type has the same declaration and copy policy throughout lowering. -/
 theorem validTy_eq (p : Program) (t : Ty) : validTy (elabProgram p) t = validTy p t := by
-  induction t with
+  induction t using Ty.ind with
   | struct s => simp [validTy, findStruct_eq]
   | list _ ih | array _ _ ih => exact ih
+  | fn ps r _ ihps ihr => simp only [validTy, validParams_congr _ _ ps ihps, ihr]
   | int | bool | str | noneType | unknown => rfl
 
 theorem declarableTy_eq (p : Program) (t : Ty) : declarableTy (elabProgram p) t = declarableTy p t := by
@@ -63,10 +64,10 @@ theorem rejectTypeName_eq (p : Program) (t : Ty) :
   simp only [rejectTypeName, typeNameError_eq]
 
 theorem copyingOf_eq (p : Program) (t : Ty) : copyingOf (elabProgram p) t = copyingOf p t := by
-  induction t with
+  induction t using Ty.ind with
   | struct s => simp [copyingOf, findStruct_eq]; cases findStruct p s <;> rfl
   | list _ ih | array _ _ ih => simp [copyingOf, ih]
-  | int | bool | str | noneType | unknown => rfl
+  | int | bool | str | noneType | unknown | fn _ _ _ _ _ => rfl
 
 /-- A reflected call of an elaborated function swaps the same parameters as
 one of the declaration: elaboration changes only its body. -/
@@ -114,7 +115,7 @@ error when the receiver type, field or method is unavailable. -/
 theorem methodSig_eq (p : Program) (t : Ty) (m : Name) (n : Nat) :
     methodSig (elabProgram p) t m n = methodSig p t m n := by
   cases t with
-  | int | bool | str | noneType | unknown | array _ _ => rfl
+  | int | bool | str | noneType | unknown | array _ _ | fn _ _ _ => rfl
   | list u => simp only [methodSig, copyingOf_eq]
   | struct s =>
     simp only [methodSig, findStruct_eq]

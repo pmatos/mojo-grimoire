@@ -36,7 +36,8 @@ theorem literalElemLocs_scalar {prog : Program} {P : List (Name × Ty)} {es : Li
       | list _ xs => simp [opExpr] at head
       | int _ | bool _ | place _ | call _ _ | method _ _ _ | unary _ _ | binary _ _ _ =>
         simp [literalElemLocs, tail]
-      | str _ | transfer _ | copy _ | listInit _ _ | withDrops _ _ _ _ | temp _ _ =>
+      | str _ | transfer _ | copy _ | listInit _ _ | withDrops _ _ _ _ | temp _ _ | funRef _
+      | callValue _ _ _ =>
         simp [opExpr] at head
 
 /-- Checking a list literal of scalar elements of the type `List[u]`, as a
@@ -111,7 +112,7 @@ theorem checkedListInitValue {prog : Program} {s : Check.State} {u : Ty} {es : L
     (Q := fun t => t = .list u ∧ ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) .call (.list u)
     (fun r => if r = true then checkExprAs prog true (.list (.list u) es)
       else checkExprAs prog asRef (.list (.list u) es)) (pure true)
-    (checkedListLiteral mode fragment noTemps locals elem exprs avoid asRef)
+    (checkedListLiteral mode fragment noTemps locals elem exprs avoid asRef) fun _ _ => fnConverts_list _ _
   exact CheckReads.copyLast (retry.weaken fun _ h => h.2)
 
 /-- A successful list declaration extends exactly the old checker state,

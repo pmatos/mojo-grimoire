@@ -27,6 +27,7 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
+mutual
 /-- The type `t` where the variables `vs` are in scope, with each name in
 it that one of them has marked as hidden. -/
 def Ty.markHidden (vs : List Name) : Ty → Ty
@@ -35,7 +36,15 @@ def Ty.markHidden (vs : List Name) : Ty → Ty
   | .struct s => if s != "Self" && vs.contains s then hiddenTy s else .struct s
   | .list t => .list (Ty.markHidden vs t)
   | .array t n => .array (Ty.markHidden vs t) n
+  | .fn ps r raises => .fn (FnParams.markHidden vs ps) (Ty.markHidden vs r) raises
   | t => t
+
+/-- The parameters `ps` of a function type with the names in their types
+marked. -/
+def FnParams.markHidden (vs : List Name) : FnParams → FnParams
+  | .nil => .nil
+  | .cons x c t ps => .cons x c (Ty.markHidden vs t) (FnParams.markHidden vs ps)
+end
 
 mutual
 /-- The place `p` with the types in its indices marked. -/
@@ -58,6 +67,8 @@ def Expr.markHidden (vs : List Name) : Expr → Expr
   | .binary op a b => .binary op (Expr.markHidden vs a) (Expr.markHidden vs b)
   | .list t es => .list (Ty.markHidden vs t) (Expr.listMarkHidden vs es)
   | .listInit u es => .listInit (Ty.markHidden vs u) (Expr.listMarkHidden vs es)
+  | .callValue t c args =>
+    .callValue (Ty.markHidden vs t) (Expr.markHidden vs c) (Expr.listMarkHidden vs args)
   | .withDrops e pre early post => .withDrops (Expr.markHidden vs e) pre early post
   | e => e
 

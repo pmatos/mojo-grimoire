@@ -134,7 +134,7 @@ theorem lateCall_agrees {s out : State} (frame : Same s out) (p : Program) :
     · exact Agrees.ret _ s out
   | .withDrops e _ _ _ => by unfold lateCall; exact lateCall_agrees frame p e
   | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .unary .. | .binary ..
-    | .list .. | .listInit .. | .temp .. => by unfold lateCall; exact Agrees.ret _ s out
+    | .list .. | .listInit .. | .temp .. | .funRef _ | .callValue .. => by unfold lateCall; exact Agrees.ret _ s out
 
 theorem lateArgs_agrees {s out : State} (frame : Same s out) (p : Program) (os : List Name) :
     (params : List Param) → (args : List Expr) → Agrees (lateArgs p os params args) s out
@@ -224,7 +224,7 @@ theorem locOfAs_agrees {s out : State} (frame : Same s out) (p : Program) (stric
     · exact Agrees.ret _ s out
   | .withDrops e _ _ _ => by unfold locOfAs; exact locOfAs_agrees frame p strict mo e
   | .int _ | .bool _ | .str _ | .transfer _ | .copy _ | .unary .. | .binary ..
-    | .list .. | .listInit .. | .temp .. => by unfold locOfAs; exact Agrees.ret _ s out
+    | .list .. | .listInit .. | .temp .. | .funRef _ | .callValue .. => by unfold locOfAs; exact Agrees.ret _ s out
 
 theorem originsOf_agrees {s out : State} (frame : Same s out) (p : Program) (strict : Bool)
     {mutableOf : Place → CheckM Bool} (mo : ∀ q, Agrees (mutableOf q) s out) (os : List Name) :

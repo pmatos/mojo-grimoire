@@ -87,11 +87,52 @@ def typeArgument : Ty → Ty
   | .noneType => .unknown
   | t => t
 
+/-- Reads the convention of a parameter of a function type, if one is
+next: `mut`, `var` or `imm`. As in a declaration, `read` is an error. The
+model reads no other convention there: `ref` makes the type parametric,
+and the compiler rejects `out` beside a result and `deinit` (#418). -/
+def fnConv : P (Option Conv) := do
+  match ← peek, ← peek2 with
+  | some (.ident "read"), _ => fail "`read` was removed; use `imm`"
+  | some (.ident "imm"), _ => let _ ← next; pure (some .read)
+  | some (.ident "mut"), some (.ident _) => let _ ← next; pure (some .mutable)
+  | some (.ident "var"), some (.ident _) => let _ ← next; pure (some .owned)
+  | some (.ident k), some (.ident _) =>
+    if ["ref", "out", "deinit"].contains k then fail s!"a function type with a `{k}` parameter"
+    else pure none
+  | _, _ => pure none
+
+/-- Reads the effects of a function type after its `)`, `thin` and
+`raises` in either order, each at most once, and gives whether it raises.
+A function type that is not `thin` is a closure's trait, which the model
+does not read (#418). -/
+def fnEffects : P Bool := do
+  let mut thin := false
+  let mut raises := false
+  for _ in [0, 1] do
+    if ← acceptKw "thin" then
+      if thin then fail "function effect 'thin' was already specified"
+      thin := true
+    else if ← acceptKw "raises" then
+      if raises then fail "function effect 'raises' was already specified"
+      raises := true
+  unless thin do fail "a function type that is not `thin`"
+  pure raises
+
+mutual
 /-- Reads a type: `Int`, `Bool`, `None`, `List[T]`, `Array[T, N]` with
-`N` a literal, or the name of a struct. -/
+`N` a literal, the name of a struct, or a function type
+`def(…) thin -> T` (#418). -/
 def ty : Nat → P Ty
   | 0 => fail "a type too deeply nested"
   | fuel + 1 => do
+    let line ← curLine
+    if ← acceptKw "def" then
+      unless ← acceptSym "(" do throw ⟨line, "expected '(' for argument list"⟩
+      let ps ← fnParams fuel
+      let raises ← fnEffects
+      let r ← if ← acceptSym "->" then ty fuel else pure .noneType
+      return .fn ps r raises
     match ← name with
     | "Int" => pure .int
     | "Bool" => pure .bool
@@ -109,5 +150,23 @@ def ty : Nat → P Ty
       expectSym "]"
       pure (.array (typeArgument t) n)
     | s => pure (.struct s)
+
+/-- Reads the parameters of a function type, after its `(` and up to its
+`)`: each a type, `x: T` with a name, and either after a convention. -/
+def fnParams : Nat → P FnParams
+  | 0 => fail "a type too deeply nested"
+  | fuel + 1 => do
+    if ← acceptSym ")" then return .nil
+    let c := (← fnConv).getD .read
+    let x ← match ← peek, ← peek2 with
+      | some (.ident x), some (.sym ":") => do let _ ← next; let _ ← next; pure (some x)
+      | _, _ => pure none
+    if let some x := x then
+      if keywords.contains x || x == "_" then fail "expected ')' in argument list"
+    let t ← ty fuel
+    if ← acceptSym "," then pure (.cons x c t (← fnParams fuel)) else
+      expectSym ")"
+      pure (.cons x c t .nil)
+end
 
 end MojoGrimoire.Parse

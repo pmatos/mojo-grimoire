@@ -58,7 +58,7 @@ theorem checkListArgument {prog : Program} {s : Check.State} {L R : List Name} {
   · rw [checkArg_readPlace]
     apply CheckReads.bind read
     rintro _ ⟨v, found, access, rfl, init⟩
-    apply CheckReads.bind (ScalarCheck.expectSame fit _ _)
+    apply CheckReads.bind (ScalarCheck.expectSame fit _ _ (fnConverts_list _ _))
     intro _ ty
     exact CheckReads.bind (ScalarCheck.markReads s) fun _ _ =>
       CheckReads.pure _ ⟨.root (.inl rfl) elem found access ty init, rfl, fun _ => ⟨_, rfl⟩,
@@ -71,7 +71,7 @@ theorem checkListArgument {prog : Program} {s : Check.State} {L R : List Name} {
     rintro _ ⟨v, found, access, rfl, init⟩
     apply CheckReads.bind (ScalarCheck.requireMutableReads (.var x) fit s)
     intro _ change
-    apply CheckReads.bind (ScalarCheck.expectSame fit _ _)
+    apply CheckReads.bind (ScalarCheck.expectSame fit _ _ (fnConverts_list _ _))
     intro _ ty
     exact CheckReads.bind (ScalarCheck.markReads s) fun _ _ =>
       CheckReads.pure _ ⟨.root (.inr rfl) elem found access ty init, rfl, fun _ => ⟨_, rfl⟩,

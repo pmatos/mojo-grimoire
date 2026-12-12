@@ -30,7 +30,7 @@ theorem refAssign_entry {prog : Program} {s out : State} {r y : Name} {v : VarSt
     (whole : VarOrigins s.vars)
     (valueMode : checkExprAs prog false e false (some (.var r)) = checkExpr prog e)
     (noList : listUnknown e = false) (wrong : wrongIntLiteral e = none)
-    (checked : CheckReads (checkExpr prog e) s Q)
+    (checked : CheckReads (checkExpr prog e) s Q) (notFn : ∀ t, Q t → fnConverts t v.ty = false)
     (construction : Q v.ty → CheckReads (checkConstructed prog (.var r) e) s (fun _ => True))
     (ok : (checkAssign prog (.var r) e).run s = .ok ((), out)) :
     out = {s with changes := out.changes} ∧ Q v.ty ∧
@@ -42,7 +42,7 @@ theorem refAssign_entry {prog : Program} {s out : State} {r y : Name} {v : VarSt
   unfold assignValue at value
   simp only [noList, wrong, valueMode, Option.isSome_none, Bool.or_false, Bool.false_eq_true,
     ↓reduceIte] at value
-  obtain ⟨midEq, typed⟩ := assignmentValueReads target checked s.changes () mid value
+  obtain ⟨midEq, typed⟩ := assignmentValueReads target checked notFn s.changes () mid value
   generalize mid.changes = d at midEq
   subst mid
   obtain ⟨builtEq, -⟩ := construction typed d () c built

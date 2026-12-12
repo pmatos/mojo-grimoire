@@ -52,7 +52,7 @@ die with the temporaries that a call borrows, the last made first.
 :::
 
 :::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate MojoGrimoire.Elab.elabPlace
-*Definition: elaborating expressions.* Each call, method call, operator,
+*Definition: elaborating expressions.* Each call, call of a value, method call, operator,
 list literal, $`\mathsf{List}[u](e)` and `.copy()` is wrapped with what it
 destroys, and its operands are made explicit in turn, each with the slots that the later
 operands use, and the places of the subscripts read late before it, live
@@ -103,7 +103,9 @@ what the left operand last uses, which dies once that is tested.
 When the right operand runs, a value that it consumes dies in that
 operation. When it is skipped, temporaries that it would have created
 need no cleanup.
-A method call never destroys the slot it
+The callee of a call of a value is its first operand, evaluated before
+the arguments, which are passed by the conventions of its function type
+(`valueModes`, `valueParams`). A method call never destroys the slot it
 consumes, though it uses it. The argument of $`\mathsf{List}[u](e)` is
 used by reference, as that of `len`, so a value whose last use it is dies
 once the new list is built. So is an operand of a comparison of two
@@ -144,7 +146,7 @@ expressions and lists of them.
 :::
 
 ```pins
-MojoGrimoire.Elab.droppedIn 9042360765056672266
+MojoGrimoire.Elab.droppedIn 14384944964625571009
 
 MojoGrimoire.Elab.droppedList 15373149855560703649
 
@@ -154,11 +156,11 @@ MojoGrimoire.Elab.Elaborated.op 1829454639604676203
 
 MojoGrimoire.Elab.Elaborated.opAt 4816382950314212698
 
-MojoGrimoire.Elab.elabExpr 8048407573466350397
+MojoGrimoire.Elab.elabExpr 12391990061805121682
 
 MojoGrimoire.Elab.elabOps 17096482956353151537
 
-MojoGrimoire.Elab.elabLate 6133702420263034784
+MojoGrimoire.Elab.elabLate 11754822626351970951
 
 MojoGrimoire.Elab.elabPlace 4037280968894401404
 
@@ -176,11 +178,11 @@ MojoGrimoire.Elab.elabOps_dropped 12706862732072287816
 
 MojoGrimoire.Elab.elabLate_dropped 885185674220966525
 
-MojoGrimoire.Elab.isPlace 16270763079179206306
+MojoGrimoire.Elab.isPlace 10151373798584399529
 
 MojoGrimoire.Elab.isPlace_iff 17284057226910010098
 
-MojoGrimoire.Elab.indexEarly 387657961669488842
+MojoGrimoire.Elab.indexEarly 17932030387998760168
 
 MojoGrimoire.Elab.indexExpr 8155627077838371348
 ```

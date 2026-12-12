@@ -39,29 +39,29 @@ Every body admitted here satisfies the shared rules for initializer bodies. Cons
 ```pins
 MojoGrimoire.Soundness.StructFunctions.v1.eligible 3161845516227374312
 
-MojoGrimoire.Soundness.StructFunctions.v1.body 2482168601229103358
+MojoGrimoire.Soundness.StructFunctions.v1.body 14650415338300275091
 
-MojoGrimoire.Soundness.StructFunctions.v1.atom 929367383072983196
+MojoGrimoire.Soundness.StructFunctions.v1.atom 15353325184824903583
 
-MojoGrimoire.Soundness.StructFunctions.v1.target 7404346272177234491
+MojoGrimoire.Soundness.StructFunctions.v1.target 17852633685074886727
 
-MojoGrimoire.Soundness.StructFunctions.v1.source 18031745774900773741
+MojoGrimoire.Soundness.StructFunctions.v1.source 13187351247373208626
 
 MojoGrimoire.Soundness.StructFunctions.v1.places 17566799890366274738
 
 MojoGrimoire.Soundness.StructFunctions.v1.ordinaryNames 16222540173283709121
 
-MojoGrimoire.Soundness.StructFunctions.v1.scalar 4121634641660233700
+MojoGrimoire.Soundness.StructFunctions.v1.scalar 5288579343646528637
 
 MojoGrimoire.Soundness.StructFunctions.v1.actuals 16005730884626541230
 
-MojoGrimoire.Soundness.StructFunctions.v1.borrow 12557040411805452609
+MojoGrimoire.Soundness.StructFunctions.v1.borrow 16402016376611890211
 
-MojoGrimoire.Soundness.StructFunctions.v1.forwarded 476283310366395345
+MojoGrimoire.Soundness.StructFunctions.v1.forwarded 7139208465614919647
 
 MojoGrimoire.Soundness.StructFunctions.v1.forwarding 13381041925982489050
 
-MojoGrimoire.Soundness.StructFunctions.v1.mutableArgs 18076450669452002191
+MojoGrimoire.Soundness.StructFunctions.v1.mutableArgs 6482714139104640654
 
 MojoGrimoire.Soundness.StructFunctions.v1.borrow_eq 8964189338330330803
 

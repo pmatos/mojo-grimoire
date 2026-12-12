@@ -81,7 +81,9 @@ comparison is not chained, and `not` takes a comparison or another `not`.
 A negated integer literal is a negative literal. A postfix chain starts
 from a primary expression: fields and indices of a place stay a place,
 and `^`, `.copy()`, a method call or a call make an expression. A call
-names a function or a struct. `^` is a transfer only when the token after
+of a name, also in parentheses, names a function or a struct, and a call
+of any other term, such as `xs[0](1)` or `g()(1)`, calls its value, whose
+type inference gives. `^` is a transfer only when the token after
 it does not start an operand; otherwise it is binary XOR, which is
 outside the subset. So $`p\,\hat{}`
 ends a chain, what follows it being an operator or the end of the
@@ -132,11 +134,11 @@ MojoGrimoire.Parse.product 9883403118929123193
 
 MojoGrimoire.Parse.productRest 5655494640696246282
 
-MojoGrimoire.Parse.unaryExpr 5992742018282772956
+MojoGrimoire.Parse.unaryExpr 736329925076632590
 
 MojoGrimoire.Parse.chain 9622568664248983754
 
-MojoGrimoire.Parse.trailers 675227778697260554
+MojoGrimoire.Parse.trailers 495592357347514276
 
 MojoGrimoire.Parse.primary 8697381614284143483
 

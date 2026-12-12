@@ -56,7 +56,7 @@ theorem lateCall_eq (p : Program) : (e : Expr) → lateCall (elabProgram p) e = 
   | .method q m args => by simp only [lateCall, placeTy_eq, methodSig_eq, lateArgs_eq p]
   | .withDrops e _ _ _ => by simp only [lateCall, lateCall_eq p e]
   | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .unary .. | .binary ..
-  | .list .. | .listInit .. | .temp .. => by simp only [lateCall]
+  | .list .. | .listInit .. | .temp .. | .funRef _ | .callValue .. => by simp only [lateCall]
 
 theorem lateArgs_eq (p : Program) (os : List Name) :
     (ps : List Param) → (es : List Expr) → lateArgs (elabProgram p) os ps es = lateArgs p os ps es
@@ -71,7 +71,7 @@ theorem locOfAs_eq (p : Program) (strict : Bool) (mutableOf : Place → CheckM B
   | .method q m args => by simp only [locOfAs, placeTy_eq, methodSig_eq, originsOf_eq p strict]
   | .withDrops e _ _ _ => by simp only [locOfAs, locOfAs_eq p strict mutableOf e]
   | .place _ | .int _ | .bool _ | .str _ | .transfer _ | .copy _ | .unary .. | .binary ..
-  | .list .. | .listInit .. | .temp .. => by simp only [locOfAs]
+  | .list .. | .listInit .. | .temp .. | .funRef _ | .callValue .. => by simp only [locOfAs]
 
 theorem originsOf_eq (p : Program) (strict : Bool) (os : List Name) :
     (ps : List Param) → (es : List Expr) → (mutableOf : Place → CheckM Bool) →
@@ -93,7 +93,7 @@ theorem tempOrigin_eq (p : Program) (direct : Bool) :
   | .withDrops e _ _ _ => by simp only [tempOrigin, tempOrigin_eq p direct e]
   | .place _ => by simp only [tempOrigin, intElemBool_eq]
   | .int _ | .bool _ | .str _ | .transfer _ | .copy _ | .unary .. | .binary ..
-  | .list .. | .listInit .. | .temp .. => by simp only [tempOrigin]
+  | .list .. | .listInit .. | .temp .. | .funRef _ | .callValue .. => by simp only [tempOrigin]
 
 theorem tempArgs_eq (p : Program) (direct : Bool) (os : List Name) :
     (ps : List Param) → (es : List Expr) →
@@ -148,8 +148,9 @@ theorem lateLocs_eq (p : Program) : (e : Expr) → lateLocs (elabProgram p) e = 
   | .withDrops (.place _) .. | .withDrops (.transfer _) .. | .withDrops (.copy _) ..
   | .withDrops (.method ..) .. | .withDrops (.unary ..) .. | .withDrops (.binary ..) ..
   | .withDrops (.list ..) .. | .withDrops (.listInit ..) .. | .withDrops (.withDrops ..) ..
-  | .withDrops (.temp ..) .. | .int _ | .bool _ | .str _ | .transfer _ | .copy _ | .method ..
-  | .unary .. | .binary .. | .list .. | .listInit .. | .temp .. => by
+  | .withDrops (.temp ..) .. | .withDrops (.funRef _) .. | .withDrops (.callValue ..) ..
+  | .int _ | .bool _ | .str _ | .transfer _ | .copy _ | .method ..
+  | .unary .. | .binary .. | .list .. | .listInit .. | .temp .. | .funRef _ | .callValue .. => by
     simp only [lateLocs, locsOf_eq]
 
 theorem lateLocsList_eq (p : Program) : (es : List Expr) → lateLocsList (elabProgram p) es = lateLocsList p es
@@ -164,7 +165,7 @@ mutual
 theorem elemLocs_eq (p : Program) : (e : Expr) → elemLocs (elabProgram p) e = elemLocs p e
   | .list _ es => by simp only [elemLocs, elemLocsList_eq p es]
   | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .call .. | .method ..
-  | .unary .. | .binary .. | .listInit .. | .withDrops .. | .temp .. => by
+  | .unary .. | .binary .. | .listInit .. | .withDrops .. | .temp .. | .funRef _ | .callValue .. => by
     simp only [elemLocs, nestedLocs_eq]
 
 theorem elemLocsList_eq (p : Program) :
@@ -221,7 +222,7 @@ theorem holdsStrOrRange_eq (p : Program) : (e : Expr) → holdsStrOrRange (elabP
   | .binary _ a b => by simp only [holdsStrOrRange, holdsStrOrRange_eq p a, holdsStrOrRange_eq p b]
   | .withDrops e .. => by simp only [holdsStrOrRange, holdsStrOrRange_eq p e]
   | .str _ | .int _ | .bool _ | .place _ | .transfer _ | .copy _ | .method .. | .listInit ..
-  | .temp .. => by simp only [holdsStrOrRange]
+  | .temp .. | .funRef _ | .callValue .. => by simp only [holdsStrOrRange]
 
 theorem holdsStrOrRangeList_eq (p : Program) :
     (es : List Expr) → holdsStrOrRangeList (elabProgram p) es = holdsStrOrRangeList p es

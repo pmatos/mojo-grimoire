@@ -8,19 +8,11 @@
     ],
     "MojoGrimoire.Soundness.StructFunctions.v1.argument": [
       {
-        "fingerprint": "10156448679599471513",
-        "source": "/-- A scalar or a construction. Only a read-only struct parameter can\nalso receive an existing struct borrow. -/\ndef argument (prog : Program) (P : List (Name × Ty)) : Expr → Bool\n  | .call f args =>\n    (P.lookup f).isNone && (structFree prog f || constructorCall prog f) &&\n      arguments prog P args (parameters prog f)\n  | e => expr prog P e"
-      },
-      {
         "fingerprint": "13666595909991933207",
         "source": "/-- A scalar or a construction. Only a read-only struct parameter can\nalso receive an existing struct borrow. -/\ndef argument (prog : Program) (P : List (Name × Ty)) : Expr → Bool\n  | .call f args =>\n    (P.lookup f).isNone && (structFree prog f || constructorCall prog f) &&\n      arguments prog P args (parameters prog f)\n  | e => expr prog P e"
       }
     ],
     "MojoGrimoire.Soundness.StructFunctions.v1.arguments": [
-      {
-        "fingerprint": "5055317131227537598",
-        "source": "/-- Match each forwarded borrow against its own parameter position. -/\ndef arguments (prog : Program) (P : List (Name × Ty)) : List Expr → List Param → Bool\n  | [], _ => true\n  | a :: rest, params => (argument prog P a || (params.head?.any (structParam prog) && borrow prog P a)) &&\n      arguments prog P rest params.tail"
-      },
       {
         "fingerprint": "16789404878266495931",
         "source": "/-- Match each forwarded borrow against its own parameter position. -/\ndef arguments (prog : Program) (P : List (Name × Ty)) : List Expr → List Param → Bool\n  | [], _ => true\n  | a :: rest, params => (argument prog P a || (params.head?.any (structParam prog) && borrow prog P a)) &&\n      arguments prog P rest params.tail"
@@ -28,19 +20,11 @@
     ],
     "MojoGrimoire.Soundness.StructFunctions.v1.block": [
       {
-        "fingerprint": "13855557813966692466",
-        "source": "/-- A block of statements of the fragment. -/\ndef block (prog : Program) (L : List Name) (P : List (Name × Ty)) : List Stmt → Bool\n  | [] => true\n  | s :: rest => stmt prog L P s && block prog L P rest"
-      },
-      {
         "fingerprint": "16692177527697993106",
         "source": "/-- A block of statements of the fragment. -/\ndef block (prog : Program) (L : List Name) (P : List (Name × Ty)) : List Stmt → Bool\n  | [] => true\n  | s :: rest => stmt prog L P s && block prog L P rest"
       }
     ],
     "MojoGrimoire.Soundness.StructFunctions.v1.constructorCall": [
-      {
-        "fingerprint": "6918053649005415588",
-        "source": "/-- Fieldwise initialization or an explicit initializer of the fragment. -/\ndef constructorCall (prog : Program) (f : Name) : Bool :=\n  f != \"len\" && (calleeMethod f).isNone && (findStruct prog f).any fun sd =>\n    !sd.registerPassable && match sd.init with\n    | none => sd.fieldwiseInit &&\n        sd.fields.all fun d => d.2 == .int || d.2 == .bool || (d.2 matches .struct _)\n    | some fd => eligible prog sd fd"
-      },
       {
         "fingerprint": "4594142617475392538",
         "source": "/-- Fieldwise initialization or an explicit initializer of the fragment. -/\ndef constructorCall (prog : Program) (f : Name) : Bool :=\n  f != \"len\" && (calleeMethod f).isNone && (findStruct prog f).any fun sd =>\n    !sd.registerPassable && match sd.init with\n    | none => sd.fieldwiseInit &&\n        sd.fields.all fun d => d.2 == .int || d.2 == .bool || (d.2 matches .struct _)\n    | some fd => eligible prog sd fd"
@@ -53,10 +37,6 @@
       }
     ],
     "MojoGrimoire.Soundness.StructFunctions.v1.expr": [
-      {
-        "fingerprint": "8848346676256910508",
-        "source": "/-- A scalar expression may call an ordinary function with borrowed\nstruct arguments or new struct values. -/\ndef expr (prog : Program) (P : List (Name × Ty)) : Expr → Bool\n  | .int _ | .bool _ => true\n  | .place (.var x) => (P.lookup x).isNone\n  | .place p => readsField prog P p\n  | .call f args => (P.lookup f).isNone && structFree prog f && arguments prog P args (parameters prog f)\n  | .unary _ a => expr prog P a\n  | .binary _ a b => expr prog P a && expr prog P b\n  | _ => false"
-      },
       {
         "fingerprint": "17085839854033137082",
         "source": "/-- A scalar expression may call an ordinary function with borrowed\nstruct arguments or new struct values. -/\ndef expr (prog : Program) (P : List (Name × Ty)) : Expr → Bool\n  | .int _ | .bool _ => true\n  | .place (.var x) => (P.lookup x).isNone\n  | .place p => readsField prog P p\n  | .call f args => (P.lookup f).isNone && structFree prog f && arguments prog P args (parameters prog f)\n  | .unary _ a => expr prog P a\n  | .binary _ a b => expr prog P a && expr prog P b\n  | _ => false"
@@ -75,10 +55,6 @@
       }
     ],
     "MojoGrimoire.Soundness.StructFunctions.v1.stmt": [
-      {
-        "fingerprint": "6909368321221521462",
-        "source": "/-- The statements of the fragment, in a function of the program `prog`\nwhose list variables are `L` and whose struct parameters are `P`: those\nof the fragment of list locals, with expressions of this fragment, none\nof which names a list variable but as the argument of `len`, and no\ndeclaration or assignment of a variable named like a struct parameter.\nList literal elements retain the grammar of the list-local fragment. -/\ndef stmt (prog : Program) (L : List Name) (P : List (Name × Ty)) : Stmt → Bool\n  | .pass => true\n  | .expr (.call f args) => expr prog P (.call f args) && avoids prog L (.call f args)\n  | .ret none => true\n  | .ret (some e) => expr prog P e && avoids prog L e\n  | .decl x t init =>\n    (P.lookup x).isNone && if L.contains x then\n      listInit prog t init && init.all (avoids prog L) && (listLiteralElems init).all (expr prog P)\n    else (t == .int || t == .bool) && init.all fun e => expr prog P e && avoids prog L e\n  | .assign (.var x) e => (P.lookup x).isNone && expr prog P e && avoids prog L e\n  | .print args => args.all fun e => expr prog P e && avoids prog L e\n  | .ifElse c yes no =>\n    expr prog P c && avoids prog L c && block prog L P yes && block prog L P no\n  | .whileLoop c body => expr prog P c && avoids prog L c && block prog L P body\n  | _ => false"
-      },
       {
         "fingerprint": "12927563037866845918",
         "source": "/-- The statements of the fragment, in a function of the program `prog`\nwhose list variables are `L` and whose struct parameters are `P`: those\nof the fragment of list locals, with expressions of this fragment, none\nof which names a list variable but as the argument of `len`, and no\ndeclaration or assignment of a variable named like a struct parameter.\nList literal elements retain the grammar of the list-local fragment. -/\ndef stmt (prog : Program) (L : List Name) (P : List (Name × Ty)) : Stmt → Bool\n  | .pass => true\n  | .expr (.call f args) => expr prog P (.call f args) && avoids prog L (.call f args)\n  | .ret none => true\n  | .ret (some e) => expr prog P e && avoids prog L e\n  | .decl x t init =>\n    (P.lookup x).isNone && if L.contains x then\n      listInit prog t init && init.all (avoids prog L) && (listLiteralElems init).all (expr prog P)\n    else (t == .int || t == .bool) && init.all fun e => expr prog P e && avoids prog L e\n  | .assign (.var x) e => (P.lookup x).isNone && expr prog P e && avoids prog L e\n  | .print args => args.all fun e => expr prog P e && avoids prog L e\n  | .ifElse c yes no =>\n    expr prog P c && avoids prog L c && block prog L P yes && block prog L P no\n  | .whileLoop c body => expr prog P c && avoids prog L c && block prog L P body\n  | _ => false"

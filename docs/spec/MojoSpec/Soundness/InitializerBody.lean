@@ -45,7 +45,7 @@ MojoGrimoire.Soundness.InitializerWrites.run 11953727113977471043
 
 MojoGrimoire.Soundness.safeInitializerWrites 14512568659319860865
 
-MojoGrimoire.Soundness.evalInitializerWrites 6201462650053070802
+MojoGrimoire.Soundness.evalInitializerWrites 16692263593541151988
 
 MojoGrimoire.Soundness.InitializerWrites.valid 7242718183136730451
 

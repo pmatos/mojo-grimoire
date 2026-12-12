@@ -23,7 +23,7 @@ private def showD (p : Place) : Stmt := .expr (.withDrops (.call "show" [.place 
 
 /-- A function body, elaborated with the `var` parameters `params`. -/
 private def body (b : List Stmt) (params : List Param := []) : List Stmt :=
-  (elabFun { structs := [], funs := [] } ⟨"f", params, .noneType, b, none⟩).body
+  (elabFun { structs := [], funs := [] } ⟨"f", params, .noneType, b, none, false⟩).body
 
 -- `var a = Res(1); print("x")`: `a` is never used, so it dies at once.
 #guard body [newRes "a" 1, say "x"] == [newRes "a" 1, .drop (v "a"), say "x"]
@@ -216,18 +216,18 @@ private def deinitOf (sd : StructDecl) : Option (List Stmt) := (elabStruct { str
 that returns a reference into the first of two `var` parameters, one into
 the first two of three, and two that read a `Res`. -/
 private def cfirst : FunDecl :=
-  ⟨"cfirst", [⟨.ref, "a", res⟩, ⟨.ref, "b", res⟩], res, [], some ["a"]⟩
+  ⟨"cfirst", [⟨.ref, "a", res⟩, ⟨.ref, "b", res⟩], res, [], some ["a"], false⟩
 private def cthree : FunDecl :=
   ⟨"cthree", [⟨.ref, "a", res⟩, ⟨.ref, "b", res⟩, ⟨.ref, "c", res⟩], res, [],
-    some ["a", "b"]⟩
-private def see : FunDecl := ⟨"see", [⟨.read, "a", res⟩], .int, [], none⟩
-private def see2 : FunDecl := ⟨"see2", [⟨.read, "a", res⟩, ⟨.read, "b", res⟩], .int, [], none⟩
+    some ["a", "b"], false⟩
+private def see : FunDecl := ⟨"see", [⟨.read, "a", res⟩], .int, [], none, false⟩
+private def see2 : FunDecl := ⟨"see2", [⟨.read, "a", res⟩, ⟨.read, "b", res⟩], .int, [], none, false⟩
 
 /-- A function body, elaborated with the `var` parameters `params` beside
 `cfirst`, `cthree`, `see` and `see2`. -/
 private def firstBody (b : List Stmt) (params : List Param) : List Stmt :=
   (elabFun { structs := [], funs := [cfirst, cthree, see, see2] }
-    ⟨"f", params, .noneType, b, none⟩).body
+    ⟨"f", params, .noneType, b, none, false⟩).body
 
 -- A `var` that copies a value from a reference a call returns keeps the
 -- parameter it points into until the copy: `p` dies after `l`, the local

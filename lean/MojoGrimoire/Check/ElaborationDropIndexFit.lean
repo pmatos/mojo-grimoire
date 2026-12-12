@@ -35,7 +35,7 @@ theorem fitsFail (p : Program) (fit : Fit) {t : Ty} (ht : t ≠ .int) {s lowered
   have ne : (Ty.int == t) = false := beq_eq_false_iff_ne.mpr fun h => ht h.symm
   have src : ∀ st, (expectArg fit .int t).run st =
       .error (fit.misfit (CheckError.typeMismatch .int t)) := by
-    intro st; unfold expectArg; simp only [ne, Bool.false_eq_true, ite_false]; rfl
+    intro st; unfold expectArg; simp only [ne, fnConverts_int, Bool.or_false, Bool.false_eq_true, ite_false]; rfl
   refine ⟨?_, ?_⟩
   · intro a mid run
     rw [src s] at run
@@ -51,7 +51,7 @@ theorem expectArg_ne {fit : Fit} {t : Ty} (ht : t ≠ .int) (st : State) :
     (expectArg fit .int t).run st = .error (fit.misfit (CheckError.typeMismatch .int t)) := by
   have ne : (Ty.int == t) = false := beq_eq_false_iff_ne.mpr fun h => ht h.symm
   unfold expectArg
-  simp only [ne, Bool.false_eq_true, ite_false]
+  simp only [ne, fnConverts_int, Bool.or_false, Bool.false_eq_true, ite_false]
   rfl
 
 /-- An `Int` fit of a type that is not `Int` fails on both sides. -/
@@ -92,6 +92,9 @@ theorem sameSuccess_copyFit (p : Program) (fit : Fit) (t : Ty) :
   | array u k => exact sameSuccess_copyFit_ne p fit (t := .array u k) (by intro h; cases h)
   | struct st => exact sameSuccess_copyFit_ne p fit (t := .struct st) (by intro h; cases h)
   | unknown => exact sameSuccess_copyFit_ne p fit (t := .unknown) (by intro h; cases h)
+  | fn ps r e =>
+    rw [requireImplicitCopy_implicit p _ rfl, pure_bind]
+    exact sameSuccess_fail (fit := fit) (t := .fn ps r e) (by intro h; cases h)
 
 /-- A unit-valued check followed by `pure ()` is that check. -/
 theorem bind_unit_pure (m : CheckM Unit) : (m >>= fun _ => Pure.pure ()) = m := by

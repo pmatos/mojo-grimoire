@@ -24,7 +24,7 @@ On an accepted program, running it as a whole and executing it with its destruct
 :::
 
 :::readable MojoGrimoire.Soundness.scalarExpr MojoGrimoire.Soundness.scalarArgs MojoGrimoire.Soundness.scalarStmt MojoGrimoire.Soundness.scalarBlock MojoGrimoire.Soundness.ScalarMain
-The scalar fragment has a single parameterless `main` returning `None`. Its expressions are integer and Boolean literals, variables, calls whose arguments are themselves expressions of the fragment, whatever the name called, and unary and binary operators. A call may run a function of the program or the standard library's `len`. Its statements are `pass`, scalar declarations (with or without an initializer), assignment to a variable, `print`, `if`, `while`, a call of a function, whose result is discarded, and `return`, with a scalar value or none. The grammar allows arbitrary nesting and places no bound on iteration. Validation supplies the typing and initialization conditions.
+The scalar fragment has a single parameterless `main` returning `None`, declared `raises` or not. Its expressions are integer and Boolean literals, variables, calls whose arguments are themselves expressions of the fragment, whatever the name called, and unary and binary operators. A call may run a function of the program or the standard library's `len`. Its statements are `pass`, scalar declarations (with or without an initializer), assignment to a variable, `print`, `if`, `while`, a call of a function, whose result is discarded, and `return`, with a scalar value or none. The grammar allows arbitrary nesting and places no bound on iteration. Validation supplies the typing and initialization conditions.
 :::
 
 :::readable MojoGrimoire.Soundness.scalarArgs_eq_all MojoGrimoire.Soundness.scalarCall_args
@@ -48,7 +48,7 @@ In a program with no structs, no call runs code of a struct, nor does any expres
 :::
 
 :::readable MojoGrimoire.Soundness.soundEmptyMain
-The explicit empty main has a permitted outcome for every fuel setting, including settings too small to finish the call or its cleanup.
+The explicit empty main, declared `raises` or not, has a permitted outcome for every fuel setting, including settings too small to finish the call or its cleanup.
 :::
 
 ```pins
@@ -60,15 +60,15 @@ MojoGrimoire.Soundness.run_of_accepted 3561800294624949411
 
 MojoGrimoire.Soundness.SoundOn.run 12093366696089007864
 
-MojoGrimoire.Soundness.scalarExpr 10862658490840845017
+MojoGrimoire.Soundness.scalarExpr 11355925962892591141
 
 MojoGrimoire.Soundness.scalarArgs 10886802607238931087
 
-MojoGrimoire.Soundness.scalarStmt 18149971120526748495
+MojoGrimoire.Soundness.scalarStmt 625643727631448724
 
 MojoGrimoire.Soundness.scalarBlock 14969999340698996641
 
-MojoGrimoire.Soundness.ScalarMain 5729158208034963831
+MojoGrimoire.Soundness.ScalarMain 6218336477661193699
 
 MojoGrimoire.Soundness.scalarArgs_eq_all 11625140151017556535
 
@@ -80,7 +80,7 @@ MojoGrimoire.Soundness.scalarFun 12491432081278672399
 
 MojoGrimoire.Soundness.structFree 11483733773697222081
 
-MojoGrimoire.Soundness.callsFree 3384070163997730685
+MojoGrimoire.Soundness.callsFree 612491865375995879
 
 MojoGrimoire.Soundness.callsFreeArgs 7878974847493728144
 
@@ -106,5 +106,5 @@ MojoGrimoire.Soundness.blockFree_nil 17783150280689771522
 
 MojoGrimoire.Soundness.ScalarMain.functions 4425742144448713088
 
-MojoGrimoire.Soundness.soundEmptyMain 1440040450761337491
+MojoGrimoire.Soundness.soundEmptyMain 12796918821884274745
 ```

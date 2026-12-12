@@ -81,11 +81,11 @@ MojoGrimoire.Check.setVar 5213493360591585008
 
 MojoGrimoire.Check.setVar.go 1544094974719714913
 
-MojoGrimoire.Check.elemOf 2038829254613520092
+MojoGrimoire.Check.elemOf 5408189035986889692
 
-MojoGrimoire.Check.indexedOf 5768248230092297058
+MojoGrimoire.Check.indexedOf 15295027666160202165
 
-MojoGrimoire.Check.fixedLength 6848087986910517988
+MojoGrimoire.Check.fixedLength 4976513654843518452
 
 MojoGrimoire.Check.placeTy 13370558771780851856
 
@@ -99,7 +99,7 @@ MojoGrimoire.Check.requireInit 16662098213804381070
 
 MojoGrimoire.Check.readPlace 6129877537683246629
 
-MojoGrimoire.Check.shapeOf 6920086527144153935
+MojoGrimoire.Check.shapeOf 14994497511837543560
 
 MojoGrimoire.Check.invalidates 6150879350001797368
 

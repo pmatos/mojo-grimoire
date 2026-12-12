@@ -64,7 +64,8 @@ def releasesIn : Expr → List Place
   | .method p _ args => releasesPlace p ++ releasesList args
   | .unary _ a | .temp _ a => releasesIn a
   | .binary _ a b => releasesIn a ++ releasesIn b
-  | .int _ | .bool _ | .str _ => []
+  | .int _ | .bool _ | .str _ | .funRef _ => []
+  | .callValue _ c args => releasesIn c ++ releasesList args
 
 /-- The places that the wrappers in the indices of a place release. -/
 def releasesPlace : Place → List Place
@@ -169,6 +170,9 @@ theorem Wraps.strip {e e' : Expr} : Wraps e e' → stripExpr e = stripExpr e'
   | .listInit (pre := pre) (early := early) (post := post) w => by
     unfold withDropsOf; split <;> simp only [stripExpr,w.strip]
   | .temp w => by simp only [stripExpr,w.strip]
+  | .funRef _ => rfl
+  | .callValue (pre := pre) (early := early) (post := post) w ws => by
+    unfold withDropsOf; split <;> simp only [stripExpr,w.strip,ws.strip]
 
 theorem WrapsInner.strip {e e' : Expr} : WrapsInner e e' → stripExpr e = stripExpr e'
   | .plain w => w.strip

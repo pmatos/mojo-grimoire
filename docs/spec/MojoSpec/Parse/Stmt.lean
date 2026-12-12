@@ -51,9 +51,9 @@ followed by the parameter's name, a parameter's name is not `_`, and
 `owned` is a name, not a convention: `owned xs: T` lacks a type. A parameter
 must have a type, except `self` in
 a method, whose type is its struct. A function without a result returns
-$`\mathsf{None}`. `raises` is recorded beside the function, for the
-calls that may raise, which are outside the subset; the subset raises no
-errors. A result `ref [a, b] T` is a reference with the origins of the
+$`\mathsf{None}`. `raises` is part of the function type. A call that may
+raise is outside the subset when the enclosing function does not declare
+`raises`. A result `ref [a, b] T` is a reference with the origins of the
 parameters named; it names at least one. A method's name may be a
 keyword, `_`, `None` or `__is_run_in_comptime_interpreter` (`memberName`).
 A free function or a parameter may have none of these names
@@ -138,15 +138,15 @@ MojoGrimoire.Parse.params 5965937628267541546
 
 MojoGrimoire.Parse.originNames 18061193856003816230
 
-MojoGrimoire.Parse.funDecl 17782221094054472048
+MojoGrimoire.Parse.funDecl 13473169288355078394
 
 MojoGrimoire.Parse.conformances 2962242754317640471
 
-MojoGrimoire.Parse.PState.deinitScope 2944987232245882751
+MojoGrimoire.Parse.PState.deinitScope 4582906739340759265
 
 MojoGrimoire.Parse.memberEnd 9651604206980622779
 
-MojoGrimoire.Parse.members 8680660120758809659
+MojoGrimoire.Parse.members 8192246524607992743
 
 MojoGrimoire.Parse.structDecl 2138867837770926366
 

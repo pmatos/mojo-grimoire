@@ -66,7 +66,7 @@ theorem plainExpr_drops : (e : Expr) → plainExpr e = true → exprDrops e = []
     simp only [plainExpr, Bool.and_eq_true] at h
     simp only [exprDrops, plainExpr_drops a h.1, plainExpr_drops b h.2, List.append_nil]
   | .str _, h | .transfer _, h | .copy _, h | .method .., h | .list .., h | .listInit .., h
-  | .withDrops .., h | .temp .., h => by simp [plainExpr] at h
+  | .withDrops .., h | .temp .., h | .funRef _, h | .callValue .., h => by simp [plainExpr] at h
 
 theorem plainArgs_drops : (es : List Expr) → plainArgs es = true → exprsDrops es = []
   | [], _ => rfl
@@ -83,7 +83,7 @@ theorem plainExpr_clean (prog : Program) : (e : Expr) → plainExpr e = true →
     simp [getterHasCleanup, plainArgs_clean prog args h]
   | .int _, _ | .bool _, _ | .place _, _ | .unary .., _ | .binary .., _ => by simp [getterHasCleanup]
   | .str _, h | .transfer _, h | .copy _, h | .method .., h | .list .., h | .listInit .., h
-  | .withDrops .., h | .temp .., h => by simp [plainExpr] at h
+  | .withDrops .., h | .temp .., h | .funRef _, h | .callValue .., h => by simp [plainExpr] at h
 
 theorem plainArgs_clean (prog : Program) : (es : List Expr) → plainArgs es = true →
     gettersHaveCleanup prog es = false

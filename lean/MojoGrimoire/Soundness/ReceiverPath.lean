@@ -50,7 +50,7 @@ theorem get_field_append (v : Value) (first last : Path) :
       | none => simp [Value.get, h]
       | some child => simpa [Value.get, List.cons_append, h] using ih child
     | uninit => cases last <;> rfl
-    | int _ | intLit _ | bool _ | none | list _ => rfl
+    | int _ | intLit _ | bool _ | none | list _ | fn _ => rfl
 
 /-- A field of a list of fields that each hold a value holds a value. -/
 theorem initializedField_of_lookup {fields : List (Name × Value)} {f : Name} {v : Value}
@@ -80,7 +80,7 @@ theorem initializedPath_not_blank (v : Value) (path : Path) (full : v.initialize
       obtain ⟨child, found, result⟩ := Option.bind_eq_some_iff.mp h
       exact ih child (initializedField_of_lookup full found) result
     | uninit => cases full
-    | int _ | intLit _ | bool _ | none | list _ => cases h
+    | int _ | intLit _ | bool _ | none | list _ | fn _ => cases h
 
 /-- A blank part left after writing a whole value is apart from the
 written path: neither is a prefix of the other. -/

@@ -23,7 +23,7 @@ When every function is safe to call below the fuel and the store agrees with the
 ```pins
 MojoGrimoire.Soundness.evalListArg_int 9243639014863558619
 
-MojoGrimoire.Soundness.lenOf 3740703895110215931
+MojoGrimoire.Soundness.lenOf 2803014030747338131
 
 MojoGrimoire.Soundness.lenOf_executes 9216743893240621045
 

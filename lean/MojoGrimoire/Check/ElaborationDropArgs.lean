@@ -31,7 +31,9 @@ mutual
 expression it wraps does. -/
 theorem holds_wraps (p : Program) : {e e' : Expr} → Wraps e e' → holdsStrOrRange p e' = holdsStrOrRange p e
   | _, _, .int _ | _, _, .bool _ | _, _, .str _ | _, _, .place _ | _, _, .transfer _ | _, _, .temp _ => rfl
-  | _, _, .copy _ | _, _, .method _ _ | _, _, .listInit _ | _, _, .call _ => by rw [holds_withDropsOf]; rfl
+  | _, _, .copy _ | _, _, .method _ _ | _, _, .listInit _ | _, _, .call _ | _, _, .callValue _ _ => by
+    rw [holds_withDropsOf]; rfl
+  | _, _, .funRef _ => rfl
   | _, _, .unary w _ => by rw [holds_withDropsOf]; simp only [holdsStrOrRange,holds_wraps p w]
   | _, _, .arith _ a b _ => by rw [holds_withDropsOf]; simp only [holdsStrOrRange,holds_wraps p a,holds_wraps p b]
   | _, _, .logic _ a b => by rw [holds_withDropsOf]; simp only [holdsStrOrRange,holds_wraps p a,holds_inner p b]
@@ -215,6 +217,14 @@ theorem typeArg_step (p : Program) (e e' : Expr) (w : Wraps e e') {s lowered : S
   | temp w =>
     simp only [typeArg,holdsStrOrRange,Bool.false_eq_true,ite_false]
     exact expr _ (.temp w) fun _ m => m
+  | funRef f =>
+    simp only [typeArg,holdsStrOrRange,Bool.false_eq_true,ite_false]
+    exact expr _ (.funRef f) fun _ m => m
+  | callValue wc ws =>
+    rw [typeArg_withDropsOf]
+    simp only [typeArg,holdsStrOrRange,Bool.false_eq_true,ite_false]
+    exact expr _ (by simpa only [withDropsOf_nil] using
+      Wraps.callValue (pre := []) (early := []) (post := []) wc ws) fun _ m => drops_sub m
 
 theorem typeArgs_step (p : Program) (es es' : List Expr) (ws : WrapsList es es') {s lowered : State}
     (st : Start p s lowered (releasesList es')) (h : DropBelow p (5 * sizeOf es + 2)) :

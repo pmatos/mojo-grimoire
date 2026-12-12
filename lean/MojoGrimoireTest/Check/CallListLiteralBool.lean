@@ -12,13 +12,13 @@ private def verdict (p : Program) : Option CheckError :=
   | .error r => some r.error
 
 private def program (body : List Stmt) (funs : List FunDecl) : Program :=
-  { structs := [], funs := funs ++ [⟨"main", [], .noneType, body, none⟩] }
+  { structs := [], funs := funs ++ [⟨"main", [], .noneType, body, none, false⟩] }
 
 private def boolArg : FunDecl :=
-  ⟨"f", [⟨.read, "b", .bool⟩], .noneType, [], none⟩
+  ⟨"f", [⟨.read, "b", .bool⟩], .noneType, [], none, false⟩
 
 private def boolPair : FunDecl :=
-  ⟨"f", [⟨.read, "a", .bool⟩, ⟨.read, "b", .bool⟩], .noneType, [], none⟩
+  ⟨"f", [⟨.read, "a", .bool⟩, ⟨.read, "b", .bool⟩], .noneType, [], none, false⟩
 
 private def emptyLiteral : Expr := .list .unknown []
 

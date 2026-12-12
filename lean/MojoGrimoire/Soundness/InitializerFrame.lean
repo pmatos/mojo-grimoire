@@ -158,7 +158,7 @@ theorem ReceiverFrame.operands {w : Value} (frame : ReceiverFrame name ps s v)
     (cells : ParamCells prog ps m.store rest) (away : ∀ b ∈ rest, b.2.ref.loc ≠ loc)
     (slot : m.store[loc]? = some w) (ready : ReceiverPathReady prog (.struct name) v.uninit w) :
     ScalarFrame prog m.store s.vars (receiverEnv name loc rest) true := by
-  let fn : FunDecl := ⟨"__init__", ps, .noneType, [], none⟩
+  let fn : FunDecl := ⟨"__init__", ps, .noneType, [], none, false⟩
   have locals := ParamCells.frame (fd := fn) .flow cells ordinary
     (List.nodup_cons.mp frame.unique).2 noDeinit
   unfold funStart at locals

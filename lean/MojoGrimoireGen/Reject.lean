@@ -148,17 +148,17 @@ class, or with a function of its own when it has none that fits. -/
 def calls : List (String × (Program → Program)) := [
   ("arityMismatch", fun p => match funsOf p with
     | fd :: _ => atEnd p (callOf p fd (·.dropLast))
-    | [] => atEnd (addFun p ⟨"mf", [⟨.read, "a", .int⟩], .noneType, [.pass], none⟩) [.expr (.call "mf" [])]),
+    | [] => atEnd (addFun p ⟨"mf", [⟨.read, "a", .int⟩], .noneType, [.pass], none, false⟩) [.expr (.call "mf" [])]),
   ("immutablePlace", fun p => match funsOf p with
     | fd :: _ => atEnd p (callOf p fd fun args => args.dropLast ++ [.int 0])
-    | [] => addFun p ⟨"mf", [⟨.read, "a", .int⟩], .noneType, [.assign (.var "a") (.int 1)], none⟩),
+    | [] => addFun p ⟨"mf", [⟨.read, "a", .int⟩], .noneType, [.assign (.var "a") (.int 1)], none, false⟩),
   ("argumentExclusivity", fun p => match (funsOf p).find? (·.origin.isSome) with
     | some fd => atEnd p (callOf p fd fun args => .place acc :: args.drop 1)
     | none =>
-      atEnd (addFun p ⟨"mf", [⟨.mutable, "a", .int⟩, ⟨.mutable, "b", .int⟩], .noneType, [.pass], none⟩)
+      atEnd (addFun p ⟨"mf", [⟨.mutable, "a", .int⟩, ⟨.mutable, "b", .int⟩], .noneType, [.pass], none, false⟩)
         [.expr (.call "mf" [.place acc, .place acc])]),
   ("ambiguousCall", fun p =>
-    let mf (t : Ty) (k : Int) : FunDecl := ⟨"mf", [⟨.read, "a", t⟩], .int, [.ret (some (.int k))], none⟩
+    let mf (t : Ty) (k : Int) : FunDecl := ⟨"mf", [⟨.read, "a", t⟩], .int, [.ret (some (.int k))], none, false⟩
     atEnd (addFun (addFun p (mf (.list .int) 1)) (mf (.array .int 2) 2))
       [.print [.call "mf" [.list .unknown [.int 1, .int 2]]]])]
 
@@ -171,23 +171,23 @@ def dropReturn (fd : FunDecl) : FunDecl :=
 /-- The changes of the program's functions that make it rejected with each
 class, or functions of its own when it has none that fits. -/
 def bodies : List (String × (Program → Program)) := [
-  ("notAMethod", fun p => addFun p ⟨"__init__", [⟨.out, "a", .int⟩], .noneType, [.pass], none⟩),
-  ("notInLoop", fun p => addFun p ⟨"mf", [], .noneType, [.loopExit .breakLoop], none⟩),
+  ("notAMethod", fun p => addFun p ⟨"__init__", [⟨.out, "a", .int⟩], .noneType, [.pass], none, false⟩),
+  ("notInLoop", fun p => addFun p ⟨"mf", [], .noneType, [.loopExit .breakLoop], none, false⟩),
   ("noMain", fun p => reorder { p with funs := funsOf p }),
   ("invalidSelf", fun p =>
     addStruct p { plainStruct "M1" [("a", .int)] with
-      methods := [⟨"mm", [⟨.read, "a", .int⟩], .noneType, [.pass], none⟩] }),
+      methods := [⟨"mm", [⟨.read, "a", .int⟩], .noneType, [.pass], none, false⟩] }),
   ("invalidReturn", fun p => addFun p ⟨"mf", [⟨.out, "r", .int⟩], .noneType,
-    [.ret (some (.place (.var "r")))], none⟩),
+    [.ret (some (.place (.var "r")))], none, false⟩),
   ("missingReturn", fun p => match (funsOf p).find? (·.result != .noneType) with
     | some fd => changeFun p fd.name dropReturn
-    | none => addFun p ⟨"mf", [], .int, [.pass], none⟩),
+    | none => addFun p ⟨"mf", [], .int, [.pass], none, false⟩),
   ("escapingReference", fun p => match (funsOf p).find? (·.origin.isSome) with
     | some fd => changeFun p fd.name fun fd =>
       { dropReturn fd with
         body := (dropReturn fd).body ++ [.decl "m0" .int (some (.int 0)), .ret (some (.place (.var "m0")))] }
     | none => addFun p ⟨"mf", [⟨.ref, "a", .int⟩], .int,
-      [.decl "m0" .int (some (.int 0)), .ret (some (.place (.var "m0")))], some ["a"]⟩),
+      [.decl "m0" .int (some (.int 0)), .ret (some (.place (.var "m0")))], some ["a"], false⟩),
   ("transferFromBorrowed", fun p =>
     let borrowed (fd : FunDecl) := fd.params.find? fun q =>
       q.conv == .read && (q.ty matches .struct _ || q.ty matches .list _)
@@ -195,7 +195,7 @@ def bodies : List (String × (Program → Program)) := [
     | some (fd, q) => changeFun p fd.name fun fd =>
       { fd with body := .decl "m0" .unknown (some (.transfer (.var q.name))) :: fd.body }
     | none => addFun p ⟨"mf", [⟨.read, "a", .list .int⟩], .noneType,
-      [.decl "m0" .unknown (some (.transfer (.var "a")))], none⟩),
+      [.decl "m0" .unknown (some (.transfer (.var "a")))], none, false⟩),
   ("uninitializedAtExit", fun p => match p.structs.find? (·.init.isSome) with
     | some sd => { p with structs := p.structs.map fun s =>
         if s.name == sd.name then
@@ -203,7 +203,7 @@ def bodies : List (String × (Program → Program)) := [
             { i with body := match i.body.dropLast with | [] => [.pass] | b => b } }
         else s }
     | none => addFun p ⟨"mf", [⟨.mutable, "a", .list .int⟩], .noneType,
-      [.decl "m0" .unknown (some (.transfer (.var "a")))], none⟩)]
+      [.decl "m0" .unknown (some (.transfer (.var "a")))], none, false⟩)]
 
 /-- The structs, and uses of them, that make the program rejected with
 each class. -/

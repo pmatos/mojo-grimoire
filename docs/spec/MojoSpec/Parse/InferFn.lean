@@ -1,0 +1,38 @@
+import VersoManual
+import MojoGrimoire.Parse.InferFn
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Inference of function values: readable blocks" =>
+
+:::moduleDocs
+:::
+
+Where a function of the program is a value, and what a call of a value
+calls.
+
+:::readable MojoGrimoire.Parse.nameValue
+*Definition: a name read as a value.* A name that a variable in scope
+holds is that variable. The name of a function of the program that no
+variable in scope hides, written with no call, is the function as a
+value, of its function type.
+:::
+
+:::readable MojoGrimoire.Parse.valueCall MojoGrimoire.Parse.callableCall?
+*Definition: what a call of a value calls.* A call of a value of a
+function type takes the parameters of that type and gives its result. A
+value of a struct that declares `__call__` calls that method, with the
+value as its receiver. The call of a value of any other type has no type.
+A call through a name, a field or `print` is the call of a value only when
+the value has a function type or declares `__call__`.
+:::
+
+```pins
+MojoGrimoire.Parse.valueCall 7712162855947953936
+
+MojoGrimoire.Parse.nameValue 17700075903900455614
+
+MojoGrimoire.Parse.callableCall? 8336256601167017853
+```

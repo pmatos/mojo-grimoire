@@ -149,8 +149,8 @@ private def sumRechecks : String → Bool :=
 /-- The rejection of a `ref` binding to `e` in `main`, given the function
 `one`, which returns no reference, and the variable `a`. -/
 private def bindError (e : Expr) : Option CheckError :=
-  let one : FunDecl := ⟨"one", [⟨.read, "a", .int⟩], .int, [.ret (some (.place (.var "a")))], none⟩
-  let main : FunDecl := ⟨"main", [], .noneType, [.decl "a" .int (some (.int 1)), .refDecl "e" e], none⟩
+  let one : FunDecl := ⟨"one", [⟨.read, "a", .int⟩], .int, [.ret (some (.place (.var "a")))], none, false⟩
+  let main : FunDecl := ⟨"main", [], .noneType, [.decl "a" .int (some (.int 1)), .refDecl "e" e], none, false⟩
   match checkProgram { structs := [], funs := [one, main] } with
   | .ok () => none
   | .error r => some r.error

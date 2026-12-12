@@ -35,7 +35,8 @@ and that result has no origin.
 :::readable MojoGrimoire.Check.seqElem
 *Definition: compared elements.* The element types that the comparison of
 two sequences covers are $`\mathsf{Int}`, $`\mathsf{Bool}`, `None`, and
-arrays and lists of them. An element type that holds a struct is not yet
+arrays and lists of them. Function values do not conform to the
+comparison traits. An element type that holds a struct is not yet
 specified.
 :::
 
@@ -86,7 +87,7 @@ MojoGrimoire.Check.Signature.allParams 4206249027805521377
 
 MojoGrimoire.Check.funSig 13400757527487105515
 
-MojoGrimoire.Check.seqElem 18068182914413927999
+MojoGrimoire.Check.seqElem 7657914267185081184
 
 MojoGrimoire.Check.listMethod 12020985931542626093
 

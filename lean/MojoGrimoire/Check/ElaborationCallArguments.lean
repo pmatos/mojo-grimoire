@@ -85,7 +85,11 @@ theorem pass_state (p : Program) (s out : State) (x : Name) (prm : Param) (fit :
       unfold copyPlace; rw [StateT.run_bind,read]; rfl
     obtain ⟨u,mid,copy,expect⟩ := bind_success checked
     rw [inner] at copy
-    exact (readonly_expect fit _ _ mid out _ expect).trans (((readonly_implicit p t).bind fun _ => Preserves.pure t) s mid u copy)
+    unfold expectCopyArg at expect
+    have saved : out = mid := by
+      split at expect <;> split at expect <;>
+        first | contradiction | exact readonly_expect _ _ _ mid out _ expect
+    exact saved.trans (((readonly_implicit p t).bind fun _ => Preserves.pure t) s mid u copy)
   all_goals contradiction
 
 /-- A checked named operand returns its single location and the current change mark. -/

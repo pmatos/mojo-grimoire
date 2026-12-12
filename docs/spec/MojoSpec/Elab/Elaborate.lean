@@ -238,6 +238,7 @@ every function, initializer, method and destructor. The initializers a struct de
 :::
 
 ```pins
+
 MojoGrimoire.Elab.elabStmt 16170278818032574263
 
 MojoGrimoire.Elab.elabBlockLive 10959688126310680809
@@ -254,9 +255,9 @@ MojoGrimoire.Elab.outResult 7104727928106073074
 
 MojoGrimoire.Elab.outResult_nil 474485785732775423
 
-MojoGrimoire.Elab.skipEntry 14920727947714855944
+MojoGrimoire.Elab.skipEntry 10921459148583833834
 
-MojoGrimoire.Elab.elabFun 14549640962094820304
+MojoGrimoire.Elab.elabFun 16270994007050669715
 
 MojoGrimoire.Elab.elabDeinit 6065774123849324871
 
