@@ -157,6 +157,12 @@ here (#27).
   an empty literal, passed where no list, array or `Int` is expected,
   does not fit: `typeMismatch` for a parameter, `noMatchingInit` for an
   initializer (#341).
+- The first element of a bare literal, including one passed to `len`,
+  follows the same late-read rule as the rest. A returned reference keeps
+  every declared origin until the literal reads it. In
+  `[sel(xs[0], y), grow(xs)]`, if both arguments are origins, appending
+  to `xs` in `grow` invalidates the reference even if `sel` picks `y`
+  (#140). A subscript read late still needs its getter's arguments (#191).
 - An array has `copy` and the six comparison methods
   `__lt__`, `__le__`, `__gt__`, `__ge__`, `__eq__` and `__ne__`, which are
   its operators called by name (#236,

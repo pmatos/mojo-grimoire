@@ -177,7 +177,7 @@ theorem lenLiteral_step (p : Program) (es : List Expr) (h : SwapBelow p (5 * siz
   have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by
     simp [elabProgram, elabStruct]
   cases es <;> simp only [lenLiteral] <;> simp (disch := swap_bound) only [h.ownArgs, h.lenFirst, h.checkArgs,
-    declarableTy_eq, typeError_names _ _ names, firstElemLocs_eq, recheckLocs_eq]
+    declarableTy_eq, typeError_names _ _ names, lateLocs_eq, recheckLocs_eq]
 
 theorem lenFirst_step (p : Program) (e : Expr) (h : SwapBelow p (5 * sizeOf e + 4)) :
     lenFirst (elabProgram p) e = lenFirst p e := by
