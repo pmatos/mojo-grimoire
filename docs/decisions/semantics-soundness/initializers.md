@@ -101,8 +101,8 @@ reading `self.last` there before its first assignment.
 same scalar sources in conditions as in assignments. A conditional can
 start with the receiver empty. Both arms inherit that fact. After the
 join and inside a loop, writes make no assumption that the receiver
-remains empty. There are no local declarations, returns or explicit
-loop exits in this grammar.
+remains empty. These blocks contain no local declarations or explicit
+loop exits.
 
 - `InitializerSource.checked` gives a result for every compatible input
   store. This separates validation of the two branches from execution
@@ -110,8 +110,8 @@ loop exits in this grammar.
   parameter.
 - `ValidInitializer` relates the pending paths at the start of a block
   to the ones at its own end. The final completeness check belongs to
-  the initializer exit. A branch keeps the pending paths of either
-  arm. `PendingWithin` records that each remaining marker was covered
+  the initializer exit. A branch keeps the pending paths of the arms that
+  reach the join. `PendingWithin` records that each remaining marker was covered
   by one at entry. The argument handles splitting a marker when an
   assignment fills one part of a larger blank.
 - A loop can run zero times. Its exit keeps the incoming pending paths,
@@ -130,11 +130,41 @@ after a false test that increments a parameter, and `44 55` when both
 branches fill the field. Both reject reading that field after a write
 in just one arm or only inside a loop.
 
-On #34, `34-2b-body` still needs both orders of `return e` and the old
-receiver’s lifetime under #709, then integration with the shared
-grammar. A return can make an arm unreachable at the join and the
-lowering may introduce a temporary. Extend the block result to track
-those exits before reusing the two-live-arm rule. Keep the grammar
-syntax-only. Derive the `.effect` evidence from `OpFunctions` and use the
-smaller-fuel call hypothesis of `safeInitializerWrites` inside the call
-induction. No pinned fragment has changed.
+## Step 2b, part 6 — returning early
+
+`InitializerWrites` includes a bare `return` at the end of a block. An
+`if` whose arms both return must likewise end its block. These syntax
+conditions exclude unreachable suffixes from this proof. They do not
+change which programs are accepted. For a grammar allowing such suffixes,
+also prove that validating the suffix preserves an unreachable state.
+
+- `ValidInitializer` relates the final reachability flag to `fallsBlock`.
+  Only reachable ends need a receiver frame. A branch with one returning
+  arm keeps the frame of the other arm. When both arms return, no further
+  execution reaches their join. A loop with a returning body can still
+  exit at the first test. If validation checks a second iteration, both
+  passes have the same syntactic reachability.
+- `InitializerRuns` tracks a separate `InitializerExit` for returns. This
+  preserves changes to scalar parameters, including changes made in a
+  condition or an earlier iteration. `ReceiverFrame.complete` uses the
+  actual exit test, either at the return or at fallthrough. Both paths
+  use `InitializerPost.cleanup` to end the owned parameters while keeping
+  the receiver complete. A return skips the cleanup at fallthrough.
+
+`InitializerEffects.lean` applies the body theorem to two more accepted
+bodies. The corresponding source tests in `InitializerCall.lean` agree
+with the pinned compiler. Returning from a conditional before, inside
+or after a loop gives `1 1`, `11 2` or `48 5`. Falling through gives
+`44 4`. A negative input returns on the third iteration with `-11 2`.
+When both arms inside the loop return, the five calls give `1 1`, `12 2`,
+`22 2`, `49 4` and `-10 0`. Omitting the last field
+before the first return is rejected on both sides.
+
+On #34, `34-2b-body` still needs both orders of `return e` under #709.
+Prove that the old receiver can end at replacement, evaluating a
+receiver-dependent value first and accounting for its temporary. Thread
+the resulting complete receiver through the same return rule. Recursive
+construction needs a body hypothesis at smaller fuel. For integration,
+derive the expression evidence from the shared grammar and use the
+smaller-fuel call hypothesis inside the call induction. No pinned
+fragment has changed.

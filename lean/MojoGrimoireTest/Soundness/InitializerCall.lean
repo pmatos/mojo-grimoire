@@ -29,8 +29,7 @@ private def box (body : String) : String :=
   "\ndef main():\n" ++
   "    print(readBox(Box(2)), readBox(Box(4)))\n"
 
-private def effects (first : String) (extra : String := "") (last : String := "bump(x)")
-    (after : String := "") : String :=
+private def pairProgram (body main : String) (extra : String := "") : String :=
   "def bump(mut n: Int) -> Int:\n" ++
   "    n = n + 1\n" ++
   "    return n\n\n" ++ extra ++
@@ -39,17 +38,19 @@ private def effects (first : String) (extra : String := "") (last : String := "b
   "    var last: Int\n" ++
   "\n" ++
   "    def __init__(out self, mut x: Int):\n" ++
-  "        self.first = " ++ first ++ "\n" ++
-  "        x = x + 2\n" ++
-  "        self.last = " ++ last ++ "\n" ++ after ++
+  "        self.first = " ++ body ++
   "\n" ++
   "def show(p: Pair) -> Int:\n" ++
   "    return p.first * 10 + p.last\n" ++
   "\n" ++
-  "def main():\n" ++
-  "    var x: Int = 3\n" ++
-  "    var y: Int = show(Pair(x))\n" ++
-  "    print(y, x)\n"
+  "def main():\n" ++ main
+
+private def effects (first : String) (extra : String := "") (last : String := "bump(x)")
+    (after : String := "") : String :=
+  pairProgram (first ++ "\n        x = x + 2\n        self.last = " ++ last ++ "\n" ++ after)
+    ("    var x: Int = 3\n" ++
+     "    var y: Int = show(Pair(x))\n" ++
+     "    print(y, x)\n") extra
 
 private def outcome (text : String) : Option (Sum CheckError Outcome) := do
   let p ← (parse text).toOption.bind SourceProgram.ofCore?
@@ -81,6 +82,43 @@ private def mix := "def mix(a: Int, b: Int, c: Int) -> Int:\n    return a + b + 
 #guard outcome (effects "bump(x)" mix "self.first" (
   "        if bump(x) > 7:\n" ++
   "            self.last = x\n")) == some (.inr (.finished ["44 7"]))
+
+-- The negative input returns on the third iteration of the first loop.
+-- Distinct assignments after each return detect unintended fallthrough.
+private def exercise (body : String) :=
+  let one := "    y = show(Pair(x))\n    print(y, x)\n"
+  outcome (pairProgram ("x\n" ++ body)
+    ("    var x: Int = 0\n    var y: Int = show(Pair(x))\n    print(y, x)\n" ++
+     "    x = 1\n" ++ one ++ "    x = 2\n" ++ one ++ "    x = 4\n" ++ one ++
+     "    x = -1\n" ++ one))
+
+private def early (fill : String) := exercise (
+  "        if bump(x) == 1:\n" ++ fill ++
+  "            return\n" ++
+  "        while x < 4:\n" ++
+  "            if x == 2:\n" ++
+  "                self.last = self.first\n" ++
+  "                return\n" ++
+  "            x = bump(x)\n" ++
+  "        if x == 4:\n" ++
+  "            self.last = x\n" ++
+  "        else:\n" ++
+  "            self.last = 8\n" ++
+  "            return\n" ++
+  "        self.first = self.last\n")
+
+#guard early "            self.last = x\n" == some (.inr (.finished ["1 1", "11 2", "44 4", "48 5", "-11 2"]))
+#guard early "" == some (.inl (.uninitializedAtExit "self"))
+
+#guard exercise (
+  "        while x < 4:\n" ++
+  "            if x == 2:\n" ++
+  "                self.last = self.first\n" ++
+  "                return\n" ++
+  "            else:\n" ++
+  "                self.last = bump(x)\n" ++
+  "                return\n" ++
+  "        self.last = 9\n") == some (.inr (.finished ["1 1", "12 2", "22 2", "49 4", "-10 0"]))
 
 private def readAfter (body : String) := outcome (box (body ++ "        self.n = self.m\n"))
 

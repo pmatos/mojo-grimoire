@@ -23,12 +23,21 @@ theorem checkCond_eq (prog : Program) (c : Expr) :
 /-- No additional bindings means no local cleanup at scope exit. -/
 theorem checkScope_block (ok : (checkScope prog fd body).run s = .ok ((), last)) :
     ∃ mid, (checkBlock prog fd body).run s = .ok ((), mid) ∧
-      (mid.vars.length = s.vars.length → last = mid) := by
+      last.live = mid.live ∧ (mid.vars.length = s.vars.length → last = mid) := by
   rw [checkScope, bind_value (show (get : CheckM State).run s = .ok (s, s) from rfl)] at ok
   obtain ⟨⟨⟩, mid, ran, done⟩ := bind_success ok
-  refine ⟨mid, ran, fun len => ?_⟩
+  refine ⟨mid, ran, ?_⟩
   rw [endScope, bind_value (show (get : CheckM State).run mid = .ok (mid, mid) from rfl)] at done
   dsimp only at done
+  constructor
+  · split at done
+    · obtain ⟨_, _, _, set⟩ := bind_success done
+      cases set
+      rfl
+    · simp [StateT.run_set] at done
+      cases done
+      rfl
+  intro len
   split at done <;>
     simp [len, StateT.run_set, List.filter_eq_self.mpr] at done <;>
     cases done <;> rfl
@@ -63,6 +72,14 @@ theorem joinStates_live {a b : State} (left : a.live = true) (right : b.live = t
       interior := union a.interior b.interior} := by
   simp [joinStates, left, right]
 
+/-- Only an arm that can reach the join contributes its pending paths. -/
+theorem joinStates_deadLeft {a b : State} (dead : a.live = false) : joinStates a b = b := by
+  simp [joinStates, dead]
+
+theorem joinStates_deadRight {a b : State} (alive : a.live = true) (dead : b.live = false) :
+    joinStates a b = a := by
+  simp [joinStates, alive, dead]
+
 /-- Joining identical parameters changes only the final receiver record. -/
 theorem join_last (merge : VarState → VarState → VarState) (same : ∀ a, merge a a = a)
     (vs : List VarState) (v w : VarState) :
@@ -93,7 +110,7 @@ theorem checkStmt_while (free : blockOwnExits body = false)
     ∃ t a, (checkCond prog c).run s = .ok ((), t) ∧
       (checkScope prog fd body).run t = .ok ((), a) ∧
       (last = {t with events := a.events} ∨
-        ∃ u b, (checkCond prog c).run {s with
+        a.live = true ∧ ∃ u b, (checkCond prog c).run {s with
           vars := s.vars.zipWith joinMay a.vars
           stale := union s.stale a.stale, interior := union s.interior a.interior} = .ok ((), u) ∧
           (checkScope prog fd body).run u = .ok ((), b) ∧
@@ -115,7 +132,7 @@ theorem checkStmt_while (free : blockOwnExits body = false)
     obtain ⟨⟨⟩, b, second, rest⟩ := bind_success rest
     rw [bind_value (getState b), bind_value (setState _ b)] at rest
     cases rest
-    refine .inr ⟨u, b, again, second, ?_⟩
+    refine .inr ⟨(Bool.and_eq_true_iff.mp ‹_ && _ = true›).1, u, b, again, second, ?_⟩
     split <;> rfl
   · rw [bind_value (setState t mid)] at rest
     cases rest
@@ -135,26 +152,40 @@ theorem initPart_covered {parts : List Path} {t : Ty} {q p : Path}
     obtain ⟨tail, _, rfl⟩ := List.mem_map.mp added
     exact ⟨u, (List.mem_filter.mp (List.mem_of_find?_eq_some found)).1, List.prefix_append _ _⟩
 
-/-- A block can reach its end without a loop exit. -/
+/-- The state after a bare return is unreachable. The exit test
+applies to the state before control leaves the initializer. -/
+theorem checkStmt_bareReturn (ok : (checkStmt prog fd (.ret none)).run s = .ok ((), last)) :
+    last.live = false ∧ ∃ mid, (checkExit prog).run s = .ok ((), mid) := by
+  simp [checkStmt, checkSimple] at ok
+  split at ok <;> try cases ok
+  split at ok <;> try cases ok
+  obtain ⟨_, mid, ran, changed⟩ := bind_success ok
+  cases changed
+  exact ⟨rfl, mid, ran⟩
+
+/-- A block has no loop exits of its own. It may still return. -/
 def QuietBlock (b : List Stmt) : Prop :=
-  blockExitOutside b = (none, false) ∧ blockOwnExits b = false
+  exitOutside b = none ∧ blockOwnExits b = false
 
 theorem QuietBlock.nil : QuietBlock [] := ⟨rfl, rfl⟩
 
+theorem QuietBlock.ret (value : Option Expr) : QuietBlock [.ret value] := ⟨rfl, rfl⟩
+
 theorem QuietBlock.assign {p : Place} {e : Expr} (rest : QuietBlock body) :
-    QuietBlock (.assign p e :: body) := by
-  simp [QuietBlock, blockExitOutside, stmtExitOutside, blockOwnExits, Stmt.ownExits, rest.1, rest.2]
+    QuietBlock (.assign p e :: body) :=
+  ⟨(exitOutside_assignment _ _ _).trans rest.1, by simp [blockOwnExits, Stmt.ownExits, rest.2]⟩
 
 theorem QuietBlock.branch (left : QuietBlock yes) (right : QuietBlock no) (rest : QuietBlock body) :
     QuietBlock (.ifElse c yes no :: body) := by
-  simp [QuietBlock, blockExitOutside, stmtExitOutside, blockOwnExits, Stmt.ownExits,
-    left.1, left.2, right.1, right.2, rest.1, rest.2]
+  refine ⟨?_, by simp [blockOwnExits, Stmt.ownExits, left.2, right.2, rest.2]⟩
+  have arm {b} (quiet : QuietBlock b) : blockExitOutside b = (none, (blockExitOutside b).2) :=
+    Prod.ext quiet.1 rfl
+  rw [exitOutside, blockExitOutside, stmtExitOutside, arm left, arm right]
+  cases (blockExitOutside yes).2 <;> cases (blockExitOutside no).2 <;> first | exact rest.1 | rfl
 
 theorem QuietBlock.loop {tail : List Stmt} (rest : QuietBlock tail) :
-    QuietBlock (.whileLoop c body :: tail) := by
-  simp [QuietBlock, blockExitOutside, stmtExitOutside, blockOwnExits, Stmt.ownExits, rest.1, rest.2]
-
-theorem QuietBlock.outside (quiet : QuietBlock body) : exitOutside body = none := by
-  rw [exitOutside, quiet.1]
+    QuietBlock (.whileLoop c body :: tail) :=
+  ⟨by simpa [exitOutside, blockExitOutside, stmtExitOutside] using rest.1,
+    by simp [blockOwnExits, Stmt.ownExits, rest.2]⟩
 
 end MojoGrimoire.Check
