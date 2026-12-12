@@ -165,6 +165,14 @@ where its temporaries were never filled.
   `print(p < S(5))` destroys `p` and then `S(5)`, and with `p` a local
   variable, `S(5)` and then `p`; `g(p, l, S(5))` with `l` a local destroys
   `p`, `S(5)`, `l`.
+- A copy into a `var` parameter or a struct field of a `@fieldwise_init`
+  construction can end the source's lifetime (#258). In `gv(y, x[0])`
+  the copy of `y` reaches the callee, but the original dies before the
+  late getter of `x[0]` if nothing else reads it. In `f(x[0], y, z[0])`
+  it dies between the getters. For several copies the last one counts.
+  The getter's receiver, places still needed by another operand and
+  pending transfers stay live. The model still takes the copy before
+  an earlier getter can change its source (#1148).
 - The values that a call made die the last made first (#199). They are
   the temporaries that it borrows, made as its arguments are evaluated,
   left to right; the hidden variables of the temporary origin arguments

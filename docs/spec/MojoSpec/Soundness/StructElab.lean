@@ -29,7 +29,7 @@ When every call returns a value, naming temporaries keeps every argument and eve
 :::
 
 :::readable MojoGrimoire.Soundness.elabExpr_field MojoGrimoire.Soundness.elabOps_field
-With no owned slot to destroy, every argument, and every list of arguments, keeps its form.
+With no owned slot to destroy, a call passes no releases to its operands. Each argument and each list of arguments keeps its form.
 :::
 
 :::readable MojoGrimoire.Soundness.buildPlaces_field MojoGrimoire.Soundness.buildInPlace_field MojoGrimoire.Soundness.printOps_field MojoGrimoire.Soundness.assign_field MojoGrimoire.Soundness.elabReturn_field
@@ -69,7 +69,7 @@ MojoGrimoire.Soundness.tempArgs_field 16020726980279548713
 
 MojoGrimoire.Soundness.elabExpr_field 12848886775408785771
 
-MojoGrimoire.Soundness.elabOps_field 18259986956537198462
+MojoGrimoire.Soundness.elabOps_field 972431673591666682
 
 MojoGrimoire.Soundness.buildPlaces_field 11013074977808191053
 

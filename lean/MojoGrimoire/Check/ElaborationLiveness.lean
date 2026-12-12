@@ -77,19 +77,21 @@ theorem elabExpr_protects (ctx : Ctx) (q : Place) (top : Bool) (e : Expr) (after
   | .call f args =>
     obtain ⟨first, last, keep⟩ := opDrops_protects q ctx.owned (directArgs ctx args (callModes ctx.prog f)) after live
     simp only [elabExpr]
-    exact opAt_keeps _ _ _ _ _ _ _ _ _ _ (absent_diff_of_absent _ _ _ first)
+    exact opAt_keeps _ _ _ _ _ _ _ _ _ _ (absent_diff_of_absent _ _ _ (absent_diff_of_absent _ _ _ first))
       (absent_diff_of_absent _ _ _ last)
-      (elabOps_protects ctx q args _ [] (protected_union_left _ _ _ keep) clear)
+      (elabOps_protects ctx q args _ [] (protected_union_left _ _ _ keep) clear _
+        (copyDrops_excludes _ _ _ (absent_diff_of_absent _ _ _ first)))
   | .method p m args =>
     simp only [inputExprSlots, List.mem_append, not_or] at clear
     obtain ⟨first, last, keep⟩ := opDrops_protects q ctx.owned
       (directOf ctx (.place p) (methodModes ctx.prog ctx.env p m args.length).1 ::
       directArgs ctx args (methodModes ctx.prog ctx.env p m args.length).2) after live
     simp only [elabExpr]
-    apply opAt_keeps _ _ _ _ _ _ _ _ _ _ (absent_diff_of_absent _ _ _ first) (absent_diff_of_absent _ _ _ last)
+    apply opAt_keeps _ _ _ _ _ _ _ _ _ _ (absent_diff_of_absent _ _ _ (absent_diff_of_absent _ _ _ first)) (absent_diff_of_absent _ _ _ last)
     simp only [exprDrops, List.mem_append, not_or]
     exact ⟨(elabPlace_protects ctx q p _ false (protected_union_left _ _ _ keep) clear.1).1,
-      elabOps_protects ctx q args _ [] (protected_union_left _ _ _ keep) clear.2⟩
+      elabOps_protects ctx q args _ [] (protected_union_left _ _ _ keep) clear.2 _
+        (copyDrops_excludes _ _ _ (absent_diff_of_absent _ _ _ first))⟩
   | .binary op a b =>
     simp only [inputExprSlots, List.mem_append, not_or] at clear
     simp only [elabExpr]
@@ -119,10 +121,10 @@ theorem elabExpr_protects (ctx : Ctx) (q : Place) (top : Bool) (e : Expr) (after
       simp only [exprDrops, List.mem_append, not_or]
       constructor
       · split
-        · exact elabLate_protects ctx q a _ _ (protected_union_left _ _ _ keep) clear.1
+        · exact elabLate_protects ctx q a _ _ (protected_union_left _ _ _ keep) clear.1 [] (by simp)
         · exact elabExpr_protects ctx q false a _ (protected_union_left _ _ _ keep) clear.1
       · split
-        · exact elabLate_protects ctx q b _ _ keep clear.2
+        · exact elabLate_protects ctx q b _ _ keep clear.2 [] (by simp)
         · exact elabExpr_protects ctx q false b _ (protected_union_left _ _ _ keep) clear.2
   | .unary op a =>
     obtain ⟨first, last, keep⟩ := opDrops_protects q ctx.owned (directArgs ctx [a] [true]) after live
@@ -131,13 +133,13 @@ theorem elabExpr_protects (ctx : Ctx) (q : Place) (top : Bool) (e : Expr) (after
   | .list t es =>
     simp only [elabExpr]
     split
-    · exact elabOps_protects ctx q es after [] live clear
+    · exact elabOps_protects ctx q es after [] live clear [] (by simp)
     · obtain ⟨first, last, keep⟩ := opDrops_protects q ctx.owned (directArgs ctx es (es.map fun _ => true)) after live
-      exact opAt_keeps _ _ _ _ _ _ _ _ _ _ first last (elabOps_protects ctx q es _ [] keep clear)
+      exact opAt_keeps _ _ _ _ _ _ _ _ _ _ first last (elabOps_protects ctx q es _ [] keep clear [] (by simp))
   | .listInit t es =>
     obtain ⟨first, last, keep⟩ := opDrops_protects q ctx.owned (directArgs ctx es []) after live
     simp only [elabExpr]
-    exact opAt_keeps _ _ _ _ _ _ _ _ _ _ first last (elabOps_protects ctx q es _ [] keep clear)
+    exact opAt_keeps _ _ _ _ _ _ _ _ _ _ first last (elabOps_protects ctx q es _ [] keep clear [] (by simp))
   | .copy p =>
     obtain ⟨first, last, keep⟩ := opDrops_protects q ctx.owned [directOf ctx (.place p) false] after live
     simp only [elabExpr]
@@ -150,36 +152,54 @@ theorem elabExpr_protects (ctx : Ctx) (q : Place) (top : Bool) (e : Expr) (after
 termination_by structural e
 
 theorem elabOps_protects (ctx : Ctx) (q : Place) (es : List Expr) (after held : List Place)
-    (live : Protected q ctx.owned after) (clear : q ∉ inputOperandSlots es) : q ∉ exprsDrops (elabOps ctx es after held).out := by
+    (live : Protected q ctx.owned after) (clear : q ∉ inputOperandSlots es)
+    (copies : List (List Place)) (safe : q ∉ copies.flatten) : q ∉ exprsDrops (elabOps ctx es after held copies).out := by
   match es with
   | [] => simp [elabOps, exprsDrops]
   | e :: rest =>
     simp only [inputOperandSlots, List.mem_append, not_or] at clear
     simp only [elabOps, exprsDrops, List.mem_append, not_or]
+    have head : q ∉ copies.headD [] := by cases copies <;> simp_all
+    have tail : q ∉ copies.tail.flatten := by cases copies <;> simp_all
     constructor
     · split
-      · exact elabLate_protects ctx q e _ _ (protected_union_left _ _ _ live) clear.1
+      · exact elabLate_protects ctx q e _ _ (protected_union_left _ _ _ live) clear.1 _ head
       · split
-        · exact elabLate_protects ctx q e _ _ (protected_union_left _ _ _ live) clear.1
+        · exact elabLate_protects ctx q e _ _ (protected_union_left _ _ _ live) clear.1 _ head
         · exact elabExpr_protects ctx q false e _ (protected_union_left _ _ _ (protected_union_left _ _ _ live)) clear.1
-    · exact elabOps_protects ctx q rest after _ live clear.2
+    · exact elabOps_protects ctx q rest after _ live clear.2 _ tail
 termination_by structural es
 
 theorem elabLate_protects (ctx : Ctx) (q : Place) (e : Expr) (after held : List Place)
-    (live : Protected q ctx.owned after) (clear : q ∉ inputExprSlots e) : q ∉ exprDrops (elabLate ctx e after held).out := by
+    (live : Protected q ctx.owned after) (clear : q ∉ inputExprSlots e)
+    (due : List Place) (safe : q ∉ due) : q ∉ exprDrops (elabLate ctx e after held due).out := by
   match e with
   | .call f args =>
-    obtain ⟨first, last, keep⟩ := opDrops_protects q ctx.owned (directArgs ctx args (callModes ctx.prog f)) after live
+    let early := diff due (placeUses ctx args)
+    have live' : Protected q ctx.owned (diff after (due.filter (placeUses ctx args).contains)) := by
+      haveI : LawfulBEq Place := {eq_of_beq := (Place.beq_iff _ _).mp, rfl := (Place.beq_iff _ _).mpr rfl}
+      apply live.imp_right
+      simp [diff, safe]
+    have absent : q ∉ early := absent_diff_of_absent _ _ _ safe
+    obtain ⟨first, last, keep⟩ := opDrops_protects q ctx.owned (directArgs ctx args (callModes ctx.prog f)) _ live'
     simp only [elabLate]
-    exact opAt_keeps _ _ _ _ _ _ _ _ _ _ first last (elabOps_protects ctx q args _ held keep clear)
+    apply opAt_keeps _ _ _ _ _ _ _ _ _ _ _ last
+    · exact elabOps_protects ctx q args _ held keep clear _ (beforeFirst_excludes _ _ absent)
+    · split
+      · exact fun h => (List.mem_append.mp h).elim absent first
+      · exact first
+  | .temp x v =>
+    simp only [inputExprSlots, List.mem_cons, not_or] at clear
+    simp only [elabLate, exprDrops]
+    exact elabLate_protects ctx q v after held live clear.2 due safe
   | .list t es =>
     simp only [elabLate]
     split
-    · exact elabOps_protects ctx q es after held live clear
+    · exact elabOps_protects ctx q es after held live clear _ (beforeFirst_excludes _ _ safe)
     · obtain ⟨first, last, keep⟩ := opDrops_protects q ctx.owned (directArgs ctx es (es.map fun _ => true)) after live
-      exact opAt_keeps _ _ _ _ _ _ _ _ _ _ first last (elabOps_protects ctx q es _ held keep clear)
+      exact opAt_keeps _ _ _ _ _ _ _ _ _ _ first last (elabOps_protects ctx q es _ held keep clear _ (beforeFirst_excludes _ _ safe))
   | .method .. | .binary .. | .unary .. | .listInit .. | .copy _ | .int _ | .bool _
-    | .str _ | .place _ | .transfer _ | .withDrops .. | .temp .. => simpa only [elabLate] using (existingExprEffects _ _ clear).1
+    | .str _ | .place _ | .transfer _ | .withDrops .. => simpa only [elabLate] using (existingExprEffects _ _ clear).1
 termination_by structural e
 
 /-- The drops a place read's single wrapper adds are the slots whose last
@@ -281,11 +301,11 @@ theorem elabExpr_keeps (ctx : Ctx) (q : Place) (top : Bool) (e : Expr) (after : 
 
 theorem elabOps_keeps (ctx : Ctx) (q : Place) (es : List Expr) (after held : List Place)
     (live : after.contains q = true) (clear : q ∉ inputOperandSlots es) : q ∉ exprsDrops (elabOps ctx es after held).out :=
-  elabOps_protects ctx q es after held (.inr live) clear
+  elabOps_protects ctx q es after held (.inr live) clear [] (by simp)
 
 theorem elabLate_keeps (ctx : Ctx) (q : Place) (e : Expr) (after held : List Place)
     (live : after.contains q = true) (clear : q ∉ inputExprSlots e) : q ∉ exprDrops (elabLate ctx e after held).out :=
-  elabLate_protects ctx q e after held (.inr live) clear
+  elabLate_protects ctx q e after held (.inr live) clear [] (by simp)
 
 theorem elabPlace_keeps (ctx : Ctx) (q : Place) (p : Place) (after : List Place) (defer : Bool)
     (live : after.contains q = true) (clear : q ∉ inputPlaceSlots p) :

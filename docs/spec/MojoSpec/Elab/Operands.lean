@@ -95,7 +95,27 @@ which enclosing slots need conditional cleanup.
 *Lemma.* A release with nothing to release is the place read itself, and one with at least one place is that release around it.
 :::
 
+:::readable MojoGrimoire.Elab.Elaborated MojoGrimoire.Elab.Elaborated.op MojoGrimoire.Elab.Elaborated.opAt
+*Definition: the explicit form.* An explicit expression, or list of
+operands, with the slots the input uses, the owners it transfers in whole or
+in part, and the slots the explicit form destroys. An explicit operation is wrapped with what it
+destroys once its operands are read and once it is done, the parameters
+before the temporaries that a call borrows and the local variables after
+them, and destroys those slots before the ones its operands destroy. At
+the top of a statement, the local variables, and the parameters that a
+reference it returns may point into, are left to the statement; those
+parameters die after the statement's other values, once it has read the
+reference. The hidden variables of the temporaries made in its operands
+die with the temporaries that a call borrows, the last made first.
+:::
+
 ```pins
+MojoGrimoire.Elab.Elaborated 866661503174140629
+
+MojoGrimoire.Elab.Elaborated.op 1829454639604676203
+
+MojoGrimoire.Elab.Elaborated.opAt 4816382950314212698
+
 MojoGrimoire.Elab.Ctx 972242321937680588
 
 MojoGrimoire.Elab.locOperand 7020077843672299932

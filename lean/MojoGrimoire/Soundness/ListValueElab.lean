@@ -92,7 +92,7 @@ theorem elabExpr_listMethod (ctx : Ctx) {P : List (Name × Ty)} (owned : ctx.own
     (top : Bool) (x name : Name) (args : List Expr) (after : List Place) (argsOk : opArgs ctx.prog P args = true) :
     (elabExpr ctx top (.method (.var x) name args) after).out = .method (.var x) name args := by
   simp only [elabExpr, owned, (opDrops_no_owned ..).1, (opDrops_no_owned ..).2, consumedSlot_var,
-    diff, List.filter_nil, elabPlace, out_no_drops, elabOps_field ctx owned args _ [] (opActuals_of_args argsOk [])]
+    diff, List.filter_nil, copyDrops_nil, elabPlace, out_no_drops, elabOps_field ctx owned args _ [] (opActuals_of_args argsOk [])]
 
 /-- A scalar list method builds no value in place: its result needs no
 destruction. -/

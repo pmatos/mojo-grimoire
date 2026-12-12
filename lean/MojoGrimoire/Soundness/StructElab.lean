@@ -201,7 +201,7 @@ theorem elabExpr_field (ctx : Ctx) {P : List (Name × Ty)} (owned : ctx.owned = 
   | .call f args, after, h => by
     obtain ⟨-, hargs, -⟩ := opArg_call h
     simp only [elabExpr, owned, (opDrops_no_owned ..).1, (opDrops_no_owned ..).2, diff,
-      List.filter_nil, out_no_drops, elabOps_field ctx owned args _ [] hargs]
+      List.filter_nil, copyDrops_nil, out_no_drops, elabOps_field ctx owned args _ [] hargs]
   | .place p, after, h => by
     rcases opArg_place h with ⟨x, steps, path⟩ | ⟨x, i, rfl, hi⟩
     · simp [elabExpr, elabPlace_fields ctx after false path]
@@ -244,9 +244,8 @@ theorem elabOps_field (ctx : Ctx) {P : List (Name × Ty)} (owned : ctx.owned = [
       cases e <;> simp_all [opArg, opExpr, literalReads]
     have hw : wrapLiteral e = false := by
       cases e <;> simp_all [opArg, opExpr, wrapLiteral]
-    simp only [elabOps, (opArg_not_late he).1, (opArg_not_late he).2,
-      Bool.false_eq_true, ite_false, hl, hw, MojoGrimoire.Check.union, List.filter_nil,
-      List.append_nil, elabExpr_field ctx owned false e _ he,
+    simp [elabOps, (opArg_not_late he).1, (opArg_not_late he).2, hl, hw,
+      MojoGrimoire.Check.union, elabExpr_field ctx owned false e _ he,
       elabOps_field ctx owned rest after held tail]
 end
 
