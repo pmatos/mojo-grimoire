@@ -61,7 +61,10 @@ Lists, `List[T]`, follow the rules of
 - `T` must be the source's element type, and must be copyable,
   explicitly or implicitly. A literal argument whose elements differ in
   type, also inside a nested literal, fits no initializer, since the
-  compiler infers the literal's type while it looks for one. Any other
+  compiler infers the literal's type while it looks for one. If `g()`
+  returns nothing, `[g()]` has type `Array[None, 1]` (#131). The source
+  element type differs from `Int`, so `List[Int]([g()])` gives
+  `noMatchingInit`, as does `List[List[Int]]([[g()]])` (#141). Any other
   argument in the subset, an empty literal among them, fits no
   initializer either (`noMatchingInit`); a string literal is outside the
   subset (#180). The compiler reports a
