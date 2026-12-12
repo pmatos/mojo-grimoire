@@ -43,8 +43,8 @@ theorem drop_whole (p : Program) (s : State) (x : Name) (t : Ty) (a : Access) (p
       pure (whole x t a, {s with vars := pre ++ whole x t a :: post}) := by
     simp [lookup, findVar, whole, absent]
   simp [checkDrop, dropCall, noOwnOrigin, placeTy, splitPlace, splitPlace.indexed, ph, found]
-  rcases own with rfl | rfl <;> simp [whole, initialized, Access.canChange, checkPartEnd, cannotEnd, partlyBuilt,
-    atOrBelow, partsWithin, above, below, markMoved, splitPlace, setVar, initPart, uninitialize, union, partTy,
+  rcases own with rfl | rfl <;> simp [whole, initialized, Access.canChange, checkPartEnd, cannotEndPart, cannotEnd, partlyBuilt,
+    atOrBelow, partsWithin, below, markMoved, touchedAfterMove, splitPlace, setVar, initPart, uninitialize, partTy,
     lookup, findVar, absent]
   all_goals
     change pure ((), {s with vars := setVar.go (vacant x t [[]] _) (pre ++ whole x t _ :: post)}) = _
@@ -63,8 +63,8 @@ theorem dropIfPresent_vacant (p : Program) (s : State) (x : Name) (t : Ty) (a : 
       pure (vacant x t moves a, {s with vars := pre ++ vacant x t moves a :: post}) := by
     simp [lookup, findVar, vacant, absent]
   simp [checkDrop, dropCall, noOwnOrigin, placeTy, splitPlace, splitPlace.indexed, ph, found]
-  rcases own with rfl | rfl <;> simp [vacant, Access.canChange, checkPartEnd, cannotEnd, partlyBuilt,
-    atOrBelow, partsWithin, above, below, markMoved, splitPlace, setVar, initPart, uninitialize, union, partTy,
+  rcases own with rfl | rfl <;> simp [vacant, Access.canChange, checkPartEnd, cannotEndPart, cannotEnd, partlyBuilt,
+    atOrBelow, partsWithin, below, markMoved, touchedAfterMove, splitPlace, setVar, initPart, uninitialize, partTy,
     lookup, findVar, absent]
   all_goals
     change pure ((), {s with vars := setVar.go (vacant x t ([] :: moves) _) (pre ++ vacant x t moves _ :: post)}) = _

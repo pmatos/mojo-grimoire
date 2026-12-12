@@ -106,13 +106,9 @@ theorem receiverMayEnd_of_part {prog : Program} {v : VarState} {s last : State}
   have allParts (hs : List Path) : atOrBelow [] hs = hs := by
     unfold atOrBelow
     induction hs <;> simp [List.isPrefixOf, *]
-  have noAncestor : above [] v.touched = [] := by
-    apply List.filter_eq_nil_iff.mpr
-    intro p _
-    cases p <;> simp [List.isPrefixOf]
   apply Bool.eq_false_iff.mpr
   intro bad
-  simp [checkPartEnd, noAncestor, allParts, partTy, partsWithin_root linked.apart,
+  simp [checkPartEnd, cannotEndPart, allParts, partTy, partsWithin_root linked.apart,
     partsWithin_root linked.heldApart, bad, flowThrowAt, flowCheckAt, live, flow, ending] at ok
   cases ok
 

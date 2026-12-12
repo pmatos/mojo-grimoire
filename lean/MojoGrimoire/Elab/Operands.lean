@@ -87,14 +87,18 @@ def transferredIn (ctx : Ctx) (e : Expr) : List Place :=
     (union (consumedIn ctx e) (consumedIn ctx e true))
 
 /-- The slots whose fields the statement moves out, by a transfer or a
-consuming method. Cleanup may find the slot entirely empty. -/
+consuming method. Cleanup may find the slot entirely empty. A transferred
+field with a slot of its own can empty an enclosing assigned part too
+when it was the only field refilled after a whole move (#145). -/
 def partlyMoved (ctx : Ctx) (s : Stmt) : List Place :=
   let methods := match s with
     | .decl _ _ (some e) | .refDecl _ e | .expr e | .discard e => consumedIn ctx e true
     | .assign p e => union (consumedIndex ctx p true) (consumedIn ctx e true)
     | .print args => consumedList ctx args true
     | _ => []
-  union (movesStmt ctx.sl s true) methods
+  let moved := union (movesStmt ctx.sl s true) methods
+  if moved.isEmpty then [] else
+    union moved (ctx.sl.parts.filter fun owner => moved.any (belowPlace owner ·))
 
 /-- The slots that the operand `e`, neither a place, a literal of type
 `Int` nor a subscript read late, uses directly, with whether it is passed

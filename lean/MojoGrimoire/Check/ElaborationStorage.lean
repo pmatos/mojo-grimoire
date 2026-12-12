@@ -135,7 +135,8 @@ theorem transferPlace_eq (p : Program) (q : Place) : transferPlace (elabProgram 
 elaboration, with the exact error or final state and event history. -/
 theorem checkPartEnd_eq (p : Program) (v : VarState) (path : Path) :
     checkPartEnd (elabProgram p) v path = checkPartEnd p v path := by
-  simp only [checkPartEnd, cannotEnd_eq, partTy_eq]
+  simp only [checkPartEnd, cannotEndPart, cannotEnd_eq, partTy_eq]
+  rfl
 
 theorem checkEnd_eq (p : Program) (v : VarState) : checkEnd (elabProgram p) v = checkEnd p v := by
   simp only [checkEnd, cannotEnd_eq]

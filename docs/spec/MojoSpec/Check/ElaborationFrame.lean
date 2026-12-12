@@ -11,7 +11,7 @@ open MojoSpecSite
 :::
 
 :::readable MojoGrimoire.Check.ElaborationFrame.movedPart MojoGrimoire.Check.ElaborationFrame.mayEndPart MojoGrimoire.Check.ElaborationFrame.move_visible MojoGrimoire.Check.ElaborationFrame.drop_visible
-For a destruction at any depth inside an owned or mutable variable, the field path determines which pieces become moved and uninitialized, which remain held, and which containing values become touched. In the type and flow passes a well-typed target whose parts may end can be destroyed when initialized, or conditionally even when absent. The theorem gives the entire resulting state, including all variables above and below the visible binding.
+For a destruction at any depth inside an owned or mutable variable, the field path determines which pieces become moved and uninitialized, which remain held, and which fields and containing values become touched. In the type and flow passes a well-typed target whose parts may end can be destroyed when initialized, or conditionally even when absent. The theorem gives the entire resulting state, including all variables above and below the visible binding.
 :::
 
 :::readable MojoGrimoire.Check.ElaborationFrame.visible MojoGrimoire.Check.ElaborationFrame.Keeps MojoGrimoire.Check.ElaborationFrame.Keeps.pure MojoGrimoire.Check.ElaborationFrame.Keeps.get MojoGrimoire.Check.ElaborationFrame.Keeps.throw MojoGrimoire.Check.ElaborationFrame.Keeps.lift MojoGrimoire.Check.ElaborationFrame.Keeps.bind MojoGrimoire.Check.ElaborationFrame.Keeps.ite MojoGrimoire.Check.ElaborationFrame.Keeps.throwBind MojoGrimoire.Check.ElaborationFrame.keeps_forIn
@@ -43,9 +43,9 @@ Block validation clears its operand history and validates each inserted destruct
 :::
 
 ```pins
-MojoGrimoire.Check.ElaborationFrame.movedPart 5736545539028390716
+MojoGrimoire.Check.ElaborationFrame.movedPart 4505445842907248316
 
-MojoGrimoire.Check.ElaborationFrame.mayEndPart 5191258257435710886
+MojoGrimoire.Check.ElaborationFrame.mayEndPart 324881934192282910
 
 MojoGrimoire.Check.ElaborationFrame.move_visible 17588046009552458370
 
