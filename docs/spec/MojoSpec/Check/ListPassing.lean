@@ -34,6 +34,10 @@ match the parameters in the state on entry to the call. The exclusivity
 condition holds for the variables in scope in that same state.
 :::
 
+:::readable MojoGrimoire.Check.checkArg_readListLiteral
+For a read-only list parameter in an ordinary call, a literal of integers or booleans with no getter cleanup matches as follows. Its elements must pass as owned operands of the element type and their reads must remain valid together. The resulting list must have the parameter's type. The literal itself contributes no place.
+:::
+
 ```pins
 MojoGrimoire.Check.ListBorrow 18338966295451154169
 
@@ -52,4 +56,6 @@ MojoGrimoire.Check.listArgumentsApart 14978560605885328983
 MojoGrimoire.Check.checkExprAs_listArguments 3632986761677508668
 
 MojoGrimoire.Check.checkExprAs_listArgumentsApart 6784913804530580967
+
+MojoGrimoire.Check.checkArg_readListLiteral 16921826853666942714
 ```
