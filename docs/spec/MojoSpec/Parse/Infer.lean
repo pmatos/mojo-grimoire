@@ -47,20 +47,20 @@ its getter as a method.
 :::
 
 :::readable MojoGrimoire.Parse.inferPrint
-*Definition: `print`.* `print(…)` is a call of the `__call__` of a
-variable named `print` whose struct declares one, its arguments expected
-to have the types of that method's parameters; with no variable
-of that name in scope, a call of the program's own struct or function
-named `print`, which hides the standard library's (`builtinPrint`); and otherwise the `print` statement, whose arguments are expected
-to have no type.
+*Definition: `print`.* A variable named `print` whose struct declares
+`__call__` receives the call with the arguments expected by that method.
+With no such name in scope, a struct or function named `print` in the
+program hides the standard library's function (`builtinPrint`).
+The built-in `print` expects no particular type of its arguments and
+borrows each bare `p^`, also when its `None` result is used.
 :::
 
 :::readable MojoGrimoire.Parse.inferCond
 *Definition: a condition.* The condition of an `if` or a loop that is an
 $`\mathsf{Int}` or a list is its test $`\mathsf{truth}\ c`, which borrows
-a bare $`p\,\hat{}`; a struct condition is the call of its `__bool__`,
-which a bare $`p\,\hat{}` moves as a call does (`toBool`). Any other
-condition stays as inference gives it, so a struct that declares no
+a bare $`p\,\hat{}`. A struct condition calls its `__bool__`, so a bare
+$`p\,\hat{}` follows the convention of `self` as in any call (`toBool`).
+Any other condition stays as inference gives it, so a struct that declares no
 `__bool__` is not specified.
 :::
 
@@ -132,7 +132,7 @@ MojoGrimoire.Parse.FunDecl.inferStart 7069911409007973381
 
 MojoGrimoire.Parse.eagerValue 1235852850142766857
 
-MojoGrimoire.Parse.inferPrint 16206445585531846833
+MojoGrimoire.Parse.inferPrint 17370295885444333852
 
 MojoGrimoire.Parse.inferCond 11844788269487853868
 

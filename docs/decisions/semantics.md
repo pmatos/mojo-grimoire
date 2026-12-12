@@ -131,9 +131,9 @@ two disagree, the model follows the compiler.
   after each of its sub-fields was assigned. The same holds for a loop
   body that leaves such a field moved out, and for overwriting the struct
   through a reference.
-- A transfer `p^` that does not move, of an `Int`, a `Bool` or `None`,
-  followed by a field or a method, or on an operand that a comparison
-  borrows, is on [semantics-transfers.md](semantics-transfers.md).
+- For `p^` on scalars and receivers, in calls, comparisons and truth
+  tests, and in `print` and `len`, see [transfers that do not
+  move](semantics-transfers.md) (#84).
 - A temporary passed `mut` is `immutablePlace`, as the compiler reports
   it, a value that may not change (#81): a literal, a call's result, a
   construction, an operation, `p^` of a value the function owns, a call
