@@ -59,8 +59,8 @@ def recordChange (prog : Program) (p : Place) (apart : Bool) : CheckM Unit := do
   for q in resolvePlace (← get).vars p do
     let m ← shapeOf prog q
     let ns ← invalidatedBy prog m
-    modify fun s => if apart then { s with interior := union s.interior ns, changes := s.changes ++ [m] }
-      else { s with stale := union s.stale ns, changes := s.changes ++ [m] }
+    modify fun s => if apart then { s with interior := union s.interior ns, changes := s.changes.push m }
+      else { s with stale := union s.stale ns, changes := s.changes.push m }
 
 /-- Records that the place `p` is changed as a whole (`recordChange`). -/
 def changePlace (prog : Program) (p : Place) : CheckM Unit := recordChange prog p false

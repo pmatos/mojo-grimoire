@@ -155,7 +155,7 @@ theorem checked_empty (p env : Program) (fd : FunDecl) (mode : Bool) (ph : Phase
     (resolved : List Name) (empty : fd.body = []) (ordinary : ∀ a ∈ fd.params, a.conv ≠ .out) (fields : SameFields p env)
     (phase : ph ≠ .inst) :
   checkBody env mode ph stage (elabFun p fd) folds owner resolved = checkBody env mode ph stage fd folds owner resolved := by
-  let start : State := { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase := ph, stage := stage, folds := folds, resolved }
+  let start : State := { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := .empty, phase := ph, stage := stage, folds := folds, resolved }
   have hs : checkSignature env (elabFun p fd) = checkSignature env fd := rfl
   have ho : checkOrigin env (elabFun p fd) (Thunk.mk fun _ => owner.any (fun o => resolvesBefore env (o, (elabFun p fd).name))) =
       checkOrigin env fd (Thunk.mk fun _ => owner.any (fun o => resolvesBefore env (o,fd.name))) := rfl

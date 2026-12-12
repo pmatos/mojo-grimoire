@@ -80,7 +80,7 @@ MojoGrimoire.Check.checkStmt 5210032842039777396
 
 MojoGrimoire.Check.checkScope 12124084810783980656
 
-MojoGrimoire.Check.checkBlock 14618436639663816719
+MojoGrimoire.Check.checkBlock 6006976491845296494
 
 MojoGrimoire.Check.checkStmt_expr 2285130373008814901
 
@@ -94,7 +94,7 @@ MojoGrimoire.Check.bodyStates_congr 2423622948174088307
 
 MojoGrimoire.Check.bodyStates_of_no_out 17804726308065467341
 
-MojoGrimoire.Check.checkBlock_cons 6121203061211706275
+MojoGrimoire.Check.checkBlock_cons 10180833175611642260
 
 MojoGrimoire.Check.checkBlock_nil 15288416783403398730
 ```

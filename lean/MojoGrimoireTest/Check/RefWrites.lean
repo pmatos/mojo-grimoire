@@ -26,7 +26,7 @@ private def xVar : VarState := ⟨"x", .int, .owned, [], [], [[]], [], []⟩
 private def rVar : VarState := ⟨"r", .int, .alias [.var "x"] true false false, [], [], [], [], []⟩
 
 /-- The state after `var x: Int = 1` and `ref r = x`. -/
-private def bound : State := { vars := [rVar, xVar], live := true, stale := [], changes := [], resolved := [] }
+private def bound : State := { vars := [rVar, xVar], live := true, stale := [], changes := .empty, resolved := [] }
 
 private theorem boundOrigins : VarOrigins bound.vars := by
   intro v mem os m sub tmp access o inOs
@@ -43,7 +43,7 @@ example : resolvePlace bound.vars (.var "r") = [.var "x"] := resolvePlace_refVar
 
 /-- A change of `r` is recorded on `x`, and invalidates nothing. -/
 example (prog : Program) :
-    (changePlace prog (.var "r")).run bound = .ok ((), { bound with changes := [("x", [])] }) :=
+    (changePlace prog (.var "r")).run bound = .ok ((), { bound with changes := ChangeLog.empty.push ("x", []) }) :=
   changePlace_refVar prog rfl rfl boundOrigins
 
 /-- `x` passed `mut`, as a location. -/

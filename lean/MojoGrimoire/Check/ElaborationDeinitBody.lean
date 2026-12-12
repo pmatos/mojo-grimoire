@@ -98,7 +98,7 @@ theorem source_normal (p : Program) (s : Name) (n : Nat) (mode : Bool) (ph : Pha
         (initial (deinitDecl s (passes n)) mode ph stage folds resolved) = .ok ((), t) ∧
       t.live = true ∧ t.events = [] ∧ (checkExit p).run t = .ok ((), t) := by
   let st := initial (deinitDecl s (passes n)) mode ph stage folds resolved
-  refine ⟨if n = 0 then st else {st with changes := []}, run_passes p _ n st, ?_, ?_, ?_⟩
+  refine ⟨if n = 0 then st else {st with changes := .empty}, run_passes p _ n st, ?_, ?_, ?_⟩
   all_goals split
   · rfl
   · rfl
@@ -118,7 +118,7 @@ theorem lowered_normal (p env : Program) (sd : StructDecl) (found : findStruct e
   let st := initial fd mode ph stage folds resolved
   obtain ⟨w, ch, ds, entry, fw⟩ := deinit_entry env fd sd found distinct st phase (deinit_start _ _ _ _ _ _ _) [] []
   let mid := {st with vars := [w], changes := ch}
-  refine ⟨if n = 0 then mid else {mid with changes := []}, ?_, ?_, ?_, ?_⟩
+  refine ⟨if n = 0 then mid else {mid with changes := .empty}, ?_, ?_, ?_, ?_⟩
   · change (checkBlock env fd (elabDeinit p sd (passes n))).run st = _
     rw [elabDeinit_passes, checkBlock_append, StateT.run_bind, entry]
     exact run_passes env fd n mid

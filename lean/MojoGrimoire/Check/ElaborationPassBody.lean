@@ -22,12 +22,12 @@ theorem check_pass (p : Program) (fd : FunDecl) : checkStmt p fd .pass = pure ()
   · intro _ _ a; cases a
 
 theorem run_passes (p : Program) (fd : FunDecl) (n : Nat) (s : State) :
-  (checkBlock p fd (passes n)).run s = .ok ((),if n = 0 then s else {s with changes := []}) := by
+  (checkBlock p fd (passes n)).run s = .ok ((),if n = 0 then s else {s with changes := .empty}) := by
   induction n generalizing s with
   | zero => simp [passes,checkBlock]; rfl
   | succ n ih =>
     simp only [passes,List.replicate_succ,checkBlock,check_pass,pure_bind,Nat.succ_ne_zero,ite_false]
-    change (checkBlock p fd (passes n)).run {s with changes := []} = _
+    change (checkBlock p fd (passes n)).run {s with changes := .empty} = _
     rw [ih]
     split <;> rfl
 
@@ -105,7 +105,7 @@ theorem lowered_passes (p : Program) (fd : FunDecl) (n : Nat) (body : fd.body = 
 
 
 def initial (fd : FunDecl) (_mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) (resolved : List Name) : State :=
-  {vars := bodyStates fd, live := true, stale := [], changes := [], phase := ph, stage := stage, folds := folds, resolved}
+  {vars := bodyStates fd, live := true, stale := [], changes := .empty, phase := ph, stage := stage, folds := folds, resolved}
 
 def NormalExit (p : Program) (fd : FunDecl) (s : State) : Prop :=
     ∃ t, (checkBlock p fd fd.body).run s = .ok ((),t) ∧ t.live = true ∧ t.events = [] ∧ EndState t
@@ -136,7 +136,7 @@ theorem pass_normal (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (sta
     NormalExit p fd (initial fd mode ph stage folds resolved) := by
   have bs := bodyStates_of_no_out fd ordinary
   simp only [initial, bs]
-  let s : State := { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase := ph, stage := stage, folds := folds, resolved }
+  let s : State := { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := .empty, phase := ph, stage := stage, folds := folds, resolved }
   change NormalExit p fd s
   refine ⟨s, ?_,rfl,rfl,?_⟩
   · change (checkBlock p fd fd.body).run s = _
@@ -153,7 +153,7 @@ theorem explicit_normal (p env : Program) (fd : FunDecl) (mode : Bool) (ph : Pha
   have bs0 := bodyStates_of_no_out fd ordinary
   have bs : bodyStates (elabFun p fd) = fd.params.reverse.map paramState := bs0
   simp only [initial, bs]
-  let s : State := { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase := ph, stage := stage, folds := folds, resolved }
+  let s : State := { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := .empty, phase := ph, stage := stage, folds := folds, resolved }
   change NormalExit env (elabFun p fd) s
   let f := {fd with body := []}
   have distinct := signature_distinct _ _ signature
@@ -168,7 +168,7 @@ theorem explicit_normal (p env : Program) (fd : FunDecl) (mode : Bool) (ph : Pha
     rw [run]; change (checkBlock env (elabFun p fd) (passes 0)).run t = _
     exact run_passes _ _ _ _
   · rename_i k
-    refine ⟨{t with changes := []},?_,live,events,ends⟩
+    refine ⟨{t with changes := .empty},?_,live,events,ends⟩
     change ((checkBlock env (elabFun p fd) (elabFun p f).body).run s >>= _) = _
     rw [run]; change (checkBlock env (elabFun p fd) (passes (k+1))).run t = _
     exact run_passes _ _ _ _

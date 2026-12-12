@@ -45,7 +45,7 @@ theorem rejectCalledVar_unbound (prog : Program) {s : Check.State} (f : Name) (t
 
 /-- A step that restores the state it started from, with any changes
 recorded, reads it. -/
-theorem setBack {α : Type} (x : CheckM α) (s : Check.State) (k : List Shape) :
+theorem setBack {α : Type} (x : CheckM α) (s : Check.State) (k : ChangeLog) :
     CheckReads (x >>= fun _ => set {s with changes := k}) s (fun _ => True) := by
   intro c b s' ok
   change (x {s with changes := c}).bind _ = _ at ok

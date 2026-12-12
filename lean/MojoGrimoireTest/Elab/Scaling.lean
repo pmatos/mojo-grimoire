@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.Instantiate
 import MojoGrimoire.Elab.Elaborate
 
 /-!
@@ -122,6 +123,30 @@ private def loopAround (name : String) (body : List Stmt) : IO Unit := do
   let looped ← cost elaboratedStructs [loops body]
   unless looped < 3 * alone do
     throw (IO.userError s!"{name}: the body took {alone} heartbeats, the loop around it {looped}")
+
+/-- A chain of calls returning the same local `a` or its value (#305). -/
+private def calls (n : Nat) : Expr :=
+  (List.range n).foldl (fun e _ => Expr.call "identity" [e]) a
+
+private def callProgram (byRef : Bool) (block : List Stmt) : Program :=
+  let id : FunDecl := ⟨"identity", [⟨if byRef then .ref else .read, "x", .int⟩], .int,
+    [.ret (some (.place (.var "x")))], if byRef then some ["x"] else none⟩
+  { structs := [], funs := [id, mainOf block] }
+
+/-- Measure validation and drop insertion separately so neither can
+mask a repeated walk in the other. -/
+private def linearCalls (name : String) (byRef : Bool) (body : Expr → List Stmt) : IO Unit := do
+  linear s!"checking {name}" (body ∘ calls) 200 fun block =>
+    if (MojoGrimoire.Check.checkProgram (callProgram byRef block)).isOk then 1 else 0
+  linear s!"elaborating {name}" (body ∘ calls) 200 fun block =>
+    (elabFun (callProgram byRef block) (mainOf block)).body.length
+
+#eval do
+  linearCalls "reference calls" true fun e => [.print [e]]
+  linearCalls "reference calls in a sum" true fun e => [.print [.binary .add e (.int 1)]]
+  linearCalls "assignment from reference calls" true fun e =>
+    [.decl "b" .int (some (.int 0)), .assign (.var "b") e, .print [.place (.var "b")]]
+  linearCalls "value calls" false fun e => [.print [e]]
 
 -- Nested `if` statements, 2,000 and 4,000 deep.
 #eval linear "if" (nested ifs) 2000

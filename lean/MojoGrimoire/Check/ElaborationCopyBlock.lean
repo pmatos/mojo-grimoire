@@ -54,7 +54,7 @@ theorem lives (ctx : Ctx) (names : List Name) (after : List Place) (q : Place)
 
 theorem single (prog : Program) (sig : FunDecl) (s : State) (x : Name) :
     (checkBlock prog sig [copyStmt x]).run s =
-      ((checkExprAs prog true (.copy (.var x))).run {s with changes := []}).bind (fun pair => .ok ((),pair.2)) := by
+      ((checkExprAs prog true (.copy (.var x))).run {s with changes := .empty}).bind (fun pair => .ok ((),pair.2)) := by
   rw [checkBlock_singleton,checkStmt.eq_3 _ _ _ (by intro _ _ _ h; cases h) (by intro _ _ h; cases h)]
   rfl
 
@@ -62,9 +62,9 @@ theorem same_copy (terms : Program) (sig : FunDecl) (a b out : State) (x : Name)
     (foundA : visible x a = some v) (foundB : visible x b = some v) (owned : v.access = .owned)
     (fa : a.phase = .flow) (fb : b.phase = .flow) (la : a.live = true) (lb : b.live = true)
     (accepted : (checkBlock terms sig [copyStmt x]).run a = .ok ((),out)) :
-    out = {a with changes := []} ∧ (checkBlock terms sig [copyStmt x]).run b = .ok ((),{b with changes := []}) := by
-  rw [single,copy_verdict terms {a with changes := []} x v true none foundA owned fa la] at accepted
-  rw [single,copy_verdict terms {b with changes := []} x v true none foundB owned fb lb]
+    out = {a with changes := .empty} ∧ (checkBlock terms sig [copyStmt x]).run b = .ok ((),{b with changes := .empty}) := by
+  rw [single,copy_verdict terms {a with changes := .empty} x v true none foundA owned fa la] at accepted
+  rw [single,copy_verdict terms {b with changes := .empty} x v true none foundB owned fb lb]
   split at accepted <;> rename_i h₁
   · contradiction
   · rw [ite_eq_right h₁]
@@ -74,7 +74,7 @@ theorem same_copy (terms : Program) (sig : FunDecl) (a b out : State) (x : Name)
       split at accepted <;> rename_i h₃
       · split at accepted <;> contradiction
       · rw [ite_eq_right h₃]
-        change Except.ok (ε := CheckError) ((),{a with changes := []}) = .ok ((),out) at accepted
+        change Except.ok (ε := CheckError) ((),{a with changes := .empty}) = .ok ((),out) at accepted
         injection accepted with pair
         exact ⟨(congrArg Prod.snd pair).symm,rfl⟩
 
@@ -105,7 +105,7 @@ theorem checked (ctx : Ctx) (terms : Program) (sig : FunDecl) (names : List Name
       obtain ⟨_,srcMid⟩ := pair
       rw [headRun] at source
       obtain ⟨srcStable,copyB⟩ := same_copy terms sig a b srcMid x v seenA seenB owned fa fb la lb headRun
-      obtain ⟨next,changed,headValid⟩ := checked_discard_copy ctx terms sig x tail.1 b {b with changes := []}
+      obtain ⟨next,changed,headValid⟩ := checked_discard_copy ctx terms sig x tail.1 b {b with changes := .empty}
         direct unique v seenB owned fb lb copyB
       have normally (y) (mem : y ∈ xs) := (frame y (List.mem_cons_of_mem _ mem)).choose_spec.2.2.2
       have survives (y) (needed : Place.var y ∈ tail.1) : visible y next = visible y b := by
@@ -121,7 +121,7 @@ theorem checked (ctx : Ctx) (terms : Program) (sig : FunDecl) (names : List Name
       have compiled : elabBlock ctx (copies (x :: xs)) after = elabStmt ctx (copyStmt x) tail.1 ++ tail.2 := by
         simp [copies,elabBlock,elabBlockLive,elabStmt,elabStmtLive,elabExpr,elabPlace,
           scopeAfter,tail,copyStmt,bareDecl,mustWrite_copies]
-      refine ⟨out,?_,preservePhase.trans changed.phase,preserveLive.trans (live_kept (s := {b with changes := []}) changed),?_⟩
+      refine ⟨out,?_,preservePhase.trans changed.phase,preserveLive.trans (live_kept (s := {b with changes := .empty}) changed),?_⟩
       · rw [compiled,checkBlock_append,StateT.run_bind,headValid]
         exact restOk
       · intro y hy

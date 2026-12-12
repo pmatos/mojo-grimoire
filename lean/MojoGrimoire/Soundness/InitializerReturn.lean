@@ -42,12 +42,12 @@ theorem ValidInitializer.replace {tail : List Stmt} (unreachable : StaysDead pro
   intro s last v frame linked block
   obtain ⟨mid, step, rest⟩ := checkBlock_step block
   have params : fd.params = ⟨.out, "self", v.ty⟩ :: ps := by rw [frame.typed, signature]
-  have target : CheckReads (placeTy prog (.var "self")) {s with changes := []} (· = v.ty) :=
+  have target : CheckReads (placeTy prog (.var "self")) {s with changes := .empty} (· = v.ty) :=
     CheckReads.ofRun (fun c => placeTy_found (s := {s with changes := c}) frame.found) rfl
   obtain ⟨left, value, c, t, ended⟩ := checkStmt_initializerReturn
     (P := fun actual => actual = .struct name → ReplacementValue prog name ps fresh v.uninit e)
     params result origin frame.reset.found frame.out frame.reset.origins mode noList wrong
-    (fun mid => ScalarAssign.assignmentValueReads target (checked frame.reset) [] () mid) step
+    (fun mid => ScalarAssign.assignmentValueReads target (checked frame.reset) .empty () mid) step
   have dead := unreachable left rest
   have allow := receiverMayEnd_of_part (s := {s with changes := c}) linked
     frame.strict.1 frame.strict.2 frame.ending ended

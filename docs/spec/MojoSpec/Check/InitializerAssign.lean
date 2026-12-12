@@ -37,5 +37,5 @@ MojoGrimoire.Check.unindexedAssignment 12366430847128948000
 
 MojoGrimoire.Check.checkSimple_initializerField 13650436449531568403
 
-MojoGrimoire.Check.checkAssign_initializerVar 16698980189959285284
+MojoGrimoire.Check.checkAssign_initializerVar 14799336009716832619
 ```

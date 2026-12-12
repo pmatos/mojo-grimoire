@@ -45,7 +45,7 @@ theorem ready_map (p : Program) (sig : FunDecl) (s : State) (c : Place → Bool)
     obtain ⟨fresh, distinct⟩ := List.nodup_cons.mp unique
     have later (a : Place) (h : a ∈ rest) := ready a (List.mem_cons_of_mem _ h)
     obtain ⟨x, rfl, root⟩ := ready q List.mem_cons_self
-    let reset := {s with changes := []}
+    let reset := {s with changes := .empty}
     obtain ⟨mid, step, phase, kept⟩ := ready_run p reset x (c (.var x)) stage root
     have next (a : Place) (h : a ∈ rest) : ReadyPlace a mid := by
       obtain ⟨y, rfl, ty, access, hown, vis⟩ := later a h

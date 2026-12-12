@@ -123,11 +123,11 @@ Both rejections are checks of the flow phase. A getter with explicit cleanup ret
 :::
 
 ```pins
-MojoGrimoire.Check.mark 16116407413061364248
+MojoGrimoire.Check.mark 10891676139977718732
 
 MojoGrimoire.Check.invalidatedBy 2852972620152562543
 
-MojoGrimoire.Check.recordChange 7221916240238037640
+MojoGrimoire.Check.recordChange 18389985677066644096
 
 MojoGrimoire.Check.changePlace 1647008633633475141
 
@@ -143,7 +143,7 @@ MojoGrimoire.Check.changedArgs_cons_other 15784680202456856101
 
 MojoGrimoire.Check.subscript 15151580133602152185
 
-MojoGrimoire.Check.requireUnchanged 12028737197485188174
+MojoGrimoire.Check.requireUnchanged 90738906912531506
 
 MojoGrimoire.Check.recheckLocs 7340662547552434269
 

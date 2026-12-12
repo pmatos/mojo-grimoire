@@ -176,10 +176,10 @@ theorem check_decl_fill_drop (p : Program) (sig : FunDecl) (s after : State) (k 
 
 /-- A one-statement block resets the operand change history and checks the statement. -/
 theorem checkBlock_singleton (p : Program) (sig : FunDecl) (s : State) (stmt : Stmt) :
-    (checkBlock p sig [stmt]).run s = (checkStmt p sig stmt).run {s with changes := []} := by
+    (checkBlock p sig [stmt]).run s = (checkStmt p sig stmt).run {s with changes := .empty} := by
   simp only [checkBlock, bind_pure_comp]
-  change (do let pair ← (checkStmt p sig stmt).run {s with changes := []}; pure ((), pair.2)) = _
-  cases h : (checkStmt p sig stmt).run {s with changes := []} with
+  change (do let pair ← (checkStmt p sig stmt).run {s with changes := .empty}; pure ((), pair.2)) = _
+  cases h : (checkStmt p sig stmt).run {s with changes := .empty} with
   | error err => rfl
   | ok pair => rcases pair with ⟨_, mid⟩; rfl
 
@@ -195,7 +195,7 @@ strict destruction of the new slot is appended. Each statement resets its operan
 theorem checkBlock_decl_drop (p : Program) (sig : FunDecl) (s after : State) (x : Name) (t : Ty) (e : Expr)
     (named : x ≠ "_") (ok : (checkBlock p sig [.decl x t (some e)]).run s = .ok ((), after)) (stage : after.phase ≠ .inst) :
     (checkBlock p sig [.decl x t (some e), .drop (.var x)]).run s =
-      .ok ((), {after with changes := [], vars := vacant x t [[]] :: after.vars.tail}) := by
+      .ok ((), {after with changes := .empty, vars := vacant x t [[]] :: after.vars.tail}) := by
   have src := ok
   rw [checkBlock_singleton] at src
   simp only [checkStmt] at src
@@ -211,8 +211,8 @@ theorem checkBlock_decl_drop (p : Program) (sig : FunDecl) (s after : State) (x 
     · intro _ _ _ h; cases h
     · intro _ _ h; cases h
   rw [dropStmt]
-  have dropped := drop_whole p {after with changes := []} x t .owned [] rest (by simp) (.inl rfl) stage false
-  have same : {{after with changes := []} with vars := [] ++ whole x t :: rest} = {after with changes := []} := by simp [← hv]
+  have dropped := drop_whole p {after with changes := .empty} x t .owned [] rest (by simp) (.inl rfl) stage false
+  have same : {{after with changes := .empty} with vars := [] ++ whole x t :: rest} = {after with changes := .empty} := by simp [← hv]
   rw [same] at dropped
   simpa only [hv, List.tail_cons, List.nil_append] using dropped
 
@@ -272,7 +272,7 @@ theorem checkBlock_elabFun_single_call (p : Program) (fd : FunDecl) (s after : S
     (pars : fd.params = []) (body : fd.body = [.decl x t (some (.call f []))]) (managed : needsDrop t = true)
     (ok : (checkBlock p fd fd.body).run s = .ok ((), after)) (stage : after.phase ≠ .inst) :
     (checkBlock p fd (elabFun p fd).body).run s =
-      .ok ((), {after with changes := [], vars := vacant x t [[]] :: after.vars.tail}) := by
+      .ok ((), {after with changes := .empty, vars := vacant x t [[]] :: after.vars.tail}) := by
   rw [elabFun_single_call p fd x f t named pars body managed]
   rw [body] at ok
   exact checkBlock_decl_drop p fd s after x t (.call f []) named ok stage

@@ -178,7 +178,7 @@ theorem assignedRootSource {L R : List Name} {P : List (Name × Ty)}
     obtain ⟨buildEq, _⟩ := construction old found typed c () afterBuild built
     generalize afterBuild.changes = d at buildEq
     subst afterBuild
-    let changed := {s with changes := d ++ [(x,[])]}
+    let changed := {s with changes := d.push (x,[])}
     have record : (changePlace prog (.var x)).run {s with changes := d} = .ok ((),changed) :=
       recordScalar (s := {s with changes := d}) locals.access.varOrigins
         fun w seen => by rw [show w = old by rw [found] at seen; cases seen; rfl]; exact plainOld.notAlias

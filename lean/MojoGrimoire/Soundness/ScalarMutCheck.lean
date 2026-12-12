@@ -72,7 +72,7 @@ changes and changes nothing else, when every reference in scope points
 into a whole variable. -/
 theorem recordScalar {prog : Program} {s : Check.State} {x : Name}
     (whole : Check.RefFacts.VarOrigins s.vars) (plain : PlainVar s.vars x) :
-    (changePlace prog (.var x)).run s = .ok ((), {s with changes := s.changes ++ [(x,[])]}) := by
+    (changePlace prog (.var x)).run s = .ok ((), {s with changes := s.changes.push (x,[])}) := by
   exact Check.changePlace_known (resolveScalar plain) (by rw [Check.shapeOf_var]; rfl)
     (Check.RefFacts.invalidatedBy_varOrigins _ _ whole)
 

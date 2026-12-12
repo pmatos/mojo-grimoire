@@ -92,7 +92,7 @@ private def rejection (body caller : String) : Option CheckError := do
 -- phase gives no such guarantee.
 private def blank : MojoGrimoire.Check.State :=
   { vars := [SlotPreservation.vacant "ys" (.list .int) []], live := true,
-    stale := [], changes := [], resolved := [] }
+    stale := [], changes := .empty, resolved := [] }
 
 private def passing := checkArg (⟨[], [], []⟩ : Program) .call "f"
   ⟨.read, "xs", .list .int⟩ .call (.place (.var "ys"))
@@ -106,7 +106,7 @@ private def passing := checkArg (⟨[], [], []⟩ : Program) .call "f"
 
 private def reads : List Expr := [.place (.var "xs"), .place (.var "xs")]
 private def caller : MojoGrimoire.Check.State :=
-  { vars := [paramState ⟨.read, "xs", .list .int⟩], live := true, stale := [], changes := [], resolved := [] }
+  { vars := [paramState ⟨.read, "xs", .list .int⟩], live := true, stale := [], changes := .empty, resolved := [] }
 
 /-- A real call check on a read-only parameter supplies both arguments.
 The amount of fuel for binding may differ from that for evaluation. -/

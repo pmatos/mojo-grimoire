@@ -41,11 +41,11 @@ MojoGrimoire.Check.bodyStates_initializer 8859467099030928308
 
 MojoGrimoire.Check.paramState_notAlias 11921916551775314761
 
-MojoGrimoire.Check.checkBlock_assignment 10400282294978383807
+MojoGrimoire.Check.checkBlock_assignment 533909239411424906
 
 MojoGrimoire.Check.exitOutside_assignment 13204072994544219390
 
-MojoGrimoire.Check.checkBlock_step 14637351320578101520
+MojoGrimoire.Check.checkBlock_step 5435463866414689953
 
 MojoGrimoire.Check.callSig_initializer 1340730305367178107
 ```

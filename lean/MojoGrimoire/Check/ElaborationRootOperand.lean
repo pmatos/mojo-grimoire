@@ -141,7 +141,7 @@ theorem checked_discard_copy (ctx : Ctx) (terms : Program) (sig : FunDecl) (x : 
     (source : (checkBlock terms sig [.discard (.copy (.var x))]).run s = .ok ((),mid)) :
     ∃ out, Consumed (elabExpr ctx false (.copy (.var x)) after).dropped mid out ∧
       (checkBlock terms sig (elabStmt ctx (.discard (.copy (.var x))) after)).run s = .ok ((),out) := by
-  let start := {s with changes := []}
+  let start := {s with changes := .empty}
   have singleton (e : Expr) (core : callCore e = false) : (checkBlock terms sig [.discard e]).run s =
       ((checkExprAs terms true e).run start).bind (fun pair => .ok ((),pair.2)) := by
     rw [checkBlock_singleton]
