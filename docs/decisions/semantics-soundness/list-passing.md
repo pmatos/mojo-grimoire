@@ -103,6 +103,28 @@ an integer subscript looks at the base type. A list of integers
 therefore needs no temporary. Passing an element of an integer with
 write-back is step 8 (#709).
 
+## Borrowing a list literal
+
+In an ordinary call to a function taking a list for reading, `[1, 2]`,
+`List[Int]()` and `[]` all reach the same typed literal form. The last
+two have no elements. The corresponding boolean forms work too.
+`checkArg_readListLiteral` exposes the successful argument check.
+`checkListTemporary` uses the element case of the argument induction
+to type each expression. It compares the list type even for an empty
+literal. The premise for each element avoids requiring `OpFunctions`
+for the whole program. That requirement would exclude the callee
+because it takes a list parameter.
+
+`prepareArg_listTemporary_order` gives the exact order of evaluation.
+`prepareArg_listTemporary` leaves a pending literal with one scalar
+operand per element. A place stays a location. A call in a later
+element or argument may overwrite a scalar before it is read.
+`listTemporary_rank` puts these literals in the ordinary argument pass.
+`loadArg_listTemporary` uses `readScalarLiteral`, shared with direct
+evaluation of a literal, at the store reached in that pass. The result
+names one fresh cell containing the narrowed list. These are the
+single-argument cases for the mixed argument proof in step 4.
+
 ## Tests and scope
 
 `MojoGrimoireTest/Check/ListPassing.lean` applies the theorem to a mutable
@@ -156,10 +178,20 @@ Direct checks contrast a blank list in reachable flow with the type
 phase and unreachable flow. The tests also inspect the pending argument
 from `evalArgs` and exhaustion of fuel during its preparation.
 
+`MojoGrimoireTest/Soundness/ListTemporary.lean` applies the checks,
+preparation and loading to a read-only argument. It inspects the store
+before and after loading two literals and on exhaustion of fuel.
+Both the model and pinned compiler give lengths 2, 0 and 0 for each
+element type. With `x` initially 1 and `bump` incrementing and returning
+it, `inspect([x, bump(x)], bump(x), [x, bump(x)])` prints 2, 3 and 4
+in sequence, then `4 2 3 4 4`, with 4 left in `x`. Both reject
+`[True]` and `List[Bool]()` for `List[Int]` and a list literal for a
+mutable parameter.
+
 [The fragment of list locals](list-elements.md) is unchanged. Step 4
 still needs calls mixing lists with other types, binding mutable elements,
-temporary list arguments and the effects of a call on the caller's
-lists. The shared induction can use `checkListArgument` and
+binding and cleanup of list temporaries and the effects of a call on
+the caller's lists. The shared induction can use `checkListArgument` and
 `prepareArg_listRoot` for direct list variables. The binding proof
 can use `ScalarFrame.rootBorrow_reads` for two such arguments even
 when other arguments intervene. `ArgAt` still excludes mutable lists
