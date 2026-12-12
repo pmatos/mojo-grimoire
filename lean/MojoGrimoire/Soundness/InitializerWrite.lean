@@ -1,4 +1,4 @@
-import MojoGrimoire.Soundness.InitializerFrame
+import MojoGrimoire.Soundness.InitializerStore
 
 /-!
 A write to a path of the receiver. Evaluation locates the path without
@@ -74,28 +74,27 @@ theorem oldField {old : Value} {path : Path}
     | scalar h => exact .inr h
     | _ => rcases scalar with h | h <;> cases h
 
-/-- The runtime assignment changes just the receiver's cell and updates
-the paths that may still hold blanks. -/
+/-- After evaluating the source, only the receiver changes. Evaluation
+itself may have overwritten ordinary parameters or allocated new cells. -/
 theorem writeReceiverField {e : Expr} {rest : Env} (ok : checkProgram prog = .ok ())
     (path : ReceiverField prog name p t)
     (slot : m.store[loc]? = some val) (ready : ReceiverPathReady prog (.struct name) pending val)
     (prior : val.empty = true ∨ t = .int ∨ t = .bool)
-    (value : ∀ n, Gives (evalExpr prog n (receiverEnv name loc rest) e) m (WholeValue prog t))
-    (fuel : Nat) (refs : Bool) :
+    (away : ∀ b ∈ rest, b.2.ref.loc ≠ loc) {fuel : Nat}
+    (value : ∀ n < fuel, Executes (evalExpr prog n (receiverEnv name loc rest) e) m
+      (fun w store => WholeValue prog t w ∧ Overwrites rest m.store store))
+    (refs : Bool) :
     Executes (execStmt prog fuel refs (receiverEnv name loc rest) (.assign p e)) m
-      (fun env store => env = receiverEnv name loc rest ∧ ∃ next, store = m.store.setIfInBounds loc next ∧
+      (fun env store => env = receiverEnv name loc rest ∧ ∃ next,
+        Overwrites rest (m.store.setIfInBounds loc next) store ∧
         ReceiverPathReady prog (.struct name) (initPart prog pending (.struct name) (splitPlace p).2) next) := by
   cases fuel with
   | zero => exact Executes.out _ _
   | succ n =>
-    obtain ⟨w, whole, run⟩ := value n
     obtain ⟨old, part, typed⟩ := InitializerValue.getField path.declared ready.typed
-    obtain ⟨next, set, built⟩ := InitializerValue.setField path.declared (acceptedFieldsDistinct ok)
-      ready.typed whole.narrow
     let r : Ref := ⟨loc, (splitPlace p).2.map Step.field⟩
     have lookup : (receiverEnv name loc rest).lookup "self" =
         some ⟨⟨loc, []⟩, false, .struct name, false⟩ := rfl
-    have target := placeRef_fields (prog := prog) lookup m p _ n path.steps
     have ordinary : Interp.intElem prog (receiverEnv name loc rest) p = none := by
       have steps := path.steps
       cases p <;> first | rfl | simp [fieldSteps] at steps
@@ -103,14 +102,18 @@ theorem writeReceiverField {e : Expr} {rest : Env} (ok : checkProgram prog = .ok
     apply Executes.nested 1
     simp only [assignTo, (splitPlace_fields path.steps).1, lookup, Bool.false_eq_true, ite_false,
       ordinary, fixIndices_fields _ _ path.steps, locatedDrops_self, pure_bind, bind_assoc]
-    apply run.bindExec
-    apply target.bindExec
-    apply (inspectPart (m := m) (r := r) slot part).bindExec
-    have writes : Executes (writeRef r w.narrow) m
-        (fun _ store => store = m.store.setIfInBounds loc next) := by
+    apply (value n (Nat.lt_succ_self n)).bind
+    rintro w mid ⟨whole, grown⟩
+    obtain ⟨next, set, built⟩ := InitializerValue.setField path.declared (acceptedFieldsDistinct ok)
+      ready.typed whole.narrow
+    have preserved := (grown.outside (getElem?_eq_some_iff.mp slot).choose away).trans slot
+    apply (placeRef_fields (prog := prog) lookup mid p _ n path.steps).bindExec
+    apply (inspectPart (m := mid) (r := r) preserved part).bindExec
+    have writes : Executes (writeRef r w.narrow) mid
+        (fun _ store => Overwrites rest (m.store.setIfInBounds loc next) store) := by
       intro depth
-      rw [writeRun (r := r) (m := {m with depth}) slot set]
-      exact ⟨rfl, rfl⟩
+      rw [writeRun (r := r) (m := {mid with depth}) preserved set]
+      exact ⟨rfl, grown.setReceiver loc next⟩
     apply writes.bind
     intro _ state held
     have done := ready.set set built whole.narrow

@@ -46,9 +46,9 @@ open ScalarCheck
 
 /-- The selected right-operand path preserves the frame whenever its operand
 check does. Both source logical operators and arithmetic use this fact. -/
-theorem ScalarCheck.binaryOperandReads {prog : Program} {L R : List Name} {P : List (Name × Ty)} {s : Check.State}
+theorem ScalarCheck.binaryOperandReads {prog : Program} {P : List (Name × Ty)} {s : Check.State}
     {op : BinOp} {a b : Expr} (fragment : OpFunctions prog) (ha : opExpr prog P a = true)
-    (hb : opExpr prog P b = true) (locals : LocalVars L R P s.vars)
+    (hb : opExpr prog P b = true) (locals : CallVars P s.vars)
     (va : ∀ ref, CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a))
     (vb : ∀ ref, CheckReads (checkExprAs prog ref b) s (ScalarTypedAs prog (Strict s) s.vars b))
     (own : CheckM Unit) (right : CheckM Ty → CheckM Ty)
@@ -122,9 +122,9 @@ theorem ScalarCheck.sourceLogicTemps {prog : Program} {P : List (Name × Ty)} {s
 
 /-- In a source frame of the fragment, a successful binary check supplies
 the two operand derivations and the operator's scalar result. -/
-theorem scalarBinaryReads {prog : Program} {L R : List Name} {P : List (Name × Ty)} {s : Check.State} {op : BinOp}
+theorem scalarBinaryReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} {op : BinOp}
     {a b : Expr} (asRef : Bool) (fragment : OpFunctions prog) (noTemps : s.vars.any (isTempName ·.name) = false)
-    (locals : LocalVars L R P s.vars) (ha : opExpr prog P a = true) (hb : opExpr prog P b = true)
+    (locals : CallVars P s.vars) (ha : opExpr prog P a = true) (hb : opExpr prog P b = true)
     (va : ∀ ref, CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a))
     (vb : ∀ ref, CheckReads (checkExprAs prog ref b) s (ScalarTypedAs prog (Strict s) s.vars b)) :
     CheckReads (checkExprAs prog asRef (.binary op a b)) s (ScalarTypedAs prog (Strict s) s.vars (.binary op a b)) := by
@@ -196,7 +196,7 @@ theorem checkedFieldArg {prog : Program} {s : Check.State} {L R : List Name} {P 
         (by simpa [opListUses] using avoid) _)
     · simp only [Expr.binary.sizeOf_spec] at lt
       obtain ⟨va, vb⟩ := Bool.and_eq_true_iff.mp (by simpa [opListUses] using avoid)
-      exact scalarBinaryReads asRef fragment noTemps locals ha hb
+      exact scalarBinaryReads asRef fragment noTemps locals.calls ha hb
         (ih s mode noTemps locals a (by omega) (opArg_of_expr ha) va)
         (ih s mode noTemps locals b (by omega) (opArg_of_expr hb) vb)
 

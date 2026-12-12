@@ -51,7 +51,7 @@ MojoGrimoire.Soundness.constructSig 3837528478964868182
 
 MojoGrimoire.Soundness.typed_fields 13445027574774800224
 
-MojoGrimoire.Soundness.sigCallReads 16736670105663848601
+MojoGrimoire.Soundness.sigCallReads 1900352782647961862
 
 MojoGrimoire.Soundness.opActuals_parts 2468062644593330276
 

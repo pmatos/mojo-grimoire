@@ -100,7 +100,7 @@ theorem methodCall_listReads {prog : Program} {s : Check.State} {x name : Name} 
   intro _ _
   simp only [ScalarStmtCheck.printLiterals (P := P) prog args _ (fun e mem => .inl (fields e mem)),
     changed, pure_bind, List.forIn_cons, List.forIn_nil, bind_assoc]
-  have plain : PlainVar s.vars x := fun w seen => by rw [found] at seen; cases seen; exact access
+  have plain : PlainVar s.vars x := fun w seen => by rw [found] at seen; cases seen; exact access.notAlias
   exact CheckReads.bind (changePlaceReads prog s x whole plain) fun _ _ =>
     CheckReads.pure _ ⟨rfl, init, ks, typed⟩
 

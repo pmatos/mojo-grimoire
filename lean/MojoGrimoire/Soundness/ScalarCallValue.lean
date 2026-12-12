@@ -65,7 +65,7 @@ theorem mutNames_root {prog : Program} {vars : List VarState} {env : Env} {store
     have root : varRoot vars x = x := ScalarCheck.PlainVar.root fun u seen => by
       rw [found] at seen
       cases seen
-      exact access
+      exact access.notAlias
     obtain ⟨loc, w, lookup, -⟩ := frame.lookup (List.mem_of_find?_eq_some found) access scalar
     rw [root]
     exact ⟨_, loc, _, found, name, name ▸ lookup, name ▸ lookup, rfl,

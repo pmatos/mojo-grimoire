@@ -23,6 +23,11 @@ import MojoSpec.Soundness.InitializerConstruct
 import MojoSpec.Soundness.InitializerAssignCheck
 import MojoSpec.Soundness.InitializerWrite
 import MojoSpec.Soundness.InitializerRead
+import MojoSpec.Soundness.InitializerStore
+import MojoSpec.Soundness.InitializerParamCheck
+import MojoSpec.Soundness.InitializerErase
+import MojoSpec.Soundness.InitializerRestrict
+import MojoSpec.Soundness.InitializerEffectCheck
 import MojoSpec.Soundness.InitializerBody
 
 open Verso.Genre Manual
@@ -83,5 +88,15 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 {includeReadable "." MojoGrimoire.Soundness.InitializerWrite "Writing a receiver field" MojoSpec.Soundness.InitializerWrite (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.InitializerRead "Reading a receiver field" MojoSpec.Soundness.InitializerRead (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.InitializerStore "Changing scalar parameters during construction" MojoSpec.Soundness.InitializerStore (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.InitializerParamCheck "The receiver after a parameter assignment" MojoSpec.Soundness.InitializerParamCheck (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.InitializerErase "Evaluating an expression without the receiver" MojoSpec.Soundness.InitializerErase (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.InitializerRestrict "Typing an expression without the receiver" MojoSpec.Soundness.InitializerRestrict (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.InitializerEffectCheck "Scalar operations during construction" MojoSpec.Soundness.InitializerEffectCheck (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.InitializerBody "Completing a receiver by field assignments" MojoSpec.Soundness.InitializerBody (level := 1)}

@@ -21,7 +21,7 @@ Every part reached through fields of an empty receiver is empty. At a scalar typ
 :::
 
 :::readable MojoGrimoire.Soundness.writeReceiverField
-Consider a field of an empty receiver or a scalar field of any receiver under construction. Suppose the expression for the new value gives a whole value of the field’s type without changing the machine. Assignment stores the narrowed value and destroys the old part if it held a value. On success only the receiver cell changes, and its remaining blank slots are covered by the updated pending paths.
+Consider a field of an empty receiver or a scalar field of any receiver under construction. Suppose the expression for the new value gives a whole value of the field’s type and may change ordinary scalar parameters or allocate new cells. Assignment stores the narrowed value and destroys the old part if it held a value. The field write itself changes only the receiver cell. Its remaining blank slots are covered by the updated pending paths.
 :::
 
 ```pins
@@ -35,5 +35,5 @@ MojoGrimoire.Soundness.emptyFieldPath 13829209874778738583
 
 MojoGrimoire.Soundness.oldField 16086240762930536398
 
-MojoGrimoire.Soundness.writeReceiverField 15702068136832386711
+MojoGrimoire.Soundness.writeReceiverField 16048340494301043797
 ```

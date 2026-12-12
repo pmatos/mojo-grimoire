@@ -181,7 +181,7 @@ theorem assignedRootSource {L R : List Name} {P : List (Name × Ty)}
     let changed := {s with changes := d ++ [(x,[])]}
     have record : (changePlace prog (.var x)).run {s with changes := d} = .ok ((),changed) :=
       recordScalar (s := {s with changes := d}) locals.access.varOrigins
-        fun w seen => by rw [show w = old by rw [found] at seen; cases seen; rfl]; exact plainOld
+        fun w seen => by rw [show w = old by rw [found] at seen; cases seen; rfl]; exact plainOld.notAlias
     have foundAgain : changed.vars.find? (·.name == x) = some old := found
     simp only [splitPlace] at rest
     rw [bindOk _ record, bindOk _ (lookup_found foundAgain)] at rest

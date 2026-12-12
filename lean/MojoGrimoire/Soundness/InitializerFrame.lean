@@ -25,6 +25,7 @@ structure ReceiverFrame (name : Name) (ps : List Param) (s : Check.State) (v : V
   strict : Strict s
   ending : s.stage = .ends
   unique : ("self" :: ps.map Param.name).Nodup
+  quiet : s.allChecks = false
 
 variable {prog : Program} {name : Name} {ps : List Param} {s : Check.State} {v : VarState}
   {rest : Env} {loc : Nat} {m : Machine}
@@ -63,7 +64,7 @@ theorem ReceiverFrame.origins (frame : ReceiverFrame name ps s v) : RefFacts.Var
 
 theorem ReceiverFrame.reset (frame : ReceiverFrame name ps s v) :
     ReceiverFrame name ps {s with changes := []} v :=
-  ⟨frame.vars, frame.named, frame.typed, frame.out, frame.strict, frame.ending, frame.unique⟩
+  ⟨frame.vars, frame.named, frame.typed, frame.out, frame.strict, frame.ending, frame.unique, frame.quiet⟩
 
 theorem ReceiverFrame.set {s' : Check.State} {w : VarState} (frame : ReceiverFrame name ps s v)
     (same : w.name = v.name) (typed : w.ty = v.ty) (out : w.access = v.access)
@@ -71,7 +72,7 @@ theorem ReceiverFrame.set {s' : Check.State} {w : VarState} (frame : ReceiverFra
     ReceiverFrame name ps s' w := by
   rw [update]
   refine ⟨?_, same.trans frame.named, typed.trans frame.typed, out.trans frame.out, frame.strict,
-    frame.ending, frame.unique⟩
+    frame.ending, frame.unique, frame.quiet⟩
   simp only [frame.vars, SlotPreservation.replace_visible v w same _ [] frame.skip]
 
 /-- Every named scalar parameter still denotes the cell supplied at entry,

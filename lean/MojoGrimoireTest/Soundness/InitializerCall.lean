@@ -29,11 +29,39 @@ private def box (body : String) : String :=
   "\ndef main():\n" ++
   "    print(readBox(Box(2)), readBox(Box(4)))\n"
 
+private def effects (first : String) (extra : String := "") : String :=
+  "def bump(mut n: Int) -> Int:\n" ++
+  "    n = n + 1\n" ++
+  "    return n\n\n" ++ extra ++
+  "struct Pair(Movable):\n" ++
+  "    var first: Int\n" ++
+  "    var last: Int\n" ++
+  "\n" ++
+  "    def __init__(out self, mut x: Int):\n" ++
+  "        self.first = " ++ first ++ "\n" ++
+  "        x = x + 2\n" ++
+  "        self.last = bump(x)\n" ++
+  "\n" ++
+  "def show(p: Pair) -> Int:\n" ++
+  "    return p.first * 10 + p.last\n" ++
+  "\n" ++
+  "def main():\n" ++
+  "    var x: Int = 3\n" ++
+  "    var y: Int = show(Pair(x))\n" ++
+  "    print(y, x)\n"
+
 private def outcome (text : String) : Option (Sum CheckError Outcome) := do
   let p ← (parse text).toOption.bind SourceProgram.ofCore?
   match checkSource p with
   | .error r => return .inl r.error
   | .ok ir => return .inr (runMain ir.core 1000)
+
+#guard outcome (effects "bump(x)") == some (.inr (.finished ["47 7"]))
+#guard outcome (effects "x + bump(x)") == some (.inr (.finished ["87 7"]))
+#guard outcome (effects "plus(bump(x))" "def plus(n: Int) -> Int:\n    return n + 1\n\n") ==
+  some (.inr (.finished ["57 7"]))
+#guard outcome (effects "both(x, x)" "def both(mut n: Int, mut m: Int) -> Int:\n    return n + m\n\n") ==
+  some (.inl (.argumentExclusivity (.var "x")))
 
 #guard outcome (box ("        self.m = self.n + 1\n" ++
   "        if n == 4:\n" ++

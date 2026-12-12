@@ -165,8 +165,8 @@ state, whatever misfit the call computes from it. Success finds one argument for
 parameter's type, a variable that may change for each `mut` parameter,
 no two of which reach the same variable, and gives the signature's
 result. -/
-theorem sigCallReads {prog : Program} {L R : List Name} {P : List (Name × Ty)} {s : Check.State} {f : Name}
-    {args : List Expr} (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : LocalVars L R P s.vars)
+theorem sigCallReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} {f : Name}
+    {args : List Expr} (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : CallVars P s.vars)
     (callee : structFree prog f = true ∨ constructs prog f = true) (sig : Signature)
     (origin : sig.origin = none) (params : ∀ prm ∈ sig.params, ArgParam prog prm)
     (fields : opActuals prog P args sig.params = true) (fit : Fit) (misfit : Check.State → Option CheckError) (asRef late : Bool)
@@ -207,10 +207,13 @@ theorem sigCallReads {prog : Program} {L R : List Name} {P : List (Name × Ty)} 
         (noElemMut _ _ mem) (argChecks a ha field)).weaken fun _ ⟨typed, rest⟩ => ⟨fun _ => typed, rest⟩
     · have read := (passedByValue_struct param).2
       have immutable : prm.conv ≠ .mutable := by simp [read]
-      exact (checkForwarded locals param borrow fit f).weaken fun _ ⟨forward, locs⟩ =>
+      obtain ⟨L, R, context⟩ := locals.fields (by
+        rintro rfl
+        cases a <;> simp [forwardPlace] at borrow)
+      exact (checkForwarded context param borrow fit f).weaken fun _ ⟨forward, locs⟩ =>
         ⟨fun no => absurd forward no, locs, fun m => absurd m immutable, fun m => absurd m immutable⟩
   rintro ks ⟨arity, typed, -, places, change⟩
-  apply CheckReads.bind (ScalarCheck.exclusiveMut s s.vars _ (hlocs places fun _ => locals.shape))
+  apply CheckReads.bind (ScalarCheck.exclusiveMut s s.vars _ (hlocs places locals.shape))
   intro _ exclusive
   simp only [pure_bind, Check.finishCall_eq, Check.recheckArgs_eq, bind_assoc, lateGetter_field callee,
     Bool.and_false, Check.finishGetterLoads_clean prog _ _ (ScalarCheck.scalarGettersCleanup prog fields),
@@ -234,7 +237,7 @@ theorem sigCallReads {prog : Program} {L R : List Name} {P : List (Name × Ty)} 
   apply CheckReads.bind (CheckReads.forIn_unit _ _ fun q mem => ?_)
   rotate_left
   · obtain ⟨x, hx, rfl⟩ := List.mem_map.mp mem
-    exact CheckReads.bind (ScalarCheck.changeVarReads prog s x (fun _ => locals.shape) whole) fun _ _ =>
+    exact CheckReads.bind (ScalarCheck.changeVarReads prog s x (locals.shape) whole) fun _ _ =>
       CheckReads.pure _ trivial
   intro _ _
   rw [Check.refResult_none prog asRef args origin]
