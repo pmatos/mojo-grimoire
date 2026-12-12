@@ -33,8 +33,11 @@ The type phase follows the order of the compiler's first pass (#96 part
    first of its name stands, after that one's body and before every later
    declaration: its signature, then a redefinition, `duplicate`, or for a
    second `main` that takes anything but `out` parameters its shape,
-   `noMain` (#852, `tests/sweep/main852/`). The bodies of an overload set
-   the model supports stay at their own places (#854). A struct's own
+   `noMain` (#852, `tests/sweep/main852/`). An unknown result type
+   prevents overload resolution and takes priority over a duplicate,
+   even when the only call fits the first declaration (#960). The
+   bodies of a supported overload set stay at their own places (#854).
+   A struct's own
    declaration, resolved unless a
    struct before it resolved it already
    ([below](#resolving-a-structs-declaration)).

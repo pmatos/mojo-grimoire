@@ -26,7 +26,11 @@ of an earlier one, and is no overload of it, is checked where the first
 of its name stands, once the first one's signature, shape and body are
 checked, and before every later declaration. Its signature is resolved
 first, as any free function's is, so an unknown type or a repeated
-parameter name is its error. Then it redefines the first, `duplicate`,
+parameter name is its error. For example, given `f(x: Int) -> Int`
+and `f(x: Bool) -> Nope`, an undeclared `Nope` is an error even in a
+program whose only call is `f(1)`.
+A later declaration with a valid signature that does not form an
+overload redefines the first, `duplicate`,
 whatever its parameter names and its result. A second `main` that takes
 anything but `out` parameters has instead the wrong shape for a `main`,
 `noMain`, as it would have as the first. A third declaration of the name
