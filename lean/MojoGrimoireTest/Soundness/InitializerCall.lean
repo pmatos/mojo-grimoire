@@ -53,10 +53,10 @@ private def effects (first : String) (extra : String := "") (last : String := "b
      "    print(y, x)\n") extra
 
 -- A construction in main must be admitted by the same grammar as the
--- functions it calls. The public fragment stays fieldwise.
+-- functions it calls. The original fragment stays fieldwise.
 private def shared (text : String) : Bool :=
   ((parse text).toOption.bind SourceProgram.ofCore?).any fun p =>
-    decide (OpFunctions p.core) && !decide (StructFunctions p.core)
+    decide (OpFunctions p.core) && !decide (StructFunctions p.core) && decide (StructFunctions.v1 p.core)
 
 private def outcome (text : String) : Option (Sum CheckError Outcome) := do
   let p ← (parse text).toOption.bind SourceProgram.ofCore?
@@ -79,11 +79,14 @@ private def mix := "def mix(a: Int, b: Int, c: Int) -> Int:\n    return a + b + 
 #guard outcome (effects "bump(x)" mix "mix(self.first, bump(x), self.last + 1)") ==
   some (.inl (.uninitializedUse (.field (.var "self") "last")))
 
-#guard outcome (effects "bump(x)" mix "self.first" (
+private def loopEffects := effects "bump(x)" mix "self.first" (
   "        while x < 9:\n" ++
   "            self.last = mix(self.first, bump(x), self.last)\n" ++
   "        if self.last > 12:\n" ++
-  "            self.first = self.last\n")) == some (.inr (.finished ["440 9"]))
+  "            self.first = self.last\n")
+
+#guard shared loopEffects
+#guard outcome loopEffects == some (.inr (.finished ["440 9"]))
 
 -- Even a false condition commits the change to x.
 #guard outcome (effects "bump(x)" mix "self.first" (
@@ -177,6 +180,7 @@ private def mixed : String :=
   "    var n: Int = 3\n" ++
   "    print(readBox(Box(Seed(7), n)), n)\n"
 
+#guard shared mixed
 #guard outcome mixed == some (.inr (.finished ["11 10"]))
 
 private def nested (first : String) : String :=
@@ -256,6 +260,7 @@ private def replacements (middle : String) (unreachable := false) : String :=
 
 #guard shared (replacements "" true)
 #guard outcome (replacements "" true) == some (.inr (.finished ["23 56 78"]))
+#guard shared (replacements "")
 #guard outcome (replacements "") == some (.inr (.finished ["23 56 78"]))
 #guard outcome (replacements "        if n == 0:\n            return Box(n + 1)\n") ==
   some (.inl (.partiallyDestroyed "self"))
@@ -293,6 +298,7 @@ private def copies : Program :=
   ⟨[copyBox], [⟨"main", [], .noneType, [], none⟩], []⟩
 
 #guard initializerEligible copies copyBox copyInit
+#guard !StructFunctions.v1.eligible copies copyBox copyInit
 #guard (checkProgram copies).toOption.isSome && (SourceProgram.ofCore? copies).isSome
 
 /-- A direct return of a copy uses the borrowed parameter after the

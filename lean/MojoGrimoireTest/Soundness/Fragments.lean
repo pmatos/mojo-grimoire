@@ -1,5 +1,5 @@
 import MojoGrimoire.Soundness.ListFragmentV2
-import MojoGrimoire.Soundness.StructFunctions
+import MojoGrimoire.Soundness.StructFunctionsV1
 import MojoGrimoire.Parse.Infer
 
 /-!
@@ -77,6 +77,9 @@ instance : DecidablePred ListFunctions := inferInstanceAs (DecidablePred ListFun
 instance : DecidablePred ListFunctions.v1 := fun prog => by
   unfold ListFunctions.v1; infer_instance
 
+instance : DecidablePred StructFunctions.v1 := fun prog => by
+  unfold StructFunctions.v1; infer_instance
+
 instance : DecidablePred StructFunctions := fun prog => by
   unfold StructFunctions; infer_instance
 
@@ -93,7 +96,8 @@ def registry : List (String × (Program → Bool)) :=
    ("ListFunctions", fun p => decide (ListFunctions p)),
    ("ListFunctions.v1", fun p => decide (ListFunctions.v1 p)),
    ("ListFunctions.v2", fun p => decide (ListFunctions.v2 p)),
-   ("StructFunctions", fun p => decide (StructFunctions p))]
+   ("StructFunctions", fun p => decide (StructFunctions p)),
+   ("StructFunctions.v1", fun p => decide (StructFunctions.v1 p))]
 
 /-- Whether the source parses to a program in the fragment of the given
 name. -/
@@ -120,6 +124,7 @@ private def readField : String :=
   "def main():\n    print(get(Box(1)))\n"
 
 #guard inFragment "StructFunctions" readField
+#guard inFragment "StructFunctions.v1" readField
 #guard !inFragment "ListFunctions" readField
 
 end MojoGrimoireTest.Soundness.Fragments

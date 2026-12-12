@@ -9,6 +9,9 @@ import MojoSpec.Soundness.ScalarFunctions
 import MojoSpec.Soundness.ListFunctionsV2
 import MojoSpec.Soundness.StructFragment
 import MojoSpec.Soundness.StructFunctions
+import MojoSpec.Soundness.StructInitializerV1
+import MojoSpec.Soundness.StructFunctionsV1
+import MojoSpec.Soundness.StructFunctionsV1Proof
 import MojoSpec.Soundness.ScalarMain
 
 open Verso.Genre Manual
@@ -46,5 +49,11 @@ fragments below.
 {includeReadable "." MojoGrimoire.Soundness.StructFragment "The fragment of functions with struct parameters" MojoSpec.Soundness.StructFragment (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.StructFunctions "Soundness of read-only struct parameters" MojoSpec.Soundness.StructFunctions (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.StructInitializerV1 "Building a struct with an explicit initializer" MojoSpec.Soundness.StructInitializerV1 (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.StructFunctionsV1 "Forwarding borrows and calling initializers" MojoSpec.Soundness.StructFunctionsV1 (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.StructFunctionsV1Proof "Soundness of forwarding and explicit initialization" MojoSpec.Soundness.StructFunctionsV1Proof (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarMain "Soundness for integer and Boolean programs" MojoSpec.Soundness.ScalarMain (level := 1)}

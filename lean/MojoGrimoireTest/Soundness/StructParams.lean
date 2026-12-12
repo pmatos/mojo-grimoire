@@ -172,9 +172,12 @@ private def mutableBorrow : String :=
 private def shared (text : String) : Bool :=
   (sourceProgram text).any fun p => decide (OpFunctions p.core)
 
-private def covered (text : String) : Bool :=
+-- Each newly covered program has unchanged elaboration, belongs to the
+-- shared proof and distinguishes v1 from the original public fragment.
+private def added (text : String) : Bool :=
   (sourceProgram text).any fun p =>
-    decide (OpFunctions p.core) && (checkSource p).toOption.any fun ir => ir.core == p.core
+    decide (StructFunctions.v1 p.core) && !decide (StructFunctions p.core) &&
+      decide (OpFunctions p.core) && (checkSource p).toOption.any fun ir => ir.core == p.core
 
 private def userInitializer : String :=
   "struct Box(Movable):\n" ++
@@ -348,13 +351,13 @@ private def listFromScalar : String := listFrom "    var count: Int = p.count\n"
 #guard (rejection badType matches some (.typeMismatch ..))
 #guard (rejection immutableField matches some (.immutablePlace ..))
 
--- The shared proof admits forwarding before the pinned fragment widens.
-#guard covered forwardBorrow
-#guard covered forwardedFields
-#guard outside forwardedFields
+-- The registry exposes both new forms by name.
+#guard inFragment "StructFunctions.v1" forwardBorrow
+#guard inFragment "StructFunctions.v1" userInitializer
+#guard added forwardBorrow
+#guard added forwardedFields
 #guard outcome forwardedFields == some (.finished ["21 16"])
-#guard covered mixedBorrow
-#guard outside mixedBorrow
+#guard added mixedBorrow
 #guard outcome mixedBorrow == some (.finished ["54"])
 #guard shared repeatedMutable
 #guard rejection repeatedMutable == some (.argumentExclusivity (.var "x"))
@@ -363,26 +366,20 @@ private def listFromScalar : String := listFrom "    var count: Int = p.count\n"
 #guard !shared mutableBorrow
 #guard (rejection mutableBorrow matches some (.immutablePlace ..))
 
-#guard outside forwardBorrow
-#guard outside userInitializer
-#guard covered userInitializer
-#guard covered recursiveMutable
+#guard added userInitializer
+#guard added recursiveMutable
 #guard outcome recursiveMutable == some (.finished ["43 4"])
-#guard covered mutualCalls
+#guard added mutualCalls
 #guard outcome mutualCalls == some (.finished ["4"])
-#guard covered borrowedInitializer
+#guard added borrowedInitializer
 #guard outcome borrowedInitializer == some (.finished ["39"])
-#guard outside borrowedReads
 #guard outcome borrowedReads == some (.finished ["915"])
-#guard covered borrowedReads
-#guard outside borrowedRecursion
-#guard covered borrowedRecursion
+#guard added borrowedReads
+#guard added borrowedRecursion
 #guard outcome borrowedRecursion == some (.finished ["2127"])
-#guard outside borrowedReplacement
-#guard covered borrowedReplacement
+#guard added borrowedReplacement
 #guard outcome borrowedReplacement == some (.finished ["2136"])
-#guard outside nestedBorrow
-#guard covered nestedBorrow
+#guard added nestedBorrow
 #guard outcome nestedBorrow == some (.finished ["2127"])
 #guard shared wrongRoot
 #guard (rejection wrongRoot matches some (.typeMismatch ..))
@@ -396,11 +393,25 @@ private def listFromScalar : String := listFrom "    var count: Int = p.count\n"
 #guard !shared indexedInitializer
 #guard !shared localInitializer
 #guard outside localInitializer
+#guard outcome localInitializer == some (.finished ["8"])
 #guard outside registerPassable
 #guard outside listFromField
 #guard outcome forwardBorrow == some (.finished ["7"])
 #guard outcome userInitializer == some (.finished ["8"])
 #guard outcome registerPassable == some (.finished ["9"])
 #guard outcome listFromField == some (.finished ["1"])
+
+-- A bad argument type or an exclusive-access conflict belongs to
+-- validation. A mutable struct parameter is outside the syntax.
+#guard inFragment "StructFunctions.v1" wrongRoot
+#guard inFragment "StructFunctions.v1" repeatedInitializer
+#guard inFragment "StructFunctions.v1" repeatedMutable
+#guard !inFragment "StructFunctions.v1" mutableBorrow
+
+#guard !inFragment "StructFunctions.v1" receiverBorrow
+#guard !inFragment "StructFunctions.v1" indexedInitializer
+#guard !inFragment "StructFunctions.v1" localInitializer
+#guard !inFragment "StructFunctions.v1" registerPassable
+#guard !inFragment "StructFunctions.v1" listFromField
 
 end MojoGrimoireTest.Soundness.StructParams
