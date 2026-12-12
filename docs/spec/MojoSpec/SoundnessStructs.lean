@@ -26,6 +26,9 @@ import MojoSpec.Soundness.InitializerRead
 import MojoSpec.Soundness.InitializerStore
 import MojoSpec.Soundness.InitializerParamCheck
 import MojoSpec.Soundness.InitializerEffectCheck
+import MojoSpec.Soundness.InitializerSource
+import MojoSpec.Soundness.InitializerRun
+import MojoSpec.Soundness.InitializerFlow
 import MojoSpec.Soundness.InitializerBody
 
 open Verso.Genre Manual
@@ -92,5 +95,11 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 {includeReadable "." MojoGrimoire.Soundness.InitializerParamCheck "The receiver after a parameter assignment" MojoSpec.Soundness.InitializerParamCheck (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.InitializerEffectCheck "Scalar operations during construction" MojoSpec.Soundness.InitializerEffectCheck (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.InitializerSource "Expressions in initializer assignments and conditions" MojoSpec.Soundness.InitializerSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.InitializerRun "Executing a block during construction" MojoSpec.Soundness.InitializerRun (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.InitializerFlow "Receiver paths at branches and loops" MojoSpec.Soundness.InitializerFlow (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.InitializerBody "Completing a receiver by field assignments" MojoSpec.Soundness.InitializerBody (level := 1)}
