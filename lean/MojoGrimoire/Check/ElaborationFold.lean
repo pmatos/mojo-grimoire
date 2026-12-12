@@ -204,7 +204,7 @@ theorem folds_readBlock (xs : Reads) (ops : List Place) (b : List Stmt) :
       simp [blockFolds, folds_readBlock xs ops rest]
     | none =>
       simp only [readBlock, h]
-      simp [blockFolds, folds_readStmt xs s, folds_readBlock (xs.bind s) (xs.resolve (stmtOps xs.refFns s)) rest]
+      simp [blockFolds, folds_readStmt xs s, folds_readBlock (xs.bind s) (stmtOps xs s) rest]
 termination_by structural b
 end
 
