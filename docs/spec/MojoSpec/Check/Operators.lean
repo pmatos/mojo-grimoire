@@ -23,9 +23,9 @@ result, whatever its operands, is also what inference gives it, but for
 `and` and `or` on two operands of the same type that they give
 (`testedSame`). A `Bool`
 compared with an empty literal is a type mismatch, found from the forms
-of the operands before they are read. An operator method declared
-with another number of operands than its operator takes is rejected where
-Mojo resolves its signature (`operatorMisfit`).
+of the operands before they are read. Mojo checks the operand count
+and any in-place result when it resolves an operator method's signature
+(`operatorMisfit`).
 
 :::readable MojoGrimoire.Check.binaryMethod MojoGrimoire.Check.reflectedMethod MojoGrimoire.Check.unaryMethod
 *Definition: the method of an operator.* $`a + b` calls `__add__` on
@@ -90,11 +90,19 @@ $`\mathsf{Bool}`, an $`\mathsf{Int}` or a list, and give a $`\mathsf{Bool}`
 *Rule: the operands of an operator method.* An operator method that
 inference calls takes as many operands, `self` among them, as its
 operator: two for a binary, reflected or in-place operator, one for
-`__neg__`, `__bool__` and `__invert__`. One that takes another number is
-`arityMismatch`, which Mojo reports as it resolves the
-method's signature: where a body first looks the method up, by an
-operator or by a call of it by name, or else once the bodies are
-checked.
+`__neg__`, `__bool__` and `__invert__`. An in-place method's `out`
+parameter gives its result and does not count as an operand. A wrong
+count for an operator that inference calls gives `arityMismatch`.
+
+An in-place method with two operands must omit its result or return
+`None`. This also holds for `__ipow__` with three operands. A value of
+any other type or
+a reference, even to `None`, gives `invalidReturn`. This applies to
+`__iadd__`, `__isub__`, `__imul__`, `__itruediv__`, `__ifloordiv__`,
+`__imod__`, `__ipow__`, `__imatmul__`, `__ilshift__`, `__irshift__`,
+`__iand__`, `__ior__` and `__ixor__`. Mojo reports these errors at
+the first lookup of the method or, for an unused method, after the
+functions' bodies.
 :::
 
 :::readable MojoGrimoire.Check.constInt
@@ -150,7 +158,7 @@ MojoGrimoire.Check.unaryTy 5400209897731373785
 
 MojoGrimoire.Check.operatorArity 5601710039923366594
 
-MojoGrimoire.Check.operatorMisfit 9215680027990845174
+MojoGrimoire.Check.operatorMisfit 11633714259834690144
 
 MojoGrimoire.Check.constInt 7466835262357360814
 

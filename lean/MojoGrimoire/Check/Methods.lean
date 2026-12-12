@@ -268,10 +268,9 @@ come before any misfit, and the receiver is passed before the arguments
 are matched, in the order of `callOrder` (#89), which checks the
 exclusivity of the receiver too: a misfit of the receiver waits for the
 arguments' own expressions, and its implicit copy for their misfits
-(`deferMatch`). Before all of it, the compiler resolves
-the method's signature: an operator method of a struct that takes another
-number of operands than its operator is that error (`operatorMisfit`,
-#231). The receiver is passed by its convention, but when
+(`deferMatch`). The compiler resolves the signature first, including
+an operator's operand count and in-place result (`operatorMisfit`,
+#231, #200). The receiver is passed by its convention, but when
 it is `q^` and `self` is `var`: then `q` is consumed once the arguments
 are read. The arguments pass the locations of `methodArgLocs`. -/
 def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (args : List Expr)
