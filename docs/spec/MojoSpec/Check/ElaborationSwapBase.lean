@@ -34,13 +34,13 @@ The error for an operand that is no place, the element type of a literal, whethe
 The names of a declared origin, a method's signature, the structs that the declarations resolve in their order, and the resolution of a free function's or a method's signature where a body first uses it, are the same under the declarations of the explicit form, which keep every signature and every struct. So are the misfit of a struct's method that a body looks up, and the error of a callee that a call resolves before or after its arguments are typed.
 :::
 
-:::readable MojoGrimoire.Check.SwapPreservation.ownedByValue_eq
-Making releases explicit preserves the restriction on a by-value
-`var` origin.
+:::readable MojoGrimoire.Check.SwapPreservation.registerOrigins_eq
+Making releases explicit preserves the restriction on register-passable
+origins after all names resolve.
 :::
 
 ```pins
-MojoGrimoire.Check.SwapPreservation.ownedByValue_eq 1920802702035050181
+MojoGrimoire.Check.SwapPreservation.registerOrigins_eq 822537985038946453
 
 MojoGrimoire.Check.SwapPreservation.passedByValue_eq 16776198286265130808
 

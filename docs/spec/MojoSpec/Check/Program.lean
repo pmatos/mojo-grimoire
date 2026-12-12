@@ -37,8 +37,8 @@ order, and a rejection names the first error found, and where.
 :::readable MojoGrimoire.Check.BodyResult MojoGrimoire.Check.checkBody
 *Rule: function bodies.* The signature is checked first
 (`checkSignature`). An origin names `read`, `mut`, `ref` or `var`
-parameters. It cannot name a `read` or `var` parameter of a type used by
-value (`byValueIn`) when no declaration that Mojo resolves first may fail
+parameters. For a register-passable type, only `ref` can supply an origin
+when no declaration that Mojo resolves first may fail
 (`resolvesBefore`). The body is
 checked from the parameters' states on entry (`bodyStates`), with no reference
 invalidated and no change recorded, and with the test of an
@@ -61,16 +61,14 @@ instantiation phase records in it (`InstEvent`).
 *Rule: what may resolve before a signature.* A function resolves
 cleanly before its origin when no declaration that Mojo may resolve
 first (`resolvedBefore`) has an error in its parameters, its conventions
-or its result, or an origin that names no parameter or a `mut` or `var`
-$`\mathsf{Int}`, $`\mathsf{Bool}` or $`\mathsf{None}`, and no such struct
-an error in its fields, its destructor or its last initializer; an error
-in an earlier initializer, or two initializers of one signature, does not
-come first. So an origin
-that names a `read` parameter of a type used by value (`byValueIn`), which Mojo finds as it resolves that function, is
-$`\mathsf{escapingReference}` only then; otherwise the other error is
-reported, as before. Nor is it so when one of those structs
-declares no destructor and has a field of arrays on a rejected cycle,
-which Mojo reports as it resolves the struct.
+or its result, or an origin that names no parameter. Another
+register-passable origin gives the same error, so two such origins
+cannot mask each other. No earlier struct may have an error in its
+fields, its destructor or its last initializer. An error in an earlier
+initializer, or two initializers of one signature, does not come first.
+Only then does a register-passable parameter in the origin, passed
+without `ref`, give `escapingReference`. A struct with no destructor and
+a field of arrays on a rejected cycle also comes first.
 :::
 
 :::readable MojoGrimoire.Check.checkFun MojoGrimoire.Check.checkMethod MojoGrimoire.Check.checkInit (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
@@ -150,7 +148,7 @@ MojoGrimoire.Check.checkBody 1924069794228901123
 
 MojoGrimoire.Check.resolvesBefore 7354799938627107912
 
-MojoGrimoire.Check.resolvedBefore 5316218493113587304
+MojoGrimoire.Check.resolvedBefore 16403003600462402883
 
 MojoGrimoire.Check.checkFun 211150738539138540
 

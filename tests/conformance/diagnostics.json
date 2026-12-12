@@ -194,7 +194,7 @@
       "class": "escapingReference"
     },
     {
-      "pattern": "^cannot return '.*'s origin, because it has RegisterPassable type '.*'(; use a 'ref' argument with a (Mut|Imm)Origin instead)?$",
+      "pattern": "^cannot return '.*'s origin, because it has RegisterPassable type '.*'(; use a 'ref' argument with (a Mut|an Imm)Origin instead)?$",
       "class": "escapingReference"
     },
     {

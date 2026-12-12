@@ -23,9 +23,9 @@ reads but the subset excludes end with exit 3 too
   rules on the declaration, register-passable fields and no destructor,
   are `traitConformance` (#217,
   [conformance-classes-traits.md](conformance-classes-traits.md)).
-  Other conformances, and the decorator `@fieldwise_init` aside, are
-  read and ignored. `raises` after a function's parameters is recorded
-  beside the program, for the calls that may raise, which are outside the
+  Trait names are kept for lookup and `RegisterPassable` origins
+  (#225). The only decorator is `@fieldwise_init`. A function's
+  `raises` is recorded beside the program, for the calls that may raise, which are outside the
   subset ([semantics-subset.md](semantics-subset.md#outside-the-subset),
   #938); the program does not record it.
 - `imm` is the immutable convention, which the checker calls `read`, as
