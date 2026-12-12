@@ -20,7 +20,7 @@ when the Lean changes under it.
 How the subset reads the declarations of one name: what tells them apart,
 when Mojo accepts one alone, and when it rejects two as a redefinition.
 
-:::readable MojoGrimoire.Parse.overloadKind MojoGrimoire.Parse.Declared.ty MojoGrimoire.Parse.Declared.signature MojoGrimoire.Parse.Declared.sameName MojoGrimoire.Parse.Declared.selfValid MojoGrimoire.Parse.Declared.valid
+:::readable MojoGrimoire.Parse.overloadKind MojoGrimoire.Parse.Declared.ty MojoGrimoire.Parse.Declared.signature MojoGrimoire.Parse.Declared.sameName MojoGrimoire.Parse.Declared.selfValid MojoGrimoire.Parse.Declared.valid (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
 *Definition: signatures and validity.* Two declarations of one name in
 one scope match when their parameters but the `out` ones match in order,
 in type, with `Self` as the struct, and in the kind of their convention:
@@ -37,9 +37,9 @@ type, `out` in `__init__`, and of another convention elsewhere or `out`
 with no result and a parameter after it of the struct's type, which is its
 self argument (`selfValid`); an origin
 names parameters passed as locations; and an operator method has its
-operator's number of operands. Where validation is stricter than this
-in one of them, the name keeps validation's error, and is not outside
-the subset.
+operator's number of operands and returns nothing if it acts in place.
+If validation is stricter for one declaration, its name stays in the
+subset and keeps that error.
 
 :::
 
@@ -55,4 +55,8 @@ MojoGrimoire.Parse.Declared.sameName 12349707371772828412
 MojoGrimoire.Parse.Declared.selfValid 12075929569616339864
 
 MojoGrimoire.Parse.Declared.valid 13932652708312653598
+
+MojoGrimoire.Check.operatorArity 5601710039923366594
+
+MojoGrimoire.Check.operatorMisfit 11633714259834690144
 ```
