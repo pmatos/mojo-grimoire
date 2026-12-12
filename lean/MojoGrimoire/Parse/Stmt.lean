@@ -8,7 +8,9 @@ Each function is recorded with the lines where its statements start, and
 with its struct and the line of its `def`, for the check of the constructs
 outside the subset (`MojoGrimoire.Parse.Subset`). A function or a method
 declared with `fn`, which the compiler removed, is a syntax error, as the
-compiler fails to parse it (#434).
+compiler fails to parse it (#434). A parameter, a free function, a struct
+or a field named `_` is also a syntax error. A method may have that name
+(#406, #770).
 
 A struct's `self` parameters may be written without a type: the struct is
 their type. A struct's conformances are recorded in the order written,
@@ -49,6 +51,12 @@ def conv : P (Option Conv) := do
     pure c?
   | _, _ => pure none
 
+/-- Reads a name where a declaration cannot use the discard pattern.
+Local declarations may discard, and methods take any member name. -/
+def nonDiscardName : P Name := do
+  if ← atKw "_" then fail "expected a name"
+  bindingName
+
 /-- Reads the parameters of a function, up to `)`. `self` has the type
 `selfTy`, when the function is a method of a struct. -/
 def params (selfTy : Option Ty) : Nat → P (List Param)
@@ -56,8 +64,7 @@ def params (selfTy : Option Ty) : Nat → P (List Param)
   | n + 1 => do
     if ← acceptSym ")" then return []
     let c := (← conv).getD .read
-    let x ← bindingName
-    if x == "_" then fail "expected a name" else pure ()
+    let x ← nonDiscardName
     let t ← if ← acceptSym ":" then ty n else
       match selfTy, x with
       | some t, "self" => pure t
@@ -83,7 +90,7 @@ the struct it belongs to, the line of its `def` and whether it declares
 def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
   modify fun s => { s with lines := [] }
   let line ← curLine
-  let f ← if selfTy.isSome then memberName else bindingName
+  let f ← if selfTy.isSome then memberName else nonDiscardName
   expectSym "("
   let ps ← params selfTy fuel
   let raises ← acceptKw "raises"
@@ -154,7 +161,7 @@ def simpleMember (docs : Bool) (n : Nat) (sd : StructDecl) (ms : List Member) :
   | some (.ident "pass") => let _ ← next; pure (sd, ms)
   | some (.ident "var") =>
     let _ ← next
-    let f ← bindingName
+    let f ← nonDiscardName
     expectSym ":"
     let t ← ty n
     if docs then
@@ -210,7 +217,7 @@ only the docstring is "body must not be empty", unless the file ends after
 it, and a `;` that starts the line after a docstring on the line of the
 `:` stands where a member starts (`docstringOnly`, #980). -/
 def structDecl (fieldwise : Bool) (fuel : Nat) : P (StructDecl × List Member) := do
-  let s ← bindingName
+  let s ← nonDiscardName
   let (copying, registerPassable, names) ←
     if ← acceptSym "(" then conformances fuel .none false [] else pure (.none, false, [])
   expectSym ":"
