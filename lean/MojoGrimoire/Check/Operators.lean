@@ -8,8 +8,8 @@ result, whatever its operands, is also what inference gives it, but for
 `and` and `or` on two operands of the same type that they give
 (`testedSame`, #187). A `Bool`
 compared with an empty literal is a type mismatch, found from the forms
-of the operands before they are read (#286). An operator method declared
-with another number of operands than its operator takes is rejected where
+of the operands before they are read (#286). An operator method with the wrong
+number of operands or an in-place method with a result is rejected when
 the compiler resolves its signature (`operatorMisfit`).
 -/
 
@@ -111,15 +111,24 @@ def operatorArity (m : Name) : Option Nat :=
       "__rfloordiv__", "__rmod__", "__iadd__", "__isub__", "__imul__"].contains m then some 2
   else none
 
-/-- The error of the operator method `fd` when it takes another number of
-operands than its operator (`operatorArity`): the compiler reports it when
-it resolves the method's signature, where a body first looks the method up,
-by an operator or a call by name, or else once the bodies are checked
-(#231). -/
+/-- The compiler resolves an operator method at its first lookup or, if
+unused, after the functions' bodies (#231). For an in-place method an
+`out` parameter gives the result and does not count as an operand.
+With the right operand count (two, or also three for `__ipow__`) it
+must return nothing, even for operator syntax outside the subset (#200).
+A wrong count is checked only for names in `operatorArity` (#215). -/
 def operatorMisfit (fd : FunDecl) : Option CheckError :=
-  match operatorArity fd.name with
-  | some n => if fd.params.length == n then none else some (.arityMismatch fd.name n fd.params.length)
-  | none => none
+  let inPlace := ["__iadd__", "__isub__", "__imul__", "__itruediv__", "__ifloordiv__",
+    "__imod__", "__ipow__", "__imatmul__", "__ilshift__", "__irshift__", "__iand__",
+    "__ixor__", "__ior__"].contains fd.name
+  let operands := if inPlace then fd.params.countP (·.conv != .out) else fd.params.length
+  let countFits := operands == 2 || (fd.name == "__ipow__" && operands == 3)
+  if inPlace && countFits && (fd.result != .noneType || fd.origin.isSome ||
+      fd.resultOut.any (·.ty != .noneType)) then some (.invalidReturn fd.name)
+  else
+    match operatorArity fd.name with
+    | some n => if operands == n then none else some (.arityMismatch fd.name n operands)
+    | none => none
 
 /-- Whether a value of the type `t` has an `__invert__`, which `not` on a
 struct's `__bool__` test applies to what the test gives (#420): an `Int`

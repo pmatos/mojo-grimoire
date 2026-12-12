@@ -82,14 +82,15 @@ is there and of the type $`S` ($`\mathtt{invalidSelf}` otherwise), and its
 `self` has the type $`\mathsf{None}` ($`\mathtt{outSelfState}`). An
 operator method that inference calls
 takes as many operands, `self` among them, as its operator: two for a
-binary, reflected or in-place operator and one for `__neg__` and
-`__bool__`; otherwise `arityMismatch` (`operatorMisfit`). The
-method's check reports it once the functions' bodies are checked, as
-Mojo does unless a body looked the method up first, where it is
-reported instead. A method's signature is checked in Mojo's order
-(`methodSignature`): its types, the names of its origin, its `self`, and
-then its operands. An initializer's first parameter is
-`out self` of type $`S`, and it returns nothing.
+binary, reflected or in-place operator and one for `__neg__`, `__bool__`
+and `__invert__`. A wrong count gives `arityMismatch`. An in-place
+method with the right operand count must return nothing
+(`invalidReturn` otherwise). Mojo reports either error (`operatorMisfit`)
+at the first lookup or after the functions' bodies if unused.
+Signature checks (`methodSignature`) cover the types, the names of
+the origin, `self`, the operand count and the in-place result in order.
+An initializer's first parameter is `out self` of type $`S`, and it
+returns nothing.
 Each is checked in the phase it is given.
 :::
 
@@ -158,7 +159,7 @@ MojoGrimoire.Check.checkInit 17152198626268460987
 
 MojoGrimoire.Check.operatorArity 5601710039923366594
 
-MojoGrimoire.Check.operatorMisfit 9215680027990845174
+MojoGrimoire.Check.operatorMisfit 11633714259834690144
 
 MojoGrimoire.Check.memberCheck 1496923754385666584
 

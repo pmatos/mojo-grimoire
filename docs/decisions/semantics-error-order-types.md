@@ -114,20 +114,32 @@ A method's signature is resolved in this order (`methodSignature`), at a
 use and at the declaration: the types of its parameters and its result,
 then the names of its origin (`originNames`), then its `self` ("self
 argument must be present in instance method", `invalidSelf`), then the
-number of operands of an operator method (`operatorMisfit`). So `def
-other(a: Nope)` with no `self` is `unknownVariable`, an origin on a
+number of operands of an operator method and the result of an in-place
+method (`operatorMisfit`). So `def other(a: Nope)` with no `self` is
+`unknownVariable`, an origin on a
 `read` `Int` comes before a missing `self` and before a wrong number of
 operands, and `def __radd__() -> Int` used as `1 + u` is `invalidSelf`.
+
+For an in-place method an `out` parameter gives the result and does
+not count as an operand. The pin checks for two operands (two or three
+for `__ipow__`) before it rejects a result (#200). With that count,
+a value other than `None` or any reference gives `invalidReturn`, even
+on an unused method. This holds for `__iadd__`, `__isub__`, `__imul__`,
+`__itruediv__`, `__ifloordiv__`, `__imod__`, `__ipow__`, `__imatmul__`,
+`__ilshift__`, `__irshift__`, `__iand__`, `__ior__` and `__ixor__`.
+The model reports a wrong operand count only for the first three of
+these (#215). Free functions of these names are a separate gap (#1123).
+
 A `deinit` `self` is accepted as a `var` one, at a use as at the
 declaration (#361), so `a or T(zz)` with `def __bool__(deinit self)` is
 `zz`'s error (`order/logic_left_deinit_*`).
 A register-passable `mut` or `var` parameter in the origin is
 `escapingReference` after the origin's names and before `self`, as is a
 `read` parameter of a struct declaring `RegisterPassable`
-(`registerOrigins`, #225, #888). A reference result of type `None` is
-valid in a signature. The body has no location of that type to return,
-so reaching its end is `missingReturn`, and `return None` or a returned
-value is `escapingReference` (#835).
+(`registerOrigins`, #225, #888). Where a signature allows a reference
+result, its type can be `None`. The body has no location of that type to
+return, so reaching its end is `missingReturn`, and `return None` or a
+returned value is `escapingReference` (#835).
 
 At a use, a register-passable origin without `ref` is always
 `escapingReference`; at the declaration, only when no declaration that

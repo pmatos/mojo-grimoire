@@ -311,3 +311,29 @@ accepted source examples, including `forwardBorrow` (prints `7`), `userInitializ
 passing the complete receiver to `inspect` also prints `915`, but neither
 version covers it. `InitializerCall.lean` checks nested writes and both
 orders of replacement, with and without a suffix after a return.
+
+## Step 3a, part 1 — writing through a borrow
+
+`WholeValue.writeField` proves that `writeRef` succeeds at a declared
+field path through a struct borrow. The borrow can start anywhere in a
+struct cell. Only its part needs to be whole. `FieldWrite` records the
+exact update to that part, the whole result, the struct at the cell root
+and `Spares` for all parts disjoint from the destination. When a caller
+passes `p.left` as `q`, `FieldWrite.enclosing` turns a write to `q.a`
+into a write to `p.left.a` if `p` was whole.
+
+`assignStructField` applies the result to assignment through a parameter.
+The right-hand side may change the store. Its result must be whole at
+the declared type and the borrow must still be whole after evaluation.
+In a program without destructors, destroying the old field after the
+write changes no further cell.
+
+`MojoGrimoireTest/Soundness/StructWrite.lean` applies the proof twice to
+a pair with a blank sibling outside the borrow. Source tests agree with
+the pin on `6 12 13 4` for disjoint mutable arguments and `4 20 13 4`
+when a nested pair is forwarded and assigned through. Both reject
+passing the same field twice mutably or a temporary to a mutable parameter.
+
+These are store and statement rules. Step 3a still needs the call and
+frame contracts for writes to parts, the exclusivity checks and the
+shared grammar. The public fragment is unchanged.
