@@ -1,6 +1,6 @@
 import MojoGrimoire.Check.Elaboration
 import MojoGrimoire.Parse.Infer
-import MojoGrimoire.Soundness.InitializerReplace
+import MojoGrimoire.Soundness.InitializerBody
 
 /-!
 The two reads of an initializer's result. Exercise a bare return inside
@@ -188,6 +188,28 @@ private def nested (first : String) : String :=
 #guard outcome (nested "self.payload.a = self.payload.b") ==
   some (.inl (.uninitializedUse (.field (.field (.var "self") "payload") "b")))
 
+-- Both paths may reach a replacement. D-0003 permits the empty/whole
+-- join and rejects the same join when only one field was written.
+private def joined (extra : String) : String :=
+  "struct Box(Movable):\n" ++
+  "    var n: Int\n" ++
+  "    var m: Int\n\n" ++
+  "    def __init__(out self, n: Int):\n" ++
+  "        if n >= 9:\n" ++
+  "            self.n = n\n" ++
+  "            self.m = self.n + 1\n" ++
+  "        else:\n" ++
+  "            if n == 5:\n" ++
+  "                self.n = n\n" ++ extra ++
+  "            return Box(n + 10)\n\n" ++
+  "def readBox(p: Box) -> Int:\n" ++
+  "    return p.n * 10 + p.m\n\n" ++
+  "def main():\n" ++
+  "    print(readBox(Box(2)), readBox(Box(5)), readBox(Box(9)))\n"
+
+#guard outcome (joined "                self.m = self.n + 1\n") == some (.inr (.finished ["133 166 100"]))
+#guard outcome (joined "") == some (.inl (.partiallyDestroyed "self"))
+
 private def replacements (middle : String) : String :=
   "struct Box(Movable):\n" ++
   "    var n: Int\n" ++
@@ -277,6 +299,63 @@ example (ok : checkProgram copies = .ok ()) (fuel : Nat) :
       simp only [whole.initialized, Bool.not_true, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
       exact ReadOnly.pure _ _
   exact Gives.exec ⟨_, whole, read⟩
+
+-- The second visit to the loop sees a possible write. With one
+-- field the old receiver can end. A second blank field forbids the
+-- copy at the top of the next iteration, before any subsequent write.
+private def other : Param := ⟨.read, "other", .struct "Box"⟩
+private def repeatLoop : Param := ⟨.read, "repeatLoop", .bool⟩
+private def replaceNow : Param := ⟨.mutable, "replaceNow", .bool⟩
+
+private def loopInit (extra : List Stmt) : FunDecl :=
+  {copyInit with
+    params := [⟨.out, "self", .struct "Box"⟩, other, repeatLoop, replaceNow]
+    body := [
+      .whileLoop (.place (.var "repeatLoop")) [
+        .ifElse (.place (.var "replaceNow")) [.ret (some (.copy (.var "other")))] [],
+        .assign (.field (.var "self") "n") (.int 1),
+        .assign (.var "replaceNow") (.bool true)],
+      .assign (.field (.var "self") "n") (.int 2)] ++ extra ++ [.ret (some (.copy (.var "self")))]}
+
+private def looping (partialWrite : Bool) : StructDecl :=
+  if partialWrite then
+    {copyBox with
+      fields := [("n", .int), ("m", .int)],
+      init := some (loopInit [.assign (.field (.var "self") "m") (.int 3)])}
+  else {copyBox with init := some (loopInit [])}
+
+private def loops (partialWrite : Bool) : Program := {copies with structs := [looping partialWrite]}
+
+#guard (checkProgram (loops false)).toOption.isSome && (SourceProgram.ofCore? (loops false)).isSome
+#guard match checkProgram (loops true) with
+  | .error r => r.error == .partiallyDestroyed "self"
+  | .ok _ => false
+
+/-- The block rule supplies the lifetime fact for both replacement
+orders. The syntax includes no explicit premise about receiver safety. -/
+example (ok : checkProgram (loops false) = .ok ()) (src : (loops false).IsSource) (fuel : Nat) :
+    SafeInitializerBody (loops false) (looping false) (loopInit []) fuel := by
+  have field : ReceiverField (loops false) (looping false).name (.field (.var "self") "n") .int :=
+    ⟨by simp [fieldSteps]; rfl, by simp, by simp [typeOfPath]; rfl⟩
+  refine safeSourceInitializerWrites (params := [other, repeatLoop, replaceNow])
+    ⟨loops false, src⟩ ok rfl rfl rfl rfl ?_ ?_ ?_ fuel
+  · intro p mem
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+    rcases mem with rfl | rfl | rfl
+    · exact .inr rfl
+    · exact .inl rfl
+    · exact .inl rfl
+  · intro sd mem
+    simp [loops] at mem
+    subst sd
+    rfl
+  · exact .loop (.atom (.param (p := repeatLoop) (by simp) rfl))
+      (.branch (.atom (.param (p := replaceNow) (by simp) rfl))
+        (.copy (.inr (.head _))) .nil
+        (.cons field (.atom (.int 1))
+          (.param (p := replaceNow) (by simp) rfl rfl (.atom (.bool true)) .nil))
+        (by simp [fallsBlock]))
+      (.cons field (.atom (.int 2)) (.copy (.inl rfl)))
 
 private def flagInit : FunDecl :=
   ⟨"__init__", [⟨.out, "self", .struct "Flag"⟩], .noneType,

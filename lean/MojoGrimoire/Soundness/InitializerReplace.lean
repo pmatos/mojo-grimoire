@@ -1,4 +1,4 @@
-import MojoGrimoire.Soundness.InitializerBody
+import MojoGrimoire.Soundness.InitializerRun
 
 /-!
 A value return in an initializer runs a replacement followed by a bare
@@ -7,9 +7,9 @@ it reads the receiver, its temporary is allocated after those effects
 and moved out before cleanup. Otherwise evaluation starts with the
 receiver already cleared.
 
-Step 2b of #34 will use this rule at a return in the block induction. It
-needs separate evidence that the old receiver is empty or whole, and
-that evaluating the returned expression at smaller fuel is safe.
+The block rule in `InitializerReturn` supplies the old receiver’s
+lifetime guarantee from validation, separately from the expression
+guarantee at smaller fuel.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -253,6 +253,27 @@ theorem execInitializerReturn {ps : List Param} {aliases : List Name} {tail : Li
       exact returnAfterReplacement fun _ => cleanupInitializerTemp each noDeinit unique
         cells away done grown.size ⟨_, moved, blank_empty _⟩
 
+/-- Empty structs may already be whole at entry. Clearing such a
+receiver still leaves an admissible value in its cell. -/
+theorem initialReceiver {sd : StructDecl} {blank : Value}
+    (found : findStruct prog sd.name = some sd)
+    (ready : ReceiverPathReady prog (.struct sd.name) [[]] blank)
+    (empty : blank.empty = !sd.fields.isEmpty) :
+    blank.empty = true ∨
+      (WholeValue prog (.struct sd.name) blank ∧
+        InitializerValue prog (.struct sd.name) blank.blank) := by
+  by_cases zero : sd.fields = []
+  · cases ready.typed with
+    | uninit leaf => exact absurd rfl (leaf sd.name)
+    | emptyStruct => exact .inl rfl
+    | scalar scalar => cases scalar
+    | struct selected fields =>
+      cases selected.symm.trans found
+      rw [zero] at fields
+      cases fields
+      exact .inr ⟨.struct found (by rw [zero]; exact .nil), .emptyStruct found zero⟩
+  · exact .inl (by rw [empty, List.isEmpty_eq_false_iff.mpr zero]; rfl)
+
 /-- For an initializer that returns a value immediately, validation
 supplies the parameter names. The receiver starts empty, except for a
 struct with no fields, which starts whole. In either case the expression
@@ -272,20 +293,7 @@ theorem safeInitializerReplacement {sd : StructDecl} {fd : FunDecl} {params : Li
   rw [signature, List.map_cons] at unique
   intro n lt m rest loc blank cells away slot ready empty
   rw [signature, List.tail_cons] at cells
-  have prior : blank.empty = true ∨
-      (WholeValue prog (.struct sd.name) blank ∧
-        InitializerValue prog (.struct sd.name) blank.blank) := by
-    by_cases zero : sd.fields = []
-    · cases ready.typed with
-      | uninit leaf => exact absurd rfl (leaf sd.name)
-      | emptyStruct => exact .inl rfl
-      | scalar scalar => cases scalar
-      | struct selected fields =>
-        cases selected.symm.trans found
-        rw [zero] at fields
-        cases fields
-        exact .inr ⟨.struct found (by rw [zero]; exact .nil), .emptyStruct found zero⟩
-    · exact .inl (by rw [empty, List.isEmpty_eq_false_iff.mpr zero]; rfl)
+  have prior := initialReceiver found ready empty
   let completed := InitializerExit prog sd.name rest loc m.store
   simp only [initReturns, body]
   refine (runBody_of_block (ret := fun _ => completed) (done := completed)

@@ -19,6 +19,7 @@ theorem accepted_initializer_block {prog : Program} {sd : StructDecl} {fd : FunD
     (accepted : checkProgram prog = .ok ()) (found : findStruct prog sd.name = some sd)
     (init : sd.init = some fd) :
     (fd.params.map Param.name).Nodup ∧
+    fd.result = .noneType ∧ fd.origin = none ∧
     ∃ st, (checkBlock prog fd fd.body).run (funStart prog fd .flow) = .ok ((), st) ∧
       (st.live = true → exitOutside fd.body = none →
         ∃ last, (checkExit prog).run st = .ok ((), last)) := by

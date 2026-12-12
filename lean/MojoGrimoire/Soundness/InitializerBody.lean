@@ -1,4 +1,4 @@
-import MojoGrimoire.Soundness.InitializerFlow
+import MojoGrimoire.Soundness.InitializerReturn
 
 /-!
 Construction with nested branches, loops, calls and early returns. The first
@@ -13,11 +13,13 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- Receiver and parameter writes, conditional blocks and loops. Both arms
 inherit the input freshness. After a branch or in a loop a write cannot
-rely on the receiver being entirely empty. A bare return ends its
-block, as does a conditional whose arms both end in returns. -/
+rely on the receiver being entirely empty. A bare return or a return of a
+copy ends its block, as does a conditional with two returning arms. -/
 inductive InitializerWrites (prog : Program) (name : Name) (ps : List Param) : Bool → List Stmt → Prop where
   | nil {fresh} : InitializerWrites prog name ps fresh []
   | ret {fresh} : InitializerWrites prog name ps fresh [.ret none]
+  | copy {fresh x} (source : x = "self" ∨ ⟨.read, x, .struct name⟩ ∈ ps) :
+      InitializerWrites prog name ps fresh [.ret (some (.copy (.var x)))]
   | param {fresh p e body} (mem : p ∈ ps) (mutableParam : p.conv = .mutable)
       (sc : scalarParam p = true) (source : InitializerSource prog name ps fresh e p.ty)
       (tail : InitializerWrites prog name ps fresh body) :
@@ -39,15 +41,14 @@ variable {prog : Program} {name : Name} {ps : List Param} {fresh : Bool}
   {s last : Check.State} {receiver : VarState} {m : Machine} {rest : Env} {loc : Nat}
   {val : Value} {fd : FunDecl} {body : List Stmt}
 
-theorem InitializerWrites.plain (writes : InitializerWrites prog name ps fresh body) :
-    noValueReturn body = true ∧ QuietBlock body := by
+theorem InitializerWrites.quiet (writes : InitializerWrites prog name ps fresh body) :
+    QuietBlock body := by
   induction writes with
-  | nil => exact ⟨by simp [noValueReturn], .nil⟩
-  | ret => exact ⟨by simp [noValueReturn], .ret _⟩
-  | cons _ _ _ ih | param _ _ _ _ _ ih => exact ⟨by simp [noValueReturn, ih.1], .assign ih.2⟩
-  | branch _ _ _ _ _ l r tail =>
-    exact ⟨by simp [noValueReturn, l.1, r.1, tail.1], .branch l.2 r.2 tail.2⟩
-  | loop _ _ _ inner tail => exact ⟨by simp [noValueReturn, inner.1, tail.1], .loop tail.2⟩
+  | nil => exact .nil
+  | ret | copy => exact .ret _
+  | cons _ _ _ ih | param _ _ _ _ _ ih => exact .assign ih
+  | branch _ _ _ _ _ l r tail => exact .branch l r tail
+  | loop _ _ _ _ tail => exact .loop tail
 
 /-- At every reachable exit the receiver has no pending paths. -/
 theorem ReceiverFrame.complete (frame : ReceiverFrame name ps s receiver)
@@ -58,69 +59,60 @@ theorem ReceiverFrame.complete (frame : ReceiverFrame name ps s receiver)
   exact ((ReceiverPreservation.bindings_of_exit prog s active frame.ending () after pass
     receiver member).1 (by rw [frame.out]; rfl)).1
 
-/-- Fallthrough and bare return use the same cleanup. Neither owns
-the receiver, and both must preserve all borrowed parameters. -/
-theorem InitializerPost.cleanup (fd : FunDecl) (fuel : Nat)
-    (each : ∀ p ∈ ps, scalarParam p = true ∨ structParam prog p = true)
-    (noDeinit : NoDeinit prog) (unique : ("self" :: ps.map Param.name).Nodup)
-    {old : Array Value} {env : Env} (cells : ParamCells prog ps old rest)
-    (away : ∀ b ∈ rest, b.2.ref.loc ≠ loc)
-    (done : InitializerPost prog name [] rest loc old env m.store) :
-    Executes (destroyOwned prog fuel env) m (fun _ => InitializerExit prog name rest loc old) := by
-  obtain ⟨rfl, w, ready, held⟩ := done
-  rw [destroyOwned_receiver]
-  have after := (cells.setReceiver away w).overwrite held
-  have ordinary := ParamCells.frame (fd := {fd with params := ps}) .flow after each
-    (List.nodup_cons.mp unique).2 noDeinit
-  apply (destroyOwnedScalar ordinary fuel).weaken
-  rintro _ store ⟨clean, confined⟩
-  exact ⟨w, ready, (Confined.ofOverwrites held).trans confined, clean.borrowed⟩
-
 /-- Each checked block runs from its entry state to its own outgoing
 pending paths. Its receiver may still be incomplete. -/
 theorem InitializerWrites.valid (writes : InitializerWrites prog name ps fresh body)
     (ok : checkProgram prog = .ok ())
+    (signature : fd.params = ⟨.out, "self", .struct name⟩ :: ps)
+    (result : fd.result = .noneType) (origin : fd.origin = none)
     (each : ∀ p ∈ ps, scalarParam p = true ∨ structParam prog p = true)
     (noDeinit : NoDeinit prog) : ValidInitializer prog fd name ps fresh body := by
   induction writes with
   | nil =>
-    intro s last v frame block
+    intro s last v frame linked block
     rw [Check.checkBlock_nil] at block
     cases block
-    refine ⟨frame.strict.1, v, fun _ => frame, fun p mem => ⟨p, mem, List.prefix_refl p⟩, ?_⟩
-    intro fuel refs m rest loc val calls input
+    refine ⟨frame.strict.1, v, fun _ => frame, linked, fun p mem => ⟨p, mem, List.prefix_refl p⟩, ?_⟩
+    simp only [initBody]
+    intro fuel refs m rest loc val calls input safe
     cases fuel with
     | zero => exact Executes.out _ _
-    | succ n => exact Executes.pure ⟨frame.strict.1, input.post (.refl _ _)⟩
+    | succ n => exact Executes.pure ⟨frame.strict.1, input.preserve safe (.refl _ _)⟩
   | ret =>
-    intro s last v frame block
+    intro s last v frame linked block
     obtain ⟨mid, step, rest⟩ := Check.checkBlock_step block
     rw [Check.checkBlock_nil] at rest
     cases rest
     obtain ⟨dead, exit⟩ := Check.checkStmt_bareReturn step
     have complete := frame.reset.complete exit
-    refine ⟨dead, v, fun h => (by cases dead.symm.trans h), fun p mem => ⟨p, mem, List.prefix_refl p⟩, ?_⟩
-    rw [dead, complete]
-    refine InitializerRuns.cons (active := false) (after := []) (fun h => by cases h) ?_
-    intro fuel refs m rest loc val calls input
+    refine ⟨dead, v, fun h => (by cases dead.symm.trans h), linked, fun p mem => ⟨p, mem, List.prefix_refl p⟩, ?_⟩
+    simp only [initBody]
+    refine InitializerRuns.cons (active := false) (w := v) (fun h => by cases h) ?_
+    intro fuel refs m rest loc val calls input safe
     cases fuel with
     | zero => exact Executes.out _ _
     | succ n =>
       rw [execStmt]
       apply Executes.nested 1
       simp only [pure_bind]
+      rw [complete] at input
       apply (InitializerPost.cleanup (m := m) fd n each noDeinit frame.unique
         input.cells input.away (input.post (.refl _ _))).noReturn.bind
       exact fun _ _ done => Executes.returned done
+  | @copy fresh x source =>
+    apply ValidInitializer.replace signature result origin each noDeinit (copyVar_mode prog x) rfl rfl
+    intro s v frame
+    exact (frame.copyReplacement (fresh := fresh) ok source).weaken fun _ value _ => value
   | @param fresh p e body mem mutableParam sc source tail ih =>
-    intro s last v frame block
+    intro s last v frame linked block
     obtain ⟨mid, step, later⟩ := Check.checkBlock_assignment block
     obtain ⟨mode, noList, wrong⟩ := source.mode (.var p.name)
     obtain ⟨checked, nextFrame⟩ := checkedInitializerParam frame.reset mem mutableParam
       mode noList wrong (source.checked ok frame.reset) step
-    obtain ⟨ends, w, final, paths, run⟩ := ih nextFrame later
-    refine ⟨by simpa [fallsBlock, falls] using ends, w, final, paths, ?_⟩
-    intro fuel refs m rest loc val calls input
+    obtain ⟨ends, w, final, endLinked, paths, run⟩ := ih nextFrame linked later
+    simp only [initBody]
+    refine ⟨by simpa [fallsBlock, falls] using ends, w, final, endLinked, paths, ?_⟩
+    intro fuel refs m rest loc val calls input safe
     cases fuel with
     | zero => exact Executes.out _ _
     | succ n =>
@@ -130,45 +122,61 @@ theorem InitializerWrites.valid (writes : InitializerWrites prog name ps fresh b
         ((checked rfl input).2 smaller) refs).noReturn.bind
       rintro _ state ⟨rfl, grown⟩
       have prior := input.post grown
-      exact (run n refs smaller (input.overwrite grown)).mono
-        (fun _ _ result => ⟨result.1, prior.trans result.2⟩) (fun _ _ => prior.exit)
+      exact (run n refs smaller (input.overwrite grown) safe).mono
+        (fun _ _ result => ⟨result.1, prior.trans result.2.1, result.2.2⟩) (fun _ _ => prior.exit)
   | @cons fresh p e t body path source tail ih =>
-    intro s last v frame block
+    intro s last v frame linked block
     obtain ⟨mid, step, later⟩ := Check.checkBlock_assignment block
     have typed : typeOfPath prog v.ty p = some t := by rw [frame.typed]; exact path.typed
     obtain ⟨mode, noList, wrong⟩ := source.mode p
-    obtain ⟨w, same, ty, out, pending, checked, update⟩ :=
+    obtain ⟨checked, update⟩ :=
       checkedInitializerAssign frame.reset.found frame.out path.steps path.field typed frame.reset.origins
         mode noList wrong (source.checked ok frame.reset) step
-    obtain ⟨ends, u, final, paths, run⟩ := ih (frame.reset.set same ty out update) later
-    rw [frame.typed] at pending
-    rw [pending] at paths run
-    have within : PendingWithin v.uninit (initPart prog v.uninit (.struct name) (splitPlace p).2) :=
-      fun _ mem => initPart_covered mem
-    refine ⟨by simpa [fallsBlock, falls] using ends, u, final, within.trans paths,
+    let w := receiverAssigned prog v (splitPlace p).2
+    have assigned : PartsLinked prog 0 w :=
+      assigned_linked ok linked (by rw [frame.typed]; exact path.declared.declaredNames)
+    obtain ⟨ends, u, final, endLinked, paths, run⟩ :=
+      ih (frame.reset.set (w := w) rfl rfl rfl update) assigned later
+    have within : PendingWithin v.uninit w.uninit := fun _ mem => initPart_covered mem
+    simp only [initBody]
+    refine ⟨by simpa [fallsBlock, falls] using ends, u, final, endLinked, within.trans paths,
       InitializerRuns.cons (active := true) (fun _ => run) ?_⟩
-    intro n refs m rest loc val calls input
+    intro n refs m rest loc val calls input safe
     obtain ⟨prior, value⟩ := checked rfl input
     apply (writeReceiverField ok path input.slot input.ready prior input.away (value calls) refs).noReturn.weaken
     rintro _ _ ⟨rfl, next, held, filled⟩
-    exact ⟨rfl, rfl, next, filled, held⟩
+    have pending : w.uninit = initPart prog v.uninit (.struct name) (splitPlace p).2 :=
+      congrArg (fun t => initPart prog v.uninit t (splitPlace p).2) frame.typed
+    rw [← pending] at filled
+    refine ⟨rfl, ⟨rfl, next, filled, held⟩, ?_⟩
+    intro x slot permit
+    have lt := (getElem?_eq_some_iff.mp input.slot).choose
+    have same := (held.outside (by simpa using lt) input.away).trans
+      (Array.getElem?_setIfInBounds_self_of_lt lt)
+    cases Option.some.inj (slot.symm.trans same)
+    have complete : w.uninit = [] := assigned_complete linked permit
+    rw [complete] at filled
+    exact .inr (filled.whole ok)
   | branch test _ _ _ reachable l r tail => exact .branch ok test l r tail reachable
-  | loop test inner _ bodyRun tail => exact .loop ok test inner.plain.2.2 bodyRun tail
+  | loop test inner _ bodyRun tail => exact .loop ok test inner.quiet.2 bodyRun tail
 
 /-- At the final exit, validation requires the receiver to be complete. -/
 theorem InitializerWrites.run (writes : InitializerWrites prog name ps fresh body)
     (ok : checkProgram prog = .ok ())
+    (signature : fd.params = ⟨.out, "self", .struct name⟩ :: ps)
+    (result : fd.result = .noneType) (origin : fd.origin = none)
     (each : ∀ p ∈ ps, scalarParam p = true ∨ structParam prog p = true)
     (noDeinit : NoDeinit prog) (frame : ReceiverFrame name ps s receiver)
+    (linked : PartsLinked prog 0 receiver) (safe : ReceiverSafe prog name receiver val)
     (block : (checkBlock prog fd body).run s = .ok ((), last))
     (exit : last.live = true → ∃ after, (checkExit prog).run last = .ok ((), after))
     (input : InitializerInput prog name ps fresh receiver.uninit rest loc val m.store)
     {fuel : Nat} (calls : OpFunctions prog → SafeCalls prog fuel) (refs : Bool) :
-    Executes (execBlock prog fuel refs (receiverEnv name loc rest) body) m
+    Executes (execBlock prog fuel refs (receiverEnv name loc rest) (initBody [] body)) m
       (InitializerPost prog name [] rest loc m.store) (fun _ => InitializerExit prog name rest loc m.store) := by
-  obtain ⟨_, w, final, _, run⟩ := writes.valid ok each noDeinit frame block
-  apply (run fuel refs calls input).weaken
-  rintro env store ⟨live, done⟩
+  obtain ⟨_, w, final, _, _, run⟩ := writes.valid ok signature result origin each noDeinit frame linked block
+  apply (run fuel refs calls input safe).weaken
+  rintro env store ⟨live, done, _⟩
   rw [(final live).complete (exit live)] at done
   exact done
 
@@ -182,7 +190,7 @@ theorem safeInitializerWrites {sd : StructDecl} {params : List Param} {fuel : Na
     (noDeinit : NoDeinit prog) (calls : OpFunctions prog → SafeCalls prog fuel)
     (writes : InitializerWrites prog sd.name params (!sd.fields.isEmpty) fd.body) :
     SafeInitializerBody prog sd fd fuel := by
-  obtain ⟨unique, last, block, exit⟩ := accepted_initializer_block ok found init
+  obtain ⟨unique, result, origin, last, block, exit⟩ := accepted_initializer_block ok found init
   rw [signature, List.map_cons] at unique
   let v := paramState ⟨.out, "self", .struct sd.name⟩
   have frame : ReceiverFrame sd.name params (funStart prog fd .flow) v := by
@@ -190,12 +198,15 @@ theorem safeInitializerWrites {sd : StructDecl} {params : List Param} {fuel : Na
     simp [funStart, bodyStates_initializer named, signature, v]
   intro n lt m rest loc blank cells away slot ready empty
   rw [signature, List.tail_cons] at cells
-  rw [initReturns_of_noValueReturn fd writes.plain.1]
+  have linked : PartsLinked prog 0 v := PartsLinked.blank prog 0 "self" (.struct sd.name) .constructing
+  have safe : ReceiverSafe prog sd.name v blank :=
+    fun _ => (initialReceiver found ready empty).imp_right And.left
+  simp only [initReturns]
   let completed := InitializerExit prog sd.name rest loc m.store
   refine (runBody_of_block (ret := fun _ => completed) (done := completed)
     (post := InitializerPost prog sd.name [] rest loc m.store) n ?_ ?_).weaken ?_
   · intro k eq
-    exact writes.run ok each noDeinit frame block (fun live => exit live writes.plain.2.1)
+    exact writes.run ok signature result origin each noDeinit frame linked safe block (fun live => exit live writes.quiet.1)
       ⟨cells, away, slot, ready, fun fresh => empty.trans fresh⟩
       (fun fragment => (calls fragment).mono (show k ≤ fuel by omega)) _
   · intro k env state _ done

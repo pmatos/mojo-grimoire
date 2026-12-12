@@ -187,11 +187,44 @@ print `23 56 78`. Adding a return between the two writes gives
 `partiallyDestroyed "self"` in the model. The pinned compiler accepts
 that variant, the provisional difference recorded in D-0003.
 
-For general blocks on #34, `34-2b-body` still needs the old receiver
-condition at each replacement. Track what can be held and built from
-pieces across joins, in addition to the current pending paths. Derive
-the expression property for recursive constructions from smaller-fuel
-calls, generalizing `evalInitializer` to take the frame supplied by
-`ReceiverFrame.operands`. Prove that validation of unreachable suffixes preserves
-unreachability, and integrate the resulting rules in the shared
-grammar. No pinned fragment has changed.
+## Step 2b, part 8 — the old receiver at a replacement
+
+`InitializerWrites` now admits a terminal return of a copy of `self`
+or of a borrowed parameter of the same type. The block proof follows
+`initBody` through branches and loops. `ValidInitializer.replace` uses
+the actual assignment to `self` during validation to recover the value
+check and the end check on the old receiver. `ReceiverFrame.copyReplacement`
+supplies the value proof for both copy orders.
+
+- Pending paths alone cannot distinguish an empty receiver from one
+  with a single field filled after a branch. Carry `PartsLinked` and
+  `ReceiverSafe` as well. If the record permits ending the receiver’s
+  lifetime, the cell is empty or whole. After a field write, some
+  held part contains the destination. A remaining uninitialized part
+  could not contain that held part, so the pair would prevent ending
+  the receiver. This is `assigned_complete`.
+- At a branch join, permission to end the receiver implies permission
+  on both incoming live arms by `mayEnd_join_left` and
+  `mayEnd_join_right`. The chosen arm need only meet its own obligation.
+- Use the first joined loop head as the invariant. The incoming pending
+  paths cover the body’s outgoing paths. When the head permits ending
+  the receiver, `mayEnd_loop_right` shows the first pass already
+  restores that permission. When it does not, use the second pass
+  from that head. Its output needs only path readiness for the next
+  iteration. A stable head needs no second pass. At exit,
+  `mayEnd_loop_left` transports permission back to the head.
+
+`InitializerCall.lean` checks the second visit to a loop whose first
+pass writes a field after a conditional replacement. With another
+field still blank, the next replacement fails. In the source test,
+a branch leaves the receiver either empty or whole before a recursive
+replacement. The pinned compiler and the model print `133 166 100`.
+Leaving out the second field on the nonempty path is accepted by the
+pin and rejected with `partiallyDestroyed "self"` by the model (D-0003).
+
+For #34, `34-2b-body` still needs the expression property for recursive
+constructions from smaller-fuel calls, generalizing `evalInitializer`
+to take the frame supplied by `ReceiverFrame.operands`. Prove that
+validation of unreachable suffixes preserves unreachability, and
+integrate these rules in the shared grammar. No pinned fragment has
+changed.
