@@ -189,14 +189,6 @@ The compiler resolves a struct's declaration, in step 2, in this order
    (`order/type_217_*repinit*`). Then the fields have declarable types,
    in their order: an initializer's error comes before a field's
    unknown type wherever the field stands (`order/type_882_*`).
-   Then no `__init__` of a
-   `@fieldwise_init` struct repeats the initializer it synthesizes: "'S'
-   has an explicitly declared fieldwise initializer", `duplicate` (#449,
-   `order/type_*fieldwise_repeated*`). It comes before every body, a missing `main`, a cycle, two methods of one name and the copy
-   initializer, and with the resolution in step 2 when an earlier struct
-   reaches it through a list. A `TrivialRegisterPassable` struct with a
-   field that is not register-passable gets no initializer synthesized,
-   so it reports no repeat (`order/type_217_repeated_fw*`).
 2. Then, field by field, a field that is a list or an array of a struct,
    under any number of lists and arrays, resolves that struct's
    declaration at once, if it is not resolved yet, ahead of the
@@ -217,14 +209,26 @@ The compiler resolves a struct's declaration, in step 2, in this order
    lists or arrays of lists or arrays, such as `Array[Array[B, 1], 1]`,
    and is never rejected so. A struct that it resolves is rejected when
    it leads back to it.
-5. A `TrivialRegisterPassable` struct with a field that is not
+5. Once the fields have resolved the structs they reach, no `__init__`
+   of a `@fieldwise_init` struct may repeat the initializer it synthesizes.
+   The compiler reports "'S' has an explicitly declared fieldwise
+   initializer", `duplicate` (#449, `order/type_*fieldwise_repeated*`).
+   A cycle of arrays in step 3 or a bad initializer of a struct reached
+   through a list comes first (#757, `order/type_757_fieldwise_repeated_*`).
+   A bad initializer reached only through a field of the struct type
+   itself waits, so the repeat comes first. The repeat also comes before
+   later bodies, a missing `main`, two methods of one name and the copy
+   initializer. A `TrivialRegisterPassable` struct with a field that is
+   not register-passable gets no synthesized initializer, so it reports
+   no repeat (`order/type_217_repeated_fw*`).
+6. A `TrivialRegisterPassable` struct with a field that is not
    register-passable breaks its trait, `traitConformance`: after the
    structs that its fields resolve in step 2 and the cycles of step 3,
    and before the field named `copy` (#217, `order/type_217_*`). The
    field's struct is register-passable as it declares, without being
    resolved. Neither rule of the trait is part of what resolves before a
    function's origin (#225, `order/type_217_origin_*`).
-6. A struct whose values a trait makes copyable, `Copyable`,
+7. A struct whose values a trait makes copyable, `Copyable`,
    `ImplicitlyCopyable` or `TrivialRegisterPassable`, has the method
    `copy`, so a field named `copy` redefines it, "invalid redefinition of
    'copy'", `duplicate` (#429, `rejected/field_copy_*`). It comes at the

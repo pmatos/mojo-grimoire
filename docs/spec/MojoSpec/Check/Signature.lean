@@ -32,12 +32,7 @@ method has a field's name (`checkFieldNames`), a
 `traitConformance` (`checkTrivialDestructor`). Then the rest of its
 declaration is checked (`checkFieldDecls`): its destructor, each of its
 initializers in the order they are declared, and then its field types.
-Then no initializer of a
-`@fieldwise_init` struct repeats the one it synthesizes
-(`repeatedFieldwise`), `duplicate`, as Mojo reports "'S' has an
-explicitly declared fieldwise initializer" here, unless the struct is a
-`TrivialRegisterPassable` one with a field that is not register-passable
-(`trivialMisfit`), for which Mojo synthesizes no initializer. Then, field by field, a field that is a
+Then, field by field, a field that is a
 list or an array of a struct, at any depth, resolves that struct now if
 it is not resolved yet. A struct that declares no destructor,
 `__deinit__` or its older name `__del__`, gets one synthesized,
@@ -47,9 +42,12 @@ there, `recursiveStruct`, when it lies on a cycle with no field through a
 list; the others are accepted, which Appendix A lists as a divergence. A struct that declares either
 goes on only through a field of lists or arrays of lists or
 arrays, and is never rejected so. A field of a struct type leads nowhere.
-Then a `TrivialRegisterPassable` struct with a field that is not
-register-passable breaks its trait, `traitConformance`, after the structs
-its fields resolve. Lastly, a struct whose values a trait makes copyable, explicitly or
+After these fields resolve the structs they reach, an explicit
+initializer that repeats the one a `@fieldwise_init` struct synthesizes
+is `duplicate` (`repeatedFieldwise`). A cycle of arrays therefore comes
+before the repeat. A `TrivialRegisterPassable` struct with a field that
+is not register-passable (`trivialMisfit`) gets no synthesized
+initializer and breaks its trait, `traitConformance`. Lastly, a struct whose values a trait makes copyable, explicitly or
 implicitly, has the method `copy`, so a field named `copy` redefines it,
 `duplicate` (`checkCopyField`); Mojo reports it here too, at the end of
 the declaration, before the struct's other methods and every body.
@@ -169,7 +167,7 @@ MojoGrimoire.Check.containerStruct 13179957797239373147
 
 MojoGrimoire.Check.nestedContainer 8189343124578578157
 
-MojoGrimoire.Check.resolveStruct 11198426725955697880
+MojoGrimoire.Check.resolveStruct 11113130759514308521
 
 MojoGrimoire.Check.paramStruct 5360124173207051785
 
