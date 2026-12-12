@@ -80,6 +80,16 @@ private def verdict (ls : List String) : Option (Name × CheckError) :=
 #guard verdict ["def g(ref w: W):", "    two(w, w)", "def main():", "    var w = W(1)", "    g(w)"] ==
   some ("g", .argumentExclusivity (.var "w"))
 
+-- The reference returned through a ref parameter keeps its possible
+-- mutable origins after a local binding, as for a built result (#139).
+#guard verdict [
+    "def pick(ref a: List[List[Int]], ref b: List[Int]) -> ref [a, b] List[Int]:",
+    "    return b", "def pair(ref x: List[Int], yss: List[List[Int]]):", "    print(x, yss)",
+    "def f(mut xss: List[List[Int]], ref ys: List[Int]):", "    ref r = pick(xss, ys)",
+    "    pair(r, xss)", "def main():", "    var xss: List[List[Int]] = [[1], [2]]",
+    "    var ys: List[Int] = [5]", "    f(xss, ys)", "    print(xss)"] ==
+  some ("f", .argumentExclusivity (.var "r"))
+
 -- A `read` parameter passed to both: two immutable borrows may overlap. The
 -- compiler prints `2`, `2`, `drop 1`.
 #guard verdict ["def g(w: W):", "    both(w, w)", "    two(w, w)", "def main():",

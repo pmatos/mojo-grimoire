@@ -113,20 +113,24 @@ when the literal is built and before `print` writes
 (`checkPrintLiteralDrops`).
 :::
 
-:::readable MojoGrimoire.Check.checkConstructed MojoGrimoire.Check.borrowingArgs
+:::readable MojoGrimoire.Check.checkConstructed MojoGrimoire.Check.borrowingArgs (pin := MojoGrimoire.Check.changedArgs) (pin := MojoGrimoire.Check.possibleLocation)
 *Rule: building into an element.* $`p = e` is rejected as
 $`\mathsf{argumentExclusivity}` when $`e` is a call that builds its result
-in place and either is passed `mut`, or `ref` when it may change it, a
-list that $`p` is inside, or a place that holds it, or is passed by
-reference a place inside a list that $`p` holds: rebuilding $`p` as a whole
+in place and takes a list that $`p` is inside or a place holding it
+by `mut` or by a possibly mutable `ref`. The same error occurs if the
+call borrows a place inside a list that $`p` holds. Rebuilding $`p` as a whole
 invalidates the reference into the element (`invalidates`), and changing
-the list invalidates $`p`. A call that returns a reference to a place in a
-list that $`p` is inside is rejected too by the first rule. A call of a
-function or a method builds its result in place unless it returns a value
+the list invalidates $`p`. A reference returned by an inner call counts
+for each of its possible origins (`changedArgs`, `possibleLocation`).
+A function or method builds its result in place unless it returns a value
 used by value (`byValueIn`), such as an $`\mathsf{Int}`, or a reference,
 and so does a struct's `__init__`; a call whose signature has a generic
 result, such as a list method that gives an element, always does. $`\mathsf{List}[u](e)` builds its result in place, and passes $`e`
-by `ref`.
+by `ref`. For example, suppose `pick(xss, ys)` returns a reference
+into either `mut xss` or `ref ys`. Then `xss[0] = List[Int](pick(xss, ys))`
+is rejected, even though the same reference cannot be passed to a
+`mut` parameter. Taking `ys` by `read` makes the reference immutable,
+so the assignment is allowed.
 :::
 
 :::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue
@@ -306,6 +310,10 @@ MojoGrimoire.Check.checkPrintArg 18171331277271487462
 MojoGrimoire.Check.checkConstructed 15505361702813980463
 
 MojoGrimoire.Check.borrowingArgs 16802487091755579682
+
+MojoGrimoire.Check.changedArgs 8073634459323568036
+
+MojoGrimoire.Check.possibleLocation 11200906430888642128
 
 MojoGrimoire.Check.argOwn 16552237331216839305
 
