@@ -129,6 +129,13 @@ where its temporaries were never filled.
   that a statement's call returns keeps the variable alive past the
   statement's other values (#422), a field of it that dies there dies
   with the variable, not before it.
+- An `out` result starts empty. Before running the body, skip its drop
+  even if other parameters or their fields die first (#1193). For example,
+  replacing `x.a.n` before reading it can put its drop ahead of the
+  result's. Keep that drop and every other parameter drop in order.
+  Stop at the first statement that is not a drop. A second assignment
+  to the result destroys the value of the first one
+  ([result cells](semantics-interpreter.md), #448).
 - Inside `__deinit__`, each field of `self` dies on its own, after its own
   last use, and a field never used dies before the body runs. The human
   ruled on 2026-11-15 that the model gets this right from the start. So

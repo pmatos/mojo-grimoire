@@ -68,13 +68,8 @@ theorem skipEntry_append_passes (r : Name) (d : List Stmt) (n : Nat) :
   | cons s rest ih =>
     cases s with
     | drop p =>
-      cases p with
-      | var x =>
-        simp only [List.cons_append, skipEntry]
-        split <;> simp [ih]
-      | field q f => rfl
-      | index q i => rfl
-      | transferred q => rfl
+      simp only [List.cons_append, skipEntry]
+      split <;> simp [ih]
     | _ => rfl
 
 theorem lowered_passes (p : Program) (fd : FunDecl) (n : Nat) (body : fd.body = passes n) :

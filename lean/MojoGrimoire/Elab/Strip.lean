@@ -401,15 +401,10 @@ theorem stripBlock_skipEntry (r : Name) (b : List Stmt) : stripBlock (skipEntry 
   | cons s rest ih =>
     cases s with
     | drop p =>
-      cases p with
-      | var x =>
-        simp only [skipEntry]
-        split
-        · simpa [stripBlock, stripStmt] using ih
-        · simp [stripBlock, stripStmt, ih]
-      | field q f => rfl
-      | index q i => rfl
-      | transferred q => rfl
+      simp only [skipEntry]
+      split
+      · simpa [stripBlock, stripStmt] using ih
+      · simp [stripBlock, stripStmt, ih]
     | _ => rfl
 
 end MojoGrimoire.Elab
