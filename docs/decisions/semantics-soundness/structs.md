@@ -183,10 +183,11 @@ in `34-2b-body` on #34 carries them through the body.
 The facts are about values and paths, not statements, so they do not
 assume a body without `return`. The human assigned `return e` in an
 `__init__` to step 2b (ruling on #709). They cover only writes of whole
-values. `34-2b-body` still needs a lemma for a statement that leaves a
-blank in the receiver: the drop of the old `self` that `initReturns`
-runs before it assigns `e` (`initStore`), and a move out of `self` or of
-a field of it, which the checker records with `uninitialize`.
+values. [Parts 7 and 8](initializers.md#step-2b-part-7--replacing-the-receiver-on-return)
+handle the drop of the old `self` that `initReturns` runs before it
+assigns `e` (`initStore`). A move out of `self` or of one of its fields
+still needs a separate argument for the blank left behind, which the
+checker records with `uninitialize`.
 
 The new checker facts live in `Check/InitializerCases.lean` (field types
 and distinct field names) and `Check/InitializerPaths.lean` (declared

@@ -75,20 +75,29 @@ theorem ReceiverFrame.set {s' : Check.State} {w : VarState} (frame : ReceiverFra
     frame.ending, frame.unique, frame.quiet⟩
   simp only [frame.vars, SlotPreservation.replace_visible v w same _ [] frame.skip]
 
-/-- Every named scalar parameter still denotes the cell supplied at entry,
+/-- Every named parameter still denotes the cell supplied at entry,
 even when the caller supplied a mutable argument. -/
-theorem ParamCells.receiverParam {p : Param} (cells : ParamCells prog ps m.store rest)
-    (unique : ("self" :: ps.map Param.name).Nodup) (mem : p ∈ ps) (sc : scalarParam p = true)
+theorem ParamCells.receiverValue {p : Param} (cells : ParamCells prog ps m.store rest)
+    (unique : ("self" :: ps.map Param.name).Nodup) (mem : p ∈ ps)
     (name : Name) (loc : Nat) :
     ∃ b w, (receiverEnv name loc rest).lookup p.name = some b ∧
-      partAt m.store b.ref = some w ∧ ScalarValue p.ty w := by
+      partAt m.store b.ref = some w ∧ WholeValue prog p.ty w := by
   obtain ⟨b, hb⟩ := exists_zip_of_mem_left cells.length.symm mem
   obtain ⟨named, r, w, bound, part, whole, -⟩ := cells.cells _ _ hb
   have distinct : ((receiverEnv name loc rest).map Prod.fst).Nodup := by
     simpa [receiverEnv, cells.names] using unique
   have got := lookup_of_mem distinct (List.mem_cons_of_mem _ (List.of_mem_zip hb).2)
   rw [named] at got
-  exact ⟨b.2, w, got, by rw [bound]; exact part, whole.toScalar (scalarParam_parts sc).2⟩
+  exact ⟨b.2, w, got, by rw [bound]; exact part, whole⟩
+
+/-- A scalar parameter holds a whole scalar. -/
+theorem ParamCells.receiverParam {p : Param} (cells : ParamCells prog ps m.store rest)
+    (unique : ("self" :: ps.map Param.name).Nodup) (mem : p ∈ ps) (sc : scalarParam p = true)
+    (name : Name) (loc : Nat) :
+    ∃ b w, (receiverEnv name loc rest).lookup p.name = some b ∧
+      partAt m.store b.ref = some w ∧ ScalarValue p.ty w := by
+  obtain ⟨b, w, got, part, whole⟩ := cells.receiverValue unique mem name loc
+  exact ⟨b, w, got, part, whole.toScalar (scalarParam_parts sc).2⟩
 
 /-- Replacing the receiver leaves all ordinary parameter cells intact. -/
 theorem ParamCells.setReceiver {store : Array Value} (cells : ParamCells prog ps store rest)

@@ -12,16 +12,16 @@ open MojoSpecSite
 
 An initializer may write fields and mutable scalar parameters inside branches and loops. Which fields can be read depends on which assignments precede the read on every path.
 
-:::readable MojoGrimoire.Soundness.InitializerWrites MojoGrimoire.Soundness.InitializerWrites.plain
-Each assignment targets a declared receiver field or a mutable scalar parameter. Both arms of an `if` inherit any guarantee that the receiver is empty. After a branch or inside a loop, this rule makes no such assumption. This rule covers a bare `return` at the end of a block. A conditional with two returning arms must also end its block. These blocks contain no `break` or `continue`.
+:::readable MojoGrimoire.Soundness.InitializerWrites MojoGrimoire.Soundness.InitializerWrites.quiet
+Each assignment targets a declared receiver field or a mutable scalar parameter. Both arms of an `if` inherit any guarantee that the receiver is empty. After a branch or inside a loop, this rule makes no such assumption. The block may end with a bare `return` or return an explicit copy of `self` or of a borrowed parameter of the same struct type. A conditional with two returning arms must also end its block. These blocks contain no `break` or `continue`.
 :::
 
-:::readable MojoGrimoire.Soundness.ReceiverFrame.complete MojoGrimoire.Soundness.InitializerPost.cleanup
-Both fallthrough and a bare return require an exit with no uninitialized part of `self`. Cleanup ends the owned parameters and leaves the completed receiver intact.
+:::readable MojoGrimoire.Soundness.ReceiverFrame.complete
+Both fallthrough and a bare return require an exit with no uninitialized part of `self`.
 :::
 
 :::readable MojoGrimoire.Soundness.InitializerWrites.valid MojoGrimoire.Soundness.InitializerWrites.run
-A nested block can leave some receiver paths pending. Every assignment preserves the types of the parameter cells. Values in scalar cells may change, and new cells can be allocated. Whether a block returns or reaches the end of the initializer, successful execution leaves no receiver path pending.
+A nested block can leave some receiver paths pending. Every assignment preserves the types of the parameter cells. A value return can replace the receiver only when the old value’s lifetime may end. Values in scalar cells may change, and new cells can be allocated. Whether a block returns or reaches the end of the initializer, successful execution leaves no receiver path pending.
 :::
 
 :::readable MojoGrimoire.Soundness.safeInitializerWrites MojoGrimoire.Soundness.safeSourceInitializerWrites
@@ -33,11 +33,11 @@ Consider a construction used as a value, with no inserted drops at the call. Ass
 :::
 
 ```pins
-MojoGrimoire.Soundness.InitializerWrites 10823244760704293195
+MojoGrimoire.Soundness.InitializerWrites 4543903064103350501
 
-MojoGrimoire.Soundness.InitializerWrites.plain 13685856572955965264
+MojoGrimoire.Soundness.InitializerWrites.quiet 2105158023286600675
 
-MojoGrimoire.Soundness.InitializerWrites.run 13788725871036218599
+MojoGrimoire.Soundness.InitializerWrites.run 4583718243284791607
 
 MojoGrimoire.Soundness.safeInitializerWrites 9556095101628097341
 
@@ -45,9 +45,7 @@ MojoGrimoire.Soundness.evalInitializerWrites 6201462650053070802
 
 MojoGrimoire.Soundness.safeSourceInitializerWrites 1776427243454802369
 
-MojoGrimoire.Soundness.InitializerWrites.valid 9690757651344511031
+MojoGrimoire.Soundness.InitializerWrites.valid 16904185635414484800
 
 MojoGrimoire.Soundness.ReceiverFrame.complete 9743773727781426770
-
-MojoGrimoire.Soundness.InitializerPost.cleanup 10568553592053158530
 ```

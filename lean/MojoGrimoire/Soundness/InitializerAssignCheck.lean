@@ -23,9 +23,8 @@ theorem checkedInitializerAssign {prog : Program} {fd : FunDecl} {s s' : Check.S
     (noList : listUnknown e = false) (wrong : wrongIntLiteral e = none)
     (checked : CheckReads (checkExpr prog e) s Q)
     (ok : (checkSimple prog fd (.assign p e)).run s = .ok ((), s')) :
-    ∃ new : VarState, new.name = receiver.name ∧ new.ty = receiver.ty ∧ new.access = receiver.access ∧
-      new.uninit = initPart prog receiver.uninit receiver.ty (splitPlace p).2 ∧ Q u ∧
-      s' = {s with vars := setVar.go new s.vars, changes := s'.changes} := by
+    Q u ∧ s' = {s with vars := setVar.go (receiverAssigned prog receiver (splitPlace p).2) s.vars,
+                       changes := s'.changes} := by
   obtain ⟨q, f, rfl⟩ : ∃ q f, p = .field q f := by
     cases p with
     | var x => exact (field x rfl).elim

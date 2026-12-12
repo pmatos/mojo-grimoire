@@ -88,20 +88,43 @@ theorem join_last (merge : VarState → VarState → VarState) (same : ∀ a, me
   | nil => rfl
   | cons a rest ih => simp only [List.cons_append, List.zipWith_cons_cons, same, ih]
 
-/-- At a branch join the pending paths of either arm count. -/
+/-- Branches combine the pending paths as well as the held parts. -/
 theorem branch_last (vs : List VarState) (v w : VarState) :
-    ∃ u, (vs ++ [v]).zipWith (fun a b => {joinMay a b with uninit := joinUninit a.uninit b.uninit})
-        (vs ++ [w]) = vs ++ [u] ∧ u.name = v.name ∧ u.ty = v.ty ∧ u.access = v.access ∧
-        u.uninit = joinUninit v.uninit w.uninit := by
-  refine ⟨_, join_last _ ?_ vs v w, rfl, rfl, rfl, rfl⟩
+    (vs ++ [v]).zipWith (fun a b => {joinMay a b with uninit := joinUninit a.uninit b.uninit})
+        (vs ++ [w]) = vs ++ [{joinMay v w with uninit := joinUninit v.uninit w.uninit}] := by
+  apply join_last
   intro a
   simp [Untouched.joinMay_self, Untouched.joinUninit_of_subset _ _ (fun _ h => h)]
 
-/-- A loop join preserves the incoming pending paths. -/
+/-- A loop retains the pending paths at entry. -/
 theorem loop_last (vs : List VarState) (v w : VarState) :
-    ∃ u, (vs ++ [v]).zipWith joinMay (vs ++ [w]) = vs ++ [u] ∧
-        u.name = v.name ∧ u.ty = v.ty ∧ u.access = v.access ∧ u.uninit = v.uninit :=
-  ⟨_, join_last _ Untouched.joinMay_self vs v w, rfl, rfl, rfl, rfl⟩
+    (vs ++ [v]).zipWith joinMay (vs ++ [w]) = vs ++ [joinMay v w] :=
+  join_last _ Untouched.joinMay_self vs v w
+
+/-- The state comparison tests all the variable records. -/
+theorem vars_beq {a b : State} (same : (a == b) = true) : (a.vars == b.vars) = true := by
+  exact (Bool.and_eq_true_iff.mp same).1
+
+/-- A stable head preserves the receiver record at the end of the list. -/
+theorem loop_stable {vs : List VarState} {v w : VarState}
+    (same : (((vs ++ [v]).zipWith joinMay (vs ++ [w])) == (vs ++ [v])) = true) :
+    joinMay v w = v := by
+  rw [loop_last] at same
+  induction vs with
+  | cons a vs ih =>
+    simp only [List.cons_append, List.cons_beq_cons, Bool.and_eq_true] at same
+    exact ih same.2
+  | nil =>
+    have eq : (joinMay v w == v) = true := by simpa using same
+    have parts := (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp
+      (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp eq).2).2).2).2
+    simp only [Bool.and_eq_true] at parts
+    obtain ⟨moved, held, touched, pieces⟩ := parts
+    unfold joinMay
+    rw [show union v.moved w.moved = v.moved from eq_of_beq moved,
+      show joinUninit v.held w.held = v.held from eq_of_beq held,
+      show union v.touched w.touched = v.touched from eq_of_beq touched,
+      show union v.pieces w.pieces = v.pieces from eq_of_beq pieces]
 
 /-- A loop without its own exits checks the condition and body from
 entry. If a changed loop head is revisited, it checks both again. -/
@@ -109,7 +132,8 @@ theorem checkStmt_while (free : blockOwnExits body = false)
     (ok : (checkStmt prog fd (.whileLoop c body)).run s = .ok ((), last)) :
     ∃ t a, (checkCond prog c).run s = .ok ((), t) ∧
       (checkScope prog fd body).run t = .ok ((), a) ∧
-      (last = {t with events := a.events} ∨
+      ((last = {t with events := a.events} ∧
+        (a.live = true → (s.vars.zipWith joinMay a.vars == s.vars) = true)) ∨
         a.live = true ∧ ∃ u b, (checkCond prog c).run {s with
           vars := s.vars.zipWith joinMay a.vars
           stale := union s.stale a.stale, interior := union s.interior a.interior} = .ok ((), u) ∧
@@ -134,9 +158,13 @@ theorem checkStmt_while (free : blockOwnExits body = false)
     cases rest
     refine .inr ⟨(Bool.and_eq_true_iff.mp ‹_ && _ = true›).1, u, b, again, second, ?_⟩
     split <;> rfl
-  · rw [bind_value (setState t mid)] at rest
+  · rename_i stable
+    rw [bind_value (setState t mid)] at rest
     cases rest
-    exact .inl rfl
+    refine .inl ⟨rfl, ?_⟩
+    intro active
+    simp [active, bne] at stable
+    exact vars_beq stable
 
 /-- Filling a part can remove or split a pending marker. It creates
 no marker outside the previous pending paths. -/

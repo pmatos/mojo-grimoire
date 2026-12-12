@@ -28,8 +28,8 @@ A bare `return` requires a valid exit from the current state. Only the other arm
 Consider a receiver whose binding follows the ordinary parameters. When those parameter records agree, only the receiver record can differ after the join. A branch combines the pending paths of the arms that reach the join. A loop keeps the incoming pending paths.
 :::
 
-:::readable MojoGrimoire.Check.checkStmt_while
-For a loop with no `break` or `continue` of its own, validation first covers the condition and body from the incoming state. Only a body that can reach its end can cause validation to revisit a changed loop head. In that case validation covers both again. The result may update ownership information even though the body might never run.
+:::readable MojoGrimoire.Check.vars_beq MojoGrimoire.Check.loop_stable MojoGrimoire.Check.checkStmt_while
+For a loop with no `break` or `continue` of its own, validation first covers the condition and body from the incoming state. Only a body that can reach its end can cause validation to revisit a changed loop head. When the head is unchanged, every variable record agrees, including the receiver after combining it with the loop’s outgoing record. At a changed head validation covers the condition and body again. The result may update ownership information even though the body might never run.
 :::
 
 :::readable MojoGrimoire.Check.initPart_covered
@@ -51,11 +51,11 @@ MojoGrimoire.Check.joinStates_live 17454449579247185730
 
 MojoGrimoire.Check.join_last 8822037092550381017
 
-MojoGrimoire.Check.branch_last 7834213295498656063
+MojoGrimoire.Check.branch_last 12185414739991551342
 
-MojoGrimoire.Check.loop_last 14937984440980666392
+MojoGrimoire.Check.loop_last 61579374188003118
 
-MojoGrimoire.Check.checkStmt_while 6769634328557727290
+MojoGrimoire.Check.checkStmt_while 10510826886414282396
 
 MojoGrimoire.Check.initPart_covered 200678378490168322
 
@@ -76,4 +76,8 @@ MojoGrimoire.Check.joinStates_deadLeft 9391483068705118624
 MojoGrimoire.Check.joinStates_deadRight 6584809986304888684
 
 MojoGrimoire.Check.QuietBlock.ret 644383656424589000
+
+MojoGrimoire.Check.vars_beq 7398153051543993375
+
+MojoGrimoire.Check.loop_stable 5472851722528284215
 ```
