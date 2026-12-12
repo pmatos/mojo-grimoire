@@ -53,14 +53,19 @@ theorem ReceiverFrame.param (frame : ReceiverFrame name ps s v) {p : Param} (mem
   rw [frame.vars, List.find?_append, EntryPreservation.param_visible _ names p (List.mem_reverse.mpr mem)]
   rfl
 
-theorem ReceiverFrame.origins (frame : ReceiverFrame name ps s v) : RefFacts.VarOrigins s.vars := by
-  intro w mem os mu sub temp alias
+/-- Neither the receiver nor an ordinary parameter is a local reference. -/
+theorem ReceiverFrame.noAlias (frame : ReceiverFrame name ps s v) :
+    ∀ w ∈ s.vars, ∀ os mu sub temp, w.access ≠ .alias os mu sub temp := by
+  intro w mem
   rw [frame.vars, List.mem_append, List.mem_singleton] at mem
   rcases mem with mem | rfl
   · obtain ⟨p, _, rfl⟩ := List.mem_map.mp mem
-    exact absurd alias (Check.paramState_notAlias p os mu sub temp)
-  · rw [frame.out] at alias
-    cases alias
+    exact Check.paramState_notAlias p
+  · rw [frame.out]
+    simp
+
+theorem ReceiverFrame.origins (frame : ReceiverFrame name ps s v) : RefFacts.VarOrigins s.vars :=
+  fun w mem os mu sub temp alias => absurd alias (frame.noAlias w mem os mu sub temp)
 
 theorem ReceiverFrame.reset (frame : ReceiverFrame name ps s v) :
     ReceiverFrame name ps {s with changes := []} v :=
@@ -169,10 +174,8 @@ theorem ReceiverFrame.operands {w : Value} (frame : ReceiverFrame name ps s v)
       some ⟨⟨loc, []⟩, false, .struct name, false⟩ := by rw [frame.named]; rfl
   have plain : ∀ u ∈ s.vars, ¬ u.access matches .alias .. := by
     intro u mem
-    rw [frame.vars, List.mem_append, List.mem_singleton] at mem
-    rcases mem with mem | rfl
-    · rcases access u mem with h | h | h <;> rw [h] <;> simp
-    · rw [frame.out]; simp
+    cases h : u.access <;> simp
+    exact frame.noAlias u mem _ _ _ _ h
   have perm : (s.vars.map VarState.name).Perm ((receiverEnv name loc rest).map Prod.fst) := by
     rw [frame.vars, List.map_append]
     simp only [List.map_cons, List.map_nil, frame.named, receiverEnv]

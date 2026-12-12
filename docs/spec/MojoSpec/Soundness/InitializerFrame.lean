@@ -16,8 +16,8 @@ The receiver has separate storage. Its fields may still be blank while the other
 A live initializer binds `self` to the root of its own cell, which it does not own. The receiver is the first runtime binding. In validation the parameters are in reverse order, with the constructing receiver last. All names are distinct. The frame uses ordinary live flow validation at the stage that checks lifetimes, with no forced checks.
 :::
 
-:::readable MojoGrimoire.Soundness.ReceiverFrame.skip MojoGrimoire.Soundness.ReceiverFrame.found MojoGrimoire.Soundness.ReceiverFrame.param MojoGrimoire.Soundness.ReceiverFrame.origins
-No ordinary parameter hides `self`. Each name reaches its own binding, and there are no local aliases that a write could invalidate.
+:::readable MojoGrimoire.Soundness.ReceiverFrame.skip MojoGrimoire.Soundness.ReceiverFrame.found MojoGrimoire.Soundness.ReceiverFrame.param MojoGrimoire.Soundness.ReceiverFrame.noAlias MojoGrimoire.Soundness.ReceiverFrame.origins
+No ordinary parameter hides `self`. Each name reaches its own binding. Neither the receiver nor any ordinary parameter is a local reference, so a write cannot invalidate any local aliases.
 :::
 
 :::readable MojoGrimoire.Soundness.ReceiverFrame.reset MojoGrimoire.Soundness.ReceiverFrame.set
@@ -62,4 +62,6 @@ MojoGrimoire.Soundness.Overwrites.withoutReceiver 14288511762602547976
 MojoGrimoire.Soundness.ReceiverFrame.operands 9483059693575808498
 
 MojoGrimoire.Soundness.ParamCells.receiverValue 13491025256293321057
+
+MojoGrimoire.Soundness.ReceiverFrame.noAlias 13529501889242163561
 ```
