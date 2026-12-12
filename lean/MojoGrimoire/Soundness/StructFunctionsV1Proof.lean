@@ -200,4 +200,12 @@ elaboration, for every amount of fuel. -/
 theorem soundStructFunctionsV1 : SoundOnSource StructFunctions.v1 :=
   fun p fragment accepted fuel => runOpFunctions p fragment.ops accepted fuel _
 
+/-- Every public program also belongs to the shared proof grammar. -/
+theorem StructFunctions.ops {prog : Program} (h : StructFunctions prog) : OpFunctions prog :=
+  StructFunctions.v1.ops h
+
+/-- Accepted source programs of the struct fragment run safely. -/
+theorem soundStructFunctions : SoundOnSource StructFunctions :=
+  soundStructFunctionsV1
+
 end MojoGrimoire.Soundness

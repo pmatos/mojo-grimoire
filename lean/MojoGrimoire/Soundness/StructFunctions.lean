@@ -2,11 +2,11 @@ import MojoGrimoire.Soundness.ScalarFunctions
 import MojoGrimoire.Check.EnvCases
 
 /-!
-The initial public fragment of functions with read-only struct parameters.
+The original fieldwise fragment of functions with read-only struct parameters.
 It admits scalar field reads and fieldwise constructions as arguments of
 calls and of other such constructions. Its grammar is independent of the
 internal proof grammar, which can gain new forms without widening this
-fragment. The inclusion proof connects the two grammars.
+fragment. Its expressions and arguments belong to the shared grammar.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -139,7 +139,7 @@ end StructFunctions
 
 /-- A program of functions that admit read-only struct parameters, beside
 struct declarations with no destructor that elaborate to themselves. -/
-def StructFunctions (prog : Program) : Prop :=
+def StructFunctions.fieldwise (prog : Program) : Prop :=
   (∀ sd ∈ prog.structs, declaresDestructor sd = false ∧ elabStruct prog sd = sd) ∧
     ∀ fd ∈ prog.funs, StructFunctions.structFun prog fd = true
 
@@ -171,15 +171,6 @@ theorem fieldPathTy_eq (prog : Program) (t : Ty) :
 theorem readsField_eq (prog : Program) (P : List (Name × Ty)) (p : Place) :
     readsField prog P p = fieldRead prog P p := by
   cases p <;> simp only [readsField, fieldRead, fieldRoot_eq, fieldPathTy_eq] <;> rfl
-
-/-- An expression of the public fragment is an argument of it. -/
-theorem fieldArg_of_expr {prog : Program} {P : List (Name × Ty)} {e : Expr}
-    (h : fieldExpr prog P e = true) : fieldArg prog P e = true := by
-  cases e with
-  | call f args =>
-    have free : structFree prog f = true := by simp only [fieldExpr, Bool.and_eq_true] at h; exact h.1.2
-    simp [fieldArg, construction, findStruct_free free, h]
-  | _ => simpa [fieldArg] using h
 
 mutual
 theorem fieldExpr_ops (prog : Program) (P : List (Name × Ty)) :
@@ -234,151 +225,6 @@ theorem fieldArgs_ops (prog : Program) (P : List (Name × Ty)) :
     exact ⟨fieldArg_ops prog P a h.1, fieldArgs_ops prog P rest h.2⟩
 end
 
-/-- The arguments of a call of the public fragment read no list element. -/
-theorem fieldArgs_noElemMut {prog : Program} {P : List (Name × Ty)} {f : Name} {args : List Expr}
-    (h : fieldArgs prog P args = true) : opNoElemMut prog f args = true := by
-  apply opNoElemMut_noElem
-  induction args with
-  | nil => simp
-  | cons a rest ih =>
-    simp only [fieldArgs, Bool.and_eq_true] at h
-    rintro b mem p i rfl
-    rcases List.mem_cons.mp mem with eq | mem
-    · simp [← eq, fieldArg, fieldExpr, readsField] at h
-    · exact ih h.2 _ mem p i rfl
-
-mutual
-/-- An argument of the public fragment that avoids the list variables uses
-them within the shared grammar. -/
-theorem fieldArg_uses {prog : Program} {L : List Name} {P : List (Name × Ty)} :
-    (e : Expr) → fieldArg prog P e = true → avoids prog L e = true → opListUses prog L [] e = true
-  | .int _, _, _ | .bool _, _, _ | .place (.field ..), _, _ => by simp [opListUses]
-  | .place (.var _), _, avoid => by simpa [opListUses, avoids] using avoid
-  | .call f args, h, avoid => by
-    have fields : fieldArgs prog P args = true := by
-      simp only [fieldArg, fieldExpr] at h
-      split at h <;> simp_all
-    simp only [avoids, Bool.or_eq_true] at avoid
-    simp only [opListUses, Bool.or_eq_true]
-    rcases avoid with len | elems
-    · exact .inl len
-    · simp [fieldArgs_noElemMut fields, fieldArgs_uses args fields elems]
-  | .unary _ a, h, avoid => by
-    simp only [fieldArg, fieldExpr, avoids] at h avoid
-    simpa only [opListUses] using fieldArg_uses a (fieldArg_of_expr h) avoid
-  | .binary _ a b, h, avoid => by
-    simp only [fieldArg, fieldExpr, avoids, Bool.and_eq_true] at h avoid
-    simp [opListUses, fieldArg_uses a (fieldArg_of_expr h.1) avoid.1,
-      fieldArg_uses b (fieldArg_of_expr h.2) avoid.2]
-  | .place (.index ..), h, _ | .place (.transferred _), h, _ => by
-    simp [fieldArg, fieldExpr, readsField] at h
-  | .str _, h, _ | .transfer _, h, _ | .copy _, h, _ | .method .., h, _ | .list .., h, _
-  | .listInit .., h, _ | .withDrops .., h, _ | .temp .., h, _ => by
-    simp [fieldArg, fieldExpr] at h
-
-/-- Arguments of the public fragment that avoid the list variables use
-them within the shared grammar. -/
-theorem fieldArgs_uses {prog : Program} {L : List Name} {P : List (Name × Ty)} :
-    (args : List Expr) → fieldArgs prog P args = true → avoidsList prog L args = true →
-      opListUsesArgs prog L [] args = true
-  | [], _, _ => by simp [opListUsesArgs]
-  | a :: rest, h, avoid => by
-    simp only [fieldArgs, avoidsList, Bool.and_eq_true] at h avoid
-    simp [opListUsesArgs, fieldArg_uses a h.1 avoid.1, fieldArgs_uses rest h.2 avoid.2]
-end
-
-/-- An expression of the public fragment that avoids the list variables
-passes the checks that the shared grammar makes of an operand. -/
-theorem fieldExpr_operand {prog : Program} {L : List Name} {P : List (Name × Ty)} {e : Expr}
-    (h : fieldExpr prog P e = true) (avoid : avoids prog L e = true) :
-    opExpr prog P e = true ∧ opListUses prog L [] e = true :=
-  ⟨fieldExpr_ops prog P e h, fieldArg_uses e (fieldArg_of_expr h) avoid⟩
-
-mutual
-theorem structStmt_ops (prog : Program) (L : List Name) (P : List (Name × Ty)) :
-    (s : Stmt) → structStmt prog L P s = true → opStmt prog L [] P s = true
-  | .pass, _ | .ret none, _ => rfl
-  | .expr (.call f args), h => by
-    simp only [structStmt, Bool.and_eq_true] at h
-    simp only [opStmt, Bool.or_eq_true, Bool.and_eq_true]
-    exact .inl (fieldExpr_operand h.1 h.2)
-  | .ret (some e), h => by
-    simp only [structStmt, Bool.and_eq_true] at h
-    simp only [opStmt, Bool.and_eq_true]
-    exact fieldExpr_operand h.1 h.2
-  | .decl x t init, h => by
-    simp only [structStmt, Bool.and_eq_true] at h
-    simp only [opStmt, Bool.and_eq_true]
-    refine ⟨⟨h.1, by simp⟩, ?_⟩
-    by_cases list : L.contains x = true
-    · simp only [list, ite_true, Bool.and_eq_true] at h ⊢
-      obtain ⟨u, es, rfl, rfl, elem, scalar, -⟩ := listInit_parts h.2.1.1
-      have fields := List.all_eq_true.mp h.2.2
-      have avoid := avoids_list (by simpa using h.2.1.2)
-      apply Bool.or_eq_true_iff.mpr
-      left
-      simp only [opListInit, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, List.all_eq_true]
-      exact ⟨⟨elem, trivial⟩, fun e mem => fieldExpr_operand (fields e mem) (avoid e mem)⟩
-    · simp only [list, Bool.false_eq_true, ite_false, Bool.and_eq_true] at h ⊢
-      refine ⟨h.2.1, ?_⟩
-      cases init with
-      | none => rfl
-      | some e =>
-        simp only [Option.all_some, Bool.and_eq_true] at h ⊢
-        exact Bool.or_eq_true_iff.mpr (.inl (Bool.and_eq_true_iff.mpr (fieldExpr_operand h.2.2.1 h.2.2.2)))
-  | .assign (.var x) e, h => by
-    simp only [structStmt, Bool.and_eq_true] at h
-    simp only [opStmt, Bool.and_eq_true]
-    exact ⟨h.1.1, Bool.or_eq_true_iff.mpr (.inl (Bool.and_eq_true_iff.mpr (fieldExpr_operand h.1.2 h.2)))⟩
-  | .print args, h => by
-    simp only [structStmt, List.all_eq_true, Bool.and_eq_true] at h
-    simp only [opStmt, List.all_eq_true, Bool.and_eq_true]
-    intro e he
-    obtain ⟨shape, uses⟩ := fieldExpr_operand (h e he).1 (h e he).2
-    exact ⟨opPrintExpr_iff.mpr (.inl shape), uses⟩
-  | .ifElse c yes no, h => by
-    simp only [structStmt, Bool.and_eq_true] at h
-    simp only [opStmt, Bool.and_eq_true]
-    exact ⟨⟨fieldExpr_operand h.1.1.1 h.1.1.2,
-      structBlock_ops prog L P yes h.1.2⟩, structBlock_ops prog L P no h.2⟩
-  | .whileLoop c body, h => by
-    simp only [structStmt, Bool.and_eq_true] at h
-    simp only [opStmt, Bool.and_eq_true]
-    exact ⟨fieldExpr_operand h.1.1 h.1.2, structBlock_ops prog L P body h.2⟩
-  | .expr (.int _), h | .expr (.bool _), h | .expr (.str _), h | .expr (.place _), h
-  | .expr (.transfer _), h | .expr (.copy _), h | .expr (.method ..), h | .expr (.unary ..), h
-  | .expr (.binary ..), h | .expr (.list ..), h | .expr (.listInit ..), h
-  | .expr (.withDrops ..), h | .expr (.temp ..), h
-  | .assign (.field ..) _, h | .assign (.index ..) _, h | .assign (.transferred _) _, h
-  | .refDecl .., h | .discard _, h | .drop _, h | .dropIfPresent _, h => by
-    simp [structStmt] at h
-
-theorem structBlock_ops (prog : Program) (L : List Name) (P : List (Name × Ty)) :
-    (body : List Stmt) → structBlock prog L P body = true → opBlock prog L [] P body = true
-  | [], _ => rfl
-  | s :: rest, h => by
-    simp only [structBlock, Bool.and_eq_true] at h
-    simp only [opBlock, Bool.and_eq_true]
-    exact ⟨structStmt_ops prog L P s h.1, structBlock_ops prog L P rest h.2⟩
-end
-
-/-- Every program in the public fragment is in the shared proof grammar. -/
-theorem ops {prog : Program} (h : StructFunctions prog) : OpFunctions prog := by
-  refine ⟨h.1, fun fd mem => ?_⟩
-  have fn := h.2 fd mem
-  have sameParam : structParam prog = Soundness.structParam prog := rfl
-  have sameParams : structParams prog fd = Soundness.structParams prog fd := rfl
-  simp only [structFun, Bool.and_eq_true, sameParam, sameParams] at fn
-  have ops := structBlock_ops prog _ _ fd.body fn.2
-  have refs := refNamesBlock_of_op prog _ _ _ ops
-  simp only [opFun, refs, List.contains_nil, Bool.not_false, Bool.and_true, Bool.and_eq_true]
-  exact ⟨fn.1, ops⟩
-
 end StructFunctions
-
-/-- Accepted source programs in the fragment run safely after their one
-elaboration, for every amount of fuel. -/
-theorem soundStructFunctions : SoundOnSource StructFunctions :=
-  fun p fragment accepted fuel => runOpFunctions p fragment.ops accepted fuel _
 
 end MojoGrimoire.Soundness

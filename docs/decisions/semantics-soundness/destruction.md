@@ -176,8 +176,8 @@ keeps the record of `x` and the names of all the variables
 scopes keep them settle `x` (`checkIf_settles`, `checkWhile_settles`).
 These build on `checkIf_keeps_visible` and `checkWhile_keeps_visible`,
 which keep the record alone and rest on `joinStates_keeps_visible` and
-`visible_joinMay`. The statements of the pinned scalar fragment, list
-locals and read-only struct parameters are plain (`scalarBlock_plain`,
+`visible_joinMay`. The statements of the scalar fragment, `ListFunctions.v1`
+and `StructFunctions.fieldwise` are plain (`scalarBlock_plain`,
 `listBlock_plain`, `structBlock_plain`).
 
 Not plain yet: an assignment to an element or a field, `ref`

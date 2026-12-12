@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Elaboration
+import MojoGrimoire.Soundness.StructFunctionsV1Proof
 import MojoGrimoireTest.Soundness.Fragments
 
 /-!
@@ -13,17 +14,22 @@ namespace MojoGrimoireTest.Soundness.StructParams
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp MojoGrimoire.Parse
 open MojoGrimoire.Soundness MojoGrimoireTest.Soundness.Fragments
 
+example (prog : Program) (h : StructFunctions.fieldwise prog) : OpFunctions prog :=
+  (StructFunctions.fieldwise.included prog h).ops
+
 private def sourceProgram (text : String) : Option SourceProgram :=
   (parse text).toOption.bind SourceProgram.ofCore?
 
 private def newlyCovered (text : String) : Bool :=
   (sourceProgram text).any fun p =>
-    decide (StructFunctions p.core) && !decide (ListFunctions p.core) &&
+    decide (StructFunctions.fieldwise p.core) && decide (StructFunctions p.core) &&
+      !decide (ListFunctions p.core) &&
       (checkSource p).toOption.any fun ir => ir.core == p.core
 
 private def outside (text : String) : Bool :=
   (sourceProgram text).any fun p =>
-    !decide (StructFunctions p.core) && (checkSource p).toOption.isSome
+    !decide (StructFunctions p.core) && !decide (StructFunctions.fieldwise p.core) &&
+      (checkSource p).toOption.isSome
 
 private def outcome (text : String) : Option Outcome := do
   let p ← sourceProgram text
@@ -176,8 +182,7 @@ private def shared (text : String) : Bool :=
 -- shared proof and distinguishes v1 from the original public fragment.
 private def added (text : String) : Bool :=
   (sourceProgram text).any fun p =>
-    decide (StructFunctions.v1 p.core) && !decide (StructFunctions p.core) &&
-      decide (OpFunctions p.core) && (checkSource p).toOption.any fun ir => ir.core == p.core
+    addedByStructV1 p.core && (checkSource p).toOption.any fun ir => ir.core == p.core
 
 private def userInitializer : String :=
   "struct Box(Movable):\n" ++
@@ -346,12 +351,17 @@ private def listFromScalar : String := listFrom "    var count: Int = p.count\n"
 #guard outcome callOrder == some (.finished ["122 2"])
 #guard outcome listFromScalar == some (.finished ["1"])
 
+#guard inFragment "StructFunctions.fieldwise" badType
+#guard inFragment "StructFunctions.fieldwise" immutableField
 #guard inFragment "StructFunctions" badType
 #guard inFragment "StructFunctions" immutableField
 #guard (rejection badType matches some (.typeMismatch ..))
 #guard (rejection immutableField matches some (.immutablePlace ..))
 
 -- The registry exposes both new forms by name.
+#guard inFragment "StructFunctions" forwardBorrow
+#guard inFragment "StructFunctions" userInitializer
+#guard !inFragment "StructFunctions" localInitializer
 #guard inFragment "StructFunctions.v1" forwardBorrow
 #guard inFragment "StructFunctions.v1" userInitializer
 #guard added forwardBorrow

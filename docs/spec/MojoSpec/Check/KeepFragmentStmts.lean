@@ -10,26 +10,23 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-The statements of three soundness fragments are plain: those of the
-scalar fragment, of the first version of the fragment of list locals,
-and of the fragment of
-read-only struct parameters. So the facts about plain blocks apply to
-each of their bodies. The statements that the shared operand grammar of
-struct parameters adds to change a list, an element assignment,
-`append`, `pop` and the assignment of a whole list, are not plain yet.
+The scalar fragment, the first version of the list-local fragment and
+the original fieldwise struct fragment have plain statements. The facts
+about plain blocks apply to each of their bodies. The shared
+grammar also allows element assignment, `append`, `pop` and whole-list
+assignment. These statements lie outside the plain grammar.
 
 :::readable MojoGrimoire.Check.Untouched.scalarStmt_plain MojoGrimoire.Check.Untouched.scalarBlock_plain MojoGrimoire.Check.Untouched.listStmt_plain MojoGrimoire.Check.Untouched.listBlock_plain
-The statements and blocks of the scalar fragment and of the fragment of
+The statements and blocks of the scalar fragment and of the first version of the fragment of
 list locals are plain.
 :::
 
 :::readable MojoGrimoire.Check.Untouched.fieldExpr_plain MojoGrimoire.Check.Untouched.fieldArgs_plain
-The expressions and arguments of the read-only struct fragment are plain because they are operands and arguments of the shared grammar.
+The expressions and arguments of the fieldwise struct fragment are plain because they are operands and arguments of the shared grammar.
 :::
 
 :::readable MojoGrimoire.Check.Untouched.structStmt_plain MojoGrimoire.Check.Untouched.structBlock_plain
-The statements and blocks of the fragment of read-only struct parameters
-are plain.
+The statements and blocks of the fieldwise struct fragment are plain.
 :::
 
 ```pins

@@ -101,6 +101,10 @@ def StructFunctions.v1 (prog : Program) : Prop :=
   (∀ sd ∈ prog.structs, declaresDestructor sd = false ∧ elabStruct prog sd = sd) ∧
     ∀ fd ∈ prog.funs, StructFunctions.v1.function prog fd = true
 
+/-- Functions that can forward read-only struct borrows and construct
+struct arguments with explicit initializers. -/
+def StructFunctions : Program → Prop := StructFunctions.v1
+
 namespace StructFunctions.v1
 
 theorem constructorCall_of_fieldwise {prog f} (h : construction prog f = true) :
@@ -195,13 +199,19 @@ theorem block_of_struct (prog : Program) (L : List Name) (P : List (Name × Ty))
     simp [block, stmt_of_struct prog L P s h.1, block_of_struct prog L P rest h.2]
 end
 
-/-- Widening preserves every program of the original fragment. -/
-theorem contains : ∀ prog, StructFunctions prog → StructFunctions.v1 prog := by
-  intro prog h
-  refine ⟨h.1, fun fd mem => ?_⟩
-  have fn := h.2 fd mem
-  simp only [structFun, function, Bool.and_eq_true] at fn ⊢
-  exact ⟨fn.1, block_of_struct _ _ _ _ fn.2⟩
+/-- The public fragment is the first widening. -/
+theorem contains : ∀ prog, StructFunctions prog → StructFunctions.v1 prog :=
+  fun _ h => h
 
 end StructFunctions.v1
+
+/-- Every program in the original fieldwise fragment remains covered. -/
+theorem StructFunctions.fieldwise.included : ∀ prog, StructFunctions.fieldwise prog → StructFunctions prog := by
+  intro prog h
+  show StructFunctions.v1 prog
+  refine ⟨h.1, fun fd mem => ?_⟩
+  have fn := h.2 fd mem
+  simp only [StructFunctions.structFun, StructFunctions.v1.function, Bool.and_eq_true] at fn ⊢
+  exact ⟨fn.1, StructFunctions.v1.block_of_struct _ _ _ _ fn.2⟩
+
 end MojoGrimoire.Soundness
