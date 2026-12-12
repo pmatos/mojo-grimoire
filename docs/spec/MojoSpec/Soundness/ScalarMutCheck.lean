@@ -48,7 +48,8 @@ Each `mut` argument has the shape of the whole variable it reaches.
 The requirement that each `mut` parameter receive a variable applies
 separately to the first argument and to the remaining arguments.
 
-An argument other than a place contributes no location. When each
+In this fragment an argument other than a place contributes no location,
+so it cannot add a mutable borrow. When each
 reference has a single whole variable as its origin, the locations of
 the `mut` arguments occur in argument order among all the locations
 passed to the call. For example, if `f(x, p.inner, y)` passes `x` and
@@ -97,7 +98,7 @@ MojoGrimoire.Soundness.ScalarCheck.PassedShapes.tail 12865893191564635401
 
 MojoGrimoire.Soundness.ScalarCheck.PassedShapes.head 14360890544095903865
 
-MojoGrimoire.Soundness.ScalarCheck.nonPlaceLoc 14750754555718743963
+MojoGrimoire.Soundness.ScalarCheck.nonPlaceLoc 14271188682426757961
 
 MojoGrimoire.Soundness.ScalarCheck.scalarLocationArgs 16027065372952654839
 

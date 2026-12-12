@@ -155,7 +155,7 @@ theorem nonPlaceLoc {prog : Program} {P : List (Name × Ty)} {s : Check.State} (
       let some (o :: os, mutable) ← possibleLocation prog a | pure rest
       let shapes ← (o :: os).mapM (placeShape prog)
       pure ({ conv := c, place := o, places := o :: os, shapes,
-              lent := c == .ref && mutable } :: rest)) s (· = rest) := by
+              lent := lentMutably c (o :: os) mutable } :: rest)) s (· = rest) := by
   rw [Check.possibleLocation_eq]
   apply CheckReads.bind (scalarLocOfGet fragment h notPlace _)
   rintro _ (rfl | rfl) <;> exact CheckReads.pure _ rfl
@@ -272,7 +272,7 @@ theorem scalarLocationArgs {prog : Program} {P : List (Name × Ty)} {s : Check.S
                 rw [resolveScalar plain, shapes, pure_bind, isMut]
                 apply CheckReads.bind (subscriptsReads _ _)
                 intro _ _
-                exact CheckReads.pure _ fun _ => by simp [mutLoc, PlainVar.root plain]
+                exact CheckReads.pure _ fun _ => by simp [mutLoc, PlainVar.root plain, lentMutably]
               · rw [isMut]
                 by_cases shaped : (∀ v ∈ s.vars, CallShape v.access)
                 · obtain ⟨v, found, y, m, sub, access⟩ := CallShape.aliasOf shaped plain

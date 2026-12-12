@@ -3,11 +3,12 @@ import MojoGrimoire.Parse.Infer
 
 /-!
 Tests of argument exclusivity for locations passed mutably to `ref`
-parameters (#381). A source that the checker accepts must also pass the
+parameters (#381) and of references with several origins passed by
+`read` (#86). A source that the checker accepts must also pass the
 explicit recheck of its elaboration, so each accepted program here is
 rechecked too. The comments give the compiler's result (nightly
-1.3.0.dev2026111905); `tests/conformance/refs/exclusive_ref_*` hold the
-same programs.
+1.3.0.dev2026111905); `tests/conformance/refs/exclusive_ref_*` cover
+the same distinctions.
 -/
 
 namespace MojoGrimoireTest.Check.RefExclusivity
@@ -120,5 +121,44 @@ private def verdict (ls : List String) : Option (Name × CheckError) :=
 -- The same field of two elements may be the same location.
 #guard verdict ["def main():", "    var b = W(5)", "    var ps: List[P] = [P(W(1), W(2))]",
     "    bump(b, ps[0].w, ps[1].w)"] matches some ("main", .argumentExclusivity _)
+
+-- #86. When all the possible origins can change, a reference with
+-- several origins must be exclusive even at a read parameter.
+private def choices : List String := [
+  "def total(a: Int, b: Int) -> Int:",
+  "    return a + b",
+  "def pick(ref a: W, ref b: W, left: Bool) -> ref [a, b] W:",
+  "    if left:",
+  "        return a",
+  "    return b",
+  "def same(ref w: W) -> ref [w] W:",
+  "    return w",
+  "def first(a: W, b: W) -> W:",
+  "    return a"]
+
+private def uses (body : List String) : Option (Name × CheckError) :=
+  verdict (choices ++ ["def main():", "    var a = W(1)", "    var b = W(5)"] ++
+    body.map ("    " ++ ·))
+
+#guard uses ["a = first(pick(a, b, True), b)", "print(a.n)"] ==
+  some ("main", .argumentExclusivity (.var "a"))
+#guard uses ["a = first(a, pick(a, b, False))", "print(a.n)"] ==
+  some ("main", .argumentExclusivity (.var "a"))
+#guard uses ["ref r = pick(a, b, True)", "a = first(r, b)", "print(a.n)"] ==
+  some ("main", .argumentExclusivity (.var "r"))
+#guard uses ["a = first(same(pick(a, b, True)), b)", "print(a.n)"] ==
+  some ("main", .argumentExclusivity (.var "a"))
+#guard verdict (choices ++ ["def f(ref a: W):", "    var b = W(5)",
+    "    var c = first(pick(a, b, True), b)", "    print(c.n)",
+    "def main():", "    var a = W(1)", "    f(a)"]) ==
+  some ("f", .argumentExclusivity (.var "a"))
+
+-- A single origin can be read twice. A read-only origin makes the
+-- combined reference immutable. Passing a value copies it.
+#guard uses ["a = first(same(a), a)", "print(a.n)"] == none
+#guard uses ["ref r = a", "a = first(r, a)", "print(a.n)"] == none
+#guard uses ["a = first(pick(fixed(a), b, True), b)", "print(a.n)"] == none
+#guard uses ["a = first(pick(a, b, True), W(3))", "print(a.n)"] == none
+#guard uses ["ref r = pick(a, b, True)", "print(total(r.n, b.n))"] == none
 
 end MojoGrimoireTest.Check.RefExclusivity
