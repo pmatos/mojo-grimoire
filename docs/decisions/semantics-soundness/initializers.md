@@ -160,11 +160,38 @@ When both arms inside the loop return, the five calls give `1 1`, `12 2`,
 `22 2`, `49 4` and `-10 0`. Omitting the last field
 before the first return is rejected on both sides.
 
-On #34, `34-2b-body` still needs both orders of `return e` under #709.
-Prove that the old receiver can end at replacement, evaluating a
-receiver-dependent value first and accounting for its temporary. Thread
-the resulting complete receiver through the same return rule. Recursive
-construction needs a body hypothesis at smaller fuel. For integration,
-derive the expression evidence from the shared grammar and use the
-smaller-fuel call hypothesis inside the call induction. No pinned
-fragment has changed.
+## Step 2b, part 7 — replacing the receiver on return
+
+`execInitializerReturn` proves both orders of `return e` from #709 and
+#672 on the actual `initBody`, including a suffix that never runs. The
+old receiver must be empty or whole. At smaller fuel the expression
+must safely supply a whole struct, with any changes to earlier cells
+limited to ordinary scalar parameters.
+
+- A return independent of the receiver starts by dropping the old
+  value if present. The expression runs with the receiver cleared.
+- A return that reads the receiver evaluates the expression first.
+  Its temporary `%init` is allocated after any cells the expression
+  creates. Moving it to the cleared receiver leaves a blank that
+  survives cleanup of the parameters. Cleanup then skips the temporary.
+- `safeInitializerReplacement` gives `SafeInitializerBody` for an
+  initializer that starts with a value return, given the expression
+  property. Acceptance supplies distinct parameter names. The incoming
+  receiver is empty, or already whole if the struct has no fields.
+
+`InitializerCall.lean` applies the body rule to an accepted program that
+returns a copy of a borrowed struct. A second proof copies the receiver
+itself and exercises the temporary. With recursive calls before the
+first write and after both writes, the pinned compiler and the model
+print `23 56 78`. Adding a return between the two writes gives
+`partiallyDestroyed "self"` in the model. The pinned compiler accepts
+that variant, the provisional difference recorded in D-0003.
+
+For general blocks on #34, `34-2b-body` still needs the old receiver
+condition at each replacement. Track what can be held and built from
+pieces across joins, in addition to the current pending paths. Derive
+the expression property for recursive constructions from smaller-fuel
+calls, generalizing `evalInitializer` to take the frame supplied by
+`ReceiverFrame.operands`. Prove that validation of unreachable suffixes preserves
+unreachability, and integrate the resulting rules in the shared
+grammar. No pinned fragment has changed.
