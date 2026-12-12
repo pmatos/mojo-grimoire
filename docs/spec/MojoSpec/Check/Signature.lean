@@ -94,8 +94,8 @@ cleanly (`resolvesBefore`). Only reaching a read-by-value parameter
 in the origin forces that resolution check. Mojo finds it as it resolves the origin's
 names in order, until a name it does not know, once it has resolved the
 types of the parameters and the result, and before the other
-parameters' conventions. A reference of type $`\mathsf{None}` is
-declared as any other; its body has no location of that type to return.
+parameters' conventions. Where a reference result is allowed, its type may
+be $`\mathsf{None}`, but the body has no location of that type to return.
 :::
 
 :::readable MojoGrimoire.Check.originNames MojoGrimoire.Check.methodSignature (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
@@ -103,7 +103,8 @@ declared as any other; its body has no location of that type to return.
 order: the types of its parameters and its result, then the names of its
 origin, each a parameter, where a `read` $`\mathsf{Int}` or
 $`\mathsf{Bool}` is rejected when that check is asked for. Next the
-same restriction is checked for `var` parameters, then `self`, and last the number of operands of an operator method. So
+same restriction is checked for `var` parameters, then `self`, then an
+operator method's operand count and finally its in-place result. So
 `def other(a: Nope)`, with no `self`, is the unknown type, and an origin
 on a `read` $`\mathsf{Int}` comes before a missing `self` or a wrong
 number of operands. The remaining origin conventions are checked
@@ -189,7 +190,7 @@ MojoGrimoire.Check.methodSignature 16566077369771298486
 
 MojoGrimoire.Check.operatorArity 5601710039923366594
 
-MojoGrimoire.Check.operatorMisfit 9215680027990845174
+MojoGrimoire.Check.operatorMisfit 11633714259834690144
 
 MojoGrimoire.Check.methodResolution 15006014099290694427
 
