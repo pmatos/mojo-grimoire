@@ -18,8 +18,8 @@ Each change through a `mut` parameter is recorded on the variable the
 argument reaches. Since each reference bound with `ref` points into a
 whole variable, recording the change invalidates no reference.
 
-:::readable MojoGrimoire.Soundness.VarShape.aliasOf
-Among variables that each are no reference or a reference into one whole variable, one that is not known to be no reference is a reference into a whole variable.
+:::readable MojoGrimoire.Soundness.CallShape MojoGrimoire.Soundness.CallVars MojoGrimoire.Soundness.LocalVars.calls MojoGrimoire.Soundness.CallShape.aliasOf
+At a call, each binding is either a direct binding or a reference to one whole variable. Scalar locals meet this requirement. So does a direct binding for a receiver under construction. Field arguments and forwarded borrows additionally require the local classification for struct parameters.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.resolveScalar
@@ -67,7 +67,13 @@ are `x` and `y`.
 :::
 
 ```pins
-MojoGrimoire.Soundness.VarShape.aliasOf 9886456711351451415
+MojoGrimoire.Soundness.CallShape 17330716382525536138
+
+MojoGrimoire.Soundness.CallVars 16512207077337059439
+
+MojoGrimoire.Soundness.LocalVars.calls 13680069400684826617
+
+MojoGrimoire.Soundness.CallShape.aliasOf 9814158738204339099
 
 MojoGrimoire.Soundness.ScalarCheck.resolveScalar 3507848515445467416
 
@@ -75,7 +81,7 @@ MojoGrimoire.Soundness.ScalarCheck.recordScalar 12042965512654759858
 
 MojoGrimoire.Soundness.ScalarCheck.changePlaceReads 18435420894156580080
 
-MojoGrimoire.Soundness.ScalarCheck.changeVarReads 12178811673581113068
+MojoGrimoire.Soundness.ScalarCheck.changeVarReads 3001403102068443108
 
 MojoGrimoire.Soundness.ScalarCheck.requireMutableReads 14299282281667129884
 
@@ -99,7 +105,7 @@ MojoGrimoire.Soundness.ScalarCheck.PassedShapes.head 14360890544095903865
 
 MojoGrimoire.Soundness.ScalarCheck.nonPlaceLoc 14750754555718743963
 
-MojoGrimoire.Soundness.ScalarCheck.scalarLocationArgs 11878305131494557668
+MojoGrimoire.Soundness.ScalarCheck.scalarLocationArgs 16027065372952654839
 
 MojoGrimoire.Soundness.ScalarCheck.scalarChangedArgs 5460959597376930080
 ```

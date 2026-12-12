@@ -25,7 +25,7 @@ When two lists have the same length, each element of either is paired with an el
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.PlainVar MojoGrimoire.Soundness.ScalarCheck.PlainVar.root
-*Definition: a variable that is no reference.* The variable that a name finds, if any, is owned, `read` or `mut`, and so no reference bound with `ref`. Such a name reaches itself.
+*Definition: a variable that is no reference.* The variable that a name finds, if any, is not an alias bound with `ref`. This includes the constructing receiver of an initializer. Such a name reaches itself.
 :::
 
 :::readable MojoGrimoire.Soundness.MutChangeable MojoGrimoire.Soundness.MutArgChangeable MojoGrimoire.Soundness.MutChangeable.of_args MojoGrimoire.Soundness.canChange_readOnly
@@ -63,7 +63,7 @@ MojoGrimoire.Soundness.varRoot 13120122405866657551
 
 MojoGrimoire.Soundness.varRoot_alias 6037227084131385679
 
-MojoGrimoire.Soundness.ScalarCheck.PlainVar 6602381828651944969
+MojoGrimoire.Soundness.ScalarCheck.PlainVar 18206225389412260714
 
 MojoGrimoire.Soundness.ScalarCheck.PlainVar.root 1991135225265053282
 
