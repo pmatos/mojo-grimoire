@@ -105,7 +105,7 @@ therefore empty.
 The arguments may contain calls of their own, so `evalCall_returns`, and
 every expression and statement, state the union: `Overwrites env` for the
 caller's variables. The caller's `ScalarFrame` survives it
-(`ScalarFrame.overwrite`, `RunsStmt.call`), and so does every operand
+(`ScalarFrameAt.overwrite`, `RunsStmt.call`), and so does every operand
 located before the call (`OperandAt.overwrite`, `PendingAt.overwrite`).
 
 The frame relates validation's variables to the run's environment by
@@ -117,10 +117,10 @@ blank or a value of its type as validation's state of it says
 reference bound with `ref` has no cell of its own
 ([references](references.md#step-2-the-shared-frame-restated)). The
 variables of an inner scope give way, at its exit, to the outer ones,
-which keep the names they had (`ScopePost.outer`, `ScalarFrame.exit`).
+which keep the names they had (`ScopePost.outer`, `ScalarFrameAt.exit`).
 The cell of a variable the function does not own, a `read` or a `mut`
 parameter, always holds a whole value of its type, a scalar
-(`ScalarCell.borrowed`) or a struct (`StructCell`), and a `return`
+(`ScalarCell.borrowed`) or a struct (`BorrowCell`), and a `return`
 passes that on to its caller (`ReturnPost`).
 
 ## Parameters by convention
