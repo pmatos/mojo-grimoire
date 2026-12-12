@@ -12,7 +12,7 @@ call lie past every cell that the caller had, in distinct cells, and a
 later argument, which may overwrite only scalars in the caller's cells,
 leaves them as they are.
 
-Separately, preparing a read-only list argument borrows a whole cell.
+Separately, preparing a borrowed list argument borrows a whole cell.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -74,9 +74,19 @@ theorem ArgParam.struct {prog : Program} {prm : Param} (h : structParam prog prm
 theorem ArgParam.owned {prog : Program} {prm : Param} (h : prm.conv = .owned) : ArgParam prog prm :=
   ⟨.inr (.inl h), fun byRef => by simp [Check.passedByValue_owned prog h] at byRef⟩
 
+/-- Preparing a list variable for either borrowing convention passes the
+existing root, without a temporary. Permission to borrow it is separate. -/
+theorem prepareArg_listRoot {env : Env} {x : Name} {loc : Nat} {v : VarState} {c : Conv}
+    (lookup : env.lookup x = some (varBinding loc v)) (borrow : c = .read ∨ c = .mutable)
+    (prog : Program) (fuel : Nat) (m : Machine) (name : Name) (u : Ty)
+    (operand : Expr → EvalM Operand) (result copyResult : Expr → EvalM Result) :
+    ReadOnly (prepareArg prog (placeRef prog fuel env) operand result copyResult
+      ⟨c, name, .list u⟩ (.place (.var x))) m (.arg (.place ⟨loc, []⟩)) := by
+  rcases borrow with rfl | rfl <;>
+    exact (readVariableRef lookup prog fuel m).bind (ReadOnly.pure _ _)
+
 /-- Preparing a list variable for a read-only parameter borrows its root,
-including when forwarding a read-only parameter. Step 4 of #36 will use
-this case in the induction over the arguments of a call. -/
+including when forwarding a read-only parameter. -/
 theorem prepareArg_readList {prog : Program} {vars : List VarState} {env : Env} {m : Machine}
     {x : Name} {v : VarState} {u : Ty} (frame : ScalarFrame prog m.store vars env building)
     (found : vars.find? (·.name == x) = some v) (access : ScalarAccess v.access)
@@ -87,7 +97,7 @@ theorem prepareArg_readList {prog : Program} {vars : List VarState} {env : Env} 
         ⟨.read, name, .list u⟩ (.place (.var x))) m (.arg (.place ⟨loc, []⟩)) := by
   obtain ⟨loc, es, lookup, slot, typed⟩ := frame.lookupList found access ty init
   refine ⟨loc, .inr (.inr ⟨rfl, rfl, ⟨_, lookup_mem lookup, rfl, ty⟩, u, rfl, es, slot, .list elem typed⟩), ?_⟩
-  exact (readVariableRef lookup prog fuel m).bind (ReadOnly.pure _ _)
+  exact prepareArg_listRoot lookup (.inl rfl) prog fuel m name u operand result copyResult
 
 /-- Passing a struct parameter or one of its struct fields on appends
 the field path to the borrow without allocating or changing any cell. -/

@@ -24,8 +24,11 @@ A struct parameter is `read` and passed by reference.
 *A parameter of the scalar and struct fragment.* It is `read`, `var` or `mut`, and passed by reference only when it is `mut` or a struct parameter. Each scalar parameter, each struct parameter and each field of a fieldwise initializer, which takes it `var`, is one.
 :::
 
-:::readable MojoGrimoire.Soundness.prepareArg_readList
-Preparing a list variable for a `read` parameter of the same type gives its existing root without allocating a temporary. This also applies when forwarding a read-only parameter. The variable must be initialized and its elements must have scalar type.
+:::readable MojoGrimoire.Soundness.prepareArg_listRoot MojoGrimoire.Soundness.prepareArg_readList
+Preparing a list variable for a `read` or `mut` list parameter gives
+its existing root without allocating a temporary. For a `read` parameter
+of the same type, an initialized list of scalars supplies a valid
+argument even when forwarding a read-only parameter.
 :::
 
 :::readable MojoGrimoire.Soundness.prepareArg_forward
@@ -41,6 +44,8 @@ An argument passed to a scalar parameter makes no temporary, unless it is the el
 :::
 
 ```pins
+MojoGrimoire.Soundness.prepareArg_listRoot 1155998376030220214
+
 MojoGrimoire.Soundness.prepareArg_readList 13959670070049691806
 
 MojoGrimoire.Soundness.pendingTemps 105663160192136202
