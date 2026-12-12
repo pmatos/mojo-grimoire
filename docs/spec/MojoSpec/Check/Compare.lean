@@ -52,9 +52,9 @@ whose comparison does not conform is the method's `violatedConstraint`,
 both found before its elements are built. A
 literal on the left that holds an inner literal of another length than
 one where an `Int` is expected is converted too, and its constraint fails
-when the call is instantiated. Neither an element type that holds a
-struct, nor a literal that would initialize a `Bool` is converted yet:
-those comparisons are checked without conversion.
+when the call is instantiated. An element type that holds a struct
+stays unconverted. A literal that would initialize a `Bool` goes to
+the rule for Boolean initializers (`boolConversion`).
 A list of structs compared with an empty literal, `List[P]() == []`, is
 a type mismatch where Mojo gives `violatedConstraint`.
 So is a `Bool` compared with one, in the type phase (`boolLiteralMisfit`).
@@ -81,9 +81,9 @@ takes $`\mathsf{Int}`s, any number of elements that fit
 $`\mathsf{Int}`, their count checked later. Any other element fits
 only its own type, as the operand's form gives it, and so does a literal
 that has a type, such as `List[u]()` or one that inference typed. A literal fits no
-other type, except that whether one fits $`\mathsf{Bool}` is not yet
-specified: that fit, and the fit of an element whose type the form does not
-give, is unknown, and so is the fit of a literal with an unknown element
+other type. A $`\mathsf{Bool}` expected of a literal leaves the fit unknown
+for `boolConversion` to decide. The fit of an element whose form gives
+no type is also unknown, and so is that of a literal with an unknown element
 and no element that does not fit. An inner literal of another length
 than one where an $`\mathsf{Int}` is expected fits as Mojo types it: the
 comparison converts it, and its constraint fails when the call is

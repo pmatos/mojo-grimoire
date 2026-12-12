@@ -135,9 +135,17 @@ theorem heldLeft_eq (p : Program) (op : BinOp) (a b : Expr) (typeA typeB : Check
 theorem readsSelf_eq (p : Program) (op : BinOp) (a : Expr) : readsSelf (elabProgram p) op a = readsSelf p op a := by
   simp [readsSelf]
 
+theorem boolConversion_eq (p : Program) (op : BinOp) (lit : Expr) (t : Ty) (left : Bool) :
+    boolConversion (elabProgram p) op lit t left = boolConversion p op lit t left := by
+  simp [boolConversion, operandFit_eq, heldCopy_eq]
+
+theorem boolLhsMisfit_eq (p : Program) (op : BinOp) (a b : Expr) :
+    boolLhsMisfit (elabProgram p) op a b = boolLhsMisfit p op a b := by
+  simp [boolLhsMisfit, boolConversion_eq]
+
 theorem boolRhsMisfit_eq (p : Program) (op : BinOp) (a b : Expr) :
     boolRhsMisfit (elabProgram p) op a b = boolRhsMisfit p op a b := by
-  simp [boolRhsMisfit]
+  simp [boolRhsMisfit, boolConversion_eq]
 
 theorem checkBinary_eq (p : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM Ty)
     (checkA checkB : Bool → CheckM Ty) (ownA : CheckM Unit) (argB : Fit → Param → CheckM Unit)
@@ -145,7 +153,7 @@ theorem checkBinary_eq (p : Program) (op : BinOp) (a b : Expr) (typeA typeB : Ch
     checkBinary (elabProgram p) op a b typeA typeB checkA checkB ownA argB rightTemps =
       checkBinary p op a b typeA typeB checkA checkB ownA argB rightTemps := by
   unfold checkBinary
-  simp only [heldLeft_eq, leftLacks_eq, operandMisfit_eq, boolRhsMisfit_eq, leftTest_eq,
+  simp only [heldLeft_eq, leftLacks_eq, operandMisfit_eq, boolLhsMisfit_eq, boolRhsMisfit_eq, leftTest_eq,
     rightParamOf_eq, readsSelf_eq, byRef_eq, operandTy_fun, operandFit_eq, copiedValue_eq, requireImplicitCopy_eq,
     sameTest_eq, copiedLate_eq, structMisfit_eq, leftConvention_eq, checkedBinaryTy_eq, returnsRef_eq]
 

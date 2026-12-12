@@ -120,23 +120,36 @@ array, a struct or `None`, but no literal, `f >= [List[Int](), 0, []]`,
 is that type mismatch too, found before the literal's elements are
 built, so before its empty literal, once their own expressions are
 typed: `f >= [ys + ys, []]`, with `ys: List[Int]`, is `implicitCopy`
-(`boolRhsMisfit`, #338). A literal that holds an empty literal at any
-depth has no type of its own, so a `Bool` compared with one is the same
-type mismatch, as `t == [[]]`,
-`t == [[], []]`, `t == [[], 1]`, `t == [[[]]]`, `t == [True, []]`,
-`t == [f, []]`, `t == [[1], []]` and `t == [[], 1, []]`. One whose first
-element is an integer literal and that holds only integer literals and
-literals is the compiler's attempt at `Bool`'s initializers instead,
-`noMatchingInit`: `t == [1, []]`, `t == [1, 2, []]` and
-`t == [1, [1], []]`, where `t == [1, x, []]` and `t == [1, True, []]`
-are the mismatch (`boolRhsMisfit`, #300). Both are found before
-the literal's elements are built, once their own expressions are typed:
-`t == [[], ys + ys]` with `ys: List[Int]` is `implicitCopy`, and a
-literal on the left, `[1, []] == t`, keeps `invalidType` where the
-compiler gives `noMatchingInit`, waiting for #165. A literal that holds
-no empty literal keeps the model's class and waits for #165: the
-compiler gives `noMatchingInit` for `t == [1]`, `t == [True]` and
-`t == [f, f]`, where the model gives `typeMismatch`.
+(`boolRhsMisfit`, #338). An empty literal inside a right operand
+normally gives that mismatch too: `t == [[]]`, `t == [[], 1]`,
+`t == [True, []]`, `t == [[1], []]` and `t == [1, x, []]`. But a leading
+integer literal followed only by integer literals and literals reaches
+the initializers of `Bool` even with an empty literal, on either side:
+`t == [1, []]`, `t == [1, 2, []]` and `[1, [1], []] == t` are
+`noMatchingInit` (#300, #165). Both errors follow the operands' own
+expressions, so `t == [[], ys + ys]` is `implicitCopy`.
+
+All six comparisons try the initializers of `Bool` on a literal of
+Booleans or integer literal expressions (#165). None matches:
+`t == [1]`, `[t, t] < t`, `t >= [x == 1]` and `bs[-1] >= [[3]]`
+are `noMatchingInit`, before a read, a copy or a bad index.
+An `Int` variable is different: `t == [x]` and `[x] == t` are
+`typeMismatch`. On the left of a struct, the reflected method can
+supply the expected `Bool`, as in `[[1]] == s` with
+`S.__eq__(self, other: Bool)`. A literal cannot supply a `mut other`
+argument, and a temporary cannot supply a `mut self` receiver. A
+`var self` that takes a copy gives `implicitCopy` first on a
+`Movable`-only struct.
+
+For a comparison with an array or a list of Booleans, `literalFits`
+leaves an inner literal's fit to `boolConversion` in
+`MojoGrimoire.Check.BoolCompare`. A wrong length or another element's
+misfit comes first. Otherwise `a == [[True]]`, `[[1]] < a` and
+`[[True]] == bs` are `noMatchingInit`, with `a = [True]` and
+`bs: List[Bool]`. A literal on the right of a list's equality still
+goes through its method's argument (#883). On the left a literal
+built on its own still copies its elements, so `[[a]] == a` and
+`[[a]] == bs` are `implicitCopy` (#338).
 
 Part 2 of #166 changed the class of some comparisons that `main`
 rejected otherwise. #260 bridged each statement and condition to
@@ -202,16 +215,6 @@ the compiler's; where #185 changed the class, the bullet says so:
   from `implicitCopy` to `unknownVariable` with #185, since `xs` is now
   read uncopied and the model has no `None` expression; the compiler
   gives `typeMismatch`.
-- An inner literal that initializes a `Bool`, `a == [[True]]` or
-  `[[True]] == a`, with `a` an array of `Bool`s, or `[[True]] == bs`,
-  where the compiler finds no initializer (`noMatchingInit`, #165).
-  `literalFits` leaves its fit unknown, so the comparison keeps the
-  checks it had before part 2: a type mismatch beside an array on the
-  left, and `implicitCopy` of a named array, or of a list on the right.
-  A `Bool` operand compared with a literal, `t == [1]` or
-  `bs[-1] >= [[3]]`, is `noMatchingInit` for the compiler too, and
-  `typeMismatch` in the model (#165), also `bs[-1] >= [[3]]`, whose
-  negative index the flow phase finds after it (#96).
 
 ## The comparison methods by name
 
