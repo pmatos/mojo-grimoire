@@ -25,6 +25,23 @@ whole call, even if the arguments repeat. `checkExclusive_list` then
 rules out the same root for any two such locations when one is passed
 `mut`.
 
+## Checking list variables against a signature
+
+`checkListArgument` covers a variable passed to a `read` or `mut`
+parameter of type `List[Int]` or `List[Bool]`. The variable must be
+outside the reference names. The caller's `LocalVars` then supplies
+`ScalarAccess`. The check finds the variable, matches its declared
+type to the parameter and requires permission to change it for `mut`.
+`CheckedListArg` records initialization only under `Strict s`, on a
+reachable path in the flow phase.
+
+`checkListArguments` uses `ScalarCheck.checkedArguments` for any number
+of such arguments. For a successful call with a resolved signature,
+including a declared `len`, `checkExprAs_listArguments` recovers both
+the argument check and exclusivity. `checkedListCall` applies that
+exclusivity result to the whole-list borrows. Argument checks alone
+give no guarantee that a variable passed twice is passed only for reading.
+
 ## Preparing and binding a list variable
 
 For a `read` parameter, `prepareArg_readList` locates an initialized
@@ -42,6 +59,14 @@ initializers stay intact. `ParamCells.frameOf` gives the frame at body
 entry for ordinary conventions, with structs restricted to reads.
 Cleanup skips borrowed lists and keeps their values complete
 (`CleanupBindings.borrowed`).
+
+For calls entirely on such list variables with read-only parameters,
+`evalArgs_listReads` applies `prepareArg_readList` at each position.
+`bindCheckedListReads` starts with a successful call check in reachable
+flow and a matching frame, then composes `evalArgs`, `loadArgs` and
+`bindParams` for the signature's parameters. It gives `ParamCells` at
+entry to the body, allowing the fuel for binding to differ from that
+for evaluation.
 
 A list cell no longer implies ownership. The proofs of element writes,
 `append` and both forms of `pop` now take the receiver's permission
@@ -72,9 +97,17 @@ reads of the same populated or empty list and on the subsequent append
 by its owner. Both reject the empty-list type mismatch and attempts
 to assign an element or append through a read-only parameter.
 
-[The fragment of list locals](list-elements.md) is unchanged. The next
-proofs of step 4 must integrate preparation into argument evaluation
-and prove the effects of a call on the caller's lists. `callFun_mut`
-still takes signatures without lists. The subsequent work includes
-connecting exclusivity to mutable list and element bindings, temporary
-list arguments, and calls of declared functions including `len`.
+The same tests now apply the call result to a read-only parameter
+passed twice to a declared `len` and exclude a repeated variable when
+one parameter is mutable. The forwarded call prints 30 in both the
+model and pinned compiler. Both reject an uninitialized list. Direct
+argument checks also cover the type phase and unreachable flow, which
+allow a blank variable.
+
+[The fragment of list locals](list-elements.md) is unchanged. Step 4
+still needs mixed arguments, mutable list and element bindings,
+temporary list arguments, and the effects of a call on the caller's
+lists. The shared argument induction can use `checkListArgument` for
+a list variable alongside scalars and structs. The mutable binding
+proof needs the permissions and exclusivity of `checkedListCall`.
+`callFun_mut` still takes signatures without lists.
