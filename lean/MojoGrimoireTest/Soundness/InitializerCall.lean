@@ -56,7 +56,7 @@ private def effects (first : String) (extra : String := "") (last : String := "b
 -- functions it calls. The original fragment stays fieldwise.
 private def shared (text : String) : Bool :=
   ((parse text).toOption.bind SourceProgram.ofCore?).any fun p =>
-    decide (OpFunctions p.core) && !decide (StructFunctions p.core) && decide (StructFunctions.v1 p.core)
+    MojoGrimoireTest.Soundness.Fragments.addedByStructV1 p.core
 
 private def outcome (text : String) : Option (Sum CheckError Outcome) := do
   let p ← (parse text).toOption.bind SourceProgram.ofCore?

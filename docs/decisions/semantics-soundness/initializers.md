@@ -284,9 +284,8 @@ a value return and after two returning arms.
 
 `runOpFunctions` covers an explicit constructor as an argument in the
 shared grammar, including calls in `main`. This completes `34-2b-body`
-on #34. The pinned `StructFunctions` still covers fieldwise construction
-only. A public widening needs its own inclusion proof, registry examples
-and pins.
+on #34. The [first widening](structs.md#first-widening--forwarding-borrows-and-calling-initializers)
+brings explicit construction into `StructFunctions` too.
 
 - **Syntax.** `constructs` tests `initializerEligible` only for an
   explicit initializer selected by a construction. An unused initializer

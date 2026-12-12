@@ -22,8 +22,12 @@ Integer and Boolean literals, variables other than struct parameters, scalar fie
 Functions take scalar and read-only struct parameters and return `None`, `Int` or `Bool` by value. They can call functions, return, declare and assign scalars, print scalar expressions, branch and loop. List locals have names distinct from all parameters. Their literal elements keep the original scalar restrictions. A list local may be read only through the standard library's `len`. Declarations and assignments cannot target a struct parameter. Struct declarations must have no destructor and remain unchanged when destruction is made explicit.
 :::
 
-:::readable MojoGrimoire.Soundness.StructFunctions.v1.expr_of_field MojoGrimoire.Soundness.StructFunctions.v1.argument_of_field MojoGrimoire.Soundness.StructFunctions.v1.arguments_of_field MojoGrimoire.Soundness.StructFunctions.v1.stmt_of_struct MojoGrimoire.Soundness.StructFunctions.v1.block_of_struct MojoGrimoire.Soundness.StructFunctions.v1.contains
-Every scalar expression, argument, statement and block of the original fragment remains in the wider grammar. In particular, argument lists that forward no borrows need no extra condition on the parameter positions. Every program in `StructFunctions` belongs to `StructFunctions.v1`.
+:::readable MojoGrimoire.Soundness.StructFunctions.v1.expr_of_field MojoGrimoire.Soundness.StructFunctions.v1.argument_of_field MojoGrimoire.Soundness.StructFunctions.v1.arguments_of_field MojoGrimoire.Soundness.StructFunctions.v1.stmt_of_struct MojoGrimoire.Soundness.StructFunctions.v1.block_of_struct MojoGrimoire.Soundness.StructFunctions.fieldwise.included
+Every scalar expression, argument, statement and block of the original fragment remains in the wider grammar. In particular, argument lists that forward no borrows need no extra condition on the parameter positions. Thus every program of the original fieldwise fragment remains in `StructFunctions`.
+:::
+
+:::readable MojoGrimoire.Soundness.StructFunctions MojoGrimoire.Soundness.StructFunctions.v1.contains
+`StructFunctions` denotes `StructFunctions.v1`. Its programs may forward read-only struct borrows and construct arguments with explicit initializers.
 :::
 
 ```pins
@@ -60,6 +64,10 @@ MojoGrimoire.Soundness.StructFunctions.v1.arguments_of_field 1098987512752947792
 MojoGrimoire.Soundness.StructFunctions.v1.stmt_of_struct 9621563920109652225
 
 MojoGrimoire.Soundness.StructFunctions.v1.block_of_struct 12044456235980898651
+
+MojoGrimoire.Soundness.StructFunctions.fieldwise.included 12135872481275206344
+
+MojoGrimoire.Soundness.StructFunctions 14620526451221168819
 
 MojoGrimoire.Soundness.StructFunctions.v1.contains 10251566551934074310
 ```

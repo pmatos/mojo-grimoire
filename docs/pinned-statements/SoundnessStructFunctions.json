@@ -2,10 +2,6 @@
   "pinned": {
     "MojoGrimoire.Soundness.StructFunctions": [
       {
-        "fingerprint": "16594163032023480827",
-        "source": "/-- A program of functions that admit read-only struct parameters, beside\nstruct declarations with no destructor that elaborate to themselves. -/\ndef StructFunctions (prog : Program) : Prop :=\n  (∀ sd ∈ prog.structs, declaresDestructor sd = false ∧ elabStruct prog sd = sd) ∧\n    ∀ fd ∈ prog.funs, StructFunctions.structFun prog fd = true"
-      },
-      {
         "fingerprint": "3895609511367814559",
         "source": "/-- Functions that can forward read-only struct borrows and construct\nstruct arguments with explicit initializers. -/\ndef StructFunctions : Program → Prop := StructFunctions.v1"
       }
