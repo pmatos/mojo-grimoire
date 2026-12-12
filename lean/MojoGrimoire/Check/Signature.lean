@@ -47,12 +47,7 @@ is rejected (`checkTrivialDestructor`, #217). The rest of the struct's
 declaration is checked next (`checkFieldDecls`): its destructor, then
 each of its initializers, in the order they are declared, which the
 compiler resolves here too, even when another struct resolves this one
-early, and then its field types (#882). Then that no
-initializer repeats the one that `@fieldwise_init` synthesizes
-(`repeatedFieldwise`, #449), which the compiler reports here too, unless
-the struct is a `TrivialRegisterPassable` one with a field that is not
-register-passable (`trivialMisfit`): the compiler synthesizes no
-initializer for it. Then, field by
+early, and then its field types (#882). Then, field by
 field, a field that is a list or an array of a struct leads to that
 struct, which is resolved now if it is not yet. A struct that declares no
 destructor (`declaresDestructor`) gets one synthesized, which needs each
@@ -63,8 +58,11 @@ compiler rejects (`rejectedCycle`); one whose cycles all have a field
 through a list is accepted (D-0006). A struct that declares a destructor
 goes on only through a field of lists or arrays of lists or
 arrays, and is never rejected so. A field of a struct type leads nowhere
-here. Then such a misfit is `traitConformance`, after the structs its
-fields resolve (#217). Lastly, a field named `copy` of a struct that a trait gives the
+here. After resolving the fields, no initializer may repeat the one
+that `@fieldwise_init` synthesizes (`repeatedFieldwise`, #449, #757). A
+`TrivialRegisterPassable` struct with a field that is not register-passable
+(`trivialMisfit`) gets no synthesized initializer, so the misfit is
+`traitConformance` (#217). Lastly, a field named `copy` of a struct that a trait gives the
 method `copy` clashes with it, `duplicate` (`checkCopyField`), which the
 compiler reports at the end of the declaration, before its other methods'
 signatures and every body. The fuel, one more than the program's structs,
@@ -81,8 +79,6 @@ def resolveStruct (prog : Program) :
       (checkConformances sd).mapError (⟨s, ·⟩)
       (checkTrivialDestructor sd).mapError (⟨s, ·⟩)
       (checkFieldDecls prog sd).mapError (⟨s, ·⟩)
-      let misfit := trivialMisfit prog sd
-      if repeatedFieldwise sd && !misfit then throw ⟨s, .duplicate "__init__"⟩
       let synthesized := !declaresDestructor sd
       let mut started := s :: started
       for (_, t) in sd.fields do
@@ -92,6 +88,8 @@ def resolveStruct (prog : Program) :
           started ← resolveStruct prog fuel (s :: stack) started v
         else if synthesized && (s :: stack).contains v && rejectedCycle prog s t then
           throw ⟨s, .recursiveStruct s⟩
+      let misfit := trivialMisfit prog sd
+      if repeatedFieldwise sd && !misfit then throw ⟨s, .duplicate "__init__"⟩
       if misfit then throw ⟨s, .traitConformance s trivialTrait⟩
       (checkCopyField sd).mapError (⟨s, ·⟩)
       pure started
