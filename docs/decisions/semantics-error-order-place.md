@@ -32,8 +32,19 @@ The checker checks a place's indices in one walk (`indicesOf`): each
 place that a subscript indexes is typed, in the compiler's order, before
 its index, so an unknown variable or field, or a type that cannot be
 indexed, comes before the index's error, and each index is checked once,
-so a nested subscript costs its depth (`checkIndices`, #335). An
-assignment types its target, `placeTy`, before it checks the value. A subscript of a prelude name, `len[0] = 5`, is
+so a nested subscript costs its depth (`checkIndices`, #335).
+
+An explicit copy also checks each index once (#815). The declared type
+of the place (`placeTy`) depends on the fields and element types alone.
+Only for `None` does `rejectNoneCopy` type the indices, with `typePlace`,
+before reporting the missing `copy` method. An unknown name in an index
+therefore wins, while an uninitialized index or a constant out of bounds
+comes too late. In every other case, including a failed type lookup,
+`checkIndices` handles the indices in the usual order. Running both walks
+on the same place would double the work at each nested `.copy()`.
+
+An assignment types its target, `placeTy`, before it checks the value.
+A subscript of a prelude name, `len[0] = 5`, is
 `immutablePlace` once its index expressions' own errors
 are reported, before the index's misfit and before the value: `len[zz] = 5`
 is `unknownVariable`, and `len[True] = 5` and `len[0] = zz` are

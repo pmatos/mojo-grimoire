@@ -244,9 +244,11 @@ for what comes after its argument (`deferMatch`).
 *Rule: no copy of `None`.* $`p.\mathsf{copy}()` with $`p` of type
 $`\mathsf{None}` is an unknown attribute: `None` has no `.copy()`, and
 Mojo says that it has no attributes as it types the call, before
-it reads $`p`. So $`p` is typed first, in the type phase; an
-error found while typing it is left to the checks that follow, and the
-state is restored.
+it reads $`p`. The declared type follows from the path alone. When
+that type is $`\mathsf{None}`, a type error in an index comes first,
+but a read before initialization or a constant index out of bounds
+comes later. Otherwise the ordinary subscript rules apply. Each index
+is checked once in either case.
 :::
 
 :::readable MojoGrimoire.Check.rejectCalledVar
@@ -329,7 +331,7 @@ MojoGrimoire.Check.callOrder 9754292265316904619
 
 MojoGrimoire.Check.arityMisfit 10957337802406929653
 
-MojoGrimoire.Check.rejectNoneCopy 15599202572189854255
+MojoGrimoire.Check.rejectNoneCopy 14717602621625112926
 
 MojoGrimoire.Check.rejectCalledVar 3043078157478825986
 

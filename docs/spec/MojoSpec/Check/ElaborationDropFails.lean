@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-Some checks catch a failure of a probe and go on: the check of an explicit copy takes a failed typing of its place for a type that is not `None`. Where the source probe fails, the probe of the wrapping must fail too, which following alone does not say. A check tracks another when it follows it and fails whenever the other fails, not necessarily with the same error. A check of a place on its own is the same check at a wrapping of the place, so in two states of the same shape it succeeds in one exactly when it succeeds in the other, and its failure transfers by following the other way round.
+Some checks continue after a failed probe. An explicit copy treats a failed lookup of the declared type as `unknown` and leaves the error to the usual place checks. Where the source probe fails, the probe of the wrapping must fail too, which following alone does not say. A check tracks another when it follows it and fails whenever the other fails, not necessarily with the same error. A check of a place on its own is the same check at a wrapping of the place, so in two states of the same shape it succeeds in one exactly when it succeeds in the other, and its failure transfers by following the other way round.
 
 :::readable MojoGrimoire.Check.TypeCleanup.Fails MojoGrimoire.Check.TypeCleanup.Tracks
 *Definition: tracking a check.* A check fails where another fails, from two states, when it fails from the second whenever the other fails from the first. It tracks the other when it also follows it.
