@@ -165,7 +165,7 @@ parameter, `bump(r)`. `runOpFunctions` covers both.
 Where it departs from the plan: `checkArg_refMut` and
 `checkExclusive_apart` are not needed. The `mut` branch of the check of
 an argument was already generic over references (`variableUse`,
-`requireMutableVar`), and exclusivity comes from the check's own
+`ScalarCheck.requireMutableReads`), and exclusivity comes from the check's own
 rejection of clashing shapes, as for variables. Both lemmas stay in
 `Check/RefPassing`, which this PR does not change; `checkArg_refMut` is
 now used nowhere, and `checkExclusive_apart` only by

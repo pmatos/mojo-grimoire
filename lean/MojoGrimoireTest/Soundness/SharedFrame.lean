@@ -32,7 +32,7 @@ theorem intCell (v : VarState) (n : Int) (access : ScalarAccess v.access) (ty : 
   fits := .inr (.scalar (ty ▸ .int n))
   full := fun _ => .scalar (ty ▸ .int n)
   empty := fun h => by simp [held, initialized] at h
-  borrowed := fun _ => ty ▸ .int n
+  borrowed := fun _ => .scalar (ty ▸ .int n)
 
 /-- The reference `r` is the only variable of the frame bound with `ref`. -/
 theorem onlyRef {y : Name} {v : VarState} {os : List Place} {m sub tmp : Bool}
@@ -128,9 +128,9 @@ theorem nestedParamsShare :
   have outside : WholeValue nested (.struct "Outer") record :=
     .struct (sd := outer) rfl (.cons inside .nil)
   have tail : ParamCells nested [⟨.read, "p", .struct "Inner"⟩] #[record] [fieldArg] :=
-    (ParamCells.nil nested #[record]).cons rfl fieldRef field rfl rfl inside
+    (ParamCells.nil nested #[record]).cons rfl fieldRef field rfl rfl (.inl inside)
       (.inr ⟨⟨"Inner", rfl⟩, "Outer", [("inner", field)], rfl⟩) (by simp)
-  refine tail.cons rfl wholeRef record rfl rfl outside (.inl rfl) ?_
+  refine tail.cons rfl wholeRef record rfl rfl (.inl outside) (.inl rfl) ?_
   intro q c mem _
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (List.mem_singleton.mp mem)
   exact ⟨rfl, rfl⟩
@@ -147,8 +147,8 @@ theorem mutableOverlap :
 /-- A struct field can be passed directly, with no fresh temporary. -/
 theorem forwardedField (name : Name) :
     ArgAt nested [wholeArg] #[record] ⟨.read, name, .struct "Inner"⟩ (.place fieldRef) :=
-  .inr ⟨rfl, ⟨"Inner", rfl⟩, ⟨wholeArg, .head _, rfl⟩, ⟨"Outer", [("inner", field)], rfl⟩,
-    field, rfl, .struct (sd := inner) rfl (.cons (.scalar (.int 3)) .nil)⟩
+  .inr (.inl ⟨rfl, ⟨"Inner", rfl⟩, ⟨wholeArg, .head _, rfl⟩, ⟨"Outer", [("inner", field)], rfl⟩,
+    field, rfl, .struct (sd := inner) rfl (.cons (.scalar (.int 3)) .nil)⟩)
 
 private def pair : List Param :=
   [⟨.read, "p", .struct "Inner"⟩, ⟨.read, "q", .struct "Inner"⟩]

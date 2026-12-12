@@ -59,7 +59,8 @@ A local now holds a scalar or a list of scalars (`LocalValue`), and the
 cell of every variable of the frame holds a blank or such a value
 (`ScalarCell`, whose type is a `LocalTy`). The cell of a parameter the
 function does not own still holds a whole value of its type, and a list local is always
-owned. A list value:
+owned in this fragment. The shared frame also supports
+[borrowing a list](list-passing.md) through a parameter. A list value:
 - is never empty, so a cleanup that skips an empty slot destroys it;
 - leaves `uninit` when it is taken out;
 - is destroyed by destroying its elements, each a scalar, so its

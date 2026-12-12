@@ -28,7 +28,15 @@ Assignment to a variable, owned or a `mut` parameter, evaluates the right side, 
 A declaration of a name other than `_` binds it to a new cell. An initializer may change an existing list local as well as scalar cells. Allocation extends the resulting frame. A whole-local assignment, to an owned variable or a `mut` parameter, fills the destination in the resulting frame and destroys its old value when present.
 :::
 
+:::readable MojoGrimoire.Soundness.destroyScalars MojoGrimoire.Soundness.destroyLocal
+Destroying the scalars of a list one by one, and destroying a local's value, change nothing, and may exhaust the fuel or the depth.
+:::
+
 ```pins
+MojoGrimoire.Soundness.destroyLocal 5010813409047203977
+
+MojoGrimoire.Soundness.destroyScalars 12230639135738723350
+
 MojoGrimoire.Soundness.scalarLocal 4909919056495272544
 
 MojoGrimoire.Soundness.ScalarCell.initial 12973384590489652456

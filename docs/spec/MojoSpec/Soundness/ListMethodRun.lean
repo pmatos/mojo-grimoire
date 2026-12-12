@@ -12,8 +12,8 @@ open MojoSpecSite
 
 The result of a scalar list method can be kept or discarded. In either case the receiver retains its binding and type.
 
-:::readable MojoGrimoire.Soundness.ListReceiver MojoGrimoire.Soundness.ListMutation MojoGrimoire.Soundness.ListMutation.eval MojoGrimoire.Soundness.ListMutation.value
-A typed list change uses an initialized scalar list that is no reference. A kept result has the specified type, and the surrounding local frame is preserved.
+:::readable MojoGrimoire.Soundness.ListMutation MojoGrimoire.Soundness.ListMutation.eval MojoGrimoire.Soundness.ListMutation.value
+A typed list change uses an initialized, writable scalar list that is no reference. A kept result has the specified type, and the surrounding local frame is preserved.
 :::
 
 :::readable MojoGrimoire.Soundness.ListMutation.exec MojoGrimoire.Soundness.RunsStmt.listMutation
@@ -21,8 +21,6 @@ As a statement the change discards the result. The list and the scalar operands 
 :::
 
 ```pins
-MojoGrimoire.Soundness.ListReceiver 7266851719538833067
-
 MojoGrimoire.Soundness.ListMutation 15565055649949888060
 
 MojoGrimoire.Soundness.ListMutation.eval 7028440267379839679

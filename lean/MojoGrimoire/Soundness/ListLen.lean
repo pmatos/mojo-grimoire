@@ -12,13 +12,6 @@ namespace MojoGrimoire.Soundness
 variable {building : Bool}
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
-/-- The root of a cell that holds a list can be read without its elements,
-at every depth, without changing the machine. -/
-theorem readListRoot {m : Machine} {loc : Nat} {es : List Value} (slot : m.store[loc]? = some (.list es)) :
-    ReadOnly (readRef ⟨loc, []⟩ (elements := false)) m (.list es) := by
-  unfold readRef
-  exact (inspectRoot slot).bind (ReadOnly.pure _ _)
-
 /-- The argument of `len` that is an initialized list variable reads, at
 every fuel and without changing the machine, the list in the variable's
 cell. -/

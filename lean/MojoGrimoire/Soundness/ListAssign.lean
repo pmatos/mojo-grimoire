@@ -22,17 +22,10 @@ theorem RunsStmt.assignRootValue {prog : Program} {res : Ty} {vars : List VarSta
   intro fuel env m calls frame
   have noStruct : ∀ S, old.ty ≠ .struct S := by
     rcases localType with (h | h) | ⟨_, h, _⟩ <;> simp [h]
-  obtain ⟨_, _, _, _, oldCell⟩ :=
-    frame.lookupLocal member (by rcases writable with h | h <;> simp [ScalarAccess, h]) noStruct
   have cell (w) (oldValue : LocalValue old.ty w) : ScalarCell new w := by
     have typed : LocalValue new.ty w := type.symm ▸ oldValue
-    refine ⟨access.symm ▸ oldCell.access, typed.ty, .inr typed, fun _ => typed, by simp [held], ?_⟩
-    intro borrowed
-    have previous := oldCell.borrowed (access ▸ borrowed)
-    have scalar : old.ty = .int ∨ old.ty = .bool := by
-      generalize old.ty = t at previous ⊢
-      cases previous <;> simp
-    exact typed.toScalar (type.symm ▸ scalar)
+    have allowed : ScalarAccess old.access := by rcases writable with h | h <;> simp [ScalarAccess, h]
+    exact .filled (access.symm ▸ allowed) typed held
   apply (execLocalAssign frame member name type access writable noStruct cell false
     (fun n lt => value n env m (calls.mono (Nat.le_of_lt lt)) frame)).weaken
   rintro _ _ ⟨rfl, after, localEffect⟩

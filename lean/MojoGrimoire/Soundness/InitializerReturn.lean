@@ -96,6 +96,7 @@ theorem ReceiverFrame.copyReplacement (ok : checkProgram prog = .ok ())
       · exact input.cells
       · exact input.cells.setReceiver input.away _
     obtain ⟨b, w, lookup, part, whole⟩ := cells.receiverValue frame.unique mem name loc
+    have whole := whole.whole (by simp)
     refine Gives.exec ⟨w, whole, ?_⟩
     cases n with
     | zero => exact ReadOnly.out _ _

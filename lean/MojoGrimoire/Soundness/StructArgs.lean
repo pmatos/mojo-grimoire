@@ -11,6 +11,8 @@ its field path or constructs a value in a fresh temporary. The temporaries of a
 call lie past every cell that the caller had, in distinct cells, and a
 later argument, which may overwrite only scalars in the caller's cells,
 leaves them as they are.
+
+Separately, preparing a read-only list argument borrows a whole cell.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -72,6 +74,21 @@ theorem ArgParam.struct {prog : Program} {prm : Param} (h : structParam prog prm
 theorem ArgParam.owned {prog : Program} {prm : Param} (h : prm.conv = .owned) : ArgParam prog prm :=
   ⟨.inr (.inl h), fun byRef => by simp [Check.passedByValue_owned prog h] at byRef⟩
 
+/-- Preparing a list variable for a read-only parameter borrows its root,
+including when forwarding a read-only parameter. Step 4 of #36 will use
+this case in the induction over the arguments of a call. -/
+theorem prepareArg_readList {prog : Program} {vars : List VarState} {env : Env} {m : Machine}
+    {x : Name} {v : VarState} {u : Ty} (frame : ScalarFrame prog m.store vars env building)
+    (found : vars.find? (·.name == x) = some v) (access : ScalarAccess v.access)
+    (ty : v.ty = .list u) (elem : u = .int ∨ u = .bool) (init : initialized v.uninit [] = true)
+    (fuel : Nat) (name : Name) (operand : Expr → EvalM Operand) (result copyResult : Expr → EvalM Result) :
+    ∃ loc, ArgAt prog env m.store ⟨.read, name, .list u⟩ (.place ⟨loc, []⟩) ∧
+      ReadOnly (prepareArg prog (placeRef prog fuel env) operand result copyResult
+        ⟨.read, name, .list u⟩ (.place (.var x))) m (.arg (.place ⟨loc, []⟩)) := by
+  obtain ⟨loc, es, lookup, slot, typed⟩ := frame.lookupList found access ty init
+  refine ⟨loc, .inr (.inr ⟨rfl, rfl, ⟨_, lookup_mem lookup, rfl, ty⟩, u, rfl, es, slot, .list elem typed⟩), ?_⟩
+  exact (readVariableRef lookup prog fuel m).bind (ReadOnly.pure _ _)
+
 /-- Passing a struct parameter or one of its struct fields on appends
 the field path to the borrow without allocating or changing any cell. -/
 theorem prepareArg_forward {prog : Program} {vars : List VarState} {env : Env} {prm : Param} {a : Expr}
@@ -101,8 +118,8 @@ theorem prepareArg_forward {prog : Program} {vars : List VarState} {env : Env} {
   refine ((placeRef_fields (prog := prog) lookup m p steps n path).bind
     (ReadOnly.pure (Pending.arg (.place _)) m)).executes.weaken fun _ _ ⟨eq, same⟩ => ?_
   subst eq same
-  refine ⟨.inr ⟨conv, structParam_ty param, ⟨_, lookup_mem lookup, rfl⟩, structRoot,
-    w', ?_, whole⟩, Overwrites.refl _ _, by simp [placeLocs, conv, mutNames],
+  refine ⟨.inr (.inl ⟨conv, structParam_ty param, ⟨_, lookup_mem lookup, rfl⟩, structRoot,
+    w', ?_, whole⟩), Overwrites.refl _ _, by simp [placeLocs, conv, mutNames],
     by simp [pendingTemps], by rintro b r ⟨⟩⟩
   simp [partAt, partBinding, slot, Value.get_append, inner, part]
 

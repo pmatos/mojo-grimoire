@@ -173,7 +173,7 @@ theorem evalInitializer {prog : Program} {sd : StructDecl} {fd : FunDecl} {param
     refine ⟨cells, bound, fun b hb => ?_⟩
     obtain ⟨prm, hp⟩ := exists_zip_of_mem cells.length hb
     rcases past prm b hp with fresh | ⟨inArgs, owned, root, w, slot, typed⟩ | ⟨tmp, -⟩ |
-      ⟨-, ⟨name, fs, held⟩, c, hc, eq⟩
+      ⟨-, ⟨name, fs, held⟩ | ⟨_, _, ty, -⟩, c, hc, eq⟩
     · have lt := Nat.lt_of_lt_of_le here (Nat.le_trans grown.size fresh)
       exact ⟨Nat.ne_of_gt lt, .inl (Nat.le_of_lt lt)⟩
     · exact ⟨Nat.ne_of_lt (low _ inArgs),
@@ -184,6 +184,7 @@ theorem evalInitializer {prog : Program} {sd : StructDecl} {fd : FunDecl} {param
       · exact ⟨Nat.ne_of_lt lt, .inr (.inr ⟨name, fs, kept.symm.trans held⟩)⟩
       · rw [held] at now
         exact (hv.ne_struct (Option.some.inj now).symm).elim
+    · exact absurd ty (notListParam (each prm (List.of_mem_zip hp).1) _)
   · intro t v _ changes keeps
     let self : Ref := ⟨m.store.size, []⟩
     let all := Pending.arg (.place self) :: ps

@@ -131,11 +131,11 @@ theorem mutableFieldArgument {prog : Program} {P : List (Name × Ty)} {s : Check
   intro t _
   exact CheckReads.bind (fieldNotMutable root h fit) fun _ f => f.elim
 
-/-- Requiring that a variable may change reads the state, and succeeds
-only when the variable may be changed. -/
-theorem requireMutableVar (x : Name) (fit : Fit) (s : Check.State) :
-    CheckReads (requireMutable (.var x) fit) s
-      (fun _ => ∀ v, s.vars.find? (·.name == x) = some v → v.access.canChange = true) := by
+/-- A successful mutability check reads the state and shows that the
+root variable of the place may change. -/
+theorem requireMutableReads (p : Place) (fit : Fit) (s : Check.State) :
+    CheckReads (requireMutable p fit) s
+      (fun _ => ∀ v, s.vars.find? (·.name == (splitPlace p).1) = some v → v.access.canChange = true) := by
   unfold requireMutable
   apply CheckReads.bind (lookupFound _ s)
   intro v found
@@ -193,7 +193,7 @@ theorem scalarArgument {prog : Program} {P : List (Name × Ty)} {s : Check.State
       rw [scalarCheckVariableRead] at read
       apply CheckReads.bind read
       intro t typed
-      apply CheckReads.bind (requireMutableVar x fit s)
+      apply CheckReads.bind (requireMutableReads (.var x) fit s)
       intro _ change
       apply CheckReads.bind (expectSame fit prm.ty t)
       rintro _ rfl

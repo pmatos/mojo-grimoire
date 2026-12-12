@@ -20,14 +20,17 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 of the parameter's type; for a `mut` parameter, the root of the cell of a
 variable of `env` that holds a scalar of the type; or, for a `read`
 parameter of a struct type, a place in a struct cell or the root of a
-temporary holding a whole value of the type. -/
+temporary holding a whole value of the type. A read-only list uses the
+root of a caller's cell with the parameter's declared type. -/
 def ArgAt (prog : Program) (env : Env) (store : Array Value) (prm : Param) : Arg → Prop
   | .value v => ScalarValue prm.ty v
   | .place r =>
     (prm.conv = .mutable ∧ r.path = [] ∧ (∃ b ∈ env, b.2.ref.loc = r.loc) ∧
       ∃ w, store[r.loc]? = some w ∧ ScalarValue prm.ty w) ∨
     (prm.conv = .read ∧ (∃ S, prm.ty = .struct S) ∧ (∃ b ∈ env, b.2.ref.loc = r.loc) ∧
-      StructRoot store r ∧ ∃ w, partAt store r = some w ∧ WholeValue prog prm.ty w)
+      StructRoot store r ∧ ∃ w, partAt store r = some w ∧ WholeValue prog prm.ty w) ∨
+    (prm.conv = .read ∧ r.path = [] ∧ (∃ b ∈ env, b.2.ref = r ∧ b.2.ty = prm.ty) ∧
+      ∃ u, prm.ty = .list u ∧ ∃ es, store[r.loc]? = some (.list es) ∧ LocalValue prm.ty (.list es))
   | .temp r => prm.conv = .read ∧ r.path = [] ∧ (∃ S, prm.ty = .struct S) ∧
       ∃ w, store[r.loc]? = some w ∧ WholeValue prog prm.ty w
   | .tempBack _ r => prm.conv = .mutable ∧ r.path = [] ∧
@@ -49,9 +52,11 @@ theorem ArgAt.overwrite {prog env outer store store' prm a} (h : ArgAt prog env 
   | .place _, .inl ⟨conv, path, named, w, slot, typed⟩ =>
     obtain ⟨w', slot', typed'⟩ := ext.scalar slot typed
     exact .inl ⟨conv, path, named, w', slot', typed'⟩
-  | .place r, .inr ⟨conv, ty, named, ⟨s, fs, slot⟩, w, part, whole⟩ =>
+  | .place r, .inr (.inl ⟨conv, ty, named, ⟨s, fs, slot⟩, w, part, whole⟩) =>
     have kept := ext.keepsStruct (getElem?_eq_some_iff.mp slot).choose slot
-    exact .inr ⟨conv, ty, named, ⟨s, fs, kept.trans slot⟩, w, by simpa only [partAt, kept] using part, whole⟩
+    exact .inr (.inl ⟨conv, ty, named, ⟨s, fs, kept.trans slot⟩, w, by simpa only [partAt, kept] using part, whole⟩)
+  | .place _, .inr (.inr ⟨conv, path, named, u, ty, es, slot, typed⟩) =>
+    exact .inr (.inr ⟨conv, path, named, u, ty, es, ext.list slot, typed⟩)
   | .temp _, ⟨conv, path, ⟨S, ty⟩, w, slot, whole⟩ =>
     exact ⟨conv, path, ⟨S, ty⟩, w, ext.struct slot (ty ▸ whole), whole⟩
   | .tempBack _ _, ⟨conv, path, w, slot, typed⟩ =>

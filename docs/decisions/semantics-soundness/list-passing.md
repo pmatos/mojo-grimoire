@@ -25,6 +25,29 @@ whole call, even if the arguments repeat. `checkExclusive_list` then
 rules out the same root for any two such locations when one is passed
 `mut`.
 
+## Preparing and binding a list variable
+
+For a `read` parameter, `prepareArg_readList` locates an initialized
+list variable and passes its whole cell. The variable can itself be
+a read-only parameter. `ArgAt` requires a caller binding at that root
+with the same declared type as the parameter. Checking the elements
+alone could not distinguish an empty list of integers from one of
+booleans. A later scalar overwrite keeps the list (`ArgAt.overwrite`).
+
+`bindParams_scalar` now binds those arguments alongside scalars and
+borrowed structs. Its `ParamCells` permits repeated read-only borrows.
+`ParamValue` uses `LocalValue` for scalar lists and keeps `WholeValue`
+for scalars and structs, so the existing rules for struct fields and
+initializers stay intact. `ParamCells.frameOf` gives the frame at body
+entry for ordinary conventions, with structs restricted to reads.
+Cleanup skips borrowed lists and keeps their values complete
+(`CleanupBindings.borrowed`).
+
+A list cell no longer implies ownership. The proofs of element writes,
+`append` and both forms of `pop` now take the receiver's permission
+to change from the successful `requireMutable` check. The frame then
+rules out another non-reference binding at the same root.
+
 ## Tests and scope
 
 `MojoGrimoireTest/Check/ListPassing.lean` applies the theorem to a mutable
@@ -41,8 +64,17 @@ increments `xs[0]` from 10 to 11 through the element, the callee's read
 through the list prints 10 at the default optimization level and 11 at
 `-O0`.
 
+`MojoGrimoireTest/Soundness/ListBinding.lean` applies the binding
+and frame results to the same list passed twice, verifies forwarding a
+read-only parameter, and rules out borrowing an empty `List[Bool]` as
+`List[Int]`. The source tests and the pinned compiler agree on two
+reads of the same populated or empty list and on the subsequent append
+by its owner. Both reject the empty-list type mismatch and attempts
+to assign an element or append through a read-only parameter.
+
 [The fragment of list locals](list-elements.md) is unchanged. The next
-proofs of step 4 need to connect this condition to the caller's cells
-when binding parameters, allow a mutable parameter at a list element
-and account for the changes a call can make to a list. A list literal
-or empty list constructor used as an argument needs its own value case.
+proofs of step 4 must integrate preparation into argument evaluation
+and prove the effects of a call on the caller's lists. `callFun_mut`
+still takes signatures without lists. The subsequent work includes
+connecting exclusivity to mutable list and element bindings, temporary
+list arguments, and calls of declared functions including `len`.

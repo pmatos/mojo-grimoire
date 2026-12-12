@@ -16,8 +16,8 @@ A list change replaces the contents of its own root while retaining every other 
 A complete scalar read changes nothing, and an `Int`, from a variable or from a literal, gives its integer. Append extends the elements by one, storing a literal `Int` as an `Int`. Pop returns and removes the last element or the element at its index. An invalid index or an empty pop stops out of bounds. Writing one element keeps all others.
 :::
 
-:::readable MojoGrimoire.Soundness.setVar_found_self MojoGrimoire.Soundness.ScalarCell.replaceList MojoGrimoire.Soundness.ScalarCell.list_owned MojoGrimoire.Soundness.ScalarFrame.writeSame
-A variable whose cell holds a list is owned, since the cell of a variable the function does not own holds a scalar, so it shares its cell with no other variable that is no reference. An element change retains the name and type of the receiver and the surrounding local bindings.
+:::readable MojoGrimoire.Soundness.setVar_found_self MojoGrimoire.Soundness.ScalarCell.replaceList MojoGrimoire.Soundness.ScalarFrame.writeSame
+A list may be shared between read-only parameters. Writing requires a writable receiver, which shares its root with no other variable except local references. An element change retains the name and type of the receiver and the surrounding local bindings.
 :::
 
 ```pins
@@ -37,7 +37,5 @@ MojoGrimoire.Soundness.setVar_found_self 6413769330654912219
 
 MojoGrimoire.Soundness.ScalarCell.replaceList 11355252864001489610
 
-MojoGrimoire.Soundness.ScalarCell.list_owned 4955798806062247973
-
-MojoGrimoire.Soundness.ScalarFrame.writeSame 2944383284161374012
+MojoGrimoire.Soundness.ScalarFrame.writeSame 16673125919349495968
 ```

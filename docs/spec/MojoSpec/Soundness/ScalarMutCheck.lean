@@ -30,10 +30,6 @@ A variable that is no reference bound with `ref` is the one place it may be.
 Recording a change of a scalar variable that is no reference, when every reference bound with `ref` points into a whole variable, appends its shape to the recorded changes and changes nothing else, so it only reads the frame. Recording a change of any variable, a reference included, also only reads the frame when every variable is no reference or a reference into one whole variable; the change of a reference is recorded on the variable it points into.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.requireMutableReads
-Requiring that a place may change only reads the frame.
-:::
-
 :::readable MojoGrimoire.Soundness.ScalarCheck.intElemBoolReads MojoGrimoire.Soundness.ScalarCheck.ofReadOnly MojoGrimoire.Soundness.ScalarCheck.recheckIntElemArgsReads
 A read-only check reads the frame. So does deciding whether a place is the
 element of an `Int`, and rejecting an element whose `Int` a change of the
@@ -82,8 +78,6 @@ MojoGrimoire.Soundness.ScalarCheck.recordScalar 12042965512654759858
 MojoGrimoire.Soundness.ScalarCheck.changePlaceReads 18435420894156580080
 
 MojoGrimoire.Soundness.ScalarCheck.changeVarReads 3001403102068443108
-
-MojoGrimoire.Soundness.ScalarCheck.requireMutableReads 14299282281667129884
 
 MojoGrimoire.Soundness.ScalarCheck.intElemBoolReads 18289056463905879711
 

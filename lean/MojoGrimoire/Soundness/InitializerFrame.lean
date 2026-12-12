@@ -88,7 +88,7 @@ theorem ParamCells.receiverValue {p : Param} (cells : ParamCells prog ps m.store
     (unique : ("self" :: ps.map Param.name).Nodup) (mem : p ∈ ps)
     (name : Name) (loc : Nat) :
     ∃ b w, (receiverEnv name loc rest).lookup p.name = some b ∧
-      partAt m.store b.ref = some w ∧ WholeValue prog p.ty w := by
+      partAt m.store b.ref = some w ∧ ParamValue prog p.ty w := by
   obtain ⟨b, hb⟩ := exists_zip_of_mem_left cells.length.symm mem
   obtain ⟨named, r, w, bound, part, whole, -⟩ := cells.cells _ _ hb
   have distinct : ((receiverEnv name loc rest).map Prod.fst).Nodup := by

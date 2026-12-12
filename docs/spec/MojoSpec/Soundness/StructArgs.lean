@@ -5,7 +5,7 @@ import MojoSpecSite.ReadableElab
 open Verso.Genre Manual
 open MojoSpecSite
 
-#doc (Manual) "Passing a place or construction to a struct parameter" =>
+#doc (Manual) "Borrowing lists and structs as arguments" =>
 
 :::moduleDocs
 :::
@@ -21,7 +21,11 @@ A struct parameter is `read` and passed by reference.
 :::
 
 :::readable MojoGrimoire.Soundness.ArgParam MojoGrimoire.Soundness.ArgParam.scalar MojoGrimoire.Soundness.ArgParam.struct MojoGrimoire.Soundness.ArgParam.owned
-*Definition: a parameter an argument may be passed to.* It is `read`, `var` or `mut`, and passed by reference only when it is `mut` or a struct parameter. Each scalar parameter, each struct parameter and each field of a fieldwise initializer, which takes it `var`, is one.
+*A parameter of the scalar and struct fragment.* It is `read`, `var` or `mut`, and passed by reference only when it is `mut` or a struct parameter. Each scalar parameter, each struct parameter and each field of a fieldwise initializer, which takes it `var`, is one.
+:::
+
+:::readable MojoGrimoire.Soundness.prepareArg_readList
+Preparing a list variable for a `read` parameter of the same type gives its existing root without allocating a temporary. This also applies when forwarding a read-only parameter. The variable must be initialized and its elements must have scalar type.
 :::
 
 :::readable MojoGrimoire.Soundness.prepareArg_forward
@@ -37,6 +41,8 @@ An argument passed to a scalar parameter makes no temporary, unless it is the el
 :::
 
 ```pins
+MojoGrimoire.Soundness.prepareArg_readList 13959670070049691806
+
 MojoGrimoire.Soundness.pendingTemps 105663160192136202
 
 MojoGrimoire.Soundness.tempLocs_map 17118758109380229822
