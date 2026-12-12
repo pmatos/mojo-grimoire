@@ -98,20 +98,6 @@ theorem changeVarReads (prog : Program) (s : Check.State) (x : Name)
     cases ok
     exact ⟨rfl, trivial⟩
 
-/-- Requiring that a place may change only reads the frame. -/
-theorem requireMutableReads (p : Place) (fit : Fit) (s : Check.State) :
-    CheckReads (requireMutable p fit) s (fun _ => True) := by
-  unfold requireMutable Check.lookup findVar
-  apply CheckReads.bind (P := fun _ => True)
-  · apply CheckReads.bind (P := fun _ => True)
-    · exact CheckReads.bind (CheckReads.get s) fun _ _ => CheckReads.pure _ trivial
-    · intro r _
-      cases r <;> first | exact CheckReads.fail _ | exact CheckReads.pure _ trivial
-  · intro _ _
-    split
-    · exact CheckReads.pure _ trivial
-    · exact CheckReads.fail _
-
 /-- In a program of the fragment, an argument that is no place is located
 nowhere: at most a call that a local hides, which is not passed on
 mutably. -/

@@ -50,7 +50,7 @@ theorem methodCall_listReads {prog : Program} {s : Check.State} {x name : Name} 
     (checked : ∀ fit, CheckReads (check fit) s Q) (notOperator : BinOp.ofMethod name = none) :
     CheckReads (methodCall prog ref (.var x) (.list u) name args
       ⟨some ⟨.mutable, "self", .list u⟩, params, r, none, generic⟩ typing check) s
-      (fun t => t = r ∧ (Strict s → initialized v.uninit [] = true) ∧ ∃ ks, Q ks) := by
+      (fun t => t = r ∧ (v.access ≠ .readOnly ∧ (Strict s → initialized v.uninit [] = true)) ∧ ∃ ks, Q ks) := by
   have noDrops : ∀ a ∈ args, ∀ inner pre early post, a ≠ .withDrops inner pre early post := by
     intro a mem inner pre early post eq
     subst eq
@@ -66,20 +66,20 @@ theorem methodCall_listReads {prog : Program} {s : Check.State} {x name : Name} 
   intro locs _
   let fit := if overloaded (.list u) name then Fit.overload name else .call
   have passed : CheckReads (passPlace prog fit name .mutable (.list u) (.var x)) s
-      (fun _ => Strict s → initialized v.uninit [] = true) := by
+      (fun _ => v.access ≠ .readOnly ∧ (Strict s → initialized v.uninit [] = true)) := by
     rw [Check.passPlace_mutable]
     have read := listVarReads (prog := prog) mode found access
     rw [scalarCheckVariableRead] at read
     apply CheckReads.bind read
     rintro _ ⟨rfl, init⟩
-    apply CheckReads.bind (requireMutableReads _ fit s)
-    intro _ _
-    exact (expectSame fit (.list u) v.ty).weaken fun _ _ => init
+    apply CheckReads.bind (requireMutableReads (.var x) fit s)
+    intro _ change
+    exact (expectSame fit (.list u) v.ty).weaken fun _ _ => ⟨canChange_readOnly (change v found), init⟩
   have arguments : CheckReads (do
       deferMatch (misfitRest typing (check fit)) (passPlace prog fit name .mutable (.list u) (.var x))
       let k ← mark
       pure (k, ← check fit)) s
-      (fun pair => (Strict s → initialized v.uninit [] = true) ∧ Q pair.2) := by
+      (fun pair => (v.access ≠ .readOnly ∧ (Strict s → initialized v.uninit [] = true)) ∧ Q pair.2) := by
     apply CheckReads.bind (passed.agrees (deferMatch_agrees _ _))
     intro _ init
     apply CheckReads.bind (markReads s)
@@ -91,7 +91,7 @@ theorem methodCall_listReads {prog : Program} {s : Check.State} {x name : Name} 
       deferMatch (misfitRest typing (check fit)) (passPlace prog fit name .mutable (.list u) (.var x))
       let k ← mark
       pure (k, ← check fit)) s
-      (fun pair => (Strict s → initialized v.uninit [] = true) ∧ Q pair.2) := by
+      (fun pair => (v.access ≠ .readOnly ∧ (Strict s → initialized v.uninit [] = true)) ∧ Q pair.2) := by
     intro c a s' ok
     exact arguments c a s' (CallInput.order_ok _ _ _ _ _ _ _ ok)
   apply CheckReads.bind ordered
@@ -120,7 +120,7 @@ theorem checkedListRootMethod {prog : Program} {s : Check.State} {x name : Name}
     (typed : ∀ a ∈ args, ∀ ref, CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a))
     (notOperator : BinOp.ofMethod name = none) :
     CheckReads (checkExprAs prog ref (.method (.var x) name args)) s
-      (fun t => t = r ∧ (Strict s → initialized v.uninit [] = true) ∧ args.length = params.length ∧
+      (fun t => t = r ∧ (v.access ≠ .readOnly ∧ (Strict s → initialized v.uninit [] = true)) ∧ args.length = params.length ∧
         ∀ a prm, (a, prm) ∈ args.zip params → ScalarTypedAs prog (Strict s) s.vars a prm.ty) := by
   intro c t s' ok
   rw [Check.checkExprAs_listRoot (s := {s with changes := c}) ref found list known] at ok

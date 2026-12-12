@@ -13,7 +13,7 @@ open MojoSpecSite
 An assignment evaluates its numeric index and checks its bounds before evaluating its value. Writing then uses that fixed index, even if the value changes a variable that the index read.
 
 :::readable MojoGrimoire.Soundness.elemRefAt MojoGrimoire.Soundness.assignElemAt
-The initialized receiver determines the location. The index, which may be a literal, is evaluated and checked against its list before the value, which carries no destruction of its own, is evaluated. The value can affect scalar locals without changing the list or the index already chosen.
+The writable, initialized receiver determines the location. The index, which may be a literal, is evaluated and checked against its list before the value, which carries no destruction of its own, is evaluated. The value can affect scalar locals without changing the list or the index already chosen.
 :::
 
 :::readable MojoGrimoire.Soundness.RunsStmt.assignElem
@@ -25,5 +25,5 @@ MojoGrimoire.Soundness.elemRefAt 14214098700796154763
 
 MojoGrimoire.Soundness.assignElemAt 8644768631265930080
 
-MojoGrimoire.Soundness.RunsStmt.assignElem 6115560995756842770
+MojoGrimoire.Soundness.RunsStmt.assignElem 15034178485652214400
 ```

@@ -77,7 +77,7 @@ runs in the frame it started from. Only the assigned list and the scalar
 cells its expressions overwrite can change. -/
 theorem RunsStmt.assignElem {prog : Program} {res : Ty} {vars : List VarState} {x : Name} {v : VarState}
     {i e : Expr} {u : Ty} (found : vars.find? (·.name == x) = some v) (access : ScalarAccess v.access)
-    (list : v.ty = .list u)
+    (writable : v.access ≠ .readOnly) (list : v.ty = .list u)
     (elem : u = .int ∨ u = .bool) (init : initialized v.uninit [] = true)
     (index : ScalarTyped prog vars i .int) (rhs : ScalarTyped prog vars e u) :
     RunsStmt prog res vars vars true (.assign (.index (.var x) i) e) := by
@@ -125,7 +125,7 @@ theorem RunsStmt.assignElem {prog : Program} {res : Ty} {vars : List VarState} {
         · exact typed a before
         · exact (hw.scalar elem).narrow
       have named : ∃ b ∈ env, b.2.ref.loc = loc := ⟨(v.name, varBinding loc v), lookup_mem lookup, rfl⟩
-      have updated := (frame.overwrite grown).writeSame (name.symm ▸ found) lookup
+      have updated := (frame.overwrite grown).writeSame (name.symm ▸ found) lookup writable
         (cell.replaceList list elem newList)
       exact Executes.pure (ScopePost.same (written.symm ▸ updated) rfl
         ((Confined.ofOverwrites grown).trans (written.symm ▸ Confined.set _ named fun _ _ eq => by rw [now] at eq; cases eq)))

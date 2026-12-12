@@ -36,7 +36,13 @@ A variable denotes its innermost matching binding. A step that only reads keeps 
 An empty cleanup schedule and destruction of a complete scalar preserve the execution state. Each operation still charges its fuel and stack depth.
 :::
 
+:::readable MojoGrimoire.Soundness.readListRoot
+The root of a cell that holds a list can be read without its elements, at every depth, without changing the machine.
+:::
+
 ```pins
+MojoGrimoire.Soundness.readListRoot 3459433651631637544
+
 MojoGrimoire.Soundness.OperandAt 2188324193946420059
 
 MojoGrimoire.Soundness.OperandAt.rank 1294329931811274032

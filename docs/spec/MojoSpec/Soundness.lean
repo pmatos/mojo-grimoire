@@ -41,7 +41,7 @@ fragments below.
 
 {includeReadable "." MojoGrimoire.Soundness.Source "Soundness of accepted source programs" MojoSpec.Soundness.Source (level := 1)}
 
-{includeReadable "." MojoGrimoire.Soundness.ScalarParamState "Binding scalar and struct parameters" MojoSpec.Soundness.ScalarParamState (level := 1)}
+{includeReadable "." MojoGrimoire.Soundness.ScalarParamState "Binding scalar, list and struct parameters" MojoSpec.Soundness.ScalarParamState (level := 1)}
 {includeReadable "." MojoGrimoire.Soundness.ScalarFunctions "Soundness for programs of functions with struct parameters" MojoSpec.Soundness.ScalarFunctions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ListFunctionsV2 "Soundness of reading and changing list elements" MojoSpec.Soundness.ListFunctionsV2 (level := 1)}

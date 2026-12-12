@@ -13,7 +13,7 @@ open MojoSpecSite
 Leaving a scalar function clears the roots of the variables it owns, its locals and its `var` parameters, and skips its `read` and `mut` parameters, whose cells keep their values, and its references bound with `ref`, which it does not own.
 
 :::readable MojoGrimoire.Soundness.CleanupBindings MojoGrimoire.Soundness.Owners MojoGrimoire.Soundness.ScalarFrame.entry MojoGrimoire.Soundness.ScalarFrame.cleanupBindings MojoGrimoire.Soundness.ScalarFrame.rootOrRead MojoGrimoire.Soundness.ScalarFrame.owners MojoGrimoire.Soundness.CleanupBindings.borrowed MojoGrimoire.Soundness.CleanupBindings.clear
-At function exit, a reference bound with `ref` is borrowed. Each other binding names a part of a cell. An owned binding names the root and holds a blank or a complete local value, either a scalar or a list of scalars. A borrowed binding names a part that holds a whole value of its type, either a scalar or a struct.
+At function exit, a reference bound with `ref` is borrowed. Each other binding names a part of a cell. An owned binding names the root and holds a blank or a complete local value, either a scalar or a list of scalars. A borrowed binding names a part that holds a complete value of its type, a scalar, a list of scalars or a struct.
 
 A scalar frame satisfies these conditions. Its bindings other than references are at the root or belong to `read` parameters. Two such bindings in one cell agree on ownership because they are identical or both belong to `read` parameters. Clearing an owned root preserves the conditions for every binding.
 :::
@@ -27,7 +27,7 @@ Cleanup visits entries in the order supplied. At scope exit, it visits the owned
 :::
 
 ```pins
-MojoGrimoire.Soundness.CleanupBindings 7653161558563983730
+MojoGrimoire.Soundness.CleanupBindings 13280107789988842146
 
 MojoGrimoire.Soundness.Owners 10441332046240608743
 

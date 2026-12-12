@@ -3,7 +3,7 @@ import MojoGrimoire.Soundness.ScalarLocals
 /-!
 Returning from a scalar function destroys its owned locals and `var`
 parameters, including conditionally initialized ones, skips its `read`
-and `mut` parameters, whose cells keep whole values of their types, and
+and `mut` parameters, whose cells keep complete values of their types, and
 its references bound with `ref`, which it does not own, and changes no
 other cell. Clearing a visited cell preserves the
 fact that each remaining location contains a blank or a complete value
@@ -18,12 +18,12 @@ variable {prog : Program}
 /-- All bindings considered for cleanup are references bound with `ref`,
 which the function does not own, or at a part of a cell: the root of a
 cell that contains a blank or a complete value of a local when the
-function owns it, and a part that holds a whole value of its type, a
-scalar or a struct of the program `prog`, when it does not. -/
+function owns it, and a part that holds a complete value of its type, a
+scalar, a list of scalars or a struct of the program `prog`, when it does not. -/
 def CleanupBindings (prog : Program) (store : Array Value) (env : Env) : Prop :=
   ∀ entry ∈ env, entry.2.alias = true ∧ entry.2.owned = false ∨
     ∃ r owned t w, entry.2 = ⟨r, owned, t, false⟩ ∧ partAt store r = some w ∧
-      (owned = true → r.path = [] ∧ (w = .uninit ∨ LocalValue t w)) ∧ (owned = false → WholeValue prog t w)
+      (owned = true → r.path = [] ∧ (w = .uninit ∨ LocalValue t w)) ∧ (owned = false → ParamValue prog t w)
 
 /-- Bindings in the same cell, neither a reference bound with `ref`, agree
 on whether the function owns it. -/
@@ -59,8 +59,8 @@ theorem ScalarFrame.cleanupBindings {prog store vars env} (frame : ScalarFrame p
     exact absurd free (by decide)
   rcases cell with ⟨root, cell⟩ | ⟨cell, -⟩
   · exact .inr ⟨r, v.access == .owned, v.ty, w, found, slot, fun _ => ⟨root, cell.fits⟩,
-      fun free => .scalar (cell.borrowed (notOwned free))⟩
-  · refine .inr ⟨r, v.access == .owned, v.ty, w, found, slot, fun owned => ?_, fun _ => cell.whole⟩
+      fun free => (cell.borrowed (notOwned free)).param prog⟩
+  · refine .inr ⟨r, v.access == .owned, v.ty, w, found, slot, fun owned => ?_, fun _ => .inl cell.whole⟩
     rw [cell.access] at owned
     exact absurd owned (by decide)
 
@@ -200,7 +200,7 @@ theorem cleanupEach (prog : Program) (fuel : Nat) (env : Env) (entries : Env)
 
 /-- The actual function-exit cleanup of locals that each hold a blank or a
 complete scalar is safe at every fuel and stack depth, changes only the
-cells of those locals, and leaves a whole value of its type in the cell
+cells of those locals, and leaves a complete value of its type in the cell
 of each parameter the function does not own. -/
 theorem destroyOwnedBindings {prog : Program} {env m} (bindings : CleanupBindings prog m.store env) (owners : Owners env)
     (fuel : Nat) :
@@ -214,7 +214,7 @@ theorem destroyOwnedBindings {prog : Program} {env m} (bindings : CleanupBinding
 
 /-- The actual function-exit cleanup of an arbitrary scalar frame is safe
 at every fuel and stack depth, changes only the cells of its locals, and
-leaves a whole value of its type in the cell of each parameter the
+leaves a complete value of its type in the cell of each parameter the
 function does not own. -/
 theorem destroyOwnedScalar {prog vars env m} (frame : ScalarFrame prog m.store vars env)
     (fuel : Nat) :

@@ -17,7 +17,7 @@ The binding of a variable names a part of a cell. The function owns the binding 
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCell MojoGrimoire.Soundness.StructCell MojoGrimoire.Soundness.ValueTy.local MojoGrimoire.Soundness.ScalarCell.notStruct
-*Definition: the cell of a variable.* A cell belongs to a variable, owned, `read` or `mut`, of an `Int`, a `Bool` or a list of either, and holds a blank or a complete value of the variable's type; the cell of such a variable that the function does not own holds a scalar. Definite initialization and definite emptiness each restrict its contents. The part of a cell of a struct parameter belongs to a `read` variable of a struct type and holds a whole value of the type. A value type that is a local's type is `Int` or `Bool`, and the cell of a scalar or a list variable holds no struct.
+*Definition: the cell of a variable.* A cell belongs to a variable, owned, `read` or `mut`, of an `Int`, a `Bool` or a list of either, and holds a blank or a complete value of the variable's type. A borrowed scalar or list is always complete. Definite initialization and definite emptiness each restrict its contents. The part of a cell of a struct parameter belongs to a `read` variable of a struct type and holds a whole value of the type. A value type that is a local's type is `Int` or `Bool`, and the cell of a scalar or a list variable holds no struct.
 :::
 
 :::readable MojoGrimoire.Soundness.CellsApart MojoGrimoire.Soundness.RefBinding MojoGrimoire.Soundness.Aligned.mem MojoGrimoire.Soundness.CellsApart.aligned
@@ -28,11 +28,17 @@ The cells of two variables of different names, neither a reference, are apart wh
 A successful lookup returns a binding in the environment. If the names are distinct, looking up each binding's name returns that binding. Prepending a binding or a list of bindings with other names leaves the lookup unchanged.
 :::
 
+:::readable MojoGrimoire.Soundness.ScalarCell.filled
+A complete scalar or list can occupy a cell of its type whenever the variable is not definitely empty.
+:::
+
 :::readable MojoGrimoire.Soundness.ScalarCell.overwrite
 A cell that held a scalar fits its variable when it comes to hold another scalar of the same type.
 :::
 
 ```pins
+MojoGrimoire.Soundness.ScalarCell.filled 2642673624247957293
+
 MojoGrimoire.Soundness.scalarBinding 15765976995673104026
 
 MojoGrimoire.Soundness.varBinding 10132806285972544935
@@ -43,7 +49,7 @@ MojoGrimoire.Soundness.ScalarAccess.free 16916282979126520886
 
 MojoGrimoire.Soundness.varBinding_owned 17374299713846980631
 
-MojoGrimoire.Soundness.ScalarCell 11186524511170383458
+MojoGrimoire.Soundness.ScalarCell 10399593586162391927
 
 MojoGrimoire.Soundness.StructCell 17691779506756989892
 

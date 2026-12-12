@@ -42,7 +42,13 @@ A run that changes nothing is confined, and so is one that only overwrites cells
 Declaring a variable in a cell just past the end of the store is confined, and so is adding a variable, such as a reference, in the cell of one of the variables, or writing the cell of one of the variables when the cell holds no struct.
 :::
 
+:::readable MojoGrimoire.Soundness.Overwrites.list
+A cell that holds a list still holds it once scalars of the store are overwritten.
+:::
+
 ```pins
+MojoGrimoire.Soundness.Overwrites.list 6317344712176965161
+
 MojoGrimoire.Soundness.ScalarValue.unique 17891607342242313804
 
 MojoGrimoire.Soundness.Overlaps 9395861079675383632

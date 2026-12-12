@@ -28,8 +28,8 @@ An argument that is no place, passed to a parameter that does not take it `mut`,
 A field of a read-only struct parameter cannot be passed to a mutable parameter. During construction the argument rule excludes every direct field argument at a mutable position, including a field of the receiver.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.requireMutableVar
-Requiring that a variable may change changes nothing, and succeeds only when the variable, where it is in scope, may be changed.
+:::readable MojoGrimoire.Soundness.ScalarCheck.requireMutableReads
+A successful mutability check preserves the frame and requires the variable at the root of the place to be writable.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.checkedArguments
@@ -53,7 +53,7 @@ MojoGrimoire.Soundness.ScalarCheck.scalarArgument 5552944949322005026
 
 MojoGrimoire.Soundness.ScalarCheck.scalarArguments 12544887196085622679
 
-MojoGrimoire.Soundness.ScalarCheck.requireMutableVar 11534762658041808385
+MojoGrimoire.Soundness.ScalarCheck.requireMutableReads 3477776244480297215
 
 MojoGrimoire.Soundness.ScalarCheck.checkedArguments 17870349820406129293
 ```

@@ -3,7 +3,8 @@ import MojoGrimoire.Soundness.ScalarArgs
 /-!
 A scalar passed by value gets a fresh cell. A mutable scalar uses the
 caller's own cell. A read-only struct borrows a temporary or a part of
-a struct cell in the caller's store. When mutable cells are distinct
+a struct cell in the caller's store. A read-only list uses its caller's
+whole list cell. When mutable cells are distinct
 and temporaries are fresh and distinct, two parameters can overlap only
 when both are read-only.
 -/
@@ -63,14 +64,25 @@ theorem allocRoot (w : Value) (m : Machine) :
 
 /-- Where a bound parameter lives, relative to the store just before
 binding. It is freshly allocated, passed mutable, a temporary, or a
-read-only borrow of a part of a struct cell belonging to the caller. -/
+read-only borrow of a list or part of a struct in the caller's store. -/
 def BoundCell (outer : Env) (store : Array Value) (params : List Param) (args : List Arg)
     (prm : Param) (b : Name × Binding) : Prop :=
   store.size ≤ b.2.ref.loc ∨
     (b.2.ref.loc ∈ argLocs params args ∧ b.2.owned = false ∧ b.2.ref.path = [] ∧
       ∃ w, store[b.2.ref.loc]? = some w ∧ ScalarValue b.2.ty w) ∨
     (b.2.ref.loc ∈ tempLocs args ∧ b.2.owned = false) ∨
-    (prm.conv = .read ∧ StructRoot store b.2.ref ∧ ∃ c ∈ outer, c.2.ref.loc = b.2.ref.loc)
+    (prm.conv = .read ∧ (StructRoot store b.2.ref ∨
+      ∃ u es, prm.ty = .list u ∧ store[b.2.ref.loc]? = some (.list es)) ∧
+      ∃ c ∈ outer, c.2.ref.loc = b.2.ref.loc)
+
+/-- The existing ordinary call and initializer proofs use signatures
+that exclude lists. -/
+theorem notListParam {prog : Program} {prm : Param}
+    (h : scalarParam prm = true ∨ structParam prog prm = true) : ∀ u, prm.ty ≠ .list u := by
+  rcases h with scalar | struct
+  · rcases (scalarParam_parts scalar).2 with ty | ty <;> simp [ty]
+  · obtain ⟨_, ty⟩ := structParam_ty struct
+    simp [ty]
 
 /-- Reading a whole struct parameter through its path when binding it
 leaves the store unchanged. -/
@@ -90,7 +102,7 @@ theorem ScalarValue.ne_struct {t : Ty} {v : Value} (h : ScalarValue t v) {s fs} 
     v ≠ .struct s fs := by
   cases h <;> simp
 
-/-- Binding scalar and read-only struct parameters gives each a whole
+/-- Binding scalar, read-only list and read-only struct parameters gives each a complete
 value of its type. Two parameters may overlap only when both are read-only.
 Each temporary is bound at the root and remains borrowed. -/
 theorem bindParams_scalar {prog : Program} {outer : Env} (fuel : Nat) :
@@ -162,6 +174,21 @@ theorem bindParams_scalar {prog : Program} {outer : Env} (fuel : Nat) :
       · exact apartTemps _ mem (later _ (eq.symm ▸ inArgs))
       · exact fresh (eq.symm ▸ inTemps)
       · exact outside _ mem d hd (same.trans eq.symm)
+    have readOverlap (r : Ref) (conv : prm.conv = .read)
+        (named : ∃ d ∈ outer, d.2.ref.loc = r.loc)
+        {w : Value} (slot : m.store[r.loc]? = some w) (notScalar : ∀ t, ¬ ScalarValue t w) :
+        ∀ q c, (q, c) ∈ prms.zip rest → Overlaps r c.2.ref → prm.conv = .read ∧ q.conv = .read := by
+      intro q c hc over
+      have eq := over.1
+      rcases past q c hc with high | ⟨-, -, -, v, old, scalar⟩ | ⟨inTemps, -⟩ | ⟨read, -⟩
+      · have below : r.loc < m.store.size := (getElem?_eq_some_iff.mp slot).choose
+        omega
+      · rw [← eq, slot] at old
+        cases old
+        exact (notScalar _ scalar).elim
+      · obtain ⟨d, hd, same⟩ := named
+        exact absurd (same.trans eq) (outside _ (laterTemp _ inTemps) d hd)
+      · exact ⟨conv, read⟩
     cases a with
     | value v =>
       apply (allocRoot v.narrow state).bind
@@ -169,7 +196,7 @@ theorem bindParams_scalar {prog : Program} {outer : Env} (fuel : Nat) :
       have kept : ∀ i < state.store.size, last.store[i]? = state.store[i]? := fun i lt => by
         rw [pushed, Array.getElem?_push]; simp [Nat.ne_of_lt lt]
       refine Executes.pure ⟨(cells.grow kept).cons rfl _ v.narrow rfl
-        (by rw [partAt_root, pushed]; simp) (.scalar here.narrow) (.inl rfl) fun q c hc over => ?_, ?_, ?_, ?_⟩
+        (by rw [partAt_root, pushed]; simp) (.inl (.scalar here.narrow)) (.inl rfl) fun q c hc over => ?_, ?_, ?_, ?_⟩
       · have := restLocs c (List.of_mem_zip hc).2
         exact absurd over.1 (by simp only; omega)
       · rw [pushed]
@@ -177,62 +204,69 @@ theorem bindParams_scalar {prog : Program} {outer : Env} (fuel : Nat) :
       · exact prepend _ (.inl grown.size)
       · exact fun l mem => boundLater l (by simpa [tempLocs] using mem) _
     | place r =>
-      rcases here with ⟨conv, path, _, w, slot, hw⟩ | ⟨conv, ⟨S, hS⟩, named, ⟨s, fs, root⟩, w, part, whole⟩
+      rcases here with ⟨conv, path, _, w, slot, hw⟩ | ⟨conv, ⟨S, hS⟩, named, ⟨s, fs, root⟩, w, part, whole⟩ |
+        ⟨conv, path, ⟨d, hd, sameRef, -⟩, u, ty, es, slot, typed⟩
       · obtain ⟨w', slot', hw'⟩ := grown.scalar slot hw
         have notOwned : (prm.conv == .owned) = false := by simp [conv]
-        have top : r = ⟨r.loc, []⟩ := by cases r; simp_all
+        have top : r = ⟨r.loc, []⟩ := congrArg (Ref.mk r.loc) path
         have fresh : r.loc ∉ argLocs prms as := by
           simpa [argLocs, conv, List.nodup_cons, restDistinct] using distinct
         have below : r.loc < m.store.size := (getElem?_eq_some_iff.mp slot).choose
         rw [top]
-        apply ((readRoot slot' hw' false).bindExec (Executes.pure (a := ()) (m := state)
-          (post := fun _ store => store = state.store) rfl)).bind
-        intro _ last same
+        apply ((readRoot slot' hw' false).bind
+          (f := fun _ => pure ()) (ReadOnly.pure () state)).bindExec
         simp only [pure_bind]
         refine Executes.pure ?_
-        rw [same]
         refine ⟨cells.cons rfl ⟨r.loc, []⟩ w' rfl (by rw [partAt_root]; exact slot')
-          (.scalar hw') (.inl rfl) fun q c hc over => ?_, grown, ?_, ?_⟩
+          (.inl (.scalar hw')) (.inl rfl) fun q c hc over => ?_, grown, ?_, ?_⟩
         · have eq : r.loc = c.2.ref.loc := over.1
-          rcases past q c hc with high | ⟨inArgs, -⟩ | ⟨inTemps, -⟩ | ⟨-, ⟨s, fs, held⟩, -⟩
+          rcases past q c hc with high | ⟨inArgs, -⟩ | ⟨inTemps, -⟩ | ⟨-, ⟨s, fs, held⟩ | ⟨_, _, _, held⟩, -⟩
           · omega
           · exact absurd (eq.symm ▸ inArgs) fresh
           · exact absurd (by simp [argLocs, conv, ← eq] : c.2.ref.loc ∈ argLocs (prm :: prms) (.place r :: as))
               (apartTemps _ inTemps)
           · rw [← eq, slot] at held
             exact (hw.ne_struct (Option.some.inj held)).elim
+          · rw [← eq, slot] at held
+            cases held
+            generalize prm.ty = t at hw
+            cases hw
         · exact prepend _ (.inr (.inl ⟨by simp [argLocs, conv], by simp [notOwned], rfl, w, slot, hw⟩))
         · exact fun l mem => boundLater l (by simpa [tempLocs] using mem) _
       · have below : r.loc < m.store.size := partAt_lt part
         have kept := grown.keepsStruct below root
         have held : partAt state.store r = some w := by simpa only [partAt, kept] using part
-        apply ((readStructPart held (hS ▸ whole)).bindExec (Executes.pure (a := ()) (m := state)
-          (post := fun _ store => store = state.store) rfl)).bind
-        intro _ last same
+        apply ((readStructPart held (hS ▸ whole)).bind
+          (f := fun _ => pure ()) (ReadOnly.pure () state)).bindExec
         simp only [pure_bind]
         refine Executes.pure ?_
-        rw [same]
-        refine ⟨cells.cons rfl r w rfl held whole (.inr ⟨⟨S, hS⟩, s, fs, kept.trans root⟩)
-          fun q c hc over => ?_, grown, prepend _ (.inr (.inr (.inr ⟨conv, ⟨s, fs, root⟩, named⟩))), ?_⟩
-        · have eq : r.loc = c.2.ref.loc := over.1
-          rcases past q c hc with high | ⟨-, -, -, v, slot, scalar⟩ | ⟨inTemps, -⟩ | ⟨read, -⟩
-          · omega
-          · rw [← eq, root] at slot
-            exact (scalar.ne_struct (Option.some.inj slot).symm).elim
-          · obtain ⟨d, hd, same⟩ := named
-            exact absurd (same.trans eq) (outside _ inTemps d hd)
-          · exact ⟨conv, read⟩
-        · exact fun l mem => boundLater l (by simpa [tempLocs] using mem) _
+        refine ⟨cells.cons rfl r w rfl held (.inl whole) (.inr ⟨⟨S, hS⟩, s, fs, kept.trans root⟩)
+          (readOverlap r conv named root (by intro t h; cases h)), grown,
+          prepend _ (.inr (.inr (.inr ⟨conv, .inl ⟨s, fs, root⟩, named⟩))), ?_⟩
+        exact fun l mem => boundLater l (by simpa [tempLocs] using mem) _
+      · have top : r = ⟨r.loc, []⟩ := congrArg (Ref.mk r.loc) path
+        rw [top]
+        have held := grown.list slot
+        apply ((readListRoot held).bind
+          (f := fun _ => pure ()) (ReadOnly.pure () state)).bindExec
+        simp only [pure_bind]
+        refine Executes.pure ?_
+        have named : d.2.ref.loc = r.loc := by rw [sameRef]
+        refine ⟨cells.cons rfl ⟨r.loc, []⟩ (.list es) rfl (by rw [partAt_root]; exact held)
+          (typed.param prog) (.inl rfl)
+          (readOverlap ⟨r.loc, []⟩ conv ⟨d, hd, named⟩ slot (by intro t h; cases h)), grown,
+          prepend _ (.inr (.inr (.inr ⟨conv, .inr ⟨u, es, ty, slot⟩, d, hd, named⟩))), ?_⟩
+        exact fun l mem => boundLater l (by simpa [tempLocs] using mem) _
     | tempBack base r =>
       obtain ⟨conv, path, w, slot, typed⟩ := here
       have notOwned : (prm.conv == .owned) = false := by simp [conv]
-      have root : r = ⟨r.loc, []⟩ := by cases r; simp_all
+      have root : r = ⟨r.loc, []⟩ := congrArg (Ref.mk r.loc) path
       have fresh : r.loc ∉ tempLocs as := (List.nodup_cons.mp tempDistinct).1
       have below : r.loc < m.store.size := (getElem?_eq_some_iff.mp slot).choose
       have slot' := (grown.outside below (by simp)).trans slot
       simp only [pure_bind]
       refine Executes.pure ⟨cells.cons rfl ⟨r.loc, []⟩ w (by rw [root]; simp [notOwned])
-        (by rw [partAt_root]; exact slot') (.scalar typed) (.inl rfl) fun q c hc over => ?_, grown, ?_, ?_⟩
+        (by rw [partAt_root]; exact slot') (.inl (.scalar typed)) (.inl rfl) fun q c hc over => ?_, grown, ?_, ?_⟩
       · exact absurd over (tempAway r (by simp [tempLocs]) fresh below q c hc)
       · exact prepend _ (.inr (.inr (.inl ⟨by simp [tempLocs], rfl⟩)))
       · intro l mem
@@ -243,13 +277,13 @@ theorem bindParams_scalar {prog : Program} {outer : Env} (fuel : Nat) :
     | temp r =>
       obtain ⟨conv, path, -, w, slot, whole⟩ := here
       have notOwned : (prm.conv == .owned) = false := by simp [conv]
-      have root : r = ⟨r.loc, []⟩ := by cases r; simp_all
+      have root : r = ⟨r.loc, []⟩ := congrArg (Ref.mk r.loc) path
       have fresh : r.loc ∉ tempLocs as := (List.nodup_cons.mp tempDistinct).1
       have below : r.loc < m.store.size := (getElem?_eq_some_iff.mp slot).choose
       have slot' := (grown.outside below (by simp)).trans slot
       simp only [pure_bind]
       refine Executes.pure ⟨cells.cons rfl ⟨r.loc, []⟩ w (by rw [root]; simp [notOwned])
-        (by rw [partAt_root]; exact slot') whole (.inl rfl) fun q c hc over => ?_, grown, ?_, ?_⟩
+        (by rw [partAt_root]; exact slot') (.inl whole) (.inl rfl) fun q c hc over => ?_, grown, ?_, ?_⟩
       · exact absurd over (tempAway r (by simp [tempLocs]) fresh below q c hc)
       · exact prepend _ (.inr (.inr (.inl ⟨by simp [tempLocs], rfl⟩)))
       · intro l mem

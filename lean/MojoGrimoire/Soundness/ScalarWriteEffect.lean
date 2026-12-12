@@ -47,10 +47,7 @@ theorem ScalarChanges.assign {vars : List VarState} {old new : VarState}
 /-- An assigned value satisfies the whole variable's new cell when the
 checker records it as occupied. -/
 theorem filledScalarCell {v : VarState} {w} (access : ScalarAccess v.access)
-    (typed : ScalarValue v.ty w) (held : initialized v.held [] = false) : ScalarCell v w := by
-  have scalar : v.ty = .int ∨ v.ty = .bool := by
-    generalize h : v.ty = t at typed ⊢
-    cases typed <;> simp
-  exact ⟨access, .inl scalar, .inr (.scalar typed), fun _ => .scalar typed, by simp [held], fun _ => typed⟩
+    (typed : ScalarValue v.ty w) (held : initialized v.held [] = false) : ScalarCell v w :=
+  .filled access (.scalar typed) held
 
 end MojoGrimoire.Soundness

@@ -7,12 +7,6 @@ preserves the calling frame, even when the result is discarded. -/
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
-/-- A checked list receiver is a live list local, initialized when the
-checker enforces initialization. -/
-def ListReceiver (strict : Prop) (vars : List VarState) (x : Name) (u : Ty) : Prop :=
-  ∃ v, vars.find? (·.name == x) = some v ∧ ScalarAccess v.access ∧ v.ty = .list u ∧
-    (u = .int ∨ u = .bool) ∧ (strict → initialized v.uninit [] = true)
-
 /-- At the root of a statement or initializer, a list change operates on
 one local while its operands use the scalar expression grammar. -/
 inductive ListMutation (prog : Program) (strict : Prop) (vars : List VarState) : Expr → Ty → Prop where
@@ -37,16 +31,13 @@ theorem ListMutation.eval {prog : Program} {strict : Prop} {vars : List VarState
     have below := calls.mono (Nat.le_succ n)
     cases typed with
     | append receiver value =>
-      obtain ⟨_, found, access, list, scalar, init⟩ := receiver
-      have append := evalAppendFrame frame below found access list scalar (init live) (value.strict live) discard
+      have append := evalAppendFrame frame below receiver live (value.strict live) discard
       change Executes (nested 1 (evalCall _ _ _ _ [] [] [] _)) _ _
       simpa only [ite_self] using (append.nested 1)
     | popLast receiver =>
-      obtain ⟨_, found, access, list, scalar, init⟩ := receiver
-      exact (evalPopLastFrame (fuel := n) frame found access list scalar (init live) discard).nested 1
+      exact (evalPopLastFrame (fuel := n) frame receiver live discard).nested 1
     | popIndex receiver index =>
-      obtain ⟨_, found, access, list, scalar, init⟩ := receiver
-      exact (evalPopIndexFrame frame below found access list scalar (init live) (index.strict live) discard).nested 1
+      exact (evalPopIndexFrame frame below receiver live (index.strict live) discard).nested 1
 
 /-- Reading the result of a list change preserves its frame and gives
 a value of the checked result type. -/

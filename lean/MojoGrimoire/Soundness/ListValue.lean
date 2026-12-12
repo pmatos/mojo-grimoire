@@ -1,11 +1,9 @@
-import MojoGrimoire.Soundness.ScalarOperand
+import MojoGrimoire.Soundness.CallStore
 
 /-!
 The values that the locals of the fragment hold: an `Int`, a `Bool`, or a
 list of either, every element complete. Such a value leaves `uninit`
-when it is taken out of its cell, and destroying it changes nothing: the
-interpreter destroys a list by destroying its elements, and a scalar
-needs nothing.
+when it is taken out of its cell, and has the same type after narrowing.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -79,25 +77,5 @@ theorem LocalValue.blank {t v} (h : LocalValue t v) : v.blank = .uninit := by
   cases h with
   | scalar typed => cases typed <;> rfl
   | list => rfl
-
-/-- Destroying the scalars of a list, one by one, changes nothing. -/
-theorem destroyScalars {u : Ty} (prog : Program) (fuel : Nat) (m : Machine) :
-    ∀ es : List Value, (∀ w ∈ es, ScalarValue u w) → ReadOnly (es.forM (destroy prog fuel)) m ()
-  | [], _ => ReadOnly.pure _ _
-  | w :: es, typed => by
-    rw [List.forM]
-    exact (destroyScalar (typed w (.head _)) prog fuel m).bind
-      (destroyScalars prog fuel m es fun x mem => typed x (.tail _ mem))
-
-/-- Destroying a local's value changes nothing, and may exhaust the fuel
-or the depth. -/
-theorem destroyLocal {t v} (h : LocalValue t v) (prog : Program) (fuel : Nat) (m : Machine) :
-    ReadOnly (destroy prog fuel v) m () := by
-  cases h with
-  | scalar typed => exact destroyScalar typed prog fuel m
-  | list _ typed =>
-    cases fuel with
-    | zero => exact ReadOnly.out _ _
-    | succ n => exact (destroyScalars prog n m _ typed).nested 3
 
 end MojoGrimoire.Soundness

@@ -45,15 +45,20 @@ theorem varBinding_owned {loc : Nat} {v : VarState} (owned : v.access = .owned) 
 /-- The cell of a variable of the fragment, a scalar or a list of
 scalars, is blank or complete. Definite initialization and definite
 emptiness each restrict the choice made by the current path. The cell of a
-parameter that the function does not own, `read` or `mut`, always holds a
-scalar. -/
+parameter that the function does not own always holds a complete value. -/
 structure ScalarCell (v : VarState) (w : Value) : Prop where
   access : ScalarAccess v.access
   ty : LocalTy v.ty
   fits : w = .uninit ∨ LocalValue v.ty w
   full : initialized v.uninit [] = true → LocalValue v.ty w
   empty : initialized v.held [] = true → w = .uninit
-  borrowed : v.access ≠ .owned → ScalarValue v.ty w
+  borrowed : v.access ≠ .owned → LocalValue v.ty w
+
+/-- A complete scalar or list occupies a cell of its type when the
+variable is not definitely empty. -/
+theorem ScalarCell.filled {v : VarState} {w} (access : ScalarAccess v.access)
+    (typed : LocalValue v.ty w) (held : initialized v.held [] = false) : ScalarCell v w :=
+  ⟨access, typed.ty, .inr typed, fun _ => typed, by simp [held], fun _ => typed⟩
 
 /-- A value type of a local is a scalar. -/
 theorem ValueTy.local {t : Ty} (value : ValueTy t) (ty : LocalTy t) : t = .int ∨ t = .bool := by
@@ -137,7 +142,7 @@ theorem ScalarCell.overwrite {v : VarState} {t : Ty} {w w' : Value} (cell : Scal
     · cases old
     · exact typed.scalarTy old
   have typed : ScalarValue v.ty w' := by rw [ty]; exact new
-  refine ⟨cell.access, cell.ty, .inr (.scalar typed), fun _ => .scalar typed, fun held => ?_, fun _ => typed⟩
+  refine .filled cell.access (.scalar typed) (Bool.eq_false_iff.mpr fun held => ?_)
   have blank := cell.empty held
   subst blank
   cases old

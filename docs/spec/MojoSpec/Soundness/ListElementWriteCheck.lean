@@ -17,7 +17,7 @@ The destination has the element type of its list. Recording the change of a list
 :::
 
 :::readable MojoGrimoire.Soundness.finishListElementReads MojoGrimoire.Soundness.checkedListElementAssignPresent MojoGrimoire.Soundness.checkedListElementAssign
-An accepted assignment leaves the scope unchanged and, in live ownership validation, supplies the initialized list and both typed operands required to write one element safely.
+An accepted assignment leaves the scope unchanged and, in live ownership validation, supplies the initialized, writable list and both typed operands required to write one element safely.
 :::
 
 ```pins
@@ -31,7 +31,7 @@ MojoGrimoire.Soundness.skipListIndexRecheck 11532246661914895076
 
 MojoGrimoire.Soundness.finishListElementReads 5702536939150940690
 
-MojoGrimoire.Soundness.checkedListElementAssignPresent 8169576537435917432
+MojoGrimoire.Soundness.checkedListElementAssignPresent 1936639777448460199
 
 MojoGrimoire.Soundness.checkedListElementAssign 5239504082993061723
 ```

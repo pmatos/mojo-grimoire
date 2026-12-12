@@ -25,7 +25,7 @@ Clearing the record of changes between statements preserves these facts. So does
 :::
 
 :::readable MojoGrimoire.Soundness.ParamCells.receiverValue MojoGrimoire.Soundness.ParamCells.receiverParam MojoGrimoire.Soundness.ParamCells.setReceiver MojoGrimoire.Soundness.destroyOwned_receiver
-An ordinary parameter denotes a whole value of its type. A scalar parameter names a cell containing a scalar of its type, including a cell passed by `mut`. A write to the separate receiver preserves all parameter cells. When the parameters die, cleanup skips the receiver itself.
+Each ordinary parameter names a complete value of its declared type. The entry rule also handles a list variable at its root. A scalar parameter names a cell containing a scalar of its type, including a cell passed by `mut`. A write to the separate receiver preserves all parameter cells. When the parameters die, cleanup skips the receiver itself.
 :::
 
 :::readable MojoGrimoire.Soundness.ReceiverPathReady.notScalar MojoGrimoire.Soundness.Overwrites.withoutReceiver MojoGrimoire.Soundness.ReceiverFrame.operands
@@ -61,7 +61,7 @@ MojoGrimoire.Soundness.Overwrites.withoutReceiver 14288511762602547976
 
 MojoGrimoire.Soundness.ReceiverFrame.operands 9483059693575808498
 
-MojoGrimoire.Soundness.ParamCells.receiverValue 13491025256293321057
+MojoGrimoire.Soundness.ParamCells.receiverValue 9570371972554833691
 
 MojoGrimoire.Soundness.ReceiverFrame.noAlias 13529501889242163561
 ```
