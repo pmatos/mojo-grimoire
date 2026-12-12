@@ -13,9 +13,8 @@ error, line and message, on what it cannot read, and the constructs it
 reads but the subset excludes end with exit 3 too
 ([semantics-subset.md](semantics-subset.md#outside-the-subset)). These choices hold:
 
-- A struct's conformances give its copying: `ImplicitlyCopyable` implicit,
-  and so `TrivialRegisterPassable`, which implies it on the pinned
-  nightly (#164); `Copyable` explicit; and otherwise none.
+- A struct's [conformance list](semantics-struct-traits.md) may be empty
+  or join names with `&`. Its traits determine how it copies (#164, #862).
   `TrivialRegisterPassable` also makes the struct used by value, as `Int`
   is (`byValueIn`, `StructDecl.registerPassable`): a transfer `p^` of it
   has no effect, also before a field or a method, and a `read` argument or
