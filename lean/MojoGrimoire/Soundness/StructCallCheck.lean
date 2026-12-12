@@ -3,8 +3,7 @@ import MojoGrimoire.Soundness.ScalarExclusive
 
 /-!
 The check of a call of the fragment once its callee's signature is found:
-a function of the program, or the fieldwise initializer of a struct that
-a construction calls. Besides mutable scalar variables, a
+a function of the program or an initializer. Besides mutable scalar variables, a
 function can borrow read-only struct parameters and their fields.
 These borrows may repeat. The check rechecks
 places, requires that each variable passed `mut` may change and that no
@@ -167,7 +166,7 @@ no two of which reach the same variable, and gives the signature's
 result. -/
 theorem sigCallReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} {f : Name}
     {args : List Expr} (mode : ScalarMode s) (fragment : OpFunctions prog)
-    (callee : structFree prog f = true ∨ constructs prog f = true) (sig : Signature)
+    (sig : Signature)
     (locals : CallVars prog P s.vars args sig.params) (origin : sig.origin = none) (params : ∀ prm ∈ sig.params, ArgParam prog prm)
     (fields : opActuals prog P args sig.params = true) (fit : Fit) (misfit : Check.State → Option CheckError) (asRef late : Bool)
     (noElemMut : NoMutableElement args sig.params)
@@ -217,9 +216,9 @@ theorem sigCallReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} 
   rintro ks ⟨arity, typed, -, places, change⟩
   apply CheckReads.bind (ScalarCheck.exclusiveMut s s.vars _ (hlocs places locals.shape))
   intro _ exclusive
-  simp only [pure_bind, Check.finishCall_eq, Check.recheckArgs_eq, bind_assoc, lateGetter_field callee,
-    Bool.and_false, Check.finishGetterLoads_clean prog _ _ (ScalarCheck.scalarGettersCleanup prog fields),
-    Bool.false_eq_true, ite_false, pure_bind]
+  -- Neither timing can add cleanup for these arguments.
+  simp only [pure_bind, Check.finishCall_eq, Check.recheckArgs_eq, bind_assoc,
+    Check.finishGetterLoads_clean prog _ _ (ScalarCheck.scalarGettersCleanup prog fields), ite_self]
   have noTransfer : ∀ a ∈ args, ∀ p, a ≠ .transfer p := by
     intro a mem p
     rcases fieldsAll a mem with field | ⟨q, rfl⟩

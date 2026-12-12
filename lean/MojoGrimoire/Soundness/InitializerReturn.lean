@@ -17,7 +17,7 @@ def ReplacementValue (prog : Program) (name : Name) (ps : List Param)
     (fresh : Bool) (paths : List Path) (e : Expr) : Prop :=
   ∀ ⦃store : Array Value⦄ ⦃rest : Env⦄ ⦃loc : Nat⦄ ⦃val : Value⦄,
     InitializerInput prog name ps fresh paths rest loc val store →
-    ∀ {fuel : Nat}, (OpFunctions prog → SafeCalls prog fuel) →
+    ∀ {fuel : Nat}, InitializerCalls prog name fuel →
     ∀ state : Machine, state.store =
         (if aliasesSelf [] e then store else store.setIfInBounds loc (clearedReceiver val)) →
       ∀ n < fuel, Executes (evalExpr prog n (receiverEnv name loc rest) e) state

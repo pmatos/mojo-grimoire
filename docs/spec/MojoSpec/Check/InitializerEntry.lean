@@ -12,6 +12,10 @@ open MojoSpecSite
 
 Lifetime validation covers the explicit initializer selected for construction, even when no expression constructs the struct.
 
+:::readable MojoGrimoire.Check.callSig_initializer
+When a struct declares an initializer with `out self` first, a construction supplies arguments for the remaining parameters. The construction yields a value of the struct type.
+:::
+
 :::readable MojoGrimoire.Check.schedule_initializer MojoGrimoire.Check.initializer_action
 A complete declaration order includes the initializer among the members of its struct. If that order is absent or incomplete, the default order places the initializer after the fields. Either way, its body participates in lifetime validation.
 :::
@@ -42,4 +46,6 @@ MojoGrimoire.Check.checkBlock_assignment 10400282294978383807
 MojoGrimoire.Check.exitOutside_assignment 13204072994544219390
 
 MojoGrimoire.Check.checkBlock_step 14637351320578101520
+
+MojoGrimoire.Check.callSig_initializer 1340730305367178107
 ```

@@ -12,6 +12,10 @@ open MojoSpecSite
 
 Nested blocks need only leave the receiver ready for the paths they reach. Whenever the initializer finishes successfully, every field must be filled.
 
+:::readable MojoGrimoire.Soundness.InitializerCalls MojoGrimoire.Soundness.InitializerCalls.mono
+At smaller fuel, ordinary functions in the shared fragment can be called safely and the current initializer may construct another value of the same type. Both guarantees continue to hold as fuel decreases.
+:::
+
 :::readable MojoGrimoire.Soundness.InitializerPost MojoGrimoire.Soundness.InitializerExit MojoGrimoire.Soundness.InitializerRuns
 With safe calls at smaller fuel, a block runs from any compatible store. On fallthrough it keeps the surrounding bindings. Among existing cells it may change the receiver and ordinary scalar parameters. Each blank at fallthrough must lie under an outgoing pending path. A return instead leaves the entire receiver ready and each borrowed parameter holding a whole value of its type after cleanup.
 :::
@@ -43,7 +47,7 @@ An `if` evaluates its condition and runs just the selected arm. A `while` tests 
 ```pins
 MojoGrimoire.Soundness.InitializerPost 10569617305231203713
 
-MojoGrimoire.Soundness.InitializerRuns 5185159990938553121
+MojoGrimoire.Soundness.InitializerRuns 5513702675543998261
 
 MojoGrimoire.Soundness.InitializerInput.overwrite 3146371224350319667
 
@@ -55,9 +59,9 @@ MojoGrimoire.Soundness.InitializerPost.trans 15118104874086917034
 
 MojoGrimoire.Soundness.InitializerRuns.weaken 9001331344794374328
 
-MojoGrimoire.Soundness.execInitializerIf 17139551252125375371
+MojoGrimoire.Soundness.execInitializerIf 6247472990778148219
 
-MojoGrimoire.Soundness.execInitializerWhile 17737055656026272093
+MojoGrimoire.Soundness.execInitializerWhile 9926314270328980474
 
 MojoGrimoire.Soundness.InitializerExit 3838816597077401555
 
@@ -65,7 +69,7 @@ MojoGrimoire.Soundness.InitializerPost.exit 15086812669548143325
 
 MojoGrimoire.Soundness.InitializerRuns.dead 9158547327666564623
 
-MojoGrimoire.Soundness.InitializerRuns.cons 13245732237512898186
+MojoGrimoire.Soundness.InitializerRuns.cons 18398779817718254233
 
 MojoGrimoire.Soundness.ReceiverSafe 6768191197874703024
 
@@ -76,4 +80,8 @@ MojoGrimoire.Soundness.InitializerInput.preserve 4249273362340992840
 MojoGrimoire.Soundness.InitializerPost.cleanup 9970394713930491469
 
 MojoGrimoire.Soundness.InitializerRuns.start 16772876417078913896
+
+MojoGrimoire.Soundness.InitializerCalls 18320023206461015401
+
+MojoGrimoire.Soundness.InitializerCalls.mono 8404843748607933290
 ```

@@ -13,7 +13,7 @@ open MojoSpecSite
 An initializer may write fields and mutable scalar parameters inside branches and loops. Which fields can be read depends on which assignments precede the read on every path.
 
 :::readable MojoGrimoire.Soundness.InitializerWrites MojoGrimoire.Soundness.InitializerWrites.quiet
-Each assignment targets a declared receiver field or a mutable scalar parameter. Both arms of an `if` inherit any guarantee that the receiver is empty. After a branch or inside a loop, this rule makes no such assumption. The block may end with a bare `return` or return an explicit copy of `self` or of a borrowed parameter of the same struct type. A conditional with two returning arms must also end its block. These blocks contain no `break` or `continue`.
+Each assignment targets a declared receiver field or a mutable scalar parameter. Both arms of an `if` inherit any guarantee that the receiver is empty. After a branch or inside a loop, this rule makes no such assumption. The block may end with a bare `return` or return an explicit copy of `self` or of a borrowed parameter of the same struct type. When all ordinary parameters are scalars with non-temporary names and functions belong to the shared fragment, it may also return a recursive construction using scalar expressions, including reads of initialized fields. A conditional with two returning arms must also end its block. These blocks contain no `break` or `continue`.
 :::
 
 :::readable MojoGrimoire.Soundness.ReceiverFrame.complete
@@ -25,7 +25,7 @@ A nested block can leave some receiver paths pending. Every assignment preserves
 :::
 
 :::readable MojoGrimoire.Soundness.safeInitializerWrites MojoGrimoire.Soundness.safeSourceInitializerWrites
-In an accepted program without destructors, take an explicit initializer with `out self` followed by scalar or borrowed struct parameters and a body of these assignments, branches, loops and returns. To apply the initializer body rule, assume that if the program is in the shared fragment, its functions can run safely at smaller fuel. For a source program, validation supplies this fact. Cleanup of owned parameters leaves the completed receiver intact, and every borrowed parameter still holds a whole value of its type.
+In an accepted program without destructors, take an explicit initializer with `out self` followed by scalar or borrowed struct parameters and a body of these assignments, branches, loops and returns. To apply the initializer body rule, assume that if the program is in the shared fragment, its functions can run safely at smaller fuel. For a source program, validation supplies this fact. Induction on fuel justifies each recursive construction, even when the initializer need not terminate. Cleanup of owned parameters leaves the completed receiver intact, and every borrowed parameter still holds a whole value of its type.
 :::
 
 :::readable MojoGrimoire.Soundness.evalInitializerWrites
@@ -33,11 +33,11 @@ Consider a construction used as a value, with no inserted drops at the call. Ass
 :::
 
 ```pins
-MojoGrimoire.Soundness.InitializerWrites 4543903064103350501
+MojoGrimoire.Soundness.InitializerWrites 11139236268828480126
 
 MojoGrimoire.Soundness.InitializerWrites.quiet 2105158023286600675
 
-MojoGrimoire.Soundness.InitializerWrites.run 4583718243284791607
+MojoGrimoire.Soundness.InitializerWrites.run 11953727113977471043
 
 MojoGrimoire.Soundness.safeInitializerWrites 9556095101628097341
 
@@ -45,7 +45,7 @@ MojoGrimoire.Soundness.evalInitializerWrites 6201462650053070802
 
 MojoGrimoire.Soundness.safeSourceInitializerWrites 1776427243454802369
 
-MojoGrimoire.Soundness.InitializerWrites.valid 16904185635414484800
+MojoGrimoire.Soundness.InitializerWrites.valid 7242718183136730451
 
 MojoGrimoire.Soundness.ReceiverFrame.complete 9743773727781426770
 ```
