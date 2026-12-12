@@ -83,6 +83,39 @@ theorem wholeFields_zip_narrow {prog : Program} :
     .cons (each (v, (x, t)) (.head _)).narrow (wholeFields_zip_narrow ds vs (by simpa using len)
       fun p mem => each p (.tail _ mem))
 
+/-- Once evaluation supplies a readable operand for each field, loading
+in rank order and narrowing yield a whole struct without changing the
+machine. The operands may have been produced by effectful arguments. -/
+theorem readFieldValues {prog : Program} {n : Nat} {env : Env} {S : Name} {sd : StructDecl}
+    {os : List Operand} {m : Machine} (found : findStruct prog S = some sd)
+    (size : os.length = (sd.fields.map (·.2)).length)
+    (values : ∀ p ∈ os.zip (sd.fields.map (·.2)),
+      ∃ v, WholeValue prog p.2 v ∧ ReadOnly (loadOperand prog n env p.1) m v) :
+    Gives (loadFirst (fun x => fieldRank x.fst x.snd) (fun x => loadOperand prog n env x.fst)
+      (os.zip (sd.fields.map (·.2)))) m (fun vs =>
+        WholeValue prog (.struct S) (.struct sd.name ((sd.fields.zip vs).map
+          fun x => (x.1.fst, x.snd.narrow)))) := by
+  classical
+  let g : Operand × Ty → Value := fun p =>
+    if h : p ∈ os.zip (sd.fields.map (·.2)) then (values p h).choose else .none
+  have pairs : ∀ p ∈ os.zip (sd.fields.map (·.2)),
+      WholeValue prog p.2 (g p) ∧ ReadOnly (loadOperand prog n env p.1) m (g p) := by
+    intro p mem
+    simp only [g, mem, dite_true]
+    exact (values p mem).choose_spec
+  have loads := loadFirst_read (fun x => fieldRank x.fst x.snd) (fun x => loadOperand prog n env x.fst) g
+    (os.zip (sd.fields.map (·.2))) m (fun p mem => (pairs p mem).2) fun p _ => by
+      unfold fieldRank; split <;> (try split) <;> (try split) <;> simp
+  let result := Value.struct sd.name ((sd.fields.zip ((os.zip (sd.fields.map (·.2))).map g)).map
+    fun x => (x.1.fst, x.snd.narrow))
+  have whole : WholeValue prog (.struct S) result := by
+    unfold result
+    rw [(Check.findStruct_some found).2]
+    refine .struct found (wholeFields_zip_narrow _ _ (by simp [size]) ?_)
+    exact zip_map_zip (P := WholeValue prog) (·.2) g os sd.fields (by simpa using size)
+      fun p mem => (pairs p mem).1
+  exact ⟨_, whole, loads⟩
+
 /-- A construction of the struct `S`, `@fieldwise_init` with no
 `__init__`, whose arguments each run to an operand that reads as a whole
 value of its field's type, gives a whole value of `S`, and overwrites
@@ -100,37 +133,17 @@ theorem evalConstruct {prog : Program} {n : Nat} {env : Env} {S : Name} {sd : St
     (frame : F m.store) :
     Executes (evalCall prog (n + 1) env (.call S args) [] [] [] false) m
       (fun r s => (∃ v, r = .value v ∧ WholeValue prog (.struct S) v) ∧ Overwrites env m.store s) := by
-  classical
-  have name := (findStruct_mem found).2
   simp only [evalCall, found, noInit, List.isEmpty_nil, ite_true, List.filter_nil, Bool.false_and,
     Bool.false_eq_true, ite_false]
   refine Executes.nested 1 ?_
   refine (operandsRun keepF keepQ args (sd.fields.map (·.2)) m (by simpa using len) each frame).bind
     fun os s ⟨lens, qs, grown⟩ => ?_
-  let g : Operand × Ty → Value := fun p =>
-    if h : ∃ w, WholeValue prog p.2 w ∧ ReadOnly (loadOperand prog n env p.1) s w then h.choose else .none
-  have pairs : ∀ p ∈ os.zip (sd.fields.map (·.2)),
-      WholeValue prog p.2 (g p) ∧ ReadOnly (loadOperand prog n env p.1) s (g p) := by
-    intro p mem
-    have q : Q p.2 p.1 s.store := qs p mem
-    have h := load p.2 p.1 s q
-    simp only [g, h, dite_true]
-    exact h.choose_spec
-  have loads := loadFirst_read (fun x => fieldRank x.fst x.snd) (fun x => loadOperand prog n env x.fst) g
-    (os.zip (sd.fields.map (·.2))) s (fun p mem => (pairs p mem).2) fun p _ => by
-      unfold fieldRank; split <;> (try split) <;> (try split) <;> simp
+  obtain ⟨vs, whole, loads⟩ := readFieldValues (n := n) (env := env) (m := s) found lens
+    (fun p mem => load _ _ s (qs p mem))
   have drop := dropEmptyRead prog n env s
-  have made : ReadOnly (pure ()) s () :=
-    ReadOnly.pure () s
-  have whole : WholeValue prog (.struct S) (Value.struct sd.name ((sd.fields.zip
-      ((os.zip (sd.fields.map (·.2))).map g)).map fun x => (x.1.fst, x.snd.narrow))) := by
-    rw [name]
-    refine .struct found (wholeFields_zip_narrow _ _ (by simp [lens]) ?_)
-    have lens' : os.length = sd.fields.length := by simpa using lens
-    exact zip_map_zip (P := fun t v => WholeValue prog t v) (·.2) g os sd.fields lens'
-      fun p mem => (pairs p mem).1
-  have result := ReadOnly.pure (Result.value (Value.struct sd.name ((sd.fields.zip
-      ((os.zip (sd.fields.map (·.2))).map g)).map fun x => (x.1.fst, x.snd.narrow)))) s
+  have made := ReadOnly.pure () s
+  have result := ReadOnly.pure (Result.value (Value.struct sd.name
+    ((sd.fields.zip vs).map fun x => (x.1.fst, x.snd.narrow)))) s
   simp only [dropMade, madeBy, writeBacks]
   exact (loads.bind (drop.bind ((drop.bind made).bind (result.bind
     (drop.bind result))))).executes.weaken fun r store ⟨eq, same⟩ =>

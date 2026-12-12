@@ -1,0 +1,45 @@
+import MojoGrimoire.Check.InitializerAssign
+import MojoGrimoire.Soundness.ScalarAssignCheck
+import MojoGrimoire.Soundness.StructArgCheck
+
+/-!
+A write to a field of an initializer's receiver. The path gives the
+expected type for the value and the part removed from the pending paths.
+The receiver keeps its name, type and access.
+-/
+
+namespace MojoGrimoire.Soundness
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
+
+/-- An accepted assignment to a field of `self` validates the right-hand
+side at the field's type and updates the pending paths with `initPart`. -/
+theorem checkedInitializerAssign {prog : Program} {fd : FunDecl} {s s' : Check.State}
+    {receiver : VarState} {p : Place} {steps : List Step} {e : Expr} {u : Ty} {Q : Ty → Prop}
+    (found : s.vars.find? (·.name == "self") = some receiver)
+    (out : receiver.access = .constructing) (target : fieldSteps p = some ("self", steps))
+    (field : ∀ x, p ≠ .var x) (typed : typeOfPath prog receiver.ty p = some u)
+    (origins : Check.RefFacts.VarOrigins s.vars)
+    (valueMode : checkExprAs prog false e false (some p) = checkExpr prog e)
+    (noList : listUnknown e = false) (wrong : wrongIntLiteral e = none)
+    (checked : CheckReads (checkExpr prog e) s Q)
+    (ok : (checkSimple prog fd (.assign p e)).run s = .ok ((), s')) :
+    ∃ new : VarState, new.name = receiver.name ∧ new.ty = receiver.ty ∧ new.access = receiver.access ∧
+      new.uninit = initPart prog receiver.uninit receiver.ty (splitPlace p).2 ∧ Q u ∧
+      s' = {s with vars := setVar.go new s.vars, changes := s'.changes} := by
+  obtain ⟨q, f, rfl⟩ : ∃ q f, p = .field q f := by
+    cases p with
+    | var x => exact (field x rfl).elim
+    | field q f => exact ⟨q, f, rfl⟩
+    | _ => simp [fieldSteps] at target
+  obtain ⟨root, flat⟩ := splitPlace_fields target
+  obtain ⟨_, shape, -⟩ := shapeOf_fields prog target
+  have getter := throughGetter_fields prog target
+  have indices : checkIndices prog (.field q f) = pure () := by
+    rw [Check.checkIndices_eq, getter, pure_bind, indicesOf_fields prog _ target]
+  have place : CheckReads (Check.placeTy prog (.field q f)) s (· = u) :=
+    CheckReads.ofRun (fun c => placeTy_fields (s := {s with changes := c}) found _ _ u target typed) rfl
+  exact Check.checkSimple_initializerField (by rw [root]; exact found) out flat indices getter
+    (placeTy_fields found _ _ u target typed) shape origins valueMode noList wrong
+    (fun mid => ScalarAssign.assignmentValueReads place checked s.changes () mid) ok
+
+end MojoGrimoire.Soundness

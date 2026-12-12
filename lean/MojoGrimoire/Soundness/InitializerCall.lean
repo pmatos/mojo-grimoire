@@ -10,8 +10,9 @@ The call then destroys argument temporaries, leaving that receiver for
 the second read, which gives the construction its value.
 
 Step 2b of #34 uses `evalInitializer` for constructions in the shared
-grammar. The remaining body proof must establish `SafeInitializerBody`
-for the actual body after `initReturns`, including value returns.
+grammar. `safeInitializerWrites` establishes `SafeInitializerBody` for
+a sequence of field assignments. Value returns still need a proof for
+the transformed body after `initReturns`.
 -/
 
 namespace MojoGrimoire.Soundness

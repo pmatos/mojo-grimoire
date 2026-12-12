@@ -15,6 +15,15 @@ import MojoSpec.Soundness.StructCallCheck
 import MojoSpec.Soundness.InitializerValue
 import MojoSpec.Soundness.ReceiverPath
 import MojoSpec.Soundness.InitializerCall
+import MojoSpec.Soundness.InitializerEntry
+import MojoSpec.Soundness.InitializerFrame
+import MojoSpec.Soundness.InitializerAtom
+import MojoSpec.Soundness.InitializerConstructCheck
+import MojoSpec.Soundness.InitializerConstruct
+import MojoSpec.Soundness.InitializerAssignCheck
+import MojoSpec.Soundness.InitializerWrite
+import MojoSpec.Soundness.InitializerRead
+import MojoSpec.Soundness.InitializerBody
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -23,7 +32,7 @@ open MojoSpecSite
 The sections of soundness on structs: the `Struct*` modules under
 `MojoGrimoire.Soundness`, but the fragments, the soundness theorems and the
 `*Elab` modules, and the modules on the receiver of an initializer
-(`InitializerValue`, `ReceiverPath`, `InitializerCall`).
+(`Initializer*` and `ReceiverPath`).
 A new section goes in reading order (`docs/decisions/spec.md#every-module-from-the-first`).
 -/
 
@@ -58,3 +67,21 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 {includeReadable "." MojoGrimoire.Soundness.ReceiverPath "The receiver of an initializer and its uninitialized parts" MojoSpec.Soundness.ReceiverPath (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.InitializerCall "Construction by an explicit initializer" MojoSpec.Soundness.InitializerCall (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.InitializerEntry "Entry and exit of an explicit initializer" MojoSpec.Soundness.InitializerEntry (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.InitializerFrame "The parameters and receiver during construction" MojoSpec.Soundness.InitializerFrame (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.InitializerAtom "Scalar values in an initializer" MojoSpec.Soundness.InitializerAtom (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.InitializerConstructCheck "Fieldwise construction in an initializer" MojoSpec.Soundness.InitializerConstructCheck (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.InitializerConstruct "Read-only fieldwise construction" MojoSpec.Soundness.InitializerConstruct (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.InitializerAssignCheck "The type and effect of a receiver field assignment" MojoSpec.Soundness.InitializerAssignCheck (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.InitializerWrite "Writing a receiver field" MojoSpec.Soundness.InitializerWrite (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.InitializerRead "Reading a receiver field" MojoSpec.Soundness.InitializerRead (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.InitializerBody "Completing a receiver by field assignments" MojoSpec.Soundness.InitializerBody (level := 1)}
