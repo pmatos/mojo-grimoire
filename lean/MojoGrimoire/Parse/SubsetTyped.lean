@@ -119,10 +119,8 @@ def returnsValue (n : Nat) (sig : MojoGrimoire.Check.Signature) : Bool :=
   sig.origin.isNone && sig.params.length == n
 
 /-- The construct outside the subset that a field, element or method of the
-call `e` is, when `e` gives no reference: a call that returns a value
-(#206), or one of a name that no function or struct of the program has,
-such as `len`. The others are left for the checker, which reports a call
-that does not resolve as any call. -/
+call `e` is, when `e` gives a value (#206), as `len` does. A call that does
+not resolve is left for the checker. -/
 def TypedScope.boundValue (sc : TypedScope) (env : TyEnv) (e : Expr) : Option String :=
   let value := "a field, element or method of a call that returns a value"
   let method (p : Place) (m : Name) (n : Nat) : Option String :=
@@ -132,9 +130,7 @@ def TypedScope.boundValue (sc : TypedScope) (env : TyEnv) (e : Expr) : Option St
   match e with
   | .call f args => match MojoGrimoire.Check.callSig sc.prog f with
     | .ok sig => if returnsValue args.length sig then some value else none
-    | .error (.unknownFunction _) => if (env.lookup f).isSome then none else
-        some "a field, element or method of a call of a name that the program does not declare"
-    | .error _ => none
+    | .error _ => if f == "len" && (env.lookup f).isNone then some value else none
   | .method p m args => method p m args.length
   | .copy p => method p "copy" 0
   | _ => none

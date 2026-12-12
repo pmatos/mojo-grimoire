@@ -83,10 +83,9 @@ parameters and reports the first construct at the line of its statement.
 :::readable MojoGrimoire.Parse.returnsValue MojoGrimoire.Parse.TypedScope.boundValue
 *Rule: a field of a call that gives a value.* A field, an element or a
 method is read only from a call that returns a reference. One of a call
-that returns a value, or of a name that no function or struct of the program
-declares, is outside the subset. A call with the wrong number of arguments,
-or of a method that the receiver lacks, is rejected as that call is
-anywhere.
+that returns a value, `len` included, is outside the subset. A call that
+does not resolve, such as one with the wrong number of arguments or of a
+method that the receiver lacks, is rejected.
 :::
 
 ```pins
@@ -122,5 +121,5 @@ MojoGrimoire.Parse.unmodelledListMembers 2604357008249798327
 
 MojoGrimoire.Parse.returnsValue 17990649279695124798
 
-MojoGrimoire.Parse.TypedScope.boundValue 12051163956693888681
+MojoGrimoire.Parse.TypedScope.boundValue 9574679443136270333
 ```

@@ -20,9 +20,10 @@ field, element or method of the location the reference names.
   before #83. So the rule is conservative: it rejects some programs that
   hoisting would keep, such as one after a list's subscript, because the
   parser does not know the types.
-- A call that returns a value, or of a name the program does not declare,
-  is outside the subset, exit 3 (#206), after inference
-  (`TypedScope.boundValue`).
+- A call that returns a value, `len` included, is outside the subset,
+  exit 3 (#206), after inference (`TypedScope.boundValue`). A call that
+  does not resolve is left for the checker. A free function that the program
+  does not declare gets the wrong class there (#1135).
 - The bound name is `__call_refN`, an identifier the source does not use,
   so `--print` output reads back to the same program with no printer rule.
   A diagnostic may name it.
