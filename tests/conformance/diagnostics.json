@@ -30,7 +30,7 @@
       "class": "violatedConstraint"
     },
     {
-      "pattern": "^cannot use a dynamic value in type specification$",
+      "pattern": "^cannot use a dynamic value in type (specification|parameter)$",
       "class": "valueAsType"
     },
     {
@@ -170,6 +170,10 @@
       "class": "unknownAttribute"
     },
     {
+      "pattern": "^invalid call to '.*': value passed to '.*' cannot be converted from type value '.*' to an instance of '.*'; did you mean to instantiate '.*'\\?$",
+      "class": "typeMismatch"
+    },
+    {
       "pattern": "^invalid call to '.*': value passed to '.*' cannot be converted from ('.*'|list literal) to (ref )?'.*'$",
       "class": "typeMismatch"
     },
@@ -243,6 +247,10 @@
     },
     {
       "pattern": "^'.*' result type must be elided \\(or None\\)$",
+      "class": "invalidReturn"
+    },
+    {
+      "pattern": "^'__mlir_i1__' result type must be __mlir_type\\.i1$",
       "class": "invalidReturn"
     },
     {

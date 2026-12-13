@@ -68,9 +68,9 @@ argument from them (`passLeft`), without being checked again; the state
 is then left as it was. The compiler gives a `var self` a copy of what the left
 test reads, a temporary or a transfer too, since the left operand may be
 the result: a struct that is not `ImplicitlyCopyable` is then
-`implicitCopy`. The model still moves `p^` out of `p` there, where the
-compiler, on the left of a mixed `and` or `or`, only borrows it and leaves
-`p` initialized (#84). On a same-type test a `deinit self` takes that
+`implicitCopy`. On the left of a mixed `and` or `or`, inference makes
+`p^` a borrowed place, so that the call copies from it and leaves `p`
+initialized (#84). On a same-type test a `deinit self` takes that
 copy too, before the right operand is checked (#361). The receiver's
 misfit comes before the result's, as the pin reports them. Before all of it, a `__bool__`
 with an error in its signature, such as another number of operands than

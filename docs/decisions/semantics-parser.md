@@ -13,9 +13,8 @@ error, line and message, on what it cannot read, and the constructs it
 reads but the subset excludes end with exit 3 too
 ([semantics-subset.md](semantics-subset.md#outside-the-subset)). These choices hold:
 
-- A struct's conformances give its copying: `ImplicitlyCopyable` implicit,
-  and so `TrivialRegisterPassable`, which implies it on the pinned
-  nightly (#164); `Copyable` explicit; and otherwise none.
+- A struct's [conformance list](semantics-struct-traits.md) may be empty
+  or join names with `&`. Its traits determine how it copies (#164, #862).
   `TrivialRegisterPassable` also makes the struct used by value, as `Int`
   is (`byValueIn`, `StructDecl.registerPassable`): a transfer `p^` of it
   has no effect, also before a field or a method, and a `read` argument or
@@ -64,10 +63,10 @@ reads but the subset excludes end with exit 3 too
   method's name and the name after `.` may be either word (#278).
   `Self` names the struct in its fields and methods, including nested
   types and `Self(…)` (#203). Before that, each name in a type that a
-  variable or a parameter in scope hides is marked, and the checker rejects
-  it as `valueAsType`
-  ([conformance-classes.md](conformance-classes-types.md#types-that-a-variable-hides),
-  #193).
+  variable or parameter hides is marked as `valueAsType`. Applied
+  `List` and `Array` wait for the variable's type and become subscripts
+  ([hidden types](conformance-classes-types.md#types-that-a-variable-hides),
+  #193, #232).
 - A block is a scope. A `var` or `ref` declared in the block of an `if`, an
   `else` or a `while` may have the name of a variable or a parameter of an
   enclosing block: it shadows the outer one from its declaration to the end
@@ -104,8 +103,8 @@ reads but the subset excludes end with exit 3 too
   is outside the subset: the compiler rejects the type argument with
   "'List' has no free parameters; remove the extra binding", which has no
   class, and the model exits 3 at the line of the name
-  (`shadowApplication`). `List` or `Array` with no `[…]` stays a syntax
-  error, which the compiler accepts for the program's struct and for the
+  (`shadowApplication`). As a type, `List` or `Array` without `[…]` stays
+  a syntax error, which the compiler accepts for the program's struct and for the
   standard library's type with an elided element type.
 - A function, a method, an initializer or a destructor declared with
   `fn`, also after a decorator, and `fn` where a statement or an
@@ -126,9 +125,9 @@ reads but the subset excludes end with exit 3 too
   [conformance-parse-rejections.md](conformance-parse-rejections.md#reserved-words-and-unbindable-names).
   A variable, a `ref` binding, an assignment target, a parameter, a
   field, a function, a struct, a type, a conformance or an operand named
-  by one is a syntax error at the line of the word, with exit 3, where
-  the compiler fails to parse each, but for two shapes of `lambda` that
-  it reads as a lambda expression (#1012). Where a type, a conformance
+  by one gives exit 3 on its line. For a result starting with `lambda:`
+  the error is at the body or end of file. A binding `var lambda: Int`
+  stays outside the subset (#1012). Where a type, a conformance
   or an operand is read, `not`, `var`, `ref`, `async`, `await` and
   `comptime` start an expression or a pattern of their own, and the error
   is at the token after the word, as the compiler's (`expressionKeywords`). A declaration that binds
@@ -263,10 +262,9 @@ reads but the subset excludes end with exit 3 too
   docstring's last line, when any token follows it in the file; at the
   end of the file, after which only blank lines, whitespace and comments
   stand, the compiler accepts it, and so does the model, which reads a
-  function's body there as `pass` (#980). A later line at the top level
-  that starts no declaration, such as an expression, is the compiler's
-  first error, before any error in a body; the model reports it first
-  only after such a body (`laterTopLevel`). A docstring on the line of
+  function's body there as `pass` (#980). A later top-level line that
+  declares nothing comes first
+  ([parse order](conformance-parse-order.md), #1035). A docstring on the line of
   the `:` followed by a deeper line is not the whole body; the compiler
   reads the deeper lines as the body, and the model rejects them (#1007).
   Docstrings at another indentation than the members' are still syntax

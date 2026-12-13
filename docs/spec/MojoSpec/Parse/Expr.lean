@@ -62,6 +62,23 @@ logical line, a change of indentation and a `;` that starts a line start
 no expression.
 :::
 
+:::readable MojoGrimoire.Parse.stringRest
+*Definition: adjacent string literals.* In an expression, a run of string
+literal tokens forms one string. Join their decoded text in order with
+no separator. For example, `print("a" 'b')` prints `ab`, even with a
+comment and a line break between the literals inside the parentheses.
+A comma separates arguments, so `print("a", "b")` prints `a b`. A
+docstring must be a single token.
+:::
+
+:::readable MojoGrimoire.Parse.collectionApplication
+*Definition: a collection name used as a variable.* A local `List` or
+`Array` is a variable wherever a value is expected. Its brackets are a
+subscript. In `List[i]` with a local `i`, the index is that value.
+A type as an index, the pair in `Array[T, n]`, and the callee in
+`List[T](…)` are resolved with the receiver's type.
+:::
+
 :::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.sum MojoGrimoire.Parse.sumRest MojoGrimoire.Parse.product MojoGrimoire.Parse.productRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.chain MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList
 *Definition: expressions.*
 
@@ -114,6 +131,8 @@ MojoGrimoire.Parse.nonOperandKeywords 7321819735596380591
 
 MojoGrimoire.Parse.startsOperand 16727404103149162555
 
+MojoGrimoire.Parse.stringRest 14582813791824462729
+
 MojoGrimoire.Parse.expr 8344607956152728764
 
 MojoGrimoire.Parse.orRest 13108786146660171436
@@ -138,7 +157,9 @@ MojoGrimoire.Parse.chain 9622568664248983754
 
 MojoGrimoire.Parse.trailers 675227778697260554
 
-MojoGrimoire.Parse.primary 8697381614284143483
+MojoGrimoire.Parse.primary 9018260607281525811
 
 MojoGrimoire.Parse.exprList 8653207499783105768
+
+MojoGrimoire.Parse.collectionApplication 17241359680167845514
 ```

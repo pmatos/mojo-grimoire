@@ -1,5 +1,5 @@
-# Mergify queues no PR that conflicts with main, and says nothing about it,
-# so a ready PR that main has moved past waits unseen
+# Mergify may resolve a Markdown conflict after this check. Flag conflicts
+# so ready PRs that still need manual resolution do not wait unseen
 # (docs/decisions/process.md#how-a-change-reaches-main). Each time main
 # moves, and each time a PR is marked ready, this labels every ready PR
 # against main that conflicts with it `conflicts-with-main` and comments
@@ -48,7 +48,7 @@ jobs:
               sleep 10
             done
           }
-          body="This PR conflicts with \`main\`, so Mergify will not queue it. Merge \`main\` into it and resolve the conflicts, as step 5 of \"How a change reaches main\" in [process.md](../blob/main/docs/decisions/process.md#how-a-change-reaches-main) says. This label comes off by itself once the PR merges cleanly."
+          body="This PR conflicts with \`main\`, but Mergify may have since resolved it. Fetch the latest head. If it still conflicts, merge \`main\` into it and resolve the conflicts, as step 5 of \"How a change reaches main\" in [process.md](../blob/main/docs/decisions/process.md#how-a-change-reaches-main) says. This label comes off by itself once the PR merges cleanly."
           page=1
           while :; do
             prs=$(gh api "repos/$REPO/pulls?state=open&base=main&per_page=100&page=$page" \

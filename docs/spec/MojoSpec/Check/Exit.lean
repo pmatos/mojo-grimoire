@@ -76,7 +76,9 @@ fields are, and is no piece then. The `self` of
 `__deinit__` is destroyed field by field: each of its fields is a value
 of its own, which may stay moved out. If a direct field was moved whole
 and then rebuilt through its subfields, it cannot end while any of that
-field is held. Assigning the whole field again restores it. Each error is
+field is held, even when every subfield was assigned. Overwriting the
+rebuilt field would end it too. Assigning the whole field directly after
+the move restores it. Each error is
 $`\mathsf{partiallyDestroyed}`.
 It is a check of the flow phase's last stage, `ends` (`flowThrowAt`),
 which the type phase skips: Mojo reports it after a function's

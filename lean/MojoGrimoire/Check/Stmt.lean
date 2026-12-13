@@ -26,7 +26,7 @@ name is `valueAsType`, before any other error of the declaration (#193).
 
 Assigning to a part destroys its old value, so the same holds for the
 part as for a variable that ends (`cannotEnd`), and a part moved out may
-not be assigned whole once some of its fields were assigned. Assigning
+not be assigned whole while it still holds a refilled field. Assigning
 through a reference, or to an element, needs the old value initialized,
 with no field moved out.
 
