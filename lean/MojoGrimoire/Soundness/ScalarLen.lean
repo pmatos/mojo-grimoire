@@ -18,11 +18,11 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- A scalar argument of `len` yields an integer. The place case uses the
 located operand and reads the scalar without requiring any list elements. -/
-theorem evalListArg_int {prog : Program} {vars : List VarState} {env : Env} {m : Machine} {a : Expr}
-    (fuel : Nat) (runs : ScalarRuns prog vars env a .int)
-    (calls : SafeCalls prog fuel) (frame : ScalarFrame prog m.store vars env building) :
+theorem evalListArg_int {prog : Program} {ctx : EvalContext prog} {vars : List VarState} {env : Env} {m : Machine} {a : Expr}
+    (fuel : Nat) (runs : ScalarRunsAt prog ctx vars env a .int)
+    (calls : ctx.ready fuel) (frame : ScalarFrameAt ctx.parts prog m.store vars env building) :
     Executes (evalListArg prog fuel env a (elements := false)) m
-      (fun v store => (∃ k, v = .int k ∨ v = .intLit k) ∧ Overwrites env m.store store) := by
+      (fun v store => (∃ k, v = .int k ∨ v = .intLit k) ∧ OverwritesAt ctx.fields env m.store store) := by
   cases fuel with
   | zero => exact Executes.out _ _
   | succ n =>
@@ -41,7 +41,7 @@ theorem evalListArg_int {prog : Program} {vars : List VarState} {env : Env} {m :
     all_goals
       simp only [evalListArg]
       apply Executes.nested 1
-      apply ((runs n m (calls.mono (Nat.le_succ n)) frame).result).bind
+      apply ((runs n m (ctx.mono calls (Nat.le_succ n)) frame).result).bind
       rintro _ s ⟨⟨v, rfl, hv⟩, grown⟩
       have scalar := hv.scalar (.inl rfl)
       obtain ⟨k, hk⟩ := scalar.int_cases
@@ -59,14 +59,14 @@ def lenOf : Value → Option Nat
 
 /-- The standard library's `len` of a value that has a length gives that
 length: the evaluation that gives the value, then `lenOf`, as an `Int`. -/
-theorem lenOf_executes {prog : Program} {env : Env} {m : Machine} {fuel : Nat} {a : Expr}
+theorem lenOf_executes {fields : List Ref} {prog : Program} {env : Env} {m : Machine} {fuel : Nat} {a : Expr}
     {P : Value → Prop}
     (length : ∀ v, P v → ∃ k, lenOf v = some k)
     (arg : Executes (evalListArg prog fuel env a (elements := false)) m
-      (fun v store => P v ∧ Overwrites env m.store store)) :
+      (fun v store => P v ∧ OverwritesAt fields env m.store store)) :
     Executes (Interp.lenOf (evalListArg prog fuel env a (elements := false))) m
       (fun v store => (∃ w k, P w ∧ lenOf w = some k ∧ v = .int k) ∧
-        Overwrites env m.store store) := by
+        OverwritesAt fields env m.store store) := by
   apply Executes.bind arg
   rintro w s0 ⟨hw, e0⟩
   obtain ⟨k, hk⟩ := length w hw
@@ -76,15 +76,15 @@ theorem lenOf_executes {prog : Program} {env : Env} {m : Machine} {fuel : Nat} {
 value that has a length gives the length, or nothing when the call is a
 statement, and overwrites only scalars in cells of the caller's
 variables. -/
-theorem evalCall_len {prog : Program} {env : Env} {m : Machine} {a : Expr} {P : Value → Prop}
+theorem evalCall_len {fields : List Ref} {prog : Program} {env : Env} {m : Machine} {a : Expr} {P : Value → Prop}
     (discard : Bool) (fuel : Nat) (free : structFree prog "len" = true)
     (builtin : findCallee prog "len" = none) (length : ∀ v, P v → ∃ k, lenOf v = some k)
     (arg : ∀ j < fuel, Executes (evalListArg prog j env a (elements := false)) m
-      (fun v store => P v ∧ Overwrites env m.store store)) :
+      (fun v store => P v ∧ OverwritesAt fields env m.store store)) :
     Executes (evalCall prog fuel env (.call "len" [a]) [] [] [] discard) m (fun r store =>
       (discard = true → r = .value .none) ∧
       (discard = false → ∃ v k, P v ∧ lenOf v = some k ∧ r = .value (.int k)) ∧
-        Overwrites env m.store store) := by
+        OverwritesAt fields env m.store store) := by
   cases fuel with
   | zero => exact Executes.out _ _
   | succ j =>
@@ -115,20 +115,16 @@ theorem lenOf_int : ∀ v : Value, (∃ n, v = .int n ∨ v = .intLit n) → ∃
 /-- The standard library's `len` of an argument whose evaluation, at any
 smaller fuel, reads a value that has a length, as a value, an operand or a
 result, is an `Int`. -/
-theorem ScalarEvaluation.len {prog : Program} {env : Env} {m : Machine} {a : Expr} {fuel : Nat}
+theorem ScalarEvaluation.len {fields : List Ref} {prog : Program} {env : Env} {m : Machine} {a : Expr} {fuel : Nat}
     {P : Value → Prop} (free : structFree prog "len" = true) (builtin : findCallee prog "len" = none)
     (length : ∀ v, P v → ∃ k, lenOf v = some k)
     (arg : ∀ j < fuel, Executes (evalListArg prog j env a (elements := false)) m
-      (fun v store => P v ∧ Overwrites env m.store store)) :
-    ScalarEvaluation prog fuel env m (.call "len" [a]) .int :=
-  ScalarEvaluation.ofCall free fun k le => by
-    cases k with
-    | zero => exact Executes.out _ _
-    | succ n =>
-      rw [evalResult]
-      exact ((evalCall_len false n free builtin length fun j lt => arg j (by omega)).weaken
-        fun _ _ ⟨_, value, grown⟩ => by
-          obtain ⟨_, k, -, -, rfl⟩ := value rfl
-          exact ⟨⟨_, rfl, (ScalarValue.int k).valueOf⟩, grown⟩).nested 1
+      (fun v store => P v ∧ OverwritesAt fields env m.store store)) :
+    ScalarEvaluationAt fields prog fuel env m (.call "len" [a]) .int :=
+  ScalarEvaluation.ofCall free fun n lt =>
+    (evalCall_len false (n + 1) free builtin length fun j small => arg j (Nat.lt_trans small lt)).weaken
+      fun _ _ ⟨_, value, grown⟩ => by
+        obtain ⟨_, k, -, -, rfl⟩ := value rfl
+        exact ⟨⟨_, rfl, (ScalarValue.int k).valueOf⟩, grown⟩
 
 end MojoGrimoire.Soundness

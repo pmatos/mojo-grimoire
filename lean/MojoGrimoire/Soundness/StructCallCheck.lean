@@ -163,7 +163,7 @@ theorem sigCallReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} 
       CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a)) :
     CheckReads (do
       let locs ← locationArgs prog sig.params args
-      let ks ← callOrder (ownArgs prog args) (misfit (← get)) locs
+      let ks ← Check.callOrder (ownArgs prog args) (misfit (← get)) locs
         (checkArgs prog fit f .call sig.params args sig.params.length args.length)
       finishCall prog asRef late f sig args ks) s
       (fun t => t = sig.result ∧ args.length = sig.params.length ∧

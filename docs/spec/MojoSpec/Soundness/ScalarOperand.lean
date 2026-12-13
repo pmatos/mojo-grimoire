@@ -28,8 +28,8 @@ A reference to a complete scalar can be read at every depth, with or without the
 A variable denotes its innermost matching binding. A step that only reads keeps every cell of the store, so it overwrites it for any variables.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarEvaluation
-*Definition: the evaluations of an expression.* The same scalar expression can supply a value, an operand or a result. Each is of the expression's type and overwrites the store it starts from for the variables; an operand that refers to a cell finds a scalar of its type there in the store it leaves.
+:::readable MojoGrimoire.Soundness.ScalarEvaluationAt MojoGrimoire.Soundness.ScalarEvaluation
+*Definition: the evaluations of an expression.* The same scalar expression can supply a value, an operand or a result. Each has the expression's type and respects the same permissions for writes to fields. In the case of mutable scalar roots alone there are no field permissions. A located operand still finds a scalar of its type in the store it leaves.
 :::
 
 :::readable MojoGrimoire.Soundness.dropEmptyRead MojoGrimoire.Soundness.destroyScalar
@@ -59,11 +59,13 @@ MojoGrimoire.Soundness.readRoot 4319328057632319476
 
 MojoGrimoire.Soundness.readVariableRef 1434967738086416231
 
-MojoGrimoire.Soundness.Gives.exec 2414849999503112864
+MojoGrimoire.Soundness.Gives.exec 2847028376873230287
 
-MojoGrimoire.Soundness.ScalarEvaluation 10475685987706600654
+MojoGrimoire.Soundness.ScalarEvaluation 11068098949760231310
 
 MojoGrimoire.Soundness.dropEmptyRead 13208801126784753094
 
 MojoGrimoire.Soundness.destroyScalar 1217742531426828897
+
+MojoGrimoire.Soundness.ScalarEvaluationAt 9844608302065394447
 ```

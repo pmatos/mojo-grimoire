@@ -187,7 +187,7 @@ theorem checkedNamedCall {prog : Program} {s : Check.State} {f : Name} {fd : Fun
     (fit : Fit) (misfit : Check.State → Option CheckError) (asRef late : Bool) :
     CheckReads (do
       let locs ← locationArgs prog (funSig fd false).params args
-      let ks ← callOrder (ownArgs prog args) (misfit (← get)) locs
+      let ks ← Check.callOrder (ownArgs prog args) (misfit (← get)) locs
         (checkArgs prog fit f .call (funSig fd false).params args (funSig fd false).params.length args.length)
       finishCall prog asRef late f (funSig fd false) args ks) s
       (ScalarTypedAs prog (Strict s) s.vars (.call f args)) := by

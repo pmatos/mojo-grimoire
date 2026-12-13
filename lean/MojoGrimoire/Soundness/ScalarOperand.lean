@@ -80,22 +80,25 @@ theorem readVariableRef {env : Env} {x : Name} {b : Binding} (name : env.lookup 
     exact (ReadOnly.pure _ _).nested 1
 
 /-- A read-only computation runs, keeping every cell of the store. -/
-theorem Gives.exec {α : Type} {act : EvalM α} {m : Machine} {q : α → Prop} {env : Env} {ret}
-    (h : Gives act m q) : Executes act m (fun a store => q a ∧ Overwrites env m.store store) ret := by
+theorem Gives.exec {fields : List Ref} {α : Type} {act : EvalM α} {m : Machine} {q : α → Prop} {env : Env} {ret}
+    (h : Gives act m q) : Executes act m (fun a store => q a ∧ OverwritesAt fields env m.store store) ret := by
   obtain ⟨a, qa, read⟩ := h
-  exact read.executes.weaken fun _ _ ⟨eq, same⟩ => ⟨eq ▸ qa, same ▸ Overwrites.refl _ _⟩
+  exact read.executes.weaken fun _ _ ⟨eq, same⟩ => ⟨eq ▸ qa, same ▸ OverwritesAt.refl _ _⟩
 
 /-- The value, operand and result forms of an expression of the type `t`,
 run from the machine `m` at the fuel `fuel`. Each gives a value of the
 type and keeps every cell of the store, but may overwrite a scalar in a
 cell of a variable of `env` with another of the same type; an operand
 located in a cell holds a value of its type in the store it leaves. -/
-structure ScalarEvaluation (prog : Program) (fuel : Nat) (env : Env) (m : Machine) (e : Expr)
+structure ScalarEvaluationAt (fields : List Ref) (prog : Program) (fuel : Nat) (env : Env) (m : Machine) (e : Expr)
     (t : Ty) : Prop where
-  value : Executes (evalExpr prog fuel env e) m (fun v store => ValueOf t v ∧ Overwrites env m.store store)
+  value : Executes (evalExpr prog fuel env e) m (fun v store => ValueOf t v ∧ OverwritesAt fields env m.store store)
   operand : Executes (evalOperand prog fuel env e) m
-    (fun o store => OperandAt store t o ∧ Overwrites env m.store store)
-  result : Executes (evalResult prog fuel env e) m (fun r store => Returns t r ∧ Overwrites env m.store store)
+    (fun o store => OperandAt store t o ∧ OverwritesAt fields env m.store store)
+  result : Executes (evalResult prog fuel env e) m (fun r store => Returns t r ∧ OverwritesAt fields env m.store store)
+
+/-- The case in which calls can overwrite only scalar cells. -/
+abbrev ScalarEvaluation := ScalarEvaluationAt []
 
 /-- At every budget, dropping the empty schedule is read-only. -/
 theorem dropEmptyRead (prog : Program) (fuel : Nat) (env : Env) (m : Machine) :
