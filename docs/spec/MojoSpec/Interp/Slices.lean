@@ -28,8 +28,8 @@ $`n` when $`0 < c`, and $`n - 1` otherwise.
 *Definition: the positions of a slice.* An omitted start is $`0` when the
 step is positive, and $`n - 1` otherwise. An omitted end is $`n` when the
 step is positive, and $`-1` otherwise. A written bound is adjusted as
-above. The positions are those of the range from the start to the end by
-the step, so a slice with the step $`0` takes no position.
+above. The positions are the elements of the integer range with these
+bounds and this step, in order.
 :::
 
 :::readable MojoGrimoire.Interp.sliceValues
@@ -47,7 +47,7 @@ at the positions of the slice, made in that order.
 ```pins
 MojoGrimoire.Interp.sliceBound 10584101692930911734
 
-MojoGrimoire.Interp.slicePositions 13400962721751834305
+MojoGrimoire.Interp.slicePositions 15848334749541458622
 
 MojoGrimoire.Interp.sliceValues 11140897646970416369
 

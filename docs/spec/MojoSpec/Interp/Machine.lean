@@ -199,16 +199,11 @@ assigned one by one. The `self` of `__init__` starts as the struct
 whose fields are the blanks of their types.
 :::
 
-:::readable MojoGrimoire.Interp.rangeLength MojoGrimoire.Interp.rangeElems MojoGrimoire.Interp.rangeList
-*Definition: a range's list.* $`\mathsf{range}(a, b, s)` holds the
-$`\mathsf{Int}`s $`a + k s`, for $`k = 0, 1, \ldots`, that come before
-$`b` in the direction of $`s`: those below $`b` when $`s > 0`, those above
-it when $`s < 0`, and none when $`s = 0`. Each lies between $`a` and $`b`,
-so none wraps around, and the list is the one that unbounded arithmetic
-gives (Appendix A); `rangeElems` builds it from its last element to its
-first. The fuel $`f` left at the call bounds the list's length, as it
-bounds the depth of evaluation: a range of more than $`f` elements stops
-the run with `outOfFuel` before the list is built.
+:::readable MojoGrimoire.Interp.rangeList
+*Definition: a range's list.* The list holds the elements of the range
+in order, one for each position starting at zero. The fuel $`f` left at
+the call bounds the list's length. A range of more than $`f` elements
+stops the run with `outOfFuel` before the list is built.
 :::
 
 ```pins
@@ -296,11 +291,7 @@ MojoGrimoire.Interp.blankOf 5657167341263129778
 
 MojoGrimoire.Interp.emptyStruct 5379146982759204574
 
-MojoGrimoire.Interp.rangeLength 4954452177519017732
-
-MojoGrimoire.Interp.rangeElems 8100103355587854343
-
-MojoGrimoire.Interp.rangeList 6568246667861725407
+MojoGrimoire.Interp.rangeList 11646364903474745568
 
 MojoGrimoire.Interp.invertedValue 6420659360499182777
 ```

@@ -28,7 +28,8 @@ def slicePositions (len : Nat) (start stop : Option Int) (step : Int) : List Nat
   let n : Int := len
   let first := start.elim (if 0 < step then 0 else n - 1) (sliceBound n step)
   let last := stop.elim (if 0 < step then n else -1) (sliceBound n step)
-  (List.range (rangeLength first last step)).map fun (k : Nat) => (first + k * step).toNat
+  let r : IntRange := ⟨first, last, step⟩
+  Fin.foldr r.length (fun i positions => (r.get i).toNat :: positions) []
 
 /-- The values of the parts `ps` of a slice, given those `vs` of the
 written ones, in order. A part that is not written, or whose value is

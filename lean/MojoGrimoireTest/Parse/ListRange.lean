@@ -173,12 +173,16 @@ private def minS : String := "-9223372036854775808"
   "    print(List[Int](range(3)))"]) == some (.finished ["[3, 3]"])
 
 -- The length of `range(start, stop, step)`.
-#guard rangeLength 0 10 3 == 4 && rangeLength 10 0 (-3) == 4 && rangeLength 0 5 0 == 0
-#guard rangeLength 5 2 1 == 0 && rangeLength 2 5 (-1) == 0 && rangeLength 3 3 1 == 0
-#guard rangeLength (-1) (2 ^ 63 - 1) (2 ^ 63 - 1) == 2
+#guard (IntRange.mk 0 10 3).length == 4
+#guard (IntRange.mk 10 0 (-3)).length == 4
+#guard (IntRange.mk 0 5 0).length == 0
+#guard (IntRange.mk 5 2 1).length == 0
+#guard (IntRange.mk 2 5 (-1)).length == 0
+#guard (IntRange.mk 3 3 1).length == 0
+#guard (IntRange.mk (-1) (2 ^ 63 - 1) (2 ^ 63 - 1)).length == 2
 -- Spans up to 2^64 - 1 count without wrapping around.
-#guard rangeLength (-2 ^ 63) (2 ^ 63 - 1) (2 ^ 62) == 4
-#guard rangeLength (-2 ^ 63) (2 ^ 63 - 1) 1 == 2 ^ 64 - 1
-#guard rangeLength (2 ^ 63 - 1) (-2 ^ 63) (-2 ^ 63) == 2
+#guard (IntRange.mk (-2 ^ 63) (2 ^ 63 - 1) (2 ^ 62)).length == 4
+#guard (IntRange.mk (-2 ^ 63) (2 ^ 63 - 1) 1).length == 2 ^ 64 - 1
+#guard (IntRange.mk (2 ^ 63 - 1) (-2 ^ 63) (-2 ^ 63)).length == 2
 
 end MojoGrimoireTest.Parse.ListRange

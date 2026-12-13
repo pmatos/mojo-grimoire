@@ -149,11 +149,11 @@ place and gives an array of its elements followed by those of its
 argument.
 :::
 
-:::readable MojoGrimoire.Interp.rangeOf
-*Definition: the list of a range.* The standard library's `range` reads
-its $`\mathsf{Int}`s by value and gives the list `rangeList` builds from
-them, with the call's fuel: the end alone counts from 0, and the step is
-1 unless a third argument gives it.
+:::readable MojoGrimoire.Interp.rangeBounds MojoGrimoire.Interp.rangeOf
+*Definition: the list of a range.* Once all the arguments of `range`
+have been evaluated, the call reads their $`\mathsf{Int}` values to
+determine the bounds. The list constructor takes the elements of that
+range with the fuel left at the call.
 :::
 
 :::readable MojoGrimoire.Interp.logicWith
@@ -221,7 +221,9 @@ MojoGrimoire.Interp.copiedTest 11492609385923160208
 
 MojoGrimoire.Interp.listMethodOn 5086136126685696446
 
-MojoGrimoire.Interp.rangeOf 10018284207353434153
+MojoGrimoire.Interp.rangeBounds 3092705089316084256
+
+MojoGrimoire.Interp.rangeOf 12484507744306529618
 
 MojoGrimoire.Interp.logicWith 14879128646946797157
 
