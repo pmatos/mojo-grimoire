@@ -68,7 +68,8 @@ theorem scanBlock_parts_nil (prog : Program) (L R : List Name) (P : List (Name �
   | [] => rfl
   | s :: rest =>
     obtain ⟨hs, hr⟩ := Bool.and_eq_true_iff.mp (by simpa [opBlock] using h)
-    simp [scanBlock, scanStmt_parts_nil prog L R P hs env refs held empty,
+    simp only [scanBlock]
+    split <;> simp [scanStmt_parts_nil prog L R P hs env refs held empty,
       scanBlock_parts_nil prog L R P hr]
 end
 
