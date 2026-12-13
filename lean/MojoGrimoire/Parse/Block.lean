@@ -83,56 +83,13 @@ only its docstring (#939, #980). -/
 def emptyBody : String :=
   "body must not be empty; use 'pass' or check that the lines below are indented"
 
-/-- The line of a file-scope error that precedes an empty-body error:
-most statements, a declaration with no bindable name, or a semicolon
-at column zero. A named declaration and bare `pass`, `break`, `continue`
-or `...` leave the empty-body error first (#980). The blocks open before
-`ts` are those that its dedents close beyond its indents, since the file
-closes them all. -/
-def laterTopLevel (ts : List Token) : Option Nat :=
-  let top := ts.foldl (init := (0 : Int)) fun d t => match t.tok with
-    | .indent _ => d + 1
-    | .dedent => d - 1
-    | _ => d
-  go top 0 true ts
-where
-  go (top depth : Int) (start : Bool) : List Token → Option Nat
-    | [] => none
-    | t :: ts => match t.tok with
-      | .indent _ => go top (depth + 1) start ts
-      | .dedent => go top (depth - 1) start ts
-      | .newline => go top depth true ts
-      | .lineSemi 0 => some t.line
-      | .lineSemi _ => go top depth false ts
-      | _ =>
-        if start && depth == top then
-          match t.tok with
-          | .ident "pass" | .ident "break" | .ident "continue" | .sym "." =>
-            let line := ((t :: ts).takeWhile (·.tok != .newline)).map (·.tok)
-            let parts := line.splitOn (.sym ";")
-            let parts := if parts.getLast? == some [] then parts.dropLast else parts
-            let bare := parts.all fun (part : List Tok) => match part with
-              | [.ident "pass"] | [.ident "break"] | [.ident "continue"] => true
-              | [.sym ".", .sym ".", .sym "."] => true
-              | _ => false
-            if bare then go top depth false ts else some t.line
-          | .ident "def" | .ident "struct" | .ident "fn" | .ident "trait" =>
-            if (bindingName.run { toks := ts, lines := [], bodies := [] }).isOk then
-              go top depth false ts
-            else some t.line
-          | .ident "comptime" | .ident "from" | .ident "import" | .sym "@" =>
-            go top depth false ts
-          | _ => some t.line
-        else go top depth false ts
-
 /-- Reads the docstring that starts a function's or a struct's body, and
 the end of its line, when it is the whole body, and says whether it was:
 on the line of the `:` (`line`) unless the next line is deeper or starts
 with `;`, and on lines of their own when the block ends after it. Such a
 body is "body must not be empty", at the docstring's last line, unless
-the file ends after it, or a later file-scope error comes first
-(`laterTopLevel`, #939, #980). Keep that error's line to avoid rescanning
-for each earlier docstring-only body. -/
+the file ends after it (#939, #980). An error at file scope is reported
+before it (`fileScopeError`). -/
 def docstringOnly (line : Bool) : P Bool := do
   unless ← atDocstring do return false
   let whole := match ← peek3 with
@@ -141,11 +98,8 @@ def docstringOnly (line : Bool) : P Bool := do
     | _ => line
   unless whole do return false
   let _ ← next
-  let line ← curLine
-  let rest := (← get).toks.drop 1
-  if (← get).earlyFileError ≤ line && !rest.all (fun t => t.tok == .newline || t.tok == .dedent) then
-    let some errorLine := laterTopLevel rest | fail emptyBody
-    modify fun s => { s with earlyFileError := errorLine }
+  unless ((← get).toks.drop 1).all (fun t => t.tok == .newline || t.tok == .dedent) do
+    fail emptyBody
   let _ ← next
   pure true
 
@@ -172,6 +126,7 @@ def simpleStmt (fuel : Nat) : P Stmt :=
   match fuel with
   | 0 => fail "a statement too deeply nested"
   | n + 1 => do
+    startOperands
     if ← acceptKw "pass" then pure .pass
     else if let some k ← loopExits.findM? acceptKw then
       pure (.loopExit (if k == "break" then .breakLoop else .continueLoop))
@@ -203,6 +158,7 @@ def simpleStmt (fuel : Nat) : P Stmt :=
             let init ← if ← acceptSym "=" then pure (some (← expr n)) else pure none
             pure (.decl "_" t init)
           else if ← acceptSym "=" then
+            forgetSubscripts
             let e ← expr n
             pure (if lhs == .var "_" then .discard e else .assign lhs e)
           else match ← acceptOp augOps with
@@ -227,10 +183,14 @@ def simpleStmts (fuel : Nat) : P (List Stmt) :=
   | 0 => fail "a line too long"
   | n + 1 => do
     let s ← simpleStmt n
+    let calls ← takeCalls
+    match s with
+    | .decl x .. | .refDecl x _ => modify fun st => { st with locals := x :: st.locals }
+    | _ => pure ()
     if ← lineEnd then
       markStmt
-      pure (s :: (← simpleStmts n))
-    else pure [s]
+      pure (calls ++ s :: (← simpleStmts n))
+    else pure (calls ++ [s])
 
 /-- Reads a compound statement, or the simple statements of a line, and
 records where each starts. -/
@@ -239,25 +199,30 @@ def stmt (fuel : Nat) : P (List Stmt) :=
   | 0 => fail "a statement too deeply nested"
   | n + 1 => do
     markStmt
-    if ← acceptKw "if" then pure [← withCtx (ifRest n)]
+    if ← acceptKw "if" then withCtx (ifRest n)
     else if ← acceptKw "while" then
+      startOperands
       let c ← expr n
+      rejectLoopCalls
       pure [.whileLoop c (← block false n)]
     else simpleStmts n
 
-/-- Reads the rest of an `if` or `elif`, after its keyword. An `elif` is a
-statement of its own, in the `else` block, and is recorded so. -/
-def ifRest (fuel : Nat) : P Stmt :=
+/-- Reads the rest of an `if` or `elif`, after its keyword, and gives the
+`if` with the statements that bind the calls of its condition before it. An
+`elif` is a statement of its own, in the `else` block, and is recorded so. -/
+def ifRest (fuel : Nat) : P (List Stmt) :=
   match fuel with
   | 0 => fail "a statement too deeply nested"
   | n + 1 => do
+    startOperands
     let c ← expr n
+    let calls ← takeCalls
     let a ← block false n
     if ← acceptKw "elif" then
       markStmt
-      pure (.ifElse c a [← ifRest n])
-    else if ← acceptKw "else" then pure (.ifElse c a (← block false n))
-    else pure (.ifElse c a [])
+      pure (calls ++ [.ifElse c a (← ifRest n)])
+    else if ← acceptKw "else" then pure (calls ++ [.ifElse c a (← block false n)])
+    else pure (calls ++ [.ifElse c a []])
 
 /-- Reads a block, from its `:`, with whether it is a function's body. The
 simple statements on the same line are recorded where they start. A
@@ -270,7 +235,7 @@ error, is read as `pass`, recorded at the docstring's line
 def block (doc : Bool) (fuel : Nat) : P (List Stmt) :=
   match fuel with
   | 0 => fail "a block too deeply nested"
-  | n + 1 => do
+  | n + 1 => withLocals [] do
     expectSym ":"
     if (← peek) == some .newline then
       expectNewline

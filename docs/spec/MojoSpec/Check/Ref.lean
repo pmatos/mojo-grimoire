@@ -24,11 +24,12 @@ A reference is bound with `ref x = e`, where `e` is a located operand
 that returns a reference, whose temporary origin arguments are left out. Its origins are the places it may point into: the
 place itself, or the origins of the arguments, a method's receiver
 included, passed to the parameters that the callee's origin names. A
-reference may be changed only when every origin may be, and a use of it
-needs the place it uses initialized in every origin, so a value cannot be
-moved away and then used through a reference to it. Binding the reference to a place, or
-returning it, is no use of the place: the place may be uninitialized or
-moved away, and only a later use of the reference is rejected.
+reference may be changed only when every origin may be. A use requires
+the part it uses to be initialized in every origin. Binding or returning
+a reference to a variable or field only locates it, even if its value
+was moved away. After `var x: Int` and `ref r = x`, reading `r` is an
+uninitialized use until `x` gets a value. If `x = 1` comes first, `r`
+reads as `1`.
 
 A function returns a reference within its own origin: each origin of the
 returned reference is a parameter the origin names, or an element of an
@@ -52,7 +53,12 @@ equally well, which is $`\mathsf{ambiguousCall}`.
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which it locates: a bare or field place is not read, while a
 subscript reads the container it indexes; or a call or a method call whose
-signature returns a reference. A place gives a reference to itself, or
+signature returns a reference. In `ref r = p^`, when `p^` is a borrowed
+transfer, Mojo first types the place, including its indices. An element
+or a reference binding gives `transferFromElement` even if the container
+was moved. A `read` or `ref` parameter gives `transferFromBorrowed`.
+Otherwise `p` must be whole. The binding leaves its value in place.
+A place gives a reference to itself, or
 to the origins of the reference it goes through, and may be changed when
 its variable may be: through $`p\,\hat{}` too, as Mojo allows, but not
 through an element of a place reached through $`p\,\hat{}`, such as
@@ -143,7 +149,7 @@ MojoGrimoire.Check.refLocated 9477465480783591846
 
 MojoGrimoire.Check.refReturn 11325505356999429074
 
-MojoGrimoire.Check.structMisfit 12466636300393603242
+MojoGrimoire.Check.structMisfit 10776345827205039381
 
 MojoGrimoire.Check.refSubscripts 9011007786544511173
 

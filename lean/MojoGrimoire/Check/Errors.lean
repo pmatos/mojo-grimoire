@@ -11,7 +11,8 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- The classes of error that the checker reports. `unknownAttribute` is a
+/-- The classes of error that the checker reports. `unknownVariable` covers
+an undeclared name whether read or called (#126). `unknownAttribute` is a
 field or a method that the type named `ty` does not have: the compiler
 reports both alike, so the model does not tell them apart. For the same
 reason, `noMatchingInit` is any initialization of the type `ty` whose
@@ -56,7 +57,6 @@ no loop holds: the compiler reports both alike, and the human ruled on
 2026-12-09 that they are one class (#276). -/
 inductive CheckError where
   | unknownVariable (name : Name)
-  | unknownFunction (name : Name)
   | unknownStruct (name : Name)
   | unknownAttribute (ty attr : Name)
   | duplicate (name : Name)

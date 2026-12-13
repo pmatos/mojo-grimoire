@@ -87,7 +87,7 @@ theorem stripBlock_readBlock (xs : Reads) (ops : List Place) (b : List Stmt) :
       simp [stripBlock, stripBlock_readBlock xs ops rest]
     | none =>
       simp only [readBlock, h]
-      simp [stripBlock, stripStmt_readStmt xs s, stripBlock_readBlock (xs.bind s) (xs.resolve (stmtOps xs.refFns s)) rest]
+      simp [stripBlock, stripStmt_readStmt xs s, stripBlock_readBlock (xs.bind s) (stmtOps xs s) rest]
 termination_by structural b
 end
 
@@ -111,7 +111,7 @@ theorem stripProgram_elabProgram (prog : Program) :
   have hs : ∀ sd : StructDecl, stripStruct (elabStruct prog sd) = stripStruct sd := by
     intro sd
     cases sd
-    simp [stripStruct, elabStruct, elabDeinit, stripBlock_elabBody, stripBlock_tempBlock,
+    simp [stripStruct, elabStruct, elabDeinit, stripBlock_readBlock, stripBlock_elabBody, stripBlock_tempBlock,
       Option.map_map, Function.comp_def, hf]
   simp [stripProgram, elabProgram, Function.comp_def, hf, hs]
 

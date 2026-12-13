@@ -79,6 +79,16 @@ which the checker checks again from that state, and after the loop
 (#51). A `continue` and a `break` add their states to these joins, as
 the list above says.
 
+In nested loops a second visit to the outer body can reach an inner
+body from exactly the state of its own second visit. Reuse that result
+only when the entire starting state agrees, including the pending exits
+and recorded events (#914). The condition still runs each time, and
+the first visit still supplies the events after the loop. The theorem
+`LoopReplay.run_eq` gives the same first rejection or the same complete
+state as `checkBlock`. This avoids a new walk through every inner body
+at each level when the joined heads repeat. Different states require
+fresh visits.
+
 ## `break` and `continue` outside a loop
 
 "'break' is not inside a loop" and "'continue' is not inside a loop" map,

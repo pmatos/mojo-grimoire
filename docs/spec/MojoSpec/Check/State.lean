@@ -46,8 +46,9 @@ The state records three more lists of parts for it. The parts that may
 hold a value, on some path through the function, are what destroying the
 variable destroys: a variable that holds nothing may end even with fields
 moved out, since nothing of it is destroyed. The touched parts are those
-held whole whose inside changed, by a part of them moved out or assigned:
-a field moved out of such a part must be assigned again before it ends.
+held whole whose inside changed, by a part of them moved out or assigned,
+and fields moved out of such owners. This remembers which moves require
+replacement even when a different branch moves the owner whole.
 The pieces are the parts built from their fields, which Mojo never counts
 as initialized whole, even once every field is assigned, so they may not
 be read whole. The `self` of `__init__` is the exception: once its fields
@@ -124,8 +125,8 @@ $`U` of its uninitialized parts, the set $`M` of its parts moved out
 with `^` and not assigned again, $`\epsilon` for the variable moved out
 whole, and three sets for a struct built field by field: the set
 $`H` of its parts that may hold a value, on some path through the
-function; the set $`T` of its touched parts, held whole when a part
-inside them was moved out or assigned; and the set $`P` of its pieces,
+function, the set $`T` of touched owners and fields moved from them,
+and the set $`P` of its pieces,
 the parts built from their fields, which Mojo never counts as whole. The state also says whether the current
 point can be reached; after a `return`, a `break` or a `continue` it
 cannot. Inside a loop's body, it holds how many variables are in scope

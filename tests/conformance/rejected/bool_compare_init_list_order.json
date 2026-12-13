@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to '__lt__': value passed to 'other' cannot be converted from 'List[Bool]' to 'Array[Array[Bool, Int(1)], Int(1)]'"
+}
