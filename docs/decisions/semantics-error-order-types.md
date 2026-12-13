@@ -195,7 +195,9 @@ The compiler resolves a struct's declaration, in step 2, in this order
    declared, whole before the next (`checkInits`, #882): its `out self`
    of the struct's type and no result, then its parameters one at a
    time, each one's type declarable, then its convention not `deinit`,
-   then its name distinct from the earlier ones, and then its signature
+   then the declaration it reaches resolved as for a free function
+   (`paramStruct`, #769, `order/type_769_*`), then its name distinct
+   from the earlier ones, and then its signature
    repeats none of the earlier initializers' (#419), reported at the
    second. This comes after a `TrivialRegisterPassable` struct's
    destructor and before its field that is not register-passable
@@ -218,6 +220,10 @@ The compiler resolves a struct's declaration, in step 2, in this order
    halves: Array[Pair, 2]` comes before an earlier struct's field that
    cannot be copied, which the type phase reports in its step 3, and of `A: Array[B, 1]` and
    `B: Array[A, 1]` the error is at `B`'s field.
+   If `A.__init__` takes a `List[B]` and `B` has a field `List[A]`, the
+   field also needs `A` before it is resolved (#769). Without a path of
+   fields from `A` to `B`, this is an initializer dependency. D-0006
+   applies only to actual field cycles (`rejectedDependency`).
 4. A struct that declares either goes on only through a field of
    lists or arrays of lists or arrays, such as `Array[Array[B, 1], 1]`,
    and is never rejected so. A struct that it resolves is rejected when
