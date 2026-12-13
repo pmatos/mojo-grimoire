@@ -47,19 +47,19 @@ its getter as a method.
 :::
 
 :::readable MojoGrimoire.Parse.inferPrint
-*Definition: `print`.* `print(…)` is a call of the `__call__` of a
-variable named `print` whose struct declares one, its arguments expected
-to have the types of that method's parameters; with no variable
-of that name in scope, a call of the program's own struct or function
-named `print`, which hides the standard library's (`builtinPrint`); and otherwise the `print` statement, whose arguments are expected
-to have no type.
+*Definition: `print`.* A variable named `print` whose struct declares
+`__call__` receives the call with the arguments expected by that method.
+With no such name in scope, a struct or function named `print` in the
+program hides the standard library's function (`builtinPrint`).
+The built-in `print` expects no particular type of its arguments and
+borrows each bare `p^`, also when its `None` result is used.
 :::
 
 :::readable MojoGrimoire.Parse.inferCond
 *Definition: a condition.* The condition of an `if` or a loop that is an
 $`\mathsf{Int}` or a list is its test $`\mathsf{truth}\ c`, which borrows
 a bare $`p\,\hat{}`. A struct that declares `__bool__` calls it, so a bare
-$`p\,\hat{}` moves as in any call (`toBool`). A struct without that
+$`p\,\hat{}` follows the convention of `self` as in any call (`toBool`). A struct without that
 method, an array or a value of type `None` also gets the test
 $`\mathsf{truth}\ c`. It gives `missingMethod` for `__bool__` after the
 condition itself has a type and before a read or copy of its value.
@@ -137,7 +137,7 @@ MojoGrimoire.Parse.FunDecl.inferStart 9283004221484953664
 
 MojoGrimoire.Parse.eagerValue 1235852850142766857
 
-MojoGrimoire.Parse.inferPrint 16206445585531846833
+MojoGrimoire.Parse.inferPrint 17370295885444333852
 
 MojoGrimoire.Parse.inferCond 1916471872781551724
 
