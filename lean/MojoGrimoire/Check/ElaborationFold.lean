@@ -221,6 +221,6 @@ theorem programFolds_elabProgram (prog : Program) : programFolds (elabProgram pr
     | none => simp [elabFun, h, folds_ordered, folds_elabBody, folds_tempBlock]
     | some p => simp [elabFun, h, folds_skipEntry, folds_ordered, folds_elabBody, folds_tempBlock]
   simp [programFolds, elabProgram, elabStruct, elabDeinit, Option.any_map, Function.comp_def,
-    hf, folds_elabBody, folds_tempBlock]
+    hf, folds_readBlock, folds_elabBody, folds_tempBlock]
 
 end MojoGrimoire.Check

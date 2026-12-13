@@ -113,7 +113,9 @@ Inference also gives `p^` its meaning when `p` is an `Int`, a `Bool` or
 Mojo does not move such a value: it warns that the transfer has no effect,
 and uses the place `p`, which is what inference puts in its stead. That
 holds wherever `p` is, also an element of a list or an array, or a field of
-one, which keeps its value.
+one, which keeps its value. It also holds before a field or a method.
+For example, if `x` is an `Int` parameter, `x^.copy()` copies `x` and
+`x^.nope` is rejected because `Int` has no such field.
 
 
 

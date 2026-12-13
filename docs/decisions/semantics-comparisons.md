@@ -250,12 +250,12 @@ parser reads as the place `p`.
   place, and the compiler's own report of the temporary's mutability is
   not modelled.
 
-Not yet modelled. An array or a list whose element type holds a struct has
-no such method yet (#166). The call is `unknownAttribute` where the
-compiler accepts it, as the operators keep their earlier result. An
-`Int`'s or a `Bool`'s comparison methods by name, such as
-`x.__lt__(y)`, are not modelled either; the compiler accepts them, as it
-does the operators. Both wait for a ticket of their own.
+A struct can use comparison methods supplied by its traits (#194).
+A list or array whose element type holds a struct still lacks named
+comparison methods (#166). The model reports `unknownAttribute` where
+the compiler accepts such a call. The compiler also accepts comparison
+methods called by name on an `Int` or a `Bool`, such as `x.__lt__(y)`.
+The model reports `unknownAttribute` for these calls (#1114).
 
 ## Tests of `Int` and list operands
 
