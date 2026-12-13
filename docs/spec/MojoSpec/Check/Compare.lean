@@ -180,6 +180,14 @@ $`\mathsf{and}` and $`\mathsf{or}` on operands of the same struct type, or two $
 that decides, of that type: each place operand was copied, implicitly.
 :::
 
+:::readable MojoGrimoire.Check.rejectSliceReceiver
+*Rule: a slice of a value that takes none.* A value whose type has no
+getter for a slice is rejected once the parts of the slice are typed. An
+array has other getters, so the error is `noMatchingMethod` of
+`__getitem__`; any other value takes no slice, and the error is
+`notAList`.
+:::
+
 :::readable MojoGrimoire.Check.calledMethodSig
 *Rule: a called field.* A method call $`p.m(e^*)` has the signature of
 the method $`m` of its receiver's type (`methodSig`). When the type has
@@ -188,7 +196,10 @@ field's type has no `__call__`, it is `missingMethod` of that type and
 `__call__`, once the arguments are typed, since Mojo finds the
 field and types them before it looks up `__call__`. A call that no
 method of the name fits is `noMatchingMethod`, and one that two fit
-equally well `ambiguousCall`, once the arguments are typed too. Otherwise the error of `methodSig` stands. A field whose struct type declares
+equally well `ambiguousCall`, once the arguments are typed too. A slice of an array
+for which there is no getter is `noMatchingMethod` of `__getitem__`, and a
+slice of any other value with no getter `notAList`
+(`rejectSliceReceiver`). Otherwise the error of `methodSig` stands. A field whose struct type declares
 `__call__` never reaches this rule: inference makes the call one of the
 method, on the place $`p.m`.
 :::
@@ -244,5 +255,7 @@ MojoGrimoire.Check.rightParamOf 7886158151512438097
 
 MojoGrimoire.Check.methodBinaryTy 10037846033912567083
 
-MojoGrimoire.Check.calledMethodSig 8546356784841770877
+MojoGrimoire.Check.calledMethodSig 6248047319127520344
+
+MojoGrimoire.Check.rejectSliceReceiver 2681461748671804693
 ```

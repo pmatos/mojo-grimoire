@@ -1,0 +1,68 @@
+import MojoGrimoire.Core.Slice
+
+/-!
+The reading of a slice `p[a:b:c]` as the call of `p`'s getter
+(`MojoGrimoire.Core.Slice`, #1225). The parser records which parts are
+written, a literal `None` counting as none, and which bounds are list
+literals, and inference records which parts have the type `None`, which chooses the getter. A slice assigned or
+augmented, `p[a:b] = e`, becomes a call that the checker only rejects
+(`sliceStore`), with the parts and without `e`, which the compiler does not
+look at.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core
+
+/-- A part of a slice as written: a literal `None` is as if it were not. -/
+def writtenPart : Option Expr → Option Expr
+  | some (.place (.var "None")) => none
+  | e => e
+
+/-- The mark of the start or the end `e` of a slice: a list literal is
+recorded as one, so that inference keeps it, where it would take `[k]` for
+`k`. -/
+def boundMark : Option Expr → SlicePart
+  | none => .absent
+  | some (.list .unknown _) => .literal
+  | some _ => .given
+
+/-- The call that the slice of `p` with the parts `start`, `stop` and `step`
+is, each `none` when it is not written. -/
+def sliceCall (p : Place) (start stop step : Option Expr) : Expr :=
+  let start := writtenPart start
+  let stop := writtenPart stop
+  let step := writtenPart step
+  .method p (Slice.name ⟨boundMark start, boundMark stop, if step.isSome then .given else .absent⟩)
+    ([start, stop, step].filterMap id)
+
+/-- The marks of the parts `ps` once the written ones have the types `ts`,
+in order. -/
+def retypeParts : List SlicePart → List (Option Ty) → List SlicePart
+  | [], _ => []
+  | .absent :: ps, ts => .absent :: retypeParts ps ts
+  | .literal :: ps, _ :: ts => .literal :: retypeParts ps ts
+  | _ :: ps, t :: ts => (if t == some .noneType then .noneTyped else .given) :: retypeParts ps ts
+  | p :: ps, [] => p :: retypeParts ps []
+
+/-- The slice `s` once its written parts have the types `ts`. -/
+def retype (s : Slice) (ts : List (Option Ty)) : Slice :=
+  match retypeParts s.parts ts with
+  | [a, b, c] => ⟨a, b, c⟩
+  | _ => s
+
+/-- The name of the method `m` called with arguments of the types `ts`: a
+slice's name records which of its parts have the type `None`. -/
+def sliceName (m : Name) (ts : Thunk (List (Option Ty))) : Name :=
+  match sliceOf m, storeOf m with
+  | some s, _ => (retype s ts.get).name
+  | _, some s => (retype s ts.get).storeName
+  | _, _ => m
+
+/-- The call that stands for an assignment to the slice `e`, plain or
+augmented. -/
+def sliceStore : Expr → Option Expr
+  | .method p m args => (sliceOf m).map fun s => .method p s.storeName args
+  | _ => none
+
+end MojoGrimoire.Parse
