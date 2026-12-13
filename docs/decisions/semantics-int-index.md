@@ -69,4 +69,6 @@ and write its one element. The human ruled on 2026-11-20 that indexing an
   twice where the compiler evaluates them once, a gap for list elements
   too (#198). Into the element of an `Int`, such an assignment keeps its
   result from before #127, `notAList`, unless every index of `p` is a
-  constant or a variable, so that no index runs twice.
+  constant or a variable, so that no index runs twice. The indices
+  are checked first. A [literal's length](semantics-error-order-place.md#a-literal-index-in-a-compound-assignment)
+  can fail only at instantiation (#822).
