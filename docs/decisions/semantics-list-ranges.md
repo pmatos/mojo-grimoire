@@ -7,7 +7,8 @@ This continues the [list initializer rules](semantics-lists.md#lists).
   from the start, 0 by default, by the step, 1 by default, up to the end
   and without it, or down to it for a negative step; a step of 0 gives
   `[]`. The human ruled on 2026-11-19 that the model takes `range` only
-  as the argument of `List[T](…)` (#121). A range is not a value of its
+  as the argument of `List[T](…)` (#121), including an explicit
+  `xs.__init__(…)` that builds one (#1222). A range is not a value of its
   own: `range` anywhere else, as in `var r = range(3)`,
   `len(range(3))` or `range(range(3))`, is outside the subset, exit 3
   ([semantics-subset.md](semantics-subset.md#outside-the-subset), #180),

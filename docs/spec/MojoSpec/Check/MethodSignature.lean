@@ -48,6 +48,15 @@ contiguous slice is not yet specified. An assignment to a slice has the
 same parameters and gives $`\mathsf{None}`.
 :::
 
+:::readable MojoGrimoire.Check.listInitElem MojoGrimoire.Check.evaluatedReceiver MojoGrimoire.Check.builtOperands MojoGrimoire.Check.receiverEvaluated
+*Definition: an explicit initialization.* A call of
+$`\mathtt{\_\_init\_\_}` on a value of type $`\mathsf{List}[u]`
+builds a new list of $`u`. Its receiver is evaluated only when it holds a
+subscript or a transfer. Every other method call evaluates its receiver.
+What the result of such a call is built from is its one argument, passed
+by `ref` as that of $`\mathsf{List}[u](e)` is, and not the receiver.
+:::
+
 :::readable MojoGrimoire.Check.extendSpanLength MojoGrimoire.Check.listMethodName
 A call of `extend` with an array carries its length in the overload name.
 A failed call of any overload reports the name `extend`.
@@ -69,6 +78,9 @@ third overload takes a single `Int`.
 $`\mathsf{Int}`s, `shrink` one, `unsafe_set` a `read` $`\mathsf{Int}` and
 a `var` $`t`, and `resize` a `read` $`\mathsf{Int}` and a `read` $`t`;
 each gives $`\mathsf{None}`. These change the list, and take it `mut`.
+`__deinit__` takes nothing but its list, by `deinit`, and gives
+$`\mathsf{None}`. `__init__` takes no list, and gives a new list of
+$`t`; its argument is that of a new list (`checkListSource`).
 `resize` has several overloads, and exists only for elements that can be
 copied.
 `__len__` gives an $`\mathsf{Int}` and `__bool__` a $`\mathsf{Bool}`,
@@ -115,9 +127,17 @@ MojoGrimoire.Check.extendSpanLength 9463736149467826760
 
 MojoGrimoire.Check.listMethodName 8389234363012250907
 
-MojoGrimoire.Check.listMethod 18312409035633236341
+MojoGrimoire.Check.listMethod 7445102941949782295
 
 MojoGrimoire.Check.arrayMethod 1255036483996788919
+
+MojoGrimoire.Check.listInitElem 12820995330552094936
+
+MojoGrimoire.Check.evaluatedReceiver 10513645632252434108
+
+MojoGrimoire.Check.builtOperands 9626023060255271777
+
+MojoGrimoire.Check.receiverEvaluated 16333347895382566542
 
 MojoGrimoire.Check.sliceSig 14330263577235189401
 

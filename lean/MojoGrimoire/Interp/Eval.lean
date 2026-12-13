@@ -306,6 +306,11 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
         printResult (evalOperand prog n env) (loadOperand prog n env) args (dropAll prog n env pre) (fin 0 [] (pure .none) [])
       | _, _, _, _ => stuck s!"unknown function {f}"
     | .method p m args => do
+      if m == "__init__" then
+        let v ← listInit (placeRef prog n env) (evalListArg prog n env ·) p args
+        dropAll prog n env pre; fin 0 [] (pure v) []
+        pure (.value v)
+      else
       let r ← placeRef prog n env p
       if seqMethodCall prog env p m then do
         let res ← seqMethodValue r (placeRef prog n env) (evalExpr prog n env) m args

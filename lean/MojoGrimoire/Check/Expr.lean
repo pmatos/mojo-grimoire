@@ -1,9 +1,8 @@
 import MojoGrimoire.Check.ArgOrder
 import MojoGrimoire.Check.Binary
-import MojoGrimoire.Check.Elems
+import MojoGrimoire.Check.ListInit
 import MojoGrimoire.Check.PrintDrops
 import MojoGrimoire.Check.Printable
-import MojoGrimoire.Check.Range
 
 /-!
 Expressions and call arguments are checked in evaluation order. A
@@ -77,11 +76,22 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | .method p m args => do
     checkIndices prog p
     let t ← placeTy prog p
-    let sig ← calledMethodSig prog t m args.length (typeArgs prog args)
-    let r ← methodCall prog asRef p t m args sig (ownArgs prog args) fun fit =>
-      checkArgs prog fit m (if t matches .struct _ then .call else .value) sig.params args sig.params.length args.length
-    afterMethod prog t p m
-    pure r
+    match listInitElem t m, args with
+    | some u, [e] => do
+      readInitReceiver prog p
+      checkListSource prog u true e (fun p _ => checkIndices prog p) (fun a _ => typeArg prog a)
+        (fun a _ asRef => checkExprAs prog asRef a)
+    | some u, args => do
+      readInitReceiver prog p
+      checkOperands prog args
+      unless args.isEmpty do throw (CheckError.noMatchingMethod m)
+      pure (.list u)
+    | none, args => do
+      let sig ← calledMethodSig prog t m args.length (typeArgs prog args)
+      let r ← methodCall prog asRef p t m args sig (ownArgs prog args) fun fit =>
+        checkArgs prog fit m (if t matches .struct _ then .call else .value) sig.params args sig.params.length args.length
+      afterMethod prog t p m
+      pure r
   | .unary op a => do
     rejectMisfit (unaryOperandMisfit prog op a (← operandTy prog a)) (do let _ ← typeArg prog a)
     let ta ← checkExprAs prog (op != .neg) a
@@ -115,29 +125,8 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     loadLiteral prog late es t
   | .listInit u [e] => do
     rejectTypeName prog u
-    let t ← match e with
-      | .place p => do
-        checkIndices prog p
-        iterableFits prog u (← placeTy prog p)
-        readPlace prog p
-      | .str _ => throw (CheckError.noMatchingInit (.list u))
-      | e => do
-        let t ← match e with
-          | .list .unknown es => do
-            iterableLiteralTy prog u es (← checkIterableElems prog u
-              (fun a _ => checkExprAs prog false a) es (Nat.le_refl _))
-          | c@(.call f args) | c@(.withDrops (.call f args) _ _ _) =>
-            if builtinRange prog f && (← findVar f).isNone then do
-              endDrops prog (wrappedDrops c) (← rangeList prog u args.length
-                (typeRangeArgs (fun a _ => typeArg prog a) true args (Nat.le_refl _))
-                (readRangeArgs prog (fun p _ => checkIndices prog p)
-                  (fun a _ => checkExprAs prog false a) args (Nat.le_refl _)))
-            else do checkExprAs prog (← locOf prog c).isSome c
-          | e => do checkExprAs prog (← locOf prog e).isSome e
-        iterableFits prog u t
-        pure t
-    for q in ← changedArgs prog [⟨.ref, "iterable", t⟩] [e] do changePlace prog q
-    pure (.list u)
+    checkListSource prog u false e (fun p _ => checkIndices prog p) (fun a _ => typeArg prog a)
+      (fun a _ asRef => checkExprAs prog asRef a)
   | .listInit u args => do
     rejectTypeName prog u
     checkOperands prog args

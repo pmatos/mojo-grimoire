@@ -148,15 +148,18 @@ def misfitFirst (e : Expr) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty) :
 as before #127, where the model cannot yet give the compiler's result. The
 indices are checked first by `check`, with every check on (`allChecks`),
 as before, but for a constant out of an `Int`'s range, which comes after.
-An index's error of a later phase (`CheckError.phase`) is left to the
-phase that reports it, unless an outer check has every check on. -/
+Unless an outer check requires every check, leave a later error to its
+phase. In an index `noMatchingInit .int` may come from the literal's
+SIMD constraint (`rejectIntLiteral`, #822). Leave it to the ordinary
+index check, which still reports a type error immediately. -/
 def rejectIntElem (prog : Program) (p : Place) (check : CheckM Unit) : CheckM Unit := do
   unless ← intIndexed prog p do return
   let s0 ← get
   let later ← tryCatch (do modify ({ · with allChecks := true }); check; pure false) fun e => do
     if let .constantIndexOutOfBounds (.index q _) := e then
       if (← placeTy prog q) == .int then throw (CheckError.notAList .int)
-    if !s0.allChecks && s0.phase.rank < e.phase.rank then pure true else throw e
+    if !s0.allChecks && (s0.phase.rank < e.phase.rank ||
+        (e == .noMatchingInit .int && s0.phase != .inst)) then pure true else throw e
   modify ({ · with allChecks := s0.allChecks })
   unless later do throw (CheckError.notAList .int)
 
