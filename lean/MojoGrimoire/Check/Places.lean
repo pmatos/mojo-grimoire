@@ -49,15 +49,66 @@ def fixedLength : Ty → Option Nat
   | .int => some 1
   | _ => none
 
+/-- Rejects the member `m` of the place `p` when `p` is the name of a struct,
+with no variable in scope of that name, and the struct lacks `m`
+(`lackedMember`, #1037). A member that the struct has is left to the lookup
+of `p`, which reports `unknownVariable`. -/
+def rejectLackedMember (prog : Program) (p : Place) (m : Name) : CheckM Unit := do
+  if let .var x := p then
+    if (← findVar x).isNone then
+      if let some sd := findStruct prog x then
+        unless hasMember sd m do throw (lackedMember x m)
+
+/-- The check of a lacked member, by the form of the place: only a name that
+no variable in scope has, of a struct that lacks the member, fails it. -/
+theorem rejectLackedMember_run (prog : Program) (p : Place) (m : Name) (s : State) :
+    (rejectLackedMember prog p m).run s = match p with
+      | .var x =>
+        if (s.vars.find? (·.name == x)).isNone && (findStruct prog x).any (!hasMember · m)
+        then .error (lackedMember x m) else .ok ((), s)
+      | _ => .ok ((), s) := by
+  cases p with
+  | var x =>
+    unfold rejectLackedMember
+    simp only
+    rw [StateT.run_bind, show (findVar x).run s = .ok (s.vars.find? (·.name == x), s) from rfl]
+    cases s.vars.find? (·.name == x) with
+    | some v => rfl
+    | none =>
+      cases hs : findStruct prog x with
+      | none => rfl
+      | some sd =>
+        change StateT.run (if hasMember sd m then pure () else throw (lackedMember x m) : CheckM Unit) s =
+          if (!hasMember sd m) = true then Except.error (lackedMember x m) else Except.ok ((), s)
+        cases hasMember sd m <;> rfl
+  | field _ _ | index _ _ | transferred _ => rfl
+
+/-- The check of a lacked member changes nothing. -/
+theorem rejectLackedMember_readOnly (prog : Program) (p : Place) (m : Name) (s out : State) (u : Unit)
+    (ok : (rejectLackedMember prog p m).run s = .ok (u, out)) : out = s := by
+  rw [rejectLackedMember_run] at ok
+  split at ok
+  · split at ok <;> cases ok
+    rfl
+  · cases ok; rfl
+
 /-- The type of a place, given the variables in scope. -/
 def placeTy (prog : Program) : Place → CheckM Ty
   | .var x => do pure (← lookup x).ty
-  | .field p f => do liftM (fieldOf prog (← placeTy prog p) f)
+  | .field p f => do rejectLackedMember prog p f; liftM (fieldOf prog (← placeTy prog p) f)
   | .index p _ => do liftM (indexedOf (← placeTy prog p))
   | .transferred p => placeTy prog p
 where
   /-- Lifts a result of the program's tables into the checker. -/
   liftM {α : Type} (r : Except CheckError α) : CheckM α := StateT.lift r
+
+/-- Types the field `f` of `p`, given `typing`, which types `p`. A member
+that the struct named `p` lacks comes before `p` is typed
+(`rejectLackedMember`). -/
+def typeField (prog : Program) (p : Place) (f : Name) (typing : CheckM Unit) : CheckM Unit := do
+  rejectLackedMember prog p f
+  typing
+  let _ ← placeTy prog (.field p f)
 
 /-- The place `p` with the variable it starts from replaced by the place
 `o`. -/

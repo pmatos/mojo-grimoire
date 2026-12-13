@@ -126,6 +126,7 @@ def simpleStmt (fuel : Nat) : P Stmt :=
   match fuel with
   | 0 => fail "a statement too deeply nested"
   | n + 1 => do
+    startOperands
     if ← acceptKw "pass" then pure .pass
     else if let some k ← loopExits.findM? acceptKw then
       pure (.loopExit (if k == "break" then .breakLoop else .continueLoop))
@@ -157,6 +158,7 @@ def simpleStmt (fuel : Nat) : P Stmt :=
             let init ← if ← acceptSym "=" then pure (some (← expr n)) else pure none
             pure (.decl "_" t init)
           else if ← acceptSym "=" then
+            forgetSubscripts
             let e ← expr n
             pure (if lhs == .var "_" then .discard e else .assign lhs e)
           else match ← acceptOp augOps with
@@ -181,13 +183,14 @@ def simpleStmts (fuel : Nat) : P (List Stmt) :=
   | 0 => fail "a line too long"
   | n + 1 => do
     let s ← simpleStmt n
+    let calls ← takeCalls
     match s with
     | .decl x .. | .refDecl x _ => modify fun st => { st with locals := x :: st.locals }
     | _ => pure ()
     if ← lineEnd then
       markStmt
-      pure (s :: (← simpleStmts n))
-    else pure [s]
+      pure (calls ++ s :: (← simpleStmts n))
+    else pure (calls ++ [s])
 
 /-- Reads a compound statement, or the simple statements of a line, and
 records where each starts. -/
@@ -196,25 +199,30 @@ def stmt (fuel : Nat) : P (List Stmt) :=
   | 0 => fail "a statement too deeply nested"
   | n + 1 => do
     markStmt
-    if ← acceptKw "if" then pure [← withCtx (ifRest n)]
+    if ← acceptKw "if" then withCtx (ifRest n)
     else if ← acceptKw "while" then
+      startOperands
       let c ← expr n
+      rejectLoopCalls
       pure [.whileLoop c (← block false n)]
     else simpleStmts n
 
-/-- Reads the rest of an `if` or `elif`, after its keyword. An `elif` is a
-statement of its own, in the `else` block, and is recorded so. -/
-def ifRest (fuel : Nat) : P Stmt :=
+/-- Reads the rest of an `if` or `elif`, after its keyword, and gives the
+`if` with the statements that bind the calls of its condition before it. An
+`elif` is a statement of its own, in the `else` block, and is recorded so. -/
+def ifRest (fuel : Nat) : P (List Stmt) :=
   match fuel with
   | 0 => fail "a statement too deeply nested"
   | n + 1 => do
+    startOperands
     let c ← expr n
+    let calls ← takeCalls
     let a ← block false n
     if ← acceptKw "elif" then
       markStmt
-      pure (.ifElse c a [← ifRest n])
-    else if ← acceptKw "else" then pure (.ifElse c a (← block false n))
-    else pure (.ifElse c a [])
+      pure (calls ++ [.ifElse c a (← ifRest n)])
+    else if ← acceptKw "else" then pure (calls ++ [.ifElse c a (← block false n)])
+    else pure (calls ++ [.ifElse c a []])
 
 /-- Reads a block, from its `:`, with whether it is a function's body. The
 simple statements on the same line are recorded where they start. A
