@@ -84,8 +84,10 @@ element (#912). -/
 def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
     Stmt → Stmt × TyEnv
   | .decl "_" t init =>
+    let t := env.collectionType prog false t
     (.decl "_" t (init.map fun e => borrowedTransfer (inferExpr prog env t e).1), env)
   | .decl x t init =>
+    let t := env.collectionType prog false t
     let init' := init.map fun e => inferExpr prog env t e
     let t' := if t == .unknown then ((init'.bind (·.2)).getD .unknown) else t
     (.decl x t' (init'.map (·.1)), env.push x t')
@@ -95,7 +97,8 @@ def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
       | .place p => !env.fixed.contains (splitPlace p).1 && !elementThroughTransfer p
       | e' => env.mutableAt prog e'
     (.refDecl x e', match t with
-      | some t => { env.push x t with fixed := if mutable then env.fixed else x :: env.fixed }
+      | some t => { env.push x t with fixed := if mutable then env.fixed else x :: env.fixed
+                                      localRefs := x :: env.localRefs }
       | none => env)
   | .assign (.index q i) e =>
     let (q', qt) := inferPlace prog env q
@@ -183,10 +186,11 @@ def FunDecl.inferStart (resolved : List Name) (fd : FunDecl) : Ty × Option Name
   let result := fd.resultOut.map (·.ty) |>.getD fd.result
   let fixed := fd.params.filter fun p => p.conv == .read || p.conv == .ref
   (result, fd.resultOut.map (·.name),
-    ⟨fd.params.map fun p => (p.name, p.ty), fixed.map (·.name), resolved⟩)
+    ⟨fd.params.map fun p => (p.name, p.ty), fixed.map (·.name), resolved, []⟩)
 
 /-- Infers inside a function, from its parameters (`FunDecl.inferStart`). -/
 def inferFun (prog : Program) (resolved : List Name) (fd : FunDecl) : FunDecl :=
+  let fd := FunDecl.collectionTypes prog fd
   let (result, out, env) := FunDecl.inferStart resolved fd
   { fd with body := inferBlock prog result out env fd.body }
 
@@ -194,7 +198,7 @@ def inferFun (prog : Program) (resolved : List Name) (fd : FunDecl) : FunDecl :=
 def inferStruct (prog : Program) (resolved : List Name) (sd : StructDecl) : StructDecl :=
   { sd with
     init := sd.init.map (inferFun prog resolved)
-    deinit := sd.deinit.map (inferBlock prog .noneType none ⟨[("self", .struct sd.name)], [], resolved⟩)
+    deinit := sd.deinit.map (inferBlock prog .noneType none ⟨[("self", .struct sd.name)], [], resolved, []⟩)
     methods := sd.methods.map (inferFun prog resolved) }
 
 /-- Infers inside every declaration of a program, whose supported overload
