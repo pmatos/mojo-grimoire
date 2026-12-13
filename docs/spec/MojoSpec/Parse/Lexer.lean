@@ -107,12 +107,13 @@ number of leading spaces. Outside a string, a line that is empty, or
 holds only blanks and a comment, is blank and holds no token.
 :::
 
-:::readable MojoGrimoire.Parse.lexLines MojoGrimoire.Parse.lex
+:::readable MojoGrimoire.Parse.Lexed MojoGrimoire.Parse.closeFile MojoGrimoire.Parse.lexLines MojoGrimoire.Parse.lexAll MojoGrimoire.Parse.lex
 *Definition: layout.* The layout of the text is a stack of the
 indentations of the enclosing blocks, starting with $`[0]`. A line deeper than the top of the
 stack pushes it and starts with $`\mathsf{indent}`; a shallower line pops
 every deeper indentation, with one $`\mathsf{dedent}` each, and must land on
-one that is on the stack. A logical line ends with $`\mathsf{newline}`,
+one that is on the stack. A dedent to no indentation on the stack is a
+syntax error, "a dedent to no enclosing indentation". A logical line ends with $`\mathsf{newline}`,
 unless a bracket is still open: then the next line continues it, whatever
 its indentation. A line that starts with a `;` changes no indentation:
 it starts with $`\mathsf{lineSemi}~c`, where $`c` is its indentation. A
@@ -120,6 +121,15 @@ line that continues an open string is part of that logical line, whatever
 it holds. At the end of the file every open block closes and a last
 $`\mathsf{newline}` ends the tokens. A string still open there is a syntax
 error, "unterminated string", on the line where it opens.
+
+The tokens of a file (`Lexed`) keep two errors apart. An error in the
+characters, such as an unterminated string or an unexpected character, ends
+the tokens before the line that started the open string, or before the
+offending line when no string was open. The first dedent to no indentation
+on the stack closes the deeper blocks and opens one at its own indentation,
+so that it is not at file scope. The tokens continue up to the final
+dedents and newline (`closeFile`). `lexAll` gives both errors, and `lex`
+the tokens of a file that has neither.
 :::
 
 ```pins
@@ -143,9 +153,15 @@ MojoGrimoire.Parse.indentation 7706377898411478886
 
 MojoGrimoire.Parse.isBlank 6589348807452596774
 
-MojoGrimoire.Parse.lexLines 11169068443820981121
+MojoGrimoire.Parse.Lexed 13129974476422489918
 
-MojoGrimoire.Parse.lex 17039151607149933771
+MojoGrimoire.Parse.closeFile 307283186169179849
+
+MojoGrimoire.Parse.lexLines 1976662648473381922
+
+MojoGrimoire.Parse.lexAll 6744218720785272609
+
+MojoGrimoire.Parse.lex 17285273820386171393
 
 MojoGrimoire.Parse.escapeDigits 3093406604052247420
 

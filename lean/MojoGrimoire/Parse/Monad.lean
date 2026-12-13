@@ -36,8 +36,7 @@ the subset reports a line from them (`MojoGrimoire.Parse.Subset`). It also
 holds the indentation of the block being read, `block`; the context of a
 `;` that starts a line, `ctx`, the indentation of the innermost `if`,
 `def` or `struct` around it, past which the `;` must stand (#906). The
-line `earlyFileError` caches a later file-scope error found while reading
-a docstring-only body. It is zero until such a line is found. The names
+names
 in `locals` distinguish a subscript of a local `List` or `Array` from
 a type application while reading a primary expression (#232). -/
 structure PState where
@@ -47,7 +46,6 @@ structure PState where
   declared : List Declared := []
   block : Nat := 0
   ctx : Nat := 0
-  earlyFileError : Nat := 0
   locals : List Name := []
 
 /-- The parser's monad: its state, and failure with a syntax error. -/

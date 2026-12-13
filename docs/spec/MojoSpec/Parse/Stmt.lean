@@ -34,7 +34,7 @@ string literal alone on the first line of a struct's body is the struct's
 docstring, and one alone on the line after a field is the field's; every
 other string literal in a struct's body is a syntax error.
 
-:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.nonDiscardName MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.funDecl
+:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.funDecl
 *Definition: functions.*
 
 $$`\begin{array}{lcl}
@@ -68,7 +68,7 @@ the struct it belongs to, the line of its `def` and whether it declares
 subset.
 :::
 
-:::readable MojoGrimoire.Parse.traitComposition MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.memberEnd MojoGrimoire.Parse.simpleMember MojoGrimoire.Parse.lineMembers MojoGrimoire.Parse.members MojoGrimoire.Parse.structDecl (pin := MojoGrimoire.Parse.emptyBody) (pin := MojoGrimoire.Parse.laterTopLevel) (pin := MojoGrimoire.Parse.docstringOnly)
+:::readable MojoGrimoire.Parse.traitComposition MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.memberEnd MojoGrimoire.Parse.simpleMember MojoGrimoire.Parse.lineMembers MojoGrimoire.Parse.members MojoGrimoire.Parse.structDecl (pin := MojoGrimoire.Parse.emptyBody) (pin := MojoGrimoire.Parse.fileScopeError) (pin := MojoGrimoire.Parse.docstringOnly)
 *Definition: structs.*
 
 $$`\begin{array}{lcl}
@@ -113,8 +113,8 @@ stand on the line of the struct's `:`, as fields and `pass` alone
 (`lineMembers`). A string literal alone on the first line of a body on
 lines of its own is the struct's docstring, which is no member: a body
 that holds nothing else is a syntax error, "body must not be empty"
-(`emptyBody`), unless the file ends after it or an early file-scope
-error takes precedence (`docstringOnly`). A docstring alone on the line
+(`emptyBody`), unless the file ends after it (`docstringOnly`); an error
+at file scope is reported before it (`fileScopeError`). A docstring alone on the line
 of the `:` is also the whole body unless the next line is deeper or
 starts with `;`, which then stands where a member starts. A string
 literal alone on the line after a field, when no
@@ -127,7 +127,12 @@ the `struct`, and in a method's body when it stands right of the `def`.
 :::
 
 :::readable MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
-*Definition: programs.* A program is a sequence of structs and functions,
+*Definition: programs.* An error in the text of the file or at file scope
+is reported before any other syntax error of the program
+(`firstFileError`). Of the others, a dedent to no enclosing indentation and
+the first error of a declaration are reported in the order of the file, the
+former when both are on one line. A program is a
+sequence of structs and functions,
 in any order, which the program's order of declarations records, each
 struct with the order of its members. The only decorator is
 `@fieldwise_init`. A function declared with `fn` is a syntax error
@@ -143,19 +148,17 @@ that the program's structs take are bound to them as it is read
 ```pins
 MojoGrimoire.Parse.conv 14511707058385757166
 
-MojoGrimoire.Parse.nonDiscardName 17355516790029495183
-
 MojoGrimoire.Parse.params 5965937628267541546
 
 MojoGrimoire.Parse.originNames 18061193856003816230
 
-MojoGrimoire.Parse.funDecl 3478495791773162872
+MojoGrimoire.Parse.funDecl 9326303671513170356
 
 MojoGrimoire.Parse.traitComposition 12061812208696435524
 
 MojoGrimoire.Parse.conformances 8592667026029636792
 
-MojoGrimoire.Parse.PState.deinitScope 11367170424317671716
+MojoGrimoire.Parse.PState.deinitScope 166951603733547329
 
 MojoGrimoire.Parse.memberEnd 9651604206980622779
 
@@ -165,9 +168,9 @@ MojoGrimoire.Parse.structDecl 2590613853876319238
 
 MojoGrimoire.Parse.emptyBody 14400839984932252793
 
-MojoGrimoire.Parse.laterTopLevel 12358353582117717765
+MojoGrimoire.Parse.fileScopeError 10577569966917709602
 
-MojoGrimoire.Parse.docstringOnly 8685305313695537148
+MojoGrimoire.Parse.docstringOnly 9946032481046326297
 
 MojoGrimoire.Parse.addStruct 1547940709712580163
 
@@ -175,7 +178,7 @@ MojoGrimoire.Parse.addFun 7896299472636129246
 
 MojoGrimoire.Parse.decls 11266925573067709104
 
-MojoGrimoire.Parse.parseLines 8941046996370252855
+MojoGrimoire.Parse.parseLines 4435560447938810554
 
 MojoGrimoire.Parse.parseRaw 10897762275554237166
 
