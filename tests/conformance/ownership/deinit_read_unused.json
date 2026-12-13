@@ -1,0 +1,12 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "drop res 1",
+    "drop res 2",
+    "deinit start",
+    "deinit end",
+    "made"
+  ],
+  "class": null,
+  "diagnostic": null
+}

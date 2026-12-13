@@ -28,21 +28,28 @@ theorem indexExpr_exits (ctx : Ctx) (e : Expr) (keep : List Place) (b : Bool) (i
 mutual
 theorem elabExpr_exits (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) :
     elabExpr (ctx.withExits x) top e after = elabExpr ctx top e after := by
+  have copies (src : Expr) (es : List Expr) (pre : List Place) :
+      copyDrops (ctx.withExits x) src es pre = copyDrops ctx src es pre := by
+    have inputs : copyInputs (ctx.withExits x) src = copyInputs ctx src := by
+      cases src <;> simp only [copyInputs, withExits_sl] <;> rfl
+    simp only [copyDrops, copyGroups, inputs, loadUses_exits]
+    rfl
   cases e <;> simp only [elabExpr, elabOps_exits, elabExpr_exits, elabPlace_exits, elabLate_exits,
     directArgs_exits, directOf_exits, locOperand_exits, opKeep_exits, placeUses_exits,
     literalReads_exits, opAt_exits, transferredIn_exits, withExits_sl, uses_exits,
-    transferredArgs_exits, refSlots_exits] <;> rfl
+    transferredArgs_exits, refSlots_exits, copies] <;> rfl
 termination_by structural e
 
-theorem elabOps_exits (ctx : Ctx) (es : List Expr) (after held : List Place) :
-    elabOps (ctx.withExits x) es after held = elabOps ctx es after held := by
+theorem elabOps_exits (ctx : Ctx) (es : List Expr) (after held : List Place)
+    (copies : List (List Place)) :
+    elabOps (ctx.withExits x) es after held copies = elabOps ctx es after held copies := by
   cases es <;> simp only [elabOps, elabOps_exits, elabLate_exits, elabExpr_exits, argLoads,
     loadUses_exits, placeUses_exits, literalReads_exits] <;> rfl
 termination_by structural es
 
-theorem elabLate_exits (ctx : Ctx) (e : Expr) (after held : List Place) :
-    elabLate (ctx.withExits x) e after held = elabLate ctx e after held := by
-  cases e <;> simp only [elabLate, elabOps_exits, directArgs_exits, opAt_exits, transferredIn_exits,
+theorem elabLate_exits (ctx : Ctx) (e : Expr) (after held due : List Place) :
+    elabLate (ctx.withExits x) e after held due = elabLate ctx e after held due := by
+  cases e <;> simp only [elabLate, elabOps_exits, elabLate_exits, placeUses_exits, directArgs_exits, opAt_exits, transferredIn_exits,
     withExits_sl, uses_exits] <;> rfl
 termination_by structural e
 

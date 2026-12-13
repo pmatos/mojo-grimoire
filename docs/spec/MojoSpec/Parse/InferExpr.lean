@@ -113,13 +113,18 @@ Inference also gives `p^` its meaning when `p` is an `Int`, a `Bool` or
 Mojo does not move such a value: it warns that the transfer has no effect,
 and uses the place `p`, which is what inference puts in its stead. That
 holds wherever `p` is, also an element of a list or an array, or a field of
-one, which keeps its value.
+one, which keeps its value. It also holds before a field or a method.
+For example, if `x` is an `Int` parameter, `x^.copy()` copies `x` and
+`x^.nope` is rejected because `Int` has no such field.
 
 
 
 
 :::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArgsWith MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (pin := MojoGrimoire.Parse.literalResult)
-*Definition: the types of places and expressions.* A variable has its
+*Definition: the types of places and expressions.* A written collection
+name is resolved before the arguments of its call. A variable named
+`List` or `Array` takes the brackets as a subscript (`collectionType`).
+A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list or array, or $`\mathsf{Int}` for the element of
 an $`\mathsf{Int}`, and $`p\,\hat{}` the type of $`p`. A literal has its own type, and
@@ -247,7 +252,7 @@ $`p` itself.
 ```pins
 MojoGrimoire.Parse.inferPlace 13838682978538503023
 
-MojoGrimoire.Parse.inferExpr 9923893307816442885
+MojoGrimoire.Parse.inferExpr 5988692881735656202
 
 MojoGrimoire.Parse.literalResult 5377527077705546913
 

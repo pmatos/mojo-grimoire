@@ -24,6 +24,13 @@ A transfer needs a value with an origin of its own, initialized, in a
 variable that the function owns or holds `mut`, and leaves the place
 uninitialized.
 
+:::readable MojoGrimoire.Check.touchedAfterMove
+Moving a field from a whole owner touches the field and the owner.
+A field also inherits a touch from an enclosing part unless that part
+or one between it and the field has since moved whole. Moving a variable
+whole clears its touches.
+:::
+
 :::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.requireCopyable MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyLastIfList MojoGrimoire.Check.copyLastIfList_list MojoGrimoire.Check.copyLastIfList_other MojoGrimoire.Check.copyPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.transferPlace
 *Rule: reading and moving a place.* Using a place $`p` as a value copies it
 implicitly: $`p` must be initialized, and its type implicitly copyable,
@@ -39,10 +46,10 @@ index of an array, or of another type, keeps the elements' copies first.
 Transferring it, $`p\,\hat{}`, needs $`p` initialized and a variable
 that the function may change, owned or held `mut`, not a `read` or `ref`
 parameter (`transferFromBorrowed`); afterwards $`p` is uninitialized and
-holds nothing, its path is added to $`M`, the part of $`H` above it, if
-any, to $`T`, the parts of $`T` strictly below it and of $`P` at or below
-it are removed, and a variable moved out whole keeps nothing in $`T`. The
-value in $`p` must have an origin of its own: an element of a list or an
+holds nothing. Its path is added to $`M`. The parts of $`T` strictly below
+it and of $`P` at or below it are removed, and $`T` records the touches
+of this move (`touchedAfterMove`). The value in $`p` must have an origin
+of its own. An element of a list or an
 array, or a part of one, cannot be transferred out, nor can a value
 through a reference bound with `ref`, even one that may be changed. Mojo rejects both alike (`transferFromElement`), once the place has a
 type and before anything else. Its later errors, which such a transfer
@@ -60,7 +67,7 @@ any other use copies it implicitly.
 ```pins
 MojoGrimoire.Check.requireImplicitCopy 4845250065642132361
 
-MojoGrimoire.Check.copyLast 10777310593488792075
+MojoGrimoire.Check.copyLast 3411616169910284846
 
 MojoGrimoire.Check.copyLastIfList 14776045827529674553
 
@@ -74,7 +81,9 @@ MojoGrimoire.Check.noOwnOrigin 14360738230199325812
 
 MojoGrimoire.Check.requireTransferable 2250282976008239027
 
-MojoGrimoire.Check.markMoved 7737587736386697918
+MojoGrimoire.Check.touchedAfterMove 3732461358261770111
+
+MojoGrimoire.Check.markMoved 12142356966400168110
 
 MojoGrimoire.Check.transferPlace 1690593287825964560
 

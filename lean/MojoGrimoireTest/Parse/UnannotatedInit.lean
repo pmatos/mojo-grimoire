@@ -39,6 +39,10 @@ private def rejects (e : CheckError) : Option Outcome := some (.rejected ⟨"mai
 #guard inMain ["    var u = [s.nope]"] == rejects (.unknownAttribute "S" "nope")
 #guard inMain ["    var u = nope"] == rejects (.unknownVariable "nope")
 
+-- An undeclared name has the same class when called, with or without a result type (#126).
+#guard inMain ["    var u = nope()"] == rejects (.unknownVariable "nope")
+#guard inMain ["    var u: Int = nope()"] == rejects (.unknownVariable "nope")
+
 -- An empty literal has no type, which the compiler rejects as well.
 #guard inMain ["    var u = []"] == rejects (.invalidType .unknown)
 

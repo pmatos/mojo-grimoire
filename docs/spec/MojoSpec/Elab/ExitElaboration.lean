@@ -20,7 +20,8 @@ pins their fingerprint; the build fails when the Lean changes under it.
 *Theorem.* For fixed slots live after an expression, changing the
 destinations of `break` and `continue` leaves its explicit form unchanged.
 An expression cannot take either exit. This holds for operations, their
-operands, and the indices of a place, including those read late.
+operands, and the indices of a place, including those read late,
+for any fixed schedule of releases after copies.
 :::
 
 :::readable MojoGrimoire.Elab.borrowOf_exits MojoGrimoire.Elab.borrowArgs_exits MojoGrimoire.Elab.buildInPlace_exits MojoGrimoire.Elab.keptSlots_exits MojoGrimoire.Elab.storeSplit_exits MojoGrimoire.Elab.elabAssign_exits
@@ -42,9 +43,9 @@ MojoGrimoire.Elab.indexExpr_exits 10761582590065912523
 
 MojoGrimoire.Elab.elabExpr_exits 95585607008571276
 
-MojoGrimoire.Elab.elabOps_exits 743587601038905740
+MojoGrimoire.Elab.elabOps_exits 8810542334012055822
 
-MojoGrimoire.Elab.elabLate_exits 2333369208281152738
+MojoGrimoire.Elab.elabLate_exits 6558146415656614995
 
 MojoGrimoire.Elab.elabPlace_exits 17086522323656256670
 

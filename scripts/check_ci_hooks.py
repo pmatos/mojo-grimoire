@@ -6,7 +6,7 @@ Every check is a hook of .pre-commit-config.yaml, and the workflows of
 `run`. It fails when:
 
 - a hook is run by no step, or by more than one;
-- a hook other than the three separate workflow hooks runs outside a suite
+- a hook other than the separate workflow hooks runs outside a suite
   job of ci.yml that the gate needs;
 - a step runs a hook that the config does not have, or runs pre-commit
   without an id right after `run`;
@@ -39,7 +39,12 @@ QUEUE_GATE, QUEUE_GATE_NAME = "full-suite", "Full suite"
 QUEUE_IF = "always() && startsWith(github.head_ref, 'mergify/merge-queue/')"
 WORKFLOWS = Path(".github/workflows")
 CI = WORKFLOWS / "ci.yml"
-SEPARATE_WORKFLOW_HOOKS = {"conventional-pre-commit", "kernels", "pinned-pr-body"}
+SEPARATE_WORKFLOW_HOOKS = {
+    "conventional-pre-commit",
+    "kernels",
+    "pinned-pr-body",
+    "proofs",
+}
 STAGE_ALIASES = {
     "commit": "pre-commit",
     "merge-commit": "pre-merge-commit",
