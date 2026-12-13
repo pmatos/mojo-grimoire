@@ -67,7 +67,10 @@ a place that may not change passed `mut`. An initializer of the type $`t`
 reports every such misfit as `noMatchingInit` $`t`, since Mojo
 tries every initializer and reports only that none fits. A method
 or an operator $`m` with several overloads reports it, a wrong number of
-arguments included, as `noMatchingMethod` $`m`, for the same reason. An argument whose type is not its parameter's is such a misfit.
+arguments included, as `noMatchingMethod` $`m`, for the same reason.
+The name in that error is the one written in the call, including
+`extend` for all three of its overloads. An argument whose type differs
+from its parameter's is such a misfit.
 :::
 
 :::readable MojoGrimoire.Check.literalCallee
@@ -229,7 +232,7 @@ failure: there the literal passes once its elements are read.
 ```pins
 MojoGrimoire.Check.Fit 12533026167032967115
 
-MojoGrimoire.Check.Fit.misfit 7167137247754753922
+MojoGrimoire.Check.Fit.misfit 1875497509791382537
 
 MojoGrimoire.Check.literalCallee 2275288844265913462
 
