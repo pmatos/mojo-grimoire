@@ -118,17 +118,17 @@ def Refs.resolve (rs : Refs) (ops : List Place) : List Place :=
     | some q => [graftPlace q (splitPlace p).2]
     | none => (rs.aliases.lookup (splitPlace p).1).getD [p]
 
-/-- The place that a reference bound to `e` is bound to: a place with no
-subscript and no `q^` on the way, with a reference bound to a place that
+/-- The place that a reference bound to `e` is bound to: a direct
+target (`directTarget`), with a reference bound to a place that
 it starts from replaced by that place. -/
 def Refs.target (rs : Refs) : Expr → Option Place
   | .withDrops e _ _ _ => rs.target e
-  | .place p =>
-    let (x, path) := splitPlace p
-    if p != partPlace x path then none else
+  | .place p => do
+    let q ← directTarget p
+    let (x, path) := splitPlace q
     match rs.targets.lookup x, rs.aliases.lookup x with
-    | some q, _ => some (graftPlace q path)
-    | none, none => some p
+    | some o, _ => some (graftPlace o path)
+    | none, none => some q
     | none, some _ => none
   | _ => none
 

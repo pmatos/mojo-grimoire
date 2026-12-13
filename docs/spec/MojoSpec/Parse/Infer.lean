@@ -79,6 +79,9 @@ type of the place it is assigned to, and a returned value the function's
 result. The target of a `ref` binding, and the value a function that
 returns a reference returns, keep a place as it is (`inferTarget`), so a
 subscript of a struct there is not read through its getter.
+A binding `ref x = p^` borrows the transfer (`borrowedTransfer`).
+For a type used by value, such as `Int`, inference already turned
+`p^` into `p`. Otherwise the target is the place `transferred p`.
 $`q[i] = e` on a struct that declares `__getitem__` and `__setitem__`
 calls the setter, $`e` read by `eagerValue`; with a getter and no setter
 it stays an assignment, which validation rejects.
@@ -138,7 +141,7 @@ MojoGrimoire.Parse.inferCond 11844788269487853868
 
 MojoGrimoire.Parse.inferTarget 611163056951022123
 
-MojoGrimoire.Parse.inferStmt 6644144684332940149
+MojoGrimoire.Parse.inferStmt 1976852396197070081
 
 MojoGrimoire.Parse.inferBlock 17541987336303407467
 

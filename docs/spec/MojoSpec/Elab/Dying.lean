@@ -59,10 +59,10 @@ earlier reference among them; one bound in a block is in scope in the
 rest of the block, and replaces an earlier one of its name. A place read through a
 reference is read as the places it points into, so that
 `ref r = x.a` followed by `print(r.id, x.b.id)` reads `x.a` before
-`x.b`. A reference bound to a place itself, with no subscript on the way,
-`ref r = x` or `ref r = x.a`, is its target: a place read through it is
-that place with the rest of the path, so that `ref r = x` followed by
-`print(r.b.id, r.a.id)` reads `x.b` before `x.a`.
+`x.b`. For a reference bound to a direct target (`directTarget`), a
+place read through it is that target with the rest of the path.
+After `ref r = x` or `ref r = x^`, the operation `print(r.b.id, r.a.id)`
+reads `x.b` before `x.a`, so fields that die there die in that order.
 :::
 
 :::readable MojoGrimoire.Elab.sameDying MojoGrimoire.Elab.insertRead MojoGrimoire.Elab.readOrder MojoGrimoire.Elab.dropOf
@@ -184,5 +184,5 @@ MojoGrimoire.Elab.Refs 10768208066647969931
 
 MojoGrimoire.Elab.Refs.resolve 11261078910997897101
 
-MojoGrimoire.Elab.Refs.target 11296043280125045508
+MojoGrimoire.Elab.Refs.target 6129214574426021002
 ```

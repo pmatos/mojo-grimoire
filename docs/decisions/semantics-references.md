@@ -76,6 +76,14 @@ choices (#18):
   `read` parameter stays `transferFromBorrowed`, also passed to a `mut`
   parameter (#85). `t^` of type `Int`, `Bool` or
   `None` is the place `t` (#50, #131).
+- `ref r = p^` borrows `p` without moving it (#102). After inference,
+  a transfer becomes the place `transferred p` (`borrowedTransfer`).
+  `requireOwnOrigin` types the place first, so `l[zz]^` reports an
+  unknown `zz` before `transferFromElement`, which precedes a moved
+  container. The value must be whole and transferable. The binding
+  uses it even if `r` is unused. Then `r` names `p` with its mutability
+  and `r.f` uses only `p.f` (`directTarget`). For types used by value,
+  such as `Int`, inference already replaced `p^` with `p`.
 - A reference may be changed when every origin allows it: a `mut`
   parameter does, a `ref` parameter as its argument does, a `read`
   parameter does not. A place reached through `p^` passed to a `ref`
