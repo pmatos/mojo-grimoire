@@ -171,7 +171,8 @@ theorem checkTypes_fun {prog : Program} {missing : List Rejection}
             (fun d sub i fd eq f => by
               obtain ⟨⟨r, ev, c, m⟩, mainP⟩ := d i fd eq f
               exact ⟨⟨r, ev, c, fun e h => sub (m e h)⟩, mainP⟩)
-            (fun x _ b r hr => ?_) _ _ ok1).2 (.func i) (TempPrefixPreservation.schedule_fun prog i fd found) i fd rfl found
+            (fun x _ b r hr => ?_) _ _ ok1).2 (.func i)
+            ((typeOrder_perm prog).mem_iff.mpr (TempPrefixPreservation.schedule_fun prog i fd found)) i fd rfl found
           · obtain ⟨⟨r, ev, c, m⟩, mainP⟩ := done
             exact ⟨r, ev, c, fun e h => grow (m e h), mainP⟩
           · obtain ⟨mi, se, de, st⟩ := b
