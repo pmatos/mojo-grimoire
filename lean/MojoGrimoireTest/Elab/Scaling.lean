@@ -10,7 +10,8 @@ live before it, so the work grows linearly with the depth: twice the depth
 costs about twice the work, not four times. Nested loops are tested at a
 large depth too: no loop walks its body again to find the slots live
 before it, which it reads from the summaries of the body's liveness
-(#811), even where a field that each loop's body refills holds a value
+(#811), even where each loop exits with `break` or `continue` (#990),
+where a field that each loop's body refills holds a value
 until the loop's variable dies, or where each loop has a variable of its
 own. A loop around a long body that declares and assigns many variables
 costs little more than the body alone, and that body, a long block with no
@@ -41,6 +42,10 @@ private def loops (inner : List Stmt) : Stmt := .whileLoop (.binary .lt a (.int 
 
 private def ifLoops (inner : List Stmt) : Stmt := ifs [loops inner]
 
+/-- A nest whose loops each have an exit of their own (#990). -/
+private def exiting (k : LoopExit) (inner : List Stmt) : Stmt :=
+  loops (inner ++ [.loopExit k])
+
 private def w : Place := .var "w"
 
 /-- A loop whose body ends by refilling the field `w.a`. -/
@@ -61,6 +66,15 @@ private def distinct : Nat → Nat → List Stmt
 private def flat (n : Nat) : List Stmt :=
   (List.range n).map (fun k => .decl s!"y{k}" (.struct "C") (some (.call "C" []))) ++
   (List.range n).map (fun k => .assign (.var s!"y{k}") (.call "C" []))
+
+/-- Exits in a branch of a loop that also refills a field. -/
+private def refillExit (inner : List Stmt) : Stmt :=
+  refillLoops (inner ++ [ifs [.loopExit .continueLoop]])
+
+/-- A run of branches before a tail with many slots. Passing that tail
+through both branches of every `if` copies it once per `if`. -/
+private def beforeTail (n : Nat) : List Stmt :=
+  [loops ((List.range n).map (fun _ => ifs [.print [a]]) ++ flat n)]
 
 /-- The structs `C`, with no field, and `W`, with two fields of type `C`. -/
 private def structs : List StructDecl :=
@@ -179,6 +193,10 @@ private def loopAround (name : String) (body : List Stmt) : IO Unit := do
 #eval do
   linear "loop" (nested loops) 8
   linear "loop in an if" (nested ifLoops) 8
+  linear "loop with break" (nested (exiting .breakLoop)) 160
+  linear "loop with continue" (nested (exiting .continueLoop)) 160
+  linear "continue before refilling a field" (nested refillExit) 40 elaboratedFields
+  linear "branches before a long tail" beforeTail 24 elaboratedStructs
   linear "loop, deep" (nested loops) 500
   linear "loop in an if, deep" (nested ifLoops) 500
   linear "loop refilling a field" (nested refillLoops) 250 elaboratedFields
