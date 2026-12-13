@@ -364,14 +364,12 @@ def checkArgs (prog : Program) (fit : Fit) (callee : Name) (load : ArgLoad) :
       apply Prod.Lex.left
       omega
 
-/-- Checks the argument `e` of a call of `callee` of fit `fit`, passed to
-its parameter `prm`, as `checkArgs` says, and gives the places it is read
-from once every argument is evaluated, with how many changes were
-recorded once it was checked. A string literal fits no overload, and a
-literal with no type that is or holds an empty literal fits only a list or
-an array, once its elements are typed (#341). A literal's written type
-reports a hidden or undeclared name before its convention, even `mut`
-(#367). `rest` checks what follows (`argRest`). -/
+/-- Checks one argument against `prm` and gives the places read late
+with their mark. `rest` checks what follows (`argRest`). A string fits
+no overload. A literal with no type holding an empty literal needs a
+list or array (#341). Its written type is checked before its convention
+(#367). For `extend`, even the literal's elements must fit the overload
+(#907). -/
 def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : ArgLoad) :
     Expr → (rest : Option (CheckError → CheckM Unit) := none) → CheckM (List Place × Nat)
   | .place p, rest => do
@@ -389,9 +387,10 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
       else if !(t matches .list _ | .array ..) || fit matches .init _ then
         checkExprAs prog false (.list t es) load.retains none (load.borrowedBy prm)
       else do
-        let u ← literalElem prog .call t es.length
+        let elemFit := if fit matches .overload "extend" then fit else Fit.call
+        let u ← literalElem prog elemFit t es.length
         recheckLocs prog (literalElemLocs es
-          (← checkArgs prog .call (typeName t) .operand
+          (← checkArgs prog elemFit (typeName t) .operand
             (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length))
         loadLiteral prog load.retains es t
     expectLiteralArg fit callee prm.ty es t'
