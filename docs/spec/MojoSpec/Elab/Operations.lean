@@ -24,12 +24,13 @@ which is built once its operation reads its operands but whose elements are
 evaluated in turn. `MojoGrimoire.Elab.Elaborate` makes explicit the
 statements that hold them.
 
-The destruction of values returns, with each explicit expression, the slots that the
-expression uses, those that it transfers in whole or in part, and those
-that the explicit form destroys. An operation reads
+The destruction of values returns, with each explicit expression or place,
+the slots that the input uses, those that it transfers in whole or in part,
+and those that the explicit form destroys. An operation or a subscript reads
 them from its operands instead of walking the operands again, so that a
 right-nested chain of operators, such as `a and (b or (a and …))` or
-`k + (k + …)`, is made explicit in time linear in its depth.
+`k + (k + …)`, is made explicit in time linear in its depth, and so is a
+chain of indices, such as `xs[xs[xs[i].copy()].copy()]`.
 
 :::readable MojoGrimoire.Elab.droppedIn MojoGrimoire.Elab.droppedList
 *Definition: what an explicit expression destroys.* The slots that the
@@ -51,7 +52,7 @@ reference. The hidden variables of the temporaries made in its operands
 die with the temporaries that a call borrows, the last made first.
 :::
 
-:::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate MojoGrimoire.Elab.elabPlace
+:::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate MojoGrimoire.Elab.elabPlaceSum MojoGrimoire.Elab.elabPlace MojoGrimoire.Elab.elabPlaceSum_out
 *Definition: elaborating expressions.* Each call, method call, operator,
 list literal, $`\mathsf{List}[u](e)` and `.copy()` is wrapped with what it
 destroys, and its operands are made explicit in turn, each with the slots that the later
@@ -115,6 +116,11 @@ the slots live once it is evaluated: the call it is passed to uses $`x` by
 reference, as it uses a place, so $`x` dies with the values that the call
 or the reference it returns last uses.
 
+The indices of a place are made explicit together with what the place
+uses, transfers and destroys (`elabPlaceSum`): each index first, then the
+place it indexes, which keeps live what the index uses. `elabPlace` is the
+explicit place alone, with the origins that are released after a store.
+
 Making an expression explicit also gives the slots that the expression uses and those
 that its explicit form destroys, built from those of its operands. The
 later operands are made explicit first, so that an operand finds what those
@@ -123,8 +129,8 @@ uses the transfer information from its right operand to place cleanup
 on each path without traversing that operand again.
 :::
 
-:::readable MojoGrimoire.Elab.isPlace MojoGrimoire.Elab.isPlace_iff MojoGrimoire.Elab.indexEarly MojoGrimoire.Elab.indexExpr
-*Definition: the assigned index's own releases.* A place read is the only index that destroys nothing itself, so the slots whose last use it is are released once it is read (`indexEarly`), in a single wrapper before the subscript. When the integer setter loads its index after the value the wrapper carries only the read's own releases, and the outstanding ones travel separately (`indexExpr`).
+:::readable MojoGrimoire.Elab.isPlace MojoGrimoire.Elab.isPlace_iff MojoGrimoire.Elab.indexEarly MojoGrimoire.Elab.indexExpr MojoGrimoire.Elab.indexEarlyOf MojoGrimoire.Elab.indexWrap
+*Definition: the assigned index's own releases.* A place read is the only index that destroys nothing itself, so the slots whose last use it is are released once it is read (`indexEarly`), in a single wrapper before the subscript. When the integer setter loads its index after the value the wrapper carries only the read's own releases, and the outstanding ones travel separately (`indexExpr`). The same releases are found from what making the index explicit returns (`indexEarlyOf`), and wrapped around the index (`indexWrap`), without walking the index again.
 :::
 
 ```pins
@@ -138,13 +144,13 @@ MojoGrimoire.Elab.Elaborated.op 1829454639604676203
 
 MojoGrimoire.Elab.Elaborated.opAt 4816382950314212698
 
-MojoGrimoire.Elab.elabExpr 8048407573466350397
+MojoGrimoire.Elab.elabExpr 9363577370870861668
 
 MojoGrimoire.Elab.elabOps 17096482956353151537
 
 MojoGrimoire.Elab.elabLate 6133702420263034784
 
-MojoGrimoire.Elab.elabPlace 4037280968894401404
+MojoGrimoire.Elab.elabPlace 14691967027537707034
 
 MojoGrimoire.Elab.isPlace 16270763079179206306
 
@@ -153,4 +159,12 @@ MojoGrimoire.Elab.isPlace_iff 17284057226910010098
 MojoGrimoire.Elab.indexEarly 387657961669488842
 
 MojoGrimoire.Elab.indexExpr 8155627077838371348
+
+MojoGrimoire.Elab.elabPlaceSum 11562727698600700251
+
+MojoGrimoire.Elab.elabPlaceSum_out 3509641019497310761
+
+MojoGrimoire.Elab.indexEarlyOf 5284925824436395104
+
+MojoGrimoire.Elab.indexWrap 15058935927423952856
 ```

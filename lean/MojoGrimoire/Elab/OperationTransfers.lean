@@ -16,7 +16,8 @@ open MojoGrimoire.Core MojoGrimoire.Check
 local instance : LawfulBEq Place :=
   {eq_of_beq := (Place.beq_iff _ _).mp, rfl := (Place.beq_iff _ _).mpr rfl}
 
-private theorem contains_iff_of_mem_iff {a b : List Place} {s : Place} (h : s ∈ a ↔ s ∈ b) :
+/-- A slot is looked up alike in two lists that hold it alike. -/
+theorem contains_iff_of_mem_iff {a b : List Place} {s : Place} (h : s ∈ a ↔ s ∈ b) :
     a.contains s = b.contains s := by
   rw [Bool.eq_iff_iff]; simpa using h
 

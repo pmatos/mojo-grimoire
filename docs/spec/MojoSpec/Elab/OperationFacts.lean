@@ -17,25 +17,33 @@ fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-The destruction of values returns, with each explicit expression, facts
-about the expression that it collects from those of the operands. These
-lemmas say that the facts are those that walking the whole expression would
-give.
+The destruction of values returns, with each explicit expression or place,
+facts about the input that it collects from those of the operands. These
+lemmas say that the used and destroyed slots are those that walking the
+whole input would give.
 
 :::readable MojoGrimoire.Elab.droppedIn_withDropsOf
 *Lemma.* An operation that the destruction of values wraps destroys what its wrapper
 names, then what its operands destroy.
 :::
 
-:::readable MojoGrimoire.Elab.elabExpr_uses MojoGrimoire.Elab.elabOps_uses MojoGrimoire.Elab.elabLate_uses MojoGrimoire.Elab.elabExpr_dropped MojoGrimoire.Elab.elabOps_dropped MojoGrimoire.Elab.elabLate_dropped
+:::readable MojoGrimoire.Elab.elabExpr_uses MojoGrimoire.Elab.elabOps_uses MojoGrimoire.Elab.elabLate_uses MojoGrimoire.Elab.elabExpr_dropped MojoGrimoire.Elab.elabOps_dropped MojoGrimoire.Elab.elabLate_dropped MojoGrimoire.Elab.elabPlaceSum_uses MojoGrimoire.Elab.elabPlaceSum_dropped
 *Lemma: the destruction of values finds uses and drops.* The slots that the explicit form
-gives as used are those that the expression, or list of operands, uses,
-and the slots it gives as destroyed are those that its explicit form
-destroys. So each operation decides its drops as it would by walking its
+gives as used are those that the expression, list of operands or place
+uses, in the same order. It gives a slot as destroyed exactly when its
+explicit form destroys it. So each operation decides its drops as it would by walking its
 operands again, and a right-nested chain of operators, such as
 $`a\ \mathsf{and}\ (b\ \mathsf{or}\ \ldots)` or $`k + (k + \ldots)`, is made explicit
-in time linear in its depth. The proofs are by mutual induction on
-expressions and lists of them.
+in time linear in its depth, and so is a chain of indices. The proofs are
+by mutual induction on expressions, lists of them and places.
+:::
+
+:::readable MojoGrimoire.Elab.mem_union_iff MojoGrimoire.Elab.mem_exprDrops MojoGrimoire.Elab.mem_exprsDrops MojoGrimoire.Elab.mem_exprDrops_indexWrap
+*Lemma: which slots are destroyed.* A slot is in a union when it is in either
+list. An explicit expression lists the same drops whether each operation's
+operands come first or last, and an explicit index destroys what its
+expression does, the releases of its own read, and the outstanding ones
+where its wrapper holds them.
 :::
 
 ```pins
@@ -47,9 +55,21 @@ MojoGrimoire.Elab.elabOps_uses 1615619215701457683
 
 MojoGrimoire.Elab.elabLate_uses 8987764869510838580
 
-MojoGrimoire.Elab.elabExpr_dropped 9690294213223062764
+MojoGrimoire.Elab.elabExpr_dropped 17754100770352171336
 
-MojoGrimoire.Elab.elabOps_dropped 12706862732072287816
+MojoGrimoire.Elab.elabOps_dropped 13304893503127276525
 
-MojoGrimoire.Elab.elabLate_dropped 885185674220966525
+MojoGrimoire.Elab.elabLate_dropped 10314630491315826721
+
+MojoGrimoire.Elab.mem_union_iff 11758886168019542763
+
+MojoGrimoire.Elab.mem_exprDrops 5263700120390472737
+
+MojoGrimoire.Elab.mem_exprsDrops 16901470505232412123
+
+MojoGrimoire.Elab.mem_exprDrops_indexWrap 4863060621938947561
+
+MojoGrimoire.Elab.elabPlaceSum_uses 17311407580913756167
+
+MojoGrimoire.Elab.elabPlaceSum_dropped 11371177913447762107
 ```
