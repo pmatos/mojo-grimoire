@@ -39,8 +39,8 @@ depth, also inside the argument of $`\mathsf{List}[u](e)`.
 :::
 
 :::readable MojoGrimoire.Elab.Elaborated MojoGrimoire.Elab.Elaborated.op MojoGrimoire.Elab.Elaborated.opAt
-*Definition: the explicit form.* An explicit expression, or list of
-operands, with the slots the input uses, the owners it transfers in whole or
+*Definition: the explicit form.* An explicit expression, list of operands
+or place, with the slots the input uses, the owners it transfers in whole or
 in part, and the slots the explicit form destroys. An explicit operation is wrapped with what it
 destroys once its operands are read and once it is done, the parameters
 before the temporaries that a call borrows and the local variables after
