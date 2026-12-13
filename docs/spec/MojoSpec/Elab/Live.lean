@@ -78,6 +78,14 @@ arguments as any call does, and a temporary origin argument is used as the
 hidden variable that the binding statement fills.
 :::
 
+:::readable MojoGrimoire.Elab.directTarget
+*Definition: a direct target.* A variable or a path of fields is a
+direct target, also when borrowed with a final `^`. The binding
+`ref r = p^` reads the whole value when it borrows a transfer, even if
+`r` is never used. Later, reading `r.f` uses only `p.f`. A subscript or
+a `^` before a field keeps the path from being a direct target.
+:::
+
 :::readable MojoGrimoire.Elab.indexMoves MojoGrimoire.Elab.moves MojoGrimoire.Elab.movesList
 *Definition: moves.* An expression moves away the whole slots it
 transfers with `^`. Transferring a part of a slot does not move the slot:
@@ -167,6 +175,8 @@ MojoGrimoire.Elab.uses 8094126782108446084
 MojoGrimoire.Elab.usesList 10891754574931790188
 
 MojoGrimoire.Elab.bindUses 2665625357283167084
+
+MojoGrimoire.Elab.directTarget 2668001589800313928
 
 MojoGrimoire.Elab.indexMoves 8020394174768012468
 

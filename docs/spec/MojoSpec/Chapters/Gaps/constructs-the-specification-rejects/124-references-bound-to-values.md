@@ -1,4 +1,4 @@
-## References bound to values and transfers
+## References bound to values
 
 ```
 def mk() -> List[Int]:
@@ -12,10 +12,7 @@ def main():
 
 The compiler binds `ref r = e` to a temporary when `e` is a value
 ([#124](https://github.com/pmatos/mojo-grimoire/issues/124)).
-For `ref r = a^`, where `a` is a local list, it binds `r` to `a` itself
-([#102](https://github.com/pmatos/mojo-grimoire/issues/102)).
-The specification accepts a place or a call that returns a reference
-and rejects both of these bindings.
+The specification rejects this binding as `notAReference`.
 
 An `Int` that a call gives, as `len(xs)` or `xs.byte_length()` does, has
 no memory for a reference to point into. The compiler reports

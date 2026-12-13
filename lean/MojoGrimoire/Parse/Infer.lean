@@ -14,7 +14,9 @@ expected to have the declared type of its variable, the type of the
 place it is assigned to, or the function's result when it is returned.
 A `ref` binding, and a function that returns a reference, keep a place as
 it is (`inferTarget`), so a subscript of a struct there is not read
-through its getter (#198). `q[i] = v` on a struct that declares
+through its getter (#198). Binding `ref r = p^` borrows the transfer:
+`p` must be transferable, but stays live for use through `r` or `p`
+(#102). `q[i] = v` on a struct that declares
 `__getitem__` and `__setitem__` calls the setter, and its value is read
 as it is evaluated (`eagerValue`, #191). The `print` statement is a call
 of a variable named `print` whose struct type declares `__call__`, and,
@@ -94,6 +96,7 @@ def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
     (.decl x t' (init'.map (·.1)), env.push x t')
   | .refDecl x e =>
     let (e', t) := inferTarget prog env .unknown e
+    let e' := borrowedTransfer e'
     let mutable := match e' with
       | .place p => !env.fixed.contains (splitPlace p).1 && !elementThroughTransfer p
       | e' => env.mutableAt prog e'
