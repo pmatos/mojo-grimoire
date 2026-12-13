@@ -58,6 +58,7 @@ structure TyEnv where
   vars : List (Name × Ty)
   fixed : List Name := []
   resolved : List Name
+  localRefs : List Name := []
 
 /-- The type of the variable `x`. -/
 def TyEnv.lookup (env : TyEnv) (x : Name) : Option Ty := env.vars.lookup x
@@ -186,8 +187,10 @@ def chooseBinary (prog : Program) (resolved : List Name) (op : BinOp) (ta tb : O
 
 /-- The expression `e`, but the place `p^` for a transfer `p^`, which the
 compiler checks as a transfer and borrows: the argument of `List[u](p^)`
-(#103), the value of `_ = p^` (#250), an operand of a comparison
-that borrows it (`borrowedOperand`, #84), and an `Int` or a list that
+(#103), the target of `ref r = p^` (#102), the value of `_ = p^` (#250),
+an operand of a comparison
+that borrows it (`borrowedOperand`), a built-in `print` or `len` argument,
+the left operand of a mixed `and` or `or` (#84), and an `Int` or a list that
 `not`, a mixed `and` or `or`, or a condition tests (#187). -/
 def borrowedTransfer : Expr → Expr
   | .transfer p => .place (.transferred p)

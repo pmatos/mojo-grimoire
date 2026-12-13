@@ -167,7 +167,8 @@ private def inMain (body : List String) : List String :=
 -- Outside any loop, either is rejected as `notInLoop`, with the missing
 -- returns and before the other errors of the flow phase.
 #guard runLines (inMain ["break"]) == some (.rejected ⟨"main", .notInLoop "break"⟩)
-#guard runLines (inMain ["if True:", "    pass", "else:", "    continue"]) ==
+#guard runLines (inMain ["if True:", "    pass", "else:", "    continue"]) == some (.finished [])
+#guard runLines (inMain ["if False:", "    pass", "else:", "    continue"]) ==
   some (.rejected ⟨"main", .notInLoop "continue"⟩)
 -- A string literal or a call of `range` is still outside the subset beside
 -- them.

@@ -59,8 +59,8 @@ def recordChange (prog : Program) (p : Place) (apart : Bool) : CheckM Unit := do
   for q in resolvePlace (← get).vars p do
     let m ← shapeOf prog q
     let ns ← invalidatedBy prog m
-    modify fun s => if apart then { s with interior := union s.interior ns, changes := s.changes ++ [m] }
-      else { s with stale := union s.stale ns, changes := s.changes ++ [m] }
+    modify fun s => if apart then { s with interior := union s.interior ns, changes := s.changes.push m }
+      else { s with stale := union s.stale ns, changes := s.changes.push m }
 
 /-- Records that the place `p` is changed as a whole (`recordChange`). -/
 def changePlace (prog : Program) (p : Place) : CheckM Unit := recordChange prog p false
@@ -303,11 +303,13 @@ the compiler moves once it is built, so `print(r > [[b[0]], b^])` runs
 takes it runs first, so `f([[b[0]], b^], take(b^))` is rejected. -/
 def recheckLiterals (prog : Program) : List Expr → List Nat → CheckM Unit
   | e :: es, k :: ks => do
-    let taken := transfersInList es
-    let moved := literalTransfers es
-      ++ (operandTransfers e).filter fun q => !taken.any (overlaps · q)
     for p in ← literalLocs prog e do
       tryCatch (do let _ ← readPlace prog p) fun err => do
+        -- Only a failed read needs the transfers. Scanning every suffix
+        -- on success would make a flat iterable literal quadratic (#759).
+        let taken := transfersInList es
+        let moved := literalTransfers es
+          ++ (operandTransfers e).filter fun q => !taken.any (overlaps · q)
         unless err matches .uninitializedUse _ && moved.any (overlaps · p) do throw err
       requireUnchanged prog p k
     recheckLiterals prog es ks
@@ -319,14 +321,5 @@ them reads (`recheckLiterals`). -/
 def recheckArgs (prog : Program) (args : List Expr) (ls : List (List Place × Nat)) : CheckM Unit := do
   recheckLocs prog ls
   recheckLiterals prog args (ls.map (·.2))
-
-/-- The places that the first element `e` of an untyped literal is read
-from once every element is evaluated: a place itself, or the arguments of
-a subscript that Mojo reads late (`lateGetter`), since the getter is called
-only then. Any other element is not rechecked, as before #191. -/
-def firstElemLocs (prog : Program) : Expr → CheckM (List Place)
-  | .place p => pure [p]
-  | .call f args => if lateGetter prog f then lateLocsList prog args else pure []
-  | _ => pure []
 
 end MojoGrimoire.Check

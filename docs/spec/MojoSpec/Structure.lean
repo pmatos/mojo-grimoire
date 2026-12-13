@@ -4,11 +4,14 @@ import MojoSpec.Parse.Lexer
 import MojoSpec.Core.Types
 import MojoSpec.Core.Syntax
 import MojoSpec.Core.Program
+import MojoSpec.Core.Layout
 import MojoSpec.Core.Source
 import MojoSpec.Core.Equality
 import MojoSpec.Parse.Parser
 import MojoSpec.Parse.Expr
+import MojoSpec.Parse.RefCalls
 import MojoSpec.Parse.Block
+import MojoSpec.Parse.FileScope
 import MojoSpec.Parse.Stmt
 import MojoSpec.Parse.Outside
 import MojoSpec.Parse.Declaration
@@ -31,8 +34,8 @@ only this chapter (#525).
 #doc (Manual) "Structure" =>
 
 A program is a sequence of declarations of functions and structs. This
-chapter gives its lexical structure, its abstract syntax, and the concrete
-syntax in which a program is written.
+chapter gives its lexical structure, its abstract syntax, the layout of its
+values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.Lexer "Lexical structure" MojoSpec.Parse.Lexer (level := 1)}
 
@@ -42,15 +45,21 @@ syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.Program "Functions, structs and programs" MojoSpec.Core.Program (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.Layout "Byte layout" MojoSpec.Core.Layout (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.Source "Source syntax and explicit ownership" MojoSpec.Core.Source (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Equality "Equality of terms" MojoSpec.Core.Equality (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Parser "Names, keywords and types" MojoSpec.Parse.Parser (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.RefCalls "Fields of calls that return references" MojoSpec.Parse.RefCalls (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.Expr "The syntax of expressions" MojoSpec.Parse.Expr (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Block "The syntax of statements and blocks" MojoSpec.Parse.Block (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.FileScope "Errors at file scope" MojoSpec.Parse.FileScope (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Stmt "The syntax of functions, structs and programs" MojoSpec.Parse.Stmt (level := 1)}
 

@@ -29,11 +29,30 @@ recommended; the human chose to model them now.
   its elements' implicit copies (#386). A literal of `Int`s of the wrong length, as an
   index or the argument of `pop`, still fails SIMD's constraint
   (`noMatchingInit`, see [semantics-lists.md](semantics-lists.md)). An
-  index `xs[i]` made only of integer literals, negation,
+  index `xs[i]` made only of integer literals, negation, inversion,
   `+`, `-`, `*`, `//` and `%` is computed when the program is compiled,
   and is rejected when it is negative (`negativeIndex`). `//` and `%` round toward negative infinity
   and give 0 for a zero divisor, as the compiler does.
 - `copy()` ([semantics-lists.md](semantics-lists.md#lists), #410, #428).
+- `extend(other)` takes the list `mut`, gives `None` and appends the
+  elements of `other` in order (#907). A list literal takes the receiver's
+  list type, including `[]`. The `var` list overload moves the elements
+  without destroying them. So `xs.extend(xs)` needs an implicit copy,
+  which fails, while `xs.extend(xs.copy())` doubles the list. Passing
+  `xs^` to the same receiver violates argument exclusivity.
+  An array of the element type converts to a `Span`. This overload reads
+  the array, even when passed as `a^`, and copies its elements. They
+  must be `Copyable`. A `List[Int]` also takes one scalar `Int`, which
+  is appended as one element. A `Bool` fits no scalar overload, even on a
+  `List[Bool]`. A wrong argument type, a wrong argument count, a list
+  that may not change or a span of elements that cannot be copied gives
+  `noMatchingMethod`. A wrong element inside a literal is also an
+  overload misfit. For example, on a list of integers,
+  `xs.extend([1, True])` reports `noMatchingMethod`.
+  Inference marks the scalar overload and carries the array length in
+  the span overload's name (`MojoGrimoire.Parse.sequenceMethodName`).
+  Both report the name `extend`. The size lets the span overload use a
+  `read` array parameter without introducing a general span type.
 - `insert(i, v)` takes its list `mut`, a `read` `Int` and a `var`
   element, and gives `None` (#427). It puts `v` before the element at `i`,
   or at the end when `i` is the length; any other index, a negative one
@@ -102,14 +121,18 @@ recommended; the human chose to model them now.
   `mut` argument and an implicit copy behave as they do for `xs[i]`. An
   index written as a literal of one `Int`, `[e]`, which Mojo makes the
   `Int` `e` and the subscript would reject (`noMatchingMethod`), is read
-  as `e`, as the pin does, `[[e]]` too. An index that is a constant below
-  zero, which the subscript would reject (`negativeIndex`) and the
-  compiler takes for `unsafe_get`, stays a call, which gives a copy of
-  the element (`MojoGrimoire.Parse.listSubscript`): such a call is always
-  out of range, and its reference uses wait for #998. `unsafe_set` takes
-  its list `mut`, an `Int` and an element `var`, puts the element at the
-  index and destroys the one it replaces before the call returns. The
-  methods of one signature report a misfit as the others do, below.
+  as `e`, as the pin does, `[[e]]` too. A constant below zero still names an
+  element for `unsafe_get` (#998). The ordinary subscript and
+  `__getitem__` reject it as `negativeIndex`. For `unsafe_get`, inference
+  defers its bounds check with `runtimeIndex` after wrapping the constant
+  to the width of `Int`. A `ref` binding or a call passing the element
+  `mut` is then valid on a mutable list, and an implicit copy of an
+  element that is only `Copyable` still fails as `implicitCopy`. The
+  checked build fails at run time even for an unused `ref` binding.
+  `unsafe_set` takes its list `mut`, an `Int` and an element `var`, puts
+  the element at the index and destroys the one it replaces before the
+  call returns. The methods of one signature report a misfit as the
+  others do, below.
 
   Out of range, the compiler's default build checks none of them but
   `shrink` beyond the length: `swap_elements(0, -1)` prints what memory
@@ -124,6 +147,21 @@ recommended; the human chose to model them now.
   call, which has no precedent, and leaving the five methods
   `unknownAttribute`.
 
+- `byte_length()` takes its list `read` and gives an `Int` (#1218): the
+  length times the size of an element, wrapped as `Int` arithmetic is.
+  Capacity does not count. The layouts are those of
+  [Byte layout](semantics-interpreter.md#byte-layout). A run-time list
+  holds no element type, so inference names the call with the size,
+  `byte_length$8` for a `List[Int]` (`MojoGrimoire.Check.sizedMethodName`),
+  as it does for an array's `concat`. A use without a call, such as
+  `var f = xs.byte_length`, is a bound method, which stays outside the
+  subset (#935), and so does a call on a list whose element type has no
+  layout, such as `None` or a string; the model rejects or excludes each
+  such list today. Rejected: `unknownAttribute` for a use without a call,
+  which the pin does not report. `ref r = xs.byte_length()` is
+  `notAReference`, as for `len(xs)`, where the pin reports
+  `escapingReference` (#124).
+
 ## Outside the subset
 
 The human ruled on 2026-12-10 (#911) that a use of a member of `List`
@@ -133,7 +171,7 @@ claim where the compiler accepts the program; those programs stay out of
 the suite. Rejected: reporting them `unknownAttribute` until each type
 arrives. The members are `index` (which raises), `try_index` (an
 `Optional`), `__iter__` and `__reversed__` (iterators), `__hash__`,
-`write_to`, `write_repr_to`, `byte_length`, `unsafe_ptr`,
+`write_to`, `write_repr_to`, `unsafe_ptr`,
 `unsafe_take_allocation`, `deinit_with` (a closure), an explicit
 `__init__` or `__deinit__`, and the private methods, fields and
 parameters that Mojo does not hide: `_len`, `_storage`, `_realloc`,
@@ -147,18 +185,18 @@ on a receiver that inference types as a list
 (`MojoGrimoire.Parse.typedOutsideSubset`). A name that `List` lacks, such
 as `xs.appendd(1)` or `xs._foo`, stays `unknownAttribute`, as the pin
 reports it. A slice, `xs[0:2]`, and a keyword argument are syntax errors
-until their own issues (#352). The public parameters of `List`, `T`,
-`IteratorType`, `IteratorOwnedType` and the `__*_is_trivial` flags, are
-no methods, and stay `unknownAttribute` (#977). What remains of each
-type is #975.
+until their own issues (#352). What remains of each type is #975.
+
+The public compile-time members `T`, `IteratorType`, `IteratorOwnedType`,
+`__copy_ctor_is_trivial`, `__move_ctor_is_trivial` and `__del__is_trivial`
+are also [outside the subset](semantics-subset.md#outside-the-subset)
+(#977). All six exist even when the elements cannot be copied.
 
 ## Not yet modelled
 
 The compiler's other methods on a list stay `unknownAttribute`, where the
 compiler accepts them, until the sub-issues of #427 cover them:
 
-- `extend`, with its overloads that take a list, a `Span` (an array
-  converts to one) or, on a list of `Int`s, an `Int` (#907).
 - `__add__`, `__iadd__`, `__mul__` and `__imul__` by name (#908), with the
   operators `+`, `+=`, `*` and `*=` of #188.
 - `capacity()` and `reserve(n)`, which need the capacity of a list and
@@ -166,3 +204,22 @@ compiler accepts them, until the sub-issues of #427 cover them:
 - `xs.__getitem__(i)` and `xs.unsafe_get(i)` as an assigned place, changed in place, transferred
   or before a field or a method (#913, #206). The methods of an `Array`
   are on [semantics-array-methods.md](semantics-array-methods.md).
+
+## Fields of the type `List`
+
+`List.a`, where the program declares nothing named `List`, is a field of the
+prelude's type (#1039). The model reports the pin's error for two forms only:
+
+- a name `a` that `List` lacks, in any position, is `unknownAttribute`;
+- a member `a` that `=`, `+=`, `-=` or `*=` follows is `immutablePlace`.
+
+The parser reads `List.a` as a name in these two forms alone, and keeps the
+syntax error for every other, so that no construct joins the excluded list
+without the human. A pass (`markPreludeFields`) renames the root to
+`&List.a`, which no program can write, and the checker's lookup decodes it,
+so that the error comes in the order of a lookup of `List`.
+
+Which members of `List` are read or called is #1036's question. `List[Int].x`,
+`List = 1`, `print(List)` and the attributes with no class are #1246.
+The lists of attributes are in `Check/PreludeAttributes.lean`; probe them
+again when the pin moves.

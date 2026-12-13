@@ -77,7 +77,9 @@ index still comes from a pair of declared parameters.
 *Definition: the types in scope.* Inference keeps the types of the
 variables in scope, innermost first, and the variables that may not
 change: `read` and `ref` parameters, and `ref` bindings that may not
-change what they point to. A place may change when its variable may and
+change what they point to. It distinguishes a local `ref` binding from
+a parameter for the resolution of a collection name in a type.
+A place may change when its variable may and
 it is no transfer. An operator's result has its `binaryResult`. A place
 is the element of an `Int` when its outermost index is into one, which a
 subscript of a list is not. It keeps, too, the structs that the
@@ -120,9 +122,11 @@ call's misfit of its arguments is that error.
 :::readable MojoGrimoire.Parse.borrowedTransfer
 *Definition: a borrowed transfer.* A transfer $`p\,\hat{}` that is
 checked as a transfer but borrowed becomes the place $`p\,\hat{}`: the
-one argument of $`\mathsf{List}[u](p\,\hat{})`, the value of
+one argument of $`\mathsf{List}[u](p\,\hat{})`, the target of
+`ref r = p^`, the value of
 $`\_ = p\,\hat{}`, an operand of a comparison that borrows it
-(`borrowedOperand`), and an $`\mathsf{Int}` or a list that
+(`borrowedOperand`), a built-in `print` or `len` argument,
+the left operand of a mixed `and` or `or`, and an $`\mathsf{Int}` or a list that
 $`\mathsf{not}`, a mixed $`\mathsf{and}` or $`\mathsf{or}`, or a
 condition tests. Any other expression
 stays as it is.
@@ -169,11 +173,11 @@ MojoGrimoire.Parse.inPlaceMethod 8417528278957770631
 
 MojoGrimoire.Parse.otherParam 18242401186287125925
 
-MojoGrimoire.Parse.TyEnv 2028667712232215460
+MojoGrimoire.Parse.TyEnv 11760113103578567142
 
 MojoGrimoire.Parse.TyEnv.lookup 14144854929894854736
 
-MojoGrimoire.Parse.TyEnv.push 14462215638051537607
+MojoGrimoire.Parse.TyEnv.push 10790068757225482725
 
 MojoGrimoire.Parse.TyEnv.freePlace 11411844086640667962
 
@@ -191,7 +195,7 @@ MojoGrimoire.Parse.chooseBinary 9887532536070982882
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
 
-MojoGrimoire.Check.operatorMisfit 15368741229361155465
+MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
 MojoGrimoire.Parse.borrowedTransfer 10469368262331001772
 

@@ -1,0 +1,155 @@
+import MojoGrimoire.Elab.Operations
+
+/-!
+Elaborating a tree of calls (#305). The slots of an origin argument
+are needed before the call assigns drops, while the live slots that
+its elaboration needs are known only after those drops are assigned.
+Compute the first from the leaves upwards and save the second as a
+function of the live slots. Each plan carries equalities to the ordinary
+rules, so the compiler simplification at the end changes no result.
+-/
+
+namespace MojoGrimoire.Elab
+open MojoGrimoire.Core MojoGrimoire.Check
+
+structure CallPlan (ctx : Ctx) (e : Expr) where
+  slots : List Place
+  run : Bool → List Place → Elaborated Expr
+  slots_eq : slots = locSlots ctx.prog ctx.sl ctx.env e
+  run_eq : ∀ top after, run top after = elabExpr ctx top e after
+
+structure OperandPlan (ctx : Ctx) (es : List Expr) where
+  origins : List Name → List Param → List Place
+  direct : List Bool → List (List Place × Bool)
+  run : List Place → List Place → List (List Place) → Elaborated (List Expr)
+  origins_eq : ∀ os ps, origins os ps = originArgs ctx.prog ctx.sl ctx.env os ps es
+  direct_eq : ∀ ms, direct ms = directArgs ctx es ms
+  run_eq : ∀ after held copies, run after held copies = elabOps ctx es after held copies
+
+def OperandPlan.call {ctx : Ctx} {args : List Expr} (f : Name) (plan : OperandPlan ctx args) :
+    CallPlan ctx (.call f args) :=
+  { slots := match callSig ctx.prog f with
+      | .ok sig => plan.origins (sig.origin.getD []) sig.params
+      | .error _ => []
+    run := fun top after =>
+      let d := opDrops ctx.owned (plan.direct (callModes ctx.prog f)) after
+      let gone := match callSig ctx.prog f with
+        | .ok sig => transferredArgs ctx.sl false sig.params args
+        | .error _ => []
+      let pre := diff d.1 gone
+      let copies := copyDrops ctx (.call f args) args pre
+      let r := plan.run (union d.2.2 gone) [] copies
+      .opAt ctx top (.call f args) (.call f r.out) r.uses (diff pre copies.flatten) (diff d.2.1 gone)
+        r.dropped (union gone r.transferred)
+    slots_eq := by simp only [plan.origins_eq, locSlots]; rfl
+    run_eq := by intro top after; simp only [plan.direct_eq, plan.run_eq, elabExpr]; rfl }
+
+def CallPlan.cons {ctx : Ctx} {e : Expr} {rest : List Expr} (p : CallPlan ctx e)
+    (tail : OperandPlan ctx rest) : OperandPlan ctx (e :: rest) :=
+  { origins := fun os ps => match ps with
+      | [] => []
+      | prm :: prms =>
+        let next := tail.origins os prms
+        if os.contains prm.name then
+          union (match (generalizing := false) prm.conv, e with | .owned, .transfer q => ctx.sl.of q | _, _ => p.slots) next
+        else next
+    direct := fun ms =>
+      let next := tail.direct ms.tail
+      match (generalizing := false) e with
+      | .call _ _ =>
+        let m := ms.headD false
+        (if lateValue ctx.prog e then ([], true)
+          else (if m then ctx.owned.filter (p.slots.contains ·) else p.slots, m)) :: next
+      | .temp _ (.list .int [inner]) =>
+        directOf ctx inner true :: directOf ctx e (ms.headD false) :: next
+      | _ =>
+        (if lateValue ctx.prog e then ([], true) else directOf ctx e (ms.headD false)) :: next
+    run := fun after held copies =>
+      let held' := if isGetter ctx.prog e then union held (placeUses ctx [e])
+        else union held (literalReads ctx e)
+      let rs := tail.run after held' copies.tail
+      let due := copies.headD []
+      let r := if lateValue ctx.prog e then
+          elabLate ctx e (union after (placeUses ctx (rest.filter (isGetter ctx.prog))))
+            (union held rs.uses) due
+        else if wrapLiteral e || !due.isEmpty then
+          elabLate ctx e (union after (argLoads ctx rest)) (union held rs.uses) due
+        else p.run false (union (union after held) rs.uses)
+      ⟨r.out :: rs.out, union r.uses rs.uses, r.dropped ++ rs.dropped, union r.transferred rs.transferred⟩
+    origins_eq := by intro os ps; cases ps <;> simp only [originArgs, p.slots_eq, tail.origins_eq] <;> rfl
+    direct_eq := by
+      intro ms
+      simp only [tail.direct_eq, p.slots_eq]
+      split
+      · simp only [directArgs, directOf, locOperand]
+        split <;> simp_all
+      · simp [directArgs]
+      · rw [directArgs]
+        intro n i bad
+        subst e
+        rename_i _ h; exact h n i rfl
+    run_eq := by intro after held copies; simp only [elabOps, p.run_eq, tail.run_eq] }
+
+/-- Operators evaluate their operands in the original order. Carry the
+plans of calls within them down to the actual evaluation of each one. -/
+def CallPlan.binary {ctx : Ctx} {a b : Expr} (op : BinOp) (left : CallPlan ctx a)
+    (right : CallPlan ctx b) : CallPlan ctx (.binary op a b) :=
+  { slots := []
+    run := fun top after =>
+      if op == .and || op == .or then
+        let a₀ := if isGetter ctx.prog a then locOperand ctx a true else directOf ctx a true
+        let rb := right.run false (union (union after (opKeep ctx b)) (literalReads ctx a))
+        let d := opDrops ctx.owned [a₀, (rb.uses, false)] after
+        let rest := diff (diff d.2.1 rb.dropped) rb.transferred
+        let b' := if rest.isEmpty then rb.out else .withDrops (.withDrops rb.out [] [] []) [] [] rest
+        let ra := left.run false d.2.2
+        .op (.binary op ra.out b') (union ra.uses rb.uses) d.1 [] d.2.1
+          (ra.dropped ++ (rest ++ rb.dropped)) (union ra.transferred rb.transferred)
+      else
+        let byVal := fun e => ((refSlots ctx.prog ctx.sl ctx.env e).2.bind (seqCompare op)).isNone
+        let d := opDrops ctx.owned (directArgs ctx [a, b] [byVal a, byVal b]) after
+        let late := lateValue ctx.prog
+        let held := union (if isGetter ctx.prog a then placeUses ctx [a] else [])
+          (literalReads ctx a)
+        let rb := if late b then elabLate ctx b d.2.2 held else right.run false (union d.2.2 held)
+        let ra := if late a then
+            elabLate ctx a (union d.2.2 (placeUses ctx ([b].filter (isGetter ctx.prog)))) rb.uses
+          else left.run false (union d.2.2 rb.uses)
+        .opAt ctx top (.binary op a b) (.binary op ra.out rb.out) (union ra.uses rb.uses) d.1 d.2.1
+          (ra.dropped ++ rb.dropped) (union ra.transferred rb.transferred)
+    slots_eq := by simp [locSlots]
+    run_eq := by intro top after; simp only [elabExpr, left.run_eq, right.run_eq] }
+
+def CallPlan.unary {ctx : Ctx} {a : Expr} (op : UnOp) (arg : CallPlan ctx a) :
+    CallPlan ctx (.unary op a) :=
+  { slots := []
+    run := fun top after =>
+      let d := opDrops ctx.owned (directArgs ctx [a] [true]) after
+      let r := arg.run false d.2.2
+      .opAt ctx top (.unary op a) (.unary op r.out) r.uses d.1 d.2.1 r.dropped r.transferred
+    slots_eq := by simp [locSlots]
+    run_eq := by intro top after; simp only [elabExpr, arg.run_eq] }
+
+mutual
+def planCall (ctx : Ctx) : (e : Expr) → CallPlan ctx e
+  | .call f args => (planOperands ctx args).call f
+  | .unary op a => .unary op (planCall ctx a)
+  | .binary op a b => .binary op (planCall ctx a) (planCall ctx b)
+  | e => ⟨locSlots ctx.prog ctx.sl ctx.env e, fun top => elabExpr ctx top e,
+      rfl, fun _ _ => rfl⟩
+def planOperands (ctx : Ctx) : (es : List Expr) → OperandPlan ctx es
+  | [] => ⟨fun _ _ => [], fun _ => [], fun _ _ _ => ⟨[], [], [], []⟩,
+      by intro _ ps; cases ps <;> simp [originArgs], by simp [directArgs], by simp [elabOps]⟩
+  | e :: rest => (planCall ctx e).cons (planOperands ctx rest)
+end
+
+def elabPrepared (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborated Expr :=
+  match e with
+  | .call .. | .binary .. | .unary .. => (planCall ctx e).run top after
+  | _ => elabExpr ctx top e after
+
+@[csimp] theorem elabExpr_eq_prepared : elabExpr = elabPrepared := by
+  funext ctx top e after
+  cases e <;> first | rfl | exact ((planCall ctx _).run_eq top after).symm
+
+end MojoGrimoire.Elab

@@ -60,7 +60,7 @@ open MojoGrimoire.Core
 /-- How a call reports an argument that does not fit its parameter: a
 function or a method by the error itself, an initializer of the type `t`
 by `noMatchingInit t`, whatever the misfit, and the method or operator
-`m` with several overloads by `noMatchingMethod m` (#88). -/
+`m` with several overloads by `noMatchingMethod` with the original name of `m` (#88, #907). -/
 inductive Fit where
   | call
   | init (t : Ty)
@@ -70,7 +70,7 @@ inductive Fit where
 def Fit.misfit : Fit → CheckError → CheckError
   | .call, e => e
   | .init t, _ => .noMatchingInit t
-  | .overload m, _ => .noMatchingMethod m
+  | .overload m, _ => .noMatchingMethod (listMethodName m)
 
 /-- The callee that the elements of an array literal with no written type
 are checked for, as arguments of its initializer. It is no identifier, so
@@ -162,13 +162,16 @@ with no elements, or an element whose type differs from the first, also
 inside a nested literal, fits no initializer of `List[u]` (#103). A call
 returning nothing has the valid element type `None`. For `[g()]` with
 such a call, `iterableFits` rejects the resulting array as a source of
-`List[Int]` (#141). -/
-def iterableLiteralTy (prog : Program) (u : Ty) (ts : List (Ty × List Place × Nat)) :
+`List[Int]` (#141).
+The elements `es` are read like call arguments: a nested literal reads
+its places after the later elements are evaluated, but before a direct
+transfer among them moves a place (#759). -/
+def iterableLiteralTy (prog : Program) (u : Ty) (es : List Expr) (ts : List (Ty × List Place × Nat)) :
     CheckM Ty := do
   let some (t, _) := ts.head? | throw (CheckError.noMatchingInit (.list u))
   unless declarableTy prog t do throw (typeError prog (.array t ts.length))
   unless ts.all (·.1 == t) do throw (CheckError.noMatchingInit (.list u))
-  recheckLocs prog (ts.map (·.2))
+  recheckArgs prog es (ts.map (·.2))
   pure (.array t ts.length)
 
 mutual

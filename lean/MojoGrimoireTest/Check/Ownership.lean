@@ -77,6 +77,29 @@ private def endW : Expr := .withDrops (getter w) [] [] [w]
 #guard (printing [.withDrops (.call "first" [.place w]) [] [] [w]]).any fun p =>
   (verdict p).isNone && runMain p 1000 == .finished ["1"]
 
+-- A getter inside a literal releases its receiver when the literal is
+-- built (#762). A later call can still use it during evaluation, but
+-- neither the next getter nor a place read after that release can.
+private def endsInLiteral : Expr := .list (.array .int 1) [endW]
+#guard (printing [endsInLiteral, .call "first" [.place w]]).any fun p =>
+  (verdict p).isNone && runMain p 1000 == .finished ["[1] 1"]
+#guard rejection [endsInLiteral, getter w] == some (.uninitializedUse w)
+#guard rejection [endsInLiteral, .place (.field w "n")] == some (.uninitializedUse (.field w "n"))
+#guard rejection [.list (.array .int 2) [endW, getter w]] == some (.uninitializedUse w)
+
+-- A wrapped literal is retained for print, a literal element or a binary
+-- operand. Each release, including the getter's, happens exactly once.
+private def wrapped : Expr := .withDrops endsInLiteral [] [] [x]
+#guard rejection [wrapped] == none
+#guard rejection [wrapped, .place (.field w "n")] == some (.uninitializedUse (.field w "n"))
+#guard rejection [.list (.array (.array .int 1) 1) [wrapped]] == none
+#guard rejection [.binary .eq wrapped (.list (.array .int 1) [.int 1])] == none
+
+-- An unnamed scalar retains its getter for print and an owned argument.
+#guard rejection [.list .int [endW]] == none
+#guard rejection [.call "useInt" [.list .int [endW], .int 1]] == none
+#guard rejection [.call "useInt" [.list .int [endW], getter w]] == some (.uninitializedUse w)
+
 -- A single-element Int literal borrowed by a call retains its getter. The
 -- getter in the first position is loaded before the second ends the receiver.
 #guard (printing [.call "plus" [getter w, .list .int [endW]]]).any fun p =>
