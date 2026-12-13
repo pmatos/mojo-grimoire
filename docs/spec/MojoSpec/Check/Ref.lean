@@ -24,11 +24,12 @@ A reference is bound with `ref x = e`, where `e` is a located operand
 that returns a reference, whose temporary origin arguments are left out. Its origins are the places it may point into: the
 place itself, or the origins of the arguments, a method's receiver
 included, passed to the parameters that the callee's origin names. A
-reference may be changed only when every origin may be, and a use of it
-needs the place it uses initialized in every origin, so a value cannot be
-moved away and then used through a reference to it. Binding the reference to a place, or
-returning it, is no use of the place: the place may be uninitialized or
-moved away, and only a later use of the reference is rejected.
+reference may be changed only when every origin may be. A use requires
+the part it uses to be initialized in every origin. Binding or returning
+a reference to a variable or field only locates it, even if its value
+was moved away. After `var x: Int` and `ref r = x`, reading `r` is an
+uninitialized use until `x` gets a value. If `x = 1` comes first, `r`
+reads as `1`.
 
 A function returns a reference within its own origin: each origin of the
 returned reference is a parameter the origin names, or an element of an
@@ -146,7 +147,7 @@ MojoGrimoire.Check.refLocated 9477465480783591846
 
 MojoGrimoire.Check.refReturn 10193755948106061853
 
-MojoGrimoire.Check.structMisfit 4246493633043452654
+MojoGrimoire.Check.structMisfit 5575797709582066830
 
 MojoGrimoire.Check.refSubscripts 18245522484289037972
 

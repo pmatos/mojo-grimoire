@@ -62,4 +62,35 @@ private def boolInit (x : String) : String := s!"    def __init__(out self, {x}:
 -- The field types come in their order, after the initializers.
 #guard rejection (structA [field, "    var g: NopeG"]) == some ("A", .unknownVariable "NopeF")
 
+-- An initializer resolves each parameter's struct before the parameter
+-- name, later parameters and a repeated initializer (#769).
+private def withPair (params : String) (extra : List String := []) : String :=
+  "\n".intercalate (["struct S(Movable):", "    var v: Int",
+    s!"    def __init__(out self, {params}):", "        self.v = 1"] ++ extra ++
+    ["def h():", "    var b: Bool = 6", "    print(b)",
+     "struct Pair(Movable):", "    var halves: Array[Pair, 2]", "def main():", "    print(1)", ""])
+
+private def cycle := some ("Pair", CheckError.recursiveStruct "Pair")
+
+#guard rejection (withPair "x: List[Pair]") == cycle
+#guard rejection (withPair "imm x: Array[Pair, 2]") == cycle
+#guard rejection (withPair "x: Int, x: List[Pair]") == cycle
+#guard rejection (withPair "x: List[Pair], y: Nope") == cycle
+#guard rejection (withPair "y: Nope, x: List[Pair]") == some ("S", .unknownVariable "Nope")
+#guard rejection (withPair "deinit x: List[Pair]") == some ("S", .invalidConvention "__init__")
+#guard rejection (withPair "x: List[Pair]" ["    def __init__(out self, y: List[Pair]):",
+  "        self.v = 1"]) == cycle
+#guard ["mut", "var", "ref"].all fun c =>
+  rejection (withPair s!"{c} x: Array[List[Pair], 2]") == cycle &&
+    rejection (withPair s!"{c} x: List[Pair]") == some ("h", .typeMismatch .bool .int)
+
+-- A field leading back to the initializer owner needs its unfinished
+-- declaration. If the owner also has a list field leading back, the
+-- field cycle passes through a list and D-0006 accepts it.
+private def backToS := (withPair "x: List[Pair]").replace "Array[Pair, 2]" "Array[S, 2]"
+
+#guard rejection backToS == cycle
+#guard rejection ((backToS.replace "var v: Int" "var v: List[Pair]").replace
+  "self.v = 1" "self.v = List[Pair]()") == some ("h", .typeMismatch .bool .int)
+
 end MojoGrimoireTest.Check.InitOrder

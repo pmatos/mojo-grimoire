@@ -110,6 +110,21 @@ private def pickAB : Expr := .call "pick" [use "a", use "b", .bool true]
 #guard verdict (prog (ab ++ [.refDecl "r" (use "a"), call "consume" [.transfer (v "a")],
   call "show" [use "r"]])) == some (.uninitializedUse (v "a"))
 
+-- Binding after the move is allowed. Only a use before a is replaced
+-- reads a missing value (#132).
+private def bindAfterMove : List Stmt :=
+  [newRes "a" 7, call "consume" [.transfer (v "a")], .refDecl "r" (use "a")]
+
+#guard verdict (prog bindAfterMove) == none
+#guard verdict (prog (bindAfterMove ++ [call "show" [use "r"]])) ==
+  some (.uninitializedUse (v "a"))
+#guard verdict (prog (bindAfterMove ++ [.assign (v "a") (.call "Res" [.int 9]),
+  call "show" [use "r"]])) == none
+
+-- `var x: Int; ref r = x; x = 1; print(r)` reads the value assigned after binding.
+#guard verdict (prog [.decl "x" .int none, .refDecl "r" (use "x"),
+  .assign (v "x") (.int 1), .print [use "r"]]) == none
+
 -- `ref r = a; consume(r^)`: a value cannot be moved out through a reference (#85).
 #guard verdict (prog (ab ++ [.refDecl "r" (use "a"), call "consume" [.transfer (v "r")]])) ==
   some (.transferFromElement (v "r"))

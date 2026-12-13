@@ -129,11 +129,12 @@ program can observe.
 :::
 
 :::readable MojoGrimoire.Elab.drops
-*Definition: drops.* The `drop` statements for a set of slots, in the
-order of the slots the function owns, which is the order in which Mojo destroys values that die at once: its `var` parameters, then its
-local variables, each the last declared first, with the assigned parts
-of each right after it in field order; in `__deinit__`, the fields
-of `self` in their order. A slot the function does not own, such as a
+*Definition: drops.* The `drop` statements start in the order of the
+owned slots. The `var` parameters precede the local variables, each the
+last declared first, with the assigned parts of each right after it in
+field order. The fields of `self` in `__deinit__` start in declaration
+order. Where several die at one operation, `readBlock` puts them in
+the order the operation reads them. A slot the function does not own, such as a
 borrowed parameter, is never dropped, and a slot below another one that
 dies at the same point is destroyed with it, so only the outer slot is
 dropped there. A guard selects the slots that

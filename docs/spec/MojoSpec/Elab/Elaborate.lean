@@ -91,9 +91,9 @@ be observed.
 Several values destroyed at the same point are destroyed as Mojo
 does: the parameters first, then what a call made, its temporaries
 the last made first, then the local variables, each the last
-declared first; the fields of `self` in
-`__deinit__` in their order, and values read by value in the order they
-are read. A parameter whose last use is the operation at the top of a
+declared first. Fields of one `deinit` parameter, including `self` in a
+destructor, die in the order the operation reads them. Values read by
+value die in the order they are read. A parameter whose last use is the operation at the top of a
 statement dies once the operation is done, before its temporaries, not
 with the statement's other values. When a reference that the operation
 returns may point into it, the statement reads that reference, so it dies
@@ -222,9 +222,10 @@ loop.
 :::readable MojoGrimoire.Elab.elabDeinit
 *Definition: destructors.* In `__deinit__(deinit self)` the fields of
 `self` are slots of their own. Those whose values are dropped are owned on
-entry, and die in their order when several die at once. So such a field
-that the body never uses is destroyed before the body runs, and every
-other one right after its own last use, as Mojo does. A part inside a
+entry. Fields that die at one operation die in the order it reads them.
+For example, in `self.b.r = pick(self.b.r, self.a)`, if both old values
+die at the call, the old `self.b.r` dies first. Fields the body never
+uses die in declaration order before the body runs. A part inside a
 field that the body assigns, `self.a.x`, is a slot below the field's:
 its old value dies at its own last use, before the body runs when the
 body replaces it before any use; only the parts of `self` can die before
@@ -259,7 +260,7 @@ MojoGrimoire.Elab.skipEntry 10921459148583833834
 
 MojoGrimoire.Elab.elabFun 16270994007050669715
 
-MojoGrimoire.Elab.elabDeinit 6065774123849324871
+MojoGrimoire.Elab.elabDeinit 7020943879704186942
 
 MojoGrimoire.Elab.elabStruct 16292006726367650633
 

@@ -19,19 +19,14 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- The struct that the elements of a list or an array of type `t` lead
-to, under any number of lists and arrays; none for any other type. -/
-def containerStruct : Ty → Option Name
-  | .list u | .array u _ => match elemBase u with
-    | .struct v => some v
-    | _ => none
-  | _ => none
-
-/-- Whether `t` is a list or an array whose elements are lists or arrays
-too. -/
-def nestedContainer : Ty → Bool
-  | .list (.list _) | .list (.array _ _) | .array (.list _) _ | .array (.array _ _) _ => true
-  | _ => false
+/-- A field of type `t` in `s` needs the still pending declaration of
+`v` for the synthesized destructor. When there is a path of fields back
+from `v` to `s`, the field closes a layout cycle and D-0006 applies.
+Otherwise the dependency runs through an initializer parameter, and the
+pin rejects the field even when it is a list (#769). -/
+def rejectedDependency (prog : Program) (s : Name) (t : Ty) (v : Name) : Bool :=
+  rejectedCycle prog s t ||
+    !(reach prog (fun _ => true) (prog.structs.length + 1) [v] [v]).any (·.contains s)
 
 /-- Resolves the declaration of the struct `s`, as the compiler's first
 pass does at its place in the source, or earlier, when a struct resolved
@@ -47,15 +42,16 @@ is rejected (`checkTrivialDestructor`, #217). The rest of the struct's
 declaration is checked next (`checkFieldDecls`): its destructor, then
 each of its initializers, in the order they are declared, which the
 compiler resolves here too, even when another struct resolves this one
-early, and then its field types (#882). Then, field by
+early, and then its field types (#882). Each initializer parameter
+resolves the struct it reaches (`paramStruct`) before a repeated name
+or a later error. So the structs reached up to the first local error
+are resolved before reporting it (#769). Then, field by
 field, a field that is a list or an array of a struct leads to that
 struct, which is resolved now if it is not yet. A struct that declares no
 destructor (`declaresDestructor`) gets one synthesized, which needs each
 such field's type to be `Deinitable`: when its struct is still being
-resolved, the field closes
-a cycle, and is rejected there when it lies on a cycle that the fixed
-compiler rejects (`rejectedCycle`); one whose cycles all have a field
-through a list is accepted (D-0006). A struct that declares a destructor
+resolved, the field is rejected there unless it closes only field cycles
+through lists (`rejectedDependency`, D-0006). A struct that declares a destructor
 goes on only through a field of lists or arrays of lists or
 arrays, and is never rejected so. A field of a struct type leads nowhere
 here. After resolving the fields, no initializer may repeat the one
@@ -78,32 +74,24 @@ def resolveStruct (prog : Program) :
     | some sd => do
       (checkConformances sd).mapError (⟨s, ·⟩)
       (checkTrivialDestructor sd).mapError (⟨s, ·⟩)
-      (checkFieldDecls prog sd).mapError (⟨s, ·⟩)
-      let synthesized := !declaresDestructor sd
+      let checks := checkFieldDecls prog sd
       let mut started := s :: started
+      for v in checks.reached do
+        started ← resolveStruct prog fuel (s :: stack) started v
+      checks.result.mapError (⟨s, ·⟩)
+      let synthesized := !declaresDestructor sd
       for (_, t) in sd.fields do
         let some v := containerStruct t | continue
         unless synthesized || nestedContainer t do continue
         if !started.contains v then
           started ← resolveStruct prog fuel (s :: stack) started v
-        else if synthesized && (s :: stack).contains v && rejectedCycle prog s t then
+        else if synthesized && (s :: stack).contains v && rejectedDependency prog s t v then
           throw ⟨s, .recursiveStruct s⟩
       let misfit := trivialMisfit prog sd
       if repeatedFieldwise sd && !misfit then throw ⟨s, .duplicate "__init__"⟩
       if misfit then throw ⟨s, .traitConformance s trivialTrait⟩
       (checkCopyField sd).mapError (⟨s, ·⟩)
       pure started
-
-/-- The struct whose declaration the parameter `q` resolves at its
-function's place: a list or an array of a struct, under any number of lists
-and arrays, resolves that struct (`containerStruct`). A `mut`, `var` or
-`ref` parameter resolves it only through a list or an array of lists or
-arrays (`nestedContainer`): `mut x: List[Pair]` resolves nothing, and
-`mut x: List[List[Pair]]` resolves `Pair`, as Mojo does (#359). -/
-def paramStruct (q : Param) : Option Name :=
-  match q.conv with
-  | .mutable | .owned | .ref => if nestedContainer q.ty then containerStruct q.ty else none
-  | _ => containerStruct q.ty
 
 /-- Resolves the declaration of the struct that a signature reaches, if
 any, now (`resolveStruct`), as a struct that starts its own resolution. -/

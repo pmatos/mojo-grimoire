@@ -11,7 +11,7 @@ open MojoSpecSite
 :::
 
 :::readable MojoGrimoire.Check.ReceiverPreservation.Resolved MojoGrimoire.Check.ReceiverPreservation.forIn_inv MojoGrimoire.Check.ReceiverPreservation.bind_ok MojoGrimoire.Check.ReceiverPreservation.resolve_grows MojoGrimoire.Check.ReceiverPreservation.resolveReached_grows MojoGrimoire.Check.ReceiverPreservation.resolveParams_grows MojoGrimoire.Check.ReceiverPreservation.resolveSignature_grows
-Resolving a struct declaration checks its fields before it records the struct as resolved, so every struct recorded as resolved has fields that pass their checks. A repeated fieldwise initializer fails resolution after the fields have resolved the structs they reach. Successful resolution only adds structs to the record. The struct that a signature reaches, the structs that a list of parameters reaches, and then those of a function's signature, resolve only more.
+After a successful resolution every struct recorded as started has fields that pass their checks. This holds both for structs reached through initializer parameters and for those reached through fields. A repeated fieldwise initializer fails resolution after the fields have resolved the structs they reach. Successful resolution only adds structs to the record. The struct that a signature reaches, the structs that a list of parameters reaches, and then those of a function's signature, resolve only more.
 :::
 
 :::readable MojoGrimoire.Check.ReceiverPreservation.forIn_marks MojoGrimoire.Check.ReceiverPreservation.TypesAcc MojoGrimoire.Check.ReceiverPreservation.types_fields
@@ -23,7 +23,7 @@ Every struct of a program is visited, whether its recorded declaration order is 
 :::
 
 ```pins
-MojoGrimoire.Check.ReceiverPreservation.Resolved 16297786486339075047
+MojoGrimoire.Check.ReceiverPreservation.Resolved 14554846676374486308
 
 MojoGrimoire.Check.ReceiverPreservation.forIn_inv 1675224344894615870
 
@@ -35,7 +35,7 @@ MojoGrimoire.Check.ReceiverPreservation.forIn_marks 17844406230813801984
 
 MojoGrimoire.Check.ReceiverPreservation.TypesAcc 471359902624729950
 
-MojoGrimoire.Check.ReceiverPreservation.types_fields 4885253869179140526
+MojoGrimoire.Check.ReceiverPreservation.types_fields 15900075753716738534
 
 MojoGrimoire.Check.ReceiverPreservation.schedule_struct 13739865298581745562
 

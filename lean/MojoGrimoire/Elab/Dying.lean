@@ -15,8 +15,8 @@ place of their parameter (`ownedSlots`).
 Fields of one parameter that die at one operation die in the order that
 the operation reads them, the first read first (`readBlock`); fields that
 die where no operation reads them, at the start of the body or of a
-branch, or after a loop, die in the order of the struct's fields. The
-`__deinit__` of a struct keeps the order of its fields everywhere (#799).
+branch, or after a loop, die in the order of the struct's fields.
+These rules also hold for `self` in `__deinit__` (#799).
 -/
 
 namespace MojoGrimoire.Elab
