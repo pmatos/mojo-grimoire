@@ -40,6 +40,15 @@ comparison traits. An element type that holds a struct is not yet
 specified.
 :::
 
+:::readable MojoGrimoire.Check.sliceSig MojoGrimoire.Check.sliceMethod
+*Definition: the signature of a slice.* A slice of a list of $`t` takes
+the list `read`, and each written part as a `read` argument: an
+$`\mathsf{Int}`, or `None` when it has that type. A list literal has no
+type that fits it. A strided slice gives a list of $`t`. The result of a
+contiguous slice is not yet specified. An assignment to a slice has the
+same parameters and gives $`\mathsf{None}`.
+:::
+
 :::readable MojoGrimoire.Check.listInitElem MojoGrimoire.Check.evaluatedReceiver MojoGrimoire.Check.builtOperands MojoGrimoire.Check.receiverEvaluated
 *Definition: an explicit initialization.* A call of
 $`\mathtt{\_\_init\_\_}` on a value of type $`\mathsf{List}[u]`
@@ -89,6 +98,7 @@ bounds check runs when the reference is formed. A copy of the value
 still requires an implicitly copyable element.
 `byte_length`, named with the size of the element type
 (`byteLengthName`), gives an $`\mathsf{Int}` and takes the list `read`.
+A slice is also a method of the list, with the signature above.
 :::
 
 :::readable MojoGrimoire.Check.arrayMethod
@@ -137,7 +147,7 @@ MojoGrimoire.Check.extendSpanLength 9463736149467826760
 
 MojoGrimoire.Check.listMethodName 8389234363012250907
 
-MojoGrimoire.Check.listMethod 15482683723884095399
+MojoGrimoire.Check.listMethod 7445102941949782295
 
 MojoGrimoire.Check.arrayMethod 1255036483996788919
 
@@ -148,4 +158,8 @@ MojoGrimoire.Check.evaluatedReceiver 10513645632252434108
 MojoGrimoire.Check.builtOperands 9626023060255271777
 
 MojoGrimoire.Check.receiverEvaluated 16333347895382566542
+
+MojoGrimoire.Check.sliceSig 14330263577235189401
+
+MojoGrimoire.Check.sliceMethod 13289888721536085955
 ```

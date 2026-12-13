@@ -170,7 +170,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     let sig := pt.bind fun t => (methodSig prog t m args.length).toOption
     match p, pt with
     | .var x, none =>
-      match findStruct prog x with
+      match (findStruct prog x).filter fun _ => (sliceOf m).isNone with
       | some sd =>
         match env.overloadCall prog (methodCandidates prog (.struct x) m) m typed false
             (inferArgsWith prog env · args (env.reusedArgs prog args typed.get))

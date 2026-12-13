@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Parser
+import MojoGrimoire.Parse.Slices
 import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Parse.RefCalls
 
@@ -12,7 +13,7 @@ call names (`MojoGrimoire.Parse.bindCall`, #83).
 
 A postfix chain starts from a primary expression. From a name, it stays a
 place while it reads fields and indices; `x^`, `x.copy()`, a method call
-`x.m(…)` and a call `f(…)` make it an expression. Parentheses around a name preserve
+`x.m(…)`, a slice `x[a:b:c]` and a call `f(…)` make it an expression. Parentheses around a name preserve
 that call. A call of another term, such as `xs[0](…)` or `g()(…)`, calls
 its value (`callValue`, #418). `x^` followed by `.`
 stays a place, `transferred x`, whose fields and methods the chain goes on
@@ -270,12 +271,21 @@ def trailers (fuel : Nat) (clean : Bool) (t : Term) : P Term :=
         trailers n clean (.place (.field p f))
     else if ← acceptSym "[" then
       let p ← t.asPlace clean "an index into a value that is not a place"
-      let i ← expr n
-      expectSym "]"
-      -- Even on an assignment target, a computed index may be read before the value.
-      unless i matches .int _ do sawEffect
-      sawSubscript
-      trailers n clean (.place (.index p i))
+      let start ← sliceBound n [":"]
+      if ← acceptSym ":" then
+        let stop ← sliceBound n [":", "]"]
+        let step ← if ← acceptSym ":" then sliceBound n ["]"] else pure none
+        expectSym "]"
+        sawEffect
+        sawSubscript
+        trailers n clean (.expr (sliceCall p start stop step))
+      else
+        let some i := start | fail "an index into a value with no index"
+        expectSym "]"
+        -- Even on an assignment target, a computed index may be read before the value.
+        unless i matches .int _ do sawEffect
+        sawSubscript
+        trailers n clean (.place (.index p i))
     else if ← acceptSym "^" then
       if (← peek).any startsOperand then fail "a binary `^` (XOR), which is outside the subset"
       let p ← t.asPlace clean "a transfer of a value that is not a place"
@@ -289,6 +299,16 @@ def trailers (fuel : Nat) (clean : Bool) (t : Term) : P Term :=
       | .place (.var f) => trailers n clean (.expr (.call f args))
       | c => trailers n clean (.expr (.callValue .unknown c args))
     else pure t
+
+/-- Reads an index or a part of a slice, which is omitted when the next
+token is one of the symbols `ends`. -/
+def sliceBound (fuel : Nat) (ends : List String) : P (Option Expr) :=
+  match fuel with
+  | 0 => fail "an expression too deeply nested"
+  | n + 1 => do
+    match ← peek with
+    | some (.sym s) => if ends.contains s then pure none else some <$> expr n
+    | _ => some <$> expr n
 
 /-- Reads a primary expression: a literal, a name, a parenthesized
 expression, a list literal, `List[T]()`, `List[T](e₁, …, eₙ)`, or the name `List` before a field

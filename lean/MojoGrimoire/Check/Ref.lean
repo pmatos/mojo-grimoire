@@ -117,7 +117,7 @@ def checkRefCall (prog : Program) (project : Signature → Signature) : Expr →
       let sig ← calledMethodSig prog t m args.length (typeArgs prog args)
       let r ← methodCall prog true p t m args (project sig) (ownArgs prog args) fun fit =>
         checkArgs prog fit m (if t matches .struct _ then .call else .value) sig.params args sig.params.length args.length
-      if let .struct s := t then instCall prog (methodCallee s m)
+      afterMethod prog t p m
       pure r
   | .withDrops e pre early post =>
     if e matches .call .. | .method .. then

@@ -24,6 +24,7 @@ import MojoSpec.Check.Operators
 import MojoSpec.Check.Overloads
 import MojoSpec.Check.FreeFunctions
 import MojoSpec.Check.Signature
+import MojoSpec.Check.SliceMisfit
 import MojoSpec.Check.Methods
 import MojoSpec.Check.FnTypes
 import MojoSpec.Check.ValueCall
@@ -120,6 +121,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.FreeFunctions "Free functions in the type phase" MojoSpec.Check.FreeFunctions (level := 1)}
 {includeReadable "." MojoGrimoire.Check.Signature "Signatures" MojoSpec.Check.Signature (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.SliceMisfit "List literals as the bounds of a slice" MojoSpec.Check.SliceMisfit (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Methods "Methods" MojoSpec.Check.Methods (level := 1)}
 

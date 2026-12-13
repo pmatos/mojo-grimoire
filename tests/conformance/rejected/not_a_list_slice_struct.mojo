@@ -1,0 +1,10 @@
+struct M(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+
+def main():
+    var m = M(1)
+    print(m[0:1])

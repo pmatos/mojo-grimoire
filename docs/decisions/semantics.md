@@ -5,6 +5,7 @@ pages cover [references](semantics-references.md),
 [references invalidated by a change](semantics-references-invalidation.md),
 [lists and
 arrays](semantics-lists.md), [indexing an `Int`](semantics-int-index.md),
+[slices](semantics-slices.md),
 [operators and calls on structs](semantics-operators.md),
 [comparisons](semantics-comparisons.md), [transfers that do not
 move](semantics-transfers.md), [the parser and

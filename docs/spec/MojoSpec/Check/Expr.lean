@@ -55,7 +55,7 @@ type:
   their signature, $`p` first, by the convention of the method's `self`,
   and have its result type; when $`f` names a struct, the call is an
   initializer, whose misfits are `noMatchingInit`; a method call is
-  checked by `methodCall`, and the misfits of `pop`, which has several
+  checked by `methodCall`, then `afterMethod`, and the misfits of `pop`, which has several
   overloads, are `noMatchingMethod`; a receiver $`q\,\hat{}` of a method
   whose `self` is `var` or `deinit` is not copied: once the arguments are
   checked and read again, $`q` is transferred. When a variable in scope has the name
@@ -259,7 +259,7 @@ MojoGrimoire.Check.printArg 8958904357218348338
 
 MojoGrimoire.Check.printArgs 2881642885578557092
 
-MojoGrimoire.Check.checkExprAs 4483135002220408128
+MojoGrimoire.Check.checkExprAs 16665613342889029828
 
 MojoGrimoire.Check.checkOperands 12088102038087323702
 

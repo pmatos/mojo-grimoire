@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.SliceMisfit
 import MojoGrimoire.Check.ArgOrder
 import MojoGrimoire.Check.Ownership
 import MojoGrimoire.Check.Operators
@@ -73,7 +74,7 @@ def hasMethod (prog : Program) (t : Ty) (m : Name) : Bool :=
 overload `__getitem__`, which an index calls. -/
 def overloaded (t : Ty) (m : Name) : Bool :=
   t matches .list _ && (m == "pop" || m == "resize" || listMethodName m == "extend") ||
-    t matches .list _ | .array .. && m == "__getitem__"
+    t matches .list _ | .array .. && getterName m == "__getitem__"
 
 /-- Whether `e` is made of integer literals, negation, inversion and
 arithmetic. Its type is `IntLiteral`, whose operators have several overloads. -/
@@ -182,8 +183,7 @@ def seqCallMisfit (prog : Program) (t : Ty) (m : Name) (args : List Expr) :
     CheckM (Option CheckError) := do
   match BinOp.ofMethod m, args with
   | some op, [a] => pure (seqMisfit op (some t) (← operandTy prog a))
-  | _, _ => pure none
-
+  | _, _ => sliceMisfit (operandTy prog) m args
 
 /-- The error of the operator `op` that the type `ta` of its operand
 gives, when it is known: the method that the type lacks. -/
@@ -193,9 +193,8 @@ def unaryMisfit (prog : Program) (op : UnOp) (ta : Option Ty) : Option CheckErro
 /-- The misfit of the built-in `len` whose one argument has the type `t`.
 A list, an array and an `Int`, a SIMD vector of width 1, fit; a string is
 left to the check of a string outside `print`, and an unknown type to
-checking. Any other type is `noMatchingInit` of `t`: a `Bool`, `None` and a
-struct, which the model does not tell apart by its `Sized` conformance
-(#190, #230). -/
+checking. Any other type is `noMatchingInit` of `t`: `Bool`, `None` and a
+struct, which the model does not tell apart by `Sized` (#190, #230). -/
 def lenMisfit : Ty → Option CheckError
   | .list _ | .array .. | .int | .str | .unknown => none
   | t => some (.noMatchingInit t)
@@ -276,7 +275,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
   if let some err := structMisfit prog (← get).resolved t m then throw err
   rejectMisfit (← seqCallMisfit prog t m args) typing
   let some self := sig.self | throw (CheckError.invalidSelf m)
-  let fit := if overloaded t m then Fit.overload m else .call
+  let fit := if overloaded t m then Fit.overload (getterName m) else .call
   let consumed := consumedReceiver self.conv p
   let recv ← match consumed with
     | some q => do pure [← passedPlace prog .mutable q]
@@ -362,5 +361,12 @@ def rejectMissingGetter (prog : Program) (t : Option Ty) : CheckM Unit := do
   match missingGetter prog (← get).resolved t with
   | some err => throw err
   | none => pure ()
+
+/-- What follows the call of the method `m` on the place `p` of type `t`:
+that of a struct's method instantiates its body, and an assignment to a
+slice (#1225) names a place that may not change. -/
+def afterMethod (prog : Program) (t : Ty) (p : Place) (m : Name) : CheckM Unit :=
+  if (storeOf m).isSome then throw (.immutablePlace p)
+  else if let .struct s := t then instCall prog (methodCallee s m) else pure ()
 
 end MojoGrimoire.Check

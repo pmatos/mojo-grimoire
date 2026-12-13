@@ -125,7 +125,10 @@ declares nothing: it is the discard statement $`\_ = e`, and so is
 $`\mathsf{ref}~\_ = e`. Only the place `_` may be followed by `:` and a
 type: $`\_ : \mathit{type}~(= e)^?` is the declaration named `_` that
 $`\mathsf{var}~\_ : \mathit{type}~(= e)^?` also is, and declares nothing.
-After any other place, a `:` is a syntax error.
+After any other place, a `:` is a syntax error. A slice followed by `=` or
+by an augmented operator is no assignment to a place: it is read as the
+expression statement that `sliceStore` makes, and the value after the
+operator is read and dropped.
 :::
 
 ```pins
@@ -147,11 +150,11 @@ MojoGrimoire.Parse.emptyBody 14400839984932252793
 
 MojoGrimoire.Parse.docstringOnly 9946032481046326297
 
-MojoGrimoire.Parse.simpleStmt 17017965556823977870
+MojoGrimoire.Parse.simpleStmt 18421675629007638837
 
-MojoGrimoire.Parse.exprTail 16504749970875177692
+MojoGrimoire.Parse.exprTail 16012444538632422634
 
-MojoGrimoire.Parse.simpleStmts 11114643961120722851
+MojoGrimoire.Parse.simpleStmts 5464292246982771077
 
 MojoGrimoire.Parse.stmt 8067767097694353731
 

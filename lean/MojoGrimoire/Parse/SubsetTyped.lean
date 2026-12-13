@@ -30,7 +30,11 @@ by the human's rulings of 2026-12-10 and 2026-12-11:
   operator, a subscript, a test, a call of a value, a construction or
   `p += e` makes, as inference makes each of them a call of its method. No
   function of the standard library that the model runs raises: `index`,
-  the one method of `List` that does, is outside the subset already.
+  the one method of `List` that does, is outside the subset already;
+- a slice that the model does not run (#1225): a slice of a list with no
+  step, which gives a `Span`; one of any other value that may have it; and a
+  `ref` bound to the list a slice gives (#124). A slice whose parts do not
+  fit is left to the checker.
 
 The walk follows the subset's (`MojoGrimoire.Parse.Stmt.blockOutside`),
 statement by statement in the order of the file, each before the
@@ -163,6 +167,40 @@ def TypedScope.boundValue (sc : TypedScope) (env : TyEnv) (e : Expr) : Option St
   | .copy p => method p "copy" 0
   | _ => none
 
+/-- Whether a part of a slice of type `t` fits one, or has no type. -/
+def sliceBoundFits : Option Ty → Bool
+  | none | some .int | some .noneType | some .unknown => true
+  | _ => false
+
+/-- The construct outside the subset that the slice `m` of the place `p`
+with the parts `args` is (#1225). A contiguous slice of a list whose parts
+fit gives a `Span`, which the model lacks; one whose parts do not fit is
+the checker's error. The slices of an array and of other values, but for
+those that the compiler rejects for their type, are not modelled either. -/
+def TypedScope.sliceOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Name)
+    (args : List Expr) : Option String :=
+  (sliced m).bind fun s =>
+    let other := some "a slice of a value that is not a `List`"
+    match env.placeTy sc.prog p with
+    | some (.list _) =>
+      if (sliceOf m).isSome && !s.strided &&
+          args.all fun a => !(a matches .list ..) &&
+            sliceBoundFits (inferExpr sc.prog env .unknown a).2 then
+        some "a contiguous slice, which gives a `Span`" else none
+    | some (.array ..) => if s.strided then none else other
+    | some (.struct n) => if MojoGrimoire.Check.hasMethod sc.prog (.struct n) "__getitem__" then other else none
+    | some .bool => none
+    | none => if (env.lookup (MojoGrimoire.Check.splitPlace p).1).isSome then other else none
+    | some _ => other
+
+/-- The construct outside the subset that a `ref` bound to `e` is when `e`
+is a strided slice: it binds the list that the slice gives, a temporary,
+which the model does not bind a `ref` to yet (#124). -/
+def refSliceOutside : Expr → Option String
+  | .method _ m _ =>
+    if (sliceOf m).any (·.strided) then some "a `ref` bound to the list a slice gives" else none
+  | _ => none
+
 /-- A call of `range` outside `List[T](...)`, which is in the subset as the
 argument of `__init__` on a list too: that of the call of the method `m` on
 the place `p` with the arguments `args`, when it is `__init__` on something
@@ -201,8 +239,8 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
        else none) <|> Expr.listTypedOutside sc env args
   | .call f args => sc.raisingCall env f <|> Expr.listTypedOutside sc env args
   | .method p m args =>
-    Place.typedOutside sc env p <|> sc.memberOutside env p m true <|> sc.rangeOutside env p m args <|>
-      Expr.listTypedOutside sc env args
+    Place.typedOutside sc env p <|> sc.memberOutside env p m true <|>
+      sc.rangeOutside env p m args <|> sc.sliceOutside env p m args <|> Expr.listTypedOutside sc env args
   | .unary _ a => Expr.typedOutside sc env a
   | .binary _ a b => Expr.typedOutside sc env a <|> Expr.typedOutside sc env b
   | .list _ es | .listInit _ es => Expr.listTypedOutside sc env es
@@ -226,7 +264,7 @@ def TypedScope.assigned (sc : TypedScope) (env : TyEnv) : Place → Place
 but in the blocks it holds. -/
 def Stmt.ownTypedOutside (sc : TypedScope) (env : TyEnv) : Stmt → Option String
   | .decl _ _ init | .ret init => init.bind (Expr.typedOutside sc env)
-  | .refDecl x e => Expr.typedOutside sc env e <|>
+  | .refDecl x e => refSliceOutside e <|> Expr.typedOutside sc env e <|>
       if isRefCallName sc.bound x then sc.boundValue env e else none
   | .expr e | .discard e => Expr.typedOutside sc env e
   | .assign p e => Place.typedOutside sc env (sc.assigned env p) <|> Expr.typedOutside sc env e

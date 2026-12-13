@@ -74,8 +74,8 @@ taken to have them all: the model claims nothing of it.
 :::readable MojoGrimoire.Check.overloaded MojoGrimoire.Check.intLiteral
 *Definition: methods with several overloads.* A list overloads `pop`,
 `resize` and `extend`. Lists and arrays also overload `__getitem__`,
-which an index calls. Their misfits are
-`noMatchingMethod`. An index of an $`\mathsf{Int}` reports its misfit as
+which an index or a slice calls. Their misfits are
+`noMatchingMethod`, naming `__getitem__` for a slice. An index of an $`\mathsf{Int}` reports its misfit as
 an ordinary call does. An integer literal, or an expression made only of
 them, negation, inversion and arithmetic, has the type `IntLiteral`, whose operators
 have several overloads too.
@@ -142,7 +142,9 @@ another type, is a type mismatch; two sequences of the same type whose
 element type does not conform are `violatedConstraint` of the receiver's
 type and the method. The misfit is found from the types of the receiver and
 of the operand, before either is read. A call with another number of
-operands has no misfit here; its arity is reported instead.
+operands has no misfit here; its arity is reported instead. A call that is
+a slice, read or assigned, with a list literal as its start or its end has
+the misfit of that literal (`sliceMisfit`), found in the same way.
 :::
 
 :::readable MojoGrimoire.Check.lenMisfit MojoGrimoire.Check.lenCall
@@ -175,7 +177,8 @@ and the location arguments must not alias a mutable one, which is
 checked last (`callOrder`); a generic index, which the `unsafe_get` of an
 array takes, is a location passed immutably (`methodArgLocs`). The receiver and the arguments are
 checked with the fit
-`overload m` when the method has several overloads, `pop` of a list, so
+`overload m` when the method has several overloads, `pop` of a list or a
+slice, so
 that every misfit, a wrong number of arguments or a receiver that may not
 change included, is `noMatchingMethod`, and as an ordinary
 call otherwise. The
@@ -261,10 +264,18 @@ of the method's `self`:
 `immutablePlace` otherwise, as Mojo reports it.
 :::
 
+:::readable MojoGrimoire.Check.afterMethod
+*Definition: what follows a method call.* A call of a struct's method
+instantiates its body. An assignment to a slice, plain or augmented, names
+a place that may not change, and is `immutablePlace`.
+:::
+
 ```pins
+MojoGrimoire.Check.afterMethod 2685576274100938121
+
 MojoGrimoire.Check.hasMethod 3283900055656247309
 
-MojoGrimoire.Check.overloaded 7238565341460461091
+MojoGrimoire.Check.overloaded 12822699414301982654
 
 MojoGrimoire.Check.intLiteral 16946464956243170653
 
@@ -290,13 +301,13 @@ MojoGrimoire.Check.seqCompare.conforms 15807109581510855026
 
 MojoGrimoire.Check.seqMisfit 11246379863837844341
 
-MojoGrimoire.Check.seqCallMisfit 1091333460525568723
+MojoGrimoire.Check.seqCallMisfit 17283153053938585256
 
 MojoGrimoire.Check.lenMisfit 6900345083411181937
 
 MojoGrimoire.Check.lenCall 2952622642826186450
 
-MojoGrimoire.Check.methodCall 2116961631486837921
+MojoGrimoire.Check.methodCall 4560966432957625285
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
 

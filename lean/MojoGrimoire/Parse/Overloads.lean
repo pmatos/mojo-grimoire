@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.Slices
 import MojoGrimoire.Parse.Compared
 import MojoGrimoire.Parse.Declaration
 import MojoGrimoire.Check.Ref
@@ -334,7 +335,8 @@ an array's `unsafe_get` is named `arrayGetName`, as it gives a reference
 where a list's `unsafe_get` that stays a call gives a copy (#912). A call of `extend` with an array
 records its length for the span parameter. An `Int` on a list of `Int`s
 selects the scalar overload. A literal takes the list parameter's type
-and other calls use that signature to diagnose misfits (#907). -/
+and other calls use that signature to diagnose misfits (#907). A slice records which parts have type `None`
+(`sliceName`, #1225). -/
 def sequenceMethodName (pt : Option Ty) (m : Name) (args : List Expr)
     (typed : Thunk (List (Expr × Option Ty))) : Name :=
   match pt, m, args with
@@ -348,6 +350,6 @@ def sequenceMethodName (pt : Option Ty) (m : Name) (args : List Expr)
     | [(_, some (.array _ j))] => concatName j
     | _ => m
   | some (.array ..), "unsafe_get", _ => arrayGetName
-  | _, _, _ => m
+  | _, _, _ => sliceName m (Thunk.mk fun _ => typed.get.map (·.2))
 
 end MojoGrimoire.Parse
