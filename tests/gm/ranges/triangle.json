@@ -1,0 +1,13 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "1 1",
+    "2 6",
+    "3 18",
+    "4 40",
+    "cells 10"
+  ],
+  "class": null,
+  "diagnostic": null,
+  "exit_code": 0
+}

@@ -1,0 +1,10 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "[3, 3, 10, 11, 16]",
+    "middle 8"
+  ],
+  "class": null,
+  "diagnostic": null,
+  "exit_code": 0
+}

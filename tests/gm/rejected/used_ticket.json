@@ -1,0 +1,7 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "uninitializedUse",
+  "diagnostic": "use of uninitialized value 'ticket'",
+  "exit_code": 1
+}

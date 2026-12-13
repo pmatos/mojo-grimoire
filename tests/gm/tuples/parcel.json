@@ -1,0 +1,12 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "loaded 17 21",
+    "unloaded 17",
+    "unloaded 21",
+    "done"
+  ],
+  "class": null,
+  "diagnostic": null,
+  "exit_code": 0
+}

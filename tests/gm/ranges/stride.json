@@ -1,0 +1,14 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "out 0 12",
+    "out 2 20",
+    "out 4 41",
+    "back 4 41",
+    "back 2 20",
+    "back 0 12"
+  ],
+  "class": null,
+  "diagnostic": null,
+  "exit_code": 0
+}

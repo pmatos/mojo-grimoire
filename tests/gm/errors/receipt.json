@@ -1,0 +1,12 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "requested 6",
+    "left 2",
+    "requested 9",
+    "left 8"
+  ],
+  "class": null,
+  "diagnostic": null,
+  "exit_code": 0
+}

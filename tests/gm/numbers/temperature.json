@@ -1,0 +1,11 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "18.5",
+    "70.25",
+    "True"
+  ],
+  "class": null,
+  "diagnostic": null,
+  "exit_code": 0
+}

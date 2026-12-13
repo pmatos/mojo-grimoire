@@ -1,0 +1,10 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "3000000000",
+    "-1500000000"
+  ],
+  "class": null,
+  "diagnostic": null,
+  "exit_code": 0
+}
