@@ -35,7 +35,8 @@ the standard library's `range`. Other iterables are outside the subset.
 
 `List.a` written without `[…]` is a field of the name `List` when the type
 lacks `a`, and when `a` is a member of `List` that is assigned to. The other
-uses of `List` without `[…]` are syntax errors.
+uses of the prelude type without `[…]` are syntax errors. A local variable
+named `List` follows the ordinary rules for variables.
 
 `^` is also binary XOR, which is outside the subset. `^` after a term is XOR when the next token of the logical line can start
 an expression and is not `.`, and a transfer otherwise.
@@ -67,9 +68,26 @@ no expression.
 :::
 
 :::readable MojoGrimoire.Parse.atListField
-*Definition: a field of `List`.* After the name `List`, a field is next when
+*Definition: a field of `List`.* After the prelude name `List`, a field is next when
 `.` and a name $`a` follow, and either `List` has no attribute $`a`, or $`a`
 is a member of `List` that `=`, `+=`, `-=` or `*=` follows.
+:::
+
+:::readable MojoGrimoire.Parse.stringRest
+*Definition: adjacent string literals.* In an expression, a run of string
+literal tokens forms one string. Join their decoded text in order with
+no separator. For example, `print("a" 'b')` prints `ab`, even with a
+comment and a line break between the literals inside the parentheses.
+A comma separates arguments, so `print("a", "b")` prints `a b`. A
+docstring must be a single token.
+:::
+
+:::readable MojoGrimoire.Parse.collectionApplication
+*Definition: a collection name used as a variable.* A local `List` or
+`Array` is a variable wherever a value is expected. Its brackets are a
+subscript. In `List[i]` with a local `i`, the index is that value.
+A type as an index, the pair in `Array[T, n]`, and the callee in
+`List[T](…)` are resolved with the receiver's type.
 :::
 
 :::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.sum MojoGrimoire.Parse.sumRest MojoGrimoire.Parse.product MojoGrimoire.Parse.productRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.chain MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList
@@ -99,7 +117,7 @@ expression, unless `.` follows it: then it is the place $`p\,\hat{}`,
 whose fields and methods the chain goes on to read, as in `p^.f` and
 `p^.m(…)`. The name after `.` may be a keyword (`memberName`). `fn`,
 which is no longer part of Mojo, cannot start a primary expression
-(`fnRemoved`). The name `List` starts a primary expression only before `[`
+(`fnRemoved`). The prelude name `List` starts a primary expression only before `[`
 or before a field (`atListField`).
 A literal $`[e^*]` is left for inference to type, and $`\mathsf{List}[\mathit{type}]()` is an empty list literal.
 Its type is a type argument, read by `typeArgument`, so $`\mathsf{List}[\mathsf{None}]` is no list of $`\mathsf{None}`.
@@ -125,6 +143,8 @@ MojoGrimoire.Parse.nonOperandKeywords 7321819735596380591
 
 MojoGrimoire.Parse.startsOperand 16727404103149162555
 
+MojoGrimoire.Parse.stringRest 14582813791824462729
+
 MojoGrimoire.Parse.expr 8344607956152728764
 
 MojoGrimoire.Parse.orRest 13108786146660171436
@@ -149,9 +169,11 @@ MojoGrimoire.Parse.chain 9622568664248983754
 
 MojoGrimoire.Parse.trailers 675227778697260554
 
-MojoGrimoire.Parse.primary 4898651921906691924
+MojoGrimoire.Parse.primary 7034754881346660431
 
 MojoGrimoire.Parse.exprList 8653207499783105768
+
+MojoGrimoire.Parse.collectionApplication 322070772496154069
 
 MojoGrimoire.Parse.atListField 9618001078910115397
 ```

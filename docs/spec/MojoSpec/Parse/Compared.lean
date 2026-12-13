@@ -72,7 +72,8 @@ no type expected, so that an operator or a call of a struct in it is a
 call of the method it calls. An element of it then has the type its form
 gives, as validation's `operandTy` gives it: a literal's constant, a
 place's declared type, the result of a call or a method call that the
-program declares, and a built-in operator's result, the type of two
+program declares, a method named as inference names it
+(`MojoGrimoire.Check.sizedMethodName`), and a built-in operator's result, the type of two
 operands of $`\mathsf{and}` or $`\mathsf{or}` that have the same tested
 type (`MojoGrimoire.Check.testedSame`); a literal, a call of
 a name that a variable hides, and a call the program does not declare,
@@ -125,7 +126,7 @@ MojoGrimoire.Parse.foldable 6396045654190727511
 
 MojoGrimoire.Parse.literalResult 5377527077705546913
 
-MojoGrimoire.Parse.TyEnv.leafTy 10519632799057371446
+MojoGrimoire.Parse.TyEnv.leafTy 3957752803673546309
 
 MojoGrimoire.Parse.TyEnv.literalFit 14059044543708670346
 

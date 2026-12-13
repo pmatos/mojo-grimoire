@@ -24,7 +24,8 @@ outside the subset.
 `List.a` without `[…]` is read as a field of the name `List` when the model
 gives the compiler's error for it (`atListField`, #1039): for a name `a` that
 `List` lacks, and for a member of `List` that is assigned to. Any other use
-of `List` without `[…]` is a syntax error.
+of the prelude type without `[…]` is a syntax error. A local variable named
+`List` follows the ordinary rules for variables (#232).
 
 `^` is also binary XOR, which is outside the subset. As in the compiler,
 `^` after a term is XOR when the next token of the logical line can start
@@ -93,6 +94,29 @@ def atListField : P Bool := do
         | _ => false
       pure (Check.listImmutableMembers.contains a && assigned)
   | _, _ => pure false
+
+/-- After the first string literal of an expression, join the decoded
+text of every adjacent literal (#1205). A docstring must still be a
+single token, so only a primary expression reads a run. -/
+def stringRest (s : String) : List Token → String × List Token
+  | ⟨.str t, _⟩ :: rest => stringRest (s ++ t) rest
+  | toks => (s, toks)
+
+/-- A local `List` or `Array` can be a plain variable or a subscript
+like `List[i]`. Only the type-shaped forms need their own treatment:
+`List[T](…)`, `Array[T, n]` and an index that is a type name rather than
+a variable. Inference resolves them using the receiver's type (#232). -/
+def collectionApplication (fuel : Nat) (x : Name) : P (Option Ty) := do
+  let st ← get
+  unless st.locals.contains x do return none
+  let .ok (t, rest) := (ty fuel).run st | return none
+  if let .list _ := t then
+    let called := rest.toks.head?.any (·.tok == .sym "(")
+    if !called && (st.toks[2]?).any (fun tok => match tok.tok with
+        | .ident y => y == "True" || y == "False" || y == "None" || st.locals.contains y
+        | _ => false) then return none
+  set rest
+  return some t
 
 mutual
 /-- Reads an expression. -/
@@ -222,20 +246,30 @@ def primary (fuel : Nat) : P Term :=
   | n + 1 => do
     match ← peek with
     | some (.int k) => let _ ← next; pure (.expr (.int k))
-    | some (.str s) => let _ ← next; pure (.expr (.str s))
+    | some (.str s) =>
+      let _ ← next
+      let (text, rest) := stringRest s (← get).toks
+      modify fun st => { st with toks := rest }
+      pure (.expr (.str text))
     | some (.ident "True") => let _ ← next; pure (.expr (.bool true))
     | some (.ident "False") => let _ ← next; pure (.expr (.bool false))
     | some (.ident "fn") => fnRemoved
-    | some (.ident "List") =>
-      let _ ← next
-      if ← atListField then return .place (.var "List")
-      expectSym "["
-      let t := typeArgument (← ty n)
-      expectSym "]"
-      expectSym "("
-      match ← exprList n ")" with
-      | [] => pure (.expr (.list (.list t) []))
-      | args => pure (.expr (.listInit t args))
+    | some (.ident x) =>
+      if x == "List" || x == "Array" then
+        if let some t ← collectionApplication n x then
+          let args ← if ← acceptSym "(" then exprList n ")" else pure []
+          return .expr (.list t args)
+      if x == "List" && !(← get).locals.contains x then
+        let _ ← next
+        if ← atListField then return .place (.var "List")
+        expectSym "["
+        let t := typeArgument (← ty n)
+        expectSym "]"
+        expectSym "("
+        match ← exprList n ")" with
+        | [] => return .expr (.list (.list t) [])
+        | args => return .expr (.listInit t args)
+      pure (.place (.var (← name)))
     | some (.sym "(") =>
       let _ ← next
       let e ← expr n

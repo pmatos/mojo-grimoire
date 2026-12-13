@@ -26,7 +26,7 @@ reports where it resolves the struct, as errors of its parse phase:
 Both patterns take each quoted name as `'.*'`, as every pattern of a
 message that quotes a name does, so the second takes both spellings.
 Where these errors come among the others of a declaration is in
-[semantics-error-order-types.md](semantics-error-order-types.md#resolving-a-structs-declaration).
+[struct resolution](semantics-error-order-structs.md#resolving-a-structs-declaration).
 
 Rejected: one class per message, and two classes, one for a missing
 requirement and one for `TrivialRegisterPassable`'s rules (the human's
