@@ -303,11 +303,13 @@ the compiler moves once it is built, so `print(r > [[b[0]], b^])` runs
 takes it runs first, so `f([[b[0]], b^], take(b^))` is rejected. -/
 def recheckLiterals (prog : Program) : List Expr → List Nat → CheckM Unit
   | e :: es, k :: ks => do
-    let taken := transfersInList es
-    let moved := literalTransfers es
-      ++ (operandTransfers e).filter fun q => !taken.any (overlaps · q)
     for p in ← literalLocs prog e do
       tryCatch (do let _ ← readPlace prog p) fun err => do
+        -- Only a failed read needs the transfers. Scanning every suffix
+        -- on success would make a flat iterable literal quadratic (#759).
+        let taken := transfersInList es
+        let moved := literalTransfers es
+          ++ (operandTransfers e).filter fun q => !taken.any (overlaps · q)
         unless err matches .uninitializedUse _ && moved.any (overlaps · p) do throw err
       requireUnchanged prog p k
     recheckLiterals prog es ks
