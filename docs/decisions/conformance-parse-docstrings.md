@@ -95,3 +95,21 @@ string at its opening line, even with a bad escape. In a closed string
 the last bad escape wins. An unknown escape, a short Unicode escape,
 a surrogate or a code point above U+10FFFF names the line of its
 backslash. A malformed `\x` escape names the opening line instead.
+
+### Adjacent string literals
+
+In an expression, adjacent literals form one string (#1205). The
+`adjacent_string_*` programs record both `print("a" "b")`, which prints
+`ab`, and `print("a", "b")`, which prints `a b`. Delimiters can differ
+and there need be no space between them. A comment and a physical
+line break inside the parentheses still leave the literals adjacent.
+Each literal contributes its decoded text, so in `'\\' 'n'` the two
+characters stay a backslash and an `n`.
+
+`Parse.primary` joins the tokens only in an expression. In particular,
+`"a" "b"` at the start of a function body is an unused value, which the
+pin warns about and which is outside the subset (#238). A docstring
+takes a single token. The same pair before or after a field gives
+"bare expressions must not appear within structs". The guards in
+`QuotedStrings.lean` also cover `print(("a") "b")`, where the inner
+closing parenthesis breaks adjacency.
