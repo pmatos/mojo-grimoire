@@ -263,12 +263,12 @@ subset, which is checked on the program as parsed, but for the members
 that depend on a receiver type and the calls that may raise, which the types find
 (`typedOutsideSubset`). -/
 def parseSubset (source : String) : Except ReadError Program := do
-  let (raw, bodies, declared) ← (parseLines source).mapError ReadError.syntax
+  let (raw, bodies, declared, bound) ← (parseLines source).mapError ReadError.syntax
   let toks ← (lex source).mapError ReadError.syntax
   let applied := (shadowApplication raw toks).map fun (l, m) => (⟨l, m⟩ : Outside)
   let found := Outside.first applied (Outside.first (outSelfOutside declared)
     (Outside.first (overloadOutside raw declared [] declared)
-      (Outside.first (outsideSubset raw bodies) (typedOutsideSubset raw declared bodies))))
+      (Outside.first (outsideSubset raw bodies) (typedOutsideSubset raw declared bodies bound))))
   if let some o := found then throw (ReadError.outside o)
   pure (inferRaw raw)
 

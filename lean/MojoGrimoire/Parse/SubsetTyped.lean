@@ -80,6 +80,7 @@ structure TypedScope where
   raises : Bool
   result : Ty
   out : Option Name
+  bound : List Name
 
 /-- The call of the method `m` of the struct `s`, or of the function `m`
 when `s` is `none`, if it declares `raises` and the body does not. An
@@ -139,6 +140,28 @@ def TypedScope.memberOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Na
   | .struct s => if call then sc.raisingOf (some s) m else none
   | _ => none
 
+/-- Whether the signature `sig` of a callee that takes `n` arguments returns
+a value. With another number of arguments, the checker reports the call. -/
+def returnsValue (n : Nat) (sig : MojoGrimoire.Check.Signature) : Bool :=
+  sig.origin.isNone && sig.params.length == n
+
+/-- The construct outside the subset that a field, element or method of the
+call `e` is, when `e` gives a value (#206), as `len` does. A call that does
+not resolve is left for the checker. -/
+def TypedScope.boundValue (sc : TypedScope) (env : TyEnv) (e : Expr) : Option String :=
+  let value := "a field, element or method of a call that returns a value"
+  let method (p : Place) (m : Name) (n : Nat) : Option String :=
+    if ((env.placeTy sc.prog p).bind fun t =>
+        (MojoGrimoire.Check.methodSig sc.prog t m n).toOption).any (returnsValue n) then
+      some value else none
+  match e with
+  | .call f args => match MojoGrimoire.Check.callSig sc.prog f with
+    | .ok sig => if returnsValue args.length sig then some value else none
+    | .error _ => if f == "len" && (env.lookup f).isNone then some value else none
+  | .method p m args => method p m args.length
+  | .copy p => method p "copy" 0
+  | _ => none
+
 mutual
 /-- The first construct outside the subset in the inferred place `p`,
 where the names of `env` are in scope. It may be a member of a value
@@ -177,7 +200,9 @@ end
 but in the blocks it holds. -/
 def Stmt.ownTypedOutside (sc : TypedScope) (env : TyEnv) : Stmt → Option String
   | .decl _ _ init | .ret init => init.bind (Expr.typedOutside sc env)
-  | .refDecl _ e | .expr e | .discard e => Expr.typedOutside sc env e
+  | .refDecl x e => Expr.typedOutside sc env e <|>
+      if isRefCallName sc.bound x then sc.boundValue env e else none
+  | .expr e | .discard e => Expr.typedOutside sc env e
   | .assign p e => Place.typedOutside sc env p <|> Expr.typedOutside sc env e
   | .print args => Expr.listTypedOutside sc env args
   | .ifElse c _ _ | .whileLoop c _ => Expr.typedOutside sc env c
@@ -229,11 +254,12 @@ body is read as inference reads it, with its builtin type names bound,
 the types that a variable hides marked, `Self` resolved, and shadowing
 variables renamed, and with the structs that the declarations resolve in their order, `resolved`. -/
 def Declared.typedOutside (raw prog : Program) (resolved : List Name)
-    (raising : List (Option Name × Name)) (d : Declared) (lines : List Nat) : Option Outside :=
+    (raising : List (Option Name × Name)) (d : Declared) (lines : List Nat)
+    (bound : List Name) : Option Outside :=
   let fd := FunDecl.markHidden (FunDecl.bindBuiltin raw d.decl)
   let fd := FunDecl.unshadow (d.owner.elim fd (FunDecl.withSelf · fd))
   let (result, out, env) := FunDecl.inferStart resolved fd
-  match Stmt.blockTypedOutside ⟨prog, raising, d.raises, result, out⟩ env 0 fd.body with
+  match Stmt.blockTypedOutside ⟨prog, raising, d.raises, result, out, bound⟩ env 0 fd.body with
   | .error (k, m) => some ⟨lines.getD k 0, m⟩
   | .ok _ => none
 
@@ -243,10 +269,10 @@ of its file: `bodies` gives each function, method, initializer and
 destructor in that order, as declared, with the lines of its
 statements. -/
 def typedOutsideSubset (raw : Program) (declared : List Declared)
-    (bodies : List (Declared × List Nat)) : Option Outside :=
+    (bodies : List (Declared × List Nat)) (bound : List Name) : Option Outside :=
   let prog := renameOverloads (unshadow (resolveSelf (markHidden raw)))
   let resolved := MojoGrimoire.Check.resolvedInOrder prog
   let raising := raisingNames declared
-  bodies.findSome? fun (d, lines) => d.typedOutside raw prog resolved raising lines
+  bodies.findSome? fun (d, lines) => d.typedOutside raw prog resolved raising lines bound
 
 end MojoGrimoire.Parse

@@ -118,7 +118,9 @@ whose first operand is that chain. The line where each statement starts is
 recorded, an `elif`'s and a simple statement's on the line of its block's
 `:` included, each statement before the statements it holds. The name of a
 `var` or `ref` declaration is read by `declName`, so `fn` there is the
-syntax error for `fn`. A declaration $`\mathsf{var}~\_ = e`, with no type,
+syntax error for `fn`. A field, an element or a method of a call is read from a binding
+of the call that stands before the statement, or before the `if` whose
+condition holds it (`bindCall`); a `while` condition holds none. A declaration $`\mathsf{var}~\_ = e`, with no type,
 declares nothing: it is the discard statement $`\_ = e`, and so is
 $`\mathsf{ref}~\_ = e`. Only the place `_` may be followed by `:` and a
 type: $`\_ : \mathit{type}~(= e)^?` is the declaration named `_` that
@@ -145,17 +147,17 @@ MojoGrimoire.Parse.emptyBody 14400839984932252793
 
 MojoGrimoire.Parse.docstringOnly 9946032481046326297
 
-MojoGrimoire.Parse.simpleStmt 16504110197320384937
+MojoGrimoire.Parse.simpleStmt 4815827147909892776
 
 MojoGrimoire.Parse.exprTail 16504749970875177692
 
-MojoGrimoire.Parse.simpleStmts 14589688324294636447
+MojoGrimoire.Parse.simpleStmts 11114643961120722851
 
-MojoGrimoire.Parse.stmt 5063136866251520388
+MojoGrimoire.Parse.stmt 8067767097694353731
 
-MojoGrimoire.Parse.ifRest 7253747975787407009
+MojoGrimoire.Parse.ifRest 17635888465739249162
 
-MojoGrimoire.Parse.block 2532142168550319610
+MojoGrimoire.Parse.block 10009939755432670132
 
 MojoGrimoire.Parse.stmts 7177400920140144825
 ```

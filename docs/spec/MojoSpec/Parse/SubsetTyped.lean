@@ -95,10 +95,20 @@ shadowing variable under its own name. The walk starts from the
 parameters and reports the first construct at the line of its statement.
 :::
 
-```pins
-MojoGrimoire.Parse.typedOutsideSubset 18053746213668090440
+:::readable MojoGrimoire.Parse.returnsValue MojoGrimoire.Parse.TypedScope.boundValue
+*Rule: a field of a call that gives a value.* A field, an element or a
+method is read only from a call that returns a reference. One of a call
+that returns a value, `len` included, is outside the subset. A call that
+does not resolve, such as one with the wrong number of arguments or of a
+method that the receiver lacks, is rejected. This rule applies to the
+bindings created for these calls. A user binding keeps its usual meaning
+even when its name starts with `__call_ref`.
+:::
 
-MojoGrimoire.Parse.Declared.typedOutside 10045410108384360841
+```pins
+MojoGrimoire.Parse.typedOutsideSubset 2607378439785036274
+
+MojoGrimoire.Parse.Declared.typedOutside 8534635164515822275
 
 MojoGrimoire.Parse.Stmt.blockTypedOutside 16060889229204227059
 
@@ -106,7 +116,7 @@ MojoGrimoire.Parse.Stmt.typedOutside 12160534019435554287
 
 MojoGrimoire.Parse.foundTyped 10777154662167271852
 
-MojoGrimoire.Parse.Stmt.ownTypedOutside 4004582752170265918
+MojoGrimoire.Parse.Stmt.ownTypedOutside 7642803549176567937
 
 MojoGrimoire.Parse.Expr.listTypedOutside 12749647019827677862
 
@@ -120,11 +130,15 @@ MojoGrimoire.Parse.TypedScope.raisingCall 9313784494255414037
 
 MojoGrimoire.Parse.TypedScope.raisingOf 4147166881947486558
 
-MojoGrimoire.Parse.TypedScope 12494746932815404520
+MojoGrimoire.Parse.TypedScope 391091058422182854
 
 MojoGrimoire.Parse.compileTimeMember 5007319280911625729
 
 MojoGrimoire.Parse.raisingNames 3794981538030070965
 
 MojoGrimoire.Parse.unmodelledListMembers 898819851946411505
+
+MojoGrimoire.Parse.returnsValue 17990649279695124798
+
+MojoGrimoire.Parse.TypedScope.boundValue 9574679443136270333
 ```
