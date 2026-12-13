@@ -393,6 +393,24 @@ theorem orSum_mem (S G : LiveSum) (A : List Place) (q : Place) :
     cases S.keep <;> cases G.keep <;> simp
   · simp only [↓reduceIte, LiveFm.eval_disj, mem]
 
+/-- An open summary takes one summary for each destination. All three
+describe slots in terms of the same list, so an ordinary composition,
+a branch and its held parts can use their usual formulas unchanged. -/
+abbrev Inputs := LiveAtom.Target → LiveSum
+
+/-- Substitute the slots live after a loop for `break`, its head for
+`continue` and for the end of its body. A nested loop binds its own
+targets, independently of any surrounding loop. -/
+def atLoop (head : LiveSum) : Inputs
+  | .next | .exit .continueLoop => head
+  | .exit .breakLoop => id
+
+/-- A statement followed by a block continues with the block's summary
+on fallthrough only. -/
+def before (tail : LiveSum) (i : Inputs) : Inputs
+  | .next => tail
+  | .exit k => i (.exit k)
+
 end LiveSum
 
 end MojoGrimoire.Elab
