@@ -96,6 +96,26 @@ theorem placeRef_read {prog : Program} {strict : Prop} {vars : List VarState} {e
     exact placeRefRootRead prog fuel p x env m _ root lookup
   | elem => exact absurd rfl (notElem _ _)
 
+/-- A call on a line of its own discards the result and keeps the
+effect of the call, including any writes to borrowed fields. -/
+theorem execDiscardedCall {prog : Program} {f : Name} {args : List Expr} {env m fuel}
+    {P : Array Value → Prop}
+    (discarded : ∀ k < fuel, Executes (evalCall prog k env (.call f args) [] [] [] true) m
+      (fun r store => r = .value .none ∧ P store)) :
+    Executes (execStmt prog fuel false env (.expr (.call f args))) m
+      (fun inner store => inner = env ∧ P store) := by
+  have result : ∀ k < fuel, Executes (evalResult prog k env (.call f args) true) m
+      (fun r store => Returns .noneType r ∧ P store) := by
+    intro k lt
+    cases k with
+    | zero => exact Executes.out _ _
+    | succ k =>
+      rw [evalResult]
+      exact ((discarded k (by omega)).weaken fun r _ ⟨hNone, grown⟩ =>
+        ⟨show Returns .noneType r from ⟨.none, hNone, .inl ⟨rfl, rfl⟩⟩, grown⟩).nested 1
+  exact execExprStmt (refs := false) (place := fun p h => by cases h)
+    (transfer := fun p h => by cases h) result
+
 /-- A call statement keeps the caller's variables, and the types of their cells. -/
 theorem RunsStmt.call {prog : Program} {res : Ty} {vars : List VarState} {f : Name} {args : List Expr}
     {t : Ty} (typed : ScalarTyped prog vars (.call f args) t) (free : structFree prog f = true) :
@@ -126,17 +146,7 @@ theorem RunsStmt.call {prog : Program} {res : Ty} {vars : List VarState} {f : Na
           · exact Or.inl h
           · exact Or.inr (Or.inl h)))
         scalar (calls.mono (Nat.le_of_lt lt)) frame
-  have result : ∀ k < fuel, Executes (evalResult prog k env (.call f args) true) m
-      (fun r store => Returns .noneType r ∧ Overwrites env m.store store) := by
-    intro k lt
-    cases k with
-    | zero => exact Executes.out _ _
-    | succ k =>
-      rw [evalResult]
-      exact ((discarded k (by omega)).weaken fun r _ ⟨hNone, grown⟩ =>
-        ⟨show Returns .noneType r from ⟨.none, hNone, .inl ⟨rfl, rfl⟩⟩, grown⟩).nested 1
-  apply (execExprStmt (refs := false) (place := fun p h => by cases h)
-    (transfer := fun p h => by cases h) result).weaken
+  apply (execDiscardedCall discarded).weaken
   rintro _ store ⟨same, grown⟩
   rw [same]
   exact ScopePost.same (frame.overwrite grown) rfl (Confined.ofOverwrites grown)
