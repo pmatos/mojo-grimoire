@@ -204,8 +204,8 @@ the compiler's; where #185 changed the class, the bullet says so:
 - An element type that holds a struct. The compiler requires the
   struct's conformance to `Equatable` or `Comparable`, not the methods it
   declares, and calls the struct's `__eq__` and `__lt__` element by
-  element. Conformances come with #194; part 3 of #166 follows it, for
-  arrays and lists. A list of structs compared with an empty literal,
+  element. Part 3 of #166 adds these comparisons. A list of structs
+  compared with an empty literal,
   `List[P]() == []` or `!= []`, went from `invalidType` to
   `typeMismatch` with #185, since the literal now takes the list's type;
   the compiler gives `violatedConstraint` for a struct without the
@@ -253,12 +253,12 @@ parser reads as the place `p`.
   place, and the compiler's own report of the temporary's mutability is
   not modelled.
 
-Not yet modelled. An array or a list whose element type holds a struct has
-no such method yet (#194): the call is `unknownAttribute` where the
-compiler accepts it, as the operators keep their earlier result.
-The compiler also accepts comparison methods called by name on an
-`Int` or a `Bool`, such as `x.__lt__(y)`. The model reports
-`unknownAttribute` for these calls (#1114).
+A struct can use comparison methods supplied by its traits (#194).
+A list or array whose element type holds a struct still lacks named
+comparison methods (#166). The model reports `unknownAttribute` where
+the compiler accepts such a call. The compiler also accepts comparison
+methods called by name on an `Int` or a `Bool`, such as `x.__lt__(y)`.
+The model reports `unknownAttribute` for these calls (#1114).
 
 ## Tests of `Int` and list operands
 

@@ -218,10 +218,8 @@ The same class covers "requires at least 2 operands" and "requires at
 most 3 operands" on `__pow__` and `__ipow__`, matched whole (human
 ruling of 2026-11-30 on #215). `__rpow__` requires exactly two.
 
-The model does not yet follow one case of the same rules. The operator
-methods that `Equatable` and `Comparable` supply by default (`a == b` on a
-struct that conforms to `Equatable`) are not modelled: the model reports
-`missingMethod` where the compiler accepts (#194). A variable also hides
+[Default comparison methods](semantics-comparison-traits.md) are present
+when the struct declares the corresponding trait (#194). A variable also hides
 a type of its name in a type, as the next section says.
 
 Both patterns come first in `diagnostics.json`, since each message holds
@@ -267,7 +265,7 @@ whole and first, to one class, `violatedConstraint`, from the message
 alone. The human ruled this on 2026-11-20 (#166, option A). The model reports it for arrays of `None` and arrays of lists
 ordered, from the operands' types before it reads them
 ([semantics-comparisons.md](semantics-comparisons.md#comparisons-of-arrays-and-lists));
-arrays and lists of structs come with part 3 of #166, after #194, and
+direct comparisons of struct sequences come with #166, and
 lists of `None` with `None` as a type (#183). The model reports it too for
 `.copy()` of a list or an array whose element type cannot be copied, at
 any depth: the compiler finds `copy` and its constraint on the element type

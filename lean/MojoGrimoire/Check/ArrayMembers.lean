@@ -45,13 +45,4 @@ def arrayOutsideMembers : List Name :=
    "_is_implicitly_encodable_to", "_array", "_cabi_element_type", "_cabi_length",
    "_DeviceElementType"]
 
-/-- Whether the element type `t` holds `None`, which does not conform to
-`Equatable`: the compiler rejects an array's `__contains__` on such
-elements as a violated constraint, which the model leaves unmodelled, as
-for a struct element (#194). -/
-def holdsNone : Ty → Bool
-  | .noneType => true
-  | .list u | .array u _ => holdsNone u
-  | _ => false
-
 end MojoGrimoire.Check

@@ -167,7 +167,9 @@ uses the same loading order and fills its hidden slot then. A literal
   names and gives it back, failing with $`\mathsf{indexOutOfBounds}` when
   $`i` is negative or past the last element, the other methods of a list
   run as the section on the methods of a list says, destroying what
-  they take out, and then the temporaries that `resize` reads, and
+  they take out, and then the temporaries that `resize`, `count` and
+  `__contains__` read. Derived equality compares the borrowed operands
+  field by field, stopping at the first difference. The function
   `len` gives the length of a list or an array, 1 for an $`\mathsf{Int}`, and destroys its argument
   when that is neither a place nor a reference that a call returns. A
   list's $`\mathtt{\_\_init\_\_}` runs as `listInit` says, before the
@@ -250,7 +252,7 @@ MojoGrimoire.Interp.evalArgs 10438229567742509683
 
 MojoGrimoire.Interp.callFun 12665040619795759761
 
-MojoGrimoire.Interp.evalCall 17665919463765761334
+MojoGrimoire.Interp.evalCall 10920000493601944052
 
 MojoGrimoire.Interp.invertStruct 6960215752154014351
 

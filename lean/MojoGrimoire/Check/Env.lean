@@ -200,6 +200,17 @@ def lateGetter (prog : Program) (f : Name) : Bool :=
     (findStruct prog s).any fun sd => (findMethod sd "__setitem__").isSome
   | _ => false
 
+/-- An operator lowered to a function call is still a method call when
+no overload fits. Distinguish that case from the static call `S.m(...)`,
+whose overload resolution reports a function error. -/
+def operatorNoMatch (m : Name) : Name := "$operator" ++ noMatchName m
+
+/-- The method named in a failed operator lookup. -/
+def failedOperator (f : Name) : Option Name := do
+  let (_, m, _) ← calleeMethod f
+  guard (m.startsWith "$operator" && isNoMatchName m)
+  return markedBaseName (m.drop "$operator".length).toString
+
 /-- The signature of a call of `f`: the construction of the struct `f`,
 which takes the parameters of its `__init__` after `self`, or each field
 `var` when it is `@fieldwise_init`; otherwise the function `f`, or the
@@ -210,8 +221,9 @@ no declared signature either, and `checkExprAs` handles them separately.
 A method that the callee
 names and its struct does not declare is `missingMethod` for `p += e`'s
 in-place method (#191), and otherwise `memberCallError` (#387, #1037). A call of an
-overloaded name that no declaration fits is `noMatchingInit`, and one
-that two fit equally well `ambiguousCall` of the function's or the
+overloaded name that no declaration fits is `noMatchingInit` for a
+function or a static call, `noMatchingMethod` for an operator. A call
+that two fit equally well is `ambiguousCall` of the function's or the
 method's name (#417, #761). -/
 def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   match findStruct prog f, findCallee prog f with
@@ -222,7 +234,8 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
         pure ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct f, none, false⟩
       else throw (.noInitializer f)
   | none, some fd => pure (funSig fd false)
-  | none, none => if isNoMatchName f then throw (.noMatchingInit .unknown) else
+  | none, none => if let some m := failedOperator f then throw (.noMatchingMethod m) else
+    if isNoMatchName f then throw (.noMatchingInit .unknown) else
     if isAmbiguousName f then
       let g := markedBaseName f
       throw (.ambiguousCall ((calleeMethod g).elim g (·.2.1))) else
@@ -249,21 +262,25 @@ many: the compiler reports that once it has typed them (#410). -/
 def copySig (t : Ty) : Signature :=
   ⟨some ⟨.read, "self", t⟩, [], t, none, false⟩
 
-/-- Whether the type `t` has the method `m` as the method of a comparison
-of two sequences (#236): an array has the six comparison methods, and a
-list `__eq__` and `__ne__`, when its element type is one that the model
-covers (`seqElem`). A list has no order, so it lacks the others. -/
-def seqMethod (t : Ty) (m : Name) : Bool :=
-  match t with
-  | .array u _ => m ∈ ["__lt__", "__le__", "__gt__", "__ge__", "__eq__", "__ne__"] && seqElem u
-  | .list u => (m == "__eq__" || m == "__ne__") && seqElem u
+/-- The internal name of reflection on the fields of an Equatable struct.
+It cannot be written in source. -/
+def fieldEquality : Name := "$fieldEquality"
+
+/-- Whether the type `t` implements Equatable. Comparable inherits
+Equatable. A method named `__eq__` alone does not declare either trait. -/
+def equatable (prog : Program) : Ty → Bool
+  | .int | .bool => true
+  | .list u | .array u _ => equatable prog u
+  | .struct s => (findStruct prog s).any fun sd =>
+    sd.conformances.contains "Equatable" || sd.conformances.contains "Comparable"
   | _ => false
 
-/-- The signature of a sequence's comparison method (#236): it takes its
-receiver and its other operand `read`, as the operator of the comparison
-passes both by reference, and gives a `Bool`. -/
-def seqMethodSig (t : Ty) : Signature :=
-  ⟨some ⟨.read, "self", t⟩, [⟨.read, "other", t⟩], .bool, none, false⟩
+/-- Element comparisons required by a search, after matching arguments. -/
+def searchMisfit (prog : Program) (t : Ty) (m : Name) : Bool :=
+  match t with
+  | .list u => (m == "count" || m == "__contains__") && !equatable prog u
+  | .array u _ => m == "__contains__" && !equatable prog u
+  | _ => false
 
 /-- The signature of the method `m` on a value of type `t`, called with `n`
 arguments: one of a list's or an array's methods, or a method of a
@@ -294,6 +311,7 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
   | .struct s => do
     let some sd := findStruct prog s | throw (.unknownStruct s)
     let some fd := findMethod sd m | do
+      if m == fieldEquality && equatable prog t then return seqMethodSig t
       if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
       if isAmbiguousName m then throw (.ambiguousCall (markedBaseName m))
       if m != "copy" || (fieldTy sd m).isSome then throw (.unknownAttribute s m)

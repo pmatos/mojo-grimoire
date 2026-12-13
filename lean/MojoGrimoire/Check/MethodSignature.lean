@@ -49,7 +49,7 @@ def funSig (fd : FunDecl) (method : Bool) : Signature :=
 /-- Whether the element type `u` is one that the model's comparison of two
 sequences covers: `Int`, `Bool`, `None`, whose comparison the checker
 rejects as a violated constraint, or an array or a list of such. An
-element type that holds a struct waits for its conformances (#194). -/
+element type that holds a struct is the next part of #166. -/
 def seqElem : Ty → Bool
   | .int | .bool | .noneType => true
   | .list u | .array u _ => seqElem u
@@ -99,8 +99,8 @@ element, and `clear` and `reverse` nothing; these change the list, and so
 take their `self` `mut`. `__len__` gives an `Int` and `__bool__` a `Bool`,
 and `count` and `__contains__` take an element `read` and give an `Int`
 and a `Bool`; these take their `self` `read`. `count` and `__contains__`
-need elements that the model compares (`seqElem`): the conformance to
-`Equatable` that a struct element needs is not modelled yet (#194).
+need elements that conform to `Equatable`, which `methodCall` checks
+after matching their arguments (#194).
 `__getitem__` takes an `Int` and has several overloads; inference makes
 a call of it with one argument a subscript of the list
 (`MojoGrimoire.Parse.listSubscript`), so the checker meets only its
@@ -135,9 +135,9 @@ def listMethod (t : Ty) (m : Name) (n : Nat) : Option Signature :=
   | "reverse", _ => some ⟨some self, [], .noneType, none, false⟩
   | "__len__", _ => some ⟨some read, [], .int, none, false⟩
   | "__bool__", _ => some ⟨some read, [], .bool, none, false⟩
-  | "count", _ => if seqElem t then some ⟨some read, [⟨.read, "value", t⟩], .int, none, false⟩ else none
+  | "count", _ => some ⟨some read, [⟨.read, "value", t⟩], .int, none, false⟩
   | "__contains__", _ =>
-    if seqElem t then some ⟨some read, [⟨.read, "value", t⟩], .bool, none, false⟩ else none
+    some ⟨some read, [⟨.read, "value", t⟩], .bool, none, false⟩
   | "__getitem__", _ => some ⟨some read, [⟨.read, "idx", .int⟩], t, none, true⟩
   | "swap_elements", _ =>
     some ⟨some self, [⟨.read, "elt_idx_1", .int⟩, ⟨.read, "elt_idx_2", .int⟩], .noneType, none, false⟩
@@ -184,8 +184,7 @@ def receiverEvaluated (p : Place) (m : Name) : Bool := m != "__init__" || evalua
 
 /-- The signature of the method `m` of an array of `k` elements of type
 `t` (#912): `__len__`, `__contains__` and `__getitem__` as a list's, with
-the array `read`, but `__contains__` on elements that hold `None`
-(`holdsNone`); `unsafe_get`, which inference names `arrayGetName`, takes
+the array `read`; `unsafe_get`, which inference names `arrayGetName`, takes
 the array `ref`, gives a reference into it, and has one signature; and `concat`, which consumes
 the array and another of `j` elements (`concatLength`), and gives one of
 `k + j`. The index of `unsafe_get` takes any `Indexer`, a generic type,
@@ -199,8 +198,24 @@ def arrayMethod (t : Ty) (k : Nat) (m : Name) : Option Signature :=
   else match concatLength m, m, listMethod t m 1 with
   | some j, _, _ => some ⟨some ⟨.owned, "self", .array t k⟩, [⟨.owned, "rhs", .array t j⟩],
       .array t (k + j), none, false⟩
-  | none, "__contains__", some s => if holdsNone t then none else some { s with self := some self }
+  | none, "__contains__", some s => some { s with self := some self }
   | none, "__len__", some s | none, "__getitem__", some s => some { s with self := some self }
   | _, _, _ => none
+
+/-- Whether the type `t` has the method `m` as the method of a comparison
+of two sequences (#236): an array has the six comparison methods, and a
+list `__eq__` and `__ne__`, when its element type is one that the model
+covers (`seqElem`). A list has no order, so it lacks the others. -/
+def seqMethod (t : Ty) (m : Name) : Bool :=
+  match t with
+  | .array u _ => m ∈ ["__lt__", "__le__", "__gt__", "__ge__", "__eq__", "__ne__"] && seqElem u
+  | .list u => (m == "__eq__" || m == "__ne__") && seqElem u
+  | _ => false
+
+/-- The signature of a sequence's comparison method (#236): it takes its
+receiver and its other operand `read`, as the operator of the comparison
+passes both by reference, and gives a `Bool`. -/
+def seqMethodSig (t : Ty) : Signature :=
+  ⟨some ⟨.read, "self", t⟩, [⟨.read, "other", t⟩], .bool, none, false⟩
 
 end MojoGrimoire.Check

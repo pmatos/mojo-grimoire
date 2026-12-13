@@ -87,9 +87,8 @@ copied.
 `count` and `__contains__` take one `read` $`t` and give an
 $`\mathsf{Int}` and a $`\mathsf{Bool}`, and `__getitem__` and `unsafe_get`
 take a `read` $`\mathsf{Int}` and give a generic $`t`; these take the
-list `read`. `count` and `__contains__` exist only when the elements are
-compared as for a list's `__eq__` (`seqElem`); for a struct element they
-are not yet specified. A call of `__getitem__` with one argument is the
+list `read`. `count` and `__contains__` require an `Equatable` element
+type and a `Copyable` element for list iteration. A call of `__getitem__` with one argument is the
 subscript of the list. A call of `unsafe_get` with an $`\mathsf{Int}`
 index gives a reference to the element, even for a negative constant.
 A one-element integer literal supplies the integer it contains. The
@@ -104,8 +103,8 @@ A slice is also a method of the list, with the signature above.
 *Definition: the methods of an array.* For an array of $`k` elements of
 type $`t`, `__len__` and `__contains__` take the array `read`.
 `__len__` gives an $`\mathsf{Int}`, and `__contains__` takes a `read` $`t`
-and gives a $`\mathsf{Bool}`, under the condition of a list's and only
-for elements that hold no `None`. `__getitem__` takes the array `ref` and
+and gives a $`\mathsf{Bool}`, when the element type conforms to `Equatable`.
+The array search needs no copy. `__getitem__` takes the array `ref` and
 an index and returns a reference into the array. `unsafe_get` also takes
 the array `ref` and returns a reference into it. Its index may be of any
 `Indexer` type and is passed by reference and immutably, so it may not
@@ -114,7 +113,19 @@ argument, takes the array and an array of $`j` elements of type $`t`, both
 `deinit`, and gives an array of $`k + j` elements of type $`t`.
 :::
 
+:::readable MojoGrimoire.Check.seqMethod MojoGrimoire.Check.seqMethodSig
+*Definition: the comparison methods a sequence has.* An array has the six
+comparisons `__lt__`, `__le__`, `__gt__`, `__ge__`, `__eq__` and `__ne__`,
+and a list `__eq__` and `__ne__`, when its element type is one that the
+specification compares (`seqElem`). Each of these methods takes its
+receiver and its operand by reference, and gives a $`\mathsf{Bool}`.
+:::
+
 ```pins
+MojoGrimoire.Check.seqMethodSig 13330448709104539999
+
+MojoGrimoire.Check.seqMethod 2765478685179083359
+
 MojoGrimoire.Check.Signature 2300470404853162033
 
 MojoGrimoire.Check.Signature.allParams 4206249027805521377
@@ -127,9 +138,9 @@ MojoGrimoire.Check.extendSpanLength 9463736149467826760
 
 MojoGrimoire.Check.listMethodName 8389234363012250907
 
-MojoGrimoire.Check.listMethod 7445102941949782295
+MojoGrimoire.Check.listMethod 11505100849178286474
 
-MojoGrimoire.Check.arrayMethod 1255036483996788919
+MojoGrimoire.Check.arrayMethod 3813775400257970312
 
 MojoGrimoire.Check.listInitElem 12820995330552094936
 

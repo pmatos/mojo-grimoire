@@ -25,7 +25,15 @@ list its receiver locates.
 *Definition: equal elements.* Two elements of a list are equal as their
 `__eq__` says: two $`\mathsf{Int}`s or two $`\mathsf{Bool}`s when they
 hold the same value, and two arrays or two lists when they have the
-same length and equal elements in order.
+same length and equal elements in order. A search calls the struct
+element's `__eq__` with the element as receiver. When comparing two
+sequences for equality, a differing element pair is detected by `__ne__`.
+:::
+
+:::readable MojoGrimoire.Interp.compareFields
+*Derived equality.* Test the fields of the two operands in declaration
+order. Stop with `False` at the first pair whose `__ne__` gives `True`.
+If no pair differs, including when there are no fields, give `True`.
 :::
 
 :::readable MojoGrimoire.Interp.resizeArg MojoGrimoire.Interp.listArgs
@@ -34,7 +42,7 @@ same length and equal elements in order.
 comparison method called by name: $`p\hat{}` borrows $`p`, which keeps
 its value. An array passed to `extend` is borrowed the same way. A
 temporary array made for this call is destroyed after the call, as is
-a temporary struct or list made for `resize`. The arguments of the other
+a temporary struct or list made for `resize`, `count` or `__contains__`. The arguments of the other
 methods are evaluated in order.
 :::
 
@@ -86,17 +94,19 @@ made.
 :::
 
 ```pins
-MojoGrimoire.Interp.listCall 11320578809171016713
+MojoGrimoire.Interp.listCall 1387111056639459523
 
-MojoGrimoire.Interp.elementsEqual 17314699365805996460
+MojoGrimoire.Interp.elementsEqual 11208464256953552051
 
-MojoGrimoire.Interp.listMethodRun 5201348347637569664
+MojoGrimoire.Interp.listMethodRun 16178615146800063800
 
-MojoGrimoire.Interp.listArgs 2751739295107666
+MojoGrimoire.Interp.listArgs 4597433513149076447
 
 MojoGrimoire.Interp.newLength 8353490624480000493
 
 MojoGrimoire.Interp.resizeArg 6171337456484092104
 
-MojoGrimoire.Interp.listInit 3551798920045036337
+MojoGrimoire.Interp.listInit 4931258290452134513
+
+MojoGrimoire.Interp.compareFields 5349487912816323790
 ```
