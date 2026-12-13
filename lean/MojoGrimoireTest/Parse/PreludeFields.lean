@@ -56,6 +56,16 @@ private def missing : CheckError := .unknownAttribute "List" "x"
 #guard rejects ["print([List.x])"] missing
 #guard rejects ["print(-List.x)"] missing
 
+-- As a `mut` argument, as a receiver and after `return`.
+#guard outcome ["def g(mut a: Int):", "    pass", "def main():", "    g(List.x)"]
+  == some (.rejected ⟨"main", missing⟩)
+#guard rejects ["List.x.append(1)"] missing
+#guard rejects ["List.x^"] missing
+#guard rejects ["return", "List.x = 1"] missing
+#guard rejects ["var List = List.x"] missing
+#guard outcome ["def f() -> Int:", "    return List.x", "def main():", "    pass"]
+  == some (.rejected ⟨"f", missing⟩)
+
 -- The order of errors.
 #guard rejects ["List.x = zz"] missing
 #guard rejects ["List.x += zz"] missing
