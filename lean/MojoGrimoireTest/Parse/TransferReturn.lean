@@ -7,7 +7,8 @@ compiler borrows `p` there: the reference names `p`, checked as for
 `return p`, and `p` is not moved. `p` is checked as any borrowed transfer
 is, so it must be whole and may be neither borrowed nor an element, and a
 `var` parameter lives until the return. Each expected outcome is the
-compiler's. The programs are parsed from text, one line per string, after
+compiler's, though for a partly moved `p` it names the field and the model
+names `p`. The programs are parsed from text, one line per string, after
 the shared declarations.
 -/
 
