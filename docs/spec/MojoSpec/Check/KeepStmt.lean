@@ -16,11 +16,11 @@ variable steady. Setting a record, marking a move and transferring a
 place keep steady every variable but the one they change, and the checks
 of what may end read the state.
 
-:::readable MojoGrimoire.Check.Untouched.steadyView MojoGrimoire.Check.Untouched.Steady MojoGrimoire.Check.Untouched.SameVars.steady MojoGrimoire.Check.Untouched.Preserves.bindThrow MojoGrimoire.Check.Untouched.lookup_name MojoGrimoire.Check.Untouched.Preserves.lookupBind
+:::readable MojoGrimoire.Check.Untouched.steadyView MojoGrimoire.Check.Untouched.Steady MojoGrimoire.Check.Untouched.SameVars.steady MojoGrimoire.Check.Untouched.Preserves.bindThrow MojoGrimoire.Check.Untouched.Preserves.map MojoGrimoire.Check.Untouched.lookup_name MojoGrimoire.Check.Untouched.Preserves.lookupBind
 A step keeps `x` steady when it keeps the record of `x` and the names of
 all the variables, and one that keeps every record keeps each variable
 steady. A change in reachability alone cannot disturb this property.
-A step followed by an error keeps any observation. Looking up a name finds a record of that name, so what follows a lookup may use it.
+A step followed by an error keeps any observation, and so does a step whose result is then changed by a function. Looking up a name finds a record of that name, so what follows a lookup may use it.
 :::
 
 :::readable MojoGrimoire.Check.Untouched.setVar_names MojoGrimoire.Check.Untouched.setVar_steady MojoGrimoire.Check.Untouched.markMoved_steady MojoGrimoire.Check.Untouched.requireTransferable_readonly MojoGrimoire.Check.Untouched.transferPlace_steady
@@ -44,6 +44,8 @@ MojoGrimoire.Check.Untouched.Steady 4035135137471038324
 MojoGrimoire.Check.Untouched.SameVars.steady 11464240462026646436
 
 MojoGrimoire.Check.Untouched.Preserves.bindThrow 5229385107314887547
+
+MojoGrimoire.Check.Untouched.Preserves.map 4349110615995426622
 
 MojoGrimoire.Check.Untouched.lookup_name 16666904848460497304
 

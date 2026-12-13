@@ -107,11 +107,17 @@ theorem checkExit_readonly (prog : Program) : ReadOnly (checkExit prog) := by
   unfold checkExit flowCheck flowCheckAt
   keep_steps
 
+theorem Preserves.map {α β view : Type} {observe : State → view} (f : α → β) {act : CheckM α}
+    (check : Preserves observe act) : Preserves observe (f <$> act) := by
+  rw [map_eq_pure_bind]
+  exact check.bind fun _ => Preserves.pure _
+
 set_option maxHeartbeats 1000000 in
 theorem checkConstructed_readonly (prog : Program) (p : Place) (e : Expr) :
     ReadOnly (checkConstructed prog p e) := by
   unfold checkConstructed
   keep_steps
+  all_goals (apply Preserves.map; keep_steps)
 
 theorem rejectTypeName_readonly (prog : Program) (t : Ty) : ReadOnly (rejectTypeName prog t) := by
   unfold rejectTypeName

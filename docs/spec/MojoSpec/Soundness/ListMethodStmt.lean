@@ -12,8 +12,8 @@ open MojoSpecSite
 
 A blank list declaration introduces a fresh uninitialized local. A pop can initialize a scalar local or appear on its own and discard its result.
 
-:::readable MojoGrimoire.Soundness.ListMutation.signature MojoGrimoire.Soundness.ListMutation.tempOrigin MojoGrimoire.Soundness.checkedListMutationStmt MojoGrimoire.Soundness.checkedListMutationInit MojoGrimoire.Soundness.ListMutation.evalLocal
-A list change calls the method of its list local with that method's signature: it has no reference origin, and of its arguments it changes and borrows only the list. So it supplies no hidden reference and keeps its result as an ordinary value. The same changed list is visible after a pop used as an initializer, whether the pop is read by value or by reference.
+:::readable MojoGrimoire.Soundness.ListMutation.signature MojoGrimoire.Soundness.ListMutation.noConsumed MojoGrimoire.Soundness.ListMutation.tempOrigin MojoGrimoire.Soundness.checkedListMutationStmt MojoGrimoire.Soundness.checkedListMutationInit MojoGrimoire.Soundness.ListMutation.evalLocal
+A list change calls the method of its list local with that method's signature: it has no reference origin, and of its arguments it changes and borrows only the list. So it supplies no hidden reference and keeps its result as an ordinary value. It takes none of its arguments by transfer, since an appended value is a scalar expression and an index is only read. The same changed list is visible after a pop used as an initializer, whether the pop is read by value or by reference.
 The statement result follows when either mode of validating the
 method preserves the frame and supplies the same list mutation.
 :::
@@ -31,6 +31,8 @@ The statement preserves the existing bindings. A declaration of a name other tha
 MojoGrimoire.Soundness.deadCallMethodReads 12428861042874828755
 
 MojoGrimoire.Soundness.ListMutation.signature 2639522774172036005
+
+MojoGrimoire.Soundness.ListMutation.noConsumed 11076244670541970539
 
 MojoGrimoire.Soundness.ListMutation.tempOrigin 1126601136280560199
 

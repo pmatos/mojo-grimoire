@@ -17,7 +17,7 @@ A named receiver has no indices of its own. Its list type determines the signatu
 :::
 
 :::readable MojoGrimoire.Check.changedArgs_readOwned MojoGrimoire.Check.checkConstructed_listMethodRoot
-The call may change its list receiver. A read or owned argument contributes no additional mutable place. When the receiver is the only argument that the call changes or borrows, assigning the result to an ordinary local needs no construction-place change.
+The call may change its list receiver. A read or owned argument contributes no additional mutable place. When the receiver is the only argument that the call changes or borrows, and it takes no argument by transfer, assigning the result to an ordinary local needs no construction-place change.
 :::
 
 :::readable MojoGrimoire.Check.tempOrigin_listMethod MojoGrimoire.Check.checkSimple_methodExpr MojoGrimoire.Check.checkExprAs_methodRootModes
@@ -38,7 +38,7 @@ MojoGrimoire.Check.checkExprAs_methodVarMissing 16797552617697756671
 
 MojoGrimoire.Check.changedArgs_readOwned 14852974911165842983
 
-MojoGrimoire.Check.checkConstructed_listMethodRoot 2954792471304955895
+MojoGrimoire.Check.checkConstructed_listMethodRoot 10089135461993258593
 
 MojoGrimoire.Check.tempOrigin_listMethod 10018869064610743744
 

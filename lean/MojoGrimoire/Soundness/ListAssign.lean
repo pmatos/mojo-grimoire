@@ -41,11 +41,12 @@ theorem ListMutation.constructedRoot {prog : Program} {s : Check.State} {e : Exp
     CheckReads (checkConstructed prog (.var x) e) s (fun _ => True) := by
   intro c result next ok
   obtain ⟨recv, name, args, u, sig, rfl, receiver, known, -, changed, borrowed⟩ := typed.signature
+  have consumed := typed.noConsumed receiver known
   obtain ⟨_, found, recvScalar, list, _, _⟩ := receiver
   have oldAccess := access.notAlias
   have recvAccess := recvScalar.notAlias
   rw [Check.checkConstructed_listMethodRoot (s := {s with changes := c}) target found list
-    oldAccess recvAccess known changed borrowed] at ok
+    oldAccess recvAccess known changed borrowed consumed] at ok
   cases ok
   exact ⟨rfl, trivial⟩
 

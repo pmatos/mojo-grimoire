@@ -122,19 +122,23 @@ theorem checkConstructed_listMethodRoot {prog : Program} {s : State} {x recv nam
     (receiverDirect : ∀ os m sub tmp, receiver.access ≠ .alias os m sub tmp)
     (known : methodSig prog (.list u) name args.length = .ok sig)
     (changed : changedArgs prog sig.allParams (.place (.var recv) :: args) = pure [.var recv])
-    (borrowed : borrowingArgs prog sig.allParams (.place (.var recv) :: args) = [.place (.var recv)]) :
+    (borrowed : borrowingArgs prog sig.allParams (.place (.var recv) :: args) = [.place (.var recv)])
+    (consumed : consumedArgs sig.params args = []) :
     (checkConstructed prog (.var x) (.method (.var recv) name args)).run s = .ok ((), s) := by
   have ty : (placeTy prog (.var recv)).run s = .ok (.list u, s) := list ▸ placeTy_found source
   have dst := resolvePlace_local (p := .var x) target targetDirect
   have value := resolvePlace_local (p := .var recv) source receiverDirect
   have getState : (get : CheckM State).run s = .ok (s, s) := rfl
+  have kept : (sig.self.bind fun self => consumedReceiver self.conv (.var recv)).toList = [] := by
+    cases sig.self <;> rfl
   unfold checkConstructed
   dsimp only
   rw [bind_value ty, known]
   dsimp only
   split
   · rename_i build
-    rw [changed, pure_bind, bind_value ty, known]
+    rw [changed, map_pure, kept, consumed, List.append_nil, List.append_nil, pure_bind, bind_value ty,
+      known]
     dsimp only
     simp only [build, ↓reduceIte, borrowed, pure_bind]
     rw [bind_value getState, dst]

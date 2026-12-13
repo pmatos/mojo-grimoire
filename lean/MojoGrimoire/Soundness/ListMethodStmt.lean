@@ -28,6 +28,40 @@ theorem ListMutation.signature {prog : Program} {strict : Prop} {vars : List Var
     exact ⟨x, "pop", [i], t, ⟨some ⟨.mutable, "self", .list t⟩, [⟨.read, "i", .int⟩], t, none, true⟩,
       rfl, receiver, rfl, rfl, rfl, rfl⟩
 
+/-- The signature of a list mutation takes none of its arguments by
+transfer: `append` is given a scalar expression and `pop` an index, which
+it only reads. -/
+theorem ListMutation.noConsumed {prog : Program} {strict : Prop} {vars : List VarState}
+    {x name : Name} {args : List Expr} {u t : Ty} {sig : Signature}
+    (typed : ListMutation prog strict vars (.method (.var x) name args) t)
+    (receiver : ListReceiver strict vars x u)
+    (known : methodSig prog (.list u) name args.length = .ok sig) : consumedArgs sig.params args = [] := by
+  cases typed with
+  | @append _ e v found value =>
+    obtain ⟨_, hfound, _, list, _, _⟩ := found
+    obtain ⟨_, hreceiver, _, list', _, _⟩ := receiver
+    cases hfound.symm.trans hreceiver
+    cases list.symm.trans list'
+    cases known
+    refine consumedArgs_of_noTransfer _ _ fun a ha p eq => ?_
+    cases List.mem_singleton.mp ha
+    subst eq
+    cases value
+  | @popLast _ _ found =>
+    obtain ⟨_, hfound, _, list, _, _⟩ := found
+    obtain ⟨_, hreceiver, _, list', _, _⟩ := receiver
+    cases hfound.symm.trans hreceiver
+    cases list.symm.trans list'
+    cases known
+    rfl
+  | @popIndex _ i _ found _ =>
+    obtain ⟨_, hfound, _, list, _, _⟩ := found
+    obtain ⟨_, hreceiver, _, list', _, _⟩ := receiver
+    cases hfound.symm.trans hreceiver
+    cases list.symm.trans list'
+    cases known
+    rfl
+
 /-- A checked list mutation never returns a reference, because the
 corresponding built-in list method has no origin. -/
 theorem ListMutation.tempOrigin {prog : Program} {s : Check.State} {e : Expr} {t : Ty}
