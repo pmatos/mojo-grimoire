@@ -123,19 +123,19 @@ theorem simple_mem (sl : Slots) (U K D extra : List Place) {live A : List Place}
       simp
 
 /-- The summary of an `if` whose test uses `uc` and whose branches have the summaries `Sa` and `Sb`. -/
-def ifSum (sl : Slots) (uc : List Place) (Sa Sb : LiveSum) : LiveSum :=
+def ifSumHeld (sl : Slots) (uc : List Place) (Sa Sb : LiveSum) : LiveSum :=
   let T := union uc (union Sa.places Sb.places)
   let live (d : Place) : LiveFm := .disj (.lit (uc.contains d)) (.disj (Sa.fm d) (Sb.fm d))
   let dies (d : Place) : LiveFm := .conj (live d) (.disj (.neg (Sa.fm d)) (.neg (Sb.fm d)))
   rebase (build (union T sl.parts) (fun s => .disj (live s) (heldFm sl [] T dies (Sa.keep != Sb.keep) s))
     (Sa.keep || Sb.keep))
 
-/-- `ifSum` finds live the slots live before an `if`. -/
-theorem ifSum_mem (sl : Slots) (uc : List Place) (Sa Sb : LiveSum) {A yes no : List Place}
+/-- `ifSumHeld` finds live the slots live before an `if`. -/
+theorem ifSumHeld_mem (sl : Slots) (uc : List Place) (Sa Sb : LiveSum) {A yes no : List Place}
     (hy : ∀ d, yes.contains d = Sa.mem A d) (hn : ∀ d, no.contains d = Sb.mem A d) (q : Place) :
     (let live := union uc (union yes no)
      union live (heldBy sl (union (diff live yes) (diff live no)) [])).contains q =
-      (ifSum sl uc Sa Sb).mem A q := by
+      (ifSumHeld sl uc Sa Sb).mem A q := by
   let T := union uc (union Sa.places Sb.places)
   have hlive : ∀ d, (union uc (union yes no)).contains d = (uc.contains d || Sa.mem A d || Sb.mem A d) :=
     fun d => by rw [contains_union, contains_union, hy, hn, Bool.or_assoc]
@@ -155,7 +155,7 @@ theorem ifSum_mem (sl : Slots) (uc : List Place) (Sa Sb : LiveSum) {A yes no : L
       rw [mem_of_not_mem h.2.1, mem_of_not_mem h.2.2, h.1]
       cases Sa.keep <;> cases Sb.keep <;> cases A.contains d <;> rfl) q
   simp only
-  rw [contains_union, hh, hlive, ifSum, rebase_mem, build_mem]
+  rw [contains_union, hh, hlive, ifSumHeld, rebase_mem, build_mem]
   cases hT : (union T sl.parts).contains q
   · simp only [T, contains_union, Bool.or_eq_false_iff] at hT
     rw [mem_of_not_mem hT.1.2.1, mem_of_not_mem hT.1.2.2, hT.1.1]
@@ -165,37 +165,116 @@ theorem ifSum_mem (sl : Slots) (uc : List Place) (Sa Sb : LiveSum) {A yes no : L
   · simp only [↓reduceIte, LiveFm.eval_disj, LiveFm.eval_lit, mem, Bool.or_assoc]
     rfl
 
-/-- The summary of a loop whose test uses `uc` and whose body has the summary `Sb`: the slots
-live before its second iteration, which starts with those the first leaves live, and the parts
-of the slots that die on either edge of the loop. -/
-def loopSum (sl : Slots) (uc : List Place) (Sb : LiveSum) : LiveSum :=
+/-- A summary adds a fixed set of slots to its input, leaving all others
+unchanged. This includes the two loop destinations when the loop has no
+assigned parts. -/
+def addsOnly (S : LiveSum) : Bool :=
+  S.keep && S.touched.all fun e => e.2 matches .lit true
+
+theorem addsOnly_mem (S : LiveSum) (h : addsOnly S = true) (A : List Place) (q : Place) :
+    S.mem A q = (S.places.contains q || A.contains q) := by
+  simp only [addsOnly, Bool.and_eq_true, List.all_eq_true] at h
+  cases hs : S.touched.lookup q with
+  | none =>
+    have hp : S.places.contains q = false := lookup_eq_none.mp hs
+    rw [hp, mem_of_not_mem hp, h.1, Bool.true_and, Bool.false_or]
+  | some f =>
+    have hp : S.places.contains q = true := by
+      cases e : S.places.contains q
+      · rw [lookup_eq_none.mpr e] at hs; contradiction
+      · rfl
+    obtain ⟨l, r, eq, _⟩ := List.lookup_eq_some_iff.mp hs
+    have hu := h.2 (q, f) (by rw [eq]; simp)
+    have ht : f = .lit true := by
+      cases f with
+      | lit b => cases b <;> first | rfl | contradiction
+      | test => contradiction
+    simp only [hp, mem, fm, hs, ht, LiveFm.eval_lit, Bool.true_or]
+
+/-- Add the test and one branch's slots to the other. Share the longer
+list so that a short exit before a long tail does not copy the tail. -/
+def addBranch (uc : List Place) (S G : LiveSum) : LiveSum :=
+  let fresh := (uc ++ S.places).filter fun d => (G.touched.lookup d).isNone
+  (ofPlaces fresh true).comp G
+
+/-- The extra slots are exactly those of the test and the other branch. -/
+theorem addBranch_mem (uc : List Place) (S G : LiveSum) (hs : addsOnly S = true) (hg : addsOnly G = true)
+    (A : List Place) (q : Place) :
+    (addBranch uc S G).mem A q = (uc.contains q || (S.mem A q || G.mem A q)) := by
+  simp only [addBranch, comp_mem, ofPlaces_mem, contains_toList, Bool.true_and,
+    addsOnly_mem S hs, addsOnly_mem G hg]
+  apply Bool.eq_iff_iff.mpr
+  simp only [Bool.or_eq_true, List.contains_iff_mem, List.mem_filter, List.mem_append,
+    Option.isNone_iff_eq_none, lookup_eq_none, Bool.eq_false_iff, ne_eq]
+  change ((q ∈ uc ∨ q ∈ S.places) ∧ q ∉ G.places ∨ q ∈ G.places ∨ q ∈ A) ↔ _
+  grind
+
+/-- Branches with no assigned parts that only add live slots can share
+their continuation. Otherwise the general join includes any held parts. -/
+def ifSum (sl : Slots) (uc : List Place) (Sa Sb : LiveSum) : LiveSum :=
+  if sl.parts.isEmpty && Sa.addsOnly && Sb.addsOnly then
+    if Sa.touched.length ≤ Sb.touched.length then addBranch uc Sa Sb else addBranch uc Sb Sa
+  else ifSumHeld sl uc Sa Sb
+
+/-- Both ways of joining the branches give all the live slots of the `if`. -/
+theorem ifSum_mem (sl : Slots) (uc : List Place) (Sa Sb : LiveSum) {A yes no : List Place}
+    (hy : ∀ d, yes.contains d = Sa.mem A d) (hn : ∀ d, no.contains d = Sb.mem A d) (q : Place) :
+    (let live := union uc (union yes no)
+     union live (heldBy sl (union (diff live yes) (diff live no)) [])).contains q =
+      (ifSum sl uc Sa Sb).mem A q := by
+  unfold ifSum
+  split
+  · next h =>
+    simp only [Bool.and_eq_true, List.isEmpty_iff] at h
+    simp only [heldBy, h.1.1, List.filter_nil, contains_union, List.contains_nil, Bool.or_false, hy, hn]
+    split
+    · exact (addBranch_mem _ _ _ h.1.2 h.2 A q).symm
+    · rw [addBranch_mem _ _ _ h.2 h.1.2, Bool.or_comm (Sb.mem A q)]
+  · exact ifSumHeld_mem sl uc Sa Sb hy hn q
+
+/-- The summary of a loop whose test uses `uc`. The first pass finds the
+slots that die on either edge. The second adds the parts that they hold
+to the head. Each pass binds `continue` to its own head and `break` to
+the slots live after the loop. With no assigned parts the two heads
+are identical, so a single pass suffices. -/
+def loopSum (sl : Slots) (uc : List Place) (B : Inputs → LiveSum) : LiveSum :=
   let start := ofPlaces uc true
-  let first := Sb.comp start
+  let first := B (atLoop start)
+  if sl.parts.isEmpty then orSum start first else
   let dies (d : Place) : LiveFm :=
     .conj (.disj (start.fm d) (first.fm d)) (.disj (.neg (first.fm d)) (.neg (.atom (.mem d))))
-  let held := union uc Sb.places
+  let held := union uc first.places
   let start2 := rebase (build (union uc sl.parts)
-    (fun s => .disj (start.fm s) (heldFm sl [] held dies (!Sb.keep) s)) true)
-  orSum start2 (Sb.comp start2)
+    (fun s => .disj (start.fm s) (heldFm sl [] held dies (!first.keep) s)) true)
+  orSum start2 (B (atLoop start2))
 
-/-- `loopSum` finds live the slots live before a loop, given a body whose summary is `Sb`. -/
-theorem loopSum_mem (sl : Slots) (uc : List Place) (Sb : LiveSum) (body : List Place → List Place)
-    (hb : ∀ X d, (body X).contains d = Sb.mem X d) (A : List Place) (q : Place) :
+/-- `loopSum` finds live the slots live before a loop, given a body summarized by `B`. -/
+theorem loopSum_mem (sl : Slots) (uc : List Place) (B : Inputs → LiveSum) (body : List Place → List Place)
+    (A : List Place) (hb : ∀ X (S : LiveSum), (∀ d, X.contains d = S.mem A d) →
+      ∀ d, (body X).contains d = (B (atLoop S)).mem A d) (q : Place) :
     (let start := union uc A
      let held := heldBy sl (union (diff (union start (body start)) (body start))
        (diff (union start (body start)) A)) []
-     union (union start held) (body (union start held))).contains q = (loopSum sl uc Sb).mem A q := by
+     union (union start held) (body (union start held))).contains q = (loopSum sl uc B).mem A q := by
   let startS := ofPlaces uc true
-  let firstS := Sb.comp startS
+  let firstS := B (atLoop startS)
   have hs : ∀ d, (union uc A).contains d = startS.mem A d := fun d => by
     rw [contains_union, ofPlaces_mem, Bool.true_and]
-  have hf : ∀ d, (body (union uc A)).contains d = firstS.mem A d := fun d => by
-    rw [hb, comp_mem]; exact Sb.mem_congr (fun d => by rw [hs, contains_toList]) d
-  have hh := heldBy_eval (sl := sl) (defined := []) (A := A) (ps := union uc Sb.places)
+  have hf : ∀ d, (body (union uc A)).contains d = firstS.mem A d := hb _ startS hs
+  rw [loopSum]
+  by_cases hp : sl.parts.isEmpty = true
+  · have empty := List.isEmpty_iff.mp hp
+    simp only [hp, ↓reduceIte]
+    simp only [heldBy, empty, List.filter_nil, union, List.append_nil]
+    have close := orSum_mem startS firstS A q
+    rw [← hs, ← hf, ← contains_union] at close
+    exact close.symm
+  simp only [hp]
+  have hh := heldBy_eval (sl := sl) (defined := []) (A := A) (ps := union uc firstS.places)
     (L := union (diff (union (union uc A) (body (union uc A))) (body (union uc A)))
       (diff (union (union uc A) (body (union uc A))) A))
     (dies := fun d => .conj (.disj (startS.fm d) (firstS.fm d)) (.disj (.neg (firstS.fm d)) (.neg (.atom (.mem d)))))
-    (rest := !Sb.keep)
+    (rest := !firstS.keep)
     (m := fun d => (startS.mem A d || firstS.mem A d) && (!firstS.mem A d || !A.contains d))
     (fun d => by
       rw [contains_union, contains_diff, contains_diff, contains_union, hs, hf]
@@ -207,13 +286,12 @@ theorem loopSum_mem (sl : Slots) (uc : List Place) (Sb : LiveSum) (body : List P
     (fun d h => by
       simp only [contains_union, Bool.or_eq_false_iff] at h
       have h1 : startS.mem A d = A.contains d := by rw [ofPlaces_mem, h.1]; simp
-      have h2 : firstS.mem A d = (Sb.keep && A.contains d) := by
-        rw [comp_mem, mem_of_not_mem h.2, contains_toList, h1]
-      rw [h1, h2]; cases Sb.keep <;> cases A.contains d <;> rfl)
+      have h2 : firstS.mem A d = (firstS.keep && A.contains d) := mem_of_not_mem h.2
+      rw [h1, h2]; cases firstS.keep <;> cases A.contains d <;> rfl)
   let start2S := rebase (build (union uc sl.parts) (fun s => .disj (startS.fm s)
-    (heldFm sl [] (union uc Sb.places)
+    (heldFm sl [] (union uc firstS.places)
       (fun d => .conj (.disj (startS.fm d) (firstS.fm d)) (.disj (.neg (firstS.fm d)) (.neg (.atom (.mem d)))))
-      (!Sb.keep) s)) true)
+      (!firstS.keep) s)) true)
   have h2 : ∀ d, (union (union uc A) (heldBy sl (union (diff (union (union uc A) (body (union uc A)))
       (body (union uc A))) (diff (union (union uc A) (body (union uc A))) A)) [])).contains d =
       start2S.mem A d := fun d => by
@@ -223,11 +301,8 @@ theorem loopSum_mem (sl : Slots) (uc : List Place) (Sb : LiveSum) (body : List P
       simp only [ofPlaces_mem, hd, heldFm, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
         LiveFm.eval_lit, Bool.or_false, Bool.true_and, Bool.false_or, startS]
     · simp only [↓reduceIte, LiveFm.eval_disj]; rfl
-  show _ = (orSum start2S (Sb.comp start2S)).mem A q
-  simp only
-  rw [contains_union, h2, hb, orSum_mem, comp_mem]
-  congr 1
-  exact Sb.mem_congr (fun d => by rw [h2, contains_toList]) q
+  show _ = (orSum start2S (B (atLoop start2S))).mem A q
+  rw [contains_union, h2, hb _ start2S h2, orSum_mem]
 
 end LiveSum
 

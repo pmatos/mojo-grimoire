@@ -61,15 +61,15 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       finishCall prog asRef late f sig args ks
     | .error err =>
       match f, args, err with
-      | "len", [e], .unknownFunction _ => lenCall prog args (typeArgs prog args) (match e with
+      | "len", [e], .unknownVariable _ => lenCall prog args (typeArgs prog args) (match e with
         | .place p => do checkIndices prog p; readPlace prog p
         | e@(.list t es) =>
           if emptyFirst e then rejectAfter (typeArgs prog es) (.noMatchingInit .unknown)
           else if t matches .array .. then lenLiteral prog es
           else checkExprAs prog false e
         | e => do checkExprAs prog (← locOf prog e).isSome e)
-      | "len", _, .unknownFunction _ => lenCall prog args (typeArgs prog args) (pure .unknown)
-      | "print", ps, .unknownFunction _ => do
+      | "len", _, .unknownVariable _ => lenCall prog args (typeArgs prog args) (pure .unknown)
+      | "print", ps, .unknownVariable _ => do
         let ks ← typedFirst (typeArgs prog ps) (printArgs prog ps)
         recheckPlaces prog ps ks
         recheckLiterals prog ps ks
@@ -105,7 +105,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       unless declarableTy prog u do throw (typeError prog t)
       let k ← mark
       recheckLocs prog (literalElemLocs (e :: es)
-        ((← firstElemLocs prog e, k) ::
+        ((← lateLocs prog e, k) ::
           (← checkArgs prog .call literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
             es.length es.length)))
       finishGetterLoads prog (e :: es) .source t
@@ -131,7 +131,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       | e => do
         let t ← match e with
           | .list .unknown es => do
-            iterableLiteralTy prog u (← checkIterableElems prog u
+            iterableLiteralTy prog u es (← checkIterableElems prog u
               (fun a _ => checkExprAs prog false a) es (Nat.le_refl _))
           | c@(.call f args) | c@(.withDrops (.call f args) _ _ _) =>
             if builtinRange prog f && (← findVar f).isNone then do
@@ -231,7 +231,7 @@ def lenLiteral (prog : Program) : List Expr → CheckM Ty
     unless declarableTy prog u do throw (typeError prog t)
     let k ← mark
     recheckLocs prog (literalElemLocs (e :: es)
-      ((← firstElemLocs prog e, k) ::
+      ((← lateLocs prog e, k) ::
         (← checkArgs prog (.init t) literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
           es.length es.length)))
     pure t
@@ -331,7 +331,7 @@ error of a later phase is not found in the type phase, so the transfer is
 rejected first. -/
 def typePlace (prog : Program) : Place → CheckM Unit
   | .var x => do let _ ← lookup x
-  | .field p f => do typePlace prog p; let _ ← placeTy prog (.field p f)
+  | .field p f => typeField prog p f (typePlace prog p)
   | .index p i => do
     typePlace prog p
     let t ← placeTy prog p

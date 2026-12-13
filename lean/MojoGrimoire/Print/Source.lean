@@ -143,8 +143,10 @@ def exprText (ctx : Nat) : Expr → String
   | .binary op a b =>
     let (l, r) := operandPrecs op
     parenIf (ctx > binOpPrec op) (exprText l a ++ " " ++ binOpText op ++ " " ++ exprText r b)
-  | .list (.list t) [] => "List[" ++ tyText t ++ "]()"
-  | .list _ es => "[" ++ argsText es ++ "]"
+  -- Before inference only a literal leaves the type unknown. Keep the
+  -- brackets and arguments of a shadowed List or Array application (#232).
+  | .list .unknown es => "[" ++ argsText es ++ "]"
+  | .list t es => tyText t ++ "(" ++ argsText es ++ ")"
   | .listInit t args => "List[" ++ tyText t ++ "](" ++ argsText args ++ ")"
   | .withDrops e _ _ _ => exprText ctx e
   | .temp _ e => exprText ctx e

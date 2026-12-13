@@ -21,15 +21,16 @@ statement only to ask whether a slot is among them, or to keep those of a
 fixed list that are. So lists of the same slots in another order give the
 same explicit form.
 
-:::readable MojoGrimoire.Elab.opDrops_congr MojoGrimoire.Elab.indexEarly_congr MojoGrimoire.Elab.indexExpr_congr
+:::readable MojoGrimoire.Elab.opDrops_congr MojoGrimoire.Elab.indexEarly_congr MojoGrimoire.Elab.indexExpr_congr MojoGrimoire.Elab.indexEarlyOf_congr
 *Theorem: operations.* What an operation destroys, and what its index
 releases, depend only on which slots are live once it is done.
 :::
 
-:::readable MojoGrimoire.Elab.elabExpr_congr MojoGrimoire.Elab.elabOps_congr MojoGrimoire.Elab.elabLate_congr MojoGrimoire.Elab.elabPlace_congr
+:::readable MojoGrimoire.Elab.elabExpr_congr MojoGrimoire.Elab.elabOps_congr MojoGrimoire.Elab.elabLate_congr MojoGrimoire.Elab.elabPlaceSum_congr MojoGrimoire.Elab.elabPlace_congr
 *Theorem: expressions.* The explicit form of an expression, of operands,
 of an operand read late and of a place depends only on which slots are
 live once they are evaluated, and on which are held while they are.
+For operands this holds with the same releases supplied for earlier copies.
 :::
 
 :::readable MojoGrimoire.Elab.dying_congr MojoGrimoire.Elab.retained_congr MojoGrimoire.Elab.drops_congr MojoGrimoire.Elab.dropsAfter_congr MojoGrimoire.Elab.elabPrintOps_congr MojoGrimoire.Elab.elabPrintArgs_congr MojoGrimoire.Elab.elabAssign_congr
@@ -47,9 +48,9 @@ MojoGrimoire.Elab.indexExpr_congr 7447236104971718188
 
 MojoGrimoire.Elab.elabExpr_congr 13354127394088334796
 
-MojoGrimoire.Elab.elabOps_congr 4175992038442225395
+MojoGrimoire.Elab.elabOps_congr 15644371858527973729
 
-MojoGrimoire.Elab.elabLate_congr 9098318973989722092
+MojoGrimoire.Elab.elabLate_congr 15765156398818870453
 
 MojoGrimoire.Elab.elabPlace_congr 12809579094057095750
 
@@ -66,4 +67,8 @@ MojoGrimoire.Elab.elabPrintOps_congr 10342077537985875370
 MojoGrimoire.Elab.elabPrintArgs_congr 9246092750791145346
 
 MojoGrimoire.Elab.elabAssign_congr 13532960277619020160
+
+MojoGrimoire.Elab.indexEarlyOf_congr 4323235911568841452
+
+MojoGrimoire.Elab.elabPlaceSum_congr 2403613690252671603
 ```

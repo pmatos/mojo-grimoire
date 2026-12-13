@@ -15,7 +15,7 @@ when it came to keep one line for each entry and the fields moved here
 - Date: 2026-11-19
 - Mojo release and commit: 1.2.0 (527d069ee11a41ac5320af1f9402db0a66b2b868);
   reproduces unchanged on the nightly pinned by D-0007
-- Programs: nine under `tests/conformance/rejected/`, listed
+- Programs: ten under `tests/conformance/rejected/`, listed
   [below](#programs).
 - Compiler: rejects a struct on a cycle of fields whose edges are lists
   and arrays only, such as `struct Node: var children: List[Node]`, with
@@ -46,7 +46,10 @@ Under `tests/conformance/rejected/`: `recursive_list_field`, `recursive_list_cyc
 `recursive_list_array_cycle`, `recursive_list_cycle_beside_mixed`,
 `recursive_cycle_and_list_of_self`, `list_cycle_beside_self_loop_deinit`,
 `list_of_self_deinit_off_cycle`, `list_of_arrays_cycle_deinit` and
-`array_of_lists_cycle_deinit`.
+`array_of_lists_cycle_deinit`. The tenth, `recursive_list_self_type`,
+spells the field and the initializer of `recursive_list_field` with
+`List[Self]`. The human confirmed on 2026-12-01 that this spelling
+belongs here too ([#203](https://github.com/pmatos/mojo-grimoire/issues/203#issuecomment-7315297463)).
 
 ## Compiler
 
@@ -68,9 +71,12 @@ with or without `__deinit__`. The nightlies 1.3.0.dev2026111705 and
 
 Accepts every struct cycle with a list edge, with or without
 `__deinit__`, and rejects every cycle with no list edge
-(`recursiveStruct`). Each of the nine programs runs. Given an empty
+(`recursiveStruct`). All ten programs run. Given an empty
 `__deinit__` on each struct, the workaround of modular/modular#7398,
-1.2.0 compiles each of them and prints what the model prints.
+1.2.0 compiles the original nine and prints what the model prints.
+On the pinned nightly the `Self` spelling gives the same error naming
+`List[Node]`. The model prints `0`, as does the pinned nightly with an
+empty destructor (`structs/self_type_list_deinit`).
 
 ## Classification
 

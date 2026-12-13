@@ -1,0 +1,54 @@
+import VersoManual
+import MojoGrimoire.Check.Constructed
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Building an assigned value in place" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Check.checkConstructed MojoGrimoire.Check.borrowingArgs (pin := MojoGrimoire.Check.changedArgs) (pin := MojoGrimoire.Check.possibleLocation)
+An assignment `p = e` can construct its result directly in `p`. The
+assignment fails with `argumentExclusivity` if an argument may change
+a list containing `p`, or if the operation borrows an element of a
+list held by `p`. Changing a list invalidates references into its
+elements (`invalidates`).
+
+A function or method returning a reference or a value passed by
+value (`byValueIn`) needs no such destination, except that a generic
+result, such as a list method's element, is built in place. A struct
+initializer and `List[u](e)` also build in place. The latter passes
+`e` by `ref`. Both a `mut` argument and a possibly mutable `ref`
+argument can change a list held by the argument.
+
+A possibly mutable reference returned by an inner call counts for
+each possible origin (`changedArgs`, `possibleLocation`). Suppose
+`pick` takes both arguments by `ref` and may return a reference into
+either one. In a function with `mut xss` and `ref ys`, the assignment
+`xss[0] = List[Int](pick(xss, ys))` fails with `argumentExclusivity`.
+So does `xss[0] = mk(pick(xss, ys))` for a function
+`mk(ref x: List[Int]) -> List[Int]`, even if a local `ref` binding
+holds the reference before the call. Taking `ys` by `read` makes the
+reference immutable, so both assignments are allowed. In neither
+case can the reference be passed to a `mut` parameter.
+
+The implicit move constructor in `p = q^` also builds its result in
+`p`. It takes `q` mutably. After the target and value type checks,
+`argumentExclusivity` on `q` precedes any flow error when `p` lies
+inside an element of a list that `q` holds. This includes a target
+reached through a reference. Moving a field into a sibling field
+leaves the two places disjoint.
+:::
+
+```pins
+MojoGrimoire.Check.checkConstructed 4684750067625272000
+
+MojoGrimoire.Check.borrowingArgs 16802487091755579682
+
+MojoGrimoire.Check.changedArgs 8073634459323568036
+
+MojoGrimoire.Check.possibleLocation 11200906430888642128
+```

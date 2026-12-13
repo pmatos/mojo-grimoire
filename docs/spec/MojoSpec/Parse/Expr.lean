@@ -42,6 +42,13 @@ and indices of a name, and an expression once it reads anything else. A
 place used where an expression is expected is read as a value.
 :::
 
+:::readable MojoGrimoire.Parse.Term.asPlace
+*Definition: the place a postfix form reads.* A field, an index or a
+transfer reads from a place. After a call, it reads from the location that
+the call names, bound as for any field of a call. Any other value has none,
+and the program is outside the subset.
+:::
+
 :::readable MojoGrimoire.Parse.compOps MojoGrimoire.Parse.addOps MojoGrimoire.Parse.mulOps MojoGrimoire.Parse.acceptOp
 *Definition: operators.* The binary operators fall in three levels:
 comparisons `<`, `<=`, `>`, `>=`, `==`, `!=`; additive `+`, `-`; and
@@ -60,6 +67,23 @@ keywords `and`, `as`, `assert`, `break`, `case`, `class`,
 `__extension`, `__mlir_region`, `__match` and `__enum`. The end of a
 logical line, a change of indentation and a `;` that starts a line start
 no expression.
+:::
+
+:::readable MojoGrimoire.Parse.stringRest
+*Definition: adjacent string literals.* In an expression, a run of string
+literal tokens forms one string. Join their decoded text in order with
+no separator. For example, `print("a" 'b')` prints `ab`, even with a
+comment and a line break between the literals inside the parentheses.
+A comma separates arguments, so `print("a", "b")` prints `a b`. A
+docstring must be a single token.
+:::
+
+:::readable MojoGrimoire.Parse.collectionApplication
+*Definition: a collection name used as a variable.* A local `List` or
+`Array` is a variable wherever a value is expected. Its brackets are a
+subscript. In `List[i]` with a local `i`, the index is that value.
+A type as an index, the pair in `Array[T, n]`, and the callee in
+`List[T](…)` are resolved with the receiver's type.
 :::
 
 :::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.sum MojoGrimoire.Parse.sumRest MojoGrimoire.Parse.product MojoGrimoire.Parse.productRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.chain MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList
@@ -82,7 +106,9 @@ Unary `-` and `~` associate to the right, so `~-x` inverts `-x`.
 A negated integer literal is a negative literal. A postfix chain starts
 from a primary expression: fields and indices of a place stay a place,
 and `^`, `.copy()`, a method call or a call make an expression. A call
-names a function or a struct. `^` is a transfer only when the token after
+names a function or a struct. A field, an index or `^` after a
+call or a method call reads the location that the call names
+(`Term.asPlace`). `^` is a transfer only when the token after
 it does not start an operand; otherwise it is binary XOR, which is
 outside the subset. So $`p\,\hat{}`
 ends a chain, what follows it being an operator or the end of the
@@ -115,31 +141,37 @@ MojoGrimoire.Parse.nonOperandKeywords 7321819735596380591
 
 MojoGrimoire.Parse.startsOperand 16280166716698412130
 
+MojoGrimoire.Parse.stringRest 14582813791824462729
+
 MojoGrimoire.Parse.expr 8344607956152728764
 
-MojoGrimoire.Parse.orRest 13108786146660171436
+MojoGrimoire.Parse.orRest 6338407400812808688
 
 MojoGrimoire.Parse.andExpr 2884178182915123230
 
-MojoGrimoire.Parse.andRest 16288159519792880672
+MojoGrimoire.Parse.andRest 12840039122735612418
 
-MojoGrimoire.Parse.notExpr 15146072573408287353
+MojoGrimoire.Parse.notExpr 11566452669913683779
 
 MojoGrimoire.Parse.sum 17725945531551469906
 
-MojoGrimoire.Parse.sumRest 3216044968907013111
+MojoGrimoire.Parse.sumRest 947056730278741114
 
 MojoGrimoire.Parse.product 9883403118929123193
 
-MojoGrimoire.Parse.productRest 5655494640696246282
+MojoGrimoire.Parse.productRest 6889650815259031400
 
-MojoGrimoire.Parse.unaryExpr 2169269179037967578
+MojoGrimoire.Parse.unaryExpr 6501230472706693600
 
-MojoGrimoire.Parse.chain 9622568664248983754
+MojoGrimoire.Parse.chain 12865393419011709922
 
-MojoGrimoire.Parse.trailers 675227778697260554
+MojoGrimoire.Parse.trailers 9464999795794307348
 
-MojoGrimoire.Parse.primary 8697381614284143483
+MojoGrimoire.Parse.primary 1096464316910492532
 
 MojoGrimoire.Parse.exprList 8653207499783105768
+
+MojoGrimoire.Parse.Term.asPlace 8811031944560100522
+
+MojoGrimoire.Parse.collectionApplication 17241359680167845514
 ```

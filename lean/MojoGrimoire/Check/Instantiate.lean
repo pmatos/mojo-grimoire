@@ -243,7 +243,7 @@ error of the body itself. -/
 def instBody (prog : Program) (resolved : List Name) (fd : FunDecl) :
     Except CheckError (List InstEvent) := do
   let (_, last) ← (instBlock prog fd fd.body).run
-    { vars := bodyStates fd, live := true, stale := [], changes := [], phase := .inst, resolved }
+    { vars := bodyStates prog fd, live := true, stale := [], changes := [], phase := .inst, resolved }
   pure last.events
 
 /-- Instantiates only the bodies called from `main`, using the explicit

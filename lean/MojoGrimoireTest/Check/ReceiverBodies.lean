@@ -22,6 +22,17 @@ private def rechecks (src : String) : Bool :=
     | none => false
     | some s => (checkSource s).toOption.any fun ir => (checkElaborated ir).isOk
 
+-- A fieldless receiver is already whole, including on an early return
+-- and when a method reads it before any assignment (#161).
+#guard rechecks ("struct E(Movable):\n    def __init__(out self, early: Bool):\n" ++
+  "        if early:\n            return\n        self.see()\n" ++
+  "    def see(self):\n        print(7)\n\ndef main():\n    var e = E(False)\n")
+
+-- The initializer can replace its receiver. Leave the unbounded recursive
+-- construction uncalled, as in the compiler probe.
+#guard rechecks ("struct E(Movable):\n    def __init__(out self):\n        self = E()\n" ++
+  "\ndef main():\n    print(1)\n")
+
 private def header : String :=
   "@fieldwise_init\nstruct W(Copyable):\n    var i: Int\n\n    def __deinit__(deinit self):\n" ++
   "        print(\"W del\", self.i)\n\n\ndef consume(var w: W):\n    print(w.i)\n\n\n"

@@ -28,5 +28,5 @@ disagree, the model follows the compiler.
   `out` parameter, which is `invalidConvention`: a method has one `out`
   parameter at most, its receiver or its result. A method other than
   `__init__` may take a later `deinit` parameter of the struct's type; one
-  of another type is `invalidConvention` (`rejected/copyinit_*`,
+  of another type is `invalidSelf` (#1019, `rejected/copyinit_*`,
   `rejected/moveinit_*`).

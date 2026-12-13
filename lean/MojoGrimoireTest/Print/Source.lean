@@ -78,6 +78,10 @@ private def y : Expr := .place (.var "y")
 #guard printsAs ["def f(xs: List[Int], mut a: Array[Int, 2], var s: S) -> Int:",
   "    var ys = List[Int](xs)", "    xs.append(s^.k)", "    var t = s^.copy()",
   "    return xs[0] + a[xs[1]] + len([1, 2])", "", "def g(ref s: S) -> ref [s] Int:", "    return s.k"]
+-- Brackets on a variable named List or Array survive printing, with
+-- the arguments of the call and with ordinary value indices (#232).
+#guard printsAs ["def main():", "    var List = 5", "    var x = List[Int](missing)",
+  "    var Array = 1", "    var y = Array[Int, 2]()", "    print(List[0], Array[0])"]
 -- A struct, with its decorator, conformances, members in the order of the
 -- text, and the `__init__` that a later one replaces.
 #guard printsAs ["@fieldwise_init", "struct S(Copyable):", "    var k: Int",

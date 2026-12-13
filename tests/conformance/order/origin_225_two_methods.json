@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "escapingReference",
+  "diagnostic": "cannot return 'x's origin, because it has RegisterPassable type 'Bool'; use a 'ref' argument with a MutOrigin instead"
+}

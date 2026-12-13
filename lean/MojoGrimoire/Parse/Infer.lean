@@ -14,7 +14,9 @@ expected to have the declared type of its variable, the type of the
 place it is assigned to, or the function's result when it is returned.
 A `ref` binding, and a function that returns a reference, keep a place as
 it is (`inferTarget`), so a subscript of a struct there is not read
-through its getter (#198). `q[i] = v` on a struct that declares
+through its getter (#198). Binding `ref r = p^` borrows the transfer:
+`p` must be transferable, but stays live for use through `r` or `p`
+(#102). `q[i] = v` on a struct that declares
 `__getitem__` and `__setitem__` calls the setter, and its value is read
 as it is evaluated (`eagerValue`, #191). The `print` statement is a call
 of a variable named `print` whose struct type declares `__call__`, and,
@@ -48,13 +50,13 @@ def inferTarget (prog : Program) (env : TyEnv) (exp : Ty) (e : Expr) : Expr × O
 struct that declares `__bool__` with it, or an `Int` or a list, and
 borrows a transfer of an `Int` or a list (`toBool`, #187, #361). A struct
 condition is the call that the compiler makes, so a `deinit self` takes
-a copy or a transfer as any call does; a type that declares no `__bool__`
-stays as it is (`typeMismatch`, #195). -/
+a copy or a transfer as any call does. A type without `__bool__` gets
+the same `truth` test too. Its missing method is reported after typing
+the operand and before reading it (`unaryMisfit`, #195). -/
 def inferCond (prog : Program) (env : TyEnv) (c : Expr) : Expr :=
   let (c', t) := inferExpr prog env .unknown c
-  if t.any builtinTested || (declaredMethod prog t "__bool__").isSome then
-    toBool prog c' t
-  else c'
+  if (lacks prog "__bool__" t).isSome then .unary .truth c'
+  else toBool prog c' t
 
 /-- The value `e` of `q[i] = e`, which the compiler reads before it calls
 the getters of the subscripts read late in `i` (#191): such a subscript is
@@ -67,14 +69,15 @@ def eagerValue (prog : Program) : Expr → Expr
 /-- Infers inside `print(args)`: a call of the `__call__` of a variable
 named `print` whose struct declares one (#191), with no variable of that
 name in scope a call of the program's own struct or function named
-`print` (#244), and otherwise the `print` statement. -/
+`print` (#244), and otherwise the `print` statement, which borrows each
+bare transfer just like a built-in `print` used as a value (#84). -/
 def inferPrint (prog : Program) (env : TyEnv) (args : List Expr) : Stmt :=
   match declaredMethod prog (env.lookup "print") "__call__" with
   | some (s, fd) => .expr (callOfCallable s fd (.var "print") (inferArgs prog env fd.params.tail args)).1
   | none =>
     if (env.lookup "print").isNone && !builtinPrint prog then
       .expr (inferExpr prog env .unknown (.call "print" args)).1
-    else .print ((inferList prog env [] args).map (·.1))
+    else .print ((inferList prog env [] args).map (borrowedTransfer ·.1))
 
 mutual
 /-- Infers inside the statement `s` of a function whose result type is
@@ -84,18 +87,22 @@ element (#912). -/
 def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
     Stmt → Stmt × TyEnv
   | .decl "_" t init =>
+    let t := env.collectionType prog false t
     (.decl "_" t (init.map fun e => borrowedTransfer (inferExpr prog env t e).1), env)
   | .decl x t init =>
+    let t := env.collectionType prog false t
     let init' := init.map fun e => inferExpr prog env t e
     let t' := if t == .unknown then ((init'.bind (·.2)).getD .unknown) else t
     (.decl x t' (init'.map (·.1)), env.push x t')
   | .refDecl x e =>
     let (e', t) := inferTarget prog env .unknown e
+    let e' := borrowedTransfer e'
     let mutable := match e' with
       | .place p => !env.fixed.contains (splitPlace p).1 && !elementThroughTransfer p
       | e' => env.mutableAt prog e'
     (.refDecl x e', match t with
-      | some t => { env.push x t with fixed := if mutable then env.fixed else x :: env.fixed }
+      | some t => { env.push x t with fixed := if mutable then env.fixed else x :: env.fixed
+                                      localRefs := x :: env.localRefs }
       | none => env)
   | .assign (.index q i) e =>
     let (q', qt) := inferPlace prog env q
@@ -183,10 +190,11 @@ def FunDecl.inferStart (resolved : List Name) (fd : FunDecl) : Ty × Option Name
   let result := fd.resultOut.map (·.ty) |>.getD fd.result
   let fixed := fd.params.filter fun p => p.conv == .read || p.conv == .ref
   (result, fd.resultOut.map (·.name),
-    ⟨fd.params.map fun p => (p.name, p.ty), fixed.map (·.name), resolved⟩)
+    ⟨fd.params.map fun p => (p.name, p.ty), fixed.map (·.name), resolved, []⟩)
 
 /-- Infers inside a function, from its parameters (`FunDecl.inferStart`). -/
 def inferFun (prog : Program) (resolved : List Name) (fd : FunDecl) : FunDecl :=
+  let fd := FunDecl.collectionTypes prog fd
   let (result, out, env) := FunDecl.inferStart resolved fd
   { fd with body := inferBlock prog result out env fd.body }
 
@@ -194,7 +202,7 @@ def inferFun (prog : Program) (resolved : List Name) (fd : FunDecl) : FunDecl :=
 def inferStruct (prog : Program) (resolved : List Name) (sd : StructDecl) : StructDecl :=
   { sd with
     init := sd.init.map (inferFun prog resolved)
-    deinit := sd.deinit.map (inferBlock prog .noneType none ⟨[("self", .struct sd.name)], [], resolved⟩)
+    deinit := sd.deinit.map (inferBlock prog .noneType none ⟨[("self", .struct sd.name)], [], resolved, []⟩)
     methods := sd.methods.map (inferFun prog resolved) }
 
 /-- Infers inside every declaration of a program, whose supported overload

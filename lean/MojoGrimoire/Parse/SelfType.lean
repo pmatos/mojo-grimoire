@@ -1,7 +1,7 @@
 import MojoGrimoire.Parse.Stmt
 
 /-!
-`Self` in the methods of a struct.
+`Self` in the fields and methods of a struct.
 
 Inside a struct's methods, its initializers and its destructor, the type
 `Self` is the struct itself: in the types of parameters and results, of
@@ -12,8 +12,8 @@ and calls the method `m` of the struct (#387). The parser reads
 `Self` as the name of a struct, and this pass replaces it, before
 inference. The ruling on #191 brings `Self` as a parameter type into the
 model, which every operator method that takes another value of its struct
-needs. `Self` as the type of a field, and outside a struct, is left as it
-is: the checker rejects the struct that no program declares (#203).
+needs. A field names the same struct, even under lists and arrays
+(#203). Outside a struct `Self` stays unresolved (`unknownVariable`).
 -/
 
 namespace MojoGrimoire.Parse
@@ -83,13 +83,19 @@ def FunDecl.withSelf (s : Name) (fd : FunDecl) : FunDecl :=
             result := Ty.withSelf s fd.result,
             body := Stmt.blockWithSelf s fd.body }
 
-/-- The program `prog` with `Self` replaced, in the methods, initializers
-and destructor of each struct, by the struct. -/
+/-- Resolve `Self` in field types, including for the overload check that
+compares an initializer with the fields before inference (#203). -/
+def StructDecl.withSelfFields (sd : StructDecl) : StructDecl :=
+  { sd with fields := sd.fields.map fun (x, t) => (x, Ty.withSelf sd.name t) }
+
+/-- The program `prog` with `Self` replaced by each struct in its fields,
+methods, initializers and destructor. -/
 def resolveSelf (prog : Program) : Program :=
   { prog with structs := prog.structs.map fun sd =>
-      { sd with init := sd.init.map (FunDecl.withSelf sd.name),
-                deinit := sd.deinit.map (Stmt.blockWithSelf sd.name),
-                methods := sd.methods.map (FunDecl.withSelf sd.name),
-                replacedInits := sd.replacedInits.map (FunDecl.withSelf sd.name) } }
+      { StructDecl.withSelfFields sd with
+        init := sd.init.map (FunDecl.withSelf sd.name),
+        deinit := sd.deinit.map (Stmt.blockWithSelf sd.name),
+        methods := sd.methods.map (FunDecl.withSelf sd.name),
+        replacedInits := sd.replacedInits.map (FunDecl.withSelf sd.name) } }
 
 end MojoGrimoire.Parse
