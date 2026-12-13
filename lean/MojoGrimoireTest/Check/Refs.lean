@@ -110,6 +110,21 @@ private def pickAB : Expr := .call "pick" [use "a", use "b", .bool true]
 #guard verdict (prog (ab ++ [.refDecl "r" (use "a"), call "consume" [.transfer (v "a")],
   call "show" [use "r"]])) == some (.uninitializedUse (v "a"))
 
+-- Binding after the move is allowed. Only a use before a is replaced
+-- reads a missing value (#132).
+private def bindAfterMove : List Stmt :=
+  [newRes "a" 7, call "consume" [.transfer (v "a")], .refDecl "r" (use "a")]
+
+#guard verdict (prog bindAfterMove) == none
+#guard verdict (prog (bindAfterMove ++ [call "show" [use "r"]])) ==
+  some (.uninitializedUse (v "a"))
+#guard verdict (prog (bindAfterMove ++ [.assign (v "a") (.call "Res" [.int 9]),
+  call "show" [use "r"]])) == none
+
+-- `var x: Int; ref r = x; x = 1; print(r)` reads the value assigned after binding.
+#guard verdict (prog [.decl "x" .int none, .refDecl "r" (use "x"),
+  .assign (v "x") (.int 1), .print [use "r"]]) == none
+
 -- `ref r = a; consume(r^)`: a value cannot be moved out through a reference (#85).
 #guard verdict (prog (ab ++ [.refDecl "r" (use "a"), call "consume" [.transfer (v "r")]])) ==
   some (.transferFromElement (v "r"))
@@ -214,13 +229,41 @@ private def br : Place := .field (v "b") "r"
   [.ret (some (use "a"))], some ["a"]⟩]) == some (.escapingReference "ownedInt")
 
 -- `def sr(a: Int) -> ref [a] Int`: a `read` `Int` or `Bool` has no memory
--- origin (#225). A `mut` or `ref` one does not count.
+-- origin (#225). A `mut` one cannot lend its origin either. A `ref` one can.
 #guard verdict (prog [] [⟨"sr", [⟨.read, "a", .int⟩], .int,
   [.ret (some (use "a"))], some ["a"]⟩]) == some (.escapingReference "sr")
 #guard verdict (prog [] [⟨"sr", [⟨.read, "a", .bool⟩], .bool,
   [.ret (some (use "a"))], some ["a"]⟩]) == some (.escapingReference "sr")
 #guard verdict (prog [] [⟨"sr", [⟨.ref, "a", .int⟩], .int,
   [.ret (some (use "a"))], some ["a"]⟩]) == none
+
+#guard verdict (prog [] [⟨"sr", [⟨.mutable, "a", .int⟩], .int,
+  [.ret (some (use "a"))], some ["a"]⟩]) == some (.escapingReference "sr")
+#guard verdict (prog [] [⟨"sr", [⟨.mutable, "a", .bool⟩], .bool,
+  [.ret (some (use "a"))], some ["a"]⟩]) == some (.escapingReference "sr")
+
+-- `struct P(Copyable, RegisterPassable)`, `def sr(a: P) -> ref [a] P`.
+-- The restriction on an explicit RegisterPassable applies after the last
+-- name, even for a read. A ref argument supplies its own origin.
+private def registerResult (conv : Conv) (os : List Name := ["a"]) : Option CheckError :=
+  let ty := Ty.struct "P"
+  let sd : StructDecl := ⟨"P", [("n", .int)], .explicit, true, none, none, [], [], false,
+    ["Copyable", "RegisterPassable"]⟩
+  let fd : FunDecl := ⟨"sr", [⟨conv, "a", ty⟩], ty, [.ret (some (use "a"))], some os⟩
+  verdict { (prog [] [fd]) with structs := sd :: (prog []).structs }
+
+#guard registerResult .read == some (.escapingReference "sr")
+#guard registerResult .mutable == some (.escapingReference "sr")
+#guard registerResult .owned == some (.escapingReference "sr")
+#guard registerResult .ref == none
+-- A missing name wins here. Its class remains on #440.
+#guard registerResult .read ["a", "missing"] == some (.invalidOrigin "sr")
+#guard registerResult .mutable ["a", "missing"] == some (.invalidOrigin "sr")
+#guard registerResult .owned ["a", "missing"] == some (.invalidOrigin "sr")
+
+-- A read of an Int fails before a later missing name.
+#guard verdict (prog [] [⟨"sr", [⟨.read, "a", .int⟩], .int,
+  [.ret (some (use "a"))], some ["a", "missing"]⟩]) == some (.escapingReference "sr")
 
 -- `def sr(var b: Int, a: Int) -> ref [b, a] Int`: the compiler finds the
 -- `read` `Int` before the `var` parameter, and before a `None` result.

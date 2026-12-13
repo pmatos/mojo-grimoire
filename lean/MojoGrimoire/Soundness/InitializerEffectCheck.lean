@@ -188,13 +188,7 @@ theorem InitializerExpr.checked (h : InitializerExpr prog name ps e) (fragment :
     have callee := fragment.callee free found
     have names : ∀ w ∈ s.vars, w.name = f → (w.ty = .int ∨ w.ty = .bool) ∨ ∃ u, w.ty = .list u :=
       fun w mem eq => .inl (frame.scalar ordinary mem (by rwa [eq])).2
-    have sig : callSig prog f = .ok (funSig fd false) := by
-      cases found : callSig prog f with
-      | error err => exact absurd ((callSig_error callee.free found).symm.trans callee.found) (by simp)
-      | ok sig =>
-        obtain ⟨fd', selected, rfl⟩ := callSig_ok callee.free found
-        cases Option.some.inj (selected.symm.trans callee.found)
-        rfl
+    have sig := callSig_of_found callee.free callee.found
     have h := InitializerExpr.call other free found fields each forwards
     have actuals := (opArg_call (opArg_of_expr h.operand)).2.1
     rw [Check.checkExprAs_call]

@@ -13,7 +13,7 @@ open MojoSpecSite
 Validating a field read of a struct parameter finds the parameter, types the place by the struct declarations and reads it, changing nothing; the place goes through no element of an `Int` and has no index. A `read` parameter cannot change, so validation rejects its field passed to a `mut` parameter.
 
 :::readable MojoGrimoire.Soundness.placeRoot_of_fieldSteps MojoGrimoire.Soundness.shapeOf_fields MojoGrimoire.Soundness.rejectIntElem_fields
-A place of fields starts from its variable, its shape is its variable followed by its fields, with no element of an `Int`, so passing it rejects nothing on that count.
+A place of fields starts from its variable, its shape is its variable followed by exactly those fields in order, with no element of an `Int`, so passing it rejects nothing on that count.
 :::
 
 :::readable MojoGrimoire.Soundness.lookupFound MojoGrimoire.Soundness.placeTyFound
@@ -35,7 +35,7 @@ Validation rejects a mutable borrow of a field whose root is a read-only struct 
 ```pins
 MojoGrimoire.Soundness.placeRoot_of_fieldSteps 4976097770918477059
 
-MojoGrimoire.Soundness.shapeOf_fields 4632232726711958913
+MojoGrimoire.Soundness.shapeOf_fields 10726594537398314782
 
 MojoGrimoire.Soundness.rejectIntElem_fields 15145425195622508318
 

@@ -83,4 +83,10 @@ private def inMethod (ls : List String) : Option Outcome :=
 #guard inMethod ["ref r = self", "print(\"x\", r.a.x.id)", "r.b = C(7)", "print(\"tail\")"] ==
   some (.finished ["x 1", "drop 1", "drop 2", "drop 3", "drop 7", "tail", "end"])
 
+-- #799: fields used for the last time together die in operand order.
+#guard inDeinit ["print(self.b.id, self.a.x.id)"] ==
+  some (.finished ["made 3", "3 1", "drop 3", "drop 1", "drop 2", "end"])
+#guard inDeinit ["print(self.a.x.id, self.b.id)"] ==
+  some (.finished ["made 3", "1 3", "drop 1", "drop 2", "drop 3", "end"])
+
 end MojoGrimoireTest.Elab.DyingParts

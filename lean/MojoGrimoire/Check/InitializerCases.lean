@@ -27,15 +27,14 @@ def checkFieldType (prog : Program) : Name × Ty → Except CheckError (ForInSte
 
 /-- Passing the field declaration checks requires every field to have a
 valid type. -/
-theorem validFieldType_of_check {prog : Program} {sd : StructDecl} (checked : checkFieldDecls prog sd = .ok ())
+theorem validFieldType_of_check {prog : Program} {sd : StructDecl} (checked : (checkFieldDecls prog sd).result = .ok ())
     {field : Name × Ty} (member : field ∈ sd.fields) : validTy prog field.2 = true := by
   let loop := forIn sd.fields PUnit.unit fun field _ => checkFieldType prog field
   have ran : loop = .ok .unit := by
     unfold checkFieldDecls at checked
-    obtain ⟨_, _, names⟩ := ReceiverPreservation.bind_ok _ _ checked
-    obtain ⟨_, _, deinits⟩ := ReceiverPreservation.bind_ok _ _ names
-    obtain ⟨_, _, dels⟩ := ReceiverPreservation.bind_ok _ _ deinits
-    obtain ⟨_, _, finished⟩ := ReceiverPreservation.bind_ok _ _ dels
+    split at checked
+    · cases checked
+    obtain ⟨_, _, finished⟩ := ReceiverPreservation.bind_ok _ _ checked
     obtain ⟨token, ran, _⟩ := ReceiverPreservation.bind_ok _ _ finished
     cases token
     exact ran

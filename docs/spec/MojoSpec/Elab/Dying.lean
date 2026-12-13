@@ -79,8 +79,8 @@ dies field by field, the fields that die at an operation die in the order
 that it reads them: after a statement, those that die there; inside an
 expression, those that die once its operation is done. Fields that die
 where no operation reads them, at the start of the body or of a branch,
-or after a loop, die in the order of the struct's fields. The fields of
-the `self` of a `__deinit__` die in the order of the struct's fields.
+or after a loop, die in the order of the struct's fields. The same rules
+apply to `self` in `__deinit__`.
 :::
 
 :::readable MojoGrimoire.Elab.dyingSlots_nil MojoGrimoire.Elab.dyingParams_nil MojoGrimoire.Elab.ownedSlots_eq

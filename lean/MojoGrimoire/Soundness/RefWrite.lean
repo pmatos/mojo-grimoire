@@ -30,7 +30,7 @@ theorem Overwrites.setCell {env : Env} {store : Array Value} {loc : Nat} {t : Ty
   refine ⟨by simp, fun i _ => ?_⟩
   by_cases same : i = loc
   · subst same
-    exact .inr ⟨named, t, w, w', slot, by simp [lt], typed, typed'⟩
+    exact .inr ⟨named, .inl ⟨t, w, w', slot, by simp [lt], typed, typed'⟩⟩
   · exact .inl (by simp [Array.set!, Array.getElem?_setIfInBounds_ne (Ne.symm same)])
 
 /-- *Writing through a reference in the frame.* Let `x` be a reference to
