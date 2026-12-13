@@ -23,6 +23,14 @@ but 1 where an `Int` is expected. Each check is given the
 checks of the expressions and places inside the literal (`Below`), so that
 it stands apart from the mutual definition of the checks of expressions.
 
+:::readable MojoGrimoire.Check.recheckElements (pin := MojoGrimoire.Check.lateLocs)
+A bare literal or a literal passed to `len` takes its element type from
+its first element. The places that element reads late, including the
+origins of a returned reference and the operands of a deferred getter,
+must remain valid through the other elements. The literal reads them
+before the getter releases its operands.
+:::
+
 :::readable MojoGrimoire.Check.checkIterableElems
 *Rule: the elements of an iterable literal.* The elements of a literal
 $`[e^*]_{?}`, with no type expected, that is the argument of
@@ -52,6 +60,10 @@ In the type phase, which skips the failure of SIMD's constraint,
 :::
 
 ```pins
+MojoGrimoire.Check.recheckElements 1428140791131989837
+
+MojoGrimoire.Check.lateLocs 1261091666323237588
+
 MojoGrimoire.Check.checkIterableElems 750955241630417016
 
 MojoGrimoire.Check.intMisfit 11183123134696383763
