@@ -131,9 +131,11 @@ merge, by Mergify's queue, of a PR whose required checks, `pre-commit` and
    Queue a PR from Dependabot, a fork or anyone else by hand after review,
    with `mergify queue add <N>`, only while its head is the reviewed commit;
    after a push, review and queue it again.
-5. Mergify does not queue a PR that conflicts with `main`, and says nothing;
-   the `Conflicts` workflow labels such a ready PR `conflicts-with-main` and
-   comments on it. Then merge `main` into the PR. Never resolve a conflict
+5. Mergify can merge independent Markdown edits on the paths in
+   `.mergify.yml` by pushing a merge of `main` to the PR. Fetch first and
+   check the current head even on drafts. If the `Conflicts` workflow
+   labels a ready PR `conflicts-with-main` and it still conflicts, merge
+   `main` into the PR. Never resolve a conflict
    in `docs/adrs/INDEX.md` by hand: resolve the rest, then run `python3
    scripts/adr_index.py --write`. Push a resolution that writes no new code
    as it is. A resolution that writes new code is new work: make the PR a
