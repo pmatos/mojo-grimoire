@@ -79,7 +79,10 @@ $`f`, when the program declares one, with the parameters of its `__init__`
 after `self`, or with one `var` parameter per field if it is
 `@fieldwise_init`, and is rejected if it has neither; otherwise it calls
 the function $`f`, or the method that the callee $`f` names, with its
-receiver as its first argument. A method callee whose struct does not
+receiver as its first argument. A call of an undeclared name is
+`unknownVariable`, as a read of that name would be. The built-in
+`len` and `print` have their own rules, with no declared signature.
+A method callee whose struct does not
 declare the method is `missingMethod` for the in-place method of
 $`p \mathrel{+}= e` on a struct that lacks `__iadd__`, and otherwise, as
 a call written through the struct's name, $`S.m(r, \ldots)`, the error
@@ -87,8 +90,8 @@ of a member called on that name. A call
 of an overloaded function that no declaration fits, `f$?`, is no
 matching function, and a call of an overloaded method that none fits,
 `m$?`, is no matching method; a call of either that two declarations
-fit equally well, `f$!` or `m$!`, is ambiguous (`ambiguousCall`). `len` has no signature, since it takes a list or an
-array of any type, or an $`\mathsf{Int}`. $`p.m(e^*)` calls a method of the type of $`p`: one of
+fit equally well, `f$!` or `m$!`, is ambiguous (`ambiguousCall`).
+$`p.m(e^*)` calls a method of the type of $`p`: one of
 a list's or an array's methods, or a method of a struct, whose `self` takes $`p`; a
 method of a struct with no parameter at all is rejected. `resize` of a
 list whose elements cannot be copied is no matching method. Every type that
@@ -173,23 +176,28 @@ inference could not find, is no such type.
 :::readable MojoGrimoire.Check.unknownTyName
 *Definition: types that name no declaration.* A type names no declaration
 when a struct name in it names no struct the program declares, itself or
-through its lists and arrays at any depth. A name that a variable hides is
-no such name: the type is then a hidden name, `valueAsType`.
+through its lists and arrays at any depth. A variable that hides a
+name in a type gives its own error first (`hiddenTypeError`).
 :::
 
-:::readable MojoGrimoire.Check.typeNameError
-*Definition: the error of a name in a type.* A name in a type that is no
-type of the program is `valueAsType` of the name when a variable hides it
-there, and `unknownVariable` when it names a struct that the program does
-not declare. Any other type has no such error.
+:::readable MojoGrimoire.Check.hiddenTypeError MojoGrimoire.Check.typeNameError
+*Definition: the error of a name in a type.* A variable used as a type
+is `valueAsType`. Brackets on a variable named `List` or `Array` are
+a subscript. Its error is the error of the type at this position.
+A type as an index of an `Int` is `typeMismatch`, and two arguments
+to its getter are `arityMismatch`. A list or array has no matching
+getter for a type argument. A value with no subscript is `notAList`,
+and one with a setter alone lacks the getter. A subscript yielding
+an `Int` used as a callee lacks `__call__`. A name of a struct the
+program does not declare is `unknownVariable`. Any other type has
+no such error.
 :::
 
 :::readable MojoGrimoire.Check.typeError
 *Definition: the error of a type.* A parameter, a result or a variable
 declared with a type that no value may have is rejected with
-`valueAsType` of the name when a variable hides a name in the type, with
-`unknownVariable` when it names a struct that the program does not
-declare, and with `invalidType` otherwise.
+the error of its name if it has one (`typeNameError`), and with
+`invalidType` otherwise.
 :::
 
 :::readable MojoGrimoire.Check.elemBase
@@ -263,7 +271,7 @@ MojoGrimoire.Check.repeatsFieldwise 4530826872049176279
 
 MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
 
-MojoGrimoire.Check.callSig 13875386383455493308
+MojoGrimoire.Check.callSig 9288648668126402901
 
 MojoGrimoire.Check.methodSig 16082537935107663015
 
@@ -289,7 +297,7 @@ MojoGrimoire.Check.declarableTy 9281051138973713621
 
 MojoGrimoire.Check.unknownTyName 6327621965806157060
 
-MojoGrimoire.Check.typeNameError 156741063921407353
+MojoGrimoire.Check.typeNameError 9842068396554259462
 
 MojoGrimoire.Check.typeError 3851967465479419414
 
@@ -300,6 +308,8 @@ MojoGrimoire.Check.byValueIn 1915493493123431187
 MojoGrimoire.Check.passedByValue 1577395880473181318
 
 MojoGrimoire.Check.consumedReceiver 3853077175101157854
+
+MojoGrimoire.Check.hiddenTypeError 6453157285409365078
 
 MojoGrimoire.Check.implicitMembers 17182946750085067152
 

@@ -26,13 +26,33 @@ def unknownTyName (prog : Program) : Ty → Option Name
   | .list t | .array t _ => unknownTyName prog t
   | _ => none
 
+/-- The error of a name marked by `hiddenTy`. A variable used directly
+as a type is a dynamic value. Applied to type arguments, it is the
+receiver of a subscript (#232). The internal names of those applications
+start with a second `$`, which no source identifier can contain. A type
+value has no type in the core calculus, so its actual type is `unknown`. -/
+def hiddenTypeError (x : Name) : CheckError :=
+  match x with
+  | "$indexType" => .typeMismatch .int .unknown
+  | "$indexPair" => .arityMismatch "__getitem__" 1 2
+  | "$indexList" => .noMatchingMethod "__getitem__"
+  | "$indexArray" => .noMatchingMethod "__getitem_param__"
+  | "$indexBool" => .notAList .bool
+  | "$indexNone" => .notAList .noneType
+  | "$callInt" => .missingMethod .int "__call__"
+  | _ =>
+    if x.startsWith "$indexStruct:" then .notAList (.struct (x.drop "$indexStruct:".length).toString)
+    else if x.startsWith "$setterOnly:" then
+      .missingMethod (.struct (x.drop "$setterOnly:".length).toString) "__getitem__"
+    else .valueAsType x
+
 /-- The error of a type that no value may have, for a name in it that names
-no type of the program: `valueAsType` when a variable hides the name
+no type of the program: `hiddenTypeError` when a variable hides the name
 (`Ty.hidden`), and `unknownVariable` when it names a struct that the program
 does not declare (#237). -/
 def typeNameError (prog : Program) (t : Ty) : Option CheckError :=
   match t.hidden with
-  | some x => some (.valueAsType x)
+  | some x => some (hiddenTypeError x)
   | none => (unknownTyName prog t).map .unknownVariable
 
 /-- The error of a parameter, a result or a variable declared with the
@@ -184,8 +204,10 @@ def lateGetter (prog : Program) (f : Name) : Bool :=
 which takes the parameters of its `__init__` after `self`, or each field
 `var` when it is `@fieldwise_init`; otherwise the function `f`, or the
 method that the callee `f` names, which takes its receiver as its first
-argument. A struct wins over a function of the same name. `len` has none,
-since it takes a list or an array of any type, or an `Int`. A method that the callee
+argument. A struct wins over a function of the same name. An undeclared
+function is `unknownVariable` (#126). The built-in `len` and `print` have
+no declared signature either, and `checkExprAs` handles them separately.
+A method that the callee
 names and its struct does not declare is `missingMethod` for `p += e`'s
 in-place method (#191), and otherwise `memberCallError` (#387, #1037). A call of an
 overloaded name that no declaration fits is `noMatchingInit`, and one
@@ -208,7 +230,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
     | some (s, m, _) =>
       throw (if inPlaceCallee f then .missingMethod (.struct s) m
         else memberCallError prog s m)
-    | none => throw (.unknownFunction f)
+    | none => throw (.unknownVariable f)
 
 /-- How the values of the type `t` can be copied. `Int`, `Bool` and `None`
 are implicitly copyable, as in Mojo; a list or an array only explicitly,

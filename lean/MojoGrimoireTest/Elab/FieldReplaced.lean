@@ -74,6 +74,15 @@ private def inMain (ls : List String) : Option Outcome := (prog ls).map (run · 
   "    if h.k > 0:", "        print(\"mid\")", "        h.r = Res(10, False)",
   "    print(\"after\", h.r.id)"] ==
   some (.finished ["go True", "drop 1", "mid", "after 10", "drop 10"])
+-- Only the filled arm has an old value to drop before the store (#775).
+#guard inMain ["    var h = Holder(Res(1, True), 5)", "    var old = h.r^",
+  "    print(old.id)", "    if h.k > 0:", "        h.r = Res(2, True)",
+  "        print(h.r.id)", "    print(\"mid\")", "    h.r = Res(3, True)", "    print(h.r.id)"] ==
+  some (.finished ["1", "drop 1", "2", "drop 2", "mid", "3", "drop 3"])
+#guard inMain ["    var h = Holder(Res(1, True), 0)", "    var old = h.r^",
+  "    print(old.id)", "    if h.k > 0:", "        h.r = Res(2, True)",
+  "        print(h.r.id)", "    print(\"mid\")", "    h.r = Res(3, True)", "    print(h.r.id)"] ==
+  some (.finished ["1", "drop 1", "mid", "3", "drop 3"])
 -- Each iteration replaces the value the previous one read.
 #guard inMain ["    var h = Holder(Res(1, True), 5)", "    var i = 0",
   "    while i < 2:", "        print(\"go\", h.r.go)", "        print(\"mid\")",
