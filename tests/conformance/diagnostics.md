@@ -46,6 +46,10 @@ while keyword arguments are outside the subset (#352).
 
 ## Attributes, methods and operators
 
+- `'__mlir_i1__' result type must be __mlir_type.i1` gives
+  `invalidReturn` for a method with one operand (#1172). A wrong
+  operand count gives `arityMismatch` first. A free function with this
+  name gives `notAMethod` before the result is checked (#1174).
 - `'T' value has no attribute 'copy'` comes before `'T' value has no
   attribute 'A'`. Calling `.copy()` on a value that does not conform
   to `Copyable` gives `notCopyable`. The general pattern gives

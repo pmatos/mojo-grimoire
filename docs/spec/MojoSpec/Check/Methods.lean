@@ -201,8 +201,9 @@ A struct method loads its pending arguments in parameter order of priority.
 A borrowed receiver must still be readable after a getter has destroyed its last operands.
 Before typing the arguments, Mojo resolves the method's signature.
 For an operator method, this includes checking the operand count
-(`arityMismatch`) and then any in-place result (`invalidReturn`)
-under `operatorMisfit`.
+(`arityMismatch`) and then any required result (`invalidReturn`)
+under `operatorMisfit`. For example, `x.__mlir_i1__(unknown)` reports
+the method's invalid result before the unknown argument.
 A copied receiver passed to a `var self` named by the result origin
 is treated as a temporary passed to a `var` origin.
 :::
@@ -317,7 +318,7 @@ MojoGrimoire.Check.methodCall 12246751552898805452
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
 
-MojoGrimoire.Check.operatorMisfit 15368741229361155465
+MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
 MojoGrimoire.Check.rejectAfter 10796053347223665177
 
