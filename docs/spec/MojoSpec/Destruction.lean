@@ -11,6 +11,7 @@ import MojoSpec.Elab.Temps
 import MojoSpec.Elab.Late
 import MojoSpec.Elab.Operands
 import MojoSpec.Elab.Operations
+import MojoSpec.Elab.OperationFacts
 import MojoSpec.Elab.Return
 import MojoSpec.Elab.Dying
 import MojoSpec.Elab.Parts
@@ -64,6 +65,8 @@ explicit as a `drop` of the value, so that execution destroys only what a
 {includeReadable "." MojoGrimoire.Elab.Operands "What an operation destroys" MojoSpec.Elab.Operands (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Operations "Destruction in operations" MojoSpec.Elab.Operations (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.OperationFacts "What elaboration returns" MojoSpec.Elab.OperationFacts (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Return "The values of a return" MojoSpec.Elab.Return (level := 1)}
 

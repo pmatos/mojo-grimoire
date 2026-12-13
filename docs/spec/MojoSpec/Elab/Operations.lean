@@ -123,22 +123,6 @@ uses the transfer information from its right operand to place cleanup
 on each path without traversing that operand again.
 :::
 
-:::readable MojoGrimoire.Elab.droppedIn_withDropsOf
-*Lemma.* An operation that the destruction of values wraps destroys what its wrapper
-names, then what its operands destroy.
-:::
-
-:::readable MojoGrimoire.Elab.elabExpr_uses MojoGrimoire.Elab.elabOps_uses MojoGrimoire.Elab.elabLate_uses MojoGrimoire.Elab.elabExpr_dropped MojoGrimoire.Elab.elabOps_dropped MojoGrimoire.Elab.elabLate_dropped
-*Lemma: the destruction of values finds uses and drops.* The slots that the explicit form
-gives as used are those that the expression, or list of operands, uses,
-and the slots it gives as destroyed are those that its explicit form
-destroys. So each operation decides its drops as it would by walking its
-operands again, and a right-nested chain of operators, such as
-$`a\ \mathsf{and}\ (b\ \mathsf{or}\ \ldots)` or $`k + (k + \ldots)`, is made explicit
-in time linear in its depth. The proofs are by mutual induction on
-expressions and lists of them.
-:::
-
 :::readable MojoGrimoire.Elab.isPlace MojoGrimoire.Elab.isPlace_iff MojoGrimoire.Elab.indexEarly MojoGrimoire.Elab.indexExpr
 *Definition: the assigned index's own releases.* A place read is the only index that destroys nothing itself, so the slots whose last use it is are released once it is read (`indexEarly`), in a single wrapper before the subscript. When the integer setter loads its index after the value the wrapper carries only the read's own releases, and the outstanding ones travel separately (`indexExpr`).
 :::
@@ -161,20 +145,6 @@ MojoGrimoire.Elab.elabOps 17096482956353151537
 MojoGrimoire.Elab.elabLate 6133702420263034784
 
 MojoGrimoire.Elab.elabPlace 4037280968894401404
-
-MojoGrimoire.Elab.droppedIn_withDropsOf 4874657960795735325
-
-MojoGrimoire.Elab.elabExpr_uses 8162165255878037659
-
-MojoGrimoire.Elab.elabOps_uses 1615619215701457683
-
-MojoGrimoire.Elab.elabLate_uses 8987764869510838580
-
-MojoGrimoire.Elab.elabExpr_dropped 9690294213223062764
-
-MojoGrimoire.Elab.elabOps_dropped 12706862732072287816
-
-MojoGrimoire.Elab.elabLate_dropped 885185674220966525
 
 MojoGrimoire.Elab.isPlace 16270763079179206306
 
