@@ -173,10 +173,11 @@ two disagree, the model follows the compiler.
   subscript of a prelude name, `len[0] = 5`: an index
   expression's own error comes first, then `immutablePlace` before the
   index's misfit and before the value; a subscript of a prelude value
-  whose type has none, such as `None[0] = 5`, is `notAList` first. A field of such a declaration,
-  `len.x = 5` or `P.x = 5`, keeps `unknownVariable`, where the pin's
-  messages have no class; for a type or a trait of the prelude, `Int.x =
-  5`, the pin says `unknownAttribute` (#891). Any other use of a function's name as a value
+  whose type has none, such as `None[0] = 5`, is `notAList` first. A member that a
+  program's struct lacks, `P.zz`, is `unknownAttribute` (`copy`:
+  `notCopyable`, #1037). `len.x = 5`, and `P.x = 5` for a field of `P`,
+  keep `unknownVariable`; the pin says `unknownAttribute` for `Int.x = 5`
+  (#891). Any other use of a function's name as a value
   exits 3 (#409), as does a subscript of one, `f[0] = 1`, where the pin
   says `immutablePlace`.
 - A struct variable declared without a value may be built field by field

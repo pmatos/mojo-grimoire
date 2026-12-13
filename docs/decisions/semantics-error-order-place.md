@@ -6,7 +6,9 @@ in which the errors of its subscripts are reported.
 
 The compiler types a place from its variable outward (#96 part 10, #142,
 #227), probed on the pin (`order/place_*`): the variable, then each
-field and each subscript in turn. A subscript is checked once the place it
+field and each subscript in turn. A member that a struct lacks, used on
+its name, is reported there, before the value, the indices and the
+arguments (#1037, `rejected/struct_name_lacks_*`). A subscript is checked once the place it
 indexes is typed: a type that cannot be indexed comes first, then the
 index's own expression, then the index's misfit. So an unknown variable
 comes before its index's type, `zz[True]`, an unknown field before an
