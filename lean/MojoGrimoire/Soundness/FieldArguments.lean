@@ -116,6 +116,25 @@ structure PreparedField (prog : Program) (vars : List VarState) (env : Env)
   origin : ∀ r, pendingValue store p = .place r → FieldOrigin prog vars env (a, prm) r
   direct : ∀ rest, tempLocs (pendingValue store p :: rest) = tempLocs rest
 
+/-- A direct argument starts from a complete borrowed part. The
+part lies in a struct cell or is itself a scalar cell. -/
+theorem fieldBase {vars} {v : VarState} {store}
+    (frame : ScalarFrameAt true prog store vars env building)
+    (found : vars.find? (·.name == v.name) = some v) (access : ScalarAccess v.access)
+    (source : (∃ S, v.ty = .struct S) ∨ v.access ≠ .owned ∧ (v.ty = .int ∨ v.ty = .bool)) :
+    ∃ base w, env.lookup v.name = some (partBinding base v) ∧ partAt store base = some w ∧
+      v.access ≠ .owned ∧ WholeValue prog v.ty w ∧
+      (StructRoot store base ∨ base.path = [] ∧ ScalarValue v.ty w) := by
+  obtain ⟨base, w, lookup, held, cell⟩ := frame.lookupAny (List.mem_of_find?_eq_some found) access
+  refine ⟨base, w, lookup, held, ?_, fieldBasis source cell⟩
+  rcases cell with ⟨_, scalar⟩ | ⟨cell, _⟩
+  · rcases source with ⟨S, ty⟩ | ⟨borrowed, _⟩
+    · have localTy := scalar.ty
+      rw [ty] at localTy
+      rcases localTy with (h | h) | ⟨_, h, _⟩ <;> cases h
+    exact borrowed
+  · exact cell.free
+
 /-- Locate a field relative to the binding, preserving the caller's
 machine. A copied scalar remains a delayed load of that very field. -/
 theorem CheckedFieldArg.prepare {vars} (h : CheckedFieldArg prog vars a prm)
@@ -128,8 +147,7 @@ theorem CheckedFieldArg.prepare {vars} (h : CheckedFieldArg prog vars a prm)
   obtain ⟨param, v, source, change⟩ := h
   cases source with
   | @place p v steps _ path found access source typed =>
-    obtain ⟨base, w, lookup, held, cell⟩ := frame.lookupAny (List.mem_of_find?_eq_some found) access
-    have basis := fieldBasis source cell
+    obtain ⟨base, w, lookup, held, -, basis⟩ := fieldBase frame found access source
     have declared := fieldPath_of_typeOf p steps _ path typed
     obtain ⟨part, get, whole⟩ := basis.1.get declared
     obtain ⟨c, slot, inner⟩ := Option.bind_eq_some_iff.mp held
@@ -228,20 +246,20 @@ structure FieldBindings (prog : Program) (vars : List VarState) (env : Env) (bas
     (∃ a, (a, q) ∈ args.zip params ∧ FieldOrigin prog vars env (a, q) b.2.ref ∧
       ArgAt prog env base q (.place b.2.ref) true)
 
-/-- The argument stage shared by binding alone and running a call.
-This supplies the binding step at the fuel the call chooses. -/
-theorem prepareCheckedFields {sig : Signature} {callee : Name} {args : List Expr}
+/-- A validated direct call determines the types and permissions
+at each position as well as the exclusivity of its locations. -/
+theorem checkedFieldArgs {sig : Signature} {callee : Name} {args : List Expr}
     {asRef late arg : Bool} {target : Option Place} {t : Ty}
-    {out : Check.State} {fuel : Nat}
-    (frame : ScalarFrameAt true prog m.store s.vars env building)
+    {out : Check.State} {store : Array Value}
+    (frame : ScalarFrameAt true prog store s.vars env building)
     (fields : ∀ a ∈ args, ∃ v t, FieldSource prog s.vars a v t)
     (each : ∀ p ∈ sig.params, FieldParam prog p)
     (resolve : callSig prog callee = .ok sig)
     (checked : (checkExprAs prog asRef (.call callee args) late target arg).run s = .ok (t, out)) :
-    RunsAs (evalArgs prog fuel env sig.params args) m (fun ps after =>
-      after = m ∧ (∀ p ∈ ps, PendingLoads m.store p) ∧ tempLocs (ps.map (pendingValue m.store)) = [] ∧
-      ∀ bindFuel, Executes (bindParams prog bindFuel sig.params (ps.map (pendingValue m.store))) m
-        (FieldBindings prog s.vars env m.store args sig.params)) := by
+    args.length = sig.params.length ∧
+    (∀ a p, (a, p) ∈ args.zip sig.params → CheckedFieldArg prog s.vars a p) ∧
+    ∃ locs mid, (locationArgs prog sig.params args).run s = .ok (locs, s) ∧
+      (checkExclusive locs).run mid = .ok ((), mid) := by
   obtain ⟨_, fit, marks, mid, located, ok, exclusive⟩ := checkExprAs_arguments resolve checked
   have check := ScalarCheck.checkedPlaces (prog := prog) (s := s) (CheckedFieldArg prog s.vars)
     fit callee .call sig.params.length args.length sig.params args
@@ -256,6 +274,23 @@ theorem prepareCheckedFields {sig : Signature} {callee : Name} {args : List Expr
     obtain ⟨_, _, source⟩ := fields a ha
     exact checkFieldArg frame source (each p hp) fit callee .call
   obtain ⟨-, len, typed, -⟩ := check bare single s.changes marks mid ok
+  exact ⟨len, typed, _, _, located, exclusive⟩
+
+/-- The argument stage shared by binding alone and running a call.
+This supplies the binding step at the fuel the call chooses. -/
+theorem prepareCheckedFields {sig : Signature} {callee : Name} {args : List Expr}
+    {asRef late arg : Bool} {target : Option Place} {t : Ty}
+    {out : Check.State} {fuel : Nat}
+    (frame : ScalarFrameAt true prog m.store s.vars env building)
+    (fields : ∀ a ∈ args, ∃ v t, FieldSource prog s.vars a v t)
+    (each : ∀ p ∈ sig.params, FieldParam prog p)
+    (resolve : callSig prog callee = .ok sig)
+    (checked : (checkExprAs prog asRef (.call callee args) late target arg).run s = .ok (t, out)) :
+    RunsAs (evalArgs prog fuel env sig.params args) m (fun ps after =>
+      after = m ∧ (∀ p ∈ ps, PendingLoads m.store p) ∧ tempLocs (ps.map (pendingValue m.store)) = [] ∧
+      ∀ bindFuel, Executes (bindParams prog bindFuel sig.params (ps.map (pendingValue m.store))) m
+        (FieldBindings prog s.vars env m.store args sig.params)) := by
+  obtain ⟨len, typed, _, _, located, exclusive⟩ := checkedFieldArgs frame fields each resolve checked
   refine (evalArgs_fields frame sig.params args [] fuel len typed).weaken ?_
   rintro ps after ⟨same, more, rfl, length, loads, noTemps, values, origins⟩
   subst after

@@ -28,6 +28,10 @@ The cell must hold a struct and the borrowed part must be whole. The rest of the
 When the caller's enclosing struct was also whole, it stays whole. The path from the enclosing struct to the borrowed field followed by the path from the borrow to the destination describes the same write in the same store.
 :::
 
+:::readable MojoGrimoire.Soundness.assignWholePart
+For a direct binding, assigning either the variable or a field first evaluates the expression. If the destination then holds a whole value and the write succeeds, the assignment keeps the same bindings and leaves the effects of the write. This rule assumes there are no destructors.
+:::
+
 :::readable MojoGrimoire.Soundness.assignStructField
 For assignment through a struct parameter in a program without destructors, suppose evaluating the right-hand side gives a whole value of the declared type and leaves the borrow whole in a struct cell. The assignment writes the narrowed result into that store. Destroying the old field changes no further cell. The effects of evaluating the expression are accounted for separately from the write.
 :::
@@ -44,4 +48,6 @@ MojoGrimoire.Soundness.WholeValue.writeField 7324563062922694023
 MojoGrimoire.Soundness.FieldWrite.enclosing 1659630579777050041
 
 MojoGrimoire.Soundness.assignStructField 13045565182315984742
+
+MojoGrimoire.Soundness.assignWholePart 6965886862545858620
 ```
