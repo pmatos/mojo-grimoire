@@ -161,6 +161,27 @@ private def elem : Place := .index (.var "xs") (.int 0)
   (xs ++ ["print(two(pick(xs[0], b, True), grow(xs)))"]) (.invalidatedReference elem)
 #guard rejects [] (xs ++ ["var l: List[Int] = [pick(xs[0], b, True), grow(xs)]", "print(l)"])
   (.invalidatedReference elem)
+-- Even when the call selects b, the first element of a bare literal
+-- depends on both declared origins until all elements are evaluated (#140).
+#guard rejects [] (xs ++ ["var l = [pick(xs[0], b, False), grow(xs)]", "print(l)"])
+  (.invalidatedReference elem)
+#guard rejects [] (xs ++ ["print(len([pick(xs[0], b, False), grow(xs)]))"])
+  (.invalidatedReference elem)
+#guard rejects [] (xs ++ ["var l = [1, pick(xs[0], b, False), grow(xs)]", "print(l)"])
+  (.invalidatedReference elem)
+#guard rejects [] (xs ++ ["var l = List[Int]([pick(xs[0], b, False), grow(xs)])", "print(l)"])
+  (.invalidatedReference elem)
+#guard rejects ["@fieldwise_init", "struct Picker(Movable):", "    var n: Int",
+    "    def sel(self, ref a: Int, ref b: Int) -> ref [a, b] Int:", "        return b"]
+  (xs ++ ["var p = Picker(5)", "var l = [p.sel(xs[0], b), grow(xs)]", "print(l)"])
+  (.invalidatedReference elem)
+-- A change before the call leaves its result valid. A later change
+-- affects only the declared origins of a reference result.
+#guard prints ["def other(ref a: Int, ref b: Int) -> ref [b] Int:", "    return b"]
+  (xs ++ ["var l = [other(xs[0], b), grow(xs)]", "print(l)"]) ["[5, 0]"]
+#guard prints [] (xs ++ ["var l = [grow(xs), pick(xs[0], b, False)]", "print(l)"]) ["[0, 5]"]
+#guard prints ["def value(ref a: Int, ref b: Int) -> Int:", "    return b"]
+  (xs ++ ["var l = [value(xs[0], b), grow(xs)]", "print(l)"]) ["[5, 0]"]
 #guard rejects ["def first(ref xs: List[Int]) -> ref [xs] List[Int]:", "    return xs",
     "def shrink(mut ys: List[List[Int]]) -> Int:", "    var t = ys.pop()", "    return 0"]
   ["var ls: List[List[Int]] = [[1, 2]]", "print(first(ls[0]), shrink(ls))"]

@@ -31,8 +31,9 @@ and what it is: a string literal outside `print`, a call of `range`
 outside $`\mathsf{List}[T](\ldots)`, a type argument applied to a struct of the
 program (`outsideShadow`), a function of the program used as a value,
 an overloaded function or method, a member of a list or of an array whose
-types are not specified yet, or a call that may raise in a function that does not. A type argument applied to a name that
-the program declares as a struct, $`\mathsf{List}[\ldots]` or
+types are not specified yet, a compile-time member of a value or a call
+that may raise in a function that does not. A type argument applied to
+a name that the program declares as a struct, $`\mathsf{List}[\ldots]` or
 $`\mathsf{Array}[\ldots, n]`, is outside the subset (`shadowApplication`),
 at the line of the name: the struct takes no type arguments, so Mojo
 rejects the application. The text of a file is no program of the subset
