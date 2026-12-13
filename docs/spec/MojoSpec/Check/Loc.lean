@@ -93,7 +93,9 @@ exclusivity reads a located operand with places passed mutably in place
 of those that pass on a mutable reference (`possibleLocation`).
 A transfer $`p\,\hat{}` passed to a `var` parameter that the origin names
 contributes the place $`p`. A temporary passed to such a parameter
-contributes no place.
+contributes no place in the caller. In particular, when a method copies
+a receiver from a list element into a `var self`, a later change to the
+list cannot invalidate the reference to the copy.
 :::
 
 :::readable MojoGrimoire.Check.calleeOf MojoGrimoire.Check.throughTemp MojoGrimoire.Check.tempOrigin MojoGrimoire.Check.tempArgs
@@ -114,6 +116,8 @@ reports it. The name of the callee is what `notAPlace` reports where a
 `ref` binding or an expression statement needs a location
 (`calleeOf`).
 A temporary passed to a `var` parameter is consumed at the call.
+Even when a receiver is itself a reference to a temporary, a copy
+passed to `var self` is separate from the borrowed value.
 The rules for a returned reference into that argument are in the
 section on a `var` parameter in an origin.
 :::
@@ -200,7 +204,7 @@ MojoGrimoire.Check.lateCall 14809925829444760523
 
 MojoGrimoire.Check.lateArgs 8131562331719067501
 
-MojoGrimoire.Check.locOfAs 3162020810094759452
+MojoGrimoire.Check.locOfAs 12027632331570820594
 
 MojoGrimoire.Check.placeOf 9449606092232237243
 
@@ -212,7 +216,7 @@ MojoGrimoire.Check.calleeOf 8446535566712083350
 
 MojoGrimoire.Check.throughTemp 2434101086855850691
 
-MojoGrimoire.Check.tempOrigin 17186607842387163086
+MojoGrimoire.Check.tempOrigin 1175624604040791196
 
 MojoGrimoire.Check.tempArgs 15669278846314988746
 

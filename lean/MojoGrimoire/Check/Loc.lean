@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.Places
+import MojoGrimoire.Check.OwnedOrigin
 
 /-!
 Located operands: the expressions that name a location, which an argument
@@ -6,9 +6,10 @@ passed by reference passes as it is, without copying it.
 
 A place names its own location or the corresponding place in each
 origin of its reference. A call returning a reference names the origins
-of its origin arguments, including a method receiver. A temporary
+of its origin arguments, including a method receiver. A borrowed temporary
 origin lives as long as the reference but contributes no place, and the
-reference cannot change through it (#80). See `locOfAs` for the two
+reference cannot change through it (#80). A consumed temporary instead
+leaves an uninitialized origin when the call returns (#1043). See `locOfAs` for the two
 mutability tests and `originsOf` for transfers and temporary arguments.
 
 For exclusivity, `mut` and mutable loans (`lentMutably`) must be disjoint
@@ -172,7 +173,7 @@ def locOfAs (prog : Program) (strict : Bool) (e : Expr) (mutableOf : Place → C
     let some (rest, mr) ← originsOf prog strict os params args mutableOf | pure none
     match self with
     | some s =>
-      if os.contains s.name then
+      if os.contains s.name && !receiverByCopy p s then
         pure (some (resolvePlace (← get).vars p ++ rest, passOn s.conv (← mutableOf p) && mr))
       else pure (some (rest, mr))
     | none => pure (some (rest, mr))
@@ -250,7 +251,7 @@ def tempOrigin (prog : Program) (direct : Bool) : Expr → CheckM Bool
     let sig ← tryCatch (do pure (methodSig prog (← placeTy prog p) m args.length).toOption)
       fun _ => pure none
     let some ⟨self, params, _, some os, _⟩ := sig | pure direct
-    if self.any (os.contains ·.name) && (← throughTemp p) then return true
+    if self.any (fun s => os.contains s.name && !receiverByCopy p s) && (← throughTemp p) then return true
     tempArgs prog direct os params args
   | .withDrops e _ _ _ => tempOrigin prog direct e
   | _ => pure direct

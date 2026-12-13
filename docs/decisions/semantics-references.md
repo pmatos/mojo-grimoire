@@ -142,16 +142,19 @@ choices (#18):
   consumes its argument, so the reference it returns names the place `p`
   of the argument `p^`, which stays uninitialized until it is assigned
   again. Binding the reference with `ref` or calling the function as a
-  statement uses nothing; using the call's value, or the binding while
+  statement leaves the result unread. Using the value, or the binding while
   `p` is uninitialized, is `uninitializedUse`, and once `p` is assigned
   again the binding reads from its new value. The body may return the
-  parameter itself or an element of an array. A field or a list element
-  has its own origin (`escapingReference`). The model rejects a call that
-  passes a temporary there as `uninitializedUse`, though the compiler accepts one
-  whose reference is never read (#1043).
-  A field or a list element has an origin of its own and may not be
-  returned, as the compiler does (#56, #67): `return p.a`, or `return
-  xs[0]` for a list `xs`. An element of an array may be returned.
+  parameter itself or an array element. A field or a list element has
+  its own origin, so `return p.a` or `return xs[0]` for a list `xs`
+  gives `escapingReference` (#56, #67).
+  With a temporary argument, including a copied `var self`, the call
+  owns a fresh cell and destroys its contents on return (#1043). A call
+  statement and a `ref` binding leave this cell unread. The binding
+  keeps an uninitialized origin that no reassignment of the caller's
+  variables can restore. Any read, including through another binding or
+  for a write, is `uninitializedUse`. Returning the reference is
+  `escapingReference` after the result type is compared.
 - A reference overlaps what its origins overlap, for argument
   exclusivity. A reference through another reference points into the same
   place of each of the other's origins.

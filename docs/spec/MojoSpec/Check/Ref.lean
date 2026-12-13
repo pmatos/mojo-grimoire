@@ -21,7 +21,9 @@ point into, and whether it may be changed.
 
 A reference is bound with `ref x = e`, where `e` is a located operand
 (`MojoGrimoire.Check.locOf`): a place, or a call of a function or method
-that returns a reference, whose temporary origin arguments are left out. Its origins are the places it may point into: the
+that returns a reference. Borrowed temporary arguments are left out.
+A consumed temporary leaves an uninitialized origin. The other
+origins are the places the reference may point into, namely the
 place itself, or the origins of the arguments, a method's receiver
 included, passed to the parameters that the callee's origin names. A
 reference may be changed only when every origin may be. A use requires
@@ -49,6 +51,15 @@ is no reference. So is a call or a method call that two overloads fit
 equally well, which is $`\mathsf{ambiguousCall}`.
 :::
 
+:::readable MojoGrimoire.Check.checkRefCall MojoGrimoire.Check.checkRefCall_id MojoGrimoire.Check.locateResult
+Locating the result of a call requires the same receiver, arguments
+and releases as borrowing it. Only the access to the result itself is
+omitted. In `ref r = f([1])`, where `f` returns a reference through its
+`var` parameter, the call consumes the list. Binding `r` is allowed.
+Passing `f([1])` to a function that reads its argument would already
+use the consumed list.
+:::
+
 :::readable MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refCall MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn MojoGrimoire.Check.noneValue MojoGrimoire.Check.valueReturn (pin := MojoGrimoire.Check.structMisfit)
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which it locates: a bare or field place is not read, while a
@@ -64,10 +75,10 @@ its variable may be: through $`p\,\hat{}` too, as Mojo allows, but not
 through an element of a place reached through $`p\,\hat{}`, such as
 `p^.l[0]` or `l^.__getitem__(0)`, which Mojo passes to the
 element's getter as a value that cannot be changed. A
-call gives its origins as a located operand, a temporary origin argument
-left out. A `return` names its reference through the same located
-operand, but a call that locates none, since an origin argument is a
-temporary or is read late, is $`\mathsf{escapingReference}` there
+call gives its origins as a located operand. A `return` names its
+reference through the same located operand. A reference into a consumed
+temporary cannot be returned. Like a call that locates no operand because
+an argument is temporary or read late, it is $`\mathsf{escapingReference}` there
 (`refReturn`), once the returned value's type has been compared with the
 result's. A returned value that is no location, `None` where no variable
 has that name (`noneValue`), or any expression but a place, $`p\,\hat{}`
@@ -89,9 +100,10 @@ misfit. So is a call that two overloads fit equally well, which reports
 its arguments' errors and then $`\mathsf{ambiguousCall}`. An `and`, `or`
 or `not` is no call, but a `ref` binding of one whose operand fails so,
 or is such an ambiguous call, reports that error first (`testMisfit`).
-A call with destructions around it, at any depth, names what the call
-names, and its destructions are checked with it; a place with
-destructions around it names nothing.
+The signature of a call determines what it names even with destructions
+around it. A release around the call keeps its location. A second release
+around that operand takes the value first, which requires it to be live.
+A place with destructions around it names nothing.
 Any other expression, a struct's construction included, is rejected.
 A place through the element of an $`\mathsf{Int}` has no memory origin,
 and is $`\mathsf{escapingReference}`, in a binding or a return alike,
@@ -129,9 +141,15 @@ one, or anything under one, is $`\mathsf{escapingReference}`; an element
 of an array, at any depth, stays within the array's origin.
 :::
 ```pins
+MojoGrimoire.Check.checkRefCall 2157522442027876946
+
+MojoGrimoire.Check.checkRefCall_id 3823275941213167528
+
+MojoGrimoire.Check.locateResult 4276422306750194342
+
 MojoGrimoire.Check.valueReturn 16374011180299928376
 
-MojoGrimoire.Check.noneValue 17122822017418563943
+MojoGrimoire.Check.noneValue 7692732351548762876
 
 MojoGrimoire.Check.locatePlace 8185432249138086994
 
@@ -141,17 +159,17 @@ MojoGrimoire.Check.refOfPlace 18265952776284340354
 
 MojoGrimoire.Check.noMemoryOrigin 14965463027077775464
 
-MojoGrimoire.Check.refTarget 5861361551476799965
+MojoGrimoire.Check.refTarget 1557598512989108110
 
 MojoGrimoire.Check.refCall 12084162660986370265
 
-MojoGrimoire.Check.refLocated 9477465480783591846
+MojoGrimoire.Check.refLocated 4105107793004664059
 
-MojoGrimoire.Check.refReturn 11325505356999429074
+MojoGrimoire.Check.refReturn 1664530293947557267
 
 MojoGrimoire.Check.structMisfit 10776345827205039381
 
-MojoGrimoire.Check.refSubscripts 9011007786544511173
+MojoGrimoire.Check.refSubscripts 17057746697629508250
 
 MojoGrimoire.Check.withinOrigin 16684585582372494429
 

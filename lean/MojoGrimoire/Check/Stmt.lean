@@ -276,7 +276,8 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     let (t, origins, m) ← refTarget prog sig.name e
     let sub ← refSubscripts prog e
     let tmp ← tempOrigin prog true e
-    modify fun s => { s with vars := ⟨x, t, .alias origins m sub tmp, [], [], [], [], []⟩ :: s.vars }
+    let dead ← consumedTemp prog e
+    modify fun s => { s with vars := bindOrigins x t origins m sub tmp dead s.vars }
   | .assign p e => checkAssign prog p e
   | .expr e => match e with
     | .place p => do
@@ -289,7 +290,8 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
       discard (requireTransferable prog p)
     | e => do
       checkSetter prog e
-      let _ ← checkExprAs prog (← deadCall prog e).isSome e
+      let dead := (← deadCall prog e).isSome
+      let _ ← if dead then locateResult prog e else checkExprAs prog false e
       if ← tempOrigin prog false e then throw (CheckError.notAPlace (calleeOf e))
   | .discard e => do
     let _ ← checkExprAs prog true e
