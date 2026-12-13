@@ -206,11 +206,13 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     let (a', ta) := inferExpr prog env .unknown a
     match declaredMethod prog ta (unaryMethod op), op with
     | some (s, fd), .neg => (.call (methodCallee s "__neg__") [a'], some fd.result)
+    | some (s, fd), .invert => (.call (methodCallee s "__invert__") [a'], some fd.result)
     | some (s, fd), .not =>
       let test := .call (methodCallee s "__bool__") [a']
       if fd.result == .bool then (.unary .not test, some .bool)
       else (.unary .invert test,
         match invertTy prog fd.result with | .ok t => some t | .error _ => some .bool)
+    | _, .invert => (.unary .invert (borrowedTransfer a'), ta)
     | _, .not => (.unary .not (if ta.any builtinTested then borrowedTransfer a' else a'), some .bool)
     | _, _ => (.unary op a', some (if op == .neg then .int else .bool))
   | .binary op a b =>

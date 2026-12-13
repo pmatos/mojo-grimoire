@@ -82,6 +82,8 @@ private def rejectsImmutable (body : List String) : Bool :=
   run prog 100000 matches .rejected ⟨"main", .argumentExclusivity _⟩
 -- The call would run before an operand with an effect, or not as often.
 #guard unread ["print(arg(2), same(p).a)"]
+#guard unread ["print(~p.a, same(p).a)"]
+#guard unread ["print(~1, same(p).a)"]
 #guard unread ["print(p.l[0], same(p).a)"]
 #guard unread ["print(same(p).a < 3, same(p).a)"]
 #guard unread ["print(False and same(p).a == 1)"]

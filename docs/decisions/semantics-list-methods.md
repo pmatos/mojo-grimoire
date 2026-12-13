@@ -29,7 +29,7 @@ recommended; the human chose to model them now.
   its elements' implicit copies (#386). A literal of `Int`s of the wrong length, as an
   index or the argument of `pop`, still fails SIMD's constraint
   (`noMatchingInit`, see [semantics-lists.md](semantics-lists.md)). An
-  index `xs[i]` made only of integer literals, negation,
+  index `xs[i]` made only of integer literals, negation, inversion,
   `+`, `-`, `*`, `//` and `%` is computed when the program is compiled,
   and is rejected when it is negative (`negativeIndex`). `//` and `%` round toward negative infinity
   and give 0 for a zero divisor, as the compiler does.

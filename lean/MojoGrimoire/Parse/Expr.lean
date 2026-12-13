@@ -4,7 +4,7 @@ import MojoGrimoire.Parse.RefCalls
 
 /-!
 The parsing of expressions, with Mojo's precedence, loosest first: `or`,
-`and`, `not`, comparisons, `+` and `-`, `*`, `//` and `%`, unary `-`, and
+`and`, `not`, comparisons, `+` and `-`, `*`, `//` and `%`, unary `-` and `~`, and
 then the postfix forms of a primary expression.
 
 A field, an index or a transfer after a call reads the location that the
@@ -90,7 +90,7 @@ def nonOperandKeywords : List String :=
 def startsOperand : Tok → Bool
   | .int _ | .str _ => true
   | .ident x => !nonOperandKeywords.contains x
-  | .sym s => ["+", "-", "*", "(", "[", "=="].contains s
+  | .sym s => ["+", "-", "~", "*", "(", "[", "=="].contains s
   | .lineSemi _ | .newline | .indent _ | .dedent => false
 
 /-- Whether, after the name `List`, a field of it is next that the model
@@ -221,7 +221,7 @@ def productRest (fuel : Nat) (a : Expr) : P Expr :=
       productRest n (.binary op a b)
     | none => pure a
 
-/-- Reads `-e`, or a postfix chain. A negated integer literal is a negative
+/-- Reads `-e`, `~e` or a postfix chain. A negated integer literal is a negative
 literal. -/
 def unaryExpr (fuel : Nat) : P Expr :=
   match fuel with
@@ -233,6 +233,10 @@ def unaryExpr (fuel : Nat) : P Expr :=
       | e =>
         sawEffect
         pure (.unary .neg e)
+    else if ← acceptSym "~" then
+      let e ← unaryExpr n
+      sawEffect
+      pure (.unary .invert e)
     else pure (← chain n).toExpr
 
 /-- Reads a primary expression and its postfix forms. -/
