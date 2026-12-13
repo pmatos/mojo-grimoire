@@ -138,7 +138,7 @@ theorem callFun_mut {prog : Program} {fd : FunDecl} {env passed : Env} {as : Lis
     (typedAs : ∀ prm a, (prm, a) ∈ fd.params.zip as → ArgAt prog env s.store prm a)
     (distinct : (argLocs fd.params as).Nodup) (tempDistinct : (tempLocs as).Nodup)
     (named : ∀ loc ∈ argLocs fd.params as, ∃ c ∈ passed, c.2.ref.loc = loc)
-    (grown : Overwrites passed base s.store) (below : ∀ l ∈ argLocs fd.params as, l < base.size)
+    (grown : Overwrites passed base s.store)
     (above : ∀ l ∈ tempLocs as, base.size ≤ l)
     (allocated : ∀ b ∈ env, b.2.ref.loc < base.size)
     (noOut : ∀ prm ∈ fd.params, prm.conv ≠ .out)
@@ -148,26 +148,25 @@ theorem callFun_mut {prog : Program} {fd : FunDecl} {env passed : Env} {as : Lis
       Executes (fin r as) t (fun _ store => Overwrites passed base store)) :
     Executes (callFun prog j fd as fin) s
       (fun r store => Returns fd.result r ∧ Overwrites passed base store) := by
-  have apartTemps : ∀ l ∈ tempLocs as, l ∉ argLocs fd.params as := fun l hl ha =>
-    absurd (above l hl) (Nat.not_le.mpr (below l ha))
   apply callFun_of_body (narrow := fun r s post => ⟨post.1.narrow, post.2⟩)
     (bound := fun env' store => ParamCells prog fd.params store env' ∧
       Overwrites [] s.store store ∧
-      (∀ q b, (q, b) ∈ fd.params.zip env' → BoundCell env s.store fd.params as q b) ∧
+      (∀ q b, (q, b) ∈ fd.params.zip env' → BoundCell s.store fd.params as q b) ∧
       ∀ l ∈ tempLocs as, ∃ b ∈ env', b.2.ref = ⟨l, []⟩ ∧ b.2.owned = false)
     (returned := fun r store => Returns fd.result r ∧ Overwrites passed base store ∧
       ∀ l ∈ tempLocs as, ∃ w ty, store[l]? = some w ∧ WholeValue prog ty w) j (by
       rw [List.find?_eq_none]; intro p mem; simp [noOut p mem])
-  · exact bindParams_scalar (j - 1) s noOut lenAs typedAs distinct tempDistinct apartTemps
+  · exact bindParams_scalar (j - 1) s noOut lenAs typedAs (PlacesApart.ofRoots typedAs distinct) tempDistinct
       fun l hl b hb => Nat.ne_of_lt (Nat.lt_of_lt_of_le (allocated b hb) (above l hl))
   · rintro n env' t eq ⟨cells, bound, past, temps⟩
     exact (calls.ordinary fd mem n (by omega) t env' cells).weaken fun _ _ ⟨r, confined, borrowed⟩ =>
       ⟨r, confined.overwrites_bound borrowed (grown.trans (bound.mono (by simp))) (fun b mem => by
         obtain ⟨q, hq⟩ := exists_zip_of_mem cells.length mem
-        rcases past q b hq with high | ⟨inArgs, rest⟩ | ⟨inTemps, -⟩ | ⟨-, ⟨s0, fs, held⟩ | ⟨_, _, ty, -⟩, d, hd, same⟩
+        rcases (past q b hq).roots typedAs with high | ⟨inArgs, ⟨c, hc, eq⟩, rest⟩ | ⟨inTemps, -⟩ | ⟨-, ⟨s0, fs, held⟩ | ⟨_, _, ty, -⟩, d, hd, same⟩
         · exact .inl (Nat.le_trans grown.size high)
         · obtain ⟨owned, root, w, slot, typed⟩ := rest
-          obtain ⟨w0, slot0, typed0⟩ := grown.back (below _ inArgs) slot typed
+          have lt : b.2.ref.loc < base.size := eq ▸ allocated c hc
+          obtain ⟨w0, slot0, typed0⟩ := grown.back lt slot typed
           exact .inr (.inl ⟨owned, root, named _ inArgs, w0, slot0, typed0⟩)
         · exact .inl (above _ inTemps)
         · have lt : b.2.ref.loc < base.size := same ▸ allocated d hd
@@ -227,11 +226,6 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
         refine ⟨(x, c), List.mem_filter.mpr ⟨lookup_mem lookup, by simpa using hx⟩, ?_⟩
         rw [← eq]
         simp [cellOf, lookup]
-      have below (l : Nat) (inArgs : l ∈ argLocs fd.params (ps.map (pendingValue s.store))) : l < m.store.size := by
-        rw [argLocs_map, locs] at inArgs
-        obtain ⟨x, hx, rfl⟩ := List.mem_map.mp inArgs
-        obtain ⟨c, lookup⟩ := mutNames_bound argsRun frame hx
-        simpa [cellOf, lookup] using frame.allocated _ (lookup_mem lookup)
       have noBackArgs : ∀ a ∈ ps.map (pendingValue s.store), ∀ b r, a ≠ .tempBack b r := by
         intro arg ha
         obtain ⟨q, hq, rfl⟩ := List.mem_map.mp ha
@@ -241,7 +235,7 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
       rw [← tempLocs_map s.store] at tempNodup tempHigh
       refine (callFun_mut m.store s j callee.mem calls lenAs (pendingValues_args (fun prm mem => (callee.params prm mem).imp_right structParam_ty) pending)
         distinct tempNodup (fun l mem => (named l mem).imp fun c h =>
-          ⟨mutBindings_sub env args fd.params c h.1, h.2⟩) e0 below (fun l mem => (tempHigh l mem).1)
+          ⟨mutBindings_sub env args fd.params c h.1, h.2⟩) e0 (fun l mem => (tempHigh l mem).1)
         frame.allocated callee.noOut (fun p hp => notListParam (callee.params p hp))
         fun r t typed e3 temps => ?_).runs.weaken ?_
       · have each : ∀ p ∈ ps, NoPendingTemp p := fun p mem o n => by
