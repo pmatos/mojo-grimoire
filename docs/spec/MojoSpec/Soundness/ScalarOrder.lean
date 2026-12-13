@@ -61,9 +61,9 @@ MojoGrimoire.Soundness.logicOrder 4929206688862849884
 
 MojoGrimoire.Soundness.PendingLoads 9097942193120785420
 
-MojoGrimoire.Soundness.PendingAt.loads 15722651104139949515
+MojoGrimoire.Soundness.PendingAt.loads 6062749061438900736
 
-MojoGrimoire.Soundness.PendingAt.loadsTyped 6579752201667988694
+MojoGrimoire.Soundness.PendingAt.loadsTyped 14653237719278118833
 
 MojoGrimoire.Soundness.PendingLoads.read 15921959637661492358
 

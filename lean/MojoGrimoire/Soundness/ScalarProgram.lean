@@ -1,14 +1,10 @@
 import MojoGrimoire.Soundness.StructFragment
 
 /-!
-The functions that a call may run in a program of the fragment of list
-locals. No
-call in a function body of such a program runs code of a struct
-(`structFree`), so a call
-runs one of its functions, or, for a call of `len` when none has that
-name, the standard library's `len`. A function takes `Int` and `Bool`
-parameters by `read`, `var` or `mut` and returns a value of its result
-type, never a reference.
+An ordinary call runs a function declared in the program, without
+invoking a method or constructing a struct. The signature has no
+reference result. The parameter rule distinguishes calls that can
+borrow mutable field paths from calls restricted to scalar roots.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -16,13 +12,19 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The function that a call of `f` runs in a scalar body: the call runs no
 code of a struct, so no struct has the name `f`, and `f` is one of the
-program's functions, with scalar parameters and no origin. -/
-structure ScalarCallee (prog : Program) (f : Name) (fd : FunDecl) : Prop where
+program's functions, with parameters meeting the given rule and no origin. -/
+structure ScalarCalleeAt (param : Program → Param → Prop) (prog : Program) (f : Name) (fd : FunDecl) : Prop where
   free : structFree prog f = true
   found : findCallee prog f = some fd
   mem : fd ∈ prog.funs
-  params : ∀ prm ∈ fd.params, scalarParam prm = true ∨ structParam prog prm = true
+  params : ∀ prm ∈ fd.params, param prog prm
   origin : fd.origin = none
+
+/-- The parameter types of ordinary calls without mutable fields. -/
+def RootParam (prog : Program) (prm : Param) : Prop :=
+  scalarParam prm = true ∨ structParam prog prm = true
+
+abbrev ScalarCallee := ScalarCalleeAt RootParam
 
 /-- The calls of a list of expressions run no code of a struct when those
 of each expression run none. -/

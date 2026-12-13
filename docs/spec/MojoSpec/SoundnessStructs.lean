@@ -10,6 +10,7 @@ import MojoSpec.Soundness.StructReadCheck
 import MojoSpec.Soundness.StructGrammar
 import MojoSpec.Soundness.StructCall
 import MojoSpec.Soundness.StructArgs
+import MojoSpec.Soundness.ArgumentOrder
 import MojoSpec.Soundness.StructEval
 import MojoSpec.Soundness.StructArgCheck
 import MojoSpec.Soundness.StructArgument
@@ -47,6 +48,9 @@ import MojoSpec.Soundness.FieldReturn
 import MojoSpec.Soundness.FieldCall
 import MojoSpec.Soundness.FieldPermissions
 import MojoSpec.Soundness.FieldBody
+import MojoSpec.Soundness.MixedCheck
+import MojoSpec.Soundness.MixedArgs
+import MojoSpec.Soundness.MixedCall
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -78,6 +82,7 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 {includeReadable "." MojoGrimoire.Soundness.StructCall "The temporaries of a call" MojoSpec.Soundness.StructCall (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.StructArgs "Borrowing lists and structs as arguments" MojoSpec.Soundness.StructArgs (level := 1)}
+{includeReadable "." MojoGrimoire.Soundness.ArgumentOrder "Keeping arguments typed until their loads" MojoSpec.Soundness.ArgumentOrder (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.StructEval "Running field reads and constructions" MojoSpec.Soundness.StructEval (level := 1)}
 
@@ -150,3 +155,6 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 {includeReadable "." MojoGrimoire.Soundness.FieldPermissions "Permission to pass on a borrow" MojoSpec.Soundness.FieldPermissions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.FieldBody "Assignment through borrowed parameters" MojoSpec.Soundness.FieldBody (level := 1)}
+{includeReadable "." MojoGrimoire.Soundness.MixedCheck "Checking field and expression arguments" MojoSpec.Soundness.MixedCheck (level := 1)}
+{includeReadable "." MojoGrimoire.Soundness.MixedArgs "Delayed loads around a nested call" MojoSpec.Soundness.MixedArgs (level := 1)}
+{includeReadable "." MojoGrimoire.Soundness.MixedCall "Calling through mutable field arguments" MojoSpec.Soundness.MixedCall (level := 1)}

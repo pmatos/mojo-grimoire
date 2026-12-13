@@ -79,21 +79,21 @@ theorem execFieldStep {mid after stmt body res live} {n : Nat}
 
 /-- A checked mutable argument contributes only a path at or below
 one of the caller's writable bindings. -/
-theorem FieldPermissions.covers {store} {args : List Expr} {params : List Param}
+theorem FieldPermissions.covers {store building} {args : List Expr} {params : List Param}
     (permit : FieldPermissions vars env allowed)
-    (frame : ScalarFrameAt true prog store vars env)
-    (typed : ∀ a p, (a, p) ∈ args.zip params → CheckedFieldArg prog vars a p) :
+    (frame : ScalarFrameAt true prog store vars env building)
+    (typed : ∀ a p, (a, p) ∈ args.zip params → p.conv = .mutable → CheckedFieldArg prog vars a p) :
     ∀ r ∈ fieldWrites env args params, ∃ base ∈ allowed, base.loc = r.loc ∧ base.path <+: r.path := by
   intro r mem
   obtain ⟨⟨a, p⟩, pair, atRef⟩ := List.mem_filterMap.mp mem
-  obtain ⟨_, v, source, change⟩ := typed a p pair
+  by_cases writable : p.conv = .mutable
+  case neg =>
+    simp [guard, writable] at atRef
+    cases atRef
+  obtain ⟨_, v, source, change⟩ := typed a p pair writable
   cases source with
   | @place q v steps _ path found access source declared =>
     obtain ⟨base, _, bound, _, free, _⟩ := fieldBase frame found access source
-    by_cases writable : p.conv = .mutable
-    case neg =>
-      simp [guard, writable] at atRef
-      cases atRef
     simp [guard, writable, path, bound, partBinding] at atRef
     subst r
     have can := change writable
@@ -125,7 +125,7 @@ theorem checkedFieldCall {s out : Check.State} {callee : Name} {args : List Expr
   have params := funSig_params_noOut (fd := fd) fun p mem => (each p mem).noOut
   have argsOk := checkedFieldArgs fields (params.symm ▸ each) (callSig_of_found free found) run
   rw [params] at argsOk
-  have covered := permit.covers frame argsOk.2.1
+  have covered := permit.covers frame fun a p mem _ => argsOk.2.1 a p mem
   refine ⟨same, live, ?_⟩
   have discard : ∀ k < fuel, Executes (evalCall prog k env (.call callee args) [] [] [] true) m
       (fun r store => r = .value .none ∧ ScopePostAt true allowed prog s.vars s.vars env m.store env store) := by

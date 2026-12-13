@@ -142,32 +142,32 @@ inductive CallSite (f : Name) (args : List Expr) : Expr → Prop where
 /-- Only calls in the expression need a rule for entering a body.
 Each rule receives the induction hypotheses for the arguments. -/
 structure CallSteps (prog : Program) (ctx : EvalContext prog) (vars : List VarState) (env : Env)
-    (e : Expr) : Prop where
-  ordinary : ∀ {f fd args}, CallSite f args e → ScalarCallee prog f fd → ArgsRunAt prog ctx vars env fd args →
+    (e : Expr) (policy : CallPolicy := .roots) : Prop where
+  ordinary : ∀ {f fd args}, CallSite f args e → ScalarCalleeAt policy.param prog f fd → ArgsRunAt prog ctx vars env fd args policy policy →
     CallRunsAt prog ctx vars env f args (Returns fd.result)
   initializer : ∀ {S sd fd args}, CallSite S args e → findStruct prog S = some sd → constructs prog S = true →
     sd.init = some fd → initializerEligible prog sd fd = true →
-    ArgsRunAt prog ctx vars env {fd with params := fd.params.tail} args →
+    ArgsRunAt prog ctx vars env {fd with params := fd.params.tail} args policy .roots →
     CallRunsAt prog ctx vars env S args (fun r => ∃ v, r = .value v ∧ WholeValue prog (.struct S) v)
 
 /-- The same call rules apply to every subexpression. -/
-theorem CallSteps.below {prog ctx vars env e a} (steps : CallSteps prog ctx vars env e)
-    (sub : ∀ {f args}, CallSite f args a → CallSite f args e) : CallSteps prog ctx vars env a where
+theorem CallSteps.below {policy prog ctx vars env e a} (steps : CallSteps prog ctx vars env e policy)
+    (sub : ∀ {f args}, CallSite f args a → CallSite f args e) : CallSteps prog ctx vars env a policy where
   ordinary site := steps.ordinary (sub site)
   initializer site := steps.initializer (sub site)
 
 /-- Restricting call rules to an argument uses its membership in the
 argument list, even when the argument is paired with a parameter. -/
-theorem CallSteps.argument {prog ctx vars env g es a} (steps : CallSteps prog ctx vars env (.call g es))
-    {α : Type} {ps : List α} {p : α} (mem : (a, p) ∈ es.zip ps) : CallSteps prog ctx vars env a :=
+theorem CallSteps.argument {policy prog ctx vars env g es a} (steps : CallSteps prog ctx vars env (.call g es) policy)
+    {α : Type} {ps : List α} {p : α} (mem : (a, p) ∈ es.zip ps) : CallSteps prog ctx vars env a policy :=
   steps.below (.arg (List.of_mem_zip mem).1)
 
 /-- All the evaluation forms of a well-typed expression preserve its type
 at any depth and fuel admitted by the call rules. A scalar expression
 gives a value of its type, and a construction a whole value of its
 struct. Both respect the field permissions of the frame. -/
-theorem evalTypedAt {prog : Program} {ctx : EvalContext prog} {vars env e t} (typed : ScalarTyped prog vars e t)
-    (steps : CallSteps prog ctx vars env e) :
+theorem evalTypedAt {policy} {prog : Program} {ctx : EvalContext prog} {vars env e t} (typed : ScalarTypedIn policy prog True vars e t)
+    (steps : CallSteps prog ctx vars env e policy) :
     TypedRunsAt prog ctx vars env e t := by
   have scalarOnly {e t} (ty : ∀ S, t ≠ .struct S) (h : ScalarRunsAt prog ctx vars env e t) :
       TypedRunsAt prog ctx vars env e t := ⟨fun _ => h, fun S eq => absurd eq (ty S)⟩
@@ -191,10 +191,10 @@ theorem evalTypedAt {prog : Program} {ctx : EvalContext prog} {vars env e t} (ty
   | elem found access list scalar init _ ih =>
     exact scalarOnly (valueNot (by rcases scalar with h | h <;> simp [ValueTy, h]))
       (elemRuns found access list (init trivial) ((ih (steps.below .index)).1 (.inl rfl)))
-  | call callee _ result arity typed places exclusive changeable ih =>
+  | call callee _ result arity typed checked ih =>
     refine scalarOnly (valueNot result) (ScalarEvaluation.call callee.free ?_)
     exact steps.ordinary .here callee
-      ⟨arity, typed, fun _ _ mem notF => ih _ _ mem notF (steps.argument mem), places, exclusive, changeable⟩
+      ⟨arity, typed, fun _ _ mem notF => ih _ _ mem notF (steps.argument mem), checked⟩
   | len free builtin _ _ ih =>
     exact scalarOnly (by simp) fun {_} fuel m calls frame => ScalarEvaluation.len free builtin lenOf_int
       fun j lt => evalListArg_int j ((ih (steps.below (.arg (.head _)))).1 (.inl rfl)) (ctx.mono calls (Nat.le_of_lt lt)) frame

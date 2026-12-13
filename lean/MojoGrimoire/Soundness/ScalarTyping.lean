@@ -139,76 +139,92 @@ def Forwarded (prog : Program) (vars : List VarState) (a : Expr) (prm : Param) :
     vars.find? (·.name == x) = some v ∧ v.access = .readOnly ∧
     (∃ S, v.ty = .struct S) ∧ pathTy prog v.ty p = some prm.ty
 
+/-- The parameter types, arguments that borrow directly and validation
+facts needed to pass ordinary arguments. The expression rules for all
+other arguments are shared. -/
+structure CallPolicy where
+  param : Program → Param → Prop
+  borrow : Program → List VarState → Expr → Param → Prop
+  checked : Program → List VarState → List Expr → List Param → Prop
+
+/-- Ordinary calls in the scalar proof and the arguments of explicit
+initializers restrict mutation to distinct, changeable variables. -/
+def CallPolicy.roots : CallPolicy where
+  param := RootParam
+  borrow := Forwarded
+  checked _ vars args params :=
+    (∀ a prm, (a, prm) ∈ args.zip params → prm.conv = .mutable → ∃ x, a = .place (.var x)) ∧
+    ((mutNames args params).map (varRoot vars)).Nodup ∧ MutChangeable vars args params
+
 /-- An expression whose operands type-check in the scalar context of the
 program `prog`. Each variable it reads is no reference, or a reference
 to an `Int` or a `Bool` into a whole variable, and when `strict` holds
 it, or the variable a reference points into, is initialized. A call has
 its function's result type, no variable hides the function, and it
 passes one argument of each parameter's type, either a forwarded borrow
-or an expression with its own derivation. The argument of a `mut`
-parameter is a variable that may be changed, and no two of them reach the
-same variable. A call of `len` when the program declares no function of
+or an expression with its own derivation. The call policy controls which arguments can
+be borrowed together and which of them may change. A call of `len` when the program declares no function of
 that name is the standard library's `len` of an `Int`, a SIMD vector of
 width one, or of a list variable: an `Int`. -/
-inductive ScalarTypedAs (prog : Program) (strict : Prop) (vars : List VarState) : Expr → Ty → Prop where
-  | int (n : Int) : ScalarTypedAs prog strict vars (.int n) .int
-  | bool (b : Bool) : ScalarTypedAs prog strict vars (.bool b) .bool
+inductive ScalarTypedIn (policy : CallPolicy) (prog : Program) (strict : Prop) (vars : List VarState) : Expr → Ty → Prop where
+  | int (n : Int) : ScalarTypedIn policy prog strict vars (.int n) .int
+  | bool (b : Bool) : ScalarTypedIn policy prog strict vars (.bool b) .bool
   | var {x v} (found : vars.find? (·.name == x) = some v) (access : ScalarAccess v.access)
       (scalar : v.ty = .int ∨ v.ty = .bool) (init : strict → initialized v.uninit [] = true) :
-      ScalarTypedAs prog strict vars (.place (.var x)) v.ty
+      ScalarTypedIn policy prog strict vars (.place (.var x)) v.ty
   | refVar {x v y m sub} (found : vars.find? (·.name == x) = some v)
       (access : v.access = .alias [.var y] m sub false) (scalar : v.ty = .int ∨ v.ty = .bool)
       (init : strict → ∀ w, vars.find? (·.name == y) = some w → initialized w.uninit [] = true) :
-      ScalarTypedAs prog strict vars (.place (.var x)) v.ty
+      ScalarTypedIn policy prog strict vars (.place (.var x)) v.ty
   | elem {x v u i} (found : vars.find? (·.name == x) = some v) (access : ScalarAccess v.access)
       (list : v.ty = .list u)
       (scalar : u = .int ∨ u = .bool) (init : strict → initialized v.uninit [] = true)
-      (index : ScalarTypedAs prog strict vars i .int) :
-      ScalarTypedAs prog strict vars (.place (.index (.var x) i)) u
-  | call {f fd args} (callee : ScalarCallee prog f fd) (unbound : vars.find? (·.name == f) = none)
+      (index : ScalarTypedIn policy prog strict vars i .int) :
+      ScalarTypedIn policy prog strict vars (.place (.index (.var x) i)) u
+  | call {f fd args} (callee : ScalarCalleeAt policy.param prog f fd) (unbound : vars.find? (·.name == f) = none)
       (result : ValueTy fd.result) (arity : args.length = fd.params.length)
       (typed : ∀ a prm, (a, prm) ∈ args.zip fd.params →
-        ¬ Forwarded prog vars a prm → ScalarTypedAs prog strict vars a prm.ty)
-      (places : ∀ a prm, (a, prm) ∈ args.zip fd.params → prm.conv = .mutable → ∃ x, a = .place (.var x))
-      (exclusive : ((mutNames args fd.params).map (varRoot vars)).Nodup)
-      (changeable : MutChangeable vars args fd.params) :
-      ScalarTypedAs prog strict vars (.call f args) fd.result
+        ¬ policy.borrow prog vars a prm → ScalarTypedIn policy prog strict vars a prm.ty)
+      (checked : policy.checked prog vars args fd.params) :
+      ScalarTypedIn policy prog strict vars (.call f args) fd.result
   | len {a} (free : structFree prog "len" = true) (builtin : findCallee prog "len" = none) (unbound : vars.find? (·.name == "len") = none)
-      (arg : ScalarTypedAs prog strict vars a .int) : ScalarTypedAs prog strict vars (.call "len" [a]) .int
+      (arg : ScalarTypedIn policy prog strict vars a .int) : ScalarTypedIn policy prog strict vars (.call "len" [a]) .int
   | lenList {x v u} (free : structFree prog "len" = true) (builtin : findCallee prog "len" = none)
       (unbound : vars.find? (·.name == "len") = none) (found : vars.find? (·.name == x) = some v)
       (access : ScalarAccess v.access) (list : v.ty = .list u) (init : strict → initialized v.uninit [] = true) :
-      ScalarTypedAs prog strict vars (.call "len" [.place (.var x)]) .int
+      ScalarTypedIn policy prog strict vars (.call "len" [.place (.var x)]) .int
   | print {args types} (free : structFree prog "print" = true) (builtin : findCallee prog "print" = none)
       (unbound : vars.find? (·.name == "print") = none) (arity : types.length = args.length)
-      (typed : ∀ a t, (a, t) ∈ args.zip types → ScalarTypedAs prog strict vars a t)
+      (typed : ∀ a t, (a, t) ∈ args.zip types → ScalarTypedIn policy prog strict vars a t)
       (scalar : ∀ t ∈ types, t = .int ∨ t = .bool) :
-      ScalarTypedAs prog strict vars (.call "print" args) .noneType
-  | unary {op a ta t} (arg : ScalarTypedAs prog strict vars a ta) (notCons : NotConstruct prog a)
-      (checked : unaryTy op ta = .ok t) : ScalarTypedAs prog strict vars (.unary op a) t
-  | binary {op a b ta tb t} (left : ScalarTypedAs prog strict vars a ta)
-      (right : ScalarTypedAs prog strict vars b tb) (leftCons : NotConstruct prog a)
+      ScalarTypedIn policy prog strict vars (.call "print" args) .noneType
+  | unary {op a ta t} (arg : ScalarTypedIn policy prog strict vars a ta) (notCons : NotConstruct prog a)
+      (checked : unaryTy op ta = .ok t) : ScalarTypedIn policy prog strict vars (.unary op a) t
+  | binary {op a b ta tb t} (left : ScalarTypedIn policy prog strict vars a ta)
+      (right : ScalarTypedIn policy prog strict vars b tb) (leftCons : NotConstruct prog a)
       (rightCons : NotConstruct prog b)
-      (checked : binaryTy op ta tb = .ok t) : ScalarTypedAs prog strict vars (.binary op a b) t
+      (checked : binaryTy op ta tb = .ok t) : ScalarTypedIn policy prog strict vars (.binary op a b) t
   | field {p x v u} (found : vars.find? (·.name == x) = some v) (root : placeRoot p = some x)
       (param : ((v.access = .readOnly ∨ v.access = .mutable) ∨
         v.access = .constructing ∧ initialized v.uninit (splitPlace p).2 = true) ∧
         ∃ S, v.ty = .struct S) (notVar : ∀ y, p ≠ .var y)
       (typed : pathTy prog v.ty p = some u) (scalar : u = .int ∨ u = .bool) :
-      ScalarTypedAs prog strict vars (.place p) u
+      ScalarTypedIn policy prog strict vars (.place p) u
   | construct {S sd args} (found : findStruct prog S = some sd) (cons : constructs prog S = true)
       (noInit : sd.init = none) (unbound : vars.find? (·.name == S) = none) (arity : args.length = sd.fields.length)
-      (typed : ∀ a d, (a, d) ∈ args.zip sd.fields → ScalarTypedAs prog strict vars a d.2) :
-      ScalarTypedAs prog strict vars (.call S args) (.struct S)
+      (typed : ∀ a d, (a, d) ∈ args.zip sd.fields → ScalarTypedIn policy prog strict vars a d.2) :
+      ScalarTypedIn policy prog strict vars (.call S args) (.struct S)
   | initializer {S sd fd args} (found : findStruct prog S = some sd) (cons : constructs prog S = true)
       (init : sd.init = some fd) (eligible : initializerEligible prog sd fd = true)
       (unbound : vars.find? (·.name == S) = none) (arity : args.length = fd.params.tail.length)
       (typed : ∀ a prm, (a, prm) ∈ args.zip fd.params.tail →
-        ¬ Forwarded prog vars a prm → ScalarTypedAs prog strict vars a prm.ty)
+        ¬ Forwarded prog vars a prm → ScalarTypedIn policy prog strict vars a prm.ty)
       (places : ∀ a prm, (a, prm) ∈ args.zip fd.params.tail → prm.conv = .mutable → ∃ x, a = .place (.var x))
       (exclusive : ((mutNames args fd.params.tail).map (varRoot vars)).Nodup)
       (changeable : MutChangeable vars args fd.params.tail) :
-      ScalarTypedAs prog strict vars (.call S args) (.struct S)
+      ScalarTypedIn policy prog strict vars (.call S args) (.struct S)
+
+abbrev ScalarTypedAs := ScalarTypedIn .roots
 
 /-- An expression whose operands type-check, and whose variables are
 initialized, in the scalar context. -/
@@ -216,16 +232,16 @@ abbrev ScalarTyped (prog : Program) (vars : List VarState) : Expr → Ty → Pro
   ScalarTypedAs prog True vars
 
 /-- Where its condition holds, a derivation initializes every variable it reads. -/
-theorem ScalarTypedAs.strict {P : Prop} {prog vars e t} (h : P) (typed : ScalarTypedAs prog P vars e t) :
-    ScalarTyped prog vars e t := by
+theorem ScalarTypedIn.strict {policy} {P : Prop} {prog vars e t} (h : P) (typed : ScalarTypedIn policy prog P vars e t) :
+    ScalarTypedIn policy prog True vars e t := by
   induction typed with
   | int n => exact .int n
   | bool b => exact .bool b
   | var found access scalar init => exact .var found access scalar fun _ => init h
   | refVar found access scalar init => exact .refVar found access scalar fun _ => init h
   | elem found access list scalar init _ ih => exact .elem found access list scalar (fun _ => init h) ih
-  | call callee unbound result arity _ places exclusive changeable ih =>
-    exact .call callee unbound result arity ih places exclusive changeable
+  | call callee unbound result arity _ checked ih =>
+    exact .call callee unbound result arity ih checked
   | len free builtin unbound _ ih => exact .len free builtin unbound ih
   | lenList free builtin unbound found access list init =>
     exact .lenList free builtin unbound found access list fun _ => init h
@@ -244,7 +260,7 @@ def exprShape : Expr → Bool
   | _ => false
 
 /-- A derivation types only literals, places, calls and operators. -/
-theorem ScalarTypedAs.shape {prog strict vars e t} (h : ScalarTypedAs prog strict vars e t) :
+theorem ScalarTypedIn.shape {policy prog strict vars e t} (h : ScalarTypedIn policy prog strict vars e t) :
     exprShape e = true := by
   cases h <;> rfl
 
@@ -279,7 +295,7 @@ theorem binaryTy_result {op : BinOp} {ta tb t : Ty} (a : ta = .int ∨ ta = .boo
 
 /-- Every derivation of an expression that is no construction gives a
 value type. -/
-theorem ScalarTypedAs.valueTy {prog strict vars e t} (h : ScalarTypedAs prog strict vars e t)
+theorem ScalarTypedIn.valueTy {policy prog strict vars e t} (h : ScalarTypedIn policy prog strict vars e t)
     (notCons : NotConstruct prog e) : ValueTy t := by
   induction h with
   | int => exact .inl rfl

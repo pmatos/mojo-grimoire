@@ -12,6 +12,10 @@ open MojoSpecSite
 
 A call in a function body of a program of the fragment of struct parameters runs no code of a struct, or constructs one. A call that runs none runs one of the program's functions, or, for a call of `len` when none has that name, the standard library's `len`. A function takes `Int` and `Bool` parameters, passed `read`, `var` or `mut`, and `read` struct parameters, and gives back a value of its result type, `None`, an `Int` or a `Bool`, never a reference.
 
+:::readable MojoGrimoire.Soundness.ScalarCalleeAt MojoGrimoire.Soundness.RootParam
+For an ordinary call, the declaration determines the parameter list and has no reference result. The parameter rule determines which modes and types are available. The rule for mutable scalar roots includes read-only struct parameters.
+:::
+
 :::readable MojoGrimoire.Soundness.ScalarCallee MojoGrimoire.Soundness.ScalarCallee.noOut
 *Definition: the callee of a call.* The function that a call of `f` runs is one that the program declares under the name `f`, with scalar and struct parameters and no origin. The call runs no code of a struct, so no struct has the name `f`, and the call constructs nothing. Its parameters are none of them `out`.
 :::
@@ -37,7 +41,7 @@ A scalar parameter is passed by value unless it is `mut`.
 :::
 
 ```pins
-MojoGrimoire.Soundness.ScalarCallee 12729160703767727336
+MojoGrimoire.Soundness.ScalarCallee 6618116948203098615
 
 MojoGrimoire.Soundness.ScalarCallee.noOut 14987248061178098651
 
@@ -70,4 +74,8 @@ MojoGrimoire.Soundness.passedByValue_scalar 7700769420597613546
 MojoGrimoire.Soundness.passedByValue_byValue 5220646111798974943
 
 MojoGrimoire.Soundness.callSig_of_found 152970506999010983
+
+MojoGrimoire.Soundness.ScalarCalleeAt 7006731018947167442
+
+MojoGrimoire.Soundness.RootParam 13664343873711788763
 ```

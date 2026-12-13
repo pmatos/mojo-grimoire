@@ -1,4 +1,5 @@
 import MojoGrimoire.Soundness.ScalarOrder
+import MojoGrimoire.Soundness.ScalarPrepare
 
 /-!
 Consequences of the order theorems of `MojoGrimoire.Soundness.ScalarOrder`,

@@ -28,6 +28,10 @@ Suppose the locations of a call satisfy exclusivity. For two direct borrows star
 Each place received at binding time must come from the expression at its position. Matching occurrences in order keeps repeated arguments distinct. Under this correspondence and matching arity, exclusivity of the call supplies the disjointness required for binding. Copies and temporaries supply no place to compare.
 :::
 
+:::readable MojoGrimoire.Soundness.FieldBindings MojoGrimoire.Soundness.noBack_of_noTemps MojoGrimoire.Soundness.bindFields
+Bind the parameters in the store left by the last argument. A scalar copy occupies a fresh cell. A read-only struct temporary uses a cell already allocated for that argument, outside all the caller's bindings. If there are no temporaries, there is nothing to copy back. Each mutable binding must refer to the caller's place at the corresponding argument position.
+:::
+
 ```pins
 MojoGrimoire.Soundness.FieldOrigin 15021451775419440381
 
@@ -39,9 +43,15 @@ MojoGrimoire.Soundness.fieldOverlap 12863368338453331117
 
 MojoGrimoire.Soundness.fieldArgumentsApart 14183387942717929170
 
-MojoGrimoire.Soundness.argumentAt 9685876365361317879
+MojoGrimoire.Soundness.argumentAt 12520902795782605519
 
 MojoGrimoire.Soundness.PlacesApart.ofChecked 1419939008634529878
 
 MojoGrimoire.Soundness.intElemBool_fields 7356581418850109706
+
+MojoGrimoire.Soundness.FieldBindings 10229919110745939408
+
+MojoGrimoire.Soundness.noBack_of_noTemps 2973829728040925935
+
+MojoGrimoire.Soundness.bindFields 10963201604675305066
 ```

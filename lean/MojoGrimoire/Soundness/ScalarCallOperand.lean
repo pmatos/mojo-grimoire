@@ -203,7 +203,7 @@ theorem checkedNamedCall {prog : Program} {s : Check.State} {f : Name} {fd : Fun
   rintro _ ⟨rfl, arity, typed, places, exclusive, changeable⟩
   rw [sameParams] at arity typed places exclusive changeable
   rw [sameResult]
-  exact .call c unbound result arity typed places exclusive changeable
+  exact .call c unbound result arity typed ⟨places, exclusive, changeable⟩
 
 /-- Checking a call or a construction in a program of the fragment, from
 a frame of the fragment, with arguments whose own checks read the state

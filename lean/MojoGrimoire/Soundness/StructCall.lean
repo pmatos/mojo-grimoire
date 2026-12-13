@@ -118,6 +118,12 @@ theorem tempLocs_inj : ∀ {as : List Arg}, (tempLocs as).Nodup → ∀ {i j : N
 the call makes a temporary only for an argument it passes as one. -/
 def NoPendingTemp (p : Pending) : Prop := ∀ o n, p ≠ .temp o ∧ p ≠ .literal o n
 
+/-- A pending value that can be loaded has no deferred temporary or
+literal cleanup. Struct temporaries are already arguments. -/
+theorem PendingLoads.noPendingTemp {store p} (loads : PendingLoads store p) : NoPendingTemp p := by
+  intro o k
+  constructor <;> rintro rfl <;> exact loads
+
 /-- What a call makes, for evaluated arguments none of which waits to fill
 a temporary, is the temporaries among them, each once. -/
 theorem madeBy_temps {ps : List Pending} (each : ∀ p ∈ ps, NoPendingTemp p) :

@@ -126,9 +126,9 @@ theorem RunsStmt.call {prog : Program} {res : Ty} {vars : List VarState} {f : Na
       (fun r store => r = .value .none ∧ Overwrites env m.store store) := by
     intro k lt
     cases typed with
-    | call callee _ _ arity typedArgs places exclusive changeable =>
+    | call callee _ _ arity typedArgs checked =>
       have argsRun : ArgsRun prog vars env _ args :=
-        ⟨arity, typedArgs, fun a prm hp direct => evalTyped (typedArgs a prm hp direct), places, exclusive, changeable⟩
+        ⟨arity, typedArgs, fun a prm hp direct => evalTyped (typedArgs a prm hp direct), checked⟩
       exact (evalCall_returns true callee argsRun (calls.mono (Nat.le_of_lt lt)) frame).weaken
         fun _ _ ⟨discarded, _, grown⟩ => ⟨discarded rfl, grown⟩
     | len free builtin _ arg =>

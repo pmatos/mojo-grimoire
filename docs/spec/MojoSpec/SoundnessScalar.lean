@@ -10,6 +10,7 @@ import MojoSpec.Soundness.ReadOnly
 import MojoSpec.Soundness.ScalarOperand
 import MojoSpec.Soundness.LoadFirst
 import MojoSpec.Soundness.ScalarArgs
+import MojoSpec.Soundness.ScalarPrepare
 import MojoSpec.Soundness.Runs
 import MojoSpec.Soundness.ScalarOrder
 import MojoSpec.Soundness.ScalarBind
@@ -97,6 +98,7 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 {includeReadable "." MojoGrimoire.Soundness.LoadFirst "Reading the operands of an operation" MojoSpec.Soundness.LoadFirst (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarArgs "Evaluating the arguments of a call" MojoSpec.Soundness.ScalarArgs (level := 1)}
+{includeReadable "." MojoGrimoire.Soundness.ScalarPrepare "Preparing scalar arguments" MojoSpec.Soundness.ScalarPrepare (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.Runs "Runs and the machine they leave" MojoSpec.Soundness.Runs (level := 1)}
 

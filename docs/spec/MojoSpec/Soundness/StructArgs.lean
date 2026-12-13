@@ -17,7 +17,7 @@ A struct parameter borrows a place in the caller’s store or a temporary by ref
 :::
 
 :::readable MojoGrimoire.Soundness.passedByValue_struct
-A struct parameter is `read` and passed by reference.
+A struct parameter in the read-only rule is passed by reference.
 :::
 
 :::readable MojoGrimoire.Soundness.ArgParam MojoGrimoire.Soundness.ArgParam.scalar MojoGrimoire.Soundness.ArgParam.struct MojoGrimoire.Soundness.ArgParam.owned
@@ -36,11 +36,11 @@ Passing a read-only struct parameter on uses its existing cell and path. Passing
 :::
 
 :::readable MojoGrimoire.Soundness.prepareArg_struct
-A construction passed to a struct parameter produces a whole value of its type. Evaluation of the arguments and execution of an explicit initializer may overwrite caller scalars. Allocating the temporary at the end of the store preserves existing cells. The parameter borrows this temporary and contributes no mutable place.
+A construction passed to a struct parameter produces a whole value of its type. Evaluating the construction may change permitted parts of the caller’s store. Allocating the temporary at the end of the store preserves existing cells. The parameter borrows this temporary and contributes no mutable place.
 :::
 
-:::readable MojoGrimoire.Soundness.pendingTemps_scalar MojoGrimoire.Soundness.evalArgs_typed
-An argument passed to a scalar parameter makes no temporary, unless it is the element of an `Int`, whose temporary the step after preparing it makes. Evaluating typed arguments in order gives each parameter its argument. The mutable places in the result are exactly the cells of the variables passed `mut`, in order. Each temporary is fresh and lies past the caller's cells. No argument of the function is the temporary of an element of an `Int`.
+:::readable MojoGrimoire.Soundness.pendingTemps_scalar
+An argument passed to a scalar parameter makes no temporary unless it is the element of an `Int` copied into a temporary for a mutable borrow.
 :::
 
 ```pins
@@ -64,11 +64,9 @@ MojoGrimoire.Soundness.ArgParam.struct 5127557267056559455
 
 MojoGrimoire.Soundness.ArgParam.owned 6549721995109019276
 
-MojoGrimoire.Soundness.prepareArg_struct 7390851946358683784
+MojoGrimoire.Soundness.prepareArg_struct 15796356451949367110
 
-MojoGrimoire.Soundness.pendingTemps_scalar 18295250597857767148
+MojoGrimoire.Soundness.pendingTemps_scalar 17993956706645662871
 
-MojoGrimoire.Soundness.evalArgs_typed 10500707211377332671
-
-MojoGrimoire.Soundness.prepareArg_forward 978634658683275615
+MojoGrimoire.Soundness.prepareArg_forward 18108313789598247880
 ```

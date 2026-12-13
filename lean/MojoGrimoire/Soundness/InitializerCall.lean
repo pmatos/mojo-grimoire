@@ -135,13 +135,13 @@ theorem evalInitializer {prog : Program} {sd : StructDecl} {fd : FunDecl} {param
   apply (allocateInitializer_of_check ok found).bind
   rintro _ a ⟨rfl, existing, blank, entry, shape, empty⟩
   have allocated := existing.overwrites env
-  apply (evalArgs_typed params args [] n a each argsRun.arity argsRun.typed argsRun.places
+  apply (evalArgs_typed params args [] n a each argsRun.arity argsRun.typed argsRun.checked.1
     argsRun.runs calls (frame.overwrite allocated)).bind
   rintro ps s ⟨_, rfl, len, pending, locs, grown, distinct, temps, noBack⟩
   have loads : ∀ p ∈ ps, PendingLoads s.store p := by
     intro p mem
     obtain ⟨prm, hp⟩ := exists_zip_of_mem len mem
-    exact (pending prm p hp).loadsTyped (each prm (List.of_mem_zip hp).1)
+    exact (pending prm p hp).loadsTyped ((each prm (List.of_mem_zip hp).1).imp_right structParam_ty)
   apply (loadArgs_loads loads prog n env).bindExec
   apply (dropEmptyRead prog n env s).bindExec
   have here : m.store.size < a.store.size := (getElem?_eq_some_iff.mp entry).choose
@@ -179,10 +179,10 @@ theorem evalInitializer {prog : Program} {sd : StructDecl} {fd : FunDecl} {param
     let self : Ref := ⟨m.store.size, []⟩
     let all := Pending.arg (.place self) :: ps
     have noTemp : ∀ p ∈ all, NoPendingTemp p := by
-      intro p hp o num
+      intro p hp
       rcases List.mem_cons.mp hp with rfl | mem
-      · exact ⟨nofun, nofun⟩
-      constructor <;> rintro rfl <;> exact loads _ mem
+      · exact fun _ _ => ⟨nofun, nofun⟩
+      exact (loads _ mem).noPendingTemp
     have whole : ∀ (j : Nat) (q : Ref), all[j]? = some (Pending.arg (Arg.temp q)) → q.path = [] ∧
         ∃ w ty, t.store[q.loc]? = some w ∧ WholeValue prog ty w := by
       rintro (_ | j) q hq
@@ -196,13 +196,11 @@ theorem evalInitializer {prog : Program} {sd : StructDecl} {fd : FunDecl} {param
       obtain ⟨name, fs, rfl⟩ := (show WholeValue prog (.struct S) w from hS ▸ typed).structShape
       exact ⟨root, _, _, (keeps _ (Nat.lt_of_lt_of_le here above.1) _ _ slot).trans slot, typed⟩
     have noWrite : ∀ arg ∈ all.map (pendingValue s.store), ∀ b r, arg ≠ .tempBack b r := by
-      intro arg ha
-      obtain ⟨p, hp, rfl⟩ := List.mem_map.mp ha
+      apply pendingValues_noBack
+      intro p hp
       rcases List.mem_cons.mp hp with rfl | mem
       · exact fun _ _ h => by cases h
-      cases p with
-      | arg a => exact fun b r h => noBack _ mem b r (congrArg Pending.arg h)
-      | _ => exact fun _ _ h => by cases h
+      · exact noBack p mem
     have cleanup := callEnd_temps (n := n) (env := env) (r := .value v) (discard := false)
       frame.noDeinit noTemp whole (by rw [tempLocs_map]; exact distinct) noWrite nofun
     simp only [callEnd, all, madeBy_receiver, List.map_cons, pendingValue, tempLocs_map,
