@@ -42,3 +42,10 @@ merge_protections_settings:
     - -files~=^(\.pre-commit-config\.yaml|\.mergify\.yml)$
     - -files~=^\.github/
     - -files~=^lean/(lean-toolchain|lakefile\.(lean|toml)|lake-manifest\.json)$
+priority_rules:
+  - name: fast-track 1300 and 1301
+    priority: 3000
+    conditions:
+      - number >= 1300
+      - number <= 1301
+    allow_checks_interruption: false
