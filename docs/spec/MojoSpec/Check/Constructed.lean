@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.checkConstructed MojoGrimoire.Check.borrowingArgs (pin := MojoGrimoire.Check.changedArgs) (pin := MojoGrimoire.Check.possibleLocation)
+:::readable MojoGrimoire.Check.checkConstructed MojoGrimoire.Check.borrowingArgs (pin := MojoGrimoire.Check.changedArgs) (pin := MojoGrimoire.Check.possibleLocation) (pin := MojoGrimoire.Check.consumedArgs) (pin := MojoGrimoire.Check.consumedReceiver)
 An assignment `p = e` can construct its result directly in `p`. The
 assignment fails with `argumentExclusivity` if an argument may change
 a list containing `p`, or if the operation borrows an element of a
@@ -36,6 +36,16 @@ holds the reference before the call. Taking `ys` by `read` makes the
 reference immutable, so both assignments are allowed. In neither
 case can the reference be passed to a `mut` parameter.
 
+A call that builds its result in `p` also changes what it takes by
+value: each place `q` whose `q^` is passed to a `var` or `deinit`
+parameter (`consumedArgs`), and a receiver `q^` whose `self` is `var`
+or `deinit` (`consumedReceiver`). So `cs[0] = take(cs^)` fails with
+`argumentExclusivity` on `cs`, and `h.cs[0] = h^.done()` fails on `h`
+when `self` is `deinit`. An operator calls a method, so the same holds
+for its operands. A `^` that a borrowing parameter or `self` receives
+moves nothing. Nor is there a conflict when no result is built in `p`,
+as for the inner call of `cs[0] = wrap(take(cs^))`.
+
 The implicit move constructor in `p = q^` also builds its result in
 `p`. It takes `q` mutably. After the target and value type checks,
 `argumentExclusivity` on `q` precedes any flow error when `p` lies
@@ -45,11 +55,15 @@ leaves the two places disjoint.
 :::
 
 ```pins
-MojoGrimoire.Check.checkConstructed 6128634896611868387
+MojoGrimoire.Check.checkConstructed 9186528278964156329
 
 MojoGrimoire.Check.borrowingArgs 16802487091755579682
 
 MojoGrimoire.Check.changedArgs 8073634459323568036
 
 MojoGrimoire.Check.possibleLocation 11200906430888642128
+
+MojoGrimoire.Check.consumedArgs 10565836523716389248
+
+MojoGrimoire.Check.consumedReceiver 3853077175101157854
 ```

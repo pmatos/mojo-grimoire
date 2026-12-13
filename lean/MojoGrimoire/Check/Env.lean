@@ -271,9 +271,9 @@ struct, whose first parameter takes the receiver. Every type that can be copied 
 (`copySig`), a list and an array whatever their elements, and a struct
 unless it declares a method or a field of that name; a struct that cannot
 be copied has no `copy`, which the compiler reports as `notCopyable`
-(#410). `resize` of a list whose elements cannot be copied is
-`noMatchingMethod`: each of its overloads that takes an element needs
-`Copyable` (#910). The other methods that a type lacks, and `copy` on
+(#410). On a list whose elements cannot be copied, `resize` with a
+fill value and `extend` from a span give `noMatchingMethod`. Both require
+`Copyable` (#910, #907). The other methods that a type lacks, and `copy` on
 `None`, are unknown attributes, named with the type's name. A call of an
 overloaded method that no declaration fits is `noMatchingMethod`, and one
 that two fit equally well `ambiguousCall` (#417, #761). -/
@@ -284,7 +284,9 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
   match t with
   | .list u => match listMethod u m n with
     | some sig =>
-      if m == "resize" && copyingOf prog u == .none then throw (.noMatchingMethod m) else pure sig
+      if (m == "resize" || (extendSpanLength m).isSome) && copyingOf prog u == .none then
+        throw (.noMatchingMethod (listMethodName m))
+      else pure sig
     | none => if seqMethod t m then pure (seqMethodSig t) else noMethod
   | .array u k => match arrayMethod u k m with
     | some sig => pure sig
@@ -300,17 +302,6 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     if fd.params.isEmpty then throw (.invalidSelf m)
     pure (funSig fd true)
   | _ => noMethod
-
-/-- A call of a method whose signature takes a receiver is not `__init__`
-on a list. -/
-theorem listInitElem_of_self {prog : Program} {t : Ty} {m : Name} {n : Nat} {sig : Signature} {self : Param}
-    (known : methodSig prog t m n = .ok sig) (has : sig.self = some self) : listInitElem t m = none := by
-  unfold listInitElem
-  split
-  · simp [methodSig, listMethod, pure, Except.pure] at known
-    subst known
-    cases has
-  · rfl
 
 /-- Whether the name `x` is one of the standard library's prelude
 (`preludeNames`) that the program does not hide with a struct or a function

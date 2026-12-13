@@ -93,8 +93,9 @@ matching function, and a call of an overloaded method that none fits,
 fit equally well, `f$!` or `m$!`, is ambiguous (`ambiguousCall`).
 $`p.m(e^*)` calls a method of the type of $`p`: one of
 a list's or an array's methods, or a method of a struct, whose `self` takes $`p`; a
-method of a struct with no parameter at all is rejected. `resize` of a
-list whose elements cannot be copied is no matching method. Every type that
+method of a struct with no parameter at all is rejected. When a list's
+elements cannot be copied, neither `resize` with a fill value nor `extend`
+with an array has a matching method. Every type that
 can be copied has `copy`, which takes `self` `read` and nothing else: a
 list and an array whatever their elements, $`\mathsf{Int}`, $`\mathsf{Bool}`
 and a struct that declares no method and no field of that name.
@@ -222,11 +223,6 @@ $`q\,\hat{}` consumes $`q` when the method's `self` is `var` or
 its convention.
 :::
 
-:::readable MojoGrimoire.Check.listInitElem_of_self
-*Lemma: a method with a receiver parameter.* A list's method whose
-signature takes its receiver is no initialization of a list.
-:::
-
 :::readable MojoGrimoire.Check.implicitMembers MojoGrimoire.Check.hasMember
 *Definition: the members of a struct.* A struct has its fields, its
 methods, and members that it does not declare: `__init__`, `__deinit__`,
@@ -278,7 +274,7 @@ MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
 
 MojoGrimoire.Check.callSig 9288648668126402901
 
-MojoGrimoire.Check.methodSig 16082537935107663015
+MojoGrimoire.Check.methodSig 17703486653408307533
 
 MojoGrimoire.Check.seqMethod 2765478685179083359
 
@@ -313,8 +309,6 @@ MojoGrimoire.Check.byValueIn 1915493493123431187
 MojoGrimoire.Check.passedByValue 1577395880473181318
 
 MojoGrimoire.Check.consumedReceiver 3853077175101157854
-
-MojoGrimoire.Check.listInitElem_of_self 7355519715652173646
 
 MojoGrimoire.Check.hiddenTypeError 6453157285409365078
 

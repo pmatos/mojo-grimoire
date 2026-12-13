@@ -23,19 +23,27 @@ built in place when it is generic (such as an element returned by a
 list method) or is neither a reference nor passed by value. This
 includes a struct initializer. `List[u](e)` takes `e` by `ref` (#103).
 The implicit move constructor takes the transferred place mutably
-and builds its result in `p` (#158). -/
+and builds its result in `p` (#158).
+A call that builds its result in place also changes each place that it
+takes by `q^`, as an argument or as its receiver (#1272). Other calls
+move those places without that (`changedArgs`). -/
 def checkConstructed (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
   let builds (sig : Signature) := sig.origin.isNone && (sig.generic || !byValueIn prog sig.result)
   let changed ← match e with
     | .transfer q => pure [q]
     | .call f args => match callSig prog f with
-      | .ok sig => if builds sig then changedArgs prog sig.params args else pure []
+      | .ok sig => if builds sig then
+          (· ++ consumedArgs sig.params args) <$> changedArgs prog sig.params args else pure []
       | .error _ => pure []
     | .method q m args => do
       let t ← placeTy prog q
       let operands := builtOperands t m q args
       match methodSig prog t m args.length with
-      | .ok sig => if builds sig then changedArgs prog (operands.1 sig) operands.2 else pure []
+      | .ok sig =>
+        let consumed := (sig.self.bind fun s => consumedReceiver s.conv q).toList ++
+          consumedArgs sig.params args
+        if builds sig then
+          (· ++ consumed) <$> changedArgs prog (operands.1 sig) operands.2 else pure []
       | .error _ => pure []
     | .listInit u [a] => changedArgs prog [⟨.ref, "iterable", .list u⟩] [a]
     | _ => pure []

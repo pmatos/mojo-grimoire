@@ -60,7 +60,7 @@ open MojoGrimoire.Core
 /-- How a call reports an argument that does not fit its parameter: a
 function or a method by the error itself, an initializer of the type `t`
 by `noMatchingInit t`, whatever the misfit, and the method or operator
-`m` with several overloads by `noMatchingMethod m` (#88). -/
+`m` with several overloads by `noMatchingMethod` with the original name of `m` (#88, #907). -/
 inductive Fit where
   | call
   | init (t : Ty)
@@ -70,7 +70,7 @@ inductive Fit where
 def Fit.misfit : Fit → CheckError → CheckError
   | .call, e => e
   | .init t, _ => .noMatchingInit t
-  | .overload m, _ => .noMatchingMethod m
+  | .overload m, _ => .noMatchingMethod (listMethodName m)
 
 /-- The callee that the elements of an array literal with no written type
 are checked for, as arguments of its initializer. It is no identifier, so

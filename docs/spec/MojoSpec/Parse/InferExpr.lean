@@ -147,7 +147,8 @@ inferred once, for the choice and for the declaration chosen
 argument is the subscript `p[i]`, and so are most calls
 `p.unsafe_get(i)` of a list, and an array's getter with an index read at
 run time, and a call of an array's `concat` is named with the size of its
-argument (`arrayMethodName`, `listSubscript`). A call of `byte_length`
+argument. A call of `extend` on a list takes its overload name from the
+argument’s type (`sequenceMethodName`, `listSubscript`). A call of `byte_length`
 on a list is named with the size of its element type
 (`MojoGrimoire.Check.sizedMethodName`). A call of a struct that cannot be built
 still has the struct's type, so that validation reports why, and `len`
@@ -262,7 +263,7 @@ $`p` itself.
 ```pins
 MojoGrimoire.Parse.inferPlace 13838682978538503023
 
-MojoGrimoire.Parse.inferExpr 539910921791748521
+MojoGrimoire.Parse.inferExpr 16893573981212519375
 
 MojoGrimoire.Parse.literalResult 5377527077705546913
 

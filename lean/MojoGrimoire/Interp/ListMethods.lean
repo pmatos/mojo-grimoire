@@ -32,14 +32,15 @@ def resizeArg (locate : Place → EvalM Ref) (eval : Expr → EvalM Value)
     | .value v => pure (v, if v matches .struct .. | .list _ then some v else none)
 
 /-- The values of the arguments `args` of the list method `m`, and the
-temporaries among them to destroy once it is done (`resizeArg`). The
+temporaries among them to destroy once it is done (`resizeArg`). An array
+passed as a span to `extend` is read like the fill argument of `resize`. The
 element that `count` and `__contains__` take `read` is read as a
 comparison method reads its argument, so a transfer $`p\hat{}` borrows
 $`p` (`readMethodArg`); the other arguments are evaluated. -/
 def listArgs (locate : Place → EvalM Ref) (eval : Expr → EvalM Value)
     (result : Expr → EvalM Result) (m : Name) (args : List Expr) :
     EvalM (List Value × List Value) :=
-  if m == "resize" then do
+  if m == "resize" || (extendSpanLength m).isSome then do
     let rs ← args.mapM (resizeArg locate eval result)
     pure (rs.map (·.1), rs.filterMap (·.2))
   else if m == "count" || m == "__contains__" then
@@ -55,7 +56,9 @@ def newLength (len : Nat) (n : Int) (grow : Bool) : EvalM Nat :=
 
 /-- Calls the method `m` of the list at `r` with the values `vs` of its
 arguments, and destroys with `drop` the elements that it takes out of the
-list. `insert` puts its element before the one at its index, which may
+list. `extend` appends the elements of a moved list or copies of those
+of an array passed as a span. The scalar overload appends one `Int`.
+`insert` puts its element before the one at its index, which may
 also be the length, and fails at any other index, a negative one
 included; `clear` empties the list, then destroys its elements in order,
 and so does `__deinit__`, whose receiver the program may not use
@@ -136,8 +139,13 @@ def listMethodRun (drop : Value → EvalM Unit) (fuel : Nat) (r : Ref) (m : Name
     writeRef r (.list (es.set i v.narrow))
     drop old
     pure (.value .none)
+  | "extend$int", [v] => listMethodOn r "append" [v]
   | m, [k] =>
-    if m == arrayGetName then do
+    if m == "extend" || (extendSpanLength m).isSome then do
+      let .list other := k | stuck "extend needs a list or an array"
+      writeRef r (.list ((← elements) ++ Value.narrowList other))
+      pure (.value .none)
+    else if m == arrayGetName then do
       let j ← position (← elements).length (← asInt k)
       pure (.ref { r with path := r.path ++ [.elem j] })
     else listMethodOn r m [k]

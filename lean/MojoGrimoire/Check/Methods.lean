@@ -106,11 +106,10 @@ def hasMethod (prog : Program) (t : Ty) (m : Name) : Bool :=
   | .noneType | .unknown => false
   | .str => true
 
-/-- Whether the method `m` of a value of type `t` has several overloads,
-of the methods that the model calls: a list's `pop` and `resize`, and
-`__getitem__` of a list or an array, which an index calls. -/
+/-- A list overloads `pop`, `resize` and `extend`. Lists and arrays also
+overload `__getitem__`, which an index calls. -/
 def overloaded (t : Ty) (m : Name) : Bool :=
-  t matches .list _ && (m == "pop" || m == "resize") ||
+  t matches .list _ && (m == "pop" || m == "resize" || listMethodName m == "extend") ||
     t matches .list _ | .array .. && m == "__getitem__"
 
 /-- Whether `e` is made of integer literals, negation, inversion and

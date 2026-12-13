@@ -164,7 +164,8 @@ an expression, so a place is copied implicitly.
   $`e` it does nothing, and $`\mathsf{var}~\_` alone is
   $`\mathsf{unknownVariable}`;
 * $`\mathsf{ref}~x = e` binds $`x` to a reference, as the next section
-  says; $`x` may not hide a variable in scope either, and the own
+  says. A binding through a consumed temporary retains its uninitialized
+  origin. The name $`x` may not hide a variable in scope either, and the own
   expression of $`e` is typed before that is reported (`valueOwn`);
 * $`x = e`, and $`x \mathrel{op}= e`, which inference reads so, where
   $`x` is a struct or a function of the program, or a name of the
@@ -313,5 +314,5 @@ MojoGrimoire.Check.listUnknown 9214298956045258247
 
 MojoGrimoire.Check.rejectBinarySelf 6238620135737697616
 
-MojoGrimoire.Check.checkSimple 6585747663053590710
+MojoGrimoire.Check.checkSimple 8422493717709548245
 ```

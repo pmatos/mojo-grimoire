@@ -32,10 +32,10 @@ same length and equal elements in order.
 *Definition: the arguments of a list method.* The element that `count`,
 `__contains__` and `resize` take `read` is read as the argument of a
 comparison method called by name: $`p\hat{}` borrows $`p`, which keeps
-its value. The arguments of the other methods are evaluated in order.
-A struct or a list that an argument of `resize` makes, neither a place
-nor a returned reference, is a temporary, destroyed once the call is
-done.
+its value. An array passed to `extend` is borrowed the same way. A
+temporary array made for this call is destroyed after the call, as is
+a temporary struct or list made for `resize`. The arguments of the other
+methods are evaluated in order.
 :::
 
 :::readable MojoGrimoire.Interp.newLength
@@ -45,7 +45,11 @@ and, for `shrink`, when it is beyond the length of the list.
 :::
 
 :::readable MojoGrimoire.Interp.listMethodRun
-*Definition: running a list method.* `insert(i, v)` puts $`v` before the
+*Definition: running a list method.* `extend` appends the elements of
+another list in order, moving them without destroying them. It copies
+the elements of an array in order and leaves the array unchanged. On a
+list of `Int`s the scalar overload appends its argument as one element.
+`insert(i, v)` puts $`v` before the
 element at index $`i`, or at the end when $`i` is the length; any other
 index, a negative one included, stops the program with an index out of
 bounds. `clear()` and `__deinit__()` empty the list, then destroy its
@@ -86,9 +90,9 @@ MojoGrimoire.Interp.listCall 11320578809171016713
 
 MojoGrimoire.Interp.elementsEqual 17314699365805996460
 
-MojoGrimoire.Interp.listMethodRun 14626068718457923280
+MojoGrimoire.Interp.listMethodRun 9109293498728253585
 
-MojoGrimoire.Interp.listArgs 9748995452969114167
+MojoGrimoire.Interp.listArgs 2751739295107666
 
 MojoGrimoire.Interp.newLength 8353490624480000493
 
