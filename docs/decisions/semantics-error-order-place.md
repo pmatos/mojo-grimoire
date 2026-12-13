@@ -87,6 +87,6 @@ struct operator is a call of its method and follows the same rule. A
 Only the construction check counts these places. Argument lifetimes are
 unchanged, and a by-value result keeps the error of the later use of
 the moved value
-([D-0002](../conformance/decision-log.md)).
-A list literal and list `+` are not calls in the model and are filed
-apart. See `ownership/built_in_place_*`.
+([D-0002](../conformance/decision-log-d0002.md)).
+A list literal and list `+` are not calls in the model and are tracked
+apart, in #1303 and #188. See `ownership/built_in_place_*`.
