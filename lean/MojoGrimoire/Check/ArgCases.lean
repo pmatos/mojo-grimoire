@@ -172,7 +172,7 @@ theorem locationArgs_cons (prog : Program) (prm : Param) (prms : List Param) (a 
       let some (o :: os, mutable) ← possibleLocation prog a | return rest
       let shapes ← (o :: os).mapM (placeShape prog)
       pure ({ conv := prm.conv, place := o, places := o :: os, shapes,
-              lent := prm.conv == .ref && mutable } :: rest)) := by
+              lent := lentMutably prm.conv (o :: os) mutable } :: rest)) := by
   simp only [locationArgs]
   rfl
 

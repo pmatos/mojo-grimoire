@@ -211,12 +211,12 @@ theorem requireUnchanged_eq (prog : Program) (p : Place) (k : Nat) :
   first | (rw [requireUnchanged]; done) | (rw [requireUnchanged]; rfl) | (unfold requireUnchanged; rfl) | (rw [requireUnchanged] <;> (intros; contradiction))
 
 /-- A place passed to a call is passed as the places it may be, with
-their shapes, lent mutably only to a `ref` parameter. -/
+their shapes and whether it is lent mutably. -/
 theorem passedPlace_eq (prog : Program) (c : Conv) (p : Place) :
     passedPlace prog c p = (do
       let places := resolvePlace (← get).vars p
       let shapes ← places.mapM (placeShape prog)
-      pure { conv := c, place := p, places, shapes, lent := c == .ref && (← subscriptsMutable p) }) := by
+      pure { conv := c, place := p, places, shapes, lent := lentMutably c places (← subscriptsMutable p) }) := by
   first | (rw [passedPlace]; done) | (rw [passedPlace]; rfl) | (unfold passedPlace; rfl) | (rw [passedPlace] <;> (intros; contradiction))
 
 theorem placeShape_eq (prog : Program) (p : Place) :

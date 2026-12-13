@@ -45,7 +45,10 @@ Requiring a place mutable rejects unless its variable's access may change and th
 :::
 
 :::readable MojoGrimoire.Check.requireUnchanged_eq MojoGrimoire.Check.passedPlace_eq MojoGrimoire.Check.placeShape_eq
-Requiring a place unchanged looks, if anything changed since, at the shape of each place it may be. A place passed to a call is passed as the places it may be, with their shapes, which are those found where a shape is found.
+If anything has changed since a place was located, requiring it
+unchanged examines the shape of every place it may denote. Passing it
+to a call records those places, their shapes when known and whether
+the borrow counts as mutable for exclusivity.
 :::
 
 :::readable MojoGrimoire.Check.subscriptsMutable_eq MojoGrimoire.Check.mayChange_eq
@@ -150,7 +153,7 @@ MojoGrimoire.Check.canChange_readOnly 8655836517779586868
 
 MojoGrimoire.Check.requireUnchanged_eq 8371677814451071152
 
-MojoGrimoire.Check.passedPlace_eq 2360597582988025647
+MojoGrimoire.Check.passedPlace_eq 17245718842844113641
 
 MojoGrimoire.Check.placeShape_eq 1516255138968311090
 

@@ -242,12 +242,12 @@ two disagree, the model follows the compiler.
 - Returns, the state at a return, and the receiver of a method that
   declares its `self` `out` are on
   [semantics-returns.md](semantics-returns.md).
-- Argument exclusivity rejects a location passed `mut` or mutably to
-  `ref` that overlaps another argument passed as a location (#381). The
-  manual exempts `Int` and `Bool`, but the compiler rejects two aliasing
-  `mut` arguments, or `ref` arguments passed mutably, of any type. An
-  `Int`, a `Bool` or a `TrivialRegisterPassable` struct passed to a
-  `read` parameter is copied, so it never clashes (#217).
+- A location passed `mut` or mutably to `ref` must be exclusive (#381).
+  The same applies to a `read` borrow with several origins that all pass
+  on mutability (#86). The manual exempts `Int` and `Bool`, but the
+  compiler rejects aliasing mutable arguments of any type. An `Int`,
+  `Bool` or `TrivialRegisterPassable` struct passed to `read` is copied,
+  so it never clashes (#217).
 - After an `if`, a part counts as initialized only when both branches leave
   it initialized. What a loop's body must leave initialized, and how
   `break` and `continue` join states, is on
