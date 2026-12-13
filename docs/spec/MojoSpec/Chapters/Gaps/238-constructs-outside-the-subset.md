@@ -44,7 +44,9 @@ def main():
 - The method `byte_length` of a list used without a call, such as
   `var f = xs.byte_length`, which makes a method a value
   ([#935](https://github.com/pmatos/mojo-grimoire/issues/935)). A call,
-  `xs.byte_length()`, is defined.
+  `xs.byte_length()`, is defined, except on a list whose element type
+  has no layout, such as `List[String]`
+  ([#1218](https://github.com/pmatos/mojo-grimoire/issues/1218)).
 - A call of a function that declares `raises` in a function that does not,
   such as `print(boom(1))` in a `def main()`, which Mojo rejects as
   "cannot call function that may raise in a context that cannot raise",
