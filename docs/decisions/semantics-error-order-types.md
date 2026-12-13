@@ -21,22 +21,18 @@ The type phase follows the order of the compiler's first pass (#96 part
 (`order/type_*`, `tests/sweep/order6/`):
 
 1. A struct of the name of another struct or of a function comes first.
-2. Then the declarations in the order of the source. A free function's
-   name is checked, then that it has at most one `out` parameter, and
-   then its signature is resolved parameter by parameter. A list or an
-   array in a parameter or result can trigger
-   [struct resolution](semantics-error-order-structs.md) at the
-   function's place. Once the parameters and result of `main` are
-   resolved, it must take nothing and return nothing, before its body.
-   A later function of the name of an earlier one that
-   is no overload of it, a second `main` included, is checked where the
-   first of its name stands, after that one's body and before every later
-   declaration: its signature, then a redefinition, `duplicate`, or for a
-   second `main` that takes anything but `out` parameters its shape,
-   `noMain` (#852, `tests/sweep/main852/`). The bodies of an overload set
-   the model supports stay at their own places (#854). A
-   [struct's declaration](semantics-error-order-structs.md) is resolved
-   here unless an earlier declaration already resolved it.
+2. Visit declarations by first occurrence of each name (`typeOrder`).
+   Check all overloads of a free function there, in source order, each
+   signature and body before the next signature (#854, `order/type_854_*`).
+   Flow keeps source order. Check the name, then at most one `out`,
+   then each parameter and the result. A list or an array in a parameter
+   or result can trigger [struct resolution](semantics-error-order-structs.md)
+   at the function's place. After resolution `main` must take and return
+   nothing. After the first body, a redefinition's signature precedes
+   `duplicate`. A second `main` with any parameter other than `out`
+   gets `noMain` instead (#852, `tests/sweep/main852/`). Resolve each
+   [struct's declaration](semantics-error-order-structs.md) here unless
+   an earlier declaration already resolved it.
 3. Then each struct in the order of the declarations, its members by
    name: a name's declarations are checked together, in their order, and
    the names in the order they first appear, so a method that redefines
@@ -60,15 +56,16 @@ probed on the pin (`order/sig_231_*`). With no such use, the type phase
 reports it at the declaration, in step 2 for a free function and in step
 3 for a method. A use resolves:
 
-- for a call `f(...)` of a free function, the function as at its own
-  place: its name, its `out` parameters, its parameters one by one, with
-  the structs that a list or an array in them reaches, its result, its
-  conventions, then the names of its origin, then the remaining
-  register-passable origin check (`funResolution`). It
-  comes before the call's arguments are typed,
-  so `f(zz, mk())` with `def f(P: Int, q: P)` is `valueAsType`. A struct named by a parameter's own type is not
-  resolved there: of `def f(a: Int, s: S) -> ref [a] Int` with a
-  duplicate field in `S`, the origin comes first;
+- for `f(...)`, all overloads in order, even for an ambiguous call or
+  no match (`namedFuns`, #854). For repeated names left unrenamed only
+  the first resolves here (#1217). Check each name, `out` parameters,
+  parameters with structs reached through lists or arrays, result,
+  conventions, then origin names and finally the remaining
+  register-passable origins (`funResolution`). Arguments follow,
+  so `f(zz, mk())` with `def f(P: Int, q: P)` is `valueAsType`. A
+  parameter of type `S` does not resolve `S`. In
+  `def f(a: Int, s: S) -> ref [a] Int` the origin precedes a duplicate
+  field of `S`.
 - for `u.m(...)`, `S.m(u, ...)`, a subscript `u[i]` or `u[i] = v`, the
   struct's declaration (`resolveStruct`), then the method's signature
   (`methodResolution`), before the arguments are typed. Mojo also
@@ -178,7 +175,11 @@ declaration.
 
 At its own place, a function's origin precedes its body and the fields
 of a later struct named by a bare parameter type (#225). The broad rule
-starts from the earlier declarations alone.
+starts from the earlier declarations in `typeOrder`. With `f()`, then
+`g(x: Nope)`, then `f(mut a: Int) -> ref [a] Int`, the origin of the
+second `f` comes before `g`'s parameter type. Move `g` before both and its
+parameter type comes first (#854, `order/type_854_origin_before_signature`
+and `order/type_854_signature_before_origin`).
 
 Still open: a struct is not resolved where a body first refers to it,
 by its initializer or a parameter's type (#790). A subscript read

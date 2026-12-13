@@ -17,10 +17,10 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::
 
 The type phase resolves each free function's signature and each struct's
-own declaration in the order of the source, and then checks each struct's
-members.
+own declaration in order of first occurrence by name, and then checks
+each struct's members.
 
-:::readable MojoGrimoire.Check.declFun MojoGrimoire.Check.laterDecl MojoGrimoire.Check.laterDecls
+:::readable MojoGrimoire.Check.laterDecl MojoGrimoire.Check.laterDecls
 *Rule: a later function of one name.* A free function that has the name
 of an earlier one, and is no overload of it, is checked where the first
 of its name stands, once the first one's signature, shape and body are
@@ -35,28 +35,25 @@ is never reached.
 
 :::readable MojoGrimoire.Check.checkTypes
 *Rule: the type phase.* The type phase follows Mojo's first pass. First, no
-struct has the name of another struct or of a function. Then, in the
-order of the declarations in the source, each free function, its name
-checked, then that it has at most one `out` parameter, and then its
-signature resolved at the function's place, with `main`'s parameters and
-result resolved before it must take nothing and return nothing, before its
-body, and after that body the later functions of its name
-(`laterDecls`); and each struct's
-own declaration, resolved unless a struct before it resolved it
-(`resolveStruct`). Last,
-each struct's members, in the order of the declarations, and a method
-that redefines an earlier one of its name rejected with them, by name. A body that can reach its end without returning the result
-it declares is not rejected there: the type phase gives it to the flow
-phase. Every body is checked from the structs that the declarations
-resolve in their order (`resolvedInOrder`).
+struct has the name of another struct or of a function. Then the type phase
+visits the declarations by name (`typeOrder`). For each free function
+it checks the name, then that the function has at most one `out`
+parameter, and then resolves the signature. After resolving the
+parameters and result of `main` it requires that `main` take nothing
+and return nothing. The body comes next, before the next overload's
+signature or a redefinition (`laterDecls`). At each struct it resolves
+the struct's own declaration unless a struct before it resolved it
+(`resolveStruct`). Last it visits each struct's members in declaration
+order, grouping them by name. A method that redefines an earlier one
+of its name is rejected there. A missing return is left to the flow
+phase. Every body starts with the structs already resolved in type
+order (`resolvedInOrder`).
 :::
 
 ```pins
-MojoGrimoire.Check.declFun 6089765858146703359
-
-MojoGrimoire.Check.laterDecl 893357811499685849
+MojoGrimoire.Check.laterDecl 14813850579473631774
 
 MojoGrimoire.Check.laterDecls 15679941154939423479
 
-MojoGrimoire.Check.checkTypes 18191790513643826030
+MojoGrimoire.Check.checkTypes 11731094064018594956
 ```

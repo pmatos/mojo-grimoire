@@ -17,7 +17,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::
 
 Mojo resolves each free function's signature and each struct's
-declaration in the order of the declarations, and each method's with its
+declaration by first occurrence of each name, and each method's with its
 struct's members. A body that uses a function or a method makes Mojo
 resolve its signature at that use.
 
@@ -119,7 +119,7 @@ with the body, after `self`.
 
 :::readable MojoGrimoire.Check.resolvedFrom MojoGrimoire.Check.resolvedInOrder
 *Definition: the structs resolved in declaration order.* Taking the
-declarations in their order, each free function's signature and each
+declarations in type order (`typeOrder`), each free function's signature and each
 struct's declaration resolve the structs they reach, up to the first
 declaration whose resolution fails. Those structs are resolved before a
 body that uses one: a cycle closes where the resolution that met it
@@ -142,7 +142,10 @@ two give the same result at every use.
 *Rule: a signature resolved where a body first uses it.* A body that
 calls a free function, or looks a method up, by name, by an operator or
 by a subscript, resolves the callee's signature there: its error is the
-call's, before the rest of the body. A call by name, of a function or of
+call's, before the rest of the body. For a free function, it resolves
+the signatures of all overloads in declaration order before typing the
+arguments, including the signatures of overloads that cannot fit. Their
+bodies wait for their own turn. A call by name, of a function or of
 a method that no operator, subscript or value called through its
 `__call__` looks up, resolves it before its arguments are typed. This
 includes `T.__truediv__(t, zz)`, where the operand count of the
@@ -203,7 +206,7 @@ MojoGrimoire.Check.methodResolution 16943211174090315662
 
 MojoGrimoire.Check.funResolution 1209621102047436614
 
-MojoGrimoire.Check.calleeResolution 15372601824747564260
+MojoGrimoire.Check.calleeResolution 11558308626256371288
 
 MojoGrimoire.Check.resolvedEarly 13767017208865608358
 
@@ -215,13 +218,13 @@ MojoGrimoire.Check.structMisfit 10776345827205039381
 
 MojoGrimoire.Check.resolvedFrom 711748836283772664
 
-MojoGrimoire.Check.resolvedInOrder 8074244562689089237
+MojoGrimoire.Check.resolvedInOrder 11637553690447949400
 
 MojoGrimoire.Check.subscriptCallee 15008275132665462168
 
-MojoGrimoire.Check.methodResolution_inOrder 1672880511901877690
+MojoGrimoire.Check.methodResolution_inOrder 15010059704420904165
 
-MojoGrimoire.Check.funResolution_inOrder 3364014555070305856
+MojoGrimoire.Check.funResolution_inOrder 12046004595956075883
 
 MojoGrimoire.Check.inferredOperatorArity 5601710039923366594
 
