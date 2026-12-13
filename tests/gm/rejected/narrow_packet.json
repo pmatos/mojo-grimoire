@@ -1,0 +1,7 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "cannot implicitly convert 'UInt16' value to 'UInt8'",
+  "exit_code": 1
+}

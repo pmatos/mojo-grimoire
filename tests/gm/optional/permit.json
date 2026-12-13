@@ -1,0 +1,11 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "valid 73",
+    "expired 73",
+    "missing"
+  ],
+  "class": null,
+  "diagnostic": null,
+  "exit_code": 0
+}

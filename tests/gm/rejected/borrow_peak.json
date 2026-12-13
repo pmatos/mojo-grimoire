@@ -1,0 +1,7 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "escapingReference",
+  "diagnostic": "cannot return reference with incompatible origin: 'origin_of(readings[\"element\"])' vs 'origin_of(readings)'",
+  "exit_code": 1
+}

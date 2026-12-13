@@ -207,6 +207,24 @@ class Record(unittest.TestCase):
         self.assertEqual(data["outcome"], "rejected")
         self.assertEqual(data["class"], "uninitializedUse")
 
+    def test_only_gm_records_the_exit_status(self):
+        self.assertNotIn("exit_code", self.recorded("ordinary", "# PRINT hello\n"))
+        with mock.patch("conformance.GM", self.tmp):
+            self.assertEqual(self.recorded("good", "# PRINT hello\n")["exit_code"], 0)
+            self.assertEqual(self.recorded("bad", "# REJECT\n")["exit_code"], 1)
+
+    def test_gm_does_not_record_an_exit_code_that_depends_on_optimization(self):
+        program = self.program("drift", "# FAIL\n")
+        results = [Result("failed", (), exit_code=status) for status in (1, 2)]
+        with (
+            mock.patch("conformance.GM", self.tmp),
+            mock.patch("conformance.build_at", side_effect=results),
+        ):
+            code, out = self.run_command(record, program, {name_of(program): "D-0003"})
+        self.assertEqual(code, 1)
+        self.assertIn("exit: 1 at -O3, 2 at -O0", out)
+        self.assertFalse(program.with_suffix(".json").exists())
+
     def test_failed(self):
         data = self.recorded("boom", "# PRINT before\n# FAIL\n")
         self.assertEqual(data["outcome"], "failed")
@@ -370,13 +388,15 @@ class Record(unittest.TestCase):
 
 
 def load_tests(loader, tests, _pattern):
-    """Runs the tests of the patterns and of the probe sweep with the
+    """Runs the tests of GM, patterns and probe sweep with the
     runner's, under its hook."""
     import test_conformance_differ
+    import test_conformance_gm
     import test_conformance_patterns
     import test_sweep
 
     tests.addTests(loader.loadTestsFromModule(test_conformance_differ))
+    tests.addTests(loader.loadTestsFromModule(test_conformance_gm))
     tests.addTests(loader.loadTestsFromModule(test_conformance_patterns))
     tests.addTests(loader.loadTestsFromModule(test_sweep))
     return tests
