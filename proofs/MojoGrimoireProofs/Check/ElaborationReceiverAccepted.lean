@@ -216,7 +216,7 @@ theorem types_fields (p : Program) (strict : Bool) (missing : List Rejection) (o
   split at rest
   · simp [throw, throwThe, MonadExceptOf.throw, bind, Except.bind] at rest
   · obtain ⟨st, loop, fin⟩ := bind_ok _ _ rest
-    have marks := forIn_marks p.declOrder _ (fun b : TypesAcc => Resolved p b.2.2.2) (fun b c : TypesAcc => b.2.2.2 ⊆ c.2.2.2)
+    have marks := forIn_marks (typeOrder p) _ (fun b : TypesAcc => Resolved p b.2.2.2) (fun b c : TypesAcc => b.2.2.2 ⊆ c.2.2.2)
       (fun d c => ∀ j ms' sd', d = .struct j ms' → p.structs[j]? = some sd' → sd'.name ∈ c.2.2.2)
       (fun _ => List.Subset.refl _) (fun ab bc => List.Subset.trans ab bc)
       (fun h sub j ms' sd' eq found => sub (h j ms' sd' eq found)) (by
@@ -272,7 +272,7 @@ theorem types_fields (p : Program) (strict : Bool) (missing : List Rejection) (o
             exact ⟨_, rfl, hb, List.Subset.refl _, fun j ms'' sd'' eq found'' => by
               cases eq; rename_i absent; exact (absent _ found'').elim⟩) _ _ (fun _ m => by simp at m) loop
     obtain ⟨res, _, ds⟩ := marks
-    exact res _ (ds _ sched i ms sd rfl hs)
+    exact res _ (ds _ ((typeOrder_perm p).mem_iff.mpr sched) i ms sd rfl hs)
 
 theorem schedule_struct (p : Program) (i : Nat) (sd : StructDecl) (hs : p.structs[i]? = some sd) :
     ∃ ms, Decl.struct i ms ∈ p.declOrder := by

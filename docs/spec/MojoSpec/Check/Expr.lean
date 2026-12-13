@@ -38,7 +38,7 @@ and the arguments of `range` as `MojoGrimoire.Check.Range` says.
 expressions that the destruction of values adds fill and release their
 hidden variables.
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (pin := MojoGrimoire.Check.lateLocs)
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
@@ -111,10 +111,9 @@ type:
   parameter of type $`u`, and an array must have as many elements as its
   type says, or the literal is `noMatchingInit` $`t`; with $`t` the type
   $`?`, no type is expected, and the literal is an array of the type of
-  its first element, whose other elements must have that type. Once
-  every element is evaluated, the first element is read again from its
-  place, or, for a subscript that Mojo reads late, from its getter's
-  arguments, since the getter is called only then (`firstElemLocs`); so an element after it that moves that place is caught. When
+  its first element. The rest must have that type. Once every element
+  is evaluated, the first element's place, returned reference origins
+  or late getter arguments must still be valid (`lateLocs`). When
   the literal's check fails in the type phase, its elements' own
   expressions are typed first, at any depth (`ownArgs`, `typedFirst`), so an element's own error comes before the literal's
   element type, as Mojo does; then its elements that are literals
@@ -196,12 +195,11 @@ type:
   `noMatchingInit`, found by `lenCall` before any argument is read. A literal argument has the type that inference gives it
   (`inferLenLiteral`), the array it initializes, so a misfit inside it
   is `noMatchingInit`, reported after its elements' own errors and before
-  its copies (`copyLast`). It is checked by `lenLiteral` as a literal with
-  no type expected is: its first element on its own, by this rule when it
-  is such a literal (`lenFirst`), and the others converted to that
-  element's type. One with no type, empty or whose first element
-  is, at any depth (`emptyFirst`), is `noMatchingInit` once its elements
-  are typed;
+  its copies (`copyLast`). As for a bare literal, `lenLiteral` takes the
+  first element's type recursively (`lenFirst`), converts the others
+  to that type and checks late reads. An empty literal or an empty first
+  element at any depth (`emptyFirst`) gives `noMatchingInit` once its
+  elements are typed;
 * $`\mathsf{drops}(e; p^*; q^*; r^*)`, which only the destruction of values adds, after
   checking, has the type of $`e`. Its hidden temporary cells are released
   as specified at `endTemps` and `checkBinaryTemps`. A `temp` expression
@@ -299,7 +297,9 @@ a type `print` writes, and the call has the type $`\mathsf{None}`.
 :::
 
 ```pins
-MojoGrimoire.Check.checkExprAs 8785332380785160156
+MojoGrimoire.Check.lateLocs 1261091666323237588
+
+MojoGrimoire.Check.checkExprAs 6943394662748319741
 
 MojoGrimoire.Check.checkOperands 1473491280403230888
 
@@ -311,7 +311,7 @@ MojoGrimoire.Check.ownArgs 4552322792875558073
 
 MojoGrimoire.Check.literalElems 5549857628415585004
 
-MojoGrimoire.Check.lenLiteral 16967008626209819943
+MojoGrimoire.Check.lenLiteral 1247138702252596524
 
 MojoGrimoire.Check.lenFirst 411422023074761510
 

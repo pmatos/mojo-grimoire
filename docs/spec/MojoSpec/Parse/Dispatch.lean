@@ -189,7 +189,7 @@ MojoGrimoire.Parse.chooseBinary 5064732625029701025
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
 
-MojoGrimoire.Check.operatorMisfit 15368741229361155465
+MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
 MojoGrimoire.Parse.borrowedTransfer 10469368262331001772
 

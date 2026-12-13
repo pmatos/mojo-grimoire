@@ -159,6 +159,12 @@ here (#27).
   holds an empty literal, passed where no list, array or `Int` is expected,
   does not fit: `typeMismatch` for a parameter, `noMatchingInit` for an
   initializer (#341).
+- The first element of a bare literal, including one passed to `len`,
+  follows the same late-read rule as the rest. A returned reference keeps
+  every declared origin until the literal reads it. In
+  `[sel(xs[0], y), grow(xs)]`, if both arguments are origins, appending
+  to `xs` in `grow` invalidates the reference even if `sel` picks `y`
+  (#140). A subscript read late still needs its getter's arguments (#191).
 - In `print([1, True])` the elements do not agree on a type. The human
   ruled on 2026-12-01 (#197) that the suite maps "invalid call to 'print':
   could not infer type of parameter pack 'values' given value with

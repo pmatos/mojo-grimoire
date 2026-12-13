@@ -367,6 +367,40 @@ theorem resolveSignature_eq (p : Program) (started : List Name) (fd : FunDecl) :
   simp only [resolveSignature, elabFun, resolveParams_eq, validTy_eq, typeError_eq,
     resolveConformances_eq, resolveReached_eq]
 
+/-- Elaboration keeps which declarations are functions, and their names. -/
+theorem declFun_eq (p : Program) :
+    declFun (elabProgram p).funs.toArray = fun d => (declFun p.funs.toArray d).map (elabFun p) := by
+  funext d
+  cases d with
+  | func i => simp [declFun, elabProgram, List.getElem?_map]
+  | struct i ms => rfl
+
+/-- The order by first declaration of a name is unchanged. -/
+theorem typeOrder_eq (p : Program) : typeOrder (elabProgram p) = typeOrder p := by
+  have names : (elabProgram p).funs.map (·.name) = p.funs.map (·.name) := by
+    simp [elabProgram, elabFun]
+  simp only [typeOrder, names, declOrder_eq]
+
+/-- Each lookup resolves the same declarations, with elaborated bodies. -/
+theorem matchingFuns_eq (p : Program) (keep : Name → Bool) :
+    matchingFuns (elabProgram p) keep = (matchingFuns p keep).map (elabFun p) := by
+  have ord : (elabProgram p).order = p.order := rfl
+  have fs : (elabProgram p).funs = p.funs.map (elabFun p) := rfl
+  unfold matchingFuns
+  rw [declOrder_eq, declFun_eq, fs, ord]
+  simp only [← List.map_filterMap, List.filter_map, Function.comp_def, elabFun, List.length_map]
+  rw [apply_ite (List.map (elabFun p))]
+
+/-- A call looks up the same group under elaboration, which keeps
+the internal names of the free functions. -/
+theorem namedFuns_eq (p : Program) (f : Name) :
+    namedFuns (elabProgram p) f = (namedFuns p f).map (elabFun p) := by
+  have names (n : Name) :
+      (elabProgram p).funs.any (·.name == n) = p.funs.any (·.name == n) := by
+    simp [elabProgram, elabFun, Function.comp_def]
+  simp only [namedFuns, names, matchingFuns_eq, findFun_eq, Option.toList_map]
+  rw [apply_ite (List.map (elabFun p))]
+
 end DeclPreservation
 
 end MojoGrimoire.Check
