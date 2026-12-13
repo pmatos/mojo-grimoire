@@ -57,9 +57,9 @@ namespace MojoGrimoire.Check
 open MojoGrimoire.Core
 
 /-- The error of the operator `op` on the operand `a` of type `ta`, found
-from the type alone: a method that the type lacks. The inversion that
-inference makes of a struct test's result lacks the `__invert__` of what
-the test gives (#420); any other operand is `unaryMisfit`'s. -/
+from the type alone: a method that the type lacks. Both `~x` and the
+inversion of a struct test's result (#420) need `__invert__`. Other
+operators use `unaryMisfit`. -/
 def unaryOperandMisfit (prog : Program) (op : UnOp) (_a : Expr) (ta : Option Ty) :
     Option CheckError :=
   match op with
@@ -70,9 +70,9 @@ def unaryOperandMisfit (prog : Program) (op : UnOp) (_a : Expr) (ta : Option Ty)
   | _ => unaryMisfit prog op ta
 
 /-- The type of the result of the operator `op` on the operand `a` of type
-`ta`: a method that the type lacks first, then `unaryTy`. The inversion
-that inference makes of a struct test's result is the `__invert__` of
-what the test gives (`invertTy`), so an `Int` gives an `Int`, a `Bool` a
+`ta`: a method that the type lacks first, then `unaryTy`. Inversion
+uses `invertTy` for both `~x` and what a struct test gives.
+An `Int` gives an `Int`, a `Bool` a
 `Bool`, and a struct its method's result, where a type without
 `__invert__` is `missingMethod` (#420). -/
 def methodUnaryTy (prog : Program) (op : UnOp) (_a : Expr) (ta : Ty) : Except CheckError Ty :=
@@ -83,8 +83,8 @@ def methodUnaryTy (prog : Program) (op : UnOp) (_a : Expr) (ta : Ty) : Except Ch
     | some err => throw err
     | none => unaryTy op ta
 
-/-- `unaryOperandMisfit` on an operand that is no test of a struct is the
-misfit of its type, and `methodUnaryTy` then gives `unaryTy`'s result. -/
+/-- For operators other than inversion, `unaryOperandMisfit` is the misfit
+of the operand type, and `methodUnaryTy` gives `unaryTy`'s result. -/
 theorem methodUnaryTy_of_not_invert (prog : Program) (op : UnOp) (a : Expr) (ta : Ty)
     (h : op ≠ .invert) :
     methodUnaryTy prog op a ta =
