@@ -27,7 +27,7 @@ For any source expression, naming its temporaries and then making ownership expl
 :::
 
 :::readable MojoGrimoire.Check.ExpressionLiveness.Protected MojoGrimoire.Check.ExpressionLiveness.protected_union_left MojoGrimoire.Check.ExpressionLiveness.opDrops_protects MojoGrimoire.Check.ExpressionLiveness.elabExpr_protects MojoGrimoire.Check.ExpressionLiveness.elabOps_protects MojoGrimoire.Check.ExpressionLiveness.elabLate_protects MojoGrimoire.Check.ExpressionLiveness.elabPlace_protects MojoGrimoire.Check.ExpressionLiveness.exprDrops_withDropsOf MojoGrimoire.Check.ExpressionLiveness.mem_exprDrops_indexExpr MojoGrimoire.Check.ExpressionLiveness.exprDrops_indexExpr
-Existing input ownership operations aside, cleanup can only target an owned slot that is dead afterward. In a subscript’s narrower ownership context, additional eligible slots come from the temporary cells in its operand. This statement combines both restrictions throughout the complete expression tree.
+Existing input ownership operations aside, cleanup can only target an owned slot that is dead afterward. Releases passed in for copies must respect the same restrictions. In a subscript’s narrower ownership context, additional eligible slots come from the temporary cells in its operand. This statement combines both restrictions throughout the complete expression tree.
 :::
 
 ```pins
@@ -43,9 +43,9 @@ MojoGrimoire.Check.ExpressionLiveness.opAt_keeps 9972840868106663621
 
 MojoGrimoire.Check.ExpressionLiveness.elabExpr_keeps 16177670532584491930
 
-MojoGrimoire.Check.ExpressionLiveness.elabOps_keeps 7323426781601389297
+MojoGrimoire.Check.ExpressionLiveness.elabOps_keeps 5808933628470570834
 
-MojoGrimoire.Check.ExpressionLiveness.elabLate_keeps 5117554021537699197
+MojoGrimoire.Check.ExpressionLiveness.elabLate_keeps 16095520520478386508
 
 MojoGrimoire.Check.ExpressionLiveness.elabPlace_keeps 8028646202698131418
 
@@ -59,9 +59,9 @@ MojoGrimoire.Check.ExpressionLiveness.opDrops_protects 13006716001126822090
 
 MojoGrimoire.Check.ExpressionLiveness.elabExpr_protects 15776866955635002920
 
-MojoGrimoire.Check.ExpressionLiveness.elabOps_protects 7527091838729911982
+MojoGrimoire.Check.ExpressionLiveness.elabOps_protects 17409045407217186801
 
-MojoGrimoire.Check.ExpressionLiveness.elabLate_protects 4377514400850207579
+MojoGrimoire.Check.ExpressionLiveness.elabLate_protects 11094260887857483540
 
 MojoGrimoire.Check.ExpressionLiveness.elabPlace_protects 14785711768863138983
 

@@ -41,7 +41,7 @@ MojoGrimoire.Check.CallLive.places 517645144556171448
 
 MojoGrimoire.Check.CallLive.direct_inputs 9321195420959125166
 
-MojoGrimoire.Check.CallLive.op_args 13144580697761506194
+MojoGrimoire.Check.CallLive.op_args 2679270895617390190
 
 MojoGrimoire.Check.CallLive.inputs 7094151365440336848
 

@@ -193,10 +193,9 @@ is: `t < u` may give an `Int`.
   operand that changes or moves `p` comes first. The getters are called
   before the operation reads its other operands, so `print(x.n, x[0])`
   with a getter that changes `x` prints the changed `x.n`; a list
-  literal reads its elements in order. An argument copied into a `var`
-  parameter, or into a struct field of a `@fieldwise_init` construction,
-  is copied before the getters. A getter destroys what it last uses
-  right after it, in any operation and in a `return`, but what a getter
+  literal reads its elements in order. The model copies `var` arguments and
+  `@fieldwise_init` struct fields even before earlier getters (#1148).
+  A getter destroys what it last uses right after it, in any operation and in a `return`, but what a getter
   that returns a reference points into, which lives until the operation
   is done, as for any call that returns a reference. The index of a
   subscript read late, such as `w[h(s)]`, is evaluated in operand order,
