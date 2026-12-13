@@ -1,0 +1,3 @@
+def main():
+    var xs: List[Int] = [0]
+    print(xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[xs[bad].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy()].copy())

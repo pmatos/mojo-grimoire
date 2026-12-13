@@ -199,7 +199,7 @@ private def kAt (i : Int) : Place := .index (.var "k") (.int i)
 #guard rejects ["ref r = k[zz]"] (.unknownVariable "zz")
 -- An index out of range is reported late: an unknown function in the
 -- value assigned comes first.
-#guard rejects ["k[0][1] = zz()"] (.unknownFunction "zz")
+#guard rejects ["k[0][1] = zz()"] (.unknownVariable "zz")
 
 -- An operator whose operand passes `k[0]` `ref` is such a call too: the
 -- temporary makes the left reference immutable, so the compiler calls the

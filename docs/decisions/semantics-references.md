@@ -99,38 +99,37 @@ choices (#18):
 - An origin names `read`, `mut`, `ref` or `var` parameters, and a
   returned reference must stay within the function's origin
   (`escapingReference`).
-  A `read` parameter of type `Int` or `Bool` has no memory origin, so an
-  origin that names one is `escapingReference`, as the compiler reports
-  it ("value of type 'Int' doesn't have a memory origin in origin
-  specifier", #225). The compiler finds it as it resolves the origin's
-  names in order, after the types of the parameters and the result and
-  before the other parameters' conventions. A `var` parameter of a type
-  used by value, such as `Int` or a `TrivialRegisterPassable` struct, is
-  `escapingReference` too, once every name resolves ("cannot return 'a's
-  origin, because it has RegisterPassable type 'Int'", #888), so
-  `def f(var b: Int, a: Int) -> ref [b, a] Int` is `escapingReference`
-  too. The compiler resolves some declarations before the function
-  first: those declared before it, with each struct's fields and
-  initializer, and what a body before it calls or uses (#231). Where a
-  body calls the function or looks the method up, the model reports the
-  error there whatever else the program declares, also for a function
-  declared before that body ([the order](semantics-error-order-types.md#resolving-a-signature-where-a-body-first-uses-it)).
-  At the declaration, the model
-  reports the error only when no declaration that may come first has an
-  error in its signature, its origin or its fields (`resolvesBefore`);
-  otherwise it reports that other error, as before. The human ruled on
-  2026-12-02 for a broad rule (#163): the declarations that may come first
-  are those before the function, then, until nothing more joins, every
-  function, struct or method whose name, or for a struct whose field's
-  name, appears in the text of the function or of one that has joined.
-  The set may be larger than what the compiler resolves first; then the
-  model gives the other error where the compiler gives this one, as it
-  did before #225. It also keeps the error it reported before when a
-  struct in that set declares no destructor and has a field of arrays on
-  a rejected cycle, which the compiler reports as it resolves the struct,
-  and in any program that declares a struct named like a type of the
-  prelude, such as `Int`, which the parser reads as the builtin type
-  (#452).
+  A register-passable type (`Int`, `Bool`, or a struct declaring
+  `TrivialRegisterPassable` or `RegisterPassable`) can supply an origin
+  only through `ref` (#225, #888). The compiler rejects a `read` parameter
+  of a type used by value (`byValueIn`) as it resolves the origin's names
+  in order, after the parameter and result types ("doesn't have a memory
+  origin in origin specifier"). Once every name resolves, it rejects a
+  `mut` or `var` parameter of either kind, and a `read` parameter of a
+  struct declaring `RegisterPassable` ("cannot return 'a's origin").
+  Both are `escapingReference`, as the human ruled on 2026-11-30 and
+  2026-12-02. The latter message names the type. For `mut` and `read`
+  it also recommends a `ref` argument with a `MutOrigin` or an
+  `ImmOrigin`, respectively.
+  At a call or method lookup the model reports the error there (#231,
+  [the order](semantics-error-order-types.md#resolving-a-signature-where-a-body-first-uses-it)).
+  At a declaration it checks that no earlier declaration may fail first
+  (`resolvesBefore`). Another register-passable origin gives the same
+  error, so two such origins never hold each other back. The human chose
+  a broad rule on 2026-12-02 (#163). Start with earlier declarations
+  in the [type phase's order](semantics-error-order-types.md#the-order-of-the-type-phase),
+  grouping overloads where their name first appears (#854). Add
+  functions, structs and methods named in what has joined,
+  including structs named through a field, until nothing more joins.
+  For a method, start with all free functions and structs and the
+  earlier members. The current declaration contributes no names. Its
+  body comes later, and `resolveSignature` already resolves what its
+  parameter and result types reach. So a plain `r: R` does not bring
+  forward a later `R`'s fields (#225). The set may still include more
+  than the compiler resolves first, so the model can report the other
+  error. A struct in that set with no destructor and a field of arrays on
+  a rejected cycle also comes first. A struct named like a prelude type
+  can still be read as that builtin (#452).
 - A `var` parameter in the origin dies with the call (#888). The call
   consumes its argument, so the reference it returns names the place `p`
   of the argument `p^`, which stays uninitialized until it is assigned
@@ -182,9 +181,16 @@ choices (#18):
   rejecting the `ref` form, since running it could leave the interpreter
   stuck when the call shrinks the list.
 - An assignment into a list element is rejected (`argumentExclusivity`)
-  when the value is a call that builds its result in place and is passed
-  `mut` the list, or a place that holds it: `xs[0] = xs.pop()`. A call
-  builds its result in place unless it returns an `Int`, a `Bool`,
+  when a call builds its result there and takes the list or a place
+  holding it by `mut` or by a possibly mutable `ref`. For example,
+  `xs[0] = xs.pop()` is rejected. So is
+  `xss[0] = List[Int](pick(xss, ys))` when `pick` returns a reference
+  into either `mut xss` or `ref ys` (#139). The same holds for
+  `mk(ref x: List[Int]) -> List[Int]`, even through a local binding
+  of the reference. With `ys` passed by `read` both assignments work.
+  Neither form of `ys` lets `mk` take the reference by `mut`
+  (`immutablePlace`). A call builds its result in place unless it
+  returns an `Int`, a `Bool`,
   `None` or a reference. `pop` always does, since its result has a generic type.
 - A call that returns a reference, used as a value, copies the value
   implicitly, but as an operand of a comparison of two arrays or two
@@ -267,26 +273,29 @@ choices (#18):
     to a temporary, as `psame(r)` after `ref r = psame(pmk(1))`, is
     `notAPlace` (#379).
 
-  A mutable location passed to a `ref` parameter or a `ref self` receiver
-  must be exclusive (#381). Its other possible origins may be ordinary
-  variables or temporaries. After `ref r = pick(y, z, True)`, passing `r`
-  and `y` by `ref` in the same call reports `argumentExclusivity`. The
-  same rule rejects passing a list by `ref` and a reference to one of its
-  elements by `read`. Two immutable borrows may overlap. Forwarding a
-  `ref` parameter preserves its caller-dependent mutability through a local
-  binding or a call returning that reference (#139). Returning a reference
-  through a `read` parameter makes the result immutable even when the
-  original variable may change.
+## Argument exclusivity
 
-  Every element of a list or an array counts as one location, so two
-  elements may alias, as `a[0]` and `a[1]`; distinct fields of elements,
-  as `a[0].w` and `a[1].k`, do not. An element of a list passed mutably
-  to `ref` does not clash with the list, or a place holding it, passed
-  immutably, as the compiler accepts `inspect(xs[0], xs)`; the callee may
-  change neither. It still clashes with the list passed mutably and with
-  another element, and an array element has no such exemption. The
-  compiler accepts an element passed `mut` beside its list passed
-  immutably too, but what the callee then reads of the list depends on
-  the optimization level: a compiler bug, D-0017, whose fixed compiler
-  rejects it, and an element passed through a `ref` with a mutable
-  origin too, which the model must reject once it parses one (#557).
+A mutable borrow by `ref`, including `ref self`, must be exclusive
+(#381). After `ref r = pick(y, z, True)`, passing `r` and `y` by `ref`
+gives `argumentExclusivity`, even if `z` is a temporary. So does
+passing a list by `ref` and borrowing an element by `read`. Two
+immutable borrows may overlap. A binding or returned reference
+preserves a `ref` parameter's caller-dependent mutability (#139).
+Returning a reference through a `read` parameter makes it immutable.
+
+A `read` borrow, including `self`, counts as mutable for exclusivity
+when several origins all pass on mutability (#86). The compiler rejects
+`first(pick(a, b, True), b)` even if `pick` selects `a`. A single origin,
+a read-only origin or a copy passed by value permits both reads.
+
+All elements of a list or array may alias. Distinct fields such as
+`a[0].w` and `a[1].k` do not. Borrowing a list element by `ref` or
+`read` allows an immutable borrow of its list or a place holding it,
+as in `inspect(xs[0], xs)`. The callee may change neither. A mutable
+borrow of the element still clashes with a mutable borrow of its list
+and with another element. Array elements have no exemption.
+
+The compiler accepts a list element passed `mut` beside its list
+passed immutably, but what the callee reads depends on optimization.
+The fixed compiler rejects this (D-0017), including a `ref` with a
+mutable origin once the model parses one (#557).
