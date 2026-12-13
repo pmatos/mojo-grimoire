@@ -249,7 +249,7 @@ two disagree, the model follows the compiler.
   compiler rejects aliasing mutable arguments of any type. An `Int`,
   `Bool` or `TrivialRegisterPassable` struct passed to `read` is copied,
   so it never clashes (#217).
-- After an `if`, a part counts as initialized only when both branches leave
+- After an `if`, a part counts as initialized if every path to the join leaves
   it initialized. What a loop's body must leave initialized, and how
   `break` and `continue` join states, is on
   [semantics-loop-exits.md](semantics-loop-exits.md#the-state-at-a-loop).

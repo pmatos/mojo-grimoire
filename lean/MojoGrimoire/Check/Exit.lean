@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Places
+import MojoGrimoire.Check.Reach
 
 /-!
 What the checking of statements and blocks needs where variables end,
@@ -17,9 +18,9 @@ fields may stay moved out, since it is being destroyed field by field. When a fu
 `self` of `__init__` must be wholly initialized, since the caller holds
 them.
 
-After an `if`, a part of a variable is initialized only when both branches
-leave it initialized, and a branch that returns does not count; a
-reference is invalidated when either branch invalidates it. A loop body
+After an `if`, a part of a variable is initialized only when every branch
+reaching the join leaves it initialized. A reference is invalidated
+when any such branch invalidates it. A loop body
 that can reach its end must leave initialized every part that was
 initialized before the loop, and may not leave a field moved out that was
 initialized before the loop and not moved out, or its next iteration would
@@ -288,33 +289,49 @@ theorem blockOwnExits_of_anyExit : (b : List Stmt) → blockAnyExit b = false �
 end
 
 mutual
-/-- The first `break` or `continue` outside any loop that can be reached
-in the statement `s`, and whether the point after `s` cannot be reached,
-as the checker's state says: not after a `return`, nor after an `if`
-whose branches both cannot reach their ends. A loop's body is skipped,
-since a `break` or a `continue` in it is inside a loop (#276). -/
-def stmtExitOutside : Stmt → Option LoopExit × Bool
-  | .loopExit k => (some k, false)
+/-- The first reachable exit outside a loop and, if there is none,
+whether the statement always leaves the block. Inside a loop only a reachable break can leave
+the loop. A continue ends its path just as a return does. -/
+def stmtExitFrom (s : Stmt) (inside : Bool) : Option LoopExit × Bool :=
+  match s with
+  | .loopExit k => if inside && k == .continueLoop then (none, true) else (some k, false)
   | .ret _ => (none, true)
-  | .ifElse _ yes no =>
-    match blockExitOutside yes with
+  | .ifElse c yes no =>
+    match (if canTake c true then blockExitFrom yes inside else (none, true)) with
     | (some k, _) => (some k, false)
     | (none, endsYes) =>
-      match blockExitOutside no with
+      match (if canTake c false then blockExitFrom no inside else (none, true)) with
       | (some k, _) => (some k, false)
       | (none, endsNo) => (none, endsYes && endsNo)
+  | .whileLoop c body => (none, !canTake c false && (blockExitFrom body true).1.isNone)
   | _ => (none, false)
 
-/-- The first `break` or `continue` outside any loop that can be reached
-in the block `b`, and whether its end cannot be reached. -/
-def blockExitOutside : List Stmt → Option LoopExit × Bool
+/-- The first reachable exit of the block. Inside a loop this finds
+a break targeting this loop, skipping breaks of nested loops. -/
+def blockExitFrom (b : List Stmt) (inside : Bool) : Option LoopExit × Bool :=
+  match b with
   | [] => (none, false)
   | s :: rest =>
-    match stmtExitOutside s with
+    match stmtExitFrom s inside with
     | (some k, _) => (some k, false)
     | (none, true) => (none, true)
-    | (none, false) => blockExitOutside rest
+    | (none, false) => blockExitFrom rest inside
 end
+
+/-- A statement outside any loop starts with no break target. -/
+def stmtExitOutside (s : Stmt) : Option LoopExit × Bool := stmtExitFrom s false
+
+/-- A block outside any loop starts with no break target. -/
+def blockExitOutside (b : List Stmt) : Option LoopExit × Bool := blockExitFrom b false
+
+theorem blockExitOutside_cons (s : Stmt) (rest : List Stmt) :
+    blockExitOutside (s :: rest) =
+      match stmtExitOutside s with
+      | (some k, _) => (some k, false)
+      | (none, true) => (none, true)
+      | (none, false) => blockExitOutside rest := by
+  rw [blockExitOutside, blockExitFrom]
+  rfl
 
 /-- The first `break` or `continue` outside any loop that can be reached
 in the body `b`, which the body reports as `notInLoop`. -/
@@ -331,7 +348,7 @@ theorem blockExitOutside_quiet (b : List Stmt) (h : ∀ s ∈ b, stmtExitOutside
   induction b with
   | nil => rfl
   | cons s rest ih =>
-    rw [blockExitOutside, h s List.mem_cons_self]
+    rw [blockExitOutside_cons, h s List.mem_cons_self]
     exact ih fun t mem => h t (List.mem_cons_of_mem _ mem)
 
 end MojoGrimoire.Check

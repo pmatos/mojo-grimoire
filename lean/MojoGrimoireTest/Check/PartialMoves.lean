@@ -131,7 +131,15 @@ private def priorEdits := replacePair [.assign (fld "b" "p") (newPair 3 4), fill
 -- Both fields taken from a whole pair still prevent replacement, even
 -- when the other branch took the pair whole.
 #guard verdict (replacePair [takeA, takeB]) == some (.partiallyDestroyed "b")
-#guard verdict (replacePair [.ifElse (.bool true) [takePair, fillA, takeA] [takeA, takeB]]) ==
+-- A runtime test keeps both edges. A literal keeps just the selected edge (#265).
+private def replaceBranch (other : List Stmt) := replacePair [
+  .decl "flag" .bool (some (.bool true)),
+  .ifElse (.place (v "flag")) [takePair, fillA, takeA] other]
+
+#guard verdict (replaceBranch [takeA, takeB]) == some (.partiallyDestroyed "b")
+#guard verdict (replaceBranch [takePair]) == none
+#guard verdict (replacePair [.ifElse (.bool true) [takePair, fillA, takeA] [takeA, takeB]]) == none
+#guard verdict (replacePair [.ifElse (.bool false) [takePair, fillA, takeA] [takeA, takeB]]) ==
   some (.partiallyDestroyed "b")
 #guard verdict (replacePair [.ifElse (.bool true) [takePair, fillA, takeA] [takePair]]) == none
 
