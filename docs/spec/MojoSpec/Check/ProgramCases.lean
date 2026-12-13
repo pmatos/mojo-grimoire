@@ -25,7 +25,7 @@ those checks one case at a time.
 A struct's check visits its members by name, each name's declarations in
 their order and the names in the order they first appear, so a method
 that redefines an earlier one of its name is rejected there. A wrong
-operator count or in-place result still calls for resolution of the
+operator count or declared result still calls for resolution of the
 repeated signature. Making releases explicit preserves that choice. The
 struct then meets the cycle of its fields that no initializer meets, and its copy
 initializer when it declares none. A program's check begins with the

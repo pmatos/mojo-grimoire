@@ -86,10 +86,13 @@ operator method has the operand bounds given by `operatorArity`,
 counting all parameters except `out`. A wrong count gives
 `arityMismatch` even on an unused method. An in-place
 method with the right operand count must return nothing
-(`invalidReturn` otherwise). Mojo reports either error (`operatorMisfit`)
-at the first lookup or after the functions' bodies if unused.
-Signature checks (`methodSignature`) cover the types, the names of
-the origin, `self`, the operand count and the in-place result in order.
+(`invalidReturn` otherwise). At one operand `__mlir_i1__` requires the
+result `__mlir_type.i1`, outside the subset, so it gives `invalidReturn`.
+Mojo reports these errors (`operatorMisfit`) at the first lookup or
+after the functions' bodies if unused.
+Signature checks (`methodSignature`) cover the types, the names of the
+origin, the remaining register-passable origins, `self`, the operand
+count and any result requirement in order.
 An initializer's first parameter is `out self` of type $`S`, and it
 returns nothing.
 Each is checked in the phase it is given.
@@ -101,7 +104,7 @@ name's declarations together, in their order, and the names in the order
 they first appear, so a method that redefines an earlier one of its name
 is rejected there, after that earlier declaration's body and before the
 names that follow. A second declaration with a wrong operand count or
-an invalid in-place result has its signature checked before a
+an invalid operator result has its signature checked before a
 redefinition can be reported. Its members are checked once every
 free function and every struct's own declaration is: its initializer, its
 destructor, checked with the single parameter `deinit self`, and its
@@ -162,7 +165,7 @@ MojoGrimoire.Check.checkInit 17152198626268460987
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
 
-MojoGrimoire.Check.operatorMisfit 15368741229361155465
+MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
 MojoGrimoire.Check.memberCheck 1496923754385666584
 

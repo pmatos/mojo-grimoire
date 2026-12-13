@@ -242,6 +242,10 @@
       "class": "invalidReturn"
     },
     {
+      "pattern": "^'__mlir_i1__' result type must be __mlir_type\\.i1$",
+      "class": "invalidReturn"
+    },
+    {
       "pattern": "^'out' argument cannot be returned by name(;.*)?$",
       "class": "invalidReturn"
     },

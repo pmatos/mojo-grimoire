@@ -8,9 +8,9 @@ result, whatever its operands, is also what inference gives it, but for
 `and` and `or` on two operands of the same type that they give
 (`testedSame`, #187). A `Bool`
 compared with an empty literal is a type mismatch, found from the forms
-of the operands before they are read (#286). An operator method with the wrong
-number of operands or an in-place method with a result is rejected when
-the compiler resolves its signature (`operatorMisfit`).
+of the operands before they are read (#286). The compiler checks the
+operand count and any result requirement when it resolves an operator
+method's signature (`operatorMisfit`).
 -/
 
 namespace MojoGrimoire.Check
@@ -137,13 +137,16 @@ def methodOnlyOperator (m : Name) : Bool :=
 
 /-- At first lookup or, if unused, after the functions' bodies (#231),
 the compiler counts all parameters except `out` as operands. Only after
-the count fits does it check that an in-place method returns nothing,
-whether by a declared result, a reference or an `out` parameter (#200). -/
+the count fits does it check the result. No type in the subset is
+`__mlir_type.i1`, the result `__mlir_i1__` requires (#1172). An in-place
+method must return nothing, whether by a declared result, a reference
+or an `out` parameter (#200). -/
 def operatorMisfit (fd : FunDecl) : Option CheckError := do
   let (least, most) ← operatorArity fd.name
   let operands := fd.params.countP (·.conv != .out)
   if operands < least then return .arityMismatch fd.name least operands
   if operands > most then return .arityMismatch fd.name most operands
+  if fd.name == "__mlir_i1__" then return .invalidReturn fd.name
   if inPlaceOperator fd.name && (fd.result != .noneType || fd.origin.isSome ||
       fd.resultOut.any (·.ty != .noneType)) then return .invalidReturn fd.name
   none
