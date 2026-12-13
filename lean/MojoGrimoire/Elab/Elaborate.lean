@@ -294,6 +294,21 @@ def skipEntry (r : Name) : List Stmt → List Stmt
     if p == .var r then skipEntry r rest else .drop p :: skipEntry r rest
   | b => b
 
+/-- Of the drops `ps` that a body starts with, only those of the result's own
+slot go. The others stay, in their order. -/
+theorem skipEntry_drops (r : Name) (ps : List Place) (b : List Stmt) :
+    skipEntry r (ps.map .drop ++ b) =
+      (ps.filter fun | .var x => x != r | _ => true).map .drop ++ skipEntry r b := by
+  haveI : LawfulBEq Place := {eq_of_beq := (Place.beq_iff _ _).mp, rfl := (Place.beq_iff _ _).mpr rfl}
+  induction ps with
+  | nil => rfl
+  | cons p ps ih =>
+    cases p with
+    | var x => by_cases h : x = r <;> simp [skipEntry, h, ih]
+    | field q f => simp [skipEntry, ih]
+    | index q i => simp [skipEntry, ih]
+    | transferred q => simp [skipEntry, ih]
+
 /-- Elaborates a function, method or initializer. An `out` result is the
 caller's, like a `mut` parameter. A `deinit` parameter of a method dies
 field by field, each field a slot of its own, and the fields of one such
