@@ -13,9 +13,8 @@ error, line and message, on what it cannot read, and the constructs it
 reads but the subset excludes end with exit 3 too
 ([semantics-subset.md](semantics-subset.md#outside-the-subset)). These choices hold:
 
-- A struct's conformances give its copying: `ImplicitlyCopyable` implicit,
-  and so `TrivialRegisterPassable`, which implies it on the pinned
-  nightly (#164); `Copyable` explicit; and otherwise none.
+- A struct's [conformance list](semantics-struct-traits.md) may be empty
+  or join names with `&`. Its traits determine how it copies (#164, #862).
   `TrivialRegisterPassable` also makes the struct used by value, as `Int`
   is (`byValueIn`, `StructDecl.registerPassable`): a transfer `p^` of it
   has no effect, also before a field or a method, and a `read` argument or
@@ -64,10 +63,10 @@ reads but the subset excludes end with exit 3 too
   method's name and the name after `.` may be either word (#278). Inside a
   struct's methods, `Self` is the struct, also as the constructor `Self(…)`;
   not yet as a field's type (#203). Before that, each name in a type that a
-  variable or a parameter in scope hides is marked, and the checker rejects
-  it as `valueAsType`
-  ([conformance-classes.md](conformance-classes-types.md#types-that-a-variable-hides),
-  #193).
+  variable or parameter hides is marked as `valueAsType`. Applied
+  `List` and `Array` wait for the variable's type and become subscripts
+  ([hidden types](conformance-classes-types.md#types-that-a-variable-hides),
+  #193, #232).
 - A block is a scope. A `var` or `ref` declared in the block of an `if`, an
   `else` or a `while` may have the name of a variable or a parameter of an
   enclosing block: it shadows the outer one from its declaration to the end
@@ -99,13 +98,13 @@ reads but the subset excludes end with exit 3 too
   compiler reports it. `Int(…)`, `Bool(…)` and `NoneType(…)` construct the
   program's struct where it is declared; with no such struct, `Int(…)` and
   `Bool(…)` are the compiler's builtin conversions, which the model does
-  not read yet, and it rejects them as `unknownFunction` (#452's probe).
+  not read yet, and it rejects them as `unknownVariable` (#452's probe, #126).
   `List[…]` or `Array[…]` where the program declares a struct of that name
   is outside the subset: the compiler rejects the type argument with
   "'List' has no free parameters; remove the extra binding", which has no
   class, and the model exits 3 at the line of the name
-  (`shadowApplication`). `List` or `Array` with no `[…]` stays a syntax
-  error, which the compiler accepts for the program's struct and for the
+  (`shadowApplication`). As a type, `List` or `Array` without `[…]` stays
+  a syntax error, which the compiler accepts for the program's struct and for the
   standard library's type with an elided element type.
 - A function, a method, an initializer or a destructor declared with
   `fn`, also after a decorator, and `fn` where a statement or an

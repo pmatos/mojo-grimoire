@@ -47,6 +47,16 @@ on every build instead, as the Isabelle work did, and G2 is the soundness
 theorem with a clean axiom audit
 ([semantics-soundness.md](semantics-soundness.md), ADR-2026-12-07-0953).
 
+By the human's ruling of 2026-12-13, a complete model comes before the
+soundness proofs (ADR-2026-12-13-1320). A new gate, GM, a complete v1 model,
+comes before G2: every construct of the roadmap's v1 scope runs in the
+model or leaves the subset by a ruling, and the suite agrees with the
+compiler except where `known.json` says otherwise. Until GM, work goes to
+the language the model lacks, then to conformance at scale; epic #30 is
+parked, and its proofs build nightly in `proofs/` (ADR-2026-12-13-1321).
+Rejected: keeping the proofs in every PR's build and only stopping new
+ones, since every checker change still had to keep them building.
+
 Phase 0 is done: gate G0 holds at the pin of the time, Mojo 1.2.0, as
 [phase0-baseline.md](../conformance/phase0-baseline.md) records.
 
@@ -95,8 +105,11 @@ Every change reaches `main` as a squash-merged pull request
 enforce this. `main.json` requires a pull request, squash merges, linear
 history and the `pre-commit` and `PR title` checks, and blocks force pushes
 and deletion, for every actor, Mergify included. `main-updates.json` lets
-only the Mergify app move `main`. So every PR merges through Mergify's serial
-queue (`.mergify.yml`). Mergify queues each PR that is not a draft and that
+only the Mergify app move `main`. So every PR merges through Mergify's queue
+(`.mergify.yml`), which tests up to four queued PRs together on top of
+`main` and squash-merges each of them once the batch passes. The human chose
+batches on 2026-12-13, when one PR per 19-minute run left ready PRs waiting
+for hours. Rejected: one PR per run, as before. Mergify queues each PR that is not a draft and that
 the owner, `pmatos`, opened; agents open every PR as `pmatos`. A PR from
 Dependabot, a fork or anyone else is queued by hand after review, so it
 cannot merge unreviewed once its checks pass. The human ruled this on
@@ -116,8 +129,8 @@ a ready PR from a fork would merge unreviewed once its checks pass.
    `main`. Body: what changed and why, `Closes #N`, or `Part of #N` for a
    part that does not finish the issue.
 4. Once its review is done, mark it ready (`gh pr ready <N>`). Mergify then
-   queues it, merges `main` into it, waits for its checks on that head and
-   squash-merges it. Its update is a commit on the branch, so fetch before
+   queues it, tests it with its batch on top of `main`, waits for the
+   batch's checks and squash-merges it. Its update is a commit on the branch, so fetch before
    pushing to a queued PR. A ready PR re-enters the queue after every push,
    so turn it back into a draft (`gh pr ready --undo <N>`) before pushing
    work that still needs review. A PR from Dependabot, a fork or anyone else
@@ -125,12 +138,18 @@ a ready PR from a fork would merge unreviewed once its checks pass.
    (`gh pr view <N> --json headRefOid`) is the one reviewed, run
    `mergify queue add <N>`, then check the head again. A push takes such a
    PR out of the queue for good; review the new commits and queue it again.
-5. Mergify does not queue a PR that conflicts with `main`, and says
-   nothing. So each time `main` moves or a PR is marked ready, the
-   `Conflicts` workflow (`.github/workflows/conflicts.yml`) labels every
-   ready PR that conflicts with `main` `conflicts-with-main`, comments on
-   it once, and takes the label off once it merges cleanly again. On that
-   label or a conflict that Mergify reports, merge `main` into the PR by hand.
+5. Mergify tries its [Markdown strategy](https://docs.mergify.com/merge-queue/conflict-resolution/)
+   on the semantics pages and individual spec entries named by the patterns
+   in `.mergify.yml` (#1313). Independent edits to adjacent paragraphs can
+   keep both changes. Competing edits to the same words, or a conflict in
+   any other file, still need a person. With squash merging, Mergify can
+   push a merge of `main` to an eligible ready PR if it resolves every
+   conflict. It skips drafts, already queued PRs and Dependabot PRs.
+   CI runs again after a push. Fetch and check the new head before pushing.
+   Each time `main` moves or a PR is marked ready, the `Conflicts` workflow
+   labels ready PRs that conflict with `main` `conflicts-with-main` and
+   comments once. The label can predate a resolution. If the PR still
+   conflicts, merge `main` into it by hand.
    `docs/adrs/INDEX.md` is generated: resolve every other conflict first,
    then run `python3 scripts/adr_index.py --write`. A resolution that only
    keeps one side, the other or both, and writes no new code, is pushed as it
@@ -147,6 +166,29 @@ The format is `type(scope)!: summary`, with the types `feat`, `fix`, `perf`,
 
 Rejected: commitlint, which jsse uses. It is a second implementation, in
 Node, that could disagree with the local hook.
+
+### Several agents at once
+
+Several agents run on this repository at once, and the merge queue lands
+PRs more slowly than they write them. On 2026-12-13 about fifty reviewed PRs
+had waited as drafts for up to fourteen hours, ten conflicted with `main`,
+and two agents had fixed the same issue (#1203 and #1265 for #1193). The
+human chose these rules that day:
+
+- The agent that reviewed a PR marks it ready once its checks pass; nobody
+  holds a reviewed PR as a draft.
+- An issue is claimed with `in-progress` (or the `sym:claimed` and
+  `sym:running` labels of the tool that uses them), `agent-ready` comes off
+  while it is claimed, and an issue that an open PR names is taken.
+- Two agents never change the same hot module of `lean/MojoGrimoire/` at
+  once: `Interp/Eval`, `Check/Expr`, `Check/Program`, `Check/Stmt`,
+  `Elab/Elaborate`, `Parse/InferExpr` and `Parse/Infer`.
+- An agent with four unmerged PRs, or any agent while more than fifteen
+  ready PRs wait, starts no new issue and fixes conflicts and queue
+  failures instead.
+
+Rejected: holding reviewed PRs as drafts for an orchestrator to admit one at
+a time, which left the queue idle about 22 of 48 hours while PRs waited.
 
 ### One issue, several PRs
 

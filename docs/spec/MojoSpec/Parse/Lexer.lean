@@ -54,7 +54,8 @@ tokens or in the grammar, gives a line and a message.
 :::readable MojoGrimoire.Parse.symbols MojoGrimoire.Parse.isNameStart MojoGrimoire.Parse.isNameChar
 *Definition: symbols and names.* The symbols are listed longest first, so
 that the longest symbol at a position is read: `->` before `-`, `==`
-before `=`. A name starts with a letter or `_` and continues with letters,
+before `=`. The symbol `&` joins traits in a struct's conformance list.
+A name starts with a letter or `_` and continues with letters,
 digits and `_`.
 :::
 
@@ -128,7 +129,7 @@ MojoGrimoire.Parse.Token 16025196878780415509
 
 MojoGrimoire.Parse.SyntaxError 3950821691361451645
 
-MojoGrimoire.Parse.symbols 10684600311084252939
+MojoGrimoire.Parse.symbols 16810873264109599415
 
 MojoGrimoire.Parse.isNameStart 12145746076763411351
 

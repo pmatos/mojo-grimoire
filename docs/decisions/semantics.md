@@ -124,8 +124,9 @@ two disagree, the model follows the compiler.
   any struct end partly built, on some path, with a field never assigned
   while it holds another (D-0003, see below). Inside `__deinit__`, `self`'s own fields may
   stay moved out, but not fields of its fields. After moving `self.a`,
-  rebuilding it through `self.a.i` is `partiallyDestroyed` even if `i` is
-  its only field. Replacing `self.a` whole succeeds (#38).
+  assigning it whole directly succeeds. If it is rebuilt through some or
+  all of its subfields and still holds any of them, ending or overwriting
+  it is `partiallyDestroyed` (#38, #152).
 - Until a field moved out is assigned again at its path, the compiler
   reports a use of it, or of a part above it, as `uninitializedUse`, even
   after each of its sub-fields was assigned. The same holds for a loop
@@ -191,7 +192,10 @@ two disagree, the model follows the compiler.
   assigned while it was held whole, must still be assigned again before
   the variable ends, and so must a variable moved out whole and then
   given some of its fields. A part moved out and then given some of its
-  fields may not be assigned whole. The checker tracks this with the
+  fields may not be assigned whole while it holds a refill. Moving the
+  part whole cuts off enclosing touches. A later refill moved away again
+  leaves nothing to destroy. A field moved from a whole owner carries its
+  own touch across branches (#145). The checker tracks this with the
   parts that may hold a value, the touched parts and the pieces of
   `MojoGrimoire.Check.VarState`. A variable, or a part assigned whole,
   may not end partly built, with a field never assigned while it holds
@@ -207,9 +211,8 @@ two disagree, the model follows the compiler.
   field was moved out and assigned again is whole too. A field moved out after another
   field's last use (#144) and a field moved out in one branch while the
   other builds another field (#137) are such shapes. Each other rule
-  follows the compiler on the probes recorded on #51, except a part moved
-  out whole, refilled and emptied, then assigned whole, which the model
-  rejects and the compiler accepts (#145). At a return, a `mut` parameter or a part of the `self` of
+  follows the compiler on the probes recorded on #51.
+  At a return, a `mut` parameter or a part of the `self` of
   `__init__` built field by field is not initialized; a `mut` parameter
   that is itself built so is `uninitializedUse`, as the compiler reports
   it.
@@ -239,12 +242,12 @@ two disagree, the model follows the compiler.
 - Returns, the state at a return, and the receiver of a method that
   declares its `self` `out` are on
   [semantics-returns.md](semantics-returns.md).
-- Argument exclusivity rejects a location passed `mut` or mutably to
-  `ref` that overlaps another argument passed as a location (#381). The
-  manual exempts `Int` and `Bool`, but the compiler rejects two aliasing
-  `mut` arguments, or `ref` arguments passed mutably, of any type. An
-  `Int`, a `Bool` or a `TrivialRegisterPassable` struct passed to a
-  `read` parameter is copied, so it never clashes (#217).
+- A location passed `mut` or mutably to `ref` must be exclusive (#381).
+  The same applies to a `read` borrow with several origins that all pass
+  on mutability (#86). The manual exempts `Int` and `Bool`, but the
+  compiler rejects aliasing mutable arguments of any type. An `Int`,
+  `Bool` or `TrivialRegisterPassable` struct passed to `read` is copied,
+  so it never clashes (#217).
 - After an `if`, a part counts as initialized only when both branches leave
   it initialized. What a loop's body must leave initialized, and how
   `break` and `continue` join states, is on

@@ -290,11 +290,12 @@ def outResult (fd : FunDecl) : List Place :=
 theorem outResult_nil {fd : FunDecl} (h : fd.resultOut = none) : outResult fd = [] := by
   simp [outResult, h]
 
-/-- The body `b` without the entry drop of the `out` result `r`: that slot
-holds an uninitialized blank on entry, which is no value to destroy. -/
+/-- Omit the blank `out` result from the entry drops. These can include
+fields as well as whole parameters. Keep their order, and stop at the
+body so that a later assignment still drops the value it replaces (#1193). -/
 def skipEntry (r : Name) : List Stmt → List Stmt
-  | .drop (.var x) :: rest =>
-    if x == r then skipEntry r rest else .drop (.var x) :: skipEntry r rest
+  | .drop p :: rest =>
+    if p == .var r then skipEntry r rest else .drop p :: skipEntry r rest
   | b => b
 
 /-- Elaborates a function, method or initializer. An `out` result is the

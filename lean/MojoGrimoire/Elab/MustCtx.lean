@@ -60,18 +60,22 @@ theorem op : opKeep { ctx with mustWrite := w } = opKeep ctx := by
 mutual
 theorem expr (c : Ctx) (top : Bool) (e : Expr) (after : List Place) :
     elabExpr { c with mustWrite := w } top e after = elabExpr c top e after := by
+  have copies (src : Expr) (es : List Expr) (pre : List Place) :
+      copyDrops { c with mustWrite := w } src es pre = copyDrops c src es pre := by
+    simp only [copyDrops, copyGroups, load c w]
+    rfl
   cases e <;> simp only [elabExpr, expr c, ops c, late c, place c, args c w, direct c w,
-    transferred c w, places c w, op c w] <;> rfl
+    transferred c w, places c w, copies, op c w] <;> rfl
 termination_by structural e
 
-theorem ops (c : Ctx) (es : List Expr) (after held : List Place) :
-    elabOps { c with mustWrite := w } es after held = elabOps c es after held := by
+theorem ops (c : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place)) :
+    elabOps { c with mustWrite := w } es after held copies = elabOps c es after held copies := by
   cases es <;> simp only [elabOps, expr c, ops c, late c, places c w, argLoads, load c w] <;> rfl
 termination_by structural es
 
-theorem late (c : Ctx) (e : Expr) (after held : List Place) :
-    elabLate { c with mustWrite := w } e after held = elabLate c e after held := by
-  cases e <;> simp only [elabLate, ops c, args c w, transferred c w] <;> rfl
+theorem late (c : Ctx) (e : Expr) (after held due : List Place) :
+    elabLate { c with mustWrite := w } e after held due = elabLate c e after held due := by
+  cases e <;> simp only [elabLate, ops c, late c, places c w, args c w, transferred c w] <;> rfl
 termination_by structural e
 
 theorem place (c : Ctx) (p : Place) (after : List Place) (b : Bool) :

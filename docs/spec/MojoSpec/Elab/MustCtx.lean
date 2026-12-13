@@ -35,6 +35,7 @@ future writes.
 *Theorem.* An expression destroys exactly the same values at the same
 points under either account of future writes. This holds for operands
 read late and for places, including the temporaries of each index.
+The same holds for any fixed schedule of releases after copies.
 :::
 
 :::readable MojoGrimoire.Elab.MustCtx.printArgs MojoGrimoire.Elab.MustCtx.ret
@@ -72,9 +73,9 @@ MojoGrimoire.Elab.MustCtx.op 15449051641780927020
 
 MojoGrimoire.Elab.MustCtx.expr 766346703197903424
 
-MojoGrimoire.Elab.MustCtx.ops 15653925218642924963
+MojoGrimoire.Elab.MustCtx.ops 13072580150193736466
 
-MojoGrimoire.Elab.MustCtx.late 5890080162986897878
+MojoGrimoire.Elab.MustCtx.late 11800689834837115166
 
 MojoGrimoire.Elab.MustCtx.place 3523802372622324246
 

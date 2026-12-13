@@ -139,10 +139,9 @@ is: `t < u` may give an `Int`.
   `xs += sameL(ys)` and `rl + [ys]` are `implicitCopy`. A literal there
   that does not fit the list's type is the misfit first: `y + [y]`,
   `y += [y]` and `xs + [m]`, with `y` and `xs` `List[Int]` and `m`
-  `Movable`, are `typeMismatch` (#391). One whose fit waits for #165,
-  an inner literal where a `Bool` is expected, keeps its copies first:
-  `lb + [[y]]`, with `lb: List[Bool]`, is `implicitCopy` where the
-  compiler says `typeMismatch`.
+  `Movable`, are `typeMismatch` (#391). With `lb: List[Bool]`,
+  `lb + [[y]]` and `lb + [[1]]` give `implicitCopy` and `typeMismatch`.
+  The compiler gives `typeMismatch` and `noMatchingInit` (#188).
 - A `var self` `__bool__` gets a copy of the left operand of `and` or
   `or`, on either path, even of a temporary or `p^`, since the left
   operand may be the result: a struct that is not `ImplicitlyCopyable`
@@ -193,10 +192,9 @@ is: `t < u` may give an `Int`.
   operand that changes or moves `p` comes first. The getters are called
   before the operation reads its other operands, so `print(x.n, x[0])`
   with a getter that changes `x` prints the changed `x.n`; a list
-  literal reads its elements in order. An argument copied into a `var`
-  parameter, or into a struct field of a `@fieldwise_init` construction,
-  is copied before the getters. A getter destroys what it last uses
-  right after it, in any operation and in a `return`, but what a getter
+  literal reads its elements in order. The model copies `var` arguments and
+  `@fieldwise_init` struct fields even before earlier getters (#1148).
+  A getter destroys what it last uses right after it, in any operation and in a `return`, but what a getter
   that returns a reference points into, which lives until the operation
   is done, as for any call that returns a reference. The index of a
   subscript read late, such as `w[h(s)]`, is evaluated in operand order,
@@ -282,10 +280,8 @@ Each of these keeps the result the model gave before #191:
   back), reading a field, an element or a method of its value, its
   transfer, its copy and `ref r = p[i]`, which the model rejects as
   `notAList` (#198).
-- The methods that `Equatable` and `Comparable` supply by default (#194),
-  an `if` or `while` condition of a struct type that declares no
-  `__bool__`, which the compiler reports as `missingMethod` (#195), and a
-  call of a field (#196).
+- The methods that `Equatable` and `Comparable` supply by default (#194)
+  and a call of a field (#196).
 - The order of the compiler's passes across a call
   ([semantics-error-order.md](semantics-error-order.md#calls-and-initializers)).
 - `+` and `*` of lists, which the compiler's `List` declares (#188). The

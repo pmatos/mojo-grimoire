@@ -72,6 +72,12 @@ where its temporaries were never filled.
   it, die at their own last use, as the compiler does (#917). A value moved away with
   `^` is not destroyed there, nor one that `p^.m(…)` gives to a method
   that takes `var self`.
+- When `and` or `or` skips its right operand, a local value that the
+  operand would have consumed dies as soon as the left operand decides
+  the result (#93). This holds for a transferred argument in
+  `pick(False) and check(a^)` and a receiver passed to `var self` in
+  `pick(True) or a^.take()`. In an `if`, the value dies before the
+  selected branch runs.
 - The index expressions of a place are evaluated before the place is
   located, and a value whose last use is in one dies there, before the
   place is read or assigned: the index is elaborated like the operation at
@@ -136,6 +142,13 @@ where its temporaries were never filled.
   the suffix. The theorem `elabBlockTree_eq_elabFlat` preserves the
   ordered live slots, explicit statements and full list of writes. Bodies
   containing a branch or loop still use the original tree walk.
+- An `out` result starts empty. Before running the body, skip its drop
+  even if other parameters or their fields die first (#1193). For example,
+  replacing `x.a.n` before reading it can put its drop ahead of the
+  result's. Keep that drop and every other parameter drop in order.
+  Stop at the first statement that is not a drop. A second assignment
+  to the result destroys the value of the first one
+  ([result cells](semantics-interpreter.md), #448).
 - Before adding the assigned parts a dying slot holds, a simple statement
   has only the slots it uses and those it carries through from the slots
   live after it. Only a used slot can be absent from the latter. Searching
@@ -183,6 +196,14 @@ where its temporaries were never filled.
   `print(p < S(5))` destroys `p` and then `S(5)`, and with `p` a local
   variable, `S(5)` and then `p`; `g(p, l, S(5))` with `l` a local destroys
   `p`, `S(5)`, `l`.
+- A copy into a `var` parameter or a struct field of a `@fieldwise_init`
+  construction can end the source's lifetime (#258). In `gv(y, x[0])`
+  the copy of `y` reaches the callee, but the original dies before the
+  late getter of `x[0]` if nothing else reads it. In `f(x[0], y, z[0])`
+  it dies between the getters. For several copies the last one counts.
+  The getter's receiver, places still needed by another operand and
+  pending transfers stay live. The model still takes the copy before
+  an earlier getter can change its source (#1148).
 - The values that a call made die the last made first (#199). They are
   the temporaries that it borrows, made as its arguments are evaluated,
   left to right; the hidden variables of the temporary origin arguments
