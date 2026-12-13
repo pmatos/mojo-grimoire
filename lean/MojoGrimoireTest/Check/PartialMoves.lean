@@ -3,9 +3,8 @@ import MojoGrimoire.Elab.Elaborate
 
 /-!
 Tests of the checker on fields moved out of a struct with `^`. Each program
-is written in Mojo in its comment. The compiler accepts such a move only when
-the program assigns that same field again before the struct ends or is
-overwritten. In Mojo, `p^` of type `Int` or `Bool` is the place `p`, which
+is written in Mojo in its comment. A field moved from a whole owner
+must be restored before that owner ends or is overwritten. In Mojo, `p^` of type `Int` or `Bool` is the place `p`, which
 inference rewrites it to, as `Parse/TrivialTransfer.lean` tests.
 
 The shared declarations are a resource `Res`, whose destructor prints, a
@@ -102,6 +101,39 @@ private def moveOut (p : Place) : Stmt := .expr (.call "consume" [.transfer p])
   .decl "q" pair (some (.transfer (fld "b" "p"))),
   .assign (fld2 "b" "p" "a") (newRes 3), .assign (fld2 "b" "p" "b") (newRes 4)]) ==
   some (.partiallyDestroyed "b")
+
+-- After `var q = b.p^`, a field added to the empty part and moved
+-- away again leaves nothing to destroy at `b.p = Pair(...)` (#145).
+private def replacePair (body : List Stmt) : Program :=
+  prog ([.decl "b" (.struct "Box") (some (.call "Box" [newPair 1 2, .int 3]))] ++
+    body ++ [.assign (fld "b" "p") (newPair 8 9)])
+
+private def takePair : Stmt := .decl "q" pair (some (.transfer (fld "b" "p")))
+private def fillA : Stmt := .assign (fld2 "b" "p" "a") (newRes 5)
+private def takeA : Stmt := moveOut (fld2 "b" "p" "a")
+private def takeB : Stmt := moveOut (fld2 "b" "p" "b")
+
+#guard verdict (replacePair [takePair, fillA, takeA]) == none
+#guard verdict (elabProgram (replacePair [takePair, fillA, takeA])) == none
+#guard verdict (replacePair [takePair, fillA, .assign (fld2 "b" "p" "b") (newRes 6), takeA, takeB]) == none
+#guard verdict (replacePair [takePair, fillA, takeA, fillA, takeA]) == none
+
+-- Changing the old pair before moving it whole does not affect a later
+-- refill. Changing the inside of that refill does.
+private def priorEdits := replacePair [.assign (fld "b" "p") (newPair 3 4), fillA, takePair, fillA, takeA]
+#guard verdict priorEdits == none
+#guard verdict (elabProgram priorEdits) == none
+#guard verdict (replacePair [takePair, fillA, .assign (.field (fld2 "b" "p" "a") "id") (.int 6), takeA]) ==
+  some (.partiallyDestroyed "b")
+#guard verdict (replacePair [takePair, fillA, fillA, takeA]) == some (.partiallyDestroyed "b")
+#guard verdict (replacePair [takePair, fillA]) == some (.partiallyDestroyed "b")
+
+-- Both fields taken from a whole pair still prevent replacement, even
+-- when the other branch took the pair whole.
+#guard verdict (replacePair [takeA, takeB]) == some (.partiallyDestroyed "b")
+#guard verdict (replacePair [.ifElse (.bool true) [takePair, fillA, takeA] [takeA, takeB]]) ==
+  some (.partiallyDestroyed "b")
+#guard verdict (replacePair [.ifElse (.bool true) [takePair, fillA, takeA] [takePair]]) == none
 
 -- `consume(p.a^); p.a.id = 3; show(p.a)`: a field refilled one sub-field at a
 -- time is not whole again, so it may not be read whole, nor moved out again.

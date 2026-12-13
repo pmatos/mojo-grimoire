@@ -192,7 +192,10 @@ two disagree, the model follows the compiler.
   assigned while it was held whole, must still be assigned again before
   the variable ends, and so must a variable moved out whole and then
   given some of its fields. A part moved out and then given some of its
-  fields may not be assigned whole. The checker tracks this with the
+  fields may not be assigned whole while it holds a refill. Moving the
+  part whole cuts off enclosing touches. A later refill moved away again
+  leaves nothing to destroy. A field moved from a whole owner carries its
+  own touch across branches (#145). The checker tracks this with the
   parts that may hold a value, the touched parts and the pieces of
   `MojoGrimoire.Check.VarState`. A variable, or a part assigned whole,
   may not end partly built, with a field never assigned while it holds
@@ -208,9 +211,8 @@ two disagree, the model follows the compiler.
   field was moved out and assigned again is whole too. A field moved out after another
   field's last use (#144) and a field moved out in one branch while the
   other builds another field (#137) are such shapes. Each other rule
-  follows the compiler on the probes recorded on #51, except a part moved
-  out whole, refilled and emptied, then assigned whole, which the model
-  rejects and the compiler accepts (#145). At a return, a `mut` parameter or a part of the `self` of
+  follows the compiler on the probes recorded on #51.
+  At a return, a `mut` parameter or a part of the `self` of
   `__init__` built field by field is not initialized; a `mut` parameter
   that is itself built so is `uninitializedUse`, as the compiler reports
   it.

@@ -88,7 +88,10 @@ of a temporary. With `partsOnly` set, the walk collects the owners of
 receivers consumed through a proper part. The transfer set includes
 explicit moves and consuming receivers, including moves of proper parts. A statement that transfers a
 field or passes it to a consuming method uses `partlyMoved` to decide
-which enclosing slots need conditional cleanup.
+which enclosing slots need conditional cleanup. An enclosing assigned
+part can be empty even when the moved field has its own slot. This
+happens when the field was the only one filled after the part moved
+whole.
 :::
 
 :::readable MojoGrimoire.Elab.withDropsOf_empty MojoGrimoire.Elab.withDropsOf_nonempty
@@ -144,7 +147,7 @@ MojoGrimoire.Elab.consumedIndex 975458628331257313
 
 MojoGrimoire.Elab.transferredIn 14089099868389676054
 
-MojoGrimoire.Elab.partlyMoved 8905122136674936780
+MojoGrimoire.Elab.partlyMoved 8169750709689266891
 
 MojoGrimoire.Elab.withDropsOf_empty 16245313163217767897
 

@@ -136,9 +136,7 @@ theorem moved_lookup (p : Program) (q : Place) (s : State) (v : VarState) (seen 
   unfold markMoved
   rcases hq : splitPlace q with ⟨x,path⟩
   rw [hq] at seen
-  exact set_lookup x (fun v => ⟨v.name,v.ty,v.access,uninitialize v.uninit path,path :: v.moved,
-    initPart p v.held v.ty path,union (v.touched.filter (fun c => c == path && !path.isEmpty || !path.isPrefixOf c))
-      (above path v.held),v.pieces.filter (fun x => !path.isPrefixOf x)⟩) (fun _ => rfl) s v seen
+  exact set_lookup x (fun v => movedPart p v path) (fun _ => rfl) s v seen
 
 theorem moved_root (p : Program) (q : Place) (s mid : State) (run : (markMoved p q).run s = .ok ((),mid)) :
     ∃ v, visible (splitPlace q).1 s = some v := by
