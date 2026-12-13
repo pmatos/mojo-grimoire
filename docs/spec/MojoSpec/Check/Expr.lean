@@ -58,7 +58,7 @@ type:
   used (`usePlace`), $`p\,\hat{}` transferred, and
   $`p.\mathsf{copy}()` needs an initialized place of a copyable type,
   other than $`\mathsf{None}`, which has no `.copy()`, as
-  `rejectNoneCopy` reports before anything else; a list or an array whose
+  `rejectNoneCopy` reports after typing the indices. A list or an array whose
   element type cannot be copied is `violatedConstraint`, at any depth of
   lists and arrays, and a struct that cannot be copied has no `.copy()`,
   `notCopyable`;

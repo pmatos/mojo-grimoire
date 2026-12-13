@@ -52,33 +52,36 @@ theorem lookup_visible (x : Name) (s : State) (v : VarState) (seen : visible x s
   change s.vars.find? (·.name == x) = some v at seen
   simp [lookup,findVar,seen]; rfl
 
+/-- The explicit copy test for a place whose type and indices are known. -/
+theorem probe_typed (prog : Program) (p : Place) (s : State) (t : Ty)
+    (typed : (placeTy prog p).run s = .ok (t,s))
+    (indices : (typePlace prog p).run {s with phase := .type, allChecks := false} =
+      .ok ((),{s with phase := .type, allChecks := false})) :
+    (rejectNoneCopy prog p (typePlace prog p)).run s =
+      (if t == .noneType then .error (.unknownAttribute (typeName t) "copy") else .ok ((),s)) := by
+  have found : (tryCatch (placeTy prog p) fun _ => pure Ty.unknown).run s = .ok (t,s) := by
+    change Except.tryCatch ((placeTy prog p).run s) _ = _
+    rw [typed]; rfl
+  unfold rejectNoneCopy
+  rw [StateT.run_bind,found]
+  change (rejectMisfit (if t == .noneType then some (.unknownAttribute (typeName t) "copy") else none)
+    (typePlace prog p)).run s = _
+  split
+  · have checked : (inTypePhase (typePlace prog p)).run s = .ok ((),s) := by
+      change ((typePlace prog p).run {s with phase := .type, allChecks := false}).bind
+        (fun pair => .ok (pair.1,{pair.2 with phase := s.phase,allChecks := s.allChecks})) = _
+      rw [indices]; rfl
+    simp only [rejectMisfit, rejectAfter, StateT.run_bind, checked]
+    rfl
+  · rfl
+
 /-- Copying probes the declared type and restores its starting state. -/
 theorem probe_variable (prog : Program) (s : State) (x : Name) (v : VarState) (seen : visible x s = some v) :
     (rejectNoneCopy prog (.var x) (typePlace prog (.var x))).run s =
       (if v.ty == .noneType then .error (.unknownAttribute (typeName v.ty) "copy") else .ok ((),s)) := by
-  let body := (do typePlace prog (.var x); placeTy prog (.var x) : CheckM Ty)
-  let inner := {s with phase := .type, allChecks := false}
-  have lookupInner := lookup_visible x inner v seen
-  have typ : body.run inner = .ok (v.ty,inner) := by
-    dsimp only [body]
-    rw [typePlace.eq_1,placeTy]
-    simp only [bind_assoc,pure_bind,StateT.run_bind,lookupInner]
-    change ((lookup x).run inner).bind (fun pair => .ok (pair.1.ty,pair.2)) = _
-    rw [lookupInner]; rfl
-  have check : (inTypePhase body).run s = .ok (v.ty,s) := by
-    change (body.run inner).bind (fun pair => .ok (pair.1,{pair.2 with phase := s.phase,allChecks := s.allChecks})) = _
-    rw [typ]; rfl
-  let probe := tryCatch (inTypePhase body) (fun (_ : CheckError) => pure .unknown)
-  have tested : probe.run s = .ok (v.ty,s) := by
-    change Except.tryCatch ((inTypePhase body).run s) (fun _ => _) = _
-    rw [check]
-    rfl
-  let finish (ty : Ty) : CheckM Unit := if ty == .noneType then throw (CheckError.unknownAttribute (typeName ty) "copy") else pure ()
-  have norm : (rejectNoneCopy prog (.var x) (typePlace prog (.var x))).run s = (probe.run s).bind (fun pair => (finish pair.1).run s) := rfl
-  rw [norm,tested]
-  change (finish v.ty).run s = _
-  unfold finish
-  split <;> rfl
+  apply probe_typed
+  · rw [placeTy,StateT.run_bind,lookup_visible x s v seen]; rfl
+  · rw [typePlace.eq_1,StateT.run_bind,lookup_visible x {s with phase := .type, allChecks := false} v seen]; rfl
 
 /-- The exact reachable-flow verdict on an ordinary named variable. -/
 theorem read_root_verdict (prog : Program) (s : State) (x : Name) (v : VarState)
