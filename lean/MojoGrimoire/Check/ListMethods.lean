@@ -26,14 +26,17 @@ is found, checking its expression runs that list method's check. -/
 theorem checkExprAs_listRoot {prog : Program} {s : State} {x name : Name} {v : VarState} {u : Ty}
     {args : List Expr} {sig : Signature} (ref : Bool)
     (found : s.vars.find? (·.name == x) = some v) (list : v.ty = .list u)
-    (known : methodSig prog (.list u) name args.length = .ok sig) (read : storeOf name = none) :
+    (known : methodSig prog (.list u) name args.length = .ok sig) (plain : sliced name = none) :
     (checkExprAs prog ref (.method (.var x) name args)).run s =
       (methodCall prog ref (.var x) (.list u) name args sig (ownArgs prog args) fun fit =>
         checkArgs prog fit name .value sig.params args sig.params.length args.length).run s := by
   have t : (placeTy prog (.var x)).run s = .ok (.list u, s) := list ▸ placeTy_found found
   rw [checkExprAs_methodVar, bind_value t]
   simp only [calledMethodSig, known, pure_bind]
-  have after : afterMethod prog (.list u) (.var x) name = pure () := by simp [afterMethod, read]
+  have after : afterMethod prog (.list u) (.var x) name = pure () := by
+    have read : storeOf name = none := by
+      cases h : sliceOf name <;> simp_all [sliced]
+    simp [afterMethod, read]
   simp only [after, pure_bind]
   rw [bind_pure]
   rfl
@@ -45,7 +48,7 @@ theorem methodCall_listRoot (prog : Program) (ref : Bool) (x name : Name) (args 
     (u r : Ty) (params : List Param) (generic : Bool) (typing : CheckM Unit)
     (check : Fit → CheckM (List (List Place × Nat))) (notOperator : BinOp.ofMethod name = none)
     (noDrops : ∀ e ∈ args, ∀ inner pre early post, e ≠ .withDrops inner pre early post)
-    (noTransfer : ∀ e ∈ args, ∀ p, e ≠ .transfer p) :
+    (noTransfer : ∀ e ∈ args, ∀ p, e ≠ .transfer p) (plain : sliced name = none) :
     methodCall prog ref (.var x) (.list u) name args
       ⟨some ⟨.mutable, "self", .list u⟩, params, r, none, generic⟩ typing check = (do
       let fit := if overloaded (.list u) name then Fit.overload (getterName name) else .call
@@ -62,6 +65,7 @@ theorem methodCall_listRoot (prog : Program) (ref : Bool) (x name : Name) (args 
   have misfit : seqCallMisfit prog (.list u) name args = pure none := by
     unfold seqCallMisfit
     rw [notOperator]
+    simp [sliceMisfit, plain]
   unfold methodCall
   rw [methodArgLocs_plain prog (.list u) name params args rfl, refResult_none _ _ _ rfl, misfit, forM_checkArgLiteralDrops_other prog args noDrops,
     consumedArgs_of_noTransfer params args noTransfer]

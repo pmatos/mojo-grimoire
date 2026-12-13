@@ -17,11 +17,13 @@ not `None` is strided; any other is contiguous.
 namespace MojoGrimoire.Core
 
 /-- One part of a slice, its start, its end or its step: not written,
-written, or written with the type `None`, which counts as omitted. -/
+written, written with the type `None`, which counts as omitted, or a start
+or an end written as a list literal, which fits no getter. -/
 inductive SlicePart where
   | absent
   | given
   | noneTyped
+  | literal
   deriving DecidableEq, Repr
 
 /-- The three parts of a slice. -/
@@ -47,6 +49,7 @@ def SlicePart.mark : SlicePart → String
   | .absent => ""
   | .given => "i"
   | .noneTyped => "n"
+  | .literal => "l"
 
 /-- What a slice's names record of its parts. -/
 def Slice.marks (s : Slice) : String :=
@@ -60,8 +63,9 @@ def Slice.storeName (s : Slice) : Name := "__setitem__" ++ s.marks
 
 /-- Every slice. -/
 def allSlices : List Slice :=
-  let parts : List SlicePart := [.absent, .given, .noneTyped]
-  parts.flatMap fun a => parts.flatMap fun b => parts.map fun c => ⟨a, b, c⟩
+  let bounds : List SlicePart := [.absent, .given, .noneTyped, .literal]
+  let steps : List SlicePart := [.absent, .given, .noneTyped]
+  bounds.flatMap fun a => bounds.flatMap fun b => steps.map fun c => ⟨a, b, c⟩
 
 /-- The slice whose getter the method name `m` is, if it is one. -/
 def sliceOf (m : Name) : Option Slice := allSlices.find? (·.name == m)
@@ -70,9 +74,11 @@ def sliceOf (m : Name) : Option Slice := allSlices.find? (·.name == m)
 one. -/
 def storeOf (m : Name) : Option Slice := allSlices.find? (·.storeName == m)
 
+/-- The slice that the method name `m` calls or assigns to, if it does. -/
+def sliced (m : Name) : Option Slice := sliceOf m <|> storeOf m
+
 /-- The method that a misfit of the call of `m` names: `__getitem__` for a
 slice and for an assignment to one. -/
-def getterName (m : Name) : Name :=
-  if (sliceOf m <|> storeOf m).isSome then "__getitem__" else m
+def getterName (m : Name) : Name := if (sliced m).isSome then "__getitem__" else m
 
 end MojoGrimoire.Core

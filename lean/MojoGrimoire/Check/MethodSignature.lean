@@ -53,7 +53,9 @@ def seqElem : Ty → Bool
 
 /-- The signature of the slice `s` of a list of elements of type `t`
 (#1225): it takes the list `read`, and each written part as an `Int`, or as
-`None` when it has that type. A strided slice gives a new list. The model
+`None` when it has that type; a list literal bound has no type to fit, so
+that inference keeps it for `sliceMisfit`. A strided slice gives a new
+list. The model
 has no `Span` yet, so a contiguous slice has no result type here: one
 whose parts fit is outside the subset (`MojoGrimoire.Parse.sliceOutside`),
 and the checker meets only its misfits. An assignment to a slice has the
@@ -61,7 +63,10 @@ same parts and no result: the checker rejects it once they fit
 (`MojoGrimoire.Check.afterMethod`). -/
 def sliceSig (t : Ty) (s : Slice) : Signature :=
   ⟨some ⟨.read, "self", .list t⟩,
-    s.written.map fun (n, p) => ⟨.read, n, if p == .noneTyped then .noneType else .int⟩,
+    s.written.map fun (n, p) => ⟨.read, n, match p with
+      | .noneTyped => .noneType
+      | .literal => .unknown
+      | _ => .int⟩,
     if s.strided then .list t else .unknown, none, false⟩
 
 /-- The signature of the slice, or of the assignment to one, that the name

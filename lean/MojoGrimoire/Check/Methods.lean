@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.SliceMisfit
 import MojoGrimoire.Check.ArgOrder
 import MojoGrimoire.Check.Ownership
 import MojoGrimoire.Check.Operators
@@ -222,8 +223,7 @@ def seqCallMisfit (prog : Program) (t : Ty) (m : Name) (args : List Expr) :
     CheckM (Option CheckError) := do
   match BinOp.ofMethod m, args with
   | some op, [a] => pure (seqMisfit op (some t) (← operandTy prog a))
-  | _, _ => pure none
-
+  | _, _ => sliceMisfit (operandTy prog) m args
 
 /-- The error of the operator `op` that the type `ta` of its operand
 gives, when it is known: the method that the type lacks. -/
@@ -233,9 +233,8 @@ def unaryMisfit (prog : Program) (op : UnOp) (ta : Option Ty) : Option CheckErro
 /-- The misfit of the built-in `len` whose one argument has the type `t`.
 A list, an array and an `Int`, a SIMD vector of width 1, fit; a string is
 left to the check of a string outside `print`, and an unknown type to
-checking. Any other type is `noMatchingInit` of `t`: a `Bool`, `None` and a
-struct, which the model does not tell apart by its `Sized` conformance
-(#190, #230). -/
+checking. Any other type is `noMatchingInit` of `t`: `Bool`, `None` and a
+struct, which the model does not tell apart by `Sized` (#190, #230). -/
 def lenMisfit : Ty → Option CheckError
   | .list _ | .array .. | .int | .str | .unknown => none
   | t => some (.noMatchingInit t)

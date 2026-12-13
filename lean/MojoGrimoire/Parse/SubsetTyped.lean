@@ -125,18 +125,27 @@ the checker's error. The slices of an array and of other values, but for
 those that the compiler rejects for their type, are not modelled either. -/
 def TypedScope.sliceOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Name)
     (args : List Expr) : Option String :=
-  (sliceOf m <|> storeOf m).bind fun s =>
+  (sliced m).bind fun s =>
     let other := some "a slice of a value that is not a `List`"
     match env.placeTy sc.prog p with
     | some (.list _) =>
       if (sliceOf m).isSome && !s.strided &&
-          args.all fun a => sliceBoundFits (inferExpr sc.prog env .unknown a).2 then
+          args.all fun a => !(a matches .list ..) &&
+            sliceBoundFits (inferExpr sc.prog env .unknown a).2 then
         some "a contiguous slice, which gives a `Span`" else none
     | some (.array ..) => if s.strided then none else other
     | some (.struct n) => if MojoGrimoire.Check.hasMethod sc.prog (.struct n) "__getitem__" then other else none
     | some .bool => none
     | none => if (env.lookup (MojoGrimoire.Check.splitPlace p).1).isSome then other else none
     | some _ => other
+
+/-- The construct outside the subset that a `ref` bound to `e` is when `e`
+is a strided slice: it binds the list that the slice gives, a temporary,
+which the model does not bind a `ref` to yet (#124). -/
+def refSliceOutside : Expr → Option String
+  | .method _ m _ =>
+    if (sliceOf m).any (·.strided) then some "a `ref` bound to the list a slice gives" else none
+  | _ => none
 
 mutual
 /-- The first construct outside the subset in the inferred place `p`,
@@ -176,7 +185,8 @@ end
 but in the blocks it holds. -/
 def Stmt.ownTypedOutside (sc : TypedScope) (env : TyEnv) : Stmt → Option String
   | .decl _ _ init | .ret init => init.bind (Expr.typedOutside sc env)
-  | .refDecl _ e | .expr e | .discard e => Expr.typedOutside sc env e
+  | .refDecl _ e => refSliceOutside e <|> Expr.typedOutside sc env e
+  | .expr e | .discard e => Expr.typedOutside sc env e
   | .assign p e => Place.typedOutside sc env p <|> Expr.typedOutside sc env e
   | .print args => Expr.listTypedOutside sc env args
   | .ifElse c _ _ | .whileLoop c _ => Expr.typedOutside sc env c

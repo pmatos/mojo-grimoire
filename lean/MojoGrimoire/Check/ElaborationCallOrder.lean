@@ -197,17 +197,16 @@ theorem operandTy_place_readonly (p : Program) (q : Place) :
 
 theorem seqCallMisfit_places_readonly (p : Program) (t : Ty) (m : Name) (xs : List Name) :
     ReadOnly (seqCallMisfit p t m (places xs)) := by
-  cases xs with
-  | nil => unfold seqCallMisfit; simp [places]; exact Preserves.pure _
-  | cons x rest =>
-    cases rest with
-    | nil =>
-      unfold seqCallMisfit
-      simp only [places,List.map_cons,List.map_nil]
-      cases BinOp.ofMethod m
-      · exact Preserves.pure _
-      · exact (operandTy_place_readonly p (.var x)).bind fun _ => Preserves.pure _
-    | cons y ys => unfold seqCallMisfit; simp [places]; exact Preserves.pure _
+  have plain : ReadOnly (sliceMisfit (operandTy p) m (places xs)) := by
+    rw [sliceMisfit_plain _ _ _ fun a mem => by
+      obtain ⟨x, _, rfl⟩ := List.mem_map.mp mem; rfl]
+    exact Preserves.pure _
+  unfold seqCallMisfit
+  split
+  · rename_i op a found shape
+    obtain ⟨x, _, rfl⟩ := List.mem_map.mp (show a ∈ places xs by simp [shape])
+    exact (operandTy_place_readonly p (.var x)).bind fun _ => Preserves.pure _
+  · exact plain
 
 theorem shapes_readonly (p : Program) (qs : List Place) : ReadOnly (qs.mapM (placeShape p)) :=
   readonly_mapM _ (fun q => readonly_try ((shape_readonly p q).bind fun _ => Preserves.pure _)

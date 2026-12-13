@@ -223,7 +223,7 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
   match t with
   | .list u => match listMethod u m n with
     | some sig =>
-      if (m == "resize" || (sliceOf m).any (·.strided)) && copyingOf prog u == .none then
+      if (m == "resize" || (sliced m).any (·.strided)) && copyingOf prog u == .none then
         throw (.noMatchingMethod (getterName m))
       else pure sig
     | none => if seqMethod t m then pure (seqMethodSig t) else noMethod

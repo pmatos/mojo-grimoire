@@ -47,7 +47,8 @@ theorem methodCall_listReads {prog : Program} {s : Check.State} {x name : Name} 
     (fields : ∀ e ∈ args, opArg prog P e = true)
     (changed : changedArgs prog (⟨.mutable, "self", .list u⟩ :: params) (.place (.var x) :: args) = pure [.var x])
     (typing : CheckM Unit) (check : Fit → CheckM (List (List Place × Nat)))
-    (checked : ∀ fit, CheckReads (check fit) s Q) (notOperator : BinOp.ofMethod name = none) :
+    (checked : ∀ fit, CheckReads (check fit) s Q) (notOperator : BinOp.ofMethod name = none)
+    (plain : sliced name = none) :
     CheckReads (methodCall prog ref (.var x) (.list u) name args
       ⟨some ⟨.mutable, "self", .list u⟩, params, r, none, generic⟩ typing check) s
       (fun t => t = r ∧ (v.access ≠ .readOnly ∧ (Strict s → initialized v.uninit [] = true)) ∧ ∃ ks, Q ks) := by
@@ -56,7 +57,7 @@ theorem methodCall_listReads {prog : Program} {s : Check.State} {x name : Name} 
     subst eq
     simpa [opArg, opExpr] using fields (.withDrops inner pre early post) mem
   rw [Check.methodCall_listRoot prog ref x name args u r params generic typing check notOperator noDrops
-    fun a mem p => opArg_not_transfer (fields a mem) p]
+    (fun a mem p => opArg_not_transfer (fields a mem) p) plain]
   apply CheckReads.bind (passedPlaceReads prog s .mutable (.var x))
   intro recv _
   apply CheckReads.bind (P := fun _ => True) (by
@@ -118,12 +119,12 @@ theorem checkedListRootMethod {prog : Program} {s : Check.State} {x name : Name}
     (convention : ∀ prm ∈ params, prm.conv = .read ∨ prm.conv = .owned)
     (fields : ∀ e ∈ args, opArg prog P e = true)
     (typed : ∀ a ∈ args, ∀ ref, CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a))
-    (notOperator : BinOp.ofMethod name = none) (read : storeOf name = none) :
+    (notOperator : BinOp.ofMethod name = none) (plain : sliced name = none) :
     CheckReads (checkExprAs prog ref (.method (.var x) name args)) s
       (fun t => t = r ∧ (v.access ≠ .readOnly ∧ (Strict s → initialized v.uninit [] = true)) ∧ args.length = params.length ∧
         ∀ a prm, (a, prm) ∈ args.zip params → ScalarTypedAs prog (Strict s) s.vars a prm.ty) := by
   intro c t s' ok
-  rw [Check.checkExprAs_listRoot (s := {s with changes := c}) ref found list known read] at ok
+  rw [Check.checkExprAs_listRoot (s := {s with changes := c}) ref found list known plain] at ok
   have changed : changedArgs prog (⟨.mutable, "self", .list u⟩ :: params) (.place (.var x) :: args) =
       pure [.var x] := by
     rw [Check.changedArgs_cons, Check.changedArgs_readOwned prog params args convention]
@@ -135,7 +136,7 @@ theorem checkedListRootMethod {prog : Program} {s : Check.State} {x name : Name}
   have checked fit := ScalarCheck.scalarArguments fragment locals fit name .value params.length args.length
     params args parameter fields noMutable typed
   have facts := methodCall_listReads (v := v) (r := r) (generic := generic) (ref := ref)
-    mode fragment locals.varOrigins found access parameter fields changed (ownArgs prog args) check checked notOperator c t s' ok
+    mode fragment locals.varOrigins found access parameter fields changed (ownArgs prog args) check checked notOperator plain c t s' ok
   obtain ⟨state, type, init, _, length, argument, _, _⟩ := facts
   exact ⟨state, type, init, length, argument⟩
 
@@ -153,7 +154,7 @@ theorem checkedListMethodLocal {prog : Program} {s : Check.State} {x name : Name
     (parameter : ∀ u, ∀ prm ∈ params u, ArgParam prog prm)
     (convention : ∀ u, ∀ prm ∈ params u, prm.conv = .read ∨ prm.conv = .owned)
     (fields : ∀ e ∈ args, opExpr prog P e = true ∧ opListUses prog L R e = true)
-    (notOperator : BinOp.ofMethod name = none) (read : storeOf name = none) :
+    (notOperator : BinOp.ofMethod name = none) (plain : sliced name = none) :
     CheckReads (checkExprAs prog ref (.method (.var x) name args)) s
       (fun t => ∃ u, t = result u ∧ ListReceiver (Strict s) s.vars x u ∧ args.length = (params u).length ∧
         ∀ a prm, (a, prm) ∈ args.zip (params u) → ScalarTypedAs prog (Strict s) s.vars a prm.ty) := by
@@ -167,7 +168,7 @@ theorem checkedListMethodLocal {prog : Program} {s : Check.State} {x name : Name
     obtain ⟨access, u, list, scalar⟩ :=
       locals.list (List.mem_of_find?_eq_some found) (nameV ▸ inL) (by rwa [nameV])
     refine (checkedListRootMethod mode fragment locals found access list (known u) (parameter u) (convention u)
-      (fun e mem => opArg_of_expr (fields e mem).1) (fun e mem ref => ?_) notOperator read).weaken ?_
+      (fun e mem => opArg_of_expr (fields e mem).1) (fun e mem ref => ?_) notOperator plain).weaken ?_
     · exact checkedScalarExpr mode fragment noTemps locals (fields e mem).1 (fields e mem).2 ref
     · exact fun _ ⟨type, init, length, typed⟩ => ⟨u, type, ⟨v, found, access, list, scalar, init⟩, length, typed⟩
 

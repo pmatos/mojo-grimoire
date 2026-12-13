@@ -287,7 +287,7 @@ theorem seqCallMisfit_eq (p : Program) (t : Ty) (m : Name) (args : List Expr) :
   unfold seqCallMisfit
   split
   · simp only [operandTy_eq]
-  · rfl
+  · rw [funext (operandTy_eq p)]
 
 theorem fillLoc_eq (p : Program) (a : Expr) : fillLoc (elabProgram p) a = fillLoc p a := by
   cases a <;> simp only [fillLoc, passedPlace_eq, possibleLocation_eq, placeShape_eq]
