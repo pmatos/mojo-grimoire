@@ -2,11 +2,8 @@
 
 ```
 def main():
-    var xs = [1, 2, 3]
+    var xs: List[Int] = [1, 2, 3]
     print(xs[0:2])          # a view into xs
-
-    var a = [1, 2, 3]^      # an Array
-    var s = "hello"
 ```
 
 The specification defines the strided slice of a list, `xs[0:3:2]`. It
@@ -21,6 +18,6 @@ marks a program that holds one of these as outside the subset:
   ([#1289](https://github.com/pmatos/mojo-grimoire/issues/1289)).
 - A `ref` bound to the list that a slice gives, as in `ref r = xs[::2]`
   ([#124](https://github.com/pmatos/mojo-grimoire/issues/124)).
-- An element or a member of what a slice gives, or a transfer of it, such
-  as `xs[::2][0]`, which is no place
+- An element or a member of what a slice gives, such as `xs[::2][0]`,
+  which is no place
   ([#206](https://github.com/pmatos/mojo-grimoire/issues/206)).
