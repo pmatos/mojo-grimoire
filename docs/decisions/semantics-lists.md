@@ -125,10 +125,17 @@ here (#27).
   ruled on 2026-12-01 (#197) that the suite maps "invalid call to 'print':
   could not infer type of parameter pack 'values' given value with
   unresolved type", matched whole, to `typeMismatch`. The words `print`
-  and `values` are fixed in the message (#844). The compiler gives the
-  same message for `print([])` and `print([[]])`, where the model still
-  gives `invalidType` (#1158). In `print([1, []])` the compiler reports
-  the SIMD length constraint, `noMatchingInit`, instead (#1158).
+  and `values` are fixed in the message (#844). The same message covers
+  `print([])`, `print([[]])`, `print([[], [1]])` and `print([[1], []])`
+  (#1158). An element's own error comes first, even in a later argument.
+  The first element gives the others a type when they fit it.
+  `print([List[Int](), []])` prints `[[], []]`. In `print([1, []])`
+  the empty literal must initialize an `Int` and fails the SIMD length
+  constraint at instantiation (`noMatchingInit`). These rules also hold
+  when the call supplies a value. In a converted literal, nested literals
+  are built before their enclosing literal moves its elements. With
+  `x: List[Int] = [1]`, `print([x^, [], [x[0]]])` prints `[[1], [], [1]]`
+  and leaves `x` moved. This order concerns `print` (#758, #760).
 - An array has `copy` and the six comparison methods
   `__lt__`, `__le__`, `__gt__`, `__ge__`, `__eq__` and `__ne__`, which are
   its operators called by name (#236,

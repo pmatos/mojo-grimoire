@@ -48,12 +48,15 @@ its getter as a method.
 :::
 
 :::readable MojoGrimoire.Parse.inferPrint
-*Definition: `print`.* A variable named `print` whose struct declares
-`__call__` receives the call with the arguments expected by that method.
-With no such name in scope, a struct or function named `print` in the
-program hides the standard library's function (`builtinPrint`).
-The built-in `print` expects no particular type of its arguments and
-borrows each bare `p^`, also when its `None` result is used.
+*Definition: `print`.* `print(…)` is a call of the `__call__` of a
+variable named `print` whose struct declares one, its arguments expected
+to have the types of that method's parameters; with no variable
+of that name in scope, a call of the program's own struct or function
+named `print`, which hides the standard library's (`builtinPrint`).
+Otherwise the standard library's `print` takes arguments with no declared
+parameter type. In a nested literal its first element may supply the type
+of the others (`TyEnv.printArg`). Each bare `p^` is borrowed, also when the
+call supplies a value.
 :::
 
 :::readable MojoGrimoire.Parse.inferCond
@@ -152,7 +155,7 @@ MojoGrimoire.Parse.FunDecl.inferStart 9283004221484953664
 
 MojoGrimoire.Parse.eagerValue 1235852850142766857
 
-MojoGrimoire.Parse.inferPrint 17370295885444333852
+MojoGrimoire.Parse.inferPrint 10875739521897223908
 
 MojoGrimoire.Parse.inferCond 1916471872781551724
 

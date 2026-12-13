@@ -6,11 +6,8 @@ import MojoGrimoire.Check.Printable
 import MojoGrimoire.Check.Range
 
 /-!
-The checking of expressions and of the arguments of calls.
-
-An expression is checked from left to right, as Mojo evaluates it, and the
-state follows: a transfer `p^` leaves `p` uninitialized
-after it (`Transfer`). Before a field or a method, `p^`
+Expressions and call arguments are checked in evaluation order. A
+transfer `p^` leaves `p` uninitialized (`Transfer`). Before a field or a method, `p^`
 borrows `p`, which must be whole and could be transferred, and cannot be
 changed through it; a method whose `self` is `var` takes it, once the
 arguments are read. A place passed as an argument is passed by its
@@ -18,9 +15,7 @@ parameter's convention (`passPlace`), and so is a call that returns a
 reference and is a located operand (`locOf`), passed to
 a `read`, `mut` or `ref` parameter or to `len`: it is not copied and
 stands for its origins. The operands read late and the places that a call
-changes are checked as `Change` says. `print`,
-used as a value, has type `None`. The checks of `Methods`, `Compare` and `Binary`
-follow.
+changes follow `Change`. A `print` expression has type `None`.
 -/
 
 namespace MojoGrimoire.Check
@@ -28,8 +23,7 @@ namespace MojoGrimoire.Check
 open MojoGrimoire.Core
 
 mutual
-/-- The type of the expression `e`. A string literal has no type here: it may
-only be printed, which `checkPrint` checks. A call that returns a reference
+/-- The type of the expression `e`. Only `print` accepts a string literal. A call that returns a reference
 gives the value it points to, copied implicitly, unless `asRef` holds: then
 the reference itself is bound, by `ref`, and a place is read. -/
 def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
@@ -70,9 +64,10 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
         | e => do checkExprAs prog (← locOf prog e).isSome e)
       | "len", _, .unknownVariable _ => lenCall prog args (typeArgs prog args) (pure .unknown)
       | "print", ps, .unknownVariable _ => do
-        let ks ← typedFirst (typeArgs prog ps) (printArgs prog ps)
+        let ks ← deferMatch? (some fun _ => pure ()) (ownArgs prog ps) (printArgs prog ps)
         recheckPlaces prog ps ks
         recheckLiterals prog ps ks
+        checkPrintMoves prog ps
         let _ ← finishGetterLoads prog ps .getters .noneType
         ps.forM (checkPrintLiteralDrops prog)
         pure .noneType
@@ -158,7 +153,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
 def printArg (prog : Program) : Expr → CheckM Unit
   | .str _ => pure ()
   | .withDrops (inner@(.list ..)) _ _ _ => printArg prog inner
-  | e => do
+  | e => if unresolvedPrint e then throw (.typeMismatch .unknown .unknown) else do
     let t ← checkExprAs prog true e true
     unless printable t do throw (CheckError.notPrintable t)
   termination_by e => (sizeOf e, 4)
