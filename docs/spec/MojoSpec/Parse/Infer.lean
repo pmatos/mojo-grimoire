@@ -124,7 +124,7 @@ location. Reading a program splits
 its text into tokens and reads its syntax, binds the builtin type names
 that a struct of the program takes (`bindBuiltinNames`), marks the types
 whose name a variable hides (`markHidden`), replaces `Self` in each
-struct's methods (`resolveSelf`), gives each declaration that shadows a
+struct's fields and methods (`resolveSelf`), gives each declaration that shadows a
 variable of an enclosing block a name of its own (`unshadow`), gives each
 declaration of a set of
 overloads a name of its own (`renameOverloads`), and then infers inside

@@ -62,9 +62,9 @@ reads but the subset excludes end with exit 3 too
   function or a field named either is a syntax error, as the compiler
   fails to parse it
   ([conformance-parse-rejections.md](conformance-parse-rejections.md)); a
-  method's name and the name after `.` may be either word (#278). Inside a
-  struct's methods, `Self` is the struct, also as the constructor `Self(…)`;
-  not yet as a field's type (#203). Before that, each name in a type that a
+  method's name and the name after `.` may be either word (#278).
+  `Self` names the struct in its fields and methods, including nested
+  types and `Self(…)` (#203). Before that, each name in a type that a
   variable or parameter hides is marked as `valueAsType`. Applied
   `List` and `Array` wait for the variable's type and become subscripts
   ([hidden types](conformance-classes-types.md#types-that-a-variable-hides),

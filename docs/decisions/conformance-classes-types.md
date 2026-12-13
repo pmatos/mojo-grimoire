@@ -95,9 +95,31 @@ compiler reports "expected a type, not a value", which no pattern classes,
 and the model reports `unknownVariable` there until a ruling gives it a
 class.
 
-Rejected: `invalidType`, which maps no compiler message, and treating the
-programs as outside the subset, exit 3, which would hide a real
-disagreement, since the compiler rejects them.
+For undeclared types, #237 rejected `invalidType` and treating the
+programs as outside the subset. Exit 3 would hide a disagreement.
+
+## Self in a type
+
+In a field type, `Self` denotes the enclosing struct, also under lists
+and arrays (#203). This applies when comparing an explicit initializer
+to the one synthesized from the fields, before inference. Thus a field
+`children: List[Self]` of `Tree` and a parameter `var children: List[Tree]`
+have the same type. The usual [cycle rules](conformance-classes-structs.md#cycles-of-structs)
+apply. The [December 1 ruling](https://github.com/pmatos/mojo-grimoire/issues/203#issuecomment-7315297463)
+includes `List[Self]` in D-0006.
+
+Outside a struct the pin reports "'Self' type may only be used inside a
+struct, trait, or extension" for both a type and a value. In a conformance
+list it reports "'Self' type is not available in this context". Both map
+to `unknownVariable`, matched whole with the word `Self` written out.
+This includes `Self()` in a free function. In `Self(zz)` the unresolved
+callee `Self` comes before the argument `zz` (#126,
+`order/self_type_call_arg`).
+The [December 11 ruling on #1000](https://github.com/pmatos/mojo-grimoire/issues/1000#issuecomment-7612137649)
+covers both uses and supersedes the [December 1 choice of `invalidType` on #203](https://github.com/pmatos/mojo-grimoire/issues/203#issuecomment-7315907980)
+for the first message. Declarations named `Self` remain on #1000.
+In a method of `T`, `print(Self)` gives the same `notPrintable` as
+`print(T)` on the pin. The model still reports `unknownVariable` (#1166).
 
 ## Unknown traits of a struct
 
