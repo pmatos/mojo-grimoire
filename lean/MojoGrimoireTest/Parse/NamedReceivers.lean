@@ -50,6 +50,15 @@ private def moved := "var v = T(8)\n    print(u^.swap(2), T.swap(v^, 3))"
 #guard outcome (swap "var t: T") "print(u.swap(2))" matches some (.rejected ⟨_, .implicitCopy _⟩)
 #guard outcome (swap "deinit t: T") "print(u.swap(2))" matches some (.rejected ⟨_, .implicitCopy _⟩)
 
+-- A later parameter named self has its own origin. Register-passable
+-- origins fail before a bad receiver type or the argument at a call (#225).
+#guard outcome "swap(t: T, mut self: Int) -> ref [self] Int:\n        return self"
+  "print(1)" matches some (.rejected ⟨_, .escapingReference _⟩)
+#guard outcome "swap(t, mut self: Int) -> ref [self] Int:\n        return self"
+  "print(u.swap(missing))" matches some (.rejected ⟨_, .escapingReference _⟩)
+#guard outcome "swap(mut t: Int) -> ref [t] Int:\n        return t"
+  "print(1)" matches some (.rejected ⟨_, .escapingReference _⟩)
+
 -- A result can precede or follow the receiver. Neither call passes it.
 #guard outcome "swap(out r: Int, t: T, k: Int):\n        r = t.n + k" both ==
   some (.finished ["9 10"])

@@ -92,10 +92,11 @@ list, for one that an earlier function's signature names, whose
 conformances that signature checks first under any convention, and for a
 second struct whose trait comes before an earlier struct's member.
 
-The names are not otherwise modelled: only `Copyable`,
-`ImplicitlyCopyable` and `TrivialRegisterPassable` change how a struct's
-values are copied or passed, and a struct that declares any other prelude
-trait, such as `Equatable`, is accepted with the methods its own
+Only `Copyable`, `ImplicitlyCopyable` and `TrivialRegisterPassable`
+change how a struct's values are copied or passed. `RegisterPassable`
+restricts which parameters may supply an origin (#225,
+[references](semantics-references.md#references)). A struct that declares
+any other prelude trait, such as `Equatable`, is accepted with the methods its own
 declaration gives (`structs/trait_without_copying`). A conformance that
 names a declaration which is no trait, a type or a function of the
 prelude or of the program's, gets a message from the compiler that no

@@ -231,6 +231,12 @@ convention still governs borrowing, mutation, copying and transfer.
 The printer preserves an explicit `imm` before names like `read` which
 would otherwise be taken as conventions, including removed ones.
 
+An origin names the declared parameter. In `swap(t, mut self: Int)`,
+`ref [self]` names the second input and gives `escapingReference`
+because `Int` is register-passable. A register-passable receiver can
+supply an origin when passed by `ref`. The `named_receiver_origin_*`
+programs cover both cases (#225, #888).
+
 The receiver's name does not distinguish overloads. A second declaration
 with a missing or wrongly typed receiver or a missing input type resolves
 its signature at lookup. Without a use the first declaration's body

@@ -61,11 +61,11 @@ theorem allocRoot (w : Value) (m : Machine) :
     Executes (alloc w) m (fun r store => r = ⟨m.store.size, []⟩ ∧ store = m.store.push w) :=
   fun _ => ⟨rfl, rfl, rfl⟩
 
-/-- A parameter is bound to a freshly allocated cell, a temporary, or
-exactly the reference that was passed for it, including its path. -/
+/-- A parameter receives a fresh cell for an argument passed by value,
+a temporary, or the exact reference passed for it, including its path. -/
 def BoundCell (store : Array Value) (params : List Param) (args : List Arg)
     (prm : Param) (b : Name × Binding) : Prop :=
-  store.size ≤ b.2.ref.loc ∨
+  (store.size ≤ b.2.ref.loc ∧ ∃ v, (prm, Arg.value v) ∈ params.zip args) ∨
     (b.2.ref.loc ∈ tempLocs args ∧ b.2.owned = false) ∨
     (prm, .place b.2.ref) ∈ params.zip args ∧ b.2.owned = (prm.conv == .owned) ∧ b.2.ty = prm.ty
 
@@ -159,7 +159,7 @@ theorem BoundCell.roots {ps args b} (h : BoundCell store ps args p b)
       ∃ u es, p.ty = .list u ∧ store[b.2.ref.loc]? = some (.list es)) ∧
       ∃ c ∈ outer, c.2.ref.loc = b.2.ref.loc) := by
   rcases h with fresh | temp | ⟨mem, owned, ty⟩
-  · exact .inl fresh
+  · exact .inl fresh.1
   · exact .inr (.inr (.inl temp))
   have arg := typed _ _ mem
   rcases arg.rootCases with ⟨writable, path, value⟩ | ⟨read, root⟩
@@ -264,8 +264,8 @@ theorem bindParams_scalar {parts} {prog : Program} {outer : Env} (fuel : Nat) :
       exact partAt_lt part
     have widen (q b) (mem : (q, b) ∈ prms.zip rest) :
         BoundCell m.store (prm :: prms) (a :: as) q b := by
-      rcases past q b mem with high | ⟨inTemps, owned⟩ | ⟨place, eq⟩
-      · exact .inl high
+      rcases past q b mem with ⟨high, v, passed⟩ | ⟨inTemps, owned⟩ | ⟨place, eq⟩
+      · exact .inl ⟨high, v, .tail _ passed⟩
       · exact .inr (.inl ⟨laterTemp _ inTemps, owned⟩)
       · exact .inr (.inr ⟨.tail _ place, eq⟩)
     have prepend (b) (first : BoundCell m.store (prm :: prms) (a :: as) prm b) :
@@ -280,7 +280,7 @@ theorem bindParams_scalar {parts} {prog : Program} {outer : Env} (fuel : Nat) :
         (below : r.loc < m.store.size) : ∀ q c, (q, c) ∈ prms.zip rest → ¬ Overlaps r c.2.ref := by
       intro q c hc over
       have eq := over.1
-      rcases past q c hc with high | ⟨inTemps, -⟩ | ⟨place, -⟩
+      rcases past q c hc with ⟨high, -⟩ | ⟨inTemps, -⟩ | ⟨place, -⟩
       · omega
       · exact fresh (eq.symm ▸ inTemps)
       · obtain ⟨d, hd, same⟩ := (later _ _ place).named.2
@@ -297,7 +297,7 @@ theorem bindParams_scalar {parts} {prog : Program} {outer : Env} (fuel : Nat) :
         exact absurd over.1 (by simp only; omega)
       · rw [pushed]
         exact grown.trans (Overwrites.push _ _ _)
-      · exact prepend _ (.inl grown.size)
+      · exact prepend _ (.inl ⟨grown.size, v, .head _⟩)
       · exact fun l mem => boundLater l (by simpa [tempLocs] using mem) _
     | place r =>
       obtain ⟨below, d, hd, same⟩ := here.named
@@ -309,7 +309,7 @@ theorem bindParams_scalar {parts} {prog : Program} {outer : Env} (fuel : Nat) :
         prepend _ (.inr (.inr ⟨.head _, rfl, rfl⟩)), fun l mem => boundLater l (by simpa [tempLocs] using mem) _⟩
       intro q c hc over
       have eq : r.loc = c.2.ref.loc := over.1
-      rcases past q c hc with high | ⟨inTemps, _⟩ | ⟨place, _⟩
+      rcases past q c hc with ⟨high, -⟩ | ⟨inTemps, _⟩ | ⟨place, _⟩
       · omega
       · exact absurd (same.trans eq) (outside _ (laterTemp _ inTemps) d hd)
       · exact apart.1 q _ place over
