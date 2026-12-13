@@ -52,7 +52,7 @@ message on 2026-12-02 (#319). Two destructor declarations of one struct,
 after that declaration's own shape holds; the model reports the first
 failure in source order at the struct, where it resolves the declaration,
 which is the same class
-([semantics-error-order-types.md](semantics-error-order-types.md#resolving-a-structs-declaration)).
+([struct resolution](semantics-error-order-structs.md#resolving-a-structs-declaration)).
 
 A struct whose values a trait makes copyable, `Copyable`,
 `ImplicitlyCopyable` or `TrivialRegisterPassable`, gives them the method
@@ -62,7 +62,7 @@ A struct whose values a trait makes copyable, `Copyable`,
 even when nothing copies a value, before the struct's other methods and
 every body, and after its fields, its initializers' signatures, the
 fieldwise repeat and the structs its list fields resolve
-([semantics-error-order-types.md](semantics-error-order-types.md#resolving-a-structs-declaration)).
+([struct resolution](semantics-error-order-structs.md#resolving-a-structs-declaration)).
 A struct that only moves has no `copy` method: its field named `copy` is
 accepted, and `p.copy()` calls the field, which has no `__call__`,
 `missingMethod` (#196). A field named `__copyinit__`, `__moveinit__`,

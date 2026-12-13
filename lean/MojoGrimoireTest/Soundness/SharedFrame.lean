@@ -129,7 +129,7 @@ theorem nestedParamsShare :
     .struct (sd := outer) rfl (.cons inside .nil)
   have tail : ParamCells nested [⟨.read, "p", .struct "Inner"⟩] #[record] [fieldArg] :=
     (ParamCells.nil nested #[record]).cons rfl fieldRef field rfl rfl (.inl inside)
-      (.inr ⟨⟨"Inner", rfl⟩, "Outer", [("inner", field)], rfl⟩) (by simp)
+      (.inr ⟨.inl ⟨rfl, "Inner", rfl⟩, by simp, "Outer", [("inner", field)], rfl⟩) (by simp)
   refine tail.cons rfl wholeRef record rfl rfl (.inl outside) (.inl rfl) ?_
   intro q c mem _
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (List.mem_singleton.mp mem)
@@ -147,7 +147,7 @@ theorem mutableOverlap :
 /-- A struct field can be passed directly, with no fresh temporary. -/
 theorem forwardedField (name : Name) :
     ArgAt nested [wholeArg] #[record] ⟨.read, name, .struct "Inner"⟩ (.place fieldRef) :=
-  .inr (.inl ⟨rfl, ⟨"Inner", rfl⟩, ⟨wholeArg, .head _, rfl⟩, ⟨"Outer", [("inner", field)], rfl⟩,
+  .inr (.inl ⟨.inl ⟨rfl, "Inner", rfl⟩, ⟨wholeArg, .head _, rfl, List.nil_prefix⟩, ⟨"Outer", [("inner", field)], rfl⟩,
     field, rfl, .struct (sd := inner) rfl (.cons (.scalar (.int 3)) .nil)⟩)
 
 private def pair : List Param :=
@@ -165,7 +165,7 @@ theorem bindRepeatedField :
       List.not_mem_nil, or_false, Prod.mk.injEq] at mem
     rcases mem with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> exact forwardedField _
   have bound := (bindParams_scalar 1 m (by simp [pair]) rfl typed
-    (by decide) (by decide) (by simp [args, tempLocs]) (by simp [args, tempLocs])).run
+    (PlacesApart.ofRoots typed (by decide)) (by decide) (by simp [args, tempLocs])).run
   have result : (bindParams nested 1 pair args).run m = (.ok [fieldArg, ("q", fieldArg.2)], m) := rfl
   rw [result] at bound
   exact bound.2.1

@@ -102,7 +102,7 @@ theorem RunsStmt.assignElem {prog : Program} {res : Ty} {vars : List VarState} {
         subst eq
         cases rhs
       have prepare := assignElemAt nameLookup list slot n (frame.eval safe index (.inl rfl)).value plain
-        (fun s grown => ((frame.overwrite grown).eval safe rhs value).value)
+        (fun s grown => (ScalarFrame.eval (frame.overwrite grown) safe rhs value).value)
       simp only [execStmt]
       apply Executes.nested 1
       apply prepare.bind
@@ -125,7 +125,7 @@ theorem RunsStmt.assignElem {prog : Program} {res : Ty} {vars : List VarState} {
         · exact typed a before
         · exact (hw.scalar elem).narrow
       have named : ∃ b ∈ env, b.2.ref.loc = loc := ⟨(v.name, varBinding loc v), lookup_mem lookup, rfl⟩
-      have updated := (frame.overwrite grown).writeSame (name.symm ▸ found) lookup writable
+      have updated := ScalarFrame.writeSame (frame.overwrite grown) (name.symm ▸ found) lookup writable
         (cell.replaceList list elem newList)
       exact Executes.pure (ScopePost.same (written.symm ▸ updated) rfl
         ((Confined.ofOverwrites grown).trans (written.symm ▸ Confined.set _ named fun _ _ eq => by rw [now] at eq; cases eq)))

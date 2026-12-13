@@ -147,12 +147,14 @@ where its temporaries were never filled.
 - Only values of struct type are dropped. Values destroyed at the same
   point die as the compiler destroys them: the parameters first, then the
   values that a call made, then the local variables, each the last
-  declared first; the fields of `self` in `__deinit__` in their order;
-  the fields of a `deinit` parameter of another method in the order the
-  operation where they die reads them, directly, inside a nested
-  operation or through a reference, and in their order where no
-  operation reads them, at the start of the body or of a branch and after
-  a loop (#842); values read by value in the order they are read. A
+  declared first. Fields of a `deinit` parameter, including `self` in
+  `__deinit__`, die in the order the operation reads them, directly,
+  inside a nested operation or through a reference (#842, #799). In
+  `self.b.r = pick(self.b.r, self.a)`, the old `self.b.r` dies before
+  `self.a` even when the struct declares `a` first. Where no operation
+  reads the fields, at the start of the body or of a branch and after
+  a loop, they die in declaration order. Values read by value die in
+  the order they are read. A
   parameter is a `var` or `mut` parameter, `self` in a `var self` or
   `mut self` method, the `var`, `mut` and `deinit` parameters dying the
   last declared first, or a field of `self` in `__deinit__` or of a

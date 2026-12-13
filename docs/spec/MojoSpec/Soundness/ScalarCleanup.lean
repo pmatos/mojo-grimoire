@@ -12,10 +12,10 @@ open MojoSpecSite
 
 Leaving a scalar function clears the roots of the variables it owns, its locals and its `var` parameters, and skips its `read` and `mut` parameters, whose cells keep their values, and its references bound with `ref`, which it does not own.
 
-:::readable MojoGrimoire.Soundness.CleanupBindings MojoGrimoire.Soundness.Owners MojoGrimoire.Soundness.ScalarFrame.entry MojoGrimoire.Soundness.ScalarFrame.cleanupBindings MojoGrimoire.Soundness.ScalarFrame.rootOrRead MojoGrimoire.Soundness.ScalarFrame.owners MojoGrimoire.Soundness.CleanupBindings.borrowed MojoGrimoire.Soundness.CleanupBindings.clear
+:::readable MojoGrimoire.Soundness.CleanupBindings MojoGrimoire.Soundness.Owners MojoGrimoire.Soundness.ScalarFrameAt.entry MojoGrimoire.Soundness.ScalarFrameAt.cleanupBindings MojoGrimoire.Soundness.ScalarFrameAt.rootOrBorrow MojoGrimoire.Soundness.ScalarFrameAt.owners MojoGrimoire.Soundness.CleanupBindings.borrowed MojoGrimoire.Soundness.CleanupBindings.clear
 At function exit, a reference bound with `ref` is borrowed. Each other binding names a part of a cell. An owned binding names the root and holds a blank or a complete local value, either a scalar or a list of scalars. A borrowed binding names a part that holds a complete value of its type, a scalar, a list of scalars or a struct.
 
-A scalar frame satisfies these conditions. Its bindings other than references are at the root or belong to `read` parameters. Two such bindings in one cell agree on ownership because they are identical or both belong to `read` parameters. Clearing an owned root preserves the conditions for every binding.
+A scalar frame satisfies these conditions. Apart from references, a binding at a nonempty path is a borrow. An owned binding occupies the entire cell and would overlap any other binding there. Thus two direct bindings in one cell are identical or both borrowed, even when they name distinct mutable fields. Clearing an owned root preserves the conditions for every binding.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarValue.blank MojoGrimoire.Soundness.cleanupRoot
@@ -31,11 +31,11 @@ MojoGrimoire.Soundness.CleanupBindings 13280107789988842146
 
 MojoGrimoire.Soundness.Owners 10441332046240608743
 
-MojoGrimoire.Soundness.ScalarFrame.cleanupBindings 4871762450767356887
+MojoGrimoire.Soundness.ScalarFrameAt.cleanupBindings 15619153786363271529
 
-MojoGrimoire.Soundness.ScalarFrame.rootOrRead 8109092977645809704
+MojoGrimoire.Soundness.ScalarFrameAt.rootOrBorrow 5408820242162695193
 
-MojoGrimoire.Soundness.ScalarFrame.owners 6695117342352559817
+MojoGrimoire.Soundness.ScalarFrameAt.owners 17109033384145937153
 
 MojoGrimoire.Soundness.CleanupBindings.borrowed 2023836911717318112
 
@@ -49,7 +49,7 @@ MojoGrimoire.Soundness.cleanupEach 17353271724571898510
 
 MojoGrimoire.Soundness.destroyOwnedBindings 8584132285692574967
 
-MojoGrimoire.Soundness.destroyOwnedScalar 9241170815605803442
+MojoGrimoire.Soundness.destroyOwnedScalar 14582203839857828245
 
-MojoGrimoire.Soundness.ScalarFrame.entry 1677670364947772316
+MojoGrimoire.Soundness.ScalarFrameAt.entry 11920625154490010370
 ```

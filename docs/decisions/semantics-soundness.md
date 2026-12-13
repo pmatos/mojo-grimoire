@@ -76,6 +76,7 @@ here.
 - [Programs of scalar functions](semantics-soundness/scalar-functions.md)
 - [Structs, copies and moves](semantics-soundness/structs.md)
 - [Explicit initializer calls and bodies](semantics-soundness/initializers.md)
+- [Mutable struct parameters and field writes](semantics-soundness/struct-writes.md)
 - [List locals](semantics-soundness/list-locals.md)
 - [Reading and changing list elements](semantics-soundness/list-elements.md)
 - [Borrowing a list and its elements](semantics-soundness/list-passing.md)

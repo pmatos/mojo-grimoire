@@ -111,7 +111,7 @@ theorem stripProgram_elabProgram (prog : Program) :
   have hs : ∀ sd : StructDecl, stripStruct (elabStruct prog sd) = stripStruct sd := by
     intro sd
     cases sd
-    simp [stripStruct, elabStruct, elabDeinit, stripBlock_elabBody, stripBlock_tempBlock,
+    simp [stripStruct, elabStruct, elabDeinit, stripBlock_readBlock, stripBlock_elabBody, stripBlock_tempBlock,
       Option.map_map, Function.comp_def, hf]
   simp [stripProgram, elabProgram, Function.comp_def, hf, hs]
 

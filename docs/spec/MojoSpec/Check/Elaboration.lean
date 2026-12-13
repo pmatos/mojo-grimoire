@@ -39,7 +39,7 @@ MojoGrimoire.Check.checkElaborated 15979225364423328429
 
 MojoGrimoire.Check.destructorOf_elabProgram 12038320931965133889
 
-MojoGrimoire.Check.synthesizedDestructors_elabProgram 14651590491990553217
+MojoGrimoire.Check.synthesizedDestructors_elabProgram 227285586620334321
 
 MojoGrimoire.Check.checkInstBodies_elaborateSource 3235830218220014768
 

@@ -327,7 +327,9 @@ theorem resolveStruct_eq (p : Program) (fuel : Nat) (stack started : List Name) 
     | none => rfl
     | some sd =>
       simp only [Option.map_some, checkFieldDecls_eq, checkCopyField_eq,
-        checkTrivialDestructor_eq, trivialMisfit_eq, repeatedFieldwise_eq, declaresDestructor_eq, ih, rejectedCycle_eq]
+        checkTrivialDestructor_eq, trivialMisfit_eq, repeatedFieldwise_eq, declaresDestructor_eq, ih,
+        rejectedDependency, rejectedCycle_eq, reach_eq, show (elabProgram p).structs.length =
+          p.structs.length from by simp [elabProgram]]
       rfl
 
 /-- Resolving the struct that a signature reaches gives the same verdict
