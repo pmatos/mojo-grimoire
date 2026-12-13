@@ -101,4 +101,35 @@ private def outside (s : String) (n : Nat) : Bool :=
 #guard outside "print('''a\nb'''); var x = 'c'" 3
 #guard outside "print('a\\\nb'); var x = 'c'" 3
 
+-- A run of adjacent literals is one expression (#1205).
+#guard prints (mainWith r#"print("a" "b")"#) ["ab"]
+#guard prints (mainWith "print('a' 'b', 'a''b')") ["ab ab"]
+#guard prints (mainWith r#"print('a'"b", ("""a""" 'b'), "c" 'd' "e")"#) ["ab ab cde"]
+#guard prints (mainWith r#"print("a", "b", "ab")"#) ["a b ab"]
+#guard prints (mainWith "print('a' # a\n'b')") ["ab"]
+#guard prints (mainWith "print('a', # a\n'b')") ["a b"]
+#guard prints (mainWith "print('''a\n\nb''' # blank line\n'c' \"d\")") ["a\n\nbcd"]
+#guard prints (mainWith r#"print("" '' 'a' '' "", '' "", "x" "y")"#) ["a  xy"]
+#guard prints (mainWith r#"print('\1' '23', '\x61' 'b', '\\' 'n', '\u00E9' '\U0001F680')"#)
+  ["\x0123 ab \\n é🚀"]
+#guard prints (mainWith r#"print('"'"'"'"' "'" "'" "'", '# ' 'and' ' #')"#) ["\"'\"''' # and #"]
+#guard syntaxErr r#"print(("a") "b")"# 2 "expected `)`"
+#guard syntaxErr r#"print('\xA' 'B')"# 2 "invalid hex escape sequence: exactly two hex digits needed"
+#guard syntaxErr r#"print("a" '\q')"# 2 "invalid escape sequence"
+
+-- A docstring is a single token. A run in a statement is a value.
+#guard prints (mainWith "'Doc.'\n    print('a' 'b')\n    print('c' 'd')") ["ab", "cd"]
+#guard prints (mainWith "'a'\n    'b'\n    print(1)") ["1"]
+#guard outside "'a' 'b'\n    print(1)" 2
+#guard outside "var s = 'a' 'b'" 2
+#guard outside "var print = 1\n    print('a' 'b')" 3
+
+private def bareStrings (body : String) (line : Nat) : Bool :=
+  match parseSubset ("struct S:\n    " ++ body ++ "\ndef main():\n    print(1)") with
+  | .error (.syntax e) => e == ⟨line, "bare expressions must not appear within structs"⟩
+  | _ => false
+
+#guard bareStrings "'a' 'b'\n    var x: Int" 2
+#guard bareStrings "var x: Int\n    'a' 'b'" 3
+
 end MojoGrimoireTest.Parse.QuotedStrings
