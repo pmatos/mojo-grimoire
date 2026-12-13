@@ -135,6 +135,13 @@ where its temporaries were never filled.
   that a statement's call returns keeps the variable alive past the
   statement's other values (#422), a field of it that dies there dies
   with the variable, not before it.
+- An `out` result starts empty. Before running the body, skip its drop
+  even if other parameters or their fields die first (#1193). For example,
+  replacing `x.a.n` before reading it can put its drop ahead of the
+  result's. Keep that drop and every other parameter drop in order.
+  Stop at the first statement that is not a drop. A second assignment
+  to the result destroys the value of the first one
+  ([result cells](semantics-interpreter.md), #448).
 - Before adding the assigned parts a dying slot holds, a simple statement
   has only the slots it uses and those it carries through from the slots
   live after it. Only a used slot can be absent from the latter. Searching
