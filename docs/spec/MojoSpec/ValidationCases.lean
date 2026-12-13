@@ -16,6 +16,7 @@ import MojoSpec.Check.RefPassing
 import MojoSpec.Check.ListElementWrite
 import MojoSpec.Check.FieldPassing
 import MojoSpec.Check.ListPassing
+import MojoSpec.Check.ListRecheck
 import MojoSpec.Check.ListMethods
 import MojoSpec.Check.InitializerCases
 import MojoSpec.Check.InitializerPaths
@@ -85,6 +86,8 @@ The soundness of each fragment rests on these cases.
 {includeReadable "." MojoGrimoire.Check.FieldPassing "Borrowing parts of a variable" MojoSpec.Check.FieldPassing (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ListPassing "Borrowing a list and its elements" MojoSpec.Check.ListPassing (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ListRecheck "Keeping a list element valid" MojoSpec.Check.ListRecheck (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ListMethods "The validity of list method calls" MojoSpec.Check.ListMethods (level := 1)}
 
