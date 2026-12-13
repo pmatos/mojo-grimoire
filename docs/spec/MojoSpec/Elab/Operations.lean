@@ -38,20 +38,6 @@ drops of an explicit expression, or list of operands, name, at every
 depth, also inside the argument of $`\mathsf{List}[u](e)`.
 :::
 
-:::readable MojoGrimoire.Elab.Elaborated MojoGrimoire.Elab.Elaborated.op MojoGrimoire.Elab.Elaborated.opAt
-*Definition: the explicit form.* An explicit expression, list of operands
-or place, with the slots the input uses, the owners it transfers in whole or
-in part, and the slots the explicit form destroys. An explicit operation is wrapped with what it
-destroys once its operands are read and once it is done, the parameters
-before the temporaries that a call borrows and the local variables after
-them, and destroys those slots before the ones its operands destroy. At
-the top of a statement, the local variables, and the parameters that a
-reference it returns may point into, are left to the statement; those
-parameters die after the statement's other values, once it has read the
-reference. The hidden variables of the temporaries made in its operands
-die with the temporaries that a call borrows, the last made first.
-:::
-
 :::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate MojoGrimoire.Elab.elabPlaceSum MojoGrimoire.Elab.elabPlace MojoGrimoire.Elab.elabPlaceSum_out
 *Definition: elaborating expressions.* Each call, method call, operator,
 list literal, $`\mathsf{List}[u](e)` and `.copy()` is wrapped with what it
@@ -75,6 +61,11 @@ then and those of the subscripts read late after it, so its getter
 destroys what it last uses right after it is called, while the places of
 those read late before it, and what the later operands use, live as its
 arguments are evaluated, in operand order.
+Each operand receives the originals that its getters may release after
+earlier copies. Those the getters no longer read die before the first
+getter runs, even when it supplies an index or a literal element. Those
+still needed by a getter die at their last use there. The enclosing
+operation releases only the remaining originals.
 On the left of `and` or `or`, a subscript read late is made explicit as a
 call of its getter made as it is evaluated, as a subscript of a struct
 with no setter is, so it destroys what its index last uses before its
@@ -102,8 +93,10 @@ points into (`opKeep`), it destroys what it uses once it is read when it
 runs, and the operation destroys what it uses when it does not, before
 what the left operand last uses, which dies once that is tested.
 When the right operand runs, a value that it consumes dies in that
-operation. When it is skipped, temporaries that it would have created
-need no cleanup.
+operation. When it is skipped, a local value it would have consumed
+dies as soon as the left operand decides the result, before either
+branch of an `if` runs. Temporaries that the right operand would have
+created need no cleanup.
 A method call never destroys the slot it
 consumes, though it uses it. The argument of $`\mathsf{List}[u](e)` is
 used by reference, as that of `len`, so a value whose last use it is dies
@@ -138,17 +131,11 @@ MojoGrimoire.Elab.droppedIn 9042360765056672266
 
 MojoGrimoire.Elab.droppedList 15373149855560703649
 
-MojoGrimoire.Elab.Elaborated 866661503174140629
+MojoGrimoire.Elab.elabExpr 15345410432522246359
 
-MojoGrimoire.Elab.Elaborated.op 1829454639604676203
+MojoGrimoire.Elab.elabOps 15399935918155689002
 
-MojoGrimoire.Elab.Elaborated.opAt 4816382950314212698
-
-MojoGrimoire.Elab.elabExpr 9363577370870861668
-
-MojoGrimoire.Elab.elabOps 17096482956353151537
-
-MojoGrimoire.Elab.elabLate 6133702420263034784
+MojoGrimoire.Elab.elabLate 5194265425883246438
 
 MojoGrimoire.Elab.elabPlace 14691967027537707034
 

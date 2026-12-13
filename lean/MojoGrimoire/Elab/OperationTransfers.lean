@@ -94,27 +94,27 @@ theorem elabExpr_transferred (ctx : Ctx) (top : Bool) (e : Expr) (after : List P
     s ∈ (elabExpr ctx top e after).transferred ↔ s ∈ transferredIn ctx e := by
   match e with
   | .call f args =>
-    have gone : ∀ gone, (∀ x ∈ gone, x ∈ movesList ctx.sl args false) → ∀ after held,
-        (s ∈ union gone (elabOps ctx args after held).transferred ↔
+    have gone : ∀ gone, (∀ x ∈ gone, x ∈ movesList ctx.sl args false) → ∀ after held copies,
+        (s ∈ union gone (elabOps ctx args after held copies).transferred ↔
           s ∈ transferredIn ctx (.call f args)) := by
-      intro gone sub after held
+      intro gone sub after held copies
       have := sub s
       rw [mem_union_iff, elabOps_transferred _ args, mem_transferredIn]
       simp only [MovedList, moves, consumedIn]
       grind
     simp only [elabExpr, Elaborated.opAt, Elaborated.op]
-    refine gone _ (fun x hx => ?_) _ _
+    refine gone _ (fun x hx => ?_) _ _ _
     split at hx
     · exact transferredArgs_moved _ _ _ _ hx
     · simp at hx
   | .method p m args =>
-    have gone : ∀ margs, (∀ x ∈ margs, x ∈ movesList ctx.sl args false) → ∀ a b held,
+    have gone : ∀ margs, (∀ x ∈ margs, x ∈ movesList ctx.sl args false) → ∀ a b held copies,
         (s ∈ union (union (consumedSlot ctx p m args.length)
             (union (consumedSlot ctx p m args.length true) margs))
           (union (elabPlaceSum ctx p a false).1.transferred
-            (elabOps ctx args b held).transferred) ↔
+            (elabOps ctx args b held copies).transferred) ↔
           s ∈ transferredIn ctx (.method p m args)) := by
-      intro margs sub a b held
+      intro margs sub a b held copies
       have := sub s
       rw [mem_union_iff, mem_union_iff (a := (elabPlaceSum ctx p a false).1.transferred),
         elabPlaceSum_transferred ctx p, elabOps_transferred _ args, mem_transferredIn,
@@ -122,7 +122,7 @@ theorem elabExpr_transferred (ctx : Ctx) (top : Bool) (e : Expr) (after : List P
       simp only [mem_union_iff, MovedList, moves, consumedIn]
       grind
     simp only [elabExpr, Elaborated.opAt, Elaborated.op]
-    refine gone _ (fun x hx => ?_) _ _ _
+    refine gone _ (fun x hx => ?_) _ _ _ _
     split at hx
     · exact transferredArgs_moved _ _ _ _ hx
     · simp at hx
@@ -158,8 +158,8 @@ theorem elabExpr_transferred (ctx : Ctx) (top : Bool) (e : Expr) (after : List P
 termination_by structural e
 
 /-- Elaboration finds the slots that operands transfer from. -/
-theorem elabOps_transferred (ctx : Ctx) (es : List Expr) (after held : List Place) (s : Place) :
-    s ∈ (elabOps ctx es after held).transferred ↔ MovedList ctx es s := by
+theorem elabOps_transferred (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place)) (s : Place) :
+    s ∈ (elabOps ctx es after held copies).transferred ↔ MovedList ctx es s := by
   match es with
   | [] => simp [elabOps, MovedList, movesList, consumedList]
   | e :: rest =>
@@ -172,8 +172,8 @@ termination_by structural es
 
 /-- Elaboration finds the slots that an operand read late, a subscript or a
 literal, transfers from. -/
-theorem elabLate_transferred (ctx : Ctx) (e : Expr) (after held : List Place) (s : Place) :
-    s ∈ (elabLate ctx e after held).transferred ↔ s ∈ transferredIn ctx e := by
+theorem elabLate_transferred (ctx : Ctx) (e : Expr) (after held : List Place) (due : List Place) (s : Place) :
+    s ∈ (elabLate ctx e after held due).transferred ↔ s ∈ transferredIn ctx e := by
   match e with
   | .call f args =>
     simp [elabLate, Elaborated.op, Elaborated.opAt, elabOps_transferred _ args, MovedList,
@@ -182,8 +182,9 @@ theorem elabLate_transferred (ctx : Ctx) (e : Expr) (after held : List Place) (s
     simp only [elabLate]
     split <;> simp [Elaborated.op, Elaborated.opAt, elabOps_transferred _ es, MovedList,
       mem_transferredIn, moves, consumedIn]
+  | .temp x v => simp [elabLate, elabLate_transferred _ v, mem_transferredIn, moves, consumedIn]
   | .method .. | .binary .. | .unary .. | .listInit .. | .copy _ | .int _ | .bool _
-    | .str _ | .place _ | .transfer _ | .withDrops .. | .temp .. =>
+    | .str _ | .place _ | .transfer _ | .withDrops .. =>
     simp [elabLate]
 termination_by structural e
 

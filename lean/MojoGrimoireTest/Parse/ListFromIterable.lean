@@ -163,6 +163,25 @@ private def outside (body : List String) (i : Nat) (m : String) : Bool :=
 #guard prints ["var xss: List[List[Int]] = [[1], [2]]", "xss[0] = List[Int](xss[1])",
   "print(xss)"] ["[[2], [2]]"]
 
+-- A ref parameter may pass on a mutable borrow for exclusivity (#139).
+-- A read parameter rules it out. Neither suffices for a mut argument.
+private def buildRow (ys : String) (body : List String) : Option Outcome :=
+  runLines (lib ++ ["def build(ref x: List[Int]) -> List[Int]:", "    return x.copy()",
+    "def change(mut x: List[Int]) -> List[Int]:", "    return x.copy()",
+    s!"def f(mut xss: List[List[Int]], {ys}: List[Int]):"] ++ body.map ("    " ++ ·) ++
+    ["def main():", "    var xss: List[List[Int]] = [[1], [2]]", "    var ys: List[Int] = [5]",
+     "    f(xss, ys)", "    print(xss)"])
+
+#guard buildRow "ref ys" ["xss[0] = List[Int](pick(xss, ys))"] ==
+  some (.rejected ⟨"f", .argumentExclusivity (.var "xss")⟩)
+#guard buildRow "ref ys" ["xss[0] = build(pick(xss, ys))"] ==
+  some (.rejected ⟨"f", .argumentExclusivity (.var "xss")⟩)
+#guard buildRow "ref ys" ["ref r = pick(xss, ys)", "xss[0] = build(r)"] ==
+  some (.rejected ⟨"f", .argumentExclusivity (.var "r")⟩)
+#guard buildRow "ys" ["xss[0] = List[Int](pick(xss, ys))"] == some (.finished ["[[5], [2]]"])
+#guard buildRow "ref ys" ["xss[0] = change(pick(xss, ys))"] ==
+  some (.rejected ⟨"f", .immutablePlace (.var "xss")⟩)
+
 -- With more than one argument, no initializer fits.
 #guard rejects ["var ys: List[Int] = [1]", "var xs = List[Int](ys, ys)"]
   (.noMatchingInit (.list .int))

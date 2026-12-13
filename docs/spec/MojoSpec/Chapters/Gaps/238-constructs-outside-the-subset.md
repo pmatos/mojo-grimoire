@@ -9,12 +9,19 @@ def main():
     var s = "hello"         # a string literal outside print
 ```
 
-- A string literal anywhere but as an argument of `print`
+- A string literal used as a value anywhere but as an argument of
+  `print`. Single and double quotes, ordinary and triple, all follow this
+  rule. A docstring supplies no value
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
 - A call of `range` anywhere but as the one argument of `List[T](…)`
   ([#239](https://github.com/pmatos/mojo-grimoire/issues/239)).
 - A function used as a value
   ([#418](https://github.com/pmatos/mojo-grimoire/issues/418)).
+- A compile-time member of a value, including the type `xs.T` of the
+  elements of a list or array, its iterator types and the flags for
+  trivial copy, move and destruction. For example, Mojo prints `False`
+  for `print(xs.__del__is_trivial)` on a list of integers
+  ([#977](https://github.com/pmatos/mojo-grimoire/issues/977)).
 - A member of an array that takes or gives a type the specification does
   not define yet, such as `write_to`, `__iter__`, `__hash__`,
   `unsafe_ptr` or `get_type_name`, and the private members of an array,
@@ -39,6 +46,10 @@ def main():
   ([#975](https://github.com/pmatos/mojo-grimoire/issues/975)). A slice,
   `xs[0:2]`, and a keyword argument are syntax errors
   ([#352](https://github.com/pmatos/mojo-grimoire/issues/352)).
+- The method `xs.byte_length()` of a list. The layout rules give the
+  number of bytes occupied by its elements, but the method remains
+  outside the subset
+  ([#1218](https://github.com/pmatos/mojo-grimoire/issues/1218)).
 - A call of a function that declares `raises` in a function that does not,
   such as `print(boom(1))` in a `def main()`, which Mojo rejects as
   "cannot call function that may raise in a context that cannot raise",

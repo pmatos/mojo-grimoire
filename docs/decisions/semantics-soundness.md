@@ -1,5 +1,12 @@
 # Current decisions about soundness
 
+Parked since 2026-12-13: the human ruled that a complete model comes
+before the soundness proofs (ADR-2026-12-13-1320). Epic #30 waits for gate
+GM, and the proofs below build nightly in `proofs/`, outside the PR gate
+(ADR-2026-12-13-1321). Their module names start with `MojoGrimoireProofs`
+instead of `MojoGrimoire`; their declarations keep their names. This page
+records what holds for them when the work resumes.
+
 The agreed Phase 2 theorem concerns the actual checker and interpreter.
 For every accepted program in the stated fragment and every amount of
 fuel, running its elaboration at the default depth must finish or report

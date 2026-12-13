@@ -70,9 +70,9 @@ MojoGrimoire.Elab.consumedIndex_index 5154751816401037557
 
 MojoGrimoire.Elab.elabExpr_transferred 11893645054402516043
 
-MojoGrimoire.Elab.elabOps_transferred 7919213909703003725
+MojoGrimoire.Elab.elabOps_transferred 9111418676119182905
 
-MojoGrimoire.Elab.elabLate_transferred 13265070225078171751
+MojoGrimoire.Elab.elabLate_transferred 4779974356549748751
 
 MojoGrimoire.Elab.elabPlaceSum_transferred 4247639982491985186
 

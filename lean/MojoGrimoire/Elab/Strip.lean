@@ -154,8 +154,8 @@ theorem stripExpr_elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Pla
 termination_by structural e
 
 /-- Elaborating operands only inserts drops. -/
-theorem stripExprs_elabOps (ctx : Ctx) (es : List Expr) (after held : List Place) :
-    stripExprs (elabOps ctx es after held).out = stripExprs es := by
+theorem stripExprs_elabOps (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place)) :
+    stripExprs (elabOps ctx es after held copies).out = stripExprs es := by
   match es with
   | [] => simp [elabOps, stripExprs]
   | e :: rest =>
@@ -167,15 +167,16 @@ termination_by structural es
 
 /-- Elaborating an operand read late, a subscript or a literal, only
 inserts drops. -/
-theorem stripExpr_elabLate (ctx : Ctx) (e : Expr) (after held : List Place) :
-    stripExpr (elabLate ctx e after held).out = stripExpr e := by
+theorem stripExpr_elabLate (ctx : Ctx) (e : Expr) (after held : List Place) (due : List Place) :
+    stripExpr (elabLate ctx e after held due).out = stripExpr e := by
   match e with
   | .call f args => simp [elabLate, Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps]
   | .list t es =>
     simp only [elabLate]
     split <;> simp [Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps]
+  | .temp x v => simp [elabLate, stripExpr, stripExpr_elabLate]
   | .method .. | .binary .. | .unary .. | .listInit .. | .copy _ | .int _ | .bool _
-    | .str _ | .place _ | .transfer _ | .withDrops .. | .temp .. =>
+    | .str _ | .place _ | .transfer _ | .withDrops .. =>
     simp [elabLate]
 termination_by structural e
 
@@ -403,15 +404,10 @@ theorem stripBlock_skipEntry (r : Name) (b : List Stmt) : stripBlock (skipEntry 
   | cons s rest ih =>
     cases s with
     | drop p =>
-      cases p with
-      | var x =>
-        simp only [skipEntry]
-        split
-        · simpa [stripBlock, stripStmt] using ih
-        · simp [stripBlock, stripStmt, ih]
-      | field q f => rfl
-      | index q i => rfl
-      | transferred q => rfl
+      simp only [skipEntry]
+      split
+      · simpa [stripBlock, stripStmt] using ih
+      · simp [stripBlock, stripStmt, ih]
     | _ => rfl
 
 end MojoGrimoire.Elab

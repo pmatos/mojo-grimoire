@@ -201,10 +201,11 @@ function does not own, such as a field of `self` in `__init__`. An owned paramet
 dropped before the body runs, and so is an assigned part of a `var`,
 `mut` or `deinit` parameter that the body replaces before any use; the `out` result is kept for the caller,
 like a `mut` parameter, so only the value an assignment to it replaces
-dies, at its last use (`outResult`); the entry drop of that slot is
-skipped, since it holds an uninitialized blank on entry, which is no value
-to destroy (`skipEntry`); the rest of the body is made explicit with the
-kept slots live at its end. Each block tracks the references in its own scope. The body's temporaries are named first
+dies, at its last use (`outResult`). On entry the result is empty.
+Its drop is skipped even when fields of other parameters die first
+(`skipEntry`). Those fields still die in order. If the body assigns
+the result twice, the second assignment destroys the first value.
+The kept slots are live at the end of the body. Each block tracks the references in its own scope. The body's temporaries are named first
 (`tempBlock`): each hidden variable is a local variable declared where
 its temporary is made, so a temporary dies with the values that die
 where it does, as the one declared last, or, when it dies at the
@@ -255,7 +256,7 @@ MojoGrimoire.Elab.outResult 7104727928106073074
 
 MojoGrimoire.Elab.outResult_nil 474485785732775423
 
-MojoGrimoire.Elab.skipEntry 14920727947714855944
+MojoGrimoire.Elab.skipEntry 9420252467333591785
 
 MojoGrimoire.Elab.elabFun 14549640962094820304
 

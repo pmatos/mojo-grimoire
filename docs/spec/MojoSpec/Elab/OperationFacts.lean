@@ -51,15 +51,15 @@ MojoGrimoire.Elab.droppedIn_withDropsOf 4874657960795735325
 
 MojoGrimoire.Elab.elabExpr_uses 8162165255878037659
 
-MojoGrimoire.Elab.elabOps_uses 1615619215701457683
+MojoGrimoire.Elab.elabOps_uses 12352507432293219861
 
-MojoGrimoire.Elab.elabLate_uses 8987764869510838580
+MojoGrimoire.Elab.elabLate_uses 6987199683355270967
 
 MojoGrimoire.Elab.elabExpr_dropped 17754100770352171336
 
-MojoGrimoire.Elab.elabOps_dropped 13304893503127276525
+MojoGrimoire.Elab.elabOps_dropped 16452986629203119267
 
-MojoGrimoire.Elab.elabLate_dropped 10314630491315826721
+MojoGrimoire.Elab.elabLate_dropped 8221803393515477897
 
 MojoGrimoire.Elab.mem_union_iff 11758886168019542763
 

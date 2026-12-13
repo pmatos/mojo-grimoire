@@ -5,8 +5,11 @@ import MojoGrimoire.Check.ArrayMembers
 
 /-!
 The constructs outside the subset that only the types of a program find,
-by the human's rulings of 2026-12-10:
+by the human's rulings of 2026-12-10 and 2026-12-11:
 
+- a public compile-time member of a value, until compile-time parameters
+  are modelled (#977). Only the members of the inferred receiver type
+  count (`compileTimeMember`).
 - a use of a member of the standard library's `List` whose types the
   model does not have yet, called, read or assigned (#911), until each
   type's own issue models it: the methods that take or give an
@@ -99,24 +102,45 @@ def TypedScope.raisingCall (sc : TypedScope) (env : TyEnv) (f : Name) : Option S
     else if (MojoGrimoire.Check.findStruct sc.prog f).isSome then sc.raisingOf (some f) "__init__"
     else sc.raisingOf none f
 
-/-- The construct outside the subset that the member `m` of the place
-`p`, called or not, is: a member of a list or of an array whose types the
-model lacks (`unmodelledListMembers`,
-`MojoGrimoire.Check.arrayOutsideMembers`), or a method that raises of a
-struct. -/
+/-- The public compile-time members of a value of type `t` (#977).
+A list and an array name their element and iterator types. An ordinary
+struct has the move and destruction flags, but the copy flag requires
+copying. An explicit field or method of the struct keeps its meaning. -/
+def compileTimeMember (prog : Program) (t : Ty) (m : Name) : Bool :=
+  let copy := m == "__copy_ctor_is_trivial"
+  let flag := copy || m == "__move_ctor_is_trivial" || m == "__del__is_trivial"
+  let scalar := flag || ["MIN", "MAX", "ConversionToPythonErrorType"].contains m
+  match t with
+  | .list _ | .array .. =>
+    flag || ["T", "IteratorType", "IteratorOwnedType"].contains m
+  | .bool => scalar
+  | .int => scalar || ["MIN_FINITE", "MAX_FINITE", "dtype", "DTYPE", "length",
+    "device_type", "ParamListType", "static_value", "is_static_value", "is_tuple", "is_value"].contains m
+  | .struct s =>
+    flag && (MojoGrimoire.Check.findStruct prog s).any fun sd =>
+      (!copy || sd.copying != .none) && (MojoGrimoire.Check.fieldTy sd m).isNone &&
+        (MojoGrimoire.Check.findMethod sd m).isNone
+  | _ => false
+
+/-- A member of a place, called or not, is outside the subset if it is
+a compile-time member, a member of a list or an array whose types the
+model lacks, or a call of a method that may raise where raising is
+not allowed. -/
 def TypedScope.memberOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Name) (call : Bool) :
-    Option String :=
-  match env.placeTy sc.prog p with
-  | some (.list _) => if unmodelledListMembers.contains m then some (outsideListMember m) else none
-  | some (.array ..) =>
+    Option String := do
+  let t ← env.placeTy sc.prog p
+  if compileTimeMember sc.prog t m then return s!"the compile-time member `{m}`"
+  match t with
+  | .list _ => if unmodelledListMembers.contains m then some (outsideListMember m) else none
+  | .array .. =>
     if MojoGrimoire.Check.arrayOutsideMembers.contains m then some (outsideArrayMember m) else none
-  | some (.struct s) => if call then sc.raisingOf (some s) m else none
+  | .struct s => if call then sc.raisingOf (some s) m else none
   | _ => none
 
 mutual
 /-- The first construct outside the subset in the inferred place `p`,
-where the names of `env` are in scope: a member of a list or of an array
-whose types the model lacks, or a subscript of a struct whose getter raises. -/
+where the names of `env` are in scope. It may be a member of a value
+(`TypedScope.memberOutside`) or a subscript of a struct whose getter raises. -/
 def Place.typedOutside (sc : TypedScope) (env : TyEnv) : Place → Option String
   | .var _ => none
   | .field p f => Place.typedOutside sc env p <|> sc.memberOutside env p f false

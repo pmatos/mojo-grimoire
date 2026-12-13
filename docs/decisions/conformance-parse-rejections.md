@@ -118,13 +118,20 @@ by the model at the line of the word.
 | `var None = 1`, `var None: Int = 1`, `ref None = x`, for `None` and `__is_run_in_comptime_interpreter` | 'var' patterns are only valid on the left side of an assignment; 'ref' patterns are only valid on the left side of an assignment | `unbindableNames.all fun w => (bindings w).all …` |
 | `def f(None: Int)`, `def f(var None: Int)`, a field, a function, a struct named `None` | expected argument name; expected name for 'var' declaration; 'None' cannot be used as a function name in this context; expected struct name | the same |
 
-Two shapes of `lambda` differ, since the compiler reads `lambda:` as a
-lambda expression (#1012, an entry of Appendix A): `def f() -> lambda:`,
-whose error it reports on the next line, where the body stands, and
-which the guard leaves out; and `var lambda: Int = 1`, also `var lambda: Int`
-and `ref lambda: Int = x`, whose first error is "cannot implicitly convert
-'AnyStruct[Int]' value to 'None' in return value", `typeMismatch`, where
-the model gives a syntax error at the same line. A method named by any of these words, and the name after
+In a result type, `lambda:` starts a lambda expression (#1012).
+For `def f() -> lambda:` followed by an indented `return 1`, both sides
+report a syntax error on the line of `return`. This holds for methods
+and reference results too. Blank lines and comments do not count as a
+body. With no body the error is at the end of the file. The
+`ReservedNames.lean` guards include these cases.
+
+For `var lambda: Int = 1`, `var lambda: Int` and `ref lambda: Int = x`,
+the compiler takes `Int` as a lambda body and reports "cannot implicitly
+convert 'AnyStruct[Int]' value to 'None' in return value", `typeMismatch`.
+Lambda expressions are outside the subset, so the model keeps exit 3
+on the declaration line (Appendix A, #1012).
+
+A method named by any of these words, and the name after
 `.`, are accepted on both sides: the method runs and `s.class` is
 `unknownAttribute`, pinned by the same file. `alias`, `classy`,
 `_class`, `Class`, `matchy`, `Match`, `None_` and `_None` are names in
