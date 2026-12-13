@@ -38,7 +38,7 @@ and the arguments of `range` as `MojoGrimoire.Check.Range` says.
 expressions that the destruction of values adds fill and release their
 hidden variables.
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (pin := MojoGrimoire.Check.lateLocs)
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
@@ -113,7 +113,8 @@ type:
   $`?`, no type is expected, and the literal is an array of the type of
   its first element. The rest must have that type. Once every element
   is evaluated, the first element's place, returned reference origins
-  or late getter arguments must still be valid (`lateLocs`). When
+  or late getter arguments must still be valid (`lateLocs`). A retained
+  literal releases the getter's places at load. When
   the literal's check fails in the type phase, its elements' own
   expressions are typed first, at any depth (`ownArgs`, `typedFirst`), so an element's own error comes before the literal's
   element type, as Mojo does; then its elements that are literals
@@ -197,7 +198,7 @@ type:
   is `noMatchingInit`, reported after its elements' own errors and before
   its copies (`copyLast`). As for a bare literal, `lenLiteral` takes the
   first element's type recursively (`lenFirst`), converts the others
-  to that type and checks late reads. An empty literal or an empty first
+  to that type and checks late reads before releasing getter operands. An empty literal or an empty first
   element at any depth (`emptyFirst`) gives `noMatchingInit` once its
   elements are typed;
 * $`\mathsf{drops}(e; p^*; q^*; r^*)`, which only the destruction of values adds, after
@@ -297,9 +298,7 @@ a type `print` writes, and the call has the type $`\mathsf{None}`.
 :::
 
 ```pins
-MojoGrimoire.Check.lateLocs 1261091666323237588
-
-MojoGrimoire.Check.checkExprAs 2838073210817864804
+MojoGrimoire.Check.checkExprAs 5190280406780746080
 
 MojoGrimoire.Check.checkOperands 1473491280403230888
 
@@ -311,13 +310,13 @@ MojoGrimoire.Check.ownArgs 4552322792875558073
 
 MojoGrimoire.Check.literalElems 5549857628415585004
 
-MojoGrimoire.Check.lenLiteral 1247138702252596524
+MojoGrimoire.Check.lenLiteral 6399920929543245910
 
-MojoGrimoire.Check.lenFirst 411422023074761510
+MojoGrimoire.Check.lenFirst 7464394887444482400
 
 MojoGrimoire.Check.checkArgs 1118195976962057194
 
-MojoGrimoire.Check.checkArg 14844442163484351028
+MojoGrimoire.Check.checkArg 14048015756136919131
 
 MojoGrimoire.Check.checkIndices 16093215046157547062
 
