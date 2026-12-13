@@ -1,0 +1,15 @@
+def main():
+    var xs: List[Int] = [1, 2, 3]
+    xs.append(4)
+    print(xs.byte_length())
+    _ = xs.pop()
+    _ = xs.pop(0)
+    print(xs.byte_length())
+    xs.insert(0, 1)
+    print(xs.byte_length())
+    xs.shrink(1)
+    print(xs.byte_length())
+    xs.resize(5, 0)
+    print(xs.byte_length())
+    xs.clear()
+    print(xs.byte_length())

@@ -31,6 +31,7 @@
     "rejected/recursive_list_cycle": "D-0006",
     "rejected/recursive_list_cycle_beside_mixed": "D-0006",
     "rejected/recursive_list_field": "D-0006",
+    "rejected/recursive_list_self_type": "D-0006",
     "structs/assign_target_and_left": "D-0012",
     "structs/assign_target_and_right": "D-0012",
     "structs/assign_target_field": "D-0012",

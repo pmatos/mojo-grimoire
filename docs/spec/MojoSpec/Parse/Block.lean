@@ -37,7 +37,7 @@ read of `_` after either is `unknownVariable`. `ref _ = e` is the same
 statement. The typed discard `_: T = e`, also written `var _: T = e`, and
 `_: T` and `var _: T` are declarations named `_`, which declare nothing
 either. A bare `var _` is a read of `_`. A free function, a struct or a
-field cannot be named `_`. An expression beginning with unary `-` or
+field cannot be named `_`. An expression beginning with unary `-`, `~` or
 `not` is also an expression statement. `break` and `continue` are the
 statements $`\mathsf{break}` and $`\mathsf{continue}`. A string literal alone on a
 line is skipped. When it starts a function's body it is the function's
@@ -46,7 +46,7 @@ is discarded. The line where each statement starts is recorded with its
 function, for the check of the constructs outside the subset
 (`MojoGrimoire.Parse.Subset`).
 
-:::readable MojoGrimoire.Parse.augOps MojoGrimoire.Parse.augCallee MojoGrimoire.Parse.exprStmt MojoGrimoire.Parse.compoundKeywords MojoGrimoire.Parse.ownLine MojoGrimoire.Parse.atDocstring MojoGrimoire.Parse.lineEnd MojoGrimoire.Parse.emptyBody MojoGrimoire.Parse.laterTopLevel MojoGrimoire.Parse.laterTopLevel.go MojoGrimoire.Parse.docstringOnly
+:::readable MojoGrimoire.Parse.augOps MojoGrimoire.Parse.augCallee MojoGrimoire.Parse.exprStmt MojoGrimoire.Parse.compoundKeywords MojoGrimoire.Parse.ownLine MojoGrimoire.Parse.atDocstring MojoGrimoire.Parse.lineEnd MojoGrimoire.Parse.emptyBody MojoGrimoire.Parse.docstringOnly
 *Definition: sugar.* `p += e`, `p -= e` and `p *= e` are read as calls of
 the callees `+=`, `-=` and `*=` with $`p` and $`e`, which no name of a
 program is: inference replaces each with a call of the in-place method of
@@ -65,13 +65,8 @@ when its column is greater than the context: the column of the innermost
 its line is a candidate docstring (`atDocstring`). A function's or a
 struct's body that holds only its docstring, on lines of their own or on
 the line of the `:`, is a syntax error, "body must not be empty", at the
-docstring's last line, when any token follows it in the file. An early
-file-scope error that follows it takes precedence (`laterTopLevel`), such
-as an expression at file scope, a missing or forbidden declaration name,
-or a semicolon at column zero. A named declaration with a malformed
-signature leaves the empty-body error first. The same holds for a line
-containing only `pass`, `break`, `continue` or `...`, including when
-semicolons separate them. At the end of the file,
+docstring's last line, when any token follows it in the file. An error at
+file scope is reported before it (`fileScopeError`). At the end of the file,
 after which only blank lines, whitespace and comments stand, a
 function's is read as $`\mathsf{pass}`, at the docstring's line, and a
 struct's has no members (`docstringOnly`). On the line of the `:`, a
@@ -113,7 +108,7 @@ start of its body, is no statement: a `;` that starts the next line is a
 statement of its own, which no `;` on the next line continues. A body
 that holds only the docstring, where it is no syntax error
 (`docstringOnly`), is read as $`\mathsf{pass}`. A
-statement that starts with unary `-` or `not` is an expression statement
+statement that starts with unary `-`, `~` or `not` is an expression statement
 read by the full expression grammar. Otherwise, a statement that starts
 with a postfix chain is an assignment when the chain is a place followed
 by `=`, but the discard statement $`\_ = e` when the place is the name
@@ -123,7 +118,9 @@ whose first operand is that chain. The line where each statement starts is
 recorded, an `elif`'s and a simple statement's on the line of its block's
 `:` included, each statement before the statements it holds. The name of a
 `var` or `ref` declaration is read by `declName`, so `fn` there is the
-syntax error for `fn`. A declaration $`\mathsf{var}~\_ = e`, with no type,
+syntax error for `fn`. A field, an element or a method of a call is read from a binding
+of the call that stands before the statement, or before the `if` whose
+condition holds it (`bindCall`); a `while` condition holds none. A declaration $`\mathsf{var}~\_ = e`, with no type,
 declares nothing: it is the discard statement $`\_ = e`, and so is
 $`\mathsf{ref}~\_ = e`. Only the place `_` may be followed by `:` and a
 type: $`\_ : \mathit{type}~(= e)^?` is the declaration named `_` that
@@ -151,23 +148,19 @@ MojoGrimoire.Parse.lineEnd 10524153563242887110
 
 MojoGrimoire.Parse.emptyBody 14400839984932252793
 
-MojoGrimoire.Parse.laterTopLevel 12358353582117717765
+MojoGrimoire.Parse.docstringOnly 9946032481046326297
 
-MojoGrimoire.Parse.laterTopLevel.go 11150093739582849637
-
-MojoGrimoire.Parse.docstringOnly 8685305313695537148
-
-MojoGrimoire.Parse.simpleStmt 1782025392645832552
+MojoGrimoire.Parse.simpleStmt 18421675629007638837
 
 MojoGrimoire.Parse.exprTail 16012444538632422634
 
-MojoGrimoire.Parse.simpleStmts 7625973319945590034
+MojoGrimoire.Parse.simpleStmts 5464292246982771077
 
-MojoGrimoire.Parse.stmt 5063136866251520388
+MojoGrimoire.Parse.stmt 8067767097694353731
 
-MojoGrimoire.Parse.ifRest 7253747975787407009
+MojoGrimoire.Parse.ifRest 17635888465739249162
 
-MojoGrimoire.Parse.block 15889099781075568613
+MojoGrimoire.Parse.block 10009939755432670132
 
 MojoGrimoire.Parse.stmts 7177400920140144825
 ```

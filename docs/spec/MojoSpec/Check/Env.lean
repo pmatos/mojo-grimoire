@@ -82,20 +82,20 @@ the function $`f`, or the method that the callee $`f` names, with its
 receiver as its first argument. A call of an undeclared name is
 `unknownVariable`, as a read of that name would be. The built-in
 `len` and `print` have their own rules, with no declared signature.
-A method callee whose struct lacks the
-method is `missingMethod` for the in-place method of $`p \mathrel{+}= e`
-on a struct that lacks `__iadd__`, and otherwise an unknown attribute of
-the struct's name, as a call written through the struct's name,
-$`S.m(r, \ldots)`, names a method that the struct does not declare. A call
+A method callee whose struct does not
+declare the method is `missingMethod` for the in-place method of
+$`p \mathrel{+}= e` on a struct that lacks `__iadd__`, and otherwise, as
+a call written through the struct's name, $`S.m(r, \ldots)`, the error
+of a member called on that name. A call
 of an overloaded function that no declaration fits, `f$?`, is no
 matching function, and a call of an overloaded method that none fits,
 `m$?`, is no matching method; a call of either that two declarations
 fit equally well, `f$!` or `m$!`, is ambiguous (`ambiguousCall`).
 $`p.m(e^*)` calls a method of the type of $`p`: one of
 a list's or an array's methods, or a method of a struct, whose `self` takes $`p`; a
-method of a struct with no parameter at all is rejected. `resize` of a
-list whose elements cannot be copied is no matching method, and so is a
-strided slice of one, read or assigned. Every type that
+method of a struct with no parameter at all is rejected. When a list's
+elements cannot be copied, `resize` with a fill value and `extend`
+with an array have no matching method. Neither does a strided slice, read or assigned. Every type that
 can be copied has `copy`, which takes `self` `read` and nothing else: a
 list and an array whatever their elements, $`\mathsf{Int}`, $`\mathsf{Bool}`
 and a struct that declares no method and no field of that name.
@@ -223,6 +223,26 @@ $`q\,\hat{}` consumes $`q` when the method's `self` is `var` or
 its convention.
 :::
 
+:::readable MojoGrimoire.Check.implicitMembers MojoGrimoire.Check.hasMember
+*Definition: the members of a struct.* A struct has its fields, its
+methods, and members that it does not declare: `__init__`, `__deinit__`,
+`__del__is_trivial` and `__move_ctor_is_trivial` for every struct; `copy`
+and `__copy_ctor_is_trivial` when its values can be copied; `__eq__` and
+`__ne__` with `Equatable`, those and `__le__`, `__gt__` and `__ge__` with
+`Comparable`, those two and `__hash__` with `KeyElement`; `__hash__` with
+`Hashable`; `__isnot__` with `Identifiable`; `write_to` and
+`write_repr_to` with `Writable`; and `write` with `Writer`. `__del__` is
+never a member, even when the struct declares it as its destructor.
+:::
+
+:::readable MojoGrimoire.Check.lackedMember MojoGrimoire.Check.memberCallError
+*Rule: a member used on a struct's name.* A member $`m` that the struct
+$`S` lacks is an unknown attribute of $`S`, and `copy` is `notCopyable`.
+A call of a field, $`S.f(e^*)`, is `unknownVariable` of $`S`, as other
+uses of a field with no value of the struct are. A call of a member that
+$`S` has and does not declare is an unknown attribute.
+:::
+
 ```pins
 MojoGrimoire.Check.findStruct 869460393663890139
 
@@ -252,9 +272,9 @@ MojoGrimoire.Check.repeatsFieldwise 4530826872049176279
 
 MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
 
-MojoGrimoire.Check.callSig 5854276325923004297
+MojoGrimoire.Check.callSig 9288648668126402901
 
-MojoGrimoire.Check.methodSig 9191076861576415390
+MojoGrimoire.Check.methodSig 6455901364245686598
 
 MojoGrimoire.Check.seqMethod 2765478685179083359
 
@@ -291,4 +311,12 @@ MojoGrimoire.Check.passedByValue 1577395880473181318
 MojoGrimoire.Check.consumedReceiver 3853077175101157854
 
 MojoGrimoire.Check.hiddenTypeError 6453157285409365078
+
+MojoGrimoire.Check.implicitMembers 17182946750085067152
+
+MojoGrimoire.Check.hasMember 16817580416946421624
+
+MojoGrimoire.Check.lackedMember 7853473889590277913
+
+MojoGrimoire.Check.memberCallError 5741964707538953742
 ```

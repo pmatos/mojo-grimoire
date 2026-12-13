@@ -18,7 +18,7 @@ when the Lean changes under it.
 :::
 
 A function may return a reference whose origin names a parameter passed
-`var`. The call consumes that argument, so the reference points to the
+`var`. The call consumes the argument. For a transfer the reference points to the
 place $`p` of an argument $`p\,\hat{}` or to an array element reached
 through $`p`. That place is uninitialized after the call until it is
 assigned again. Binding the reference with `ref`, or
@@ -36,17 +36,23 @@ live once the call returns when its origin names no such parameter.
 :::readable MojoGrimoire.Check.ownedArgs MojoGrimoire.Check.ownedTemp MojoGrimoire.Check.deadUse
 *Rule: a use of a consumed argument.* Each argument passed to a `var`
 parameter that the origin names gives the reference a place: $`p` for an
-argument $`p\,\hat{}`, none for any other argument, a temporary. A call
-that passes a temporary there is rejected wherever it appears, since no
-use of its reference is valid. See Appendix A for the case of an
-unused result. A read of the consumed value is `uninitializedUse`
-of the first such $`p`, or of the temporary.
+argument $`p\,\hat{}`, a fresh location for a temporary. The call
+destroys the temporary at its return. A read of the consumed value is
+`uninitializedUse` of the first such $`p`, or of the temporary.
 :::
 
-:::readable MojoGrimoire.Check.copiedReceiver
+:::readable MojoGrimoire.Check.receiverByCopy MojoGrimoire.Check.copiedReceiver
 *Rule: a copied receiver.* A receiver passed `var` to a `self` that the
-origin names, and not transferred with $`\hat{}`, is a copy, a temporary:
-the call is rejected as a use of it.
+origin names, and not transferred with $`\hat{}`, is a copy. Reading the
+result would read this temporary after its destruction.
+:::
+
+:::readable MojoGrimoire.Check.consumedTemp MojoGrimoire.Check.bindOrigins
+A reference bound to such a result keeps an uninitialized origin for
+the temporary. Even if the origin names another argument too, a read
+through the binding needs them all initialized. In
+`ref r = f(xs.copy())`, assigning a new value to `xs` leaves the copy
+dead. Binding `ref s = r` carries the same origin to `s` without a read.
 :::
 
 :::readable MojoGrimoire.Check.deadCall MojoGrimoire.Check.callCore
@@ -69,6 +75,12 @@ any releases, identifies no consumed argument this way.
 :::
 
 ```pins
+MojoGrimoire.Check.receiverByCopy 17396927207367682626
+
+MojoGrimoire.Check.consumedTemp 583018080706438335
+
+MojoGrimoire.Check.bindOrigins 13232235696597047899
+
 MojoGrimoire.Check.deadCall_of_core 7156438942945082738
 
 MojoGrimoire.Check.deadValue 5353385535747154928
@@ -77,9 +89,9 @@ MojoGrimoire.Check.Signature.liveRef_parts 2315213379628565475
 
 MojoGrimoire.Check.Signature.ownedOrigin_none 1563442148761376880
 
-MojoGrimoire.Check.callCore 12634664127127012849
+MojoGrimoire.Check.callCore 9104747260386028464
 
-MojoGrimoire.Check.deadCall 7712427203068591540
+MojoGrimoire.Check.deadCall 13040011020943374052
 
 MojoGrimoire.Check.copiedReceiver 7405160971401239626
 

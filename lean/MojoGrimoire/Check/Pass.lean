@@ -331,10 +331,40 @@ plain operands. Built-in list methods evaluate each argument immediately. -/
 inductive ArgLoad where
   | call | operand | value
 
+/-- Whether the operation retains its operand until load. -/
+def ArgLoad.retains (load : ArgLoad) : Bool := !(load matches .value)
+
 /-- Whether a call borrows the argument it obtains as `load` for `prm`: an
 ordinary call's argument passed to a parameter that does not own it, so
 that a one-element literal of `Int`s in it is a borrowed integer literal. -/
 def ArgLoad.borrowedBy (load : ArgLoad) (prm : Param) : Bool :=
   (load matches .call) && prm.conv != .owned && prm.conv != .deinit
+
+mutual
+/-- The places that the `withDrops` in the place `p` destroy, in order. -/
+def placeDrops : Place → List Place
+  | .var _ => []
+  | .field p _ => placeDrops p
+  | .index p i => placeDrops p ++ exprDrops i
+  | .transferred p => placeDrops p
+
+/-- The places that the `withDrops` in the expression `e` destroy, in the
+order in which elaboration destroys them: an operation's operands' first,
+then those destroyed before it is performed, then after. -/
+def exprDrops : Expr → List Place
+  | .place p | .transfer p | .copy p => placeDrops p
+  | .call _ args | .list _ args | .listInit _ args => exprsDrops args
+  | .method p _ args => placeDrops p ++ exprsDrops args
+  | .unary _ a => exprDrops a
+  | .binary _ a b => exprDrops a ++ exprDrops b
+  | .withDrops e pre early post => exprDrops e ++ pre ++ early ++ post
+  | .temp _ e => exprDrops e
+  | .int _ | .bool _ | .str _ => []
+
+/-- The places that the `withDrops` in the expressions `es` destroy. -/
+def exprsDrops : List Expr → List Place
+  | [] => []
+  | e :: es => exprDrops e ++ exprsDrops es
+end
 
 end MojoGrimoire.Check

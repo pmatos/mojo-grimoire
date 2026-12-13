@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.Errors
 import MojoGrimoire.Check.ArrayMembers
 import MojoGrimoire.Core.Slice
+import MojoGrimoire.Check.ByteLength
 
 /-!
 The signature of a call, what a call needs to know of what it calls, and
@@ -75,9 +76,20 @@ def sliceMethod (t : Ty) (m : Name) : Option Signature :=
   (sliceOf m).map (sliceSig t) <|>
     (storeOf m).map fun s => { sliceSig t s with result := .noneType }
 
+/-- The length of the array passed as a span to `extend`. Inference records
+it in the method name, as it does for `concat` (#907). -/
+def extendSpanLength (m : Name) : Option Nat :=
+  if m.startsWith "extend$" then (m.drop 7).toString.toNat? else none
+
+/-- All three overloads of `extend` report the source name on failure. -/
+def listMethodName (m : Name) : Name :=
+  if m.startsWith "extend$" then "extend" else m
+
 /-- The signature of the method `m` of a list of elements of type `t` when
 it is called with `n` arguments. `append` takes an element and gives
-nothing. `pop` gives an element, and has two overloads: `pop()` takes
+nothing. `extend` consumes another list, reads an array of the length
+`extendSpanLength` gives as a span, or reads an `Int` on a list of
+`Int`s. Each takes the list `mut` and gives nothing. `pop` gives an element, and has two overloads: `pop()` takes
 nothing, and `pop(i)` takes an `Int`, which the overload for any number of
 arguments other than zero also takes. `insert` takes an `Int` and an
 element, and `clear` and `reverse` nothing; these change the list, and so
@@ -97,12 +109,17 @@ and which is passed by reference whatever its type
 several overloads; it needs elements that
 can be copied (`MojoGrimoire.Check.methodSig`). `unsafe_get` takes an
 `Int` and gives an element, as `__getitem__` does, but has one signature;
-inference makes most of its calls a subscript of the list too (#910). A slice's name has the signature of `sliceSig`. -/
+inference makes most of its calls a subscript of the list too (#910).
+`byte_length` takes `self` `read` and gives an `Int`, under the name that
+inference gives it (`byteLengthName`, #1218). A slice has the signature of `sliceSig`. -/
 def listMethod (t : Ty) (m : Name) (n : Nat) : Option Signature :=
   let self : Param := ⟨.mutable, "self", .list t⟩
   let read : Param := ⟨.read, "self", .list t⟩
   match m, n with
   | "append", _ => some ⟨some self, [⟨.owned, "value", t⟩], .noneType, none, false⟩
+  | "extend", _ => some ⟨some self, [⟨.owned, "other", .list t⟩], .noneType, none, false⟩
+  | "extend$int", _ =>
+    if t == .int then some ⟨some self, [⟨.read, "value", .int⟩], .noneType, none, false⟩ else none
   | "pop", 0 => some ⟨some self, [], t, none, true⟩
   | "pop", _ => some ⟨some self, [⟨.read, "i", .int⟩], t, none, true⟩
   | "insert", _ => some ⟨some self, [⟨.read, "i", .int⟩, ⟨.owned, "value", t⟩], .noneType, none, false⟩
@@ -122,7 +139,9 @@ def listMethod (t : Ty) (m : Name) (n : Nat) : Option Signature :=
   | "unsafe_get", _ => some ⟨some read, [⟨.read, "idx", .int⟩], t, none, true⟩
   | "unsafe_set", _ =>
     some ⟨some self, [⟨.read, "idx", .int⟩, ⟨.owned, "value", t⟩], .noneType, none, false⟩
-  | m, _ => sliceMethod t m
+  | _, _ => match extendSpanLength m with
+    | some j => some ⟨some self, [⟨.read, "other", .array t j⟩], .noneType, none, false⟩
+    | none => if (byteLengthSize m).isSome then some ⟨some read, [], .int, none, false⟩ else sliceMethod t m
 
 /-- The signature of the method `m` of an array of `k` elements of type
 `t` (#912): `__len__`, `__contains__` and `__getitem__` as a list's, with

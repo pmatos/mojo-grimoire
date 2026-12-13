@@ -5,8 +5,11 @@ import MojoGrimoire.Check.ArrayMembers
 
 /-!
 The constructs outside the subset that only the types of a program find,
-by the human's rulings of 2026-12-10:
+by the human's rulings of 2026-12-10 and 2026-12-11:
 
+- a public compile-time member of a value, until compile-time parameters
+  are modelled (#977). Only the members of the inferred receiver type
+  count (`compileTimeMember`).
 - a use of a member of the standard library's `List` whose types the
   model does not have yet, called, read or assigned (#911), until each
   type's own issue models it: the methods that take or give an
@@ -48,12 +51,12 @@ open MojoGrimoire.Core
 
 /-- The members of the standard library's `List` that the pinned compiler
 has and whose types the model does not have yet (#911). The others that
-the model does not run, `extend`, `__add__`, `__iadd__`, `__mul__`,
+the model does not run, `__add__`, `__iadd__`, `__mul__`,
 `__imul__`, `capacity` and `reserve`, take and give types it has, and
-stay unknown attributes until their own issues (#907, #908, #909). -/
+stay unknown attributes until their own issues (#908, #909). -/
 def unmodelledListMembers : List Name :=
   ["index", "try_index", "__iter__", "__reversed__", "__hash__", "write_to", "write_repr_to",
-   "byte_length", "unsafe_ptr", "unsafe_take_allocation", "deinit_with", "__init__", "__deinit__",
+   "unsafe_ptr", "unsafe_take_allocation", "deinit_with", "__init__", "__deinit__",
    "_len", "_storage", "_realloc", "_grow_amortized", "_unchecked_grow", "_storage_ptr",
    "_unsafe_next_uninit_ptr", "_unsafe_assume_destroyed_and_deallocate", "_dangling_storage",
    "_dealloc_storage", "_write_self_to", "_annotate_new", "_annotate_delete",
@@ -81,6 +84,7 @@ structure TypedScope where
   raises : Bool
   result : Ty
   out : Option Name
+  bound : List Name
 
 /-- The call of the method `m` of the struct `s`, or of the function `m`
 when `s` is `none`, if it declares `raises` and the body does not. An
@@ -103,18 +107,63 @@ def TypedScope.raisingCall (sc : TypedScope) (env : TyEnv) (f : Name) : Option S
     else if (MojoGrimoire.Check.findStruct sc.prog f).isSome then sc.raisingOf (some f) "__init__"
     else sc.raisingOf none f
 
-/-- The construct outside the subset that the member `m` of the place
-`p`, called or not, is: a member of a list or of an array whose types the
-model lacks (`unmodelledListMembers`,
-`MojoGrimoire.Check.arrayOutsideMembers`), or a method that raises of a
-struct. -/
+/-- The public compile-time members of a value of type `t` (#977).
+A list and an array name their element and iterator types. An ordinary
+struct has the move and destruction flags, but the copy flag requires
+copying. An explicit field or method of the struct keeps its meaning. -/
+def compileTimeMember (prog : Program) (t : Ty) (m : Name) : Bool :=
+  let copy := m == "__copy_ctor_is_trivial"
+  let flag := copy || m == "__move_ctor_is_trivial" || m == "__del__is_trivial"
+  let scalar := flag || ["MIN", "MAX", "ConversionToPythonErrorType"].contains m
+  match t with
+  | .list _ | .array .. =>
+    flag || ["T", "IteratorType", "IteratorOwnedType"].contains m
+  | .bool => scalar
+  | .int => scalar || ["MIN_FINITE", "MAX_FINITE", "dtype", "DTYPE", "length",
+    "device_type", "ParamListType", "static_value", "is_static_value", "is_tuple", "is_value"].contains m
+  | .struct s =>
+    flag && (MojoGrimoire.Check.findStruct prog s).any fun sd =>
+      (!copy || sd.copying != .none) && (MojoGrimoire.Check.fieldTy sd m).isNone &&
+        (MojoGrimoire.Check.findMethod sd m).isNone
+  | _ => false
+
+/-- A member of a place, called or not, is outside the subset if it is
+a compile-time member, a member of a list or an array whose types the
+model lacks, or a call of a method that may raise where raising is
+not allowed. -/
 def TypedScope.memberOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Name) (call : Bool) :
-    Option String :=
-  match env.placeTy sc.prog p with
-  | some (.list _) => if unmodelledListMembers.contains m then some (outsideListMember m) else none
-  | some (.array ..) =>
+    Option String := do
+  let t ← env.placeTy sc.prog p
+  if compileTimeMember sc.prog t m then return s!"the compile-time member `{m}`"
+  match t with
+  | .list _ =>
+    -- A supported call already has its sized name (#1218).
+    if unmodelledListMembers.contains m || m == "byte_length" then some (outsideListMember m) else none
+  | .array .. =>
     if MojoGrimoire.Check.arrayOutsideMembers.contains m then some (outsideArrayMember m) else none
-  | some (.struct s) => if call then sc.raisingOf (some s) m else none
+  | .struct s => if call then sc.raisingOf (some s) m else none
+  | _ => none
+
+/-- Whether the signature `sig` of a callee that takes `n` arguments returns
+a value. With another number of arguments, the checker reports the call. -/
+def returnsValue (n : Nat) (sig : MojoGrimoire.Check.Signature) : Bool :=
+  sig.origin.isNone && sig.params.length == n
+
+/-- The construct outside the subset that a field, element or method of the
+call `e` is, when `e` gives a value (#206), as `len` does. A call that does
+not resolve is left for the checker. -/
+def TypedScope.boundValue (sc : TypedScope) (env : TyEnv) (e : Expr) : Option String :=
+  let value := "a field, element or method of a call that returns a value"
+  let method (p : Place) (m : Name) (n : Nat) : Option String :=
+    if ((env.placeTy sc.prog p).bind fun t =>
+        (MojoGrimoire.Check.methodSig sc.prog t m n).toOption).any (returnsValue n) then
+      some value else none
+  match e with
+  | .call f args => match MojoGrimoire.Check.callSig sc.prog f with
+    | .ok sig => if returnsValue args.length sig then some value else none
+    | .error _ => if f == "len" && (env.lookup f).isNone then some value else none
+  | .method p m args => method p m args.length
+  | .copy p => method p "copy" 0
   | _ => none
 
 /-- Whether a part of a slice of type `t` fits one, or has no type. -/
@@ -153,8 +202,8 @@ def refSliceOutside : Expr → Option String
 
 mutual
 /-- The first construct outside the subset in the inferred place `p`,
-where the names of `env` are in scope: a member of a list or of an array
-whose types the model lacks, or a subscript of a struct whose getter raises. -/
+where the names of `env` are in scope. It may be a member of a value
+(`TypedScope.memberOutside`) or a subscript of a struct whose getter raises. -/
 def Place.typedOutside (sc : TypedScope) (env : TyEnv) : Place → Option String
   | .var _ => none
   | .field p f => Place.typedOutside sc env p <|> sc.memberOutside env p f false
@@ -189,7 +238,8 @@ end
 but in the blocks it holds. -/
 def Stmt.ownTypedOutside (sc : TypedScope) (env : TyEnv) : Stmt → Option String
   | .decl _ _ init | .ret init => init.bind (Expr.typedOutside sc env)
-  | .refDecl _ e => refSliceOutside e <|> Expr.typedOutside sc env e
+  | .refDecl x e => refSliceOutside e <|> Expr.typedOutside sc env e <|>
+      if isRefCallName sc.bound x then sc.boundValue env e else none
   | .expr e | .discard e => Expr.typedOutside sc env e
   | .assign p e => Place.typedOutside sc env p <|> Expr.typedOutside sc env e
   | .print args => Expr.listTypedOutside sc env args
@@ -242,11 +292,12 @@ body is read as inference reads it, with its builtin type names bound,
 the types that a variable hides marked, `Self` resolved, and shadowing
 variables renamed, and with the structs that the declarations resolve in their order, `resolved`. -/
 def Declared.typedOutside (raw prog : Program) (resolved : List Name)
-    (raising : List (Option Name × Name)) (d : Declared) (lines : List Nat) : Option Outside :=
+    (raising : List (Option Name × Name)) (d : Declared) (lines : List Nat)
+    (bound : List Name) : Option Outside :=
   let fd := FunDecl.markHidden (FunDecl.bindBuiltin raw d.decl)
   let fd := FunDecl.unshadow (d.owner.elim fd (FunDecl.withSelf · fd))
   let (result, out, env) := FunDecl.inferStart resolved fd
-  match Stmt.blockTypedOutside ⟨prog, raising, d.raises, result, out⟩ env 0 fd.body with
+  match Stmt.blockTypedOutside ⟨prog, raising, d.raises, result, out, bound⟩ env 0 fd.body with
   | .error (k, m) => some ⟨lines.getD k 0, m⟩
   | .ok _ => none
 
@@ -256,10 +307,10 @@ of its file: `bodies` gives each function, method, initializer and
 destructor in that order, as declared, with the lines of its
 statements. -/
 def typedOutsideSubset (raw : Program) (declared : List Declared)
-    (bodies : List (Declared × List Nat)) : Option Outside :=
+    (bodies : List (Declared × List Nat)) (bound : List Name) : Option Outside :=
   let prog := renameOverloads (unshadow (resolveSelf (markHidden raw)))
   let resolved := MojoGrimoire.Check.resolvedInOrder prog
   let raising := raisingNames declared
-  bodies.findSome? fun (d, lines) => d.typedOutside raw prog resolved raising lines
+  bodies.findSome? fun (d, lines) => d.typedOutside raw prog resolved raising lines bound
 
 end MojoGrimoire.Parse

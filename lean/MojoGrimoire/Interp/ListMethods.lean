@@ -33,14 +33,15 @@ def resizeArg (locate : Place → EvalM Ref) (eval : Expr → EvalM Value)
     | .value v => pure (v, if v matches .struct .. | .list _ then some v else none)
 
 /-- The values of the arguments `args` of the list method `m`, and the
-temporaries among them to destroy once it is done (`resizeArg`). The
+temporaries among them to destroy once it is done (`resizeArg`). An array
+passed as a span to `extend` is read like the fill argument of `resize`. The
 element that `count` and `__contains__` take `read` is read as a
 comparison method reads its argument, so a transfer $`p\hat{}` borrows
 $`p` (`readMethodArg`); the other arguments are evaluated. -/
 def listArgs (locate : Place → EvalM Ref) (eval : Expr → EvalM Value)
     (result : Expr → EvalM Result) (m : Name) (args : List Expr) :
     EvalM (List Value × List Value) :=
-  if m == "resize" then do
+  if m == "resize" || (extendSpanLength m).isSome then do
     let rs ← args.mapM (resizeArg locate eval result)
     pure (rs.map (·.1), rs.filterMap (·.2))
   else if m == "count" || m == "__contains__" then
@@ -56,7 +57,9 @@ def newLength (len : Nat) (n : Int) (grow : Bool) : EvalM Nat :=
 
 /-- Calls the method `m` of the list at `r` with the values `vs` of its
 arguments, and destroys with `drop` the elements that it takes out of the
-list. `insert` puts its element before the one at its index, which may
+list. `extend` appends the elements of a moved list or copies of those
+of an array passed as a span. The scalar overload appends one `Int`.
+`insert` puts its element before the one at its index, which may
 also be the length, and fails at any other index, a negative one
 included; `clear` empties the list, then destroys its elements in order;
 `reverse` reverses their order; `__len__` gives the length, `__bool__`
@@ -67,7 +70,9 @@ keeps the first elements and destroys the others, first first; `resize`
 does so too, or appends copies of its element up to the new length;
 `unsafe_get` gives the element at its index, and an array's, named
 `arrayGetName`, a reference to it, as a subscript does (#912);
-`unsafe_set` puts its element there and destroys the one it replaces. The fuel left at the call,
+`unsafe_set` puts its element there and destroys the one it replaces;
+`byte_length` gives the length times the stride that its name holds
+(`byteLengthName`), as an `Int`. The fuel left at the call,
 `fuel`, bounds the elements that `resize` appends, as it bounds the length
 of a range (`rangeOf`). The compiler's default
 build checks none of these indices and lengths but `shrink`'s beyond the
@@ -134,13 +139,22 @@ def listMethodRun (drop : Value → EvalM Unit) (fuel : Nat) (r : Ref) (m : Name
     writeRef r (.list (es.set i v.narrow))
     drop old
     pure (.value .none)
+  | "extend$int", [v] => listMethodOn r "append" [v]
   | m, [k] =>
-    if m == arrayGetName then do
+    if m == "extend" || (extendSpanLength m).isSome then do
+      let .list other := k | stuck "extend needs a list or an array"
+      writeRef r (.list ((← elements) ++ Value.narrowList other))
+      pure (.value .none)
+    else if m == arrayGetName then do
       let j ← position (← elements).length (← asInt k)
       pure (.ref { r with path := r.path ++ [.elem j] })
     else match sliceOf m with
       | some s => do pure (.value (← stridedSlice s (← elements) [k]))
       | none => listMethodOn r m [k]
+  | m, [] =>
+    match byteLengthSize m with
+    | some k => do pure (.value (.int (wrap ↑((← elements).length * k))))
+    | none => listMethodOn r m []
   | m, vs => match sliceOf m with
     | some s => do pure (.value (← stridedSlice s (← elements) vs))
     | none => listMethodOn r m vs

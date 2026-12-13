@@ -6,7 +6,7 @@ point into, and whether it may be changed.
 
 A reference is bound with `ref x = e`, where `e` is a located operand
 (`MojoGrimoire.Check.locOf`): a place, or a call of a function or method
-that returns a reference, whose temporary origin arguments are left out
+that returns a reference, whose borrowed temporary origins are left out
 (#80). Its origins are the places it may point into: the
 place itself, or the origins of the arguments, a method's receiver
 included, passed to the parameters that the callee's origin names. A
@@ -80,11 +80,75 @@ where
   reports before it has no memory origin (`calleeResolution`). -/
   misfit (resolved : List Name) (f : Name) : Bool := calleeResolution prog resolved f matches .error _
 
+/-- Check only the outer call as a location. Its ordinary argument checks
+still read references. The projection changes the final result check of a
+resolved call. With the identity projection this is exactly the ordinary
+reference check (`checkRefCall_id`). -/
+def checkRefCall (prog : Program) (project : Signature → Signature) : Expr → CheckM Ty
+  | .call f args => match callSig prog f with
+    | .error _ => checkExprAs prog true (.call f args)
+    | .ok sig => do
+      if let .place p :: rest := args then
+        resolveCallee prog f (typePlace prog p)
+        typeFirst prog f (typePlace prog p) (rest.attach.map fun ⟨a, _⟩ => (a, typeArg prog a))
+      else resolveCallee prog f
+      requireInPlace f args
+      rejectCalledVar prog f (typeArgs prog args)
+      let fit := if (findStruct prog f).isSome then Fit.init (.struct f) else .call
+      let locs ← locationArgs prog sig.params args
+      let ks ← callOrder (ownArgs prog args)
+        (lateResolution prog (← get).resolved f <|> arityMisfit fit f sig.params.length args.length) locs
+        (checkArgs prog fit f .call sig.params args sig.params.length args.length)
+      finishCall prog true false f (project sig) args ks
+  | .method p m args => do
+    checkIndices prog p
+    let t ← placeTy prog p
+    let sig ← calledMethodSig prog t m args.length (typeArgs prog args)
+    let r ← methodCall prog true p t m args (project sig) (ownArgs prog args) fun fit =>
+      checkArgs prog fit m (if t matches .struct _ then .call else .value) sig.params args sig.params.length args.length
+    afterMethod prog t p m
+    pure r
+  | .withDrops e pre early post =>
+    if e matches .call .. | .method .. then
+      checkCleanup prog e false none pre (early ++ post) (fun _ => checkRefCall prog project e)
+    else checkExprAs prog true (.withDrops e pre early post)
+  | e => checkExprAs prog true e
+
+/-- Only the result projection distinguishes checking a call as a location
+from checking it as a borrowed operand. A single release wrapper keeps
+the result. A second wrapper takes its value. -/
+theorem checkRefCall_id (prog : Program) (e : Expr) :
+    checkRefCall prog id e = checkExprAs prog true e := by
+  induction e using checkRefCall.induct prog id with
+  | case1 f args _ h => rw [checkRefCall, h]
+  | case2 f sig h p rest =>
+    rw [checkRefCall, h, checkExprAs.eq_7]
+    simp only [h, id_eq]
+  | case3 f args sig h other =>
+    rw [checkRefCall, h, checkExprAs.eq_8]
+    simp only [h, id_eq]
+    exact other
+  | case4 p m args => rw [checkRefCall, checkExprAs.eq_def]; rfl
+  | case5 inner pre early post core ih =>
+    cases inner <;> try contradiction
+    all_goals rw [checkRefCall, ite_eq_left rfl, ih]
+    all_goals conv => rhs; rw [checkExprAs.eq_def]
+    all_goals rfl
+  | case6 inner pre early post core =>
+    rw [checkRefCall.eq_def]
+    simp only [core, Bool.false_eq_true, ite_false]
+  | case7 e a b c => rw [checkRefCall] <;> assumption
+
+/-- Locating the result checks every operand and receiver as usual. The
+binding takes the original origins from `locOf`, without reading them. -/
+def locateResult (prog : Program) (e : Expr) : CheckM Ty :=
+  checkRefCall prog (fun sig => { sig with origin := none }) e
+
 /-- The type and origins of the reference that the call `e` returns, and
 whether it may be changed: `e` is checked by reference, with its releases,
 and located (`locOf`). -/
 def refLocated (prog : Program) (e : Expr) : CheckM (Ty × List Place × Bool) := do
-  let t ← checkExprAs prog true e
+  let t ← locateResult prog e
   let some (origins, m) ← locOf prog e | throw (CheckError.notAPlace (calleeOf e))
   pure (t, origins, m)
 
@@ -180,7 +244,8 @@ def refReturn (prog : Program) (fn : Name) (e : Expr) (expected : Ty) :
     pure (t, some (os, m))
   | e => do
     if ← refCall prog e then
-      let t ← checkExprAs prog true e
+      let t ← locateResult prog e
+      if ← consumedTemp prog e then return (t, none)
       pure (t, ← locOf prog e)
     else do
       let (t, os, m) ← refTarget prog fn e (some expected)

@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.CallPlan
 import MojoGrimoire.Check.Constructed
 import MojoGrimoire.Check.Subscript
 import MojoGrimoire.Check.Target
@@ -26,7 +27,7 @@ name is `valueAsType`, before any other error of the declaration (#193).
 
 Assigning to a part destroys its old value, so the same holds for the
 part as for a variable that ends (`cannotEnd`), and a part moved out may
-not be assigned whole once some of its fields were assigned. Assigning
+not be assigned whole while it still holds a refilled field. Assigning
 through a reference, or to an element, needs the old value initialized,
 with no field moved out.
 
@@ -276,7 +277,8 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     let (t, origins, m) ← refTarget prog sig.name e
     let sub ← refSubscripts prog e
     let tmp ← tempOrigin prog true e
-    modify fun s => { s with vars := ⟨x, t, .alias origins m sub tmp, [], [], [], [], []⟩ :: s.vars }
+    let dead ← consumedTemp prog e
+    modify fun s => { s with vars := bindOrigins x t origins m sub tmp dead s.vars }
   | .assign p e => checkAssign prog p e
   | .expr e => match e with
     | .place p => do
@@ -289,7 +291,8 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
       discard (requireTransferable prog p)
     | e => do
       checkSetter prog e
-      let _ ← checkExprAs prog (← deadCall prog e).isSome e
+      let dead := (← deadCall prog e).isSome
+      let _ ← if dead then locateResult prog e else checkExprAs prog false e
       if ← tempOrigin prog false e then throw (CheckError.notAPlace (calleeOf e))
   | .discard e => do
     let _ ← checkExprAs prog true e

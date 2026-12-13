@@ -12,6 +12,12 @@ scope of v1 and the calls only they can make. Agents do the rest: design,
 implementation, proofs, tests, docs, ADRs, reviews and PRs. Leave everything
 so that the next agent, starting cold, can continue from the repository alone.
 
+A complete model comes first (ADR-2026-12-13-1320). Until gate GM, a
+complete v1 model, pick work that adds the language the model lacks or
+widens conformance, before anything else. The soundness proofs are parked:
+they live in `proofs/`, build only nightly, and no PR adds to them or
+repairs them unless the human asks (ADR-2026-12-13-1321).
+
 ## Direction questions and standing rules
 
 - An unanswered direction question waits. Record it in a `human-ready` issue.
@@ -120,7 +126,9 @@ merge, by Mergify's queue, of a PR whose required checks, `pre-commit` and
    Conventional Commit header: squash merging makes it the commit message on
    `main`. Body: what changed and why, `Closes #N`, or `Part of #N` for one
    PR of several ([process.md](docs/decisions/process.md#one-issue-several-prs)).
-4. Mark it ready (`gh pr ready <N>`) only once its review is done: Mergify
+4. Mark it ready (`gh pr ready <N>`) as soon as its review is done and its
+   own checks pass: the agent that reviewed it does this, and never leaves
+   a reviewed PR as a draft for someone else to promote. Mergify
    queues every ready PR opened as `pmatos`, merges `main` into it, waits
    for its checks and squash-merges it (`.mergify.yml`), except a PR that
    changes the pinned statements or what checks them, which stays a draft
@@ -131,12 +139,13 @@ merge, by Mergify's queue, of a PR whose required checks, `pre-commit` and
    Queue a PR from Dependabot, a fork or anyone else by hand after review,
    with `mergify queue add <N>`, only while its head is the reviewed commit;
    after a push, review and queue it again.
-5. Mergify does not queue a PR that conflicts with `main`, and says nothing;
-   the `Conflicts` workflow labels such a ready PR `conflicts-with-main` and
-   comments on it. Then merge `main` into the PR. Never resolve a conflict
-   in `docs/adrs/INDEX.md` by hand: resolve the rest, then run `python3
-   scripts/adr_index.py --write`. Push a resolution that writes no new code
-   as it is. A resolution that writes new code is new work: make the PR a
+5. Mergify can merge independent Markdown edits on the paths in
+   `.mergify.yml` by pushing a merge of `main` to an eligible ready PR.
+   If the `Conflicts` workflow labels a PR `conflicts-with-main`, fetch
+   first. If the current head still conflicts, merge `main` into the PR.
+   Never resolve a conflict in `docs/adrs/INDEX.md` by hand. Resolve the
+   rest, then run `python3 scripts/adr_index.py --write`. Push a resolution
+   that writes no new code as it is. A resolution that writes new code is new work: make the PR a
    draft before you push it, review it, say in a PR comment what it changed,
    then mark it ready again. Never merge red, and never merge outside the
    queue.
@@ -144,6 +153,29 @@ merge, by Mergify's queue, of a PR whose required checks, `pre-commit` and
 Format: `type(scope)!: summary`. Types: `feat`, `fix`, `perf`, `refactor`,
 `docs`, `test`, `build`, `ci`, `chore`, `style`, `revert`. Write the summary
 in the imperative mood, lower case, no full stop, under 72 characters.
+
+## Several agents at once
+
+Several agents work on this repository at the same time, and the merge queue
+lands PRs more slowly than they can write them. A PR that waits drifts into
+conflicts, so ([several agents](docs/decisions/process.md#several-agents-at-once)):
+
+- **Claim an issue before you start.** Skip an issue labelled `in-progress`,
+  `sym:claimed` or `sym:running`, or one that an open PR names, by a closing
+  keyword, `Part of #N` or its number in the branch name. When you start,
+  add `in-progress` and take off `agent-ready`. If you stop without a PR,
+  take off `in-progress` and put `agent-ready` back.
+- **One agent per hot module.** Before starting, look at the files that open
+  PRs change (`gh api repos/pmatos/mojo-grimoire/pulls/<N>/files`). If one
+  already changes `Interp/Eval`, `Check/Expr`, `Check/Program`, `Check/Stmt`,
+  `Elab/Elaborate`, `Parse/InferExpr` or `Parse/Infer` under
+  `lean/MojoGrimoire/`, and your issue needs that module too, take another
+  issue until that PR merges.
+- **Keep few PRs open.** With four of your PRs open and unmerged, or more
+  than fifteen ready PRs waiting in the queue, start no new issue: fix
+  conflicts and queue failures first.
+- **Fix your own conflicts at once.** When your PR gets
+  `conflicts-with-main`, resolve it under step 5 above before other work.
 
 ## Hooks and checks
 
@@ -158,9 +190,9 @@ commands until it succeeds. Start agents in another worktree with
   commit until the environment is fixed.
 - Before pushing, run the smoke test,
   `pre-commit run --all-files --hook-stage pre-push`. Commits and the smoke
-  test run the fast hooks. CI runs `lean-build`, `conformance` and
-  `pinned-statements` on PRs and in the merge queue, and runs `spec` in the
-  queue. Run a slow hook locally when needed with
+  test run the fast hooks. CI runs `lean-build` and `conformance` on PRs
+  and in the merge queue, and runs `spec` in the queue. The nightly
+  `proofs.yml` runs `proofs`, which builds `proofs/`. Run a slow hook locally when needed with
   `pre-commit run ID --all-files --hook-stage manual`. See
   [local hooks](docs/decisions/process-ci.md#hooks-locally).
 - Every check lives in `.pre-commit-config.yaml`. Add new checks there, not in
@@ -184,45 +216,24 @@ commands until it succeeds. Start agents in another worktree with
   theorems from being vacuous.
 - Declare no `notation`, `syntax`, `macro` or `elab` in
   `lean/MojoGrimoire/Soundness/Statement.lean`,
-  `lean/MojoGrimoire/Soundness/Source.lean` or
+  `proofs/MojoGrimoireProofs/Soundness/Source.lean` or
   `lean/MojoGrimoire/Core/Source.lean`.
-- Never add a statement to `docs/pinned-statements/`, remove a
-  declaration from it or add a name to its `unpinned` lists in a PR that
-  changes any other file; the `pinned-statements` hook fails it. To change
-  a pinned statement, open a draft PR that changes only the manifest
-  (`scripts/check-pinned-statements.sh --add NAME`) and says why, wait for
-  the human to approve and queue it, then change the Lean
-  (ADR-2026-12-05-0915). A new headline result joins the manifest in the
-  PR that proves it, and so does each definition of the model it refers
-  to.
-- Widen a pinned fragment `F` in three PRs, one widening per feature the
-  human would name, never one per proof step
-  ([widening a fragment](docs/decisions/lean-model-trust.md#widening-a-fragment),
-  ADR-2026-12-07-1250): a Lean PR that adds the wider fragment as `F.vN`,
-  changes no pinned definition, proves
-  `F.vN.contains : ∀ prog, F prog → F.vN prog`, adds `F.vN` to
-  `lean/MojoGrimoireTest/Soundness/Fragments.lean` with tests of the
-  examples, and pins all three; then the draft manifest-only PR that
-  makes `F` the alias `F := F.vN`, whose body follows
-  `.github/PULL_REQUEST_TEMPLATE/pinned-statements.md` (the
-  `pinned-pr-body` check reads it): one plain sentence, two or three
-  newly covered Mojo programs and one still excluded, the theorem, and
-  the counts of `scripts/fragment_counts.lean` before and after; then the
-  Lean PR that makes the switch. A new fragment joins `Fragments.lean`
-  in the PR that defines it.
-- Mergify does not queue by itself a PR that changes the manifest, the
-  pinned-statement check or what runs it (the list is in `.mergify.yml`);
-  the human queues it. Leave such a PR a draft: never mark it ready, and
-  never post `@mergifyio queue` or any other Mergify command on it
-  ([who approves](docs/decisions/lean-model-trust.md#who-approves)).
-- When the build fails on the fingerprint of a declaration under
-  `lean/MojoGrimoire/Soundness/` or `lean/MojoGrimoire/Core/Source.lean`,
-  say in the PR body which statement changed and why before pinning the
-  new value
-  ([proof trust](docs/decisions/lean-model-trust.md)).
-- Build `lean/` only with `scripts/build-lean.sh` and the spec only with
-  `scripts/build-spec.sh`; they apply the guards that keep Lake's git calls
-  and CI tokens away from this repository (ADR-2026-11-15-1905).
+- The proofs in `proofs/` are parked (ADR-2026-12-13-1321). A change to
+  `lean/` never edits `proofs/`, and never waits for it: the nightly
+  `proofs.yml` reports when the proofs stop building, and the human
+  decides when to repair them. No module of `lean/` imports `proofs/`.
+- While the proofs are parked, CI runs no pinned-statement check and no
+  fragment widens; the manifest in `docs/pinned-statements/` stays as it
+  is. Its rules ([proof trust](docs/decisions/lean-model-trust.md),
+  ADR-2026-12-05-0915, ADR-2026-12-07-1250) apply again when the proofs
+  come back. Mergify still leaves a PR that changes the manifest, its
+  check or the build config for the human to queue: leave such a PR a
+  draft, and never post `@mergifyio queue` or any other Mergify command
+  on it.
+- Build `lean/` only with `scripts/build-lean.sh`, `proofs/` only with
+  `scripts/build-proofs.sh` and the spec only with `scripts/build-spec.sh`;
+  they apply the guards that keep Lake's git calls and CI tokens away from
+  this repository (ADR-2026-11-15-1905).
 - Resolve every build warning. Proofs may use only Lean's standard axioms
   (`propext`, `Classical.choice` and `Quot.sound`), so native evaluation
   (`native_decide`, `decide +native`, `bv_decide` past its preprocessing)

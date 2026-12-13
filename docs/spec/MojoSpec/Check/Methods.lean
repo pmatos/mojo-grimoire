@@ -20,8 +20,8 @@ The methods that operators and calls need, and the two errors found from
 the types of their operands alone.
 
 Mojo's operators are methods of their operand's type: `a + b` calls
-`a.__add__(b)`, `-a` calls `a.__neg__()`, and `not a`, `a and b` and
-`a or b` call `__bool__` on each operand. A type that lacks the method
+`a.__add__(b)`, `-a` calls `a.__neg__()` and `~a` calls `a.__invert__()`.
+`not a`, `a and b` and `a or b` call `__bool__` on each operand. A type that lacks the method
 is Mojo's error "'T' does not implement the `__X__` method",
 `missingMethod`: a `Bool` has no arithmetic and no negation, a list no
 `-`, `//`, `%`, ordering or negation, an array no arithmetic, negation
@@ -86,12 +86,12 @@ taken to have them all: the model claims nothing of it.
 :::
 
 :::readable MojoGrimoire.Check.overloaded MojoGrimoire.Check.intLiteral
-*Definition: methods with several overloads.* Of the methods the model
-calls, a list's `pop` and `resize` have several overloads, and so has
-`__getitem__` of a list or an array, which an index and a slice call. Their
-misfits are `noMatchingMethod`, which names `__getitem__` for a slice. An index of an $`\mathsf{Int}` reports its misfit as
+*Definition: methods with several overloads.* A list overloads `pop`,
+`resize` and `extend`. Lists and arrays also overload `__getitem__`,
+which an index or a slice calls. Their misfits are
+`noMatchingMethod`, naming `__getitem__` for a slice. An index of an $`\mathsf{Int}` reports its misfit as
 an ordinary call does. An integer literal, or an expression made only of
-them, negation and arithmetic, has the type `IntLiteral`, whose operators
+them, negation, inversion and arithmetic, has the type `IntLiteral`, whose operators
 have several overloads too.
 :::
 
@@ -100,8 +100,8 @@ have several overloads too.
 operand is found, without checking or reading it, from its form: a
 literal's, a place's type, the result of the function, struct or method
 it calls, an $`\mathsf{Int}` for the built-in `len` that nothing hides,
-the result of its operator, the type of the `__invert__` of what a
-struct's `__bool__` gives for $`\mathsf{not}` of that test, or, for $`\mathsf{and}` and $`\mathsf{or}`
+the result of its operator, the type of the `__invert__` of the operand
+for `~x` or of a struct's `__bool__` result for `not x`, or, for $`\mathsf{and}` and $`\mathsf{or}`
 on operands whose forms give the same struct type, $`\mathsf{Int}`
 or list type, that type, an
 array of its first element's type for a
@@ -204,8 +204,9 @@ A struct method loads its pending arguments in parameter order of priority.
 A borrowed receiver must still be readable after a getter has destroyed its last operands.
 Before typing the arguments, Mojo resolves the method's signature.
 For an operator method, this includes checking the operand count
-(`arityMismatch`) and then any in-place result (`invalidReturn`)
-under `operatorMisfit`.
+(`arityMismatch`) and then any required result (`invalidReturn`)
+under `operatorMisfit`. For example, `x.__mlir_i1__(unknown)` reports
+the method's invalid result before the unknown argument.
 A copied receiver passed to a `var self` named by the result origin
 is treated as a temporary passed to a `var` origin.
 :::
@@ -247,9 +248,12 @@ for what comes after its argument (`deferMatch`).
 *Rule: no copy of `None`.* $`p.\mathsf{copy}()` with $`p` of type
 $`\mathsf{None}` is an unknown attribute: `None` has no `.copy()`, and
 Mojo says that it has no attributes as it types the call, before
-it reads $`p`. So $`p` is typed first, in the type phase; an
-error found while typing it is left to the checks that follow, and the
-state is restored.
+it reads $`p`. The declared type follows from the path alone. When
+that type is $`\mathsf{None}`, a type error in an index comes first,
+but a read before initialization or a constant index out of bounds
+comes later. Otherwise the ordinary subscript rules apply. Each index
+is checked once in either case. A `copy` that a struct's name lacks
+is rejected first.
 :::
 
 :::readable MojoGrimoire.Check.rejectCalledVar
@@ -282,13 +286,13 @@ MojoGrimoire.Check.unaryMethod 354000182392610028
 
 MojoGrimoire.Check.hasMethod 2991799410413763253
 
-MojoGrimoire.Check.overloaded 17462434592718997919
+MojoGrimoire.Check.overloaded 8510829862136763848
 
-MojoGrimoire.Check.intLiteral 10691404466785505740
+MojoGrimoire.Check.intLiteral 15453677246472036667
 
 MojoGrimoire.Check.operandTy 3134232721851992910
 
-MojoGrimoire.Check.operandTy.formTy 11499234318810665248
+MojoGrimoire.Check.operandTy.formTy 3154858594324105189
 
 MojoGrimoire.Check.operandTy.sameTy 6380017588068979780
 
@@ -318,7 +322,7 @@ MojoGrimoire.Check.methodCall 4080405746360478433
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
 
-MojoGrimoire.Check.operatorMisfit 15368741229361155465
+MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
 MojoGrimoire.Check.rejectAfter 10796053347223665177
 
@@ -332,7 +336,7 @@ MojoGrimoire.Check.callOrder 9754292265316904619
 
 MojoGrimoire.Check.arityMisfit 10957337802406929653
 
-MojoGrimoire.Check.rejectNoneCopy 15599202572189854255
+MojoGrimoire.Check.rejectNoneCopy 3380253463845221698
 
 MojoGrimoire.Check.rejectCalledVar 3043078157478825986
 

@@ -79,10 +79,11 @@ def Declared.fieldwiseOf (prog : Program) (d : Declared) : Option StructDecl :=
   | none => none
 
 /-- Whether the declaration `d`, an initializer of the `@fieldwise_init`
-struct `sd`, repeats the synthesized one, with `Self` replaced by its
-struct (`MojoGrimoire.Check.repeatsFieldwise`). -/
+struct `sd`, repeats the synthesized one. Resolve `Self` in both the
+fields and the parameters before comparing their types, since the subset
+checks overloads on the raw declarations (`MojoGrimoire.Check.repeatsFieldwise`). -/
 def Declared.repeatsFieldwise (sd : StructDecl) (d : Declared) : Bool :=
-  MojoGrimoire.Check.repeatsFieldwise sd
+  MojoGrimoire.Check.repeatsFieldwise (StructDecl.withSelfFields sd)
     { d.decl with params := d.decl.params.map fun p => { p with ty := d.ty p.ty } }
 
 /-- Whether the declarations `ds` of the name of `d`, in its scope, are
@@ -270,13 +271,13 @@ def TyEnv.overloadCall (prog : Program) (env : TyEnv) (cands : List Candidate) (
     | .noneFit => some (build (noMatchName f) (rest.map (·.1)), none)
     | .ambiguous => some (build (ambiguousName f) (rest.map (·.1)), none)
 
-/-- The index `i` of a call of an array's `__getitem__` by name, as a
-subscript reads it: the compiler computes no index of such a
-call when it compiles the program, so a constant one (`constInt`) stands
-as the one element of an `Int` literal, which is checked only at run
-time, as the compiler's bounds check does (#912). -/
-def runtimeIndex (i : Expr) : Expr :=
-  if (constInt i).isSome then .list .int [i] else i
+/-- An index whose bounds the program checks only at run time. A
+constant selected by `defer` stands as the one element of an `Int`
+literal, so it remains a subscript with the same element reference.
+An array's named getter defers every constant (#912). A list's
+`unsafe_get` defers only negative constants (#998). -/
+def runtimeIndex (i : Expr) (defer : Int → Bool := fun _ => true) : Expr :=
+  if (constInt i).any defer then .list .int [i] else i
 
 /-- The index `i` with any literal of one `Int` around it taken off: Mojo
 makes a literal `[e]` passed where an `Int` is expected the `Int` `e`. -/
@@ -291,16 +292,15 @@ subscript `p[i]` is a call `p.__getitem__(i)` of a list's getter with one
 argument, so it is checked and run as the subscript (#427). A list's
 `p.unsafe_get(i)` is that subscript too, a reference to the element, when
 its index, once a literal of one `Int` around it is taken off
-(`unwrapIntLiteral`), is an `Int` that is not a constant below zero: the
-subscript would reject that constant as the compiler does
-(`negativeIndex`), where the compiler takes it for `unsafe_get`, whose
-one signature takes an `Int` and which checks no index (#910). On an
+(`unwrapIntLiteral`), is an `Int`. For a constant below zero the
+ordinary subscript would report `negativeIndex`, so its bounds are
+checked only at run time (`runtimeIndex`, #910, #998). On an
 array, the getter, whose index an `Int` must be, is the subscript of its
 index read at run time (`runtimeIndex`, #912). An array's `unsafe_get`,
 named `arrayGetName`, stays a call, whose index the compiler passes by reference
 (`MojoGrimoire.Check.arrayMethod`), with its arguments inferred with no
 type expected, as its parameter takes any `Indexer`, which no list
-literal converts to; so does the argument of `concat` but a list literal,
+literal converts to. The same holds for `concat` and `extend` except for a list literal,
 which its parameter types. Any other call stays as it is. Each call infers
 its arguments once, so nested calls take time linear in their depth. -/
 def listSubscript (prog : Program) (env : TyEnv) (typed : Thunk (List (Expr × Option Ty)))
@@ -314,13 +314,16 @@ def listSubscript (prog : Program) (env : TyEnv) (typed : Thunk (List (Expr × O
   | some (.list _), "unsafe_get", _ => match args.get with
     | [i] =>
       let k := unwrapIntLiteral i
-      if env.leafTy prog k == some .int && ((MojoGrimoire.Check.constInt k).map wrap).all (0 ≤ ·) then
-        (.place (.index p k), res)
+      if env.leafTy prog k == some .int then
+        (.place (.index p (runtimeIndex k (fun n => wrap n < 0))), res)
       else call [i]
     | as => call as
   | some (.array ..), _, some _ => match raw with
     | [.list ..] => call args.get
     | _ => call (typed.get.map (·.1))
+  | some (.list _), _, _ =>
+    if listMethodName m == "extend" && !(raw matches [.list ..]) then call (typed.get.map (·.1))
+    else call args.get
   | _, _, _ => if m == arrayGetName then call (typed.get.map (·.1)) else call args.get
 
 /-- The name of the method `m` called on a value of type `pt` with the
@@ -329,11 +332,19 @@ argument is an array of `j` elements, or a list literal of `j` elements,
 whose type inference may not tell with no type expected, is named with `j`
 (`concatName`), as the signature of the call depends on it, and a call of
 an array's `unsafe_get` is named `arrayGetName`, as it gives a reference
-where a list's gives a copy (#912). A slice's name records which of its
-parts have the type `None` (`sliceName`, #1225). -/
-def arrayMethodName (pt : Option Ty) (m : Name) (args : List Expr)
+where a list's `unsafe_get` that stays a call gives a copy (#912). A call of `extend` with an array
+records its length for the span parameter. An `Int` on a list of `Int`s
+selects the scalar overload. A literal takes the list parameter's type
+and other calls use that signature to diagnose misfits (#907). A slice records which parts have type `None`
+(`sliceName`, #1225). -/
+def sequenceMethodName (pt : Option Ty) (m : Name) (args : List Expr)
     (typed : Thunk (List (Expr × Option Ty))) : Name :=
   match pt, m, args with
+  | some (.list _), "extend", [.list ..] => m
+  | some (.list t), "extend", [_] => match typed.get with
+    | [(_, some (.array _ j))] => s!"extend${j}"
+    | [(_, some .int)] => if t == .int then "extend$int" else m
+    | _ => m
   | some (.array ..), "concat", [.list _ es] => concatName es.length
   | some (.array ..), "concat", [_] => match typed.get with
     | [(_, some (.array _ j))] => concatName j

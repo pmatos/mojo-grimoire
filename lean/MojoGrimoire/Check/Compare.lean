@@ -39,8 +39,8 @@ both found before its elements are built. A literal on the left that
 holds an inner literal of another length than one where an `Int` is
 expected is converted too, and its constraint fails when the call is
 instantiated. An element type that holds a struct waits for its
-conformances (#194), and a literal that would initialize a `Bool` for
-#165: those comparisons keep the checks they had before #166.
+conformances (#194). A literal that would initialize a `Bool` leaves
+its fit to `MojoGrimoire.Check.boolConversion` (#165).
 A list of structs compared with an empty literal, `List[P]() == []`, is
 a type mismatch where the compiler gives `violatedConstraint` (#194).
 So is a `Bool` compared with one, in the type phase (`boolLiteralMisfit`).
@@ -80,8 +80,8 @@ number of them, and an `Int`, whose initializer from a literal takes
 later (#170). Any other operand fits only its own type, which `leafTy`
 gives, and so does a literal that has a type, such as `List[u]()` or one
 that inference typed. A literal fits no other type, but one that would
-initialize a `Bool` is left to #165, and an operand whose type `leafTy`
-does not give is not known: both are `none`. An inner literal of another
+initialize a `Bool` is left to `MojoGrimoire.Check.boolConversion` (#165),
+and an operand whose type `leafTy` does not give is unknown: both are `none`. An inner literal of another
 length than one where an `Int` is expected fits as the compiler types it,
 so that the comparison converts it and its constraint fails when the call
 is instantiated. -/

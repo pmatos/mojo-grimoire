@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "recursiveStruct",
+  "diagnostic": "field 'y' has non-'Deinitable' type 'Array[T, Int(2)]'"
+}

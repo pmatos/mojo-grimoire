@@ -8,7 +8,8 @@ place, or an element of a list or an array, whose index is an expression.
 Mojo's `p^.f` and `p^.m(…)` read a field of, or call a method on, the place
 `p` reached by a transfer, which the compiler borrows instead of moving: the
 place `transferred p`. So is a bare `p^` that the compiler borrows, such as
-an operand of a comparison that takes it by `read` or `ref` (#84). Places are their own syntactic category because Mojo's argument
+an operand of a comparison that takes it by `read` or `ref` (#84), or what a
+function that returns a reference returns (#1025). Places are their own syntactic category because Mojo's argument
 conventions pass some arguments as locations and others as values: a place
 used as an argument is passed as a reference when the parameter's convention
 is `read`, `mut` or `ref`, and read as a value otherwise.
@@ -41,9 +42,10 @@ mutual
 /-- A place: a variable `x`, a field `p.f` of a place `p`, the element
 `p[i]` of a list or an array, or `p^` when a field or a method follows it
 or the compiler borrows it, as an operand of a comparison that takes it
-by `read`, the argument of `List[u](p^)` or the value of `_ = p^`,
-`transferred p`: the place `p`, which cannot be changed through it, unless
-a method that takes `var self` consumes it. -/
+by `read`, the argument of `List[u](p^)`, the value of `_ = p^` or the
+target of `ref r = p^`. The place `transferred p` cannot be changed
+directly, though a method that takes `var self` consumes it and a
+reference bound to it retains the mutability of `p`. -/
 inductive Place where
   | var (name : Name)
   | field (base : Place) (field : Name)

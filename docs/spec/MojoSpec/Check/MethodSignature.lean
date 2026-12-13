@@ -48,6 +48,11 @@ contiguous slice is not yet specified. An assignment to a slice has the
 same parameters and gives $`\mathsf{None}`.
 :::
 
+:::readable MojoGrimoire.Check.extendSpanLength MojoGrimoire.Check.listMethodName
+A call of `extend` with an array carries its length in the overload name.
+A failed call of any overload reports the name `extend`.
+:::
+
 :::readable MojoGrimoire.Check.listMethod
 *Definition: the methods of a list.* The methods of a list of $`t` depend
 on the number $`n` of arguments of the call. `append` takes one `var`
@@ -55,6 +60,10 @@ argument of type $`t` and gives $`\mathsf{None}`, and `pop` gives a $`t`,
 a generic result: with $`n = 0`, `pop` takes no argument; with any other
 $`n`, it takes one `read` argument `i` of type $`\mathsf{Int}`. `pop` has
 several overloads, so a call with two arguments fits none of them.
+`extend` takes the list `mut` and gives `None`. One overload consumes
+another list of the same type. A second reads an array as a span of
+elements of that type, which must be copyable. For a list of `Int`s, a
+third overload takes a single `Int`.
 `insert` takes a `read` $`\mathsf{Int}` and a `var` $`t`, and `clear` and
 `reverse` take nothing; `swap_elements` takes two `read`
 $`\mathsf{Int}`s, `shrink` one, `unsafe_set` a `read` $`\mathsf{Int}` and
@@ -69,10 +78,14 @@ take a `read` $`\mathsf{Int}` and give a generic $`t`; these take the
 list `read`. `count` and `__contains__` exist only when the elements are
 compared as for a list's `__eq__` (`seqElem`); for a struct element they
 are not yet specified. A call of `__getitem__` with one argument is the
-subscript of the list, and so is a call of `unsafe_get` whose index is an
-$`\mathsf{Int}` that is no constant below zero, a literal of one
-$`\mathsf{Int}` read as that $`\mathsf{Int}`. A slice is
-also a method of the list, with the signature above.
+subscript of the list. A call of `unsafe_get` with an $`\mathsf{Int}`
+index gives a reference to the element, even for a negative constant.
+A one-element integer literal supplies the integer it contains. The
+bounds check runs when the reference is formed. A copy of the value
+still requires an implicitly copyable element.
+`byte_length`, named with the size of the element type
+(`byteLengthName`), gives an $`\mathsf{Int}` and takes the list `read`.
+A slice is also a method of the list, with the signature above.
 :::
 
 :::readable MojoGrimoire.Check.arrayMethod
@@ -98,7 +111,11 @@ MojoGrimoire.Check.funSig 13400757527487105515
 
 MojoGrimoire.Check.seqElem 18068182914413927999
 
-MojoGrimoire.Check.listMethod 8997615764757596367
+MojoGrimoire.Check.extendSpanLength 9463736149467826760
+
+MojoGrimoire.Check.listMethodName 8389234363012250907
+
+MojoGrimoire.Check.listMethod 18312409035633236341
 
 MojoGrimoire.Check.arrayMethod 1255036483996788919
 

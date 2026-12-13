@@ -3,9 +3,9 @@ import MojoGrimoire.Interp.Run
 
 /-!
 Tests of the methods of `List` beyond `append`, `pop` and `copy` (#427):
-`insert`, `clear`, `reverse`, `__len__`, `__bool__`, `count`,
-`__contains__` and `__getitem__`. Each verdict and output is the pinned
-compiler's for the program.
+`extend`, `insert`, `clear`, `reverse`, `__len__`, `__bool__`, `count`,
+`__contains__`, `__getitem__` and `unsafe_get`. The latter follows the pin's checked
+build when an index is out of range (#910).
 -/
 
 namespace MojoGrimoireTest.Parse.ListMethods
@@ -73,6 +73,27 @@ private def ints : String := "var xs: List[Int] = [1, 2, 3]"
 #guard rejects [ints, "print(xs.__getitem__())"] (· matches .noMatchingMethod _)
 #guard rejects [ints, "print(xs.__getitem__(1, 2))"] (· matches .noMatchingMethod _)
 
+-- A constant below zero still names an element through `unsafe_get`
+-- (#998). The checked build fails at run time, even for an unused
+-- reference. The ordinary subscript and named getter reject it earlier.
+#guard runLines (inMain [ints, "ref r = xs.unsafe_get(-1)", "print(7)"]) ==
+  some (.failed .indexOutOfBounds [])
+-- The index 2^64 - 1 narrows to -1.
+#guard runLines (inMain [ints, "ref r = xs.unsafe_get(18446744073709551615)", "print(7)"]) ==
+  some (.failed .indexOutOfBounds [])
+#guard runLines (inMain [ints, "ref r = xs.unsafe_get([[1 - 2]])", "r = 8"]) ==
+  some (.failed .indexOutOfBounds [])
+#guard runLines (["def inc(mut x: Int):", "    x += 1"] ++
+  inMain [ints, "inc(xs.unsafe_get(-1))"]) == some (.failed .indexOutOfBounds [])
+#guard match runLines (["@fieldwise_init", "struct S(Copyable, Movable):", "    var x: Int"] ++
+    inMain ["var xs: List[S] = [S(1)]", "var y = xs.unsafe_get(-1)", "print(y.x)"]) with
+  | some (.rejected ⟨"main", .implicitCopy ..⟩) => true
+  | _ => false
+#guard rejects [ints, "print(xs[-1])"] (· matches .negativeIndex _)
+#guard runLines (inMain [ints, "print(1)", "print(xs.unsafe_get(-1))"]) ==
+  some (.failed .indexOutOfBounds ["1"])
+#guard prints [ints, "ref r = xs.unsafe_get([[2 - 1]])", "r = 8", "print(xs[1])"] ["8"]
+
 -- Misfits.
 #guard rejects [ints, "xs.clear(1)"] (· matches .arityMismatch "clear" 0 1)
 #guard rejects [ints, "print(xs.__len__(1))"] (· matches .arityMismatch "__len__" 0 1)
@@ -105,5 +126,29 @@ private def s : List String := ["@fieldwise_init", "struct S(Movable):", "    va
   "print(ls.count(ys^), ls.__contains__(ys^))", "print(len(ys))"] ["1 True", "1"]
 #guard prints ["var ls: List[List[Int]] = [[1], [2]]", "var ys: List[Int] = [3]", "ls.insert(0, ys^)",
   "print(len(ls), ls[0][0])"] ["3 3"]
+
+-- The list overload moves the elements. A copy doubles the list.
+#guard prints [ints, "xs.extend([4, 5])", "xs.extend([])", "print(len(xs), xs[4])"] ["5 5"]
+#guard prints [ints, "xs.extend(xs.copy())", "print(len(xs), xs[4])"] ["6 2"]
+#guard rejects [ints, "xs.extend(xs)"] (· matches .implicitCopy (.list .int))
+#guard rejects [ints, "xs.extend(xs^)"] (· matches .argumentExclusivity _)
+#guard runLines (s ++ inMain ["var xs: List[S] = [S(1)]", "var ys: List[S] = [S(2), S(3)]",
+  "xs.extend(ys^)", "print(len(xs), xs[1].x, xs[2].x)"]) ==
+  some (.finished ["3 2 3", "del 1", "del 2", "del 3"])
+
+-- The span borrows the array and copies its elements. They must be copyable.
+#guard prints [ints, "var a = [4, 5]", "xs.extend(a^)", "a[0] = 7", "print(xs[3], a[0])"] ["4 7"]
+#guard runLines (s ++ inMain ["var xs: List[S] = [S(1)]", "var a = [S(2), S(3)]", "xs.extend(a)"]) ==
+  some (.rejected ⟨"main", .noMatchingMethod "extend"⟩)
+
+-- The scalar overload takes one Int. All misfits use the source name.
+#guard prints [ints, "xs.extend(7)", "xs.extend(xs[0])", "print(len(xs), xs[3], xs[4])"] ["5 7 1"]
+#guard rejects [ints, "xs.extend(True)"] (· matches .noMatchingMethod "extend")
+#guard rejects [ints, "var a = [True]", "xs.extend(a)"] (· matches .noMatchingMethod "extend")
+#guard rejects [ints, "xs.extend([True])"] (· matches .noMatchingMethod "extend")
+#guard rejects [ints, "xs.extend()"] (· matches .noMatchingMethod "extend")
+#guard rejects [ints, "xs.extend([1], [2])"] (· matches .noMatchingMethod "extend")
+#guard runLines ["def f(xs: List[Int]):", "    xs.extend(2)", "def main():", "    var xs: List[Int] = [1]",
+    "    f(xs)"] == some (.rejected ⟨"f", .noMatchingMethod "extend"⟩)
 
 end MojoGrimoireTest.Parse.ListMethods
