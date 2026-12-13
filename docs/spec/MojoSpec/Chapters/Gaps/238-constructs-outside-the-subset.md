@@ -17,6 +17,11 @@ def main():
   ([#239](https://github.com/pmatos/mojo-grimoire/issues/239)).
 - A function used as a value
   ([#418](https://github.com/pmatos/mojo-grimoire/issues/418)).
+- A compile-time member of a value, including the type `xs.T` of the
+  elements of a list or array, its iterator types and the flags for
+  trivial copy, move and destruction. For example, Mojo prints `False`
+  for `print(xs.__del__is_trivial)` on a list of integers
+  ([#977](https://github.com/pmatos/mojo-grimoire/issues/977)).
 - A member of an array that takes or gives a type the specification does
   not define yet, such as `write_to`, `__iter__`, `__hash__`,
   `unsafe_ptr` or `get_type_name`, and the private members of an array,
