@@ -35,9 +35,9 @@ theorem checkStruct_eq (prog : Program) (strict : Bool) (sd : StructDecl) (ms : 
 
 /-- The type-phase check of a program first rejects a struct of the name of
 another struct or of a function, then checks the declarations in their
-order, each free function's signature resolved at its place
-(`resolveSignature`), the later functions of its name after the first
-one's body (`laterDecls`), and last each struct's members (`checkStruct`),
+order of first occurrence by name (`typeOrder`), each free function's
+signature and body before the next overload or redefinition
+(`resolveSignature`, `laterDecls`), and last each struct's members (`checkStruct`),
 collecting every missing return. -/
 theorem checkTypes_eq (prog : Program) (strict : Bool) (resolved : List Name) :
     checkTypes prog strict resolved = (do
@@ -49,7 +49,7 @@ theorem checkTypes_eq (prog : Program) (strict : Bool) (resolved : List Name) :
       let mut seen : List Name := []
       let mut declared : List (StructDecl × List Member) := []
       let mut started : List Name := []
-      for d in prog.declOrder do
+      for d in typeOrder prog do
         match d with
         | .func i =>
           let some fd := prog.funs[i]? | continue

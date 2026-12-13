@@ -58,14 +58,16 @@ instantiation phase records in it (`InstEvent`).
 :::
 
 :::readable MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore)
-*Rule: what may resolve before a signature.* A function resolves
-cleanly before its origin when no declaration that Mojo may resolve
-first (`resolvedBefore`) has an error in its parameters, its conventions
-or its result, or an origin that names no parameter. Another
-register-passable origin gives the same error, so two such origins
-cannot mask each other. No earlier struct may have an error in its
-fields, its destructor or its last initializer. An error in an earlier
-initializer, or two initializers of one signature, does not come first.
+*Rule: what may resolve before a signature.* Earlier declarations follow
+type order, so all overloads take their turn at the first declaration
+of their name. A function resolves cleanly before its origin when no
+declaration that Mojo may resolve first (`resolvedBefore`) has an
+error in its parameters, its conventions or its result, or an origin
+that names no parameter. Another register-passable origin gives the
+same error, so two such origins cannot mask each other. No earlier
+struct may have an error in its fields, its destructor or its last
+initializer. An error in an earlier initializer, or two initializers
+of one signature, does not come first.
 Only then does a register-passable parameter in the origin, passed
 without `ref`, give `escapingReference`. A struct with no destructor and
 a field of arrays on a rejected cycle also comes first.
@@ -150,7 +152,7 @@ MojoGrimoire.Check.checkBody 1924069794228901123
 
 MojoGrimoire.Check.resolvesBefore 7354799938627107912
 
-MojoGrimoire.Check.resolvedBefore 16403003600462402883
+MojoGrimoire.Check.resolvedBefore 4147344531325861235
 
 MojoGrimoire.Check.checkFun 211150738539138540
 
