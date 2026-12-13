@@ -212,7 +212,9 @@ where it does, as the one declared last, or, when it dies at the
 call in whose arguments it is made, with that call's temporaries, the
 last made first (`Elaborated.opAt`). A `deinit` parameter dies field by
 field, as the `self` of a destructor does, and its fields that die at one
-operation die in the order it reads them (`readBlock`). A body without a
+operation die in the order it reads them (`readBlock`). A read through
+one returned reference orders its origins by path length, then by
+field names (`originOrder`). A body without a
 `break` or a `continue` is made explicit from the summaries of its
 liveness, which gives the body that `elabBlockLive` gives
 (`elabBody_live`), and one with them by `elabBlockLive`, since the slots
@@ -258,9 +260,9 @@ MojoGrimoire.Elab.outResult_nil 474485785732775423
 
 MojoGrimoire.Elab.skipEntry 9420252467333591785
 
-MojoGrimoire.Elab.elabFun 14549640962094820304
+MojoGrimoire.Elab.elabFun 3164949618477578852
 
-MojoGrimoire.Elab.elabDeinit 7020943879704186942
+MojoGrimoire.Elab.elabDeinit 4677225213024616937
 
 MojoGrimoire.Elab.elabStruct 16292006726367650633
 
