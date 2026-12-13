@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Places
 
 /-!
@@ -12,11 +13,12 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- Rejects a free function named `__init__`, `__deinit__` or `__del__`: the
-compiler requires a method, and reports one named so before it checks the
-body. -/
+/-- Rejects free functions with initializer, destructor or method-only
+operator names. At the declaration or first lookup the name is checked
+before the signature, including the number of operands (#1174). -/
 def checkFunctionName (fd : FunDecl) : Except CheckError Unit :=
-  if fd.name == "__init__" || fd.name == "__deinit__" || fd.name == "__del__" then
+  if fd.name == "__init__" || fd.name == "__deinit__" || fd.name == "__del__" ||
+      methodOnlyOperator fd.name then
     throw (.notAMethod fd.name)
   else pure ()
 

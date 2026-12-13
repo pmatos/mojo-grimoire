@@ -24,6 +24,10 @@ The locals introduced by a block form a prefix of its final environment. Their n
 Running two pieces of a block concatenates their new bindings in reverse declaration order. Together they change no cell that the starting variables do not name, since the first adds its locals in new cells or in cells of the starting variables. Leaving a nested block that started from a frame of the outer variables discards precisely that prefix, keeping updates to outer cells.
 :::
 
+:::readable MojoGrimoire.Soundness.execBlock_cons MojoGrimoire.Soundness.execBlock_nil
+An empty block leaves the frame intact. For a nonempty block, the first statement and the remaining block run with one less unit of fuel. They use the same set of writable paths in struct cells. A return from either part must respect those permissions.
+:::
+
 :::readable MojoGrimoire.Soundness.ReturnPost MojoGrimoire.Soundness.RunsBlock MojoGrimoire.Soundness.RunsStmt MojoGrimoire.Soundness.ReturnPost.after MojoGrimoire.Soundness.RunsBlock.cons MojoGrimoire.Soundness.RunsBlock.nil MojoGrimoire.Soundness.RunsStmt.ofExec MojoGrimoire.Soundness.RunsStmt.pass
 When every function is safe to call with less fuel, execution of a statement or block preserves the corresponding store agreement and records its new bindings. It finishes normally only where it is marked as able to. A `return` inside it gives back a value of the result type of the body, changes no cell that the starting variables do not name, whatever ran before it, and leaves a whole value of its type in the cell of each starting variable that the function does not own and that is no reference bound with `ref`. The empty block and pass statement preserve the frame, and sequential execution passes the resulting frame to the suffix, which runs only if the statement before it can finish.
 :::
@@ -35,11 +39,11 @@ A declaration of a scalar, or of a list of scalars, under a name other than `_`,
 ```pins
 MojoGrimoire.Soundness.ScopePost 7935832961166469676
 
-MojoGrimoire.Soundness.ScopePost.same 8773569779195937598
+MojoGrimoire.Soundness.ScopePost.same 7159473487590533817
 
 MojoGrimoire.Soundness.ScopePost.decl 7429382694216284416
 
-MojoGrimoire.Soundness.ScopePost.then_ 16377317909467389982
+MojoGrimoire.Soundness.ScopePost.then_ 15036174228051220859
 
 MojoGrimoire.Soundness.ScopePost.exit 9934685343896626276
 
@@ -49,7 +53,7 @@ MojoGrimoire.Soundness.RunsBlock 663201127818132214
 
 MojoGrimoire.Soundness.RunsStmt 6586197100523085525
 
-MojoGrimoire.Soundness.ReturnPost.after 14390302666777290990
+MojoGrimoire.Soundness.ReturnPost.after 2279674038483351912
 
 MojoGrimoire.Soundness.RunsBlock.cons 1084394149445989929
 
@@ -68,4 +72,8 @@ MojoGrimoire.Soundness.RunsStmt.print 12612512526065084870
 MojoGrimoire.Soundness.ScopePostAt 18034477481527807928
 
 MojoGrimoire.Soundness.ReturnPostAt 3441600687483670545
+
+MojoGrimoire.Soundness.execBlock_cons 14219680171724348151
+
+MojoGrimoire.Soundness.execBlock_nil 7065702967334534427
 ```

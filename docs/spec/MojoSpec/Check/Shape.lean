@@ -19,10 +19,12 @@ pins their fingerprint; the build fails when the Lean changes under it.
 The conventions the parameters of each declaration may have, checked on
 the declaration alone, before its body.
 
-:::readable MojoGrimoire.Check.checkFunctionName MojoGrimoire.Check.checkOuts MojoGrimoire.Check.checkConventions
+:::readable MojoGrimoire.Check.checkFunctionName MojoGrimoire.Check.checkOuts MojoGrimoire.Check.checkConventions (pin := MojoGrimoire.Check.methodOnlyOperator)
 *Rule: free functions and conventions.* A free function named `__init__`,
-`__deinit__` or `__del__` is rejected before its body, as `notAMethod`:
-such a name belongs to a method. A function or a method has at most one
+`__deinit__`, `__del__` or an operator name reserved for methods
+(`methodOnlyOperator`) gives `notAMethod`. The name is checked at the
+declaration or first lookup, before the parameters, result and body.
+A function or a method has at most one
 `out` parameter, its result or its receiver, and a free function has no
 `deinit` parameter: only a method's `self`, and a later parameter of its
 struct's type, may be `deinit` (`checkMethodShape`). A free function's
@@ -56,7 +58,9 @@ result). A struct declares one destructor: a second declaration is
 :::
 
 ```pins
-MojoGrimoire.Check.checkFunctionName 7616571064208950693
+MojoGrimoire.Check.checkFunctionName 6478413678005060552
+
+MojoGrimoire.Check.methodOnlyOperator 14427092937551693376
 
 MojoGrimoire.Check.checkConventions 744751437337314303
 
