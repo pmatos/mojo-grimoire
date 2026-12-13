@@ -21,7 +21,8 @@ A function or method returning a reference or a value passed by
 value (`byValueIn`) needs no such destination, except that a generic
 result, such as a list method's element, is built in place. A struct
 initializer and `List[u](e)` also build in place. The latter passes
-`e` by `ref`. Both a `mut` argument and a possibly mutable `ref`
+`e` by `ref`, and so does `q.__init__(e)` on a list `q`, whose receiver
+is no operand of it (`builtOperands`). Both a `mut` argument and a possibly mutable `ref`
 argument can change a list held by the argument.
 
 A possibly mutable reference returned by an inner call counts for
@@ -54,7 +55,7 @@ leaves the two places disjoint.
 :::
 
 ```pins
-MojoGrimoire.Check.checkConstructed 5140471856037954664
+MojoGrimoire.Check.checkConstructed 9186528278964156329
 
 MojoGrimoire.Check.borrowingArgs 16802487091755579682
 

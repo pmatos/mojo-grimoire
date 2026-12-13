@@ -116,8 +116,7 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
       (union gone r.transferred)
   | .method p m args =>
     let ms := methodModes ctx.prog ctx.env p m args.length
-    let d := opDrops ctx.owned (directOf ctx (.place p) ms.1 :: directArgs ctx args ms.2)
-      after
+    let d := opDrops ctx.owned (receiverOperand ctx p m ms.1 :: directArgs ctx args ms.2) after
     let margs := match (placeTyOf ctx.prog ctx.env p).bind fun t => (methodSig ctx.prog t m args.length).toOption with
       | some sig => transferredArgs ctx.sl false sig.params args
       | none => []
@@ -127,7 +126,7 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
     let copies := copyDrops ctx e args pre
     let r := elabOps ctx args (union d.2.2 gone) [] copies
     let q := (elabPlaceSum ctx p (union d.2.2 r.uses) false).1
-    .opAt ctx top e (.method q.out m r.out) (union (union (ctx.sl.of p) q.uses) r.uses)
+    .opAt ctx top e (.method q.out m r.out) (union (if receiverEvaluated p m then union (ctx.sl.of p) q.uses else []) r.uses)
       (diff pre copies.flatten) (diff d.2.1 gone) (q.dropped ++ r.dropped)
       (union gone (union q.transferred r.transferred))
   | .binary op a b =>

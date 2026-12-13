@@ -148,6 +148,22 @@ recommended; the human chose to model them now.
   call, which has no precedent, and leaving the five methods
   `unknownAttribute`.
 
+- An explicit `xs.__init__(…)` does not initialize `xs` (#1222). It
+  builds a new list, as `List[T](…)` does with the same argument, gives it
+  back and leaves `xs` as it is. So a receiver with no subscript or
+  transfer is not used: it may be uninitialized, moved or destroyed, and
+  its mention does not keep it alive. A receiver that is transferred or
+  holds a subscript is evaluated before the argument, and is not consumed.
+  An argument that fits no initializer is `noMatchingMethod`; a `range`
+  call that fits no form of `range` stays `noMatchingInit`
+  (`MojoGrimoire.Check.checkListSource`).
+- An explicit `xs^.__deinit__()` consumes `xs` and destroys its elements,
+  the first first, before the call returns. The variable or field may be
+  assigned again. `xs.__deinit__()` is `implicitCopy`, since the call
+  would copy the list, and an argument is `arityMismatch`.
+- Neither name is a field, so `xs.__init__ = 1` and `xs.__deinit__ = 1`
+  are `immutablePlace`. A bare `xs.__init__` or `xs.__deinit__` with no
+  call is outside the subset (#935).
 - `byte_length()` takes its list `read` and gives an `Int` (#1218): the
   length times the size of an element, wrapped as `Int` arithmetic is.
   Capacity does not count. The layouts are those of
@@ -173,9 +189,8 @@ the suite. Rejected: reporting them `unknownAttribute` until each type
 arrives. The members are `index` (which raises), `try_index` (an
 `Optional`), `__iter__` and `__reversed__` (iterators), `__hash__`,
 `write_to`, `write_repr_to`, `unsafe_ptr`,
-`unsafe_take_allocation`, `deinit_with` (a closure), an explicit
-`__init__` or `__deinit__`, and the private methods, fields and
-parameters that Mojo does not hide: `_len`, `_storage`, `_realloc`,
+`unsafe_take_allocation`, `deinit_with` (a closure), and the private
+methods, fields and parameters that Mojo does not hide: `_len`, `_storage`, `_realloc`,
 `_grow_amortized`, `_unchecked_grow`, `_storage_ptr`,
 `_unsafe_next_uninit_ptr`, `_unsafe_assume_destroyed_and_deallocate`,
 `_dangling_storage`, `_dealloc_storage`, `_write_self_to`, the four

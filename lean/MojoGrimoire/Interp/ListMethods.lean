@@ -60,7 +60,9 @@ list. `extend` appends the elements of a moved list or copies of those
 of an array passed as a span. The scalar overload appends one `Int`.
 `insert` puts its element before the one at its index, which may
 also be the length, and fails at any other index, a negative one
-included; `clear` empties the list, then destroys its elements in order;
+included; `clear` empties the list, then destroys its elements in order,
+and so does `__deinit__`, whose receiver the program may not use
+afterwards;
 `reverse` reverses their order; `__len__` gives the length, `__bool__`
 whether the list holds an element, `count` how many of its elements equal
 its argument, and `__contains__` whether one does, comparing them in
@@ -89,7 +91,7 @@ def listMethodRun (drop : Value → EvalM Unit) (fuel : Nat) (r : Ref) (m : Name
     let i ← position (es.length + 1) (← asInt k)
     writeRef r (.list (es.insertIdx i v.narrow))
     pure (.value .none)
-  | "clear", [] => do
+  | "clear", [] | "__deinit__", [] => do
     let es ← elements
     writeRef r (.list [])
     for e in es do drop e
@@ -152,6 +154,17 @@ def listMethodRun (drop : Value → EvalM Unit) (fuel : Nat) (r : Ref) (m : Name
     | some k => do pure (.value (.int (wrap ↑((← elements).length * k))))
     | none => listMethodOn r m []
   | m, vs => listMethodOn r m vs
+
+/-- Runs `p.__init__(args)` on a list: the new list that `List[u](args)`
+gives, the elements of its one argument, read by `source`, or none. The
+receiver is located, with its indices and their effects, only when the call
+evaluates it (`evaluatedReceiver`), and is left as it is (#1222). -/
+def listInit (locate : Place → EvalM Ref) (source : Expr → EvalM Value) (p : Place)
+    (args : List Expr) : EvalM Value := do
+  if evaluatedReceiver p then discard (locate p)
+  match args with
+  | [a] => source a
+  | _ => pure (.list [])
 
 /-- Runs the call of the method `m` of the list at `r` with the arguments
 `args`: reads them (`listArgs`), runs `before`, which drops the places
