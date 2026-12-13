@@ -37,7 +37,7 @@ read of `_` after either is `unknownVariable`. `ref _ = e` is the same
 statement. The typed discard `_: T = e`, also written `var _: T = e`, and
 `_: T` and `var _: T` are declarations named `_`, which declare nothing
 either. A bare `var _` is a read of `_`. A free function, a struct or a
-field cannot be named `_`. An expression beginning with unary `-` or
+field cannot be named `_`. An expression beginning with unary `-`, `~` or
 `not` is also an expression statement. `break` and `continue` are the
 statements $`\mathsf{break}` and $`\mathsf{continue}`. A string literal alone on a
 line is skipped. When it starts a function's body it is the function's
@@ -111,7 +111,7 @@ start of its body, is no statement: a `;` that starts the next line is a
 statement of its own, which no `;` on the next line continues. A body
 that holds only the docstring, where it is no syntax error
 (`docstringOnly`), is read as $`\mathsf{pass}`. A
-statement that starts with unary `-` or `not` is an expression statement
+statement that starts with unary `-`, `~` or `not` is an expression statement
 read by the full expression grammar. Otherwise, a statement that starts
 with a postfix chain is an assignment when the chain is a place followed
 by `=`, but the discard statement $`\_ = e` when the place is the name
@@ -152,7 +152,7 @@ MojoGrimoire.Parse.laterTopLevel.go 9109645147517150251
 
 MojoGrimoire.Parse.docstringOnly 13535025314240828011
 
-MojoGrimoire.Parse.simpleStmt 16504110197320384937
+MojoGrimoire.Parse.simpleStmt 12501529458366974476
 
 MojoGrimoire.Parse.exprTail 16504749970875177692
 

@@ -245,18 +245,16 @@ are:
 :::
 
 :::readable MojoGrimoire.Check.unaryOperandMisfit MojoGrimoire.Check.methodUnaryTy MojoGrimoire.Check.methodUnaryTy_of_not_invert
-*Rule: the result of a unary operator, once its operand is checked.* A
-method that the operand's type lacks is `missingMethod`; otherwise the
-result is `unaryTy`'s. $`\mathsf{not}` on the test of a struct by its
-`__bool__` that inference made (`UnOp.invert`), also with releases
-around it, applies the $`\mathsf{\_\_invert\_\_}` of what the test gives
-(`invertTy`): an $`\mathsf{Int}` gives an $`\mathsf{Int}`, a
-$`\mathsf{Bool}` its negation, and a struct its method's result. A
-result without one is `missingMethod`, a method whose `self` is `mut` is
-`immutablePlace`, and one that takes another number of operands is
-`arityMismatch`. The misfit is found from the operand's type before the
-operand is checked (`unaryOperandMisfit`), and on an operand that is no
-such test the result is `unaryTy`'s (`methodUnaryTy_of_not_invert`).
+*Rule: the result of a unary operator.* A method the operand's type
+lacks gives `missingMethod`. This misfit can be found before checking the
+operand (`unaryOperandMisfit`). For operators other than inversion the
+result then follows `unaryTy` (`methodUnaryTy_of_not_invert`).
+Inversion (`UnOp.invert`) gives an $`\mathsf{Int}` on an $`\mathsf{Int}`
+and a $`\mathsf{Bool}` on a $`\mathsf{Bool}`. On a struct, `~x` calls its
+`__invert__` with `x` as the receiver. A struct's `not x` applies
+inversion to its `__bool__` result instead, even under releases. A
+`mut self` on this temporary gives `immutablePlace`, and a wrong number
+of operands gives `arityMismatch` (`invertTy`).
 :::
 
 ```pins

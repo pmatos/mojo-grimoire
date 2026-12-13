@@ -23,12 +23,12 @@ theorem const_wraps : (e e' : Expr) → Wraps e e' → ∀ k, constInt e' = some
   | .unary op a, _, .unary (a' := a') (pre := pre) (early := early) (post := post) w _, k, h => by
     unfold withDropsOf at h
     split at h
-    · cases op
-      case neg =>
+    · cases op with
+      | neg | invert =>
         simp only [constInt] at h ⊢
         obtain ⟨m,hm,rfl⟩ := Option.map_eq_some_iff.mp h
         rw [const_wraps a a' w m hm]; rfl
-      all_goals simp [constInt] at h
+      | _ => simp [constInt] at h
     · simp [constInt] at h
   | .binary op a b, _, .arith (a' := a') (b' := b') (pre := pre) (early := early) (post := post) _ wa wb _, k, h => by
     unfold withDropsOf at h
@@ -68,12 +68,12 @@ theorem wraps_const : (e e' : Expr) → Wraps e e' → ∀ k, constInt e = some 
     have empty := bare.resolve_left c
     simp only [List.append_eq_nil_iff] at empty
     obtain ⟨⟨rfl,rfl⟩,rfl⟩ := empty
-    cases op
-    case neg =>
+    cases op with
+    | neg | invert =>
       simp only [withDropsOf,List.isEmpty_nil,Bool.and_self,ite_true,constInt] at h ⊢
       obtain ⟨m,hm,rfl⟩ := Option.map_eq_some_iff.mp h
       rw [wraps_const a a' w m hm]; rfl
-    all_goals simp [constInt] at h
+    | _ => simp [constInt] at h
   | .binary op a b, _, .arith (a' := a') (b' := b') _ wa wb bare, k, h => by
     have c : constInt (.binary op a b) ≠ none := by rw [h]; simp
     have empty := bare.resolve_left c

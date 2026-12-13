@@ -55,8 +55,10 @@ private def y : Expr := .place (.var "y")
 #guard mainText [.print [.binary .add (.transfer (.var "x")) (.int 1)]] ==
   "def main():\n    print((x^) + 1)\n"
 #guard mainText [.print [.transfer (.var "x")]] == "def main():\n    print(x^)\n"
--- A statement cannot start with `-` or `not`, and a string literal on a
--- line of its own is a docstring.
+-- A nested prefix and a statement beginning with inversion round trip.
+#guard printsAs ["def main():", "    ~x", "    print(~(x + y), -~x, ~-y, ~~x, ~x * y)"]
+-- The printer groups a leading `-` or `not`, and a string literal on a
+-- line of its own would be a docstring.
 #guard mainText [.expr (.unary .neg x)] == "def main():\n    (-x)\n"
 #guard mainText [.expr (.binary .add (.int (-1)) x)] == "def main():\n    (-1 + x)\n"
 #guard mainText [.expr (.unary .not x)] == "def main():\n    (not x)\n"

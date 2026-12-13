@@ -191,7 +191,7 @@ def simpleStmt (fuel : Nat) : P Stmt :=
       pure (if x == "_" then .discard e else .refDecl x e)
     else
       match (← peek), (← peek2) with
-      | some (.sym "-"), _ | some (.ident "not"), _ =>
+      | some (.sym "-"), _ | some (.sym "~"), _ | some (.ident "not"), _ =>
         pure (exprStmt (← expr n))
       | _, _ =>
         match ← chain n with

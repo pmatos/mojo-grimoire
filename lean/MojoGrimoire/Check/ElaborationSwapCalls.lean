@@ -227,13 +227,7 @@ theorem invertTy_eq (p : Program) (t : Ty) : invertTy (elabProgram p) t = invert
     | some fd => rfl
   | _ => rfl
 
-theorem testResultTy_eq (p : Program) : (e : Expr) → testResultTy (elabProgram p) e = testResultTy p e
-  | .withDrops e _ _ _ => testResultTy_eq p e
-  | .call f _ => by simp only [testResultTy, callSig_eq, invertTy_eq p]
-  | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .copy _ | .method _ _ _
-  | .unary _ _ | .binary _ _ _ | .list _ _ | .listInit _ _ | .temp _ _ => rfl
-
-attribute [local simp] placeTy_eq callSig_eq methodSig_eq invertTy_eq testResultTy_eq in
+attribute [local simp] placeTy_eq callSig_eq methodSig_eq invertTy_eq in
 theorem form_eq (p : Program) :
     (∀ e, operandTy.formTy (elabProgram p) e = operandTy.formTy p e) ∧
       ∀ u es, operandTy.sameTy (elabProgram p) u es = operandTy.sameTy p u es := by

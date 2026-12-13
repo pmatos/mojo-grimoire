@@ -89,12 +89,13 @@ def unaryTy (op : UnOp) (a : Ty) : Except CheckError Ty :=
     else if a == .bool then pure .bool
     else throw (.typeMismatch .int a)
 
-/-- The value of an index made only of integer literals, negation, `+`, `-`,
+/-- The value of an index made only of integer literals, negation, inversion, `+`, `-`,
 `*`, `//` and `%`: Mojo computes it when it compiles the program, with
 `BinOp.arith`, as the interpreter does at run time. -/
 def constInt : Expr → Option Int
   | .int k => some k
   | .unary .neg a => (constInt a).map (- ·)
+  | .unary .invert a => (constInt a).map (fun x => -(x + 1))
   | .binary op a b => do
     let f ← op.arith
     pure (f (← constInt a) (← constInt b))
@@ -159,18 +160,5 @@ def invertTy (prog : Program) (t : Ty) : Except CheckError Ty :=
         throw (.immutablePlace (.var (methodCallee s "__invert__")))
       pure fd.result
   | _ => throw (.missingMethod t "__invert__")
-
-/-- The type of the `__invert__` of the test that `e` is, when `e` is the
-call of a declared struct's `__bool__` that inference makes, under the
-releases that the destruction of values puts around it, and no type when
-it is no such call (#420). -/
-def testResultTy (prog : Program) (e : Expr) : Option Ty :=
-  match e with
-  | .withDrops e _ _ _ => testResultTy prog e
-  | .call f _ =>
-    match callSig prog f with
-    | .ok sig => (invertTy prog sig.result).toOption
-    | .error _ => none
-  | _ => none
 
 end MojoGrimoire.Check

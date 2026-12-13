@@ -106,7 +106,7 @@ MojoGrimoire.Parse.Token 16025196878780415509
 
 MojoGrimoire.Parse.SyntaxError 3950821691361451645
 
-MojoGrimoire.Parse.symbols 10684600311084252939
+MojoGrimoire.Parse.symbols 3948950723372060449
 
 MojoGrimoire.Parse.isNameStart 12145746076763411351
 

@@ -18,6 +18,7 @@ A parameter becomes a variable of its name and type; a `read` one may not change
 
 :::readable MojoGrimoire.Check.formTy_int MojoGrimoire.Check.formTy_bool MojoGrimoire.Check.formTy_place MojoGrimoire.Check.formTy_call MojoGrimoire.Check.formTy_invert MojoGrimoire.Check.formTy_unary MojoGrimoire.Check.formTy_binary
 The type of an operand found from its form is a literal's type, a place's type, the result of a call's signature unless a variable hides its callee, or an operator's result.
+Inversion takes the result type of the operand's `__invert__`.
 :::
 
 :::readable MojoGrimoire.Check.callOrder_eq MojoGrimoire.Check.finishCall_eq MojoGrimoire.Check.recheckArgs_eq MojoGrimoire.Check.finishGetterLoads_clean MojoGrimoire.Check.instCall_run MojoGrimoire.Check.refResult_none
@@ -110,5 +111,5 @@ MojoGrimoire.Check.lackingTy_candidate_binary 2986618110057196449
 
 MojoGrimoire.Check.lackingTy_candidate_other 8261313015140054966
 
-MojoGrimoire.Check.formTy_invert 10600010270167847665
+MojoGrimoire.Check.formTy_invert 12595397420383648932
 ```

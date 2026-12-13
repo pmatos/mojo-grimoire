@@ -17,8 +17,8 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::
 
 The syntax of expressions, with Mojo's precedence, loosest first: `or`,
-`and`, `not`, comparisons, `+` and `-`, `*`, `//` and `%`, unary `-`, and
-then the postfix forms of a primary expression.
+`and`, `not`, comparisons, `+` and `-`, `*`, `//` and `%`, unary `-` and `~`,
+and then the postfix forms of a primary expression.
 
 A postfix chain starts from a primary expression. From a name, it stays a
 place while it reads fields and indices; `x^`, `x.copy()`, a method call
@@ -52,7 +52,7 @@ is next.
 :::readable MojoGrimoire.Parse.nonOperandKeywords MojoGrimoire.Parse.startsOperand
 *Definition: tokens that start an operand.* A token can start an
 expression when it is an integer or string literal, one of the symbols
-`+`, `-`, `*`, `(`, `[` and `==`, or a name that is not one of Mojo's
+`+`, `-`, `~`, `*`, `(`, `[` and `==`, or a name that is not one of Mojo's
 keywords `and`, `as`, `assert`, `break`, `case`, `class`,
 `continue`, `del`, `elif`, `else`, `except`, `finally`, `for`, `from`,
 `global`, `if`, `import`, `in`, `is`, `match`, `nonlocal`, `or`, `pass`,
@@ -68,7 +68,7 @@ no expression.
 $$`\begin{array}{lcl}
 e & ::= & e~\mathsf{or}~e \mid e~\mathsf{and}~e \mid \mathsf{not}~e \\
  & \mid & e \mathbin{\mathit{cmp}} e \mid e + e \mid e - e \\
- & \mid & e * e \mid e~/\!/~e \mid e \mathbin{\%} e \mid -e \\
+ & \mid & e * e \mid e~/\!/~e \mid e \mathbin{\%} e \mid -e \mid \sim e \\
  & \mid & p \mid p\,\hat{} \mid p.\mathsf{copy}() \mid p.m(e^*) \mid f(e^*) \\
  & \mid & n \mid \mathit{string} \mid \mathsf{True} \mid \mathsf{False} \mid (e) \\
  & \mid & [e^*] \mid \mathsf{List}[\mathit{type}](e^*) \\
@@ -78,6 +78,7 @@ p & ::= & x \mid p.f \mid p[e] \mid p\,\hat{}.f
 The rows run from the loosest operators to the tightest. `or`, `and`, the
 additive and the multiplicative operators associate to the left; a
 comparison is not chained, and `not` takes a comparison or another `not`.
+Unary `-` and `~` associate to the right, so `~-x` inverts `-x`.
 A negated integer literal is a negative literal. A postfix chain starts
 from a primary expression: fields and indices of a place stay a place,
 and `^`, `.copy()`, a method call or a call make an expression. A call
@@ -112,7 +113,7 @@ MojoGrimoire.Parse.acceptOp 6644768702880201118
 
 MojoGrimoire.Parse.nonOperandKeywords 7321819735596380591
 
-MojoGrimoire.Parse.startsOperand 16727404103149162555
+MojoGrimoire.Parse.startsOperand 16280166716698412130
 
 MojoGrimoire.Parse.expr 8344607956152728764
 
@@ -132,7 +133,7 @@ MojoGrimoire.Parse.product 9883403118929123193
 
 MojoGrimoire.Parse.productRest 5655494640696246282
 
-MojoGrimoire.Parse.unaryExpr 5992742018282772956
+MojoGrimoire.Parse.unaryExpr 2169269179037967578
 
 MojoGrimoire.Parse.chain 9622568664248983754
 

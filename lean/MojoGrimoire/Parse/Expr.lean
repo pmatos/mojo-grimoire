@@ -2,7 +2,7 @@ import MojoGrimoire.Parse.Parser
 
 /-!
 The parsing of expressions, with Mojo's precedence, loosest first: `or`,
-`and`, `not`, comparisons, `+` and `-`, `*`, `//` and `%`, unary `-`, and
+`and`, `not`, comparisons, `+` and `-`, `*`, `//` and `%`, unary `-` and `~`, and
 then the postfix forms of a primary expression.
 
 A postfix chain starts from a primary expression. From a name, it stays a
@@ -71,7 +71,7 @@ def nonOperandKeywords : List String :=
 def startsOperand : Tok → Bool
   | .int _ | .str _ => true
   | .ident x => !nonOperandKeywords.contains x
-  | .sym s => ["+", "-", "*", "(", "[", "=="].contains s
+  | .sym s => ["+", "-", "~", "*", "(", "[", "=="].contains s
   | .lineSemi _ | .newline | .indent _ | .dedent => false
 
 mutual
@@ -147,7 +147,7 @@ def productRest (fuel : Nat) (a : Expr) : P Expr :=
     | some op => productRest n (.binary op a (← unaryExpr n))
     | none => pure a
 
-/-- Reads `-e`, or a postfix chain. A negated integer literal is a negative
+/-- Reads `-e`, `~e` or a postfix chain. A negated integer literal is a negative
 literal. -/
 def unaryExpr (fuel : Nat) : P Expr :=
   match fuel with
@@ -157,6 +157,7 @@ def unaryExpr (fuel : Nat) : P Expr :=
       match ← unaryExpr n with
       | .int k => pure (.int (-k))
       | e => pure (.unary .neg e)
+    else if ← acceptSym "~" then pure (.unary .invert (← unaryExpr n))
     else pure (← chain n).toExpr
 
 /-- Reads a primary expression and its postfix forms. -/

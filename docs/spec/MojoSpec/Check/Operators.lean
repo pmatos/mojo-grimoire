@@ -93,30 +93,22 @@ functions' bodies.
 
 :::readable MojoGrimoire.Check.constInt
 *Definition: constant indices.* An index made only of integer literals,
-negation, $`+`, $`-`, $`\times`, `//` and `%` has a value that Mojo
+negation, inversion, $`+`, $`-`, $`\times`, `//` and `%` has a value that Mojo
 computes when it compiles the program, with the same integer arithmetic
 as a run.
 :::
-:::readable MojoGrimoire.Check.testResultTy
-*Definition: the result of a test's inversion.* An expression is the test
-of a struct by its $`\mathtt{\_\_bool\_\_}` when it is the call that
-inference makes, under the releases that the destruction of values puts
-around it, of a struct of the program that declares the method, and no
-such call is a test. The type of a test that inference inverts is that of
-the $`\mathtt{\_\_invert\_\_}` of the method's result, and none when
-the call is no test or that method is missing.
-:::
 
 :::readable MojoGrimoire.Check.invertible MojoGrimoire.Check.invertTy
-*Definition: the inversion of a test's result.* An $`\mathsf{Int}` and a
+*Definition: inversion.* An $`\mathsf{Int}` and a
 $`\mathsf{Bool}` have an $`\mathtt{\_\_invert\_\_}`; a struct has one
-when it declares it (`invertible`). $`\mathsf{not}` gives what that
-method gives (`invertTy`): $`\sim v` of an $`\mathsf{Int}` is an
+when it declares it (`invertible`). Direct inversion `~x` uses the
+method of `x`. A struct's `not x` uses that of its test result
+(`invertTy`). $`\sim v` of an $`\mathsf{Int}` is an
 $`\mathsf{Int}`, the negation of a $`\mathsf{Bool}` a
 $`\mathsf{Bool}`, and a struct's `__invert__` its result. A type without
 one is `missingMethod`, a method that takes another number of operands is
-`arityMismatch`, and one whose `self` is `mut` is `immutablePlace`, since
-the value a test gives is a temporary.
+`arityMismatch`. A method with `mut self` needs a mutable receiver.
+A test result is a temporary, so that case gives `immutablePlace`.
 :::
 
 ```pins
@@ -140,9 +132,7 @@ MojoGrimoire.Check.operatorArity 5601710039923366594
 
 MojoGrimoire.Check.operatorMisfit 11633714259834690144
 
-MojoGrimoire.Check.constInt 16318295471382167729
-
-MojoGrimoire.Check.testResultTy 14448834718073559571
+MojoGrimoire.Check.constInt 8841857374322573824
 
 MojoGrimoire.Check.invertible 4365729810017882762
 

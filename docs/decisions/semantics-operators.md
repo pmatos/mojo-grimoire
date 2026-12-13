@@ -54,12 +54,11 @@ is: `t < u` may give an `Int`.
   left type lacks (`missingMethod`) or the misfit of its built-in operator
   (`1 + t` is `noMatchingMethod`). `!=` never falls back to `__eq__`, nor
   any operator to another of the left operand's methods.
-- `-a` calls `__neg__`, and `not a` applies the `__invert__` of what
-  `__bool__` gives: an `Int` result gives `~v`, so `not s` of a `BI(2)`
-  whose `__bool__` gives `2` prints `-3`, a `Bool` result the negation,
-  and a struct the result of its `__invert__`, called on the value that
-  `__bool__` gave, which dies once the call is done, or is passed by
-  value. A result without `__invert__`, such as a list, is
+- `-a` calls `__neg__`. `~a` calls `__invert__` (#978), giving `-a - 1`
+  on an `Int`, logical negation on a `Bool` or a struct's method result.
+  `not s` inverts `s.__bool__()` instead, so `BI(2)` whose test gives
+  `2` gives `-3` under `not`. A struct test result dies after its
+  `__invert__` call or passes by value. A result without `__invert__` is
   `missingMethod`, a `mut self` is `immutablePlace`, and a method that
   takes another number of operands is `arityMismatch`; the whole `not s`
   has that method's result, so an `Int` result is a condition and an
