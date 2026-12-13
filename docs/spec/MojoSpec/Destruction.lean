@@ -14,6 +14,7 @@ import MojoSpec.Elab.Late
 import MojoSpec.Elab.Operands
 import MojoSpec.Elab.CopyDrops
 import MojoSpec.Elab.Operations
+import MojoSpec.Elab.CallPlan
 import MojoSpec.Elab.OperationFacts
 import MojoSpec.Elab.OperationTransfers
 import MojoSpec.Elab.Return
@@ -82,6 +83,7 @@ explicit as a `drop` of the value, so that execution destroys only what a
 
 {includeReadable "." MojoGrimoire.Elab.Operations "Destruction in operations" MojoSpec.Elab.Operations (level := 1)}
 
+{includeReadable "." MojoGrimoire.Elab.CallPlan "Lifetimes of nested calls" MojoSpec.Elab.CallPlan (level := 1)}
 {includeReadable "." MojoGrimoire.Elab.OperationFacts "What elaboration returns" MojoSpec.Elab.OperationFacts (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.OperationTransfers "What elaboration transfers" MojoSpec.Elab.OperationTransfers (level := 1)}

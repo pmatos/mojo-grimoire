@@ -115,6 +115,13 @@ element of an $`\mathsf{Int}` is a step of its own, since it is no
 location.
 :::
 
+:::readable MojoGrimoire.Check.ChangeLog MojoGrimoire.Check.ChangeLog.empty MojoGrimoire.Check.ChangeLog.push MojoGrimoire.Check.ChangeLog.drop MojoGrimoire.Check.ChangeLog.drop_eq MojoGrimoire.Check.ChangeLog.drop_length
+The history of changes starts empty. A change adds the shape of the
+affected place, and the number of changes so far marks a point in the
+history. The changes since a mark are exactly the suffix after that many
+changes in chronological order. There are none since the current mark.
+:::
+
 :::readable MojoGrimoire.Check.Path MojoGrimoire.Check.VarState MojoGrimoire.Check.Phase MojoGrimoire.Check.State MojoGrimoire.Check.CheckM MojoGrimoire.Check.Stage MojoGrimoire.Check.flowCheckAt MojoGrimoire.Check.flowCheck MojoGrimoire.Check.flowThrowAt MojoGrimoire.Check.flowThrow MojoGrimoire.Check.InstEvent MojoGrimoire.Check.LoopEdge MojoGrimoire.Check.restoreKeeping MojoGrimoire.Check.inTypePhase MojoGrimoire.Check.instCheck MojoGrimoire.Check.instThrow MojoGrimoire.Check.instRecord
 Reachable paths must meet ownership rules. A literal condition may rule out a path, and a return ends one. Unreachable statements still require valid names and types.
 *Definition: validation's state.* A path $`\pi = f_1 \dots f_n` names a
@@ -223,13 +230,25 @@ MojoGrimoire.Check.ShapeStep 7797084171291949014
 
 MojoGrimoire.Check.Shape 14404499502092690302
 
+MojoGrimoire.Check.ChangeLog 8388287600249377687
+
+MojoGrimoire.Check.ChangeLog.empty 4699366805492366416
+
+MojoGrimoire.Check.ChangeLog.push 4463464096517889042
+
+MojoGrimoire.Check.ChangeLog.drop 3585404736289617626
+
+MojoGrimoire.Check.ChangeLog.drop_eq 5839251154125268773
+
+MojoGrimoire.Check.ChangeLog.drop_length 1393715548921138716
+
 MojoGrimoire.Check.Path 16333908921507718297
 
 MojoGrimoire.Check.VarState 5423415296378895444
 
 MojoGrimoire.Check.Phase 14542947424897948214
 
-MojoGrimoire.Check.State 15713119871126791188
+MojoGrimoire.Check.State 6024024312512427895
 
 MojoGrimoire.Check.CheckM 15563031731104366237
 

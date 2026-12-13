@@ -42,6 +42,8 @@ import MojoSpec.Check.Subscript
 import MojoSpec.Check.Reach
 import MojoSpec.Check.Exit
 import MojoSpec.Check.Target
+import MojoSpec.Check.LocationProbe
+import MojoSpec.Check.CallPlan
 import MojoSpec.Check.Constructed
 import MojoSpec.Check.Stmt
 import MojoSpec.Check.StmtEquations
@@ -147,6 +149,10 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Exit "Ends, exits, joins and loops" MojoSpec.Check.Exit (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Target "Assignment targets" MojoSpec.Check.Target (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.LocationProbe "When origins stay the same" MojoSpec.Check.LocationProbe (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.CallPlan "Origins of nested calls" MojoSpec.Check.CallPlan (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Constructed "Building an assigned value in place" MojoSpec.Check.Constructed (level := 1)}
 

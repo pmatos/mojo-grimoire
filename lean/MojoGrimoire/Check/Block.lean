@@ -162,7 +162,7 @@ def checkScope (prog : Program) (sig : FunDecl) (b : List Stmt) : CheckM Unit :=
 def checkBlock (prog : Program) (sig : FunDecl) : List Stmt → CheckM Unit
   | [] => pure ()
   | s :: rest => do
-    modify fun st => { st with changes := [] }
+    modify fun st => { st with changes := .empty }
     checkStmt prog sig s
     checkBlock prog sig rest
 end
@@ -172,7 +172,7 @@ checks its tail. -/
 theorem checkBlock_cons (prog : Program) (sig : FunDecl) (s : Stmt) (rest : List Stmt) :
     checkBlock prog sig (s :: rest) =
       (do
-        modify fun st => { st with changes := [] }
+        modify fun st => { st with changes := .empty }
         checkStmt prog sig s
         checkBlock prog sig rest) := by
   simp only [checkBlock]
