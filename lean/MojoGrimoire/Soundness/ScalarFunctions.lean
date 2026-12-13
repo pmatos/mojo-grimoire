@@ -1,6 +1,7 @@
 import MojoGrimoire.Soundness.InitializerGrammarProof
 import MojoGrimoire.Soundness.ScalarParamState
 import MojoGrimoire.Soundness.RunMain
+import MojoGrimoire.Soundness.ScopedBody
 import MojoGrimoire.Soundness.ScalarBlockCheck
 import MojoGrimoire.Soundness.ScalarCleanup
 import MojoGrimoire.Soundness.ScalarEntry
@@ -164,17 +165,8 @@ theorem opBodyRuns (p : SourceProgram) (fragment : OpFunctions p.core)
         ScopePost p.core (funStart p.core fd .flow).vars after.vars env m.store env' store)
       (ReturnPost p.core fd.result env m.store) := fun n eq =>
     checked.run ⟨rfl, rfl⟩ n env m (calls.mono (by omega)) (cells.frame .flow params distinct (noDeinit_of fragment.1))
-  have runs := runBody_of_block (done := fun store => fd.result = .noneType ∧
-      Confined env env m.store store ∧ Borrowed p.core env store)
-    fuel block fun n env' s _ ⟨live, done⟩ =>
-      (destroyOwnedScalar done.frame n).weaken fun _ store ⟨cleanup, cleaned⟩ => by
-        obtain ⟨new, eq, -⟩ := done.locals
-        exact ⟨noneResult live, (done.confined.trans cleaned).scope, (eq ▸ cleanup.borrowed).suffix⟩
   simp only [origin, Option.isSome_none]
-  refine runs.weaken fun r store result => ?_
-  rcases result with ⟨rfl, none, confined, borrowed⟩ | ⟨returns, confined, borrowed⟩
-  · exact ⟨⟨.none, rfl, .inl ⟨rfl, none⟩⟩, confined, borrowed⟩
-  · exact ⟨returns, confined.scope, borrowed⟩
+  exact runScopedBody fuel block noneResult
 
 /-- The same induction on fuel covers ordinary functions and eligible
 initializers, including calls from one kind of body into the other. -/

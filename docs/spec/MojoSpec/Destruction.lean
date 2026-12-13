@@ -18,6 +18,7 @@ import MojoSpec.Elab.Parts
 import MojoSpec.Elab.Assign
 import MojoSpec.Elab.ElaborateCongr
 import MojoSpec.Elab.MustWrite
+import MojoSpec.Elab.LiveHeld
 import MojoSpec.Elab.Elaborate
 import MojoSpec.Elab.ElaborateLive
 import MojoSpec.Elab.ElaborateTree
@@ -79,6 +80,8 @@ explicit as a `drop` of the value, so that execution destroys only what a
 {includeReadable "." MojoGrimoire.Elab.Dying "Parameters that die field by field" MojoSpec.Elab.Dying (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.MustWrite "What each suffix assigns" MojoSpec.Elab.MustWrite (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.LiveHeld "Parts held at last use" MojoSpec.Elab.LiveHeld (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Elaborate "Points of destruction" MojoSpec.Elab.Elaborate (level := 1)}
 

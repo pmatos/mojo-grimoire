@@ -9,6 +9,15 @@ A message that no pattern matches records with no class until a PR adds
 an anchored entry for it; 19 loose fallbacks that no recorded rejection
 reached are gone (#274).
 
+## An implicit move that aliases its result
+
+The message "aliasing values passed mutably to 'move' argument and
+constructed as a result in implicit move constructor of 'T'" is
+`argumentExclusivity`, like the same conflict in a named call (#158).
+The pattern matches the whole message with a slot for the type name.
+See [moving into part of the source](semantics-error-order-place.md#moving-into-part-of-the-source)
+for when the conflict is reported.
+
 ## A declaration the compiler refuses before it checks it
 
 The compiler reports "'__init__' must be a method" for a free function
@@ -207,6 +216,9 @@ declared with the wrong number of operands, `self` among them, such as
 `__add__(self)` or `__bool__(self, k: Int)`, is `arityMismatch` too:
 `diagnostics.json` maps "'__X__' requires N operands", matched whole and
 accepting "operand", to it. The human ruled this on 2026-11-21 (#214).
+The same class covers "requires at least 2 operands" and "requires at
+most 3 operands" on `__pow__` and `__ipow__`, matched whole (human
+ruling of 2026-11-30 on #215). `__rpow__` requires exactly two.
 
 The model does not yet follow one case of the same rules. The operator
 methods that `Equatable` and `Comparable` supply by default (`a == b` on a

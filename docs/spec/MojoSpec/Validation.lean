@@ -49,6 +49,7 @@ import MojoSpec.Check.EndBranches
 import MojoSpec.Check.Target
 import MojoSpec.Check.LocationProbe
 import MojoSpec.Check.CallPlan
+import MojoSpec.Check.Constructed
 import MojoSpec.Check.Stmt
 import MojoSpec.Check.StmtEquations
 import MojoSpec.Check.Block
@@ -167,6 +168,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.LocationProbe "When origins stay the same" MojoSpec.Check.LocationProbe (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.CallPlan "Origins of nested calls" MojoSpec.Check.CallPlan (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Constructed "Building an assigned value in place" MojoSpec.Check.Constructed (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Stmt "Statements" MojoSpec.Check.Stmt (level := 1)}
 

@@ -32,8 +32,8 @@ A corresponding explicit body keeps the name, parameters, result and origin of i
 An accepted origin check, or check of an origin's names, stays accepted when its resolution test holds less often. When resolution is kept, or not asked for, the explicit body's test holds only where its source's does.
 :::
 
-:::readable MojoGrimoire.Check.ValidationPreservation.ownedByValue_weaker
-Turning off the check of by-value origins cannot reject a signature
+:::readable MojoGrimoire.Check.ValidationPreservation.registerOrigins_weaker
+Turning off the check of register-passable origins cannot reject a signature
 accepted with the check on.
 :::
 
@@ -50,7 +50,7 @@ Each free function, initializer, method and destructor carries the verdict of a 
 :::
 
 ```pins
-MojoGrimoire.Check.ValidationPreservation.ownedByValue_weaker 2027707856863722047
+MojoGrimoire.Check.ValidationPreservation.registerOrigins_weaker 6748645699365894041
 
 MojoGrimoire.Check.ValidationPreservation.bodyCore 9813734779521511527
 

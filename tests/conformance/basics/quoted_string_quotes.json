@@ -1,0 +1,8 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "a'b a\"b a\"b \\ ends\" \"\"\""
+  ],
+  "class": null,
+  "diagnostic": null
+}
