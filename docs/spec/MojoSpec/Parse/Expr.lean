@@ -62,6 +62,15 @@ logical line, a change of indentation and a `;` that starts a line start
 no expression.
 :::
 
+:::readable MojoGrimoire.Parse.stringRest
+*Definition: adjacent string literals.* In an expression, a run of string
+literal tokens forms one string. Join their decoded text in order with
+no separator. For example, `print("a" 'b')` prints `ab`, even with a
+comment and a line break between the literals inside the parentheses.
+A comma separates arguments, so `print("a", "b")` prints `a b`. A
+docstring must be a single token.
+:::
+
 :::readable MojoGrimoire.Parse.collectionApplication
 *Definition: a collection name used as a variable.* A local `List` or
 `Array` is a variable wherever a value is expected. Its brackets are a
@@ -122,6 +131,8 @@ MojoGrimoire.Parse.nonOperandKeywords 7321819735596380591
 
 MojoGrimoire.Parse.startsOperand 16727404103149162555
 
+MojoGrimoire.Parse.stringRest 14582813791824462729
+
 MojoGrimoire.Parse.expr 8344607956152728764
 
 MojoGrimoire.Parse.orRest 13108786146660171436
@@ -146,7 +157,7 @@ MojoGrimoire.Parse.chain 9622568664248983754
 
 MojoGrimoire.Parse.trailers 675227778697260554
 
-MojoGrimoire.Parse.primary 81211994527083626
+MojoGrimoire.Parse.primary 9018260607281525811
 
 MojoGrimoire.Parse.exprList 8653207499783105768
 
