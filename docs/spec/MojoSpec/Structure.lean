@@ -3,6 +3,7 @@ import MojoSpecSite.ReadableElab
 import MojoSpec.Parse.Lexer
 import MojoSpec.Core.Types
 import MojoSpec.Core.Syntax
+import MojoSpec.Core.Slice
 import MojoSpec.Core.Program
 import MojoSpec.Core.Layout
 import MojoSpec.Core.Source
@@ -10,6 +11,7 @@ import MojoSpec.Core.Equality
 import MojoSpec.Parse.Parser
 import MojoSpec.Parse.Expr
 import MojoSpec.Parse.RefCalls
+import MojoSpec.Parse.Slices
 import MojoSpec.Parse.Block
 import MojoSpec.Parse.FileScope
 import MojoSpec.Parse.Stmt
@@ -43,6 +45,8 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.Syntax "Places, expressions and statements" MojoSpec.Core.Syntax (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.Slice "Slices" MojoSpec.Core.Slice (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.Program "Functions, structs and programs" MojoSpec.Core.Program (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Layout "Byte layout" MojoSpec.Core.Layout (level := 1)}
@@ -56,6 +60,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.RefCalls "Fields of calls that return references" MojoSpec.Parse.RefCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Expr "The syntax of expressions" MojoSpec.Parse.Expr (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Slices "The syntax of slices" MojoSpec.Parse.Slices (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Block "The syntax of statements and blocks" MojoSpec.Parse.Block (level := 1)}
 

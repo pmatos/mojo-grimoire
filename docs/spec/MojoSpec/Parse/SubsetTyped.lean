@@ -19,7 +19,7 @@ when the Lean changes under it.
 
 Which members and calls are outside the subset depends on types.
 The exclusions cover compile-time members, certain members of lists
-and arrays, and calls that may raise in functions that cannot. Each statement
+and arrays, slices not yet specified, and calls that may raise in functions that cannot. Each statement
 is inferred from the types of the variables declared before it.
 Inference gives the type of a member's receiver and the method
 that an operator, a subscript, a test, a call of a value, a
@@ -71,6 +71,18 @@ the member stays in the subset. A method of a struct called on its
 receiver may raise.
 :::
 
+:::readable MojoGrimoire.Parse.sliceBoundFits MojoGrimoire.Parse.TypedScope.sliceOutside MojoGrimoire.Parse.refSliceOutside
+*Definition: slices outside the subset.* A slice of a list with no step,
+or with a step of type `None`, gives a view into the list, a `Span`, and
+is outside the subset when its parts fit: each is no list literal, and its
+type is $`\mathsf{Int}` or `None`, or is not known. When a part does not
+fit, the program is checked, and rejected. A slice of an array with no
+step is outside the subset, and so is a slice of a struct that has a
+`__getitem__`, or of any other value but a $`\mathsf{Bool}`, a struct
+with no getter and a variable that is not declared, which have errors of
+their own. A `ref` bound to a strided slice is outside the subset.
+:::
+
 :::readable MojoGrimoire.Parse.TypedScope.rangeOutside MojoGrimoire.Parse.TypedScope.assigned
 *Definition: an explicit initializer.* A call of `range` as the argument
 of $`p.\mathtt{\_\_init\_\_}`, where $`p` is no list, is outside the
@@ -83,7 +95,7 @@ $`q` stand for $`q`.
 *Definition: in an expression and a statement.* The first such construct
 in an inferred expression is found in the order of its text: in a field
 of a place, a subscript of a struct, whose getter it calls, a call, a
-method, and the operands and elements within. A statement's own
+method, a slice, and the operands and elements within. A statement's own
 expressions are walked, the target of an assignment included, but not
 the blocks it holds. A target is
 walked as `assigned` says, and a method's arguments as `rangeOutside`
@@ -128,11 +140,11 @@ MojoGrimoire.Parse.Stmt.typedOutside 12160534019435554287
 
 MojoGrimoire.Parse.foundTyped 10777154662167271852
 
-MojoGrimoire.Parse.Stmt.ownTypedOutside 17631630345967613603
+MojoGrimoire.Parse.Stmt.ownTypedOutside 14278260618862671322
 
 MojoGrimoire.Parse.Expr.listTypedOutside 12749647019827677862
 
-MojoGrimoire.Parse.Expr.typedOutside 3496158439196781085
+MojoGrimoire.Parse.Expr.typedOutside 1283646939708605369
 
 MojoGrimoire.Parse.Place.typedOutside 5531332778541871886
 
@@ -153,6 +165,12 @@ MojoGrimoire.Parse.unmodelledListMembers 14163299195041304678
 MojoGrimoire.Parse.TypedScope.rangeOutside 12744224865442682767
 
 MojoGrimoire.Parse.TypedScope.assigned 5496025589746388620
+
+MojoGrimoire.Parse.sliceBoundFits 18289395811194631382
+
+MojoGrimoire.Parse.TypedScope.sliceOutside 4408261506161673102
+
+MojoGrimoire.Parse.refSliceOutside 5196264392527712242
 
 MojoGrimoire.Parse.returnsValue 17990649279695124798
 

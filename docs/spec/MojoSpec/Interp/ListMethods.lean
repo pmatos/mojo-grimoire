@@ -74,7 +74,7 @@ to it,
 and `unsafe_set(i, v)` puts $`v` there and destroys the element it
 replaces. `byte_length()`, named with the size $`k` of an element, gives
 the number of elements times $`k`, wrapped to an $`\mathsf{Int}`. An index out of the list, or a length out of range, stops the
-program with an index out of bounds. Any other method runs as for
+program with an index out of bounds. A slice runs as a strided slice (`stridedSlice`). Any other method runs as for
 `append` and `pop`.
 :::
 
@@ -98,7 +98,7 @@ MojoGrimoire.Interp.listCall 1387111056639459523
 
 MojoGrimoire.Interp.elementsEqual 11208464256953552051
 
-MojoGrimoire.Interp.listMethodRun 9390613362511312071
+MojoGrimoire.Interp.listMethodRun 16178615146800063800
 
 MojoGrimoire.Interp.listArgs 4597433513149076447
 

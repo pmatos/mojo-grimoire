@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Errors
 import MojoGrimoire.Check.ArrayMembers
+import MojoGrimoire.Core.Slice
 import MojoGrimoire.Check.ByteLength
 
 /-!
@@ -51,6 +52,30 @@ def seqElem : Ty → Bool
   | .list u | .array u _ => seqElem u
   | _ => false
 
+/-- The signature of the slice `s` of a list of elements of type `t`
+(#1225): it takes the list `read`, and each written part as an `Int`, or as
+`None` when it has that type; a list literal bound has no type to fit, so
+that inference keeps it for `sliceMisfit`. A strided slice gives a new
+list. The model
+has no `Span` yet, so a contiguous slice has no result type here: one
+whose parts fit is outside the subset (`MojoGrimoire.Parse.sliceOutside`),
+and the checker meets only its misfits. An assignment to a slice has the
+same parts and no result: the checker rejects it once they fit
+(`MojoGrimoire.Check.afterMethod`). -/
+def sliceSig (t : Ty) (s : Slice) : Signature :=
+  ⟨some ⟨.read, "self", .list t⟩,
+    s.written.map fun (n, p) => ⟨.read, n, match p with
+      | .noneTyped => .noneType
+      | .literal => .unknown
+      | _ => .int⟩,
+    if s.strided then .list t else .unknown, none, false⟩
+
+/-- The signature of the slice, or of the assignment to one, that the name
+`m` is, on a list of elements of type `t`. -/
+def sliceMethod (t : Ty) (m : Name) : Option Signature :=
+  (sliceOf m).map (sliceSig t) <|>
+    (storeOf m).map fun s => { sliceSig t s with result := .noneType }
+
 /-- The length of the array passed as a span to `extend`. Inference records
 it in the method name, as it does for `concat` (#907). -/
 def extendSpanLength (m : Name) : Option Nat :=
@@ -91,7 +116,7 @@ can be copied (`MojoGrimoire.Check.methodSig`). `unsafe_get` takes an
 `Int` and gives an element, as `__getitem__` does, but has one signature;
 inference makes most of its calls a subscript of the list too (#910).
 `byte_length` takes `self` `read` and gives an `Int`, under the name that
-inference gives it (`byteLengthName`, #1218). -/
+inference gives it (`byteLengthName`, #1218). A slice has the signature of `sliceSig`. -/
 def listMethod (t : Ty) (m : Name) (n : Nat) : Option Signature :=
   let self : Param := ⟨.mutable, "self", .list t⟩
   let read : Param := ⟨.read, "self", .list t⟩
@@ -123,7 +148,7 @@ def listMethod (t : Ty) (m : Name) (n : Nat) : Option Signature :=
   | "__deinit__", _ => some ⟨some ⟨.deinit, "self", .list t⟩, [], .noneType, none, false⟩
   | _, _ => match extendSpanLength m with
     | some j => some ⟨some self, [⟨.read, "other", .array t j⟩], .noneType, none, false⟩
-    | none => if (byteLengthSize m).isSome then some ⟨some read, [], .int, none, false⟩ else none
+    | none => if (byteLengthSize m).isSome then some ⟨some read, [], .int, none, false⟩ else sliceMethod t m
 
 /-- The element type `u` when the call of the method `m` on a value of type
 `t` is `__init__` on a list of `u`, which makes a new list (#1222). -/

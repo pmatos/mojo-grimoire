@@ -20,6 +20,8 @@ the `else` block. `print(…)` is a statement of its own, and `x += e`,
 `x -= e` and `x *= e` are calls of the callees `+=`, `-=` and `*=` with
 `x` and `e`, which inference replaces: by `x.__iadd__(e)` when `x` is a
 struct, and otherwise by `x = x + e`, `x = x - e` or `x = x * e` (#191).
+A slice assigned or augmented is an expression statement of its own
+(`sliceStore`).
 No name of a program is such a callee. `_ = e` is the statement
 `discard e` (#250), and so are `var _ = e` and `ref _ = e`, which declare
 nothing, so that a read of `_` after either is `unknownVariable` (#399,
@@ -150,7 +152,12 @@ def simpleStmt (fuel : Nat) : P Stmt :=
         pure (exprStmt (← expr n))
       | _, _ =>
         match ← chain n with
-        | .expr e => do pure (exprStmt (← exprTail n e))
+        | .expr e => do
+          if let some store := sliceStore e then
+            if (← acceptSym "=") || (← acceptOp augOps).isSome then
+              let _ ← expr n
+              return .expr store
+          pure (exprStmt (← exprTail n e))
         | .place lhs => do
           if lhs == .var "_" && (← atSym ":") then
             expectSym ":"

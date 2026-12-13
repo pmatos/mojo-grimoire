@@ -94,8 +94,8 @@ fit equally well, `f$!` or `m$!`, is ambiguous (`ambiguousCall`).
 $`p.m(e^*)` calls a method of the type of $`p`: one of
 a list's or an array's methods, or a method of a struct, whose `self` takes $`p`; a
 method of a struct with no parameter at all is rejected. When a list's
-elements cannot be copied, neither `resize` with a fill value nor `extend`
-with an array has a matching method. Every type that
+elements cannot be copied, `resize` with a fill value and `extend`
+with an array have no matching method. Neither does a strided slice, read or assigned. Every type that
 can be copied has `copy`, which takes `self` `read` and nothing else: a
 list and an array whatever their elements, $`\mathsf{Int}`, $`\mathsf{Bool}`
 and a struct that declares no method and no field of that name.
@@ -282,7 +282,7 @@ MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
 
 MojoGrimoire.Check.callSig 2681176385245481123
 
-MojoGrimoire.Check.methodSig 3292378812792788670
+MojoGrimoire.Check.methodSig 10994601661104862651
 
 MojoGrimoire.Check.copySig 2490878541917124696
 

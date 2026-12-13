@@ -173,8 +173,8 @@ place $`p.m`, its arguments inferred against the method's parameters
 after `self`, and a method call otherwise. So is `p.copy()` when
 $`p`'s struct has a field `copy`. Each call of a `__call__` is built by
 `callOfCallable`. A method call whose receiver $`x` is no variable in
-scope but names a struct of the program is a call of the method as a
-function, $`x.m` (`methodCallee`), with the method's own parameters and
+scope but names a struct of the program, and that is no slice, is a call
+of the method as a function, $`x.m` (`methodCallee`), with the method's own parameters and
 its receiver first, which a written $`S.m(r, \ldots)` passes by the
 method's `self` convention; `Self` in a struct's own methods is its name
 (`Expr.withSelf`). A method that neither the struct nor its traits supply is an
@@ -266,7 +266,7 @@ $`p` itself.
 ```pins
 MojoGrimoire.Parse.inferPlace 13838682978538503023
 
-MojoGrimoire.Parse.inferExpr 18156823862259580018
+MojoGrimoire.Parse.inferExpr 8008235977613510814
 
 MojoGrimoire.Parse.literalResult 5377527077705546913
 

@@ -44,8 +44,7 @@ def main():
   `xs.write_to(w)`, `xs.unsafe_ptr()`, or a private member such as
   `xs._len` or `xs._realloc(10)`, and a bare `xs.__init__` or
   `xs.__deinit__` that is not called
-  ([#975](https://github.com/pmatos/mojo-grimoire/issues/975)). A slice,
-  `xs[0:2]`, and a keyword argument are syntax errors
+  ([#975](https://github.com/pmatos/mojo-grimoire/issues/975)). A keyword argument is a syntax error
   ([#352](https://github.com/pmatos/mojo-grimoire/issues/352)).
 - The method `byte_length` of a list used without a call, such as
   `var f = xs.byte_length`, which makes a method a value
