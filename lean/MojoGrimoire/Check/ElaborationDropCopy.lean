@@ -3,7 +3,8 @@ import MojoGrimoire.Check.ElaborationDropUnary
 /-!
 The step of `TypeCleanup.DropBelow` for an explicit copy `p.copy()`, which
 the second pass may wrap in releases. Before it reads `p`, the check types
-`p` in the type phase and rejects a copy of `None` (`rejectNoneCopy`), but
+`p` in the type phase and rejects a copy of `None` (`rejectNoneCopy`, which
+first rejects a `copy` that a struct's name lacks, `rejectLackedMember`), but
 a failure of that typing is caught and taken for a type that is not
 `None`. So the wrapped check agrees only if its typing fails where the
 source's does: the failure half of `Tracks` for typing a place gives that,
@@ -77,12 +78,8 @@ theorem noneCopy_run (p : Program) (q : Place) (s : State)
     (pass : (rejectLackedMember p q "copy").run s = .ok ((),s)) :
     (rejectNoneCopy p q (typePlace p q)).run s = ((copyProbe p q).run s).bind fun pair =>
       if pair.1 == .noneType then .error (.unknownAttribute (typeName pair.1) "copy") else .ok ((),s) := by
-  change ((rejectLackedMember p q "copy").run s).bind _ = _
-  rw [pass]
-  change ((copyProbe p q).run s).bind _ = _
-  cases (copyProbe p q).run s with
-  | error e => rfl
-  | ok pair => simp only [Except.bind]; split <;> rfl
+  rw [rejectNoneCopy_run,pass]
+  rfl
 
 /-- The check that a copy is not of `None`, at a place and a wrapping of
 it. -/
@@ -98,11 +95,9 @@ theorem tracks_noneCopy (p : Program) (q q' : Place) (w : WrapsPlace q q') {s lo
   cases pass : (rejectLackedMember p q "copy").run s with
   | error err =>
     have failed : (rejectNoneCopy p q (typePlace p q)).run s = .error err := by
-      change ((rejectLackedMember p q "copy").run s).bind _ = _
-      rw [pass]; rfl
+      rw [rejectNoneCopy_run,pass]; rfl
     have failed' : (rejectNoneCopy p q' (typePlace p q')).run lowered = .error err := by
-      change ((rejectLackedMember p q' "copy").run lowered).bind _ = _
-      rw [lacked,lacked_same p st.same q,pass]; rfl
+      rw [rejectNoneCopy_run,lacked,lacked_same p st.same q,pass]; rfl
     refine ⟨fun a mid run => ?_,fun _ _ => ⟨err,failed'⟩⟩
     rw [failed] at run; cases run
   | ok checked =>

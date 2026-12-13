@@ -113,6 +113,7 @@ theorem placeTy_keeps (p : Program) (x : Name) (a : Place) : Keeps x (placeTy p 
   match a with
   | .var y => exact Keeps.bind _ (lookup_keeps x y) fun _ => Keeps.pure _ _
   | .field a f =>
+    rw [placeTy_field]
     exact Keeps.bind _ (rejectLackedMember_keeps p x a f) fun _ =>
       Keeps.bind _ (placeTy_keeps p x a) fun _ => Keeps.lift _ _
   | .index a _ => exact Keeps.bind _ (placeTy_keeps p x a) fun _ => Keeps.lift _ _

@@ -102,12 +102,12 @@ theorem memberCallError_eq (p : Program) (s m : Name) :
 
 theorem rejectLackedMember_eq (p : Program) (q : Place) (m : Name) :
     rejectLackedMember (elabProgram p) q m = rejectLackedMember p q m := by
+  funext s
+  change (rejectLackedMember (elabProgram p) q m).run s = (rejectLackedMember p q m).run s
+  rw [rejectLackedMember_run,rejectLackedMember_run]
   cases q with
   | var x =>
-    simp only [rejectLackedMember, findStruct_eq]
-    cases findStruct p x with
-    | none => rfl
-    | some sd => simp only [Option.map_some, hasMember_eq]
+    simp only [findStruct_eq, Option.any_map, hasMember_eq]
   | field _ _ | index _ _ | transferred _ => rfl
 
 /-- Resolving a free function, a fieldwise construction, an explicit

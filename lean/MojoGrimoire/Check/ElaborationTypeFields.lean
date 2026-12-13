@@ -93,39 +93,25 @@ theorem probe_fields (p : Program) (q : Place) (field : Fields q) (st : State) (
     change Except.tryCatch ((inTypePhase body).run st) (fun _ => _) = _
     rw [check]
     rfl
-  let finish (ty : Ty) : CheckM Unit := if ty == .noneType then throw (CheckError.unknownAttribute (typeName ty) "copy") else pure ()
-  have norm : (rejectNoneCopy p q (typePlace p q)).run st = (probe.run st).bind (fun pair => (finish pair.1).run st) := by
-    change ((rejectLackedMember p q "copy").run st).bind _ = _
-    rw [rejectLackedMember_typed p q _ st st t typed]; rfl
-  rw [norm,tested]
-  change (finish t).run st = _
-  unfold finish
-  split <;> rfl
+  rw [rejectNoneCopy_run,rejectLackedMember_typed p q _ st st t typed]
+  change (probe.run st).bind _ = _
+  rw [tested]
+  rfl
 
 theorem probe_state (p : Program) (q : Place) (typing : CheckM Unit) (st out : State) (u : Unit)
     (ok : (rejectNoneCopy p q typing).run st = .ok (u,out)) : out = st := by
-  let probe := tryCatch (inTypePhase (do typing; placeTy p q)) (fun (_ : CheckError) => pure Ty.unknown)
-  let finish (ty : Ty) : CheckM Unit := if ty == .noneType then throw (CheckError.unknownAttribute (typeName ty) "copy") else pure ()
-  have norm : (rejectNoneCopy p q typing).run st = ((rejectLackedMember p q "copy").run st).bind
-      (fun pass => (probe.run pass.2).bind (fun pair => (finish pair.1).run pass.2)) := rfl
-  rw [norm] at ok
+  rw [rejectNoneCopy_run] at ok
   cases pass : (rejectLackedMember p q "copy").run st with
   | error e => rw [pass] at ok; contradiction
   | ok checked =>
   have same : checked.2 = st := rejectLackedMember_readOnly p q _ st checked.2 checked.1 pass
   rw [pass] at ok
-  change (probe.run checked.2).bind (fun pair => (finish pair.1).run checked.2) = _ at ok
-  rw [same] at ok
-  cases h : probe.run st with
-  | error e => rw [h] at ok; contradiction
-  | ok pair =>
-    rw [h] at ok
-    change (finish pair.1).run st = _ at ok
-    unfold finish at ok
-    split at ok
+  simp only [Except.bind] at ok
+  split at ok
+  · contradiction
+  · split at ok
     · contradiction
-    · change Except.ok (ε := CheckError) ((),st) = .ok (u,out) at ok
-      cases ok; rfl
+    · cases ok; exact same
 
 /-- An explicit copy of a field path accepted in the source scope is accepted,
 without cleanup, with the same type in any quiet scope that keeps the source's

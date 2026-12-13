@@ -44,38 +44,39 @@ theorem placeTy_index (prog : Program) (q : Place) (i : Expr) :
     placeTy prog (.index q i) = (do StateT.lift (indexedOf (← placeTy prog q))) := by
   rw [placeTy]; rfl
 
-/-- The check of a lacked member changes nothing. -/
-theorem rejectLackedMember_readOnly (prog : Program) (p : Place) (m : Name) (s out : State) (u : Unit)
-    (ok : (rejectLackedMember prog p m).run s = .ok (u, out)) : out = s := by
-  cases p with
-  | var x =>
-    unfold rejectLackedMember at ok
-    simp only [StateT.run_bind, findVar_run] at ok
-    cases h : s.vars.find? (·.name == x) with
-    | some v => rw [h] at ok; cases ok; rfl
-    | none =>
-      rw [h] at ok
-      cases hs : findStruct prog x with
-      | none => simp only [hs] at ok; cases ok; rfl
-      | some sd =>
-        simp only [hs] at ok
-        cases hm : hasMember sd m <;> simp only [hm] at ok <;> cases ok <;> rfl
-  | field _ _ | index _ _ | transferred _ => cases ok; rfl
-
 /-- A member of a place that has a type passes the check of a lacked
 member: a struct's name with no variable in scope has no type. -/
 theorem rejectLackedMember_typed (prog : Program) (p : Place) (m : Name) (s out : State) (t : Ty)
     (typed : (placeTy prog p).run s = .ok (t, out)) :
     (rejectLackedMember prog p m).run s = .ok ((), s) := by
+  rw [rejectLackedMember_run]
   cases p with
   | var x =>
     rw [placeTy_var, StateT.run_bind, lookup_run] at typed
-    unfold rejectLackedMember
-    simp only [StateT.run_bind, findVar_run]
     cases h : s.vars.find? (·.name == x) with
-    | some v => rfl
+    | some v => simp [h]
     | none => rw [h] at typed; cases typed
   | field _ _ | index _ _ | transferred _ => rfl
+
+/-- The check that a copy is not of `None`: a lacked `copy` first, then the
+type that a probe of the place finds. -/
+theorem rejectNoneCopy_run (prog : Program) (p : Place) (typing : CheckM Unit) (s : State) :
+    (rejectNoneCopy prog p typing).run s =
+      ((rejectLackedMember prog p "copy").run s).bind fun pass =>
+        ((tryCatch (inTypePhase (do typing; placeTy prog p)) fun _ => pure .unknown : CheckM Ty).run
+          pass.2).bind fun pair =>
+          if pair.1 == .noneType then .error (.unknownAttribute (typeName pair.1) "copy")
+          else .ok ((), pass.2) := by
+  change ((rejectLackedMember prog p "copy").run s).bind _ = _
+  cases (rejectLackedMember prog p "copy").run s with
+  | error e => rfl
+  | ok pass =>
+    change ((tryCatch (inTypePhase (do typing; placeTy prog p)) fun _ => pure .unknown : CheckM Ty).run
+      pass.2).bind _ = _
+    cases h : (tryCatch (inTypePhase (do typing; placeTy prog p)) fun _ => pure .unknown : CheckM Ty).run
+      pass.2 with
+    | error e => simp only [Except.bind, h]
+    | ok pair => simp only [Except.bind, h]; split <;> rfl
 
 theorem placeTy_transferred (prog : Program) (q : Place) :
     placeTy prog (.transferred q) = placeTy prog q := by

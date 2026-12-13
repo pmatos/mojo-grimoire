@@ -94,8 +94,12 @@ subscript requires that no later change invalidates the place, and records
 a change of an array that may change.
 :::
 
-:::readable MojoGrimoire.Check.rejectLackedMember_readOnly MojoGrimoire.Check.rejectLackedMember_typed
-The rule of a member that a struct's name lacks changes nothing, and passes every member of a place that has a type.
+:::readable MojoGrimoire.Check.rejectLackedMember_typed
+The rule of a member that a struct's name lacks passes every member of a place that has a type.
+:::
+
+:::readable MojoGrimoire.Check.rejectNoneCopy_run
+The rule of no copy of `None` first applies the rule of a member that a struct's name lacks, then types the place without changing the state: a type of `None` is rejected.
 :::
 
 ```pins
@@ -195,7 +199,7 @@ MojoGrimoire.Check.rejectMissingGetter_run 14833140967759582022
 
 MojoGrimoire.Check.rejectMissingGetter_never 14959258502891221558
 
-MojoGrimoire.Check.rejectLackedMember_readOnly 7183768292038720395
-
 MojoGrimoire.Check.rejectLackedMember_typed 11079764269614693985
+
+MojoGrimoire.Check.rejectNoneCopy_run 3235762661983904060
 ```

@@ -185,7 +185,9 @@ theorem paramField_type (p : Program) (s : State) (sd : StructDecl) (found : fin
   subst named
   have root : (placeTy p (.var v.name)).run {s with vars := before ++ v :: after} =
       .ok (.struct sd.name, {s with vars := before ++ v :: after}) := by
-    simp [placeTy, lookup, findVar, empty, typed]
+    have seen : (before ++ v :: after).find? (·.name == v.name) = some v := by simp [empty]
+    rw [placeTy_var, StateT.run_bind, lookup_run]
+    simp only [seen, ← typed]
     rfl
   rw [placeTy_field, StateT.run_bind, rejectLackedMember_typed p _ f _ _ _ root]
   change ((placeTy p (.var v.name)).run _ >>= fun q => (StateT.lift (fieldOf p q.1 f) : CheckM Ty).run q.2) = _

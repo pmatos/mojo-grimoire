@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.PlaceCases
 import MojoGrimoire.Check.ElaborationDecl
 
 /-!
@@ -66,7 +67,7 @@ types in the elaborated declaration environment. -/
 theorem placeTy_eq (p : Program) (q : Place) : placeTy (elabProgram p) q = placeTy p q := by
   match q with
   | .var _ => rfl
-  | .field a f => simp only [placeTy, placeTy_eq p a, fieldOf_eq, rejectLackedMember_eq]
+  | .field a f => simp only [placeTy_field, placeTy_eq p a, fieldOf_eq, rejectLackedMember_eq]
   | .index a _ | .transferred a => simp only [placeTy, placeTy_eq p a]
 termination_by structural q
 
@@ -87,7 +88,7 @@ subscripts. Checking the operand in a subscript remains a separate action. -/
 theorem placeTy_strip (p : Program) (q : Place) : placeTy p (stripPlace q) = placeTy p q := by
   match q with
   | .var _ => rfl
-  | .field a _ => simp only [stripPlace, placeTy, placeTy_strip p a, rejectLackedMember_strip]
+  | .field a _ => simp only [stripPlace, placeTy_field, placeTy_strip p a, rejectLackedMember_strip]
   | .index a _ | .transferred a => simp only [stripPlace, placeTy, placeTy_strip p a]
 termination_by structural q
 

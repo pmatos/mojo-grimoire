@@ -82,6 +82,10 @@ up, which is `unknownVariable`. Typing a field $`p.f` applies this rule,
 types $`p`, then the field.
 :::
 
+:::readable MojoGrimoire.Check.rejectLackedMember_run MojoGrimoire.Check.rejectLackedMember_readOnly
+The rule of a member that a struct's name lacks fails only for a name that no variable in scope has, of a struct that lacks the member, and changes nothing.
+:::
+
 ```pins
 MojoGrimoire.Check.findVar 5297501606184221531
 
@@ -118,4 +122,8 @@ MojoGrimoire.Check.intIndexed 15155628736128652149
 MojoGrimoire.Check.rejectLackedMember 3183188508685804296
 
 MojoGrimoire.Check.typeField 16089317557444497559
+
+MojoGrimoire.Check.rejectLackedMember_run 12619234539472519557
+
+MojoGrimoire.Check.rejectLackedMember_readOnly 7183768292038720395
 ```

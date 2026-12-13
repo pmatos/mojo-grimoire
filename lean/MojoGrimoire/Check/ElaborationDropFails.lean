@@ -104,25 +104,24 @@ declare the same variables, and changes neither. -/
 theorem lacked_same (p : Program) {s lowered : State} (same : Same s lowered) (q : Place) (m : Name) :
     (rejectLackedMember p q m).run lowered =
       ((rejectLackedMember p q m).run s).bind fun _ => .ok ((),lowered) := by
+  rw [rejectLackedMember_run,rejectLackedMember_run]
   cases q with
   | var x =>
-    unfold rejectLackedMember
-    simp only [StateT.run_bind,findVar_run]
-    cases hs : s.vars.find? (·.name == x) with
-    | some v =>
-      obtain ⟨w,hw,_⟩ := same.fwd x v hs
-      change lowered.vars.find? (·.name == x) = some w at hw
-      rw [hw]; rfl
-    | none =>
-      cases hl : lowered.vars.find? (·.name == x) with
-      | some w =>
-        obtain ⟨v,hv,_⟩ := same.bwd x w hl
-        change s.vars.find? (·.name == x) = some v at hv
-        rw [hs] at hv; cases hv
+    have found : (lowered.vars.find? (·.name == x)).isNone = (s.vars.find? (·.name == x)).isNone := by
+      cases hs : s.vars.find? (·.name == x) with
+      | some v =>
+        obtain ⟨w,hw,_⟩ := same.fwd x v hs
+        change lowered.vars.find? (·.name == x) = some w at hw
+        rw [hw]; rfl
       | none =>
-        cases found : findStruct p x with
+        cases hl : lowered.vars.find? (·.name == x) with
         | none => rfl
-        | some sd => cases known : hasMember sd m <;> simp only [known] <;> rfl
+        | some w =>
+          obtain ⟨v,hv,_⟩ := same.bwd x w hl
+          change s.vars.find? (·.name == x) = some v at hv
+          rw [hs] at hv; cases hv
+    simp only [found]
+    split <;> rfl
   | field _ _ | index _ _ | transferred _ => rfl
 
 /-- The check of a lacked member is tracked at a place and at one that
