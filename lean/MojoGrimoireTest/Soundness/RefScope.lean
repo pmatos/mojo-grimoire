@@ -3,7 +3,7 @@ import MojoGrimoire.Soundness.ScalarFrame
 
 /-!
 Leaving a scope with references. The example takes the hypotheses of
-`ScalarFrame.exit` and derives, from `MojoGrimoire.Soundness.RefScope` and
+`ScalarFrameAt.exit` and derives, from `MojoGrimoire.Soundness.RefScope` and
 the agreement and positional condition that the frame carries, that the
 variables of the outer scope agree on their references and keep the
 positional condition.

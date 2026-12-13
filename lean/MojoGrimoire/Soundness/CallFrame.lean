@@ -120,27 +120,34 @@ theorem ParamsApart.consRead {params : List Param} {env : Env} (apart : ParamsAp
   · exact (away q c hc ⟨over.1.symm, over.2.symm⟩).symm
   · exact apart q c hc q' c' hc' ne over
 
-/-- The variables `env` that a call binds to the parameters `params`, in
-order: each parameter, under its name, at a part of a cell that holds a
-complete value of the parameter's type, owned when the parameter is `var`.
-The part is the root of the cell, unless the parameter has a struct type
-and the cell holds a struct. A `mut` parameter's cell is the caller's,
-and so may be a `read` struct or list parameter's. The cells of two parameters of
-different names overlap only when both are `read` parameters. -/
-structure ParamCells (prog : Program) (params : List Param) (store : Array Value) (env : Env) : Prop where
+/-- The kinds of parameter that can borrow from a struct cell. A
+read-only borrow names a struct. With mutable field arguments enabled
+the borrow may instead name any whole part, including a scalar. -/
+def StructBorrow (parts : Bool) (prm : Param) : Prop :=
+  (prm.conv = .read ∧ ∃ S, prm.ty = .struct S) ∨ parts = true ∧ prm.conv = .mutable
+
+/-- Each parameter has a binding of its name and type, owned exactly
+for `var`. It denotes a complete value, either at a root or borrowed
+from a struct cell. Lists always stay at roots. Parameters of different
+names may overlap only when both are read-only. -/
+structure ParamCellsAt (parts : Bool) (prog : Program) (params : List Param) (store : Array Value) (env : Env) : Prop where
   length : env.length = params.length
   cells : ∀ prm b, (prm, b) ∈ params.zip env → b.1 = prm.name ∧ ∃ r w,
     b.2 = ⟨r, prm.conv == .owned, prm.ty, false⟩ ∧ partAt store r = some w ∧ ParamValue prog prm.ty w ∧
-      (r.path = [] ∨ (∃ S, prm.ty = .struct S) ∧ StructRoot store r)
+      (r.path = [] ∨ StructBorrow parts prm ∧ (∀ u, prm.ty ≠ .list u) ∧ StructRoot store r)
   apart : ParamsApart params env
 
+/-- Calls with mutable places restricted to scalar roots. -/
+abbrev ParamCells := ParamCellsAt false
+
 /-- No parameters are bound to no variables. -/
-theorem ParamCells.nil (prog : Program) (store : Array Value) : ParamCells prog [] store [] :=
+theorem ParamCells.nil (prog : Program) (store : Array Value) (parts : Bool := false) :
+    ParamCellsAt parts prog [] store [] :=
   ⟨rfl, by simp, by simp [ParamsApart]⟩
 
 /-- No variable that a call binds to a parameter is a reference bound with `ref`. -/
-theorem ParamCells.plain {prog : Program} {params : List Param} {store : Array Value} {env : Env}
-    (cells : ParamCells prog params store env) : ∀ b ∈ env, b.2.alias = false := by
+theorem ParamCellsAt.plain {parts} {prog : Program} {params : List Param} {store : Array Value} {env : Env}
+    (cells : ParamCellsAt parts prog params store env) : ∀ b ∈ env, b.2.alias = false := by
   intro b mem
   obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp mem
   have lt : i < (params.zip env).length := by simp [List.length_zip, cells.length] at hi ⊢; omega
@@ -151,27 +158,27 @@ theorem ParamCells.plain {prog : Program} {params : List Param} {store : Array V
 
 /-- The parameters keep their parts of cells in a store that keeps every
 cell of the first. -/
-theorem ParamCells.grow {prog : Program} {params : List Param} {old new : Array Value} {env : Env}
-    (cells : ParamCells prog params old env) (kept : ∀ i < old.size, new[i]? = old[i]?) :
-    ParamCells prog params new env := by
+theorem ParamCellsAt.grow {parts} {prog : Program} {params : List Param} {old new : Array Value} {env : Env}
+    (cells : ParamCellsAt parts prog params old env) (kept : ∀ i < old.size, new[i]? = old[i]?) :
+    ParamCellsAt parts prog params new env := by
   refine ⟨cells.length, fun prm b mem => ?_, cells.apart⟩
   obtain ⟨name, r, w, binding, part, whole, root⟩ := cells.cells prm b mem
   have same := kept r.loc (partAt_lt part)
   refine ⟨name, r, w, binding, by simpa only [partAt, same] using part, whole, ?_⟩
-  rcases root with root | ⟨ty, s, fs, slot⟩
+  rcases root with root | ⟨loan, ty, s, fs, slot⟩
   · exact .inl root
-  · exact .inr ⟨ty, s, fs, same.trans slot⟩
+  · exact .inr ⟨loan, ty, s, fs, same.trans slot⟩
 
 /-- A new parameter at a part of a cell that holds a complete value of its
 type, and that overlaps another only when both are `read`, binds the
 parameters. -/
-theorem ParamCells.cons {prog : Program} {prm : Param} {prms : List Param} {store : Array Value}
-    {b : Name × Binding} {rest : Env} (cells : ParamCells prog prms store rest) (name : b.1 = prm.name)
+theorem ParamCellsAt.cons {parts} {prog : Program} {prm : Param} {prms : List Param} {store : Array Value}
+    {b : Name × Binding} {rest : Env} (cells : ParamCellsAt parts prog prms store rest) (name : b.1 = prm.name)
     (r : Ref) (w : Value) (binding : b.2 = ⟨r, prm.conv == .owned, prm.ty, false⟩)
     (part : partAt store r = some w) (whole : ParamValue prog prm.ty w)
-    (root : r.path = [] ∨ (∃ S, prm.ty = .struct S) ∧ StructRoot store r)
+    (root : r.path = [] ∨ StructBorrow parts prm ∧ (∀ u, prm.ty ≠ .list u) ∧ StructRoot store r)
     (away : ∀ q c, (q, c) ∈ prms.zip rest → Overlaps b.2.ref c.2.ref → prm.conv = .read ∧ q.conv = .read) :
-    ParamCells prog (prm :: prms) store (b :: rest) := by
+    ParamCellsAt parts prog (prm :: prms) store (b :: rest) := by
   refine ⟨by simp [cells.length], fun q c mem => ?_, cells.apart.consRead prm away⟩
   simp only [List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at mem
   rcases mem with ⟨rfl, rfl⟩ | mem

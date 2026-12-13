@@ -48,8 +48,8 @@ theorem paramState_struct {prog : Program} {prm : Param} (param : structParam pr
   rfl
 
 /-- The names of the variables that a call binds are its parameters'. -/
-theorem ParamCells.names {params : List Param} {store : Array Value} {env : Env}
-    (cells : ParamCells prog params store env) : env.map Prod.fst = params.map Param.name := by
+theorem ParamCellsAt.names {parts} {params : List Param} {store : Array Value} {env : Env}
+    (cells : ParamCellsAt parts prog params store env) : env.map Prod.fst = params.map Param.name := by
   apply List.ext_getElem (by simp [cells.length])
   intro i h1 h2
   have lt : i < (params.zip env).length := by simp [List.length_zip, cells.length] at h1 ⊢; omega
@@ -59,12 +59,12 @@ theorem ParamCells.names {params : List Param} {store : Array Value} {env : Env}
 
 /-- The ordinary parameter bindings, including lists at the roots of
 cells and structs borrowed at paths, form the frame at body entry. -/
-theorem ParamCells.frameOf {fd : FunDecl} {store : Array Value} {env : Env} (phase : Phase)
-    (cells : ParamCells prog fd.params store env)
+theorem ParamCellsAt.frameOf {parts} {fd : FunDecl} {store : Array Value} {env : Env} (phase : Phase)
+    (cells : ParamCellsAt parts prog fd.params store env)
     (ordinary : ∀ p ∈ fd.params, p.conv = .read ∨ p.conv = .owned ∨ p.conv = .mutable)
-    (read : ∀ p ∈ fd.params, ∀ S, p.ty = .struct S → p.conv = .read)
+    (borrow : ∀ p ∈ fd.params, ∀ S, p.ty = .struct S → StructBorrow parts p)
     (distinct : (fd.params.map Param.name).Nodup) (noDeinit : NoDeinit prog) :
-    ScalarFrame prog store (funStart prog fd phase).vars env := by
+    ScalarFrameAt parts prog store (funStart prog fd phase).vars env := by
   have notOut : ∀ prm ∈ fd.params, prm.conv ≠ .out := by
     intro prm mem
     rcases ordinary prm mem with h | h | h <;> simp [h]
@@ -102,12 +102,9 @@ theorem ParamCells.frameOf {fd : FunDecl} {store : Array Value} {env : Env} (pha
     refine ⟨r, w, ?_, part, ?_⟩
     · rw [vname, ← name, found, binding]
       simp [partBinding, vty, owned]
-    by_cases struct : ∃ S, prm.ty = .struct S
-    · obtain ⟨S, hS⟩ := struct
-      have whole := typed.whole (by simp [hS])
-      have sroot : StructRoot store r := root.elim (fun atRoot => .ofRoot atRoot part (hS ▸ whole)) (·.2)
-      exact .inr ⟨⟨Check.paramState_read (read prm hp S hS), vty ▸ ⟨S, hS⟩, vty ▸ whole⟩, sroot⟩
-    · have value : LocalValue (paramState prm).ty w := by
+    by_cases localRoot : r.path = [] ∧ ¬ ∃ S, prm.ty = .struct S
+    · obtain ⟨atRoot, struct⟩ := localRoot
+      have value : LocalValue (paramState prm).ty w := by
         rw [vty]
         rcases typed with typed | ⟨-, typed⟩
         · generalize prm.ty = t at typed struct ⊢
@@ -115,8 +112,17 @@ theorem ParamCells.frameOf {fd : FunDecl} {store : Array Value} {env : Env} (pha
           | scalar h => exact .scalar h
           | struct => exact absurd ⟨_, rfl⟩ struct
         · exact typed
-      exact .inl ⟨root.resolve_right fun h => struct h.1,
-        .filled access value (by simp [held, initialized])⟩
+      exact .inl ⟨atRoot, .filled access value (by simp [held, initialized])⟩
+    have loan : StructBorrow parts prm ∧ WholeValue prog prm.ty w ∧ StructRoot store r := by
+      rcases root with atRoot | ⟨kind, noList, sroot⟩
+      · obtain ⟨S, hS⟩ := Classical.byContradiction fun noStruct => localRoot ⟨atRoot, noStruct⟩
+        have whole := typed.whole (by simp [hS])
+        exact ⟨borrow prm hp S hS, whole, .ofRoot atRoot part (hS ▸ whole)⟩
+      · exact ⟨kind, typed.whole noList, sroot⟩
+    refine .inr ⟨⟨?_, vty ▸ loan.2.1⟩, loan.2.2⟩
+    rcases loan.1 with ⟨read, ty⟩ | ⟨enabled, writable⟩
+    · exact .inl ⟨Check.paramState_read read, vty ▸ ty⟩
+    · exact .inr ⟨enabled, by simp [paramState, writable]⟩
   · obtain ⟨prm, hp, rfl⟩ := List.mem_map.mp mem
     exact absurd (access prm (List.mem_reverse.mp hp)) free
   · intro v hv w hw ne a b la lb _ _ over
@@ -147,6 +153,6 @@ theorem ParamCells.frame {fd : FunDecl} {store : Array Value} {env : Env} (phase
   · intro p hp S ty
     rcases params p hp with scalar | struct
     · rcases (scalarParam_parts scalar).2 with h | h <;> rw [ty] at h <;> cases h
-    · exact (passedByValue_struct struct).2
+    · exact .inl ⟨(passedByValue_struct struct).2, S, ty⟩
 
 end MojoGrimoire.Soundness

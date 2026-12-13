@@ -12,10 +12,10 @@ open MojoSpecSite
 
 An ordinary function body starts with its parameters. It can change cells named by its parameters and cells it allocates. The permitted paths bound changes to struct cells. Ordinary calls here have no mutable struct arguments and leave every starting struct cell unchanged. Two parameters of different names may overlap only when both are `read` parameters.
 
-:::readable MojoGrimoire.Soundness.Returns MojoGrimoire.Soundness.Returns.narrow MojoGrimoire.Soundness.ParamCells MojoGrimoire.Soundness.ParamCells.nil MojoGrimoire.Soundness.ParamCells.plain MojoGrimoire.Soundness.ParamCells.grow MojoGrimoire.Soundness.ParamCells.cons
+:::readable MojoGrimoire.Soundness.Returns MojoGrimoire.Soundness.Returns.narrow MojoGrimoire.Soundness.StructBorrow MojoGrimoire.Soundness.ParamCellsAt MojoGrimoire.Soundness.ParamCells MojoGrimoire.Soundness.ParamCells.nil MojoGrimoire.Soundness.ParamCellsAt.plain MojoGrimoire.Soundness.ParamCellsAt.grow MojoGrimoire.Soundness.ParamCellsAt.cons
 A result of type `None` is `None`. A result of a scalar type is a complete scalar of that type. Narrowing a result preserves its type.
 
-The empty list of parameters needs no bindings. In general each parameter has one binding, in order, under its name. It names a part of a cell that holds a complete value of the parameter's type. The part must be the root unless the parameter has a struct type and the cell holds a struct. A binding is owned exactly when the parameter is `var`. None of the bindings is a reference bound with `ref`. Any two with different names may overlap only if both are `read` parameters. Adding a parameter and its binding preserves these conditions when it meets the same requirements. Growing the store without changing its existing cells also preserves them.
+The empty list of parameters needs no bindings. In general each parameter has one binding, in order, under its name. It names a part of a cell that holds a complete value of the parameter's type. A list or an owned argument occupies a root. A read-only struct parameter can borrow an entire struct or a whole struct field. When mutable field arguments are enabled, a mutable parameter may also borrow a whole struct or one of its complete parts, including a scalar field. A binding is owned exactly when the parameter is `var`. None of the bindings is a reference bound with `ref`. Any two with different names may overlap only if both are `read` parameters. Adding a parameter and its binding preserves these conditions when it meets the same requirements. Growing the store without changing its existing cells also preserves them.
 :::
 
 :::readable MojoGrimoire.Soundness.ParamValue MojoGrimoire.Soundness.LocalValue.param MojoGrimoire.Soundness.ParamValue.whole MojoGrimoire.Soundness.ParamValue.toScalar
@@ -55,15 +55,15 @@ MojoGrimoire.Soundness.Returns 9741712121214912752
 
 MojoGrimoire.Soundness.Returns.narrow 12282059734561650493
 
-MojoGrimoire.Soundness.ParamCells 16774304813416300992
+MojoGrimoire.Soundness.ParamCells 6701671879771848610
 
-MojoGrimoire.Soundness.ParamCells.nil 10413668886666753113
+MojoGrimoire.Soundness.ParamCells.nil 15106910422034715965
 
-MojoGrimoire.Soundness.ParamCells.plain 16387870594054283795
+MojoGrimoire.Soundness.ParamCellsAt.plain 14773368919259624605
 
-MojoGrimoire.Soundness.ParamCells.grow 1096746515548014628
+MojoGrimoire.Soundness.ParamCellsAt.grow 3996418401028700826
 
-MojoGrimoire.Soundness.ParamCells.cons 12781794611827636515
+MojoGrimoire.Soundness.ParamCellsAt.cons 6551027810462399145
 
 MojoGrimoire.Soundness.Borrowed 10212240289427438595
 
@@ -80,4 +80,8 @@ MojoGrimoire.Soundness.SafeCalls 7573813322717862054
 MojoGrimoire.Soundness.SafeCalls.mono 14773890815776842784
 
 MojoGrimoire.Soundness.SafeInitializerBody 17682183777163728095
+
+MojoGrimoire.Soundness.StructBorrow 16045422560138477268
+
+MojoGrimoire.Soundness.ParamCellsAt 13618439223840459053
 ```

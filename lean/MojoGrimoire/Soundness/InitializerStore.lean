@@ -16,17 +16,17 @@ variable {prog : Program} {ps : List Param} {rest : Env} {store new : Array Valu
 
 /-- Overwrites keep every parameter whole at its type, including
 a borrowed field whose containing cell changes. -/
-theorem ParamCells.overwrite {fields} (cells : ParamCells prog ps store rest)
+theorem ParamCellsAt.overwrite {fields parts} (cells : ParamCellsAt parts prog ps store rest)
     (grown : OverwritesAt fields rest store new)
     (valid : fields = [] ∨ checkProgram prog = .ok () := by left; rfl) :
-    ParamCells prog ps new rest := by
+    ParamCellsAt parts prog ps new rest := by
   refine ⟨cells.length, fun p b mem => ?_, cells.apart⟩
   obtain ⟨name, r, w, bound, part, whole, root⟩ := cells.cells p b mem
   refine ⟨name, r, ?_⟩
   rcases whole with whole | ⟨⟨u, ty⟩, value⟩
   · obtain ⟨next, now, typed⟩ := grown.whole part whole (fun _ _ => valid)
-    exact ⟨next, bound, now, .inl typed, root.imp_right fun h => ⟨h.1, grown.root h.2⟩⟩
-  · have atRoot := root.resolve_right (by rintro ⟨⟨S, eq⟩, _⟩; rw [ty] at eq; cases eq)
+    exact ⟨next, bound, now, .inl typed, root.imp_right fun h => ⟨h.1, h.2.1, grown.root h.2.2⟩⟩
+  · have atRoot := root.resolve_right fun h => h.2.1 u ty
     obtain ⟨i, path⟩ := r
     subst atRoot
     rw [partAt_root] at part
@@ -66,9 +66,10 @@ theorem writeInitializerParam {name : Name} {loc fuel : Nat} {m : Machine} {p : 
     obtain ⟨named, ⟨i, path⟩, old, bound, part, whole, root⟩ := cells.cells _ _ hb
     have scalar := (scalarParam_parts sc).2
     have atRoot : path = [] := by
-      rcases root with h | ⟨⟨s, ty⟩, _⟩
+      rcases root with h | ⟨⟨read, _⟩ | ⟨bad, _⟩, _⟩
       · exact h
-      · rcases scalar with h | h <;> rw [h] at ty <;> cases ty
+      · rw [mutableParam] at read; cases read
+      · cases bad
     subst path
     rw [partAt_root] at part
     have member := (List.of_mem_zip hb).2

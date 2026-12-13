@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Soundness.ParamCells.overwrite
+:::readable MojoGrimoire.Soundness.ParamCellsAt.overwrite
 In a valid program, an overwrite leaves each parameter at a complete value of its type. A list retains all its elements. A borrow of a struct field keeps its type even when the field changes. With no field writes permitted, a borrowed struct field retains its exact value and the rule needs no validity assumption.
 :::
 
@@ -25,7 +25,7 @@ The assignment evaluates the expression before inspecting the destination. It wr
 :::
 
 ```pins
-MojoGrimoire.Soundness.ParamCells.overwrite 10887001464958513965
+MojoGrimoire.Soundness.ParamCellsAt.overwrite 3413616211494543261
 
 MojoGrimoire.Soundness.Overwrites.setReceiver 7282970011896848548
 
