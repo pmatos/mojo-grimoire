@@ -96,13 +96,15 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   the left operand last uses dies once it is tested, after what the right
   one would have used when the left one decides. A subscript read late on
   the left is read at once, its getter called once, as one of a struct
-  with no setter is; Mojo calls it twice there, which Appendix A lists as a divergence. The evaluator gives `logicWith` its own functions for these
-  steps. `not` and $`\mathsf{truth}` read a place in place, and destroy
-  a temporary operand once they test it (`testedResult`). $`\mathsf{not}`
-  of a struct's test inverts what the test gives (`invertedResult`): an
-  $`\mathsf{Int}` and a $`\mathsf{Bool}` directly, and a struct by a call
-  of its $`\mathtt{\_\_invert\_\_}`: in place on a reference the test
-  gives, or on the value the test made, which dies once the call is done.
+  with no setter is. Appendix A records where Mojo calls the getter
+  twice instead. These rules apply to the left operand in `logicWith`.
+  `not` and $`\mathsf{truth}` read a place in place, and destroy
+  a temporary operand once they test it (`testedResult`). `~x` inverts
+  `x` directly. A struct's `not x` inverts its test result. Inversion
+  (`invertedResult`) acts directly on an $`\mathsf{Int}` or a
+  $`\mathsf{Bool}`. For a test that gives a struct, it calls
+  $`\mathtt{\_\_invert\_\_}` in place on a reference the test gives
+  or on the value the test made, which dies once the call is done.
   The operands of an operator, the elements of a list literal and the
   values printed are evaluated left to right, and those that are places,
   or calls that return a reference, are read after the last one is

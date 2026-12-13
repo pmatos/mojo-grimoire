@@ -103,6 +103,19 @@ def requireTransferable (prog : Program) (p : Place) : CheckM Ty := do
     throw (CheckError.transferFromBorrowed p)
   pure t
 
+/-- A move from a whole owner touches the moved field as well as that
+owner. Record the field now, before joining branches: another branch may
+have moved the enclosing part whole. An intervening whole move cuts off
+an earlier touch, so a field added since then can leave no trace once
+moved out again (#145). A move of the root clears the whole history. -/
+def touchedAfterMove (v : VarState) (path : Path) : List Path :=
+  if path.isEmpty then [] else
+    let owners := above path v.held
+    let kept := union (v.touched.filter fun c => c == path || !path.isPrefixOf c) owners
+    let inherited := (above path v.touched).any fun c =>
+      !v.moved.any fun m => c.isPrefixOf m && m.isPrefixOf path
+    if !owners.isEmpty || inherited then union kept [path] else kept
+
 /-- Records that the value was taken out of the place `p`, leaving it
 uninitialized and holding nothing, with no pieces. It is recorded as moved,
 and a part held whole above it as touched. In Mojo, `p^` of an `Int` or a
@@ -112,8 +125,7 @@ def markMoved (prog : Program) (p : Place) : CheckM Unit := do
   let v ← lookup x
   setVar { v with uninit := uninitialize v.uninit path, moved := path :: v.moved,
                   held := initPart prog v.held v.ty path,
-                  touched := union (v.touched.filter fun c =>
-                      (c == path && !path.isEmpty) || !path.isPrefixOf c) (above path v.held),
+                  touched := touchedAfterMove v path,
                   pieces := v.pieces.filter (!path.isPrefixOf ·) }
 
 /-- A transfer requires a live value and marks its storage as moved. -/

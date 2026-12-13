@@ -162,13 +162,16 @@ with no elements, or an element whose type differs from the first, also
 inside a nested literal, fits no initializer of `List[u]` (#103). A call
 returning nothing has the valid element type `None`. For `[g()]` with
 such a call, `iterableFits` rejects the resulting array as a source of
-`List[Int]` (#141). -/
-def iterableLiteralTy (prog : Program) (misfit : CheckError)
-    (ts : List (Ty × List Place × Nat)) : CheckM Ty := do
+`List[Int]` (#141).
+The elements `es` are read like call arguments: a nested literal reads
+its places after the later elements are evaluated, but before a direct
+transfer among them moves a place (#759). -/
+def iterableLiteralTy (prog : Program) (misfit : CheckError) (es : List Expr) (ts : List (Ty × List Place × Nat)) :
+    CheckM Ty := do
   let some (t, _) := ts.head? | throw misfit
   unless declarableTy prog t do throw (typeError prog (.array t ts.length))
   unless ts.all (·.1 == t) do throw misfit
-  recheckLocs prog (ts.map (·.2))
+  recheckArgs prog es (ts.map (·.2))
   pure (.array t ts.length)
 
 mutual

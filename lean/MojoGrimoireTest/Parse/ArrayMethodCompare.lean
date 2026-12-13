@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 
@@ -123,6 +124,7 @@ private def rejects (body : List String) (e : CheckError) : Bool :=
 -- rejects a literal, a call of `List[u]()` and a call's result.
 #guard runMain ["print([1].__lt__([2]))"] == none
 #guard runMain ["print(List[Int]().__eq__(List[Int]()))"] == none
-#guard runMain ["var a = [1]", "print(len(a).__lt__(1))"] == none
+#guard parseSubset ("\n".intercalate (pre ++ ["def main():", "    var a = [1]",
+  "    print(len(a).__lt__(1))"])) matches .error (.outside _)
 
 end MojoGrimoireTest.Parse.ArrayMethodCompare

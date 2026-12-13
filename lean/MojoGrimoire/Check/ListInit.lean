@@ -83,7 +83,7 @@ def checkListSource (prog : Program) (u : Ty) (method : Bool) (e : Expr)
       let whole (_ : Unit) : CheckM Ty := do check e (Nat.le_refl _) (← locOf prog e).isSome
       let t ← match inner : e with
         | .list .unknown es => do
-          iterableLiteralTy prog misfit (← checkIterableElems prog u misfit (r := es)
+          iterableLiteralTy prog misfit es (← checkIterableElems prog u misfit (r := es)
             (fun a h => check a (by rw [inner]; simp; omega) false) es (Nat.le_refl _))
         | .call f args | .withDrops (.call f args) _ _ _ =>
           if builtinRange prog f && (← findVar f).isNone then do

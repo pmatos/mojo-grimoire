@@ -17,15 +17,13 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-Three constructs outside the subset need the types of the program: a use
-of a member of `List` whose types this specification does not define
-yet, a use of a member of an array that takes or gives a type this
-specification does not define yet, or of a private member of an array,
-and a call of a function that declares `raises` in a function that does
-not. Each statement is inferred from the types of the variables declared
-before it, and what inference makes of it tells the type of a member's
-receiver and the method that an operator, a subscript, a test, a call of
-a value, a construction or $`p \mathrel{+}= e` calls.
+Which members and calls are outside the subset depends on types.
+The exclusions cover compile-time members, certain members of lists
+and arrays, and calls that may raise in functions that cannot. Each statement
+is inferred from the types of the variables declared before it.
+Inference gives the type of a member's receiver and the method
+that an operator, a subscript, a test, a call of a value, a
+construction or $`p \mathrel{+}= e` calls.
 
 :::readable MojoGrimoire.Parse.unmodelledListMembers MojoGrimoire.Parse.raisingNames
 *Definition: the members and the functions.* The members of `List` whose
@@ -39,22 +37,38 @@ each named with its struct when it is a method, and the $`k`-th
 declaration of an overloaded name by the name of that overload.
 :::
 
+:::readable MojoGrimoire.Parse.compileTimeMember
+*Definition: compile-time members.* The flags
+`__move_ctor_is_trivial`, `__copy_ctor_is_trivial` and
+`__del__is_trivial` say whether moving, copying or destroying
+a value is trivial. Lists and arrays have all three flags and the types `T`,
+`IteratorType` and `IteratorOwnedType`. An `Int` and a `Bool` have all
+three flags, `MIN`, `MAX` and `ConversionToPythonErrorType`. An
+`Int` also has `MIN_FINITE`, `MAX_FINITE`, `dtype`, `DTYPE`, `length`,
+`device_type`, `ParamListType`, `static_value`, `is_static_value`,
+`is_tuple` and `is_value`. A struct has the move and destruction flags. It
+has the copy flag when it supports copying. A field or method that
+the struct declares keeps its own meaning, even one whose name
+matches a compile-time member.
+:::
+
 :::readable MojoGrimoire.Parse.TypedScope MojoGrimoire.Parse.TypedScope.raisingOf MojoGrimoire.Parse.TypedScope.raisingCall MojoGrimoire.Parse.TypedScope.memberOutside
 *Definition: a call that may raise, and a member.* In a body that does
 not raise, a call of a function or a method that declares `raises` is
 outside the subset; of an overloaded name, only a call that resolves to
-an overload that declares `raises` is. A call of a struct's name calls its initializer, which wins over
-a function of that name, and a variable in scope hides a function. A
-member of a receiver whose type is a list is outside the subset when it
-is one of the members listed above, called or not, or is
-$`\mathtt{\_\_init\_\_}` or $`\mathtt{\_\_deinit\_\_}` and not called.
-So is a member of
-an array that is one of the members of an array outside the subset,
-named "the member $`m` of an array". Only the type of the receiver tells
-such a member apart: a struct's member of the same name is part of the
-subset, and so is one of a value whose type inference does not give. A
-method of a struct
-called on its receiver may raise.
+an overload that declares `raises` is. A call of a struct's name calls
+its initializer, which wins over a function of that name. A variable in
+scope hides a function. A compile-time member of any value is outside
+the subset, whether read, assigned or called. So are the listed
+members of a list or an array. A bare `__init__` or `__deinit__` on a list
+is outside the subset except as the target of an assignment.
+A list’s `byte_length` is defined when called on a list whose element type
+has a layout. Only then does the name carry the element size
+(`sizedMethodName`). Other uses of this name on a list are outside the subset.
+The inferred receiver type tells them apart from a struct's own field
+or method of the same name. When inference gives no receiver type,
+the member stays in the subset. A method of a struct called on its
+receiver may raise.
 :::
 
 :::readable MojoGrimoire.Parse.TypedScope.rangeOutside MojoGrimoire.Parse.TypedScope.assigned
@@ -92,10 +106,20 @@ shadowing variable under its own name. The walk starts from the
 parameters and reports the first construct at the line of its statement.
 :::
 
-```pins
-MojoGrimoire.Parse.typedOutsideSubset 18053746213668090440
+:::readable MojoGrimoire.Parse.returnsValue MojoGrimoire.Parse.TypedScope.boundValue
+*Rule: a field of a call that gives a value.* A field, an element or a
+method is read only from a call that returns a reference. One of a call
+that returns a value, `len` included, is outside the subset. A call that
+does not resolve, such as one with the wrong number of arguments or of a
+method that the receiver lacks, is rejected. This rule applies to the
+bindings created for these calls. A user binding keeps its usual meaning
+even when its name starts with `__call_ref`.
+:::
 
-MojoGrimoire.Parse.Declared.typedOutside 10045410108384360841
+```pins
+MojoGrimoire.Parse.typedOutsideSubset 2607378439785036274
+
+MojoGrimoire.Parse.Declared.typedOutside 8534635164515822275
 
 MojoGrimoire.Parse.Stmt.blockTypedOutside 16060889229204227059
 
@@ -103,7 +127,7 @@ MojoGrimoire.Parse.Stmt.typedOutside 12160534019435554287
 
 MojoGrimoire.Parse.foundTyped 10777154662167271852
 
-MojoGrimoire.Parse.Stmt.ownTypedOutside 16228776841593356044
+MojoGrimoire.Parse.Stmt.ownTypedOutside 17631630345967613603
 
 MojoGrimoire.Parse.Expr.listTypedOutside 12749647019827677862
 
@@ -111,19 +135,25 @@ MojoGrimoire.Parse.Expr.typedOutside 3496158439196781085
 
 MojoGrimoire.Parse.Place.typedOutside 5531332778541871886
 
-MojoGrimoire.Parse.TypedScope.memberOutside 9203894607791352765
+MojoGrimoire.Parse.TypedScope.memberOutside 9032530185466171686
 
 MojoGrimoire.Parse.TypedScope.raisingCall 9313784494255414037
 
 MojoGrimoire.Parse.TypedScope.raisingOf 4147166881947486558
 
-MojoGrimoire.Parse.TypedScope 12494746932815404520
+MojoGrimoire.Parse.TypedScope 391091058422182854
+
+MojoGrimoire.Parse.compileTimeMember 5007319280911625729
 
 MojoGrimoire.Parse.raisingNames 3794981538030070965
 
-MojoGrimoire.Parse.unmodelledListMembers 17394486073204527484
+MojoGrimoire.Parse.unmodelledListMembers 14163299195041304678
 
-MojoGrimoire.Parse.TypedScope.rangeOutside 8027356016723519544
+MojoGrimoire.Parse.TypedScope.rangeOutside 12744224865442682767
 
-MojoGrimoire.Parse.TypedScope.assigned 6003875846584886795
+MojoGrimoire.Parse.TypedScope.assigned 5496025589746388620
+
+MojoGrimoire.Parse.returnsValue 17990649279695124798
+
+MojoGrimoire.Parse.TypedScope.boundValue 9574679443136270333
 ```

@@ -39,31 +39,33 @@ first, and the fields of one parameter in the order of the struct's
 fields.
 :::
 
-:::readable MojoGrimoire.Elab.operandReads MojoGrimoire.Elab.operandsReads MojoGrimoire.Elab.opPlaces MojoGrimoire.Elab.stmtOps MojoGrimoire.Elab.readRank
-*Definition: the places an operation reads.* The operation at the top
-of an expression reads its operands in order: a call's arguments, a
-method call's receiver, when the call evaluates it, and then its
-arguments, and the two sides of an
-operator. An operand that is a place is read there, and so is each place
-that the arguments of a call that returns a reference read: in
-`f(g(x.b), x.a)`, with `g` returning a reference, `x.b` is read before
-`x.a`. A value that a nested operation makes reads nothing there: that
-operation reads its own operands, and what dies once it is done dies in
-its own order. A statement reads the places of the operation at its top.
-The rank of a slot is the position of the first place read that holds it.
+:::readable MojoGrimoire.Elab.Reads MojoGrimoire.Elab.boundOperand MojoGrimoire.Elab.Reads.bind
+*Definition: the origins in scope.* A declaration applies to the rest of
+its own block. The types in scope determine which function or method a
+call names. Its declared origins determine the places into which a
+returned reference can point. Drops around a binding leave those places
+and the type of the reference unchanged.
 :::
 
-:::readable MojoGrimoire.Elab.Refs MojoGrimoire.Elab.Refs.resolve MojoGrimoire.Elab.Refs.target MojoGrimoire.Elab.Refs.bind MojoGrimoire.Elab.Reads MojoGrimoire.Elab.Reads.resolve MojoGrimoire.Elab.Reads.resolve_nil MojoGrimoire.Elab.Reads.bind
-*Definition: places read through a reference.* Each reference in scope
-points into the places its expression reads, those read through an
-earlier reference among them; one bound in a block is in scope in the
-rest of the block, and replaces an earlier one of its name. A place read through a
-reference is read as the places it points into, so that
-`ref r = x.a` followed by `print(r.id, x.b.id)` reads `x.a` before
-`x.b`. A reference bound to a place itself, with no subscript on the way,
-`ref r = x` or `ref r = x.a`, is its target: a place read through it is
-that place with the rest of the path, so that `ref r = x` followed by
-`print(r.b.id, r.a.id)` reads `x.b` before `x.a`.
+:::readable MojoGrimoire.Elab.originOrder MojoGrimoire.Elab.operandReads MojoGrimoire.Elab.operandsReads MojoGrimoire.Elab.opPlaces MojoGrimoire.Elab.stmtOps MojoGrimoire.Elab.readRank
+*Definition: the places an operation reads.* An operation reads its
+operands in order. A method reads its receiver before its arguments when the receiver is evaluated.
+A nested operation that produces a value reads its operands itself.
+A statement reads the places of the operation at its top. A slot's rank
+is the first position at which one of those places overlaps it.
+
+A read through a reference reads its possible origins together, in the
+position of that operand. For fields of one parameter the shortest
+paths come first. Paths with the same number of fields follow the
+lexicographic order of their field names, starting at the parameter.
+For example, a reference returned with origins `self.a.x` and `self.b`
+reads `self.b` first. With origins `self.z` and `self.b` it also reads
+`self.b` first, even if `z` was declared first. This order applies
+whether the caller binds the reference to a name or passes it directly
+to another operation.
+
+Separate operands keep their own positions. With `ref r = self`,
+`print(r.z.id, r.b.id)` reads `self.z` before `self.b`.
 :::
 
 :::readable MojoGrimoire.Elab.sameDying MojoGrimoire.Elab.insertRead MojoGrimoire.Elab.readOrder MojoGrimoire.Elab.dropOf
@@ -117,9 +119,13 @@ MojoGrimoire.Elab.dyingSlots 13073746096102289463
 
 MojoGrimoire.Elab.ownedSlots 16212873251602986989
 
-MojoGrimoire.Elab.opPlaces 7502010344853219097
+MojoGrimoire.Elab.boundOperand 7418624183066741600
 
-MojoGrimoire.Elab.stmtOps 1962874386184630549
+MojoGrimoire.Elab.originOrder 13327324023060144194
+
+MojoGrimoire.Elab.opPlaces 17550297374576706847
+
+MojoGrimoire.Elab.stmtOps 10453799554276568491
 
 MojoGrimoire.Elab.readRank 5995714170468072917
 
@@ -133,13 +139,13 @@ MojoGrimoire.Elab.dropOf 11760405673191342716
 
 MojoGrimoire.Elab.readPlace 22913938687414385
 
-MojoGrimoire.Elab.readExpr 8516680861537299654
+MojoGrimoire.Elab.readExpr 13480432752276869553
 
 MojoGrimoire.Elab.readExprs 822670047240992828
 
 MojoGrimoire.Elab.readStmt 3953501397101051694
 
-MojoGrimoire.Elab.readBlock 2775326375387469162
+MojoGrimoire.Elab.readBlock 13221940453328536065
 
 MojoGrimoire.Elab.dyingSlots_nil 7167580682452410182
 
@@ -167,23 +173,11 @@ MojoGrimoire.Elab.readBlock_drops 11638637189593636208
 
 MojoGrimoire.Elab.readBlock_drops_passes 372823537875034498
 
-MojoGrimoire.Elab.operandReads 17644150479993505348
+MojoGrimoire.Elab.operandReads 15485995456582342791
 
-MojoGrimoire.Elab.operandsReads 12011808968132651364
+MojoGrimoire.Elab.operandsReads 15015938402266796280
 
-MojoGrimoire.Elab.Refs.bind 14212487749006154631
+MojoGrimoire.Elab.Reads.bind 8784547492503916543
 
-MojoGrimoire.Elab.Reads.bind 3805634417326829654
-
-MojoGrimoire.Elab.Reads 1986774971810595661
-
-MojoGrimoire.Elab.Reads.resolve 7068522415331664874
-
-MojoGrimoire.Elab.Reads.resolve_nil 11917967499609471297
-
-MojoGrimoire.Elab.Refs 10768208066647969931
-
-MojoGrimoire.Elab.Refs.resolve 11261078910997897101
-
-MojoGrimoire.Elab.Refs.target 11296043280125045508
+MojoGrimoire.Elab.Reads 10069846558736983217
 ```

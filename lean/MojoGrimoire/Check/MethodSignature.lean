@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Errors
 import MojoGrimoire.Check.ArrayMembers
+import MojoGrimoire.Check.ByteLength
 
 /-!
 The signature of a call, what a call needs to know of what it calls, and
@@ -77,7 +78,9 @@ and which is passed by reference whatever its type
 several overloads; it needs elements that
 can be copied (`MojoGrimoire.Check.methodSig`). `unsafe_get` takes an
 `Int` and gives an element, as `__getitem__` does, but has one signature;
-inference makes most of its calls a subscript of the list too (#910). -/
+inference makes most of its calls a subscript of the list too (#910).
+`byte_length` takes `self` `read` and gives an `Int`, under the name that
+inference gives it (`byteLengthName`, #1218). -/
 def listMethod (t : Ty) (m : Name) (n : Nat) : Option Signature :=
   let self : Param := ⟨.mutable, "self", .list t⟩
   let read : Param := ⟨.read, "self", .list t⟩
@@ -104,7 +107,7 @@ def listMethod (t : Ty) (m : Name) (n : Nat) : Option Signature :=
     some ⟨some self, [⟨.read, "idx", .int⟩, ⟨.owned, "value", t⟩], .noneType, none, false⟩
   | "__init__", _ => some ⟨none, [], .list t, none, false⟩
   | "__deinit__", _ => some ⟨some ⟨.deinit, "self", .list t⟩, [], .noneType, none, false⟩
-  | _, _ => none
+  | _, _ => if (byteLengthSize m).isSome then some ⟨some read, [], .int, none, false⟩ else none
 
 /-- The element type `u` when the call of the method `m` on a value of type
 `t` is `__init__` on a list of `u`, which makes a new list (#1222). -/

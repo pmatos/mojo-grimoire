@@ -152,7 +152,11 @@ type a variable may have. Mojo infers that type while it looks
 for an initializer, so a literal with no elements, or an element of
 another type, fits no initializer, and is the error given for that. The
 places that the elements are read from
-are checked again once every element is evaluated.
+are checked again once every element is evaluated. This includes
+places in nested literals, which are read before any direct transfer
+among the elements. In `[[a[0]], a^]`, the first element reads `a[0]`
+before the second moves `a`. In `[[a[0]], take(a^)]`, the call has
+already taken `a` by then.
 
 For example, if `g()` returns nothing, `[g()]` has type `Array[None, 1]`.
 The element type `None` differs from `Int`, so `List[Int]([g()])`
@@ -251,7 +255,7 @@ MojoGrimoire.Check.emptyFirst 11238703264984131269
 
 MojoGrimoire.Check.holdsEmpty 9905743095560527614
 
-MojoGrimoire.Check.iterableLiteralTy 1750592651746919696
+MojoGrimoire.Check.iterableLiteralTy 5861351237851002828
 
 MojoGrimoire.Check.holdsStrOrRange 15480918052886269190
 

@@ -165,9 +165,13 @@ points to is not copied. Errors of a later pass do not count there, nor an index
 $`\mathsf{Int}`s of the wrong length, which the call reports later; validation's state is left as it was.
 :::
 
-:::readable MojoGrimoire.Check.ArgLoad MojoGrimoire.Check.ArgLoad.borrowedBy
-*Definition: how an argument is loaded.* The caller specifies whether ordinary operands, borrowed integer literals or neither remain pending for later loading.
+:::readable MojoGrimoire.Check.ArgLoad MojoGrimoire.Check.ArgLoad.retains MojoGrimoire.Check.ArgLoad.borrowedBy
+*Definition: how an argument is loaded.* Calls and collection literals retain their operands until load. Built-in list methods evaluate each argument immediately.
 An ordinary call borrows an argument passed to a parameter that is neither `var` nor `deinit`, and a one-element literal of $`\mathsf{Int}`s in it is then a borrowed integer literal.
+:::
+
+:::readable MojoGrimoire.Check.placeDrops MojoGrimoire.Check.exprDrops MojoGrimoire.Check.exprsDrops
+The destruction sites inside an expression include the sites in indexed places, nested operators and operands. They identify the ordinary variables that can end on just one path of a logical expression.
 :::
 
 ```pins
@@ -228,6 +232,14 @@ MojoGrimoire.Check.passPlace 4455892833916914053
 MojoGrimoire.Check.typeFirst 7103306968116824940
 
 MojoGrimoire.Check.ArgLoad 5893403720911883365
+
+MojoGrimoire.Check.placeDrops 678859560758847215
+
+MojoGrimoire.Check.exprDrops 16243225804384010190
+
+MojoGrimoire.Check.exprsDrops 7326167548376719139
+
+MojoGrimoire.Check.ArgLoad.retains 28635453982112513
 
 MojoGrimoire.Check.ArgLoad.borrowedBy 14158073789765569335
 ```

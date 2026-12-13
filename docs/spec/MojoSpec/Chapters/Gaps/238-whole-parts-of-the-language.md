@@ -5,7 +5,7 @@ that uses one is a syntax error here.
 
 - Numeric types other than `Int` and `Bool`: `Float64` and the other
   floating-point types, `UInt` and the sized integers, and `SIMD` vectors.
-- The operators `/`, `**`, `&`, `|`, `^`, `~`, `<<`, `>>`, `is` and `in`.
+- The operators `/`, `**`, `&`, `|`, `^`, `<<`, `>>`, `is` and `in`.
 - The type `String` and string methods
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238),
   [#243](https://github.com/pmatos/mojo-grimoire/issues/243)).
@@ -24,9 +24,7 @@ that uses one is a syntax error here.
 - Traits as declarations, parametric functions and structs (`[T: Trait]`),
   compile-time parameters, `comptime` and `@parameter`. A struct's
   conformances are read for its copying mode and for a name that is not
-  a trait of the prelude; an empty list `()` and a composition `A & B`
-  are syntax errors here
-  ([#862](https://github.com/pmatos/mojo-grimoire/issues/862)).
+  a trait of the prelude.
 - Functions as values, closures and nested functions
   ([#418](https://github.com/pmatos/mojo-grimoire/issues/418)), and
   overloaded initializers, operators and the other methods that the

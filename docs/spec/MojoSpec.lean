@@ -4,16 +4,10 @@ import MojoSpec.Reference
 import MojoSpec.Structure
 import MojoSpec.Implicit
 import MojoSpec.Validation
-import MojoSpec.ValidationCases
 import MojoSpec.Elaboration
 import MojoSpec.Destruction
 import MojoSpec.Execution
 import MojoSpec.Soundness
-import MojoSpec.SoundnessScalar
-import MojoSpec.SoundnessLists
-import MojoSpec.SoundnessStructs
-import MojoSpec.SoundnessDestruction
-import MojoSpec.SoundnessReferences
 import MojoSpec.Chapters.Gaps
 import MojoSpec.Chapters.CompilerBugs
 import MojoSpec.Chapters.Validity
@@ -72,8 +66,6 @@ describes.
 
 {include 1 MojoSpec.Validation}
 
-{include 1 MojoSpec.ValidationCases}
-
 {include 1 MojoSpec.Elaboration}
 
 {include 1 MojoSpec.Destruction}
@@ -81,16 +73,6 @@ describes.
 {include 1 MojoSpec.Execution}
 
 {include 1 MojoSpec.Soundness}
-
-{include 1 MojoSpec.SoundnessScalar}
-
-{include 1 MojoSpec.SoundnessLists}
-
-{include 1 MojoSpec.SoundnessStructs}
-
-{include 1 MojoSpec.SoundnessDestruction}
-
-{include 1 MojoSpec.SoundnessReferences}
 
 # Appendix A: Gaps and divergences
 %%%

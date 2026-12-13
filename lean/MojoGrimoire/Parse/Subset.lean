@@ -36,6 +36,8 @@ outside the subset:
   (#452). The naming decision is #452's, which leaves the application
   unmodelled until its own issue reads it, and the compiler's message
   "'List' has no free parameters" has no class in the model;
+- a compile-time member of a value, until compile-time parameters are
+  modelled, by the ruling of 2026-12-11 on #977.
 - a member of `List` or of an array whose types the model lacks, and a
   call that may raise in a function that does not, by the rulings of
   2026-12-10 on #911, which the ruling on #912 extends to an array, and
@@ -259,15 +261,15 @@ def overloadOutside (prog : Program) (all : List Declared) :
 /-- Parses the text of a `.mojo` file into a program of the subset, as
 `parse` does, unless it has a syntax error or a construct outside the
 subset, which is checked on the program as parsed, but for the members
-of a list or an array and the calls that may raise, which the types find
+that depend on a receiver type and the calls that may raise, which the types find
 (`typedOutsideSubset`). -/
 def parseSubset (source : String) : Except ReadError Program := do
-  let (raw, bodies, declared) ← (parseLines source).mapError ReadError.syntax
+  let (raw, bodies, declared, bound) ← (parseLines source).mapError ReadError.syntax
   let toks ← (lex source).mapError ReadError.syntax
   let applied := (shadowApplication raw toks).map fun (l, m) => (⟨l, m⟩ : Outside)
   let found := Outside.first applied (Outside.first (outSelfOutside declared)
     (Outside.first (overloadOutside raw declared [] declared)
-      (Outside.first (outsideSubset raw bodies) (typedOutsideSubset raw declared bodies))))
+      (Outside.first (outsideSubset raw bodies) (typedOutsideSubset raw declared bodies bound))))
   if let some o := found then throw (ReadError.outside o)
   pure (inferRaw raw)
 
