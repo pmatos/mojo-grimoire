@@ -212,8 +212,8 @@ its elements through any number of lists and arrays, or $`t` itself.
 
 :::readable MojoGrimoire.Check.byValueIn MojoGrimoire.Check.passedByValue
 *Definition: places passed by value.* A value of type $`t` is used by
-value when $`t` is $`\mathsf{Int}`, $`\mathsf{Bool}` or
-$`\mathsf{None}`, or a struct that declares `TrivialRegisterPassable`
+value when $`t` is $`\mathsf{Int}`, $`\mathsf{Bool}`, $`\mathsf{None}`,
+a thin function type or a struct that declares `TrivialRegisterPassable`
 (`byValueIn`): Mojo copies it where it would otherwise use its location,
 and does not move it with $`p\,\hat{}`. A place passed to a `var` or
 `deinit` parameter, or a value used by value passed to a `read` one, is

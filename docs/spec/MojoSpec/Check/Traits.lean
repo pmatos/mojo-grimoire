@@ -24,7 +24,7 @@ those of copying.
 `TrivialRegisterPassable` is destroyed trivially, so it declares no
 destructor, `__deinit__` or its older name `__del__`; and every field's
 type is register-passable: $`\mathsf{Int}`, $`\mathsf{Bool}`,
-$`\mathsf{None}`, or a struct that declares `TrivialRegisterPassable`
+$`\mathsf{None}`, a thin function type or a struct that declares `TrivialRegisterPassable`
 itself, whatever its own fields. A list, an array, whatever its
 elements, and any other struct are not. A struct that breaks either rule
 breaks its trait, `traitConformance`. A destructor is reported where the
@@ -35,10 +35,22 @@ register-passable (`trivialMisfit`) is reported later in the
 declaration's resolution (`resolveStruct`).
 :::
 
+:::readable MojoGrimoire.Check.registerOrigin
+*Definition: parameters whose origins are rejected after name resolution.*
+A `mut` or `var` parameter cannot supply an origin if its type is used
+by value, including a thin function type, or its struct declares
+`RegisterPassable`. The latter also
+rules out a `read` parameter. A `read` of a type used by value already
+failed at the parameter's name. A `ref` argument supplies its origin
+even for these types.
+:::
+
 ```pins
 MojoGrimoire.Check.trivialTrait 1174533198639013700
 
 MojoGrimoire.Check.checkTrivialDestructor 3518386227136889094
 
 MojoGrimoire.Check.trivialMisfit 4863030385582861251
+
+MojoGrimoire.Check.registerOrigin 791353284762682341
 ```

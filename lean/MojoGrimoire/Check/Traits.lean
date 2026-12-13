@@ -31,10 +31,23 @@ def checkTrivialDestructor (sd : StructDecl) : Except CheckError Unit := do
 
 /-- Whether the struct `sd` declares `TrivialRegisterPassable` and has a
 field whose type is not register-passable. A register-passable type is
-one used by value (`byValueIn`): an `Int`, a `Bool`, `None`, or a struct
-that declares `TrivialRegisterPassable`, whatever its own fields; a list,
+one used by value (`byValueIn`): an `Int`, a `Bool`, `None`, a thin function
+or a struct that declares `TrivialRegisterPassable`, whatever its own fields; a list,
 an array or another struct is not. -/
 def trivialMisfit (prog : Program) (sd : StructDecl) : Bool :=
   sd.registerPassable && sd.fields.any fun (_, t) => !byValueIn prog t
+
+/-- A parameter whose origin cannot be returned once every name resolves
+(#225, #888). A `read` parameter passed by value fails earlier, at its
+name. A struct that declares `RegisterPassable` has the same restriction
+on origins without the copy rules of `TrivialRegisterPassable`. -/
+def registerOrigin (prog : Program) (p : Param) : Bool :=
+  let explicit := match p.ty with
+    | .struct s => (findStruct prog s).any (·.conformances.contains "RegisterPassable")
+    | _ => false
+  match p.conv with
+  | .read => explicit
+  | .mutable | .owned => byValueIn prog p.ty || explicit
+  | _ => false
 
 end MojoGrimoire.Check

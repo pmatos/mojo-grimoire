@@ -51,9 +51,12 @@ method, with every function and struct, and the members of the structs
 declared before the method's own and of its own before it, in the order
 of the declarations. It grows by name until nothing more joins: a
 function, a struct or a method joins when its name appears in the text of
-the function's signature and body, or of what has joined, and a struct
-also when one of its fields' names does. Every operator method joins, and
-the function or method being checked is excluded. The walk ends as soon as
+what has joined, and a struct also when one of its fields' names does.
+Before a method, the earlier members are already included, so adding a
+struct does not bring its other methods into the set. Every operator
+method joins. The current declaration contributes no names. Its signature
+resolves the types it reaches separately, and the origin precedes any
+call from the body. The walk ends as soon as
 a round adds no declaration. The set may hold more than Mojo
 resolves first, which only keeps the error reported before. A
 method is matched by name in its struct's members (`isMethod`).
@@ -72,7 +75,7 @@ MojoGrimoire.Check.stmtsNames 13581700509089930760
 
 MojoGrimoire.Check.isMethod 4373007540331756542
 
-MojoGrimoire.Check.resolvedBefore 5316218493113587304
+MojoGrimoire.Check.resolvedBefore 16403003600462402883
 
 MojoGrimoire.Check.paramsStructs 7901757875514067714
 ```

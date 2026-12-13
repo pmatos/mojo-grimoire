@@ -229,13 +229,51 @@ private def br : Place := .field (v "b") "r"
   [.ret (some (use "a"))], some ["a"], false⟩]) == some (.escapingReference "ownedInt")
 
 -- `def sr(a: Int) -> ref [a] Int`: a `read` `Int` or `Bool` has no memory
--- origin (#225). A `mut` or `ref` one does not count.
+-- origin (#225). A `mut` one cannot lend its origin either. A `ref` one can.
 #guard verdict (prog [] [⟨"sr", [⟨.read, "a", .int⟩], .int,
   [.ret (some (use "a"))], some ["a"], false⟩]) == some (.escapingReference "sr")
 #guard verdict (prog [] [⟨"sr", [⟨.read, "a", .bool⟩], .bool,
   [.ret (some (use "a"))], some ["a"], false⟩]) == some (.escapingReference "sr")
 #guard verdict (prog [] [⟨"sr", [⟨.ref, "a", .int⟩], .int,
   [.ret (some (use "a"))], some ["a"], false⟩]) == none
+
+#guard verdict (prog [] [⟨"sr", [⟨.mutable, "a", .int⟩], .int,
+  [.ret (some (use "a"))], some ["a"], false⟩]) == some (.escapingReference "sr")
+#guard verdict (prog [] [⟨"sr", [⟨.mutable, "a", .bool⟩], .bool,
+  [.ret (some (use "a"))], some ["a"], false⟩]) == some (.escapingReference "sr")
+
+-- A thin function has the same restriction on its origin (#418, #225).
+private def functionOrigin (c : Conv) : Option CheckError :=
+  let ty := Ty.fn (.cons none .read .int .nil) .int false
+  verdict (prog [] [⟨"sr", [⟨c, "a", ty⟩], ty, [.ret (some (use "a"))], some ["a"], false⟩])
+
+#guard functionOrigin .read == some (.escapingReference "sr")
+#guard functionOrigin .mutable == some (.escapingReference "sr")
+#guard functionOrigin .owned == some (.escapingReference "sr")
+#guard functionOrigin .ref == none
+
+-- `struct P(Copyable, RegisterPassable)`, `def sr(a: P) -> ref [a] P`.
+-- The restriction on an explicit RegisterPassable applies after the last
+-- name, even for a read. A ref argument supplies its own origin.
+private def registerResult (conv : Conv) (os : List Name := ["a"]) : Option CheckError :=
+  let ty := Ty.struct "P"
+  let sd : StructDecl := ⟨"P", [("n", .int)], .explicit, true, none, none, [], [], false,
+    ["Copyable", "RegisterPassable"]⟩
+  let fd : FunDecl := ⟨"sr", [⟨conv, "a", ty⟩], ty, [.ret (some (use "a"))], some os, false⟩
+  verdict { (prog [] [fd]) with structs := sd :: (prog []).structs }
+
+#guard registerResult .read == some (.escapingReference "sr")
+#guard registerResult .mutable == some (.escapingReference "sr")
+#guard registerResult .owned == some (.escapingReference "sr")
+#guard registerResult .ref == none
+-- A missing name wins here. Its class remains on #440.
+#guard registerResult .read ["a", "missing"] == some (.invalidOrigin "sr")
+#guard registerResult .mutable ["a", "missing"] == some (.invalidOrigin "sr")
+#guard registerResult .owned ["a", "missing"] == some (.invalidOrigin "sr")
+
+-- A read of an Int fails before a later missing name.
+#guard verdict (prog [] [⟨"sr", [⟨.read, "a", .int⟩], .int,
+  [.ret (some (use "a"))], some ["a", "missing"], false⟩]) == some (.escapingReference "sr")
 
 -- `def sr(var b: Int, a: Int) -> ref [b, a] Int`: the compiler finds the
 -- `read` `Int` before the `var` parameter, and before a `None` result.

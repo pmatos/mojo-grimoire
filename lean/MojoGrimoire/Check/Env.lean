@@ -74,8 +74,9 @@ def typeError (prog : Program) (t : Ty) : CheckError :=
   (typeNameError prog t <|> (repeatedInTy t).map CheckError.duplicate).getD (.invalidType t)
 
 /-- Whether Mojo uses a value of type `t` by value where it would otherwise
-use its location: one of `Ty.byValue`, an `Int`, a `Bool` or `None`, or a
-struct that declares `TrivialRegisterPassable`. Mojo copies such a value
+use its location. This holds for the types in `Ty.byValue` (including
+thin functions) and for structs that declare `TrivialRegisterPassable`.
+Mojo copies such a value
 when it is passed to a `read` parameter, and does not move it with `^`
 (#131, #217). -/
 def byValueIn (prog : Program) (t : Ty) : Bool :=

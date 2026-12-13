@@ -81,7 +81,7 @@ theorem checkMethod_empty (p : Program) (s : Name) (fd : FunDecl) (mode : Bool) 
   have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by
     simp [elabProgram,elabStruct]
   simp only [checkMethod, methodSignature, checkSignature, originNames, Option.getD_none, ps, rs, os,
-    valueResult, op, shape, ownedByValue, List.any_nil, Bool.false_and, Bool.false_eq_true, ite_false,
+    valueResult, op, shape, registerOrigins, List.any_nil, Bool.false_and, Bool.false_eq_true, ite_false,
     validTy_names _ _ names, typeError_names _ _ names,
     checkBody_empty_elabProgram p fd mode ph stage false (some (some s)) empty ordinary valueResult phase]
 
