@@ -94,7 +94,7 @@ the internal grammar, which can gain new forms independently.
   (`destroyWhole`, `destroyTemp`). Only those two proofs rely on the
   program having no destructor; the others pass that fact on.
 - **Frames.** A struct parameter is a `read` variable whose cell holds a
-  whole value of its type (`StructCell`, `ScalarFrame`). Binding gives it
+  whole value of its type (`BorrowCell`, `ScalarFrame`). Binding gives it
   the cell of a temporary that the call made (`bindParams_scalar`,
   `ParamCells`).
 - **Field reads.** A scalar operand may be a part of a cell at a path of
@@ -202,19 +202,19 @@ The shared frame now allows a callee to borrow a whole struct or one
 of its fields. This change admits no new program.
 
 - **Parts of cells.** A reference names the part of its cell that
-  `partAt` reads (`Soundness/CallStore.lean`). `ParamCells.cells`,
+  `partAt` reads (`Soundness/CallStore.lean`). `ParamCellsAt.cells`,
   `Borrowed` and `CleanupBindings` now describe each borrowed parameter
-  at that part. In `ScalarFrame.cells`, only a `read` struct parameter may
-  be off the root, and then its cell holds a struct (`StructRoot`).
-  Scalar and list variables stay at roots and may still be blank.
-  `ScalarFrame.lookupAny` gives the part.
-- **Struct cells stay whole.** `Confined.structs` and
-  `Overwrites.keepsStruct` preserve every cell that holds a struct.
-  Even when a parameter names just a field, the caller keeps the whole
-  struct unchanged (`Confined.overwrites_bound`).
+  at that part. In frames without mutable field arguments, only a
+  `read` struct parameter may be off the root, and then its cell holds
+  a struct (`StructRoot`). Scalar and list locals stay at roots and
+  may still be blank.
+  `ScalarFrameAt.lookupAny` gives the part.
+- **Read-only borrows.** With no mutable field paths, even when a
+  parameter names just a field the whole struct stays unchanged
+  (`ConfinedTo.overwrites_bound`, `StructChange.unchanged`).
 - **Owners.** Two bindings in one cell, neither a reference bound with
-  `ref`, agree on ownership. Each is at a root or is a `read` parameter
-  (`ScalarFrame.rootOrRead`, `ScalarFrame.owners`).
+  `ref`, agree on ownership. Each is at a root or is a borrow
+  (`ScalarFrameAt.rootOrBorrow`, `ScalarFrameAt.owners`).
 
 `MojoGrimoireTest/Soundness/SharedFrame.lean` binds two `read` parameters
 to `o` and `o.inner` in one cell. The same overlap violates `ParamsApart`
@@ -231,8 +231,8 @@ requirement on mutable places intact.
 
 `bindParams_scalar` binds a borrowed struct at its original path.
 A temporary occupies a fresh cell beyond every variable of the caller,
-so it cannot coincide with a forwarded borrow. A mutable scalar needs
-a scalar cell, which cannot hold the borrowed struct. Thus overlap is
+so it cannot coincide with a forwarded borrow. For the signatures here a mutable
+scalar needs a scalar cell, which cannot hold the borrowed struct. Thus overlap is
 possible only between read-only parameters. The call preserves the
 entire struct cell, including fields outside the borrow (`callFun_mut`).
 
@@ -311,3 +311,6 @@ accepted source examples, including `forwardBorrow` (prints `7`), `userInitializ
 passing the complete receiver to `inspect` also prints `915`, but neither
 version covers it. `InitializerCall.lean` checks nested writes and both
 orders of replacement, with and without a suffix after a return.
+
+[Step 3a](struct-writes.md) covers mutable struct parameters and writes
+through borrows.

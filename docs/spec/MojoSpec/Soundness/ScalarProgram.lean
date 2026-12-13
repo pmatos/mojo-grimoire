@@ -20,8 +20,8 @@ A call in a function body of a program of the fragment of struct parameters runs
 The calls of a list of expressions run no code of a struct exactly when those of each expression run none. When the calls of a call run no code of a struct, neither does the call itself, nor the calls in any of its arguments.
 :::
 
-:::readable MojoGrimoire.Soundness.findStruct_free MojoGrimoire.Soundness.methodStruct_free MojoGrimoire.Soundness.findCallee_mem MojoGrimoire.Soundness.callSig_ok MojoGrimoire.Soundness.callSig_error
-A call that runs no code of a struct names no struct, and, when it names a method `S.m`, the program declares no struct `S`. The function that such a call names is then one of the program's functions, and the call's signature is that function's. Such a call whose signature is not found runs no function of the program.
+:::readable MojoGrimoire.Soundness.findStruct_free MojoGrimoire.Soundness.methodStruct_free MojoGrimoire.Soundness.findCallee_mem MojoGrimoire.Soundness.callSig_ok MojoGrimoire.Soundness.callSig_error MojoGrimoire.Soundness.callSig_of_found
+A call that runs no code of a struct names no struct, and, when it names a method `S.m`, the program declares no struct `S`. The function that such a call names is then one of the program's functions, and finding the function determines the call's signature. Such a call whose signature is not found runs no function of the program.
 :::
 
 :::readable MojoGrimoire.Soundness.lateGetter_free MojoGrimoire.Soundness.OpFunctions.callee
@@ -68,4 +68,6 @@ MojoGrimoire.Soundness.OpFunctions.result 4286117441869904839
 MojoGrimoire.Soundness.passedByValue_scalar 7700769420597613546
 
 MojoGrimoire.Soundness.passedByValue_byValue 5220646111798974943
+
+MojoGrimoire.Soundness.callSig_of_found 152970506999010983
 ```

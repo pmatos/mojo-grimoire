@@ -2,6 +2,7 @@ import MojoGrimoire.Elab.Assign
 import MojoGrimoire.Elab.Dying
 import MojoGrimoire.Elab.LiveTree
 import MojoGrimoire.Elab.MustWrite
+import MojoGrimoire.Elab.LiveHeld
 
 /-!
 ASAP elaboration: making each destruction explicit.
@@ -268,14 +269,17 @@ def elabFun (prog : Program) (fd : FunDecl) : FunDecl :=
 
 /-- Elaborates the body of the `__deinit__` of the struct `sd`: each field
 is a slot of its own, and those whose values are dropped are owned. A part
-inside a field that the body assigns is a slot below it (#916). -/
+inside a field that the body assigns is a slot below it (#916). Fields
+that die at one operation die in the order it reads them (#799). -/
 def elabDeinit (prog : Program) (sd : StructDecl) (body : List Stmt) : List Stmt :=
   let self : Param := ⟨.deinit, "self", .struct sd.name⟩
   let body := (tempBlock prog (paramEnv [self]) 0 body).1
   let dying := [("self", sd.fields.map (·.1))]
   let parts := keptParts dying (assignedParts prog (paramEnv [self]) [self] body)
-  elabBody prog (slotsOf dying parts [self]) (paramEnv [self])
+  let elaborated := elabBody prog (slotsOf dying parts [self]) (paramEnv [self])
     ((sd.fields.filter (needsDrop ·.2)).map (.field (.var "self") ·.1)) body (paramParts [.deinit] [self] parts)
+  let refFns := prog.funs.filterMap fun g => g.origin.map fun _ => g.name
+  readBlock ⟨["self"], refFns, {}⟩ [] elaborated
 
 /-- Elaborates a struct: its initializer, destructor and methods. -/
 def elabStruct (prog : Program) (sd : StructDecl) : StructDecl :=

@@ -19,19 +19,14 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- The struct that the elements of a list or an array of type `t` lead
-to, under any number of lists and arrays; none for any other type. -/
-def containerStruct : Ty → Option Name
-  | .list u | .array u _ => match elemBase u with
-    | .struct v => some v
-    | _ => none
-  | _ => none
-
-/-- Whether `t` is a list or an array whose elements are lists or arrays
-too. -/
-def nestedContainer : Ty → Bool
-  | .list (.list _) | .list (.array _ _) | .array (.list _) _ | .array (.array _ _) _ => true
-  | _ => false
+/-- A field of type `t` in `s` needs the still pending declaration of
+`v` for the synthesized destructor. When there is a path of fields back
+from `v` to `s`, the field closes a layout cycle and D-0006 applies.
+Otherwise the dependency runs through an initializer parameter, and the
+pin rejects the field even when it is a list (#769). -/
+def rejectedDependency (prog : Program) (s : Name) (t : Ty) (v : Name) : Bool :=
+  rejectedCycle prog s t ||
+    !(reach prog (fun _ => true) (prog.structs.length + 1) [v] [v]).any (·.contains s)
 
 /-- Resolves the declaration of the struct `s`, as the compiler's first
 pass does at its place in the source, or earlier, when a struct resolved
@@ -47,24 +42,23 @@ is rejected (`checkTrivialDestructor`, #217). The rest of the struct's
 declaration is checked next (`checkFieldDecls`): its destructor, then
 each of its initializers, in the order they are declared, which the
 compiler resolves here too, even when another struct resolves this one
-early, and then its field types (#882). Then that no
-initializer repeats the one that `@fieldwise_init` synthesizes
-(`repeatedFieldwise`, #449), which the compiler reports here too, unless
-the struct is a `TrivialRegisterPassable` one with a field that is not
-register-passable (`trivialMisfit`): the compiler synthesizes no
-initializer for it. Then, field by
+early, and then its field types (#882). Each initializer parameter
+resolves the struct it reaches (`paramStruct`) before a repeated name
+or a later error. So the structs reached up to the first local error
+are resolved before reporting it (#769). Then, field by
 field, a field that is a list or an array of a struct leads to that
 struct, which is resolved now if it is not yet. A struct that declares no
 destructor (`declaresDestructor`) gets one synthesized, which needs each
 such field's type to be `Deinitable`: when its struct is still being
-resolved, the field closes
-a cycle, and is rejected there when it lies on a cycle that the fixed
-compiler rejects (`rejectedCycle`); one whose cycles all have a field
-through a list is accepted (D-0006). A struct that declares a destructor
+resolved, the field is rejected there unless it closes only field cycles
+through lists (`rejectedDependency`, D-0006). A struct that declares a destructor
 goes on only through a field of lists or arrays of lists or
 arrays, and is never rejected so. A field of a struct type leads nowhere
-here. Then such a misfit is `traitConformance`, after the structs its
-fields resolve (#217). Lastly, a field named `copy` of a struct that a trait gives the
+here. After resolving the fields, no initializer may repeat the one
+that `@fieldwise_init` synthesizes (`repeatedFieldwise`, #449, #757). A
+`TrivialRegisterPassable` struct with a field that is not register-passable
+(`trivialMisfit`) gets no synthesized initializer, so the misfit is
+`traitConformance` (#217). Lastly, a field named `copy` of a struct that a trait gives the
 method `copy` clashes with it, `duplicate` (`checkCopyField`), which the
 compiler reports at the end of the declaration, before its other methods'
 signatures and every body. The fuel, one more than the program's structs,
@@ -80,32 +74,24 @@ def resolveStruct (prog : Program) :
     | some sd => do
       (checkConformances sd).mapError (⟨s, ·⟩)
       (checkTrivialDestructor sd).mapError (⟨s, ·⟩)
-      (checkFieldDecls prog sd).mapError (⟨s, ·⟩)
-      let misfit := trivialMisfit prog sd
-      if repeatedFieldwise sd && !misfit then throw ⟨s, .duplicate "__init__"⟩
-      let synthesized := !declaresDestructor sd
+      let checks := checkFieldDecls prog sd
       let mut started := s :: started
+      for v in checks.reached do
+        started ← resolveStruct prog fuel (s :: stack) started v
+      checks.result.mapError (⟨s, ·⟩)
+      let synthesized := !declaresDestructor sd
       for (_, t) in sd.fields do
         let some v := containerStruct t | continue
         unless synthesized || nestedContainer t do continue
         if !started.contains v then
           started ← resolveStruct prog fuel (s :: stack) started v
-        else if synthesized && (s :: stack).contains v && rejectedCycle prog s t then
+        else if synthesized && (s :: stack).contains v && rejectedDependency prog s t v then
           throw ⟨s, .recursiveStruct s⟩
+      let misfit := trivialMisfit prog sd
+      if repeatedFieldwise sd && !misfit then throw ⟨s, .duplicate "__init__"⟩
       if misfit then throw ⟨s, .traitConformance s trivialTrait⟩
       (checkCopyField sd).mapError (⟨s, ·⟩)
       pure started
-
-/-- The struct whose declaration the parameter `q` resolves at its
-function's place: a list or an array of a struct, under any number of lists
-and arrays, resolves that struct (`containerStruct`). A `mut`, `var` or
-`ref` parameter resolves it only through a list or an array of lists or
-arrays (`nestedContainer`): `mut x: List[Pair]` resolves nothing, and
-`mut x: List[List[Pair]]` resolves `Pair`, as Mojo does (#359). -/
-def paramStruct (q : Param) : Option Name :=
-  match q.conv with
-  | .mutable | .owned | .ref => if nestedContainer q.ty then containerStruct q.ty else none
-  | _ => containerStruct q.ty
 
 /-- Resolves the declaration of the struct that a signature reaches, if
 any, now (`resolveStruct`), as a struct that starts its own resolution. -/
@@ -163,17 +149,15 @@ def resolveSignature (prog : Program) (started : List Name) (fd : FunDecl) :
   resolveConformances prog (tyStructs fd.result)
   resolveReached prog started (containerStruct fd.result)
 
-/-- Rejects, when `byValue` holds, an origin among `os` that names a `var`
-parameter of a type used by value (`byValueIn`): the compiler reports it
-("cannot return 'a's origin, because it has RegisterPassable type",
-`escapingReference`) once every name of the origin resolves (#888). -/
-def ownedByValue (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) (os : List Name) :
+/-- Rejects register-passable origins after all their names resolve
+("cannot return 'a's origin", #225, #888). -/
+def registerOrigins (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) (os : List Name) :
     Except CheckError Unit :=
-  if os.any (fun o => fd.params.any fun p => p.name == o && p.conv == .owned && byValueIn prog p.ty)
+  if os.any (fun o => fd.params.any fun p => p.name == o && registerOrigin prog p)
     && byValue.get then throw (.escapingReference fd.name) else pure ()
 
 /-- Rejects a function whose origin is not made of its parameters passed
-`read`, `mut`, `ref` or `var` (`ownedByValue`, #888). A reference of type
+`read`, `mut`, `ref` or `var` (`registerOrigins`, #888). A reference of type
 `None` is declared as any other, and its body rejected (#835).
 When `byValue` holds, a `read` parameter of a type used by value
 (`byValueIn`), such as `Int`, `Bool` or a `TrivialRegisterPassable` struct,
@@ -186,7 +170,7 @@ def checkOrigin (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) : Except 
     let some prm := fd.params.find? (·.name == o) | throw (.invalidOrigin fd.name)
     if prm.conv == .read && byValueIn prog prm.ty && byValue.get then throw (.escapingReference fd.name)
     pure prm
-  ownedByValue prog fd byValue os
+  registerOrigins prog fd byValue os
   unless prms.all fun prm => prm.conv == .read || prm.conv == .mutable || prm.conv == .ref ||
       prm.conv == .owned do
     throw (.invalidOrigin fd.name)
@@ -206,17 +190,17 @@ def originNames (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) :
 /-- Checks the signature of the method `fd` of the struct `s`, in the
 order Mojo resolves it: the types of its parameters and its result
 (`checkSignature`), then the names of its origin (`originNames`), where a
-`read` `Int` or `Bool` is rejected when `byValue` holds, and then a `var`
-one (`ownedByValue`), then its `self`
-(`checkMethodShape`), and last the number of operands of an operator
-method (`operatorMisfit`). So a parameter of no type comes before the
+`read` `Int` or `Bool` is rejected when `byValue` holds, and then other
+register-passable origins (`registerOrigins`), then its `self`
+(`checkMethodShape`), and last an operator method's operand count and
+in-place result (`operatorMisfit`). So a parameter of no type comes before the
 missing `self` of `def other(a: Nope)`, and an origin on a `read` `Int`
 before the missing `self` or the wrong number of operands (#231). -/
 def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk Bool) :
     Except CheckError Unit := do
   checkSignature prog fd
   originNames prog fd byValue (fd.origin.getD [])
-  ownedByValue prog fd byValue (fd.origin.getD [])
+  registerOrigins prog fd byValue (fd.origin.getD [])
   checkMethodShape s fd
   if let some err := operatorMisfit fd then throw err
 
@@ -247,25 +231,24 @@ resolves `A` through `B` (#231). -/
 def resolvedInOrder (prog : Program) : List Name :=
   resolvedFrom prog prog.declOrder []
 
-/-- What Mojo reports where a body first looks up the method `fd` of the
-struct `s`: it resolves the struct's declaration (`resolveStruct`), unless
-the declarations resolved it already (`resolved`, which callers pass as
-the program's `resolvedInOrder`, #880), and then the
-method's signature as at its declaration (`methodSignature`), with a
-`read` `Int` or `Bool` in its origin rejected. Looking one method up
-resolves no other method of the struct (#231). -/
+/-- Lookup resolves the struct unless already resolved (#880), then the
+method's signature, rejecting register-passable origins unless passed by
+`ref` (#225). A malformed repeat of that operator resolves here too
+(#215). Other names wait (#231). -/
 def methodResolution (prog : Program) (resolved : List Name) (s : Name) (fd : FunDecl) :
     Except CheckError Unit := do
   let _ ← (resolveStruct prog (prog.structs.length + 1) [] resolved s).mapError (·.error)
   methodSignature prog s fd (Thunk.pure true)
+  if let some other := malformedRepeat prog s fd.name then
+    methodSignature prog s other (Thunk.pure true)
 
 /-- What Mojo reports where a body first calls the free function `fd`: what
 it reports at the function's own place before its body, its name, its
 `out` parameters, its signature, with the structs that a list or an array
 in it reaches and the declarations have not resolved (`resolveSignature`,
 `resolved`, as in `methodResolution`), and its conventions, and then the names of its origin,
-where a `read` `Int` or `Bool` is rejected (`originNames`), and then a
-`var` one (`ownedByValue`). The rest of the origin, the conventions, is
+where a `read` `Int` or `Bool` is rejected (`originNames`), and then other
+register-passable origins (`registerOrigins`). The rest of the origin, the conventions, is
 checked with the function's body (#231). -/
 def funResolution (prog : Program) (resolved : List Name) (fd : FunDecl) :
     Except CheckError Unit := do
@@ -275,7 +258,7 @@ def funResolution (prog : Program) (resolved : List Name) (fd : FunDecl) :
   checkConventions fd.name fd.params
   checkSignature prog fd
   originNames prog fd (Thunk.pure true) (fd.origin.getD [])
-  ownedByValue prog fd (Thunk.pure true) (fd.origin.getD [])
+  registerOrigins prog fd (Thunk.pure true) (fd.origin.getD [])
 
 /-- What Mojo reports as it resolves the callee of a call of `f` where a
 body calls it: the free function `f` (`funResolution`), or the method that
@@ -297,16 +280,13 @@ def subscriptCallee (f : Name) : Bool :=
   | some (_, m, _) => m == "__getitem__" || m == "__setitem__"
   | none => false
 
-/-- Whether a call of `f` resolves its callee before it types its
-arguments: a free function or a method called by name, and the getter or
-the setter of a subscript. An operator's method, and the `__call__` of a
-value called, are resolved once the operands are typed
-(`lateResolution`), as `-zz + u` reports `zz` first, and so are they
-called by name, `S.__add__(s, zz)`, since the call does not record how it
-was written; the compiler resolves those first (#859). -/
+/-- A named call resolves before its arguments, except for `__call__`
+and operators that inference calls. Their operands come first, even
+for `S.__add__(s, zz)` where the call loses its spelling (#859).
+Other operators, such as `__truediv__`, keep named lookup (#215). -/
 def resolvedEarly (f : Name) : Bool :=
   match calleeMethod f with
-  | some (_, m, _) => (operatorArity m).isNone && m != "__call__"
+  | some (_, m, _) => (inferredOperatorArity m).isNone && m != "__call__"
   | none => true
 
 /-- Rejects a call of `f` whose callee is resolved before its arguments
@@ -350,7 +330,9 @@ theorem methodResolution_inOrder (prog : Program) (s : Name) (fd : FunDecl) :
     methodResolution prog (resolvedInOrder prog) s fd = (do
       let _ ← (resolveStruct prog (prog.structs.length + 1) [] (resolvedFrom prog prog.declOrder [])
         s).mapError (·.error)
-      methodSignature prog s fd (Thunk.pure true)) := rfl
+      methodSignature prog s fd (Thunk.pure true)
+      if let some other := malformedRepeat prog s fd.name then
+        methodSignature prog s other (Thunk.pure true)) := rfl
 
 /-- Resolving a free function from the structs resolved in declaration
 order (`resolvedInOrder`) is what it was when it found them again at each
@@ -363,6 +345,6 @@ theorem funResolution_inOrder (prog : Program) (fd : FunDecl) :
       checkConventions fd.name fd.params
       checkSignature prog fd
       originNames prog fd (Thunk.pure true) (fd.origin.getD [])
-      ownedByValue prog fd (Thunk.pure true) (fd.origin.getD [])) := rfl
+      registerOrigins prog fd (Thunk.pure true) (fd.origin.getD [])) := rfl
 
 end MojoGrimoire.Check

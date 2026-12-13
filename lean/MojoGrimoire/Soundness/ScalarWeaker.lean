@@ -66,15 +66,15 @@ theorem ScalarWeaker.aligned {ss ws} (less : ScalarWeaker ss ws) : Aligned ss ws
     simp only [Aligned, List.map_cons, List.cons.injEq, bindingKey, head.name, head.type, head.access]
     exact ⟨trivial, ih⟩
 
-/-- A struct parameter's cell fits a weaker description of it. -/
-theorem StructCell.weaken {prog s w v} (cell : StructCell prog s v) (weaker : ScalarVarWeaker s w) :
-    StructCell prog w v :=
-  ⟨weaker.access ▸ cell.access, weaker.type ▸ cell.struct, weaker.type ▸ cell.whole⟩
+/-- A borrow of a part fits a weaker description of it. -/
+theorem BorrowCell.weaken {parts prog s w v} (cell : BorrowCell parts prog s v) (weaker : ScalarVarWeaker s w) :
+    BorrowCell parts prog w v :=
+  ⟨by rw [weaker.access, weaker.type]; exact cell.kind, weaker.type ▸ cell.whole⟩
 
 /-- Every concrete environment consistent with the stronger description
 satisfies the weaker frame on the same store. -/
-theorem ScalarFrame.weaken {prog store ss ws env} (frame : ScalarFrame prog store ss env)
-    (less : ScalarWeaker ss ws) : ScalarFrame prog store ws env := by
+theorem ScalarFrameAt.weaken {parts prog store ss ws env} (frame : ScalarFrameAt parts prog store ss env)
+    (less : ScalarWeaker ss ws) : ScalarFrameAt parts prog store ws env := by
   have aligned := less.aligned
   refine ⟨less.names ▸ frame.names, less.names ▸ frame.distinct, fun w mem access => ?_,
     fun w mem access => ?_, frame.apart.aligned aligned, frame.refs.aligned aligned,

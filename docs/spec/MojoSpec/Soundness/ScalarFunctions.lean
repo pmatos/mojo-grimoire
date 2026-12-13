@@ -23,7 +23,7 @@ Every function parameter in a source program has an ordinary name. Looking up an
 :::
 
 :::readable MojoGrimoire.Soundness.opBodyRuns
-Suppose ordinary functions and eligible explicit initializers are safe at smaller fuel. Start a function body with its parameters bound to cells. Overlapping bindings are allowed only for read-only parameters. On success the body returns a value of its result type. The store can grow, but only parameter cells can change among the original cells. Every borrowed part retains a whole value of its type.
+Suppose ordinary functions and eligible explicit initializers are safe at smaller fuel. Start a function body with its parameters bound to cells. Overlapping bindings are allowed only for read-only parameters. On success the body returns a value of its result type. The store can grow, but only parameter cells can change among the original cells. Every borrowed part retains a whole value of its type. In this fragment the body preserves every struct cell, so no mutable field paths are needed at scope exit.
 
 Locals occupy fresh cells, except that a reference points into an existing cell. Cleanup at a return or at the end of the function destroys only owned locals and `var` parameters. Validation permits a reachable end only for a function returning `None`, and reaching that end yields `None`.
 :::

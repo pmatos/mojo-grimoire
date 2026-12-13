@@ -47,9 +47,11 @@ import MojoSpec.Check.PartsLinkedAssign
 import MojoSpec.Check.EndJoin
 import MojoSpec.Check.EndBranches
 import MojoSpec.Check.Target
+import MojoSpec.Check.Constructed
 import MojoSpec.Check.Stmt
 import MojoSpec.Check.StmtEquations
 import MojoSpec.Check.Block
+import MojoSpec.Check.LoopReplay
 import MojoSpec.Check.Resolve
 import MojoSpec.Check.Declarations
 import MojoSpec.Check.Traits
@@ -161,11 +163,15 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.Target "Assignment targets" MojoSpec.Check.Target (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.Constructed "Building an assigned value in place" MojoSpec.Check.Constructed (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.Stmt "Statements" MojoSpec.Check.Stmt (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.StmtEquations "Statement equations" MojoSpec.Check.StmtEquations (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Block "Blocks" MojoSpec.Check.Block (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.LoopReplay "Repeated visits to a loop body" MojoSpec.Check.LoopReplay (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Resolve "Resolution before a signature" MojoSpec.Check.Resolve (level := 1)}
 

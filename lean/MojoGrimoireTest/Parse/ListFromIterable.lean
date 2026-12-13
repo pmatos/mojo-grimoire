@@ -178,6 +178,12 @@ private def nestedSource (source : String) : Option Outcome :=
 #guard nestedSource "[[w[0] + 1], bump(w)]" == some (.finished ["[[2], [0]]"])
 #guard nestedSource "[bump(w), [w[0]]]" == some (.finished ["[[0], [5]]"])
 
+-- A call reads the length immediately. A later unknown call fails
+-- before the nested place is read again (#126, #759).
+#guard nestedSource "[[len(w)], bump(w)]" == some (.finished ["[[1], [0]]"])
+#guard nestedSource "[[w[0]], bump(w), missing(w)]" ==
+  some (.rejected ⟨"main", .unknownVariable "missing"⟩)
+
 -- The nested literal is built before a direct transfer, but after a
 -- call that takes the transfer.
 #guard prints ["var a = [1]", "print(List[Array[Int, 1]]([[a[0]], a^]))"] ["[[1], [1]]"]
