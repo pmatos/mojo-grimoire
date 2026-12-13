@@ -193,11 +193,10 @@ on #346.
 
 ## The order of the type phase
 
-The type phase follows the order of the compiler's first pass (#96 part
-6), on its own page,
-[semantics-error-order-types.md](semantics-error-order-types.md), with
-where a struct's declaration resolves another's and rejects a cycle of
-arrays (#358).
+The [type phase](semantics-error-order-types.md) follows the order of
+the compiler's first pass (#96 part 6). [Struct resolution](semantics-error-order-structs.md)
+determines when one declaration resolves another and when a cycle of
+arrays is rejected (#358).
 
 ## The order inside a call
 

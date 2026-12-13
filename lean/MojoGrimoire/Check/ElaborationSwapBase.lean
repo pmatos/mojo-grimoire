@@ -290,7 +290,22 @@ theorem resolvedInOrder_eq (p : Program) : resolvedInOrder (elabProgram p) = res
 theorem methodResolution_eq (p : Program) (r : List Name) (s : Name) (fd : FunDecl) :
     methodResolution (elabProgram p) r s (elabFun p fd) = methodResolution p r s fd := by
   have len : (elabProgram p).structs.length = p.structs.length := by simp [elabProgram]
-  simp only [methodResolution, resolveStruct_eq, len, methodSignature_eq]
+  have other : malformedRepeat (elabProgram p) s (elabFun p fd).name =
+      (malformedRepeat p s fd.name).map (elabFun p) := by
+    have name (f : FunDecl) : (elabFun p f).name = f.name := rfl
+    have op (f : FunDecl) : operatorMisfit (elabFun p f) = operatorMisfit f := rfl
+    simp only [malformedRepeat, name, findStruct_eq]
+    split
+    · rfl
+    cases findStruct p s with
+    | none => rfl
+    | some sd =>
+      have methods : (elabStruct p sd).methods = sd.methods.map (elabFun p) := rfl
+      simp only [Option.map_some, Option.bind_some, methods, List.filter_map,
+        Function.comp_def, name, List.getElem?_map, Option.filter_map, op]
+  simp only [methodResolution, resolveStruct_eq, len, methodSignature_eq, other]
+  cases malformedRepeat p s fd.name <;> simp only [Option.map_none, Option.map_some,
+    methodSignature_eq]
 
 theorem funResolution_eq (p : Program) (r : List Name) (fd : FunDecl) :
     funResolution (elabProgram p) r (elabFun p fd) = funResolution p r fd := by
