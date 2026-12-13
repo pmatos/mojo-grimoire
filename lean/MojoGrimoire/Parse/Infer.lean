@@ -48,13 +48,13 @@ def inferTarget (prog : Program) (env : TyEnv) (exp : Ty) (e : Expr) : Expr × O
 struct that declares `__bool__` with it, or an `Int` or a list, and
 borrows a transfer of an `Int` or a list (`toBool`, #187, #361). A struct
 condition is the call that the compiler makes, so a `deinit self` takes
-a copy or a transfer as any call does; a type that declares no `__bool__`
-stays as it is (`typeMismatch`, #195). -/
+a copy or a transfer as any call does. A type without `__bool__` gets
+the same `truth` test too. Its missing method is reported after typing
+the operand and before reading it (`unaryMisfit`, #195). -/
 def inferCond (prog : Program) (env : TyEnv) (c : Expr) : Expr :=
   let (c', t) := inferExpr prog env .unknown c
-  if t.any builtinTested || (declaredMethod prog t "__bool__").isSome then
-    toBool prog c' t
-  else c'
+  if (lacks prog "__bool__" t).isSome then .unary .truth c'
+  else toBool prog c' t
 
 /-- The value `e` of `q[i] = e`, which the compiler reads before it calls
 the getters of the subscripts read late in `i` (#191): such a subscript is
