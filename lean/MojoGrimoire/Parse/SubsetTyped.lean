@@ -49,7 +49,7 @@ the model does not run, `extend`, `__add__`, `__iadd__`, `__mul__`,
 stay unknown attributes until their own issues (#907, #908, #909). -/
 def unmodelledListMembers : List Name :=
   ["index", "try_index", "__iter__", "__reversed__", "__hash__", "write_to", "write_repr_to",
-   "byte_length", "unsafe_ptr", "unsafe_take_allocation", "deinit_with", "__init__", "__deinit__",
+   "byte_length", "unsafe_ptr", "unsafe_take_allocation", "deinit_with", "__init__",
    "_len", "_storage", "_realloc", "_grow_amortized", "_unchecked_grow", "_storage_ptr",
    "_unsafe_next_uninit_ptr", "_unsafe_assume_destroyed_and_deallocate", "_dangling_storage",
    "_dealloc_storage", "_write_self_to", "_annotate_new", "_annotate_delete",
@@ -107,7 +107,10 @@ struct. -/
 def TypedScope.memberOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Name) (call : Bool) :
     Option String :=
   match env.placeTy sc.prog p with
-  | some (.list _) => if unmodelledListMembers.contains m then some (outsideListMember m) else none
+  | some (.list _) =>
+    if unmodelledListMembers.contains m || !call && m == "__deinit__" then
+      some (outsideListMember m)
+    else none
   | some (.array ..) =>
     if MojoGrimoire.Check.arrayOutsideMembers.contains m then some (outsideArrayMember m) else none
   | some (.struct s) => if call then sc.raisingOf (some s) m else none

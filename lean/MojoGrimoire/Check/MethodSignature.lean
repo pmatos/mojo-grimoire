@@ -66,7 +66,9 @@ a call of it with one argument a subscript of the list
 (`MojoGrimoire.Parse.listSubscript`), so the checker meets only its
 misfits. `swap_elements` takes two `Int`s, `shrink` one, and `unsafe_set`
 an `Int` and an element `var`; these take their `self` `mut` and give
-nothing. `resize` takes an `Int` and an element `read`, which it copies
+nothing. `__deinit__` takes nothing and gives nothing, and takes its `self`
+`deinit`, as a struct's destructor does, so a call `p^.__deinit__()`
+consumes the list and destroys its elements. `resize` takes an `Int` and an element `read`, which it copies
 and which is passed by reference whatever its type
 (`MojoGrimoire.Check.genericLocs`), takes its `self` `mut`, and has
 several overloads; it needs elements that
@@ -97,6 +99,7 @@ def listMethod (t : Ty) (m : Name) (n : Nat) : Option Signature :=
   | "unsafe_get", _ => some ⟨some read, [⟨.read, "idx", .int⟩], t, none, true⟩
   | "unsafe_set", _ =>
     some ⟨some self, [⟨.read, "idx", .int⟩, ⟨.owned, "value", t⟩], .noneType, none, false⟩
+  | "__deinit__", _ => some ⟨some ⟨.deinit, "self", .list t⟩, [], .noneType, none, false⟩
   | _, _ => none
 
 /-- The signature of the method `m` of an array of `k` elements of type

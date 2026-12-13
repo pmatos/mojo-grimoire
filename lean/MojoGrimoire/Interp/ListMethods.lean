@@ -57,7 +57,9 @@ def newLength (len : Nat) (n : Int) (grow : Bool) : EvalM Nat :=
 arguments, and destroys with `drop` the elements that it takes out of the
 list. `insert` puts its element before the one at its index, which may
 also be the length, and fails at any other index, a negative one
-included; `clear` empties the list, then destroys its elements in order;
+included; `clear` empties the list, then destroys its elements in order,
+and so does `__deinit__`, whose receiver the program may not use
+afterwards;
 `reverse` reverses their order; `__len__` gives the length, `__bool__`
 whether the list holds an element, `count` how many of its elements equal
 its argument, and `__contains__` whether one does, comparing them in
@@ -84,7 +86,7 @@ def listMethodRun (drop : Value → EvalM Unit) (fuel : Nat) (r : Ref) (m : Name
     let i ← position (es.length + 1) (← asInt k)
     writeRef r (.list (es.insertIdx i v.narrow))
     pure (.value .none)
-  | "clear", [] => do
+  | "clear", [] | "__deinit__", [] => do
     let es ← elements
     writeRef r (.list [])
     for e in es do drop e
