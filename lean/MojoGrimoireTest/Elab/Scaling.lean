@@ -154,4 +154,42 @@ private def loopAround (name : String) (body : List Stmt) : IO Unit := do
   linear "assigned parts of loops" (nested loops) 2000 scanned
   linear "assigned parts of loops in an if" (nested ifLoops) 2000 scanned
 
+/-- The declarations and reads of #993. Each read of `v` keeps a
+different variable alive, directly or through its own reference. -/
+private def wideReads (refs : Bool) (n : Nat) : List Stmt :=
+  (List.range n).flatMap fun i =>
+    let read (x : Name) := Stmt.print [.place (.field (.var x) "v")]
+    if refs then [.refDecl s!"r{i}" (.place (.var s!"y{i}")), read s!"r{i}"]
+    else [read s!"y{i}"]
+
+private def wideBlock (refs : Bool) (n : Nat) : List Stmt :=
+  (List.range n).map (fun i => .decl s!"y{i}" (.struct "C") (some (.call "C" [.int i]))) ++
+    wideReads refs n
+
+/-- Elaboration of the complete block with a printing destructor. -/
+private def wideBody (body : List Stmt) : Nat :=
+  let c : StructDecl :=
+    { name := "C", fields := [("v", .int)], copying := .none, fieldwiseInit := true,
+      init := none, deinit := some [.print [.place (.field (.var "self") "v")]], methods := [] }
+  let fd := mainOf body
+  (elabFun { structs := [c], funs := [fd] } fd).body.length
+
+/-- Liveness of just the reads, with an assigned part in scope.
+Reading `w.b` as `w` dies keeps `w.a` live until then. -/
+private def wideEntry (body : List Stmt) : List Place :=
+  let sl := slotsOf [] [.field w "a"] []
+  let prog : Program := { structs, funs := [] }
+  liveBlock prog sl [] (.print [.place (.field w "b")] :: body) []
+
+#guard wideEntry (wideReads true 2) == [w, .var "y0", .var "y1", .field w "a"]
+
+-- Guard the liveness walk itself as well as the complete blocks. The
+-- latter still copy lists when removing declarations and placing drops,
+-- so the bound there is for these sizes, not an asymptotic claim.
+#eval do
+  linear "live through direct reads" (wideReads false) 100 (fun b => (wideEntry b).length)
+  linear "live through references" (wideReads true) 100 (fun b => (wideEntry b).length)
+  linear "declarations then reads" (wideBlock false) 64 wideBody
+  linear "declarations then references" (wideBlock true) 100 wideBody
+
 end MojoGrimoireTest.Elab.Scaling

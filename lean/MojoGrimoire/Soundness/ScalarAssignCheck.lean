@@ -90,7 +90,7 @@ theorem scalarConstructed {prog : Program} {P : List (Name × Ty)} {p : Place} {
     first
     | (simp [opExpr] at h; done)
     | exact Check.checkConstructed_value prog p (fun _ _ e => by cases e) (fun _ _ _ e => by cases e)
-        (fun _ _ e => by cases e) (fun _ _ _ e => by cases e)
+        (fun _ _ e => by cases e) (fun _ _ _ e => by cases e) (fun _ e => by cases e)
 
 theorem partEndReads (prog : Program) (s : Check.State) (v : VarState) :
     CheckReads (checkPartEnd prog v []) s (fun _ => True) := by

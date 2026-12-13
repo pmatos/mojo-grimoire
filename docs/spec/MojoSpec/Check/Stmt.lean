@@ -113,24 +113,6 @@ when the literal is built and before `print` writes
 (`checkPrintLiteralDrops`).
 :::
 
-:::readable MojoGrimoire.Check.checkConstructed MojoGrimoire.Check.borrowingArgs
-*Rule: building into an element.* $`p = e` is rejected as
-$`\mathsf{argumentExclusivity}` when $`e` is a call that builds its result
-in place and either is passed `mut`, or `ref` when it may change it, a
-list that $`p` is inside, or a place that holds it, or is passed by
-reference a place inside a list that $`p` holds: rebuilding $`p` as a whole
-invalidates the reference into the element (`invalidates`), and changing
-the list invalidates $`p`. A call that returns a reference to a place in a
-list that $`p` is inside is rejected too by the first rule. A call of a
-function or a method builds its result in place unless it returns a value
-used by value (`byValueIn`), such as an $`\mathsf{Int}`, or a reference,
-and so does a struct's `__init__`; a call whose signature has a generic
-result, such as a list method that gives an element, always does. $`\mathsf{List}[u](e)` builds its result in place, and passes $`e`
-by `ref`. A call through a thin function value uses its function type
-to determine the result and which arguments may change or borrow a
-list. The callee itself is passed by value.
-:::
-
 :::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue
 *Rule: initializing values.* A value that initializes a declared variable,
 a place assigned to, or a function's result must have its type, to which
@@ -305,10 +287,6 @@ and is rejected as `uninitializedUse`.
 MojoGrimoire.Check.checkExpr 3223054206876701945
 
 MojoGrimoire.Check.checkPrintArg 4017926977590097569
-
-MojoGrimoire.Check.checkConstructed 5873295916229326953
-
-MojoGrimoire.Check.borrowingArgs 16802487091755579682
 
 MojoGrimoire.Check.argOwn 7753988905569001494
 
