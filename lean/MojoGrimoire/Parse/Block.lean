@@ -234,6 +234,9 @@ def simpleStmts (fuel : Nat) : P (List Stmt) :=
   | 0 => fail "a line too long"
   | n + 1 => do
     let s ← simpleStmt n
+    match s with
+    | .decl x .. | .refDecl x _ => modify fun st => { st with locals := x :: st.locals }
+    | _ => pure ()
     if ← lineEnd then
       markStmt
       pure (s :: (← simpleStmts n))
@@ -277,7 +280,7 @@ error, is read as `pass`, recorded at the docstring's line
 def block (doc : Bool) (fuel : Nat) : P (List Stmt) :=
   match fuel with
   | 0 => fail "a block too deeply nested"
-  | n + 1 => do
+  | n + 1 => withLocals [] do
     expectSym ":"
     if (← peek) == some .newline then
       expectNewline

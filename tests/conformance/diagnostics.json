@@ -30,7 +30,7 @@
       "class": "violatedConstraint"
     },
     {
-      "pattern": "^cannot use a dynamic value in type specification$",
+      "pattern": "^cannot use a dynamic value in type (specification|parameter)$",
       "class": "valueAsType"
     },
     {
@@ -160,6 +160,10 @@
     {
       "pattern": "^'.*' has no attributes$",
       "class": "unknownAttribute"
+    },
+    {
+      "pattern": "^invalid call to '.*': value passed to '.*' cannot be converted from type value '.*' to an instance of '.*'; did you mean to instantiate '.*'\\?$",
+      "class": "typeMismatch"
     },
     {
       "pattern": "^invalid call to '.*': value passed to '.*' cannot be converted from ('.*'|list literal) to (ref )?'.*'$",

@@ -62,6 +62,14 @@ logical line, a change of indentation and a `;` that starts a line start
 no expression.
 :::
 
+:::readable MojoGrimoire.Parse.collectionApplication
+*Definition: a collection name used as a variable.* A local `List` or
+`Array` is a variable wherever a value is expected. Its brackets are a
+subscript. In `List[i]` with a local `i`, the index is that value.
+A type as an index, the pair in `Array[T, n]`, and the callee in
+`List[T](…)` are resolved with the receiver's type.
+:::
+
 :::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.sum MojoGrimoire.Parse.sumRest MojoGrimoire.Parse.product MojoGrimoire.Parse.productRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.chain MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList
 *Definition: expressions.*
 
@@ -143,9 +151,11 @@ MojoGrimoire.Parse.chain 9622568664248983754
 
 MojoGrimoire.Parse.trailers 2970889994496513081
 
-MojoGrimoire.Parse.primary 8697381614284143483
+MojoGrimoire.Parse.primary 81211994527083626
 
 MojoGrimoire.Parse.exprList 8653207499783105768
 
 MojoGrimoire.Parse.sliceBound 12323027047737298433
+
+MojoGrimoire.Parse.collectionApplication 17241359680167845514
 ```

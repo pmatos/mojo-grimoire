@@ -77,7 +77,9 @@ index still comes from a pair of declared parameters.
 *Definition: the types in scope.* Inference keeps the types of the
 variables in scope, innermost first, and the variables that may not
 change: `read` and `ref` parameters, and `ref` bindings that may not
-change what they point to. A place may change when its variable may and
+change what they point to. It distinguishes a local `ref` binding from
+a parameter for the resolution of a collection name in a type.
+A place may change when its variable may and
 it is no transfer. An operator's result has its `binaryResult`. A place
 is the element of an `Int` when its outermost index is into one, which a
 subscript of a list is not. It keeps, too, the structs that the
@@ -165,11 +167,11 @@ MojoGrimoire.Parse.inPlaceMethod 8417528278957770631
 
 MojoGrimoire.Parse.otherParam 385318825215736543
 
-MojoGrimoire.Parse.TyEnv 2028667712232215460
+MojoGrimoire.Parse.TyEnv 11760113103578567142
 
 MojoGrimoire.Parse.TyEnv.lookup 14144854929894854736
 
-MojoGrimoire.Parse.TyEnv.push 14462215638051537607
+MojoGrimoire.Parse.TyEnv.push 10790068757225482725
 
 MojoGrimoire.Parse.TyEnv.freePlace 11411844086640667962
 
