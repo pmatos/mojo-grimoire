@@ -30,6 +30,9 @@ Tier: direction; area: lean-model
 The human ruled the two-step approval and the body's form on 2026-12-07
 (#612).
 
+Paused since 2026-12-13, with the proofs (ADR-2026-12-13-1321): no
+fragment widens until the proofs come back.
+
 ## Why
 
 The human judges what a fragment covers from examples and counts, not

@@ -320,13 +320,4 @@ def recheckArgs (prog : Program) (args : List Expr) (ls : List (List Place × Na
   recheckLocs prog ls
   recheckLiterals prog args (ls.map (·.2))
 
-/-- The places that the first element `e` of an untyped literal is read
-from once every element is evaluated: a place itself, or the arguments of
-a subscript that Mojo reads late (`lateGetter`), since the getter is called
-only then. Any other element is not rechecked, as before #191. -/
-def firstElemLocs (prog : Program) : Expr → CheckM (List Place)
-  | .place p => pure [p]
-  | .call f args => if lateGetter prog f then lateLocsList prog args else pure []
-  | _ => pure []
-
 end MojoGrimoire.Check

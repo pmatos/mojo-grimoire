@@ -50,6 +50,57 @@ private def prints (pre body : List String) (out : List String) : Bool :=
 #guard (Ty.list (.array (hiddenTy "P") 3)).hidden == some "P"
 #guard (Ty.list (.struct "P")).hidden == none
 
+-- A variable named `List` or `Array` makes the brackets a subscript
+-- (#232). With an integer receiver a type is no index, and a second
+-- argument exceeds the getter's arity.
+#guard rejects ["var List = 5", "var ys: List[Int] = [1]", "print(len(ys), List)"]
+  (.typeMismatch .int .unknown)
+#guard rejects ["var List = 5", "var ys = List[Int]()", "print(len(ys), List)"]
+  (.typeMismatch .int .unknown)
+#guard rejects ["var Array = 5", "var a: Array[Int, 2] = [1, 2]", "print(a[0], Array)"]
+  (.arityMismatch "__getitem__" 1 2)
+#guard rejects ["var List = [1, 2]", "var ys: List[Int] = [3]", "print(len(ys))"]
+  (.noMatchingMethod "__getitem_param__")
+#guard rejects ["var List = 5", "var Int = 5", "var x: List[Int] = [1]", "print(List, Int)"]
+  (.valueAsType "Int")
+
+-- Resolve the getter before the arguments of a constructor, and its
+-- index before a mismatch, unless there is no getter to call.
+#guard rejects ["var List = 5", "var x = List[Int](missing)"] (.typeMismatch .int .unknown)
+#guard rejects ["var List = 5", "var x: List[NoSuchType]"] (.unknownVariable "NoSuchType")
+#guard rejects ["var List = True", "var x: List[NoSuchType]"] (.notAList .bool)
+#guard rejects ["var List = [1]", "var i = False", "var x: List[i]"]
+  (.noMatchingMethod "__getitem__")
+#guard rejects ["var List = 5", "var a: Array[List[Bool], 1]"] (.typeMismatch .int .unknown)
+#guard rejectsIn "main" ["def g():", "    pass"] ["var List = g()", "var xs: List[Int]"]
+  (.notAList .noneType)
+#guard rejects ["var List = P(5)", "var x: List[Int]"] (.notAList (.struct "P"))
+#guard rejects ["var List: List[Int] = [1]", "var ys = List[Int]([3])"]
+  (.noMatchingMethod "__getitem__")
+#guard rejects ["var Array = [1]", "var a: Array[Int, 2]"] (.noMatchingMethod "__getitem_param__")
+#guard rejects ["var Array = 1", "var a = Array[Int, 2]()"] (.arityMismatch "__getitem__" 1 2)
+#guard rejects ["var List = 5", "var Int = 0", "var x = List[Int]()"]
+  (.missingMethod .int "__call__")
+
+-- A parameter hides later types, a nested variable only its own block.
+-- A local reference in a type is a dynamic value, even before brackets.
+#guard rejectsIn "f" ["def f(List: Int, x: List[Int]):", "    pass"] ["print(1)"]
+  (.typeMismatch .int .unknown)
+#guard rejectsIn "f" ["def f(Array: Int) -> Array[Int, 2]:", "    return [1, 2]"] ["print(1)"]
+  (.arityMismatch "__getitem__" 1 2)
+#guard rejectsIn "f" ["def f(ref List: Int):", "    var x: List[Int]"] ["print(1)"]
+  (.typeMismatch .int .unknown)
+#guard rejects ["var x = 1", "ref List = x", "var a: Array[List[Bool], 1]"] (.valueAsType "List")
+#guard rejects ["var x = 1", "ref Array = x", "var List = 5", "var y = List[Array[Int, 2]]()"]
+  (.arityMismatch "__getitem__" 1 2)
+#guard rejects ["var List = True", "if True:", "    var List = 5", "    var ys: List[Bool] = [True]"]
+  (.typeMismatch .int .unknown)
+#guard prints ["def show(List: Int, Array: Int):", "    print(List, Array)"]
+  ["var xs = List[Int]()", "if True:", "    var List: List[Int] = [3]", "    var Array = [4, 5]",
+   "    List[0] += 1", "    show(List[0], Array[1])", "var ys: List[Int] = [6]", "print(len(xs), ys[0])"]
+  ["4 5", "0 6"]
+#guard prints [] ["var List = [2, 3]", "var Int = 1", "print(List[Int])"] ["3"]
+
 -- A variable hides a struct, `Int`, `Bool` or any other name in a type
 -- annotation, also with no initializer.
 #guard rejects ["var P = 5", "var q: P = mk()", "print(q.x, P)"] (.valueAsType "P")

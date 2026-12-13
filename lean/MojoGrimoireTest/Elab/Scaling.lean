@@ -7,7 +7,8 @@ live before it, so the work grows linearly with the depth: twice the depth
 costs about twice the work, not four times. Nested loops are tested at a
 large depth too: no loop walks its body again to find the slots live
 before it, which it reads from the summaries of the body's liveness
-(#811), even where a field that each loop's body refills holds a value
+(#811), even where each loop exits with `break` or `continue` (#990),
+where a field that each loop's body refills holds a value
 until the loop's variable dies, or where each loop has a variable of its
 own. A loop around a long body that declares and assigns many variables
 costs little more than the body alone, and that body, a long block with no
@@ -38,6 +39,10 @@ private def loops (inner : List Stmt) : Stmt := .whileLoop (.binary .lt a (.int 
 
 private def ifLoops (inner : List Stmt) : Stmt := ifs [loops inner]
 
+/-- A nest whose loops each have an exit of their own (#990). -/
+private def exiting (k : LoopExit) (inner : List Stmt) : Stmt :=
+  loops (inner ++ [.loopExit k])
+
 private def w : Place := .var "w"
 
 /-- A loop whose body ends by refilling the field `w.a`. -/
@@ -58,6 +63,15 @@ private def distinct : Nat → Nat → List Stmt
 private def flat (n : Nat) : List Stmt :=
   (List.range n).map (fun k => .decl s!"y{k}" (.struct "C") (some (.call "C" []))) ++
   (List.range n).map (fun k => .assign (.var s!"y{k}") (.call "C" []))
+
+/-- Exits in a branch of a loop that also refills a field. -/
+private def refillExit (inner : List Stmt) : Stmt :=
+  refillLoops (inner ++ [ifs [.loopExit .continueLoop]])
+
+/-- A run of branches before a tail with many slots. Passing that tail
+through both branches of every `if` copies it once per `if`. -/
+private def beforeTail (n : Nat) : List Stmt :=
+  [loops ((List.range n).map (fun _ => ifs [.print [a]]) ++ flat n)]
 
 /-- The structs `C`, with no field, and `W`, with two fields of type `C`. -/
 private def structs : List StructDecl :=
@@ -144,6 +158,10 @@ private def loopAround (name : String) (body : List Stmt) : IO Unit := do
 #eval do
   linear "loop" (nested loops) 8
   linear "loop in an if" (nested ifLoops) 8
+  linear "loop with break" (nested (exiting .breakLoop)) 160
+  linear "loop with continue" (nested (exiting .continueLoop)) 160
+  linear "continue before refilling a field" (nested refillExit) 40 elaboratedFields
+  linear "branches before a long tail" beforeTail 24 elaboratedStructs
   linear "loop, deep" (nested loops) 500
   linear "loop in an if, deep" (nested ifLoops) 500
   linear "loop refilling a field" (nested refillLoops) 250 elaboratedFields
@@ -153,5 +171,43 @@ private def loopAround (name : String) (body : List Stmt) : IO Unit := do
   linear "a flat block" flat 400 elaboratedStructs
   linear "assigned parts of loops" (nested loops) 2000 scanned
   linear "assigned parts of loops in an if" (nested ifLoops) 2000 scanned
+
+/-- The declarations and reads of #993. Each read of `v` keeps a
+different variable alive, directly or through its own reference. -/
+private def wideReads (refs : Bool) (n : Nat) : List Stmt :=
+  (List.range n).flatMap fun i =>
+    let read (x : Name) := Stmt.print [.place (.field (.var x) "v")]
+    if refs then [.refDecl s!"r{i}" (.place (.var s!"y{i}")), read s!"r{i}"]
+    else [read s!"y{i}"]
+
+private def wideBlock (refs : Bool) (n : Nat) : List Stmt :=
+  (List.range n).map (fun i => .decl s!"y{i}" (.struct "C") (some (.call "C" [.int i]))) ++
+    wideReads refs n
+
+/-- Elaboration of the complete block with a printing destructor. -/
+private def wideBody (body : List Stmt) : Nat :=
+  let c : StructDecl :=
+    { name := "C", fields := [("v", .int)], copying := .none, fieldwiseInit := true,
+      init := none, deinit := some [.print [.place (.field (.var "self") "v")]], methods := [] }
+  let fd := mainOf body
+  (elabFun { structs := [c], funs := [fd] } fd).body.length
+
+/-- Liveness of just the reads, with an assigned part in scope.
+Reading `w.b` as `w` dies keeps `w.a` live until then. -/
+private def wideEntry (body : List Stmt) : List Place :=
+  let sl := slotsOf [] [.field w "a"] []
+  let prog : Program := { structs, funs := [] }
+  liveBlock prog sl [] (.print [.place (.field w "b")] :: body) []
+
+#guard wideEntry (wideReads true 2) == [w, .var "y0", .var "y1", .field w "a"]
+
+-- Guard the liveness walk itself as well as the complete blocks. The
+-- latter still copy lists when removing declarations and placing drops,
+-- so the bound there is for these sizes, not an asymptotic claim.
+#eval do
+  linear "live through direct reads" (wideReads false) 100 (fun b => (wideEntry b).length)
+  linear "live through references" (wideReads true) 100 (fun b => (wideEntry b).length)
+  linear "declarations then reads" (wideBlock false) 64 wideBody
+  linear "declarations then references" (wideBlock true) 100 wideBody
 
 end MojoGrimoireTest.Elab.Scaling
