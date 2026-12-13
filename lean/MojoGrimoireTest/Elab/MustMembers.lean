@@ -59,7 +59,7 @@ private def one := branches [.ret none, write a] [write x]
 
 /-- Count the scan of the suffix in the old join and the second scan
 when an overlap requires filtering, including all membership probes. -/
-private def scannedJoin (own tail : List Place) : Counted (List Place) :=
+def scannedJoin (own tail : List Place) : Counted (List Place) :=
   if own.isEmpty then ⟨tail, 0⟩ else
     let overlap := Counted.any (Counted.contains own) tail
     let rest := if overlap.value then Counted.filter (fun q =>
@@ -68,7 +68,7 @@ private def scannedJoin (own tail : List Place) : Counted (List Place) :=
     let joined := Counted.prepend rest.value own
     ⟨joined.value, overlap.work + rest.work + joined.work⟩
 
-private theorem scannedJoin_eq (own tail : List Place) :
+theorem scannedJoin_eq (own tail : List Place) :
     (scannedJoin own tail).value = unionInto own tail := by
   simp only [scannedJoin, unionInto, Counted.any_value, Counted.contains_value, Counted.prepend_value]
   cases own.isEmpty <;> cases tail.any own.contains <;> simp [Counted.filter_value, union]
