@@ -30,7 +30,7 @@ that hold them (`keptSlots`, `dropsAfter`). A part that a dying slot
 holds dies with it, whichever group it is in. When that operation reads the old value of
 $`p` too, where it is, Mojo destroys it with them, not after them. It reads where they are the operands of an operator but `and` and
 `or`, and those that a call or a method call takes by reference, the
-receiver among them (`topOperands`); one it copies into a `var`
+receiver among them when the call evaluates it (`topOperands`); one it copies into a `var`
 parameter dies once the operands are read, as before:
 
 - the old value of a whole slot or of an assigned field, one of those
@@ -64,7 +64,7 @@ where its variable does.
 :::
 
 ```pins
-MojoGrimoire.Elab.topOperands 1390056984433688101
+MojoGrimoire.Elab.topOperands 8680285619694078215
 
 MojoGrimoire.Elab.topDirect 12294493482128741904
 

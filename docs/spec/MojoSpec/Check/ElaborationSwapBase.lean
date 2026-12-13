@@ -116,15 +116,15 @@ MojoGrimoire.Check.SwapPreservation.notPlaceError_eq 12928455833836027347
 
 MojoGrimoire.Check.SwapPreservation.literalElem_eq 2243716145484739708
 
-MojoGrimoire.Check.SwapPreservation.iterableFits_eq 10640128034161703211
+MojoGrimoire.Check.SwapPreservation.iterableFits_eq 16466968708136612003
 
-MojoGrimoire.Check.SwapPreservation.iterableLiteralTy_eq 9405861890136426652
+MojoGrimoire.Check.SwapPreservation.iterableLiteralTy_eq 4387430482528098837
 
 MojoGrimoire.Check.SwapPreservation.holdsStrOrRange_eq 732028635413625830
 
 MojoGrimoire.Check.SwapPreservation.holdsStrOrRangeList_eq 17495715958243252546
 
-MojoGrimoire.Check.SwapPreservation.rangeList_eq 1470837399060079603
+MojoGrimoire.Check.SwapPreservation.rangeList_eq 8394350704659544108
 
 MojoGrimoire.Check.SwapPreservation.rejectIntLiteral_eq 14551000304889605104
 

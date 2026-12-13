@@ -48,8 +48,8 @@ and, for `shrink`, when it is beyond the length of the list.
 *Definition: running a list method.* `insert(i, v)` puts $`v` before the
 element at index $`i`, or at the end when $`i` is the length; any other
 index, a negative one included, stops the program with an index out of
-bounds. `clear()` empties the list, then destroys its elements, the first
-first. `reverse()` reverses the order of the elements. `__len__()` gives
+bounds. `clear()` and `__deinit__()` empty the list, then destroy its
+elements, the first first. `reverse()` reverses the order of the elements. `__len__()` gives
 the number of elements, and `__bool__()` whether there is one.
 `count(v)` gives the number of elements equal to $`v`, and
 `__contains__(v)` whether there is one, comparing the elements in order
@@ -65,6 +65,14 @@ program with an index out of bounds. Any other method runs as for
 `append` and `pop`.
 :::
 
+:::readable MojoGrimoire.Interp.listInit
+*Rule: an explicit initialization.* $`p.\mathsf{\_\_init\_\_}(e)` on a
+list $`p` gives the new list that $`\mathsf{List}[u](e)` gives, and the
+empty list with no argument. A receiver with a subscript or a transfer is
+located first, with its indices and their effects. Any other receiver is
+not used. The receiver is left as it is.
+:::
+
 :::readable MojoGrimoire.Interp.listCall
 *Definition: a call of a list method.* A call of a method of a list reads
 its arguments, ends the places the call ends, runs the method, releases
@@ -77,11 +85,13 @@ MojoGrimoire.Interp.listCall 11320578809171016713
 
 MojoGrimoire.Interp.elementsEqual 17314699365805996460
 
-MojoGrimoire.Interp.listMethodRun 9077940632977408620
+MojoGrimoire.Interp.listMethodRun 2403931775802664377
 
 MojoGrimoire.Interp.listArgs 9748995452969114167
 
 MojoGrimoire.Interp.newLength 8353490624480000493
 
 MojoGrimoire.Interp.resizeArg 6171337456484092104
+
+MojoGrimoire.Interp.listInit 11844819589769916988
 ```

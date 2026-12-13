@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.SwapPreservation.expr_step MojoGrimoire.Check.SwapPreservation.swapBelow
+:::readable MojoGrimoire.Check.SwapPreservation.expr_step MojoGrimoire.Check.SwapPreservation.listSource_step MojoGrimoire.Check.SwapPreservation.method_step MojoGrimoire.Check.SwapPreservation.swapBelow
 Checking an expression is the same under the declarations of the explicit form when the induction holds below its measure, for every form of expression: each part is checked on a smaller value. So the induction holds below every measure.
 :::
 
@@ -44,4 +44,8 @@ MojoGrimoire.Check.SwapPreservation.requireOwnOrigin_eq 3851742286531174590
 MojoGrimoire.Check.SwapPreservation.checkArgs_eq 589738330579994729
 
 MojoGrimoire.Check.SwapPreservation.checkArg_eq 18055899066885736821
+
+MojoGrimoire.Check.SwapPreservation.listSource_step 13214972150644811438
+
+MojoGrimoire.Check.SwapPreservation.method_step 16207689579751778344
 ```

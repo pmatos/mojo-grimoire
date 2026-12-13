@@ -68,6 +68,12 @@ is rejected. An expression with no call at its head, after removing
 any releases, identifies no consumed argument this way.
 :::
 
+:::readable MojoGrimoire.Check.listInitElem_of_liveRef
+*Lemma: a method that returns a reference.* A list's method whose
+signature gives a reference that is still live is no initialization of a
+list.
+:::
+
 ```pins
 MojoGrimoire.Check.deadCall_of_core 7156438942945082738
 
@@ -93,4 +99,5 @@ MojoGrimoire.Check.Signature.liveRef 18097143750362831397
 
 MojoGrimoire.Check.Signature.ownedOrigin 17055626177372101744
 
+MojoGrimoire.Check.listInitElem_of_liveRef 15364628302108123391
 ```

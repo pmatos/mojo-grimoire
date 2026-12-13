@@ -76,6 +76,11 @@ subscript read late only that. The slots that a list
 of operands read by reference uses directly are the union of theirs.
 :::
 
+:::readable MojoGrimoire.Elab.receiverOperand
+*Definition: the receiver of a method call.* The receiver is an operand of
+the call only when the call evaluates it (`receiverEvaluated`).
+:::
+
 :::readable MojoGrimoire.Elab.consumedSlot MojoGrimoire.Elab.transferredArgs MojoGrimoire.Elab.consumedIn MojoGrimoire.Elab.consumedList MojoGrimoire.Elab.consumedIndex MojoGrimoire.Elab.transferredIn MojoGrimoire.Elab.partlyMoved
 *Definition: consumed receivers and arguments.* A method call on $`q\,\hat{}`, where
 $`q` is a whole slot and the method takes `var self` or `deinit self`,
@@ -149,4 +154,6 @@ MojoGrimoire.Elab.partlyMoved 8905122136674936780
 MojoGrimoire.Elab.withDropsOf_empty 16245313163217767897
 
 MojoGrimoire.Elab.withDropsOf_nonempty 13771886235693933350
+
+MojoGrimoire.Elab.receiverOperand 6841523309441393288
 ```

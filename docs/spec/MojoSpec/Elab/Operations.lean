@@ -104,7 +104,8 @@ When the right operand runs, a value that it consumes dies in that
 operation. When it is skipped, temporaries that it would have created
 need no cleanup.
 A method call never destroys the slot it
-consumes, though it uses it. The argument of $`\mathsf{List}[u](e)` is
+consumes, though it uses it, and its receiver is an operand only when the
+call evaluates it (`receiverOperand`). The argument of $`\mathsf{List}[u](e)` is
 used by reference, as that of `len`, so a value whose last use it is dies
 once the new list is built. So is an operand of a comparison of two
 arrays or two lists, a place or a call that returns a reference, which
@@ -154,7 +155,7 @@ MojoGrimoire.Elab.Elaborated.op 1829454639604676203
 
 MojoGrimoire.Elab.Elaborated.opAt 4816382950314212698
 
-MojoGrimoire.Elab.elabExpr 8048407573466350397
+MojoGrimoire.Elab.elabExpr 10194942353767466599
 
 MojoGrimoire.Elab.elabOps 17096482956353151537
 

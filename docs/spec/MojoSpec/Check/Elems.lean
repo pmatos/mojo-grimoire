@@ -26,7 +26,7 @@ it stands apart from the mutual definition of the checks of expressions.
 :::readable MojoGrimoire.Check.checkIterableElems
 *Rule: the elements of an iterable literal.* The elements of a literal
 $`[e^*]_{?}`, with no type expected, that is the argument of
-$`\mathsf{List}[u](\ldots)` are checked in order, each as passed to a
+$`\mathsf{List}[u](\ldots)`, or of an explicit initialization, are checked in order, each as passed to a
 `var` parameter, a nested such literal's elements in turn. Each gives its
 type, with the places it is read from once every element is evaluated and
 the number of changes recorded once it was checked; `iterableLiteralTy`
@@ -50,7 +50,7 @@ In the type phase, which skips the failure of SIMD's constraint,
 :::
 
 ```pins
-MojoGrimoire.Check.checkIterableElems 9508869011002339725
+MojoGrimoire.Check.checkIterableElems 8350271181835126211
 
 MojoGrimoire.Check.intMisfit 11183123134696383763
 

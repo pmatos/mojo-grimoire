@@ -21,7 +21,7 @@ Finding a variable gives the innermost one of its name and changes nothing; look
 :::
 
 :::readable MojoGrimoire.Check.placeTy_var MojoGrimoire.Check.placeTy_field MojoGrimoire.Check.placeTy_index MojoGrimoire.Check.placeTy_transferred MojoGrimoire.Check.shapeOf_var MojoGrimoire.Check.shapeOf_field MojoGrimoire.Check.shapeOf_index MojoGrimoire.Check.shapeOf_transferred
-A variable has its own type and shape; a field the type its struct declares and the shape of its base with the field; an element the type of an element and the shape of its base with an element step; `q^` the type and shape of `q`.
+A variable has its own type and shape; a field the type its struct declares (`memberTy`) and the shape of its base with the field; an element the type of an element and the shape of its base with an element step; `q^` the type and shape of `q`.
 :::
 
 :::readable MojoGrimoire.Check.splitPlace_var MojoGrimoire.Check.splitPlace_field MojoGrimoire.Check.indexed_var MojoGrimoire.Check.indexed_field MojoGrimoire.Check.indicesOf_atVar MojoGrimoire.Check.indicesOf_atField MojoGrimoire.Check.checkIndices_eq MojoGrimoire.Check.throughGetter_index_var MojoGrimoire.Check.checkIndices_var
@@ -100,7 +100,7 @@ MojoGrimoire.Check.lookup_run 14666286062649886168
 
 MojoGrimoire.Check.placeTy_var 5139578201032874625
 
-MojoGrimoire.Check.placeTy_field 6236048540017773708
+MojoGrimoire.Check.placeTy_field 12125448423654306360
 
 MojoGrimoire.Check.placeTy_index 853677948535386410
 

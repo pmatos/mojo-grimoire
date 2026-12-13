@@ -117,7 +117,7 @@ MojoGrimoire.Check.instTemporary 5860592170129986594
 
 MojoGrimoire.Check.instBorrowed 8352539347028556152
 
-MojoGrimoire.Check.instExprTemps 12781982180105485367
+MojoGrimoire.Check.instExprTemps 6087054369058121411
 
 MojoGrimoire.Check.instArgTemps 3891288388878876306
 

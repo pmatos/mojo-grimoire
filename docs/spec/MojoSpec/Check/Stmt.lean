@@ -125,8 +125,10 @@ list that $`p` is inside is rejected too by the first rule. A call of a
 function or a method builds its result in place unless it returns a value
 used by value (`byValueIn`), such as an $`\mathsf{Int}`, or a reference,
 and so does a struct's `__init__`; a call whose signature has a generic
-result, such as a list method that gives an element, always does. $`\mathsf{List}[u](e)` builds its result in place, and passes $`e`
-by `ref`.
+result, such as a list method that gives an element, always does.
+$`\mathsf{List}[u](e)` builds its result in place, and passes $`e`
+by `ref`, and so does $`q.\mathsf{\_\_init\_\_}(e)` on a list $`q`,
+whose receiver is no operand of it (`builtOperands`).
 :::
 
 :::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue
@@ -303,7 +305,7 @@ MojoGrimoire.Check.checkExpr 3223054206876701945
 
 MojoGrimoire.Check.checkPrintArg 18171331277271487462
 
-MojoGrimoire.Check.checkConstructed 15505361702813980463
+MojoGrimoire.Check.checkConstructed 1567639603782729160
 
 MojoGrimoire.Check.borrowingArgs 16802487091755579682
 

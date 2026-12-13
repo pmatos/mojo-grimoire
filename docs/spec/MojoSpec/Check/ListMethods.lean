@@ -13,7 +13,7 @@ open MojoSpecSite
 A scalar list local supplies the receiver of `append` and `pop`. The receiver is accessed mutably and any argument is validated in its declared convention.
 
 :::readable MojoGrimoire.Check.checkExprAs_methodVar MojoGrimoire.Check.checkExprAs_listRoot MojoGrimoire.Check.methodCall_listRoot MojoGrimoire.Check.checkExprAs_methodVarMissing
-A named receiver has no indices of its own. Its list type determines the signature, and an absent receiver is an unknown variable. A list method is no operator method, and when no argument is a transfer or a wrapped literal, passing the arguments moves nothing and needs no destruction of a literal.
+A named receiver has no indices of its own. Its list type determines the signature, and an absent receiver is an unknown variable. A list method but `__init__` is no operator method, and when no argument is a transfer or a wrapped literal, passing the arguments moves nothing and needs no destruction of a literal.
 :::
 
 :::readable MojoGrimoire.Check.changedArgs_readOwned MojoGrimoire.Check.checkConstructed_listMethodRoot
@@ -28,9 +28,9 @@ result origin, so this choice leaves their typing unchanged.
 :::
 
 ```pins
-MojoGrimoire.Check.checkExprAs_methodVar 11477893629700217669
+MojoGrimoire.Check.checkExprAs_methodVar 17185875206407531682
 
-MojoGrimoire.Check.checkExprAs_listRoot 4445703453732371331
+MojoGrimoire.Check.checkExprAs_listRoot 14025604336800175074
 
 MojoGrimoire.Check.methodCall_listRoot 12434535566555769793
 

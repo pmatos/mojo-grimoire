@@ -15,11 +15,11 @@ Consider a free call whose arguments name ordinary whole slots and whose paramet
 :::
 
 :::readable MojoGrimoire.Check.CallLive.checked_method
-A method on a named receiver follows the same rule, using the receiver as its first argument. Its type at the call and in the surrounding declarations must agree. A borrowed receiver survives pre-call destruction. A by-value receiver may end before entry, after its value has been captured.
+A method other than `__init__` on a named receiver follows the same rule, using the receiver as its first argument. Its type at the call and in the surrounding declarations must agree. A borrowed receiver survives pre-call destruction. A by-value receiver may end before entry, after its value has been captured.
 :::
 
 ```pins
 MojoGrimoire.Check.CallLive.checked_call 13078885314225353946
 
-MojoGrimoire.Check.CallLive.checked_method 10260773912860969360
+MojoGrimoire.Check.CallLive.checked_method 2815982063718388588
 ```

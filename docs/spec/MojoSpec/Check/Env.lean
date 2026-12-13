@@ -214,6 +214,11 @@ $`q\,\hat{}` consumes $`q` when the method's `self` is `var` or
 its convention.
 :::
 
+:::readable MojoGrimoire.Check.listInitElem_of_self
+*Lemma: a method with a receiver parameter.* A list's method whose
+signature takes its receiver is no initialization of a list.
+:::
+
 ```pins
 MojoGrimoire.Check.findStruct 869460393663890139
 
@@ -280,4 +285,6 @@ MojoGrimoire.Check.byValueIn 1915493493123431187
 MojoGrimoire.Check.passedByValue 1577395880473181318
 
 MojoGrimoire.Check.consumedReceiver 3853077175101157854
+
+MojoGrimoire.Check.listInitElem_of_self 7355519715652173646
 ```

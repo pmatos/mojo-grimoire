@@ -22,7 +22,7 @@ The misfit and the type of a binary operator, how a literal operand fits the oth
 The destructions around a binary operation and around a short-circuit's right operand, the constraint that a converted right literal violates and the report of it before its elements are built, whether a comparison's left literal holds a place that is not copied implicitly and how it then fits, whether an addition or a multiplication reads a list operand in place, the misfit of a `Bool` compared with a literal whose first element is of another type, and the check of a binary operation itself, are the same under the declarations of the explicit form, for every check of its operands.
 :::
 
-:::readable MojoGrimoire.Check.SwapPreservation.checkIterableElems_eq MojoGrimoire.Check.SwapPreservation.intMisfit_eq MojoGrimoire.Check.SwapPreservation.readIntElems_eq MojoGrimoire.Check.SwapPreservation.rejectIntElems_eq MojoGrimoire.Check.SwapPreservation.readRangeArgs_eq
+:::readable MojoGrimoire.Check.SwapPreservation.checkIterableElems_eq MojoGrimoire.Check.SwapPreservation.readInitReceiver_eq MojoGrimoire.Check.SwapPreservation.checkListSource_eq MojoGrimoire.Check.SwapPreservation.intMisfit_eq MojoGrimoire.Check.SwapPreservation.readIntElems_eq MojoGrimoire.Check.SwapPreservation.rejectIntElems_eq MojoGrimoire.Check.SwapPreservation.readRangeArgs_eq
 The elements of a literal passed as an iterable, the misfit and the reads of the elements of a nested literal of `Int`s, and the reads of the arguments of `range`, are the same under the declarations of the explicit form, for every check of the elements, by induction on the elements.
 :::
 
@@ -79,7 +79,7 @@ MojoGrimoire.Check.SwapPreservation.boolRhsMisfit_eq 6490171746335603027
 
 MojoGrimoire.Check.SwapPreservation.checkBinary_eq 17825118163415488071
 
-MojoGrimoire.Check.SwapPreservation.checkIterableElems_eq 12698862412545176804
+MojoGrimoire.Check.SwapPreservation.checkIterableElems_eq 501740113967517946
 
 MojoGrimoire.Check.SwapPreservation.intMisfit_eq 3308025890681033124
 
@@ -92,4 +92,8 @@ MojoGrimoire.Check.SwapPreservation.readRangeArgs_eq 8114828060115212746
 MojoGrimoire.Check.SwapPreservation.convertedConstraint_eq 4061586625850243289
 
 MojoGrimoire.Check.SwapPreservation.conversionConstraint_eq 149607156242601521
+
+MojoGrimoire.Check.SwapPreservation.readInitReceiver_eq 15795168559020489004
+
+MojoGrimoire.Check.SwapPreservation.checkListSource_eq 11045187923142566435
 ```

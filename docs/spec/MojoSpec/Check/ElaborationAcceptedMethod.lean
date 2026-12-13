@@ -15,7 +15,7 @@ Finding the locations that a method's arguments pass, a generic index among them
 :::
 
 :::readable MojoGrimoire.Check.CallInput.accepted_method
-Under the same whole-slot and ownership conditions as a free call, its actual last-use destructions preserve the method’s accepted result type. The entry binding and the surrounding type declarations must agree on the receiver type. Its argument locations may repeat, including the receiver, whenever that call is accepted. The claim covers calls without an in-place replacement target.
+For a method other than `__init__`, under the same whole-slot and ownership conditions as a free call, its actual last-use destructions preserve the method’s accepted result type. The entry binding and the surrounding type declarations must agree on the receiver type. Its argument locations may repeat, including the receiver, whenever that call is accepted. The claim covers calls without an in-place replacement target.
 :::
 
 ```pins
@@ -25,5 +25,5 @@ MojoGrimoire.Check.CallInput.method_input_state 6044765137374862006
 
 MojoGrimoire.Check.CallInput.methodArgLocs_state 2525585650616845730
 
-MojoGrimoire.Check.CallInput.accepted_method 1351747366432891390
+MojoGrimoire.Check.CallInput.accepted_method 8732024500585547383
 ```

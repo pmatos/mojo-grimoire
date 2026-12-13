@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.StoragePreservation.fieldOf_eq MojoGrimoire.Check.StoragePreservation.fieldNames_eq MojoGrimoire.Check.StoragePreservation.partTy_eq MojoGrimoire.Check.StoragePreservation.remainder_eq MojoGrimoire.Check.StoragePreservation.initPart_eq
+:::readable MojoGrimoire.Check.StoragePreservation.fieldOf_eq MojoGrimoire.Check.StoragePreservation.memberTy_eq MojoGrimoire.Check.StoragePreservation.fieldNames_eq MojoGrimoire.Check.StoragePreservation.partTy_eq MojoGrimoire.Check.StoragePreservation.remainder_eq MojoGrimoire.Check.StoragePreservation.initPart_eq
 The field table gives the same type or error and the same field order under the declarations of the explicit form. Following a field path preserves its type. Splitting a previously empty parent on an assignment initializes the same parts and leaves the same siblings empty.
 :::
 
@@ -130,4 +130,6 @@ MojoGrimoire.Check.StoragePreservation.indexed_rebase 17891921606344177638
 MojoGrimoire.Check.StoragePreservation.splitPlace_rebase 9512058147680388161
 
 MojoGrimoire.Check.StoragePreservation.forIn_requireInit_sameSuccess 5966953257331439533
+
+MojoGrimoire.Check.StoragePreservation.memberTy_eq 10776486280388038577
 ```

@@ -42,7 +42,8 @@ fields.
 :::readable MojoGrimoire.Elab.operandReads MojoGrimoire.Elab.operandsReads MojoGrimoire.Elab.opPlaces MojoGrimoire.Elab.stmtOps MojoGrimoire.Elab.readRank
 *Definition: the places an operation reads.* The operation at the top
 of an expression reads its operands in order: a call's arguments, a
-method call's receiver and then its arguments, and the two sides of an
+method call's receiver, when the call evaluates it, and then its
+arguments, and the two sides of an
 operator. An operand that is a place is read there, and so is each place
 that the arguments of a call that returns a reference read: in
 `f(g(x.b), x.a)`, with `g` returning a reference, `x.b` is read before
@@ -116,7 +117,7 @@ MojoGrimoire.Elab.dyingSlots 13073746096102289463
 
 MojoGrimoire.Elab.ownedSlots 16212873251602986989
 
-MojoGrimoire.Elab.opPlaces 11967629733378933988
+MojoGrimoire.Elab.opPlaces 7502010344853219097
 
 MojoGrimoire.Elab.stmtOps 1962874386184630549
 
