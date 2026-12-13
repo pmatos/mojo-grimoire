@@ -28,7 +28,13 @@ compiler and compare its first error with this list
 |---|---|---|
 | `def f(read x: Int)` | 'read' was removed; use 'imm' | `Conventions.lean`: `withF "read x: Int"` |
 | `def f(imm: Int)` | expected argument name | `Conventions.lean`: `withF "imm: Int"` |
+| `def f(mut: Int)`, `def f(out: Int)`, `def f(deinit: Int)` | expected argument name | `Conventions.lean`, the `withF` guard over `["mut", "out", "deinit"]` |
+| `def f(mut ref: Int)`, `def f(var var: Int)` | argument already has a convention specified | `Conventions.lean`, the `withF` guard over both pairs |
+| `def f(raises)` | argument type must be specified | `Conventions.lean`, `withF "raises"` |
 | `def f(_: Int)` | expected argument name | `Conventions.lean`: `withF "_: Int"`, `withF "imm _: Int"`, `withF "mut _: Int"`, `withF "var _: Int"`, `withF "ref _: Int"`, `withF "out _: Int"`, `withF "deinit _: Int"` |
+| `def _() -> Int` | '_' cannot be used as a function name in this context | `Subset.lean`: `"def _() -> Int:"` with `print(_())` or `print(_)` |
+| `struct _(Movable)` | expected struct name | `Subset.lean`: `"struct _(Movable):"` |
+| `var _: Int`, a field | expected name for 'var' declaration | `Subset.lean`: `"    var _: Int"`, also `"struct S: var i: Int; var _: Bool"` |
 | `def f(owned xs: Int)` | expected ')' in argument list | `Conventions.lean`: `withF "owned xs: Int"` |
 | `var y = x^ * 2` | can't use starred expression here | `XorCaret.lean`: `withX "var y = x^ * 2"` |
 | `var y = x^ == 3` | prefix '==' is only valid in a pattern | `XorCaret.lean`: `withX "var y = x^ == 3"` |
@@ -46,6 +52,15 @@ compiler and compare its first error with this list
 | `def f(x: Int, out r: Int) -> Int` | functions must not declare both an 'out' argument and a return type | `Overloads.lean`: `readLines ["def f(x: Int, out r: Int) -> Int:" …]` |
 | `def __init__(out self) -> Int` | functions must not declare both an 'out' argument and a return type | `FieldwiseRepeat.lean`: `readLines ["@fieldwise_init" … "def __init__(out self, var x: Int) -> Int:" …]` |
 | `def __init__(out self, out r: Int)` | function may not have multiple 'out' arguments | `Overloads.lean`: `readLines ["struct S:" … "def __init__(out self, out r: Int):" …]` |
+
+The three rows after `imm` were probed on the nightly on 2026-12-12
+(#78). It also requires a name after `mut`, `out` and `deinit` when
+the convention stands alone or follows another parameter. The same guard
+covers all four forms of each convention.
+
+The three rows for `_` as a free function, struct or field name were
+probed on the nightly on 2026-12-12 (#770). A method may be named `_`
+(`structs/method_named_discard`).
 
 The four rows for `break` and `continue` were probed against the
 nightly alone, on 2026-11-22 (#268), and the three for `pass` and `True`
@@ -113,9 +128,7 @@ the model gives a syntax error at the same line. A method named by any of these 
 `.`, are accepted on both sides: the method runs and `s.class` is
 `unknownAttribute`, pinned by the same file. `alias`, `classy`,
 `_class`, `Class`, `matchy`, `Match`, `None_` and `_None` are names in
-every position on both sides. `mut`, `out`, `deinit` and `raises`, which
-the compiler takes as names outside a convention, stay keywords in the
-model (#78).
+every position on both sides.
 
 ## Semicolons
 

@@ -8,7 +8,9 @@ Each function is recorded with the lines where its statements start, and
 with its struct and the line of its `def`, for the check of the constructs
 outside the subset (`MojoGrimoire.Parse.Subset`). A function or a method
 declared with `fn`, which the compiler removed, is a syntax error, as the
-compiler fails to parse it (#434).
+compiler fails to parse it (#434). A parameter, a free function, a struct
+or a field named `_` is also a syntax error. A method may have that name
+(#406, #770).
 
 A struct's `self` parameters may be written without a type: the struct is
 their type. A struct's conformances are recorded in the order written,
@@ -32,22 +34,30 @@ open MojoGrimoire.Core
 
 /-- Reads an argument convention, if one is next. `imm` is the immutable
 convention, which the checker calls `read`. As in the compiler, `read` where
-a parameter starts is an error, and `owned` is a name. -/
+a parameter starts is an error, and `owned` is a name. `mut`, `out` and
+`deinit` where a parameter starts are conventions whatever follows them
+(#78); `var` and `ref` are keywords. -/
 def conv : P (Option Conv) := do
   match ← peek, ← peek2 with
   | some (.ident "read"), _ => fail "`read` was removed; use `imm`"
   | some (.ident "imm"), _ => let _ ← next; pure (some .read)
+  | some (.ident "mut"), _ => let _ ← next; pure (some .mutable)
+  | some (.ident "out"), _ => let _ ← next; pure (some .out)
+  | some (.ident "deinit"), _ => let _ ← next; pure (some .deinit)
   | some (.ident k), some (.ident _) =>
     let c? : Option Conv := match k with
-      | "mut" => some .mutable
       | "var" => some .owned
       | "ref" => some .ref
-      | "out" => some .out
-      | "deinit" => some .deinit
       | _ => none
     if c?.isSome then let _ ← next
     pure c?
   | _, _ => pure none
+
+/-- Reads a name where a declaration cannot use the discard pattern.
+Local declarations may discard, and methods take any member name. -/
+def nonDiscardName : P Name := do
+  if ← atKw "_" then fail "expected a name"
+  bindingName
 
 /-- Reads the parameters of a function, up to `)`. `self` has the type
 `selfTy`, when the function is a method of a struct. -/
@@ -56,8 +66,7 @@ def params (selfTy : Option Ty) : Nat → P (List Param)
   | n + 1 => do
     if ← acceptSym ")" then return []
     let c := (← conv).getD .read
-    let x ← bindingName
-    if x == "_" then fail "expected a name" else pure ()
+    let x ← nonDiscardName
     let t ← if ← acceptSym ":" then ty n else
       match selfTy, x with
       | some t, "self" => pure t
@@ -83,7 +92,7 @@ the struct it belongs to, the line of its `def` and whether it declares
 def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
   modify fun s => { s with lines := [] }
   let line ← curLine
-  let f ← if selfTy.isSome then memberName else bindingName
+  let f ← if selfTy.isSome then memberName else nonDiscardName
   expectSym "("
   let ps ← params selfTy fuel
   let raises ← acceptKw "raises"
@@ -154,7 +163,7 @@ def simpleMember (docs : Bool) (n : Nat) (sd : StructDecl) (ms : List Member) :
   | some (.ident "pass") => let _ ← next; pure (sd, ms)
   | some (.ident "var") =>
     let _ ← next
-    let f ← bindingName
+    let f ← nonDiscardName
     expectSym ":"
     let t ← ty n
     if docs then
@@ -210,7 +219,7 @@ only the docstring is "body must not be empty", unless the file ends after
 it, and a `;` that starts the line after a docstring on the line of the
 `:` stands where a member starts (`docstringOnly`, #980). -/
 def structDecl (fieldwise : Bool) (fuel : Nat) : P (StructDecl × List Member) := do
-  let s ← bindingName
+  let s ← nonDiscardName
   let (copying, registerPassable, names) ←
     if ← acceptSym "(" then conformances fuel .none false [] else pure (.none, false, [])
   expectSym ":"

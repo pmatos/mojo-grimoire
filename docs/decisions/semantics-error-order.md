@@ -40,14 +40,11 @@ disagrees with the probes.
 
 ## The checker's phases
 
-`MojoGrimoire.Check.checkProgram` checks the whole program three times,
-in the type phase, the flow phase and the instantiation phase, and reports
-the first error of the first phase that finds one (#96 parts 4 and 7).
-Each phase takes the same path through each body, with the phase in the
-checker's state, and visits the bodies in its own order, below; the
-instantiation phase checks them with the statements that destroy values
-(`dropsProgram`). Each phase skips the checks of the other phases, at the
-place where they reject (`flowCheck`, `instCheck`):
+`MojoGrimoire.Check.checkProgram` reports the first error of the first
+phase that finds one (#96 parts 4 and 7). Type and flow check every
+body. Instantiation follows only the calls from `main`, including those
+that destroy values (#264). Each phase skips checks of other phases where
+they reject (`flowCheck`, `instCheck`):
 
 - the flow checks: a use of an uninitialized value or of a part moved out,
   a reference that a change invalidated, a part destroyed while it is
@@ -65,8 +62,7 @@ place where they reject (`flowCheck`, `instCheck`):
   phase.
 
 So in the type phase every variable is whole and no reference is
-invalidated. A program that the model accepts takes the same path in every
-phase as before, since the skipped checks find nothing in it.
+invalidated.
 
 A comparison whose left operand is a literal that holds an inner literal
 of another length where an `Int` is expected converts it as the compiler
@@ -132,9 +128,9 @@ probed on the pin at the default level, `-O3` (`order/inst_*`,
    destroys the fields, the last first; a list's or an array's destroys its
    elements. In `f(g())`, `f` is the last call. A negative constant index
    of a `List` fails as a call does.
-3. Then the bodies that `main` does not reach, in the order of the
-   declarations. The compiler never instantiates them and accepts them,
-   which #264 tracks.
+
+[Reachable code](semantics-instantiation.md) describes which calls
+instantiate a body, including unnamed values' destructors (#264).
 
 The arguments of `range` in `List[u](range(…))` follow the same order
 (#339): among a body's own errors, a constant index out of an array's or
@@ -197,11 +193,10 @@ on #346.
 
 ## The order of the type phase
 
-The type phase follows the order of the compiler's first pass (#96 part
-6), on its own page,
-[semantics-error-order-types.md](semantics-error-order-types.md), with
-where a struct's declaration resolves another's and rejects a cycle of
-arrays (#358).
+The [type phase](semantics-error-order-types.md) follows the order of
+the compiler's first pass (#96 part 6). [Struct resolution](semantics-error-order-structs.md)
+determines when one declaration resolves another and when a cycle of
+arrays is rejected (#358).
 
 ## The order inside a call
 

@@ -113,22 +113,6 @@ when the literal is built and before `print` writes
 (`checkPrintLiteralDrops`).
 :::
 
-:::readable MojoGrimoire.Check.checkConstructed MojoGrimoire.Check.borrowingArgs
-*Rule: building into an element.* $`p = e` is rejected as
-$`\mathsf{argumentExclusivity}` when $`e` is a call that builds its result
-in place and either is passed `mut`, or `ref` when it may change it, a
-list that $`p` is inside, or a place that holds it, or is passed by
-reference a place inside a list that $`p` holds: rebuilding $`p` as a whole
-invalidates the reference into the element (`invalidates`), and changing
-the list invalidates $`p`. A call that returns a reference to a place in a
-list that $`p` is inside is rejected too by the first rule. A call of a
-function or a method builds its result in place unless it returns a value
-used by value (`byValueIn`), such as an $`\mathsf{Int}`, or a reference,
-and so does a struct's `__init__`; a call whose signature has a generic
-result, such as a list method that gives an element, always does. $`\mathsf{List}[u](e)` builds its result in place, and passes $`e`
-by `ref`.
-:::
-
 :::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue
 *Rule: initializing values.* A value that initializes a declared variable,
 a place assigned to, or a function's result must have its type. A literal
@@ -303,10 +287,6 @@ MojoGrimoire.Check.checkExpr 3223054206876701945
 
 MojoGrimoire.Check.checkPrintArg 18171331277271487462
 
-MojoGrimoire.Check.checkConstructed 15505361702813980463
-
-MojoGrimoire.Check.borrowingArgs 16802487091755579682
-
 MojoGrimoire.Check.argOwn 16552237331216839305
 
 MojoGrimoire.Check.valueOwn 9917130075395448022
@@ -321,7 +301,7 @@ MojoGrimoire.Check.checkDecl 8611467485840630218
 
 MojoGrimoire.Check.checkDiscardDecl 5179482387817685729
 
-MojoGrimoire.Check.checkAssign 7303436795790827144
+MojoGrimoire.Check.checkAssign 9696238920156525205
 
 MojoGrimoire.Check.listUnknown 9214298956045258247
 

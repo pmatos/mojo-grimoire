@@ -46,7 +46,7 @@ An argument passed to a scalar parameter makes no temporary, unless it is the el
 ```pins
 MojoGrimoire.Soundness.prepareArg_listRoot 1155998376030220214
 
-MojoGrimoire.Soundness.prepareArg_readList 13959670070049691806
+MojoGrimoire.Soundness.prepareArg_readList 16815264241933527359
 
 MojoGrimoire.Soundness.pendingTemps 105663160192136202
 

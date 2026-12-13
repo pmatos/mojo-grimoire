@@ -221,8 +221,11 @@ private def keywordMethod (k : String) : List String :=
 -- `s.k()` and `self.k()` call, and `s.k` on a struct without such a member
 -- is "'S' value has no attribute 'k'". A method whose body uses the keyword
 -- of its name is the suite program `structs/method_named_keyword`.
-#guard keywords.all fun k => runLines (keywordMethod k) == some (.finished ["1", "2"])
-#guard keywords.all fun k =>
+-- `mut`, `out`, `deinit` and `raises` are not keywords (#78), but each is
+-- reserved where a convention or effect stands, so they are listed too.
+private def methodKeywords : List String := keywords ++ ["mut", "out", "deinit", "raises"]
+#guard methodKeywords.all fun k => runLines (keywordMethod k) == some (.finished ["1", "2"])
+#guard methodKeywords.all fun k =>
   runLines ["@fieldwise_init", "struct S(Movable):", "    var n: Int", "def main():",
     "    var s = S(1)", s!"    print(s.{k})"] ==
     some (.rejected ⟨"main", .unknownAttribute "S" k⟩)
@@ -236,5 +239,21 @@ private def keywordMethod (k : String) : List String :=
   some (.syntax ⟨1, "`pass` is a keyword"⟩)
 #guard readError ["struct S(Movable):", "    var True: Int", "def main():", "    pass"] ==
   some (.syntax ⟨2, "`True` is a keyword"⟩)
+
+-- A free function, a struct and a field cannot bind the discard pattern
+-- (#770). A method can be called `_`, just as it can be called `break`.
+#guard readError ["def _() -> Int:", "    return 7", "def main():", "    print(_())"] ==
+  some (.syntax ⟨1, "expected a name"⟩)
+#guard readError ["def _() -> Int:", "    return 7", "def main():", "    print(_)"] ==
+  some (.syntax ⟨1, "expected a name"⟩)
+#guard readError ["@fieldwise_init", "struct _(Movable):", "    var v: Int", "def main():",
+  "    var s = _(1)", "    print(s.v)"] == some (.syntax ⟨2, "expected a name"⟩)
+#guard readError ["@fieldwise_init", "struct S(Movable):", "    var _: Int", "def main():",
+  "    var s = S(1)", "    print(s._)"] == some (.syntax ⟨3, "expected a name"⟩)
+#guard readError ["struct S: var i: Int; var _: Bool", "def main():", "    pass"] ==
+  some (.syntax ⟨1, "expected a name"⟩)
+#guard runLines ["@fieldwise_init", "struct S(Movable):", "    var v: Int",
+  "    def _(self) -> Int:", "        return self.v", "def main():",
+  "    var s = S(1)", "    print(s._())"] == some (.finished ["1"])
 
 end MojoGrimoireTest.Parse.Subset
