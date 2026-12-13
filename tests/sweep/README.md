@@ -90,6 +90,9 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   `break`. The compiler checks neither as reachable code, at every
   optimization level; the model tests no constant, so each disagrees
   until #346 is ruled.
+- `iterable/`: a nested literal passed to `List[T]` reads a place before
+  a sibling literal transfers it (#308), a control for the late reads
+  of #759.
 
 A program that the compiler's result differs on at `-O0` is not recorded,
 as in the suite, and the sweep lists it as unrecorded.

@@ -131,7 +131,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       | e => do
         let t ← match e with
           | .list .unknown es => do
-            iterableLiteralTy prog u (← checkIterableElems prog u
+            iterableLiteralTy prog u es (← checkIterableElems prog u
               (fun a _ => checkExprAs prog false a) es (Nat.le_refl _))
           | c@(.call f args) | c@(.withDrops (.call f args) _ _ _) =>
             if builtinRange prog f && (← findVar f).isNone then do
