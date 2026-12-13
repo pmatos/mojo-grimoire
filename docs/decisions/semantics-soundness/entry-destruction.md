@@ -17,8 +17,8 @@ field of a `deinit` parameter among them (#916). Those drops are not among
 the slots a function owns, and `entry_accepts` does not cover them
 (#1003).
 
-In a function with an `out` result, the result's entry drop is removed
-after the preamble is written, wherever it is among the drops the body
-starts with; the other drops stay, in their order (`skipEntry`,
-`skipEntry_drops`). A proof of #1003 must therefore apply to the body
-after `skipEntry`.
+For a function with an `out` result, `elabFun` applies `skipEntry` to the
+ordered body. The result cell starts empty, so the entry drops omit the
+result even when a parameter field dies first (#1193). The remaining
+drops keep their order. The proof for the full preamble (#1003) must
+account for this step as well as the assigned parts above.

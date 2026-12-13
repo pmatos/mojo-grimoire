@@ -201,8 +201,9 @@ A struct method loads its pending arguments in parameter order of priority.
 A borrowed receiver must still be readable after a getter has destroyed its last operands.
 Before typing the arguments, Mojo resolves the method's signature.
 For an operator method, this includes checking the operand count
-(`arityMismatch`) and then any in-place result (`invalidReturn`)
-under `operatorMisfit`.
+(`arityMismatch`) and then any required result (`invalidReturn`)
+under `operatorMisfit`. For example, `x.__mlir_i1__(unknown)` reports
+the method's invalid result before the unknown argument.
 A copied receiver passed to a `var self` named by the result origin
 is treated as a temporary passed to a `var` origin.
 :::
@@ -244,9 +245,11 @@ for what comes after its argument (`deferMatch`).
 *Rule: no copy of `None`.* $`p.\mathsf{copy}()` with $`p` of type
 $`\mathsf{None}` is an unknown attribute: `None` has no `.copy()`, and
 Mojo says that it has no attributes as it types the call, before
-it reads $`p`. So $`p` is typed first, in the type phase; an
-error found while typing it is left to the checks that follow, and the
-state is restored.
+it reads $`p`. The declared type follows from the path alone. When
+that type is $`\mathsf{None}`, a type error in an index comes first,
+but a read before initialization or a constant index out of bounds
+comes later. Otherwise the ordinary subscript rules apply. Each index
+is checked once in either case.
 :::
 
 :::readable MojoGrimoire.Check.rejectCalledVar
@@ -315,7 +318,7 @@ MojoGrimoire.Check.methodCall 12246751552898805452
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
 
-MojoGrimoire.Check.operatorMisfit 15368741229361155465
+MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
 MojoGrimoire.Check.rejectAfter 10796053347223665177
 
@@ -329,7 +332,7 @@ MojoGrimoire.Check.callOrder 9754292265316904619
 
 MojoGrimoire.Check.arityMisfit 10957337802406929653
 
-MojoGrimoire.Check.rejectNoneCopy 15599202572189854255
+MojoGrimoire.Check.rejectNoneCopy 14717602621625112926
 
 MojoGrimoire.Check.rejectCalledVar 3043078157478825986
 

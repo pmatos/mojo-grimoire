@@ -132,4 +132,31 @@ private def sigThenS (pre : String) : String :=
   | .ok p => p.structs.map (·.conformances) == [["Copyable", "Movable"]] && p.roundTrips
   | .error _ => false
 
+-- Empty lists, compositions and comma lists share a representation (#862).
+private def readsTraits (text : String) (names : List Name) (copying : Copying)
+    (byValue : Bool := false) : Bool :=
+  match parseRaw (structOf [text]) with
+  | .ok p => p.structs.map (fun sd => (sd.conformances, sd.copying, sd.registerPassable)) ==
+      [(names, copying, byValue)] && p.roundTrips
+  | .error _ => false
+
+#guard readsTraits "" [] .none
+#guard readsTraits "Movable," ["Movable"] .none
+#guard readsTraits "Copyable & Movable" ["Copyable", "Movable"] .explicit
+#guard readsTraits "(Movable & Copyable), ImplicitlyCopyable"
+  ["Movable", "Copyable", "ImplicitlyCopyable"] .implicit
+#guard readsTraits "Movable & (Copyable & ImplicitlyCopyable)"
+  ["Movable", "Copyable", "ImplicitlyCopyable"] .implicit
+#guard readsTraits "Movable, Copyable & ImplicitlyCopyable,"
+  ["Movable", "Copyable", "ImplicitlyCopyable"] .implicit
+#guard readsTraits "Movable & Movable" ["Movable", "Movable"] .none
+#guard readsTraits "TrivialRegisterPassable & Movable"
+  ["TrivialRegisterPassable", "Movable"] .implicit true
+#guard rejection (structOf ["Movable & Nope"]) == some ("S", .unknownVariable "Nope")
+
+-- Only the outer list admits commas and an empty pair of parentheses.
+#guard [",", "Movable,,", "Movable &", "& Movable", "Movable & ()", "()",
+  "(Movable,)", "(Movable, Copyable)"].all fun cs => !(parseRaw (structOf [cs])).isOk
+#guard !(parseRaw "def main():\n    print(1 & 2)\n").isOk
+
 end MojoGrimoireTest.Check.Conformances

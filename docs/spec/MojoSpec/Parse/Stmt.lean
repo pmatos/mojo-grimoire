@@ -34,7 +34,7 @@ string literal alone on the first line of a struct's body is the struct's
 docstring, and one alone on the line after a field is the field's; every
 other string literal in a struct's body is a syntax error.
 
-:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.nonDiscardName MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.funDecl
+:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.funDecl
 *Definition: functions.*
 
 $$`\begin{array}{lcl}
@@ -54,21 +54,28 @@ except `self` in a method, whose type is its struct. A function
 without a result returns $`\mathsf{None}`. `raises` is recorded for the
 calls that may raise, which are outside the subset; the subset raises no
 errors. A result `ref [a, b] T` is a reference with the origins of the
-parameters named; it names at least one. A method's name may be a
+parameters named; it names at least one. In either kind of result,
+`lambda:` starts a lambda expression, outside the subset. The syntax
+error falls at the first token of its body or, if absent, at the end
+of the file. A method's name may be a
 keyword, `_`, `None` or `__is_run_in_comptime_interpreter` (`memberName`).
 A free function or a parameter may have none of these names
-(`nonDiscardName`). Each function is
+(`nonDiscardName`). The parameters are in scope throughout the body,
+including a parameter that hides `List` or `Array`. Each function is
 recorded with the lines where the statements of its body start, and with
 the struct it belongs to, the line of its `def` and whether it declares
 `raises`, for the check of overloads and of the constructs outside the
 subset.
 :::
 
-:::readable MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.memberEnd MojoGrimoire.Parse.simpleMember MojoGrimoire.Parse.lineMembers MojoGrimoire.Parse.members MojoGrimoire.Parse.structDecl (pin := MojoGrimoire.Parse.emptyBody) (pin := MojoGrimoire.Parse.laterTopLevel) (pin := MojoGrimoire.Parse.docstringOnly)
+:::readable MojoGrimoire.Parse.traitComposition MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.memberEnd MojoGrimoire.Parse.simpleMember MojoGrimoire.Parse.lineMembers MojoGrimoire.Parse.members MojoGrimoire.Parse.structDecl (pin := MojoGrimoire.Parse.emptyBody) (pin := MojoGrimoire.Parse.fileScopeError) (pin := MojoGrimoire.Parse.docstringOnly)
 *Definition: structs.*
 
 $$`\begin{array}{lcl}
-\mathit{struct} & ::= & (@\mathsf{fieldwise\_init})^?~\mathsf{struct}~S~((\mathit{name}^+))^?~\mathit{body} \\
+\mathit{struct} & ::= & (@\mathsf{fieldwise\_init})^?~\mathsf{struct}~S~(\mathit{traits})^?~\mathit{body} \\
+\mathit{traits} & ::= & (\,) \mid (\mathit{composition}~(,~\mathit{composition})^*~,^?) \\
+\mathit{composition} & ::= & \mathit{trait}~(\mathbin{\&}~\mathit{trait})^* \\
+\mathit{trait} & ::= & \mathit{name} \mid (\mathit{composition}) \\
 \mathit{body} & ::= & :~\mathit{fields} \mid :~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent} \\
 \mathit{member} & ::= & \mathit{fields} \mid \mathit{fun} \\
 \mathit{fields} & ::= & \mathit{field}~(;~\mathit{field})^*~;^?~\mathsf{newline} \\
@@ -80,9 +87,13 @@ Neither a struct nor a field may be named `_`, `None` or
 conformances are recorded in the order written. They say how
 its values are copied: `ImplicitlyCopyable` implicitly, and so `TrivialRegisterPassable`, which implies it;
 `Copyable` explicitly; and otherwise not at all. `TrivialRegisterPassable`
-also makes the struct's values used by value. Other conformances, such
-as `Movable`, are recorded and otherwise ignored. Parentheses after
-the name hold at least one conformance. The method `__init__` is the
+also makes the struct pass by value. Other prelude traits, such as
+`Movable`, leave these properties unchanged. An unknown trait name
+fails resolution. Empty parentheses after
+the name declare no conformances. Each entry in the comma list may join
+names with `&`, and the list may end with a comma. For example,
+`S((Movable & Copyable),)` declares the same traits in the same order as
+`S(Movable, Copyable)`. The method `__init__` is the
 initializer, the last one declared, with the ones before it kept apart,
 and the bodies of `__deinit__` and of `__del__`, the destructor's older
 name, are the destructor's; every other function is a method. The
@@ -102,8 +113,8 @@ stand on the line of the struct's `:`, as fields and `pass` alone
 (`lineMembers`). A string literal alone on the first line of a body on
 lines of its own is the struct's docstring, which is no member: a body
 that holds nothing else is a syntax error, "body must not be empty"
-(`emptyBody`), unless the file ends after it or an early file-scope
-error takes precedence (`docstringOnly`). A docstring alone on the line
+(`emptyBody`), unless the file ends after it (`docstringOnly`); an error
+at file scope is reported before it (`fileScopeError`). A docstring alone on the line
 of the `:` is also the whole body unless the next line is deeper or
 starts with `;`, which then stands where a member starts. A string
 literal alone on the line after a field, when no
@@ -116,7 +127,12 @@ the `struct`, and in a method's body when it stands right of the `def`.
 :::
 
 :::readable MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
-*Definition: programs.* A program is a sequence of structs and functions,
+*Definition: programs.* An error in the text of the file or at file scope
+is reported before any other syntax error of the program
+(`firstFileError`). Of the others, a dedent to no enclosing indentation and
+the first error of a declaration are reported in the order of the file, the
+former when both are on one line. A program is a
+sequence of structs and functions,
 in any order, which the program's order of declarations records, each
 struct with the order of its members. The only decorator is
 `@fieldwise_init`. A function declared with `fn` is a syntax error
@@ -132,29 +148,29 @@ that the program's structs take are bound to them as it is read
 ```pins
 MojoGrimoire.Parse.conv 14511707058385757166
 
-MojoGrimoire.Parse.nonDiscardName 17355516790029495183
-
 MojoGrimoire.Parse.params 5965937628267541546
 
 MojoGrimoire.Parse.originNames 18061193856003816230
 
-MojoGrimoire.Parse.funDecl 17782221094054472048
+MojoGrimoire.Parse.funDecl 9326303671513170356
 
-MojoGrimoire.Parse.conformances 2962242754317640471
+MojoGrimoire.Parse.traitComposition 12061812208696435524
 
-MojoGrimoire.Parse.PState.deinitScope 2944987232245882751
+MojoGrimoire.Parse.conformances 8592667026029636792
+
+MojoGrimoire.Parse.PState.deinitScope 166951603733547329
 
 MojoGrimoire.Parse.memberEnd 9651604206980622779
 
 MojoGrimoire.Parse.members 8680660120758809659
 
-MojoGrimoire.Parse.structDecl 2138867837770926366
+MojoGrimoire.Parse.structDecl 2590613853876319238
 
 MojoGrimoire.Parse.emptyBody 14400839984932252793
 
-MojoGrimoire.Parse.laterTopLevel 12358353582117717765
+MojoGrimoire.Parse.fileScopeError 10577569966917709602
 
-MojoGrimoire.Parse.docstringOnly 13535025314240828011
+MojoGrimoire.Parse.docstringOnly 9946032481046326297
 
 MojoGrimoire.Parse.addStruct 1547940709712580163
 
@@ -162,7 +178,7 @@ MojoGrimoire.Parse.addFun 7896299472636129246
 
 MojoGrimoire.Parse.decls 11266925573067709104
 
-MojoGrimoire.Parse.parseLines 14613167491973982507
+MojoGrimoire.Parse.parseLines 4435560447938810554
 
 MojoGrimoire.Parse.parseRaw 10897762275554237166
 

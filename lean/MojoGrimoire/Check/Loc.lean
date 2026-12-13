@@ -4,34 +4,17 @@ import MojoGrimoire.Check.Places
 Located operands: the expressions that name a location, which an argument
 passed by reference passes as it is, without copying it.
 
-A located operand is a place, or a call of a function or a method that
-returns a reference, whose origin arguments are located operands in turn:
-`len(first(xs))` and `first(first(xs))` read `xs` where it is. A call of
-a name that a variable in scope hides is one with no origins, so that
-checking it as a call rejects it (#176). Its origins
-are the places it may point into: the place itself, or the same place in
-each origin of the reference it starts from, or the origins of the arguments
-that a call passes to the parameters its origin names, the receiver of a
-method among them. It may be changed through when its place may be, or,
-for a call, when each origin argument passes on a mutable reference. A
-place reached through `q^` passes on an immutable one: the compiler borrows
-it as a value that cannot be changed.
-An origin argument may be a temporary, which the compiler keeps alive as
-long as the reference (#80): it is left out of the origins, and the
-element of an `Int`, which the compiler passes to a `mut` or `ref`
-parameter as a temporary (#222), is one; the
-reference may not be changed through it. A `return` rejects it (#366),
-and so does a place's index in the checker's strict pass
-(`MojoGrimoire.Check.checkProgram`, #377); a subscript read late is never
-left out (#378).
+A place names its own location or the corresponding place in each
+origin of its reference. A call returning a reference names the origins
+of its origin arguments, including a method receiver. A temporary
+origin lives as long as the reference but contributes no place, and the
+reference cannot change through it (#80). See `locOfAs` for the two
+mutability tests and `originsOf` for transfers and temporary arguments.
 
-A location passed `mut` or passed mutably to `ref` must be exclusive. This
-includes the receiver of a method. A value used by value (`byValueIn`),
-such as an `Int`, a `Bool` or a `TrivialRegisterPassable` struct, passed
-to a `read` parameter is copied and does not participate in this check. Every element
-of a list or an array is one location, though its distinct fields are
-not, and an element of a list passed mutably to `ref` does not clash
-with the list passed immutably (#381).
+For exclusivity, `mut` and mutable loans (`lentMutably`) must be disjoint
+from the other locations of the call, with the list element exception
+in `clashes`. A `read` parameter passed by value (`byValueIn`) receives a
+copy and contributes no location.
 -/
 
 namespace MojoGrimoire.Check
@@ -308,8 +291,8 @@ def holds (o l : Shape) : Bool := o.1 == l.1 && o.2.isPrefixOf l.2
 
 /-- A location passed to a call: the convention it is passed by, the place
 reported when it is aliased, the places it may be with their shapes
-(`placeShape`), and whether it is passed to a `ref` parameter that the
-compiler takes as passed mutably (`lent`, `subscriptsMutable`). -/
+(`placeShape`), and whether the compiler counts this borrow as mutable
+for exclusivity (`lent`, `lentMutably`). -/
 structure PassedLoc where
   conv : Conv
   place : Place
@@ -321,8 +304,7 @@ structure PassedLoc where
 def PassedLoc.located (l : PassedLoc) : List (Place × Option Shape) :=
   if l.shapes.length == l.places.length then l.places.zip l.shapes else l.places.map (·, none)
 
-/-- Whether the location `l` is passed immutably: `read`, or to a `ref`
-parameter that the compiler does not take as passed mutably. -/
+/-- Whether the location `l` is passed immutably for exclusivity. -/
 def PassedLoc.immutable (l : PassedLoc) : Bool := l.conv != .mutable && !l.lent
 
 /-- The origins of the located operand `e`, as `locOf` finds them, and
@@ -333,12 +315,22 @@ even when its argument may change. -/
 def possibleLocation (prog : Program) (e : Expr) : CheckM (Option (List Place × Bool)) := do
   locOfAs prog (← get).strictOrigins e subscriptsMutable
 
+/-- Whether a location whose origins allow mutation (`mutable`) counts
+as lent mutably for exclusivity. A `ref` parameter preserves mutability.
+A `read` parameter does so only for a reference with several origins:
+`first(pick(a, b, True), b)` clashes, but `first(same(b), b)` does not
+(#86). This does not grant the callee permission to change the value. -/
+def lentMutably (c : Conv) (places : List Place) (mutable : Bool) : Bool :=
+  match places with
+  | _ :: _ :: _ => (c == .ref || c == .read) && mutable
+  | _ => c == .ref && mutable
+
 /-- The place `p` passed by the convention `c`. A reference counts as every
 place it may point into. -/
 def passedPlace (prog : Program) (c : Conv) (p : Place) : CheckM PassedLoc := do
   let places := resolvePlace (← get).vars p
   let shapes ← places.mapM (placeShape prog)
-  pure { conv := c, place := p, places, shapes, lent := c == .ref && (← subscriptsMutable p) }
+  pure { conv := c, place := p, places, shapes, lent := lentMutably c places (← subscriptsMutable p) }
 
 /-- The arguments among `args` that are passed as locations: every located
 operand whose parameter is `read`, `mut` or `ref`, except an `Int` or a
@@ -359,7 +351,7 @@ def locationArgs (prog : Program) : List Param → List Expr → CheckM (List Pa
     let some (o :: os, mutable) ← possibleLocation prog a | return rest
     let shapes ← (o :: os).mapM (placeShape prog)
     pure ({ conv := prm.conv, place := o, places := o :: os, shapes,
-            lent := prm.conv == .ref && mutable } :: rest)
+            lent := lentMutably prm.conv (o :: os) mutable } :: rest)
   | _, _ => pure []
 
 /-- Whether places of the shapes `a` and `b` may overlap: one is the other
@@ -371,9 +363,9 @@ def shapesOverlap (a b : Shape) : Bool := a.1 == b.1 && (a.2.isPrefixOf b.2 || b
 /-- Whether the place `a`, of shape `sa`, passed mutably, clashes with the
 place `b`, of shape `sb`: they may overlap (`shapesOverlap`, or
 `overlaps` when a shape is not known), unless `borrowed` holds, `a` being
-passed to `ref` and `b` immutably, and `a` is reached through an element
+lent mutably and `b` passed immutably, and `a` is reached through an element
 of a list that `b` holds whole. The compiler accepts that call: the
-callee may not change the element through `ref`, nor the list. An element
+callee may change neither the element nor the list. An element
 passed `mut` beside its list passed immutably is rejected, as the fixed
 compiler rejects it (D-0017, #557): the compiler accepts it, but what the
 callee then reads of the list depends on how it is optimized. -/
@@ -385,7 +377,7 @@ def clashes (a : Place) (sa : Option Shape) (b : Place) (sb : Option Shape) (bor
     | some l, some o => holds o l
     | _, _ => false)
 
-/-- A location passed `mut` or passed mutably to `ref` must be disjoint
+/-- A location passed `mut` or lent mutably must be disjoint
 from every other location passed to the same call (`clashes`). -/
 def checkExclusive (locs : List PassedLoc) : CheckM Unit :=
   go locs []
