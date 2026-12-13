@@ -32,6 +32,15 @@ struct's type, may be `deinit` (`checkMethodShape`). A free function's
 (`MojoGrimoire.Parse.Subset`), so validation never sees it.
 :::
 
+:::readable MojoGrimoire.Check.memberParam MojoGrimoire.Check.memberParams
+*Rule: a member's parameters.* Each parameter must have a declarable
+type. If it is passed `deinit`, that type must be the enclosing struct
+itself, or the error is `invalidSelf`. Methods and destructors check
+these two requirements before checking the name for repetition, one
+parameter at a time. Thus an unknown type on the first parameter
+precedes a repeated name on a later one.
+:::
+
 :::readable MojoGrimoire.Check.checkMethodShape MojoGrimoire.Check.initReceiver MojoGrimoire.Check.checkInitShape
 *Rule: methods and initializers.* A method of the struct $`S` has a first
 parameter `self` of type $`S`, `read`, `mut`, `var`, `deinit` or `out`
@@ -40,7 +49,7 @@ returns nothing ($`\mathtt{invalidReturn}` otherwise), and its self
 argument is the parameter after `self`, which is there and of the type
 $`S` ($`\mathtt{invalidSelf}` otherwise). A second `out` parameter is
 `invalidConvention`, so a method whose `self` is `out` takes no later
-one, and so is a later `deinit` one of another type than $`S`. An
+one. A later `deinit` parameter of a different type gives `invalidSelf`. An
 initializer's first parameter is `out self` of type $`S`. It has no
 value or reference result (`initReceiver`), and its other parameters have
 the conventions of a free function's.
@@ -49,7 +58,8 @@ the conventions of a free function's.
 :::readable MojoGrimoire.Check.checkDeinitShape MojoGrimoire.Check.checkDeinitDecls
 *Rule: destructors.* A destructor, `__deinit__` or its older name
 `__del__`, has one parameter, of the struct's type, passed `deinit` or
-`var`, and no result, not even a reference to $`\mathsf{None}`. Its parameter may be named anything. A missing
+`var`, and no result, not even a reference to $`\mathsf{None}`. Its parameter may be named anything.
+The parameter rules above apply before the arity and result checks. A missing
 `self` is `invalidSelf`, as is one of another type or another convention;
 a second parameter is `arityMismatch` ($`\mathtt{invalidReturn}` a
 result). A struct declares one destructor: a second declaration is
@@ -63,15 +73,19 @@ MojoGrimoire.Check.methodOnlyOperator 14427092937551693376
 
 MojoGrimoire.Check.checkConventions 744751437337314303
 
-MojoGrimoire.Check.checkMethodShape 13812109426728040402
+MojoGrimoire.Check.memberParam 6440544832846360728
+
+MojoGrimoire.Check.memberParams 12437535616440872494
+
+MojoGrimoire.Check.checkMethodShape 9614302154443474279
 
 MojoGrimoire.Check.initReceiver 6918085413584399162
 
 MojoGrimoire.Check.checkInitShape 2810631070992594880
 
-MojoGrimoire.Check.checkDeinitShape 455376393059185080
+MojoGrimoire.Check.checkDeinitShape 8264092974894445984
 
-MojoGrimoire.Check.checkDeinitDecls 8117805939116707894
+MojoGrimoire.Check.checkDeinitDecls 17110267475815157502
 
 MojoGrimoire.Check.checkOuts 3323942074103740561
 ```

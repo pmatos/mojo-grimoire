@@ -1,0 +1,104 @@
+import MojoGrimoire.Parse.Subset
+import MojoGrimoire.Interp.Run
+
+/-!
+Tests of a field, an element or a method of a call that returns a reference,
+`f(p).a` (#83). Each verdict and each printed line is the pinned compiler's,
+probed on the nightly 1.3.0.dev2026111905. A program that the parser leaves
+outside the subset (`MojoGrimoire.Parse.bindCall`) is one the compiler runs
+or rejects and the model does not read.
+-/
+
+namespace MojoGrimoireTest.Parse.RefCallPlaces
+
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
+
+private def decls : List String :=
+  ["@fieldwise_init", "struct I(Copyable, Movable):", "    var b: Int",
+   "@fieldwise_init", "struct P(Movable):", "    var a: Int", "    var i: I", "    var l: List[Int]",
+   "    def me(ref self) -> ref[self] Self:", "        return self",
+   "    def bump(mut self):", "        self.a += 1",
+   "def same(ref p: P) -> ref[p] P:", "    print(\"same\")", "    return p",
+   "def ro(p: P) -> ref[p] P:", "    return p",
+   "def arg(x: Int) -> Int:", "    print(\"arg\", x)", "    return x",
+   "def setit(mut p: P) -> Int:", "    p.a = 100", "    return 7",
+   "def mm(mut a: Int, mut b: Int):", "    pass",
+   "def mk() -> P:", "    return P(1, I(2), [3])",
+   "@fieldwise_init", "struct S(Movable):", "    var n: Int",
+   "    def __getitem__(self, i: Int) -> Int:", "        return self.n",
+   "    def __setitem__(mut self, i: Int, v: Int):", "        print(\"set\", i, v)",
+   "def change(mut i: Int, ref p: P) -> ref[p] P:", "    i += 1", "    return p",
+   "def main():", "    var p = P(1, I(2), [4, 5])"]
+
+private def source (body : List String) : String :=
+  "\n".intercalate (decls ++ body.map ("    " ++ ·))
+
+private def read (body : List String) : Except ReadError Program := parseSubset (source body)
+
+private def prints (body : List String) (out : List String) : Bool :=
+  (read body).toOption.map (run · 100000) == some (.finished out)
+
+private def rejects (body : List String) (e : CheckError) : Bool :=
+  (read body).toOption.map (run · 100000) == some (.rejected ⟨"main", e⟩)
+
+private def outside (body : List String) : Bool := read body matches .error (.outside _)
+
+private def unread (body : List String) : Bool := read body matches .error (.syntax _)
+
+#guard prints ["print(same(p).a, same(p).i.b)"] ["same", "same", "1 2"]
+#guard prints ["print((same(p)).a)", "print(p.me().me().i.b)"] ["same", "1", "2"]
+-- The call runs where the operand stands, and its field is read late.
+#guard prints ["print(same(p).a, setit(p))"] ["same", "100 7"]
+#guard prints ["print(same(p).a + setit(p))"] ["same", "107"]
+#guard prints ["same(p).a = arg(5)", "print(p.a)"] ["same", "arg 5", "5"]
+#guard prints ["same(p).a += setit(p)", "print(p.a)"] ["same", "107"]
+#guard prints ["same(p).l[arg(0)] = arg(5)", "print(p.l[0])"] ["same", "arg 0", "arg 5", "5"]
+#guard prints ["same(p).bump()", "same(p).l.append(3)", "same(p).i = I(8)", "p.me().a = 9",
+  "print(p.a, p.i.b, len(p.l))"] ["same", "same", "same", "9 8 3"]
+#guard prints ["ref r = same(p).a", "r = 4", "ref e = same(p).l[1]", "e = 41",
+  "print(p.a, p.l[1])"] ["same", "same", "4 41"]
+#guard prints ["_ = same(p).l", "same(p).a", "var y: Int = same(p).a", "print(y, len(same(p).l))"]
+  ["same", "same", "same", "same", "1 2"]
+#guard prints ["if same(p).a == 0:", "    print(\"n\")", "elif same(p).i.b == 2:", "    print(\"y\")"]
+  ["same", "same", "y"]
+private def rejectsImmutable (body : List String) : Bool :=
+  (read body).toOption.any fun prog =>
+    run prog 100000 matches .rejected ⟨"main", .immutablePlace _⟩
+
+#guard rejectsImmutable ["ro(p).a = 3"]
+#guard rejectsImmutable ["ro(p).bump()"]
+#guard (read ["mm(same(p).a, p.a)"]).toOption.any fun prog =>
+  run prog 100000 matches .rejected ⟨"main", .argumentExclusivity _⟩
+#guard (read ["ref r = same(p).a", "var q = p^", "print(r)"]).toOption.any fun prog =>
+  run prog 100000 matches .rejected ⟨"main", .uninitializedUse _⟩
+#guard rejects ["print(same(p, 1).a)"] (.arityMismatch "same" 1 2)
+-- A call that returns a value has no location to read (#206).
+#guard outside ["print(mk().a)"]
+#guard outside ["print(len(p.l).b)"]
+-- An undeclared function is rejected, with the class of #1135.
+#guard rejects ["print(nope(p).a)"] .notAReference
+-- The second `pop` changes the list that the target's element is in.
+#guard (read ["same(p).l[0] = same(p).l.pop()"]).toOption.any fun prog =>
+  run prog 100000 matches .rejected ⟨"main", .argumentExclusivity _⟩
+-- The call would run before an operand with an effect, or not as often.
+#guard unread ["print(arg(2), same(p).a)"]
+#guard unread ["print(p.l[0], same(p).a)"]
+#guard unread ["print(same(p).a < 3, same(p).a)"]
+#guard unread ["print(False and same(p).a == 1)"]
+#guard unread ["while same(p).a < 3:", "    p.a += 1"]
+-- A parenthesized value that is no call is read by nothing.
+#guard unread ["print((p.a + 1).b)"]
+-- The bound name is one that the source does not use.
+#guard prints ["var __call_ref1 = 7", "print(same(p).a, __call_ref1)"] ["same", "1 7"]
+
+-- Never move a call across a computed target index or an earlier field error.
+#guard unread ["var a = [0, 0, 0]", "var i = 0", "a[i] = change(i, p).a"]
+-- The pin reads i early for List (element 0), late for S (set 1 1).
+#guard unread ["var s = S(0)", "var i = 0", "s[i] = change(i, p).a"]
+#guard prints ["var s = S(0)", "s[0] = same(p).a"] ["same", "set 0 1"]
+#guard unread ["print(p.z, same(p, 1).a)"]
+#guard prints ["var a = [0]", "a[0] = same(p).a", "print(a)"] ["same", "[1]"]
+#guard rejects ["ref __call_ref_arbitrary = len([1])"] .notAReference
+#guard rejects ["ref __call_ref1 = len([1])"] .notAReference
+
+end MojoGrimoireTest.Parse.RefCallPlaces

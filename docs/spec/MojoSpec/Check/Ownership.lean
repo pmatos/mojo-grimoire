@@ -18,6 +18,15 @@ A call argument that the explicit form wrapped in the drops its literal build ma
 At load each getter reads its saved operands and executes its own destruction. The next operand sees the resulting state. Binary operations and printing load getters before other operands. An ordinary call follows its parameter priorities, and a fieldwise construction follows its field priorities. A collection literal loads its elements in their original order. When a call or `print` retains a literal operand, it also retains its getters. In `show([w[g.n]], bump_g(g))`, the call to `bump_g` can still use `g`. The getter takes the changed index by value and can then release `g`. A literal used immediately loads its own getters. Completing a function call checks the drops of its literal arguments, takes the places its `var` arguments transfer, then records its changes, destructor events and result origins.
 :::
 
+:::readable MojoGrimoire.Check.cannotEndPart
+A variable ends with its full history of touches. For a proper part,
+only touches strictly inside it count. A field moved from a whole owner
+carries that touch even when another branch moves the owner whole.
+For example, after moving `q.a` whole, filling `q.a.a` and moving
+it away leaves nothing to destroy at the next assignment to `q.a`.
+Overwriting the new `q.a.a` while it still holds a value is rejected.
+:::
+
 :::readable MojoGrimoire.Check.checkPartEnd MojoGrimoire.Check.checkReplaced MojoGrimoire.Check.checkReplaced_steps MojoGrimoire.Check.checkDrop MojoGrimoire.Check.checkDrop_steps
 A strict destruction of owned storage requires the addressed value to be initialized. A conditional destruction may skip an empty slot. Every remaining initialized field and live part must permit destruction. The destroyed part then becomes empty. A standalone drop cannot destroy through an alias. Instantiation records a replacement through a bound reference at its normalized destruction statement. The old element that an assignment replaces before it builds the new value there may end, when the list may change, and ends nothing else. The steps that end a replaced value there read it and check its end, or reject a place that may not change, and the steps of a destruction record the destructor, look its receiver up, and then decide between the alias drop of the instantiation phase, the element it replaces and a strict destruction.
 :::
@@ -30,10 +39,6 @@ an element reads the list, the array or the $`\mathsf{Int}` it indexes,
 and $`q\,\hat{}` borrows $`q`; each of those must be initialized. The
 locating then goes on inside, so that an element of an element, or a field
 after $`q\,\hat{}`, reads what it goes through.
-:::
-
-:::readable MojoGrimoire.Check.placeDrops MojoGrimoire.Check.exprDrops MojoGrimoire.Check.exprsDrops
-The destruction sites inside an expression include the sites in indexed places, nested operators and operands. They identify the ordinary variables that can end on just one path of a logical expression.
 :::
 
 :::readable MojoGrimoire.Check.getterHasCleanup MojoGrimoire.Check.gettersHaveCleanup MojoGrimoire.Check.getterOperand
@@ -93,7 +98,9 @@ MojoGrimoire.Check.loadLiteral 17352504147792269489
 
 MojoGrimoire.Check.finishCall 1845457297788877361
 
-MojoGrimoire.Check.checkPartEnd 4251796714911943128
+MojoGrimoire.Check.cannotEndPart 10485025801045004826
+
+MojoGrimoire.Check.checkPartEnd 6222026380344664767
 
 MojoGrimoire.Check.checkReplaced 6416651818247735344
 
@@ -112,12 +119,6 @@ MojoGrimoire.Check.locateReads_field 11799509767197206089
 MojoGrimoire.Check.locateReads_index 13053958189326241922
 
 MojoGrimoire.Check.locateReads_transferred 1106711062294287566
-
-MojoGrimoire.Check.placeDrops 678859560758847215
-
-MojoGrimoire.Check.exprDrops 16243225804384010190
-
-MojoGrimoire.Check.exprsDrops 7326167548376719139
 
 MojoGrimoire.Check.getterHasCleanup 5182633741409192538
 

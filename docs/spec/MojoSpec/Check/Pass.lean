@@ -170,6 +170,10 @@ $`\mathsf{Int}`s of the wrong length, which the call reports later; validation's
 An ordinary call borrows an argument passed to a parameter that is neither `var` nor `deinit`, and a one-element literal of $`\mathsf{Int}`s in it is then a borrowed integer literal.
 :::
 
+:::readable MojoGrimoire.Check.placeDrops MojoGrimoire.Check.exprDrops MojoGrimoire.Check.exprsDrops
+The destruction sites inside an expression include the sites in indexed places, nested operators and operands. They identify the ordinary variables that can end on just one path of a logical expression.
+:::
+
 ```pins
 MojoGrimoire.Check.Below 14344136765144672524
 
@@ -228,6 +232,12 @@ MojoGrimoire.Check.passPlace 4455892833916914053
 MojoGrimoire.Check.typeFirst 7103306968116824940
 
 MojoGrimoire.Check.ArgLoad 5893403720911883365
+
+MojoGrimoire.Check.placeDrops 678859560758847215
+
+MojoGrimoire.Check.exprDrops 16243225804384010190
+
+MojoGrimoire.Check.exprsDrops 7326167548376719139
 
 MojoGrimoire.Check.ArgLoad.retains 28635453982112513
 

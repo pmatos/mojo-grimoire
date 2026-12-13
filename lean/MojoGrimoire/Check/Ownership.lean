@@ -11,12 +11,20 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- A part moved out whole starts afresh. Only the touches below it
+survive for its end, including any field moved from a whole owner on
+another branch. Overwriting a live refill inside a moved field would
+destroy part of that field before it has been restored (#145). -/
+def cannotEndPart (prog : Program) (v : VarState) (path : Path) : Bool :=
+  let ts := if path.isEmpty then v.touched else below path v.touched
+  let replacesRefill := !path.isEmpty && v.held.contains path && (above path v.moved).any (!·.isEmpty)
+  replacesRefill || cannotEnd prog (partTy prog v.ty path) (partsWithin path v.uninit)
+    (atOrBelow path v.moved) (partsWithin path v.held) ts (atOrBelow path v.pieces) 0
+
 /-- The part at `path` must be allowed to end before replacement or
 destruction. -/
 def checkPartEnd (prog : Program) (v : VarState) (path : Path) : CheckM Unit := do
-  let ts := (if (above path v.touched).isEmpty then [] else [[]]) ++ atOrBelow path v.touched
-  if cannotEnd prog (partTy prog v.ty path) (partsWithin path v.uninit) (atOrBelow path v.moved)
-      (partsWithin path v.held) ts (atOrBelow path v.pieces) 0 then
+  if cannotEndPart prog v path then
     flowThrowAt .ends (CheckError.partiallyDestroyed v.name)
 
 /-- Checks the destruction in place of the old value that an assignment
@@ -113,33 +121,6 @@ place. -/
 theorem locateReads_transferred (prog : Program) (p : Place) :
     locateReads prog (.transferred p) =
       (do discard (readPlace prog p); locateReads prog p) := rfl
-
-mutual
-/-- The places that the `withDrops` in the place `p` destroy, in order. -/
-def placeDrops : Place → List Place
-  | .var _ => []
-  | .field p _ => placeDrops p
-  | .index p i => placeDrops p ++ exprDrops i
-  | .transferred p => placeDrops p
-
-/-- The places that the `withDrops` in the expression `e` destroy, in the
-order in which elaboration destroys them: an operation's operands' first,
-then those destroyed before it is performed, then after. -/
-def exprDrops : Expr → List Place
-  | .place p | .transfer p | .copy p => placeDrops p
-  | .call _ args | .list _ args | .listInit _ args => exprsDrops args
-  | .method p _ args => placeDrops p ++ exprsDrops args
-  | .unary _ a => exprDrops a
-  | .binary _ a b => exprDrops a ++ exprDrops b
-  | .withDrops e pre early post => exprDrops e ++ pre ++ early ++ post
-  | .temp _ e => exprDrops e
-  | .int _ | .bool _ | .str _ => []
-
-/-- The places that the `withDrops` in the expressions `es` destroy. -/
-def exprsDrops : List Expr → List Place
-  | [] => []
-  | e :: es => exprDrops e ++ exprsDrops es
-end
 
 mutual
 /-- Whether a deferred getter or any of its pending getter arguments has
