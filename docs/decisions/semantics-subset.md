@@ -11,13 +11,15 @@ class: a class claims that Mojo rejects the program, and the compiler may
 accept it. The human ruled this on 2026-11-20. What the parser cannot read
 is a syntax error. The parser reads the excluded constructs
 below; `MojoGrimoire.Parse.Subset` finds them, and
-`MojoGrimoire.Parse.Outside` names what it finds (#180). Each one but the
-members of a list or of an array and the calls that may raise needs only
-the syntax and the names in scope, so the check runs on the parsed
-program before inference, which rewrites `p += e` and a `print` statement
-that is a call into other forms. The program is outside the subset wherever the
-construct stands, whatever other error it has; a syntax error anywhere
-comes first. The driver prints `outside the subset: line N: MESSAGE` on
+`MojoGrimoire.Parse.Outside` names what it finds (#180). The model
+uses types to find excluded members of values and calls that may raise.
+The other exclusions need only the syntax and names in scope. The model
+checks those on the parsed program before inference rewrites `p += e`
+and a `print` statement that is a call into other forms. The program is
+outside the subset wherever the construct stands, whatever other error
+it has. A syntax error anywhere comes first.
+
+The driver prints `outside the subset: line N: MESSAGE` on
 standard error and exits with 3. `N` is the line where the statement that
 holds the first construct in the order of the file starts, or for an
 overload the line of the `def` that repeats the name, and `MESSAGE`
@@ -26,7 +28,8 @@ names the construct: `` a string literal outside `print` ``,
 `` the function `f` used as a value ``,
 `` an overloaded function `f` ``, `` an overloaded method `S.m` ``,
 `` a type argument applied to the struct `List` ``,
-`` the member `index` of a list ``, `` the member `m` of an array `` or
+`` the member `index` of a list ``, `` the member `m` of an array ``,
+`` the compile-time member `T` `` or
 `` a call of `boom`, which may raise, in a function that does not raise ``.
 The members and the calls need types: `MojoGrimoire.Parse.typedOutsideSubset`
 walks each body as the other check does, inferring each statement from
@@ -149,6 +152,26 @@ The excluded constructs, each temporary:
   struct of keeps the builtin type, and `Int` or `Bool` in any type of the
   program is the struct when one of that name is declared (`Int` and
   `Bool` above).
+- The human ruled on 2026-12-11 (#977) that a compile-time member on any
+  receiver is outside the subset until compile-time parameters are
+  modelled in Phase 6. This applies to reads, calls and assignments.
+  The rejected alternative was to model types as values and evaluate the
+  flags now. The receiver's inferred type determines which names count
+  (`MojoGrimoire.Parse.compileTimeMember`), as probed on the pin.
+  - Lists and arrays have `T`, `IteratorType`, `IteratorOwnedType` and
+    three flags, `__copy_ctor_is_trivial`, `__move_ctor_is_trivial` and
+    `__del__is_trivial`. Array-specific members are tracked in #982.
+  - `Int` and `Bool` have the flags, `MIN`, `MAX` and
+    `ConversionToPythonErrorType`. An `Int` also has `MIN_FINITE`,
+    `MAX_FINITE`, `DTYPE`, `dtype`, `device_type`, `length`,
+    `ParamListType`, `static_value`, `is_static_value`, `is_tuple` and
+    `is_value`. Each can stand on the right of `comptime K = x.member`.
+  - A struct has the move and destruction flags. It has the copy flag
+    when it is copyable. A field or method it declares, even one named
+    `T`, is checked as usual. A value of type `None` has no such members.
+  - Missing attributes remain errors, including the copy flag on a
+    move-only struct. A member of a prelude name such as `Int.MAX`
+    is a separate gap (#1036).
 - A member of a value that inference types as an array that the
   compiler accepts and whose types the model does not have yet, such as
   `a.write_to(w)`, `a.__iter__()`, `a.get_type_name()`, `a.__hash__(h)`
@@ -193,11 +216,11 @@ The excluded constructs, each temporary:
   of the standard library that the model runs raises; `index`, the one
   method of `List` that does, is outside the subset already (#911).
 
-These last two and the members of an array above need the types that
-inference gives, so they are found by a walk of their own (`MojoGrimoire.Parse.typedOutsideSubset`), which infers
-each statement from the types declared before it, and reports the line of
-the statement too; the first of the two walks in the order of the file
-wins. A program whose first construct of the two follows an error of
+These calls and the members above need the types that inference gives.
+A separate walk (`MojoGrimoire.Parse.typedOutsideSubset`) infers each
+statement from the types declared before it and reports the line of the
+statement too. Of the constructs found by the two walks, the first in
+the file wins. A program whose first such construct follows an error of
 another class, such as `var b: Bool = 1` before `print(xs.index(2))`, is
 outside the subset as any other, where the compiler reports that error.
 
