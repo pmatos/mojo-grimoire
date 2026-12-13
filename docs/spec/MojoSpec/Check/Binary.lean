@@ -52,16 +52,17 @@ comes first. `+` and `*` read a list on their left by reference
 its copy comes first, before a misfit, and so do the places that a
 literal on its right copies, unless the literal does not fit the list's
 type, which `+` converts it to (`literalFits`): then the misfit comes
-first. A literal on the left
-of a comparison that holds a place whose value is not implicitly copyable
-is built once both operands' own expressions are typed, as Mojo
-builds it (`heldLeft`): one that the comparison does not convert, or that
-does not fit, is checked in full before the misfit, so that its own
-errors, its copies among them, come first. One that fits a `List[u]()`
-on the right is converted, as it is beside any other operand that is no
-open literal. In a comparison, a literal that tries the initializers
+first. A literal on the left of a comparison or arithmetic
+operation that holds a place whose value is not implicitly copyable
+is built once both operands' own expressions are typed (`heldLeft`).
+In arithmetic it is built on its own, so its errors, its copies among
+them, come before the operator's misfit. The same holds in a comparison
+unless the literal fits and is converted to the right operand's type.
+In a comparison, a `List[u]()` on the right counts as a value of its
+type for this conversion. In a comparison, a literal that tries the initializers
 of `Bool` gives `noMatchingInit` before either operand is read
 (`boolLhsMisfit`, `boolRhsMisfit`).
+
 
 :::readable MojoGrimoire.Check.checkLogicTemps MojoGrimoire.Check.checkBinaryTemps
 *Rule: lifetimes in logical operands.* The short branch releases
@@ -86,6 +87,11 @@ copies come after an error in the right operand and before the
 comparison's misfit. A fit that is not known, and a right
 operand whose type is not known, leave the comparison to the checks
 without conversion.
+
+A left literal that holds such a place in arithmetic is built on its
+own. With `y: List[Int]` and `x: Int`, both `[y] - x` and `[y, y] + x`
+require an implicit copy of `y` before the operator can apply. In
+`[y, x] + x`, the elements already have incompatible types.
 :::
 
 :::readable MojoGrimoire.Check.convertedConstraint MojoGrimoire.Check.conversionConstraint
@@ -240,7 +246,7 @@ MojoGrimoire.Check.checkLogicTemps 10592251321426413413
 
 MojoGrimoire.Check.checkBinaryTemps 17751410868260954670
 
-MojoGrimoire.Check.heldLeft 4267705005494167558
+MojoGrimoire.Check.heldLeft 9652590236561042709
 
 MojoGrimoire.Check.readsSelf 8923632973696637579
 
