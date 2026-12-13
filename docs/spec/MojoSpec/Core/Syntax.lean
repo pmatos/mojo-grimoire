@@ -23,7 +23,8 @@ place, or an element of a list or an array, whose index is an expression.
 Mojo's `p^.f` and `p^.m(…)` read a field of, or call a method on, the place
 `p` reached by a transfer, which borrows `p` instead of moving it: the
 place `transferred p`. So is a bare `p^` where it is borrowed, such as
-an operand of a comparison that takes it by `read` or `ref`. Places are their own syntactic category because Mojo's argument
+an operand of a comparison that takes it by `read` or `ref`, or what a
+function that returns a reference returns. Places are their own syntactic category because Mojo's argument
 conventions pass some arguments as locations and others as values: a place
 used as an argument is passed as a reference when the parameter's convention
 is `read`, `mut` or `ref`, and read as a value otherwise.
