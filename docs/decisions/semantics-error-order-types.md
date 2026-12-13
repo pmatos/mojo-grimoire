@@ -139,8 +139,18 @@ After the count fits, an in-place method returning a value other than
 `__iadd__`, `__isub__`, `__imul__`, `__itruediv__`, `__ifloordiv__`,
 `__imod__`, `__ipow__`, `__imatmul__`, `__ilshift__`, `__irshift__`,
 `__iand__`, `__ior__` and `__ixor__`. The result of `__mlir_i1__`,
-`__new__` signatures and free functions of operator names are separate
-gaps (#1172, #1173, #1123, #1174).
+`__new__` signatures and the signatures of free in-place operators
+and `__await__` are separate gaps (#1172, #1173, #1123).
+
+A free function with a name in `operatorArity` other than an in-place
+name or `__await__` gives `notAMethod` (#1174). This holds for all 40
+names even at the right count, including both two and three operands
+for `__pow__`. The compiler resolves the name at the declaration or at
+a call that comes first. The name precedes errors in the signature,
+body or call arguments. With an earlier unrelated body, its own type
+error still wins (`order/free_operator_after_prior_body`). Repeated
+declarations keep their name, so a call before them reports
+`notAMethod` even if it would otherwise match no overload.
 
 A `deinit` `self` is accepted as a `var` one, at a use as at the
 declaration (#361), so `a or T(zz)` with `def __bool__(deinit self)` is

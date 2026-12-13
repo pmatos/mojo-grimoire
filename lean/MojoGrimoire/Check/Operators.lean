@@ -131,6 +131,12 @@ def operatorArity (m : Name) : Option (Nat × Nat) :=
     then some (2, 2)
   else (inferredOperatorArity m).map fun n => (n, n)
 
+/-- The operator names reserved to methods (#1174). The compiler accepts
+`__await__` and the in-place names on free functions with the right
+signatures. The others require methods even when their operand counts fit. -/
+def methodOnlyOperator (m : Name) : Bool :=
+  (operatorArity m).isSome && m != "__await__" && !inPlaceOperator m
+
 /-- At first lookup or, if unused, after the functions' bodies (#231),
 the compiler counts all parameters except `out` as operands. Only after
 the count fits does it check that an in-place method returns nothing,

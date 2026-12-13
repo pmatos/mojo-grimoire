@@ -96,9 +96,10 @@ The excluded constructs, each temporary:
   signature", "cannot overload on return type", "cannot overload on
   argument conventions"), and the name keeps the checker's `duplicate`,
   the class the human ruled for those messages on 2026-12-02 (#319), and
-  for the return type's on 2026-12-10 (#761). A free `main` takes no overloads, nor a
-  destructor (`__deinit__` or `__del__`, which takes `deinit self` or
-  `var self` alone),
+  for the return type's on 2026-12-10 (#761). A free `main` takes no
+  overloads, nor a free function with an operator name reserved for
+  methods (#1174), nor a destructor (`__deinit__` or `__del__`, which
+  takes `deinit self` or `var self` alone),
   a name that is also a struct's, a field's of the method's struct, or a
   method of a struct declared twice, nor declarations of which one the
   compiler rejects alone: a parameter name repeated; a parameter or result
