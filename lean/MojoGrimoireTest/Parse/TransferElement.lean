@@ -144,6 +144,23 @@ private def at_ (x : Name) (k : Int) : Place := .index (.var x) (.int k)
 #guard go ["def main():", "    var n = 5", "    var u = n[zz]^", "    print(u)"] ==
   rejects (.unknownVariable "zz")
 
+-- An inner `q^` of an `Int` or a `Bool` also leaves `q` in place when
+-- the field is read or a method called, with no outer transfer (#147).
+-- The missing member is reported even for a parameter or an element.
+#guard go ["def f(x: Int):", "    var u = x^.nope", "def main():", "    f(3)"] ==
+  rejects (.unknownAttribute "Int" "nope") "f"
+#guard go ["def main():", "    var n: List[Int] = [1]", "    print(n[0]^.nope)"] ==
+  rejects (.unknownAttribute "Int" "nope")
+#guard go ["def f(x: Bool):", "    x^.nope()", "def main():", "    f(True)"] ==
+  rejects (.unknownAttribute "Bool" "nope") "f"
+#guard go ["def main():", "    var n: List[Bool] = [True]", "    print(n[0]^.nope)"] ==
+  rejects (.unknownAttribute "Bool" "nope")
+
+-- A call of `copy` succeeds and both places keep their values.
+#guard go ["def f(x: Int):", "    print(x^.copy(), x)", "def main():", "    f(3)",
+    "    var n: List[Bool] = [True]", "    print(n[0]^.copy(), n[0])"] ==
+  some (.finished ["3 3", "True True"])
+
 -- A `Bool` index: no overload of the list's `__getitem__` fits (#169).
 #guard inMain ["    var u = l[True]^", "    print(u.k)"] == rejects (.noMatchingMethod "__getitem__")
 #guard inMain ["    g(l[True]^)"] == rejects (.noMatchingMethod "__getitem__")

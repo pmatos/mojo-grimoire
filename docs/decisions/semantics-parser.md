@@ -13,9 +13,8 @@ error, line and message, on what it cannot read, and the constructs it
 reads but the subset excludes end with exit 3 too
 ([semantics-subset.md](semantics-subset.md#outside-the-subset)). These choices hold:
 
-- A struct's conformances give its copying: `ImplicitlyCopyable` implicit,
-  and so `TrivialRegisterPassable`, which implies it on the pinned
-  nightly (#164); `Copyable` explicit; and otherwise none.
+- A struct's [conformance list](semantics-struct-traits.md) may be empty
+  or join names with `&`. Its traits determine how it copies (#164, #862).
   `TrivialRegisterPassable` also makes the struct used by value, as `Int`
   is (`byValueIn`, `StructDecl.registerPassable`): a transfer `p^` of it
   has no effect, also before a field or a method, and a `read` argument or
@@ -23,9 +22,9 @@ reads but the subset excludes end with exit 3 too
   rules on the declaration, register-passable fields and no destructor,
   are `traitConformance` (#217,
   [conformance-classes-traits.md](conformance-classes-traits.md)).
-  Other conformances, and the decorator `@fieldwise_init` aside, are
-  read and ignored. `raises` after a function's parameters is recorded
-  beside the program, for the calls that may raise, which are outside the
+  Trait names are kept for lookup and `RegisterPassable` origins
+  (#225). The only decorator is `@fieldwise_init`. A function's
+  `raises` is recorded beside the program, for the calls that may raise, which are outside the
   subset ([semantics-subset.md](semantics-subset.md#outside-the-subset),
   #938); the program does not record it.
 - `imm` is the immutable convention, which the checker calls `read`, as
@@ -64,10 +63,10 @@ reads but the subset excludes end with exit 3 too
   method's name and the name after `.` may be either word (#278). Inside a
   struct's methods, `Self` is the struct, also as the constructor `Self(…)`;
   not yet as a field's type (#203). Before that, each name in a type that a
-  variable or a parameter in scope hides is marked, and the checker rejects
-  it as `valueAsType`
-  ([conformance-classes.md](conformance-classes-types.md#types-that-a-variable-hides),
-  #193).
+  variable or parameter hides is marked as `valueAsType`. Applied
+  `List` and `Array` wait for the variable's type and become subscripts
+  ([hidden types](conformance-classes-types.md#types-that-a-variable-hides),
+  #193, #232).
 - A block is a scope. A `var` or `ref` declared in the block of an `if`, an
   `else` or a `while` may have the name of a variable or a parameter of an
   enclosing block: it shadows the outer one from its declaration to the end
@@ -99,13 +98,13 @@ reads but the subset excludes end with exit 3 too
   compiler reports it. `Int(…)`, `Bool(…)` and `NoneType(…)` construct the
   program's struct where it is declared; with no such struct, `Int(…)` and
   `Bool(…)` are the compiler's builtin conversions, which the model does
-  not read yet, and it rejects them as `unknownFunction` (#452's probe).
+  not read yet, and it rejects them as `unknownVariable` (#452's probe, #126).
   `List[…]` or `Array[…]` where the program declares a struct of that name
   is outside the subset: the compiler rejects the type argument with
   "'List' has no free parameters; remove the extra binding", which has no
   class, and the model exits 3 at the line of the name
-  (`shadowApplication`). `List` or `Array` with no `[…]` stays a syntax
-  error, which the compiler accepts for the program's struct and for the
+  (`shadowApplication`). As a type, `List` or `Array` without `[…]` stays
+  a syntax error, which the compiler accepts for the program's struct and for the
   standard library's type with an elided element type.
 - A function, a method, an initializer or a destructor declared with
   `fn`, also after a decorator, and `fn` where a statement or an
@@ -126,9 +125,9 @@ reads but the subset excludes end with exit 3 too
   [conformance-parse-rejections.md](conformance-parse-rejections.md#reserved-words-and-unbindable-names).
   A variable, a `ref` binding, an assignment target, a parameter, a
   field, a function, a struct, a type, a conformance or an operand named
-  by one is a syntax error at the line of the word, with exit 3, where
-  the compiler fails to parse each, but for two shapes of `lambda` that
-  it reads as a lambda expression (#1012). Where a type, a conformance
+  by one gives exit 3 on its line. For a result starting with `lambda:`
+  the error is at the body or end of file. A binding `var lambda: Int`
+  stays outside the subset (#1012). Where a type, a conformance
   or an operand is read, `not`, `var`, `ref`, `async`, `await` and
   `comptime` start an expression or a pattern of their own, and the error
   is at the token after the word, as the compiler's (`expressionKeywords`). A declaration that binds
@@ -141,10 +140,9 @@ reads but the subset excludes end with exit 3 too
   construct that the word starts, as "expected '(' after 'comptime'";
   the model's message is "`W` is a keyword" or "`W` cannot be the name of
   a declaration", since no exit-3 message is compared, a routine choice.
-  `alias` is a name, as in the compiler, and so are `mut`, `out`,
-  `deinit` and `raises` outside a convention in the compiler, which the
-  model still reads as keywords (#78). A method and a name after `.` may
-  be any of these words.
+  `alias` is a name. So are `mut`, `out` and `deinit` except where a
+  parameter starts, and `raises` except just after the parameter list
+  (#78). Each can name a method or follow `.`.
 - An `out` parameter of a function or a method is the call's result: the
   caller does not pass it, and the call gives a value of its type (#448).
   `return e` initializes it with `e`, replacing the value assigned to it;
@@ -159,10 +157,10 @@ reads but the subset excludes end with exit 3 too
   `List` or a struct there is `implicitCopy` first, and the model reports
   `invalidReturn`, after the same copy error, when the value copies. A value the `return` moves out of
   the parameter, `return r^`, is that transfer, which initializes the
-  parameter with the value it holds. A free function named `__init__`,
-  `__deinit__` or `__del__` is a `notAMethod`, where the compiler reports
-  that it must be a method. A `main` with an `out` parameter, or any
-  shape but no parameters and no result, is `noMain`, whose class the
+  parameter with the value it holds. A free function gives `notAMethod`
+  for `__init__`, `__deinit__`, `__del__` or an operator name reserved
+  for methods (`methodOnlyOperator`, #1174). A `main` with an `out`
+  parameter, or any shape but no parameters and no result, is `noMain`, whose class the
   compiler's messages for a `main` of the wrong shape do not map; its
   message for a program with no `main` maps to it
   ([the entry point](conformance-classes-main.md)). A free function's `out`
@@ -264,15 +262,14 @@ reads but the subset excludes end with exit 3 too
   docstring's last line, when any token follows it in the file; at the
   end of the file, after which only blank lines, whitespace and comments
   stand, the compiler accepts it, and so does the model, which reads a
-  function's body there as `pass` (#980). A later line at the top level
-  that starts no declaration, such as an expression, is the compiler's
-  first error, before any error in a body; the model reports it first
-  only after such a body (`laterTopLevel`). A docstring on the line of
+  function's body there as `pass` (#980). A later top-level line that
+  declares nothing comes first
+  ([parse order](conformance-parse-order.md), #1035). A docstring on the line of
   the `:` followed by a deeper line is not the whole body; the compiler
   reads the deeper lines as the body, and the model rejects them (#1007).
   Docstrings at another indentation than the members' are still syntax
-  errors (#981). A `"""` string may span lines, and the tokens after it
-  are on the line where it closes.
+  errors (#981). For all four delimiters, see
+  [String literals](conformance-parse-docstrings.md#string-literals).
 - `List[T]()` is an empty list. `List[T](e1, …, en)` with arguments is
   read as its own expression, which the checker accepts only for one
   argument that is a list or an array of `T`, or a call of `range` (see

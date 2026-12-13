@@ -30,6 +30,7 @@ releases, depend only on which slots are live once it is done.
 *Theorem: expressions.* The explicit form of an expression, of operands,
 of an operand read late and of a place depends only on which slots are
 live once they are evaluated, and on which are held while they are.
+For operands this holds with the same releases supplied for earlier copies.
 :::
 
 :::readable MojoGrimoire.Elab.dying_congr MojoGrimoire.Elab.retained_congr MojoGrimoire.Elab.drops_congr MojoGrimoire.Elab.dropsAfter_congr MojoGrimoire.Elab.elabPrintOps_congr MojoGrimoire.Elab.elabPrintArgs_congr MojoGrimoire.Elab.elabAssign_congr
@@ -47,9 +48,9 @@ MojoGrimoire.Elab.indexExpr_congr 7447236104971718188
 
 MojoGrimoire.Elab.elabExpr_congr 13354127394088334796
 
-MojoGrimoire.Elab.elabOps_congr 4175992038442225395
+MojoGrimoire.Elab.elabOps_congr 15644371858527973729
 
-MojoGrimoire.Elab.elabLate_congr 9098318973989722092
+MojoGrimoire.Elab.elabLate_congr 15765156398818870453
 
 MojoGrimoire.Elab.elabPlace_congr 12809579094057095750
 

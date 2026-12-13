@@ -106,7 +106,7 @@ that those variables outlive the reference.
   agree on their references, when both sides still name the same variables.
 
 It admits no new program. The shared frame carries the positional
-condition, and `ScalarFrame.exit` uses `RefFrame.exit_positional`.
+condition, and `ScalarFrameAt.exit` uses `RefFrame.exit_positional`.
 `RefScope` therefore does not import `ScalarFrame`.
 
 `RefScalars` proves what the run does for reads and writes through a
@@ -242,11 +242,13 @@ assignment is accepted.
 
 Later work:
 
-- **Paths.** #34 step 2c gives `ParamCells.cells`, `Borrowed`,
-  `CleanupBindings` and `ScalarFrame.cells` a part of a cell, but only a
+- **Paths.** #34 step 2c gives `ParamCellsAt.cells`, `Borrowed`,
+  `CleanupBindings` and `ScalarFrameAt.cells` a part of a cell, but only a
   `read` struct parameter is bound off the root
   ([structs, step 2c](structs.md#step-2c-part-1-parameters-at-parts-of-cells)).
-  Scalar and list variables, and so their reads and writes, stay at roots.
+  The [field binding rule](struct-writes.md) of step 3a also admits
+  mutable borrows at paths. The current reference rules still use the
+  specialization where scalar and list variables stay at roots.
 
 ## Step 2: the shared grammar
 
