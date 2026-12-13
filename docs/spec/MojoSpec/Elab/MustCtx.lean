@@ -31,10 +31,10 @@ its value is loaded and those kept until the load are independent of
 future writes.
 :::
 
-:::readable MojoGrimoire.Elab.MustCtx.expr MojoGrimoire.Elab.MustCtx.ops MojoGrimoire.Elab.MustCtx.late MojoGrimoire.Elab.MustCtx.place
+:::readable MojoGrimoire.Elab.MustCtx.expr MojoGrimoire.Elab.MustCtx.ops MojoGrimoire.Elab.MustCtx.late MojoGrimoire.Elab.MustCtx.placeSum MojoGrimoire.Elab.MustCtx.place
 *Theorem.* An expression destroys exactly the same values at the same
 points under either account of future writes. This holds for operands
-read late and for places, including the temporaries of each index.
+read late and for places, including each index’s temporaries and the summaries of uses, transfers and drops.
 The same holds for any fixed schedule of releases after copies.
 :::
 
@@ -76,6 +76,8 @@ MojoGrimoire.Elab.MustCtx.expr 766346703197903424
 MojoGrimoire.Elab.MustCtx.ops 13072580150193736466
 
 MojoGrimoire.Elab.MustCtx.late 11800689834837115166
+
+MojoGrimoire.Elab.MustCtx.placeSum 10788422924158417761
 
 MojoGrimoire.Elab.MustCtx.place 3523802372622324246
 

@@ -253,3 +253,11 @@ where its temporaries were never filled.
   through the body. The compiler places that destruction after the last
   use of `self` inside `e`; a print from the rest of `e` can therefore
   come in another order than the model gives it (#673).
+- Elaboration returns, with each elaborated expression and place, the
+  slots that the input uses and transfers from and those that the output
+  destroys, so no operation or subscript walks its operands again
+  (`MojoGrimoire.Elab.OperationFacts`,
+  `MojoGrimoire.Elab.OperationTransfers`). A chain of operators (#283) or
+  of indices (#1118) is elaborated in time linear in its depth. The lists
+  of destroyed and transferred slots are read only for what they hold, so
+  they are proved to hold what walking again would find, in any order.

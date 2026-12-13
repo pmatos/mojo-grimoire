@@ -64,7 +64,7 @@ theorem expr (c : Ctx) (top : Bool) (e : Expr) (after : List Place) :
       copyDrops { c with mustWrite := w } src es pre = copyDrops c src es pre := by
     simp only [copyDrops, copyGroups, load c w]
     rfl
-  cases e <;> simp only [elabExpr, expr c, ops c, late c, place c, args c w, direct c w,
+  cases e <;> simp only [elabExpr, expr c, ops c, late c, placeSum c, args c w, direct c w,
     transferred c w, places c w, copies, op c w] <;> rfl
 termination_by structural e
 
@@ -78,15 +78,20 @@ theorem late (c : Ctx) (e : Expr) (after held due : List Place) :
   cases e <;> simp only [elabLate, ops c, late c, places c w, args c w, transferred c w] <;> rfl
 termination_by structural e
 
-theorem place (c : Ctx) (p : Place) (after : List Place) (b : Bool) :
-    elabPlace { c with mustWrite := w } p after b = elabPlace c p after b := by
+theorem placeSum (c : Ctx) (p : Place) (after : List Place) (b : Bool) :
+    elabPlaceSum { c with mustWrite := w } p after b = elabPlaceSum c p after b := by
   cases p with
   | index q i =>
-    simp only [elabPlace, place c, indexExpr, indexEarly, transferred c w,
+    simp only [elabPlaceSum, placeSum c,
       expr { c with owned := union c.owned (tempsIn i).reverse, indexOwned := true }]
-  | _ => simp only [elabPlace, place c]
+    rfl
+  | _ => simp only [elabPlaceSum, placeSum c]
 termination_by structural p
 end
+
+theorem place (c : Ctx) (p : Place) (after : List Place) (b : Bool) :
+    elabPlace { c with mustWrite := w } p after b = elabPlace c p after b := by
+  simp only [elabPlace, placeSum w c]
 
 theorem printArgs (as : List Expr) (after : List Place) :
     elabPrintArgs { ctx with mustWrite := w } as after = elabPrintArgs ctx as after := by
