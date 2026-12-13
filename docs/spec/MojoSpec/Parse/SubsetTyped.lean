@@ -48,7 +48,10 @@ a function of that name, and a variable in scope hides a function. A
 member of a receiver whose type is a list is outside the subset when it
 is one of the members listed above, called or not, and so is a member of
 an array that is one of the members of an array outside the subset,
-named "the member $`m` of an array". Only the type of the receiver tells
+named "the member $`m` of an array". A list's `byte_length` is defined
+when it is called and its element type has a layout, since the call is
+then named with a size (`sizedMethodName`); any other use of the name on
+a list, such as a method used as a value, is outside the subset. Only the type of the receiver tells
 such a member apart: a struct's member of the same name is part of the
 subset, and so is one of a value whose type inference does not give. A
 method of a struct
@@ -99,7 +102,7 @@ MojoGrimoire.Parse.Expr.typedOutside 4576972582583371902
 
 MojoGrimoire.Parse.Place.typedOutside 5531332778541871886
 
-MojoGrimoire.Parse.TypedScope.memberOutside 3292916626673878229
+MojoGrimoire.Parse.TypedScope.memberOutside 4437859160017320230
 
 MojoGrimoire.Parse.TypedScope.raisingCall 9313784494255414037
 
@@ -109,5 +112,5 @@ MojoGrimoire.Parse.TypedScope 12494746932815404520
 
 MojoGrimoire.Parse.raisingNames 3794981538030070965
 
-MojoGrimoire.Parse.unmodelledListMembers 2604357008249798327
+MojoGrimoire.Parse.unmodelledListMembers 898819851946411505
 ```

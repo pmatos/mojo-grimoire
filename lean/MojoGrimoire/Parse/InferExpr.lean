@@ -171,7 +171,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
   | .method p m args =>
     let (p', pt) := inferPlace prog env p
     let typed := Thunk.mk fun _ => inferList prog env [] args
-    let m := arrayMethodName pt m args typed
+    let m := sizedMethodName prog pt (arrayMethodName pt m args typed)
     let sig := pt.bind fun t => (methodSig prog t m args.length).toOption
     match p, pt with
     | .var x, none =>

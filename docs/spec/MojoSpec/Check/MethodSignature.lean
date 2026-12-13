@@ -63,6 +63,8 @@ are not yet specified. A call of `__getitem__` with one argument is the
 subscript of the list, and so is a call of `unsafe_get` whose index is an
 $`\mathsf{Int}` that is no constant below zero, a literal of one
 $`\mathsf{Int}` read as that $`\mathsf{Int}`.
+`byte_length`, named with the size of the element type
+(`byteLengthName`), gives an $`\mathsf{Int}` and takes the list `read`.
 :::
 
 :::readable MojoGrimoire.Check.arrayMethod
@@ -88,7 +90,7 @@ MojoGrimoire.Check.funSig 13400757527487105515
 
 MojoGrimoire.Check.seqElem 18068182914413927999
 
-MojoGrimoire.Check.listMethod 12020985931542626093
+MojoGrimoire.Check.listMethod 15831222682971167534
 
 MojoGrimoire.Check.arrayMethod 1255036483996788919
 ```
