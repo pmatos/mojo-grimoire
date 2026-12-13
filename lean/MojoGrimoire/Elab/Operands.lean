@@ -272,4 +272,39 @@ theorem withDropsOf_nonempty {e : Expr} {pre : List Place} (h : pre.isEmpty = fa
   unfold withDropsOf
   rw [h]; rfl
 
+/-- An elaboration, `out`, of an expression or of a list of operands, with
+the slots that the input uses, `uses`, and those that `out` destroys,
+`dropped`: `elabExpr_uses` and `elabExpr_dropped` show that they are
+`uses` and `droppedIn`. `transferred` holds each slot from which the input may
+transfer a whole value or a part, including a consuming method receiver. -/
+structure Elaborated (α : Type) where
+  out : α
+  uses : List Place
+  dropped : List Place
+  transferred : List Place
+
+/-- The elaborated operation `e`, which uses `u`, destroys `pre` once its
+operands are read and `early` then `post` once it is done, and whose
+operands destroy `inner`. The inputs may transfer from `moved`. -/
+def Elaborated.op (e : Expr) (u pre early post inner moved : List Place) : Elaborated Expr :=
+  ⟨withDropsOf e pre early post, u, pre ++ early ++ post ++ inner, moved⟩
+
+/-- The elaborated operation `e`, made from `src`, which uses `u`, destroys
+`pre` once its operands are read and `post` once it is done, and whose
+operands destroy `inner`. The parameters among `post` die before the
+temporaries that a call borrows, even at the top of a statement, `top`;
+the local variables die after them, or with the statement's other values
+at its top (`splitPost`, #407), but the hidden variables of the
+temporaries made in its operands, which die with the temporaries that a
+call borrows (#199). So do, at the top, the parameters that a reference it
+returns may point into, which the statement reads once the operation is
+done: the statement destroys them after its other values (#422). In a
+place's index (`indexOwned`) the local variables die once the index is read
+instead, before the place. -/
+def Elaborated.opAt (ctx : Ctx) (top : Bool) (src e : Expr) (u pre post inner moved : List Place) :
+    Elaborated Expr :=
+  let s := splitPost ctx (if top then diff post (locSlots ctx.prog ctx.sl ctx.env src) else post)
+  .op e u pre s.1 (if top then s.2.filter fun q =>
+    (tempsIn e).contains q || (ctx.indexOwned && ctx.owned.contains q) else s.2) inner moved
+
 end MojoGrimoire.Elab

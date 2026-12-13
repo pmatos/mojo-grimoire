@@ -10,6 +10,11 @@ namespace MojoGrimoire.Check.CallLive
 
 open MojoGrimoire.Core MojoGrimoire.Elab SlotPreservation ElaborationFrame RootCleanup CallBorrow
 
+/-- Named operands contain no pending getter to release a copy. -/
+theorem copyDrops_places (ctx : Ctx) (src : Expr) (args : List Name) (pre : List Place) :
+    copyDrops ctx src (places args) pre = [] := by
+  simp [copyDrops,places,loadsGetter,isGetter]
+
 /-- Validate the actual lowered free call from its original result and the storage
 conditions on its directly named operands. -/
 theorem checked_call (ctx : Ctx) (top : Bool) (f : Name) (sig : Signature) (args : List Name)
@@ -40,7 +45,7 @@ theorem checked_call (ctx : Ctx) (top : Bool) (f : Name) (sig : Signature) (args
   have noDiff (ls : List Place) : diff ls [] = ls := by apply List.filter_eq_self.mpr; simp
   have unionNil (ls : List Place) : union ls [] = ls := by simp [union]
   have emptyUnion (ls : List Place) : union [] ls = ls := by simp [union]
-  simp only [callee,goneEmpty,noDiff,unionNil,emptyUnion]
+  simp only [callee,goneEmpty,noDiff,unionNil,emptyUnion,copyDrops_places,List.flatten_nil]
   change ∃ _, Consumed (Elaborated.opAt ctx top e (.call f ops.out) ops.uses d.1 d.2.1 ops.dropped ops.transferred).dropped mid _ ∧ _
   rw [opsOut,opsDrops]
   exact ⟨out,shape ▸ frame,valid⟩
@@ -89,7 +94,7 @@ theorem checked_method (ctx : Ctx) (top : Bool) (receiver method : Name) (ty : T
   have emptyUnion (ls : List Place) : union [] ls = ls := by simp [union]
   have noMoves : transferredIn ctx (.place (.var receiver)) = [] := rfl
   have margs : transferredArgs ctx.sl false sig.params (places args) = [] := transferredArgs_places ctx.sl false sig.params args
-  simp [lookup,inputsEq,gone,emptyUnion,noDiff,noMoves,unionNil,placeTyOf,receiverTy,target,Except.toOption,margs]
+  simp [lookup,inputsEq,gone,emptyUnion,noDiff,noMoves,unionNil,placeTyOf,receiverTy,target,Except.toOption,margs,copyDrops_places]
   change ∃ z, Consumed (Elaborated.opAt ctx top e (.method (.var receiver) method ops.out) uses d.1 d.2.1 ops.dropped ops.transferred).dropped mid z ∧ _
   rw [opsOut,opsDrops]
   exact ⟨out,shape ▸ frame,valid⟩

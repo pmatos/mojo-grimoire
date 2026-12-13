@@ -60,7 +60,8 @@ nothing.
 *Lemma: expressions.* Erasing the drops of an operation that the destruction of values
 wraps gives the operation, and erasing the drops of an explicit
 expression, or list of operands, gives what was made explicit, with its drops
-erased. The proof is by mutual induction on expressions and lists of them.
+erased. This includes releases passed to a getter after an earlier copy.
+The proof is by mutual induction on expressions and lists of them.
 :::
 
 :::readable MojoGrimoire.Elab.stripExprs_elabPrintOps
@@ -133,9 +134,9 @@ MojoGrimoire.Elab.stripExpr_withDropsOf 11387281384387750448
 
 MojoGrimoire.Elab.stripExpr_elabExpr 6965392299872367313
 
-MojoGrimoire.Elab.stripExprs_elabOps 13655218329212624192
+MojoGrimoire.Elab.stripExprs_elabOps 18439923196657303764
 
-MojoGrimoire.Elab.stripExpr_elabLate 2886672565188414439
+MojoGrimoire.Elab.stripExpr_elabLate 6284877840310409700
 
 MojoGrimoire.Elab.stripPlace_elabPlace 1413732144484609802
 

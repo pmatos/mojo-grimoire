@@ -285,8 +285,8 @@ theorem elabExpr_wraps (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) 
 termination_by structural e
 
 /-- Elaborating operands with no releases wraps each of them. -/
-theorem elabOps_wraps (ctx : Ctx) (es : List Expr) (after held : List Place) (free : listDropFree es = true) :
-    WrapsList es (elabOps ctx es after held).out := by
+theorem elabOps_wraps (ctx : Ctx) (es : List Expr) (after held : List Place) (free : listDropFree es = true)
+    {copies : List (List Place)} : WrapsList es (elabOps ctx es after held copies).out := by
   match es with
   | [] => exact .nil
   | e :: rest =>
@@ -303,8 +303,8 @@ termination_by structural es
 
 /-- Elaborating an operand read late, a subscript or a literal, with no
 releases wraps it. -/
-theorem elabLate_wraps (ctx : Ctx) (e : Expr) (after held : List Place) (free : exprDropFree e = true) :
-    Wraps e (elabLate ctx e after held).out := by
+theorem elabLate_wraps (ctx : Ctx) (e : Expr) (after held : List Place) (free : exprDropFree e = true)
+    {due : List Place} : Wraps e (elabLate ctx e after held due).out := by
   match e with
   | .call f args =>
     simp only [exprDropFree] at free
@@ -319,8 +319,11 @@ theorem elabLate_wraps (ctx : Ctx) (e : Expr) (after held : List Place) (free : 
     · rename_i int
       simp only [Elaborated.opAt,Elaborated.op]
       exact .list (by simpa using int) (elabOps_wraps ctx es _ _ free)
+  | .temp x v =>
+    simp only [elabLate]
+    exact .temp (elabLate_wraps ctx v _ _ free)
   | .method .. | .binary .. | .unary .. | .listInit .. | .copy _ | .int _ | .bool _
-    | .str _ | .place _ | .transfer _ | .withDrops .. | .temp .. =>
+    | .str _ | .place _ | .transfer _ | .withDrops .. =>
     simp only [elabLate]
     exact wraps_refl _ free
 termination_by structural e

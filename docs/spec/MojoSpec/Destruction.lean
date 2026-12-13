@@ -10,6 +10,7 @@ import MojoSpec.Elab.LiveTree
 import MojoSpec.Elab.Temps
 import MojoSpec.Elab.Late
 import MojoSpec.Elab.Operands
+import MojoSpec.Elab.CopyDrops
 import MojoSpec.Elab.Operations
 import MojoSpec.Elab.Return
 import MojoSpec.Elab.Dying
@@ -64,6 +65,8 @@ explicit as a `drop` of the value, so that execution destroys only what a
 {includeReadable "." MojoGrimoire.Elab.Late "Subscripts read late" MojoSpec.Elab.Late (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Operands "What an operation destroys" MojoSpec.Elab.Operands (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.CopyDrops "Copies before late getters" MojoSpec.Elab.CopyDrops (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Operations "Destruction in operations" MojoSpec.Elab.Operations (level := 1)}
 
