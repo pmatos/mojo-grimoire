@@ -118,7 +118,8 @@ call's misfit of its arguments is that error.
 :::readable MojoGrimoire.Parse.borrowedTransfer
 *Definition: a borrowed transfer.* A transfer $`p\,\hat{}` that is
 checked as a transfer but borrowed becomes the place $`p\,\hat{}`: the
-one argument of $`\mathsf{List}[u](p\,\hat{})`, the value of
+one argument of $`\mathsf{List}[u](p\,\hat{})`, the target of
+`ref r = p^`, the value of
 $`\_ = p\,\hat{}`, an operand of a comparison that borrows it
 (`borrowedOperand`), a built-in `print` or `len` argument,
 the left operand of a mixed `and` or `or`, and an $`\mathsf{Int}` or a list that

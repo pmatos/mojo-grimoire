@@ -76,6 +76,14 @@ choices (#18):
   `read` parameter stays `transferFromBorrowed`, also passed to a `mut`
   parameter (#85). `t^` of type `Int`, `Bool` or
   `None` is the place `t` (#50, #131).
+- `ref r = p^` borrows `p` without moving it (#102). After inference,
+  a transfer becomes the place `transferred p` (`borrowedTransfer`).
+  `requireOwnOrigin` types the place first, so `l[zz]^` reports an
+  unknown `zz` before `transferFromElement`, which precedes a moved
+  container. The value must be whole and transferable. The binding
+  uses it even if `r` is unused. Then `r` names `p` with its mutability
+  and `r.f` uses only `p.f` (`directTarget`). For types used by value,
+  such as `Int`, inference already replaced `p^` with `p`.
 - A reference may be changed when every origin allows it: a `mut`
   parameter does, a `ref` parameter as its argument does, a `read`
   parameter does not. A place reached through `p^` passed to a `ref`
@@ -278,27 +286,5 @@ choices (#18):
 
 ## Argument exclusivity
 
-A mutable borrow by `ref`, including `ref self`, must be exclusive
-(#381). After `ref r = pick(y, z, True)`, passing `r` and `y` by `ref`
-gives `argumentExclusivity`, even if `z` is a temporary. So does
-passing a list by `ref` and borrowing an element by `read`. Two
-immutable borrows may overlap. A binding or returned reference
-preserves a `ref` parameter's caller-dependent mutability (#139).
-Returning a reference through a `read` parameter makes it immutable.
-
-A `read` borrow, including `self`, counts as mutable for exclusivity
-when several origins all pass on mutability (#86). The compiler rejects
-`first(pick(a, b, True), b)` even if `pick` selects `a`. A single origin,
-a read-only origin or a copy passed by value permits both reads.
-
-All elements of a list or array may alias. Distinct fields such as
-`a[0].w` and `a[1].k` do not. Borrowing a list element by `ref` or
-`read` allows an immutable borrow of its list or a place holding it,
-as in `inspect(xs[0], xs)`. The callee may change neither. A mutable
-borrow of the element still clashes with a mutable borrow of its list
-and with another element. Array elements have no exemption.
-
-The compiler accepts a list element passed `mut` beside its list
-passed immutably, but what the callee reads depends on optimization.
-The fixed compiler rejects this (D-0017), including a `ref` with a
-mutable origin once the model parses one (#557).
+See [argument exclusivity](semantics-references-exclusivity.md) for when
+two arguments may borrow overlapping places.
