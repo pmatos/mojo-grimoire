@@ -21,7 +21,7 @@ declaration in the order of the declarations, and each method's with its
 struct's members. A body that uses a function or a method makes Mojo
 resolve its signature at that use.
 
-:::readable MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct
+:::readable MojoGrimoire.Check.rejectedDependency MojoGrimoire.Check.resolveStruct
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it, or a
 free function's signature before it, reaches it. Its conformances are
@@ -32,14 +32,21 @@ method has a field's name (`checkFieldNames`), a
 `traitConformance` (`checkTrivialDestructor`). Then the rest of its
 declaration is checked (`checkFieldDecls`): its destructor, each of its
 initializers in the order they are declared, and then its field types.
+Each initializer parameter resolves the struct it reaches at this point,
+before any later parameter or field type. An ordinary method's parameters
+do not resolve struct declarations here.
 Then, field by field, a field that is a
 list or an array of a struct, at any depth, resolves that struct now if
 it is not resolved yet. A struct that declares no destructor,
 `__deinit__` or its older name `__del__`, gets one synthesized,
-which needs each such field's type to be `Deinitable`: a
-field whose struct is still being resolved closes a cycle and is rejected
-there, `recursiveStruct`, when it lies on a cycle with no field through a
-list; the others are accepted, which Appendix A lists as a divergence. A struct that declares either
+which needs each such field's type to be `Deinitable`. A field whose
+struct is still being resolved is rejected there, `recursiveStruct`
+(`rejectedDependency`). This includes a field that leads back to a
+struct through an initializer parameter alone. For example, when
+`S.__init__` takes a `List[Pair]`, a field of `Pair` of type `Array[S, 2]`
+needs `S` before its declaration is complete. There is one exception.
+If the field closes cycles of fields and all of them pass through a
+list, the field is accepted, as Appendix A explains. A struct that declares either
 goes on only through a field of lists or arrays of lists or
 arrays, and is never rejected so. A field of a struct type leads nowhere.
 After these fields resolve the structs they reach, an explicit
@@ -53,8 +60,8 @@ implicitly, has the method `copy`, so a field named `copy` redefines it,
 the declaration, before the struct's other methods and every body.
 :::
 
-:::readable MojoGrimoire.Check.paramStruct MojoGrimoire.Check.resolveReached MojoGrimoire.Check.resolveConformances MojoGrimoire.Check.resolveParams MojoGrimoire.Check.resolveSignature
-*Rule: a signature resolves the structs it names.* The parameters resolve
+:::readable MojoGrimoire.Check.resolveReached MojoGrimoire.Check.resolveConformances MojoGrimoire.Check.resolveParams MojoGrimoire.Check.resolveSignature
+*Rule: a free function's signature resolves the structs it names.* The parameters resolve
 in their order, and then the result. A list or an array of a struct, under
 any number of lists and arrays, resolves that struct's declaration at the
 function's place, as a field does (`resolveStruct`). A `mut`, `var` or
@@ -164,13 +171,9 @@ other type has none.
 ```pins
 MojoGrimoire.Check.ownedByValue 15837839528039633656
 
-MojoGrimoire.Check.containerStruct 13179957797239373147
+MojoGrimoire.Check.rejectedDependency 4074378831978677714
 
-MojoGrimoire.Check.nestedContainer 8189343124578578157
-
-MojoGrimoire.Check.resolveStruct 11113130759514308521
-
-MojoGrimoire.Check.paramStruct 5360124173207051785
+MojoGrimoire.Check.resolveStruct 11905823842026204871
 
 MojoGrimoire.Check.resolveReached 2358794086127570018
 
@@ -202,7 +205,7 @@ MojoGrimoire.Check.resolveCallee 9522956877267364383
 
 MojoGrimoire.Check.lateResolution 4227208632450965044
 
-MojoGrimoire.Check.structMisfit 12466636300393603242
+MojoGrimoire.Check.structMisfit 10776345827205039381
 
 MojoGrimoire.Check.resolvedFrom 711748836283772664
 
