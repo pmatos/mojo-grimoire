@@ -157,9 +157,7 @@ theorem folds_skipEntry (r : Name) (b : List Stmt) : blockFolds (skipEntry r b) 
       | var x =>
         simp only [skipEntry]
         split <;> simp [blockFolds, Stmt.folds, ih]
-      | field q f => rfl
-      | index q i => rfl
-      | transferred q => rfl
+      | _ => simp [skipEntry, blockFolds, Stmt.folds, ih]
     | _ => rfl
 
 theorem folds_insertRead (xs : List Name) (ops : List Place) (s : Stmt) (hs : (dropOf s).isSome)

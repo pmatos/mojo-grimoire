@@ -239,11 +239,27 @@ theorem outResult_nil {fd : FunDecl} (h : fd.resultOut = none) : outResult fd = 
   simp [outResult, h]
 
 /-- The body `b` without the entry drop of the `out` result `r`: that slot
-holds an uninitialized blank on entry, which is no value to destroy. -/
+holds an uninitialized blank on entry, which is no value to destroy. The
+entry drop is among the drops that `b` starts with, of parts too (#1193). -/
 def skipEntry (r : Name) : List Stmt → List Stmt
   | .drop (.var x) :: rest =>
     if x == r then skipEntry r rest else .drop (.var x) :: skipEntry r rest
+  | .drop p :: rest => .drop p :: skipEntry r rest
   | b => b
+
+/-- Of the drops `ps` that a body starts with, only those of the result's own
+slot go. The others stay, in their order. -/
+theorem skipEntry_drops (r : Name) (ps : List Place) (b : List Stmt) :
+    skipEntry r (ps.map .drop ++ b) =
+      (ps.filter fun | .var x => x != r | _ => true).map .drop ++ skipEntry r b := by
+  induction ps with
+  | nil => rfl
+  | cons p ps ih =>
+    cases p with
+    | var x => by_cases h : x = r <;> simp [skipEntry, h, ih]
+    | field q f => simp [skipEntry, ih]
+    | index q i => simp [skipEntry, ih]
+    | transferred q => simp [skipEntry, ih]
 
 /-- Elaborates a function, method or initializer. An `out` result is the
 caller's, like a `mut` parameter. A `deinit` parameter of a method dies

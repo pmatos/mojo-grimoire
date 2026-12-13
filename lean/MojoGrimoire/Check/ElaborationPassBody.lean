@@ -72,9 +72,7 @@ theorem skipEntry_append_passes (r : Name) (d : List Stmt) (n : Nat) :
       | var x =>
         simp only [List.cons_append, skipEntry]
         split <;> simp [ih]
-      | field q f => rfl
-      | index q i => rfl
-      | transferred q => rfl
+      | _ => simp [skipEntry, ih]
     | _ => rfl
 
 theorem lowered_passes (p : Program) (fd : FunDecl) (n : Nat) (body : fd.body = passes n) :
@@ -174,10 +172,7 @@ theorem explicit_normal (p env : Program) (fd : FunDecl) (mode : Bool) (ph : Pha
     exact run_passes _ _ _ _
 
 theorem mem_skipEntry (r : Name) (b : List Stmt) {s : Stmt} (h : s ∈ skipEntry r b) : s ∈ b := by
-  fun_induction skipEntry r b <;> simp_all
-  rcases h with h | h
-  · exact .inl h
-  · rename_i ih; exact .inr (ih h)
+  fun_induction skipEntry r b <;> grind
 
 /-- `pass` statements hold no `break`, `continue` or `return`. -/
 theorem quiet_pass_list (n : Nat) : ∀ s ∈ passes n, stmtExitOutside s = (none, false) := by
