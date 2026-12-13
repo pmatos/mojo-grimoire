@@ -141,6 +141,18 @@ def listMethodRun (drop : Value → EvalM Unit) (fuel : Nat) (r : Ref) (m : Name
     else listMethodOn r m [k]
   | m, vs => listMethodOn r m vs
 
+/-- Runs `p.__init__(args)` on a list: the new list that `List[u](args)`
+gives, the elements of its one argument, read by `source`, or none. The
+receiver is located, with its indices and their effects, only when the call
+evaluates it (`evaluatedReceiver`), and is left as it is (#1222). -/
+def listInit (locate : Place → EvalM Ref) (source : Expr → EvalM Value) (p : Place) :
+    List Expr → EvalM Value
+  | args => do
+    if evaluatedReceiver p then discard (locate p)
+    match args with
+    | [a] => source a
+    | _ => pure (.list [])
+
 /-- Runs the call of the method `m` of the list at `r` with the arguments
 `args`: reads them (`listArgs`), runs `before`, which drops the places
 that the call ends, calls the method (`listMethodRun`) with the fuel

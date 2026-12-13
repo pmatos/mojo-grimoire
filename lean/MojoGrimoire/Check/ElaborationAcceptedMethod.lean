@@ -152,7 +152,8 @@ theorem accepted_method (ctx : Ctx) (top : Bool) (receiver method : Name) (ty : 
     (scope : ∀ x ∈ receiver :: args, ordinary x s)
     (owners : ∀ x ∈ receiver :: args, .var x ∈ ctx.owned → (visible x s).any (·.access == .owned) = true)
     (phase : s.phase = .flow) (reachable : s.live = true)
-    (value : (checkExprAs ctx.prog asRef (.method (.var receiver) method (places args))).run s = .ok (result,mid)) :
+    (value : (checkExprAs ctx.prog asRef (.method (.var receiver) method (places args))).run s = .ok (result,mid))
+    (other : method ≠ "__init__") :
     let actual := elabExpr ctx top (.method (.var receiver) method (places args)) after
     ∃ out, Consumed actual.dropped mid out ∧ (checkExprAs ctx.prog asRef actual.out).run s = .ok (result,out) := by
   obtain ⟨frame,ready⟩ := method_input_state ctx.prog s mid receiver method ty sig self args asRef result selfParam binding callee phase reachable scope value
@@ -166,5 +167,6 @@ theorem accepted_method (ctx : Ctx) (top : Bool) (receiver method : Name) (ty : 
     exact whole_owned x mid (ready x member) (by simpa [visible,sameVars] using owners x member owned)
   · intro prm x paired _ _
     exact ready x (List.of_mem_zip paired).2
+  · exact other
 
 end MojoGrimoire.Check.CallInput

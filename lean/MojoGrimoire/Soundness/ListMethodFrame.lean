@@ -46,7 +46,8 @@ theorem evalListMethod {prog : Program} {env : Env} {m : Machine} {x name : Name
     rw [evalCall]
     simp only [List.isEmpty_nil, ite_true, List.filter_nil, bind_assoc]
     apply Executes.nested 1
-    simp only [seqMethodCall, notOperator, Option.isSome_none, Bool.false_and, Bool.false_eq_true, ite_false]
+    have other : (name == "__init__") = false := by rcases plain with rfl | rfl <;> rfl
+    simp only [other, seqMethodCall, notOperator, Option.isSome_none, Bool.false_and, Bool.false_eq_true, ite_false]
     apply (readVariableRef lookup prog n m).bindExec
     rw [root]
     apply (readListRoot slot).bindExec

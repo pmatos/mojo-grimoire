@@ -119,6 +119,22 @@ def evaluatedReceiver : Place → Bool
   | .field p _ => evaluatedReceiver p
   | .index .. | .transferred _ => true
 
+/-- The parameters, given the call's signature, and the operands that a
+call of the method `m` with the arguments `args`, on the place `q` of type
+`t`, builds its result from: the receiver and the arguments, but for
+`__init__` on a list, whose one argument is passed by `ref`, as that of
+`List[u](…)` is, and whose receiver is none. -/
+def builtOperands (t : Ty) (m : Name) (q : Place) (args : List Expr) :
+    (Signature → List Param) × List Expr :=
+  match listInitElem t m with
+  | some u => (fun _ => [⟨.ref, "iterable", .list u⟩], args)
+  | none => (Signature.allParams, .place q :: args)
+
+/-- Whether a call of the method `m` on the place `p` evaluates the
+receiver: every call but `__init__` on a place with no subscript or
+transfer (`evaluatedReceiver`), which only names the receiver's type. -/
+def receiverEvaluated (p : Place) (m : Name) : Bool := m != "__init__" || evaluatedReceiver p
+
 /-- The signature of the method `m` of an array of `k` elements of type
 `t` (#912): `__len__`, `__contains__` and `__getitem__` as a list's, with
 the array `read`, but `__contains__` on elements that hold `None`

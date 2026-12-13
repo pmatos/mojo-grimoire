@@ -135,10 +135,24 @@ theorem checkConstructed_listMethodRoot {prog : Program} {s : State} {x recv nam
   have dst := resolvePlace_local (p := .var x) target targetDirect
   have value := resolvePlace_local (p := .var recv) source receiverDirect
   have getState : (get : CheckM State).run s = .ok (s, s) := rfl
+  have operands : builtOperands (.list u) name (.var recv) args =
+      (Signature.allParams, .place (.var recv) :: args) := by
+    have other : name ≠ "__init__" := by
+      rintro rfl
+      simp [methodSig, listMethod, pure, Except.pure] at known
+      subst known
+      simp [Signature.allParams, borrowingArgs] at borrowed
+    unfold builtOperands listInitElem
+    split
+    · rename_i found
+      split at found
+      · exact absurd ‹_› (by simp_all)
+      · cases found
+    · rfl
   unfold checkConstructed
   dsimp only
-  rw [bind_value ty, known]
-  dsimp only
+  rw [bind_value ty]
+  simp only [operands, known]
   split
   · rename_i build
     rw [changed, pure_bind, bind_value ty, known]

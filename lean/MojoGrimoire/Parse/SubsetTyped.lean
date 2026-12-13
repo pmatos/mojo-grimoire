@@ -11,8 +11,8 @@ by the human's rulings of 2026-12-10:
   model does not have yet, called, read or assigned (#911), until each
   type's own issue models it: the methods that take or give an
   `Optional`, an iterator, a hasher, a writer, a pointer, an allocation or
-  a closure, or that raise, `index` among them; an explicit `__init__` or
-  `__deinit__`; and the private methods and fields that Mojo does not
+  a closure, or that raise, `index` among them; `__init__` and
+  `__deinit__` read without a call; and the private methods and fields that Mojo does not
   hide, such as `_len` and `_realloc` (`unmodelledListMembers`). A name
   that `List` lacks stays `unknownAttribute`, as the compiler reports it;
 - a use of a member of an array whose types the model does not have yet
@@ -49,7 +49,7 @@ the model does not run, `extend`, `__add__`, `__iadd__`, `__mul__`,
 stay unknown attributes until their own issues (#907, #908, #909). -/
 def unmodelledListMembers : List Name :=
   ["index", "try_index", "__iter__", "__reversed__", "__hash__", "write_to", "write_repr_to",
-   "byte_length", "unsafe_ptr", "unsafe_take_allocation", "deinit_with", "__init__",
+   "byte_length", "unsafe_ptr", "unsafe_take_allocation", "deinit_with",
    "_len", "_storage", "_realloc", "_grow_amortized", "_unchecked_grow", "_storage_ptr",
    "_unsafe_next_uninit_ptr", "_unsafe_assume_destroyed_and_deallocate", "_dangling_storage",
    "_dealloc_storage", "_write_self_to", "_annotate_new", "_annotate_delete",
@@ -108,12 +108,24 @@ def TypedScope.memberOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Na
     Option String :=
   match env.placeTy sc.prog p with
   | some (.list _) =>
-    if unmodelledListMembers.contains m || !call && m == "__deinit__" then
+    if unmodelledListMembers.contains m || !call && (m == "__init__" || m == "__deinit__") then
       some (outsideListMember m)
     else none
   | some (.array ..) =>
     if MojoGrimoire.Check.arrayOutsideMembers.contains m then some (outsideArrayMember m) else none
   | some (.struct s) => if call then sc.raisingOf (some s) m else none
+  | _ => none
+
+/-- A call of `range` outside `List[T](...)`, which is in the subset as the
+argument of `__init__` on a list too: that of the call of the method `m` on
+the place `p` with the arguments `args`, when it is `__init__` on something
+else. -/
+def TypedScope.rangeOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Name) :
+    List Expr → Option String
+  | [.call "range" _] =>
+    if m == "__init__" && !(env.placeTy sc.prog p matches some (.list _)) &&
+        MojoGrimoire.Check.builtinRange sc.prog "range" && (env.lookup "range").isNone then some outsideRange
+    else none
   | _ => none
 
 mutual
@@ -137,7 +149,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
   | .place p | .transfer p | .copy p => Place.typedOutside sc env p
   | .call f args => sc.raisingCall env f <|> Expr.listTypedOutside sc env args
   | .method p m args =>
-    Place.typedOutside sc env p <|> sc.memberOutside env p m true <|>
+    Place.typedOutside sc env p <|> sc.memberOutside env p m true <|> sc.rangeOutside env p m args <|>
       Expr.listTypedOutside sc env args
   | .unary _ a => Expr.typedOutside sc env a
   | .binary _ a b => Expr.typedOutside sc env a <|> Expr.typedOutside sc env b

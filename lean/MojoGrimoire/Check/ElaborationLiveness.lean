@@ -83,7 +83,7 @@ theorem elabExpr_protects (ctx : Ctx) (q : Place) (top : Bool) (e : Expr) (after
   | .method p m args =>
     simp only [inputExprSlots, List.mem_append, not_or] at clear
     obtain ⟨first, last, keep⟩ := opDrops_protects q ctx.owned
-      (directOf ctx (.place p) (methodModes ctx.prog ctx.env p m args.length).1 ::
+      (receiverOperand ctx p m (methodModes ctx.prog ctx.env p m args.length).1 ::
       directArgs ctx args (methodModes ctx.prog ctx.env p m args.length).2) after live
     simp only [elabExpr]
     apply opAt_keeps _ _ _ _ _ _ _ _ _ _ (absent_diff_of_absent _ _ _ first) (absent_diff_of_absent _ _ _ last)

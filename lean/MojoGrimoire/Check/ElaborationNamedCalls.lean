@@ -54,7 +54,8 @@ theorem checked_method (ctx : Ctx) (top : Bool) (receiver method : Name) (ty : T
     (normal : ∀ x ∈ receiver :: args, ctx.sl.of (.var x) = [.var x]) (unique : ctx.owned.Nodup)
     (value : (checkExprAs ctx.prog asRef (.method (.var receiver) method (places args))).run s = .ok (result,mid)) (phase : mid.phase ≠ .inst)
     (dying : ∀ x ∈ receiver :: args, .var x ∈ ctx.owned → .var x ∉ after → Ready (.var x) mid)
-    (borrowed : ∀ prm x, (prm,x) ∈ sig.allParams.zip (receiver :: args) → passedByValue ctx.prog prm = false → prm.conv ≠ .out → wholeBinding x mid) :
+    (borrowed : ∀ prm x, (prm,x) ∈ sig.allParams.zip (receiver :: args) → passedByValue ctx.prog prm = false → prm.conv ≠ .out → wholeBinding x mid)
+    (other : method ≠ "__init__") :
     let actual := elabExpr ctx top (.method (.var receiver) method (places args)) after
     ∃ out, Consumed actual.dropped mid out ∧ (checkExprAs ctx.prog asRef actual.out).run s = .ok (result,out) := by
   let names := receiver :: args
@@ -65,9 +66,10 @@ theorem checked_method (ctx : Ctx) (top : Bool) (receiver method : Name) (ty : T
   have target : methodSig ctx.prog ty method (places args).length = .ok sig := arity ▸ callee
   have lookup : methodModes ctx.prog ctx.env (.var receiver) method (places args).length = (passedByValue ctx.prog self,sig.params.map (passedByValue ctx.prog)) := by
     simp [methodModes,placeTyOf,receiverTy,target,Except.toOption,selfParam]
-  have inputsEq : directOf ctx (.place (.var receiver)) (passedByValue ctx.prog self) :: directArgs ctx (places args) (sig.params.map (passedByValue ctx.prog)) =
+  have evaluated : receiverEvaluated (.var receiver) method = true := by simp [receiverEvaluated, other]
+  have inputsEq : receiverOperand ctx (.var receiver) method (passedByValue ctx.prog self) :: directArgs ctx (places args) (sig.params.map (passedByValue ctx.prog)) =
       directArgs ctx (places names) modes := by
-    simp [names,modes,Signature.allParams,selfParam,places,directArgs,lateValue]
+    simp [names,modes,Signature.allParams,selfParam,places,directArgs,lateValue,receiverOperand,evaluated]
   have gone (part : Bool) : consumedSlot ctx (.var receiver) method (places args).length part = [] := by
     simp [consumedSlot,placeTyOf,receiverTy,target,Except.toOption,selfParam,consumedReceiver]
   have eligible := call_available ctx names modes after mid normal unique dying
@@ -89,7 +91,7 @@ theorem checked_method (ctx : Ctx) (top : Bool) (receiver method : Name) (ty : T
   have emptyUnion (ls : List Place) : union [] ls = ls := by simp [union]
   have noMoves : transferredIn ctx (.place (.var receiver)) = [] := rfl
   have margs : transferredArgs ctx.sl false sig.params (places args) = [] := transferredArgs_places ctx.sl false sig.params args
-  simp [lookup,inputsEq,gone,emptyUnion,noDiff,noMoves,unionNil,placeTyOf,receiverTy,target,Except.toOption,margs]
+  simp [lookup,inputsEq,evaluated,gone,emptyUnion,noDiff,noMoves,unionNil,placeTyOf,receiverTy,target,Except.toOption,margs]
   change ∃ z, Consumed (Elaborated.opAt ctx top e (.method (.var receiver) method ops.out) uses d.1 d.2.1 ops.dropped ops.transferred).dropped mid z ∧ _
   rw [opsOut,opsDrops]
   exact ⟨out,shape ▸ frame,valid⟩

@@ -89,7 +89,7 @@ those its operands read where they are (`operandReads`). -/
 def opPlaces (fs : List Name) : Expr → List Place
   | .withDrops e _ _ _ => opPlaces fs e
   | .call _ args | .list _ args | .listInit _ args => operandsReads fs args
-  | .method p _ args => p :: operandsReads fs args
+  | .method p m args => (if receiverEvaluated p m then [p] else []) ++ operandsReads fs args
   | .unary _ a => operandReads fs a
   | .binary _ a b => operandReads fs a ++ operandReads fs b
   | e => operandReads fs e

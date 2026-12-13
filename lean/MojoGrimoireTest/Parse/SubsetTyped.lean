@@ -44,7 +44,10 @@ private def withList (body : List String) : List String :=
 #guard outside (withList ["print(xs.try_index(2))"]) 3 (outsideListMember "try_index")
 #guard outside (withList ["_ = xs.__iter__()"]) 3 (outsideListMember "__iter__")
 #guard outside (withList ["print(xs.byte_length())"]) 3 (outsideListMember "byte_length")
-#guard outside (withList ["xs.__init__()"]) 3 (outsideListMember "__init__")
+#guard reads (withList ["_ = xs.__init__()"])
+#guard outside (withList ["print(xs.__init__)"]) 3 (outsideListMember "__init__")
+#guard outside (withList ["xs^.__deinit__"]) 3 (outsideListMember "__deinit__")
+#guard outside (withList ["var n = 0", "n.__init__(range(1))"]) 4 outsideRange
 #guard outside (withList ["print(xs._len)"]) 3 (outsideListMember "_len")
 #guard outside (withList ["xs._len = 2"]) 3 (outsideListMember "_len")
 #guard outside (withList ["print(len(xs), xs._realloc(10))"]) 3 (outsideListMember "_realloc")

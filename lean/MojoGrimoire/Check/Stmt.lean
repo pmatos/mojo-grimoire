@@ -125,8 +125,11 @@ def checkConstructed (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
     | .call f args => match callSig prog f with
       | .ok sig => if builds sig then changedArgs prog sig.params args else pure []
       | .error _ => pure []
-    | .method q m args => match methodSig prog (← placeTy prog q) m args.length with
-      | .ok sig => if builds sig then changedArgs prog sig.allParams (.place q :: args) else pure []
+    | .method q m args => do
+      let t ← placeTy prog q
+      let operands := builtOperands t m q args
+      match methodSig prog t m args.length with
+      | .ok sig => if builds sig then changedArgs prog (operands.1 sig) operands.2 else pure []
       | .error _ => pure []
     | .listInit u [a] => changedArgs prog [⟨.ref, "iterable", .list u⟩] [a]
     | _ => pure []

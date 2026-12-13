@@ -185,6 +185,12 @@ def borrowedTransfer : Expr → Expr
   | .transfer p => .place (.transferred p)
   | e => e
 
+/-- The arguments `as` of a call, the one argument of `__init__` on a list
+of the elements `init` borrowed, as that of `List[T](…)` is. -/
+def borrowedSource (init : Option Ty) : List Expr → List Expr
+  | [a] => if init.isSome then [borrowedTransfer a] else [a]
+  | as => as
+
 /-- The operand `e` of type `t` of a mixed `and` or `or`, or a condition,
 converted with `__bool__` when it is a struct that declares it, an `Int`
 or a list, whose test borrows a transfer (`truth`, `borrowedTransfer`,
