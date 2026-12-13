@@ -98,11 +98,22 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
   let raises ← acceptKw "raises"
   let arrow ← acceptSym "->"
   let (origin, result) ← if arrow then
-      if ← acceptKw "ref" then
-        expectSym "["
-        let os ← originNames fuel
-        pure (some os, ← ty fuel)
-      else pure (none, ← ty fuel)
+      let origin ← if ← acceptKw "ref" then
+          expectSym "["
+          pure (some (← originNames fuel))
+        else pure none
+      -- A result starting with `lambda:` requires an expression after
+      -- the colon. Report the first token of that expression (#1012).
+      if (← atKw "lambda") && (← peek2) == some (.sym ":") then
+        let _ ← next
+        let _ ← next
+        if (← peek) == some .newline then
+          let _ ← next
+          -- The final dedents and newline carry the line past EOF.
+          if (← get).toks.all (fun t => t.tok == .dedent || t.tok == .newline) then
+            throw ⟨(← curLine) - 1, "expected a lambda body"⟩
+        fail "expected a lambda body"
+      pure (origin, ← ty fuel)
     else pure (none, .noneType)
   if ps.countP (·.conv == .out) > 1 then
     fail "function may not have multiple 'out' arguments"
