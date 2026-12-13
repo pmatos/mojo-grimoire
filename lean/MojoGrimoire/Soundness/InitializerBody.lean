@@ -223,15 +223,27 @@ theorem safeInitializerWrites {sd : StructDecl} {params : List Param} {fuel : Na
     SafeInitializerBody prog sd fd fuel := by
   obtain ⟨unique, result, origin, last, block, exit⟩ := accepted_initializer_block ok found init
   rw [signature, List.map_cons] at unique
-  let v := paramState ⟨.out, "self", .struct sd.name⟩
+  let v := initSelfState ⟨.out, "self", .struct sd.name⟩ sd.fields.isEmpty
   have frame : ReceiverFrame sd.name params (funStart prog fd .flow) v := by
     refine ⟨?_, rfl, rfl, rfl, ⟨rfl, rfl⟩, rfl, unique, rfl⟩
-    simp [funStart, bodyStates_initializer named, signature, v]
+    exact bodyStates_initializer found named signature (List.nodup_cons.mp unique).1
   induction fuel using Nat.strongRecOn with
   | ind fuel ih =>
     intro n lt m rest loc blank cells away slot ready empty
     rw [signature, List.tail_cons] at cells
-    have linked : PartsLinked prog 0 v := PartsLinked.blank prog 0 "self" (.struct sd.name) .constructing
+    have linked : PartsLinked prog 0 v := by
+      unfold v initSelfState
+      cases sd.fields.isEmpty
+      · exact PartsLinked.blank prog 0 "self" (.struct sd.name) .constructing
+      · exact PartsLinked.whole prog 0 "self" (.struct sd.name) .constructing
+    have paths : ReceiverPathReady prog (.struct sd.name) v.uninit blank := by
+      cases full : sd.fields.isEmpty with
+      | false => simpa [v, initSelfState, full] using ready
+      | true =>
+        have whole := (initialReceiver found ready empty).resolve_left (by simp [empty, full])
+        refine ⟨ready.typed, ?_⟩
+        intro q _ _ missing
+        exact absurd missing (initializedPath_not_blank blank q whole.1.initialized)
     have safe : ReceiverSafe prog sd.name v blank :=
       fun _ => (initialReceiver found ready empty).imp_right And.left
     simp only [initReturns]
@@ -248,7 +260,7 @@ theorem safeInitializerWrites {sd : StructDecl} {params : List Param} {fuel : Na
         cases Option.some.inj (chosen.symm.trans init)
         exact ih k lt (fun fragment => (ordinary fragment).mono (Nat.sub_le _ _))
       exact writes.run ok found init signature result origin each noDeinit frame linked safe block
-        (fun live => exit live writes.quiet.1) ⟨cells, away, slot, ready, fun fresh => empty.trans fresh⟩ smaller _
+        (fun live => exit live writes.quiet.1) ⟨cells, away, slot, paths, fun fresh => empty.trans fresh⟩ smaller _
     · intro k env state _ done
       exact done.cleanup fd k each noDeinit unique cells away
     · rintro _ _ (⟨_, done⟩ | done) <;> exact done

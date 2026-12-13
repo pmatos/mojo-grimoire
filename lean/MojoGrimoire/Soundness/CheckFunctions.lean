@@ -31,7 +31,7 @@ theorem accepted_phases {prog : Program} (h : checkProgram prog = .ok ()) :
 phase checks the body of `fd` up to its final stage: its parameters, bound
 by their conventions, are its only locals. -/
 def funStart (prog : Program) (fd : FunDecl) (phase : Phase) : Check.State :=
-  { vars := bodyStates fd, live := true, stale := [], changes := [], phase,
+  { vars := bodyStates prog fd, live := true, stale := [], changes := [], phase,
     stage := .ends, folds := false, resolved := resolvedInOrder prog }
 
 /-- The parameters of every function of an accepted program have distinct

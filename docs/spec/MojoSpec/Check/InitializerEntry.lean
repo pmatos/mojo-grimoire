@@ -25,7 +25,7 @@ Validation covers the initializer’s signature and then its block, starting wit
 :::
 
 :::readable MojoGrimoire.Check.bodyStates_initializer MojoGrimoire.Check.paramState_notAlias MojoGrimoire.Check.checkBlock_step MojoGrimoire.Check.checkBlock_assignment MojoGrimoire.Check.exitOutside_assignment
-At entry, `out self` keeps its declared struct type. No parameter is a local reference binding. Each statement begins with an empty record of changes and passes the resulting state to the remaining statements. An assignment introduces no loop exit.
+When no later parameter is named `self`, the entry records end with `out self` of its declared struct type. It already holds a whole value exactly when the struct has no fields. No parameter is a local reference binding. Each statement begins with an empty record of changes and passes the resulting state to the remaining statements. An assignment introduces no loop exit.
 :::
 
 ```pins
@@ -33,11 +33,11 @@ MojoGrimoire.Check.schedule_initializer 5493352215749070899
 
 MojoGrimoire.Check.initializer_action 14603974140435815069
 
-MojoGrimoire.Check.checkInit_block 16676543933415686225
+MojoGrimoire.Check.checkInit_block 8445229713501555012
 
 MojoGrimoire.Check.initializerExitActive 16159987214784765179
 
-MojoGrimoire.Check.bodyStates_initializer 8859467099030928308
+MojoGrimoire.Check.bodyStates_initializer 11130399713939905409
 
 MojoGrimoire.Check.paramState_notAlias 11921916551775314761
 

@@ -102,7 +102,7 @@ theorem funStart_scalarVars {prog : Program} {L R : List Name} {fd : FunDecl} (p
     · have hc := (Bool.and_eq_true_iff.mp param).1
       rw [h] at hc
       simp at hc
-  have bs := bodyStates_of_no_out fd notOut
+  have bs := bodyStates_of_no_out prog fd notOut
   have names : ((fd.params.reverse.map paramState).map VarState.name) = (fd.params.map Param.name).reverse := by
     simpa [funStart, bs] using funStart_names prog fd phase
   simp only [funStart, bs]

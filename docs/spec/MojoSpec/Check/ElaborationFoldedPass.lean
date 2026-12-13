@@ -25,7 +25,7 @@ Every body check validates the signature and the origin, then runs one core from
 :::
 
 :::readable MojoGrimoire.Check.ValidationPreservation.SameSig MojoGrimoire.Check.ValidationPreservation.LoweredBody.sig MojoGrimoire.Check.ValidationPreservation.signature_lowered MojoGrimoire.Check.ValidationPreservation.origin_lowered (pin := MojoGrimoire.Check.PassBodyPreservation.initial)
-A corresponding explicit body keeps the name, parameters, result and origin of its source declaration. Its signature check is the same as the source's. Its origin check is the same, given the same answer about resolution. Its start state reads only the parameters, the flags and the structs that the declarations resolve in their order, which the explicit program resolves as its source does, so it is the same too.
+A corresponding explicit body keeps the name, parameters, result and origin of its source declaration. Its signature check is the same as the source's. Its origin check is the same, given the same answer about resolution. The start state also depends on the phase and flags, which structs have no fields and the structs resolved in declaration order. Making ownership explicit preserves both struct properties, so corresponding bodies start in the same state at the same phase and flags.
 :::
 
 :::readable MojoGrimoire.Check.ValidationPreservation.origin_weaker MojoGrimoire.Check.ValidationPreservation.originNames_weaker MojoGrimoire.Check.ValidationPreservation.thunk_weaker
@@ -54,7 +54,7 @@ MojoGrimoire.Check.ValidationPreservation.registerOrigins_weaker 674864569936589
 
 MojoGrimoire.Check.ValidationPreservation.bodyCore 9813734779521511527
 
-MojoGrimoire.Check.ValidationPreservation.checkBody_core 7932334321974544461
+MojoGrimoire.Check.ValidationPreservation.checkBody_core 101274328872174680
 
 MojoGrimoire.Check.ValidationPreservation.Carried 11130194943625733007
 
@@ -64,7 +64,7 @@ MojoGrimoire.Check.ValidationPreservation.Carried.checks 11762190974392285404
 
 MojoGrimoire.Check.ValidationPreservation.prefix_carried 16155077001177027442
 
-MojoGrimoire.Check.ValidationPreservation.CoreKeeps 2476799527598568236
+MojoGrimoire.Check.ValidationPreservation.CoreKeeps 17204940496988715519
 
 MojoGrimoire.Check.ValidationPreservation.Keeps 8053334671555611905
 
@@ -78,7 +78,7 @@ MojoGrimoire.Check.ValidationPreservation.signature_lowered 11655747183293494293
 
 MojoGrimoire.Check.ValidationPreservation.origin_lowered 1459764545644202688
 
-MojoGrimoire.Check.PassBodyPreservation.initial 142939571147299971
+MojoGrimoire.Check.PassBodyPreservation.initial 7367034933897266504
 
 MojoGrimoire.Check.ValidationPreservation.origin_weaker 17599726549265588727
 

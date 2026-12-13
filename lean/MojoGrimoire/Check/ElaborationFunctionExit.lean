@@ -170,8 +170,8 @@ theorem checked_empty (p env : Program) (fd : FunDecl) (mode : Bool) (ph : Phase
       obtain ⟨a,ma,rfl⟩ := List.mem_map.mp mem
       exact param_complete a (ordinary _ (List.mem_reverse.mp ma))
     have ex := complete_exit env start ini
-    have bs := bodyStates_of_no_out fd ordinary
-    have bs' : bodyStates (elabFun p fd) = fd.params.reverse.map paramState := bs
+    have bs := bodyStates_of_no_out env fd ordinary
+    have bs' : bodyStates env (elabFun p fd) = fd.params.reverse.map paramState := bs
     have resNone : fd.resultOut = none := by
       rw [FunDecl.resultOut, List.find?_eq_none]
       intro q mem

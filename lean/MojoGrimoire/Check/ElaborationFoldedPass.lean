@@ -38,7 +38,7 @@ theorem checkBody_core (p : Program) (strict : Bool) (ph : Phase) (st : Stage) (
     checkBody p strict ph st fd folds owner resolved = (do
       checkSignature p fd
       checkOrigin p fd (Thunk.mk fun _ => owner.any fun s => resolvesBefore p (s, fd.name))
-      let (m, s) ← (bodyCore p fd).run (initial fd strict ph st folds resolved)
+      let (m, s) ← (bodyCore p fd).run (initial p fd strict ph st folds resolved)
       pure (m, s.events)) := rfl
 
 /-- The second result accepts whenever the first does, with the same missing
@@ -71,8 +71,8 @@ resolved in declaration order `resolved`, with the same missing return when
 1 to 4) supplies at a body's entry. -/
 def CoreKeeps (exact : Bool) (p : Program) (strict : Bool) (ph : Phase) (folds : Bool) (resolved : List Name)
     (a b : FunDecl) : Prop :=
-  ∀ m t, (bodyCore p a).run (initial a strict ph .ends folds resolved) = .ok (m, t) →
-    ∃ m' u, (bodyCore (elabProgram p) b).run (initial b strict ph .ends folds resolved) = .ok (m', u) ∧
+  ∀ m t, (bodyCore p a).run (initial p a strict ph .ends folds resolved) = .ok (m, t) →
+    ∃ m' u, (bodyCore (elabProgram p) b).run (initial (elabProgram p) b strict ph .ends folds resolved) = .ok (m', u) ∧
       (exact = true → m' = m)
 
 /-- `CoreKeeps` at every lowered body of the program, from the structs
@@ -224,7 +224,7 @@ theorem body_keeps {exact : Bool} (p : Program) {a b : FunDecl} (pair : LoweredB
     | ok _ =>
       rw [origin_weaker p a _ _ (thunk_weaker p h owner resolution) ho]
       simp only [ho] at ok ⊢
-      cases hc : (bodyCore p a).run (initial a strict ph .ends folds (resolvedInOrder p)) with
+      cases hc : (bodyCore p a).run (initial p a strict ph .ends folds (resolvedInOrder p)) with
       | error e => simp [hc] at ok
       | ok mt =>
         obtain ⟨m, t⟩ := mt

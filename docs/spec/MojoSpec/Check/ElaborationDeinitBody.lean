@@ -25,15 +25,15 @@ Such a destructor has the same type and ownership verdict in the explicit progra
 ```pins
 MojoGrimoire.Check.ReceiverPreservation.fieldwise_exit 15297156874998117046
 
-MojoGrimoire.Check.ReceiverPreservation.exit_verdict 97656208384357484
+MojoGrimoire.Check.ReceiverPreservation.exit_verdict 2509642545314245004
 
 MojoGrimoire.Check.ReceiverPreservation.elabDeinit_passes 10852269857971312378
 
-MojoGrimoire.Check.ReceiverPreservation.deinit_start 13785521875117996985
+MojoGrimoire.Check.ReceiverPreservation.deinit_start 1045898322419732393
 
-MojoGrimoire.Check.ReceiverPreservation.source_normal 5860584325290114007
+MojoGrimoire.Check.ReceiverPreservation.source_normal 6887506627928139218
 
-MojoGrimoire.Check.ReceiverPreservation.lowered_normal 9914328678975438275
+MojoGrimoire.Check.ReceiverPreservation.lowered_normal 11968099234106485719
 
 MojoGrimoire.Check.ReceiverPreservation.deinit_pass_eq 471536921950477218
 ```
