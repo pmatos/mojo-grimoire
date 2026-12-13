@@ -64,7 +64,7 @@ theorem place (p : Program) (q : Place) (s t : State) (same : s.vars = t.vars) :
       rcases place p u s t same with ⟨ty,hs,ht⟩ | ⟨err,hs,ht⟩
       · rw [hs,ht]
         dsimp only
-        cases fieldOf p ty f
+        cases memberTy p f ty
         · exact .inr ⟨_,rfl,rfl⟩
         · exact .inl ⟨_,rfl,rfl⟩
       · rw [hs,ht]; exact .inr ⟨_,rfl,rfl⟩

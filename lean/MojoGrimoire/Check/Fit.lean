@@ -139,9 +139,9 @@ def literalElem (prog : Program) (fit : Fit) (t : Ty) (n : Nat) : CheckM Ty := d
 copies, through the initializer of `List` from any iterable: a list or an
 array of `u`, which can be copied (#103). Anything else fits no
 initializer of `List[u]`. -/
-def iterableFits (prog : Program) (u t : Ty) : CheckM Unit := do
+def iterableFits (prog : Program) (u t : Ty) (misfit : CheckError) : CheckM Unit := do
   unless (elemOf t).toOption == some u && copyingOf prog t != .none do
-    throw (CheckError.noMatchingInit (.list u))
+    throw misfit
 
 /-- Whether the literal `e` with no type expected is empty, or its first
 element is such a literal: passed to `len`, it has no type (#341). -/
@@ -169,11 +169,11 @@ such a call, `iterableFits` rejects the resulting array as a source of
 The elements `es` are read like call arguments: a nested literal reads
 its places after the later elements are evaluated, but before a direct
 transfer among them moves a place (#759). -/
-def iterableLiteralTy (prog : Program) (u : Ty) (es : List Expr) (ts : List (Ty × List Place × Nat)) :
+def iterableLiteralTy (prog : Program) (misfit : CheckError) (es : List Expr) (ts : List (Ty × List Place × Nat)) :
     CheckM Ty := do
-  let some (t, _) := ts.head? | throw (CheckError.noMatchingInit (.list u))
+  let some (t, _) := ts.head? | throw misfit
   unless declarableTy prog t do throw (typeError prog (.array t ts.length))
-  unless ts.all (·.1 == t) do throw (CheckError.noMatchingInit (.list u))
+  unless ts.all (·.1 == t) do throw misfit
   recheckArgs prog es (ts.map (·.2))
   pure (.array t ts.length)
 
@@ -225,17 +225,23 @@ def RangeArgs.append (r s : RangeArgs) : RangeArgs :=
 
 /-- Checks `List[u](range(…))` with `n` arguments, which `typing` types,
 giving whether one fits no form of `range` and whether one is a literal
-of `Int`s, and which `reading` then reads (`RangeArgs`). Every misfit of
-`range` comes first, then the errors of reading in the compiler's order
+of `Int`s, and which `reading` then reads (`RangeArgs`). A call with no
+argument or more than three, which no form of `range` takes, fails as no
+initialization does; arguments that fit none fail with `rangeMisfit`, and
+a list whose elements are not `Int`s with `listMisfit`. Every misfit of
+`range` comes first, then a list that takes no range of `Int`s, then the errors of reading in the compiler's order
 of passes: a use of an uninitialized or invalidated value, then the
 instantiation errors, the constant index out of range before the literal
 (#121, #339). The state that typing leaves is dropped. -/
 def rangeList (prog : Program) (u : Ty) (n : Nat) (typing : CheckM (Bool × Bool))
-    (reading : CheckM RangeArgs) : CheckM Ty := do
+    (reading : CheckM RangeArgs) (rangeMisfit : CheckM CheckError) (listMisfit : CheckError) :
+    CheckM Ty := do
   let s ← get
   let (misfit, literal) ← typing
   set s
-  if misfit || n == 0 || 3 < n || u != .int then throw (CheckError.noMatchingInit (.list u))
+  if n == 0 || 3 < n then throw (CheckError.noMatchingInit (.list u))
+  if misfit then throw (← rangeMisfit)
+  if u != .int then throw listMisfit
   let r ← reading
   recheckLocs prog r.locs
   instCheck do

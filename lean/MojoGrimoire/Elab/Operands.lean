@@ -161,6 +161,12 @@ def directOf (ctx : Ctx) (e : Expr) (m : Bool) : List Place × Bool :=
       if lateValue ctx.prog e then (placeSlots ctx.prog ctx.sl args, true) else locOperand ctx e m
     | e => locOperand ctx e m
 
+/-- The receiver `p` of a call of the method `m` as an operand, read by
+value when `byValue` holds (`directOf`): none when the call does not
+evaluate it (`receiverEvaluated`). -/
+def receiverOperand (ctx : Ctx) (p : Place) (m : Name) (byValue : Bool) : List Place × Bool :=
+  if receiverEvaluated p m then directOf ctx (.place p) byValue else ([], false)
+
 /-- What the operand `e`, read once it is done, keeps alive until then: what
 a call's reference points into, and for a subscript read late only that,
 since its getter destroys what else it last uses (#191). A literal gives a

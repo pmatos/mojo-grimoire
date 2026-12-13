@@ -1,0 +1,4 @@
+def main():
+    var xs: List[Int] = [1, 2]
+    xs.__init__ = 1
+    print(xs)

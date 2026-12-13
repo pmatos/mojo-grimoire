@@ -110,8 +110,9 @@ the assignment is rejected as an immutable place; a field, a subscript or a
 transfer of one is still walked. The arguments of a
 call of the standard library's `print` are walked with its string literals
 left out (`listOutsidePrint`). The one argument of
-$`\mathsf{List}[T](\mathsf{range}(\ldots))` is the call of `range` that
-the subset takes, whose own arguments are checked. $`\mathsf{List}[T](\ldots)`
+$`\mathsf{List}[T](\mathsf{range}(\ldots))`, or of
+$`p.\mathsf{\_\_init\_\_}(\mathsf{range}(\ldots))`, is the call of
+`range` that the subset takes, whose own arguments are checked. $`\mathsf{List}[T](\ldots)`
 of a function type $`T` with arguments is itself outside the subset.
 :::
 
@@ -164,7 +165,7 @@ MojoGrimoire.Parse.Place.outside 7600444949696569867
 
 MojoGrimoire.Parse.Place.outsideTarget 5549619597093229624
 
-MojoGrimoire.Parse.Expr.outside 2448105369010737461
+MojoGrimoire.Parse.Expr.outside 8874637842845705682
 
 MojoGrimoire.Parse.Expr.listOutside 13422048884796963603
 

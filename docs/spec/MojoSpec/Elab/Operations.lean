@@ -100,7 +100,8 @@ created need no cleanup.
 The callee of a call of a value is its first operand, evaluated before
 the arguments, which are passed by the conventions of its function type
 (`valueModes`, `valueParams`). A method call never destroys the slot it
-consumes, though it uses it. The argument of $`\mathsf{List}[u](e)` is
+consumes, though it uses it, and its receiver is an operand only when the
+call evaluates it (`receiverOperand`). The argument of $`\mathsf{List}[u](e)` is
 used by reference, as that of `len`, so a value whose last use it is dies
 once the new list is built. So is an operand of a comparison of two
 arrays or two lists, a place or a call that returns a reference, which
@@ -133,7 +134,7 @@ MojoGrimoire.Elab.droppedIn 14384944964625571009
 
 MojoGrimoire.Elab.droppedList 15373149855560703649
 
-MojoGrimoire.Elab.elabExpr 15456547713367571417
+MojoGrimoire.Elab.elabExpr 5420373174584805826
 
 MojoGrimoire.Elab.elabOps 15399935918155689002
 

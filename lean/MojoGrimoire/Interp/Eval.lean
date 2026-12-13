@@ -285,10 +285,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
           let _ ← callFun prog n (initReturns fd) (.place self :: rest) fun _ as => fin 1 ps (take self) as
           pure (.value (← if discard then pure .none else readRef self))
         | none => do
-          let os ← args.mapM (evalOperand prog n env)
-          let vs ← loadFirst (fun (o, t) => fieldRank o t) (loadOperand prog n env ·.1)
-            (os.zip (sd.fields.map (·.2)))
-          let v := Value.struct sd.name (sd.fields.zip vs |>.map fun ((x, _), v) => (x, v.narrow))
+          let v ← fieldwiseValue sd (evalOperand prog n env) (loadOperand prog n env) args
           dropAll prog n env pre; fin 0 [] (pure v) []
           pure (.value v)
       | none, some fd, _, _ => do
@@ -308,6 +305,11 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
         printResult (evalOperand prog n env) (loadOperand prog n env) args (dropAll prog n env pre) (fin 0 [] (pure .none) [])
       | _, _, _, _ => stuck s!"unknown function {f}"
     | .method p m args => do
+      if m == "__init__" then
+        let v ← listInit (placeRef prog n env) (evalListArg prog n env ·) p args
+        dropAll prog n env pre; fin 0 [] (pure v) []
+        pure (.value v)
+      else
       let r ← placeRef prog n env p
       if seqMethodCall prog env p m then do
         let res ← seqMethodValue r (placeRef prog n env) (evalExpr prog n env) m args

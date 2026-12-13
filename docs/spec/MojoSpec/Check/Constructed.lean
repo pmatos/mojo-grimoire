@@ -21,7 +21,8 @@ A function or method returning a reference or a value passed by
 value (`byValueIn`) needs no such destination, except that a generic
 result, such as a list method's element, is built in place. A struct
 initializer and `List[u](e)` also build in place. The latter passes
-`e` by `ref`. Both a `mut` argument and a possibly mutable `ref`
+`e` by `ref`, and so does `q.__init__(e)` on a list `q`, whose receiver
+is no operand of it (`builtOperands`). Both a `mut` argument and a possibly mutable `ref`
 argument can change a list held by the argument. A call through a thin
 function value uses its function type to determine the result and which
 arguments may change, consume or borrow a list. The callee itself is passed by value.
@@ -56,7 +57,7 @@ leaves the two places disjoint.
 :::
 
 ```pins
-MojoGrimoire.Check.checkConstructed 11062524128289703674
+MojoGrimoire.Check.checkConstructed 4459801837049428684
 
 MojoGrimoire.Check.borrowingArgs 16802487091755579682
 

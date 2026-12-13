@@ -121,7 +121,7 @@ def opPlaces (xs : Reads) : Expr → List Place
   | .withDrops e _ _ _ => opPlaces xs e
   | .call _ args | .list _ args | .listInit _ args => operandsReads xs args
   | .callValue _ c args => operandsReads xs (c :: args)
-  | .method p _ args => operandReads xs (.place p) ++ operandsReads xs args
+  | .method p m args => (if receiverEvaluated p m then operandReads xs (.place p) else []) ++ operandsReads xs args
   | .unary _ a => operandReads xs a
   | .binary _ a b => operandReads xs a ++ operandReads xs b
   | e => operandReads xs e

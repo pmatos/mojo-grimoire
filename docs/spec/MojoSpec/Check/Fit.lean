@@ -111,8 +111,10 @@ $`\mathsf{List}[u]()`, reports a hidden or undeclared name in $`u` first
 *Rule: a source of $`\mathsf{List}[u](e)`.* The one argument of
 $`\mathsf{List}[u](e)` fits the initializer of `List` from any iterable
 when its type is a list or an array of $`u`, and $`u` can be copied,
-explicitly or implicitly. Any other type fits no initializer, and
-is `noMatchingInit` $`\mathsf{List}[u]`.
+explicitly or implicitly. Any other type fits no initializer, and is the
+error given for that: `noMatchingInit` $`\mathsf{List}[u]` in the
+construction, and `noMatchingMethod` in an explicit initialization
+(`checkListSource`).
 :::
 
 :::readable MojoGrimoire.Check.rejectTypeName
@@ -152,8 +154,8 @@ Given the type of each element of a literal with no type expected, the
 literal is an array of the type of its first element, which must be a
 type a variable may have. Mojo infers that type while it looks
 for an initializer, so a literal with no elements, or an element of
-another type, fits no initializer: `noMatchingInit`
-$`\mathsf{List}[u]`. The places that the elements are read from
+another type, fits no initializer, and is the error given for that. The
+places that the elements are read from
 are checked again once every element is evaluated. This includes
 places in nested literals, which are read before any direct transfer
 among the elements. In `[[a[0]], a^]`, the first element reads `a[0]`
@@ -193,9 +195,11 @@ its mark. Two records join, the first's errors first.
 :::readable MojoGrimoire.Check.rangeList
 *Rule: $`\mathsf{List}[u](\mathsf{range}(e^*))`.* The arguments of
 `range` are typed first, and the state that typing leaves is dropped.
-An argument that fits no form of `range`, no argument or more than three,
-or $`u` other than $`\mathsf{Int}` is `noMatchingInit`
-$`\mathsf{List}[u]`. Then the arguments are read, and the errors of the
+No argument or more than three is `noMatchingInit`
+$`\mathsf{List}[u]`. An argument that fits no form of `range` is the
+error given for such arguments, and $`u` other than $`\mathsf{Int}` is
+the list's misfit; both are `noMatchingInit` $`\mathsf{List}[u]` in the
+construction (`checkListSource`). Then the arguments are read, and the errors of the
 later passes come in Mojo's order of passes: a use of an
 uninitialized or invalidated value, the places read late checked again, a
 constant index out of range, then a literal of $`\mathsf{Int}`s of the
@@ -245,7 +249,7 @@ MojoGrimoire.Check.passValue 8752791695123048309
 
 MojoGrimoire.Check.notPlaceError 7428134182545781538
 
-MojoGrimoire.Check.iterableFits 17866204432643165276
+MojoGrimoire.Check.iterableFits 11248245370595954712
 
 MojoGrimoire.Check.rejectTypeName 14807707378899194065
 
@@ -255,7 +259,7 @@ MojoGrimoire.Check.emptyFirst 11669638358068352952
 
 MojoGrimoire.Check.holdsEmpty 11601630964882069255
 
-MojoGrimoire.Check.iterableLiteralTy 15416826294101308919
+MojoGrimoire.Check.iterableLiteralTy 5861351237851002828
 
 MojoGrimoire.Check.holdsStrOrRange 16986454854242577584
 
@@ -267,7 +271,7 @@ MojoGrimoire.Check.RangeArgs 12160873983819649583
 
 MojoGrimoire.Check.RangeArgs.append 3330412457291282816
 
-MojoGrimoire.Check.rangeList 58210336568892557
+MojoGrimoire.Check.rangeList 5537390023940373418
 
 MojoGrimoire.Check.wrongIntLiteral 305506985198567105
 

@@ -66,7 +66,15 @@ is, and the two are compared. The receiver's evaluation and the operand's
 are supplied by the caller.
 :::
 
+:::readable MojoGrimoire.Interp.fieldwiseValue
+*Fieldwise construction.* Evaluate the arguments in order. Read the
+operands in the order given by `fieldRank`, pairing each with its declared
+field. Narrow each value when storing it in the new struct.
+:::
+
 ```pins
+MojoGrimoire.Interp.fieldwiseValue 2643147193565380301
+
 MojoGrimoire.Interp.receiverPending 9819312265049685343
 
 MojoGrimoire.Interp.methodParams 11349882060301871844

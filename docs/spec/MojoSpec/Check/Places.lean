@@ -28,7 +28,7 @@ the innermost variable with its name. A name that nothing in scope
 has is rejected (`unknownName`).
 :::
 
-:::readable MojoGrimoire.Check.elemOf MojoGrimoire.Check.indexedOf MojoGrimoire.Check.fixedLength MojoGrimoire.Check.placeTy MojoGrimoire.Check.placeTy.liftM MojoGrimoire.Check.rebase MojoGrimoire.Check.resolvePlace MojoGrimoire.Check.requireInit MojoGrimoire.Check.readPlace
+:::readable MojoGrimoire.Check.elemOf MojoGrimoire.Check.indexedOf MojoGrimoire.Check.fixedLength MojoGrimoire.Check.memberTy MojoGrimoire.Check.placeTy MojoGrimoire.Check.placeTy.liftM MojoGrimoire.Check.rebase MojoGrimoire.Check.resolvePlace MojoGrimoire.Check.requireInit MojoGrimoire.Check.readPlace
 *Definition: reading a place.* The type of a place is the type of its
 variable, then of each field or element on the way; only a list or an
 array has elements, and $`p\,\hat{}` has the type of $`p`. An index
@@ -45,6 +45,9 @@ reference, the reference must be in neither set of invalidated
 references, and the same place in every origin must be initialized: a
 value moved away cannot be used through a reference to it, while a part
 that remains of a value whose other parts died or were moved out can be.
+A list has no field. Of its methods, only $`\mathtt{\_\_init\_\_}` and
+$`\mathtt{\_\_deinit\_\_}` are met as a place with no call, in the target
+of an assignment, which is rejected as an immutable place (`memberTy`).
 A place reached through a reference resolves to the same place in each of
 its origins, the reference's variable replaced by the origin; any other
 place resolves to itself. Replacing the variable of a place keeps each
@@ -102,7 +105,7 @@ MojoGrimoire.Check.indexedOf 15295027666160202165
 
 MojoGrimoire.Check.fixedLength 4976513654843518452
 
-MojoGrimoire.Check.placeTy 3216694170717285876
+MojoGrimoire.Check.placeTy 16000214163726925557
 
 MojoGrimoire.Check.placeTy.liftM 16312255200435881585
 
@@ -119,6 +122,8 @@ MojoGrimoire.Check.shapeOf 14994497511837543560
 MojoGrimoire.Check.invalidates 6150879350001797368
 
 MojoGrimoire.Check.intIndexed 15155628736128652149
+
+MojoGrimoire.Check.memberTy 2014026155166336268
 
 MojoGrimoire.Check.rejectLackedMember 7145365546867256718
 

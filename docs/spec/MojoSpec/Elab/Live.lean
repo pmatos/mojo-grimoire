@@ -63,7 +63,10 @@ $`A \setminus B` keeps the slots of $`A` not in $`B`.
 copies, transfers or calls a method on, the slots its index expressions
 use, and those of its arguments and of the callee of a call of a value. A
 function used as a value uses none. A use of an element of a list or an
-array uses the slot of the list or array. A temporary,
+array uses the slot of the list or array. A method call uses its receiver
+only when the call evaluates it (`receiverEvaluated`):
+$`p.\mathsf{\_\_init\_\_}(e)` on a bare or field place is no use of
+$`p`. A temporary,
 $`\mathsf{temp}~x := e`, uses the hidden variable $`x` and what $`e`
 uses, and moves what $`e` moves.
 
@@ -172,7 +175,7 @@ MojoGrimoire.Elab.diff 9653185907753345644
 
 MojoGrimoire.Elab.indexUses 14464343417301852765
 
-MojoGrimoire.Elab.uses 4150301426550967059
+MojoGrimoire.Elab.uses 2972350393307662299
 
 MojoGrimoire.Elab.usesList 10891754574931790188
 

@@ -150,7 +150,9 @@ def instExprTemps (prog : Program) : Expr → CheckM Unit
   | .method p m args => do
     instPlaceTemps prog p
     instArgTemps prog args
-    if let .ok sig := methodSig prog (← placeTy prog p) m args.length then
+    let t ← placeTy prog p
+    if (listInitElem t m).isSome then args.reverse.forM (instTemporary prog)
+    if let .ok sig := methodSig prog t m args.length then
       instBorrowed prog sig.params args
   | .binary _ a b => do instExprTemps prog a; instExprTemps prog b
   | .unary _ a | .temp _ a | .withDrops a _ _ _ => instExprTemps prog a

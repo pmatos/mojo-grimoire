@@ -137,7 +137,7 @@ def Place.outsideTarget (prog : Program) (vs : List Name) : Place → Option Str
 
 /-- The first construct outside the subset in the expression `e`, in the
 order of its text, where the names `vs` are in scope. The one argument of
-`List[T](…)` may be a call of `range`, whose own arguments are checked,
+`List[T](…)`, or of a method `__init__` (`TypedScope.rangeOutside`), may be a call of `range`, whose own arguments are checked,
 and a call of the standard library's `print`, whichever value it is, may
 have string literals as arguments. -/
 def Expr.outside (prog : Program) (vs : List Name) : Expr → Option String
@@ -151,6 +151,7 @@ def Expr.outside (prog : Program) (vs : List Name) : Expr → Option String
     else if f == "print" && MojoGrimoire.Check.builtinPrint prog && !vs.contains "print" then
       Expr.listOutsidePrint prog vs args
     else Expr.listOutside prog vs args
+  | .method p "__init__" [.call "range" args] => Place.outside prog vs p <|> Expr.listOutside prog vs args
   | .method p _ args => Place.outside prog vs p <|> Expr.listOutside prog vs args
   | .unary _ a => Expr.outside prog vs a
   | .binary _ a b => Expr.outside prog vs a <|> Expr.outside prog vs b

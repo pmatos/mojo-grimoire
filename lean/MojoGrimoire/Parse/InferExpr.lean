@@ -193,7 +193,8 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       match sig, callableCall? prog (inferArgs prog env · args) (.place (.field p' m)) ft with
       | none, some r => r
       | _, _ => listSubscript prog env typed pt p' m (sig.map (·.result)) args
-        (Thunk.mk fun _ => inferArgs prog env (sig.elim [] (·.params)) args)
+        (Thunk.mk fun _ => borrowedSource (pt.bind (listInitElem · m))
+          (inferArgs prog env (sig.elim [] (·.params)) args))
   | .unary op a =>
     let (a', ta) := inferExpr prog env .unknown a
     match declaredMethod prog ta (unaryMethod op), op with

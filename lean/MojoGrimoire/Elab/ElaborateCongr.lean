@@ -74,7 +74,7 @@ theorem elabExpr_congr (ctx : Ctx) (top : Bool) (e : Expr) {A A' : List Place} (
     rw [hd.1, hd.2.1, elabOps_congr ctx args hu (SameMembers.refl []),
       elabExpr_congr ctx false c (SameMembers.union hu (SameMembers.refl _))]
   | .method p m args =>
-    have hd := opDrops_congr ctx.owned (directOf ctx (.place p) (methodModes ctx.prog ctx.env p m args.length).1 ::
+    have hd := opDrops_congr ctx.owned (receiverOperand ctx p m (methodModes ctx.prog ctx.env p m args.length).1 ::
       directArgs ctx args (methodModes ctx.prog ctx.env p m args.length).2) h
     simp only [elabExpr]
     rw [hd.1, hd.2.1, elabOps_congr ctx args (SameMembers.union hd.2.2 (SameMembers.refl _))
