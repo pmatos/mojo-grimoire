@@ -117,7 +117,9 @@ choices (#18):
   (`resolvesBefore`). Another register-passable origin gives the same
   error, so two such origins never hold each other back. The human chose
   a broad rule on 2026-12-02 (#163). Start with earlier declarations
-  and add functions, structs and methods named in what has joined,
+  in the [type phase's order](semantics-error-order-types.md#the-order-of-the-type-phase),
+  grouping overloads where their name first appears (#854). Add
+  functions, structs and methods named in what has joined,
   including structs named through a field, until nothing more joins.
   For a method, start with all free functions and structs and the
   earlier members. The current declaration contributes no names. Its

@@ -13,15 +13,18 @@ one step of one job:
 - `lean`: `lean-build`, which builds `lean/` with `--wfail` and so runs the
   Lean tests and the axiom check (ADR-2026-11-15-1906); `spec`, which renders
   the spec; `conformance`, which runs the model on the conformance suite
-  ([conformance.md](conformance.md#the-suite)); and `pinned-statements`,
-  which judges the pinned statements by the base's copy of its check
-  ([lean-model-trust.md](lean-model-trust.md#pinned-statements)). `spec`
-  runs only in the merge queue, below.
+  ([conformance.md](conformance.md#the-suite)). `spec` runs only in the
+  merge queue, below. No job runs the pinned-statement check while the
+  proofs are parked (ADR-2026-12-13-1321).
 
-Three hooks run in separate workflows. `.github/workflows/kernels.yml` runs
+Four hooks run in separate workflows. `.github/workflows/kernels.yml` runs
 the manual-stage `kernels` hook nightly on `main`
-([lean-model-trust.md](lean-model-trust.md#independent-kernels)). The title and
-body hooks run as described below.
+([lean-model-trust.md](lean-model-trust.md#independent-kernels)), and
+`.github/workflows/proofs.yml` runs the manual-stage `proofs` hook, which
+builds the proofs in `proofs/` against the model, nightly on `main`
+([lean-model.md](lean-model.md#the-proofs-in-a-package-of-their-own)); a
+failure of either blocks nothing. The title and body hooks run as described
+below.
 
 The gate job `pre-commit` needs both, always runs, and passes only when both
 passed. It is the check that the ruleset requires. `.github/workflows/pr-title.yml`
@@ -47,11 +50,13 @@ model builds, its kernels replay, the conformance suite agrees and the pinned
 statements hold. Mergify queues a ready PR only once its `pre-commit` and
 `PR title` checks passed.
 
-Mergify then checks it in a draft PR of `main` with the PR merged into it, on
-a branch `mergify/merge-queue/*`. There `ci.yml` runs every hook, `spec`
+Mergify then checks it in a draft PR of `main` with its batch, up to four
+queued PRs, merged into it, on a branch `mergify/merge-queue/*`; a second
+batch may run on top of the first. There `ci.yml` runs every hook, `spec`
 included, which takes about ten minutes more, and the job `Full suite`, which
-passes only when every suite passed and `spec` ran. Mergify merges only when
-`Full suite` passed on the draft PR. Anywhere else that job is skipped, which
+passes only when every suite passed and `spec` ran. Mergify merges the batch's PRs only when
+`Full suite` passed on the draft PR; when it fails, Mergify splits the batch
+to find the PR that broke it. Anywhere else that job is skipped, which
 no rule counts as a pass, so if Mergify ever checked a PR in place, or its
 queue branches changed their prefix, nothing would merge rather than merge
 unrendered. The `ci-hooks` hook checks that `Full suite` needs every suite
@@ -85,7 +90,8 @@ Commits run the fast hooks. Before a push, run the smoke test,
 on every file.
 
 The human moved `lean-build`, `spec`, `conformance` and `pinned-statements`
-to the manual stage on 2026-12-11 (#1045). CI runs them as described above.
+to the manual stage on 2026-12-11 (#1045); `pinned-statements` left the
+hooks on 2026-12-13, with the proofs (ADR-2026-12-13-1321). CI runs them as described above.
 For local feedback, run one by id with
 `pre-commit run ID --all-files --hook-stage manual`. Automatic feedback
 from these hooks arrives after a push, when their CI steps run.
