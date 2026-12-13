@@ -1,11 +1,11 @@
-import MojoGrimoire.Core.Program
+import MojoGrimoire.Check.FreeFunctions
 
 /-!
 The declarations that the compiler may resolve before a function's own
 signature, as far as the checker needs them to order the errors of a
 signature (#225, #231).
 
-The compiler resolves, in the order of the declarations, each free
+The compiler resolves, in the order of first occurrence by name, each free
 function's signature and each struct's fields and initializer, then each
 struct's methods; and it resolves a declaration that a body checked before
 the function calls or uses where that body refers to it (#231). The
@@ -90,9 +90,10 @@ def isMethod (sd : StructDecl) (name : Name) : Member → Bool
 /-- The declarations that the compiler may resolve before the origin of
 `f`: functions, structs, and methods with their structs. `f` is a free
 function, or the method `f.2` of the struct `s` when `f.1` is `some s`.
-The set starts with the functions and structs declared before a free
-function, or, before a method, with every function and struct and the
-members of the structs declared before its own and of its own before it,
+The set starts with the functions and structs before a free function
+in type order (`typeOrder`, #854), or, before a method, with every
+function and struct and the members of the structs declared before
+its own and of its own before it,
 in the order of the declarations. It grows by name until nothing more
 joins: a function, a struct or a method joins when its name appears in
 the text of what has joined, and a struct also when one of its fields'
@@ -102,7 +103,7 @@ joins, and `f` itself never does. Its signature resolves the types it
 reaches separately, and its body comes after its origin (#225). -/
 def resolvedBefore (prog : Program) (f : Option Name × Name) :
     List FunDecl × List StructDecl × List (Name × FunDecl) := Id.run do
-  let order := prog.declOrder
+  let order := typeOrder prog
   let funAt (d : Decl) : Option FunDecl := match d with
     | .func i => prog.funs[i]?
     | _ => none

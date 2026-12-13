@@ -115,11 +115,14 @@ private def ress : Stmt := .decl "rs" (.list res) (some (.list (.list res) [newR
   some (.argumentExclusivity (at_ "rs" 0))
 
 -- `xs.insert(0, 1)` and `xs.swap_elements(0, 1)` are methods of a list
--- (#427, #910); `extend` is not modelled yet (#907).
+-- (#427, #910). The list overload of `extend` takes its argument by value (#907).
 #guard verdict (prog [ints, .expr (.method (v "xs") "insert" [.int 0, .int 1])]) == none
 #guard verdict (prog [ints, .expr (.method (v "xs") "swap_elements" [.int 0, .int 1])]) == none
 #guard verdict (prog [ints, .expr (.method (v "xs") "extend" [.place (v "xs")])]) ==
-  some (.unknownAttribute "List" "extend")
+  some (.implicitCopy (.list .int))
+#guard verdict (prog [ints, .expr (.method (v "xs") "extend" [.copy (v "xs")])]) == none
+#guard verdict (prog [ints, .expr (.method (v "xs") "extendd" [.place (v "xs")])]) ==
+  some (.unknownAttribute "List" "extendd")
 
 -- `var n = 1; n[0]`: an `Int` is its own one element (#127), and its index
 -- is checked as an array's is.

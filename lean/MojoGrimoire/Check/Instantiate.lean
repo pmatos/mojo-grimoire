@@ -230,7 +230,7 @@ one path can leave the loop even if a later statement on another returns. -/
 def instBlock (prog : Program) (fd : FunDecl) : List Stmt → CheckM InstExits
   | [] => pure {}
   | s :: rest => do
-    modify fun st => { st with changes := [] }
+    modify fun st => { st with changes := .empty }
     let first ← instStmt prog fd s
     if !first.fallsThrough then return first
     let tail ← instBlock prog fd rest
@@ -277,7 +277,7 @@ error of the body itself. -/
 def instBody (prog : Program) (resolved : List Name) (fd : FunDecl) :
     Except CheckError (List InstEvent) := do
   let (_, last) ← (instBlock prog fd fd.body).run
-    { vars := bodyStates fd, live := true, stale := [], changes := [], phase := .inst, resolved }
+    { vars := bodyStates prog fd, live := true, stale := [], changes := .empty, phase := .inst, resolved }
   pure last.events
 
 /-- Instantiates only the bodies called from `main`, using the explicit

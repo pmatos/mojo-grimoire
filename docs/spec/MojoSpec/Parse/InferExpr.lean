@@ -40,9 +40,9 @@ length where an `Int` is expected is typed `Int` too, and so is each of
 its elements, as SIMD's initializer takes them; validation rejects it. An `Int`
 is also expected by an index, and by either operand of an operator other
 than `and` and `or` whose other operand is an `Int`, as Mojo reads it,
-but for a literal on the left of a comparison that holds a place whose
-value is not implicitly copyable and an element that does not fit
-`Int`: it keeps its own type, so its copies come first. A literal
+but for a literal on the left of a comparison or arithmetic operation
+that holds a place whose value is not implicitly copyable and an element
+that does not fit `Int`: it keeps its own type, so its copies come first. A literal
 compared with an array or a list is expected to have
 that operand's type, as the argument of its comparison method, when it
 fits it (`MojoGrimoire.Check.literalFits`): on the right, of the left
@@ -106,7 +106,10 @@ A bare `p^` on an operand of a comparison that borrows it, an array's or
 a list's, or a struct's method whose parameter for it is `read` or `ref`,
 is the place `transferred p`: Mojo warns that the transfer has no effect,
 and `p` stays usable (`borrowedOperand`). One passed to a `var`
-parameter stays a transfer, which moves the value.
+parameter stays a transfer, which moves the value. Built-in `print`
+and `len` borrow a bare `p^` too. A mixed `and` or `or` borrows it on
+the left even for a `var` or `deinit self`, which takes a copy. On the
+right and under `not`, the call follows the convention of `self`.
 
 Inference also gives `p^` its meaning when `p` is an `Int`, a `Bool` or
 `None`.
@@ -121,14 +124,19 @@ For example, if `x` is an `Int` parameter, `x^.copy()` copies `x` and
 
 
 :::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArgsWith MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (pin := MojoGrimoire.Parse.literalResult)
-*Definition: the types of places and expressions.* A variable has its
+*Definition: the types of places and expressions.* A written collection
+name is resolved before the arguments of its call. A variable named
+`List` or `Array` takes the brackets as a subscript (`collectionType`).
+A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list or array, or $`\mathsf{Int}` for the element of
 an $`\mathsf{Int}`, and $`p\,\hat{}` the type of $`p`. A literal has its own type, and
-`p.copy()` the type of $`p`. A negation gives an $`\mathsf{Int}`, and a
-binary operator the type of its result, as above; `not` gives an
-$`\mathsf{Int}` when its operand's `__bool__` gives one, since the test's
-result is inverted, and otherwise a $`\mathsf{Bool}`.
+`p.copy()` the type of $`p`. Negation gives an $`\mathsf{Int}` and a
+binary operator the type of its result, as above. Inversion `~x` of an
+$`\mathsf{Int}` or a $`\mathsf{Bool}` borrows the operand, even `x^`,
+and keeps its type. On a struct, `~x` calls its `__invert__` and has
+that method's result type. A struct's `not x` inverts the result of
+`x.__bool__()` instead.
 The name of a function of the program that no variable hides, with no
 call, is the function as a value, of its function type, and a call of a
 variable, a field or any other expression of a function type is a call of
@@ -144,16 +152,23 @@ inferred once, for the choice and for the declaration chosen
 argument is the subscript `p[i]`, and so are most calls
 `p.unsafe_get(i)` of a list, and an array's getter with an index read at
 run time, and a call of an array's `concat` is named with the size of its
-argument (`arrayMethodName`, `listSubscript`). A call of a struct that cannot be built
+argument. A call of `extend` on a list takes its overload name from the
+argument’s type (`sequenceMethodName`, `listSubscript`). A call of `byte_length`
+on a list is named with the size of its element type
+(`MojoGrimoire.Check.sizedMethodName`). A call of a struct that cannot be built
 still has the struct's type, so that validation reports why, and `len`
 gives an $`\mathsf{Int}`. Its one argument, when the program declares no
-function or struct `len` and no variable hides it, is inferred by `inferLenArgs`: a
-literal left open is converted as Mojo converts it to `len`'s
+function or struct `len` and no variable hides it, is inferred by
+`inferLenArgs`. It borrows a bare `p^`, as does each argument of the
+built-in `print`. A literal left open is converted as Mojo converts it to `len`'s
 parameter, by `inferLenLiteral`. Its first element is inferred
 once, by this rule in turn when it is a literal left open, and the
 literal is $`\mathsf{Array}[t, n]` of that element's type $`t`, which
 each other element is expected to have (`lenConverted`). An empty
-literal, or one whose first element is, has no type, and stays open. A call of `range`, when the program declares no
+literal, or one whose first element is, has no type, and stays open.
+In a call to the standard library's `print` used as a value, a nested
+literal argument takes the same type as in the statement (`TyEnv.printArg`).
+A call of `range`, when the program declares no
 function or struct `range`, expects an $`\mathsf{Int}` of each argument, by
 `rangeParams`. A call of a name that a variable in scope hides
 follows no signature and has no type, so that validation rejects it, unless the variable has function type or its struct declares `__call__`. A method call
@@ -183,7 +198,8 @@ same, so that nested operators cost no more at each level. `not` on a
 struct applies the $`\mathtt{\_\_invert\_\_}` of what its `__bool__`
 gives, and `and` and `or` convert each
 struct operand with `__bool__` (`toBool`), unless both have the same
-struct type, which the operator then gives. They convert an
+struct type, which the operator then gives. The mixed test borrows
+a bare `p^` on the left before passing it to `__bool__`. They convert an
 $`\mathsf{Int}` or a list too, with $`\mathsf{truth}`, unless both
 operands have the same such type, which they then give, and `not` and
 $`\mathsf{truth}` borrow a bare $`p\,\hat{}` of an $`\mathsf{Int}` or
@@ -254,7 +270,7 @@ $`p` itself.
 ```pins
 MojoGrimoire.Parse.inferPlace 13838682978538503023
 
-MojoGrimoire.Parse.inferExpr 13817781637189607019
+MojoGrimoire.Parse.inferExpr 2913121725055186991
 
 MojoGrimoire.Parse.literalResult 14370620064082935418
 
@@ -262,7 +278,7 @@ MojoGrimoire.Parse.inferArgs 17755868355736695218
 
 MojoGrimoire.Parse.inferArg 15206201321266018326
 
-MojoGrimoire.Parse.inferLenArgs 8509937245266280921
+MojoGrimoire.Parse.inferLenArgs 2370773992476706730
 
 MojoGrimoire.Parse.inferLenLiteral 12595717093500115661
 

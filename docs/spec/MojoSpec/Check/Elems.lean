@@ -23,15 +23,25 @@ but 1 where an `Int` is expected. Each check is given the
 checks of the expressions and places inside the literal (`Below`), so that
 it stands apart from the mutual definition of the checks of expressions.
 
+:::readable MojoGrimoire.Check.recheckElements (pin := MojoGrimoire.Check.lateLocs)
+A bare literal or a literal passed to `len` takes its element type from
+its first element. The places that element reads late, including the
+origins of a returned reference and the operands of a deferred getter,
+must remain valid through the other elements. The literal reads them
+before the getter releases its operands.
+:::
+
 :::readable MojoGrimoire.Check.checkIterableElems
 *Rule: the elements of an iterable literal.* The elements of a literal
 $`[e^*]_{?}`, with no type expected, that is the argument of
 $`\mathsf{List}[u](\ldots)` are checked in order, each as passed to a
 `var` parameter, a nested such literal's elements in turn. Each gives its
-type, with the places it is read from once every element is evaluated and
-the number of changes recorded once it was checked; `iterableLiteralTy`
-gives the literal's type from them. Any other element is checked by the
-check that validation of expressions gives (`Below`).
+type, the places it reads late and the number of changes recorded when
+its evaluation ends. A nested literal also contributes the places its
+elements read late. In `[[w[0]], bump(w)]`, a call that changes the
+list `w` invalidates the reference to its element. In
+`[[w[0] + 1], bump(w)]`, the addition has already read that element.
+`iterableLiteralTy` gives the literal's type from its elements.
 :::
 
 :::readable MojoGrimoire.Check.intMisfit MojoGrimoire.Check.readIntElems MojoGrimoire.Check.rejectIntElems
@@ -50,7 +60,11 @@ In the type phase, which skips the failure of SIMD's constraint,
 :::
 
 ```pins
-MojoGrimoire.Check.checkIterableElems 6871361677306935037
+MojoGrimoire.Check.recheckElements 1428140791131989837
+
+MojoGrimoire.Check.lateLocs 16580173237765221544
+
+MojoGrimoire.Check.checkIterableElems 9749333028741131910
 
 MojoGrimoire.Check.intMisfit 11256327080005825536
 

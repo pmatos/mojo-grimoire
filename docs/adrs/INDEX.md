@@ -33,6 +33,8 @@ The last column is what holds now: the ADR and every ADR that its
 | [ADR-2026-12-07-1250](2026-12-07-1250-a-fragment-widens-through-a-pinned-version-that-contains-it.md) | [lean-model](../decisions/lean-model.md) | A fragment widens through a pinned version that contains it | this ADR |
 | [ADR-2026-12-09-1922](2026-12-09-1922-spec-pins-are-one-line-per-declaration.md) | [spec](../decisions/spec.md) | Spec pins are one line per declaration, in a pins block that ends each document | this ADR |
 | [ADR-2026-12-10-1833](2026-12-10-1833-functions-are-thin-values-called-through-their-type.md) | [semantics](../decisions/semantics.md) | Functions are thin values, called through their type | this ADR |
+| [ADR-2026-12-13-1320](2026-12-13-1320-a-complete-model-comes-before-the-soundness-proofs.md) | [process](../decisions/process.md) | A complete model comes before the soundness proofs | this ADR |
+| [ADR-2026-12-13-1321](2026-12-13-1321-proofs-build-nightly-in-their-own-package.md) | [lean-model](../decisions/lean-model.md) | Proofs build nightly in their own package, outside the PR gate | this ADR |
 
 ## Implementation
 

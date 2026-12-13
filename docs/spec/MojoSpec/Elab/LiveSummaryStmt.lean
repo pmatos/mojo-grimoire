@@ -41,17 +41,38 @@ live the slots it uses, those live after that it does not define, and the
 parts that a slot dying at it holds, as `withHeld` does.
 :::
 
-:::readable MojoGrimoire.Elab.LiveSum.ifSum MojoGrimoire.Elab.LiveSum.ifSum_mem MojoGrimoire.Elab.LiveSum.loopSum MojoGrimoire.Elab.LiveSum.loopSum_mem
-*Theorem: `if` and loops.* The summary of an `if` finds live what its
-test uses, what either branch finds live, and the parts that a slot dying
-at the start of either branch holds. The summary of a loop finds live the
-slots live at the head of a first iteration that starts with what its test
-uses and what is live after the loop, and those of a second iteration that
-starts with those and the parts that a slot dying at either edge holds,
-as `liveStmt` does.
+:::readable MojoGrimoire.Elab.LiveSum.ifSumHeld MojoGrimoire.Elab.LiveSum.ifSumHeld_mem MojoGrimoire.Elab.LiveSum.addsOnly MojoGrimoire.Elab.LiveSum.addsOnly_mem MojoGrimoire.Elab.LiveSum.addBranch MojoGrimoire.Elab.LiveSum.addBranch_mem MojoGrimoire.Elab.LiveSum.ifSum MojoGrimoire.Elab.LiveSum.ifSum_mem
+*Theorem.* The summary of an `if` finds live what its test uses, what
+either branch finds live, and the parts that a slot dying at the start
+of either branch holds. If there are no assigned parts and both branches
+only add slots, the longer summary can be kept as it stands. Only the
+places in the test and the shorter summary that are absent from the
+longer one need to be added.
+:::
+
+:::readable MojoGrimoire.Elab.LiveSum.loopSum MojoGrimoire.Elab.LiveSum.loopSum_mem
+*Theorem.* A loop starts with the slots its test uses and those live after it.
+The first pass through the body finds which slots die at either loop
+edge. The second includes the parts that those slots hold. In each pass,
+a `continue` takes the head for that pass, while a `break` keeps the slots
+live after the loop. The resulting summary finds exactly the slots
+`liveStmt` finds. If no parts are assigned, the two passes have the same
+head and the first pass suffices.
 :::
 
 ```pins
+MojoGrimoire.Elab.LiveSum.ifSumHeld 16747988206175078334
+
+MojoGrimoire.Elab.LiveSum.ifSumHeld_mem 10799640268080442637
+
+MojoGrimoire.Elab.LiveSum.addsOnly 17488960213626213685
+
+MojoGrimoire.Elab.LiveSum.addsOnly_mem 6381939594034167747
+
+MojoGrimoire.Elab.LiveSum.addBranch 17128355719735565233
+
+MojoGrimoire.Elab.LiveSum.addBranch_mem 12524526730675023510
+
 MojoGrimoire.Elab.LiveSum.strictPrefixes 2877462932788718363
 
 MojoGrimoire.Elab.LiveSum.mem_strictPrefixes 7995315941163646932
@@ -74,11 +95,11 @@ MojoGrimoire.Elab.LiveSum.simple 16574678379841322908
 
 MojoGrimoire.Elab.LiveSum.simple_mem 1124955721343578610
 
-MojoGrimoire.Elab.LiveSum.ifSum 16747988206175078334
+MojoGrimoire.Elab.LiveSum.ifSum 1412436488432917673
 
 MojoGrimoire.Elab.LiveSum.ifSum_mem 1473630325877189838
 
-MojoGrimoire.Elab.LiveSum.loopSum 15747526779898167488
+MojoGrimoire.Elab.LiveSum.loopSum 14785480011163376671
 
-MojoGrimoire.Elab.LiveSum.loopSum_mem 12589437494630042595
+MojoGrimoire.Elab.LiveSum.loopSum_mem 7176794637422472561
 ```

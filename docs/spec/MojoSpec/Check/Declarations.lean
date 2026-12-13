@@ -57,7 +57,9 @@ ones and the last, are checked in the order they are declared, each whole
 before the next. Each one's first parameter is `out self` of the struct's
 type and it has no result (`initReceiver`), and at most one later
 parameter is `out`. Then its parameters, one at a time: each one's type is
-declarable, then its convention is not `deinit`, then the struct it
+declarable. A `deinit` parameter gives `invalidSelf` for a type other
+than the enclosing struct and `invalidConvention` for the struct itself.
+For other conventions the struct the parameter
 reaches is resolved, then its name must differ from every earlier
 parameter's (`initParams`). A struct reached up to the first error in the
 declaration can therefore give an earlier error of its own
@@ -106,15 +108,15 @@ MojoGrimoire.Check.overloadKind 7576087872825368724
 
 MojoGrimoire.Check.initSignature 10262873763747649089
 
-MojoGrimoire.Check.initParams 2395519461319520309
+MojoGrimoire.Check.initParams 16844731321010648883
 
-MojoGrimoire.Check.checkInits 7418254596965698227
+MojoGrimoire.Check.checkInits 18110563567414773086
 
 MojoGrimoire.Check.checkInitDecls 6865466832936541207
 
 MojoGrimoire.Check.checkDelCount 8709068749736729683
 
-MojoGrimoire.Check.checkFieldDecls 11340906917790442504
+MojoGrimoire.Check.checkFieldDecls 17061215729937438569
 
 MojoGrimoire.Check.checkCopyField 3576141401962622404
 ```

@@ -111,6 +111,9 @@ A call through a value also obeys the [rules for building a result in
 place](semantics-references.md). The function type supplies the parameter
 conventions and result type. If the result needs a destination, a
 mutable argument may not change a list containing that destination.
+A transfer to a consuming parameter also counts as a change here, so
+`cs[0] = h(cs^)` fails when `h` takes the list by value and constructs
+the result in place (#1272, `functions/indirect_destination_*`).
 Conversely, an argument may not borrow an element of a list the
 destination holds. An exclusivity violation between two arguments or between an
 argument and the result gives `argumentExclusivity`. The diagnostic

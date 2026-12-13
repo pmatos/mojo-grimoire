@@ -10,11 +10,8 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-The checking of expressions and of the arguments of calls.
-
-An expression is checked from left to right, as Mojo evaluates it, and the
-state follows: a transfer `p^` leaves `p` uninitialized for what comes
-after it (`MojoGrimoire.Check.Transfer`). Before a field or a method, `p^`
+Expressions and call arguments are checked in evaluation order.
+A transfer `p^` leaves `p` uninitialized (`MojoGrimoire.Check.Transfer`). Before a field or a method, `p^`
 borrows `p`, which must be whole and could be transferred, and cannot be
 changed through it; a method whose `self` is `var` or `deinit` takes it,
 once the arguments are read. A place passed as an argument is passed by its
@@ -27,12 +24,10 @@ does not fit is reported as `MojoGrimoire.Check.Fit` says, which also gives
 the rules of literals, of `List[u](…)` and of its `range` argument; the
 elements of some literals are checked as `MojoGrimoire.Check.Elems` says,
 and the arguments of `range` as `MojoGrimoire.Check.Range` says.
-`print`, used as a value, checks and marks its arguments as
-`MojoGrimoire.Check.printable` says, and has type `None`. The temporary
-expressions that the destruction of values adds fill and release their
-hidden variables.
+Temporary expressions added by the destruction of values fill and
+release hidden variables.
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.printArg MojoGrimoire.Check.printArgs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
@@ -52,7 +47,7 @@ type:
   used (`usePlace`), $`p\,\hat{}` transferred, and
   $`p.\mathsf{copy}()` needs an initialized place of a copyable type,
   other than $`\mathsf{None}`, which has no `.copy()`, as
-  `rejectNoneCopy` reports before anything else; a list or an array whose
+  `rejectNoneCopy` reports after typing the indices. A list or an array whose
   element type cannot be copied is `violatedConstraint`, at any depth of
   lists and arrays, and a struct that cannot be copied has no `.copy()`,
   `notCopyable`;
@@ -73,8 +68,8 @@ type:
   `noMatchingInit`, or `noMatchingMethod` for $`p.m(e^*)`, and one that
   two declarations fit equally well is `ambiguousCall`, once its
   arguments are typed, so that an argument's own error comes first.
-  A call resolves its callee's signature as `resolveCallee` says, or as
-  its misfit (`lateResolution`).
+  A call checks its signature (`resolveCallee`, `lateResolution`).
+  An undeclared callee is `unknownVariable`.
   The errors of a call come in Mojo's order (`callOrder`): each
   argument's own expression first, typed by `ownArgs`, a literal by its
   elements, then the number of arguments, each argument's type and
@@ -105,10 +100,10 @@ type:
   parameter of type $`u`, and an array must have as many elements as its
   type says, or the literal is `noMatchingInit` $`t`; with $`t` the type
   $`?`, no type is expected, and the literal is an array of the type of
-  its first element, whose other elements must have that type. Once
-  every element is evaluated, the first element is read again from its
-  place, or, for a subscript that Mojo reads late, from its getter's
-  arguments, since the getter is called only then (`firstElemLocs`); so an element after it that moves that place is caught. When
+  its first element. The rest must have that type. Once every element
+  is evaluated, the first element's place, returned reference origins
+  or late getter arguments must still be valid (`lateLocs`). A retained
+  literal releases the getter's places at load. When
   the literal's check fails in the type phase, its elements' own
   expressions are typed first, at any depth (`ownArgs`, `typedFirst`), so an element's own error comes before the literal's
   element type, as Mojo does; then its elements that are literals
@@ -178,8 +173,9 @@ type:
   `List` takes its elements;
 * a call of the standard library's `print`, when the program declares no
   function or struct `print` and no variable of that name hides it, types
-  its arguments, then checks and marks them (`printArgs`), rechecks their
-  places and literals, and has type $`\mathsf{None}`;
+  its arguments, checks and marks them (`printArg`, `printArgs`),
+  rechecks their places and literals, then moves the elements of
+  converted literals (`checkPrintMoves`). The call has type $`\mathsf{None}`;
 * the methods of a list take it `mut`, so they need a list the function
   may change; `len(e)`, when the program declares no function or struct
   `len` and no variable hides it, takes one list, array or $`\mathsf{Int}`
@@ -190,12 +186,11 @@ type:
   `noMatchingInit`, found by `lenCall` before any argument is read. A literal argument has the type that inference gives it
   (`inferLenLiteral`), the array it initializes, so a misfit inside it
   is `noMatchingInit`, reported after its elements' own errors and before
-  its copies (`copyLast`). It is checked by `lenLiteral` as a literal with
-  no type expected is: its first element on its own, by this rule when it
-  is such a literal (`lenFirst`), and the others converted to that
-  element's type. One with no type, empty or whose first element
-  is, at any depth (`emptyFirst`), is `noMatchingInit` once its elements
-  are typed;
+  its copies (`copyLast`). As for a bare literal, `lenLiteral` takes the
+  first element's type recursively (`lenFirst`), converts the others
+  to that type and checks late reads before releasing getter operands. An empty literal or an empty first
+  element at any depth (`emptyFirst`) gives `noMatchingInit` once its
+  elements are typed;
 * a function used as a value, and a call of a value, are checked as
   the sections "The order of a call's errors" and "Calls of values" say
   (`funRefAt`, `checkValueCall`);
@@ -270,10 +265,9 @@ $`\mathsf{transferFromBorrowed}`, as Mojo reports them. A $`q\,\hat{}`
 passed to a `var`, `deinit`, `read` or `ref` parameter is checked as a
 transfer of $`q`, which the call takes once its arguments are read when
 the parameter is `var` or `deinit`, and borrows otherwise.
-The numbers of arguments and parameters must be equal. A literal of an
-expected type passed to a function or a method is converted to the
-parameter's type, and one that does not fit, or holds such a literal, is a
-type mismatch, as Mojo reports it. A literal passed to a parameter is
+The argument and parameter counts must agree. A literal converts to its
+parameter's type. A misfit, even inside a nested literal, is a type
+mismatch except in `extend`, where it is `noMatchingMethod`. A literal passed to a parameter is
 read late, as a literal operand is, so what its elements read is checked
 again with the other operands, once the call's arguments are
 (`recheckArgs`), and a literal among the elements of a literal reads
@@ -290,13 +284,17 @@ inner literal of another length where an $`\mathsf{Int}` is expected
 converts that literal, and its constraint fails when the call is
 instantiated. A source-visible destruction is checked at its annotated use. Getter operands retain their receiver and their cleanup until the consuming operation loads them.
 
-A call of `print` used as a value checks and marks its arguments: a string
-literal is written as it is, and any other value is checked by reference at
-a type `print` writes, and the call has the type $`\mathsf{None}`.
+In either form of `print`, an unresolved literal gives `typeMismatch`
+after the arguments' own expressions are typed. Literal text prints
+directly. Other values are read by reference at a printable type.
 :::
 
 ```pins
-MojoGrimoire.Check.checkExprAs 12117344108539903855
+MojoGrimoire.Check.printArg 8958904357218348338
+
+MojoGrimoire.Check.printArgs 2881642885578557092
+
+MojoGrimoire.Check.checkExprAs 5617483134670837969
 
 MojoGrimoire.Check.checkOperands 12088102038087323702
 
@@ -308,13 +306,13 @@ MojoGrimoire.Check.ownArgs 14538571210817660744
 
 MojoGrimoire.Check.literalElems 18006560547548909691
 
-MojoGrimoire.Check.lenLiteral 16967008626209819943
+MojoGrimoire.Check.lenLiteral 6399920929543245910
 
-MojoGrimoire.Check.lenFirst 15740385325217655402
+MojoGrimoire.Check.lenFirst 3660057398013092684
 
 MojoGrimoire.Check.checkArgs 1118195976962057194
 
-MojoGrimoire.Check.checkArg 8565506863293587879
+MojoGrimoire.Check.checkArg 8233232548108611497
 
 MojoGrimoire.Check.checkIndices 16093215046157547062
 
@@ -324,5 +322,5 @@ MojoGrimoire.Check.checkIndex 14181252193808124359
 
 MojoGrimoire.Check.requireOwnOrigin 10637229569018778476
 
-MojoGrimoire.Check.typePlace 13251234755756810381
+MojoGrimoire.Check.typePlace 3958805346140305380
 ```

@@ -21,7 +21,9 @@ point into, and whether it may be changed.
 
 A reference is bound with `ref x = e`, where `e` is a located operand
 (`MojoGrimoire.Check.locOf`): a place, or a call of a function or method
-that returns a reference, whose temporary origin arguments are left out. Its origins are the places it may point into: the
+that returns a reference. Borrowed temporary arguments are left out.
+A consumed temporary leaves an uninitialized origin. The other
+origins are the places the reference may point into, namely the
 place itself, or the origins of the arguments, a method's receiver
 included, passed to the parameters that the callee's origin names. A
 reference may be changed only when every origin may be. A use requires
@@ -49,20 +51,34 @@ is no reference. So is a call or a method call that two overloads fit
 equally well, which is $`\mathsf{ambiguousCall}`.
 :::
 
+:::readable MojoGrimoire.Check.checkRefCall MojoGrimoire.Check.checkRefCall_id MojoGrimoire.Check.locateResult
+Locating the result of a call requires the same receiver, arguments
+and releases as borrowing it. Only the access to the result itself is
+omitted. In `ref r = f([1])`, where `f` returns a reference through its
+`var` parameter, the call consumes the list. Binding `r` is allowed.
+Passing `f([1])` to a function that reads its argument would already
+use the consumed list.
+:::
+
 :::readable MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refCall MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn MojoGrimoire.Check.noneValue MojoGrimoire.Check.valueReturn (pin := MojoGrimoire.Check.structMisfit)
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which it locates: a bare or field place is not read, while a
 subscript reads the container it indexes; or a call or a method call whose
-signature returns a reference. A place gives a reference to itself, or
+signature returns a reference. In `ref r = p^`, when `p^` is a borrowed
+transfer, Mojo first types the place, including its indices. An element
+or a reference binding gives `transferFromElement` even if the container
+was moved. A `read` or `ref` parameter gives `transferFromBorrowed`.
+Otherwise `p` must be whole. The binding leaves its value in place.
+A place gives a reference to itself, or
 to the origins of the reference it goes through, and may be changed when
 its variable may be: through $`p\,\hat{}` too, as Mojo allows, but not
 through an element of a place reached through $`p\,\hat{}`, such as
 `p^.l[0]` or `l^.__getitem__(0)`, which Mojo passes to the
 element's getter as a value that cannot be changed. A
-call gives its origins as a located operand, a temporary origin argument
-left out. A `return` names its reference through the same located
-operand, but a call that locates none, since an origin argument is a
-temporary or is read late, is $`\mathsf{escapingReference}` there
+call gives its origins as a located operand. A `return` names its
+reference through the same located operand. A reference into a consumed
+temporary cannot be returned. Like a call that locates no operand because
+an argument is temporary or read late, it is $`\mathsf{escapingReference}` there
 (`refReturn`), once the returned value's type has been compared with the
 result's. A returned value that is no location, `None` where no variable
 has that name (`noneValue`), or any expression but a place, $`p\,\hat{}`
@@ -84,11 +100,12 @@ misfit. So is a call that two overloads fit equally well, which reports
 its arguments' errors and then $`\mathsf{ambiguousCall}`. An `and`, `or`
 or `not` is no call, but a `ref` binding of one whose operand fails so,
 or is such an ambiguous call, reports that error first (`testMisfit`).
-A call with destructions around it, at any depth, names what the call
-names, and its destructions are checked with it; a place with
-destructions around it names nothing.
-Any other expression, a struct's construction included, is rejected. A
-function of the program used as a value lives in no memory, so a binding
+The signature of a call determines what it names even with destructions
+around it. A release around the call keeps its location. A second release
+around that operand takes the value first, which requires it to be live.
+A place with destructions around it names nothing.
+Any other expression, a struct's construction included, is rejected.
+A function of the program used as a value lives in no memory, so a binding
 of it is $`\mathsf{escapingReference}`, and so is a return of it, once
 its type is compared with the result type.
 A place through the element of an $`\mathsf{Int}` has no memory origin,
@@ -127,9 +144,15 @@ one, or anything under one, is $`\mathsf{escapingReference}`; an element
 of an array, at any depth, stays within the array's origin.
 :::
 ```pins
+MojoGrimoire.Check.checkRefCall 1053010873217241864
+
+MojoGrimoire.Check.checkRefCall_id 3823275941213167528
+
+MojoGrimoire.Check.locateResult 4276422306750194342
+
 MojoGrimoire.Check.valueReturn 4828222662030663312
 
-MojoGrimoire.Check.noneValue 527774158536420372
+MojoGrimoire.Check.noneValue 12822490661116135947
 
 MojoGrimoire.Check.locatePlace 8185432249138086994
 
@@ -143,13 +166,13 @@ MojoGrimoire.Check.refTarget 13602051212956066432
 
 MojoGrimoire.Check.refCall 14310078840341709290
 
-MojoGrimoire.Check.refLocated 9477465480783591846
+MojoGrimoire.Check.refLocated 4105107793004664059
 
-MojoGrimoire.Check.refReturn 10193755948106061853
+MojoGrimoire.Check.refReturn 17786006547765870423
 
 MojoGrimoire.Check.structMisfit 5575797709582066830
 
-MojoGrimoire.Check.refSubscripts 18245522484289037972
+MojoGrimoire.Check.refSubscripts 6803772187776452032
 
 MojoGrimoire.Check.withinOrigin 16684585582372494429
 

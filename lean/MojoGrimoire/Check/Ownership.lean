@@ -11,12 +11,20 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- A part moved out whole starts afresh. Only the touches below it
+survive for its end, including any field moved from a whole owner on
+another branch. Overwriting a live refill inside a moved field would
+destroy part of that field before it has been restored (#145). -/
+def cannotEndPart (prog : Program) (v : VarState) (path : Path) : Bool :=
+  let ts := if path.isEmpty then v.touched else below path v.touched
+  let replacesRefill := !path.isEmpty && v.held.contains path && (above path v.moved).any (!·.isEmpty)
+  replacesRefill || cannotEnd prog (partTy prog v.ty path) (partsWithin path v.uninit)
+    (atOrBelow path v.moved) (partsWithin path v.held) ts (atOrBelow path v.pieces) 0
+
 /-- The part at `path` must be allowed to end before replacement or
 destruction. -/
 def checkPartEnd (prog : Program) (v : VarState) (path : Path) : CheckM Unit := do
-  let ts := (if (above path v.touched).isEmpty then [] else [[]]) ++ atOrBelow path v.touched
-  if cannotEnd prog (partTy prog v.ty path) (partsWithin path v.uninit) (atOrBelow path v.moved)
-      (partsWithin path v.held) ts (atOrBelow path v.pieces) 0 then
+  if cannotEndPart prog v path then
     flowThrowAt .ends (CheckError.partiallyDestroyed v.name)
 
 /-- Checks the destruction in place of the old value that an assignment
@@ -115,41 +123,14 @@ theorem locateReads_transferred (prog : Program) (p : Place) :
       (do discard (readPlace prog p); locateReads prog p) := rfl
 
 mutual
-/-- The places that the `withDrops` in the place `p` destroy, in order. -/
-def placeDrops : Place → List Place
-  | .var _ => []
-  | .field p _ => placeDrops p
-  | .index p i => placeDrops p ++ exprDrops i
-  | .transferred p => placeDrops p
-
-/-- The places that the `withDrops` in the expression `e` destroy, in the
-order in which elaboration destroys them: an operation's operands' first,
-then those destroyed before it is performed, then after. -/
-def exprDrops : Expr → List Place
-  | .place p | .transfer p | .copy p => placeDrops p
-  | .call _ args | .list _ args | .listInit _ args => exprsDrops args
-  | .method p _ args => placeDrops p ++ exprsDrops args
-  | .unary _ a => exprDrops a
-  | .binary _ a b => exprDrops a ++ exprDrops b
-  | .withDrops e pre early post => exprDrops e ++ pre ++ early ++ post
-  | .temp _ e => exprDrops e
-  | .callValue _ c args => exprDrops c ++ exprsDrops args
-  | .int _ | .bool _ | .str _ | .funRef _ => []
-
-/-- The places that the `withDrops` in the expressions `es` destroy. -/
-def exprsDrops : List Expr → List Place
-  | [] => []
-  | e :: es => exprDrops e ++ exprsDrops es
-end
-
-mutual
 /-- Whether a deferred getter or any of its pending getter arguments has
 explicit cleanup to check at load. -/
 def getterHasCleanup (prog : Program) : Expr → Bool
   | .withDrops (.call f args) pre early post =>
     lateGetter prog f && (!pre.isEmpty || !early.isEmpty || !post.isEmpty || gettersHaveCleanup prog args)
   | .call f args => lateGetter prog f && gettersHaveCleanup prog args
-  | .list .int [a] => getterHasCleanup prog a
+  | .list _ es => gettersHaveCleanup prog es
+  | .withDrops (.list ..) .. => true
   | .temp _ (.list .int [_]) => true
   | _ => false
 
@@ -184,9 +165,10 @@ def endDrops (prog : Program) (ps : List Place) (t : Ty) (target : Option Place 
     else checkDrop prog p false target
   pure t
 
-/-- The order used by operations that load getter operands before other values. -/
+/-- A late getter, including one loaded while building a literal. -/
 def getterOperand (prog : Program) : Expr → Bool
   | .call f _ | .withDrops (.call f _) _ _ _ => lateGetter prog f
+  | .list _ es | .withDrops (.list _ es) _ _ _ => es.any (getterOperand prog)
   | _ => false
 
 /-- The source locations retained by an already evaluated operand. -/
@@ -234,11 +216,21 @@ def checkPreCall (prog : Program) (e : Expr) (pre : List Place) (target : Option
   | .copy p => readBorrowingArgs prog [⟨.read, "source", (← placeTy prog p)⟩] [.place p] replaced
   | _ => pure ()
 
+/-- Releases the places of a wrapped literal once its elements are read. -/
+def checkArgLiteralDrops (prog : Program) : Expr → CheckM Unit
+  | .withDrops (inner@(.list ..)) pre early post => do
+    checkPreCall prog inner pre
+    let _ ← endDrops prog (early ++ post) .noneType
+  | _ => pure ()
+
 /-- Checks the ownership annotations of an expression after its nested
 expressions. A late getter carries them to load. -/
 def checkCleanup (prog : Program) (e : Expr) (late : Bool) (target : Option Place) (pre post : List Place)
     (inner : Bool → CheckM Ty) : CheckM Ty := do
-  let waits := late && (match e with | .call f _ => lateGetter prog f | _ => false)
+  let waits := late && (match e with
+    | .call f _ => lateGetter prog f
+    | .list .. => true
+    | _ => false)
   let t ← inner waits
   if waits then return t
   checkPreCall prog e pre target
@@ -248,7 +240,7 @@ def checkCleanup (prog : Program) (e : Expr) (late : Bool) (target : Option Plac
 fields first. Ordinary calls copy `var` arguments first. Both then load their
 pending getters, followed by the remaining operands. -/
 inductive LoadOrder where
-  | source | getters
+  | source (moves : List Place) | getters | binary
   | arguments (params : List Param) (fieldwise : Bool)
 
 /-- The parameter of a pending operand when it is a call argument. -/
@@ -260,8 +252,8 @@ def LoadOrder.param : LoadOrder → Nat → Option Param
 borrowed by a call retains its inner operand until argument loading. -/
 def LoadOrder.rank (order : LoadOrder) (prog : Program) (i : Nat) (e : Expr) : Nat :=
   match order with
-  | .source => 0
-  | .getters => if getterOperand prog e then 1 else 2
+  | .source _ => 0
+  | .getters | .binary => if getterOperand prog e then 1 else 2
   | .arguments ps fieldwise =>
     let p := ps[i]?
     let scalar := !fieldwise && p.any (·.conv != .owned)
@@ -280,7 +272,7 @@ mutual
 /-- Reads the operands of a getter at its load and consumes its own
 cleanup before the following operand is loaded. A scalar literal retained
 by a call loads its enclosed operand here and fills its named cell, if any. -/
-def checkGetterLoad (prog : Program) (prm : Option Param) : Expr → CheckM Unit
+def checkGetterLoad (prog : Program) (prm : Option Param) (moves : List Place) : Expr → CheckM Unit
   | .withDrops (.call f args) pre early post => do
     if lateGetter prog f then
       let sig ← lift (callSig prog f)
@@ -293,23 +285,32 @@ def checkGetterLoad (prog : Program) (prm : Option Param) : Expr → CheckM Unit
       let sig ← lift (callSig prog f)
       checkGetterLoads prog args (callLoadOrder prog f sig.params)
     else readCaptured prog (.call f args)
-  | .list .int [e] => do
-    if prm.any (·.conv != .owned) then checkGetterLoad prog none e
+  | .list _ es | .withDrops (.list _ es) _ _ _ => checkGetterLoads prog es (.source moves)
   | .temp x (.list .int [e]) => do
     if prm.any (·.conv != .owned) then
-      checkGetterLoad prog none e
+      checkGetterLoad prog none moves e
       let _ ← checkTemp x .int
     else discard (readPlace prog (.var x))
   | e => readCaptured prog e
 termination_by e => (sizeOf e, 0)
 
-/-- Reads captured operands in their operation's order, preserving the
-original argument order within each priority. -/
+/-- Reads captured operands in order within each priority. Calls and
+`print` retain the literal inside a wrapper (`argChecked`, `printArg`).
+A binary operand or a literal element with a deferred getter releases
+the wrapper here too, after the getter. A literal reads places that
+direct transfers move before those moves. `recheckLiterals` has already
+validated such places against the changes made while evaluating operands. -/
 def checkGetterLoads (prog : Program) (es : List Expr) (order : LoadOrder) : CheckM Unit := do
+  let moves := literalTransfers es ++ (match order with | .source ps => ps | _ => [])
   for rank in [0, 1, 2] do
     let mut i := 0
     for _member : e in es do
-      if order.rank prog i e == rank then checkGetterLoad prog (order.param i) e
+      if order.rank prog i e == rank then
+        let moved := (order matches .source _) && (match e with
+          | .place p => moves.any (overlaps · p)
+          | _ => false)
+        unless moved do checkGetterLoad prog (order.param i) moves e
+        if order matches .source _ | .binary then checkArgLiteralDrops prog e
       i := i + 1
   if let .arguments params false := order then readBorrowingArgs prog params es []
 termination_by (sizeOf es, 1)
@@ -320,6 +321,11 @@ operands at their scheduled loads. -/
 def finishGetterLoads (prog : Program) (es : List Expr) (order : LoadOrder) (t : Ty) : CheckM Ty := do
   if gettersHaveCleanup prog es then checkGetterLoads prog es order
   pure t
+
+/-- A literal used as an operand waits for the enclosing operation's
+load. A literal built here loads the getters of its elements now. -/
+def loadLiteral (prog : Program) (late : Bool) (es : List Expr) (t : Ty) : CheckM Ty :=
+  if late then pure t else finishGetterLoads prog es (.source []) t
 
 /-- The literal that a wrapped literal argument holds; any other
 expression is itself. Elaboration wraps a literal argument with the drops
@@ -336,15 +342,6 @@ after, and its inner literal otherwise. -/
 def argChecked : ArgLoad → Expr → Expr
   | .operand, e => e
   | _, e => literalArg e
-
-/-- Checks the drops that elaboration puts around a literal argument of a
-call, once the call's arguments are read and before it runs: the literal
-is built then, and its base places die then. -/
-def checkArgLiteralDrops (prog : Program) : Expr → CheckM Unit
-  | .withDrops (inner@(.list ..)) pre early post => do
-    checkPreCall prog inner pre
-    let _ ← endDrops prog (early ++ post) .noneType
-  | _ => pure ()
 
 /-- An expression that is no wrapped literal is itself. -/
 theorem literalArg_other {e : Expr}

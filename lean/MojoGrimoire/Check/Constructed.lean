@@ -26,18 +26,27 @@ includes a struct initializer. `List[u](e)` takes `e` by `ref` (#103).
 A call through a thin function takes its arguments by the conventions
 of the function type. Its callee is passed by value.
 The implicit move constructor takes the transferred place mutably
-and builds its result in `p` (#158). -/
+and builds its result in `p` (#158).
+A call that builds its result in place also changes each place that it
+takes by `q^`, as an argument or as its receiver (#1272). Other calls
+move those places without that (`changedArgs`). -/
 def checkConstructed (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
   let builds (sig : Signature) := sig.origin.isNone && (sig.generic || !byValueIn prog sig.result)
   let changed ← match e with
     | .callValue (.fn ps r _) _ args =>
-      if builds (fnSig ps r) then changedArgs prog (fnParamList ps) args else pure []
+      if builds (fnSig ps r) then
+        (· ++ consumedArgs (fnParamList ps) args) <$> changedArgs prog (fnParamList ps) args else pure []
     | .transfer q => pure [q]
     | .call f args => match callSig prog f with
-      | .ok sig => if builds sig then changedArgs prog sig.params args else pure []
+      | .ok sig => if builds sig then
+          (· ++ consumedArgs sig.params args) <$> changedArgs prog sig.params args else pure []
       | .error _ => pure []
     | .method q m args => match methodSig prog (← placeTy prog q) m args.length with
-      | .ok sig => if builds sig then changedArgs prog sig.allParams (.place q :: args) else pure []
+      | .ok sig =>
+        let consumed := (sig.self.bind fun s => consumedReceiver s.conv q).toList ++
+          consumedArgs sig.params args
+        if builds sig then
+          (· ++ consumed) <$> changedArgs prog sig.allParams (.place q :: args) else pure []
       | .error _ => pure []
     | .listInit u [a] => changedArgs prog [⟨.ref, "iterable", .list u⟩] [a]
     | _ => pure []

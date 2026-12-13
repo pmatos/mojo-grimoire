@@ -136,9 +136,8 @@ invert  \sim
 ```
 
 $`-` negates an $`\mathsf{Int}`, and $`\mathsf{not}` a $`\mathsf{Bool}`,
-an $`\mathsf{Int}` or a list. $`\sim` is no Mojo syntax either: it is
-the inversion of the test's result, which inference makes for `not` of a
-test whose $`\mathtt{\_\_bool\_\_}` does not give a
+an $`\mathsf{Int}` or a list. $`\sim` inverts its operand. For a struct, `not` also
+uses inversion on the result of a test whose $`\mathtt{\_\_bool\_\_}` does not give a
 $`\mathsf{Bool}`. $`\mathsf{truth}\ e` is no Mojo syntax: it
 is the test $`e\texttt{.\_\_bool\_\_()}` of an $`\mathsf{Int}` or a list,
 which a program leaves implicit for an operand of $`\mathsf{and}` or

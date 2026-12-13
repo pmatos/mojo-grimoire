@@ -181,16 +181,16 @@ def apartPlaces (prog : Program) (env : TyEnv) (p q : Place) : Bool :=
   rootOf p != rootOf q || apartSteps (placeSteps prog env p) (placeSteps prog env q)
 
 /-- The place that a reference bound to `e` is bound to (`Slots.targets`):
-a place with no subscript and no `q^` on the way, with a reference it
+a direct target (`directTarget`), with a reference it
 starts from replaced by its own target; none when it starts from a
 reference that may point into several places. -/
 def refTarget (sl : Slots) : Expr → Option Place
-  | .place p =>
-    let (x, path) := splitPlace p
-    if p != partPlace x path then none else
+  | .place p => do
+    let q ← directTarget p
+    let (x, path) := splitPlace q
     match sl.aliases.lookup x, sl.targets.lookup x with
-    | none, _ => some p
-    | some _, some q => some (graftPlace q path)
+    | none, _ => some q
+    | some _, some o => some (graftPlace o path)
     | some _, none => none
   | _ => none
 

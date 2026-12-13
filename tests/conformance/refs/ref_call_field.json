@@ -1,0 +1,16 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "same",
+    "same",
+    "1 2",
+    "same",
+    "1",
+    "2",
+    "same",
+    "same",
+    "two"
+  ],
+  "class": null,
+  "diagnostic": null
+}

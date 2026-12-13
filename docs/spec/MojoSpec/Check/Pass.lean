@@ -94,9 +94,9 @@ parameter, the element is the temporary Mojo passes, so the reference a
 call returns points into the temporary, and that parameter's origin is
 left out.
 Reading the result of a reference-returning call whose origin names
-a `var` parameter is a use of the consumed argument. A call that
-passes a temporary at such an origin is rejected as described in
-Appendix A.
+a `var` parameter is a use of the consumed argument. A temporary
+passed there has already been destroyed. A statement that leaves the
+result unread may still make the call.
 :::
 
 :::readable MojoGrimoire.Check.resultCopyLast MojoGrimoire.Check.returnsRef MojoGrimoire.Check.misfitFirst
@@ -117,15 +117,20 @@ element, is checked again without the checks of copies (`copyLast`), so that its
 :::
 
 :::readable MojoGrimoire.Check.rejectIntElem MojoGrimoire.Check.plainIndices
-*Rule: the element of an $`\mathsf{Int}` where the model cannot follow
-Mojo.* A place through the element of an $`\mathsf{Int}` is
-rejected there as $`\mathsf{notAList}`, once its indices
-are checked, a constant index out of the $`\mathsf{Int}`'s range being
-$`\mathsf{notAList}` too. Its indices are checked
-with every check on; an index's error of a later pass is left to the
-phase that reports it, unless an outer check has every check on. An index is plain when
-it is an integer constant or a variable, which evaluating twice cannot
-change.
+*Rule: compound assignment through an `Int` element.* In
+`p = p + e`, including `p += e`, an index is plain if it is an integer
+constant or a variable. For a place through an element of an `Int`
+with a nonplain index, examine all indices before rejecting the
+assignment with `notAList`. A constant index out of the `Int`'s range
+also gives `notAList`.
+
+An error belonging to a later phase waits for that phase, unless the
+enclosing rule requests every check. A literal of integers with the
+wrong length can give `noMatchingInit` for `Int` at instantiation.
+Before then, leave this error to the ordinary check of the indices.
+For example, `n[[1, 2]][True] += 1` fails with `typeMismatch` on
+`True`. With `0` instead, the two-element literal fails when the
+assignment is instantiated.
 :::
 
 :::readable MojoGrimoire.Check.passIntElem MojoGrimoire.Check.passPlaceArg MojoGrimoire.Check.recheckIntElemArgs MojoGrimoire.Check.recheckIntElemArgs_params_nil MojoGrimoire.Check.recheckIntElemArgs_args_nil MojoGrimoire.Check.recheckIntElemArgs_marks_nil MojoGrimoire.Check.recheckIntElemArgs_place MojoGrimoire.Check.recheckIntElemArgs_other
@@ -169,9 +174,13 @@ points to is not copied. Errors of a later pass do not count there, nor an index
 $`\mathsf{Int}`s of the wrong length, which the call reports later; validation's state is left as it was.
 :::
 
-:::readable MojoGrimoire.Check.ArgLoad MojoGrimoire.Check.ArgLoad.borrowedBy
-*Definition: how an argument is loaded.* The caller specifies whether ordinary operands, borrowed integer literals or neither remain pending for later loading.
+:::readable MojoGrimoire.Check.ArgLoad MojoGrimoire.Check.ArgLoad.retains MojoGrimoire.Check.ArgLoad.borrowedBy
+*Definition: how an argument is loaded.* Calls and collection literals retain their operands until load. Built-in list methods evaluate each argument immediately.
 An ordinary call borrows an argument passed to a parameter that is neither `var` nor `deinit`, and a one-element literal of $`\mathsf{Int}`s in it is then a borrowed integer literal.
+:::
+
+:::readable MojoGrimoire.Check.placeDrops MojoGrimoire.Check.exprDrops MojoGrimoire.Check.exprsDrops
+The destruction sites inside an expression include the sites in indexed places, nested operators and operands, including the callee of an indirect call. They identify the ordinary variables that can end on just one path of a logical expression.
 :::
 
 ```pins
@@ -189,7 +198,7 @@ MojoGrimoire.Check.lateErrors 6813149190120378136
 
 MojoGrimoire.Check.Phase.rank 9661724467150907106
 
-MojoGrimoire.Check.CheckError.phase 13336591835719040456
+MojoGrimoire.Check.CheckError.phase 11736823959825556815
 
 MojoGrimoire.Check.calleeBody 2328447951143615790
 
@@ -201,13 +210,13 @@ MojoGrimoire.Check.dropCall 3952888851104780886
 
 MojoGrimoire.Check.refResult 13272055008162649339
 
-MojoGrimoire.Check.resultCopyLast 6653901363472698377
+MojoGrimoire.Check.resultCopyLast 13032170049496014868
 
 MojoGrimoire.Check.returnsRef 15972143509605989899
 
 MojoGrimoire.Check.misfitFirst 4964450364329851020
 
-MojoGrimoire.Check.rejectIntElem 5024243941317357013
+MojoGrimoire.Check.rejectIntElem 12265812178718940052
 
 MojoGrimoire.Check.plainIndices 14910058534964342204
 
@@ -229,9 +238,17 @@ MojoGrimoire.Check.recheckIntElemArgs_other 4193861416772239125
 
 MojoGrimoire.Check.passPlace 771391285340135654
 
-MojoGrimoire.Check.typeFirst 2681625424486014994
+MojoGrimoire.Check.typeFirst 17412808474093772337
 
 MojoGrimoire.Check.ArgLoad 5893403720911883365
+
+MojoGrimoire.Check.placeDrops 678859560758847215
+
+MojoGrimoire.Check.exprDrops 4348940481421368933
+
+MojoGrimoire.Check.exprsDrops 7326167548376719139
+
+MojoGrimoire.Check.ArgLoad.retains 28635453982112513
 
 MojoGrimoire.Check.ArgLoad.borrowedBy 14158073789765569335
 

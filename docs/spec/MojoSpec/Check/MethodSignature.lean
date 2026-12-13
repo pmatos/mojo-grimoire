@@ -40,6 +40,11 @@ comparison traits. An element type that holds a struct is not yet
 specified.
 :::
 
+:::readable MojoGrimoire.Check.extendSpanLength MojoGrimoire.Check.listMethodName
+A call of `extend` with an array carries its length in the overload name.
+A failed call of any overload reports the name `extend`.
+:::
+
 :::readable MojoGrimoire.Check.listMethod
 *Definition: the methods of a list.* The methods of a list of $`t` depend
 on the number $`n` of arguments of the call. `append` takes one `var`
@@ -47,6 +52,10 @@ argument of type $`t` and gives $`\mathsf{None}`, and `pop` gives a $`t`,
 a generic result: with $`n = 0`, `pop` takes no argument; with any other
 $`n`, it takes one `read` argument `i` of type $`\mathsf{Int}`. `pop` has
 several overloads, so a call with two arguments fits none of them.
+`extend` takes the list `mut` and gives `None`. One overload consumes
+another list of the same type. A second reads an array as a span of
+elements of that type, which must be copyable. For a list of `Int`s, a
+third overload takes a single `Int`.
 `insert` takes a `read` $`\mathsf{Int}` and a `var` $`t`, and `clear` and
 `reverse` take nothing; `swap_elements` takes two `read`
 $`\mathsf{Int}`s, `shrink` one, `unsafe_set` a `read` $`\mathsf{Int}` and
@@ -61,9 +70,13 @@ take a `read` $`\mathsf{Int}` and give a generic $`t`; these take the
 list `read`. `count` and `__contains__` exist only when the elements are
 compared as for a list's `__eq__` (`seqElem`); for a struct element they
 are not yet specified. A call of `__getitem__` with one argument is the
-subscript of the list, and so is a call of `unsafe_get` whose index is an
-$`\mathsf{Int}` that is no constant below zero, a literal of one
-$`\mathsf{Int}` read as that $`\mathsf{Int}`.
+subscript of the list. A call of `unsafe_get` with an $`\mathsf{Int}`
+index gives a reference to the element, even for a negative constant.
+A one-element integer literal supplies the integer it contains. The
+bounds check runs when the reference is formed. A copy of the value
+still requires an implicitly copyable element.
+`byte_length`, named with the size of the element type
+(`byteLengthName`), gives an $`\mathsf{Int}` and takes the list `read`.
 :::
 
 :::readable MojoGrimoire.Check.arrayMethod
@@ -80,7 +93,26 @@ argument, takes the array and an array of $`j` elements of type $`t`, both
 `deinit`, and gives an array of $`k + j` elements of type $`t`.
 :::
 
+:::readable MojoGrimoire.Check.seqMethod MojoGrimoire.Check.seqMethodSig
+*Definition: the comparison methods a sequence has.* An array has the six
+comparisons `__lt__`, `__le__`, `__gt__`, `__ge__`, `__eq__` and `__ne__`,
+and a list `__eq__` and `__ne__`, when its element type is one that the
+specification compares (`seqElem`). Each of these methods takes its
+receiver and its operand by reference, and gives a $`\mathsf{Bool}`.
+:::
+
+:::readable MojoGrimoire.Check.copySig
+*Definition: the signature of copy.* The method `copy` of a value of type
+$`t` takes its receiver `read` and gives a $`t`; it takes nothing else.
+:::
+
 ```pins
+MojoGrimoire.Check.seqMethod 6015140552793722929
+
+MojoGrimoire.Check.seqMethodSig 13330448709104539999
+
+MojoGrimoire.Check.copySig 2490878541917124696
+
 MojoGrimoire.Check.Signature 2300470404853162033
 
 MojoGrimoire.Check.Signature.allParams 4206249027805521377
@@ -89,7 +121,11 @@ MojoGrimoire.Check.funSig 13400757527487105515
 
 MojoGrimoire.Check.seqElem 7657914267185081184
 
-MojoGrimoire.Check.listMethod 12020985931542626093
+MojoGrimoire.Check.extendSpanLength 9463736149467826760
+
+MojoGrimoire.Check.listMethodName 8389234363012250907
+
+MojoGrimoire.Check.listMethod 1526908290879008414
 
 MojoGrimoire.Check.arrayMethod 1255036483996788919
 ```

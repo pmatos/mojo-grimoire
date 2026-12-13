@@ -31,8 +31,9 @@ The state records three more lists of parts for it. The parts that may
 hold a value, on some path through the function, are what destroying the
 variable destroys: a variable that holds nothing may end even with fields
 moved out, since nothing of it is destroyed. The touched parts are those
-held whole whose inside changed, by a part of them moved out or assigned:
-a field moved out of such a part must be assigned again before it ends.
+held whole whose inside changed, by a part of them moved out or assigned,
+and fields moved out of such owners. This remembers which moves require
+replacement even when a different branch moves the owner whole.
 The pieces are the parts built from their fields, which Mojo never counts
 as initialized whole, even once every field is assigned, so they may not
 be read whole. The `self` of `__init__` is the exception: once its fields
@@ -114,6 +115,33 @@ inductive ShapeStep where
 from, and the steps down from it. -/
 abbrev Shape := Name × List ShapeStep
 
+/-- Changes to locations in the current statement, most recent first.
+Saving a mark and extending the log cost constant time. The length
+invariant makes a suffix from a mark available without walking past
+the changes that precede it (#305). -/
+structure ChangeLog where
+  length : Nat
+  newest : List Shape
+  count : newest.length = length
+
+instance : BEq ChangeLog := ⟨fun a b => a.newest == b.newest⟩
+
+def ChangeLog.empty : ChangeLog := ⟨0, [], rfl⟩
+
+def ChangeLog.push (c : ChangeLog) (m : Shape) : ChangeLog :=
+  ⟨c.length + 1, m :: c.newest, by simp [c.count]⟩
+
+/-- The suffix since mark `k`, in the order the changes occurred. -/
+def ChangeLog.drop (c : ChangeLog) (k : Nat) : List Shape :=
+  (c.newest.take (c.length - k)).reverse
+
+theorem ChangeLog.drop_eq (c : ChangeLog) (k : Nat) :
+    c.drop k = c.newest.reverse.drop k := by
+  simp [drop, List.drop_reverse, c.count]
+
+@[simp] theorem ChangeLog.drop_length (c : ChangeLog) : c.drop c.length = [] := by
+  simp [drop]
+
 /-- The phases of the checker, which report the compiler's tiers of errors
 (`MojoGrimoire.Check.checkProgram`): `type`, the errors that the
 compiler reports while it parses, `flow`, those of its pass manager, and
@@ -174,7 +202,7 @@ structure State where
   live : Bool
   stale : List Name
   interior : List Name := []
-  changes : List Shape
+  changes : ChangeLog
   phase : Phase := .flow
   stage : Stage := .ends
   allChecks : Bool := false

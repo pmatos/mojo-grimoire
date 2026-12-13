@@ -1,0 +1,14 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "left True",
+    "drop 1",
+    "True",
+    "left False",
+    "drop 2",
+    "else",
+    "after"
+  ],
+  "class": null,
+  "diagnostic": null
+}

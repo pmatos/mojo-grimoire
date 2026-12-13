@@ -1,4 +1,4 @@
-import MojoGrimoire.Core.Program
+import MojoGrimoire.Parse.Dispatch
 
 /-!
 Types whose name a variable hides.
@@ -17,15 +17,73 @@ not, and the checker rejects the mark as `valueAsType` (#193).
 A parameter hides the types of the parameters after it and the
 function's result, and a variable declared with `var` or bound with `ref`
 the types after its declaration in its block, not its own. A field hides
-nothing. `List` and `Array` themselves are not marked: a variable of that
-name makes `List[…]` a subscript of the variable, which the compiler
-reports otherwise. Nor are `None`, which no variable may be named, and
-`Self`.
+nothing. An application of `List` or `Array` hidden by a variable
+is a subscript (#232). Its error depends on the type of the variable,
+so `collectionType` handles it when that type is known. A local bound
+with `ref` instead gives a dynamic value in an annotation. Neither
+`None`, which no variable may be named, nor `Self` is marked.
 -/
 
 namespace MojoGrimoire.Parse
 
-open MojoGrimoire.Core
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- The innermost variable named `x`, including a declaration that
+`unshadow` renamed in a nested block. -/
+def TyEnv.sourceVar (env : TyEnv) (x : Name) : Option (Name × Ty) :=
+  env.vars.find? fun v => v.1 == x || v.1.startsWith (x ++ "$shadow")
+
+/-- The element in a written `List[u]` or `Array[u, n]` when the name
+`x` may denote a variable. The marked element keeps the error in the
+type phase's ordinary order (`hiddenTypeError`). A receiver without a
+getter fails before the index. Otherwise an unknown index comes first.
+A variable as the one index can give a value but cannot give a type. -/
+def TyEnv.collectionIndex (prog : Program) (env : TyEnv) (x : Name) (u : Ty)
+    (expression : Bool) : Ty := Id.run do
+  let some (name, receiver) := env.sourceVar x | return u
+  if !expression && env.localRefs.contains name then return hiddenTy x
+  match receiver with
+  | .bool => return hiddenTy "$indexBool"
+  | .noneType => return hiddenTy "$indexNone"
+  | .struct s =>
+    unless hasMethod prog receiver "__getitem__" do
+      if hasMethod prog receiver "__setitem__" then return hiddenTy ("$setterOnly:" ++ s)
+      return hiddenTy ("$indexStruct:" ++ s)
+  | _ => pure ()
+  let index := u.hidden.bind env.sourceVar
+  if index.isNone && (typeNameError prog u).isSome then return u
+  if let some (_, t) := index then
+    if x == "List" then
+      if t != .int then
+        return hiddenTy (if receiver matches .list _ | .array .. then "$indexList" else "$indexType")
+      if expression then return hiddenTy "$callInt"
+      return u
+  match receiver with
+  | .list _ => return hiddenTy "$indexList"
+  | .array .. => return hiddenTy (if index.isSome then "$indexList" else "$indexArray")
+  | _ => return hiddenTy (if x == "Array" then "$indexPair" else "$indexType")
+
+/-- Resolve the collection names in a written type, from the inside
+out, in the scope of its declaration. In an expression the index of
+a subscript is itself an expression, but the parameter of a collection
+type is a type. Inferred literal types never pass through here. -/
+def TyEnv.collectionType (prog : Program) (env : TyEnv) (expression : Bool) : Ty → Ty
+  | .list t =>
+    let nested := expression && (env.sourceVar "List").isSome
+    .list (env.collectionIndex prog "List" (env.collectionType prog nested t) expression)
+  | .array t n =>
+    let nested := expression && (env.sourceVar "Array").isSome
+    .array (env.collectionIndex prog "Array" (env.collectionType prog nested t) expression) n
+  | t => t
+
+/-- Resolve a signature's collection names using only preceding
+parameters, including every parameter for the result. -/
+def FunDecl.collectionTypes (prog : Program) (fd : FunDecl) : FunDecl :=
+  let start : List Param × TyEnv := ([], { vars := [], resolved := [] })
+  let (params, env) := fd.params.foldl (init := start) fun (ps, env) p =>
+    let t := env.collectionType prog false p.ty
+    ({ p with ty := t } :: ps, env.push p.name t)
+  { fd with params := params.reverse, result := env.collectionType prog false fd.result }
 
 mutual
 /-- The type `t` where the variables `vs` are in scope, with each name in

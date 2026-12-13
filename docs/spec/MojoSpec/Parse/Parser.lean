@@ -20,7 +20,7 @@ The names, keywords and types of the concrete syntax. A type that a
 program leaves implicit is written $`?` here; the section on type
 inference says which type it stands for.
 
-:::readable MojoGrimoire.Parse.loopExits MojoGrimoire.Parse.reservedWords MojoGrimoire.Parse.keywords MojoGrimoire.Parse.expressionKeywords MojoGrimoire.Parse.unbindableNames MojoGrimoire.Parse.name MojoGrimoire.Parse.bindingName MojoGrimoire.Parse.memberName MojoGrimoire.Parse.fnRemoved MojoGrimoire.Parse.declName (pin := MojoGrimoire.Core.Name.keywords)
+:::readable MojoGrimoire.Parse.loopExits MojoGrimoire.Parse.reservedWords MojoGrimoire.Parse.keywords MojoGrimoire.Parse.expressionKeywords MojoGrimoire.Parse.unbindableNames MojoGrimoire.Parse.name MojoGrimoire.Parse.bindingName MojoGrimoire.Parse.memberName MojoGrimoire.Parse.fnRemoved MojoGrimoire.Parse.declName MojoGrimoire.Parse.nonDiscardName (pin := MojoGrimoire.Core.Name.keywords)
 *Definition: names.* A name is an identifier token that is not a keyword:
 `def`, `fn`, `struct`, `var`, `ref`, the control-flow words, the boolean
 operators and literals, and the words Mojo reserves for other statements
@@ -46,7 +46,8 @@ included (`memberName`). `fn` is no longer part of Mojo: where a
 function, a method, a statement or an expression starts, and as the
 name of a `var` or `ref` declaration, which then reads as an
 expression, `fn` is the syntax error "`fn` has been removed; use `def`
-instead" (`fnRemoved`, `declName`).
+instead" (`fnRemoved`, `declName`). A free function, a struct, a trait, a
+field or a parameter cannot be named `_` (`nonDiscardName`).
 :::
 
 :::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnConv MojoGrimoire.Parse.fnEffects
@@ -95,6 +96,8 @@ MojoGrimoire.Parse.memberName 971240499141070649
 MojoGrimoire.Parse.fnRemoved 2049785970913906867
 
 MojoGrimoire.Parse.declName 6990126213935249565
+
+MojoGrimoire.Parse.nonDiscardName 17355516790029495183
 
 MojoGrimoire.Parse.ty 6831804310906218117
 

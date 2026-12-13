@@ -9,9 +9,9 @@ The methods that operators and calls need, and errors found from the types
 of their operands alone.
 
 Mojo's operators are methods of their type: `a + b` calls
-`a.__add__(b)`, `-a` calls `a.__neg__()`, and `not a`, `a and b` and
-`a or b` call `__bool__` on each operand. A type that lacks the method
-is the compiler's error "'T' does not implement the '__X__' method",
+`a.__add__(b)`, `-a` calls `a.__neg__()` and `~a` calls `a.__invert__()`.
+`not a`, `a and b` and `a or b` call `__bool__` on each operand.
+A type that lacks the method is the compiler's error "'T' does not implement the '__X__' method",
 `missingMethod`: a `Bool` has no arithmetic and no negation, a list no
 `-`, `//`, `%`, ordering or negation, an array no arithmetic, negation
 or `__bool__`, a struct only the methods it declares, and `None` none.
@@ -27,10 +27,9 @@ the checker as any other call, a method that a struct lacks only for
 `p += e`. Such a call of `__iadd__` needs a receiver that may change
 (`requireInPlace`).
 
-An integer literal, and an expression made only of them and of
-arithmetic (`intLiteral`), has the type `IntLiteral`, whose operators have
-several overloads: a right operand that is no `Int` fits none, and the
-compiler reports only that, `noMatchingMethod`. So does an index of a
+Integer literal arithmetic, including inversion (`intLiteral`), has
+the type `IntLiteral`. Its operators have several overloads. A right
+operand that is no `Int` fits none, giving `noMatchingMethod`. So does an index of a
 list or an array that is no `Int`, and any misfit of a list's `pop`,
 whose overloads also differ. An index of an `Int` has one overload, and
 its misfit stays a type mismatch.
@@ -70,19 +69,17 @@ def hasMethod (prog : Program) (t : Ty) (m : Name) : Bool :=
   | .fn .. => m == "__call__"
   | .str => true
 
-/-- Whether the method `m` of a value of type `t` has several overloads,
-of the methods that the model calls: a list's `pop` and `resize`, and
-`__getitem__` of a list or an array, which an index calls. -/
+/-- A list overloads `pop`, `resize` and `extend`. Lists and arrays also
+overload `__getitem__`, which an index calls. -/
 def overloaded (t : Ty) (m : Name) : Bool :=
-  t matches .list _ && (m == "pop" || m == "resize") ||
+  t matches .list _ && (m == "pop" || m == "resize" || listMethodName m == "extend") ||
     t matches .list _ | .array .. && m == "__getitem__"
 
-/-- Whether the expression `e` is an integer literal, or is made only of
-them, negation and arithmetic (`constInt`): its type is `IntLiteral`,
-whose operators have several overloads. -/
+/-- Whether `e` is made of integer literals, negation, inversion and
+arithmetic. Its type is `IntLiteral`, whose operators have several overloads. -/
 def intLiteral : Expr → Bool
   | .int _ => true
-  | .unary .neg a => intLiteral a
+  | .unary .neg a | .unary .invert a => intLiteral a
   | .binary op a b => op.arith.isSome && intLiteral a && intLiteral b
   | _ => false
 
@@ -109,7 +106,7 @@ where
         | .error _ => if f == "len" then some .int else none)
     | .method p m args => do
       pure ((methodSig prog (← placeTy prog p) m args.length).toOption.map (·.result))
-    | .unary .invert a => pure (testResultTy prog a)
+    | .unary .invert a => do pure ((← formTy a).bind fun t => (invertTy prog t).toOption)
     | .unary op _ => pure (some (if op == .neg then .int else .bool))
     | .binary op a b => do
       if op == .and || op == .or then
@@ -269,8 +266,8 @@ are matched, in the order of `callOrder` (#89), which checks the
 exclusivity of the receiver too: a misfit of the receiver waits for the
 arguments' own expressions, and its implicit copy for their misfits
 (`deferMatch`). The compiler resolves the signature first, including
-an operator's operand count and in-place result (`operatorMisfit`,
-#231, #200). The receiver is passed by its convention, but when
+an operator's operand count and result requirement (`operatorMisfit`,
+#231, #200, #1172). The receiver is passed by its convention, but when
 it is `q^` and `self` is `var`: then `q` is consumed once the arguments
 are read. The arguments pass the locations of `methodArgLocs`. -/
 def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (args : List Expr)
@@ -328,17 +325,15 @@ def requireInPlace (f : Name) (args : List Expr) : CheckM Unit := do
 `.copy()`: `None`, and a function value (#418). -/
 def noAttributes (t : Ty) : Bool := t == .noneType || t matches .fn ..
 
-/-- Rejects `p.copy()` when `p` has a type with no attributes
-(`noAttributes`), once `typing` has typed `p` in the type phase
-(`inTypePhase`): `None` and a function value have no `.copy()`, and the
-compiler says that they have no attributes as it types the call, before it
-reads `p` (#131, #418). An error found while typing `p` is left to the
-checks that follow, and the state is restored. -/
+/-- Look up the type without visiting any index. Reject a missing member on a
+struct name first. Among typed receivers `None` and function values lack
+`.copy()` here (#131). In that case type the place before reporting
+the missing attribute. Otherwise leave its indices to `checkIndices`
+so a copy nested in an index is checked just once (#815). -/
 def rejectNoneCopy (prog : Program) (p : Place) (typing : CheckM Unit) : CheckM Unit := do
-  let s ← get
-  let t ← try inTypePhase (do typing; placeTy prog p) catch _ => pure .unknown
-  set s
-  if noAttributes t then throw (CheckError.unknownAttribute (typeName t) "copy")
+  rejectLackedMember prog p "copy"
+  let t ← tryCatch (placeTy prog p) fun _ => pure .unknown
+  rejectMisfit (if noAttributes t then some (.unknownAttribute (typeName t) "copy") else none) typing
 
 /-- Rejects a call of `f` when a variable in scope of that name hides the
 function, `len`, `range`, `print` or the struct `f`, and its type has no

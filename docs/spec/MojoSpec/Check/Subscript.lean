@@ -81,5 +81,5 @@ MojoGrimoire.Check.rejectSetterOnly 11394046700030016618
 
 MojoGrimoire.Check.assignGetter 7158575314162077006
 
-MojoGrimoire.Check.checkSetter 8877092839279087575
+MojoGrimoire.Check.checkSetter 17780071965880414308
 ```

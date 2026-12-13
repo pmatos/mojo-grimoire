@@ -17,8 +17,8 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::
 
 The syntax of expressions, with Mojo's precedence, loosest first: `or`,
-`and`, `not`, comparisons, `+` and `-`, `*`, `//` and `%`, unary `-`, and
-then the postfix forms of a primary expression.
+`and`, `not`, comparisons, `+` and `-`, `*`, `//` and `%`, unary `-` and `~`,
+and then the postfix forms of a primary expression.
 
 A postfix chain starts from a primary expression. From a name, it stays a
 place while it reads fields and indices; `x^`, `x.copy()`, a method call
@@ -33,6 +33,11 @@ with arguments is a call of `List`'s initializer, which is valid only
 for one argument, a list or an array of `T` that it copies, or a call of
 the standard library's `range`. Other iterables are outside the subset.
 
+`List.a` written without `[…]` is a field of the name `List` when the type
+lacks `a`, and when `a` is a member of `List` that is assigned to. The other
+uses of the prelude type without `[…]` are syntax errors. A local variable
+named `List` follows the ordinary rules for variables.
+
 `^` is also binary XOR, which is outside the subset. `^` after a term is XOR when the next token of the logical line can start
 an expression and is not `.`, and a transfer otherwise.
 
@@ -40,6 +45,13 @@ an expression and is not `.`, and a transfer otherwise.
 *Definition: terms.* A postfix chain is a place while it reads only fields
 and indices of a name, and an expression once it reads anything else. A
 place used where an expression is expected is read as a value.
+:::
+
+:::readable MojoGrimoire.Parse.Term.asPlace
+*Definition: the place a postfix form reads.* A field, an index or a
+transfer reads from a place. After a call, it reads from the location that
+the call names, bound as for any field of a call. Any other value has none,
+and the program is outside the subset.
 :::
 
 :::readable MojoGrimoire.Parse.compOps MojoGrimoire.Parse.addOps MojoGrimoire.Parse.mulOps MojoGrimoire.Parse.acceptOp
@@ -52,7 +64,7 @@ is next.
 :::readable MojoGrimoire.Parse.nonOperandKeywords MojoGrimoire.Parse.startsOperand
 *Definition: tokens that start an operand.* A token can start an
 expression when it is an integer or string literal, one of the symbols
-`+`, `-`, `*`, `(`, `[` and `==`, or a name that is not one of Mojo's
+`+`, `-`, `~`, `*`, `(`, `[` and `==`, or a name that is not one of Mojo's
 keywords `and`, `as`, `assert`, `break`, `case`, `class`,
 `continue`, `del`, `elif`, `else`, `except`, `finally`, `for`, `from`,
 `global`, `if`, `import`, `in`, `is`, `match`, `nonlocal`, `or`, `pass`,
@@ -62,13 +74,36 @@ logical line, a change of indentation and a `;` that starts a line start
 no expression.
 :::
 
+:::readable MojoGrimoire.Parse.atListField
+*Definition: a field of `List`.* After the prelude name `List`, a field is next when
+`.` and a name $`a` follow, and either `List` has no attribute $`a`, or $`a`
+is a member of `List` that `=`, `+=`, `-=` or `*=` follows.
+:::
+
+:::readable MojoGrimoire.Parse.stringRest
+*Definition: adjacent string literals.* In an expression, a run of string
+literal tokens forms one string. Join their decoded text in order with
+no separator. For example, `print("a" 'b')` prints `ab`, even with a
+comment and a line break between the literals inside the parentheses.
+A comma separates arguments, so `print("a", "b")` prints `a b`. A
+docstring must be a single token.
+:::
+
+:::readable MojoGrimoire.Parse.collectionApplication
+*Definition: a collection name used as a variable.* A local `List` or
+`Array` is a variable wherever a value is expected. Its brackets are a
+subscript. In `List[i]` with a local `i`, the index is that value.
+A type as an index, the pair in `Array[T, n]`, and the callee in
+`List[T](…)` are resolved with the receiver's type.
+:::
+
 :::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.sum MojoGrimoire.Parse.sumRest MojoGrimoire.Parse.product MojoGrimoire.Parse.productRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.chain MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList
 *Definition: expressions.*
 
 $$`\begin{array}{lcl}
 e & ::= & e~\mathsf{or}~e \mid e~\mathsf{and}~e \mid \mathsf{not}~e \\
  & \mid & e \mathbin{\mathit{cmp}} e \mid e + e \mid e - e \\
- & \mid & e * e \mid e~/\!/~e \mid e \mathbin{\%} e \mid -e \\
+ & \mid & e * e \mid e~/\!/~e \mid e \mathbin{\%} e \mid -e \mid \sim e \\
  & \mid & p \mid p\,\hat{} \mid p.\mathsf{copy}() \mid p.m(e^*) \mid f(e^*) \\
  & \mid & n \mid \mathit{string} \mid \mathsf{True} \mid \mathsf{False} \mid (e) \\
  & \mid & [e^*] \mid \mathsf{List}[\mathit{type}](e^*) \\
@@ -78,12 +113,15 @@ p & ::= & x \mid p.f \mid p[e] \mid p\,\hat{}.f
 The rows run from the loosest operators to the tightest. `or`, `and`, the
 additive and the multiplicative operators associate to the left; a
 comparison is not chained, and `not` takes a comparison or another `not`.
+Unary `-` and `~` associate to the right, so `~-x` inverts `-x`.
 A negated integer literal is a negative literal. A postfix chain starts
 from a primary expression: fields and indices of a place stay a place,
 and `^`, `.copy()`, a method call or a call make an expression. A call
 of a name, also in parentheses, names a function or a struct, and a call
 of any other term, such as `xs[0](1)` or `g()(1)`, calls its value, whose
-type inference gives. `^` is a transfer only when the token after
+type inference gives. A field, an index or `^` after a
+call or a method call reads the location that the call names
+(`Term.asPlace`). `^` is a transfer only when the token after
 it does not start an operand; otherwise it is binary XOR, which is
 outside the subset. So $`p\,\hat{}`
 ends a chain, what follows it being an operator or the end of the
@@ -91,7 +129,8 @@ expression, unless `.` follows it: then it is the place $`p\,\hat{}`,
 whose fields and methods the chain goes on to read, as in `p^.f` and
 `p^.m(…)`. The name after `.` may be a keyword (`memberName`). `fn`,
 which is no longer part of Mojo, cannot start a primary expression
-(`fnRemoved`).
+(`fnRemoved`). The prelude name `List` starts a primary expression only before `[`
+or before a field (`atListField`).
 A literal $`[e^*]` is left for inference to type, and $`\mathsf{List}[\mathit{type}]()` is an empty list literal.
 Its type is a type argument, read by `typeArgument`, so $`\mathsf{List}[\mathsf{None}]` is no list of $`\mathsf{None}`.
 With arguments, $`\mathsf{List}[\mathit{type}](e^+)` is its own
@@ -114,33 +153,41 @@ MojoGrimoire.Parse.acceptOp 6644768702880201118
 
 MojoGrimoire.Parse.nonOperandKeywords 7321819735596380591
 
-MojoGrimoire.Parse.startsOperand 16727404103149162555
+MojoGrimoire.Parse.startsOperand 16280166716698412130
+
+MojoGrimoire.Parse.stringRest 14582813791824462729
 
 MojoGrimoire.Parse.expr 8344607956152728764
 
-MojoGrimoire.Parse.orRest 13108786146660171436
+MojoGrimoire.Parse.orRest 6338407400812808688
 
 MojoGrimoire.Parse.andExpr 2884178182915123230
 
-MojoGrimoire.Parse.andRest 16288159519792880672
+MojoGrimoire.Parse.andRest 12840039122735612418
 
-MojoGrimoire.Parse.notExpr 15146072573408287353
+MojoGrimoire.Parse.notExpr 11566452669913683779
 
 MojoGrimoire.Parse.sum 17725945531551469906
 
-MojoGrimoire.Parse.sumRest 3216044968907013111
+MojoGrimoire.Parse.sumRest 947056730278741114
 
 MojoGrimoire.Parse.product 9883403118929123193
 
-MojoGrimoire.Parse.productRest 5655494640696246282
+MojoGrimoire.Parse.productRest 6889650815259031400
 
-MojoGrimoire.Parse.unaryExpr 736329925076632590
+MojoGrimoire.Parse.unaryExpr 4578497636484029323
 
-MojoGrimoire.Parse.chain 9622568664248983754
+MojoGrimoire.Parse.chain 12865393419011709922
 
-MojoGrimoire.Parse.trailers 495592357347514276
+MojoGrimoire.Parse.trailers 3720262015027819174
 
-MojoGrimoire.Parse.primary 8697381614284143483
+MojoGrimoire.Parse.primary 11659209461179935001
 
 MojoGrimoire.Parse.exprList 8653207499783105768
+
+MojoGrimoire.Parse.Term.asPlace 12206517477329029625
+
+MojoGrimoire.Parse.collectionApplication 3511201484957758993
+
+MojoGrimoire.Parse.atListField 9618001078910115397
 ```

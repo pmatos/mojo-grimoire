@@ -21,8 +21,9 @@ test whose value it knows from literals alone, such as `True`, `1`,
 `not 0` or `1 < 2`, and code that the test makes dead is no use of the
 values it names: such a value dies right after its last use elsewhere,
 earlier than this specification destroys it, also for `Bool` tests.
-Whether such code is meant to be checked at all awaits a ruling, which
-Appendix A lists. A program that holds a constant test that makes code dead
+Flow validation excludes impossible edges. Appendix A lists the open
+question about type validation and instantiation of a skipped logical
+operand. A program that holds a constant test that makes code dead
 (`programFolds`) and that validation otherwise accepts is now rejected as
 `typeMismatch` at its first such test, by a check of its bodies that
 rejects it (`rejectFolded`, `MojoGrimoire.Check.checkProgram`), so that

@@ -31,17 +31,32 @@ not, and validation rejects the mark as `valueAsType`.
 A parameter hides the types of the parameters after it and the
 function's result, and a variable declared with `var` or bound with `ref`
 the types after its declaration in its block, not its own. A field hides
-nothing. `List` and `Array` themselves are not marked: `List[…]` stays
-the type even where a variable of that name is in scope, which Appendix A
-lists as a divergence. Nor are `None`, which no variable may be named, and
-`Self`.
+nothing. A variable named `List` or `Array` makes the brackets a
+subscript. Its meaning depends on the receiver's type.
+
+:::readable MojoGrimoire.Parse.TyEnv.sourceVar MojoGrimoire.Parse.TyEnv.collectionIndex MojoGrimoire.Parse.TyEnv.collectionType MojoGrimoire.Parse.FunDecl.collectionTypes
+*Definition: collections and subscripts.* In a written collection type,
+the innermost declaration of `List` or `Array` in scope determines the
+meaning of the name. For each parameter this includes the parameters
+before it, and for the result, all parameters. A local `ref` binding
+in an annotation is itself a dynamic value. Otherwise a variable
+receives the subscript. Within an expression a subscript's index
+is itself an expression, even where an ordinary collection name would
+take a type. A missing getter comes before an unknown index,
+and an unknown index before a call that does not fit. An integer
+variable indexed by a type rejects the type as an index. Indexed by
+an integer it gives a value, which cannot serve as a type. With two
+indices the getter has too many arguments. A list or array has no
+overload for an index that is a type. The error stays at the position
+of the written type, even inside another type (`hiddenTypeError`).
+:::
 
 :::readable MojoGrimoire.Parse.Ty.markHidden MojoGrimoire.Parse.FnParams.markHidden
 *Definition: marking a type.* Where the variables $`vs` are in scope, a
 type $`\mathsf{Int}`, $`\mathsf{Bool}` or a struct $`S` other than
 `Self`, also inside a list, an array or a function type, is marked as hidden
-(`hiddenTy`) when one of $`vs` has its name. `List`, `Array` and `None`
-are never marked.
+(`hiddenTy`) when one of $`vs` has its name. This leaves `List` and
+`Array` to `collectionType` and leaves `None` alone.
 :::
 
 :::readable MojoGrimoire.Parse.Place.markHidden MojoGrimoire.Parse.Expr.markHidden MojoGrimoire.Parse.Expr.listMarkHidden
@@ -86,6 +101,14 @@ MojoGrimoire.Parse.Param.listMarkHidden 10092005406178970791
 MojoGrimoire.Parse.FunDecl.markHidden 16185765374087766176
 
 MojoGrimoire.Parse.markHidden 12373051217119163965
+
+MojoGrimoire.Parse.TyEnv.sourceVar 12183435439739053611
+
+MojoGrimoire.Parse.TyEnv.collectionIndex 17570275369358266291
+
+MojoGrimoire.Parse.TyEnv.collectionType 15348209593445812406
+
+MojoGrimoire.Parse.FunDecl.collectionTypes 6379102447157949676
 
 MojoGrimoire.Parse.FnParams.markHidden 14097876323950871984
 ```

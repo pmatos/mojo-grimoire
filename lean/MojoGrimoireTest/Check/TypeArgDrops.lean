@@ -26,7 +26,7 @@ private def prog : Program := { structs := [pDecl], funs := [] }
 private def binding (x : Name) (t : Ty) : VarState := ⟨x, t, .owned, [], [], [], [], []⟩
 
 private def start : State :=
-  { vars := [binding "p" (.struct "P"), binding "k" .int], live := true, stale := [], changes := [],
+  { vars := [binding "p" (.struct "P"), binding "k" .int], live := true, stale := [], changes := .empty,
     phase := .type, resolved := resolvedInOrder prog }
 
 private def drops (e : Expr) : Expr := .withDrops e [] [] [.var "k"]

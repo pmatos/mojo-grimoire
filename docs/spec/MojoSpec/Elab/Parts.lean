@@ -30,15 +30,22 @@ assigns, from the paths that the first one leaves. A place on a line of
 its own, and $`p\,\hat{}` there, move nothing but what their index
 expressions transfer.
 
-:::readable MojoGrimoire.Elab.underField MojoGrimoire.Elab.orderPaths MojoGrimoire.Elab.Scan MojoGrimoire.Elab.markHeld MojoGrimoire.Elab.markEmpty MojoGrimoire.Elab.fillEmpty MojoGrimoire.Elab.holdsAbove MojoGrimoire.Elab.emptyExpr MojoGrimoire.Elab.stateStmt MojoGrimoire.Elab.stateBlock MojoGrimoire.Elab.scanStmt MojoGrimoire.Elab.startHeld MojoGrimoire.Elab.orderedParts MojoGrimoire.Elab.assignedParts
+:::readable MojoGrimoire.Elab.underField MojoGrimoire.Elab.orderPaths MojoGrimoire.Elab.Scan MojoGrimoire.Elab.markHeld MojoGrimoire.Elab.markEmpty MojoGrimoire.Elab.fillEmpty MojoGrimoire.Elab.holdsAbove MojoGrimoire.Elab.emptyAfterIf MojoGrimoire.Elab.emptyExpr MojoGrimoire.Elab.stateStmt MojoGrimoire.Elab.stateBlock MojoGrimoire.Elab.scanStmt MojoGrimoire.Elab.startHeld MojoGrimoire.Elab.orderedParts MojoGrimoire.Elab.assignedParts
 *Definition: the assigned parts of a body.* Which proper parts of a
 value can be slots of their own is decided by scanning the body
 (`scanStmt`, `Scan`). The scan carries, for each variable, the paths that
-may already hold a value (`held`) and those that may be empty (`empty`):
+may already hold a value (`held`) and the moves that still leave a path
+empty (`empty`):
 a `var` or `mut` parameter starts held whole (`startHeld`), an `out`
 parameter such as `self` starts empty, and a declaration with a value
-marks its variable held. After an `if`, a path holds a value when both
-branches leave it held, and may be empty when either branch empties it.
+marks its variable held. After an `if`, a path may hold a value when
+either branch leaves it held. A return ends the scan of the branch,
+which contributes no paths to a later assignment. When both arms
+return, the rest of the block is unreachable. An earlier move rules out replacement only when neither branch
+can supply a value at the path (`emptyAfterIf`). If only one branch
+fills a field that a later assignment replaces, the value dies at its
+last use in that branch. A release on a branch edge checks that the
+field is present before destroying it.
 A loop may not run, so after it the paths are as they were before it.
 The parts that a loop assigns are those that its second iteration
 assigns: the second iteration starts from the paths that the first one
@@ -59,7 +66,7 @@ expressions move away, since they move nothing else.
 :::readable MojoGrimoire.Elab.scanStmt_state MojoGrimoire.Elab.scanBlock_state MojoGrimoire.Elab.scanStmt_whileLoop
 *Theorem: the loop's second iteration.* The paths that the scan leaves
 after a statement or a block are those that `stateStmt` and `stateBlock`
-find, which follow only the paths. So the parts that a loop assigns are
+find, including whether every path returns. So the parts that a loop assigns are
 those that a second scan of its body assigns, starting from the paths
 that a first scan of its body leaves.
 :::
@@ -69,7 +76,7 @@ MojoGrimoire.Elab.underField 17596869438939597041
 
 MojoGrimoire.Elab.orderPaths 6880299156763651805
 
-MojoGrimoire.Elab.Scan 17684112541228562811
+MojoGrimoire.Elab.Scan 12541922720513358550
 
 MojoGrimoire.Elab.markHeld 4459834707312024781
 
@@ -79,13 +86,15 @@ MojoGrimoire.Elab.fillEmpty 8466389309454461841
 
 MojoGrimoire.Elab.holdsAbove 12656187804069382003
 
+MojoGrimoire.Elab.emptyAfterIf 3406841807920345772
+
 MojoGrimoire.Elab.emptyExpr 17139304519831235515
 
-MojoGrimoire.Elab.stateStmt 16702136400919983158
+MojoGrimoire.Elab.stateStmt 7933223120023471339
 
-MojoGrimoire.Elab.stateBlock 399446500961346203
+MojoGrimoire.Elab.stateBlock 17038743991708334238
 
-MojoGrimoire.Elab.scanStmt 9468298347019259968
+MojoGrimoire.Elab.scanStmt 4789812838371289940
 
 MojoGrimoire.Elab.startHeld 17103450450922676557
 
@@ -93,9 +102,9 @@ MojoGrimoire.Elab.orderedParts 2727653026790997370
 
 MojoGrimoire.Elab.assignedParts 13665648899411590892
 
-MojoGrimoire.Elab.scanStmt_state 12710234637547948236
+MojoGrimoire.Elab.scanStmt_state 10120547253320170368
 
-MojoGrimoire.Elab.scanBlock_state 14670684510776634400
+MojoGrimoire.Elab.scanBlock_state 1038158648688258215
 
 MojoGrimoire.Elab.scanStmt_whileLoop 6932559453899904552
 ```

@@ -8,9 +8,9 @@ result, whatever its operands, is also what inference gives it, but for
 `and` and `or` on two operands of the same type that they give
 (`testedSame`, #187). A `Bool`
 compared with an empty literal is a type mismatch, found from the forms
-of the operands before they are read (#286). An operator method with the wrong
-number of operands or an in-place method with a result is rejected when
-the compiler resolves its signature (`operatorMisfit`).
+of the operands before they are read (#286). The compiler checks the
+operand count and any result requirement when it resolves an operator
+method's signature (`operatorMisfit`).
 -/
 
 namespace MojoGrimoire.Check
@@ -102,10 +102,8 @@ def compares (op : BinOp) : Bool :=
 right operand `b`, found before they are read: an empty literal with no
 type beside a `Bool` is the argument `rhs` of the `Bool`'s method, which
 the compiler cannot convert to a `Bool`, a type mismatch (#286). A
-literal with typed elements is one too when its first element is an
-`Int`, a list, an array, a struct or `None` (`MojoGrimoire.Check.boolRhsMisfit`, #338). The
-others are `MojoGrimoire.Check.boolRhsMisfit` when they hold an empty
-literal (#300), and wait for #165 otherwise. -/
+nonempty literal may reach the initializers of `Bool` instead
+(`MojoGrimoire.Check.boolRhsMisfit`, #165, #300, #338). -/
 def boolLiteralMisfit (op : BinOp) (ta : Option Ty) (b : Expr) : Option CheckError :=
   if compares op && ta == some .bool &&
       b matches .list .unknown [] then some (.typeMismatch .bool .unknown)
@@ -127,12 +125,13 @@ def unaryTy (op : UnOp) (a : Ty) : Except CheckError Ty :=
     else if a == .bool then pure .bool
     else throw (.typeMismatch .int a)
 
-/-- The value of an index made only of integer literals, negation, `+`, `-`,
+/-- The value of an index made only of integer literals, negation, inversion, `+`, `-`,
 `*`, `//` and `%`: Mojo computes it when it compiles the program, with
 `BinOp.arith`, as the interpreter does at run time. -/
 def constInt : Expr → Option Int
   | .int k => some k
   | .unary .neg a => (constInt a).map (- ·)
+  | .unary .invert a => (constInt a).map (fun x => -(x + 1))
   | .binary op a b => do
     let f ← op.arith
     pure (f (← constInt a) (← constInt b))
@@ -169,15 +168,24 @@ def operatorArity (m : Name) : Option (Nat × Nat) :=
     then some (2, 2)
   else (inferredOperatorArity m).map fun n => (n, n)
 
+/-- The operator names reserved to methods (#1174). The compiler accepts
+`__await__` and the in-place names on free functions with the right
+signatures. The others require methods even when their operand counts fit. -/
+def methodOnlyOperator (m : Name) : Bool :=
+  (operatorArity m).isSome && m != "__await__" && !inPlaceOperator m
+
 /-- At first lookup or, if unused, after the functions' bodies (#231),
 the compiler counts all parameters except `out` as operands. Only after
-the count fits does it check that an in-place method returns nothing,
-whether by a declared result, a reference or an `out` parameter (#200). -/
+the count fits does it check the result. No type in the subset is
+`__mlir_type.i1`, the result `__mlir_i1__` requires (#1172). An in-place
+method must return nothing, whether by a declared result, a reference
+or an `out` parameter (#200). -/
 def operatorMisfit (fd : FunDecl) : Option CheckError := do
   let (least, most) ← operatorArity fd.name
   let operands := fd.params.countP (·.conv != .out)
   if operands < least then return .arityMismatch fd.name least operands
   if operands > most then return .arityMismatch fd.name most operands
+  if fd.name == "__mlir_i1__" then return .invalidReturn fd.name
   if inPlaceOperator fd.name && (fd.result != .noneType || fd.origin.isSome ||
       fd.resultOut.any (·.ty != .noneType)) then return .invalidReturn fd.name
   none
@@ -219,18 +227,5 @@ def invertTy (prog : Program) (t : Ty) : Except CheckError Ty :=
         throw (.immutablePlace (.var (methodCallee s "__invert__")))
       pure fd.result
   | _ => throw (.missingMethod t "__invert__")
-
-/-- The type of the `__invert__` of the test that `e` is, when `e` is the
-call of a declared struct's `__bool__` that inference makes, under the
-releases that the destruction of values puts around it, and no type when
-it is no such call (#420). -/
-def testResultTy (prog : Program) (e : Expr) : Option Ty :=
-  match e with
-  | .withDrops e _ _ _ => testResultTy prog e
-  | .call f _ =>
-    match callSig prog f with
-    | .ok sig => (invertTy prog sig.result).toOption
-    | .error _ => none
-  | _ => none
 
 end MojoGrimoire.Check

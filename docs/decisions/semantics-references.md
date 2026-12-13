@@ -8,6 +8,10 @@ decisions on references.
 `ref x = e` bindings and functions that return `ref [a, b] T` follow these
 choices (#18):
 
+- The checks of a nested call may reuse the places and mutability of its
+  origins while the variables in scope and the strictness of origin
+  checking agree. See [nested calls](semantics-references-invalidation.md#nested-calls)
+  for when this applies and how to keep the rules in sync (#305).
 - A reference's origins are the places it may point into: the place it is
   bound to, or the arguments passed to the parameters a returned
   reference's origin names. For a `ref` binding, those arguments must be
@@ -76,6 +80,14 @@ choices (#18):
   `read` parameter stays `transferFromBorrowed`, also passed to a `mut`
   parameter (#85). `t^` of type `Int`, `Bool` or
   `None` is the place `t` (#50, #131).
+- `ref r = p^` borrows `p` without moving it (#102). After inference,
+  a transfer becomes the place `transferred p` (`borrowedTransfer`).
+  `requireOwnOrigin` types the place first, so `l[zz]^` reports an
+  unknown `zz` before `transferFromElement`, which precedes a moved
+  container. The value must be whole and transferable. The binding
+  uses it even if `r` is unused. Then `r` names `p` with its mutability
+  and `r.f` uses only `p.f` (`directTarget`). For types used by value,
+  such as `Int`, inference already replaced `p^` with `p`.
 - A reference may be changed when every origin allows it: a `mut`
   parameter does, a `ref` parameter as its argument does, a `read`
   parameter does not. A place reached through `p^` passed to a `ref`
@@ -118,7 +130,9 @@ choices (#18):
   (`resolvesBefore`). Another register-passable origin gives the same
   error, so two such origins never hold each other back. The human chose
   a broad rule on 2026-12-02 (#163). Start with earlier declarations
-  and add functions, structs and methods named in what has joined,
+  in the [type phase's order](semantics-error-order-types.md#the-order-of-the-type-phase),
+  grouping overloads where their name first appears (#854). Add
+  functions, structs and methods named in what has joined,
   including structs named through a field, until nothing more joins.
   For a method, start with all free functions and structs and the
   earlier members. The current declaration contributes no names. Its
@@ -133,16 +147,19 @@ choices (#18):
   consumes its argument, so the reference it returns names the place `p`
   of the argument `p^`, which stays uninitialized until it is assigned
   again. Binding the reference with `ref` or calling the function as a
-  statement uses nothing; using the call's value, or the binding while
+  statement leaves the result unread. Using the value, or the binding while
   `p` is uninitialized, is `uninitializedUse`, and once `p` is assigned
   again the binding reads from its new value. The body may return the
-  parameter itself or an element of an array. A field or a list element
-  has its own origin (`escapingReference`). The model rejects a call that
-  passes a temporary there as `uninitializedUse`, though the compiler accepts one
-  whose reference is never read (#1043).
-  A field or a list element has an origin of its own and may not be
-  returned, as the compiler does (#56, #67): `return p.a`, or `return
-  xs[0]` for a list `xs`. An element of an array may be returned.
+  parameter itself or an array element. A field or a list element has
+  its own origin, so `return p.a` or `return xs[0]` for a list `xs`
+  gives `escapingReference` (#56, #67).
+  With a temporary argument, including a copied `var self`, the call
+  owns a fresh cell and destroys its contents on return (#1043). A call
+  statement and a `ref` binding leave this cell unread. The binding
+  keeps an uninitialized origin that no reassignment of the caller's
+  variables can restore. Any read, including through another binding or
+  for a write, is `uninitializedUse`. Returning the reference is
+  `escapingReference` after the result type is compared.
 - A reference overlaps what its origins overlap, for argument
   exclusivity. A reference through another reference points into the same
   place of each of the other's origins.
@@ -180,11 +197,17 @@ choices (#18):
   rejecting the `ref` form, since running it could leave the interpreter
   stuck when the call shrinks the list.
 - An assignment into a list element is rejected (`argumentExclusivity`)
-  when the value is a call that builds its result in place and is passed
-  `mut` the list, or a place that holds it: `xs[0] = xs.pop()`. A call
-  builds its result in place unless it returns a reference or a value
-  passed by value, including a thin function. The same rule holds for
-  [indirect calls](semantics-function-values.md#indirect-call-diagnostics).
+  when a call builds its result there and takes the list or a place
+  holding it by `mut` or by a possibly mutable `ref`. For example,
+  `xs[0] = xs.pop()` is rejected. So is
+  `xss[0] = List[Int](pick(xss, ys))` when `pick` returns a reference
+  into either `mut xss` or `ref ys` (#139). The same holds for
+  `mk(ref x: List[Int]) -> List[Int]`, even through a local binding
+  of the reference. With `ys` passed by `read` both assignments work.
+  Neither form of `ys` lets `mk` take the reference by `mut`
+  (`immutablePlace`). A call builds its result in place unless it
+  returns a reference or a value passed by value, including a thin function.
+  The same rule holds for [indirect calls](semantics-function-values.md#indirect-call-diagnostics).
   `pop` always builds in place, since its result has a generic type.
 - A call that returns a reference, used as a value, copies the value
   implicitly, but as an operand of a comparison of two arrays or two
@@ -239,6 +262,9 @@ choices (#18):
   first, then the local variables, each the last declared first. Each binding
   applies within its lexical block. References with the same name in
   sibling branches keep their respective origins alive.
+- A returned reference [orders its origins at one operand](semantics-elaboration.md)
+  (#1001). Separate reads keep their operand positions: after
+  `ref r = self`, `print(r.z.id, r.b.id)` reads `z` before `b`.
 - A temporary origin argument lives as an unnamed local variable declared
   where it is made, as the compiler keeps it (#80, #31): until the last use of the
   reference that points into it, and it dies then with the values that
@@ -267,26 +293,7 @@ choices (#18):
     to a temporary, as `psame(r)` after `ref r = psame(pmk(1))`, is
     `notAPlace` (#379).
 
-  A mutable location passed to a `ref` parameter or a `ref self` receiver
-  must be exclusive (#381). Its other possible origins may be ordinary
-  variables or temporaries. After `ref r = pick(y, z, True)`, passing `r`
-  and `y` by `ref` in the same call reports `argumentExclusivity`. The
-  same rule rejects passing a list by `ref` and a reference to one of its
-  elements by `read`. Two immutable borrows may overlap. Forwarding a
-  `ref` parameter preserves its caller-dependent mutability through a local
-  binding or a call returning that reference (#139). Returning a reference
-  through a `read` parameter makes the result immutable even when the
-  original variable may change.
+## Argument exclusivity
 
-  Every element of a list or an array counts as one location, so two
-  elements may alias, as `a[0]` and `a[1]`; distinct fields of elements,
-  as `a[0].w` and `a[1].k`, do not. An element of a list passed mutably
-  to `ref` does not clash with the list, or a place holding it, passed
-  immutably, as the compiler accepts `inspect(xs[0], xs)`; the callee may
-  change neither. It still clashes with the list passed mutably and with
-  another element, and an array element has no such exemption. The
-  compiler accepts an element passed `mut` beside its list passed
-  immutably too, but what the callee then reads of the list depends on
-  the optimization level: a compiler bug, D-0017, whose fixed compiler
-  rejects it, and an element passed through a `ref` with a mutable
-  origin too, which the model must reject once it parses one (#557).
+See [argument exclusivity](semantics-references-exclusivity.md) for when
+two arguments may borrow overlapping places.

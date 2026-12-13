@@ -26,15 +26,16 @@ type.
 method call pass the locations that located operands pass. A place passed
 as the element of `resize`, of a list whose elements are used by value,
 or a call that returns a reference into one, passes its location too,
-read: its parameter has the list's generic
-element type, which is passed by reference whatever type it stands for.
+as a `read` argument. Its parameter has the list's generic element type,
+which is passed by reference whatever type it stands for. The same
+exclusivity rule applies to the origins of a returned reference.
 So `xs.resize(3, xs[0])` passes `xs[0]` beside the list it changes, and
 is rejected as two arguments that alias, where `xs.resize(3, xs[0] + 0)`
 is not.
 :::
 
 ```pins
-MojoGrimoire.Check.fillLoc 12518650358174075512
+MojoGrimoire.Check.fillLoc 11650610231899751130
 
 MojoGrimoire.Check.resizesByValue 8264054279501079258
 

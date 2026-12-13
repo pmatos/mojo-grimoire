@@ -161,12 +161,11 @@ A comparison of two integer literals is exact; when either operand is an
 $`\mathsf{Int}`, both become $`\mathsf{Int}`s first. Comparisons give a
 $`\mathsf{Bool}`, and also compare two $`\mathsf{Bool}`s,
 $`\mathsf{False}` first, and two arrays or two lists, in their order.
-Negation of an integer literal is exact, and of an $`\mathsf{Int}` wraps;
-`not` negates the truth value of its operand, and $`\mathsf{truth}` gives
-it (`truthOf`). $`\sim v` of an $`\mathsf{Int}` is $`-v - 1`, wrapped,
-and $`\mathsf{not}` of what a struct's test gives is that or the negation
-of its $`\mathsf{Bool}` (`invertedValue`); a struct's `__invert__` is a
-call.
+Negation and inversion $`\sim v = -v - 1` are exact on integer literals
+and wrap on $`\mathsf{Int}`. Inversion of a $`\mathsf{Bool}` negates it.
+`not` negates the truth value of a built-in operand, and $`\mathsf{truth}`
+gives it (`truthOf`). On a struct, `not` inverts what its test gives
+(`invertedValue`). A struct's `__invert__` is a call.
 :::
 
 :::readable MojoGrimoire.Interp.placeTy MojoGrimoire.Interp.refTy
@@ -269,7 +268,7 @@ MojoGrimoire.Interp.asTruth 4365823344829355595
 
 MojoGrimoire.Interp.binary 74727705712246513
 
-MojoGrimoire.Interp.unary 5866547750411267342
+MojoGrimoire.Interp.unary 9392295105146788111
 
 MojoGrimoire.Interp.placeTy 11864146768233921022
 

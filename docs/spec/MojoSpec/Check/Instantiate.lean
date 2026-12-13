@@ -30,7 +30,9 @@ before a literal of `Int`s of the wrong length whichever of the two is
 written first (`MojoGrimoire.Check.Fit`).
 
 :::readable MojoGrimoire.Check.InstExits MojoGrimoire.Check.instCond MojoGrimoire.Check.instBlock MojoGrimoire.Check.instStmt MojoGrimoire.Check.instBody
-*Reachability within a body.* Each block contributes its reachable
+*Reachability within a body.* The parameter states on entry are those of
+`bodyStates`, so a fieldless initializer already holds its receiver.
+Each block contributes its reachable
 statements. It also says whether control can continue past them and
 whether a `break` can leave the enclosing loop. A `return`, a `break` and
 a `continue` each cut off the rest of the block. When the result of a
@@ -113,11 +115,11 @@ MojoGrimoire.Check.InstExits 9510275328540663986
 
 MojoGrimoire.Check.instCond 7988724150259226191
 
-MojoGrimoire.Check.instBlock 1022117175759239342
+MojoGrimoire.Check.instBlock 2301705119932925516
 
 MojoGrimoire.Check.instStmt 9440972344327337947
 
-MojoGrimoire.Check.instBody 898377165973879758
+MojoGrimoire.Check.instBody 7384863476605017416
 
 MojoGrimoire.Check.instReturnDrops 14744008215413898597
 

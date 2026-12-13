@@ -345,7 +345,7 @@ def unary (op : UnOp) (a : Value) : EvalM Value :=
   | .not, a => do pure (.bool !(← asTruth a))
   | .truth, a => do pure (.bool (← asTruth a))
   | .invert, .int x => pure (.int (wrap (-(x + 1))))
-  | .invert, .intLit x => pure (.int (wrap (-(x + 1))))
+  | .invert, .intLit x => pure (.intLit (-(x + 1)))
   | .invert, .bool b => pure (.bool (!b))
   | _, _ => stuck "operand of the wrong type"
 
