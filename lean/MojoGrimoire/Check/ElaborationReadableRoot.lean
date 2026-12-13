@@ -39,8 +39,8 @@ theorem drop_readable (p : Program) (s : State) (x : Name) (t : Ty) (held touche
       pure (readable x t held touched,{s with vars := pre ++ readable x t held touched :: post}) := by
     simp [lookup,findVar,readable,absent]
   simp [checkDrop,dropCall,noOwnOrigin,placeTy,splitPlace,splitPlace.indexed,ph,found]
-  simp [readable,initialized,Access.canChange,checkPartEnd,cannotEnd,partlyBuilt,atOrBelow,partsWithin,no_ancestor,below,
-    markMoved,splitPlace,setVar,clear_all,uninitialize,union,partTy,lookup,findVar,absent,List.isPrefixOf,filter_none]
+  simp [readable,initialized,Access.canChange,checkPartEnd,cannotEndPart,cannotEnd,partlyBuilt,atOrBelow,partsWithin,below,
+    markMoved,touchedAfterMove,splitPlace,setVar,clear_all,uninitialize,partTy,lookup,findVar,absent]
   change Except.ok ((),{s with vars := setVar.go (vacant x t [[]]) (pre ++ readable x t held touched :: post)}) = _
   rw [replace_visible (readable x t held touched) (vacant x t [[]]) rfl pre post skip]
 theorem whole_read_iff (uninit moved pieces : List Path) :

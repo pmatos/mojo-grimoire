@@ -20,15 +20,13 @@ def movedPart (p : Program) (v : VarState) (path : Path) : VarState :=
     uninit := uninitialize v.uninit path
     moved := path :: v.moved
     held := initPart p v.held v.ty path
-    touched := union (v.touched.filter fun c => (c == path && !path.isEmpty) || !path.isPrefixOf c) (above path v.held)
+    touched := touchedAfterMove v path
     pieces := v.pieces.filter (!path.isPrefixOf ·)}
 
 /-- Whether the path and its descendants form a destructible value according
 to the same field-assembly rule used at scope exit. -/
 def mayEndPart (p : Program) (v : VarState) (path : Path) : Bool :=
-  let ts := (if (above path v.touched).isEmpty then [] else [[]]) ++ atOrBelow path v.touched
-  !cannotEnd p (partTy p v.ty path) (partsWithin path v.uninit) (atOrBelow path v.moved)
-    (partsWithin path v.held) ts (atOrBelow path v.pieces) 0
+  !cannotEndPart p v path
 
 /-- Recording a move replaces only the innermost matching variable, including
 when other declarations shadow variables beneath it. -/

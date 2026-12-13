@@ -101,8 +101,12 @@ theorem fieldwise_mayEnd (p : Program) (v : VarState) (ds : List Name) (fw : Fie
     simp only [atOrBelow, List.map_eq_nil_iff, List.filter_eq_nil_iff]
     intro m mem
     simp [(fresh_single ds f fresh m (fw.moved m mem)).2]
-  unfold mayEndPart
-  simp only [us, ms, fw.pieces]
+  have aboveMoved : above [f] v.moved = [] := by
+    apply List.filter_eq_nil_iff.mpr
+    intro m mem
+    simp [(fresh_single ds f fresh m (fw.moved m mem)).1]
+  unfold mayEndPart cannotEndPart
+  simp only [us, ms, fw.pieces, aboveMoved]
   simp [atOrBelow, cannotEnd, partlyBuilt]
 
 theorem initPart_whole (p : Program) (t : Ty) (f : Name) :

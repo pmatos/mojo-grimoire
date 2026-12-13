@@ -19,9 +19,7 @@ theorem skip_flow (s : State) (silent : Silent s) (k : Stage) (err : CheckError)
 
 theorem skip_end (p : Program) (s : State) (silent : Silent s) (v : VarState) (path : Path) :
     (checkPartEnd p v path).run s = .ok ((),s) := by
-  let touched := (if (above path v.touched).isEmpty then [] else [[]]) ++ atOrBelow path v.touched
-  let illegal := cannotEnd p (partTy p v.ty path) (partsWithin path v.uninit) (atOrBelow path v.moved)
-    (partsWithin path v.held) touched (atOrBelow path v.pieces) 0
+  let illegal := cannotEndPart p v path
   change (if illegal then flowThrowAt .ends (.partiallyDestroyed v.name) else pure () : CheckM Unit).run s = _
   cases h : illegal <;> first | rfl | exact skip_flow s silent _ _
 
