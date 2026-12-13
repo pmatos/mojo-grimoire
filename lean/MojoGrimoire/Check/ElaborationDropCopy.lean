@@ -1,14 +1,11 @@
 import MojoGrimoire.Check.ElaborationDropUnary
 
 /-!
-The step of `TypeCleanup.DropBelow` for an explicit copy `p.copy()`, which
-the second pass may wrap in releases. Before it reads `p`, the check types
-`p` in the type phase and rejects a copy of `None` (`rejectNoneCopy`), but
-a failure of that typing is caught and taken for a type that is not
-`None`. So the wrapped check agrees only if its typing fails where the
-source's does: the failure half of `Tracks` for typing a place gives that,
-and the probe finds the same type in both, a failure included
-(`probe_wraps`).
+The step of `TypeCleanup.DropBelow` for an explicit copy `p.copy()`.
+The type of the place depends only on its path, ignoring the expressions
+in its indices. If this gives `None`, the copy fails in both programs
+whatever errors the indices contain. Otherwise each program checks the
+indices once before reading the place.
 -/
 
 namespace MojoGrimoire.Check.TypeCleanup
@@ -32,82 +29,15 @@ theorem Start.typePhase {p : Program} {s lowered : State} {rs : List Place} (st 
   · simp only [typePhaseOf]; rw [st.same.2]
   · exact fun _ v seen => ⟨v,seen,rfl,rfl⟩
 
-/-- The typing probe of a copy, which takes a failure for `unknown`. -/
-def copyProbe (p : Program) (q : Place) : CheckM Ty :=
-  tryCatch (inTypePhase (do typePlace p q; placeTy p q)) (fun _ => pure .unknown)
-
-/-- The probe of a copy never fails: it gives the type that typing finds,
-or `unknown` when typing fails. -/
-theorem probe_run (p : Program) (q : Place) (s : State) :
-    ∃ t m, (copyProbe p q).run s = .ok (t,m) ∧
-      (∀ e, (inTypePhase (do typePlace p q; placeTy p q)).run s = .error e → t = .unknown) ∧
-      (∀ t' m', (inTypePhase (do typePlace p q; placeTy p q)).run s = .ok (t',m') → t = t') := by
-  unfold copyProbe
-  cases h : (inTypePhase (do typePlace p q; placeTy p q)).run s with
-  | error e =>
-    refine ⟨.unknown,s,?_,fun _ _ => rfl,fun _ _ ok => (by cases ok)⟩
-    rw [try_fails _ _ _ _ h]; rfl
-  | ok pair =>
-    refine ⟨pair.1,pair.2,?_,fun _ err => (by cases err),fun t' m ok => (by cases ok; rfl)⟩
-    rw [catch_ok h]
-
-/-- The probe finds the same type at a place and at a wrapping of it. -/
-theorem probe_wraps (p : Program) (q q' : Place) (w : WrapsPlace q q') {s lowered : State}
-    (st : Start p s lowered (releasesPlace q')) {n : Nat} (h : DropBelow p n) (lt : 5 * sizeOf q < n) {t t' : Ty}
-    {m m' : State} (ht : (copyProbe p q).run s = .ok (t,m)) (ht' : (copyProbe p q').run lowered = .ok (t',m')) :
-    t' = t := by
-  have tr : Tracks Eq (do typePlace p q; placeTy p q) (do typePlace p q'; placeTy p q')
-      (typePhaseOf s) (typePhaseOf lowered) :=
-    (h.typePlace q q' _ _ lt w st.typePhase).bind fun _ _ _ _ _ same _ _ => tracks_placeTy p same w.strip
-  obtain ⟨u,_,hu,fail,ok⟩ := probe_run p q s
-  obtain ⟨u',_,hu',fail',ok'⟩ := probe_run p q' lowered
-  rw [hu] at ht; rw [hu'] at ht'
-  cases ht; cases ht'
-  rw [inTypePhase_run] at fail ok
-  rw [inTypePhase_run] at fail' ok'
-  cases hb : (do typePlace p q; placeTy p q : CheckM Ty).run (typePhaseOf s) with
-  | error e =>
-    obtain ⟨e',low⟩ := tr.2 e hb
-    rw [fail _ (by rw [hb]; rfl),fail' _ (by rw [low]; rfl)]
-  | ok pair =>
-    obtain ⟨b,out,eq,_,_,low⟩ := tr.1 pair.1 pair.2 hb
-    rw [ok pair.1 _ (by rw [hb]; rfl),ok' b _ (by rw [low]; rfl),eq]
-
-theorem noneCopy_run (p : Program) (q : Place) (s : State) :
-    (rejectNoneCopy p q (typePlace p q)).run s = ((copyProbe p q).run s).bind fun pair =>
-      if pair.1 == .noneType then .error (.unknownAttribute (typeName pair.1) "copy") else .ok ((),s) := by
-  change ((copyProbe p q).run s).bind _ = _
-  cases (copyProbe p q).run s with
-  | error e => rfl
-  | ok pair => simp only [Except.bind]; split <;> rfl
-
-/-- The check that a copy is not of `None`, at a place and a wrapping of
-it. -/
+/-- A wrapping leaves the type lookup unchanged. A missing copy method
+rejects both programs, even when typing the indices fails first. -/
 theorem tracks_noneCopy (p : Program) (q q' : Place) (w : WrapsPlace q q') {s lowered : State}
-    (st : Start p s lowered (releasesPlace q')) {n : Nat} (h : DropBelow p n) (lt : 5 * sizeOf q < n) :
+    (same : Same s lowered) :
     Tracks Eq (rejectNoneCopy p q (typePlace p q)) (rejectNoneCopy p q' (typePlace p q')) s lowered := by
-  obtain ⟨t,_,ht,_,_⟩ := probe_run p q s
-  obtain ⟨t',_,ht',_,_⟩ := probe_run p q' lowered
-  have low := probe_wraps p q q' w st h lt ht ht'
-  subst low
-  refine ⟨fun a mid run => ?_,fun e run => ?_⟩
-  · rw [noneCopy_run,ht] at run
-    simp only [Except.bind] at run
-    split at run
-    · cases run
-    · rename_i off
-      cases run
-      refine ⟨(),lowered,rfl,st.same,Frame.refl _,?_⟩
-      rw [noneCopy_run,ht']
-      simp only [Except.bind,off,Bool.false_eq_true,ite_false]
-  · rw [noneCopy_run,ht] at run
-    simp only [Except.bind] at run
-    split at run
-    · rename_i on
-      refine ⟨.unknownAttribute (typeName t') "copy",?_⟩
-      rw [noneCopy_run,ht']
-      simp only [Except.bind,on,ite_true]
-    · cases run
+  unfold rejectNoneCopy
+  refine (tracks_tryCatch_const same (tracks_placeTy p same w.strip)).bind fun t t' _ _ eq same' _ _ => ?_
+  subst eq
+  exact tracks_rejectMisfit same' _ _ _
 
 theorem readPlace_tracks (p : Program) {s lowered : State} (same : Same s lowered) (quiet : Silent lowered)
     {q q' : Place} (h : stripPlace q = stripPlace q') : Tracks Eq (readPlace p q) (readPlace p q') s lowered := by
@@ -128,7 +58,7 @@ theorem copy_step (p : Program) (asRef late : Bool) (target : Option Place) (sca
   have st' : Start p s lowered (releasesPlace q') := st.sub fun r m => by
     simp only [releasesIn,List.mem_append]; exact .inr m
   simp only [checkExprAs]
-  refine (tracks_noneCopy p q q' w st' h (by drop_bound)).bind fun _ _ mid out _ same frame _ => ?_
+  refine (tracks_noneCopy p q q' w st'.same).bind fun _ _ mid out _ same frame _ => ?_
   refine (h.checkIndices q q' mid out (by drop_bound) w (st'.next same frame fun r m => m)).bind
     fun _ _ mid1 out1 _ same1 frame1 _ => ?_
   refine (readPlace_tracks p same1 ((frame.trans frame1).silent st.quiet) w.strip).bind
