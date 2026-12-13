@@ -79,11 +79,11 @@ $`f`, when the program declares one, with the parameters of its `__init__`
 after `self`, or with one `var` parameter per field if it is
 `@fieldwise_init`, and is rejected if it has neither; otherwise it calls
 the function $`f`, or the method that the callee $`f` names, with its
-receiver as its first argument. A method callee whose struct lacks the
-method is `missingMethod` for the in-place method of $`p \mathrel{+}= e`
-on a struct that lacks `__iadd__`, and otherwise an unknown attribute of
-the struct's name, as a call written through the struct's name,
-$`S.m(r, \ldots)`, names a method that the struct does not declare. A call
+receiver as its first argument. A method callee whose struct does not
+declare the method is `missingMethod` for the in-place method of
+$`p \mathrel{+}= e` on a struct that lacks `__iadd__`, and otherwise, as
+a call written through the struct's name, $`S.m(r, \ldots)`, the error
+of a member called on that name. A call
 of an overloaded function that no declaration fits, `f$?`, is no
 matching function, and a call of an overloaded method that none fits,
 `m$?`, is no matching method; a call of either that two declarations
@@ -214,6 +214,26 @@ $`q\,\hat{}` consumes $`q` when the method's `self` is `var` or
 its convention.
 :::
 
+:::readable MojoGrimoire.Check.implicitMembers MojoGrimoire.Check.hasMember
+*Definition: the members of a struct.* A struct has its fields, its
+methods, and members that it does not declare: `__init__`, `__deinit__`,
+`__del__is_trivial` and `__move_ctor_is_trivial` for every struct; `copy`
+and `__copy_ctor_is_trivial` when its values can be copied; `__eq__` and
+`__ne__` with `Equatable`, those and `__le__`, `__gt__` and `__ge__` with
+`Comparable`, those two and `__hash__` with `KeyElement`; `__hash__` with
+`Hashable`; `__isnot__` with `Identifiable`; `write_to` and
+`write_repr_to` with `Writable`; and `write` with `Writer`. `__del__` is
+never a member, even when the struct declares it as its destructor.
+:::
+
+:::readable MojoGrimoire.Check.lackedMember MojoGrimoire.Check.memberCallError
+*Rule: a member used on a struct's name.* A member $`m` that the struct
+$`S` lacks is an unknown attribute of $`S`, and `copy` is `notCopyable`.
+A call of a field, $`S.f(e^*)`, is `unknownVariable` of $`S`, as other
+uses of a field with no value of the struct are. A call of a member that
+$`S` has and does not declare is an unknown attribute.
+:::
+
 ```pins
 MojoGrimoire.Check.findStruct 869460393663890139
 
@@ -243,7 +263,7 @@ MojoGrimoire.Check.repeatsFieldwise 4530826872049176279
 
 MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
 
-MojoGrimoire.Check.callSig 4949439030974200697
+MojoGrimoire.Check.callSig 13875386383455493308
 
 MojoGrimoire.Check.methodSig 16082537935107663015
 
@@ -280,4 +300,12 @@ MojoGrimoire.Check.byValueIn 1915493493123431187
 MojoGrimoire.Check.passedByValue 1577395880473181318
 
 MojoGrimoire.Check.consumedReceiver 3853077175101157854
+
+MojoGrimoire.Check.implicitMembers 17182946750085067152
+
+MojoGrimoire.Check.hasMember 16817580416946421624
+
+MojoGrimoire.Check.lackedMember 7853473889590277913
+
+MojoGrimoire.Check.memberCallError 5741964707538953742
 ```

@@ -40,6 +40,10 @@ Asking whether a place may be changed through, and finding where a place passed 
 A requirement of flow validation either rejects or changes nothing. So requiring that no later change invalidated a place, and reading any place, change nothing.
 :::
 
+:::readable MojoGrimoire.Soundness.lackedReads
+Validating a member used on a struct's name either rejects or changes nothing.
+:::
+
 ```pins
 MojoGrimoire.Soundness.typeOfPath 3275812069989554929
 
@@ -84,4 +88,6 @@ MojoGrimoire.Soundness.requireUnchangedReads 7193588259390106112
 MojoGrimoire.Soundness.readPlaceReads 3261738103350986703
 
 MojoGrimoire.Soundness.throughGetter_fields 17063750983753731461
+
+MojoGrimoire.Soundness.lackedReads 10569674533555511762
 ```

@@ -327,5 +327,5 @@ MojoGrimoire.Check.checkIndex 10759823199179124185
 
 MojoGrimoire.Check.requireOwnOrigin 10637229569018778476
 
-MojoGrimoire.Check.typePlace 13251234755756810381
+MojoGrimoire.Check.typePlace 3958805346140305380
 ```

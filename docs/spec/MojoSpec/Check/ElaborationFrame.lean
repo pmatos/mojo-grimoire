@@ -42,6 +42,10 @@ Let an ordinary variable be live after a source expression, with every owned pla
 Block validation clears its operand history and validates each inserted destruction in sequence. For an ordinary function, every variable that is live on entry to the explicit body retains its original binding through successful validation of the function’s destruction preamble.
 :::
 
+:::readable MojoGrimoire.Check.ElaborationFrame.rejectLackedMember_keeps
+The rule of a member that a struct's name lacks keeps every binding.
+:::
+
 ```pins
 MojoGrimoire.Check.ElaborationFrame.movedPart 5736545539028390716
 
@@ -124,4 +128,6 @@ MojoGrimoire.Check.ElaborationFrame.drops_keeps 4500148894467740940
 MojoGrimoire.Check.ElaborationFrame.entryDrops_keeps 215959009757015154
 
 MojoGrimoire.Check.ElaborationFrame.drops_map_keeps 4832035880605952643
+
+MojoGrimoire.Check.ElaborationFrame.rejectLackedMember_keeps 7045954674473287835
 ```

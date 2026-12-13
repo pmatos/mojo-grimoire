@@ -32,6 +32,10 @@ The form type of a wrapping, of an inner operand, and the check that the forms o
 The type of an operand found from its form follows at a wrapping of it in two states of the same shape. It never fails, since a failure is no type, so it tracks too.
 :::
 
+:::readable MojoGrimoire.Check.TypeCleanup.mirror_lacked
+The rule of a member that a struct's name lacks mirrors itself at a wrapping of a place.
+:::
+
 ```pins
 MojoGrimoire.Check.TypeCleanup.Mirror 5717278536303011263
 
@@ -62,4 +66,6 @@ MojoGrimoire.Check.TypeCleanup.operandTy_never 8285273945563394761
 MojoGrimoire.Check.TypeCleanup.tracks_operandTy 16975407291743954835
 
 MojoGrimoire.Check.TypeCleanup.testResultTy_wraps 10899128031722909195
+
+MojoGrimoire.Check.TypeCleanup.mirror_lacked 14922305467295385251
 ```

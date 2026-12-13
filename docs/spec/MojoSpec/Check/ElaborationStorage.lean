@@ -42,6 +42,10 @@ Two actions agree on success when every initial state gives the same optional pa
 Whenever ownership is made explicit in a place, the result has the same root, field path and intervening subscript shape. Reading, implicitly copying and transferring its storage therefore succeed with the identical value and exact final state. The same place in an origin of a reference is the origin followed by the fields of the place up to its first subscript, so two places with the same root and field path read the same part of every origin. This covers mutable and borrowed roots, stale aliases and all source field paths. Checking an index expression itself remains part of expression checking.
 :::
 
+:::readable MojoGrimoire.Check.StoragePreservation.rejectLackedMember_strip
+Removing what a place's subscripts do keeps the verdict of a member used on a struct's name.
+:::
+
 ```pins
 MojoGrimoire.Check.StoragePreservation.fieldOf_eq 2448260399992589766
 
@@ -130,4 +134,6 @@ MojoGrimoire.Check.StoragePreservation.indexed_rebase 17891921606344177638
 MojoGrimoire.Check.StoragePreservation.splitPlace_rebase 9512058147680388161
 
 MojoGrimoire.Check.StoragePreservation.forIn_requireInit_sameSuccess 5966953257331439533
+
+MojoGrimoire.Check.StoragePreservation.rejectLackedMember_strip 428706958520836115
 ```

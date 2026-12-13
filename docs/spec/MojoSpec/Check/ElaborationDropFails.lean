@@ -32,6 +32,10 @@ The type of a place, its read or copy, whether it has no origin of its own, its 
 A check that handles a failure succeeds as the check does when the check succeeds. A check that turns a failure into a constant tracks the same check that does.
 :::
 
+:::readable MojoGrimoire.Check.TypeCleanup.lacked_same MojoGrimoire.Check.TypeCleanup.tracks_lacked
+The rule of a member that a struct's name lacks has the same verdict in states that declare the same variables, at places that differ only inside subscripts.
+:::
+
 ```pins
 MojoGrimoire.Check.TypeCleanup.Fails 4123602519391175071
 
@@ -68,4 +72,8 @@ MojoGrimoire.Check.TypeCleanup.tracks_subscript 14423330851383819880
 MojoGrimoire.Check.TypeCleanup.catch_ok 2324303715498622980
 
 MojoGrimoire.Check.TypeCleanup.tracks_tryCatch_const 2821468550997641334
+
+MojoGrimoire.Check.TypeCleanup.lacked_same 403246672041412085
+
+MojoGrimoire.Check.TypeCleanup.tracks_lacked 14073982178161928825
 ```

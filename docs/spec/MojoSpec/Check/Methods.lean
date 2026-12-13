@@ -246,7 +246,7 @@ $`\mathsf{None}` is an unknown attribute: `None` has no `.copy()`, and
 Mojo says that it has no attributes as it types the call, before
 it reads $`p`. So $`p` is typed first, in the type phase; an
 error found while typing it is left to the checks that follow, and the
-state is restored.
+state is restored. A `copy` that a struct's name lacks is rejected first.
 :::
 
 :::readable MojoGrimoire.Check.rejectCalledVar
@@ -329,7 +329,7 @@ MojoGrimoire.Check.callOrder 9754292265316904619
 
 MojoGrimoire.Check.arityMisfit 10957337802406929653
 
-MojoGrimoire.Check.rejectNoneCopy 15599202572189854255
+MojoGrimoire.Check.rejectNoneCopy 17331597658395114502
 
 MojoGrimoire.Check.rejectCalledVar 3043078157478825986
 

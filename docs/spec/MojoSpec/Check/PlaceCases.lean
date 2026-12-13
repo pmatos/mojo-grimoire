@@ -21,7 +21,7 @@ Finding a variable gives the innermost one of its name and changes nothing; look
 :::
 
 :::readable MojoGrimoire.Check.placeTy_var MojoGrimoire.Check.placeTy_field MojoGrimoire.Check.placeTy_index MojoGrimoire.Check.placeTy_transferred MojoGrimoire.Check.shapeOf_var MojoGrimoire.Check.shapeOf_field MojoGrimoire.Check.shapeOf_index MojoGrimoire.Check.shapeOf_transferred
-A variable has its own type and shape; a field the type its struct declares and the shape of its base with the field; an element the type of an element and the shape of its base with an element step; `q^` the type and shape of `q`.
+A variable has its own type and shape; a field, unless a struct's name lacks it, the type its struct declares and the shape of its base with the field; an element the type of an element and the shape of its base with an element step; `q^` the type and shape of `q`.
 :::
 
 :::readable MojoGrimoire.Check.splitPlace_var MojoGrimoire.Check.splitPlace_field MojoGrimoire.Check.indexed_var MojoGrimoire.Check.indexed_field MojoGrimoire.Check.indicesOf_atVar MojoGrimoire.Check.indicesOf_atField MojoGrimoire.Check.checkIndices_eq MojoGrimoire.Check.throughGetter_index_var MojoGrimoire.Check.checkIndices_var
@@ -66,7 +66,8 @@ nothing for a subscript of a list.
 
 :::readable MojoGrimoire.Check.typePlace_var MojoGrimoire.Check.typePlace_field MojoGrimoire.Check.typePlace_index MojoGrimoire.Check.typePlace_transferred
 *Rule: typing a place, one form at a time.* A place that is a variable is
-looked up. A field types the place it is in, then its own type. A
+looked up. A field that a struct's name lacks is rejected; any other
+types the place it is in, then its own type. A
 subscript types the place it indexes, rejects a receiver whose type has a
 setter and no getter, checks its index, and gives the type of the element
 read. A transferred place types the place, and rejects a transfer of a
@@ -93,6 +94,10 @@ subscript requires that no later change invalidates the place, and records
 a change of an array that may change.
 :::
 
+:::readable MojoGrimoire.Check.rejectLackedMember_readOnly MojoGrimoire.Check.rejectLackedMember_typed
+The rule of a member that a struct's name lacks changes nothing, and passes every member of a place that has a type.
+:::
+
 ```pins
 MojoGrimoire.Check.findVar_run 5508393839263625318
 
@@ -100,7 +105,7 @@ MojoGrimoire.Check.lookup_run 14666286062649886168
 
 MojoGrimoire.Check.placeTy_var 5139578201032874625
 
-MojoGrimoire.Check.placeTy_field 6236048540017773708
+MojoGrimoire.Check.placeTy_field 12617185958583645653
 
 MojoGrimoire.Check.placeTy_index 853677948535386410
 
@@ -170,7 +175,7 @@ MojoGrimoire.Check.rejectMissingGetter_list 4663534106565850544
 
 MojoGrimoire.Check.typePlace_var 36405565826371838
 
-MojoGrimoire.Check.typePlace_field 8813918989262087674
+MojoGrimoire.Check.typePlace_field 10165361035961567726
 
 MojoGrimoire.Check.typePlace_index 15734009435555320517
 
@@ -189,4 +194,8 @@ MojoGrimoire.Check.checkIndices_var 5050689740956684671
 MojoGrimoire.Check.rejectMissingGetter_run 14833140967759582022
 
 MojoGrimoire.Check.rejectMissingGetter_never 14959258502891221558
+
+MojoGrimoire.Check.rejectLackedMember_readOnly 7183768292038720395
+
+MojoGrimoire.Check.rejectLackedMember_typed 11079764269614693985
 ```
