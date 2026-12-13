@@ -2,11 +2,12 @@ import MojoGrimoire.Check.Program
 
 /-!
 The type phase: the compiler's first pass over the whole program, in its
-order (#96 part 6). It checks the declarations in the order of the source,
-resolves each free function's signature, the structs that a list or an
-array of it in that signature reaches included, and checks each struct's
-own declaration, and then each struct's members. A free function's
-signature resolves nothing of the struct's own declaration, and a `mut`,
+order (#96 part 6). It checks the declarations in the order of first
+occurrence of each name. It resolves each free function's signature,
+including the structs that a list or an array in that signature reaches,
+and checks each struct's own declaration, then each struct's members.
+A free function's signature resolves nothing of the struct's own
+declaration, and a `mut`,
 `var` or `ref` parameter resolves a struct only through a list or an array
 of lists or arrays. A free function's signature checks the conformances of
 every struct it names, though, whatever the convention (#435). A later
@@ -19,16 +20,10 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- The free function that the declaration `d` declares, if it is one. -/
-def declFun (funs : Array FunDecl) : Decl → Option FunDecl
-  | .func i => funs[i]?
-  | .struct .. => none
-
 /-- The second free function named `name` in the order of the
 declarations, if the program declares one. -/
 def laterDecl (prog : Program) (name : Name) : Option FunDecl :=
-  let funs := prog.funs.toArray
-  ((prog.declOrder.filterMap (declFun funs)).filter (·.name == name))[1]?
+  (matchingFuns prog (· == name))[1]?
 
 /-- What Mojo reports for a later free function of the name `name`, which
 it checks where the first of that name stands, once the first one's
@@ -51,14 +46,14 @@ def laterDecls (prog : Program) (started : List Name) (name : Name) : Except Rej
 6): it is accepted, with the missing returns of its bodies, which the flow
 phase reports, or rejected with the first error found and where it was
 found. First, no struct has the name of another struct or of a function.
-Then, in the order of the declarations, each free function, its name, then
-at most one `out` parameter, and then its signature resolved at the
-function's place, each parameter's convention with its type
-(`resolveSignature`), with `main`'s signature resolved and then of
-the shape that takes nothing and returns nothing, before its body, and
-after it the later functions of its name (`laterDecls`), and each struct's
-own declaration: resolved, unless a struct before it resolved it already
-(`resolveStruct`). Last, each struct in the order of the declarations
+Then visit declarations in the order of the names first declared
+(`typeOrder`). For each free function check its name, that it has at most
+one `out` parameter, and its signature, each parameter's convention with
+its type (`resolveSignature`). Resolve `main`'s signature before checking
+that it takes nothing and returns nothing. Check each body before the
+next overload or a redefinition (`laterDecls`). At a struct resolve its
+own declaration unless a struct before it resolved it already
+(`resolveStruct`). Last visit each struct in declaration order
 (`checkStruct`), which rejects a method that redefines an earlier one of
 its name with the struct's members. Every body is checked from the structs
 that the declarations resolve in their order (`resolved`), found once for
@@ -73,7 +68,7 @@ def checkTypes (prog : Program) (strict : Bool) (resolved : List Name := resolve
   let mut seen : List Name := []
   let mut declared : List (StructDecl × List Member) := []
   let mut started : List Name := []
-  for d in prog.declOrder do
+  for d in typeOrder prog do
     match d with
     | .func i =>
       let some fd := prog.funs[i]? | continue

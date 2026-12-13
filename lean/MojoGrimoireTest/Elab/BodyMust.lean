@@ -110,7 +110,7 @@ theorem elabStmtTreeWalk_live (ctx : Ctx) (s : Stmt) (hs : Stmt.anyExit s = fals
   | .whileLoop c body =>
     have he : SameMembers ((treeStmt ctx.prog ctx.sl ctx.env (.whileLoop c body)).sum.toList A)
         (liveStmt ctx.prog ctx.sl ctx.env (.whileLoop c body) A') := fun d => by
-      rw [LiveSum.contains_toList, ← treeStmt_mem _ _ _ _ hs]; exact liveStmt_congr _ _ _ _ hs h d
+      rw [LiveSum.contains_toList, ← treeLoop_mem _ _ _ _ _]; exact liveStmt_congr _ _ _ _ h d
     simp only [Stmt.anyExit] at hs
     obtain ⟨hl, hl2⟩ := elabBlockTreeWalk_live ctx body hs (SameMembers.diff he (SameMembers.refl (tempsIn c)))
     simp only [treeStmt, LiveTree.sum, Thunk.get] at he hl hl2
@@ -121,31 +121,31 @@ theorem elabStmtTreeWalk_live (ctx : Ctx) (s : Stmt) (hs : Stmt.anyExit s = fals
   | .loopExit _ => simp [Stmt.anyExit] at hs
   | .ret _ | .pass | .drop _ | .dropIfPresent _ =>
     simp only [elabStmtTreeWalk, elabStmtLive]
-    exact ⟨liveStmt_congr _ _ _ _ hs h, trivial⟩
+    exact ⟨liveStmt_congr _ _ _ _ h, trivial⟩
   | .decl x t init =>
     simp only [elabStmtTreeWalk, elabStmtLive]
     cases init <;> simp only [Option.map_none, Option.map_some] <;> (try rw [elabExpr_congr ctx _ _ h]) <;>
-      rw [dying_congr _ _ _ h, retained_congr _ _ h] <;> exact ⟨liveStmt_congr _ _ _ _ hs h, by first | trivial | rfl⟩
+      rw [dying_congr _ _ _ h, retained_congr _ _ h] <;> exact ⟨liveStmt_congr _ _ _ _ h, by first | trivial | rfl⟩
   | .refDecl x e =>
     simp only [elabStmtTreeWalk, elabStmtLive]
     rw [elabExpr_congr ctx true e h, dying_congr _ _ _ h, retained_congr _ _ h]
-    exact ⟨liveStmt_congr _ _ _ _ hs h, rfl⟩
+    exact ⟨liveStmt_congr _ _ _ _ h, rfl⟩
   | .assign p e =>
     simp only [elabStmtTreeWalk, elabStmtLive]
     rw [elabAssign_congr ctx p e h]
-    exact ⟨liveStmt_congr _ _ _ _ hs h, rfl⟩
+    exact ⟨liveStmt_congr _ _ _ _ h, rfl⟩
   | .expr e =>
     simp only [elabStmtTreeWalk, elabStmtLive]
     rw [elabExpr_congr ctx true e h, dying_congr _ _ _ h, retained_congr _ _ h]
-    exact ⟨liveStmt_congr _ _ _ _ hs h, rfl⟩
+    exact ⟨liveStmt_congr _ _ _ _ h, rfl⟩
   | .discard e =>
     simp only [elabStmtTreeWalk, elabStmtLive]
     rw [elabExpr_congr ctx false e h, dying_congr _ _ _ h, retained_congr _ _ h]
-    exact ⟨liveStmt_congr _ _ _ _ hs h, rfl⟩
+    exact ⟨liveStmt_congr _ _ _ _ h, rfl⟩
   | .print args =>
     simp only [elabStmtTreeWalk, elabStmtLive]
     rw [elabPrintArgs_congr ctx args h, dying_congr _ _ _ h, retained_congr _ _ h]
-    exact ⟨liveStmt_congr _ _ _ _ hs h, rfl⟩
+    exact ⟨liveStmt_congr _ _ _ _ h, rfl⟩
 termination_by structural s
 
 /-- The elaboration of a block before #959 gives the statements that `elabBlockLive` gives. -/

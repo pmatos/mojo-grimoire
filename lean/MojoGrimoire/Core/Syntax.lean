@@ -42,9 +42,10 @@ mutual
 /-- A place: a variable `x`, a field `p.f` of a place `p`, the element
 `p[i]` of a list or an array, or `p^` when a field or a method follows it
 or the compiler borrows it, as an operand of a comparison that takes it
-by `read`, the argument of `List[u](p^)` or the value of `_ = p^`,
-`transferred p`: the place `p`, which cannot be changed through it, unless
-a method that takes `var self` consumes it. -/
+by `read`, the argument of `List[u](p^)`, the value of `_ = p^` or the
+target of `ref r = p^`. The place `transferred p` cannot be changed
+directly, though a method that takes `var self` consumes it and a
+reference bound to it retains the mutability of `p`. -/
 inductive Place where
   | var (name : Name)
   | field (base : Place) (field : Name)
