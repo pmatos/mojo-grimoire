@@ -265,10 +265,9 @@ is: `t < u` may give an `Int`.
   of that name in scope, a function or a struct of the program named
   `print` hides the standard library's, so `print(…)` on a line of its
   own calls it as any other call (#244, `basics/print_user_function_*`).
-- Inside a struct's methods, `Self` is the struct, in the types of
-  parameters, results, variables and list literals, and `Self(…)` builds
-  it. As the type of a field, or outside a struct, it is left as the name
-  of a struct that no program declares (#203).
+- `Self` names the struct in field, parameter, result, variable and
+  list literal types. In methods `Self(…)` builds it. Outside the struct
+  the type is `unknownVariable` (#203, #1000).
 
 ## What is not yet modelled
 

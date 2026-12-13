@@ -48,7 +48,8 @@ argument conventions.
 *Definition: overloads.* The declarations of a repeated name are
 overloads when each is valid alone, no two are a redefinition, none
 repeats the initializer that `@fieldwise_init` synthesizes, with `Self`
-as the struct (`MojoGrimoire.Check.repeatsFieldwise`), and the name is
+as the struct in both the field types and the explicit parameter types
+(`MojoGrimoire.Check.repeatsFieldwise`), and the name is
 no free `main`, `__init__`, `__deinit__` or operator name reserved for methods
 (`methodOnlyOperator`), no struct's, no destructor's
 (`__deinit__` or `__del__`), no field's of the method's struct, and not
@@ -155,7 +156,7 @@ MojoGrimoire.Parse.pairwiseDistinct 825425689047040393
 
 MojoGrimoire.Parse.Declared.fieldwiseOf 8984692800729364840
 
-MojoGrimoire.Parse.Declared.repeatsFieldwise 136673397622962324
+MojoGrimoire.Parse.Declared.repeatsFieldwise 13073056639570881962
 
 MojoGrimoire.Parse.overloads 14757549361142457184
 
