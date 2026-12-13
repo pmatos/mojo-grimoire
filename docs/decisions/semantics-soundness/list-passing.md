@@ -125,6 +125,30 @@ evaluation of a literal, at the store reached in that pass. The result
 names one fresh cell containing the narrowed list. These are the
 single-argument cases for the mixed argument proof in step 4.
 
+## Keeping a pending element valid
+
+A scalar element can be pending even when it makes no borrow for
+exclusivity. In `combine(xs[1], shrink(xs))`, the first argument
+locates the element before the second argument runs. Its value is
+read afterwards. Passing the list to a nested call by `mut` invalidates
+the pending location. This is the [interior reference rule](../semantics-references-invalidation.md),
+independent of D-0017.
+
+For the mixed argument induction of step 4, `checkExprAs_listRecheck`
+recovers the successful `checkArgs` run and the recheck of its actual
+locations. The state here is the one after the arguments and before
+the enclosing call records its own changes. `checkArgs_listElement`
+splits this run around any direct element passed to a `read` or `mut`
+parameter. The split gives the checks of the prefix, the element and
+the suffix, including the state at each boundary.
+
+The mark is the change count after the element's own index has run.
+In reachable flow, for a list variable that is not an alias at recheck,
+`recheckLocs_listElement` rules out a whole-list change among the
+records since that mark. It allows a change to an element, a change to
+another list and earlier changes to this list. The argument induction
+still needs to relate recorded changes to writes in the store.
+
 ## Tests and scope
 
 `MojoGrimoireTest/Check/ListPassing.lean` applies the theorem to a mutable
@@ -187,6 +211,19 @@ it, `inspect([x, bump(x)], bump(x), [x, bump(x)])` prints 2, 3 and 4
 in sequence, then `4 2 3 4 4`, with 4 left in `x`. Both reject
 `[True]` and `List[Bool]()` for `List[Int]` and a list literal for a
 mutable parameter.
+
+`MojoGrimoireTest/Check/ListRecheck.lean` applies the split to the
+middle argument of a call. It checks the mark boundary, unreachable
+flow and the type phase. With `xs = [3, 5]` and `shrink` removing
+and returning the last element, both the model and pinned compiler
+reject `combine(xs[1], shrink(xs))`. With whole lists instead,
+`combine(xs, shrink(xs), xs)` prints `1 5 1` for the two lengths and
+the removed element between them. Both also reject a mutable element
+followed by a nested change of its list, even inside a sum. A change
+of the list before locating the mutable element and of a different list
+afterwards is accepted. With `bump` incrementing and returning a mutable
+integer, `combine(xs[1], bump(xs[1]))` prints `6 6` in both. The
+element remains valid and the first argument reads the updated value.
 
 [The fragment of list locals](list-elements.md) is unchanged. Step 4
 still needs calls mixing lists with other types, binding mutable elements,
