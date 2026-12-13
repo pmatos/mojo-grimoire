@@ -23,7 +23,8 @@ line is the token `newline`, and a change of indentation is `indent` or
 `dedent`, so that the grammar sees blocks as brackets. A line that is
 empty or holds only a comment does not count. Inside parentheses or square
 brackets, a line break does not end the line, and neither does one inside
-a `"""` string. A comment runs from `#` to the end of the line. A line
+a triple-quoted or continued string. A comment runs from `#` to the end
+of the line. A line
 whose first character is `;` changes no indentation: its `;` is a token of
 its own, with the line's indentation, which the grammar reads as the end
 of the simple statement on the line before, or rejects.
@@ -57,29 +58,52 @@ before `=`. A name starts with a letter or `_` and continues with letters,
 digits and `_`.
 :::
 
-:::readable MojoGrimoire.Parse.lexChars MojoGrimoire.Parse.lexChars.close MojoGrimoire.Parse.lexLine
-*Definition: the tokens of a line.* The characters of a line are read left
-to right. Blanks are skipped and `#` ends the line. Digits make an integer
-literal, and a name start makes a name. `"""…"""` is a string literal,
-which may hold line breaks: when it is still open at the end of the
-characters, there are no tokens yet, but the line where it opens, and
-the next line continues them; the tokens after it are on the line where
-it closes. `"…"` is a string
-literal on one line. Anything else is the longest symbol that matches, or
-an error. Open parentheses and square brackets are counted across lines:
-the bracket depth. Each step reads at least one character, so the length
-of the line bounds the steps.
+:::readable MojoGrimoire.Parse.escapeDigits MojoGrimoire.Parse.stringEscape
+*Definition: escapes.* A backslash followed by `'`, `"` or `\` gives
+that character. The escapes `\a`, `\b`, `\f`, `\n`, `\r`, `\t` and `\v`
+give, in order, alert, backspace, form feed, line feed, carriage return,
+horizontal tab and vertical tab.
+
+A backslash followed by one to three octal digits gives the character
+with that number. The longest such sequence wins. The forms `\x`, `\u`
+and `\U` take exactly two, four and eight hexadecimal digits respectively.
+All three denote a Unicode scalar value, as does an octal escape.
+For example, `\xE9`, `\351` and `\u00E9` all denote `é`.
+A short hexadecimal escape, a surrogate, a value above `U+10FFFF` or
+an unknown escape is a syntax error. A closed string reports the last
+such error, on the line of its backslash except for a malformed `\x`
+escape, which names the opening line. An unterminated string reports
+only its missing delimiter.
 :::
 
-:::readable MojoGrimoire.Parse.indentation MojoGrimoire.Parse.isBlank MojoGrimoire.Parse.hasTripleQuote MojoGrimoire.Parse.OpenLine
+:::readable MojoGrimoire.Parse.OpenString MojoGrimoire.Parse.scanString
+*Definition: string literals.* A string opens with `'`, `"`, `'''` or
+`"""`, taking three quotes when possible. It ends at the next unescaped
+occurrence of its opening delimiter. The other kind of quote is text,
+as are one or two consecutive quotes inside a triple-quoted string.
+Blanks and `#` inside a string are text too.
+
+Triple-quoted strings may span lines and retain their line breaks.
+With any delimiter a backslash immediately before a line break removes
+both the backslash and the break. The next line's leading spaces remain.
+An ordinary string must otherwise close on its opening line.
+:::
+
+:::readable MojoGrimoire.Parse.lexChars MojoGrimoire.Parse.lexLine
+*Definition: the tokens of a line.* Read characters from left to right.
+Outside a string, blanks are skipped and `#` ends the line. Digits make
+an integer literal, and a name start makes a name. Quotes start a string
+literal, whose token carries its opening line. A token after its closing
+delimiter starts on the line where it closes, regardless of how many
+line breaks the string denotes. Anything else is the longest symbol that
+matches, or an error. The bracket depth counts open parentheses and square
+brackets across lines.
+:::
+
+:::readable MojoGrimoire.Parse.indentation MojoGrimoire.Parse.isBlank
 *Definition: indentation and blank lines.* A line's indentation is its
-number of leading spaces. A line that is empty, or holds only blanks and a
-comment, is blank, and holds no token. Only a line that holds `"""` can
-close a `"""` string (`hasTripleQuote`). A logical line that a `"""`
-string may leave open is held with the line where it starts, its
-characters read so far and those of the later lines that no `"""` closed,
-the tokens of its layout, the stack and the bracket depth after them, and
-the line where the open string opens (`OpenLine`).
+number of leading spaces. Outside a string, a line that is empty, or
+holds only blanks and a comment, is blank and holds no token.
 :::
 
 :::readable MojoGrimoire.Parse.lexLines MojoGrimoire.Parse.lex
@@ -91,12 +115,10 @@ one that is on the stack. A logical line ends with $`\mathsf{newline}`,
 unless a bracket is still open: then the next line continues it, whatever
 its indentation. A line that starts with a `;` changes no indentation:
 it starts with $`\mathsf{lineSemi}~c`, where $`c` is its indentation. A
-line that continues an open `"""` string is part of that logical line,
-whatever it holds; the logical line is read again only once a line holds
-`"""`, and the $`\mathsf{newline}` that ends it is on the line where the
-string closes. At the end of the file every open block is closed, and a
-last $`\mathsf{newline}` ends the tokens; a `"""` string still open there
-is a syntax error, "unterminated string", on the line where it opens.
+line that continues an open string is part of that logical line, whatever
+it holds. At the end of the file every open block closes and a last
+$`\mathsf{newline}` ends the tokens. A string still open there is a syntax
+error, "unterminated string", on the line where it opens.
 :::
 
 ```pins
@@ -112,21 +134,23 @@ MojoGrimoire.Parse.isNameStart 12145746076763411351
 
 MojoGrimoire.Parse.isNameChar 15688081334514981233
 
-MojoGrimoire.Parse.lexChars 9796310578500526135
+MojoGrimoire.Parse.lexChars 8476513848368815809
 
-MojoGrimoire.Parse.lexChars.close 10875279206002815729
-
-MojoGrimoire.Parse.lexLine 3465602680117476515
+MojoGrimoire.Parse.lexLine 519862990473535579
 
 MojoGrimoire.Parse.indentation 7706377898411478886
 
 MojoGrimoire.Parse.isBlank 6589348807452596774
 
-MojoGrimoire.Parse.lexLines 13731319907437185794
+MojoGrimoire.Parse.lexLines 11169068443820981121
 
-MojoGrimoire.Parse.lex 5106423963792971339
+MojoGrimoire.Parse.lex 17039151607149933771
 
-MojoGrimoire.Parse.hasTripleQuote 8492832387501087928
+MojoGrimoire.Parse.escapeDigits 3093406604052247420
 
-MojoGrimoire.Parse.OpenLine 17409829862222657095
+MojoGrimoire.Parse.stringEscape 3429327519834642033
+
+MojoGrimoire.Parse.OpenString 806312218978061194
+
+MojoGrimoire.Parse.scanString 16169967603171062924
 ```

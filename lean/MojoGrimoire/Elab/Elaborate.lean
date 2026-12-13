@@ -2,6 +2,7 @@ import MojoGrimoire.Elab.Assign
 import MojoGrimoire.Elab.Dying
 import MojoGrimoire.Elab.LiveTree
 import MojoGrimoire.Elab.MustWrite
+import MojoGrimoire.Elab.LiveHeld
 
 /-!
 ASAP elaboration: making each destruction explicit.

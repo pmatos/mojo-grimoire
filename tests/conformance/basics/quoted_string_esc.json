@@ -1,0 +1,10 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "a\tb x",
+    "y a'b c",
+    "d \\n"
+  ],
+  "class": null,
+  "diagnostic": null
+}

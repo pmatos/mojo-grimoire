@@ -12,6 +12,10 @@ open MojoSpecSite
 
 A nested block may add local bindings and write to the cells of its enclosing scope.
 
+:::readable MojoGrimoire.Soundness.ScopePostAt MojoGrimoire.Soundness.ReturnPostAt
+A block may start with parameters borrowed below the root of a cell. On reaching the end of the block, or on an explicit return, changes to struct cells must stay within the permitted paths. The scalar block rules below use an empty list of such paths.
+:::
+
 :::readable MojoGrimoire.Soundness.ScopePost MojoGrimoire.Soundness.ScopePost.same MojoGrimoire.Soundness.ScopePost.decl
 The locals introduced by a block form a prefix of its final environment. Their number equals the number of declarations added to its validation state, and the variables after them have the names of the variables the block started with. The block changes no cell of the store it started from that the starting variables do not name, and its new locals live in new cells or, references bound with `ref`, in cells of the starting variables. A statement that declares no variable, and keeps the names of the variables, adds no binding. An individual declaration adds one.
 :::
@@ -29,7 +33,7 @@ A declaration of a scalar, or of a list of scalars, under a name other than `_`,
 :::
 
 ```pins
-MojoGrimoire.Soundness.ScopePost 16535279142056016474
+MojoGrimoire.Soundness.ScopePost 7935832961166469676
 
 MojoGrimoire.Soundness.ScopePost.same 8773569779195937598
 
@@ -39,7 +43,7 @@ MojoGrimoire.Soundness.ScopePost.then_ 16377317909467389982
 
 MojoGrimoire.Soundness.ScopePost.exit 9934685343896626276
 
-MojoGrimoire.Soundness.ReturnPost 3332489269271565409
+MojoGrimoire.Soundness.ReturnPost 5122882490501929754
 
 MojoGrimoire.Soundness.RunsBlock 663201127818132214
 
@@ -60,4 +64,8 @@ MojoGrimoire.Soundness.RunsStmt.declare 14933349661929555488
 MojoGrimoire.Soundness.RunsStmt.assign 12248925441020348568
 
 MojoGrimoire.Soundness.RunsStmt.print 12612512526065084870
+
+MojoGrimoire.Soundness.ScopePostAt 18034477481527807928
+
+MojoGrimoire.Soundness.ReturnPostAt 3441600687483670545
 ```
