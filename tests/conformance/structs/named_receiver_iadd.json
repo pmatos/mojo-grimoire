@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "invalidReturn",
+  "diagnostic": "'__iadd__' result type must be elided (or None)"
+}

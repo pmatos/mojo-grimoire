@@ -118,7 +118,7 @@ def resolveConformances (prog : Program) : List Name → Except Rejection Unit
 parameter after the other, as Mojo does: each parameter's type must be
 declarable, then the structs that it names have their conformances checked
 (`resolveConformances`), then its convention is not `deinit`, which only a method's
-`self` may have, then the struct that it reaches (`paramStruct`) is
+receiver may have, then the struct that it reaches (`paramStruct`) is
 resolved now (`resolveReached`), and then its name is not one of the names
 `seen` before it. So `def g(deinit x: Nope)` is an unknown type,
 `def g(x: Int, x: Int, y: Nope)` a duplicate, and both
@@ -192,11 +192,11 @@ def originNames (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) :
 order Mojo resolves it: first the parameters in order (`memberParams`),
 then the signature (`checkSignature`), then the names of its origin
 (`originNames`), where a `read` `Int` or `Bool` is rejected when `byValue`
-holds, and then other register-passable origins (`registerOrigins`), then its `self`
+holds, and then other register-passable origins (`registerOrigins`), then its receiver
 (`checkMethodShape`), and last an operator method's operand count and
-result requirement (`operatorMisfit`). So a parameter of no type comes before the
-missing `self` of `def other(a: Nope)`, and an origin on a `read` `Int`
-before the missing `self` or the wrong number of operands (#231). -/
+result requirement (`operatorMisfit`). So `def other(a: Nope)` reports the
+unknown type before any receiver error, and an origin on a `read` `Int`
+comes before a missing receiver or the wrong number of operands (#231). -/
 def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk Bool) :
     Except CheckError Unit := do
   memberParams prog s fd.name [] fd.params
@@ -235,8 +235,8 @@ def resolvedInOrder (prog : Program) : List Name :=
 
 /-- Lookup resolves the struct unless already resolved (#880), then the
 method's signature, rejecting register-passable origins unless passed by
-`ref` (#225). A malformed repeat of that operator resolves here too
-(#215). Other names wait (#231). -/
+`ref` (#225). A malformed repeat of that name resolves here too
+(#215, #1128). Other names wait (#231). -/
 def methodResolution (prog : Program) (resolved : List Name) (s : Name) (fd : FunDecl) :
     Except CheckError Unit := do
   let _ ← (resolveStruct prog (prog.structs.length + 1) [] resolved s).mapError (·.error)
