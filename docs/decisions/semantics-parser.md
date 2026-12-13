@@ -125,9 +125,9 @@ reads but the subset excludes end with exit 3 too
   [conformance-parse-rejections.md](conformance-parse-rejections.md#reserved-words-and-unbindable-names).
   A variable, a `ref` binding, an assignment target, a parameter, a
   field, a function, a struct, a type, a conformance or an operand named
-  by one is a syntax error at the line of the word, with exit 3, where
-  the compiler fails to parse each, but for two shapes of `lambda` that
-  it reads as a lambda expression (#1012). Where a type, a conformance
+  by one gives exit 3 on its line. For a result starting with `lambda:`
+  the error is at the body or end of file. A binding `var lambda: Int`
+  stays outside the subset (#1012). Where a type, a conformance
   or an operand is read, `not`, `var`, `ref`, `async`, `await` and
   `comptime` start an expression or a pattern of their own, and the error
   is at the token after the word, as the compiler's (`expressionKeywords`). A declaration that binds

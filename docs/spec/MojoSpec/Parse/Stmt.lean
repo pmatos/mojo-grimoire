@@ -54,7 +54,10 @@ except `self` in a method, whose type is its struct. A function
 without a result returns $`\mathsf{None}`. `raises` is recorded for the
 calls that may raise, which are outside the subset; the subset raises no
 errors. A result `ref [a, b] T` is a reference with the origins of the
-parameters named; it names at least one. A method's name may be a
+parameters named; it names at least one. In either kind of result,
+`lambda:` starts a lambda expression, outside the subset. The syntax
+error falls at the first token of its body or, if absent, at the end
+of the file. A method's name may be a
 keyword, `_`, `None` or `__is_run_in_comptime_interpreter` (`memberName`).
 A free function or a parameter may have none of these names
 (`nonDiscardName`). The parameters are in scope throughout the body,
@@ -149,7 +152,7 @@ MojoGrimoire.Parse.params 5965937628267541546
 
 MojoGrimoire.Parse.originNames 18061193856003816230
 
-MojoGrimoire.Parse.funDecl 15401657357711422951
+MojoGrimoire.Parse.funDecl 9326303671513170356
 
 MojoGrimoire.Parse.traitComposition 12061812208696435524
 
