@@ -67,9 +67,9 @@ method of a struct declared twice, which the compiler rejects; nor do
 declarations of which one the compiler rejects alone: a parameter name
 repeated, a type that is not one of the program, such as `Self` outside a
 struct, `List[None]` or a function, two `out` parameters or one with a
-result, a `deinit` one but on a method's parameter of its struct's type, an
-`out self` but on `__init__`, a method whose first parameter is not its
-`self`, an `__init__` without `out self`, an origin that names no
+result, a `deinit` parameter outside a method or of another type than its
+struct's, an instance method without a receiver of the struct's type,
+an `__init__` without `out self`, an origin that names no
 parameter passed as a location, or an operator method of the wrong number
 of operands. A later free function of the name of an earlier one that is
 no overload of it, a second `main` included, is rejected where the first

@@ -277,7 +277,7 @@ def copyingOf (prog : Program) : Ty → Copying
 
 /-- The signature of the method `m` on a value of type `t`, called with `n`
 arguments: one of a list's or an array's methods, or a method of a
-struct, whose first parameter takes the receiver. Every type that can be copied has `copy`
+struct, whose first input takes the receiver. Every type that can be copied has `copy`
 (`copySig`), a list and an array whatever their elements, and a struct
 unless it declares a method or a field of that name; a struct that cannot
 be copied has no `copy`, which the compiler reports as `notCopyable`

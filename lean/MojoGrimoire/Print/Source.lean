@@ -290,9 +290,12 @@ def stmtsLines (d : Nat) : List Stmt → List String
   | s :: rest => stmtLines d s ++ stmtsLines d rest
 end
 
-/-- The text of a parameter, including the convention when needed. -/
+/-- The text of a parameter. A `read` parameter named `imm`, `mut`, `out`,
+`deinit` or `read` is written with `imm` to distinguish its name
+from a convention (including the removed `read`). A missing annotation on a later method parameter
+stays absent so that it remains an invalid type. -/
 def paramText (p : Param) : String :=
-  paramConvText p.conv p.name ++ p.name ++ ": " ++ tyText p.ty
+  paramConvText p.conv p.name ++ p.name ++ (if p.ty == .unknown then "" else ": " ++ tyText p.ty)
 
 /-- The text of the result of a function: `-> ref [o₁, …] T` for one that
 returns a reference, nothing for one that returns `None`, and `-> T`

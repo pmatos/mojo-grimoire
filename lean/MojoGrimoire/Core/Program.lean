@@ -23,8 +23,8 @@ structure Param where
 function that returns nothing has the result type `noneType`. A function
 whose `origin` is `some os` returns a reference into the values of its
 parameters named `os`, Mojo's `-> ref [a, b] T`; one whose origin is `none`
-returns a value. A method is a function whose first parameter is `self`; an
-initializer is a method whose `self` has the convention `out`. `raises`
+returns a value. An ordinary instance method takes its receiver as
+its first input. An initializer starts with `out self`. `raises`
 holds when it is declared `raises`, which the type of the function used as
 a value records (#418). -/
 structure FunDecl where
@@ -37,7 +37,7 @@ structure FunDecl where
   deriving BEq
 
 /-- The `out` parameter that is the function's result, if it has one: the
-parameter of convention `out` other than the `self` of an initializer. A
+parameter of convention `out` other than `self`. A
 call does not pass it; the function leaves the result in it, and the call
 gives a value of its type. -/
 def FunDecl.resultOut (fd : FunDecl) : Option Param :=

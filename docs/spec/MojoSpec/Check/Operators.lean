@@ -84,7 +84,7 @@ $`\mathsf{Bool}`, an $`\mathsf{Int}` or a list, and give a $`\mathsf{Bool}`
 (`testable`).
 :::
 
-:::readable MojoGrimoire.Check.inferredOperatorArity MojoGrimoire.Check.inPlaceOperator MojoGrimoire.Check.operatorArity MojoGrimoire.Check.methodOnlyOperator MojoGrimoire.Check.operatorMisfit MojoGrimoire.Check.malformedRepeat
+:::readable MojoGrimoire.Check.inferredOperatorArity MojoGrimoire.Check.inPlaceOperator MojoGrimoire.Check.operatorArity MojoGrimoire.Check.methodOnlyOperator MojoGrimoire.Check.operatorMisfit MojoGrimoire.Check.repeatMisfit MojoGrimoire.Check.malformedRepeat
 *Rule: the operands of an operator method.* Count every parameter except
 an `out` parameter. A wrong count gives `arityMismatch`, even on a method
 that inference never calls.
@@ -122,8 +122,9 @@ a reference, even to `None`, gives `invalidReturn`. This applies to
 `__imod__`, `__ipow__`, `__imatmul__`, `__ilshift__`, `__irshift__`,
 `__iand__`, `__ior__` and `__ixor__`. Mojo reports these errors at
 the first lookup of the method or, for an unused method, after the
-functions' bodies. If a second declaration has either error, lookup
-resolves that declaration after the first signature. A redefinition
+functions' bodies. If a second declaration has either error, an
+invalid receiver or a missing input type, lookup resolves that
+declaration after the first signature. A redefinition
 already present takes precedence over a later declaration.
 :::
 
@@ -186,5 +187,7 @@ MojoGrimoire.Check.inferredOperatorArity 5601710039923366594
 
 MojoGrimoire.Check.inPlaceOperator 12707545562986700499
 
-MojoGrimoire.Check.malformedRepeat 13339866989587857647
+MojoGrimoire.Check.repeatMisfit 5158641432899890082
+
+MojoGrimoire.Check.malformedRepeat 9456314396589147337
 ```

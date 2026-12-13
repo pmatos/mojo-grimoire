@@ -105,8 +105,8 @@ def checkFun (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (f
 which the compiler resolves here, once the bodies of the functions are
 checked, unless a body looked the method up first and found its error
 there (#231): its parameters and result have types, its origin is
-accepted, its first parameter is `self`, of the struct's type, with the
-convention `read`, `mut`, `var` or `ref`, and an operator method takes as
+accepted, its first input has the struct's type, with the convention
+`read`, `mut`, `var`, `ref` or `deinit`, and an operator method takes as
 many operands as its operator and meets its result requirement.
 Then its body. -/
 def checkMethod (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (s : Name)
@@ -191,14 +191,14 @@ def orderedMembers (sd : StructDecl) (ms : List Member) : List Member :=
 /-- The name of the method `m` of the struct `sd` when a method of that name
 stands before it among the visited members `ms`, so that it redefines it;
 none for a field, an initializer or a destructor, and for the first
-declaration of its name. A malformed operator declaration must resolve
-its signature instead. This lets a bad type precede a wrong operand
-count, and both precede a redefinition (#215). -/
+declaration of its name. A malformed repeat resolves its own
+signature before any redefinition, so a bad type precedes a wrong
+operand count, and both precede a redefinition (#215, #1128). -/
 def repeatedBefore (sd : StructDecl) (ms : List Member) (m : Member) : Option Name :=
   match m with
   | .field _ | .init | .deinit => none
   | .method j =>
-    if sd.methods[j]?.any (fun fd => (operatorMisfit fd).isSome) then none else
+    if sd.methods[j]?.any (repeatMisfit sd.name) then none else
     match memberName sd m with
     | none => none
     | some n =>

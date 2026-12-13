@@ -13,8 +13,8 @@ compiler fails to parse it (#434). A parameter, a free function, a struct
 or a field named `_` is also a syntax error. A method may have that name
 (#406, #770).
 
-A struct's `self` parameters may be written without a type: the struct is
-their type. A struct's conformances are recorded in the order written,
+A method's receiver may be written without a type: the struct is
+its type. A struct's conformances are recorded in the order written,
 for the check of their names (#435), and say how it is copied:
 `ImplicitlyCopyable` implicitly, as `TrivialRegisterPassable`, which
 implies it (#164); `Copyable` explicitly; and otherwise not at all.
@@ -54,20 +54,25 @@ def conv : P (Option Conv) := do
     pure c?
   | _, _ => pure none
 
-/-- Reads the parameters of a function, up to `)`. `self` has the type
-`selfTy`, when the function is a method of a struct. -/
-def params (selfTy : Option Ty) : Nat → P (List Param)
-  | 0 => fail "too many parameters"
-  | n + 1 => do
+/-- Reads parameters up to `)`. An ordinary method's first input may
+omit its type, including after a leading `out` result. A later input
+named `self` still needs a type. An initializer keeps its `out self`. -/
+def params (selfTy : Option Ty) (init : Bool) : Nat → Bool → P (List Param)
+  | 0, _ => fail "too many parameters"
+  | n + 1, first => do
     if ← acceptSym ")" then return []
     let c := (← conv).getD .read
     let x ← nonDiscardName
+    let receiver := first && !init && c != .out
     let t ← if ← acceptSym ":" then ty n else
-      match selfTy, x with
-      | some t, "self" => pure t
-      | _, _ => fail s!"the parameter `{x}` has no type"
+      match selfTy with
+      | some t =>
+        if receiver || (x == "self" && (init || c == .out)) then pure t
+        else if !init && c != .out then pure Ty.unknown
+        else fail s!"the parameter `{x}` has no type"
+      | none => fail s!"the parameter `{x}` has no type"
     let p : Param := ⟨c, x, t⟩
-    if ← acceptSym "," then pure (p :: (← params selfTy n)) else
+    if ← acceptSym "," then pure (p :: (← params selfTy init n (first && c == .out))) else
       expectSym ")"
       pure [p]
 
@@ -89,7 +94,7 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
   let line ← curLine
   let f ← if selfTy.isSome then memberName else nonDiscardName
   expectSym "("
-  let ps ← params selfTy fuel
+  let ps ← params selfTy (f == "__init__") fuel true
   let raises ← acceptKw "raises"
   let arrow ← acceptSym "->"
   let (origin, result) ← if arrow then

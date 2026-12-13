@@ -75,7 +75,7 @@ there (`checkConformances`). Each parameter is checked whole before the
 next: its type, a type that no declaration names being the error at the
 function, then the conformances of the structs it names, an unknown trait
 being the error at the struct, then a `deinit` convention, which only a
-method's `self` may have, then its struct, then a name repeated from an
+method's receiver may have, then its struct, then a name repeated from an
 earlier parameter, `duplicate`. So `def g(deinit x: Nope)` is the unknown
 type, `def g(deinit x: S)` is `S`'s unknown trait, if it has one, and
 `def g(x: Int, x: List[Pair])` is `Pair`'s cycle.
@@ -110,14 +110,14 @@ order. For each parameter check the type, the `deinit` restriction
 and the name, in that order. Then check the result and the names of its
 origin, each a parameter, where a `read` parameter of a type
 used by value is rejected when that check is asked for. Next come the
-remaining register-passable origins, then `self`, then an operator
+remaining register-passable origins, then the receiver, then an operator
 method's operand count and finally any result requirement.
 A second operand of `__mlir_i1__` gives `arityMismatch` before Mojo
 checks the result. In `def other(a: Nope)`, the unknown type takes
-precedence over the missing `self`. Likewise, an origin
-on a `read` $`\mathsf{Int}` comes before a missing `self` or a wrong
+precedence over any receiver error. Likewise, an origin
+on a `read` $`\mathsf{Int}` comes before a missing receiver or a wrong
 number of operands. The remaining origin conventions are checked
-with the body, after `self`.
+with the body, after the receiver.
 :::
 
 :::readable MojoGrimoire.Check.resolvedFrom MojoGrimoire.Check.resolvedInOrder
@@ -164,9 +164,9 @@ then the names of its origin, where a `read` parameter of a type
 used by value is rejected. Then the remaining register-passable origins are
 checked, and the other conventions are left to its body. A method's lookup resolves its struct's
 declaration first, then the method's signature as at its declaration.
-A second declaration with a wrong operator count or an invalid operator
-result (`malformedRepeat`) resolves next. No method of another name
-resolves at this lookup. A
+A second declaration with an invalid receiver, a missing input type,
+a wrong operator count or an invalid operator result (`malformedRepeat`)
+resolves next. No method of another name resolves at this lookup. A
 struct that the declarations resolved in their order is not resolved
 again. A struct's initializer is resolved with its struct, and a
 variable that hides the callee's name resolves nothing.
@@ -176,7 +176,7 @@ variable that hides the callee's name resolves nothing.
 *Definition: the misfit of a method looked up.* The method $`m` of a
 value of a struct type has the error that its resolution reports
 (`methodResolution`), such as an operator method that takes another
-number of operands, `self` among them, than its operator. A value of any
+number of operands, the receiver among them, than its operator. A value of any
 other type has none.
 :::
 
@@ -231,5 +231,5 @@ MojoGrimoire.Check.funResolution_inOrder 12046004595956075883
 
 MojoGrimoire.Check.inferredOperatorArity 5601710039923366594
 
-MojoGrimoire.Check.malformedRepeat 13339866989587857647
+MojoGrimoire.Check.malformedRepeat 9456314396589147337
 ```

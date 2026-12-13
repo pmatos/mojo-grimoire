@@ -38,16 +38,17 @@ a reference instead of a value, Mojo's
 $`\to \mathsf{ref}~[x_1, \dots, x_k]~t`: its origin names the parameters
 whose values the reference may point into.
 
-A method is a function whose first parameter is $`\mathsf{self}`, and an
-initializer a method whose $`\mathsf{self}` has the convention
-$`\mathsf{out}`. A function declared $`\mathsf{raises}` records it, for
+An instance method takes its receiver as its first input, conventionally
+named $`\mathsf{self}`. An initializer starts with $`\mathsf{out}~\mathsf{self}`.
+A function declared $`\mathsf{raises}` records it, for
 its type as a value.
 :::
 
 :::readable MojoGrimoire.Core.FunDecl.resultOut
 *Definition: the result of an `out` parameter.* A function's result is
-also its `out` parameter other than the `self` of a method: the location
-the caller passes becomes the value the call returns. `resultOut` is that
+also given by an `out` parameter other than `self`. Its position does
+not affect which input takes the receiver. The call returns the value
+left in this location. `resultOut` is that
 parameter, if there is one.
 :::
 

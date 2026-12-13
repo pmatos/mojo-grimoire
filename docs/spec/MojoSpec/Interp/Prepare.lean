@@ -21,7 +21,9 @@ when the Lean changes under it.
 *Rule: a transfer into a `var` origin.* When the result names a `var`
 parameter and its argument is a transfer, argument preparation passes
 the existing place. Other arguments follow their ordinary conventions.
-A method prepares its receiver separately by the same transfer rule.
+A method takes the first input of its signature as receiver, even
+after a leading `out` result. It prepares the receiver separately by
+the same transfer rule.
 The receiver is copied for `var self` or `deinit self` when it is
 not transferred, loaded if it is passed by value, and otherwise borrowed.
 :::
@@ -77,7 +79,7 @@ MojoGrimoire.Interp.fieldwiseValue 2643147193565380301
 
 MojoGrimoire.Interp.receiverPending 9819312265049685343
 
-MojoGrimoire.Interp.methodParams 11349882060301871844
+MojoGrimoire.Interp.methodParams 4519200665531163818
 
 MojoGrimoire.Interp.callParams 5302248982974667824
 
