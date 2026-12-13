@@ -47,7 +47,7 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.Slices "Strided slices of a list" MojoSpec.Interp.Slices (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Prepare "Preparing arguments" MojoSpec.Interp.Prepare (level := 1)}
-{includeReadable "." MojoGrimoire.Interp.Release "Releases around an operation that is no call" MojoSpec.Interp.Release (level := 1)}
+{includeReadable "." MojoGrimoire.Interp.Release "Releases around expressions" MojoSpec.Interp.Release (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Loop "Loops" MojoSpec.Interp.Loop (level := 1)}
 

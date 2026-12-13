@@ -168,6 +168,15 @@ Two other errors concern how much of a value has been initialized.
   (#164). The two messages are
   `cannot synthesize copy constructor because field 'F' has non-copyable type 'T'`
   and `cannot synthesize implicit copy constructor because field 'F' has non-implicitly-copyable type 'T'`.
+- A missing requirement of a declared trait, such as a missing
+  `__lt__` for `Comparable`, gives `traitConformance` (#194). So does
+  `function instantiation failed` with the note that a field prevents
+  deriving `Equatable`.
+- The same instantiation error with the exact note
+  “constraint failed: List iteration requires the element to be
+  `Copyable`.” gives `violatedConstraint` (#1178). The period matters.
+  The [trait diagnostics](../../docs/decisions/conformance-classes-traits.md)
+  describe the full messages and their classifications.
 - A `TrivialRegisterPassable` struct with a field that is not
   register-passable gives `all members of 'TrivialRegisterPassable'
   struct must themselves be 'TrivialRegisterPassable'`. A destructor

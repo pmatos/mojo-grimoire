@@ -10,7 +10,7 @@ on the right is converted to the list's type. Another type is a type
 mismatch, found before an operand is read, and a list has no order
 (`missingMethod`). A list of structs, an inner literal that initializes
 a `Bool` and an element that does not fit beside an uninitialized list
-stay rejected, with a class that is not yet the compiler's (#194, #165,
+stay rejected, with a class that is not yet the compiler's (#166, #165,
 #96). Each verdict is the pinned compiler's for the
 program, probed on the nightly 1.3.0.dev2026111905, but for those last
 ones. A literal on the left of a list is tested in
@@ -150,7 +150,7 @@ private def rejects (body : List String) (e : CheckError) : Bool :=
 #guard rejects ["var y: List[Int] = [1]", "print([y] == List[Int]())"]
   (.implicitCopy (.list .int))
 
--- Not yet: a list of structs (#194), which keeps its result.
+-- Not yet: a list of structs (#166), which keeps its result.
 #guard rejects ["var xs: List[P] = [P(1)]", "print(xs == xs)"] (.implicitCopy (.list (.struct "P")))
 -- An element that does not fit beside an uninitialized list is the type
 -- phase's, before the use of the list (#96), as the pin says. An inner

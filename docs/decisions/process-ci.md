@@ -104,6 +104,27 @@ job summary: tests run, passed, failed, errors and skipped. `lean-build` writes
 the counts of `#guard`s, theorems and examples per library the same way,
 through `scripts/suite_summary.py`.
 
+## Mergify Test Engine
+
+For pushes to `main` and same-repository PRs targeting it, including queue
+PRs, CI sets `JUNIT_DIR` for the existing Python and conformance runs. It
+skips reporting on forks and Dependabot PRs. Each Python test method and
+each conformance program gets one JUnit case. A failed subtest fails its
+method. Expected failures and known disagreements appear as skipped,
+although they ran. An unexpected success still fails. Lean proofs and
+guards run during the build and have no individual test results to upload.
+
+The suite jobs share the reports as one-day artifacts. Only the
+`pre-commit` job can request a GitHub OIDC token. It checks the suite
+results first, then sends case names, outcomes and timings to Mergify,
+even on a failed run. Diagnostics stay in the CI log. The Mergify trust
+policy needs only CI Reporting on this public repository for
+`.github/workflows/ci.yml` pushes and PRs with base `main`.
+
+Uploads are advisory (#1313). Neither a quarantine nor a failed upload
+changes the result of a hook or the gate. To verify receipt, open Test
+Engine → Configuration → Uploads for `mojo-grimoire`.
+
 ## Caches
 
 The `static` job caches `~/.cache/pre-commit`. The Lean toolchain and

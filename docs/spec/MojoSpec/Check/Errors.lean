@@ -60,7 +60,9 @@ of these classes, each with the names or types it concerns:
   assigned to (`missingMethod`), and a call of a method whose constraint
   on its type's parameters fails, two arrays compared whose element type
   does not conform to the operator's trait, and `.copy()` of a list or an
-  array whose element type cannot be copied (`violatedConstraint`);
+  array whose element type cannot be copied, a search on elements that
+  lack equality or list iteration on noncopyable elements
+  (`violatedConstraint`);
 * declarations: a parameter of a convention its function may not have
   (`invalidConvention`), a method or initializer whose `self` is wrong
   (`invalidSelf`), a free function named `__init__` or `__deinit__`, a name
@@ -70,7 +72,9 @@ of these classes, each with the names or types it concerns:
   `ImplicitlyCopyable`, whose type cannot be copied, or not implicitly
   (`uncopyableField`), a struct that breaks a rule of a trait it
   declares, such as a `TrivialRegisterPassable` one with a field that is
-  not register-passable or with a destructor (`traitConformance`), an
+  not register-passable or with a destructor, a `Comparable` struct
+  without strict order, or a struct whose field prevents derivation of
+  equality (`traitConformance`), an
   `__init__` that declares a result
   (`invalidReturn`), a function with a result that can end without
   returning (`missingReturn`), a program with no `main` (`noMain`), and

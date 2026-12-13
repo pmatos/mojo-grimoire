@@ -89,9 +89,12 @@ structure TypedScope where
 /-- The call of the method `m` of the struct `s`, or of the function `m`
 when `s` is `none`, if it declares `raises` and the body does not. An
 overloaded name is called by the internal name of the declaration that
-inference picked, and only that declaration counts. -/
+inference picked, and only that declaration counts. The methods have
+their final names after comparison defaults are supplied (#194). -/
 def TypedScope.raisingOf (sc : TypedScope) (s : Option Name) (m : Name) : Option String :=
-  if !sc.raises && sc.raising.contains (s, m) then
+  if sc.raises then none else
+  let method := declaredMethod sc.prog (s.map Ty.struct) m
+  if method.elim (sc.raising.contains (s, m)) (·.2.raises) then
     some (outsideRaisingCall (s.elim (baseName m) (s!"{·}.{baseName m}")))
   else none
 
@@ -334,7 +337,7 @@ destructor in that order, as declared, with the lines of its
 statements. -/
 def typedOutsideSubset (raw : Program) (declared : List Declared)
     (bodies : List (Declared × List Nat)) (bound : List Name) : Option Outside :=
-  let prog := renameOverloads (unshadow (resolveSelf (markHidden raw)))
+  let prog := supplyComparisons (renameOverloads (unshadow (resolveSelf (markHidden raw))))
   let resolved := MojoGrimoire.Check.resolvedInOrder prog
   let raising := raisingNames declared
   bodies.findSome? fun (d, lines) => d.typedOutside raw prog resolved raising lines bound

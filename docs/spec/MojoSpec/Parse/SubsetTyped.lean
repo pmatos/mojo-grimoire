@@ -35,6 +35,9 @@ A name that `List` lacks is no such member, and stays an unknown
 attribute. The functions that may raise are those that declare `raises`,
 each named with its struct when it is a method, and the $`k`-th
 declaration of an overloaded name by the name of that overload.
+For a method, the selected declaration after comparison defaults are
+supplied determines whether the call may raise. A default is nonraising
+even when another overload of the same name can raise.
 :::
 
 :::readable MojoGrimoire.Parse.compileTimeMember
@@ -116,7 +119,8 @@ condition, and its blocks statement by statement.
 *Definition: in a program.* Each function, method, initializer and
 destructor is walked as inference reads it, with its builtin type names
 bound, the types a variable hides marked, `Self` resolved, and each
-shadowing variable under its own name. The walk starts from the
+shadowing variable under its own name. Comparison defaults are available
+when inferring calls. The walk starts from the
 parameters and reports the first construct at the line of its statement.
 :::
 
@@ -131,7 +135,7 @@ even when its name starts with `__call_ref`.
 :::
 
 ```pins
-MojoGrimoire.Parse.typedOutsideSubset 2607378439785036274
+MojoGrimoire.Parse.typedOutsideSubset 16609562630005531381
 
 MojoGrimoire.Parse.Declared.typedOutside 8534635164515822275
 
@@ -153,7 +157,7 @@ MojoGrimoire.Parse.TypedScope.memberOutside 10280187629235526712
 
 MojoGrimoire.Parse.TypedScope.raisingCall 9313784494255414037
 
-MojoGrimoire.Parse.TypedScope.raisingOf 4147166881947486558
+MojoGrimoire.Parse.TypedScope.raisingOf 4142943233518399483
 
 MojoGrimoire.Parse.TypedScope 391091058422182854
 

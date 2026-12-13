@@ -22,10 +22,13 @@ import importlib.util
 import os
 import runpy
 import sys
+import time
 import traceback
 import unittest
 import unittest.runner
 from typing import ClassVar
+
+from junit_report import Report
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 USAGE = __doc__.split("\n\n")[1]
@@ -37,6 +40,34 @@ class CountingResult(unittest.TextTestResult):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.passed = 0
+        self.report = Report(RecordingRunner.hook)
+
+    def startTest(self, test):
+        super().startTest(test)
+        self.start = time.monotonic()
+        self.before = self.outcomes()
+
+    def outcomes(self):
+        return (
+            len(self.errors),
+            len(self.failures) + len(self.unexpectedSuccesses),
+            len(self.skipped) + len(self.expectedFailures),
+        )
+
+    def stopTest(self, test):
+        # A failing subtest belongs to the enclosing case. Avoid including
+        # its parameter values in the identity of the test or its report.
+        for tag, before, after in zip(
+            ("error", "failure", "skipped"), self.before, self.outcomes(), strict=True
+        ):
+            if after > before:
+                outcome = tag
+                break
+        else:
+            outcome = ""
+        group, _, name = test.id().rpartition(".")
+        self.report.add(f"{RecordingRunner.hook}.{group}", name, self.start, outcome)
+        super().stopTest(test)
 
     def addSuccess(self, test):
         super().addSuccess(test)
@@ -47,6 +78,7 @@ class RecordingRunner(unittest.runner.TextTestRunner):
     """unittest's text runner, which keeps the result of the outermost run,
     not of a run that a test starts inside it."""
 
+    hook = ""
     resultclass = CountingResult
     results: ClassVar[list] = []
     depth = 0
@@ -161,6 +193,8 @@ def main(argv: list[str]) -> int:
         print(USAGE, file=sys.stderr)
         return 2
     hook, args = argv[0], argv[1:]
+    RecordingRunner.hook = hook
+    directory = os.environ.pop("JUNIT_DIR", "")
     summary = os.environ.pop("GITHUB_STEP_SUMMARY", "")
     unittest.runner.TextTestRunner = RecordingRunner
     status, error = 0, ""
@@ -183,6 +217,8 @@ def main(argv: list[str]) -> int:
             raise
         print_from(e, os.path.abspath(args[0]))
     report(summary, hook, status, error)
+    for result in RecordingRunner.results:
+        result.report.write(directory)
     return status
 
 

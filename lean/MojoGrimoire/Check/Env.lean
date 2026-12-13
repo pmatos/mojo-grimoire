@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.TypeNames
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Check.MethodSignature
 
@@ -12,86 +13,6 @@ checker and elaboration all read the signatures of calls here.
 namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
-
-/-- The struct named `s`, if the program declares one. -/
-def findStruct (prog : Program) (s : Name) : Option StructDecl :=
-  prog.structs.find? (·.name == s)
-
-mutual
-/-- The name of the struct that the type `t` names and the program does not
-declare, itself or through its lists, arrays and function types, if any
-(#237, #418). A name that a variable hides is not one of them: the type is
-then `valueAsType` (`Ty.hidden`). -/
-def unknownTyName (prog : Program) : Ty → Option Name
-  | .struct s => if (findStruct prog s).isSome then none else some s
-  | .list t | .array t _ => unknownTyName prog t
-  | .fn ps r _ => unknownParamsName prog ps <|> unknownTyName prog r
-  | .int | .bool | .str | .noneType | .unknown => none
-
-/-- The first struct that the types of the parameters `ps` of a function
-type name and the program does not declare, if any. -/
-def unknownParamsName (prog : Program) : FnParams → Option Name
-  | .nil => none
-  | .cons _ _ t ps => unknownTyName prog t <|> unknownParamsName prog ps
-end
-
-/-- The error of a name marked by `hiddenTy`. A variable used directly
-as a type is a dynamic value. Applied to type arguments, it is the
-receiver of a subscript (#232). The internal names of those applications
-start with a second `$`, which no source identifier can contain. A type
-value has no type in the core calculus, so its actual type is `unknown`. -/
-def hiddenTypeError (x : Name) : CheckError :=
-  match x with
-  | "$indexType" => .typeMismatch .int .unknown
-  | "$indexPair" => .arityMismatch "__getitem__" 1 2
-  | "$indexList" => .noMatchingMethod "__getitem__"
-  | "$indexArray" => .noMatchingMethod "__getitem_param__"
-  | "$indexBool" => .notAList .bool
-  | "$indexNone" => .notAList .noneType
-  | "$callInt" => .missingMethod .int "__call__"
-  | _ =>
-    if x.startsWith "$indexStruct:" then .notAList (.struct (x.drop "$indexStruct:".length).toString)
-    else if x.startsWith "$setterOnly:" then
-      .missingMethod (.struct (x.drop "$setterOnly:".length).toString) "__getitem__"
-    else .valueAsType x
-
-/-- The error of a type that no value may have, for a name in it that names
-no type of the program: `hiddenTypeError` when a variable hides the name
-(`Ty.hidden`), and `unknownVariable` when it names a struct that the program
-does not declare (#237). -/
-def typeNameError (prog : Program) (t : Ty) : Option CheckError :=
-  match t.hidden with
-  | some x => some (hiddenTypeError x)
-  | none => (unknownTyName prog t).map .unknownVariable
-
-/-- The first repeated name in one function type's parameter list.
-Unnamed parameters bind nothing. -/
-def repeatedParam (seen : List Name) : FnParams → Option Name
-  | .nil => none
-  | .cons none _ _ ps => repeatedParam seen ps
-  | .cons (some x) _ _ ps => if seen.contains x then some x else repeatedParam (x :: seen) ps
-
-mutual
-/-- A repeated parameter name in a function type within the type `t`.
-Each function type introduces its own names. -/
-def repeatedInTy : Ty → Option Name
-  | .list t | .array t _ => repeatedInTy t
-  | .fn ps r _ => repeatedParam [] ps <|> repeatedInParams ps <|> repeatedInTy r
-  | _ => none
-
-/-- A repeated name within one of the parameter types. -/
-def repeatedInParams : FnParams → Option Name
-  | .nil => none
-  | .cons _ _ t ps => repeatedInTy t <|> repeatedInParams ps
-end
-
-/-- The error of a parameter, a result or a variable declared with the
-type `t`, which no value may have: `valueAsType` when a variable hides a
-name in it, `unknownVariable` when it names a struct that the program does
-not declare, `duplicate` for repeated parameter names in a function type,
-and `invalidType` otherwise. -/
-def typeError (prog : Program) (t : Ty) : CheckError :=
-  (typeNameError prog t <|> (repeatedInTy t).map CheckError.duplicate).getD (.invalidType t)
 
 /-- Whether Mojo uses a value of type `t` by value where it would otherwise
 use its location. This holds for the types in `Ty.byValue` (including
@@ -205,10 +126,15 @@ def typeName : Ty → Name
   | .fn .. => "def"
 
 /-- The method `fd` called as a function, its receiver first, or, when
-it is `reflected`, with its first two parameters swapped
+it is `reflected`, with its first two inputs swapped, keeping the result in place
 (`MojoGrimoire.Core.methodCallee`). -/
 def asCallee (fd : FunDecl) (reflected : Bool) : FunDecl :=
   match reflected, fd.params with
+  | true, [a, b, c] =>
+    let ps := if a.conv == .out then [a, c, b]
+      else if b.conv == .out then [c, b, a]
+      else [b, a, c]
+    { fd with params := ps }
   | true, a :: b :: ps => { fd with params := b :: a :: ps }
   | _, _ => fd
 
@@ -233,6 +159,17 @@ def lateGetter (prog : Program) (f : Name) : Bool :=
     (findStruct prog s).any fun sd => (findMethod sd "__setitem__").isSome
   | _ => false
 
+/-- An operator lowered to a function call is still a method call when
+no overload fits. Distinguish that case from the static call `S.m(...)`,
+whose overload resolution reports a function error. -/
+def operatorNoMatch (m : Name) : Name := "$operator" ++ noMatchName m
+
+/-- The method named in a failed operator lookup. -/
+def failedOperator (f : Name) : Option Name := do
+  let (_, m, _) ← calleeMethod f
+  guard (m.startsWith "$operator" && isNoMatchName m)
+  return markedBaseName (m.drop "$operator".length).toString
+
 /-- The signature of a call of `f`: the construction of the struct `f`,
 which takes the parameters of its `__init__` after `self`, or each field
 `var` when it is `@fieldwise_init`; otherwise the function `f`, or the
@@ -243,8 +180,9 @@ no declared signature either, and `checkExprAs` handles them separately.
 A method that the callee
 names and its struct does not declare is `missingMethod` for `p += e`'s
 in-place method (#191), and otherwise `memberCallError` (#387, #1037). A call of an
-overloaded name that no declaration fits is `noMatchingInit`, and one
-that two fit equally well `ambiguousCall` of the function's or the
+overloaded name that no declaration fits is `noMatchingInit` for a
+function or a static call, `noMatchingMethod` for an operator. A call
+that two fit equally well is `ambiguousCall` of the function's or the
 method's name (#417, #761). -/
 def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   match findStruct prog f, findCallee prog f with
@@ -255,7 +193,8 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
         pure ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct f, none, false⟩
       else throw (.noInitializer f)
   | none, some fd => pure (funSig fd false)
-  | none, none => if isNoMatchName f then throw (.noMatchingInit .unknown) else
+  | none, none => if let some m := failedOperator f then throw (.noMatchingMethod m) else
+    if isNoMatchName f then throw (.noMatchingInit .unknown) else
     if isAmbiguousName f then
       let g := markedBaseName f
       throw (.ambiguousCall ((calleeMethod g).elim g (·.2.1))) else
@@ -275,16 +214,36 @@ def copyingOf (prog : Program) : Ty → Copying
   | .list t | .array t _ => if copyingOf prog t == .none then .none else .explicit
   | .str | .unknown => .none
 
+/-- The internal name of reflection on the fields of an Equatable struct.
+It cannot be written in source. -/
+def fieldEquality : Name := "$fieldEquality"
+
+/-- Whether the type `t` implements Equatable. Comparable inherits
+Equatable. A method named `__eq__` alone does not declare either trait. -/
+def equatable (prog : Program) : Ty → Bool
+  | .int | .bool => true
+  | .list u | .array u _ => equatable prog u
+  | .struct s => (findStruct prog s).any fun sd =>
+    sd.conformances.contains "Equatable" || sd.conformances.contains "Comparable"
+  | _ => false
+
+/-- Element comparisons required by a search, after matching arguments. -/
+def searchMisfit (prog : Program) (t : Ty) (m : Name) : Bool :=
+  match t with
+  | .list u => (m == "count" || m == "__contains__") && !equatable prog u
+  | .array u _ => m == "__contains__" && !equatable prog u
+  | _ => false
+
 /-- The signature of the method `m` on a value of type `t`, called with `n`
 arguments: one of a list's or an array's methods, or a method of a
-struct, whose first input takes the receiver. Every type that can be copied has `copy`
+struct, whose first input takes the receiver. Copyable data types have `copy`
 (`copySig`), a list and an array whatever their elements, and a struct
 unless it declares a method or a field of that name; a struct that cannot
 be copied has no `copy`, which the compiler reports as `notCopyable`
 (#410). On a list whose elements cannot be copied, `resize` with a
 fill value, `extend` from a span and a strided slice give `noMatchingMethod`. All require
 `Copyable` (#910, #907, #1225). The other methods that a type lacks, and `copy` on
-`None`, are unknown attributes, named with the type's name. A call of an
+`None` or a function, are unknown attributes, named with the type's name. A call of an
 overloaded method that no declaration fits is `noMatchingMethod`, and one
 that two fit equally well `ambiguousCall` (#417, #761). -/
 def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError Signature :=
@@ -304,6 +263,7 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
   | .struct s => do
     let some sd := findStruct prog s | throw (.unknownStruct s)
     let some fd := findMethod sd m | do
+      if m == fieldEquality && equatable prog t then return seqMethodSig t
       if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
       if isAmbiguousName m then throw (.ambiguousCall (markedBaseName m))
       if m != "copy" || (fieldTy sd m).isSome then throw (.unknownAttribute s m)

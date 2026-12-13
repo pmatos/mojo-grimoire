@@ -22,10 +22,9 @@ how the values of a type are copied and destroyed, and which of them
 `print` can write. Inference, validation and the destruction of values all
 read the signatures of calls here.
 
-:::readable MojoGrimoire.Check.findStruct MojoGrimoire.Check.findFun MojoGrimoire.Check.fieldTy MojoGrimoire.Check.findMethod MojoGrimoire.Check.declaresDestructor MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames
-*Definition: lookups.* Validation finds a struct or a function of the
-program by its name, the first one declared with that name, and a field or
-method of a struct by its name. A struct declares a destructor if it
+:::readable MojoGrimoire.Check.findFun MojoGrimoire.Check.fieldTy MojoGrimoire.Check.findMethod MojoGrimoire.Check.declaresDestructor MojoGrimoire.Check.fieldOf MojoGrimoire.Check.fieldNames
+*Definition: lookups.* A function name selects the first function of that name.
+A field or method name selects the corresponding member of a struct. A struct declares a destructor if it
 declares `__deinit__` or its older name `__del__`. `fieldOf` gives the type of the field
 $`f` of a value of type $`t`. Only a struct has fields: when $`t` is
 any other type, or a struct with no field $`f`, $`f` is an unknown
@@ -45,9 +44,9 @@ the elements of a list literal of that type. A function type's name is
 *Definition: the function a call runs.* A call of $`f` runs the function
 $`f`, or, when $`f` is a method callee $`S.m`, the method $`m` of the
 struct $`S` as a function, its receiver its first argument; a reflected
-callee $`{\sim}S.m` swaps its first two parameters, so that the
-reflected operator's operands, evaluated left to right, bind the right
-one to `self`.
+callee $`{\sim}S.m` swaps its first two inputs. The operands evaluate
+from left to right, with the right one bound to `self`. An `out` result
+stays in its declared position and takes no operand.
 :::
 
 :::readable MojoGrimoire.Check.lateGetter
@@ -96,18 +95,34 @@ $`p.m(e^*)` calls a method of the type of $`p`: one of
 a list's or an array's methods, or a method of a struct, whose `self` takes $`p`; a
 method of a struct with no parameter at all is rejected. When a list's
 elements cannot be copied, `resize` with a fill value and `extend`
-with an array have no matching method. Neither does a strided slice, read or assigned. Every type that
-can be copied has `copy`, which takes `self` `read` and nothing else: a
-list and an array whatever their elements, $`\mathsf{Int}`, $`\mathsf{Bool}`
-and a struct that declares no method and no field of that name.
+with an array have no matching method. Neither does a strided slice, read or assigned. The method
+`copy` takes `self` `read` and nothing else. Lists and arrays have it
+whatever their element type, as do $`\mathsf{Int}`, $`\mathsf{Bool}`
+and a copyable struct that declares no member of that name.
 $`p.\mathtt{copy}()` reads as a copy, so a call of the method has
 arguments, which validation reports as `arityMismatch` once it has typed
 them, as Mojo does. A struct that cannot be copied has no
 `copy`: `notCopyable`. An array has its comparisons beside its own
-methods, and no other type has more: a method that the type lacks, and `copy` on `None`, is an unknown
+methods, and no other type has more: a method that the type lacks, and `copy` on `None` or a function value, is an unknown
 attribute of the type, as a missing field is, named with the type's name.
 Inference, validation and the destruction of values all read the signatures of calls
 here.
+:::
+
+:::readable MojoGrimoire.Check.equatable MojoGrimoire.Check.searchMisfit MojoGrimoire.Check.fieldEquality
+*Equality of fields and elements.* `Int` and `Bool` conform to `Equatable`.
+A function value does not. A struct conforms if it declares `Equatable` or `Comparable`. A list or an
+array conforms if its element type does. A search for an element whose
+type lacks this conformance gives `violatedConstraint`. The internal
+operation `fieldEquality` compares the fields of a pair of struct values.
+It takes the two values by reference and gives a Boolean.
+:::
+
+:::readable MojoGrimoire.Check.operatorNoMatch MojoGrimoire.Check.failedOperator
+*Failure to select an overload.* If no overload fits a comparison
+operator, the method name is preserved and the diagnostic is
+`noMatchingMethod`. A static call through the struct name reports a
+function mismatch instead.
 :::
 
 :::readable MojoGrimoire.Check.builtinPrint
@@ -165,41 +180,6 @@ accepts; so may the elements of a literal. $`?`, a type that
 inference could not find, is no such type.
 :::
 
-:::readable MojoGrimoire.Check.unknownTyName MojoGrimoire.Check.unknownParamsName
-*Definition: types that name no declaration.* A type names no declaration
-when a struct name in it names no struct the program declares, itself or
-through its lists, arrays and the parameters and result of its function
-types, at any depth. A variable that hides a
-name in a type gives its own error first (`hiddenTypeError`).
-:::
-
-:::readable MojoGrimoire.Check.hiddenTypeError MojoGrimoire.Check.typeNameError
-*Definition: the error of a name in a type.* A variable used as a type
-is `valueAsType`. Brackets on a variable named `List` or `Array` are
-a subscript. Its error is the error of the type at this position.
-A type as an index of an `Int` is `typeMismatch`, and two arguments
-to its getter are `arityMismatch`. A list or array has no matching
-getter for a type argument. A value with no subscript is `notAList`,
-and one with a setter alone lacks the getter. A subscript yielding
-an `Int` used as a callee lacks `__call__`. A name of a struct the
-program does not declare is `unknownVariable`. Any other type has
-no such error.
-:::
-
-:::readable MojoGrimoire.Check.repeatedParam MojoGrimoire.Check.repeatedInTy MojoGrimoire.Check.repeatedInParams
-*Definition: repeated parameter names.* Each function type introduces
-its own parameter names. A name can occur only once in that list, even
-in a function type inside a list, array, parameter or result. Any number
-of parameters may be unnamed.
-:::
-
-:::readable MojoGrimoire.Check.typeError
-*Definition: the error of a type.* A parameter, a result or a variable
-declared with a type that no value may have is rejected with
-the error of its name if it has one (`typeNameError`), with `duplicate` for a repeated
-parameter name in a function type, and with `invalidType` otherwise.
-:::
-
 :::readable MojoGrimoire.Check.elemBase
 *Definition: element types.* The element type of a type $`t` is that of
 its elements through any number of lists and arrays, or $`t` itself.
@@ -243,7 +223,6 @@ $`S` has and does not declare is an unknown attribute.
 :::
 
 ```pins
-MojoGrimoire.Check.findStruct 869460393663890139
 
 MojoGrimoire.Check.findFun 16270698893180978876
 
@@ -259,7 +238,7 @@ MojoGrimoire.Check.fieldNames 3171307077644248488
 
 MojoGrimoire.Check.typeName 676035839018041010
 
-MojoGrimoire.Check.asCallee 10505553262811556771
+MojoGrimoire.Check.asCallee 5897520497693377725
 
 MojoGrimoire.Check.findCallee 3746906990843329930
 
@@ -271,9 +250,9 @@ MojoGrimoire.Check.repeatsFieldwise 16504963590531049393
 
 MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
 
-MojoGrimoire.Check.callSig 9288648668126402901
+MojoGrimoire.Check.callSig 2681176385245481123
 
-MojoGrimoire.Check.methodSig 17763212175068794881
+MojoGrimoire.Check.methodSig 14430144087207400268
 
 MojoGrimoire.Check.builtinPrint 4224650480880936574
 
@@ -289,13 +268,10 @@ MojoGrimoire.Check.validTy 14897567760185473530
 
 MojoGrimoire.Check.declarableTy 9281051138973713621
 
-MojoGrimoire.Check.unknownTyName 14504769267572784614
 
-MojoGrimoire.Check.typeNameError 9842068396554259462
 
-MojoGrimoire.Check.typeError 11450242547666230517
 
-MojoGrimoire.Check.elemBase 4778524246061357011
+MojoGrimoire.Check.elemBase 4246322245103355219
 
 MojoGrimoire.Check.byValueIn 16858477290478077470
 
@@ -303,7 +279,16 @@ MojoGrimoire.Check.passedByValue 1577395880473181318
 
 MojoGrimoire.Check.consumedReceiver 12024072982298620135
 
-MojoGrimoire.Check.hiddenTypeError 6453157285409365078
+MojoGrimoire.Check.equatable 17678201969621521716
+
+MojoGrimoire.Check.searchMisfit 12944064848119336133
+
+MojoGrimoire.Check.fieldEquality 6402555823403147589
+
+MojoGrimoire.Check.operatorNoMatch 14113842280271243426
+
+MojoGrimoire.Check.failedOperator 5481739824526496766
+
 
 MojoGrimoire.Check.implicitMembers 17182946750085067152
 
@@ -315,11 +300,7 @@ MojoGrimoire.Check.memberCallError 5741964707538953742
 
 MojoGrimoire.Check.validParams 13586021599146582437
 
-MojoGrimoire.Check.unknownParamsName 7843687378210660410
 
-MojoGrimoire.Check.repeatedParam 3225993326253284542
 
-MojoGrimoire.Check.repeatedInTy 11711721394291361274
 
-MojoGrimoire.Check.repeatedInParams 15034752496282651452
 ```

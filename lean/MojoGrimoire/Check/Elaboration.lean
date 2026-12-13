@@ -27,14 +27,48 @@ theorem checkSource_eq (p : SourceProgram) :
   rw [checkSource, checkedElaboration_eq]
   cases checkProgram p.core <;> rfl
 
+namespace DeclPreservation
+
+/-- The selected struct is the elaboration of the exact source declaration. -/
+theorem findStruct_eq (p : Program) (s : Name) :
+    findStruct (elabProgram p) s = (findStruct p s).map (elabStruct p) := by
+  simp [findStruct, elabProgram, Function.comp_def, elabStruct]
+
+theorem copyingOf_eq (p : Program) (t : Ty) : copyingOf (elabProgram p) t = copyingOf p t := by
+  induction t using Ty.ind with
+  | struct s => simp [copyingOf, findStruct_eq]; cases findStruct p s <;> rfl
+  | list _ ih | array _ _ ih => simp [copyingOf, ih]
+  | int | bool | str | noneType | unknown | fn _ _ _ _ _ => rfl
+
+theorem equatable_eq (p : Program) (t : Ty) :
+    equatable (elabProgram p) t = equatable p t := by
+  induction t using Ty.ind with
+  | struct s => simp only [equatable, findStruct_eq]; cases findStruct p s <;> rfl
+  | list _ ih | array _ _ ih => simp only [equatable, ih]
+  | int | bool | str | noneType | unknown | fn _ _ _ _ _ => rfl
+
+/-- Elaboration preserves both nested comparisons and list iteration errors. -/
+theorem equalityEvents_eq (p : Program) (m : Name) (t : Ty) :
+    equalityEvents (elabProgram p) m t = equalityEvents p m t := by
+  induction t using Ty.ind generalizing m <;> simp only [equalityEvents, *, iterationErrors, copyingOf_eq]
+
+/-- Every derived equality operation keeps the same field requirements
+and calls the same methods in instantiation order. -/
+theorem derivedEqualities_eq (p : Program) :
+    derivedEqualities (elabProgram p) = derivedEqualities p := by
+  have hs : (elabProgram p).structs = p.structs.map (elabStruct p) := rfl
+  simp only [derivedEqualities, hs, List.filterMap_map, Function.comp_def, elabStruct,
+    equatable_eq, equalityEvents_eq]
+  rfl
+
+end DeclPreservation
+
 /-- Elaborating bodies preserves the destructor selected for every type. -/
 theorem destructorOf_elabProgram (p : Program) (t : Ty) :
     destructorOf (elabProgram p) t = destructorOf p t := by
   induction t using Ty.ind with
   | struct n =>
-    have h : findStruct (elabProgram p) n = (findStruct p n).map (elabStruct p) := by
-      simp [findStruct, elabProgram, Function.comp_def, elabStruct]
-    simp only [destructorOf, h]
+    simp only [destructorOf, DeclPreservation.findStruct_eq]
     cases findStruct p n with
     | none => rfl
     | some sd => simp [elabStruct]
@@ -55,7 +89,8 @@ rejection locations and destructor call order. -/
 theorem checkInstBodies_elaborateSource (p : SourceProgram) (strict : Bool) :
     checkInstBodies (elaborateSource p).core (elaborateSource p).core strict =
       checkInst p.core strict := by
-  simp only [elaborateSource, checkInst, checkInstBodies, synthesizedDestructors_elabProgram]
+  simp only [elaborateSource, checkInst, checkInstBodies, synthesizedDestructors_elabProgram,
+    DeclPreservation.derivedEqualities_eq]
 
 /-- When elaboration preserves all terms, checking the explicit result gives
 the same verdict as checking source. Fragments can establish this by proving

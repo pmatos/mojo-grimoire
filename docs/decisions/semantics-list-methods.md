@@ -65,12 +65,11 @@ recommended; the human chose to model them now.
   list `read`, so a `read` parameter may call them.
 - `count(v)` and `__contains__(v)` take their list and `v`, an element,
   `read`, and give an `Int` and a `Bool`. A transfer `p^` passed as `v`
-  borrows `p`, as for any `read` parameter (#84). They need elements that the
-  model compares as a list's `__eq__` does: `Int`, `Bool`, and arrays and
-  lists of those. The compiler requires the element type's conformance to
-  `Equatable` and calls each element's `__eq__`; for a struct element
-  they stay `unknownAttribute`, as `__eq__` does, until conformances come
-  with #194.
+  borrows `p`, as for any `read` parameter (#84).
+  The element type must conform to [Equatable](semantics-comparison-traits.md).
+  The element is the receiver, `v` the argument, in list order.
+  `count` tests every element and `__contains__` stops at the first match.
+  Iteration requires copyable elements at instantiation (#194, #1178).
 - `__getitem__(i)` with one argument is the subscript `xs[i]`, which the
   compiler's subscript calls: inference makes it that subscript
   (`MojoGrimoire.Parse.listSubscript`), so it is checked, located and run

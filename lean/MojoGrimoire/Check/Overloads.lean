@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.FnTypes
+import MojoGrimoire.Check.Traits
 
 /-!
 Which declaration of an overloaded name a call runs.
@@ -168,7 +169,13 @@ def funCandidates (prog : Program) (base : Name) : List Candidate :=
 chooses among (`candidatesIn`). -/
 def methodCandidates (prog : Program) (t : Ty) (base : Name) : List Candidate :=
   match t with
-  | .struct s => (findStruct prog s).elim [] (candidatesIn ·.methods base)
+  | .struct s =>
+    let cs := (findStruct prog s).elim [] (candidatesIn ·.methods base)
+    -- A raising method with the same inputs and result as the supplied
+    -- comparison does not displace it, even in a raising caller.
+    if cs.any (·.fd.raises) && cs.any (suppliedComparison ·.fd) then
+      cs.filter fun c => !(c.fd.raises && comparisonShape s c.fd)
+    else cs
   | _ => []
 
 end MojoGrimoire.Check

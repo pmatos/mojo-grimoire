@@ -193,4 +193,16 @@ private def overloads (raisingFirst : Bool) (arg : String) : List String :=
 #guard runLines (overloads false "1") == some (.finished ["1"])
 #guard outside (overloads false "True") 6 (outsideRaisingCall "f")
 
+-- The supplied comparison is nonraising. Only the source overload raises.
+private def raisingComparison (expr : String) : List String :=
+  ["def inc(x: Int) -> Int:", "    return x + 1", "@fieldwise_init",
+   "struct P(Equatable, Movable):", "    var x: Int",
+   "    def __eq__(self, g: def(Int) thin -> Int) raises -> Bool:",
+   "        return g(self.x) == 2", "def main():", "    var a = P(1)", s!"    print({expr})"]
+
+#guard outside (raisingComparison "a == inc") 10 (outsideRaisingCall "P.__eq__")
+#guard outside (raisingComparison "inc == a") 10 (outsideRaisingCall "P.__eq__")
+#guard outside (raisingComparison "a.__eq__(inc)") 10 (outsideRaisingCall "P.__eq__")
+#guard runLines (raisingComparison "a == a") == some (.finished ["True"])
+
 end MojoGrimoireTest.Parse.SubsetTyped

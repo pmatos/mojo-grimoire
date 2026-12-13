@@ -11,6 +11,7 @@ import sys
 import tempfile
 import textwrap
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 RUNNER = Path(__file__).resolve().with_name("run_unittests.py")
@@ -158,8 +159,11 @@ class Runner(unittest.TestCase):
         (self.tmp / "t" / name).write_text(textwrap.dedent(text), encoding="utf-8")
         return f"t/{name}"
 
-    def run_python(self, args: list[str], summary: bool = False):
+    def run_python(self, args: list[str], summary: bool = False, junit: bool = False):
         env = {k: v for k, v in os.environ.items() if k != "GITHUB_STEP_SUMMARY"}
+        env.pop("JUNIT_DIR", None)
+        if junit:
+            env["JUNIT_DIR"] = str(self.tmp / "reports")
         env["PROBE"] = str(self.probe)
         if summary:
             env["GITHUB_STEP_SUMMARY"] = str(self.summary)
@@ -295,6 +299,30 @@ class Runner(unittest.TestCase):
             self.assertSameRun(old, new)
             self.assertEqual(new.stdout, old.stdout)
         self.assertFalse(self.summary.exists())
+
+    def test_junit_preserves_failures_and_groups_subtests(self):
+        path = self.write("test_mixed.py", MIXED)
+        done = self.run_python([str(RUNNER), "mixed", path], junit=True)
+        self.assertEqual(done.returncode, 1)
+        report = ET.parse(self.tmp / "reports/mixed.xml").getroot()
+        self.assertEqual(report.get("tests"), "7")
+        self.assertEqual(report.get("failures"), "3")
+        self.assertEqual(report.get("errors"), "1")
+        self.assertEqual(report.get("skipped"), "2")
+        cases = {case.get("name"): case for case in report}
+        self.assertEqual(cases["test_passes"].get("classname"), "mixed.__main__.Mixed")
+        self.assertIsNotNone(cases["test_subtests"].find("failure"))
+        self.assertIsNotNone(cases["test_unexpected"].find("failure"))
+        self.assertIsNotNone(cases["test_expected"].find("skipped"))
+        self.assertIsNotNone(cases["test_errs"].find("error"))
+        self.assertNotIn("boom", ET.tostring(report, encoding="unicode"))
+
+    def test_only_the_outer_suite_reports(self):
+        path = self.write("test_nested.py", NESTED)
+        done = self.run_python([str(RUNNER), "nested", path], junit=True)
+        self.assertEqual(done.returncode, 0)
+        report = ET.parse(self.tmp / "reports/nested.xml").getroot()
+        self.assertEqual([case.get("name") for case in report], ["test_runs_a_suite"])
 
     def test_bad_usage(self):
         for args in ([], ["a-hook"], ["a-hook", "-m", "pytest"]):

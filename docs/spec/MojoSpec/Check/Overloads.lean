@@ -97,7 +97,10 @@ call, and a tie on the best score is ambiguous. A method's receiver is
 its first argument. The candidates of a call of a free function are its
 declarations (`funCandidates`), and those of a method its struct's
 methods of that name (`methodCandidates`), when the program declares
-more than one, each under a name of its own (`candidatesIn`).
+more than one, each under a name of its own (`candidatesIn`). If a
+comparison trait supplies the same operands and result as a raising
+method, only the supplied method competes. A raising comparison with a
+different signature remains a candidate.
 :::
 
 ```pins
@@ -131,5 +134,5 @@ MojoGrimoire.Check.candidatesIn 18037830691762926776
 
 MojoGrimoire.Check.funCandidates 949083168506961551
 
-MojoGrimoire.Check.methodCandidates 7294240833748441620
+MojoGrimoire.Check.methodCandidates 13896635244091245719
 ```

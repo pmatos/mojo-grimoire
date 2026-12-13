@@ -135,7 +135,8 @@ def instBorrowed (prog : Program) (ps : List Param) (args : List Expr) : CheckM 
 
 mutual
 /-- Temporary arguments destroyed inside an expression. The explicit drops
-of named values are separate (`withDropStmt`). -/
+of named values are separate (`withDropStmt`). A search also calls
+the comparison of its elements before destroying its argument (#194). -/
 def instExprTemps (prog : Program) : Expr → CheckM Unit
   | .call f args => do
     instArgTemps prog args
@@ -153,6 +154,7 @@ def instExprTemps (prog : Program) : Expr → CheckM Unit
     let t ← placeTy prog p
     if (listInitElem t m).isSome then args.reverse.forM (instTemporary prog)
     if let .ok sig := methodSig prog t m args.length then
+      for event in (searchEvents prog m t).reverse do instRecord event
       instBorrowed prog sig.params args
   | .binary _ a b => do instExprTemps prog a; instExprTemps prog b
   | .unary _ a | .temp _ a | .withDrops a _ _ _ => instExprTemps prog a
@@ -283,11 +285,11 @@ def instBody (prog : Program) (resolved : List Name) (fd : FunDecl) :
   pure last.events
 
 /-- Instantiates only the bodies called from `main`, using the explicit
-bodies `ir` and the synthetic destructors of their declarations. -/
+bodies `ir`, synthetic destructors and derived field comparisons. -/
 def checkInstBodies (decls ir : Program) (_strict : Bool) : Except Rejection Unit := do
   let resolved := resolvedInOrder ir
   let declared := (sourceBodies ir).map fun (w, fd) => (w, Thunk.mk fun _ => instBody ir resolved fd)
-  let bodies := declared ++ synthesizedDestructors decls
+  let bodies := declared ++ synthesizedDestructors decls ++ derivedEqualities decls
   let _ ← instantiate bodies (bodies.length + 1) "main" []
   pure ()
 

@@ -28,8 +28,8 @@ what may change, a place or a returned reference (`TyEnv.mutableAt`);
 with no such method, the operator stays as it is, and the checker
 reports the method that `a`'s type lacks, or the misfit of its built-in
 operator. `!=` never falls back to `__eq__`, nor `>` to `__lt__` of the
-left operand, and the methods that a trait supplies by default are not
-modelled (#194).
+left operand. The methods that comparison traits supply are present
+before lookup (`supplyComparisons`, #194).
 
 `-a` calls `__neg__`, and `not a` negates what `__bool__` gives, or
 calls the `__invert__` of its result, whose type it gives (`invertTy`,
@@ -158,10 +158,11 @@ def inPlaceMethod : BinOp → Name
 
 /-- The parameter of the method `fd` that takes the other operand of a
 binary operator, when `fd` takes exactly one after `self`. An operator's
-`out` result is not an operand (#215). A getter still takes its index
-from the declared parameter pair. -/
+`out` result is not an operand (#215), including when a source method
+competes with a comparison default under an internal overload name.
+A getter still takes its index from the declared parameter pair. -/
 def otherParam (fd : FunDecl) : Option Param :=
-  let ps := if inferredOperatorArity fd.name == some 2 then
+  let ps := if inferredOperatorArity (baseName fd.name) == some 2 then
     fd.params.filter (·.conv != .out) else fd.params
   match ps with
   | [_, prm] => some prm
@@ -181,16 +182,24 @@ another number of operands than its operator or a parameter of no type:
 the compiler rejects that as it resolves the method's signature, before
 it matches its parameters, and the call's misfit is that error (#231),
 from the structs that the declarations resolve in their order
-(`resolved`). `none` leaves the operator as it is. -/
+(`resolved`). `pick` selects between a trait default and a differently shaped
+source method before testing each direction. A tie does not prevent
+trying the reflected method. `none` leaves the operator
+as it is. -/
 def chooseBinary (prog : Program) (resolved : List Name) (op : BinOp) (ta tb : Option Ty)
-    (fitsA fitsB canA canB : Param → Bool) : Option (Name × FunDecl × Bool) :=
-  let forward := declaredMethod prog ta (binaryMethod op)
-  let reflected := declaredMethod prog tb (reflectedMethod op)
+    (fitsA fitsB canA canB : Param → Bool) (pick : Name → FunDecl → Bool → FunDecl) :
+    Option (Name × FunDecl × Bool) :=
+  let forward := (declaredMethod prog ta (binaryMethod op)).map fun (s, fd) => (s, pick s fd false)
+  let reflected := (declaredMethod prog tb (reflectedMethod op)).map fun (s, fd) => (s, pick s fd true)
   let viable (self other : Param → Bool) (m : Option (Name × FunDecl)) :=
     m.any fun (s, fd) => (MojoGrimoire.Check.methodResolution prog resolved s fd matches .error _) ||
-      fd.params.head?.all self && (otherParam fd).any other
+      !isAmbiguousName fd.name && (MojoGrimoire.Check.funSig fd true).self.all self &&
+        (otherParam fd).any other
   if viable canA (fun p => fitsB p && canB p) forward then forward.map fun (s, fd) => (s, fd, false)
   else if viable canB (fun p => fitsA p && canA p) reflected then
+    reflected.map fun (s, fd) => (s, fd, true)
+  else if forward.isNone && reflected.any (fun (_, fd) =>
+      isNoMatchName fd.name || isAmbiguousName fd.name) then
     reflected.map fun (s, fd) => (s, fd, true)
   else forward.map fun (s, fd) => (s, fd, false)
 

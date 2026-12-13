@@ -102,7 +102,7 @@ private def rejects (body : List String) (e : CheckError) : Bool :=
   (.violatedConstraint (.array (.list .int) 1) "__lt__")
 #guard rejects ["print([f()] == [1])"] (.typeMismatch (.array .noneType 1) (.array .int 1))
 
--- Not yet: a struct element (part 3 of #166, after #194), which keeps its
+-- Not yet: a struct element (part 3 of #166), which keeps its
 -- result.
 #guard rejects ["print([P(1)] == [P(1)])"] (.typeMismatch .int (.array (.struct "P") 1))
 #guard rejects ["var a = [P(1)]", "print(a < a)"] (.implicitCopy (.array (.struct "P") 1))

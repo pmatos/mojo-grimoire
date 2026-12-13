@@ -182,19 +182,20 @@ scope but names a struct of the program, and that is no slice, is a call
 of the method as a function, $`x.m` (`methodCallee`), with the method's own parameters and
 its receiver first, which a written $`S.m(r, \ldots)` passes by the
 method's `self` convention; `Self` in a struct's own methods is its name
-(`Expr.withSelf`). A method that the struct does not declare is then an
+(`Expr.withSelf`). A method that neither the struct nor its traits supply is an
 unknown attribute of the struct's name, as Mojo reports it. An operator, a
 subscript read as a value and a call whose operand is a struct that
-declares the method are calls of the method that `chooseBinary` and
+has the method are calls of the method that `chooseBinary` and
 `declaredMethod` pick, with the type of its result: a subscript calls
 `__getitem__`, its index expected to have the type of the getter's
 parameter; an
 operand that is a literal is inferred as an argument of the method's
 other parameter, as `inferArg` passes it (`literalArg`), so that one
-passed `mut` or `ref` stays a temporary. Such a literal is inferred
-once with the type of the parameter that the choice of method tries, and
-that inference is used again for the argument when the parameter is the
-same, so that nested operators cost no more at each level. `not` on a
+passed `mut` or `ref` stays a temporary. The elements of an open literal
+are resolved before comparing candidates, including function names and
+calls through function values. Each candidate can supply a type to the
+literal without resolving those elements again. The operator has the
+selected method’s result type, including a result written with `out`. `not` on a
 struct applies the $`\mathtt{\_\_invert\_\_}` of what its `__bool__`
 gives, and `and` and `or` convert each
 struct operand with `__bool__` (`toBool`), unless both have the same
@@ -271,7 +272,7 @@ $`p` itself.
 ```pins
 MojoGrimoire.Parse.inferPlace 13838682978538503023
 
-MojoGrimoire.Parse.inferExpr 4735981808088275958
+MojoGrimoire.Parse.inferExpr 2950601060570933579
 
 MojoGrimoire.Parse.literalResult 14370620064082935418
 

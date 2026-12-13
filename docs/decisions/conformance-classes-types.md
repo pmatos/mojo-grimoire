@@ -134,7 +134,7 @@ the standard library's prelude (`preludeTraits`, #435). The list holds
 every trait that the pin's prelude imports, each probed on the pin as
 the only conformance of a struct with one `Int` field: the compiler
 accepts it, or rejects it only for a requirement the struct does not
-implement, which the model does not check
+implement. The other prelude requirements remain open
 ([#857](https://github.com/pmatos/mojo-grimoire/issues/857)). The suite's `rejected/struct_unknown_trait*` programs pin the
 class and its place, also for a struct resolved early through a field's
 list, for one that an earlier function's signature names, whose
@@ -144,9 +144,9 @@ second struct whose trait comes before an earlier struct's member.
 Only `Copyable`, `ImplicitlyCopyable` and `TrivialRegisterPassable`
 change how a struct's values are copied or passed. `RegisterPassable`
 restricts which parameters may supply an origin (#225,
-[references](semantics-references.md#references)). A struct that declares
-any other prelude trait, such as `Equatable`, is accepted with the methods its own
-declaration gives (`structs/trait_without_copying`). A conformance that
+[references](semantics-references.md#references)). `Equatable` and
+`Comparable` provide [comparison methods](semantics-comparison-traits.md)
+without changing copying (`structs/trait_without_copying`). A conformance that
 names a declaration which is no trait, a type or a function of the
 prelude or of the program's, gets a message from the compiler that no
 pattern classes; the model reports `unknownVariable` for it too. A struct

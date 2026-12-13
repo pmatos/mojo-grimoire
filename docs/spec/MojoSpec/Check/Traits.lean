@@ -45,7 +45,33 @@ failed at the parameter's name. A `ref` argument supplies its origin
 even for these types.
 :::
 
+:::readable MojoGrimoire.Check.defaultOther MojoGrimoire.Check.suppliedComparison MojoGrimoire.Check.comparisonShape MojoGrimoire.Check.traitComparison MojoGrimoire.Check.checkComparable MojoGrimoire.Check.suppliedMethod
+*Comparison signatures.* The receiver and the other operand are both
+`read` parameters of the struct's type. The Boolean result may be
+written as a return type or an `out` parameter. Neither spelling adds
+an operand. A raising method with this shape cannot fulfill the
+nonraising requirement. A `Comparable` struct without `__lt__` of that signature fails with
+`traitConformance`. Source members are checked before this requirement,
+including the operand count of a declared operator. Methods supplied by
+traits come after the source members. Their second operand has a name
+reserved for that purpose.
+:::
+
+:::readable MojoGrimoire.Check.iterationErrors MojoGrimoire.Check.equalityEvents MojoGrimoire.Check.searchEvents MojoGrimoire.Check.derivedEqualities
+*Instantiating equality.* The default equality operation requires each
+field to conform to `Equatable`. It reports `traitConformance` when this
+fails. Construction alone never instantiates it. A search calls the
+element's `__eq__`. Derived equality and sequence equality test fields
+and elements with `__ne__`. The element comparison is instantiated
+first. Iteration over a list then requires copyable elements and reports
+`violatedConstraint` if they cannot be copied.
+:::
+
 ```pins
+MojoGrimoire.Check.suppliedComparison 15728484160488764019
+
+MojoGrimoire.Check.comparisonShape 2858612248933839319
+
 MojoGrimoire.Check.trivialTrait 1174533198639013700
 
 MojoGrimoire.Check.checkTrivialDestructor 3518386227136889094
@@ -53,4 +79,20 @@ MojoGrimoire.Check.checkTrivialDestructor 3518386227136889094
 MojoGrimoire.Check.trivialMisfit 4863030385582861251
 
 MojoGrimoire.Check.registerOrigin 791353284762682341
+
+MojoGrimoire.Check.defaultOther 2999334733515590371
+
+MojoGrimoire.Check.traitComparison 3807375739501248706
+
+MojoGrimoire.Check.checkComparable 12306264500263872054
+
+MojoGrimoire.Check.suppliedMethod 3724146163788718575
+
+MojoGrimoire.Check.equalityEvents 14418265123902896009
+
+MojoGrimoire.Check.searchEvents 4067547577383852783
+
+MojoGrimoire.Check.derivedEqualities 16031087406942294991
+
+MojoGrimoire.Check.iterationErrors 1809613192781758129
 ```

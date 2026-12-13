@@ -120,6 +120,25 @@ argument and the result gives `argumentExclusivity`. The diagnostic
 ends in "in call" with no function name. An unnamed parameter appears
 as an empty quoted name.
 
+## Comparisons with function operands
+
+When a struct supplies a comparison that takes a function, selection
+uses the same function conversions as a named call. This applies in
+both directions, including a reflected call that places the function
+on the left. The two inputs swap places for a reflected call. An `out`
+result stays in its declared position and gives the type of the
+expression. In a literal such as `[f]` or `[g(1)]`, resolve the function
+or the indirect call before testing the literal against each candidate.
+
+The nonraising comparison supplied by a trait is distinct from any
+raising overload. A method with identical inputs and result that declares
+`raises` cannot implement the trait. The default still applies in that
+case, even from a raising caller. A raising `__lt__` does not satisfy
+`Comparable`. A differently shaped raising overload remains callable.
+The rule on #938 applies to the selected declaration. The cases under
+`tests/conformance/functions/comparison_*.mojo` exercise these choices
+on the pinned compiler (#418, #194).
+
 ## Misuse
 
 A function value has no operator, no `__bool__`, no attribute, no

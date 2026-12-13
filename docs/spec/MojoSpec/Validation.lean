@@ -2,6 +2,7 @@ import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Check.Errors
 import MojoSpec.Check.MethodSignature
+import MojoSpec.Check.TypeNames
 import MojoSpec.Check.Env
 import MojoSpec.Check.Cycles
 import MojoSpec.Check.PreludeNames
@@ -81,6 +82,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Errors "Errors" MojoSpec.Check.Errors (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.MethodSignature "Signatures and the methods of a list and an array" MojoSpec.Check.MethodSignature (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.TypeNames "Names in type annotations" MojoSpec.Check.TypeNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Env "The program's tables" MojoSpec.Check.Env (level := 1)}
 

@@ -39,11 +39,11 @@ whose comparison does not conform is the method's `violatedConstraint`,
 both found before its elements are built. A literal on the left that
 holds an inner literal of another length than one where an `Int` is
 expected is converted too, and its constraint fails when the call is
-instantiated. An element type that holds a struct waits for its
-conformances (#194). A literal that would initialize a `Bool` leaves
+instantiated. An element type that holds a struct waits for sequence
+comparisons of structs (#166). A literal that would initialize a `Bool` leaves
 its fit to `MojoGrimoire.Check.boolConversion` (#165).
 A list of structs compared with an empty literal, `List[P]() == []`, is
-a type mismatch where the compiler gives `violatedConstraint` (#194).
+a type mismatch where the compiler gives `violatedConstraint` (#166).
 So is a `Bool` compared with one, in the type phase (`boolLiteralMisfit`).
 -/
 

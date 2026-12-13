@@ -266,12 +266,8 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 do
-    let es := match e with | .call _ es | .method _ _ es | .callValue _ _ es => es | _ => []
-    let hid := if post.isEmpty then [] else es.map fun a => fillOrder ((tempsIn a).filter post.contains)
-    let fin := fun (k : Nat) (ps : List Pending) (res : EvalM Value) (as : List Arg) => do
-      dropAll prog n env early
-      if discard then destroy prog n (← res)
-      dropMade (destroy prog n) (dropAll prog n env [·]) as (madeBy k hid ps)
+    let hid := callTemps e post
+    let fin := finishCall (destroy prog n) (dropAll prog n env) early discard hid
     let r ← match e with
     | .call f args =>
       match findStruct prog f, findCallee prog f, f, args with
@@ -317,11 +313,15 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
         fin 0 [] (pure res.owned) []
         pure res
       else
+      let equal := elementsEqual prog (callFun prog n · ·) n
       match ← readRef r (elements := false) with
       | .list _ =>
-        listCall (placeRef prog n env) (evalExpr prog n env) (evalResult prog n env) (destroy prog n)
+        listCall (equal false) (placeRef prog n env) (evalExpr prog n env) (evalResult prog n env) (destroy prog n)
           (dropAll prog n env pre) (fin 0 [] · []) n r m args
       | .struct s _ => do
+        if m == fieldEquality then
+          compareFields (equal true) r (evalExpr prog n env) args (dropAll prog n env pre) (fin 0 [] · [])
+        else
         let some fd := (findStruct prog s).bind (findMethod · m) | stuck s!"unknown method {m}"
         let some (self, ps) := methodParams fd args | stuck "a method with no self"
         let rest ← evalArgs prog n env ps args

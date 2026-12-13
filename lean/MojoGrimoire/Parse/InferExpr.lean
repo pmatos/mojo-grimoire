@@ -1,6 +1,6 @@
 import MojoGrimoire.Parse.Compared
 import MojoGrimoire.Parse.HiddenTypes
-import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Parse.Defaults
 import MojoGrimoire.Parse.InferFn
 
 /-!
@@ -209,58 +209,61 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     | _, .not => (.unary .not (if ta.any builtinTested then borrowedTransfer a' else a'), some .bool)
     | _, _ => (.unary op a', some (if op == .neg then .int else .bool))
   | .binary op a b =>
-    let (a₀, ta₀) := if a matches .list .. then
-        (a, match a with | .list t _ => if t == .unknown then none else some t | _ => none)
-      else inferExpr prog env .unknown a
-    let (b₀, tb₀) := if b matches .list .. then
-        (b, match b with | .list t _ => if t == .unknown then none else some t | _ => none)
-      else inferExpr prog env .unknown b
+    let left := inferExpr prog env .unknown a
+    let right := inferExpr prog env .unknown b
+    let (a₀, ta) := left
+    let (b₀, tb) := right
     if op == .and || op == .or then
-      let (a', ta) := if a matches .list .. then inferExpr prog env .unknown a else (a₀, ta₀)
-      let (b', tb) := if b matches .list .. then inferExpr prog env .unknown b else (b₀, tb₀)
-      if ta == tb && ta.any testedSame then (.binary op a' b', ta)
-      else (.binary op (toBool prog (borrowedTransfer a') ta) (toBool prog b' tb), some .bool)
+      if ta == tb && ta.any testedSame then (.binary op a₀ b₀, ta)
+      else (.binary op (toBool prog (borrowedTransfer a₀) ta) (toBool prog b₀ tb), some .bool)
     else
-    let tyA := ((declaredMethod prog tb₀ (reflectedMethod op)).bind (otherParam ·.2)).map (·.ty)
-    let tyB := ((declaredMethod prog ta₀ (binaryMethod op)).bind (otherParam ·.2)).map (·.ty)
-    let iA : Thunk (Expr × Option Ty) := Thunk.mk fun _ => inferExpr prog env (tyA.getD .unknown) a
-    let iB : Thunk (Expr × Option Ty) := Thunk.mk fun _ => inferExpr prog env (tyB.getD .unknown) b
-    let atA (t : Ty) := if tyA == some t then iA.get else inferExpr prog env t a
-    let atB (t : Ty) := if tyB == some t then iB.get else inferExpr prog env t b
+    -- Resolve the leaves once, but leave an open literal free to take
+    -- its type from a candidate in either direction.
+    let ta₀ := if a matches .list .unknown _ then none else ta
+    let tb₀ := if b matches .list .unknown _ then none else tb
+    let atA (t : Ty) := if a matches .list .unknown _ then env.retype prog t a₀ else left
+    let atB (t : Ty) := if b matches .list .unknown _ then env.retype prog t b₀ else right
+    -- For a list or array expectation, literalResult fixes the outer
+    -- type before the elements matter. Retype them only after selection.
+    let fits (e : Expr) (typed : Ty → Expr × Option Ty) (p : Param) :=
+      (e matches .list .unknown _) && openLiteralTy p.ty != .unknown ||
+        (typed p.ty).2.any fun u => u == p.ty || nameConverts u p.ty
     match chooseBinary prog env.resolved op ta₀ tb₀
-      (fun prm => (if a matches .list .. then (atA prm.ty).2 else ta₀) == some prm.ty)
-      (fun prm => (if b matches .list .. then (atB prm.ty).2 else tb₀) == some prm.ty)
+      (fits a₀ atA) (fits b₀ atB)
       (env.canPass prog a₀) (env.canPass prog b₀)
+      (fun s fd reflected => env.comparisonTarget prog s fd reflected left right)
     with
     | some (s, fd, reflected) =>
-      let prm := (otherParam fd).getD ⟨.read, "", .unknown⟩
+      let other := otherParam fd
+      let prm := other.getD ⟨.read, "", .unknown⟩
       let a' := if a matches .list .. then literalArg prm (atA prm.ty).1 else a₀
       let b' := if b matches .list .. then literalArg prm (atB prm.ty).1 else b₀
-      let m := if reflected then reflectedMethod op else binaryMethod op
+      let m := fd.name
       let reads (q : Option Param) := q.any fun q => q.conv == .read || q.conv == .ref
-      let (ra, rb) := if reflected then (reads (otherParam fd), reads fd.params.head?)
-        else (reads fd.params.head?, reads (otherParam fd))
+      let sig := funSig fd true
+      let (ra, rb) := if reflected then (reads other, reads sig.self)
+        else (reads sig.self, reads other)
       (.call (methodCallee s m reflected) [borrowedOperand op ra a', borrowedOperand op rb b'],
-        some fd.result)
+        some sig.result)
     | none =>
     let before := compares op &&
       (env.heldCopy prog a && !(converts op tb₀ true &&
-        tb₀.any (env.literalFit prog · (inferExpr prog env .unknown a).1 == some true)) ||
+        tb₀.any (env.literalFit prog · a₀ == some true)) ||
       env.heldCopy prog b && !(converts op ta₀ &&
-        ta₀.any (env.literalFit prog · (inferExpr prog env .unknown b).1 == some false)))
+        ta₀.any (env.literalFit prog · b₀ == some false)))
     let (a', ta) := if a matches .list .. then
         if tb₀ == some .int && !(env.heldCopy prog a &&
-            env.literalFit prog .int (inferExpr prog env .unknown a).1 == some false) then
-          inferExpr prog env .int a
-        else if before then inferExpr prog env .unknown a
-        else env.compared prog op tb₀ true (inferExpr prog env .unknown a)
+            env.literalFit prog .int a₀ == some false) then
+          atA .int
+        else if before then left
+        else env.compared prog op tb₀ true left
       else (a₀, ta₀)
     let b' := if b matches .list .. then
-        if ta == some .int then (inferExpr prog env .int b).1
-        else if before then (inferExpr prog env (match ta with
+        if ta == some .int then (atB .int).1
+        else if before then (atB (match ta with
           | some t@(.list _) => if op == .eq || op == .ne then t else .unknown
-          | _ => .unknown) b).1
-        else (env.compared prog op ta false (inferExpr prog env .unknown b)).1
+          | _ => .unknown)).1
+        else (env.compared prog op ta false right).1
       else b₀
     (.binary op (borrowedOperand op (seqTy ta) a') (borrowedOperand op (seqTy tb₀) b'),
       some (binaryResult op))

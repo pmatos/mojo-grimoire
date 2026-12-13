@@ -71,6 +71,10 @@ of the function value. When a function name converts to a type that
 takes an argument by ownership where the function only reads it,
 the conversion supplies the destruction of that argument after the
 call. The last such argument is destroyed first.
+
+A search compares elements for equality and then destroys its borrowed
+temporary, if any. The last-call-first rule below visits this
+destruction before the element comparison.
 :::
 
 :::readable MojoGrimoire.Check.instantiate MojoGrimoire.Check.checkInstBodies MojoGrimoire.Check.checkInst MojoGrimoire.Check.checkTiers MojoGrimoire.Check.checkProgramAs MojoGrimoire.Check.checkWithBodies MojoGrimoire.Check.checkProgram
@@ -79,9 +83,11 @@ first, in the order of the body: a literal of $`\mathsf{Int}`s of the
 wrong length, and a constant index out of an array's or an
 $`\mathsf{Int}`'s range. Then its calls, the last first, each instantiated
 depth first. A negative constant index of a list fails as a call does.
-Only calls in reachable statements count. The first error rejects
-the program. Type errors come before flow errors, which come before
-instantiation errors.
+Only calls in reachable statements count. This includes derived equality,
+which requires every field to conform to `Equatable` when its body is
+instantiated. An explicit equality method bypasses field derivation.
+The first error rejects the program. Type errors come before flow
+errors, which come before instantiation errors.
 
 A temporary origin argument in a place's index is named and dies when
 the index is read. A program that the tiers accept and that holds a
@@ -127,7 +133,7 @@ MojoGrimoire.Check.instTemporary 13953957285983530037
 
 MojoGrimoire.Check.instBorrowed 17287802326384926188
 
-MojoGrimoire.Check.instExprTemps 8949341348546005619
+MojoGrimoire.Check.instExprTemps 1557431219458380885
 
 MojoGrimoire.Check.instArgTemps 3891288388878876306
 
@@ -139,7 +145,7 @@ MojoGrimoire.Check.synthesizedDestructors 17211254959922013331
 
 MojoGrimoire.Check.instantiate 187131584886369015
 
-MojoGrimoire.Check.checkInstBodies 18066849601369687764
+MojoGrimoire.Check.checkInstBodies 3478733137240452574
 
 MojoGrimoire.Check.checkInst 16674635119175891693
 

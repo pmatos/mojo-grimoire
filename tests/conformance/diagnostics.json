@@ -62,6 +62,18 @@
       "class": "uncopyableField"
     },
     {
+      "pattern": "^function instantiation failed: constraint failed: List iteration requires the element to be `Copyable`\\.$",
+      "class": "violatedConstraint"
+    },
+    {
+      "pattern": "^'.*' does not implement all requirements for '.*'$",
+      "class": "traitConformance"
+    },
+    {
+      "pattern": "^function instantiation failed: constraint failed: Could not derive Equatable for .* - member field `.*` does not implement Equatable$",
+      "class": "traitConformance"
+    },
+    {
       "pattern": "^all members of '.*' struct must themselves be '.*'$",
       "class": "traitConformance"
     },

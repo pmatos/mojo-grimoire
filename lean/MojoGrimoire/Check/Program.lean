@@ -210,7 +210,9 @@ has checked every free function and every struct's own declaration, and
 gives its missing returns: its members in the order the compiler visits
 them (`orderedMembers`), a failure located at `S.m` for a member `m`, and
 a method that redefines an earlier one of its name rejected there
-(`repeatedBefore`), with the struct's members (#360). The copy initializer
+(`repeatedBefore`), with the struct's members (#360). The required strict
+order of a Comparable struct is checked after the source methods and
+before any supplied comparison uses it (#194). The copy initializer
 that the compiler synthesizes is checked right after `__init__`, where an
 implicit one also meets a cycle of fields that the fixed compiler rejects,
 field by field. Otherwise a cycle comes after the last member, and then
@@ -223,6 +225,7 @@ def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Me
   let mut missing : List Rejection := []
   let ordered := orderedMembers sd ms
   for m in ordered do
+    atStruct (if suppliedMethod sd m then checkComparable sd else pure ())
     if let some n := repeatedBefore sd ordered m then throw ⟨sd.name, .duplicate n⟩
     if let some (where_, check) := memberCheck prog strict sd resolved m then
       missing := missing ++ (← located where_ (check .type .ends))
@@ -230,6 +233,7 @@ def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Me
   atStruct do
     for (_, t) in sd.fields do
       if rejectedCycle prog sd.name t then throw (.recursiveStruct sd.name)
+  atStruct (checkComparable sd)
   if sd.init.isNone then atStruct (checkCopying prog sd)
   pure missing
 

@@ -18,6 +18,17 @@ An accepted source program yields the form with ownership made explicit that was
 Validation of an explicit program uses its supplied terms for typing, ownership and instantiation. Every inserted destruction participates in the type and ownership rules.
 :::
 
+:::readable MojoGrimoire.Check.DeclPreservation.findStruct_eq MojoGrimoire.Check.DeclPreservation.copyingOf_eq MojoGrimoire.Check.DeclPreservation.equatable_eq
+Making ownership explicit selects the same struct declarations with their
+bodies made explicit. All types retain their copy policy and their
+conformance to `Equatable`.
+:::
+
+:::readable MojoGrimoire.Check.DeclPreservation.equalityEvents_eq MojoGrimoire.Check.DeclPreservation.derivedEqualities_eq
+Derived equality keeps the same field requirements, nested comparisons and
+iteration errors in the same instantiation order in both forms.
+:::
+
 :::readable MojoGrimoire.Check.destructorOf_elabProgram MojoGrimoire.Check.synthesizedDestructors_elabProgram
 Making ownership explicit preserves destructor selection for every type. A struct keeps its name, fields and explicitly declared destructor, if present. Its synthesized destructor calls the same field destructors in the same order.
 :::
@@ -31,6 +42,12 @@ If making ownership explicit leaves a program identical, the full verdict of its
 :::
 
 ```pins
+MojoGrimoire.Check.DeclPreservation.findStruct_eq 1769151302522711174
+
+MojoGrimoire.Check.DeclPreservation.copyingOf_eq 105253443576116687
+
+MojoGrimoire.Check.DeclPreservation.equatable_eq 3726242616892581737
+
 MojoGrimoire.Check.checkSource 11326222326407091617
 
 MojoGrimoire.Check.checkSource_eq 675990494247098976
@@ -44,4 +61,8 @@ MojoGrimoire.Check.synthesizedDestructors_elabProgram 227285586620334321
 MojoGrimoire.Check.checkInstBodies_elaborateSource 3235830218220014768
 
 MojoGrimoire.Check.checkElaborated_of_fixed 13964070617204807112
+
+MojoGrimoire.Check.DeclPreservation.equalityEvents_eq 15685505588345282597
+
+MojoGrimoire.Check.DeclPreservation.derivedEqualities_eq 7035812983284099252
 ```
