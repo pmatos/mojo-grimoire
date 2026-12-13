@@ -29,7 +29,7 @@ Places passed as arguments may overlap only when both parameters are read-only. 
 :::
 
 :::readable MojoGrimoire.Soundness.BoundCell MojoGrimoire.Soundness.BoundCell.roots MojoGrimoire.Soundness.ArgAt.named MojoGrimoire.Soundness.ArgAt.readPlace MojoGrimoire.Soundness.notListParam MojoGrimoire.Soundness.readStructPart MojoGrimoire.Soundness.ScalarValue.ne_struct
-A parameter uses a fresh cell, a temporary, or the reference passed for that parameter. Every place argument is in an allocated cell named by the caller. Reading its complete value at its path leaves the store unchanged, even if a different field in the same cell is blank. With mutable places restricted to scalar roots this accounts for fresh cells, temporaries, mutable scalar cells and read-only borrows of structs and lists. A signature restricted to scalars and structs excludes the list case.
+A parameter uses a fresh cell for an argument received by value, a temporary, or the reference passed for that parameter. Every place argument is in an allocated cell named by the caller. Reading its complete value at its path leaves the store unchanged, even if a different field in the same cell is blank. With mutable places restricted to scalar roots this accounts for fresh cells, temporaries, mutable scalar cells and read-only borrows of structs and lists. A signature restricted to scalars and structs excludes the list case.
 :::
 
 :::readable MojoGrimoire.Soundness.tempLocs MojoGrimoire.Soundness.bindParams_scalar
@@ -49,7 +49,7 @@ MojoGrimoire.Soundness.mem_mutNames 9229047508107605387
 
 MojoGrimoire.Soundness.allocRoot 5544071354971193761
 
-MojoGrimoire.Soundness.BoundCell 4888652220780473116
+MojoGrimoire.Soundness.BoundCell 10254904729764023470
 
 MojoGrimoire.Soundness.readStructPart 3868853948737565223
 
