@@ -15,6 +15,7 @@ import MojoSpec.Check.RefReads
 import MojoSpec.Check.RefWrites
 import MojoSpec.Check.RefPassing
 import MojoSpec.Check.ListElementWrite
+import MojoSpec.Check.FieldPassing
 import MojoSpec.Check.ListPassing
 import MojoSpec.Check.ListMethods
 import MojoSpec.Check.InitializerCases
@@ -83,6 +84,8 @@ The soundness of each fragment rests on these cases.
 {includeReadable "." MojoGrimoire.Check.RefPassing "Passing a reference variable `mut`" MojoSpec.Check.RefPassing (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ListElementWrite "Writing an element of a list variable" MojoSpec.Check.ListElementWrite (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.FieldPassing "Borrowing parts of a variable" MojoSpec.Check.FieldPassing (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ListPassing "Borrowing a list and its elements" MojoSpec.Check.ListPassing (level := 1)}
 

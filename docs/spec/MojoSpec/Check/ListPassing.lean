@@ -20,10 +20,6 @@ For a list variable `xs` that is not an alias, consider two forms of borrow. The
 Each such argument contributes one location with the convention of its parameter. Its shape starts at `xs` and has either no steps for the whole list or one list step for the element. In particular, a mutable element of a list of integers has a list step even though the element itself is an integer.
 :::
 
-:::readable MojoGrimoire.Check.locationArgs_prepend MojoGrimoire.Check.locationArgs_selected
-The first argument contributes its locations before those of the remaining arguments. Selecting arguments that each contribute a single location therefore selects those locations in the same order, even when other arguments contribute no location.
-:::
-
 :::readable MojoGrimoire.Check.checkExclusive_list MojoGrimoire.Check.listArgumentsApart
 A whole list or an element passed to a `mut` parameter clashes with every other location of that list or of an element of it. Consequently, in a call that satisfies exclusivity, two borrows of the forms above from the same list variable must both be reads. The rule applies in either argument order.
 :::
@@ -44,10 +40,6 @@ MojoGrimoire.Check.ListBorrow 18338966295451154169
 MojoGrimoire.Check.locationArgs_mutListElement 223025219703727254
 
 MojoGrimoire.Check.ListBorrow.location 11360616021410459283
-
-MojoGrimoire.Check.locationArgs_prepend 859291857780872880
-
-MojoGrimoire.Check.locationArgs_selected 12869523874236432075
 
 MojoGrimoire.Check.checkExclusive_list 12115461033441743995
 

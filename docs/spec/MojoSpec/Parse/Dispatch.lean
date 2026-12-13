@@ -68,7 +68,9 @@ method by its name. The reflected method of a binary operator, called on
 its right operand, is `MojoGrimoire.Check.reflectedMethod`. The in-place
 method of $`p \mathrel{\mathit{op}{=}} e` is `__iadd__`, `__isub__` or
 `__imul__`. The parameter that takes a binary operator's other operand is
-the one after `self`, of a method that takes exactly one.
+the single operand after `self`. The `out` result does not count
+when choosing between a forward and a reflected operator. A getter's
+index still comes from a pair of declared parameters.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv MojoGrimoire.Parse.TyEnv.lookup MojoGrimoire.Parse.TyEnv.push MojoGrimoire.Parse.TyEnv.freePlace MojoGrimoire.Parse.TyEnv.placeTy MojoGrimoire.Parse.TyEnv.intElemPlace
@@ -162,7 +164,7 @@ MojoGrimoire.Parse.declaredMethod 12720898520811815963
 
 MojoGrimoire.Parse.inPlaceMethod 8417528278957770631
 
-MojoGrimoire.Parse.otherParam 11436423962362085944
+MojoGrimoire.Parse.otherParam 385318825215736543
 
 MojoGrimoire.Parse.TyEnv 2028667712232215460
 
@@ -184,9 +186,9 @@ MojoGrimoire.Parse.TyEnv.canPass 9071739702846875212
 
 MojoGrimoire.Parse.chooseBinary 5064732625029701025
 
-MojoGrimoire.Check.operatorArity 5601710039923366594
+MojoGrimoire.Check.operatorArity 11012524014875023961
 
-MojoGrimoire.Check.operatorMisfit 11633714259834690144
+MojoGrimoire.Check.operatorMisfit 15368741229361155465
 
 MojoGrimoire.Parse.borrowedTransfer 1896202623502334097
 

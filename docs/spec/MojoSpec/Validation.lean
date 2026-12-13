@@ -52,6 +52,7 @@ import MojoSpec.Check.Target
 import MojoSpec.Check.Stmt
 import MojoSpec.Check.StmtEquations
 import MojoSpec.Check.Block
+import MojoSpec.Check.LoopReplay
 import MojoSpec.Check.Resolve
 import MojoSpec.Check.Declarations
 import MojoSpec.Check.Traits
@@ -172,6 +173,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.StmtEquations "Statement equations" MojoSpec.Check.StmtEquations (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Block "Blocks" MojoSpec.Check.Block (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.LoopReplay "Repeated visits to a loop body" MojoSpec.Check.LoopReplay (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Resolve "Resolution before a signature" MojoSpec.Check.Resolve (level := 1)}
 

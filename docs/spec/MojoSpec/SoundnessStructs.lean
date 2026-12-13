@@ -41,6 +41,8 @@ import MojoSpec.Soundness.InitializerClear
 import MojoSpec.Soundness.InitializerRecursion
 import MojoSpec.Soundness.StructWrite
 import MojoSpec.Soundness.StructEffect
+import MojoSpec.Soundness.FieldExclusive
+import MojoSpec.Soundness.FieldArguments
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -132,3 +134,7 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 {includeReadable "." MojoGrimoire.Soundness.StructWrite "Writing through a borrowed struct" MojoSpec.Soundness.StructWrite (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.StructEffect "Field writes as seen by the caller" MojoSpec.Soundness.StructEffect (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.FieldExclusive "Exclusivity of borrowed fields" MojoSpec.Soundness.FieldExclusive (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.FieldArguments "Passing checked field arguments" MojoSpec.Soundness.FieldArguments (level := 1)}

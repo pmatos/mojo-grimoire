@@ -1,0 +1,54 @@
+import VersoManual
+import MojoGrimoire.Soundness.FieldArguments
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Passing checked field arguments" =>
+
+:::moduleDocs
+:::
+
+Consider a call `offset(q.a, q.a, q.b)` whose parameters are `mut a: Int`, `x: Int` and `mut b: Int`. The middle argument is a scalar copy. It can name the very field borrowed for the first parameter. The two mutable arguments must name disjoint parts.
+
+:::readable MojoGrimoire.Soundness.FieldParam MojoGrimoire.Soundness.FieldParam.mode MojoGrimoire.Soundness.FieldSource
+A direct argument starts from a struct variable or a borrowed scalar and follows a declared field path, possibly empty. The parameter either borrows a struct or scalar by location, or reads an `Int` or `Bool` by value. Passing a register-passable struct by value lies outside this rule.
+:::
+
+:::readable MojoGrimoire.Soundness.fieldBasis MojoGrimoire.Soundness.CheckedFieldArg MojoGrimoire.Soundness.checkFieldArg
+In the caller's frame, a direct argument starts from a whole struct or
+a scalar. Following its fields again gives a whole struct or a scalar.
+Thus a conversion between function types with different parameter
+names cannot apply. Successful validation gives the parameter's type at the end of the field chain and records the place read. For a mutable argument it also gives permission to change the variable at the start of the chain.
+:::
+
+:::readable MojoGrimoire.Soundness.PreparedField MojoGrimoire.Soundness.CheckedFieldArg.prepare
+Locating the argument appends the fields to the variable's path in its cell. A borrow keeps the resulting reference. A scalar copy retains the location until the value is loaded. Neither case needs a temporary.
+:::
+
+:::readable MojoGrimoire.Soundness.evalArgs_fields MojoGrimoire.Soundness.bindCheckedFields
+When all arguments have this form, evaluating them preserves the machine and their order. For a valid call expression with a resolved signature, loading and binding give each parameter a complete value of its type. Binding can allocate cells for copies and leaves existing cells unchanged. Each binding in an existing cell retains its source place and the permission required for its convention.
+:::
+
+```pins
+MojoGrimoire.Soundness.FieldParam 11572946711554587992
+
+MojoGrimoire.Soundness.FieldParam.mode 3899230357849392521
+
+MojoGrimoire.Soundness.FieldSource 2523390444071203554
+
+MojoGrimoire.Soundness.CheckedFieldArg 8566357245979034767
+
+MojoGrimoire.Soundness.checkFieldArg 17845592895738530858
+
+MojoGrimoire.Soundness.PreparedField 8504927898189282321
+
+MojoGrimoire.Soundness.CheckedFieldArg.prepare 1870540858594751031
+
+MojoGrimoire.Soundness.evalArgs_fields 17496763888505146063
+
+MojoGrimoire.Soundness.bindCheckedFields 11723300864815552670
+
+MojoGrimoire.Soundness.fieldBasis 17678413712936502610
+```
