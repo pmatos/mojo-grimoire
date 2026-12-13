@@ -66,7 +66,8 @@ def loop (prog : Program) (c : Expr) (exits : Bool) (body : Replay) : Replay := 
   checkCond prog c
   let s0 ← get
   if exits then
-    set { s0 with loop := some s0.vars.length, breaks := none, continues := none }
+    set { s0.taking c true with loop := some s0.vars.length, breaks := none, continues := none }
+  else set (s0.taking c true)
   let again ← body
   let e1 ← get
   let s1 := if exits then joinWithEdge e1 e1.continues else e1
@@ -84,12 +85,12 @@ def loop (prog : Program) (c : Expr) (exits : Bool) (body : Replay) : Replay := 
     let e2 ← get
     let s2 := if exits then joinWithEdge e2 e2.continues else e2
     let exit := if s2.live then { c1 with vars := List.zipWith joinMay c1.vars s2.vars } else c1
-    set (if exits then joinWithEdge (joinWithEdge exit e1.breaks) e2.breaks else exit)
+    set (if exits then joinWithEdge (joinWithEdge (exit.taking c false) e1.breaks) e2.breaks else exit)
     pure second
   else do
-    set (if exits then joinWithEdge s0 e1.breaks else s0)
+    set (if exits then joinWithEdge (s0.taking c false) e1.breaks else s0)
     pure again
-  modify fun s => { s with events := e1.events }
+  modify fun s => { (if exits then s else s.taking c false) with events := e1.events }
   pure replay
 
 /-- The repeated body check is exactly the original scope check. -/
@@ -114,9 +115,10 @@ def inScope (prog : Program) (act : CheckM Unit) : CheckM Unit := do
 def branches (prog : Program) (c : Expr) (yes no : CheckM Unit) : CheckM Unit := do
   checkCond prog c
   let s0 ← get
+  set (s0.taking c true)
   yes
   let s1 ← get
-  restoreKeeping s0
+  restoreKeeping (s0.taking c false)
   no
   restoreKeeping (joinStates s1 (← get))
 
@@ -127,9 +129,10 @@ def stmt (prog : Program) (sig : FunDecl) : Stmt → Replay
   | .ifElse c yes no => do
     checkCond prog c
     let s0 ← get
+    set (s0.taking c true)
     let left ← scope prog sig yes
     let s1 ← get
-    restoreKeeping s0
+    restoreKeeping (s0.taking c false)
     let right ← scope prog sig no
     restoreKeeping (joinStates s1 (← get))
     pure (branches prog c left right)

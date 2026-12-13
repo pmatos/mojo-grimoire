@@ -23,17 +23,49 @@ exits are written once.
   an uninitialized value at the next iteration's use, as on the pin.
 - The state after a loop joins the state its test leaves when it fails
   with those its `break` statements leave, in either check of the body.
-  So a variable assigned only on the path of a `break` is uninitialized
-  after the loop, and a `mut` parameter or an `__init__`'s field moved out
-  before a `break` is `uninitializedAtExit`, as on the pin.
+  When the test can fail on entry, a variable assigned only on the path
+  of a `break` is uninitialized after the loop, and a `mut` parameter or
+  an `__init__`'s field moved out before a `break` is
+  `uninitializedAtExit`, as on the pin.
 - A `break` or a `continue` belongs to the innermost loop around it.
 - Values die before it where the pin destroys them
   ([semantics-elaboration.md](semantics-elaboration.md)), and the
   interpreter leaves the body there
   ([semantics-interpreter.md](semantics-interpreter.md)).
-- The compiler takes `while True:` to end only at a `break`, and checks
-  no code that a constant test makes dead, a `break` outside any loop
-  included; the model tests no constant, as Appendix A says (#346).
+- A loop with a literal true test ends normally only at a reachable
+  `break` of its own. With a literal false test the body cannot run.
+
+## Reachable flow paths
+
+On 2026-11-22 the human ruled on #265 that the model follows the
+compiler on flow checks in code that cannot run. On the pin at both
+the default level and `-O0`, a literal Boolean, a comparison of literal
+integers or Booleans, arithmetic on integer literals, negation and
+`not` can determine a condition. Integer arithmetic retains full
+precision. A variable initialized with `False`, a function call and
+even `False and True` as a statement condition leave both paths open.
+Within `and` or `or`, a deciding literal left operand rules out the
+right operand for flow. An uninitialized read in `False and x == 0`
+therefore causes no error. A variable on the left still requires a
+valid read on the right.
+
+The type pass checks all names and types. Every declared body begins
+reachable in the flow pass, including one that is never called. In
+either pass, `State.taking` uses `canTake` to restrict the existing
+reachability flag. Only paths reaching a join contribute their
+initialization and ownership state. A `return` ends its path, even when
+another branch can fall through. After `break` or `continue` no statement
+in that iteration can add another edge on the same path. An endless
+loop with no reachable break satisfies a required return because
+control cannot reach the end of the function.
+
+The short path still checks cleanup of live temporaries. The right
+operand remains subject to type checks and instantiation (#346).
+[Instantiation](semantics-instantiation.md) starts at `main` and uses
+its own test for reachable calls. The broader
+[restriction on tests of integers and lists](semantics-comparisons.md)
+also remains in place. The pin agrees on the flow outcomes recorded
+in `order/flow_reach_*` and in `tests/sweep/loopexit/`.
 
 ## The state at a loop
 
@@ -69,6 +101,7 @@ A `break` or a `continue` outside any loop (`notInLoop`) is reported
 with the missing returns, in the first stage of the flow phase, before
 every use error (#276). In a function, the first reachable one beats a
 missing return and a use of an uninitialized value before it, after
-every type error of the program. One after a `return` is not reported;
-one in code that a constant test makes dead is, where the compiler
-reports none (#346).
+every type error of the program. One after a `return`, under a literal
+false test or after a loop with no reachable exit is not reported.
+A nested loop consumes its own breaks before reachability is tested
+in the enclosing block.

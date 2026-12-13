@@ -175,7 +175,9 @@ are:
   instead, so that its own errors, its copies among them, come first,
   and so is a literal on the left of `and` or `or`. For `and` and `or`,
   the left operand's test (`leftTest`) comes between the two, before the
-  right operand is typed;
+  right operand is typed. For flow, a literal that decides the result
+  skips the right operand. The short path still releases any cells
+  due on that path.
 * when the left literal is one that `heldLeft` builds, converted or not,
   and the check fails in the type phase, both operands' own expressions
   are typed first (`typedFirst`), so an error in the right operand comes
@@ -262,7 +264,7 @@ MojoGrimoire.Check.expectLiteralArg 11647629737229008436
 
 MojoGrimoire.Check.expectLiteralArg_notBool 5972446331926751375
 
-MojoGrimoire.Check.checkBinary 2437283173001604090
+MojoGrimoire.Check.checkBinary 10740594896371769278
 
 MojoGrimoire.Check.structMisfit 10776345827205039381
 

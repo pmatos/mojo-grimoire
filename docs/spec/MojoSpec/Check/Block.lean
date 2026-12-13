@@ -31,8 +31,8 @@ $`\mathsf{truth}\ c` of an $`\mathsf{Int}` or a list gives `typeMismatch`
 in a program that holds a constant test that makes code dead
 (`rejectFolded`).
 
-* `if` needs a $`\mathsf{Bool}` condition and joins its branches, each a
-  scope of its own; `while` needs a $`\mathsf{Bool}` condition and a
+* `if` needs a $`\mathsf{Bool}` condition and joins only branches that can run
+  and reach their ends, each a scope of its own. A `while` needs a $`\mathsf{Bool}` condition and a
   body that keeps what was initialized before the condition, since the
   condition runs again: a part that the condition moves out must be
   assigned again by the body. When the body can reach its end,
@@ -51,7 +51,9 @@ in a program that holds a constant test that makes code dead
   state at the end of the body with those that the body's `continue`
   statements leave; the state after the loop joins the state above with
   those that the body's `break` statements leave, in either check of the
-  body. A `break` or a `continue` of a loop nested in the body belongs to
+  body. A literal false test rules out the body. A literal true test
+  leaves only reachable breaks as possible exits. A `break` or a
+  `continue` of a loop nested in the body belongs to
   that loop alone.
 
 A block checks its statements in order, and the changes recorded for
@@ -80,7 +82,7 @@ declaration's name and which struct types have no fields.
 ```pins
 MojoGrimoire.Check.checkCond 560925219209091127
 
-MojoGrimoire.Check.checkStmt 5210032842039777396
+MojoGrimoire.Check.checkStmt 7934708728109941746
 
 MojoGrimoire.Check.checkScope 12124084810783980656
 

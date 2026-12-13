@@ -82,8 +82,11 @@ def checkCond (prog : Program) (c : Expr) : CheckM Unit := do
 mutual
 /-- Checks the statement `s` of the function `sig`. A statement that holds
 no block is checked by `checkSimple`; an `if` and a loop check their
-conditions and their blocks. A loop's body is checked from the state its
-test leaves, and the state at its next test joins those that the end of
+conditions and their blocks. Edges ruled out by a literal condition
+(`canTake`) start dead. They contribute no flow error, break, continue
+or initialization to a join, but all their names and types are checked.
+A loop's body is checked from the state its test leaves. The state at
+its next test joins those that the end of
 its body and its `continue` statements leave; the state after the loop
 joins the state that its test leaves when it fails, the first time or
 once the body has run, with those that its `break` statements leave
@@ -96,9 +99,10 @@ def checkStmt (prog : Program) (sig : FunDecl) (s : Stmt) : CheckM Unit :=
   | .ifElse c thenBlock elseBlock => do
     checkCond prog c
     let s0 ← get
+    set (s0.taking c true)
     checkScope prog sig thenBlock
     let s1 ← get
-    restoreKeeping s0
+    restoreKeeping (s0.taking c false)
     checkScope prog sig elseBlock
     restoreKeeping (joinStates s1 (← get))
   | .whileLoop c body =>
@@ -106,7 +110,7 @@ def checkStmt (prog : Program) (sig : FunDecl) (s : Stmt) : CheckM Unit :=
       let pre ← get
       checkCond prog c
       let s0 ← get
-      set { s0 with loop := some s0.vars.length, breaks := none, continues := none }
+      set { s0.taking c true with loop := some s0.vars.length, breaks := none, continues := none }
       checkScope prog sig body
       let e1 ← get
       let s1 := joinWithEdge e1 e1.continues
@@ -123,13 +127,14 @@ def checkStmt (prog : Program) (sig : FunDecl) (s : Stmt) : CheckM Unit :=
         let e2 ← get
         let s2 := joinWithEdge e2 e2.continues
         let exit := if s2.live then { c1 with vars := List.zipWith joinMay c1.vars s2.vars } else c1
-        set (joinWithEdge (joinWithEdge exit e1.breaks) e2.breaks)
-      else set (joinWithEdge s0 e1.breaks)
+        set (joinWithEdge (joinWithEdge (exit.taking c false) e1.breaks) e2.breaks)
+      else set (joinWithEdge (s0.taking c false) e1.breaks)
       modify fun s => { s with events := e1.events }
     else do
       let pre ← get
       checkCond prog c
       let s0 ← get
+      set (s0.taking c true)
       checkScope prog sig body
       let s1 ← get
       checkLoop pre s1
@@ -144,7 +149,7 @@ def checkStmt (prog : Program) (sig : FunDecl) (s : Stmt) : CheckM Unit :=
         let s2 ← get
         set (if s2.live then { c1 with vars := List.zipWith joinMay c1.vars s2.vars } else c1)
       else set s0
-      modify fun s => { s with events := s1.events }
+      modify fun s => { s.taking c false with events := s1.events }
   | s => checkSimple prog sig s
 
 /-- Checks the block `b` as a scope of its own. -/
