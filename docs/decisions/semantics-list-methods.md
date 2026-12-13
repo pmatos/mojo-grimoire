@@ -148,10 +148,12 @@ on a receiver that inference types as a list
 (`MojoGrimoire.Parse.typedOutsideSubset`). A name that `List` lacks, such
 as `xs.appendd(1)` or `xs._foo`, stays `unknownAttribute`, as the pin
 reports it. A slice, `xs[0:2]`, and a keyword argument are syntax errors
-until their own issues (#352). The public parameters of `List`, `T`,
-`IteratorType`, `IteratorOwnedType` and the `__*_is_trivial` flags, are
-no methods, and stay `unknownAttribute` (#977). What remains of each
-type is #975.
+until their own issues (#352). What remains of each type is #975.
+
+The public compile-time members `T`, `IteratorType`, `IteratorOwnedType`,
+`__copy_ctor_is_trivial`, `__move_ctor_is_trivial` and `__del__is_trivial`
+are also [outside the subset](semantics-subset.md#outside-the-subset)
+(#977). All six exist even when the elements cannot be copied.
 
 ## Not yet modelled
 
