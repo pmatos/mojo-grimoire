@@ -3,9 +3,10 @@ import MojoGrimoire.Parse.Subset
 /-!
 Tests of the order of syntax errors (#1035). The pinned compiler reports a
 line at file scope that starts no declaration, and a declaration with no
-bindable name, before an error of a signature, of a struct's member or of a
-body, even one earlier in the file. It reports those in the order of the
-file. The model gives a syntax error at the same line, which the driver
+bindable name, an unterminated string and an unexpected character before an
+error of a signature, of a struct's member or of a body, even one earlier in
+the file. It reports those, and a dedent to no enclosing indentation, in the
+order of the file. The model gives a syntax error at the same line, which the driver
 reports with exit 3; the probed programs and the pin's first errors are
 listed in `docs/decisions/conformance-parse-order.md`.
 -/

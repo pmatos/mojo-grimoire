@@ -10,20 +10,23 @@ suite program.
 The compiler reports syntax errors in two phases, each in the order of the
 file:
 
-1. Lines at the top level that start no declaration, and declarations with
-   no bindable name.
-2. Everything else: signatures, struct members, bodies and empty bodies.
+1. Errors of the file: top-level lines that start no declaration,
+   declarations with no bindable name, unterminated strings and unexpected
+   characters.
+2. Everything else: signatures, struct members, bodies, empty bodies and
+   dedents to no enclosing indentation.
 
 So an error of the first phase is reported even when an error of the
-second stands earlier in the file. The model reads the whole list of
-tokens for a first-phase error (`fileScopeError`,
-`lean/MojoGrimoire/Parse/FileScope.lean`) before it parses any
-declaration. It does not recover from errors.
+second stands earlier in the file. The first phase also holds an indented
+line after a top-level `from`, `import`, `pass`, `break`, `continue` or
+`...`, which open no block.
+
+The model finds the first phase before it parses any declaration
+(`firstFileError`, `lean/MojoGrimoire/Parse/FileScope.lean`). The lexer
+stops at an error in the characters, and reads on past a bad dedent
+(`Lexed`). The model does not recover from errors of a declaration.
 
 ## Probes
-
-The first phase also holds an indented line after a top-level `from`,
-`import`, `pass`, `break`, `continue` or `...`, which open no block.
 
 Probed against the nightly 1.3.0.dev2026111905 on 2026-12-12 and
 2026-12-13. Each guard is in `ErrorOrder.lean`. There `bad` is a
@@ -44,6 +47,11 @@ and line 4 is the line after `bad`.
 | `bad`, then `def h():` with `print(1)` at column zero | at the `print` | `syntaxAt (bad ++ ["def h():", "print(1)"] ++ main1) 5` |
 | `"""m"""`, the module's docstring, then `x` | at the `x`; the docstring is accepted | `syntaxAt (["\"\"\"m\"\"\"", "x"] ++ main1) 2` |
 | An indented first line, then `x` | at the first line | `syntaxAt (["  y", "x"] ++ main1) 1` |
+| `x`, then a body with an unterminated string, an unexpected character or an open `\"\"\"` | at the `x` | `syntaxAt (["x", "def f():", s] ++ main1) 1` |
+| `bad`, then a body with such an error | at the string or character | `syntaxAt (bad ++ ["def f():", s] ++ main1) 5` |
+| A body with an unexpected character, then `x` | at the character | `syntaxAt (["def f():", "    print($)", "x"] ++ main1) 2` |
+| A bad dedent beside a body error, in either order | the earlier one | `syntaxAt (bad ++ misindented ++ main1) 2` and two more |
+| A bad dedent, then `x` or an unterminated string | at the later one | `syntaxAt (misindented ++ ["x"] ++ main1) 4` and two more |
 
 The model still rejects the module's docstring itself (#1008), so it
 reports a file that has one and no first-phase error at line 1.
