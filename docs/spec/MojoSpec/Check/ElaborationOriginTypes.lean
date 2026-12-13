@@ -14,7 +14,7 @@ open MojoSpecSite
 Looking up a free function or a method called by its qualified name preserves its parameter types. A reflected method exchanges its first two arguments without changing the types permitted for either parameter.
 :::
 
-:::readable MojoGrimoire.Check.TempPrefixPreservation.call_valid MojoGrimoire.Check.TempPrefixPreservation.listMethod_origin MojoGrimoire.Check.TempPrefixPreservation.arrayMethod_valid MojoGrimoire.Check.TempPrefixPreservation.method_valid MojoGrimoire.Check.TempPrefixPreservation.refCallee_valid
+:::readable MojoGrimoire.Check.TempPrefixPreservation.call_valid MojoGrimoire.Check.TempPrefixPreservation.sliceMethod_origin MojoGrimoire.Check.TempPrefixPreservation.listMethod_origin MojoGrimoire.Check.TempPrefixPreservation.arrayMethod_valid MojoGrimoire.Check.TempPrefixPreservation.method_valid MojoGrimoire.Check.TempPrefixPreservation.refCallee_valid
 In an accepted program, for any call that returns a reference, each explicit parameter of its resolved declaration has a valid type. An ordinary method handles its receiver separately. Implicit construction, copying and the supported list methods introduce no origin for a returned reference. Of the supported array methods, only `unsafe_get` returns a reference, into the array, and its one explicit parameter, the index, is an `Int`.
 :::
 
@@ -34,4 +34,6 @@ MojoGrimoire.Check.TempPrefixPreservation.method_valid 16910209200052324760
 MojoGrimoire.Check.TempPrefixPreservation.refCallee_valid 9253002157158064937
 
 MojoGrimoire.Check.TempPrefixPreservation.arrayMethod_valid 9735270301367902134
+
+MojoGrimoire.Check.TempPrefixPreservation.sliceMethod_origin 11562679621038593077
 ```

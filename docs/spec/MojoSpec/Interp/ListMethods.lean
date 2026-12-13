@@ -61,7 +61,8 @@ the list has $`n` elements, as many as the call's fuel allows. `unsafe_get(i)` g
 to it,
 and `unsafe_set(i, v)` puts $`v` there and destroys the element it
 replaces. An index out of the list, or a length out of range, stops the
-program with an index out of bounds. Any other method runs as for
+program with an index out of bounds. A slice runs as a strided slice
+(`stridedSlice`). Any other method runs as for
 `append` and `pop`.
 :::
 
@@ -77,7 +78,7 @@ MojoGrimoire.Interp.listCall 11320578809171016713
 
 MojoGrimoire.Interp.elementsEqual 17314699365805996460
 
-MojoGrimoire.Interp.listMethodRun 9077940632977408620
+MojoGrimoire.Interp.listMethodRun 6497360660591639888
 
 MojoGrimoire.Interp.listArgs 9748995452969114167
 

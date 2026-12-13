@@ -39,6 +39,15 @@ arrays and lists of them. An element type that holds a struct is not yet
 specified.
 :::
 
+:::readable MojoGrimoire.Check.sliceSig MojoGrimoire.Check.sliceMethod
+*Definition: the signature of a slice.* A slice of a list of $`t` takes
+the list `read`, and each written part as a `read` argument: an
+$`\mathsf{Int}`, or `None` when it has that type. A list literal has no
+type that fits it. A strided slice gives a list of $`t`. The result of a
+contiguous slice is not yet specified. An assignment to a slice has the
+same parameters and gives $`\mathsf{None}`.
+:::
+
 :::readable MojoGrimoire.Check.listMethod
 *Definition: the methods of a list.* The methods of a list of $`t` depend
 on the number $`n` of arguments of the call. `append` takes one `var`
@@ -62,7 +71,8 @@ compared as for a list's `__eq__` (`seqElem`); for a struct element they
 are not yet specified. A call of `__getitem__` with one argument is the
 subscript of the list, and so is a call of `unsafe_get` whose index is an
 $`\mathsf{Int}` that is no constant below zero, a literal of one
-$`\mathsf{Int}` read as that $`\mathsf{Int}`.
+$`\mathsf{Int}` read as that $`\mathsf{Int}`. A slice is
+also a method of the list, with the signature above.
 :::
 
 :::readable MojoGrimoire.Check.arrayMethod
@@ -88,7 +98,11 @@ MojoGrimoire.Check.funSig 13400757527487105515
 
 MojoGrimoire.Check.seqElem 18068182914413927999
 
-MojoGrimoire.Check.listMethod 12020985931542626093
+MojoGrimoire.Check.listMethod 8997615764757596367
 
 MojoGrimoire.Check.arrayMethod 1255036483996788919
+
+MojoGrimoire.Check.sliceSig 14330263577235189401
+
+MojoGrimoire.Check.sliceMethod 13289888721536085955
 ```

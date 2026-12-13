@@ -37,9 +37,10 @@ Reading through a getter, deciding whether a value is copied, and copying
 or passing a place read the state.
 :::
 
-:::readable MojoGrimoire.Check.Untouched.recordChange_vars MojoGrimoire.Check.Untouched.changePlace_vars MojoGrimoire.Check.Untouched.subscript_vars MojoGrimoire.Check.Untouched.instRecord_vars MojoGrimoire.Check.Untouched.instThrow_vars MojoGrimoire.Check.Untouched.instCall_vars
+:::readable MojoGrimoire.Check.Untouched.recordChange_vars MojoGrimoire.Check.Untouched.changePlace_vars MojoGrimoire.Check.Untouched.subscript_vars MojoGrimoire.Check.Untouched.instRecord_vars MojoGrimoire.Check.Untouched.instThrow_vars MojoGrimoire.Check.Untouched.instCall_vars MojoGrimoire.Check.Untouched.afterMethod_vars
 Recording the change of a place, a subscript, an instantiation of a
-destructor, or the instantiation of a call or of its error keeps the
+destructor, the instantiation of a call or of its error, or what follows a method call,
+keeps the
 variable records and reachability.
 :::
 
@@ -105,4 +106,6 @@ MojoGrimoire.Check.Untouched.instRecord_vars 15687363424487354652
 MojoGrimoire.Check.Untouched.instThrow_vars 2612170386517244717
 
 MojoGrimoire.Check.Untouched.instCall_vars 10555252336342627192
+
+MojoGrimoire.Check.Untouched.afterMethod_vars 3820369876738028152
 ```

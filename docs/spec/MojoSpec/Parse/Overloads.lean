@@ -133,12 +133,13 @@ passed to. Each argument is typed once.
 :::
 
 :::readable MojoGrimoire.Parse.arrayMethodName
-*Definition: the name of a call of `concat` or `unsafe_get`.* A call
+*Definition: the name of a call that depends on its arguments.* A call
 $`p.\mathtt{concat}(b)` on an array whose argument is an array of $`j`
 elements, or a list literal of $`j` elements, is named with $`j`, since
 its signature depends on it. A call of an array's `unsafe_get` is named
 apart from a list's, since it gives a reference into the array where a
-list's that stays a call gives a copy of its element.
+list's that stays a call gives a copy of its element. The name of a slice
+records which of its parts have the type `None` (`sliceName`).
 :::
 
 ```pins
@@ -192,5 +193,5 @@ MojoGrimoire.Parse.listSubscript 2168484906945090930
 
 MojoGrimoire.Parse.runtimeIndex 4201353017101240705
 
-MojoGrimoire.Parse.arrayMethodName 16692933867080105938
+MojoGrimoire.Parse.arrayMethodName 13419498259030932640
 ```

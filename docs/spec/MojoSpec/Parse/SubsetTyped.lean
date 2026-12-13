@@ -17,12 +17,13 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-Three constructs outside the subset need the types of the program: a use
+Some constructs outside the subset need the types of the program: a use
 of a member of `List` whose types this specification does not define
 yet, a use of a member of an array that takes or gives a type this
-specification does not define yet, or of a private member of an array,
-and a call of a function that declares `raises` in a function that does
-not. Each statement is inferred from the types of the variables declared
+specification does not define yet, or of a private member of an array, a
+call of a function that declares `raises` in a function that does not, and
+a slice that this specification does not define yet.
+Each statement is inferred from the types of the variables declared
 before it, and what inference makes of it tells the type of a member's
 receiver and the method that an operator, a subscript, a test, a call of
 a value, a construction or $`p \mathrel{+}= e` calls.
@@ -55,11 +56,23 @@ method of a struct
 called on its receiver may raise.
 :::
 
+:::readable MojoGrimoire.Parse.sliceBoundFits MojoGrimoire.Parse.TypedScope.sliceOutside MojoGrimoire.Parse.refSliceOutside
+*Definition: slices outside the subset.* A slice of a list with no step,
+or with a step of type `None`, gives a view into the list, a `Span`, and
+is outside the subset when its parts fit: each is no list literal, and its
+type is $`\mathsf{Int}` or `None`, or is not known. When a part does not
+fit, the program is checked, and rejected. A slice of an array with no
+step is outside the subset, and so is a slice of a struct that has a
+`__getitem__`, or of any other value but a $`\mathsf{Bool}`, a struct
+with no getter and a variable that is not declared, which have errors of
+their own. A `ref` bound to a strided slice is outside the subset.
+:::
+
 :::readable MojoGrimoire.Parse.Place.typedOutside MojoGrimoire.Parse.Expr.typedOutside MojoGrimoire.Parse.Expr.listTypedOutside MojoGrimoire.Parse.Stmt.ownTypedOutside
 *Definition: in an expression and a statement.* The first such construct
 in an inferred expression is found in the order of its text: in a field
 of a place, a subscript of a struct, whose getter it calls, a call, a
-method, and the operands and elements within. A statement's own
+method, a slice, and the operands and elements within. A statement's own
 expressions are walked, the target of an assignment included, but not
 the blocks it holds.
 :::
@@ -91,11 +104,11 @@ MojoGrimoire.Parse.Stmt.typedOutside 12160534019435554287
 
 MojoGrimoire.Parse.foundTyped 10777154662167271852
 
-MojoGrimoire.Parse.Stmt.ownTypedOutside 4004582752170265918
+MojoGrimoire.Parse.Stmt.ownTypedOutside 13703581125619654721
 
 MojoGrimoire.Parse.Expr.listTypedOutside 12749647019827677862
 
-MojoGrimoire.Parse.Expr.typedOutside 4576972582583371902
+MojoGrimoire.Parse.Expr.typedOutside 6193194356998515013
 
 MojoGrimoire.Parse.Place.typedOutside 5531332778541871886
 
@@ -110,4 +123,10 @@ MojoGrimoire.Parse.TypedScope 12494746932815404520
 MojoGrimoire.Parse.raisingNames 3794981538030070965
 
 MojoGrimoire.Parse.unmodelledListMembers 2604357008249798327
+
+MojoGrimoire.Parse.sliceBoundFits 18289395811194631382
+
+MojoGrimoire.Parse.TypedScope.sliceOutside 4408261506161673102
+
+MojoGrimoire.Parse.refSliceOutside 5196264392527712242
 ```

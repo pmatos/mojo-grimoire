@@ -38,8 +38,8 @@ def main():
   define yet, such as `xs.index(2)`, `xs.try_index(2)`, `xs.__iter__()`,
   `xs.write_to(w)`, `xs.unsafe_ptr()`, an explicit `xs.__init__()`, or a
   private member such as `xs._len` or `xs._realloc(10)`
-  ([#975](https://github.com/pmatos/mojo-grimoire/issues/975)). A slice,
-  `xs[0:2]`, and a keyword argument are syntax errors
+  ([#975](https://github.com/pmatos/mojo-grimoire/issues/975)). A keyword
+  argument is a syntax error
   ([#352](https://github.com/pmatos/mojo-grimoire/issues/352)).
 - A call of a function that declares `raises` in a function that does not,
   such as `print(boom(1))` in a `def main()`, which Mojo rejects as

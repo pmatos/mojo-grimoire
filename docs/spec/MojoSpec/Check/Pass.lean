@@ -82,6 +82,12 @@ that Mojo synthesizes, `__del__`; destroying a list or an array calls its elemen
 (`MojoGrimoire.Check.checkInst`).
 :::
 
+:::readable MojoGrimoire.Check.afterMethod
+*Definition: what follows a method call.* A call of a struct's method
+instantiates its body. An assignment to a slice, plain or augmented, names
+a place that may not change, and is `immutablePlace`.
+:::
+
 :::readable MojoGrimoire.Check.refResult
 *Definition: the result of a call.* A call or a method call that returns a
 reference, used as a value, gives the value it points to, which must be
@@ -230,4 +236,6 @@ MojoGrimoire.Check.typeFirst 14610598987872530909
 MojoGrimoire.Check.ArgLoad 5893403720911883365
 
 MojoGrimoire.Check.ArgLoad.borrowedBy 14158073789765569335
+
+MojoGrimoire.Check.afterMethod 17031783222810689396
 ```

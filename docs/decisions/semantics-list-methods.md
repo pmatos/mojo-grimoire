@@ -147,8 +147,8 @@ use is a call, a read, an assignment or a method named without a call,
 on a receiver that inference types as a list
 (`MojoGrimoire.Parse.typedOutsideSubset`). A name that `List` lacks, such
 as `xs.appendd(1)` or `xs._foo`, stays `unknownAttribute`, as the pin
-reports it. A slice, `xs[0:2]`, and a keyword argument are syntax errors
-until their own issues (#352). The public parameters of `List`, `T`,
+reports it. A slice is on [semantics-slices.md](semantics-slices.md). A
+keyword argument is a syntax error until its own issue (#352). The public parameters of `List`, `T`,
 `IteratorType`, `IteratorOwnedType` and the `__*_is_trivial` flags, are
 no methods, and stay `unknownAttribute` (#977). What remains of each
 type is #975.

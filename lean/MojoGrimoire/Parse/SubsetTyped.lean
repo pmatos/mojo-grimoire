@@ -27,7 +27,11 @@ by the human's rulings of 2026-12-10:
   operator, a subscript, a test, a call of a value, a construction or
   `p += e` makes, as inference makes each of them a call of its method. No
   function of the standard library that the model runs raises: `index`,
-  the one method of `List` that does, is outside the subset already.
+  the one method of `List` that does, is outside the subset already;
+- a slice that the model does not run (#1225): a slice of a list with no
+  step, which gives a `Span`; one of any other value that may have it; and a
+  `ref` bound to the list a slice gives (#124). A slice whose parts do not
+  fit is left to the checker.
 
 The walk follows the subset's (`MojoGrimoire.Parse.Stmt.blockOutside`),
 statement by statement in the order of the file, each before the

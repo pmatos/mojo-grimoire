@@ -2,7 +2,8 @@
 
 This page continues [semantics.md](semantics.md) with the choices for
 lists and arrays. An index of an `Int`, which reads its one element, is
-on [semantics-int-index.md](semantics-int-index.md).
+on [semantics-int-index.md](semantics-int-index.md). Slices are on
+[semantics-slices.md](semantics-slices.md).
 
 ## Lists
 
