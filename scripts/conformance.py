@@ -57,6 +57,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -70,6 +71,7 @@ from conformance_compiler import (
     lines,
     wrapper_problem,
 )
+from junit_report import Report
 
 ROOT = Path(__file__).resolve().parent.parent
 SUITE = ROOT / "tests" / "conformance"
@@ -325,6 +327,7 @@ def sweep(mojo, jobs, targets, ruled, patterns) -> int:
 
 
 def check(args: list[str]) -> int:
+    directory = os.environ.pop("JUNIT_DIR", "")
     allow_unrecorded = "--allow-unrecorded" in args
     if "--no-build" not in args:
         build = subprocess.run([str(ROOT / "scripts" / "build-lean.sh")], check=False)
@@ -335,7 +338,9 @@ def check(args: list[str]) -> int:
     names = {name_of(p) for p in progs}
     problems = check_known(known, names, DECISION_LOG.read_text())
     counts = {"agree": 0, "known": 0, "unrecorded": 0, "disagree": 0}
+    report = Report("conformance")
     for program in progs:
+        start = time.monotonic()
         name = name_of(program)
         actual = run_model(program)
         expected = recorded(program)
@@ -348,16 +353,19 @@ def check(args: list[str]) -> int:
             found = compare(expected, actual)
             if found and name in known:
                 counts["known"] += 1
+                report.add("conformance", name, start, "skipped")
                 print(f"{name}: known disagreement, {known[name]}")
                 continue
             if not found and name in known:
                 found = [f"agrees, but known.json lists it under {known[name]}"]
             if not found:
                 counts["agree"] += 1
+        report.add("conformance", name, start, "failure" if found else "")
         if found:
             counts["disagree"] += 1
             problems.extend(f"{name}: {p}" for p in found)
     summary = ", ".join(f"{v} {k}" for k, v in counts.items())
+    report.write(directory)
     print(f"{len(progs)} programs: {summary}")
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         subprocess.run(

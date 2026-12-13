@@ -2,15 +2,19 @@
 
 import io
 import json
+import os
 import subprocess
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
 import conformance_compiler
 from conformance import (
+    SUITE,
+    check,
     check_known,
     compare,
     levels,
@@ -89,6 +93,40 @@ class Compare(unittest.TestCase):
     def test_error_is_never_agreement(self):
         act = Result("error", (), None, "syntax error")
         self.assertIn("could not run", compare(Result("finished", ()), act)[0])
+
+
+class Reports(unittest.TestCase):
+    def test_known_disagreement_is_distinct_from_a_new_failure(self):
+        cases = ["area/pass", "area/known", "area/fail", "area/missing"]
+        expected = Result("finished", ("ok",))
+        mismatch = Result("finished", ("wrong",))
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            mock.patch.dict(
+                os.environ, {"JUNIT_DIR": directory, "GITHUB_STEP_SUMMARY": ""}
+            ),
+            mock.patch(
+                "conformance.programs",
+                return_value=[SUITE / (case + ".mojo") for case in cases],
+            ),
+            mock.patch("conformance.load_known", return_value={"area/known": "D-0003"}),
+            mock.patch(
+                "conformance.recorded", side_effect=[expected, expected, expected, None]
+            ),
+            mock.patch(
+                "conformance.run_model",
+                side_effect=[expected, mismatch, mismatch, expected],
+            ),
+            redirect_stdout(io.StringIO()),
+            redirect_stderr(io.StringIO()),
+        ):
+            self.assertEqual(check(["--no-build"]), 1)
+            report = ET.parse(Path(directory) / "conformance.xml").getroot()
+        self.assertEqual([case.get("name") for case in report], cases)
+        self.assertEqual(len(report[0]), 0)
+        self.assertIsNotNone(report[1].find("skipped"))
+        self.assertIsNotNone(report[2].find("failure"))
+        self.assertIsNotNone(report[3].find("failure"))
 
 
 class Levels(unittest.TestCase):
