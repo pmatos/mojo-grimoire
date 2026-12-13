@@ -101,7 +101,42 @@ In `offset(q.a, q.a, q.b)` the middle argument is a copy. The two
 borrows keep their common path to the pair even when the pair's
 sibling is blank. The source probe prints `11 3 3 4` on the pin.
 
-Step 3a still needs to carry these facts through calls with arbitrary
-argument expressions, use the origins to restrict effects at return,
-and integrate field assignments into the grammar and execution proofs.
+## Step 3a, part 5 — effects on return to the caller
+
+`evalCall_fields` covers an ordinary function with no reference
+result in a valid program without destructors. It assumes a successful
+expression check and the direct arguments and parameter modes of part 4.
+The selected ordinary function determines the signature, by the same
+rule used during construction. The smaller-fuel premise `FieldBlock` is
+about `execBlock`, starting from the actual parameter frame and cells.
+It requires changes to struct cells to stay within the paths of mutable
+parameters, on both fallthrough and explicit return.
+
+`prepareCheckedFields` supplies both the binding proof of part 4 and
+the argument stage of the full call. A fresh cell in `BoundCell` now
+traces to an argument received by value. For these direct arguments
+such a copy must be read-only. Thus every path in `parameterWrites`
+traces to a `FieldOrigin` for a mutable argument. `fieldWrites` computes
+the caller's destinations independently from the argument expressions,
+parameter modes and caller bindings. This keeps the starting path even
+when a variable is itself a forwarded borrow.
+
+`runScopedBody` handles the ordinary function exit for both `opBodyRuns`
+and `FieldBlock.run`. Cleanup preserves the borrowed parts, including
+changes to fields. `FieldBindings.overwrites` limits updates in the
+original store to the caller's mutable arguments. The cell restriction
+also protects scalar roots. Within a struct cell the path restriction
+preserves a read-only sibling. The caller keeps its frame after receiving
+or discarding the result.
+
+`MojoGrimoireTest/Soundness/FieldCall.lean` proves the block premise
+for an assignment to a field of a mutable pair, and uses the call
+theorem to preserve the read-only pair beside it and the type of a
+delayed load. A nested call first copies the other pair's second field,
+then forwards two mutable fields and a scalar copy. The source probe
+prints `7 7 4 3 4` on the pin.
+
+Step 3a still needs to handle general argument expressions and prove
+the smaller-fuel premise from the grammar, including permissions for
+field assignments and nested calls, in the `runOpFunctions` induction.
 The public fragment is unchanged.

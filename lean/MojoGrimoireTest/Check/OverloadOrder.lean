@@ -49,6 +49,18 @@ private def call (args : String) := "def main():\n    print(f(" ++ args ++ "))\n
   some ("main", .unknownVariable "Nope")
 #guard rejection [call "", f, bad] == some ("main", .typeMismatch .bool .int)
 
+-- An origin is resolved at the overload's turn, before a signature
+-- between the declarations, but after a genuinely earlier error.
+private def origin := "def f(mut a: Int) -> ref [a] Int:\n    return a"
+private def other := "def g(x: Nope):\n    pass"
+
+#guard rejection [f, other, origin, main0] == some ("f$1", .escapingReference "f$1")
+#guard rejection [f, x, origin, main0] == some ("f$1", .escapingReference "f$1")
+#guard rejection [other, f, origin, main0] == some ("g", .unknownVariable "Nope")
+#guard rejection ["def f() -> Int:\n    return zz", other, origin, main0] ==
+  some ("f", .unknownVariable "zz")
+#guard rejection [call "zz", f, other, origin] == some ("main", .escapingReference "f$1")
+
 -- Flow still visits g before the second f, even though its missing
 -- return was collected after that of the second f.
 #guard rejection [f, "def g() -> Int:\n    pass", "def f(i: Int) -> Int:\n    pass", main0] ==

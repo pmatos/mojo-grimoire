@@ -14,8 +14,10 @@ open MojoSpecSite
 Name lookup selects the same struct, function, or method in a program and in its explicit form, where only the bodies differ. Field types remain identical. Both forms recognize the same destructor spellings in the same declarations.
 :::
 
-:::readable MojoGrimoire.Check.DeclPreservation.validTy_eq MojoGrimoire.Check.DeclPreservation.declarableTy_eq MojoGrimoire.Check.DeclPreservation.typeNameError_eq MojoGrimoire.Check.DeclPreservation.typeError_eq MojoGrimoire.Check.DeclPreservation.rejectTypeName_eq MojoGrimoire.Check.DeclPreservation.copyingOf_eq MojoGrimoire.Check.DeclPreservation.byValueIn_eq
-Validation assigns the same type validity, the same error to a name in a type and to a type that no value may have, rejects a declared type that names no type alike, gives the same copy policy to all scalar, struct, list and array types, and uses the same types by value, in a program and in its explicit form, which keeps every struct with whether it is register-passable.
+:::readable MojoGrimoire.Check.DeclPreservation.validTy_eq MojoGrimoire.Check.DeclPreservation.declarableTy_eq MojoGrimoire.Check.DeclPreservation.typeNameError_eq MojoGrimoire.Check.DeclPreservation.typeError_eq MojoGrimoire.Check.DeclPreservation.rejectTypeName_eq MojoGrimoire.Check.DeclPreservation.copyingOf_eq MojoGrimoire.Check.DeclPreservation.byValueIn_eq MojoGrimoire.Check.DeclPreservation.registerOrigin_eq
+Validation assigns the same type validity, the same error to a name in a type and to a type that no value may have, rejects a declared type that names no type alike, gives the same copy policy to all scalar, struct, list and array types, and uses the same types by value, in a program and in its explicit form, which keeps every struct's declared traits. The same parameters
+therefore fail the restriction on register-passable origins after all
+names resolve.
 :::
 
 :::readable MojoGrimoire.Check.DeclPreservation.elabFun_swap MojoGrimoire.Check.DeclPreservation.reflectedSig_eq MojoGrimoire.Check.DeclPreservation.callSig_eq MojoGrimoire.Check.DeclPreservation.methodSig_eq MojoGrimoire.Check.DeclPreservation.lateGetter_eq
@@ -136,4 +138,6 @@ MojoGrimoire.Check.DeclPreservation.resolveConformances_eq 5555502937380622625
 MojoGrimoire.Check.DeclPreservation.resolveParams_eq 14933808874610542364
 
 MojoGrimoire.Check.DeclPreservation.resolveSignature_eq 15020481062811898444
+
+MojoGrimoire.Check.DeclPreservation.registerOrigin_eq 2051474693097988134
 ```
