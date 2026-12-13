@@ -58,6 +58,7 @@ structure TyEnv where
   vars : List (Name × Ty)
   fixed : List Name := []
   resolved : List Name
+  localRefs : List Name := []
 
 /-- The type of the variable `x`. -/
 def TyEnv.lookup (env : TyEnv) (x : Name) : Option Ty := env.vars.lookup x
@@ -139,9 +140,13 @@ def inPlaceMethod : BinOp → Name
   | _ => "__iadd__"
 
 /-- The parameter of the method `fd` that takes the other operand of a
-binary operator, when `fd` takes exactly one after `self`. -/
+binary operator, when `fd` takes exactly one after `self`. An operator's
+`out` result is not an operand (#215). A getter still takes its index
+from the declared parameter pair. -/
 def otherParam (fd : FunDecl) : Option Param :=
-  match fd.params with
+  let ps := if inferredOperatorArity fd.name == some 2 then
+    fd.params.filter (·.conv != .out) else fd.params
+  match ps with
   | [_, prm] => some prm
   | _ => none
 
@@ -176,7 +181,8 @@ def chooseBinary (prog : Program) (resolved : List Name) (op : BinOp) (ta tb : O
 compiler checks as a transfer and borrows: the argument of `List[u](p^)`
 (#103), the target of `ref r = p^` (#102), the value of `_ = p^` (#250),
 an operand of a comparison
-that borrows it (`borrowedOperand`, #84), and an `Int` or a list that
+that borrows it (`borrowedOperand`), a built-in `print` or `len` argument,
+the left operand of a mixed `and` or `or` (#84), and an `Int` or a list that
 `not`, a mixed `and` or `or`, or a condition tests (#187). -/
 def borrowedTransfer : Expr → Expr
   | .transfer p => .place (.transferred p)

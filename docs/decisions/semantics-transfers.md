@@ -3,20 +3,24 @@
 This page continues [semantics.md](semantics.md#the-static-checker) with
 how the checker reads a transfer `p^` that does not move: `p^` of a value
 with no ownership to give up, `p^` followed by a field or a method, and a
-bare `p^` on an operand that a comparison borrows. It was split from
+bare `p^` that a call, comparison or truth test borrows. It was split from
 `semantics.md` to keep that page within the file-size budget.
 
-- `p^` of type `Int`, `Bool` or `None` (#131) is the place `p`: the
-  compiler warns that the transfer has no effect, and uses `p` as if `^`
-  were not there. So `p`
-  keeps its value, may be a `read` parameter, a field of one, a
-  reference, an element of a list or an array, or a field of an element,
-  is read when other places are, and may be passed to a `mut` parameter.
-  Inference rewrites `p^` to `p`, so the core calculus's transfer always
-  moves (#50, #43). Any other element, or a field of one, is rejected as
-  `transferFromElement`, as the compiler does, even an element of an
-  implicitly copyable or copyable struct type, or one that is itself a
-  list (#105). The compiler rejects it once it has typed the place, its
+- For a type used by value, `p^` is the place `p`. This holds for
+  `Int`, `Bool`, `None` (#131) and a `TrivialRegisterPassable` struct
+  (#217). The compiler warns that the transfer has no effect and uses
+  `p` as if `^` were absent. The place keeps its value and is read when
+  other places are. It may be a `read` parameter, a field of one, a
+  reference, an element of a list or an array, or a field of an element.
+  A mutable `p` may still be passed to a `mut` parameter.
+  Inference rewrites `p^` to `p` (#50, #43), even before a field or
+  method (#147). The core calculus's transfer always moves. For a
+  parameter `x: Int` and a list `n: List[Int]`, both
+  `x^.nope` and `n[0]^.nope` report `unknownAttribute` on `Int`.
+- A transfer of an element or a field of one whose type is not used by
+  value is `transferFromElement`, even when the element is a copyable
+  or implicitly copyable struct or is itself a list (#105). The
+  compiler rejects it once it has typed the place, its
   variable, fields and indices, whose own type errors, implicit copies,
   transfers and exclusivity come first: before it looks at what is
   initialized or invalidated, the list or an index, at a constant index
@@ -25,9 +29,10 @@ bare `p^` on an operand that a comparison borrows. It was split from
   [semantics-error-order.md](semantics-error-order.md#transfers-of-an-element). Any
   other place is typed in the same order from its variable outward
   ([semantics-error-order-place.md](semantics-error-order-place.md)).
-- `p^` followed by a field or a method, `p^.f` or `p^.m(…)`, is the place
-  `transferred p` (#66). The compiler warns that the transfer has no
-  effect, and borrows `p`: `p^.f` is the field `p.f`, read, copied or
+- For a type not used by value, `p^` followed by a field or a method,
+  `p^.f` or `p^.m(…)`, is the place `transferred p` (#66). The compiler
+  warns that the transfer has no effect and borrows `p`. The field
+  `p^.f` is `p.f`, read, copied or
   passed as that place is, and `p^.m(…)` calls `m` on `p`. `p` must be
   whole (`uninitializedUse`) and a value that `p^` could transfer: not a
   `read` or `ref` parameter (`transferFromBorrowed`), nor an element
@@ -55,10 +60,22 @@ bare `p^` on an operand that a comparison borrows. It was split from
   rejects it, so on the left of `==` the operand is `(p^)`. One passed
   to a `var` parameter moves the value, once the call's arguments have
   been read: Mojo makes the move after the late getters of the arguments
-  (#572). A bare `p^` passed to a `read` or `ref` parameter of a call, or
-  as the receiver of a `ref self` method, is borrowed, and the compiler
-  warns that the transfer has no effect; one passed `mut` is
-  `immutablePlace` ([semantics.md](semantics.md#the-static-checker)). A
-  bare `p^` passed to `print` or `len`, or as a struct's `__bool__`
-  operand of `and`, `or` and `not`, still moves; the rest of #84 covers
-  those. A tested `Int` or list is borrowed (#187).
+  (#572).
+- A call borrows a bare `p^` passed to a `read` or `ref` parameter, including
+  `self`, and the compiler warns that the transfer has no effect. Passed
+  `mut`, it is `immutablePlace`, and passed `var` or `deinit`, it moves.
+  The built-ins `print` and `len` borrow it, including a `print` used for
+  its `None` result. Inference gives these arguments the place
+  `transferred p`, so `print(xs^, xs.pop())` reads the shortened list
+  and `xs` stays usable. A declaration hiding either built-in keeps its
+  own conventions. A literal's elements still pass by value. For
+  `[x^, x]` the compiler moves `x` after reading both elements, an
+  order the model still needs to follow (#758).
+- A mixed `and` or `or` borrows a bare `p^` on the left with no warning,
+  even for a `var` or `deinit self` of `__bool__`, which takes a copy.
+  Inference uses `transferred p` here too, so a transfer from a `read`
+  parameter or an element is still rejected. On the right, under `not`
+  and in a condition, a struct's test follows the convention of `self`.
+  When both operands have the same struct type the result is an operand,
+  so a bare `p^` on the left moves even for a `read self`. A tested `Int`
+  or list is borrowed (#187).

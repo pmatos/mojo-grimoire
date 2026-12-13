@@ -25,7 +25,7 @@ def checkIterableElems (prog : Program) (u : Ty) {r : List Expr} (check : Below 
   | e :: es, h => do
     let t ← match e, h with
       | .list .unknown es', h => do
-        iterableLiteralTy prog u (← checkIterableElems prog u check es' (by below_bound h))
+        iterableLiteralTy prog u es' (← checkIterableElems prog u check es' (by below_bound h))
       | e, h => check e (by below_bound h)
     let k ← mark
     pure ((t, ← lateLocs prog e, k) :: (← checkIterableElems prog u check es (by below_bound h)))

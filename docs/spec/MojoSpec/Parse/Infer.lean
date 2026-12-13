@@ -47,25 +47,29 @@ its getter as a method.
 :::
 
 :::readable MojoGrimoire.Parse.inferPrint
-*Definition: `print`.* `print(…)` is a call of the `__call__` of a
-variable named `print` whose struct declares one, its arguments expected
-to have the types of that method's parameters; with no variable
-of that name in scope, a call of the program's own struct or function
-named `print`, which hides the standard library's (`builtinPrint`); and otherwise the `print` statement, whose arguments are expected
-to have no type.
+*Definition: `print`.* A variable named `print` whose struct declares
+`__call__` receives the call with the arguments expected by that method.
+With no such name in scope, a struct or function named `print` in the
+program hides the standard library's function (`builtinPrint`).
+The built-in `print` expects no particular type of its arguments and
+borrows each bare `p^`, also when its `None` result is used.
 :::
 
 :::readable MojoGrimoire.Parse.inferCond
 *Definition: a condition.* The condition of an `if` or a loop that is an
 $`\mathsf{Int}` or a list is its test $`\mathsf{truth}\ c`, which borrows
-a bare $`p\,\hat{}`; a struct condition is the call of its `__bool__`,
-which a bare $`p\,\hat{}` moves as a call does (`toBool`). Any other
-condition stays as inference gives it, so a struct that declares no
-`__bool__` is not specified.
+a bare $`p\,\hat{}`. A struct that declares `__bool__` calls it, so a bare
+$`p\,\hat{}` follows the convention of `self` as in any call (`toBool`). A struct without that
+method, an array or a value of type `None` also gets the test
+$`\mathsf{truth}\ c`. It gives `missingMethod` for `__bool__` after the
+condition itself has a type and before a read or copy of its value.
+Other conditions stay as inference gives them.
 :::
 
 :::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.inferBlock
-*Definition: statements.* `var x = e` declares $`x` with the type of $`e`,
+*Definition: statements.* A written type resolves its collection
+names in the scope before the declaration (`collectionType`).
+`var x = e` declares $`x` with the type of $`e`,
 $`\mathsf{None}` for a call that returns nothing,
 and `ref x = e` binds $`x` with the type of $`e`; $`x` may change what
 it points to when $`e`, once inferred, may (`TyEnv.mutableAt`), so also
@@ -110,7 +114,8 @@ an inner variable shadows it. Other returned expressions initialize the
 :::
 
 :::readable MojoGrimoire.Parse.FunDecl.inferStart MojoGrimoire.Parse.inferFun MojoGrimoire.Parse.inferStruct MojoGrimoire.Parse.inferProgram MojoGrimoire.Parse.inferRaw MojoGrimoire.Parse.parse
-*Definition: parsing a program.* Inference starts each function from its
+*Definition: parsing a program.* Inference resolves the collection
+names in a signature (`collectionTypes`) and starts each function from its
 parameters, and each destructor from `self`, with the structs that the
 program's declarations resolve in their order (`resolvedInOrder`). The values a function returns
 are expected to have its result type, a reference's included: a literal
@@ -131,23 +136,23 @@ are found apart, by `parseSubset`.
 :::
 
 ```pins
-MojoGrimoire.Parse.FunDecl.inferStart 7069911409007973381
+MojoGrimoire.Parse.FunDecl.inferStart 9283004221484953664
 
 MojoGrimoire.Parse.eagerValue 1235852850142766857
 
-MojoGrimoire.Parse.inferPrint 16206445585531846833
+MojoGrimoire.Parse.inferPrint 17370295885444333852
 
-MojoGrimoire.Parse.inferCond 11844788269487853868
+MojoGrimoire.Parse.inferCond 1916471872781551724
 
 MojoGrimoire.Parse.inferTarget 611163056951022123
 
-MojoGrimoire.Parse.inferStmt 1976852396197070081
+MojoGrimoire.Parse.inferStmt 8916127009904065656
 
 MojoGrimoire.Parse.inferBlock 17541987336303407467
 
-MojoGrimoire.Parse.inferFun 12413837686250692413
+MojoGrimoire.Parse.inferFun 3239991245568032115
 
-MojoGrimoire.Parse.inferStruct 742873788409435395
+MojoGrimoire.Parse.inferStruct 18241566799410221417
 
 MojoGrimoire.Parse.inferProgram 880958361962294933
 

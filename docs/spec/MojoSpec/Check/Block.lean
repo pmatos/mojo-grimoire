@@ -24,10 +24,11 @@ including the receiver of a method that declares its `self` `out` outside
 
 :::readable MojoGrimoire.Check.checkCond MojoGrimoire.Check.checkStmt MojoGrimoire.Check.checkScope MojoGrimoire.Check.checkBlock MojoGrimoire.Check.checkBlock_cons MojoGrimoire.Check.checkBlock_nil MojoGrimoire.Check.checkStmt_expr
 *Rule: blocks.* A statement that holds no block, including a standalone
-expression, is checked by the rule of statements. A condition needs a $`\mathsf{Bool}`: inference
-makes one of an $`\mathsf{Int}` or a list its test $`\mathsf{truth}\ c`
-(`MojoGrimoire.Parse.inferCond`). That test is `typeMismatch` in a
-program that holds a constant test that makes code dead
+expression, is checked by the rule of statements. A condition needs a
+$`\mathsf{Bool}`. A condition whose type lacks `__bool__` gives
+`missingMethod` (`MojoGrimoire.Parse.inferCond`). The test
+$`\mathsf{truth}\ c` of an $`\mathsf{Int}` or a list gives `typeMismatch`
+in a program that holds a constant test that makes code dead
 (`rejectFolded`).
 
 * `if` needs a $`\mathsf{Bool}` condition and joins its branches, each a
@@ -59,18 +60,21 @@ leaves the state, and its head checks after that reset, then its tail. What the 
 branch or a loop's body is kept after it, in the order of the text.
 :::
 
-:::readable MojoGrimoire.Check.outSelfState MojoGrimoire.Check.bodyStates MojoGrimoire.Check.bodyStates_names MojoGrimoire.Check.bodyStates_congr MojoGrimoire.Check.bodyStates_of_no_out
-*Definition: an `out` method's receiver.* A method other than
-`__init__` that declares its `self` `out` has, in its body, a `self` of
-type $`\mathsf{None}`: it starts constructing, holds nothing, and is never
-built, since $`\mathsf{None}` has no field and no initializer. A body
-starts from its parameters' states ($`\mathtt{paramState}`), with this
-`self` the exception: another `out` parameter, a function's or a method's
-result, starts as $`\mathtt{paramState}` gives it, constructing and
-holding nothing. Where no parameter is `out`, those are the states
-that $`\mathtt{paramState}` gives. Each state carries its parameter's
-name, and the states depend only on the parameters and the declaration's
-name.
+:::readable MojoGrimoire.Check.outSelfState MojoGrimoire.Check.fieldless MojoGrimoire.Check.initSelfState MojoGrimoire.Check.bodyStates MojoGrimoire.Check.bodyStates_names MojoGrimoire.Check.bodyStates_congr MojoGrimoire.Check.bodyStates_of_no_out
+*Definition: the state of an output parameter.* In `__init__`, `out self`
+has the declared struct type. When the struct has no fields, the
+receiver already holds a whole value. It may be read or replaced
+immediately, and a bare `return` needs no prior write. Moving it out
+requires a replacement before the initializer returns. When the struct has fields, the receiver starts
+with none of them initialized.
+
+In another method, `out self` has type `None`. It holds nothing and is
+never built, since `None` has no field and no initializer.
+
+The remaining parameters start in their ordinary states (`paramState`).
+An `out` result starts constructing and holds nothing. Each parameter
+keeps its name. The entry records depend only on the parameters, the
+declaration's name and which struct types have no fields.
 :::
 
 ```pins
@@ -86,13 +90,17 @@ MojoGrimoire.Check.checkStmt_expr 2285130373008814901
 
 MojoGrimoire.Check.outSelfState 14456890537342041849
 
-MojoGrimoire.Check.bodyStates 16696241287014284290
+MojoGrimoire.Check.fieldless 6408565363584481641
 
-MojoGrimoire.Check.bodyStates_names 822697932521232851
+MojoGrimoire.Check.initSelfState 1495895989608429784
 
-MojoGrimoire.Check.bodyStates_congr 2423622948174088307
+MojoGrimoire.Check.bodyStates 4299678020835753620
 
-MojoGrimoire.Check.bodyStates_of_no_out 17804726308065467341
+MojoGrimoire.Check.bodyStates_names 5662041576603795106
+
+MojoGrimoire.Check.bodyStates_congr 1295366060735704204
+
+MojoGrimoire.Check.bodyStates_of_no_out 11970317655809950363
 
 MojoGrimoire.Check.checkBlock_cons 6121203061211706275
 

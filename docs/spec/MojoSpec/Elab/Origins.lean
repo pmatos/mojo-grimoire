@@ -127,6 +127,9 @@ that leaves a part's old value in its variable until the variable dies
 keeps that value until then, and it dies with the variable. An
 assignment to a slot whose value reads the slot's old value destroys that
 value at the store, so the parts below the slot are live before it too.
+To find these parts at a simple statement, first take the slots it uses,
+including uses through references, and the slots it carries through from
+those live after it. Of these, only the slots it uses can die there.
 
 For the loop, one pass through the body gives the liveness of whole
 slots: the body's liveness keeps each slot live after it, or removes it,

@@ -4,6 +4,19 @@ The receiver of an explicit `__init__` or `__deinit__` has its own rules.
 `out self` is built field by field and must be whole when the initializer
 returns. `deinit self` is destroyed field by field (#38, step 6).
 
+## Initializers of structs without fields
+
+The pinned compiler accepts `pass`, a bare return in a branch and a
+read of `self` before any assignment in such an initializer (#161).
+Moving `self` out without replacing it gives `uninitializedAtExit`.
+A recursive assignment `self = E(False)` guarded by a Boolean destroys
+the old receiver before the new one reaches its caller.
+
+In `bodyStates` the `out self` of `__init__` therefore starts whole
+when its struct declares no fields, with the same obligation at exit.
+This agrees with the value allocated by `emptyStruct`. The receiver is
+still constructing. Other output parameters retain their entry rules.
+
 ## Destructors of pass statements
 
 Elaboration drops each direct field of `self` that needs a drop as a slot

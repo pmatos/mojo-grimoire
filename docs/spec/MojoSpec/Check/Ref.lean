@@ -149,7 +149,7 @@ MojoGrimoire.Check.refLocated 9477465480783591846
 
 MojoGrimoire.Check.refReturn 11325505356999429074
 
-MojoGrimoire.Check.structMisfit 12466636300393603242
+MojoGrimoire.Check.structMisfit 10776345827205039381
 
 MojoGrimoire.Check.refSubscripts 9011007786544511173
 
