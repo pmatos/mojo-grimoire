@@ -36,12 +36,9 @@ A function's, a method's or a struct's body that holds only its
 docstring, any string literal alone on its line, is "body must not be
 empty", at the docstring's last line, when any token follows it in the
 file; at the end of the file, after which only blank lines, whitespace
-and comments stand, the pin accepts it, and so does the model (#980). A
-later file-scope expression, a missing or forbidden declaration name,
-or a semicolon at column zero takes precedence over that error. A named
-`trait`, `comptime` declaration or malformed named signature leaves the
-empty-body error first. So does a line containing only `pass`, `break`,
-`continue` or `...`, including when semicolons separate them.
+and comments stand, the pin accepts it, and so does the model (#980). An
+error at file scope, such as a later top-level expression, comes before
+that error, by the [order of syntax errors](conformance-parse-order.md).
 Probed against the nightly 1.3.0.dev2026111905 on 2026-12-11; each guard
 is in `DocstringBodies.lean`, where `callF` and `printOne` are a `main`.
 

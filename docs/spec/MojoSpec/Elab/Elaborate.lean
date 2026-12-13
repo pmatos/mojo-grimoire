@@ -171,6 +171,15 @@ A while test that returns a Boolean reference keeps its origins until execution 
 whose last use was the test.
 :::
 
+:::readable MojoGrimoire.Elab.flatWrites MojoGrimoire.Elab.flatBlock_eq MojoGrimoire.Elab.elabFlat MojoGrimoire.Elab.elabBlockTree_eq_elabFlat
+*Theorem.* A statement without a child block needs to know only which
+of its proper parts stay with their variable. For a body of such
+statements, consulting the open summary at each step preserves the
+explicit statements and the exact order of the live slots. The complete
+ordered list of writes is available separately on demand. A body with
+a branch or a loop keeps the full account of writes for its inner blocks.
+:::
+
 :::readable MojoGrimoire.Elab.elabStmtTree MojoGrimoire.Elab.elabBlockTree
 *Definition: destruction from the summaries.* A statement and a block are
 made explicit as above, given the tree of the summaries of their liveness
@@ -179,8 +188,11 @@ found by walking its body again, so a loop nested in other loops is not
 walked once for each of them. What the rest of a block assigns on every
 path is found in one pass from the end of the block (`mustStep`), not by
 walking the rest again at each statement. A statement without a block is
-made explicit as above. The slots live before a statement are the same,
-perhaps in another order, and so are the statements (`elabStmtTree_live`).
+made explicit as above. Within the body, `break` uses the slots live
+after the loop and `continue` those live at the head after removing
+temporaries of the test. The same slots are live before each statement,
+perhaps in another order. The explicit statements agree in every detail
+(`elabStmtTree_live`).
 :::
 
 :::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.outResult MojoGrimoire.Elab.outResult_nil MojoGrimoire.Elab.skipEntry MojoGrimoire.Elab.elabFun
@@ -201,22 +213,20 @@ function does not own, such as a field of `self` in `__init__`. An owned paramet
 dropped before the body runs, and so is an assigned part of a `var`,
 `mut` or `deinit` parameter that the body replaces before any use; the `out` result is kept for the caller,
 like a `mut` parameter, so only the value an assignment to it replaces
-dies, at its last use (`outResult`); the entry drop of that slot is
-skipped, since it holds an uninitialized blank on entry, which is no value
-to destroy (`skipEntry`); the rest of the body is made explicit with the
-kept slots live at its end. Each block tracks the references in its own scope. The body's temporaries are named first
+dies, at its last use (`outResult`). On entry the result is empty.
+Its drop is skipped even when fields of other parameters die first
+(`skipEntry`). Those fields still die in order. If the body assigns
+the result twice, the second assignment destroys the first value.
+The kept slots are live at the end of the body. Each block tracks the references in its own scope. The body's temporaries are named first
 (`tempBlock`): each hidden variable is a local variable declared where
 its temporary is made, so a temporary dies with the values that die
 where it does, as the one declared last, or, when it dies at the
 call in whose arguments it is made, with that call's temporaries, the
 last made first (`Elaborated.opAt`). A `deinit` parameter dies field by
 field, as the `self` of a destructor does, and its fields that die at one
-operation die in the order it reads them (`readBlock`). A body without a
-`break` or a `continue` is made explicit from the summaries of its
-liveness, which gives the body that `elabBlockLive` gives
-(`elabBody_live`), and one with them by `elabBlockLive`, since the slots
-live where a `break` or a `continue` goes depend on those live after its
-loop.
+operation die in the order it reads them (`readBlock`). Every body is made explicit
+from its summaries of liveness. This gives the body that `elabBlockLive`
+gives (`elabBody_live`), including for loops with `break` and `continue`.
 :::
 
 :::readable MojoGrimoire.Elab.elabDeinit
@@ -241,11 +251,19 @@ every function, initializer, method and destructor. The initializers a struct de
 ```pins
 MojoGrimoire.Elab.elabStmt 16170278818032574263
 
+MojoGrimoire.Elab.flatWrites 12718457815263645264
+
+MojoGrimoire.Elab.flatBlock_eq 9773290289364674969
+
+MojoGrimoire.Elab.elabFlat 16345344164505434919
+
+MojoGrimoire.Elab.elabBlockTree_eq_elabFlat 1202026931851320923
+
 MojoGrimoire.Elab.elabBlockLive 10959688126310680809
 
 MojoGrimoire.Elab.elabBlock 17302016011124808687
 
-MojoGrimoire.Elab.elabBody 15400203903937177819
+MojoGrimoire.Elab.elabBody 5763989066672761929
 
 MojoGrimoire.Elab.ownedParams 5274301220578950193
 
@@ -255,7 +273,7 @@ MojoGrimoire.Elab.outResult 7104727928106073074
 
 MojoGrimoire.Elab.outResult_nil 474485785732775423
 
-MojoGrimoire.Elab.skipEntry 14920727947714855944
+MojoGrimoire.Elab.skipEntry 9420252467333591785
 
 MojoGrimoire.Elab.elabFun 14549640962094820304
 
@@ -269,7 +287,7 @@ MojoGrimoire.Elab.elabStmtLive 10326637353369333081
 
 MojoGrimoire.Elab.elabStmtLive_snd 4941703082564434782
 
-MojoGrimoire.Elab.elabStmtTree 5694980476614538321
+MojoGrimoire.Elab.elabStmtTree 6167634903007671784
 
 MojoGrimoire.Elab.elabBlockTree 17877291855728924733
 ```

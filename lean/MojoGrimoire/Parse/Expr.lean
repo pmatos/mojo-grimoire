@@ -81,6 +81,22 @@ def stringRest (s : String) : List Token → String × List Token
   | ⟨.str t, _⟩ :: rest => stringRest (s ++ t) rest
   | toks => (s, toks)
 
+/-- A local `List` or `Array` can be a plain variable or a subscript
+like `List[i]`. Only the type-shaped forms need their own treatment:
+`List[T](…)`, `Array[T, n]` and an index that is a type name rather than
+a variable. Inference resolves them using the receiver's type (#232). -/
+def collectionApplication (fuel : Nat) (x : Name) : P (Option Ty) := do
+  let st ← get
+  unless st.locals.contains x do return none
+  let .ok (t, rest) := (ty fuel).run st | return none
+  if let .list _ := t then
+    let called := rest.toks.head?.any (·.tok == .sym "(")
+    if !called && (st.toks[2]?).any (fun tok => match tok.tok with
+        | .ident y => y == "True" || y == "False" || y == "None" || st.locals.contains y
+        | _ => false) then return none
+  set rest
+  return some t
+
 mutual
 /-- Reads an expression. -/
 def expr (fuel : Nat) : P Expr :=
@@ -216,15 +232,21 @@ def primary (fuel : Nat) : P Term :=
     | some (.ident "True") => let _ ← next; pure (.expr (.bool true))
     | some (.ident "False") => let _ ← next; pure (.expr (.bool false))
     | some (.ident "fn") => fnRemoved
-    | some (.ident "List") =>
-      let _ ← next
-      expectSym "["
-      let t := typeArgument (← ty n)
-      expectSym "]"
-      expectSym "("
-      match ← exprList n ")" with
-      | [] => pure (.expr (.list (.list t) []))
-      | args => pure (.expr (.listInit t args))
+    | some (.ident x) =>
+      if x == "List" || x == "Array" then
+        if let some t ← collectionApplication n x then
+          let args ← if ← acceptSym "(" then exprList n ")" else pure []
+          return .expr (.list t args)
+      if x == "List" && !(← get).locals.contains x then
+        let _ ← next
+        expectSym "["
+        let t := typeArgument (← ty n)
+        expectSym "]"
+        expectSym "("
+        match ← exprList n ")" with
+        | [] => return .expr (.list (.list t) [])
+        | args => return .expr (.listInit t args)
+      pure (.place (.var (← name)))
     | some (.sym "(") =>
       let _ ← next
       let e ← expr n

@@ -27,6 +27,11 @@ Tier: direction; area: lean-model
 The human ruled this on 2026-12-05 (#578) and, for the queueing, on
 2026-12-07.
 
+Paused since 2026-12-13: no CI job runs the check while the proofs are
+parked and build nightly outside the PR gate (ADR-2026-12-13-1321). The
+manifest stays as it is, and the rule applies again when the proofs come
+back.
+
 ## Why
 
 An agent under pressure can make a proof go through by weakening what it

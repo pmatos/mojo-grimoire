@@ -8,9 +8,9 @@ result, whatever its operands, is also what inference gives it, but for
 `and` and `or` on two operands of the same type that they give
 (`testedSame`, #187). A `Bool`
 compared with an empty literal is a type mismatch, found from the forms
-of the operands before they are read (#286). An operator method with the wrong
-number of operands or an in-place method with a result is rejected when
-the compiler resolves its signature (`operatorMisfit`).
+of the operands before they are read (#286). The compiler checks the
+operand count and any result requirement when it resolves an operator
+method's signature (`operatorMisfit`).
 -/
 
 namespace MojoGrimoire.Check
@@ -64,10 +64,8 @@ def compares (op : BinOp) : Bool :=
 right operand `b`, found before they are read: an empty literal with no
 type beside a `Bool` is the argument `rhs` of the `Bool`'s method, which
 the compiler cannot convert to a `Bool`, a type mismatch (#286). A
-literal with typed elements is one too when its first element is an
-`Int`, a list, an array, a struct or `None` (`MojoGrimoire.Check.boolRhsMisfit`, #338). The
-others are `MojoGrimoire.Check.boolRhsMisfit` when they hold an empty
-literal (#300), and wait for #165 otherwise. -/
+nonempty literal may reach the initializers of `Bool` instead
+(`MojoGrimoire.Check.boolRhsMisfit`, #165, #300, #338). -/
 def boolLiteralMisfit (op : BinOp) (ta : Option Ty) (b : Expr) : Option CheckError :=
   if compares op && ta == some .bool &&
       b matches .list .unknown [] then some (.typeMismatch .bool .unknown)
@@ -131,15 +129,24 @@ def operatorArity (m : Name) : Option (Nat × Nat) :=
     then some (2, 2)
   else (inferredOperatorArity m).map fun n => (n, n)
 
+/-- The operator names reserved to methods (#1174). The compiler accepts
+`__await__` and the in-place names on free functions with the right
+signatures. The others require methods even when their operand counts fit. -/
+def methodOnlyOperator (m : Name) : Bool :=
+  (operatorArity m).isSome && m != "__await__" && !inPlaceOperator m
+
 /-- At first lookup or, if unused, after the functions' bodies (#231),
 the compiler counts all parameters except `out` as operands. Only after
-the count fits does it check that an in-place method returns nothing,
-whether by a declared result, a reference or an `out` parameter (#200). -/
+the count fits does it check the result. No type in the subset is
+`__mlir_type.i1`, the result `__mlir_i1__` requires (#1172). An in-place
+method must return nothing, whether by a declared result, a reference
+or an `out` parameter (#200). -/
 def operatorMisfit (fd : FunDecl) : Option CheckError := do
   let (least, most) ← operatorArity fd.name
   let operands := fd.params.countP (·.conv != .out)
   if operands < least then return .arityMismatch fd.name least operands
   if operands > most then return .arityMismatch fd.name most operands
+  if fd.name == "__mlir_i1__" then return .invalidReturn fd.name
   if inPlaceOperator fd.name && (fd.result != .noneType || fd.origin.isSome ||
       fd.resultOut.any (·.ty != .noneType)) then return .invalidReturn fd.name
   none

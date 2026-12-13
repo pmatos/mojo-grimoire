@@ -86,4 +86,13 @@ private def f0 : String := "def f():\n    pass\n"
 -- Its signature comes before the redefinition.
 #guard rejection (source [f0, main0, "def f(x: Nope):\n    pass\n", f0]) == some ("f", .unknownVariable "Nope")
 
+-- An unknown result prevents overload resolution even when the call
+-- would select the declaration whose result is known (#960).
+private def intResult := "def f(x: Int) -> Int:\n    return 1\n"
+
+#guard rejection (source [intResult, "def f(var x: Int) -> Nope:\n    return 2\n", main0]) ==
+  some ("f", .unknownVariable "Nope")
+#guard rejection (source ["def main():\n    print(f(1))\n", intResult,
+    "def f(x: Bool) -> Nope:\n    return 2\n"]) == some ("f", .unknownVariable "Nope")
+
 end MojoGrimoireTest.Check.SecondMain

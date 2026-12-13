@@ -72,6 +72,12 @@ where its temporaries were never filled.
   it, die at their own last use, as the compiler does (#917). A value moved away with
   `^` is not destroyed there, nor one that `p^.m(…)` gives to a method
   that takes `var self`.
+- When `and` or `or` skips its right operand, a local value that the
+  operand would have consumed dies as soon as the left operand decides
+  the result (#93). This holds for a transferred argument in
+  `pick(False) and check(a^)` and a receiver passed to `var self` in
+  `pick(True) or a^.take()`. In an `if`, the value dies before the
+  selected branch runs.
 - The index expressions of a place are evaluated before the place is
   located, and a value whose last use is in one dies there, before the
   place is read or assigned: the index is elaborated like the operation at
@@ -93,7 +99,18 @@ where its temporaries were never filled.
 - A `break` goes on with the values live after its loop, and a
   `continue` with those live at the loop's next test, so a value that
   neither uses dies before it, at its last use or at the start of the
-  branch that holds it, as the pin does (#276).
+  branch that holds it, as the pin does (#276). A body's liveness summaries
+  take the slots live at both destinations as well as those live after
+  each statement. Every loop supplies its own destinations, including on
+  the second pass that keeps assigned parts live. The summary of a
+  nested loop is shared across both passes (#990). With no assigned
+  parts the second pass has the same head and can be omitted. An `if`
+  without exits shares its continuation, and two branches that only add
+  slots with no assigned parts can share the longer summary. This avoids
+  repeated walks of nested loop bodies. The work of handling a growing
+  number of distinct live slots still depends on the sizes of those lists.
+  Theorem `MojoGrimoire.Elab.elabBody_live` gives equality of the complete
+  explicit body, including the order of destruction.
 - A `var` parameter that the body never uses dies before the body runs.
 - A `mut` parameter, `self` in a `mut self` method among them, is the
   caller's: the function never destroys its value, which lives at every
@@ -129,6 +146,29 @@ where its temporaries were never filled.
   that a statement's call returns keeps the variable alive past the
   statement's other values (#422), a field of it that dies there dies
   with the variable, not before it.
+- In a straight-line body a statement needs to know which of its defined
+  proper parts the remaining statements replace (#1004). The suffix
+  summary leaves reference bindings open. A query uses the bindings in
+  scope after the statement, so a new reference needs no second walk of
+  the suffix. The theorem `elabBlockTree_eq_elabFlat` preserves the
+  ordered live slots, explicit statements and full list of writes. Bodies
+  containing a branch or loop still use the original tree walk.
+- An `out` result starts empty. Before running the body, skip its drop
+  even if other parameters or their fields die first (#1193). For example,
+  replacing `x.a.n` before reading it can put its drop ahead of the
+  result's. Keep that drop and every other parameter drop in order.
+  Stop at the first statement that is not a drop. A second assignment
+  to the result destroys the value of the first one
+  ([result cells](semantics-interpreter.md), #448).
+- Before adding the assigned parts a dying slot holds, a simple statement
+  has only the slots it uses and those it carries through from the slots
+  live after it. Only a used slot can be absent from the latter. Searching
+  just those uses avoids comparing every live slot with the entire list
+  at every statement of a block of declarations followed by reads (#993).
+  Theorems `liveStmt_eq_liveHeld` and `liveBlock_eq_blockHeld` in
+  `MojoGrimoire.Elab` preserve the complete ordered lists. Removing a
+  declaration and placing drops can still take time linear in the number
+  of live slots at a statement.
 - Inside `__deinit__`, each field of `self` dies on its own, after its own
   last use, and a field never used dies before the body runs. The human
   ruled on 2026-11-15 that the model gets this right from the start. So
@@ -167,6 +207,14 @@ where its temporaries were never filled.
   `print(p < S(5))` destroys `p` and then `S(5)`, and with `p` a local
   variable, `S(5)` and then `p`; `g(p, l, S(5))` with `l` a local destroys
   `p`, `S(5)`, `l`.
+- A copy into a `var` parameter or a struct field of a `@fieldwise_init`
+  construction can end the source's lifetime (#258). In `gv(y, x[0])`
+  the copy of `y` reaches the callee, but the original dies before the
+  late getter of `x[0]` if nothing else reads it. In `f(x[0], y, z[0])`
+  it dies between the getters. For several copies the last one counts.
+  The getter's receiver, places still needed by another operand and
+  pending transfers stay live. The model still takes the copy before
+  an earlier getter can change its source (#1148).
 - The values that a call made die the last made first (#199). They are
   the temporaries that it borrows, made as its arguments are evaluated,
   left to right; the hidden variables of the temporary origin arguments

@@ -26,15 +26,13 @@ check (`TypeCleanup.Tracks`) from every start (`TypeCleanup.Start`):
 
 ## Failure transfer (item 3a of the plan)
 
-`rejectNoneCopy` catches every failure of its typing probe and takes it
-for a type that is not `None`. So where the source probe fails, the
-wrapped probe must fail too. A success-to-success induction cannot say
-that, and a failure field for `typePlace` and `checkIndex` alone has no
-provable step: `typePlace` runs `checkIndex`, which runs `checkExprAs` and
-`checkArg` on any index. So failure transfer is a clause of the relation
-in every field (`Tracks` = `Follows` and `Fails`), not new fields or a
-companion structure. The statement keeps its fields; only the relation
-grows.
+The induction carries failure transfer in every field
+(`Tracks` = `Follows` and `Fails`). Originally `rejectNoneCopy` caught
+a failure of `typePlace`, whose `checkIndex` may run `checkExprAs` and
+`checkArg` on any index. Since #815 it catches only a failure of the
+path lookup `placeTy`. A failure of that lookup in the source must
+still transfer to a wrapping so that both leave the error to the
+ordinary place checks.
 
 The clause carries no error class. That is enough for every catching site
 of the leaves and places: `rejectNoneCopy` needs only "fails where the
@@ -77,8 +75,10 @@ Step lemmas from `DropBelow` at the step's measure:
   scalar-literal arm included;
 - `unary_step` and `copy_step`, wrapped or not (`tracks_wrapped`).
 
-`copy_step` uses the failure clause: the probe finds the same type at a
-place and at its wrapping, a failure included (`probe_wraps`).
+In `copy_step`, `tracks_noneCopy` needs only the same shape of state.
+The lookup gives the same type at a place and its wrapping, including
+`unknown` on failure. For `None`, both reject whatever the indices do
+(`tracks_rejectMisfit`).
 
 `checkIndex_step` covers every index:
 
