@@ -72,6 +72,7 @@ private def base : List String := [
 
 -- The field's old value dies before the body. The blank `r` is not destroyed.
 #guard elabOf base "fill" matches some (.drop (.field (.field (.var "x") "a") "n") :: .assign .. :: _)
+#guard (elabOf base "fill").map (drops xan) == some 1
 #guard (elabOf base "fill").map (drops r) == some 0
 #guard outcome base == some (.finished ["drop 1", "2 3", "drop 3", "drop 2"])
 
@@ -150,16 +151,16 @@ private def part : List String := [
 #guard outcome part == some (.finished
   ["drop 1", "drop 3", "2 5 4", "drop 5", "drop 4", "drop 2"])
 
--- With no drop of a part before it, an unused `var` leaves the result blank too.
+-- With no drop of a part before it, the result is left blank too.
 private def plain : List String := [
-  "def fill(out r: C):",
-  "    var x: C",
+  "def fill(var x: C, out r: C):",
   "    r = C(3)",
   "def main():",
-  "    var r = fill()",
+  "    var r = fill(C(9))",
   "    print(r.id)"]
 
+#guard (elabOf plain "fill").map (drops (.var "x")) == some 1
 #guard (elabOf plain "fill").map (drops r) == some 0
-#guard outcome plain == some (.finished ["3", "drop 3"])
+#guard outcome plain == some (.finished ["drop 9", "3", "drop 3"])
 
 end MojoGrimoireTest.Elab.OutResult
