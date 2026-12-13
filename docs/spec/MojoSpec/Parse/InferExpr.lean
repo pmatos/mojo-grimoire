@@ -248,7 +248,8 @@ other operand's type when the rules above say so (`TyEnv.compared`).
 $`\mathsf{List}[u](e^+)` is a list of $`u`, whose arguments are expected
 to have no type. Its one argument $`p\,\hat{}` becomes the place
 $`p\,\hat{}` (`borrowedTransfer`), which Mojo borrows, since the
-initializer takes it by `ref`. The elements of a literal are expected to have its
+initializer takes it by `ref`; so does the argument $`p\,\hat{}` of
+$`q.\mathtt{\_\_init\_\_}` on a list $`q`. The elements of a literal are expected to have its
 element type, and the arguments of a call the types of its parameters; the
 argument of `append` is expected to be an element of the list, and the
 index of `pop(i)` an $`\mathsf{Int}`. The drops
@@ -265,7 +266,7 @@ $`p` itself.
 ```pins
 MojoGrimoire.Parse.inferPlace 13838682978538503023
 
-MojoGrimoire.Parse.inferExpr 141743000714546621
+MojoGrimoire.Parse.inferExpr 18377987858918918776
 
 MojoGrimoire.Parse.literalResult 5377527077705546913
 

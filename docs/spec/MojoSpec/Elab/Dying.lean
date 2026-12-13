@@ -49,7 +49,7 @@ and the type of the reference unchanged.
 
 :::readable MojoGrimoire.Elab.originOrder MojoGrimoire.Elab.operandReads MojoGrimoire.Elab.operandsReads MojoGrimoire.Elab.opPlaces MojoGrimoire.Elab.stmtOps MojoGrimoire.Elab.readRank
 *Definition: the places an operation reads.* An operation reads its
-operands in order. A method reads its receiver before its arguments.
+operands in order. A method reads its receiver before its arguments when the receiver is evaluated.
 A nested operation that produces a value reads its operands itself.
 A statement reads the places of the operation at its top. A slot's rank
 is the first position at which one of those places overlaps it.
@@ -123,7 +123,7 @@ MojoGrimoire.Elab.boundOperand 7418624183066741600
 
 MojoGrimoire.Elab.originOrder 13327324023060144194
 
-MojoGrimoire.Elab.opPlaces 12001921586229482249
+MojoGrimoire.Elab.opPlaces 17550297374576706847
 
 MojoGrimoire.Elab.stmtOps 10453799554276568491
 

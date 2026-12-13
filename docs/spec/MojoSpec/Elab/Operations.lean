@@ -98,7 +98,8 @@ dies as soon as the left operand decides the result, before either
 branch of an `if` runs. Temporaries that the right operand would have
 created need no cleanup.
 A method call never destroys the slot it
-consumes, though it uses it. The argument of $`\mathsf{List}[u](e)` is
+consumes, though it uses it, and its receiver is an operand only when the
+call evaluates it (`receiverOperand`). The argument of $`\mathsf{List}[u](e)` is
 used by reference, as that of `len`, so a value whose last use it is dies
 once the new list is built. So is an operand of a comparison of two
 arrays or two lists, a place or a call that returns a reference, which
@@ -131,7 +132,7 @@ MojoGrimoire.Elab.droppedIn 9042360765056672266
 
 MojoGrimoire.Elab.droppedList 15373149855560703649
 
-MojoGrimoire.Elab.elabExpr 15345410432522246359
+MojoGrimoire.Elab.elabExpr 9582778265864784929
 
 MojoGrimoire.Elab.elabOps 15399935918155689002
 

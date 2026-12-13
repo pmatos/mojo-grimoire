@@ -35,12 +35,15 @@ def checkConstructed (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
       | .ok sig => if builds sig then
           (· ++ consumedArgs sig.params args) <$> changedArgs prog sig.params args else pure []
       | .error _ => pure []
-    | .method q m args => match methodSig prog (← placeTy prog q) m args.length with
+    | .method q m args => do
+      let t ← placeTy prog q
+      let operands := builtOperands t m q args
+      match methodSig prog t m args.length with
       | .ok sig =>
         let consumed := (sig.self.bind fun s => consumedReceiver s.conv q).toList ++
           consumedArgs sig.params args
         if builds sig then
-          (· ++ consumed) <$> changedArgs prog sig.allParams (.place q :: args) else pure []
+          (· ++ consumed) <$> changedArgs prog (operands.1 sig) operands.2 else pure []
       | .error _ => pure []
     | .listInit u [a] => changedArgs prog [⟨.ref, "iterable", .list u⟩] [a]
     | _ => pure []

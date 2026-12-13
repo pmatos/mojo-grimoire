@@ -25,7 +25,8 @@ def topOperands (ctx : Ctx) (e : Expr) : List Expr :=
   | .call f args => refOperands args (callModes ctx.prog f)
   | .method p m args =>
     let ms := methodModes ctx.prog ctx.env p m args.length
-    refOperands (.place p :: args) (ms.1 :: ms.2)
+    if receiverEvaluated p m then refOperands (.place p :: args) (ms.1 :: ms.2)
+    else refOperands args ms.2
   | .binary op a b => if op == BinOp.and || op == BinOp.or then [] else [a, b]
   | .unary _ a => [a]
   | .copy p => [.place p]

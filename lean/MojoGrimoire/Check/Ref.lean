@@ -103,11 +103,22 @@ def checkRefCall (prog : Program) (project : Signature → Signature) : Expr →
   | .method p m args => do
     checkIndices prog p
     let t ← placeTy prog p
-    let sig ← calledMethodSig prog t m args.length (typeArgs prog args)
-    let r ← methodCall prog true p t m args (project sig) (ownArgs prog args) fun fit =>
-      checkArgs prog fit m (if t matches .struct _ then .call else .value) sig.params args sig.params.length args.length
-    if let .struct s := t then instCall prog (methodCallee s m)
-    pure r
+    match listInitElem t m, args with
+    | some u, [e] => do
+      readInitReceiver prog p
+      checkListSource prog u true e (fun p _ => checkIndices prog p) (fun a _ => typeArg prog a)
+        (fun a _ asRef => checkExprAs prog asRef a)
+    | some u, args => do
+      readInitReceiver prog p
+      checkOperands prog args
+      unless args.isEmpty do throw (CheckError.noMatchingMethod m)
+      pure (.list u)
+    | none, args => do
+      let sig ← calledMethodSig prog t m args.length (typeArgs prog args)
+      let r ← methodCall prog true p t m args (project sig) (ownArgs prog args) fun fit =>
+        checkArgs prog fit m (if t matches .struct _ then .call else .value) sig.params args sig.params.length args.length
+      if let .struct s := t then instCall prog (methodCallee s m)
+      pure r
   | .withDrops e pre early post =>
     if e matches .call .. | .method .. then
       checkCleanup prog e false none pre (early ++ post) (fun _ => checkRefCall prog project e)
