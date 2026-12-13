@@ -249,7 +249,8 @@ it reads $`p`. The declared type follows from the path alone. When
 that type is $`\mathsf{None}`, a type error in an index comes first,
 but a read before initialization or a constant index out of bounds
 comes later. Otherwise the ordinary subscript rules apply. Each index
-is checked once in either case.
+is checked once in either case. A `copy` that a struct's name lacks
+is rejected first.
 :::
 
 :::readable MojoGrimoire.Check.rejectCalledVar
@@ -332,7 +333,7 @@ MojoGrimoire.Check.callOrder 9754292265316904619
 
 MojoGrimoire.Check.arityMisfit 10957337802406929653
 
-MojoGrimoire.Check.rejectNoneCopy 14717602621625112926
+MojoGrimoire.Check.rejectNoneCopy 3380253463845221698
 
 MojoGrimoire.Check.rejectCalledVar 3043078157478825986
 
