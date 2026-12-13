@@ -162,12 +162,20 @@ def Expr.listTypedOutside (sc : TypedScope) (env : TyEnv) : List Expr → Option
   | e :: es => Expr.typedOutside sc env e <|> Expr.listTypedOutside sc env es
 end
 
+/-- What the walk looks at in the target `p` of an assignment: `q` alone
+for `q.__init__` and `q.__deinit__` of a list `q`, which the checker rejects
+(`MojoGrimoire.Check.memberTy`). -/
+def TypedScope.assigned (sc : TypedScope) (env : TyEnv) : Place → Place
+  | p@(.field q m) =>
+    if (m == "__init__" || m == "__deinit__") && env.placeTy sc.prog q matches some (.list _) then q else p
+  | p => p
+
 /-- The first construct outside the subset in the inferred statement `st`,
 but in the blocks it holds. -/
 def Stmt.ownTypedOutside (sc : TypedScope) (env : TyEnv) : Stmt → Option String
   | .decl _ _ init | .ret init => init.bind (Expr.typedOutside sc env)
   | .refDecl _ e | .expr e | .discard e => Expr.typedOutside sc env e
-  | .assign p e => Place.typedOutside sc env p <|> Expr.typedOutside sc env e
+  | .assign p e => Place.typedOutside sc env (sc.assigned env p) <|> Expr.typedOutside sc env e
   | .print args => Expr.listTypedOutside sc env args
   | .ifElse c _ _ | .whileLoop c _ => Expr.typedOutside sc env c
   | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => none

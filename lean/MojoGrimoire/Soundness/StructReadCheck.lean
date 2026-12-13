@@ -121,6 +121,10 @@ theorem placeTy_fields {prog : Program} {s : Check.State} {x : Name} {v : VarSta
     | ok w =>
       simp only [Except.toOption, h, Option.some.injEq] at hf
       subst hf
+      have member : Check.memberTy prog f mid = .ok w := by
+        obtain ⟨_, _, rfl, -⟩ := Check.fieldOf_ok h
+        exact h
+      rw [member]
       rfl
   | .index .., _, _, path, _ | .transferred _, _, _, path, _ => by simp [fieldSteps] at path
 

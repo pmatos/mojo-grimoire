@@ -36,7 +36,7 @@ theorem placeTy_var (prog : Program) (x : Name) : placeTy prog (.var x) = (do pu
   first | (rw [placeTy]; done) | (rw [placeTy]; rfl) | (unfold placeTy; rfl) | (rw [placeTy] <;> (intros; contradiction))
 
 theorem placeTy_field (prog : Program) (q : Place) (f : Name) :
-    placeTy prog (.field q f) = (do StateT.lift (fieldOf prog (← placeTy prog q) f)) := by
+    placeTy prog (.field q f) = (do StateT.lift (memberTy prog f (← placeTy prog q))) := by
   rw [placeTy]; rfl
 
 theorem placeTy_index (prog : Program) (q : Place) (i : Expr) :

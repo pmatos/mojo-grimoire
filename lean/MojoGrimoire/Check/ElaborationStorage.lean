@@ -61,12 +61,15 @@ theorem cannotEnd_eq (p : Program) (t : Ty) (us ms hs ts ps : List Path) (start 
     cannotEnd (elabProgram p) t us ms hs ts ps start = cannotEnd p t us ms hs ts ps start := by
   simp only [cannotEnd, partlyBuilt_eq]
 
+theorem memberTy_eq (p : Program) (f : Name) (t : Ty) : memberTy (elabProgram p) f t = memberTy p f t := by
+  simp only [memberTy, fieldOf_eq]
+
 /-- Looking up a place, its index shape, and its origins uses the same
 types in the elaborated declaration environment. -/
 theorem placeTy_eq (p : Program) (q : Place) : placeTy (elabProgram p) q = placeTy p q := by
   match q with
   | .var _ => rfl
-  | .field a f => simp only [placeTy, placeTy_eq p a, fieldOf_eq]
+  | .field a f => simp only [placeTy, placeTy_eq p a, memberTy_eq]
   | .index a _ | .transferred a => simp only [placeTy, placeTy_eq p a]
 termination_by structural q
 

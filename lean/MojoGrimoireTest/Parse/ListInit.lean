@@ -184,6 +184,17 @@ private def gives (arg out : String) : Bool :=
 #guard ["\"a\"", "[\"a\"]", "range(range(1))", "range(\"a\")"].all fun arg =>
   (runLines (inMain [ints, "_ = xs.__init__(" ++ arg ++ ")"])).isNone
 
+-- Neither name is a field, so neither may be assigned.
+#guard ["__init__", "__deinit__"].all fun m =>
+  rejects [ints, "xs." ++ m ++ " = 1"] (.immutablePlace (.var m)) &&
+  rejects [ints, "xs." ++ m ++ " = zz"] (.immutablePlace (.var m)) &&
+  rejects ["var xs: List[Int]", "xs." ++ m ++ " = 1"] (.immutablePlace (.var m)) &&
+  rejects ["var xss: List[List[Int]] = [[1]]", "xss[0]." ++ m ++ " = 1"]
+    (.immutablePlace (.var m)) &&
+  rejects ["var xss: List[List[Int]] = [[1]]", "xss[True]." ++ m ++ " = 1"]
+    (.noMatchingMethod "__getitem__")
+#guard rejects [ints, "xs.__foo__ = 1"] (.unknownAttribute "List" "__foo__")
+
 -- Unknown names, and receivers that are no list, are as before.
 #guard rejects [ints, "xs.__foo__()"] (.unknownAttribute "List" "__foo__")
 #guard rejects ["var n = 1", "n.__init__()"] (.unknownAttribute "Int" "__init__")

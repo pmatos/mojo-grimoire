@@ -75,8 +75,8 @@ theorem mirror_placeTy (p : Program) {s lowered : State} (same : Same s lowered)
     simp only [stripPlace,Place.field.injEq] at h
     obtain ⟨h,rfl⟩ := h
     simp only [placeTy]
-    exact (mirror_placeTy p same a b h).bind fun t => ⟨by cases fieldOf p t f <;> rfl,fun _ _ run => by
-      cases hf : fieldOf p t f <;> (simp only [placeTy.liftM,hf] at run; cases run; try rfl)⟩
+    exact (mirror_placeTy p same a b h).bind fun t => ⟨by cases memberTy p f t <;> rfl,fun _ _ run => by
+      cases hf : memberTy p f t <;> (simp only [placeTy.liftM,hf] at run; cases run; try rfl)⟩
   | .index a i, .index b j, h => by
     simp only [stripPlace,Place.index.injEq] at h
     simp only [placeTy]
