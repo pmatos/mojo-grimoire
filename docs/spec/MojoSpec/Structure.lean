@@ -4,6 +4,7 @@ import MojoSpec.Parse.Lexer
 import MojoSpec.Core.Types
 import MojoSpec.Core.Syntax
 import MojoSpec.Core.Slice
+import MojoSpec.Core.Range
 import MojoSpec.Core.Program
 import MojoSpec.Core.Layout
 import MojoSpec.Core.Source
@@ -46,6 +47,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Syntax "Places, expressions and statements" MojoSpec.Core.Syntax (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Slice "Slices" MojoSpec.Core.Slice (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Range "Integer ranges" MojoSpec.Core.Range (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Program "Functions, structs and programs" MojoSpec.Core.Program (level := 1)}
 
