@@ -29,7 +29,9 @@ The type phase follows the order of the compiler's first pass (#96 part
    or result can trigger [struct resolution](semantics-error-order-structs.md)
    at the function's place. After resolution `main` must take and return
    nothing. After the first body, a redefinition's signature precedes
-   `duplicate`. A second `main` with any parameter other than `out`
+   `duplicate`. An unknown result type prevents overload resolution and
+   takes priority over a duplicate, even when the only call fits the first
+   declaration (#960). A second `main` with any parameter other than `out`
    gets `noMain` instead (#852, `tests/sweep/main852/`). Resolve each
    [struct's declaration](semantics-error-order-structs.md) here unless
    an earlier declaration already resolved it.
