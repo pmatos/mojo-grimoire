@@ -12,7 +12,4 @@ The compiler fails to convert the other operand, and reports
 `typeMismatch`. The specification reports the struct, list or array
 operand as an implicit copy first, `implicitCopy`
 ([#186](https://github.com/pmatos/mojo-grimoire/issues/186),
-[#167](https://github.com/pmatos/mojo-grimoire/issues/167)). A condition
-of `if` or `while` whose type has no `__bool__` is `missingMethod` in the
-compiler, and `implicitCopy` or `typeMismatch` in the specification
-([#195](https://github.com/pmatos/mojo-grimoire/issues/195)).
+[#167](https://github.com/pmatos/mojo-grimoire/issues/167)).

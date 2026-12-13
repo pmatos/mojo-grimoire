@@ -110,7 +110,8 @@ termination_by structural e
 /-- Elaborated operands depend on the members of the slots live once they are read and of those
 the subscripts read late before them use. -/
 theorem elabOps_congr (ctx : Ctx) (es : List Expr) {A A' H H' : List Place} (h : SameMembers A A')
-    (hh : SameMembers H H') : elabOps ctx es A H = elabOps ctx es A' H' := by
+    (hh : SameMembers H H') {copies : List (List Place)} :
+    elabOps ctx es A H copies = elabOps ctx es A' H' copies := by
   match es with
   | [] => simp only [elabOps]
   | e :: rest =>
@@ -119,7 +120,7 @@ theorem elabOps_congr (ctx : Ctx) (es : List Expr) {A A' H H' : List Place} (h :
     cases hg : isGetter ctx.prog e <;> (try simp only [Bool.false_eq_true, ↓reduceIte]) <;>
       rw [elabOps_congr ctx rest h (hu _)] <;>
       cases hl : lateValue ctx.prog e <;> (try simp only [Bool.false_eq_true, ↓reduceIte]) <;>
-      (try cases hw : wrapLiteral e) <;> (try simp only [Bool.false_eq_true, ↓reduceIte]) <;>
+      (try cases hw : (wrapLiteral e || !(copies.headD []).isEmpty)) <;> (try simp only [Bool.false_eq_true, ↓reduceIte]) <;>
       first
       | rw [elabExpr_congr ctx false e (SameMembers.union (SameMembers.union h hh) (SameMembers.refl _))]
       | rw [elabLate_congr ctx e (SameMembers.union h (SameMembers.refl _)) (hu _)]
@@ -128,18 +129,21 @@ termination_by structural es
 /-- An operand read late depends on the members of the slots live once it is read and of those
 held while it is evaluated. -/
 theorem elabLate_congr (ctx : Ctx) (e : Expr) {A A' H H' : List Place} (h : SameMembers A A')
-    (hh : SameMembers H H') : elabLate ctx e A H = elabLate ctx e A' H' := by
+    (hh : SameMembers H H') {due : List Place} :
+    elabLate ctx e A H due = elabLate ctx e A' H' due := by
   match e with
   | .call f args =>
-    have hd := opDrops_congr ctx.owned (directArgs ctx args (callModes ctx.prog f)) h
+    have hd := opDrops_congr ctx.owned (directArgs ctx args (callModes ctx.prog f))
+      (SameMembers.diff h (SameMembers.refl (due.filter (placeUses ctx args).contains)))
     simp only [elabLate]
     rw [hd.1, hd.2.1, elabOps_congr ctx args hd.2.2 hh]
   | .list t es =>
     have hd := opDrops_congr ctx.owned (directArgs ctx es (es.map fun _ => true)) h
     simp only [elabLate]
     rw [hd.1, hd.2.1, elabOps_congr ctx es hd.2.2 hh, elabOps_congr ctx es h hh]
+  | .temp x v => simp only [elabLate]; rw [elabLate_congr ctx v h hh]
   | .method .. | .binary .. | .unary .. | .listInit .. | .copy _ | .int _ | .bool _
-    | .str _ | .place _ | .transfer _ | .withDrops .. | .temp .. => simp only [elabLate]
+    | .str _ | .place _ | .transfer _ | .withDrops .. => simp only [elabLate]
 termination_by structural e
 
 /-- An elaborated place depends on the members of the slots live once it is read. -/

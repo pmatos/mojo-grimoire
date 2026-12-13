@@ -27,8 +27,8 @@ nothing, so that a read of `_` after either is `unknownVariable` (#399,
 `_: T` or `var _: T` with no value, are the declaration of `_`, which binds
 nothing either: the checker checks `e` against `T` by reference and the
 value is discarded as `_ = e`'s (#401, #756). A bare `var _` is a
-declaration of `_` with no type, which reads the discard pattern. A
-function, a struct or a field may still be named `_` (#770). `break` and
+declaration of `_` with no type, which reads the discard pattern. A free
+function, a struct or a field cannot be named `_` (#770). `break` and
 `continue` are the statement `loopExit` (#276). A string
 literal on a line of its own is skipped. The first statement of a
 function's body, when it is one, is the function's docstring, which is no
@@ -227,6 +227,9 @@ def simpleStmts (fuel : Nat) : P (List Stmt) :=
   | 0 => fail "a line too long"
   | n + 1 => do
     let s ← simpleStmt n
+    match s with
+    | .decl x .. | .refDecl x _ => modify fun st => { st with locals := x :: st.locals }
+    | _ => pure ()
     if ← lineEnd then
       markStmt
       pure (s :: (← simpleStmts n))
@@ -270,7 +273,7 @@ error, is read as `pass`, recorded at the docstring's line
 def block (doc : Bool) (fuel : Nat) : P (List Stmt) :=
   match fuel with
   | 0 => fail "a block too deeply nested"
-  | n + 1 => do
+  | n + 1 => withLocals [] do
     expectSym ":"
     if (← peek) == some .newline then
       expectNewline

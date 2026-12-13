@@ -32,8 +32,19 @@ The checker checks a place's indices in one walk (`indicesOf`): each
 place that a subscript indexes is typed, in the compiler's order, before
 its index, so an unknown variable or field, or a type that cannot be
 indexed, comes before the index's error, and each index is checked once,
-so a nested subscript costs its depth (`checkIndices`, #335). An
-assignment types its target, `placeTy`, before it checks the value. A subscript of a prelude name, `len[0] = 5`, is
+so a nested subscript costs its depth (`checkIndices`, #335).
+
+An explicit copy also checks each index once (#815). The declared type
+of the place (`placeTy`) depends on the fields and element types alone.
+Only for `None` does `rejectNoneCopy` type the indices, with `typePlace`,
+before reporting the missing `copy` method. An unknown name in an index
+therefore wins, while an uninitialized index or a constant out of bounds
+comes too late. In every other case, including a failed type lookup,
+`checkIndices` handles the indices in the usual order. Running both walks
+on the same place would double the work at each nested `.copy()`.
+
+An assignment types its target, `placeTy`, before it checks the value.
+A subscript of a prelude name, `len[0] = 5`, is
 `immutablePlace` once its index expressions' own errors
 are reported, before the index's misfit and before the value: `len[zz] = 5`
 is `unknownVariable`, and `len[True] = 5` and `len[0] = zz` are
@@ -50,3 +61,26 @@ it keeps the index's error and the target's mutability
 (`throughGetter`). An index of a list or an array that is neither a
 place nor a literal is checked with its copies on, and its misfit comes
 after its own errors (`resultCopyLast`).
+
+## Moving into part of the source
+
+In an assignment `p = q^`, the implicit move constructor builds its
+result in `p` and takes `q` mutably. When `p` lies inside an element of
+a list held by `q`, the result aliases the argument. The checker uses
+the same `invalidates` test as for a call that builds its result in
+place, resolving references to their possible origins. The error is
+`argumentExclusivity` on `q` (#158). Moving to the very same place, a
+sibling field or an element of another list is allowed by this rule.
+Calls such as `a.xs.append(a^)` and `put(a.xs, a^)` already check the
+transfer beside the other arguments (#675).
+
+The pin reports the conflict in the type phase, after typing the
+target, checking mutability and matching the transferred value to the
+destination. In `a.xs[i] = a^` an unknown `i` comes first. The conflict
+precedes an uninitialized `i`, even an earlier uninitialized read or a
+constant out-of-bounds index in another statement. Type errors in
+different statements follow source order. The conflict is reported
+even under `if False:` or after a return. See
+`ownership/move_into_part_*`. The examples with a list of the enclosing
+type declare a destructor so the pin reaches the assignment despite
+[D-0006](../conformance/decision-log-d0006.md).

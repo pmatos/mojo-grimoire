@@ -8,7 +8,9 @@ Each function is recorded with the lines where its statements start, and
 with its struct and the line of its `def`, for the check of the constructs
 outside the subset (`MojoGrimoire.Parse.Subset`). A function or a method
 declared with `fn`, which the compiler removed, is a syntax error, as the
-compiler fails to parse it (#434).
+compiler fails to parse it (#434). A parameter, a free function, a struct
+or a field named `_` is also a syntax error. A method may have that name
+(#406, #770).
 
 A struct's `self` parameters may be written without a type: the struct is
 their type. A struct's conformances are recorded in the order written,
@@ -32,22 +34,30 @@ open MojoGrimoire.Core
 
 /-- Reads an argument convention, if one is next. `imm` is the immutable
 convention, which the checker calls `read`. As in the compiler, `read` where
-a parameter starts is an error, and `owned` is a name. -/
+a parameter starts is an error, and `owned` is a name. `mut`, `out` and
+`deinit` where a parameter starts are conventions whatever follows them
+(#78); `var` and `ref` are keywords. -/
 def conv : P (Option Conv) := do
   match ← peek, ← peek2 with
   | some (.ident "read"), _ => fail "`read` was removed; use `imm`"
   | some (.ident "imm"), _ => let _ ← next; pure (some .read)
+  | some (.ident "mut"), _ => let _ ← next; pure (some .mutable)
+  | some (.ident "out"), _ => let _ ← next; pure (some .out)
+  | some (.ident "deinit"), _ => let _ ← next; pure (some .deinit)
   | some (.ident k), some (.ident _) =>
     let c? : Option Conv := match k with
-      | "mut" => some .mutable
       | "var" => some .owned
       | "ref" => some .ref
-      | "out" => some .out
-      | "deinit" => some .deinit
       | _ => none
     if c?.isSome then let _ ← next
     pure c?
   | _, _ => pure none
+
+/-- Reads a name where a declaration cannot use the discard pattern.
+Local declarations may discard, and methods take any member name. -/
+def nonDiscardName : P Name := do
+  if ← atKw "_" then fail "expected a name"
+  bindingName
 
 /-- Reads the parameters of a function, up to `)`. `self` has the type
 `selfTy`, when the function is a method of a struct. -/
@@ -56,8 +66,7 @@ def params (selfTy : Option Ty) : Nat → P (List Param)
   | n + 1 => do
     if ← acceptSym ")" then return []
     let c := (← conv).getD .read
-    let x ← bindingName
-    if x == "_" then fail "expected a name" else pure ()
+    let x ← nonDiscardName
     let t ← if ← acceptSym ":" then ty n else
       match selfTy, x with
       | some t, "self" => pure t
@@ -83,23 +92,34 @@ the struct it belongs to, the line of its `def` and whether it declares
 def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
   modify fun s => { s with lines := [] }
   let line ← curLine
-  let f ← if selfTy.isSome then memberName else bindingName
+  let f ← if selfTy.isSome then memberName else nonDiscardName
   expectSym "("
   let ps ← params selfTy fuel
   let raises ← acceptKw "raises"
   let arrow ← acceptSym "->"
   let (origin, result) ← if arrow then
-      if ← acceptKw "ref" then
-        expectSym "["
-        let os ← originNames fuel
-        pure (some os, ← ty fuel)
-      else pure (none, ← ty fuel)
+      let origin ← if ← acceptKw "ref" then
+          expectSym "["
+          pure (some (← originNames fuel))
+        else pure none
+      -- A result starting with `lambda:` requires an expression after
+      -- the colon. Report the first token of that expression (#1012).
+      if (← atKw "lambda") && (← peek2) == some (.sym ":") then
+        let _ ← next
+        let _ ← next
+        if (← peek) == some .newline then
+          let _ ← next
+          -- The final dedents and newline carry the line past EOF.
+          if (← get).toks.all (fun t => t.tok == .dedent || t.tok == .newline) then
+            throw ⟨(← curLine) - 1, "expected a lambda body"⟩
+        fail "expected a lambda body"
+      pure (origin, ← ty fuel)
     else pure (none, .noneType)
   if ps.countP (·.conv == .out) > 1 then
     fail "function may not have multiple 'out' arguments"
   if arrow && ps.any (·.conv == .out) then
     fail "functions must not declare both an 'out' argument and a return type"
-  let body ← withCtx (block true fuel)
+  let body ← withLocals (ps.map (·.name)) (withCtx (block true fuel))
   let fd : FunDecl := ⟨f, ps, result, body, origin⟩
   let owner := match selfTy with
     | some (.struct s) => some s
@@ -109,21 +129,30 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
                            declared := d :: s.declared }
   pure fd
 
-/-- Reads the conformances of a struct, after its `(`, and gives how its
-values are copied, whether it is `TrivialRegisterPassable`, and the trait
-names, in the order written. -/
-def conformances : Nat → Copying → Bool → List Name → P (Copying × Bool × List Name)
-  | 0, _, _, _ => fail "too many conformances"
-  | n + 1, c, r, ns => do
-    let t ← name
-    let c' := match t, c with
-      | "ImplicitlyCopyable", _ | "TrivialRegisterPassable", _ => Copying.implicit
-      | "Copyable", .none => .explicit
-      | _, c => c
-    let r' := r || t == "TrivialRegisterPassable"
-    if ← acceptSym "," then conformances n c' r' (t :: ns) else
+/-- A nonempty composition of traits joined by `&`. Parentheses group
+another composition. Accumulate names in reverse order, including across
+groups, so that each name is added once (#862). -/
+def traitComposition : Nat → List Name → P (List Name)
+  | 0, _ => fail "too many conformances"
+  | n + 1, ns => do
+    let names ← if ← acceptSym "(" then do
+        let group ← traitComposition n ns
+        expectSym ")"
+        pure group
+      else pure ((← name) :: ns)
+    if ← acceptSym "&" then traitComposition n names else pure names
+
+/-- The conformances of a struct after its opening parenthesis. The outer
+list may be empty or have a trailing comma. A comma separates compositions,
+so it cannot stand for a missing operand of `&`. -/
+def conformances : Nat → List Name → P (List Name)
+  | 0, _ => fail "too many conformances"
+  | n + 1, ns => do
+    if ← acceptSym ")" then return ns.reverse
+    let names ← traitComposition n ns
+    if ← acceptSym "," then conformances n names else
       expectSym ")"
-      pure (c', r', (t :: ns).reverse)
+      pure names.reverse
 
 /-- The state `st` with the destructor of the struct `s` just recorded
 given `self` alone as its parameter: the later passes check its body with
@@ -154,7 +183,7 @@ def simpleMember (docs : Bool) (n : Nat) (sd : StructDecl) (ms : List Member) :
   | some (.ident "pass") => let _ ← next; pure (sd, ms)
   | some (.ident "var") =>
     let _ ← next
-    let f ← bindingName
+    let f ← nonDiscardName
     expectSym ":"
     let t ← ty n
     if docs then
@@ -210,9 +239,11 @@ only the docstring is "body must not be empty", unless the file ends after
 it, and a `;` that starts the line after a docstring on the line of the
 `:` stands where a member starts (`docstringOnly`, #980). -/
 def structDecl (fieldwise : Bool) (fuel : Nat) : P (StructDecl × List Member) := do
-  let s ← bindingName
-  let (copying, registerPassable, names) ←
-    if ← acceptSym "(" then conformances fuel .none false [] else pure (.none, false, [])
+  let s ← nonDiscardName
+  let names ← if ← acceptSym "(" then conformances fuel [] else pure []
+  let registerPassable := names.contains "TrivialRegisterPassable"
+  let copying := if registerPassable || names.contains "ImplicitlyCopyable" then Copying.implicit
+    else if names.contains "Copyable" then Copying.explicit else Copying.none
   expectSym ":"
   let empty : StructDecl := ⟨s, [], copying, fieldwise, none, none, [], [], registerPassable, names⟩
   let (sd, ms) ← withCtx do

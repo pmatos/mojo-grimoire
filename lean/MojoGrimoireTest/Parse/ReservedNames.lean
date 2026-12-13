@@ -11,8 +11,8 @@ type, a conformance or an operand named by a reserved word such as
 "'W' cannot be used as a function name in this context" or "expected
 struct name", or a message of the construct the word starts, such as
 "expected '(' after 'comptime'", at the line of the word, or of the token
-after it for a word that starts an expression, and for two shapes of
-`lambda` elsewhere (`conformance-parse-rejections.md`). It
+after it for a word that starts an expression, and at the body of a lambda in
+result position (`conformance-parse-rejections.md`). It
 fails to parse a declaration that binds `None` or
 `__is_run_in_comptime_interpreter` in the same way. The model gives a
 syntax error at that line, which the driver reports with exit 3. A
@@ -67,25 +67,52 @@ private def bindings (w : String) : List (List String × Nat) :=
 
 /-- Each other position where the name `w` stands, as a program that the
 model rejects when `w` is an ordinary name of no declaration, with the line
-of `w`: an assignment, an operand, a type, a result type and a
-conformance. `def f() -> lambda:` is left out: the compiler reads
-`lambda:` as a lambda expression and reports the line after it. -/
+of the error. A result starting with `lambda:` fails at its body. -/
 private def uses (w : String) : List (List String × Nat) :=
   [(["def main():", s!"    {w} = 1", s!"    print({w})"], 2),
    (["def main():", "    var x = 1", s!"    print(x + {w})"], 3),
-   (["def main():", s!"    var x: {w} = 1", "    print(x)"], 2)] ++
-  (if w == "lambda" then [] else
-    [([s!"def f() -> {w}:", "    return 1", "def main():", "    print(1)"], 1)]) ++
-  [([s!"struct S({w}):", "    var x: Int", "    def __init__(out self):", "        self.x = 1",
+   (["def main():", s!"    var x: {w} = 1", "    print(x)"], 2),
+   ([s!"def f() -> {w}:", "    return 1", "def main():", "    print(1)"],
+     if w == "lambda" then 2 else 1),
+   ([s!"struct S({w}):", "    var x: Int", "    def __init__(out self):", "        self.x = 1",
      "def main():", "    print(1)"], 1)]
 
--- Every reserved word, in every position, is a syntax error at its line.
+-- Every reserved word in every position gives a syntax error at the expected line.
 #guard reservedWords.all fun w => (bindings w ++ uses w).all fun (ls, n) => syntaxAt ls n
--- So is every keyword, which `reservedWords` extends, where the compiler
--- rejects it too: `mut`, `out`, `deinit` and `raises` are still keywords
--- here (#78).
+-- The first token after the colon can be on the same line, after
+-- comments, or absent. A reference result follows the same rule (#1012).
+#guard syntaxAt ["def f() -> lambda: return 1"] 1
+#guard syntaxAt ["def f() -> lambda :", "", "    # body", "    pass"] 4
+#guard syntaxAt ["struct S:", "    var x: Int", "    def f(self) -> lambda:", "        return self.x"] 4
+#guard syntaxAt ["def f(a: Int) -> ref [a] lambda:", "    return a"] 2
+#guard syntaxAt ["def f() -> lambda:"] 1
+#guard syntaxAt ["def f() -> lambda:", ""] 2
+#guard syntaxAt ["struct S:", "    var x: Int", "    def f(self) -> lambda:", ""] 4
+#guard syntaxAt ["def f() -> lambda", "    return 1"] 1
+#guard syntaxAt ["def main():", "    var lambda: Int"] 2
+#guard syntaxAt ["def main():", "    var x = 1", "    ref lambda: Int = x"] 3
+
+-- So is every keyword, which `reservedWords` extends.
 #guard ["def", "struct", "while", "pass", "and", "not", "True", "break"].all fun w =>
   (bindings w).all fun (ls, n) => syntaxAt ls n
+-- `mut`, `out`, `deinit` and `raises` are not keywords (#78): each names a
+-- local, a `ref` binding, a function, a struct, a type and a field.
+private def contextualNames : List String := ["mut", "out", "deinit", "raises"]
+private def prints (ls : List String) (out : List String) : Bool :=
+  runLines ls == some (.finished out)
+#guard contextualNames.all fun w => prints ["def main():", s!"    var {w} = 3", s!"    print({w})"] ["3"]
+#guard contextualNames.all fun w =>
+  prints ["def main():", "    var x = 3", s!"    ref {w} = x", s!"    {w} += 1", "    print(x)"] ["4"]
+#guard contextualNames.all fun w =>
+  prints [s!"def {w}() -> Int:", "    return 3", "def main():", s!"    print({w}())"] ["3"]
+#guard contextualNames.all fun w =>
+  prints ["@fieldwise_init", s!"struct {w}(Movable):", "    var x: Int",
+    s!"def f(s: {w}) -> Int:", "    return s.x", "def main():", s!"    var s: {w} = {w}(3)",
+    "    print(f(s))"] ["3"]
+#guard contextualNames.all fun w =>
+  prints ["@fieldwise_init", "struct S(Movable):", s!"    var {w}: Int", "def main():",
+    "    var s = S(3)", s!"    s.{w} += 1", s!"    print(s.{w})"] ["4"]
+
 -- A reserved word ends the line: the error is at the line of the word.
 #guard syntaxAt ["def f() -> Int:", "    return class", "def main():", "    print(1)"] 2
 #guard syntaxAt ["def main():", "    var x = (1 +", "        yield)", "    print(x)"] 3

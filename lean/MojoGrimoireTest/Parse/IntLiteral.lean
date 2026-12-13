@@ -246,12 +246,37 @@ private def rejects (body : List String) (e : CheckError) : Bool :=
 -- A literal with no type expected is still an array: as an operand of an
 -- operator whose other operand is not an `Int`, negated, as the argument of
 -- `List[Int](…)`, or bound to a variable. An array has no arithmetic and
--- no negation (#176). With a `Bool` on the right of a comparison, the
--- pinned nightly gives another class (#165).
+-- no negation (#176).
 #guard rejects ["print([2] + True)"] (.missingMethod (.array .int 1) "__add__")
 #guard rejects ["print(-[1])"] (.missingMethod (.array .int 1) "__neg__")
 #guard rejects ["var ys = List[Int]([[1]])"] (.noMatchingInit (.list .int))
 #guard rejects ["var a = [1]", "var y: Int = a.copy()"] (.typeMismatch .int (.array .int 1))
+-- Every comparison converts a literal to the other operand's `Bool`.
+-- Integer literals and values of type `Bool` can reach the initializer,
+-- unlike an `Int` variable or an empty literal (#165).
+#guard rejects ["var b = True", "print([2] == b)"] (.noMatchingInit .bool)
+#guard rejects ["var b = True", "print([True] != b)"] (.noMatchingInit .bool)
+#guard rejects ["var b = True", "print([b, b] < b)"] (.noMatchingInit .bool)
+#guard rejects ["print(False <= [True])"] (.noMatchingInit .bool)
+#guard rejects ["print(True > [1 + 1])"] (.noMatchingInit .bool)
+#guard rejects ["print(True >= [[1]])"] (.noMatchingInit .bool)
+#guard rejects ["print([1, []] == False)"] (.noMatchingInit .bool)
+#guard rejects ["print([True, []] == False)"] (.invalidType .unknown)
+#guard rejects ["print([x] == False)"] (.typeMismatch (.array .int 1) .bool)
+#guard rejects ["print(True == [x])"] (.typeMismatch .bool (.array .int 1))
+#guard rejects ["print(True == [])"] (.typeMismatch .bool .unknown)
+#guard rejects ["print([2] == nope)"] (.unknownVariable "nope")
+-- A sequence comparison converts each element. The initializer fails
+-- before a place is copied or an index is checked at instantiation.
+#guard rejects ["var a = [True]", "print(a == [[True]])"] (.noMatchingInit .bool)
+#guard rejects ["var a = [True]", "print([[1]] <= a)"] (.noMatchingInit .bool)
+#guard rejects ["var bs: List[Bool] = [True]", "print([[True]] == bs)"] (.noMatchingInit .bool)
+#guard rejects ["var bs: List[Bool] = [True]", "print(bs[-1] >= [[3]])"] (.noMatchingInit .bool)
+#guard rejects ["var ab = [True]", "print(ab[-1] == [[1]])"] (.noMatchingInit .bool)
+#guard rejects ["var a = [[True]]", "print([[[1]]] == a)"] (.noMatchingInit .bool)
+#guard rejects ["var a = [True]", "print([[a]] == a)"] (.implicitCopy (.array .bool 1))
+#guard prints ["var a = [[True]]", "print([[True]] == a)"] ["True"]
+
 -- A value is not a place, so it cannot be passed `mut`: the compiler
 -- reports it as a value that may not change (#81).
 #guard rejects ["bump([1])"] (.immutablePlace (.var "bump"))

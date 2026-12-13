@@ -1,5 +1,12 @@
 # Current decisions about soundness
 
+Parked since 2026-12-13: the human ruled that a complete model comes
+before the soundness proofs (ADR-2026-12-13-1320). Epic #30 waits for gate
+GM, and the proofs below build nightly in `proofs/`, outside the PR gate
+(ADR-2026-12-13-1321). Their module names start with `MojoGrimoireProofs`
+instead of `MojoGrimoire`; their declarations keep their names. This page
+records what holds for them when the work resumes.
+
 The agreed Phase 2 theorem concerns the actual checker and interpreter.
 For every accepted program in the stated fragment and every amount of
 fuel, running its elaboration at the default depth must finish or report
@@ -76,6 +83,7 @@ here.
 - [Programs of scalar functions](semantics-soundness/scalar-functions.md)
 - [Structs, copies and moves](semantics-soundness/structs.md)
 - [Explicit initializer calls and bodies](semantics-soundness/initializers.md)
+- [Mutable struct parameters and field writes](semantics-soundness/struct-writes.md)
 - [List locals](semantics-soundness/list-locals.md)
 - [Reading and changing list elements](semantics-soundness/list-elements.md)
 - [Borrowing a list and its elements](semantics-soundness/list-passing.md)

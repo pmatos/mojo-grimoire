@@ -91,9 +91,9 @@ be observed.
 Several values destroyed at the same point are destroyed as Mojo
 does: the parameters first, then what a call made, its temporaries
 the last made first, then the local variables, each the last
-declared first; the fields of `self` in
-`__deinit__` in their order, and values read by value in the order they
-are read. A parameter whose last use is the operation at the top of a
+declared first. Fields of one `deinit` parameter, including `self` in a
+destructor, die in the order the operation reads them. Values read by
+value die in the order they are read. A parameter whose last use is the operation at the top of a
 statement dies once the operation is done, before its temporaries, not
 with the statement's other values. When a reference that the operation
 returns may point into it, the statement reads that reference, so it dies
@@ -171,6 +171,15 @@ A while test that returns a Boolean reference keeps its origins until execution 
 whose last use was the test.
 :::
 
+:::readable MojoGrimoire.Elab.flatWrites MojoGrimoire.Elab.flatBlock_eq MojoGrimoire.Elab.elabFlat MojoGrimoire.Elab.elabBlockTree_eq_elabFlat
+*Theorem.* A statement without a child block needs to know only which
+of its proper parts stay with their variable. For a body of such
+statements, consulting the open summary at each step preserves the
+explicit statements and the exact order of the live slots. The complete
+ordered list of writes is available separately on demand. A body with
+a branch or a loop keeps the full account of writes for its inner blocks.
+:::
+
 :::readable MojoGrimoire.Elab.elabStmtTree MojoGrimoire.Elab.elabBlockTree
 *Definition: destruction from the summaries.* A statement and a block are
 made explicit as above, given the tree of the summaries of their liveness
@@ -201,10 +210,11 @@ function does not own, such as a field of `self` in `__init__`. An owned paramet
 dropped before the body runs, and so is an assigned part of a `var`,
 `mut` or `deinit` parameter that the body replaces before any use; the `out` result is kept for the caller,
 like a `mut` parameter, so only the value an assignment to it replaces
-dies, at its last use (`outResult`); the entry drop of that slot is
-skipped, since it holds an uninitialized blank on entry, which is no value
-to destroy (`skipEntry`); the rest of the body is made explicit with the
-kept slots live at its end. Each block tracks the references in its own scope. The body's temporaries are named first
+dies, at its last use (`outResult`). On entry the result is empty.
+Its drop is skipped even when fields of other parameters die first
+(`skipEntry`). Those fields still die in order. If the body assigns
+the result twice, the second assignment destroys the first value.
+The kept slots are live at the end of the body. Each block tracks the references in its own scope. The body's temporaries are named first
 (`tempBlock`): each hidden variable is a local variable declared where
 its temporary is made, so a temporary dies with the values that die
 where it does, as the one declared last, or, when it dies at the
@@ -222,9 +232,10 @@ loop.
 :::readable MojoGrimoire.Elab.elabDeinit
 *Definition: destructors.* In `__deinit__(deinit self)` the fields of
 `self` are slots of their own. Those whose values are dropped are owned on
-entry, and die in their order when several die at once. So such a field
-that the body never uses is destroyed before the body runs, and every
-other one right after its own last use, as Mojo does. A part inside a
+entry. Fields that die at one operation die in the order it reads them.
+For example, in `self.b.r = pick(self.b.r, self.a)`, if both old values
+die at the call, the old `self.b.r` dies first. Fields the body never
+uses die in declaration order before the body runs. A part inside a
 field that the body assigns, `self.a.x`, is a slot below the field's:
 its old value dies at its own last use, before the body runs when the
 body replaces it before any use; only the parts of `self` can die before
@@ -240,6 +251,14 @@ every function, initializer, method and destructor. The initializers a struct de
 ```pins
 MojoGrimoire.Elab.elabStmt 16170278818032574263
 
+MojoGrimoire.Elab.flatWrites 12718457815263645264
+
+MojoGrimoire.Elab.flatBlock_eq 9773290289364674969
+
+MojoGrimoire.Elab.elabFlat 16345344164505434919
+
+MojoGrimoire.Elab.elabBlockTree_eq_elabFlat 1202026931851320923
+
 MojoGrimoire.Elab.elabBlockLive 10959688126310680809
 
 MojoGrimoire.Elab.elabBlock 17302016011124808687
@@ -254,11 +273,11 @@ MojoGrimoire.Elab.outResult 7104727928106073074
 
 MojoGrimoire.Elab.outResult_nil 474485785732775423
 
-MojoGrimoire.Elab.skipEntry 14920727947714855944
+MojoGrimoire.Elab.skipEntry 9420252467333591785
 
 MojoGrimoire.Elab.elabFun 14549640962094820304
 
-MojoGrimoire.Elab.elabDeinit 6065774123849324871
+MojoGrimoire.Elab.elabDeinit 7020943879704186942
 
 MojoGrimoire.Elab.elabStruct 16292006726367650633
 

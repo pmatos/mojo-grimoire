@@ -1,7 +1,10 @@
 import MojoGrimoire.Elab.Assign
 import MojoGrimoire.Elab.Dying
+import MojoGrimoire.Elab.Flat
+import MojoGrimoire.Elab.MustCtx
 import MojoGrimoire.Elab.LiveTree
 import MojoGrimoire.Elab.MustWrite
+import MojoGrimoire.Elab.LiveHeld
 
 /-!
 ASAP elaboration: making each destruction explicit.
@@ -174,6 +177,55 @@ def elabBlockTree (ctx : Ctx) (b : List Stmt) (ts : List LiveTree) (after : List
       Thunk.mk fun _ => mustStep ctx.sl s rest must ctx.mustWrite)
 end
 
+/-- A simple statement uses information about later writes only through
+the proper parts it retains. -/
+theorem flatWrites (ctx : Ctx) (s : Stmt) (t : LiveTree) (after w : List Place)
+    (hs : Flat.simple s) (h : retained ctx.sl w after s = retained ctx.sl ctx.mustWrite after s) :
+    elabStmtTree { ctx with mustWrite := w } s t after = elabStmtTree ctx s t after := by
+  cases s with
+  | ifElse | whileLoop => contradiction
+  | assign p e => simp only [elabStmtTree, elabStmtLive, MustCtx.assign ctx w p e after h]
+  | _ =>
+    simp only [elabStmtTree, elabStmtLive, h, MustCtx.expr w ctx, MustCtx.consumed ctx w,
+      MustCtx.list ctx w, MustCtx.ret ctx w, MustCtx.printArgs ctx w, MustCtx.moved ctx w] <;> rfl
+
+/-- The suffix pass gives exactly the ordered live slots and statements
+of a straight-line block. Its full list of writes is needed only on
+explicit request. -/
+theorem flatBlock_eq (ctx : Ctx) (b : List Stmt) (ts : List LiveTree) (after : List Place)
+    (h : b.all Flat.simple) :
+    elabBlockTree ctx b ts after =
+      let r := Flat.run elabStmtTree bareDecl ctx b ts after
+      (r.live, r.out, Thunk.mk fun _ => mustWriteBlock ctx.sl b ctx.mustWrite) := by
+  induction b generalizing ctx ts with
+  | nil => simp only [elabBlockTree, Flat.run, mustWriteBlock]; rfl
+  | cons s rest ih =>
+    simp only [List.all_cons, Bool.and_eq_true] at h
+    obtain ⟨sl, env, he⟩ : ∃ sl env, scopeAfter ctx.prog ctx.sl ctx.env s = (sl, env) :=
+      ⟨_, _, rfl⟩
+    have step := mustStep_eq ctx.prog ctx.sl ctx.env s rest ctx.mustWrite
+    rw [he] at step
+    simp only [elabBlockTree, Flat.run, he, ih _ _ h.2, Flat.run_sum]
+    rw [flatWrites { ctx with mustWrite := mustWriteBlock sl rest ctx.mustWrite } s _ _ _ h.1
+      (Flat.retained_eq ctx.sl sl s rest ctx.mustWrite _)]
+    congr 2
+    exact Thunk.ext step
+
+/-- Use the open suffix pass for a block without branches or loops. -/
+def elabFlat (ctx : Ctx) (b : List Stmt) (ts : List LiveTree) (after : List Place) :
+    List Place × List Stmt × Thunk (List Place) :=
+  if b.all Flat.simple then
+    let r := Flat.run elabStmtTree bareDecl ctx b ts after
+    (r.live, r.out, Thunk.mk fun _ => mustWriteBlockJoin ctx.sl b ctx.mustWrite)
+  else elabBlockTree ctx b ts after
+
+@[csimp] theorem elabBlockTree_eq_elabFlat : elabBlockTree = elabFlat := by
+  funext ctx b ts after
+  unfold elabFlat
+  split
+  · next h => simp only [flatBlock_eq ctx b ts after h, mustWriteBlockJoin_eq]
+  · rfl
+
 /-- Elaborates the statement `s` given the slots live after it. -/
 def elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) : List Stmt :=
   (elabStmtLive ctx s after).2
@@ -238,11 +290,12 @@ def outResult (fd : FunDecl) : List Place :=
 theorem outResult_nil {fd : FunDecl} (h : fd.resultOut = none) : outResult fd = [] := by
   simp [outResult, h]
 
-/-- The body `b` without the entry drop of the `out` result `r`: that slot
-holds an uninitialized blank on entry, which is no value to destroy. -/
+/-- Omit the blank `out` result from the entry drops. These can include
+fields as well as whole parameters. Keep their order, and stop at the
+body so that a later assignment still drops the value it replaces (#1193). -/
 def skipEntry (r : Name) : List Stmt → List Stmt
-  | .drop (.var x) :: rest =>
-    if x == r then skipEntry r rest else .drop (.var x) :: skipEntry r rest
+  | .drop p :: rest =>
+    if p == .var r then skipEntry r rest else .drop p :: skipEntry r rest
   | b => b
 
 /-- Elaborates a function, method or initializer. An `out` result is the
@@ -268,14 +321,17 @@ def elabFun (prog : Program) (fd : FunDecl) : FunDecl :=
 
 /-- Elaborates the body of the `__deinit__` of the struct `sd`: each field
 is a slot of its own, and those whose values are dropped are owned. A part
-inside a field that the body assigns is a slot below it (#916). -/
+inside a field that the body assigns is a slot below it (#916). Fields
+that die at one operation die in the order it reads them (#799). -/
 def elabDeinit (prog : Program) (sd : StructDecl) (body : List Stmt) : List Stmt :=
   let self : Param := ⟨.deinit, "self", .struct sd.name⟩
   let body := (tempBlock prog (paramEnv [self]) 0 body).1
   let dying := [("self", sd.fields.map (·.1))]
   let parts := keptParts dying (assignedParts prog (paramEnv [self]) [self] body)
-  elabBody prog (slotsOf dying parts [self]) (paramEnv [self])
+  let elaborated := elabBody prog (slotsOf dying parts [self]) (paramEnv [self])
     ((sd.fields.filter (needsDrop ·.2)).map (.field (.var "self") ·.1)) body (paramParts [.deinit] [self] parts)
+  let refFns := prog.funs.filterMap fun g => g.origin.map fun _ => g.name
+  readBlock ⟨["self"], refFns, {}⟩ [] elaborated
 
 /-- Elaborates a struct: its initializer, destructor and methods. -/
 def elabStruct (prog : Program) (sd : StructDecl) : StructDecl :=
