@@ -71,6 +71,14 @@ def bindUses (sl : Slots) : Expr → List Place
   | .place p => if splitPlace.indexed p || throughTransfer p then uses sl (.place p) else []
   | e => uses sl e
 
+/-- The exact target of a reference binding, before resolving aliases:
+a variable or a path of fields, also when borrowed with a final `^`.
+The binding reads `p^` as a whole (`bindUses`), but a later use of
+`r.f` through `ref r = p^` reads only `p.f` (#102). -/
+def directTarget (p : Place) : Option Place :=
+  let q := slotPlace p
+  if p == q || p == .transferred q then some q else none
+
 mutual
 /-- The whole-slot or proper-part transfers in indices of `p` (see `moves`). -/
 def indexMoves (sl : Slots) (p : Place) (partsOnly := false) : List Place :=
