@@ -97,3 +97,12 @@ The `order/index_822_*_move` cases combine this assignment with
 `a.xs[0] = a^` (#158). The outer `True` and the move conflict are both
 type errors, so the first of them wins. With an outer `0`, even a later
 move conflict comes before the literal's length failure.
+This also holds for a move through an alias and a literal in the
+destination index (`order/index_822_move_*`). Moving a different
+value into the list leaves the length failure visible.
+
+An [undeclared call](conformance-classes-names.md#calls-of-undeclared-names)
+in the outer index gives `unknownVariable`, as a read of the same name
+does (#126). With `0` as the outer index, a later undeclared call
+still takes precedence over the length failure. With `True` instead,
+the assignment's `typeMismatch` wins (`order/index_822_call_*`).

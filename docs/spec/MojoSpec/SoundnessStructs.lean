@@ -45,6 +45,8 @@ import MojoSpec.Soundness.FieldExclusive
 import MojoSpec.Soundness.FieldArguments
 import MojoSpec.Soundness.FieldReturn
 import MojoSpec.Soundness.FieldCall
+import MojoSpec.Soundness.FieldPermissions
+import MojoSpec.Soundness.FieldBody
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -144,3 +146,7 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 {includeReadable "." MojoGrimoire.Soundness.FieldReturn "The caller’s writable paths" MojoSpec.Soundness.FieldReturn (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.FieldCall "Returning from a call on direct fields" MojoSpec.Soundness.FieldCall (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.FieldPermissions "Permission to pass on a borrow" MojoSpec.Soundness.FieldPermissions (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.FieldBody "Assignment through borrowed parameters" MojoSpec.Soundness.FieldBody (level := 1)}

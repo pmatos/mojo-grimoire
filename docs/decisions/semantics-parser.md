@@ -99,7 +99,7 @@ reads but the subset excludes end with exit 3 too
   compiler reports it. `Int(…)`, `Bool(…)` and `NoneType(…)` construct the
   program's struct where it is declared; with no such struct, `Int(…)` and
   `Bool(…)` are the compiler's builtin conversions, which the model does
-  not read yet, and it rejects them as `unknownFunction` (#452's probe).
+  not read yet, and it rejects them as `unknownVariable` (#452's probe, #126).
   `List[…]` or `Array[…]` where the program declares a struct of that name
   is outside the subset: the compiler rejects the type argument with
   "'List' has no free parameters; remove the extra binding", which has no
@@ -158,10 +158,10 @@ reads but the subset excludes end with exit 3 too
   `List` or a struct there is `implicitCopy` first, and the model reports
   `invalidReturn`, after the same copy error, when the value copies. A value the `return` moves out of
   the parameter, `return r^`, is that transfer, which initializes the
-  parameter with the value it holds. A free function named `__init__`,
-  `__deinit__` or `__del__` is a `notAMethod`, where the compiler reports
-  that it must be a method. A `main` with an `out` parameter, or any
-  shape but no parameters and no result, is `noMain`, whose class the
+  parameter with the value it holds. A free function gives `notAMethod`
+  for `__init__`, `__deinit__`, `__del__` or an operator name reserved
+  for methods (`methodOnlyOperator`, #1174). A `main` with an `out`
+  parameter, or any shape but no parameters and no result, is `noMain`, whose class the
   compiler's messages for a `main` of the wrong shape do not map; its
   message for a program with no `main` maps to it
   ([the entry point](conformance-classes-main.md)). A free function's `out`

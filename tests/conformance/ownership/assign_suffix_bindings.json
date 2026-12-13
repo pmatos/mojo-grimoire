@@ -1,0 +1,18 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "drop 10",
+    "drop 11",
+    "drop 20",
+    "after 12 21",
+    "drop 12",
+    "drop 21",
+    "drop 10",
+    "drop 11",
+    "after 13 20",
+    "drop 13",
+    "drop 20"
+  ],
+  "class": null,
+  "diagnostic": null
+}
