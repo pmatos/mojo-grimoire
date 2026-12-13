@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.BoolCompare
 import MojoGrimoire.Check.Logic
 import MojoGrimoire.Check.Ownership
 
@@ -45,9 +46,10 @@ In arithmetic it is built on its own, so its errors, its copies among
 them, come before the operator's misfit. The same holds in a comparison
 unless the literal fits and is converted to the right operand's type.
 In a comparison, a `List[u]()` on the right counts as a value of its
-type for this conversion. A `Bool` compared with a literal
-whose first element is an `Int`, a list, an array, a struct or `None` is a type mismatch,
-before the literal's elements are built (`boolRhsMisfit`).
+type for this conversion. On either side of a comparison a literal that reaches
+the initializers of `Bool` is `noMatchingInit`, before a mismatch of
+the operand types (`boolLhsMisfit`, `boolRhsMisfit`, #165).
+
 -/
 
 namespace MojoGrimoire.Check
@@ -181,27 +183,6 @@ def readsSelf (prog : Program) (op : BinOp) (a : Expr) : CheckM Bool := do
   unless op == .add || op == .mul do return false
   pure ((← operandTy prog a) matches some (.list _))
 
-/-- Whether the literal `e` has the shape that `Bool`'s initializers take
-as an argument list: an integer literal, or a literal whose elements do
-(#300). -/
-def initializerLit : Expr → Bool
-  | .list _ es => es.all initializerLit
-  | e => intLiteral e
-
-/-- Whether the literal `e`, of type `t`, initializes a `Bool` from its
-elements: its own literals, nested to the depth of `t`'s arrays, hold at
-the bottom only values of type `Bool`, as `[b]`, `[a[0]]` and `[x == 1]`,
-or only integer literals, as `[1, 2]` and `[[1], [2]]`. `Bool` has no
-initializer that takes them, `noMatchingInit` (#883). An element of
-another type is a type mismatch instead: an `Int` that is no literal, a
-list, a struct, or an array, as `[a]` with `a = [True]`, whose own
-elements are no literal's. -/
-def initializesBool : Ty → Expr → Bool
-  | .array u _, .list _ es => es.all (initializesBool u)
-  | .bool, _ => true
-  | .int, e => intLiteral e
-  | _, _ => false
-
 /-- Whether a literal passed to `callee`'s parameter of type `t` in a call
 of fit `fit` may be taken as the argument list of `Bool`'s initializers:
 a `Bool` parameter of a function, a method or an initializer, but not an
@@ -260,33 +241,6 @@ def rejectEmpty (fit : Fit) (callee : Name) (t : Ty) (es : List Expr) (typing : 
   let err := emptyMisfit fit callee t es
   if err == .noMatchingInit .bool && !(← get).copyChecks then pure t else rejectAfter typing err
 
-/-- The misfit of the comparison `op` of `a`, a `Bool`, with `b`, a literal,
-found before its elements are built, once their own expressions are
-typed. A literal whose first element is an `Int`, a list, an array, a
-struct or `None`, but no literal, is the method's argument `rhs`, which
-the compiler cannot convert to a `Bool`, a type mismatch. One that holds
-an empty literal has no type of its own, and is that type mismatch too,
-but for one that starts with an integer literal and holds only integer
-literals and literals, which `Bool`'s initializers take as an argument
-list that none matches, `noMatchingInit` (`initializerLit`, #300). A
-literal that holds no empty literal and starts with an integer literal, a
-`Bool` or another literal keeps the model's class and waits for #165: the
-compiler tries `Bool`'s initializers, and gives `noMatchingInit` for
-`f >= [f, f]`. -/
-def boolRhsMisfit (prog : Program) (op : BinOp) (a b : Expr) : CheckM (Option CheckError) := do
-  let .list .unknown (e :: es) := b | return none
-  unless compares op do return none
-  unless (← operandTy prog a) == some .bool do return none
-  if holdsEmpty b then
-    pure (if intLiteral e && es.all initializerLit then some (.noMatchingInit .bool)
-      else some (.typeMismatch .bool .unknown))
-  else do
-    unless !intLiteral e && !(e matches .list .unknown _) do return none
-    pure (match ← operandTy prog e with
-      | some .int | some (.list _) | some (.array ..) | some (.struct _) | some .noneType =>
-        some (.typeMismatch .bool .unknown)
-      | _ => none)
-
 /-- Checks the binary operation `op` of the operands `a` and `b`, given the
 checks that `checkExprAs` makes of them: `typeA` and `typeB` type each
 (`typeArg`), `checkA` and `checkB` check each, by reference when they are
@@ -306,7 +260,11 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
     if held == some false || logic && a matches .list .. then checkA false else typeA
   typedFirst typing do
     rejectMisfit (← leftLacks prog op a) (discard ownLeft)
-    rejectMisfit ((← operandMisfit prog op a b) <|> (← boolRhsMisfit prog op a b))
+    let misfit ← operandMisfit prog op a b
+    let lhs ← boolLhsMisfit prog op a b
+    let rhs ← boolRhsMisfit prog op a b
+    let rightError := if rhs == some (.noMatchingInit .bool) then rhs else misfit <|> rhs
+    rejectMisfit (lhs <|> rightError)
       (do
         let s ← get
         let ta ← ownLeft

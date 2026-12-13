@@ -37,8 +37,8 @@ order, and a rejection names the first error found, and where.
 :::readable MojoGrimoire.Check.BodyResult MojoGrimoire.Check.checkBody
 *Rule: function bodies.* The signature is checked first
 (`checkSignature`). An origin names `read`, `mut`, `ref` or `var`
-parameters. It cannot name a `read` or `var` parameter of a type used by
-value (`byValueIn`) when no declaration that Mojo resolves first may fail
+parameters. For a register-passable type, only `ref` can supply an origin
+when no declaration that Mojo resolves first may fail
 (`resolvesBefore`). The body is
 checked from the parameters' states on entry (`bodyStates`), with no reference
 invalidated and no change recorded, and with the test of an
@@ -58,19 +58,19 @@ instantiation phase records in it (`InstEvent`).
 :::
 
 :::readable MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore)
-*Rule: what may resolve before a signature.* A function resolves
-cleanly before its origin when no declaration that Mojo may resolve
-first (`resolvedBefore`) has an error in its parameters, its conventions
-or its result, or an origin that names no parameter or a `mut` or `var`
-$`\mathsf{Int}`, $`\mathsf{Bool}` or $`\mathsf{None}`, and no such struct
-an error in its fields, its destructor or its last initializer; an error
-in an earlier initializer, or two initializers of one signature, does not
-come first. So an origin
-that names a `read` parameter of a type used by value (`byValueIn`), which Mojo finds as it resolves that function, is
-$`\mathsf{escapingReference}` only then; otherwise the other error is
-reported, as before. Nor is it so when one of those structs
-declares no destructor and has a field of arrays on a rejected cycle,
-which Mojo reports as it resolves the struct.
+*Rule: what may resolve before a signature.* Earlier declarations follow
+type order, so all overloads take their turn at the first declaration
+of their name. A function resolves cleanly before its origin when no
+declaration that Mojo may resolve first (`resolvedBefore`) has an
+error in its parameters, its conventions or its result, or an origin
+that names no parameter. Another register-passable origin gives the
+same error, so two such origins cannot mask each other. No earlier
+struct may have an error in its fields, its destructor or its last
+initializer. An error in an earlier initializer, or two initializers
+of one signature, does not come first.
+Only then does a register-passable parameter in the origin, passed
+without `ref`, give `escapingReference`. A struct with no destructor and
+a field of arrays on a rejected cycle also comes first.
 :::
 
 :::readable MojoGrimoire.Check.checkFun MojoGrimoire.Check.checkMethod MojoGrimoire.Check.checkInit (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
@@ -78,20 +78,24 @@ which Mojo reports as it resolves the struct.
 A method of the struct $`S` has a first parameter `self` of type $`S`,
 `read`, `mut`, `var`, `ref` or `out`; a second `out` parameter is
 `invalidConvention`, so a method whose `self` is `out` takes no later
-one, and so is a `deinit` one of another type than $`S`. A method whose `self` is `out` returns nothing (with a result it is
+one. A `deinit` parameter of another type than $`S` gives `invalidSelf`.
+A method whose `self` is `out` returns nothing (with a result it is
 `invalidReturn`), its self argument is the parameter after `self`, which
 is there and of the type $`S` ($`\mathtt{invalidSelf}` otherwise), and its
 `self` has the type $`\mathsf{None}` ($`\mathtt{outSelfState}`). An
-operator method that inference calls
-takes as many operands, `self` among them, as its operator: two for a
-binary, reflected or in-place operator and one for `__neg__` and
-`__bool__`; otherwise `arityMismatch` (`operatorMisfit`). The
-method's check reports it once the functions' bodies are checked, as
-Mojo does unless a body looked the method up first, where it is
-reported instead. A method's signature is checked in Mojo's order
-(`methodSignature`): its types, the names of its origin, its `self`, and
-then its operands. An initializer's first parameter is
-`out self` of type $`S`, and it returns nothing.
+operator method has the operand bounds given by `operatorArity`,
+counting all parameters except `out`. A wrong count gives
+`arityMismatch` even on an unused method. An in-place
+method with the right operand count must return nothing
+(`invalidReturn` otherwise). At one operand `__mlir_i1__` requires the
+result `__mlir_type.i1`, outside the subset, so it gives `invalidReturn`.
+Mojo reports these errors (`operatorMisfit`) at the first lookup or
+after the functions' bodies if unused.
+Signature checks (`methodSignature`) cover the types, the names of the
+origin, the remaining register-passable origins, `self`, the operand
+count and any result requirement in order.
+An initializer's first parameter is `out self` of type $`S`, and it
+returns nothing.
 Each is checked in the phase it is given.
 :::
 
@@ -100,7 +104,9 @@ Each is checked in the phase it is given.
 name's declarations together, in their order, and the names in the order
 they first appear, so a method that redefines an earlier one of its name
 is rejected there, after that earlier declaration's body and before the
-names that follow. Its members are checked once every
+names that follow. A second declaration with a wrong operand count or
+an invalid operator result has its signature checked before a
+redefinition can be reported. Its members are checked once every
 free function and every struct's own declaration is: its initializer, its
 destructor, checked with the single parameter `deinit self`, and its
 methods, each with
@@ -148,9 +154,9 @@ MojoGrimoire.Check.BodyResult 17882839694158875064
 
 MojoGrimoire.Check.checkBody 1924069794228901123
 
-MojoGrimoire.Check.resolvesBefore 7354799938627107912
+MojoGrimoire.Check.resolvesBefore 7641867786964776534
 
-MojoGrimoire.Check.resolvedBefore 5316218493113587304
+MojoGrimoire.Check.resolvedBefore 4147344531325861235
 
 MojoGrimoire.Check.checkFun 211150738539138540
 
@@ -158,9 +164,9 @@ MojoGrimoire.Check.checkMethod 142606523727686283
 
 MojoGrimoire.Check.checkInit 17152198626268460987
 
-MojoGrimoire.Check.operatorArity 5601710039923366594
+MojoGrimoire.Check.operatorArity 11012524014875023961
 
-MojoGrimoire.Check.operatorMisfit 9215680027990845174
+MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
 MojoGrimoire.Check.memberCheck 1496923754385666584
 
@@ -172,7 +178,7 @@ MojoGrimoire.Check.located 3041557527262072667
 
 MojoGrimoire.Check.declBodies 8836073345669201658
 
-MojoGrimoire.Check.checkFlow 17087759258952884645
+MojoGrimoire.Check.checkFlow 15472656309285810644
 
 MojoGrimoire.Check.memberName 16227513644646732290
 
@@ -180,5 +186,5 @@ MojoGrimoire.Check.addGroup 17952852190559361791
 
 MojoGrimoire.Check.orderedMembers 8560118838496108162
 
-MojoGrimoire.Check.repeatedBefore 14262511258198189061
+MojoGrimoire.Check.repeatedBefore 849087677276109837
 ```

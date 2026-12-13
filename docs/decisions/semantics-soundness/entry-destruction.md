@@ -16,3 +16,9 @@ parameter that the body replaces before any use (#396), a part inside a
 field of a `deinit` parameter among them (#916). Those drops are not among
 the slots a function owns, and `entry_accepts` does not cover them
 (#1003).
+
+For a function with an `out` result, `elabFun` applies `skipEntry` to the
+ordered body. The result cell starts empty, so the entry drops omit the
+result even when a parameter field dies first (#1193). The remaining
+drops keep their order. The proof for the full preamble (#1003) must
+account for this step as well as the assigned parts above.

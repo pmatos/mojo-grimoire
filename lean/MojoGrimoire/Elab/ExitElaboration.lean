@@ -1,0 +1,115 @@
+import MojoGrimoire.Elab.ExitOperands
+import MojoGrimoire.Elab.Assign
+
+/-!
+Changing the destinations of loop exits leaves operations unchanged.
+This includes the operations in indices and those whose operands are
+read after a later operand has already been evaluated (#990).
+-/
+
+namespace MojoGrimoire.Elab
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+variable (x : List Place × List Place)
+
+theorem opAt_exits (ctx : Ctx) (top : Bool) (src e : Expr) (u pre post inner moved : List Place) :
+    Elaborated.opAt (ctx.withExits x) top src e u pre post inner moved =
+      Elaborated.opAt ctx top src e u pre post inner moved := by
+  simp only [Elaborated.opAt, withExits_sl, locSlots_exits]
+  rfl
+
+theorem indexExpr_exits (ctx : Ctx) (e : Expr) (keep : List Place) (b : Bool) (i : Expr)
+    (due : List Place) (defer : Bool) :
+    indexExpr (ctx.withExits x) e keep b i due defer = indexExpr ctx e keep b i due defer := by
+  simp only [indexExpr, indexEarly, withExits_sl, uses_exits, transferredIn_exits]
+  rfl
+
+mutual
+theorem elabExpr_exits (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) :
+    elabExpr (ctx.withExits x) top e after = elabExpr ctx top e after := by
+  have copies (src : Expr) (es : List Expr) (pre : List Place) :
+      copyDrops (ctx.withExits x) src es pre = copyDrops ctx src es pre := by
+    have inputs : copyInputs (ctx.withExits x) src = copyInputs ctx src := by
+      cases src <;> simp only [copyInputs, withExits_sl] <;> rfl
+    simp only [copyDrops, copyGroups, inputs, loadUses_exits]
+    rfl
+  cases e <;> simp only [elabExpr, elabOps_exits, elabExpr_exits, elabPlaceSum_exits, elabLate_exits,
+    directArgs_exits, directOf_exits, locOperand_exits, opKeep_exits, placeUses_exits,
+    literalReads_exits, opAt_exits, transferredIn_exits, withExits_sl, uses_exits,
+    transferredArgs_exits, refSlots_exits, copies] <;> rfl
+termination_by structural e
+
+theorem elabOps_exits (ctx : Ctx) (es : List Expr) (after held : List Place)
+    (copies : List (List Place)) :
+    elabOps (ctx.withExits x) es after held copies = elabOps ctx es after held copies := by
+  cases es <;> simp only [elabOps, elabOps_exits, elabLate_exits, elabExpr_exits, argLoads,
+    loadUses_exits, placeUses_exits, literalReads_exits] <;> rfl
+termination_by structural es
+
+theorem elabLate_exits (ctx : Ctx) (e : Expr) (after held due : List Place) :
+    elabLate (ctx.withExits x) e after held due = elabLate ctx e after held due := by
+  cases e <;> simp only [elabLate, elabOps_exits, elabLate_exits, placeUses_exits, directArgs_exits, opAt_exits, transferredIn_exits,
+    withExits_sl, uses_exits] <;> rfl
+termination_by structural e
+
+theorem elabPlaceSum_exits (ctx : Ctx) (p : Place) (after : List Place) (defer : Bool) :
+    elabPlaceSum (ctx.withExits x) p after defer = elabPlaceSum ctx p after defer := by
+  have cfg (owned : List Place) :
+      {ctx.withExits x with owned, indexOwned := true} = Ctx.withExits {ctx with owned, indexOwned := true} x := rfl
+  cases p <;> simp only [elabPlaceSum, elabPlaceSum_exits, cfg, elabExpr_exits, indexEarlyOf] <;> rfl
+termination_by structural p
+end
+
+theorem elabPlace_exits (ctx : Ctx) (p : Place) (after : List Place) (defer : Bool) :
+    elabPlace (ctx.withExits x) p after defer = elabPlace ctx p after defer := by
+  simp only [elabPlace, elabPlaceSum_exits]
+
+variable (ctx : Ctx)
+
+theorem borrowOf_exits (e : Expr) (m : Bool) : borrowOf (ctx.withExits x) e m = borrowOf ctx e m := by
+  induction e, m using borrowOf.induct <;>
+    simp only [borrowOf, withExits_sl, expandPlace_exits, refPlaces_exits, *] <;> rfl
+
+theorem borrowArgs_exits (es : List Expr) (ms : List Bool) :
+    borrowArgs (ctx.withExits x) es ms = borrowArgs ctx es ms := by
+  induction es, ms using borrowArgs.induct <;> simp only [borrowArgs, borrowOf_exits, *]
+
+theorem buildInPlace_exits (p : Place) (e e' : Expr) :
+    buildInPlace (ctx.withExits x) p e e' = buildInPlace ctx p e e' := by
+  simp only [buildInPlace, buildPlaces, replacePlaces, byRefPlaces, withExits_sl, expandPlace_exits,
+    borrowArgs_exits]
+  rfl
+
+theorem keptSlots_exits : keptSlots (ctx.withExits x) = keptSlots ctx := by
+  funext e
+  cases e <;> simp only [keptSlots, withExits_sl, locSlots_exits] <;> rfl
+
+theorem storeSplit_exits (p : Place) (e e' : Expr) (d : List Place) :
+    storeSplit (ctx.withExits x) p e e' d = storeSplit ctx p e e' d := by
+  simp only [storeSplit, topDirect, topReads, withExits_sl, locSlots_exits, refPlaces_exits]
+  rfl
+
+theorem elabAssign_exits (p : Place) (e : Expr) (after : List Place) :
+    elabAssign (ctx.withExits x) p e after = elabAssign ctx p e after := by
+  simp only [elabAssign, storeSplit_exits, buildInPlace_exits, elabExpr_exits, elabPlace_exits,
+    keptSlots_exits, consumedIn_exits, consumedIndex_exits, partlyMoved_exits, withExits_sl,
+    uses_exits, locSlots_exits, dying_exits, moves_exits]
+  rfl
+
+theorem elabPrintOps_exits (args : List Expr) (A : List Place) (es : List Expr) :
+    elabPrintOps (ctx.withExits x) args A es = elabPrintOps ctx args A es := by
+  induction es <;> simp only [elabPrintOps, literalReads_exits, placeUses_exits, elabLate_exits,
+    laterLoadUses, loadUses_exits, withExits_sl, usesList_exits, elabExpr_exits, *] <;> rfl
+
+theorem elabPrintArgs_exits (args : List Expr) (after : List Place) :
+    elabPrintArgs (ctx.withExits x) args after = elabPrintArgs ctx args after := by
+  simp only [elabPrintArgs, elabPrintOps_exits, placeUses_exits]
+  rfl
+
+theorem elabReturn_exits : elabReturn (ctx.withExits x) = elabReturn ctx := by
+  funext e
+  simp only [elabReturn, elabPlace_exits, elabExpr_exits, opKeep_exits]
+  rfl
+
+end MojoGrimoire.Elab

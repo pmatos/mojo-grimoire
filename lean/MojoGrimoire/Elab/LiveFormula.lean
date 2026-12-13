@@ -19,6 +19,14 @@ inductive LiveAtom where
   | mem (p : Place)
   | other (x : Name) (path : Path) (known : List Place)
 
+/-- The three input sets a statement may use. A target stands for the
+whole set, including places the statement never mentions. Substituting
+these atoms before testing individual places lets `other` see every slot
+of a target when a dying slot holds assigned parts (#990). -/
+inductive LiveAtom.Target where
+  | next
+  | exit (k : LoopExit)
+
 /-- Whether two facts are the same. -/
 def LiveAtom.beq : LiveAtom → LiveAtom → Bool
   | .mem p, .mem q => p == q
