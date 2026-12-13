@@ -325,8 +325,8 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
           compareFields (equal true) r (evalExpr prog n env) args (dropAll prog n env pre) (fin 0 [] · [])
         else
         let some fd := (findStruct prog s).bind (findMethod · m) | stuck s!"unknown method {m}"
-        let some self := fd.params.head? | stuck "a method with no self"
-        let rest ← evalArgs prog n env (methodParams fd args) args
+        let some (self, ps) := methodParams fd args | stuck "a method with no self"
+        let rest ← evalArgs prog n env ps args
         let args ← loadArgs prog n env (receiverPending prog fd self p r :: rest)
         dropAll prog n env pre
         callFun prog n fd args fun r as => fin 1 rest (pure r.owned) as

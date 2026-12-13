@@ -26,10 +26,10 @@ its signature: the parameter that takes a method's receiver, absent for a
 function or a construction; its other parameters; its result; for a result
 that is a reference, the parameters it points into; and whether the result
 has a generic type, which Mojo builds in place whatever type it stands
-for. A function's signature takes its parameters as they are declared; a
-method's takes the first, `self`, as its receiver. A function's `out`
-parameter other than that `self` is its result, not one of its parameters,
-and that result has no origin.
+for. An `out` result has no origin. Remove it from the parameters
+before assigning the first remaining parameter to a method's receiver.
+For example, `def get(out r: Int, t: T)` and `def get(t: T, out r: Int)`
+both take `t` as receiver and return an integer.
 :::
 
 :::readable MojoGrimoire.Check.seqElem
@@ -130,7 +130,7 @@ MojoGrimoire.Check.Signature 2300470404853162033
 
 MojoGrimoire.Check.Signature.allParams 4206249027805521377
 
-MojoGrimoire.Check.funSig 13400757527487105515
+MojoGrimoire.Check.funSig 4278566203935260465
 
 MojoGrimoire.Check.seqElem 18068182914413927999
 

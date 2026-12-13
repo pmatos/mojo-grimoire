@@ -174,7 +174,8 @@ uses the same loading order and fills its hidden slot then. A literal
   when that is neither a place nor a reference that a call returns. A
   list's $`\mathtt{\_\_init\_\_}` runs as `listInit` says, before the
   drops due before the call. A
-  method gets its receiver by reference, or a copy for a `var self` and,
+  method takes its receiver from the first input, skipping a leading
+  result. It gets that input by reference, or a copy for a `var self` and,
   when it is used by value, for a `read self`; a
   `var self` on $`q\,\hat{}` moves the value of $`q`, leaving its blank
   behind once the arguments' late getters and the other operands are
@@ -251,7 +252,7 @@ MojoGrimoire.Interp.evalArgs 10438229567742509683
 
 MojoGrimoire.Interp.callFun 12665040619795759761
 
-MojoGrimoire.Interp.evalCall 1908759882246769736
+MojoGrimoire.Interp.evalCall 10920000493601944052
 
 MojoGrimoire.Interp.invertStruct 6960215752154014351
 

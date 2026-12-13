@@ -6,7 +6,7 @@ The shapes of declarations: the conventions the parameters of a free
 function, a method and an initializer may have, checked on each
 declaration alone, before its body. A free function may not be named as a
 method that the compiler requires, a function or a method takes one `out`
-parameter at most, and a method's first parameter is its `self`.
+parameter at most, and a method's first input is its receiver.
 -/
 
 namespace MojoGrimoire.Check
@@ -54,25 +54,19 @@ def memberParams (prog : Program) (s fn : Name) : List Name → List Param → E
     if seen.contains q.name then throw (.duplicate q.name)
     memberParams prog s fn (q.name :: seen) qs
 
-/-- Checks the parameters of the method `fd` of the struct `s`: the first is
-`self`, of the struct's type, with the convention `read`, `mut`, `var`,
-`ref` or `out`; at most one parameter is `out`, so a method whose `self`
-is not `out` may take one later `out` parameter, its result, and one whose
-`self` is `out` none; a `deinit self` is accepted as a `var self`
-(#361); and a later `deinit` parameter is of the struct's type. The
-compiler takes the `self` argument of an `out` method from the parameter
-after it, so that parameter is there and of the struct's type: otherwise
-the declaration is `invalidSelf` ("self argument must be present in
-instance method" and "'self' argument must have type 'Self'"). A method
-that declares `self` `out` returns nothing, and the compiler gives its
-`self` the type `None` in the body (`outSelfState`). -/
+/-- An instance method's receiver is the first input, of the struct's
+type, whatever its name. A leading `out` is followed by that input. A
+method has at most one `out` parameter. The special `out self` still
+takes the struct's type here and has type `None` in the body
+(`outSelfState`). A later `deinit` parameter also has the struct's type. -/
 def checkMethodShape (s : Name) (fd : FunDecl) : Except CheckError Unit := do
-  let some self := fd.params.head? | throw (.invalidSelf fd.name)
-  unless self.name == "self" && self.ty == .struct s do throw (.invalidSelf fd.name)
-  if self.conv == .out then
+  let some first := fd.params.head? | throw (.invalidSelf fd.name)
+  if first.conv == .out then
+    if first.name == "self" && first.ty != .struct s then throw (.invalidSelf fd.name)
     if fd.result != .noneType then throw (.invalidReturn fd.name)
     let some next := fd.params.tail.head? | throw (.invalidSelf fd.name)
     unless next.ty == .struct s do throw (.invalidSelf fd.name)
+  else unless first.ty == .struct s do throw (.invalidSelf fd.name)
   if (fd.params.filter (·.conv == .out)).length > 1 then throw (.invalidConvention fd.name)
   for prm in fd.params.tail do
     if prm.conv == .deinit && prm.ty != .struct s then throw (.invalidSelf fd.name)
