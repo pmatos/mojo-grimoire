@@ -74,6 +74,13 @@ def startsOperand : Tok → Bool
   | .sym s => ["+", "-", "*", "(", "[", "=="].contains s
   | .lineSemi _ | .newline | .indent _ | .dedent => false
 
+/-- After the first string literal of an expression, join the decoded
+text of every adjacent literal (#1205). A docstring must still be a
+single token, so only a primary expression reads a run. -/
+def stringRest (s : String) : List Token → String × List Token
+  | ⟨.str t, _⟩ :: rest => stringRest (s ++ t) rest
+  | toks => (s, toks)
+
 /-- A local `List` or `Array` can be a plain variable or a subscript
 like `List[i]`. Only the type-shaped forms need their own treatment:
 `List[T](…)`, `Array[T, n]` and an index that is a type name rather than
@@ -217,7 +224,11 @@ def primary (fuel : Nat) : P Term :=
   | n + 1 => do
     match ← peek with
     | some (.int k) => let _ ← next; pure (.expr (.int k))
-    | some (.str s) => let _ ← next; pure (.expr (.str s))
+    | some (.str s) =>
+      let _ ← next
+      let (text, rest) := stringRest s (← get).toks
+      modify fun st => { st with toks := rest }
+      pure (.expr (.str text))
     | some (.ident "True") => let _ ← next; pure (.expr (.bool true))
     | some (.ident "False") => let _ ← next; pure (.expr (.bool false))
     | some (.ident "fn") => fnRemoved
