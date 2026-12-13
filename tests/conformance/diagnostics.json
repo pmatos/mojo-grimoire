@@ -42,11 +42,11 @@
       "class": "notAList"
     },
     {
-      "pattern": "^invalid call to '.*': missing required argument: '.*'$",
+      "pattern": "^invalid (call to '.*'|indirect call): missing required argument: '.*'$",
       "class": "arityMismatch"
     },
     {
-      "pattern": "^invalid call to '.*': unexpected argument$",
+      "pattern": "^invalid (call to '.*'|indirect call): unexpected argument$",
       "class": "arityMismatch"
     },
     {
@@ -138,7 +138,7 @@
       "class": "argumentExclusivity"
     },
     {
-      "pattern": "^aliasing values passed (im)?mutably to '.*' argument and (passed (im)?mutably to '.*' argument|constructed as a result) in '.*' (initializer )?call$",
+      "pattern": "^aliasing values passed (im)?mutably to '.*' argument and (passed (im)?mutably to '.*' argument|constructed as a result) in ('.*' (initializer )?)?call$",
       "class": "argumentExclusivity"
     },
     {
@@ -146,7 +146,7 @@
       "class": "immutablePlace"
     },
     {
-      "pattern": "^invalid call to '.*': value passed to mutable argument '.*' must be mutable$",
+      "pattern": "^invalid (call to '.*'|indirect call): value passed to mutable argument '.*' must be mutable$",
       "class": "immutablePlace"
     },
     {
@@ -186,7 +186,7 @@
       "class": "typeMismatch"
     },
     {
-      "pattern": "^invalid call to '.*': value passed to '.*' cannot be converted from ('.*'|list literal) to (ref )?'.*'$",
+      "pattern": "^invalid (call to '.*'|indirect call): value (passed to '.*' )?cannot be converted from ('.*'|list literal) to (ref )?'.*'$",
       "class": "typeMismatch"
     },
     {
@@ -194,7 +194,15 @@
       "class": "typeMismatch"
     },
     {
-      "pattern": "^cannot implicitly convert '.*' value to '.*'( in '.*' initializer| in return value)?$",
+      "pattern": "^cannot pass '.*' value, expected '.*' in call argument$",
+      "class": "typeMismatch"
+    },
+    {
+      "pattern": "^cannot implicitly convert '.*' value to '.*'( in '.*' initializer| in return value| in assignment| in '.*' argument)?$",
+      "class": "typeMismatch"
+    },
+    {
+      "pattern": "^ambiguous merge: left value has type '.*' and right value has type '.*', and both convert to each other$",
       "class": "typeMismatch"
     },
     {

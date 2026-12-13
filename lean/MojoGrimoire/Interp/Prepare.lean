@@ -156,7 +156,7 @@ theorem intElemArg_eq_pure (prog : Program) (env : Env) (prm : Param) (a : Expr)
       | value v | temp r | tempBack b r => rfl
     | load o | copy o | temp o | literal o n | move p => rfl
   | int _ | bool _ | str _ | transfer _ | copy _ | call _ _ | method _ _ _ | unary _ _ | binary _ _ _
-  | list _ _ | listInit _ _ | withDrops _ _ _ _ | temp _ _ =>
+  | list _ _ | listInit _ _ | withDrops _ _ _ _ | temp _ _ | funRef _ | callValue _ _ _ =>
     cases arg with
     | arg a => cases a <;> rfl
     | load o | copy o | temp o | literal o n | move p => rfl
@@ -173,3 +173,5 @@ def fieldwiseValue (sd : StructDecl) (operand : Expr → EvalM Operand)
   let os ← args.mapM operand
   let vs ← loadFirst (fun (o, t) => fieldRank o t) (load ·.1) (os.zip (sd.fields.map (·.2)))
   pure (.struct sd.name (sd.fields.zip vs |>.map fun ((x, _), v) => (x, v.narrow)))
+
+end MojoGrimoire.Interp

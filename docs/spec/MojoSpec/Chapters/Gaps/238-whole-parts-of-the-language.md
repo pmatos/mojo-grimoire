@@ -25,8 +25,8 @@ that uses one is a syntax error here.
   compile-time parameters, `comptime` and `@parameter`. A struct's
   conformances are read for its copying mode and for a name that is not
   a trait of the prelude.
-- Functions as values, closures and nested functions
-  ([#418](https://github.com/pmatos/mojo-grimoire/issues/418)), and
+- Closures, nested functions and function types that are not `thin`
+  ([#937](https://github.com/pmatos/mojo-grimoire/issues/937)), and
   overloaded initializers, operators and the other methods that the
   language calls by a construct of its own
   ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)).

@@ -40,8 +40,10 @@ struct  S\{f_1 = v_1, \dots, f_k = v_k\}
 list    [v^*]
 none    \mathsf{None}
 uninit  \bot
+fn      f
 ```
 
+$`f` is the function $`f` of the program as a value.
 $`\mathsf{intLit}\ n` is the exact value of an expression made only of
 integer literals; it becomes an $`\mathsf{Int}` (`narrow`) when it becomes
 one. $`\mathsf{None}` is what a call that returns nothing gives, and $`\bot`
@@ -94,35 +96,35 @@ elements written so, separated by `, ` between brackets: `[1, 2]`,
 :::
 
 ```pins
-MojoGrimoire.Interp.Value 12529127514392099857
+MojoGrimoire.Interp.Value 5624045175491114772
 
-MojoGrimoire.Interp.Value.narrow 775067687977388809
+MojoGrimoire.Interp.Value.narrow 8155576923598857488
 
 MojoGrimoire.Interp.Value.narrowList 7091505305601234052
 
 MojoGrimoire.Interp.Value.narrowFields 1607708793633781147
 
-MojoGrimoire.Interp.Value.toInt 3673682416954134371
+MojoGrimoire.Interp.Value.toInt 7574415448969541583
 
 MojoGrimoire.Interp.Step 8002877376127268392
 
-MojoGrimoire.Interp.Value.get 14151686101398707740
+MojoGrimoire.Interp.Value.get 14215320846050626176
 
-MojoGrimoire.Interp.Value.set 18352611741237834368
+MojoGrimoire.Interp.Value.set 2499568300619069684
 
-MojoGrimoire.Interp.Value.blank 7956340735042751120
+MojoGrimoire.Interp.Value.blank 14900579330160734433
 
 MojoGrimoire.Interp.Value.blankFields 5861370613691964971
 
-MojoGrimoire.Interp.Value.empty 8279328205847098272
+MojoGrimoire.Interp.Value.empty 2251131360913342250
 
 MojoGrimoire.Interp.Value.emptyFields 9824977049308823509
 
-MojoGrimoire.Interp.Value.initialized 11755311158326225389
+MojoGrimoire.Interp.Value.initialized 7148114494447304545
 
 MojoGrimoire.Interp.Value.initializedFields 15885648977083793936
 
 MojoGrimoire.Interp.Value.initializedElems 798360869285900260
 
-MojoGrimoire.Interp.Value.show 1774423499796692930
+MojoGrimoire.Interp.Value.show 5268384686890623253
 ```

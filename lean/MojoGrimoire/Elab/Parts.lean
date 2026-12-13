@@ -102,6 +102,8 @@ def emptyExpr (empty : List (Name × Path)) : Expr → List (Name × Path)
   | .method p _ es => emptyExprs (emptyPlace empty p) es
   | .unary _ a | .withDrops a _ _ _ | .temp _ a => emptyExpr empty a
   | .binary _ a b => emptyExpr (emptyExpr empty a) b
+  | .funRef _ => empty
+  | .callValue _ c es => emptyExprs (emptyExpr empty c) es
 
 /-- The paths whose value the expressions `es` move away. -/
 def emptyExprs (empty : List (Name × Path)) : List Expr → List (Name × Path)

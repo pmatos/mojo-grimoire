@@ -1,4 +1,3 @@
-import MojoGrimoire.Core.Slice
 import MojoGrimoire.Check.Fit
 import MojoGrimoire.Check.Transfer
 import MojoGrimoire.Check.OwnedOrigin
@@ -14,7 +13,11 @@ says (`MojoGrimoire.Check.Fit`). Each error has its phase
 (`CheckError.phase`). An error of the instantiation phase, in an argument
 of `range`, may be recorded instead of thrown (`lateErrors`), so that the
 errors report in the compiler's order of passes (#121). What a call types before it reads its first argument is in
-`typeFirst`. A place through the element of an `Int` passed `mut` or
+`typeFirst`. A place passed as an argument is passed by its parameter's
+convention (`passPlace`), and so is a call that returns a reference and
+is a located operand (`locOf`), passed to a `read`, `mut` or `ref`
+parameter or to `len`: it is not copied, and it stands for its origins.
+A place through the element of an `Int` passed `mut` or
 `ref` is passed as the temporary the compiler passes (`passIntElem`), and
 a `mut` one is rejected when a change of the call's own arguments
 invalidated the `Int` it points into (`recheckIntElemArgs`, #222). A
@@ -42,9 +45,11 @@ such as an element of a list or the elements of a literal in it, is no
 larger than that bound, for a check of `Below`. -/
 macro "below_bound " h:ident : tactic => `(tactic| (subst_vars; simp at $h:ident ⊢; omega))
 
-/-- Rejects unless the type `actual` is the type `expected`. -/
+/-- Rejects unless the type `actual` is the type `expected`, or converts
+to it (`fnConverts`). -/
 def expect (expected actual : Ty) : CheckM Unit :=
-  unless expected == actual do throw (CheckError.typeMismatch expected actual)
+  unless expected == actual || fnConverts actual expected do
+    throw (CheckError.typeMismatch expected actual)
 
 /-- Rejects unless the place `p` may be changed: not through `q^`. It
 reports the error that `fit` gives when `p` is an argument. -/
@@ -177,13 +182,6 @@ def instCall (prog : Program) (f : Name) : CheckM Unit := do
   unless (← get).phase == .inst do return
   if let some b := calleeBody prog f then instRecord (.call b)
 
-/-- What follows the call of the method `m` on the place `p` of type `t`:
-that of a struct's method instantiates its body, and an assignment to a
-slice (#1225) names a place that may not change. -/
-def afterMethod (prog : Program) (t : Ty) (p : Place) (m : Name) : CheckM Unit :=
-  if (storeOf m).isSome then throw (.immutablePlace p)
-  else if let .struct s := t then instCall prog (methodCallee s m) else pure ()
-
 /-- The destructor that destroying a value of type `t` calls: the
 `__deinit__` that its struct declares, or else the one that the compiler
 synthesizes, `__del__`, which destroys its fields; for a list or an array,
@@ -268,6 +266,16 @@ def plainIndices : Place → Bool
   | .field p _ | .transferred p => plainIndices p
   | .index p i => plainIndices p && ((constInt i).isSome || i matches .place (.var _))
 
+/-- Copying a function from a place to a `var` argument needs its exact
+parameter names, even in a list literal. A synthesized fieldwise
+initializer accepts the ordinary conversion instead (#418). -/
+def expectCopyArg (prog : Program) (fit : Fit) (callee : Name) (expected actual : Ty) : CheckM Unit :=
+  if fnConverts actual expected && actual != expected &&
+      !((fit matches .init (.struct _)) &&
+        (findStruct prog callee).any (fun sd => sd.fieldwiseInit && sd.init.isNone)) then
+    throw (CheckError.typeMismatch expected actual)
+  else expectArg fit expected actual
+
 /-- Passes the place `p` to a parameter of convention `c` and type `t`, of
 a call of fit `fit`. A `var` or `deinit` parameter takes a copy, a `mut`
 one borrows the place as a value that may change, a `read` or `ref` one
@@ -282,7 +290,7 @@ def passPlace (prog : Program) (fit : Fit) (callee : Name) (c : Conv) (t : Ty) (
     let u ← readPlace prog p
     requireMutable p fit
     expectArg fit t u
-  | .owned | .deinit => expectArg fit t (← copyPlace prog p)
+  | .owned | .deinit => expectCopyArg prog fit callee t (← copyPlace prog p)
   | .out => throw (CheckError.invalidConvention callee)
 
 /-- The places a place passed to a parameter passes: through the element
@@ -362,7 +370,8 @@ def exprDrops : Expr → List Place
   | .binary _ a b => exprDrops a ++ exprDrops b
   | .withDrops e pre early post => exprDrops e ++ pre ++ early ++ post
   | .temp _ e => exprDrops e
-  | .int _ | .bool _ | .str _ => []
+  | .callValue _ c args => exprDrops c ++ exprsDrops args
+  | .int _ | .bool _ | .str _ | .funRef _ => []
 
 /-- The places that the `withDrops` in the expressions `es` destroy. -/
 def exprsDrops : List Expr → List Place

@@ -111,8 +111,9 @@ choices (#18):
 - An origin names `read`, `mut`, `ref` or `var` parameters, and a
   returned reference must stay within the function's origin
   (`escapingReference`).
-  A register-passable type (`Int`, `Bool`, or a struct declaring
-  `TrivialRegisterPassable` or `RegisterPassable`) can supply an origin
+  A register-passable type such as `Int`, `Bool`, a thin function
+  (#418, `functions/origin_*`) or a struct declaring
+  `TrivialRegisterPassable` or `RegisterPassable` can supply an origin
   only through `ref` (#225, #888). The compiler rejects a `read` parameter
   of a type used by value (`byValueIn`) as it resolves the origin's names
   in order, after the parameter and result types ("doesn't have a memory
@@ -205,8 +206,9 @@ choices (#18):
   of the reference. With `ys` passed by `read` both assignments work.
   Neither form of `ys` lets `mk` take the reference by `mut`
   (`immutablePlace`). A call builds its result in place unless it
-  returns an `Int`, a `Bool`,
-  `None` or a reference. `pop` always does, since its result has a generic type.
+  returns a reference or a value passed by value, including a thin function.
+  The same rule holds for [indirect calls](semantics-function-values.md#indirect-call-diagnostics).
+  `pop` always builds in place, since its result has a generic type.
 - A call that returns a reference, used as a value, copies the value
   implicitly, but as an operand of a comparison of two arrays or two
   lists, which reads it by reference

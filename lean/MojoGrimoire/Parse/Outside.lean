@@ -44,6 +44,10 @@ def outsideShadow (n : Name) : String := s!"a type argument applied to the struc
 /-- What the function `f` of the program used as a value is. -/
 def outsideFunValue (f : Name) : String := s!"the function `{f}` used as a value"
 
+/-- What `List[T](…)` with arguments is when `T` is a function type: Mojo
+gives its elements another type, which the subset does not have. -/
+def outsideFnListInit : String := "`List[T](…)` of a function type `T`, with arguments"
+
 /-- What a second function of the name `f`, or a second method of the
 struct `s`, is when the two are overloads. -/
 def outsideOverload : Option Name → Name → String

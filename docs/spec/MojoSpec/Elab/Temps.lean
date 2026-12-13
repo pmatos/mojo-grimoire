@@ -70,7 +70,8 @@ wrapped as an argument that is no place is.
 :::readable MojoGrimoire.Elab.tempPlace MojoGrimoire.Elab.tempExpr MojoGrimoire.Elab.tempArgs MojoGrimoire.Elab.wrapLateGetters MojoGrimoire.Elab.wrapLateGetters_nil
 *Definition: naming the temporaries of an expression.* The walk follows the
 order of evaluation: the operands and arguments in order, and inside each
-argument before the argument itself. A call or a method call that returns
+argument before the argument itself; a call of a value names those of its
+callee before those of its arguments. A call or a method call that returns
 a reference passes its arguments through `wrapTemp` with the parameters
 that `tempParams` gives, from its signature (`refCallee`). A subscript
 that Mojo reads late is named after the arguments after it, since its
@@ -94,7 +95,7 @@ again, so that none of them lives across the back edge.
 :::
 
 ```pins
-MojoGrimoire.Elab.isTempArg 9957157455110386
+MojoGrimoire.Elab.isTempArg 5110934120553296197
 
 MojoGrimoire.Elab.tempParams 8376190202528406239
 
@@ -102,11 +103,11 @@ MojoGrimoire.Elab.Temps 17848351856455529349
 
 MojoGrimoire.Elab.wrapTemp 4745317682101242969
 
-MojoGrimoire.Elab.intElemPlace 6234503553492633299
+MojoGrimoire.Elab.intElemPlace 9506307278918962109
 
 MojoGrimoire.Elab.tempPlace 16410485624443293829
 
-MojoGrimoire.Elab.tempExpr 6472401967229407827
+MojoGrimoire.Elab.tempExpr 8103256054438817773
 
 MojoGrimoire.Elab.tempArgs 9310078010881368734
 

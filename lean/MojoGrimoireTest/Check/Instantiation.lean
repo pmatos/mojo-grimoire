@@ -90,4 +90,20 @@ def main():
     return
 " matches some (.ok ())
 
+-- An indirect call borrows a temporary just like a direct call. A
+-- conversion to a consuming parameter puts its drop in the wrapper.
+#guard temporary "    var g = view
+    g(D(1))
+" matches some (.error ⟨"D.__deinit__", .noMatchingInit .int⟩)
+
+#guard temporary "    var g: def(var D) thin -> None = view
+    var d = D(1)
+    g(d^)
+" matches some (.error ⟨"D.__deinit__", .noMatchingInit .int⟩)
+
+#guard temporary "    if False:
+        var g = view
+        g(D(1))
+" matches some (.ok ())
+
 end MojoGrimoireTest.Check.Instantiation

@@ -23,15 +23,15 @@ private def resDecl : StructDecl :=
     some [.print [.place (.field (v "self") "id")]], [], [], false, []⟩
 
 private def lib : List FunDecl :=
-  [⟨"show", [⟨.read, "r", res⟩], .noneType, [], none⟩,
-   ⟨"bump", [⟨.mutable, "r", res⟩], .noneType, [], none⟩,
-   ⟨"swapRes", [⟨.mutable, "a", res⟩, ⟨.mutable, "b", res⟩], .noneType, [], none⟩,
-   ⟨"spend", [⟨.owned, "r", res⟩], .int, [.ret (some (.int 0))], none⟩,
-   ⟨"peek", [⟨.read, "r", res⟩], .int, [.ret (some (.int 1))], none⟩]
+  [⟨"show", [⟨.read, "r", res⟩], .noneType, [], none, false⟩,
+   ⟨"bump", [⟨.mutable, "r", res⟩], .noneType, [], none, false⟩,
+   ⟨"swapRes", [⟨.mutable, "a", res⟩, ⟨.mutable, "b", res⟩], .noneType, [], none, false⟩,
+   ⟨"spend", [⟨.owned, "r", res⟩], .int, [.ret (some (.int 0))], none, false⟩,
+   ⟨"peek", [⟨.read, "r", res⟩], .int, [.ret (some (.int 1))], none, false⟩]
 
 /-- A program whose `main` has the body `body`. -/
 private def prog (body : List Stmt) : Program :=
-  { structs := [resDecl], funs := lib ++ [⟨"main", [], .noneType, body, none⟩] }
+  { structs := [resDecl], funs := lib ++ [⟨"main", [], .noneType, body, none, false⟩] }
 
 private def verdict (p : Program) : Option CheckError :=
   match checkProgram p with
@@ -160,7 +160,7 @@ private def peekR : Expr := .call "peek" [use "r"]
 
 /-- The body of `main` once elaborated. -/
 private def elabMain (body : List Stmt) : List Stmt :=
-  (elabFun { structs := [resDecl], funs := lib } ⟨"main", [], .noneType, body, none⟩).body
+  (elabFun { structs := [resDecl], funs := lib } ⟨"main", [], .noneType, body, none, false⟩).body
 
 -- `var i = 0; var rs = [Res(1)]; show(rs[i])`: `rs` dies after its last use;
 -- `i` is an `Int`.

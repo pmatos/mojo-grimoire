@@ -15,9 +15,10 @@ Mojo's operators are methods of their type: `a + b` calls
 A type that lacks the method is the compiler's error "'T' does not implement the '__X__' method",
 `missingMethod`: a `Bool` has no arithmetic and no negation, a list no
 `-`, `//`, `%`, ordering or negation, an array no arithmetic, negation
-or `__bool__`, a struct its declared and supplied methods, and `None` none. A variable that is called is such a value too: its type
-lacks `__call__`; so is a field called as a method, `p.m(…)`, when the
-receiver's struct has no method `m` (#196). Inside its scope a variable, or a parameter, hides a
+or `__bool__`, a struct its declared and supplied methods, and `None` none.
+A call of a variable or a field requires a function value or a type
+with `__call__`. In `p.m(…)`, when the receiver's struct has no method
+`m`, this rule applies to the field `m` (#196). Inside its scope a variable, or a parameter, hides a
 function, `len`, `range`, `print` or a struct of the same name in a call,
 and a type of its name in a type (`valueAsType`, #193). An operator or a call whose
 operand is a struct that declares the method is a call of the method,
@@ -53,44 +54,6 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- The method that the binary operator `op` calls: on its left operand,
-or `__bool__` on each operand of `and` and `or`. -/
-def binaryMethod : BinOp → Name
-  | .add => "__add__"
-  | .sub => "__sub__"
-  | .mul => "__mul__"
-  | .floorDiv => "__floordiv__"
-  | .mod => "__mod__"
-  | .lt => "__lt__"
-  | .le => "__le__"
-  | .gt => "__gt__"
-  | .ge => "__ge__"
-  | .eq => "__eq__"
-  | .ne => "__ne__"
-  | .and | .or => "__bool__"
-
-/-- The method that the reflected binary operator `op` calls on its right
-operand. -/
-def reflectedMethod : BinOp → Name
-  | .add => "__radd__"
-  | .sub => "__rsub__"
-  | .mul => "__rmul__"
-  | .floorDiv => "__rfloordiv__"
-  | .mod => "__rmod__"
-  | .lt => "__gt__"
-  | .le => "__ge__"
-  | .gt => "__lt__"
-  | .ge => "__le__"
-  | .eq => "__eq__"
-  | .ne => "__ne__"
-  | .and | .or => "__bool__"
-
-/-- The method that the unary operator `op` calls on its operand. -/
-def unaryMethod : UnOp → Name
-  | .neg => "__neg__"
-  | .not | .truth => "__bool__"
-  | .invert => "__invert__"
-
 /-- Whether a value of type `t` has the method `m`, of those that the
 model's operators and calls need. A struct has those it declares; the
 defaults of its traits are supplied before inference (#194). A string literal is
@@ -103,6 +66,7 @@ def hasMethod (prog : Program) (t : Ty) (m : Name) : Bool :=
   | .array .. => ["__lt__", "__le__", "__gt__", "__ge__", "__eq__", "__ne__"].contains m
   | .struct s => (findStruct prog s).any fun sd => (findMethod sd m).isSome
   | .noneType | .unknown => false
+  | .fn .. => m == "__call__"
   | .str => true
 
 /-- A list overloads `pop`, `resize` and `extend`. Lists and arrays also
@@ -174,7 +138,7 @@ def lacks (prog : Program) (m : Name) : Option Ty → Option CheckError
 modelled, and then whether `t`'s element type conforms to the trait that
 `op` needs: `Comparable` to order, `Equatable` for `==` and `!=`. `Int`,
 `Bool` and arrays of them conform, and lists of them for `==` and `!=`;
-`None` does not. A list has no order: it lacks the methods (`hasMethod`),
+`None` and a function type do not. A list has no order: it lacks the methods (`hasMethod`),
 and does not conform as an element. An element type that holds a struct
 is not modelled yet (#166). -/
 def seqCompare (op : BinOp) : Ty → Option Bool
@@ -189,7 +153,7 @@ where
     | .int | .bool => some true
     | .array u _ => conforms u
     | .list u => if op == .eq || op == .ne then conforms u else some false
-    | .noneType => some false
+    | .noneType | .fn .. => some false
     | _ => none
 
 /-- The error of the comparison `op` of operands of types `ta` and `tb`,
@@ -356,15 +320,19 @@ then, whatever the convention of the method's `self` (#191). -/
 def requireInPlace (f : Name) (args : List Expr) : CheckM Unit := do
   if let (true, .place p :: _) := (inPlaceCallee f, args) then requireMutable p
 
+/-- Whether a value of the type `t` has no attributes, not even
+`.copy()`: `None`, and a function value (#418). -/
+def noAttributes (t : Ty) : Bool := t == .noneType || t matches .fn ..
+
 /-- Look up the type without visiting any index. Reject a missing member on a
-struct name first. Among typed receivers only `None` lacks
+struct name first. Among typed receivers `None` and function values lack
 `.copy()` here (#131). In that case type the place before reporting
 the missing attribute. Otherwise leave its indices to `checkIndices`
 so a copy nested in an index is checked just once (#815). -/
 def rejectNoneCopy (prog : Program) (p : Place) (typing : CheckM Unit) : CheckM Unit := do
   rejectLackedMember prog p "copy"
   let t ← tryCatch (placeTy prog p) fun _ => pure .unknown
-  rejectMisfit (if t == .noneType then some (.unknownAttribute (typeName t) "copy") else none) typing
+  rejectMisfit (if noAttributes t then some (.unknownAttribute (typeName t) "copy") else none) typing
 
 /-- Rejects a call of `f` when a variable in scope of that name hides the
 function, `len`, `range`, `print` or the struct `f`, and its type has no
@@ -393,5 +361,12 @@ def rejectMissingGetter (prog : Program) (t : Option Ty) : CheckM Unit := do
   match missingGetter prog (← get).resolved t with
   | some err => throw err
   | none => pure ()
+
+/-- What follows the call of the method `m` on the place `p` of type `t`:
+that of a struct's method instantiates its body, and an assignment to a
+slice (#1225) names a place that may not change. -/
+def afterMethod (prog : Program) (t : Ty) (p : Place) (m : Name) : CheckM Unit :=
+  if (storeOf m).isSome then throw (.immutablePlace p)
+  else if let .struct s := t then instCall prog (methodCallee s m) else pure ()
 
 end MojoGrimoire.Check

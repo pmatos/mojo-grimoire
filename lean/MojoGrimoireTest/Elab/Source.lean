@@ -37,10 +37,10 @@ private def readAt (e : Expr) : Expr := .place (.index (.var "xs") e)
 -- index. Declaration ordering has a separate checker policy.
 #guard (Expr.copy (.field (.transferred (.index (.var "xs") (.int 0))) "value")).sourceSyntax
 private def staleOrder : Program :=
-  { structs := [], funs := [⟨"main", [], .noneType, [], none⟩], order := [.func 9] }
+  { structs := [], funs := [⟨"main", [], .noneType, [], none, false⟩], order := [.func 9] }
 #guard (SourceProgram.ofCore? staleOrder).isSome
 
-private def earlier : FunDecl := ⟨"__init__", [], .noneType, [.drop (.var "x")], none⟩
+private def earlier : FunDecl := ⟨"__init__", [], .noneType, [.drop (.var "x")], none, false⟩
 private def retainingEarlier : StructDecl := ⟨"S", [], .none, false, none, none, [], [earlier], false, []⟩
 #guard !retainingEarlier.sourceSyntax
 
@@ -79,7 +79,7 @@ private def copyBeforeLoop : Option SourceProgram := do
 -- rejected by the flow tier.
 private def extraDrop : ElaboratedProgram :=
   ⟨{ structs := [], funs := [⟨"main", [], .noneType,
-    [.decl "x" .int (some (.int 1)), .drop (.var "x"), .drop (.var "x")], none⟩] }⟩
+    [.decl "x" .int (some (.int 1)), .drop (.var "x"), .drop (.var "x")], none, false⟩] }⟩
 
 #guard match checkElaborated extraDrop with
   | .ok _ => false
@@ -90,8 +90,8 @@ private def extraDrop : ElaboratedProgram :=
 private def structNameCase (n : Name) : Program :=
   let t := Ty.struct n
   let sd : StructDecl := ⟨n, [("i", .int)], .none, true, none, none, [], [], false, []⟩
-  let same : FunDecl := ⟨"same", [⟨.ref, "x", t⟩], t, [.ret (some (.place (.var "x")))], some ["x"]⟩
-  let main : FunDecl := ⟨"main", [], .noneType, [.discard (.call "same" [.call n [.int 7]])], none⟩
+  let same : FunDecl := ⟨"same", [⟨.ref, "x", t⟩], t, [.ret (some (.place (.var "x")))], some ["x"], false⟩
+  let main : FunDecl := ⟨"main", [], .noneType, [.discard (.call "same" [.call n [.int 7]])], none, false⟩
   ⟨[sd], [same, main], []⟩
 
 #guard (SourceProgram.ofCore? (structNameCase "_W2")).isSome

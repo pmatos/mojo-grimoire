@@ -3,18 +3,16 @@ import MojoGrimoire.Check.Binary
 import MojoGrimoire.Check.ListInit
 import MojoGrimoire.Check.PrintDrops
 import MojoGrimoire.Check.Printable
+import MojoGrimoire.Check.ValueCall
 
 /-!
-Expressions and call arguments are checked in evaluation order. A
-transfer `p^` leaves `p` uninitialized (`Transfer`). Before a field or a method, `p^`
-borrows `p`, which must be whole and could be transferred, and cannot be
-changed through it; a method whose `self` is `var` takes it, once the
-arguments are read. A place passed as an argument is passed by its
-parameter's convention (`passPlace`), and so is a call that returns a
-reference and is a located operand (`locOf`), passed to
-a `read`, `mut` or `ref` parameter or to `len`: it is not copied and
-stands for its origins. The operands read late and the places that a call
-changes follow `Change`. A `print` expression has type `None`.
+The checking of expressions and of the arguments of calls.
+
+The mutual recursion follows the operands from left to right. The rules
+for taking locations and passing references are in `Pass`, those for
+transfers in `Transfer` and those for late reads in `Change`. A function
+name used as a value and a call through such a value use `ValueCall`.
+`print` used as a value has type `None`.
 -/
 
 namespace MojoGrimoire.Check
@@ -136,6 +134,11 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | .temp x e => do
     if scalarArg && (e matches .list .int [_]) then checkExprAs prog asRef e false none true
     else checkTemp x (← checkExprAs prog asRef e)
+  | .funRef f => funRefAt prog f target
+  | .callValue t c args =>
+    have := Ty.sizeOf_pos t
+    checkValueCall prog asRef late t c args (checkExprAs prog false c) (typeArgs prog args)
+      (ownArgs prog (c :: args)) (checkArgs prog .call valueCallee .call · (c :: args) · ·)
   termination_by (sizeOf e, 0)
 
 /-- Checks a value that `print` writes in an expression. -/

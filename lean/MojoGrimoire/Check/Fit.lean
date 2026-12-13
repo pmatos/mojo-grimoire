@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Change
 import MojoGrimoire.Check.Operators
+import MojoGrimoire.Check.FnTypes
 
 /-!
 How a call reports an argument that does not fit its parameter (#46).
@@ -78,9 +79,11 @@ no function, method or struct of a program has it. -/
 def literalCallee : Name := "[]"
 
 /-- Rejects unless the type of an argument, `actual`, is its parameter's,
-`expected`, by the error that `fit` reports. -/
+`expected`, or converts to it (`fnConverts`), by the error that `fit`
+reports. -/
 def expectArg (fit : Fit) (expected actual : Ty) : CheckM Unit :=
-  unless expected == actual do throw (fit.misfit (CheckError.typeMismatch expected actual))
+  unless expected == actual || fnConverts actual expected do
+    throw (fit.misfit (CheckError.typeMismatch expected actual))
 
 /-- The error for a temporary passed `mut` to `callee`: a value that may
 not change, as the compiler reports it, whether a literal, a call's

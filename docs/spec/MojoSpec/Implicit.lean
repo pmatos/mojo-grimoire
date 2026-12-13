@@ -8,6 +8,7 @@ import MojoSpec.Parse.Shadows
 import MojoSpec.Parse.PreludeFields
 import MojoSpec.Parse.Compared
 import MojoSpec.Parse.InferExpr
+import MojoSpec.Parse.InferFn
 import MojoSpec.Parse.Infer
 
 open Verso.Genre Manual
@@ -41,6 +42,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.Shadows "Declarations that shadow a variable" MojoSpec.Parse.Shadows (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Compared "Expected types of literals" MojoSpec.Parse.Compared (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.InferFn "Inference of function values" MojoSpec.Parse.InferFn (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferExpr "Type inference in expressions" MojoSpec.Parse.InferExpr (level := 1)}
 

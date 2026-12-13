@@ -70,6 +70,11 @@ while keyword arguments are outside the subset (#352).
 
 ## Calls and arguments
 
+- [Indirect calls](../../docs/decisions/semantics-function-values.md#indirect-call-diagnostics)
+  give the same classes as direct calls. An alias between arguments
+  that violates exclusivity, or a conflict with the place where the
+  call builds its result, gives `argumentExclusivity`. The message ends
+  in `in call` without a callee name. An unnamed argument appears as `''`.
 - `invalid call to 'F': missing required argument: 'A'` names the first
   missing argument. `invalid call to 'F': unexpected argument` reports
   extra positional arguments. Both give `arityMismatch` for functions

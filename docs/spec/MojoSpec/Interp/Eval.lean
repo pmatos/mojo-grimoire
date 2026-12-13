@@ -180,6 +180,11 @@ uses the same loading order and fills its hidden slot then. A literal
   `var self` on $`q\,\hat{}` moves the value of $`q`, leaving its blank
   behind once the arguments' late getters and the other operands are
   read.
+- *Calls of values.* A function used as a value is the value $`f`. A call
+  of a value passes its callee, by value, as its first operand, and its
+  arguments by the conventions of the callee's function type, as the
+  section "Running a call of a value" says; the callee is a function of
+  the program, which the call calls.
 - *References.* A `ref` binding, and the `return` of a function with an
   origin, give a reference: to a place, or the one a call returns. Used as
   a value, such a call's result is read where a place would be. A call gives what it returns, a
@@ -222,21 +227,21 @@ that same place after a later assignment initializes it.
 :::
 
 ```pins
-MojoGrimoire.Interp.destroy 5803670798812544535
+MojoGrimoire.Interp.destroy 3908683158860318228
 
 MojoGrimoire.Interp.runBody 18011803133055216092
 
 MojoGrimoire.Interp.destroyOwned 1721220060323317868
 
-MojoGrimoire.Interp.placeRef 18314297139061939336
+MojoGrimoire.Interp.placeRef 16856899076289159235
 
-MojoGrimoire.Interp.evalExpr 4397727428015450712
+MojoGrimoire.Interp.evalExpr 1560552165617155435
 
-MojoGrimoire.Interp.evalResult 13705053303003861382
+MojoGrimoire.Interp.evalResult 8554583103561981561
 
 MojoGrimoire.Interp.dropAll 9043577239811554050
 
-MojoGrimoire.Interp.evalOperand 11627326510967389687
+MojoGrimoire.Interp.evalOperand 16197486268796622741
 
 MojoGrimoire.Interp.loadOperand 1141080687314807978
 
@@ -252,19 +257,19 @@ MojoGrimoire.Interp.evalArgs 10438229567742509683
 
 MojoGrimoire.Interp.callFun 12665040619795759761
 
-MojoGrimoire.Interp.evalCall 10920000493601944052
+MojoGrimoire.Interp.evalCall 7705088155484513920
 
 MojoGrimoire.Interp.invertStruct 6960215752154014351
 
-MojoGrimoire.Interp.invertedResult 10234711102575465067
+MojoGrimoire.Interp.invertedResult 14787649939908069454
 
-MojoGrimoire.Interp.evalListArg 10279252942049798918
+MojoGrimoire.Interp.evalListArg 16504199337589820247
 
-MojoGrimoire.Interp.evalRef 8401369797313757793
+MojoGrimoire.Interp.evalRef 12358537405810581053
 
-MojoGrimoire.Interp.execStmt 16564774748063144043
+MojoGrimoire.Interp.execStmt 16222610547621217051
 
-MojoGrimoire.Interp.evalReturn 11313486712974690198
+MojoGrimoire.Interp.evalReturn 8451609254964702782
 
 MojoGrimoire.Interp.execWhile 5674481758361219206
 

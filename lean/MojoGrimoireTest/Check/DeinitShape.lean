@@ -22,14 +22,14 @@ private def verdict (p : Program) : Option CheckError :=
 
 /-- The destructor `def __deinit__(conv self)`. -/
 private def dtorOf (conv : Conv) : FunDecl :=
-  ⟨"__deinit__", [⟨conv, "self", .struct "A"⟩], .noneType, [], none⟩
+  ⟨"__deinit__", [⟨conv, "self", .struct "A"⟩], .noneType, [], none, false⟩
 
 /-- `struct A(Movable): var x: Int` with the fields `fields` and the
 destructor declarations `fds`, whose last body is the destructor's. -/
 private def structWith (fields : List (Name × Ty)) (fds : List FunDecl) : Program :=
   { structs := [{ name := "A", fields, copying := .none, fieldwiseInit := false, init := none,
                   deinit := fds.reverse.head?.map (·.body), methods := [], replacedInits := fds }],
-    funs := [⟨"main", [], .noneType, [.print [.int 1]], none⟩] }
+    funs := [⟨"main", [], .noneType, [.print [.int 1]], none, false⟩] }
 
 /-- `struct A` with a single destructor declaration `fd` and one `Int` field. -/
 private def dtor (fd : FunDecl) : Program := structWith [("x", .int)] [fd]
@@ -38,7 +38,7 @@ private def dtor (fd : FunDecl) : Program := structWith [("x", .int)] [fd]
 -- be named anything.
 #guard verdict (dtor (dtorOf .deinit)) == none
 #guard verdict (dtor (dtorOf .owned)) == none
-#guard verdict (dtor ⟨"__deinit__", [⟨.deinit, "this", .struct "A"⟩], .noneType, [], none⟩) == none
+#guard verdict (dtor ⟨"__deinit__", [⟨.deinit, "this", .struct "A"⟩], .noneType, [], none, false⟩) == none
 
 -- Any other convention is `invalidSelf`, as is a missing `self` or one of
 -- another type.
@@ -46,15 +46,15 @@ private def dtor (fd : FunDecl) : Program := structWith [("x", .int)] [fd]
 #guard verdict (dtor (dtorOf .mutable)) == some (.invalidSelf "__deinit__")
 #guard verdict (dtor (dtorOf .ref)) == some (.invalidSelf "__deinit__")
 #guard verdict (dtor (dtorOf .out)) == some (.invalidSelf "__deinit__")
-#guard verdict (dtor ⟨"__deinit__", [], .noneType, [], none⟩) == some (.invalidSelf "__deinit__")
-#guard verdict (dtor ⟨"__deinit__", [⟨.deinit, "self", .int⟩], .noneType, [], none⟩) ==
+#guard verdict (dtor ⟨"__deinit__", [], .noneType, [], none, false⟩) == some (.invalidSelf "__deinit__")
+#guard verdict (dtor ⟨"__deinit__", [⟨.deinit, "self", .int⟩], .noneType, [], none, false⟩) ==
   some (.invalidSelf "__deinit__")
 
 -- A second parameter is `arityMismatch`, and a result is `invalidReturn`.
 #guard verdict (dtor ⟨"__deinit__", [⟨.deinit, "self", .struct "A"⟩, ⟨.read, "y", .int⟩],
-    .noneType, [], none⟩) == some (.arityMismatch "__deinit__" 1 2)
+    .noneType, [], none, false⟩) == some (.arityMismatch "__deinit__" 1 2)
 #guard verdict (dtor ⟨"__deinit__", [⟨.deinit, "self", .struct "A"⟩], .int,
-    [.ret (some (.int 3))], none⟩) == some (.invalidReturn "__deinit__")
+    [.ret (some (.int 3))], none, false⟩) == some (.invalidReturn "__deinit__")
 
 -- A second declaration is a redefinition, and its own shape is checked
 -- first.

@@ -83,6 +83,8 @@ def Expr.unshadow (sc : Scopes) : Expr → Expr
   | .transfer p => .transfer (Place.unshadow sc p)
   | .copy p => .copy (Place.unshadow sc p)
   | .call f args => .call (sc.resolve f) (Expr.listUnshadow sc args)
+  | .funRef f => .funRef f
+  | .callValue t c args => .callValue t (Expr.unshadow sc c) (Expr.listUnshadow sc args)
   | .method p m args => .method (Place.unshadow sc p) m (Expr.listUnshadow sc args)
   | .unary op a => .unary op (Expr.unshadow sc a)
   | .binary op a b => .binary op (Expr.unshadow sc a) (Expr.unshadow sc b)

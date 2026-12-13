@@ -13,7 +13,9 @@ call names (`MojoGrimoire.Parse.bindCall`, #83).
 
 A postfix chain starts from a primary expression. From a name, it stays a
 place while it reads fields and indices; `x^`, `x.copy()`, a method call
-`x.m(…)`, a slice `x[a:b:c]` and a call `f(…)` make it an expression. `x^` followed by `.`
+`x.m(…)`, a slice `x[a:b:c]` and a call `f(…)` make it an expression. Parentheses around a name preserve
+that call. A call of another term, such as `xs[0](…)` or `g()(…)`, calls
+its value (`callValue`, #418). `x^` followed by `.`
 stays a place, `transferred x`, whose fields and methods the chain goes on
 to read: the compiler reads `x^.f` as the field `f` of `x`, which it
 borrows, and `x^.m(…)` as a call on `x` that takes it only for a method
@@ -291,10 +293,11 @@ def trailers (fuel : Nat) (clean : Bool) (t : Term) : P Term :=
       if (← peek) matches some (.sym ".") then trailers n clean (.place (.transferred p))
       else pure (.expr (.transfer p))
     else if ← acceptSym "(" then
-      let .place (.var f) := t | fail "a call of something that is not a name"
       let args ← exprList n ")"
       sawEffect
-      trailers n clean (.expr (.call f args))
+      match t.toExpr with
+      | .place (.var f) => trailers n clean (.expr (.call f args))
+      | c => trailers n clean (.expr (.callValue .unknown c args))
     else pure t
 
 /-- Reads an index or a part of a slice, which is omitted when the next

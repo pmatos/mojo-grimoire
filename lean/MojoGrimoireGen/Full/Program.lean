@@ -73,16 +73,16 @@ def SInfo.decl (si : SInfo) : StructDecl :=
     let body := si.fields.map fun (f, t) => match t with
       | .struct _ => Stmt.assign (.field (.var "self") f) (.transfer (.var s!"a_{f}"))
       | _ => Stmt.assign (.field (.var "self") f) (.place (.var s!"a_{f}"))
-    some ⟨"__init__", ⟨.out, "self", .struct si.name⟩ :: params, .noneType, body, none⟩
+    some ⟨"__init__", ⟨.out, "self", .struct si.name⟩ :: params, .noneType, body, none, false⟩
   let shown := (si.fields.filter fun (_, t) => t == .int || t == .bool).map fun (f, _) =>
     Expr.place (.field (.var "self") f)
   let deinit := if si.deinit then some [Stmt.print (.str s!"~{si.name}" :: shown)] else none
   let getters := si.getters.map fun (m, f, t) =>
-    FunDecl.mk m [self] t [.ret (some (.place (.field (.var "self") f)))] none
+    FunDecl.mk m [self] t [.ret (some (.place (.field (.var "self") f)))] none false
   let setters := si.setters.map fun (m, f) =>
     FunDecl.mk m [{ self with conv := .mutable }, ⟨.read, "d", .int⟩] .noneType
       [.assign (.field (.var "self") f)
-        (.binary .add (.place (.field (.var "self") f)) (.place (.var "d")))] none
+        (.binary .add (.place (.field (.var "self") f)) (.place (.var "d")))] none false
   { name := si.name, fields := si.fields, copying := si.copying, fieldwiseInit := si.fieldwise,
     init, deinit, methods := getters ++ setters, conformances := copyingTraits si.copying }
 
@@ -141,7 +141,7 @@ def genFunction (env : Env) (sh : Shape) (i : Nat) : G (FunDecl × FInfo) := do
     pure (ss ++ folds ++ [checkpoint name] ++ ret)
   let (stmts, _) ← body.run ctx
   let origin := refResult.map fun a => [a]
-  pure (⟨name, params, result, stmts, origin⟩, { name, params, result, origin })
+  pure (⟨name, params, result, stmts, origin, false⟩, { name, params, result, origin })
 
 /-- A program over the whole subset, of the shape `sh`. -/
 def genProgram (sh : Shape := {}) : G Program := do
@@ -163,7 +163,7 @@ def genProgram (sh : Shape := {}) : G Program := do
     let body ← genBlock env sh sh.nesting
     pure (accDecl :: body ++ (← foldAll env sh) ++ [checkpoint "main"])
   let (body, _) ← main.run {}
-  let prog : Program := { structs, funs := funs ++ [⟨"main", [], .noneType, body, none⟩] }
+  let prog : Program := { structs, funs := funs ++ [⟨"main", [], .noneType, body, none, false⟩] }
   pure { prog with order := prog.declOrder }
 
 end MojoGrimoireGen.Full

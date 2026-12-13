@@ -107,7 +107,9 @@ stays as it is. A comparison default and a differently shaped source
 method compete before each direction is tested. When the forward
 method is ambiguous, a unique reflected match wins. A reflected overload
 with no candidate reports `noMatchingMethod` if there is no forward
-method. A method fits only when its receiver and its other
+method. The two inputs exclude an `out` result, even if it is written
+first. A function operand may fit through the same conversions as a
+function argument. A method fits only when its receiver and its other
 operand can be passed with their conventions: a `mut` parameter, `self`
 among them, takes only a place that may change, so a temporary or a
 read-only operand moves the choice on. A method that is looked up, the
@@ -142,8 +144,9 @@ are unchanged.
 :::readable MojoGrimoire.Parse.toBool
 *Definition: converting to a Bool.* An operand of $`\mathsf{not}`,
 $`\mathsf{and}` or $`\mathsf{or}` whose struct declares `__bool__` is the
-call of it. An $`\mathsf{Int}` or a list is its test
-$`\mathsf{truth}\ e`, which borrows a bare $`p\,\hat{}`.
+call of it. An $`\mathsf{Int}`, a list or a function value is its test
+$`\mathsf{truth}\ e`, which borrows a bare $`p\,\hat{}`; a function
+value has no `__bool__`, so validation rejects that test.
 :::
 
 :::readable MojoGrimoire.Parse.borrowedOperand
@@ -174,7 +177,7 @@ $`\mathsf{None}`, or none.
 ```pins
 MojoGrimoire.Parse.callOfCallable 5133732423339043889
 
-MojoGrimoire.Parse.declaredMethod 17842569729205221116
+MojoGrimoire.Parse.declaredMethod 12720898520811815963
 
 MojoGrimoire.Parse.inPlaceMethod 8417528278957770631
 
@@ -190,27 +193,27 @@ MojoGrimoire.Parse.TyEnv.freePlace 11411844086640667962
 
 MojoGrimoire.Parse.TyEnv.placeTy 13831553295664862148
 
-MojoGrimoire.Parse.TyEnv.intElemPlace 10326655942526249973
+MojoGrimoire.Parse.TyEnv.intElemPlace 8166761291836909108
 
-MojoGrimoire.Parse.TyEnv.mutableAt 16811954807206004067
+MojoGrimoire.Parse.TyEnv.mutableAt 2883677378958732219
 
 MojoGrimoire.Parse.TyEnv.mutableArgs 12385302099919902913
 
-MojoGrimoire.Parse.TyEnv.canPass 16618222566118423124
+MojoGrimoire.Parse.TyEnv.canPass 9071739702846875212
 
-MojoGrimoire.Parse.chooseBinary 9887532536070982882
+MojoGrimoire.Parse.chooseBinary 8502822333000006616
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
 
 MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
-MojoGrimoire.Parse.borrowedTransfer 10469368262331001772
+MojoGrimoire.Parse.borrowedTransfer 1896202623502334097
 
-MojoGrimoire.Parse.toBool 16354005452214137451
+MojoGrimoire.Parse.toBool 2863944405362564279
 
 MojoGrimoire.Parse.borrowedOperand 15592028213812557815
 
-MojoGrimoire.Parse.seqTy 16057632344854378824
+MojoGrimoire.Parse.seqTy 6293569114806678951
 
 MojoGrimoire.Parse.unsignedResult 1452866974418532634
 

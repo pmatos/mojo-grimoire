@@ -75,10 +75,10 @@ private def replaced := [
 -- A program built by hand records no order, and `declOrder` falls back to
 -- its structs, then its functions.
 private def counter : StructDecl :=
-  ⟨"C", [("a", .int), ("b", .int)], .none, false, some ⟨"__init__", [], .noneType, [], none⟩,
-    some [], [⟨"m", [], .noneType, [], none⟩], [], false, []⟩
+  ⟨"C", [("a", .int), ("b", .int)], .none, false, some ⟨"__init__", [], .noneType, [], none, false⟩,
+    some [], [⟨"m", [], .noneType, [], none, false⟩], [], false, []⟩
 
-#guard ({ structs := [counter], funs := [⟨"f", [], .noneType, [], none⟩, ⟨"main", [], .noneType, [], none⟩] } :
+#guard ({ structs := [counter], funs := [⟨"f", [], .noneType, [], none, false⟩, ⟨"main", [], .noneType, [], none, false⟩] } :
     Program).declOrder ==
   [.struct 0 [.field 0, .field 1, .init, .deinit, .method 0], .func 0, .func 1]
 
@@ -90,7 +90,7 @@ private def counter : StructDecl :=
 -- A complete order can give either group of declarations or members in
 -- any order, including a hand-written permutation of their indices.
 private def twoFuns : List FunDecl :=
-  [⟨"f", [], .noneType, [], none⟩, ⟨"main", [], .noneType, [], none⟩]
+  [⟨"f", [], .noneType, [], none, false⟩, ⟨"main", [], .noneType, [], none, false⟩]
 private def full : Program := { structs := [counter], funs := twoFuns }
 private def reverseOrder : List Decl :=
   [.func 1, .struct 0 [.method 0, .field 1, .deinit, .init, .field 0], .func 0]

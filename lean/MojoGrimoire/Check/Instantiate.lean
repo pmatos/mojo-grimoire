@@ -108,14 +108,29 @@ a place or a reference result does not create a temporary. -/
 def instTemporary (prog : Program) (e : Expr) : CheckM Unit := do
   if e matches .place _ then return
   if ← returnsRef prog e then return
-  if let some d := (← operandTy prog e).bind (destructorOf prog) then
+  let result ← match e with
+    | .callValue (.fn _ r _) .. => pure (some r)
+    | _ => operandTy prog e
+  if let some d := result.bind (destructorOf prog) then
     instRecord (.call d)
+
+/-- The wrapper of a function converted from a read parameter to a
+`var` one destroys that argument after the call (#418). Its declaration
+still borrows the value. Only a function name can make this conversion. -/
+def instConversion (prog : Program) (target : Ty) (e : Expr) : CheckM Unit := do
+  let .funRef f := e | return
+  let .fn ps _ _ := target | return
+  let some fd := findFun prog f | return
+  for (p, arg) in ((fnParamList ps).zip (funSig fd false).params).reverse do
+    if p.conv == .owned && arg.conv == .read then
+      if let some d := destructorOf prog p.ty then instRecord (.call d)
 
 /-- Records the destructions of a call's borrowed temporaries, the last
 made first. A parameter passed by ownership has its own destruction
 sites in the called body. -/
 def instBorrowed (prog : Program) (ps : List Param) (args : List Expr) : CheckM Unit := do
   for (p, arg) in (ps.zip args).reverse do
+    instConversion prog p.ty arg
     if p.conv != .owned then instTemporary prog arg
 
 mutual
@@ -128,6 +143,11 @@ def instExprTemps (prog : Program) : Expr → CheckM Unit
     match callSig prog f with
     | .ok sig => instBorrowed prog sig.params args
     | .error _ => args.reverse.forM (instTemporary prog)
+  | .funRef _ => pure ()
+  | .callValue t c args => do
+    instExprTemps prog c
+    instArgTemps prog args
+    if let .fn ps _ _ := t then instBorrowed prog (fnParamList ps) args
   | .method p m args => do
     instPlaceTemps prog p
     instArgTemps prog args
@@ -139,7 +159,11 @@ def instExprTemps (prog : Program) : Expr → CheckM Unit
   | .binary _ a b => do instExprTemps prog a; instExprTemps prog b
   | .unary _ a | .temp _ a | .withDrops a _ _ _ => instExprTemps prog a
   | .place p | .transfer p | .copy p => instPlaceTemps prog p
-  | .list _ args => instArgTemps prog args
+  | .list t args => do
+    instArgTemps prog args
+    match t with
+    | .list u | .array u _ => args.forM (instConversion prog u)
+    | _ => pure ()
   | .listInit _ args => do
     instArgTemps prog args
     args.reverse.forM (instTemporary prog)
@@ -159,12 +183,22 @@ end
 
 /-- The unnamed results destroyed by a simple statement, including
 the result of a discard after the temporaries of its expression. -/
-def instStmtTemps (prog : Program) : Stmt → CheckM Unit
-  | .decl "_" _ (some e) | .expr e | .discard e => do
+def instStmtTemps (prog : Program) (fd : FunDecl) : Stmt → CheckM Unit
+  | .decl x t (some e) => do
+    instExprTemps prog e
+    instConversion prog t e
+    if x == "_" then instTemporary prog e
+  | .expr e | .discard e => do
     instExprTemps prog e
     instTemporary prog e
-  | .decl _ _ (some e) | .refDecl _ e | .ret (some e) => instExprTemps prog e
-  | .assign p e => do instPlaceTemps prog p; instExprTemps prog e
+  | .refDecl _ e => instExprTemps prog e
+  | .ret (some e) => do
+    instExprTemps prog e
+    instConversion prog fd.result e
+  | .assign p e => do
+    instPlaceTemps prog p
+    instExprTemps prog e
+    if e matches .funRef _ then instConversion prog (← placeTy prog p) e
   | .print args => do
     instArgTemps prog args
     args.reverse.forM (instTemporary prog)
@@ -235,7 +269,7 @@ def instStmt (prog : Program) (fd : FunDecl) : Stmt → CheckM InstExits
   | s => do
     for site in withDropStmt s do
       checkSimple prog fd site
-      instStmtTemps prog site
+      instStmtTemps prog fd site
     if s matches .ret _ then
       instReturnDrops prog
       return { fallsThrough := false }

@@ -41,6 +41,8 @@ theorem stripExpr_readExpr (xs : Reads) (e : Expr) : stripExpr (readExpr xs e) =
   | .int _ | .bool _ | .str _ => rfl
   | .place p | .transfer p | .copy p => simp [readExpr, stripExpr, stripPlace_readPlace xs p]
   | .call _ es | .list _ es | .listInit _ es => simp [readExpr, stripExpr, stripExprs_readExprs xs es]
+  | .funRef _ => rfl
+  | .callValue _ c es => simp [readExpr, stripExpr, stripExpr_readExpr xs c, stripExprs_readExprs xs es]
   | .method p _ es =>
     simp [readExpr, stripExpr, stripPlace_readPlace xs p, stripExprs_readExprs xs es]
   | .unary _ a | .withDrops a _ _ _ | .temp _ a => simp [readExpr, stripExpr, stripExpr_readExpr xs a]

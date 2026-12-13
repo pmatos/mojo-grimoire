@@ -11,12 +11,21 @@ restriction on source membership.
 
 namespace MojoGrimoire.Core
 
+mutual
 /-- A type in source cannot name an elaboration temporary. Desugared type
 names, including names marked hidden by the parser, remain available. -/
 def Ty.sourceNames : Ty → Bool
   | .struct n => !isTempName n
   | .list t | .array t _ => t.sourceNames
+  | .fn ps r _ => ps.sourceNames && r.sourceNames
   | .int | .bool | .str | .noneType | .unknown => true
+
+/-- The types of a function type's parameters cannot name an elaboration
+temporary either. -/
+def FnParams.sourceNames : FnParams → Bool
+  | .nil => true
+  | .cons _ _ t ps => t.sourceNames && ps.sourceNames
+end
 
 mutual
 /-- Source locations, including computed indices and borrowed transfers. -/
@@ -36,6 +45,8 @@ def Expr.sourceSyntax : Expr → Bool
   | .unary _ a => a.sourceSyntax
   | .binary _ a b => a.sourceSyntax && b.sourceSyntax
   | .list t es | .listInit t es => t.sourceNames && sourceOperands es
+  | .funRef f => !isTempName f
+  | .callValue t c args => t.sourceNames && c.sourceSyntax && sourceOperands args
   | .temp .. | .withDrops .. => false
 
 /-- Every operand in the list belongs to source syntax. -/

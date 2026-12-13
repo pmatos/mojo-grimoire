@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "cannot implicitly convert 'def(x: Int) thin -> Int' value to 'def(Int) thin -> Int' in 'ref' argument"
+}

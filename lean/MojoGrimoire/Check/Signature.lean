@@ -191,7 +191,7 @@ def originNames (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) :
 /-- Checks the signature of the method `fd` of the struct `s`, in the
 order Mojo resolves it: first the parameters in order (`memberParams`),
 then the signature (`checkSignature`), then the names of its origin
-(`originNames`), where a `read` `Int` or `Bool` is rejected when `byValue`
+(`originNames`), where a `read` of a type used by value is rejected when `byValue`
 holds, and then other register-passable origins (`registerOrigins`), then its receiver
 (`checkMethodShape`), and last an operator method's operand count and
 result requirement (`operatorMisfit`). So `def other(a: Nope)` reports the
@@ -249,7 +249,7 @@ it reports at the function's own place before its body, its name, its
 `out` parameters, its signature, with the structs that a list or an array
 in it reaches and the declarations have not resolved (`resolveSignature`,
 `resolved`, as in `methodResolution`), and its conventions, and then the names of its origin,
-where a `read` `Int` or `Bool` is rejected (`originNames`), and then other
+where a `read` of a type used by value is rejected (`originNames`), and then other
 register-passable origins (`registerOrigins`). The rest of the origin, the conventions, is
 checked with the function's body (#231). -/
 def funResolution (prog : Program) (resolved : List Name) (fd : FunDecl) :

@@ -137,7 +137,12 @@ $`\mathsf{Int}` or a $`\mathsf{Bool}` borrows the operand, even `x^`,
 and keeps its type. On a struct, `~x` calls its `__invert__` and has
 that method's result type. A struct's `not x` inverts the result of
 `x.__bool__()` instead.
-A call or a method call
+The name of a function of the program that no variable hides, with no
+call, is the function as a value, of its function type, and a call of a
+variable, a field or any other expression of a function type is a call of
+that value, as the section "Inference of function values" says. An
+argument passed `mut` or `ref` that is a place is not read, but a
+function's name there is still the function as a value. A call or a method call
 has the result of its signature; a call of an overloaded function or
 method, `f(…)`, `p.m(…)` or $`S.m(…)`, names the declaration that fits
 its arguments best and has its result, as the section "Overloads the
@@ -166,12 +171,12 @@ literal argument takes the same type as in the statement (`TyEnv.printArg`).
 A call of `range`, when the program declares no
 function or struct `range`, expects an $`\mathsf{Int}` of each argument, by
 `rangeParams`. A call of a name that a variable in scope hides
-follows no signature and has no type, so that validation rejects it, unless the variable's struct declares `__call__`. A method call
+follows no signature and has no type, so that validation rejects it, unless the variable has function type or its struct declares `__call__`. A method call
 $`p.m(e^*)` whose receiver's struct has no method $`m` but a field $`m`
 whose struct declares `__call__` is a call of that `__call__` on the
 place $`p.m`, its arguments inferred against the method's parameters
-after `self`, and a method call otherwise. So is `p.copy()` when
-$`p`'s struct has a field `copy`. Each call of a `__call__` is built by
+after `self`. A field of function type calls its value. This applies
+to `p.copy()` too when $`p`'s struct has a field `copy`. Each call of a `__call__` is built by
 `callOfCallable`. A method call whose receiver $`x` is no variable in
 scope but names a struct of the program, and that is no slice, is a call
 of the method as a function, $`x.m` (`methodCallee`), with the method's own parameters and
@@ -186,10 +191,11 @@ has the method are calls of the method that `chooseBinary` and
 parameter; an
 operand that is a literal is inferred as an argument of the method's
 other parameter, as `inferArg` passes it (`literalArg`), so that one
-passed `mut` or `ref` stays a temporary. Such a literal is inferred
-once with the type of the parameter that the choice of method tries, and
-that inference is used again for the argument when the parameter is the
-same, so that nested operators cost no more at each level. `not` on a
+passed `mut` or `ref` stays a temporary. The elements of an open literal
+are resolved before comparing candidates, including function names and
+calls through function values. Each candidate can supply a type to the
+literal without resolving those elements again. The operator has the
+selected method’s result type, including a result written with `out`. `not` on a
 struct applies the $`\mathtt{\_\_invert\_\_}` of what its `__bool__`
 gives, and `and` and `or` convert each
 struct operand with `__bool__` (`toBool`), unless both have the same
@@ -266,17 +272,17 @@ $`p` itself.
 ```pins
 MojoGrimoire.Parse.inferPlace 13838682978538503023
 
-MojoGrimoire.Parse.inferExpr 8008235977613510814
+MojoGrimoire.Parse.inferExpr 2950601060570933579
 
-MojoGrimoire.Parse.literalResult 5377527077705546913
+MojoGrimoire.Parse.literalResult 14370620064082935418
 
 MojoGrimoire.Parse.inferArgs 17755868355736695218
 
-MojoGrimoire.Parse.inferArg 4954901520524129969
+MojoGrimoire.Parse.inferArg 15206201321266018326
 
 MojoGrimoire.Parse.inferLenArgs 2370773992476706730
 
-MojoGrimoire.Parse.inferLenLiteral 3776600130736893498
+MojoGrimoire.Parse.inferLenLiteral 12595717093500115661
 
 MojoGrimoire.Parse.inferList 748304814689087742
 

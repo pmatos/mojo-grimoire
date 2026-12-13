@@ -11,12 +11,12 @@ The readable blocks of the section that renders `MojoGrimoire.Interp.Release`
 pins their fingerprint; the build fails when the Lean changes under it.
 -/
 
-#doc (Manual) "Releases around an operation that is no call: readable blocks" =>
+#doc (Manual) "Releases around expressions: readable blocks" =>
 
 :::moduleDocs
 :::
 
-The releases around an operation that is no call.
+An expression can release places at several points during its evaluation.
 
 :::readable MojoGrimoire.Interp.evalReleased
 *Definition: releases around an operation.* An expression that is no call
@@ -27,6 +27,22 @@ source, and the second and third after it; every other expression reads
 itself first and then runs all three groups in that order.
 :::
 
+:::readable MojoGrimoire.Interp.callTemps MojoGrimoire.Interp.finishCall
+*Releases on return from a call.* Each explicit argument may fill hidden
+places that live until the call returns. Their order in that argument
+is the order in which the places are filled. A call through a function
+value uses the same rule as a direct call. The callee and the receiver
+are separate from the explicit arguments.
+
+On return, release the places that die at that point. If the result is
+discarded, destroy it next. Write back mutable element temporaries and
+destroy argument temporaries and hidden places in reverse creation order.
+:::
+
 ```pins
-MojoGrimoire.Interp.evalReleased 18012649915016616524
+MojoGrimoire.Interp.finishCall 6773953097147056531
+
+MojoGrimoire.Interp.callTemps 6719791723918823796
+
+MojoGrimoire.Interp.evalReleased 6828485846186438101
 ```

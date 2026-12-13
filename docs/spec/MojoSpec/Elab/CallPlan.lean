@@ -41,17 +41,17 @@ MojoGrimoire.Elab.OperandPlan 7319881892635158008
 
 MojoGrimoire.Elab.OperandPlan.call 79317687721398407
 
-MojoGrimoire.Elab.CallPlan.cons 8838889489613891777
+MojoGrimoire.Elab.CallPlan.cons 10197525564619689607
 
 MojoGrimoire.Elab.CallPlan.binary 6148858603334048991
 
 MojoGrimoire.Elab.CallPlan.unary 5189780045973966061
 
-MojoGrimoire.Elab.planCall 14979212602306406621
+MojoGrimoire.Elab.planCall 4962603071958891430
 
 MojoGrimoire.Elab.planOperands 13680530634104843998
 
-MojoGrimoire.Elab.elabPrepared 16090593072856825403
+MojoGrimoire.Elab.elabPrepared 3950055479388410557
 
 MojoGrimoire.Elab.elabExpr_eq_prepared 13845833746996273864
 ```

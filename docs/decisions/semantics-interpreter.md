@@ -10,8 +10,8 @@ Elaboration is on [semantics-elaboration.md](semantics-elaboration.md).
 
 ## Byte layout
 
-On the pinned x86-64 target, `Int` takes eight bytes, `Bool` one and a
-list header 24. Only `Bool` has byte alignment among these three.
+On the pinned x86-64 target, `Int` and thin function values take eight bytes each, `Bool` one and a
+list header 24. Only `Bool` has byte alignment among these types.
 An array repeats the size of its element and retains its alignment even
 at length zero. Lay out a struct in declaration order, aligning each
 field at its start and rounding the final size up to the greatest

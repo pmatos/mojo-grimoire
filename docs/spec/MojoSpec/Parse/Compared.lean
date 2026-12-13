@@ -71,7 +71,8 @@ when a comparison gives an open literal a new expectation.
 no type expected, so that an operator or a call of a struct in it is a
 call of the method it calls. An element of it then has the type its form
 gives, as validation's `operandTy` gives it: a literal's constant, a
-place's declared type, the result of a call or a method call that the
+place's declared type, a named function's type, a function value call's
+result, the result of a call or a method call that the
 program declares, a method named as inference names it
 (`MojoGrimoire.Check.sizedMethodName`), and a built-in operator's result.
 Inversion uses the type given by the operand's form. The type of two
@@ -128,31 +129,31 @@ only the form of a literal.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.printArg 262863517750611126
+MojoGrimoire.Parse.TyEnv.printArg 6484697341419268766
 
-MojoGrimoire.Parse.openLiteralTy 18227918652097019939
+MojoGrimoire.Parse.openLiteralTy 666998069780443281
 
 MojoGrimoire.Parse.elemExpected 9424719100606871846
 
-MojoGrimoire.Parse.foldable 6396045654190727511
+MojoGrimoire.Parse.foldable 10186312172601981746
 
-MojoGrimoire.Parse.literalResult 5377527077705546913
+MojoGrimoire.Parse.literalResult 14370620064082935418
 
-MojoGrimoire.Parse.TyEnv.leafTy 11569561438291439253
+MojoGrimoire.Parse.TyEnv.leafTy 14415282446256722874
 
 MojoGrimoire.Parse.TyEnv.literalFit 14059044543708670346
 
-MojoGrimoire.Parse.TyEnv.heldCopy 6557929698418600666
+MojoGrimoire.Parse.TyEnv.heldCopy 15498821437162924133
 
 MojoGrimoire.Parse.converts 522835092726115506
 
-MojoGrimoire.Parse.TyEnv.retype 11966124990231995493
+MojoGrimoire.Parse.TyEnv.retype 629311793861328177
 
 MojoGrimoire.Parse.TyEnv.retypeList 6131890073734193968
 
-MojoGrimoire.Parse.TyEnv.compared 12865395252679368501
+MojoGrimoire.Parse.TyEnv.compared 13196448301208528884
 
 MojoGrimoire.Parse.lenConverted 10627972790977335799
 
-MojoGrimoire.Parse.literalArg 2476466170180608378
+MojoGrimoire.Parse.literalArg 7561074664785945731
 ```

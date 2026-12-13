@@ -1,0 +1,14 @@
+@fieldwise_init
+struct Cell(Movable):
+    var n: Int
+
+
+def grow(mut cs: List[Cell]) -> Cell:
+    return Cell(len(cs))
+
+
+def main():
+    var h = grow
+    var cs: List[Cell] = [Cell(1)]
+    cs[0] = h(cs)
+    print(cs[0].n)

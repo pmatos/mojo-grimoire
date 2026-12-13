@@ -67,6 +67,8 @@ def exprShrinks : Expr → List Expr
     (exprShrinks b).map (.binary op a ·)
   | .list t es => es ++ (argsShrinks es).map (.list t ·)
   | .listInit t es => es ++ (argsShrinks es).map (.listInit t ·)
+  | .funRef _ => []
+  | .callValue t c args => args ++ (argsShrinks args).map (.callValue t c ·)
   | .withDrops .. | .temp .. => []
 
 /-- The lists one step smaller than `es`: one element removed or smaller. -/

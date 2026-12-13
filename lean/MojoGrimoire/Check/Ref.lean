@@ -223,8 +223,10 @@ an `Int` has no memory origin (`escapingReference`), which the compiler
 finds once it has typed the place, and, in a `return`, compared its type
 with the result type `expected`, before any later error (#127). A `ref`
 binding of a place with no memory origin (`refOfPlace`) is
-`escapingReference` too, once the place is typed (#569). A temporary origin
-argument is left out of the origins (#80). -/
+`escapingReference` too, once the place is typed (#569), and so is a
+function of the program used as a value, which lives in no memory, once
+its type is compared with `expected` (#418).
+A temporary origin argument is left out of the origins (#80). -/
 def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := none) :
     CheckM (Ty × List Place × Bool) := do
   match e with
@@ -237,6 +239,10 @@ def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := n
     let _ ← readOuterIndexBase prog p
     let t ← locatePlace prog p
     refOfPlace prog fn p t expected
+  | .funRef f => do
+    let t ← funRefTy prog f
+    if let some r := expected then expect r t
+    throw (CheckError.escapingReference fn)
   | e => do if ← refCall prog e then refLocated prog e else throw CheckError.notAReference
 
 /-- The type of the reference that the returned expression `e` gives, in

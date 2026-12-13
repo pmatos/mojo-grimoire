@@ -307,4 +307,5 @@ MojoGrimoire.Check.above 1687328629887440970
 MojoGrimoire.Check.piecesTo 12720132650290453631
 
 MojoGrimoire.Check.LoopEdge 9481888134753461445
+
 ```

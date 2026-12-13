@@ -56,13 +56,22 @@ separate drop statement here. A struct that declares no `__deinit__`
 has a destructor that destroys its fields, the last first.
 :::
 
-:::readable MojoGrimoire.Check.instTemporary MojoGrimoire.Check.instBorrowed MojoGrimoire.Check.instExprTemps MojoGrimoire.Check.instArgTemps MojoGrimoire.Check.instPlaceTemps MojoGrimoire.Check.instStmtTemps
+:::readable MojoGrimoire.Check.instTemporary MojoGrimoire.Check.instConversion MojoGrimoire.Check.instBorrowed MojoGrimoire.Check.instExprTemps MojoGrimoire.Check.instArgTemps MojoGrimoire.Check.instPlaceTemps MojoGrimoire.Check.instStmtTemps
 *Where unnamed values are destroyed.* Discarding a value instantiates
 its destructor. For example, `_ = D(1)` destroys the newly constructed
 value. Locating a place or a reference result creates no such value.
 A call destroys the temporaries that it borrows, the last made first,
 including those in a nested argument or a subscript. A parameter
 passed by ownership leaves destruction to the called body.
+
+The same rules apply to a call through a function value. Evaluating
+the callee can itself borrow temporaries. Discarding the result or
+lending it to another call destroys it according to the result type
+of the function value. When a function name converts to a type that
+takes an argument by ownership where the function only reads it,
+the conversion supplies the destruction of that argument after the
+call. The last such argument is destroyed first.
+
 A search compares elements for equality and then destroys its borrowed
 temporary, if any. The last-call-first rule below visits this
 destruction before the element comparison.
@@ -114,23 +123,23 @@ MojoGrimoire.Check.instCond 7988724150259226191
 
 MojoGrimoire.Check.instBlock 2301705119932925516
 
-MojoGrimoire.Check.instStmt 3959686337670939884
+MojoGrimoire.Check.instStmt 9440972344327337947
 
 MojoGrimoire.Check.instBody 7384863476605017416
 
-MojoGrimoire.Check.instReturnDrops 14349325233732940138
+MojoGrimoire.Check.instReturnDrops 14744008215413898597
 
-MojoGrimoire.Check.instTemporary 5860592170129986594
+MojoGrimoire.Check.instTemporary 13953957285983530037
 
-MojoGrimoire.Check.instBorrowed 8352539347028556152
+MojoGrimoire.Check.instBorrowed 17287802326384926188
 
-MojoGrimoire.Check.instExprTemps 17020249417152481348
+MojoGrimoire.Check.instExprTemps 1557431219458380885
 
 MojoGrimoire.Check.instArgTemps 3891288388878876306
 
 MojoGrimoire.Check.instPlaceTemps 3885022662170817730
 
-MojoGrimoire.Check.instStmtTemps 7738473780896620724
+MojoGrimoire.Check.instStmtTemps 15581660856432139925
 
 MojoGrimoire.Check.synthesizedDestructors 17211254959922013331
 
@@ -155,4 +164,6 @@ MojoGrimoire.Check.checkFolded 4653971306729170441
 MojoGrimoire.Check.checkedElaboration 11912764759510715729
 
 MojoGrimoire.Check.checkedElaboration_eq 18354378147460950666
+
+MojoGrimoire.Check.instConversion 13068502523326820388
 ```
