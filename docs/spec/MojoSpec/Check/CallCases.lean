@@ -38,7 +38,7 @@ A literal has its type; a place is checked by its indices, then read by referenc
 :::
 
 :::readable MojoGrimoire.Check.checkConstructed_value MojoGrimoire.Check.checkConstructed_call
-A value that no call or method builds in place, and a call whose result is passed by value, change nothing that the assigned place could alias.
+A value other than a call, method invocation, list initialization or direct transfer changes nothing that the assigned place could alias. The same holds for a call whose result is built separately from the assigned place.
 :::
 
 :::readable MojoGrimoire.Check.lackingTy_candidate_binary MojoGrimoire.Check.lackingTy_candidate_other
@@ -102,7 +102,7 @@ MojoGrimoire.Check.printable_bool 1058810317784533257
 
 MojoGrimoire.Check.printable_none 3226207720921763026
 
-MojoGrimoire.Check.checkConstructed_value 16058059619982901756
+MojoGrimoire.Check.checkConstructed_value 10970093818071824440
 
 MojoGrimoire.Check.checkConstructed_call 850021240236432182
 

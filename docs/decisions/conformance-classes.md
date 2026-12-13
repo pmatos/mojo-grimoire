@@ -9,6 +9,15 @@ A message that no pattern matches records with no class until a PR adds
 an anchored entry for it; 19 loose fallbacks that no recorded rejection
 reached are gone (#274).
 
+## An implicit move that aliases its result
+
+The message "aliasing values passed mutably to 'move' argument and
+constructed as a result in implicit move constructor of 'T'" is
+`argumentExclusivity`, like the same conflict in a named call (#158).
+The pattern matches the whole message with a slot for the type name.
+See [moving into part of the source](semantics-error-order-place.md#moving-into-part-of-the-source)
+for when the conflict is reported.
+
 ## A declaration the compiler refuses before it checks it
 
 The compiler reports "'__init__' must be a method" for a free function
