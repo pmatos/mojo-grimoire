@@ -6,8 +6,7 @@ that uses one is a syntax error here.
 - Numeric types other than `Int` and `Bool`: `Float64` and the other
   floating-point types, `UInt` and the sized integers, and `SIMD` vectors.
 - The operators `/`, `**`, `&`, `|`, `^`, `~`, `<<`, `>>`, `is` and `in`.
-- Strings as values: the type `String`, string literals anywhere but as
-  arguments of `print`, and string methods
+- The type `String` and string methods
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238),
   [#243](https://github.com/pmatos/mojo-grimoire/issues/243)).
 - Tuples, `Optional`, `Dict`, `Set`, `Span`, pointers and the rest of the

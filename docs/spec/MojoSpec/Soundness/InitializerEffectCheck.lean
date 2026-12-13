@@ -25,7 +25,7 @@ The receiver is still under construction. Every other struct root denotes a read
 :::
 
 :::readable MojoGrimoire.Soundness.InitializerExpr.checked
-With ordinary parameter names and functions in the shared fragment, successful validation derives the scalar typing of this expression. Each receiver field read requires initialization of that path. Each mutable argument must be a variable that may change, and two mutable arguments must reach distinct roots. Only the record of changes may grow.
+With ordinary parameter names and functions in the shared fragment, successful validation derives the scalar typing of this expression. Each ordinary call takes its signature from the function it names. Each receiver field read requires initialization of that path. Each mutable argument must be a variable that may change, and two mutable arguments must reach distinct roots. Only the record of changes may grow.
 :::
 
 ```pins

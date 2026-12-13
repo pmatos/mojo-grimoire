@@ -182,6 +182,10 @@
       "class": "typeMismatch"
     },
     {
+      "pattern": "^invalid call to 'print': could not infer type of parameter pack 'values' given value with unresolved type$",
+      "class": "typeMismatch"
+    },
+    {
       "pattern": "^use of invalidated interior reference '.*'$",
       "class": "invalidatedReference"
     },

@@ -40,6 +40,7 @@ import MojoSpec.Soundness.ScalarStmtExpr
 import MojoSpec.Soundness.ScalarWeaker
 import MojoSpec.Soundness.ScalarJoin
 import MojoSpec.Soundness.ScalarScope
+import MojoSpec.Soundness.ScopedBody
 import MojoSpec.Soundness.ScalarControl
 import MojoSpec.Soundness.ScalarCall
 import MojoSpec.Soundness.ScalarReturn
@@ -156,6 +157,8 @@ A new section goes in reading order (`docs/decisions/spec.md#every-module-from-t
 {includeReadable "." MojoGrimoire.Soundness.ScalarJoin "Initialization after scalar control-flow joins" MojoSpec.Soundness.ScalarJoin (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarScope "Execution of scalar blocks" MojoSpec.Soundness.ScalarScope (level := 1)}
+
+{includeReadable "." MojoGrimoire.Soundness.ScopedBody "Leaving a function body" MojoSpec.Soundness.ScopedBody (level := 1)}
 
 {includeReadable "." MojoGrimoire.Soundness.ScalarControl "Execution of scalar branches and loops" MojoSpec.Soundness.ScalarControl (level := 1)}
 
