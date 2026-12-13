@@ -20,7 +20,8 @@ the variables and combining stable questions preserve stability.
 :::readable MojoGrimoire.Check.Probe.find MojoGrimoire.Check.Probe.place MojoGrimoire.Check.Probe.probe MojoGrimoire.Check.Probe.element
 The variables in scope determine which binding a name finds. Together
 with the declarations they determine the type of a place, including its
-fields and subscripts, or the absence of that type. Thus the same
+fields and subscripts, or the absence of that type. They also determine
+whether a name denotes a struct that lacks the requested member. Thus the same
 subscript is recognized as an element of an `Int` in either state.
 :::
 

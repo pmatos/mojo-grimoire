@@ -1,21 +1,21 @@
-import MojoGrimoireTest.Soundness.Fragments
+import MojoGrimoireProofsTest.Soundness.Fragments
 
 /-!
 Counts, for each soundness fragment of
-`MojoGrimoireTest.Soundness.Fragments.registry`, the programs of the
+`MojoGrimoireProofsTest.Soundness.Fragments.registry`, the programs of the
 conformance suite, `tests/conformance/`, that it covers: those that parse,
 are in the fragment and are accepted. It also gives the number in the
 fragment, accepted or not. A PR that widens a fragment gives the counts of
 the fragment and of its new version
 (`docs/decisions/lean-model-trust.md#widening-a-fragment`). Run it from
-`lean/` after `scripts/build-lean.sh`:
+`proofs/` after `scripts/build-proofs.sh`:
 
 ```sh
 lake env lean ../scripts/fragment_counts.lean
 ```
 
-It lies outside `lean/`, as `proof_trust_audit.lean` does, so the build
-neither builds nor runs it.
+It lies outside `proofs/`, as `proof_trust_audit.lean` lies outside `lean/`,
+so the build neither builds nor runs it.
 -/
 
 open MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoireTest.Soundness.Fragments

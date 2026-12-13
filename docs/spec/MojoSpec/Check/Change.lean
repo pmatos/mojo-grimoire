@@ -80,7 +80,7 @@ change nothing. The references that such a subscript invalidates are kept
 apart from the others, as `State.interior` says.
 :::
 
-:::readable MojoGrimoire.Check.requireUnchanged MojoGrimoire.Check.recheckLocs MojoGrimoire.Check.lateLocs MojoGrimoire.Check.lateLocsList MojoGrimoire.Check.locsOf MojoGrimoire.Check.nestedLocs MojoGrimoire.Check.elemLocs MojoGrimoire.Check.elemLocsList MojoGrimoire.Check.literalLocs MojoGrimoire.Check.literalElemLocs MojoGrimoire.Check.literalPlaceLocs MojoGrimoire.Check.literalTransfers MojoGrimoire.Check.operandTransfers MojoGrimoire.Check.transfersIn MojoGrimoire.Check.transfersInList MojoGrimoire.Check.placeTransfers MojoGrimoire.Check.recheckPlaces MojoGrimoire.Check.recheckLiterals MojoGrimoire.Check.recheckArgs MojoGrimoire.Check.firstElemLocs
+:::readable MojoGrimoire.Check.requireUnchanged MojoGrimoire.Check.recheckLocs MojoGrimoire.Check.lateLocs MojoGrimoire.Check.lateLocsList MojoGrimoire.Check.locsOf MojoGrimoire.Check.nestedLocs MojoGrimoire.Check.elemLocs MojoGrimoire.Check.elemLocsList MojoGrimoire.Check.literalLocs MojoGrimoire.Check.literalElemLocs MojoGrimoire.Check.literalPlaceLocs MojoGrimoire.Check.literalTransfers MojoGrimoire.Check.operandTransfers MojoGrimoire.Check.transfersIn MojoGrimoire.Check.transfersInList MojoGrimoire.Check.placeTransfers MojoGrimoire.Check.recheckPlaces MojoGrimoire.Check.recheckLiterals MojoGrimoire.Check.recheckArgs
 *Rule: places read late.* Mojo reads a place operand only once every
 operand of its operation is evaluated, and a place passed by reference is
 used during the call. So once the operands are checked, every operand that
@@ -92,15 +92,14 @@ Mojo also does only then: `two(first(xs), take(xs^))` and
 is a temporary is left out. A subscript of a struct read late
 (`lateGetter`) reads the places among its getter's arguments then, its
 receiver among them: `print(w[0], take(w^))` is a use of `w` after its
-move when `w`'s struct declares `__setitem__`. The first element
-of an untyped literal is read again from those places too
-(`firstElemLocs`), so `[w[0], take(w^)]` is rejected; its other elements
-are rechecked as operands. A place is also
-rejected as invalidated when a
-change recorded after its mark invalidates it: in `print(xs[0], xs.pop())`, `pop` changes
-the list that holds `xs[0]` before `xs[0]` is read. A place located once
-$`k` changes were recorded is invalidated when a change recorded since
-then invalidates it. A literal operand is built from its elements only
+move when `w`'s struct declares `__setitem__`. The same rule applies
+to the first element of a bare literal, including one passed to `len`.
+For example, `[w[0], take(w^)]` is rejected. So is
+`[sel(xs[0], y), grow(xs)]` when `sel` returns a reference with both
+arguments as origins and `grow` appends to `xs`, even if `sel` chooses
+`y`. A place located after $`k` changes must survive every change
+recorded since then. In `print(xs[0], xs.pop())`, `pop` changes the list
+that holds `xs[0]` before `xs[0]` is read. A literal operand is built from its elements only
 once every operand is evaluated, so what its elements read is read late
 too: `print([xs[0]], xs.pop())` is rejected, and so is a literal
 argument of a call. A place that a later operand transfers, $`q\,\hat{}`,
@@ -159,11 +158,9 @@ MojoGrimoire.Check.literalLocs 11052949927728528111
 
 MojoGrimoire.Check.recheckPlaces 4165201836783349210
 
-MojoGrimoire.Check.recheckLiterals 17110745125793111356
+MojoGrimoire.Check.recheckLiterals 10146423162346851827
 
 MojoGrimoire.Check.recheckArgs 13528778529606489231
-
-MojoGrimoire.Check.firstElemLocs 8342332393111714248
 
 MojoGrimoire.Check.elemLocs 12423772339938503887
 

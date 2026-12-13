@@ -24,7 +24,8 @@ change invalidates.
 :::readable MojoGrimoire.Check.findVar MojoGrimoire.Check.lookup MojoGrimoire.Check.setVar MojoGrimoire.Check.setVar.go
 *Definition: variables in scope.* A name refers to the innermost variable in
 scope with that name, if there is one, and updating a variable replaces
-the innermost variable with its name. An unknown name is rejected.
+the innermost variable with its name. A name that nothing in scope
+has is rejected (`unknownName`).
 :::
 
 :::readable MojoGrimoire.Check.elemOf MojoGrimoire.Check.indexedOf MojoGrimoire.Check.fixedLength MojoGrimoire.Check.placeTy MojoGrimoire.Check.placeTy.liftM MojoGrimoire.Check.rebase MojoGrimoire.Check.resolvePlace MojoGrimoire.Check.requireInit MojoGrimoire.Check.readPlace
@@ -72,10 +73,24 @@ may point. A place that cannot be typed is not one, and is left to the
 checking that reports its error.
 :::
 
+:::readable MojoGrimoire.Check.rejectLackedMember MojoGrimoire.Check.typeField
+*Rule: a member that a struct's name lacks.* In $`S.m`, where $`S` names a
+struct and no variable in scope, a member $`m` that $`S` lacks is rejected
+before $`S` is looked up as a variable, so before the value assigned,
+the indices and the arguments: an unknown attribute of $`S`, or
+`notCopyable` for `copy`. A member that $`S` has leaves $`S` to be looked
+up, which is `unknownVariable`. Typing a field $`p.f` applies this rule,
+types $`p`, then the field.
+:::
+
+:::readable MojoGrimoire.Check.rejectLackedMember_run MojoGrimoire.Check.rejectLackedMember_readOnly
+The rule of a member that a struct's name lacks fails only for a name that no variable in scope has, of a struct that lacks the member, and changes nothing.
+:::
+
 ```pins
 MojoGrimoire.Check.findVar 5297501606184221531
 
-MojoGrimoire.Check.lookup 10260878475915114464
+MojoGrimoire.Check.lookup 9045430444349224769
 
 MojoGrimoire.Check.setVar 5213493360591585008
 
@@ -87,7 +102,7 @@ MojoGrimoire.Check.indexedOf 5768248230092297058
 
 MojoGrimoire.Check.fixedLength 6848087986910517988
 
-MojoGrimoire.Check.placeTy 13370558771780851856
+MojoGrimoire.Check.placeTy 3216694170717285876
 
 MojoGrimoire.Check.placeTy.liftM 16312255200435881585
 
@@ -104,4 +119,12 @@ MojoGrimoire.Check.shapeOf 6920086527144153935
 MojoGrimoire.Check.invalidates 6150879350001797368
 
 MojoGrimoire.Check.intIndexed 15155628736128652149
+
+MojoGrimoire.Check.rejectLackedMember 3183188508685804296
+
+MojoGrimoire.Check.typeField 16089317557444497559
+
+MojoGrimoire.Check.rejectLackedMember_run 12619234539472519557
+
+MojoGrimoire.Check.rejectLackedMember_readOnly 7183768292038720395
 ```

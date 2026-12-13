@@ -1,0 +1,90 @@
+import VersoManual
+import MojoGrimoire.Elab.ExitOperands
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders `MojoGrimoire.Elab.ExitOperands`
+(ADR-2026-11-15-2030). Each block explains declarations of that module and
+pins their fingerprint; the build fails when the Lean changes under it.
+-/
+
+#doc (Manual) "Operands at a loop exit: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Elab.indexMoves_exits MojoGrimoire.Elab.moves_exits MojoGrimoire.Elab.movesList_exits MojoGrimoire.Elab.movesStmt_exits MojoGrimoire.Elab.dying_exits MojoGrimoire.Elab.mustWrite_exits MojoGrimoire.Elab.mustWriteBlock_exits
+*Theorem.* A move transfers the same slots under any choice of loop
+destinations. For fixed slots live after a simple statement, the same
+slots die there. The slots a statement or block assigns on every path
+are independent of the destinations as well.
+:::
+
+:::readable MojoGrimoire.Elab.Ctx.withExits MojoGrimoire.Elab.withExits_sl MojoGrimoire.Elab.withExits_prog MojoGrimoire.Elab.placeSlots_exits MojoGrimoire.Elab.transferredArgs_exits MojoGrimoire.Elab.consumedIn_exits MojoGrimoire.Elab.consumedList_exits MojoGrimoire.Elab.consumedIndex_exits MojoGrimoire.Elab.transferredIn_exits MojoGrimoire.Elab.partlyMoved_exits
+*Definition.* Changing the destinations of `break` and `continue`
+keeps the same program and changes only the two lists of live slots in
+scope. A receiver or argument passed by transfer consumes the same slots.
+The same variables may have a part moved out.
+:::
+
+:::readable MojoGrimoire.Elab.locOperand_exits MojoGrimoire.Elab.loadPlaces_exits MojoGrimoire.Elab.literalReads_exits MojoGrimoire.Elab.directOf_exits MojoGrimoire.Elab.directArgs_exits MojoGrimoire.Elab.placeUses_exits MojoGrimoire.Elab.opKeep_exits MojoGrimoire.Elab.loadUses_exits
+*Theorem.* The places an operand names, the slots it reads directly,
+and the slots it keeps until it is read are independent of both loop
+destinations. This includes the element places of a literal and the
+arguments of a subscript read late.
+:::
+
+```pins
+MojoGrimoire.Elab.indexMoves_exits 896587554493233321
+
+MojoGrimoire.Elab.moves_exits 11033040773261762730
+
+MojoGrimoire.Elab.movesList_exits 4358541372753700548
+
+MojoGrimoire.Elab.movesStmt_exits 1743868914154660732
+
+MojoGrimoire.Elab.dying_exits 7008759801374902922
+
+MojoGrimoire.Elab.mustWrite_exits 7845252646413725303
+
+MojoGrimoire.Elab.mustWriteBlock_exits 16055405620287178815
+
+MojoGrimoire.Elab.Ctx.withExits 9764281845028653128
+
+MojoGrimoire.Elab.withExits_sl 13314384514373081508
+
+MojoGrimoire.Elab.withExits_prog 6227222107311007702
+
+MojoGrimoire.Elab.placeSlots_exits 16647212080709653727
+
+MojoGrimoire.Elab.transferredArgs_exits 13249667102779492087
+
+MojoGrimoire.Elab.consumedIn_exits 16190298440559255678
+
+MojoGrimoire.Elab.consumedList_exits 3912057767825083671
+
+MojoGrimoire.Elab.consumedIndex_exits 15793559287726277160
+
+MojoGrimoire.Elab.transferredIn_exits 9205645266910353104
+
+MojoGrimoire.Elab.partlyMoved_exits 17347760401807385267
+
+MojoGrimoire.Elab.locOperand_exits 847778055747071105
+
+MojoGrimoire.Elab.loadPlaces_exits 13569943564005578185
+
+MojoGrimoire.Elab.literalReads_exits 2940964032875177197
+
+MojoGrimoire.Elab.directOf_exits 14431085120194222697
+
+MojoGrimoire.Elab.directArgs_exits 10585828521034413147
+
+MojoGrimoire.Elab.placeUses_exits 11862501230143860626
+
+MojoGrimoire.Elab.opKeep_exits 11296543313775720811
+
+MojoGrimoire.Elab.loadUses_exits 14345251209565222995
+```

@@ -116,7 +116,7 @@ def Node.cons (p : Node prog e) (tail : Args prog args) : Args prog (e :: args) 
         let some (o :: os, m) ← p.probeLoc true | return rest
         let shapes ← (o :: os).mapM (placeShape prog)
         pure ({ conv := prm.conv, place := o, places := o :: os, shapes,
-                lent := prm.conv == .ref && m } :: rest)
+                lent := lentMutably prm.conv (o :: os) m } :: rest)
     run := fun fit f ps n m => match ps with
       | [] => throw (fit.misfit (CheckError.arityMismatch f n m))
       | prm :: prms => do

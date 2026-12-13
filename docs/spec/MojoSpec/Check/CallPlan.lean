@@ -25,7 +25,9 @@ actual permission to change a place and a possible permission.
 :::readable MojoGrimoire.Check.Probe.Node.pass MojoGrimoire.Check.Probe.Node.pass_eq MojoGrimoire.Check.Probe.Node.cons
 Passing a nested call checks its convention and type. For example, a
 mutable parameter requires a mutable location when the argument gives
-a reference. Later arguments retain their order, including for errors
+a reference. A mutable reference with several origins also counts as
+a mutable loan when passed by `read` for the exclusivity check.
+Later arguments retain their order, including for errors
 that wait until their own expressions have been typed.
 :::
 
@@ -61,7 +63,7 @@ MojoGrimoire.Check.Probe.Node.pass 13864143593630847478
 
 MojoGrimoire.Check.Probe.Node.pass_eq 11885216859549063021
 
-MojoGrimoire.Check.Probe.Node.cons 14408456947866719360
+MojoGrimoire.Check.Probe.Node.cons 2536956405803041561
 
 MojoGrimoire.Check.Probe.Args.finish 1130885415090997513
 

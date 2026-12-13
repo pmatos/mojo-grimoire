@@ -23,7 +23,8 @@ place, or an element of a list or an array, whose index is an expression.
 Mojo's `p^.f` and `p^.m(…)` read a field of, or call a method on, the place
 `p` reached by a transfer, which borrows `p` instead of moving it: the
 place `transferred p`. So is a bare `p^` where it is borrowed, such as
-an operand of a comparison that takes it by `read` or `ref`. Places are their own syntactic category because Mojo's argument
+an operand of a comparison that takes it by `read` or `ref`, or what a
+function that returns a reference returns. Places are their own syntactic category because Mojo's argument
 conventions pass some arguments as locations and others as values: a place
 used as an argument is passed as a reference when the parameter's convention
 is `read`, `mut` or `ref`, and read as a value otherwise.
@@ -54,10 +55,10 @@ $`p[e]` the element at index $`e` of the list or array in $`p`. The place
 $`p\,\hat{}`, which the Lean calls `transferred`, is Mojo's `p^` followed
 by a field or a method, as in `p^.f` or `p^.m()`, or a bare `p^` where it
 is borrowed, such as an operand of a comparison that takes it by
-`read` or `ref`, the argument of `List[u](p^)` or the value of
-`_ = p^`: there $`p` is borrowed
-instead of moved, so it is the place $`p`, through which nothing
-may be changed, except that a method whose `self` is `var` consumes it.
+`read` or `ref`, the argument of `List[u](p^)`, the value of `_ = p^`
+or the target of `ref r = p^`. The place $`p` is borrowed. Mojo forbids
+changing it directly through `p^`, though a method whose `self` is
+`var` consumes it and a reference bound to it retains its mutability.
 Places and expressions are defined together, since an index is an
 expression.
 An expression $`e` is one of:

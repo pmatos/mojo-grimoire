@@ -20,34 +20,50 @@ value. -/
 def outSelfState (prm : Param) : VarState :=
   ⟨prm.name, .noneType, .constructing, [], [], [], [], [[]]⟩
 
-/-- The states of the parameters of `fd` on entry to its body: as
-`paramState` gives each, but the `self` of a method that is not `__init__`
-and declares `out self`, which is `outSelfState`. Another `out` parameter,
-the result of a function or a method, is `paramState`'s: a free function's
-`out` parameter named `self` is outside the subset. -/
-def bodyStates (fd : FunDecl) : List VarState :=
+/-- Only a declared struct without fields starts an explicit initializer
+with a complete receiver (#161). -/
+def fieldless (prog : Program) : Ty → Bool
+  | .struct s => (findStruct prog s).any (·.fields.isEmpty)
+  | _ => false
+
+/-- An initializer's receiver remains an output even when it already holds
+a complete value. Moving it out then requires a replacement before exit. -/
+def initSelfState (prm : Param) (whole : Bool) : VarState :=
+  ⟨prm.name, prm.ty, .constructing, if whole then [] else [[]], [], if whole then [[]] else [], [], []⟩
+
+/-- The parameter records at body entry. Only `out self` needs the
+declaration context: in `__init__` a fieldless receiver is already whole,
+in another method the receiver has type `None`. Other `out` parameters
+are ordinary results, including those whose type has no fields. -/
+def bodyStates (prog : Program) (fd : FunDecl) : List VarState :=
   fd.params.reverse.map fun prm =>
-    if prm.conv == .out && prm.name == "self" && fd.name != "__init__" then outSelfState prm
+    if prm.conv == .out && prm.name == "self" then
+      if fd.name == "__init__" then initSelfState prm (fieldless prog prm.ty)
+      else outSelfState prm
     else paramState prm
 
 /-- The state of each parameter has the parameter's name. -/
-theorem bodyStates_names (fd : FunDecl) :
-    (bodyStates fd).map VarState.name = (fd.params.map Param.name).reverse := by
+theorem bodyStates_names (prog : Program) (fd : FunDecl) :
+    (bodyStates prog fd).map VarState.name = (fd.params.map Param.name).reverse := by
   simp only [bodyStates, List.map_map, List.map_reverse]
   congr 1
   apply List.map_congr_left
   intro prm _
-  cases c : prm.conv <;> simp [c, paramState, outSelfState] <;> split <;> rfl
+  simp only [Function.comp_apply]
+  split
+  · split <;> rfl
+  · cases c : prm.conv <;> simp [paramState, c]
 
-/-- `bodyStates` depends only on a declaration's parameters and name. -/
-theorem bodyStates_congr {fd fd' : FunDecl} (params : fd'.params = fd.params) (names : fd'.name = fd.name) :
-    bodyStates fd' = bodyStates fd := by
-  simp only [bodyStates, params, names]
+/-- Entry depends only on the name, parameters and which types are fieldless. -/
+theorem bodyStates_congr {prog prog' : Program} {fd fd' : FunDecl}
+    (fields : fieldless prog' = fieldless prog) (params : fd'.params = fd.params) (names : fd'.name = fd.name) :
+    bodyStates prog' fd' = bodyStates prog fd := by
+  simp only [bodyStates, fields, params, names]
 
 /-- A declaration whose parameters are not `out` starts its body from the
 states that `paramState` gives. -/
-theorem bodyStates_of_no_out (fd : FunDecl) (ordinary : ∀ prm ∈ fd.params, prm.conv ≠ .out) :
-    bodyStates fd = fd.params.reverse.map paramState := by
+theorem bodyStates_of_no_out (prog : Program) (fd : FunDecl) (ordinary : ∀ prm ∈ fd.params, prm.conv ≠ .out) :
+    bodyStates prog fd = fd.params.reverse.map paramState := by
   simp only [bodyStates]
   apply List.map_congr_left
   intro prm mem
@@ -66,8 +82,11 @@ def checkCond (prog : Program) (c : Expr) : CheckM Unit := do
 mutual
 /-- Checks the statement `s` of the function `sig`. A statement that holds
 no block is checked by `checkSimple`; an `if` and a loop check their
-conditions and their blocks. A loop's body is checked from the state its
-test leaves, and the state at its next test joins those that the end of
+conditions and their blocks. Edges ruled out by a literal condition
+(`canTake`) start dead. They contribute no flow error, break, continue
+or initialization to a join, but all their names and types are checked.
+A loop's body is checked from the state its test leaves. The state at
+its next test joins those that the end of
 its body and its `continue` statements leave; the state after the loop
 joins the state that its test leaves when it fails, the first time or
 once the body has run, with those that its `break` statements leave
@@ -80,9 +99,10 @@ def checkStmt (prog : Program) (sig : FunDecl) (s : Stmt) : CheckM Unit :=
   | .ifElse c thenBlock elseBlock => do
     checkCond prog c
     let s0 ← get
+    set (s0.taking c true)
     checkScope prog sig thenBlock
     let s1 ← get
-    restoreKeeping s0
+    restoreKeeping (s0.taking c false)
     checkScope prog sig elseBlock
     restoreKeeping (joinStates s1 (← get))
   | .whileLoop c body =>
@@ -90,7 +110,7 @@ def checkStmt (prog : Program) (sig : FunDecl) (s : Stmt) : CheckM Unit :=
       let pre ← get
       checkCond prog c
       let s0 ← get
-      set { s0 with loop := some s0.vars.length, breaks := none, continues := none }
+      set { s0.taking c true with loop := some s0.vars.length, breaks := none, continues := none }
       checkScope prog sig body
       let e1 ← get
       let s1 := joinWithEdge e1 e1.continues
@@ -107,13 +127,14 @@ def checkStmt (prog : Program) (sig : FunDecl) (s : Stmt) : CheckM Unit :=
         let e2 ← get
         let s2 := joinWithEdge e2 e2.continues
         let exit := if s2.live then { c1 with vars := List.zipWith joinMay c1.vars s2.vars } else c1
-        set (joinWithEdge (joinWithEdge exit e1.breaks) e2.breaks)
-      else set (joinWithEdge s0 e1.breaks)
+        set (joinWithEdge (joinWithEdge (exit.taking c false) e1.breaks) e2.breaks)
+      else set (joinWithEdge (s0.taking c false) e1.breaks)
       modify fun s => { s with events := e1.events }
     else do
       let pre ← get
       checkCond prog c
       let s0 ← get
+      set (s0.taking c true)
       checkScope prog sig body
       let s1 ← get
       checkLoop pre s1
@@ -128,7 +149,7 @@ def checkStmt (prog : Program) (sig : FunDecl) (s : Stmt) : CheckM Unit :=
         let s2 ← get
         set (if s2.live then { c1 with vars := List.zipWith joinMay c1.vars s2.vars } else c1)
       else set s0
-      modify fun s => { s with events := s1.events }
+      modify fun s => { s.taking c false with events := s1.events }
   | s => checkSimple prog sig s
 
 /-- Checks the block `b` as a scope of its own. -/

@@ -49,7 +49,7 @@ def resolvesBefore (prog : Program) (f : Option Name × Name) : Bool :=
   !structs.any (fun sd => !declaresDestructor sd &&
       sd.fields.any fun (_, t) => t matches .array .. && rejectedCycle prog sd.name t) &&
   funs.all (fun fd => ok do checkFunctionName fd; checkConventions fd.name fd.params; checkSignature prog fd; origin fd) &&
-    structs.all (fun sd => ok (checkFieldNames sd) && ok (checkDeinitDecls sd.name sd.deinitDecls) &&
+    structs.all (fun sd => ok (checkFieldNames sd) && ok (checkDeinitDecls prog sd.name sd.deinitDecls) &&
       sd.fields.all (fun (_, t) => validTy prog t) &&
       sd.init.all fun fd => ok do checkInitShape sd.name fd; checkSignature prog fd) &&
     methods.all fun (s, fd) => ok do checkMethodShape s fd; checkSignature prog fd; origin fd
@@ -82,7 +82,7 @@ def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) 
   checkSignature prog fd
   checkOrigin prog fd (Thunk.mk fun _ => owner.any fun s => resolvesBefore prog (s, fd.name))
   let start : State :=
-    { vars := bodyStates fd, live := true, stale := [], changes := .empty, phase,
+    { vars := bodyStates prog fd, live := true, stale := [], changes := .empty, phase,
       stage, folds, resolved }
   let (missing, s) ← (do
       checkBlock prog fd fd.body
@@ -107,7 +107,7 @@ checked, unless a body looked the method up first and found its error
 there (#231): its parameters and result have types, its origin is
 accepted, its first parameter is `self`, of the struct's type, with the
 convention `read`, `mut`, `var` or `ref`, and an operator method takes as
-many operands as its operator and returns nothing if it acts in place.
+many operands as its operator and meets its result requirement.
 Then its body. -/
 def checkMethod (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (s : Name)
     (fd : FunDecl) (resolved : List Name := resolvedInOrder prog) :

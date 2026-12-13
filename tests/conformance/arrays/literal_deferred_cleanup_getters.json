@@ -1,0 +1,14 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "peek 1",
+    "bump 2",
+    "del 2",
+    "getitem 1",
+    "getitem 0",
+    "[5, 5] 2",
+    "after"
+  ],
+  "class": null,
+  "diagnostic": null
+}

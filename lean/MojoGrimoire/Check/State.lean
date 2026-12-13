@@ -31,8 +31,9 @@ The state records three more lists of parts for it. The parts that may
 hold a value, on some path through the function, are what destroying the
 variable destroys: a variable that holds nothing may end even with fields
 moved out, since nothing of it is destroyed. The touched parts are those
-held whole whose inside changed, by a part of them moved out or assigned:
-a field moved out of such a part must be assigned again before it ends.
+held whole whose inside changed, by a part of them moved out or assigned,
+and fields moved out of such owners. This remembers which moves require
+replacement even when a different branch moves the owner whole.
 The pieces are the parts built from their fields, which Mojo never counts
 as initialized whole, even once every field is assigned, so they may not
 be read whole. The `self` of `__init__` is the exception: once its fields

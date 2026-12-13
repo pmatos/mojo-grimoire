@@ -21,10 +21,10 @@ structure CallPlan (ctx : Ctx) (e : Expr) where
 structure OperandPlan (ctx : Ctx) (es : List Expr) where
   origins : List Name → List Param → List Place
   direct : List Bool → List (List Place × Bool)
-  run : List Place → List Place → Elaborated (List Expr)
+  run : List Place → List Place → List (List Place) → Elaborated (List Expr)
   origins_eq : ∀ os ps, origins os ps = originArgs ctx.prog ctx.sl ctx.env os ps es
   direct_eq : ∀ ms, direct ms = directArgs ctx es ms
-  run_eq : ∀ after held, run after held = elabOps ctx es after held
+  run_eq : ∀ after held copies, run after held copies = elabOps ctx es after held copies
 
 def OperandPlan.call {ctx : Ctx} {args : List Expr} (f : Name) (plan : OperandPlan ctx args) :
     CallPlan ctx (.call f args) :=
@@ -36,8 +36,10 @@ def OperandPlan.call {ctx : Ctx} {args : List Expr} (f : Name) (plan : OperandPl
       let gone := match callSig ctx.prog f with
         | .ok sig => transferredArgs ctx.sl false sig.params args
         | .error _ => []
-      let r := plan.run (union d.2.2 gone) []
-      .opAt ctx top (.call f args) (.call f r.out) r.uses (diff d.1 gone) (diff d.2.1 gone)
+      let pre := diff d.1 gone
+      let copies := copyDrops ctx (.call f args) args pre
+      let r := plan.run (union d.2.2 gone) [] copies
+      .opAt ctx top (.call f args) (.call f r.out) r.uses (diff pre copies.flatten) (diff d.2.1 gone)
         r.dropped (union gone r.transferred)
     slots_eq := by simp only [plan.origins_eq, locSlots]; rfl
     run_eq := by intro top after; simp only [plan.direct_eq, plan.run_eq, elabExpr]; rfl }
@@ -62,15 +64,16 @@ def CallPlan.cons {ctx : Ctx} {e : Expr} {rest : List Expr} (p : CallPlan ctx e)
         directOf ctx inner true :: directOf ctx e (ms.headD false) :: next
       | _ =>
         (if lateValue ctx.prog e then ([], true) else directOf ctx e (ms.headD false)) :: next
-    run := fun after held =>
+    run := fun after held copies =>
       let held' := if isGetter ctx.prog e then union held (placeUses ctx [e])
         else union held (literalReads ctx e)
-      let rs := tail.run after held'
+      let rs := tail.run after held' copies.tail
+      let due := copies.headD []
       let r := if lateValue ctx.prog e then
           elabLate ctx e (union after (placeUses ctx (rest.filter (isGetter ctx.prog))))
-            (union held rs.uses)
-        else if wrapLiteral e then
-          elabLate ctx e (union after (argLoads ctx rest)) (union held rs.uses)
+            (union held rs.uses) due
+        else if wrapLiteral e || !due.isEmpty then
+          elabLate ctx e (union after (argLoads ctx rest)) (union held rs.uses) due
         else p.run false (union (union after held) rs.uses)
       ⟨r.out :: rs.out, union r.uses rs.uses, r.dropped ++ rs.dropped, union r.transferred rs.transferred⟩
     origins_eq := by intro os ps; cases ps <;> simp only [originArgs, p.slots_eq, tail.origins_eq] <;> rfl
@@ -85,7 +88,7 @@ def CallPlan.cons {ctx : Ctx} {e : Expr} {rest : List Expr} (p : CallPlan ctx e)
         intro n i bad
         subst e
         rename_i _ h; exact h n i rfl
-    run_eq := by intro after held; simp only [elabOps, p.run_eq, tail.run_eq] }
+    run_eq := by intro after held copies; simp only [elabOps, p.run_eq, tail.run_eq] }
 
 /-- Operators evaluate their operands in the original order. Carry the
 plans of calls within them down to the actual evaluation of each one. -/
@@ -135,7 +138,7 @@ def planCall (ctx : Ctx) : (e : Expr) → CallPlan ctx e
   | e => ⟨locSlots ctx.prog ctx.sl ctx.env e, fun top => elabExpr ctx top e,
       rfl, fun _ _ => rfl⟩
 def planOperands (ctx : Ctx) : (es : List Expr) → OperandPlan ctx es
-  | [] => ⟨fun _ _ => [], fun _ => [], fun _ _ => ⟨[], [], [], []⟩,
+  | [] => ⟨fun _ _ => [], fun _ => [], fun _ _ _ => ⟨[], [], [], []⟩,
       by intro _ ps; cases ps <;> simp [originArgs], by simp [directArgs], by simp [elabOps]⟩
   | e :: rest => (planCall ctx e).cons (planOperands ctx rest)
 end

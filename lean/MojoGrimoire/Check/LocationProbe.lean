@@ -44,14 +44,31 @@ theorem place (p : Program) (q : Place) (s t : State) (same : s.vars = t.vars) :
     · exact .inl ⟨_,rfl,rfl⟩
   | .transferred u => rw [placeTy]; exact place p u s t same
   | .field u f =>
+    have member :
+        ((rejectLackedMember p u f).run s = .ok ((), s) ∧
+          (rejectLackedMember p u f).run t = .ok ((), t)) ∨
+        (∃ err, (rejectLackedMember p u f).run s = .error err ∧
+          (rejectLackedMember p u f).run t = .error err) := by
+      rw [rejectLackedMember_run, rejectLackedMember_run, same]
+      cases u with
+      | var x =>
+        simp only
+        split
+        · exact .inr ⟨_,rfl,rfl⟩
+        · exact .inl ⟨rfl,rfl⟩
+      | _ => exact .inl ⟨rfl,rfl⟩
     rw [placeTy]
-    rcases place p u s t same with ⟨ty,hs,ht⟩ | ⟨err,hs,ht⟩
-    · simp only [StateT.run_bind,hs,ht]
-      dsimp only [bind,Except.bind]
-      cases fieldOf p ty f
-      · exact .inr ⟨_,rfl,rfl⟩
-      · exact .inl ⟨_,rfl,rfl⟩
-    · rw [StateT.run_bind,StateT.run_bind,hs,ht]; exact .inr ⟨_,rfl,rfl⟩
+    rcases member with ⟨ms,mt⟩ | ⟨err,ms,mt⟩
+    · simp only [StateT.run_bind, ms, mt]
+      dsimp only [bind, Except.bind]
+      rcases place p u s t same with ⟨ty,hs,ht⟩ | ⟨err,hs,ht⟩
+      · rw [hs,ht]
+        dsimp only
+        cases fieldOf p ty f
+        · exact .inr ⟨_,rfl,rfl⟩
+        · exact .inl ⟨_,rfl,rfl⟩
+      · rw [hs,ht]; exact .inr ⟨_,rfl,rfl⟩
+    · rw [StateT.run_bind,StateT.run_bind,ms,mt]; exact .inr ⟨_,rfl,rfl⟩
   | .index u _ =>
     rw [placeTy]
     rcases place p u s t same with ⟨ty,hs,ht⟩ | ⟨err,hs,ht⟩
