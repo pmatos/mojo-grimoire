@@ -72,13 +72,25 @@ $`\mathsf{Bool}`, an $`\mathsf{Int}` or a list, and give a $`\mathsf{Bool}`
 (`testable`).
 :::
 
-:::readable MojoGrimoire.Check.operatorArity MojoGrimoire.Check.operatorMisfit
-*Rule: the operands of an operator method.* An operator method that
-inference calls takes as many operands, `self` among them, as its
-operator: two for a binary, reflected or in-place operator, one for
-`__neg__`, `__bool__` and `__invert__`. An in-place method's `out`
-parameter gives its result and does not count as an operand. A wrong
-count for an operator that inference calls gives `arityMismatch`.
+:::readable MojoGrimoire.Check.inferredOperatorArity MojoGrimoire.Check.inPlaceOperator MojoGrimoire.Check.operatorArity MojoGrimoire.Check.operatorMisfit MojoGrimoire.Check.malformedRepeat
+*Rule: the operands of an operator method.* Count every parameter except
+an `out` parameter. A wrong count gives `arityMismatch`, even on a method
+that inference never calls.
+
+- `__pos__`, `__neg__`, `__invert__`, `__bool__`, `__await__` and
+  `__mlir_i1__` take one operand.
+- `__eq__`, `__ne__`, `__lt__`, `__le__`, `__gt__`, `__ge__`,
+  `__is__`, `__isnot__` and `__contains__` take two.
+- `__add__`, `__sub__`, `__mul__`, `__matmul__`, `__truediv__`,
+  `__floordiv__`, `__mod__`, `__lshift__`, `__rshift__`, `__and__`,
+  `__or__` and `__xor__` take two, as do their reflected and in-place
+  forms, such as `__rsub__` and `__isub__`.
+- `__pow__` and `__ipow__` take two or three. `__rpow__` takes two.
+
+Inference calls only the arithmetic methods for addition, subtraction,
+multiplication, floor division and remainder and their reflected forms,
+the in-place forms of the first three, the six comparisons from
+`__eq__` to `__ge__`, and `__neg__`, `__bool__` and `__invert__`.
 
 An in-place method with two operands must omit its result or return
 `None`. This also holds for `__ipow__` with three operands. A value of
@@ -88,7 +100,9 @@ a reference, even to `None`, gives `invalidReturn`. This applies to
 `__imod__`, `__ipow__`, `__imatmul__`, `__ilshift__`, `__irshift__`,
 `__iand__`, `__ior__` and `__ixor__`. Mojo reports these errors at
 the first lookup of the method or, for an unused method, after the
-functions' bodies.
+functions' bodies. If a second declaration has either error, lookup
+resolves that declaration after the first signature. A redefinition
+already present takes precedence over a later declaration.
 :::
 
 :::readable MojoGrimoire.Check.constInt
@@ -128,13 +142,19 @@ MojoGrimoire.Check.binaryTy 5852073676669699801
 
 MojoGrimoire.Check.unaryTy 12493490378394360936
 
-MojoGrimoire.Check.operatorArity 5601710039923366594
+MojoGrimoire.Check.operatorArity 11012524014875023961
 
-MojoGrimoire.Check.operatorMisfit 11633714259834690144
+MojoGrimoire.Check.operatorMisfit 15368741229361155465
 
 MojoGrimoire.Check.constInt 8841857374322573824
 
 MojoGrimoire.Check.invertible 4365729810017882762
 
 MojoGrimoire.Check.invertTy 9935520859798661987
+
+MojoGrimoire.Check.inferredOperatorArity 5601710039923366594
+
+MojoGrimoire.Check.inPlaceOperator 12707545562986700499
+
+MojoGrimoire.Check.malformedRepeat 13339866989587857647
 ```
