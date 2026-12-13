@@ -24,13 +24,16 @@ can then require another visit from the state at its next test.
 The inner body may already have been visited from that very state
 after its condition. Reusing the result leaves the rule for the
 loop unchanged. In particular, both visits contribute their
-`break` exits, and only the first supplies the events of the body.
+reachable `break` exits, and only the first supplies the events of the body.
+The body starts on the true edge. Only a possible false edge or a reachable
+`break` lets the loop finish.
 :::
 
 :::readable MojoGrimoire.Check.LoopReplay.resetChanges MojoGrimoire.Check.LoopReplay.inScope MojoGrimoire.Check.LoopReplay.branches MojoGrimoire.Check.LoopReplay.stmt MojoGrimoire.Check.LoopReplay.scope MojoGrimoire.Check.LoopReplay.block MojoGrimoire.Check.LoopReplay.stmt_eq MojoGrimoire.Check.LoopReplay.scope_eq MojoGrimoire.Check.LoopReplay.block_eq
 A repeated visit respects the scopes of the original block. The
 operand history starts afresh for each statement. A branch still
-starts from the state after its condition, and its local variables
+starts from the state after its condition, restricted to the edge
+that leads to it. Its local variables
 still end at the branch boundary. These facts hold for every
 statement, scope and block, including those containing further loops.
 :::
@@ -49,7 +52,7 @@ MojoGrimoire.Check.LoopReplay.save 3272787904642648118
 
 MojoGrimoire.Check.LoopReplay.save_eq 8541017213032962121
 
-MojoGrimoire.Check.LoopReplay.loop 3583847012458176390
+MojoGrimoire.Check.LoopReplay.loop 12071392252937133976
 
 MojoGrimoire.Check.LoopReplay.loop_eq 2137105951906004678
 
@@ -57,9 +60,9 @@ MojoGrimoire.Check.LoopReplay.resetChanges 1753789950863283750
 
 MojoGrimoire.Check.LoopReplay.inScope 529809006235087917
 
-MojoGrimoire.Check.LoopReplay.branches 9548802017595182326
+MojoGrimoire.Check.LoopReplay.branches 15893886268474236707
 
-MojoGrimoire.Check.LoopReplay.stmt 9014515027699120315
+MojoGrimoire.Check.LoopReplay.stmt 2996223676135205887
 
 MojoGrimoire.Check.LoopReplay.scope 6387525217306192851
 

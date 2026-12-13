@@ -53,7 +53,12 @@ equally well, which is $`\mathsf{ambiguousCall}`.
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which it locates: a bare or field place is not read, while a
 subscript reads the container it indexes; or a call or a method call whose
-signature returns a reference. A place gives a reference to itself, or
+signature returns a reference. In `ref r = p^`, when `p^` is a borrowed
+transfer, Mojo first types the place, including its indices. An element
+or a reference binding gives `transferFromElement` even if the container
+was moved. A `read` or `ref` parameter gives `transferFromBorrowed`.
+Otherwise `p` must be whole. The binding leaves its value in place.
+A place gives a reference to itself, or
 to the origins of the reference it goes through, and may be changed when
 its variable may be: through $`p\,\hat{}` too, as Mojo allows, but not
 through an element of a place reached through $`p\,\hat{}`, such as

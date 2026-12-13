@@ -1,4 +1,4 @@
-import MojoGrimoire.Elab.Live
+import MojoGrimoire.Elab.Origins
 import MojoGrimoire.Check.Env
 
 /-!
@@ -17,6 +17,8 @@ the operation reads them, the first read first (`readBlock`); fields that
 die where no operation reads them, at the start of the body or of a
 branch, or after a loop, die in the order of the struct's fields.
 These rules also hold for `self` in `__deinit__` (#799).
+The origins of one returned reference are read together. Shallower
+paths die first, then paths of equal depth in name order (#1001).
 -/
 
 namespace MojoGrimoire.Elab
@@ -67,96 +69,68 @@ first, a `var` or `mut` one whole, and a `deinit` one field by field. -/
 def ownedSlots (prog : Program) (params : List Param) : List Place :=
   params.reverse.flatMap fun prm => paramSlots [.owned, .mutable] [prm] ++ dyingSlots prog prm
 
-mutual
-/-- The places that the operand `e` reads where it is: a place, or the
-places that the arguments of a call to one of the functions `fs`, which
-return a reference, read so. A value that a nested operation makes reads
-nothing there: that operation reads its own operands. -/
-def operandReads (fs : List Name) : Expr → List Place
-  | .place p | .transfer p | .copy p => [p]
-  | .withDrops e _ _ _ => operandReads fs e
-  | .call f args => if fs.contains f then operandsReads fs args else []
-  | _ => []
+/-- The scope for ordering drops. The slots and types are the same ones
+that identify the origins of a reference during liveness analysis. -/
+structure Reads where
+  dying : List Name
+  prog : Program
+  slots : Slots
+  env : TyEnv
+
+/-- The operand that binds a reference, without the drops added around
+it. The signature of that operand gives the type of the reference. -/
+def boundOperand : Expr → Expr
+  | .withDrops e _ _ _ => boundOperand e
+  | e => e
+
+/-- The slots and types in scope after the statement `s`. -/
+def Reads.bind (xs : Reads) (s : Stmt) : Reads :=
+  let s := match s with
+    | .refDecl x e => .refDecl x (boundOperand e)
+    | _ => s
+  let (sl, env) := scopeAfter xs.prog xs.slots xs.env s
+  { xs with slots := sl, env }
+
+/-- The places read through one reference, shortest field path first
+and then lexicographically by field names (#1001). A direct read of a
+place has a single path. Only fields of the same parameter compete. -/
+def originOrder (ps : List Place) : List Place :=
+  match ps with
+  | [] | [_] => ps
+  | _ =>
+    let paths := ps.map fun p => (p, (splitPlace p).2)
+    let sorted := paths.mergeSort fun a b =>
+      if a.2.length == b.2.length then (compare a.2 b.2).isLE else a.2.length < b.2.length
+    sorted.map (·.1)
+
+/-- The places the operand `e` reads where it is. A place or a returned
+reference reads its origins together. A nested operation that produces
+a value reads its operands at that operation alone. -/
+def operandReads (xs : Reads) : Expr → List Place
+  | .transfer p | .copy p => originOrder (expandPlace xs.slots p)
+  | .withDrops e _ _ _ => operandReads xs e
+  | e => originOrder (refPlaces xs.prog xs.slots xs.env e)
 
 /-- The places that the operands `es` read where they are, in order. -/
-def operandsReads (fs : List Name) : List Expr → List Place
-  | [] => []
-  | e :: es => operandReads fs e ++ operandsReads fs es
-end
+def operandsReads (xs : Reads) (es : List Expr) : List Place :=
+  es.flatMap (operandReads xs)
 
 /-- The places that the operation at the top of `e` reads, in order:
 those its operands read where they are (`operandReads`). -/
-def opPlaces (fs : List Name) : Expr → List Place
-  | .withDrops e _ _ _ => opPlaces fs e
-  | .call _ args | .list _ args | .listInit _ args => operandsReads fs args
-  | .method p _ args => p :: operandsReads fs args
-  | .unary _ a => operandReads fs a
-  | .binary _ a b => operandReads fs a ++ operandReads fs b
-  | e => operandReads fs e
+def opPlaces (xs : Reads) : Expr → List Place
+  | .withDrops e _ _ _ => opPlaces xs e
+  | .call _ args | .list _ args | .listInit _ args => operandsReads xs args
+  | .method p _ args => operandReads xs (.place p) ++ operandsReads xs args
+  | .unary _ a => operandReads xs a
+  | .binary _ a b => operandReads xs a ++ operandReads xs b
+  | e => operandReads xs e
 
 /-- The places that the operation at the top of the statement `s` reads,
 in order. -/
-def stmtOps (fs : List Name) : Stmt → List Place
-  | .print args => operandsReads fs args
-  | .decl _ _ (some e) | .refDecl _ e | .assign _ e | .expr e | .discard e => opPlaces fs e
+def stmtOps (xs : Reads) : Stmt → List Place
+  | .print args => operandsReads xs args
+  | .decl _ _ (some e) | .refDecl _ e | .assign _ e | .expr e | .discard e => opPlaces xs e
   | _ => []
-
-/-- The references in scope: `aliases` maps each to the places it may
-point into, and `targets` each one bound to a place with no subscript on
-the way to that place, so that a part of the reference is that part of
-the place (#917). -/
-structure Refs where
-  aliases : List (Name × List Place) := []
-  targets : List (Name × Place) := []
-
-/-- The places `ops`, each read through a reference replaced by the places
-it points into: a part of a reference bound to a place by that part of
-the place. -/
-def Refs.resolve (rs : Refs) (ops : List Place) : List Place :=
-  ops.flatMap fun p =>
-    match rs.targets.lookup (splitPlace p).1 with
-    | some q => [graftPlace q (splitPlace p).2]
-    | none => (rs.aliases.lookup (splitPlace p).1).getD [p]
-
-/-- The place that a reference bound to `e` is bound to: a place with no
-subscript and no `q^` on the way, with a reference bound to a place that
-it starts from replaced by that place. -/
-def Refs.target (rs : Refs) : Expr → Option Place
-  | .withDrops e _ _ _ => rs.target e
-  | .place p =>
-    let (x, path) := splitPlace p
-    if p != partPlace x path then none else
-    match rs.targets.lookup x, rs.aliases.lookup x with
-    | some q, _ => some (graftPlace q path)
-    | none, none => some p
-    | none, some _ => none
-  | _ => none
-
-/-- The references in scope after the statement `s`: a reference that `s`
-binds replaces an earlier one of its name. -/
-def Refs.bind (fs : List Name) (rs : Refs) : Stmt → Refs
-  | .refDecl x e =>
-    match rs.target e with
-    | some q => { aliases := rs.aliases.filter (·.1 != x), targets := (x, q) :: rs.targets }
-    | none => { aliases := (x, rs.resolve (opPlaces fs e)) :: rs.aliases, targets := rs.targets.filter (·.1 != x) }
-  | _ => rs
-
-/-- What reordering the drops of a body needs: the parameters that die
-field by field, the functions that return a reference, and the references
-in scope. -/
-structure Reads where
-  dying : List Name
-  refFns : List Name
-  refs : Refs
-
-/-- The places `ops`, read through the references of `xs`. -/
-def Reads.resolve (xs : Reads) (ops : List Place) : List Place := xs.refs.resolve ops
-
-/-- `xs` with the references in scope after the statement `s`. -/
-def Reads.bind (xs : Reads) (s : Stmt) : Reads := { xs with refs := xs.refs.bind xs.refFns s }
-
-@[simp] theorem Reads.resolve_nil (xs : Reads) : xs.resolve [] = [] := by
-  simp [Reads.resolve, Refs.resolve]
 
 /-- Where the places `ops` first read the slot `q`: past them when they do
 not read it. -/
@@ -207,7 +181,7 @@ def readExpr (xs : Reads) : Expr → Expr
   | .list t es => .list t (readExprs xs es)
   | .listInit u es => .listInit u (readExprs xs es)
   | .withDrops e pre early post =>
-    let ops := xs.resolve (opPlaces xs.refFns e)
+    let ops := opPlaces xs e
     .withDrops (readExpr xs e) (readOrder xs.dying ops pre) (readOrder xs.dying ops early)
       (readOrder xs.dying ops post)
   | .temp x v => .temp x (readExpr xs v)
@@ -244,7 +218,7 @@ def readBlock (xs : Reads) (ops : List Place) : List Stmt → List Stmt
   | s :: rest =>
     match dropOf s with
     | some _ => insertRead xs.dying ops dropOf s (readBlock xs ops rest)
-    | none => readStmt xs s :: readBlock (xs.bind s) (xs.resolve (stmtOps xs.refFns s)) rest
+    | none => readStmt xs s :: readBlock (xs.bind s) (stmtOps xs s) rest
 end
 
 /-- A parameter whose fields are dropped dies field by field. -/
@@ -410,7 +384,7 @@ theorem readBlock_plain (xs : Reads) (b : List Stmt)
   | cons s rest ih =>
     have tail := ih (fun t h => plain t (List.mem_cons_of_mem _ h))
     rcases plain s List.mem_cons_self with rfl | hd
-    · simp [readBlock, dropOf, readStmt, stmtOps, Reads.bind, Refs.bind, tail]
+    · simp [readBlock, dropOf, readStmt, stmtOps, Reads.bind, scopeAfter, tail]
     · obtain ⟨q, hq⟩ := Option.isSome_iff_exists.mp hd
       simp [readBlock, hq, tail, insertRead_none]
 

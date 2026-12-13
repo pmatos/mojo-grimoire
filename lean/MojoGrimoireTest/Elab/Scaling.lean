@@ -2,12 +2,16 @@ import MojoGrimoire.Elab.Elaborate
 
 /-!
 Tests of the cost of elaborating deeply nested `if` statements (#304),
-also inside a loop. No `if` walks its branches again to find the slots
+also inside a loop, and deeply nested index expressions (#1118): a chain
+of subscripts, each the index of the one around it, plain, each copied,
+each a sum or each passed to a call, costs about twice as much at twice its
+depth, so no level walks the chain below it again. No `if` walks its branches again to find the slots
 live before it, so the work grows linearly with the depth: twice the depth
 costs about twice the work, not four times. Nested loops are tested at a
 large depth too: no loop walks its body again to find the slots live
 before it, which it reads from the summaries of the body's liveness
-(#811), even where a field that each loop's body refills holds a value
+(#811), even where each loop exits with `break` or `continue` (#990),
+where a field that each loop's body refills holds a value
 until the loop's variable dies, or where each loop has a variable of its
 own. A loop around a long body that declares and assigns many variables
 costs little more than the body alone, and that body, a long block with no
@@ -38,6 +42,10 @@ private def loops (inner : List Stmt) : Stmt := .whileLoop (.binary .lt a (.int 
 
 private def ifLoops (inner : List Stmt) : Stmt := ifs [loops inner]
 
+/-- A nest whose loops each have an exit of their own (#990). -/
+private def exiting (k : LoopExit) (inner : List Stmt) : Stmt :=
+  loops (inner ++ [.loopExit k])
+
 private def w : Place := .var "w"
 
 /-- A loop whose body ends by refilling the field `w.a`. -/
@@ -59,6 +67,15 @@ private def flat (n : Nat) : List Stmt :=
   (List.range n).map (fun k => .decl s!"y{k}" (.struct "C") (some (.call "C" []))) ++
   (List.range n).map (fun k => .assign (.var s!"y{k}") (.call "C" []))
 
+/-- Exits in a branch of a loop that also refills a field. -/
+private def refillExit (inner : List Stmt) : Stmt :=
+  refillLoops (inner ++ [ifs [.loopExit .continueLoop]])
+
+/-- A run of branches before a tail with many slots. Passing that tail
+through both branches of every `if` copies it once per `if`. -/
+private def beforeTail (n : Nat) : List Stmt :=
+  [loops ((List.range n).map (fun _ => ifs [.print [a]]) ++ flat n)]
+
 /-- The structs `C`, with no field, and `W`, with two fields of type `C`. -/
 private def structs : List StructDecl :=
   [{ name := "C", fields := [], copying := .none, fieldwiseInit := false, init := none,
@@ -69,6 +86,31 @@ private def structs : List StructDecl :=
 /-- The function `main` whose body is `var a = 1` followed by `block`. -/
 private def mainOf (block : List Stmt) : FunDecl :=
   ⟨"main", [], .noneType, .decl "a" .int (some (.int 1)) :: block, none⟩
+
+/-- `xs[xs[…i…]]`, `n` subscripts deep. -/
+private def chain : Nat → Expr
+  | 0 => .place (.var "i")
+  | n + 1 => .place (.index (.var "xs") (chain n))
+
+/-- `xs[xs[…i…].copy()].copy()`, `n` subscripts deep. -/
+private def copyChain : Nat → Expr
+  | 0 => .place (.var "i")
+  | n + 1 => .copy (.index (.var "xs") (copyChain n))
+
+/-- `xs[xs[…i + 0…] + 0]`, `n` subscripts deep. -/
+private def sumChain : Nat → Expr
+  | 0 => .place (.var "i")
+  | n + 1 => .place (.index (.var "xs") (.binary .add (sumChain n) (.int 0)))
+
+/-- `xs[g(xs[g(…i…)])]`, `n` subscripts deep. -/
+private def callChain : Nat → Expr
+  | 0 => .place (.var "i")
+  | n + 1 => .place (.index (.var "xs") (.call "g" [callChain n]))
+
+/-- `print(e)`, after the declarations of `xs` and `i`. -/
+private def printIndexed (e : Expr) : List Stmt :=
+  [.decl "xs" (.list .int) (some (.list .int [.int 0])),
+   .decl "i" .int (some (.int 0)), .print [e]]
 
 /-- The size of the elaborated body of `var a = 1` followed by `block`. -/
 private def elaborated (block : List Stmt) : Nat :=
@@ -87,6 +129,13 @@ program with the structs `C` and `W`. -/
 private def elaboratedStructs (block : List Stmt) : Nat :=
   let fd := mainOf block
   (elabFun { structs, funs := [fd] } fd).body.length
+
+/-- The size of the elaborated body of `var a = 1` followed by `block`, in a
+program with `def g(x: Int) -> Int`. -/
+private def elaboratedCalls (block : List Stmt) : Nat :=
+  let g : FunDecl := ⟨"g", [⟨.read, "x", .int⟩], .int, [.ret (some (.place (.var "x")))], none⟩
+  let fd := mainOf block
+  (elabFun { structs := [], funs := [g, fd] } fd).body.length
 
 /-- One more than the number of the assigned parts of that body. -/
 private def scanned (block : List Stmt) : Nat :=
@@ -144,6 +193,10 @@ private def loopAround (name : String) (body : List Stmt) : IO Unit := do
 #eval do
   linear "loop" (nested loops) 8
   linear "loop in an if" (nested ifLoops) 8
+  linear "loop with break" (nested (exiting .breakLoop)) 160
+  linear "loop with continue" (nested (exiting .continueLoop)) 160
+  linear "continue before refilling a field" (nested refillExit) 40 elaboratedFields
+  linear "branches before a long tail" beforeTail 24 elaboratedStructs
   linear "loop, deep" (nested loops) 500
   linear "loop in an if, deep" (nested ifLoops) 500
   linear "loop refilling a field" (nested refillLoops) 250 elaboratedFields
@@ -153,6 +206,13 @@ private def loopAround (name : String) (body : List Stmt) : IO Unit := do
   linear "a flat block" flat 400 elaboratedStructs
   linear "assigned parts of loops" (nested loops) 2000 scanned
   linear "assigned parts of loops in an if" (nested ifLoops) 2000 scanned
+
+-- Index chains 500 and 1,000 subscripts deep.
+#eval do
+  linear "index chain" (fun n => printIndexed (chain n)) 500
+  linear "copied index chain" (fun n => printIndexed (copyChain n)) 500
+  linear "summed index chain" (fun n => printIndexed (sumChain n)) 500
+  linear "called index chain" (fun n => printIndexed (callChain n)) 500 elaboratedCalls
 
 /-- The declarations and reads of #993. Each read of `v` keeps a
 different variable alive, directly or through its own reference. -/

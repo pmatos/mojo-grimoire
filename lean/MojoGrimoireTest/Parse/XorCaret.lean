@@ -36,6 +36,8 @@ private def xor : String := "a binary `^` (XOR), which is outside the subset"
 -- and `-4` for `x^ - 1`, and rejects `x^ * 2` and `x^ == 3`.
 #guard withX "var y = x^ + 1" == .error 3 xor
 #guard withX "var y = x^ - 1" == .error 3 xor
+#guard withX "var y = x^ ~x" == .error 3 xor
+#guard withX "print(~)" == .error 3 "expected a name"
 #guard withX "var y = x^ (1)" == .error 3 xor
 #guard withX "var y = x^ [1]" == .error 3 xor
 #guard withX "var y = x^ * 2" == .error 3 xor

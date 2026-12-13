@@ -28,6 +28,18 @@ structure Declared where
   decl : FunDecl
   raises : Bool
 
+/-- What binding the calls whose field, element or method is read needs
+(`MojoGrimoire.Parse.bindCall`): the generated names, the calls not yet bound, last first; the
+number of the next name; the identifiers of the source; and whether an
+operand with an effect, or a subscript, has been read in the statement. -/
+structure RefCalls where
+  bound : List Name := []
+  pending : List (Name × Expr) := []
+  next : Nat := 1
+  used : List Name := []
+  effect : Bool := false
+  subscript : Bool := false
+
 /-- The parser's state: the tokens left to read; the lines where the
 statements of the function being read start, last first; each function
 read so far, as declared, with those lines in order, last first; and each
@@ -36,8 +48,7 @@ the subset reports a line from them (`MojoGrimoire.Parse.Subset`). It also
 holds the indentation of the block being read, `block`; the context of a
 `;` that starts a line, `ctx`, the indentation of the innermost `if`,
 `def` or `struct` around it, past which the `;` must stand (#906). The
-line `earlyFileError` caches a later file-scope error found while reading
-a docstring-only body. It is zero until such a line is found. The names
+names
 in `locals` distinguish a subscript of a local `List` or `Array` from
 a type application while reading a primary expression (#232). -/
 structure PState where
@@ -47,7 +58,7 @@ structure PState where
   declared : List Declared := []
   block : Nat := 0
   ctx : Nat := 0
-  earlyFileError : Nat := 0
+  refs : RefCalls := {}
   locals : List Name := []
 
 /-- The parser's monad: its state, and failure with a syntax error. -/

@@ -54,12 +54,11 @@ is: `t < u` may give an `Int`.
   left type lacks (`missingMethod`) or the misfit of its built-in operator
   (`1 + t` is `noMatchingMethod`). `!=` never falls back to `__eq__`, nor
   any operator to another of the left operand's methods.
-- `-a` calls `__neg__`, and `not a` applies the `__invert__` of what
-  `__bool__` gives: an `Int` result gives `~v`, so `not s` of a `BI(2)`
-  whose `__bool__` gives `2` prints `-3`, a `Bool` result the negation,
-  and a struct the result of its `__invert__`, called on the value that
-  `__bool__` gave, which dies once the call is done, or is passed by
-  value. A result without `__invert__`, such as a list, is
+- `-a` calls `__neg__`. `~a` calls `__invert__` (#978), giving `-a - 1`
+  on an `Int`, logical negation on a `Bool` or a struct's method result.
+  `not s` inverts `s.__bool__()` instead, so `BI(2)` whose test gives
+  `2` gives `-3` under `not`. A struct test result dies after its
+  `__invert__` call or passes by value. A result without `__invert__` is
   `missingMethod`, a `mut self` is `immutablePlace`, and a method that
   takes another number of operands is `arityMismatch`; the whole `not s`
   has that method's result, so an `Int` result is a condition and an
@@ -139,19 +138,17 @@ is: `t < u` may give an `Int`.
   `xs += sameL(ys)` and `rl + [ys]` are `implicitCopy`. A literal there
   that does not fit the list's type is the misfit first: `y + [y]`,
   `y += [y]` and `xs + [m]`, with `y` and `xs` `List[Int]` and `m`
-  `Movable`, are `typeMismatch` (#391). One whose fit waits for #165,
-  an inner literal where a `Bool` is expected, keeps its copies first:
-  `lb + [[y]]`, with `lb: List[Bool]`, is `implicitCopy` where the
-  compiler says `typeMismatch`.
+  `Movable`, are `typeMismatch` (#391). With `lb: List[Bool]`,
+  `lb + [[y]]` and `lb + [[1]]` give `implicitCopy` and `typeMismatch`.
+  The compiler gives `typeMismatch` and `noMatchingInit` (#188).
 - A `var self` `__bool__` gets a copy of the left operand of `and` or
   `or`, on either path, even of a temporary or `p^`, since the left
   operand may be the result: a struct that is not `ImplicitlyCopyable`
-  is `implicitCopy`. The model and the pin differ on `p^` there: the
-  model moves the value out of `p`, so a later use of `p` is
-  `uninitializedUse`, while the pin, on the left of a mixed `and` or
-  `or`, only borrows `p^`, with no warning, and leaves `p` initialized
-  (`print(a^ or False); print(a.n)` runs). That is the bare `p^` in a
-  borrowing position of #84. A temporary converted by `__bool__` dies once it is
+  is `implicitCopy`. On the left of a mixed `and` or `or`, the copy comes
+  from a borrow of `p^`, so `print(a^ or False)` leaves `a` usable. With
+  two operands of the same struct type, `p^` moves the value (#84,
+  [transfers](semantics-transfers.md)).
+  A temporary converted by `__bool__` dies once it is
   copied, before `__bool__` runs (`mk(2) and True` prints `del 2`, `bool
   2`, `del 2`); one that the operator may give, of the same struct type
   on both sides, lives until the test is done. The right operand and
@@ -193,10 +190,9 @@ is: `t < u` may give an `Int`.
   operand that changes or moves `p` comes first. The getters are called
   before the operation reads its other operands, so `print(x.n, x[0])`
   with a getter that changes `x` prints the changed `x.n`; a list
-  literal reads its elements in order. An argument copied into a `var`
-  parameter, or into a struct field of a `@fieldwise_init` construction,
-  is copied before the getters. A getter destroys what it last uses
-  right after it, in any operation and in a `return`, but what a getter
+  literal reads its elements in order. The model copies `var` arguments and
+  `@fieldwise_init` struct fields even before earlier getters (#1148).
+  A getter destroys what it last uses right after it, in any operation and in a `return`, but what a getter
   that returns a reference points into, which lives until the operation
   is done, as for any call that returns a reference. The index of a
   subscript read late, such as `w[h(s)]`, is evaluated in operand order,
@@ -268,10 +264,9 @@ is: `t < u` may give an `Int`.
   of that name in scope, a function or a struct of the program named
   `print` hides the standard library's, so `print(…)` on a line of its
   own calls it as any other call (#244, `basics/print_user_function_*`).
-- Inside a struct's methods, `Self` is the struct, in the types of
-  parameters, results, variables and list literals, and `Self(…)` builds
-  it. As the type of a field, or outside a struct, it is left as the name
-  of a struct that no program declares (#203).
+- `Self` names the struct in field, parameter, result, variable and
+  list literal types. In methods `Self(…)` builds it. Outside the struct
+  the type is `unknownVariable` (#203, #1000).
 
 ## What is not yet modelled
 
@@ -282,10 +277,8 @@ Each of these keeps the result the model gave before #191:
   back), reading a field, an element or a method of its value, its
   transfer, its copy and `ref r = p[i]`, which the model rejects as
   `notAList` (#198).
-- The methods that `Equatable` and `Comparable` supply by default (#194),
-  an `if` or `while` condition of a struct type that declares no
-  `__bool__`, which the compiler reports as `missingMethod` (#195), and a
-  call of a field (#196).
+- The methods that `Equatable` and `Comparable` supply by default (#194)
+  and a call of a field (#196).
 - The order of the compiler's passes across a call
   ([semantics-error-order.md](semantics-error-order.md#calls-and-initializers)).
 - `+` and `*` of lists, which the compiler's `List` declares (#188). The

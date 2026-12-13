@@ -144,7 +144,14 @@ the shape the compiler rejects at the declaration, including an
 that the same class covers an in-place method's result (#200).
 The whole message `'__iadd__' result type must be elided (or None)`
 matches the existing pattern for any method name. An explicit `-> None`
-is accepted. A value returned from an `out self` initializer
+is accepted.
+
+On 2026-12-12 the human ruled that
+`'__mlir_i1__' result type must be __mlir_type.i1` is also
+`invalidReturn` (#1172). The pattern matches that whole message.
+The error concerns the declared result even when the body is `pass`.
+
+A value returned from an `out self` initializer
 is converted to the struct's own type, as from any value whose type
 differs: `typeMismatch`, `noMatchingInit` for a list literal, and the
 copy's own class for a place (#437).

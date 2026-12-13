@@ -118,9 +118,11 @@ call's misfit of its arguments is that error.
 :::readable MojoGrimoire.Parse.borrowedTransfer
 *Definition: a borrowed transfer.* A transfer $`p\,\hat{}` that is
 checked as a transfer but borrowed becomes the place $`p\,\hat{}`: the
-one argument of $`\mathsf{List}[u](p\,\hat{})`, the value of
+one argument of $`\mathsf{List}[u](p\,\hat{})`, the target of
+`ref r = p^`, the value of
 $`\_ = p\,\hat{}`, an operand of a comparison that borrows it
-(`borrowedOperand`), and an $`\mathsf{Int}` or a list that
+(`borrowedOperand`), a built-in `print` or `len` argument,
+the left operand of a mixed `and` or `or`, and an $`\mathsf{Int}` or a list that
 $`\mathsf{not}`, a mixed $`\mathsf{and}` or $`\mathsf{or}`, or a
 condition tests. Any other expression
 stays as it is.
@@ -189,7 +191,7 @@ MojoGrimoire.Parse.chooseBinary 5064732625029701025
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
 
-MojoGrimoire.Check.operatorMisfit 15368741229361155465
+MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
 MojoGrimoire.Parse.borrowedTransfer 10469368262331001772
 

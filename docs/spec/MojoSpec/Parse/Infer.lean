@@ -37,7 +37,8 @@ checks as a transfer but does not move, and `_ = print(…)` is read as
 `print(…)` on a line of its own: the `print` statement, whose value is
 `None`, or a call, whose value is discarded. The condition of an
 `if` or a loop that is an `Int` or a list is tested by its `__bool__`
-(`inferCond`).
+(`inferCond`). A function that returns a reference borrows a returned
+$`p\,\hat{}`: it is the place $`p\,\hat{}` (`borrowReturned`).
 
 :::readable MojoGrimoire.Parse.eagerValue
 *Definition: the value of a setter.* The value $`v` of $`q[i] = v` is
@@ -47,21 +48,23 @@ its getter as a method.
 :::
 
 :::readable MojoGrimoire.Parse.inferPrint
-*Definition: `print`.* `print(…)` is a call of the `__call__` of a
-variable named `print` whose struct declares one, its arguments expected
-to have the types of that method's parameters; with no variable
-of that name in scope, a call of the program's own struct or function
-named `print`, which hides the standard library's (`builtinPrint`); and otherwise the `print` statement, whose arguments are expected
-to have no type.
+*Definition: `print`.* A variable named `print` whose struct declares
+`__call__` receives the call with the arguments expected by that method.
+With no such name in scope, a struct or function named `print` in the
+program hides the standard library's function (`builtinPrint`).
+The built-in `print` expects no particular type of its arguments and
+borrows each bare `p^`, also when its `None` result is used.
 :::
 
 :::readable MojoGrimoire.Parse.inferCond
 *Definition: a condition.* The condition of an `if` or a loop that is an
 $`\mathsf{Int}` or a list is its test $`\mathsf{truth}\ c`, which borrows
-a bare $`p\,\hat{}`; a struct condition is the call of its `__bool__`,
-which a bare $`p\,\hat{}` moves as a call does (`toBool`). Any other
-condition stays as inference gives it, so a struct that declares no
-`__bool__` is not specified.
+a bare $`p\,\hat{}`. A struct that declares `__bool__` calls it, so a bare
+$`p\,\hat{}` follows the convention of `self` as in any call (`toBool`). A struct without that
+method, an array or a value of type `None` also gets the test
+$`\mathsf{truth}\ c`. It gives `missingMethod` for `__bool__` after the
+condition itself has a type and before a read or copy of its value.
+Other conditions stay as inference gives them.
 :::
 
 :::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.inferBlock
@@ -81,6 +84,9 @@ type of the place it is assigned to, and a returned value the function's
 result. The target of a `ref` binding, and the value a function that
 returns a reference returns, keep a place as it is (`inferTarget`), so a
 subscript of a struct there is not read through its getter.
+A binding `ref x = p^` borrows the transfer (`borrowedTransfer`).
+For a type used by value, such as `Int`, inference already turned
+`p^` into `p`. Otherwise the target is the place `transferred p`.
 $`q[i] = e` on a struct that declares `__getitem__` and `__setitem__`
 calls the setter, $`e` read by `eagerValue`; with a getter and no setter
 it stays an assignment, which validation rejects.
@@ -108,6 +114,16 @@ an inner variable shadows it. Other returned expressions initialize the
 `out` parameter before the function exits.
 :::
 
+:::readable MojoGrimoire.Parse.borrowReturned MojoGrimoire.Parse.borrowReturnedIn
+*Definition: a returned transfer.* In a function that returns a reference,
+each returned $`p\,\hat{}`, also inside an `if` or a loop, is the place
+$`p\,\hat{}`: Mojo borrows $`p` there and does not move it. The reference
+names $`p`, and its origin is checked as for `return p`. Unlike `return p`,
+the value $`p` must be whole, and $`p` may be neither a borrowed parameter
+nor an element or a place reached through a `ref` binding. A `var`
+parameter returned this way lives until the `return`.
+:::
+
 :::readable MojoGrimoire.Parse.FunDecl.inferStart MojoGrimoire.Parse.inferFun MojoGrimoire.Parse.inferStruct MojoGrimoire.Parse.inferProgram MojoGrimoire.Parse.inferRaw MojoGrimoire.Parse.parse
 *Definition: parsing a program.* Inference resolves the collection
 names in a signature (`collectionTypes`) and starts each function from its
@@ -118,8 +134,9 @@ returned there is checked against it before it is found to be no
 location. Reading a program splits
 its text into tokens and reads its syntax, binds the builtin type names
 that a struct of the program takes (`bindBuiltinNames`), marks the types
-whose name a variable hides (`markHidden`), replaces `Self` in each
-struct's methods (`resolveSelf`), gives each declaration that shadows a
+whose name a variable hides (`markHidden`) and the fields of the type `List`
+(`markPreludeFields`), replaces `Self` in each
+struct's fields and methods (`resolveSelf`), gives each declaration that shadows a
 variable of an enclosing block a name of its own (`unshadow`), gives each
 declaration of a set of
 overloads a name of its own (`renameOverloads`), and then infers inside
@@ -135,23 +152,27 @@ MojoGrimoire.Parse.FunDecl.inferStart 9283004221484953664
 
 MojoGrimoire.Parse.eagerValue 1235852850142766857
 
-MojoGrimoire.Parse.inferPrint 16206445585531846833
+MojoGrimoire.Parse.inferPrint 17370295885444333852
 
-MojoGrimoire.Parse.inferCond 11844788269487853868
+MojoGrimoire.Parse.inferCond 1916471872781551724
 
 MojoGrimoire.Parse.inferTarget 611163056951022123
 
-MojoGrimoire.Parse.inferStmt 14057343148919930426
+MojoGrimoire.Parse.inferStmt 8916127009904065656
 
 MojoGrimoire.Parse.inferBlock 17541987336303407467
 
-MojoGrimoire.Parse.inferFun 3239991245568032115
+MojoGrimoire.Parse.borrowReturned 12098330295528288373
+
+MojoGrimoire.Parse.borrowReturnedIn 5092643093023748585
+
+MojoGrimoire.Parse.inferFun 10787882415397772602
 
 MojoGrimoire.Parse.inferStruct 18241566799410221417
 
 MojoGrimoire.Parse.inferProgram 880958361962294933
 
-MojoGrimoire.Parse.inferRaw 15056420546763097128
+MojoGrimoire.Parse.inferRaw 13608148263022240627
 
 MojoGrimoire.Parse.parse 11898110500683748399
 ```
