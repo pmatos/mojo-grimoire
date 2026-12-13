@@ -129,6 +129,13 @@ where its temporaries were never filled.
   that a statement's call returns keeps the variable alive past the
   statement's other values (#422), a field of it that dies there dies
   with the variable, not before it.
+- In a straight-line body a statement needs to know which of its defined
+  proper parts the remaining statements replace (#1004). The suffix
+  summary leaves reference bindings open. A query uses the bindings in
+  scope after the statement, so a new reference needs no second walk of
+  the suffix. The theorem `elabBlockTree_eq_elabFlat` preserves the
+  ordered live slots, explicit statements and full list of writes. Bodies
+  containing a branch or loop still use the original tree walk.
 - Before adding the assigned parts a dying slot holds, a simple statement
   has only the slots it uses and those it carries through from the slots
   live after it. Only a used slot can be absent from the latter. Searching
