@@ -305,8 +305,8 @@ it is not zero, and a list when it is not empty
   of the type phase), so a program that the compiler rejects for another
   error gets that error. So `1 or f(a)`, `if 0:` and
   `if False: print(not n)` stay rejected, and `1 or 2` runs.
-- An integer literal expression, one made only of literals, arithmetic
-  and negation, keeps its exact value. A comparison of two of
+- An integer literal expression, one made only of literals, arithmetic,
+  inversion and negation, keeps its exact value. A comparison of two of
   them is exact, and `not`, `and`, `or` and a condition test the exact
   value: `not (4611686018427387904 * 4)` is `False`. It wraps to 64 bits
   only when it becomes an `Int`, at a `var`, an argument, a `return`, a
