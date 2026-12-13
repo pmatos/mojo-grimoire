@@ -110,7 +110,11 @@ value it points to, uncopied. Anything else, a struct or a list of
 structs, is $`\mathsf{notPrintable}`. Drops that the destruction of values puts around
 a literal argument are checked once the operation's operands are read,
 when the literal is built and before `print` writes
-(`checkPrintLiteralDrops`).
+(`checkPrintLiteralDrops`). An empty literal that leaves the argument
+pack unresolved gives `typeMismatch` (`unresolvedPrint`). The arguments'
+own expressions are typed first. For example, `print([], zz)` reports
+an undeclared `zz`. Literal elements move when their literal is built,
+after the arguments have been evaluated (`checkPrintMoves`).
 :::
 
 :::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue
@@ -292,7 +296,7 @@ MojoGrimoire.Check.touchedAfterMove 3732461358261770111
 
 MojoGrimoire.Check.checkExpr 3223054206876701945
 
-MojoGrimoire.Check.checkPrintArg 18171331277271487462
+MojoGrimoire.Check.checkPrintArg 2618141178540986660
 
 MojoGrimoire.Check.argOwn 16552237331216839305
 
@@ -314,5 +318,5 @@ MojoGrimoire.Check.listUnknown 9214298956045258247
 
 MojoGrimoire.Check.rejectBinarySelf 6238620135737697616
 
-MojoGrimoire.Check.checkSimple 8422493717709548245
+MojoGrimoire.Check.checkSimple 10700191237771128269
 ```

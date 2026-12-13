@@ -16,11 +16,8 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-The checking of expressions and of the arguments of calls.
-
-An expression is checked from left to right, as Mojo evaluates it, and the
-state follows: a transfer `p^` leaves `p` uninitialized for what comes
-after it (`MojoGrimoire.Check.Transfer`). Before a field or a method, `p^`
+Expressions and call arguments are checked in evaluation order.
+A transfer `p^` leaves `p` uninitialized (`MojoGrimoire.Check.Transfer`). Before a field or a method, `p^`
 borrows `p`, which must be whole and could be transferred, and cannot be
 changed through it; a method whose `self` is `var` or `deinit` takes it,
 once the arguments are read. A place passed as an argument is passed by its
@@ -33,12 +30,10 @@ does not fit is reported as `MojoGrimoire.Check.Fit` says, which also gives
 the rules of literals, of `List[u](…)` and of its `range` argument; the
 elements of some literals are checked as `MojoGrimoire.Check.Elems` says,
 and the arguments of `range` as `MojoGrimoire.Check.Range` says.
-`print`, used as a value, checks and marks its arguments as
-`MojoGrimoire.Check.printable` says, and has type `None`. The temporary
-expressions that the destruction of values adds fill and release their
-hidden variables.
+Temporary expressions added by the destruction of values fill and
+release hidden variables.
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.printArg MojoGrimoire.Check.printArgs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
@@ -184,8 +179,9 @@ type:
   `List` takes its elements;
 * a call of the standard library's `print`, when the program declares no
   function or struct `print` and no variable of that name hides it, types
-  its arguments, then checks and marks them (`printArgs`), rechecks their
-  places and literals, and has type $`\mathsf{None}`;
+  its arguments, checks and marks them (`printArg`, `printArgs`),
+  rechecks their places and literals, then moves the elements of
+  converted literals (`checkPrintMoves`). The call has type $`\mathsf{None}`;
 * the methods of a list take it `mut`, so they need a list the function
   may change; `len(e)`, when the program declares no function or struct
   `len` and no variable hides it, takes one list, array or $`\mathsf{Int}`
@@ -291,13 +287,17 @@ inner literal of another length where an $`\mathsf{Int}` is expected
 converts that literal, and its constraint fails when the call is
 instantiated. A source-visible destruction is checked at its annotated use. Getter operands retain their receiver and their cleanup until the consuming operation loads them.
 
-A call of `print` used as a value checks and marks its arguments: a string
-literal is written as it is, and any other value is checked by reference at
-a type `print` writes, and the call has the type $`\mathsf{None}`.
+In either form of `print`, an unresolved literal gives `typeMismatch`
+after the arguments' own expressions are typed. Literal text prints
+directly. Other values are read by reference at a printable type.
 :::
 
 ```pins
-MojoGrimoire.Check.checkExprAs 5190280406780746080
+MojoGrimoire.Check.printArg 5501668795165086207
+
+MojoGrimoire.Check.printArgs 2881642885578557092
+
+MojoGrimoire.Check.checkExprAs 600083317623008330
 
 MojoGrimoire.Check.checkOperands 1473491280403230888
 

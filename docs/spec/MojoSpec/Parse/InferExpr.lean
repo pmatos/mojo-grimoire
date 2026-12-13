@@ -160,7 +160,10 @@ parameter, by `inferLenLiteral`. Its first element is inferred
 once, by this rule in turn when it is a literal left open, and the
 literal is $`\mathsf{Array}[t, n]` of that element's type $`t`, which
 each other element is expected to have (`lenConverted`). An empty
-literal, or one whose first element is, has no type, and stays open. A call of `range`, when the program declares no
+literal, or one whose first element is, has no type, and stays open.
+In a call to the standard library's `print` used as a value, a nested
+literal argument takes the same type as in the statement (`TyEnv.printArg`).
+A call of `range`, when the program declares no
 function or struct `range`, expects an $`\mathsf{Int}` of each argument, by
 `rangeParams`. A call of a name that a variable in scope hides
 follows no signature and has no type, so that validation rejects it, unless the variable's struct declares `__call__`. A method call
@@ -262,7 +265,7 @@ $`p` itself.
 ```pins
 MojoGrimoire.Parse.inferPlace 13838682978538503023
 
-MojoGrimoire.Parse.inferExpr 8958575790226440517
+MojoGrimoire.Parse.inferExpr 11944125655692496413
 
 MojoGrimoire.Parse.literalResult 5377527077705546913
 

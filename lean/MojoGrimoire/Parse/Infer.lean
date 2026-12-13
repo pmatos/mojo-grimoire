@@ -80,7 +80,9 @@ def inferPrint (prog : Program) (env : TyEnv) (args : List Expr) : Stmt :=
   | none =>
     if (env.lookup "print").isNone && !builtinPrint prog then
       .expr (inferExpr prog env .unknown (.call "print" args)).1
-    else .print ((inferList prog env [] args).map (borrowedTransfer ·.1))
+    else
+      let typed := inferList prog env [] args
+      .print (if (env.lookup "print").isSome then typed.map (·.1) else typed.map (fun arg => borrowedTransfer (env.printArg prog arg)))
 
 mutual
 /-- Infers inside the statement `s` of a function whose result type is
