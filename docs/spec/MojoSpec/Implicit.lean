@@ -28,7 +28,7 @@ without one, the type of a literal, the struct that `Self` names, and the
 method that an operator on a struct calls. This chapter makes them
 explicit, so that the later chapters see only programs that write them out.
 
-{includeReadable "." MojoGrimoire.Parse.SelfType "Self in methods" MojoSpec.Parse.SelfType (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.SelfType "Self in fields and methods" MojoSpec.Parse.SelfType (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Dispatch "Operators on structs" MojoSpec.Parse.Dispatch (level := 1)}
 

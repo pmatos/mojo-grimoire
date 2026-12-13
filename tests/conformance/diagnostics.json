@@ -146,6 +146,14 @@
       "class": "unknownVariable"
     },
     {
+      "pattern": "^'Self' type may only be used inside a struct, trait, or extension$",
+      "class": "unknownVariable"
+    },
+    {
+      "pattern": "^'Self' type is not available in this context$",
+      "class": "unknownVariable"
+    },
+    {
       "pattern": "^cannot read from discard pattern '.*'$",
       "class": "unknownVariable"
     },

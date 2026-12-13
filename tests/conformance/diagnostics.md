@@ -195,6 +195,12 @@ Two other errors concern how much of a value has been initialized.
   reading `_`, including `_ += e` or `_.f = e`. Neither `_ = e` nor
   `var _ = e` declares a variable. The pattern matches the whole message
   with a name slot for `'_'` (#399).
+- Outside a struct, `'Self' type may only be used inside a struct, trait,
+  or extension` gives `unknownVariable` for a type, a value or a call.
+  In a conformance list, `'Self' type is not available in this context`
+  gives the same class. Both patterns match the whole message and spell
+  out `'Self'`. See [Self in a type](../../docs/decisions/conformance-classes-types.md#self-in-a-type)
+  (#203, #1000).
 - `cannot use a dynamic value in type specification` and `cannot use a
   dynamic value in a parameter list` match whole and give `valueAsType`
   when a variable or parameter hides the type name, including in
