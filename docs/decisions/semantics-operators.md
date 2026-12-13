@@ -139,19 +139,17 @@ is: `t < u` may give an `Int`.
   `xs += sameL(ys)` and `rl + [ys]` are `implicitCopy`. A literal there
   that does not fit the list's type is the misfit first: `y + [y]`,
   `y += [y]` and `xs + [m]`, with `y` and `xs` `List[Int]` and `m`
-  `Movable`, are `typeMismatch` (#391). One whose fit waits for #165,
-  an inner literal where a `Bool` is expected, keeps its copies first:
-  `lb + [[y]]`, with `lb: List[Bool]`, is `implicitCopy` where the
-  compiler says `typeMismatch`.
+  `Movable`, are `typeMismatch` (#391). With `lb: List[Bool]`,
+  `lb + [[y]]` and `lb + [[1]]` give `implicitCopy` and `typeMismatch`.
+  The compiler gives `typeMismatch` and `noMatchingInit` (#188).
 - A `var self` `__bool__` gets a copy of the left operand of `and` or
   `or`, on either path, even of a temporary or `p^`, since the left
   operand may be the result: a struct that is not `ImplicitlyCopyable`
-  is `implicitCopy`. The model and the pin differ on `p^` there: the
-  model moves the value out of `p`, so a later use of `p` is
-  `uninitializedUse`, while the pin, on the left of a mixed `and` or
-  `or`, only borrows `p^`, with no warning, and leaves `p` initialized
-  (`print(a^ or False); print(a.n)` runs). That is the bare `p^` in a
-  borrowing position of #84. A temporary converted by `__bool__` dies once it is
+  is `implicitCopy`. On the left of a mixed `and` or `or`, the copy comes
+  from a borrow of `p^`, so `print(a^ or False)` leaves `a` usable. With
+  two operands of the same struct type, `p^` moves the value (#84,
+  [transfers](semantics-transfers.md)).
+  A temporary converted by `__bool__` dies once it is
   copied, before `__bool__` runs (`mk(2) and True` prints `del 2`, `bool
   2`, `del 2`); one that the operator may give, of the same struct type
   on both sides, lives until the test is done. The right operand and
@@ -193,10 +191,9 @@ is: `t < u` may give an `Int`.
   operand that changes or moves `p` comes first. The getters are called
   before the operation reads its other operands, so `print(x.n, x[0])`
   with a getter that changes `x` prints the changed `x.n`; a list
-  literal reads its elements in order. An argument copied into a `var`
-  parameter, or into a struct field of a `@fieldwise_init` construction,
-  is copied before the getters. A getter destroys what it last uses
-  right after it, in any operation and in a `return`, but what a getter
+  literal reads its elements in order. The model copies `var` arguments and
+  `@fieldwise_init` struct fields even before earlier getters (#1148).
+  A getter destroys what it last uses right after it, in any operation and in a `return`, but what a getter
   that returns a reference points into, which lives until the operation
   is done, as for any call that returns a reference. The index of a
   subscript read late, such as `w[h(s)]`, is evaluated in operand order,
@@ -235,19 +232,18 @@ is: `t < u` may give an `Int`.
   is typed before its receiver is read, and an implicit copy in the
   index, or of a place passed to a `var` index parameter, also comes
   before a use of a moved or uninitialized receiver.
-- An operator method that inference calls must take as many operands,
-  `self` among them, as its operator: two for a binary, reflected or
-  in-place operator and one for `__neg__`, `__bool__` and `__invert__`. The compiler
-  rejects such a declaration as it resolves the method's signature
-  ("'__add__' requires 2 operands"), used or not; the model rejects it
-  as `arityMismatch`, the class the human ruled for that message (#214),
-  where a body first looks the method up, or else after the bodies
-  ([the order](semantics-error-order-types.md#the-order-of-the-type-phase),
-  #231). The suite's
-  `rejected/operator_method_bool_extra_param*` and
-  `rejected/operator_method_add_one_operand` programs pin it. The other
-  operator methods that the compiler checks
-  in the same way, such as `__truediv__`, are not yet checked.
+- A wrong [operator operand count](semantics-error-order-types.md#resolving-a-signature-where-a-body-first-uses-it)
+  gives `arityMismatch` (#214, #215) at first lookup or after the
+  functions' bodies if unused (#231). Count every parameter except
+  `out`, also when choosing a reflected method. Only `__pow__` and
+  `__ipow__` allow a third operand. See `structs/operator_method_reflected_out`.
+  A reflected call with `out` between the inputs still passes them
+  in the wrong order (#1175).
+- An in-place method must omit its result or return `None` (#200).
+  This applies even to unused methods and names such as `__ipow__`
+  whose operator syntax is outside the subset. A non-`None` value or a
+  reference gives
+  [`invalidReturn`](conformance-classes.md#values-returned-where-none-is-expected).
 - `p += e`, `p -= e` and `p *= e` on a struct call `__iadd__`, `__isub__`
   and `__imul__`, with no fallback to `__add__`: a struct that lacks the
   method is `missingMethod`. The destination must be a place that may
@@ -269,10 +265,9 @@ is: `t < u` may give an `Int`.
   of that name in scope, a function or a struct of the program named
   `print` hides the standard library's, so `print(…)` on a line of its
   own calls it as any other call (#244, `basics/print_user_function_*`).
-- Inside a struct's methods, `Self` is the struct, in the types of
-  parameters, results, variables and list literals, and `Self(…)` builds
-  it. As the type of a field, or outside a struct, it is left as the name
-  of a struct that no program declares (#203).
+- `Self` names the struct in field, parameter, result, variable and
+  list literal types. In methods `Self(…)` builds it. Outside the struct
+  the type is `unknownVariable` (#203, #1000).
 
 ## What is not yet modelled
 
@@ -283,13 +278,10 @@ Each of these keeps the result the model gave before #191:
   back), reading a field, an element or a method of its value, its
   transfer, its copy and `ref r = p[i]`, which the model rejects as
   `notAList` (#198).
-- The methods that `Equatable` and `Comparable` supply by default (#194),
-  an `if` or `while` condition of a struct type that declares no
-  `__bool__`, which the compiler reports as `missingMethod` (#195), and a
-  call of a field (#196).
+- The methods that `Equatable` and `Comparable` supply by default (#194)
+  and a call of a field (#196).
 - The order of the compiler's passes across a call
   ([semantics-error-order.md](semantics-error-order.md#calls-and-initializers)).
-- An in-place method whose result is not `None` (#200).
 - `+` and `*` of lists, which the compiler's `List` declares (#188). The
   model types them as `Int` arithmetic, a type mismatch, but passes
   their operands as the compiler does: the list on the left is read by

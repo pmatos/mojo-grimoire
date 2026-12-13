@@ -87,9 +87,9 @@ caller keeps live, and the parameters that die field by field, each with
 the names of its fields. Each declaration extends the scope of the statements
 that follow it in the same block. Each reference records the slots that
 its expression can reach through the bindings already in scope. A
-reference bound to a place with no subscript on the way, directly or
-through such a reference, also records that place as its target: a use of
-a part of the reference is a use of that part of the target alone. Sibling
+reference bound to a direct target (`directTarget`), possibly through
+another such reference, also records that place. After `ref r = x^`,
+a use of a part of `r` uses that part of `x` alone. Sibling
 branches start from the same incoming bindings and can use the same
 name for references into different slots.
 :::
@@ -127,6 +127,9 @@ that leaves a part's old value in its variable until the variable dies
 keeps that value until then, and it dies with the variable. An
 assignment to a slot whose value reads the slot's old value destroys that
 value at the store, so the parts below the slot are live before it too.
+To find these parts at a simple statement, first take the slots it uses,
+including uses through references, and the slots it carries through from
+those live after it. Of these, only the slots it uses can die there.
 
 For the loop, one pass through the body gives the liveness of whole
 slots: the body's liveness keeps each slot live after it, or removes it,
@@ -202,7 +205,7 @@ MojoGrimoire.Elab.heldBy 394740406129415764
 
 MojoGrimoire.Elab.withHeld 14343751628532633891
 
-MojoGrimoire.Elab.refTarget 13448648317698209990
+MojoGrimoire.Elab.refTarget 10415958474714191049
 
 MojoGrimoire.Elab.Slots.atLoop 7733859047406331938
 

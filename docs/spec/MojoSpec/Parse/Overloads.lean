@@ -44,12 +44,14 @@ identical signature", or that it "cannot overload on return type" or on
 argument conventions.
 :::
 
-:::readable MojoGrimoire.Parse.Declared.fieldwiseOf MojoGrimoire.Parse.Declared.repeatsFieldwise MojoGrimoire.Parse.overloads
+:::readable MojoGrimoire.Parse.Declared.fieldwiseOf MojoGrimoire.Parse.Declared.repeatsFieldwise MojoGrimoire.Parse.overloads (pin := MojoGrimoire.Check.methodOnlyOperator)
 *Definition: overloads.* The declarations of a repeated name are
 overloads when each is valid alone, no two are a redefinition, none
 repeats the initializer that `@fieldwise_init` synthesizes, with `Self`
-as the struct (`MojoGrimoire.Check.repeatsFieldwise`), and the name is
-no free `main`, `__init__` or `__deinit__`, no struct's, no destructor's
+as the struct in both the field types and the explicit parameter types
+(`MojoGrimoire.Check.repeatsFieldwise`), and the name is
+no free `main`, `__init__`, `__deinit__` or operator name reserved for methods
+(`methodOnlyOperator`), no struct's, no destructor's
 (`__deinit__` or `__del__`), no field's of the method's struct, and not
 that of a method of a struct declared twice.
 :::
@@ -115,11 +117,14 @@ rejected once its arguments are typed, as `noMatchingInit` or
 `p.__getitem__(i)` of the getter of a list with one argument is the
 subscript `p[i]`, and is checked and runs as the subscript does. With any
 other number of arguments, the call fits none of the getter's overloads.
-A call `p.unsafe_get(i)` of a list is the subscript `p[i]` too when its
-index is an $`\mathsf{Int}` that is no constant below zero, which the
-subscript rejects and `unsafe_get` takes; otherwise it stays a call. An
-index written as a literal of one $`\mathsf{Int}`, `[e]`, is the
-$`\mathsf{Int}` `e`, at any depth. On an array, `p.__getitem__(i)` is the
+A list's `p.unsafe_get(i)` with an $`\mathsf{Int}` index names the same
+element as the subscript. An index written as a literal of one
+$`\mathsf{Int}`, `[e]`, is the $`\mathsf{Int}` `e`, at any depth.
+A constant below zero after narrowing to $`\mathsf{Int}` still gives
+an element reference. It stands as the one element of an integer
+literal so that its bounds are checked only at run time. A call
+with an index of another type stays a method call.
+On an array, `p.__getitem__(i)` is the
 subscript `p[i]` with an index that is read only when the program runs:
 a constant index stands as the one element of an $`\mathsf{Int}`
 literal, which is not computed beforehand, so one out of range fails as
@@ -154,9 +159,11 @@ MojoGrimoire.Parse.pairwiseDistinct 825425689047040393
 
 MojoGrimoire.Parse.Declared.fieldwiseOf 8984692800729364840
 
-MojoGrimoire.Parse.Declared.repeatsFieldwise 136673397622962324
+MojoGrimoire.Parse.Declared.repeatsFieldwise 13073056639570881962
 
-MojoGrimoire.Parse.overloads 3564279039805441678
+MojoGrimoire.Parse.overloads 14757549361142457184
+
+MojoGrimoire.Check.methodOnlyOperator 14427092937551693376
 
 MojoGrimoire.Parse.resolvedName 18350974381995496180
 
@@ -188,9 +195,9 @@ MojoGrimoire.Parse.TyEnv.reusedArgs 12640975638112933747
 
 MojoGrimoire.Parse.TyEnv.overloadCall 11785192162617441523
 
-MojoGrimoire.Parse.listSubscript 2575856661779511174
+MojoGrimoire.Parse.listSubscript 5703684029620187771
 
-MojoGrimoire.Parse.runtimeIndex 4201353017101240705
+MojoGrimoire.Parse.runtimeIndex 12335611687646492295
 
 MojoGrimoire.Parse.sequenceMethodName 10270213985215435313
 ```

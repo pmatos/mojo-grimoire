@@ -58,7 +58,7 @@ type:
   used (`usePlace`), $`p\,\hat{}` transferred, and
   $`p.\mathsf{copy}()` needs an initialized place of a copyable type,
   other than $`\mathsf{None}`, which has no `.copy()`, as
-  `rejectNoneCopy` reports before anything else; a list or an array whose
+  `rejectNoneCopy` reports after typing the indices. A list or an array whose
   element type cannot be copied is `violatedConstraint`, at any depth of
   lists and arrays, and a struct that cannot be copied has no `.copy()`,
   `notCopyable`;
@@ -79,8 +79,8 @@ type:
   `noMatchingInit`, or `noMatchingMethod` for $`p.m(e^*)`, and one that
   two declarations fit equally well is `ambiguousCall`, once its
   arguments are typed, so that an argument's own error comes first.
-  A call resolves its callee's signature as `resolveCallee` says, or as
-  its misfit (`lateResolution`).
+  A call checks its signature (`resolveCallee`, `lateResolution`).
+  An undeclared callee is `unknownVariable`.
   The errors of a call come in Mojo's order (`callOrder`): each
   argument's own expression first, typed by `ownArgs`, a literal by its
   elements, then the number of arguments, each argument's type and
@@ -111,10 +111,10 @@ type:
   parameter of type $`u`, and an array must have as many elements as its
   type says, or the literal is `noMatchingInit` $`t`; with $`t` the type
   $`?`, no type is expected, and the literal is an array of the type of
-  its first element, whose other elements must have that type. Once
-  every element is evaluated, the first element is read again from its
-  place, or, for a subscript that Mojo reads late, from its getter's
-  arguments, since the getter is called only then (`firstElemLocs`); so an element after it that moves that place is caught. When
+  its first element. The rest must have that type. Once every element
+  is evaluated, the first element's place, returned reference origins
+  or late getter arguments must still be valid (`lateLocs`). A retained
+  literal releases the getter's places at load. When
   the literal's check fails in the type phase, its elements' own
   expressions are typed first, at any depth (`ownArgs`, `typedFirst`), so an element's own error comes before the literal's
   element type, as Mojo does; then its elements that are literals
@@ -196,12 +196,11 @@ type:
   `noMatchingInit`, found by `lenCall` before any argument is read. A literal argument has the type that inference gives it
   (`inferLenLiteral`), the array it initializes, so a misfit inside it
   is `noMatchingInit`, reported after its elements' own errors and before
-  its copies (`copyLast`). It is checked by `lenLiteral` as a literal with
-  no type expected is: its first element on its own, by this rule when it
-  is such a literal (`lenFirst`), and the others converted to that
-  element's type. One with no type, empty or whose first element
-  is, at any depth (`emptyFirst`), is `noMatchingInit` once its elements
-  are typed;
+  its copies (`copyLast`). As for a bare literal, `lenLiteral` takes the
+  first element's type recursively (`lenFirst`), converts the others
+  to that type and checks late reads before releasing getter operands. An empty literal or an empty first
+  element at any depth (`emptyFirst`) gives `noMatchingInit` once its
+  elements are typed;
 * $`\mathsf{drops}(e; p^*; q^*; r^*)`, which only the destruction of values adds, after
   checking, has the type of $`e`. Its hidden temporary cells are released
   as specified at `endTemps` and `checkBinaryTemps`. A `temp` expression
@@ -298,7 +297,7 @@ a type `print` writes, and the call has the type $`\mathsf{None}`.
 :::
 
 ```pins
-MojoGrimoire.Check.checkExprAs 17983543506857003630
+MojoGrimoire.Check.checkExprAs 5190280406780746080
 
 MojoGrimoire.Check.checkOperands 1473491280403230888
 
@@ -310,13 +309,13 @@ MojoGrimoire.Check.ownArgs 4552322792875558073
 
 MojoGrimoire.Check.literalElems 5549857628415585004
 
-MojoGrimoire.Check.lenLiteral 16967008626209819943
+MojoGrimoire.Check.lenLiteral 6399920929543245910
 
-MojoGrimoire.Check.lenFirst 411422023074761510
+MojoGrimoire.Check.lenFirst 7464394887444482400
 
 MojoGrimoire.Check.checkArgs 1118195976962057194
 
-MojoGrimoire.Check.checkArg 3904697690188149981
+MojoGrimoire.Check.checkArg 13111822555692819447
 
 MojoGrimoire.Check.checkIndices 16093215046157547062
 
@@ -326,5 +325,5 @@ MojoGrimoire.Check.checkIndex 10759823199179124185
 
 MojoGrimoire.Check.requireOwnOrigin 10637229569018778476
 
-MojoGrimoire.Check.typePlace 13251234755756810381
+MojoGrimoire.Check.typePlace 3958805346140305380
 ```

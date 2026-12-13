@@ -17,8 +17,9 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::
 
 A summary records once how the slots live before a statement or a block
-depend on those live after it, so that they can be read off for any slots
-live after it without walking the statement again.
+depend on the live slots at its destinations. After the destinations
+of loop exits are bound, the remaining input is the set of slots live
+after the statement.
 
 :::readable MojoGrimoire.Elab.contains_union MojoGrimoire.Elab.contains_diff MojoGrimoire.Elab.contains_heldBy MojoGrimoire.Elab.any_congr_contains MojoGrimoire.Elab.LiveAtom.eval_congr MojoGrimoire.Elab.LiveFm.eval_congr
 *Theorem: membership.* A place is in a union when it is in either list,
@@ -31,8 +32,7 @@ with the same members give the same value to each fact and formula.
 *Definition: summaries.* A summary gives a formula to each place it
 touches: the place is live before when its formula holds of the slots
 live after. Any other place is live before when it is live after and the
-summary keeps the slots it does not touch, as a statement that does not
-return does. The live slots it lists (`toList`) are exactly those it finds
+summary keeps the slots it does not touch. The live slots it lists (`toList`) are exactly those it finds
 live, and lists with the same members give the same live slots.
 :::
 
@@ -57,6 +57,15 @@ places outside a list is restated over the places outside the summary's
 own touched places (`rebase`), so that the facts of a summary stay as
 few as its touched places however many summaries it is made of; a
 summary with no such fact is left as it is.
+:::
+
+:::readable MojoGrimoire.Elab.LiveSum.Inputs MojoGrimoire.Elab.LiveSum.atLoop MojoGrimoire.Elab.LiveSum.before
+*Definition.* Each input describes its destination in terms of the same
+set of live slots. In a block, only the ordinary step takes the summary of
+the remaining statements. The two loop exits keep their destinations.
+On entering a loop body, the slots live after the loop supply `break`.
+The slots live at the head supply both `continue` and the end of the body.
+An inner loop supplies new destinations for both exits.
 :::
 
 ```pins
@@ -147,4 +156,10 @@ MojoGrimoire.Elab.LiveSum.lookup_append_some 17425468512602771621
 MojoGrimoire.Elab.LiveSum.nub 2514433611881221382
 
 MojoGrimoire.Elab.LiveSum.contains_nub 15658195628161933752
+
+MojoGrimoire.Elab.LiveSum.Inputs 15654615111898869054
+
+MojoGrimoire.Elab.LiveSum.atLoop 3983200866342238090
+
+MojoGrimoire.Elab.LiveSum.before 9128612983789061315
 ```

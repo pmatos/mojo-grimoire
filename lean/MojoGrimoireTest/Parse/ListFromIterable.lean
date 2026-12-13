@@ -40,6 +40,7 @@ private def lib : List String := [
   "def mk() -> List[Int]:", "    return [1, 2, 3]",
   "def mkp() -> List[P]:", "    return [P(1)]",
   "def same(x: Int) -> Int:", "    return x",
+  "def g():", "    pass",
   "def pick(ref a: List[List[Int]], ref b: List[Int]) -> ref [a, b] List[Int]:",
   "    return b",
   ""]
@@ -116,6 +117,13 @@ private def outside (body : List String) (i : Nat) (m : String) : Bool :=
 #guard rejects ["var xs = List[Int]([same(True)])"] (.typeMismatch .int .bool)
 #guard rejects ["var c = C(1)", "var xs = List[C]([c])"] (.implicitCopy (.struct "C"))
 #guard prints ["var x = 2", "var xs = List[Int]([x, 3])", "print(xs)"] ["[2, 3]"]
+-- NoneValues covers a call returning nothing as the first element. The
+-- same error applies inside a nested literal, with the call last, and
+-- when the declaration supplies the list type (#141).
+#guard rejects ["var xs = List[List[Int]]([[g()]])"] (.noMatchingInit (.list (.list .int)))
+#guard rejects ["var xs = List[List[Int]]([[1], [g()]])"] (.noMatchingInit (.list (.list .int)))
+#guard rejects ["var xs = List[Int]([1, g()])"] (.noMatchingInit (.list .int))
+#guard rejects ["var xs: List[Int] = [g()]"] (.noMatchingInit (.list .int))
 -- A value that is neither a list nor an array fits no initializer.
 #guard rejects ["var xs = List[Int]([])"] (.noMatchingInit (.list .int))
 #guard outside ["var xs = List[Int](\"ab\")"] 1 outsideString
@@ -155,8 +163,51 @@ private def outside (body : List String) (i : Nat) (m : String) : Bool :=
 #guard prints ["var xss: List[List[Int]] = [[1], [2]]", "xss[0] = List[Int](xss[1])",
   "print(xss)"] ["[[2], [2]]"]
 
+-- A ref parameter may pass on a mutable borrow for exclusivity (#139).
+-- A read parameter rules it out. Neither suffices for a mut argument.
+private def buildRow (ys : String) (body : List String) : Option Outcome :=
+  runLines (lib ++ ["def build(ref x: List[Int]) -> List[Int]:", "    return x.copy()",
+    "def change(mut x: List[Int]) -> List[Int]:", "    return x.copy()",
+    s!"def f(mut xss: List[List[Int]], {ys}: List[Int]):"] ++ body.map ("    " ++ ·) ++
+    ["def main():", "    var xss: List[List[Int]] = [[1], [2]]", "    var ys: List[Int] = [5]",
+     "    f(xss, ys)", "    print(xss)"])
+
+#guard buildRow "ref ys" ["xss[0] = List[Int](pick(xss, ys))"] ==
+  some (.rejected ⟨"f", .argumentExclusivity (.var "xss")⟩)
+#guard buildRow "ref ys" ["xss[0] = build(pick(xss, ys))"] ==
+  some (.rejected ⟨"f", .argumentExclusivity (.var "xss")⟩)
+#guard buildRow "ref ys" ["ref r = pick(xss, ys)", "xss[0] = build(r)"] ==
+  some (.rejected ⟨"f", .argumentExclusivity (.var "r")⟩)
+#guard buildRow "ys" ["xss[0] = List[Int](pick(xss, ys))"] == some (.finished ["[[5], [2]]"])
+#guard buildRow "ref ys" ["xss[0] = change(pick(xss, ys))"] ==
+  some (.rejected ⟨"f", .immutablePlace (.var "xss")⟩)
+
 -- With more than one argument, no initializer fits.
 #guard rejects ["var ys: List[Int] = [1]", "var xs = List[Int](ys, ys)"]
   (.noMatchingInit (.list .int))
+
+-- An iterable literal reads nested places after evaluating its later
+-- elements (#759). A computed value has already read its place.
+private def nestedSource (source : String) : Option Outcome :=
+  runLines ["def bump(mut w: List[Int]) -> Array[Int, 1]:", "    w[0] = 5", "    return [0]",
+    "def main():", "    var w: List[Int] = [1]", "    print(List[Array[Int, 1]](" ++ source ++ "))"]
+
+#guard nestedSource "[[w[0]], bump(w)]" ==
+  some (.rejected ⟨"main", .invalidatedReference (.index (.var "w") (.int 0))⟩)
+#guard nestedSource "[[w[0] + 1], bump(w)]" == some (.finished ["[[2], [0]]"])
+#guard nestedSource "[bump(w), [w[0]]]" == some (.finished ["[[0], [5]]"])
+
+-- A call reads the length immediately. A later unknown call fails
+-- before the nested place is read again (#126, #759).
+#guard nestedSource "[[len(w)], bump(w)]" == some (.finished ["[[1], [0]]"])
+#guard nestedSource "[[w[0]], bump(w), missing(w)]" ==
+  some (.rejected ⟨"main", .unknownVariable "missing"⟩)
+
+-- The nested literal is built before a direct transfer, but after a
+-- call that takes the transfer.
+#guard prints ["var a = [1]", "print(List[Array[Int, 1]]([[a[0]], a^]))"] ["[[1], [1]]"]
+#guard runLines ["def take(var a: Array[Int, 1]) -> Array[Int, 1]:", "    return a^",
+    "def main():", "    var a = [1]", "    print(List[Array[Int, 1]]([[a[0]], take(a^)]))"] ==
+  some (.rejected ⟨"main", .uninitializedUse (.index (.var "a") (.int 0))⟩)
 
 end MojoGrimoireTest.Parse.ListFromIterable

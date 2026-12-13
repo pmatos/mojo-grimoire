@@ -52,19 +52,17 @@ comes first. `+` and `*` read a list on their left by reference
 its copy comes first, before a misfit, and so do the places that a
 literal on its right copies, unless the literal does not fit the list's
 type, which `+` converts it to (`literalFits`): then the misfit comes
-first. A literal on the left
-of a comparison that holds a place whose value is not implicitly copyable
-is built once both operands' own expressions are typed, as Mojo
-builds it (`heldLeft`): one that the comparison does not convert, or that
-does not fit, is checked in full before the misfit, so that its own
-errors, its copies among them, come first. One that fits a `List[u]()`
-on the right is converted, as it is beside any other operand that is no
-open literal. A `Bool` compared with a literal
-whose first element is an `Int`, a list, an array, a struct or `None`, or
-that holds an empty literal, is a type mismatch,
-before the literal's elements are built (`boolRhsMisfit`), but for one
-that starts with an integer literal and holds only integer literals and
-literals, which no initializer of `Bool` matches.
+first. A literal on the left of a comparison or arithmetic
+operation that holds a place whose value is not implicitly copyable
+is built once both operands' own expressions are typed (`heldLeft`).
+In arithmetic it is built on its own, so its errors, its copies among
+them, come before the operator's misfit. The same holds in a comparison
+unless the literal fits and is converted to the right operand's type.
+In a comparison, a `List[u]()` on the right counts as a value of its
+type for this conversion. In a comparison, a literal that tries the initializers
+of `Bool` gives `noMatchingInit` before either operand is read
+(`boolLhsMisfit`, `boolRhsMisfit`).
+
 
 :::readable MojoGrimoire.Check.checkLogicTemps MojoGrimoire.Check.checkBinaryTemps
 *Rule: lifetimes in logical operands.* The short branch releases
@@ -73,7 +71,9 @@ The branch that evaluates the right operand releases the cells due before
 it and checks the right operand's own cleanups. After the branches join, a temporary cell or source slot that may have ended on one branch is possibly uninitialized. A literal
 left Boolean selects its known exit state. This also applies when the
 logical operator has no cleanup of its own. For an
-ordinary binary operation the cleanups follow its operands.
+ordinary binary operation the cleanups follow its operands. A wrapped
+literal releases its own places at the binary operation's load, after
+any getters in the literal have been loaded.
 :::
 
 :::readable MojoGrimoire.Check.heldLeft
@@ -89,6 +89,11 @@ copies come after an error in the right operand and before the
 comparison's misfit. A fit that is not known, and a right
 operand whose type is not known, leave the comparison to the checks
 without conversion.
+
+A left literal that holds such a place in arithmetic is built on its
+own. With `y: List[Int]` and `x: Int`, both `[y] - x` and `[y, y] + x`
+require an implicit copy of `y` before the operator can apply. In
+`[y, x] + x`, the elements already have incompatible types.
 :::
 
 :::readable MojoGrimoire.Check.convertedConstraint MojoGrimoire.Check.conversionConstraint
@@ -111,29 +116,7 @@ that does not fit the list's type (`literalFits`) is the misfit first:
 `y + [y]`, with `y: List[Int]`, is `typeMismatch`.
 :::
 
-:::readable MojoGrimoire.Check.initializerLit MojoGrimoire.Check.boolRhsMisfit
-*Rule: a literal compared with a $`\mathsf{Bool}`.* A literal on the right of a
-comparison whose left operand is a $`\mathsf{Bool}` is the argument
-`rhs` of the $`\mathsf{Bool}`'s method. One that holds an empty literal
-at any depth has no type of its own, so the comparison is a
-`typeMismatch`, as in `t == [[]]`, `t == [[], 1]`, `t == [[[]]]` and
-`t == [True, []]`, unless it starts with an integer literal and holds
-only integer literals and literals (`initializerLit`): Mojo
-takes that one as an argument list of the $`\mathsf{Bool}`'s
-initializers, which none matches, `noMatchingInit`, as in
-`t == [1, []]` and `t == [1, [1], []]`, while `t == [1, x, []]` is a
-type mismatch. One whose first element is an
-$`\mathsf{Int}`, a list, an array, a struct or `None`, but no literal and no integer literal
-expression, is that type mismatch too: `f >= [List[Int](), 0, []]` is a type
-mismatch, not the empty literal's `invalidType`. The misfit comes once
-the operands' own expressions are typed, so the copy inside
-`f >= [ys + ys, []]` or `t == [[], ys + ys]` comes first. A literal that
-holds no empty literal and starts with an integer literal, a
-$`\mathsf{Bool}` or a literal is not yet specified here: Mojo
-tries the initializers and gives `noMatchingInit` for `f >= [f, f]`.
-:::
-
-:::readable MojoGrimoire.Check.initializesBool MojoGrimoire.Check.boolInitSite MojoGrimoire.Check.literalInit MojoGrimoire.Check.expectLiteralArg MojoGrimoire.Check.expectLiteralArg_notBool
+:::readable MojoGrimoire.Check.boolInitSite MojoGrimoire.Check.literalInit MojoGrimoire.Check.expectLiteralArg MojoGrimoire.Check.expectLiteralArg_notBool
 *Rule: a literal passed to a $`\mathsf{Bool}`.* A list literal passed
 to a parameter of type $`\mathsf{Bool}`, of a function, of a method with
 one overload or of an initializer, and in any convention, is taken as the
@@ -184,8 +167,9 @@ are:
   is reported after both
   operands' own expressions are typed and before its elements are built,
   so before their copies;
-* a misfit found from the operands' forms (`operandMisfit`), or a
-  literal that a $`\mathsf{Bool}` cannot take (`boolRhsMisfit`), is reported
+* a literal that fails to initialize a $`\mathsf{Bool}` in a comparison
+  (`boolLhsMisfit`, `boolRhsMisfit`) takes precedence over a mismatch
+  of the operands' types (`operandMisfit`). The error is reported
   before they are read, once both are typed by `typeArg`, but a literal on
   the left that is built on its own (`heldLeft`) is checked in full
   instead, so that its own errors, its copies among them, come first,
@@ -262,15 +246,11 @@ such test the result is `unaryTy`'s (`methodUnaryTy_of_not_invert`).
 ```pins
 MojoGrimoire.Check.checkLogicTemps 10592251321426413413
 
-MojoGrimoire.Check.checkBinaryTemps 17751410868260954670
+MojoGrimoire.Check.checkBinaryTemps 4433152536850717200
 
-MojoGrimoire.Check.heldLeft 4267705005494167558
+MojoGrimoire.Check.heldLeft 9652590236561042709
 
 MojoGrimoire.Check.readsSelf 8923632973696637579
-
-MojoGrimoire.Check.initializerLit 16838533993984921838
-
-MojoGrimoire.Check.boolRhsMisfit 8541837579043754099
 
 MojoGrimoire.Check.boolInitSite 16484674487356554342
 
@@ -280,15 +260,13 @@ MojoGrimoire.Check.emptyMisfit 7121857518956311464
 
 MojoGrimoire.Check.rejectEmpty 6688871182520544008
 
-MojoGrimoire.Check.initializesBool 539188952883306916
-
 MojoGrimoire.Check.expectLiteralArg 11647629737229008436
 
 MojoGrimoire.Check.expectLiteralArg_notBool 5972446331926751375
 
-MojoGrimoire.Check.checkBinary 13962047704456459777
+MojoGrimoire.Check.checkBinary 2437283173001604090
 
-MojoGrimoire.Check.structMisfit 12466636300393603242
+MojoGrimoire.Check.structMisfit 10776345827205039381
 
 MojoGrimoire.Check.methodUnaryTy 6478928700362987877
 

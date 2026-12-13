@@ -16,8 +16,10 @@ has no subscript, such as `None[0] = 1`, is `notAList` before its indices
 
 A subscript whose root is a struct of the program, a field of a
 declaration, and a transfer are left to the checks that report their own
-error, whose messages the compiler gives without a class here, but for a
-field of a type or a trait of the prelude, which is #891's.
+error: a member that a struct of the program lacks
+(`rejectLackedMember`, #1037), and otherwise a message that the compiler
+gives without a class here, but for a field of a type or a trait of the
+prelude, which is #891's.
 -/
 
 namespace MojoGrimoire.Check

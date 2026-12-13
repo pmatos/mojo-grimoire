@@ -22,8 +22,8 @@ lie:
   and `drop p` and `dropIfPresent p` as a `pass` that names them in a
   comment, so that an elaborated program still prints, but none parses back;
 - forms the parser never builds, such as `-` applied to an integer literal
-  (the parser reads `-1` as the literal), an empty block, a string literal
-  that holds `"""` or ends with `"`, a name that is a keyword, the type
+  (the parser reads `-1` as the literal), an empty block,
+  a name that is a keyword, the type
   `String`, an order of declarations that does not number each kind in
   the order of the text (`Program.order`), or a `TrivialRegisterPassable`
   struct that is not implicitly copyable.
@@ -35,8 +35,9 @@ and the postfix forms. A transfer `p^` that an operator applies to is
 parenthesized, since `p^` before an operand is XOR. A statement whose
 expression starts with `-` or `not`, which no statement may start with, or
 which is a string literal, which a line of its own makes a docstring, is
-parenthesized too. A string literal that holds a line break or `"` is
-written between `"""`, as the parser reads it (#939).
+parenthesized too. String literals use double quotes with backslashes
+before embedded double quotes and backslashes, and escapes for line breaks
+and other control characters (#1009).
 -/
 
 namespace MojoGrimoire.Print
@@ -97,6 +98,22 @@ its magnitude. -/
 def intText (k : Int) : String :=
   if k < 0 then "-" ++ toString k.natAbs else toString k.natAbs
 
+/-- A double-quoted string. Fixed-width escapes for control characters
+remain unambiguous even when a digit follows. -/
+def stringText (s : String) : String :=
+  let body := s.foldl (fun acc c =>
+    match c with
+    | '"' => acc ++ "\\\""
+    | '\\' => acc ++ "\\\\"
+    | '\n' => acc ++ "\\n"
+    | '\r' => acc ++ "\\r"
+    | '\t' => acc ++ "\\t"
+    | _ =>
+      if c.toNat < 32 || c.toNat == 127 then
+        ((acc ++ "\\x").push (c.toNat / 16).digitChar).push (c.toNat % 16).digitChar
+      else acc.push c) "\""
+  body.push '"'
+
 mutual
 /-- The text of a place. `transferred p` is `p^`, which is a place only
 when a field or a method follows it. -/
@@ -113,9 +130,7 @@ argument or an index. -/
 def exprText (ctx : Nat) : Expr → String
   | .int k => parenIf (k < 0 && ctx > 7) (intText k)
   | .bool b => if b then "True" else "False"
-  | .str s =>
-    let q := if s.any (fun c => c == '\n' || c == '"') then "\"\"\"" else "\""
-    q ++ s ++ q
+  | .str s => stringText s
   | .place p => placeText p
   | .transfer p => parenIf (ctx > 0) (placeText p ++ "^")
   | .copy p => placeText p ++ ".copy()"
@@ -128,8 +143,10 @@ def exprText (ctx : Nat) : Expr → String
   | .binary op a b =>
     let (l, r) := operandPrecs op
     parenIf (ctx > binOpPrec op) (exprText l a ++ " " ++ binOpText op ++ " " ++ exprText r b)
-  | .list (.list t) [] => "List[" ++ tyText t ++ "]()"
-  | .list _ es => "[" ++ argsText es ++ "]"
+  -- Before inference only a literal leaves the type unknown. Keep the
+  -- brackets and arguments of a shadowed List or Array application (#232).
+  | .list .unknown es => "[" ++ argsText es ++ "]"
+  | .list t es => tyText t ++ "(" ++ argsText es ++ ")"
   | .listInit t args => "List[" ++ tyText t ++ "](" ++ argsText args ++ ")"
   | .withDrops e _ _ _ => exprText ctx e
   | .temp _ e => exprText ctx e
@@ -217,10 +234,12 @@ def convText : Conv → String
   | .out => "out "
   | .deinit => "deinit "
 
-/-- The text of a parameter. A `read` parameter named `imm` is written
-`imm imm`, since `imm` where a parameter starts is the convention. -/
+/-- The text of a parameter. A `read` parameter named `imm`, `mut`, `out` or
+`deinit` is written with `imm`, since each of these where a parameter starts
+is a convention. -/
 def paramText (p : Param) : String :=
-  let conv := if p.conv == .read && p.name == "imm" then "imm " else convText p.conv
+  let conv := if p.conv == .read && ["imm", "mut", "out", "deinit"].contains p.name then "imm "
+    else convText p.conv
   conv ++ p.name ++ ": " ++ tyText p.ty
 
 /-- The text of the result of a function: `-> ref [o₁, …] T` for one that

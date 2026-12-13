@@ -4,8 +4,8 @@ import MojoGrimoire.Interp.Run
 /-!
 Tests of the methods of `List` beyond `append`, `pop` and `copy` (#427):
 `extend`, `insert`, `clear`, `reverse`, `__len__`, `__bool__`, `count`,
-`__contains__` and `__getitem__`. Each verdict and output is the pinned
-compiler's for the program.
+`__contains__`, `__getitem__` and `unsafe_get`. The latter follows the pin's checked
+build when an index is out of range (#910).
 -/
 
 namespace MojoGrimoireTest.Parse.ListMethods
@@ -72,6 +72,27 @@ private def ints : String := "var xs: List[Int] = [1, 2, 3]"
 #guard rejects [ints, "print(xs.__getitem__(True))"] (· matches .noMatchingMethod _)
 #guard rejects [ints, "print(xs.__getitem__())"] (· matches .noMatchingMethod _)
 #guard rejects [ints, "print(xs.__getitem__(1, 2))"] (· matches .noMatchingMethod _)
+
+-- A constant below zero still names an element through `unsafe_get`
+-- (#998). The checked build fails at run time, even for an unused
+-- reference. The ordinary subscript and named getter reject it earlier.
+#guard runLines (inMain [ints, "ref r = xs.unsafe_get(-1)", "print(7)"]) ==
+  some (.failed .indexOutOfBounds [])
+-- The index 2^64 - 1 narrows to -1.
+#guard runLines (inMain [ints, "ref r = xs.unsafe_get(18446744073709551615)", "print(7)"]) ==
+  some (.failed .indexOutOfBounds [])
+#guard runLines (inMain [ints, "ref r = xs.unsafe_get([[1 - 2]])", "r = 8"]) ==
+  some (.failed .indexOutOfBounds [])
+#guard runLines (["def inc(mut x: Int):", "    x += 1"] ++
+  inMain [ints, "inc(xs.unsafe_get(-1))"]) == some (.failed .indexOutOfBounds [])
+#guard match runLines (["@fieldwise_init", "struct S(Copyable, Movable):", "    var x: Int"] ++
+    inMain ["var xs: List[S] = [S(1)]", "var y = xs.unsafe_get(-1)", "print(y.x)"]) with
+  | some (.rejected ⟨"main", .implicitCopy ..⟩) => true
+  | _ => false
+#guard rejects [ints, "print(xs[-1])"] (· matches .negativeIndex _)
+#guard runLines (inMain [ints, "print(1)", "print(xs.unsafe_get(-1))"]) ==
+  some (.failed .indexOutOfBounds ["1"])
+#guard prints [ints, "ref r = xs.unsafe_get([[2 - 1]])", "r = 8", "print(xs[1])"] ["8"]
 
 -- Misfits.
 #guard rejects [ints, "xs.clear(1)"] (· matches .arityMismatch "clear" 0 1)

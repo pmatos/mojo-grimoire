@@ -124,16 +124,17 @@ two disagree, the model follows the compiler.
   any struct end partly built, on some path, with a field never assigned
   while it holds another (D-0003, see below). Inside `__deinit__`, `self`'s own fields may
   stay moved out, but not fields of its fields. After moving `self.a`,
-  rebuilding it through `self.a.i` is `partiallyDestroyed` even if `i` is
-  its only field. Replacing `self.a` whole succeeds (#38).
+  assigning it whole directly succeeds. If it is rebuilt through some or
+  all of its subfields and still holds any of them, ending or overwriting
+  it is `partiallyDestroyed` (#38, #152).
 - Until a field moved out is assigned again at its path, the compiler
   reports a use of it, or of a part above it, as `uninitializedUse`, even
   after each of its sub-fields was assigned. The same holds for a loop
   body that leaves such a field moved out, and for overwriting the struct
   through a reference.
-- A transfer `p^` that does not move, of an `Int`, a `Bool` or `None`,
-  followed by a field or a method, or on an operand that a comparison
-  borrows, is on [semantics-transfers.md](semantics-transfers.md).
+- For `p^` on scalars and receivers, in calls, comparisons and truth
+  tests, and in `print` and `len`, see [transfers that do not
+  move](semantics-transfers.md) (#84).
 - A temporary passed `mut` is `immutablePlace`, as the compiler reports
   it, a value that may not change (#81): a literal, a call's result, a
   construction, an operation, `p^` of a value the function owns, a call
@@ -157,12 +158,11 @@ two disagree, the model follows the compiler.
   standard library's prelude that no variable or parameter in scope has
   is `immutablePlace`, before its value is typed, as the compiler reports
   "expression must be mutable" (#411). The names, `preludeNames`, are
-  every name that the pin reports so: the 30 traits of the prelude,
-  `preludeTraits` (#875), and the 138 others, `preludeNonTraits` (#890),
-  found by probing each identifier of the pin's `std.mojoc` and
-  executables as `NAME = 1` and `NAME += 1`; `String` among them. `List`
-  and `deinit`, which the pin reports so too, exit 3, since the parser
-  reads them as a type and a keyword. A name of no declaration, such as
+  the 30 traits in `preludeTraits` (#875) and the 139 other names in
+  `preludeNonTraits`, including `String` and `deinit` (#890, #78).
+  Probing each identifier in the pin's `std.mojoc` and executables as
+  `NAME = 1` and `NAME += 1` also finds `List`. Assigning to this type
+  exits 3. A name of no declaration, such as
   `Set` or `sum`, keeps `unknownVariable`, as the compiler's "implicit
   declaration" has no class. `None = zz` and
   `__is_run_in_comptime_interpreter = zz` report an unknown name of the
@@ -173,10 +173,11 @@ two disagree, the model follows the compiler.
   subscript of a prelude name, `len[0] = 5`: an index
   expression's own error comes first, then `immutablePlace` before the
   index's misfit and before the value; a subscript of a prelude value
-  whose type has none, such as `None[0] = 5`, is `notAList` first. A field of such a declaration,
-  `len.x = 5` or `P.x = 5`, keeps `unknownVariable`, where the pin's
-  messages have no class; for a type or a trait of the prelude, `Int.x =
-  5`, the pin says `unknownAttribute` (#891). Any other use of a function's name as a value
+  whose type has none, such as `None[0] = 5`, is `notAList` first. A member that a
+  program's struct lacks, `P.zz`, is `unknownAttribute` (`copy`:
+  `notCopyable`, #1037). `len.x = 5`, and `P.x = 5` for a field of `P`,
+  keep `unknownVariable`; the pin says `unknownAttribute` for `Int.x = 5`
+  (#891). Any other use of a function's name as a value
   exits 3 (#409), as does a subscript of one, `f[0] = 1`, where the pin
   says `immutablePlace`.
 - A struct variable declared without a value may be built field by field
@@ -192,7 +193,10 @@ two disagree, the model follows the compiler.
   assigned while it was held whole, must still be assigned again before
   the variable ends, and so must a variable moved out whole and then
   given some of its fields. A part moved out and then given some of its
-  fields may not be assigned whole. The checker tracks this with the
+  fields may not be assigned whole while it holds a refill. Moving the
+  part whole cuts off enclosing touches. A later refill moved away again
+  leaves nothing to destroy. A field moved from a whole owner carries its
+  own touch across branches (#145). The checker tracks this with the
   parts that may hold a value, the touched parts and the pieces of
   `MojoGrimoire.Check.VarState`. A variable, or a part assigned whole,
   may not end partly built, with a field never assigned while it holds
@@ -208,9 +212,8 @@ two disagree, the model follows the compiler.
   field was moved out and assigned again is whole too. A field moved out after another
   field's last use (#144) and a field moved out in one branch while the
   other builds another field (#137) are such shapes. Each other rule
-  follows the compiler on the probes recorded on #51, except a part moved
-  out whole, refilled and emptied, then assigned whole, which the model
-  rejects and the compiler accepts (#145). At a return, a `mut` parameter or a part of the `self` of
+  follows the compiler on the probes recorded on #51.
+  At a return, a `mut` parameter or a part of the `self` of
   `__init__` built field by field is not initialized; a `mut` parameter
   that is itself built so is `uninitializedUse`, as the compiler reports
   it.
@@ -240,12 +243,12 @@ two disagree, the model follows the compiler.
 - Returns, the state at a return, and the receiver of a method that
   declares its `self` `out` are on
   [semantics-returns.md](semantics-returns.md).
-- Argument exclusivity rejects a location passed `mut` or mutably to
-  `ref` that overlaps another argument passed as a location (#381). The
-  manual exempts `Int` and `Bool`, but the compiler rejects two aliasing
-  `mut` arguments, or `ref` arguments passed mutably, of any type. An
-  `Int`, a `Bool` or a `TrivialRegisterPassable` struct passed to a
-  `read` parameter is copied, so it never clashes (#217).
+- A location passed `mut` or mutably to `ref` must be exclusive (#381).
+  The same applies to a `read` borrow with several origins that all pass
+  on mutability (#86). The manual exempts `Int` and `Bool`, but the
+  compiler rejects aliasing mutable arguments of any type. An `Int`,
+  `Bool` or `TrivialRegisterPassable` struct passed to `read` is copied,
+  so it never clashes (#217).
 - After an `if`, a part counts as initialized only when both branches leave
   it initialized. What a loop's body must leave initialized, and how
   `break` and `continue` join states, is on

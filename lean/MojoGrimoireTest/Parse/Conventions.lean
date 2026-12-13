@@ -2,9 +2,11 @@ import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of the argument conventions as the parser reads them (#68, #406). The
-compiler spells the immutable convention `imm`, rejects `read` with
-"'read' was removed; use 'imm'", and reads `owned` as an ordinary name.
+Tests of the argument conventions as the parser reads them (#68, #78,
+#406). The compiler spells the immutable convention `imm`, rejects `read`
+with "'read' was removed; use 'imm'", and reads `owned` as an ordinary
+name. `mut`, `out`, `deinit` and `raises` are names too, but where a
+parameter starts, `mut`, `out` and `deinit` are conventions.
 The suite cannot compare the model's syntax error with the compiler's parse
 error, so the rejections are pinned here. Each program is written one line
 per string.
@@ -91,6 +93,38 @@ private def rejected : Ran → Bool
 -- argument name".
 #guard withF "imm: Int" "1" "x" == .error 1 "expected a name"
 #guard withF "imm" "1" "x" == .error 1 "expected a name"
+
+-- So are `mut`, `out` and `deinit` with no name after them.
+#guard ["mut", "out", "deinit"].all fun c =>
+  [s!"{c}: Int", c, s!"x: Int, {c}: Int", s!"x: Int, {c}"].all fun ps =>
+    withF ps "1" "x" == .error 1 "expected a name"
+
+-- A second convention word after a convention is not a name, when the
+-- word is `ref` or `var`.
+#guard ["mut ref: Int", "var var: Int"].all fun ps =>
+  match withF ps "1" "x" with
+  | .error 1 _ => true
+  | _ => false
+
+-- After a convention, `mut`, `out`, `deinit` and `raises` are parameter
+-- names, and `raises` needs no convention.
+#guard ["mut", "out", "deinit", "raises"].all fun w =>
+  ["imm", "var"].all fun c => withF s!"{c} {w}: Int" w "x" == .ok (.finished ["7"])
+#guard ["mut", "out", "deinit", "raises"].all fun w =>
+  runLines [s!"def f(mut {w}: Int):", s!"    {w} = 2", "def main():", "    var x = 1", "    f(x)",
+    "    print(x)"] == .ok (.finished ["2"])
+#guard ["mut", "out", "deinit", "raises"].all fun w =>
+  runLines [s!"def f(ref {w}: Int) -> ref [{w}] Int:", s!"    return {w}", "def main():",
+    "    var x = 7", "    print(f(x))"] == .ok (.finished ["7"])
+#guard ["mut", "out", "deinit", "raises"].all fun w =>
+  runLines [s!"def f(out {w}: Int):", s!"    {w} = 3", "def main():", "    print(f())"] ==
+    .ok (.finished ["3"])
+#guard withF "raises: Int" "raises" "x" == .ok (.finished ["7"])
+#guard withF "x: Int, raises: Int" "x + raises" "1, 2" == .ok (.finished ["3"])
+#guard withF "raises" "1" "x" == .error 1 "the parameter `raises` has no type"
+-- A parameter `raises` and the effect `raises` in one declaration.
+#guard runLines ["def f(raises: Int) raises -> Int:", "    return raises",
+  "def main() raises:", "    print(f(4))"] == .ok (.finished ["4"])
 
 -- `owned` is not a convention: `owned xs: T` is a parameter `owned` with no
 -- type, where the compiler expects `)`.

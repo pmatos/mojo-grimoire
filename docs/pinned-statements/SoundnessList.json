@@ -38,6 +38,10 @@
       {
         "fingerprint": "9916134480853646540",
         "source": "/-- A block of statements of the fragment. -/\ndef listBlock (prog : Program) (L : List Name) : List Stmt → Bool\n  | [] => true\n  | s :: rest => listStmt prog L s && listBlock prog L rest"
+      },
+      {
+        "fingerprint": "3058041983452981257",
+        "source": "/-- A block of statements of the fragment. -/\ndef listBlock (prog : Program) (L : List Name) : List Stmt → Bool\n  | [] => true\n  | s :: rest => listStmt prog L s && listBlock prog L rest"
       }
     ],
     "MojoGrimoire.Soundness.listFun": [
@@ -68,6 +72,10 @@
       {
         "fingerprint": "11376446508554428704",
         "source": "/-- The names that the list declarations of the statement `s` declare. -/\ndef listNames : Stmt → List Name\n  | .decl x (.list _) _ => [x]\n  | .ifElse _ yes no => listNamesBlock yes ++ listNamesBlock no\n  | .whileLoop _ body => listNamesBlock body\n  | _ => []"
+      },
+      {
+        "fingerprint": "8873669107921326013",
+        "source": "/-- The names that the list declarations of the statement `s` declare. -/\ndef listNames : Stmt → List Name\n  | .decl x (.list _) _ => [x]\n  | .ifElse _ yes no => listNamesBlock yes ++ listNamesBlock no\n  | .whileLoop _ body => listNamesBlock body\n  | _ => []"
       }
     ],
     "MojoGrimoire.Soundness.listNamesBlock": [
@@ -82,6 +90,10 @@
       {
         "fingerprint": "1628553104077353987",
         "source": "/-- The names that the list declarations of the block `b` declare. -/\ndef listNamesBlock : List Stmt → List Name\n  | [] => []\n  | s :: rest => listNames s ++ listNamesBlock rest"
+      },
+      {
+        "fingerprint": "17930496316166073515",
+        "source": "/-- The names that the list declarations of the block `b` declare. -/\ndef listNamesBlock : List Stmt → List Name\n  | [] => []\n  | s :: rest => listNames s ++ listNamesBlock rest"
       }
     ],
     "MojoGrimoire.Soundness.listStmt": [
@@ -95,6 +107,10 @@
       },
       {
         "fingerprint": "11062631464735556523",
+        "source": "/-- The statements of the fragment, in a function of the program `prog`\nwhose list variables are `L`: those of the scalar fragment, whose expressions avoid `L`, and\nthe declarations of the list variables. -/\ndef listStmt (prog : Program) (L : List Name) : Stmt → Bool\n  | .pass => true\n  | .expr (.call f args) => scalarExpr (.call f args) && avoids prog L (.call f args)\n  | .ret none => true\n  | .ret (some e) => scalarExpr e && avoids prog L e\n  | .decl x t init =>\n    if L.contains x then listInit prog t init && init.all (avoids prog L)\n    else (t == .int || t == .bool) && init.all fun e => scalarExpr e && avoids prog L e\n  | .assign (.var _) e => scalarExpr e && avoids prog L e\n  | .print args => args.all fun e => scalarExpr e && avoids prog L e\n  | .ifElse c yes no => scalarExpr c && avoids prog L c && listBlock prog L yes && listBlock prog L no\n  | .whileLoop c body => scalarExpr c && avoids prog L c && listBlock prog L body\n  | _ => false"
+      },
+      {
+        "fingerprint": "5184469004655424008",
         "source": "/-- The statements of the fragment, in a function of the program `prog`\nwhose list variables are `L`: those of the scalar fragment, whose expressions avoid `L`, and\nthe declarations of the list variables. -/\ndef listStmt (prog : Program) (L : List Name) : Stmt → Bool\n  | .pass => true\n  | .expr (.call f args) => scalarExpr (.call f args) && avoids prog L (.call f args)\n  | .ret none => true\n  | .ret (some e) => scalarExpr e && avoids prog L e\n  | .decl x t init =>\n    if L.contains x then listInit prog t init && init.all (avoids prog L)\n    else (t == .int || t == .bool) && init.all fun e => scalarExpr e && avoids prog L e\n  | .assign (.var _) e => scalarExpr e && avoids prog L e\n  | .print args => args.all fun e => scalarExpr e && avoids prog L e\n  | .ifElse c yes no => scalarExpr c && avoids prog L c && listBlock prog L yes && listBlock prog L no\n  | .whileLoop c body => scalarExpr c && avoids prog L c && listBlock prog L body\n  | _ => false"
       }
     ],

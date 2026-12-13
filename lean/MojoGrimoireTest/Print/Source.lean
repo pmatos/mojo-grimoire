@@ -76,6 +76,10 @@ private def y : Expr := .place (.var "y")
 #guard printsAs ["def f(xs: List[Int], mut a: Array[Int, 2], var s: S) -> Int:",
   "    var ys = List[Int](xs)", "    xs.append(s^.k)", "    var t = s^.copy()",
   "    return xs[0] + a[xs[1]] + len([1, 2])", "", "def g(ref s: S) -> ref [s] Int:", "    return s.k"]
+-- Brackets on a variable named List or Array survive printing, with
+-- the arguments of the call and with ordinary value indices (#232).
+#guard printsAs ["def main():", "    var List = 5", "    var x = List[Int](missing)",
+  "    var Array = 1", "    var y = Array[Int, 2]()", "    print(List[0], Array[0])"]
 -- A struct, with its decorator, conformances, members in the order of the
 -- text, and the `__init__` that a later one replaces.
 #guard printsAs ["@fieldwise_init", "struct S(Copyable):", "    var k: Int",
@@ -84,8 +88,9 @@ private def y : Expr := .place (.var "y")
   "    def __init__(out self: Self, j: Int):", "        self.k = j", "        self.j = j",
   "    def __deinit__(deinit self: S):", "        print(self.k)", "",
   "struct T(ImplicitlyCopyable):", "    pass", "", "struct U:", "    var u: Int"]
--- A read parameter named `imm` keeps its convention's keyword.
+-- A read parameter named as a convention keeps its convention's keyword.
 #guard printsAs ["def f(imm imm: Int, mut m: Int):", "    pass"]
+#guard printsAs ["def f(imm mut: Int, imm out: Int, imm deinit: Int, imm imm: Int):", "    pass"]
 
 /-- A program whose last use of `s` is inside a call, so that elaboration
 inserts a destruction. -/
