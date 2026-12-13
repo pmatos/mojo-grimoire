@@ -99,7 +99,18 @@ where its temporaries were never filled.
 - A `break` goes on with the values live after its loop, and a
   `continue` with those live at the loop's next test, so a value that
   neither uses dies before it, at its last use or at the start of the
-  branch that holds it, as the pin does (#276).
+  branch that holds it, as the pin does (#276). A body's liveness summaries
+  take the slots live at both destinations as well as those live after
+  each statement. Every loop supplies its own destinations, including on
+  the second pass that keeps assigned parts live. The summary of a
+  nested loop is shared across both passes (#990). With no assigned
+  parts the second pass has the same head and can be omitted. An `if`
+  without exits shares its continuation, and two branches that only add
+  slots with no assigned parts can share the longer summary. This avoids
+  repeated walks of nested loop bodies. The work of handling a growing
+  number of distinct live slots still depends on the sizes of those lists.
+  Theorem `MojoGrimoire.Elab.elabBody_live` gives equality of the complete
+  explicit body, including the order of destruction.
 - A `var` parameter that the body never uses dies before the body runs.
 - A `mut` parameter, `self` in a `mut self` method among them, is the
   caller's: the function never destroys its value, which lives at every
