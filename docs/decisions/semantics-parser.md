@@ -141,10 +141,9 @@ reads but the subset excludes end with exit 3 too
   construct that the word starts, as "expected '(' after 'comptime'";
   the model's message is "`W` is a keyword" or "`W` cannot be the name of
   a declaration", since no exit-3 message is compared, a routine choice.
-  `alias` is a name, as in the compiler, and so are `mut`, `out`,
-  `deinit` and `raises` outside a convention in the compiler, which the
-  model still reads as keywords (#78). A method and a name after `.` may
-  be any of these words.
+  `alias` is a name. So are `mut`, `out` and `deinit` except where a
+  parameter starts, and `raises` except just after the parameter list
+  (#78). Each can name a method or follow `.`.
 - An `out` parameter of a function or a method is the call's result: the
   caller does not pass it, and the call gives a value of its type (#448).
   `return e` initializes it with `e`, replacing the value assigned to it;
@@ -271,8 +270,8 @@ reads but the subset excludes end with exit 3 too
   the `:` followed by a deeper line is not the whole body; the compiler
   reads the deeper lines as the body, and the model rejects them (#1007).
   Docstrings at another indentation than the members' are still syntax
-  errors (#981). A `"""` string may span lines, and the tokens after it
-  are on the line where it closes.
+  errors (#981). For all four delimiters, see
+  [String literals](conformance-parse-docstrings.md#string-literals).
 - `List[T]()` is an empty list. `List[T](e1, …, en)` with arguments is
   read as its own expression, which the checker accepts only for one
   argument that is a list or an array of `T`, or a call of `range` (see

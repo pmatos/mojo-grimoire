@@ -20,6 +20,10 @@ A parameter becomes a variable of its name and type; a `read` one may not change
 The type of an operand found from its form is a literal's type, a place's type, the result of a call's signature unless a variable hides its callee, or an operator's result.
 :::
 
+:::readable MojoGrimoire.Check.checkArgs_nil MojoGrimoire.Check.checkArgs_short MojoGrimoire.Check.checkArgs_long MojoGrimoire.Check.checkArgs_cons
+Validation takes arguments and parameters in pairs from the front. It succeeds only if both lists end together. Its record of the places read follows the same order.
+:::
+
 :::readable MojoGrimoire.Check.callOrder_eq MojoGrimoire.Check.finishCall_eq MojoGrimoire.Check.recheckArgs_eq MojoGrimoire.Check.finishGetterLoads_clean MojoGrimoire.Check.instCall_run MojoGrimoire.Check.refResult_none
 A call checks its arity once its arguments are typed, then checks its arguments, then requires the locations it passes exclusive. Once they are checked it reads them again, loads its getters' arguments, checks the drops of a literal argument, takes the places its `var` arguments transfer, records the places it changes and the body it instantiates, and gives its result: the signature's result when it has no origin. Arguments with no cleanup of a getter load nothing more, and outside instantiation nothing is recorded.
 :::
@@ -63,6 +67,14 @@ MojoGrimoire.Check.formTy_call 3799084662987673903
 MojoGrimoire.Check.formTy_unary 16805100613146263988
 
 MojoGrimoire.Check.formTy_binary 3593058225758164664
+
+MojoGrimoire.Check.checkArgs_nil 15228493291418623997
+
+MojoGrimoire.Check.checkArgs_short 5831051853302699515
+
+MojoGrimoire.Check.checkArgs_long 15532462028658474497
+
+MojoGrimoire.Check.checkArgs_cons 7567554735307568458
 
 MojoGrimoire.Check.callOrder_eq 17082979603312511474
 

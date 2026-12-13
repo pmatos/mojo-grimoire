@@ -78,7 +78,7 @@ def Name.loopExits : List Name := ["break", "continue"]
 /-- Keywords that the source grammar excludes at an ordinary binding. -/
 def Name.keywords : List Name :=
   ["def", "fn", "struct", "var", "ref", "if", "elif", "else", "while", "return", "pass",
-   "and", "or", "not", "True", "False", "out", "mut", "deinit", "raises"] ++ loopExits
+   "and", "or", "not", "True", "False"] ++ loopExits
 
 /-- The non-keyword identifier token required after `struct`. -/
 def Name.isStructName (n : Name) : Bool := isIdentifier n && !keywords.contains n

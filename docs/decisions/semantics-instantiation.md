@@ -1,0 +1,47 @@
+# Current decisions on reachability during instantiation
+
+This page continues [the order of errors](semantics-error-order.md#the-order-of-the-instantiation-phase)
+with the calls that instantiate a body.
+
+Only calls reached from `main` instantiate a body (#264). Within a body
+the model omits the arm that a constant `if` test rules out, the body of
+a constant-false loop and code after an unconditional exit. A loop whose
+test is always true can end only at a reachable `break` of its own.
+An unknown test keeps both edges. The condition itself is checked in
+full, including both operands of `and` and `or` (#346). This changes only
+instantiation. The type and flow passes still visit every body (#265).
+
+The pin agrees at the default level and at `-O0` on uncalled bodies,
+branches ruled out by literals or comparisons and code after a `return`.
+The same rule applies to the errors of a body and those of a call,
+including a list's negative constant index (`order/inst_reach_*`).
+
+## The statements that run
+
+`MojoGrimoire.Check.instBlock` walks an elaborated body on demand. The
+condition's `Expr.folding` gives the known result of a test of literals,
+including `1 > 2`. A variable that happens to hold `False` has no such
+result. For that case the pin may omit an error at the default level
+and report it at `-O0` (#346).
+
+A branch keeps its events. Only the arms that can reach the next
+statement contribute to the values still held there. A `return`,
+`break` or `continue` cuts off that path. The walk remembers a reachable
+`break` even if another path returns, and consumes it at the nearest
+loop. It needs no second iteration to find the body's calls.
+
+## Destructor calls
+
+A simple statement and the drops of its operands form one site
+(`withDropStmt`). In particular, a `return` cuts off the next statement
+only after its own operands have been considered. The frame destroys
+any owned values it still holds, such as `d` in `return d.n`. A slot
+declared but never filled holds nothing to destroy.
+
+A destructor can also be reached without a named value to drop.
+Discarding `D(1)`, passing it
+to a borrowing parameter or discarding `List[D]()` instantiates the
+destructor of `D` on the pin at both levels. The instantiation walk
+records these temporary results too (`instTemporary`). A place or a
+reference result creates no such value, and an owned argument passes
+its destruction to the callee.

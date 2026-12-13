@@ -82,16 +82,16 @@ one, and so is a `deinit` one of another type than $`S`. A method whose `self` i
 `invalidReturn`), its self argument is the parameter after `self`, which
 is there and of the type $`S` ($`\mathtt{invalidSelf}` otherwise), and its
 `self` has the type $`\mathsf{None}` ($`\mathtt{outSelfState}`). An
-operator method that inference calls
-takes as many operands, `self` among them, as its operator: two for a
-binary, reflected or in-place operator and one for `__neg__` and
-`__bool__`; otherwise `arityMismatch` (`operatorMisfit`). The
-method's check reports it once the functions' bodies are checked, as
-Mojo does unless a body looked the method up first, where it is
-reported instead. A method's signature is checked in Mojo's order
-(`methodSignature`): its types, the names of its origin, its `self`, and
-then its operands. An initializer's first parameter is
-`out self` of type $`S`, and it returns nothing.
+operator method has the operand bounds given by `operatorArity`,
+counting all parameters except `out`. A wrong count gives
+`arityMismatch` even on an unused method. An in-place
+method with the right operand count must return nothing
+(`invalidReturn` otherwise). Mojo reports either error (`operatorMisfit`)
+at the first lookup or after the functions' bodies if unused.
+Signature checks (`methodSignature`) cover the types, the names of
+the origin, `self`, the operand count and the in-place result in order.
+An initializer's first parameter is `out self` of type $`S`, and it
+returns nothing.
 Each is checked in the phase it is given.
 :::
 
@@ -100,7 +100,9 @@ Each is checked in the phase it is given.
 name's declarations together, in their order, and the names in the order
 they first appear, so a method that redefines an earlier one of its name
 is rejected there, after that earlier declaration's body and before the
-names that follow. Its members are checked once every
+names that follow. A second declaration with a wrong operand count or
+an invalid in-place result has its signature checked before a
+redefinition can be reported. Its members are checked once every
 free function and every struct's own declaration is: its initializer, its
 destructor, checked with the single parameter `deinit self`, and its
 methods, each with
@@ -158,9 +160,9 @@ MojoGrimoire.Check.checkMethod 142606523727686283
 
 MojoGrimoire.Check.checkInit 17152198626268460987
 
-MojoGrimoire.Check.operatorArity 5601710039923366594
+MojoGrimoire.Check.operatorArity 11012524014875023961
 
-MojoGrimoire.Check.operatorMisfit 9215680027990845174
+MojoGrimoire.Check.operatorMisfit 15368741229361155465
 
 MojoGrimoire.Check.memberCheck 1496923754385666584
 
@@ -180,5 +182,5 @@ MojoGrimoire.Check.addGroup 17952852190559361791
 
 MojoGrimoire.Check.orderedMembers 8560118838496108162
 
-MojoGrimoire.Check.repeatedBefore 14262511258198189061
+MojoGrimoire.Check.repeatedBefore 849087677276109837
 ```

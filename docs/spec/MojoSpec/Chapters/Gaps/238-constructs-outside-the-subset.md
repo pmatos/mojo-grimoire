@@ -9,7 +9,9 @@ def main():
     var s = "hello"         # a string literal outside print
 ```
 
-- A string literal anywhere but as an argument of `print`
+- A string literal used as a value anywhere but as an argument of
+  `print`. Single and double quotes, ordinary and triple, all follow this
+  rule. A docstring supplies no value
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
 - A call of `range` anywhere but as the one argument of `List[T](…)`
   ([#239](https://github.com/pmatos/mojo-grimoire/issues/239)).
