@@ -1,0 +1,14 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "start",
+    "r 1",
+    "drop 3",
+    "drop 1",
+    "drop 2",
+    "tail",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

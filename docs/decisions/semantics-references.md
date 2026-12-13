@@ -245,6 +245,9 @@ choices (#18):
   first, then the local variables, each the last declared first. Each binding
   applies within its lexical block. References with the same name in
   sibling branches keep their respective origins alive.
+- A returned reference [orders its origins at one operand](semantics-elaboration.md)
+  (#1001). Separate reads keep their operand positions: after
+  `ref r = self`, `print(r.z.id, r.b.id)` reads `z` before `b`.
 - A temporary origin argument lives as an unnamed local variable declared
   where it is made, as the compiler keeps it (#80, #31): until the last use of the
   reference that points into it, and it dies then with the values that

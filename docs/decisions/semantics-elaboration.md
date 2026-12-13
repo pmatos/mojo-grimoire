@@ -196,7 +196,19 @@ where its temporaries were never filled.
   `__deinit__`, die in the order the operation reads them, directly,
   inside a nested operation or through a reference (#842, #799). In
   `self.b.r = pick(self.b.r, self.a)`, the old `self.b.r` dies before
-  `self.a` even when the struct declares `a` first. Where no operation
+  `self.a` even when the struct declares `a` first.
+  A read through one returned reference groups its origins at that
+  operand (#1001). As in liveness analysis, `scopeAfter` and `refPlaces`
+  identify those places. Then `originOrder` orders the places for that
+  operand. The pin reads shallower field paths first, then
+  equal-depth paths in lexicographic order from the root. Thus
+  `pick(c, self.a.x, self.b)` keeps both fields alive through the
+  last use of its result and `b` dies first. A four-origin probe with
+  fields declared `a, z, e, b` gave `b, z, a.x, e.x` in every argument
+  order tested. Reversing the declarations or renaming the fields
+  distinguishes this order from declaration order. The same holds for
+  a reference returned by a method and for a result passed directly
+  to another operation. Where no operation
   reads the fields, at the start of the body or of a branch and after
   a loop, they die in declaration order. Values read by value die in
   the order they are read. A
