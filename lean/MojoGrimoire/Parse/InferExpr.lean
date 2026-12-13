@@ -168,7 +168,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       let params := sig.elim
         (if builtinRange prog f && !hidden then rangeParams args.length else []) (·.params)
       let args' := if f == "len" && !hidden && sig.isNone then inferLenArgs prog env args
-        else if f == "print" && !hidden && builtinPrint prog then typed.get.map (borrowedTransfer ·.1)
+        else if f == "print" && !hidden && builtinPrint prog then typed.get.map (fun arg => borrowedTransfer (env.printArg prog arg))
         else inferArgs prog env params args
       (.call f args',
         if hidden then none else sig.elim (unsignedResult prog f) (some ·.result))

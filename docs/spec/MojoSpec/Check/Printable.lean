@@ -19,6 +19,20 @@ $`\mathsf{Int}`, a $`\mathsf{Bool}`, or a list or an array of values that
 is, and no other type has a text that `print` writes.
 :::
 
+:::readable MojoGrimoire.Check.unresolvedPrint
+An empty literal in an argument of `print` needs a type. With no type
+from the first element, `print([])` and `print([[], [1]])` leave the
+argument pack unresolved. In `print([[1], []])` the empty array cannot
+have the required length of one. All three give `typeMismatch`.
+An empty literal that takes a list type is valid. One that takes
+`Int` fails its length constraint at instantiation. In
+`print([True, [1, []]])`, the inner literal supplies arguments to a
+`Bool` initializer and gives `noMatchingInit`. An unresolved argument
+in the same call takes precedence over that initializer and over copies.
+:::
+
 ```pins
+MojoGrimoire.Check.unresolvedPrint 14823476350913986316
+
 MojoGrimoire.Check.printable 7408151263249838034
 ```
