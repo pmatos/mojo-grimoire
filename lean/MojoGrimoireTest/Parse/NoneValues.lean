@@ -33,7 +33,7 @@ private def rejects (e : CheckError) : Option Outcome := some (.rejected ⟨"mai
 #guard (parse ("\n".intercalate (decls ++ ["    var u = f()"]))).toOption.map
     (·.funs.find? (·.name == "main") |>.map (·.body)) ==
   some (some [.decl "u" .noneType (some (.call "f" []))])
-#guard inMain ["    var u = h()"] == rejects (.unknownFunction "h")
+#guard inMain ["    var u = h()"] == rejects (.unknownVariable "h")
 
 -- A variable of type `None`: bound, annotated, declared without a value,
 -- assigned, copied, transferred twice, and bound by `ref`.

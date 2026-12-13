@@ -72,7 +72,7 @@ $`\mathsf{Bool}`, an $`\mathsf{Int}` or a list, and give a $`\mathsf{Bool}`
 (`testable`).
 :::
 
-:::readable MojoGrimoire.Check.inferredOperatorArity MojoGrimoire.Check.inPlaceOperator MojoGrimoire.Check.operatorArity MojoGrimoire.Check.operatorMisfit MojoGrimoire.Check.malformedRepeat
+:::readable MojoGrimoire.Check.inferredOperatorArity MojoGrimoire.Check.inPlaceOperator MojoGrimoire.Check.operatorArity MojoGrimoire.Check.methodOnlyOperator MojoGrimoire.Check.operatorMisfit MojoGrimoire.Check.malformedRepeat
 *Rule: the operands of an operator method.* Count every parameter except
 an `out` parameter. A wrong count gives `arityMismatch`, even on a method
 that inference never calls.
@@ -86,6 +86,11 @@ that inference never calls.
   `__or__` and `__xor__` take two, as do their reflected and in-place
   forms, such as `__rsub__` and `__isub__`.
 - `__pow__` and `__ipow__` take two or three. `__rpow__` takes two.
+
+Mojo reserves the names in this list for methods, except for
+`__await__` and the in-place forms (`methodOnlyOperator`). A free
+function named `__pow__` therefore gives `notAMethod` with one, two
+or three operands.
 
 Inference calls only the arithmetic methods for addition, subtraction,
 multiplication, floor division and remainder and their reflected forms,
@@ -156,6 +161,8 @@ MojoGrimoire.Check.binaryTy 5852073676669699801
 MojoGrimoire.Check.unaryTy 12493490378394360936
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
+
+MojoGrimoire.Check.methodOnlyOperator 14427092937551693376
 
 MojoGrimoire.Check.operatorMisfit 4719928097737715246
 

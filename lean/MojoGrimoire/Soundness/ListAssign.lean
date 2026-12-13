@@ -95,7 +95,7 @@ theorem checkedListLiteralAssign {prog : Program} {fd : FunDecl} {s s' : Check.S
     ScalarAssign.assignedRootSource locals notR valueMode rfl rfl checked (by
       intro _ _ _
       rw [Check.checkConstructed_value prog (.var x) (e := .list (.list u) es) (by intro _ _ eq; cases eq)
-        (by intro _ _ _ eq; cases eq) (by intro _ _ eq; cases eq)]
+        (by intro _ _ _ eq; cases eq) (by intro _ _ eq; cases eq) (by intro _ eq; cases eq)]
       exact CheckReads.pure _ trivial) ok
   have accessible := congrArg (fun q => q.2.2) layout
   have sameType := congrArg (fun q => q.2.1) layout

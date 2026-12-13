@@ -9,6 +9,15 @@ A message that no pattern matches records with no class until a PR adds
 an anchored entry for it; 19 loose fallbacks that no recorded rejection
 reached are gone (#274).
 
+## An implicit move that aliases its result
+
+The message "aliasing values passed mutably to 'move' argument and
+constructed as a result in implicit move constructor of 'T'" is
+`argumentExclusivity`, like the same conflict in a named call (#158).
+The pattern matches the whole message with a slot for the type name.
+See [moving into part of the source](semantics-error-order-place.md#moving-into-part-of-the-source)
+for when the conflict is reported.
+
 ## A declaration the compiler refuses before it checks it
 
 The compiler reports "'__init__' must be a method" for a free function
@@ -21,18 +30,9 @@ or of one of the wrong shape are recorded in
 
 ## Unknown fields and methods
 
-The compiler gives one error, "'T' value has no attribute 'a'", for a field
-and for a method that the type `T` lacks, whatever `T` is. The model
-reports both as one class, `unknownAttribute`, and the suite compares it
-exactly, as every other class (#42).
-
-Rejected: keeping `unknownField` and `unknownMethod` in the model and
-letting the suite accept either for that error. It changes how the suite
-compares, and a program would agree even when the model rejects it for the
-other reason. Also rejected: keeping both classes in the checker and
-giving them one name in the driver. The class that the checker reports
-would then differ from the one the suite compares, and the Lean tests would
-pin a distinction that the compiler does not make.
+See [unknown names and attributes](conformance-classes-names.md) for
+`unknownVariable` on a read or a call and `unknownAttribute` on a
+missing field or method.
 
 ## Initializations that fit no initializer
 

@@ -89,13 +89,14 @@ overloads that the compiler takes, in the program `prog`: each is valid
 (`Declared.valid`), no two are a redefinition (`Declared.distinct`), none
 repeats the
 initializer that `@fieldwise_init` synthesizes, and the name is no free
-`main`, no struct's, no destructor's and no field's of the method's struct,
-which no struct of the program declares twice. -/
+`main`, no free operator reserved to methods (#1174), no struct's,
+no destructor's and no field's of the method's struct, which no struct
+of the program declares twice. -/
 def overloads (prog : Program) (d : Declared) (ds : List Declared) : Bool :=
   let f := d.decl.name
   let clash := match d.owner with
     | none => f == "main" || f == "__init__" || f == "__deinit__" ||
-      (MojoGrimoire.Check.findStruct prog f).isSome
+      MojoGrimoire.Check.methodOnlyOperator f || (MojoGrimoire.Check.findStruct prog f).isSome
     | some s => f == "__deinit__" || f == "__del__" ||
       (prog.structs.filter (·.name == s)).length > 1 ||
       ((MojoGrimoire.Check.findStruct prog s).bind (MojoGrimoire.Check.fieldTy · f)).isSome

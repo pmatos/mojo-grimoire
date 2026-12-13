@@ -40,13 +40,13 @@ misfit, and a call reports the same error whether it resolves its callee
 before or after typing its arguments.
 :::
 
-:::readable MojoGrimoire.Check.SwapPreservation.ownedByValue_eq
-Making releases explicit preserves the restriction on a by-value
-`var` origin.
+:::readable MojoGrimoire.Check.SwapPreservation.registerOrigins_eq
+Making releases explicit preserves the restriction on register-passable
+origins after all names resolve.
 :::
 
 ```pins
-MojoGrimoire.Check.SwapPreservation.ownedByValue_eq 1920802702035050181
+MojoGrimoire.Check.SwapPreservation.registerOrigins_eq 822537985038946453
 
 MojoGrimoire.Check.SwapPreservation.passedByValue_eq 16776198286265130808
 

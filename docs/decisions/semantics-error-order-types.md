@@ -63,8 +63,8 @@ reports it at the declaration, in step 2 for a free function and in step
 - for a call `f(...)` of a free function, the function as at its own
   place: its name, its `out` parameters, its parameters one by one, with
   the structs that a list or an array in them reaches, its result, its
-  conventions, and then the names of its origin, a `var` parameter of a
-  type used by value in it last (`funResolution`). It
+  conventions, then the names of its origin, then the remaining
+  register-passable origin check (`funResolution`). It
   comes before the call's arguments are typed,
   so `f(zz, mk())` with `def f(P: Int, q: P)` is `valueAsType`. A struct named by a parameter's own type is not
   resolved there: of `def f(a: Int, s: S) -> ref [a] Int` with a
@@ -111,13 +111,14 @@ resolved, as an operator's method is, once its arguments are typed.
 
 A method's signature is resolved in this order (`methodSignature`), at a
 use and at the declaration: the types of its parameters and its result,
-then the names of its origin (`originNames`), then its `self` ("self
-argument must be present in instance method", `invalidSelf`), then the
-number of operands of an operator method and any result requirement
-(`operatorMisfit`). So `def other(a: Nope)` with no `self` is
-`unknownVariable`, an origin on a
-`read` `Int` comes before a missing `self` and before a wrong number of
-operands, and `def __radd__() -> Int` used as `1 + u` is `invalidSelf`.
+then the names of its origin (`originNames`), the remaining
+register-passable origins (`registerOrigins`) and its `self` ("self
+argument must be present in instance method", `invalidSelf`). Last come
+an operator method's operand count and any result requirement
+(`operatorMisfit`). So `def other(a: Nope)` with no
+`self` is `unknownVariable`, an origin on a `read` `Int` comes before a
+missing `self` and before a wrong number of operands, and
+`def __radd__() -> Int` used as `1 + u` is `invalidSelf`.
 
 The pin counts all parameters except `out` as operands (#215).
 `__pos__`, `__neg__`, `__bool__`, `__invert__`, `__await__` and
@@ -139,7 +140,8 @@ After the count fits, an in-place method returning a value other than
 `__iadd__`, `__isub__`, `__imul__`, `__itruediv__`, `__ifloordiv__`,
 `__imod__`, `__ipow__`, `__imatmul__`, `__ilshift__`, `__irshift__`,
 `__iand__`, `__ior__` and `__ixor__`. The signatures of `__new__` and
-free functions of operator names are separate gaps (#1173, #1123, #1174).
+the free functions named for in-place operators or `__await__` are
+separate gaps (#1173, #1123).
 
 After the count fits, `__mlir_i1__` requires the result
 `__mlir_type.i1` (#1172), outside the subset. The compiler rejects
@@ -150,18 +152,28 @@ At `x.__mlir_i1__(unknown)` or `T.__mlir_i1__(x, unknown)`, the result
 error precedes the argument error. It also precedes a later declaration
 of the same name (`order/mlir_i1_result_before_overload`).
 
+A free function with a name in `operatorArity` other than an in-place
+name or `__await__` gives `notAMethod` (#1174). This holds for all 40
+names even at the right count, including both two and three operands
+for `__pow__`. The compiler resolves the name at the declaration or at
+a call that comes first. The name precedes errors in the signature,
+body or call arguments. With an earlier unrelated body, its own type
+error still wins (`order/free_operator_after_prior_body`). Repeated
+declarations keep their name, so a call before them reports
+`notAMethod` even if it would otherwise match no overload.
+
 A `deinit` `self` is accepted as a `var` one, at a use as at the
 declaration (#361), so `a or T(zz)` with `def __bool__(deinit self)` is
 `zz`'s error (`order/logic_left_deinit_*`).
-A `var` parameter of a type used by value in the origin is
-`escapingReference` after the origin's names and before the `self`
-(#888). Where a signature allows a reference result, its type can
-be `None`. The body has no location of that type to return, so reaching
-its end is
-`missingReturn`, and `return None` or a returned value is
-`escapingReference` (#835).
+A register-passable `mut` or `var` parameter in the origin is
+`escapingReference` after the origin's names and before `self`, as is a
+`read` parameter of a struct declaring `RegisterPassable`
+(`registerOrigins`, #225, #888). Where a signature allows a reference
+result, its type can be `None`. The body has no location of that type to
+return, so reaching its end is `missingReturn`, and `return None` or a
+returned value is `escapingReference` (#835).
 
-At a use, a `read` `Int` or `Bool` in the origin is always
+At a use, a register-passable origin without `ref` is always
 `escapingReference`; at the declaration, only when no declaration that
 the compiler may resolve first fails (`resolvesBefore`, the human's
 broad rule of 2026-12-02). So a callee declared before the body, whose
@@ -173,12 +185,14 @@ there comes after an error in any free function. The model names the body that l
 the callee up as where it was found; the compiler's message points at the
 declaration.
 
-Still open: the broad rule keeps an origin error back at a function's own
-place when the function's body calls a later function with a bad
-signature, where the pin reports the origin first (#225); a struct is not
-resolved where a body first refers to it, by its initializer or a
-parameter's type (#790); and a subscript read resolves its setter after
-its getter, and an operator method, a getter or a `__call__` called by
+At its own place, a function's origin precedes its body and the fields
+of a later struct named by a bare parameter type (#225). The broad rule
+starts from the earlier declarations alone.
+
+Still open: a struct is not resolved where a body first refers to it,
+by its initializer or a parameter's type (#790). A subscript read
+resolves its setter after its getter. An operator method, a getter or a
+`__call__` called by
 name resolves before its arguments, which the model cannot tell from
 `Q.__getitem__(q, 0)`, from a subscript and from the operator or the
 call of a value (#859).

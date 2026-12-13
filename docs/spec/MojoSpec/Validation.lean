@@ -47,6 +47,7 @@ import MojoSpec.Check.PartsLinkedAssign
 import MojoSpec.Check.EndJoin
 import MojoSpec.Check.EndBranches
 import MojoSpec.Check.Target
+import MojoSpec.Check.Constructed
 import MojoSpec.Check.Stmt
 import MojoSpec.Check.StmtEquations
 import MojoSpec.Check.Block
@@ -161,6 +162,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.EndBranches "Ending after a conditional or a loop" MojoSpec.Check.EndBranches (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Target "Assignment targets" MojoSpec.Check.Target (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Constructed "Building an assigned value in place" MojoSpec.Check.Constructed (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Stmt "Statements" MojoSpec.Check.Stmt (level := 1)}
 

@@ -38,8 +38,8 @@ the function `f` has an error in its resolution (`resolvedBefore`): in a
 function's, a method's or an initializer's parameters, conventions,
 result and origin, or in a struct's fields, its destructor or its last
 initializer: an error in an earlier initializer, or two initializers of
-one signature, does not come first. So a `read` `Int` or `Bool` in
-an origin, which the compiler finds as it resolves `f`, is reported only
+one signature, does not come first. So a register-passable
+origin, which the compiler finds as it resolves `f`, is reported only
 when none of those comes first (`checkOrigin`, #225). It is never so when
 one of those structs declares no destructor and has a field of arrays on
 a cycle that the fixed compiler rejects (`rejectedCycle`), which the
@@ -55,17 +55,12 @@ def resolvesBefore (prog : Program) (f : Option Name × Name) : Bool :=
     methods.all fun (s, fd) => ok do checkMethodShape s fd; checkSignature prog fd; origin fd
 where
   ok (e : Except CheckError Unit) : Bool := e matches .ok _
-  /-- Rejects an origin that the compiler rejects as it resolves the
-  signature, before it reports a `read` `Int` or `Bool` in an origin: one
-  that names no parameter, or a `mut` or `var` parameter of type `Int`,
-  `Bool` or `None`. -/
+  /-- Only an origin naming no parameter can preempt this error. Another
+  register-passable origin gives the same error, so two such origins
+  must not suppress each other. -/
   origin (fd : FunDecl) : Except CheckError Unit :=
-    for o in fd.origin.getD [] do
-      match fd.params.find? (·.name == o) with
-      | none => throw (.invalidOrigin fd.name)
-      | some prm =>
-        if prm.ty.byValue && (prm.conv == .mutable || prm.conv == .owned) then
-          throw (.invalidOrigin fd.name)
+    unless (fd.origin.getD []).all (fun o => fd.params.any (·.name == o)) do
+      throw (.invalidOrigin fd.name)
 
 /-- Checks the body of the function `fd`: its parameters and result must
 have declarable types, its origin must name parameters passed as locations,
