@@ -15,7 +15,7 @@ open MojoGrimoire.Core MojoGrimoire.Elab
 /-- The state after declaring the generated list, stored most recent first. -/
 def newState (s : State) (cells : List (Nat × Ty)) :=
   {s with vars := cells.map (fun (d : Nat × Ty) => SlotPreservation.vacant (tempName d.1) d.2 []) ++ s.vars,
-          changes := if cells.isEmpty then s.changes else []}
+          changes := if cells.isEmpty then s.changes else .empty}
 
 /-- The state has no previously declared hidden name at or beyond this counter. -/
 def FreshFrom (start : Nat) (s : State) : Prop :=
@@ -50,11 +50,11 @@ theorem push_after (m : CheckM Unit) (v : VarState) (s t : State) (ok : m.run s 
 
 theorem declare_blank (p : Program) (sig : FunDecl) (s : State) (x : Name) (ty : Ty) (named : x ≠ "_")
     (visible : ∀ v ∈ s.vars, v.name ≠ x) (valid : declarableTy p ty = true) (ordinary : ty.hidden = none) :
-  (checkBlock p sig [.decl x ty none]).run s = .ok ((),{s with vars := SlotPreservation.vacant x ty [] :: s.vars, changes := []}) := by
+  (checkBlock p sig [.decl x ty none]).run s = .ok ((),{s with vars := SlotPreservation.vacant x ty [] :: s.vars, changes := .empty}) := by
   have absent : ¬ ∃ (v : VarState), v ∈ s.vars ∧ v.name = x := fun ⟨v, h, eq⟩ => visible v h eq
   rw [SlotPreservation.checkBlock_singleton]
   simp only [checkStmt, checkSimple_decl _ _ _ _ _ named]
-  have input : (checkDeclInput p x ty none).run {s with changes := []} = .ok ((), {s with changes := []}) := by
+  have input : (checkDeclInput p x ty none).run {s with changes := .empty} = .ok ((), {s with changes := .empty}) := by
     simp [checkDeclInput, rejectTypeName, typeNameError, ordinary, valid,
       unknownTyName_eq_none_of_declarable, StateT.run_bind, absent]
     rfl

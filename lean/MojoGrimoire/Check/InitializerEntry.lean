@@ -100,7 +100,7 @@ theorem bodyStates_initializer {fd : FunDecl} (named : fd.name = "__init__") :
 theorem checkBlock_step {prog : Program} {fd : FunDecl} {stmt : Stmt}
     {body : List Stmt} {s last : State}
     (ok : (checkBlock prog fd (stmt :: body)).run s = .ok ((), last)) :
-    ∃ mid, (checkStmt prog fd stmt).run {s with changes := []} = .ok ((), mid) ∧
+    ∃ mid, (checkStmt prog fd stmt).run {s with changes := .empty} = .ok ((), mid) ∧
       (checkBlock prog fd body).run mid = .ok ((), last) := by
   rw [checkBlock_cons, StateT.run_bind, StateT.run_modify, pure_bind] at ok
   obtain ⟨⟨⟩, mid, step, rest⟩ := CallInput.bind_success ok
@@ -111,7 +111,7 @@ change history, then passes its final state to the rest of the block. -/
 theorem checkBlock_assignment {prog : Program} {fd : FunDecl} {p : Place} {e : Expr}
     {body : List Stmt} {s last : State}
     (ok : (checkBlock prog fd (.assign p e :: body)).run s = .ok ((), last)) :
-    ∃ mid, (checkSimple prog fd (.assign p e)).run {s with changes := []} = .ok ((), mid) ∧
+    ∃ mid, (checkSimple prog fd (.assign p e)).run {s with changes := .empty} = .ok ((), mid) ∧
       (checkBlock prog fd body).run mid = .ok ((), last) := by
   obtain ⟨mid, step, rest⟩ := checkBlock_step ok
   simp only [checkStmt] at step

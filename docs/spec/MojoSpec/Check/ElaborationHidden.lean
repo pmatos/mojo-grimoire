@@ -63,7 +63,7 @@ MojoGrimoire.Check.TypeCleanup.Erased.back 16551254173241191611
 
 MojoGrimoire.Check.TypeCleanup.Erased.legal 3036014850996675332
 
-MojoGrimoire.Check.TypeCleanup.Erased.declare 1548842749331795806
+MojoGrimoire.Check.TypeCleanup.Erased.declare 15102701701752753271
 
 MojoGrimoire.Check.TypeCleanup.cell_legal 4506409244948549150
 

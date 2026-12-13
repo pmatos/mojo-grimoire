@@ -145,7 +145,7 @@ theorem entry_map (p : Program) (sig : FunDecl) (ps : List Place) (s : State)
   | cons q rest ih =>
     obtain ⟨fresh, distinct⟩ := List.nodup_cons.mp unique
     have later (a : Place) (h : a ∈ rest) := ready a (List.mem_cons_of_mem _ h)
-    let reset := {s with changes := []}
+    let reset := {s with changes := .empty}
     have dropFalse (q : Place) : checkStmt p sig (.drop q) = checkDrop p q false := by
       simpa using stmt_drop p sig q false
     rcases ready q List.mem_cons_self with ⟨x, rfl, root⟩ | ⟨x, f, v, sd, ds, t, rfl, seen, typed, found, field, fw, held⟩

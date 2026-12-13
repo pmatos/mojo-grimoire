@@ -277,8 +277,8 @@ theorem record_lowered (p : Program) {s lowered : State} (same : Same s lowered)
   obtain ⟨_,u'',modified,done⟩ := bind_success rest2
   cases modified
   cases done
-  let f := fun st : State => if apart = true then {st with interior := union st.interior ns, changes := st.changes ++ [sh]}
-    else {st with stale := union st.stale ns, changes := st.changes ++ [sh]}
+  let f := fun st : State => if apart = true then {st with interior := union st.interior ns, changes := st.changes.push sh}
+    else {st with stale := union st.stale ns, changes := st.changes.push sh}
   refine ⟨f l1,?_,⟨by cases apart <;> exact Aligned.refl _,by cases apart <;> rfl,by cases apart <;> rfl,by cases apart <;> rfl⟩,rfl⟩
   exact same1.modify f (fun st => by cases apart <;> rfl) (fun st vs => by cases apart <;> rfl)
 

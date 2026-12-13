@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.CallPlan
 import MojoGrimoire.Check.Constructed
 import MojoGrimoire.Check.Subscript
 import MojoGrimoire.Check.Target

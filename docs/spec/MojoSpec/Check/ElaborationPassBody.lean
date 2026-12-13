@@ -43,7 +43,7 @@ MojoGrimoire.Check.PassBodyPreservation.passes 4211164857251942209
 
 MojoGrimoire.Check.PassBodyPreservation.check_pass 909407633764750839
 
-MojoGrimoire.Check.PassBodyPreservation.run_passes 14066022944564491358
+MojoGrimoire.Check.PassBodyPreservation.run_passes 1362349998085749075
 
 MojoGrimoire.Check.PassBodyPreservation.append_blocks 15981760826680974363
 
@@ -57,7 +57,7 @@ MojoGrimoire.Check.PassBodyPreservation.live_passes 17936356608501768777
 
 MojoGrimoire.Check.PassBodyPreservation.lowered_passes 11176346298003924584
 
-MojoGrimoire.Check.PassBodyPreservation.initial 142939571147299971
+MojoGrimoire.Check.PassBodyPreservation.initial 17617069098637917714
 
 MojoGrimoire.Check.PassBodyPreservation.NormalExit 9127464360915145941
 

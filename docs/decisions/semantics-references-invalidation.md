@@ -62,3 +62,30 @@ It was split from that page to keep it within the file-size budget.
   target, so `v[1][0] = v[0][0]` runs, and a list's subscript or an array
   that holds no list invalidates nothing, so `w[0] = r` and `a[0] = r`
   with `a: Array[Int, 1]` run too.
+
+## Nested calls
+
+For a fixed program, each call's origins can be determined from those
+of its arguments. The ordinary and possible permissions to change a place
+can differ, so each has a separate answer. A change to the variables in
+scope or to strictness causes a fresh lookup. Each change to a place adds
+its shape to the front of a history with a stored length. A mark selects
+the same changes in the same order as in chronological storage
+(`ChangeLog.drop_eq`, `refs/origin_plan_*`). The slots that the argument
+keeps alive can likewise be found before determining their last uses.
+
+`Check.CallPlan` and `Elab.CallPlan` prove their prepared computations
+equal to the original rules on every input. When changing argument
+checking, operand order, origins or drops in the original rules, update
+the corresponding plan and its equality in the same PR. The equalities
+are compiler simplifications for `checkExprAs` and `elabExpr`.
+
+`MojoGrimoireTest.Elab.Scaling` measures each pass for chains of calls
+through one origin, on their own, as operands of a sum and in an
+assignment. The plans descend through ordinary function calls and unary
+and binary operators. Other forms, such as a method or a list literal,
+retain their ordinary walks. The separate cases in the discussion of
+#305 where the number of origins or live slots grows with the depth
+remain to be optimized. A `pick` chain adding a distinct variable at
+each call enlarges the lists of possible places. Temporary arguments can
+also enlarge the lists that `opDrops`, `diff` and `union` visit.

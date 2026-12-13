@@ -310,8 +310,8 @@ theorem checkedBlockRun {L R : List Name} {P : List (Name × Ty)} (body : List S
   | stmt :: rest =>
     obtain ⟨hs, hr⟩ := Bool.and_eq_true_iff.mp scalar
     obtain ⟨ss, sr⟩ := Bool.and_eq_true_iff.mp source
-    let start := {s with changes := []}
-    have clear : (modify (fun st : Check.State => {st with changes := []}) : CheckM Unit).run s = .ok ((),start) := rfl
+    let start := {s with changes := .empty}
+    have clear : (modify (fun st : Check.State => {st with changes := .empty}) : CheckM Unit).run s = .ok ((),start) := rfl
     rw [checkBlock, bindOk _ clear] at ok
     obtain ⟨⟨⟩,mid,one,tail⟩ := bind_ok ok
     have first := checkedStmtRun stmt (s := start) fragment origin params result ⟨mode.phase, mode.quiet⟩

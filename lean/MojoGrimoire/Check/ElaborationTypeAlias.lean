@@ -291,7 +291,7 @@ theorem drop_map (p : Program) (sig : FunDecl) (conditional : Place → Bool) (p
   induction ps generalizing s with
   | nil => exact ⟨s,⟨Aligned.refl _,rfl⟩,by simp only [List.map_nil,checkBlock_nil]; rfl⟩
   | cons q rest ih =>
-    let cleared := {s with changes := []}
+    let cleared := {s with changes := .empty}
     have fresh : Extends s cleared := fun _ v seen => ⟨v,seen,rfl,rfl⟩
     obtain ⟨mid,frame,ran⟩ := same_drop p q (conditional q) cleared quiet phase
       ((legal q List.mem_cons_self).extends fresh)
@@ -300,7 +300,7 @@ theorem drop_map (p : Program) (sig : FunDecl) (conditional : Place → Bool) (p
     refine ⟨out,⟨frame.1.trans rest'.1,?_⟩,?_⟩
     · rw [rest'.2,frame.2]
     · simp only [List.map_cons,checkBlock_cons,stmt_drop]
-      have clear : (modify fun st : State => {st with changes := []} : CheckM PUnit).run s = .ok ((),cleared) := rfl
+      have clear : (modify fun st : State => {st with changes := .empty} : CheckM PUnit).run s = .ok ((),cleared) := rfl
       rw [bind_value clear,bind_value ran]
       exact tail
 

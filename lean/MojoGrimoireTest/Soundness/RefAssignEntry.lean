@@ -21,7 +21,7 @@ private def xVar : VarState := ⟨"x", .int, .owned, [], [], [[]], [], []⟩
 private def rVar : VarState := ⟨"r", .int, .alias [.var "x"] true false false, [], [], [], [], []⟩
 
 /-- The state after `var x: Int = 1` and `ref r = x`. -/
-private def bound : State := { vars := [rVar, xVar], live := true, stale := [], changes := [], resolved := [] }
+private def bound : State := { vars := [rVar, xVar], live := true, stale := [], changes := .empty, resolved := [] }
 
 private theorem boundOrigins : VarOrigins bound.vars := by
   intro v mem os m sub tmp access o inOs
@@ -35,7 +35,7 @@ private theorem boundOrigins : VarOrigins bound.vars := by
 
 -- `r = 2` is accepted, and records a change of `x` only.
 #guard match (checkAssign prog (.var "r") (.int 2)).run bound with
-  | .ok ((), out) => out.vars == bound.vars && out.changes == [("x", [])]
+  | .ok ((), out) => out.vars == bound.vars && out.changes == ChangeLog.empty.push ("x", [])
   | .error _ => false
 
 /-- Checking `2` reads the state. -/

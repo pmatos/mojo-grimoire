@@ -82,7 +82,7 @@ def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) 
   checkSignature prog fd
   checkOrigin prog fd (Thunk.mk fun _ => owner.any fun s => resolvesBefore prog (s, fd.name))
   let start : State :=
-    { vars := bodyStates fd, live := true, stale := [], changes := [], phase,
+    { vars := bodyStates fd, live := true, stale := [], changes := .empty, phase,
       stage, folds, resolved }
   let (missing, s) ← (do
       checkBlock prog fd fd.body

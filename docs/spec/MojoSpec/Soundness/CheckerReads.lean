@@ -62,13 +62,13 @@ MojoGrimoire.Soundness.CheckReads.deadCall 13255440336132210106
 
 MojoGrimoire.Soundness.CheckReads.flowThrow 5532376460834613346
 
-MojoGrimoire.Soundness.CheckReads 6331883457016338271
+MojoGrimoire.Soundness.CheckReads 13945689867896924168
 
 MojoGrimoire.Soundness.CheckReads.pure 4227650670986540000
 
 MojoGrimoire.Soundness.CheckReads.get 12016047306712577939
 
-MojoGrimoire.Soundness.CheckReads.bindGet 2487282009280371789
+MojoGrimoire.Soundness.CheckReads.bindGet 11344416922945062964
 
 MojoGrimoire.Soundness.CheckReads.lift 14186939226060046109
 

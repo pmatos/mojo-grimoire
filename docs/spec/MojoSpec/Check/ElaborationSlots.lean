@@ -61,11 +61,11 @@ MojoGrimoire.Check.SlotPreservation.check_decl_then_drop 13168632565462530812
 
 MojoGrimoire.Check.SlotPreservation.check_decl_fill_drop 8589627825396601499
 
-MojoGrimoire.Check.SlotPreservation.checkBlock_singleton 6226181070414220603
+MojoGrimoire.Check.SlotPreservation.checkBlock_singleton 5480325325649772289
 
 MojoGrimoire.Check.SlotPreservation.checkBlock_append 15981760826680974363
 
-MojoGrimoire.Check.SlotPreservation.checkBlock_decl_drop 6575203753567136296
+MojoGrimoire.Check.SlotPreservation.checkBlock_decl_drop 15514811510988431055
 
 MojoGrimoire.Check.SlotPreservation.locSlots_nullary 11239229643032181164
 
@@ -75,5 +75,5 @@ MojoGrimoire.Check.SlotPreservation.elab_terminal_call 17931044866532727118
 
 MojoGrimoire.Check.SlotPreservation.elabFun_single_call 5231619318688953682
 
-MojoGrimoire.Check.SlotPreservation.checkBlock_elabFun_single_call 13596528436969817830
+MojoGrimoire.Check.SlotPreservation.checkBlock_elabFun_single_call 9713992204712737991
 ```
