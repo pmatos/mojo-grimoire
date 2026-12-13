@@ -2,10 +2,11 @@ import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of the two constructs outside the subset that need the types of the
+Tests of the constructs outside the subset that need the types of the
 program (`MojoGrimoire.Parse.typedOutsideSubset`): a member of a list whose
-types the model does not have yet (#911), and a call of a function that
-declares `raises` in a function that does not (#938).
+types the model does not have yet (#911), a compile-time member of a
+value (#977), and a call of a function that declares `raises` in a function
+that does not (#938).
 -/
 
 namespace MojoGrimoireTest.Parse.SubsetTyped
@@ -38,12 +39,84 @@ private def runLines (ls : List String) : Option Outcome :=
 private def withList (body : List String) : List String :=
   ["def main():", "    var xs: List[Int] = [1, 2, 3]"] ++ body.map ("    " ++ ·)
 
+/-- A public compile-time member is outside the subset only on a value
+that has it (#977). Report the line of the enclosing statement. -/
+private def compileMember (ls : List String) (n : Nat) (m : String) : Bool :=
+  outside ls n s!"the compile-time member `{m}`"
+
+#guard ["T", "IteratorType", "IteratorOwnedType", "__copy_ctor_is_trivial",
+    "__move_ctor_is_trivial", "__del__is_trivial"].all fun m =>
+  compileMember (withList [s!"_ = xs.{m}"]) 3 m &&
+  compileMember ["def main():", "    var a = [1, 2]", s!"    _ = a.{m}"] 3 m
+#guard compileMember (withList ["xs.T = 1"]) 3 "T"
+#guard compileMember (withList ["xs.IteratorType()"]) 3 "IteratorType"
+#guard compileMember (withList ["print(xs.__del__is_trivial)"]) 3 "__del__is_trivial"
+#guard compileMember (withList ["if xs.__del__is_trivial:", "    pass"]) 3 "__del__is_trivial"
+#guard compileMember (withList ["ref y = xs[0]", "print(y.__move_ctor_is_trivial)"]) 4
+  "__move_ctor_is_trivial"
+#guard compileMember (withList ["var ys: List[List[Int]] = [[1]]", "_ = ys[0].T"]) 4 "T"
+#guard compileMember (withList ["_ = xs^.__del__is_trivial"]) 3 "__del__is_trivial"
+#guard compileMember (withList ["print(xs.T)", "var s = \"abc\""]) 3 "T"
+#guard outside (withList ["print(xs._len)", "print(xs.T)"]) 3 (outsideListMember "_len")
+
+-- These names also denote compile-time values or types on scalars.
+#guard ["MAX", "MIN", "ConversionToPythonErrorType"].all fun m =>
+  compileMember ["def main():", "    var x = 1", s!"    _ = x.{m}"] 3 m &&
+  compileMember ["def main():", "    var b = True", s!"    _ = b.{m}"] 3 m
+#guard ["MAX_FINITE", "MIN_FINITE", "dtype", "DTYPE", "length", "ParamListType",
+    "device_type", "static_value", "is_static_value", "is_tuple", "is_value"].all fun m =>
+  compileMember ["def main():", "    var x = 1", s!"    _ = x.{m}"] 3 m
+#guard reads ["def main():", "    var b = True", "    _ = b.length"]
+#guard reads (withList ["_ = xs.length"])
+
+-- The flags belong to scalars and to structs too. The copy flag needs
+-- a copyable struct, even when the flag's value would be false.
+#guard ["__move_ctor_is_trivial", "__copy_ctor_is_trivial", "__del__is_trivial"].all fun m =>
+  compileMember ["def main():", "    var x = 1", s!"    _ = x.{m}"] 3 m &&
+  compileMember ["def main():", "    var b = True", s!"    _ = b.{m}"] 3 m &&
+  compileMember ["struct S(Copyable, Movable):", "    var x: Int", "    def f(self):",
+    s!"        _ = self.{m}", "def main():", "    pass"] 4 m
+#guard compileMember ["struct S:", "    var x: Int", "def f(s: S):",
+  "    print(s.__del__is_trivial)", "def main():", "    pass"] 4 "__del__is_trivial"
+#guard compileMember ["struct S(Movable):", "    var x: Int", "def f(xs: List[S]):",
+  "    _ = xs.__copy_ctor_is_trivial", "def main():", "    pass"] 4 "__copy_ctor_is_trivial"
+#guard reads ["struct S(Movable):", "    var x: Int", "def f(s: S):",
+  "    print(s.__copy_ctor_is_trivial)", "def main():", "    pass"]
+-- Even with a missing copy flag first, the move flag puts the whole
+-- program outside the subset. Neither struct declares copying.
+#guard ["struct S:", "struct S(Movable):"].all fun decl =>
+  compileMember ["@fieldwise_init", decl, "    var v: Int", "", "def main():",
+    "    var x = S(1)",
+    "    print(x.__copy_ctor_is_trivial, x.__move_ctor_is_trivial, x.__del__is_trivial)"]
+    7 "__move_ctor_is_trivial"
+#guard reads ["def main():", "    var n = print(1)", "    _ = n.__del__is_trivial"]
+#guard reads ["def main():", "    var x = 1", "    _ = x.T"]
+#guard reads ["def main():", "    var x: Undeclared", "    _ = x.__del__is_trivial"]
+#guard reads (withList ["_ = xs.IteratorTypes"])
+#guard runLines ["@fieldwise_init", "struct S:", "    var T: Int", "    var length: Int",
+  "    def IteratorType(self) -> Int:", "        return self.length",
+  "def main():", "    var xs: List[Int] = [1]", "    if True:", "        var xs = S(2, 3)",
+  "        print(xs.T, xs.length, xs.IteratorType())"] == some (.finished ["2 3 3"])
+
 -- The members of a list whose types the model lacks, called or not, read
 -- or assigned, also inside an argument or a nested list's element.
 #guard outside (withList ["print(xs.index(2))"]) 3 (outsideListMember "index")
 #guard outside (withList ["print(xs.try_index(2))"]) 3 (outsideListMember "try_index")
 #guard outside (withList ["_ = xs.__iter__()"]) 3 (outsideListMember "__iter__")
-#guard outside (withList ["print(xs.byte_length())"]) 3 (outsideListMember "byte_length")
+-- `byte_length` is modelled when it is called (#1218); a use without a
+-- call is a bound method, which is not (#935).
+#guard outside (withList ["print(xs.byte_length)"]) 3 (outsideListMember "byte_length")
+#guard outside (withList ["var f = xs.byte_length"]) 3 (outsideListMember "byte_length")
+#guard outside (withList ["ref f = xs.byte_length"]) 3 (outsideListMember "byte_length")
+#guard outside (withList ["_ = xs.byte_length"]) 3 (outsideListMember "byte_length")
+#guard outside (withList ["xs.byte_length"]) 3 (outsideListMember "byte_length")
+#guard outside (withList ["xs.byte_length = 1"]) 3 (outsideListMember "byte_length")
+#guard outside (withList ["xs.byte_length += 1"]) 3 (outsideListMember "byte_length")
+#guard outside (withList ["var ys: List[List[Int]] = [[1]]", "print(ys[0].byte_length)"]) 4
+  (outsideListMember "byte_length")
+-- So is a call on a list whose element type has no layout.
+#guard outside ["def f(xs: List[String]):", "    print(xs.byte_length())", "def main():", "    pass"] 2
+  (outsideListMember "byte_length")
 #guard outside (withList ["xs.__init__()"]) 3 (outsideListMember "__init__")
 #guard outside (withList ["print(xs._len)"]) 3 (outsideListMember "_len")
 #guard outside (withList ["xs._len = 2"]) 3 (outsideListMember "_len")

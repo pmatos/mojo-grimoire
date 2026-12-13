@@ -30,14 +30,14 @@ lie:
 
 The printer puts parentheses only where the grammar needs them, by the
 precedence of `MojoGrimoire.Parse.expr`, loosest first: `or`, `and`, `not`,
-comparisons, which do not chain, `+` and `-`, `*`, `//` and `%`, unary `-`,
-and the postfix forms. A transfer `p^` that an operator applies to is
-parenthesized, since `p^` before an operand is XOR. A statement whose
-expression starts with `-` or `not`, which no statement may start with, or
-which is a string literal, which a line of its own makes a docstring, is
-parenthesized too. String literals use double quotes with backslashes
-before embedded double quotes and backslashes, and escapes for line breaks
-and other control characters (#1009).
+comparisons, which do not chain, `+` and `-`, `*`, `//` and `%`,
+unary `-` and `~`, and the postfix forms. An operator’s operand `p^` is
+parenthesized, since `p^` before an operand is XOR. A statement that
+begins with `-` or `not` is parenthesized too, as is a string literal
+which on a line of its own would be a docstring. String literals use
+double quotes with backslashes before embedded double quotes and
+backslashes, and escapes for line breaks and other control characters
+(#1009).
 -/
 
 namespace MojoGrimoire.Print
@@ -73,7 +73,7 @@ def binOpText : BinOp → String
   | .or => "or"
 
 /-- The precedence of a binary operator, from 1 for `or`, the loosest, to 6
-for `*`, `//` and `%`. `not` is 3, unary `-` is 7, and the postfix forms
+for `*`, `//` and `%`. `not` is 3, unary `-` and `~` are 7, and the postfix forms
 are 8. -/
 def binOpPrec : BinOp → Nat
   | .or => 1
@@ -143,8 +143,10 @@ def exprText (ctx : Nat) : Expr → String
   | .binary op a b =>
     let (l, r) := operandPrecs op
     parenIf (ctx > binOpPrec op) (exprText l a ++ " " ++ binOpText op ++ " " ++ exprText r b)
-  | .list (.list t) [] => "List[" ++ tyText t ++ "]()"
-  | .list _ es => "[" ++ argsText es ++ "]"
+  -- Before inference only a literal leaves the type unknown. Keep the
+  -- brackets and arguments of a shadowed List or Array application (#232).
+  | .list .unknown es => "[" ++ argsText es ++ "]"
+  | .list t es => tyText t ++ "(" ++ argsText es ++ ")"
   | .listInit t args => "List[" ++ tyText t ++ "](" ++ argsText args ++ ")"
   | .withDrops e _ _ _ => exprText ctx e
   | .temp _ e => exprText ctx e
@@ -156,9 +158,9 @@ def argsText : List Expr → String
   | e :: es => exprText 0 e ++ ", " ++ argsText es
 end
 
-/-- The text of an expression that stands on a line of its own. One that
-starts with `-` or `not`, which a statement cannot start with, and a string
-literal, which would be a docstring, is in parentheses. -/
+/-- The text of an expression that stands on a line of its own. The
+printer keeps parentheses around a leading `-` or `not`, and around a
+string literal that would otherwise be a docstring. -/
 def exprStmtText (e : Expr) : String :=
   let s := exprText 0 e
   parenIf (s.startsWith "-" || s.startsWith "not " || e matches .str _) s

@@ -6,7 +6,9 @@ in which the errors of its subscripts are reported.
 
 The compiler types a place from its variable outward (#96 part 10, #142,
 #227), probed on the pin (`order/place_*`): the variable, then each
-field and each subscript in turn. A subscript is checked once the place it
+field and each subscript in turn. A member that a struct lacks, used on
+its name, is reported there, before the value, the indices and the
+arguments (#1037, `rejected/struct_name_lacks_*`). A subscript is checked once the place it
 indexes is typed: a type that cannot be indexed comes first, then the
 index's own expression, then the index's misfit. So an unknown variable
 comes before its index's type, `zz[True]`, an unknown field before an
@@ -32,8 +34,19 @@ The checker checks a place's indices in one walk (`indicesOf`): each
 place that a subscript indexes is typed, in the compiler's order, before
 its index, so an unknown variable or field, or a type that cannot be
 indexed, comes before the index's error, and each index is checked once,
-so a nested subscript costs its depth (`checkIndices`, #335). An
-assignment types its target, `placeTy`, before it checks the value. A subscript of a prelude name, `len[0] = 5`, is
+so a nested subscript costs its depth (`checkIndices`, #335).
+
+An explicit copy also checks each index once (#815). The declared type
+of the place (`placeTy`) depends on the fields and element types alone.
+Only for `None` does `rejectNoneCopy` type the indices, with `typePlace`,
+before reporting the missing `copy` method. An unknown name in an index
+therefore wins, while an uninitialized index or a constant out of bounds
+comes too late. In every other case, including a failed type lookup,
+`checkIndices` handles the indices in the usual order. Running both walks
+on the same place would double the work at each nested `.copy()`.
+
+An assignment types its target, `placeTy`, before it checks the value.
+A subscript of a prelude name, `len[0] = 5`, is
 `immutablePlace` once its index expressions' own errors
 are reported, before the index's misfit and before the value: `len[zz] = 5`
 is `unknownVariable`, and `len[True] = 5` and `len[0] = zz` are
@@ -73,3 +86,20 @@ even under `if False:` or after a return. See
 `ownership/move_into_part_*`. The examples with a list of the enclosing
 type declare a destructor so the pin reaches the assignment despite
 [D-0006](../conformance/decision-log-d0006.md).
+
+## A call argument that holds the destination
+
+A call that builds its result in `p` also conflicts with what it takes
+by value: each `q^` passed to a `var` or `deinit` parameter, and a
+receiver `q^` whose `self` is `var` or `deinit` (#1272). The same
+`invalidates` test applies, so `cs[0] = take(cs^)` and
+`h.cs[0] = h^.done()` are `argumentExclusivity` on `cs` and `h`. A
+struct operator is a call of its method and follows the same rule. A
+`^` that a borrowing parameter or `self` receives moves nothing.
+
+Only the construction check counts these places. Argument lifetimes are
+unchanged, and a by-value result keeps the error of the later use of
+the moved value
+([D-0002](../conformance/decision-log-d0002.md)).
+A list literal and list `+` are not calls in the model and are tracked
+apart, in #1303 and #188. See `ownership/built_in_place_*`.

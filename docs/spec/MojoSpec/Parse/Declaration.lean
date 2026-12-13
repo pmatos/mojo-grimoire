@@ -36,8 +36,9 @@ only in a method, of its struct's type; a later `out self` only in
 method the first input must have the struct's type, regardless of its
 name. A result can precede this input (`selfValid`). An origin
 names parameters passed as locations. An operator method satisfies
-its bounds on the number of operands and returns nothing if it acts
-in place. A declaration that fails these checks is no valid overload.
+its bounds on the number of operands and meets its result requirement.
+An in-place method returns nothing. No result in the subset satisfies
+`__mlir_i1__`. A declaration that fails these checks is no valid overload.
 If validation is stricter for one declaration, its name stays in the
 subset and keeps that error.
 
@@ -58,5 +59,5 @@ MojoGrimoire.Parse.Declared.valid 13932652708312653598
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
 
-MojoGrimoire.Check.operatorMisfit 15368741229361155465
+MojoGrimoire.Check.operatorMisfit 4719928097737715246
 ```

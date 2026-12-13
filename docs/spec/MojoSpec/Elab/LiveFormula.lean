@@ -20,6 +20,13 @@ The slots live before a statement depend on those live after it. A formula
 says, of the slots live after a statement, whether some fact holds, so that
 the slots live before it can be read off once those after it are known.
 
+:::readable MojoGrimoire.Elab.LiveAtom.Target
+*Definition.* Three destinations supply sets of live slots. An ordinary
+step continues with the next statement. A `break` continues after the
+innermost loop, and a `continue` at its next test. Each of these atoms
+denotes a whole set, including slots the statement never mentions.
+:::
+
 :::readable MojoGrimoire.Elab.LiveAtom MojoGrimoire.Elab.LiveAtom.beq MojoGrimoire.Elab.LiveAtom.eq_of_beq MojoGrimoire.Elab.LiveAtom.eval MojoGrimoire.Elab.LiveAtom.eval_mem
 *Definition: facts.* A fact about the slots live after a statement says
 that a place is among them, or that one of them, outside a known list of
@@ -108,4 +115,6 @@ MojoGrimoire.Elab.LiveFm.eval_conj 8586983695029022778
 MojoGrimoire.Elab.LiveFm.eval_disj 9605649267778068610
 
 MojoGrimoire.Elab.LiveFm.eval_any 8709409156369606939
+
+MojoGrimoire.Elab.LiveAtom.Target 357403064624399484
 ```

@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.FreeFunctions
 import MojoGrimoire.Check.Traits
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Resolve
@@ -8,7 +9,7 @@ declaration, a free function's signature or a method's, before any body
 that uses them is checked further.
 
 Mojo resolves each free function's signature and each struct's
-declaration in the order of the declarations, and each method's with its
+declaration by first declaration of each name, and each method's with its
 struct's members once the free functions are checked. A body that calls a
 function or a method, by name, by an operator or by a subscript, makes
 Mojo resolve its signature there, and an error in that signature is
@@ -188,16 +189,17 @@ def originNames (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) :
     originNames prog fd byValue os
 
 /-- Checks the signature of the method `fd` of the struct `s`, in the
-order Mojo resolves it: the types of its parameters and its result
-(`checkSignature`), then the names of its origin (`originNames`), where a
-`read` `Int` or `Bool` is rejected when `byValue` holds, and then other
-register-passable origins (`registerOrigins`), then its receiver
+order Mojo resolves it: first the parameters in order (`memberParams`),
+then the signature (`checkSignature`), then the names of its origin
+(`originNames`), where a `read` `Int` or `Bool` is rejected when `byValue`
+holds, and then other register-passable origins (`registerOrigins`), then its receiver
 (`checkMethodShape`), and last an operator method's operand count and
-in-place result (`operatorMisfit`). So `def other(a: Nope)` reports the
+result requirement (`operatorMisfit`). So `def other(a: Nope)` reports the
 unknown type before any receiver error, and an origin on a `read` `Int`
 comes before a missing receiver or the wrong number of operands (#231). -/
 def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk Bool) :
     Except CheckError Unit := do
+  memberParams prog s fd.name [] fd.params
   checkSignature prog fd
   originNames prog fd byValue (fd.origin.getD [])
   registerOrigins prog fd byValue (fd.origin.getD [])
@@ -229,7 +231,7 @@ again: Mojo resolved it at its place, and a cycle closes where that
 resolution started, so `struct B: var as_: Array[A, 1]` declared first
 resolves `A` through `B` (#231). -/
 def resolvedInOrder (prog : Program) : List Name :=
-  resolvedFrom prog prog.declOrder []
+  resolvedFrom prog (typeOrder prog) []
 
 /-- Lookup resolves the struct unless already resolved (#880), then the
 method's signature, rejecting register-passable origins unless passed by
@@ -261,18 +263,18 @@ def funResolution (prog : Program) (resolved : List Name) (fd : FunDecl) :
   registerOrigins prog fd (Thunk.pure true) (fd.origin.getD [])
 
 /-- What Mojo reports as it resolves the callee of a call of `f` where a
-body calls it: the free function `f` (`funResolution`), or the method that
-the callee `f` names, which an operator or a subscript calls
+body calls it: every overload of a free function (`namedFuns`,
+`funResolution`), or the method that the callee `f` names, which an
+operator or a subscript calls
 (`methodResolution`). A struct's initializer is resolved with its struct,
 and a name of no declaration resolves nothing. -/
 def calleeResolution (prog : Program) (resolved : List Name) (f : Name) : Except CheckError Unit :=
   if (findStruct prog f).isSome then pure () else
-  match findFun prog f, calleeMethod f with
-  | some fd, _ => funResolution prog resolved fd
-  | none, some (s, m, _) => match (findStruct prog s).bind (findMethod · m) with
+  match calleeMethod f with
+  | none => (namedFuns prog f).forM (funResolution prog resolved)
+  | some (s, m, _) => match (findStruct prog s).bind (findMethod · m) with
     | some fd => methodResolution prog resolved s fd
     | none => pure ()
-  | none, none => pure ()
 
 /-- Whether the callee `f` is the getter or the setter of a subscript. -/
 def subscriptCallee (f : Name) : Bool :=
@@ -328,7 +330,7 @@ def structMisfit (prog : Program) (resolved : List Name) (t : Ty) (m : Name) : O
 each use (#880). -/
 theorem methodResolution_inOrder (prog : Program) (s : Name) (fd : FunDecl) :
     methodResolution prog (resolvedInOrder prog) s fd = (do
-      let _ ← (resolveStruct prog (prog.structs.length + 1) [] (resolvedFrom prog prog.declOrder [])
+      let _ ← (resolveStruct prog (prog.structs.length + 1) [] (resolvedFrom prog (typeOrder prog) [])
         s).mapError (·.error)
       methodSignature prog s fd (Thunk.pure true)
       if let some other := malformedRepeat prog s fd.name then
@@ -341,7 +343,7 @@ theorem funResolution_inOrder (prog : Program) (fd : FunDecl) :
     funResolution prog (resolvedInOrder prog) fd = (do
       checkFunctionName fd
       checkOuts fd.name fd.params
-      let _ ← (resolveSignature prog (resolvedFrom prog prog.declOrder []) fd).mapError (·.error)
+      let _ ← (resolveSignature prog (resolvedFrom prog (typeOrder prog) []) fd).mapError (·.error)
       checkConventions fd.name fd.params
       checkSignature prog fd
       originNames prog fd (Thunk.pure true) (fd.origin.getD [])

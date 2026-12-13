@@ -32,10 +32,10 @@ same length and equal elements in order.
 *Definition: the arguments of a list method.* The element that `count`,
 `__contains__` and `resize` take `read` is read as the argument of a
 comparison method called by name: $`p\hat{}` borrows $`p`, which keeps
-its value. The arguments of the other methods are evaluated in order.
-A struct or a list that an argument of `resize` makes, neither a place
-nor a returned reference, is a temporary, destroyed once the call is
-done.
+its value. An array passed to `extend` is borrowed the same way. A
+temporary array made for this call is destroyed after the call, as is
+a temporary struct or list made for `resize`. The arguments of the other
+methods are evaluated in order.
 :::
 
 :::readable MojoGrimoire.Interp.newLength
@@ -45,7 +45,11 @@ and, for `shrink`, when it is beyond the length of the list.
 :::
 
 :::readable MojoGrimoire.Interp.listMethodRun
-*Definition: running a list method.* `insert(i, v)` puts $`v` before the
+*Definition: running a list method.* `extend` appends the elements of
+another list in order, moving them without destroying them. It copies
+the elements of an array in order and leaves the array unchanged. On a
+list of `Int`s the scalar overload appends its argument as one element.
+`insert(i, v)` puts $`v` before the
 element at index $`i`, or at the end when $`i` is the length; any other
 index, a negative one included, stops the program with an index out of
 bounds. `clear()` empties the list, then destroys its elements, the first
@@ -60,7 +64,8 @@ $`n` is at most the length, and otherwise appends copies of $`v` until
 the list has $`n` elements, as many as the call's fuel allows. `unsafe_get(i)` gives the element at $`i`, and an array's a reference
 to it,
 and `unsafe_set(i, v)` puts $`v` there and destroys the element it
-replaces. An index out of the list, or a length out of range, stops the
+replaces. `byte_length()`, named with the size $`k` of an element, gives
+the number of elements times $`k`, wrapped to an $`\mathsf{Int}`. An index out of the list, or a length out of range, stops the
 program with an index out of bounds. Any other method runs as for
 `append` and `pop`.
 :::
@@ -77,9 +82,9 @@ MojoGrimoire.Interp.listCall 11320578809171016713
 
 MojoGrimoire.Interp.elementsEqual 17314699365805996460
 
-MojoGrimoire.Interp.listMethodRun 9077940632977408620
+MojoGrimoire.Interp.listMethodRun 13038949228632883319
 
-MojoGrimoire.Interp.listArgs 9748995452969114167
+MojoGrimoire.Interp.listArgs 2751739295107666
 
 MojoGrimoire.Interp.newLength 8353490624480000493
 

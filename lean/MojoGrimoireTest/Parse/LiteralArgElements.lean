@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.Elaboration
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 
@@ -71,11 +72,27 @@ private def prints (body : List String) (out : List String) : Bool :=
 #guard prints ["var g = G(1)", "print([g.n + 1], peek(g))"] ["peek 1", "del 1", "[2] 1"]
 
 -- A late getter inside the literal is called once the call reads its
--- arguments. The elaboration recheck rejects these two, which keeps them
--- out of the conformance suite until #762.
+-- arguments. The explicit drops wait for that read too (#762).
 #guard prints ["var g = G(1)", "var w = W(5)", "show([w[g.n]], bump_g(g))"]
   ["bump 2", "del 2", "getitem 2", "5 2"]
 #guard prints ["var g = G(1)", "var w = W(5)", "show([w[peek(g)]], bump_g(g))"]
   ["peek 1", "bump 2", "del 2", "getitem 1", "5 2"]
+
+#guard prints ["var g = G(1)", "var w = W(5)", "print([w[g.n]], bump_g(g))"]
+  ["bump 2", "del 2", "getitem 2", "[5] 2"]
+
+-- A literal passed to len loads its getters before the next print operand.
+-- Check the explicit cleanup order as well as the pin's output (#762).
+private def lengthLoads (literal result : String) : Bool :=
+  let body := ["var g = G(1)", "var w = W(5)", "print(len(" ++ literal ++ "), bump_g(g))",
+    "print(\"after\")"]
+  let source := "\n".intercalate (pre ++ "def main():" :: body.map ("    " ++ ·))
+  prints body ["getitem 1", "bump 2", "del 2", result, "after"] &&
+    ((parse source).toOption.bind SourceProgram.ofCore?).any fun src =>
+      (checkSource src).toOption.any fun ir => (checkElaborated ir).isOk
+
+#guard lengthLoads "[w[g.n]]" "1 2"
+#guard lengthLoads "[[w[g.n]]]" "1 2"
+#guard lengthLoads "[0, w[g.n]]" "2 2"
 
 end MojoGrimoireTest.Parse.LiteralArgElements

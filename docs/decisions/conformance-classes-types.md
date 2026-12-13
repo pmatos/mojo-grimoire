@@ -40,9 +40,36 @@ declaration order, as the compiler does
 temporary's mutability, as the compiler reports it (#367); any other
 temporary passed `mut` is `immutablePlace` (#81).
 
-A variable named `List` or `Array` makes `List[...]` a subscript of the
-variable, which the compiler reports with other errors. The model does
-not mark those names, and keeps its result on `main` until #232 is ruled.
+### A variable named List or Array
+
+On 2026-11-22 the human ruled on #232 that `List[T]` or `Array[T, n]`
+in the scope of a variable or parameter of that name is a subscript of
+that value, including in an annotation and before a call. Excluding
+those variables would lose valid uses of the same names. Their own
+declarations still see the enclosing scope. Inference resolves each
+written collection name when it knows the variable's type
+(`TyEnv.collectionType`), including parameters to the left of a
+signature's type. A literal's inferred type never hides a name.
+
+- With an `Int` receiver, a type as the single index is `typeMismatch`.
+  The pattern for "cannot be converted from type value … to an instance
+  of …" includes the suggestion to instantiate the type, matched whole.
+  The two arguments of `Array[T, n]` are `arityMismatch`.
+- With a list or array receiver, a type as an index is
+  `noMatchingMethod` of `__getitem__` or `__getitem_param__`,
+  respectively. A `Bool` or a struct without a subscript is
+  `notAList`, even before an unknown index. Otherwise an unknown name
+  in the index comes before its misfit.
+- If `List` and `Int` are integer variables, `List[Int]` uses the
+  integer index. Its result in an annotation is a dynamic value,
+  `valueAsType`. Calling that result is `missingMethod` of `__call__`.
+  A local `ref List = x` in an annotation is itself a dynamic value,
+  including as a type parameter, where the pin says "cannot use a
+  dynamic value in type parameter" (#193). A `ref` parameter follows
+  the ordinary parameter rule.
+
+The suite's `shadow_list_*`, `shadow_array_*`, `shadow_nested_subscript`
+and `shadow_collection_values` programs cover these cases.
 
 Rejected: `invalidType`, which maps no compiler message, and treating the
 programs as outside the subset, exit 3, which would hide a real
@@ -68,9 +95,31 @@ compiler reports "expected a type, not a value", which no pattern classes,
 and the model reports `unknownVariable` there until a ruling gives it a
 class.
 
-Rejected: `invalidType`, which maps no compiler message, and treating the
-programs as outside the subset, exit 3, which would hide a real
-disagreement, since the compiler rejects them.
+For undeclared types, #237 rejected `invalidType` and treating the
+programs as outside the subset. Exit 3 would hide a disagreement.
+
+## Self in a type
+
+In a field type, `Self` denotes the enclosing struct, also under lists
+and arrays (#203). This applies when comparing an explicit initializer
+to the one synthesized from the fields, before inference. Thus a field
+`children: List[Self]` of `Tree` and a parameter `var children: List[Tree]`
+have the same type. The usual [cycle rules](conformance-classes-structs.md#cycles-of-structs)
+apply. The [December 1 ruling](https://github.com/pmatos/mojo-grimoire/issues/203#issuecomment-7315297463)
+includes `List[Self]` in D-0006.
+
+Outside a struct the pin reports "'Self' type may only be used inside a
+struct, trait, or extension" for both a type and a value. In a conformance
+list it reports "'Self' type is not available in this context". Both map
+to `unknownVariable`, matched whole with the word `Self` written out.
+This includes `Self()` in a free function. In `Self(zz)` the unresolved
+callee `Self` comes before the argument `zz` (#126,
+`order/self_type_call_arg`).
+The [December 11 ruling on #1000](https://github.com/pmatos/mojo-grimoire/issues/1000#issuecomment-7612137649)
+covers both uses and supersedes the [December 1 choice of `invalidType` on #203](https://github.com/pmatos/mojo-grimoire/issues/203#issuecomment-7315907980)
+for the first message. Declarations named `Self` remain on #1000.
+In a method of `T`, `print(Self)` gives the same `notPrintable` as
+`print(T)` on the pin. The model still reports `unknownVariable` (#1166).
 
 ## Unknown traits of a struct
 

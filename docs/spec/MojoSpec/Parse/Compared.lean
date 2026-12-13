@@ -42,7 +42,7 @@ element type.
 
 :::readable MojoGrimoire.Parse.foldable
 *Definition: a literal that stays.* An expression made only of literals,
-negations, `not` and binary operators, or of a literal
+negations, inversions, `not` and binary operators, or of a literal
 $`[e]_{\mathsf{Int}}` of one, reads no place and calls nothing. A literal
 $`[e]` of type $`\mathsf{Int}` that holds one stays a literal, so that
 no index is computed from it, as Mojo computes none.
@@ -72,9 +72,11 @@ no type expected, so that an operator or a call of a struct in it is a
 call of the method it calls. An element of it then has the type its form
 gives, as validation's `operandTy` gives it: a literal's constant, a
 place's declared type, the result of a call or a method call that the
-program declares, and a built-in operator's result, the type of two
+program declares, a method named as inference names it
+(`MojoGrimoire.Check.sizedMethodName`), and a built-in operator's result.
+Inversion uses the type given by the operand's form. The type of two
 operands of $`\mathsf{and}` or $`\mathsf{or}` that have the same tested
-type (`MojoGrimoire.Check.testedSame`); a literal, a call of
+type (`MojoGrimoire.Check.testedSame`) is that type. A literal, a call of
 a name that a variable hides, and a call the program does not declare,
 but `len`, have none. From these, a literal fits the type of the operand
 it is compared with or not, as validation decides it
@@ -97,6 +99,15 @@ as inferred, since no type is expected of them. Otherwise the literal
 keeps what inference gave it with no type expected.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.printArg
+A literal passed to the standard library's `print` takes its element
+type from the first element. A later literal that fits takes that type,
+including at nested levels. In `print([List[Int](), []])`, both elements
+are empty lists of integers. In `print([1, []])`, the second element
+must initialize an `Int`. An argument that cannot take the required type
+leaves the argument pack unresolved.
+:::
+
 :::readable MojoGrimoire.Parse.lenConverted
 *Definition: a literal converted for `len`.* Given the form and the type
 of the first element of a literal passed to `len`, and a way to infer
@@ -117,6 +128,8 @@ only the form of a literal.
 :::
 
 ```pins
+MojoGrimoire.Parse.TyEnv.printArg 262863517750611126
+
 MojoGrimoire.Parse.openLiteralTy 18227918652097019939
 
 MojoGrimoire.Parse.elemExpected 9424719100606871846
@@ -125,7 +138,7 @@ MojoGrimoire.Parse.foldable 6396045654190727511
 
 MojoGrimoire.Parse.literalResult 5377527077705546913
 
-MojoGrimoire.Parse.TyEnv.leafTy 10519632799057371446
+MojoGrimoire.Parse.TyEnv.leafTy 11569561438291439253
 
 MojoGrimoire.Parse.TyEnv.literalFit 14059044543708670346
 
