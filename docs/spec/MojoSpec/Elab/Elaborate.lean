@@ -195,7 +195,7 @@ perhaps in another order. The explicit statements agree in every detail
 (`elabStmtTree_live`).
 :::
 
-:::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.outResult MojoGrimoire.Elab.outResult_nil MojoGrimoire.Elab.skipEntry MojoGrimoire.Elab.elabFun
+:::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.outResult MojoGrimoire.Elab.outResult_nil MojoGrimoire.Elab.skipEntry MojoGrimoire.Elab.skipEntry_drops MojoGrimoire.Elab.elabFun
 *Definition: function bodies.* A function owns its `var` and `mut`
 parameters, the fields of its `deinit` parameters (`ownedSlots`), and its
 local variables whose values are dropped, and the
@@ -215,7 +215,7 @@ dropped before the body runs, and so is an assigned part of a `var`,
 like a `mut` parameter, so only the value an assignment to it replaces
 dies, at its last use (`outResult`). On entry the result is empty.
 Its drop is skipped even when fields of other parameters die first
-(`skipEntry`). Those fields still die in order. If the body assigns
+(`skipEntry`). Those fields still die in order (`skipEntry_drops`). If the body assigns
 the result twice, the second assignment destroys the first value.
 The kept slots are live at the end of the body. Each block tracks the references in its own scope. The body's temporaries are named first
 (`tempBlock`): each hidden variable is a local variable declared where
@@ -276,6 +276,8 @@ MojoGrimoire.Elab.outResult 7104727928106073074
 MojoGrimoire.Elab.outResult_nil 474485785732775423
 
 MojoGrimoire.Elab.skipEntry 9420252467333591785
+
+MojoGrimoire.Elab.skipEntry_drops 13322695755739525297
 
 MojoGrimoire.Elab.elabFun 3164949618477578852
 
