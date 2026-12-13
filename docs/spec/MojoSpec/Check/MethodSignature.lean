@@ -39,6 +39,11 @@ arrays and lists of them. An element type that holds a struct is not yet
 specified.
 :::
 
+:::readable MojoGrimoire.Check.extendSpanLength MojoGrimoire.Check.listMethodName
+A call of `extend` with an array carries its length in the overload name.
+A failed call of any overload reports the name `extend`.
+:::
+
 :::readable MojoGrimoire.Check.listMethod
 *Definition: the methods of a list.* The methods of a list of $`t` depend
 on the number $`n` of arguments of the call. `append` takes one `var`
@@ -46,6 +51,10 @@ argument of type $`t` and gives $`\mathsf{None}`, and `pop` gives a $`t`,
 a generic result: with $`n = 0`, `pop` takes no argument; with any other
 $`n`, it takes one `read` argument `i` of type $`\mathsf{Int}`. `pop` has
 several overloads, so a call with two arguments fits none of them.
+`extend` takes the list `mut` and gives `None`. One overload consumes
+another list of the same type. A second reads an array as a span of
+elements of that type, which must be copyable. For a list of `Int`s, a
+third overload takes a single `Int`.
 `insert` takes a `read` $`\mathsf{Int}` and a `var` $`t`, and `clear` and
 `reverse` take nothing; `swap_elements` takes two `read`
 $`\mathsf{Int}`s, `shrink` one, `unsafe_set` a `read` $`\mathsf{Int}` and
@@ -92,7 +101,11 @@ MojoGrimoire.Check.funSig 13400757527487105515
 
 MojoGrimoire.Check.seqElem 18068182914413927999
 
-MojoGrimoire.Check.listMethod 15831222682971167534
+MojoGrimoire.Check.extendSpanLength 9463736149467826760
+
+MojoGrimoire.Check.listMethodName 8389234363012250907
+
+MojoGrimoire.Check.listMethod 1526908290879008414
 
 MojoGrimoire.Check.arrayMethod 1255036483996788919
 ```
