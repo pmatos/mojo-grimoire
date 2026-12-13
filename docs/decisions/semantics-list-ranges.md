@@ -57,3 +57,9 @@ This continues the [list initializer rules](semantics-lists.md#lists).
   (`outOfFuel`); the compiler fails to allocate it, depending on the
   machine's memory, so no suite program holds one, and Lean tests pin the
   model.
+
+The range's bounds are read once. The shared `Core.IntRange` (#1029)
+computes its length and any one element by position with mathematical
+integers, without allocating the list. Both list construction and the
+positions of a strided slice use this arithmetic. Only list construction
+from a range checks the whole length against the fuel before starting.
