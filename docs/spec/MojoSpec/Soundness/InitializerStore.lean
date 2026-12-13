@@ -10,12 +10,12 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Soundness.ParamCells.overwrite
-Suppose the store grows or stays the same size, and the only changes to existing cells replace scalars of ordinary parameters with scalars of the same type. Each parameter still denotes a complete value of its type. In particular a list keeps all its elements. A borrowed struct field retains its value because the entire struct cell stays intact.
+:::readable MojoGrimoire.Soundness.ParamCellsAt.overwrite
+In a valid program, an overwrite leaves each parameter at a complete value of its type. A list retains all its elements. A borrow of a struct field keeps its type even when the field changes. With no field writes permitted, a borrowed struct field retains its exact value and the rule needs no validity assumption.
 :::
 
 :::readable MojoGrimoire.Soundness.Overwrites.setReceiver
-When two stores differ only by such changes and any new cells, installing the same receiver value at the same location in both preserves that relation. Each store receives the update if the location is in bounds.
+When two stores differ only by scalar overwrites and any new cells, installing the same receiver value at the same location in both preserves that relation. Each store receives the update if the location is in bounds.
 :::
 
 :::readable MojoGrimoire.Soundness.writeInitializerParam
@@ -25,7 +25,7 @@ The assignment evaluates the expression before inspecting the destination. It wr
 :::
 
 ```pins
-MojoGrimoire.Soundness.ParamCells.overwrite 17012130404962888924
+MojoGrimoire.Soundness.ParamCellsAt.overwrite 3413616211494543261
 
 MojoGrimoire.Soundness.Overwrites.setReceiver 7282970011896848548
 

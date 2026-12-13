@@ -1,0 +1,10 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "a b",
+    "# keep",
+    "  c triple \" and \"\"\" here '''"
+  ],
+  "class": null,
+  "diagnostic": null
+}

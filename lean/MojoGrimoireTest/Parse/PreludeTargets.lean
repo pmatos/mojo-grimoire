@@ -74,15 +74,25 @@ private def prints (ls out : List String) : Bool :=
     "UInt64", "UInt8", "UnsafeAnyOrigin", "UntrackedOrigin", "VariadicList", "VariadicPack",
     "__is_run_in_comptime_interpreter", "__mlir_attr", "__mlir_deferred_attr",
     "__mlir_deferred_type", "__mlir_op", "__mlir_type", "all", "alloc", "any", "ascii", "atof",
-    "atol", "bin", "breakpoint", "debug_assert", "divmod", "doc_hidden", "filter", "hash_bytes",
+    "atol", "bin", "breakpoint", "debug_assert", "deinit", "divmod", "doc_hidden", "filter", "hash_bytes",
     "hex", "index", "iter", "map", "materialize", "next", "oct", "open", "partition", "rebind",
     "rebind_var", "reflect", "round", "slice", "sort", "std"].all preludeNonTraits.contains
-#guard preludeNonTraits.length == 138
+#guard preludeNonTraits.length == 139
 #guard unsubscriptablePreludeNames.all fun (x, _) => preludeNonTraits.contains x
--- `List` reads as a type and `deinit` as a keyword, so their assignments
--- are outside the subset, where the compiler reports `immutablePlace`.
+-- `List` reads as a type, so its assignment is outside the subset, where
+-- the compiler reports `immutablePlace`.
 #guard runLines (mainOf ["List = 1", "print(1)"]) == none
-#guard runLines (mainOf ["deinit = 1", "print(1)"]) == none
+-- `deinit` is a name of the prelude as well as a convention (#78).
+#guard rejects ["deinit = 1"] (.immutablePlace (.var "deinit"))
+#guard rejects ["deinit += 1"] (.immutablePlace (.var "deinit"))
+#guard rejects ["deinit[0] = 1"] (.immutablePlace (.index (.var "deinit") (.int 0)))
+#guard rejects ["deinit[zz] = 1"] (.unknownVariable "zz")
+#guard rejects ["deinit = 1", "var deinit = 2", "print(deinit)"]
+  (.immutablePlace (.var "deinit"))
+#guard prints (mainOf ["var deinit = 1", "deinit = 2", "deinit += 1", "print(deinit)"]) ["3"]
+#guard prints (["def f(var deinit: Int) -> Int:", "    deinit = 4", "    return deinit"] ++
+  mainOf ["print(f(3))"]) ["4"]
+#guard prints (["def deinit() -> Int:", "    return 3"] ++ mainOf ["print(deinit())"]) ["3"]
 -- A subscript of a prelude value whose type has no subscript is
 -- `notAList` before its indices and its value; of a function, after its
 -- indices' own errors, `immutablePlace`.

@@ -44,13 +44,14 @@ identical signature", or that it "cannot overload on return type" or on
 argument conventions.
 :::
 
-:::readable MojoGrimoire.Parse.Declared.fieldwiseOf MojoGrimoire.Parse.Declared.repeatsFieldwise MojoGrimoire.Parse.overloads
+:::readable MojoGrimoire.Parse.Declared.fieldwiseOf MojoGrimoire.Parse.Declared.repeatsFieldwise MojoGrimoire.Parse.overloads (pin := MojoGrimoire.Check.methodOnlyOperator)
 *Definition: overloads.* The declarations of a repeated name are
 overloads when each is valid alone, no two are a redefinition, none
 repeats the initializer that `@fieldwise_init` synthesizes, with `Self`
 as the struct in both the field types and the explicit parameter types
 (`MojoGrimoire.Check.repeatsFieldwise`), and the name is
-no free `main`, `__init__` or `__deinit__`, no struct's, no destructor's
+no free `main`, `__init__`, `__deinit__` or operator name reserved for methods
+(`methodOnlyOperator`), no struct's, no destructor's
 (`__deinit__` or `__del__`), no field's of the method's struct, and not
 that of a method of a struct declared twice.
 :::
@@ -154,7 +155,9 @@ MojoGrimoire.Parse.Declared.fieldwiseOf 8984692800729364840
 
 MojoGrimoire.Parse.Declared.repeatsFieldwise 13073056639570881962
 
-MojoGrimoire.Parse.overloads 3564279039805441678
+MojoGrimoire.Parse.overloads 14757549361142457184
+
+MojoGrimoire.Check.methodOnlyOperator 14427092937551693376
 
 MojoGrimoire.Parse.resolvedName 18350974381995496180
 

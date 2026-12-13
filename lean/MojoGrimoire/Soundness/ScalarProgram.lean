@@ -105,6 +105,17 @@ theorem callSig_error {prog : Program} {f : Name} (free : structFree prog f = tr
     simp only [findStruct_free free, hc] at h
     exact nomatch h
 
+/-- Given the selected ordinary function, its signature is determined. -/
+theorem callSig_of_found {prog : Program} {f : Name} {fd : FunDecl}
+    (free : structFree prog f = true) (found : findCallee prog f = some fd) :
+    callSig prog f = .ok (funSig fd false) := by
+  cases sig : callSig prog f with
+  | error err => exact absurd ((callSig_error free sig).symm.trans found) (by simp)
+  | ok s =>
+    obtain ⟨fd', selected, rfl⟩ := callSig_ok free sig
+    cases Option.some.inj (selected.symm.trans found)
+    rfl
+
 /-- A call that runs no code of a struct reads no getter late. -/
 theorem lateGetter_free {prog : Program} {f : Name} (free : structFree prog f = true) :
     lateGetter prog f = false := by

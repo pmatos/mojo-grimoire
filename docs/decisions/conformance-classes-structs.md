@@ -1,9 +1,15 @@
 # Current decisions: conformance, classes of error of struct declarations
 
 This page continues [conformance-classes.md](conformance-classes.md) with
-the classes of a struct that its declaration alone rejects: a struct whose
-fields cannot be copied as a trait it declares needs, and a struct on a
-cycle of fields.
+the classes of errors reported at a struct's declaration.
+
+## Initializers without an out receiver
+
+An initializer written as `def __init__(self)` gets `__init__ method
+must return Self type with 'out' argument`. The receiver must be
+`out self`, so `diagnostics.json` maps this message, matched whole, to
+`invalidSelf`, the class of a bad receiver (`initReceiver`, #757).
+The word `out` in quotes is fixed by the language.
 
 ## Copyable structs whose fields cannot be copied
 

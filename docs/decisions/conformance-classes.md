@@ -9,6 +9,15 @@ A message that no pattern matches records with no class until a PR adds
 an anchored entry for it; 19 loose fallbacks that no recorded rejection
 reached are gone (#274).
 
+## An implicit move that aliases its result
+
+The message "aliasing values passed mutably to 'move' argument and
+constructed as a result in implicit move constructor of 'T'" is
+`argumentExclusivity`, like the same conflict in a named call (#158).
+The pattern matches the whole message with a slot for the type name.
+See [moving into part of the source](semantics-error-order-place.md#moving-into-part-of-the-source)
+for when the conflict is reported.
+
 ## A declaration the compiler refuses before it checks it
 
 The compiler reports "'__init__' must be a method" for a free function
@@ -21,18 +30,9 @@ or of one of the wrong shape are recorded in
 
 ## Unknown fields and methods
 
-The compiler gives one error, "'T' value has no attribute 'a'", for a field
-and for a method that the type `T` lacks, whatever `T` is. The model
-reports both as one class, `unknownAttribute`, and the suite compares it
-exactly, as every other class (#42).
-
-Rejected: keeping `unknownField` and `unknownMethod` in the model and
-letting the suite accept either for that error. It changes how the suite
-compares, and a program would agree even when the model rejects it for the
-other reason. Also rejected: keeping both classes in the checker and
-giving them one name in the driver. The class that the checker reports
-would then differ from the one the suite compares, and the Lean tests would
-pin a distinction that the compiler does not make.
+See [unknown names and attributes](conformance-classes-names.md) for
+`unknownVariable` on a read or a call and `unknownAttribute` on a
+missing field or method.
 
 ## Initializations that fit no initializer
 
@@ -139,8 +139,12 @@ which the compiler converts to the result type: "cannot implicitly convert
 'None' value to 'T'", the same pattern without the suffix, and
 `typeMismatch`. The model reports `typeMismatch` of the result type from
 `None` (#446), at the statement, in the type tier. `invalidReturn` keeps
-the shape the compiler rejects at the declaration: an `__init__` that
-declares a result (#437). A value returned from an `out self` initializer
+the shape the compiler rejects at the declaration, including an
+`__init__` that declares a result (#437). On 2026-12-01 the human ruled
+that the same class covers an in-place method's result (#200).
+The whole message `'__iadd__' result type must be elided (or None)`
+matches the existing pattern for any method name. An explicit `-> None`
+is accepted. A value returned from an `out self` initializer
 is converted to the struct's own type, as from any value whose type
 differs: `typeMismatch`, `noMatchingInit` for a list literal, and the
 copy's own class for a place (#437).
@@ -203,6 +207,9 @@ declared with the wrong number of operands, `self` among them, such as
 `__add__(self)` or `__bool__(self, k: Int)`, is `arityMismatch` too:
 `diagnostics.json` maps "'__X__' requires N operands", matched whole and
 accepting "operand", to it. The human ruled this on 2026-11-21 (#214).
+The same class covers "requires at least 2 operands" and "requires at
+most 3 operands" on `__pow__` and `__ipow__`, matched whole (human
+ruling of 2026-11-30 on #215). `__rpow__` requires exactly two.
 
 The model does not yet follow one case of the same rules. The operator
 methods that `Equatable` and `Comparable` supply by default (`a == b` on a

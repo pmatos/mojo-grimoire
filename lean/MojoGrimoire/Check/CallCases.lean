@@ -57,6 +57,29 @@ theorem formTy_binary (prog : Program) (op : BinOp) (a b : Expr) :
       else pure (some (binaryResult op))) := by
   first | (rw [operandTy.formTy]; done) | (rw [operandTy.formTy]; rfl) | (unfold operandTy.formTy; rfl)
 
+section
+variable (prog : Program) (fit : Fit) (callee : Name) (load : ArgLoad) (n m : Nat)
+
+theorem checkArgs_nil :
+    checkArgs prog fit callee load [] [] n m = pure [] := by rw [checkArgs]
+
+theorem checkArgs_short (p : Param) (ps : List Param) :
+    checkArgs prog fit callee load (p :: ps) [] n m = throw (fit.misfit (.arityMismatch callee n m)) := by
+  rw [checkArgs] <;> (intros; simp_all)
+
+theorem checkArgs_long (a : Expr) (args : List Expr) :
+    checkArgs prog fit callee load [] (a :: args) n m = throw (fit.misfit (.arityMismatch callee n m)) := by
+  rw [checkArgs] <;> (intros; simp_all)
+
+theorem checkArgs_cons (p : Param) (ps : List Param) (a : Expr) (args : List Expr) :
+    checkArgs prog fit callee load (p :: ps) (a :: args) n m = (do
+      let l ← checkArg prog fit callee p load (argChecked load a)
+        (argRest load (misfitRest (ownArgs prog args) (checkArgs prog fit callee load ps args n m)))
+      pure (l :: (← checkArgs prog fit callee load ps args n m))) := by
+  rw [checkArgs]
+
+end
+
 /-- A call checks its arity once its arguments' own expressions are typed,
 then its arguments, then the exclusivity of the locations it passes. -/
 theorem callOrder_eq {α : Type} (typing : CheckM Unit) (arity : Option CheckError) (locs : List PassedLoc)
@@ -179,15 +202,15 @@ theorem checkExprAs_call (prog : Program) (asRef : Bool) (f : Name) (args : List
         finishCall prog asRef late f sig args ks
       | .error err =>
         match f, args, err with
-        | "len", [e], .unknownFunction _ => lenCall prog args (typeArgs prog args) (match e with
+        | "len", [e], .unknownVariable _ => lenCall prog args (typeArgs prog args) (match e with
           | .place p => do checkIndices prog p; readPlace prog p
           | e@(.list t es) =>
             if emptyFirst e then rejectAfter (typeArgs prog es) (.noMatchingInit .unknown)
             else if t matches .array .. then lenLiteral prog es
             else checkExprAs prog false e
           | e => do checkExprAs prog (← locOf prog e).isSome e)
-        | "len", _, .unknownFunction _ => lenCall prog args (typeArgs prog args) (pure .unknown)
-        | "print", ps, .unknownFunction _ => do
+        | "len", _, .unknownVariable _ => lenCall prog args (typeArgs prog args) (pure .unknown)
+        | "print", ps, .unknownVariable _ => do
           let ks ← typedFirst (typeArgs prog ps) (printArgs prog ps)
           recheckPlaces prog ps ks
           recheckLiterals prog ps ks
@@ -223,13 +246,14 @@ theorem printable_int : printable .int = true := rfl
 theorem printable_bool : printable .bool = true := rfl
 theorem printable_none : printable .noneType = false := rfl
 
-/-- A value that no call or method builds in place, and no `List(...)`,
-changes nothing that the assigned place could alias. -/
+/-- Apart from calls, methods, list initialization and direct transfers,
+no result is built in place with an argument it could alias. -/
 theorem checkConstructed_value (prog : Program) (p : Place) {e : Expr} (notCall : ∀ f args, e ≠ .call f args)
-    (notMethod : ∀ q m args, e ≠ .method q m args) (notInit : ∀ u args, e ≠ .listInit u args) :
-    checkConstructed prog p e = pure () := by
+    (notMethod : ∀ q m args, e ≠ .method q m args) (notInit : ∀ u args, e ≠ .listInit u args)
+    (notMove : ∀ q, e ≠ .transfer q) : checkConstructed prog p e = pure () := by
   cases e <;> first
     | exact absurd rfl (notCall _ _) | exact absurd rfl (notMethod _ _ _) | exact absurd rfl (notInit _ _)
+    | exact absurd rfl (notMove _)
     | rfl
 
 /-- A call that builds no value in place, as one whose signature is not

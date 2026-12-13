@@ -4,7 +4,7 @@ import MojoGrimoire.Check.ListElementWrite
 import MojoGrimoire.Check.RefWrites
 
 /-!
-Assignment to a field of an initializer's receiver. A direct field path
+Assignment to a field of a variable, including an initializer's receiver. A direct field path
 skips all subscript handling. The successful value check may record
 changes, but leaves the receiver in place for the assignment to update.
 -/
@@ -34,13 +34,14 @@ theorem unindexedAssignment (prog : Program) (p : Place) (e : Expr)
   · simp [plain]
   · rfl
 
-/-- A direct field assignment to a receiver under construction keeps the
-receiver's identity and access and initializes exactly the assigned path.
-The property of the value check is passed on to the assignment. -/
-theorem checkSimple_initializerField {prog : Program} {fd : FunDecl} {s s' : State}
+/-- A direct field assignment checks permission on the starting
+variable. It keeps its identity and access and initializes exactly
+the assigned path. The property of the value check is passed on. -/
+theorem checkSimple_directField {prog : Program} {fd : FunDecl} {s s' : State}
     {v : VarState} {q : Place} {f : Name} {e : Expr} {u : Ty} {shape : Shape} {P : Prop}
     (found : s.vars.find? (·.name == (splitPlace (.field q f)).1) = some v)
-    (out : v.access = .constructing) (flat : splitPlace.indexed (.field q f) = false)
+    (plain : ∀ os m sub tmp, v.access ≠ .alias os m sub tmp)
+    (flat : splitPlace.indexed (.field q f) = false)
     (indices : checkIndices prog (.field q f) = pure ())
     (getter : throughGetter prog (.field q f) = pure false)
     (typed : (placeTy prog (.field q f)).run s = .ok (u, s))
@@ -56,6 +57,7 @@ theorem checkSimple_initializerField {prog : Program} {fd : FunDecl} {s s' : Sta
       expect (← placeTy prog (.field q f)) t).run s = .ok ((), mid) →
         mid = {s with changes := mid.changes} ∧ P)
     (ok : (checkSimple prog fd (.assign (.field q f) e)).run s = .ok ((), s')) :
+    (requireMutable (.field q f)).run s = .ok ((), s) ∧
     P ∧ s' = {s with vars := setVar.go (receiverAssigned prog v (splitPlace (.field q f)).2) s.vars,
                      changes := s'.changes} := by
   change (checkAssign prog (.field q f) e).run s = _ at ok
@@ -75,7 +77,7 @@ theorem checkSimple_initializerField {prog : Program} {fd : FunDecl} {s s' : Sta
   have same : built = mid := Untouched.checkConstructed_readonly _ _ _ _ _ _ constructed
   subst built
   have vars : mid.vars = s.vars := by rw [midEq]
-  have direct := resolvePlace_local found (by simp [out])
+  have direct := resolvePlace_local found plain
   let changed := {mid with changes := mid.changes ++ [shape]}
   have change : (changePlace prog (.field q f)).run mid = .ok ((), changed) :=
     changePlace_known (by rw [vars]; exact direct) (by rw [shaped]; rfl)
@@ -83,7 +85,7 @@ theorem checkSimple_initializerField {prog : Program} {fd : FunDecl} {s s' : Sta
   have lookup : (lookup (splitPlace (.field q f)).1).run changed = .ok (v, changed) := by
     rw [lookup_run, show changed.vars = s.vars from vars, found]
   rw [bind_value change, bind_value lookup] at rest
-  simp only [out, flat, Bool.false_or, Bool.false_eq_true, ↓reduceIte] at rest
+  simp only [flat, Bool.false_or, Bool.false_eq_true, ↓reduceIte] at rest
   obtain ⟨⟨⟩, last, ended, finish⟩ := bind_success rest
   have same : last = changed := Untouched.checkPartEnd_readonly _ _ _ _ _ _ ended
   subst last
@@ -93,11 +95,34 @@ theorem checkSimple_initializerField {prog : Program} {fd : FunDecl} {s s' : Sta
     cases run
     change {mid with vars := setVar.go new mid.vars, changes := changed.changes} = _
     rw [midEq]
-  refine ⟨post, ?_⟩
-  have final := update finish
-  unfold receiverAssigned
-  rw [out]
-  exact final
+  exact ⟨writable, post, update finish⟩
+
+/-- Updating a complete variable at a field leaves a complete value,
+still held at the root. The change to its record can affect the paths
+of touched fields. The other records are unchanged. -/
+theorem directField_records {prog : Program} {vars : List VarState} {v : VarState} {path : Path}
+    (found : vars.find? (·.name == v.name) = some v) (full : v.uninit = []) :
+    ∃ before after next, vars = before ++ v :: after ∧
+      setVar.go (receiverAssigned prog v path) vars = before ++ next :: after ∧
+      next.name = v.name ∧ next.ty = v.ty ∧ next.access = v.access ∧
+      next.uninit = [] ∧ initialized next.held [] = false := by
+  induction vars with
+  | nil => simp at found
+  | cons u rest ih =>
+    by_cases same : u.name = v.name
+    · have eq : u = v := by simpa [List.find?, same] using found
+      subst u
+      refine ⟨[], rest, receiverAssigned prog v path, rfl, ?_, rfl, rfl, rfl, ?_, ?_⟩
+      · simp [setVar.go, receiverAssigned]
+      · simp [receiverAssigned, full, initPart]
+      · simp only [receiverAssigned, initialized_uninitialize]; simp [initialized]
+    · have tail : rest.find? (·.name == v.name) = some v := by
+        simpa [List.find?, beq_eq_false_iff_ne.mpr same] using found
+      obtain ⟨before, after, next, old, updated, facts⟩ := ih tail
+      refine ⟨u :: before, after, next, by rw [old]; rfl, ?_, facts⟩
+      rw [setVar.go]
+      simp only [show (receiverAssigned prog v path).name = v.name from rfl,
+        beq_eq_false_iff_ne.mpr same, Bool.false_eq_true, ite_false, updated, List.cons_append]
 
 /-- A direct variable assignment checks the end of the previous
 value at the root and updates its record. This covers both a mutable

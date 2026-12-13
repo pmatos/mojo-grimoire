@@ -30,7 +30,7 @@ on either side of the mutable element, even across intervening arguments.
 Copying a scalar element by value does not count as a borrow.
 :::
 
-:::readable MojoGrimoire.Soundness.prepareArg_listElement (pin := MojoGrimoire.Soundness.Overwrites) (pin := MojoGrimoire.Soundness.RunEnd)
+:::readable MojoGrimoire.Soundness.prepareArg_listElement (pin := MojoGrimoire.Soundness.Overwrites) (pin := MojoGrimoire.Soundness.OverwritesAt) (pin := MojoGrimoire.Soundness.RunEnd)
 On a reachable path, preparing the argument in a matching frame
 evaluates the index. Under the scalar call assumptions, computing
 the index may overwrite scalar cells but leaves the list intact.
@@ -55,7 +55,9 @@ MojoGrimoire.Check.ListBorrow 18338966295451154169
 
 MojoGrimoire.Soundness.prepareArg_listElement 17485843173296921130
 
-MojoGrimoire.Soundness.Overwrites 13284845450615431647
+MojoGrimoire.Soundness.Overwrites 7030808580236977810
 
 MojoGrimoire.Soundness.RunEnd 1187765836148913997
+
+MojoGrimoire.Soundness.OverwritesAt 8704389062946917866
 ```

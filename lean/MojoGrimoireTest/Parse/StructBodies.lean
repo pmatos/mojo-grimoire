@@ -138,6 +138,10 @@ private def empty : String :=
   some (.rejected ⟨"f", .unknownVariable "Self"⟩)
 
 -- The unresolved name is Self, before an initializer or an argument.
+#guard runLines ["def main():", "    var x = Self()"] ==
+  some (.rejected ⟨"main", .unknownVariable "Self"⟩)
+#guard runLines ["def main():", "    Self(zz)"] ==
+  some (.rejected ⟨"main", .unknownVariable "Self"⟩)
 #guard runLines ["def main():", "    var x: Self = zz"] ==
   some (.rejected ⟨"main", .unknownVariable "Self"⟩)
 #guard runLines ["def main():", "    var xs = List[Self](missing)"] ==
