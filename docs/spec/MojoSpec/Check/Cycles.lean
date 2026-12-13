@@ -62,5 +62,5 @@ MojoGrimoire.Check.reach 7734072837559769329
 
 MojoGrimoire.Check.rejectedCycle 14246891239850781155
 
-MojoGrimoire.Check.elemBase 16519205532748788881
+MojoGrimoire.Check.elemBase 7649942656210883174
 ```

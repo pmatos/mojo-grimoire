@@ -46,13 +46,10 @@ the compiler reports "value has no attribute".
 - `__contains__(v)` takes the array and `v`, an element, `read`, and gives
   whether an element equals `v`, as a list's does
   ([semantics-list-methods.md](semantics-list-methods.md)): a transfer
-  `p^` borrows `p`, and the elements must be ones the model compares,
-  `Int`, `Bool`, and arrays and lists of those. For a struct element the
-  compiler checks the element type's conformance to `Equatable`
-  ("violated constraint" when it does not conform); the model keeps
-  `unknownAttribute` until conformances come with #194, as for a list.
-  So it does for elements that hold `None`, which the compiler rejects
-  the same way (`MojoGrimoire.Check.holdsNone`).
+  `p^` borrows `p`. The element type must conform to
+  [Equatable](semantics-comparison-traits.md) (#194). The search compares
+  each element to the argument in order and stops at the first match.
+  A noncopyable element may be searched for in an array.
 - `__getitem__(i)` with one argument is the subscript `a[i]`, a reference
   to the element, so it may be bound with `ref`, changed through or passed
   `mut`, and on a `read` parameter it may not change (`immutablePlace`).

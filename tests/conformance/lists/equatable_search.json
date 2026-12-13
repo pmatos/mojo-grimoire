@@ -1,0 +1,19 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "eq 1 1",
+    "eq 2 1",
+    "eq 1 1",
+    "drop 1",
+    "2",
+    "eq 1 2",
+    "eq 2 2",
+    "drop 2",
+    "drop 1",
+    "drop 2",
+    "drop 1",
+    "True"
+  ],
+  "class": null,
+  "diagnostic": null
+}

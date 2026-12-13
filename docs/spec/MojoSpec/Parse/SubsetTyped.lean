@@ -114,7 +114,8 @@ condition, and its blocks statement by statement.
 *Definition: in a program.* Each function, method, initializer and
 destructor is walked as inference reads it, with its builtin type names
 bound, the types a variable hides marked, `Self` resolved, and each
-shadowing variable under its own name. The walk starts from the
+shadowing variable under its own name. Comparison defaults are available
+when inferring calls. The walk starts from the
 parameters and reports the first construct at the line of its statement.
 :::
 
@@ -129,7 +130,7 @@ even when its name starts with `__call_ref`.
 :::
 
 ```pins
-MojoGrimoire.Parse.typedOutsideSubset 2607378439785036274
+MojoGrimoire.Parse.typedOutsideSubset 16609562630005531381
 
 MojoGrimoire.Parse.Declared.typedOutside 8534635164515822275
 

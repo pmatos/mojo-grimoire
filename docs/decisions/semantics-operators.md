@@ -277,8 +277,7 @@ Each of these keeps the result the model gave before #191:
   back), reading a field, an element or a method of its value, its
   transfer, its copy and `ref r = p[i]`, which the model rejects as
   `notAList` (#198).
-- The methods that `Equatable` and `Comparable` supply by default (#194)
-  and a call of a field (#196).
+- A call of a field (#196).
 - The order of the compiler's passes across a call
   ([semantics-error-order.md](semantics-error-order.md#calls-and-initializers)).
 - `+` and `*` of lists, which the compiler's `List` declares (#188). The
