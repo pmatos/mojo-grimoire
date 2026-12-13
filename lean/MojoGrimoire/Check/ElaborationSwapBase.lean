@@ -191,9 +191,6 @@ theorem recheckArgs_eq (p : Program) (args : List Expr) (ls : List (List Place Ã
     recheckArgs (elabProgram p) args ls = recheckArgs p args ls := by
   simp only [recheckArgs, recheckLocs_eq, recheckLiterals_eq]
 
-theorem firstElemLocs_eq (p : Program) (e : Expr) : firstElemLocs (elabProgram p) e = firstElemLocs p e := by
-  unfold firstElemLocs; split <;> simp only [lateGetter_eq, lateLocsList_eq]
-
 theorem notPlaceError_eq (p : Program) (fit : Fit) (callee : Name) (e : Expr) :
     notPlaceError (elabProgram p) fit callee e = notPlaceError p fit callee e := by
   simp only [notPlaceError, lateGetter_eq]
