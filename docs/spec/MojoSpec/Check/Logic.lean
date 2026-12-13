@@ -61,10 +61,9 @@ A `var self` gets a copy of the left
 operand on either path, even of a temporary or a transfer, since the
 left operand may be the result: a struct that is not `ImplicitlyCopyable`
 is `implicitCopy`. On a same-type test a `deinit self` takes that copy
-too, which Mojo reports before anything else of the test, and on a mixed
-one as any call takes it. The model moves a transfer $`p\,\hat{}` out of
-$`p` there, where Mojo, on the left of a mixed `and` or `or`,
-only borrows it and leaves $`p` initialized.
+too, before the right operand is checked. On the left of a mixed
+`and` or `or`, a bare `p^` is borrowed. A `var` or `deinit self` takes
+a copy of that place and leaves `p` initialized.
 :::
 
 :::readable MojoGrimoire.Check.sameTest MojoGrimoire.Check.leftLacks MojoGrimoire.Check.leftTest MojoGrimoire.Check.copiedLate MojoGrimoire.Check.copiedValue MojoGrimoire.Check.leftConvention MojoGrimoire.Check.checkedBinaryTy

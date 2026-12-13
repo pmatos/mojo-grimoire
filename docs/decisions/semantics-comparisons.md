@@ -283,8 +283,8 @@ it is not zero, and a list when it is not empty
   `e.__bool__()` (`MojoGrimoire.Parse.toBool`, `inferCond`). `not` and
   `truth` read a place by reference, uncopied, and a bare `p^` there is
   the place `transferred p`, which the compiler borrows: `not xs^`,
-  `if xs^:` and `xs^ and x` leave `xs` usable. A struct operand's `p^`
-  still moves (#84).
+  `if xs^:` and `xs^ and x` leave `xs` usable. For structs see
+  [transfers](semantics-transfers.md).
 - The right operand runs only when the left one does not decide. A
   temporary list on the left dies once it is tested, before the right
   operand runs, unless it decides; the temporary of `not`, of `truth` and

@@ -120,7 +120,8 @@ call's misfit of its arguments is that error.
 checked as a transfer but borrowed becomes the place $`p\,\hat{}`: the
 one argument of $`\mathsf{List}[u](p\,\hat{})`, the value of
 $`\_ = p\,\hat{}`, an operand of a comparison that borrows it
-(`borrowedOperand`), and an $`\mathsf{Int}` or a list that
+(`borrowedOperand`), a built-in `print` or `len` argument,
+the left operand of a mixed `and` or `or`, and an $`\mathsf{Int}` or a list that
 $`\mathsf{not}`, a mixed $`\mathsf{and}` or $`\mathsf{or}`, or a
 condition tests. Any other expression
 stays as it is.
