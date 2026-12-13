@@ -56,23 +56,10 @@ def checkConformances (sd : StructDecl) : Except CheckError Unit :=
   for c in sd.conformances do
     unless preludeTraits.contains c do throw (.unknownVariable c)
 
-/-- Checks the parameters `qs` of the initializer `fn` one after the
-other, as Mojo resolves them: each one's type is declarable, then its
-convention is not `deinit`, then its name is not one of the names `seen`
-before it. So `(out self, x: Int, x: Int, deinit y: Int)` repeats `x`, and
-`(out self, deinit x: Nope)` names an unknown type (#882). -/
-def initParams (prog : Program) (fn : Name) : List Name → List Param → Except CheckError Unit
-  | _, [] => pure ()
-  | seen, q :: qs => do
-    unless validTy prog q.ty do throw (typeError prog q.ty)
-    if q.conv == .deinit then throw (.invalidConvention fn)
-    if seen.contains q.name then throw (.duplicate q.name)
-    initParams prog fn (q.name :: seen) qs
-
 /-- Checks the initializers `fds` of the struct `s`, in the order they are
 declared, each whole before the next: its receiver and result
 (`initReceiver`), at most one `out` parameter, its parameters
-(`initParams`), and then that its signature repeats none of the earlier
+(`memberParams`), and then that its signature repeats none of the earlier
 ones, `sigs` (`initSignature`), which Mojo rejects as a redefinition,
 `duplicate`, at the second, whatever the parameter names and the results
 (#419). The earlier ones passed every check, so a repeat is of two
@@ -83,7 +70,7 @@ def checkInits (prog : Program) (s : Name) : List (List (Ty × Conv)) → List F
   | sigs, fd :: fds => do
     initReceiver s fd
     checkOuts fd.name fd.params.tail
-    initParams prog fd.name [] fd.params
+    memberParams prog s fd.name false [] fd.params
     if sigs.contains (initSignature fd) then throw (.duplicate "__init__")
     checkInits prog s (initSignature fd :: sigs) fds
 
@@ -112,7 +99,7 @@ wherever the field stands (#882), and a destructor's shape before both
 checks them with the struct's members. -/
 def checkFieldDecls (prog : Program) (sd : StructDecl) : Except CheckError Unit := do
   checkFieldNames sd
-  checkDeinitDecls sd.name sd.deinitDecls
+  checkDeinitDecls prog sd.name sd.deinitDecls
   checkDelCount sd
   checkInitDecls prog sd
   for (_, t) in sd.fields do

@@ -115,7 +115,9 @@ theorem accepted_method {p : Program} (ok : checkProgram p = .ok ()) (sd : Struc
   change ∃ r, checkMethod p false .flow .ends sd.name fd = .ok r at run
   obtain ⟨r,rr⟩ := run
   cases h : checkSignature p fd with
-  | error err => simp only [checkMethod,methodSignature,h,Bind.bind,Except.bind] at rr; cases rr
+  | error err =>
+    cases hw : memberParams p sd.name fd.name true [] fd.params <;>
+      simp only [checkMethod,methodSignature,hw,h,Bind.bind,Except.bind] at rr <;> cases rr
   | ok uv => cases uv; rfl
 
 def paramStep (p : Program) (a : Param) : Except CheckError (ForInStep PUnit) := do

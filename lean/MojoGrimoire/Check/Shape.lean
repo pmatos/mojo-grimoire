@@ -36,6 +36,25 @@ def checkConventions (fn : Name) (params : List Param) : Except CheckError Unit 
   for prm in params do
     if prm.conv == .deinit then throw (.invalidConvention fn)
 
+/-- Checks the parameters `qs` of the method, initializer or destructor
+`fn` of the struct `s` one after the other, as Mojo resolves them: each
+one's type is declarable; then, if its convention is `deinit`, it is of the
+struct's type, `invalidSelf` otherwise; then its name is not one of the
+names `seen` before it. So `(self, x: Int, x: Int, deinit y: Int)` repeats
+`x`, and `(self, deinit x: Nope)` names an unknown type (#882, #1019). A
+`deinit` parameter of the struct's type is rejected, `invalidConvention`,
+unless `deinitSelf` holds: an initializer may not take one yet (#658). -/
+def memberParams (prog : Program) (s fn : Name) (deinitSelf : Bool) :
+    List Name → List Param → Except CheckError Unit
+  | _, [] => pure ()
+  | seen, q :: qs => do
+    unless validTy prog q.ty do throw (typeError prog q.ty)
+    if q.conv == .deinit then
+      if q.ty != .struct s then throw (.invalidSelf fn)
+      unless deinitSelf do throw (.invalidConvention fn)
+    if seen.contains q.name then throw (.duplicate q.name)
+    memberParams prog s fn deinitSelf (q.name :: seen) qs
+
 /-- Checks the parameters of the method `fd` of the struct `s`: the first is
 `self`, of the struct's type, with the convention `read`, `mut`, `var`,
 `ref` or `out`; at most one parameter is `out`, so a method whose `self`
@@ -57,15 +76,16 @@ def checkMethodShape (s : Name) (fd : FunDecl) : Except CheckError Unit := do
     unless next.ty == .struct s do throw (.invalidSelf fd.name)
   if (fd.params.filter (·.conv == .out)).length > 1 then throw (.invalidConvention fd.name)
   for prm in fd.params.tail do
-    if prm.conv == .deinit && prm.ty != .struct s then throw (.invalidConvention fd.name)
+    if prm.conv == .deinit && prm.ty != .struct s then throw (.invalidSelf fd.name)
 
 /-- Checks the signature of a destructor of the struct `s`, named
 `__deinit__` or `__del__`: one parameter, of the struct's type, passed
 `deinit` or `var`, and no result, not even a reference to `None`. The
-parameter may be named anything. The compiler reports a missing `self`
-first, then its type, then a second parameter, then the result, and then
-any convention but `deinit` or `var`. -/
-def checkDeinitShape (s : Name) (fd : FunDecl) : Except CheckError Unit := do
+parameter may be named anything. The compiler first walks the parameters
+(`memberParams`), and then reports a missing `self`, its type, a second
+parameter, the result, and any convention but `deinit` or `var`. -/
+def checkDeinitShape (prog : Program) (s : Name) (fd : FunDecl) : Except CheckError Unit := do
+  memberParams prog s fd.name true [] fd.params
   let some self := fd.params.head? | throw (.invalidSelf fd.name)
   if self.conv == .out then throw (.invalidSelf fd.name)
   unless self.ty == .struct s do throw (.invalidSelf fd.name)
@@ -77,12 +97,12 @@ def checkDeinitShape (s : Name) (fd : FunDecl) : Except CheckError Unit := do
 each has the shape `checkDeinitShape` gives, and a second one whose own
 shape holds is the redefinition of the first, `duplicate "__deinit__"`,
 the name the compiler gives both. -/
-def checkDeinitDecls (s : Name) : List FunDecl → Except CheckError Unit
+def checkDeinitDecls (prog : Program) (s : Name) : List FunDecl → Except CheckError Unit
   | [] => pure ()
-  | [fd] => checkDeinitShape s fd
+  | [fd] => checkDeinitShape prog s fd
   | fd :: fd2 :: _ => do
-    checkDeinitShape s fd
-    checkDeinitShape s fd2
+    checkDeinitShape prog s fd
+    checkDeinitShape prog s fd2
     throw (.duplicate "__deinit__")
 
 /-- Checks the receiver and the result of the initializer `fd` of the

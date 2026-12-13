@@ -46,6 +46,16 @@ theorem validTy_names (p q : Program) (names : p.structs.map StructDecl.name = q
   | list _ ih | array _ _ ih => exact ih
   | _ => rfl
 
+/-- Two programs that declare the same structs walk the parameters of a
+member alike. -/
+theorem memberParams_names (p q : Program)
+    (names : p.structs.map StructDecl.name = q.structs.map StructDecl.name)
+    (s fn : Name) (deinitSelf : Bool) (seen : List Name) (qs : List Param) :
+    memberParams p s fn deinitSelf seen qs = memberParams q s fn deinitSelf seen qs := by
+  induction qs generalizing seen with
+  | nil => rfl
+  | cons a as ih => simp only [memberParams, validTy_names p q names, typeError_names p q names, ih]
+
 /-- Direct rechecking of a lowered ordinary function in the lowered
 program gives exactly the original result, including its missing return. -/
 theorem checkBody_empty_elabProgram (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool)
@@ -79,7 +89,9 @@ theorem checkMethod_empty (p : Program) (s : Name) (fd : FunDecl) (mode : Bool) 
   have os : (elabFun p fd).origin = none := valueResult
   have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by
     simp [elabProgram,elabStruct]
-  simp only [checkMethod, methodSignature, checkSignature, originNames, Option.getD_none, ps, rs, os,
+  have nm : (elabFun p fd).name = fd.name := rfl
+  simp only [checkMethod, methodSignature, checkSignature, originNames, Option.getD_none, ps, rs, os, nm,
+    memberParams_names _ _ names,
     valueResult, op, shape, ownedByValue, List.any_nil, Bool.false_and, Bool.false_eq_true, ite_false,
     validTy_names _ _ names, typeError_names _ _ names,
     checkBody_empty_elabProgram p fd mode ph stage false (some (some s)) empty ordinary valueResult phase]

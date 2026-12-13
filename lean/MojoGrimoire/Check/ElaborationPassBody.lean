@@ -241,8 +241,10 @@ theorem methodSignature_noOrigin (p : Program) (s : Name) (fd : FunDecl) (t u : 
   have shape : checkMethodShape s (elabFun p fd) = checkMethodShape s fd := rfl
   have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by
     simp [elabProgram,elabStruct]
+  have nm : (elabFun p fd).name = fd.name := rfl
+  have ps : (elabFun p fd).params = fd.params := rfl
   unfold methodSignature
-  rw [op, shape]
+  rw [op, shape, nm, ps, memberParams_names _ _ names]
   simp only [checkSignature,originNames,elabFun,noOrigin,Option.getD_none,validTy_names _ _ names,
     typeError_names _ _ names,ownedByValue,List.any_nil,Bool.false_and,Bool.false_eq_true,ite_false]
 

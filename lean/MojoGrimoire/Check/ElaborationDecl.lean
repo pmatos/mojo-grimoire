@@ -173,12 +173,26 @@ theorem checkSignature_eq (p : Program) (fd : FunDecl) :
 theorem checkFunctionName_eq (p : Program) (fd : FunDecl) :
     checkFunctionName (elabFun p fd) = checkFunctionName fd := rfl
 
-/-- Elaboration keeps the parameters of an initializer, and so their checks. -/
-theorem initParams_eq (p : Program) (fn : Name) (seen : List Name) (qs : List Param) :
-    initParams (elabProgram p) fn seen qs = initParams p fn seen qs := by
+/-- Elaboration keeps the types a program declares, and so the walk of the
+parameters of a member. -/
+theorem memberParams_eq (p : Program) (s fn : Name) (deinitSelf : Bool) (seen : List Name)
+    (qs : List Param) :
+    memberParams (elabProgram p) s fn deinitSelf seen qs =
+      memberParams p s fn deinitSelf seen qs := by
   induction qs generalizing seen with
   | nil => rfl
-  | cons q qs ih => simp only [initParams, validTy_eq, typeError_eq, ih]
+  | cons q qs ih => simp only [memberParams, validTy_eq, typeError_eq, ih]
+
+/-- The checks of destructor declarations agree under elaboration. -/
+theorem checkDeinitDecls_eq (p : Program) (s : Name) (fds : List FunDecl) :
+    checkDeinitDecls (elabProgram p) s fds = checkDeinitDecls p s fds := by
+  have shape (fd : FunDecl) :
+      checkDeinitShape (elabProgram p) s fd = checkDeinitShape p s fd := by
+    simp only [checkDeinitShape, memberParams_eq]
+  match fds with
+  | [] => rfl
+  | [fd] => exact shape fd
+  | fd :: fd2 :: _ => simp only [checkDeinitDecls, shape]
 
 /-- The checks of initializers read their names, parameters, result
 types and reference origins. -/
@@ -194,7 +208,7 @@ theorem checkInits_congr (p : Program) (s : Name) : ∀ (sigs : List (List (Ty �
     obtain ⟨⟨n, ps, r, o⟩, rest⟩ := h
     have recv : initReceiver s fd' = initReceiver s fd := by simp only [initReceiver, n, ps, r, o]
     have sig : initSignature fd' = initSignature fd := by simp only [initSignature, ps]
-    simp only [checkInits, recv, sig, ← n, ← ps, initParams_eq,
+    simp only [checkInits, recv, sig, ← n, ← ps, memberParams_eq,
       checkInits_congr p s (initSignature fd :: sigs) l l' rest]
 
 /-- A struct keeps its fields and copying under elaboration, so the clash of
@@ -297,6 +311,9 @@ theorem checkFieldDecls_eq (p : Program) (sd : StructDecl) :
   have del : checkDelCount (elabStruct p sd) = checkDelCount sd := by
     simp only [checkDelCount, delCount_eq]
   simp only [checkFieldDecls, checkFieldNames_eq, del, checkInitDecls_eq]
+  have deinits : checkDeinitDecls (elabProgram p) (elabStruct p sd).name (elabStruct p sd).deinitDecls =
+      checkDeinitDecls p sd.name sd.deinitDecls := checkDeinitDecls_eq p sd.name sd.deinitDecls
+  rw [deinits]
   simp [elabStruct, validTy_eq, typeError_eq]
   all_goals rfl
 

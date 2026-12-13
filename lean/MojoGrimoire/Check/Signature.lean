@@ -202,8 +202,8 @@ def originNames (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) :
     originNames prog fd byValue os
 
 /-- Checks the signature of the method `fd` of the struct `s`, in the
-order Mojo resolves it: the types of its parameters and its result
-(`checkSignature`), then the names of its origin (`originNames`), where a
+order Mojo resolves it: its parameters one at a time (`memberParams`),
+their names and types and its result (`checkSignature`), then the names of its origin (`originNames`), where a
 `read` `Int` or `Bool` is rejected when `byValue` holds, and then a `var`
 one (`ownedByValue`), then its `self`
 (`checkMethodShape`), and last an operator method's operand count and
@@ -212,6 +212,7 @@ missing `self` of `def other(a: Nope)`, and an origin on a `read` `Int`
 before the missing `self` or the wrong number of operands (#231). -/
 def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk Bool) :
     Except CheckError Unit := do
+  memberParams prog s fd.name true [] fd.params
   checkSignature prog fd
   originNames prog fd byValue (fd.origin.getD [])
   ownedByValue prog fd byValue (fd.origin.getD [])

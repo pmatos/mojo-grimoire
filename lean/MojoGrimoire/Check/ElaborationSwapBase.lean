@@ -258,7 +258,9 @@ theorem methodSignature_eq (p : Program) (s : Name) (fd : FunDecl) (t : Thunk Bo
   have shape : checkMethodShape s (elabFun p fd) = checkMethodShape s fd := rfl
   have op : operatorMisfit (elabFun p fd) = operatorMisfit fd := rfl
   have os : (elabFun p fd).origin = fd.origin := rfl
-  simp only [methodSignature, checkSignature_eq, originNames_eq, ownedByValue_eq, os, shape, op]
+  have nm : (elabFun p fd).name = fd.name := rfl
+  have ps : (elabFun p fd).params = fd.params := rfl
+  simp only [methodSignature, nm, ps, memberParams_eq, checkSignature_eq, originNames_eq, ownedByValue_eq, os, shape, op]
 
 /-- The declarations resolve the same structs in their order under the
 declarations of the explicit form, which keep every signature and every

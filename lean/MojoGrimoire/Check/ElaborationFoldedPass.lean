@@ -257,27 +257,30 @@ theorem phase_bodies {exact : Bool} (p : Program) (strict : Bool) (ph : Phase) (
           (Thunk.mk fun _ => resolvesBefore (elabProgram p) (some sd.name, (elabFun p fd).name)) = .ok () := by
         rw [methodSignature_eq]
         unfold methodSignature at hm ⊢
-        cases hs : checkSignature p fd with
-        | error e => simp [hs, bind, Except.bind] at hm
+        cases hw : memberParams p sd.name fd.name true [] fd.params with
+        | error e => simp [hw, bind, Except.bind] at hm
         | ok _ =>
-          simp only [hs, bind, Except.bind] at hm ⊢
-          cases ho : originNames p fd (Thunk.mk fun _ => resolvesBefore p (some sd.name, fd.name))
-              (fd.origin.getD []) with
-          | error e => simp [ho] at hm
+          cases hs : checkSignature p fd with
+          | error e => simp [hw, hs, bind, Except.bind] at hm
           | ok _ =>
-            have le : (Thunk.mk fun _ => resolvesBefore (elabProgram p) (some sd.name, (elabFun p fd).name)).get =
-                true → (Thunk.mk fun _ => resolvesBefore p (some sd.name, fd.name)).get = true := fun hb => by
-              change resolvesBefore (elabProgram p) (some sd.name, fd.name) = true at hb
-              show resolvesBefore p (some sd.name, fd.name) = true
-              exact resolution _ hb
-            rw [originNames_weaker p fd _ _ le _ ho]
-            simp only [ho] at hm ⊢
-            cases hv : ownedByValue p fd (Thunk.mk fun _ => resolvesBefore p (some sd.name, fd.name))
+            simp only [hw, hs, bind, Except.bind] at hm ⊢
+            cases ho : originNames p fd (Thunk.mk fun _ => resolvesBefore p (some sd.name, fd.name))
                 (fd.origin.getD []) with
-            | error e => simp [hv] at hm
-            | ok x =>
-              rw [ownedByValue_weaker p fd _ _ le _ (by cases x; exact hv)]
-              simpa only [hv] using hm
+            | error e => simp [ho] at hm
+            | ok _ =>
+              have le : (Thunk.mk fun _ => resolvesBefore (elabProgram p) (some sd.name, (elabFun p fd).name)).get =
+                  true → (Thunk.mk fun _ => resolvesBefore p (some sd.name, fd.name)).get = true := fun hb => by
+                change resolvesBefore (elabProgram p) (some sd.name, fd.name) = true at hb
+                show resolvesBefore p (some sd.name, fd.name) = true
+                exact resolution _ hb
+              rw [originNames_weaker p fd _ _ le _ ho]
+              simp only [ho] at hm ⊢
+              cases hv : ownedByValue p fd (Thunk.mk fun _ => resolvesBefore p (some sd.name, fd.name))
+                  (fd.origin.getD []) with
+              | error e => simp [hv] at hm
+              | ok x =>
+                rw [ownedByValue_weaker p fd _ _ le _ (by cases x; exact hv)]
+                simpa only [hv] using hm
       simp only [checkMethod, hm, bind, Except.bind] at ok
       simp only [checkMethod, kept, bind, Except.bind]
       exact h r ev ok
