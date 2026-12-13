@@ -270,8 +270,8 @@ reads but the subset excludes end with exit 3 too
   the `:` followed by a deeper line is not the whole body; the compiler
   reads the deeper lines as the body, and the model rejects them (#1007).
   Docstrings at another indentation than the members' are still syntax
-  errors (#981). A `"""` string may span lines, and the tokens after it
-  are on the line where it closes.
+  errors (#981). For all four delimiters, see
+  [String literals](conformance-parse-docstrings.md#string-literals).
 - `List[T]()` is an empty list. `List[T](e1, …, en)` with arguments is
   read as its own expression, which the checker accepts only for one
   argument that is a list or an array of `T`, or a call of `range` (see
