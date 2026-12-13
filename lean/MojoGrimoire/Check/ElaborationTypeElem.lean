@@ -37,11 +37,12 @@ theorem try_fails {α : Type} (x : CheckM α) (h : CheckError → CheckM α) (s 
   show tryCatch (x.run s) (fun e => (h e).run s) = _
   rw [fails]; rfl
 
-/-- The rerun of the indices, with every check on, fails in a later phase
-than the current one, and not by an out-of-bounds constant index into a
-place of type `Int`. -/
+/-- With every check on, the indices fail in a later phase, or give the
+literal failure before instantiation (#822). Exclude an out-of-bounds
+constant index into an `Int`, which has a separate rule. -/
 def Excused (p : Program) (s : State) (check : CheckM Unit) : Prop :=
-  ∃ e, check.run {s with allChecks := true} = .error e ∧ s.phase.rank < e.phase.rank ∧
+  ∃ e, check.run {s with allChecks := true} = .error e ∧
+    (s.phase.rank < e.phase.rank ∨ (e = .noMatchingInit .int ∧ s.phase ≠ .inst)) ∧
     ∀ r i, e = .constantIndexOutOfBounds (.index r i) → ∃ t, (placeTy p r).run s = .ok (t,s) ∧ t ≠ .int
 
 theorem elem_excused (p : Program) (q : Place) (check : CheckM Unit) (s : State)
@@ -63,9 +64,15 @@ theorem elem_excused (p : Program) (q : Place) (check : CheckM Unit) (s : State)
     dsimp only
     simp only [↓reduceIte]
     rw [bind_value getS,StateT.run_bind,try_fails _ _ s e raised]
-    have passes : (if (!s.allChecks && decide (s.phase.rank < e.phase.rank)) = true then pure true
+    have passes : (if !s.allChecks && (s.phase.rank < e.phase.rank ||
+        (e == .noMatchingInit .int && s.phase != .inst)) then pure true
         else throw e : CheckM Bool).run s = .ok (true,s) := by
-      simp only [ordinary,Bool.not_false,Bool.true_and,decide_eq_true_eq,later,ite_true]; rfl
+      have deferred : (s.phase.rank < e.phase.rank ||
+          (e == .noMatchingInit .int && s.phase != .inst)) = true := by
+        rcases later with h | ⟨rfl, h⟩
+        · simp [h]
+        · cases phase : s.phase <;> first | rfl | exact absurd phase h
+      simp only [ordinary, Bool.not_false, Bool.true_and, deferred, ite_true]; rfl
     split
     · rename_i r i
       obtain ⟨t,typed,other⟩ := special r i rfl
@@ -74,6 +81,22 @@ theorem elem_excused (p : Program) (q : Place) (check : CheckM Unit) (s : State)
       simp only [notInt,Bool.false_eq_true,ite_false]
       rw [passes]; rfl
     · rw [passes]; rfl
+
+/-- For an excused failure the ordinary index check in `checkAssign` runs
+from the original state. In particular any genuine type error of the
+indices remains a type error, even in a body that is never called. -/
+theorem binarySelf_excused (p : Program) (q : Place) (e : Expr) (s : State)
+    (ordinary : s.allChecks = false) (excused : Excused p s (checkIndices p q)) :
+    ((do rejectBinarySelf p q e; checkIndices p q) : CheckM Unit).run s =
+      (checkIndices p q).run s := by
+  have clear : (rejectBinarySelf p q e).run s = .ok ((), s) := by
+    unfold rejectBinarySelf
+    split
+    · split
+      · exact elem_excused p q _ s ordinary excused
+      · rfl
+    · rfl
+  rw [bind_value clear]
 
 /-- A place's shape depends only on the declared types of the visible
 bindings. -/
