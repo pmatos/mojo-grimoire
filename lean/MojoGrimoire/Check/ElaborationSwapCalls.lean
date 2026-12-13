@@ -122,6 +122,10 @@ theorem checkPreCall_eq (p : Program) (e : Expr) (pre : List Place) (target : Op
     checkPreCall (elabProgram p) e pre target = checkPreCall p e pre target := by
   simp only [checkPreCall, endDrops_eq, callSig_eq, readBorrowingArgs_eq, placeTy_eq, methodSig_eq]
 
+theorem checkPrintMoves_eq (p : Program) (args : List Expr) :
+    checkPrintMoves (elabProgram p) args = checkPrintMoves p args := by
+  simp only [checkPrintMoves, nestedLocs_eq, lateLocs_eq, transferPlace_eq, StoragePreservation.readPlace_eq]
+
 theorem checkPrintLiteralDrops_eq (p : Program) :
     checkPrintLiteralDrops (elabProgram p) = checkPrintLiteralDrops p := by
   funext e

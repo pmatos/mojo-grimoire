@@ -124,6 +124,7 @@ theorem exprKept (prog : Program) : (e : Expr) → plainExpr e = true → ExprKe
         keep_steps
         all_goals first
           | (rw [finishGetterLoads_clean prog _ _ clean]; exact Preserves.pure _)
+          | (rw [checkPrintMoves_plain prog h]; exact Preserves.pure _)
           | (rw [forM_checkPrintLiteralDrops_plain prog h]; exact Preserves.pure _)
           | exact (each _ (by simp_all)).indexed _ rfl _
           | exact (each _ (by simp_all)).checked _ _ _ _

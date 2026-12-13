@@ -211,9 +211,10 @@ theorem checkExprAs_call (prog : Program) (asRef : Bool) (f : Name) (args : List
           | e => do checkExprAs prog (← locOf prog e).isSome e)
         | "len", _, .unknownFunction _ => lenCall prog args (typeArgs prog args) (pure .unknown)
         | "print", ps, .unknownFunction _ => do
-          let ks ← typedFirst (typeArgs prog ps) (printArgs prog ps)
+          let ks ← deferMatch? (some fun _ => pure ()) (ownArgs prog ps) (printArgs prog ps)
           recheckPlaces prog ps ks
           recheckLiterals prog ps ks
+          checkPrintMoves prog ps
           let _ ← finishGetterLoads prog ps .getters .noneType
           ps.forM (checkPrintLiteralDrops prog)
           pure .noneType
@@ -228,12 +229,12 @@ theorem checkPrintArg_place (prog : Program) (p : Place) :
       checkIndices prog p
       let t ← readPlace prog p
       unless printable t do throw (CheckError.notPrintable t)) := by
-  first | (rw [checkPrintArg]; done) | (rw [checkPrintArg]; rfl) | (unfold checkPrintArg; rfl) | (rw [checkPrintArg] <;> (intros; contradiction))
+  simp [checkPrintArg, unresolvedPrint]
 
 /-- `print` checks any other value but a string by reference. -/
 theorem checkPrintArg_value (prog : Program) {e : Expr} (notPlace : ∀ p, e ≠ .place p) (notStr : ∀ t, e ≠ .str t)
     (notDrops : ∀ inner pre early post, e ≠ .withDrops inner pre early post) :
-    checkPrintArg prog e = (do
+    checkPrintArg prog e = (if unresolvedPrint e then throw (.typeMismatch .unknown .unknown) else do
       let t ← checkExprAs prog true e true
       unless printable t do throw (CheckError.notPrintable t)) := by
   cases e

@@ -61,6 +61,18 @@ theorem printLiterals {P : List (Name × Ty)} (prog : Program) (args : List Expr
       rw [Check.recheckLiterals_cons prog a tail k ks locs]
       exact ih ks fun b mem => fields b (.tail _ mem)
 
+/-- Scalars and literal text transfer no elements when printed. -/
+theorem printMoves {P : List (Name × Ty)} (prog : Program) (args : List Expr)
+    (fields : ∀ e ∈ args, opArg prog P e = true ∨ ∃ text, e = .str text) :
+    checkPrintMoves prog args = pure () := by
+  have none : args.flatMap printGroups = [] := by
+    refine List.flatMap_eq_nil_iff.mpr fun e mem => ?_
+    rcases fields e mem with h | ⟨_, rfl⟩
+    · rcases opArg_cases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, rfl, _⟩ |
+        ⟨_, _, rfl, _⟩ | ⟨_, _, _, rfl, _⟩ <;> simp [printGroups]
+    · simp [printGroups]
+  simp [checkPrintMoves, none]
+
 /-- Neither scalar operands nor literal text leave a getter to clean up. -/
 theorem printGettersCleanup {P : List (Name × Ty)} (prog : Program) (args : List Expr)
     (fields : ∀ e ∈ args, opArg prog P e = true ∨ ∃ text, e = .str text) :

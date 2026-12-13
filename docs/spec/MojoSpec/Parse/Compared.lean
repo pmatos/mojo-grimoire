@@ -97,6 +97,15 @@ as inferred, since no type is expected of them. Otherwise the literal
 keeps what inference gave it with no type expected.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.printArg
+A literal passed to the standard library's `print` takes its element
+type from the first element. A later literal that fits takes that type,
+including at nested levels. In `print([List[Int](), []])`, both elements
+are empty lists of integers. In `print([1, []])`, the second element
+must initialize an `Int`. An argument that cannot take the required type
+leaves the argument pack unresolved.
+:::
+
 :::readable MojoGrimoire.Parse.lenConverted
 *Definition: a literal converted for `len`.* Given the form and the type
 of the first element of a literal passed to `len`, and a way to infer
@@ -117,6 +126,8 @@ only the form of a literal.
 :::
 
 ```pins
+MojoGrimoire.Parse.TyEnv.printArg 262863517750611126
+
 MojoGrimoire.Parse.openLiteralTy 18227918652097019939
 
 MojoGrimoire.Parse.elemExpected 9424719100606871846

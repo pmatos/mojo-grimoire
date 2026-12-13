@@ -38,7 +38,10 @@ A literal has its type; a place is checked by its indices, then read by referenc
 :::
 
 :::readable MojoGrimoire.Check.checkPrintArg_place MojoGrimoire.Check.checkPrintArg_value MojoGrimoire.Check.printable_int MojoGrimoire.Check.printable_bool MojoGrimoire.Check.printable_none
-`print` reads a place by reference, and checks any other value but a string by reference; it writes an `Int` and a `Bool`, and not `None`.
+`print` writes literal text directly and checks other values by
+reference. An empty literal with no type
+leaves its argument unresolved. Of the scalar types, `print` writes an
+`Int` and a `Bool`. A value of type `None` is `notPrintable`.
 :::
 
 :::readable MojoGrimoire.Check.checkConstructed_value MojoGrimoire.Check.checkConstructed_call
@@ -102,11 +105,11 @@ MojoGrimoire.Check.checkExprAs_binary_modes 13614496413798150952
 
 MojoGrimoire.Check.checkExprAs_call_modes 1385317397394428712
 
-MojoGrimoire.Check.checkExprAs_call 8034167958425053392
+MojoGrimoire.Check.checkExprAs_call 11731747821152384510
 
 MojoGrimoire.Check.checkPrintArg_place 2067713117546578376
 
-MojoGrimoire.Check.checkPrintArg_value 17541738783842088615
+MojoGrimoire.Check.checkPrintArg_value 8823656279745434583
 
 MojoGrimoire.Check.printable_int 2545004211448544604
 

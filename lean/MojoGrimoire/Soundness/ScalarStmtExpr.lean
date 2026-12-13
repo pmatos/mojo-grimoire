@@ -52,7 +52,7 @@ theorem checkedScalarPrintArg {prog : Program} {s : Check.State} {e : Expr} {L R
     | (rw [Check.checkPrintArg_value prog (fun _ e => by cases e) (fun _ e => by cases e)
            (fun _ _ _ _ e => by cases e),
          scalarExprModes (opArg_of_expr h)]
-       exact printResult check)
+       simpa only [unresolvedPrint, Bool.false_eq_true, ↓reduceIte] using printResult check)
 
 /-- A successful scalar initializer check derives the expression at its
 declared target type. -/

@@ -51,8 +51,10 @@ its getter as a method.
 variable named `print` whose struct declares one, its arguments expected
 to have the types of that method's parameters; with no variable
 of that name in scope, a call of the program's own struct or function
-named `print`, which hides the standard library's (`builtinPrint`); and otherwise the `print` statement, whose arguments are expected
-to have no type.
+named `print`, which hides the standard library's (`builtinPrint`).
+Otherwise the standard library's `print` takes arguments with no declared
+parameter type. In a nested literal its first element may supply the type
+of the others (`TyEnv.printArg`).
 :::
 
 :::readable MojoGrimoire.Parse.inferCond
@@ -132,7 +134,7 @@ MojoGrimoire.Parse.FunDecl.inferStart 7069911409007973381
 
 MojoGrimoire.Parse.eagerValue 1235852850142766857
 
-MojoGrimoire.Parse.inferPrint 16206445585531846833
+MojoGrimoire.Parse.inferPrint 14111907094794542285
 
 MojoGrimoire.Parse.inferCond 11844788269487853868
 

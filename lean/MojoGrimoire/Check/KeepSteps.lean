@@ -98,6 +98,14 @@ theorem finishCall_vars (prog : Program) (asRef late : Bool) (callee : Name) (si
     plainArgs_literalDrops prog plain, plainArgs_consumed _ plain, List.forIn_nil]
   keep_steps
 
+theorem checkPrintMoves_plain (prog : Program) {args : List Expr} (plain : plainArgs args = true) :
+    checkPrintMoves prog args = pure () := by
+  have none : args.flatMap printGroups = [] := by
+    refine List.flatMap_eq_nil_iff.mpr fun e mem => ?_
+    have h := (plainArgs_iff args).mp plain e mem
+    cases e <;> first | (simp [plainExpr] at h; done) | simp [printGroups]
+  simp [checkPrintMoves, none]
+
 theorem forM_checkPrintLiteralDrops_plain (prog : Program) {args : List Expr} (plain : plainArgs args = true) :
     args.forM (checkPrintLiteralDrops prog) = pure () := by
   induction args with

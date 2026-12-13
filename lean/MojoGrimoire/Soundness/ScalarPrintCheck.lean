@@ -72,13 +72,13 @@ theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {a
         exact CheckReads.pure _ (.inr ⟨text, eq⟩)
     exact CheckReads.bind arg fun _ typed => (markReads s).weaken fun _ _ => typed
   have preparation := mapMarks args.attach action s q each
-  apply CheckReads.bind (CheckReads.typedFirst _ preparation)
+  apply CheckReads.bind (preparation.agrees (deferMatch?_agrees _ _ _))
   intro marks typed
   have fields : ∀ e ∈ args, opArg prog P e = true ∨ ∃ text, e = .str text :=
     fun e mem => (opPrintExpr_iff.mp (exprs e mem)).imp_left opArg_of_expr
   apply CheckReads.bind (printRecheck fragment args marks fields)
   intro _ _
-  rw [printLiterals prog args marks fields,
+  rw [printLiterals prog args marks fields, printMoves prog args fields,
     Check.finishGetterLoads_clean prog _ _ (printGettersCleanup prog args fields),
     printDrops prog args fields]
   simp only [pure_bind]

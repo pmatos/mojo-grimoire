@@ -23,7 +23,7 @@ the arguments, each argument has its type, and each type is an `Int` or a
 state and types each at a printable scalar. When its arguments use list variables only
 where the fragment allows, validating `print` used as a value checks and
 marks its arguments, rechecks their places and literals,
-finishes their getter loads, and types the call `None`.
+moves no literal elements, finishes their getter loads and types the call `None`.
 :::
 
 ```pins
@@ -41,5 +41,5 @@ MojoGrimoire.Soundness.printArgReads 6677621662973599775
 
 MojoGrimoire.Soundness.printArgsReads 4364214685685502473
 
-MojoGrimoire.Soundness.printValueReads 15801681016868689559
+MojoGrimoire.Soundness.printValueReads 9315346618756591734
 ```

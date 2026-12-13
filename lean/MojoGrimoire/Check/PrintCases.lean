@@ -53,7 +53,7 @@ theorem printArg_wrapped (prog : Program) (t : Ty) (es : List Expr)
 /-- `print` checks any other value but a string by reference. -/
 theorem printArg_value (prog : Program) {e : Expr} (notStr : ∀ t, e ≠ .str t)
     (notWrapped : ∀ t es pre early post, e ≠ .withDrops (.list t es) pre early post) :
-    printArg prog e = (do
+    printArg prog e = (if unresolvedPrint e then throw (.typeMismatch .unknown .unknown) else do
       let t ← checkExprAs prog true e true
       unless printable t do throw (CheckError.notPrintable t)) := by
   cases e with
@@ -82,10 +82,11 @@ around a literal argument once the operation's operands are read. -/
 theorem checkSimple_print (prog : Program) (sig : FunDecl) (args : List Expr) :
     checkSimple prog sig (.print args) = (do
       rejectCalledVar prog "print" (typeArgs prog args)
-      let ks ← typedFirst (args.forM (argOwn prog))
+      let ks ← deferMatch? (some fun _ => pure ()) (args.forM (argOwn prog))
         (args.attach.mapM fun ⟨e, _⟩ => do checkPrintArg prog e; mark)
       recheckPlaces prog args ks
       recheckLiterals prog args ks
+      checkPrintMoves prog args
       let _ ← finishGetterLoads prog args .getters .noneType
       args.forM (checkPrintLiteralDrops prog)) := by
   rw [checkSimple.eq_def]

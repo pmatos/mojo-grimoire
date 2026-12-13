@@ -170,7 +170,8 @@ theorem checkSimple_expr_vars (prog : Program) (sig : FunDecl) {e : Expr} (plain
 theorem checkSimple_print_vars (prog : Program) (sig : FunDecl) {args : List Expr}
     (plain : plainArgs args = true) : SameVars (checkSimple prog sig (.print args)) := by
   have clean := plainArgs_clean prog args plain
-  rw [checkSimple_print, finishGetterLoads_clean prog _ _ clean, forM_checkPrintLiteralDrops_plain prog plain]
+  rw [checkSimple_print, checkPrintMoves_plain prog plain, finishGetterLoads_clean prog _ _ clean,
+    forM_checkPrintLiteralDrops_plain prog plain]
   keep_steps
   all_goals exact checkPrintArg_vars prog ((plainArgs_iff args).mp plain _ (Subtype.property _))
 

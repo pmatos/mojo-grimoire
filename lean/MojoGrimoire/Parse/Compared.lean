@@ -164,6 +164,21 @@ def TyEnv.retypeList (prog : Program) (env : TyEnv) (u : Ty) :
   | e :: es => env.retype prog u e :: env.retypeList prog u es
 end
 
+/-- A nested literal passed to the built-in `print`. The first element
+supplies the type for the others at each depth, even for an empty
+literal (#1158). A misfit stays open. When a conversion to `Bool` is
+undecided, leave a nonempty argument as it was. With an empty literal,
+the context distinguishes an unresolved element from a `Bool`
+initializer (`MojoGrimoire.Check.emptyMisfit`). -/
+def TyEnv.printArg (prog : Program) (env : TyEnv) : Expr × Option Ty → Expr
+  | (e@(.list .unknown _), some t) =>
+    if !holdsLiteral e then e else
+    match env.literalFit prog t e with
+    | some false => e
+    | none => if holdsEmpty e then (env.retype prog t e).1 else e
+    | some true => (env.retype prog t e).1
+  | (e, _) => e
+
 /-- The literal `lit`, inferred with no type expected, and its type, once
 it is compared by `op` with an operand of type `t`, on the left when
 `left` holds. It takes `t` when the comparison converts a literal to it

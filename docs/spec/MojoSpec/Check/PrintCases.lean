@@ -30,7 +30,10 @@ operation's operands are read, when the literal is built and before
 `print` writes. Used as a value, `print` writes a string literal as it is;
 any other expression is checked by reference at a type it can write;
 `print` checks no arguments when it has none, and otherwise its first,
-marks it, and then the rest.
+marks it, and then the rest. In both forms, an argument's own error
+precedes a failure to infer the pack. An unresolved literal precedes
+implicit copies. A literal takes its elements after all arguments have
+been evaluated.
 :::
 
 ```pins
@@ -42,7 +45,7 @@ MojoGrimoire.Check.literalLocs_str 14011748149537287469
 
 MojoGrimoire.Check.getterHasCleanup_str 7634362600447628442
 
-MojoGrimoire.Check.checkSimple_print 8999598179207482777
+MojoGrimoire.Check.checkSimple_print 9759666646670164456
 
 MojoGrimoire.Check.checkPrintLiteralDrops_wrapped 11407703051679316257
 
@@ -52,7 +55,7 @@ MojoGrimoire.Check.printArg_str 10628456131514170704
 
 MojoGrimoire.Check.printArg_wrapped 2747082128464063332
 
-MojoGrimoire.Check.printArg_value 17838399329288132749
+MojoGrimoire.Check.printArg_value 9917941911087353982
 
 MojoGrimoire.Check.printArgs_nil 10574421854053784635
 

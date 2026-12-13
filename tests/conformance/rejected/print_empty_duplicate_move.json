@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "argumentExclusivity",
+  "diagnostic": "aliasing values passed mutably to 'elems' argument and passed mutably to 'elems' argument in 'Array[List[Int], Int(3)]' initializer call"
+}

@@ -30,12 +30,14 @@ every check of its right operand that keeps them, and its operands load
 no getter that needs a cleanup.
 :::
 
-:::readable MojoGrimoire.Check.Untouched.finishCall_vars MojoGrimoire.Check.Untouched.forM_checkPrintLiteralDrops_plain
+:::readable MojoGrimoire.Check.Untouched.finishCall_vars MojoGrimoire.Check.Untouched.forM_checkPrintLiteralDrops_plain MojoGrimoire.Check.Untouched.checkPrintMoves_plain
 Once its plain arguments are checked, a call keeps the variable records,
-and `print` of plain arguments checks no drop around a literal.
+and printing plain arguments has no literal elements to move or drop.
 :::
 
 ```pins
+MojoGrimoire.Check.Untouched.checkPrintMoves_plain 11523869177284599707
+
 MojoGrimoire.Check.Untouched.expect_readonly 18057333367377809033
 
 MojoGrimoire.Check.Untouched.rejectMissingGetter_readonly 5118352855321152867

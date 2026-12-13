@@ -14,8 +14,12 @@ open MojoSpecSite
 The value a call that returns a reference gives, whether an operand returns a reference, whether a call is known to return a reference before it is checked, the check of a value argument, the temporary a place through an element of an `Int` is passed as and the rejection of one that a change invalidated, the name of the body a call instantiates, the record of that instantiation, the passing of a place, through the element of an `Int` included, or of a transfer or any other operand to a parameter, and the typing of a call's receiver and arguments before its misfit, are the same under the declarations of the explicit form, for every check of the operands themselves. The explicit form keeps every function, struct and method with its name, parameters and result, and whether a struct declares an `__init__`.
 :::
 
-:::readable MojoGrimoire.Check.SwapPreservation.cleanup_eq MojoGrimoire.Check.SwapPreservation.gettersHaveCleanup_eq MojoGrimoire.Check.SwapPreservation.endDrops_eq MojoGrimoire.Check.SwapPreservation.getterOperand_eq MojoGrimoire.Check.SwapPreservation.readCaptured_eq MojoGrimoire.Check.SwapPreservation.readBorrowingArgs_eq MojoGrimoire.Check.SwapPreservation.checkPreCall_eq MojoGrimoire.Check.SwapPreservation.checkPrintLiteralDrops_eq MojoGrimoire.Check.SwapPreservation.checkCleanup_eq
-Whether a call through a getter is followed by destructions, the destruction of the places released after an operation, the operand a getter reads, the reads of the operands a getter captures and of the arguments that borrow from a destroyed place, and the destructions before and after an operation, are the same under the declarations of the explicit form.
+:::readable MojoGrimoire.Check.SwapPreservation.cleanup_eq MojoGrimoire.Check.SwapPreservation.gettersHaveCleanup_eq MojoGrimoire.Check.SwapPreservation.endDrops_eq MojoGrimoire.Check.SwapPreservation.getterOperand_eq MojoGrimoire.Check.SwapPreservation.readCaptured_eq MojoGrimoire.Check.SwapPreservation.readBorrowingArgs_eq MojoGrimoire.Check.SwapPreservation.checkPreCall_eq MojoGrimoire.Check.SwapPreservation.checkPrintLiteralDrops_eq MojoGrimoire.Check.SwapPreservation.checkPrintMoves_eq MojoGrimoire.Check.SwapPreservation.checkCleanup_eq
+Using the declarations of the explicit form preserves getter cleanup,
+the places released after an operation, the operands read by a getter,
+and the reads of arguments that borrow from a destroyed place. It also
+preserves the moves of elements in printed literals and the destructions
+before and after each operation.
 :::
 
 :::readable MojoGrimoire.Check.SwapPreservation.rank_eq MojoGrimoire.Check.SwapPreservation.callLoadOrder_eq MojoGrimoire.Check.SwapPreservation.loads_eq MojoGrimoire.Check.SwapPreservation.checkGetterLoads_eq MojoGrimoire.Check.SwapPreservation.finishGetterLoads_eq MojoGrimoire.Check.SwapPreservation.checkArgLiteralDrops_eq MojoGrimoire.Check.SwapPreservation.forM_checkArgLiteralDrops_eq MojoGrimoire.Check.SwapPreservation.finishCall_eq
@@ -36,6 +40,8 @@ consumed argument and what error reading its result gives.
 :::
 
 ```pins
+MojoGrimoire.Check.SwapPreservation.checkPrintMoves_eq 16550083368913962497
+
 MojoGrimoire.Check.SwapPreservation.deadCall_eq 141063188864442483
 
 MojoGrimoire.Check.SwapPreservation.fillLoc_eq 3209174033850008179

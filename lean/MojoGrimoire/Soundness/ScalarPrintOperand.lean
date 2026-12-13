@@ -93,6 +93,8 @@ theorem printArgReads {prog : Program} {P : List (Name × Ty)} {s : Check.State}
       have notWrapped : ∀ t es pre early post, a ≠ .withDrops (.list t es) pre early post :=
         fun t es pre early post h => hw ⟨t, es, pre, early, post, h⟩
       rw [Check.printArg_value prog notStr notWrapped]
+      split
+      · exact CheckReads.fail _
       rw [ScalarCheck.scalarExprModes fields true true none false]
       apply CheckReads.bind (check true)
       intro t ht
@@ -136,9 +138,10 @@ theorem printValueReads {prog : Program} {P : List (Name × Ty)} {s : Check.Stat
     (argChecks : ∀ a ∈ args, opListUses prog L R a = true → ∀ ref,
       CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a)) :
     CheckReads (do
-      let ks ← typedFirst (typeArgs prog args) (printArgs prog args)
+      let ks ← deferMatch? (some fun _ => pure ()) (ownArgs prog args) (printArgs prog args)
       recheckPlaces prog args ks
       recheckLiterals prog args ks
+      checkPrintMoves prog args
       let _ ← finishGetterLoads prog args .getters .noneType
       args.forM (checkPrintLiteralDrops prog)
       pure .noneType) s
@@ -152,13 +155,13 @@ theorem printValueReads {prog : Program} {P : List (Name × Ty)} {s : Check.Stat
     · exact all
   have prep := printArgsReads (P := P) args fieldsAll
     (fun a mem ref => argChecks a mem (eachAvoid a mem) ref)
-  apply CheckReads.bind (CheckReads.typedFirst (typeArgs prog args) prep)
+  apply CheckReads.bind (prep.agrees (deferMatch?_agrees _ _ _))
   intro ks typed
   have printed : ∀ a ∈ args, opArg prog P a = true ∨ ∃ text, a = .str text :=
     fun a mem => .inl (fieldsAll a mem)
   apply CheckReads.bind (ScalarStmtCheck.printRecheck fragment args ks printed)
   intro _ _
-  rw [ScalarStmtCheck.printLiterals prog args ks printed,
+  rw [ScalarStmtCheck.printLiterals prog args ks printed, ScalarStmtCheck.printMoves prog args printed,
     Check.finishGetterLoads_clean prog _ _ (ScalarStmtCheck.printGettersCleanup prog args printed),
     ScalarStmtCheck.printDrops prog args printed]
   simp only [pure_bind]
