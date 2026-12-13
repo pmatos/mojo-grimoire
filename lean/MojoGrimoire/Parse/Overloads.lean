@@ -299,7 +299,7 @@ index read at run time (`runtimeIndex`, #912). An array's `unsafe_get`,
 named `arrayGetName`, stays a call, whose index the compiler passes by reference
 (`MojoGrimoire.Check.arrayMethod`), with its arguments inferred with no
 type expected, as its parameter takes any `Indexer`, which no list
-literal converts to; so does the argument of `concat` but a list literal,
+literal converts to. The same holds for `concat` and `extend` except for a list literal,
 which its parameter types. Any other call stays as it is. Each call infers
 its arguments once, so nested calls take time linear in their depth. -/
 def listSubscript (prog : Program) (env : TyEnv) (typed : Thunk (List (Expr × Option Ty)))
@@ -320,6 +320,9 @@ def listSubscript (prog : Program) (env : TyEnv) (typed : Thunk (List (Expr × O
   | some (.array ..), _, some _ => match raw with
     | [.list ..] => call args.get
     | _ => call (typed.get.map (·.1))
+  | some (.list _), _, _ =>
+    if listMethodName m == "extend" && !(raw matches [.list ..]) then call (typed.get.map (·.1))
+    else call args.get
   | _, _, _ => if m == arrayGetName then call (typed.get.map (·.1)) else call args.get
 
 /-- The name of the method `m` called on a value of type `pt` with the
@@ -328,10 +331,18 @@ argument is an array of `j` elements, or a list literal of `j` elements,
 whose type inference may not tell with no type expected, is named with `j`
 (`concatName`), as the signature of the call depends on it, and a call of
 an array's `unsafe_get` is named `arrayGetName`, as it gives a reference
-where a list's `unsafe_get` that stays a call gives a copy (#912). -/
-def arrayMethodName (pt : Option Ty) (m : Name) (args : List Expr)
+where a list's `unsafe_get` that stays a call gives a copy (#912). A call of `extend` with an array
+records its length for the span parameter. An `Int` on a list of `Int`s
+selects the scalar overload. A literal takes the list parameter's type
+and other calls use that signature to diagnose misfits (#907). -/
+def sequenceMethodName (pt : Option Ty) (m : Name) (args : List Expr)
     (typed : Thunk (List (Expr × Option Ty))) : Name :=
   match pt, m, args with
+  | some (.list _), "extend", [.list ..] => m
+  | some (.list t), "extend", [_] => match typed.get with
+    | [(_, some (.array _ j))] => s!"extend${j}"
+    | [(_, some .int)] => if t == .int then "extend$int" else m
+    | _ => m
   | some (.array ..), "concat", [.list _ es] => concatName es.length
   | some (.array ..), "concat", [_] => match typed.get with
     | [(_, some (.array _ j))] => concatName j
