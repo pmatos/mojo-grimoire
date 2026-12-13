@@ -149,7 +149,7 @@ def elabStmtTree (ctx : Ctx) (s : Stmt) (t : LiveTree) (after : List Place) : Li
   | .whileLoop c body =>
     let entry := t.sum.toList after
     let head := diff entry (tempsIn c)
-    let loop := elabBlockTree ctx body t.kids.1 head
+    let loop := elabBlockTree { ctx with sl := sl.atLoop body after head } body t.kids.1 head
     -- Read a returned Boolean reference before either loop edge releases its origins.
     let origins := locSlots ctx.prog sl ctx.env c
     let c' := elabExpr ctx false c (union origins (union loop.1 after))
@@ -248,11 +248,10 @@ the parameters, before a call's temporaries (#453). The slots the caller
 reads (`Slots.kept`) are live once it ends; the locals die after them,
 the last declared first. The assigned
 parts `entry` of the parameters that hold a value on entry die before the
-body runs when it replaces them before any use (#396). A block without a
-`break` or a `continue` is elaborated from the summaries of its liveness
-(`elabBlockTree`), which gives what `elabBlockLive` gives
-(`elabBody_live`); one with them by `elabBlockLive`, since a loop's
-liveness then depends on where its `break` and `continue` go (#276). -/
+body runs when it replaces them before any use (#396). Each loop binds its
+own `break` and `continue` destinations. Every body is elaborated from
+its summaries (`elabBlockTree`, #990), with the same statements as
+`elabBlockLive` (`elabBody_live`). -/
 def elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
     (body : List Stmt) (entry : List Place := []) : List Stmt :=
   let declared := union params (declaredBlock body).reverse
@@ -262,10 +261,7 @@ def elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
   let owned := orphans ++ owned
   let paramsAndParts := orphans ++ params.flatMap fun p => p :: sl.partsIn p
   let ctx : Ctx := ⟨prog, sl, owned, env, paramsAndParts, false, []⟩
-  let block := if blockAnyExit body then
-      let b := elabBlockLive ctx body sl.kept
-      (b.1, b.2, Thunk.pure [])
-    else elabBlockTree ctx body (treeBlock prog sl env body) sl.kept
+  let block := elabBlockTree ctx body (treeBlock prog sl env body) sl.kept
   drops owned (diff (params ++ entry) block.1) ++ block.2.1
 
 /-- The slots of the `var` and `mut` parameters among `params` whose values
