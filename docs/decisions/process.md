@@ -95,8 +95,11 @@ Every change reaches `main` as a squash-merged pull request
 enforce this. `main.json` requires a pull request, squash merges, linear
 history and the `pre-commit` and `PR title` checks, and blocks force pushes
 and deletion, for every actor, Mergify included. `main-updates.json` lets
-only the Mergify app move `main`. So every PR merges through Mergify's serial
-queue (`.mergify.yml`). Mergify queues each PR that is not a draft and that
+only the Mergify app move `main`. So every PR merges through Mergify's queue
+(`.mergify.yml`), which tests up to four queued PRs together on top of
+`main` and squash-merges each of them once the batch passes. The human chose
+batches on 2026-12-13, when one PR per 19-minute run left ready PRs waiting
+for hours. Rejected: one PR per run, as before. Mergify queues each PR that is not a draft and that
 the owner, `pmatos`, opened; agents open every PR as `pmatos`. A PR from
 Dependabot, a fork or anyone else is queued by hand after review, so it
 cannot merge unreviewed once its checks pass. The human ruled this on
@@ -116,8 +119,8 @@ a ready PR from a fork would merge unreviewed once its checks pass.
    `main`. Body: what changed and why, `Closes #N`, or `Part of #N` for a
    part that does not finish the issue.
 4. Once its review is done, mark it ready (`gh pr ready <N>`). Mergify then
-   queues it, merges `main` into it, waits for its checks on that head and
-   squash-merges it. Its update is a commit on the branch, so fetch before
+   queues it, tests it with its batch on top of `main`, waits for the
+   batch's checks and squash-merges it. Its update is a commit on the branch, so fetch before
    pushing to a queued PR. A ready PR re-enters the queue after every push,
    so turn it back into a draft (`gh pr ready --undo <N>`) before pushing
    work that still needs review. A PR from Dependabot, a fork or anyone else
