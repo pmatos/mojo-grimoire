@@ -112,7 +112,7 @@ of the methods that the model calls: a list's `pop` and `resize`, and
 `__getitem__` of a list or an array, which an index calls. -/
 def overloaded (t : Ty) (m : Name) : Bool :=
   t matches .list _ && (m == "pop" || m == "resize") ||
-    t matches .list _ | .array .. && m == "__getitem__"
+    t matches .list _ | .array .. && getterName m == "__getitem__"
 
 /-- Whether the expression `e` is an integer literal, or is made only of
 them, negation and arithmetic (`constInt`): its type is `IntLiteral`,
@@ -316,7 +316,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
   if let some err := structMisfit prog (← get).resolved t m then throw err
   rejectMisfit (← seqCallMisfit prog t m args) typing
   let some self := sig.self | throw (CheckError.invalidSelf m)
-  let fit := if overloaded t m then Fit.overload m else .call
+  let fit := if overloaded t m then Fit.overload (getterName m) else .call
   let consumed := consumedReceiver self.conv p
   let recv ← match consumed with
     | some q => do pure [← passedPlace prog .mutable q]

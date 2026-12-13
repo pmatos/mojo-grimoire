@@ -12,6 +12,7 @@ take elements out to destroy them are others. -/
 theorem listMethodRun_plain (drop : Value → EvalM Unit) (fuel : Nat) (r : Ref) {name : Name}
     (vs : List Value) (plain : name = "append" ∨ name = "pop") :
     listMethodRun drop fuel r name vs = listMethodOn r name vs := by
+  have notSlice : sliceOf name = none := by rcases plain with rfl | rfl <;> rfl
   unfold listMethodRun
   rcases plain with rfl | rfl <;> split <;> simp_all [arrayGetName]
 

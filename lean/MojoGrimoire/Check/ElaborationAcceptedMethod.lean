@@ -18,6 +18,15 @@ theorem methodArgLocs_state (p : Program) (t : Ty) (m : Name) (params : List Par
   exact (location_state p (indexParams t m params) xs).bind fun _ =>
     (generic_state p t m xs).bind fun _ => Preserves.pure _
 
+theorem after_storage (p : Program) (t : Ty) (q : Place) (m : Name) :
+    SameStorage (afterMethod p t q m) := by
+  unfold afterMethod
+  split
+  · exact Preserves.throw _
+  · split
+    · exact inst_storage p _
+    · exact Preserves.pure _
+
 theorem method_inputs (p : Program) (s out : State) (x f : Name) (ty : Ty) (sig : Signature)
     (self : Param) (xs : List Name) (asRef : Bool) (res : Ty) (load : ArgLoad) (typing : CheckM Unit)
     (selfParam : sig.self = some self) (phase : s.phase = .flow) (reachable : s.live = true)
@@ -25,7 +34,7 @@ theorem method_inputs (p : Program) (s out : State) (x f : Name) (ty : Ty) (sig 
     (checked : (methodCall p asRef (.var x) ty f (places xs) sig typing
       (fun fit => checkArgs p fit f load sig.params (places xs) sig.params.length (places xs).length)).run s = .ok (res,out)) :
     storage out = storage s ∧ ∀ y ∈ x :: xs, wholeBinding y out := by
-  let fit := if overloaded ty f then Fit.overload f else .call
+  let fit := if overloaded ty f then Fit.overload (getterName f) else .call
   let resultOfArgs : CheckM (Nat × List (List Place × Nat)) := do
     deferMatch
       (misfitRest typing (checkArgs p fit f load sig.params (places xs) sig.params.length (places xs).length))
@@ -138,7 +147,7 @@ theorem method_input_state (p : Program) (s out : State) (x method : Name) (ty :
   obtain ⟨r,mid,called,post⟩ := bind_success checked
   obtain ⟨same,ready⟩ := method_inputs p s mid x method ty sig self xs asRef r _ _ selfParam phase reachable scope called
   have after : storage out = storage mid := by
-    cases ty <;> first | exact (Preserves.pure r).observed mid out res post | exact ((inst_storage p _).bind fun _ => (Preserves.pure r).observed) mid out res post
+    exact ((after_storage p ty (.var x) method).bind fun _ => (Preserves.pure r).observed) mid out res post
   exact ⟨after.trans same,fun y h => whole_storage y mid out after (ready y h)⟩
 
 /-- Every accepted reachable method call on ordinary named whole slots rechecks with its actual releases under the resolved receiver type. -/

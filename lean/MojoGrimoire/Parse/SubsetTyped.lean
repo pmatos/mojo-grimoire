@@ -113,6 +113,31 @@ def TypedScope.memberOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Na
   | some (.struct s) => if call then sc.raisingOf (some s) m else none
   | _ => none
 
+/-- Whether a part of a slice of type `t` fits one, or has no type. -/
+def sliceBoundFits : Option Ty → Bool
+  | none | some .int | some .noneType | some .unknown => true
+  | _ => false
+
+/-- The construct outside the subset that the slice `m` of the place `p`
+with the parts `args` is (#1225). A contiguous slice of a list whose parts
+fit gives a `Span`, which the model lacks; one whose parts do not fit is
+the checker's error. The slices of an array and of other values, but for
+those that the compiler rejects for their type, are not modelled either. -/
+def TypedScope.sliceOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Name)
+    (args : List Expr) : Option String :=
+  (sliceOf m <|> storeOf m).bind fun s =>
+    let other := some "a slice of a value that is not a `List`"
+    match env.placeTy sc.prog p with
+    | some (.list _) =>
+      if (sliceOf m).isSome && !s.strided &&
+          args.all fun a => sliceBoundFits (inferExpr sc.prog env .unknown a).2 then
+        some "a contiguous slice, which gives a `Span`" else none
+    | some (.array ..) => if s.strided then none else other
+    | some (.struct n) => if MojoGrimoire.Check.hasMethod sc.prog (.struct n) "__getitem__" then other else none
+    | some .bool => none
+    | none => if (env.lookup (MojoGrimoire.Check.splitPlace p).1).isSome then other else none
+    | some _ => other
+
 mutual
 /-- The first construct outside the subset in the inferred place `p`,
 where the names of `env` are in scope: a member of a list or of an array
@@ -135,7 +160,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
   | .call f args => sc.raisingCall env f <|> Expr.listTypedOutside sc env args
   | .method p m args =>
     Place.typedOutside sc env p <|> sc.memberOutside env p m true <|>
-      Expr.listTypedOutside sc env args
+      sc.sliceOutside env p m args <|> Expr.listTypedOutside sc env args
   | .unary _ a => Expr.typedOutside sc env a
   | .binary _ a b => Expr.typedOutside sc env a <|> Expr.typedOutside sc env b
   | .list _ es | .listInit _ es => Expr.listTypedOutside sc env es

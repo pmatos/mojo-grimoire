@@ -16,7 +16,7 @@ theorem checkExprAs_methodVar (prog : Program) (ref : Bool) (x name : Name) (arg
       let sig ← calledMethodSig prog t name args.length (typeArgs prog args)
       let r ← methodCall prog ref (.var x) t name args sig (ownArgs prog args) fun fit =>
         checkArgs prog fit name (if t matches .struct _ then .call else .value) sig.params args sig.params.length args.length
-      if let .struct s := t then instCall prog (methodCallee s name)
+      afterMethod prog t (.var x) name
       pure r) := by
   rw [checkExprAs, checkIndices_var]
   rfl
@@ -26,13 +26,15 @@ is found, checking its expression runs that list method's check. -/
 theorem checkExprAs_listRoot {prog : Program} {s : State} {x name : Name} {v : VarState} {u : Ty}
     {args : List Expr} {sig : Signature} (ref : Bool)
     (found : s.vars.find? (·.name == x) = some v) (list : v.ty = .list u)
-    (known : methodSig prog (.list u) name args.length = .ok sig) :
+    (known : methodSig prog (.list u) name args.length = .ok sig) (read : storeOf name = none) :
     (checkExprAs prog ref (.method (.var x) name args)).run s =
       (methodCall prog ref (.var x) (.list u) name args sig (ownArgs prog args) fun fit =>
         checkArgs prog fit name .value sig.params args sig.params.length args.length).run s := by
   have t : (placeTy prog (.var x)).run s = .ok (.list u, s) := list ▸ placeTy_found found
   rw [checkExprAs_methodVar, bind_value t]
   simp only [calledMethodSig, known, pure_bind]
+  have after : afterMethod prog (.list u) (.var x) name = pure () := by simp [afterMethod, read]
+  simp only [after, pure_bind]
   rw [bind_pure]
   rfl
 
@@ -46,7 +48,7 @@ theorem methodCall_listRoot (prog : Program) (ref : Bool) (x name : Name) (args 
     (noTransfer : ∀ e ∈ args, ∀ p, e ≠ .transfer p) :
     methodCall prog ref (.var x) (.list u) name args
       ⟨some ⟨.mutable, "self", .list u⟩, params, r, none, generic⟩ typing check = (do
-      let fit := if overloaded (.list u) name then Fit.overload name else .call
+      let fit := if overloaded (.list u) name then Fit.overload (getterName name) else .call
       let recv ← passedPlace prog .mutable (.var x)
       let locs ← methodLocs prog (.list u) name params args
       let (k, ks) ← callOrder typing (arityMisfit fit name params.length args.length) (recv :: locs) do

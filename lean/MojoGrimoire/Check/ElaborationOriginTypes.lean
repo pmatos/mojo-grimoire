@@ -71,9 +71,15 @@ theorem call_valid (p : Program) (ok : checkProgram p = .ok ()) (name : Name) (s
         · cases found
         · cases c : calleeMethod name <;> simp only [c] at found <;> cases found
 
+theorem sliceMethod_origin (t : Ty) (m : Name) (sig : Signature) (found : sliceMethod t m = some sig) : sig.origin = none := by
+  unfold sliceMethod at found
+  cases h : sliceOf m <;> cases g : storeOf m <;> simp [h, g] at found <;> subst found <;> rfl
+
 theorem listMethod_origin (t : Ty) (m : Name) (n : Nat) (sig : Signature) (found : listMethod t m n = some sig) : sig.origin = none := by
   unfold listMethod at found
-  split at found <;> (try split at found) <;> cases found <;> rfl
+  split at found <;> (try split at found) <;> first
+    | exact sliceMethod_origin _ _ _ found
+    | (cases found <;> rfl)
 
 theorem arrayMethod_valid (p : Program) (t : Ty) (k : Nat) (m : Name) (sig : Signature)
     (found : arrayMethod t k m = some sig) (ret : sig.origin.isSome = true) : ParamsValid p sig.params := by

@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Slice
 import MojoGrimoire.Check.Fit
 import MojoGrimoire.Check.Transfer
 import MojoGrimoire.Check.OwnedOrigin
@@ -172,6 +173,13 @@ instantiation phase. -/
 def instCall (prog : Program) (f : Name) : CheckM Unit := do
   unless (← get).phase == .inst do return
   if let some b := calleeBody prog f then instRecord (.call b)
+
+/-- What follows the call of the method `m` on the place `p` of type `t`:
+that of a struct's method instantiates its body, and an assignment to a
+slice (#1225) names a place that may not change. -/
+def afterMethod (prog : Program) (t : Ty) (p : Place) (m : Name) : CheckM Unit :=
+  if (storeOf m).isSome then throw (.immutablePlace p)
+  else if let .struct s := t then instCall prog (methodCallee s m) else pure ()
 
 /-- The destructor that destroying a value of type `t` calls: the
 `__deinit__` that its struct declares, or else the one that the compiler

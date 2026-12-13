@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Stmt
+import MojoGrimoire.Core.Slice
 
 /-!
 The printer: from a program of the core calculus, as the parser reads it,
@@ -114,6 +115,24 @@ def stringText (s : String) : String :=
       else acc.push c) "\""
   body.push '"'
 
+/-- The text between the brackets of a slice whose parts are `ps` and
+whose written ones have the texts `args`. -/
+def partTexts : List SlicePart → List String → List String
+  | [], _ => []
+  | .absent :: ps, args => "" :: partTexts ps args
+  | _ :: ps, a :: args => a :: partTexts ps args
+  | _ :: ps, [] => "" :: partTexts ps []
+
+/-- The text of a call of the method `m` of the receiver `r` with arguments
+of the texts `args`. A slice is written as one, and the value of an
+assignment to one, which the program does not keep, as `None`. -/
+def methodText (r : String) (m : Name) (args : List String) : String :=
+  let slice (s : Slice) := r ++ "[" ++ ":".intercalate (partTexts s.parts args) ++ "]"
+  match sliceOf m, storeOf m with
+  | some s, _ => slice s
+  | _, some s => slice s ++ " = None"
+  | _, _ => r ++ "." ++ m ++ "(" ++ ", ".intercalate args ++ ")"
+
 mutual
 /-- The text of a place. `transferred p` is `p^`, which is a place only
 when a field or a method follows it. -/
@@ -135,7 +154,7 @@ def exprText (ctx : Nat) : Expr → String
   | .transfer p => parenIf (ctx > 0) (placeText p ++ "^")
   | .copy p => placeText p ++ ".copy()"
   | .call f args => f ++ "(" ++ argsText args ++ ")"
-  | .method p m args => placeText p ++ "." ++ m ++ "(" ++ argsText args ++ ")"
+  | .method p m args => methodText (placeText p) m (argTexts args)
   | .unary .neg a => parenIf (ctx > 7) ("-" ++ exprText 7 a)
   | .unary .not a => parenIf (ctx > 3) ("not " ++ exprText 3 a)
   | .unary .truth a => exprText ctx a
@@ -154,6 +173,11 @@ def argsText : List Expr → String
   | [] => ""
   | [e] => exprText 0 e
   | e :: es => exprText 0 e ++ ", " ++ argsText es
+
+/-- The text of each expression, at any precedence. -/
+def argTexts : List Expr → List String
+  | [] => []
+  | e :: es => exprText 0 e :: argTexts es
 end
 
 /-- The text of an expression that stands on a line of its own. One that

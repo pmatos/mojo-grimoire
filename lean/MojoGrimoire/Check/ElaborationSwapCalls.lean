@@ -49,6 +49,10 @@ theorem calleeBody_eq (p : Program) (f : Name) : calleeBody (elabProgram p) f = 
 theorem instCall_eq (p : Program) (f : Name) : instCall (elabProgram p) f = instCall p f := by
   simp only [instCall, calleeBody_eq]
 
+theorem afterMethod_eq (p : Program) (t : Ty) (q : Place) (m : Name) :
+    afterMethod (elabProgram p) t q m = afterMethod p t q m := by
+  simp only [afterMethod, instCall_eq]
+
 theorem passIntElem_eq (p : Program) (fit : Fit) (prm : Param) (q : Place) :
     passIntElem (elabProgram p) fit prm q = passIntElem p fit prm q := by
   simp only [passIntElem, StoragePreservation.readPlace_eq]

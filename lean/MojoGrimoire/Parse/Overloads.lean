@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.Slices
 import MojoGrimoire.Parse.Compared
 import MojoGrimoire.Parse.Declaration
 import MojoGrimoire.Check.Ref
@@ -328,7 +329,8 @@ argument is an array of `j` elements, or a list literal of `j` elements,
 whose type inference may not tell with no type expected, is named with `j`
 (`concatName`), as the signature of the call depends on it, and a call of
 an array's `unsafe_get` is named `arrayGetName`, as it gives a reference
-where a list's gives a copy (#912). -/
+where a list's gives a copy (#912). A slice's name records which of its
+parts have the type `None` (`sliceName`, #1225). -/
 def arrayMethodName (pt : Option Ty) (m : Name) (args : List Expr)
     (typed : Thunk (List (Expr × Option Ty))) : Name :=
   match pt, m, args with
@@ -337,6 +339,6 @@ def arrayMethodName (pt : Option Ty) (m : Name) (args : List Expr)
     | [(_, some (.array _ j))] => concatName j
     | _ => m
   | some (.array ..), "unsafe_get", _ => arrayGetName
-  | _, _, _ => m
+  | _, _, _ => sliceName m (Thunk.mk fun _ => typed.get.map (·.2))
 
 end MojoGrimoire.Parse

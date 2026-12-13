@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Parser
+import MojoGrimoire.Parse.Slices
 
 /-!
 The parsing of expressions, with Mojo's precedence, loosest first: `or`,
@@ -7,7 +8,7 @@ then the postfix forms of a primary expression.
 
 A postfix chain starts from a primary expression. From a name, it stays a
 place while it reads fields and indices; `x^`, `x.copy()`, a method call
-`x.m(…)` and a call `f(…)` make it an expression. `x^` followed by `.`
+`x.m(…)`, a slice `x[a:b:c]` and a call `f(…)` make it an expression. `x^` followed by `.`
 stays a place, `transferred x`, whose fields and methods the chain goes on
 to read: the compiler reads `x^.f` as the field `f` of `x`, which it
 borrows, and `x^.m(…)` as a call on `x` that takes it only for a method
@@ -180,9 +181,16 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       else trailers n (.place (.field p f))
     else if ← acceptSym "[" then
       let .place p := t | fail "an index into a value that is not a place"
-      let i ← expr n
-      expectSym "]"
-      trailers n (.place (.index p i))
+      let start ← sliceBound n [":"]
+      if ← acceptSym ":" then
+        let stop ← sliceBound n [":", "]"]
+        let step ← if ← acceptSym ":" then sliceBound n ["]"] else pure none
+        expectSym "]"
+        trailers n (.expr (sliceCall p start stop step))
+      else
+        let some i := start | fail "an index into a value with no index"
+        expectSym "]"
+        trailers n (.place (.index p i))
     else if ← acceptSym "^" then
       if (← peek).any startsOperand then fail "a binary `^` (XOR), which is outside the subset"
       let .place p := t | fail "a transfer of a value that is not a place"
@@ -192,6 +200,16 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       let .place (.var f) := t | fail "a call of something that is not a name"
       trailers n (.expr (.call f (← exprList n ")")))
     else pure t
+
+/-- Reads an index or a part of a slice, which is omitted when the next
+token is one of the symbols `ends`. -/
+def sliceBound (fuel : Nat) (ends : List String) : P (Option Expr) :=
+  match fuel with
+  | 0 => fail "an expression too deeply nested"
+  | n + 1 => do
+    match ← peek with
+    | some (.sym s) => if ends.contains s then pure none else some <$> expr n
+    | _ => some <$> expr n
 
 /-- Reads a primary expression: a literal, a name, a parenthesized
 expression, a list literal, `List[T]()`, or `List[T](e₁, …, eₙ)`. -/

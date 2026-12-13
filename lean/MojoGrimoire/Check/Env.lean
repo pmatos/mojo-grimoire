@@ -212,7 +212,7 @@ unless it declares a method or a field of that name; a struct that cannot
 be copied has no `copy`, which the compiler reports as `notCopyable`
 (#410). `resize` of a list whose elements cannot be copied is
 `noMatchingMethod`: each of its overloads that takes an element needs
-`Copyable` (#910). The other methods that a type lacks, and `copy` on
+`Copyable` (#910), and so is a strided slice of such a list (#1225). The other methods that a type lacks, and `copy` on
 `None`, are unknown attributes, named with the type's name. A call of an
 overloaded method that no declaration fits is `noMatchingMethod`, and one
 that two fit equally well `ambiguousCall` (#417, #761). -/
@@ -223,7 +223,9 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
   match t with
   | .list u => match listMethod u m n with
     | some sig =>
-      if m == "resize" && copyingOf prog u == .none then throw (.noMatchingMethod m) else pure sig
+      if (m == "resize" || (sliceOf m).any (·.strided)) && copyingOf prog u == .none then
+        throw (.noMatchingMethod (getterName m))
+      else pure sig
     | none => if seqMethod t m then pure (seqMethodSig t) else noMethod
   | .array u k => match arrayMethod u k m with
     | some sig => pure sig

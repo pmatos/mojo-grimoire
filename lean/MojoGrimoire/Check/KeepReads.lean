@@ -279,4 +279,11 @@ macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact instRecord_
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact instThrow_vars _)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact instCall_vars _ _)
 
+theorem afterMethod_vars (prog : Program) (t : Ty) (p : Place) (m : Name) :
+    SameVars (afterMethod prog t p m) := by
+  unfold afterMethod
+  keep_steps
+
+macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact afterMethod_vars _ _ _ _)
+
 end MojoGrimoire.Check.Untouched

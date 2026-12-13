@@ -1,4 +1,5 @@
 import MojoGrimoire.Interp.Prepare
+import MojoGrimoire.Interp.Slices
 
 /-!
 The methods of a list that change its elements in place or read them,
@@ -71,8 +72,9 @@ does so too, or appends copies of its element up to the new length;
 of a range (`rangeOf`). The compiler's default
 build checks none of these indices and lengths but `shrink`'s beyond the
 length, so out of range they are undefined there; here, as in a checked
-build (`-D ASSERT=all`), they fail at run time (#910). The other methods
-are `listMethodOn`'s. -/
+build (`-D ASSERT=all`), they fail at run time (#910). A strided slice
+gives a new list (`stridedSlice`). The other methods are
+`listMethodOn`'s. -/
 def listMethodRun (drop : Value → EvalM Unit) (fuel : Nat) (r : Ref) (m : Name) (vs : List Value) :
     EvalM Result := do
   let elements : EvalM (List Value) := do
@@ -136,8 +138,12 @@ def listMethodRun (drop : Value → EvalM Unit) (fuel : Nat) (r : Ref) (m : Name
     if m == arrayGetName then do
       let j ← position (← elements).length (← asInt k)
       pure (.ref { r with path := r.path ++ [.elem j] })
-    else listMethodOn r m [k]
-  | m, vs => listMethodOn r m vs
+    else match sliceOf m with
+      | some s => do pure (.value (← stridedSlice s (← elements) [k]))
+      | none => listMethodOn r m [k]
+  | m, vs => match sliceOf m with
+    | some s => do pure (.value (← stridedSlice s (← elements) vs))
+    | none => listMethodOn r m vs
 
 /-- Runs the call of the method `m` of the list at `r` with the arguments
 `args`: reads them (`listArgs`), runs `before`, which drops the places

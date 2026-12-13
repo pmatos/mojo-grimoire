@@ -64,7 +64,7 @@ theorem methodCall_listReads {prog : Program} {s : Check.State} {x name : Name} 
     exact CheckReads.bind (scalarLocationArgs (P := P) fragment params args parameter fun a mem => .inl (fields a mem)) fun _ _ =>
       CheckReads.bind (genericLocsReads _ name fragment fields) fun _ _ => CheckReads.pure _ trivial)
   intro locs _
-  let fit := if overloaded (.list u) name then Fit.overload name else .call
+  let fit := if overloaded (.list u) name then Fit.overload (getterName name) else .call
   have passed : CheckReads (passPlace prog fit name .mutable (.list u) (.var x)) s
       (fun _ => v.access ≠ .readOnly ∧ (Strict s → initialized v.uninit [] = true)) := by
     rw [Check.passPlace_mutable]
@@ -118,12 +118,12 @@ theorem checkedListRootMethod {prog : Program} {s : Check.State} {x name : Name}
     (convention : ∀ prm ∈ params, prm.conv = .read ∨ prm.conv = .owned)
     (fields : ∀ e ∈ args, opArg prog P e = true)
     (typed : ∀ a ∈ args, ∀ ref, CheckReads (checkExprAs prog ref a) s (ScalarTypedAs prog (Strict s) s.vars a))
-    (notOperator : BinOp.ofMethod name = none) :
+    (notOperator : BinOp.ofMethod name = none) (read : storeOf name = none) :
     CheckReads (checkExprAs prog ref (.method (.var x) name args)) s
       (fun t => t = r ∧ (v.access ≠ .readOnly ∧ (Strict s → initialized v.uninit [] = true)) ∧ args.length = params.length ∧
         ∀ a prm, (a, prm) ∈ args.zip params → ScalarTypedAs prog (Strict s) s.vars a prm.ty) := by
   intro c t s' ok
-  rw [Check.checkExprAs_listRoot (s := {s with changes := c}) ref found list known] at ok
+  rw [Check.checkExprAs_listRoot (s := {s with changes := c}) ref found list known read] at ok
   have changed : changedArgs prog (⟨.mutable, "self", .list u⟩ :: params) (.place (.var x) :: args) =
       pure [.var x] := by
     rw [Check.changedArgs_cons, Check.changedArgs_readOwned prog params args convention]
@@ -153,7 +153,7 @@ theorem checkedListMethodLocal {prog : Program} {s : Check.State} {x name : Name
     (parameter : ∀ u, ∀ prm ∈ params u, ArgParam prog prm)
     (convention : ∀ u, ∀ prm ∈ params u, prm.conv = .read ∨ prm.conv = .owned)
     (fields : ∀ e ∈ args, opExpr prog P e = true ∧ opListUses prog L R e = true)
-    (notOperator : BinOp.ofMethod name = none) :
+    (notOperator : BinOp.ofMethod name = none) (read : storeOf name = none) :
     CheckReads (checkExprAs prog ref (.method (.var x) name args)) s
       (fun t => ∃ u, t = result u ∧ ListReceiver (Strict s) s.vars x u ∧ args.length = (params u).length ∧
         ∀ a prm, (a, prm) ∈ args.zip (params u) → ScalarTypedAs prog (Strict s) s.vars a prm.ty) := by
@@ -167,7 +167,7 @@ theorem checkedListMethodLocal {prog : Program} {s : Check.State} {x name : Name
     obtain ⟨access, u, list, scalar⟩ :=
       locals.list (List.mem_of_find?_eq_some found) (nameV ▸ inL) (by rwa [nameV])
     refine (checkedListRootMethod mode fragment locals found access list (known u) (parameter u) (convention u)
-      (fun e mem => opArg_of_expr (fields e mem).1) (fun e mem ref => ?_) notOperator).weaken ?_
+      (fun e mem => opArg_of_expr (fields e mem).1) (fun e mem ref => ?_) notOperator read).weaken ?_
     · exact checkedScalarExpr mode fragment noTemps locals (fields e mem).1 (fields e mem).2 ref
     · exact fun _ ⟨type, init, length, typed⟩ => ⟨u, type, ⟨v, found, access, list, scalar, init⟩, length, typed⟩
 
@@ -182,7 +182,7 @@ theorem checkedAppend {prog : Program} {s : Check.State} {x : Name} {e : Expr}
       (fun t => t = .noneType ∧ ∃ u, ListReceiver (Strict s) s.vars x u ∧ ScalarTypedAs prog (Strict s) s.vars e u) := by
   refine (checkedListMethodLocal (name := "append") (args := [e]) (fun u => [⟨.owned, "value", u⟩])
     (fun _ => .noneType) false mode fragment locals noTemps inL notP (fun _ => rfl) (fun u prm mem => ?_)
-    (fun u prm mem => ?_) (fun a mem => ?_) rfl).weaken ?_
+    (fun u prm mem => ?_) (fun a mem => ?_) rfl rfl).weaken ?_
   · rw [List.mem_singleton.mp mem]
     exact .owned rfl
   · rw [List.mem_singleton.mp mem]
@@ -201,7 +201,7 @@ theorem checkedPopLast {prog : Program} {s : Check.State} {x : Name}
     CheckReads (checkExprAs prog ref (.method (.var x) "pop" [])) s
       (ListReceiver (Strict s) s.vars x) := by
   refine (checkedListMethodLocal (name := "pop") (args := []) (fun _ => []) id true mode fragment locals noTemps
-    inL notP (fun _ => rfl) (by simp) (by simp) (by simp) rfl).weaken ?_
+    inL notP (fun _ => rfl) (by simp) (by simp) (by simp) rfl rfl).weaken ?_
   rintro _ ⟨_, rfl, receiver, _, _⟩
   exact receiver
 
@@ -216,7 +216,7 @@ theorem checkedPopIndex {prog : Program} {s : Check.State} {x : Name} {e : Expr}
       (fun t => ListReceiver (Strict s) s.vars x t ∧ ScalarTypedAs prog (Strict s) s.vars e .int) := by
   refine (checkedListMethodLocal (name := "pop") (args := [e]) (fun _ => [⟨.read, "i", .int⟩])
     id true mode fragment locals noTemps inL notP (fun _ => rfl) (fun u prm mem => ?_)
-    (fun u prm mem => ?_) (fun a mem => ?_) rfl).weaken ?_
+    (fun u prm mem => ?_) (fun a mem => ?_) rfl rfl).weaken ?_
   · rw [List.mem_singleton.mp mem]
     exact .scalar rfl
   · rw [List.mem_singleton.mp mem]

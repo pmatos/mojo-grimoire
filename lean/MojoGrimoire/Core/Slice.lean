@@ -1,0 +1,78 @@
+import MojoGrimoire.Core.Syntax
+
+/-!
+A slice `p[a:b:c]` is, as Mojo makes it, a call of `p`'s getter: the method
+call `Expr.method p name args`, whose arguments are the parts that are
+written, in order, and whose name records which parts those are (#1225).
+The name holds `[` and `:`, which no name of a source program has. A slice
+that is assigned or augmented is a call of another such name, which only
+the checker meets.
+
+The types of the parts, not their text, choose the getter that the slice
+calls, so inference also records in the name which parts have the type
+`None` (`MojoGrimoire.Parse.sliceName`). A slice with a third part that is
+not `None` is strided; any other is contiguous.
+-/
+
+namespace MojoGrimoire.Core
+
+/-- One part of a slice, its start, its end or its step: not written,
+written, or written with the type `None`, which counts as omitted. -/
+inductive SlicePart where
+  | absent
+  | given
+  | noneTyped
+  deriving DecidableEq, Repr
+
+/-- The three parts of a slice. -/
+structure Slice where
+  start : SlicePart
+  stop : SlicePart
+  step : SlicePart
+  deriving DecidableEq, Repr
+
+/-- The parts, in order. -/
+def Slice.parts (s : Slice) : List SlicePart := [s.start, s.stop, s.step]
+
+/-- The parts that are written, in order, each with the name that the
+standard library's `Slice` gives it. -/
+def Slice.written (s : Slice) : List (Name × SlicePart) :=
+  (["start", "end", "step"].zip s.parts).filter (·.2 != .absent)
+
+/-- A slice is strided when its step is written and is not `None`. -/
+def Slice.strided (s : Slice) : Bool := s.step == .given
+
+/-- What a slice's name records of one part. -/
+def SlicePart.mark : SlicePart → String
+  | .absent => ""
+  | .given => "i"
+  | .noneTyped => "n"
+
+/-- What a slice's names record of its parts. -/
+def Slice.marks (s : Slice) : String :=
+  "[" ++ s.start.mark ++ ":" ++ s.stop.mark ++ ":" ++ s.step.mark ++ "]"
+
+/-- The method that the slice `s` calls. -/
+def Slice.name (s : Slice) : Name := "__getitem__" ++ s.marks
+
+/-- The method that stands for an assignment to the slice `s`. -/
+def Slice.storeName (s : Slice) : Name := "__setitem__" ++ s.marks
+
+/-- Every slice. -/
+def allSlices : List Slice :=
+  let parts : List SlicePart := [.absent, .given, .noneTyped]
+  parts.flatMap fun a => parts.flatMap fun b => parts.map fun c => ⟨a, b, c⟩
+
+/-- The slice whose getter the method name `m` is, if it is one. -/
+def sliceOf (m : Name) : Option Slice := allSlices.find? (·.name == m)
+
+/-- The slice an assignment to which the method name `m` is, if it is
+one. -/
+def storeOf (m : Name) : Option Slice := allSlices.find? (·.storeName == m)
+
+/-- The method that a misfit of the call of `m` names: `__getitem__` for a
+slice and for an assignment to one. -/
+def getterName (m : Name) : Name :=
+  if (sliceOf m <|> storeOf m).isSome then "__getitem__" else m
+
+end MojoGrimoire.Core

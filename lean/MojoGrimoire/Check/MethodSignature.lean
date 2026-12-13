@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Errors
 import MojoGrimoire.Check.ArrayMembers
+import MojoGrimoire.Core.Slice
 
 /-!
 The signature of a call, what a call needs to know of what it calls, and
@@ -50,6 +51,25 @@ def seqElem : Ty → Bool
   | .list u | .array u _ => seqElem u
   | _ => false
 
+/-- The signature of the slice `s` of a list of elements of type `t`
+(#1225): it takes the list `read`, and each written part as an `Int`, or as
+`None` when it has that type. A strided slice gives a new list. The model
+has no `Span` yet, so a contiguous slice has no result type here: one
+whose parts fit is outside the subset (`MojoGrimoire.Parse.sliceOutside`),
+and the checker meets only its misfits. An assignment to a slice has the
+same parts and no result: the checker rejects it once they fit
+(`MojoGrimoire.Check.afterMethod`). -/
+def sliceSig (t : Ty) (s : Slice) : Signature :=
+  ⟨some ⟨.read, "self", .list t⟩,
+    s.written.map fun (n, p) => ⟨.read, n, if p == .noneTyped then .noneType else .int⟩,
+    if s.strided then .list t else .unknown, none, false⟩
+
+/-- The signature of the slice, or of the assignment to one, that the name
+`m` is, on a list of elements of type `t`. -/
+def sliceMethod (t : Ty) (m : Name) : Option Signature :=
+  (sliceOf m).map (sliceSig t) <|>
+    (storeOf m).map fun s => { sliceSig t s with result := .noneType }
+
 /-- The signature of the method `m` of a list of elements of type `t` when
 it is called with `n` arguments. `append` takes an element and gives
 nothing. `pop` gives an element, and has two overloads: `pop()` takes
@@ -72,7 +92,7 @@ and which is passed by reference whatever its type
 several overloads; it needs elements that
 can be copied (`MojoGrimoire.Check.methodSig`). `unsafe_get` takes an
 `Int` and gives an element, as `__getitem__` does, but has one signature;
-inference makes most of its calls a subscript of the list too (#910). -/
+inference makes most of its calls a subscript of the list too (#910). A slice's name has the signature of `sliceSig`. -/
 def listMethod (t : Ty) (m : Name) (n : Nat) : Option Signature :=
   let self : Param := ⟨.mutable, "self", .list t⟩
   let read : Param := ⟨.read, "self", .list t⟩
@@ -97,7 +117,7 @@ def listMethod (t : Ty) (m : Name) (n : Nat) : Option Signature :=
   | "unsafe_get", _ => some ⟨some read, [⟨.read, "idx", .int⟩], t, none, true⟩
   | "unsafe_set", _ =>
     some ⟨some self, [⟨.read, "idx", .int⟩, ⟨.owned, "value", t⟩], .noneType, none, false⟩
-  | _, _ => none
+  | m, _ => sliceMethod t m
 
 /-- The signature of the method `m` of an array of `k` elements of type
 `t` (#912): `__len__`, `__contains__` and `__getitem__` as a list's, with
