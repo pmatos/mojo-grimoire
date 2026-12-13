@@ -106,7 +106,8 @@ be $`\mathsf{None}`, but the body has no location of that type to return.
 
 :::readable MojoGrimoire.Check.originNames MojoGrimoire.Check.methodSignature (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
 *Rule: a method's signature.* A method's signature is resolved in this
-order: the types of its parameters and its result, then the names of its
+order. For each parameter check the type, the `deinit` restriction
+and the name, in that order. Then check the result and the names of its
 origin, each a parameter, where a `read` $`\mathsf{Int}` or
 $`\mathsf{Bool}` is rejected when that check is asked for. Next come the
 remaining register-passable origins, then `self`, then an operator
@@ -198,7 +199,7 @@ MojoGrimoire.Check.checkOrigin 3711135750921415601
 
 MojoGrimoire.Check.originNames 1977160257358076909
 
-MojoGrimoire.Check.methodSignature 6941340975589785621
+MojoGrimoire.Check.methodSignature 15465173252534193160
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
 
