@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Block
+import MojoGrimoire.Parse.FileScope
 
 /-!
 The parsing of functions, structs and programs, whose bodies are the
@@ -53,12 +54,6 @@ def conv : P (Option Conv) := do
     pure c?
   | _, _ => pure none
 
-/-- Reads a name where a declaration cannot use the discard pattern.
-Local declarations may discard, and methods take any member name. -/
-def nonDiscardName : P Name := do
-  if ← atKw "_" then fail "expected a name"
-  bindingName
-
 /-- Reads the parameters of a function, up to `)`. `self` has the type
 `selfTy`, when the function is a method of a struct. -/
 def params (selfTy : Option Ty) : Nat → P (List Param)
@@ -98,17 +93,28 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
   let raises ← acceptKw "raises"
   let arrow ← acceptSym "->"
   let (origin, result) ← if arrow then
-      if ← acceptKw "ref" then
-        expectSym "["
-        let os ← originNames fuel
-        pure (some os, ← ty fuel)
-      else pure (none, ← ty fuel)
+      let origin ← if ← acceptKw "ref" then
+          expectSym "["
+          pure (some (← originNames fuel))
+        else pure none
+      -- A result starting with `lambda:` requires an expression after
+      -- the colon. Report the first token of that expression (#1012).
+      if (← atKw "lambda") && (← peek2) == some (.sym ":") then
+        let _ ← next
+        let _ ← next
+        if (← peek) == some .newline then
+          let _ ← next
+          -- The final dedents and newline carry the line past EOF.
+          if (← get).toks.all (fun t => t.tok == .dedent || t.tok == .newline) then
+            throw ⟨(← curLine) - 1, "expected a lambda body"⟩
+        fail "expected a lambda body"
+      pure (origin, ← ty fuel)
     else pure (none, .noneType)
   if ps.countP (·.conv == .out) > 1 then
     fail "function may not have multiple 'out' arguments"
   if arrow && ps.any (·.conv == .out) then
     fail "functions must not declare both an 'out' argument and a return type"
-  let body ← withCtx (block true fuel)
+  let body ← withLocals (ps.map (·.name)) (withCtx (block true fuel))
   let fd : FunDecl := ⟨f, ps, result, body, origin⟩
   let owner := match selfTy with
     | some (.struct s) => some s
@@ -118,21 +124,30 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
                            declared := d :: s.declared }
   pure fd
 
-/-- Reads the conformances of a struct, after its `(`, and gives how its
-values are copied, whether it is `TrivialRegisterPassable`, and the trait
-names, in the order written. -/
-def conformances : Nat → Copying → Bool → List Name → P (Copying × Bool × List Name)
-  | 0, _, _, _ => fail "too many conformances"
-  | n + 1, c, r, ns => do
-    let t ← name
-    let c' := match t, c with
-      | "ImplicitlyCopyable", _ | "TrivialRegisterPassable", _ => Copying.implicit
-      | "Copyable", .none => .explicit
-      | _, c => c
-    let r' := r || t == "TrivialRegisterPassable"
-    if ← acceptSym "," then conformances n c' r' (t :: ns) else
+/-- A nonempty composition of traits joined by `&`. Parentheses group
+another composition. Accumulate names in reverse order, including across
+groups, so that each name is added once (#862). -/
+def traitComposition : Nat → List Name → P (List Name)
+  | 0, _ => fail "too many conformances"
+  | n + 1, ns => do
+    let names ← if ← acceptSym "(" then do
+        let group ← traitComposition n ns
+        expectSym ")"
+        pure group
+      else pure ((← name) :: ns)
+    if ← acceptSym "&" then traitComposition n names else pure names
+
+/-- The conformances of a struct after its opening parenthesis. The outer
+list may be empty or have a trailing comma. A comma separates compositions,
+so it cannot stand for a missing operand of `&`. -/
+def conformances : Nat → List Name → P (List Name)
+  | 0, _ => fail "too many conformances"
+  | n + 1, ns => do
+    if ← acceptSym ")" then return ns.reverse
+    let names ← traitComposition n ns
+    if ← acceptSym "," then conformances n names else
       expectSym ")"
-      pure (c', r', (t :: ns).reverse)
+      pure names.reverse
 
 /-- The state `st` with the destructor of the struct `s` just recorded
 given `self` alone as its parameter: the later passes check its body with
@@ -220,8 +235,10 @@ it, and a `;` that starts the line after a docstring on the line of the
 `:` stands where a member starts (`docstringOnly`, #980). -/
 def structDecl (fieldwise : Bool) (fuel : Nat) : P (StructDecl × List Member) := do
   let s ← nonDiscardName
-  let (copying, registerPassable, names) ←
-    if ← acceptSym "(" then conformances fuel .none false [] else pure (.none, false, [])
+  let names ← if ← acceptSym "(" then conformances fuel [] else pure []
+  let registerPassable := names.contains "TrivialRegisterPassable"
+  let copying := if registerPassable || names.contains "ImplicitlyCopyable" then Copying.implicit
+    else if names.contains "Copyable" then Copying.explicit else Copying.none
   expectSym ":"
   let empty : StructDecl := ⟨s, [], copying, fieldwise, none, none, [], [], registerPassable, names⟩
   let (sd, ms) ← withCtx do
@@ -288,16 +305,28 @@ def decls : Nat → Program → P Program
 function, method, initializer and destructor in the order of the file, as
 declared, with the lines where its statements start, in the order that a
 walk of its body visits them, each statement before the statements it
-holds. The builtin type names that the program's structs take are bound
-to them (`bindBuiltinNames`), in the declarations it gives too. -/
+holds. It also gives the names generated for calls. The builtin type names that the program's structs take are bound
+to them (`bindBuiltinNames`), in the declarations it gives too. An error
+of the file comes first (`firstFileError`), and then the earlier of the
+first error of a declaration and the first dedent to no enclosing
+indentation, the latter when both are on one line. -/
 def parseLines (source : String) :
-    Except SyntaxError (Program × List (Declared × List Nat) × List Declared) := do
-  let toks ← lex source
-  let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
-    { toks, lines := [], bodies := [] }
+    Except SyntaxError (Program × List (Declared × List Nat) × List Declared × List Name) := do
+  let lexed := lexAll source
+  if let some e := firstFileError lexed then throw e
+  let toks := lexed.tokens
+  let parsed := (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
+    { toks, lines := [], bodies := [],
+      refs.used := toks.filterMap fun t => match t.tok with | .ident x => some x | _ => none }
+  if let some layout := lexed.layoutError then
+    if let .error e := parsed then
+      if e.line < layout.line then throw e
+    throw layout
+  let (raw, st) ← parsed
   let prog := bindBuiltinNames raw
   pure (prog, st.bodies.reverse,
-    st.declared.reverse.map fun d => { d with decl := FunDecl.bindBuiltin raw d.decl })
+    st.declared.reverse.map fun d => { d with decl := FunDecl.bindBuiltin raw d.decl },
+    st.refs.bound)
 
 /-- Parses the text of a `.mojo` file, before inference. -/
 def parseRaw (source : String) : Except SyntaxError Program := do

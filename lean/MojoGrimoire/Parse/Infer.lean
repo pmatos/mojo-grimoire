@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.PreludeFields
 import MojoGrimoire.Parse.InferExpr
 import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.Shadows
@@ -14,7 +15,9 @@ expected to have the declared type of its variable, the type of the
 place it is assigned to, or the function's result when it is returned.
 A `ref` binding, and a function that returns a reference, keep a place as
 it is (`inferTarget`), so a subscript of a struct there is not read
-through its getter (#198). `q[i] = v` on a struct that declares
+through its getter (#198). Binding `ref r = p^` borrows the transfer:
+`p` must be transferable, but stays live for use through `r` or `p`
+(#102). `q[i] = v` on a struct that declares
 `__getitem__` and `__setitem__` calls the setter, and its value is read
 as it is evaluated (`eagerValue`, #191). The `print` statement is a call
 of a variable named `print` whose struct type declares `__call__`, and,
@@ -29,7 +32,9 @@ too; it puts no `_` in scope (#401). The condition of an
 `if` or a loop that is an `Int` or a list is tested by its `__bool__`
 (`inferCond`, #187). Each declaration of a set of overloads that the
 model supports stands under a name of its own before inference starts
-(`renameOverloads`, #417).
+(`renameOverloads`, #417). A function that returns a reference borrows a
+returned `p^`, which is the place `p^` too: the reference names `p`, which
+is checked as for `return p`, and is not moved (`borrowReturned`, #1025).
 -/
 
 namespace MojoGrimoire.Parse
@@ -48,13 +53,13 @@ def inferTarget (prog : Program) (env : TyEnv) (exp : Ty) (e : Expr) : Expr × O
 struct that declares `__bool__` with it, or an `Int` or a list, and
 borrows a transfer of an `Int` or a list (`toBool`, #187, #361). A struct
 condition is the call that the compiler makes, so a `deinit self` takes
-a copy or a transfer as any call does; a type that declares no `__bool__`
-stays as it is (`typeMismatch`, #195). -/
+a copy or a transfer as any call does. A type without `__bool__` gets
+the same `truth` test too. Its missing method is reported after typing
+the operand and before reading it (`unaryMisfit`, #195). -/
 def inferCond (prog : Program) (env : TyEnv) (c : Expr) : Expr :=
   let (c', t) := inferExpr prog env .unknown c
-  if t.any builtinTested || (declaredMethod prog t "__bool__").isSome then
-    toBool prog c' t
-  else c'
+  if (lacks prog "__bool__" t).isSome then .unary .truth c'
+  else toBool prog c' t
 
 /-- The value `e` of `q[i] = e`, which the compiler reads before it calls
 the getters of the subscripts read late in `i` (#191): such a subscript is
@@ -67,7 +72,8 @@ def eagerValue (prog : Program) : Expr → Expr
 /-- Infers inside `print(args)`: a call of the `__call__` of a variable
 named `print` whose struct declares one (#191), with no variable of that
 name in scope a call of the program's own struct or function named
-`print` (#244), and otherwise the `print` statement. -/
+`print` (#244), and otherwise the `print` statement, which borrows each
+bare transfer just like a built-in `print` used as a value (#84). -/
 def inferPrint (prog : Program) (env : TyEnv) (args : List Expr) : Stmt :=
   match declaredMethod prog (env.lookup "print") "__call__" with
   | some (s, fd) => .expr (callOfCallable s fd (.var "print") (inferArgs prog env fd.params.tail args)).1
@@ -76,7 +82,7 @@ def inferPrint (prog : Program) (env : TyEnv) (args : List Expr) : Stmt :=
       .expr (inferExpr prog env .unknown (.call "print" args)).1
     else
       let typed := inferList prog env [] args
-      .print (if (env.lookup "print").isSome then typed.map (·.1) else typed.map (env.printArg prog))
+      .print (if (env.lookup "print").isSome then typed.map (·.1) else typed.map (fun arg => borrowedTransfer (env.printArg prog arg)))
 
 mutual
 /-- Infers inside the statement `s` of a function whose result type is
@@ -86,18 +92,22 @@ element (#912). -/
 def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
     Stmt → Stmt × TyEnv
   | .decl "_" t init =>
+    let t := env.collectionType prog false t
     (.decl "_" t (init.map fun e => borrowedTransfer (inferExpr prog env t e).1), env)
   | .decl x t init =>
+    let t := env.collectionType prog false t
     let init' := init.map fun e => inferExpr prog env t e
     let t' := if t == .unknown then ((init'.bind (·.2)).getD .unknown) else t
     (.decl x t' (init'.map (·.1)), env.push x t')
   | .refDecl x e =>
     let (e', t) := inferTarget prog env .unknown e
+    let e' := borrowedTransfer e'
     let mutable := match e' with
       | .place p => !env.fixed.contains (splitPlace p).1 && !elementThroughTransfer p
       | e' => env.mutableAt prog e'
     (.refDecl x e', match t with
-      | some t => { env.push x t with fixed := if mutable then env.fixed else x :: env.fixed }
+      | some t => { env.push x t with fixed := if mutable then env.fixed else x :: env.fixed
+                                      localRefs := x :: env.localRefs }
       | none => env)
   | .assign (.index q i) e =>
     let (q', qt) := inferPlace prog env q
@@ -174,6 +184,22 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
     s' :: inferBlock prog result out env' rest
 end
 
+mutual
+/-- The statement `s` of a function that returns a reference, but with each
+`p^` it returns, also inside `s`, as the place `p^`, which the compiler
+borrows (`borrowedTransfer`, #1025). -/
+def borrowReturned : Stmt → Stmt
+  | .ret value => .ret (value.map borrowedTransfer)
+  | .ifElse c a b => .ifElse c (borrowReturnedIn a) (borrowReturnedIn b)
+  | .whileLoop c body => .whileLoop c (borrowReturnedIn body)
+  | s => s
+
+/-- The statements of a block, each as `borrowReturned` gives it. -/
+def borrowReturnedIn : List Stmt → List Stmt
+  | [] => []
+  | s :: rest => borrowReturned s :: borrowReturnedIn rest
+end
+
 /-- What inference starts the body of the function `fd` from: the type it
 expects of a returned value, the `out` parameter that is the result, if
 any, and the types of the parameters, of which those taken `read` or
@@ -185,18 +211,23 @@ def FunDecl.inferStart (resolved : List Name) (fd : FunDecl) : Ty × Option Name
   let result := fd.resultOut.map (·.ty) |>.getD fd.result
   let fixed := fd.params.filter fun p => p.conv == .read || p.conv == .ref
   (result, fd.resultOut.map (·.name),
-    ⟨fd.params.map fun p => (p.name, p.ty), fixed.map (·.name), resolved⟩)
+    ⟨fd.params.map fun p => (p.name, p.ty), fixed.map (·.name), resolved, []⟩)
 
-/-- Infers inside a function, from its parameters (`FunDecl.inferStart`). -/
+/-- Infers inside a function, from its parameters (`FunDecl.inferStart`).
+A function that returns a reference borrows the `p^` it returns
+(`borrowReturned`), found once inference has made the `^` of a value
+passed by register the place itself. -/
 def inferFun (prog : Program) (resolved : List Name) (fd : FunDecl) : FunDecl :=
+  let fd := FunDecl.collectionTypes prog fd
   let (result, out, env) := FunDecl.inferStart resolved fd
-  { fd with body := inferBlock prog result out env fd.body }
+  let body := inferBlock prog result out env fd.body
+  { fd with body := if fd.origin.isSome then borrowReturnedIn body else body }
 
 /-- Infers inside a struct's initializer, destructor and methods. -/
 def inferStruct (prog : Program) (resolved : List Name) (sd : StructDecl) : StructDecl :=
   { sd with
     init := sd.init.map (inferFun prog resolved)
-    deinit := sd.deinit.map (inferBlock prog .noneType none ⟨[("self", .struct sd.name)], [], resolved⟩)
+    deinit := sd.deinit.map (inferBlock prog .noneType none ⟨[("self", .struct sd.name)], [], resolved, []⟩)
     methods := sd.methods.map (inferFun prog resolved) }
 
 /-- Infers inside every declaration of a program, whose supported overload
@@ -212,14 +243,15 @@ def inferProgram (prog : Program) : Program :=
     funs := renamed.funs.map (inferFun renamed resolved) }
 
 /-- The program of the core calculus that the program `raw`, as parsed,
-stands for: the types that a variable hides are marked (`markHidden`), then
+stands for: the types that a variable hides are marked (`markHidden`) and
+the fields of the type `List` (`markPreludeFields`), then
 `Self` is resolved, then each declaration that shadows a variable of an
 enclosing block takes a name of its own (`unshadow`, #1017), then
 inference fills in what the program leaves open. The parser has already
 bound the builtin type names that the program's structs take
 (`MojoGrimoire.Parse.parseLines`). -/
 def inferRaw (raw : Program) : Program :=
-  inferProgram (unshadow (resolveSelf (markHidden raw)))
+  inferProgram (unshadow (resolveSelf (markPreludeFields (markHidden raw))))
 
 /-- Parses the text of a `.mojo` file into a program of the core calculus,
 as `inferRaw` gives it. It does not check the constructs outside the

@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Places
 
 /-!
@@ -12,11 +13,12 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- Rejects a free function named `__init__`, `__deinit__` or `__del__`: the
-compiler requires a method, and reports one named so before it checks the
-body. -/
+/-- Rejects free functions with initializer, destructor or method-only
+operator names. At the declaration or first lookup the name is checked
+before the signature, including the number of operands (#1174). -/
 def checkFunctionName (fd : FunDecl) : Except CheckError Unit :=
-  if fd.name == "__init__" || fd.name == "__deinit__" || fd.name == "__del__" then
+  if fd.name == "__init__" || fd.name == "__deinit__" || fd.name == "__del__" ||
+      methodOnlyOperator fd.name then
     throw (.notAMethod fd.name)
   else pure ()
 
@@ -35,6 +37,22 @@ def checkConventions (fn : Name) (params : List Param) : Except CheckError Unit 
   checkOuts fn params
   for prm in params do
     if prm.conv == .deinit then throw (.invalidConvention fn)
+
+/-- Resolve a member parameter's type before checking that a `deinit`
+parameter has the enclosing struct's type (#1019). -/
+def memberParam (prog : Program) (s fn : Name) (q : Param) : Except CheckError Unit := do
+  unless validTy prog q.ty do throw (typeError prog q.ty)
+  if q.conv == .deinit && q.ty != .struct s then throw (.invalidSelf fn)
+
+/-- A method or destructor resolves each parameter before checking its
+name against the ones seen so far. Initializers also record the declarations
+reached by each parameter (`initParams`). -/
+def memberParams (prog : Program) (s fn : Name) : List Name → List Param → Except CheckError Unit
+  | _, [] => pure ()
+  | seen, q :: qs => do
+    memberParam prog s fn q
+    if seen.contains q.name then throw (.duplicate q.name)
+    memberParams prog s fn (q.name :: seen) qs
 
 /-- Checks the parameters of the method `fd` of the struct `s`: the first is
 `self`, of the struct's type, with the convention `read`, `mut`, `var`,
@@ -57,15 +75,16 @@ def checkMethodShape (s : Name) (fd : FunDecl) : Except CheckError Unit := do
     unless next.ty == .struct s do throw (.invalidSelf fd.name)
   if (fd.params.filter (·.conv == .out)).length > 1 then throw (.invalidConvention fd.name)
   for prm in fd.params.tail do
-    if prm.conv == .deinit && prm.ty != .struct s then throw (.invalidConvention fd.name)
+    if prm.conv == .deinit && prm.ty != .struct s then throw (.invalidSelf fd.name)
 
 /-- Checks the signature of a destructor of the struct `s`, named
 `__deinit__` or `__del__`: one parameter, of the struct's type, passed
 `deinit` or `var`, and no result, not even a reference to `None`. The
-parameter may be named anything. The compiler reports a missing `self`
-first, then its type, then a second parameter, then the result, and then
-any convention but `deinit` or `var`. -/
-def checkDeinitShape (s : Name) (fd : FunDecl) : Except CheckError Unit := do
+parameter may be named anything. The compiler first walks the parameters
+(`memberParams`), and then reports a missing `self`, its type, a second
+parameter, the result, and any convention but `deinit` or `var`. -/
+def checkDeinitShape (prog : Program) (s : Name) (fd : FunDecl) : Except CheckError Unit := do
+  memberParams prog s fd.name [] fd.params
   let some self := fd.params.head? | throw (.invalidSelf fd.name)
   if self.conv == .out then throw (.invalidSelf fd.name)
   unless self.ty == .struct s do throw (.invalidSelf fd.name)
@@ -77,12 +96,12 @@ def checkDeinitShape (s : Name) (fd : FunDecl) : Except CheckError Unit := do
 each has the shape `checkDeinitShape` gives, and a second one whose own
 shape holds is the redefinition of the first, `duplicate "__deinit__"`,
 the name the compiler gives both. -/
-def checkDeinitDecls (s : Name) : List FunDecl → Except CheckError Unit
+def checkDeinitDecls (prog : Program) (s : Name) : List FunDecl → Except CheckError Unit
   | [] => pure ()
-  | [fd] => checkDeinitShape s fd
+  | [fd] => checkDeinitShape prog s fd
   | fd :: fd2 :: _ => do
-    checkDeinitShape s fd
-    checkDeinitShape s fd2
+    checkDeinitShape prog s fd
+    checkDeinitShape prog s fd2
     throw (.duplicate "__deinit__")
 
 /-- Checks the receiver and the result of the initializer `fd` of the

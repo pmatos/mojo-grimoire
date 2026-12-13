@@ -129,18 +129,24 @@ private def mk (branches : List String) : List String :=
       "            self = Mk(-1, Res(5), Res(6))"]) ==
   some (.rejected ⟨"Mk.__init__", .partiallyDestroyed "self"⟩)
 
--- Each field of the `self` of `__deinit__` is a value of its own: one may
--- stay moved out, but not end partly built.
-#guard inMain ["    var k = Keep(Pt(5, 6), Pt(7, 8))", "    print(k.b.y)"] [
-    "@fieldwise_init",
-    "struct Keep(Movable):",
-    "    var a: Pt",
-    "    var b: Pt",
-    "    def __deinit__(deinit self):",
-    "        var k = self.a^",
-    "        self.a.x = 1",
-    "        print(k.x, self.a.x)"] ==
+-- A destructor may replace self.a directly. Rebuilding even all of its
+-- subfields leaves a moved value that cannot be destroyed at the end of
+-- the destructor or at a later assignment to self.a (#152).
+private def refillInDeinit (writes : List String) : Option Outcome :=
+  inMain ["    var k = Keep(Pt(5, 6), Pt(7, 8))", "    print(k.b.y)"]
+    (["@fieldwise_init", "struct Keep(Movable):", "    var a: Pt", "    var b: Pt",
+      "    def __deinit__(deinit self):", "        var k = self.a^"] ++
+      writes ++ ["        print(k.x, self.a.x)"])
+
+#guard refillInDeinit ["        self.a.x = 1"] ==
   some (.rejected ⟨"Keep.__deinit__", .partiallyDestroyed "self"⟩)
+#guard refillInDeinit ["        self.a.x = 1", "        self.a.y = 2"] ==
+  some (.rejected ⟨"Keep.__deinit__", .partiallyDestroyed "self"⟩)
+#guard refillInDeinit ["        self.a.x = 1", "        self.a.y = 2", "        self.a = Pt(3, 4)"] ==
+  some (.rejected ⟨"Keep.__deinit__", .partiallyDestroyed "self"⟩)
+#guard refillInDeinit ["        self.a = Pt(1, 2)"] == some (.finished ["8", "5 1"])
+
+-- Each field of the `self` of `__deinit__` may stay moved out.
 #guard inMain ["    var k = Keep(Two(Res(1), Res(2)), 1)", "    print(k.n)"] [
     "@fieldwise_init",
     "struct Keep(Movable):",
@@ -233,6 +239,14 @@ private def mk (branches : List String) : List String :=
     "    var u = t^", "    print(u.a.x)"]
 #guard inMain ["    var t: Line", "    t.a.x = 1", "    var u = t.a.x", "    t.a.y = 2",
     "    t.b = Pt(3, 4)", "    print(u)"] == some (.finished ["1"])
+-- With no fields, `self` is whole on entry. With even one, the same
+-- initializer leaves a pending field at exit (#161).
+#guard inMain ["    var e = E()", "    print(1)"] [
+    "struct E(Movable):", "    def __init__(out self):", "        pass"] ==
+  some (.finished ["1"])
+#guard inMain ["    var e = E()", "    print(1)"] [
+    "struct E(Movable):", "    var i: Int", "    def __init__(out self):", "        pass"] ==
+  some (.rejected ⟨"E.__init__", .uninitializedAtExit "self"⟩)
 -- A part of `self` built field by field in `__init__` is not whole at its
 -- return, nor is a `mut` parameter, or a part of one, built so.
 #guard inMain ["    var m = Made()", "    print(m.b.y)"] [
