@@ -66,7 +66,10 @@ a call of it with one argument a subscript of the list
 (`MojoGrimoire.Parse.listSubscript`), so the checker meets only its
 misfits. `swap_elements` takes two `Int`s, `shrink` one, and `unsafe_set`
 an `Int` and an element `var`; these take their `self` `mut` and give
-nothing. `__deinit__` takes nothing and gives nothing, and takes its `self`
+nothing. `__init__` gives a new list and leaves the receiver as it is; its
+arguments are checked as those of `List[t](…)` are
+(`MojoGrimoire.Check.checkListSource`), so the signature has no
+parameters. `__deinit__` takes nothing and gives nothing, and takes its `self`
 `deinit`, as a struct's destructor does, so a call `p^.__deinit__()`
 consumes the list and destroys its elements. `resize` takes an `Int` and an element `read`, which it copies
 and which is passed by reference whatever its type
@@ -99,8 +102,22 @@ def listMethod (t : Ty) (m : Name) (n : Nat) : Option Signature :=
   | "unsafe_get", _ => some ⟨some read, [⟨.read, "idx", .int⟩], t, none, true⟩
   | "unsafe_set", _ =>
     some ⟨some self, [⟨.read, "idx", .int⟩, ⟨.owned, "value", t⟩], .noneType, none, false⟩
+  | "__init__", _ => some ⟨none, [], .list t, none, false⟩
   | "__deinit__", _ => some ⟨some ⟨.deinit, "self", .list t⟩, [], .noneType, none, false⟩
   | _, _ => none
+
+/-- The element type `u` when the call of the method `m` on a value of type
+`t` is `__init__` on a list of `u`, which makes a new list (#1222). -/
+def listInitElem : Ty → Name → Option Ty
+  | .list u, "__init__" => some u
+  | _, _ => none
+
+/-- Whether the place `p` holds a subscript or a transfer, so that a call
+of `__init__` on it evaluates it: `__init__` reads no other receiver. -/
+def evaluatedReceiver : Place → Bool
+  | .var _ => false
+  | .field p _ => evaluatedReceiver p
+  | .index .. | .transferred _ => true
 
 /-- The signature of the method `m` of an array of `k` elements of type
 `t` (#912): `__len__`, `__contains__` and `__getitem__` as a list's, with

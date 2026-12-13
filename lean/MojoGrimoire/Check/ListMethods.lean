@@ -10,7 +10,8 @@ namespace MojoGrimoire.Check
 open MojoGrimoire.Core TypeCleanup
 
 /-- An ordinary variable receiver has no indices to check. -/
-theorem checkExprAs_methodVar (prog : Program) (ref : Bool) (x name : Name) (args : List Expr) :
+theorem checkExprAs_methodVar (prog : Program) (ref : Bool) (x name : Name) (args : List Expr)
+    (other : name ≠ "__init__") :
     checkExprAs prog ref (.method (.var x) name args) = (do
       let t ← placeTy prog (.var x)
       let sig ← calledMethodSig prog t name args.length (typeArgs prog args)
@@ -18,7 +19,13 @@ theorem checkExprAs_methodVar (prog : Program) (ref : Bool) (x name : Name) (arg
         checkArgs prog fit name (if t matches .struct _ then .call else .value) sig.params args sig.params.length args.length
       if let .struct s := t then instCall prog (methodCallee s name)
       pure r) := by
+  have none (t : Ty) : listInitElem t name = none := by
+    unfold listInitElem
+    split
+    · exact absurd rfl other
+    · rfl
   rw [checkExprAs, checkIndices_var]
+  simp only [none]
   rfl
 
 /-- When the root variable holds a list and a built-in method's signature
@@ -26,12 +33,12 @@ is found, checking its expression runs that list method's check. -/
 theorem checkExprAs_listRoot {prog : Program} {s : State} {x name : Name} {v : VarState} {u : Ty}
     {args : List Expr} {sig : Signature} (ref : Bool)
     (found : s.vars.find? (·.name == x) = some v) (list : v.ty = .list u)
-    (known : methodSig prog (.list u) name args.length = .ok sig) :
+    (known : methodSig prog (.list u) name args.length = .ok sig) (other : name ≠ "__init__") :
     (checkExprAs prog ref (.method (.var x) name args)).run s =
       (methodCall prog ref (.var x) (.list u) name args sig (ownArgs prog args) fun fit =>
         checkArgs prog fit name .value sig.params args sig.params.length args.length).run s := by
   have t : (placeTy prog (.var x)).run s = .ok (.list u, s) := list ▸ placeTy_found found
-  rw [checkExprAs_methodVar, bind_value t]
+  rw [checkExprAs_methodVar _ _ _ _ _ other, bind_value t]
   simp only [calledMethodSig, known, pure_bind]
   rw [bind_pure]
   rfl
@@ -81,7 +88,7 @@ theorem changedArgs_readOwned (prog : Program) :
 theorem checkExprAs_methodVarMissing {prog : Program} {s : State} {x name : Name} (ref : Bool) (args : List Expr)
     (missing : s.vars.find? (·.name == x) = none) :
     (checkExprAs prog ref (.method (.var x) name args)).run s = .error (.unknownVariable x) := by
-  rw [checkExprAs_methodVar, placeTy_var, bind_assoc, StateT.run_bind, lookup_run, missing]
+  rw [checkExprAs, checkIndices_var, pure_bind, placeTy_var, bind_assoc, StateT.run_bind, lookup_run, missing]
   rfl
 
 

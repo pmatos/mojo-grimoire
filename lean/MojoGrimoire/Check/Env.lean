@@ -240,6 +240,17 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     pure (funSig fd true)
   | _ => noMethod
 
+/-- A call of a method whose signature takes a receiver is not `__init__`
+on a list. -/
+theorem listInitElem_of_self {prog : Program} {t : Ty} {m : Name} {n : Nat} {sig : Signature} {self : Param}
+    (known : methodSig prog t m n = .ok sig) (has : sig.self = some self) : listInitElem t m = none := by
+  unfold listInitElem
+  split
+  · simp [methodSig, listMethod, pure, Except.pure] at known
+    subst known
+    cases has
+  · rfl
+
 /-- Whether the name `x` is one of the standard library's prelude
 (`preludeNames`) that the program does not hide with a struct or a function
 of its own. Such a struct or function is the declaration that the name

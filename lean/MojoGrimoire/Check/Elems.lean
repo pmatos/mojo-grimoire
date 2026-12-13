@@ -19,16 +19,18 @@ parameter, by `check`, and gives the type of each, with the places it is
 read from once every element is evaluated and how many changes were
 recorded once it was checked; `iterableLiteralTy` gives the literal's
 type. -/
-def checkIterableElems (prog : Program) (u : Ty) {r : List Expr} (check : Below Expr Ty r) :
+def checkIterableElems (prog : Program) (u : Ty) (misfit : CheckError) {r : List Expr}
+    (check : Below Expr Ty r) :
     (es : List Expr) → sizeOf es ≤ sizeOf r → CheckM (List (Ty × List Place × Nat))
   | [], _ => pure []
   | e :: es, h => do
     let t ← match e, h with
       | .list .unknown es', h => do
-        iterableLiteralTy prog u (← checkIterableElems prog u check es' (by below_bound h))
+        iterableLiteralTy prog misfit
+          (← checkIterableElems prog u misfit check es' (by below_bound h))
       | e, h => check e (by below_bound h)
     let k ← mark
-    pure ((t, ← lateLocs prog e, k) :: (← checkIterableElems prog u check es (by below_bound h)))
+    pure ((t, ← lateLocs prog e, k) :: (← checkIterableElems prog u misfit check es (by below_bound h)))
   termination_by es => sizeOf es
 
 /-- The type of the first of the elements `es` of a literal where an `Int`

@@ -13,10 +13,53 @@ namespace MojoGrimoire.Check.SwapPreservation
 
 open MojoGrimoire.Core MojoGrimoire.Elab DeclPreservation StoragePreservation
 
+/-- The one argument of `__init__` on a list is checked alike, its checks
+being of parts of it. -/
+theorem listSource_step (p : Program) (u : Ty) (e : Expr) (n : Nat) (h : SwapBelow p n)
+    (bound : 5 * sizeOf e + 4 < n) :
+    checkListSource (elabProgram p) u true e (fun q _ => checkIndices (elabProgram p) q)
+        (fun a _ => typeArg (elabProgram p) a) (fun a _ asRef => checkExprAs (elabProgram p) asRef a) =
+      checkListSource p u true e (fun q _ => checkIndices p q) (fun a _ => typeArg p a)
+        (fun a _ asRef => checkExprAs p asRef a) := by
+  rw [checkListSource_eq]
+  congr 1
+  · funext q hq
+    exact h.checkIndices q (by omega)
+  · funext a ha
+    exact h.typeArg a (by omega)
+  · funext a ha asRef
+    exact h.expr asRef a false none false (by omega)
+
+theorem method_step (p : Program) (asRef : Bool) (q : Place) (m : Name) (args : List Expr) (late : Bool)
+    (target : Option Place) (scalarArg : Bool) (h : SwapBelow p (5 * sizeOf (Expr.method q m args))) :
+    checkExprAs (elabProgram p) asRef (.method q m args) late target scalarArg =
+      checkExprAs p asRef (.method q m args) late target scalarArg := by
+  have sizeQ : sizeOf q < sizeOf (Expr.method q m args) := by simp; omega
+  have sizeArgs : sizeOf args < sizeOf (Expr.method q m args) := by simp; omega
+  rw [checkExprAs.eq_9, checkExprAs.eq_9, h.checkIndices q (by omega)]
+  simp only [placeTy_eq]
+  refine congrArg _ (funext fun _ => ?_)
+  refine congrArg _ (funext fun t => ?_)
+  cases listInitElem t m with
+  | some u =>
+    rcases args with _ | ⟨e, _ | ⟨f, rest⟩⟩
+    · dsimp only
+      rw [readInitReceiver_eq, h.checkOperands [] (by omega)]
+    · dsimp only
+      rw [readInitReceiver_eq, listSource_step p u e _ h (by simp; omega)]
+    · dsimp only
+      rw [readInitReceiver_eq, h.checkOperands (e :: f :: rest) (by omega)]
+  | none =>
+    dsimp only
+    rw [calledMethodSig_eq, h.typeArgs args (by omega), h.ownArgs args (by omega)]
+    simp (disch := swap_bound) only [methodCall_eq, h.checkArgs, instCall_eq]
+
 theorem expr_step (p : Program) (asRef : Bool) (e : Expr) (late : Bool) (target : Option Place)
     (scalarArg : Bool) (h : SwapBelow p (5 * sizeOf e)) :
     checkExprAs (elabProgram p) asRef e late target scalarArg = checkExprAs p asRef e late target scalarArg := by
-  cases e <;> first
+  cases e
+  case method q m args => exact method_step p asRef q m args late target scalarArg h
+  all_goals first
     | (rw [checkExprAs.eq_def, checkExprAs.eq_def]; done)
     | (rw [checkExprAs.eq_def, checkExprAs.eq_def]; dsimp only
        try simp only [callSig_eq, findStruct_eq, locationArgs_eq, finishCall_eq, rejectCalledVar_eq, typeFirst_eq,
@@ -24,9 +67,9 @@ theorem expr_step (p : Program) (asRef : Bool) (e : Expr) (late : Bool) (target 
          requireCopyable_eq, unaryOperandMisfit_eq, operandTy_eq, methodUnaryTy_eq, placeTy_eq, calledMethodSig_eq,
          methodCall_eq, instCall_eq, checkBinaryTemps_eq, checkBinary_eq, declarableTy_eq, typeError_eq,
          firstElemLocs_eq,
-         recheckLocs_eq, recheckPlaces_eq, recheckLiterals_eq, checkPrintLiteralDrops_eq, finishGetterLoads_eq, rejectIntElems_eq, literalElem_eq, iterableFits_eq,
-         iterableLiteralTy_eq, checkIterableElems_eq, builtinRange_eq, endDrops_eq, rangeList_eq,
-         readRangeArgs_eq, changedArgs_eq, changePlace_eq, checkCleanup_eq, resolveCallee_eq,
+         recheckLocs_eq, recheckPlaces_eq, recheckLiterals_eq, checkPrintLiteralDrops_eq, finishGetterLoads_eq, rejectIntElems_eq, literalElem_eq,
+         checkListSource_eq, readInitReceiver_eq,
+         checkCleanup_eq, resolveCallee_eq,
          lateResolution_eq]
        repeat' split
        all_goals try (injections; done)

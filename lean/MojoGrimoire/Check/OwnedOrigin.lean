@@ -29,6 +29,17 @@ once it returns: its origin names no parameter passed `var`. -/
 def Signature.liveRef (sig : Signature) : Bool :=
   sig.origin.isSome && !sig.ownedOrigin
 
+/-- A call of a method that returns a reference is not `__init__` on a
+list. -/
+theorem listInitElem_of_liveRef {prog : Program} {t : Ty} {m : Name} {n : Nat} {sig : Signature}
+    (known : methodSig prog t m n = .ok sig) (live : sig.liveRef = true) : listInitElem t m = none := by
+  unfold listInitElem
+  split
+  · simp [methodSig, listMethod, pure, Except.pure] at known
+    subst known
+    cases live
+  · rfl
+
 /-- A live reference has an origin that names no parameter passed `var`. -/
 theorem Signature.liveRef_parts {sig : Signature} (live : sig.liveRef = true) :
     sig.origin.isSome = true ∧ sig.ownedOrigin = false := by

@@ -130,10 +130,12 @@ theorem method_input_state (p : Program) (s out : State) (x method : Name) (ty :
   have resolved : calledMethodSig p ty method (places xs).length (typeArgs p (places xs)) = pure sig := by
     simp [calledMethodSig,arity,callee]
   have indices : checkIndices p (.var x) = pure () := checkIndices_var p x
+  have other : listInitElem ty method = none := listInitElem_of_self callee selfParam
   rw [checkExprAs.eq_9,indices,pure_bind] at checked
   obtain ⟨receiverType,before,found,checked⟩ := bind_success checked
   rw [typed] at found
   cases found
+  simp only [other] at checked
   rw [resolved,pure_bind] at checked
   obtain ⟨r,mid,called,post⟩ := bind_success checked
   obtain ⟨same,ready⟩ := method_inputs p s mid x method ty sig self xs asRef r _ _ selfParam phase reachable scope called

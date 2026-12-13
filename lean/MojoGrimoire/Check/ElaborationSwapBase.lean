@@ -204,11 +204,12 @@ theorem literalElem_eq (p : Program) (fit : Fit) (t : Ty) (n : Nat) :
     simp [elabProgram, elabStruct]
   simp only [literalElem, declarableTy_eq, typeError_names _ _ names]
 
-theorem iterableFits_eq (p : Program) (u t : Ty) : iterableFits (elabProgram p) u t = iterableFits p u t := by
+theorem iterableFits_eq (p : Program) (u t : Ty) (misfit : CheckError) :
+    iterableFits (elabProgram p) u t misfit = iterableFits p u t misfit := by
   simp only [iterableFits, copyingOf_eq]
 
-theorem iterableLiteralTy_eq (p : Program) (u : Ty) (ts : List (Ty × List Place × Nat)) :
-    iterableLiteralTy (elabProgram p) u ts = iterableLiteralTy p u ts := by
+theorem iterableLiteralTy_eq (p : Program) (misfit : CheckError) (ts : List (Ty × List Place × Nat)) :
+    iterableLiteralTy (elabProgram p) misfit ts = iterableLiteralTy p misfit ts := by
   have names : (elabProgram p).structs.map StructDecl.name = p.structs.map StructDecl.name := by
     simp [elabProgram, elabStruct]
   simp only [iterableLiteralTy, declarableTy_eq, typeError_names _ _ names, recheckLocs_eq]
@@ -229,8 +230,10 @@ theorem holdsStrOrRangeList_eq (p : Program) :
   | e :: es => by simp only [holdsStrOrRangeList, holdsStrOrRange_eq p e, holdsStrOrRangeList_eq p es]
 end
 
-theorem rangeList_eq (p : Program) (u : Ty) (n : Nat) (typing : CheckM (Bool × Bool)) (reading : CheckM RangeArgs) :
-    rangeList (elabProgram p) u n typing reading = rangeList p u n typing reading := by
+theorem rangeList_eq (p : Program) (u : Ty) (n : Nat) (typing : CheckM (Bool × Bool))
+    (reading : CheckM RangeArgs) (rangeMisfit : CheckM CheckError) (listMisfit : CheckError) :
+    rangeList (elabProgram p) u n typing reading rangeMisfit listMisfit =
+      rangeList p u n typing reading rangeMisfit listMisfit := by
   simp only [rangeList, recheckLocs_eq]
 
 theorem rejectIntLiteral_eq (p : Program) (fit : Fit) (misfit : CheckM (Option Ty))

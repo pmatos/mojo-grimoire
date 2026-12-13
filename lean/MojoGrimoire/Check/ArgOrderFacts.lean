@@ -274,6 +274,7 @@ theorem checkExprAs_copiesRef (prog : Program) (e : Expr) (late : Bool) (target 
     rw [checkExprAs, checkExprAs, checkIndices_unindexed prog hp]
     simp only [pure_bind, bind_assoc]
     rw [run_bind_ok ht, run_bind_ok ht]
+    simp only [listInitElem_of_liveRef hsig live]
     simp only [calledMethodSig, hsig, pure_bind, methodCall_false prog p t m args sig _ _ live, bind_assoc]
     refine (SameOk.bind (SameOk.refl _) fun r => ?_) s1 v
     cases t <;> simp only [pure_bind, bind_assoc] <;>

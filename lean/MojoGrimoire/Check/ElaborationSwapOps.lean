@@ -149,17 +149,17 @@ theorem checkBinary_eq (p : Program) (op : BinOp) (a b : Expr) (typeA typeB : Ch
     rightParamOf_eq, readsSelf_eq, byRef_eq, operandTy_fun, operandFit_eq, copiedValue_eq, requireImplicitCopy_eq,
     sameTest_eq, copiedLate_eq, structMisfit_eq, leftConvention_eq, checkedBinaryTy_eq, returnsRef_eq]
 
-theorem checkIterableElems_eq (p : Program) (u : Ty) {r : List Expr} (check : Below Expr Ty r) :
-    (es : List Expr) → (h : sizeOf es ≤ sizeOf r) →
-      checkIterableElems (elabProgram p) u check es h = checkIterableElems p u check es h
+theorem checkIterableElems_eq (p : Program) (u : Ty) (misfit : CheckError) {r : List Expr}
+    (check : Below Expr Ty r) : (es : List Expr) → (h : sizeOf es ≤ sizeOf r) →
+      checkIterableElems (elabProgram p) u misfit check es h = checkIterableElems p u misfit check es h
   | [], _ => by simp only [checkIterableElems]
   | e :: es, h => by
-    have rest := checkIterableElems_eq p u check es (by below_bound h)
+    have rest := checkIterableElems_eq p u misfit check es (by below_bound h)
     cases e with
     | list t es' =>
       cases t with
       | unknown =>
-        have inner := checkIterableElems_eq p u check es' (by below_bound h)
+        have inner := checkIterableElems_eq p u misfit check es' (by below_bound h)
         simp only [checkIterableElems, inner, rest, iterableLiteralTy_eq, lateLocs_eq]
       | _ => simp only [checkIterableElems, rest, lateLocs_eq]
     | _ => simp only [checkIterableElems, rest, lateLocs_eq]
@@ -224,5 +224,19 @@ theorem readRangeArgs_eq (p : Program) {r : List Expr} (checkIndices : Below Pla
   | .list (.struct _) _ :: as, h | .list (.list _) _ :: as, h | .list (.array ..) _ :: as, h => by
     simp only [readRangeArgs, readRangeArgs_eq p checkIndices check as (by below_bound h), lateLocs_eq]
 termination_by as => sizeOf as
+
+theorem readInitReceiver_eq (p : Program) (q : Place) :
+    readInitReceiver (elabProgram p) q = readInitReceiver p q := by
+  simp only [readInitReceiver, StoragePreservation.readPlace_eq]
+
+theorem checkListSource_eq (p : Program) (u : Ty) (method : Bool) (e : Expr)
+    (checkIndices : (q : Place) → sizeOf q < sizeOf e → CheckM Unit)
+    (typeArg : (a : Expr) → sizeOf a < sizeOf e → CheckM Ty)
+    (check : (a : Expr) → sizeOf a ≤ sizeOf e → Bool → CheckM Ty) :
+    checkListSource (elabProgram p) u method e checkIndices typeArg check =
+      checkListSource p u method e checkIndices typeArg check := by
+  unfold checkListSource
+  simp only [placeTy_eq, iterableFits_eq, StoragePreservation.readPlace_eq, locOf_eq, iterableLiteralTy_eq, checkIterableElems_eq,
+    builtinRange_eq, endDrops_eq, rangeList_eq, readRangeArgs_eq, changedArgs_eq, changePlace_eq]
 
 end MojoGrimoire.Check.SwapPreservation
