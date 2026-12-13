@@ -151,7 +151,7 @@ MojoGrimoire.Check.requireMutable_eq 17309198787757640608
 
 MojoGrimoire.Check.canChange_readOnly 8655836517779586868
 
-MojoGrimoire.Check.requireUnchanged_eq 8371677814451071152
+MojoGrimoire.Check.requireUnchanged_eq 15566181287696842566
 
 MojoGrimoire.Check.passedPlace_eq 17245718842844113641
 

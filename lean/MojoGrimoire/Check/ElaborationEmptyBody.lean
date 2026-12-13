@@ -20,7 +20,7 @@ theorem empty_verdict (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (s
   checkBody p mode ph stage fd folds owner resolved = (do
     checkSignature p fd
     pure (if fd.result == .noneType then none else some (.missingReturn fd.name), [])) := by
-  let start : State := { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := [], phase := ph, stage := stage, folds := folds, resolved }
+  let start : State := { vars := fd.params.reverse.map paramState, live := true, stale := [], changes := .empty, phase := ph, stage := stage, folds := folds, resolved }
   have allComplete : EndState start := by
     intro v h
     obtain ⟨a,ma,rfl⟩ := List.mem_map.mp h

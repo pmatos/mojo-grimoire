@@ -41,13 +41,13 @@ MojoGrimoire.Check.CallInput.readonly_mutable 17147913071740678125
 
 MojoGrimoire.Check.CallInput.pass_state 2967767526481996903
 
-MojoGrimoire.Check.CallInput.arg_state 1375036075120593045
+MojoGrimoire.Check.CallInput.arg_state 775782681273656173
 
 MojoGrimoire.Check.CallInput.ordinary 13277687486549595721
 
 MojoGrimoire.Check.CallInput.marks 13250064406474899665
 
-MojoGrimoire.Check.CallInput.args_state 13473065022818053482
+MojoGrimoire.Check.CallInput.args_state 15939567816265780829
 
 MojoGrimoire.Check.CallInput.whole_owned 80821992469292294
 ```

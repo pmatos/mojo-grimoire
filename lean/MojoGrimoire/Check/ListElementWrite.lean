@@ -72,13 +72,13 @@ and otherwise preserves the state when it invalidates no reference. -/
 theorem changePlace_known {prog : Program} {s : State} {p : Place} {shape : Shape}
     (direct : resolvePlace s.vars p = [p]) (typed : (shapeOf prog p).run s = .ok (shape, s))
     (unchanged : (invalidatedBy prog shape).run s = .ok ([], s)) :
-    (changePlace prog p).run s = .ok ((), { s with changes := s.changes ++ [shape] }) := by
+    (changePlace prog p).run s = .ok ((), { s with changes := s.changes.push shape }) := by
   have get : (MonadState.get : CheckM State).run s = .ok (s, s) := rfl
   unfold changePlace recordChange
   rw [bind_value get, direct]
   simp only [List.forIn_cons, List.forIn_nil, pure_bind, bind_assoc]
   rw [bind_value typed, bind_value unchanged]
-  change Except.ok (ε := CheckError) ((), {s with stale := union s.stale [], changes := s.changes ++ [shape]}) = _
+  change Except.ok (ε := CheckError) ((), {s with stale := union s.stale [], changes := s.changes.push shape}) = _
   simp [union]
 /-- The extra check for an Int subscript does nothing for a list
 subscript, which has a different shape. -/

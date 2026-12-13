@@ -29,5 +29,5 @@ MojoGrimoire.Check.checkExprAs_copyVar 5932013747556222743
 
 MojoGrimoire.Check.copyVar_mode 16502251070792552639
 
-MojoGrimoire.Check.checkStmt_initializerReturn 11922702670333300491
+MojoGrimoire.Check.checkStmt_initializerReturn 8893743834105314925
 ```

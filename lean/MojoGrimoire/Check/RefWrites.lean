@@ -71,13 +71,13 @@ variables, it invalidates none and changes nothing else. -/
 theorem changePlace_refVar (prog : Program) {s : State} {r y : Name} {v : VarState} {m sub tmp : Bool}
     (found : s.vars.find? (·.name == r) = some v) (access : v.access = .alias [.var y] m sub tmp)
     (whole : VarOrigins s.vars) :
-    (changePlace prog (.var r)).run s = .ok ((), {s with changes := s.changes ++ [(y, [])]}) := by
+    (changePlace prog (.var r)).run s = .ok ((), {s with changes := s.changes.push (y, [])}) := by
   have get : (MonadState.get : CheckM State).run s = .ok (s, s) := rfl
   unfold changePlace recordChange
   rw [bind_value get, resolvePlace_refVar found access]
   simp only [List.forIn_cons, List.forIn_nil, shapeOf, pure_bind, bind_assoc]
   rw [bind_value (invalidatedBy_varOrigins prog (y, []) whole)]
-  change Except.ok (ε := CheckError) ((), {s with stale := union s.stale [], changes := s.changes ++ [(y, [])]}) = _
+  change Except.ok (ε := CheckError) ((), {s with stale := union s.stale [], changes := s.changes.push (y, [])}) = _
   simp [union]
 
 /-- Requiring that a variable bound with `ref` may be changed succeeds,
@@ -124,15 +124,15 @@ theorem assignRef_end {prog : Program} {c out : State} {r y : Name} {v : VarStat
         set s1
         pure ()
       else other v).run c = .ok ((), out)) :
-    out = {c with changes := c.changes ++ [(y, [])]} ∧
+    out = {c with changes := c.changes.push (y, [])} ∧
       (out.live = true → out.phase = .flow →
         out.stale.contains r = false ∧ before.contains r = false ∧
         ∃ w, out.vars.find? (·.name == y) = some w ∧ initialized w.uninit [] = true) := by
   rw [bind_value (changePlace_refVar prog found access whole)] at ok
-  rw [bind_value (lookup_visible (splitPlace (.var r)).fst {c with changes := c.changes ++ [(y, [])]} v found)] at ok
+  rw [bind_value (lookup_visible (splitPlace (.var r)).fst {c with changes := c.changes.push (y, [])} v found)] at ok
   simp only [access, splitPlace.indexed, Bool.or_true, ite_true] at ok
-  have get' : (MonadState.get : CheckM State).run {c with changes := c.changes ++ [(y, [])]} =
-      .ok ({c with changes := c.changes ++ [(y, [])]}, {c with changes := c.changes ++ [(y, [])]}) := rfl
+  have get' : (MonadState.get : CheckM State).run {c with changes := c.changes.push (y, [])} =
+      .ok ({c with changes := c.changes.push (y, [])}, {c with changes := c.changes.push (y, [])}) := rfl
   rw [bind_value get'] at ok
   obtain ⟨_, st, setting, ok⟩ := bind_success ok
   cases setting
@@ -164,7 +164,7 @@ theorem checkAssign_refVar {prog : Program} {s out : State} {r y : Name} {v : Va
     m = true ∧ ∃ mid c, (assignValue prog r e).run s = .ok ((), mid) ∧
       (checkConstructed prog (.var r) e).run mid = .ok ((), c) ∧
       (c.vars.find? (·.name == r) = some v → VarOrigins c.vars →
-        out = {c with changes := c.changes ++ [(y, [])]} ∧
+        out = {c with changes := c.changes.push (y, [])} ∧
         (out.live = true → out.phase = .flow →
           out.stale.contains r = false ∧ s.interior.contains r = false ∧
           ∃ w, out.vars.find? (·.name == y) = some w ∧ initialized w.uninit [] = true)) := by

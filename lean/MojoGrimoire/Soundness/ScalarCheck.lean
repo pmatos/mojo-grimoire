@@ -21,7 +21,7 @@ structure ScalarMode (s : Check.State) : Prop where
   quiet : s.allChecks = false
 
 /-- The mode of a state does not depend on the changes it records. -/
-theorem ScalarMode.changes {s : Check.State} (mode : ScalarMode s) (c : List Shape) :
+theorem ScalarMode.changes {s : Check.State} (mode : ScalarMode s) (c : ChangeLog) :
     ScalarMode {s with changes := c} :=
   ⟨mode.phase, mode.quiet⟩
 

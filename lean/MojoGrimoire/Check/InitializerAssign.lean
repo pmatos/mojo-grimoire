@@ -78,7 +78,7 @@ theorem checkSimple_directField {prog : Program} {fd : FunDecl} {s s' : State}
   subst built
   have vars : mid.vars = s.vars := by rw [midEq]
   have direct := resolvePlace_local found plain
-  let changed := {mid with changes := mid.changes ++ [shape]}
+  let changed := {mid with changes := mid.changes.push shape}
   have change : (changePlace prog (.field q f)).run mid = .ok ((), changed) :=
     changePlace_known (by rw [vars]; exact direct) (by rw [shaped]; rfl)
       (RefFacts.invalidatedBy_varOrigins _ _ (by rw [vars]; exact origins))
@@ -172,7 +172,7 @@ theorem checkAssign_initializerVar {prog : Program} {s s' : State}
   subst built
   have vars : mid.vars = s.vars := by rw [midEq]
   have direct := resolvePlace_local (p := .var x) found notAlias
-  let changed := {mid with changes := mid.changes ++ [(x, [])]}
+  let changed := {mid with changes := mid.changes.push (x, [])}
   have change : (changePlace prog (.var x)).run mid = .ok ((), changed) :=
     changePlace_known (by rw [vars]; exact direct) (by rw [shapeOf_var]; rfl)
       (RefFacts.invalidatedBy_varOrigins _ _ (by rw [vars]; exact origins))

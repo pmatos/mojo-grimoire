@@ -23,7 +23,7 @@ namespace MojoGrimoire.Check.LoopReplay
 open MojoGrimoire.Core
 
 local instance : DecidableEq Place := fun a b => decidable_of_iff _ (Place.beq_iff a b)
-deriving instance DecidableEq for Access, VarState, ShapeStep, Phase, Stage, CheckError, InstEvent, State
+deriving instance DecidableEq for Access, VarState, ShapeStep, ChangeLog, Phase, Stage, CheckError, InstEvent, State
 
 /-- Run a check now and, on success, return an equivalent check for a
 later visit to the same code. -/
@@ -104,7 +104,7 @@ theorem loop_eq (prog : Program) (sig : FunDecl) (c : Expr) (body : List Stmt) :
   cases blockOwnExits body <;>
     simp only [Bool.false_eq_true, ↓reduceIte, save_eq, remember, bind_assoc, pure_bind, bindIf]
 
-def resetChanges : CheckM Unit := modify fun s => { s with changes := [] }
+def resetChanges : CheckM Unit := modify fun s => { s with changes := .empty }
 
 def inScope (prog : Program) (act : CheckM Unit) : CheckM Unit := do
   let n := (← get).vars.length

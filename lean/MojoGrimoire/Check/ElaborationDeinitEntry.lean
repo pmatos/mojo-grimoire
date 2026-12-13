@@ -227,7 +227,7 @@ theorem field_drops (p : Program) (sig : FunDecl) (sd : StructDecl) (found : fin
     obtain ⟨fresh, tail⟩ := List.nodup_cons.mp distinct
     obtain ⟨t, field⟩ := typedFields f List.mem_cons_self
     have notDropped : f ∉ ds := disjoint f List.mem_cons_self
-    let reset := {s with changes := []}
+    let reset := {s with changes := .empty}
     have same : {reset with vars := before ++ v :: after} = reset := by
       simp only [reset]; rw [← hv]
     have step := drop_field p reset sd found v ds fw x named typed before after (by rw [named]; exact skip)

@@ -70,7 +70,7 @@ theorem ReceiverFrame.origins (frame : ReceiverFrame name ps s v) : RefFacts.Var
   fun w mem os mu sub temp alias => absurd alias (frame.noAlias w mem os mu sub temp)
 
 theorem ReceiverFrame.reset (frame : ReceiverFrame name ps s v) :
-    ReceiverFrame name ps {s with changes := []} v :=
+    ReceiverFrame name ps {s with changes := .empty} v :=
   ⟨frame.vars, frame.named, frame.typed, frame.out, frame.strict, frame.ending, frame.unique, frame.quiet⟩
 
 theorem ReceiverFrame.set {s' : Check.State} {w : VarState} (frame : ReceiverFrame name ps s v)

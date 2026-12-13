@@ -98,7 +98,7 @@ private theorem bumpBlock (ok : checkProgram pairs = .ok ()) (fuel : Nat) :
     cases n with
     | zero => exact Executes.out _ _
     | succ k =>
-      let s' := {mid with changes := []}
+      let s' := {mid with changes := .empty}
       have vars : s'.vars = s.vars := same
       have source : FieldSource pairs s'.vars (.place (.var "a")) (paramState a) .int := by
         rw [vars]
@@ -198,7 +198,7 @@ private theorem relayBlock (ok : checkProgram pairs = .ok ()) (fuel : Nat) : Fie
         · obtain ⟨w, seen⟩ := other.weaken less
           exact ⟨w, _, seen⟩
       obtain ⟨same, _, second⟩ := checkedFieldCall (fd := bump) (m := state)
-        (s := {mid with changes := []}) ok bumpFree (findCallee_direct rfl) rfl fields bumpParams
+        (s := {mid with changes := .empty}) ok bumpFree (findCallee_direct rfl) rfl fields bumpParams
         next frame permit (bumpBlock ok k)
       rw [same] at second
       exact execFieldStep permit (.refl _) second fun _ final _ => execBlock_nil k final

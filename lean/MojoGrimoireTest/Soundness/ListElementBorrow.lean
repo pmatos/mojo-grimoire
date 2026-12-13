@@ -52,7 +52,7 @@ example {p : Program} {s mid : MojoGrimoire.Check.State} {l : List Place × Nat}
 
 private def blank : MojoGrimoire.Check.State :=
   { vars := [SlotPreservation.vacant "xs" (.list .int) []], live := true,
-    stale := [], changes := [], resolved := [] }
+    stale := [], changes := .empty, resolved := [] }
 
 private def passing := checkArg ⟨[], [], []⟩ .call "f" param .call first
 

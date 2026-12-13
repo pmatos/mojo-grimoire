@@ -104,7 +104,7 @@ theorem Erased.legal {p : Program} {s lowered : State} {q : Place} (r : Erased s
 with the source state at the statement, whose record of changes starts
 empty. -/
 theorem Erased.declare {s lowered : State} (r : Erased s lowered) (cells : List (Nat × Ty)) :
-    Erased {s with changes := []} {TempPrefixPreservation.newState lowered cells with changes := []} := by
+    Erased {s with changes := .empty} {TempPrefixPreservation.newState lowered cells with changes := .empty} := by
   have cellsErase : erase (cells.map (fun (d : Nat × Ty) => vacant (tempName d.1) d.2 [])) = [] := by
     unfold erase
     rw [List.filter_eq_nil_iff]
@@ -117,7 +117,7 @@ theorem Erased.declare {s lowered : State} (r : Erased s lowered) (cells : List 
       erase lowered.vars by simp only [erase,List.filter_append] at cellsErase ⊢; rw [cellsErase]; rfl]
     exact r.1
   · exact congrArg (fun st : State =>
-      {st with vars := cells.map (fun (d : Nat × Ty) => vacant (tempName d.1) d.2 []) ++ st.vars, changes := []}) r.2
+      {st with vars := cells.map (fun (d : Nat × Ty) => vacant (tempName d.1) d.2 []) ++ st.vars, changes := .empty}) r.2
 
 /-- A visible owned variable, a hidden cell among them, may be destroyed. -/
 theorem cell_legal (p : Program) (s : State) (x : Name) (v : VarState) (seen : visible x s = some v)

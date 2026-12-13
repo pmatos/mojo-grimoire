@@ -8,6 +8,10 @@ decisions on references.
 `ref x = e` bindings and functions that return `ref [a, b] T` follow these
 choices (#18):
 
+- The checks of a nested call may reuse the places and mutability of its
+  origins while the variables in scope and the strictness of origin
+  checking agree. See [nested calls](semantics-references-invalidation.md#nested-calls)
+  for when this applies and how to keep the rules in sync (#305).
 - A reference's origins are the places it may point into: the place it is
   bound to, or the arguments passed to the parameters a returned
   reference's origin names. For a `ref` binding, those arguments must be
