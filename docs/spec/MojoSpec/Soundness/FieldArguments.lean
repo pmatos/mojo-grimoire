@@ -20,8 +20,16 @@ A direct argument starts from a struct variable or a borrowed scalar and follows
 Successful validation gives the parameter's type at the end of the field chain and records the place read. For a mutable argument it also gives permission to change the variable at the start of the chain.
 :::
 
+:::readable MojoGrimoire.Soundness.fieldBase
+The variable at the start of the field chain holds a complete value. A borrowed scalar can name a scalar cell or a part of a struct cell.
+:::
+
 :::readable MojoGrimoire.Soundness.PreparedField MojoGrimoire.Soundness.CheckedFieldArg.prepare
 Locating the argument appends the fields to the variable's path in its cell. A borrow keeps the resulting reference. A scalar copy retains the location until the value is loaded. Neither case needs a temporary.
+:::
+
+:::readable MojoGrimoire.Soundness.checkedFieldArgs
+When the call validates against its signature, arguments and parameters correspond in order. The borrowed locations satisfy exclusivity and every mutable argument starts at a writable variable.
 :::
 
 :::readable MojoGrimoire.Soundness.evalArgs_fields MojoGrimoire.Soundness.FieldBindings MojoGrimoire.Soundness.prepareCheckedFields MojoGrimoire.Soundness.bindCheckedFields
@@ -52,4 +60,8 @@ MojoGrimoire.Soundness.FieldBindings 1142581388850048246
 MojoGrimoire.Soundness.prepareCheckedFields 16238206392700469938
 
 MojoGrimoire.Soundness.FieldParam.noOut 5980143852458795270
+
+MojoGrimoire.Soundness.fieldBase 11265135477637402083
+
+MojoGrimoire.Soundness.checkedFieldArgs 16593863114250478144
 ```

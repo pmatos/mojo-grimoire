@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.KeepSimple
 import MojoGrimoire.Check.ArgOrderFacts
 import MojoGrimoire.Check.KeepReads
 import MojoGrimoire.Check.ListElementWrite
@@ -186,5 +187,37 @@ theorem checkExprAs_arguments {prog : Program} {s out : State} {f : Name} {sig :
     have same : u = checked := exclusive_state locs [] checked u () exclusive
     subst u
     exact ⟨_, _, _, _, located, matched, exclusive⟩
+
+/-- A call used as a statement validates the call itself at the
+starting state. For plain arguments it leaves the variables and
+reachability unchanged. -/
+theorem checkStmt_directCall {prog : Program} {caller : FunDecl} {s out : State}
+    {f : Name} {args : List Expr} (plain : Untouched.plainArgs args = true)
+    (ok : (checkStmt prog caller (.expr (.call f args))).run s = .ok ((), out)) :
+    out.vars = s.vars ∧ out.live = s.live ∧
+      ∃ asRef t last, (checkExprAs prog asRef (.call f args)).run s = .ok (t, last) := by
+  rw [checkStmt_expr] at ok
+  have kept := Untouched.checkSimple_expr_vars prog caller (e := .call f args) (by
+    simp only [Untouched.plainExpr, plain])
+  refine ⟨kept.vars _ _ _ ok, kept.live _ _ _ ok, ?_⟩
+  rw [checkSimple_expr] at ok
+  obtain ⟨_, mid, setter, rest⟩ := bind_success ok
+  have same : mid = s := Untouched.checkSetter_readonly prog _ _ _ _ setter
+  subst mid
+  obtain ⟨_, mid, dead, rest⟩ := bind_success rest
+  have same : mid = s := Untouched.deadCall_readonly prog _ _ _ _ dead
+  subst mid
+  obtain ⟨_, _, run, _⟩ := bind_success rest
+  exact ⟨_, _, _, run⟩
+
+/-- Struct lookup for a direct field chain uses the first declaration
+of the given name. -/
+theorem findStruct_table (prog : Program) (s : Name) :
+    findStruct prog s = prog.structs.find? (·.name == s) := rfl
+
+/-- An ordinary function found by name is the selected callee. -/
+theorem findCallee_direct {prog : Program} {f : Name} {fd : FunDecl}
+    (found : prog.funs.find? (·.name == f) = some fd) : findCallee prog f = some fd := by
+  simp [findCallee, findFun, found]
 
 end MojoGrimoire.Check

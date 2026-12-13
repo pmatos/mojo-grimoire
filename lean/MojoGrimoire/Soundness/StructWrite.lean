@@ -108,6 +108,40 @@ theorem FieldWrite.enclosing {outer : Name} {fields : Path} {prior after : Array
   cases same
   exact update
 
+/-- Assignment to a variable or a field through a direct binding.
+The right-hand side runs first. The resulting store must contain a
+whole old value at the absolute destination and admit the write.
+The old value is then destroyed without further effects. -/
+theorem assignWholePart {env : Env} {x : Name} {p : Place} {e : Expr} {fuel : Nat}
+    {steps : List Step} {ty : Ty} {Q : Array Value → Prop}
+    (noDeinit : NoDeinit prog) (lookup : env.lookup x = some ⟨base, false, ty, false⟩)
+    (path : fieldSteps p = some (x, steps))
+    (value : ∀ n < fuel, Executes (evalExpr prog n env e) m (fun w store =>
+      let r : Ref := ⟨base.loc, base.path ++ steps⟩
+      (∃ old, partAt store r = some old ∧ WholeValue prog t old) ∧
+      ∀ output depth, Executes (writeRef r w.narrow) ⟨store, output, depth⟩ (fun _ => Q)))
+    (refs : Bool) :
+    Executes (execStmt prog fuel refs env (.assign p e)) m (fun result store =>
+      result = env ∧ Q store) := by
+  cases fuel with
+  | zero => exact Executes.out _ _
+  | succ n =>
+    have ordinary : Interp.intElem prog env p = none := by
+      cases p <;> first | rfl | simp [fieldSteps] at path
+    rw [execStmt]
+    apply Executes.nested 1
+    simp only [assignTo, (splitPlace_fields path).1, lookup, Bool.false_eq_true, ite_false,
+      ordinary, fixIndices_fields _ _ path, locatedDrops_self, pure_bind, bind_assoc]
+    apply (value n (Nat.lt_succ_self n)).bind
+    rintro w mid ⟨⟨old, held, full⟩, write⟩
+    obtain ⟨cell, slot, get⟩ := Option.bind_eq_some_iff.mp held
+    apply (placeRef_fields (prog := prog) lookup mid p _ n path).bindExec
+    apply (inspectPart (m := mid) (r := ⟨base.loc, base.path ++ steps⟩) slot get).bindExec
+    apply (write mid.output mid.depth).bind
+    intro _ state post
+    simp only [full.notEmpty]
+    exact (destroyWhole noDeinit full n state).bindExec (Executes.pure ⟨rfl, post⟩)
+
 /-- Assigning through a borrowed struct uses the part left by the
 right-hand side. Its postcondition `Q` is available alongside the effect
 of the final write. Destroying the old whole value changes no cell in
@@ -123,31 +157,16 @@ theorem assignStructField {env : Env} {x : Name} {p : Place} {e : Expr} {fuel : 
     (refs : Bool) :
     Executes (execStmt prog fuel refs env (.assign p e)) m (fun result store =>
       result = env ∧ ∃ w mid, Q w mid ∧ FieldWrite prog s base path w.narrow mid store) := by
-  cases fuel with
-  | zero => exact Executes.out _ _
-  | succ n =>
-    have ordinary : Interp.intElem prog env p = none := by
-      cases p <;> first | rfl | simp [fieldSteps] at steps
-    rw [execStmt]
-    apply Executes.nested 1
-    simp only [assignTo, (splitPlace_fields steps).1, lookup, Bool.false_eq_true, ite_false,
-      ordinary, fixIndices_fields _ _ steps, locatedDrops_self, pure_bind, bind_assoc]
-    apply (value n (Nat.lt_succ_self n)).bind
-    rintro w mid ⟨post, whole, root, v, held, before⟩
-    let r : Ref := ⟨base.loc, base.path ++ path.map Step.field⟩
-    obtain ⟨cell, slot, get⟩ := Option.bind_eq_some_iff.mp held
-    obtain ⟨old, part, full⟩ := before.get declared
-    apply (placeRef_fields (prog := prog) lookup mid p _ n steps).bindExec
-    apply (inspectPart (m := mid) (r := r) (w := old) slot (by simp [r, Value.get_append, get, part])).bindExec
-    obtain ⟨store, effect⟩ := before.writeField ok root held declared whole.narrow
-    have write : Executes (writeRef r w.narrow) mid (fun _ after => after = store) := by
-      intro depth
-      rw [effect.run]
-      exact ⟨rfl, rfl⟩
-    apply write.bind
-    intro _ state same
-    simp only [full.notEmpty]
-    exact (destroyWhole noDeinit full n state).bindExec
-      (Executes.pure ⟨rfl, w, mid.store, post, same.symm ▸ effect⟩)
+  refine assignWholePart (t := t) noDeinit lookup steps ?_ refs
+  intro n lt
+  refine (value n lt).weaken ?_
+  rintro w mid ⟨post, whole, root, v, held, before⟩
+  obtain ⟨cell, slot, get⟩ := Option.bind_eq_some_iff.mp held
+  obtain ⟨old, part, full⟩ := before.get declared
+  refine ⟨⟨old, by simp [partAt, slot, Value.get_append, get, part], full⟩, ?_⟩
+  obtain ⟨store, effect⟩ := before.writeField ok root held declared whole.narrow
+  intro output depth k
+  rw [effect.run]
+  exact ⟨rfl, w, mid, post, effect⟩
 
 end MojoGrimoire.Soundness
