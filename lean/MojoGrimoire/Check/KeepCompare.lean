@@ -113,11 +113,26 @@ theorem rightParamOf_readonly (prog : Program) (op : BinOp) (a b : Expr) :
   keep_steps
   all_goals first | exact operandTy_readonly prog _ | exact operandFit_readonly prog _ _ _ _ | exact literalFits_readonly _ (operandTy_readonly prog) _ _ | exact heldCopy_readonly prog _ | exact keepsBefore_readonly prog _ _ _ | exact lackingTy_readonly prog _ (operandTy_readonly prog) _ | exact beforeMisfit_readonly prog _ _ _ | exact beforeByRef_readonly prog _ _ _
 
+theorem boolConversion_readonly (prog : Program) (op : BinOp) (lit : Expr) (t : Ty) (left : Bool) :
+    ReadOnly (boolConversion prog op lit t left) := by
+  unfold boolConversion
+  keep_steps
+  all_goals first
+    | exact operandTy_readonly prog _
+    | exact operandFit_readonly prog _ _ _ _
+    | exact heldCopy_readonly prog _
+
+theorem boolLhsMisfit_readonly (prog : Program) (op : BinOp) (a b : Expr) :
+    ReadOnly (boolLhsMisfit prog op a b) := by
+  unfold boolLhsMisfit
+  keep_steps
+  all_goals first | exact operandTy_readonly prog _ | exact boolConversion_readonly prog _ _ _ _
+
 theorem boolRhsMisfit_readonly (prog : Program) (op : BinOp) (a b : Expr) :
     ReadOnly (boolRhsMisfit prog op a b) := by
   unfold boolRhsMisfit
   keep_steps
-  all_goals first | exact operandTy_readonly prog _ | exact operandFit_readonly prog _ _ _ _ | exact literalFits_readonly _ (operandTy_readonly prog) _ _ | exact heldCopy_readonly prog _ | exact keepsBefore_readonly prog _ _ _ | exact lackingTy_readonly prog _ (operandTy_readonly prog) _ | exact beforeMisfit_readonly prog _ _ _ | exact beforeByRef_readonly prog _ _ _
+  all_goals first | exact operandTy_readonly prog _ | exact boolConversion_readonly prog _ _ _ _
 
 theorem readsSelf_readonly (prog : Program) (op : BinOp) (a : Expr) : ReadOnly (readsSelf prog op a) := by
   unfold readsSelf
@@ -141,6 +156,7 @@ macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (operandFit
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (operandMisfit_readonly _ _ _ _).observed)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (byRef_readonly _ _ _ _ _).observed)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (rightParamOf_readonly _ _ _ _).observed)
+macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (boolLhsMisfit_readonly _ _ _ _).observed)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (boolRhsMisfit_readonly _ _ _ _).observed)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (readsSelf_readonly _ _ _).observed)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (heldLeft_readonly _ _ _ _ _ _).observed)

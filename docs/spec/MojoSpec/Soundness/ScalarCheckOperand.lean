@@ -24,8 +24,8 @@ Looking at an operand’s form can establish a candidate type using the variable
 Arguments of the fragment contain integer and Boolean literals, variables, field reads, reads of list elements, calls, constructions and operators. None is a list literal, so they have no literal elements to convert or copy. A call named like the test of a struct by its `__bool__`, `S.__bool__(e)`, when the program declares no struct `S`, has no struct test to validate: it is an ordinary call. That is so of every argument of the fragment.
 :::
 
-:::readable MojoGrimoire.Soundness.ScalarCheck.scalarBoolRhsMisfit MojoGrimoire.Soundness.ScalarCheck.scalarReturnsRef MojoGrimoire.Soundness.ScalarCheck.scalarCopiedValue
-A scalar right operand cannot produce the diagnostic for a Boolean compared with a list literal. In a program of the fragment of struct parameters, no argument of the fragment has a result borrowed from a call. Determining whether a logical operator copies its operand preserves the state of local variables.
+:::readable MojoGrimoire.Soundness.ScalarCheck.scalarBoolLhsMisfit MojoGrimoire.Soundness.ScalarCheck.scalarBoolRhsMisfit MojoGrimoire.Soundness.ScalarCheck.scalarReturnsRef MojoGrimoire.Soundness.ScalarCheck.scalarCopiedValue
+Neither scalar operand can be a list literal that fails to initialize a Boolean. In a program of the fragment of struct parameters, no argument of the fragment has a result borrowed from a call. Determining whether a logical operator copies its operand preserves the state of local variables.
 :::
 
 :::readable MojoGrimoire.Soundness.ScalarCheck.candidateReads MojoGrimoire.Soundness.ScalarCheck.scalarLackingReads MojoGrimoire.Soundness.ScalarCheck.scalarLeftLacks
@@ -70,6 +70,8 @@ MojoGrimoire.Soundness.ScalarCheck.scalarHeldCopy 18392110767635187620
 MojoGrimoire.Soundness.ScalarCheck.scalarHeldLeft 15848820161207280077
 
 MojoGrimoire.Soundness.ScalarCheck.scalarKeepsBefore 14526504964740642589
+
+MojoGrimoire.Soundness.ScalarCheck.scalarBoolLhsMisfit 14263899642589782160
 
 MojoGrimoire.Soundness.ScalarCheck.scalarBoolRhsMisfit 13991744502847562020
 

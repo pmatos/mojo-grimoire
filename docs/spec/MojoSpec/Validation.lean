@@ -28,6 +28,7 @@ import MojoSpec.Check.Folded
 import MojoSpec.Check.Compare
 import MojoSpec.Check.Logic
 import MojoSpec.Check.Ownership
+import MojoSpec.Check.BoolCompare
 import MojoSpec.Check.Binary
 import MojoSpec.Check.Elems
 import MojoSpec.Check.Range
@@ -126,6 +127,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Logic "The test of a struct operand" MojoSpec.Check.Logic (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Ownership "Checking explicit ownership" MojoSpec.Check.Ownership (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.BoolCompare "Literals compared with Booleans" MojoSpec.Check.BoolCompare (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Binary "Binary operations" MojoSpec.Check.Binary (level := 1)}
 
