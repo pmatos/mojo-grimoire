@@ -131,7 +131,7 @@ theorem InitializerSource.checked (source : InitializerSource prog name ps fresh
     have run := evalScalarTyped (typed.strict frame.strict) value n m
       ((calls fragment).mono (Nat.le_of_lt lt)) locals
     exact run.value.weaken fun _ _ ⟨w, grown⟩ =>
-      ⟨.scalar (w.scalar scalar), grown.withoutReceiver input.slot input.ready⟩
+      ⟨.scalar (w.scalar scalar), Overwrites.withoutReceiver grown input.slot input.ready⟩
   | @construct f args sd found noInit fieldwise len each =>
     have simple : ∀ a ∈ args, (∃ i, a = .int i) ∨ (∃ b, a = .bool b) ∨ ∃ x, a = .place (.var x) := by
       intro a mem

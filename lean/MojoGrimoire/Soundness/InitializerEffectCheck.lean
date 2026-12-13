@@ -160,7 +160,7 @@ theorem InitializerExpr.checked (h : InitializerExpr prog name ps e) (fragment :
     obtain ⟨x, t, u, steps, inP, path, typed, scalar, notVar⟩ := fieldRead_parts read
     by_cases named : x = "self"
     case neg =>
-      exact fieldUse (Strict s) (frame.readOnlyRoot (placeRoot_of_fieldSteps path) named)
+      exact fieldUse (Strict s) (frame.readOnlyRoot (placeRoot_of_fieldSteps path) named).readable
         read asRef false none false
     subst x
     have ty : t = .struct name := by simpa [initializerPlaces, List.lookup] using inP.symm

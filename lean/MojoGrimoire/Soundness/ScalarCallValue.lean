@@ -258,28 +258,34 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
       · exact ⟨nofun, fun _ => ⟨v, rfl, hv⟩, grown⟩
       · exact ⟨fun _ => rfl, nofun, grown⟩
 
-/-- A call gives back a value of its function's result type and
-overwrites only scalars in cells of the caller's variables. -/
-theorem evalResult_call {prog : Program} {vars f fd env m fuel} {args : List Expr}
-    (callee : ScalarCallee prog f fd) (argsRun : ArgsRun prog vars env fd args)
-    (calls : SafeCalls prog fuel) (frame : ScalarFrame prog m.store vars env building) :
-    Executes (evalResult prog fuel env (.call f args)) m
-      (fun r store => Returns fd.result r ∧ Overwrites env m.store store) := by
-  cases fuel with
-  | zero => exact Executes.out _ _
-  | succ n =>
-    rw [evalResult]
-    exact ((evalCall_returns false callee argsRun (calls.mono (Nat.le_succ n)) frame).weaken
-      fun _ _ ⟨_, typed, grown⟩ => ⟨typed rfl, grown⟩).nested 1
+/-- The body-entering step of evaluation. At every positive call
+budget admitted by the context, the call gives a result meeting
+`returns` and respects the caller's field permissions. -/
+def CallRunsAt (prog : Program) (ctx : EvalContext prog) (vars : List VarState) (env : Env)
+    (f : Name) (args : List Expr) (returns : Result → Prop) : Prop :=
+  ∀ ⦃building : Bool⦄ (n : Nat) (m : Machine), ctx.ready (n + 1) →
+    ScalarFrameAt ctx.parts prog m.store vars env building →
+    Executes (evalCall prog (n + 1) env (.call f args) [] [] [] false) m
+      (fun r store => returns r ∧ OverwritesAt ctx.fields env m.store store)
+
+/-- Evaluating a call as a result charges one step before the call
+itself. The same rule handles functions and both kinds of construction. -/
+theorem evalResult_call {prog env f args fuel m post}
+    (step : ∀ n, n + 1 < fuel → Executes (evalCall prog (n + 1) env (.call f args) [] [] [] false) m post) :
+    ∀ k ≤ fuel, Executes (evalResult prog k env (.call f args)) m post
+  | 0, _ => Executes.out _ _
+  | 1, _ => constructResult (by rw [evalCall]; exact Executes.out _ _)
+  | n + 2, le => constructResult (step n le)
 
 /-- The value, operand and result of a call, from what it gives at each
 fuel: a value of the type `t`, in a store that overwrites only scalars in
 cells of the caller's variables. -/
-theorem ScalarEvaluation.ofCall {prog : Program} {f env m fuel t} {args : List Expr}
+theorem ScalarEvaluation.ofCall {fields : List Ref} {prog : Program} {f env m fuel t} {args : List Expr}
     (free : structFree prog f = true)
-    (result : ∀ k ≤ fuel, Executes (evalResult prog k env (.call f args)) m
-      (fun r store => Returns t r ∧ Overwrites env m.store store)) :
-    ScalarEvaluation prog fuel env m (.call f args) t := by
+    (step : ∀ n, n + 1 < fuel → Executes (evalCall prog (n + 1) env (.call f args) [] [] [] false) m
+      (fun r store => Returns t r ∧ OverwritesAt fields env m.store store)) :
+    ScalarEvaluationAt fields prog fuel env m (.call f args) t := by
+  have result := evalResult_call step
   refine ⟨?_, ?_, result fuel (Nat.le_refl _)⟩
   · cases fuel with
     | zero => exact Executes.out _ _
@@ -292,22 +298,17 @@ theorem ScalarEvaluation.ofCall {prog : Program} {f env m fuel t} {args : List E
   · cases fuel with
     | zero => exact Executes.out _ _
     | succ n =>
-      rw [operandNow n (fun _ h => Expr.noConfusion h) (fun _ _ h => Expr.noConfusion h)
-        (fun _ h => Expr.noConfusion h) (fun _ _ _ _ _ h => Expr.noConfusion h)
-        (fun _ _ h => Expr.noConfusion h) (lateCall_free free _)]
-      apply Executes.nested 1
-      apply (result n (Nat.le_succ n)).bind
-      rintro _ s ⟨⟨v, rfl, typed⟩, grown⟩
-      exact Executes.pure ⟨.val typed, grown⟩
+      exact (constructOperand (P := ValueOf t) (lateCall_free free args)
+        (result n (Nat.le_succ n))).weaken (by
+          rintro _ _ ⟨⟨_, rfl, typed⟩, grown⟩
+          exact ⟨.val typed, grown⟩)
 
-/-- The value, operand and result of a call: a value of its function's
-result type, in a store that overwrites only scalars in cells of the
-caller's variables. -/
-theorem ScalarEvaluation.call {prog : Program} {vars f fd env m fuel} {args : List Expr}
-    (callee : ScalarCallee prog f fd) (argsRun : ArgsRun prog vars env fd args)
-    (calls : SafeCalls prog fuel) (frame : ScalarFrame prog m.store vars env building) :
-    ScalarEvaluation prog fuel env m (.call f args) fd.result :=
-  ScalarEvaluation.ofCall callee.free fun _ le =>
-    evalResult_call callee argsRun (calls.mono le) frame
+/-- A call that returns a scalar result gives the same type as a
+value, operand or result, with the same permissions in each case. -/
+theorem ScalarEvaluation.call {prog ctx vars env f args t}
+    (free : structFree prog f = true) (step : CallRunsAt prog ctx vars env f args (Returns t)) :
+    ScalarRunsAt prog ctx vars env (.call f args) t :=
+  fun {_} _ m calls frame => ScalarEvaluation.ofCall free fun n lt =>
+    step n m (ctx.mono calls (Nat.le_of_lt lt)) frame
 
 end MojoGrimoire.Soundness

@@ -4,10 +4,9 @@ import MojoGrimoire.Soundness.StructGrammar
 
 /-!
 The runs of the two forms of expression that the struct fragment adds. A
-read of a field of a `read` struct parameter finds the parameter's cell,
-which holds a whole value of its struct type, and reads the scalar at
-the path of its fields: as a value, as a result, and, located but not yet
-read, as an operand. For a receiver under construction it suffices that
+field read of a `read` or `mut` struct parameter starts at its binding,
+which names a whole struct at a root or a field. Evaluation gives a
+scalar value, a result or a location for a later read. For a receiver under construction it suffices that
 the path itself holds a whole value. A construction evaluates its arguments, each a
 scalar expression or a construction of its field's type, and builds a
 whole value of its struct.
@@ -33,21 +32,22 @@ theorem fieldSteps_path : ∀ {p : Place} {x : Name} {steps : List Step},
     simp [(splitPlace_fields hq).2]
   | .index .., _, _, h | .transferred _, _, _, h => by simp [fieldSteps] at h
 
-/-- A scalar field of a read-only parameter or an initialized part
+/-- A scalar field of a borrowed parameter or an initialized part
 of the receiver gives a value, a location and a result of its type. -/
-theorem fieldRuns {prog : Program} {vars : List VarState} {env : Env} {p : Place} {x : Name}
+theorem fieldRuns {prog : Program} {ctx : EvalContext prog} {vars : List VarState} {env : Env} {p : Place} {x : Name}
     {v : VarState} {u : Ty} (found : vars.find? (·.name == x) = some v) (root : placeRoot p = some x)
-    (param : (v.access = .readOnly ∨ v.access = .constructing ∧ initialized v.uninit (splitPlace p).2 = true) ∧
+    (param : ((v.access = .readOnly ∨ v.access = .mutable) ∨
+        v.access = .constructing ∧ initialized v.uninit (splitPlace p).2 = true) ∧
       ∃ S, v.ty = .struct S) (typed : pathTy prog v.ty p = some u) (scalar : u = .int ∨ u = .bool) :
-    ScalarRuns prog vars env (.place p) u := by
+    ScalarRunsAt prog ctx vars env (.place p) u := by
   intro building fuel m calls frame
   have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
   obtain ⟨steps, path⟩ := fieldSteps_of_root root
   have fieldPath := fieldPath_of_typeOf p steps u path (typeOfPath_of_pathTy typed)
   have read : ∃ (b : Binding) (w : Value), env.lookup v.name = some b ∧ partAt m.store b.ref = some w ∧
       ∃ part, w.get steps = some part ∧ WholeValue prog u part := by
-    rcases param.1 with ro | ⟨out, filled⟩
-    · obtain ⟨r, w, lookup, held, cell⟩ := frame.lookupAny (List.mem_of_find?_eq_some found) (.inr (.inl ro))
+    rcases param.1 with access | ⟨out, filled⟩
+    · obtain ⟨r, w, lookup, held, cell⟩ := frame.lookupAny (List.mem_of_find?_eq_some found) (.inr access)
       rcases cell with ⟨-, cell⟩ | ⟨cell, -⟩
       · obtain ⟨S, hS⟩ := param.2
         have ty := cell.ty
@@ -99,36 +99,27 @@ def FieldOperand (prog : Program) (t : Ty) (o : Operand) (store : Array Value) :
 
 /-- The call step suffices for both a construction used as a result and
 one used as an operand. Both forms of constructor return a value directly. -/
-theorem structRuns_of_call {prog : Program} {vars : List VarState} {env : Env} {S : Name} {args : List Expr}
+theorem structRuns_of_call {prog : Program} {ctx : EvalContext prog} {vars : List VarState} {env : Env} {S : Name} {args : List Expr}
     (cons : constructs prog S = true)
-    (step : ∀ {building : Bool} (k : Nat) (m : Machine), SafeCalls prog k →
-      ScalarFrame prog m.store vars env building →
-      Executes (evalCall prog (k + 1) env (.call S args) [] [] [] false) m
-        (fun r s => (∃ v, r = .value v ∧ WholeValue prog (.struct S) v) ∧ Overwrites env m.store s)) :
-    StructRuns prog vars env (.call S args) (.struct S) := by
-  have result {building : Bool} (n : Nat) (calls : SafeCalls prog n) (m : Machine) (frame : ScalarFrame prog m.store vars env building) :
-      Executes (evalResult prog n env (.call S args)) m
-        (fun r s => (∃ v, r = .value v ∧ WholeValue prog (.struct S) v) ∧ Overwrites env m.store s) := by
-    match n, calls with
-    | 0, _ => exact Executes.out _ _
-    | 1, _ => exact constructResult (by rw [evalCall]; exact Executes.out _ _)
-    | k + 2, calls => exact constructResult (step k m (calls.mono (by omega)) frame)
+    (step : CallRunsAt prog ctx vars env S args (fun r => ∃ v, r = .value v ∧ WholeValue prog (.struct S) v)) :
+    StructRunsAt prog ctx vars env (.call S args) (.struct S) := by
   intro building fuel m calls frame
-  refine ⟨result fuel calls m frame, ?_⟩
+  have result := evalResult_call (fuel := fuel) fun n lt => step n m (ctx.mono calls (Nat.le_of_lt lt)) frame
+  refine ⟨result fuel (Nat.le_refl _), ?_⟩
   cases fuel with
   | zero => exact Executes.out _ _
   | succ n =>
     exact constructOperand (by simp [Interp.lateCall, Check.lateGetter_of_none prog (calleeMethod_constructs cons)])
-      (result n (calls.mono (Nat.le_succ n)) m frame)
+      (result n (Nat.le_succ n))
 
 /-- A construction of a struct of the fragment whose arguments run at the
 types of its fields gives a whole value of the struct, as a result and
 as an operand. -/
-theorem constructRuns {prog : Program} {vars : List VarState} {env : Env} {S : Name} {sd : StructDecl}
+theorem constructRuns {prog : Program} {ctx : EvalContext prog} {vars : List VarState} {env : Env} {S : Name} {sd : StructDecl}
     {args : List Expr} (found : findStruct prog S = some sd) (cons : constructs prog S = true)
     (noInit : sd.init = none) (arity : args.length = sd.fields.length)
-    (runs : ∀ a d, (a, d) ∈ args.zip sd.fields → TypedRuns prog vars env a d.2) :
-    StructRuns prog vars env (.call S args) (.struct S) := by
+    (runs : ∀ a d, (a, d) ∈ args.zip sd.fields → TypedRunsAt prog ctx vars env a d.2) :
+    StructRunsAt prog ctx vars env (.call S args) (.struct S) := by
   have parts := cons
   simp only [constructs, Bool.and_eq_true, Option.any_eq_true] at parts
   obtain ⟨-, sd', found', _, part⟩ := parts
@@ -146,7 +137,7 @@ theorem constructRuns {prog : Program} {vars : List VarState} {env : Env} {S : N
     · split at h
       · exact .inr ⟨_, ‹_›⟩
       · cases h
-  have keepQ : ∀ t o s s', FieldOperand prog t o s → Overwrites env s s' → FieldOperand prog t o s' :=
+  have keepQ : ∀ t o s s', FieldOperand prog t o s → OverwritesAt ctx.fields env s s' → FieldOperand prog t o s' :=
     fun t o s s' h ext => h.imp (fun ⟨sc, op⟩ => ⟨sc, op.overwrite ext⟩) id
   have load (n : Nat) : ∀ t o (m' : Machine), FieldOperand prog t o m'.store →
       ∃ w, WholeValue prog t w ∧ ReadOnly (loadOperand prog n env o) m' w := by
@@ -157,10 +148,10 @@ theorem constructRuns {prog : Program} {vars : List VarState} {env : Env} {S : N
       cases n with
       | zero => exact ReadOnly.out _ _
       | succ k => exact (ReadOnly.pure _ m').nested 1
-  have each {building : Bool} (n : Nat) (calls : SafeCalls prog n) : ∀ a t, (a, t) ∈ args.zip (sd.fields.map (·.2)) →
-      ∀ m' : Machine, ScalarFrame prog m'.store vars env building →
+  have each {building : Bool} (n : Nat) (calls : ctx.ready n) : ∀ a t, (a, t) ∈ args.zip (sd.fields.map (·.2)) →
+      ∀ m' : Machine, ScalarFrameAt ctx.parts prog m'.store vars env building →
       Executes (evalOperand prog n env a) m' (fun o s => FieldOperand prog t o s ∧
-        Overwrites env m'.store s) := by
+        OverwritesAt ctx.fields env m'.store s) := by
     intro a t mem m' frame
     obtain ⟨d, hd, rfl⟩ : ∃ d, (a, d) ∈ args.zip sd.fields ∧ t = d.2 := by
       rw [List.zip_map_right, List.mem_map] at mem
@@ -176,23 +167,23 @@ theorem constructRuns {prog : Program} {vars : List VarState} {env : Env} {S : N
         ⟨.inr ⟨S', hS', v, eq, whole⟩, grown⟩
   apply structRuns_of_call cons
   intro building k m calls frame
-  exact evalConstruct (F := fun s => ScalarFrame prog s vars env building)
+  have calls := ctx.mono calls (Nat.le_succ k)
+  exact evalConstruct (F := fun s => ScalarFrameAt ctx.parts prog s vars env building)
     (Q := fun t o s => FieldOperand prog t o s) found noInit arity
-    (fun _ _ frame ext => frame.overwrite ext) keepQ (each k calls) (load k) frame
+    (fun _ _ frame ext => frame.overwrite ext (.inr (ctx.accepted calls))) keepQ (each k calls) (load k) frame
 
-/-- A call of an eligible initializer supplies a complete struct, both as
-a result and as an operand of the enclosing call. The smaller call budget
-covers evaluation of the arguments and construction of the receiver. -/
+/-- An eligible initializer call supplies a whole struct.
+The smaller budget covers the arguments and construction of the receiver. -/
 theorem initializerRuns {prog : Program} {vars : List VarState} {env : Env} {S : Name}
     {sd : StructDecl} {fd : FunDecl} {args : List Expr}
-    (found : findStruct prog S = some sd) (cons : constructs prog S = true)
+    (found : findStruct prog S = some sd)
     (init : sd.init = some fd) (eligible : initializerEligible prog sd fd = true)
     (arguments : ArgsRun prog vars env {fd with params := fd.params.tail} args) :
-    StructRuns prog vars env (.call S args) (.struct S) := by
+    CallRunsAt prog (.scalar prog) vars env S args (fun r => ∃ v, r = .value v ∧ WholeValue prog (.struct S) v) := by
   obtain ⟨_, signature, each⟩ := initializerEligible_parts eligible
   obtain rfl := (Check.findStruct_some found).2
-  apply structRuns_of_call cons
   intro building k m calls frame
+  have calls := SafeCalls.mono calls (Nat.le_succ k)
   exact evalInitializer calls.accepted found init signature each arguments
     calls (calls.initializers found init eligible) frame
 

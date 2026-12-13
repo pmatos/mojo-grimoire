@@ -28,8 +28,12 @@ For the call rule here, the signature has no list or `out` parameter. Suppose or
 When both kinds of call are safe with less fuel and the store agrees with the frame of the variables, a call to a function of the fragment, whose arguments run at their parameters' types, first evaluates its arguments, as the order of a call has it; the arguments overwrite the store for the caller's variables as any expression does; the call itself then changes, of the caller's cells, only those of the variables it passes `mut`, as above, and destroys the temporaries it made. Together, the call overwrites the store for the caller's variables. Kept, its result is a value of the function's result type; discarded, it is destroyed, and the call yields `None`.
 :::
 
+:::readable MojoGrimoire.Soundness.CallRunsAt
+At every positive call budget allowed by the frame, the call must return a result of the required kind and respect the field permissions if it finishes. Evaluating a call as a result costs one additional step. This applies both to ordinary functions and to the two forms of construction.
+:::
+
 :::readable MojoGrimoire.Soundness.evalResult_call MojoGrimoire.Soundness.ScalarEvaluation.ofCall MojoGrimoire.Soundness.ScalarEvaluation.call
-Under the same conditions, the result of such a call is a value of the function's result type, and the call overwrites the store for the caller's variables. A call that runs no code of a struct and whose result, at every fuel, is a value of a type and overwrites the store for the variables has its value, its operand and its result each of that type; so does a call of a function of the fragment, at the function's result type.
+Under the same conditions, the result of such a call is a value of the function's result type, and the call overwrites the store for the caller's variables. More generally, suppose a call that runs no code of a struct gives a typed result and respects the permitted field writes at every smaller positive fuel. Its value, operand and result then have that type and respect those same permissions.
 :::
 
 ```pins
@@ -51,9 +55,11 @@ MojoGrimoire.Soundness.callFun_mut 3098035177186665906
 
 MojoGrimoire.Soundness.evalCall_returns 7847701369400004971
 
-MojoGrimoire.Soundness.evalResult_call 10855398213643768053
+MojoGrimoire.Soundness.evalResult_call 2599942749312009464
 
-MojoGrimoire.Soundness.ScalarEvaluation.ofCall 6395152165828131719
+MojoGrimoire.Soundness.ScalarEvaluation.ofCall 7325042348511477802
 
-MojoGrimoire.Soundness.ScalarEvaluation.call 7638389660482671241
+MojoGrimoire.Soundness.ScalarEvaluation.call 6369181269878700435
+
+MojoGrimoire.Soundness.CallRunsAt 13206263717296650754
 ```

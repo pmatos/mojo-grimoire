@@ -21,7 +21,7 @@ A list has a length.
 :::
 
 ```pins
-MojoGrimoire.Soundness.lenArg_list 6372206155027953153
+MojoGrimoire.Soundness.lenArg_list 3992034799693424048
 
 MojoGrimoire.Soundness.lenOf_list 4440265148942304411
 ```
