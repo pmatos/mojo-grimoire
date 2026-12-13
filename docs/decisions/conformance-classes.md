@@ -207,6 +207,9 @@ declared with the wrong number of operands, `self` among them, such as
 `__add__(self)` or `__bool__(self, k: Int)`, is `arityMismatch` too:
 `diagnostics.json` maps "'__X__' requires N operands", matched whole and
 accepting "operand", to it. The human ruled this on 2026-11-21 (#214).
+The same class covers "requires at least 2 operands" and "requires at
+most 3 operands" on `__pow__` and `__ipow__`, matched whole (human
+ruling of 2026-11-30 on #215). `__rpow__` requires exactly two.
 
 The model does not yet follow one case of the same rules. The operator
 methods that `Equatable` and `Comparable` supply by default (`a == b` on a

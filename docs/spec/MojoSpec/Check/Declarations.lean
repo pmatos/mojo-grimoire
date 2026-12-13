@@ -43,14 +43,25 @@ discard pattern. The conformances are checked when the struct is
 resolved, before its fields.
 :::
 
-:::readable MojoGrimoire.Check.overloadKind MojoGrimoire.Check.initSignature MojoGrimoire.Check.initParams MojoGrimoire.Check.checkInits MojoGrimoire.Check.checkInitDecls
+:::readable MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.paramStruct
+*Rule: the struct a parameter reaches.* In a free function or an
+initializer a list or array of a struct, at any depth, reaches the
+struct. For `mut`, `var` and `ref`, it takes at least two layers of lists
+or arrays. So `mut x: Array[List[Pair], 2]` reaches `Pair`, while
+`mut x: List[Pair]` and `x: Pair` reach no struct declaration.
+:::
+
+:::readable MojoGrimoire.Check.DeclChecks MojoGrimoire.Check.overloadKind MojoGrimoire.Check.initSignature MojoGrimoire.Check.initParams MojoGrimoire.Check.checkInits MojoGrimoire.Check.checkInitDecls
 *Rule: a struct's initializers.* A struct's initializers, the earlier
 ones and the last, are checked in the order they are declared, each whole
 before the next. Each one's first parameter is `out self` of the struct's
 type and it has no result (`initReceiver`), and at most one later
 parameter is `out`. Then its parameters, one at a time: each one's type is
-declarable, then its convention is not `deinit`, then its name is not
-the name of an earlier parameter (`initParams`). So
+declarable, then its convention is not `deinit`, then the struct it
+reaches is resolved, then its name must differ from every earlier
+parameter's (`initParams`). A struct reached up to the first error in the
+declaration can therefore give an earlier error of its own
+(`DeclChecks`). So
 `(out self, x: Int, x: Nope)` names an unknown type, and
 `(out self, x: Int, x: Int, deinit y: Int)` repeats `x`. Then its
 signature repeats none of the earlier initializers': two initializers
@@ -83,19 +94,27 @@ MojoGrimoire.Check.checkSignature 9849106702708647902
 
 MojoGrimoire.Check.checkConformances 2984589584430121933
 
+MojoGrimoire.Check.containerStruct 13179957797239373147
+
+MojoGrimoire.Check.nestedContainer 8189343124578578157
+
+MojoGrimoire.Check.paramStruct 5360124173207051785
+
+MojoGrimoire.Check.DeclChecks 2546371346932652264
+
 MojoGrimoire.Check.overloadKind 7576087872825368724
 
 MojoGrimoire.Check.initSignature 10262873763747649089
 
-MojoGrimoire.Check.initParams 10963002506425431119
+MojoGrimoire.Check.initParams 2395519461319520309
 
-MojoGrimoire.Check.checkInits 14111930639857716242
+MojoGrimoire.Check.checkInits 7418254596965698227
 
-MojoGrimoire.Check.checkInitDecls 10395593453756426480
+MojoGrimoire.Check.checkInitDecls 6865466832936541207
 
 MojoGrimoire.Check.checkDelCount 8709068749736729683
 
-MojoGrimoire.Check.checkFieldDecls 2291766228320035606
+MojoGrimoire.Check.checkFieldDecls 11340906917790442504
 
 MojoGrimoire.Check.checkCopyField 3576141401962622404
 ```

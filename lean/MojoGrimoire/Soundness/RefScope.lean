@@ -15,7 +15,7 @@ the agreement holds again for the variables of the outer scope
 The condition holds where a function starts (`PositionalRooted.start`),
 its constructor `cons` is the case of a new variable, and a change to which
 parts are initialized keeps it (`PositionalRooted.aligned`). The shared
-frame carries it, and `ScalarFrame.exit` uses `RefFrame.exit_positional`,
+frame carries it, and `ScalarFrameAt.exit` uses `RefFrame.exit_positional`,
 so this module must not import `ScalarFrame`.
 -/
 

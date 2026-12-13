@@ -18,16 +18,19 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- An argument for the parameter `prm` as the call receives it: a value
 of the parameter's type; for a `mut` parameter, the root of the cell of a
-variable of `env` that holds a scalar of the type; or, for a `read`
-parameter of a struct type, a place in a struct cell or the root of a
-temporary holding a whole value of the type. A read-only list uses the
+variable of `env` that holds a scalar of the type; a borrowed part of
+a struct cell at or below a binding of the caller; or a temporary
+struct passed read-only. When `parts`
+is enabled a mutable borrow can name a whole struct or scalar field. A read-only list uses the
 root of a caller's cell with the parameter's declared type. -/
-def ArgAt (prog : Program) (env : Env) (store : Array Value) (prm : Param) : Arg → Prop
+def ArgAt (prog : Program) (env : Env) (store : Array Value) (prm : Param) (a : Arg)
+    (parts : Bool := false) : Prop :=
+  match a with
   | .value v => ScalarValue prm.ty v
   | .place r =>
     (prm.conv = .mutable ∧ r.path = [] ∧ (∃ b ∈ env, b.2.ref.loc = r.loc) ∧
       ∃ w, store[r.loc]? = some w ∧ ScalarValue prm.ty w) ∨
-    (prm.conv = .read ∧ (∃ S, prm.ty = .struct S) ∧ (∃ b ∈ env, b.2.ref.loc = r.loc) ∧
+    (StructBorrow parts prm ∧ (∃ b ∈ env, b.2.ref.loc = r.loc ∧ b.2.ref.path <+: r.path) ∧
       StructRoot store r ∧ ∃ w, partAt store r = some w ∧ WholeValue prog prm.ty w) ∨
     (prm.conv = .read ∧ r.path = [] ∧ (∃ b ∈ env, b.2.ref = r ∧ b.2.ty = prm.ty) ∧
       ∃ u, prm.ty = .list u ∧ ∃ es, store[r.loc]? = some (.list es) ∧ LocalValue prm.ty (.list es))
@@ -37,16 +40,16 @@ def ArgAt (prog : Program) (env : Env) (store : Array Value) (prm : Param) : Arg
       ∃ w, store[r.loc]? = some w ∧ ScalarValue prm.ty w
 
 /-- An argument keeps its type in a store that overwrites its own. -/
-theorem ArgAt.overwrite {fields prog env outer store store' prm a} (h : ArgAt prog env store prm a)
+theorem ArgAt.overwrite {parts fields prog env outer store store' prm a} (h : ArgAt prog env store prm a parts)
     (ext : OverwritesAt fields outer store store')
-    (valid : fields = [] ∨ checkProgram prog = .ok () := by left; rfl) : ArgAt prog env store' prm a := by
+    (valid : fields = [] ∨ checkProgram prog = .ok () := by left; rfl) : ArgAt prog env store' prm a parts := by
   match a, h with
   | .value _, h => exact h
   | .place _, .inl ⟨conv, path, named, w, slot, typed⟩ =>
     obtain ⟨w', slot', typed'⟩ := ext.scalar slot typed
     exact .inl ⟨conv, path, named, w', slot', typed'⟩
-  | .place _, .inr (.inl ⟨conv, ty, named, root, _, part, whole⟩) =>
-    exact .inr (.inl ⟨conv, ty, named, ext.root root, ext.whole part whole (fun _ _ => valid)⟩)
+  | .place _, .inr (.inl ⟨kind, named, root, _, part, whole⟩) =>
+    exact .inr (.inl ⟨kind, named, ext.root root, ext.whole part whole (fun _ _ => valid)⟩)
   | .place _, .inr (.inr ⟨conv, path, named, u, ty, es, slot, typed⟩) =>
     exact .inr (.inr ⟨conv, path, named, u, ty, es, ext.list slot, typed⟩)
   | .temp r, ⟨conv, path, ty, w, slot, whole⟩ =>

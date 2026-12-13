@@ -23,7 +23,7 @@ In an accepted program, a field of a struct type names a struct of the program, 
 ```pins
 MojoGrimoire.Check.checkFieldType 13696680225487650079
 
-MojoGrimoire.Check.validFieldType_of_check 18190809314624538918
+MojoGrimoire.Check.validFieldType_of_check 6935290956506625902
 
 MojoGrimoire.Check.declaredFieldStruct_of_check 7003249673935796728
 
