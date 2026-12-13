@@ -103,7 +103,20 @@ private def compileMember (ls : List String) (n : Nat) (m : String) : Bool :=
 #guard outside (withList ["print(xs.index(2))"]) 3 (outsideListMember "index")
 #guard outside (withList ["print(xs.try_index(2))"]) 3 (outsideListMember "try_index")
 #guard outside (withList ["_ = xs.__iter__()"]) 3 (outsideListMember "__iter__")
-#guard outside (withList ["print(xs.byte_length())"]) 3 (outsideListMember "byte_length")
+-- `byte_length` is modelled when it is called (#1218); a use without a
+-- call is a bound method, which is not (#935).
+#guard outside (withList ["print(xs.byte_length)"]) 3 (outsideListMember "byte_length")
+#guard outside (withList ["var f = xs.byte_length"]) 3 (outsideListMember "byte_length")
+#guard outside (withList ["ref f = xs.byte_length"]) 3 (outsideListMember "byte_length")
+#guard outside (withList ["_ = xs.byte_length"]) 3 (outsideListMember "byte_length")
+#guard outside (withList ["xs.byte_length"]) 3 (outsideListMember "byte_length")
+#guard outside (withList ["xs.byte_length = 1"]) 3 (outsideListMember "byte_length")
+#guard outside (withList ["xs.byte_length += 1"]) 3 (outsideListMember "byte_length")
+#guard outside (withList ["var ys: List[List[Int]] = [[1]]", "print(ys[0].byte_length)"]) 4
+  (outsideListMember "byte_length")
+-- So is a call on a list whose element type has no layout.
+#guard outside ["def f(xs: List[String]):", "    print(xs.byte_length())", "def main():", "    pass"] 2
+  (outsideListMember "byte_length")
 #guard outside (withList ["xs.__init__()"]) 3 (outsideListMember "__init__")
 #guard outside (withList ["print(xs._len)"]) 3 (outsideListMember "_len")
 #guard outside (withList ["xs._len = 2"]) 3 (outsideListMember "_len")

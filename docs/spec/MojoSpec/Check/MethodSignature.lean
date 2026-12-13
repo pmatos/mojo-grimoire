@@ -65,6 +65,8 @@ index gives a reference to the element, even for a negative constant.
 A one-element integer literal supplies the integer it contains. The
 bounds check runs when the reference is formed. A copy of the value
 still requires an implicitly copyable element.
+`byte_length`, named with the size of the element type
+(`byteLengthName`), gives an $`\mathsf{Int}` and takes the list `read`.
 :::
 
 :::readable MojoGrimoire.Check.arrayMethod
@@ -90,7 +92,7 @@ MojoGrimoire.Check.funSig 13400757527487105515
 
 MojoGrimoire.Check.seqElem 18068182914413927999
 
-MojoGrimoire.Check.listMethod 12020985931542626093
+MojoGrimoire.Check.listMethod 15831222682971167534
 
 MojoGrimoire.Check.arrayMethod 1255036483996788919
 ```

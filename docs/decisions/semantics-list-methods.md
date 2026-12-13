@@ -129,6 +129,21 @@ recommended; the human chose to model them now.
   call, which has no precedent, and leaving the five methods
   `unknownAttribute`.
 
+- `byte_length()` takes its list `read` and gives an `Int` (#1218): the
+  length times the size of an element, wrapped as `Int` arithmetic is.
+  Capacity does not count. The layouts are those of
+  [Byte layout](semantics-interpreter.md#byte-layout). A run-time list
+  holds no element type, so inference names the call with the size,
+  `byte_length$8` for a `List[Int]` (`MojoGrimoire.Check.sizedMethodName`),
+  as it does for an array's `concat`. A use without a call, such as
+  `var f = xs.byte_length`, is a bound method, which stays outside the
+  subset (#935), and so does a call on a list whose element type has no
+  layout, such as `None` or a string; the model rejects or excludes each
+  such list today. Rejected: `unknownAttribute` for a use without a call,
+  which the pin does not report. `ref r = xs.byte_length()` is
+  `notAReference`, as for `len(xs)`, where the pin reports
+  `escapingReference` (#124).
+
 ## Outside the subset
 
 The human ruled on 2026-12-10 (#911) that a use of a member of `List`
@@ -138,7 +153,7 @@ claim where the compiler accepts the program; those programs stay out of
 the suite. Rejected: reporting them `unknownAttribute` until each type
 arrives. The members are `index` (which raises), `try_index` (an
 `Optional`), `__iter__` and `__reversed__` (iterators), `__hash__`,
-`write_to`, `write_repr_to`, `byte_length`, `unsafe_ptr`,
+`write_to`, `write_repr_to`, `unsafe_ptr`,
 `unsafe_take_allocation`, `deinit_with` (a closure), an explicit
 `__init__` or `__deinit__`, and the private methods, fields and
 parameters that Mojo does not hide: `_len`, `_storage`, `_realloc`,
