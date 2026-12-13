@@ -145,7 +145,8 @@ $`p.\mathtt{concat}(b)` on an array whose argument is an array of $`j`
 elements, or a list literal of $`j` elements, is named with $`j`, since
 its signature depends on it. A call of an array's `unsafe_get` is named
 apart from a list's, since it gives a reference into the array where a
-list's that stays a call gives a copy of its element.
+list's that stays a call gives a copy of its element. The name of a slice
+records which of its parts have the type `None` (`sliceName`).
 :::
 
 ```pins
@@ -199,5 +200,5 @@ MojoGrimoire.Parse.listSubscript 5703684029620187771
 
 MojoGrimoire.Parse.runtimeIndex 12335611687646492295
 
-MojoGrimoire.Parse.sequenceMethodName 10270213985215435313
+MojoGrimoire.Parse.sequenceMethodName 5372629312575194896
 ```

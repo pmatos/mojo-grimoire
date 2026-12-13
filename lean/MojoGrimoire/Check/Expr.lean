@@ -90,7 +90,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       let sig ← calledMethodSig prog t m args.length (typeArgs prog args)
       let r ← methodCall prog asRef p t m args sig (ownArgs prog args) fun fit =>
         checkArgs prog fit m (if t matches .struct _ then .call else .value) sig.params args sig.params.length args.length
-      if let .struct s := t then instCall prog (methodCallee s m)
+      afterMethod prog t p m
       pure r
   | .unary op a => do
     rejectMisfit (unaryOperandMisfit prog op a (← operandTy prog a)) (do let _ ← typeArg prog a)

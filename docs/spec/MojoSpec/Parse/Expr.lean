@@ -97,7 +97,7 @@ A type as an index, the pair in `Array[T, n]`, and the callee in
 `List[T](…)` are resolved with the receiver's type.
 :::
 
-:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.sum MojoGrimoire.Parse.sumRest MojoGrimoire.Parse.product MojoGrimoire.Parse.productRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.chain MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList
+:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.sum MojoGrimoire.Parse.sumRest MojoGrimoire.Parse.product MojoGrimoire.Parse.productRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.chain MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList
 *Definition: expressions.*
 
 $$`\begin{array}{lcl}
@@ -107,6 +107,7 @@ e & ::= & e~\mathsf{or}~e \mid e~\mathsf{and}~e \mid \mathsf{not}~e \\
  & \mid & p \mid p\,\hat{} \mid p.\mathsf{copy}() \mid p.m(e^*) \mid f(e^*) \\
  & \mid & n \mid \mathit{string} \mid \mathsf{True} \mid \mathsf{False} \mid (e) \\
  & \mid & [e^*] \mid \mathsf{List}[\mathit{type}](e^*) \\
+ & \mid & p[e^? : e^?] \mid p[e^? : e^? : e^?] \\
 p & ::= & x \mid p.f \mid p[e] \mid p\,\hat{}.f
 \end{array}`
 
@@ -129,6 +130,10 @@ whose fields and methods the chain goes on to read, as in `p^.f` and
 which is no longer part of Mojo, cannot start a primary expression
 (`fnRemoved`). The prelude name `List` starts a primary expression only before `[`
 or before a field (`atListField`).
+A `[` after a place opens an index, or a slice when a `:` follows the
+first expression or stands where it would (`sliceBound` reads each part
+that is written). A slice is the call that `sliceCall` makes, which is no
+place.
 A literal $`[e^*]` is left for inference to type, and $`\mathsf{List}[\mathit{type}]()` is an empty list literal.
 Its type is a type argument, read by `typeArgument`, so $`\mathsf{List}[\mathsf{None}]` is no list of $`\mathsf{None}`.
 With arguments, $`\mathsf{List}[\mathit{type}](e^+)` is its own
@@ -177,11 +182,13 @@ MojoGrimoire.Parse.unaryExpr 6501230472706693600
 
 MojoGrimoire.Parse.chain 12865393419011709922
 
-MojoGrimoire.Parse.trailers 9464999795794307348
+MojoGrimoire.Parse.trailers 2055716068730210539
 
 MojoGrimoire.Parse.primary 11659209461179935001
 
 MojoGrimoire.Parse.exprList 8653207499783105768
+
+MojoGrimoire.Parse.sliceBound 12323027047737298433
 
 MojoGrimoire.Parse.Term.asPlace 8811031944560100522
 
