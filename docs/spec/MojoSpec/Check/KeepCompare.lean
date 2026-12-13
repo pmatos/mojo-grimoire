@@ -25,9 +25,10 @@ Finding the type that lacks an operator, the misfit of an operand, and
 whether an operand is passed by reference, reads the state.
 :::
 
-:::readable MojoGrimoire.Check.Untouched.rightParamOf_readonly MojoGrimoire.Check.Untouched.boolRhsMisfit_readonly MojoGrimoire.Check.Untouched.readsSelf_readonly MojoGrimoire.Check.Untouched.heldLeft_readonly MojoGrimoire.Check.Untouched.leftLacks_readonly
-Finding the parameter of a right operand, the misfit of a `Bool` right
-operand, whether an operation reads its own left operand or holds it,
+:::readable MojoGrimoire.Check.Untouched.rightParamOf_readonly MojoGrimoire.Check.Untouched.boolConversion_readonly MojoGrimoire.Check.Untouched.boolLhsMisfit_readonly MojoGrimoire.Check.Untouched.boolRhsMisfit_readonly MojoGrimoire.Check.Untouched.readsSelf_readonly MojoGrimoire.Check.Untouched.heldLeft_readonly MojoGrimoire.Check.Untouched.leftLacks_readonly
+Finding the parameter of a right operand, the misfit of a literal
+expected to initialize a `Bool` on either side of a comparison,
+whether an operation reads its own left operand or holds it,
 and whether the left operand lacks the operator, read the state.
 :::
 
@@ -55,6 +56,10 @@ MojoGrimoire.Check.Untouched.beforeByRef_readonly 12361929899396061353
 MojoGrimoire.Check.Untouched.byRef_readonly 4429761147737432066
 
 MojoGrimoire.Check.Untouched.rightParamOf_readonly 15445625034626759970
+
+MojoGrimoire.Check.Untouched.boolConversion_readonly 1192487503266117948
+
+MojoGrimoire.Check.Untouched.boolLhsMisfit_readonly 5484606558276316149
 
 MojoGrimoire.Check.Untouched.boolRhsMisfit_readonly 14374055794971057834
 

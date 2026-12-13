@@ -180,6 +180,10 @@ theorem scalarKeepsBefore {prog : Program} {P : List (Name × Ty)} {a b : Expr} 
     (hb : opArg prog P b = true) (op : BinOp) : keepsBefore prog op a b = pure false := by
   simp [keepsBefore, scalarHeldCopy ha, scalarHeldCopy hb]
 
+theorem scalarBoolLhsMisfit {prog : Program} {P : List (Name × Ty)} {a : Expr} (ha : opArg prog P a = true)
+    (op : BinOp) (b : Expr) : boolLhsMisfit prog op a b = pure none := by
+  cases a <;> first | rfl | simp [opArg, opExpr] at ha
+
 theorem scalarBoolRhsMisfit {prog : Program} {P : List (Name × Ty)} {b : Expr} (hb : opArg prog P b = true)
     (op : BinOp) (a : Expr) : boolRhsMisfit prog op a b = pure none := by
   cases b <;> first | rfl | simp [opArg, opExpr] at hb

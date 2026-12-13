@@ -69,7 +69,7 @@ theorem ScalarCheck.binaryOperandReads {prog : Program} {P : List (Name × Ty)} 
   intro _ _
   apply CheckReads.bind (scalarOperandMisfit fa fb s op)
   intro misfit _
-  rw [scalarBoolRhsMisfit fb, pure_bind]
+  rw [scalarBoolLhsMisfit fa, pure_bind, scalarBoolRhsMisfit fb, pure_bind]
   apply CheckReads.bind (CheckReads.rejectMisfit _ _ _)
   intro _ _
   simp only [rightParamOf, scalarKeepsBefore fa fb, pure_bind, Bool.false_eq_true, ↓reduceIte]

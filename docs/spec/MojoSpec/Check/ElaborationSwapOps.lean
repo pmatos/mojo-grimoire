@@ -18,8 +18,8 @@ The type of an operand's form, the `__bool__` method of a struct, which the expl
 The misfit and the type of a binary operator, how a literal operand fits the other operand, whether a literal holds a place that is not copied implicitly, which rule of comparison applies, and whether an operand is passed by reference, are the same under the declarations of the explicit form.
 :::
 
-:::readable MojoGrimoire.Check.SwapPreservation.checkLogicTemps_eq MojoGrimoire.Check.SwapPreservation.checkBinaryTemps_eq MojoGrimoire.Check.SwapPreservation.convertedConstraint_eq MojoGrimoire.Check.SwapPreservation.conversionConstraint_eq MojoGrimoire.Check.SwapPreservation.heldLeft_eq MojoGrimoire.Check.SwapPreservation.readsSelf_eq MojoGrimoire.Check.SwapPreservation.boolRhsMisfit_eq MojoGrimoire.Check.SwapPreservation.checkBinary_eq
-The destructions around a binary operation and around a short-circuit's right operand, the constraint that a converted right literal violates and the report of it before its elements are built, whether a comparison's left literal holds a place that is not copied implicitly and how it then fits, whether an addition or a multiplication reads a list operand in place, the misfit of a `Bool` compared with a literal whose first element is of another type, and the check of a binary operation itself, are the same under the declarations of the explicit form, for every check of its operands.
+:::readable MojoGrimoire.Check.SwapPreservation.checkLogicTemps_eq MojoGrimoire.Check.SwapPreservation.checkBinaryTemps_eq MojoGrimoire.Check.SwapPreservation.convertedConstraint_eq MojoGrimoire.Check.SwapPreservation.conversionConstraint_eq MojoGrimoire.Check.SwapPreservation.heldLeft_eq MojoGrimoire.Check.SwapPreservation.readsSelf_eq MojoGrimoire.Check.SwapPreservation.boolConversion_eq MojoGrimoire.Check.SwapPreservation.boolLhsMisfit_eq MojoGrimoire.Check.SwapPreservation.boolRhsMisfit_eq MojoGrimoire.Check.SwapPreservation.checkBinary_eq
+The destructions around a binary operation and around a short-circuit's right operand, the constraint that a converted right literal violates and the report of it before its elements are built, whether a comparison's left literal holds a place that is not copied implicitly and how it then fits, whether an addition or a multiplication reads a list operand in place, the misfit of a literal expected to initialize a `Bool` on either side of a comparison, and the check of a binary operation itself, are the same under the declarations of the explicit form, for every check of its operands.
 :::
 
 :::readable MojoGrimoire.Check.SwapPreservation.checkIterableElems_eq MojoGrimoire.Check.SwapPreservation.intMisfit_eq MojoGrimoire.Check.SwapPreservation.readIntElems_eq MojoGrimoire.Check.SwapPreservation.rejectIntElems_eq MojoGrimoire.Check.SwapPreservation.readRangeArgs_eq
@@ -74,6 +74,10 @@ MojoGrimoire.Check.SwapPreservation.checkBinaryTemps_eq 3159239879925185598
 MojoGrimoire.Check.SwapPreservation.heldLeft_eq 5230179028508032465
 
 MojoGrimoire.Check.SwapPreservation.readsSelf_eq 8656887987304917469
+
+MojoGrimoire.Check.SwapPreservation.boolConversion_eq 8492150268365400192
+
+MojoGrimoire.Check.SwapPreservation.boolLhsMisfit_eq 11363946225372084
 
 MojoGrimoire.Check.SwapPreservation.boolRhsMisfit_eq 6490171746335603027
 
