@@ -50,11 +50,13 @@ model builds, its kernels replay, the conformance suite agrees and the pinned
 statements hold. Mergify queues a ready PR only once its `pre-commit` and
 `PR title` checks passed.
 
-Mergify then checks it in a draft PR of `main` with the PR merged into it, on
-a branch `mergify/merge-queue/*`. There `ci.yml` runs every hook, `spec`
+Mergify then checks it in a draft PR of `main` with its batch, up to four
+queued PRs, merged into it, on a branch `mergify/merge-queue/*`; a second
+batch may run on top of the first. There `ci.yml` runs every hook, `spec`
 included, which takes about ten minutes more, and the job `Full suite`, which
-passes only when every suite passed and `spec` ran. Mergify merges only when
-`Full suite` passed on the draft PR. Anywhere else that job is skipped, which
+passes only when every suite passed and `spec` ran. Mergify merges the batch's PRs only when
+`Full suite` passed on the draft PR; when it fails, Mergify splits the batch
+to find the PR that broke it. Anywhere else that job is skipped, which
 no rule counts as a pass, so if Mergify ever checked a PR in place, or its
 queue branches changed their prefix, nothing would merge rather than merge
 unrendered. The `ci-hooks` hook checks that `Full suite` needs every suite
