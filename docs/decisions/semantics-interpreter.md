@@ -24,9 +24,9 @@ size from two bytes to 16. A nested list occupies its header alone as a
 field or element. The byte count of a list's elements is its length
 times their padded size, as a signed `Int`, regardless of capacity.
 
-`MojoGrimoire.Core.Layout` defines this arithmetic. Calling the method
-itself remains [outside the subset](semantics-list-methods.md#outside-the-subset)
-under #911 until #1218 connects it to the declared element type.
+`MojoGrimoire.Core.Layout` defines this arithmetic. A call takes the
+size from the declared element type when inference types it
+([the methods of a list](semantics-list-methods.md#the-methods-modelled)).
 
 ## The interpreter
 

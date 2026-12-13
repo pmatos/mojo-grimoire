@@ -145,7 +145,9 @@ inferred once, for the choice and for the declaration chosen
 argument is the subscript `p[i]`, and so are most calls
 `p.unsafe_get(i)` of a list, and an array's getter with an index read at
 run time, and a call of an array's `concat` is named with the size of its
-argument (`arrayMethodName`, `listSubscript`). A call of a struct that cannot be built
+argument (`arrayMethodName`, `listSubscript`). A call of `byte_length`
+on a list is named with the size of its element type
+(`MojoGrimoire.Check.sizedMethodName`). A call of a struct that cannot be built
 still has the struct's type, so that validation reports why, and `len`
 gives an $`\mathsf{Int}`. Its one argument, when the program declares no
 function or struct `len` and no variable hides it, is inferred by
@@ -257,7 +259,7 @@ $`p` itself.
 ```pins
 MojoGrimoire.Parse.inferPlace 13838682978538503023
 
-MojoGrimoire.Parse.inferExpr 1594725908648525483
+MojoGrimoire.Parse.inferExpr 9045643266796019047
 
 MojoGrimoire.Parse.literalResult 5377527077705546913
 
