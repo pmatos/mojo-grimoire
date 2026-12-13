@@ -174,7 +174,7 @@ theorem checkedFieldArg {prog : Program} {s : Check.State} {L R : List Name} {P 
       | var y =>
         exact variableUse mode locals (opListUses_var avoid) (by simpa [opArg, opExpr] using h) asRef
       | field q g =>
-        exact fieldUse (Strict s) locals.readOnlyRoot (by simpa [opArg, opExpr] using h) asRef false none false
+        exact fieldUse (Strict s) locals.readOnlyRoot.readable (by simpa [opArg, opExpr] using h) asRef false none false
       | index q i =>
         cases q with
         | var x =>

@@ -17,17 +17,14 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 or a `Bool` into a whole variable `y` that is initialized reads as `y`
 does: from every store where the frame holds, its value is the scalar in
 `y`'s cell, its operand is `y`'s place, and nothing changes. -/
-theorem refVarRuns {prog : Program} {vars : List VarState} {env : Env} {x y : Name} {v : VarState}
+theorem refVarRuns {prog : Program} {ctx : EvalContext prog} {vars : List VarState} {env : Env} {x y : Name} {v : VarState}
     {m sub : Bool} (found : vars.find? (·.name == x) = some v)
     (access : v.access = .alias [.var y] m sub false) (scalar : v.ty = .int ∨ v.ty = .bool)
     (init : ∀ w, vars.find? (·.name == y) = some w → initialized w.uninit [] = true) :
-    ScalarRuns prog vars env (.place (.var x)) v.ty := by
+    ScalarRunsAt prog ctx vars env (.place (.var x)) v.ty := by
   intro building fuel mach _ frame
   obtain ⟨b, w, bound, origin, root, plain, ty⟩ := frame.refRoot found access
-  have name : w.name = y := eq_of_beq (List.find?_some (p := fun u : VarState => u.name == y) root)
-  obtain ⟨loc, cell, held, slot, ok⟩ := frame.lookup (List.mem_of_find?_eq_some root) plain (ty ▸ scalar)
-  rw [name] at held
-  have typed : ScalarValue v.ty cell := ty ▸ (ok.full (init w root)).toScalar (ty ▸ scalar)
-  exact readRefVar bound origin held slot rfl typed prog fuel
+  obtain ⟨_, _, _, held, slot, read, typed⟩ := frame.lookupScalar root plain (ty ▸ scalar) (init w root)
+  exact readRefVar bound origin held slot read (ty ▸ typed) prog fuel
 
 end MojoGrimoire.Soundness

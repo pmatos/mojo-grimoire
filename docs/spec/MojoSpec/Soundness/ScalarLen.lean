@@ -13,7 +13,7 @@ open MojoSpecSite
 A call of `len` with one argument, when the program declares no struct and no function of that name, runs the standard library's `len`. Of an `Int`, a SIMD vector of width one, it gives `1`, and of a list the number of its elements. A place is located as an operand and read from its cell; any other argument is evaluated, the calls in it with their effects, and its value, a scalar, is destroyed, which changes nothing.
 
 :::readable MojoGrimoire.Soundness.evalListArg_int
-When every function is safe to call below the fuel and the store agrees with the frame of the variables, an argument of `len` that evaluates to an `Int` in each way an operand is evaluated gives an `Int`, and its evaluation overwrites the store for the variables.
+When the fuel meets the conditions on calls and the store agrees with the frame, a typed `Int` operand of `len` gives an `Int`. Evaluation of the argument respects the same permissions for writes to fields.
 :::
 
 :::readable MojoGrimoire.Soundness.lenOf MojoGrimoire.Soundness.lenOf_executes MojoGrimoire.Soundness.evalCall_len MojoGrimoire.Soundness.lenOf_int MojoGrimoire.Soundness.ScalarEvaluation.len
@@ -21,15 +21,15 @@ When every function is safe to call below the fuel and the store agrees with the
 :::
 
 ```pins
-MojoGrimoire.Soundness.evalListArg_int 9243639014863558619
+MojoGrimoire.Soundness.evalListArg_int 14091600436354671393
 
 MojoGrimoire.Soundness.lenOf 3740703895110215931
 
-MojoGrimoire.Soundness.lenOf_executes 9216743893240621045
+MojoGrimoire.Soundness.lenOf_executes 6143081082977448224
 
-MojoGrimoire.Soundness.evalCall_len 9618715410618399264
+MojoGrimoire.Soundness.evalCall_len 17810934575143327289
 
 MojoGrimoire.Soundness.lenOf_int 16082796892295351658
 
-MojoGrimoire.Soundness.ScalarEvaluation.len 16983656348274302469
+MojoGrimoire.Soundness.ScalarEvaluation.len 5555559832272019397
 ```

@@ -27,7 +27,7 @@ A reference bound with `ref` to an `Int` or a `Bool` variable is bound to that v
 ```pins
 MojoGrimoire.Soundness.readRef_var 8610940087246406852
 
-MojoGrimoire.Soundness.readRefVar 10902528816177837202
+MojoGrimoire.Soundness.readRefVar 10457796828833472025
 
 MojoGrimoire.Soundness.assignRef_eq 17333713262049075731
 

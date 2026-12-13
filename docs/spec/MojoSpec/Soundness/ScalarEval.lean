@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-Evaluation preserves the type of an expression, and a construction gives a whole value of its struct. It may call functions, which add cells to the store and may overwrite the scalars of variables passed `mut` with others of the same types, but it keeps every other cell it starts from.
+Evaluation preserves the type of an expression, and a construction gives a whole value of its struct. A call may allocate cells and overwrite scalars, including permitted fields, with others of the same types. For example, an operand located at a field before a later call still has its declared type when loaded after the call.
 
 :::readable MojoGrimoire.Soundness.ScalarEval.ofValue
 An expression that is neither a place nor a call gives its value as its result and its operand, so its value alone decides it.
@@ -28,22 +28,40 @@ An arithmetic operation or comparison on well-typed scalar operands gives a valu
 In a valid scalar conjunction or disjunction, both operands have the result type.
 :::
 
+:::readable MojoGrimoire.Soundness.CallSite MojoGrimoire.Soundness.CallSteps MojoGrimoire.Soundness.CallSteps.below MojoGrimoire.Soundness.CallSteps.argument
+A call may occur directly, in a unary or binary operand, in a list index or in another call’s arguments. For each ordinary call and explicit initializer that occurs, the rule for entering a body may assume the evaluation property for its arguments. It must establish the result and permitted changes of the call itself. The expression rules then give the result, operand and, for scalars, the value. The same rule applies within each operand and argument. Expressions with no calls need no such assumptions.
+:::
+
+:::readable MojoGrimoire.Soundness.evalTypedAt
+Under these call rules, typed expressions respect the field permissions of their frame. A mutable parameter can name a whole struct, a nested struct or a scalar field. A read of the parameter follows its full path. Subsequent operands start in the store left by the preceding ones, including any permitted changes.
+:::
+
 :::readable MojoGrimoire.Soundness.evalTyped MojoGrimoire.Soundness.evalScalarTyped
-When functions and eligible initializers are safe to call with less fuel, in a scalar frame, where each local has a cell in the store, successful evaluation of a well-typed expression overwrites the store for the variables of the frame and returns a value of its type; a read through a reference gives the scalar in the cell it points at, a field read gives the scalar in the field, a construction gives a whole value of its struct, a call gives back a value of its function's result type, and the standard library's `len` of an `Int` or of a list variable gives an `Int`. The proof of a conjunction or disjunction follows the order of `and` and `or`. Otherwise the step or stack-depth budget is exhausted, or an index is out of bounds. This property holds for values, delayed operands and results.
+For mutable scalar roots, when functions and eligible initializers are safe to call with less fuel, in a scalar frame, where each local has a cell in the store, successful evaluation of a well-typed expression overwrites the store for the variables of the frame and returns a value of its type; a read through a reference gives the scalar in the cell it points at, a field read gives the scalar in the field, a construction gives a whole value of its struct, a call gives back a value of its function's result type, and the standard library's `len` of an `Int` or of a list variable gives an `Int`. The proof of a conjunction or disjunction follows the order of `and` and `or`. Otherwise the step or stack-depth budget is exhausted, or an index is out of bounds. This property holds for values, delayed operands and results.
 :::
 
 ```pins
-MojoGrimoire.Soundness.ScalarEval.ofValue 481753218831423601
+MojoGrimoire.Soundness.ScalarEval.ofValue 13017903746748582717
 
 MojoGrimoire.Soundness.ScalarEval.testedScalar 17039348917731952564
 
-MojoGrimoire.Soundness.ScalarEval.unaryStep 2026194914495679263
+MojoGrimoire.Soundness.ScalarEval.unaryStep 7252240348686159584
 
-MojoGrimoire.Soundness.ScalarEval.arithmeticStep 14490097212878071610
+MojoGrimoire.Soundness.ScalarEval.arithmeticStep 6439638940269105251
 
 MojoGrimoire.Soundness.ScalarEval.logicTypes 14251687675433864193
 
 MojoGrimoire.Soundness.evalTyped 807915919603895353
 
 MojoGrimoire.Soundness.evalScalarTyped 8743237548363641016
+
+MojoGrimoire.Soundness.CallSite 179375761862245952
+
+MojoGrimoire.Soundness.CallSteps 12441160667499429233
+
+MojoGrimoire.Soundness.CallSteps.below 10480962858736635367
+
+MojoGrimoire.Soundness.CallSteps.argument 17730110474442302020
+
+MojoGrimoire.Soundness.evalTypedAt 17671050427236949342
 ```
