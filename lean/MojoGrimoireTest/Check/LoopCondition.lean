@@ -8,9 +8,10 @@ assign the value again before it ends, or the next test reads a moved
 value: the compiler rejects that as a use of an uninitialized value. A
 body that does assign it again runs, and the value is destroyed in the
 test when `and` or `or` skips the operand that moves it, as when `i < 2`
-ends `i < 2 and r^.take()`. Each expected outcome is the compiler's. The
-programs are parsed from text, one line per string, after the shared
-declarations.
+ends `i < 2 and r^.take()`. The same destruction occurs in a Boolean
+expression or an `if` condition (#93). Each expected outcome is the
+compiler's. The programs are parsed from text, one line per string,
+after the shared declarations.
 -/
 
 namespace MojoGrimoireTest.Check.LoopCondition
@@ -30,7 +31,10 @@ private def decls : List String := [
   "        print(\"drop\", self.id)",
   "def check(var r: Res) -> Bool:",
   "    print(\"check\", r.id)",
-  "    return r.go"]
+  "    return r.go",
+  "def pick(flag: Bool) -> Bool:",
+  "    print(\"left\", flag)",
+  "    return flag"]
 
 /-- Parses a `main` whose body is the lines `ls`, after the declarations. -/
 private def prog (ls : List String) : Option Program :=
@@ -47,6 +51,19 @@ private def verdict (ls : List String) : Option (Option CheckError) :=
 private def inMain (ls : List String) : Option Outcome := (prog ls).map (run · 100000)
 
 private def a : Place := .var "a"
+
+-- A skipped call consumes neither its receiver nor its argument. Each
+-- value dies after the left operand runs, before the result is printed.
+#guard inMain ["    var a = Res(1, False)", "    var b = pick(True) or a^.take()", "    print(b)",
+    "    var c = Res(2, True)", "    var d = pick(False) and check(c^)", "    print(d)"] ==
+  some (.finished ["left True", "drop 1", "True", "left False", "drop 2", "False"])
+
+-- The same drop precedes the branch taken by an `if` (#93).
+#guard inMain ["    var e = Res(3, True)", "    if pick(False) and e^.take():",
+    "        print(\"then\")", "    else:", "        print(\"else\")",
+    "    var f = Res(4, False)", "    if pick(True) or check(f^):", "        print(\"then\")",
+    "    print(\"after\")"] ==
+  some (.finished ["left False", "drop 3", "else", "left True", "drop 4", "then", "after"])
 
 -- `while check(a^): i += 1`: the second test reads `a`, moved by the first.
 #guard verdict ["    var a = Res(1, True)", "    var i = 0", "    while check(a^):",

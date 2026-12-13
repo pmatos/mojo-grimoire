@@ -39,11 +39,11 @@ theorem readRef_var {env : Env} {x y : Name} {b c : Binding} (bound : env.lookup
 variable `y`, whose cell holds a scalar of the type `t` where `y` names it,
 reads as `y` does: its value is that scalar, its operand is `y`'s place,
 and neither changes the store. -/
-theorem readRefVar {env : Env} {x y : Name} {b c : Binding} (bound : env.lookup x = some b)
+theorem readRefVar {fields : List Ref} {env : Env} {x y : Name} {b c : Binding} (bound : env.lookup x = some b)
     (origin : At env (.var y) b.ref) (held : env.lookup y = some c) {m : Machine} {cell w : Value}
     {t : Ty} (slot : m.store[c.ref.loc]? = some cell) (part : cell.get c.ref.path = some w)
     (typed : ScalarValue t w) (prog : Program) (fuel : Nat) :
-    ScalarEvaluation prog fuel env m (.place (.var x)) t := by
+    ScalarEvaluationAt fields prog fuel env m (.place (.var x)) t := by
   have value (k : Nat) : Gives (evalExpr prog k env (.place (.var x))) m (ValueOf t) :=
     ⟨w, typed.valueOf, readRef_var bound origin held slot part typed prog k⟩
   refine ⟨(value fuel).exec, ?_, ?_⟩

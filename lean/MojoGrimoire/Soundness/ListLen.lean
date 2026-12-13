@@ -15,8 +15,8 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 /-- The argument of `len` that is an initialized list variable reads, at
 every fuel and without changing the machine, the list in the variable's
 cell. -/
-theorem lenArg_list {prog : Program} {vars : List VarState} {env : Env} {m : Machine} {x : Name}
-    {v : VarState} {u : Ty} (frame : ScalarFrame prog m.store vars env building)
+theorem lenArg_list {parts} {prog : Program} {vars : List VarState} {env : Env} {m : Machine} {x : Name}
+    {v : VarState} {u : Ty} (frame : ScalarFrameAt parts prog m.store vars env building)
     (found : vars.find? (·.name == x) = some v) (access : ScalarAccess v.access) (list : v.ty = .list u)
     (init : initialized v.uninit [] = true) :
     ∃ loc es, env.lookup x = some (varBinding loc v) ∧ m.store[loc]? = some (.list es) ∧

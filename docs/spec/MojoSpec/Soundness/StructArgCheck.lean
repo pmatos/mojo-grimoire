@@ -20,12 +20,16 @@ A place of fields starts from its variable, its shape is its variable followed b
 Looking up a variable finds the innermost one of its name, and typing a place of fields succeeds only when its variable is in scope.
 :::
 
-:::readable MojoGrimoire.Soundness.ReadOnlyRoot MojoGrimoire.Soundness.LocalVars.readOnlyRoot
-A place can name a whole parameter such as `p` or a path such as `p.inner.n`. In either case its root is `p`. When the parameter list and the current scope both contain this root, the binding must be read-only and have the declared struct type. An ordinary local scope supplies this guarantee for every struct parameter. During construction it suffices to establish it for the particular argument.
+:::readable MojoGrimoire.Soundness.StructParamRoot MojoGrimoire.Soundness.ReadOnlyRoot MojoGrimoire.Soundness.LocalVars.readOnlyRoot
+A place can name a whole parameter such as `p` or a path such as `p.inner.n`. In either case its root is `p`. When the parameter list and the current scope both contain this root, the binding must have the declared struct type and a suitable convention. Some uses require it to be read-only. An ordinary local scope supplies this guarantee for every struct parameter. During construction it suffices to establish it for the particular argument.
+:::
+
+:::readable MojoGrimoire.Soundness.ReadableRoot MojoGrimoire.Soundness.ReadOnlyRoot.readable
+For a read, either a `read` or a `mut` parameter of the declared struct type suffices at the root. A read-only root always meets this condition.
 :::
 
 :::readable MojoGrimoire.Soundness.fieldTyped MojoGrimoire.Soundness.fieldUse
-Reading or copying a scalar field of a read-only struct parameter preserves the state. The operand has the type at the end of its field path, even while another binding holds a receiver under construction.
+Reading or copying a scalar field of a borrowed struct parameter preserves the state. The operand has the type at the end of its field path, even while another binding holds a receiver under construction.
 :::
 
 :::readable MojoGrimoire.Soundness.fieldNotMutable
@@ -43,13 +47,19 @@ MojoGrimoire.Soundness.lookupFound 11941765797722862527
 
 MojoGrimoire.Soundness.placeTyFound 4606921223617851546
 
-MojoGrimoire.Soundness.ReadOnlyRoot 261974826832409046
+MojoGrimoire.Soundness.ReadOnlyRoot 2269844025975606658
 
 MojoGrimoire.Soundness.LocalVars.readOnlyRoot 1462037117625917481
 
-MojoGrimoire.Soundness.fieldTyped 13669244981657358092
+MojoGrimoire.Soundness.fieldTyped 15613439971964131114
 
-MojoGrimoire.Soundness.fieldUse 6851919107039960365
+MojoGrimoire.Soundness.fieldUse 4608005422333080964
 
 MojoGrimoire.Soundness.fieldNotMutable 93898136994894153
+
+MojoGrimoire.Soundness.ReadableRoot 7976194867628423812
+
+MojoGrimoire.Soundness.ReadOnlyRoot.readable 7655359846402273972
+
+MojoGrimoire.Soundness.StructParamRoot 12203956643159433351
 ```

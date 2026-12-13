@@ -30,14 +30,14 @@ elements' type: the cell holds a value whose part at the reference's path
 is such a scalar. It may run out of fuel or stack, or stop at an index out of
 bounds. Only the index can
 overwrite a cell. -/
-theorem elemRef {prog : Program} {env : Env} {m : Machine} {x : Name} {b : Binding} {i : Expr} {u : Ty}
+theorem elemRef {fields : List Ref} {prog : Program} {env : Env} {m : Machine} {x : Name} {b : Binding} {i : Expr} {u : Ty}
     {es : List Value} {loc : Nat} (lookup : env.lookup x = some b) (root : b.ref = ⟨loc, []⟩)
     (slot : m.store[loc]? = some (.list es)) (typed : ∀ w ∈ es, ScalarValue u w) (fuel : Nat)
     (index : ∀ n, n < fuel → Executes (evalExpr prog n env i) m
-      (fun v store => ValueOf .int v ∧ Overwrites env m.store store)) :
+      (fun v store => ValueOf .int v ∧ OverwritesAt fields env m.store store)) :
     Executes (placeRef prog fuel env (.index (.var x) i)) m
       (fun r store => (∃ c w, store[r.loc]? = some c ∧ c.get r.path = some w ∧ ScalarValue u w) ∧
-        Overwrites env m.store store) := by
+        OverwritesAt fields env m.store store) := by
   cases fuel with
   | zero => exact Executes.out _ _
   | succ n =>
@@ -64,16 +64,17 @@ theorem elemRef {prog : Program} {env : Env} {m : Machine} {x : Name} {b : Bindi
 
 /-- An element yields the scalar in its list cell. An operand locates
 that element before later reads, and an index may call scalar functions. -/
-theorem elemRuns {prog : Program} {env : Env} {vars : List VarState} {x : Name} {v : VarState} {u : Ty} {i : Expr}
+theorem elemRuns {prog : Program} {ctx : EvalContext prog} {env : Env} {vars : List VarState}
+    {x : Name} {v : VarState} {u : Ty} {i : Expr}
     (found : vars.find? (·.name == x) = some v) (access : ScalarAccess v.access) (list : v.ty = .list u)
-    (init : initialized v.uninit [] = true) (index : ScalarRuns prog vars env i .int) :
-    ScalarRuns prog vars env (.place (.index (.var x) i)) u := by
+    (init : initialized v.uninit [] = true) (index : ScalarRunsAt prog ctx vars env i .int) :
+    ScalarRunsAt prog ctx vars env (.place (.index (.var x) i)) u := by
   intro building fuel m calls frame
   obtain ⟨loc, es, lookup, slot, typed⟩ := frame.lookupList found access list init
   have ref (k) (le : k ≤ fuel) := elemRef lookup (show (varBinding loc v).ref = ⟨loc, []⟩ from rfl) slot typed k
-    (fun n lt => (index n m (calls.mono (by omega)) frame).value)
+    (fun n lt => (index n m (ctx.mono calls (by omega)) frame).value)
   have eval (k) (le : k ≤ fuel) : Executes (evalExpr prog k env (.place (.index (.var x) i))) m
-      (fun w store => ValueOf u w ∧ Overwrites env m.store store) := by
+      (fun w store => ValueOf u w ∧ OverwritesAt ctx.fields env m.store store) := by
     cases k with
     | zero => exact Executes.out _ _
     | succ k =>

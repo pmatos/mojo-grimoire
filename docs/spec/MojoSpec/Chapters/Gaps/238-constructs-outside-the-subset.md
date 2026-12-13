@@ -41,6 +41,10 @@ def main():
   ([#975](https://github.com/pmatos/mojo-grimoire/issues/975)). A keyword
   argument is a syntax error
   ([#352](https://github.com/pmatos/mojo-grimoire/issues/352)).
+- The method `xs.byte_length()` of a list. The layout rules give the
+  number of bytes occupied by its elements, but the method remains
+  outside the subset
+  ([#1218](https://github.com/pmatos/mojo-grimoire/issues/1218)).
 - A call of a function that declares `raises` in a function that does not,
   such as `print(boom(1))` in a `def main()`, which Mojo rejects as
   "cannot call function that may raise in a context that cannot raise",

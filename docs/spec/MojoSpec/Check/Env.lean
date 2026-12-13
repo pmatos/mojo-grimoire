@@ -79,7 +79,10 @@ $`f`, when the program declares one, with the parameters of its `__init__`
 after `self`, or with one `var` parameter per field if it is
 `@fieldwise_init`, and is rejected if it has neither; otherwise it calls
 the function $`f`, or the method that the callee $`f` names, with its
-receiver as its first argument. A method callee whose struct lacks the
+receiver as its first argument. A call of an undeclared name is
+`unknownVariable`, as a read of that name would be. The built-in
+`len` and `print` have their own rules, with no declared signature.
+A method callee whose struct lacks the
 method is `missingMethod` for the in-place method of $`p \mathrel{+}= e`
 on a struct that lacks `__iadd__`, and otherwise an unknown attribute of
 the struct's name, as a call written through the struct's name,
@@ -87,8 +90,8 @@ $`S.m(r, \ldots)`, names a method that the struct does not declare. A call
 of an overloaded function that no declaration fits, `f$?`, is no
 matching function, and a call of an overloaded method that none fits,
 `m$?`, is no matching method; a call of either that two declarations
-fit equally well, `f$!` or `m$!`, is ambiguous (`ambiguousCall`). `len` has no signature, since it takes a list or an
-array of any type, or an $`\mathsf{Int}`. $`p.m(e^*)` calls a method of the type of $`p`: one of
+fit equally well, `f$!` or `m$!`, is ambiguous (`ambiguousCall`).
+$`p.m(e^*)` calls a method of the type of $`p`: one of
 a list's or an array's methods, or a method of a struct, whose `self` takes $`p`; a
 method of a struct with no parameter at all is rejected. `resize` of a
 list whose elements cannot be copied is no matching method, and so is a
@@ -244,7 +247,7 @@ MojoGrimoire.Check.repeatsFieldwise 4530826872049176279
 
 MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
 
-MojoGrimoire.Check.callSig 4949439030974200697
+MojoGrimoire.Check.callSig 5854276325923004297
 
 MojoGrimoire.Check.methodSig 9191076861576415390
 

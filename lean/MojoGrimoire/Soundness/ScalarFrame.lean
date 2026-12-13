@@ -89,6 +89,34 @@ theorem lookupAny {prog store vars env} (frame : ScalarFrameAt parts prog store 
       (r.path = [] ∧ ScalarCell v w ∨ BorrowCell parts prog v w ∧ StructRoot store r) :=
   frame.cells v mem access
 
+/-- A scalar variable can be bound at a root or a borrowed part.
+An initialized variable holds a scalar at that exact path. -/
+theorem lookupScalar {prog store vars env} (frame : ScalarFrameAt parts prog store vars env building)
+    {x : Name} {v : VarState} (found : vars.find? (·.name == x) = some v) (access : ScalarAccess v.access)
+    (scalar : v.ty = .int ∨ v.ty = .bool) (init : initialized v.uninit [] = true) :
+    ∃ r c w, env.lookup x = some (partBinding r v) ∧ store[r.loc]? = some c ∧
+      c.get r.path = some w ∧ ScalarValue v.ty w := by
+  have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
+  obtain ⟨r, w, lookup, held, cell⟩ := frame.lookupAny (List.mem_of_find?_eq_some found) access
+  obtain ⟨c, slot, read⟩ := Option.bind_eq_some_iff.mp held
+  refine ⟨r, c, w, name ▸ lookup, slot, read, ?_⟩
+  rcases cell with ⟨-, cell⟩ | ⟨cell, -⟩
+  · exact (cell.full init).toScalar scalar
+  · exact cell.whole.toScalar scalar
+
+/-- A direct variable that cannot be a borrowed part names the
+root of an allocated cell. -/
+theorem lookupRoot {prog store vars env} (frame : ScalarFrameAt parts prog store vars env building)
+    {v : VarState} (mem : v ∈ vars) (access : ScalarAccess v.access)
+    (localOnly : ∀ w, ¬ BorrowCell parts prog v w) :
+    ∃ loc w, env.lookup v.name = some (varBinding loc v) ∧
+      store[loc]? = some w ∧ ScalarCell v w := by
+  obtain ⟨⟨loc, path⟩, w, name, slot, ⟨root, cell⟩ | ⟨cell, -⟩⟩ := frame.lookupAny mem access
+  · dsimp only at root
+    subst root
+    exact ⟨loc, w, name, by rwa [partAt_root] at slot, cell⟩
+  · exact absurd cell (localOnly w)
+
 end ScalarFrameAt
 
 namespace ScalarFrame
@@ -100,13 +128,11 @@ theorem lookupLocal {prog store vars env} (frame : ScalarFrame prog store vars e
     {v : VarState} (mem : v ∈ vars) (access : ScalarAccess v.access) (ty : ∀ S, v.ty ≠ .struct S) :
     ∃ loc w, env.lookup v.name = some (varBinding loc v) ∧
       store[loc]? = some w ∧ ScalarCell v w := by
-  obtain ⟨⟨loc, path⟩, w, name, slot, ⟨root, cell⟩ | ⟨cell, -⟩⟩ := frame.cells v mem access
-  · dsimp only at root
-    subst root
-    exact ⟨loc, w, name, by rwa [partAt_root] at slot, cell⟩
-  · obtain ⟨_, S, hS⟩ | ⟨bad, _⟩ := cell.kind
-    · exact absurd hS (ty S)
-    cases bad
+  refine frame.lookupRoot mem access ?_
+  intro _ cell
+  obtain ⟨_, S, hS⟩ | ⟨bad, _⟩ := cell.kind
+  · exact absurd hS (ty S)
+  · cases bad
 
 /-- Looking up a checker variable of a scalar type, and no reference,
 finds its cell in the store, a local's cell. -/
@@ -116,25 +142,29 @@ theorem lookup {prog store vars env} (frame : ScalarFrame prog store vars env bu
       store[loc]? = some w ∧ ScalarCell v w :=
   frame.lookupLocal mem access fun S h => by rcases ty with t | t <;> rw [t] at h <;> cases h
 
+end ScalarFrame
+
 /-- An initialized list variable, no reference, holds a list of complete
 scalars at its root. -/
-theorem lookupList {prog : Program} {vars : List VarState} {env : Env} {store : Array Value} {x : Name}
-    {v : VarState} {u : Ty} (frame : ScalarFrame prog store vars env building)
+theorem ScalarFrameAt.lookupList {parts building} {prog : Program} {vars : List VarState} {env : Env} {store : Array Value} {x : Name}
+    {v : VarState} {u : Ty} (frame : ScalarFrameAt parts prog store vars env building)
     (found : vars.find? (·.name == x) = some v) (access : ScalarAccess v.access) (list : v.ty = .list u)
     (init : initialized v.uninit [] = true) :
     ∃ loc es, env.lookup x = some (varBinding loc v) ∧ store[loc]? = some (.list es) ∧
       ∀ w ∈ es, ScalarValue u w := by
   have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-  obtain ⟨loc, w, lookup, slot, cell⟩ :=
-    frame.lookupLocal (List.mem_of_find?_eq_some found) access (fun S h => by rw [list] at h; cases h)
+  have localOnly : ∀ w, ¬ BorrowCell parts prog v w := by
+    intro _ borrow
+    have whole := borrow.whole
+    rw [list] at whole
+    cases whole with | scalar h => cases h
+  obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookupRoot (List.mem_of_find?_eq_some found) access localOnly
   rw [name] at lookup
   have full := cell.full init
   rw [list] at full
   cases full with
   | scalar typed => cases typed
   | list _ typed => exact ⟨loc, _, lookup, slot, typed⟩
-
-end ScalarFrame
 
 /-- An overwrite keeps the frame, including whole parts of a receiver
 that need not yet be readable at its root. -/
@@ -263,26 +293,46 @@ theorem ScalarFrameAt.exit {parts} {prog store vars new env} {outer : List VarSt
       (names ▸ start)
   · exact frame.allocated b (List.mem_append_right new mem)
 
-/-- The expression `e` runs at every fuel at which every function is safe
-to call with less fuel, from every store where the frame of `vars` and
-`env` holds, and gives a value, an operand and a result of the type `t`. -/
-def ScalarRuns (prog : Program) (vars : List VarState) (env : Env) (e : Expr) (t : Ty) : Prop :=
-  ∀ ⦃building : Bool⦄ fuel m, SafeCalls prog fuel → ScalarFrame prog m.store vars env building → ScalarEvaluation prog fuel env m e t
+/-- Which borrowed parts and field writes are available to expressions.
+The hypotheses for calls at a fuel also hold at smaller fuels, and
+validate the declarations used to preserve whole struct values. -/
+structure EvalContext (prog : Program) where
+  parts : Bool
+  fields : List Ref
+  ready : Nat → Prop
+  mono : ∀ {n k}, ready n → k ≤ n → ready k
+  accepted : ∀ {n}, ready n → checkProgram prog = .ok ()
 
-/-- The expression `e`, of a struct type `t`, runs at every fuel at which
-every function is safe to call with less fuel, from every store where the
-frame of `vars` and `env` holds, to a whole value of `t`, as a result and
-as an operand, and overwrites only scalars in cells of the variables. -/
-def StructRuns (prog : Program) (vars : List VarState) (env : Env) (e : Expr) (t : Ty) : Prop :=
-  ∀ ⦃building : Bool⦄ fuel m, SafeCalls prog fuel → ScalarFrame prog m.store vars env building →
+/-- Calls whose mutable arguments name scalar roots. -/
+def EvalContext.scalar (prog : Program) : EvalContext prog :=
+  ⟨false, [], SafeCalls prog, fun calls le => calls.mono le, fun calls => calls.accepted⟩
+
+/-- At every fuel admitted by the context, the expression `e` runs
+from every store where the frame of `vars` and `env` holds, and gives a value, an operand and a result of the type `t`. -/
+def ScalarRunsAt (prog : Program) (ctx : EvalContext prog) (vars : List VarState) (env : Env) (e : Expr) (t : Ty) : Prop :=
+  ∀ ⦃building : Bool⦄ fuel m, ctx.ready fuel → ScalarFrameAt ctx.parts prog m.store vars env building →
+    ScalarEvaluationAt ctx.fields prog fuel env m e t
+
+abbrev ScalarRuns (prog : Program) := ScalarRunsAt prog (.scalar prog)
+
+/-- At every fuel admitted by the context, the expression `e` runs
+from every store where the frame holds to a whole value of struct
+type `t`, both as a result and as an operand. Both evaluations respect
+the permitted field writes. -/
+def StructRunsAt (prog : Program) (ctx : EvalContext prog) (vars : List VarState) (env : Env) (e : Expr) (t : Ty) : Prop :=
+  ∀ ⦃building : Bool⦄ fuel m, ctx.ready fuel → ScalarFrameAt ctx.parts prog m.store vars env building →
     Executes (evalResult prog fuel env e) m
-      (fun r s => (∃ v, r = .value v ∧ WholeValue prog t v) ∧ Overwrites env m.store s) ∧
+      (fun r s => (∃ v, r = .value v ∧ WholeValue prog t v) ∧ OverwritesAt ctx.fields env m.store s) ∧
     Executes (evalOperand prog fuel env e) m
-      (fun o s => (∃ v, o = .val v ∧ WholeValue prog t v) ∧ Overwrites env m.store s)
+      (fun o s => (∃ v, o = .val v ∧ WholeValue prog t v) ∧ OverwritesAt ctx.fields env m.store s)
+
+abbrev StructRuns (prog : Program) := StructRunsAt prog (.scalar prog)
 
 /-- The expression `e` of the type `t` runs: as a scalar expression when
 `t` is a value type, and as a construction when it is a struct type. -/
-def TypedRuns (prog : Program) (vars : List VarState) (env : Env) (e : Expr) (t : Ty) : Prop :=
-  (ValueTy t → ScalarRuns prog vars env e t) ∧ (∀ S, t = .struct S → StructRuns prog vars env e t)
+def TypedRunsAt (prog : Program) (ctx : EvalContext prog) (vars : List VarState) (env : Env) (e : Expr) (t : Ty) : Prop :=
+  (ValueTy t → ScalarRunsAt prog ctx vars env e t) ∧ (∀ S, t = .struct S → StructRunsAt prog ctx vars env e t)
+
+abbrev TypedRuns (prog : Program) := TypedRunsAt prog (.scalar prog)
 
 end MojoGrimoire.Soundness

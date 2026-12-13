@@ -127,7 +127,7 @@ theorem mutableFieldArgument {prog : Program} {P : List (Name × Ty)} {s : Check
   apply CheckReads.bind (checkIndicesFields prog s path)
   intro _ _
   simp only [conv, Check.passPlace_mutable, bind_assoc]
-  apply CheckReads.bind (fieldTyped (Strict s) root h true)
+  apply CheckReads.bind (fieldTyped (Strict s) root.readable h true)
   intro t _
   exact CheckReads.bind (fieldNotMutable root h fit) fun _ f => f.elim
 

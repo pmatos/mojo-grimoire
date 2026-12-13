@@ -179,9 +179,16 @@ choices (#18):
   rejecting the `ref` form, since running it could leave the interpreter
   stuck when the call shrinks the list.
 - An assignment into a list element is rejected (`argumentExclusivity`)
-  when the value is a call that builds its result in place and is passed
-  `mut` the list, or a place that holds it: `xs[0] = xs.pop()`. A call
-  builds its result in place unless it returns an `Int`, a `Bool`,
+  when a call builds its result there and takes the list or a place
+  holding it by `mut` or by a possibly mutable `ref`. For example,
+  `xs[0] = xs.pop()` is rejected. So is
+  `xss[0] = List[Int](pick(xss, ys))` when `pick` returns a reference
+  into either `mut xss` or `ref ys` (#139). The same holds for
+  `mk(ref x: List[Int]) -> List[Int]`, even through a local binding
+  of the reference. With `ys` passed by `read` both assignments work.
+  Neither form of `ys` lets `mk` take the reference by `mut`
+  (`immutablePlace`). A call builds its result in place unless it
+  returns an `Int`, a `Bool`,
   `None` or a reference. `pop` always does, since its result has a generic type.
 - A call that returns a reference, used as a value, copies the value
   implicitly, but as an operand of a comparison of two arrays or two

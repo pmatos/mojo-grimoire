@@ -1,5 +1,5 @@
 import MojoGrimoire.Soundness.StructValue
-import MojoGrimoire.Soundness.LoadFirst
+import MojoGrimoire.Soundness.ScalarOrder
 import MojoGrimoire.Soundness.ScalarBind
 
 /-!
@@ -22,17 +22,17 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 /-- Evaluating the expressions `args` as operands, left to right, each
 from the store the one before it leaves, gives for each an operand of
 which `Q` holds at its type in `tys`, in the store the last one leaves. -/
-theorem operandsRun {prog : Program} {n : Nat} {env : Env} {F : Array Value → Prop}
+theorem operandsRun {fields : List Ref} {prog : Program} {n : Nat} {env : Env} {F : Array Value → Prop}
     {Q : Ty → Operand → Array Value → Prop}
-    (keepF : ∀ s s', F s → Overwrites env s s' → F s')
-    (keepQ : ∀ t o s s', Q t o s → Overwrites env s s' → Q t o s') :
+    (keepF : ∀ s s', F s → OverwritesAt fields env s s' → F s')
+    (keepQ : ∀ t o s s', Q t o s → OverwritesAt fields env s s' → Q t o s') :
     ∀ (args : List Expr) (tys : List Ty) (m : Machine), args.length = tys.length →
       (∀ a t, (a, t) ∈ args.zip tys → ∀ m' : Machine, F m'.store →
-        Executes (evalOperand prog n env a) m' (fun o s => Q t o s ∧ Overwrites env m'.store s)) →
+        Executes (evalOperand prog n env a) m' (fun o s => Q t o s ∧ OverwritesAt fields env m'.store s)) →
       F m.store →
       Executes (args.mapM (evalOperand prog n env)) m
-        (fun os s => os.length = tys.length ∧ (∀ p ∈ os.zip tys, Q p.2 p.1 s) ∧ Overwrites env m.store s)
-  | [], [], m, _, _, _ => Executes.pure ⟨rfl, by simp, Overwrites.refl _ _⟩
+        (fun os s => os.length = tys.length ∧ (∀ p ∈ os.zip tys, Q p.2 p.1 s) ∧ OverwritesAt fields env m.store s)
+  | [], [], m, _, _, _ => Executes.pure ⟨rfl, by simp, OverwritesAt.refl _ _⟩
   | [], _ :: _, _, len, _, _ | _ :: _, [], _, len, _, _ => by simp at len
   | a :: rest, t :: tys, m, len, each, frame => by
     rw [List.mapM_cons]
@@ -120,19 +120,19 @@ theorem readFieldValues {prog : Program} {n : Nat} {env : Env} {S : Name} {sd : 
 `__init__`, whose arguments each run to an operand that reads as a whole
 value of its field's type, gives a whole value of `S`, and overwrites
 only what its arguments overwrite. -/
-theorem evalConstruct {prog : Program} {n : Nat} {env : Env} {S : Name} {sd : StructDecl}
+theorem evalConstruct {fields : List Ref} {prog : Program} {n : Nat} {env : Env} {S : Name} {sd : StructDecl}
     {args : List Expr} {m : Machine} {F : Array Value → Prop} {Q : Ty → Operand → Array Value → Prop}
     (found : findStruct prog S = some sd) (noInit : sd.init = none)
     (len : args.length = sd.fields.length)
-    (keepF : ∀ s s', F s → Overwrites env s s' → F s')
-    (keepQ : ∀ t o s s', Q t o s → Overwrites env s s' → Q t o s')
+    (keepF : ∀ s s', F s → OverwritesAt fields env s s' → F s')
+    (keepQ : ∀ t o s s', Q t o s → OverwritesAt fields env s s' → Q t o s')
     (each : ∀ a t, (a, t) ∈ args.zip (sd.fields.map (·.2)) → ∀ m' : Machine, F m'.store →
-      Executes (evalOperand prog n env a) m' (fun o s => Q t o s ∧ Overwrites env m'.store s))
+      Executes (evalOperand prog n env a) m' (fun o s => Q t o s ∧ OverwritesAt fields env m'.store s))
     (load : ∀ t o (m' : Machine), Q t o m'.store →
       ∃ w, WholeValue prog t w ∧ ReadOnly (loadOperand prog n env o) m' w)
     (frame : F m.store) :
     Executes (evalCall prog (n + 1) env (.call S args) [] [] [] false) m
-      (fun r s => (∃ v, r = .value v ∧ WholeValue prog (.struct S) v) ∧ Overwrites env m.store s) := by
+      (fun r s => (∃ v, r = .value v ∧ WholeValue prog (.struct S) v) ∧ OverwritesAt fields env m.store s) := by
   simp only [evalCall, found, noInit, List.isEmpty_nil, ite_true, List.filter_nil, Bool.false_and,
     Bool.false_eq_true, ite_false]
   refine Executes.nested 1 ?_
@@ -149,7 +149,7 @@ theorem evalConstruct {prog : Program} {n : Nat} {env : Env} {S : Name} {sd : St
     (drop.bind result))))).executes.weaken fun r store ⟨eq, same⟩ =>
       ⟨⟨_, eq, whole⟩, same ▸ grown⟩
 
-/-- A construction, as a result, gives what `evalConstruct` gives. -/
+/-- A call used as a result gives the result of the call step. -/
 theorem constructResult {prog : Program} {n : Nat} {env : Env} {S : Name} {args : List Expr}
     {m : Machine} {post : Result → Array Value → Prop}
     (run : Executes (evalCall prog n env (.call S args) [] [] [] false) m post) :
@@ -157,14 +157,14 @@ theorem constructResult {prog : Program} {n : Nat} {env : Env} {S : Name} {args 
   simp only [evalResult]
   exact run.nested 1
 
-/-- A construction, as an operand, is evaluated at once into the value it
-gives. -/
+/-- If a call returns a value and has no late getter, that value
+supplies the operand immediately. This includes both forms of construction. -/
 theorem constructOperand {prog : Program} {n : Nat} {env : Env} {S : Name} {args : List Expr}
     {m : Machine} {P : Value → Prop} {Q : Array Value → Prop}
     (late : Interp.lateCall prog (.call S args) = none)
     (run : Executes (evalResult prog n env (.call S args)) m (fun r s => (∃ v, r = .value v ∧ P v) ∧ Q s)) :
     Executes (evalOperand prog (n + 1) env (.call S args)) m (fun o s => (∃ v, o = .val v ∧ P v) ∧ Q s) := by
-  simp only [evalOperand, late]
+  rw [operandNow n (by simp) (by simp) (by simp) (by simp) (by simp) late]
   refine Executes.nested 1 (run.bind fun r s ⟨⟨v, hv, pv⟩, qs⟩ => ?_)
   subst hv
   exact Executes.pure ⟨⟨v, rfl, pv⟩, qs⟩
