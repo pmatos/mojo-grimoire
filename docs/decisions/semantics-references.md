@@ -56,12 +56,13 @@ choices (#18):
   so a value moved away cannot be used through a reference to it, while
   `r.a` after `ref r = w` needs only `w.a`: a part that remains of a value
   whose other parts died or were moved out can be used through it, as the
-  compiler does (#917). Binding a reference to a
-  place, or returning one, is no such use: a bare or field place may be
-  moved away or never initialized, and only a later use of the reference
-  is `uninitializedUse`, as the compiler does (#523). The container of a
-  subscript is read while the binding locates its element, so it must be
-  initialized. A place reached through
+  compiler does (#917). Binding a reference to a bare variable or field,
+  or returning one, only locates it (#523). It may be uninitialized or
+  moved out. Reading through the reference before the place is assigned
+  gives `uninitializedUse`. Assigning the place first works (#132).
+  After `var x: Int`, `ref r = x` and `x = 1`, `print(r)` prints `1`.
+  A subscript reads its container while locating the element, so binding
+  `ref r = xs[0]` already needs `xs` initialized. A place reached through
   an invalidated reference is still `invalidatedReference` at a binding or
   a return. A value cannot be
   transferred out through a reference: `t^`, `t.f^`, `t^.f` and
@@ -98,38 +99,35 @@ choices (#18):
 - An origin names `read`, `mut`, `ref` or `var` parameters, and a
   returned reference must stay within the function's origin
   (`escapingReference`).
-  A `read` parameter of type `Int` or `Bool` has no memory origin, so an
-  origin that names one is `escapingReference`, as the compiler reports
-  it ("value of type 'Int' doesn't have a memory origin in origin
-  specifier", #225). The compiler finds it as it resolves the origin's
-  names in order, after the types of the parameters and the result and
-  before the other parameters' conventions. A `var` parameter of a type
-  used by value, such as `Int` or a `TrivialRegisterPassable` struct, is
-  `escapingReference` too, once every name resolves ("cannot return 'a's
-  origin, because it has RegisterPassable type 'Int'", #888), so
-  `def f(var b: Int, a: Int) -> ref [b, a] Int` is `escapingReference`
-  too. The compiler resolves some declarations before the function
-  first: those declared before it, with each struct's fields and
-  initializer, and what a body before it calls or uses (#231). Where a
-  body calls the function or looks the method up, the model reports the
-  error there whatever else the program declares, also for a function
-  declared before that body ([the order](semantics-error-order-types.md#resolving-a-signature-where-a-body-first-uses-it)).
-  At the declaration, the model
-  reports the error only when no declaration that may come first has an
-  error in its signature, its origin or its fields (`resolvesBefore`);
-  otherwise it reports that other error, as before. The human ruled on
-  2026-12-02 for a broad rule (#163): the declarations that may come first
-  are those before the function, then, until nothing more joins, every
-  function, struct or method whose name, or for a struct whose field's
-  name, appears in the text of the function or of one that has joined.
-  The set may be larger than what the compiler resolves first; then the
-  model gives the other error where the compiler gives this one, as it
-  did before #225. It also keeps the error it reported before when a
-  struct in that set declares no destructor and has a field of arrays on
-  a rejected cycle, which the compiler reports as it resolves the struct,
-  and in any program that declares a struct named like a type of the
-  prelude, such as `Int`, which the parser reads as the builtin type
-  (#452).
+  A register-passable type (`Int`, `Bool`, or a struct declaring
+  `TrivialRegisterPassable` or `RegisterPassable`) can supply an origin
+  only through `ref` (#225, #888). The compiler rejects a `read` parameter
+  of a type used by value (`byValueIn`) as it resolves the origin's names
+  in order, after the parameter and result types ("doesn't have a memory
+  origin in origin specifier"). Once every name resolves, it rejects a
+  `mut` or `var` parameter of either kind, and a `read` parameter of a
+  struct declaring `RegisterPassable` ("cannot return 'a's origin").
+  Both are `escapingReference`, as the human ruled on 2026-11-30 and
+  2026-12-02. The latter message names the type. For `mut` and `read`
+  it also recommends a `ref` argument with a `MutOrigin` or an
+  `ImmOrigin`, respectively.
+  At a call or method lookup the model reports the error there (#231,
+  [the order](semantics-error-order-types.md#resolving-a-signature-where-a-body-first-uses-it)).
+  At a declaration it checks that no earlier declaration may fail first
+  (`resolvesBefore`). Another register-passable origin gives the same
+  error, so two such origins never hold each other back. The human chose
+  a broad rule on 2026-12-02 (#163). Start with earlier declarations
+  and add functions, structs and methods named in what has joined,
+  including structs named through a field, until nothing more joins.
+  For a method, start with all free functions and structs and the
+  earlier members. The current declaration contributes no names. Its
+  body comes later, and `resolveSignature` already resolves what its
+  parameter and result types reach. So a plain `r: R` does not bring
+  forward a later `R`'s fields (#225). The set may still include more
+  than the compiler resolves first, so the model can report the other
+  error. A struct in that set with no destructor and a field of arrays on
+  a rejected cycle also comes first. A struct named like a prelude type
+  can still be read as that builtin (#452).
 - A `var` parameter in the origin dies with the call (#888). The call
   consumes its argument, so the reference it returns names the place `p`
   of the argument `p^`, which stays uninitialized until it is assigned

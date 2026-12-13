@@ -23,9 +23,9 @@ result, whatever its operands, is also what inference gives it, but for
 `and` and `or` on two operands of the same type that they give
 (`testedSame`). A `Bool`
 compared with an empty literal is a type mismatch, found from the forms
-of the operands before they are read. An operator method declared
-with another number of operands than its operator takes is rejected where
-Mojo resolves its signature (`operatorMisfit`).
+of the operands before they are read. Mojo checks the operand count
+and any in-place result when it resolves an operator method's signature
+(`operatorMisfit`).
 
 :::readable MojoGrimoire.Check.compares
 *Definition: comparisons.* $`<`, $`\le`, $`>`, $`\ge`, $`==` and $`!=`
@@ -72,15 +72,37 @@ $`\mathsf{Bool}`, an $`\mathsf{Int}` or a list, and give a $`\mathsf{Bool}`
 (`testable`).
 :::
 
-:::readable MojoGrimoire.Check.operatorArity MojoGrimoire.Check.operatorMisfit
-*Rule: the operands of an operator method.* An operator method that
-inference calls takes as many operands, `self` among them, as its
-operator: two for a binary, reflected or in-place operator, one for
-`__neg__`, `__bool__` and `__invert__`. One that takes another number is
-`arityMismatch`, which Mojo reports as it resolves the
-method's signature: where a body first looks the method up, by an
-operator or by a call of it by name, or else once the bodies are
-checked.
+:::readable MojoGrimoire.Check.inferredOperatorArity MojoGrimoire.Check.inPlaceOperator MojoGrimoire.Check.operatorArity MojoGrimoire.Check.operatorMisfit MojoGrimoire.Check.malformedRepeat
+*Rule: the operands of an operator method.* Count every parameter except
+an `out` parameter. A wrong count gives `arityMismatch`, even on a method
+that inference never calls.
+
+- `__pos__`, `__neg__`, `__invert__`, `__bool__`, `__await__` and
+  `__mlir_i1__` take one operand.
+- `__eq__`, `__ne__`, `__lt__`, `__le__`, `__gt__`, `__ge__`,
+  `__is__`, `__isnot__` and `__contains__` take two.
+- `__add__`, `__sub__`, `__mul__`, `__matmul__`, `__truediv__`,
+  `__floordiv__`, `__mod__`, `__lshift__`, `__rshift__`, `__and__`,
+  `__or__` and `__xor__` take two, as do their reflected and in-place
+  forms, such as `__rsub__` and `__isub__`.
+- `__pow__` and `__ipow__` take two or three. `__rpow__` takes two.
+
+Inference calls only the arithmetic methods for addition, subtraction,
+multiplication, floor division and remainder and their reflected forms,
+the in-place forms of the first three, the six comparisons from
+`__eq__` to `__ge__`, and `__neg__`, `__bool__` and `__invert__`.
+
+An in-place method with two operands must omit its result or return
+`None`. This also holds for `__ipow__` with three operands. A value of
+any other type or
+a reference, even to `None`, gives `invalidReturn`. This applies to
+`__iadd__`, `__isub__`, `__imul__`, `__itruediv__`, `__ifloordiv__`,
+`__imod__`, `__ipow__`, `__imatmul__`, `__ilshift__`, `__irshift__`,
+`__iand__`, `__ior__` and `__ixor__`. Mojo reports these errors at
+the first lookup of the method or, for an unused method, after the
+functions' bodies. If a second declaration has either error, lookup
+resolves that declaration after the first signature. A redefinition
+already present takes precedence over a later declaration.
 :::
 
 :::readable MojoGrimoire.Check.constInt
@@ -128,9 +150,9 @@ MojoGrimoire.Check.binaryTy 5852073676669699801
 
 MojoGrimoire.Check.unaryTy 12493490378394360936
 
-MojoGrimoire.Check.operatorArity 5601710039923366594
+MojoGrimoire.Check.operatorArity 11012524014875023961
 
-MojoGrimoire.Check.operatorMisfit 9215680027990845174
+MojoGrimoire.Check.operatorMisfit 15368741229361155465
 
 MojoGrimoire.Check.constInt 16318295471382167729
 
@@ -139,4 +161,10 @@ MojoGrimoire.Check.testResultTy 14448834718073559571
 MojoGrimoire.Check.invertible 4365729810017882762
 
 MojoGrimoire.Check.invertTy 9935520859798661987
+
+MojoGrimoire.Check.inferredOperatorArity 5601710039923366594
+
+MojoGrimoire.Check.inPlaceOperator 12707545562986700499
+
+MojoGrimoire.Check.malformedRepeat 13339866989587857647
 ```

@@ -8,7 +8,7 @@ by value is located during evaluation and read from the store the last
 argument leaves. A later argument can change its value to another scalar
 of the same type. A mutable argument names the cell of a variable,
 directly or through a reference. A read-only struct argument can borrow
-a place in a struct cell, which scalar overwrites preserve.
+a place in a struct cell. A later write preserves its type.
 -/
 
 namespace MojoGrimoire.Soundness
@@ -18,16 +18,19 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- An argument for the parameter `prm` as the call receives it: a value
 of the parameter's type; for a `mut` parameter, the root of the cell of a
-variable of `env` that holds a scalar of the type; or, for a `read`
-parameter of a struct type, a place in a struct cell or the root of a
-temporary holding a whole value of the type. A read-only list uses the
+variable of `env` that holds a scalar of the type; a borrowed part of
+a struct cell at or below a binding of the caller; or a temporary
+struct passed read-only. When `parts`
+is enabled a mutable borrow can name a whole struct or scalar field. A read-only list uses the
 root of a caller's cell with the parameter's declared type. -/
-def ArgAt (prog : Program) (env : Env) (store : Array Value) (prm : Param) : Arg → Prop
+def ArgAt (prog : Program) (env : Env) (store : Array Value) (prm : Param) (a : Arg)
+    (parts : Bool := false) : Prop :=
+  match a with
   | .value v => ScalarValue prm.ty v
   | .place r =>
     (prm.conv = .mutable ∧ r.path = [] ∧ (∃ b ∈ env, b.2.ref.loc = r.loc) ∧
       ∃ w, store[r.loc]? = some w ∧ ScalarValue prm.ty w) ∨
-    (prm.conv = .read ∧ (∃ S, prm.ty = .struct S) ∧ (∃ b ∈ env, b.2.ref.loc = r.loc) ∧
+    (StructBorrow parts prm ∧ (∃ b ∈ env, b.2.ref.loc = r.loc ∧ b.2.ref.path <+: r.path) ∧
       StructRoot store r ∧ ∃ w, partAt store r = some w ∧ WholeValue prog prm.ty w) ∨
     (prm.conv = .read ∧ r.path = [] ∧ (∃ b ∈ env, b.2.ref = r ∧ b.2.ty = prm.ty) ∧
       ∃ u, prm.ty = .list u ∧ ∃ es, store[r.loc]? = some (.list es) ∧ LocalValue prm.ty (.list es))
@@ -36,29 +39,22 @@ def ArgAt (prog : Program) (env : Env) (store : Array Value) (prm : Param) : Arg
   | .tempBack _ r => prm.conv = .mutable ∧ r.path = [] ∧
       ∃ w, store[r.loc]? = some w ∧ ScalarValue prm.ty w
 
-/-- A cell of a store that holds a whole value of a struct type keeps it
-in a store that overwrites the first: only scalars are overwritten. -/
-theorem Overwrites.struct {prog : Program} {env : Env} {old new : Array Value} (h : Overwrites env old new)
-    {i : Nat} {S : Name} {w : Value} (slot : old[i]? = some w) (whole : WholeValue prog (.struct S) w) :
-    new[i]? = some w := by
-  obtain ⟨s, fs, rfl⟩ := whole.structShape
-  exact (h.keepsStruct (getElem?_eq_some_iff.mp slot).choose slot).trans slot
-
 /-- An argument keeps its type in a store that overwrites its own. -/
-theorem ArgAt.overwrite {prog env outer store store' prm a} (h : ArgAt prog env store prm a)
-    (ext : Overwrites outer store store') : ArgAt prog env store' prm a := by
+theorem ArgAt.overwrite {parts fields prog env outer store store' prm a} (h : ArgAt prog env store prm a parts)
+    (ext : OverwritesAt fields outer store store')
+    (valid : fields = [] ∨ checkProgram prog = .ok () := by left; rfl) : ArgAt prog env store' prm a parts := by
   match a, h with
   | .value _, h => exact h
   | .place _, .inl ⟨conv, path, named, w, slot, typed⟩ =>
     obtain ⟨w', slot', typed'⟩ := ext.scalar slot typed
     exact .inl ⟨conv, path, named, w', slot', typed'⟩
-  | .place r, .inr (.inl ⟨conv, ty, named, ⟨s, fs, slot⟩, w, part, whole⟩) =>
-    have kept := ext.keepsStruct (getElem?_eq_some_iff.mp slot).choose slot
-    exact .inr (.inl ⟨conv, ty, named, ⟨s, fs, kept.trans slot⟩, w, by simpa only [partAt, kept] using part, whole⟩)
+  | .place _, .inr (.inl ⟨kind, named, root, _, part, whole⟩) =>
+    exact .inr (.inl ⟨kind, named, ext.root root, ext.whole part whole (fun _ _ => valid)⟩)
   | .place _, .inr (.inr ⟨conv, path, named, u, ty, es, slot, typed⟩) =>
     exact .inr (.inr ⟨conv, path, named, u, ty, es, ext.list slot, typed⟩)
-  | .temp _, ⟨conv, path, ⟨S, ty⟩, w, slot, whole⟩ =>
-    exact ⟨conv, path, ⟨S, ty⟩, w, ext.struct slot (ty ▸ whole), whole⟩
+  | .temp r, ⟨conv, path, ty, w, slot, whole⟩ =>
+    have held : partAt store ⟨r.loc, []⟩ = some w := by rw [partAt_root]; exact slot
+    exact ⟨conv, path, ty, by simpa only [partAt_root] using ext.whole held whole (fun _ _ => valid)⟩
   | .tempBack _ _, ⟨conv, path, w, slot, typed⟩ =>
     obtain ⟨w', slot', typed'⟩ := ext.scalar slot typed
     exact ⟨conv, path, w', slot', typed'⟩
@@ -72,11 +68,12 @@ def PendingAt (prog : Program) (env : Env) (store : Array Value) (prm : Param) :
   | _ => False
 
 /-- An evaluated argument keeps its type in a store that overwrites its own. -/
-theorem PendingAt.overwrite {prog env outer store store' prm p} (h : PendingAt prog env store prm p)
-    (ext : Overwrites outer store store') : PendingAt prog env store' prm p := by
+theorem PendingAt.overwrite {fields prog env outer store store' prm p} (h : PendingAt prog env store prm p)
+    (ext : OverwritesAt fields outer store store')
+    (valid : fields = [] ∨ checkProgram prog = .ok () := by left; rfl) : PendingAt prog env store' prm p := by
   match p, h with
   | .copy _, h | .load _, h => exact OperandAt.overwrite h ext
-  | .arg _, h => exact ArgAt.overwrite h ext
+  | .arg _, h => exact ArgAt.overwrite h ext valid
 
 /-- The value that reading the operand `o` gives from `store`. -/
 def operandValue (store : Array Value) : Operand → Value

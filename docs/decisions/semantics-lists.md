@@ -153,10 +153,20 @@ here (#27).
   function's result, a parameter, and the element type of an enclosing
   literal or of the list that `append` adds to, and by a list on the left
   of `==` or `!=`. A literal with no type expected and no elements,
-  `var xs = []`, is rejected. One with no type expected that is or holds
-  an empty literal, passed where no list, array or `Int` is expected,
+  `var xs = []`, has no first element to give it a type. The suite maps
+  the compiler's "cannot emit an empty list without a contextual type",
+  matched whole, to `invalidType` (#128). A literal that is empty or
+  holds an empty literal, passed where no list, array or `Int` is expected,
   does not fit: `typeMismatch` for a parameter, `noMatchingInit` for an
   initializer (#341).
+- In `print([1, True])` the elements do not agree on a type. The human
+  ruled on 2026-12-01 (#197) that the suite maps "invalid call to 'print':
+  could not infer type of parameter pack 'values' given value with
+  unresolved type", matched whole, to `typeMismatch`. The words `print`
+  and `values` are fixed in the message (#844). The compiler gives the
+  same message for `print([])` and `print([[]])`, where the model still
+  gives `invalidType` (#1158). In `print([1, []])` the compiler reports
+  the SIMD length constraint, `noMatchingInit`, instead (#1158).
 - An array has `copy` and the six comparison methods
   `__lt__`, `__le__`, `__gt__`, `__ge__`, `__eq__` and `__ne__`, which are
   its operators called by name (#236,

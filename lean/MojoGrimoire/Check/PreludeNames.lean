@@ -43,8 +43,8 @@ the pinned compiler's `std.mojoc` and of its executables was probed as
 `NAME = 1` and as `NAME += 1` in a function: these names and
 `preludeTraits` are exactly those it reports as "expression must be
 mutable in assignment", and "expression must be mutable for in-place
-operator destination", but `List` and `deinit`, which the parser does not
-read as a name, the first a type and the second a keyword. -/
+operator destination", but `List`, which the parser reads as a type and not
+as a name. -/
 def preludeNonTraits : List Name :=
   ["AddressSpace", "AnyOrigin", "Array", "BFloat16", "Bool", "BorrowedFileDescriptor", "Byte",
    "Codepoint", "DType", "Dict", "Error", "FileHandle", "Float16", "Float32", "Float4_e2m1fn",
@@ -62,8 +62,8 @@ def preludeNonTraits : List Name :=
    "UntrackedOrigin", "VariadicList", "VariadicPack", "__is_run_in_comptime_interpreter",
    "__mlir_attr", "__mlir_deferred_attr", "__mlir_deferred_type", "__mlir_op", "__mlir_type",
    "abs", "all", "alloc", "any", "ascii", "atof", "atol", "bin", "breakpoint", "chr",
-   "debug_assert", "divmod", "doc_hidden", "enumerate", "filter", "hash", "hash_bytes", "hex",
-   "index", "input", "iter", "len", "map", "materialize", "max", "min", "next", "oct", "open",
+   "debug_assert", "deinit", "divmod", "doc_hidden", "enumerate", "filter", "hash", "hash_bytes",
+   "hex", "index", "input", "iter", "len", "map", "materialize", "max", "min", "next", "oct", "open",
    "ord", "partition", "pow", "print", "range", "rebind", "rebind_var", "reflect", "repr",
    "reversed", "round", "slice", "sort", "std", "swap", "zip"]
 

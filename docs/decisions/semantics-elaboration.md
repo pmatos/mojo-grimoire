@@ -129,6 +129,15 @@ where its temporaries were never filled.
   that a statement's call returns keeps the variable alive past the
   statement's other values (#422), a field of it that dies there dies
   with the variable, not before it.
+- Before adding the assigned parts a dying slot holds, a simple statement
+  has only the slots it uses and those it carries through from the slots
+  live after it. Only a used slot can be absent from the latter. Searching
+  just those uses avoids comparing every live slot with the entire list
+  at every statement of a block of declarations followed by reads (#993).
+  Theorems `liveStmt_eq_liveHeld` and `liveBlock_eq_blockHeld` in
+  `MojoGrimoire.Elab` preserve the complete ordered lists. Removing a
+  declaration and placing drops can still take time linear in the number
+  of live slots at a statement.
 - Inside `__deinit__`, each field of `self` dies on its own, after its own
   last use, and a field never used dies before the body runs. The human
   ruled on 2026-11-15 that the model gets this right from the start. So
@@ -147,12 +156,14 @@ where its temporaries were never filled.
 - Only values of struct type are dropped. Values destroyed at the same
   point die as the compiler destroys them: the parameters first, then the
   values that a call made, then the local variables, each the last
-  declared first; the fields of `self` in `__deinit__` in their order;
-  the fields of a `deinit` parameter of another method in the order the
-  operation where they die reads them, directly, inside a nested
-  operation or through a reference, and in their order where no
-  operation reads them, at the start of the body or of a branch and after
-  a loop (#842); values read by value in the order they are read. A
+  declared first. Fields of a `deinit` parameter, including `self` in
+  `__deinit__`, die in the order the operation reads them, directly,
+  inside a nested operation or through a reference (#842, #799). In
+  `self.b.r = pick(self.b.r, self.a)`, the old `self.b.r` dies before
+  `self.a` even when the struct declares `a` first. Where no operation
+  reads the fields, at the start of the body or of a branch and after
+  a loop, they die in declaration order. Values read by value die in
+  the order they are read. A
   parameter is a `var` or `mut` parameter, `self` in a `var self` or
   `mut self` method, the `var`, `mut` and `deinit` parameters dying the
   last declared first, or a field of `self` in `__deinit__` or of a

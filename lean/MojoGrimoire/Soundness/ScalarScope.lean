@@ -21,12 +21,15 @@ variable {prog : Program}
 extra bindings matches the new variables in the checker, which come
 first, and the variables after them name those of `before`. The block
 changed no cell of the starting store `old` outside its own variables. -/
-structure ScopePost (prog : Program) (before after : List VarState) (env : Env) (old : Array Value) (result : Env)
-    (store : Array Value) : Prop where
-  frame : ScalarFrame prog store after result
+structure ScopePostAt (parts : Bool) (fields : List Ref) (prog : Program) (before after : List VarState)
+    (env : Env) (old : Array Value) (result : Env) (store : Array Value) : Prop where
+  frame : ScalarFrameAt parts prog store after result
   locals : ∃ new : Env, result = new ++ env ∧ after.length = new.length + before.length
   outer : (after.drop (after.length - before.length)).map VarState.name = before.map VarState.name
-  confined : Confined env result old store
+  confined : ConfinedTo fields env result old store
+
+/-- The existing scalar grammar changes no path in a struct cell. -/
+abbrev ScopePost := ScopePostAt false []
 
 /-- No new binding was introduced by this operation. -/
 theorem ScopePost.same {before after : List VarState} {env old store}
@@ -66,9 +69,12 @@ store `old` leaves: a value of the body's result type `res`, no change
 to a cell of `old` that `env` does not name, and a whole value of its type
 in the cell of each variable of `env` that the function does not own and
 that is no reference bound with `ref`. -/
-def ReturnPost (prog : Program) (res : Ty) (env : Env) (old : Array Value) (r : Result)
+def ReturnPostAt (fields : List Ref) (prog : Program) (res : Ty) (env : Env) (old : Array Value) (r : Result)
     (store : Array Value) : Prop :=
-  Returns res r ∧ Confined env env old store ∧ Borrowed prog env store
+  Returns res r ∧ ConfinedTo fields env env old store ∧ Borrowed prog env store
+
+/-- The scalar grammar's return leaves all struct cells intact. -/
+abbrev ReturnPost := ReturnPostAt []
 
 /-- All-budget block execution including the shape of the environment at
 exit, when every function is safe to call with less fuel. The block

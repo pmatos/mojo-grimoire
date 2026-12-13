@@ -157,12 +157,11 @@ two disagree, the model follows the compiler.
   standard library's prelude that no variable or parameter in scope has
   is `immutablePlace`, before its value is typed, as the compiler reports
   "expression must be mutable" (#411). The names, `preludeNames`, are
-  every name that the pin reports so: the 30 traits of the prelude,
-  `preludeTraits` (#875), and the 138 others, `preludeNonTraits` (#890),
-  found by probing each identifier of the pin's `std.mojoc` and
-  executables as `NAME = 1` and `NAME += 1`; `String` among them. `List`
-  and `deinit`, which the pin reports so too, exit 3, since the parser
-  reads them as a type and a keyword. A name of no declaration, such as
+  the 30 traits in `preludeTraits` (#875) and the 139 other names in
+  `preludeNonTraits`, including `String` and `deinit` (#890, #78).
+  Probing each identifier in the pin's `std.mojoc` and executables as
+  `NAME = 1` and `NAME += 1` also finds `List`. Assigning to this type
+  exits 3. A name of no declaration, such as
   `Set` or `sum`, keeps `unknownVariable`, as the compiler's "implicit
   declaration" has no class. `None = zz` and
   `__is_run_in_comptime_interpreter = zz` report an unknown name of the
