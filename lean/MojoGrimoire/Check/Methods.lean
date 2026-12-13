@@ -361,16 +361,13 @@ then, whatever the convention of the method's `self` (#191). -/
 def requireInPlace (f : Name) (args : List Expr) : CheckM Unit := do
   if let (true, .place p :: _) := (inPlaceCallee f, args) then requireMutable p
 
-/-- Rejects `p.copy()` when `p` has the type `None`, once `typing` has
-typed `p` in the type phase (`inTypePhase`): `None` has no `.copy()`, and the compiler
-says that it has no attributes as it types the call, before it reads `p`
-(#131). An error found while typing `p` is left to the checks that follow,
-and the state is restored. -/
+/-- Look up the type without visiting any index. Only `None` lacks
+`.copy()` here (#131). In that case type the place before reporting
+the missing attribute. Otherwise leave its indices to `checkIndices`
+so a copy nested in an index is checked just once (#815). -/
 def rejectNoneCopy (prog : Program) (p : Place) (typing : CheckM Unit) : CheckM Unit := do
-  let s ← get
-  let t ← try inTypePhase (do typing; placeTy prog p) catch _ => pure .unknown
-  set s
-  if t == .noneType then throw (CheckError.unknownAttribute (typeName t) "copy")
+  let t ← tryCatch (placeTy prog p) fun _ => pure .unknown
+  rejectMisfit (if t == .noneType then some (.unknownAttribute (typeName t) "copy") else none) typing
 
 /-- Rejects a call of `f` when a variable in scope of that name hides the
 function, `len`, `range`, `print` or the struct `f`, and its type has no

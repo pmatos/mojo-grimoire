@@ -22,8 +22,8 @@ A whole variable has no enclosing part. Marking the whole value as gone clears e
 A whole owned value is readable exactly when it has no uninitialized, moved-out or separately constructed part. The record of held and touched fields may otherwise vary. Strict destruction of this value leaves the variable empty with a single whole-value move.
 :::
 
-:::readable MojoGrimoire.Check.RootCleanup.lookup_visible MojoGrimoire.Check.RootCleanup.probe_variable MojoGrimoire.Check.RootCleanup.copy_verdict
-An explicit copy of an owned variable resolves its visible declaration. A variable of type None has no copy operation. A reachable flow path must supply a readable whole value of a copyable type. The successful result has that variable’s declared type and preserves all bindings.
+:::readable MojoGrimoire.Check.RootCleanup.lookup_visible MojoGrimoire.Check.RootCleanup.probe_typed MojoGrimoire.Check.RootCleanup.probe_variable MojoGrimoire.Check.RootCleanup.copy_verdict
+Once a place is well typed, only `None` fails the test for the missing copy method. An explicit copy of an owned variable resolves its visible declaration. A reachable flow path must supply a readable whole value of a copyable type. The successful result has that variable’s declared type and preserves all bindings.
 :::
 
 :::readable MojoGrimoire.Check.RootCleanup.copy_readable
@@ -46,6 +46,8 @@ MojoGrimoire.Check.RootCleanup.drop_readable 12756391269683585061
 MojoGrimoire.Check.RootCleanup.whole_read_iff 7985683678743290891
 
 MojoGrimoire.Check.RootCleanup.lookup_visible 2823801610395193702
+
+MojoGrimoire.Check.RootCleanup.probe_typed 4626847295015335423
 
 MojoGrimoire.Check.RootCleanup.probe_variable 4981766713969947803
 

@@ -74,45 +74,20 @@ theorem probe_fields (p : Program) (q : Place) (field : Fields q) (st : State) (
     (typed : (placeTy p q).run st = .ok (t,st)) :
     (rejectNoneCopy p q (typePlace p q)).run st =
       (if t == .noneType then .error (.unknownAttribute (typeName t) "copy") else .ok ((),st)) := by
-  let body := (do typePlace p q; placeTy p q : CheckM Ty)
+  apply probe_typed p q st t typed
   let inner := {st with phase := .type, allChecks := false}
   have frame : Extends st inner := fun _ v seen => ⟨v,seen,rfl,rfl⟩
-  have innerTy := preserves_place p st inner st q t frame typed
-  have typ : body.run inner = .ok (t,inner) := by
-    dsimp only [body]
-    rw [bind_value (type_fields p q field inner t innerTy)]
-    exact innerTy
-  have check : (inTypePhase body).run st = .ok (t,st) := by
-    change (body.run inner).bind (fun pair => .ok (pair.1,{pair.2 with phase := st.phase,allChecks := st.allChecks})) = _
-    rw [typ]; rfl
-  let probe := tryCatch (inTypePhase body) (fun (_ : CheckError) => pure .unknown)
-  have tested : probe.run st = .ok (t,st) := by
-    change Except.tryCatch ((inTypePhase body).run st) (fun _ => _) = _
-    rw [check]
-    rfl
-  let finish (ty : Ty) : CheckM Unit := if ty == .noneType then throw (CheckError.unknownAttribute (typeName ty) "copy") else pure ()
-  have norm : (rejectNoneCopy p q (typePlace p q)).run st = (probe.run st).bind (fun pair => (finish pair.1).run st) := rfl
-  rw [norm,tested]
-  change (finish t).run st = _
-  unfold finish
-  split <;> rfl
+  exact type_fields p q field inner t (preserves_place p st inner st q t frame typed)
 
 theorem probe_state (p : Program) (q : Place) (typing : CheckM Unit) (st out : State) (u : Unit)
     (ok : (rejectNoneCopy p q typing).run st = .ok (u,out)) : out = st := by
-  let probe := tryCatch (inTypePhase (do typing; placeTy p q)) (fun (_ : CheckError) => pure Ty.unknown)
-  let finish (ty : Ty) : CheckM Unit := if ty == .noneType then throw (CheckError.unknownAttribute (typeName ty) "copy") else pure ()
-  have norm : (rejectNoneCopy p q typing).run st = (probe.run st).bind (fun pair => (finish pair.1).run st) := rfl
-  rw [norm] at ok
-  cases h : probe.run st with
-  | error e => rw [h] at ok; contradiction
-  | ok pair =>
-    rw [h] at ok
-    change (finish pair.1).run st = _ at ok
-    unfold finish at ok
-    split at ok
-    · contradiction
-    · change Except.ok (ε := CheckError) ((),st) = .ok (u,out) at ok
-      cases ok; rfl
+  unfold rejectNoneCopy at ok
+  obtain ⟨t,mid,found,rest⟩ := bind_success ok
+  have same : mid = st := readonly_try (type_readonly p q) (fun _ => Preserves.pure _) st mid t found
+  split at rest
+  · exact False.elim (no_reject_after _ _ _ _ _ rest)
+  · cases rest
+    exact same
 
 /-- An explicit copy of a field path accepted in the source scope is accepted,
 without cleanup, with the same type in any quiet scope that keeps the source's
