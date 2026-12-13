@@ -61,6 +61,9 @@ its initializer, which wins over a function of that name. A variable in
 scope hides a function. A compile-time member of any value is outside
 the subset, whether read, assigned or called. So are the listed
 members of a list or an array.
+A list’s `byte_length` is defined when called on a list whose element type
+has a layout. Only then does the name carry the element size
+(`sizedMethodName`). Other uses of this name on a list are outside the subset.
 The inferred receiver type tells them apart from a struct's own field
 or method of the same name. When inference gives no receiver type,
 the member stays in the subset. A method of a struct called on its
@@ -121,7 +124,7 @@ MojoGrimoire.Parse.Expr.typedOutside 4576972582583371902
 
 MojoGrimoire.Parse.Place.typedOutside 5531332778541871886
 
-MojoGrimoire.Parse.TypedScope.memberOutside 4756740397567631546
+MojoGrimoire.Parse.TypedScope.memberOutside 4153358204650596043
 
 MojoGrimoire.Parse.TypedScope.raisingCall 9313784494255414037
 
@@ -133,7 +136,7 @@ MojoGrimoire.Parse.compileTimeMember 5007319280911625729
 
 MojoGrimoire.Parse.raisingNames 3794981538030070965
 
-MojoGrimoire.Parse.unmodelledListMembers 2604357008249798327
+MojoGrimoire.Parse.unmodelledListMembers 898819851946411505
 
 MojoGrimoire.Parse.returnsValue 17990649279695124798
 
