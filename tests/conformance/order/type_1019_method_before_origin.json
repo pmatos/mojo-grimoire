@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "invalidSelf",
+  "diagnostic": "'deinit' must only be applied to arguments of Self type"
+}

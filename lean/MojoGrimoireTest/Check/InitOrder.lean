@@ -5,7 +5,8 @@ import MojoGrimoire.Parse.Infer
 Tests of the order in which a struct's declaration is checked (#882): the
 names of its members, its destructor, then its initializers in the order
 they are declared, each with its shape, then its parameters one at a time,
-the type before the convention and the name, then whether it repeats an
+the type before `deinit`, which only a parameter of `Self` type takes
+(#1019), and before the name, then whether it repeats an
 earlier one, and only then its field types. Each program was probed on the
 pinned compiler; the recorded ones are under `tests/conformance/order/`.
 -/
@@ -56,6 +57,16 @@ private def boolInit (x : String) : String := s!"    def __init__(out self, {x}:
   some ("A", .unknownVariable "NopeT")
 #guard rejection (structA ["    def __init__(out self, x: Int, x: Int, deinit y: Int):\n        pass"]) ==
   some ("A", .duplicate "x")
+-- A `deinit` parameter of another type is `invalidSelf` (#1019).
+#guard rejection (structA ["    def __init__(out self, deinit c: Int):\n        pass"]) ==
+  some ("A", .invalidSelf "__init__")
+#guard rejection (structA ["    def __init__(out self, deinit c: Int):\n        pass", dupInit]) ==
+  some ("A", .invalidSelf "__init__")
+#guard rejection (structA ["    def __init__(out self, deinit y: Int, x: Int, x: Int):\n        pass"]) ==
+  some ("A", .invalidSelf "__init__")
+-- One of `Self` type, which the compiler accepts, is not accepted yet (#658).
+#guard rejection (structA ["    def __init__(out self, deinit o: Self):\n        pass"]) ==
+  some ("A", .invalidConvention "__init__")
 -- The destructor comes before the initializers and the fields.
 #guard rejection (structA [field, "    def __del__(deinit self):\n        pass",
   "    def __del__(deinit self):\n        pass"]) == some ("A", .duplicate "__deinit__")
@@ -77,7 +88,7 @@ private def cycle := some ("Pair", CheckError.recursiveStruct "Pair")
 #guard rejection (withPair "x: Int, x: List[Pair]") == cycle
 #guard rejection (withPair "x: List[Pair], y: Nope") == cycle
 #guard rejection (withPair "y: Nope, x: List[Pair]") == some ("S", .unknownVariable "Nope")
-#guard rejection (withPair "deinit x: List[Pair]") == some ("S", .invalidConvention "__init__")
+#guard rejection (withPair "deinit x: List[Pair]") == some ("S", .invalidSelf "__init__")
 #guard rejection (withPair "x: List[Pair]" ["    def __init__(out self, y: List[Pair]):",
   "        self.v = 1"]) == cycle
 #guard ["mut", "var", "ref"].all fun c =>

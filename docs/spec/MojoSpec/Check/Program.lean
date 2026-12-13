@@ -78,7 +78,8 @@ a field of arrays on a rejected cycle also comes first.
 A method of the struct $`S` has a first parameter `self` of type $`S`,
 `read`, `mut`, `var`, `ref` or `out`; a second `out` parameter is
 `invalidConvention`, so a method whose `self` is `out` takes no later
-one, and so is a `deinit` one of another type than $`S`. A method whose `self` is `out` returns nothing (with a result it is
+one. A `deinit` parameter of another type than $`S` gives `invalidSelf`.
+A method whose `self` is `out` returns nothing (with a result it is
 `invalidReturn`), its self argument is the parameter after `self`, which
 is there and of the type $`S` ($`\mathtt{invalidSelf}` otherwise), and its
 `self` has the type $`\mathsf{None}` ($`\mathtt{outSelfState}`). An
@@ -153,7 +154,7 @@ MojoGrimoire.Check.BodyResult 17882839694158875064
 
 MojoGrimoire.Check.checkBody 1924069794228901123
 
-MojoGrimoire.Check.resolvesBefore 7354799938627107912
+MojoGrimoire.Check.resolvesBefore 7641867786964776534
 
 MojoGrimoire.Check.resolvedBefore 4147344531325861235
 
