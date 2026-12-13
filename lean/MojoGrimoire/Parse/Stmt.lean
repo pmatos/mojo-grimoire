@@ -34,18 +34,20 @@ open MojoGrimoire.Core
 
 /-- Reads an argument convention, if one is next. `imm` is the immutable
 convention, which the checker calls `read`. As in the compiler, `read` where
-a parameter starts is an error, and `owned` is a name. -/
+a parameter starts is an error, and `owned` is a name. `mut`, `out` and
+`deinit` where a parameter starts are conventions whatever follows them
+(#78); `var` and `ref` are keywords. -/
 def conv : P (Option Conv) := do
   match ← peek, ← peek2 with
   | some (.ident "read"), _ => fail "`read` was removed; use `imm`"
   | some (.ident "imm"), _ => let _ ← next; pure (some .read)
+  | some (.ident "mut"), _ => let _ ← next; pure (some .mutable)
+  | some (.ident "out"), _ => let _ ← next; pure (some .out)
+  | some (.ident "deinit"), _ => let _ ← next; pure (some .deinit)
   | some (.ident k), some (.ident _) =>
     let c? : Option Conv := match k with
-      | "mut" => some .mutable
       | "var" => some .owned
       | "ref" => some .ref
-      | "out" => some .out
-      | "deinit" => some .deinit
       | _ => none
     if c?.isSome then let _ ← next
     pure c?

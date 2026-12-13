@@ -218,6 +218,10 @@
       "class": "invalidSelf"
     },
     {
+      "pattern": "^__init__ method must return Self type with 'out' argument$",
+      "class": "invalidSelf"
+    },
+    {
       "pattern": "^self argument must be present in instance method$",
       "class": "invalidSelf"
     },

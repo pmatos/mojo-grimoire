@@ -169,7 +169,7 @@ The proof uses these facts:
   of the variable's cell that holds a scalar of the elements' type, or
   stops at an index out of bounds. Only the index can overwrite a cell,
   and it overwrites only scalars, so the list is the one the variable
-  held (`Overwrites.list`). `elemRuns` covers the value, operand and
+  held (`OverwritesAt.list`). `elemRuns` covers the value, operand and
   result forms of evaluation. An operand located at a list element keeps
   its type while a later scalar operand runs.
 - The check side, `ListIndexCheck`, through the lemmas of

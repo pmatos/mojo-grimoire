@@ -3,9 +3,9 @@ import MojoGrimoire.Soundness.FrameCell
 /-!
 Scalar frames relate the checker's list of variables to the
 interpreter's environment by name. Each variable that is no reference has
-an allocated cell: an owned local, a parameter passed by value, or a
-`mut` parameter, in the caller's cell, at its root, and a `read` struct
-parameter at a part of a cell that holds a struct. During construction,
+an allocated cell. A local or a parameter passed by value is bound at
+the root. A borrow can name a whole part of a struct cell, including
+a mutable scalar field when `parts` is enabled. During construction,
 the receiver occupies its own cell with whole values at initialized
 paths. The checker
 lists a function's parameters in the reverse of the order in which the
@@ -39,17 +39,17 @@ abbrev ExtraBinding (building : Bool) (prog : Program) (store : Array Value)
           initialized v.uninit q = true → ∃ part, w.get (q.map Step.field) = some part ∧ WholeValue prog u part
 
 /-- The checker's variables `vars` and the environment `env` name the same
-variables, each once. A local is bound at a cell root and a `read` struct
-parameter at a whole value in a cell. Their contents agree with the
+variables, each once. A local is bound at a cell root and a borrowed part
+of a struct cell at a whole value. Their contents agree with the
 checker's state. Two direct bindings overlap only when both are `read`
 parameters. Other bindings are references with earlier origins in
 ordinary frames, or the separate receiver during construction. -/
-structure ScalarFrame (prog : Program) (store : Array Value) (vars : List VarState) (env : Env)
+structure ScalarFrameAt (parts : Bool) (prog : Program) (store : Array Value) (vars : List VarState) (env : Env)
     (building : Bool := false) : Prop where
   names : (vars.map VarState.name).Perm (env.map Prod.fst)
   distinct : (vars.map VarState.name).Nodup
   cells : ∀ v ∈ vars, ScalarAccess v.access → ∃ r w, env.lookup v.name = some (partBinding r v) ∧
-    partAt store r = some w ∧ (r.path = [] ∧ ScalarCell v w ∨ StructCell prog v w ∧ StructRoot store r)
+    partAt store r = some w ∧ (r.path = [] ∧ ScalarCell v w ∨ BorrowCell parts prog v w ∧ StructRoot store r)
   refBindings : ∀ v ∈ vars, ¬ ScalarAccess v.access → ∃ b, env.lookup v.name = some b ∧ ExtraBinding building prog store v b
   apart : CellsApart vars env
   refs : RefFrame vars env
@@ -57,19 +57,23 @@ structure ScalarFrame (prog : Program) (store : Array Value) (vars : List VarSta
   allocated : ∀ b ∈ env, b.2.ref.loc < store.size
   noDeinit : NoDeinit prog
 
-namespace ScalarFrame
+/-- Existing scalar executions require direct scalar bindings at roots. -/
+abbrev ScalarFrame (prog : Program) (store : Array Value) (vars : List VarState) (env : Env)
+    (building : Bool := false) := ScalarFrameAt false prog store vars env building
 
-variable {building : Bool}
+namespace ScalarFrameAt
+
+variable {building parts : Bool}
 
 /-- The environment of a frame binds each name once. -/
-theorem envDistinct {prog store vars env} (frame : ScalarFrame prog store vars env building) :
+theorem envDistinct {prog store vars env} (frame : ScalarFrameAt parts prog store vars env building) :
     (env.map Prod.fst).Nodup :=
   frame.names.nodup_iff.mp frame.distinct
 
 /-- Two variables of a frame of different names, neither a reference, the
 first bound at the root of a cell, are in different cells when the first
 may change. -/
-theorem apart_root {prog store vars env} (frame : ScalarFrame prog store vars env building) {v w : VarState}
+theorem apart_root {prog store vars env} (frame : ScalarFrameAt parts prog store vars env building) {v w : VarState}
     (hv : v ∈ vars) (hw : w ∈ vars) (ne : v.name ≠ w.name) (writable : v.access ≠ .readOnly)
     {a b : Binding} (seenA : env.lookup v.name = some a) (seenB : env.lookup w.name = some b)
     (pa : a.alias = false) (pb : b.alias = false) (ra : a.ref.path = []) :
@@ -79,14 +83,19 @@ theorem apart_root {prog store vars env} (frame : ScalarFrame prog store vars en
 
 /-- Looking up any checker variable that is no reference finds the part
 of a cell it is bound at in the store. -/
-theorem lookupAny {prog store vars env} (frame : ScalarFrame prog store vars env building)
+theorem lookupAny {prog store vars env} (frame : ScalarFrameAt parts prog store vars env building)
     {v : VarState} (mem : v ∈ vars) (access : ScalarAccess v.access) :
     ∃ r w, env.lookup v.name = some (partBinding r v) ∧ partAt store r = some w ∧
-      (r.path = [] ∧ ScalarCell v w ∨ StructCell prog v w ∧ StructRoot store r) :=
+      (r.path = [] ∧ ScalarCell v w ∨ BorrowCell parts prog v w ∧ StructRoot store r) :=
   frame.cells v mem access
 
-/-- Looking up a checker variable of no struct type, and no reference,
-finds its cell in the store, a local's cell. -/
+end ScalarFrameAt
+
+namespace ScalarFrame
+variable {building : Bool}
+
+/-- Without mutable field arguments every direct variable of
+non-struct type lives at the root of a cell. -/
 theorem lookupLocal {prog store vars env} (frame : ScalarFrame prog store vars env building)
     {v : VarState} (mem : v ∈ vars) (access : ScalarAccess v.access) (ty : ∀ S, v.ty ≠ .struct S) :
     ∃ loc w, env.lookup v.name = some (varBinding loc v) ∧
@@ -95,8 +104,9 @@ theorem lookupLocal {prog store vars env} (frame : ScalarFrame prog store vars e
   · dsimp only at root
     subst root
     exact ⟨loc, w, name, by rwa [partAt_root] at slot, cell⟩
-  · obtain ⟨S, hS⟩ := cell.struct
-    exact absurd hS (ty S)
+  · obtain ⟨_, S, hS⟩ | ⟨bad, _⟩ := cell.kind
+    · exact absurd hS (ty S)
+    cases bad
 
 /-- Looking up a checker variable of a scalar type, and no reference,
 finds its cell in the store, a local's cell. -/
@@ -126,10 +136,11 @@ theorem lookupList {prog : Program} {vars : List VarState} {env : Env} {store : 
 
 end ScalarFrame
 
-/-- A store that overwrites the frame's store, with scalars of the same
-types, keeps the frame. -/
-theorem ScalarFrame.overwrite {building : Bool} {prog store other vars env outer} (frame : ScalarFrame prog store vars env building)
-    (ext : Overwrites outer store other) : ScalarFrame prog other vars env building := by
+/-- An overwrite keeps the frame, including whole parts of a receiver
+that need not yet be readable at its root. -/
+theorem ScalarFrameAt.overwrite {parts} {fields : List Ref} {building : Bool} {prog store other vars env outer} (frame : ScalarFrameAt parts prog store vars env building)
+    (ext : OverwritesAt fields outer store other)
+    (valid : fields = [] ∨ checkProgram prog = .ok () := by left; rfl) : ScalarFrameAt parts prog other vars env building := by
   refine ⟨frame.names, frame.distinct, fun v mem access => ?_, ?bindings, frame.apart, frame.refs,
     frame.positional, fun b mem => Nat.lt_of_lt_of_le (frame.allocated b mem) ext.size, frame.noDeinit⟩
   case bindings =>
@@ -140,33 +151,39 @@ theorem ScalarFrame.overwrite {building : Bool} {prog store other vars env outer
     | false => exact extra
     | true =>
       obtain ⟨out, direct, root, w, slot, never, read⟩ := extra
-      refine ⟨out, direct, root, w, ?_, never, read⟩
-      rcases ext.cells _ (getElem?_eq_some_iff.mp slot).choose with same | ⟨-, t, _, _, old, -, scalar, -⟩
-      · exact same.trans slot
-      · cases old.symm.trans slot
+      rcases ext.changes _ (getElem?_eq_some_iff.mp slot).choose with same | ⟨_, ⟨t, _, _, prev, _, scalar, _⟩ | change⟩
+      · exact ⟨out, direct, root, w, same.trans slot, never, read⟩
+      · cases prev.symm.trans slot
         exact absurd scalar (never t)
+      obtain ⟨s, _, gs, _, now⟩ := change.roots
+      refine ⟨out, direct, root, _, now, (fun _ sc => by cases sc), ?_⟩
+      intro q u path init
+      obtain ⟨part, get, whole⟩ := read path init
+      have held : partAt store ⟨b.ref.loc, q.map Step.field⟩ = some part := by simp [partAt, slot, get]
+      simpa only [partAt, now, Option.bind_some] using ext.whole held whole (fun _ _ => valid)
   obtain ⟨⟨loc, path⟩, w, name, slot, ⟨root, cell⟩ | ⟨cell, s, fs, rootSlot⟩⟩ := frame.lookupAny mem access
   · dsimp only at root
     subst root
     rw [partAt_root] at slot
-    rcases ext.cells loc (getElem?_eq_some_iff.mp slot).choose with same | ⟨-, t, w0, w', old, now, hw, hw'⟩
+    rcases ext.changes loc (getElem?_eq_some_iff.mp slot).choose with same | ⟨_, ⟨_, _, w', old, now, hw, hw'⟩ | change⟩
     · exact ⟨⟨loc, []⟩, w, name, by rw [partAt_root, same, slot], .inl ⟨rfl, cell⟩⟩
     · rw [slot] at old
       cases old
       exact ⟨⟨loc, []⟩, w', name, by rw [partAt_root, now], .inl ⟨rfl, cell.overwrite hw hw'⟩⟩
-  · have kept := ext.keepsStruct (getElem?_eq_some_iff.mp rootSlot).choose rootSlot
-    refine ⟨⟨loc, path⟩, w, name, ?_, .inr ⟨cell, s, fs, kept.trans rootSlot⟩⟩
-    simpa only [partAt, kept] using slot
+    · obtain ⟨_, _, _, prev, _⟩ := change.roots
+      exact absurd (Option.some.inj (slot.symm.trans prev)) (cell.notStruct _ _)
+  · obtain ⟨next, held, whole⟩ := ext.whole slot cell.whole (fun _ _ => valid)
+    exact ⟨⟨loc, path⟩, next, name, held, .inr ⟨⟨cell.kind, whole⟩, ext.root ⟨s, fs, rootSlot⟩⟩⟩
 
 /-- The old addresses remain allocated and unchanged when a new local is allocated. -/
-theorem ScalarFrame.push {prog store vars env} (frame : ScalarFrame prog store vars env) (w : Value) :
-    ScalarFrame prog (store.push w) vars env :=
+theorem ScalarFrameAt.push {parts} {prog store vars env} (frame : ScalarFrameAt parts prog store vars env) (w : Value) :
+    ScalarFrameAt parts prog (store.push w) vars env :=
   frame.overwrite (Overwrites.push ([] : Env) store w)
 
 /-- Allocating at the end of the store extends the matching frame. -/
-theorem ScalarFrame.declare {prog store vars env v w} (frame : ScalarFrame prog store vars env)
+theorem ScalarFrameAt.declare {parts} {prog store vars env v w} (frame : ScalarFrameAt parts prog store vars env)
     (fresh : ∀ u ∈ vars, u.name ≠ v.name) (cell : ScalarCell v w) :
-    ScalarFrame prog (store.push w) (v :: vars) ((v.name, varBinding store.size v) :: env) := by
+    ScalarFrameAt parts prog (store.push w) (v :: vars) ((v.name, varBinding store.size v) :: env) := by
   have pushed := frame.push w
   have here : ((v.name, varBinding store.size v) :: env).lookup v.name = some (varBinding store.size v) := by
     simp [List.lookup]
@@ -219,11 +236,11 @@ theorem ScalarFrame.declare {prog store vars env v w} (frame : ScalarFrame prog 
 name the variables of the outer environment `env`, in the cells they had,
 and each reference among them that may not point into a temporary at one
 of its origins. -/
-theorem ScalarFrame.exit {prog store vars new env} {outer : List VarState}
-    (frame : ScalarFrame prog store vars (new ++ env)) (k : Nat)
+theorem ScalarFrameAt.exit {parts} {prog store vars new env} {outer : List VarState}
+    (frame : ScalarFrameAt parts prog store vars (new ++ env)) (k : Nat)
     (names : (vars.drop k).map VarState.name = outer.map VarState.name)
     (start : (outer.map VarState.name).Perm (env.map Prod.fst)) :
-    ScalarFrame prog store (vars.drop k) env := by
+    ScalarFrameAt parts prog store (vars.drop k) env := by
   have split := frame.envDistinct
   rw [List.map_append, List.nodup_append] at split
   have keep {v : VarState} (mem : v ∈ vars.drop k) : (new ++ env).lookup v.name = env.lookup v.name := by

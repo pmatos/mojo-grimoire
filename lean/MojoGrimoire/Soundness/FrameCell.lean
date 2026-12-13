@@ -8,8 +8,7 @@ The cells of the variables of a frame, one at a time. A variable that is
 no reference is bound at a part of a cell, owned when the function owns
 it: the root of the cell for a scalar or a list variable, which holds a
 blank or a complete value of its type, and any part of a cell that holds
-a struct for a `read` struct parameter, which holds a whole value of its
-type. A reference bound with `ref` has a binding the function does not
+a struct for a read-only or mutable borrow of a whole value. A reference bound with `ref` has a binding the function does not
 own, which writes through. Two variables of different names that are no
 references are apart when their cells overlap only if both are `read`.
 -/
@@ -126,12 +125,15 @@ it, and it writes through to its referent. -/
 def RefBinding (v : VarState) (b : Binding) : Prop :=
   (∃ os m sub tmp, v.access = .alias os m sub tmp) ∧ b.owned = false ∧ b.alias = true
 
-/-- The cell of a `read` parameter of a struct type: it holds a whole
-value of the type, which the function never changes. -/
-structure StructCell (prog : Program) (v : VarState) (w : Value) : Prop where
-  access : v.access = .readOnly
-  struct : ∃ S, v.ty = .struct S
+/-- A borrowed part of a struct cell. Read-only parameters name whole
+structs. A mutable parameter may also name a scalar field. -/
+structure BorrowCell (parts : Bool) (prog : Program) (v : VarState) (w : Value) : Prop where
+  kind : (v.access = .readOnly ∧ ∃ S, v.ty = .struct S) ∨ parts = true ∧ v.access = .mutable
   whole : WholeValue prog v.ty w
+
+/-- A borrow of a part never owns the containing cell. -/
+theorem BorrowCell.free {parts prog v w} (cell : BorrowCell parts prog v w) : v.access ≠ .owned := by
+  rcases cell.kind with ⟨read, _⟩ | ⟨_, writable⟩ <;> simp [*]
 
 /-- A cell that holds a scalar fits a variable whose cell it held one of
 the same type. -/

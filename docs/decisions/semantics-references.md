@@ -56,12 +56,13 @@ choices (#18):
   so a value moved away cannot be used through a reference to it, while
   `r.a` after `ref r = w` needs only `w.a`: a part that remains of a value
   whose other parts died or were moved out can be used through it, as the
-  compiler does (#917). Binding a reference to a
-  place, or returning one, is no such use: a bare or field place may be
-  moved away or never initialized, and only a later use of the reference
-  is `uninitializedUse`, as the compiler does (#523). The container of a
-  subscript is read while the binding locates its element, so it must be
-  initialized. A place reached through
+  compiler does (#917). Binding a reference to a bare variable or field,
+  or returning one, only locates it (#523). It may be uninitialized or
+  moved out. Reading through the reference before the place is assigned
+  gives `uninitializedUse`. Assigning the place first works (#132).
+  After `var x: Int`, `ref r = x` and `x = 1`, `print(r)` prints `1`.
+  A subscript reads its container while locating the element, so binding
+  `ref r = xs[0]` already needs `xs` initialized. A place reached through
   an invalidated reference is still `invalidatedReference` at a binding or
   a return. A value cannot be
   transferred out through a reference: `t^`, `t.f^`, `t^.f` and
