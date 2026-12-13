@@ -361,11 +361,13 @@ then, whatever the convention of the method's `self` (#191). -/
 def requireInPlace (f : Name) (args : List Expr) : CheckM Unit := do
   if let (true, .place p :: _) := (inPlaceCallee f, args) then requireMutable p
 
-/-- Look up the type without visiting any index. Only `None` lacks
+/-- Look up the type without visiting any index. Reject a missing member on a
+struct name first. Among typed receivers only `None` lacks
 `.copy()` here (#131). In that case type the place before reporting
 the missing attribute. Otherwise leave its indices to `checkIndices`
 so a copy nested in an index is checked just once (#815). -/
 def rejectNoneCopy (prog : Program) (p : Place) (typing : CheckM Unit) : CheckM Unit := do
+  rejectLackedMember prog p "copy"
   let t ← tryCatch (placeTy prog p) fun _ => pure .unknown
   rejectMisfit (if t == .noneType then some (.unknownAttribute (typeName t) "copy") else none) typing
 

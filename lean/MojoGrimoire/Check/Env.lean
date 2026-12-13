@@ -84,6 +84,45 @@ def fieldTy (sd : StructDecl) (f : Name) : Option Ty :=
 def findMethod (sd : StructDecl) (m : Name) : Option FunDecl :=
   sd.methods.find? (·.name == m)
 
+/-- The members that the struct `sd` has without declaring them: those that
+every struct has, and those that its traits give. -/
+def implicitMembers (sd : StructDecl) : List Name :=
+  ["__init__", "__deinit__", "__del__is_trivial", "__move_ctor_is_trivial"] ++
+  (if sd.copying != .none then ["copy", "__copy_ctor_is_trivial"] else []) ++
+  sd.conformances.flatMap fun
+    | "Equatable" => ["__eq__", "__ne__"]
+    | "Comparable" => ["__eq__", "__ne__", "__le__", "__gt__", "__ge__"]
+    | "KeyElement" => ["__eq__", "__ne__", "__hash__"]
+    | "Hashable" => ["__hash__"]
+    | "Identifiable" => ["__isnot__"]
+    | "Writable" => ["write_to", "write_repr_to"]
+    | "Writer" => ["write"]
+    | _ => []
+
+/-- Whether the struct `sd` has a member named `m`: a field, a method, under
+any of its overloads' names, or an implicit member. `__del__`, the
+destructor's older name, is never one, declared or not (#1037). -/
+def hasMember (sd : StructDecl) (m : Name) : Bool :=
+  (fieldTy sd m).isSome || (m != "__del__" && sd.methods.any (baseName ·.name == m)) ||
+    (implicitMembers sd).contains m
+
+/-- The error of the member `m`, used on the name of the struct `s`, which
+lacks it: `notCopyable` for `copy`, and otherwise `unknownAttribute`. -/
+def lackedMember (s m : Name) : CheckError :=
+  if m == "copy" then .notCopyable (.struct s) else .unknownAttribute s m
+
+/-- The error of a call of `m` on the name of the struct `s`, which declares
+no such method: `unknownVariable` for a field, whose use without an instance
+the compiler reports without a class here, `lackedMember` for a member that
+`s` lacks, and `unknownAttribute` for an implicit one. -/
+def memberCallError (prog : Program) (s m : Name) : CheckError :=
+  match findStruct prog s with
+  | some sd =>
+    if (fieldTy sd m).isSome then .unknownVariable s
+    else if hasMember sd m then .unknownAttribute s m
+    else lackedMember s m
+  | none => .unknownAttribute s m
+
 /-- Whether the struct `sd` declares its own destructor: a `__deinit__`, or
 a method `__del__`, the destructor's older name, which the pin takes as one
 when it resolves the struct. The
@@ -169,8 +208,8 @@ argument. A struct wins over a function of the same name. An undeclared
 function is `unknownVariable` (#126). The built-in `len` and `print` have
 no declared signature either, and `checkExprAs` handles them separately.
 A method that the callee
-names and its struct lacks is `missingMethod` for `p += e`'s in-place
-method (#191), and otherwise `unknownAttribute` (#387). A call of an
+names and its struct does not declare is `missingMethod` for `p += e`'s
+in-place method (#191), and otherwise `memberCallError` (#387, #1037). A call of an
 overloaded name that no declaration fits is `noMatchingInit`, and one
 that two fit equally well `ambiguousCall` of the function's or the
 method's name (#417, #761). -/
@@ -190,7 +229,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
     match calleeMethod f with
     | some (s, m, _) =>
       throw (if inPlaceCallee f then .missingMethod (.struct s) m
-        else .unknownAttribute s m)
+        else memberCallError prog s m)
     | none => throw (.unknownVariable f)
 
 /-- How the values of the type `t` can be copied. `Int`, `Bool` and `None`
