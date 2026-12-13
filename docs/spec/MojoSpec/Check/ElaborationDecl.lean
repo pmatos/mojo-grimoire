@@ -14,8 +14,10 @@ open MojoSpecSite
 Name lookup selects the same struct, function, or method in a program and in its explicit form, where only the bodies differ. Field types remain identical. Both forms recognize the same destructor spellings in the same declarations.
 :::
 
-:::readable MojoGrimoire.Check.DeclPreservation.validTy_eq MojoGrimoire.Check.DeclPreservation.declarableTy_eq MojoGrimoire.Check.DeclPreservation.typeNameError_eq MojoGrimoire.Check.DeclPreservation.typeError_eq MojoGrimoire.Check.DeclPreservation.rejectTypeName_eq MojoGrimoire.Check.DeclPreservation.copyingOf_eq MojoGrimoire.Check.DeclPreservation.byValueIn_eq
-Validation assigns the same type validity, the same error to a name in a type and to a type that no value may have, rejects a declared type that names no type alike, gives the same copy policy to all scalar, struct, list and array types, and uses the same types by value, in a program and in its explicit form, which keeps every struct with whether it is register-passable.
+:::readable MojoGrimoire.Check.DeclPreservation.validTy_eq MojoGrimoire.Check.DeclPreservation.declarableTy_eq MojoGrimoire.Check.DeclPreservation.typeNameError_eq MojoGrimoire.Check.DeclPreservation.typeError_eq MojoGrimoire.Check.DeclPreservation.rejectTypeName_eq MojoGrimoire.Check.DeclPreservation.copyingOf_eq MojoGrimoire.Check.DeclPreservation.byValueIn_eq MojoGrimoire.Check.DeclPreservation.registerOrigin_eq
+Validation assigns the same type validity, the same error to a name in a type and to a type that no value may have, rejects a declared type that names no type alike, gives the same copy policy to all scalar, struct, list and array types, and uses the same types by value, in a program and in its explicit form, which keeps every struct's declared traits. The same parameters
+therefore fail the restriction on register-passable origins after all
+names resolve.
 :::
 
 :::readable MojoGrimoire.Check.DeclPreservation.elabFun_swap MojoGrimoire.Check.DeclPreservation.reflectedSig_eq MojoGrimoire.Check.DeclPreservation.callSig_eq MojoGrimoire.Check.DeclPreservation.methodSig_eq MojoGrimoire.Check.DeclPreservation.lateGetter_eq
@@ -27,7 +29,7 @@ Every field edge in a struct has the same destination. The bounded graph walk gi
 :::
 
 :::readable MojoGrimoire.Check.DeclPreservation.checkFieldNames_eq MojoGrimoire.Check.DeclPreservation.checkTrivialDestructor_eq MojoGrimoire.Check.DeclPreservation.trivialMisfit_eq MojoGrimoire.Check.DeclPreservation.repeatedFieldwise_eq MojoGrimoire.Check.DeclPreservation.checkSignature_eq MojoGrimoire.Check.DeclPreservation.checkFunctionName_eq MojoGrimoire.Check.DeclPreservation.checkFieldDecls_eq MojoGrimoire.Check.DeclPreservation.checkCopying_eq MojoGrimoire.Check.DeclPreservation.checkCopyField_eq MojoGrimoire.Check.DeclPreservation.initParams_eq MojoGrimoire.Check.DeclPreservation.checkInits_congr MojoGrimoire.Check.DeclPreservation.checkInitDecls_eq
-Checking parameter and field declarations, active or replaced fieldwise initializers, and synthesized copy initializers produces the same verdict. This includes duplicate field or method names, repeated initializer signatures, and invalid copy policies. So do the two rules of `TrivialRegisterPassable`, a destructor and a field that is not register-passable. So does the check of every initializer, its receiver, then each parameter, then a repeated signature, before the fieldwise repeat, and the clash of a field named copy with the method a copyable struct has: making ownership explicit preserves each initializer's name, parameters, result type and reference origin.
+The parameters of each initializer reach the same struct declarations in the same order. Checking parameter and field declarations, active or replaced fieldwise initializers, and synthesized copy initializers produces the same verdict. This includes duplicate field or method names, repeated initializer signatures, and invalid copy policies. So do the two rules of `TrivialRegisterPassable`, a destructor and a field that is not register-passable. So does the check of every initializer, its receiver, then each parameter, then a repeated signature, before the fieldwise repeat, and the clash of a field named copy with the method a copyable struct has: making ownership explicit preserves each initializer's name, parameters, result type and reference origin.
 :::
 
 :::readable MojoGrimoire.Check.DeclPreservation.completeMembers_eq MojoGrimoire.Check.DeclPreservation.defaultMembers_eq MojoGrimoire.Check.DeclPreservation.completeOrder_eq MojoGrimoire.Check.DeclPreservation.declOrder_eq
@@ -91,17 +93,17 @@ MojoGrimoire.Check.DeclPreservation.checkSignature_eq 333786298784887290
 
 MojoGrimoire.Check.DeclPreservation.checkFunctionName_eq 14306471993379940403
 
-MojoGrimoire.Check.DeclPreservation.checkFieldDecls_eq 16992902536220303075
+MojoGrimoire.Check.DeclPreservation.checkFieldDecls_eq 511575496853945505
 
 MojoGrimoire.Check.DeclPreservation.checkCopying_eq 16525886143019615318
 
 MojoGrimoire.Check.DeclPreservation.checkCopyField_eq 17329411365568001932
 
-MojoGrimoire.Check.DeclPreservation.initParams_eq 8997144604515798471
+MojoGrimoire.Check.DeclPreservation.initParams_eq 1226417204565074688
 
-MojoGrimoire.Check.DeclPreservation.checkInits_congr 17930395009552218163
+MojoGrimoire.Check.DeclPreservation.checkInits_congr 16139947416260186186
 
-MojoGrimoire.Check.DeclPreservation.checkInitDecls_eq 12254751296287311117
+MojoGrimoire.Check.DeclPreservation.checkInitDecls_eq 11672953307126048564
 
 MojoGrimoire.Check.DeclPreservation.completeMembers_eq 5297946942155372538
 
@@ -122,4 +124,6 @@ MojoGrimoire.Check.DeclPreservation.resolveConformances_eq 5555502937380622625
 MojoGrimoire.Check.DeclPreservation.resolveParams_eq 14933808874610542364
 
 MojoGrimoire.Check.DeclPreservation.resolveSignature_eq 15020481062811898444
+
+MojoGrimoire.Check.DeclPreservation.registerOrigin_eq 2051474693097988134
 ```

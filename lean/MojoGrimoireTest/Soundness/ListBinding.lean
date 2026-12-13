@@ -24,8 +24,8 @@ example (prog : Program) (safe : NoDeinit prog) (fuel : Nat) (m : Machine)
   have arg (x : Name) : ArgAt prog outer m.store ⟨.read, x, .list u⟩ (.place ⟨loc, []⟩) :=
     .inr (.inr ⟨rfl, rfl, ⟨_, .head _, rfl, rfl⟩, u, rfl, es, slot, typed⟩)
   have noOut : ∀ p ∈ (pair u).params, p.conv ≠ .out := by simp [pair]
-  refine (bindParams_scalar (outer := outer) fuel m noOut rfl ?_ (by simp [pair, argLocs])
-    (by simp [tempLocs]) (by simp [tempLocs]) (by simp [tempLocs])).weaken ?_
+  refine (bindParams_scalar (parts := false) (outer := outer) fuel m noOut rfl ?_ (by simp [pair, PlacesApart])
+    (by simp [tempLocs]) (by simp [tempLocs])).weaken ?_
   · intro p a mem
     simp [pair] at mem
     rcases mem with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> exact arg _
@@ -37,7 +37,7 @@ example (prog : Program) (safe : NoDeinit prog) (fuel : Nat) (m : Machine)
 example (prog : Program) :
     ¬ ArgAt prog [("xs", ⟨⟨0, []⟩, true, .list .bool, false⟩)] #[.list []]
       ⟨.read, "a", .list .int⟩ (.place ⟨0, []⟩) := by
-  simp [ArgAt]
+  simp [ArgAt, StructBorrow]
 
 /-- Passing a list onward from a read-only parameter needs no fresh cell. -/
 example {prog : Program} {vars : List VarState} {env : Env} {m : Machine} {v : VarState}

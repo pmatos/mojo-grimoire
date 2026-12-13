@@ -104,31 +104,59 @@ def constInt : Expr → Option Int
 `m` takes, for the operator methods that inference calls (#191): two for
 a binary, reflected or in-place operator, one for `__neg__`, `__bool__`
 and `__invert__`. -/
-def operatorArity (m : Name) : Option Nat :=
+def inferredOperatorArity (m : Name) : Option Nat :=
   if m == "__neg__" || m == "__bool__" || m == "__invert__" then some 1
   else if ["__add__", "__sub__", "__mul__", "__floordiv__", "__mod__", "__lt__", "__le__",
       "__gt__", "__ge__", "__eq__", "__ne__", "__radd__", "__rsub__", "__rmul__",
       "__rfloordiv__", "__rmod__", "__iadd__", "__isub__", "__imul__"].contains m then some 2
   else none
 
-/-- The compiler resolves an operator method at its first lookup or, if
-unused, after the functions' bodies (#231). For an in-place method an
-`out` parameter gives the result and does not count as an operand.
-With the right operand count (two, or also three for `__ipow__`) it
-must return nothing, even for operator syntax outside the subset (#200).
-A wrong count is checked only for names in `operatorArity` (#215). -/
-def operatorMisfit (fd : FunDecl) : Option CheckError :=
-  let inPlace := ["__iadd__", "__isub__", "__imul__", "__itruediv__", "__ifloordiv__",
-    "__imod__", "__ipow__", "__imatmul__", "__ilshift__", "__irshift__", "__iand__",
-    "__ixor__", "__ior__"].contains fd.name
-  let operands := if inPlace then fd.params.countP (·.conv != .out) else fd.params.length
-  let countFits := operands == 2 || (fd.name == "__ipow__" && operands == 3)
-  if inPlace && countFits && (fd.result != .noneType || fd.origin.isSome ||
-      fd.resultOut.any (·.ty != .noneType)) then some (.invalidReturn fd.name)
-  else
-    match operatorArity fd.name with
-    | some n => if operands == n then none else some (.arityMismatch fd.name n operands)
-    | none => none
+/-- The in-place operator methods, including those whose operator syntax
+is outside the subset (#200). -/
+def inPlaceOperator (m : Name) : Bool :=
+  ["__iadd__", "__isub__", "__imul__", "__itruediv__", "__ifloordiv__", "__imod__",
+    "__ipow__", "__imatmul__", "__ilshift__", "__irshift__", "__iand__", "__ixor__",
+    "__ior__"].contains m
+
+/-- The least and most operands a declaration of `m` may take (#215).
+The optional third operand of a power is not allowed on the reflected
+method. A name such as `__getitem__` imposes no such bounds. -/
+def operatorArity (m : Name) : Option (Nat × Nat) :=
+  if m == "__pow__" || m == "__ipow__" then some (2, 3)
+  else if ["__pos__", "__await__", "__mlir_i1__"].contains m then some (1, 1)
+  else if inPlaceOperator m ||
+      ["__truediv__", "__matmul__", "__lshift__", "__rshift__", "__and__", "__or__",
+       "__xor__", "__rtruediv__", "__rmatmul__", "__rlshift__", "__rrshift__", "__rand__",
+       "__ror__", "__rxor__", "__rpow__", "__contains__", "__is__", "__isnot__"].contains m
+    then some (2, 2)
+  else (inferredOperatorArity m).map fun n => (n, n)
+
+/-- The operator names reserved to methods (#1174). The compiler accepts
+`__await__` and the in-place names on free functions with the right
+signatures. The others require methods even when their operand counts fit. -/
+def methodOnlyOperator (m : Name) : Bool :=
+  (operatorArity m).isSome && m != "__await__" && !inPlaceOperator m
+
+/-- At first lookup or, if unused, after the functions' bodies (#231),
+the compiler counts all parameters except `out` as operands. Only after
+the count fits does it check that an in-place method returns nothing,
+whether by a declared result, a reference or an `out` parameter (#200). -/
+def operatorMisfit (fd : FunDecl) : Option CheckError := do
+  let (least, most) ← operatorArity fd.name
+  let operands := fd.params.countP (·.conv != .out)
+  if operands < least then return .arityMismatch fd.name least operands
+  if operands > most then return .arityMismatch fd.name most operands
+  if inPlaceOperator fd.name && (fd.result != .noneType || fd.origin.isSome ||
+      fd.resultOut.any (·.ty != .noneType)) then return .invalidReturn fd.name
+  none
+
+/-- A second declaration of operator `m` whose own signature fails
+before it could redefine the first (#215). An earlier redefinition
+takes precedence over a malformed third declaration. -/
+def malformedRepeat (prog : Program) (s m : Name) : Option FunDecl :=
+  if (operatorArity m).isNone then none else
+    (findStruct prog s).bind fun sd =>
+      (sd.methods.filter (·.name == m))[1]?.filter fun fd => (operatorMisfit fd).isSome
 
 /-- Whether a value of the type `t` has an `__invert__`, which `not` on a
 struct's `__bool__` test applies to what the test gives (#420): an `Int`
@@ -143,7 +171,7 @@ def invertible (prog : Program) (t : Ty) : Bool :=
 a struct's `__bool__` test applies to what the test gives (#420): `~` of
 an `Int` gives an `Int`, the negation of a `Bool` a `Bool`, and a
 struct's `__invert__` its result. A type without one is `missingMethod`,
-and so is a method that takes another number of operands; a method whose
+a wrong operand count is `arityMismatch`, and a method whose
 `self` is `mut` needs a place that may change, and what a `__bool__`
 gives is a temporary (`immutablePlace`), as the compiler reports it. -/
 def invertTy (prog : Program) (t : Ty) : Except CheckError Ty :=

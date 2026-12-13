@@ -136,6 +136,15 @@ where its temporaries were never filled.
   Stop at the first statement that is not a drop. A second assignment
   to the result destroys the value of the first one
   ([result cells](semantics-interpreter.md), #448).
+- Before adding the assigned parts a dying slot holds, a simple statement
+  has only the slots it uses and those it carries through from the slots
+  live after it. Only a used slot can be absent from the latter. Searching
+  just those uses avoids comparing every live slot with the entire list
+  at every statement of a block of declarations followed by reads (#993).
+  Theorems `liveStmt_eq_liveHeld` and `liveBlock_eq_blockHeld` in
+  `MojoGrimoire.Elab` preserve the complete ordered lists. Removing a
+  declaration and placing drops can still take time linear in the number
+  of live slots at a statement.
 - Inside `__deinit__`, each field of `self` dies on its own, after its own
   last use, and a field never used dies before the body runs. The human
   ruled on 2026-11-15 that the model gets this right from the start. So

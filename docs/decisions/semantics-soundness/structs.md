@@ -94,7 +94,7 @@ the internal grammar, which can gain new forms independently.
   (`destroyWhole`, `destroyTemp`). Only those two proofs rely on the
   program having no destructor; the others pass that fact on.
 - **Frames.** A struct parameter is a `read` variable whose cell holds a
-  whole value of its type (`StructCell`, `ScalarFrame`). Binding gives it
+  whole value of its type (`BorrowCell`, `ScalarFrame`). Binding gives it
   the cell of a temporary that the call made (`bindParams_scalar`,
   `ParamCells`).
 - **Field reads.** A scalar operand may be a part of a cell at a path of
@@ -202,18 +202,19 @@ The shared frame now allows a callee to borrow a whole struct or one
 of its fields. This change admits no new program.
 
 - **Parts of cells.** A reference names the part of its cell that
-  `partAt` reads (`Soundness/CallStore.lean`). `ParamCells.cells`,
+  `partAt` reads (`Soundness/CallStore.lean`). `ParamCellsAt.cells`,
   `Borrowed` and `CleanupBindings` now describe each borrowed parameter
-  at that part. In `ScalarFrame.cells`, only a `read` struct parameter may
-  be off the root, and then its cell holds a struct (`StructRoot`).
-  Scalar and list variables stay at roots and may still be blank.
-  `ScalarFrame.lookupAny` gives the part.
+  at that part. In frames without mutable field arguments, only a
+  `read` struct parameter may be off the root, and then its cell holds
+  a struct (`StructRoot`). Scalar and list locals stay at roots and
+  may still be blank.
+  `ScalarFrameAt.lookupAny` gives the part.
 - **Read-only borrows.** With no mutable field paths, even when a
   parameter names just a field the whole struct stays unchanged
   (`ConfinedTo.overwrites_bound`, `StructChange.unchanged`).
 - **Owners.** Two bindings in one cell, neither a reference bound with
-  `ref`, agree on ownership. Each is at a root or is a `read` parameter
-  (`ScalarFrame.rootOrRead`, `ScalarFrame.owners`).
+  `ref`, agree on ownership. Each is at a root or is a borrow
+  (`ScalarFrameAt.rootOrBorrow`, `ScalarFrameAt.owners`).
 
 `MojoGrimoireTest/Soundness/SharedFrame.lean` binds two `read` parameters
 to `o` and `o.inner` in one cell. The same overlap violates `ParamsApart`
@@ -230,8 +231,8 @@ requirement on mutable places intact.
 
 `bindParams_scalar` binds a borrowed struct at its original path.
 A temporary occupies a fresh cell beyond every variable of the caller,
-so it cannot coincide with a forwarded borrow. A mutable scalar needs
-a scalar cell, which cannot hold the borrowed struct. Thus overlap is
+so it cannot coincide with a forwarded borrow. For the signatures here a mutable
+scalar needs a scalar cell, which cannot hold the borrowed struct. Thus overlap is
 possible only between read-only parameters. The call preserves the
 entire struct cell, including fields outside the borrow (`callFun_mut`).
 
@@ -311,42 +312,5 @@ passing the complete receiver to `inspect` also prints `915`, but neither
 version covers it. `InitializerCall.lean` checks nested writes and both
 orders of replacement, with and without a suffix after a return.
 
-## Step 3a, part 1 — writing through a borrow
-
-`WholeValue.writeField` proves that `writeRef` succeeds at a declared
-field path through a struct borrow. The borrow can start anywhere in a
-struct cell. Only its part needs to be whole. `FieldWrite` records the
-exact update to that part, the whole result, the struct at the cell root
-and `Spares` for all parts disjoint from the destination. When a caller
-passes `p.left` as `q`, `FieldWrite.enclosing` turns a write to `q.a`
-into a write to `p.left.a` if `p` was whole.
-
-`assignStructField` applies the result to assignment through a parameter.
-The right-hand side may change the store. Its result must be whole at
-the declared type and the borrow must still be whole after evaluation.
-In a program without destructors, destroying the old field after the
-write changes no further cell.
-
-`MojoGrimoireTest/Soundness/StructWrite.lean` applies the proof twice to
-a pair with a blank sibling outside the borrow. Source tests agree with
-the pin on `6 12 13 4` for disjoint mutable arguments and `4 20 13 4`
-when a nested pair is forwarded and assigned through. Both reject
-passing the same field twice mutably or a temporary to a mutable parameter.
-
-## Step 3a, part 2 — field effects at return
-
-`OverwritesAt` and `ConfinedTo` take a list of permitted references.
-A binding alone cannot distinguish a read-only parameter from a mutable
-one. `Overwrites` and `Confined` use the empty list, so initializer
-expressions still preserve the receiver and calls preserve struct
-temporaries exactly.
-
-`FieldWrite.overwrites` establishes this relation for one write.
-`ConfinedTo.overwrites_bound` carries it back to the caller. In an
-accepted program every whole part keeps its type. Disjoint paths
-keep their contents. The same test file composes sibling writes,
-replaces a nested pair, transports a delayed operand and a forwarded
-borrow, and rules out the wrong sibling as authorization.
-
-Step 3a still needs mutable parameter bindings, exclusivity and the
-shared grammar. The public fragment is unchanged.
+[Step 3a](struct-writes.md) covers mutable struct parameters and writes
+through borrows.

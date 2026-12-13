@@ -32,19 +32,22 @@ theorem placeRoot_of_fieldSteps {x : Name} : ∀ {p : Place} {steps : List Step}
 /-- The shape of a place of fields has its variable and no element of an
 `Int`. -/
 theorem shapeOf_fields (prog : Program) {x : Name} : ∀ {p : Place} {steps : List Step},
-    fieldSteps p = some (x, steps) → ∃ fs, shapeOf prog p = pure (x, fs) ∧ fs.contains .intElem = false
+    fieldSteps p = some (x, steps) → let fs := (splitPlace p).2.map ShapeStep.field
+      shapeOf prog p = pure (x, fs) ∧ fs.contains .intElem = false
   | .var _, _, path => by
     simp only [fieldSteps, Option.some.injEq, Prod.mk.injEq] at path
     obtain ⟨rfl, -⟩ := path
-    exact ⟨[], by rw [Check.shapeOf_var], rfl⟩
+    rw [Check.splitPlace_var, Check.shapeOf_var]
+    exact ⟨rfl, rfl⟩
   | .field q f, _, path => by
     simp only [fieldSteps, Option.map_eq_some_iff] at path
     obtain ⟨⟨y, inner⟩, hq, eq⟩ := path
     simp only [Prod.mk.injEq] at eq
     obtain ⟨rfl, -⟩ := eq
-    obtain ⟨fs, h, no⟩ := shapeOf_fields prog hq
-    refine ⟨fs ++ [.field f], ?_, by rw [List.contains_append, no]; rfl⟩
-    rw [Check.shapeOf_field, h, pure_bind]
+    obtain ⟨h, no⟩ := shapeOf_fields prog hq
+    simp only [Check.splitPlace_field, (splitPlace_fields hq).2, Bool.false_eq_true, ite_false,
+      List.map_append, List.map_cons, List.map_nil, Check.shapeOf_field, h, pure_bind, List.contains_append, no]
+    exact ⟨trivial, rfl⟩
   | .index .., _, path | .transferred _, _, path => by simp [fieldSteps] at path
 
 /-- A place of fields goes through no element of an `Int`, so passing it
@@ -52,7 +55,7 @@ rejects nothing on that count. -/
 theorem rejectIntElem_fields (prog : Program) {p : Place} {x : Name} {steps : List Step}
     (path : fieldSteps p = some (x, steps)) (check : CheckM Unit) :
     rejectIntElem prog p check = pure () := by
-  obtain ⟨fs, h, none⟩ := shapeOf_fields prog path
+  obtain ⟨h, none⟩ := shapeOf_fields prog path
   exact Check.rejectIntElem_of_not prog check (Check.intIndexed_of_shape prog h none)
 
 /-- Looking up a variable finds the innermost one of its name. -/

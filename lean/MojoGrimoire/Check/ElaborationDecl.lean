@@ -217,6 +217,15 @@ theorem byValueIn_eq (p : Program) (t : Ty) : byValueIn (elabProgram p) t = byVa
   · cases findStruct p _ <;> rfl
   · rfl
 
+/-- Elaboration preserves a struct's declared traits, hence the restriction
+on origins that applies after all names resolve. -/
+theorem registerOrigin_eq (p : Program) (q : Param) :
+    registerOrigin (elabProgram p) q = registerOrigin p q := by
+  simp only [registerOrigin, byValueIn_eq, findStruct_eq]
+  cases q.ty <;> simp
+  rename_i s
+  cases findStruct p s <;> rfl
+
 /-- A struct keeps its conformance, its fields and the names of its methods
 and destructor declarations under elaboration, so the rule against a
 destructor on a `TrivialRegisterPassable` struct agrees. -/
@@ -318,7 +327,9 @@ theorem resolveStruct_eq (p : Program) (fuel : Nat) (stack started : List Name) 
     | none => rfl
     | some sd =>
       simp only [Option.map_some, checkFieldDecls_eq, checkCopyField_eq,
-        checkTrivialDestructor_eq, trivialMisfit_eq, repeatedFieldwise_eq, declaresDestructor_eq, ih, rejectedCycle_eq]
+        checkTrivialDestructor_eq, trivialMisfit_eq, repeatedFieldwise_eq, declaresDestructor_eq, ih,
+        rejectedDependency, rejectedCycle_eq, reach_eq, show (elabProgram p).structs.length =
+          p.structs.length from by simp [elabProgram]]
       rfl
 
 /-- Resolving the struct that a signature reaches gives the same verdict

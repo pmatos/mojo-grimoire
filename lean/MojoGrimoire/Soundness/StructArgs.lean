@@ -128,7 +128,7 @@ theorem prepareArg_forward {prog : Program} {vars : List VarState} {env : Env} {
   refine ((placeRef_fields (prog := prog) lookup m p steps n path).bind
     (ReadOnly.pure (Pending.arg (.place _)) m)).executes.weaken fun _ _ ⟨eq, same⟩ => ?_
   subst eq same
-  refine ⟨.inr (.inl ⟨conv, structParam_ty param, ⟨_, lookup_mem lookup, rfl⟩, structRoot,
+  refine ⟨.inr (.inl ⟨.inl ⟨conv, structParam_ty param⟩, ⟨_, lookup_mem lookup, rfl, ⟨steps, rfl⟩⟩, structRoot,
     w', ?_, whole⟩), Overwrites.refl _ _, by simp [placeLocs, conv, mutNames],
     by simp [pendingTemps], by rintro b r ⟨⟩⟩
   simp [partAt, partBinding, slot, Value.get_append, inner, part]
