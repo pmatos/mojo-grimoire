@@ -12,6 +12,17 @@ The build already enforces most of it: `#check_axioms`, `lake build
 [What the Lean code may not do](lean-model.md#what-the-lean-code-may-not-do)
 says (ADR-2026-11-15-1906).
 
+## Parked with the proofs
+
+Since 2026-12-13 the proofs live in `proofs/` and build only nightly
+(ADR-2026-12-13-1321). The rules of this page bind the proofs whenever
+they are worked on, with two exceptions while they are parked: no CI job
+runs the pinned-statement check, and no fragment widens
+([pinned statements](#pinned-statements)). The audit below and the
+independent kernels cover `lean/`, which no longer holds the soundness
+proofs; `proofs/` has its own axiom check and `leanchecker --fresh` in
+`scripts/build-proofs.sh`.
+
 ## The audit
 
 `scripts/proof_trust_audit.lean` reports, with `Lean.collectAxioms`, the

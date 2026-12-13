@@ -97,7 +97,9 @@ error, as is $`\mathsf{return}~;`, since `;` cannot start the returned
 value. A `;` that starts a line and stands right of the context
 continues the line before; at or left of it, it is a `;` where a
 statement starts, and so is one after a `;` that already ended the line
-before. Each statement of a line is recorded at that line. `elif` is an `if` alone in the `else`
+before. A variable first enters scope after its declaration, also
+when the next statement is on the same line. Its scope ends with the
+block. Each statement of a line is recorded at that line. `elif` is an `if` alone in the `else`
 block, and an `if` sets the context of its blocks to its own column. A
 string literal alone on a line is skipped, but a `;` that starts the next
 line continues it. A function's docstring, a string literal alone at the
@@ -147,13 +149,13 @@ MojoGrimoire.Parse.simpleStmt 16504110197320384937
 
 MojoGrimoire.Parse.exprTail 16504749970875177692
 
-MojoGrimoire.Parse.simpleStmts 15306305050328360088
+MojoGrimoire.Parse.simpleStmts 14589688324294636447
 
 MojoGrimoire.Parse.stmt 5063136866251520388
 
 MojoGrimoire.Parse.ifRest 7253747975787407009
 
-MojoGrimoire.Parse.block 1144366588354217983
+MojoGrimoire.Parse.block 2532142168550319610
 
 MojoGrimoire.Parse.stmts 7177400920140144825
 ```

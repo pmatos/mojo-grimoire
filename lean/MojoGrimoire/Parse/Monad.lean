@@ -35,7 +35,10 @@ function declared so far, last first. The check of the constructs outside
 the subset reports a line from them (`MojoGrimoire.Parse.Subset`). It also
 holds the indentation of the block being read, `block`; the context of a
 `;` that starts a line, `ctx`, the indentation of the innermost `if`,
-`def` or `struct` around it, past which the `;` must stand (#906). -/
+`def` or `struct` around it, past which the `;` must stand (#906). The
+names
+in `locals` distinguish a subscript of a local `List` or `Array` from
+a type application while reading a primary expression (#232). -/
 structure PState where
   toks : List Token
   lines : List Nat
@@ -43,9 +46,19 @@ structure PState where
   declared : List Declared := []
   block : Nat := 0
   ctx : Nat := 0
+  locals : List Name := []
 
 /-- The parser's monad: its state, and failure with a syntax error. -/
 abbrev P := StateT PState (Except SyntaxError)
+
+/-- Read a block with additional local names, restoring the enclosing
+scope for the next statement or function. -/
+def withLocals {α : Type} (xs : List Name) (p : P α) : P α := do
+  let outer := (← get).locals
+  modify fun s => { s with locals := xs ++ outer }
+  let r ← p
+  modify fun s => { s with locals := outer }
+  pure r
 
 /-- The next token, if any. -/
 def peek : P (Option Tok) := do pure ((← get).toks.head?.map (·.tok))

@@ -58,6 +58,7 @@ structure TyEnv where
   vars : List (Name × Ty)
   fixed : List Name := []
   resolved : List Name
+  localRefs : List Name := []
 
 /-- The type of the variable `x`. -/
 def TyEnv.lookup (env : TyEnv) (x : Name) : Option Ty := env.vars.lookup x
@@ -139,9 +140,13 @@ def inPlaceMethod : BinOp → Name
   | _ => "__iadd__"
 
 /-- The parameter of the method `fd` that takes the other operand of a
-binary operator, when `fd` takes exactly one after `self`. -/
+binary operator, when `fd` takes exactly one after `self`. An operator's
+`out` result is not an operand (#215). A getter still takes its index
+from the declared parameter pair. -/
 def otherParam (fd : FunDecl) : Option Param :=
-  match fd.params with
+  let ps := if inferredOperatorArity fd.name == some 2 then
+    fd.params.filter (·.conv != .out) else fd.params
+  match ps with
   | [_, prm] => some prm
   | _ => none
 

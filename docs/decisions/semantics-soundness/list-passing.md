@@ -55,7 +55,7 @@ booleans. A later scalar overwrite keeps the list (`ArgAt.overwrite`).
 borrowed structs. Its `ParamCells` permits repeated read-only borrows.
 `ParamValue` uses `LocalValue` for scalar lists and keeps `WholeValue`
 for scalars and structs, so the existing rules for struct fields and
-initializers stay intact. `ParamCells.frameOf` gives the frame at body
+initializers stay intact. `ParamCellsAt.frameOf` gives the frame at body
 entry for ordinary conventions, with structs restricted to reads.
 Cleanup skips borrowed lists and keeps their values complete
 (`CleanupBindings.borrowed`).
@@ -72,9 +72,9 @@ including mutable ones. `bindCheckedListReads` is the read-only case.
 argument, then `bindParams_listRoot` to bind its parameter after
 binding the rest. It keeps the caller variable for each binding so
 that `ScalarFrame.rootBorrow_reads` can justify each overlap when
-applying `ParamCells.cons`. For one variable repeated in the call,
+applying `ParamCellsAt.cons`. For one variable repeated in the call,
 exclusivity supplies the two reads. For different variables sharing a
-root, `ScalarFrame.apart` gives both read-only permissions at once.
+root, `ScalarFrameAt.apart` gives both read-only permissions at once.
 Neither could have passed the check for a mutable argument.
 
 A list cell no longer implies ownership. The proofs of element writes,

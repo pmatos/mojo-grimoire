@@ -61,15 +61,15 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       finishCall prog asRef late f sig args ks
     | .error err =>
       match f, args, err with
-      | "len", [e], .unknownFunction _ => lenCall prog args (typeArgs prog args) (match e with
+      | "len", [e], .unknownVariable _ => lenCall prog args (typeArgs prog args) (match e with
         | .place p => do checkIndices prog p; readPlace prog p
         | e@(.list t es) =>
           if emptyFirst e then rejectAfter (typeArgs prog es) (.noMatchingInit .unknown)
           else if t matches .array .. then lenLiteral prog es
           else checkExprAs prog false e
         | e => do checkExprAs prog (← locOf prog e).isSome e)
-      | "len", _, .unknownFunction _ => lenCall prog args (typeArgs prog args) (pure .unknown)
-      | "print", ps, .unknownFunction _ => do
+      | "len", _, .unknownVariable _ => lenCall prog args (typeArgs prog args) (pure .unknown)
+      | "print", ps, .unknownVariable _ => do
         let ks ← typedFirst (typeArgs prog ps) (printArgs prog ps)
         recheckPlaces prog ps ks
         recheckLiterals prog ps ks
@@ -105,7 +105,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       unless declarableTy prog u do throw (typeError prog t)
       let k ← mark
       recheckLocs prog (literalElemLocs (e :: es)
-        ((← firstElemLocs prog e, k) ::
+        ((← lateLocs prog e, k) ::
           (← checkArgs prog .call literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
             es.length es.length)))
       finishGetterLoads prog (e :: es) .source t
@@ -231,7 +231,7 @@ def lenLiteral (prog : Program) : List Expr → CheckM Ty
     unless declarableTy prog u do throw (typeError prog t)
     let k ← mark
     recheckLocs prog (literalElemLocs (e :: es)
-      ((← firstElemLocs prog e, k) ::
+      ((← lateLocs prog e, k) ::
         (← checkArgs prog (.init t) literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
           es.length es.length)))
     pure t

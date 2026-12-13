@@ -64,3 +64,31 @@ at file scope. The guards in `DocstringBodies.lean` cover these cases.
 For a docstring over two lines, the pin's first error is "unterminated
 string" at the closing `"""`, and its second "body must not be empty";
 the model gives the second at that line, as for a struct's.
+
+## String literals
+
+Single and double quotes work alike on the pin (#1009). Three matching
+quotes open a multiline string. The other kind of quote, a shorter run
+inside a triple-quoted string, indentation and `#` are literal text.
+A backslash escapes either quote or another backslash. At a physical
+line break it continues the string, even with one opening quote, dropping
+the break and preserving any following spaces. The token after the closing
+delimiter is on the physical line of that delimiter. A decoded `\n` does
+not advance the source line.
+
+The `quoted_string_*` programs cover the delimiters in `print`, in a
+final function whose docstring is its entire body, and in struct, field
+and method docstrings. They also cover `\a`, `\b`, `\f`, `\n`, `\r`, `\t`,
+`\v`, octal escapes with up to three digits and `\x`, `\u` and `\U` with
+two, four and eight hex digits. Numeric escapes denote Unicode scalars.
+For example, `\777` gives U+01FF and `\xE9` gives `é`. The source printer
+uses escaped double-quoted strings, including for a value that ends with
+`"` or contains `"""`. String values outside `print` are still outside
+the subset (#238).
+
+`MojoGrimoireTest/Parse/QuotedStrings.lean` checks the decoded characters,
+source round trips and syntax errors. The pin reports an unterminated
+string at its opening line, even with a bad escape. In a closed string
+the last bad escape wins. An unknown escape, a short Unicode escape,
+a surrogate or a code point above U+10FFFF names the line of its
+backslash. A malformed `\x` escape names the opening line instead.
