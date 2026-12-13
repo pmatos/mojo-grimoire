@@ -17,10 +17,12 @@ else the one that the compiler synthesizes for its fields, and a list's
 or an array's calls its elements': the elaborated body's `drop`
 statements show where (`MojoGrimoire.Elab.elabProgram`), which the
 model keeps among the body's own statements, with a value that an
-expression destroys destroyed after its statement (`withDropStmts`). A body is instantiated once. The
-bodies that `main` does not reach are then checked in the order of the
-declarations, as the model does not yet accept them as the compiler does
-(#96's Q2). The order from `main` is the compiler's at `-O3`, the
+expression destroys destroyed after its statement (`withDropStmt`).
+Unnamed results and borrowed temporaries have no
+explicit drop, so the instantiation pass records their destructors too.
+Only the bodies reached from `main` are instantiated, each once. Constant
+conditions and transfers of control can leave parts of these bodies
+uninstantiated too (#264). The order from `main` is the compiler's at `-O3`, the
 default. Where its order at `-O0` differs, the order is left undefined
 (#324, #331): the model keeps `-O3`'s in a body and in the arguments of
 `range`, where it reports a constant index into an array before a literal
@@ -46,98 +48,41 @@ in place replaces is destroyed as that operation runs, and its place is no
 def keptDrops (ps : List Place) : List Stmt :=
   (ps.filter fun p => !isTempName (splitPlace p).1 && !splitPlace.indexed p).map .drop
 
-mutual
-/-- The statement `s` of an elaborated body with its `drop` statements
-kept and every `withDrops` erased. A value that a `withDrops` destroys
-is destroyed by a `drop` statement after the statement, or, in a
-condition, at the start of each block it leads to and after a loop. The
-drops of the hidden variables of temporaries are left out, as their
-declarations are (`stripStmt`). -/
+/-- A simple statement and the drops of its expression form a single
+instantiation site. The drops of a return value's operands still count
+when the return cuts off the rest of the block. -/
 def withDropStmt : Stmt → List Stmt
   | .drop p => keptDrops [p]
   | .dropIfPresent p => if isTempName (splitPlace p).1 then [] else [.dropIfPresent p]
-  | .ifElse c a b =>
-    let ds := keptDrops (exprDrops c)
-    [.ifElse (stripExpr c) (ds ++ withDropStmts a) (ds ++ withDropStmts b)]
-  | .whileLoop c body =>
-    let ds := keptDrops (exprDrops c)
-    [.whileLoop (stripExpr c) (ds ++ withDropStmts body)] ++ ds
   | s => stripStmt s ++ keptDrops (stmtDrops s)
-
-/-- The block `b` of an elaborated body with its `drop` statements kept
-and every `withDrops` erased (`withDropStmt`). -/
-def withDropStmts : List Stmt → List Stmt
-  | [] => []
-  | s :: rest => withDropStmt s ++ withDropStmts rest
-end
-
-/-- The instantiation view of explicit core. Its visible destruction sites
-record the calls of destructors in instantiation order. -/
-def instantiationView (e : Program) : Program :=
-  let fn (fd : FunDecl) : FunDecl := { fd with body := withDropStmts fd.body }
-  { e with
-    funs := e.funs.map fn
-    structs := e.structs.map fun sd =>
-      { sd with init := sd.init.map fn, deinit := sd.deinit.map withDropStmts,
-                methods := sd.methods.map fn } }
-
-/-- The instantiation view of a source program after one elaboration. -/
-def dropsProgram (prog : Program) : Program := instantiationView (elabProgram prog)
 
 /-- The destructors that the compiler synthesizes, `S.__del__`, for each
 struct `S` that declares no `__deinit__`: each destroys the fields, which
 calls their destructors (`destructorOf`). -/
 def synthesizedDestructors (prog : Program) :
-    List (Name × (Stage → Except CheckError BodyResult)) :=
+    List (Name × Thunk (Except CheckError (List InstEvent))) :=
   prog.structs.filterMap fun sd =>
     if sd.deinit.isSome then none
-    else some (methodCallee sd.name "__del__", fun _ =>
-      pure (none, (sd.fields.filterMap fun (_, t) => (destructorOf prog t).map .call).reverse))
+    else some (methodCallee sd.name "__del__", Thunk.mk fun _ =>
+      pure (sd.fields.filterMap fun (_, t) => (destructorOf prog t).map .call).reverse)
 
 /-- Instantiates the body `w` and, depth first, the bodies it calls, the
 last call first, unless `visited` holds it, given `bodies`, each with its
 check in the instantiation phase; `fuel` bounds the depth. It gives the
 bodies visited, or the first error found, located at its body. -/
-def instantiate (bodies : List (Name × (Stage → Except CheckError BodyResult))) :
+def instantiate (bodies : List (Name × Thunk (Except CheckError (List InstEvent)))) :
     Nat → Name → List Name → Except Rejection (List Name)
   | 0, _, visited => pure visited
   | n + 1, w, visited => do
     if visited.contains w then return visited
     let some (_, check) := bodies.find? (·.1 == w) | return visited
-    let (_, events) ← (check .ends).mapError (⟨w, ·⟩)
+    let events ← check.get.mapError (⟨w, ·⟩)
     let mut seen := w :: visited
     for e in events do
       match e with
       | .fail err => throw ⟨w, err⟩
       | .call c => seen ← instantiate bodies n c seen
     pure seen
-
-/-- Instantiates the explicit bodies `ir`, with the synthetic destructors
-of their declarations. No lowering takes place during this pass. -/
-def checkInstBodies (decls ir : Program) (strict : Bool) : Except Rejection Unit := do
-  let bodies := declBodies (instantiationView ir) strict .inst ++ synthesizedDestructors decls
-  let fuel := bodies.length + 1
-  let mut seen ← instantiate bodies fuel "main" []
-  for (w, _) in bodies do
-    seen ← instantiate bodies fuel w seen
-
-/-- Checks a source program's instantiation tier on its elaboration. -/
-def checkInst (prog : Program) (strict : Bool) : Except Rejection Unit :=
-  checkInstBodies prog (elabProgram prog) strict
-
-/-- Runs the type and flow checks on the supplied terms. Only their success
-forces the explicit bodies for instantiation. -/
-def checkTiers (terms : Program) (bodies : Thunk Program) (strict : Bool) :
-    Except Rejection Unit := do
-  checkFlow terms strict (← checkTypes terms strict)
-  checkInstBodies terms bodies.get strict
-
-/-- Checks a program: it is accepted, or rejected with the first error of
-the type phase, or else of the flow phase, or else of the instantiation
-phase, which the compiler reports in that order of tiers (`Phase`,
-ADR-2026-11-21-1941). -/
-def checkProgramAs (prog : Program) (strict : Bool) : Except Rejection Unit :=
-  checkTiers prog (Thunk.mk fun _ => elabProgram prog) strict
 
 /-- The bodies of the program `prog` written in its source, each with where
 it is, in the order in which `checkTypes` checks them: the free functions
@@ -156,6 +101,177 @@ def sourceBodies (prog : Program) : List (Name × FunDecl) :=
         | .method j => sd.methods[j]?.map fun fd => (sd.name ++ "." ++ fd.name, fd)
         | .field _ => none
       | none => []
+
+/-- Records the destruction of an unnamed result, such as a discarded
+constructor call or a temporary argument borrowed by a call. Locating
+a place or a reference result does not create a temporary. -/
+def instTemporary (prog : Program) (e : Expr) : CheckM Unit := do
+  if e matches .place _ then return
+  if ← returnsRef prog e then return
+  if let some d := (← operandTy prog e).bind (destructorOf prog) then
+    instRecord (.call d)
+
+/-- Records the destructions of a call's borrowed temporaries, the last
+made first. A parameter passed by ownership has its own destruction
+sites in the called body. -/
+def instBorrowed (prog : Program) (ps : List Param) (args : List Expr) : CheckM Unit := do
+  for (p, arg) in (ps.zip args).reverse do
+    if p.conv != .owned then instTemporary prog arg
+
+mutual
+/-- Temporary arguments destroyed inside an expression. The explicit drops
+of named values are separate (`withDropStmt`). -/
+def instExprTemps (prog : Program) : Expr → CheckM Unit
+  | .call f args => do
+    instArgTemps prog args
+    match callSig prog f with
+    | .ok sig => instBorrowed prog sig.params args
+    | .error _ => args.reverse.forM (instTemporary prog)
+  | .method p m args => do
+    instPlaceTemps prog p
+    instArgTemps prog args
+    if let .ok sig := methodSig prog (← placeTy prog p) m args.length then
+      instBorrowed prog sig.params args
+  | .binary _ a b => do instExprTemps prog a; instExprTemps prog b
+  | .unary _ a | .temp _ a | .withDrops a _ _ _ => instExprTemps prog a
+  | .place p | .transfer p | .copy p => instPlaceTemps prog p
+  | .list _ args => instArgTemps prog args
+  | .listInit _ args => do
+    instArgTemps prog args
+    args.reverse.forM (instTemporary prog)
+  | .int _ | .bool _ | .str _ => pure ()
+
+/-- Temporary arguments destroyed while computing a list of operands. -/
+def instArgTemps (prog : Program) : List Expr → CheckM Unit
+  | [] => pure ()
+  | a :: args => do instExprTemps prog a; instArgTemps prog args
+
+/-- Temporary arguments destroyed while computing a subscript. -/
+def instPlaceTemps (prog : Program) : Place → CheckM Unit
+  | .var _ => pure ()
+  | .field p _ | .transferred p => instPlaceTemps prog p
+  | .index p i => do instPlaceTemps prog p; instExprTemps prog i
+end
+
+/-- The unnamed results destroyed by a simple statement, including
+the result of a discard after the temporaries of its expression. -/
+def instStmtTemps (prog : Program) : Stmt → CheckM Unit
+  | .decl "_" _ (some e) | .expr e | .discard e => do
+    instExprTemps prog e
+    instTemporary prog e
+  | .decl _ _ (some e) | .refDecl _ e | .ret (some e) => instExprTemps prog e
+  | .assign p e => do instPlaceTemps prog p; instExprTemps prog e
+  | .print args => do
+    instArgTemps prog args
+    args.reverse.forM (instTemporary prog)
+  | _ => pure ()
+
+/-- The exits that affect reachability in the enclosing block. A `break`
+can reach the statement after the innermost loop even when the test
+is always true. -/
+structure InstExits where
+  fallsThrough : Bool := true
+  breaks : Bool := false
+
+/-- The condition itself is always reached, including both operands of
+`and` and `or` (#346). Its operands die before either branch. -/
+def instCond (prog : Program) (fd : FunDecl) (c : Expr) : CheckM (Option Bool) := do
+  let test := stripExpr c
+  checkCond prog test
+  instExprTemps prog test
+  (keptDrops (exprDrops c)).forM (checkSimple prog fd)
+  pure (Expr.folding test).test
+
+/-- At return the frame destroys the owned values still held, including
+the owner of a returned field. A result moved out, or a slot declared
+but never filled, no longer holds a value here. -/
+def instReturnDrops (prog : Program) : CheckM Unit := do
+  for v in (← get).vars do
+    if v.access == .owned && v.held.contains [] then
+      if let some d := destructorOf prog v.ty then instRecord (.call d)
+
+mutual
+/-- Instantiates the reachable statements of a block in order. A break on
+one path can leave the loop even if a later statement on another returns. -/
+def instBlock (prog : Program) (fd : FunDecl) : List Stmt → CheckM InstExits
+  | [] => pure {}
+  | s :: rest => do
+    modify fun st => { st with changes := [] }
+    let first ← instStmt prog fd s
+    if !first.fallsThrough then return first
+    let tail ← instBlock prog fd rest
+    return { tail with breaks := first.breaks || tail.breaks }
+
+/-- Checks an instantiation site. Type and flow have already checked the
+full body. Keep both arms' events, but only values held on paths that
+reach the end of the branch can still be destroyed on return. -/
+def instStmt (prog : Program) (fd : FunDecl) : Stmt → CheckM InstExits
+  | .ifElse c a b => do
+    let test ← instCond prog fd c
+    let before ← get
+    let dead : InstExits := { fallsThrough := false }
+    let yes ← if test == some false then pure dead else instBlock prog fd a
+    endScope prog before.vars.length
+    let afterYes ← get
+    restoreKeeping before
+    let no ← if test == some true then pure dead else instBlock prog fd b
+    endScope prog before.vars.length
+    restoreKeeping (joinStates { afterYes with live := yes.fallsThrough }
+      { (← get) with live := no.fallsThrough })
+    return { fallsThrough := yes.fallsThrough || no.fallsThrough
+             breaks := yes.breaks || no.breaks }
+  | .whileLoop c body => do
+    let test ← instCond prog fd c
+    if test == some false then return {}
+    let before ← get
+    let loop ← instBlock prog fd body
+    restoreKeeping before
+    return { fallsThrough := test != some true || loop.breaks }
+  | .loopExit k => pure { fallsThrough := false, breaks := k == .breakLoop }
+  | s => do
+    for site in withDropStmt s do
+      checkSimple prog fd site
+      instStmtTemps prog site
+    if s matches .ret _ then
+      instReturnDrops prog
+      return { fallsThrough := false }
+    return {}
+end
+
+/-- The calls of a reached body, in instantiation order, or the first
+error of the body itself. -/
+def instBody (prog : Program) (resolved : List Name) (fd : FunDecl) :
+    Except CheckError (List InstEvent) := do
+  let (_, last) ← (instBlock prog fd fd.body).run
+    { vars := bodyStates prog fd, live := true, stale := [], changes := [], phase := .inst, resolved }
+  pure last.events
+
+/-- Instantiates only the bodies called from `main`, using the explicit
+bodies `ir` and the synthetic destructors of their declarations. -/
+def checkInstBodies (decls ir : Program) (_strict : Bool) : Except Rejection Unit := do
+  let resolved := resolvedInOrder ir
+  let declared := (sourceBodies ir).map fun (w, fd) => (w, Thunk.mk fun _ => instBody ir resolved fd)
+  let bodies := declared ++ synthesizedDestructors decls
+  let _ ← instantiate bodies (bodies.length + 1) "main" []
+  pure ()
+
+/-- Checks a source program's instantiation tier on its elaboration. -/
+def checkInst (prog : Program) (strict : Bool) : Except Rejection Unit :=
+  checkInstBodies prog (elabProgram prog) strict
+
+/-- Runs the type and flow checks on the supplied terms. Only their success
+forces the explicit bodies for instantiation. -/
+def checkTiers (terms : Program) (bodies : Thunk Program) (strict : Bool) :
+    Except Rejection Unit := do
+  checkFlow terms strict (← checkTypes terms strict)
+  checkInstBodies terms bodies.get strict
+
+/-- Checks a program: it is accepted, or rejected with the first error of
+the type phase, or else of the flow phase, or else of the instantiation
+phase, which the compiler reports in that order of tiers (`Phase`,
+ADR-2026-11-21-1941). -/
+def checkProgramAs (prog : Program) (strict : Bool) : Except Rejection Unit :=
+  checkTiers prog (Thunk.mk fun _ => elabProgram prog) strict
 
 /-- Rejects a program that the checker accepts, and that holds a constant
 test that makes code dead (`programFolds`, #346), at its first test of an
