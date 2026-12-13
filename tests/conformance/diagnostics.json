@@ -122,7 +122,7 @@
       "class": "partiallyDestroyed"
     },
     {
-      "pattern": "^aliasing values passed (im)?mutably to '.*' argument and (passed (im)?mutably to '.*' argument|constructed as a result) in '.*' (initializer )?call$",
+      "pattern": "^aliasing values passed (im)?mutably to '.*' argument and (passed (im)?mutably to '.*' argument|constructed as a result) in ('.*' (initializer )?)?call$",
       "class": "argumentExclusivity"
     },
     {

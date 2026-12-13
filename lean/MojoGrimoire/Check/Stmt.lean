@@ -113,15 +113,17 @@ def borrowingArgs (prog : Program) (params : List Param) (args : List Expr) : Li
 /-- Rejects the assignment of the value `e` to the place `p` inside an
 element of a list when `e` is a call that builds its result in `p` and is
 passed `mut` that list, or a place that holds it: Mojo reports the result
-as aliased with the argument. A call, an initializer included, builds its
-result in place unless the result is an `Int`, a `Bool`, `None` or a
-reference; a
-generic result, such as the element that a list method gives, always is.
+as aliased with the argument. A direct or indirect call, including an
+initializer, builds its result in place unless the result is passed by
+value (`byValueIn`) or is a reference. A generic result, such as the
+element that a list method gives, is always built in place.
 `List[u](e)` builds its result in place too, and passes `e` by `ref`
 (#103). -/
 def checkConstructed (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
   let builds (sig : Signature) := sig.origin.isNone && (sig.generic || !byValueIn prog sig.result)
   let changed ← match e with
+    | .callValue (.fn ps r _) _ args =>
+      if builds (fnSig ps r) then changedArgs prog (fnParamList ps) args else pure []
     | .call f args => match callSig prog f with
       | .ok sig => if builds sig then changedArgs prog sig.params args else pure []
       | .error _ => pure []
@@ -131,6 +133,8 @@ def checkConstructed (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
     | .listInit u [a] => changedArgs prog [⟨.ref, "iterable", .list u⟩] [a]
     | _ => pure []
   let borrowed ← match e with
+    | .callValue (.fn ps r _) _ args =>
+      if builds (fnSig ps r) then pure (borrowingArgs prog (fnParamList ps) args) else pure []
     | .call f args => match callSig prog f with
       | .ok sig => if builds sig then pure (borrowingArgs prog sig.params args) else pure []
       | .error _ => pure []

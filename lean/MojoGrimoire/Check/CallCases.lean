@@ -249,10 +249,12 @@ theorem printable_none : printable .noneType = false := rfl
 /-- A value that no call or method builds in place, and no `List(...)`,
 changes nothing that the assigned place could alias. -/
 theorem checkConstructed_value (prog : Program) (p : Place) {e : Expr} (notCall : ∀ f args, e ≠ .call f args)
-    (notMethod : ∀ q m args, e ≠ .method q m args) (notInit : ∀ u args, e ≠ .listInit u args) :
+    (notMethod : ∀ q m args, e ≠ .method q m args) (notInit : ∀ u args, e ≠ .listInit u args)
+    (notIndirect : ∀ t c args, e ≠ .callValue t c args) :
     checkConstructed prog p e = pure () := by
   cases e <;> first
     | exact absurd rfl (notCall _ _) | exact absurd rfl (notMethod _ _ _) | exact absurd rfl (notInit _ _)
+    | exact absurd rfl (notIndirect _ _ _)
     | rfl
 
 /-- A call that builds no value in place, as one whose signature is not

@@ -182,8 +182,10 @@ choices (#18):
 - An assignment into a list element is rejected (`argumentExclusivity`)
   when the value is a call that builds its result in place and is passed
   `mut` the list, or a place that holds it: `xs[0] = xs.pop()`. A call
-  builds its result in place unless it returns an `Int`, a `Bool`,
-  `None` or a reference. `pop` always does, since its result has a generic type.
+  builds its result in place unless it returns a reference or a value
+  passed by value, including a thin function. The same rule holds for
+  [indirect calls](semantics-function-values.md#indirect-call-diagnostics).
+  `pop` always builds in place, since its result has a generic type.
 - A call that returns a reference, used as a value, copies the value
   implicitly, but as an operand of a comparison of two arrays or two
   lists, which reads it by reference

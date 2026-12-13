@@ -147,4 +147,20 @@ private def rejectedAs (ls : List String) (p : CheckError → Bool) : Bool :=
 #guard ["out", "deinit", "read", "None", "__is_run_in_comptime_interpreter", "_"].all fun x =>
   !(readLines (inMain [s!"var g: def({x}: Int) thin -> Int"])).isOk
 
+-- Assigning an indirect result may not invalidate its argument, or
+-- let an argument invalidate the destination where the result is built.
+private def inPlace (body : List String) : List String :=
+  ["@fieldwise_init", "struct Cell(Movable):", "    var n: Int",
+   "def grow(mut cs: List[Cell]) -> Cell:", "    cs.append(Cell(0))", "    return Cell(len(cs))",
+   "def build(x: Cell) -> List[Cell]:", "    return [Cell(x.n + 3)]",
+   "def main():", "    var cs: List[Cell] = [Cell(1)]"] ++ body.map ("    " ++ ·)
+
+#guard rejectedAs (inPlace ["var h = grow", "cs[0] = h(cs)"]) (· matches .argumentExclusivity ..)
+#guard rejectedAs (inPlace ["var hs = [grow]", "cs[0] = hs[0](cs)"]) (· matches .argumentExclusivity ..)
+#guard rejectedAs (inPlace ["var h = build", "cs = h(cs[0])"]) (· matches .argumentExclusivity ..)
+#guard runLines (inPlace ["var h = grow", "var ds: List[Cell] = [Cell(2)]",
+  "cs[0] = h(ds)", "print(cs[0].n, len(ds))"]) == some (.finished ["2 2"])
+#guard runLines (inPlace ["var h = build", "var ds: List[Cell] = [Cell(2)]",
+  "cs = h(ds[0])", "print(cs[0].n, ds[0].n)"]) == some (.finished ["5 2"])
+
 end MojoGrimoireTest.Parse.FunctionValues

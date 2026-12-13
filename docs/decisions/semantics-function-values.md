@@ -107,6 +107,16 @@ with the same problem (#418). Missing or extra arguments give
 as does a failed conversion in assignment or an ambiguous merge
 of two function types that convert to each other.
 
+A call through a value also obeys the [rules for building a result in
+place](semantics-references.md). The function type supplies the parameter
+conventions and result type. If the result needs a destination, a
+mutable argument may not change a list containing that destination.
+Conversely, an argument may not borrow an element of a list the
+destination holds. An exclusivity violation between two arguments or between an
+argument and the result gives `argumentExclusivity`. The diagnostic
+ends in "in call" with no function name. An unnamed parameter appears
+as an empty quoted name.
+
 ## Misuse
 
 A function value has no operator, no `__bool__`, no attribute, no

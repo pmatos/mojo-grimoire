@@ -126,7 +126,9 @@ function or a method builds its result in place unless it returns a value
 used by value (`byValueIn`), such as an $`\mathsf{Int}`, or a reference,
 and so does a struct's `__init__`; a call whose signature has a generic
 result, such as a list method that gives an element, always does. $`\mathsf{List}[u](e)` builds its result in place, and passes $`e`
-by `ref`.
+by `ref`. A call through a thin function value uses its function type
+to determine the result and which arguments may change or borrow a
+list. The callee itself is passed by value.
 :::
 
 :::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue
@@ -304,7 +306,7 @@ MojoGrimoire.Check.checkExpr 3223054206876701945
 
 MojoGrimoire.Check.checkPrintArg 4017926977590097569
 
-MojoGrimoire.Check.checkConstructed 9837405052998133043
+MojoGrimoire.Check.checkConstructed 5873295916229326953
 
 MojoGrimoire.Check.borrowingArgs 16802487091755579682
 
@@ -322,7 +324,7 @@ MojoGrimoire.Check.checkDecl 8611467485840630218
 
 MojoGrimoire.Check.checkDiscardDecl 5179482387817685729
 
-MojoGrimoire.Check.checkAssign 12587897483864168582
+MojoGrimoire.Check.checkAssign 4922224675864757064
 
 MojoGrimoire.Check.listUnknown 10582148507930505895
 
