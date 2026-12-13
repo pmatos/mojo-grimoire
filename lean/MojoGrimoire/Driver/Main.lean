@@ -35,7 +35,6 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 /-- The name of a class of error, as the driver reports it. -/
 def CheckError.className : CheckError → String
   | .unknownVariable .. => "unknownVariable"
-  | .unknownFunction .. => "unknownFunction"
   | .unknownStruct .. => "unknownStruct"
   | .unknownAttribute .. => "unknownAttribute"
   | .duplicate .. => "duplicate"

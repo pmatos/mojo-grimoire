@@ -83,10 +83,11 @@ function, or, before a method, with every function and struct and the
 members of the structs declared before its own and of its own before it,
 in the order of the declarations. It grows by name until nothing more
 joins: a function, a struct or a method joins when its name appears in
-the text of `f`'s signature and body or of what has joined (parameter,
-variable and field names, types, bodies and origins, and a struct's whole
-text, its methods among it), and a struct also when one of its fields'
-names does. Every operator method joins, and `f` itself never does. -/
+the text of what has joined, and a struct also when one of its fields'
+names does. For a method, the earlier members are already in the set,
+so a struct contributes no further method bodies. Every operator method
+joins, and `f` itself never does. Its signature resolves the types it
+reaches separately, and its body comes after its origin (#225). -/
 def resolvedBefore (prog : Program) (f : Option Name × Name) :
     List FunDecl × List StructDecl × List (Name × FunDecl) := Id.run do
   let order := prog.declOrder
@@ -100,10 +101,6 @@ def resolvedBefore (prog : Program) (f : Option Name × Name) :
   let before : List Decl := match f.1 with
     | none => order.takeWhile (!isF ·)
     | some _ => order
-  let own : List FunDecl := match f.1 with
-    | none => (prog.funs.find? (·.name == f.2)).toList
-    | some s => ((prog.structs.find? (·.name == s)).bind fun sd =>
-        sd.methods.find? (·.name == f.2)).toList
   let funText (fd : FunDecl) : List Name :=
     fd.params.flatMap (fun prm => prm.name :: tyStructs prm.ty) ++ tyStructs fd.result ++
       stmtsNames fd.body ++ fd.origin.getD []
@@ -126,10 +123,11 @@ def resolvedBefore (prog : Program) (f : Option Name × Name) :
       if mine then break
   let structText (sd : StructDecl) : List Name :=
     sd.fields.flatMap (fun (x, t) => x :: tyStructs t) ++ (sd.init.map funText).getD [] ++
-      (sd.deinit.map stmtsNames).getD [] ++ sd.methods.flatMap fun m => m.name :: funText m
+      (sd.deinit.map stmtsNames).getD [] ++
+      (if f.1.isSome then [] else sd.methods.flatMap fun m => m.name :: funText m)
   let bound := prog.structs.foldl (fun n sd => n + 1 + sd.methods.length) prog.funs.length
   for _ in [0:bound] do
-    let names := own.flatMap funText ++ bodies.flatMap stmtsNames ++ funs.flatMap funText ++
+    let names := bodies.flatMap stmtsNames ++ funs.flatMap funText ++
       methods.flatMap (funText ·.2) ++ structs ++
       (prog.structs.filter (structs.contains ·.name)).flatMap structText
     let moreFuns := prog.funs.filter fun fd =>

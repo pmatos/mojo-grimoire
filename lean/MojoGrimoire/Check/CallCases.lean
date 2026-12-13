@@ -202,15 +202,15 @@ theorem checkExprAs_call (prog : Program) (asRef : Bool) (f : Name) (args : List
         finishCall prog asRef late f sig args ks
       | .error err =>
         match f, args, err with
-        | "len", [e], .unknownFunction _ => lenCall prog args (typeArgs prog args) (match e with
+        | "len", [e], .unknownVariable _ => lenCall prog args (typeArgs prog args) (match e with
           | .place p => do checkIndices prog p; readPlace prog p
           | e@(.list t es) =>
             if emptyFirst e then rejectAfter (typeArgs prog es) (.noMatchingInit .unknown)
             else if t matches .array .. then lenLiteral prog es
             else checkExprAs prog false e
           | e => do checkExprAs prog (← locOf prog e).isSome e)
-        | "len", _, .unknownFunction _ => lenCall prog args (typeArgs prog args) (pure .unknown)
-        | "print", ps, .unknownFunction _ => do
+        | "len", _, .unknownVariable _ => lenCall prog args (typeArgs prog args) (pure .unknown)
+        | "print", ps, .unknownVariable _ => do
           let ks ← typedFirst (typeArgs prog ps) (printArgs prog ps)
           recheckPlaces prog ps ks
           recheckLiterals prog ps ks
@@ -246,13 +246,14 @@ theorem printable_int : printable .int = true := rfl
 theorem printable_bool : printable .bool = true := rfl
 theorem printable_none : printable .noneType = false := rfl
 
-/-- A value that no call or method builds in place, and no `List(...)`,
-changes nothing that the assigned place could alias. -/
+/-- Apart from calls, methods, list initialization and direct transfers,
+no result is built in place with an argument it could alias. -/
 theorem checkConstructed_value (prog : Program) (p : Place) {e : Expr} (notCall : ∀ f args, e ≠ .call f args)
-    (notMethod : ∀ q m args, e ≠ .method q m args) (notInit : ∀ u args, e ≠ .listInit u args) :
-    checkConstructed prog p e = pure () := by
+    (notMethod : ∀ q m args, e ≠ .method q m args) (notInit : ∀ u args, e ≠ .listInit u args)
+    (notMove : ∀ q, e ≠ .transfer q) : checkConstructed prog p e = pure () := by
   cases e <;> first
     | exact absurd rfl (notCall _ _) | exact absurd rfl (notMethod _ _ _) | exact absurd rfl (notInit _ _)
+    | exact absurd rfl (notMove _)
     | rfl
 
 /-- A call that builds no value in place, as one whose signature is not

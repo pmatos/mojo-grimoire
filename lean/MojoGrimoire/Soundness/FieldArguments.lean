@@ -26,6 +26,10 @@ theorem FieldParam.mode {prog prm} (param : FieldParam prog prm) :
   · exact kind.imp And.left And.right
   · exact .inl read
 
+/-- No direct field argument supplies an output parameter. -/
+theorem FieldParam.noOut {prog prm} (param : FieldParam prog prm) : prm.conv ≠ .out := by
+  rcases param.mode with h | h <;> simp [h]
+
 /-- A declared chain of fields from a direct struct variable. The
 chain may be empty. A borrowed scalar parameter can itself be
 forwarded again, including one bound to a field. -/
@@ -84,8 +88,29 @@ structure PreparedField (prog : Program) (vars : List VarState) (env : Env)
     (store : Array Value) (a : Expr) (prm : Param) (p : Pending) : Prop where
   loads : PendingLoads store p
   typed : ArgAt prog env store prm (pendingValue store p) true
+  copied : ∀ v, pendingValue store p = .value v → prm.conv = .read
   origin : ∀ r, pendingValue store p = .place r → FieldOrigin prog vars env (a, prm) r
   direct : ∀ rest, tempLocs (pendingValue store p :: rest) = tempLocs rest
+
+/-- A direct argument starts from a complete borrowed part. The
+part lies in a struct cell or is itself a scalar cell. -/
+theorem fieldBase {vars} {v : VarState} {store}
+    (frame : ScalarFrameAt true prog store vars env building)
+    (found : vars.find? (·.name == v.name) = some v) (access : ScalarAccess v.access)
+    (source : (∃ S, v.ty = .struct S) ∨ v.access ≠ .owned ∧ (v.ty = .int ∨ v.ty = .bool)) :
+    ∃ base w, env.lookup v.name = some (partBinding base v) ∧ partAt store base = some w ∧
+      v.access ≠ .owned ∧ WholeValue prog v.ty w ∧
+      (StructRoot store base ∨ base.path = [] ∧ ScalarValue v.ty w) := by
+  obtain ⟨base, w, lookup, held, cell⟩ := frame.lookupAny (List.mem_of_find?_eq_some found) access
+  refine ⟨base, w, lookup, held, ?_⟩
+  rcases cell with ⟨atRoot, scalar⟩ | ⟨cell, root⟩
+  · rcases source with ⟨S, ty⟩ | ⟨borrowed, ty⟩
+    · have localTy := scalar.ty
+      rw [ty] at localTy
+      rcases localTy with (h | h) | ⟨_, h, _⟩ <;> cases h
+    have value := ((scalar.borrowed borrowed).param prog).toScalar ty
+    exact ⟨borrowed, .scalar value, .inr ⟨atRoot, value⟩⟩
+  · exact ⟨cell.free, cell.whole, .inl root⟩
 
 /-- Locate a field relative to the binding, preserving the caller's
 machine. A copied scalar remains a delayed load of that very field. -/
@@ -99,17 +124,7 @@ theorem CheckedFieldArg.prepare {vars} (h : CheckedFieldArg prog vars a prm)
   obtain ⟨param, v, source, change⟩ := h
   cases source with
   | @place p v steps _ path found access source typed =>
-    obtain ⟨base, w, lookup, held, cell⟩ := frame.lookupAny (List.mem_of_find?_eq_some found) access
-    have basis : WholeValue prog v.ty w ∧
-        (StructRoot m.store base ∨ base.path = [] ∧ ScalarValue v.ty w) := by
-      rcases cell with ⟨atRoot, scalar⟩ | ⟨cell, root⟩
-      · rcases source with ⟨S, ty⟩ | ⟨borrowed, ty⟩
-        · have localTy := scalar.ty
-          rw [ty] at localTy
-          rcases localTy with (h | h) | ⟨_, h, _⟩ <;> cases h
-        have value := ((scalar.borrowed borrowed).param prog).toScalar ty
-        exact ⟨.scalar value, .inr ⟨atRoot, value⟩⟩
-      · exact ⟨cell.whole, .inl root⟩
+    obtain ⟨base, w, lookup, held, -, basis⟩ := fieldBase frame found access source
     have declared := fieldPath_of_typeOf p steps _ path typed
     obtain ⟨part, get, whole⟩ := basis.1.get declared
     obtain ⟨c, slot, inner⟩ := Option.bind_eq_some_iff.mp held
@@ -127,7 +142,7 @@ theorem CheckedFieldArg.prepare {vars} (h : CheckedFieldArg prog vars a prm)
         all_goals exact (placeRef_fields lookup m p steps fuel path).bind (ReadOnly.pure _ _)
       apply prep.bindRuns
       rw [intElemArg_eq_pure _ _ _ _ _ noIndex]
-      refine RunsAs.pure ⟨rfl, trivial, ?_,
+      refine RunsAs.pure ⟨rfl, trivial, ?_, by simp [pendingValue],
         fun _ eq => by cases eq; exact .direct path found access lookup mode borrow change, fun _ => rfl⟩
       change ArgAt prog env m.store prm (.place r) true
       rcases basis.2 with root | ⟨atRoot, scalar⟩
@@ -152,7 +167,8 @@ theorem CheckedFieldArg.prepare {vars} (h : CheckedFieldArg prog vars a prm)
           exact ((placeRef_fields (prog := prog) lookup m p steps n path).bind (ReadOnly.pure (Operand.loc _) m)).nested 1
       have load : OperandAt m.store prm.ty (.loc r) := .loc slot atPart (whole.toScalar scalar)
       simp only [prepareArg, read, byValue, ite_true, bind_assoc, pure_bind]
-      exact operand.bindRuns (RunsAs.pure ⟨rfl, ⟨_, load, scalar⟩, load.value scalar, by simp [pendingValue], fun _ => rfl⟩)
+      exact operand.bindRuns (RunsAs.pure ⟨rfl, ⟨_, load, scalar⟩, load.value scalar,
+        fun _ _ => read, by simp [pendingValue], fun _ => rfl⟩)
 
 /-- Evaluating a list of direct arguments preserves the order of the
 actual paths even across intervening scalar copies. -/
@@ -164,7 +180,8 @@ theorem evalArgs_fields {vars} (frame : ScalarFrameAt true prog m.store vars env
         let actual := more.map (pendingValue m.store)
         ps = acc.reverse ++ more ∧ actual.length = params.length ∧
         (∀ p ∈ more, PendingLoads m.store p) ∧ tempLocs actual = [] ∧
-        (∀ prm a, (prm, a) ∈ params.zip actual → ArgAt prog env m.store prm a true) ∧
+        (∀ prm a, (prm, a) ∈ params.zip actual →
+          ArgAt prog env m.store prm a true ∧ (∀ v, a = .value v → prm.conv = .read)) ∧
         ∀ a p r, ((a, p), .place r) ∈ (args.zip params).zip actual → FieldOrigin prog vars env (a, p) r)
   | _, _, _, 0, _, _ => fun _ => True.intro
   | [], [], _, _ + 1, _, _ => argsDone ⟨rfl, [], by simp, rfl, by simp, rfl, by simp, by simp⟩
@@ -186,13 +203,86 @@ theorem evalArgs_fields {vars} (frame : ScalarFrameAt true prog m.store vars env
     · intro q b mem
       simp only [List.map_cons, List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at mem
       rcases mem with ⟨rfl, rfl⟩ | mem
-      · exact ready.typed
+      · exact ⟨ready.typed, ready.copied⟩
       · exact values _ _ mem
     · intro b q r mem
       simp only [List.map_cons, List.zip_cons_cons, List.mem_cons, Prod.mk.injEq] at mem
       rcases mem with ⟨⟨rfl, rfl⟩, eq⟩ | mem
       · exact ready.origin _ eq.symm
       · exact origins _ _ _ mem
+
+/-- The bindings supplied to the body of a call. A fresh copy can
+only be a read. Each borrow still has its exact source, type and
+reference in the caller's store. -/
+structure FieldBindings (prog : Program) (vars : List VarState) (env : Env) (base : Array Value)
+    (args : List Expr) (params : List Param) (inner : Env) (store : Array Value) : Prop where
+  cells : ParamCellsAt true prog params store inner
+  grown : Overwrites [] base store
+  sources : ∀ q b, (q, b) ∈ params.zip inner →
+    (q.conv = .read ∧ base.size ≤ b.2.ref.loc) ∨
+    (∃ a, (a, q) ∈ args.zip params ∧ FieldOrigin prog vars env (a, q) b.2.ref ∧
+      ArgAt prog env base q (.place b.2.ref) true)
+
+/-- A validated direct call determines the types and permissions
+at each position as well as the exclusivity of its locations. -/
+theorem checkedFieldArgs {sig : Signature} {callee : Name} {args : List Expr}
+    {asRef late arg : Bool} {target : Option Place} {t : Ty}
+    {out : Check.State}
+    (fields : ∀ a ∈ args, ∃ v t, FieldSource prog s.vars a v t)
+    (each : ∀ p ∈ sig.params, FieldParam prog p)
+    (resolve : callSig prog callee = .ok sig)
+    (checked : (checkExprAs prog asRef (.call callee args) late target arg).run s = .ok (t, out)) :
+    args.length = sig.params.length ∧
+    (∀ a p, (a, p) ∈ args.zip sig.params → CheckedFieldArg prog s.vars a p) ∧
+    ∃ locs mid, (locationArgs prog sig.params args).run s = .ok (locs, s) ∧
+      (checkExclusive locs).run mid = .ok ((), mid) := by
+  obtain ⟨_, fit, marks, mid, located, ok, exclusive⟩ := checkExprAs_arguments resolve checked
+  have check := ScalarCheck.checkedPlaces (prog := prog) (s := s) (CheckedFieldArg prog s.vars)
+    fit callee .call sig.params.length args.length sig.params args
+  have bare : ∀ a ∈ args, ∀ inner pre early post, a ≠ .withDrops inner pre early post := by
+    rintro a mem inner pre early post rfl
+    obtain ⟨v, t, h⟩ := fields _ mem
+    cases h
+  have single : ∀ a p, (a, p) ∈ args.zip sig.params → CheckReads (checkArg prog fit callee p .call a) s
+      (fun l => CheckedFieldArg prog s.vars a p ∧ l.1 = ScalarCheck.scalarPlaces a) := by
+    intro a p mem
+    obtain ⟨ha, hp⟩ := List.of_mem_zip mem
+    obtain ⟨_, _, source⟩ := fields a ha
+    exact checkFieldArg source (each p hp) fit callee .call
+  obtain ⟨-, len, typed, -⟩ := check bare single s.changes marks mid ok
+  exact ⟨len, typed, _, _, located, exclusive⟩
+
+/-- The argument stage shared by binding alone and running a call.
+This supplies the binding step at the fuel the call chooses. -/
+theorem prepareCheckedFields {sig : Signature} {callee : Name} {args : List Expr}
+    {asRef late arg : Bool} {target : Option Place} {t : Ty}
+    {out : Check.State} {fuel : Nat}
+    (frame : ScalarFrameAt true prog m.store s.vars env building)
+    (fields : ∀ a ∈ args, ∃ v t, FieldSource prog s.vars a v t)
+    (each : ∀ p ∈ sig.params, FieldParam prog p)
+    (resolve : callSig prog callee = .ok sig)
+    (checked : (checkExprAs prog asRef (.call callee args) late target arg).run s = .ok (t, out)) :
+    RunsAs (evalArgs prog fuel env sig.params args) m (fun ps after =>
+      after = m ∧ (∀ p ∈ ps, PendingLoads m.store p) ∧ tempLocs (ps.map (pendingValue m.store)) = [] ∧
+      ∀ bindFuel, Executes (bindParams prog bindFuel sig.params (ps.map (pendingValue m.store))) m
+        (FieldBindings prog s.vars env m.store args sig.params)) := by
+  obtain ⟨len, typed, _, _, located, exclusive⟩ := checkedFieldArgs fields each resolve checked
+  refine (evalArgs_fields frame sig.params args [] fuel len typed).weaken ?_
+  rintro ps after ⟨same, more, rfl, length, loads, noTemps, values, origins⟩
+  subst after
+  have apart := PlacesApart.ofChecked located exclusive frame.apart len origins
+  refine ⟨rfl, loads, noTemps, fun bindFuel => ?_⟩
+  refine (bindParams_scalar bindFuel m (fun p mem => (each p mem).noOut) length
+    (fun q x mem => (values q x mem).1) apart
+    (by rw [noTemps]; exact .nil) (by simp [noTemps])).weaken ?_
+  rintro inner last ⟨cells, grown, bound, -⟩
+  refine ⟨cells, grown, ?_⟩
+  intro q b mem
+  rcases bound q b mem with ⟨fresh, v, passed⟩ | ⟨temp, -⟩ | ⟨place, -⟩
+  · exact .inl ⟨(values _ _ passed).2 _ rfl, fresh⟩
+  · simp [noTemps] at temp
+  · obtain ⟨a, pair, atArg⟩ := argumentAt len place
+    exact .inr ⟨a, pair, origins _ _ _ atArg, (values _ _ place).1⟩
 
 /-- When a call on direct fields validates, reading and binding
 its arguments gives valid parameter cells. Only copies may allocate,
@@ -212,37 +302,15 @@ theorem bindCheckedFields {sig : Signature} {callee : Name} {args : List Expr}
       (fun inner store => ParamCellsAt true prog sig.params store inner ∧ Overwrites [] m.store store ∧
         ∀ q b, (q, b) ∈ sig.params.zip inner → b.2.ref.loc < m.store.size →
           ∃ a, (a, q) ∈ args.zip sig.params ∧ FieldOrigin prog s.vars env (a, q) b.2.ref) := by
-  obtain ⟨_, fit, marks, mid, located, ok, exclusive⟩ := checkExprAs_arguments resolve checked
-  have check := ScalarCheck.checkedPlaces (prog := prog) (s := s) (CheckedFieldArg prog s.vars)
-    fit callee .call sig.params.length args.length sig.params args
-  have bare : ∀ a ∈ args, ∀ inner pre early post, a ≠ .withDrops inner pre early post := by
-    rintro a mem inner pre early post rfl
-    obtain ⟨v, t, h⟩ := fields _ mem
-    cases h
-  have single : ∀ a p, (a, p) ∈ args.zip sig.params → CheckReads (checkArg prog fit callee p .call a) s
-      (fun l => CheckedFieldArg prog s.vars a p ∧ l.1 = ScalarCheck.scalarPlaces a) := by
-    intro a p mem
-    obtain ⟨ha, hp⟩ := List.of_mem_zip mem
-    obtain ⟨_, _, source⟩ := fields a ha
-    exact checkFieldArg source (each p hp) fit callee .call
-  obtain ⟨-, len, typed, -⟩ := check bare single s.changes marks mid ok
-  have noOut : ∀ p ∈ sig.params, p.conv ≠ .out := by
-    intro p mem
-    rcases (each p mem).mode with h | h <;> simp [h]
-  refine RunsAs.executes ((evalArgs_fields frame sig.params args [] fuel len typed).bind ?_)
-  rintro ps after ⟨same, more, rfl, length, loads, noTemps, values, origins⟩
+  refine RunsAs.executes ((prepareCheckedFields frame fields each resolve checked).bind ?_)
+  rintro ps after ⟨same, loads, -, bind⟩
   subst after
-  have apart := PlacesApart.ofChecked located exclusive frame.apart len origins
-  refine (loadArgs_loads loads prog fuel env).bindRuns ?_
-  refine (bindParams_scalar bindFuel m noOut length values apart
-    (by rw [noTemps]; exact .nil) (by simp [noTemps])).runs.weaken ?_
-  rintro inner last ⟨cells, grown, bound, -⟩
-  refine ⟨cells, grown, ?_⟩
+  refine (loadArgs_loads loads prog fuel env).bindRuns ((bind bindFuel).runs.weaken ?_)
+  intro inner last bound
+  refine ⟨bound.cells, bound.grown, ?_⟩
   intro q b mem old
-  rcases bound q b mem with fresh | ⟨temp, -⟩ | ⟨place, -⟩
+  rcases bound.sources q b mem with ⟨-, fresh⟩ | ⟨a, pair, origin, -⟩
   · exact absurd fresh (Nat.not_le.mpr old)
-  · simp [noTemps] at temp
-  · obtain ⟨a, pair, atArg⟩ := argumentAt len place
-    exact ⟨a, pair, origins _ _ _ atArg⟩
+  · exact ⟨a, pair, origin⟩
 
 end MojoGrimoire.Soundness

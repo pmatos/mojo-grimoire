@@ -79,8 +79,8 @@ type:
   `noMatchingInit`, or `noMatchingMethod` for $`p.m(e^*)`, and one that
   two declarations fit equally well is `ambiguousCall`, once its
   arguments are typed, so that an argument's own error comes first.
-  A call resolves its callee's signature as `resolveCallee` says, or as
-  its misfit (`lateResolution`).
+  A call checks its signature (`resolveCallee`, `lateResolution`).
+  An undeclared callee is `unknownVariable`.
   The errors of a call come in Mojo's order (`callOrder`): each
   argument's own expression first, typed by `ownArgs`, a literal by its
   elements, then the number of arguments, each argument's type and
@@ -299,7 +299,7 @@ a type `print` writes, and the call has the type $`\mathsf{None}`.
 ```pins
 MojoGrimoire.Check.lateLocs 1261091666323237588
 
-MojoGrimoire.Check.checkExprAs 1131014299653818872
+MojoGrimoire.Check.checkExprAs 6943394662748319741
 
 MojoGrimoire.Check.checkOperands 1473491280403230888
 

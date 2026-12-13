@@ -28,6 +28,14 @@ When two direct borrows start from the same variable, their paths overlap if one
 For a valid call expression with a resolved signature, the locations and parameter matches are determined from the state before the call. The locations satisfy exclusivity after the arguments have been validated.
 :::
 
+:::readable MojoGrimoire.Check.checkStmt_directCall
+A valid call on a line of its own includes a valid call expression. When its arguments are plain expressions, the statement keeps the same variables and preserves reachability.
+:::
+
+:::readable MojoGrimoire.Check.findStruct_table MojoGrimoire.Check.findCallee_direct
+A field path uses the struct declaration found first by name. When an ordinary function is found by name, that function is the target of the call.
+:::
+
 ```pins
 MojoGrimoire.Check.locationArgs_prepend 859291857780872880
 
@@ -40,4 +48,10 @@ MojoGrimoire.Check.directArguments_read 16757548762051430342
 MojoGrimoire.Check.checkExprAs_arguments 14164135676070967053
 
 MojoGrimoire.Check.locationArgs_direct 10966741210403702514
+
+MojoGrimoire.Check.checkStmt_directCall 194869915373596336
+
+MojoGrimoire.Check.findStruct_table 12442490134354487208
+
+MojoGrimoire.Check.findCallee_direct 2896449357232803404
 ```

@@ -21,17 +21,20 @@ variable {prog : Program}
 extra bindings matches the new variables in the checker, which come
 first, and the variables after them name those of `before`. The block
 changed no cell of the starting store `old` outside its own variables. -/
-structure ScopePost (prog : Program) (before after : List VarState) (env : Env) (old : Array Value) (result : Env)
-    (store : Array Value) : Prop where
-  frame : ScalarFrame prog store after result
+structure ScopePostAt (parts : Bool) (fields : List Ref) (prog : Program) (before after : List VarState)
+    (env : Env) (old : Array Value) (result : Env) (store : Array Value) : Prop where
+  frame : ScalarFrameAt parts prog store after result
   locals : ∃ new : Env, result = new ++ env ∧ after.length = new.length + before.length
   outer : (after.drop (after.length - before.length)).map VarState.name = before.map VarState.name
-  confined : Confined env result old store
+  confined : ConfinedTo fields env result old store
+
+/-- The existing scalar grammar changes no path in a struct cell. -/
+abbrev ScopePost := ScopePostAt false []
 
 /-- No new binding was introduced by this operation. -/
-theorem ScopePost.same {before after : List VarState} {env old store}
-    (frame : ScalarFrame prog store after env) (names : after.map VarState.name = before.map VarState.name)
-    (confined : Confined env env old store) : ScopePost prog before after env old env store := by
+theorem ScopePost.same {parts fields} {before after : List VarState} {env old store}
+    (frame : ScalarFrameAt parts prog store after env) (names : after.map VarState.name = before.map VarState.name)
+    (confined : ConfinedTo fields env env old store) : ScopePostAt parts fields prog before after env old env store := by
   have length : after.length = before.length := by simpa using congrArg List.length names
   exact ⟨frame, ⟨[], rfl, by simpa using length⟩, by simpa [length] using names, confined⟩
 
@@ -42,9 +45,9 @@ theorem ScopePost.decl {vars : List VarState} {v env b old store}
   ⟨frame, ⟨[b], rfl, by simp [Nat.add_comm]⟩, by simp, confined⟩
 
 /-- Two successive parts of a block extend the same environment in order. -/
-theorem ScopePost.then_ {before mid after env middle final s t u}
-    (left : ScopePost prog before mid env s middle t) (right : ScopePost prog mid after middle t final u) :
-    ScopePost prog before after env s final u := by
+theorem ScopePost.then_ {parts fields} {before mid after env middle final s t u}
+    (left : ScopePostAt parts fields prog before mid env s middle t) (right : ScopePostAt parts fields prog mid after middle t final u) :
+    ScopePostAt parts fields prog before after env s final u := by
   obtain ⟨xs, one, lenOne⟩ := left.locals
   obtain ⟨ys, two, lenTwo⟩ := right.locals
   refine ⟨right.frame, ⟨ys ++ xs, by simp [two, one], by simp [lenTwo, lenOne, Nat.add_assoc]⟩,
@@ -66,9 +69,12 @@ store `old` leaves: a value of the body's result type `res`, no change
 to a cell of `old` that `env` does not name, and a whole value of its type
 in the cell of each variable of `env` that the function does not own and
 that is no reference bound with `ref`. -/
-def ReturnPost (prog : Program) (res : Ty) (env : Env) (old : Array Value) (r : Result)
+def ReturnPostAt (fields : List Ref) (prog : Program) (res : Ty) (env : Env) (old : Array Value) (r : Result)
     (store : Array Value) : Prop :=
-  Returns res r ∧ Confined env env old store ∧ Borrowed prog env store
+  Returns res r ∧ ConfinedTo fields env env old store ∧ Borrowed prog env store
+
+/-- The scalar grammar's return leaves all struct cells intact. -/
+abbrev ReturnPost := ReturnPostAt []
 
 /-- All-budget block execution including the shape of the environment at
 exit, when every function is safe to call with less fuel. The block
@@ -92,11 +98,31 @@ def RunsStmt (prog : Program) (res : Ty) (before after : List VarState) (live : 
 
 /-- A `return` after code that changed only the cells of its variables is
 a `return` from the start of that code. -/
-theorem ReturnPost.after {prog : Program} {before after : List VarState} {res env mid old new r store}
-    (done : ScopePost prog before after env old mid new) (ret : ReturnPost prog res mid new r store) :
-    ReturnPost prog res env old r store := by
+theorem ReturnPost.after {parts fields} {prog : Program} {before after : List VarState} {res env mid old new r store}
+    (done : ScopePostAt parts fields prog before after env old mid new) (ret : ReturnPostAt fields prog res mid new r store) :
+    ReturnPostAt fields prog res env old r store := by
   obtain ⟨new, eq, -⟩ := done.locals
   exact ⟨ret.1, (done.confined.trans ret.2.1).scope, (eq ▸ ret.2.2).suffix⟩
+
+/-- Execute one statement and the rest of its block at the next
+smaller fuel. On either exit the same list of permitted paths applies
+to the whole sequence. -/
+theorem execBlock_cons {parts fields prog res before mid after stmt body env m}
+    {midLive live : Bool} {n : Nat}
+    (first : Executes (execStmt prog n false env stmt) m
+      (fun result store => midLive = true ∧ ScopePostAt parts fields prog before mid env m.store result store)
+      (ReturnPostAt fields prog res env m.store))
+    (rest : ∀ inner (s : Machine), midLive = true → ScopePostAt parts fields prog before mid env m.store inner s.store →
+      Executes (execBlock prog n false inner body) s
+        (fun result store => live = true ∧ ScopePostAt parts fields prog mid after inner s.store result store)
+        (ReturnPostAt fields prog res inner s.store)) :
+    Executes (execBlock prog (n + 1) false env (stmt :: body)) m
+      (fun result store => live = true ∧ ScopePostAt parts fields prog before after env m.store result store)
+      (ReturnPostAt fields prog res env m.store) := by
+  apply first.bind
+  rintro inner state ⟨alive, done⟩
+  exact (rest inner state alive done).mono
+    (fun _ _ next => ⟨next.1, ScopePost.then_ done next.2⟩) fun _ _ ret => ReturnPost.after done ret
 
 /-- A statement that finishes in a live state, followed by a block that
 runs from it, executes in order. A statement that never finishes needs no
@@ -110,18 +136,25 @@ theorem RunsBlock.cons {prog res before mid after stmt body} {midLive live : Boo
   | zero => exact Executes.out m _
   | succ n =>
     have calls := calls.mono (Nat.le_succ n)
-    apply (first n env m calls frame).bind
-    rintro env' state ⟨alive, done⟩
-    exact (rest alive n env' state calls done.frame).mono
-      (fun _ _ next => ⟨next.1, done.then_ next.2⟩) fun _ _ ret => ReturnPost.after done ret
+    exact execBlock_cons (first n env m calls frame) fun inner state alive done =>
+      rest alive n inner state calls done.frame
 
 /-- Running an empty block can finish immediately or exhaust the fuel. -/
+theorem execBlock_nil {parts fields prog res vars env} {m : Machine} (fuel : Nat)
+    (frame : ScalarFrameAt parts prog m.store vars env) :
+    Executes (execBlock prog fuel false env []) m
+      (fun result store => (true : Bool) = true ∧ ScopePostAt parts fields prog vars vars env m.store result store)
+      (ReturnPostAt fields prog res env m.store) := by
+  cases fuel with
+  | zero => exact Executes.out m _
+  | succ n => exact Executes.pure ⟨rfl, ScopePost.same frame rfl
+      (Confined.ofOverwrites (OverwritesAt.refl _ _))⟩
+
+/-- An empty block preserves the frame. -/
 theorem RunsBlock.nil (prog : Program) (res : Ty) (vars : List VarState) :
     RunsBlock prog res vars vars true [] := by
   intro fuel env m _ frame
-  cases fuel with
-  | zero => exact Executes.out m _
-  | succ n => exact Executes.pure ⟨rfl, ScopePost.same frame rfl (Confined.refl env m.store)⟩
+  exact execBlock_nil fuel frame
 
 /-- A statement that finishes in its frame and never returns. -/
 theorem RunsStmt.ofExec {prog res before after stmt}
