@@ -132,6 +132,7 @@ def instExprTemps (prog : Program) : Expr → CheckM Unit
     instPlaceTemps prog p
     instArgTemps prog args
     let t ← placeTy prog p
+    if (listInitElem t m).isSome then args.reverse.forM (instTemporary prog)
     if let .ok sig := methodSig prog t m args.length then
       for event in (searchEvents prog m t).reverse do instRecord event
       instBorrowed prog sig.params args

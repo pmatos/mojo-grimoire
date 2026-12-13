@@ -172,6 +172,8 @@ uses the same loading order and fills its hidden slot then. A literal
   field by field, stopping at the first difference. The function
   `len` gives the length of a list or an array, 1 for an $`\mathsf{Int}`, and destroys its argument
   when that is neither a place nor a reference that a call returns. A
+  list's $`\mathtt{\_\_init\_\_}` runs as `listInit` says, before the
+  drops due before the call. A
   method gets its receiver by reference, or a copy for a `var self` and,
   when it is used by value, for a `read self`; a
   `var self` on $`q\,\hat{}` moves the value of $`q`, leaving its blank
@@ -249,7 +251,7 @@ MojoGrimoire.Interp.evalArgs 10438229567742509683
 
 MojoGrimoire.Interp.callFun 12665040619795759761
 
-MojoGrimoire.Interp.evalCall 127707192477974545
+MojoGrimoire.Interp.evalCall 1908759882246769736
 
 MojoGrimoire.Interp.invertStruct 6960215752154014351
 

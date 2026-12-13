@@ -45,7 +45,8 @@ def uses (sl : Slots) : Expr → List Place
   | .int _ | .bool _ | .str _ => []
   | .place p | .transfer p | .copy p => union (sl.of p) (indexUses sl p)
   | .call _ args => usesList sl args
-  | .method p _ args => union (union (sl.of p) (indexUses sl p)) (usesList sl args)
+  | .method p m args =>
+    union (if receiverEvaluated p m then union (sl.of p) (indexUses sl p) else []) (usesList sl args)
   | .unary _ a => uses sl a
   | .binary _ a b => union (uses sl a) (uses sl b)
   | .list _ es | .listInit _ es => usesList sl es

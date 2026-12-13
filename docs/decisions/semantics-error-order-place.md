@@ -87,6 +87,39 @@ even under `if False:` or after a return. See
 type declare a destructor so the pin reaches the assignment despite
 [D-0006](../conformance/decision-log-d0006.md).
 
+## A literal index in a compound assignment
+
+For an `Int` named `n`, the pin reports `typeMismatch` on the outer
+`True` of `n[[1, 2]][True] += 1`, just as on a read or on the
+equivalent explicit self-assignment (#822). The literal fits an
+`Int` index during typing. Its length fails SIMD's one-element
+constraint only at instantiation. With an uninitialized `i` instead
+of `True`, flow reports `uninitializedUse`. With `0` instead,
+`noMatchingInit` appears only if the function is instantiated
+(`order/index_822_*`).
+
+The preliminary check for [assignment through an Int
+element](semantics-int-index.md) runs every phase. When it sees
+`noMatchingInit` of `Int` before instantiation, it leaves the
+decision to the ordinary index check that already follows. That
+check still reports a genuine type error immediately. This adds
+no walk of the indices and leaves the general error classification
+and an enclosing request for all checks unchanged.
+
+The `order/index_822_*_move` cases combine this assignment with
+`a.xs[0] = a^` (#158). The outer `True` and the move conflict are both
+type errors, so the first of them wins. With an outer `0`, even a later
+move conflict comes before the literal's length failure.
+This also holds for a move through an alias and a literal in the
+destination index (`order/index_822_move_*`). Moving a different
+value into the list leaves the length failure visible.
+
+An [undeclared call](conformance-classes-names.md#calls-of-undeclared-names)
+in the outer index gives `unknownVariable`, as a read of the same name
+does (#126). With `0` as the outer index, a later undeclared call
+still takes precedence over the length failure. With `True` instead,
+the assignment's `typeMismatch` wins (`order/index_822_call_*`).
+
 ## A call argument that holds the destination
 
 A call that builds its result in `p` also conflicts with what it takes
