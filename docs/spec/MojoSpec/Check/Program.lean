@@ -75,13 +75,13 @@ which Mojo reports as it resolves the struct.
 
 :::readable MojoGrimoire.Check.checkFun MojoGrimoire.Check.checkMethod MojoGrimoire.Check.checkInit (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
 *Rule: functions, methods and initializers.* A function's body is checked.
-A method of the struct $`S` has a first parameter `self` of type $`S`,
-`read`, `mut`, `var`, `ref` or `out`; a second `out` parameter is
-`invalidConvention`, so a method whose `self` is `out` takes no later
-one, and so is a `deinit` one of another type than $`S`. A method whose `self` is `out` returns nothing (with a result it is
-`invalidReturn`), its self argument is the parameter after `self`, which
-is there and of the type $`S` ($`\mathtt{invalidSelf}` otherwise), and its
-`self` has the type $`\mathsf{None}` ($`\mathtt{outSelfState}`). An
+A method's first input is its receiver. Its name is arbitrary, its
+type is the enclosing struct $`S` and its convention may be `imm`,
+`mut`, `ref`, `var` or `deinit`. A leading `out` result is skipped
+when finding the receiver. An absent or wrongly typed receiver gives
+`invalidSelf`. A second `out` or a later `deinit` of another type
+gives `invalidConvention`. In the special `out self` form outside
+initializers, `self` has type $`\mathsf{None}` in the body. An
 operator method has the operand bounds given by `operatorArity`,
 counting all parameters except `out`. A wrong count gives
 `arityMismatch` even on an unused method. An in-place
@@ -89,7 +89,7 @@ method with the right operand count must return nothing
 (`invalidReturn` otherwise). Mojo reports either error (`operatorMisfit`)
 at the first lookup or after the functions' bodies if unused.
 Signature checks (`methodSignature`) cover the types, the names of
-the origin, `self`, the operand count and the in-place result in order.
+the origin, the receiver, the operand count and the in-place result in order.
 An initializer's first parameter is `out self` of type $`S`, and it
 returns nothing.
 Each is checked in the phase it is given.
@@ -100,8 +100,9 @@ Each is checked in the phase it is given.
 name's declarations together, in their order, and the names in the order
 they first appear, so a method that redefines an earlier one of its name
 is rejected there, after that earlier declaration's body and before the
-names that follow. A second declaration with a wrong operand count or
-an invalid in-place result has its signature checked before a
+names that follow. A second declaration with an invalid receiver, a
+missing input type, a wrong operand count or an invalid in-place
+result has its signature checked before a
 redefinition can be reported. Its members are checked once every
 free function and every struct's own declaration is: its initializer, its
 destructor, checked with the single parameter `deinit self`, and its
@@ -182,5 +183,5 @@ MojoGrimoire.Check.addGroup 17952852190559361791
 
 MojoGrimoire.Check.orderedMembers 8560118838496108162
 
-MojoGrimoire.Check.repeatedBefore 849087677276109837
+MojoGrimoire.Check.repeatedBefore 525493620556452991
 ```

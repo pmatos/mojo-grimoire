@@ -193,11 +193,11 @@ def originNames (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) :
 order Mojo resolves it: the types of its parameters and its result
 (`checkSignature`), then the names of its origin (`originNames`), where a
 `read` `Int` or `Bool` is rejected when `byValue` holds, and then a `var`
-one (`ownedByValue`), then its `self`
+one (`ownedByValue`), then its receiver
 (`checkMethodShape`), and last an operator method's operand count and
-in-place result (`operatorMisfit`). So a parameter of no type comes before the
-missing `self` of `def other(a: Nope)`, and an origin on a `read` `Int`
-before the missing `self` or the wrong number of operands (#231). -/
+in-place result (`operatorMisfit`). So `def other(a: Nope)` reports the
+unknown type before any receiver error, and an origin on a `read` `Int`
+comes before a missing receiver or the wrong number of operands (#231). -/
 def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk Bool) :
     Except CheckError Unit := do
   checkSignature prog fd
@@ -235,7 +235,7 @@ def resolvedInOrder (prog : Program) : List Name :=
 
 /-- Lookup resolves the struct unless already resolved (#880), then the
 method's signature with by-value origins rejected. A malformed repeat
-of that operator resolves here too (#215). Other names wait (#231). -/
+of that name resolves here too (#215, #1128). Other names wait (#231). -/
 def methodResolution (prog : Program) (resolved : List Name) (s : Name) (fd : FunDecl) :
     Except CheckError Unit := do
   let _ ← (resolveStruct prog (prog.structs.length + 1) [] resolved s).mapError (·.error)

@@ -31,17 +31,18 @@ struct's type, may be `deinit` (`checkMethodShape`). A free function's
 :::
 
 :::readable MojoGrimoire.Check.checkMethodShape MojoGrimoire.Check.initReceiver MojoGrimoire.Check.checkInitShape
-*Rule: methods and initializers.* A method of the struct $`S` has a first
-parameter `self` of type $`S`, `read`, `mut`, `var`, `deinit` or `out`
-($`\mathtt{invalidSelf}` otherwise). A method whose `self` is `out`
-returns nothing ($`\mathtt{invalidReturn}` otherwise), and its self
-argument is the parameter after `self`, which is there and of the type
-$`S` ($`\mathtt{invalidSelf}` otherwise). A second `out` parameter is
-`invalidConvention`, so a method whose `self` is `out` takes no later
-one, and so is a later `deinit` one of another type than $`S`. An
-initializer's first parameter is `out self` of type $`S`. It has no
-value or reference result (`initReceiver`), and its other parameters have
-the conventions of a free function's.
+*Rule: methods and initializers.* An ordinary instance method of $`S`
+takes its receiver as its first input. It can have any parameter name
+and use `imm`, `mut`, `var`, `ref` or `deinit`. An absent receiver or
+one whose type differs from $`S` gives `invalidSelf`. A leading `out`
+result precedes that input. There is at most one `out` parameter, and
+any later `deinit` parameter also has type $`S`. Violating either rule
+gives `invalidConvention`.
+
+The special form `out self` in a method requires the struct's type
+and no declared result (`invalidReturn` otherwise). An initializer
+starts with `out self` of type $`S`, has no value or reference result,
+and takes the other parameters of a free function.
 :::
 
 :::readable MojoGrimoire.Check.checkDeinitShape MojoGrimoire.Check.checkDeinitDecls
@@ -59,7 +60,7 @@ MojoGrimoire.Check.checkFunctionName 7616571064208950693
 
 MojoGrimoire.Check.checkConventions 744751437337314303
 
-MojoGrimoire.Check.checkMethodShape 13812109426728040402
+MojoGrimoire.Check.checkMethodShape 5647205055771080962
 
 MojoGrimoire.Check.initReceiver 6918085413584399162
 

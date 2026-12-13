@@ -234,6 +234,10 @@
       "class": "invalidReturn"
     },
     {
+      "pattern": "^argument type must be specified$",
+      "class": "invalidType"
+    },
+    {
       "pattern": "^cannot emit an empty list without a contextual type$",
       "class": "invalidType"
     },

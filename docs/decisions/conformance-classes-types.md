@@ -110,3 +110,15 @@ Rejected: accepting a conformance that names a declaration of the
 program's, which would leave it accepted where the compiler rejects it;
 and leaving every conformance name unread, as before, which accepts a
 name the compiler rejects.
+
+## Missing method argument types
+
+The compiler's “argument type must be specified” maps to `invalidType`,
+matched whole, by the human's ruling on 2026-12-12
+([#1173](https://github.com/pmatos/mojo-grimoire/issues/1173#issuecomment-7659842654)).
+In an ordinary instance method the receiver can omit its type. A later
+input cannot, even if named `self`. The model retains the missing type as
+`Ty.unknown` until signature checking, where it reports `invalidType`
+(#1128). The printer keeps the annotation absent. The free-function
+syntax case in [parse rejections](conformance-parse-rejections.md)
+is unchanged.

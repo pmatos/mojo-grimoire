@@ -111,12 +111,12 @@ resolved, as an operator's method is, once its arguments are typed.
 
 A method's signature is resolved in this order (`methodSignature`), at a
 use and at the declaration: the types of its parameters and its result,
-then the names of its origin (`originNames`), then its `self` ("self
+then the names of its origin (`originNames`), then its receiver ("self
 argument must be present in instance method", `invalidSelf`), then the
 number of operands of an operator method and the result of an in-place
-method (`operatorMisfit`). So `def other(a: Nope)` with no `self` is
+method (`operatorMisfit`). So `def other(a: Nope)` is
 `unknownVariable`, an origin on a
-`read` `Int` comes before a missing `self` and before a wrong number of
+`read` `Int` comes before a missing receiver and before a wrong number of
 operands, and `def __radd__() -> Int` used as `1 + u` is `invalidSelf`.
 
 The pin counts all parameters except `out` as operands (#215).
@@ -159,7 +159,7 @@ the compiler may resolve first fails (`resolvesBefore`, the human's
 broad rule of 2026-12-02). So a callee declared before the body, whose
 origin error the broad rule held back at its place, reports it at the
 use, as the pin does (`def f(a: Int) -> ref [a] Int` called from `main`
-with a method of no `self` declared first is `escapingReference`). A
+with a method lacking a receiver declared first is `escapingReference`). A
 struct's own methods are checked after the free functions, so a use
 there comes after an error in any free function. The model names the body that looked
 the callee up as where it was found; the compiler's message points at the

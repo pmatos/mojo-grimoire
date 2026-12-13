@@ -293,16 +293,14 @@ theorem methodResolution_eq (p : Program) (r : List Name) (s : Name) (fd : FunDe
   have other : malformedRepeat (elabProgram p) s (elabFun p fd).name =
       (malformedRepeat p s fd.name).map (elabFun p) := by
     have name (f : FunDecl) : (elabFun p f).name = f.name := rfl
-    have op (f : FunDecl) : operatorMisfit (elabFun p f) = operatorMisfit f := rfl
+    have same (f : FunDecl) : repeatMisfit s (elabFun p f) = repeatMisfit s f := rfl
     simp only [malformedRepeat, name, findStruct_eq]
-    split
-    · rfl
     cases findStruct p s with
     | none => rfl
     | some sd =>
       have methods : (elabStruct p sd).methods = sd.methods.map (elabFun p) := rfl
       simp only [Option.map_some, Option.bind_some, methods, List.filter_map,
-        Function.comp_def, name, List.getElem?_map, Option.filter_map, op]
+        Function.comp_def, name, List.getElem?_map, Option.filter_map, same]
   simp only [methodResolution, resolveStruct_eq, len, methodSignature_eq, other]
   cases malformedRepeat p s fd.name <;> simp only [Option.map_none, Option.map_some,
     methodSignature_eq]

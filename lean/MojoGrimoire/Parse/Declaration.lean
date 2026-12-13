@@ -39,22 +39,21 @@ def Declared.signature (d : Declared) : List (Ty × Conv) :=
 def Declared.sameName (a b : Declared) : Bool :=
   a.owner == b.owner && a.decl.name == b.decl.name
 
-/-- Whether the first parameter of the declaration `d` is the `self` that
-the compiler requires of a method of its struct: `out self` for
-`__init__`; for any other method a `self` of another convention, or an
-`out self` that returns nothing and is followed by a parameter of the
-struct's type, which the compiler takes for its self argument. A free
-function has none to check. -/
+/-- Whether the declaration has the required receiver. A free function
+has none. An initializer still requires `out self`. The first input of an
+ordinary method has the struct's type even when a result precedes it,
+and the receiver's name does not distinguish overloads. -/
 def Declared.selfValid (d : Declared) : Bool :=
   match d.owner, d.decl.params.head? with
   | none, _ => true
   | some _, none => false
   | some s, some p =>
-    p.name == "self" && d.ty p.ty == .struct s &&
-      (if d.decl.name == "__init__" then p.conv == .out
-       else p.conv != .out ||
-         (d.decl.result == .noneType &&
-           (d.decl.params.tail.head?.any fun q => d.ty q.ty == .struct s) == true))
+    if d.decl.name == "__init__" then
+      p.conv == .out && p.name == "self" && d.ty p.ty == .struct s
+    else if p.conv == .out then
+      (p.name != "self" || d.ty p.ty == .struct s) && d.decl.result == .noneType &&
+        d.decl.params.tail.head?.any (fun q => d.ty q.ty == .struct s)
+    else d.ty p.ty == .struct s
 
 /-- Whether the compiler takes the declaration `d` of the program `prog`
 alone, before it compares it with another of its name: its parameters have
@@ -62,7 +61,7 @@ distinct names; its parameters and its result have types of the program
 (`MojoGrimoire.Check.validTy`), which `Self` outside a struct, `List[None]`
 and a function are not; it has one `out` parameter at most, and none with
 a result; a `deinit` parameter only as a method, of its struct's type; a later
-`out self` only in `__init__`; a method's `self` (`selfValid`); an origin
+`out self` only in `__init__`; a method's receiver (`selfValid`); an origin
 that names parameters passed as locations (`MojoGrimoire.Check.checkOrigin`);
 and an operator method's operand count and in-place result
 (`MojoGrimoire.Check.operatorMisfit`). Where the checker is stricter than

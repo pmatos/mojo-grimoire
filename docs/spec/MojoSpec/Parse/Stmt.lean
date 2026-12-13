@@ -25,8 +25,8 @@ or a method declared with `fn`, which is no longer part of Mojo, is a
 syntax error. A parameter, a free function, a struct or a field named
 `_` is also a syntax error. A method may have that name.
 
-A struct's `self` parameters may be written without a type: the struct is
-their type. A struct's conformances are recorded in the order written,
+An ordinary method's receiver may omit its type, which is the
+enclosing struct. A struct's conformances are recorded in the order written,
 and say how it is copied: `ImplicitlyCopyable` implicitly, as
 `TrivialRegisterPassable`, which implies it; `Copyable` explicitly; and
 otherwise not at all. A struct's body may stand on the line of its `:`. A
@@ -49,8 +49,10 @@ $$`\begin{array}{lcl}
 syntax error, and `imm`, `mut`, `out` and `deinit` each require a name
 after them. Thus `mut: Int` lacks a name and `mut mut: Int` names a
 mutable parameter `mut`. A parameter cannot be named `_`. The name
-`owned` in `owned xs: T` lacks a type. A parameter must have a type,
-except `self` in a method, whose type is its struct. A function
+`owned` in `owned xs: T` lacks a type. A method's first input may omit its
+type even when a result comes first. The same holds for `out self` in
+an initializer. Omitting the type of a later method input gives
+`invalidType`, even when that input is named `self`. A function
 without a result returns $`\mathsf{None}`. `raises` is recorded for the
 calls that may raise, which are outside the subset; the subset raises no
 errors. A result `ref [a, b] T` is a reference with the origins of the
@@ -134,11 +136,11 @@ MojoGrimoire.Parse.conv 14511707058385757166
 
 MojoGrimoire.Parse.nonDiscardName 17355516790029495183
 
-MojoGrimoire.Parse.params 5965937628267541546
+MojoGrimoire.Parse.params 16121191767098450211
 
-MojoGrimoire.Parse.originNames 18061193856003816230
+MojoGrimoire.Parse.originNames 17112415663723282953
 
-MojoGrimoire.Parse.funDecl 17782221094054472048
+MojoGrimoire.Parse.funDecl 3810384827841443441
 
 MojoGrimoire.Parse.conformances 2962242754317640471
 

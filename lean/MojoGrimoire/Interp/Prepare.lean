@@ -49,10 +49,11 @@ def inPlace (fd : FunDecl) (ps : List Param) (args : List Expr) : List Param :=
 def callParams (fd : FunDecl) (args : List Expr) : List Param :=
   inPlace fd (fd.params.filter (·.conv != .out)) args
 
-/-- The parameters of a call of the method `fd` that take its arguments
-`args`, after its receiver, its `out` parameters left out (`inPlace`). -/
-def methodParams (fd : FunDecl) (args : List Expr) : List Param :=
-  inPlace fd (fd.params.tail.filter (·.conv != .out)) args
+/-- A method's receiver and the parameters that take the other
+arguments. As at lookup, a leading result never takes an argument. -/
+def methodParams (fd : FunDecl) (args : List Expr) : Option (Param × List Param) := do
+  let sig := funSig fd true
+  return (← sig.self, inPlace fd sig.params args)
 
 /-- The receiver `p`, at `r`, of a call of the method `fd` whose `self` is
 `self`, prepared by its convention: `q^` passed to a `var` or `deinit`

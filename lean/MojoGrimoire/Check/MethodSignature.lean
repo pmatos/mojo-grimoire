@@ -30,15 +30,18 @@ structure Signature where
 def Signature.allParams (sig : Signature) : List Param :=
   sig.self.toList ++ sig.params
 
-/-- The signature of the function `fd`, or of the method `fd` with its
-first parameter as the receiver. An `out` parameter that is the result
-(`FunDecl.resultOut`) is not one that a caller passes, and its type is the
-call's result. -/
+/-- The signature of a function or method. Remove the `out` result
+(`FunDecl.resultOut`) before separating the receiver from a method's
+other inputs. The result can precede the receiver. -/
 def funSig (fd : FunDecl) (method : Bool) : Signature :=
-  let ps := if method then fd.params.tail else fd.params
-  let self := if method then fd.params.head? else none
-  match fd.resultOut with
-  | some out => ⟨self, ps.filter (·.conv != .out), out.ty, none, false⟩
+  let result := fd.resultOut
+  let inputs := match result with
+    | some _ => fd.params.filter (·.conv != .out)
+    | none => fd.params
+  let ps := if method then inputs.tail else inputs
+  let self := if method then inputs.head? else none
+  match result with
+  | some out => ⟨self, ps, out.ty, none, false⟩
   | none => ⟨self, ps, fd.result, fd.origin, false⟩
 
 /-- Whether the element type `u` is one that the model's comparison of two

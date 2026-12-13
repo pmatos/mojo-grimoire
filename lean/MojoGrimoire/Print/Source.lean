@@ -217,13 +217,14 @@ def convText : Conv → String
   | .out => "out "
   | .deinit => "deinit "
 
-/-- The text of a parameter. A `read` parameter named `imm`, `mut`, `out` or
-`deinit` is written with `imm`, since each of these where a parameter starts
-is a convention. -/
+/-- The text of a parameter. A `read` parameter named `imm`, `mut`, `out`,
+`deinit` or `read` is written with `imm` to distinguish its name
+from a convention (including the removed `read`). A missing annotation on a later method parameter
+stays absent so that it remains an invalid type. -/
 def paramText (p : Param) : String :=
-  let conv := if p.conv == .read && ["imm", "mut", "out", "deinit"].contains p.name then "imm "
+  let conv := if p.conv == .read && ["imm", "mut", "out", "deinit", "read"].contains p.name then "imm "
     else convText p.conv
-  conv ++ p.name ++ ": " ++ tyText p.ty
+  conv ++ p.name ++ (if p.ty == .unknown then "" else ": " ++ tyText p.ty)
 
 /-- The text of the result of a function: `-> ref [o₁, …] T` for one that
 returns a reference, nothing for one that returns `None`, and `-> T`

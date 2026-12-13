@@ -24,8 +24,9 @@ those checks one case at a time.
 :::readable MojoGrimoire.Check.checkStruct_eq MojoGrimoire.Check.checkTypes_eq MojoGrimoire.Check.memberName_eq MojoGrimoire.Check.addGroup_eq MojoGrimoire.Check.orderedMembers_eq MojoGrimoire.Check.repeatedBefore_eq
 A struct's check visits its members by name, each name's declarations in
 their order and the names in the order they first appear, so a method
-that redefines an earlier one of its name is rejected there. A wrong
-operator count or in-place result still calls for resolution of the
+that redefines an earlier one of its name is rejected there. An invalid
+receiver, a missing input type, a wrong operator count or an invalid
+in-place result still calls for resolution of the
 repeated signature. Making releases explicit preserves that choice. The
 struct then meets the cycle of its fields that no initializer meets, and its copy
 initializer when it declares none. A program's check begins with the

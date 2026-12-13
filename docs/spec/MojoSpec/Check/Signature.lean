@@ -108,12 +108,12 @@ be $`\mathsf{None}`, but the body has no location of that type to return.
 order: the types of its parameters and its result, then the names of its
 origin, each a parameter, where a `read` $`\mathsf{Int}` or
 $`\mathsf{Bool}` is rejected when that check is asked for. Next the
-same restriction is checked for `var` parameters, then `self`, then an
+same restriction is checked for `var` parameters, then the receiver, then an
 operator method's operand count and finally its in-place result. So
-`def other(a: Nope)`, with no `self`, is the unknown type, and an origin
-on a `read` $`\mathsf{Int}` comes before a missing `self` or a wrong
+`def other(a: Nope)` is the unknown type, and an origin
+on a `read` $`\mathsf{Int}` comes before a missing receiver or a wrong
 number of operands. The remaining origin conventions are checked
-with the body, after `self`.
+with the body, after the receiver.
 :::
 
 :::readable MojoGrimoire.Check.resolvedFrom MojoGrimoire.Check.resolvedInOrder
@@ -157,8 +157,8 @@ then the names of its origin, where a `read` $`\mathsf{Int}` or
 $`\mathsf{Bool}` is rejected. Then a by-value `var` origin is
 checked, and the other conventions are left to its body. A method's lookup resolves its struct's
 declaration first, then the method's signature as at its declaration.
-A second declaration with a wrong operator count or an invalid in-place
-result (`malformedRepeat`) resolves next. No method of another name
+A second declaration with an invalid receiver, a missing input type,
+a wrong operator count or an invalid in-place result (`malformedRepeat`) resolves next. No method of another name
 resolves at this lookup. A
 struct that the declarations resolved in their order is not resolved
 again. A struct's initializer is resolved with its struct, and a
@@ -224,5 +224,5 @@ MojoGrimoire.Check.funResolution_inOrder 14392197178313432859
 
 MojoGrimoire.Check.inferredOperatorArity 5601710039923366594
 
-MojoGrimoire.Check.malformedRepeat 13339866989587857647
+MojoGrimoire.Check.malformedRepeat 9456314396589147337
 ```
