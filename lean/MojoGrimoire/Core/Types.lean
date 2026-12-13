@@ -83,43 +83,6 @@ def Name.keywords : List Name :=
 /-- The non-keyword identifier token required after `struct`. -/
 def Name.isStructName (n : Name) : Bool := isIdentifier n && !keywords.contains n
 
-/-- The types of the core calculus. `str` is the type of string literals,
-which may only be printed, and `noneType` the type of a call that returns
-nothing, Mojo's `None`. `list t` is Mojo's `List[t]`, whose length may
-change, and `array t n` is Mojo's `Array[t, n]`, which holds exactly `n`
-elements. `unknown` is no Mojo type: it stands for a type that the parser
-leaves for inference, and stays where inference finds none (#131). -/
-inductive Ty where
-  | int
-  | bool
-  | str
-  | noneType
-  | struct (name : Name)
-  | list (elem : Ty)
-  | array (elem : Ty) (size : Nat)
-  | unknown
-  deriving DecidableEq, Repr
-
-/-- The type written as the name `x` where a variable of that name is in
-scope, which hides the type there (#193): a struct that no program
-declares, since no name of a program holds `$`. The checker rejects it as
-`valueAsType`. -/
-def hiddenTy (x : Name) : Ty := .struct ("$" ++ x)
-
-/-- The name that a variable hides in the type `t`, itself or through its
-lists and arrays (`hiddenTy`). -/
-def Ty.hidden : Ty → Option Name
-  | .struct s => if s.startsWith "$" then some (s.drop 1).toString else none
-  | .list t | .array t _ => t.hidden
-  | _ => none
-
-/-- Whether Mojo uses a value of type `t` by value where it would otherwise
-use its location: an `Int`, a `Bool` or `None`, which Mojo copies when it
-is passed to a `read` parameter, and does not move with `^` (#131). -/
-def Ty.byValue : Ty → Bool
-  | .int | .bool | .noneType => true
-  | _ => false
-
 /-- The argument conventions. `read` is the default, which Mojo writes with no
 keyword; `mutable` is Mojo's `mut`, and `owned` is Mojo's `var`. `out` is
 only the convention of `self` in `__init__`, and `deinit` only that of
@@ -132,6 +95,159 @@ inductive Conv where
   | out
   | deinit
   deriving DecidableEq, Repr
+
+mutual
+/-- The types of the core calculus. `str` is the type of string literals,
+which may only be printed, and `noneType` the type of a call that returns
+nothing, Mojo's `None`. `list t` is Mojo's `List[t]`, whose length may
+change, and `array t n` is Mojo's `Array[t, n]`, which holds exactly `n`
+elements. `unknown` is no Mojo type: it stands for a type that the parser
+leaves for inference, and stays where inference finds none (#131).
+`fn ps r raises` is the type of a function used as a value, Mojo's
+`def(ps) thin -> r`, with `raises` when it may raise (#418): a thin
+function pointer, which captures nothing and which Mojo copies as it
+copies an `Int`. -/
+inductive Ty where
+  | int
+  | bool
+  | str
+  | noneType
+  | struct (name : Name)
+  | list (elem : Ty)
+  | array (elem : Ty) (size : Nat)
+  | unknown
+  | fn (params : FnParams) (result : Ty) (raises : Bool)
+  deriving DecidableEq
+
+/-- The parameters of a function type, in order: each with the name it
+was written with, if any, its convention and its type. Mojo's function
+types keep a parameter's name, `def(x: Int) thin -> Int`, which a call
+by keyword and the merge of two function types read (#418). -/
+inductive FnParams where
+  | nil
+  | cons (name : Option Name) (conv : Conv) (ty : Ty) (rest : FnParams)
+  deriving DecidableEq
+end
+
+mutual
+/-- The type `t` as the Lean term that builds it, by structural recursion,
+which a derived `Repr` of the two mutual types does not use. -/
+def Ty.reprTerm : Ty → Std.Format
+  | .int => "Ty.int"
+  | .bool => "Ty.bool"
+  | .str => "Ty.str"
+  | .noneType => "Ty.noneType"
+  | .struct n => "Ty.struct " ++ repr n
+  | .list t => "Ty.list (" ++ Ty.reprTerm t ++ ")"
+  | .array t n => "Ty.array (" ++ Ty.reprTerm t ++ ") " ++ repr n
+  | .unknown => "Ty.unknown"
+  | .fn ps r raises => "Ty.fn (" ++ FnParams.reprTerm ps ++ ") (" ++ Ty.reprTerm r ++ ") " ++ repr raises
+
+/-- The parameters `ps` as the Lean term that builds them. -/
+def FnParams.reprTerm : FnParams → Std.Format
+  | .nil => "FnParams.nil"
+  | .cons n c t rest =>
+    "FnParams.cons " ++ repr n ++ " " ++ repr c ++ " (" ++ Ty.reprTerm t ++ ") (" ++ FnParams.reprTerm rest ++ ")"
+end
+
+instance : Repr Ty := ⟨fun t _ => t.reprTerm⟩
+instance : Repr FnParams := ⟨fun ps _ => ps.reprTerm⟩
+
+/-- The type written as the name `x` where a variable of that name is in
+scope, which hides the type there (#193): a struct that no program
+declares, since no name of a program holds `$`. The checker rejects it as
+`valueAsType`. -/
+def hiddenTy (x : Name) : Ty := .struct ("$" ++ x)
+
+mutual
+/-- The name that a variable hides in the type `t`, itself or through its
+lists, arrays and function types (`hiddenTy`). -/
+def Ty.hidden : Ty → Option Name
+  | .struct s => if s.startsWith "$" then some (s.drop 1).toString else none
+  | .list t | .array t _ => t.hidden
+  | .fn ps r _ => ps.hidden <|> r.hidden
+  | .int | .bool | .str | .noneType | .unknown => none
+
+/-- The first name that a variable hides in the types of the parameters
+`ps`. -/
+def FnParams.hidden : FnParams → Option Name
+  | .nil => none
+  | .cons _ _ t ps => t.hidden <|> ps.hidden
+end
+
+/-- Whether Mojo uses a value of type `t` by value where it would otherwise
+use its location: an `Int`, a `Bool`, `None` or a function, which Mojo
+copies when it is passed to a `read` parameter, and does not move with `^`
+(#131, #418). -/
+def Ty.byValue : Ty → Bool
+  | .int | .bool | .noneType | .fn .. => true
+  | _ => false
+
+/-- The parameters `ps` as a list of their names, conventions and types. -/
+def FnParams.toList : FnParams → List (Option Name × Conv × Ty)
+  | .nil => []
+  | .cons x c t ps => (x, c, t) :: ps.toList
+
+/-- The parameters whose names, conventions and types are `l`, in order. -/
+def FnParams.ofList : List (Option Name × Conv × Ty) → FnParams
+  | [] => .nil
+  | (x, c, t) :: l => .cons x c t (ofList l)
+
+/-- The types of the parameters `ps`, in order. -/
+def FnParams.types (ps : FnParams) : List Ty := ps.toList.map (·.2.2)
+
+@[simp] theorem FnParams.types_nil : FnParams.nil.types = [] := rfl
+
+@[simp] theorem FnParams.types_cons (x : Option Name) (c : Conv) (t : Ty) (ps : FnParams) :
+    (FnParams.cons x c t ps).types = t :: ps.types := rfl
+
+/-- The parameters of a function type hide no name exactly when none of
+their types does. -/
+theorem FnParams.hidden_eq_none_iff :
+    ∀ ps : FnParams, ps.hidden = none ↔ ∀ t ∈ ps.types, t.hidden = none
+  | .nil => by simp [FnParams.hidden]
+  | .cons _ _ t ps => by simp [FnParams.hidden, FnParams.hidden_eq_none_iff ps]
+
+mutual
+/-- Induction on types, through the types of a function type's parameters
+too: Lean's `induction` tactic takes no mutual type, and `induction t using
+Ty.ind` takes this one. -/
+theorem Ty.ind {motive : Ty → Prop} (int : motive .int) (bool : motive .bool)
+    (str : motive .str) (noneType : motive .noneType) (struct : ∀ s, motive (.struct s))
+    (list : ∀ t, motive t → motive (.list t))
+    (array : ∀ t n, motive t → motive (.array t n)) (unknown : motive .unknown)
+    (fn : ∀ ps r raises, (∀ t ∈ ps.types, motive t) → motive r → motive (.fn ps r raises)) :
+    ∀ t, motive t
+  | .int => int
+  | .bool => bool
+  | .str => str
+  | .noneType => noneType
+  | .struct s => struct s
+  | .list t => list t (Ty.ind int bool str noneType struct list array unknown fn t)
+  | .array t n => array t n (Ty.ind int bool str noneType struct list array unknown fn t)
+  | .unknown => unknown
+  | .fn ps r raises => fn ps r raises (FnParams.ind int bool str noneType struct list array unknown fn ps)
+      (Ty.ind int bool str noneType struct list array unknown fn r)
+termination_by structural t => t
+
+/-- The motive of `Ty.ind` holds for the type of every parameter of `ps`. -/
+theorem FnParams.ind {motive : Ty → Prop} (int : motive .int) (bool : motive .bool)
+    (str : motive .str) (noneType : motive .noneType) (struct : ∀ s, motive (.struct s))
+    (list : ∀ t, motive t → motive (.list t))
+    (array : ∀ t n, motive t → motive (.array t n)) (unknown : motive .unknown)
+    (fn : ∀ ps r raises, (∀ t ∈ ps.types, motive t) → motive r → motive (.fn ps r raises)) :
+    ∀ ps : FnParams, ∀ t ∈ ps.types, motive t
+  | .nil => fun _ h => by simp at h
+  | .cons _ _ u ps =>
+    have hu := Ty.ind int bool str noneType struct list array unknown fn u
+    have hps := FnParams.ind int bool str noneType struct list array unknown fn ps
+    fun t h => by
+      simp only [FnParams.types_cons, List.mem_cons] at h
+      rcases h with rfl | h
+      · exact hu
+      · exact hps t h
+termination_by structural ps => ps
+end
 
 /-- The unary operators: `-e` on `Int`, and `not e` on a `Bool`, an `Int`
 or a list. `truth e` is the test of an `Int` or a list by its

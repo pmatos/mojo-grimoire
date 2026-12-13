@@ -40,6 +40,8 @@ whose values the reference may point into.
 
 An instance method takes its receiver as its first input, conventionally
 named $`\mathsf{self}`. An initializer starts with $`\mathsf{out}~\mathsf{self}`.
+A function declared $`\mathsf{raises}` records it, for
+its type as a value.
 :::
 
 :::readable MojoGrimoire.Core.FunDecl.resultOut
@@ -146,13 +148,13 @@ default.
 :::readable MojoGrimoire.Core.deinitDecl
 *Definition: destructors.* A destructor is the function
 $`\mathsf{\_\_deinit\_\_}(\mathsf{deinit}~\mathsf{self})` of its
-struct that returns nothing.
+struct that returns nothing and does not raise.
 :::
 
 ```pins
 MojoGrimoire.Core.Param 15254264730588750988
 
-MojoGrimoire.Core.FunDecl 15043811440320529459
+MojoGrimoire.Core.FunDecl 3276137203359770455
 
 MojoGrimoire.Core.FunDecl.resultOut 18215110685430982011
 
@@ -180,5 +182,5 @@ MojoGrimoire.Core.Program.completeOrder 16680692914137907527
 
 MojoGrimoire.Core.Program.declOrder 5150622341790120004
 
-MojoGrimoire.Core.deinitDecl 824444876881085203
+MojoGrimoire.Core.deinitDecl 1544425248407019917
 ```

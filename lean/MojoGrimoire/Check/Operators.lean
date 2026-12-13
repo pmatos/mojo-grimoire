@@ -17,6 +17,44 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- The method that the binary operator `op` calls: on its left operand,
+or `__bool__` on each operand of `and` and `or`. -/
+def binaryMethod : BinOp → Name
+  | .add => "__add__"
+  | .sub => "__sub__"
+  | .mul => "__mul__"
+  | .floorDiv => "__floordiv__"
+  | .mod => "__mod__"
+  | .lt => "__lt__"
+  | .le => "__le__"
+  | .gt => "__gt__"
+  | .ge => "__ge__"
+  | .eq => "__eq__"
+  | .ne => "__ne__"
+  | .and | .or => "__bool__"
+
+/-- The method that the reflected binary operator `op` calls on its right
+operand. -/
+def reflectedMethod : BinOp → Name
+  | .add => "__radd__"
+  | .sub => "__rsub__"
+  | .mul => "__rmul__"
+  | .floorDiv => "__rfloordiv__"
+  | .mod => "__rmod__"
+  | .lt => "__gt__"
+  | .le => "__ge__"
+  | .gt => "__lt__"
+  | .ge => "__le__"
+  | .eq => "__eq__"
+  | .ne => "__ne__"
+  | .and | .or => "__bool__"
+
+/-- The method that the unary operator `op` calls on its operand. -/
+def unaryMethod : UnOp → Name
+  | .neg => "__neg__"
+  | .not | .truth => "__bool__"
+  | .invert => "__invert__"
+
 /-- Whether a value of the type `t` is tested by the `__bool__` that the
 model gives it, beside a `Bool`: an `Int` or a list (#187). -/
 def builtinTested (t : Ty) : Bool :=

@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "traitConformance",
+  "diagnostic": "function instantiation failed: constraint failed: Could not derive Equatable for Op - member field `f` does not implement Equatable"
+}

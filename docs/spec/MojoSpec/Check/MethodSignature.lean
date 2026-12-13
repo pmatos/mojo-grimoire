@@ -34,8 +34,9 @@ both take `t` as receiver and return an integer.
 
 :::readable MojoGrimoire.Check.seqElem
 *Definition: compared elements.* The element types that the comparison of
-two sequences covers are $`\mathsf{Int}`, $`\mathsf{Bool}`, `None`, and
-arrays and lists of them. An element type that holds a struct is not yet
+two sequences covers are $`\mathsf{Int}`, $`\mathsf{Bool}`, `None`, thin
+function types, and arrays and lists of them. Function values and `None`
+fail the comparison constraint even when the method is called by name. An element type that holds a struct is not yet
 specified.
 :::
 
@@ -121,10 +122,17 @@ specification compares (`seqElem`). Each of these methods takes its
 receiver and its operand by reference, and gives a $`\mathsf{Bool}`.
 :::
 
+:::readable MojoGrimoire.Check.copySig
+*Definition: the signature of copy.* The method `copy` of a value of type
+$`t` takes its receiver `read` and gives a $`t`; it takes nothing else.
+:::
+
 ```pins
+MojoGrimoire.Check.seqMethod 6015140552793722929
+
 MojoGrimoire.Check.seqMethodSig 13330448709104539999
 
-MojoGrimoire.Check.seqMethod 2765478685179083359
+MojoGrimoire.Check.copySig 2490878541917124696
 
 MojoGrimoire.Check.Signature 2300470404853162033
 
@@ -132,7 +140,7 @@ MojoGrimoire.Check.Signature.allParams 4206249027805521377
 
 MojoGrimoire.Check.funSig 4278566203935260465
 
-MojoGrimoire.Check.seqElem 18068182914413927999
+MojoGrimoire.Check.seqElem 9550700324545580753
 
 MojoGrimoire.Check.extendSpanLength 9463736149467826760
 
@@ -142,7 +150,7 @@ MojoGrimoire.Check.listMethod 11505100849178286474
 
 MojoGrimoire.Check.arrayMethod 3813775400257970312
 
-MojoGrimoire.Check.listInitElem 12820995330552094936
+MojoGrimoire.Check.listInitElem 7843411977186954391
 
 MojoGrimoire.Check.evaluatedReceiver 10513645632252434108
 

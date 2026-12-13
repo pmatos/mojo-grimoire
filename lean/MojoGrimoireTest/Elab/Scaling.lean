@@ -86,7 +86,7 @@ private def structs : List StructDecl :=
 
 /-- The function `main` whose body is `var a = 1` followed by `block`. -/
 private def mainOf (block : List Stmt) : FunDecl :=
-  ⟨"main", [], .noneType, .decl "a" .int (some (.int 1)) :: block, none⟩
+  ⟨"main", [], .noneType, .decl "a" .int (some (.int 1)) :: block, none, false⟩
 
 /-- `xs[xs[…i…]]`, `n` subscripts deep. -/
 private def chain : Nat → Expr
@@ -122,7 +122,7 @@ private def elaborated (block : List Stmt) : Nat :=
 followed by `block`. -/
 private def elaboratedFields (block : List Stmt) : Nat :=
   let fd : FunDecl := ⟨"f", [⟨.owned, "w", .struct "W"⟩], .noneType,
-    .decl "a" .int (some (.int 1)) :: block, none⟩
+    .decl "a" .int (some (.int 1)) :: block, none, false⟩
   (elabFun { structs, funs := [fd] } fd).body.length
 
 /-- The size of the elaborated body of `var a = 1` followed by `block`, in a
@@ -134,7 +134,7 @@ private def elaboratedStructs (block : List Stmt) : Nat :=
 /-- The size of the elaborated body of `var a = 1` followed by `block`, in a
 program with `def g(x: Int) -> Int`. -/
 private def elaboratedCalls (block : List Stmt) : Nat :=
-  let g : FunDecl := ⟨"g", [⟨.read, "x", .int⟩], .int, [.ret (some (.place (.var "x")))], none⟩
+  let g : FunDecl := ⟨"g", [⟨.read, "x", .int⟩], .int, [.ret (some (.place (.var "x")))], none, false⟩
   let fd := mainOf block
   (elabFun { structs := [], funs := [g, fd] } fd).body.length
 
@@ -179,7 +179,7 @@ private def calls (n : Nat) : Expr :=
 
 private def callProgram (byRef : Bool) (block : List Stmt) : Program :=
   let id : FunDecl := ⟨"identity", [⟨if byRef then .ref else .read, "x", .int⟩], .int,
-    [.ret (some (.place (.var "x")))], if byRef then some ["x"] else none⟩
+    [.ret (some (.place (.var "x")))], if byRef then some ["x"] else none, false⟩
   { structs := [], funs := [id, mainOf block] }
 
 /-- Measure validation and drop insertion separately so neither can

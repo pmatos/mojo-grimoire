@@ -1,4 +1,5 @@
-import MojoGrimoire.Check.Env
+import MojoGrimoire.Check.FnTypes
+import MojoGrimoire.Check.Traits
 
 /-!
 Which declaration of an overloaded name a call runs.
@@ -14,7 +15,8 @@ no type of its own, the types it fits, as the forms of its elements give them: i
 any list or array type it fits, or to an `Int`, at one implicit
 conversion, and it
 passes to a borrowed parameter with one convention mismatch, and to an
-owned one with none, or one when its type is register-passable. Any other argument fits its own type alone.
+owned one with none, or one when its type is register-passable. A function value fits any type its name could convert to. The selected
+call then checks whether the argument itself converts (#418).
 
 A register-passable value, such as an `Int`, passed in memory mismatches
 its convention by one; a value passed to an owned parameter that is not a
@@ -74,12 +76,13 @@ inductive Pick where
 /-- Whether the argument `a` fits the parameter `p` by type, and with how
 many implicit conversions; none when it does not fit. A list literal with
 no type of its own converts to a type it fits, with one; any other
-argument fits its own type, and one whose type the caller could not find
+argument fits its own type, a function also fits a target of
+`nameConverts`, and one whose type the caller could not find
 fits any. -/
 def argConversions (a : ResArg) (p : Param) : Option Nat :=
   match a.litFit, a.ty with
   | some fits, _ => if fits p.ty then some 1 else none
-  | none, some t => if t == p.ty then some 0 else none
+  | none, some t => if t == p.ty || nameConverts t p.ty then some 0 else none
   | none, none => if p.ty == .unknown then none else some 0
 
 /-- Whether the argument `a` is a list literal with no type of its own. -/
@@ -166,7 +169,13 @@ def funCandidates (prog : Program) (base : Name) : List Candidate :=
 chooses among (`candidatesIn`). -/
 def methodCandidates (prog : Program) (t : Ty) (base : Name) : List Candidate :=
   match t with
-  | .struct s => (findStruct prog s).elim [] (candidatesIn ·.methods base)
+  | .struct s =>
+    let cs := (findStruct prog s).elim [] (candidatesIn ·.methods base)
+    -- A raising method with the same inputs and result as the supplied
+    -- comparison does not displace it, even in a raising caller.
+    if cs.any (·.fd.raises) && cs.any (suppliedComparison ·.fd) then
+      cs.filter fun c => !(c.fd.raises && comparisonShape s c.fd)
+    else cs
   | _ => []
 
 end MojoGrimoire.Check

@@ -32,10 +32,11 @@ on 2026-12-02 over a precise walk of what Mojo resolves: it may
 take in more than Mojo resolves, which only keeps the error that
 validation reported before, never a wrong one.
 
-:::readable MojoGrimoire.Check.tyStructs MojoGrimoire.Check.exprNames MojoGrimoire.Check.exprsNames MojoGrimoire.Check.placeNames MojoGrimoire.Check.stmtsNames
+:::readable MojoGrimoire.Check.tyStructs MojoGrimoire.Check.paramsStructs MojoGrimoire.Check.exprNames MojoGrimoire.Check.exprsNames MojoGrimoire.Check.placeNames MojoGrimoire.Check.stmtsNames
 *Definition: the names a body uses.* A type names its struct, and the
-struct of its elements, at any depth. An expression names the functions
-and structs it calls or constructs, the methods it calls, the structs of
+struct of its elements and of the parameters and result of a function
+type, at any depth. An expression names the functions it uses as values,
+the functions and structs it calls or constructs, the methods it calls, the structs of
 its literals' types, the variables and fields that its places reach, and
 the names in its operands and in the indices of its places. A block also
 names the variables it declares. A block names those of its statements, and the structs of its
@@ -64,17 +65,19 @@ method is matched by name in its struct's members (`isMethod`).
 :::
 
 ```pins
-MojoGrimoire.Check.tyStructs 3149716551477957748
+MojoGrimoire.Check.tyStructs 16747231324695813424
 
-MojoGrimoire.Check.exprNames 2605953138456864592
+MojoGrimoire.Check.exprNames 5264117331438529926
 
 MojoGrimoire.Check.exprsNames 10515181044483768416
 
 MojoGrimoire.Check.placeNames 3108426930570931298
 
-MojoGrimoire.Check.stmtsNames 11301962341344649013
+MojoGrimoire.Check.stmtsNames 13581700509089930760
 
 MojoGrimoire.Check.isMethod 4373007540331756542
 
 MojoGrimoire.Check.resolvedBefore 4147344531325861235
+
+MojoGrimoire.Check.paramsStructs 7901757875514067714
 ```

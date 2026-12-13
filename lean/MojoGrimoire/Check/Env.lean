@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.TypeNames
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Check.MethodSignature
 
@@ -13,58 +14,10 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- The struct named `s`, if the program declares one. -/
-def findStruct (prog : Program) (s : Name) : Option StructDecl :=
-  prog.structs.find? (·.name == s)
-
-/-- The name of the struct that the type `t` names and the program does not
-declare, itself or through its lists and arrays, if any (#237). A name that
-a variable hides is not one of them: the type is then `valueAsType`
-(`Ty.hidden`). -/
-def unknownTyName (prog : Program) : Ty → Option Name
-  | .struct s => if (findStruct prog s).isSome then none else some s
-  | .list t | .array t _ => unknownTyName prog t
-  | _ => none
-
-/-- The error of a name marked by `hiddenTy`. A variable used directly
-as a type is a dynamic value. Applied to type arguments, it is the
-receiver of a subscript (#232). The internal names of those applications
-start with a second `$`, which no source identifier can contain. A type
-value has no type in the core calculus, so its actual type is `unknown`. -/
-def hiddenTypeError (x : Name) : CheckError :=
-  match x with
-  | "$indexType" => .typeMismatch .int .unknown
-  | "$indexPair" => .arityMismatch "__getitem__" 1 2
-  | "$indexList" => .noMatchingMethod "__getitem__"
-  | "$indexArray" => .noMatchingMethod "__getitem_param__"
-  | "$indexBool" => .notAList .bool
-  | "$indexNone" => .notAList .noneType
-  | "$callInt" => .missingMethod .int "__call__"
-  | _ =>
-    if x.startsWith "$indexStruct:" then .notAList (.struct (x.drop "$indexStruct:".length).toString)
-    else if x.startsWith "$setterOnly:" then
-      .missingMethod (.struct (x.drop "$setterOnly:".length).toString) "__getitem__"
-    else .valueAsType x
-
-/-- The error of a type that no value may have, for a name in it that names
-no type of the program: `hiddenTypeError` when a variable hides the name
-(`Ty.hidden`), and `unknownVariable` when it names a struct that the program
-does not declare (#237). -/
-def typeNameError (prog : Program) (t : Ty) : Option CheckError :=
-  match t.hidden with
-  | some x => some (hiddenTypeError x)
-  | none => (unknownTyName prog t).map .unknownVariable
-
-/-- The error of a parameter, a result or a variable declared with the
-type `t`, which no value may have: `valueAsType` when a variable hides a
-name in it, `unknownVariable` when it names a struct that the program does
-not declare, and `invalidType` otherwise. -/
-def typeError (prog : Program) (t : Ty) : CheckError :=
-  (typeNameError prog t).getD (.invalidType t)
-
 /-- Whether Mojo uses a value of type `t` by value where it would otherwise
-use its location: one of `Ty.byValue`, an `Int`, a `Bool` or `None`, or a
-struct that declares `TrivialRegisterPassable`. Mojo copies such a value
+use its location. This holds for the types in `Ty.byValue` (including
+thin functions) and for structs that declare `TrivialRegisterPassable`.
+Mojo copies such a value
 when it is passed to a `read` parameter, and does not move it with `^`
 (#131, #217). -/
 def byValueIn (prog : Program) (t : Ty) : Bool :=
@@ -170,12 +123,18 @@ def typeName : Ty → Name
   | .struct s => s
   | .list _ => "List"
   | .array .. => "Array"
+  | .fn .. => "def"
 
 /-- The method `fd` called as a function, its receiver first, or, when
-it is `reflected`, with its first two parameters swapped
+it is `reflected`, with its first two inputs swapped, keeping the result in place
 (`MojoGrimoire.Core.methodCallee`). -/
 def asCallee (fd : FunDecl) (reflected : Bool) : FunDecl :=
   match reflected, fd.params with
+  | true, [a, b, c] =>
+    let ps := if a.conv == .out then [a, c, b]
+      else if b.conv == .out then [c, b, a]
+      else [b, a, c]
+    { fd with params := ps }
   | true, a :: b :: ps => { fd with params := b :: a :: ps }
   | _, _ => fd
 
@@ -245,22 +204,15 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
         else memberCallError prog s m)
     | none => throw (.unknownVariable f)
 
-/-- How the values of the type `t` can be copied. `Int`, `Bool` and `None`
-are implicitly copyable, as in Mojo; a list or an array only explicitly,
-with `.copy()`, and only when its elements can be copied; string literals
-are never copied. -/
+/-- How the values of the type `t` can be copied. `Int`, `Bool`, `None`
+and functions are implicitly copyable, as in Mojo; a list or an array only
+explicitly, with `.copy()`, and only when its elements can be copied;
+string literals are never copied. -/
 def copyingOf (prog : Program) : Ty → Copying
-  | .int | .bool | .noneType => .implicit
+  | .int | .bool | .noneType | .fn .. => .implicit
   | .struct s => (findStruct prog s).elim .none (·.copying)
   | .list t | .array t _ => if copyingOf prog t == .none then .none else .explicit
   | .str | .unknown => .none
-
-/-- The signature of `copy`, the method that `p.copy()` calls on a value
-of type `t`: it takes its receiver `read`, and nothing else. The parser
-reads `p.copy()` as a copy, so a call of it as a method has arguments, too
-many: the compiler reports that once it has typed them (#410). -/
-def copySig (t : Ty) : Signature :=
-  ⟨some ⟨.read, "self", t⟩, [], t, none, false⟩
 
 /-- The internal name of reflection on the fields of an Equatable struct.
 It cannot be written in source. -/
@@ -284,14 +236,14 @@ def searchMisfit (prog : Program) (t : Ty) (m : Name) : Bool :=
 
 /-- The signature of the method `m` on a value of type `t`, called with `n`
 arguments: one of a list's or an array's methods, or a method of a
-struct, whose first input takes the receiver. Every type that can be copied has `copy`
+struct, whose first input takes the receiver. Copyable data types have `copy`
 (`copySig`), a list and an array whatever their elements, and a struct
 unless it declares a method or a field of that name; a struct that cannot
 be copied has no `copy`, which the compiler reports as `notCopyable`
 (#410). On a list whose elements cannot be copied, `resize` with a
 fill value, `extend` from a span and a strided slice give `noMatchingMethod`. All require
 `Copyable` (#910, #907, #1225). The other methods that a type lacks, and `copy` on
-`None`, are unknown attributes, named with the type's name. A call of an
+`None` or a function, are unknown attributes, named with the type's name. A call of an
 overloaded method that no declaration fits is `noMatchingMethod`, and one
 that two fit equally well `ambiguousCall` (#417, #761). -/
 def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError Signature :=
@@ -370,14 +322,26 @@ def fieldNames (prog : Program) : Ty → List Name
   | .struct s => (findStruct prog s).elim [] (·.fields.map (·.1))
   | _ => []
 
+mutual
 /-- Whether a parameter or a field may be declared with the type `t`:
-`Int`, `Bool`, a struct of the program, or a list or an array of such
-values. -/
+`Int`, `Bool`, a struct of the program, a list or an array of such values,
+or a function type whose parameters have distinct names when named,
+whose parameter types are such types and whose result is
+one or `None` (#418). -/
 def validTy (prog : Program) : Ty → Bool
   | .int | .bool => true
   | .struct s => (findStruct prog s).isSome
   | .list t | .array t _ => validTy prog t
+  | .fn ps r _ =>
+    (repeatedParam [] ps).isNone && (validParams prog ps && (r == .noneType || validTy prog r))
   | .str | .noneType | .unknown => false
+
+/-- Whether each parameter of a function type has a type that a parameter
+may be declared with (`validTy`). -/
+def validParams (prog : Program) : FnParams → Bool
+  | .nil => true
+  | .cons _ _ t ps => validTy prog t && validParams prog ps
+end
 
 /-- The type of what a value of type `t` holds through its lists and arrays:
 the element type, through any number of them, or `t` itself. -/

@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Change
+import MojoGrimoire.Check.FnTypes
 
 /-!
 Assignment can give a call its destination as the place to build its
@@ -22,6 +23,8 @@ element holds `p`, or borrow from a list that `p` holds. Its result is
 built in place when it is generic (such as an element returned by a
 list method) or is neither a reference nor passed by value. This
 includes a struct initializer. `List[u](e)` takes `e` by `ref` (#103).
+A call through a thin function takes its arguments by the conventions
+of the function type. Its callee is passed by value.
 The implicit move constructor takes the transferred place mutably
 and builds its result in `p` (#158).
 A call that builds its result in place also changes each place that it
@@ -30,6 +33,9 @@ move those places without that (`changedArgs`). -/
 def checkConstructed (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
   let builds (sig : Signature) := sig.origin.isNone && (sig.generic || !byValueIn prog sig.result)
   let changed ← match e with
+    | .callValue (.fn ps r _) _ args =>
+      if builds (fnSig ps r) then
+        (· ++ consumedArgs (fnParamList ps) args) <$> changedArgs prog (fnParamList ps) args else pure []
     | .transfer q => pure [q]
     | .call f args => match callSig prog f with
       | .ok sig => if builds sig then
@@ -48,6 +54,8 @@ def checkConstructed (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
     | .listInit u [a] => changedArgs prog [⟨.ref, "iterable", .list u⟩] [a]
     | _ => pure []
   let borrowed ← match e with
+    | .callValue (.fn ps r _) _ args =>
+      if builds (fnSig ps r) then pure (borrowingArgs prog (fnParamList ps) args) else pure []
     | .call f args => match callSig prog f with
       | .ok sig => if builds sig then pure (borrowingArgs prog sig.params args) else pure []
       | .error _ => pure []

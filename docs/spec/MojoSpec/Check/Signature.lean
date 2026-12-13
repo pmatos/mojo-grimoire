@@ -108,8 +108,8 @@ be $`\mathsf{None}`, but the body has no location of that type to return.
 *Rule: a method's signature.* A method's signature is resolved in this
 order. For each parameter check the type, the `deinit` restriction
 and the name, in that order. Then check the result and the names of its
-origin, each a parameter, where a `read` $`\mathsf{Int}` or
-$`\mathsf{Bool}` is rejected when that check is asked for. Next come the
+origin, each a parameter, where a `read` parameter of a type
+used by value is rejected when that check is asked for. Next come the
 remaining register-passable origins, then the receiver, then an operator
 method's operand count and finally any result requirement.
 A second operand of `__mlir_i1__` gives `arityMismatch` before Mojo
@@ -160,8 +160,8 @@ called through its `__call__`, and a call by name of their methods, type
 the operands first, as `-zz + u` and `S.__add__(s, zz)` report `zz`. A free function is resolved as at its
 own place, its name, its `out` parameters, its signature, with the
 structs that a list or an array in it reaches, and its conventions, and
-then the names of its origin, where a `read` $`\mathsf{Int}` or
-$`\mathsf{Bool}` is rejected. Then the remaining register-passable origins are
+then the names of its origin, where a `read` parameter of a type
+used by value is rejected. Then the remaining register-passable origins are
 checked, and the other conventions are left to its body. A method's lookup resolves its struct's
 declaration first, then the method's signature as at its declaration.
 A second declaration with an invalid receiver, a missing input type,
@@ -217,7 +217,7 @@ MojoGrimoire.Check.resolveCallee 9522956877267364383
 
 MojoGrimoire.Check.lateResolution 4227208632450965044
 
-MojoGrimoire.Check.structMisfit 10776345827205039381
+MojoGrimoire.Check.structMisfit 5575797709582066830
 
 MojoGrimoire.Check.resolvedFrom 711748836283772664
 

@@ -23,6 +23,7 @@ among them, and those of an operator but `and` and `or`. -/
 def topOperands (ctx : Ctx) (e : Expr) : List Expr :=
   match e with
   | .call f args => refOperands args (callModes ctx.prog f)
+  | .callValue t c args => refOperands (c :: args) (valueModes ctx.prog t)
   | .method p m args =>
     let ms := methodModes ctx.prog ctx.env p m args.length
     if receiverEvaluated p m then refOperands (.place p :: args) (ms.1 :: ms.2)

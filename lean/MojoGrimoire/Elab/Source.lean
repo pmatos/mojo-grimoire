@@ -27,10 +27,10 @@ termination_by structural p
 /-- Erasure preserves every expression occurring in source. -/
 theorem stripExpr_source (e : Expr) (h : e.sourceSyntax = true) : stripExpr e = e := by
   match e with
-  | .int _ | .bool _ | .str _ => rfl
+  | .int _ | .bool _ | .str _ | .funRef _ => rfl
   | .withDrops .. | .temp .. => simp [Expr.sourceSyntax] at h
   | .place _ | .transfer _ | .copy _ | .unary .. | .binary .. | .method .. | .call ..
-    | .list .. | .listInit .. =>
+    | .list .. | .listInit .. | .callValue .. =>
     simp [Expr.sourceSyntax] at h
     simp [stripExpr, stripPlace_source, stripExpr_source, stripExprs_source, *]
 termination_by structural e

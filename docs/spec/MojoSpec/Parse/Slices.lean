@@ -35,9 +35,9 @@ part in the error that it reports.
 :::
 
 ```pins
-MojoGrimoire.Parse.writtenPart 14117827405566646160
+MojoGrimoire.Parse.writtenPart 6834829240262162561
 
-MojoGrimoire.Parse.boundMark 15826107652434620329
+MojoGrimoire.Parse.boundMark 5751620965189347980
 
 MojoGrimoire.Parse.sliceCall 11939903439959884038
 
@@ -47,5 +47,5 @@ MojoGrimoire.Parse.retype 13292527354512747583
 
 MojoGrimoire.Parse.sliceName 17980579005931279002
 
-MojoGrimoire.Parse.sliceStore 3526592438233266472
+MojoGrimoire.Parse.sliceStore 5911662052670345558
 ```

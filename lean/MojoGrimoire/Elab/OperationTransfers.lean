@@ -36,7 +36,8 @@ theorem consumedIn_index (ctx : Ctx) (owned : List Place) (e : Expr) (partsOnly 
   | .binary _ a b => simp [consumedIn, consumedIn_index _ _ a, consumedIn_index _ _ b]
   | .unary _ a | .withDrops a _ _ _ | .temp _ a => simp [consumedIn, consumedIn_index _ _ a]
   | .place p | .transfer p | .copy p => simp [consumedIn, consumedIndex_index _ _ p]
-  | .int _ | .bool _ | .str _ => simp [consumedIn]
+  | .int _ | .bool _ | .str _ | .funRef _ => simp [consumedIn]
+  | .callValue _ c args => simp [consumedIn, consumedIn_index _ _ c, consumedList_index _ _ args]
 termination_by structural e
 
 /-- The same for the arguments of a call. -/
@@ -107,6 +108,12 @@ theorem elabExpr_transferred (ctx : Ctx) (top : Bool) (e : Expr) (after : List P
     split at hx
     · exact transferredArgs_moved _ _ _ _ hx
     · simp at hx
+  | .callValue t c args =>
+    have sub := transferredArgs_moved ctx.sl (valueParams t) args s
+    simp only [elabExpr, Elaborated.opAt, Elaborated.op, mem_union_iff,
+      elabExpr_transferred _ _ c, elabOps_transferred _ args, mem_transferredIn,
+      MovedList, moves, consumedIn]
+    grind
   | .method p m args =>
     have gone : ∀ margs, (∀ x ∈ margs, x ∈ movesList ctx.sl args false) → ∀ a b held copies,
         (s ∈ union (union (consumedSlot ctx p m args.length)
@@ -154,7 +161,7 @@ theorem elabExpr_transferred (ctx : Ctx) (top : Bool) (e : Expr) (after : List P
     grind
   | .temp x v =>
     simp [elabExpr, elabExpr_transferred _ _ v, mem_transferredIn, moves, consumedIn]
-  | .int _ | .bool _ | .str _ | .withDrops .. => simp [elabExpr]
+  | .int _ | .bool _ | .str _ | .withDrops .. | .funRef _ => simp [elabExpr]
 termination_by structural e
 
 /-- Elaboration finds the slots that operands transfer from. -/
@@ -184,7 +191,7 @@ theorem elabLate_transferred (ctx : Ctx) (e : Expr) (after held : List Place) (d
       mem_transferredIn, moves, consumedIn]
   | .temp x v => simp [elabLate, elabLate_transferred _ v, mem_transferredIn, moves, consumedIn]
   | .method .. | .binary .. | .unary .. | .listInit .. | .copy _ | .int _ | .bool _
-    | .str _ | .place _ | .transfer _ | .withDrops .. =>
+    | .str _ | .place _ | .transfer _ | .withDrops .. | .callValue .. | .funRef _ =>
     simp [elabLate]
 termination_by structural e
 

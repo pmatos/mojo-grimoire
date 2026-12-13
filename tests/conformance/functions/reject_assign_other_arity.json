@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "cannot implicitly convert 'def add(a: Int, b: Int) thin -> Int' value to 'def(x: Int) thin -> Int' in assignment"
+}

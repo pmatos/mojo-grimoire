@@ -13,7 +13,7 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- `def m(self): pass` of the struct `s`. -/
 private def selfM (s : Name) : FunDecl :=
-  ⟨"m", [⟨.read, "self", .struct s⟩], .noneType, [], none⟩
+  ⟨"m", [⟨.read, "self", .struct s⟩], .noneType, [], none, false⟩
 
 /-- `struct s: def m(self): pass; def m(self): pass` -/
 private def dupM (s : Name) : StructDecl :=
@@ -23,7 +23,7 @@ private def dupM (s : Name) : StructDecl :=
 private def dupAndBad (s : Name) : StructDecl :=
   { dupM s with methods := [selfM s, selfM s,
     ⟨"n", [⟨.read, "self", .struct s⟩], .noneType,
-      [.decl "b" .bool (some (.int 5)), .print [.place (.var "b")]], none⟩] }
+      [.decl "b" .bool (some (.int 5)), .print [.place (.var "b")]], none, false⟩] }
 
 /-- `struct s: var id: Int`, which its values cannot be copied out of. -/
 private def movable (s : Name) : StructDecl :=
@@ -37,7 +37,7 @@ private def copyableBad : StructDecl :=
 private def badMethod (s : Name) : StructDecl :=
   ⟨s, [], .none, false, none, none,
     [⟨"n", [⟨.read, "self", .struct s⟩], .noneType,
-      [.decl "b" .bool (some (.int 5)), .print [.place (.var "b")]], none⟩], [], false, []⟩
+      [.decl "b" .bool (some (.int 5)), .print [.place (.var "b")]], none, false⟩], [], false, []⟩
 
 /-- `struct s: var m: Int; def m(self): pass`. -/
 private def fieldMethod (s : Name) : StructDecl :=
@@ -54,11 +54,11 @@ private def arrayCycle (s : Name) : StructDecl :=
 /-- `def f(): var b: Bool = 5; print(b)`. -/
 private def badBoolFun : FunDecl :=
   ⟨"f", [], .noneType,
-    [.decl "b" .bool (some (.int 5)), .print [.place (.var "b")]], none⟩
+    [.decl "b" .bool (some (.int 5)), .print [.place (.var "b")]], none, false⟩
 
 /-- A program of the structs `ss` and the functions `fs`, with a `main`. -/
 private def program (ss : List StructDecl) (fs : List FunDecl) : Program :=
-  { structs := ss, funs := fs ++ [⟨"main", [], .noneType, [.print [.int 1]], none⟩] }
+  { structs := ss, funs := fs ++ [⟨"main", [], .noneType, [.print [.int 1]], none, false⟩] }
 
 /-- The class of error a program is rejected with, or `none` if it is
 accepted. -/
@@ -104,16 +104,16 @@ private def badBody : List Stmt :=
 
 private def firstBad : StructDecl :=
   ⟨"B", [], .none, false, none, none,
-    [⟨"m", [⟨.read, "self", .struct "B"⟩], .noneType, badBody, none⟩, selfM "B"], [], false, []⟩
+    [⟨"m", [⟨.read, "self", .struct "B"⟩], .noneType, badBody, none, false⟩, selfM "B"], [], false, []⟩
 
 private def badBetween : StructDecl :=
   ⟨"B", [], .none, false, none, none,
     [selfM "B",
-     ⟨"n", [⟨.read, "self", .struct "B"⟩], .noneType, badBody, none⟩, selfM "B"], [], false, []⟩
+     ⟨"n", [⟨.read, "self", .struct "B"⟩], .noneType, badBody, none, false⟩, selfM "B"], [], false, []⟩
 
 private def initBad : StructDecl :=
   { dupM "B" with init := some ⟨"__init__", [⟨.out, "self", .struct "B"⟩], .noneType,
-      badBody, none⟩ }
+      badBody, none, false⟩ }
 
 private def deinitBad : StructDecl :=
   { dupM "B" with deinit := some badBody }
@@ -122,7 +122,7 @@ private def deinitBad : StructDecl :=
 `ms`, with a `main`. -/
 private def ordered (sd : StructDecl) (ms : List Member) : Program :=
   { structs := [sd],
-    funs := [⟨"main", [], .noneType, [.print [.int 1]], none⟩],
+    funs := [⟨"main", [], .noneType, [.print [.int 1]], none, false⟩],
     order := [.struct 0 ms, .func 0] }
 
 -- The first `m` has a body error, before the second `m` redefines it.

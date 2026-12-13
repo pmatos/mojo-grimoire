@@ -46,6 +46,7 @@ a `ref` binds or a function that returns a reference returns: a place
 stays a place, so a subscript of a struct is not read through its getter. -/
 def inferTarget (prog : Program) (env : TyEnv) (exp : Ty) (e : Expr) : Expr × Option Ty :=
   match e with
+  | .place (.var x) => nameValue prog env x
   | .place p => let (p', t) := inferPlace prog env p; (.place p', t)
   | e => inferExpr prog env exp e
 
@@ -75,8 +76,8 @@ name in scope a call of the program's own struct or function named
 `print` (#244), and otherwise the `print` statement, which borrows each
 bare transfer just like a built-in `print` used as a value (#84). -/
 def inferPrint (prog : Program) (env : TyEnv) (args : List Expr) : Stmt :=
-  match declaredMethod prog (env.lookup "print") "__call__" with
-  | some (s, fd) => .expr (callOfCallable s fd (.var "print") (inferArgs prog env fd.params.tail args)).1
+  match callableCall? prog (inferArgs prog env · args) (.place (.var "print")) (env.lookup "print") with
+  | some r => .expr r.1
   | none =>
     if (env.lookup "print").isNone && !builtinPrint prog then
       .expr (inferExpr prog env .unknown (.call "print" args)).1

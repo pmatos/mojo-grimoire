@@ -120,6 +120,7 @@ those its operands read where they are (`operandReads`). -/
 def opPlaces (xs : Reads) : Expr → List Place
   | .withDrops e _ _ _ => opPlaces xs e
   | .call _ args | .list _ args | .listInit _ args => operandsReads xs args
+  | .callValue _ c args => operandsReads xs (c :: args)
   | .method p m args => (if receiverEvaluated p m then operandReads xs (.place p) else []) ++ operandsReads xs args
   | .unary _ a => operandReads xs a
   | .binary _ a b => operandReads xs a ++ operandReads xs b
@@ -175,6 +176,8 @@ def readExpr (xs : Reads) : Expr → Expr
   | .transfer p => .transfer (readPlace xs p)
   | .copy p => .copy (readPlace xs p)
   | .call f args => .call f (readExprs xs args)
+  | .funRef f => .funRef f
+  | .callValue t c args => .callValue t (readExpr xs c) (readExprs xs args)
   | .method p m args => .method (readPlace xs p) m (readExprs xs args)
   | .unary op a => .unary op (readExpr xs a)
   | .binary op a b => .binary op (readExpr xs a) (readExpr xs b)

@@ -41,18 +41,18 @@ private def ptDecl : StructDecl := ⟨"Pt", [("x", .int), ("y", .int)], .explici
 
 /-- `def consume(var r: Res): print(r.id)` -/
 private def consume : FunDecl := ⟨"consume", [⟨.owned, "r", res⟩], .noneType,
-  [.print [.place (fld "r" "id")]], none⟩
+  [.print [.place (fld "r" "id")]], none, false⟩
 
 /-- `def show(r: Res): print(r.id)` -/
 private def showRes : FunDecl := ⟨"show", [⟨.read, "r", res⟩], .noneType,
-  [.print [.place (fld "r" "id")]], none⟩
+  [.print [.place (fld "r" "id")]], none, false⟩
 
 /-- A program with the shared declarations, extra functions `funs` and
 structs `structs`, and a `main` whose body is `body`. -/
 private def prog (body : List Stmt) (funs : List FunDecl := []) (structs : List StructDecl := []) :
     Program :=
   { structs := [resDecl, pairDecl, boxDecl, ptDecl] ++ structs,
-    funs := [consume, showRes] ++ funs ++ [⟨"main", [], .noneType, body, none⟩] }
+    funs := [consume, showRes] ++ funs ++ [⟨"main", [], .noneType, body, none, false⟩] }
 
 /-- The class of error a program is rejected with, or `none` if it is
 accepted. -/
@@ -180,13 +180,13 @@ private def replaceBranch (other : List Stmt) := replacePair [
   .assign (fld "p" "a") (newRes 4)]) == some (.uninitializedUse (fld "p" "a"))
 
 -- `def f(var p: Pair): consume(p.a^)`: an owned parameter ends like a local.
-#guard verdict (prog [] [⟨"f", [⟨.owned, "p", pair⟩], .noneType, [moveOut (fld "p" "a")], none⟩]) ==
+#guard verdict (prog [] [⟨"f", [⟨.owned, "p", pair⟩], .noneType, [moveOut (fld "p" "a")], none, false⟩]) ==
   some (.partiallyDestroyed "p")
 
 -- `def f(mut p: Pair): var r = p.a^; show(p.b); p.a = r^`.
 #guard verdict (prog [] [⟨"f", [⟨.mutable, "p", pair⟩], .noneType,
   [.decl "r" res (some (.transfer (fld "p" "a"))), .expr (.call "show" [.place (fld "p" "b")]),
-   .assign (fld "p" "a") (.transfer (v "r"))], none⟩]) == none
+   .assign (fld "p" "a") (.transfer (v "r"))], none, false⟩]) == none
 
 -- In `__init__`, a field of the complete `self` may be moved out and assigned again.
 #guard verdict (prog [] [] [⟨"Two", [("a", res), ("b", res)], .none, false,
@@ -194,7 +194,7 @@ private def replaceBranch (other : List Stmt) := replacePair [
     [.assign (fld "self" "a") (newRes 1), .assign (fld "self" "b") (newRes 2),
      .decl "r" res (some (.transfer (fld "self" "a"))),
      .expr (.call "show" [.place (fld "self" "b")]),
-     .assign (fld "self" "a") (.transfer (v "r"))], none⟩, none, [], [], false, []⟩]) == none
+     .assign (fld "self" "a") (.transfer (v "r"))], none, false⟩, none, [], [], false, []⟩]) == none
 
 -- In `__deinit__`, a field of `self` may stay moved out, but not a field of a field.
 #guard verdict (prog [] [] [⟨"Holder", [("p", pair), ("r", res)], .none, true, none,

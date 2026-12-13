@@ -39,7 +39,7 @@ depth, also inside the argument of $`\mathsf{List}[u](e)`.
 :::
 
 :::readable MojoGrimoire.Elab.elabExpr MojoGrimoire.Elab.elabOps MojoGrimoire.Elab.elabLate MojoGrimoire.Elab.elabPlaceSum MojoGrimoire.Elab.elabPlace MojoGrimoire.Elab.elabPlaceSum_out
-*Definition: elaborating expressions.* Each call, method call, operator,
+*Definition: elaborating expressions.* Each call, call of a value, method call, operator,
 list literal, $`\mathsf{List}[u](e)` and `.copy()` is wrapped with what it
 destroys, and its operands are made explicit in turn, each with the slots that the later
 operands use, and the places of the subscripts read late before it, live
@@ -97,7 +97,9 @@ operation. When it is skipped, a local value it would have consumed
 dies as soon as the left operand decides the result, before either
 branch of an `if` runs. Temporaries that the right operand would have
 created need no cleanup.
-A method call never destroys the slot it
+The callee of a call of a value is its first operand, evaluated before
+the arguments, which are passed by the conventions of its function type
+(`valueModes`, `valueParams`). A method call never destroys the slot it
 consumes, though it uses it, and its receiver is an operand only when the
 call evaluates it (`receiverOperand`). The argument of $`\mathsf{List}[u](e)` is
 used by reference, as that of `len`, so a value whose last use it is dies
@@ -128,23 +130,23 @@ on each path without traversing that operand again.
 :::
 
 ```pins
-MojoGrimoire.Elab.droppedIn 9042360765056672266
+MojoGrimoire.Elab.droppedIn 14384944964625571009
 
 MojoGrimoire.Elab.droppedList 15373149855560703649
 
-MojoGrimoire.Elab.elabExpr 9582778265864784929
+MojoGrimoire.Elab.elabExpr 5420373174584805826
 
 MojoGrimoire.Elab.elabOps 15399935918155689002
 
-MojoGrimoire.Elab.elabLate 5194265425883246438
+MojoGrimoire.Elab.elabLate 16592710162809197073
 
 MojoGrimoire.Elab.elabPlace 14691967027537707034
 
-MojoGrimoire.Elab.isPlace 16270763079179206306
+MojoGrimoire.Elab.isPlace 10151373798584399529
 
 MojoGrimoire.Elab.isPlace_iff 17284057226910010098
 
-MojoGrimoire.Elab.indexEarly 387657961669488842
+MojoGrimoire.Elab.indexEarly 17932030387998760168
 
 MojoGrimoire.Elab.indexExpr 8155627077838371348
 

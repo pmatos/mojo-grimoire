@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Pass
+import MojoGrimoire.Check.FnTypes
 
 /-!
 The order of the errors among a call's arguments (#89, #96 part 9, #335).
@@ -184,6 +185,35 @@ def valueArg (prog : Program) (rest : Option (CheckError → CheckM Unit)) (e : 
   | none => resultCopyLast e fit t check retry
   | some rest => resultArg prog e fit t check retry rest
 
+/-- The type of the function `f` of the program used as a value
+(`funTy`), which instantiates `f` as a call of it does. -/
+def funRefTy (prog : Program) (f : Name) : CheckM Ty := do
+  let some fd := findFun prog f | throw (.unknownVariable f)
+  instCall prog f
+  pure (funTy fd)
+
+/-- The type of the value `e` where a value of the type `t` is expected,
+given `value`, its check: a function of the program named as a value
+converts to `t` when its type converts to it (`nameConverts`), and any
+other value has the type `value` gives. -/
+def valueAt (prog : Program) (t : Ty) (e : Expr) (value : CheckM Ty) : CheckM Ty :=
+  match e with
+  | .funRef f => do
+    let u ← funRefTy prog f
+    pure (if nameConverts u t then t else u)
+  | _ => value
+
+/-- The type of the function `f` of the program named as a value, which
+an assignment to the place `target`, when there is one, converts to the
+place's type as `valueAt` says. -/
+def funRefAt (prog : Program) (f : Name) : Option Place → CheckM Ty
+  | some q => do valueAt prog (← placeTy prog q) (.funRef f) (funRefTy prog f)
+  | none => funRefTy prog f
+
+theorem valueAt_of_ne {prog : Program} {t : Ty} {e : Expr} {value : CheckM Ty}
+    (h : ∀ f, e ≠ .funRef f) : valueAt prog t e value = value := by
+  cases e <;> simp_all [valueAt]
+
 /-- Checks a value argument at its parameter convention, including the
 implicit copy of a returned reference and the mutability of a transferred
 place. Its match waits as `deferMatch?` says, when `rest` checks what comes
@@ -209,7 +239,7 @@ def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : 
     if prm.conv == .mutable then
       mutableTransfer
       deferMatch? rest typing (throw (notPlaceError prog fit callee e))
-    valueArg prog rest e fit prm.ty check (returnsRef prog e)
+    valueArg prog rest e fit prm.ty (fun r => valueAt prog prm.ty e (check r)) (returnsRef prog e)
     let k ← mark
     pure (← lateLocs prog e, k)
 

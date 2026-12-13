@@ -244,13 +244,13 @@ of operands gives `arityMismatch` (`invertTy`).
 :::
 
 ```pins
-MojoGrimoire.Check.checkLogicTemps 10592251321426413413
+MojoGrimoire.Check.checkLogicTemps 17742216541740093733
 
-MojoGrimoire.Check.checkBinaryTemps 4433152536850717200
+MojoGrimoire.Check.checkBinaryTemps 9983115375743113764
 
-MojoGrimoire.Check.heldLeft 9652590236561042709
+MojoGrimoire.Check.heldLeft 18167673334848603848
 
-MojoGrimoire.Check.readsSelf 8923632973696637579
+MojoGrimoire.Check.readsSelf 11497015888815315677
 
 MojoGrimoire.Check.boolInitSite 16484674487356554342
 
@@ -264,9 +264,9 @@ MojoGrimoire.Check.expectLiteralArg 11647629737229008436
 
 MojoGrimoire.Check.expectLiteralArg_notBool 5972446331926751375
 
-MojoGrimoire.Check.checkBinary 10740594896371769278
+MojoGrimoire.Check.checkBinary 4124881078422201473
 
-MojoGrimoire.Check.structMisfit 10776345827205039381
+MojoGrimoire.Check.structMisfit 5575797709582066830
 
 MojoGrimoire.Check.methodUnaryTy 6478928700362987877
 

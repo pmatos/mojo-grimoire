@@ -1,0 +1,71 @@
+import VersoManual
+import MojoGrimoire.Check.TypeNames
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Names in type annotations" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Check.findStruct
+*Struct names.* A struct name selects the first struct in the program
+declared with that name. If no such struct exists, the name is unknown.
+:::
+
+:::readable MojoGrimoire.Check.unknownTyName MojoGrimoire.Check.unknownParamsName
+*Definition: types that name no declaration.* A type names no declaration
+when a struct name in it names no struct the program declares, itself or
+through its lists, arrays and the parameters and result of its function
+types, at any depth. A variable that hides a
+name in a type gives its own error first (`hiddenTypeError`).
+:::
+
+:::readable MojoGrimoire.Check.hiddenTypeError MojoGrimoire.Check.typeNameError
+*Definition: the error of a name in a type.* A variable used as a type
+is `valueAsType`. Brackets on a variable named `List` or `Array` are
+a subscript. Its error is the error of the type at this position.
+A type as an index of an `Int` is `typeMismatch`, and two arguments
+to its getter are `arityMismatch`. A list or array has no matching
+getter for a type argument. A value with no subscript is `notAList`,
+and one with a setter alone lacks the getter. A subscript yielding
+an `Int` used as a callee lacks `__call__`. A name of a struct the
+program does not declare is `unknownVariable`. Any other type has
+no such error.
+:::
+
+:::readable MojoGrimoire.Check.repeatedParam MojoGrimoire.Check.repeatedInTy MojoGrimoire.Check.repeatedInParams
+*Definition: repeated parameter names.* Each function type introduces
+its own parameter names. A name can occur only once in that list, even
+in a function type inside a list, array, parameter or result. Any number
+of parameters may be unnamed.
+:::
+
+:::readable MojoGrimoire.Check.typeError
+*Definition: the error of a type.* A parameter, a result or a variable
+declared with a type that no value may have is rejected with
+the error of its name if it has one (`typeNameError`), with `duplicate` for a repeated
+parameter name in a function type, and with `invalidType` otherwise.
+:::
+
+```pins
+MojoGrimoire.Check.findStruct 869460393663890139
+
+MojoGrimoire.Check.unknownTyName 14504769267572784614
+
+MojoGrimoire.Check.unknownParamsName 7843687378210660410
+
+MojoGrimoire.Check.hiddenTypeError 6453157285409365078
+
+MojoGrimoire.Check.typeNameError 9842068396554259462
+
+MojoGrimoire.Check.repeatedParam 3225993326253284542
+
+MojoGrimoire.Check.repeatedInTy 11711721394291361274
+
+MojoGrimoire.Check.repeatedInParams 15034752496282651452
+
+MojoGrimoire.Check.typeError 11450242547666230517
+```

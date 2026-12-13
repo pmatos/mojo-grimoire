@@ -105,6 +105,9 @@ around it. A release around the call keeps its location. A second release
 around that operand takes the value first, which requires it to be live.
 A place with destructions around it names nothing.
 Any other expression, a struct's construction included, is rejected.
+A function of the program used as a value lives in no memory, so a binding
+of it is $`\mathsf{escapingReference}`, and so is a return of it, once
+its type is compared with the result type.
 A place through the element of an $`\mathsf{Int}` has no memory origin,
 and is $`\mathsf{escapingReference}`, in a binding or a return alike,
 once the place is typed, and in a return once its type is compared with
@@ -141,15 +144,15 @@ one, or anything under one, is $`\mathsf{escapingReference}`; an element
 of an array, at any depth, stays within the array's origin.
 :::
 ```pins
-MojoGrimoire.Check.checkRefCall 11767986270954337038
+MojoGrimoire.Check.checkRefCall 15736121414666853354
 
 MojoGrimoire.Check.checkRefCall_id 3823275941213167528
 
 MojoGrimoire.Check.locateResult 4276422306750194342
 
-MojoGrimoire.Check.valueReturn 16374011180299928376
+MojoGrimoire.Check.valueReturn 4828222662030663312
 
-MojoGrimoire.Check.noneValue 7692732351548762876
+MojoGrimoire.Check.noneValue 12822490661116135947
 
 MojoGrimoire.Check.locatePlace 8185432249138086994
 
@@ -159,19 +162,19 @@ MojoGrimoire.Check.refOfPlace 18265952776284340354
 
 MojoGrimoire.Check.noMemoryOrigin 14965463027077775464
 
-MojoGrimoire.Check.refTarget 1557598512989108110
+MojoGrimoire.Check.refTarget 13602051212956066432
 
-MojoGrimoire.Check.refCall 12084162660986370265
+MojoGrimoire.Check.refCall 14310078840341709290
 
 MojoGrimoire.Check.refLocated 4105107793004664059
 
-MojoGrimoire.Check.refReturn 1664530293947557267
+MojoGrimoire.Check.refReturn 17786006547765870423
 
-MojoGrimoire.Check.structMisfit 10776345827205039381
+MojoGrimoire.Check.structMisfit 5575797709582066830
 
-MojoGrimoire.Check.refSubscripts 17057746697629508250
+MojoGrimoire.Check.refSubscripts 6803772187776452032
 
 MojoGrimoire.Check.withinOrigin 16684585582372494429
 
-MojoGrimoire.Check.testMisfit 6823714585395815696
+MojoGrimoire.Check.testMisfit 1918204320698322520
 ```

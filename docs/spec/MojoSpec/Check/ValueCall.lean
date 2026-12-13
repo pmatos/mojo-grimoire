@@ -1,0 +1,39 @@
+import VersoManual
+import MojoGrimoire.Check.ValueCall
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Calls of values: readable blocks" =>
+
+:::moduleDocs
+:::
+
+A function of the program named as a value, and the call of a value of a
+function type.
+
+:::readable MojoGrimoire.Check.valueCallee
+*Definition: the callee of a call of a value.* The errors of a call of a
+value name no function: they name its callee, the first operand.
+:::
+
+:::readable MojoGrimoire.Check.checkValueCall
+*Definition: the call of a value.* A call of a value passes its callee as
+its first operand, by value, then its arguments. When the callee has a
+function type, which must be the type recorded in the call, the callee is
+matched with a `read` parameter of that type and the arguments with the
+type's parameters, in the order and with the errors of an ordinary call:
+a callee that is an expression is evaluated before the arguments, and a
+callee that is a place is read after them. The arguments are passed by
+the type's conventions, and the call gives a value of the type's result.
+A callee of a function type other than the recorded one is a type
+mismatch; a callee of any other type has no `__call__`: once its
+arguments are typed, the call is `missingMethod`.
+:::
+
+```pins
+MojoGrimoire.Check.valueCallee 4461224663499496554
+
+MojoGrimoire.Check.checkValueCall 4825465998027792626
+```

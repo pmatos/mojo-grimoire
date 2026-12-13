@@ -34,9 +34,9 @@ directly gives `uninitializedUse`.
 :::
 
 ```pins
-MojoGrimoire.Check.printGroups 16618712643850603372
+MojoGrimoire.Check.printGroups 16433440676081916913
 
 MojoGrimoire.Check.checkPrintMoves 14958817580556187735
 
-MojoGrimoire.Check.checkPrintLiteralDrops 15033982083080897831
+MojoGrimoire.Check.checkPrintLiteralDrops 6968584544220004842
 ```

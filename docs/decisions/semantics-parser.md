@@ -22,11 +22,11 @@ reads but the subset excludes end with exit 3 too
   rules on the declaration, register-passable fields and no destructor,
   are `traitConformance` (#217,
   [conformance-classes-traits.md](conformance-classes-traits.md)).
-  Trait names are kept for lookup and `RegisterPassable` origins
-  (#225). The only decorator is `@fieldwise_init`. A function's
-  `raises` is recorded beside the program, for the calls that may raise, which are outside the
-  subset ([semantics-subset.md](semantics-subset.md#outside-the-subset),
-  #938); the program does not record it.
+  The parser keeps trait names for lookup and `RegisterPassable`
+  origins (#225). It accepts only the `@fieldwise_init` decorator on a
+  struct. A function records `raises` for its type as a value and for
+  calls that may raise. See [function values](semantics-function-values.md)
+  and [exclusions](semantics-subset.md#outside-the-subset) (#418, #938).
 - `f(p).a` is read by binding the call
   ([semantics-references-calls.md](semantics-references-calls.md), #83).
 - `imm` is the immutable convention, which the checker calls `read`, as

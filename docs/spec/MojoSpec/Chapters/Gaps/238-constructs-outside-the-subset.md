@@ -15,8 +15,16 @@ def main():
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
 - A call of `range` anywhere but as the one argument of `List[T](…)`
   ([#239](https://github.com/pmatos/mojo-grimoire/issues/239)).
-- A function used as a value
-  ([#418](https://github.com/pmatos/mojo-grimoire/issues/418)).
+- On a function of the program: a transfer `f^` or a subscript `f[…]` of
+  its name ([#932](https://github.com/pmatos/mojo-grimoire/issues/932)), a
+  field or a method of its name
+  ([#933](https://github.com/pmatos/mojo-grimoire/issues/933)), and, as a
+  value, an overloaded function, a function with a `ref` parameter or one
+  that returns a reference
+  ([#934](https://github.com/pmatos/mojo-grimoire/issues/934)).
+- `List[T](…)` of a function type `T`, with arguments, whose elements Mojo
+  gives a type that its compiler makes for them
+  ([#969](https://github.com/pmatos/mojo-grimoire/issues/969)).
 - A compile-time member of a value, including the type `xs.T` of the
   elements of a list or array, its iterator types and the flags for
   trivial copy, move and destruction. For example, Mojo prints `False`

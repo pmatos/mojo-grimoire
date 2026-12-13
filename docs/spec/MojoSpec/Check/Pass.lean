@@ -40,7 +40,8 @@ expressions they check, so that validation's recursion still ends.
 
 :::readable MojoGrimoire.Check.lift MojoGrimoire.Check.expect
 *Definition: helpers.* `lift` runs a lookup of the program's tables inside
-validation, and `expect` rejects a type other than the one expected.
+validation, and `expect` rejects a type other than the one expected,
+unless it is a function type that converts to it (`fnConverts`).
 :::
 
 :::readable MojoGrimoire.Check.checkTemp
@@ -80,12 +81,6 @@ declares, `__deinit__` or its older name `__del__`, or else the destructor
 that Mojo synthesizes, `__del__`; destroying a list or an array calls its elements'. The instantiation phase records each call
 (`InstEvent`), and the order of the bodies follows them
 (`MojoGrimoire.Check.checkInst`).
-:::
-
-:::readable MojoGrimoire.Check.afterMethod
-*Definition: what follows a method call.* A call of a struct's method
-instantiates its body. An assignment to a slice, plain or augmented, names
-a place that may not change, and is `immutablePlace`.
 :::
 
 :::readable MojoGrimoire.Check.refResult
@@ -152,13 +147,16 @@ parameter takes, and beginning the next step for any other argument, and
 ends with no parameter, no argument or no mark left.
 :::
 
-:::readable MojoGrimoire.Check.passPlace
+:::readable MojoGrimoire.Check.expectCopyArg MojoGrimoire.Check.passPlace
 *Rule: passing a place.* A place passed to a `read` or `ref` parameter
 must be initialized and of the parameter's type; one passed `mut` must
 also be a place the function may change, before its type is matched:
 a `read` parameter `b: Bool` passed to `mut a: Int` is `immutablePlace`;
 one passed `var` or `deinit`
-is copied implicitly. No argument may be passed `out`. A misfit is
+is copied implicitly. Copying a function from a place requires the
+parameter names in its type to match, even for an element in a literal.
+A synthesized fieldwise initializer permits different parameter names.
+No argument may be passed `out`. A misfit is
 reported as the call's fit says.
 :::
 
@@ -182,15 +180,15 @@ An ordinary call borrows an argument passed to a parameter that is neither `var`
 :::
 
 :::readable MojoGrimoire.Check.placeDrops MojoGrimoire.Check.exprDrops MojoGrimoire.Check.exprsDrops
-The destruction sites inside an expression include the sites in indexed places, nested operators and operands. They identify the ordinary variables that can end on just one path of a logical expression.
+The destruction sites inside an expression include the sites in indexed places, nested operators and operands, including the callee of an indirect call. They identify the ordinary variables that can end on just one path of a logical expression.
 :::
 
 ```pins
-MojoGrimoire.Check.Below 14344136765144672524
+MojoGrimoire.Check.Below 6068678378853276846
 
 MojoGrimoire.Check.lift 16312255200435881585
 
-MojoGrimoire.Check.expect 11568174640574073020
+MojoGrimoire.Check.expect 9247453398846584041
 
 MojoGrimoire.Check.checkTemp 14045333806490787148
 
@@ -206,27 +204,27 @@ MojoGrimoire.Check.calleeBody 2328447951143615790
 
 MojoGrimoire.Check.instCall 16735523814207871652
 
-MojoGrimoire.Check.destructorOf 7974832603499624125
+MojoGrimoire.Check.destructorOf 11932386313672730172
 
 MojoGrimoire.Check.dropCall 3952888851104780886
 
 MojoGrimoire.Check.refResult 13272055008162649339
 
-MojoGrimoire.Check.resultCopyLast 3144241224625391705
+MojoGrimoire.Check.resultCopyLast 13032170049496014868
 
-MojoGrimoire.Check.returnsRef 16930303979602163549
+MojoGrimoire.Check.returnsRef 15972143509605989899
 
 MojoGrimoire.Check.misfitFirst 4964450364329851020
 
-MojoGrimoire.Check.rejectIntElem 2217308964587544217
+MojoGrimoire.Check.rejectIntElem 12265812178718940052
 
-MojoGrimoire.Check.plainIndices 3405918254792621606
+MojoGrimoire.Check.plainIndices 14910058534964342204
 
 MojoGrimoire.Check.passIntElem 6158276890670222518
 
 MojoGrimoire.Check.passPlaceArg 4588312053683210571
 
-MojoGrimoire.Check.recheckIntElemArgs 12537286467631049027
+MojoGrimoire.Check.recheckIntElemArgs 1591980837710515323
 
 MojoGrimoire.Check.recheckIntElemArgs_params_nil 912631571381703530
 
@@ -238,15 +236,15 @@ MojoGrimoire.Check.recheckIntElemArgs_place 18217619883267225992
 
 MojoGrimoire.Check.recheckIntElemArgs_other 4193861416772239125
 
-MojoGrimoire.Check.passPlace 4455892833916914053
+MojoGrimoire.Check.passPlace 771391285340135654
 
-MojoGrimoire.Check.typeFirst 7103306968116824940
+MojoGrimoire.Check.typeFirst 17412808474093772337
 
 MojoGrimoire.Check.ArgLoad 5893403720911883365
 
 MojoGrimoire.Check.placeDrops 678859560758847215
 
-MojoGrimoire.Check.exprDrops 16243225804384010190
+MojoGrimoire.Check.exprDrops 4348940481421368933
 
 MojoGrimoire.Check.exprsDrops 7326167548376719139
 
@@ -254,5 +252,5 @@ MojoGrimoire.Check.ArgLoad.retains 28635453982112513
 
 MojoGrimoire.Check.ArgLoad.borrowedBy 14158073789765569335
 
-MojoGrimoire.Check.afterMethod 17031783222810689396
+MojoGrimoire.Check.expectCopyArg 15476291891330815805
 ```

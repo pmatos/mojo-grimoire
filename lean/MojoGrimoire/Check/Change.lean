@@ -232,7 +232,8 @@ def transfersIn : Expr → List Place
   | .call _ args | .list _ args | .listInit _ args => transfersInList args
   | .binary _ a b => transfersIn a ++ transfersIn b
   | .unary _ a | .withDrops a _ _ _ | .temp _ a => transfersIn a
-  | .int _ | .bool _ | .str _ => []
+  | .callValue _ c args => transfersIn c ++ transfersInList args
+  | .int _ | .bool _ | .str _ | .funRef _ => []
 
 /-- The places that the transfers in `es` move (`transfersIn`). -/
 def transfersInList : List Expr → List Place

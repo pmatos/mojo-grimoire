@@ -27,6 +27,7 @@ open MojoGrimoire.Core
 def declaresStruct (prog : Program) (n : Name) : Bool :=
   prog.structs.any (·.name == n)
 
+mutual
 /-- The type `t` with the names of the builtin types that the program
 declares as structs bound to those structs: `Int` and `Bool`, itself and in
 the elements of a list or an array. `List[…]` or `Array[…]` of a struct of
@@ -37,7 +38,14 @@ def Ty.bindBuiltin (prog : Program) : Ty → Ty
   | .bool => if declaresStruct prog "Bool" then .struct "Bool" else .bool
   | .list t => .list (Ty.bindBuiltin prog t)
   | .array t n => .array (Ty.bindBuiltin prog t) n
+  | .fn ps r raises => .fn (FnParams.bindBuiltin prog ps) (Ty.bindBuiltin prog r) raises
   | t => t
+
+/-- The parameters `ps` of a function type with the types in them bound. -/
+def FnParams.bindBuiltin (prog : Program) : FnParams → FnParams
+  | .nil => .nil
+  | .cons x c t ps => .cons x c (Ty.bindBuiltin prog t) (FnParams.bindBuiltin prog ps)
+end
 
 mutual
 /-- The place `p` with the types in its indices bound. -/
@@ -58,6 +66,8 @@ def Expr.bindBuiltin (prog : Program) : Expr → Expr
   | .binary op a b => .binary op (Expr.bindBuiltin prog a) (Expr.bindBuiltin prog b)
   | .list u es => .list (Ty.bindBuiltin prog u) (Expr.listBindBuiltin prog es)
   | .listInit u es => .listInit (Ty.bindBuiltin prog u) (Expr.listBindBuiltin prog es)
+  | .callValue t c args =>
+    .callValue (Ty.bindBuiltin prog t) (Expr.bindBuiltin prog c) (Expr.listBindBuiltin prog args)
   | .withDrops e pre early post => .withDrops (Expr.bindBuiltin prog e) pre early post
   | e => e
 

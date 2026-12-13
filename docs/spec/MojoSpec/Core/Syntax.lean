@@ -77,6 +77,8 @@ list          [e^*]_t
 listInit      \mathsf{List}[t](e^+)
 withDrops     \mathsf{drops}(e; p^*; p^*; p^*)
 temp          \mathsf{temp}~x := e
+funRef        f
+callValue     e(e^*)_t
 ```
 
 Here $`n` is an integer, $`b` a boolean and $`s` a string literal.
@@ -116,6 +118,13 @@ Here $`n` is an integer, $`b` a boolean and $`s` a string literal.
   place $`x`. So the temporary lives as long as a local variable would:
   until the last use of the reference that points into it. No
   program contains it either: the destruction of values adds it.
+* $`f`, written where a value is expected with no call, is the function
+  $`f` of the program used as a value, of its function type. It is no
+  place: a function lives in no location.
+* $`e(e^*)_t` calls the value of the expression $`e`, of the function
+  type $`t`, with the arguments $`e^*`, which it passes as $`t` says. Any
+  call whose callee is not the name of a function, such as `g(1)` for a
+  variable `g`, `xs[0](1)` or `pick()(1)`, is one.
 :::
 
 :::readable MojoGrimoire.Core.LoopExit MojoGrimoire.Core.LoopExit.keyword
@@ -202,7 +211,7 @@ $`\mathsf{Bool}` inverts what it gives (`UnOp.invert`).
 ```pins
 MojoGrimoire.Core.Place 3140173656748331168
 
-MojoGrimoire.Core.Expr 11593910691130889592
+MojoGrimoire.Core.Expr 15783465051638111328
 
 MojoGrimoire.Core.Stmt 6024465665840456387
 
@@ -210,7 +219,7 @@ MojoGrimoire.Core.tempName 3102838610598899545
 
 MojoGrimoire.Core.isTempName 15625272700452964888
 
-MojoGrimoire.Core.tempsIn 10563742693182224556
+MojoGrimoire.Core.tempsIn 13822661619573287283
 
 MojoGrimoire.Core.tempsList 1253913538173496302
 
@@ -220,7 +229,7 @@ MojoGrimoire.Core.calleeMethod 12376173765103263475
 
 MojoGrimoire.Core.inPlaceCallee 66831210327192047
 
-MojoGrimoire.Core.boolTest 2399614366432885191
+MojoGrimoire.Core.boolTest 12153861475854511131
 
 MojoGrimoire.Core.LoopExit 16051971981709104493
 

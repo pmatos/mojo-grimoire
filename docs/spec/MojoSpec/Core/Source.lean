@@ -10,8 +10,8 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.Ty.sourceNames MojoGrimoire.Core.Place.sourceSyntax MojoGrimoire.Core.Expr.sourceSyntax MojoGrimoire.Core.sourceOperands
-A source type or place uses ordinary names. Source places may include transferred places and computed indices. Source expressions include inferred calls, methods, copies, transfers, binary and unary operations, and list and array construction. The same grammar applies to every operand and index. Explicit temporary fills and expression cleanups occur only in the form with explicit ownership.
+:::readable MojoGrimoire.Core.Ty.sourceNames MojoGrimoire.Core.FnParams.sourceNames MojoGrimoire.Core.Place.sourceSyntax MojoGrimoire.Core.Expr.sourceSyntax MojoGrimoire.Core.sourceOperands
+A source type or place uses ordinary names. Source places may include transferred places and computed indices. Source expressions include inferred calls, methods, copies, transfers, binary and unary operations, list and array construction, functions used as values and calls of values. A function type in source names no hidden variable in its parameters or its result. The same grammar applies to every operand and index. Explicit temporary fills and expression cleanups occur only in the form with explicit ownership.
 :::
 
 :::readable MojoGrimoire.Core.Stmt.sourceSyntax MojoGrimoire.Core.sourceBlock MojoGrimoire.Core.Stmt.IsSource
@@ -39,11 +39,11 @@ A source program carries evidence that all its declarations use source syntax. I
 :::
 
 ```pins
-MojoGrimoire.Core.Ty.sourceNames 2996941004306116974
+MojoGrimoire.Core.Ty.sourceNames 14759574503346732393
 
 MojoGrimoire.Core.Place.sourceSyntax 3184698417733097988
 
-MojoGrimoire.Core.Expr.sourceSyntax 9862845493990148553
+MojoGrimoire.Core.Expr.sourceSyntax 17342148132904812021
 
 MojoGrimoire.Core.sourceOperands 12471646900863589017
 
@@ -74,4 +74,6 @@ MojoGrimoire.Core.SourceProgram.ofCore?_isSome 9444298773688187481
 MojoGrimoire.Core.SourceProgram 17604528485040796937
 
 MojoGrimoire.Core.ElaboratedProgram 12895796664875514228
+
+MojoGrimoire.Core.FnParams.sourceNames 12588085600706077607
 ```

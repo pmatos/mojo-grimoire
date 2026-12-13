@@ -23,19 +23,19 @@ private def verdict (p : Program) : Option CheckError :=
 private def copyInitDecl : StructDecl :=
   ⟨"C", [("n", .int)], .explicit, false,
     some ⟨"__init__", [⟨.out, "self", .struct "C"⟩, ⟨.read, "n", .int⟩], .noneType,
-      [.assign (fld "self" "n") (.place (v "n"))], none⟩, none, [], [], false, []⟩
+      [.assign (fld "self" "n") (.place (v "n"))], none, false⟩, none, [], [], false, []⟩
 
 /-- `C` with `def __copyinit__(out self, other: Self)` of body `body`. -/
 private def copyInit (body : List Stmt) : StructDecl :=
   { copyInitDecl with methods :=
       [⟨"__copyinit__", [⟨.out, "self", .struct "C"⟩, ⟨.read, "other", .struct "C"⟩],
-        .noneType, body, none⟩] }
+        .noneType, body, none, false⟩] }
 
 /-- `C` with `def __moveinit__(out self, deinit existing: Self)` of body `body`. -/
 private def moveInit (body : List Stmt) : StructDecl :=
   { copyInitDecl with methods :=
       [⟨"__moveinit__", [⟨.out, "self", .struct "C"⟩, ⟨.deinit, "existing", .struct "C"⟩],
-        .noneType, body, none⟩] }
+        .noneType, body, none, false⟩] }
 
 /-- A program whose `main` copies `C(1)` into `d` and prints it. -/
 private def copyMain : List Stmt := [.decl "c" (.struct "C") (some (.call "C" [.int 1])),
@@ -46,18 +46,18 @@ private def moveMain : List Stmt := [.decl "t" (.struct "C") (some (.call "C" [.
   .decl "u" (.struct "C") (some (.transfer (v "t"))), .print [.place (fld "u" "n")]]
 
 /-- `def report(): pass`, which returns nothing. -/
-private def report : FunDecl := ⟨"report", [], .noneType, [], none⟩
+private def report : FunDecl := ⟨"report", [], .noneType, [], none, false⟩
 
 /-- `C` with the method `m` of parameters `params` and body `body`. -/
 private def method (params : List Param) (body : List Stmt) : Program :=
-  { structs := [{ copyInitDecl with methods := [⟨"m", params, .noneType, body, none⟩] }],
-    funs := [⟨"main", [], .noneType, [.print [.int 1]], none⟩] }
+  { structs := [{ copyInitDecl with methods := [⟨"m", params, .noneType, body, none, false⟩] }],
+    funs := [⟨"main", [], .noneType, [.print [.int 1]], none, false⟩] }
 
 private def copying (body : List Stmt) : Program :=
-  { structs := [copyInit body], funs := [⟨"main", [], .noneType, copyMain, none⟩] }
+  { structs := [copyInit body], funs := [⟨"main", [], .noneType, copyMain, none, false⟩] }
 
 private def moving (body : List Stmt) : Program :=
-  { structs := [moveInit body], funs := [⟨"main", [], .noneType, moveMain, none⟩] }
+  { structs := [moveInit body], funs := [⟨"main", [], .noneType, moveMain, none, false⟩] }
 
 -- The compiler takes the self argument of an `out` method from the
 -- parameter after it, so a method without one, or with one of another type,

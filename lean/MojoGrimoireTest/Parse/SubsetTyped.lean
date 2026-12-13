@@ -166,6 +166,10 @@ private def raising (raises : Bool) (body : List String) : List String :=
 #guard outside (raising false ["_ = boom(1)"]) 12 (outsideRaisingCall "boom")
 #guard outside (raising false ["var k = 0", "while boom(k) < 1:", "    k += 1"]) 13
   (outsideRaisingCall "boom")
+-- Naming the function does not call it. Its type governs the later call.
+#guard reads (raising false ["var g = boom"])
+#guard outside (raising false ["var g = boom", "print(g(1))"]) 13 (outsideRaisingCall "function value")
+#guard runLines (raising true ["var g = boom", "print(g(1))"]) == some (.finished ["1"])
 -- The same calls in a function that raises are in the subset, and run.
 #guard runLines (raising true ["print(boom(1))"]) == some (.finished ["1"])
 #guard runLines (raising true ["var s = S(4)", "var t = s + s", "print(s.m(), t.v)"]) ==
@@ -188,5 +192,17 @@ private def overloads (raisingFirst : Bool) (arg : String) : List String :=
 #guard outside (overloads true "1") 6 (outsideRaisingCall "f")
 #guard runLines (overloads false "1") == some (.finished ["1"])
 #guard outside (overloads false "True") 6 (outsideRaisingCall "f")
+
+-- The supplied comparison is nonraising. Only the source overload raises.
+private def raisingComparison (expr : String) : List String :=
+  ["def inc(x: Int) -> Int:", "    return x + 1", "@fieldwise_init",
+   "struct P(Equatable, Movable):", "    var x: Int",
+   "    def __eq__(self, g: def(Int) thin -> Int) raises -> Bool:",
+   "        return g(self.x) == 2", "def main():", "    var a = P(1)", s!"    print({expr})"]
+
+#guard outside (raisingComparison "a == inc") 10 (outsideRaisingCall "P.__eq__")
+#guard outside (raisingComparison "inc == a") 10 (outsideRaisingCall "P.__eq__")
+#guard outside (raisingComparison "a.__eq__(inc)") 10 (outsideRaisingCall "P.__eq__")
+#guard runLines (raisingComparison "a == a") == some (.finished ["True"])
 
 end MojoGrimoireTest.Parse.SubsetTyped

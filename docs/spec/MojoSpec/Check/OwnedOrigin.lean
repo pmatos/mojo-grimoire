@@ -77,7 +77,7 @@ any releases, identifies no consumed argument this way.
 ```pins
 MojoGrimoire.Check.receiverByCopy 17396927207367682626
 
-MojoGrimoire.Check.consumedTemp 583018080706438335
+MojoGrimoire.Check.consumedTemp 18335443534636029288
 
 MojoGrimoire.Check.bindOrigins 13232235696597047899
 
@@ -89,9 +89,9 @@ MojoGrimoire.Check.Signature.liveRef_parts 2315213379628565475
 
 MojoGrimoire.Check.Signature.ownedOrigin_none 1563442148761376880
 
-MojoGrimoire.Check.callCore 9104747260386028464
+MojoGrimoire.Check.callCore 6648710771427174517
 
-MojoGrimoire.Check.deadCall 13040011020943374052
+MojoGrimoire.Check.deadCall 10496687724179701936
 
 MojoGrimoire.Check.copiedReceiver 7405160971401239626
 
@@ -99,7 +99,7 @@ MojoGrimoire.Check.deadUse 6215307648100031029
 
 MojoGrimoire.Check.ownedTemp 11134522294195357257
 
-MojoGrimoire.Check.ownedArgs 9395313402830873428
+MojoGrimoire.Check.ownedArgs 322369968999606070
 
 MojoGrimoire.Check.Signature.liveRef 18097143750362831397
 

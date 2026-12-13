@@ -41,6 +41,8 @@ def stripExpr : Expr → Expr
   | .binary op a b => .binary op (stripExpr a) (stripExpr b)
   | .list t es => .list t (stripExprs es)
   | .listInit u es => .listInit u (stripExprs es)
+  | .funRef f => .funRef f
+  | .callValue t c args => .callValue t (stripExpr c) (stripExprs args)
   | .withDrops e _ _ _ | .temp _ e => stripExpr e
 
 /-- The expressions `es` with every `withDrops` in them erased. -/
@@ -149,7 +151,10 @@ theorem stripExpr_elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Pla
   | .listInit _ es => simp [elabExpr, Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps]
   | .copy p => simp [elabExpr, Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, elabPlaceSum_out, stripPlace_elabPlace]
   | .temp x v => simp [elabExpr, stripExpr, stripExpr_elabExpr]
-  | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .withDrops .. =>
+  | .callValue t c args =>
+    simp [elabExpr, Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps,
+      stripExpr_elabExpr]
+  | .int _ | .bool _ | .str _ | .place _ | .transfer _ | .withDrops .. | .funRef _ =>
     simp [elabExpr, stripExpr, elabPlaceSum_out, stripPlace_elabPlace]
 termination_by structural e
 
@@ -176,7 +181,7 @@ theorem stripExpr_elabLate (ctx : Ctx) (e : Expr) (after held : List Place) (due
     split <;> simp [Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps]
   | .temp x v => simp [elabLate, stripExpr, stripExpr_elabLate]
   | .method .. | .binary .. | .unary .. | .listInit .. | .copy _ | .int _ | .bool _
-    | .str _ | .place _ | .transfer _ | .withDrops .. =>
+    | .str _ | .place _ | .transfer _ | .withDrops .. | .funRef _ | .callValue .. =>
     simp [elabLate]
 termination_by structural e
 
@@ -340,8 +345,11 @@ theorem stripExpr_tempExpr (prog : Program) (env : TyEnv) (acc : Temps) (e : Exp
       stripPlace_tempPlace]
   | .unary _ a | .withDrops a _ _ _ | .temp _ a => simp [tempExpr, stripExpr, stripExpr_tempExpr]
   | .binary _ a b => simp [tempExpr, stripExpr, stripExpr_tempExpr]
-  | .int _ | .bool _ | .str _ => simp [tempExpr]
+  | .int _ | .bool _ | .str _ | .funRef _ => simp [tempExpr]
   | .place p | .transfer p | .copy p => simp [tempExpr, stripExpr, stripPlace_tempPlace]
+  | .callValue t c args =>
+    simp [tempExpr, stripExpr, stripExpr_tempExpr, stripExprs_tempArgs, stripExprs_wrapLateGetters,
+      tempArgs_length]
 termination_by structural e
 
 /-- Naming and cleaning up temporary origins preserves the indices of a place. -/

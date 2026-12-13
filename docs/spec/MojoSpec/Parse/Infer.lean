@@ -48,7 +48,8 @@ its getter as a method.
 :::
 
 :::readable MojoGrimoire.Parse.inferPrint
-*Definition: `print`.* `print(…)` is a call of the `__call__` of a
+*Definition: `print`.* `print(…)` is a call of the value of a variable
+named `print` of a function type, or of the `__call__` of a
 variable named `print` whose struct declares one, its arguments expected
 to have the types of that method's parameters; with no variable
 of that name in scope, a call of the program's own struct or function
@@ -64,7 +65,7 @@ call supplies a value.
 $`\mathsf{Int}` or a list is its test $`\mathsf{truth}\ c`, which borrows
 a bare $`p\,\hat{}`. A struct that declares `__bool__` calls it, so a bare
 $`p\,\hat{}` follows the convention of `self` as in any call (`toBool`). A struct without that
-method, an array or a value of type `None` also gets the test
+method, an array, a function value or a value of type `None` also gets the test
 $`\mathsf{truth}\ c`. It gives `missingMethod` for `__bool__` after the
 condition itself has a type and before a read or copy of its value.
 Other conditions stay as inference gives them.
@@ -86,7 +87,9 @@ expected to have the declared type of its variable, an assigned value the
 type of the place it is assigned to, and a returned value the function's
 result. The target of a `ref` binding, and the value a function that
 returns a reference returns, keep a place as it is (`inferTarget`), so a
-subscript of a struct there is not read through its getter.
+subscript of a struct there is not read through its getter; the name of
+a function of the program there is the function as a value, which has no
+location to bind.
 A binding `ref x = p^` borrows the transfer (`borrowedTransfer`).
 For a type used by value, such as `Int`, inference already turned
 `p^` into `p`. Otherwise the target is the place `transferred p`.
@@ -154,23 +157,23 @@ are found apart, by `parseSubset`.
 ```pins
 MojoGrimoire.Parse.FunDecl.inferStart 9283004221484953664
 
-MojoGrimoire.Parse.eagerValue 1235852850142766857
+MojoGrimoire.Parse.eagerValue 11363361738237189547
 
-MojoGrimoire.Parse.inferPrint 10875739521897223908
+MojoGrimoire.Parse.inferPrint 15213641826358360659
 
 MojoGrimoire.Parse.inferCond 1916471872781551724
 
-MojoGrimoire.Parse.inferTarget 611163056951022123
+MojoGrimoire.Parse.inferTarget 13506630244266960222
 
-MojoGrimoire.Parse.inferStmt 8916127009904065656
+MojoGrimoire.Parse.inferStmt 3926775591166449771
 
-MojoGrimoire.Parse.inferBlock 17541987336303407467
+MojoGrimoire.Parse.inferBlock 785740109414039267
 
 MojoGrimoire.Parse.borrowReturned 12098330295528288373
 
 MojoGrimoire.Parse.borrowReturnedIn 5092643093023748585
 
-MojoGrimoire.Parse.inferFun 10787882415397772602
+MojoGrimoire.Parse.inferFun 10865010196229957111
 
 MojoGrimoire.Parse.inferStruct 18241566799410221417
 

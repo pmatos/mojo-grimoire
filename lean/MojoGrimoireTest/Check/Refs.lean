@@ -27,7 +27,7 @@ private def resDecl : StructDecl :=
 private def boxDecl : StructDecl :=
   ⟨"Box", [("r", res)], .none, true, none, none,
     [⟨"get", [⟨.ref, "self", .struct "Box"⟩], .struct "Box",
-      [.ret (some (use "self"))], some ["self"]⟩], [], false, []⟩
+      [.ret (some (use "self"))], some ["self"], false⟩], [], false, []⟩
 
 /-- `@fieldwise_init struct Pair: var items: Array[Int, 2]` -/
 private def pairDecl : StructDecl :=
@@ -37,52 +37,52 @@ private def pairDecl : StructDecl :=
 if first: return a else: return b` -/
 private def pick : FunDecl :=
   ⟨"pick", [⟨.ref, "a", res⟩, ⟨.ref, "b", res⟩, ⟨.read, "first", .bool⟩], res,
-    [.ifElse (use "first") [.ret (some (use "a"))] [.ret (some (use "b"))]], some ["a", "b"]⟩
+    [.ifElse (use "first") [.ret (some (use "a"))] [.ret (some (use "b"))]], some ["a", "b"], false⟩
 
 /-- `def left(ref a: Res, ref b: Res) -> ref [a] Res: return a` -/
 private def left : FunDecl :=
-  ⟨"left", [⟨.ref, "a", res⟩, ⟨.ref, "b", res⟩], res, [.ret (some (use "a"))], some ["a"]⟩
+  ⟨"left", [⟨.ref, "a", res⟩, ⟨.ref, "b", res⟩], res, [.ret (some (use "a"))], some ["a"], false⟩
 
 /-- `def look(a: Res) -> ref [a] Res: return a` -/
 private def look : FunDecl :=
-  ⟨"look", [⟨.read, "a", res⟩], res, [.ret (some (use "a"))], some ["a"]⟩
+  ⟨"look", [⟨.read, "a", res⟩], res, [.ret (some (use "a"))], some ["a"], false⟩
 
 /-- `def bigger(ref a: Int, ref b: Int) -> ref [a, b] Int` -/
 private def bigger : FunDecl :=
   ⟨"bigger", [⟨.ref, "a", .int⟩, ⟨.ref, "b", .int⟩], .int,
     [.ifElse (.binary .gt (use "a") (use "b")) [.ret (some (use "a"))] [.ret (some (use "b"))]],
-    some ["a", "b"]⟩
+    some ["a", "b"], false⟩
 
 private def lib : List FunDecl :=
-  [⟨"show", [⟨.read, "r", res⟩], .noneType, [], none⟩,
-   ⟨"bump", [⟨.mutable, "r", res⟩], .noneType, [], none⟩,
-   ⟨"consume", [⟨.owned, "r", res⟩], .noneType, [], none⟩,
-   ⟨"swapRes", [⟨.mutable, "a", res⟩, ⟨.mutable, "b", res⟩], .noneType, [], none⟩,
+  [⟨"show", [⟨.read, "r", res⟩], .noneType, [], none, false⟩,
+   ⟨"bump", [⟨.mutable, "r", res⟩], .noneType, [], none, false⟩,
+   ⟨"consume", [⟨.owned, "r", res⟩], .noneType, [], none, false⟩,
+   ⟨"swapRes", [⟨.mutable, "a", res⟩, ⟨.mutable, "b", res⟩], .noneType, [], none, false⟩,
    pick, left, look, bigger]
 
 /-- `def pickInt(ref x: Int) -> ref [x] Int: return x` -/
 private def pickInt : FunDecl :=
-  ⟨"pickInt", [⟨.ref, "x", .int⟩], .int, [.ret (some (use "x"))], some ["x"]⟩
+  ⟨"pickInt", [⟨.ref, "x", .int⟩], .int, [.ret (some (use "x"))], some ["x"], false⟩
 
 /-- `def chooseInt(ref a: Int, ref b: Int) -> ref [a] Int: return a` -/
 private def chooseInt : FunDecl :=
   ⟨"chooseInt", [⟨.ref, "a", .int⟩, ⟨.ref, "b", .int⟩], .int,
-    [.ret (some (use "a"))], some ["a"]⟩
+    [.ret (some (use "a"))], some ["a"], false⟩
 
 /-- `def pick2Int(ref a: Int, ref b: Int, first: Bool) -> ref [a, b] Int` -/
 private def pick2Int : FunDecl :=
   ⟨"pick2Int", [⟨.ref, "a", .int⟩, ⟨.ref, "b", .int⟩, ⟨.read, "first", .bool⟩], .int,
     [.ifElse (use "first") [.ret (some (use "a"))] [.ret (some (use "b"))]],
-    some ["a", "b"]⟩
+    some ["a", "b"], false⟩
 
 /-- `def idInt(v: Int) -> Int: return v` -/
 private def idInt : FunDecl :=
-  ⟨"idInt", [⟨.read, "v", .int⟩], .int, [.ret (some (use "v"))], none⟩
+  ⟨"idInt", [⟨.read, "v", .int⟩], .int, [.ret (some (use "v"))], none, false⟩
 
 /-- The program with the extra functions `funs` and a `main` whose body is
 `body`. -/
 private def prog (body : List Stmt) (funs : List FunDecl := []) : Program :=
-  { structs := [resDecl, boxDecl, pairDecl], funs := lib ++ funs ++ [⟨"main", [], .noneType, body, none⟩] }
+  { structs := [resDecl, boxDecl, pairDecl], funs := lib ++ funs ++ [⟨"main", [], .noneType, body, none, false⟩] }
 
 private def verdict (p : Program) : Option CheckError :=
   match checkProgram p with
@@ -150,42 +150,42 @@ private def bindAfterMove : List Stmt :=
 
 -- `def wrong(ref a: Res, ref b: Res) -> ref [a] Res: return b`
 #guard verdict (prog [] [⟨"wrong", [⟨.ref, "a", res⟩, ⟨.ref, "b", res⟩], res,
-  [.ret (some (use "b"))], some ["a"]⟩]) == some (.escapingReference "wrong")
+  [.ret (some (use "b"))], some ["a"], false⟩]) == some (.escapingReference "wrong")
 
 -- `def twice(ref y: Int) -> ref [y] Int: return pickInt(1)`: a returned
 -- reference to a temporary origin argument is an escaping reference (#366),
 -- and the result type is compared first.
 #guard verdict (prog [] [pickInt, ⟨"twice", [⟨.ref, "y", .int⟩], .int,
-  [.ret (some (.call "pickInt" [.int 1]))], some ["y"]⟩]) ==
+  [.ret (some (.call "pickInt" [.int 1]))], some ["y"], false⟩]) ==
   some (.escapingReference "twice")
 #guard verdict (prog [] [pickInt, ⟨"twice", [⟨.ref, "y", .int⟩], .bool,
-  [.ret (some (.call "pickInt" [.int 1]))], some ["y"]⟩]) ==
+  [.ret (some (.call "pickInt" [.int 1]))], some ["y"], false⟩]) ==
   some (.typeMismatch .bool .int)
 
 -- The same for a construction, a call's result and an operation.
 #guard verdict (prog [] [⟨"twice", [⟨.ref, "y", res⟩], res,
-  [.ret (some (.call "look" [.call "Res" [.int 1]]))], some ["y"]⟩]) ==
+  [.ret (some (.call "look" [.call "Res" [.int 1]]))], some ["y"], false⟩]) ==
   some (.escapingReference "twice")
 #guard verdict (prog [] [pickInt, idInt, ⟨"twice", [⟨.ref, "y", .int⟩], .int,
-  [.ret (some (.call "pickInt" [.call "idInt" [.int 1]]))], some ["y"]⟩]) ==
+  [.ret (some (.call "pickInt" [.call "idInt" [.int 1]]))], some ["y"], false⟩]) ==
   some (.escapingReference "twice")
 #guard verdict (prog [] [pickInt, ⟨"twice", [⟨.ref, "y", .int⟩], .int,
-  [.ret (some (.call "pickInt" [.binary .add (.int 1) (.int 2)]))], some ["y"]⟩]) ==
+  [.ret (some (.call "pickInt" [.binary .add (.int 1) (.int 2)]))], some ["y"], false⟩]) ==
   some (.escapingReference "twice")
 
 -- One temporary origin argument among several: `return pick2Int(1, y, True)`.
 #guard verdict (prog [] [pick2Int, ⟨"twice", [⟨.ref, "y", .int⟩], .int,
-  [.ret (some (.call "pick2Int" [.int 1, use "y", .bool true]))], some ["y"]⟩]) ==
+  [.ret (some (.call "pick2Int" [.int 1, use "y", .bool true]))], some ["y"], false⟩]) ==
   some (.escapingReference "twice")
 
 -- A temporary passed to a parameter that the origin does not name is left
 -- out of the return's origins: `return chooseInt(y, 1)` is accepted.
 #guard verdict (prog [] [chooseInt, ⟨"get", [⟨.ref, "y", .int⟩], .int,
-  [.ret (some (.call "chooseInt" [use "y", .int 1]))], some ["y"]⟩]) == none
+  [.ret (some (.call "chooseInt" [use "y", .int 1]))], some ["y"], false⟩]) == none
 
 /-- A function `name(ref b: Box) -> ref [b] Res` whose body is `body`. -/
 private def fromBox (name : Name) (body : List Stmt) : FunDecl :=
-  ⟨name, [⟨.ref, "b", .struct "Box"⟩], res, body, some ["b"]⟩
+  ⟨name, [⟨.ref, "b", .struct "Box"⟩], res, body, some ["b"], false⟩
 
 private def br : Place := .field (v "b") "r"
 
@@ -203,44 +203,54 @@ private def br : Place := .field (v "b") "r"
 -- `def first(ref p: Pair) -> ref [p] Int: return p.items[0]`: an element of
 -- an array held in a field is still under the field.
 #guard verdict (prog [] [⟨"first", [⟨.ref, "p", .struct "Pair"⟩], .int,
-  [.ret (some (.place (.index (.field (v "p") "items") (.int 0))))], some ["p"]⟩]) ==
+  [.ret (some (.place (.index (.field (v "p") "items") (.int 0))))], some ["p"], false⟩]) ==
   some (.escapingReference "first")
 
 -- `def corner(ref g: Array[Array[Int, 2], 2]) -> ref [g] Int: return g[1][0]`
 #guard verdict (prog [] [⟨"corner", [⟨.ref, "g", .array (.array .int 2) 2⟩], .int,
-  [.ret (some (.place (.index (.index (v "g") (.int 1)) (.int 0))))], some ["g"]⟩]) == none
+  [.ret (some (.place (.index (.index (v "g") (.int 1)) (.int 0))))], some ["g"], false⟩]) == none
 
 -- `struct Box: def get(ref self) -> ref [self] Res: return self.r`
 #guard
   let get : FunDecl := ⟨"get", [⟨.ref, "self", .struct "Box"⟩], res,
-    [.ret (some (.place (.field (v "self") "r")))], some ["self"]⟩
+    [.ret (some (.place (.field (v "self") "r")))], some ["self"], false⟩
   verdict { structs := [resDecl, { boxDecl with methods := [get] }],
-            funs := [⟨"main", [], .noneType, [], none⟩] } ==
+            funs := [⟨"main", [], .noneType, [], none, false⟩] } ==
     some (.escapingReference "get")
 
 -- `def owned(var a: Res) -> ref [a] Res`: the reference names the
 -- argument's place, which the call consumes (#888).
 #guard verdict (prog [] [⟨"owned", [⟨.owned, "a", res⟩], res,
-  [.ret (some (use "a"))], some ["a"]⟩]) == none
+  [.ret (some (use "a"))], some ["a"], false⟩]) == none
 
 -- `def ownedInt(var a: Int) -> ref [a] Int`: a `var` `Int` has no
 -- memory origin (#888).
 #guard verdict (prog [] [⟨"ownedInt", [⟨.owned, "a", .int⟩], .int,
-  [.ret (some (use "a"))], some ["a"]⟩]) == some (.escapingReference "ownedInt")
+  [.ret (some (use "a"))], some ["a"], false⟩]) == some (.escapingReference "ownedInt")
 
 -- `def sr(a: Int) -> ref [a] Int`: a `read` `Int` or `Bool` has no memory
 -- origin (#225). A `mut` one cannot lend its origin either. A `ref` one can.
 #guard verdict (prog [] [⟨"sr", [⟨.read, "a", .int⟩], .int,
-  [.ret (some (use "a"))], some ["a"]⟩]) == some (.escapingReference "sr")
+  [.ret (some (use "a"))], some ["a"], false⟩]) == some (.escapingReference "sr")
 #guard verdict (prog [] [⟨"sr", [⟨.read, "a", .bool⟩], .bool,
-  [.ret (some (use "a"))], some ["a"]⟩]) == some (.escapingReference "sr")
+  [.ret (some (use "a"))], some ["a"], false⟩]) == some (.escapingReference "sr")
 #guard verdict (prog [] [⟨"sr", [⟨.ref, "a", .int⟩], .int,
-  [.ret (some (use "a"))], some ["a"]⟩]) == none
+  [.ret (some (use "a"))], some ["a"], false⟩]) == none
 
 #guard verdict (prog [] [⟨"sr", [⟨.mutable, "a", .int⟩], .int,
-  [.ret (some (use "a"))], some ["a"]⟩]) == some (.escapingReference "sr")
+  [.ret (some (use "a"))], some ["a"], false⟩]) == some (.escapingReference "sr")
 #guard verdict (prog [] [⟨"sr", [⟨.mutable, "a", .bool⟩], .bool,
-  [.ret (some (use "a"))], some ["a"]⟩]) == some (.escapingReference "sr")
+  [.ret (some (use "a"))], some ["a"], false⟩]) == some (.escapingReference "sr")
+
+-- A thin function has the same restriction on its origin (#418, #225).
+private def functionOrigin (c : Conv) : Option CheckError :=
+  let ty := Ty.fn (.cons none .read .int .nil) .int false
+  verdict (prog [] [⟨"sr", [⟨c, "a", ty⟩], ty, [.ret (some (use "a"))], some ["a"], false⟩])
+
+#guard functionOrigin .read == some (.escapingReference "sr")
+#guard functionOrigin .mutable == some (.escapingReference "sr")
+#guard functionOrigin .owned == some (.escapingReference "sr")
+#guard functionOrigin .ref == none
 
 -- `struct P(Copyable, RegisterPassable)`, `def sr(a: P) -> ref [a] P`.
 -- The restriction on an explicit RegisterPassable applies after the last
@@ -249,7 +259,7 @@ private def registerResult (conv : Conv) (os : List Name := ["a"]) : Option Chec
   let ty := Ty.struct "P"
   let sd : StructDecl := ⟨"P", [("n", .int)], .explicit, true, none, none, [], [], false,
     ["Copyable", "RegisterPassable"]⟩
-  let fd : FunDecl := ⟨"sr", [⟨conv, "a", ty⟩], ty, [.ret (some (use "a"))], some os⟩
+  let fd : FunDecl := ⟨"sr", [⟨conv, "a", ty⟩], ty, [.ret (some (use "a"))], some os, false⟩
   verdict { (prog [] [fd]) with structs := sd :: (prog []).structs }
 
 #guard registerResult .read == some (.escapingReference "sr")
@@ -263,32 +273,32 @@ private def registerResult (conv : Conv) (os : List Name := ["a"]) : Option Chec
 
 -- A read of an Int fails before a later missing name.
 #guard verdict (prog [] [⟨"sr", [⟨.read, "a", .int⟩], .int,
-  [.ret (some (use "a"))], some ["a", "missing"]⟩]) == some (.escapingReference "sr")
+  [.ret (some (use "a"))], some ["a", "missing"], false⟩]) == some (.escapingReference "sr")
 
 -- `def sr(var b: Int, a: Int) -> ref [b, a] Int`: the compiler finds the
 -- `read` `Int` before the `var` parameter, and before a `None` result.
 #guard verdict (prog [] [⟨"sr", [⟨.owned, "b", .int⟩, ⟨.read, "a", .int⟩], .int,
-  [.ret (some (use "a"))], some ["b", "a"]⟩]) == some (.escapingReference "sr")
+  [.ret (some (use "a"))], some ["b", "a"], false⟩]) == some (.escapingReference "sr")
 #guard verdict (prog [] [⟨"sr", [⟨.read, "a", .int⟩], .noneType,
-  [.ret none], some ["a"]⟩]) == some (.escapingReference "sr")
+  [.ret none], some ["a"], false⟩]) == some (.escapingReference "sr")
 
 -- `def sr(a: Int) -> ref [a] Int`, then `def g(a: Int, a: Int)`: the
 -- compiler resolves `g` after `sr`, unless a body before `sr` calls it
 -- (#231).
-#guard verdict (prog [] [⟨"sr", [⟨.read, "a", .int⟩], .int, [.ret (some (use "a"))], some ["a"]⟩,
-  ⟨"g", [⟨.read, "a", .int⟩, ⟨.read, "a", .int⟩], .noneType, [], none⟩]) == some (.escapingReference "sr")
-#guard verdict (prog [] [⟨"h", [], .noneType, [call "g" [.int 1, .int 2]], none⟩,
-  ⟨"sr", [⟨.read, "a", .int⟩], .int, [.ret (some (use "a"))], some ["a"]⟩,
-  ⟨"g", [⟨.read, "a", .int⟩, ⟨.read, "a", .int⟩], .noneType, [], none⟩]) == some (.duplicate "a")
+#guard verdict (prog [] [⟨"sr", [⟨.read, "a", .int⟩], .int, [.ret (some (use "a"))], some ["a"], false⟩,
+  ⟨"g", [⟨.read, "a", .int⟩, ⟨.read, "a", .int⟩], .noneType, [], none, false⟩]) == some (.escapingReference "sr")
+#guard verdict (prog [] [⟨"h", [], .noneType, [call "g" [.int 1, .int 2]], none, false⟩,
+  ⟨"sr", [⟨.read, "a", .int⟩], .int, [.ret (some (use "a"))], some ["a"], false⟩,
+  ⟨"g", [⟨.read, "a", .int⟩, ⟨.read, "a", .int⟩], .noneType, [], none, false⟩]) == some (.duplicate "a")
 
 -- `def sr(a: Int) -> ref [b, a] Int`: a name it does not know comes first.
 -- The compiler reports it as `unknownVariable`, the model as `invalidOrigin`.
 #guard verdict (prog [] [⟨"sr", [⟨.read, "a", .int⟩], .int,
-  [.ret (some (use "a"))], some ["b", "a"]⟩]) == some (.invalidOrigin "sr")
+  [.ret (some (use "a"))], some ["b", "a"], false⟩]) == some (.invalidOrigin "sr")
 
 /-- The body of `main` once elaborated. -/
 private def elabMain (body : List Stmt) : List Stmt :=
-  (elabFun (prog body) ⟨"main", [], .noneType, body, none⟩).body
+  (elabFun (prog body) ⟨"main", [], .noneType, body, none, false⟩).body
 
 -- `ref r = pick(a, b, True); print("x"); show(r)`: `a` and `b` live until the
 -- last use of `r`.

@@ -19,7 +19,7 @@ structs: `none` for a type that the model gives none, and for one that
 holds such a type by value. A list's header ends the lookup, whatever its
 elements. -/
 def typeLayout (table : List (Name × Layout)) : Ty → Option Layout
-  | .int => some .int
+  | .int | .fn .. => some .int
   | .bool => some .bool
   | .list _ => some .list
   | .array t n => (typeLayout table t).map (·.array n)
