@@ -52,18 +52,21 @@ theorem deadCallMethodReads (prog : Program) (s : Check.State) (p : Place) (m : 
 frame and supplies the checked mutation. -/
 theorem checkedListMutationStmt {prog : Program} {s : Check.State} {fd : FunDecl}
     {x name : Name} {args : List Expr}
-    (checked : ∀ ref, CheckReads (checkExprAs prog ref (.method (.var x) name args)) s
+    (checked : ∀ ref : Bool, CheckReads
+      (if ref then locateResult prog (.method (.var x) name args)
+       else checkExprAs prog false (.method (.var x) name args)) s
       (ListMutation prog (Strict s) s.vars (.method (.var x) name args))) :
     CheckReads (checkStmt prog fd (.expr (.method (.var x) name args))) s
       (fun _ => ∃ t, ListMutation prog (Strict s) s.vars (.method (.var x) name args) t) := by
   rw [Check.checkStmt_expr, Check.checkSimple_methodExpr]
   apply CheckReads.bind (deadCallMethodReads prog s _ _ _)
-  intro _ _
-  apply CheckReads.bind (checked _)
-  intro t mutation
-  apply CheckReads.bind mutation.tempOrigin
-  rintro _ rfl
-  exact CheckReads.pure _ ⟨t, mutation⟩
+  intro error _
+  cases error <;> first | apply CheckReads.bind (checked false) | apply CheckReads.bind (checked true)
+  all_goals
+    intro t mutation
+    apply CheckReads.bind mutation.tempOrigin
+    rintro _ rfl
+    exact CheckReads.pure _ ⟨t, mutation⟩
 
 
 /-- A local initialized by the result of a list mutation has the
@@ -171,9 +174,24 @@ theorem checkedOpListMutationStmt {prog : Program} {fd : FunDecl} {s s' : Check.
     (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars)
     (h : opListMutation prog L R P e = true) (check : (checkStmt prog fd (.expr e)).run s = .ok ((), s')) :
     CheckedScalarStmt prog L R P res (.expr e) s s' := by
-  obtain ⟨x, name, args, rfl, -, -, -⟩ := opListMutation_args h
-  obtain ⟨state, _, typed⟩ := checkedListMutationStmt (checkedOpListMutation mode fragment locals h ·)
-    s.changes () s' check
+  obtain ⟨x, name, args, rfl, inL, method, -⟩ := opListMutation_args h
+  have notP : P.lookup x = none := by
+    rcases method with rfl | rfl <;> cases args with
+    | nil => simp [opListMutation, opListPop] at h <;> simpa using h.2
+    | cons a rest => cases rest <;> simp [opListMutation, opListPop] at h <;> simpa using h.1.1.2
+  have list : ∀ v, s.vars.find? (·.name == x) = some v → ∃ u, v.ty = .list u := by
+    intro v found
+    have nameV : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
+    obtain ⟨_, u, ty, _⟩ := locals.access.list (List.mem_of_find?_eq_some found) (nameV ▸ inL) (by rwa [nameV])
+    exact ⟨u, ty⟩
+  have effect : ∀ ref : Bool, CheckReads
+      (if ref then locateResult prog (.method (.var x) name args)
+       else checkExprAs prog false (.method (.var x) name args)) s
+      (ListMutation prog (Strict s) s.vars (.method (.var x) name args)) := by
+    intro ref c t out ok
+    rw [Check.checkExprAs_listEffect (s := {s with changes := c}) ref args method list] at ok
+    exact checkedOpListMutation mode fragment locals h ref c t out ok
+  obtain ⟨state, _, typed⟩ := checkedListMutationStmt effect s.changes () s' check
   rw [state]
   exact .ofScope locals rfl (fun live => RunsStmt.listMutation typed live) (ScalarChanges.unchanged _) rfl rfl rfl
 

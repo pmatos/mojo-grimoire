@@ -14,8 +14,9 @@ A blank list declaration introduces a fresh uninitialized local. A pop can initi
 
 :::readable MojoGrimoire.Soundness.ListMutation.signature MojoGrimoire.Soundness.ListMutation.tempOrigin MojoGrimoire.Soundness.checkedListMutationStmt MojoGrimoire.Soundness.checkedListMutationInit MojoGrimoire.Soundness.ListMutation.evalLocal
 A list change calls the method of its list local with that method's signature: it has no reference origin, and of its arguments it changes and borrows only the list. So it supplies no hidden reference and keeps its result as an ordinary value. The same changed list is visible after a pop used as an initializer, whether the pop is read by value or by reference.
-The statement result follows when either mode of validating the
-method preserves the frame and supplies the same list mutation.
+A statement can leave a reference result unread. For an append or
+pop the result has no reference origin. Locating and reading the result
+therefore give the same list mutation and preserve the same frame.
 :::
 
 :::readable MojoGrimoire.Soundness.deadCallMethodReads
@@ -34,7 +35,7 @@ MojoGrimoire.Soundness.ListMutation.signature 2639522774172036005
 
 MojoGrimoire.Soundness.ListMutation.tempOrigin 1126601136280560199
 
-MojoGrimoire.Soundness.checkedListMutationStmt 1332697276547411307
+MojoGrimoire.Soundness.checkedListMutationStmt 6956272492636526769
 
 MojoGrimoire.Soundness.checkedListMutationInit 15881285979342288665
 

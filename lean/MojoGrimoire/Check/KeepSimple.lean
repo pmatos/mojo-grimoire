@@ -165,7 +165,18 @@ theorem checkSimple_expr_vars (prog : Program) (sig : FunDecl) {e : Expr} (plain
   obtain ⟨ec, _, _, _, ei⟩ := exprKept prog e plain
   rw [checkSimple_expr]
   keep_steps
-  all_goals first | rfl | exact ec _ _ _ _ | simp [plainExpr] at plain
+  all_goals first | rfl | exact ec _ _ _ _ | (simp [plainExpr] at plain; done) | skip
+  cases e with
+  | call f args =>
+    simp only [plainExpr] at plain
+    obtain ⟨_, _, _, each⟩ := argsKept prog args plain
+    rw [locateResult, checkRefCall]
+    keep_steps
+    all_goals first
+      | exact ec _ _ _ _
+      | exact (each _ (by simp_all)).indexed _ rfl _
+      | exact (each _ (by simp_all)).checked _ _ _ _
+  | _ => first | (simp [plainExpr] at plain; done) | (rw [locateResult, checkRefCall.eq_def]; exact ec _ _ _ _)
 
 theorem checkSimple_print_vars (prog : Program) (sig : FunDecl) {args : List Expr}
     (plain : plainArgs args = true) : SameVars (checkSimple prog sig (.print args)) := by

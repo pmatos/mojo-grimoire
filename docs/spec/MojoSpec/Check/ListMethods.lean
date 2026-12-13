@@ -20,7 +20,7 @@ A named receiver has no indices of its own. Its list type determines the signatu
 The call may change its list receiver. A read or owned argument contributes no additional mutable place. When the receiver is the only argument that the call changes or borrows, assigning the result to an ordinary local needs no construction-place change.
 :::
 
-:::readable MojoGrimoire.Check.tempOrigin_listMethod MojoGrimoire.Check.checkSimple_methodExpr MojoGrimoire.Check.checkExprAs_methodRootModes
+:::readable MojoGrimoire.Check.checkExprAs_listEffect MojoGrimoire.Check.tempOrigin_listMethod MojoGrimoire.Check.checkSimple_methodExpr MojoGrimoire.Check.checkExprAs_methodRootModes
 A list method has no temporary reference origin. Evaluating it as a statement or using its scalar result as an assigned value keeps those type and receiver rules.
 A method call in an expression statement chooses whether to check by
 reference from its result origin. The list methods have no consumed
@@ -28,6 +28,8 @@ result origin, so this choice leaves their typing unchanged.
 :::
 
 ```pins
+MojoGrimoire.Check.checkExprAs_listEffect 7536435465972981012
+
 MojoGrimoire.Check.checkExprAs_methodVar 11477893629700217669
 
 MojoGrimoire.Check.checkExprAs_listRoot 4445703453732371331
@@ -42,7 +44,7 @@ MojoGrimoire.Check.checkConstructed_listMethodRoot 2954792471304955895
 
 MojoGrimoire.Check.tempOrigin_listMethod 10018869064610743744
 
-MojoGrimoire.Check.checkSimple_methodExpr 1128168090654891233
+MojoGrimoire.Check.checkSimple_methodExpr 12136593047554209255
 
 MojoGrimoire.Check.checkExprAs_methodRootModes 918870052524084229
 ```

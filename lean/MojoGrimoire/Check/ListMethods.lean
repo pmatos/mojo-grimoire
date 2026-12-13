@@ -85,6 +85,31 @@ theorem checkExprAs_methodVarMissing {prog : Program} {s : State} {x name : Name
   rfl
 
 
+/-- Checking a list mutation for effect uses the same result check as
+reading it. Neither built-in signature names a reference origin. -/
+theorem checkExprAs_listEffect {prog : Program} {s : State} {x name : Name} (ref : Bool) (args : List Expr)
+    (method : name = "append" ∨ name = "pop")
+    (list : ∀ v, s.vars.find? (·.name == x) = some v → ∃ u, v.ty = .list u) :
+    (if ref then locateResult prog (.method (.var x) name args) else checkExprAs prog false (.method (.var x) name args)).run s =
+      (checkExprAs prog ref (.method (.var x) name args)).run s := by
+  cases ref
+  · rfl
+  rw [ite_eq_left rfl, locateResult, checkRefCall, checkIndices_var]
+  simp only [pure_bind]
+  cases found : s.vars.find? (·.name == x) with
+  | none =>
+    rw [checkExprAs_methodVarMissing true args found]
+    rw [placeTy_var, bind_assoc, StateT.run_bind, lookup_run, found]
+    rfl
+  | some v =>
+    obtain ⟨u, ty⟩ := list v found
+    have read : (placeTy prog (.var x)).run s = .ok (.list u, s) := ty ▸ placeTy_found found
+    rw [checkExprAs_methodVar, bind_value read, bind_value read]
+    obtain ⟨sig, known, origin⟩ : ∃ sig, methodSig prog (.list u) name args.length = .ok sig ∧ sig.origin = none := by
+      rcases method with rfl | rfl <;> cases args <;> exact ⟨_, rfl, rfl⟩
+    simp only [calledMethodSig, known, pure_bind]
+    rw [← origin]
+
 /-- A list method of known result signature returns no reference when
 that signature has no origin. -/
 theorem tempOrigin_listMethod {prog : Program} {s : State} {x name : Name} {v : VarState} {u : Ty}
@@ -107,7 +132,9 @@ theorem tempOrigin_listMethod {prog : Program} {s : State} {x name : Name} {v : 
 /-- In a method expression statement, the setter check is vacuous. -/
 theorem checkSimple_methodExpr (prog : Program) (sig : FunDecl) (x name : Name) (args : List Expr) :
     checkSimple prog sig (.expr (.method (.var x) name args)) = (do
-      let _ ← checkExprAs prog (← deadCall prog (.method (.var x) name args)).isSome (.method (.var x) name args)
+      let dead := (← deadCall prog (.method (.var x) name args)).isSome
+      let _ ← if dead then locateResult prog (.method (.var x) name args)
+        else checkExprAs prog false (.method (.var x) name args)
       if ← tempOrigin prog false (.method (.var x) name args) then
         throw (CheckError.notAPlace name)) := rfl
 

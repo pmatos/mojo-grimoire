@@ -93,9 +93,9 @@ parameter, the element is the temporary Mojo passes, so the reference a
 call returns points into the temporary, and that parameter's origin is
 left out.
 Reading the result of a reference-returning call whose origin names
-a `var` parameter is a use of the consumed argument. A call that
-passes a temporary at such an origin is rejected as described in
-Appendix A.
+a `var` parameter is a use of the consumed argument. A temporary
+passed there has already been destroyed. A statement that leaves the
+result unread may still make the call.
 :::
 
 :::readable MojoGrimoire.Check.resultCopyLast MojoGrimoire.Check.returnsRef MojoGrimoire.Check.misfitFirst

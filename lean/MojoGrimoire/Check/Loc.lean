@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.Places
+import MojoGrimoire.Check.OwnedOrigin
 
 /-!
 Located operands: the expressions that name a location, which an argument
@@ -16,7 +16,7 @@ method among them. It may be changed through when its place may be, or,
 for a call, when each origin argument passes on a mutable reference. A
 place reached through `q^` passes on an immutable one: the compiler borrows
 it as a value that cannot be changed.
-An origin argument may be a temporary, which the compiler keeps alive as
+A borrowed origin may be a temporary, which the compiler keeps alive as
 long as the reference (#80): it is left out of the origins, and the
 element of an `Int`, which the compiler passes to a `mut` or `ref`
 parameter as a temporary (#222), is one; the
@@ -25,10 +25,10 @@ and so does a place's index in the checker's strict pass
 (`MojoGrimoire.Check.checkProgram`, #377); a subscript read late is never
 left out (#378).
 
-A location passed `mut` or passed mutably to `ref` must be exclusive. This
-includes the receiver of a method. A value used by value (`byValueIn`),
-such as an `Int`, a `Bool` or a `TrivialRegisterPassable` struct, passed
-to a `read` parameter is copied and does not participate in this check. Every element
+A `mut` or mutable `ref` argument, receiver included, must be exclusive.
+A `read` parameter passed by value (`byValueIn`), such as an `Int`, a `Bool`
+or a `TrivialRegisterPassable` struct, receives a copy and does not
+participate in this check. Every element
 of a list or an array is one location, though its distinct fields are
 not, and an element of a list passed mutably to `ref` does not clash
 with the list passed immutably (#381).
@@ -189,7 +189,7 @@ def locOfAs (prog : Program) (strict : Bool) (e : Expr) (mutableOf : Place → C
     let some (rest, mr) ← originsOf prog strict os params args mutableOf | pure none
     match self with
     | some s =>
-      if os.contains s.name then
+      if os.contains s.name && !receiverByCopy p s then
         pure (some (resolvePlace (← get).vars p ++ rest, passOn s.conv (← mutableOf p) && mr))
       else pure (some (rest, mr))
     | none => pure (some (rest, mr))
@@ -267,7 +267,7 @@ def tempOrigin (prog : Program) (direct : Bool) : Expr → CheckM Bool
     let sig ← tryCatch (do pure (methodSig prog (← placeTy prog p) m args.length).toOption)
       fun _ => pure none
     let some ⟨self, params, _, some os, _⟩ := sig | pure direct
-    if self.any (os.contains ·.name) && (← throughTemp p) then return true
+    if self.any (fun s => os.contains s.name && !receiverByCopy p s) && (← throughTemp p) then return true
     tempArgs prog direct os params args
   | .withDrops e _ _ _ => tempOrigin prog direct e
   | _ => pure direct
