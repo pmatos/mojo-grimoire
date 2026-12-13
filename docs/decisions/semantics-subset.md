@@ -109,10 +109,9 @@ The excluded constructs, each temporary:
   compiler rejects alone: a parameter name repeated; a parameter or result
   type that is not one of the program, such as `Self` outside a struct,
   `List[None]` or a function; a `deinit` parameter outside a method or not
-  of its struct's type; an `out self` outside `__init__` that declares a
-  result, has no parameter after it, or has one that is not of the
-  struct's type; a method whose first parameter
-  is not its `self`, or an `__init__` without `out self`; an origin that
+  of its struct's type; an instance method with no receiver or one of
+  another type than the struct, even after an `out` result; an
+  `__init__` without `out self`; an origin that
   names no parameter passed as a location; an operator method with the
   wrong operand count or an invalid declared result (#215, #1172). The
   compiler rejects those for other reasons,
@@ -132,9 +131,9 @@ The excluded constructs, each temporary:
   `duplicate`: the parser keeps every declaration in source order, and the
   checker reports the redefinition where the compiler resolves the
   struct (#364). A destructor's parameter may have any name in the
-  compiler; the model records it as `self`, as it does a method's
-  receiver, so a body that names it otherwise is rejected, a limitation
-  the method's receiver has too (#364). A destructor is declared `deinit
+  compiler. The model records the destructor's receiver as `self`,
+  so its body cannot refer to a different declared name (#364).
+  A destructor is declared `deinit
   self` or `var self`; the compiler accepts either, warns that `__del__`
   is deprecated, which the model does not record, and crashes when a
   value of a struct whose destructor takes `var self` is destroyed, so
@@ -246,3 +245,49 @@ each excluded construct is future work, not a boundary of the design. Only
 the human adds a construct to the excluded list. An agent never excludes a
 construct to make a disagreement with the compiler go away, because the
 suite cannot compare exit 3 and would hide it.
+
+## Instance method receivers
+
+On the pin, `def swap(t: T, k: Int)` in `T` takes `t` as its receiver
+for both `u.swap(2)` and `T.swap(u, 2)` (#1128). The first input may omit
+its type or use `Self`. A receiver named `t` binds only `t`. A later
+input named `self` needs a type and binds that name independently. The
+convention still governs borrowing, mutation, copying and transfer.
+The printer preserves an explicit `imm` before names like `read` which
+would otherwise be taken as conventions, including removed ones.
+
+An origin names the declared parameter. In `swap(t, mut self: Int)`,
+`ref [self]` names the second input and gives `escapingReference`
+because `Int` is register-passable. A register-passable receiver can
+supply an origin when passed by `ref`. The `named_receiver_origin_*`
+programs cover both cases (#225, #888).
+
+The receiver's name does not distinguish overloads. A second declaration
+with a missing or wrongly typed receiver or a missing input type resolves
+its signature at lookup. Without a use the first declaration's body
+comes first. See the `named_receiver_*` programs and
+[missing types](conformance-classes-types.md#missing-method-argument-types).
+
+An `out` result can precede or follow the receiver. The signature leaves
+it out before separating the receiver from the remaining inputs, and
+argument preparation uses that same signature. The `named_receiver_order_*`
+programs check argument evaluation and the destruction of receivers for
+both call forms. An initializer still requires `out self` (#1227).
+Explicitly typed `out self` and untyped `out r` results have separate
+limitations (#1230).
+
+Operator syntax takes the same receiver as an explicit call. With
+`def __add__(out r: Int, t: T, k: Int)` and body `r = t.n + k`, both
+`u + 2` and `T.__add__(u, 2)` add two to `u.n`. The operand count
+excludes the result (#215). A separate gap remains in `and` and `or`
+when `__bool__` returns a `Bool` through an `out` parameter, even with
+a receiver named `self` (#1255). The `named_receiver_logic_*`
+controls cover direct calls, `if`, `while`, `not` and ordinary
+arrow results.
+
+Receiver names do not affect the rules for free operators (#1174).
+After a valid call of an `__add__` method with a leading result, a
+free `__add__` still gives `notAMethod`. If lookup first encounters a
+repeated method with a wrong receiver type, `invalidSelf` wins. A free
+`__iadd__` or `__await__` can coexist with a method of the same name.
+The `named_receiver_free_*` programs cover these orders and both calls.

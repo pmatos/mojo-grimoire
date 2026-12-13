@@ -111,13 +111,12 @@ resolved, as an operator's method is, once its arguments are typed.
 A method's signature is resolved in this order (`methodSignature`), at a
 use and at the declaration: the types of its parameters and its result,
 then the names of its origin (`originNames`), the remaining
-register-passable origins (`registerOrigins`) and its `self` ("self
+register-passable origins (`registerOrigins`) and its receiver ("self
 argument must be present in instance method", `invalidSelf`). Last come
-an operator method's operand count and any result requirement
-(`operatorMisfit`). So `def other(a: Nope)` with no
-`self` is `unknownVariable`, an origin on a `read` `Int` comes before a
-missing `self` and before a wrong number of operands, and
-`def __radd__() -> Int` used as `1 + u` is `invalidSelf`.
+the number of operands of an operator method and any result requirement (`operatorMisfit`). So `def other(a: Nope)` is
+`unknownVariable`. An origin on a `read` `Int` comes before a missing
+receiver and before a wrong number of operands. Using a declaration
+`def __radd__() -> Int` as `1 + u` gives `invalidSelf`.
 
 The pin counts all parameters except `out` as operands (#215).
 `__pos__`, `__neg__`, `__bool__`, `__invert__`, `__await__` and
@@ -131,7 +130,7 @@ resolution of their syntax (#859).
 
 A second declaration with a wrong operator count or result
 resolves before redefinition, at first lookup of that name or after
-the first declaration's body when unused. Its types, origin and `self`
+the first declaration's body when unused. Its types, origin and receiver
 still come first (`order/operator_repeat_*`, #215).
 
 After the count fits, an in-place method returning a value other than
@@ -165,7 +164,7 @@ A `deinit` `self` is accepted as a `var` one, at a use as at the
 declaration (#361), so `a or T(zz)` with `def __bool__(deinit self)` is
 `zz`'s error (`order/logic_left_deinit_*`).
 A register-passable `mut` or `var` parameter in the origin is
-`escapingReference` after the origin's names and before `self`, as is a
+`escapingReference` after the origin's names and before the receiver, as is a
 `read` parameter of a struct declaring `RegisterPassable`
 (`registerOrigins`, #225, #888). Where a signature allows a reference
 result, its type can be `None`. The body has no location of that type to
@@ -178,7 +177,7 @@ the compiler may resolve first fails (`resolvesBefore`, the human's
 broad rule of 2026-12-02). So a callee declared before the body, whose
 origin error the broad rule held back at its place, reports it at the
 use, as the pin does (`def f(a: Int) -> ref [a] Int` called from `main`
-with a method of no `self` declared first is `escapingReference`). A
+with a method lacking a receiver declared first is `escapingReference`). A
 struct's own methods are checked after the free functions, so a use
 there comes after an error in any free function. The model names the body that looked
 the callee up as where it was found; the compiler's message points at the

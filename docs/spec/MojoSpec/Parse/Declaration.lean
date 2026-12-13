@@ -32,10 +32,9 @@ names; its parameters and its result have types of the program, which
 `Self` outside a struct, `List[None]` and a function are not; it has one
 `out` parameter at most, and none beside a result; a `deinit` parameter
 only in a method, of its struct's type; a later `out self` only in
-`__init__`; a method's first parameter is its `self`, of its struct's
-type, `out` in `__init__`, and of another convention elsewhere or `out`
-with no result and a parameter after it of the struct's type, which is its
-self argument (`selfValid`); an origin
+`__init__`. An initializer starts with `out self`. In an ordinary
+method the first input must have the struct's type, regardless of its
+name. A result can precede this input (`selfValid`). An origin
 names parameters passed as locations. An operator method satisfies
 its bounds on the number of operands and meets its result requirement.
 An in-place method returns nothing. No result in the subset satisfies
@@ -54,7 +53,7 @@ MojoGrimoire.Parse.Declared.signature 3845114809804733302
 
 MojoGrimoire.Parse.Declared.sameName 12349707371772828412
 
-MojoGrimoire.Parse.Declared.selfValid 12075929569616339864
+MojoGrimoire.Parse.Declared.selfValid 18432355740693751414
 
 MojoGrimoire.Parse.Declared.valid 13932652708312653598
 
