@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Places
 
 /-!
@@ -12,11 +13,12 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- Rejects a free function named `__init__`, `__deinit__` or `__del__`: the
-compiler requires a method, and reports one named so before it checks the
-body. -/
+/-- Rejects free functions with initializer, destructor or method-only
+operator names. At the declaration or first lookup the name is checked
+before the signature, including the number of operands (#1174). -/
 def checkFunctionName (fd : FunDecl) : Except CheckError Unit :=
-  if fd.name == "__init__" || fd.name == "__deinit__" || fd.name == "__del__" then
+  if fd.name == "__init__" || fd.name == "__deinit__" || fd.name == "__del__" ||
+      methodOnlyOperator fd.name then
     throw (.notAMethod fd.name)
   else pure ()
 
@@ -36,24 +38,21 @@ def checkConventions (fn : Name) (params : List Param) : Except CheckError Unit 
   for prm in params do
     if prm.conv == .deinit then throw (.invalidConvention fn)
 
-/-- Checks the parameters `qs` of the method, initializer or destructor
-`fn` of the struct `s` one after the other, as Mojo resolves them: each
-one's type is declarable; then, if its convention is `deinit`, it is of the
-struct's type, `invalidSelf` otherwise; then its name is not one of the
-names `seen` before it. So `(self, x: Int, x: Int, deinit y: Int)` repeats
-`x`, and `(self, deinit x: Nope)` names an unknown type (#882, #1019). A
-`deinit` parameter of the struct's type is rejected, `invalidConvention`,
-unless `deinitSelf` holds: an initializer may not take one yet (#658). -/
-def memberParams (prog : Program) (s fn : Name) (deinitSelf : Bool) :
-    List Name → List Param → Except CheckError Unit
+/-- Resolve a member parameter's type before checking that a `deinit`
+parameter has the enclosing struct's type (#1019). -/
+def memberParam (prog : Program) (s fn : Name) (q : Param) : Except CheckError Unit := do
+  unless validTy prog q.ty do throw (typeError prog q.ty)
+  if q.conv == .deinit && q.ty != .struct s then throw (.invalidSelf fn)
+
+/-- A method or destructor resolves each parameter before checking its
+name against the ones seen so far. Initializers also record the declarations
+reached by each parameter (`initParams`). -/
+def memberParams (prog : Program) (s fn : Name) : List Name → List Param → Except CheckError Unit
   | _, [] => pure ()
   | seen, q :: qs => do
-    unless validTy prog q.ty do throw (typeError prog q.ty)
-    if q.conv == .deinit then
-      if q.ty != .struct s then throw (.invalidSelf fn)
-      unless deinitSelf do throw (.invalidConvention fn)
+    memberParam prog s fn q
     if seen.contains q.name then throw (.duplicate q.name)
-    memberParams prog s fn deinitSelf (q.name :: seen) qs
+    memberParams prog s fn (q.name :: seen) qs
 
 /-- Checks the parameters of the method `fd` of the struct `s`: the first is
 `self`, of the struct's type, with the convention `read`, `mut`, `var`,
@@ -85,7 +84,7 @@ parameter may be named anything. The compiler first walks the parameters
 (`memberParams`), and then reports a missing `self`, its type, a second
 parameter, the result, and any convention but `deinit` or `var`. -/
 def checkDeinitShape (prog : Program) (s : Name) (fd : FunDecl) : Except CheckError Unit := do
-  memberParams prog s fd.name true [] fd.params
+  memberParams prog s fd.name [] fd.params
   let some self := fd.params.head? | throw (.invalidSelf fd.name)
   if self.conv == .out then throw (.invalidSelf fd.name)
   unless self.ty == .struct s do throw (.invalidSelf fd.name)

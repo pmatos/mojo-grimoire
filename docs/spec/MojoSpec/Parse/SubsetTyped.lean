@@ -17,15 +17,13 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-Three constructs outside the subset need the types of the program: a use
-of a member of `List` whose types this specification does not define
-yet, a use of a member of an array that takes or gives a type this
-specification does not define yet, or of a private member of an array,
-and a call of a function that declares `raises` in a function that does
-not. Each statement is inferred from the types of the variables declared
-before it, and what inference makes of it tells the type of a member's
-receiver and the method that an operator, a subscript, a test, a call of
-a value, a construction or $`p \mathrel{+}= e` calls.
+Which members and calls are outside the subset depends on types.
+The exclusions cover compile-time members, certain members of lists
+and arrays, and calls that may raise in functions that cannot. Each statement
+is inferred from the types of the variables declared before it.
+Inference gives the type of a member's receiver and the method
+that an operator, a subscript, a test, a call of a value, a
+construction or $`p \mathrel{+}= e` calls.
 
 :::readable MojoGrimoire.Parse.unmodelledListMembers MojoGrimoire.Parse.raisingNames
 *Definition: the members and the functions.* The members of `List` whose
@@ -39,20 +37,34 @@ each named with its struct when it is a method, and the $`k`-th
 declaration of an overloaded name by the name of that overload.
 :::
 
+:::readable MojoGrimoire.Parse.compileTimeMember
+*Definition: compile-time members.* The flags
+`__move_ctor_is_trivial`, `__copy_ctor_is_trivial` and
+`__del__is_trivial` say whether moving, copying or destroying
+a value is trivial. Lists and arrays have all three flags and the types `T`,
+`IteratorType` and `IteratorOwnedType`. An `Int` and a `Bool` have all
+three flags, `MIN`, `MAX` and `ConversionToPythonErrorType`. An
+`Int` also has `MIN_FINITE`, `MAX_FINITE`, `dtype`, `DTYPE`, `length`,
+`device_type`, `ParamListType`, `static_value`, `is_static_value`,
+`is_tuple` and `is_value`. A struct has the move and destruction flags. It
+has the copy flag when it supports copying. A field or method that
+the struct declares keeps its own meaning, even one whose name
+matches a compile-time member.
+:::
+
 :::readable MojoGrimoire.Parse.TypedScope MojoGrimoire.Parse.TypedScope.raisingOf MojoGrimoire.Parse.TypedScope.raisingCall MojoGrimoire.Parse.TypedScope.memberOutside
 *Definition: a call that may raise, and a member.* In a body that does
 not raise, a call of a function or a method that declares `raises` is
 outside the subset; of an overloaded name, only a call that resolves to
-an overload that declares `raises` is. A call of a struct's name calls its initializer, which wins over
-a function of that name, and a variable in scope hides a function. A
-member of a receiver whose type is a list is outside the subset when it
-is one of the members listed above, called or not, and so is a member of
-an array that is one of the members of an array outside the subset,
-named "the member $`m` of an array". Only the type of the receiver tells
-such a member apart: a struct's member of the same name is part of the
-subset, and so is one of a value whose type inference does not give. A
-method of a struct
-called on its receiver may raise.
+an overload that declares `raises` is. A call of a struct's name calls
+its initializer, which wins over a function of that name. A variable in
+scope hides a function. A compile-time member of any value is outside
+the subset, whether read, assigned or called. So are the listed
+members of a list or an array.
+The inferred receiver type tells them apart from a struct's own field
+or method of the same name. When inference gives no receiver type,
+the member stays in the subset. A method of a struct called on its
+receiver may raise.
 :::
 
 :::readable MojoGrimoire.Parse.Place.typedOutside MojoGrimoire.Parse.Expr.typedOutside MojoGrimoire.Parse.Expr.listTypedOutside MojoGrimoire.Parse.Stmt.ownTypedOutside
@@ -99,13 +111,15 @@ MojoGrimoire.Parse.Expr.typedOutside 4576972582583371902
 
 MojoGrimoire.Parse.Place.typedOutside 5531332778541871886
 
-MojoGrimoire.Parse.TypedScope.memberOutside 3292916626673878229
+MojoGrimoire.Parse.TypedScope.memberOutside 4756740397567631546
 
 MojoGrimoire.Parse.TypedScope.raisingCall 9313784494255414037
 
 MojoGrimoire.Parse.TypedScope.raisingOf 4147166881947486558
 
 MojoGrimoire.Parse.TypedScope 12494746932815404520
+
+MojoGrimoire.Parse.compileTimeMember 5007319280911625729
 
 MojoGrimoire.Parse.raisingNames 3794981538030070965
 

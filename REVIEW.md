@@ -15,7 +15,7 @@ decide what it means for the model to agree with the compiler.
 - `lean/MojoGrimoire/Check/` (the checker)
 - `lean/MojoGrimoire/Elab/` (the elaborator)
 - `lean/MojoGrimoire/Interp/` (the interpreter)
-- `lean/MojoGrimoire/Soundness/Statement.lean` and `lean/MojoGrimoire/Soundness/Source.lean` (the soundness statement and its fragments)
+- `lean/MojoGrimoire/Soundness/Statement.lean` and `proofs/MojoGrimoireProofs/Soundness/Source.lean` (the soundness statement and its fragments)
 - `docs/pinned-statements/` (the statements that change only after the human approves and queues)
 - `scripts/check-pinned-statements.sh`, `scripts/check_pinned_statements.py` and `scripts/pinned_statements.lean` (the pinned-statement check); with `.mergify.yml`, which leaves a PR that changes them for the human to queue
 - `lean/MojoGrimoireTest/Gen/` (the generated-program tests that keep the soundness theorems from being vacuous)

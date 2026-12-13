@@ -33,7 +33,7 @@ private def rejects (e : CheckError) : Option Outcome := some (.rejected ⟨"mai
 #guard (parse ("\n".intercalate (decls ++ ["    var u = f()"]))).toOption.map
     (·.funs.find? (·.name == "main") |>.map (·.body)) ==
   some (some [.decl "u" .noneType (some (.call "f" []))])
-#guard inMain ["    var u = h()"] == rejects (.unknownFunction "h")
+#guard inMain ["    var u = h()"] == rejects (.unknownVariable "h")
 
 -- A variable of type `None`: bound, annotated, declared without a value,
 -- assigned, copied, transferred twice, and bound by `ref`.
@@ -80,6 +80,21 @@ private def rejects (e : CheckError) : Option Outcome := some (.rejected ⟨"mai
 #guard inMain ["    var xs = [g(1), 2]"] == rejects (.typeMismatch .noneType .int)
 #guard inMain ["    var xs = List[Int]([f()])"] == rejects (.noMatchingInit (.list .int))
 #guard inMain ["    var xs = List[Int]([f(), 1])"] == rejects (.noMatchingInit (.list .int))
+
+-- Each copied element checks its index once (#815). The missing copy
+-- method of a None element follows an error in the type of the index,
+-- but precedes an out-of-bounds index or a read before initialization.
+private def copies (index : String) : String :=
+  (List.range 64).foldl (fun inner _ => "xs[" ++ inner ++ "].copy()") index
+
+#guard inMain ["    var xs: List[Int] = [0]", "    print(" ++ copies "0" ++ ")"] ==
+  some (.finished ["0"])
+#guard inMain ["    var xs: List[Int] = [0]", "    print(" ++ copies "bad" ++ ")"] ==
+  rejects (.unknownVariable "bad")
+#guard inMain ["    var xs = [f()]", "    var y = " ++ copies "bad"] ==
+  rejects (.unknownVariable "bad")
+#guard inMain ["    var xs = [f()]", "    var y = xs[7].copy()"] ==
+  rejects (.unknownAttribute "NoneType" "copy")
 
 -- `None` as a type argument is a value where Mojo expects a type: the
 -- parser reads it as `unknown`, which may not be declared (#183).

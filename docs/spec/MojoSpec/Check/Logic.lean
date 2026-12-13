@@ -116,9 +116,9 @@ MojoGrimoire.Check.passLeft 595265551370755049
 
 MojoGrimoire.Check.testOperand 3384076407252150782
 
-MojoGrimoire.Check.operatorArity 5601710039923366594
+MojoGrimoire.Check.operatorArity 11012524014875023961
 
-MojoGrimoire.Check.operatorMisfit 11633714259834690144
+MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
 MojoGrimoire.Check.sameTest 4115580479134802105
 

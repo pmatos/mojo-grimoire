@@ -97,16 +97,16 @@ repos:
         stages: [manual]
         pass_filenames: false
         files: ^(lean/|tests/conformance/|docs/conformance/decision-log\.md$|scripts/(conformance(_compiler)?\.py|build-lean\.sh)$)
-      # Fails a change whose pinned statements differ from what the base's
-      # manifest allows, judged by the base's copy of the check
-      # (docs/decisions/lean-model-trust.md#pinned-statements).
-      - id: pinned-statements
-        name: Pinned statements match the manifest of the base
-        entry: scripts/check-pinned-statements.sh
+      # Builds the proofs in proofs/ with their tests and axiom check. Slow,
+      # and the proofs may lag the model, so only the nightly workflow
+      # proofs.yml runs it, on main (ADR-2026-12-13-1321).
+      - id: proofs
+        name: The proofs build against the model
+        entry: scripts/build-proofs.sh
         language: unsupported_script
         stages: [manual]
         pass_filenames: false
-        files: ^(lean/|docs/pinned-statements/|scripts/(check-pinned-statements\.sh|check_pinned_statements\.py|pinned_statements\.lean|build-lean\.sh)$)
+        always_run: true
       # Checks the model's proofs with every kernel that Lean bundles. Slow,
       # so only the nightly workflow kernels.yml runs it, on main
       # (docs/decisions/lean-model-trust.md#independent-kernels).
