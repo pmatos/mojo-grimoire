@@ -38,8 +38,8 @@ theorem listAssignmentPath {prog : Program} {s : State} {x : Name} {v : VarState
 check when its variable is out of scope. -/
 theorem valueSubscript_varMissing {prog : Program} {s : State} {x : Name} (i : Expr)
     (missing : s.vars.find? (·.name == x) = none) :
-    (valueSubscript prog (.index (.var x) i)).run s = .error (.unknownVariable x) := by
-  have typed : (placeTy prog (.var x)).run s = .error (.unknownVariable x) := by
+    (valueSubscript prog (.index (.var x) i)).run s = .error (unknownName x) := by
+  have typed : (placeTy prog (.var x)).run s = .error (unknownName x) := by
     rw [placeTy_var, StateT.run_bind, lookup_run, missing]
     rfl
   unfold valueSubscript
@@ -161,7 +161,7 @@ the right-hand side is checked. -/
 theorem checkSimple_listElemMissing {prog : Program} {s : State} {x : Name}
     (sig : FunDecl) (i e : Expr) (missing : s.vars.find? (·.name == x) = none) :
     ∃ err, (checkSimple prog sig (.assign (.index (.var x) i) e)).run s = .error err := by
-  have ty : (placeTy prog (.var x)).run s = .error (.unknownVariable x) := by
+  have ty : (placeTy prog (.var x)).run s = .error (unknownName x) := by
     rw [placeTy_var, StateT.run_bind, lookup_run, missing]
     rfl
   have caught : (tryCatch (placeTy prog (.var x)) fun _ => pure .unknown).run s = .ok (.unknown, s) := by
@@ -200,7 +200,7 @@ theorem checkSimple_listElemMissing {prog : Program} {s : State} {x : Name}
       rw [bind_value find]
       simp only [Option.isNone_none, builtin, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
       rfl
-    refine ⟨.unknownVariable x, ?_⟩
+    refine ⟨unknownName x, ?_⟩
     rw [bind_value reject, bind_value setter, StateT.run_bind, valueSubscript_varMissing i missing]
     rfl
 

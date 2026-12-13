@@ -80,7 +80,7 @@ theorem changedArgs_readOwned (prog : Program) :
 /-- A list method of an absent variable fails when resolving its receiver. -/
 theorem checkExprAs_methodVarMissing {prog : Program} {s : State} {x name : Name} (ref : Bool) (args : List Expr)
     (missing : s.vars.find? (·.name == x) = none) :
-    (checkExprAs prog ref (.method (.var x) name args)).run s = .error (.unknownVariable x) := by
+    (checkExprAs prog ref (.method (.var x) name args)).run s = .error (unknownName x) := by
   rw [checkExprAs_methodVar, placeTy_var, bind_assoc, StateT.run_bind, lookup_run, missing]
   rfl
 

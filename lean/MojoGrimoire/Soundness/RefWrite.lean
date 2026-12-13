@@ -80,9 +80,9 @@ theorem assignVar_found {prog : Program} {s out : Check.State} {x : Name} {e : E
     have get : (MonadState.get : CheckM State).run s = .ok (s, s) := rfl
     rw [bindOk _ marked, bindOk _ get] at run
     have find : (findVar x).run s = .ok (s.vars.find? (·.name == x), s) := rfl
-    have missing : (Check.lookup x).run s = .error (.unknownVariable x) := by
+    have missing : (Check.lookup x).run s = .error (Check.unknownName x) := by
       unfold lookup; rw [bindOk _ find, found]; rfl
-    have noTy : (Check.placeTy prog (.var x)).run s = .error (.unknownVariable x) := by
+    have noTy : (Check.placeTy prog (.var x)).run s = .error (Check.unknownName x) := by
       rw [Check.placeTy, bindError _ missing]
     rw [bindError _ noTy] at run
     contradiction

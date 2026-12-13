@@ -34,7 +34,7 @@ MojoGrimoire.Check.checkExprAs_listRoot 4445703453732371331
 
 MojoGrimoire.Check.methodCall_listRoot 12434535566555769793
 
-MojoGrimoire.Check.checkExprAs_methodVarMissing 16797552617697756671
+MojoGrimoire.Check.checkExprAs_methodVarMissing 14740760482304384343
 
 MojoGrimoire.Check.changedArgs_readOwned 14852974911165842983
 

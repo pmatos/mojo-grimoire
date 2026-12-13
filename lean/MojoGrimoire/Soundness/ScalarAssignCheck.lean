@@ -138,9 +138,9 @@ theorem assignedRootSource {L R : List Name} {P : List (Name × Ty)}
   clear ok
   cases found : s.vars.find? (·.name == x) with
   | none =>
-    have missing : (lookup x).run s = .error (.unknownVariable x) := by
+    have missing : (lookup x).run s = .error (Check.unknownName x) := by
       unfold lookup; rw [bindOk _ find, found]; rfl
-    have noTy : (placeTy prog (.var x)).run s = .error (.unknownVariable x) := by
+    have noTy : (placeTy prog (.var x)).run s = .error (Check.unknownName x) := by
       rw [placeTy, bindError _ missing]
     rw [bindError _ noTy] at run
     contradiction

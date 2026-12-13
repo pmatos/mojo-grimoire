@@ -27,7 +27,7 @@ Integer-subscript rules do not apply to a list, even when the value reads the el
 ```pins
 MojoGrimoire.Check.listAssignmentPath 9502811769571501847
 
-MojoGrimoire.Check.valueSubscript_varMissing 4538130480684679867
+MojoGrimoire.Check.valueSubscript_varMissing 13364153895492837550
 
 MojoGrimoire.Check.checkSimple_listElemMissing 12219580793310586149
 

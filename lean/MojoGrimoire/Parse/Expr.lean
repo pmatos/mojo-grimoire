@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Parser
+import MojoGrimoire.Check.PreludeAttributes
 
 /-!
 The parsing of expressions, with Mojo's precedence, loosest first: `or`,
@@ -19,6 +20,11 @@ accepts only for one argument, a list or an array of `T` that it copies
 (#103), or a call of the standard library's `range` (#121), and rejects
 otherwise (#46). The compiler also accepts other iterables, which are
 outside the subset.
+
+`List.a` without `[…]` is read as a field of the name `List` when the model
+gives the compiler's error for it (`atListField`, #1039): for a name `a` that
+`List` lacks, and for a member of `List` that is assigned to. Any other use
+of `List` without `[…]` is a syntax error.
 
 `^` is also binary XOR, which is outside the subset. As in the compiler,
 `^` after a term is XOR when the next token of the logical line can start
@@ -73,6 +79,20 @@ def startsOperand : Tok → Bool
   | .ident x => !nonOperandKeywords.contains x
   | .sym s => ["+", "-", "*", "(", "[", "=="].contains s
   | .lineSemi _ | .newline | .indent _ | .dedent => false
+
+/-- Whether, after the name `List`, a field of it is next that the model
+reads: a name that `List` lacks, or a member of `List` that an assignment,
+augmented or not, follows. -/
+def atListField : P Bool := do
+  match ← peek, ← peek2 with
+  | some (.sym "."), some (.ident a) =>
+    if !Check.listAttributes.contains a then pure true
+    else
+      let assigned := match ← peek3 with
+        | some (.sym s) => ["=", "+=", "-=", "*="].contains s
+        | _ => false
+      pure (Check.listImmutableMembers.contains a && assigned)
+  | _, _ => pure false
 
 mutual
 /-- Reads an expression. -/
@@ -194,7 +214,8 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
     else pure t
 
 /-- Reads a primary expression: a literal, a name, a parenthesized
-expression, a list literal, `List[T]()`, or `List[T](e₁, …, eₙ)`. -/
+expression, a list literal, `List[T]()`, `List[T](e₁, …, eₙ)`, or the name `List` before a field
+(`atListField`). -/
 def primary (fuel : Nat) : P Term :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
@@ -207,6 +228,7 @@ def primary (fuel : Nat) : P Term :=
     | some (.ident "fn") => fnRemoved
     | some (.ident "List") =>
       let _ ← next
+      if ← atListField then return .place (.var "List")
       expectSym "["
       let t := typeArgument (← ty n)
       expectSym "]"

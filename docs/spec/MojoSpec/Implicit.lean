@@ -5,6 +5,7 @@ import MojoSpec.Parse.Dispatch
 import MojoSpec.Parse.BuiltinNames
 import MojoSpec.Parse.HiddenTypes
 import MojoSpec.Parse.Shadows
+import MojoSpec.Parse.PreludeFields
 import MojoSpec.Parse.Compared
 import MojoSpec.Parse.InferExpr
 import MojoSpec.Parse.Infer
@@ -34,6 +35,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.BuiltinNames "Builtin names that a struct takes" MojoSpec.Parse.BuiltinNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.HiddenTypes "Types that a variable hides" MojoSpec.Parse.HiddenTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.PreludeFields "Fields of the type List" MojoSpec.Parse.PreludeFields (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Shadows "Declarations that shadow a variable" MojoSpec.Parse.Shadows (level := 1)}
 

@@ -17,7 +17,9 @@ has no subscript, such as `None[0] = 1`, is `notAList` before its indices
 A subscript whose root is a struct of the program, a field of a
 declaration, and a transfer are left to the checks that report their own
 error, whose messages the compiler gives without a class here, but for a
-field of a type or a trait of the prelude, which is #891's.
+field of a type or a trait of the prelude. Such a field of `List` is
+reported where the place is typed (`unknownName`, #1039), and those of the
+other names are #891's.
 -/
 
 namespace MojoGrimoire.Check
@@ -88,7 +90,7 @@ def typeValueFirst (prog : Program) (x : Name) (e : Expr) : CheckM Unit := do
     let undeclared := fun y => !s.vars.any (·.name == y) && y != "Self" &&
       !preludeNames.contains y && (findStruct prog y).isNone && (findFun prog y).isNone
     if let some y := (valueRoots e).find? undeclared then
-      throw (CheckError.unknownVariable y)
+      throw (unknownName y)
 
 /-- Rejects the assignment of `e` to `x`, a declaration that no variable in
 scope hides: `immutablePlace`, after a name of the value that names

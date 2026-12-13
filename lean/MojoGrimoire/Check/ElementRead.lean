@@ -232,7 +232,7 @@ theorem checkIndex_value (prog : Program) (u : Ty) {i : Expr} (place : ∀ p, i 
 theorem operandTy_var_missing {prog : Program} {s : State} {x : Name}
     (missing : s.vars.find? (·.name == x) = none) :
     (operandTy prog (.place (.var x))).run s = .ok (none, s) := by
-  have form : (operandTy.formTy prog (.place (.var x))).run s = .error (.unknownVariable x) := by
+  have form : (operandTy.formTy prog (.place (.var x))).run s = .error (unknownName x) := by
     rw [formTy_place, StateT.run_bind, placeTy_var, StateT.run_bind, lookup_run, missing]
     rfl
   change Except.tryCatch ((operandTy.formTy prog (.place (.var x))).run s) _ = _
@@ -252,7 +252,7 @@ theorem checkIndices_missing {prog : Program} {s md : State} {x : Name} {i : Exp
   change s.vars.find? (·.name == x) = none at missing
   rw [checkIndices_eq] at indices
   obtain ⟨g, s1, tg, indices⟩ := bind_success indices
-  have fails : (placeTy prog (.var x)).run s = .error (.unknownVariable x) := by
+  have fails : (placeTy prog (.var x)).run s = .error (unknownName x) := by
     rw [placeTy_var, StateT.run_bind, lookup_run, missing]
     rfl
   have caught : (tryCatch (placeTy prog (.var x)) (fun _ => pure Ty.unknown) : CheckM Ty).run s =

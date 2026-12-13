@@ -167,3 +167,22 @@ compiler accepts them, until the sub-issues of #427 cover them:
 - `xs.__getitem__(i)` and `xs.unsafe_get(i)` as an assigned place, changed in place, transferred
   or before a field or a method (#913, #206). The methods of an `Array`
   are on [semantics-array-methods.md](semantics-array-methods.md).
+
+## Fields of the type `List`
+
+`List.a`, where the program declares nothing named `List`, is a field of the
+prelude's type (#1039). The model reports the pin's error for two forms only:
+
+- a name `a` that `List` lacks, in any position, is `unknownAttribute`;
+- a member `a` that `=`, `+=`, `-=` or `*=` follows is `immutablePlace`.
+
+The parser reads `List.a` as a name in these two forms alone, and keeps the
+syntax error for every other, so that no construct joins the excluded list
+without the human. A pass (`markPreludeFields`) renames the root to
+`&List.a`, which no program can write, and the checker's lookup decodes it,
+so that the error comes in the order of a lookup of `List`.
+
+Which members of `List` are read or called is #1036's question. `List[Int].x`,
+`List = 1`, `print(List)` and the attributes with no class are #1246.
+The lists of attributes are in `Check/PreludeAttributes.lean`; probe them
+again when the pin moves.

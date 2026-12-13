@@ -289,18 +289,18 @@ theorem checkedVariableAs {prog : Program} {s s' : Check.State} {x : Name} {v : 
 /-- The checker rejects a variable with no binding in its frame. -/
 theorem unknownVariable {prog : Program} {s : Check.State} {x : Name}
     (unknown : s.vars.find? (·.name == x) = none) (asRef : Bool) :
-    (checkExprAs prog asRef (.place (.var x))).run s = .error (.unknownVariable x) := by
+    (checkExprAs prog asRef (.place (.var x))).run s = .error (Check.unknownName x) := by
   have found : (findVar x).run s = .ok (none, s) := by
     change Except.ok (ε := CheckError) (s.vars.find? (·.name == x), s) = _
     rw [unknown]
-  have noVar : (Check.lookup x).run s = .error (.unknownVariable x) := by
+  have noVar : (Check.lookup x).run s = .error (Check.unknownName x) := by
     unfold Check.lookup
     rw [bindOk _ found]
     rfl
-  have noTy : (Check.placeTy prog (.var x)).run s = .error (.unknownVariable x) := by
+  have noTy : (Check.placeTy prog (.var x)).run s = .error (Check.unknownName x) := by
     rw [Check.placeTy]
     exact bindError _ noVar
-  have noRead : (readPlace prog (.var x)).run s = .error (.unknownVariable x) := by
+  have noRead : (readPlace prog (.var x)).run s = .error (Check.unknownName x) := by
     unfold readPlace
     exact bindError _ noTy
   simp only [checkExprAs, indicesOf_var, pure_bind, usePlace]

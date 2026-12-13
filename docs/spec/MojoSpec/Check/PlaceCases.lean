@@ -96,7 +96,7 @@ a change of an array that may change.
 ```pins
 MojoGrimoire.Check.findVar_run 5508393839263625318
 
-MojoGrimoire.Check.lookup_run 14666286062649886168
+MojoGrimoire.Check.lookup_run 17444730709396260484
 
 MojoGrimoire.Check.placeTy_var 5139578201032874625
 

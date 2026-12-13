@@ -27,7 +27,7 @@ when there is none; it changes nothing. -/
 theorem lookup_run (x : Name) (s : State) :
     (lookup x).run s = match s.vars.find? (·.name == x) with
       | some v => .ok (v, s)
-      | none => .error (.unknownVariable x) := by
+      | none => .error (unknownName x) := by
   unfold lookup
   rw [StateT.run_bind, findVar_run]
   cases s.vars.find? (·.name == x) <;> rfl
