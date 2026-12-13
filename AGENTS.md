@@ -120,7 +120,9 @@ merge, by Mergify's queue, of a PR whose required checks, `pre-commit` and
    Conventional Commit header: squash merging makes it the commit message on
    `main`. Body: what changed and why, `Closes #N`, or `Part of #N` for one
    PR of several ([process.md](docs/decisions/process.md#one-issue-several-prs)).
-4. Mark it ready (`gh pr ready <N>`) only once its review is done: Mergify
+4. Mark it ready (`gh pr ready <N>`) as soon as its review is done and its
+   own checks pass: the agent that reviewed it does this, and never leaves
+   a reviewed PR as a draft for someone else to promote. Mergify
    queues every ready PR opened as `pmatos`, merges `main` into it, waits
    for its checks and squash-merges it (`.mergify.yml`), except a PR that
    changes the pinned statements or what checks them, which stays a draft
@@ -144,6 +146,29 @@ merge, by Mergify's queue, of a PR whose required checks, `pre-commit` and
 Format: `type(scope)!: summary`. Types: `feat`, `fix`, `perf`, `refactor`,
 `docs`, `test`, `build`, `ci`, `chore`, `style`, `revert`. Write the summary
 in the imperative mood, lower case, no full stop, under 72 characters.
+
+## Several agents at once
+
+Several agents work on this repository at the same time, and the merge queue
+lands PRs more slowly than they can write them. A PR that waits drifts into
+conflicts, so ([several agents](docs/decisions/process.md#several-agents-at-once)):
+
+- **Claim an issue before you start.** Skip an issue labelled `in-progress`,
+  `sym:claimed` or `sym:running`, or one that an open PR names, by a closing
+  keyword, `Part of #N` or its number in the branch name. When you start,
+  add `in-progress` and take off `agent-ready`. If you stop without a PR,
+  take off `in-progress` and put `agent-ready` back.
+- **One agent per hot module.** Before starting, look at the files that open
+  PRs change (`gh api repos/pmatos/mojo-grimoire/pulls/<N>/files`). If one
+  already changes `Interp/Eval`, `Check/Expr`, `Check/Program`, `Check/Stmt`,
+  `Elab/Elaborate`, `Parse/InferExpr` or `Parse/Infer` under
+  `lean/MojoGrimoire/`, and your issue needs that module too, take another
+  issue until that PR merges.
+- **Keep few PRs open.** With four of your PRs open and unmerged, or more
+  than fifteen ready PRs waiting in the queue, start no new issue: fix
+  conflicts and queue failures first.
+- **Fix your own conflicts at once.** When your PR gets
+  `conflicts-with-main`, resolve it under step 5 above before other work.
 
 ## Hooks and checks
 

@@ -148,6 +148,29 @@ The format is `type(scope)!: summary`, with the types `feat`, `fix`, `perf`,
 Rejected: commitlint, which jsse uses. It is a second implementation, in
 Node, that could disagree with the local hook.
 
+### Several agents at once
+
+Several agents run on this repository at once, and the merge queue lands
+PRs more slowly than they write them. On 2026-12-13 about fifty reviewed PRs
+had waited as drafts for up to fourteen hours, ten conflicted with `main`,
+and two agents had fixed the same issue (#1203 and #1265 for #1193). The
+human chose these rules that day:
+
+- The agent that reviewed a PR marks it ready once its checks pass; nobody
+  holds a reviewed PR as a draft.
+- An issue is claimed with `in-progress` (or the `sym:claimed` and
+  `sym:running` labels of the tool that uses them), `agent-ready` comes off
+  while it is claimed, and an issue that an open PR names is taken.
+- Two agents never change the same hot module of `lean/MojoGrimoire/` at
+  once: `Interp/Eval`, `Check/Expr`, `Check/Program`, `Check/Stmt`,
+  `Elab/Elaborate`, `Parse/InferExpr` and `Parse/Infer`.
+- An agent with four unmerged PRs, or any agent while more than fifteen
+  ready PRs wait, starts no new issue and fixes conflicts and queue
+  failures instead.
+
+Rejected: holding reviewed PRs as drafts for an orchestrator to admit one at
+a time, which left the queue idle about 22 of 48 hours while PRs waited.
+
 ### One issue, several PRs
 
 A PR that changes the model stays small enough for one deep review to settle
