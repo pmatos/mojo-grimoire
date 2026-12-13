@@ -33,11 +33,11 @@ def Owners (env : Env) : Prop :=
 
 /-- The binding of each variable of a frame: a reference's, or the binding
 at a part of a cell of a variable that is no reference. -/
-theorem ScalarFrame.entry {prog store vars env} (frame : ScalarFrame prog store vars env)
+theorem ScalarFrameAt.entry {parts prog store vars env} (frame : ScalarFrameAt parts prog store vars env)
     {e : Name × Binding} (mem : e ∈ env) : ∃ v ∈ vars, v.name = e.1 ∧
       ((∃ b, env.lookup v.name = some b ∧ RefBinding v b ∧ e.2 = b) ∨ ScalarAccess v.access ∧
         ∃ r w, e.2 = partBinding r v ∧ partAt store r = some w ∧
-          (r.path = [] ∧ ScalarCell v w ∨ StructCell prog v w ∧ StructRoot store r)) := by
+          (r.path = [] ∧ ScalarCell v w ∨ BorrowCell parts prog v w ∧ StructRoot store r)) := by
   obtain ⟨v, hv, name⟩ := List.mem_map.mp (frame.names.mem_iff.mpr (List.mem_map_of_mem mem))
   have bound : env.lookup v.name = some e.2 := name ▸ lookup_of_mem frame.envDistinct mem
   refine ⟨v, hv, name, ?_⟩
@@ -49,10 +49,10 @@ theorem ScalarFrame.entry {prog store vars env} (frame : ScalarFrame prog store 
     exact .inl ⟨b, found, ref, Option.some.inj (bound.symm.trans found)⟩
 
 /-- Every scalar frame supplies the interpreter's cleanup precondition. -/
-theorem ScalarFrame.cleanupBindings {prog store vars env} (frame : ScalarFrame prog store vars env) :
+theorem ScalarFrameAt.cleanupBindings {parts prog store vars env} (frame : ScalarFrameAt parts prog store vars env) :
     CleanupBindings prog store env := by
   intro e mem
-  obtain ⟨v, -, -, ⟨b, -, ⟨-, owned, alias⟩, rfl⟩ | ⟨-, r, w, found, slot, cell⟩⟩ := frame.entry mem
+  obtain ⟨v, -, -, ⟨b, -, ⟨-, owned, alias⟩, rfl⟩ | ⟨access, r, w, found, slot, cell⟩⟩ := frame.entry mem
   · exact .inl ⟨alias, owned⟩
   have notOwned (free : (v.access == .owned) = false) : v.access ≠ .owned := fun owned => by
     rw [owned] at free
@@ -61,28 +61,28 @@ theorem ScalarFrame.cleanupBindings {prog store vars env} (frame : ScalarFrame p
   · exact .inr ⟨r, v.access == .owned, v.ty, w, found, slot, fun _ => ⟨root, cell.fits⟩,
       fun free => (cell.borrowed (notOwned free)).param prog⟩
   · refine .inr ⟨r, v.access == .owned, v.ty, w, found, slot, fun owned => ?_, fun _ => .inl cell.whole⟩
-    rw [cell.access] at owned
-    exact absurd owned (by decide)
+    rw [access.free cell.free] at owned; cases owned
 
 /-- A variable of a frame that is no reference is bound at the root of a
-cell, or is a `read` parameter. -/
-theorem ScalarFrame.rootOrRead {prog store vars env} (frame : ScalarFrame prog store vars env)
+cell, or it borrows a part and owns no cell. -/
+theorem ScalarFrameAt.rootOrBorrow {parts prog store vars env} (frame : ScalarFrameAt parts prog store vars env)
     {e : Name × Binding} (mem : e ∈ env) (plain : e.2.alias = false) :
     ∃ v ∈ vars, v.name = e.1 ∧ e.2.owned = (v.access == .owned) ∧
-      (e.2.ref.path = [] ∨ v.access = .readOnly) := by
-  obtain ⟨v, hv, nv, ⟨c, -, ⟨-, -, alias⟩, eq⟩ | ⟨-, r, _, eq, -, cell⟩⟩ := frame.entry mem
+      (e.2.ref.path = [] ∨ (v.access == .owned) = false) := by
+  obtain ⟨v, hv, nv, ⟨c, -, ⟨-, -, alias⟩, eq⟩ | ⟨access, r, _, eq, -, cell⟩⟩ := frame.entry mem
   · rw [eq, alias] at plain; cases plain
   refine ⟨v, hv, nv, by rw [eq]; rfl, ?_⟩
   rcases cell with ⟨root, -⟩ | ⟨cell, -⟩
   · exact .inl (by rw [eq]; exact root)
-  · exact .inr cell.access
+  · exact .inr (access.free cell.free)
 
 /-- In a scalar frame two bindings in the same cell, neither a reference,
-are the same or both `read` parameters, which the function does not own. -/
-theorem ScalarFrame.owners {prog store vars env} (frame : ScalarFrame prog store vars env) : Owners env := by
+are the same or both borrows. An owner occupies the whole cell, so no
+distinct borrow can share it. -/
+theorem ScalarFrameAt.owners {parts prog store vars env} (frame : ScalarFrameAt parts prog store vars env) : Owners env := by
   intro a ha b hb pa pb same
-  obtain ⟨v, hv, nv, ownA, ra⟩ := frame.rootOrRead ha pa
-  obtain ⟨w, hw, nw, ownB, rb⟩ := frame.rootOrRead hb pb
+  obtain ⟨v, hv, nv, ownA, ra⟩ := frame.rootOrBorrow ha pa
+  obtain ⟨w, hw, nw, ownB, rb⟩ := frame.rootOrBorrow hb pb
   by_cases names : v.name = w.name
   · have la := lookup_of_mem frame.envDistinct ha
     have lb := lookup_of_mem frame.envDistinct hb
@@ -90,11 +90,14 @@ theorem ScalarFrame.owners {prog store vars env} (frame : ScalarFrame prog store
     rw [Option.some.inj la]
   have seenA : env.lookup v.name = some a.2 := nv ▸ lookup_of_mem frame.envDistinct ha
   have seenB : env.lookup w.name = some b.2 := nw ▸ lookup_of_mem frame.envDistinct hb
-  have both : v.access = .readOnly ∧ w.access = .readOnly := by
+  have both : (v.access == .owned) = false ∧ (w.access == .owned) = false := by
+    have free (over : Overlaps a.2.ref b.2.ref) : (v.access == .owned) = false ∧ (w.access == .owned) = false := by
+      obtain ⟨left, right⟩ := frame.apart v hv w hw names a.2 b.2 seenA seenB pa pb over
+      rw [left, right]; exact ⟨rfl, rfl⟩
     rcases ra with root | readA
-    · exact frame.apart v hv w hw names a.2 b.2 seenA seenB pa pb ⟨same, .inl (by rw [root]; exact List.nil_prefix)⟩
+    · exact free ⟨same, .inl (by rw [root]; exact List.nil_prefix)⟩
     rcases rb with root | readB
-    · exact frame.apart v hv w hw names a.2 b.2 seenA seenB pa pb ⟨same, .inr (by rw [root]; exact List.nil_prefix)⟩
+    · exact free ⟨same, .inr (by rw [root]; exact List.nil_prefix)⟩
     exact ⟨readA, readB⟩
   rw [ownA, ownB, both.1, both.2]
 
@@ -216,7 +219,7 @@ theorem destroyOwnedBindings {prog : Program} {env m} (bindings : CleanupBinding
 at every fuel and stack depth, changes only the cells of its locals, and
 leaves a complete value of its type in the cell of each parameter the
 function does not own. -/
-theorem destroyOwnedScalar {prog vars env m} (frame : ScalarFrame prog m.store vars env)
+theorem destroyOwnedScalar {parts prog vars env m} (frame : ScalarFrameAt parts prog m.store vars env)
     (fuel : Nat) :
     Executes (destroyOwned prog fuel env) m
       (fun _ store => CleanupBindings prog store env ∧ Confined env env m.store store) :=

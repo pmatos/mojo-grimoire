@@ -151,32 +151,23 @@ theorem evalInitializer {prog : Program} {sd : StructDecl} {fd : FunDecl} {param
       intro prm mem
       have valid : ArgParam prog prm := (each prm mem).elim ArgParam.scalar ArgParam.struct
       rcases valid.1 with h | h | h <;> simp [h]
-    have namedMut (i) (hi : i ∈ argLocs params (ps.map (pendingValue s.store))) :
-        ∃ c ∈ env, c.2.ref.loc = i := by
-      rw [argLocs_map, locs] at hi
-      obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hi
-      obtain ⟨b, hb⟩ := mutNames_bound argsRun frame hx
-      exact ⟨_, lookup_mem hb, by simp [cellOf, hb]⟩
-    have low (i) (hi : i ∈ argLocs params (ps.map (pendingValue s.store))) : i < m.store.size := by
-      obtain ⟨b, hb, rfl⟩ := namedMut i hi
-      exact frame.allocated _ hb
     have high (i) (hi : i ∈ tempLocs (ps.map (pendingValue s.store))) : m.store.size < i :=
       Nat.lt_of_lt_of_le here (temps i (by rwa [tempLocs_map] at hi)).1
-    refine (bindParams_scalar (n - 1) s noOut (by simp [len])
-      (pendingValues_args (fun q mem => (each q mem).imp_right structParam_ty) pending)
-      (by rw [argLocs_map, locs]; exact argLocs_nodup argsRun frame) (by rwa [tempLocs_map])
-      (fun i hi inArgs => absurd (high i hi) (Nat.not_lt.mpr (Nat.le_of_lt (low i inArgs))))
+    have typed := pendingValues_args (fun q mem => (each q mem).imp_right structParam_ty) pending
+    refine (bindParams_scalar (n - 1) s noOut (by simp [len]) typed
+      (PlacesApart.ofRoots typed (by rw [argLocs_map, locs]; exact argLocs_nodup argsRun frame))
+      (by rwa [tempLocs_map])
       (fun i hi b hb => Nat.ne_of_lt (Nat.lt_trans (frame.allocated b hb) (high i hi)))).weaken ?_
     rintro rest store ⟨cells, bound, past, -⟩
     have entered : Overwrites env m.store s.store := allocated.trans grown
     refine ⟨cells, bound, fun b hb => ?_⟩
     obtain ⟨prm, hp⟩ := exists_zip_of_mem cells.length hb
-    rcases past prm b hp with fresh | ⟨inArgs, owned, root, w, slot, typed⟩ | ⟨tmp, -⟩ |
+    rcases (past prm b hp).roots typed with fresh | ⟨_, ⟨c, hc, eq⟩, owned, root, w, slot, value⟩ | ⟨tmp, -⟩ |
       ⟨-, ⟨name, fs, held⟩ | ⟨_, _, ty, -⟩, c, hc, eq⟩
     · have lt := Nat.lt_of_lt_of_le here (Nat.le_trans grown.size fresh)
       exact ⟨Nat.ne_of_gt lt, .inl (Nat.le_of_lt lt)⟩
-    · exact ⟨Nat.ne_of_lt (low _ inArgs),
-        .inr (.inl ⟨owned, root, namedMut _ inArgs, entered.back (low _ inArgs) slot typed⟩)⟩
+    · have lt : b.2.ref.loc < m.store.size := eq ▸ frame.allocated c hc
+      exact ⟨Nat.ne_of_lt lt, .inr (.inl ⟨owned, root, ⟨c, hc, eq⟩, entered.back lt slot value⟩)⟩
     · exact ⟨Nat.ne_of_gt (high _ tmp), .inl (Nat.le_of_lt (high _ tmp))⟩
     · have lt : b.2.ref.loc < m.store.size := eq ▸ frame.allocated c hc
       rcases entered.cells _ lt with kept | ⟨-, _, _, _, -, now, -, hv⟩
