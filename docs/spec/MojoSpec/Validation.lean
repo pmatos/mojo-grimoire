@@ -5,6 +5,7 @@ import MojoSpec.Check.MethodSignature
 import MojoSpec.Check.Env
 import MojoSpec.Check.Cycles
 import MojoSpec.Check.PreludeNames
+import MojoSpec.Check.PreludeAttributes
 import MojoSpec.Check.ArrayMembers
 import MojoSpec.Check.ByteLength
 import MojoSpec.Check.GenericIndex
@@ -79,6 +80,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Cycles "Cycles of fields" MojoSpec.Check.Cycles (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.PreludeNames "Names of the prelude" MojoSpec.Check.PreludeNames (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.PreludeAttributes "Attributes of the type List" MojoSpec.Check.PreludeAttributes (level := 1)}
 {includeReadable "." MojoGrimoire.Check.ArrayMembers "Names of the members of an array" MojoSpec.Check.ArrayMembers (level := 1)}
 {includeReadable "." MojoGrimoire.Check.ByteLength "The bytes of a list's elements" MojoSpec.Check.ByteLength (level := 1)}
 {includeReadable "." MojoGrimoire.Check.Printable "Printable types" MojoSpec.Check.Printable (level := 1)}
