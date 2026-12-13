@@ -46,9 +46,11 @@ def main():
   ([#975](https://github.com/pmatos/mojo-grimoire/issues/975)). A slice,
   `xs[0:2]`, and a keyword argument are syntax errors
   ([#352](https://github.com/pmatos/mojo-grimoire/issues/352)).
-- The method `xs.byte_length()` of a list. The layout rules give the
-  number of bytes occupied by its elements, but the method remains
-  outside the subset
+- The method `byte_length` of a list used without a call, such as
+  `var f = xs.byte_length`, which makes a method a value
+  ([#935](https://github.com/pmatos/mojo-grimoire/issues/935)). A call,
+  `xs.byte_length()`, is defined, except on a list whose element type
+  has no layout, such as `List[String]`
   ([#1218](https://github.com/pmatos/mojo-grimoire/issues/1218)).
 - A call of a function that declares `raises` in a function that does not,
   such as `print(boom(1))` in a `def main()`, which Mojo rejects as
