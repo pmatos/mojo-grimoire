@@ -116,15 +116,20 @@ element, is checked again without the checks of copies (`copyLast`), so that its
 :::
 
 :::readable MojoGrimoire.Check.rejectIntElem MojoGrimoire.Check.plainIndices
-*Rule: the element of an $`\mathsf{Int}` where the model cannot follow
-Mojo.* A place through the element of an $`\mathsf{Int}` is
-rejected there as $`\mathsf{notAList}`, once its indices
-are checked, a constant index out of the $`\mathsf{Int}`'s range being
-$`\mathsf{notAList}` too. Its indices are checked
-with every check on; an index's error of a later pass is left to the
-phase that reports it, unless an outer check has every check on. An index is plain when
-it is an integer constant or a variable, which evaluating twice cannot
-change.
+*Rule: compound assignment through an `Int` element.* In
+`p = p + e`, including `p += e`, an index is plain if it is an integer
+constant or a variable. For a place through an element of an `Int`
+with a nonplain index, examine all indices before rejecting the
+assignment with `notAList`. A constant index out of the `Int`'s range
+also gives `notAList`.
+
+An error belonging to a later phase waits for that phase, unless the
+enclosing rule requests every check. A literal of integers with the
+wrong length can give `noMatchingInit` for `Int` at instantiation.
+Before then, leave this error to the ordinary check of the indices.
+For example, `n[[1, 2]][True] += 1` fails with `typeMismatch` on
+`True`. With `0` instead, the two-element literal fails when the
+assignment is instantiated.
 :::
 
 :::readable MojoGrimoire.Check.passIntElem MojoGrimoire.Check.passPlaceArg MojoGrimoire.Check.recheckIntElemArgs MojoGrimoire.Check.recheckIntElemArgs_params_nil MojoGrimoire.Check.recheckIntElemArgs_args_nil MojoGrimoire.Check.recheckIntElemArgs_marks_nil MojoGrimoire.Check.recheckIntElemArgs_place MojoGrimoire.Check.recheckIntElemArgs_other
@@ -203,7 +208,7 @@ MojoGrimoire.Check.returnsRef 16930303979602163549
 
 MojoGrimoire.Check.misfitFirst 4964450364329851020
 
-MojoGrimoire.Check.rejectIntElem 836455899038021241
+MojoGrimoire.Check.rejectIntElem 10285546456490325438
 
 MojoGrimoire.Check.plainIndices 3405918254792621606
 

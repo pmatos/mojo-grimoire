@@ -50,3 +50,22 @@ it keeps the index's error and the target's mutability
 (`throughGetter`). An index of a list or an array that is neither a
 place nor a literal is checked with its copies on, and its misfit comes
 after its own errors (`resultCopyLast`).
+
+## A literal index in a compound assignment
+
+For an `Int` named `n`, the pin reports `typeMismatch` on the outer
+`True` of `n[[1, 2]][True] += 1`, just as on a read or on the
+equivalent explicit self-assignment (#822). The literal fits an
+`Int` index during typing. Its length fails SIMD's one-element
+constraint only at instantiation. With an uninitialized `i` instead
+of `True`, flow reports `uninitializedUse`. With `0` instead,
+`noMatchingInit` appears only if the function is instantiated
+(`order/index_822_*`).
+
+The preliminary check for [assignment through an Int
+element](semantics-int-index.md) runs every phase. When it sees
+`noMatchingInit` of `Int` before instantiation, it leaves the
+decision to the ordinary index check that already follows. That
+check still reports a genuine type error immediately. This adds
+no walk of the indices and leaves the general error classification
+and an enclosing request for all checks unchanged.
