@@ -34,7 +34,7 @@ theorem elabExpr_exits (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) 
       cases src <;> simp only [copyInputs, withExits_sl] <;> rfl
     simp only [copyDrops, copyGroups, inputs, loadUses_exits]
     rfl
-  cases e <;> simp only [elabExpr, elabOps_exits, elabExpr_exits, elabPlace_exits, elabLate_exits,
+  cases e <;> simp only [elabExpr, elabOps_exits, elabExpr_exits, elabPlaceSum_exits, elabLate_exits,
     directArgs_exits, directOf_exits, locOperand_exits, opKeep_exits, placeUses_exits,
     literalReads_exits, opAt_exits, transferredIn_exits, withExits_sl, uses_exits,
     transferredArgs_exits, refSlots_exits, copies] <;> rfl
@@ -53,14 +53,17 @@ theorem elabLate_exits (ctx : Ctx) (e : Expr) (after held due : List Place) :
     withExits_sl, uses_exits] <;> rfl
 termination_by structural e
 
-theorem elabPlace_exits (ctx : Ctx) (p : Place) (after : List Place) (defer : Bool) :
-    elabPlace (ctx.withExits x) p after defer = elabPlace ctx p after defer := by
+theorem elabPlaceSum_exits (ctx : Ctx) (p : Place) (after : List Place) (defer : Bool) :
+    elabPlaceSum (ctx.withExits x) p after defer = elabPlaceSum ctx p after defer := by
   have cfg (owned : List Place) :
       {ctx.withExits x with owned, indexOwned := true} = Ctx.withExits {ctx with owned, indexOwned := true} x := rfl
-  cases p <;> simp only [elabPlace, elabPlace_exits, cfg, elabExpr_exits, indexExpr_exits] <;>
-    simp only [withExits_sl, uses_exits] <;> rfl
+  cases p <;> simp only [elabPlaceSum, elabPlaceSum_exits, cfg, elabExpr_exits, indexEarlyOf] <;> rfl
 termination_by structural p
 end
+
+theorem elabPlace_exits (ctx : Ctx) (p : Place) (after : List Place) (defer : Bool) :
+    elabPlace (ctx.withExits x) p after defer = elabPlace ctx p after defer := by
+  simp only [elabPlace, elabPlaceSum_exits]
 
 variable (ctx : Ctx)
 
