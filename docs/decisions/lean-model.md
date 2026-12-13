@@ -43,6 +43,24 @@ has seven libraries and an executable:
   failed with "unknown module prefix 'MojoGrimoireCli'". The human approved
   this target on 2026-11-18.
 
+## The proofs, in a package of their own
+
+The proofs about the model live in `proofs/`, a second Lake package that
+requires `lean/` by path (ADR-2026-12-13-1321): the libraries
+`MojoGrimoireProofs`, the soundness proofs, the proofs about the check of
+the explicit form and the lemmas they rest on, and `MojoGrimoireProofsTest`,
+their tests, with `MojoGrimoireProofsCheck`, which runs `#check_axioms` over
+them and the model. The human ruled on 2026-12-13 that a complete model
+comes first (ADR-2026-12-13-1320), so pull requests and the merge queue
+never build `proofs/`; the nightly workflow `proofs.yml` does, with
+`scripts/build-proofs.sh`, and its failure blocks nothing. A model change
+never edits `proofs/` to keep it building. `MojoGrimoire.Soundness.Statement`
+stays in `lean/`: it states soundness, and the property tests of the scalar
+generator use its fragment.
+
+Rejected: leaving the proof files in `lean/` outside the default targets,
+since the axiom check requires every file of `lean/` to be imported.
+
 ## The printer
 
 `MojoGrimoire.Print.Source` writes a program back as Mojo source

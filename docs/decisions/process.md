@@ -47,6 +47,16 @@ on every build instead, as the Isabelle work did, and G2 is the soundness
 theorem with a clean axiom audit
 ([semantics-soundness.md](semantics-soundness.md), ADR-2026-12-07-0953).
 
+By the human's ruling of 2026-12-13, a complete model comes before the
+soundness proofs (ADR-2026-12-13-1320). A new gate, GM, a complete v1 model,
+comes before G2: every construct of the roadmap's v1 scope runs in the
+model or leaves the subset by a ruling, and the suite agrees with the
+compiler except where `known.json` says otherwise. Until GM, work goes to
+the language the model lacks, then to conformance at scale; epic #30 is
+parked, and its proofs build nightly in `proofs/` (ADR-2026-12-13-1321).
+Rejected: keeping the proofs in every PR's build and only stopping new
+ones, since every checker change still had to keep them building.
+
 Phase 0 is done: gate G0 holds at the pin of the time, Mojo 1.2.0, as
 [phase0-baseline.md](../conformance/phase0-baseline.md) records.
 
