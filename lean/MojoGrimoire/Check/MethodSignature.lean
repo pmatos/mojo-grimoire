@@ -47,11 +47,11 @@ def funSig (fd : FunDecl) (method : Bool) : Signature :=
   | none => ⟨self, ps, fd.result, fd.origin, false⟩
 
 /-- Whether the element type `u` is one that the model's comparison of two
-sequences covers: `Int`, `Bool`, `None`, whose comparison the checker
-rejects as a violated constraint, or an array or a list of such. An
+sequences covers: `Int`, `Bool`, `None`, a thin function type or a
+sequence of such. `None` and functions fail the comparison constraint. An
 element type that holds a struct is the next part of #166. -/
 def seqElem : Ty → Bool
-  | .int | .bool | .noneType => true
+  | .int | .bool | .noneType | .fn .. => true
   | .list u | .array u _ => seqElem u
   | _ => false
 
@@ -201,6 +201,13 @@ def arrayMethod (t : Ty) (k : Nat) (m : Name) : Option Signature :=
   | none, "__contains__", some s => some { s with self := some self }
   | none, "__len__", some s | none, "__getitem__", some s => some { s with self := some self }
   | _, _, _ => none
+
+/-- The signature of `copy`, the method that `p.copy()` calls on a value
+of type `t`: it takes its receiver `read`, and nothing else. The parser
+reads `p.copy()` as a copy, so a call of it as a method has arguments, too
+many: the compiler reports that once it has typed them (#410). -/
+def copySig (t : Ty) : Signature :=
+  ⟨some ⟨.read, "self", t⟩, [], t, none, false⟩
 
 /-- Whether the type `t` has the method `m` as the method of a comparison
 of two sequences (#236): an array has the six comparison methods, and a

@@ -1,0 +1,15 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "pick",
+    "arg",
+    "inc",
+    "4",
+    "idx",
+    "arg",
+    "dbl",
+    "6"
+  ],
+  "class": null,
+  "diagnostic": null
+}

@@ -94,7 +94,8 @@ def Expr.folding : Expr → Folding
   | .call _ es | .list _ es | .listInit _ es => ⟨none, none, Expr.listFolds es⟩
   | .method p _ es => ⟨none, none, Place.folds p || Expr.listFolds es⟩
   | .place p | .transfer p | .copy p => ⟨none, none, Place.folds p⟩
-  | .str _ => ⟨none, none, false⟩
+  | .str _ | .funRef _ => ⟨none, none, false⟩
+  | .callValue _ c es => ⟨none, none, (Expr.folding c).used || Expr.listFolds es⟩
 
 /-- Whether one of the expressions `es` holds dead code
 (`Folding.used`). -/

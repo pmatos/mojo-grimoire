@@ -145,7 +145,7 @@ body adds the same slots whatever is live at its end and at its
 `continue` statements.
 :::
 
-:::readable MojoGrimoire.Elab.callModes MojoGrimoire.Elab.methodModes
+:::readable MojoGrimoire.Elab.callModes MojoGrimoire.Elab.methodModes MojoGrimoire.Elab.valueModes MojoGrimoire.Elab.valueParams
 *Definition: operands passed by value.* A place passed to a `var`
 parameter, or a value used by value (`byValueIn`), such as an
 $`\mathsf{Int}`, passed to a `read` one, is passed by value: the call reads it once its arguments are
@@ -157,7 +157,9 @@ list by reference and its index by value. `len`, which has no signature,
 takes its list by reference, and the standard library's `range` its
 $`\mathsf{Int}`s by value. A method's receiver is passed by value to a
 `var self`, and to a `read self` when it is used by value; the receiver's type, from the variables declared so far,
-gives the method.
+gives the method. The callee of a call of a value is passed by value, as
+a function value always is, and its arguments as the parameters of its
+function type say.
 :::
 
 ```pins
@@ -165,25 +167,25 @@ MojoGrimoire.Elab.TyEnv 8803222123172763763
 
 MojoGrimoire.Elab.placeTyOf 13706882786187453474
 
-MojoGrimoire.Elab.refCallee 11192303926424115238
+MojoGrimoire.Elab.refCallee 17208529743802783624
 
-MojoGrimoire.Elab.locSlots 650421567690962604
+MojoGrimoire.Elab.locSlots 15399806844271991838
 
-MojoGrimoire.Elab.originArgs 5121576532659076206
+MojoGrimoire.Elab.originArgs 6939406736694086365
 
-MojoGrimoire.Elab.refSlots 15396747361714199474
+MojoGrimoire.Elab.refSlots 10594005007979264212
 
 MojoGrimoire.Elab.expandPlace 4700778078916111924
 
-MojoGrimoire.Elab.isListPlace 249836142265058398
+MojoGrimoire.Elab.isListPlace 8152451977927673644
 
-MojoGrimoire.Elab.refPlaces 17790106933022681175
+MojoGrimoire.Elab.refPlaces 3585279117176978323
 
-MojoGrimoire.Elab.originPlaces 9262152139678268190
+MojoGrimoire.Elab.originPlaces 4012591948893010802
 
 MojoGrimoire.Elab.rootOf 9906035467577162884
 
-MojoGrimoire.Elab.placeSteps 6192213952043692177
+MojoGrimoire.Elab.placeSteps 2105422173000606079
 
 MojoGrimoire.Elab.apartSteps 5249469370858648056
 
@@ -193,7 +195,7 @@ MojoGrimoire.Elab.scopeAfter 9391917419633509199
 
 MojoGrimoire.Elab.slotsOf 14075420784853423705
 
-MojoGrimoire.Elab.liveStmt 16412602412512162214
+MojoGrimoire.Elab.liveStmt 3697031011461759300
 
 MojoGrimoire.Elab.liveBlock 7887461284912270342
 
@@ -205,9 +207,13 @@ MojoGrimoire.Elab.heldBy 394740406129415764
 
 MojoGrimoire.Elab.withHeld 14343751628532633891
 
-MojoGrimoire.Elab.refTarget 10415958474714191049
+MojoGrimoire.Elab.refTarget 4074339840222904198
 
 MojoGrimoire.Elab.Slots.atLoop 7733859047406331938
 
 MojoGrimoire.Elab.Slots.atLoop_quiet 4222719774086417118
+
+MojoGrimoire.Elab.valueModes 4717339407805522386
+
+MojoGrimoire.Elab.valueParams 2385503005571995376
 ```

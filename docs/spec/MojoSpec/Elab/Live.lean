@@ -61,7 +61,8 @@ $`A \setminus B` keeps the slots of $`A` not in $`B`.
 :::readable MojoGrimoire.Elab.indexUses MojoGrimoire.Elab.uses MojoGrimoire.Elab.usesList MojoGrimoire.Elab.bindUses
 *Definition: uses.* An expression uses the slots of every place it reads,
 copies, transfers or calls a method on, the slots its index expressions
-use, and those of its arguments. A use of an element of a list or an
+use, and those of its arguments and of the callee of a call of a value. A
+function used as a value uses none. A use of an element of a list or an
 array uses the slot of the list or array. A method call uses its receiver
 only when the call evaluates it (`receiverEvaluated`):
 $`p.\mathsf{\_\_init\_\_}(e)` on a bare or field place is no use of
@@ -169,21 +170,22 @@ name, and then share a slot, since neither is live in the other.
 :::
 
 ```pins
+
 MojoGrimoire.Elab.diff 9653185907753345644
 
 MojoGrimoire.Elab.indexUses 14464343417301852765
 
-MojoGrimoire.Elab.uses 12306030524746185068
+MojoGrimoire.Elab.uses 2972350393307662299
 
 MojoGrimoire.Elab.usesList 10891754574931790188
 
-MojoGrimoire.Elab.bindUses 2665625357283167084
+MojoGrimoire.Elab.bindUses 1602238077512228931
 
 MojoGrimoire.Elab.directTarget 2668001589800313928
 
 MojoGrimoire.Elab.indexMoves 8020394174768012468
 
-MojoGrimoire.Elab.moves 8104084510175613443
+MojoGrimoire.Elab.moves 17046105614824387202
 
 MojoGrimoire.Elab.movesList 6130378211936987759
 
@@ -195,13 +197,13 @@ MojoGrimoire.Elab.locatedUses 5169913935939359206
 
 MojoGrimoire.Elab.defs 12365293513355134702
 
-MojoGrimoire.Elab.usesStmt 16329997567024219002
+MojoGrimoire.Elab.usesStmt 3387244709606313943
 
-MojoGrimoire.Elab.movesStmt 5835791782404119803
+MojoGrimoire.Elab.movesStmt 10602604557902875788
 
 MojoGrimoire.Elab.dying 13780916194952161084
 
-MojoGrimoire.Elab.needsDrop 8076625837927918720
+MojoGrimoire.Elab.needsDrop 15357963001146605041
 
 MojoGrimoire.Elab.drops 11491408302026872188
 

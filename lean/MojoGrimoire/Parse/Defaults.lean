@@ -66,7 +66,7 @@ The receiver here is the one being considered in either direction. A call
 without those two candidates keeps that lookup's result. -/
 def TyEnv.comparisonTarget (prog : Program) (env : TyEnv) (s : Name) (fd : FunDecl)
     (reflected : Bool) (a b : Expr × Option Ty) : FunDecl :=
-  if !fd.params.any (·.name == defaultOther) then fd else
+  if !suppliedComparison fd then fd else
   let cands := methodCandidates prog (.struct s) fd.name
   if cands.length < 2 then fd else
     let args := if reflected then [b, a] else [a, b]

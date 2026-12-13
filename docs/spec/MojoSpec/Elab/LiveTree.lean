@@ -84,7 +84,7 @@ MojoGrimoire.Elab.contains_union_nil 9118684941878999312
 
 MojoGrimoire.Elab.simple_plain 17479741149981403784
 
-MojoGrimoire.Elab.stmtSum 7479632213615107713
+MojoGrimoire.Elab.stmtSum 18162821017128197090
 
 MojoGrimoire.Elab.LiveTree 5552375687116979547
 

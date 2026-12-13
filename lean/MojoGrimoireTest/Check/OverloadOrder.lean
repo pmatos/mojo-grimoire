@@ -72,7 +72,7 @@ private def other := "def g(x: Nope):\n    pass"
 -- A core program can record the functions in another order. Both the
 -- declaration pass and lookup follow it, or fall back together (#458).
 private def program (ds : List Decl) : Program :=
-  { structs := [], funs := ["f", "g", "f$1"].map fun n => ⟨n, [], .noneType, [], none⟩,
+  { structs := [], funs := ["f", "g", "f$1"].map fun n => ⟨n, [], .noneType, [], none, false⟩,
     order := ds }
 
 private def reversedOrder := program [.func 2, .func 1, .func 0]

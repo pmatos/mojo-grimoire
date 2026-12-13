@@ -23,11 +23,21 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- The structs that the type `t` names, itself or as its elements. -/
+mutual
+/-- The structs that the type `t` names, itself, as its elements or in a
+function type. -/
 def tyStructs : Ty → List Name
   | .struct s => [s]
   | .list t | .array t _ => tyStructs t
-  | _ => []
+  | .fn ps r _ => paramsStructs ps ++ tyStructs r
+  | .int | .bool | .str | .noneType | .unknown => []
+
+/-- The structs that the types of the parameters `ps` of a function type
+name. -/
+def paramsStructs : FnParams → List Name
+  | .nil => []
+  | .cons _ _ t ps => tyStructs t ++ paramsStructs ps
+end
 
 mutual
 /-- The names that the expression `e` calls or constructs, its methods'
@@ -39,6 +49,8 @@ def exprNames : Expr → List Name
   | .binary _ a b => exprNames a ++ exprNames b
   | .list t es | .listInit t es => tyStructs t ++ exprsNames es
   | .place p | .transfer p | .copy p => placeNames p
+  | .funRef f => [f]
+  | .callValue _ c args => exprNames c ++ exprsNames args
   | .int _ | .bool _ | .str _ => []
 
 /-- The names that the expressions `es` call or construct (`exprNames`). -/

@@ -31,10 +31,10 @@ reports where it resolves the struct, as errors of its parse phase:
 
 - every field's type is register-passable itself: "all members of
   'TrivialRegisterPassable' struct must themselves be
-  'TrivialRegisterPassable'". `Int`, `Bool`, `None` and a struct that
-  declares the trait are; a list, an array, even of such structs, and a
-  struct that only moves or copies, explicitly or implicitly, are not
-  (`rejected/trivial_field_*`);
+  'TrivialRegisterPassable'". `Int`, `Bool`, `None`, thin functions
+  (`functions/register_passable_field`) and structs that declare the
+  trait meet this requirement. Lists, arrays and structs that only
+  move or copy fail it (`rejected/trivial_field_*`).
 - it declares no destructor: "trivial types must not declare
   '__deinit__' methods; they are trivially destroyable", which names
   `__del__` for the older name (`rejected/trivial_deinit*`,

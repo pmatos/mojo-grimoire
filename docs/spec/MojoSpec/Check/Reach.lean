@@ -29,7 +29,7 @@ MojoGrimoire.Check.FlowLiteral.ordered 9336811979388925316
 
 MojoGrimoire.Check.FlowLiteral.binary 14965046167851695920
 
-MojoGrimoire.Check.flowLiteral 8935283361920929854
+MojoGrimoire.Check.flowLiteral 7130820177408008746
 
 MojoGrimoire.Check.canTake 1443787267504349214
 

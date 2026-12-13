@@ -24,7 +24,7 @@ those of copying.
 `TrivialRegisterPassable` is destroyed trivially, so it declares no
 destructor, `__deinit__` or its older name `__del__`; and every field's
 type is register-passable: $`\mathsf{Int}`, $`\mathsf{Bool}`,
-$`\mathsf{None}`, or a struct that declares `TrivialRegisterPassable`
+$`\mathsf{None}`, a thin function type or a struct that declares `TrivialRegisterPassable`
 itself, whatever its own fields. A list, an array, whatever its
 elements, and any other struct are not. A struct that breaks either rule
 breaks its trait, `traitConformance`. A destructor is reported where the
@@ -38,18 +38,19 @@ declaration's resolution (`resolveStruct`).
 :::readable MojoGrimoire.Check.registerOrigin
 *Definition: parameters whose origins are rejected after name resolution.*
 A `mut` or `var` parameter cannot supply an origin if its type is used
-by value or its struct declares `RegisterPassable`. The latter also
+by value, including a thin function type, or its struct declares
+`RegisterPassable`. The latter also
 rules out a `read` parameter. A `read` of a type used by value already
 failed at the parameter's name. A `ref` argument supplies its origin
 even for these types.
 :::
 
-:::readable MojoGrimoire.Check.defaultOther MojoGrimoire.Check.traitComparison MojoGrimoire.Check.checkComparable MojoGrimoire.Check.suppliedMethod
+:::readable MojoGrimoire.Check.defaultOther MojoGrimoire.Check.suppliedComparison MojoGrimoire.Check.comparisonShape MojoGrimoire.Check.traitComparison MojoGrimoire.Check.checkComparable MojoGrimoire.Check.suppliedMethod
 *Comparison signatures.* The receiver and the other operand are both
 `read` parameters of the struct's type. The Boolean result may be
 written as a return type or an `out` parameter. Neither spelling adds
-an operand.
-A `Comparable` struct without `__lt__` of that signature fails with
+an operand. A raising method with this shape cannot fulfill the
+nonraising requirement. A `Comparable` struct without `__lt__` of that signature fails with
 `traitConformance`. Source members are checked before this requirement,
 including the operand count of a declared operator. Methods supplied by
 traits come after the source members. Their second operand has a name
@@ -67,25 +68,29 @@ first. Iteration over a list then requires copyable elements and reports
 :::
 
 ```pins
+MojoGrimoire.Check.suppliedComparison 15728484160488764019
+
+MojoGrimoire.Check.comparisonShape 2858612248933839319
+
 MojoGrimoire.Check.trivialTrait 1174533198639013700
 
 MojoGrimoire.Check.checkTrivialDestructor 3518386227136889094
 
 MojoGrimoire.Check.trivialMisfit 4863030385582861251
 
-MojoGrimoire.Check.registerOrigin 10179608035595554169
+MojoGrimoire.Check.registerOrigin 791353284762682341
 
 MojoGrimoire.Check.defaultOther 2999334733515590371
 
-MojoGrimoire.Check.traitComparison 2858612248933839319
+MojoGrimoire.Check.traitComparison 3807375739501248706
 
 MojoGrimoire.Check.checkComparable 12306264500263872054
 
-MojoGrimoire.Check.suppliedMethod 12331872891867450809
+MojoGrimoire.Check.suppliedMethod 3724146163788718575
 
-MojoGrimoire.Check.equalityEvents 2822493433763540225
+MojoGrimoire.Check.equalityEvents 14418265123902896009
 
-MojoGrimoire.Check.searchEvents 8023732707514427618
+MojoGrimoire.Check.searchEvents 4067547577383852783
 
 MojoGrimoire.Check.derivedEqualities 16031087406942294991
 

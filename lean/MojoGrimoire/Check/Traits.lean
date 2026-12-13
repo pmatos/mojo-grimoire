@@ -33,8 +33,8 @@ def checkTrivialDestructor (sd : StructDecl) : Except CheckError Unit := do
 
 /-- Whether the struct `sd` declares `TrivialRegisterPassable` and has a
 field whose type is not register-passable. A register-passable type is
-one used by value (`byValueIn`): an `Int`, a `Bool`, `None`, or a struct
-that declares `TrivialRegisterPassable`, whatever its own fields; a list,
+one used by value (`byValueIn`): an `Int`, a `Bool`, `None`, a thin function
+or a struct that declares `TrivialRegisterPassable`, whatever its own fields; a list,
 an array or another struct is not. -/
 def trivialMisfit (prog : Program) (sd : StructDecl) : Bool :=
   sd.registerPassable && sd.fields.any fun (_, t) => !byValueIn prog t
@@ -56,12 +56,20 @@ def registerOrigin (prog : Program) (p : Param) : Bool :=
 identifier cannot contain a dollar sign. -/
 def defaultOther : Name := "$other"
 
+/-- Only methods supplied by a comparison trait use this reserved operand. -/
+def suppliedComparison (fd : FunDecl) : Bool :=
+  fd.params.any (·.name == defaultOther)
+
 /-- The two operands read values of the struct. The Boolean result may
 be written as an `out` parameter, which is not an operand (#215). -/
-def traitComparison (s : Name) (fd : FunDecl) : Bool :=
+def comparisonShape (s : Name) (fd : FunDecl) : Bool :=
   let sig := funSig fd false
   sig.origin.isNone && sig.result == .bool && sig.params.length == 2 &&
     sig.params.all fun p => p.conv == .read && p.ty == .struct s
+
+/-- A raising method cannot implement a nonraising comparison. -/
+def traitComparison (s : Name) (fd : FunDecl) : Bool :=
+  !fd.raises && comparisonShape s fd
 
 /-- Comparable requires an implementation of strict order. A method with
 the wrong operand count has its own error at signature resolution. -/
@@ -73,7 +81,7 @@ def checkComparable (sd : StructDecl) : Except CheckError Unit := do
 /-- The synthesized methods follow all source members. Their bodies use
 the trait requirements, so check the latter before checking those bodies. -/
 def suppliedMethod (sd : StructDecl) : Member → Bool
-  | .method j => sd.methods[j]?.any fun fd => fd.params.any (·.name == defaultOther)
+  | .method j => sd.methods[j]?.any suppliedComparison
   | _ => false
 
 /-- Iteration over a list requires a copyable element, even when the

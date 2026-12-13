@@ -45,9 +45,28 @@ namespace MojoGrimoire.Print
 
 open MojoGrimoire.Core MojoGrimoire.Parse
 
+/-- The keyword of an argument convention, with the space after it: none
+for `read`, which Mojo writes with no keyword. -/
+def convText : Conv → String
+  | .read => ""
+  | .mutable => "mut "
+  | .owned => "var "
+  | .ref => "ref "
+  | .out => "out "
+  | .deinit => "deinit "
+
+/-- Use an explicit `imm` when the first name would be read as a
+convention or as the removed spelling `read`. For an unnamed parameter
+of a function type, the name can be the type itself. -/
+private def paramConvText (c : Conv) (first : Name) : String :=
+  if c == .read && ["imm", "mut", "out", "deinit", "read"].contains first then "imm "
+  else convText c
+
+mutual
 /-- A type as Mojo writes it. `unknown` is a type that the program leaves
 implicit: it is `None` as the argument of `List` or `Array`, where the
-parser reads `None` so (`typeArgument`). -/
+parser reads `None` so (`typeArgument`). A function type is written
+`def(…) thin -> T`, with `raises` when it may raise. -/
 def tyText : Ty → String
   | .int => "Int"
   | .bool => "Bool"
@@ -56,6 +75,27 @@ def tyText : Ty → String
   | .struct s => s
   | .list t => s!"List[{tyText t}]"
   | .array t n => s!"Array[{tyText t}, {n}]"
+  | .fn ps r raises =>
+    "def(" ++ fnParamsText ps ++ ") thin" ++ (if raises then " raises" else "") ++ " -> " ++ tyText r
+
+/-- The parameters of a function type, separated by commas. Use `mut`
+or `var` for those conventions and `imm` where omitting it would change
+the meaning of the following parameter name or type. -/
+def fnParamsText : FnParams → String
+  | .nil => ""
+  | .cons x c t ps =>
+    let first := match x, t with
+      | some n, _ | none, .struct n => n
+      | _, _ => ""
+    let conv := paramConvText c first
+    let named := match x with
+      | some x => x ++ ": "
+      | none => ""
+    let rest := match ps with
+      | .nil => ""
+      | ps => ", " ++ fnParamsText ps
+    conv ++ named ++ tyText t ++ rest
+end
 
 /-- The text of a binary operator. -/
 def binOpText : BinOp → String
@@ -169,6 +209,8 @@ def exprText (ctx : Nat) : Expr → String
   | .listInit t args => "List[" ++ tyText t ++ "](" ++ argsText args ++ ")"
   | .withDrops e _ _ _ => exprText ctx e
   | .temp _ e => exprText ctx e
+  | .funRef f => baseName f
+  | .callValue _ c args => exprText 10 c ++ "(" ++ argsText args ++ ")"
 
 /-- The texts of expressions separated by commas, each at any precedence. -/
 def argsText : List Expr → String
@@ -248,24 +290,12 @@ def stmtsLines (d : Nat) : List Stmt → List String
   | s :: rest => stmtLines d s ++ stmtsLines d rest
 end
 
-/-- The keyword of an argument convention, with the space after it: none
-for `read`, which Mojo writes with no keyword. -/
-def convText : Conv → String
-  | .read => ""
-  | .mutable => "mut "
-  | .owned => "var "
-  | .ref => "ref "
-  | .out => "out "
-  | .deinit => "deinit "
-
 /-- The text of a parameter. A `read` parameter named `imm`, `mut`, `out`,
 `deinit` or `read` is written with `imm` to distinguish its name
 from a convention (including the removed `read`). A missing annotation on a later method parameter
 stays absent so that it remains an invalid type. -/
 def paramText (p : Param) : String :=
-  let conv := if p.conv == .read && ["imm", "mut", "out", "deinit", "read"].contains p.name then "imm "
-    else convText p.conv
-  conv ++ p.name ++ (if p.ty == .unknown then "" else ": " ++ tyText p.ty)
+  paramConvText p.conv p.name ++ p.name ++ (if p.ty == .unknown then "" else ": " ++ tyText p.ty)
 
 /-- The text of the result of a function: `-> ref [o₁, …] T` for one that
 returns a reference, nothing for one that returns `None`, and `-> T`
@@ -278,7 +308,7 @@ def resultText (fd : FunDecl) : String :=
 /-- The lines of a function at the depth `d`. -/
 def funLines (d : Nat) (fd : FunDecl) : List String :=
   line d ("def " ++ fd.name ++ "(" ++ ", ".intercalate (fd.params.map paramText) ++ ")" ++
-    resultText fd ++ ":") ++ blockLines (d + 1) fd.body
+    (if fd.raises then " raises" else "") ++ resultText fd ++ ":") ++ blockLines (d + 1) fd.body
 
 /-- The conformances of a struct that give how its values are copied. -/
 def copyingText : Copying → String
@@ -343,6 +373,8 @@ def exprPrintable : Expr → Bool
   | .method p _ args => placePrintable p && argsPrintable args
   | .unary _ a => exprPrintable a
   | .binary _ a b => exprPrintable a && exprPrintable b
+  | .funRef _ => true
+  | .callValue _ c args => exprPrintable c && argsPrintable args
   | .withDrops .. | .temp .. => false
 
 /-- Whether expressions hold no construct that only elaboration inserts. -/

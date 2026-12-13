@@ -1,7 +1,7 @@
-import MojoGrimoire.Interp.Machine
+import MojoGrimoire.Interp.Args
 
 /-!
-The releases around an operation that is no call.
+Releases around expressions, including a call’s argument temporaries.
 
 An expression that is no call or method call may hold a group of places that
 die once its operands are read, before it runs, a second that dies once it
@@ -24,5 +24,24 @@ def evalReleased (eval : Expr → EvalM Value) (drop : List Place → EvalM Unit
   let v ← eval e
   drop (if e matches .copy .. then early ++ post else pre ++ early ++ post)
   pure (.value v)
+
+/-- The hidden places a call borrows from each explicit argument, in the
+order in which that argument fills them. The callee and receiver are
+separate from the arguments. -/
+def callTemps (e : Expr) (post : List Place) : List (List Place) :=
+  let args := match e with
+    | .call _ es | .method _ _ es | .callValue _ _ es => es
+    | _ => []
+  if post.isEmpty then [] else args.map fun a => fillOrder ((tempsIn a).filter post.contains)
+
+/-- Release the places that die on return, the result if discarded, and
+finally the temporaries made by the call, in reverse order of creation.
+The first explicit argument has index `k` in the full argument list. -/
+def finishCall (destroy : Value → EvalM Unit) (drop : List Place → EvalM Unit)
+    (early : List Place) (discard : Bool) (hid : List (List Place))
+    (k : Nat) (ps : List Pending) (res : EvalM Value) (args : List Arg) : EvalM Unit := do
+  drop early
+  if discard then destroy (← res)
+  dropMade destroy (drop [·]) args (madeBy k hid ps)
 
 end MojoGrimoire.Interp

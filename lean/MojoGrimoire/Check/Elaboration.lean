@@ -35,22 +35,22 @@ theorem findStruct_eq (p : Program) (s : Name) :
   simp [findStruct, elabProgram, Function.comp_def, elabStruct]
 
 theorem copyingOf_eq (p : Program) (t : Ty) : copyingOf (elabProgram p) t = copyingOf p t := by
-  induction t with
+  induction t using Ty.ind with
   | struct s => simp [copyingOf, findStruct_eq]; cases findStruct p s <;> rfl
   | list _ ih | array _ _ ih => simp [copyingOf, ih]
-  | int | bool | str | noneType | unknown => rfl
+  | int | bool | str | noneType | unknown | fn _ _ _ _ _ => rfl
 
 theorem equatable_eq (p : Program) (t : Ty) :
     equatable (elabProgram p) t = equatable p t := by
-  induction t with
+  induction t using Ty.ind with
   | struct s => simp only [equatable, findStruct_eq]; cases findStruct p s <;> rfl
   | list _ ih | array _ _ ih => simp only [equatable, ih]
-  | int | bool | str | noneType | unknown => rfl
+  | int | bool | str | noneType | unknown | fn _ _ _ _ _ => rfl
 
 /-- Elaboration preserves both nested comparisons and list iteration errors. -/
 theorem equalityEvents_eq (p : Program) (m : Name) (t : Ty) :
     equalityEvents (elabProgram p) m t = equalityEvents p m t := by
-  induction t generalizing m <;> simp only [equalityEvents, *, iterationErrors, copyingOf_eq]
+  induction t using Ty.ind generalizing m <;> simp only [equalityEvents, *, iterationErrors, copyingOf_eq]
 
 /-- Every derived equality operation keeps the same field requirements
 and calls the same methods in instantiation order. -/
@@ -66,14 +66,14 @@ end DeclPreservation
 /-- Elaborating bodies preserves the destructor selected for every type. -/
 theorem destructorOf_elabProgram (p : Program) (t : Ty) :
     destructorOf (elabProgram p) t = destructorOf p t := by
-  induction t with
+  induction t using Ty.ind with
   | struct n =>
     simp only [destructorOf, DeclPreservation.findStruct_eq]
     cases findStruct p n with
     | none => rfl
     | some sd => simp [elabStruct]
   | list _ ih | array _ _ ih => exact ih
-  | int | bool | str | noneType | unknown => rfl
+  | int | bool | str | noneType | unknown | fn _ _ _ _ _ => rfl
 
 /-- Elaboration preserves the synthesized destructor bodies, including
 the order in which they invoke their fields' destructors. -/

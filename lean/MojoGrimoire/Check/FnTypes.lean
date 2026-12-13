@@ -1,0 +1,106 @@
+import MojoGrimoire.Check.Env
+
+/-!
+The types of functions used as values (#418). A function of the program
+named where a value is expected is a value of a function type: its
+parameters, with their names and conventions, its result and whether it
+raises (`funTy`). Calling such a value takes the parameters of its type
+(`fnSig`). A value converts to a function type that differs from its own
+in the names of parameters (`fnConverts`). A function named directly
+also converts when the target takes as `var` or `mut` a parameter it takes
+`read`, or may raise where the function does not (`nameConverts`).
+-/
+
+namespace MojoGrimoire.Check
+
+open MojoGrimoire.Core
+
+/-- The type of the function `fd` used as a value (#418): its parameters
+but an `out` one, with their names and conventions, its result, which an
+`out` parameter gives when it has one, and whether it raises. -/
+def funTy (fd : FunDecl) : Ty :=
+  let sig := funSig fd false
+  .fn (.ofList (sig.params.map fun p => (some p.name, p.conv, p.ty))) sig.result fd.raises
+
+/-- The parameters of a function type as those of a signature: a parameter
+written with no name has the empty name, which no argument names. -/
+def fnParamList (ps : FnParams) : List Param :=
+  ps.toList.map fun (x, c, t) => ⟨c, x.getD "", t⟩
+
+/-- The signature of a call of a value of the function type with the
+parameters `ps` and the result `r`: it returns a value, never a
+reference. -/
+def fnSig (ps : FnParams) (r : Ty) : Signature := ⟨none, fnParamList ps, r, none, false⟩
+
+mutual
+/-- Whether the types `a` and `b` are the same but for the names of the
+parameters of nested functions. Lists and arrays require exact element
+types, including parameter names. -/
+def sameShape : Ty → Ty → Bool
+  | .fn ps r e, .fn qs u f => paramsSameShape ps qs && sameShape r u && e == f
+  | a, b => a == b
+
+/-- Whether the parameters `ps` and `qs` have the same conventions and
+types, in order, but for their names (`sameShape`). -/
+def paramsSameShape : FnParams → FnParams → Bool
+  | .nil, .nil => true
+  | .cons _ c t ps, .cons _ d u qs => c == d && sameShape t u && paramsSameShape ps qs
+  | _, _ => false
+end
+
+/-- Whether a parameter of the convention `c` takes what one of the
+convention `d` is given: the same convention, or `read` for any. A
+function whose parameter is `read` can be called with an argument it may
+take or change, so it converts to a type whose parameter is `var` or
+`mut`, and not the other way round (#418). -/
+def convAccepts (c d : Conv) : Bool := c == d || c == .read
+
+/-- Whether a value of the function type with the parameters `ps` is one
+of the function type with the parameters `qs`: as many, each of the same
+type but for names, and each accepting what the other's is given
+(`convAccepts`). -/
+def fnParamsConvert : FnParams → FnParams → Bool
+  | .nil, .nil => true
+  | .cons _ c t ps, .cons _ d u qs => convAccepts c d && sameShape t u && fnParamsConvert ps qs
+  | _, _ => false
+
+/-- Whether a function of the program, of the function type `a`, named as
+a value, converts implicitly to the other function type `e`: the same but
+for parameter names, with parameters that accept what the other's are
+given (`fnParamsConvert`), the same result, and a function that does not
+raise where one may (#418). Two types of which one is no function type do
+not convert. -/
+def nameConverts : Ty → Ty → Bool
+  | .fn ps r ra, .fn qs u re => fnParamsConvert ps qs && sameShape r u && (!ra || re)
+  | _, _ => false
+
+/-- Whether a value of the function type `a` converts implicitly to the
+other function type `e`: the same but for the names of their parameters
+(`sameShape`). Only a function's name converts further
+(`nameConverts`). -/
+def fnConverts : Ty → Ty → Bool
+  | a@(.fn ..), e@(.fn ..) => sameShape a e
+  | _, _ => false
+
+/-- Every type has a positive size, for the termination of checks that
+recurse into the parts of a call of a value. -/
+theorem Ty.sizeOf_pos (t : Ty) : 0 < sizeOf t := by
+  cases t <;> simp +arith
+
+/-- A type that is no function type converts to none. -/
+theorem fnConverts_of_notFn {t : Ty} (h : ∀ ps r x, t ≠ .fn ps r x) (u : Ty) : fnConverts t u = false := by
+  cases t <;> cases u <;> simp_all [fnConverts]
+
+/-- No type converts to `Int` as a function type does. -/
+theorem fnConverts_int (t : Ty) : fnConverts t .int = false := by
+  cases t <;> rfl
+
+/-- No type converts to `Bool` as a function type does. -/
+theorem fnConverts_bool (t : Ty) : fnConverts t .bool = false := by
+  cases t <;> rfl
+
+/-- No type converts to a list as a function type does. -/
+theorem fnConverts_list (t u : Ty) : fnConverts t (.list u) = false := by
+  cases t <;> rfl
+
+end MojoGrimoire.Check

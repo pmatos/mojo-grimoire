@@ -125,15 +125,15 @@ MojoGrimoire.Interp.Pending 1362986592600869121
 
 MojoGrimoire.Interp.Operand.ofResult 1072145916266923103
 
-MojoGrimoire.Interp.lateCall 9579388711720883599
+MojoGrimoire.Interp.lateCall 5026248296735932715
 
-MojoGrimoire.Interp.Operand.hasGetter 17451821367494318795
+MojoGrimoire.Interp.Operand.hasGetter 6821750610910373546
 
 MojoGrimoire.Interp.Operand.rank 10425983482122509052
 
 MojoGrimoire.Interp.Pending.rank 7849093599723314475
 
-MojoGrimoire.Interp.fieldRank 1970424342795373721
+MojoGrimoire.Interp.fieldRank 17732314360003146205
 
 MojoGrimoire.Interp.loadFirst 12497056059300213186
 
@@ -143,5 +143,5 @@ MojoGrimoire.Interp.literalValues 8249149869351077566
 
 MojoGrimoire.Interp.literalValue 14749118601984850786
 
-MojoGrimoire.Interp.lateTemp 16220034694972243341
+MojoGrimoire.Interp.lateTemp 14865443177247773696
 ```

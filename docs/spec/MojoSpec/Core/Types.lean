@@ -40,7 +40,7 @@ The loop exits `break` and `continue` are keywords. The names `mut`,
 `out`, `deinit` and `raises` may each name a struct.
 :::
 
-:::readable MojoGrimoire.Core.Ty
+:::readable MojoGrimoire.Core.Ty MojoGrimoire.Core.FnParams
 *Definition: types.* A type $`t` is one of:
 
 ```grammar MojoGrimoire.Core.Ty
@@ -53,6 +53,7 @@ struct     S
 list       \mathsf{List}[t]
 array      \mathsf{Array}[t, n]
 unknown    \mathord{?}
+fn         \mathsf{def}(\mathit{ps})~\mathsf{thin}~\mathsf{raises}^?\to t
 ```
 
 Here $`S` is the name of a struct, $`\mathsf{List}[t]` is a list of
@@ -62,21 +63,37 @@ literals, which a program may only print, and $`\mathsf{None}` the type of a
 call to a function that returns nothing. $`?` is no Mojo type: it stands
 for a type that a program leaves implicit, and stays where type inference
 finds none, so that a failed inference and a real $`\mathsf{None}`
-differ.
+differ. $`\mathsf{def}(\mathit{ps})~\mathsf{thin}~\mathsf{raises}^?\to t`
+is the type of a function used as a value: its parameters $`\mathit{ps}`,
+each with an optional name, a convention and a type, its result $`t`, and
+whether it may raise. Mojo writes it `def(x: Int, mut y: Int) thin -> Int`,
+and a parameter's name may be left out. A function type with no `thin`
+is not a type of the subset.
 :::
 
-:::readable MojoGrimoire.Core.hiddenTy MojoGrimoire.Core.Ty.hidden
+:::readable MojoGrimoire.Core.hiddenTy MojoGrimoire.Core.Ty.hidden MojoGrimoire.Core.FnParams.hidden MojoGrimoire.Core.FnParams.hidden_eq_none_iff
 *Definition: a hidden type.* A type written as the name $`x` where a
 variable of that name is in scope, which hides the type there, is marked
 as a struct whose name, $`\$x`, no program can declare, since no name of a
 program holds `$`. A program that uses it is rejected as `valueAsType`.
 The hidden name of a type is that of such a mark in it, itself or inside its
-lists and arrays.
+lists, arrays and the parameters and result of its function types. The
+parameters of a function type hide no name exactly when the type of none
+of them does.
+:::
+
+:::readable MojoGrimoire.Core.Ty.reprTerm MojoGrimoire.Core.FnParams.reprTerm MojoGrimoire.Core.FnParams.toList MojoGrimoire.Core.FnParams.ofList MojoGrimoire.Core.FnParams.types MojoGrimoire.Core.FnParams.types_nil MojoGrimoire.Core.FnParams.types_cons MojoGrimoire.Core.Ty.ind MojoGrimoire.Core.FnParams.ind
+*Definition: the parameters of a function type.* The parameters of a
+function type form a list, in order, of their names, conventions and
+types, and their types form the list of the types alone. A type is
+written as the term that builds it. A property holds of every type when it
+holds of each kind of type, given that it holds of the types inside it,
+also of the parameters and the result of a function type.
 :::
 
 :::readable MojoGrimoire.Core.Ty.byValue
 *Definition: values used by value.* Mojo copies an $`\mathsf{Int}`, a
-$`\mathsf{Bool}` or a $`\mathsf{None}` where it would otherwise use its location: when it is
+$`\mathsf{Bool}`, a $`\mathsf{None}` or a function value where it would otherwise use its location: when it is
 passed to a `read` parameter, and when it is transferred with `^`, which
 does not move it.
 :::
@@ -190,13 +207,13 @@ MojoGrimoire.Core.Name.keywords 5512139460937007926
 
 MojoGrimoire.Core.Name.isStructName 13535782712176349965
 
-MojoGrimoire.Core.Ty 197235755055621481
+MojoGrimoire.Core.Ty 10684698074493032585
 
 MojoGrimoire.Core.hiddenTy 9601357363893196970
 
-MojoGrimoire.Core.Ty.hidden 13330677853316380214
+MojoGrimoire.Core.Ty.hidden 14225471155098711054
 
-MojoGrimoire.Core.Ty.byValue 15121805117193340047
+MojoGrimoire.Core.Ty.byValue 4478203224939067817
 
 MojoGrimoire.Core.Conv 11609666784133341925
 
@@ -223,4 +240,28 @@ MojoGrimoire.Core.isNoMatchName 4967537505748102285
 MojoGrimoire.Core.isAmbiguousName 18085662206562617756
 
 MojoGrimoire.Core.markedBaseName 2681067213560252006
+
+MojoGrimoire.Core.FnParams 12854534982196821476
+
+MojoGrimoire.Core.FnParams.hidden 4229773870785304809
+
+MojoGrimoire.Core.FnParams.hidden_eq_none_iff 1883915229137670452
+
+MojoGrimoire.Core.Ty.reprTerm 15817689690347209471
+
+MojoGrimoire.Core.FnParams.reprTerm 17200979389109213302
+
+MojoGrimoire.Core.FnParams.toList 12025455881881856175
+
+MojoGrimoire.Core.FnParams.ofList 6531379420254849735
+
+MojoGrimoire.Core.FnParams.types 6032071377660731538
+
+MojoGrimoire.Core.FnParams.types_nil 15195356372300403144
+
+MojoGrimoire.Core.FnParams.types_cons 17744378389943419913
+
+MojoGrimoire.Core.Ty.ind 13416654374668680834
+
+MojoGrimoire.Core.FnParams.ind 2658014627655341654
 ```

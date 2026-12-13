@@ -46,8 +46,11 @@ theorem elabExpr_uses (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) :
     split <;> simp [Elaborated.op, Elaborated.opAt, uses, elabOps_uses]
   | .copy p | .place p | .transfer p =>
     simp [elabExpr, Elaborated.op, Elaborated.opAt, uses, elabPlaceSum_uses _ p]
+  | .callValue t c args =>
+    simp [elabExpr, Elaborated.op, Elaborated.opAt, uses,
+      elabOps_uses, elabExpr_uses]
   | .temp x v => simp [elabExpr, uses, elabExpr_uses]
-  | .int _ | .bool _ | .str _ | .withDrops .. => simp [elabExpr]
+  | .int _ | .bool _ | .str _ | .withDrops .. | .funRef _ => simp [elabExpr]
 termination_by structural e
 
 /-- Elaboration finds the slots that operands use. -/
@@ -71,7 +74,7 @@ theorem elabLate_uses (ctx : Ctx) (e : Expr) (after held : List Place) (due : Li
     split <;> simp [Elaborated.op, Elaborated.opAt, uses, elabOps_uses]
   | .temp x v => simp [elabLate, uses, elabLate_uses]
   | .method .. | .binary .. | .unary .. | .listInit .. | .copy _ | .int _ | .bool _
-    | .str _ | .place _ | .transfer _ | .withDrops .. =>
+    | .str _ | .place _ | .transfer _ | .withDrops .. | .callValue .. | .funRef _ =>
     simp [elabLate]
 termination_by structural e
 
@@ -93,7 +96,8 @@ lists with each operation's first. -/
 theorem mem_exprDrops (q : Place) (e : Expr) : q ∈ exprDrops e ↔ q ∈ droppedIn e := by
   match e with
   | .place p | .transfer p | .copy p => simp [exprDrops, droppedIn]
-  | .int _ | .bool _ | .str _ => simp [exprDrops, droppedIn]
+  | .int _ | .bool _ | .str _ | .funRef _ => simp [exprDrops, droppedIn]
+  | .callValue _ c args => simp [exprDrops, droppedIn, mem_exprDrops q c, mem_exprsDrops q args]
   | .call _ args | .list _ args | .listInit _ args =>
     simp [exprDrops, droppedIn, mem_exprsDrops q args]
   | .method _ _ args => simp [exprDrops, droppedIn, mem_exprsDrops q args]
@@ -146,8 +150,11 @@ theorem elabExpr_dropped (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place
       elabPlaceSum_dropped _ p]
   | .place p | .transfer p =>
     simp [elabExpr, droppedIn, elabPlaceSum_dropped _ p]
+  | .callValue t c args =>
+    simp [elabExpr, Elaborated.op, Elaborated.opAt, droppedIn_withDropsOf, droppedIn,
+      elabOps_dropped, elabExpr_dropped]
   | .temp x v => simp [elabExpr, droppedIn, elabExpr_dropped]
-  | .int _ | .bool _ | .str _ | .withDrops .. => simp [elabExpr]
+  | .int _ | .bool _ | .str _ | .withDrops .. | .funRef _ => simp [elabExpr]
 termination_by structural e
 
 /-- Elaboration finds the slots that the elaborated operands destroy. -/
@@ -172,7 +179,7 @@ theorem elabLate_dropped (ctx : Ctx) (e : Expr) (after held : List Place) (due :
     split <;> simp [Elaborated.op, Elaborated.opAt, droppedIn_withDropsOf, droppedIn, elabOps_dropped]
   | .temp x v => simp [elabLate, droppedIn, elabLate_dropped]
   | .method .. | .binary .. | .unary .. | .listInit .. | .copy _ | .int _ | .bool _
-    | .str _ | .place _ | .transfer _ | .withDrops .. =>
+    | .str _ | .place _ | .transfer _ | .withDrops .. | .callValue .. | .funRef _ =>
     simp [elabLate]
 termination_by structural e
 

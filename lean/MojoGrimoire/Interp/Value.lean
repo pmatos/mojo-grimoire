@@ -4,8 +4,8 @@ import MojoGrimoire.Core.Program
 The values of the interpreter, and how a part of a value is read and
 replaced.
 
-A value is an `Int`, a `Bool`, a struct with its fields, or a list with its
-elements. An array is a list value too: its length is fixed by its type,
+A value is an `Int`, a `Bool`, a struct with its fields, a list with its
+elements, or a function of the program. An array is a list value too: its length is fixed by its type,
 `Array[T, N]` holding `N` elements, which the checker ensures, so the
 interpreter needs no value of its own for it. A location, or a part of
 one, that holds no value holds `uninit`, or, when it is of a struct type
@@ -23,7 +23,8 @@ open MojoGrimoire.Core
 `None`. `uninit` marks a location, or a part of one, with no value: before
 its first assignment, or after its value was moved out. `intLit` is an
 integer literal expression, which Mojo computes at full precision and
-narrows to an `Int` only when it becomes one (#433). -/
+narrows to an `Int` only when it becomes one (#433). `fn f` is the function
+`f` of the program as a value (#418). -/
 inductive Value where
   | int (value : Int)
   | intLit (value : Int)
@@ -32,6 +33,7 @@ inductive Value where
   | list (elems : List Value)
   | none
   | uninit
+  | fn (name : Name)
 
 mutual
 /-- The value an integer literal becomes when it becomes a value of its

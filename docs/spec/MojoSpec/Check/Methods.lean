@@ -26,9 +26,10 @@ is Mojo's error "'T' does not implement the `__X__` method",
 `missingMethod`: a `Bool` has no arithmetic and no negation, a list no
 `-`, `//`, `%`, ordering or negation, an array no arithmetic, negation
 or `__bool__`, a struct the methods it declares or its traits supply,
-and `None` none. A variable that is called is such a value too: its type
-lacks `__call__`; so is a field called as a method, `p.m(…)`, when the
-receiver's struct has no method `m`. Inside its scope a variable, or a parameter, hides a
+and `None` none.
+A call of a variable or a field requires a function value or a type
+with `__call__`. In `p.m(…)`, when the receiver's struct has no method
+`m`, this rule applies to the field `m`. Inside its scope a variable, or a parameter, hides a
 function, `len`, `range`, `print` or a struct of the same name in a call,
 and a type of its name in a type (`valueAsType`). An operator or a call whose
 operand is a struct that declares the method is a call of the method,
@@ -59,28 +60,14 @@ type is its misfit first, as Mojo reports it.
 The comparisons of arrays and lists, and the operands they read by
 reference, are `MojoGrimoire.Check.Compare`'s.
 
-:::readable MojoGrimoire.Check.binaryMethod MojoGrimoire.Check.reflectedMethod MojoGrimoire.Check.unaryMethod
-*Definition: the method of an operator.* $`a + b` calls `__add__` on
-$`a`, and likewise `__sub__`, `__mul__`, `__floordiv__` and `__mod__`
-for $`-`, $`\times`, `//` and `%`; $`<`, $`\le`, $`>`, $`\ge`, $`==`
-and $`!=` call `__lt__`, `__le__`, `__gt__`, `__ge__`, `__eq__` and
-`__ne__`. The reflected method of a binary operator, called on its right
-operand, is `__radd__`, `__rsub__`, `__rmul__`, `__rfloordiv__` and
-`__rmod__` for $`+`, $`-`, $`\times`, `//` and `%`; `__gt__`, `__ge__`,
-`__lt__` and `__le__` for $`<`, $`\le`, $`>` and $`\ge`; and `__eq__`
-and `__ne__` for $`==` and $`!=`. Negation calls `__neg__`, and
-$`\mathsf{not}`, $`\mathsf{truth}`, $`\mathsf{and}` and $`\mathsf{or}`
-call `__bool__` on each operand.
-:::
-
 :::readable MojoGrimoire.Check.hasMethod
 *Definition: the methods of a type.* Of the methods that operators and
 calls need, an $`\mathsf{Int}` has every one but `__call__`. A
 $`\mathsf{Bool}` has the comparisons and `__bool__`, and no arithmetic
 or negation. A list has `__add__`, `__mul__`, `__eq__`, `__ne__` and
 `__bool__`. An array has the comparisons only. A struct has the methods
-it declares and those its comparison traits supply. `None`
-has none, nor has $`?`. A string literal, which is only printed, is
+it declares and those its comparison traits supply. A function value has
+`__call__` only. `None` has none, nor has $`?`. A string literal, which is only printed, is
 taken to have them all: the model claims nothing of it.
 :::
 
@@ -131,10 +118,11 @@ the subscript's receiver is typed, before its index
 element type conforms to `Comparable`, to order them, or to `Equatable`,
 for $`==` and $`!=`; two lists compare with $`==` and $`!=` when their
 element type conforms to `Equatable`. $`\mathsf{Int}`, $`\mathsf{Bool}`
-and arrays of them conform, and lists of them to `Equatable`; `None` does
-not. A list has no order: it lacks the methods, and does not conform to
-`Comparable` as an element. Direct comparisons between sequences whose elements hold
-structs are left to the rules of other operators.
+and arrays of them conform, and lists of them to `Equatable`. Neither
+`None` nor a function type conforms. A list has no order. It lacks
+the methods and does not conform to `Comparable` as an element. Direct
+comparisons between sequences whose elements hold structs are left to
+the rules of other operators.
 :::
 
 :::readable MojoGrimoire.Check.seqMisfit
@@ -243,12 +231,13 @@ checked once, and an error inside it comes at once; a failed match waits
 for what comes after its argument (`deferMatch`).
 :::
 
-:::readable MojoGrimoire.Check.rejectNoneCopy
-*Rule: no copy of `None`.* $`p.\mathsf{copy}()` with $`p` of type
-$`\mathsf{None}` is an unknown attribute: `None` has no `.copy()`, and
-Mojo says that it has no attributes as it types the call, before
+:::readable MojoGrimoire.Check.noAttributes MojoGrimoire.Check.rejectNoneCopy
+*Rule: values without a `copy` method.* $`p.\mathsf{copy}()` with $`p` of type
+$`\mathsf{None}` or of a function type is an unknown attribute: neither
+has attributes, `.copy()` included, and
+Mojo says so as it types the call, before
 it reads $`p`. The declared type follows from the path alone. When
-that type is $`\mathsf{None}`, a type error in an index comes first,
+that type is $`\mathsf{None}` or a function type, a type error in an index comes first,
 but a read before initialization or a constant index out of bounds
 comes later. Otherwise the ordinary subscript rules apply. Each index
 is checked once in either case. A `copy` that a struct's name lacks
@@ -276,22 +265,24 @@ of the method's `self`:
 `immutablePlace` otherwise, as Mojo reports it.
 :::
 
+:::readable MojoGrimoire.Check.afterMethod
+*Definition: what follows a method call.* A call of a struct's method
+instantiates its body. An assignment to a slice, plain or augmented, names
+a place that may not change, and is `immutablePlace`.
+:::
+
 ```pins
-MojoGrimoire.Check.binaryMethod 1928938296895439520
+MojoGrimoire.Check.afterMethod 2685576274100938121
 
-MojoGrimoire.Check.reflectedMethod 2889999009294061668
+MojoGrimoire.Check.hasMethod 3283900055656247309
 
-MojoGrimoire.Check.unaryMethod 354000182392610028
+MojoGrimoire.Check.overloaded 12822699414301982654
 
-MojoGrimoire.Check.hasMethod 2991799410413763253
-
-MojoGrimoire.Check.overloaded 8510829862136763848
-
-MojoGrimoire.Check.intLiteral 15453677246472036667
+MojoGrimoire.Check.intLiteral 16946464956243170653
 
 MojoGrimoire.Check.operandTy 3134232721851992910
 
-MojoGrimoire.Check.operandTy.formTy 3154858594324105189
+MojoGrimoire.Check.operandTy.formTy 17229576951973225655
 
 MojoGrimoire.Check.operandTy.sameTy 6380017588068979780
 
@@ -303,21 +294,21 @@ MojoGrimoire.Check.rejectMissingGetter 6615094851704890768
 
 MojoGrimoire.Check.unaryMisfit 10563125007175787331
 
-MojoGrimoire.Check.seqCompare 4650601441585951876
+MojoGrimoire.Check.seqCompare 12752390793692463895
 
-MojoGrimoire.Check.seqCompare.modelled 11792289843087305905
+MojoGrimoire.Check.seqCompare.modelled 12428841561074782851
 
-MojoGrimoire.Check.seqCompare.conforms 10568518150284587079
+MojoGrimoire.Check.seqCompare.conforms 15807109581510855026
 
 MojoGrimoire.Check.seqMisfit 11246379863837844341
 
 MojoGrimoire.Check.seqCallMisfit 17283153053938585256
 
-MojoGrimoire.Check.lenMisfit 2731257626479272286
+MojoGrimoire.Check.lenMisfit 6900345083411181937
 
 MojoGrimoire.Check.lenCall 2952622642826186450
 
-MojoGrimoire.Check.methodCall 2010773067243464635
+MojoGrimoire.Check.methodCall 7092693808905472989
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
 
@@ -335,9 +326,11 @@ MojoGrimoire.Check.callOrder 9754292265316904619
 
 MojoGrimoire.Check.arityMisfit 10957337802406929653
 
-MojoGrimoire.Check.rejectNoneCopy 3380253463845221698
+MojoGrimoire.Check.rejectNoneCopy 6292668699120082784
 
 MojoGrimoire.Check.rejectCalledVar 3043078157478825986
 
-MojoGrimoire.Check.requireInPlace 6373412508632348022
+MojoGrimoire.Check.requireInPlace 5255665542718171764
+
+MojoGrimoire.Check.noAttributes 8122704027798622839
 ```

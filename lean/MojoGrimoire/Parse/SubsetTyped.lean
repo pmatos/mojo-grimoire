@@ -89,9 +89,12 @@ structure TypedScope where
 /-- The call of the method `m` of the struct `s`, or of the function `m`
 when `s` is `none`, if it declares `raises` and the body does not. An
 overloaded name is called by the internal name of the declaration that
-inference picked, and only that declaration counts. -/
+inference picked, and only that declaration counts. The methods have
+their final names after comparison defaults are supplied (#194). -/
 def TypedScope.raisingOf (sc : TypedScope) (s : Option Name) (m : Name) : Option String :=
-  if !sc.raises && sc.raising.contains (s, m) then
+  if sc.raises then none else
+  let method := declaredMethod sc.prog (s.map Ty.struct) m
+  if method.elim (sc.raising.contains (s, m)) (·.2.raises) then
     some (outsideRaisingCall (s.elim (baseName m) (s!"{·}.{baseName m}")))
   else none
 
@@ -232,6 +235,11 @@ in the order of its text. -/
 def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
   | .int _ | .bool _ | .str _ => none
   | .place p | .transfer p | .copy p => Place.typedOutside sc env p
+  | .funRef _ => none
+  | .callValue t c args =>
+    Expr.typedOutside sc env c <|>
+      (if !sc.raises && t matches .fn _ _ true then some (outsideRaisingCall "function value")
+       else none) <|> Expr.listTypedOutside sc env args
   | .call f args => sc.raisingCall env f <|> Expr.listTypedOutside sc env args
   | .method p m args =>
     Place.typedOutside sc env p <|> sc.memberOutside env p m true <|>

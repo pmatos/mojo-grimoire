@@ -118,7 +118,9 @@ Unary `-` and `~` associate to the right, so `~-x` inverts `-x`.
 A negated integer literal is a negative literal. A postfix chain starts
 from a primary expression: fields and indices of a place stay a place,
 and `^`, `.copy()`, a method call or a call make an expression. A call
-names a function or a struct. A field, an index or `^` after a
+of a name, also in parentheses, names a function or a struct, and a call
+of any other term, such as `xs[0](1)` or `g()(1)`, calls its value, whose
+type inference gives. A field, an index or `^` after a
 call or a method call reads the location that the call names
 (`Term.asPlace`). `^` is a transfer only when the token after
 it does not start an operand; otherwise it is binary XOR, which is
@@ -178,11 +180,11 @@ MojoGrimoire.Parse.product 9883403118929123193
 
 MojoGrimoire.Parse.productRest 6889650815259031400
 
-MojoGrimoire.Parse.unaryExpr 6501230472706693600
+MojoGrimoire.Parse.unaryExpr 4578497636484029323
 
 MojoGrimoire.Parse.chain 12865393419011709922
 
-MojoGrimoire.Parse.trailers 2055716068730210539
+MojoGrimoire.Parse.trailers 1910154700341206165
 
 MojoGrimoire.Parse.primary 11659209461179935001
 
@@ -190,9 +192,9 @@ MojoGrimoire.Parse.exprList 8653207499783105768
 
 MojoGrimoire.Parse.sliceBound 12323027047737298433
 
-MojoGrimoire.Parse.Term.asPlace 8811031944560100522
+MojoGrimoire.Parse.Term.asPlace 12206517477329029625
 
-MojoGrimoire.Parse.collectionApplication 322070772496154069
+MojoGrimoire.Parse.collectionApplication 3511201484957758993
 
 MojoGrimoire.Parse.atListField 9618001078910115397
 ```

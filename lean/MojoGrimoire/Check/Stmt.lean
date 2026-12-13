@@ -145,7 +145,7 @@ def checkInitValue (prog : Program) (t : Ty) (e : Expr) (value : CheckM Ty) : Ch
     unless t matches .list _ | .array .. do
       rejectAfter (ownArgs prog es) (CheckError.noMatchingInit t)
   typedFirst (valueOwn prog e) do
-    misfitFirst e .call t fun r => if r then checkExprAs prog true e else value
+    misfitFirst e .call t fun r => if r then checkExprAs prog true e else valueAt prog t e value
 
 /-- The type of the value of `return e`: a variable that the function owns
 is moved out, and any other expression is checked as usual. -/

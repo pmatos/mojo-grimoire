@@ -12,7 +12,7 @@ namespace MojoGrimoireTest.Interp.CopyMethod
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab MojoGrimoire.Interp
 
 private def program (body : List Stmt) (structs : List StructDecl := []) : Program :=
-  { structs, funs := [⟨"main", [], .noneType, body, none⟩] }
+  { structs, funs := [⟨"main", [], .noneType, body, none, false⟩] }
 
 private def listCopy (copy : Expr) : Program :=
   let ty := Ty.list .int
@@ -56,7 +56,7 @@ private def structCopy (methods : List FunDecl) (result : Stmt) : Program :=
 
 -- A declared method is a call and returns its declared value.
 #guard checkedRun (structCopy
-    [⟨"copy", [⟨.read, "self", .struct "Record"⟩], .int, [.ret (some (.int 9))], none⟩]
+    [⟨"copy", [⟨.read, "self", .struct "Record"⟩], .int, [.ret (some (.int 9))], none, false⟩]
     (.print [.method (.var "item") "copy" []])) == some (.finished ["9"])
 
 -- A release after a copy ends the receiver once the value is read.

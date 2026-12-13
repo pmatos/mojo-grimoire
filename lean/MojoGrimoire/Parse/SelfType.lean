@@ -20,12 +20,20 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
+mutual
 /-- The type `t` with `Self` replaced by the struct `s`. -/
 def Ty.withSelf (s : Name) : Ty → Ty
   | .struct "Self" => .struct s
   | .list t => .list (Ty.withSelf s t)
   | .array t n => .array (Ty.withSelf s t) n
+  | .fn ps r raises => .fn (FnParams.withSelf s ps) (Ty.withSelf s r) raises
   | t => t
+
+/-- The parameters `ps` of a function type with `Self` replaced by `s`. -/
+def FnParams.withSelf (s : Name) : FnParams → FnParams
+  | .nil => .nil
+  | .cons x c t ps => .cons x c (Ty.withSelf s t) (FnParams.withSelf s ps)
+end
 
 mutual
 /-- The place `p` with `Self` replaced by `s` in its indices. -/
@@ -47,6 +55,7 @@ def Expr.withSelf (s : Name) : Expr → Expr
   | .binary op a b => .binary op (Expr.withSelf s a) (Expr.withSelf s b)
   | .list t es => .list (Ty.withSelf s t) (Expr.listWithSelf s es)
   | .listInit u es => .listInit (Ty.withSelf s u) (Expr.listWithSelf s es)
+  | .callValue t c args => .callValue (Ty.withSelf s t) (Expr.withSelf s c) (Expr.listWithSelf s args)
   | .withDrops e pre early post => .withDrops (Expr.withSelf s e) pre early post
   | e => e
 

@@ -87,7 +87,7 @@ private def rejection (p : Program) : Option CheckError :=
   (fun p => rejection (elabProgram p)) == some none
 
 private def withCell (b : List Stmt) : Program :=
-  { structs := [], funs := [⟨"main", [], .noneType, b, none⟩] }
+  { structs := [], funs := [⟨"main", [], .noneType, b, none, false⟩] }
 
 private def declCell : Stmt := .decl "%0" .int none
 private def fillInt : Stmt := .discard (.temp "%0" (.int 3))

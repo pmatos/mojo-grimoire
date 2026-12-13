@@ -23,7 +23,9 @@ result, such as a list method's element, is built in place. A struct
 initializer and `List[u](e)` also build in place. The latter passes
 `e` by `ref`, and so does `q.__init__(e)` on a list `q`, whose receiver
 is no operand of it (`builtOperands`). Both a `mut` argument and a possibly mutable `ref`
-argument can change a list held by the argument.
+argument can change a list held by the argument. A call through a thin
+function value uses its function type to determine the result and which
+arguments may change, consume or borrow a list. The callee itself is passed by value.
 
 A possibly mutable reference returned by an inner call counts for
 each possible origin (`changedArgs`, `possibleLocation`). Suppose
@@ -55,15 +57,15 @@ leaves the two places disjoint.
 :::
 
 ```pins
-MojoGrimoire.Check.checkConstructed 9186528278964156329
+MojoGrimoire.Check.checkConstructed 4459801837049428684
 
 MojoGrimoire.Check.borrowingArgs 16802487091755579682
 
-MojoGrimoire.Check.changedArgs 8073634459323568036
+MojoGrimoire.Check.changedArgs 15604152099901296621
 
 MojoGrimoire.Check.possibleLocation 11200906430888642128
 
-MojoGrimoire.Check.consumedArgs 10565836523716389248
+MojoGrimoire.Check.consumedArgs 1371336616232723115
 
-MojoGrimoire.Check.consumedReceiver 3853077175101157854
+MojoGrimoire.Check.consumedReceiver 12024072982298620135
 ```

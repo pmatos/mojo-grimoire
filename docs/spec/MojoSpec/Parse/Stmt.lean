@@ -53,9 +53,9 @@ mutable parameter `mut`. A parameter cannot be named `_`. The name
 type even when a result comes first. The same holds for `out self` in
 an initializer. Omitting the type of a later method input gives
 `invalidType`, even when that input is named `self`. A function
-without a result returns $`\mathsf{None}`. `raises` is recorded for the
-calls that may raise, which are outside the subset; the subset raises no
-errors. A result `ref [a, b] T` is a reference with the origins of the
+without a result returns $`\mathsf{None}`. `raises` is part of the
+function type. A call that may raise is outside the subset when the
+enclosing function does not declare `raises`. A result `ref [a, b] T` is a reference with the origins of the
 parameters named; it names at least one. In either kind of result,
 `lambda:` starts a lambda expression, outside the subset. The syntax
 error falls at the first token of its body or, if absent, at the end
@@ -155,17 +155,17 @@ MojoGrimoire.Parse.params 16121191767098450211
 
 MojoGrimoire.Parse.originNames 17112415663723282953
 
-MojoGrimoire.Parse.funDecl 2338768251077534230
+MojoGrimoire.Parse.funDecl 12182784988508847619
 
 MojoGrimoire.Parse.traitComposition 12061812208696435524
 
 MojoGrimoire.Parse.conformances 8592667026029636792
 
-MojoGrimoire.Parse.PState.deinitScope 2238103564958318261
+MojoGrimoire.Parse.PState.deinitScope 7891577203400547714
 
 MojoGrimoire.Parse.memberEnd 9651604206980622779
 
-MojoGrimoire.Parse.members 8680660120758809659
+MojoGrimoire.Parse.members 8192246524607992743
 
 MojoGrimoire.Parse.structDecl 2590613853876319238
 

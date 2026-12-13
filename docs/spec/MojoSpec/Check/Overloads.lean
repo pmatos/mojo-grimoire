@@ -68,7 +68,9 @@ an `Int` element of an `Int` is a place that may change, whatever its
 variable,
 and a call that returns a reference is a place, which may change when
 what it points into may. A candidate is a declaration and the name the call names it by. An
-argument fits a parameter of its type. A list literal with no type of its
+argument fits a parameter of its type. A function argument also fits
+a type to which its name could convert, at the same cost. The selected
+call must still allow the actual value to convert. A list literal with no type of its
 own fits, with one implicit conversion, the types that the forms of its
 elements fit, as a literal compared with a list does: a list of a type
 each element fits, an array of its length too, or an $`\mathsf{Int}`
@@ -95,7 +97,10 @@ call, and a tie on the best score is ambiguous. A method's receiver is
 its first argument. The candidates of a call of a free function are its
 declarations (`funCandidates`), and those of a method its struct's
 methods of that name (`methodCandidates`), when the program declares
-more than one, each under a name of its own (`candidatesIn`).
+more than one, each under a name of its own (`candidatesIn`). If a
+comparison trait supplies the same operands and result as a raising
+method, only the supplied method competes. A raising comparison with a
+different signature remains a candidate.
 :::
 
 ```pins
@@ -109,7 +114,7 @@ MojoGrimoire.Check.Score 14156634775943543667
 
 MojoGrimoire.Check.Pick 3186187803907788269
 
-MojoGrimoire.Check.argConversions 4466191662159522905
+MojoGrimoire.Check.argConversions 12019898057270591135
 
 MojoGrimoire.Check.ResArg.untypedLiteral 16404918459091361664
 
@@ -129,5 +134,5 @@ MojoGrimoire.Check.candidatesIn 18037830691762926776
 
 MojoGrimoire.Check.funCandidates 949083168506961551
 
-MojoGrimoire.Check.methodCandidates 4627922350623083509
+MojoGrimoire.Check.methodCandidates 13896635244091245719
 ```

@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.Compared
 import MojoGrimoire.Parse.HiddenTypes
 import MojoGrimoire.Parse.Defaults
+import MojoGrimoire.Parse.InferFn
 
 /-!
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
@@ -55,10 +56,11 @@ arguments. With one argument, `e`, Mojo takes it by `ref`, which borrows
 arguments, as the standard library's `range` does (#121). A call of a name
 that a variable in scope hides follows no signature and has no type: the
 checker rejects it, once it has typed the arguments (#176), unless the
-variable's struct declares `__call__`. So does a method call `p.m(…)` of
+variable has function type or its struct declares `__call__`. So does a method call `p.m(…)` of
 a field `m`, when the receiver's struct has no method `m`: a field whose
 struct declares `__call__` calls it, on the place `p.m` (#196). `p.copy()`
-is such a call when `p`'s struct has a field `copy`. A method call whose
+follows the same rule. A field of function type calls its value,
+including a field named `copy`. A method call whose
 receiver is no variable in scope but names a struct of the program is the
 call of the method as a function, `S.m`, with the method's parameters and
 the receiver first, which `S.m(r, …)` then passes by the method's `self`
@@ -70,12 +72,9 @@ call whose operand is a struct that declares the method become calls of
 the method, as
 `MojoGrimoire.Parse.Dispatch` decides (#191); a literal operand is
 inferred as an argument of the method's other parameter (`inferArg`,
-`literalArg`), so that one passed `mut` or `ref` stays a temporary. `not`,
-`and` and `or` convert a struct operand with its `__bool__`, and the
-last two an `Int` or a list too (`toBool`), unless both operands of `and`
-or `or` have the same such type, which the operator then gives (#187).
-`not` gives the type of the `__invert__` of what `__bool__` gives
-(`invertTy`, #420).
+`literalArg`), so that one passed `mut` or `ref` stays a temporary.
+Functions used as values are inferred as `MojoGrimoire.Parse.InferFn`
+says (#418).
 Inference knows which
 variables may not change, so that a method whose `mut` parameter an
 operand cannot be passed to is not chosen: a `ref` binding may change
@@ -87,15 +86,6 @@ assignment through a setter is read as it is evaluated (`eagerValue`). A
 subscript passed `mut` or `ref`, bound with `ref` or returned as a
 reference stays a place, which the model does not yet read through a
 getter (#198).
-
-A bare `p^` on an operand of a comparison that borrows it, an array's or
-a list's, or a struct's method whose parameter for it is `read` or `ref`,
-is the place `transferred p`: Mojo warns that the transfer has no effect,
-and `p` stays usable (`borrowedOperand`, #84). One passed to a `var`
-parameter stays a transfer, which moves the value. Built-in `print`
-and `len` borrow a bare `p^` too. A mixed `and` or `or` borrows it on
-the left even for a `var` or `deinit self`, which takes a copy. On the
-right and under `not`, the call follows the convention of `self`.
 
 Inference also gives `p^` its meaning when `p` is used by value
 (`byValueIn`): an `Int`, a `Bool`, `None` (#131) or a
@@ -140,6 +130,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       (.call (methodCallee s "__getitem__") [.place q', i'], some fd.result)
     | none =>
       (.place (.index q' (inferExpr prog env .int i).1), qt.bind fun t => (indexedOf t).toOption)
+  | .place (.var f) => nameValue prog env f
   | .place p => let (p', t) := inferPlace prog env p; (.place p', t)
   | .transfer p =>
     let (p', t) := inferPlace prog env p
@@ -147,16 +138,16 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
   | .copy p =>
     let (p', t) := inferPlace prog env p
     match t.bind fun t => (fieldOf prog t "copy").toOption with
-    | some ft => match declaredMethod prog (some ft) "__call__" with
-      | some (s, fd) => callOfCallable s fd (.field p' "copy") []
-      | none => (.method p' "copy" [], none)
+    | some ft =>
+      (callableCall? prog (fun _ => []) (.place (.field p' "copy")) (some ft)).getD
+        (.method p' "copy" [], none)
     | none =>
       match t.bind fun t => declaredMethod prog (some t) "copy" with
       | some (_, fd) => (.method p' "copy" [], some fd.result)
       | none => (.copy p', t)
   | .call f args =>
-    match declaredMethod prog (env.lookup f) "__call__" with
-    | some (s, fd) => callOfCallable s fd (.var f) (inferArgs prog env fd.params.tail args)
+    match callableCall? prog (inferArgs prog env · args) (.place (.var f)) (env.lookup f) with
+    | some r => r
     | none =>
       let hidden := (env.lookup f).isSome
       let typed := Thunk.mk fun _ => inferList prog env [] args
@@ -198,8 +189,9 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
           (inferArgsWith prog env · args (env.reusedArgs prog args typed.get)) (.method p' ·) with
       | some r => r
       | none =>
-      match sig, declaredMethod prog (pt.bind fun t => (fieldOf prog t m).toOption) "__call__" with
-      | none, some (s, fd) => callOfCallable s fd (.field p' m) (inferArgs prog env fd.params.tail args)
+      let ft := pt.bind fun t => (fieldOf prog t m).toOption
+      match sig, callableCall? prog (inferArgs prog env · args) (.place (.field p' m)) ft with
+      | none, some r => r
       | _, _ => listSubscript prog env typed pt p' m (sig.map (·.result)) args
         (Thunk.mk fun _ => borrowedSource (pt.bind (listInitElem · m))
           (inferArgs prog env (sig.elim [] (·.params)) args))
@@ -217,59 +209,61 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     | _, .not => (.unary .not (if ta.any builtinTested then borrowedTransfer a' else a'), some .bool)
     | _, _ => (.unary op a', some (if op == .neg then .int else .bool))
   | .binary op a b =>
-    let (a₀, ta₀) := if a matches .list .. then
-        (a, match a with | .list t _ => if t == .unknown then none else some t | _ => none)
-      else inferExpr prog env .unknown a
-    let (b₀, tb₀) := if b matches .list .. then
-        (b, match b with | .list t _ => if t == .unknown then none else some t | _ => none)
-      else inferExpr prog env .unknown b
+    let left := inferExpr prog env .unknown a
+    let right := inferExpr prog env .unknown b
+    let (a₀, ta) := left
+    let (b₀, tb) := right
     if op == .and || op == .or then
-      let (a', ta) := if a matches .list .. then inferExpr prog env .unknown a else (a₀, ta₀)
-      let (b', tb) := if b matches .list .. then inferExpr prog env .unknown b else (b₀, tb₀)
-      if ta == tb && ta.any testedSame then (.binary op a' b', ta)
-      else (.binary op (toBool prog (borrowedTransfer a') ta) (toBool prog b' tb), some .bool)
+      if ta == tb && ta.any testedSame then (.binary op a₀ b₀, ta)
+      else (.binary op (toBool prog (borrowedTransfer a₀) ta) (toBool prog b₀ tb), some .bool)
     else
-    let tyA := ((declaredMethod prog tb₀ (reflectedMethod op)).bind (otherParam ·.2)).map (·.ty)
-    let tyB := ((declaredMethod prog ta₀ (binaryMethod op)).bind (otherParam ·.2)).map (·.ty)
-    let iA : Thunk (Expr × Option Ty) := Thunk.mk fun _ => inferExpr prog env (tyA.getD .unknown) a
-    let iB : Thunk (Expr × Option Ty) := Thunk.mk fun _ => inferExpr prog env (tyB.getD .unknown) b
-    let atA (t : Ty) := if tyA == some t then iA.get else inferExpr prog env t a
-    let atB (t : Ty) := if tyB == some t then iB.get else inferExpr prog env t b
+    -- Resolve the leaves once, but leave an open literal free to take
+    -- its type from a candidate in either direction.
+    let ta₀ := if a matches .list .unknown _ then none else ta
+    let tb₀ := if b matches .list .unknown _ then none else tb
+    let atA (t : Ty) := if a matches .list .unknown _ then env.retype prog t a₀ else left
+    let atB (t : Ty) := if b matches .list .unknown _ then env.retype prog t b₀ else right
+    -- For a list or array expectation, literalResult fixes the outer
+    -- type before the elements matter. Retype them only after selection.
+    let fits (e : Expr) (typed : Ty → Expr × Option Ty) (p : Param) :=
+      (e matches .list .unknown _) && openLiteralTy p.ty != .unknown ||
+        (typed p.ty).2.any fun u => u == p.ty || nameConverts u p.ty
     match chooseBinary prog env.resolved op ta₀ tb₀
-      (fun prm => (if a matches .list .. then (atA prm.ty).2 else ta₀) == some prm.ty)
-      (fun prm => (if b matches .list .. then (atB prm.ty).2 else tb₀) == some prm.ty)
+      (fits a₀ atA) (fits b₀ atB)
       (env.canPass prog a₀) (env.canPass prog b₀)
-      (fun s fd reflected => env.comparisonTarget prog s fd reflected (a₀, ta₀) (b₀, tb₀))
+      (fun s fd reflected => env.comparisonTarget prog s fd reflected left right)
     with
     | some (s, fd, reflected) =>
-      let prm := (otherParam fd).getD ⟨.read, "", .unknown⟩
+      let other := otherParam fd
+      let prm := other.getD ⟨.read, "", .unknown⟩
       let a' := if a matches .list .. then literalArg prm (atA prm.ty).1 else a₀
       let b' := if b matches .list .. then literalArg prm (atB prm.ty).1 else b₀
       let m := fd.name
       let reads (q : Option Param) := q.any fun q => q.conv == .read || q.conv == .ref
-      let (ra, rb) := if reflected then (reads (otherParam fd), reads fd.params.head?)
-        else (reads fd.params.head?, reads (otherParam fd))
+      let sig := funSig fd true
+      let (ra, rb) := if reflected then (reads other, reads sig.self)
+        else (reads sig.self, reads other)
       (.call (methodCallee s m reflected) [borrowedOperand op ra a', borrowedOperand op rb b'],
-        some fd.result)
+        some sig.result)
     | none =>
     let before := compares op &&
       (env.heldCopy prog a && !(converts op tb₀ true &&
-        tb₀.any (env.literalFit prog · (inferExpr prog env .unknown a).1 == some true)) ||
+        tb₀.any (env.literalFit prog · a₀ == some true)) ||
       env.heldCopy prog b && !(converts op ta₀ &&
-        ta₀.any (env.literalFit prog · (inferExpr prog env .unknown b).1 == some false)))
+        ta₀.any (env.literalFit prog · b₀ == some false)))
     let (a', ta) := if a matches .list .. then
         if tb₀ == some .int && !(env.heldCopy prog a &&
-            env.literalFit prog .int (inferExpr prog env .unknown a).1 == some false) then
-          inferExpr prog env .int a
-        else if before then inferExpr prog env .unknown a
-        else env.compared prog op tb₀ true (inferExpr prog env .unknown a)
+            env.literalFit prog .int a₀ == some false) then
+          atA .int
+        else if before then left
+        else env.compared prog op tb₀ true left
       else (a₀, ta₀)
     let b' := if b matches .list .. then
-        if ta == some .int then (inferExpr prog env .int b).1
-        else if before then (inferExpr prog env (match ta with
+        if ta == some .int then (atB .int).1
+        else if before then (atB (match ta with
           | some t@(.list _) => if op == .eq || op == .ne then t else .unknown
-          | _ => .unknown) b).1
-        else (env.compared prog op ta false (inferExpr prog env .unknown b)).1
+          | _ => .unknown)).1
+        else (env.compared prog op ta false right).1
       else b₀
     (.binary op (borrowedOperand op (seqTy ta) a') (borrowedOperand op (seqTy tb₀) b'),
       some (binaryResult op))
@@ -285,6 +279,10 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     let (e', t) := inferExpr prog env exp e
     (.withDrops e' pre early post, t)
   | .temp x e => let (e', t) := inferExpr prog env exp e; (.temp x e', t)
+  | .funRef f => (.funRef f, (findFun prog f).map funTy)
+  | .callValue _ c args =>
+    let (c', t) := inferExpr prog env .unknown c
+    valueCall prog (inferArgs prog env · args) c' t
   termination_by e => (sizeOf e, 0)
 
 /-- Infers inside the arguments `args` of a call, passed to the parameters
@@ -311,8 +309,12 @@ def inferArgsWith (prog : Program) (env : TyEnv) :
   termination_by _ args _ => (sizeOf args, 5)
 
 /-- Infers inside the argument `a` passed to the parameter `prm`
-(`inferArgs`). -/
+(`inferArgs`): passed `mut` or `ref`, a place is not read, but a function's
+name is still the function as a value (`nameValue`). -/
 def inferArg (prog : Program) (env : TyEnv) (prm : Param) : Expr → Expr
+  | .place (.var x) =>
+    if prm.conv == .mutable || prm.conv == .ref then (nameValue prog env x).1
+    else (inferExpr prog env prm.ty (.place (.var x))).1
   | .place p =>
     if prm.conv == .mutable || prm.conv == .ref then .place (inferPlace prog env p).1
     else (inferExpr prog env prm.ty (.place p)).1

@@ -35,6 +35,9 @@ A name that `List` lacks is no such member, and stays an unknown
 attribute. The functions that may raise are those that declare `raises`,
 each named with its struct when it is a method, and the $`k`-th
 declaration of an overloaded name by the name of that overload.
+For a method, the selected declaration after comparison defaults are
+supplied determines whether the call may raise. A default is nonraising
+even when another overload of the same name can raise.
 :::
 
 :::readable MojoGrimoire.Parse.compileTimeMember
@@ -58,7 +61,9 @@ not raise, a call of a function or a method that declares `raises` is
 outside the subset; of an overloaded name, only a call that resolves to
 an overload that declares `raises` is. A call of a struct's name calls
 its initializer, which wins over a function of that name. A variable in
-scope hides a function. A compile-time member of any value is outside
+scope hides a function.
+For a call through a value, the value’s function type determines whether
+the call may raise. Taking the value alone makes no call. A compile-time member of any value is outside
 the subset, whether read, assigned or called. So are the listed
 members of a list or an array. A bare `__init__` or `__deinit__` on a list
 is outside the subset except as the target of an assignment.
@@ -144,35 +149,35 @@ MojoGrimoire.Parse.Stmt.ownTypedOutside 14278260618862671322
 
 MojoGrimoire.Parse.Expr.listTypedOutside 12749647019827677862
 
-MojoGrimoire.Parse.Expr.typedOutside 1283646939708605369
+MojoGrimoire.Parse.Expr.typedOutside 4406468214144178163
 
-MojoGrimoire.Parse.Place.typedOutside 5531332778541871886
+MojoGrimoire.Parse.Place.typedOutside 15852121509847417836
 
-MojoGrimoire.Parse.TypedScope.memberOutside 9032530185466171686
+MojoGrimoire.Parse.TypedScope.memberOutside 10280187629235526712
 
 MojoGrimoire.Parse.TypedScope.raisingCall 9313784494255414037
 
-MojoGrimoire.Parse.TypedScope.raisingOf 4147166881947486558
+MojoGrimoire.Parse.TypedScope.raisingOf 4142943233518399483
 
 MojoGrimoire.Parse.TypedScope 391091058422182854
 
-MojoGrimoire.Parse.compileTimeMember 5007319280911625729
+MojoGrimoire.Parse.compileTimeMember 542305035625872189
 
 MojoGrimoire.Parse.raisingNames 3794981538030070965
 
 MojoGrimoire.Parse.unmodelledListMembers 14163299195041304678
 
-MojoGrimoire.Parse.TypedScope.rangeOutside 12744224865442682767
+MojoGrimoire.Parse.TypedScope.rangeOutside 8072180992221598011
 
-MojoGrimoire.Parse.TypedScope.assigned 5496025589746388620
+MojoGrimoire.Parse.TypedScope.assigned 11228746790646011296
 
-MojoGrimoire.Parse.sliceBoundFits 18289395811194631382
+MojoGrimoire.Parse.sliceBoundFits 8749458897152149729
 
-MojoGrimoire.Parse.TypedScope.sliceOutside 4408261506161673102
+MojoGrimoire.Parse.TypedScope.sliceOutside 4386562687334211615
 
-MojoGrimoire.Parse.refSliceOutside 5196264392527712242
+MojoGrimoire.Parse.refSliceOutside 5288758122599903746
 
 MojoGrimoire.Parse.returnsValue 17990649279695124798
 
-MojoGrimoire.Parse.TypedScope.boundValue 9574679443136270333
+MojoGrimoire.Parse.TypedScope.boundValue 4342552644511960082
 ```

@@ -73,15 +73,15 @@ The excluded constructs, each temporary:
   a struct or a function of the program, named `range` hides it, as in a
   call (#176). A destructor's body has `self` alone in scope, as in the
   checker. Covering a range as a value is #239.
-- A function of the program used as a value: any use but a call of it, such as `var x = f`, `print(f)`, `[f, f]`, `f == f`,
-  `g(f)`, `return f`, or `f.x`, since the function is no place. An assignment target, `f = 5` or `f += 1`, is
-  `immutablePlace` (#431); a subscript of it, `f[0] = 1`, stays outside,
-  where the pin says `immutablePlace`. A variable or parameter of its
-  name hides it for the rest of its block, and a field or method of its
-  name is no use of it. Names of the standard library, structs and methods
-  are not covered. The human
-  ruled 2026-11-30 (#197) that functions as values exit 3 for now
-  (#409), pending #418.
+- On a function of the program used as a value, which the model supports
+  since the human's ruling of 2026-12-10 (#418,
+  [semantics-function-values.md](semantics-function-values.md)): a
+  transfer `f^`, a subscript `f[0]` or `f[0] = 1`, a field `f.x` and a
+  method `f.m()` of the function's name, tracked in #932 and #933,
+  and, used as a value, an overloaded function, a
+  function with a `ref` parameter or one whose result is a reference. An
+  assignment target, `f = 5` or `f += 1`, is `immutablePlace` (#431). A
+  variable or parameter of its name hides it for the rest of its block.
 - Two functions, or two methods of one struct, initializers included, of
   one name that the compiler takes as overloads, by the same ruling
   (#408), where the model does not resolve their calls yet: overloads of

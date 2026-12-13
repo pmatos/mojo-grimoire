@@ -41,9 +41,9 @@ done, as for any call that returns one.
 :::
 
 ```pins
-MojoGrimoire.Elab.placeSlots 17727582755263123132
+MojoGrimoire.Elab.placeSlots 13711939375180079359
 
-MojoGrimoire.Elab.isGetter 127930967713349621
+MojoGrimoire.Elab.isGetter 3829377695355752423
 
-MojoGrimoire.Elab.lateValue 12689166877263155287
+MojoGrimoire.Elab.lateValue 8233040162979323006
 ```
