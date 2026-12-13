@@ -196,11 +196,14 @@ def orderedMembers (sd : StructDecl) (ms : List Member) : List Member :=
 /-- The name of the method `m` of the struct `sd` when a method of that name
 stands before it among the visited members `ms`, so that it redefines it;
 none for a field, an initializer or a destructor, and for the first
-declaration of its name. -/
+declaration of its name. A malformed operator declaration must resolve
+its signature instead. This lets a bad type precede a wrong operand
+count, and both precede a redefinition (#215). -/
 def repeatedBefore (sd : StructDecl) (ms : List Member) (m : Member) : Option Name :=
   match m with
   | .field _ | .init | .deinit => none
-  | .method _ =>
+  | .method j =>
+    if sd.methods[j]?.any (fun fd => (operatorMisfit fd).isSome) then none else
     match memberName sd m with
     | none => none
     | some n =>

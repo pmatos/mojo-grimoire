@@ -50,7 +50,7 @@
       "class": "arityMismatch"
     },
     {
-      "pattern": "^'.*' requires \\d+ operands?$",
+      "pattern": "^'.*' requires (\\d+ operands?|at least 2 operands|at most 3 operands)$",
       "class": "arityMismatch"
     },
     {

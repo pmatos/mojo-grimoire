@@ -233,17 +233,15 @@ resolves `A` through `B` (#231). -/
 def resolvedInOrder (prog : Program) : List Name :=
   resolvedFrom prog prog.declOrder []
 
-/-- What Mojo reports where a body first looks up the method `fd` of the
-struct `s`: it resolves the struct's declaration (`resolveStruct`), unless
-the declarations resolved it already (`resolved`, which callers pass as
-the program's `resolvedInOrder`, #880), and then the
-method's signature as at its declaration (`methodSignature`), with a
-`read` `Int` or `Bool` in its origin rejected. Looking one method up
-resolves no other method of the struct (#231). -/
+/-- Lookup resolves the struct unless already resolved (#880), then the
+method's signature with by-value origins rejected. A malformed repeat
+of that operator resolves here too (#215). Other names wait (#231). -/
 def methodResolution (prog : Program) (resolved : List Name) (s : Name) (fd : FunDecl) :
     Except CheckError Unit := do
   let _ ← (resolveStruct prog (prog.structs.length + 1) [] resolved s).mapError (·.error)
   methodSignature prog s fd (Thunk.pure true)
+  if let some other := malformedRepeat prog s fd.name then
+    methodSignature prog s other (Thunk.pure true)
 
 /-- What Mojo reports where a body first calls the free function `fd`: what
 it reports at the function's own place before its body, its name, its
@@ -283,16 +281,13 @@ def subscriptCallee (f : Name) : Bool :=
   | some (_, m, _) => m == "__getitem__" || m == "__setitem__"
   | none => false
 
-/-- Whether a call of `f` resolves its callee before it types its
-arguments: a free function or a method called by name, and the getter or
-the setter of a subscript. An operator's method, and the `__call__` of a
-value called, are resolved once the operands are typed
-(`lateResolution`), as `-zz + u` reports `zz` first, and so are they
-called by name, `S.__add__(s, zz)`, since the call does not record how it
-was written; the compiler resolves those first (#859). -/
+/-- A named call resolves before its arguments, except for `__call__`
+and operators that inference calls. Their operands come first, even
+for `S.__add__(s, zz)` where the call loses its spelling (#859).
+Other operators, such as `__truediv__`, keep named lookup (#215). -/
 def resolvedEarly (f : Name) : Bool :=
   match calleeMethod f with
-  | some (_, m, _) => (operatorArity m).isNone && m != "__call__"
+  | some (_, m, _) => (inferredOperatorArity m).isNone && m != "__call__"
   | none => true
 
 /-- Rejects a call of `f` whose callee is resolved before its arguments
@@ -336,7 +331,9 @@ theorem methodResolution_inOrder (prog : Program) (s : Name) (fd : FunDecl) :
     methodResolution prog (resolvedInOrder prog) s fd = (do
       let _ ← (resolveStruct prog (prog.structs.length + 1) [] (resolvedFrom prog prog.declOrder [])
         s).mapError (·.error)
-      methodSignature prog s fd (Thunk.pure true)) := rfl
+      methodSignature prog s fd (Thunk.pure true)
+      if let some other := malformedRepeat prog s fd.name then
+        methodSignature prog s other (Thunk.pure true)) := rfl
 
 /-- Resolving a free function from the structs resolved in declaration
 order (`resolvedInOrder`) is what it was when it found them again at each
