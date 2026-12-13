@@ -113,8 +113,8 @@ A method's signature is resolved in this order (`methodSignature`), at a
 use and at the declaration: the types of its parameters and its result,
 then the names of its origin (`originNames`), then its `self` ("self
 argument must be present in instance method", `invalidSelf`), then the
-number of operands of an operator method and the result of an in-place
-method (`operatorMisfit`). So `def other(a: Nope)` with no `self` is
+number of operands of an operator method and any result requirement
+(`operatorMisfit`). So `def other(a: Nope)` with no `self` is
 `unknownVariable`, an origin on a
 `read` `Int` comes before a missing `self` and before a wrong number of
 operands, and `def __radd__() -> Int` used as `1 + u` is `invalidSelf`.
@@ -129,7 +129,7 @@ A call by name such as `T.__truediv__(t, zz)` reports the wrong count
 before `zz`. Only operators that inference calls share the late
 resolution of their syntax (#859).
 
-A second declaration with a wrong operand count or in-place result
+A second declaration with a wrong operator count or result
 resolves before redefinition, at first lookup of that name or after
 the first declaration's body when unused. Its types, origin and `self`
 still come first (`order/operator_repeat_*`, #215).
@@ -138,9 +138,17 @@ After the count fits, an in-place method returning a value other than
 `None` or any reference gives `invalidReturn` (#200). This holds for
 `__iadd__`, `__isub__`, `__imul__`, `__itruediv__`, `__ifloordiv__`,
 `__imod__`, `__ipow__`, `__imatmul__`, `__ilshift__`, `__irshift__`,
-`__iand__`, `__ior__` and `__ixor__`. The result of `__mlir_i1__`,
-`__new__` signatures and free functions of operator names are separate
-gaps (#1172, #1173, #1123, #1174).
+`__iand__`, `__ior__` and `__ixor__`. The signatures of `__new__` and
+free functions of operator names are separate gaps (#1173, #1123, #1174).
+
+After the count fits, `__mlir_i1__` requires the result
+`__mlir_type.i1` (#1172), outside the subset. The compiler rejects
+an omitted result, `Bool`, `Int`, `None`, a reference and an `out`
+result alike (`invalidReturn`). A bad result type name still comes
+first. An unused method is resolved after the free functions' bodies.
+At `x.__mlir_i1__(unknown)` or `T.__mlir_i1__(x, unknown)`, the result
+error precedes the argument error. It also precedes a later declaration
+of the same name (`order/mlir_i1_result_before_overload`).
 
 A `deinit` `self` is accepted as a `var` one, at a use as at the
 declaration (#361), so `a or T(zz)` with `def __bool__(deinit self)` is

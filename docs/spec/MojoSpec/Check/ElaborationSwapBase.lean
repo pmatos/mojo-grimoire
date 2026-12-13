@@ -35,7 +35,7 @@ Making releases explicit preserves every signature and every struct.
 It preserves the names of a declared origin, the resolution of structs
 in declaration order, and the resolution of a free function or a method
 at first use. This includes a repeated operator with a wrong operand
-count or invalid in-place result. A method lookup reports the same
+count or invalid declared result. A method lookup reports the same
 misfit, and a call reports the same error whether it resolves its callee
 before or after typing its arguments.
 :::

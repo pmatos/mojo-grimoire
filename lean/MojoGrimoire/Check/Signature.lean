@@ -195,7 +195,7 @@ order Mojo resolves it: the types of its parameters and its result
 `read` `Int` or `Bool` is rejected when `byValue` holds, and then a `var`
 one (`ownedByValue`), then its `self`
 (`checkMethodShape`), and last an operator method's operand count and
-in-place result (`operatorMisfit`). So a parameter of no type comes before the
+result requirement (`operatorMisfit`). So a parameter of no type comes before the
 missing `self` of `def other(a: Nope)`, and an origin on a `read` `Int`
 before the missing `self` or the wrong number of operands (#231). -/
 def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk Bool) :

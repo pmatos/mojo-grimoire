@@ -109,7 +109,7 @@ The excluded constructs, each temporary:
   struct's type; a method whose first parameter
   is not its `self`, or an `__init__` without `out self`; an origin that
   names no parameter passed as a location; an operator method with the
-  wrong operand count or an invalid in-place result (#215). The
+  wrong operand count or an invalid declared result (#215, #1172). The
   compiler rejects those for other reasons,
   and the checker keeps its class. Two `out` parameters, or one beside a
   result, are no declarations of this list: the parser rejects them, as

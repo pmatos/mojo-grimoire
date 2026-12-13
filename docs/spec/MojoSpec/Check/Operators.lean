@@ -24,7 +24,7 @@ result, whatever its operands, is also what inference gives it, but for
 (`testedSame`). A `Bool`
 compared with an empty literal is a type mismatch, found from the forms
 of the operands before they are read. Mojo checks the operand count
-and any in-place result when it resolves an operator method's signature
+and any result requirement when it resolves an operator method's signature
 (`operatorMisfit`).
 
 :::readable MojoGrimoire.Check.compares
@@ -92,6 +92,11 @@ multiplication, floor division and remainder and their reflected forms,
 the in-place forms of the first three, the six comparisons from
 `__eq__` to `__ge__`, and `__neg__`, `__bool__` and `__invert__`.
 
+After its operand count fits, `__mlir_i1__` requires the result
+`__mlir_type.i1`. No type in the subset is that type. An omitted result,
+`Bool`, `Int`, `None`, a reference or an `out` result all give
+`invalidReturn`, even when the method is unused.
+
 An in-place method with two operands must omit its result or return
 `None`. This also holds for `__ipow__` with three operands. A value of
 any other type or
@@ -152,7 +157,7 @@ MojoGrimoire.Check.unaryTy 12493490378394360936
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
 
-MojoGrimoire.Check.operatorMisfit 15368741229361155465
+MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
 MojoGrimoire.Check.constInt 16318295471382167729
 

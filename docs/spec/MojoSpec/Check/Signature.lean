@@ -109,8 +109,10 @@ order: the types of its parameters and its result, then the names of its
 origin, each a parameter, where a `read` $`\mathsf{Int}` or
 $`\mathsf{Bool}` is rejected when that check is asked for. Next the
 same restriction is checked for `var` parameters, then `self`, then an
-operator method's operand count and finally its in-place result. So
-`def other(a: Nope)`, with no `self`, is the unknown type, and an origin
+operator method's operand count and finally any result requirement.
+A second operand of `__mlir_i1__` gives `arityMismatch` before Mojo
+checks the result. In `def other(a: Nope)`, the unknown type takes
+precedence over the missing `self`. Likewise, an origin
 on a `read` $`\mathsf{Int}` comes before a missing `self` or a wrong
 number of operands. The remaining origin conventions are checked
 with the body, after `self`.
@@ -157,7 +159,7 @@ then the names of its origin, where a `read` $`\mathsf{Int}` or
 $`\mathsf{Bool}` is rejected. Then a by-value `var` origin is
 checked, and the other conventions are left to its body. A method's lookup resolves its struct's
 declaration first, then the method's signature as at its declaration.
-A second declaration with a wrong operator count or an invalid in-place
+A second declaration with a wrong operator count or an invalid operator
 result (`malformedRepeat`) resolves next. No method of another name
 resolves at this lookup. A
 struct that the declarations resolved in their order is not resolved
@@ -196,7 +198,7 @@ MojoGrimoire.Check.methodSignature 16566077369771298486
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
 
-MojoGrimoire.Check.operatorMisfit 15368741229361155465
+MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
 MojoGrimoire.Check.methodResolution 16943211174090315662
 
