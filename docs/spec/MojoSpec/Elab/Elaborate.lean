@@ -183,7 +183,7 @@ made explicit as above. The slots live before a statement are the same,
 perhaps in another order, and so are the statements (`elabStmtTree_live`).
 :::
 
-:::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.outResult MojoGrimoire.Elab.outResult_nil MojoGrimoire.Elab.skipEntry MojoGrimoire.Elab.elabFun
+:::readable MojoGrimoire.Elab.elabBody MojoGrimoire.Elab.ownedParams MojoGrimoire.Elab.paramEnv MojoGrimoire.Elab.outResult MojoGrimoire.Elab.outResult_nil MojoGrimoire.Elab.skipEntry MojoGrimoire.Elab.skipEntry_drops MojoGrimoire.Elab.elabFun
 *Definition: function bodies.* A function owns its `var` and `mut`
 parameters, the fields of its `deinit` parameters (`ownedSlots`), and its
 local variables whose values are dropped, and the
@@ -203,8 +203,9 @@ dropped before the body runs, and so is an assigned part of a `var`,
 like a `mut` parameter, so only the value an assignment to it replaces
 dies, at its last use (`outResult`); the entry drop of that slot is
 skipped, since it holds an uninitialized blank on entry, which is no value
-to destroy (`skipEntry`); the rest of the body is made explicit with the
-kept slots live at its end. Each block tracks the references in its own scope. The body's temporaries are named first
+to destroy (`skipEntry`), also when drops of parts of other values come
+before it, and those keep their order (`skipEntry_drops`); the rest of the
+body is made explicit with the kept slots live at its end. Each block tracks the references in its own scope. The body's temporaries are named first
 (`tempBlock`): each hidden variable is a local variable declared where
 its temporary is made, so a temporary dies with the values that die
 where it does, as the one declared last, or, when it dies at the
@@ -255,7 +256,9 @@ MojoGrimoire.Elab.outResult 7104727928106073074
 
 MojoGrimoire.Elab.outResult_nil 474485785732775423
 
-MojoGrimoire.Elab.skipEntry 14920727947714855944
+MojoGrimoire.Elab.skipEntry 9529678094334167857
+
+MojoGrimoire.Elab.skipEntry_drops 13322695755739525297
 
 MojoGrimoire.Elab.elabFun 14549640962094820304
 

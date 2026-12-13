@@ -95,6 +95,10 @@ where its temporaries were never filled.
   neither uses dies before it, at its last use or at the start of the
   branch that holds it, as the pin does (#276).
 - A `var` parameter that the body never uses dies before the body runs.
+- An `out` result holds no value on entry, so nothing destroys it before
+  the body. The values and parts that die there still do, in their order:
+  in `def fill(mut x: W, out r: C)`, a body that starts `x.a.n = C(2)`
+  destroys the old `x.a.n` first and nothing else (#1193).
 - A `mut` parameter, `self` in a `mut self` method among them, is the
   caller's: the function never destroys its value, which lives at every
   `return` and at the end of the body, unless an assignment replaces the
