@@ -24,9 +24,9 @@ kind of Mojo's diagnostics; Mojo's wording is not specified.
 *Definition: the classes of error.* Validation rejects a program with one
 of these classes, each with the names or types it concerns:
 
-* names: an unknown variable, function or struct, a type that names no
-  struct the program declares (`unknownVariable`, one class for every
-  name that no declaration introduces), a field or a method that
+* names: an undeclared name read as a variable, called as a function or
+  used as a type (`unknownVariable`), a missing struct when looking up a
+  member (`unknownStruct`), a field or a method that
   a type does not have (`unknownAttribute`, one class, since Mojo
   reports both alike), and a name declared twice where it must be unique
   (`duplicate`);
@@ -110,7 +110,7 @@ its fields, or nothing for an error about the whole program.
 :::
 
 ```pins
-MojoGrimoire.Check.CheckError 1093570486616898304
+MojoGrimoire.Check.CheckError 8923735850167850535
 
 MojoGrimoire.Check.Rejection 11806667538347354827
 ```

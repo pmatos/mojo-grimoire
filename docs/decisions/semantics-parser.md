@@ -99,7 +99,7 @@ reads but the subset excludes end with exit 3 too
   compiler reports it. `Int(…)`, `Bool(…)` and `NoneType(…)` construct the
   program's struct where it is declared; with no such struct, `Int(…)` and
   `Bool(…)` are the compiler's builtin conversions, which the model does
-  not read yet, and it rejects them as `unknownFunction` (#452's probe).
+  not read yet, and it rejects them as `unknownVariable` (#452's probe, #126).
   `List[…]` or `Array[…]` where the program declares a struct of that name
   is outside the subset: the compiler rejects the type argument with
   "'List' has no free parameters; remove the extra binding", which has no

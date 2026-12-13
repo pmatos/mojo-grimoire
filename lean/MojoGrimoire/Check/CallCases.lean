@@ -202,15 +202,15 @@ theorem checkExprAs_call (prog : Program) (asRef : Bool) (f : Name) (args : List
         finishCall prog asRef late f sig args ks
       | .error err =>
         match f, args, err with
-        | "len", [e], .unknownFunction _ => lenCall prog args (typeArgs prog args) (match e with
+        | "len", [e], .unknownVariable _ => lenCall prog args (typeArgs prog args) (match e with
           | .place p => do checkIndices prog p; readPlace prog p
           | e@(.list t es) =>
             if emptyFirst e then rejectAfter (typeArgs prog es) (.noMatchingInit .unknown)
             else if t matches .array .. then lenLiteral prog es
             else checkExprAs prog false e
           | e => do checkExprAs prog (← locOf prog e).isSome e)
-        | "len", _, .unknownFunction _ => lenCall prog args (typeArgs prog args) (pure .unknown)
-        | "print", ps, .unknownFunction _ => do
+        | "len", _, .unknownVariable _ => lenCall prog args (typeArgs prog args) (pure .unknown)
+        | "print", ps, .unknownVariable _ => do
           let ks ← typedFirst (typeArgs prog ps) (printArgs prog ps)
           recheckPlaces prog ps ks
           recheckLiterals prog ps ks

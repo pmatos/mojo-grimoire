@@ -145,8 +145,10 @@ def lateGetter (prog : Program) (f : Name) : Bool :=
 which takes the parameters of its `__init__` after `self`, or each field
 `var` when it is `@fieldwise_init`; otherwise the function `f`, or the
 method that the callee `f` names, which takes its receiver as its first
-argument. A struct wins over a function of the same name. `len` has none,
-since it takes a list or an array of any type, or an `Int`. A method that the callee
+argument. A struct wins over a function of the same name. An undeclared
+function is `unknownVariable` (#126). The built-in `len` and `print` have
+no declared signature either, and `checkExprAs` handles them separately.
+A method that the callee
 names and its struct lacks is `missingMethod` for `p += e`'s in-place
 method (#191), and otherwise `unknownAttribute` (#387). A call of an
 overloaded name that no declaration fits is `noMatchingInit`, and one
@@ -169,7 +171,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
     | some (s, m, _) =>
       throw (if inPlaceCallee f then .missingMethod (.struct s) m
         else .unknownAttribute s m)
-    | none => throw (.unknownFunction f)
+    | none => throw (.unknownVariable f)
 
 /-- How the values of the type `t` can be copied. `Int`, `Bool` and `None`
 are implicitly copyable, as in Mojo; a list or an array only explicitly,
