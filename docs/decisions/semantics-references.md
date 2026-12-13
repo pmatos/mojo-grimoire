@@ -245,6 +245,14 @@ choices (#18):
   first, then the local variables, each the last declared first. Each binding
   applies within its lexical block. References with the same name in
   sibling branches keep their respective origins alive.
+- Each use of a returned reference reads the places named by the result's
+  origins at one operand position (#1001). For fields of one `deinit`
+  parameter, [shorter paths come first](semantics-elaboration.md),
+  then paths of equal length in field-name order. Separate references
+  keep their own operand positions. A direct `ref r = self` therefore
+  leaves `print(r.z.id, r.b.id)` in `z, b` order. Elaboration uses
+  `scopeAfter` and `refPlaces` to identify the same places as liveness
+  analysis, then `originOrder` orders those places for one operand.
 - A temporary origin argument lives as an unnamed local variable declared
   where it is made, as the compiler keeps it (#80, #31): until the last use of the
   reference that points into it, and it dies then with the values that
