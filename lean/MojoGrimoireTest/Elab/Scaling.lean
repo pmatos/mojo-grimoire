@@ -2,7 +2,10 @@ import MojoGrimoire.Elab.Elaborate
 
 /-!
 Tests of the cost of elaborating deeply nested `if` statements (#304),
-also inside a loop. No `if` walks its branches again to find the slots
+also inside a loop, and deeply nested index expressions (#1118): a chain
+of subscripts, each the index of the one around it, plain or each copied,
+costs about twice as much at twice its depth, so no level walks the chain
+below it again. No `if` walks its branches again to find the slots
 live before it, so the work grows linearly with the depth: twice the depth
 costs about twice the work, not four times. Nested loops are tested at a
 large depth too: no loop walks its body again to find the slots live
@@ -69,6 +72,21 @@ private def structs : List StructDecl :=
 /-- The function `main` whose body is `var a = 1` followed by `block`. -/
 private def mainOf (block : List Stmt) : FunDecl :=
   ⟨"main", [], .noneType, .decl "a" .int (some (.int 1)) :: block, none⟩
+
+/-- `xs[xs[…i…]]`, `n` subscripts deep. -/
+private def chain : Nat → Expr
+  | 0 => .place (.var "i")
+  | n + 1 => .place (.index (.var "xs") (chain n))
+
+/-- `xs[xs[…i…].copy()].copy()`, `n` subscripts deep. -/
+private def copyChain : Nat → Expr
+  | 0 => .place (.var "i")
+  | n + 1 => .copy (.index (.var "xs") (copyChain n))
+
+/-- `print(e)`, after the declarations of `xs` and `i`. -/
+private def printIndexed (e : Expr) : List Stmt :=
+  [.decl "xs" (.list .int) (some (.list .int [.int 0])),
+   .decl "i" .int (some (.int 0)), .print [e]]
 
 /-- The size of the elaborated body of `var a = 1` followed by `block`. -/
 private def elaborated (block : List Stmt) : Nat :=
@@ -153,5 +171,10 @@ private def loopAround (name : String) (body : List Stmt) : IO Unit := do
   linear "a flat block" flat 400 elaboratedStructs
   linear "assigned parts of loops" (nested loops) 2000 scanned
   linear "assigned parts of loops in an if" (nested ifLoops) 2000 scanned
+
+-- Index chains 500 and 1,000 subscripts deep.
+#eval do
+  linear "index chain" (fun n => printIndexed (chain n)) 500
+  linear "copied index chain" (fun n => printIndexed (copyChain n)) 500
 
 end MojoGrimoireTest.Elab.Scaling

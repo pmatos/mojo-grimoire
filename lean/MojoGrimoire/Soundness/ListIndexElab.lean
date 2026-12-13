@@ -1,3 +1,4 @@
+import MojoGrimoire.Elab.OperationTransfers
 import MojoGrimoire.Elab.Temps
 
 /-!
@@ -25,7 +26,7 @@ theorem elabPlace_index (ctx : Ctx) (owned : ctx.owned = []) {p : Place} {i : Ex
     (index : ∀ after, (elabExpr { ctx with owned := [], indexOwned := true } true i after).out = i)
     (after : List Place) (defer : Bool) :
     elabPlace ctx (.index p i) after defer = (.index p i, []) := by
-  simp [elabPlace, indexExpr, indexEarly, withDropsOf, owned, temps, MojoGrimoire.Check.union, index, diff,
+  simp [Elab.elabPlace_index, indexExpr, indexEarly, withDropsOf, owned, temps, MojoGrimoire.Check.union, index, diff,
     base, outerOnly]
 
 end MojoGrimoire.Soundness

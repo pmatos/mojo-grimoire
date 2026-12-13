@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.ElaborationLivenessInput
+import MojoGrimoire.Elab.OperationTransfers
 
 /-!
 Lifetime elaboration releases a slot once its value is dead. For any source place in the
@@ -241,8 +242,11 @@ theorem elabPlace_protects (ctx : Ctx) (q : Place) (p : Place) (after : List Pla
     (live : Protected q ctx.owned after) (clear : q ∉ inputPlaceSlots p) :
     q ∉ placeDrops (elabPlace ctx p after defer).1 ∧ q ∉ (elabPlace ctx p after defer).2 := by
   match p with
-  | .var _ => simp [elabPlace, placeDrops]
-  | .field a f | .transferred a => simp [elabPlace, placeDrops, (elabPlace_protects ctx q a after false live clear).1]
+  | .var _ => simp [elabPlace_var, placeDrops]
+  | .field a f =>
+    simp [elabPlace_field, placeDrops, (elabPlace_protects ctx q a after false live clear).1]
+  | .transferred a =>
+    simp [elabPlace_transferred, placeDrops, (elabPlace_protects ctx q a after false live clear).1]
   | .index a e =>
     simp only [inputPlaceSlots, List.mem_append, not_or] at clear
     let keep := union after (ctx.sl.of a)
@@ -268,7 +272,7 @@ theorem elabPlace_protects (ctx : Ctx) (q : Place) (p : Place) (after : List Pla
         · simp [present] at hpred
       · simp
     have inside := exprDrops_indexExpr q ctx e keep true _ _ defer index early due
-    simp only [elabPlace]
+    simp only [elabPlace_index]
     split
     · exact ⟨by simp only [placeDrops, List.mem_append, not_or]; exact ⟨base, inside⟩, due⟩
     · exact ⟨by simp only [placeDrops, List.mem_append, not_or]; exact ⟨base, inside⟩, by simp⟩

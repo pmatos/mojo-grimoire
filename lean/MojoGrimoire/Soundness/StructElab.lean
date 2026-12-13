@@ -36,7 +36,7 @@ theorem elabPlace_fields (ctx : Ctx) (after : List Place) (defer : Bool) {x : Na
     obtain ⟨⟨y, inner⟩, hq, eq⟩ := path
     simp only [Prod.mk.injEq] at eq
     obtain ⟨rfl, -⟩ := eq
-    simp [elabPlace, elabPlace_fields ctx after false hq]
+    simp [elabPlace_field, elabPlace_fields ctx after false hq]
   | .index .., _, path | .transferred _, _, path => by simp [fieldSteps] at path
 
 /-- Every call that the fragment admits returns a value, not a reference:
@@ -204,9 +204,9 @@ theorem elabExpr_field (ctx : Ctx) {P : List (Name × Ty)} (owned : ctx.owned = 
       List.filter_nil, out_no_drops, elabOps_field ctx owned args _ [] hargs]
   | .place p, after, h => by
     rcases opArg_place h with ⟨x, steps, path⟩ | ⟨x, i, rfl, hi⟩
-    · simp [elabExpr, elabPlace_fields ctx after false path]
+    · simp [elabExpr, elabPlaceSum_out, elabPlace_fields ctx after false path]
     · have index := opArg_of_expr hi
-      simp [elabExpr, elabPlace_index ctx owned (p := .var x) (by intro; rfl) (opArg_noTemps index)
+      simp [elabExpr, elabPlaceSum_out, elabPlace_index ctx owned (p := .var x) (by intro; rfl) (opArg_noTemps index)
         (fun a => elabExpr_field { ctx with owned := [], indexOwned := true } rfl true i a index) after false]
   | .unary op a, after, h => by
     have ha : opArg ctx.prog P a = true := opArg_of_expr (by simpa [opArg, opExpr] using h)
@@ -238,7 +238,7 @@ theorem elabOps_field (ctx : Ctx) {P : List (Name × Ty)} (owned : ctx.owned = [
       obtain ⟨p, x, _, _, rfl, root, -⟩ := forwardPlace_parts he
       obtain ⟨steps, path⟩ := fieldSteps_of_root root
       simp [elabOps, lateValue, isGetter, literalReads, wrapLiteral, elabExpr,
-        MojoGrimoire.Check.union, elabPlace_fields ctx _ false path, elabOps_field ctx owned rest after held tail]
+        MojoGrimoire.Check.union, elabPlaceSum_out, elabPlace_fields ctx _ false path, elabOps_field ctx owned rest after held tail]
     clear h
     have hl : literalReads ctx e = [] := by
       cases e <;> simp_all [opArg, opExpr, literalReads]
@@ -333,7 +333,7 @@ theorem assign_field (ctx : Ctx) (fragment : OpFunctions ctx.prog) {P : List (Na
     (he : opExpr ctx.prog P e = true) : elabAssign ctx (.var x) e after = [.assign (.var x) e] := by
   have href := buildInPlace_field ctx fragment x e he
   obtain hs | hs := split_no_owned ctx owned (.var x) e e <;>
-    simp [elabAssign, owned, elabPlace, elabExpr_field ctx owned true e _ (opArg_of_expr he), href, hs,
+    simp [elabAssign, owned, elabPlace_var, elabExpr_field ctx owned true e _ (opArg_of_expr he), href, hs,
       diff, beforeStore, drops, dropsAfter, keptSlots, outerOnly]
 
 /-- The value of a `return`, an expression of the fragment, elaborates to

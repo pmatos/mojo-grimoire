@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.ElaborationWraps
+import MojoGrimoire.Elab.OperationTransfers
 
 /-!
 The wrapping lemmas the elaboration proof uses: a wrapping of itself for a
@@ -333,15 +334,15 @@ theorem elabPlace_wraps (ctx : Ctx) (p : Place) (after : List Place) (defer : Bo
   | .var x => exact .var x
   | .field q f =>
     simp only [placeDropFree] at free
-    simp only [elabPlace]
+    simp only [elabPlace_field]
     exact .field f (elabPlace_wraps ctx q _ false free)
   | .transferred q =>
     simp only [placeDropFree] at free
-    simp only [elabPlace]
+    simp only [elabPlace_transferred]
     exact .transferred (elabPlace_wraps ctx q _ false free)
   | .index q e =>
     simp only [placeDropFree, Bool.and_eq_true] at free
-    simp only [elabPlace]
+    simp only [elabPlace_index]
     let keep := union after (ctx.sl.of q)
     let temps := (tempsIn e).reverse
     let owned := union ctx.owned temps

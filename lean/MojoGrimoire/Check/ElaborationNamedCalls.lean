@@ -87,9 +87,8 @@ theorem checked_method (ctx : Ctx) (top : Bool) (receiver method : Name) (ty : T
   have noDiff (ls : List Place) : diff ls [] = ls := by apply List.filter_eq_self.mpr; simp
   have unionNil (ls : List Place) : union ls [] = ls := by simp [union]
   have emptyUnion (ls : List Place) : union [] ls = ls := by simp [union]
-  have noMoves : transferredIn ctx (.place (.var receiver)) = [] := rfl
   have margs : transferredArgs ctx.sl false sig.params (places args) = [] := transferredArgs_places ctx.sl false sig.params args
-  simp [lookup,inputsEq,gone,emptyUnion,noDiff,noMoves,unionNil,placeTyOf,receiverTy,target,Except.toOption,margs]
+  simp [lookup,inputsEq,gone,emptyUnion,noDiff,unionNil,placeTyOf,receiverTy,target,Except.toOption,margs]
   change ∃ z, Consumed (Elaborated.opAt ctx top e (.method (.var receiver) method ops.out) uses d.1 d.2.1 ops.dropped ops.transferred).dropped mid z ∧ _
   rw [opsOut,opsDrops]
   exact ⟨out,shape ▸ frame,valid⟩

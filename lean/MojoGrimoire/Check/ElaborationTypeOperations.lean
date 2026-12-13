@@ -83,7 +83,8 @@ theorem copy_fields (ctx : Ctx) (s lowered mid : State) (q : Place) (field : Fie
     (source : (checkExprAs ctx.prog asRef (.copy q) false replacement).run s = .ok (t,mid)) :
     ∃ out, Extends lowered out ∧ Extends out lowered ∧ out = {lowered with vars := out.vars} ∧
       (checkExprAs ctx.prog asRef (elabExpr ctx top (.copy q) after).out false replacement).run lowered = .ok (t,out) := by
-  rw [elabExpr,field_elab ctx _ _ false field]
+  rw [elabExpr]
+  rw [elabPlaceSum_out,field_elab ctx _ _ false field]
   exact scheduled _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by intro op a b eq; cases eq) rfl
     (copy_read ctx.prog s lowered mid q field t asRef replacement scope silent source) silent phase released
 

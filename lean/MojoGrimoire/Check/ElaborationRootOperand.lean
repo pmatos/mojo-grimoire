@@ -45,7 +45,8 @@ theorem copy_root_rechecks (ctx : Ctx) (terms : Program) (top : Bool) (x : Name)
     have same : q = Place.var x := eq.1
     exact same ▸ wholeRoot
   obtain ⟨due,out,shape,frame,check⟩ := opAt_rechecks ctx terms top (.copy (.var x)) (.copy (.var x))
-    (uses ctx.sl (.copy (.var x))) d.1 d.2.1 [] (transferredIn ctx (.copy (.var x))) s mid asRef target t
+    (uses ctx.sl (.copy (.var x))) d.1 d.2.1 []
+    (elabPlaceSum ctx (.var x) d.2.2 false).1.transferred s mid asRef target t
     (by intro _ _ _ bad; cases bad) (by simp [prePlain, pre]) value ready phase
   rw [elabExpr.eq_7]
   change ∃ _, Consumed _ mid _ ∧ _
@@ -108,7 +109,7 @@ theorem mem_copy_drops (ctx : Ctx) (x : Name) (after : List Place) (q : Place)
   rw [elabExpr.eq_7]
   by_cases param : q ∈ ctx.params <;>
     simp [Elaborated.opAt,Elaborated.op,opDrops,direct,splitPost,List.partition_eq_filter_filter,union,param,
-      and_comm,and_left_comm,and_assoc,elabPlace,placeDrops,outerOnly_filter_var_mem]
+      and_comm,and_left_comm,and_assoc,elabPlaceSum,outerOnly_filter_var_mem]
 
 theorem discard_copy (ctx : Ctx) (x : Name) (after : List Place)
     (normal : ctx.sl.of (.var x) = [.var x]) :

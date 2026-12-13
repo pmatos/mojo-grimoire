@@ -23,8 +23,8 @@ theorem field_path (x : Name) (path : Path) : Fields (partPlace x path) := by
 theorem field_elab (ctx : Ctx) (q : Place) (after : List Place) (defer : Bool) (field : Fields q) :
     elabPlace ctx q after defer = (q,[]) := by
   induction field generalizing defer with
-  | root => rw [elabPlace]
-  | field f h ih => rw [elabPlace,ih]
+  | root => rw [elabPlace_var]
+  | field f h ih => rw [elabPlace_field,ih]
 
 theorem field_indices (p : Program) (q : Place) (field : Fields q) : checkIndices p q = pure () := by
   have tg : throughGetter p q = pure false := by
@@ -48,7 +48,9 @@ theorem field_read (ctx : Ctx) (s lowered mid : State) (q : Place) (field : Fiel
     (scope : Extends s lowered) (silent : Silent lowered) (policy : lowered.copyChecks = s.copyChecks)
     (source : (checkExprAs ctx.prog asRef (.place q) false target).run s = .ok (t,mid)) :
     (checkExprAs ctx.prog asRef (elabExpr ctx top (.place q) after).out false target).run lowered = .ok (t,lowered) := by
-  rw [elabExpr,field_elab ctx _ after false field]
+  rw [elabExpr]
+  dsimp only
+  rw [elabPlaceSum_out,field_elab ctx _ after false field]
   simp only [checkExprAs,field_indices ctx.prog _ field,pure_bind] at source ⊢
   exact use_place ctx.prog s lowered mid _ t asRef scope silent policy source
 

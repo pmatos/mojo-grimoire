@@ -40,6 +40,15 @@ theorem indexEarly_congr (ctx : Ctx) (e out : Expr) {k k' : List Place} (h : Sam
   · congr 1; exact List.filter_congr fun x _ => by rw [h]
   · rfl
 
+/-- The same for the releases read from the index's elaboration. -/
+theorem indexEarlyOf_congr (ctx : Ctx) (bare : Bool) (i : Elaborated Expr) {k k' : List Place}
+    (h : SameMembers k k') (b : Bool) :
+    indexEarlyOf ctx bare i k b = indexEarlyOf ctx bare i k' b := by
+  simp only [indexEarlyOf]
+  split
+  · congr 1; exact List.filter_congr fun x _ => by rw [h]
+  · rfl
+
 /-- An index expression depends on the members of the slots it keeps. -/
 theorem indexExpr_congr (ctx : Ctx) (e : Expr) {k k' : List Place} (h : SameMembers k k') (b : Bool)
     (i : Expr) (due : List Place) (defer : Bool) :
@@ -64,7 +73,7 @@ theorem elabExpr_congr (ctx : Ctx) (top : Bool) (e : Expr) {A A' : List Place} (
     simp only [elabExpr]
     rw [hd.1, hd.2.1, elabOps_congr ctx args (SameMembers.union hd.2.2 (SameMembers.refl _))
       (SameMembers.refl []),
-      elabPlace_congr ctx p (SameMembers.union hd.2.2 (SameMembers.refl _)) false]
+      elabPlaceSum_congr ctx p (SameMembers.union hd.2.2 (SameMembers.refl _)) false]
   | .binary op a b =>
     simp only [elabExpr]
     split
@@ -100,10 +109,10 @@ theorem elabExpr_congr (ctx : Ctx) (top : Bool) (e : Expr) {A A' : List Place} (
   | .copy p =>
     have hd := opDrops_congr ctx.owned [directOf ctx (.place p) false] h
     simp only [elabExpr]
-    rw [hd.1, hd.2.1, elabPlace_congr ctx p hd.2.2 false]
+    rw [hd.1, hd.2.1, elabPlaceSum_congr ctx p hd.2.2 false]
   | .temp x v => simp only [elabExpr]; rw [elabExpr_congr ctx false v h]
-  | .place p => simp only [elabExpr]; rw [elabPlace_congr ctx p h false]
-  | .transfer p => simp only [elabExpr]; rw [elabPlace_congr ctx p h false]
+  | .place p => simp only [elabExpr]; rw [elabPlaceSum_congr ctx p h false]
+  | .transfer p => simp only [elabExpr]; rw [elabPlaceSum_congr ctx p h false]
   | .int _ | .bool _ | .str _ | .withDrops .. => simp only [elabExpr]
 termination_by structural e
 
@@ -142,21 +151,29 @@ theorem elabLate_congr (ctx : Ctx) (e : Expr) {A A' H H' : List Place} (h : Same
     | .str _ | .place _ | .transfer _ | .withDrops .. | .temp .. => simp only [elabLate]
 termination_by structural e
 
-/-- An elaborated place depends on the members of the slots live once it is read. -/
-theorem elabPlace_congr (ctx : Ctx) (p : Place) {A A' : List Place} (h : SameMembers A A') (defer : Bool) :
-    elabPlace ctx p A defer = elabPlace ctx p A' defer := by
+/-- The elaboration of a place depends on the members of the slots live once
+it is read. -/
+theorem elabPlaceSum_congr (ctx : Ctx) (p : Place) {A A' : List Place} (h : SameMembers A A')
+    (defer : Bool) : elabPlaceSum ctx p A defer = elabPlaceSum ctx p A' defer := by
   match p with
-  | .var _ => simp only [elabPlace]
-  | .field q f => simp only [elabPlace]; rw [elabPlace_congr ctx q h false]
-  | .transferred q => simp only [elabPlace]; rw [elabPlace_congr ctx q h false]
+  | .var _ => simp only [elabPlaceSum]
+  | .field q f => simp only [elabPlaceSum]; rw [elabPlaceSum_congr ctx q h false]
+  | .transferred q => simp only [elabPlaceSum]; rw [elabPlaceSum_congr ctx q h false]
   | .index q e =>
     have hk : SameMembers (union A (ctx.sl.of q)) (union A' (ctx.sl.of q)) :=
       SameMembers.union h (SameMembers.refl _)
-    simp only [elabPlace]
-    rw [elabPlace_congr ctx q (SameMembers.union hk (SameMembers.refl _)) false,
-      elabExpr_congr _ true e hk, indexExpr_congr ctx e hk]
+    simp only [elabPlaceSum]
+    rw [elabExpr_congr _ true e hk,
+      elabPlaceSum_congr ctx q (SameMembers.union hk (SameMembers.refl _)) false,
+      indexEarlyOf_congr ctx _ _ hk]
 termination_by structural p
 end
+
+/-- An elaborated place depends on the members of the slots live once it is
+read. -/
+theorem elabPlace_congr (ctx : Ctx) (p : Place) {A A' : List Place} (h : SameMembers A A') (defer : Bool) :
+    elabPlace ctx p A defer = elabPlace ctx p A' defer := by
+  simp only [elabPlace, elabPlaceSum_congr ctx p h defer]
 
 /-- The slots dying at a statement depend on the members of those live after it. -/
 theorem dying_congr (sl : Slots) (s : Stmt) (gone : List Place) {A A' : List Place} (h : SameMembers A A') :
