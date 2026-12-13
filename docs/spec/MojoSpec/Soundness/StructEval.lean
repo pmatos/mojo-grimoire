@@ -13,7 +13,7 @@ open MojoSpecSite
 A field read of a struct parameter reads, with no change, the field of the whole value in the parameter's cell that its path leads to: an `Int` or a `Bool`. Both forms of construction evaluate arguments in order and build a whole value of the struct. A typed expression of the fragment runs to a value of its type.
 
 :::readable MojoGrimoire.Soundness.fieldSteps_path MojoGrimoire.Soundness.fieldRuns
-A field read starts at the part of a cell to which the variable is bound. The steps it follows from there match the path used to determine initialization. It yields a scalar of the expected type without changing the store, even when a sibling field of the receiver is still blank.
+A field read starts at the part of a cell to which the variable is bound, for both `read` and `mut` parameters. The steps it follows from there match the path used to determine initialization. It yields a scalar of the expected type without changing the store, even when a sibling field of the receiver is still blank.
 :::
 
 :::readable MojoGrimoire.Soundness.FieldOperand
@@ -33,15 +33,15 @@ A fieldwise construction whose arguments run to values of their fields' types ru
 :::
 
 ```pins
-MojoGrimoire.Soundness.fieldRuns 64089147187307943
+MojoGrimoire.Soundness.fieldRuns 2012651219642444528
 
 MojoGrimoire.Soundness.FieldOperand 18383506234126247960
 
-MojoGrimoire.Soundness.constructRuns 324064618079149933
+MojoGrimoire.Soundness.constructRuns 3902262988365513655
 
 MojoGrimoire.Soundness.fieldSteps_path 11989200095988395508
 
-MojoGrimoire.Soundness.initializerRuns 2700784150783637024
+MojoGrimoire.Soundness.initializerRuns 9396202007279306880
 
-MojoGrimoire.Soundness.structRuns_of_call 18359114624090219493
+MojoGrimoire.Soundness.structRuns_of_call 10537665082065482071
 ```

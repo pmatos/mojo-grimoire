@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.checkConstructed MojoGrimoire.Check.borrowingArgs
+:::readable MojoGrimoire.Check.checkConstructed MojoGrimoire.Check.borrowingArgs (pin := MojoGrimoire.Check.changedArgs) (pin := MojoGrimoire.Check.possibleLocation)
 An assignment `p = e` can construct its result directly in `p`. The
 assignment fails with `argumentExclusivity` if an argument may change
 a list containing `p`, or if the operation borrows an element of a
@@ -25,6 +25,17 @@ initializer and `List[u](e)` also build in place. The latter passes
 is no operand of it (`builtOperands`). Both a `mut` argument and a possibly mutable `ref`
 argument can change a list held by the argument.
 
+A possibly mutable reference returned by an inner call counts for
+each possible origin (`changedArgs`, `possibleLocation`). Suppose
+`pick` takes both arguments by `ref` and may return a reference into
+either one. In a function with `mut xss` and `ref ys`, the assignment
+`xss[0] = List[Int](pick(xss, ys))` fails with `argumentExclusivity`.
+So does `xss[0] = mk(pick(xss, ys))` for a function
+`mk(ref x: List[Int]) -> List[Int]`, even if a local `ref` binding
+holds the reference before the call. Taking `ys` by `read` makes the
+reference immutable, so both assignments are allowed. In neither
+case can the reference be passed to a `mut` parameter.
+
 The implicit move constructor in `p = q^` also builds its result in
 `p`. It takes `q` mutably. After the target and value type checks,
 `argumentExclusivity` on `q` precedes any flow error when `p` lies
@@ -37,4 +48,8 @@ leaves the two places disjoint.
 MojoGrimoire.Check.checkConstructed 6128634896611868387
 
 MojoGrimoire.Check.borrowingArgs 16802487091755579682
+
+MojoGrimoire.Check.changedArgs 8073634459323568036
+
+MojoGrimoire.Check.possibleLocation 11200906430888642128
 ```

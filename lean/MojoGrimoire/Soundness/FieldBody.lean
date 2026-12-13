@@ -1,3 +1,5 @@
+import MojoGrimoire.Soundness.ScalarEval
+import MojoGrimoire.Soundness.ScalarCheckOperand
 import MojoGrimoire.Soundness.FieldPermissions
 import MojoGrimoire.Soundness.InitializerAssignCheck
 import MojoGrimoire.Soundness.InitializerParamCheck
@@ -97,6 +99,39 @@ theorem checkedFieldAssignment {e : Expr} {name : Name} {Q : Ty → Prop}
       exact ⟨base, allowedBase, rfl, List.prefix_append _ _⟩))
     exact ScopePost.same ((frame.overwrite writes (.inr accepted)).weaken less) less.names
       (Confined.ofOverwrites writes)
+
+/-- The permission set and smaller fuel bound for expressions within
+a body whose mutable parameters may point into struct cells. -/
+def EvalContext.borrowed (accepted : checkProgram prog = .ok ()) (allowed : List Ref) (fuel : Nat) :
+    EvalContext prog :=
+  ⟨true, allowed, (· ≤ fuel), fun prior le => Nat.le_trans le prior, fun _ => accepted⟩
+
+/-- A scalar assignment uses the expression induction at each smaller
+fuel. Its right-hand side may itself write permitted fields, including
+the target, before the final assignment. -/
+theorem checkedTypedFieldAssignment {e : Expr} {name : Name} {P : List (Name × Ty)}
+    (accepted : checkProgram prog = .ok ())
+    (target : FieldSource prog s.vars (.place p) v t)
+    (struct : v.ty = .struct name) (full : v.uninit = []) (field : ∀ x, p ≠ .var x)
+    (scalar : t = .int ∨ t = .bool)
+    (origins : RefFacts.VarOrigins s.vars) (expr : opExpr prog P e = true)
+    (reads : CheckReads (checkExpr prog e) s (ScalarTypedAs prog (Strict s) s.vars e))
+    (strict : Strict s)
+    (checked : (checkSimple prog fd (.assign p e)).run s = .ok ((), out))
+    (frame : ScalarFrameAt true prog m.store s.vars env) (permit : FieldPermissions s.vars env allowed)
+    (steps : CallSteps prog (.borrowed accepted allowed fuel) s.vars env e) :
+    ScalarWeaker s.vars out.vars ∧ out.live = s.live ∧
+    Executes (execStmt prog fuel false env (.assign p e)) m
+      (ScopePostAt true allowed prog s.vars out.vars env m.store) := by
+  have plain := Untouched.opExpr_plain _ _ _ expr
+  refine checkedFieldAssignment accepted target struct full field origins
+    (by rw [checkExpr_asValue]; exact ScalarCheck.scalarExprModes (opArg_of_expr expr) false false _ false)
+    (Untouched.plainExpr_listUnknown plain) (Untouched.plainExpr_wrongIntLiteral plain)
+    reads checked frame permit ?_
+  intro typed n lt
+  have ty : ValueTy t := by rcases scalar with h | h <;> simp [ValueTy, h]
+  have run := (evalTypedAt (typed.strict strict) steps).1 ty n m (Nat.le_of_lt lt) frame
+  exact run.value.weaken fun _ _ ⟨val, writes⟩ => ⟨.scalar (val.scalar scalar), writes⟩
 
 /-- Reading a scalar variable or a scalar field of a borrowed struct
 checks and evaluates at the declared type without changing any cell. -/

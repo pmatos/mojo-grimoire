@@ -12,8 +12,8 @@ open MojoSpecSite
 
 In a program of the fragment, a call of the standard library's `print` used
 as a value evaluates its arguments in order, writes their line and gives
-`None`, and their calls overwrite only scalars in cells of the caller's
-variables.
+`None`, and calls in the arguments may overwrite scalars in the
+caller’s variables, including permitted fields.
 
 :::readable MojoGrimoire.Soundness.partLoads_overwrite MojoGrimoire.Soundness.partsPrint MojoGrimoire.Soundness.emitRuns MojoGrimoire.Soundness.evalCall_print MojoGrimoire.Soundness.ScalarEvaluation.print
 A part of a line that `print` writes still loads in a store that overwrites
@@ -27,13 +27,13 @@ type `None`.
 :::
 
 ```pins
-MojoGrimoire.Soundness.partLoads_overwrite 11609352844543958243
+MojoGrimoire.Soundness.partLoads_overwrite 12233879840716013782
 
-MojoGrimoire.Soundness.partsPrint 4512147122052510577
+MojoGrimoire.Soundness.partsPrint 11603519479764360496
 
 MojoGrimoire.Soundness.emitRuns 16210381739123932294
 
-MojoGrimoire.Soundness.evalCall_print 11877866576858829425
+MojoGrimoire.Soundness.evalCall_print 3079476218188509366
 
-MojoGrimoire.Soundness.ScalarEvaluation.print 4109809784826460363
+MojoGrimoire.Soundness.ScalarEvaluation.print 13851965158721493449
 ```
