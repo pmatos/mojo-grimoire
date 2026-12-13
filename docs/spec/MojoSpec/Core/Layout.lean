@@ -1,0 +1,119 @@
+import VersoManual
+import MojoGrimoire.Core.Layout
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Byte layout: readable blocks" =>
+
+:::moduleDocs
+:::
+
+On the 64-bit reference target, the layout of a value determines how
+much space it occupies as an array element or a field of a struct.
+
+:::readable MojoGrimoire.Core.Alignment MojoGrimoire.Core.Alignment.bytes MojoGrimoire.Core.Alignment.roundUp MojoGrimoire.Core.Alignment.roundUp_least
+*Definition: alignment.* A byte may start at any offset. A word must
+start at a multiple of eight bytes. Rounding an offset up gives the
+least aligned offset at or beyond it.
+:::
+
+:::readable MojoGrimoire.Core.Layout MojoGrimoire.Core.Layout.int MojoGrimoire.Core.Layout.bool MojoGrimoire.Core.Layout.list
+*Definition: size and alignment.* The size of a value is the distance
+in bytes between successive elements of its type in an array. This
+distance is a multiple of the alignment. A `Bool` takes one byte.
+An `Int` takes eight bytes and a list header takes 24. Both start at
+word boundaries. The elements of a list occupy separate storage.
+:::
+
+:::readable MojoGrimoire.Core.Layout.array MojoGrimoire.Core.Layout.array_element
+*Rule: arrays.* An array of $`n` elements occupies $`n` times the size of
+one element. Each element starts at an aligned offset and fits within
+the array. Even an empty array has the alignment of its element type.
+For example, `Array[Int, 0]` occupies zero bytes and has word alignment.
+:::
+
+:::readable MojoGrimoire.Core.Layout.fieldAlignment MojoGrimoire.Core.Layout.fieldAlignment_cons MojoGrimoire.Core.Layout.endOf MojoGrimoire.Core.Layout.endOf_append MojoGrimoire.Core.Layout.le_endOf MojoGrimoire.Core.Layout.fieldOffset MojoGrimoire.Core.Layout.disjoint
+*Rule: fields.* A struct takes the greatest alignment of its fields,
+or byte alignment if it has none. Place the fields in declaration order,
+starting at offset zero. Round the current offset up to the field's
+alignment, then advance by its size. Each field starts at or after the
+end of every earlier field.
+
+For example, an `Int` followed by two `Bool` fields puts the bytes at
+offsets eight and nine. A `Bool`, an `Int` and a `Bool`, in that order,
+start at offsets zero, eight and sixteen.
+:::
+
+:::readable MojoGrimoire.Core.Layout.aggregate MojoGrimoire.Core.Layout.field_fits MojoGrimoire.Core.Layout.aggregate_least MojoGrimoire.Core.Layout.aligned_for_field MojoGrimoire.Core.Layout.array_field_aligned
+*Rule: struct size.* Round the final offset up to the struct's
+alignment. This gives the least aligned size that holds all the fields.
+The two examples above take 16 and 24 bytes respectively. An empty
+struct takes zero bytes.
+
+Padding at the end of a struct belongs to that struct even when it is a
+field of another. In an array of structs, every occurrence of each
+field starts at an aligned offset.
+:::
+
+:::readable MojoGrimoire.Core.Layout.occupiedBytes MojoGrimoire.Core.Layout.occupiedBytes_eq (pin := MojoGrimoire.Core.wrap)
+*Definition: bytes occupied by list elements.* Multiply the length by
+the size of one element and express the product as a signed 64-bit
+`Int`, wrapping on overflow. When the product fits, it equals the size
+of an array with the same elements. This count excludes the list header
+and unused capacity. Three `Int` elements occupy 24 bytes. Three lists
+as elements occupy 72 bytes, whatever their lengths.
+:::
+
+```pins
+MojoGrimoire.Core.Alignment 1564432262268977793
+
+MojoGrimoire.Core.Alignment.bytes 13827236742170729433
+
+MojoGrimoire.Core.Alignment.roundUp 5306555687114054257
+
+MojoGrimoire.Core.Alignment.roundUp_least 16637455361430895959
+
+MojoGrimoire.Core.Layout 286666776134137056
+
+MojoGrimoire.Core.Layout.int 11442114448990648511
+
+MojoGrimoire.Core.Layout.bool 7113578237706781114
+
+MojoGrimoire.Core.Layout.list 7246175037936543276
+
+MojoGrimoire.Core.Layout.array 9651915459401416141
+
+MojoGrimoire.Core.Layout.array_element 12905015115869259969
+
+MojoGrimoire.Core.Layout.fieldAlignment 4870925782155642245
+
+MojoGrimoire.Core.Layout.fieldAlignment_cons 8016783383309552149
+
+MojoGrimoire.Core.Layout.endOf 4281924842213948698
+
+MojoGrimoire.Core.Layout.endOf_append 14218145420718830371
+
+MojoGrimoire.Core.Layout.le_endOf 2672381073072670367
+
+MojoGrimoire.Core.Layout.fieldOffset 15307769991359417682
+
+MojoGrimoire.Core.Layout.disjoint 13637425989228863466
+
+MojoGrimoire.Core.Layout.aggregate 17673529954357083323
+
+MojoGrimoire.Core.Layout.field_fits 2054085474475852798
+
+MojoGrimoire.Core.Layout.aggregate_least 17042283085689976923
+
+MojoGrimoire.Core.Layout.aligned_for_field 11085688637766865032
+
+MojoGrimoire.Core.Layout.array_field_aligned 14965039373007634899
+
+MojoGrimoire.Core.Layout.occupiedBytes 5119902049017568827
+
+MojoGrimoire.Core.Layout.occupiedBytes_eq 15119040549258125506
+
+MojoGrimoire.Core.wrap 5192640480932598721
+```

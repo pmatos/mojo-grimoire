@@ -112,7 +112,9 @@ def TyEnv.leafTy (prog : Program) (env : TyEnv) : Expr → Option Ty
       | .ok sig => some sig.result
       | .error _ => if f == "len" then some .int else none
   | .method p m args =>
-    (env.placeTy prog p).bind fun t => (methodSig prog t m args.length).toOption.map (·.result)
+    (env.placeTy prog p).bind fun t =>
+      (methodSig prog t (sizedMethodName prog (some t) m) args.length).toOption.map (·.result)
+  | .unary .invert a => (env.leafTy prog a).bind fun t => (invertTy prog t).toOption
   | .unary op _ => some (if op == .neg then .int else .bool)
   | .binary op a b =>
     if op == .and || op == .or then

@@ -3,12 +3,9 @@
 ```
 def main():
     var a = [1, 2]
-    print(a.__del__is_trivial, a.__copy_ctor_is_trivial, a.length)
+    print(a.length)
 ```
 
-The compiler's `Array` has compile-time members that a value reaches as
-fields: its size `length`, the `Bool`s `__del__is_trivial`,
-`__copy_ctor_is_trivial` and `__move_ctor_is_trivial`, and the types `T`,
-`type`, `device_type`, `IteratorType` and `IteratorOwnedType`. It prints
-`True True 2`; the specification rejects each as an unknown attribute
+The compiler prints `2`. The specification still rejects `length`, `type`
+and `device_type` as unknown attributes of an array
 ([#982](https://github.com/pmatos/mojo-grimoire/issues/982)).

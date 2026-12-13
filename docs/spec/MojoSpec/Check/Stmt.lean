@@ -36,7 +36,7 @@ name is `valueAsType`, before any other error of the declaration.
 
 Assigning to a part destroys its old value, so the same holds for the
 part as for a variable that ends (`cannotEnd`), and a part moved out may
-not be assigned whole once some of its fields were assigned. Assigning
+not be assigned whole while it still holds a refilled field. Assigning
 through a reference, or to an element, needs the old value initialized,
 with no field moved out.
 
@@ -143,7 +143,7 @@ function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkDecl MojoGrimoire.Check.checkDiscardDecl MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple
+:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkDecl MojoGrimoire.Check.checkDiscardDecl MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple (pin := MojoGrimoire.Check.cannotEndPart) (pin := MojoGrimoire.Check.touchedAfterMove)
 *Rule: statements.* A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
 
@@ -164,7 +164,8 @@ an expression, so a place is copied implicitly.
   $`e` it does nothing, and $`\mathsf{var}~\_` alone is
   $`\mathsf{unknownVariable}`;
 * $`\mathsf{ref}~x = e` binds $`x` to a reference, as the next section
-  says; $`x` may not hide a variable in scope either, and the own
+  says. A binding through a consumed temporary retains its uninitialized
+  origin. The name $`x` may not hide a variable in scope either, and the own
   expression of $`e` is typed before that is reported (`valueOwn`);
 * $`x = e`, and $`x \mathrel{op}= e`, which inference reads so, where
   $`x` is a struct or a function of the program, or a name of the
@@ -203,9 +204,11 @@ an expression, so a place is copied implicitly.
   whole, its old value ends, and $`p` is initialized. The old value may
   not end, as at the end of a variable, with the parts of $`p` taken as
   the value's own, $`p` itself uninitialized when a part at or above it
-  is; so a part partly built, or a part in $`M` that was given some of
-  its fields, may not be assigned whole, and a field moved out of a part of $`T`
-  above $`p` counts as moved out of a touched part. Assigning $`p` removes from $`M`, $`T` and
+  is. A part in $`M` may not be assigned whole while it holds a refill.
+  Moving the part whole separates fields added later from any enclosing
+  owner held whole earlier. If those fields are moved out again without
+  being touched, the empty part may be assigned whole. Moving each field from a whole part
+  still prevents that assignment. Assigning $`p` removes from $`M`, $`T` and
   $`P` the parts at or below $`p`, adds $`p` to $`H`, and adds to $`T`
   the part of $`H` above $`p`, if any. When a part above $`p` is
   uninitialized, the parts from it down to the part above $`p` become
@@ -283,6 +286,10 @@ does not read the result. A discard of that result does read it,
 and is rejected as `uninitializedUse`.
 :::
 ```pins
+MojoGrimoire.Check.cannotEndPart 10485025801045004826
+
+MojoGrimoire.Check.touchedAfterMove 3732461358261770111
+
 MojoGrimoire.Check.checkExpr 3223054206876701945
 
 MojoGrimoire.Check.checkPrintArg 18171331277271487462
@@ -307,5 +314,5 @@ MojoGrimoire.Check.listUnknown 9214298956045258247
 
 MojoGrimoire.Check.rejectBinarySelf 6238620135737697616
 
-MojoGrimoire.Check.checkSimple 6585747663053590710
+MojoGrimoire.Check.checkSimple 8422493717709548245
 ```

@@ -1,0 +1,78 @@
+import MojoGrimoire.Check.State
+
+/-!
+Literal conditions that remove an edge from the flow graph (#265).
+An integer literal expression keeps its exact value. Even two literal
+operands of `and` or `or` do not make a flow constant. This is narrower
+than the test for potentially dead code used by `rejectFolded` (#346).
+-/
+
+namespace MojoGrimoire.Check
+
+open MojoGrimoire.Core
+
+/-- A value available while deciding which edges a test can take. -/
+inductive FlowLiteral where
+  | integer (n : Int)
+  | boolean (b : Bool)
+
+/-- The truth value of a literal before conversion to machine width. -/
+def FlowLiteral.truth : FlowLiteral → Bool
+  | .integer n => n != 0
+  | .boolean b => b
+
+/-- Negation and truth tests on literals. -/
+def FlowLiteral.unary : UnOp → FlowLiteral → Option FlowLiteral
+  | .neg, .integer n => some (.integer (-n))
+  | .not, a => some (.boolean (!a.truth))
+  | .truth, a => some (.boolean a.truth)
+  | _, _ => none
+
+/-- A comparison of two literals in their own order. -/
+def FlowLiteral.ordered (op : BinOp) (o : Ordering) : Option FlowLiteral :=
+  match op with
+  | .lt => some (.boolean (o == .lt))
+  | .le => some (.boolean (o != .gt))
+  | .gt => some (.boolean (o == .gt))
+  | .ge => some (.boolean (o != .lt))
+  | .eq => some (.boolean (o == .eq))
+  | .ne => some (.boolean (o != .eq))
+  | _ => none
+
+/-- Literal arithmetic and comparisons, with `False` before `True`. -/
+def FlowLiteral.binary (op : BinOp) : FlowLiteral → FlowLiteral → Option FlowLiteral
+  | .integer x, .integer y =>
+    match op.arith with
+    | some f => some (.integer (f x y))
+    | none => ordered op (compare x y)
+  | .boolean x, .boolean y => ordered op (compare x.toNat y.toNat)
+  | _, _ => none
+
+/-- A literal expression computed without a read or a call. -/
+def flowLiteral : Expr → Option FlowLiteral
+  | .int k => some (.integer k)
+  | .bool b => some (.boolean b)
+  | .unary op a => (flowLiteral a).bind (FlowLiteral.unary op)
+  | .binary op a b => (flowLiteral a).bind fun x =>
+    (flowLiteral b).bind (FlowLiteral.binary op x)
+  | _ => none
+
+/-- Whether a well-typed condition can give the Boolean value `b`.
+An integer condition already includes its truth conversion. -/
+def canTake (c : Expr) (b : Bool) : Bool :=
+  match flowLiteral c with
+  | some (.boolean t) => t == b
+  | _ => true
+
+/-- Which logical operations skip the right operand as a result of a
+literal left operand. Type checking and instantiation still visit both. -/
+def shortCircuit (op : BinOp) (a : Expr) : Bool :=
+  match flowLiteral a with
+  | some x => if x.truth then op == .or else op == .and
+  | none => false
+
+/-- Restrict reachability without hiding names or suppressing type checks. -/
+def State.taking (s : State) (c : Expr) (b : Bool) : State :=
+  { s with live := s.live && canTake c b }
+
+end MojoGrimoire.Check

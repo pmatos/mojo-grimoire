@@ -13,6 +13,15 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- A bare literal and the literal passed to `len` both infer the first
+element before checking the rest. Save its late reads at that point and
+recheck all the reads before any pending getter cleanup. -/
+def recheckElements (prog : Program) (e : Expr) (es : List Expr)
+    (rest : CheckM (List (List Place × Nat))) : CheckM Unit := do
+  let k ← mark
+  let first ← lateLocs prog e
+  recheckLocs prog (literalElemLocs (e :: es) ((first, k) :: (← rest)))
+
 /-- Checks the elements `es` of a literal with no type expected that is
 the argument of `List[u](…)`, in order, each as passed to a `var`
 parameter, by `check`, and gives the type of each, with the places it is
@@ -25,7 +34,7 @@ def checkIterableElems (prog : Program) (u : Ty) {r : List Expr} (check : Below 
   | e :: es, h => do
     let t ← match e, h with
       | .list .unknown es', h => do
-        iterableLiteralTy prog u (← checkIterableElems prog u check es' (by below_bound h))
+        iterableLiteralTy prog u es' (← checkIterableElems prog u check es' (by below_bound h))
       | e, h => check e (by below_bound h)
     let k ← mark
     pure ((t, ← lateLocs prog e, k) :: (← checkIterableElems prog u check es (by below_bound h)))

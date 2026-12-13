@@ -30,9 +30,9 @@ its elements, as SIMD's initializer takes them; the checker rejects it
 (#153, #154). An `Int`
 is also expected by an index, and by either operand of an operator other
 than `and` and `or` whose other operand is an `Int`, as Mojo reads it
-(#160), but for a literal on the left of a comparison that holds a place
-whose value is not implicitly copyable and an element that does not fit
-`Int`: it keeps its own type, so its copies come first (#338). A
+(#160), but for a literal on the left of a comparison or arithmetic operation
+that holds a place whose value is not implicitly copyable and an element
+that does not fit `Int`: it keeps its own type, so its copies come first (#338, #763). A
 literal compared with an array or a list is expected to have that
 operand's type when it fits it, as `MojoGrimoire.Parse.Compared` says.
 Where none is expected, it is an `Array[t, n]` of its `n` elements, with
@@ -92,7 +92,10 @@ A bare `p^` on an operand of a comparison that borrows it, an array's or
 a list's, or a struct's method whose parameter for it is `read` or `ref`,
 is the place `transferred p`: Mojo warns that the transfer has no effect,
 and `p` stays usable (`borrowedOperand`, #84). One passed to a `var`
-parameter stays a transfer, which moves the value.
+parameter stays a transfer, which moves the value. Built-in `print`
+and `len` borrow a bare `p^` too. A mixed `and` or `or` borrows it on
+the left even for a `var` or `deinit self`, which takes a copy. On the
+right and under `not`, the call follows the convention of `self`.
 
 Inference also gives `p^` its meaning when `p` is used by value
 (`byValueIn`): an `Int`, a `Bool`, `None` (#131) or a
@@ -165,13 +168,14 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       let params := sig.elim
         (if builtinRange prog f && !hidden then rangeParams args.length else []) (·.params)
       let args' := if f == "len" && !hidden && sig.isNone then inferLenArgs prog env args
+        else if f == "print" && !hidden && builtinPrint prog then typed.get.map (borrowedTransfer ·.1)
         else inferArgs prog env params args
       (.call f args',
         if hidden then none else sig.elim (unsignedResult prog f) (some ·.result))
   | .method p m args =>
     let (p', pt) := inferPlace prog env p
     let typed := Thunk.mk fun _ => inferList prog env [] args
-    let m := arrayMethodName pt m args typed
+    let m := sizedMethodName prog pt (sequenceMethodName pt m args typed)
     let sig := pt.bind fun t => (methodSig prog t m args.length).toOption
     match p, pt with
     | .var x, none =>
@@ -202,11 +206,13 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     let (a', ta) := inferExpr prog env .unknown a
     match declaredMethod prog ta (unaryMethod op), op with
     | some (s, fd), .neg => (.call (methodCallee s "__neg__") [a'], some fd.result)
+    | some (s, fd), .invert => (.call (methodCallee s "__invert__") [a'], some fd.result)
     | some (s, fd), .not =>
       let test := .call (methodCallee s "__bool__") [a']
       if fd.result == .bool then (.unary .not test, some .bool)
       else (.unary .invert test,
         match invertTy prog fd.result with | .ok t => some t | .error _ => some .bool)
+    | _, .invert => (.unary .invert (borrowedTransfer a'), ta)
     | _, .not => (.unary .not (if ta.any builtinTested then borrowedTransfer a' else a'), some .bool)
     | _, _ => (.unary op a', some (if op == .neg then .int else .bool))
   | .binary op a b =>
@@ -220,7 +226,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       let (a', ta) := if a matches .list .. then inferExpr prog env .unknown a else (a₀, ta₀)
       let (b', tb) := if b matches .list .. then inferExpr prog env .unknown b else (b₀, tb₀)
       if ta == tb && ta.any testedSame then (.binary op a' b', ta)
-      else (.binary op (toBool prog a' ta) (toBool prog b' tb), some .bool)
+      else (.binary op (toBool prog (borrowedTransfer a') ta) (toBool prog b' tb), some .bool)
     else
     let tyA := ((declaredMethod prog tb₀ (reflectedMethod op)).bind (otherParam ·.2)).map (·.ty)
     let tyB := ((declaredMethod prog ta₀ (binaryMethod op)).bind (otherParam ·.2)).map (·.ty)
@@ -250,7 +256,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       env.heldCopy prog b && !(converts op ta₀ &&
         ta₀.any (env.literalFit prog · (inferExpr prog env .unknown b).1 == some false)))
     let (a', ta) := if a matches .list .. then
-        if tb₀ == some .int && !(compares op && env.heldCopy prog a &&
+        if tb₀ == some .int && !(env.heldCopy prog a &&
             env.literalFit prog .int (inferExpr prog env .unknown a).1 == some false) then
           inferExpr prog env .int a
         else if before then inferExpr prog env .unknown a
@@ -266,8 +272,10 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     (.binary op (borrowedOperand op (seqTy ta) a') (borrowedOperand op (seqTy tb₀) b'),
       some (binaryResult op))
   | .list t es =>
+    let t := env.collectionType prog true t
     literalResult t exp (fun u => inferList prog env (List.replicate es.length u) es)
   | .listInit u args =>
+    let u := env.collectionType prog false u
     let args' : List Expr := (inferList prog env [] args).map (·.1)
     (.listInit u (match args' with | [a] => [borrowedTransfer a] | as => as),
       some (.list u))
@@ -314,7 +322,7 @@ def inferArg (prog : Program) (env : TyEnv) (prm : Param) : Expr → Expr
 /-- Infers inside the arguments `args` of the built-in `len`: one literal
 with no type expected is converted as `inferLenLiteral` says (#341). -/
 def inferLenArgs (prog : Program) (env : TyEnv) : List Expr → List Expr
-  | [a] => [(inferLenLiteral prog env a).1]
+  | [a] => [borrowedTransfer (inferLenLiteral prog env a).1]
   | args => inferArgs prog env [] args
   termination_by args => (sizeOf args, 4)
 

@@ -26,13 +26,33 @@ def unknownTyName (prog : Program) : Ty → Option Name
   | .list t | .array t _ => unknownTyName prog t
   | _ => none
 
+/-- The error of a name marked by `hiddenTy`. A variable used directly
+as a type is a dynamic value. Applied to type arguments, it is the
+receiver of a subscript (#232). The internal names of those applications
+start with a second `$`, which no source identifier can contain. A type
+value has no type in the core calculus, so its actual type is `unknown`. -/
+def hiddenTypeError (x : Name) : CheckError :=
+  match x with
+  | "$indexType" => .typeMismatch .int .unknown
+  | "$indexPair" => .arityMismatch "__getitem__" 1 2
+  | "$indexList" => .noMatchingMethod "__getitem__"
+  | "$indexArray" => .noMatchingMethod "__getitem_param__"
+  | "$indexBool" => .notAList .bool
+  | "$indexNone" => .notAList .noneType
+  | "$callInt" => .missingMethod .int "__call__"
+  | _ =>
+    if x.startsWith "$indexStruct:" then .notAList (.struct (x.drop "$indexStruct:".length).toString)
+    else if x.startsWith "$setterOnly:" then
+      .missingMethod (.struct (x.drop "$setterOnly:".length).toString) "__getitem__"
+    else .valueAsType x
+
 /-- The error of a type that no value may have, for a name in it that names
-no type of the program: `valueAsType` when a variable hides the name
+no type of the program: `hiddenTypeError` when a variable hides the name
 (`Ty.hidden`), and `unknownVariable` when it names a struct that the program
 does not declare (#237). -/
 def typeNameError (prog : Program) (t : Ty) : Option CheckError :=
   match t.hidden with
-  | some x => some (.valueAsType x)
+  | some x => some (hiddenTypeError x)
   | none => (unknownTyName prog t).map .unknownVariable
 
 /-- The error of a parameter, a result or a variable declared with the
@@ -63,6 +83,45 @@ def fieldTy (sd : StructDecl) (f : Name) : Option Ty :=
 /-- The method named `m` of the struct `sd`, if it has one. -/
 def findMethod (sd : StructDecl) (m : Name) : Option FunDecl :=
   sd.methods.find? (·.name == m)
+
+/-- The members that the struct `sd` has without declaring them: those that
+every struct has, and those that its traits give. -/
+def implicitMembers (sd : StructDecl) : List Name :=
+  ["__init__", "__deinit__", "__del__is_trivial", "__move_ctor_is_trivial"] ++
+  (if sd.copying != .none then ["copy", "__copy_ctor_is_trivial"] else []) ++
+  sd.conformances.flatMap fun
+    | "Equatable" => ["__eq__", "__ne__"]
+    | "Comparable" => ["__eq__", "__ne__", "__le__", "__gt__", "__ge__"]
+    | "KeyElement" => ["__eq__", "__ne__", "__hash__"]
+    | "Hashable" => ["__hash__"]
+    | "Identifiable" => ["__isnot__"]
+    | "Writable" => ["write_to", "write_repr_to"]
+    | "Writer" => ["write"]
+    | _ => []
+
+/-- Whether the struct `sd` has a member named `m`: a field, a method, under
+any of its overloads' names, or an implicit member. `__del__`, the
+destructor's older name, is never one, declared or not (#1037). -/
+def hasMember (sd : StructDecl) (m : Name) : Bool :=
+  (fieldTy sd m).isSome || (m != "__del__" && sd.methods.any (baseName ·.name == m)) ||
+    (implicitMembers sd).contains m
+
+/-- The error of the member `m`, used on the name of the struct `s`, which
+lacks it: `notCopyable` for `copy`, and otherwise `unknownAttribute`. -/
+def lackedMember (s m : Name) : CheckError :=
+  if m == "copy" then .notCopyable (.struct s) else .unknownAttribute s m
+
+/-- The error of a call of `m` on the name of the struct `s`, which declares
+no such method: `unknownVariable` for a field, whose use without an instance
+the compiler reports without a class here, `lackedMember` for a member that
+`s` lacks, and `unknownAttribute` for an implicit one. -/
+def memberCallError (prog : Program) (s m : Name) : CheckError :=
+  match findStruct prog s with
+  | some sd =>
+    if (fieldTy sd m).isSome then .unknownVariable s
+    else if hasMember sd m then .unknownAttribute s m
+    else lackedMember s m
+  | none => .unknownAttribute s m
 
 /-- Whether the struct `sd` declares its own destructor: a `__deinit__`, or
 a method `__del__`, the destructor's older name, which the pin takes as one
@@ -149,8 +208,8 @@ argument. A struct wins over a function of the same name. An undeclared
 function is `unknownVariable` (#126). The built-in `len` and `print` have
 no declared signature either, and `checkExprAs` handles them separately.
 A method that the callee
-names and its struct lacks is `missingMethod` for `p += e`'s in-place
-method (#191), and otherwise `unknownAttribute` (#387). A call of an
+names and its struct does not declare is `missingMethod` for `p += e`'s
+in-place method (#191), and otherwise `memberCallError` (#387, #1037). A call of an
 overloaded name that no declaration fits is `noMatchingInit`, and one
 that two fit equally well `ambiguousCall` of the function's or the
 method's name (#417, #761). -/
@@ -170,7 +229,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
     match calleeMethod f with
     | some (s, m, _) =>
       throw (if inPlaceCallee f then .missingMethod (.struct s) m
-        else .unknownAttribute s m)
+        else memberCallError prog s m)
     | none => throw (.unknownVariable f)
 
 /-- How the values of the type `t` can be copied. `Int`, `Bool` and `None`
@@ -212,9 +271,9 @@ struct, whose first parameter takes the receiver. Every type that can be copied 
 (`copySig`), a list and an array whatever their elements, and a struct
 unless it declares a method or a field of that name; a struct that cannot
 be copied has no `copy`, which the compiler reports as `notCopyable`
-(#410). `resize` of a list whose elements cannot be copied is
-`noMatchingMethod`: each of its overloads that takes an element needs
-`Copyable` (#910). The other methods that a type lacks, and `copy` on
+(#410). On a list whose elements cannot be copied, `resize` with a
+fill value and `extend` from a span give `noMatchingMethod`. Both require
+`Copyable` (#910, #907). The other methods that a type lacks, and `copy` on
 `None`, are unknown attributes, named with the type's name. A call of an
 overloaded method that no declaration fits is `noMatchingMethod`, and one
 that two fit equally well `ambiguousCall` (#417, #761). -/
@@ -225,7 +284,9 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
   match t with
   | .list u => match listMethod u m n with
     | some sig =>
-      if m == "resize" && copyingOf prog u == .none then throw (.noMatchingMethod m) else pure sig
+      if (m == "resize" || (extendSpanLength m).isSome) && copyingOf prog u == .none then
+        throw (.noMatchingMethod (listMethodName m))
+      else pure sig
     | none => if seqMethod t m then pure (seqMethodSig t) else noMethod
   | .array u k => match arrayMethod u k m with
     | some sig => pure sig

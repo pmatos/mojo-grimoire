@@ -27,18 +27,25 @@ finds, from the end of the block, what it assigns on every path, for any
 summaries and any slots live after it (`mustStep_eq`).
 :::
 
-:::readable MojoGrimoire.Elab.loop_out_congr MojoGrimoire.Elab.elabStmtTree_live MojoGrimoire.Elab.elabBlockTree_live
-*Theorem: the same statements.* Making a statement or a block without a
-`break` or a `continue` explicit from its summaries gives the statements that `elabStmtLive` and
-`elabBlockLive` give, and finds the same slots live before it, perhaps in
-another order: the summaries find the slots that `liveStmt` finds, and the
-explicit form depends only on which slots are live.
+:::readable MojoGrimoire.Elab.SameExits MojoGrimoire.Elab.SameExits.atLoop MojoGrimoire.Elab.withExits_atLoop MojoGrimoire.Elab.liveStmt_exits MojoGrimoire.Elab.simple_out_exits MojoGrimoire.Elab.simple_out_congr MojoGrimoire.Elab.heldBy_exits MojoGrimoire.Elab.withExits_env
+*Theorem.* Two pairs of loop destinations agree when they give the
+same members at each exit. Reordering those lists and the slots live
+after a statement preserves the slots live before it. The environment
+and the parts held by dying slots are unchanged. A statement with no
+nested block has the same explicit form.
+:::
+
+:::readable MojoGrimoire.Elab.loop_out_congr MojoGrimoire.Elab.elabStmtTree_exits MojoGrimoire.Elab.elabBlockTree_exits MojoGrimoire.Elab.elabStmtTree_live MojoGrimoire.Elab.elabBlockTree_live
+*Theorem.* Making any statement or block explicit from its summaries
+gives exactly the statements that `elabStmtLive` and `elabBlockLive`
+give, in the same order. The lists of slots live on entry may differ in
+order but have the same members. At a loop, this is enough to give the
+body matching destinations for both `break` and `continue`.
 :::
 
 :::readable MojoGrimoire.Elab.elabBody_live
-*Theorem: the same bodies.* A body made explicit from its summaries, or,
-when it holds a `break` or a `continue`, with `elabBlockLive`, is the body
-that `elabBlockLive` makes explicit.
+*Theorem.* A function body made explicit from its summaries is exactly
+the body that `elabBlockLive` gives.
 :::
 
 ```pins
@@ -46,9 +53,29 @@ MojoGrimoire.Elab.elabBlockTree_must 1443358883116668820
 
 MojoGrimoire.Elab.loop_out_congr 10028355146554815715
 
-MojoGrimoire.Elab.elabStmtTree_live 5989974568722749098
+MojoGrimoire.Elab.elabStmtTree_live 15344076612431255335
 
-MojoGrimoire.Elab.elabBlockTree_live 8773427642052600558
+MojoGrimoire.Elab.elabBlockTree_live 5691367144293707442
 
 MojoGrimoire.Elab.elabBody_live 4075983756204546809
+
+MojoGrimoire.Elab.SameExits 11255589306913687671
+
+MojoGrimoire.Elab.SameExits.atLoop 15611359378042095689
+
+MojoGrimoire.Elab.withExits_atLoop 3169461253535646452
+
+MojoGrimoire.Elab.liveStmt_exits 14703150471651320860
+
+MojoGrimoire.Elab.simple_out_exits 5912207702399535192
+
+MojoGrimoire.Elab.simple_out_congr 7965523728712667676
+
+MojoGrimoire.Elab.heldBy_exits 15602595926940142972
+
+MojoGrimoire.Elab.withExits_env 4343067173210607647
+
+MojoGrimoire.Elab.elabStmtTree_exits 15954534340306614252
+
+MojoGrimoire.Elab.elabBlockTree_exits 7576965637321213986
 ```

@@ -46,9 +46,8 @@ def ownedArgs (os : List Name) : List Param → List Expr → List (Option Place
   | _, _ => []
 
 /-- Whether a call of signature `sig` with the arguments `args` passes a
-temporary to a parameter passed `var` that its origin names. The model
-rejects any such call, as the compiler rejects any use of the reference it
-returns (#888). -/
+temporary to a parameter passed `var` that its origin names. The
+temporary ends at the return, before any use of the result (#1043). -/
 def ownedTemp (sig : Signature) (args : List Expr) : Bool :=
   (ownedArgs (sig.origin.getD []) sig.params args).any (·.isNone)
 
@@ -65,6 +64,36 @@ origin of `sig` names, is a copy, which is a temporary (`deadUse`). -/
 def copiedReceiver (sig : Signature) (self : Param) (args : List Expr) : CheckM Unit :=
   if self.conv == .owned && (sig.origin.getD []).contains self.name then flowThrow (deadUse sig args)
   else pure ()
+
+/-- A `var self` takes a copy unless the receiver is transferred.
+A copy of a list element has no dependence on it after the call. -/
+def receiverByCopy (p : Place) (self : Param) : Bool :=
+  self.conv == .owned && (consumedReceiver self.conv p).isNone
+
+/-- A reference whose origin includes a temporary that the call itself
+consumes. A copied receiver is such a temporary too. -/
+def consumedTemp (prog : Program) : Expr → CheckM Bool
+  | .call f args => do
+    if (← findVar f).isSome then return false
+    pure ((callSig prog f).toOption.any fun sig => ownedTemp sig args)
+  | .method p m args => do
+    let sig ← tryCatch (do pure (methodSig prog (← placeTy prog p) m args.length).toOption)
+      fun _ => pure none
+    pure (sig.any fun sig => ownedTemp sig args || sig.self.any fun self =>
+      (sig.origin.getD []).contains self.name && receiverByCopy p self)
+  | .withDrops e _ _ _ => consumedTemp prog e
+  | _ => pure false
+
+/-- Keep a consumed temporary as an uninitialized origin of the binding.
+Its private root is distinct from the caller's variables and from the
+numbered temporaries of borrowed arguments. A later binding takes over
+this same root. -/
+def bindOrigins (x : Name) (t : Ty) (origins : List Place) (m sub tmp dead : Bool)
+    (vars : List VarState) : List VarState :=
+  let slot := "(expression temporary)" ++ x
+  let os := if dead then .var slot :: origins else origins
+  let rest := if dead then ⟨slot, t, .readOnly, [[]], [], [], [], []⟩ :: vars else vars
+  ⟨x, t, .alias os m sub tmp, [], [], [], [], []⟩ :: rest
 
 /-- The error of a use of what the expression `e` returns, if it is a call
 whose callee's origin names a parameter passed `var` (`deadUse`). -/

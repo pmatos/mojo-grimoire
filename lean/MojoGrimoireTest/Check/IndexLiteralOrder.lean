@@ -1,6 +1,5 @@
 import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Interp.Run
-import MojoGrimoire.Soundness.CheckFunctions
 
 /-!
 For a compound assignment through an element of an Int, a failed SIMD
@@ -45,7 +44,9 @@ private def helper (index action : String) : Option Outcome :=
 -- literal failure. Otherwise a deferred failure must leave no changes.
 private def initial (phase : Phase) (allChecks : Bool) : State :=
   let fd : FunDecl := { name := "f", params := [⟨.owned, "n", .int⟩], result := .noneType, body := [] }
-  { MojoGrimoire.Soundness.funStart ⟨[], [], []⟩ fd phase with allChecks }
+  let prog : Program := ⟨[], [], []⟩
+  { vars := bodyStates prog fd, live := true, stale := [], changes := .empty, phase,
+    allChecks, resolved := resolvedInOrder prog }
 
 private def scan (phase : Phase) (allChecks : Bool) : Except CheckError (Unit × State) :=
   let prog : Program := ⟨[], [], []⟩
