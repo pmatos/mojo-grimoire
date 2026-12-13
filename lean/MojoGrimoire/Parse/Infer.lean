@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.PreludeFields
 import MojoGrimoire.Parse.InferExpr
 import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.Shadows
@@ -218,14 +219,15 @@ def inferProgram (prog : Program) : Program :=
     funs := renamed.funs.map (inferFun renamed resolved) }
 
 /-- The program of the core calculus that the program `raw`, as parsed,
-stands for: the types that a variable hides are marked (`markHidden`), then
+stands for: the types that a variable hides are marked (`markHidden`) and
+the fields of the type `List` (`markPreludeFields`), then
 `Self` is resolved, then each declaration that shadows a variable of an
 enclosing block takes a name of its own (`unshadow`, #1017), then
 inference fills in what the program leaves open. The parser has already
 bound the builtin type names that the program's structs take
 (`MojoGrimoire.Parse.parseLines`). -/
 def inferRaw (raw : Program) : Program :=
-  inferProgram (unshadow (resolveSelf (markHidden raw)))
+  inferProgram (unshadow (resolveSelf (markPreludeFields (markHidden raw))))
 
 /-- Parses the text of a `.mojo` file into a program of the core calculus,
 as `inferRaw` gives it. It does not check the constructs outside the
