@@ -12,7 +12,9 @@ compiler ([docs/decisions/conformance.md](../../docs/decisions/conformance.md#th
   which end with exit 3, a result the suite cannot compare.
 - `AREA/NAME.json` is its expected result, recorded from the compiler. Do
   not write it by hand.
-- `diagnostics.json` maps the compiler's first error to a class of error.
+- [`diagnostics.json`](diagnostics.json) maps the compiler's first error
+  to a class of error. See [Diagnostic patterns](diagnostics.md) for
+  the matching order and examples grouped by topic.
 - `known.json` lists the programs on which the model departs from the
   compiler, each a compiler bug, by an entry of the
   [decision log](../../docs/conformance/decision-log.md).

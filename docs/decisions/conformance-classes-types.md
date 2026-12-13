@@ -92,10 +92,12 @@ list, for one that an earlier function's signature names, whose
 conformances that signature checks first under any convention, and for a
 second struct whose trait comes before an earlier struct's member.
 
-`Copyable`, `ImplicitlyCopyable` and `TrivialRegisterPassable` affect how a
-struct's values are copied or passed. `Equatable` and `Comparable` provide
-[comparison methods](semantics-comparison-traits.md) without changing
-copying (`structs/trait_without_copying`). A conformance that
+Only `Copyable`, `ImplicitlyCopyable` and `TrivialRegisterPassable`
+change how a struct's values are copied or passed. `RegisterPassable`
+restricts which parameters may supply an origin (#225,
+[references](semantics-references.md#references)). `Equatable` and
+`Comparable` provide [comparison methods](semantics-comparison-traits.md)
+without changing copying (`structs/trait_without_copying`). A conformance that
 names a declaration which is no trait, a type or a function of the
 prelude or of the program's, gets a message from the compiler that no
 pattern classes; the model reports `unknownVariable` for it too. A struct

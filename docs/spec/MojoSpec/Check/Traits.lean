@@ -35,6 +35,15 @@ register-passable (`trivialMisfit`) is reported later in the
 declaration's resolution (`resolveStruct`).
 :::
 
+:::readable MojoGrimoire.Check.registerOrigin
+*Definition: parameters whose origins are rejected after name resolution.*
+A `mut` or `var` parameter cannot supply an origin if its type is used
+by value or its struct declares `RegisterPassable`. The latter also
+rules out a `read` parameter. A `read` of a type used by value already
+failed at the parameter's name. A `ref` argument supplies its origin
+even for these types.
+:::
+
 :::readable MojoGrimoire.Check.defaultOther MojoGrimoire.Check.traitComparison MojoGrimoire.Check.checkComparable MojoGrimoire.Check.suppliedMethod
 *Comparison signatures.* The receiver and the other operand are both
 `read` parameters of the struct's type. The Boolean result may be
@@ -63,6 +72,8 @@ MojoGrimoire.Check.trivialTrait 1174533198639013700
 MojoGrimoire.Check.checkTrivialDestructor 3518386227136889094
 
 MojoGrimoire.Check.trivialMisfit 4863030385582861251
+
+MojoGrimoire.Check.registerOrigin 10179608035595554169
 
 MojoGrimoire.Check.defaultOther 2999334733515590371
 

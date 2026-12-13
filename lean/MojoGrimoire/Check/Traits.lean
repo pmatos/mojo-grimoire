@@ -39,6 +39,19 @@ an array or another struct is not. -/
 def trivialMisfit (prog : Program) (sd : StructDecl) : Bool :=
   sd.registerPassable && sd.fields.any fun (_, t) => !byValueIn prog t
 
+/-- A parameter whose origin cannot be returned once every name resolves
+(#225, #888). A `read` parameter passed by value fails earlier, at its
+name. A struct that declares `RegisterPassable` has the same restriction
+on origins without the copy rules of `TrivialRegisterPassable`. -/
+def registerOrigin (prog : Program) (p : Param) : Bool :=
+  let explicit := match p.ty with
+    | .struct s => (findStruct prog s).any (·.conformances.contains "RegisterPassable")
+    | _ => false
+  match p.conv with
+  | .read => explicit
+  | .mutable | .owned => byValueIn prog p.ty || explicit
+  | _ => false
+
 /-- The second operand of a method supplied by a trait. A source
 identifier cannot contain a dollar sign. -/
 def defaultOther : Name := "$other"

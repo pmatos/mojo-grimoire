@@ -14,8 +14,12 @@ open MojoSpecSite
 Name lookup selects the same struct, function, or method in a program and in its explicit form, where only the bodies differ. Field types remain identical. Both forms recognize the same destructor spellings in the same declarations.
 :::
 
-:::readable MojoGrimoire.Check.DeclPreservation.validTy_eq MojoGrimoire.Check.DeclPreservation.declarableTy_eq MojoGrimoire.Check.DeclPreservation.typeNameError_eq MojoGrimoire.Check.DeclPreservation.typeError_eq MojoGrimoire.Check.DeclPreservation.rejectTypeName_eq MojoGrimoire.Check.DeclPreservation.byValueIn_eq
-A program and its explicit form agree on type validity and the errors of invalid type names and declarations. Both use the same types by value as each struct retains its register-passability.
+:::readable MojoGrimoire.Check.DeclPreservation.validTy_eq MojoGrimoire.Check.DeclPreservation.declarableTy_eq MojoGrimoire.Check.DeclPreservation.typeNameError_eq MojoGrimoire.Check.DeclPreservation.typeError_eq MojoGrimoire.Check.DeclPreservation.rejectTypeName_eq MojoGrimoire.Check.DeclPreservation.byValueIn_eq MojoGrimoire.Check.DeclPreservation.registerOrigin_eq
+A program and its explicit form agree on type validity and report the
+same errors for invalid type names and declarations. Both use the same
+types by value. Each struct keeps its declared traits, so the same
+parameters fail the restriction on register-passable origins after all
+names resolve.
 :::
 
 :::readable MojoGrimoire.Check.DeclPreservation.searchMisfit_eq
@@ -122,6 +126,8 @@ MojoGrimoire.Check.DeclPreservation.resolveConformances_eq 5555502937380622625
 MojoGrimoire.Check.DeclPreservation.resolveParams_eq 14933808874610542364
 
 MojoGrimoire.Check.DeclPreservation.resolveSignature_eq 15020481062811898444
+
+MojoGrimoire.Check.DeclPreservation.registerOrigin_eq 2051474693097988134
 
 MojoGrimoire.Check.DeclPreservation.searchMisfit_eq 9812986460552899624
 ```
