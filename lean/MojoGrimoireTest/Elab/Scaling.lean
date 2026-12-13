@@ -3,9 +3,9 @@ import MojoGrimoire.Elab.Elaborate
 /-!
 Tests of the cost of elaborating deeply nested `if` statements (#304),
 also inside a loop, and deeply nested index expressions (#1118): a chain
-of subscripts, each the index of the one around it, plain or each copied,
-costs about twice as much at twice its depth, so no level walks the chain
-below it again. No `if` walks its branches again to find the slots
+of subscripts, each the index of the one around it, plain, each copied,
+each a sum or each passed to a call, costs about twice as much at twice its
+depth, so no level walks the chain below it again. No `if` walks its branches again to find the slots
 live before it, so the work grows linearly with the depth: twice the depth
 costs about twice the work, not four times. Nested loops are tested at a
 large depth too: no loop walks its body again to find the slots live
@@ -83,6 +83,16 @@ private def copyChain : Nat → Expr
   | 0 => .place (.var "i")
   | n + 1 => .copy (.index (.var "xs") (copyChain n))
 
+/-- `xs[xs[…i + 0…] + 0]`, `n` subscripts deep. -/
+private def sumChain : Nat → Expr
+  | 0 => .place (.var "i")
+  | n + 1 => .place (.index (.var "xs") (.binary .add (sumChain n) (.int 0)))
+
+/-- `xs[g(xs[g(…i…)])]`, `n` subscripts deep. -/
+private def callChain : Nat → Expr
+  | 0 => .place (.var "i")
+  | n + 1 => .place (.index (.var "xs") (.call "g" [callChain n]))
+
 /-- `print(e)`, after the declarations of `xs` and `i`. -/
 private def printIndexed (e : Expr) : List Stmt :=
   [.decl "xs" (.list .int) (some (.list .int [.int 0])),
@@ -105,6 +115,13 @@ program with the structs `C` and `W`. -/
 private def elaboratedStructs (block : List Stmt) : Nat :=
   let fd := mainOf block
   (elabFun { structs, funs := [fd] } fd).body.length
+
+/-- The size of the elaborated body of `var a = 1` followed by `block`, in a
+program with `def g(x: Int) -> Int`. -/
+private def elaboratedCalls (block : List Stmt) : Nat :=
+  let g : FunDecl := ⟨"g", [⟨.read, "x", .int⟩], .int, [.ret (some (.place (.var "x")))], none⟩
+  let fd := mainOf block
+  (elabFun { structs := [], funs := [g, fd] } fd).body.length
 
 /-- One more than the number of the assigned parts of that body. -/
 private def scanned (block : List Stmt) : Nat :=
@@ -176,5 +193,7 @@ private def loopAround (name : String) (body : List Stmt) : IO Unit := do
 #eval do
   linear "index chain" (fun n => printIndexed (chain n)) 500
   linear "copied index chain" (fun n => printIndexed (copyChain n)) 500
+  linear "summed index chain" (fun n => printIndexed (sumChain n)) 500
+  linear "called index chain" (fun n => printIndexed (callChain n)) 500 elaboratedCalls
 
 end MojoGrimoireTest.Elab.Scaling
