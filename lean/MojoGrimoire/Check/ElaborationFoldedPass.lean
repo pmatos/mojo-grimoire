@@ -103,14 +103,14 @@ theorem signature_lowered (p : Program) {a b : FunDecl} (h : SameSig a b) :
 
 theorem origin_lowered (p : Program) {a b : FunDecl} (h : SameSig a b) (t : Thunk Bool) :
     checkOrigin (elabProgram p) b t = checkOrigin p a t := by
-  simp only [checkOrigin, ownedByValue, h.origin, h.params, h.name, byValueIn_eq]
+  simp only [checkOrigin, registerOrigins, h.origin, h.params, h.name, byValueIn_eq, registerOrigin_eq]
 
-/-- The test of a `var` parameter used by value that accepts keeps
+/-- The test of register-passable origins that accepts keeps
 accepting when its resolution test holds less often. -/
-theorem ownedByValue_weaker (prog : Program) (fd : FunDecl) (t u : Thunk Bool)
+theorem registerOrigins_weaker (prog : Program) (fd : FunDecl) (t u : Thunk Bool)
     (le : u.get = true → t.get = true) (os : List Name)
-    (ok : ownedByValue prog fd t os = .ok ()) : ownedByValue prog fd u os = .ok () := by
-  unfold ownedByValue at ok ⊢
+    (ok : registerOrigins prog fd t os = .ok ()) : registerOrigins prog fd u os = .ok () := by
+  unfold registerOrigins at ok ⊢
   cases hu : u.get
   · simp; rfl
   · simp only [le hu] at ok ⊢
@@ -163,10 +163,10 @@ theorem origin_weaker (prog : Program) (fd : FunDecl) (t u : Thunk Bool) (le : u
     | ok prms =>
       rw [all os prms hm]
       simp only [hm, bind, Except.bind] at ok ⊢
-      cases hv : ownedByValue prog fd t os with
+      cases hv : registerOrigins prog fd t os with
       | error e => simp [hv] at ok
       | ok x =>
-        rw [ownedByValue_weaker prog fd t u le os (by cases x; exact hv)]
+        rw [registerOrigins_weaker prog fd t u le os (by cases x; exact hv)]
         simpa [hv] using ok
 
 /-- The names of an origin that are accepted stay accepted when the test
@@ -272,11 +272,11 @@ theorem phase_bodies {exact : Bool} (p : Program) (strict : Bool) (ph : Phase) (
               exact resolution _ hb
             rw [originNames_weaker p fd _ _ le _ ho]
             simp only [ho] at hm ⊢
-            cases hv : ownedByValue p fd (Thunk.mk fun _ => resolvesBefore p (some sd.name, fd.name))
+            cases hv : registerOrigins p fd (Thunk.mk fun _ => resolvesBefore p (some sd.name, fd.name))
                 (fd.origin.getD []) with
             | error e => simp [hv] at hm
             | ok x =>
-              rw [ownedByValue_weaker p fd _ _ le _ (by cases x; exact hv)]
+              rw [registerOrigins_weaker p fd _ _ le _ (by cases x; exact hv)]
               simpa only [hv] using hm
       simp only [checkMethod, hm, bind, Except.bind] at ok
       simp only [checkMethod, kept, bind, Except.bind]

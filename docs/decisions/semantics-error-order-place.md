@@ -51,6 +51,29 @@ it keeps the index's error and the target's mutability
 place nor a literal is checked with its copies on, and its misfit comes
 after its own errors (`resultCopyLast`).
 
+## Moving into part of the source
+
+In an assignment `p = q^`, the implicit move constructor builds its
+result in `p` and takes `q` mutably. When `p` lies inside an element of
+a list held by `q`, the result aliases the argument. The checker uses
+the same `invalidates` test as for a call that builds its result in
+place, resolving references to their possible origins. The error is
+`argumentExclusivity` on `q` (#158). Moving to the very same place, a
+sibling field or an element of another list is allowed by this rule.
+Calls such as `a.xs.append(a^)` and `put(a.xs, a^)` already check the
+transfer beside the other arguments (#675).
+
+The pin reports the conflict in the type phase, after typing the
+target, checking mutability and matching the transferred value to the
+destination. In `a.xs[i] = a^` an unknown `i` comes first. The conflict
+precedes an uninitialized `i`, even an earlier uninitialized read or a
+constant out-of-bounds index in another statement. Type errors in
+different statements follow source order. The conflict is reported
+even under `if False:` or after a return. See
+`ownership/move_into_part_*`. The examples with a list of the enclosing
+type declare a destructor so the pin reaches the assignment despite
+[D-0006](../conformance/decision-log-d0006.md).
+
 ## A literal index in a compound assignment
 
 For an `Int` named `n`, the pin reports `typeMismatch` on the outer
@@ -69,3 +92,8 @@ decision to the ordinary index check that already follows. That
 check still reports a genuine type error immediately. This adds
 no walk of the indices and leaves the general error classification
 and an enclosing request for all checks unchanged.
+
+The `order/index_822_*_move` cases combine this assignment with
+`a.xs[0] = a^` (#158). The outer `True` and the move conflict are both
+type errors, so the first of them wins. With an outer `0`, even a later
+move conflict comes before the literal's length failure.
