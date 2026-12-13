@@ -45,6 +45,10 @@ Usage:
       entry, which must exist. A program with no expected result fails
       unless --allow-unrecorded is given; then the model must still read
       the program and run it without getting stuck.
+  scripts/conformance.py gm [--no-build]
+      Builds the model unless --no-build and reports agreement on tests/gm/,
+      including exit codes. Record its programs with explicit paths, as
+      described in tests/gm/README.md. No known disagreements are excused.
   scripts/conformance.py differ --mojo WRAPPER --seed S --count N [...]
       Runs generated programs through the model and the compiler, and
       shrinks every disagreement (scripts/conformance_differ.py).
@@ -59,6 +63,7 @@ import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from pathlib import Path
 
 from conformance_compiler import (
@@ -75,6 +80,7 @@ from junit_report import Report
 
 ROOT = Path(__file__).resolve().parent.parent
 SUITE = ROOT / "tests" / "conformance"
+GM = ROOT / "tests" / "gm"
 MODEL = ROOT / "lean" / ".lake" / "build" / "bin" / "mojo-grimoire"
 DECISION_LOG = ROOT / "docs" / "conformance" / "decision-log.md"
 COMPILER_BUGS = ROOT / "docs" / "conformance" / "compiler-bugs.json"
@@ -103,16 +109,18 @@ def model_result(code: int, stdout: str, stderr: str) -> Result:
     """The result of a run of the model's executable, from its exit code and
     output (MojoGrimoire.Driver)."""
     if code == 0:
-        return Result("finished", lines(stdout))
+        return Result("finished", lines(stdout), exit_code=code)
     if code == 1 and (m := MODEL_REJECTED.search(stderr)):
         where = f"in {m.group(2)}" if m.group(2) else None
-        return Result("rejected", (), m.group(1), where)
+        return Result("rejected", (), m.group(1), where, code)
     if code == 2 and (m := MODEL_FAILED.search(stderr)):
-        return Result("failed", lines(stdout), None, m.group(1))
-    return Result("error", lines(stdout), None, stderr.strip() or f"exit {code}")
+        return Result("failed", lines(stdout), None, m.group(1), code)
+    return Result("error", lines(stdout), None, stderr.strip() or f"exit {code}", code)
 
 
-def run_model(program: Path, model: Path = MODEL) -> Result:
+def run_model(
+    program: Path, model: Path = MODEL, *, keep_rejected_output: bool = False
+) -> Result:
     proc = subprocess.run(
         [str(model), str(program)],
         capture_output=True,
@@ -120,7 +128,10 @@ def run_model(program: Path, model: Path = MODEL) -> Result:
         timeout=TIMEOUT,
         check=False,
     )
-    return model_result(proc.returncode, proc.stdout, proc.stderr)
+    result = model_result(proc.returncode, proc.stdout, proc.stderr)
+    if keep_rejected_output and result.outcome == "rejected":
+        return replace(result, stdout=lines(proc.stdout))
+    return result
 
 
 # --- comparison -----------------------------------------------------------
@@ -269,14 +280,19 @@ def recording(mojo, _jobs, targets, ruled, patterns) -> int:
         pairs = (("-O3", result), ("-O0", at_o0))
         broken = [f"{lv}: {r.detail}" for lv, r in pairs if r.outcome == "error"]
         found = broken or level_differences(result, at_o0, "-O0")
-        if broken or (found and name not in ruled):
+        is_gm = program.is_relative_to(GM)
+        if is_gm and result.exit_code != at_o0.exit_code:
+            found.append(f"exit: {result.exit_code} at -O3, {at_o0.exit_code} at -O0")
+        excused = not broken and not is_gm and name in ruled
+        if found and not excused:
             refused.extend(f"{name}: {p}" for p in found)
             print(f"{name}: not recorded")
             continue
         if found:
             print(f"{name}: differs at -O0, a compiler bug ruled in {ruled[name]}")
         out = program.with_suffix(".json")
-        out.write_text(json.dumps(result.to_json(), indent=2) + "\n")
+        data = result.to_json(include_exit_code=is_gm)
+        out.write_text(json.dumps(data, indent=2) + "\n")
         print(f"{name}: {result.outcome}", result.error_class or "")
         if result.outcome == "rejected" and result.error_class is None:
             unclassified.append(f"{name}: {result.detail}")
@@ -326,13 +342,62 @@ def sweep(mojo, jobs, targets, ruled, patterns) -> int:
     return 1 if problems else 0
 
 
+def build_model(args: list[str]) -> int:
+    if "--no-build" in args:
+        return 0
+    return subprocess.run(
+        [str(ROOT / "scripts" / "build-lean.sh")], check=False
+    ).returncode
+
+
+def gm_problems(program: Path) -> list[str]:
+    """Compare the same observations as the suite, plus the raw status."""
+    try:
+        if not program.is_file():
+            return ["missing source"]
+        expected = recorded(program)
+        if expected is None:
+            return ["no expected result is recorded"]
+        if type(expected.exit_code) is not int:
+            return ["no exit code is recorded"]
+        actual = run_model(program, keep_rejected_output=True)
+    except (OSError, TypeError, ValueError, subprocess.TimeoutExpired) as e:
+        return [str(e)]
+    found = compare(expected, actual)
+    if expected.exit_code != actual.exit_code:
+        found.append(f"exit: expected {expected.exit_code}, model {actual.exit_code}")
+    return found
+
+
+def gm(args: list[str]) -> int:
+    """Report the full GM set. Every program counts, including unread ones."""
+    if args and args != ["--no-build"]:
+        print("usage: scripts/conformance.py gm [--no-build]", file=sys.stderr)
+        return 2
+    targets = sorted(
+        set(programs(GM)).union(p.with_suffix(".mojo") for p in GM.rglob("*.json"))
+    )
+    if not targets:
+        print("No GM programs found.", file=sys.stderr)
+        return 2
+    if status := build_model(args):
+        return status
+    agree = 0
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for program, found in zip(targets, pool.map(gm_problems, targets)):
+            if found:
+                print(f"{name_of(program, GM)}: {', '.join(found)}", file=sys.stderr)
+            else:
+                agree += 1
+    print(f"GM: {agree}/{len(targets)} agree, {len(targets) - agree} disagree")
+    return int(agree != len(targets))
+
+
 def check(args: list[str]) -> int:
     directory = os.environ.pop("JUNIT_DIR", "")
     allow_unrecorded = "--allow-unrecorded" in args
-    if "--no-build" not in args:
-        build = subprocess.run([str(ROOT / "scripts" / "build-lean.sh")], check=False)
-        if build.returncode != 0:
-            return build.returncode
+    if status := build_model(args):
+        return status
     progs = programs()
     known = load_known()
     names = {name_of(p) for p in progs}
@@ -389,6 +454,8 @@ def main(argv: list[str]) -> int:
         return record(argv[1:])
     if argv and argv[0] == "check":
         return check(argv[1:])
+    if argv and argv[0] == "gm":
+        return gm(argv[1:])
     if argv and argv[0] == "levels":
         return levels(argv[1:])
     if argv and argv[0] == "differ":

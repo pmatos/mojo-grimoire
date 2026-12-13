@@ -1,0 +1,7 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "immutablePlace",
+  "diagnostic": "invalid call to 'advance': value passed to mutable argument 'cursor' must be mutable",
+  "exit_code": 1
+}

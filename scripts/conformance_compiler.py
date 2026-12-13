@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 import subprocess
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 TIMEOUT = 120
@@ -25,20 +25,36 @@ class Result:
     stdout: tuple[str, ...]
     error_class: str | None = None
     detail: str | None = None
+    # GM also compares the process status. The suite, sweep and explorer
+    # use the same outcome, output and class as before.
+    exit_code: int | None = field(default=None, compare=False)
 
-    def to_json(self) -> dict:
-        return {
+    def to_json(self, *, include_exit_code: bool = False) -> dict:
+        data = {
             "outcome": self.outcome,
             "stdout": list(self.stdout),
             "class": self.error_class,
             "diagnostic": self.detail,
         }
+        if include_exit_code:
+            data["exit_code"] = self.exit_code
+        return data
 
     @staticmethod
     def from_json(data: dict) -> Result:
+        if not isinstance(data, dict):
+            raise TypeError("the result must be a JSON object")
+        output = data.get("stdout")
+        if not isinstance(output, list) or not all(isinstance(s, str) for s in output):
+            raise TypeError("stdout must be a list of strings")
         if data.get("outcome") not in OUTCOMES:
             raise ValueError(f"unknown outcome {data.get('outcome')!r}")
-        return Result(data["outcome"], tuple(data.get("stdout", [])), data.get("class"))
+        return Result(
+            data["outcome"],
+            tuple(output),
+            data.get("class"),
+            exit_code=data.get("exit_code"),
+        )
 
 
 def lines(text: str) -> tuple[str, ...]:
@@ -120,15 +136,17 @@ def run_compiler(
                     "error", (), None, f"build exit {build.returncode}: {tail}"
                 )
             message = first_error(build.stderr)
-            return Result("rejected", (), classify(message, patterns), message)
+            return Result(
+                "rejected", (), classify(message, patterns), message, build.returncode
+            )
         run = subprocess.run(
             [str(binary)], capture_output=True, text=True, timeout=TIMEOUT, check=False
         )
         if run.returncode == 0:
-            return Result("finished", lines(run.stdout))
+            return Result("finished", lines(run.stdout), exit_code=run.returncode)
         printed, assertion = failed_output(run.stdout)
         detail = assertion or first_error(run.stderr) or f"exit {run.returncode}"
-        return Result("failed", printed, None, detail)
+        return Result("failed", printed, None, detail, run.returncode)
 
 
 # --- optimization levels --------------------------------------------------

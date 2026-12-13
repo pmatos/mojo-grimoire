@@ -1,0 +1,7 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'open_port': value passed to 'number' cannot be converted from 'String' to 'Int'",
+  "exit_code": 1
+}

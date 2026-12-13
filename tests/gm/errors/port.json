@@ -1,0 +1,10 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "connecting 8080",
+    "skipped port out of range"
+  ],
+  "class": null,
+  "diagnostic": null,
+  "exit_code": 0
+}

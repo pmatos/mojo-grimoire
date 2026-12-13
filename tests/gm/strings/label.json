@@ -1,0 +1,10 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "gate-17",
+    "seat-204"
+  ],
+  "class": null,
+  "diagnostic": null,
+  "exit_code": 0
+}

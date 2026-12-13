@@ -1,0 +1,13 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "sent 128 on 3",
+    "sent 64 on 3",
+    "released 3",
+    "done",
+    "idle"
+  ],
+  "class": null,
+  "diagnostic": null,
+  "exit_code": 0
+}
