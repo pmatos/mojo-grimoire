@@ -1,0 +1,22 @@
+def main():
+    var xs: List[Int] = [1, 2]
+    print(xs.__init__())
+    print(xs.__init__([4, 5]))
+    print(xs.__init__([4]))
+    print(xs.__init__(xs))
+    print(xs.__init__(xs^))
+    print(xs.__init__(xs.copy()))
+    print(xs.__init__(range(3)))
+    print(xs.__init__(range(1, 3)))
+    print(xs.__init__(range(5, 0, -2)))
+    print(xs.__init__(range([2])))
+    print(xs.__init__(range(-1)))
+    print(xs.__init__(range(len(xs))))
+    var a: Array[Int, 2] = [7, 8]
+    print(xs.__init__(a))
+    print(len(xs.__init__()), len(xs))
+    print(xs)
+    xs = xs.__init__(xs)
+    print(xs)
+    xs = xs.__init__()
+    print(xs)
