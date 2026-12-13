@@ -27,7 +27,7 @@ inductive FieldOrigin (prog : Program) (vars : List VarState) (env : Env) :
       (change : prm.conv = .mutable → v.access.canChange = true) :
       FieldOrigin prog vars env (.place p, prm) ⟨base.loc, base.path ++ steps⟩
 
-/-- A direct field chain never picks out a bit of an integer. -/
+/-- A direct field chain never indexes an integer. -/
 theorem intElemBool_fields (prog : Program) {x p steps} (path : fieldSteps p = some (x, steps)) :
     intElemBool prog p = pure false := by
   cases p with
@@ -113,7 +113,7 @@ theorem fieldArgumentsApart
 
 /-- A loaded argument has a source expression at the same position.
 The two zips retain the position even when expressions repeat. -/
-theorem argumentAt {actual : List Arg} {q : Param} {t : Arg}
+theorem argumentAt {α : Type} {actual : List α} {q : Param} {t : α}
     (arity : args.length = params.length) (mem : (q, t) ∈ params.zip actual) :
     ∃ b, (b, q) ∈ args.zip params ∧ ((b, q), t) ∈ (args.zip params).zip actual := by
   obtain ⟨i, lt, eq⟩ := List.mem_iff_getElem.mp mem
@@ -156,5 +156,61 @@ theorem PlacesApart.ofChecked {actual : List Arg}
           intro q t mem over
           obtain ⟨b, pair, atArg⟩ := argumentAt (by simpa using arity : args.length = params.length) mem
           exact apart.1 _ pair _ _ (origins a p r (.head _)) (origins b q t (.tail _ atArg)) over
+
+/-- A parameter can receive a fresh scalar copy, borrow a read-only
+struct temporary or borrow a place from the caller. Only a direct
+borrow can supply a mutable parameter. It retains its exact source,
+type and reference in the caller's store. -/
+structure FieldBindings (prog : Program) (vars : List VarState) (env : Env) (base : Array Value)
+    (args : List Expr) (params : List Param) (inner : Env) (store : Array Value)
+    (temps : List Nat := []) : Prop where
+  cells : ParamCellsAt true prog params store inner
+  grown : Overwrites [] base store
+  sources : ∀ q b, (q, b) ∈ params.zip inner →
+    (q.conv ≠ .mutable ∧ (base.size ≤ b.2.ref.loc ∨
+      b.2.ref.loc ∈ temps ∧ StructRoot base b.2.ref)) ∨
+    (∃ a, (a, q) ∈ args.zip params ∧ FieldOrigin prog vars env (a, q) b.2.ref ∧
+      ArgAt prog env base q (.place b.2.ref) true)
+
+/-- A list with no temporary cells has none to copy back. -/
+theorem noBack_of_noTemps {actual : List Arg} (none : tempLocs actual = []) :
+    ∀ a ∈ actual, ∀ b r, a ≠ .tempBack b r := by
+  rintro a mem b r rfl
+  obtain ⟨before, after, eq⟩ := List.append_of_mem mem
+  rw [eq] at none
+  clear mem eq
+  induction before with
+  | nil => cases none
+  | cons h _ ih => cases h <;> simp [tempLocs] at none <;> exact ih none
+
+/-- Bind in the store left by the last argument. Exclusivity is
+established at the positions of actual places. A struct temporary
+borrows its fresh cell and cannot grant write permission. -/
+theorem bindFields {vars : List VarState} {m : Machine} {actual : List Arg} (n : Nat)
+    (noOut : ∀ p ∈ params, p.conv ≠ .out)
+    (arity : args.length = params.length) (apart : PlacesApart params actual)
+    (len : actual.length = params.length)
+    (typed : ∀ q x, (q, x) ∈ params.zip actual → ArgAt prog env m.store q x true)
+    (origins : ∀ a q r, ((a, q), .place r) ∈ (args.zip params).zip actual →
+      FieldOrigin prog vars env (a, q) r)
+    (copy : ∀ q v, (q, .value v) ∈ params.zip actual → q.conv ≠ .mutable)
+    (distinct : (tempLocs actual).Nodup)
+    (outside : ∀ l ∈ tempLocs actual, ∀ b ∈ env, b.2.ref.loc ≠ l)
+    (noBack : ∀ x ∈ actual, ∀ b r, x ≠ .tempBack b r) :
+    Executes (bindParams prog n params actual) m
+      (fun inner store => FieldBindings prog vars env m.store args params inner store (tempLocs actual)) := by
+  refine (bindParams_scalar n m noOut len typed apart distinct outside).weaken ?_
+  rintro inner last ⟨cells, grown, bound, -⟩
+  refine ⟨cells, grown, ?_⟩
+  intro q b mem
+  rcases bound q b mem with ⟨fresh, v, passed⟩ | ⟨temp, _, arg | ⟨u, arg⟩⟩ | ⟨place, -⟩
+  · exact .inl ⟨copy q v passed, .inl fresh⟩
+  · obtain ⟨read, _, ⟨S, ty⟩, w, slot, whole⟩ := typed _ _ arg
+    rw [ty] at whole
+    obtain ⟨name, fs, rfl⟩ := whole.structShape
+    exact .inl ⟨by simp [read], .inr ⟨temp, name, fs, slot⟩⟩
+  · exact absurd rfl (noBack _ (List.of_mem_zip arg).2 u _)
+  · obtain ⟨a, pair, atArg⟩ := argumentAt arity place
+    exact .inr ⟨a, pair, origins _ _ _ atArg, typed _ _ place⟩
 
 end MojoGrimoire.Soundness

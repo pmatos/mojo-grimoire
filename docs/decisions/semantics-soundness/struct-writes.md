@@ -203,8 +203,47 @@ with the validation and execution rule for writing a field.
 bindings. The test discharges the typing and call premises. The field
 becomes `-4` and its siblings keep their values.
 
-Step 3a still needs to generalize the rules for mixed argument lists,
-supply the call steps for borrowed frames, and extend validation of
-whole bodies beyond the current read-only struct roots. The statement
-and function inductions in `runOpFunctions` have yet to establish
-`FieldBlock` in general. The public fragment is unchanged.
+## Step 3a, part 8 — mixed field and expression arguments
+
+`ScalarTypedIn` uses one expression derivation with two rules for
+passing arguments. The scalar proof and the explicit initializer
+argument checks use `CallPolicy.roots`. The mutable fields rule
+`CallPolicy.mixed` admits scalar and struct borrows on declared
+paths, scalar copies including `var`, and struct temporaries. A
+mutable argument is still a direct place from a struct or borrowed
+scalar. The rule does not yet authorize a mutable borrow of a scalar
+local through a local alias.
+
+`checkedMixedCall` obtains the successful location and exclusivity
+checks and uses `checkedPlaces` for the parameter types and permissions.
+For an expression argument it assumes the validation result at that
+position, including preservation of the variable table. Only direct
+arguments need `FieldSource`. The shared traversal `evalArgsWith`
+takes the preparation rule for each position. It keeps pending loads
+typed in the final store and accounts for all temporary cells.
+Direct and mixed calls use `PlacesApart.ofChecked` on their actual
+arguments before sharing the `bindFields` proof.
+`BoundCell` distinguishes a read-only struct temporary from a
+temporary awaiting copy-back. Neither a read-only temporary nor a
+fresh scalar copy can contribute to `parameterWrites`.
+
+`FieldBlock.call` handles both direct and mixed arguments.
+`evalCall_mixed` composes writes in the argument expressions with
+the writes authorized by the actual mutable parameters. A later
+argument can change a field that the outer call only reads. Cleanup
+uses the type of each temporary after the body exits. The ordinary
+rule in `evalTypedMixed` uses the smaller-fuel body hypothesis
+throughout the expression. Explicit initializer call sites still
+require their own step.
+
+`MojoGrimoireTest/Soundness/MixedCall.lean` applies this induction
+to `offset(q.a, q.a, bump(q), q.b)`, where `q` borrows a nested
+pair. With `q.a` initially `1`, the pending load sees `2` after
+`bump`. The pin and model agree on `4 4 3 4`, on `13 4 3 4` when
+the second argument becomes `q.a + 10`, and on `5 5 3 4` for two
+intervening calls. Overlapping mutable arguments are rejected.
+
+Step 3a still needs validation of whole bodies with mutable struct
+roots, including the validation premises on expression arguments,
+and the statement and function inductions in `runOpFunctions` that
+establish `FieldBlock` in general. The public fragment is unchanged.

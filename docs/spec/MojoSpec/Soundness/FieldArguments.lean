@@ -32,8 +32,8 @@ Locating the argument appends the fields to the variable's path in its cell. A b
 When the call validates against its signature, arguments and parameters correspond in order. The borrowed locations satisfy exclusivity and every mutable argument starts at a writable variable.
 :::
 
-:::readable MojoGrimoire.Soundness.evalArgs_fields MojoGrimoire.Soundness.FieldBindings MojoGrimoire.Soundness.prepareCheckedFields MojoGrimoire.Soundness.bindCheckedFields
-When all arguments have this form, evaluating them preserves the machine and their order. For a valid call expression with a resolved signature, loading and binding give each parameter a complete value of its type. Only a read-only parameter can receive a fresh cell for a scalar copy. Binding leaves existing cells unchanged. Each binding in an existing cell retains its source place and the permission required for its convention.
+:::readable MojoGrimoire.Soundness.evalArgs_fields MojoGrimoire.Soundness.prepareCheckedFields MojoGrimoire.Soundness.bindCheckedFields
+When all arguments have this form, evaluating them preserves the machine and their order. For a valid call expression with a resolved signature, loading and binding give each parameter a complete value of its type. Only a read-only parameter can receive a fresh cell for a scalar copy. Binding leaves existing cells unchanged. For direct arguments, each binding in an existing cell retains its source place and the permission required for its convention.
 :::
 
 ```pins
@@ -47,7 +47,7 @@ MojoGrimoire.Soundness.CheckedFieldArg 8566357245979034767
 
 MojoGrimoire.Soundness.checkFieldArg 7075125199206085448
 
-MojoGrimoire.Soundness.PreparedField 8913402498253196056
+MojoGrimoire.Soundness.PreparedField 3496997618713012236
 
 MojoGrimoire.Soundness.CheckedFieldArg.prepare 1870540858594751031
 
@@ -55,9 +55,7 @@ MojoGrimoire.Soundness.evalArgs_fields 11976554480366891549
 
 MojoGrimoire.Soundness.bindCheckedFields 11723300864815552670
 
-MojoGrimoire.Soundness.FieldBindings 1142581388850048246
-
-MojoGrimoire.Soundness.prepareCheckedFields 16238206392700469938
+MojoGrimoire.Soundness.prepareCheckedFields 13030955323283222507
 
 MojoGrimoire.Soundness.FieldParam.noOut 5980143852458795270
 

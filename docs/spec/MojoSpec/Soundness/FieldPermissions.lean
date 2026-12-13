@@ -37,7 +37,7 @@ MojoGrimoire.Soundness.FieldPermissions.weaken 16584739166318264268
 
 MojoGrimoire.Soundness.execFieldStep 1570594500699999396
 
-MojoGrimoire.Soundness.FieldPermissions.covers 2910079790245815424
+MojoGrimoire.Soundness.FieldPermissions.covers 4880802780205780096
 
 MojoGrimoire.Soundness.checkedFieldCall 12324928857165527837
 

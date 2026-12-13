@@ -177,8 +177,8 @@ def PendingLoads (store : Array Value) : Pending → Prop
   | _ => False
 
 /-- An evaluated argument of a scalar parameter loads. -/
-theorem PendingAt.loads {prog : Program} {env : Env} {store : Array Value} {prm : Param} {p : Pending}
-    (h : PendingAt prog env store prm p) (scalar : prm.ty = .int ∨ prm.ty = .bool) : PendingLoads store p := by
+theorem PendingAt.loads {parts} {prog : Program} {env : Env} {store : Array Value} {prm : Param} {p : Pending}
+    (h : PendingAt prog env store prm p parts) (scalar : prm.ty = .int ∨ prm.ty = .bool) : PendingLoads store p := by
   match p, h with
   | .copy _, h | .load _, h => exact ⟨_, h, scalar⟩
   | .arg (.value _), _ | .arg (.place _), _ | .arg (.tempBack _ _), _ => trivial
@@ -186,22 +186,17 @@ theorem PendingAt.loads {prog : Program} {env : Env} {store : Array Value} {prm 
 
 /-- An evaluated argument of a scalar or a `read` struct parameter loads:
 a struct parameter receives a temporary or a borrowed place. -/
-theorem PendingAt.loadsTyped {prog : Program} {env : Env} {store : Array Value} {prm : Param} {p : Pending}
-    (h : PendingAt prog env store prm p) (param : scalarParam prm = true ∨ structParam prog prm = true) :
+theorem PendingAt.loadsTyped {parts} {prog : Program} {env : Env} {store : Array Value} {prm : Param} {p : Pending}
+    (h : PendingAt prog env store prm p parts) (param : scalarParam prm = true ∨ ∃ S, prm.ty = .struct S) :
     PendingLoads store p := by
   rcases param with param | param
   · exact h.loads (scalarParam_parts param).2
-  · match p, h with
+  · obtain ⟨S, hS⟩ := param
+    match p, h with
     | .arg _, _ => trivial
     | .copy _, h | .load _, h =>
-      simp only [structParam, Bool.and_eq_true] at param
-      have ty := param.2
-      split at ty
-      · rename_i S hS
-        cases h with
-        | val typed => rw [hS] at typed; rcases typed with ⟨-, h⟩ | h <;> cases h
-        | loc _ _ typed => rw [hS] at typed; cases typed
-      · cases ty
+      simp only [PendingAt, hS] at h
+      exact h.notStruct.elim
 
 /-- Reading an evaluated argument that loads gives its value and changes
 nothing. -/

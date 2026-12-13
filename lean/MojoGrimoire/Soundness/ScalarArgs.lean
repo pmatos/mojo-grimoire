@@ -62,15 +62,17 @@ theorem ArgAt.overwrite {parts fields prog env outer store store' prm a} (h : Ar
 /-- An argument for the parameter `prm`, evaluated but not yet read: an
 operand of the parameter's type, copied into a `var` parameter or read for
 a `read` one, or an argument of the parameter as the call receives it. -/
-def PendingAt (prog : Program) (env : Env) (store : Array Value) (prm : Param) : Pending → Prop
+def PendingAt (prog : Program) (env : Env) (store : Array Value) (prm : Param) (p : Pending)
+    (parts : Bool := false) : Prop :=
+  match p with
   | .copy o | .load o => OperandAt store prm.ty o
-  | .arg a => ArgAt prog env store prm a
+  | .arg a => ArgAt prog env store prm a parts
   | _ => False
 
 /-- An evaluated argument keeps its type in a store that overwrites its own. -/
-theorem PendingAt.overwrite {fields prog env outer store store' prm p} (h : PendingAt prog env store prm p)
+theorem PendingAt.overwrite {parts fields prog env outer store store' prm p} (h : PendingAt prog env store prm p parts)
     (ext : OverwritesAt fields outer store store')
-    (valid : fields = [] ∨ checkProgram prog = .ok () := by left; rfl) : PendingAt prog env store' prm p := by
+    (valid : fields = [] ∨ checkProgram prog = .ok () := by left; rfl) : PendingAt prog env store' prm p parts := by
   match p, h with
   | .copy _, h | .load _, h => exact OperandAt.overwrite h ext
   | .arg _, h => exact ArgAt.overwrite h ext valid
@@ -86,6 +88,17 @@ def pendingValue (store : Array Value) : Pending → Arg
   | .arg a => a
   | .copy o | .load o => .value (operandValue store o)
   | _ => .value .none
+
+/-- Loading the pending arguments cannot introduce a temporary to
+copy back if none was prepared. -/
+theorem pendingValues_noBack {ps : List Pending} (store : Array Value)
+    (none : ∀ p ∈ ps, ∀ b r, p ≠ .arg (.tempBack b r)) :
+    ∀ x ∈ ps.map (pendingValue store), ∀ b r, x ≠ .tempBack b r := by
+  intro x mem b r
+  obtain ⟨p, hp, rfl⟩ := List.mem_map.mp mem
+  cases p with
+  | arg a => exact fun h => none _ hp b r (congrArg Pending.arg h)
+  | _ => intro h; cases h
 
 /-- An operand of a scalar type is read, read-only, as the value it holds. -/
 theorem OperandAt.loadExact {m : Machine} {t o} (h : OperandAt m.store t o)
@@ -118,10 +131,10 @@ theorem OperandAt.notStruct {store : Array Value} {S : Name} {o : Operand}
 
 /-- Evaluated arguments, read from a store, give an argument of each
 parameter, a scalar or a struct one, in the store. -/
-theorem pendingValues_args {prog : Program} {env : Env} {store : Array Value} {params : List Param} {ps : List Pending}
+theorem pendingValues_args {parts} {prog : Program} {env : Env} {store : Array Value} {params : List Param} {ps : List Pending}
     (each : ∀ prm ∈ params, scalarParam prm = true ∨ (∃ S, prm.ty = .struct S))
-    (pending : ∀ prm p, (prm, p) ∈ params.zip ps → PendingAt prog env store prm p) :
-    ∀ prm a, (prm, a) ∈ params.zip (ps.map (pendingValue store)) → ArgAt prog env store prm a := by
+    (pending : ∀ prm p, (prm, p) ∈ params.zip ps → PendingAt prog env store prm p parts) :
+    ∀ prm a, (prm, a) ∈ params.zip (ps.map (pendingValue store)) → ArgAt prog env store prm a parts := by
   intro prm a mem
   rw [List.zip_map_right, List.mem_map] at mem
   obtain ⟨⟨q, p⟩, hp, eq⟩ := mem
@@ -166,8 +179,8 @@ theorem copiedTest_free {prog : Program} {f : Name} (free : structFree prog f = 
 
 /-- No typed operand is a subscript read late: its calls run no code of a
 struct, or construct one. -/
-theorem lateCall_typed {prog : Program} {strict : Prop} {vars : List VarState} {a : Expr} {t : Ty}
-    (typed : ScalarTypedAs prog strict vars a t) : Interp.lateCall prog a = none := by
+theorem lateCall_typed {policy} {prog : Program} {strict : Prop} {vars : List VarState} {a : Expr} {t : Ty}
+    (typed : ScalarTypedIn policy prog strict vars a t) : Interp.lateCall prog a = none := by
   cases typed with
   | call callee => exact lateCall_free callee.free _
   | len free | lenList free => exact lateCall_free free _
@@ -177,8 +190,8 @@ theorem lateCall_typed {prog : Program} {strict : Prop} {vars : List VarState} {
 
 /-- No typed scalar operand is a test that copies it into a `var self`:
 its calls run no code of a struct, or construct one. -/
-theorem copiedTest_typed {prog : Program} {strict : Prop} {vars : List VarState} {e : Expr} {t : Ty}
-    (typed : ScalarTypedAs prog strict vars e t) : copiedTest prog e = none := by
+theorem copiedTest_typed {policy} {prog : Program} {strict : Prop} {vars : List VarState} {e : Expr} {t : Ty}
+    (typed : ScalarTypedIn policy prog strict vars e t) : copiedTest prog e = none := by
   cases typed with
   | call callee => exact copiedTest_free callee.free _
   | len free | lenList free => exact copiedTest_free free _
@@ -211,126 +224,6 @@ theorem placeLocs_cons (prm : Param) (prms : List Param) (p : Pending) (ps : Lis
     placeLocs (prm :: prms) (p :: ps) = placeLocs [prm] [p] ++ placeLocs prms ps := by
   rcases p with (_ | _ | _ | _) | _ | _ | _ | _ | _ <;> first | rfl | simp [placeLocs]; split <;> rfl
 
-/-- A variable passed to a scalar parameter is located, not read: it is
-passed as a copy of its cell to a `var` parameter, as a load of its cell
-to a `read` one, and as its cell to a `mut` one, and the machine is
-unchanged. Its value is read once every argument is evaluated. -/
-theorem prepareVar {prog : Program} {env : Env} {x : Name} {b : Binding} {prm : Param} {n : Nat}
-    {m : Machine} {copyResult : Expr → EvalM Result} (lookup : env.lookup x = some b)
-    (param : scalarParam prm = true) :
-    ReadOnly (prepareArg prog (placeRef prog n env) (evalOperand prog n env) (evalResult prog n env ·)
-      copyResult prm (.place (.var x))) m
-      (match prm.conv with
-        | .owned => .copy (.loc b.ref)
-        | .mutable => .arg (.place b.ref)
-        | _ => .load (.loc b.ref)) := by
-  have operand := operandVar lookup prog n m
-  rcases (scalarParam_parts param).1 with conv | conv | conv
-  · have byValue := passedByValue_byValue (prog := prog) param (by simp [conv])
-    unfold prepareArg
-    rw [conv]
-    simp only [byValue, ite_true]
-    exact operand.bind (ReadOnly.pure _ m)
-  · unfold prepareArg
-    rw [conv]
-    simp only [ite_true]
-    exact operand.bind (ReadOnly.pure _ m)
-  · have byValue := passedByValue_scalar (prog := prog) param
-    rw [conv] at byValue
-    unfold prepareArg
-    rw [conv]
-    simp only [byValue]
-    exact (readVariableRef lookup prog n m).bind (ReadOnly.pure _ m)
-
-/-- Evaluating a scalar argument for a scalar parameter, without reading
-it, gives an operand or a value of the parameter's type, or the cell of
-the variable passed `mut`, and overwrites only scalars in cells of the
-variables. -/
-theorem prepareArg_scalar {prog : Program} {vars : List VarState} {env : Env} {prm : Param} {a : Expr}
-    (param : scalarParam prm = true) (shape : exprShape a = true)
-    (typed : ScalarTyped prog vars a prm.ty) (place : prm.conv = .mutable → ∃ x, a = .place (.var x))
-    (runs : ScalarRuns prog vars env a prm.ty) (n : Nat) (m : Machine) (calls : SafeCalls prog n)
-    (frame : ScalarFrame prog m.store vars env building) :
-    Executes (prepareArg prog (placeRef prog n env) (evalOperand prog n env) (evalResult prog n env ·)
-      (fun a => match (generalizing := false) n with
-        | 0 => fail .outOfFuel
-        | k + 1 => evalResult prog k env a) prm a) m
-      (fun p store => PendingAt prog env store prm p ∧ Overwrites env m.store store ∧
-        placeLocs [prm] [p] = (mutNames [a] [prm]).map (cellOf env) ∧
-        (∀ b r, p ≠ .arg (.tempBack b r))) := by
-  have run := runs n m calls frame
-  have scalarTy := (scalarParam_parts param).2
-  have viaResult : Executes (evalResult prog n env a) m
-      (fun r store => Returns prm.ty r ∧ Overwrites env m.store store) := run.result
-  rcases (scalarParam_parts param).1 with conv | conv | conv
-  · have byValue := passedByValue_byValue (prog := prog) param (by simp [conv])
-    have names : mutNames [a] [prm] = [] := by simp [mutNames, conv]
-    rw [names]
-    unfold prepareArg
-    rw [conv]
-    cases a
-    case place p =>
-      simp only [byValue, ite_true]
-      exact run.operand.bind fun o s ⟨h, grown⟩ => Executes.pure ⟨h, grown, rfl, by rintro b r ⟨⟩⟩
-    all_goals first
-      | (simp [exprShape] at shape; done)
-      | (simp only [lateCall_typed typed]
-         refine viaResult.bind ?_
-         rintro r s ⟨⟨v, rfl, hv⟩, grown⟩
-         simp only [byValue, ite_true]
-         exact Executes.pure ⟨hv.scalar scalarTy, grown, rfl, by rintro b r ⟨⟩⟩)
-  · have names : mutNames [a] [prm] = [] := by simp [mutNames, conv]
-    rw [names]
-    unfold prepareArg
-    rw [conv]
-    cases a
-    case place p =>
-      simp only [ite_true]
-      exact run.operand.bind fun o s ⟨h, grown⟩ => Executes.pure ⟨h, grown, rfl, by rintro b r ⟨⟩⟩
-    all_goals first
-      | (simp [exprShape] at shape; done)
-      | (simp only [lateCall_typed typed, Option.isSome_none, Bool.false_eq_true, ite_false]
-         cases n with
-         | zero => exact Executes.bind (Executes.out m (fun _ _ => False)) fun _ _ h => h.elim
-         | succ k =>
-           refine ((runs k m (calls.mono (Nat.le_succ k)) frame).result).bind ?_
-           rintro r s ⟨⟨v, rfl, hv⟩, grown⟩
-           exact Executes.pure ⟨OperandAt.val hv, grown, rfl, by rintro b r ⟨⟩⟩)
-  · obtain ⟨x, rfl⟩ := place conv
-    have byValue := passedByValue_scalar (prog := prog) param
-    rw [conv] at byValue
-    generalize hty : prm.ty = t at typed
-    cases typed with
-    | var found access scalar init =>
-      have name : _ = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-      obtain ⟨loc, w, lookup, slot, cell⟩ := frame.lookup (List.mem_of_find?_eq_some found) access scalar
-      rw [name] at lookup
-      have cell' : cellOf env x = loc := by simp [cellOf, lookup, varBinding]
-      have read := prepareVar (prog := prog) (n := n) (m := m) (copyResult := fun a =>
-        match (generalizing := false) n with
-        | 0 => fail .outOfFuel
-        | k + 1 => evalResult prog k env a) lookup param
-      simp only [conv, varBinding] at read
-      refine read.executes.weaken fun _ _ ⟨eq, same⟩ => ?_
-      subst eq same
-      refine ⟨.inl ⟨conv, rfl, ⟨_, lookup_mem lookup, rfl⟩, w, slot, hty ▸ (cell.full (init trivial)).toScalar scalar⟩,
-        Overwrites.refl _ _, ?_, by rintro b r ⟨⟩⟩
-      simp [placeLocs, mutNames, conv, cell']
-    | refVar found access scalar init =>
-      obtain ⟨b, w, loc, cell, lookup, -, at_, slot, root, value⟩ := frame.refCell found access scalar
-      have cell' : cellOf env x = loc := by simp [cellOf, lookup, at_]
-      have read := prepareVar (prog := prog) (n := n) (m := m) (copyResult := fun a =>
-        match (generalizing := false) n with
-        | 0 => fail .outOfFuel
-        | k + 1 => evalResult prog k env a) lookup param
-      simp only [conv] at read
-      refine read.executes.weaken fun _ _ ⟨eq, same⟩ => ?_
-      subst eq same
-      refine ⟨.inl ⟨conv, by rw [at_], ⟨_, lookup_mem lookup, rfl⟩, cell, by rw [at_]; exact slot,
-        hty ▸ value (init trivial w root)⟩, Overwrites.refl _ _, ?_, by rintro b r ⟨⟩⟩
-      simp [placeLocs, mutNames, conv, cell', at_]
-    | field _ _ _ notVar => exact absurd rfl (notVar x)
-
 /-- The order of a call's arguments: the first is prepared, without being
 read, from the machine `m`, then the temporary of an `Int`'s element is
 made, if it is one, and the others, left to right, from the machine it
@@ -356,21 +249,19 @@ theorem argsDone {prog : Program} {env : Env} {acc : List Pending} {n : Nat} {m 
     RunsAs (evalArgs prog (n + 1) env [] [] acc) m post :=
   (RunsAs.pure h).nested 1
 
-/-- The arguments `args` of a call of `fd`: one for each parameter, each an
-expression of its parameter's type that runs at it, a scalar expression
-or, for a struct parameter, a construction or a forwarded borrow.
-The argument of a `mut`
-parameter is a variable that may be changed, and no two of them reach the
-same variable. -/
+/-- The derivation and evaluation of each expression argument.
+Initializer arguments use root passing even when the expressions in
+them contain ordinary calls with field arguments. -/
 structure ArgsRunAt (prog : Program) (ctx : EvalContext prog) (vars : List VarState) (env : Env) (fd : FunDecl)
-    (args : List Expr) : Prop where
+    (args : List Expr) (policy : CallPolicy := .roots) (passing : CallPolicy := policy) : Prop where
   arity : args.length = fd.params.length
-  typed : ∀ a prm, (a, prm) ∈ args.zip fd.params → ¬ Forwarded prog vars a prm → ScalarTyped prog vars a prm.ty
-  runs : ∀ a prm, (a, prm) ∈ args.zip fd.params → ¬ Forwarded prog vars a prm → TypedRunsAt prog ctx vars env a prm.ty
-  places : ∀ a prm, (a, prm) ∈ args.zip fd.params → prm.conv = .mutable → ∃ x, a = .place (.var x)
-  exclusive : ((mutNames args fd.params).map (varRoot vars)).Nodup
-  changeable : MutChangeable vars args fd.params
+  typed : ∀ a prm, (a, prm) ∈ args.zip fd.params → ¬ passing.borrow prog vars a prm →
+    ScalarTypedIn policy prog True vars a prm.ty
+  runs : ∀ a prm, (a, prm) ∈ args.zip fd.params → ¬ passing.borrow prog vars a prm →
+    TypedRunsAt prog ctx vars env a prm.ty
+  checked : passing.checked prog vars args fd.params
 
-abbrev ArgsRun (prog : Program) := ArgsRunAt prog (.scalar prog)
+abbrev ArgsRun (prog : Program) (vars : List VarState) (env : Env) (fd : FunDecl) (args : List Expr) :=
+  ArgsRunAt prog (.scalar prog) vars env fd args .roots .roots
 
 end MojoGrimoire.Soundness

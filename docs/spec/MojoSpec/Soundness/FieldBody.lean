@@ -47,5 +47,5 @@ MojoGrimoire.Soundness.checkedScalarParam 8106551860905022969
 
 MojoGrimoire.Soundness.EvalContext.borrowed 13679501503840078898
 
-MojoGrimoire.Soundness.checkedTypedFieldAssignment 13851305434691575265
+MojoGrimoire.Soundness.checkedTypedFieldAssignment 142385489732999322
 ```

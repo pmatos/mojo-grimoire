@@ -109,17 +109,17 @@ def EvalContext.borrowed (accepted : checkProgram prog = .ok ()) (allowed : List
 /-- A scalar assignment uses the expression induction at each smaller
 fuel. Its right-hand side may itself write permitted fields, including
 the target, before the final assignment. -/
-theorem checkedTypedFieldAssignment {e : Expr} {name : Name} {P : List (Name × Ty)}
+theorem checkedTypedFieldAssignment {policy} {e : Expr} {name : Name} {P : List (Name × Ty)}
     (accepted : checkProgram prog = .ok ())
     (target : FieldSource prog s.vars (.place p) v t)
     (struct : v.ty = .struct name) (full : v.uninit = []) (field : ∀ x, p ≠ .var x)
     (scalar : t = .int ∨ t = .bool)
     (origins : RefFacts.VarOrigins s.vars) (expr : opExpr prog P e = true)
-    (reads : CheckReads (checkExpr prog e) s (ScalarTypedAs prog (Strict s) s.vars e))
+    (reads : CheckReads (checkExpr prog e) s (ScalarTypedIn policy prog (Strict s) s.vars e))
     (strict : Strict s)
     (checked : (checkSimple prog fd (.assign p e)).run s = .ok ((), out))
     (frame : ScalarFrameAt true prog m.store s.vars env) (permit : FieldPermissions s.vars env allowed)
-    (steps : CallSteps prog (.borrowed accepted allowed fuel) s.vars env e) :
+    (steps : CallSteps prog (.borrowed accepted allowed fuel) s.vars env e policy) :
     ScalarWeaker s.vars out.vars ∧ out.live = s.live ∧
     Executes (execStmt prog fuel false env (.assign p e)) m
       (ScopePostAt true allowed prog s.vars out.vars env m.store) := by

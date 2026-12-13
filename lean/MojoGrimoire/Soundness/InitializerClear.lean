@@ -85,9 +85,10 @@ theorem ScalarTypedAs.withReceiver {strict : Prop} {e : Expr} {t : Ty}
     simp [exprReads, placeReads] at independent
     exact .elem ((frame.find_other next independent.1).trans found) access list scalar init
       (ih independent.2)
-  | call callee unbound result arity _ places exclusive changeable ih =>
-    refine .call callee (absent unbound) result arity ?_ places
-      (by rwa [frame.roots next]) (frame.changeable next changeable)
+  | call callee unbound result arity _ checked ih =>
+    obtain ⟨places, exclusive, changeable⟩ := checked
+    refine .call callee (absent unbound) result arity ?_
+      ⟨places, by rwa [frame.roots next], frame.changeable next changeable⟩
     intro a prm mem notForward
     exact ih a prm mem (fun h => notForward (frame.forwarded next h))
       (reads independent a (List.of_mem_zip mem).1)
@@ -131,9 +132,9 @@ theorem ArgsRun.withReceiver {fd : FunDecl} {args : List Expr} {env : Env}
   have typed : ∀ a prm, (a, prm) ∈ args.zip fd.params → ¬ Forwarded prog s'.vars a prm →
       ScalarTyped prog s'.vars a prm.ty := by
     intro a prm mem no
-    exact (run.typed a prm mem (fun h => no (frame.forwarded next h))).withReceiver frame next
+    exact ScalarTypedAs.withReceiver (run.typed a prm mem (fun h => no (frame.forwarded next h))) frame next
       (reads _ (List.of_mem_zip mem).1)
-  exact ⟨run.arity, typed, fun a p h no => evalTyped (typed a p h no), run.places,
-    by rw [frame.roots next]; exact run.exclusive, frame.changeable next run.changeable⟩
+  exact ⟨run.arity, typed, fun a p h no => evalTyped (typed a p h no), run.checked.1,
+    by rw [frame.roots next]; exact run.checked.2.1, frame.changeable next run.checked.2.2⟩
 
 end MojoGrimoire.Soundness

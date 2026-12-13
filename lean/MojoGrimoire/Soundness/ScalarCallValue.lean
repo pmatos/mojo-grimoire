@@ -2,7 +2,7 @@ import MojoGrimoire.Soundness.RunMain
 import MojoGrimoire.Soundness.ScalarOrder
 import MojoGrimoire.Soundness.ScalarBind
 import MojoGrimoire.Soundness.StructCall
-import MojoGrimoire.Soundness.StructArgs
+import MojoGrimoire.Soundness.ArgumentOrder
 
 /-!
 A call evaluates its arguments in order and reads them from the store
@@ -59,7 +59,7 @@ theorem mutNames_root {prog : Program} {vars : List VarState} {env : Env} {store
     rintro ⟨-, p, y, v, eq, root, found, read, -⟩
     cases eq
     obtain rfl := Option.some.inj root
-    exact canChange_readOnly (argsRun.changeable _ mem _ found) read)
+    exact canChange_readOnly (argsRun.checked.2.2 _ mem _ found) read)
   rw [hty] at typed
   cases typed with
   | var found access scalar =>
@@ -71,13 +71,13 @@ theorem mutNames_root {prog : Program} {vars : List VarState} {env : Env} {store
     obtain ⟨loc, w, lookup, -⟩ := frame.lookup (List.mem_of_find?_eq_some found) access scalar
     rw [root]
     exact ⟨_, loc, _, found, name, name ▸ lookup, name ▸ lookup, rfl,
-      canChange_readOnly (argsRun.changeable x mem _ found)⟩
+      canChange_readOnly (argsRun.checked.2.2 x mem _ found)⟩
   | @refVar _ _ y m sub found access scalar _ =>
     obtain ⟨b, w, bound, origin, root, plain, ty⟩ := frame.refRoot found access
     have nameW : w.name = y := eq_of_beq (List.find?_some (p := fun u : VarState => u.name == y) root)
     obtain ⟨loc, -, held, -⟩ := frame.lookup (List.mem_of_find?_eq_some root) plain (ty ▸ scalar)
     rw [nameW] at held
-    have changes := argsRun.changeable x mem _ found
+    have changes := argsRun.checked.2.2 x mem _ found
     rw [access, Access.canChange] at changes
     subst changes
     rw [varRoot_alias found access rfl]
@@ -108,7 +108,7 @@ theorem argLocs_nodup {prog : Program} {vars : List VarState} {env : Env} {store
     obtain ⟨w, loc, b, -, -, held, bound, at_, -⟩ := mutNames_root argsRun frame hx
     simp [cellOf, held, bound, at_, varBinding]
   rw [same]
-  refine nodup_map_on (fun r hr r' hr' eq => ?_) argsRun.exclusive
+  refine nodup_map_on (fun r hr r' hr' eq => ?_) argsRun.checked.2.1
   obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hr
   obtain ⟨x', hx', rfl⟩ := List.mem_map.mp hr'
   obtain ⟨w, loc, -, fw, nw, held, -, -, writable⟩ := mutNames_root argsRun frame hx
@@ -203,14 +203,14 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
     refine RunsAs.executes (callOrder (Q := fun r s => Returns fd.result r ∧ Overwrites env m.store s.store)
       (findStruct_free callee.free) callee.found callee.noOut callee.origin
       (evalArgs_typed fd.params args [] j m callee.params argsRun.arity
-        argsRun.typed argsRun.places argsRun.runs (calls.mono (Nat.le_succ j))
+        argsRun.typed argsRun.checked.1 argsRun.runs (calls.mono (Nat.le_succ j))
         frame).runs
       ?_ ?_ ?_)
     · rintro qs s ⟨ps, hq, len, pending, -, -⟩ p mem
       simp only [List.reverse_nil, List.nil_append] at hq
       subst qs
       obtain ⟨prm, hp⟩ := exists_zip_of_mem len mem
-      exact (pending prm p hp).loadsTyped (callee.params prm (List.of_mem_zip hp).1)
+      exact (pending prm p hp).loadsTyped ((callee.params prm (List.of_mem_zip hp).1).imp_right structParam_ty)
     · rintro qs s ⟨ps, hq, len, pending, locs, e0, tempNodup, tempHigh, noBack⟩
       simp only [List.reverse_nil, List.nil_append] at hq
       subst qs
@@ -226,12 +226,7 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
         refine ⟨(x, c), List.mem_filter.mpr ⟨lookup_mem lookup, by simpa using hx⟩, ?_⟩
         rw [← eq]
         simp [cellOf, lookup]
-      have noBackArgs : ∀ a ∈ ps.map (pendingValue s.store), ∀ b r, a ≠ .tempBack b r := by
-        intro arg ha
-        obtain ⟨q, hq, rfl⟩ := List.mem_map.mp ha
-        match q with
-        | .arg a => exact fun b r h => noBack (.arg a) hq b r (congrArg Pending.arg h)
-        | .load o | .copy o | .temp o | .literal o n | .move p => exact fun b r h => by cases h
+      have noBackArgs := pendingValues_noBack s.store noBack
       rw [← tempLocs_map s.store] at tempNodup tempHigh
       refine (callFun_mut m.store s j callee.mem calls lenAs (pendingValues_args (fun prm mem => (callee.params prm mem).imp_right structParam_ty) pending)
         distinct tempNodup (fun l mem => (named l mem).imp fun c h =>

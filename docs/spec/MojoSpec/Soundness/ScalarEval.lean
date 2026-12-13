@@ -33,7 +33,7 @@ A call may occur directly, in a unary or binary operand, in a list index or in a
 :::
 
 :::readable MojoGrimoire.Soundness.evalTypedAt
-Under these call rules, typed expressions respect the field permissions of their frame. A mutable parameter can name a whole struct, a nested struct or a scalar field. A read of the parameter follows its full path. Subsequent operands start in the store left by the preceding ones, including any permitted changes.
+The same expression rules apply to ordinary calls with scalar roots and calls with field borrows. Each expression respects the field permissions of its frame. A mutable parameter can name a whole struct, a nested struct or a scalar field. A read of the parameter follows its full path. Subsequent operands start in the store left by the preceding ones, including any permitted changes.
 :::
 
 :::readable MojoGrimoire.Soundness.evalTyped MojoGrimoire.Soundness.evalScalarTyped
@@ -57,11 +57,11 @@ MojoGrimoire.Soundness.evalScalarTyped 8743237548363641016
 
 MojoGrimoire.Soundness.CallSite 179375761862245952
 
-MojoGrimoire.Soundness.CallSteps 12441160667499429233
+MojoGrimoire.Soundness.CallSteps 7254336088823252566
 
-MojoGrimoire.Soundness.CallSteps.below 10480962858736635367
+MojoGrimoire.Soundness.CallSteps.below 9680412824320999211
 
-MojoGrimoire.Soundness.CallSteps.argument 17730110474442302020
+MojoGrimoire.Soundness.CallSteps.argument 234957710834770010
 
-MojoGrimoire.Soundness.evalTypedAt 17671050427236949342
+MojoGrimoire.Soundness.evalTypedAt 18013028434465076295
 ```

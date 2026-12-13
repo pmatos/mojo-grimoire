@@ -24,6 +24,10 @@ The cells of the temporaries of the arguments are those the arguments were made 
 The values a call made for its arguments are its temporaries, and the end of a call, which destroys them, keeps every cell of the caller, the cells passed `mut` included, and leaves the store no smaller. A call whose arguments include no temporary of an element of an `Int` writes nothing back first; one whose argument is such a temporary writes it back instead of destroying it.
 :::
 
+:::readable MojoGrimoire.Soundness.PendingLoads.noPendingTemp
+An argument ready to load has no temporary or literal left to fill. A struct temporary passed by reference is already present.
+:::
+
 ```pins
 MojoGrimoire.Soundness.madeLoc 2690276920169253178
 
@@ -40,4 +44,6 @@ MojoGrimoire.Soundness.NoPendingTemp 2539118673238928589
 MojoGrimoire.Soundness.madeBy_temps 9760556656619697617
 
 MojoGrimoire.Soundness.callEnd_temps 8557344173118720416
+
+MojoGrimoire.Soundness.PendingLoads.noPendingTemp 8324381233331599221
 ```

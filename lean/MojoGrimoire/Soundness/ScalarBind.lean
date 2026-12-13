@@ -66,7 +66,8 @@ a temporary, or the exact reference passed for it, including its path. -/
 def BoundCell (store : Array Value) (params : List Param) (args : List Arg)
     (prm : Param) (b : Name × Binding) : Prop :=
   (store.size ≤ b.2.ref.loc ∧ ∃ v, (prm, Arg.value v) ∈ params.zip args) ∨
-    (b.2.ref.loc ∈ tempLocs args ∧ b.2.owned = false) ∨
+    (b.2.ref.loc ∈ tempLocs args ∧ b.2.owned = false ∧
+      ((prm, .temp b.2.ref) ∈ params.zip args ∨ ∃ u, (prm, .tempBack u b.2.ref) ∈ params.zip args)) ∨
     (prm, .place b.2.ref) ∈ params.zip args ∧ b.2.owned = (prm.conv == .owned) ∧ b.2.ty = prm.ty
 
 /-- Two places passed in a call may overlap only when both parameters
@@ -160,7 +161,7 @@ theorem BoundCell.roots {ps args b} (h : BoundCell store ps args p b)
       ∃ c ∈ outer, c.2.ref.loc = b.2.ref.loc) := by
   rcases h with fresh | temp | ⟨mem, owned, ty⟩
   · exact .inl fresh.1
-  · exact .inr (.inr (.inl temp))
+  · exact .inr (.inr (.inl ⟨temp.1, temp.2.1⟩))
   have arg := typed _ _ mem
   rcases arg.rootCases with ⟨writable, path, value⟩ | ⟨read, root⟩
   · exact .inr (.inl ⟨mem_argLocs writable mem, arg.named.2, by rw [owned, writable]; rfl, path, by rw [ty]; exact value⟩)
@@ -264,9 +265,12 @@ theorem bindParams_scalar {parts} {prog : Program} {outer : Env} (fuel : Nat) :
       exact partAt_lt part
     have widen (q b) (mem : (q, b) ∈ prms.zip rest) :
         BoundCell m.store (prm :: prms) (a :: as) q b := by
-      rcases past q b mem with ⟨high, v, passed⟩ | ⟨inTemps, owned⟩ | ⟨place, eq⟩
+      rcases past q b mem with ⟨high, v, passed⟩ | ⟨inTemps, owned, origin⟩ | ⟨place, eq⟩
       · exact .inl ⟨high, v, .tail _ passed⟩
-      · exact .inr (.inl ⟨laterTemp _ inTemps, owned⟩)
+      · refine .inr (.inl ⟨laterTemp _ inTemps, owned, ?_⟩)
+        rcases origin with arg | ⟨u, arg⟩
+        · exact .inl (.tail _ arg)
+        · exact .inr ⟨u, .tail _ arg⟩
       · exact .inr (.inr ⟨.tail _ place, eq⟩)
     have prepend (b) (first : BoundCell m.store (prm :: prms) (a :: as) prm b) :
         ∀ q c, (q, c) ∈ (prm :: prms).zip (b :: rest) →
@@ -324,7 +328,7 @@ theorem bindParams_scalar {parts} {prog : Program} {outer : Env} (fuel : Nat) :
       refine Executes.pure ⟨cells.cons rfl ⟨r.loc, []⟩ w (by rw [root]; simp [notOwned])
         (by rw [partAt_root]; exact slot') (.inl (.scalar typed)) (.inl rfl) fun q c hc over => ?_, grown, ?_, ?_⟩
       · exact absurd over (tempAway r (by simp [tempLocs]) fresh below q c hc)
-      · exact prepend _ (.inr (.inl ⟨by simp [tempLocs], rfl⟩))
+      · exact prepend _ (.inr (.inl ⟨by simp [tempLocs], rfl, .inr ⟨base, .head _⟩⟩))
       · intro l mem
         simp only [tempLocs, List.mem_cons] at mem
         rcases mem with rfl | mem
@@ -341,7 +345,7 @@ theorem bindParams_scalar {parts} {prog : Program} {outer : Env} (fuel : Nat) :
       refine Executes.pure ⟨cells.cons rfl ⟨r.loc, []⟩ w (by rw [root]; simp [notOwned])
         (by rw [partAt_root]; exact slot') (.inl whole) (.inl rfl) fun q c hc over => ?_, grown, ?_, ?_⟩
       · exact absurd over (tempAway r (by simp [tempLocs]) fresh below q c hc)
-      · exact prepend _ (.inr (.inl ⟨by simp [tempLocs], rfl⟩))
+      · exact prepend _ (.inr (.inl ⟨by simp [tempLocs], rfl, .inl (.head _)⟩))
       · intro l mem
         simp only [tempLocs, List.mem_cons] at mem
         rcases mem with rfl | mem
