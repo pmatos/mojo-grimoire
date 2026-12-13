@@ -6,6 +6,7 @@ import MojoSpec.Elab.Origins
 import MojoSpec.Elab.LiveFormula
 import MojoSpec.Elab.LiveSummary
 import MojoSpec.Elab.LiveSummaryStmt
+import MojoSpec.Elab.ExitSlots
 import MojoSpec.Elab.LiveTree
 import MojoSpec.Elab.Temps
 import MojoSpec.Elab.Late
@@ -16,6 +17,8 @@ import MojoSpec.Elab.Return
 import MojoSpec.Elab.Dying
 import MojoSpec.Elab.Parts
 import MojoSpec.Elab.Assign
+import MojoSpec.Elab.ExitOperands
+import MojoSpec.Elab.ExitElaboration
 import MojoSpec.Elab.ElaborateCongr
 import MojoSpec.Elab.MustWrite
 import MojoSpec.Elab.MustMembers
@@ -58,6 +61,8 @@ explicit as a `drop` of the value, so that execution destroys only what a
 
 {includeReadable "." MojoGrimoire.Elab.LiveSummaryStmt "Summaries of statements" MojoSpec.Elab.LiveSummaryStmt (level := 1)}
 
+{includeReadable "." MojoGrimoire.Elab.ExitSlots "Slots in scope at a loop exit" MojoSpec.Elab.ExitSlots (level := 1)}
+
 {includeReadable "." MojoGrimoire.Elab.LiveTree "The summaries of a body" MojoSpec.Elab.LiveTree (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Temps "Temporaries of returned references" MojoSpec.Elab.Temps (level := 1)}
@@ -75,6 +80,10 @@ explicit as a `drop` of the value, so that execution destroys only what a
 {includeReadable "." MojoGrimoire.Elab.Parts "The assigned parts of a body" MojoSpec.Elab.Parts (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Assign "Assignments" MojoSpec.Elab.Assign (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.ExitOperands "Operands at a loop exit" MojoSpec.Elab.ExitOperands (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.ExitElaboration "Operations at a loop exit" MojoSpec.Elab.ExitElaboration (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.ElaborateCongr "Only which slots are live" MojoSpec.Elab.ElaborateCongr (level := 1)}
 
