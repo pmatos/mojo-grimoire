@@ -24,7 +24,9 @@ non-strict comparisons unchanged.
 
 :::readable MojoGrimoire.Parse.withDefaults MojoGrimoire.Parse.supplyComparisons
 *Rule for overrides.* A source method with the trait signature replaces
-the default of its name. Each remaining default follows the struct's
+the default of its name. A declaration with a wrong operand count
+retains its own diagnostic even when a default would supply the method.
+Each remaining default follows the struct's
 source members. Operators and calls written by name can use these methods.
 Without the trait, a declaration of `__eq__` supplies no `__ne__`.
 :::
@@ -42,7 +44,7 @@ inside a default uses the implementation of the trait signature.
 ```pins
 MojoGrimoire.Parse.comparisonDefaults 11002910692478089087
 
-MojoGrimoire.Parse.withDefaults 11742677720105627788
+MojoGrimoire.Parse.withDefaults 11786885695975444092
 
 MojoGrimoire.Parse.supplyComparisons 6079858277101527148
 

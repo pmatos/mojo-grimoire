@@ -40,7 +40,7 @@ def withDefaults (sd : StructDecl) : StructDecl :=
   let defaults := (comparisonDefaults sd).filter fun d =>
     match sd.methods.filter (·.name == d.name) with
     | [] => true
-    | [fd] => fd.params.length == 2 && !traitComparison sd.name fd
+    | [fd] => (operatorMisfit fd).isNone && !traitComparison sd.name fd
     | _ => false
   let methods := sd.methods.map fun fd =>
     if defaults.any (·.name == fd.name) then { fd with name := overloadName fd.name 1 }

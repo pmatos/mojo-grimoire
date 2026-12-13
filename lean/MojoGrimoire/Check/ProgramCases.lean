@@ -110,6 +110,11 @@ theorem repeatedBefore_eq (p : Program) (sd : StructDecl) (ms : List Member) (m 
   | field _ => rfl
   | init => rfl
   | deinit => rfl
-  | method j => simp [repeatedBefore, memberName_eq]
+  | method j =>
+    simp only [repeatedBefore, memberName_eq]
+    have get : (elabStruct p sd).methods[j]? = sd.methods[j]?.map (elabFun p) := by
+      simp [elabStruct]
+    rw [get]
+    cases sd.methods[j]? <;> rfl
 
 end MojoGrimoire.Check

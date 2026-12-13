@@ -43,11 +43,12 @@ def trivialMisfit (prog : Program) (sd : StructDecl) : Bool :=
 identifier cannot contain a dollar sign. -/
 def defaultOther : Name := "$other"
 
-/-- The signature required of a comparison method of the trait: both
-parameters read values of the struct, the result is a Boolean value. -/
+/-- The two operands read values of the struct. The Boolean result may
+be written as an `out` parameter, which is not an operand (#215). -/
 def traitComparison (s : Name) (fd : FunDecl) : Bool :=
-  fd.origin.isNone && fd.result == .bool && fd.params.length == 2 &&
-    fd.params.all fun p => p.conv == .read && p.ty == .struct s
+  let sig := funSig fd false
+  sig.origin.isNone && sig.result == .bool && sig.params.length == 2 &&
+    sig.params.all fun p => p.conv == .read && p.ty == .struct s
 
 /-- Comparable requires an implementation of strict order. A method with
 the wrong operand count has its own error at signature resolution. -/

@@ -58,6 +58,21 @@ private def mutableEq : List String := fields "Equatable, Movable" ++
 #guard (outcome (mutableEq ++ compareP "a.__eq__(P(1))")).any
   (· matches .rejected ⟨"main", .ambiguousCall "__eq__"⟩)
 
+-- A Boolean result written with out implements the same trait
+-- signature. A method missing its other operand keeps the arity error.
+#guard outcome (fields "Comparable, Movable" ++
+  ["    def __eq__(self, other: Self, out r: Bool):", "        r = True",
+   "    def __lt__(self, other: Self, out r: Bool):", "        r = self.x < other.x"] ++
+  compareP "a == b, a != b, a < b, a >= b, b > a, b <= a") ==
+  some (.finished ["True False True False True False"])
+#guard (outcome (fields "Equatable, Movable" ++
+  ["    def __eq__(self, out r: Bool):", "        r = True", "def main():", "    print(1)"])).any
+  (· matches .rejected ⟨_, .arityMismatch "__eq__" 2 1⟩)
+#guard outcome (fields "Equatable, Movable" ++
+  ["    def __eq__(self, other: Int, out r: Bool):", "        r = self.x == other"] ++
+  compareP "a == b, a != b, a == 1, 1 == a, a.__eq__(1)") ==
+  some (.finished ["False True True True True"])
+
 -- A missing requirement is a declaration error, after the source bodies.
 #guard outcome (fields "Comparable, Movable" ++ ["def main():", "    print(1)"]) ==
   some (.rejected ⟨"P", .traitConformance "P" "Comparable"⟩)

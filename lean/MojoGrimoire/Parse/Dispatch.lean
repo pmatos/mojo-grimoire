@@ -139,9 +139,14 @@ def inPlaceMethod : BinOp → Name
   | _ => "__iadd__"
 
 /-- The parameter of the method `fd` that takes the other operand of a
-binary operator, when `fd` takes exactly one after `self`. -/
+binary operator, when `fd` takes exactly one after `self`. An operator's
+`out` result is not an operand (#215), including when a source method
+competes with a comparison default under an internal overload name.
+A getter still takes its index from the declared parameter pair. -/
 def otherParam (fd : FunDecl) : Option Param :=
-  match fd.params with
+  let ps := if inferredOperatorArity (baseName fd.name) == some 2 then
+    fd.params.filter (·.conv != .out) else fd.params
+  match ps with
   | [_, prm] => some prm
   | _ => none
 

@@ -235,14 +235,13 @@ is: `t < u` may give an `Int`.
   is typed before its receiver is read, and an implicit copy in the
   index, or of a place passed to a `var` index parameter, also comes
   before a use of a moved or uninitialized receiver.
-- An operator method that inference calls takes two operands for a
-  binary, reflected or in-place operator and one for `__neg__`, `__bool__`
-  and `__invert__`, counting `self`. A wrong count is `arityMismatch`
-  (#214), at first lookup or after the functions' bodies if unused
-  ([the order](semantics-error-order-types.md#the-order-of-the-type-phase),
-  #231). See `rejected/operator_method_bool_extra_param*` and
-  `rejected/operator_method_add_one_operand`. Some operand counts,
-  including `__truediv__`, remain unchecked (#215).
+- A wrong [operator operand count](semantics-error-order-types.md#resolving-a-signature-where-a-body-first-uses-it)
+  gives `arityMismatch` (#214, #215) at first lookup or after the
+  functions' bodies if unused (#231). Count every parameter except
+  `out`, also when choosing a reflected method. Only `__pow__` and
+  `__ipow__` allow a third operand. See `structs/operator_method_reflected_out`.
+  A reflected call with `out` between the inputs still passes them
+  in the wrong order (#1175).
 - An in-place method must omit its result or return `None` (#200).
   This applies even to unused methods and names such as `__ipow__`
   whose operator syntax is outside the subset. A non-`None` value or a

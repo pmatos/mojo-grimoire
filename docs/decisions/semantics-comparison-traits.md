@@ -10,8 +10,13 @@ declaration alone determines conformance. Declaring a method called
 ## Defaults
 
 The comparison signature takes two `read` parameters of the struct's
-type and returns a `Bool` by value. A declaration with that signature
-replaces its own default. A method of another signature competes with
+type and returns a `Bool` by value. An `out` result has the same effect
+as a return type and contributes no operand (#215). A declaration with
+that signature replaces its own default. A method with only `self`
+and an `out` result keeps its `arityMismatch` diagnostic because the
+operand count is checked before competing overloads are renamed.
+
+A method of another valid signature competes with
 the default at a source call, with the same argument scoring as other
 overloads. For example, a `var self` method can win on a temporary where
 the `read` default wins on a variable. Two equally good candidates give

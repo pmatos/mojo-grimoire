@@ -31,7 +31,7 @@ Every field edge in a struct has the same destination. The bounded graph walk gi
 :::
 
 :::readable MojoGrimoire.Check.DeclPreservation.checkFieldNames_eq MojoGrimoire.Check.DeclPreservation.checkTrivialDestructor_eq MojoGrimoire.Check.DeclPreservation.trivialMisfit_eq MojoGrimoire.Check.DeclPreservation.repeatedFieldwise_eq MojoGrimoire.Check.DeclPreservation.checkSignature_eq MojoGrimoire.Check.DeclPreservation.checkFunctionName_eq MojoGrimoire.Check.DeclPreservation.checkFieldDecls_eq MojoGrimoire.Check.DeclPreservation.checkCopying_eq MojoGrimoire.Check.DeclPreservation.checkCopyField_eq MojoGrimoire.Check.DeclPreservation.initParams_eq MojoGrimoire.Check.DeclPreservation.checkInits_congr MojoGrimoire.Check.DeclPreservation.checkInitDecls_eq
-Checking parameter and field declarations, active or replaced fieldwise initializers, and synthesized copy initializers produces the same verdict. This includes duplicate field or method names, repeated initializer signatures, and invalid copy policies. So do the two rules of `TrivialRegisterPassable`, a destructor and a field that is not register-passable. So does the check of every initializer, its receiver, then each parameter, then a repeated signature, before the fieldwise repeat, and the clash of a field named copy with the method a copyable struct has: making ownership explicit preserves each initializer's name, parameters, result type and reference origin.
+The parameters of each initializer reach the same struct declarations in the same order. Checking parameter and field declarations, active or replaced fieldwise initializers, and synthesized copy initializers produces the same verdict. This includes duplicate field or method names, repeated initializer signatures, and invalid copy policies. So do the two rules of `TrivialRegisterPassable`, a destructor and a field that is not register-passable. So does the check of every initializer, its receiver, then each parameter, then a repeated signature, before the fieldwise repeat, and the clash of a field named copy with the method a copyable struct has: making ownership explicit preserves each initializer's name, parameters, result type and reference origin.
 :::
 
 :::readable MojoGrimoire.Check.DeclPreservation.completeMembers_eq MojoGrimoire.Check.DeclPreservation.defaultMembers_eq MojoGrimoire.Check.DeclPreservation.completeOrder_eq MojoGrimoire.Check.DeclPreservation.declOrder_eq
@@ -91,17 +91,17 @@ MojoGrimoire.Check.DeclPreservation.checkSignature_eq 333786298784887290
 
 MojoGrimoire.Check.DeclPreservation.checkFunctionName_eq 14306471993379940403
 
-MojoGrimoire.Check.DeclPreservation.checkFieldDecls_eq 16992902536220303075
+MojoGrimoire.Check.DeclPreservation.checkFieldDecls_eq 511575496853945505
 
 MojoGrimoire.Check.DeclPreservation.checkCopying_eq 16525886143019615318
 
 MojoGrimoire.Check.DeclPreservation.checkCopyField_eq 17329411365568001932
 
-MojoGrimoire.Check.DeclPreservation.initParams_eq 8997144604515798471
+MojoGrimoire.Check.DeclPreservation.initParams_eq 1226417204565074688
 
-MojoGrimoire.Check.DeclPreservation.checkInits_congr 17930395009552218163
+MojoGrimoire.Check.DeclPreservation.checkInits_congr 16139947416260186186
 
-MojoGrimoire.Check.DeclPreservation.checkInitDecls_eq 12254751296287311117
+MojoGrimoire.Check.DeclPreservation.checkInitDecls_eq 11672953307126048564
 
 MojoGrimoire.Check.DeclPreservation.completeMembers_eq 5297946942155372538
 

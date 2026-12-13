@@ -21,7 +21,7 @@ declaration in the order of the declarations, and each method's with its
 struct's members. A body that uses a function or a method makes Mojo
 resolve its signature at that use.
 
-:::readable MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.resolveStruct
+:::readable MojoGrimoire.Check.rejectedDependency MojoGrimoire.Check.resolveStruct
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it, or a
 free function's signature before it, reaches it. Its conformances are
@@ -32,14 +32,21 @@ method has a field's name (`checkFieldNames`), a
 `traitConformance` (`checkTrivialDestructor`). Then the rest of its
 declaration is checked (`checkFieldDecls`): its destructor, each of its
 initializers in the order they are declared, and then its field types.
+Each initializer parameter resolves the struct it reaches at this point,
+before any later parameter or field type. An ordinary method's parameters
+do not resolve struct declarations here.
 Then, field by field, a field that is a
 list or an array of a struct, at any depth, resolves that struct now if
 it is not resolved yet. A struct that declares no destructor,
 `__deinit__` or its older name `__del__`, gets one synthesized,
-which needs each such field's type to be `Deinitable`: a
-field whose struct is still being resolved closes a cycle and is rejected
-there, `recursiveStruct`, when it lies on a cycle with no field through a
-list; the others are accepted, which Appendix A lists as a divergence. A struct that declares either
+which needs each such field's type to be `Deinitable`. A field whose
+struct is still being resolved is rejected there, `recursiveStruct`
+(`rejectedDependency`). This includes a field that leads back to a
+struct through an initializer parameter alone. For example, when
+`S.__init__` takes a `List[Pair]`, a field of `Pair` of type `Array[S, 2]`
+needs `S` before its declaration is complete. There is one exception.
+If the field closes cycles of fields and all of them pass through a
+list, the field is accepted, as Appendix A explains. A struct that declares either
 goes on only through a field of lists or arrays of lists or
 arrays, and is never rejected so. A field of a struct type leads nowhere.
 After these fields resolve the structs they reach, an explicit
@@ -53,8 +60,8 @@ implicitly, has the method `copy`, so a field named `copy` redefines it,
 the declaration, before the struct's other methods and every body.
 :::
 
-:::readable MojoGrimoire.Check.paramStruct MojoGrimoire.Check.resolveReached MojoGrimoire.Check.resolveConformances MojoGrimoire.Check.resolveParams MojoGrimoire.Check.resolveSignature
-*Rule: a signature resolves the structs it names.* The parameters resolve
+:::readable MojoGrimoire.Check.resolveReached MojoGrimoire.Check.resolveConformances MojoGrimoire.Check.resolveParams MojoGrimoire.Check.resolveSignature
+*Rule: a free function's signature resolves the structs it names.* The parameters resolve
 in their order, and then the result. A list or an array of a struct, under
 any number of lists and arrays, resolves that struct's declaration at the
 function's place, as a field does (`resolveStruct`). A `mut`, `var` or
@@ -130,13 +137,16 @@ their order from the first, with none resolved yet (`resolvedFrom`): the
 two give the same result at every use.
 :::
 
-:::readable MojoGrimoire.Check.methodResolution MojoGrimoire.Check.funResolution MojoGrimoire.Check.calleeResolution MojoGrimoire.Check.subscriptCallee MojoGrimoire.Check.resolvedEarly MojoGrimoire.Check.resolveCallee MojoGrimoire.Check.lateResolution
+:::readable MojoGrimoire.Check.methodResolution MojoGrimoire.Check.funResolution MojoGrimoire.Check.calleeResolution MojoGrimoire.Check.subscriptCallee MojoGrimoire.Check.resolvedEarly MojoGrimoire.Check.resolveCallee MojoGrimoire.Check.lateResolution (pin := MojoGrimoire.Check.inferredOperatorArity) (pin := MojoGrimoire.Check.malformedRepeat)
 *Rule: a signature resolved where a body first uses it.* A body that
 calls a free function, or looks a method up, by name, by an operator or
 by a subscript, resolves the callee's signature there: its error is the
 call's, before the rest of the body. A call by name, of a function or of
 a method that no operator, subscript or value called through its
-`__call__` looks up, resolves it before its arguments are typed. A
+`__call__` looks up, resolves it before its arguments are typed. This
+includes `T.__truediv__(t, zz)`, where the operand count of the
+declaration is checked before `zz`. Only the operators that inference
+calls (`inferredOperatorArity`) have the later resolution below. A
 subscript, and a call by name of a getter or a setter, resolve it once
 the receiver is typed, as `xs[zz][0]` reports `zz`. An operator, a value
 called through its `__call__`, and a call by name of their methods, type
@@ -146,8 +156,10 @@ structs that a list or an array in it reaches, and its conventions, and
 then the names of its origin, where a `read` $`\mathsf{Int}` or
 $`\mathsf{Bool}` is rejected. Then a by-value `var` origin is
 checked, and the other conventions are left to its body. A method's lookup resolves its struct's
-declaration first, and then the method's signature alone, as at its
-declaration: no other method of the struct. A
+declaration first, then the method's signature as at its declaration.
+A second declaration with a wrong operator count or an invalid in-place
+result (`malformedRepeat`) resolves next. No method of another name
+resolves at this lookup. A
 struct that the declarations resolved in their order is not resolved
 again. A struct's initializer is resolved with its struct, and a
 variable that hides the callee's name resolves nothing.
@@ -164,13 +176,9 @@ other type has none.
 ```pins
 MojoGrimoire.Check.ownedByValue 15837839528039633656
 
-MojoGrimoire.Check.containerStruct 13179957797239373147
+MojoGrimoire.Check.rejectedDependency 4074378831978677714
 
-MojoGrimoire.Check.nestedContainer 8189343124578578157
-
-MojoGrimoire.Check.resolveStruct 11113130759514308521
-
-MojoGrimoire.Check.paramStruct 5360124173207051785
+MojoGrimoire.Check.resolveStruct 11905823842026204871
 
 MojoGrimoire.Check.resolveReached 2358794086127570018
 
@@ -186,23 +194,23 @@ MojoGrimoire.Check.originNames 1977160257358076909
 
 MojoGrimoire.Check.methodSignature 16566077369771298486
 
-MojoGrimoire.Check.operatorArity 5601710039923366594
+MojoGrimoire.Check.operatorArity 11012524014875023961
 
-MojoGrimoire.Check.operatorMisfit 11633714259834690144
+MojoGrimoire.Check.operatorMisfit 15368741229361155465
 
-MojoGrimoire.Check.methodResolution 15006014099290694427
+MojoGrimoire.Check.methodResolution 16943211174090315662
 
 MojoGrimoire.Check.funResolution 2359453834447174366
 
 MojoGrimoire.Check.calleeResolution 15372601824747564260
 
-MojoGrimoire.Check.resolvedEarly 5342784912733464041
+MojoGrimoire.Check.resolvedEarly 13767017208865608358
 
 MojoGrimoire.Check.resolveCallee 9522956877267364383
 
 MojoGrimoire.Check.lateResolution 4227208632450965044
 
-MojoGrimoire.Check.structMisfit 12466636300393603242
+MojoGrimoire.Check.structMisfit 10776345827205039381
 
 MojoGrimoire.Check.resolvedFrom 711748836283772664
 
@@ -210,7 +218,11 @@ MojoGrimoire.Check.resolvedInOrder 8074244562689089237
 
 MojoGrimoire.Check.subscriptCallee 15008275132665462168
 
-MojoGrimoire.Check.methodResolution_inOrder 4580148192768909567
+MojoGrimoire.Check.methodResolution_inOrder 1672880511901877690
 
 MojoGrimoire.Check.funResolution_inOrder 14392197178313432859
+
+MojoGrimoire.Check.inferredOperatorArity 5601710039923366594
+
+MojoGrimoire.Check.malformedRepeat 13339866989587857647
 ```

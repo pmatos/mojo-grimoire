@@ -110,7 +110,7 @@ theorem evalListMethodFrame {prog : Program} {env : Env} {m : Machine} {vars : L
     intro vs s given grown
     apply (method loc es vs s (grown.list slot) typed given).weaken
     rintro r _ ⟨returned, ws, updated, scalars⟩
-    have kept := (frame.overwrite grown).writeSame (nameEq.symm ▸ found) lookup writable
+    have kept := ScalarFrame.writeSame (frame.overwrite grown) (nameEq.symm ▸ found) lookup writable
       (cell.replaceList list elem scalars)
     exact ⟨returned, updated.symm ▸ kept,
       (Confined.ofOverwrites grown).trans (updated.symm ▸ Confined.set (.list ws) named fun _ _ eq => by rw [grown.list slot] at eq; cases eq)⟩

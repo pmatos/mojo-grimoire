@@ -37,7 +37,9 @@ declaration's resolution (`resolveStruct`).
 
 :::readable MojoGrimoire.Check.defaultOther MojoGrimoire.Check.traitComparison MojoGrimoire.Check.checkComparable MojoGrimoire.Check.suppliedMethod
 *Comparison signatures.* The receiver and the other operand are both
-`read` parameters of the struct's type. The result is a Boolean value.
+`read` parameters of the struct's type. The Boolean result may be
+written as a return type or an `out` parameter. Neither spelling adds
+an operand.
 A `Comparable` struct without `__lt__` of that signature fails with
 `traitConformance`. Source members are checked before this requirement,
 including the operand count of a declared operator. Methods supplied by
@@ -64,7 +66,7 @@ MojoGrimoire.Check.trivialMisfit 4863030385582861251
 
 MojoGrimoire.Check.defaultOther 2999334733515590371
 
-MojoGrimoire.Check.traitComparison 13524380722303545521
+MojoGrimoire.Check.traitComparison 2858612248933839319
 
 MojoGrimoire.Check.checkComparable 12306264500263872054
 
