@@ -60,9 +60,11 @@ take a `read` $`\mathsf{Int}` and give a generic $`t`; these take the
 list `read`. `count` and `__contains__` exist only when the elements are
 compared as for a list's `__eq__` (`seqElem`); for a struct element they
 are not yet specified. A call of `__getitem__` with one argument is the
-subscript of the list, and so is a call of `unsafe_get` whose index is an
-$`\mathsf{Int}` that is no constant below zero, a literal of one
-$`\mathsf{Int}` read as that $`\mathsf{Int}`.
+subscript of the list. A call of `unsafe_get` with an $`\mathsf{Int}`
+index gives a reference to the element, even for a negative constant.
+A one-element integer literal supplies the integer it contains. The
+bounds check runs when the reference is formed. A copy of the value
+still requires an implicitly copyable element.
 `byte_length`, named with the size of the element type
 (`byteLengthName`), gives an $`\mathsf{Int}` and takes the list `read`.
 :::

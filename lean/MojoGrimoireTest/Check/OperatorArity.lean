@@ -23,8 +23,14 @@ private def fixed (m : Name) (n : Nat) : Bool :=
   misfit m n == none &&
   misfit m (n + 1) == some (.arityMismatch m n (n + 1))
 
-#guard ["__neg__", "__pos__", "__invert__", "__bool__", "__await__", "__mlir_i1__"].all
+#guard ["__neg__", "__pos__", "__invert__", "__bool__", "__await__"].all
   fun m => fixed m 1
+
+-- The only count that fits reaches the required MLIR result (#1172).
+#guard misfit "__mlir_i1__" 0 == some (.arityMismatch "__mlir_i1__" 1 0)
+#guard misfit "__mlir_i1__" 1 == some (.invalidReturn "__mlir_i1__")
+#guard misfit "__mlir_i1__" 1 true == some (.invalidReturn "__mlir_i1__")
+#guard misfit "__mlir_i1__" 2 == some (.arityMismatch "__mlir_i1__" 1 2)
 
 #guard ["__eq__", "__ne__", "__lt__", "__le__", "__gt__", "__ge__", "__contains__",
   "__is__", "__isnot__", "__rpow__"].all fun m => fixed m 2

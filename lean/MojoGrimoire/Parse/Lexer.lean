@@ -13,6 +13,12 @@ the end of the line. A line whose first character is `;` changes no
 indentation: its `;` is `lineSemi`, with the line's indentation, which the
 parser takes as the end of the simple statement on the line before, or
 rejects, as the compiler does (#906).
+
+The compiler reports an error in the text of a file before an earlier
+error of a declaration, but a dedent to no enclosing indentation in the
+order of the file (#1035). So `Lexed` keeps the two apart: the first stops
+the tokens, and the second lets them go on, with the line indented as it
+is.
 -/
 
 namespace MojoGrimoire.Parse
@@ -45,10 +51,18 @@ structure SyntaxError where
   message : String
   deriving DecidableEq, Repr
 
+/-- What the lexer reads of a file: its tokens; the error that stopped
+them, if any, such as a string with no closing quote; and the first dedent
+to no enclosing indentation, if any. -/
+structure Lexed where
+  tokens : List Token
+  fileError : Option SyntaxError := none
+  layoutError : Option SyntaxError := none
+
 /-- The symbols, longest first, so that `->` is read before `-`. -/
 def symbols : List String :=
   ["->", "//", "==", "!=", "<=", ">=", "+=", "-=", "*=", "(", ")", "[", "]", ",", ":", ";",
-   ".", "=", "+", "-", "*", "%", "<", ">", "^", "@"]
+   ".", "=", "+", "-", "*", "%", "<", ">", "^", "@", "&"]
 
 /-- Whether `c` may start a name. -/
 def isNameStart := Core.Name.isStart
@@ -186,39 +200,61 @@ def isBlank (cs : List Char) : Bool :=
   | [] => true
   | c :: _ => c == '#'
 
-/-- The tokens of the lines numbered from n, given the stack of enclosing
-indentations, bracket depth and any open string. A line inside a string
-or brackets continues the logical line before it, and so does a line whose
-first character is a semicolon, as far as the layout goes. -/
-def lexLines : List String → Nat → List Nat → Nat → Option OpenString →
-    Except SyntaxError (List Token)
-  | [], _, _, _, some s => throw ⟨s.opened, "unterminated string"⟩
-  | [], n, stack, _, none =>
-    pure ((stack.dropLast.map fun _ => ⟨.dedent, n⟩) ++ [⟨.newline, n⟩])
-  | l :: ls, n, stack, depth, pending => do
+/-- The tokens that end a file at the line `n`, given the stack of
+enclosing indentations. -/
+def closeFile (n : Nat) (stack : List Nat) : List Token :=
+  (stack.dropLast.map fun _ => ⟨.dedent, n⟩) ++ [⟨.newline, n⟩]
+
+/-- Keep the layout and tokens of lines joined by an open string until it
+closes. A text error discards that group. A bad dedent records a layout
+error and opens a block at the new indentation so scanning can continue. -/
+def lexLines : List String → Nat → List Nat → Nat →
+    Option (OpenString × List Token × List Nat × Option SyntaxError) → Lexed
+  | [], n, stack, _, pending =>
+    { tokens := closeFile n stack
+      fileError := pending.map fun p => ⟨p.1.opened, "unterminated string"⟩ }
+  | l :: ls, n, stack, depth, pending =>
     let cs := l.toList
-    if pending.isNone && isBlank cs then return ← lexLines ls (n + 1) stack depth none
-    let (layout, chars, stack') : List Token × List Char × List Nat ←
-      if pending.isSome || depth > 0 then pure ([], cs, stack)
-      else
+    if pending.isNone && isBlank cs then lexLines ls (n + 1) stack depth none else
+    let (held, chars, stack', misindent) : List Token × List Char × List Nat × Option SyntaxError :=
+      match pending with
+      | some (_, held, nextStack, err) => (held, cs, nextStack, err)
+      | none =>
+        if depth > 0 then ([], cs, stack, none) else
         let col := indentation cs
         match cs.drop col with
-        | ';' :: rest => pure ([⟨.lineSemi col, n⟩], rest, stack)
+        | ';' :: rest => ([⟨.lineSemi col, n⟩], rest, stack, none)
         | _ =>
           let top := stack.headD 0
-          if col > top then pure ([⟨.indent col, n⟩], cs, col :: stack)
-          else if col == top then pure ([], cs, stack)
+          if col > top then ([⟨.indent col, n⟩], cs, col :: stack, none)
+          else if col == top then ([], cs, stack, none)
           else
-            let popped := stack.takeWhile (· > col)
+            let dedents : List Token := (stack.takeWhile (· > col)).map fun _ => ⟨.dedent, n⟩
             let rest := stack.dropWhile (· > col)
-            if rest.headD 0 != col then throw ⟨n, "a dedent to no enclosing indentation"⟩
-            pure (popped.map (fun _ => ⟨.dedent, n⟩), cs, rest)
-    let (toks, d, next) ← lexLine n chars depth pending
-    let nl : List Token := if d > 0 || next.isSome then [] else [⟨.newline, n⟩]
-    pure (layout ++ toks ++ nl ++ (← lexLines ls (n + 1) stack' d next))
+            if rest.headD 0 == col then (dedents, cs, rest, none)
+            else (dedents ++ [⟨.indent col, n⟩], cs, col :: rest,
+              some ⟨n, "a dedent to no enclosing indentation"⟩)
+    match lexLine n chars depth (pending.map Prod.fst) with
+    | .error e => { tokens := closeFile n stack, fileError := some e }
+    | .ok (toks, d, some s) =>
+      lexLines ls (n + 1) stack d (some (s, held ++ toks, stack', misindent))
+    | .ok (toks, d, none) =>
+      let nl : List Token := if d > 0 then [] else [⟨.newline, n⟩]
+      let after := lexLines ls (n + 1) stack' d none
+      { after with
+        tokens := held ++ toks ++ nl ++ after.tokens
+        layoutError := misindent <|> after.layoutError }
 
-/-- The tokens of a `.mojo` file. -/
-def lex (source : String) : Except SyntaxError (List Token) :=
+/-- The tokens of a `.mojo` file, with its errors. -/
+def lexAll (source : String) : Lexed :=
   lexLines (source.splitOn "\n") 1 [0] 0 none
+
+/-- The tokens of a `.mojo` file that has no error in its text or its
+layout. -/
+def lex (source : String) : Except SyntaxError (List Token) :=
+  let lexed := lexAll source
+  match lexed.fileError <|> lexed.layoutError with
+  | some e => throw e
+  | none => pure lexed.tokens
 
 end MojoGrimoire.Parse

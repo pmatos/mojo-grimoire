@@ -136,7 +136,75 @@ delayed load. A nested call first copies the other pair's second field,
 then forwards two mutable fields and a scalar copy. The source probe
 prints `7 7 4 3 4` on the pin.
 
-Step 3a still needs to handle general argument expressions and prove
-the smaller-fuel premise from the grammar, including permissions for
-field assignments and nested calls, in the `runOpFunctions` induction.
-The public fragment is unchanged.
+## Step 3a, part 6 — assignments and nested call statements
+
+`FieldPermissions` relates mutable variables to their absolute
+`parameterWrites` paths. `ParamCellsAt.permissions` derives it from the
+parameter frame. The same paths apply to every statement in a block.
+`execBlock_cons` and `execBlock_nil` sequence blocks for both the
+scalar proof and the proof with borrowed parts. `execFieldStep`
+transports permissions through a step that can update initialization
+information but has no new bindings or early return.
+
+`checkedFieldAssignment` uses the same successful assignment check
+as a write through `self`. It obtains permission to change the base of
+a direct field path and the required type of the expression. Starting
+from a fully initialized variable, writing a field preserves its
+initialization but can change the record of touched paths. The proof
+uses `ScalarWeaker` to carry the frame across that change. The
+expression is checked in ordinary value mode and can record changes
+but must leave the variable records alone. Its execution may change
+the store within the same permissions. `checkedFieldCopy` supplies
+both premises for a scalar read through a borrowed parameter.
+
+`checkedScalarParam` covers assignment to a mutable scalar parameter
+with its entry record. This uses the same validation rule as assignment
+to an initializer parameter and the same execution rule,
+`assignWholePart`, as a write through a struct parameter. A scalar
+borrow of a field updates that exact part, even in a cell with blank
+siblings. `WholeValue.overwritePart` supplies the common store proof.
+
+`checkedFieldCall` obtains the underlying call check from an accepted
+call statement. Each mutable argument in `fieldWrites` extends the
+path of a mutable variable of the caller. `evalCall_fields` uses the
+callee's smaller-fuel block proof. The result can be discarded with
+the same execution rule as other call statements. The caller regains
+its frame with the effects restricted to the permitted struct paths.
+
+`MojoGrimoireTest/Soundness/FieldBody.lean` proves both block premises
+from program acceptance for a function that assigns
+`p.left.a = p.right.b` and calls `bump(p.left.a, p.left.b)`. The callee
+sets `a = 7` then `b = a`. The source probe prints `7 7 3 4` on the pin.
+
+## Step 3a, part 7 — expressions in a borrowing frame
+
+`evalTypedAt` is the shared induction over `ScalarTyped`. An
+`EvalContext` selects the frame, field permissions and the premise on
+calls at each fuel. The existing `evalTyped` specializes it to
+`SafeCalls` and no field writes, as used in `runOpFunctions`. An
+initializer's existing guarantee that calls cannot change the receiver
+still uses this specialization.
+
+The induction handles all expression forms, including delayed operand
+loads, reads through references, lists, printing and fieldwise
+construction. `CallSteps` asks for the ordinary and explicit initializer
+rules only at call sites in the expression. They receive the induction
+hypotheses for their arguments. Each must establish `CallRunsAt` for
+`evalCall` alone. The shared proof derives result and operand evaluation
+from that step, and value evaluation for scalars.
+The argument contract still requires
+mutable actuals to be variables.
+
+`fieldUse` accepts a `ReadableRoot`, which can be a mutable parameter.
+`checkedTypedFieldAssignment` combines the shared expression proof
+with the validation and execution rule for writing a field.
+`MojoGrimoireTest/Soundness/FieldBody.lean` applies it to
+`p.left.a = -p.right.b` from an accepted function and concrete parameter
+bindings. The test discharges the typing and call premises. The field
+becomes `-4` and its siblings keep their values.
+
+Step 3a still needs to generalize the rules for mixed argument lists,
+supply the call steps for borrowed frames, and extend validation of
+whole bodies beyond the current read-only struct roots. The statement
+and function inductions in `runOpFunctions` have yet to establish
+`FieldBlock` in general. The public fragment is unchanged.

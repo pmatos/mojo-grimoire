@@ -64,7 +64,7 @@ and a function are not; it has one `out` parameter at most, and none with
 a result; a `deinit` parameter only as a method, of its struct's type; a later
 `out self` only in `__init__`; a method's `self` (`selfValid`); an origin
 that names parameters passed as locations (`MojoGrimoire.Check.checkOrigin`);
-and an operator method's operand count and in-place result
+and an operator method's operand count and result requirement
 (`MojoGrimoire.Check.operatorMisfit`). Where the checker is stricter than
 the compiler here, the name keeps the checker's error, never exit 3. -/
 def Declared.valid (prog : Program) (d : Declared) : Bool :=

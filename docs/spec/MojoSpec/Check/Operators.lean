@@ -24,7 +24,7 @@ result, whatever its operands, is also what inference gives it, but for
 (`testedSame`). A `Bool`
 compared with an empty literal is a type mismatch, found from the forms
 of the operands before they are read. Mojo checks the operand count
-and any in-place result when it resolves an operator method's signature
+and any result requirement when it resolves an operator method's signature
 (`operatorMisfit`).
 
 :::readable MojoGrimoire.Check.compares
@@ -39,10 +39,8 @@ $`\mathsf{Bool}` and the right one is an empty literal with no type,
 the literal is the argument `rhs` of the $`\mathsf{Bool}`'s method,
 which Mojo cannot convert to a $`\mathsf{Bool}`: a type
 mismatch, found from the operands' forms before they are read.
-A literal with typed elements is one too when its first element is an
-$`\mathsf{Int}`, a list, an array, a struct or `None`, and so is one that
-holds an empty literal (`boolRhsMisfit`); the others are not yet
-specified, and an empty literal on the left has no type at all.
+A nonempty literal may reach the initializers of $`\mathsf{Bool}`
+(`boolRhsMisfit`). An empty literal on the left has no type at all.
 :::
 
 :::readable MojoGrimoire.Check.binaryResult
@@ -72,7 +70,7 @@ $`\mathsf{Bool}`, an $`\mathsf{Int}` or a list, and give a $`\mathsf{Bool}`
 (`testable`).
 :::
 
-:::readable MojoGrimoire.Check.inferredOperatorArity MojoGrimoire.Check.inPlaceOperator MojoGrimoire.Check.operatorArity MojoGrimoire.Check.operatorMisfit MojoGrimoire.Check.malformedRepeat
+:::readable MojoGrimoire.Check.inferredOperatorArity MojoGrimoire.Check.inPlaceOperator MojoGrimoire.Check.operatorArity MojoGrimoire.Check.methodOnlyOperator MojoGrimoire.Check.operatorMisfit MojoGrimoire.Check.malformedRepeat
 *Rule: the operands of an operator method.* Count every parameter except
 an `out` parameter. A wrong count gives `arityMismatch`, even on a method
 that inference never calls.
@@ -87,10 +85,20 @@ that inference never calls.
   forms, such as `__rsub__` and `__isub__`.
 - `__pow__` and `__ipow__` take two or three. `__rpow__` takes two.
 
+Mojo reserves the names in this list for methods, except for
+`__await__` and the in-place forms (`methodOnlyOperator`). A free
+function named `__pow__` therefore gives `notAMethod` with one, two
+or three operands.
+
 Inference calls only the arithmetic methods for addition, subtraction,
 multiplication, floor division and remainder and their reflected forms,
 the in-place forms of the first three, the six comparisons from
 `__eq__` to `__ge__`, and `__neg__`, `__bool__` and `__invert__`.
+
+After its operand count fits, `__mlir_i1__` requires the result
+`__mlir_type.i1`. No type in the subset is that type. An omitted result,
+`Bool`, `Int`, `None`, a reference or an `out` result all give
+`invalidReturn`, even when the method is unused.
 
 An in-place method with two operands must omit its result or return
 `None`. This also holds for `__ipow__` with three operands. A value of
@@ -152,7 +160,9 @@ MojoGrimoire.Check.unaryTy 12493490378394360936
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
 
-MojoGrimoire.Check.operatorMisfit 15368741229361155465
+MojoGrimoire.Check.methodOnlyOperator 14427092937551693376
+
+MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
 MojoGrimoire.Check.constInt 16318295471382167729
 

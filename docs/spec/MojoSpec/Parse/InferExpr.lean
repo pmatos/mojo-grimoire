@@ -121,7 +121,10 @@ For example, if `x` is an `Int` parameter, `x^.copy()` copies `x` and
 
 
 :::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArgsWith MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (pin := MojoGrimoire.Parse.literalResult)
-*Definition: the types of places and expressions.* A variable has its
+*Definition: the types of places and expressions.* A written collection
+name is resolved before the arguments of its call. A variable named
+`List` or `Array` takes the brackets as a subscript (`collectionType`).
+A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list or array, or $`\mathsf{Int}` for the element of
 an $`\mathsf{Int}`, and $`p\,\hat{}` the type of $`p`. A literal has its own type, and
@@ -251,7 +254,7 @@ $`p` itself.
 ```pins
 MojoGrimoire.Parse.inferPlace 13838682978538503023
 
-MojoGrimoire.Parse.inferExpr 5468504594651508798
+MojoGrimoire.Parse.inferExpr 2207584154667116634
 
 MojoGrimoire.Parse.literalResult 5377527077705546913
 

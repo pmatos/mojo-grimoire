@@ -3,20 +3,30 @@ import MojoSpecSite.ReadableElab
 import MojoSpec.Elab.Slots
 import MojoSpec.Elab.Live
 import MojoSpec.Elab.Origins
+import MojoSpec.Elab.OwnedIndex
 import MojoSpec.Elab.LiveFormula
 import MojoSpec.Elab.LiveSummary
 import MojoSpec.Elab.LiveSummaryStmt
+import MojoSpec.Elab.ExitSlots
 import MojoSpec.Elab.LiveTree
 import MojoSpec.Elab.Temps
 import MojoSpec.Elab.Late
 import MojoSpec.Elab.Operands
+import MojoSpec.Elab.CopyDrops
 import MojoSpec.Elab.Operations
+import MojoSpec.Elab.OperationFacts
+import MojoSpec.Elab.OperationTransfers
 import MojoSpec.Elab.Return
 import MojoSpec.Elab.Dying
 import MojoSpec.Elab.Parts
 import MojoSpec.Elab.Assign
+import MojoSpec.Elab.ExitOperands
+import MojoSpec.Elab.ExitElaboration
 import MojoSpec.Elab.ElaborateCongr
 import MojoSpec.Elab.MustWrite
+import MojoSpec.Elab.MustMembers
+import MojoSpec.Elab.MustCtx
+import MojoSpec.Elab.Flat
 import MojoSpec.Elab.LiveHeld
 import MojoSpec.Elab.Elaborate
 import MojoSpec.Elab.ElaborateLive
@@ -50,11 +60,15 @@ explicit as a `drop` of the value, so that execution destroys only what a
 
 {includeReadable "." MojoGrimoire.Elab.Origins "The origins of references" MojoSpec.Elab.Origins (level := 1)}
 
+{includeReadable "." MojoGrimoire.Elab.OwnedIndex "Selecting owned slots in order" MojoSpec.Elab.OwnedIndex (level := 1)}
+
 {includeReadable "." MojoGrimoire.Elab.LiveFormula "Formulas over the live slots" MojoSpec.Elab.LiveFormula (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.LiveSummary "Summaries of liveness" MojoSpec.Elab.LiveSummary (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.LiveSummaryStmt "Summaries of statements" MojoSpec.Elab.LiveSummaryStmt (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.ExitSlots "Slots in scope at a loop exit" MojoSpec.Elab.ExitSlots (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.LiveTree "The summaries of a body" MojoSpec.Elab.LiveTree (level := 1)}
 
@@ -64,7 +78,13 @@ explicit as a `drop` of the value, so that execution destroys only what a
 
 {includeReadable "." MojoGrimoire.Elab.Operands "What an operation destroys" MojoSpec.Elab.Operands (level := 1)}
 
+{includeReadable "." MojoGrimoire.Elab.CopyDrops "Copies before late getters" MojoSpec.Elab.CopyDrops (level := 1)}
+
 {includeReadable "." MojoGrimoire.Elab.Operations "Destruction in operations" MojoSpec.Elab.Operations (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.OperationFacts "What elaboration returns" MojoSpec.Elab.OperationFacts (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.OperationTransfers "What elaboration transfers" MojoSpec.Elab.OperationTransfers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Return "The values of a return" MojoSpec.Elab.Return (level := 1)}
 
@@ -72,11 +92,21 @@ explicit as a `drop` of the value, so that execution destroys only what a
 
 {includeReadable "." MojoGrimoire.Elab.Assign "Assignments" MojoSpec.Elab.Assign (level := 1)}
 
+{includeReadable "." MojoGrimoire.Elab.ExitOperands "Operands at a loop exit" MojoSpec.Elab.ExitOperands (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.ExitElaboration "Operations at a loop exit" MojoSpec.Elab.ExitElaboration (level := 1)}
+
 {includeReadable "." MojoGrimoire.Elab.ElaborateCongr "Only which slots are live" MojoSpec.Elab.ElaborateCongr (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Dying "Parameters that die field by field" MojoSpec.Elab.Dying (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.MustWrite "What each suffix assigns" MojoSpec.Elab.MustWrite (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.MustMembers "Writes across reference bindings" MojoSpec.Elab.MustMembers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.MustCtx "Which operations depend on later writes" MojoSpec.Elab.MustCtx (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.Flat "Writes in straight-line blocks" MojoSpec.Elab.Flat (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.LiveHeld "Parts held at last use" MojoSpec.Elab.LiveHeld (level := 1)}
 
