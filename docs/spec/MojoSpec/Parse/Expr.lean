@@ -17,8 +17,8 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::
 
 The syntax of expressions, with Mojo's precedence, loosest first: `or`,
-`and`, `not`, comparisons, `+` and `-`, `*`, `//` and `%`, unary `-`, and
-then the postfix forms of a primary expression.
+`and`, `not`, comparisons, `+` and `-`, `*`, `//` and `%`, unary `-` and `~`,
+and then the postfix forms of a primary expression.
 
 A postfix chain starts from a primary expression. From a name, it stays a
 place while it reads fields and indices; `x^`, `x.copy()`, a method call
@@ -32,6 +32,11 @@ argument (`typeArgument`), so `List[None]` is not a list of `None`. `List[T](e�
 with arguments is a call of `List`'s initializer, which is valid only
 for one argument, a list or an array of `T` that it copies, or a call of
 the standard library's `range`. Other iterables are outside the subset.
+
+`List.a` written without `[…]` is a field of the name `List` when the type
+lacks `a`, and when `a` is a member of `List` that is assigned to. The other
+uses of the prelude type without `[…]` are syntax errors. A local variable
+named `List` follows the ordinary rules for variables.
 
 `^` is also binary XOR, which is outside the subset. `^` after a term is XOR when the next token of the logical line can start
 an expression and is not `.`, and a transfer otherwise.
@@ -59,7 +64,7 @@ is next.
 :::readable MojoGrimoire.Parse.nonOperandKeywords MojoGrimoire.Parse.startsOperand
 *Definition: tokens that start an operand.* A token can start an
 expression when it is an integer or string literal, one of the symbols
-`+`, `-`, `*`, `(`, `[` and `==`, or a name that is not one of Mojo's
+`+`, `-`, `~`, `*`, `(`, `[` and `==`, or a name that is not one of Mojo's
 keywords `and`, `as`, `assert`, `break`, `case`, `class`,
 `continue`, `del`, `elif`, `else`, `except`, `finally`, `for`, `from`,
 `global`, `if`, `import`, `in`, `is`, `match`, `nonlocal`, `or`, `pass`,
@@ -67,6 +72,12 @@ keywords `and`, `as`, `assert`, `break`, `case`, `class`,
 `__extension`, `__mlir_region`, `__match` and `__enum`. The end of a
 logical line, a change of indentation and a `;` that starts a line start
 no expression.
+:::
+
+:::readable MojoGrimoire.Parse.atListField
+*Definition: a field of `List`.* After the prelude name `List`, a field is next when
+`.` and a name $`a` follow, and either `List` has no attribute $`a`, or $`a`
+is a member of `List` that `=`, `+=`, `-=` or `*=` follows.
 :::
 
 :::readable MojoGrimoire.Parse.stringRest
@@ -92,7 +103,7 @@ A type as an index, the pair in `Array[T, n]`, and the callee in
 $$`\begin{array}{lcl}
 e & ::= & e~\mathsf{or}~e \mid e~\mathsf{and}~e \mid \mathsf{not}~e \\
  & \mid & e \mathbin{\mathit{cmp}} e \mid e + e \mid e - e \\
- & \mid & e * e \mid e~/\!/~e \mid e \mathbin{\%} e \mid -e \\
+ & \mid & e * e \mid e~/\!/~e \mid e \mathbin{\%} e \mid -e \mid \sim e \\
  & \mid & p \mid p\,\hat{} \mid p.\mathsf{copy}() \mid p.m(e^*) \mid f(e^*) \\
  & \mid & n \mid \mathit{string} \mid \mathsf{True} \mid \mathsf{False} \mid (e) \\
  & \mid & [e^*] \mid \mathsf{List}[\mathit{type}](e^*) \\
@@ -102,6 +113,7 @@ p & ::= & x \mid p.f \mid p[e] \mid p\,\hat{}.f
 The rows run from the loosest operators to the tightest. `or`, `and`, the
 additive and the multiplicative operators associate to the left; a
 comparison is not chained, and `not` takes a comparison or another `not`.
+Unary `-` and `~` associate to the right, so `~-x` inverts `-x`.
 A negated integer literal is a negative literal. A postfix chain starts
 from a primary expression: fields and indices of a place stay a place,
 and `^`, `.copy()`, a method call or a call make an expression. A call
@@ -115,7 +127,8 @@ expression, unless `.` follows it: then it is the place $`p\,\hat{}`,
 whose fields and methods the chain goes on to read, as in `p^.f` and
 `p^.m(…)`. The name after `.` may be a keyword (`memberName`). `fn`,
 which is no longer part of Mojo, cannot start a primary expression
-(`fnRemoved`).
+(`fnRemoved`). The prelude name `List` starts a primary expression only before `[`
+or before a field (`atListField`).
 A literal $`[e^*]` is left for inference to type, and $`\mathsf{List}[\mathit{type}]()` is an empty list literal.
 Its type is a type argument, read by `typeArgument`, so $`\mathsf{List}[\mathsf{None}]` is no list of $`\mathsf{None}`.
 With arguments, $`\mathsf{List}[\mathit{type}](e^+)` is its own
@@ -138,7 +151,7 @@ MojoGrimoire.Parse.acceptOp 6644768702880201118
 
 MojoGrimoire.Parse.nonOperandKeywords 7321819735596380591
 
-MojoGrimoire.Parse.startsOperand 16727404103149162555
+MojoGrimoire.Parse.startsOperand 16280166716698412130
 
 MojoGrimoire.Parse.stringRest 14582813791824462729
 
@@ -160,17 +173,19 @@ MojoGrimoire.Parse.product 9883403118929123193
 
 MojoGrimoire.Parse.productRest 6889650815259031400
 
-MojoGrimoire.Parse.unaryExpr 12062890555604541161
+MojoGrimoire.Parse.unaryExpr 6501230472706693600
 
 MojoGrimoire.Parse.chain 12865393419011709922
 
 MojoGrimoire.Parse.trailers 9464999795794307348
 
-MojoGrimoire.Parse.primary 1096464316910492532
+MojoGrimoire.Parse.primary 11659209461179935001
 
 MojoGrimoire.Parse.exprList 8653207499783105768
 
 MojoGrimoire.Parse.Term.asPlace 8811031944560100522
 
-MojoGrimoire.Parse.collectionApplication 17241359680167845514
+MojoGrimoire.Parse.collectionApplication 322070772496154069
+
+MojoGrimoire.Parse.atListField 9618001078910115397
 ```

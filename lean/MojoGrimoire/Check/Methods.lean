@@ -9,9 +9,9 @@ The methods that operators and calls need, and errors found from the types
 of their operands alone.
 
 Mojo's operators are methods of their type: `a + b` calls
-`a.__add__(b)`, `-a` calls `a.__neg__()`, and `not a`, `a and b` and
-`a or b` call `__bool__` on each operand. A type that lacks the method
-is the compiler's error "'T' does not implement the '__X__' method",
+`a.__add__(b)`, `-a` calls `a.__neg__()` and `~a` calls `a.__invert__()`.
+`not a`, `a and b` and `a or b` call `__bool__` on each operand.
+A type that lacks the method is the compiler's error "'T' does not implement the '__X__' method",
 `missingMethod`: a `Bool` has no arithmetic and no negation, a list no
 `-`, `//`, `%`, ordering or negation, an array no arithmetic, negation
 or `__bool__`, a struct only the methods it declares, and `None` none.
@@ -27,10 +27,9 @@ the checker as any other call, a method that a struct lacks only for
 `p += e`. Such a call of `__iadd__` needs a receiver that may change
 (`requireInPlace`).
 
-An integer literal, and an expression made only of them and of
-arithmetic (`intLiteral`), has the type `IntLiteral`, whose operators have
-several overloads: a right operand that is no `Int` fits none, and the
-compiler reports only that, `noMatchingMethod`. So does an index of a
+Integer literal arithmetic, including inversion (`intLiteral`), has
+the type `IntLiteral`. Its operators have several overloads. A right
+operand that is no `Int` fits none, giving `noMatchingMethod`. So does an index of a
 list or an array that is no `Int`, and any misfit of a list's `pop`,
 whose overloads also differ. An index of an `Int` has one overload, and
 its misfit stays a type mismatch.
@@ -113,12 +112,11 @@ def overloaded (t : Ty) (m : Name) : Bool :=
   t matches .list _ && (m == "pop" || m == "resize" || listMethodName m == "extend") ||
     t matches .list _ | .array .. && m == "__getitem__"
 
-/-- Whether the expression `e` is an integer literal, or is made only of
-them, negation and arithmetic (`constInt`): its type is `IntLiteral`,
-whose operators have several overloads. -/
+/-- Whether `e` is made of integer literals, negation, inversion and
+arithmetic. Its type is `IntLiteral`, whose operators have several overloads. -/
 def intLiteral : Expr → Bool
   | .int _ => true
-  | .unary .neg a => intLiteral a
+  | .unary .neg a | .unary .invert a => intLiteral a
   | .binary op a b => op.arith.isSome && intLiteral a && intLiteral b
   | _ => false
 
@@ -145,7 +143,7 @@ where
         | .error _ => if f == "len" then some .int else none)
     | .method p m args => do
       pure ((methodSig prog (← placeTy prog p) m args.length).toOption.map (·.result))
-    | .unary .invert a => pure (testResultTy prog a)
+    | .unary .invert a => do pure ((← formTy a).bind fun t => (invertTy prog t).toOption)
     | .unary op _ => pure (some (if op == .neg then .int else .bool))
     | .binary op a b => do
       if op == .and || op == .or then

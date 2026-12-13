@@ -36,8 +36,9 @@ reads but the subset excludes end with exit 3 too
   `owned` are names elsewhere (#68). A parameter named `_` under any
   convention is also a syntax error (#406).
 - An expression on a line of its own is an expression statement; when it
-  starts with unary `-` or `not`, the full expression is read as that
-  statement. `p += e`, `-=` and `*=` are `p = p op e`, or, when `p` is a
+  starts with unary `-`, `~` or `not`, the full expression is read as that
+  statement. Prefix `~` binds like unary `-` (#978).
+  `p += e`, `-=` and `*=` are `p = p op e`, or, when `p` is a
   struct, a call of its `__iadd__`, `__isub__` or `__imul__`, as inference
   decides ([semantics-operators.md](semantics-operators.md), #191);
   `print(...)` on a line of its own is the print statement, or, as

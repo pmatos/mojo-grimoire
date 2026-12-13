@@ -24,7 +24,8 @@ change invalidates.
 :::readable MojoGrimoire.Check.findVar MojoGrimoire.Check.lookup MojoGrimoire.Check.setVar MojoGrimoire.Check.setVar.go
 *Definition: variables in scope.* A name refers to the innermost variable in
 scope with that name, if there is one, and updating a variable replaces
-the innermost variable with its name. An unknown name is rejected.
+the innermost variable with its name. A name that nothing in scope
+has is rejected (`unknownName`).
 :::
 
 :::readable MojoGrimoire.Check.elemOf MojoGrimoire.Check.indexedOf MojoGrimoire.Check.fixedLength MojoGrimoire.Check.placeTy MojoGrimoire.Check.placeTy.liftM MojoGrimoire.Check.rebase MojoGrimoire.Check.resolvePlace MojoGrimoire.Check.requireInit MojoGrimoire.Check.readPlace
@@ -89,7 +90,7 @@ The rule of a member that a struct's name lacks fails only for a name that no va
 ```pins
 MojoGrimoire.Check.findVar 5297501606184221531
 
-MojoGrimoire.Check.lookup 10260878475915114464
+MojoGrimoire.Check.lookup 9045430444349224769
 
 MojoGrimoire.Check.setVar 5213493360591585008
 

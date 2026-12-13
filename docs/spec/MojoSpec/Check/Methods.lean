@@ -20,8 +20,8 @@ The methods that operators and calls need, and the two errors found from
 the types of their operands alone.
 
 Mojo's operators are methods of their operand's type: `a + b` calls
-`a.__add__(b)`, `-a` calls `a.__neg__()`, and `not a`, `a and b` and
-`a or b` call `__bool__` on each operand. A type that lacks the method
+`a.__add__(b)`, `-a` calls `a.__neg__()` and `~a` calls `a.__invert__()`.
+`not a`, `a and b` and `a or b` call `__bool__` on each operand. A type that lacks the method
 is Mojo's error "'T' does not implement the `__X__` method",
 `missingMethod`: a `Bool` has no arithmetic and no negation, a list no
 `-`, `//`, `%`, ordering or negation, an array no arithmetic, negation
@@ -91,7 +91,7 @@ taken to have them all: the model claims nothing of it.
 which an index calls. Their misfits are
 `noMatchingMethod`. An index of an $`\mathsf{Int}` reports its misfit as
 an ordinary call does. An integer literal, or an expression made only of
-them, negation and arithmetic, has the type `IntLiteral`, whose operators
+them, negation, inversion and arithmetic, has the type `IntLiteral`, whose operators
 have several overloads too.
 :::
 
@@ -100,8 +100,8 @@ have several overloads too.
 operand is found, without checking or reading it, from its form: a
 literal's, a place's type, the result of the function, struct or method
 it calls, an $`\mathsf{Int}` for the built-in `len` that nothing hides,
-the result of its operator, the type of the `__invert__` of what a
-struct's `__bool__` gives for $`\mathsf{not}` of that test, or, for $`\mathsf{and}` and $`\mathsf{or}`
+the result of its operator, the type of the `__invert__` of the operand
+for `~x` or of a struct's `__bool__` result for `not x`, or, for $`\mathsf{and}` and $`\mathsf{or}`
 on operands whose forms give the same struct type, $`\mathsf{Int}`
 or list type, that type, an
 array of its first element's type for a
@@ -285,11 +285,11 @@ MojoGrimoire.Check.hasMethod 2991799410413763253
 
 MojoGrimoire.Check.overloaded 10925505617494773827
 
-MojoGrimoire.Check.intLiteral 10691404466785505740
+MojoGrimoire.Check.intLiteral 15453677246472036667
 
 MojoGrimoire.Check.operandTy 3134232721851992910
 
-MojoGrimoire.Check.operandTy.formTy 11499234318810665248
+MojoGrimoire.Check.operandTy.formTy 3154858594324105189
 
 MojoGrimoire.Check.operandTy.sameTy 6380017588068979780
 

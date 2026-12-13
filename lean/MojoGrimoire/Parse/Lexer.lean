@@ -62,7 +62,7 @@ structure Lexed where
 /-- The symbols, longest first, so that `->` is read before `-`. -/
 def symbols : List String :=
   ["->", "//", "==", "!=", "<=", ">=", "+=", "-=", "*=", "(", ")", "[", "]", ",", ":", ";",
-   ".", "=", "+", "-", "*", "%", "<", ">", "^", "@", "&"]
+   ".", "=", "+", "-", "~", "*", "%", "<", ">", "^", "@", "&"]
 
 /-- Whether `c` may start a name. -/
 def isNameStart := Core.Name.isStart

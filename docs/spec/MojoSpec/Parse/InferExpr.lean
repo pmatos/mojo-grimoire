@@ -131,10 +131,12 @@ A variable has its
 declared type, a field the type its struct declares, and an element the
 element type of its list or array, or $`\mathsf{Int}` for the element of
 an $`\mathsf{Int}`, and $`p\,\hat{}` the type of $`p`. A literal has its own type, and
-`p.copy()` the type of $`p`. A negation gives an $`\mathsf{Int}`, and a
-binary operator the type of its result, as above; `not` gives an
-$`\mathsf{Int}` when its operand's `__bool__` gives one, since the test's
-result is inverted, and otherwise a $`\mathsf{Bool}`.
+`p.copy()` the type of $`p`. Negation gives an $`\mathsf{Int}` and a
+binary operator the type of its result, as above. Inversion `~x` of an
+$`\mathsf{Int}` or a $`\mathsf{Bool}` borrows the operand, even `x^`,
+and keeps its type. On a struct, `~x` calls its `__invert__` and has
+that method's result type. A struct's `not x` inverts the result of
+`x.__bool__()` instead.
 A call or a method call
 has the result of its signature; a call of an overloaded function or
 method, `f(…)`, `p.m(…)` or $`S.m(…)`, names the declaration that fits
@@ -260,7 +262,7 @@ $`p` itself.
 ```pins
 MojoGrimoire.Parse.inferPlace 13838682978538503023
 
-MojoGrimoire.Parse.inferExpr 2654658685168208393
+MojoGrimoire.Parse.inferExpr 8926843359735549670
 
 MojoGrimoire.Parse.literalResult 5377527077705546913
 

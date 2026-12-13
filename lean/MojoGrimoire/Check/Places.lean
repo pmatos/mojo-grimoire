@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.State
+import MojoGrimoire.Check.PreludeAttributes
 
 /-!
 The checker's operations on the variables in scope and on places: finding
@@ -17,7 +18,7 @@ def findVar (x : Name) : CheckM (Option VarState) := do
 
 /-- The variable named `x` that is innermost in scope. -/
 def lookup (x : Name) : CheckM VarState := do
-  let some v ← findVar x | throw (CheckError.unknownVariable x)
+  let some v ← findVar x | throw (unknownName x)
   pure v
 
 /-- Replaces the innermost variable named as `v` by `v`. -/
