@@ -61,7 +61,10 @@ Lists, `List[T]`, follow the rules of
 - `T` must be the source's element type, and must be copyable,
   explicitly or implicitly. A literal argument whose elements differ in
   type, also inside a nested literal, fits no initializer, since the
-  compiler infers the literal's type while it looks for one. Any other
+  compiler infers the literal's type while it looks for one. If `g()`
+  returns nothing, `[g()]` has type `Array[None, 1]` (#131). The source
+  element type differs from `Int`, so `List[Int]([g()])` gives
+  `noMatchingInit`, as does `List[List[Int]]([[g()]])` (#141). Any other
   argument in the subset, an empty literal among them, fits no
   initializer either (`noMatchingInit`); a string literal is outside the
   subset (#180). The compiler reports a
@@ -150,8 +153,10 @@ here (#27).
   function's result, a parameter, and the element type of an enclosing
   literal or of the list that `append` adds to, and by a list on the left
   of `==` or `!=`. A literal with no type expected and no elements,
-  `var xs = []`, is rejected. One with no type expected that is or holds
-  an empty literal, passed where no list, array or `Int` is expected,
+  `var xs = []`, has no first element to give it a type. The suite maps
+  the compiler's "cannot emit an empty list without a contextual type",
+  matched whole, to `invalidType` (#128). A literal that is empty or
+  holds an empty literal, passed where no list, array or `Int` is expected,
   does not fit: `typeMismatch` for a parameter, `noMatchingInit` for an
   initializer (#341).
 - An array has `copy` and the six comparison methods

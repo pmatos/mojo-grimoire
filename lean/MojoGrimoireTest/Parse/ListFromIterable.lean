@@ -40,6 +40,7 @@ private def lib : List String := [
   "def mk() -> List[Int]:", "    return [1, 2, 3]",
   "def mkp() -> List[P]:", "    return [P(1)]",
   "def same(x: Int) -> Int:", "    return x",
+  "def g():", "    pass",
   "def pick(ref a: List[List[Int]], ref b: List[Int]) -> ref [a, b] List[Int]:",
   "    return b",
   ""]
@@ -116,6 +117,13 @@ private def outside (body : List String) (i : Nat) (m : String) : Bool :=
 #guard rejects ["var xs = List[Int]([same(True)])"] (.typeMismatch .int .bool)
 #guard rejects ["var c = C(1)", "var xs = List[C]([c])"] (.implicitCopy (.struct "C"))
 #guard prints ["var x = 2", "var xs = List[Int]([x, 3])", "print(xs)"] ["[2, 3]"]
+-- NoneValues covers a call returning nothing as the first element. The
+-- same error applies inside a nested literal, with the call last, and
+-- when the declaration supplies the list type (#141).
+#guard rejects ["var xs = List[List[Int]]([[g()]])"] (.noMatchingInit (.list (.list .int)))
+#guard rejects ["var xs = List[List[Int]]([[1], [g()]])"] (.noMatchingInit (.list (.list .int)))
+#guard rejects ["var xs = List[Int]([1, g()])"] (.noMatchingInit (.list .int))
+#guard rejects ["var xs: List[Int] = [g()]"] (.noMatchingInit (.list .int))
 -- A value that is neither a list nor an array fits no initializer.
 #guard rejects ["var xs = List[Int]([])"] (.noMatchingInit (.list .int))
 #guard outside ["var xs = List[Int](\"ab\")"] 1 outsideString

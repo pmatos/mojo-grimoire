@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.CallCases
+import MojoGrimoire.Check.ArgOrderFacts
 import MojoGrimoire.Check.KeepReads
 import MojoGrimoire.Check.ListElementWrite
 import MojoGrimoire.Check.RefPassing
@@ -253,5 +253,25 @@ theorem checkExprAs_listArgumentsApart {prog : Program} {s out : State} {f : Nam
     (args.zip sig.params).Pairwise fun a b => ∀ x, ListBorrow s.vars x a → ListBorrow s.vars x b →
       a.2.conv = .read ∧ b.2.conv = .read :=
   (checkExprAs_listArguments callee ok).2
+
+/-- A list literal for a read-only list parameter is matched after
+checking its elements as owned operands and rechecking their reads.
+The literal itself contributes no borrowed place. -/
+theorem checkArg_readListLiteral (prog : Program) (callee name : Name) (t : Ty) {u : Ty} {es : List Expr}
+    (elem : u = .int ∨ u = .bool) (clean : gettersHaveCleanup prog es = false) :
+    SameOk (checkArg prog .call callee ⟨.read, name, .list t⟩ .call (.list (.list u) es)) (do
+      let ls ← checkArgs prog .call (typeName (.list u)) .operand
+        (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length
+      recheckLocs prog (literalElemLocs es ls)
+      expectArg .call (.list t) (.list u)
+      pure ([], ← mark)) := by
+  have visible : rejectTypeName prog (.list u) = pure () := by rcases elem with rfl | rfl <;> rfl
+  have scalar : literalElem prog .call (.list u) es.length = pure u := by rcases elem with rfl | rfl <;> rfl
+  have read : passValue .call callee .read = pure () := by rfl
+  rw [checkArg.eq_def]
+  apply SameOk.trans (deferList?_agrees _ _ _ _)
+  simp [visible, read, scalar, finishGetterLoads_clean prog .source _ clean,
+    expectLiteralArg_notBool .call callee (t := .list t) (by simp), nestedLocs]
+  exact SameOk.refl _
 
 end MojoGrimoire.Check

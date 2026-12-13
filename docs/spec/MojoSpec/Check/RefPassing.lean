@@ -33,7 +33,7 @@ A variable `r` bound with `ref` to the variable `y`, passed `mut`, may not be pa
 :::
 
 ```pins
-MojoGrimoire.Check.RefFacts.checkArg_refMut 16581438167147395538
+MojoGrimoire.Check.RefFacts.checkArg_refMut 4907880664971583734
 
 MojoGrimoire.Check.RefFacts.placeShape_var 2623143108627319619
 

@@ -53,7 +53,9 @@ reads but the subset excludes end with exit 3 too
   and the interpreter treat as the discard. None declares `_`, so a read of
   `_` after it, or `var _` alone, is
   [`unknownVariable`](conformance-classes.md#reads-of-the-discard-pattern);
-  docstrings are skipped.
+  docstrings are skipped. A free function, parameter, struct or field
+  named `_` is a syntax error (`nonDiscardName`, #406, #770). A method may
+  be named `_`.
   `break` and `continue` are statements (#276), simple ones, so a `;`
   may follow either as it may any simple statement. As names, both are keywords: a variable, a parameter, a
   function or a field named either is a syntax error, as the compiler
@@ -139,10 +141,9 @@ reads but the subset excludes end with exit 3 too
   construct that the word starts, as "expected '(' after 'comptime'";
   the model's message is "`W` is a keyword" or "`W` cannot be the name of
   a declaration", since no exit-3 message is compared, a routine choice.
-  `alias` is a name, as in the compiler, and so are `mut`, `out`,
-  `deinit` and `raises` outside a convention in the compiler, which the
-  model still reads as keywords (#78). A method and a name after `.` may
-  be any of these words.
+  `alias` is a name. So are `mut`, `out` and `deinit` except where a
+  parameter starts, and `raises` except just after the parameter list
+  (#78). Each can name a method or follow `.`.
 - An `out` parameter of a function or a method is the call's result: the
   caller does not pass it, and the call gives a value of its type (#448).
   `return e` initializes it with `e`, replacing the value assigned to it;

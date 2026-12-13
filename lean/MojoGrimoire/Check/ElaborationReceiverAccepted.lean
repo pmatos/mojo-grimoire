@@ -15,7 +15,7 @@ open MojoGrimoire.Core MojoGrimoire.Elab ValidationPreservation TempPrefixPreser
 
 /-- Every struct named in `started` is found and its fields pass their checks. -/
 def Resolved (p : Program) (started : List Name) : Prop :=
-  ∀ s ∈ started, ∃ sd, findStruct p s = some sd ∧ checkFieldDecls p sd = .ok ()
+  ∀ s ∈ started, ∃ sd, findStruct p s = some sd ∧ (checkFieldDecls p sd).result = .ok ()
 
 theorem forIn_inv {α σ ε : Type} (xs : List α) (f : α → σ → Except ε (ForInStep σ)) (P : σ → Prop)
     (step : ∀ x ∈ xs, ∀ b r, P b → f x b = .ok r → P r.value) :
@@ -60,26 +60,32 @@ theorem resolve_grows (p : Program) (fuel : Nat) : ∀ stack started s out,
         cases triv : checkTrivialDestructor sd with
         | error e => simp [conf, triv, Except.mapError, bind, Except.bind] at run
         | ok _ =>
-        cases fields : checkFieldDecls p sd with
-        | error e => simp [conf, triv, fields, Except.mapError, bind, Except.bind] at run
+        simp only [conf, triv, Except.mapError, bind, Except.bind] at run
+        generalize inits : (forIn (checkFieldDecls p sd).reached (s :: started) _ :
+          Except Rejection (List Name)) = next at run
+        cases next with
+        | error e => cases run
+        | ok reached =>
+        simp only at run
+        cases fields : (checkFieldDecls p sd).result with
+        | error e => simp [fields] at run
         | ok u =>
-              simp only [conf, triv, fields] at run
-              cases rep : (repeatedFieldwise sd && !trivialMisfit p sd) with
-              | true => simp [rep, Except.mapError, bind, Except.bind, throw, throwThe, MonadExceptOf.throw] at run
+          simp only [fields] at run
+          generalize loop : (forIn sd.fields reached _ : Except Rejection (List Name)) = loop0 at run
+          cases loop0 with
+          | error err => cases run
+          | ok final =>
+            cases rep : (repeatedFieldwise sd && !trivialMisfit p sd) with
+            | true => simp [rep, throw, throwThe, MonadExceptOf.throw] at run
+            | false =>
+              simp only [rep, Bool.false_eq_true, ite_false] at run
+              cases misfit : trivialMisfit p sd with
+              | true => simp [misfit, throw, throwThe, MonadExceptOf.throw] at run
               | false =>
-                simp only [rep, Except.mapError, bind, Except.bind, Bool.false_eq_true, ite_false] at run
                 cases copy : checkCopyField sd with
-                | error e =>
-                  simp only [copy] at run
-                  generalize loop : (forIn sd.fields (s :: started) _ : Except Rejection (List Name)) = loop0 at run
-                  cases loop0 <;> (cases misfit : trivialMisfit p sd <;> simp [misfit, throw, throwThe, MonadExceptOf.throw] at run)
+                | error e => simp [misfit, copy] at run
                 | ok w =>
-                  simp only [copy] at run
-                  generalize loop : (forIn sd.fields (s :: started) _ : Except Rejection (List Name)) = loop0 at run
-                  cases loop0 with
-                  | error err => simp_all
-                  | ok final =>
-                    cases misfit : trivialMisfit p sd <;> simp [misfit, throw, throwThe, MonadExceptOf.throw] at run
+                    simp only [misfit, Bool.false_eq_true, ite_false, copy] at run
                     cases run
                     let P : List Name → Prop := fun b => Resolved p b ∧ s :: started ⊆ b
                     have start : P (s :: started) := by
@@ -88,6 +94,14 @@ theorem resolve_grows (p : Program) (fuel : Nat) : ∀ stack started s out,
                       rcases List.mem_cons.mp mem with rfl | rest
                       · exact ⟨sd, found, by cases u; exact fields⟩
                       · exact inv x rest
+                    have params := forIn_inv (checkFieldDecls p sd).reached _ P (by
+                        intro v _ b r hb step
+                        cases inner : resolveStruct p fuel (s :: stack) b v with
+                        | error e => rw [inner] at step; cases step
+                        | ok b' =>
+                          rw [inner] at step; cases step
+                          obtain ⟨res, sub, _⟩ := ih _ _ _ _ inner hb.1
+                          exact ⟨res, List.Subset.trans hb.2 sub⟩) (s :: started) reached start inits
                     have done := forIn_inv sd.fields _ P (by
                         intro x _ b r hb step
                         obtain ⟨name, t⟩ := x
@@ -105,7 +119,7 @@ theorem resolve_grows (p : Program) (fuel : Nat) : ∀ stack started s out,
                               · simp [throw, throwThe, MonadExceptOf.throw] at step
                               · cases step; exact hb
                           · cases step; exact hb
-                        · cases step; exact hb) (s :: started) out start loop
+                        · cases step; exact hb) reached out params loop
                     exact ⟨done.1, fun x mem => done.2 (List.mem_cons_of_mem _ mem), fun _ => done.2 List.mem_cons_self⟩
 
 /-- Resolving the struct that a signature reaches keeps every struct
@@ -195,7 +209,7 @@ abbrev TypesAcc := List Rejection × List Name × List (StructDecl × List Membe
 
 theorem types_fields (p : Program) (strict : Bool) (missing : List Rejection) (ok : checkTypes p strict = .ok missing)
     (i : Nat) (sd : StructDecl) (hs : p.structs[i]? = some sd) (ms : List Member) (sched : Decl.struct i ms ∈ p.declOrder) :
-    ∃ sd', findStruct p sd.name = some sd' ∧ checkFieldDecls p sd' = .ok () := by
+    ∃ sd', findStruct p sd.name = some sd' ∧ (checkFieldDecls p sd').result = .ok () := by
   rw [checkTypes_eq] at ok
   dsimp only at ok
   obtain ⟨u, distinct, rest⟩ := bind_ok _ _ ok
@@ -317,7 +331,7 @@ theorem accepted_struct {p : Program} (ok : checkProgram p = .ok ()) (i : Nat) (
   cases found'
   refine ⟨found, ?_⟩
   cases d : checkDistinct (sd.fields.map (·.1)) with
-  | error e => simp [checkFieldDecls, checkFieldNames, d, bind, Except.bind] at fields
+  | error e => simp [checkFieldDecls, checkFieldNames, d, bind, Except.bind, SeqRight.seqRight] at fields
   | ok v => exact EntryPreservation.distinct_of_check _ d
 
 end MojoGrimoire.Check.ReceiverPreservation

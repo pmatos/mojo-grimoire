@@ -23,7 +23,7 @@ MojoGrimoire.Check.CallInput.consumedArgs_places 12669916552888804450
 
 MojoGrimoire.Check.CallInput.recheckIntElemArgs_places 15931889769643702087
 
-MojoGrimoire.Check.CallInput.named_rechecks 16805762977162392585
+MojoGrimoire.Check.CallInput.named_rechecks 557505403862776775
 
 MojoGrimoire.Check.CallInput.plain_literals 6523175356942956401
 
@@ -31,7 +31,7 @@ MojoGrimoire.Check.CallInput.no_cleanup 7477371539990852836
 
 MojoGrimoire.Check.CallInput.forM_checkArgLiteralDrops_places 6391519442697214407
 
-MojoGrimoire.Check.CallInput.finish_storage 16901180287876309124
+MojoGrimoire.Check.CallInput.finish_storage 14850151650918642802
 
 MojoGrimoire.Check.CallInput.whole_storage 9869708462804036284
 ```

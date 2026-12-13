@@ -86,7 +86,7 @@ theorem elabDeinit_passes (p : Program) (sd : StructDecl) (n : Nat) :
     simp [assignedParts, orderedParts, scanNil, keptParts]
   simp only [elabDeinit, temp_passes, partsNil, elabBody_live, declared_passes, List.reverse_nil, live_passes,
     deinit_params, slotsOf, MojoGrimoire.Elab.Slots.partsIn, union, List.filter_nil,
-    List.append_nil, List.nil_append, flat_id, hps, hpp, hpd]
+    List.append_nil, List.nil_append, flat_id, hps, hpp, hpd, readBlock_drops_passes]
 
 theorem deinit_start (s : Name) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) (resolved : List Name)
     (body : List Stmt) :

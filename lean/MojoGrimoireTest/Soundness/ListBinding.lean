@@ -1,6 +1,4 @@
-import MojoGrimoire.Check.Elaboration
-import MojoGrimoire.Parse.Infer
-import MojoGrimoire.Interp.Run
+import MojoGrimoireTest.Soundness.ListCallOutcome
 import MojoGrimoire.Soundness.ScalarBind
 import MojoGrimoire.Soundness.ListChecked
 import MojoGrimoire.Soundness.ScalarParamState
@@ -26,8 +24,8 @@ example (prog : Program) (safe : NoDeinit prog) (fuel : Nat) (m : Machine)
   have arg (x : Name) : ArgAt prog outer m.store ⟨.read, x, .list u⟩ (.place ⟨loc, []⟩) :=
     .inr (.inr ⟨rfl, rfl, ⟨_, .head _, rfl, rfl⟩, u, rfl, es, slot, typed⟩)
   have noOut : ∀ p ∈ (pair u).params, p.conv ≠ .out := by simp [pair]
-  refine (bindParams_scalar (outer := outer) fuel m noOut rfl ?_ (by simp [pair, argLocs])
-    (by simp [tempLocs]) (by simp [tempLocs]) (by simp [tempLocs])).weaken ?_
+  refine (bindParams_scalar (parts := false) (outer := outer) fuel m noOut rfl ?_ (by simp [pair, PlacesApart])
+    (by simp [tempLocs]) (by simp [tempLocs])).weaken ?_
   · intro p a mem
     simp [pair] at mem
     rcases mem with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> exact arg _
@@ -39,7 +37,7 @@ example (prog : Program) (safe : NoDeinit prog) (fuel : Nat) (m : Machine)
 example (prog : Program) :
     ¬ ArgAt prog [("xs", ⟨⟨0, []⟩, true, .list .bool, false⟩)] #[.list []]
       ⟨.read, "a", .list .int⟩ (.place ⟨0, []⟩) := by
-  simp [ArgAt]
+  simp [ArgAt, StructBorrow]
 
 /-- Passing a list onward from a read-only parameter needs no fresh cell. -/
 example {prog : Program} {vars : List VarState} {env : Env} {m : Machine} {v : VarState}
@@ -68,20 +66,11 @@ private def sample : String :=
   "def main():\n    var xs: List[Int] = [10, 20]\n    var ys = List[Bool]()\n" ++
   "    pair(xs, xs)\n    empty(ys, ys)\n    xs.append(30)\n    print(xs[2])\n"
 
-private def outcome (text : String) : Option Outcome := do
-  let p ← (MojoGrimoire.Parse.parse text).toOption
-  let source ← SourceProgram.ofCore? p
-  match checkSource source with
-  | .error r => return .rejected r
-  | .ok ir =>
-    let _ ← (checkElaborated ir).toOption
-    return runMain ir.core 10000
-
-#guard outcome sample == some (.finished ["10 20", "0 0", "30"])
+#guard listCallOutcome 10000 sample == some (.finished ["10 20", "0 0", "30"])
 
 private def rejection (body caller : String) : Option CheckError := do
   let text := "def f(xs: List[Int]):\n    " ++ body ++ "\n\ndef main():\n    " ++ caller ++ "\n    f(ys)\n"
-  let .rejected r ← outcome text | none
+  let .rejected r ← listCallOutcome 10000 text | none
   return r.error
 
 #guard rejection "print(len(xs))" "var ys = List[Bool]()" matches some (.typeMismatch ..)
@@ -145,7 +134,7 @@ private def source : String :=
   "def forward(xs: List[Int]) -> Int:\n    return len(xs, xs)\n\n" ++
   "def main():\n    var xs: List[Int] = [10, 20]\n    print(forward(xs))\n"
 
-#guard outcome source == some (.finished ["30"])
+#guard listCallOutcome 10000 source == some (.finished ["30"])
 
 private def distinct : List Expr := [.place (.var "dst"), .place (.var "src")]
 
@@ -165,7 +154,7 @@ example {p : Program} {s out : MojoGrimoire.Check.State} {t : Ty} {env : Env} {m
 
 -- x and y have different names but share a cell in the nested call.
 private def relay (decl : String) (dst : String := "ys") : Option Outcome :=
-  outcome <| "def combine(a: List[Int], mut dst: List[Int], b: List[Int]):\n    dst.append(a[0] + b[0])\n\n" ++
+  listCallOutcome 10000 <| "def combine(a: List[Int], mut dst: List[Int], b: List[Int]):\n    dst.append(a[0] + b[0])\n\n" ++
     "def forward(x: List[Int], y: List[Int], mut z: List[Int]):\n    combine(x, z, y)\n\n" ++
     "def main():\n    var xs: List[Int] = [10]\n    " ++ decl ++ "\n    forward(xs, xs, " ++ dst ++
     ")\n    print(xs[0], ys[0])\n"

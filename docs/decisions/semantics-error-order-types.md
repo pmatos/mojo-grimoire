@@ -114,17 +114,30 @@ A method's signature is resolved in this order (`methodSignature`), at a
 use and at the declaration: the types of its parameters and its result,
 then the names of its origin (`originNames`), then its `self` ("self
 argument must be present in instance method", `invalidSelf`), then the
-number of operands of an operator method (`operatorMisfit`). So `def
-other(a: Nope)` with no `self` is `unknownVariable`, an origin on a
+number of operands of an operator method and the result of an in-place
+method (`operatorMisfit`). So `def other(a: Nope)` with no `self` is
+`unknownVariable`, an origin on a
 `read` `Int` comes before a missing `self` and before a wrong number of
 operands, and `def __radd__() -> Int` used as `1 + u` is `invalidSelf`.
+
+For an in-place method an `out` parameter gives the result and does
+not count as an operand. The pin checks for two operands (two or three
+for `__ipow__`) before it rejects a result (#200). With that count,
+a value other than `None` or any reference gives `invalidReturn`, even
+on an unused method. This holds for `__iadd__`, `__isub__`, `__imul__`,
+`__itruediv__`, `__ifloordiv__`, `__imod__`, `__ipow__`, `__imatmul__`,
+`__ilshift__`, `__irshift__`, `__iand__`, `__ior__` and `__ixor__`.
+The model reports a wrong operand count only for the first three of
+these (#215). Free functions of these names are a separate gap (#1123).
+
 A `deinit` `self` is accepted as a `var` one, at a use as at the
 declaration (#361), so `a or T(zz)` with `def __bool__(deinit self)` is
 `zz`'s error (`order/logic_left_deinit_*`).
 A `var` parameter of a type used by value in the origin is
 `escapingReference` after the origin's names and before the `self`
-(#888). A reference result of type `None` is no error of the signature:
-the body has no location of that type to return, so reaching its end is
+(#888). Where a signature allows a reference result, its type can
+be `None`. The body has no location of that type to return, so reaching
+its end is
 `missingReturn`, and `return None` or a returned value is
 `escapingReference` (#835).
 
@@ -182,21 +195,15 @@ The compiler resolves a struct's declaration, in step 2, in this order
    declared, whole before the next (`checkInits`, #882): its `out self`
    of the struct's type and no result, then its parameters one at a
    time, each one's type declarable, then its convention not `deinit`,
-   then its name distinct from the earlier ones, and then its signature
+   then the declaration it reaches resolved as for a free function
+   (`paramStruct`, #769, `order/type_769_*`), then its name distinct
+   from the earlier ones, and then its signature
    repeats none of the earlier initializers' (#419), reported at the
    second. This comes after a `TrivialRegisterPassable` struct's
    destructor and before its field that is not register-passable
    (`order/type_217_*repinit*`). Then the fields have declarable types,
    in their order: an initializer's error comes before a field's
    unknown type wherever the field stands (`order/type_882_*`).
-   Then no `__init__` of a
-   `@fieldwise_init` struct repeats the initializer it synthesizes: "'S'
-   has an explicitly declared fieldwise initializer", `duplicate` (#449,
-   `order/type_*fieldwise_repeated*`). It comes before every body, a missing `main`, a cycle, two methods of one name and the copy
-   initializer, and with the resolution in step 2 when an earlier struct
-   reaches it through a list. A `TrivialRegisterPassable` struct with a
-   field that is not register-passable gets no initializer synthesized,
-   so it reports no repeat (`order/type_217_repeated_fw*`).
 2. Then, field by field, a field that is a list or an array of a struct,
    under any number of lists and arrays, resolves that struct's
    declaration at once, if it is not resolved yet, ahead of the
@@ -213,18 +220,34 @@ The compiler resolves a struct's declaration, in step 2, in this order
    halves: Array[Pair, 2]` comes before an earlier struct's field that
    cannot be copied, which the type phase reports in its step 3, and of `A: Array[B, 1]` and
    `B: Array[A, 1]` the error is at `B`'s field.
+   If `A.__init__` takes a `List[B]` and `B` has a field `List[A]`, the
+   field also needs `A` before it is resolved (#769). Without a path of
+   fields from `A` to `B`, this is an initializer dependency. D-0006
+   applies only to actual field cycles (`rejectedDependency`).
 4. A struct that declares either goes on only through a field of
    lists or arrays of lists or arrays, such as `Array[Array[B, 1], 1]`,
    and is never rejected so. A struct that it resolves is rejected when
    it leads back to it.
-5. A `TrivialRegisterPassable` struct with a field that is not
+5. Once the fields have resolved the structs they reach, no `__init__`
+   of a `@fieldwise_init` struct may repeat the initializer it synthesizes.
+   The compiler reports "'S' has an explicitly declared fieldwise
+   initializer", `duplicate` (#449, `order/type_*fieldwise_repeated*`).
+   A cycle of arrays in step 3 or a bad initializer of a struct reached
+   through a list comes first (#757, `order/type_757_fieldwise_repeated_*`).
+   A bad initializer reached only through a field of the struct type
+   itself waits, so the repeat comes first. The repeat also comes before
+   later bodies, a missing `main`, two methods of one name and the copy
+   initializer. A `TrivialRegisterPassable` struct with a field that is
+   not register-passable gets no synthesized initializer, so it reports
+   no repeat (`order/type_217_repeated_fw*`).
+6. A `TrivialRegisterPassable` struct with a field that is not
    register-passable breaks its trait, `traitConformance`: after the
    structs that its fields resolve in step 2 and the cycles of step 3,
    and before the field named `copy` (#217, `order/type_217_*`). The
    field's struct is register-passable as it declares, without being
    resolved. Neither rule of the trait is part of what resolves before a
    function's origin (#225, `order/type_217_origin_*`).
-6. A struct whose values a trait makes copyable, `Copyable`,
+7. A struct whose values a trait makes copyable, `Copyable`,
    `ImplicitlyCopyable` or `TrivialRegisterPassable`, has the method
    `copy`, so a field named `copy` redefines it, "invalid redefinition of
    'copy'", `duplicate` (#429, `rejected/field_copy_*`). It comes at the

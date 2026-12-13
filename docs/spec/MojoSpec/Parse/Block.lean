@@ -36,9 +36,9 @@ No name of a program is such a callee. `_ = e` is the statement
 read of `_` after either is `unknownVariable`. `ref _ = e` is the same
 statement. The typed discard `_: T = e`, also written `var _: T = e`, and
 `_: T` and `var _: T` are declarations named `_`, which declare nothing
-either; `var _` alone is a read of `_`. A function, a struct or a field
-may still be named `_`. An expression beginning with unary `-` or `not` is also an
-expression statement. `break` and `continue` are the
+either. A bare `var _` is a read of `_`. A free function, a struct or a
+field cannot be named `_`. An expression beginning with unary `-` or
+`not` is also an expression statement. `break` and `continue` are the
 statements $`\mathsf{break}` and $`\mathsf{continue}`. A string literal alone on a
 line is skipped. When it starts a function's body it is the function's
 docstring, which is no statement; any other is a statement whose value

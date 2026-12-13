@@ -148,7 +148,7 @@ theorem Overwrites.withoutReceiver {old new : Array Value} {w : Value} {pending 
     subst i
     cases prev.symm.trans slot
     exact absurd was (ready.notScalar t)
-  exact .inr ⟨⟨b, mem, eq⟩, t, before, after, prev, now, was, isNow⟩
+  exact .inr ⟨⟨b, mem, eq⟩, .inl ⟨t, before, after, prev, now, was, isNow⟩⟩
 
 /-- Supply the shared expression proof with the actual receiver cell.
 Initialization is needed only for the path that a field operand reads. -/

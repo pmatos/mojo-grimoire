@@ -139,8 +139,12 @@ which the compiler converts to the result type: "cannot implicitly convert
 'None' value to 'T'", the same pattern without the suffix, and
 `typeMismatch`. The model reports `typeMismatch` of the result type from
 `None` (#446), at the statement, in the type tier. `invalidReturn` keeps
-the shape the compiler rejects at the declaration: an `__init__` that
-declares a result (#437). A value returned from an `out self` initializer
+the shape the compiler rejects at the declaration, including an
+`__init__` that declares a result (#437). On 2026-12-01 the human ruled
+that the same class covers an in-place method's result (#200).
+The whole message `'__iadd__' result type must be elided (or None)`
+matches the existing pattern for any method name. An explicit `-> None`
+is accepted. A value returned from an `out self` initializer
 is converted to the struct's own type, as from any value whose type
 differs: `typeMismatch`, `noMatchingInit` for a list literal, and the
 copy's own class for a place (#437).
@@ -295,8 +299,10 @@ alternatives were a new class, and no class with a `#guard` test. The
 compiler reports it where it resolves names, before any ownership error,
 as the model does for an unknown name. `_: T = e`, `var _: T = e`,
 `_: T`, `var _: T` and `ref _ = e` declare nothing either, and `var _`
-alone is the same error (#401, #756). With a function, a struct or a
-field named `_`, the model still declares `_` and reads it (#770).
+alone is the same error (#401, #756). A free function, a struct or a
+field named `_` is a [syntax error](conformance-parse-rejections.md)
+(#770). A method may be named `_`. In a type or a conformance, `_` is
+a read of the discard pattern, `unknownVariable`.
 
 ## Subscripts of types that cannot be indexed
 

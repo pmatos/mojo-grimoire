@@ -19,39 +19,48 @@ when the Lean changes under it.
 
 The instantiation phase, and the checking of whole programs in Mojo's three tiers.
 
-Mojo instantiates the functions from `main`, after its pass
-manager has checked every body, and reports the first that fails: a
-literal of `Int`s of the wrong length, or a constant index out of an
-array's or an `Int`'s range, in a body, in the order of the body, and
-then each of its calls, the last first, depth first. A negative constant
-index of a list fails as a call does, and the destructor of a value is
-called where the value is destroyed, the one that the struct declares or
-else the one that Mojo synthesizes for its fields, and a list's
-or an array's calls its elements': the `drop` statements of the body
-with its destruction explicit show where (`MojoGrimoire.Elab.elabProgram`),
-kept among the body's own statements, with a value that an
-expression destroys destroyed after its statement (`withDropStmts`). A body is instantiated once. The
-bodies that `main` does not reach are then checked in the order of the
-declarations, which Appendix A lists as a divergence. The order from
-`main` is Mojo's at `-O3`, the default. Where its order at `-O0` differs,
-the order is left undefined: `-O3`'s is kept in a body and in the
-arguments of `range`, where a constant index into an array is reported
+Instantiation starts at `main` once the type and flow phases have
+checked every body. It follows calls, including the calls that destroy
+values. Only bodies reached this way are instantiated, each once.
+The order from `main` is Mojo's at `-O3`, the default. Where its order
+at `-O0` differs, the order is left undefined. The order at `-O3`
+applies in a body and in the arguments of `range`, where a constant
+index into an array is reported
 before a literal of `Int`s of the wrong length whichever of the two is
 written first (`MojoGrimoire.Check.Fit`).
 
-:::readable MojoGrimoire.Check.stmtDrops MojoGrimoire.Check.keptDrops MojoGrimoire.Check.withDropStmt MojoGrimoire.Check.withDropStmts MojoGrimoire.Check.instantiationView MojoGrimoire.Check.dropsProgram MojoGrimoire.Check.synthesizedDestructors
-*Definition: where values are destroyed.* The instantiation phase checks
-each body as written, keeping the strict and conditional drops that
-the destruction of values adds after a last use. It erases the other changes of
-the destruction of values. A value that an expression destroys
-is destroyed by a `drop` statement after the statement, or, in a
-condition, at the start of each block it leads to and after a loop. The
-hidden variables of temporaries and the elements that an assigned value
-replaces before it builds the new one there are erased with their
-declarations and their drops (`keptDrops`), as a temporary is everywhere
-else in validation. A struct that declares no
-`__deinit__` has the destructor that Mojo synthesizes, which
-destroys its fields, the last first.
+:::readable MojoGrimoire.Check.InstExits MojoGrimoire.Check.instCond MojoGrimoire.Check.instBlock MojoGrimoire.Check.instStmt MojoGrimoire.Check.instBody
+*Reachability within a body.* Each block contributes its reachable
+statements. It also says whether control can continue past them and
+whether a `break` can leave the enclosing loop. A `return`, a `break` and
+a `continue` each cut off the rest of the block. When the result of a
+test follows from literals, only the selected branch of an `if` is
+reachable. Otherwise either branch can continue or break. A loop
+with a constant false test skips its body. A loop with a constant true
+test continues past the loop only through a reachable `break` of its own.
+The test itself remains whole, including both operands of `and` and `or`.
+:::
+
+:::readable MojoGrimoire.Check.stmtDrops MojoGrimoire.Check.keptDrops MojoGrimoire.Check.withDropStmt MojoGrimoire.Check.instReturnDrops MojoGrimoire.Check.synthesizedDestructors
+*Where named values are destroyed.* Instantiation includes the strict
+and conditional drops of named values at their last use. The drops of
+an expression's operands belong to the same statement, even at a
+`return`. Returning also destroys the owned values the function still
+holds, such as a local whose field supplies the result. A value moved
+out as the result has left the function. In a condition the operands'
+drops come before control enters a branch.
+A hidden temporary or the element replaced by an assignment has no
+separate drop statement here. A struct that declares no `__deinit__`
+has a destructor that destroys its fields, the last first.
+:::
+
+:::readable MojoGrimoire.Check.instTemporary MojoGrimoire.Check.instBorrowed MojoGrimoire.Check.instExprTemps MojoGrimoire.Check.instArgTemps MojoGrimoire.Check.instPlaceTemps MojoGrimoire.Check.instStmtTemps
+*Where unnamed values are destroyed.* Discarding a value instantiates
+its destructor. For example, `_ = D(1)` destroys the newly constructed
+value. Locating a place or a reference result creates no such value.
+A call destroys the temporaries that it borrows, the last made first,
+including those in a nested argument or a subscript. A parameter
+passed by ownership leaves destruction to the called body.
 :::
 
 :::readable MojoGrimoire.Check.instantiate MojoGrimoire.Check.checkInstBodies MojoGrimoire.Check.checkInst MojoGrimoire.Check.checkTiers MojoGrimoire.Check.checkProgramAs MojoGrimoire.Check.checkWithBodies MojoGrimoire.Check.checkProgram
@@ -59,29 +68,26 @@ destroys its fields, the last first.
 first, in the order of the body: a literal of $`\mathsf{Int}`s of the
 wrong length, and a constant index out of an array's or an
 $`\mathsf{Int}`'s range. Then its calls, the last first, each instantiated
-depth first; a negative constant index of a list fails as a call does.
-The instantiation starts from `main`, and then takes the bodies that
-`main` does not reach, in the order of the declarations. A
-program is checked in the type phase, then the flow phase, then the
-instantiation phase, and rejected with the first error found.
+depth first. A negative constant index of a list fails as a call does.
+Only calls in reachable statements count. The first error rejects
+the program. Type errors come before flow errors, which come before
+instantiation errors.
 
 A temporary origin argument in a place's index is named and dies when
 the index is read. A program that the tiers accept and that holds a
-constant test that makes code dead, or an integer literal expression
-that Mojo and execution compute differently
-(`programFolds`), is rejected at its first test of an
-$`\mathsf{Int}` or a list, as `typeMismatch` (`checkFolded`).
+constant test that makes code dead (`programFolds`) is rejected at
+its first test of an $`\mathsf{Int}` or a list, as `typeMismatch`
+(`checkFolded`).
 :::
 
 :::readable MojoGrimoire.Check.sourceBodies MojoGrimoire.Check.checkFolded
-*Rule: tests in a program that folds.* The bodies written in the source,
-in the order of the type phase (the free functions in the order of their
-declarations, then the members of the structs), are checked again in the type phase, with the test of an
-$`\mathsf{Int}` or a list rejected (`State.folds`), and the first such
-test rejects the program where it is. This pass runs once, after the
-first, so a program that Mojo rejects for another error gets
-that error first, and the walk of the program that finds a constant test
-runs once per check of a program.
+*Tests in a program that folds.* The bodies written in the source
+are checked again in the type phase, with the test of an
+$`\mathsf{Int}` or a list rejected (`State.folds`). Free functions come
+in declaration order, followed by the members of the structs. The
+first such test rejects the program where it occurs. This pass runs
+only after the three tiers succeed, so an error in any tier takes
+precedence.
 :::
 
 :::readable MojoGrimoire.Check.checkedElaboration MojoGrimoire.Check.checkedElaboration_eq
@@ -93,19 +99,37 @@ MojoGrimoire.Check.stmtDrops 12323041074265458108
 
 MojoGrimoire.Check.keptDrops 16195951415787045623
 
-MojoGrimoire.Check.withDropStmt 12969755890916816222
+MojoGrimoire.Check.withDropStmt 13837916016911508050
 
-MojoGrimoire.Check.withDropStmts 8462188809995181205
+MojoGrimoire.Check.InstExits 9510275328540663986
 
-MojoGrimoire.Check.instantiationView 1817747096381306432
+MojoGrimoire.Check.instCond 7988724150259226191
 
-MojoGrimoire.Check.dropsProgram 7770467816509790225
+MojoGrimoire.Check.instBlock 2301705119932925516
 
-MojoGrimoire.Check.synthesizedDestructors 13822097072218676703
+MojoGrimoire.Check.instStmt 3959686337670939884
 
-MojoGrimoire.Check.instantiate 6610854553573339209
+MojoGrimoire.Check.instBody 7213910866643553956
 
-MojoGrimoire.Check.checkInstBodies 13631374591845097255
+MojoGrimoire.Check.instReturnDrops 14349325233732940138
+
+MojoGrimoire.Check.instTemporary 5860592170129986594
+
+MojoGrimoire.Check.instBorrowed 8352539347028556152
+
+MojoGrimoire.Check.instExprTemps 12781982180105485367
+
+MojoGrimoire.Check.instArgTemps 3891288388878876306
+
+MojoGrimoire.Check.instPlaceTemps 3885022662170817730
+
+MojoGrimoire.Check.instStmtTemps 7738473780896620724
+
+MojoGrimoire.Check.synthesizedDestructors 17211254959922013331
+
+MojoGrimoire.Check.instantiate 187131584886369015
+
+MojoGrimoire.Check.checkInstBodies 18066849601369687764
 
 MojoGrimoire.Check.checkInst 16674635119175891693
 
@@ -119,7 +143,7 @@ MojoGrimoire.Check.checkProgram 6497014305638464191
 
 MojoGrimoire.Check.sourceBodies 12898095536917594853
 
-MojoGrimoire.Check.checkFolded 14161168007573087119
+MojoGrimoire.Check.checkFolded 4653971306729170441
 
 MojoGrimoire.Check.checkedElaboration 11912764759510715729
 
