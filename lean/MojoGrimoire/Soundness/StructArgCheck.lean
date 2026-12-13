@@ -82,7 +82,8 @@ theorem placeTyFound (prog : Program) (s : Check.State) {x : Name} : ∀ {p : Pl
     simp only [Prod.mk.injEq] at eq
     obtain ⟨rfl, -⟩ := eq
     rw [Check.placeTy_field]
-    exact CheckReads.bind (placeTyFound prog s hq) fun _ h => (CheckReads.lift s _).weaken fun _ _ => h
+    exact CheckReads.bind (lackedReads prog q _ s) fun _ _ =>
+      CheckReads.bind (placeTyFound prog s hq) fun _ h => (CheckReads.lift s _).weaken fun _ _ => h
   | .index .., _, path | .transferred _, _, path => by simp [fieldSteps] at path
 
 /-- Only the root of this argument needs to be a read-only struct.

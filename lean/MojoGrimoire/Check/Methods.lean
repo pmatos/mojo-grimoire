@@ -365,8 +365,9 @@ def requireInPlace (f : Name) (args : List Expr) : CheckM Unit := do
 typed `p` in the type phase (`inTypePhase`): `None` has no `.copy()`, and the compiler
 says that it has no attributes as it types the call, before it reads `p`
 (#131). An error found while typing `p` is left to the checks that follow,
-and the state is restored. -/
+and the state is restored. A lacked `copy` comes first. -/
 def rejectNoneCopy (prog : Program) (p : Place) (typing : CheckM Unit) : CheckM Unit := do
+  rejectLackedMember prog p "copy"
   let s ← get
   let t ← try inTypePhase (do typing; placeTy prog p) catch _ => pure .unknown
   set s

@@ -162,7 +162,9 @@ theorem typePlace_step (p : Program) (q q' : Place) (w : WrapsPlace q q') {s low
   | field f w =>
     rename_i a b
     simp only [typePlace_field]
-    refine (h.typePlace a b s lowered (by drop_bound) w (st.sub fun r m => m)).bind fun _ _ mid out _ same frame _ => ?_
+    refine (tracks_lacked p st.same w.strip _).bind fun _ _ mid0 out0 _ same0 frame0 _ => ?_
+    refine (h.typePlace a b mid0 out0 (by drop_bound) w (st.next same0 frame0 fun r m => m)).bind
+      fun _ _ mid out _ same frame _ => ?_
     exact (tracks_placeTy p same (by simp only [stripPlace,w.strip])).discard
   | index w i held =>
     rename_i a b ia ib

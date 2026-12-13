@@ -83,7 +83,9 @@ theorem order_ok {α} (typing : CheckM Unit) (arity : Option CheckError) (locs :
 theorem type_readonly (p : Program) (q : Place) : ReadOnly (placeTy p q) := by
   match q with
   | .var x => exact (readonly_lookup _).bind fun _ => Preserves.pure _
-  | .field q _ => exact (type_readonly p q).bind fun _ => Preserves.lift _
+  | .field q f =>
+    exact Preserves.bind (fun s out a ok => rejectLackedMember_readOnly p q f s out a ok) fun _ =>
+      (type_readonly p q).bind fun _ => Preserves.lift _
   | .index q _ => exact (type_readonly p q).bind fun _ => Preserves.lift _
   | .transferred q => exact type_readonly p q
 

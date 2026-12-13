@@ -183,7 +183,15 @@ theorem paramField_type (p : Program) (s : State) (sd : StructDecl) (found : fin
       .ok (t, {s with vars := before ++ v :: after}) := by
   have empty : before.find? (·.name == v.name) = none := by simpa using skip
   subst named
-  simp [placeTy, placeTy.liftM, lookup, findVar, empty, typed, fieldOf, found, field]
+  have root : (placeTy p (.var v.name)).run {s with vars := before ++ v :: after} =
+      .ok (.struct sd.name, {s with vars := before ++ v :: after}) := by
+    simp [placeTy, lookup, findVar, empty, typed]
+    rfl
+  rw [placeTy_field, StateT.run_bind, rejectLackedMember_typed p _ f _ _ _ root]
+  change ((placeTy p (.var v.name)).run _ >>= fun q => (StateT.lift (fieldOf p q.1 f) : CheckM Ty).run q.2) = _
+  rw [root]
+  change (StateT.lift (fieldOf p (.struct sd.name) f) : CheckM Ty).run _ = _
+  simp [fieldOf, found, field]
   rfl
 
 /-- A further direct field of a variable destroyed field by field is

@@ -62,11 +62,14 @@ theorem type_fields (p : Program) (q : Place) (field : Fields q) (st : State) (t
     rw [typePlace.eq_1,bind_value (lookup_visible x st v seen)]; rfl
   | @field q f h ih =>
     have whole := typed
-    rw [placeTy] at typed
-    obtain ⟨base,u,left,_⟩ := bind_success typed
+    rw [placeTy_field] at typed
+    obtain ⟨_,w,checked,rest⟩ := bind_success typed
+    have kept : w = st := rejectLackedMember_readOnly p q f st w _ checked
+    rw [kept] at checked rest
+    obtain ⟨base,u,left,_⟩ := bind_success rest
     have same : u = st := type_readonly p q st u base left
     subst same
-    rw [typePlace.eq_2,bind_value (ih base left),bind_value whole]; rfl
+    rw [typePlace_field,bind_value checked,bind_value (ih base left),bind_value whole]; rfl
 
 /-- The type probe of a copy of a field path sees the place's type and
 restores its starting state. -/
@@ -91,7 +94,9 @@ theorem probe_fields (p : Program) (q : Place) (field : Fields q) (st : State) (
     rw [check]
     rfl
   let finish (ty : Ty) : CheckM Unit := if ty == .noneType then throw (CheckError.unknownAttribute (typeName ty) "copy") else pure ()
-  have norm : (rejectNoneCopy p q (typePlace p q)).run st = (probe.run st).bind (fun pair => (finish pair.1).run st) := rfl
+  have norm : (rejectNoneCopy p q (typePlace p q)).run st = (probe.run st).bind (fun pair => (finish pair.1).run st) := by
+    change ((rejectLackedMember p q "copy").run st).bind _ = _
+    rw [rejectLackedMember_typed p q _ st st t typed]; rfl
   rw [norm,tested]
   change (finish t).run st = _
   unfold finish
@@ -101,8 +106,16 @@ theorem probe_state (p : Program) (q : Place) (typing : CheckM Unit) (st out : S
     (ok : (rejectNoneCopy p q typing).run st = .ok (u,out)) : out = st := by
   let probe := tryCatch (inTypePhase (do typing; placeTy p q)) (fun (_ : CheckError) => pure Ty.unknown)
   let finish (ty : Ty) : CheckM Unit := if ty == .noneType then throw (CheckError.unknownAttribute (typeName ty) "copy") else pure ()
-  have norm : (rejectNoneCopy p q typing).run st = (probe.run st).bind (fun pair => (finish pair.1).run st) := rfl
+  have norm : (rejectNoneCopy p q typing).run st = ((rejectLackedMember p q "copy").run st).bind
+      (fun pass => (probe.run pass.2).bind (fun pair => (finish pair.1).run pass.2)) := rfl
   rw [norm] at ok
+  cases pass : (rejectLackedMember p q "copy").run st with
+  | error e => rw [pass] at ok; contradiction
+  | ok checked =>
+  have same : checked.2 = st := rejectLackedMember_readOnly p q _ st checked.2 checked.1 pass
+  rw [pass] at ok
+  change (probe.run checked.2).bind (fun pair => (finish pair.1).run checked.2) = _ at ok
+  rw [same] at ok
   cases h : probe.run st with
   | error e => rw [h] at ok; contradiction
   | ok pair =>

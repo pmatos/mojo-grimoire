@@ -62,7 +62,10 @@ theorem placeKept (prog : Program) : (p : Place) → plainPlace p = true → Pla
   | .field p f, h => by
     simp only [plainPlace] at h
     obtain ⟨pt, pi⟩ := placeKept prog p h
-    exact ⟨by rw [typePlace_field]; keep_steps, fun typed => by rw [indicesOf_atField]; exact pi typed⟩
+    have lacked : SameVars (rejectLackedMember prog p f) := fun s out a ok => by
+      rw [rejectLackedMember_readOnly prog p f s out a ok]
+    exact ⟨by rw [typePlace_field]; exact Preserves.bind lacked fun _ => by keep_steps,
+      fun typed => by rw [indicesOf_atField]; exact pi typed⟩
   | .index p i, h => by
     simp only [plainPlace, Bool.and_eq_true] at h
     obtain ⟨pt, pi⟩ := placeKept prog p h.1

@@ -99,6 +99,45 @@ theorem Tracks.reads {α : Type} {act act' : CheckM α} {s lowered : State} (sam
     Tracks Eq act act' s lowered :=
   ⟨Follows.reads same each,Fails.back (Follows.reads same.symm back)⟩
 
+/-- The check of a lacked member has the same verdict in states that
+declare the same variables, and changes neither. -/
+theorem lacked_same (p : Program) {s lowered : State} (same : Same s lowered) (q : Place) (m : Name) :
+    (rejectLackedMember p q m).run lowered =
+      ((rejectLackedMember p q m).run s).bind fun _ => .ok ((),lowered) := by
+  cases q with
+  | var x =>
+    unfold rejectLackedMember
+    simp only [StateT.run_bind,findVar_run]
+    cases hs : s.vars.find? (·.name == x) with
+    | some v =>
+      obtain ⟨w,hw,_⟩ := same.fwd x v hs
+      change lowered.vars.find? (·.name == x) = some w at hw
+      rw [hw]; rfl
+    | none =>
+      cases hl : lowered.vars.find? (·.name == x) with
+      | some w =>
+        obtain ⟨v,hv,_⟩ := same.bwd x w hl
+        change s.vars.find? (·.name == x) = some v at hv
+        rw [hs] at hv; cases hv
+      | none =>
+        cases found : findStruct p x with
+        | none => rfl
+        | some sd => cases known : hasMember sd m <;> simp only [known] <;> rfl
+  | field _ _ | index _ _ | transferred _ => rfl
+
+/-- The check of a lacked member is tracked at a place and at one that
+differs from it only inside subscripts. -/
+theorem tracks_lacked (p : Program) {s lowered : State} (same : Same s lowered) {q q' : Place}
+    (h : stripPlace q = stripPlace q') (m : Name) :
+    Tracks Eq (rejectLackedMember p q m) (rejectLackedMember p q' m) s lowered := by
+  have lacked : rejectLackedMember p q' m = rejectLackedMember p q m := by
+    rw [← rejectLackedMember_strip p q',← h,rejectLackedMember_strip]
+  rw [lacked]
+  refine ⟨fun a mid run => ?_,fun e run => ⟨e,by rw [lacked_same p same,run]; rfl⟩⟩
+  have kept : mid = s := rejectLackedMember_readOnly p q m s mid a run
+  rw [kept]
+  exact ⟨(),lowered,rfl,same,Frame.refl _,by rw [lacked_same p same,run]; rfl⟩
+
 theorem tracks_placeTy (p : Program) {s lowered : State} (same : Same s lowered) {q q' : Place}
     (h : stripPlace q = stripPlace q') : Tracks Eq (placeTy p q) (placeTy p q') s lowered :=
   ⟨follows_placeTy p same h,Fails.back (follows_placeTy p same.symm h.symm)⟩

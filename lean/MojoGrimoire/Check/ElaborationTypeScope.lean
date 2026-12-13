@@ -51,9 +51,14 @@ theorem preserves_place (p : Program) (s lowered mid : State) (q : Place) (t : T
     cases done
     exact congrArg (fun t => Except.ok (t,lowered)) ty
   | .field a f =>
-    rw [placeTy] at source ⊢
-    obtain ⟨base,u,left,right⟩ := CallInput.bind_success source
-    rw [StateT.run_bind,preserves_place p s lowered u a base scope left]
+    rw [placeTy_field] at source ⊢
+    obtain ⟨_,w,checked,rest⟩ := CallInput.bind_success source
+    rw [rejectLackedMember_readOnly p a f s w _ checked] at rest
+    obtain ⟨base,u,left,right⟩ := CallInput.bind_success rest
+    have low := preserves_place p s lowered u a base scope left
+    rw [StateT.run_bind,rejectLackedMember_typed p a f lowered lowered base low]
+    change ((placeTy p a >>= fun t => StateT.lift (fieldOf p t f) : CheckM Ty)).run lowered = _
+    rw [StateT.run_bind,low]
     exact lift_same _ u mid lowered t right
   | .index a i =>
     rw [placeTy] at source ⊢

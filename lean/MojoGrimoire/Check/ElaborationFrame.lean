@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.PlaceCases
 import MojoGrimoire.Check.ElaborationSlots
 import MojoGrimoire.Check.ElaborationLiveness
 
@@ -103,10 +104,17 @@ theorem lookup_keeps (x y : Name) : Keeps x (lookup y) := by
   | none => simp [lookup, findVar, f] at h; cases h
   | some w => simp [lookup, findVar, f] at h; cases h; rfl
 
+theorem rejectLackedMember_keeps (p : Program) (x : Name) (a : Place) (m : Name) :
+    Keeps x (rejectLackedMember p a m) := by
+  intro s v t h
+  rw [rejectLackedMember_readOnly p a m s t v h]
+
 theorem placeTy_keeps (p : Program) (x : Name) (a : Place) : Keeps x (placeTy p a) := by
   match a with
   | .var y => exact Keeps.bind _ (lookup_keeps x y) fun _ => Keeps.pure _ _
-  | .field a f => exact Keeps.bind _ (placeTy_keeps p x a) fun _ => Keeps.lift _ _
+  | .field a f =>
+    exact Keeps.bind _ (rejectLackedMember_keeps p x a f) fun _ =>
+      Keeps.bind _ (placeTy_keeps p x a) fun _ => Keeps.lift _ _
   | .index a _ => exact Keeps.bind _ (placeTy_keeps p x a) fun _ => Keeps.lift _ _
   | .transferred a => exact placeTy_keeps p x a
 termination_by structural a

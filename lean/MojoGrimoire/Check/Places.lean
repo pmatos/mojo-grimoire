@@ -48,15 +48,33 @@ def fixedLength : Ty → Option Nat
   | .int => some 1
   | _ => none
 
+/-- Rejects the member `m` of the place `p` when `p` is the name of a struct,
+with no variable in scope of that name, and the struct lacks `m`
+(`lackedMember`, #1037). A member that the struct has is left to the lookup
+of `p`, which reports `unknownVariable`. -/
+def rejectLackedMember (prog : Program) (p : Place) (m : Name) : CheckM Unit := do
+  if let .var x := p then
+    if (← findVar x).isNone then
+      if let some sd := findStruct prog x then
+        unless hasMember sd m do throw (lackedMember x m)
+
 /-- The type of a place, given the variables in scope. -/
 def placeTy (prog : Program) : Place → CheckM Ty
   | .var x => do pure (← lookup x).ty
-  | .field p f => do liftM (fieldOf prog (← placeTy prog p) f)
+  | .field p f => do rejectLackedMember prog p f; liftM (fieldOf prog (← placeTy prog p) f)
   | .index p _ => do liftM (indexedOf (← placeTy prog p))
   | .transferred p => placeTy prog p
 where
   /-- Lifts a result of the program's tables into the checker. -/
   liftM {α : Type} (r : Except CheckError α) : CheckM α := StateT.lift r
+
+/-- Types the field `f` of `p`, given `typing`, which types `p`. A member
+that the struct named `p` lacks comes before `p` is typed
+(`rejectLackedMember`). -/
+def typeField (prog : Program) (p : Place) (f : Name) (typing : CheckM Unit) : CheckM Unit := do
+  rejectLackedMember prog p f
+  typing
+  let _ ← placeTy prog (.field p f)
 
 /-- The place `p` with the variable it starts from replaced by the place
 `o`. -/

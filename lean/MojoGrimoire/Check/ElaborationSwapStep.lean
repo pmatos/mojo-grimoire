@@ -65,7 +65,7 @@ theorem typePlace_step (p : Program) (q : Place) (h : SwapBelow p (5 * sizeOf q)
   | var x => simp only [typePlace_var]
   | field q f =>
     simp only [typePlace_field]
-    simp (disch := swap_bound) only [h.typePlace, placeTy_eq]
+    simp (disch := swap_bound) only [h.typePlace, placeTy_eq, rejectLackedMember_eq]
   | index q i =>
     simp only [typePlace_index]
     simp (disch := swap_bound) only [h.typePlace, h.checkIndex, placeTy_eq, rejectMissingGetter_eq]

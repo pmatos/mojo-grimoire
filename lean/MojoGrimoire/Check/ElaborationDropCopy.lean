@@ -73,9 +73,12 @@ theorem probe_wraps (p : Program) (q q' : Place) (w : WrapsPlace q q') {s lowere
     obtain ⟨b,out,eq,_,_,low⟩ := tr.1 pair.1 pair.2 hb
     rw [ok pair.1 _ (by rw [hb]; rfl),ok' b _ (by rw [low]; rfl),eq]
 
-theorem noneCopy_run (p : Program) (q : Place) (s : State) :
+theorem noneCopy_run (p : Program) (q : Place) (s : State)
+    (pass : (rejectLackedMember p q "copy").run s = .ok ((),s)) :
     (rejectNoneCopy p q (typePlace p q)).run s = ((copyProbe p q).run s).bind fun pair =>
       if pair.1 == .noneType then .error (.unknownAttribute (typeName pair.1) "copy") else .ok ((),s) := by
+  change ((rejectLackedMember p q "copy").run s).bind _ = _
+  rw [pass]
   change ((copyProbe p q).run s).bind _ = _
   cases (copyProbe p q).run s with
   | error e => rfl
@@ -90,22 +93,40 @@ theorem tracks_noneCopy (p : Program) (q q' : Place) (w : WrapsPlace q q') {s lo
   obtain ⟨t',_,ht',_,_⟩ := probe_run p q' lowered
   have low := probe_wraps p q q' w st h lt ht ht'
   subst low
+  have lacked : rejectLackedMember p q' "copy" = rejectLackedMember p q "copy" := by
+    rw [← rejectLackedMember_strip p q', ← w.strip, rejectLackedMember_strip]
+  cases pass : (rejectLackedMember p q "copy").run s with
+  | error err =>
+    have failed : (rejectNoneCopy p q (typePlace p q)).run s = .error err := by
+      change ((rejectLackedMember p q "copy").run s).bind _ = _
+      rw [pass]; rfl
+    have failed' : (rejectNoneCopy p q' (typePlace p q')).run lowered = .error err := by
+      change ((rejectLackedMember p q' "copy").run lowered).bind _ = _
+      rw [lacked,lacked_same p st.same q,pass]; rfl
+    refine ⟨fun a mid run => ?_,fun _ _ => ⟨err,failed'⟩⟩
+    rw [failed] at run; cases run
+  | ok checked =>
+  have here : (rejectLackedMember p q "copy").run s = .ok ((),s) := by
+    rw [pass, show checked = ((),s) from Prod.ext rfl
+      (rejectLackedMember_readOnly p q _ s checked.2 checked.1 pass)]
+  have there : (rejectLackedMember p q' "copy").run lowered = .ok ((),lowered) := by
+    rw [lacked,lacked_same p st.same q,here]; rfl
   refine ⟨fun a mid run => ?_,fun e run => ?_⟩
-  · rw [noneCopy_run,ht] at run
+  · rw [noneCopy_run _ _ _ here,ht] at run
     simp only [Except.bind] at run
     split at run
     · cases run
     · rename_i off
       cases run
       refine ⟨(),lowered,rfl,st.same,Frame.refl _,?_⟩
-      rw [noneCopy_run,ht']
+      rw [noneCopy_run _ _ _ there,ht']
       simp only [Except.bind,off,Bool.false_eq_true,ite_false]
-  · rw [noneCopy_run,ht] at run
+  · rw [noneCopy_run _ _ _ here,ht] at run
     simp only [Except.bind] at run
     split at run
     · rename_i on
       refine ⟨.unknownAttribute (typeName t') "copy",?_⟩
-      rw [noneCopy_run,ht']
+      rw [noneCopy_run _ _ _ there,ht']
       simp only [Except.bind,on,ite_true]
     · cases run
 

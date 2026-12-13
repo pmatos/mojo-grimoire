@@ -36,12 +36,46 @@ theorem placeTy_var (prog : Program) (x : Name) : placeTy prog (.var x) = (do pu
   first | (rw [placeTy]; done) | (rw [placeTy]; rfl) | (unfold placeTy; rfl) | (rw [placeTy] <;> (intros; contradiction))
 
 theorem placeTy_field (prog : Program) (q : Place) (f : Name) :
-    placeTy prog (.field q f) = (do StateT.lift (fieldOf prog (← placeTy prog q) f)) := by
+    placeTy prog (.field q f) =
+      (do rejectLackedMember prog q f; StateT.lift (fieldOf prog (← placeTy prog q) f)) := by
   rw [placeTy]; rfl
 
 theorem placeTy_index (prog : Program) (q : Place) (i : Expr) :
     placeTy prog (.index q i) = (do StateT.lift (indexedOf (← placeTy prog q))) := by
   rw [placeTy]; rfl
+
+/-- The check of a lacked member changes nothing. -/
+theorem rejectLackedMember_readOnly (prog : Program) (p : Place) (m : Name) (s out : State) (u : Unit)
+    (ok : (rejectLackedMember prog p m).run s = .ok (u, out)) : out = s := by
+  cases p with
+  | var x =>
+    unfold rejectLackedMember at ok
+    simp only [StateT.run_bind, findVar_run] at ok
+    cases h : s.vars.find? (·.name == x) with
+    | some v => rw [h] at ok; cases ok; rfl
+    | none =>
+      rw [h] at ok
+      cases hs : findStruct prog x with
+      | none => simp only [hs] at ok; cases ok; rfl
+      | some sd =>
+        simp only [hs] at ok
+        cases hm : hasMember sd m <;> simp only [hm] at ok <;> cases ok <;> rfl
+  | field _ _ | index _ _ | transferred _ => cases ok; rfl
+
+/-- A member of a place that has a type passes the check of a lacked
+member: a struct's name with no variable in scope has no type. -/
+theorem rejectLackedMember_typed (prog : Program) (p : Place) (m : Name) (s out : State) (t : Ty)
+    (typed : (placeTy prog p).run s = .ok (t, out)) :
+    (rejectLackedMember prog p m).run s = .ok ((), s) := by
+  cases p with
+  | var x =>
+    rw [placeTy_var, StateT.run_bind, lookup_run] at typed
+    unfold rejectLackedMember
+    simp only [StateT.run_bind, findVar_run]
+    cases h : s.vars.find? (·.name == x) with
+    | some v => rfl
+    | none => rw [h] at typed; cases typed
+  | field _ _ | index _ _ | transferred _ => rfl
 
 theorem placeTy_transferred (prog : Program) (q : Place) :
     placeTy prog (.transferred q) = placeTy prog q := by
@@ -307,11 +341,12 @@ theorem typePlace_var (prog : Program) (x : Name) :
     typePlace prog (.var x) = (do let _ ← lookup x) := by
   simp only [typePlace]
 
-/-- Typing a place that is a field types the place it is in and then its
-own type. -/
+/-- Typing a place that is a field rejects a member that a struct's name
+lacks, types the place it is in and then its own type. -/
 theorem typePlace_field (prog : Program) (p : Place) (f : Name) :
-    typePlace prog (.field p f) = (do typePlace prog p; let _ ← placeTy prog (.field p f)) := by
-  simp only [typePlace]
+    typePlace prog (.field p f) =
+      (do rejectLackedMember prog p f; typePlace prog p; let _ ← placeTy prog (.field p f)) := by
+  simp only [typePlace]; rfl
 
 /-- Typing a place that is a subscript types the place it indexes, rejects
 a receiver whose type has a setter and no getter, then checks its index and

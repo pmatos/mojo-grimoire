@@ -115,7 +115,9 @@ theorem placeTy_fields {prog : Program} {s : Check.State} {x : Name} {v : VarSta
     obtain ⟨rfl, -⟩ := eq
     simp only [typeOfPath, Option.bind_eq_some_iff] at typed
     obtain ⟨mid, hmid, hf⟩ := typed
-    rw [Check.placeTy_field, ScalarCheck.bindOk _ (placeTy_fields found q inner mid hq hmid)]
+    rw [Check.placeTy_field, ScalarCheck.bindOk _
+      (Check.rejectLackedMember_typed prog q f s s mid (placeTy_fields found q inner mid hq hmid)),
+      ScalarCheck.bindOk _ (placeTy_fields found q inner mid hq hmid)]
     cases h : fieldOf prog mid f with
     | error e => simp [Except.toOption, h] at hf
     | ok w =>
@@ -207,6 +209,13 @@ theorem findVarReads (x : Name) (s : Check.State) : CheckReads (findVar x) s (fu
   cases ok
   exact ⟨rfl, trivial⟩
 
+/-- The check of a lacked member only reads the state. -/
+theorem lackedReads (prog : Program) (p : Place) (m : Name) (s : Check.State) :
+    CheckReads (rejectLackedMember prog p m) s (fun _ => True) := by
+  intro c a s' ok
+  rw [Check.rejectLackedMember_readOnly prog p m _ s' a ok]
+  exact ⟨rfl, trivial⟩
+
 /-- Typing any place only reads the state. -/
 theorem placeTyReads (prog : Program) (s : Check.State) :
     ∀ p : Place, CheckReads (Check.placeTy prog p) s (fun _ => True)
@@ -215,6 +224,8 @@ theorem placeTyReads (prog : Program) (s : Check.State) :
     exact CheckReads.bind (lookupReads x s) fun _ _ => CheckReads.pure _ trivial
   | .field q f => by
     rw [Check.placeTy_field]
+    apply CheckReads.bind (lackedReads prog q f s)
+    intro _ _
     apply CheckReads.bind (placeTyReads prog s q)
     intro t _
     exact (CheckReads.lift s _).weaken fun _ _ => trivial

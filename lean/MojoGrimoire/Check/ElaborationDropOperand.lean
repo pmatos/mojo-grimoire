@@ -48,6 +48,16 @@ theorem Mirror.ite {α : Type} (c : Prop) [Decidable c] {x y x' y' : CheckM α} 
   · rw [ite_eq_left h,ite_eq_left h]; exact yes h
   · rw [ite_eq_right h,ite_eq_right h]; exact no h
 
+/-- The check of a lacked member of a place and of a wrapping of it. -/
+theorem mirror_lacked (p : Program) {s lowered : State} (same : Same s lowered) {a b : Place}
+    (h : stripPlace a = stripPlace b) (m : Name) :
+    Mirror (rejectLackedMember p a m) (rejectLackedMember p b m) s lowered := by
+  have lacked : rejectLackedMember p b m = rejectLackedMember p a m := by
+    rw [← rejectLackedMember_strip p b,← h,rejectLackedMember_strip]
+  refine ⟨?_,fun u mid run => rejectLackedMember_readOnly p a m s mid u run⟩
+  rw [lacked,lacked_same p same]
+  cases (rejectLackedMember p a m).run s <;> rfl
+
 /-- The type of a place and of a wrapping of it, in two states of the same
 shape. -/
 theorem mirror_placeTy (p : Program) {s lowered : State} (same : Same s lowered) :
@@ -75,8 +85,9 @@ theorem mirror_placeTy (p : Program) {s lowered : State} (same : Same s lowered)
     simp only [stripPlace,Place.field.injEq] at h
     obtain ⟨h,rfl⟩ := h
     simp only [placeTy]
-    exact (mirror_placeTy p same a b h).bind fun t => ⟨by cases fieldOf p t f <;> rfl,fun _ _ run => by
-      cases hf : fieldOf p t f <;> (simp only [placeTy.liftM,hf] at run; cases run; try rfl)⟩
+    exact (mirror_lacked p same h f).bind fun _ => (mirror_placeTy p same a b h).bind fun t =>
+      ⟨by cases fieldOf p t f <;> rfl,fun _ _ run => by
+        cases hf : fieldOf p t f <;> (simp only [placeTy.liftM,hf] at run; cases run; try rfl)⟩
   | .index a i, .index b j, h => by
     simp only [stripPlace,Place.index.injEq] at h
     simp only [placeTy]

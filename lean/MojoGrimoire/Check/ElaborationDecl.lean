@@ -85,6 +85,31 @@ theorem reflectedSig_eq (p : Program) (fd : FunDecl) (reflected method : Bool) :
   rw [elabFun_swap]
   exact funSig_body (asCallee fd reflected) (elabFun p fd).body method
 
+/-- Elaboration keeps the members of a struct: it changes only bodies. -/
+theorem hasMember_eq (p : Program) (sd : StructDecl) (m : Name) :
+    hasMember (elabStruct p sd) m = hasMember sd m := by
+  have names : (fun fd => baseName (elabFun p fd).name == m) = (baseName ·.name == m) := by
+    funext fd; rfl
+  simp only [hasMember, elabStruct, List.any_map, Function.comp_def, names]
+  rfl
+
+theorem memberCallError_eq (p : Program) (s m : Name) :
+    memberCallError (elabProgram p) s m = memberCallError p s m := by
+  simp only [memberCallError, findStruct_eq]
+  cases findStruct p s with
+  | none => rfl
+  | some sd => simp only [Option.map_some, fieldTy_eq, hasMember_eq]
+
+theorem rejectLackedMember_eq (p : Program) (q : Place) (m : Name) :
+    rejectLackedMember (elabProgram p) q m = rejectLackedMember p q m := by
+  cases q with
+  | var x =>
+    simp only [rejectLackedMember, findStruct_eq]
+    cases findStruct p x with
+    | none => rfl
+    | some sd => simp only [Option.map_some, hasMember_eq]
+  | field _ _ | index _ _ | transferred _ => rfl
+
 /-- Resolving a free function, a fieldwise construction, an explicit
 initializer or a method called as a function has the same typed result. -/
 theorem callSig_eq (p : Program) (f : Name) : callSig (elabProgram p) f = callSig p f := by
@@ -103,10 +128,10 @@ theorem callSig_eq (p : Program) (f : Name) : callSig (elabProgram p) f = callSi
         obtain ⟨s, m, reflected⟩ := name
         simp only [findStruct_eq]
         cases hs₂ : findStruct p s with
-        | none => simp [hs₂]
+        | none => simp [hs₂, memberCallError_eq]
         | some sd =>
           cases hm : findMethod sd m with
-          | none => simp [hs₂, findMethod_eq, hm]
+          | none => simp [hs₂, findMethod_eq, hm, memberCallError_eq]
           | some fd => simp [hs₂, findMethod_eq, hm, reflectedSig_eq]
 
 /-- Method lookup preserves overload selection, `copy`, and the reported

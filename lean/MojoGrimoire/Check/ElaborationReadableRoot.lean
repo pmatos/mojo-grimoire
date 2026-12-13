@@ -74,7 +74,12 @@ theorem probe_variable (prog : Program) (s : State) (x : Name) (v : VarState) (s
     rw [check]
     rfl
   let finish (ty : Ty) : CheckM Unit := if ty == .noneType then throw (CheckError.unknownAttribute (typeName ty) "copy") else pure ()
-  have norm : (rejectNoneCopy prog (.var x) (typePlace prog (.var x))).run s = (probe.run s).bind (fun pair => (finish pair.1).run s) := rfl
+  have pass : (rejectLackedMember prog (.var x) "copy").run s = .ok ((),s) :=
+    rejectLackedMember_typed prog _ _ s s v.ty (by
+      rw [placeTy_var, StateT.run_bind, lookup_visible x s v seen]; rfl)
+  have norm : (rejectNoneCopy prog (.var x) (typePlace prog (.var x))).run s = (probe.run s).bind (fun pair => (finish pair.1).run s) := by
+    change ((rejectLackedMember prog (.var x) "copy").run s).bind _ = _
+    rw [pass]; rfl
   rw [norm,tested]
   change (finish v.ty).run s = _
   unfold finish

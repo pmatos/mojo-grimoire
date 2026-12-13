@@ -323,7 +323,7 @@ theorem lenCall_eq (p : Program) (args : List Expr) (typing : CheckM Unit) (read
 
 theorem rejectNoneCopy_eq (p : Program) (q : Place) (typing : CheckM Unit) :
     rejectNoneCopy (elabProgram p) q typing = rejectNoneCopy p q typing := by
-  simp only [rejectNoneCopy, placeTy_eq]
+  simp only [rejectNoneCopy, placeTy_eq, rejectLackedMember_eq]
 
 theorem rejectCalledVar_eq (p : Program) (f : Name) (typing : CheckM Unit) :
     rejectCalledVar (elabProgram p) f typing = rejectCalledVar p f typing := by

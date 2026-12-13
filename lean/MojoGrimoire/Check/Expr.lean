@@ -331,7 +331,7 @@ error of a later phase is not found in the type phase, so the transfer is
 rejected first. -/
 def typePlace (prog : Program) : Place → CheckM Unit
   | .var x => do let _ ← lookup x
-  | .field p f => do typePlace prog p; let _ ← placeTy prog (.field p f)
+  | .field p f => typeField prog p f (typePlace prog p)
   | .index p i => do
     typePlace prog p
     let t ← placeTy prog p

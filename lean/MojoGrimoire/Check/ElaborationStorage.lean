@@ -66,7 +66,7 @@ types in the elaborated declaration environment. -/
 theorem placeTy_eq (p : Program) (q : Place) : placeTy (elabProgram p) q = placeTy p q := by
   match q with
   | .var _ => rfl
-  | .field a f => simp only [placeTy, placeTy_eq p a, fieldOf_eq]
+  | .field a f => simp only [placeTy, placeTy_eq p a, fieldOf_eq, rejectLackedMember_eq]
   | .index a _ | .transferred a => simp only [placeTy, placeTy_eq p a]
 termination_by structural q
 
@@ -77,12 +77,18 @@ theorem shapeOf_eq (p : Program) (q : Place) : shapeOf (elabProgram p) q = shape
   | .index a _ => simp only [shapeOf, placeTy_eq, shapeOf_eq p a]
 termination_by structural q
 
+/-- Removing the operations inside subscripts keeps a place's root. -/
+theorem rejectLackedMember_strip (p : Program) (q : Place) (m : Name) :
+    rejectLackedMember p (stripPlace q) m = rejectLackedMember p q m := by
+  cases q <;> rfl
+
 /-- The type and shape of storage do not depend on operations inside its
 subscripts. Checking the operand in a subscript remains a separate action. -/
 theorem placeTy_strip (p : Program) (q : Place) : placeTy p (stripPlace q) = placeTy p q := by
   match q with
   | .var _ => rfl
-  | .field a _ | .index a _ | .transferred a => simp only [stripPlace, placeTy, placeTy_strip p a]
+  | .field a _ => simp only [stripPlace, placeTy, placeTy_strip p a, rejectLackedMember_strip]
+  | .index a _ | .transferred a => simp only [stripPlace, placeTy, placeTy_strip p a]
 termination_by structural q
 
 theorem shapeOf_strip (p : Program) (q : Place) : shapeOf p (stripPlace q) = shapeOf p q := by
