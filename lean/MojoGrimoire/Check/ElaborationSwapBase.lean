@@ -285,7 +285,7 @@ theorem resolvedFrom_eq (p : Program) (ds : List Decl) (started : List Name) :
         simp only [Option.map_some, name, resolveReached_eq, ih]
 
 theorem resolvedInOrder_eq (p : Program) : resolvedInOrder (elabProgram p) = resolvedInOrder p := by
-  simp only [resolvedInOrder, declOrder_eq, resolvedFrom_eq]
+  simp only [resolvedInOrder, typeOrder_eq, resolvedFrom_eq]
 
 theorem methodResolution_eq (p : Program) (r : List Name) (s : Name) (fd : FunDecl) :
     methodResolution (elabProgram p) r s (elabFun p fd) = methodResolution p r s fd := by
@@ -307,26 +307,24 @@ explicit form, which keep every signature and every struct. -/
 theorem calleeResolution_eq (p : Program) (r : List Name) (f : Name) :
     calleeResolution (elabProgram p) r f = calleeResolution p r f := by
   unfold calleeResolution
-  rw [findStruct_eq, findFun_eq]
+  rw [findStruct_eq]
   cases findStruct p f with
   | some _ => rfl
   | none =>
-    cases hf : findFun p f with
-    | some fd => simp only [Option.map_none, Option.isSome_none, Option.map_some, funResolution_eq]
-    | none =>
-      simp only [Option.map_none, Option.isSome_none]
-      cases calleeMethod f with
+    simp only [Option.map_none, Option.isSome_none]
+    cases calleeMethod f with
+    | none => simp only [namedFuns_eq, List.forM_eq_forM,
+        List.forM_map, funResolution_eq]
+    | some c =>
+      obtain ⟨s, m, _⟩ := c
+      simp only [findStruct_eq]
+      cases findStruct p s with
       | none => rfl
-      | some c =>
-        obtain ⟨s, m, _⟩ := c
-        simp only [findStruct_eq]
-        cases findStruct p s with
+      | some sd =>
+        simp only [Option.map_some, Option.bind_some, findMethod_eq]
+        cases findMethod sd m with
         | none => rfl
-        | some sd =>
-          simp only [Option.map_some, Option.bind_some, findMethod_eq]
-          cases findMethod sd m with
-          | none => rfl
-          | some fd => simp only [Option.map_some, methodResolution_eq]
+        | some fd => simp only [Option.map_some, methodResolution_eq]
 
 theorem structMisfit_eq (p : Program) (r : List Name) (t : Ty) (m : Name) :
     structMisfit (elabProgram p) r t m = structMisfit p r t m := by

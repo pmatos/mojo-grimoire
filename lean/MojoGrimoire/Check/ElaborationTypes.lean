@@ -154,20 +154,10 @@ theorem sim_loop {ε α β γ : Type} (xs : List α) (r : β → γ → Prop) (i
     · cases ok
     · exact ih _ _ ok (fun y mem => step y (List.mem_cons_of_mem _ mem))
 
-/-- Elaboration keeps which declarations are functions, and their names. -/
-theorem declFun_eq (p : Program) :
-    declFun (elabProgram p).funs.toArray = fun d => (declFun p.funs.toArray d).map (elabFun p) := by
-  funext d
-  cases d with
-  | func i => simp [declFun, elabProgram, List.getElem?_map]
-  | struct i ms => rfl
-
 /-- Elaboration finds the same later function of a name, elaborated. -/
 theorem laterDecl_eq (p : Program) (name : Name) :
     laterDecl (elabProgram p) name = (laterDecl p name).map (elabFun p) := by
-  have same : (fun fd : FunDecl => fd.name == name) ∘ elabFun p = fun fd => fd.name == name := rfl
-  simp only [laterDecl, declOrder_eq, declFun_eq, ← List.map_filterMap, List.filter_map, same,
-    List.getElem?_map]
+  simp only [laterDecl, matchingFuns_eq, List.getElem?_map]
 
 /-- A later function of a name is reported the same way under elaboration,
 which keeps its parameters and its result. -/
@@ -209,7 +199,7 @@ theorem types_carry (p : Program) (strict : Bool) (sim : Bodies p strict TypeRes
   have params fd : (elabFun p fd).params = fd.params := rfl
   have result fd : (elabFun p fd).result = fd.result := rfl
   have nameStruct sd : (elabStruct p sd).name = sd.name := rfl
-  simp only [checkTypes_eq,names,findFun_eq,Option.isSome_map,declOrder_eq]
+  simp only [checkTypes_eq,names,findFun_eq,Option.isSome_map,typeOrder_eq]
   apply seq (same _); intro
   cases dupe : (p.structs.map (·.name)).find? (fun n => (findFun p n).isSome) with
   | some n => intro u h; cases h

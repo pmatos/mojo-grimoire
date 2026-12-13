@@ -34,11 +34,25 @@ Checking parameter and field declarations, active or replaced fieldwise initiali
 Making ownership explicit preserves the validity of recorded declaration and member ordering. A complete order is reused. For empty or malformed metadata, both programs choose the same fallback with every struct and function.
 :::
 
+:::readable MojoGrimoire.Check.DeclPreservation.declFun_eq MojoGrimoire.Check.DeclPreservation.typeOrder_eq MojoGrimoire.Check.DeclPreservation.matchingFuns_eq MojoGrimoire.Check.DeclPreservation.namedFuns_eq
+Making ownership explicit preserves each free function's name and
+place, the order in which the type phase visits the declarations and
+the signatures a call looks up.
+:::
+
 :::readable MojoGrimoire.Check.DeclPreservation.delCount_eq MojoGrimoire.Check.DeclPreservation.resolveStruct_eq MojoGrimoire.Check.DeclPreservation.resolveReached_eq MojoGrimoire.Check.DeclPreservation.resolveConformances_eq MojoGrimoire.Check.DeclPreservation.resolveParams_eq MojoGrimoire.Check.DeclPreservation.resolveSignature_eq
 Making ownership explicit keeps the number of a struct's `__del__` methods, and recursive struct resolution gives the exact same located rejection or the same ordered list of started declarations. The theorem covers every fuel, starting stack and set of already started structs. Checking the conformances of the structs that a signature names, resolving the struct that a signature reaches, the structs that a list of parameters reaches, and then a signature's parameters and result, gives the same verdict and the same started declarations.
 :::
 
 ```pins
+MojoGrimoire.Check.DeclPreservation.declFun_eq 15397903278325221766
+
+MojoGrimoire.Check.DeclPreservation.typeOrder_eq 2366073248111873290
+
+MojoGrimoire.Check.DeclPreservation.matchingFuns_eq 11666349985220980929
+
+MojoGrimoire.Check.DeclPreservation.namedFuns_eq 13667086016101842265
+
 MojoGrimoire.Check.DeclPreservation.findStruct_eq 1769151302522711174
 
 MojoGrimoire.Check.DeclPreservation.findFun_eq 921405730128668661

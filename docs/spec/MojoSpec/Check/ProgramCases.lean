@@ -27,16 +27,16 @@ their order and the names in the order they first appear, so a method
 that redefines an earlier one of its name is rejected there; it then
 meets the cycle of its fields that no initializer meets, and its copy
 initializer when it declares none. A program's check begins with the
-names of its structs, then visits its declarations in their order, each
-free function's name, its `out` parameters and its signature resolved at
-its place, the later functions of its name right after the first one's
-body, and last each struct's members.
+names of its structs, then visits its declarations by name. Each free
+function's name, `out` parameters, signature and body come before the
+next overload or redefinition, all where the name first appears. Each
+struct's members come last.
 :::
 
 ```pins
 MojoGrimoire.Check.checkStruct_eq 6096574067553184241
 
-MojoGrimoire.Check.checkTypes_eq 1751404000240900671
+MojoGrimoire.Check.checkTypes_eq 17411220411797223019
 
 MojoGrimoire.Check.memberName_eq 4086852360592063768
 

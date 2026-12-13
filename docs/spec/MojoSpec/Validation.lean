@@ -20,6 +20,7 @@ import MojoSpec.Check.Pass
 import MojoSpec.Check.ArgOrder
 import MojoSpec.Check.Operators
 import MojoSpec.Check.Overloads
+import MojoSpec.Check.FreeFunctions
 import MojoSpec.Check.Signature
 import MojoSpec.Check.Methods
 import MojoSpec.Check.Params
@@ -113,6 +114,7 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.Overloads "Overload resolution" MojoSpec.Check.Overloads (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.FreeFunctions "Free functions in the type phase" MojoSpec.Check.FreeFunctions (level := 1)}
 {includeReadable "." MojoGrimoire.Check.Signature "Signatures" MojoSpec.Check.Signature (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Methods "Methods" MojoSpec.Check.Methods (level := 1)}

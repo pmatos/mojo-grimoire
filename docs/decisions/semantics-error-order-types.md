@@ -21,22 +21,16 @@ The type phase follows the order of the compiler's first pass (#96 part
 (`order/type_*`, `tests/sweep/order6/`):
 
 1. A struct of the name of another struct or of a function comes first.
-2. Then the declarations in the order of the source. A free function's
-   name is checked, then that it has at most one `out` parameter, and
-   then its signature is resolved parameter by parameter, so that a
-   struct that a list or an array parameter or result reaches is
-   resolved at the function's place
-   ([below](#resolving-a-structs-declaration)); `main`'s parameters and
-   result are resolved, and then it must take nothing and return nothing,
-   before its body. A later function of the name of an earlier one that
-   is no overload of it, a second `main` included, is checked where the
-   first of its name stands, after that one's body and before every later
-   declaration: its signature, then a redefinition, `duplicate`, or for a
-   second `main` that takes anything but `out` parameters its shape,
-   `noMain` (#852, `tests/sweep/main852/`). The bodies of an overload set
-   the model supports stay at their own places (#854). A struct's own
-   declaration, resolved unless a
-   struct before it resolved it already
+2. Visit declarations by first occurrence of each name (`typeOrder`).
+   Check all overloads of a free function there, in source order, each
+   signature and body before the next signature (#854, `order/type_854_*`).
+   Flow keeps source order. Check the name, then at most one `out`,
+   then each parameter and the result, resolving structs reached through
+   lists and arrays. After resolution `main` must take and return
+   nothing. After the first body, a redefinition's signature precedes
+   `duplicate`. A second `main` with any parameter other than `out`
+   gets `noMain` instead (#852, `tests/sweep/main852/`). Resolve each
+   struct unless already resolved
    ([below](#resolving-a-structs-declaration)).
 3. Then each struct in the order of the declarations, its members by
    name: a name's declarations are checked together, in their order, and
@@ -61,15 +55,15 @@ probed on the pin (`order/sig_231_*`). With no such use, the type phase
 reports it at the declaration, in step 2 for a free function and in step
 3 for a method. A use resolves:
 
-- for a call `f(...)` of a free function, the function as at its own
-  place: its name, its `out` parameters, its parameters one by one, with
-  the structs that a list or an array in them reaches, its result, its
-  conventions, and then the names of its origin, a `var` parameter of a
-  type used by value in it last (`funResolution`). It
-  comes before the call's arguments are typed,
-  so `f(zz, mk())` with `def f(P: Int, q: P)` is `valueAsType`. A struct named by a parameter's own type is not
-  resolved there: of `def f(a: Int, s: S) -> ref [a] Int` with a
-  duplicate field in `S`, the origin comes first;
+- for `f(...)`, all overloads in order, even for an ambiguous call or
+  no match (`namedFuns`, #854). For repeated names left unrenamed only
+  the first resolves here (#1217). Check each name, `out` parameters,
+  parameters with structs reached through lists or arrays, result,
+  conventions and origin names, by-value `var` origins last
+  (`funResolution`). Arguments follow, so `f(zz, mk())` with
+  `def f(P: Int, q: P)` is `valueAsType`. A parameter of type `S`
+  does not resolve `S`. In `def f(a: Int, s: S) -> ref [a] Int` the
+  origin precedes a duplicate field of `S`.
 - for `u.m(...)`, `S.m(u, ...)`, a subscript `u[i]` or `u[i] = v`, the
   struct's declaration (`resolveStruct`), and then the method's signature
   alone (`methodResolution`), before the arguments are typed; Mojo also

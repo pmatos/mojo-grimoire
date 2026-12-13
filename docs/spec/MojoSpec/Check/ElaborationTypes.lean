@@ -26,7 +26,7 @@ Each selected initializer, method or destructor contributes its missing return i
 Following the same declaration order preserves a relation between the two intermediate results. At each step the relation supplies a corresponding successful continuation.
 :::
 
-:::readable MojoGrimoire.Check.ValidationPreservation.declFun_eq MojoGrimoire.Check.ValidationPreservation.laterDecl_eq MojoGrimoire.Check.ValidationPreservation.laterDecls_eq
+:::readable MojoGrimoire.Check.ValidationPreservation.laterDecl_eq MojoGrimoire.Check.ValidationPreservation.laterDecls_eq
 Making ownership explicit keeps which declarations are functions and their names, so it finds the same later function of each name, with the same parameters and result, and reports it the same way.
 :::
 
@@ -39,8 +39,6 @@ If every type-valid body retains its missing-return result when ownership become
 :::
 
 ```pins
-MojoGrimoire.Check.ValidationPreservation.declFun_eq 15397903278325221766
-
 MojoGrimoire.Check.ValidationPreservation.laterDecl_eq 5101369292897055391
 
 MojoGrimoire.Check.ValidationPreservation.laterDecls_eq 3732288856941981560
