@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "invalidReturn",
+  "diagnostic": "'__mlir_i1__' result type must be __mlir_type.i1"
+}

@@ -91,14 +91,16 @@ structure DeclChecks where
 /-- Each parameter has a declarable type and a convention other than
 `deinit`. It resolves the struct it reaches before its name is checked
 against the earlier ones and before any later parameter (#882, #769). -/
-def initParams (prog : Program) (fn : Name) : List Name → List Param → DeclChecks
+def initParams (prog : Program) (s fn : Name) : List Name → List Param → DeclChecks
   | _, [] => {}
   | seen, q :: qs =>
-    if !validTy prog q.ty then { result := .error (typeError prog q.ty) }
-    else if q.conv == .deinit then { result := .error (.invalidConvention fn) }
-    else
+    match memberParam prog s fn q with
+    | .error e => { result := .error e }
+    | .ok () =>
+      if q.conv == .deinit then { result := .error (.invalidConvention fn) }
+      else
       let rest : DeclChecks := if seen.contains q.name then { result := .error (.duplicate q.name) }
-        else initParams prog fn (q.name :: seen) qs
+        else initParams prog s fn (q.name :: seen) qs
       match paramStruct q with
       | none => rest
       | some v => { rest with reached := v :: rest.reached }
@@ -117,7 +119,7 @@ def checkInits (prog : Program) (s : Name) : List (List (Ty × Conv)) → List F
     match initReceiver s fd *> checkOuts fd.name fd.params.tail with
     | .error e => { result := .error e }
     | .ok () =>
-      let params := initParams prog fd.name [] fd.params
+      let params := initParams prog s fd.name [] fd.params
       match params.result with
       | .error _ => params
       | .ok () =>
@@ -151,7 +153,7 @@ wherever the field stands (#882), and a destructor's shape before both
 (#364). Two methods of one name are not checked here: `checkStruct`
 checks them with the struct's members. -/
 def checkFieldDecls (prog : Program) (sd : StructDecl) : DeclChecks :=
-  match checkFieldNames sd *> checkDeinitDecls sd.name sd.deinitDecls *> checkDelCount sd with
+  match checkFieldNames sd *> checkDeinitDecls prog sd.name sd.deinitDecls *> checkDelCount sd with
   | .error e => { result := .error e }
   | .ok () =>
     let inits := checkInitDecls prog sd

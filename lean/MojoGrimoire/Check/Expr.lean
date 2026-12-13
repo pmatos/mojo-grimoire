@@ -105,7 +105,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       unless declarableTy prog u do throw (typeError prog t)
       let k ← mark
       recheckLocs prog (literalElemLocs (e :: es)
-        ((← firstElemLocs prog e, k) ::
+        ((← lateLocs prog e, k) ::
           (← checkArgs prog .call literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
             es.length es.length)))
       finishGetterLoads prog (e :: es) .source t
@@ -231,7 +231,7 @@ def lenLiteral (prog : Program) : List Expr → CheckM Ty
     unless declarableTy prog u do throw (typeError prog t)
     let k ← mark
     recheckLocs prog (literalElemLocs (e :: es)
-      ((← firstElemLocs prog e, k) ::
+      ((← lateLocs prog e, k) ::
         (← checkArgs prog (.init t) literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
           es.length es.length)))
     pure t
