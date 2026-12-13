@@ -171,6 +171,15 @@ A while test that returns a Boolean reference keeps its origins until execution 
 whose last use was the test.
 :::
 
+:::readable MojoGrimoire.Elab.flatWrites MojoGrimoire.Elab.flatBlock_eq MojoGrimoire.Elab.elabFlat MojoGrimoire.Elab.elabBlockTree_eq_elabFlat
+*Theorem.* A statement without a child block needs to know only which
+of its proper parts stay with their variable. For a body of such
+statements, consulting the open summary at each step preserves the
+explicit statements and the exact order of the live slots. The complete
+ordered list of writes is available separately on demand. A body with
+a branch or a loop keeps the full account of writes for its inner blocks.
+:::
+
 :::readable MojoGrimoire.Elab.elabStmtTree MojoGrimoire.Elab.elabBlockTree
 *Definition: destruction from the summaries.* A statement and a block are
 made explicit as above, given the tree of the summaries of their liveness
@@ -241,6 +250,14 @@ every function, initializer, method and destructor. The initializers a struct de
 
 ```pins
 MojoGrimoire.Elab.elabStmt 16170278818032574263
+
+MojoGrimoire.Elab.flatWrites 12718457815263645264
+
+MojoGrimoire.Elab.flatBlock_eq 9773290289364674969
+
+MojoGrimoire.Elab.elabFlat 16345344164505434919
+
+MojoGrimoire.Elab.elabBlockTree_eq_elabFlat 1202026931851320923
 
 MojoGrimoire.Elab.elabBlockLive 10959688126310680809
 
