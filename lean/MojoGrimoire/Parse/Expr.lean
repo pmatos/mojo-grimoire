@@ -1,9 +1,14 @@
 import MojoGrimoire.Parse.Parser
+import MojoGrimoire.Check.PreludeAttributes
+import MojoGrimoire.Parse.RefCalls
 
 /-!
 The parsing of expressions, with Mojo's precedence, loosest first: `or`,
 `and`, `not`, comparisons, `+` and `-`, `*`, `//` and `%`, unary `-`, and
 then the postfix forms of a primary expression.
+
+A field, an index or a transfer after a call reads the location that the
+call names (`MojoGrimoire.Parse.bindCall`, #83).
 
 A postfix chain starts from a primary expression. From a name, it stays a
 place while it reads fields and indices; `x^`, `x.copy()`, a method call
@@ -19,6 +24,12 @@ accepts only for one argument, a list or an array of `T` that it copies
 (#103), or a call of the standard library's `range` (#121), and rejects
 otherwise (#46). The compiler also accepts other iterables, which are
 outside the subset.
+
+`List.a` without `[…]` is read as a field of the name `List` when the model
+gives the compiler's error for it (`atListField`, #1039): for a name `a` that
+`List` lacks, and for a member of `List` that is assigned to. Any other use
+of the prelude type without `[…]` is a syntax error. A local variable named
+`List` follows the ordinary rules for variables (#232).
 
 `^` is also binary XOR, which is outside the subset. As in the compiler,
 `^` after a term is XOR when the next token of the logical line can start
@@ -38,6 +49,14 @@ inductive Term where
 def Term.toExpr : Term → Expr
   | .place p => .place p
   | .expr e => e
+
+/-- The place a postfix form reads from the term `t`: a place itself, or
+the location that a call names, bound as `bindCall` says. Any other value
+is `message`. -/
+def Term.asPlace (clean : Bool) (message : String) : Term → P Place
+  | .place p => pure p
+  | .expr e@(.call ..) | .expr e@(.method ..) | .expr e@(.copy ..) => bindCall clean e
+  | .expr _ => fail message
 
 /-- The comparison operators. -/
 def compOps : List (String × BinOp) :=
@@ -74,6 +93,43 @@ def startsOperand : Tok → Bool
   | .sym s => ["+", "-", "*", "(", "[", "=="].contains s
   | .lineSemi _ | .newline | .indent _ | .dedent => false
 
+/-- Whether, after the name `List`, a field of it is next that the model
+reads: a name that `List` lacks, or a member of `List` that an assignment,
+augmented or not, follows. -/
+def atListField : P Bool := do
+  match ← peek, ← peek2 with
+  | some (.sym "."), some (.ident a) =>
+    if !Check.listAttributes.contains a then pure true
+    else
+      let assigned := match ← peek3 with
+        | some (.sym s) => ["=", "+=", "-=", "*="].contains s
+        | _ => false
+      pure (Check.listImmutableMembers.contains a && assigned)
+  | _, _ => pure false
+
+/-- After the first string literal of an expression, join the decoded
+text of every adjacent literal (#1205). A docstring must still be a
+single token, so only a primary expression reads a run. -/
+def stringRest (s : String) : List Token → String × List Token
+  | ⟨.str t, _⟩ :: rest => stringRest (s ++ t) rest
+  | toks => (s, toks)
+
+/-- A local `List` or `Array` can be a plain variable or a subscript
+like `List[i]`. Only the type-shaped forms need their own treatment:
+`List[T](…)`, `Array[T, n]` and an index that is a type name rather than
+a variable. Inference resolves them using the receiver's type (#232). -/
+def collectionApplication (fuel : Nat) (x : Name) : P (Option Ty) := do
+  let st ← get
+  unless st.locals.contains x do return none
+  let .ok (t, rest) := (ty fuel).run st | return none
+  if let .list _ := t then
+    let called := rest.toks.head?.any (·.tok == .sym "(")
+    if !called && (st.toks[2]?).any (fun tok => match tok.tok with
+        | .ident y => y == "True" || y == "False" || y == "None" || st.locals.contains y
+        | _ => false) then return none
+  set rest
+  return some t
+
 mutual
 /-- Reads an expression. -/
 def expr (fuel : Nat) : P Expr :=
@@ -88,7 +144,10 @@ def orRest (fuel : Nat) (a : Expr) : P Expr :=
   match fuel with
   | 0 => fail "an expression too long"
   | n + 1 => do
-    if ← acceptKw "or" then orRest n (.binary .or a (← andExpr n)) else pure a
+    if ← acceptKw "or" then
+      sawEffect
+      orRest n (.binary .or a (← andExpr n))
+    else pure a
 
 /-- Reads a chain of `and`. -/
 def andExpr (fuel : Nat) : P Expr :=
@@ -103,18 +162,27 @@ def andRest (fuel : Nat) (a : Expr) : P Expr :=
   match fuel with
   | 0 => fail "an expression too long"
   | n + 1 => do
-    if ← acceptKw "and" then andRest n (.binary .and a (← notExpr n)) else pure a
+    if ← acceptKw "and" then
+      sawEffect
+      andRest n (.binary .and a (← notExpr n))
+    else pure a
 
 /-- Reads `not e`, or a comparison. -/
 def notExpr (fuel : Nat) : P Expr :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
   | n + 1 => do
-    if ← acceptKw "not" then pure (.unary .not (← notExpr n))
+    if ← acceptKw "not" then
+      let a ← notExpr n
+      sawEffect
+      pure (.unary .not a)
     else
       let a ← sum n
       match ← acceptOp compOps with
-      | some op => pure (.binary op a (← sum n))
+      | some op =>
+        let b ← sum n
+        sawEffect
+        pure (.binary op a b)
       | none => pure a
 
 /-- Reads a sum. -/
@@ -129,7 +197,10 @@ def sumRest (fuel : Nat) (a : Expr) : P Expr :=
   | 0 => fail "an expression too long"
   | n + 1 => do
     match ← acceptOp addOps with
-    | some op => sumRest n (.binary op a (← product n))
+    | some op =>
+      let b ← product n
+      sawEffect
+      sumRest n (.binary op a b)
     | none => pure a
 
 /-- Reads a product. -/
@@ -144,7 +215,10 @@ def productRest (fuel : Nat) (a : Expr) : P Expr :=
   | 0 => fail "an expression too long"
   | n + 1 => do
     match ← acceptOp mulOps with
-    | some op => productRest n (.binary op a (← unaryExpr n))
+    | some op =>
+      let b ← unaryExpr n
+      sawEffect
+      productRest n (.binary op a b)
     | none => pure a
 
 /-- Reads `-e`, or a postfix chain. A negated integer literal is a negative
@@ -156,64 +230,94 @@ def unaryExpr (fuel : Nat) : P Expr :=
     if ← acceptSym "-" then
       match ← unaryExpr n with
       | .int k => pure (.int (-k))
-      | e => pure (.unary .neg e)
+      | e =>
+        sawEffect
+        pure (.unary .neg e)
     else pure (← chain n).toExpr
 
 /-- Reads a primary expression and its postfix forms. -/
 def chain (fuel : Nat) : P Term :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
-  | n + 1 => do trailers n (← primary n)
+  | n + 1 => do
+    let clean ← cleanSoFar
+    trailers n clean (← primary n)
 
-/-- Reads the postfix forms after the term `t`. -/
-def trailers (fuel : Nat) (t : Term) : P Term :=
+/-- Reads the postfix forms after the term `t`, where `clean` says whether
+nothing with an effect was read before the term. -/
+def trailers (fuel : Nat) (clean : Bool) (t : Term) : P Term :=
   match fuel with
   | 0 => fail "an expression too long"
   | n + 1 => do
     if ← acceptSym "." then
       let f ← memberName
-      let .place p := t | fail "a field or method of a value that is not a place"
+      let p ← t.asPlace clean "a field or method of a value that is not a place"
       if ← acceptSym "(" then
         let args ← exprList n ")"
-        if f == "copy" && args.isEmpty then trailers n (.expr (.copy p))
-        else trailers n (.expr (.method p f args))
-      else trailers n (.place (.field p f))
+        sawEffect
+        if f == "copy" && args.isEmpty then trailers n clean (.expr (.copy p))
+        else trailers n clean (.expr (.method p f args))
+      else
+        -- A source field can fail before a later call. Preserve that order.
+        if let .var x := p then
+          unless (← get).refs.bound.contains x do sawEffect
+        trailers n clean (.place (.field p f))
     else if ← acceptSym "[" then
-      let .place p := t | fail "an index into a value that is not a place"
+      let p ← t.asPlace clean "an index into a value that is not a place"
       let i ← expr n
       expectSym "]"
-      trailers n (.place (.index p i))
+      -- Even on an assignment target, a computed index may be read before the value.
+      unless i matches .int _ do sawEffect
+      sawSubscript
+      trailers n clean (.place (.index p i))
     else if ← acceptSym "^" then
       if (← peek).any startsOperand then fail "a binary `^` (XOR), which is outside the subset"
-      let .place p := t | fail "a transfer of a value that is not a place"
-      if (← peek) matches some (.sym ".") then trailers n (.place (.transferred p))
+      let p ← t.asPlace clean "a transfer of a value that is not a place"
+      sawEffect
+      if (← peek) matches some (.sym ".") then trailers n clean (.place (.transferred p))
       else pure (.expr (.transfer p))
     else if ← acceptSym "(" then
       let .place (.var f) := t | fail "a call of something that is not a name"
-      trailers n (.expr (.call f (← exprList n ")")))
+      let args ← exprList n ")"
+      sawEffect
+      trailers n clean (.expr (.call f args))
     else pure t
 
 /-- Reads a primary expression: a literal, a name, a parenthesized
-expression, a list literal, `List[T]()`, or `List[T](e₁, …, eₙ)`. -/
+expression, a list literal, `List[T]()`, `List[T](e₁, …, eₙ)`, or the name `List` before a field
+(`atListField`). -/
 def primary (fuel : Nat) : P Term :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
   | n + 1 => do
     match ← peek with
     | some (.int k) => let _ ← next; pure (.expr (.int k))
-    | some (.str s) => let _ ← next; pure (.expr (.str s))
+    | some (.str s) =>
+      let _ ← next
+      let (text, rest) := stringRest s (← get).toks
+      modify fun st => { st with toks := rest }
+      pure (.expr (.str text))
     | some (.ident "True") => let _ ← next; pure (.expr (.bool true))
     | some (.ident "False") => let _ ← next; pure (.expr (.bool false))
     | some (.ident "fn") => fnRemoved
-    | some (.ident "List") =>
-      let _ ← next
-      expectSym "["
-      let t := typeArgument (← ty n)
-      expectSym "]"
-      expectSym "("
-      match ← exprList n ")" with
-      | [] => pure (.expr (.list (.list t) []))
-      | args => pure (.expr (.listInit t args))
+    | some (.ident x) =>
+      if x == "List" || x == "Array" then
+        if let some t ← collectionApplication n x then
+          let args ← if ← acceptSym "(" then exprList n ")" else pure []
+          return .expr (.list t args)
+      if x == "List" && !(← get).locals.contains x then
+        let _ ← next
+        if ← atListField then return .place (.var "List")
+        expectSym "["
+        let t := typeArgument (← ty n)
+        expectSym "]"
+        expectSym "("
+        match ← exprList n ")" with
+        | [] => return .expr (.list (.list t) [])
+        | args =>
+          sawEffect
+          return .expr (.listInit t args)
+      pure (.place (.var (← name)))
     | some (.sym "(") =>
       let _ ← next
       let e ← expr n

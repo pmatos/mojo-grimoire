@@ -46,7 +46,15 @@ Lists, `List[T]`, follow the rules of
   the model follows the compiler here (#103). The argument may be a
   literal, a variable, a place such as an element, or a call's result. A
   literal there has no type expected, so it is an array, and `[[1], [2]]`
-  is an array of arrays, which fits no `List[Int]`. The initializer takes
+  is an array of arrays, which fits no `List[Int]`. Places in a nested
+  literal are read once all the enclosing literal's elements have been
+  evaluated (#759). In `List[Array[Int, 1]]([[w[0]], bump(w)])`, a call
+  `bump` that changes the list `w` invalidates the first element's
+  reference. In `[[w[0] + 1], bump(w)]` the addition has already read
+  `w[0]`, so its result is kept. A direct transfer waits until the
+  nested literal is built. With `a = [1]`, `[[a[0]], a^]` works, but
+  `[[a[0]], take(a^)]` is `uninitializedUse` when `take` consumes `a`.
+  The initializer takes
   the argument by `ref`: a place must be initialized, and is borrowed, so
   `^` on it has no effect, and `xs^` needs a value that could be
   transferred, as `xs^.f` does. A mutable place passed so may be changed,
@@ -71,60 +79,7 @@ Lists, `List[T]`, follow the rules of
   `List[T]` source whose elements cannot be copied as "cannot construct
   'List[T]' with itself", which the suite also maps to `noMatchingInit`
   ([conformance-classes.md](conformance-classes.md#initializations-that-fit-no-initializer)).
-- `List[T](range(…))` with one, two or three `Int` arguments, the end, the
-  start and the end, or a step too, is the list of the range's `Int`s,
-  from the start, 0 by default, by the step, 1 by default, up to the end
-  and without it, or down to it for a negative step; a step of 0 gives
-  `[]`. The human ruled on 2026-11-19 that the model takes `range` only
-  as the argument of `List[T](…)` (#121). A range is not a value of its
-  own: `range` anywhere else, as in `var r = range(3)`,
-  `len(range(3))` or `range(range(3))`, is outside the subset, exit 3
-  ([semantics-subset.md](semantics-subset.md#outside-the-subset), #180),
-  though the compiler accepts the first two. A function or a struct of the program, or a variable in scope,
-  named `range` is used instead; called, a variable is rejected as
-  `missingMethod`, as the compiler reports that its type has no
-  `__call__` (#176). Any other iterable that
-  the compiler accepts as the one argument of `List[T](…)` stays outside
-  the subset. The arguments are evaluated from left to right, as `read`
-  arguments of type `Int`, so a place among them is read once all are
-  evaluated, and a literal `[e]` is the `Int` `e`. `T` must be `Int`.
-  Errors come in the order of the compiler's passes, which differs from
-  the order of the arguments. First, an error of typing in any argument:
-  an unknown name or attribute, or a misfit of a call inside it. Then a
-  misfit of `range`, `noMatchingInit`: a wrong number of arguments, an
-  argument that is not an `Int`, though it is uninitialized or reads such
-  a value or a constant index out of range, or a `T` other than `Int`: every argument is typed before any
-  is read. An open literal is a misfit too, unless every element that is
-  not a literal, at any depth, is an `Int` and, as the first argument, it
-  is not empty and its first element, at any depth, is not an empty
-  literal: the compiler takes such a literal for an `Int`, and fails only
-  when it instantiates the call.
-  Then a use of an uninitialized or invalidated value; the elements of a
-  literal are read late, as an operation's operands, so a later argument
-  that changes their list invalidates them. Then a constant index out of
-  an array's or an `Int`'s range, then the literal, `noMatchingInit`
-  again, then a negative constant index of a `List`, which fails as a
-  call: between the literal and a constant index into an array, the
-  compiler's order depends on the optimization level, and is left
-  undefined (#331), and the model follows `-O3`'s, which reports the
-  index first whichever of the two is written first (#339). An argument
-  that holds a string literal or a call of `range`, at any depth, is
-  outside the subset, whatever error comes first (#180). The
-  compiler reports the misfits as "no matching function in call to
-  'range'" or "no matching function in initialization", and the literal
-  as "function instantiation failed"; the suite maps each to
-  `noMatchingInit`, the first by the ruling of 2026-11-19 (#121). The
-  order is
-  [semantics-error-order.md](semantics-error-order.md#the-order-of-the-instantiation-phase). The list is the one that unbounded
-  arithmetic gives, also at the extreme values of `Int`. A non-empty range
-  whose start and end lie exactly 2^63 apart aborts on the compiler, a
-  compiler bug by a provisional ruling ([D-0008](../conformance/decision-log.md)):
-  the model builds the list, which Lean tests pin, since the suite cannot
-  record the abort cleanly. A range longer than the fuel, such as
-  `range(9223372036854775807)`, runs out of it before the list is built
-  (`outOfFuel`); the compiler fails to allocate it, depending on the
-  machine's memory, so no suite program holds one, and Lean tests pin the
-  model.
+- For `List[T](range(…))`, see [constructing a list from a range](semantics-list-ranges.md).
 - `List[T](capacity=n)` stays a syntax error: the model does not read
   keyword arguments.
 - `len` of a list or an array is its length, and of an `Int`, a SIMD
@@ -159,6 +114,20 @@ here (#27).
   holds an empty literal, passed where no list, array or `Int` is expected,
   does not fit: `typeMismatch` for a parameter, `noMatchingInit` for an
   initializer (#341).
+- The first element of a bare literal, including one passed to `len`,
+  follows the same late-read rule as the rest. A returned reference keeps
+  every declared origin until the literal reads it. In
+  `[sel(xs[0], y), grow(xs)]`, if both arguments are origins, appending
+  to `xs` in `grow` invalidates the reference even if `sel` picks `y`
+  (#140). A subscript read late still needs its getter's arguments (#191).
+- In `print([1, True])` the elements do not agree on a type. The human
+  ruled on 2026-12-01 (#197) that the suite maps "invalid call to 'print':
+  could not infer type of parameter pack 'values' given value with
+  unresolved type", matched whole, to `typeMismatch`. The words `print`
+  and `values` are fixed in the message (#844). The compiler gives the
+  same message for `print([])` and `print([[]])`, where the model still
+  gives `invalidType` (#1158). In `print([1, []])` the compiler reports
+  the SIMD length constraint, `noMatchingInit`, instead (#1158).
 - An array has `copy` and the six comparison methods
   `__lt__`, `__le__`, `__gt__`, `__ge__`, `__eq__` and `__ne__`, which are
   its operators called by name (#236,
@@ -178,85 +147,8 @@ here (#27).
   it, and reports one that does not fit, even inside it, as a type
   mismatch, as the model does. So is an element of a literal with no
   expected type that differs from the first (#46).
-- A literal that initializes a declared variable, a place or a result of
-  a type that is neither a list nor an array, a struct or a `Bool`, is
-  `noMatchingInit` too, since that type has no initializer from a list
-  literal.
-- An `Int` has one. Mojo's `Int` is `SIMD[DType.int, 1]`
-  (`std/simd.mojo:111` at the nearest public commit of the pinned
-  nightly), whose `__list_literal__` initializer (`std/simd.mojo:1066`)
-  takes the elements as `Int`s. So a literal `[e]`
-  of one `Int` element, where an `Int` is expected, is the value of `e`.
-  The human ruled on 2026-11-18 that the model follows the compiler here
-  (#103). The probes of that day show where an `Int` is expected: the
-  declared type of a variable, the type of a place assigned to, a
-  function's result, a parameter of any convention but `mut`, which needs
-  a place, an initializer's or a method's parameter, `append` and
-  `pop(i)` on a `List[Int]`, an index, and the element type of an
-  enclosing literal, so `var xs: List[Int] = [[1], [2]]` is `[1, 2]` and
-  `var x: Int = [[1]]` is `1`. An operator other than `and` and `or`
-  expects an `Int` of either operand when the other is an `Int`: `x + [2]`
-  and `[2] - x` are `Int`s, and `x < [2]`, `[2] < x` and `[1] == x`
-  `Bool`s. Mojo 1.2.0 read a literal on the left as an `Int` for the
-  arithmetic operators only; the pinned nightly reads `[2] < x` and
-  `[1] == x` so too (#160). Where nothing is expected, such as the argument of
-  `List[Int](…)`, the operand of `-`, `and` or `or`, or `print`, the
-  literal stays an array.
-- The compiler reads `[e]` as it reads the operand `e`: a place in it is
-  read once every operand of the operation is evaluated, so
-  `[x] + bump(x)`, with `bump` changing `x`, reads the changed `x`, a
-  later operand that moves or invalidates the place is rejected, and a
-  value whose last use is the place is destroyed after the other
-  operands. Inference therefore puts `e` in the literal's stead. Passed
-  `mut` or `ref`, the literal is a temporary instead: `bump([x])` and
-  `bump([pick(x)])`, with `bump` taking `mut`, are rejected, and passed
-  `ref`, the temporary is filled from `e` when the call is made, after
-  its other arguments, so `both([x], bump(x))` sees the changed `x`, but
-  a reference that `pick([x])` returns does not see a later change. A literal returned by a
-  function that returns a reference is no place either. A literal
-  made only of literals and operators stays, typed `Int`: the compiler
-  does not compute an index that holds one when it compiles the program,
-  so `xs[[-1]]` and `arr[[2]]` fail only at run time.
-- An element that is not an `Int`, `[True]`, fits no initializer of `Int`
-  (`noMatchingInit`), and passed to a function, or as the right operand of
-  an operator other than `and` and `or`, it is a type mismatch, but for
-  an integer literal's operator, whose overloads none fits
-  (`noMatchingMethod`, #88). As the
-  left operand of an arithmetic operator, `[True] + x`, or an operand of
-  `and` and `or`, `x or [True]`, the compiler reports that the array has
-  no `__add__` or `__bool__`, `missingMethod` (#176).
-- A literal of any length but 1 where an `Int` is expected fits no
-  initializer of `Int` either, and the model rejects it in every position
-  (#153, #154). So does the pinned nightly, but for operands that it never
-  instantiates: the right operand of `or` after a variable that holds
-  `True`, dropped at `-O1` and above, a compiler bug (D-0014), and the
-  neighbours that #346 asks about. Inference types it `Int`, and
-  each of its elements, as SIMD's initializer takes them. The checker
-  types each element without reading it, as the compiler does, and the
-  first that is no `Int`, nor such a literal of `Int`s, is a misfit,
-  before any element is read: `var z: Int; var y: Int = [z + 1, True]` is
-  `noMatchingInit`. A literal with no misfit has its elements read, then the
-  compiler fails SIMD's constraint "expected 1 elements in the SIMD list
-  literal, found N" (`noMatchingInit`), so `var z: Int; print(rd([z, 2]))`
-  is `uninitializedUse`. A misfit is reported by the position:
-
-  | Position | No misfit, `[1, 2]`, `[]`, `[[1], [2]]`, `[x, x]` | Misfit, `[1, True]`, `[[1], True]`, `[True, False]` |
-  | --- | --- | --- |
-  | Initializes the `Int`: a declaration, an assignment to a variable, a field or an element, a `return`, a construction `P(…)`, an element of an enclosing literal | `noMatchingInit` | `noMatchingInit`: "no matching function in initialization" |
-  | Converted: an argument of a function or a method, `append`, an operand of an operator other than `and` and `or` whose left operand is no integer literal, `+=` | `noMatchingInit` | `typeMismatch`: "cannot be converted from list literal to 'Int'" |
-  | An index of a list or an array, the argument of `pop`, the right operand of an integer literal's operator | `noMatchingInit` | `noMatchingMethod`: "no matching method in call to '__getitem__'", as for `xs[True]` (#169) |
-
-  A nested literal counts as one element: `rd([[1, True], 3])` is a type
-  mismatch, `P([[1, True], 3])` and `[[1, True]]` in a declaration are
-  `noMatchingInit`, and `rd([[1, 2], 3])` and `rd([[], 3])` are
-  `noMatchingInit`. Mojo 1.2.0 accepted every literal of `Int`s of such a
-  length, a compiler bug by a provisional ruling (#122,
-  [D-0005](../conformance/decision-log.md)), which the nightly fixes. The
-  nightly reports the failed constraint after every other error of the
-  program, even one in a later function. The model reports it after every
-  type error and every flow error, in the instantiation phase's order
-  ([semantics-error-order.md](semantics-error-order.md#the-order-of-the-instantiation-phase), #170). Passed `mut`, any literal is a temporary, which the compiler
-  reports as a value that may not change, `immutablePlace` (#81).
+- For a literal in a scalar context, see [conversion to `Int` and the
+  order of errors in arithmetic](semantics-int-literals.md).
 - A constant index into an array of `N` elements is rejected when it is `N`
   or more (`constantIndexOutOfBounds`); one known only at run time fails
   then, as on a list. A constant index into a list fails only at run time.

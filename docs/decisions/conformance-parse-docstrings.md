@@ -36,12 +36,9 @@ A function's, a method's or a struct's body that holds only its
 docstring, any string literal alone on its line, is "body must not be
 empty", at the docstring's last line, when any token follows it in the
 file; at the end of the file, after which only blank lines, whitespace
-and comments stand, the pin accepts it, and so does the model (#980). A
-later file-scope expression, a missing or forbidden declaration name,
-or a semicolon at column zero takes precedence over that error. A named
-`trait`, `comptime` declaration or malformed named signature leaves the
-empty-body error first. So does a line containing only `pass`, `break`,
-`continue` or `...`, including when semicolons separate them.
+and comments stand, the pin accepts it, and so does the model (#980). An
+error at file scope, such as a later top-level expression, comes before
+that error, by the [order of syntax errors](conformance-parse-order.md).
 Probed against the nightly 1.3.0.dev2026111905 on 2026-12-11; each guard
 is in `DocstringBodies.lean`, where `callF` and `printOne` are a `main`.
 
@@ -67,3 +64,49 @@ at file scope. The guards in `DocstringBodies.lean` cover these cases.
 For a docstring over two lines, the pin's first error is "unterminated
 string" at the closing `"""`, and its second "body must not be empty";
 the model gives the second at that line, as for a struct's.
+
+## String literals
+
+Single and double quotes work alike on the pin (#1009). Three matching
+quotes open a multiline string. The other kind of quote, a shorter run
+inside a triple-quoted string, indentation and `#` are literal text.
+A backslash escapes either quote or another backslash. At a physical
+line break it continues the string, even with one opening quote, dropping
+the break and preserving any following spaces. The token after the closing
+delimiter is on the physical line of that delimiter. A decoded `\n` does
+not advance the source line.
+
+The `quoted_string_*` programs cover the delimiters in `print`, in a
+final function whose docstring is its entire body, and in struct, field
+and method docstrings. They also cover `\a`, `\b`, `\f`, `\n`, `\r`, `\t`,
+`\v`, octal escapes with up to three digits and `\x`, `\u` and `\U` with
+two, four and eight hex digits. Numeric escapes denote Unicode scalars.
+For example, `\777` gives U+01FF and `\xE9` gives `é`. The source printer
+uses escaped double-quoted strings, including for a value that ends with
+`"` or contains `"""`. String values outside `print` are still outside
+the subset (#238).
+
+`MojoGrimoireTest/Parse/QuotedStrings.lean` checks the decoded characters,
+source round trips and syntax errors. The pin reports an unterminated
+string at its opening line, even with a bad escape. In a closed string
+the last bad escape wins. An unknown escape, a short Unicode escape,
+a surrogate or a code point above U+10FFFF names the line of its
+backslash. A malformed `\x` escape names the opening line instead.
+
+### Adjacent string literals
+
+In an expression, adjacent literals form one string (#1205). The
+`adjacent_string_*` programs record both `print("a" "b")`, which prints
+`ab`, and `print("a", "b")`, which prints `a b`. Delimiters can differ
+and there need be no space between them. A comment and a physical
+line break inside the parentheses still leave the literals adjacent.
+Each literal contributes its decoded text, so in `'\\' 'n'` the two
+characters stay a backslash and an `n`.
+
+`Parse.primary` joins the tokens only in an expression. In particular,
+`"a" "b"` at the start of a function body is an unused value, which the
+pin warns about and which is outside the subset (#238). A docstring
+takes a single token. The same pair before or after a field gives
+"bare expressions must not appear within structs". The guards in
+`QuotedStrings.lean` also cover `print(("a") "b")`, where the inner
+closing parenthesis breaks adjacency.

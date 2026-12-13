@@ -39,9 +39,9 @@ a place's index names it. A subscript that Mojo reads late is such a
 temporary too: its getter fills a hidden variable when the operand is
 read, and the reference points into it.
 
-A location passed `mut` or passed mutably to `ref` must be disjoint from
-every other location in the call. A method receiver participates in the
-same rule. Passing an `Int` or `Bool` by `read` copies its value.
+Argument exclusivity applies to locations passed `mut` and to borrows
+that count as mutable. A method receiver participates in the same rule.
+Passing an `Int` or `Bool` by `read` copies its value.
 
 :::readable MojoGrimoire.Check.Access.canChange MojoGrimoire.Check.Access.asSubscripted MojoGrimoire.Check.canChangeIn MojoGrimoire.Check.placeMutable MojoGrimoire.Check.passedMutable
 *Definition: places that may change.* A function may change a place, by
@@ -142,7 +142,7 @@ typed is not one, and the checks that need the type report its error. A
 variable and a field are not one.
 :::
 
-:::readable MojoGrimoire.Check.overlaps MojoGrimoire.Check.placeShape MojoGrimoire.Check.listOf MojoGrimoire.Check.holds MojoGrimoire.Check.PassedLoc MojoGrimoire.Check.PassedLoc.located MojoGrimoire.Check.PassedLoc.immutable MojoGrimoire.Check.possibleLocation MojoGrimoire.Check.passedPlace MojoGrimoire.Check.locationArgs MojoGrimoire.Check.shapesOverlap MojoGrimoire.Check.clashes MojoGrimoire.Check.checkExclusive MojoGrimoire.Check.checkExclusive.go
+:::readable MojoGrimoire.Check.overlaps MojoGrimoire.Check.placeShape MojoGrimoire.Check.listOf MojoGrimoire.Check.holds MojoGrimoire.Check.PassedLoc MojoGrimoire.Check.PassedLoc.located MojoGrimoire.Check.PassedLoc.immutable MojoGrimoire.Check.possibleLocation MojoGrimoire.Check.lentMutably MojoGrimoire.Check.passedPlace MojoGrimoire.Check.locationArgs MojoGrimoire.Check.shapesOverlap MojoGrimoire.Check.clashes MojoGrimoire.Check.checkExclusive MojoGrimoire.Check.checkExclusive.go
 *Rule: argument exclusivity.* Two places overlap when they have the same
 variable and one path is a prefix of the other, where every element of a
 list or an array is one step: `a[0]` and `a[1]` overlap, `a[0].w` and
@@ -164,10 +164,21 @@ passing a list mutably to `ref` and a reference to one of its elements
 by `read` in the same call violates exclusivity. A `ref` parameter can
 forward its caller's mutability through a local reference or a returned
 reference. A result returned through a `read` parameter is immutable,
-even when its argument is a mutable variable. A location passed mutably
-to `ref` through an element of a list does not clash with a location
-passed immutably that holds the whole list: the list itself, or a
-struct or an array the list is in. Neither may be changed during the
+even when its argument is a mutable variable.
+
+A reference passed by location to a `read` parameter counts as a mutable
+borrow for exclusivity when it has several origins and every one passes
+on mutability (`lentMutably`). The rule includes a `read self` receiver.
+For example, let `first` read two structs and `pick` return a reference
+to either of its two mutable arguments. Then
+`first(pick(a, b, True), b)` is rejected even when `pick` chooses `a`.
+Binding the result to `r` with `ref` leaves `first(r, b)` rejected too.
+With a single origin the reads may overlap, as in `first(same(b), b)`.
+The body of `first` may only read either parameter.
+
+A `ref` or `read` argument that borrows a list element mutably does
+not clash with an immutable borrow of the whole list, or of a struct
+or array that holds it. Neither may be changed during the
 call, so `inspect(xs[0], xs)` is accepted when `inspect` takes its first
 argument `ref` and its second `read`. An element passed `mut`, and an
 element of an array, have no such exemption. The diagnostic names the
@@ -239,9 +250,11 @@ MojoGrimoire.Check.PassedLoc.immutable 15423165119742529649
 
 MojoGrimoire.Check.possibleLocation 11200906430888642128
 
-MojoGrimoire.Check.passedPlace 12934569050027844450
+MojoGrimoire.Check.lentMutably 15512504619581374706
 
-MojoGrimoire.Check.locationArgs 8680739610537211557
+MojoGrimoire.Check.passedPlace 17403946165849581784
+
+MojoGrimoire.Check.locationArgs 17504701717251885467
 
 MojoGrimoire.Check.shapesOverlap 10434191539006809805
 
