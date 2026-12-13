@@ -28,6 +28,11 @@ permissions:
 
 env:
   PRE_COMMIT_COLOR: always
+  # No ID token on forks or Dependabot PRs. Keep every test there.
+  REPORT_TESTS: >-
+    ${{ github.event_name == 'push' ||
+        (github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository &&
+         github.event.pull_request.user.login != 'dependabot[bot]') }}
   # "true" only on the head of a draft PR of Mergify's merge queue.
   FULL_SUITE: ${{ startsWith(github.head_ref, 'mergify/merge-queue/') }}
 
@@ -37,6 +42,9 @@ jobs:
     name: Static checks
     runs-on: ubuntu-26.04
     steps:
+      - name: Collect Python test reports outside the checkout
+        if: env.REPORT_TESTS == 'true'
+        run: echo "JUNIT_DIR=$RUNNER_TEMP/junit" >> "$GITHUB_ENV"
       # Two commits deep: on a pull request, HEAD^1 is the base of the merge.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -126,6 +134,14 @@ jobs:
           # Enables zizmor's online audits (e.g. known-vulnerable actions).
           GH_TOKEN: ${{ github.token }}
         run: uvx pre-commit@4.6.2 run zizmor --all-files --verbose --show-diff-on-failure
+      - name: Share python results with the reporting step
+        if: ${{ !cancelled() && env.REPORT_TESTS == 'true' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: junit-python-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/junit/*.xml
+          retention-days: 1
 
   lean:
     name: Lean suite
@@ -188,6 +204,8 @@ jobs:
       - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run lean-build --all-files --hook-stage manual --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
+        env:
+          JUNIT_DIR: ${{ env.REPORT_TESTS == 'true' && format('{0}/junit', runner.temp) || '' }}
         run: uvx pre-commit@4.6.2 run conformance --all-files --hook-stage manual --verbose --show-diff-on-failure
       # Only in the merge queue: it takes about ten minutes.
       - id: spec
@@ -212,6 +230,14 @@ jobs:
         with:
           path: lean/.lake/build
           key: ${{ steps.lean-build.outputs.cache-primary-key }}${{ github.sha }}
+      - name: Share conformance results with the reporting step
+        if: ${{ !cancelled() && env.REPORT_TESTS == 'true' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: junit-conformance-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/junit/*.xml
+          retention-days: 1
 
   # The required status check (ADR-2026-11-15-1900). It always runs, and
   # passes only when every suite passed: a suite that failed, was cancelled
@@ -219,6 +245,9 @@ jobs:
   # other job.
   pre-commit:
     name: pre-commit
+    # Only this job can request an ID token. It never checks out PR code.
+    permissions:
+      id-token: write
     needs: [static, lean]
     if: ${{ always() }}
     runs-on: ubuntu-26.04
@@ -229,6 +258,24 @@ jobs:
         run: |
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
           jq -e 'length > 0 and all(.[]; .result == "success")' <<<"$NEEDS" >/dev/null
+
+      # Keep the gate above authoritative even when a test is quarantined.
+      - name: Download this attempt's test reports
+        id: reports
+        if: ${{ !cancelled() && env.REPORT_TESTS == 'true' }}
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: junit-*-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/junit
+          merge-multiple: true
+      - name: Report test results to Mergify
+        if: ${{ !cancelled() && steps.reports.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: mergifyio/gha-mergify-ci@9ecacaa15f192c2ff89b105e4caeaf48f459858d # v38
+        with:
+          report_path: ${{ runner.temp }}/junit/*.xml
 
   # The check that Mergify requires before it merges (.mergify.yml). It runs
   # only in the merge queue, and passes only when every suite passed and the
