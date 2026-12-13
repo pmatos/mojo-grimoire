@@ -34,7 +34,7 @@ leaves the two places disjoint.
 :::
 
 ```pins
-MojoGrimoire.Check.checkConstructed 4684750067625272000
+MojoGrimoire.Check.checkConstructed 6128634896611868387
 
 MojoGrimoire.Check.borrowingArgs 16802487091755579682
 ```
