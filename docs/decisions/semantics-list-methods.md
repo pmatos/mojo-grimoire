@@ -103,14 +103,18 @@ recommended; the human chose to model them now.
   `mut` argument and an implicit copy behave as they do for `xs[i]`. An
   index written as a literal of one `Int`, `[e]`, which Mojo makes the
   `Int` `e` and the subscript would reject (`noMatchingMethod`), is read
-  as `e`, as the pin does, `[[e]]` too. An index that is a constant below
-  zero, which the subscript would reject (`negativeIndex`) and the
-  compiler takes for `unsafe_get`, stays a call, which gives a copy of
-  the element (`MojoGrimoire.Parse.listSubscript`): such a call is always
-  out of range, and its reference uses wait for #998. `unsafe_set` takes
-  its list `mut`, an `Int` and an element `var`, puts the element at the
-  index and destroys the one it replaces before the call returns. The
-  methods of one signature report a misfit as the others do, below.
+  as `e`, as the pin does, `[[e]]` too. A constant below zero still names an
+  element for `unsafe_get` (#998). The ordinary subscript and
+  `__getitem__` reject it as `negativeIndex`. For `unsafe_get`, inference
+  defers its bounds check with `runtimeIndex` after wrapping the constant
+  to the width of `Int`. A `ref` binding or a call passing the element
+  `mut` is then valid on a mutable list, and an implicit copy of an
+  element that is only `Copyable` still fails as `implicitCopy`. The
+  checked build fails at run time even for an unused `ref` binding.
+  `unsafe_set` takes its list `mut`, an `Int` and an element `var`, puts
+  the element at the index and destroys the one it replaces before the
+  call returns. The methods of one signature report a misfit as the
+  others do, below.
 
   Out of range, the compiler's default build checks none of them but
   `shrink` beyond the length: `swap_elements(0, -1)` prints what memory
