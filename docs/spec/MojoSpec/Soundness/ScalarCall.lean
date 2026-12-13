@@ -16,6 +16,10 @@ An expression on a line of its own that is no place is evaluated and its result 
 An expression statement that is neither a place nor $`p\,\hat{}` keeps the scope. A discarded scalar result needs no destruction that changes a cell, so whatever holds of the store after evaluating the expression at a smaller fuel still holds after the statement.
 :::
 
+:::readable MojoGrimoire.Soundness.execDiscardedCall
+A call used as a statement returns no value to its context. Its effects on the store remain visible to the following statements.
+:::
+
 :::readable MojoGrimoire.Soundness.placeRefRootRead MojoGrimoire.Soundness.placeRef_read MojoGrimoire.Soundness.RunsStmt.call MojoGrimoire.Soundness.RunsStmt.exprPlace MojoGrimoire.Soundness.RunsStmt.exprElem MojoGrimoire.Soundness.RunsStmt.expr
 An expression statement of the fragment with a valid type keeps the frame. Every local variable still holds its cell, and every cell holds a value its variable allows. A changed scalar still has its original type. Calls, `len` and `print` included, use the rule for discarding a call result, and every other expression but a place uses its ordinary evaluation before the result is discarded. A place on a line of its own only locates its cell: locating a variable, a reference, or a field of a `read` parameter, is read-only, so the statement keeps the frame without destroying anything. Locating an element of a list variable evaluates its index, which may change scalars through `mut` arguments, and stops at an index out of bounds.
 :::
@@ -34,4 +38,6 @@ MojoGrimoire.Soundness.RunsStmt.exprPlace 7712061897749091172
 MojoGrimoire.Soundness.RunsStmt.exprElem 14932580405817085729
 
 MojoGrimoire.Soundness.RunsStmt.expr 13123963462748830154
+
+MojoGrimoire.Soundness.execDiscardedCall 8211098408717673435
 ```

@@ -270,6 +270,11 @@ theorem OverwritesAt.past {fields} {env : Env} {base old new : Array Value} (h :
   rw [kept i out]
   exact h.changes i lt
 
+/-- A store overwrites itself under any permissions. -/
+theorem OverwritesAt.refl {fields : List Ref} (env : Env) (store : Array Value) :
+    OverwritesAt fields env store store :=
+  ⟨Nat.le_refl _, fun _ _ => .inl rfl⟩
+
 namespace Overwrites
 
 /-- With no mutable struct paths, changed cells can only hold scalars. -/
@@ -283,7 +288,7 @@ theorem cells {env old new} (h : Overwrites env old new) (i : Nat) (lt : i < old
 
 /-- A store overwrites itself. -/
 theorem refl (env : Env) (store : Array Value) : Overwrites env store store :=
-  ⟨Nat.le_refl _, fun _ _ => .inl rfl⟩
+  OverwritesAt.refl env store
 
 /-- Allocating a new cell at the end of the store overwrites nothing. -/
 theorem push (env : Env) (store : Array Value) (w : Value) : Overwrites env store (store.push w) :=

@@ -36,8 +36,8 @@ One store overwrites another for a set of variables and permitted paths when it 
 Every reference starting in a struct cell still starts in a struct cell. In a valid program, a whole part stays whole at its type even if another part of that cell was blank. When no field writes are permitted, or when the part holds a scalar, the same conclusion needs no validity assumption. Scalar cells keep their types and list cells retain their exact contents.
 :::
 
-:::readable MojoGrimoire.Soundness.Overwrites.refl MojoGrimoire.Soundness.OverwritesAt.trans MojoGrimoire.Soundness.OverwritesAt.mono MojoGrimoire.Soundness.OverwritesAt.within MojoGrimoire.Soundness.Overwrites.push MojoGrimoire.Soundness.OverwritesAt.outside
-A store overwrites itself. Overwrites compose under the same permissions. They also hold for a larger set of variables or when each permitted path is covered by a path to the same part or one containing it. Allocating a cell preserves all existing cells. An overwrite leaves cells that none of the variables names unchanged.
+:::readable MojoGrimoire.Soundness.OverwritesAt.refl MojoGrimoire.Soundness.Overwrites.refl MojoGrimoire.Soundness.OverwritesAt.trans MojoGrimoire.Soundness.OverwritesAt.mono MojoGrimoire.Soundness.OverwritesAt.within MojoGrimoire.Soundness.Overwrites.push MojoGrimoire.Soundness.OverwritesAt.outside
+A store overwrites itself under any permissions. Overwrites compose under the same permissions. They also hold for a larger set of variables or when each permitted path is covered by a path to the same part or one containing it. Allocating a cell preserves all existing cells. An overwrite leaves cells that none of the variables names unchanged.
 :::
 
 :::readable MojoGrimoire.Soundness.OverwritesAt.back MojoGrimoire.Soundness.OverwritesAt.past
@@ -134,4 +134,6 @@ MojoGrimoire.Soundness.OverwritesAt.whole 10502007968995638711
 MojoGrimoire.Soundness.OverwritesAt.within 5898225818888815477
 
 MojoGrimoire.Soundness.ConfinedTo 9718554570629003069
+
+MojoGrimoire.Soundness.OverwritesAt.refl 10737382518824478085
 ```
