@@ -24,6 +24,10 @@ private def decls : List String :=
    "def setit(mut p: P) -> Int:", "    p.a = 100", "    return 7",
    "def mm(mut a: Int, mut b: Int):", "    pass",
    "def mk() -> P:", "    return P(1, I(2), [3])",
+   "@fieldwise_init", "struct S(Movable):", "    var n: Int",
+   "    def __getitem__(self, i: Int) -> Int:", "        return self.n",
+   "    def __setitem__(mut self, i: Int, v: Int):", "        print(\"set\", i, v)",
+   "def change(mut i: Int, ref p: P) -> ref[p] P:", "    i += 1", "    return p",
    "def main():", "    var p = P(1, I(2), [4, 5])"]
 
 private def source (body : List String) : String :=
@@ -86,5 +90,15 @@ private def rejectsImmutable (body : List String) : Bool :=
 #guard unread ["print((p.a + 1).b)"]
 -- The bound name is one that the source does not use.
 #guard prints ["var __call_ref1 = 7", "print(same(p).a, __call_ref1)"] ["same", "1 7"]
+
+-- Never move a call across a computed target index or an earlier field error.
+#guard unread ["var a = [0, 0, 0]", "var i = 0", "a[i] = change(i, p).a"]
+-- The pin reads i early for List (element 0), late for S (set 1 1).
+#guard unread ["var s = S(0)", "var i = 0", "s[i] = change(i, p).a"]
+#guard prints ["var s = S(0)", "s[0] = same(p).a"] ["same", "set 0 1"]
+#guard unread ["print(p.z, same(p, 1).a)"]
+#guard prints ["var a = [0]", "a[0] = same(p).a", "print(a)"] ["same", "[1]"]
+#guard rejects ["ref __call_ref_arbitrary = len([1])"] .notAReference
+#guard rejects ["ref __call_ref1 = len([1])"] .notAReference
 
 end MojoGrimoireTest.Parse.RefCallPlaces

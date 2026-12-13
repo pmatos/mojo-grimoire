@@ -39,14 +39,18 @@ leaves out the right operand of `and` and `or` and the condition of a
 
 :::readable MojoGrimoire.Parse.refCallPrefix MojoGrimoire.Parse.isRefCallName MojoGrimoire.Parse.freshRefName
 *Definition: the bound name.* The name that binds a call is
-`__call_ref` followed by a number. It is no identifier of the program.
+`__call_ref` followed by a number. It is no identifier of the program. Only the names
+created for these bindings count, even if a source name has the same prefix.
 :::
 
 :::readable MojoGrimoire.Parse.sawEffect MojoGrimoire.Parse.sawSubscript MojoGrimoire.Parse.forgetSubscripts MojoGrimoire.Parse.startOperands MojoGrimoire.Parse.cleanSoFar
 *Definition: what has been read.* A statement, and each condition of an
 `if`, starts with nothing read. A call, an operator, a transfer or a
-subscript is remembered. The subscripts of the target of `=` are forgotten
-at the `=`, since their getters do not run before the value.
+subscript is remembered. A field of a source variable also prevents
+moving a later call ahead of a possible field error. At `=`, an integer
+literal index can be forgotten. A computed index still prevents moving a
+call, since a list takes the index before the value and a setter may take
+it later.
 :::
 
 :::readable MojoGrimoire.Parse.bindCall MojoGrimoire.Parse.takeCalls
@@ -66,23 +70,23 @@ run.
 ```pins
 MojoGrimoire.Parse.refCallPrefix 7629902910221285527
 
-MojoGrimoire.Parse.isRefCallName 15798432358666636653
+MojoGrimoire.Parse.isRefCallName 894550215928006629
 
 MojoGrimoire.Parse.freshRefName 15402598458653843963
 
-MojoGrimoire.Parse.sawEffect 10150129661607978756
+MojoGrimoire.Parse.sawEffect 1366850813005953496
 
-MojoGrimoire.Parse.sawSubscript 1657208540329834211
+MojoGrimoire.Parse.sawSubscript 12603592279398299735
 
-MojoGrimoire.Parse.forgetSubscripts 519796564603601797
+MojoGrimoire.Parse.forgetSubscripts 1001154705085123564
 
-MojoGrimoire.Parse.startOperands 6567808152651094396
+MojoGrimoire.Parse.startOperands 4851106040156904815
 
 MojoGrimoire.Parse.cleanSoFar 14675297330984340986
 
-MojoGrimoire.Parse.bindCall 6127077426236523620
+MojoGrimoire.Parse.bindCall 16870418268035950472
 
-MojoGrimoire.Parse.takeCalls 18237867498692076693
+MojoGrimoire.Parse.takeCalls 16611951715890892919
 
 MojoGrimoire.Parse.rejectLoopCalls 16883346635428489335
 ```

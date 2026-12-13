@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "invalidSelf",
+  "diagnostic": "__init__ method must return Self type with 'out' argument"
+}

@@ -46,7 +46,15 @@ Lists, `List[T]`, follow the rules of
   the model follows the compiler here (#103). The argument may be a
   literal, a variable, a place such as an element, or a call's result. A
   literal there has no type expected, so it is an array, and `[[1], [2]]`
-  is an array of arrays, which fits no `List[Int]`. The initializer takes
+  is an array of arrays, which fits no `List[Int]`. Places in a nested
+  literal are read once all the enclosing literal's elements have been
+  evaluated (#759). In `List[Array[Int, 1]]([[w[0]], bump(w)])`, a call
+  `bump` that changes the list `w` invalidates the first element's
+  reference. In `[[w[0] + 1], bump(w)]` the addition has already read
+  `w[0]`, so its result is kept. A direct transfer waits until the
+  nested literal is built. With `a = [1]`, `[[a[0]], a^]` works, but
+  `[[a[0]], take(a^)]` is `uninitializedUse` when `take` consumes `a`.
+  The initializer takes
   the argument by `ref`: a place must be initialized, and is borrowed, so
   `^` on it has no effect, and `xs^` needs a value that could be
   transferred, as `xs^.f` does. A mutable place passed so may be changed,
@@ -71,60 +79,7 @@ Lists, `List[T]`, follow the rules of
   `List[T]` source whose elements cannot be copied as "cannot construct
   'List[T]' with itself", which the suite also maps to `noMatchingInit`
   ([conformance-classes.md](conformance-classes.md#initializations-that-fit-no-initializer)).
-- `List[T](range(…))` with one, two or three `Int` arguments, the end, the
-  start and the end, or a step too, is the list of the range's `Int`s,
-  from the start, 0 by default, by the step, 1 by default, up to the end
-  and without it, or down to it for a negative step; a step of 0 gives
-  `[]`. The human ruled on 2026-11-19 that the model takes `range` only
-  as the argument of `List[T](…)` (#121). A range is not a value of its
-  own: `range` anywhere else, as in `var r = range(3)`,
-  `len(range(3))` or `range(range(3))`, is outside the subset, exit 3
-  ([semantics-subset.md](semantics-subset.md#outside-the-subset), #180),
-  though the compiler accepts the first two. A function or a struct of the program, or a variable in scope,
-  named `range` is used instead; called, a variable is rejected as
-  `missingMethod`, as the compiler reports that its type has no
-  `__call__` (#176). Any other iterable that
-  the compiler accepts as the one argument of `List[T](…)` stays outside
-  the subset. The arguments are evaluated from left to right, as `read`
-  arguments of type `Int`, so a place among them is read once all are
-  evaluated, and a literal `[e]` is the `Int` `e`. `T` must be `Int`.
-  Errors come in the order of the compiler's passes, which differs from
-  the order of the arguments. First, an error of typing in any argument:
-  an unknown name or attribute, or a misfit of a call inside it. Then a
-  misfit of `range`, `noMatchingInit`: a wrong number of arguments, an
-  argument that is not an `Int`, though it is uninitialized or reads such
-  a value or a constant index out of range, or a `T` other than `Int`: every argument is typed before any
-  is read. An open literal is a misfit too, unless every element that is
-  not a literal, at any depth, is an `Int` and, as the first argument, it
-  is not empty and its first element, at any depth, is not an empty
-  literal: the compiler takes such a literal for an `Int`, and fails only
-  when it instantiates the call.
-  Then a use of an uninitialized or invalidated value; the elements of a
-  literal are read late, as an operation's operands, so a later argument
-  that changes their list invalidates them. Then a constant index out of
-  an array's or an `Int`'s range, then the literal, `noMatchingInit`
-  again, then a negative constant index of a `List`, which fails as a
-  call: between the literal and a constant index into an array, the
-  compiler's order depends on the optimization level, and is left
-  undefined (#331), and the model follows `-O3`'s, which reports the
-  index first whichever of the two is written first (#339). An argument
-  that holds a string literal or a call of `range`, at any depth, is
-  outside the subset, whatever error comes first (#180). The
-  compiler reports the misfits as "no matching function in call to
-  'range'" or "no matching function in initialization", and the literal
-  as "function instantiation failed"; the suite maps each to
-  `noMatchingInit`, the first by the ruling of 2026-11-19 (#121). The
-  order is
-  [semantics-error-order.md](semantics-error-order.md#the-order-of-the-instantiation-phase). The list is the one that unbounded
-  arithmetic gives, also at the extreme values of `Int`. A non-empty range
-  whose start and end lie exactly 2^63 apart aborts on the compiler, a
-  compiler bug by a provisional ruling ([D-0008](../conformance/decision-log.md)):
-  the model builds the list, which Lean tests pin, since the suite cannot
-  record the abort cleanly. A range longer than the fuel, such as
-  `range(9223372036854775807)`, runs out of it before the list is built
-  (`outOfFuel`); the compiler fails to allocate it, depending on the
-  machine's memory, so no suite program holds one, and Lean tests pin the
-  model.
+- For `List[T](range(…))`, see [constructing a list from a range](semantics-list-ranges.md).
 - `List[T](capacity=n)` stays a syntax error: the model does not read
   keyword arguments.
 - `len` of a list or an array is its length, and of an `Int`, a SIMD
@@ -153,10 +108,26 @@ here (#27).
   function's result, a parameter, and the element type of an enclosing
   literal or of the list that `append` adds to, and by a list on the left
   of `==` or `!=`. A literal with no type expected and no elements,
-  `var xs = []`, is rejected. One with no type expected that is or holds
-  an empty literal, passed where no list, array or `Int` is expected,
+  `var xs = []`, has no first element to give it a type. The suite maps
+  the compiler's "cannot emit an empty list without a contextual type",
+  matched whole, to `invalidType` (#128). A literal that is empty or
+  holds an empty literal, passed where no list, array or `Int` is expected,
   does not fit: `typeMismatch` for a parameter, `noMatchingInit` for an
   initializer (#341).
+- The first element of a bare literal, including one passed to `len`,
+  follows the same late-read rule as the rest. A returned reference keeps
+  every declared origin until the literal reads it. In
+  `[sel(xs[0], y), grow(xs)]`, if both arguments are origins, appending
+  to `xs` in `grow` invalidates the reference even if `sel` picks `y`
+  (#140). A subscript read late still needs its getter's arguments (#191).
+- In `print([1, True])` the elements do not agree on a type. The human
+  ruled on 2026-12-01 (#197) that the suite maps "invalid call to 'print':
+  could not infer type of parameter pack 'values' given value with
+  unresolved type", matched whole, to `typeMismatch`. The words `print`
+  and `values` are fixed in the message (#844). The compiler gives the
+  same message for `print([])` and `print([[]])`, where the model still
+  gives `invalidType` (#1158). In `print([1, []])` the compiler reports
+  the SIMD length constraint, `noMatchingInit`, instead (#1158).
 - An array has `copy` and the six comparison methods
   `__lt__`, `__le__`, `__gt__`, `__ge__`, `__eq__` and `__ne__`, which are
   its operators called by name (#236,

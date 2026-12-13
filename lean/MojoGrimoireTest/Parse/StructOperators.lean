@@ -95,6 +95,16 @@ private def m (name ps r ret : String) : List String :=
   some (.rejected ⟨"T.__add__", .arityMismatch "__add__" 2 1⟩)
 #guard runLines (withT [m "__neg__" ", k: Int" "Int" "1"] ["var t = T(1)", "print(t.n)"]) ==
   some (.rejected ⟨"T.__neg__", .arityMismatch "__neg__" 1 2⟩)
+-- An in-place method returns nothing, even if unused. Its signature is
+-- checked at the first lookup, before a misfit of the argument (#200).
+#guard runLines (withT [m "__iadd__" ", k: Int" "Int" "1"] ["print(1)"]) ==
+  some (.rejected ⟨"T.__iadd__", .invalidReturn "__iadd__"⟩)
+#guard rejects [["def __isub__(mut self, k: Int) -> Int:", "    return 1"]]
+  ["var t = T(1)", "t -= True"] (.invalidReturn "__isub__")
+#guard runLines (withT [m "__imul__" "" "Int" "1"] ["print(1)"]) ==
+  some (.rejected ⟨"T.__imul__", .arityMismatch "__imul__" 2 1⟩)
+#guard prints [["def __iadd__(mut self, k: Int) -> None:", "    self.n += k"]]
+  ["var t = T(1)", "t += 2", "print(t.n)"] ["3"]
 -- A literal passed `ref` to an operator method is a temporary.
 #guard prints [["def __add__(mut self, ref o: Int) -> Int:", "    self.n += 1", "    return o"]]
   ["var t = T(2)", "print(t + [t.n])", "print(t.n)"] ["2", "3"]

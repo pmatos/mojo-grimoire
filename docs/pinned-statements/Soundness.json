@@ -94,6 +94,10 @@
       {
         "fingerprint": "9193318782099241560",
         "source": "/-- A block of statements in the scalar fragment. -/\ndef scalarBlock : List Stmt → Bool\n  | [] => true\n  | s :: rest => scalarStmt s && scalarBlock rest"
+      },
+      {
+        "fingerprint": "2852642476379040303",
+        "source": "/-- A block of statements in the scalar fragment. -/\ndef scalarBlock : List Stmt → Bool\n  | [] => true\n  | s :: rest => scalarStmt s && scalarBlock rest"
       }
     ],
     "MojoGrimoire.Soundness.scalarExpr": [
@@ -129,6 +133,10 @@
       },
       {
         "fingerprint": "8325682751614878315",
+        "source": "/-- The statements in the scalar fragment. Declarations may start empty,\nblocks have lexical scope, and loops can take arbitrarily many steps. A\nstatement may call a function, recursively too, with scalar arguments,\nand may return, with or without a value. -/\ndef scalarStmt : Stmt → Bool\n  | .pass => true\n  | .expr (.call f args) => scalarExpr (.call f args)\n  | .ret none => true\n  | .ret (some e) => scalarExpr e\n  | .decl _ t init => (t == .int || t == .bool) && init.all scalarExpr\n  | .assign (.var _) e => scalarExpr e\n  | .print args => args.all scalarExpr\n  | .ifElse c yes no => scalarExpr c && scalarBlock yes && scalarBlock no\n  | .whileLoop c body => scalarExpr c && scalarBlock body\n  | _ => false"
+      },
+      {
+        "fingerprint": "15617903106611075478",
         "source": "/-- The statements in the scalar fragment. Declarations may start empty,\nblocks have lexical scope, and loops can take arbitrarily many steps. A\nstatement may call a function, recursively too, with scalar arguments,\nand may return, with or without a value. -/\ndef scalarStmt : Stmt → Bool\n  | .pass => true\n  | .expr (.call f args) => scalarExpr (.call f args)\n  | .ret none => true\n  | .ret (some e) => scalarExpr e\n  | .decl _ t init => (t == .int || t == .bool) && init.all scalarExpr\n  | .assign (.var _) e => scalarExpr e\n  | .print args => args.all scalarExpr\n  | .ifElse c yes no => scalarExpr c && scalarBlock yes && scalarBlock no\n  | .whileLoop c body => scalarExpr c && scalarBlock body\n  | _ => false"
       }
     ],

@@ -36,9 +36,9 @@ No name of a program is such a callee. `_ = e` is the statement
 read of `_` after either is `unknownVariable`. `ref _ = e` is the same
 statement. The typed discard `_: T = e`, also written `var _: T = e`, and
 `_: T` and `var _: T` are declarations named `_`, which declare nothing
-either; `var _` alone is a read of `_`. A function, a struct or a field
-may still be named `_`. An expression beginning with unary `-` or `not` is also an
-expression statement. `break` and `continue` are the
+either. A bare `var _` is a read of `_`. A free function, a struct or a
+field cannot be named `_`. An expression beginning with unary `-` or
+`not` is also an expression statement. `break` and `continue` are the
 statements $`\mathsf{break}` and $`\mathsf{continue}`. A string literal alone on a
 line is skipped. When it starts a function's body it is the function's
 docstring, which is no statement; any other is a statement whose value
@@ -46,7 +46,7 @@ is discarded. The line where each statement starts is recorded with its
 function, for the check of the constructs outside the subset
 (`MojoGrimoire.Parse.Subset`).
 
-:::readable MojoGrimoire.Parse.augOps MojoGrimoire.Parse.augCallee MojoGrimoire.Parse.exprStmt MojoGrimoire.Parse.compoundKeywords MojoGrimoire.Parse.ownLine MojoGrimoire.Parse.atDocstring MojoGrimoire.Parse.lineEnd MojoGrimoire.Parse.emptyBody MojoGrimoire.Parse.laterTopLevel MojoGrimoire.Parse.laterTopLevel.go MojoGrimoire.Parse.docstringOnly
+:::readable MojoGrimoire.Parse.augOps MojoGrimoire.Parse.augCallee MojoGrimoire.Parse.exprStmt MojoGrimoire.Parse.compoundKeywords MojoGrimoire.Parse.ownLine MojoGrimoire.Parse.atDocstring MojoGrimoire.Parse.lineEnd MojoGrimoire.Parse.emptyBody MojoGrimoire.Parse.docstringOnly
 *Definition: sugar.* `p += e`, `p -= e` and `p *= e` are read as calls of
 the callees `+=`, `-=` and `*=` with $`p` and $`e`, which no name of a
 program is: inference replaces each with a call of the in-place method of
@@ -65,13 +65,8 @@ when its column is greater than the context: the column of the innermost
 its line is a candidate docstring (`atDocstring`). A function's or a
 struct's body that holds only its docstring, on lines of their own or on
 the line of the `:`, is a syntax error, "body must not be empty", at the
-docstring's last line, when any token follows it in the file. An early
-file-scope error that follows it takes precedence (`laterTopLevel`), such
-as an expression at file scope, a missing or forbidden declaration name,
-or a semicolon at column zero. A named declaration with a malformed
-signature leaves the empty-body error first. The same holds for a line
-containing only `pass`, `break`, `continue` or `...`, including when
-semicolons separate them. At the end of the file,
+docstring's last line, when any token follows it in the file. An error at
+file scope is reported before it (`fileScopeError`). At the end of the file,
 after which only blank lines, whitespace and comments stand, a
 function's is read as $`\mathsf{pass}`, at the docstring's line, and a
 struct's has no members (`docstringOnly`). On the line of the `:`, a
@@ -102,7 +97,9 @@ error, as is $`\mathsf{return}~;`, since `;` cannot start the returned
 value. A `;` that starts a line and stands right of the context
 continues the line before; at or left of it, it is a `;` where a
 statement starts, and so is one after a `;` that already ended the line
-before. Each statement of a line is recorded at that line. `elif` is an `if` alone in the `else`
+before. A variable first enters scope after its declaration, also
+when the next statement is on the same line. Its scope ends with the
+block. Each statement of a line is recorded at that line. `elif` is an `if` alone in the `else`
 block, and an `if` sets the context of its blocks to its own column. A
 string literal alone on a line is skipped, but a `;` that starts the next
 line continues it. A function's docstring, a string literal alone at the
@@ -148,23 +145,19 @@ MojoGrimoire.Parse.lineEnd 10524153563242887110
 
 MojoGrimoire.Parse.emptyBody 14400839984932252793
 
-MojoGrimoire.Parse.laterTopLevel 12358353582117717765
-
-MojoGrimoire.Parse.laterTopLevel.go 7515317192355082484
-
-MojoGrimoire.Parse.docstringOnly 12660170343234000069
+MojoGrimoire.Parse.docstringOnly 9946032481046326297
 
 MojoGrimoire.Parse.simpleStmt 4815827147909892776
 
 MojoGrimoire.Parse.exprTail 16504749970875177692
 
-MojoGrimoire.Parse.simpleStmts 6544899903120646008
+MojoGrimoire.Parse.simpleStmts 11114643961120722851
 
 MojoGrimoire.Parse.stmt 8067767097694353731
 
 MojoGrimoire.Parse.ifRest 17635888465739249162
 
-MojoGrimoire.Parse.block 14221884418100114767
+MojoGrimoire.Parse.block 10009939755432670132
 
 MojoGrimoire.Parse.stmts 7177400920140144825
 ```

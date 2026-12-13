@@ -29,10 +29,11 @@ structure Declared where
   raises : Bool
 
 /-- What binding the calls whose field, element or method is read needs
-(`MojoGrimoire.Parse.bindCall`): the calls not yet bound, last first; the
+(`MojoGrimoire.Parse.bindCall`): the generated names, the calls not yet bound, last first; the
 number of the next name; the identifiers of the source; and whether an
 operand with an effect, or a subscript, has been read in the statement. -/
 structure RefCalls where
+  bound : List Name := []
   pending : List (Name × Expr) := []
   next : Nat := 1
   used : List Name := []
@@ -47,8 +48,9 @@ the subset reports a line from them (`MojoGrimoire.Parse.Subset`). It also
 holds the indentation of the block being read, `block`; the context of a
 `;` that starts a line, `ctx`, the indentation of the innermost `if`,
 `def` or `struct` around it, past which the `;` must stand (#906). The
-line `earlyFileError` caches a later file-scope error found while reading
-a docstring-only body. It is zero until such a line is found. -/
+names
+in `locals` distinguish a subscript of a local `List` or `Array` from
+a type application while reading a primary expression (#232). -/
 structure PState where
   toks : List Token
   lines : List Nat
@@ -56,11 +58,20 @@ structure PState where
   declared : List Declared := []
   block : Nat := 0
   ctx : Nat := 0
-  earlyFileError : Nat := 0
   refs : RefCalls := {}
+  locals : List Name := []
 
 /-- The parser's monad: its state, and failure with a syntax error. -/
 abbrev P := StateT PState (Except SyntaxError)
+
+/-- Read a block with additional local names, restoring the enclosing
+scope for the next statement or function. -/
+def withLocals {α : Type} (xs : List Name) (p : P α) : P α := do
+  let outer := (← get).locals
+  modify fun s => { s with locals := xs ++ outer }
+  let r ← p
+  modify fun s => { s with locals := outer }
+  pure r
 
 /-- The next token, if any. -/
 def peek : P (Option Tok) := do pure ((← get).toks.head?.map (·.tok))

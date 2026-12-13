@@ -11,7 +11,8 @@ the location the call names, and it is read as late as any place is.
 The binding makes the call run first in its statement, so the parser makes
 it only when nothing with an effect is read before the call: an operand
 that is a call, an operator, a transfer or a subscript, which may call a
-getter. It rejects the other programs, which are outside the subset, and a
+getter. A source field may fail before a later call, and a computed index
+may be read before the assigned value. It rejects the other programs, which are outside the subset, and a
 `while` condition, which runs the call at each test, and the right operand
 of `and` or `or`, which may not run it. The bound name is one that no
 identifier of the source is, so the printed program reads back the same.
@@ -25,7 +26,7 @@ open MojoGrimoire.Core
 def refCallPrefix : String := "__call_ref"
 
 /-- Whether `x` is a name that binds a call. -/
-def isRefCallName (x : Name) : Bool := x.startsWith refCallPrefix
+def isRefCallName (bound : List Name) (x : Name) : Bool := bound.contains x
 
 /-- The first name from number `k` on that is not in `used`, with its
 number; `fuel` above the length of `used` always finds one. -/
@@ -41,7 +42,7 @@ def sawEffect : P Unit := modify fun s => { s with refs.effect := true }
 /-- Records that a subscript, which may call a getter, has been read. -/
 def sawSubscript : P Unit := modify fun s => { s with refs.subscript := true }
 
-/-- Forgets the subscripts of an assignment's target, whose getters do not
+/-- Forgets literal subscripts of an assignment's target, whose getters do not
 run before its value. -/
 def forgetSubscripts : P Unit := modify fun s => { s with refs.subscript := false }
 
@@ -62,7 +63,8 @@ def bindCall (clean : Bool) (e : Expr) : P Place := do
     fail "a field, element or method of a call after an operand with an effect, which is outside the subset"
   let r := (← get).refs
   let (k, x) := freshRefName r.used (r.used.length + 1) r.next
-  modify fun s => { s with refs.next := k + 1, refs.pending := (x, e) :: s.refs.pending,
+  modify fun s => { s with refs.next := k + 1, refs.bound := x :: r.bound,
+                           refs.pending := (x, e) :: s.refs.pending,
                            refs.effect := false, refs.subscript := false }
   pure (.var x)
 

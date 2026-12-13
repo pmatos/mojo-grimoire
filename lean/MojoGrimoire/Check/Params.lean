@@ -9,11 +9,9 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- How a function holds a parameter of convention `c`, and which of its
-parts are uninitialized on entry: a parameter of convention `out`, the
-`self` of `__init__` or the result of a function, is constructing and
-holds no value, since the body fills a fresh cell; every other parameter
-is wholly initialized. -/
+/-- The default parameter record. An `out` parameter starts constructing
+a fresh value and every other convention starts wholly initialized.
+The receiver-specific rules for `out self` are in `bodyStates`. -/
 def paramState (prm : Param) : VarState :=
   match prm.conv with
   | .read => ⟨prm.name, prm.ty, .readOnly, [], [], [[]], [], []⟩

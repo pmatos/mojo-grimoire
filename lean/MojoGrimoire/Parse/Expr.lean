@@ -86,6 +86,29 @@ def startsOperand : Tok → Bool
   | .sym s => ["+", "-", "*", "(", "[", "=="].contains s
   | .lineSemi _ | .newline | .indent _ | .dedent => false
 
+/-- After the first string literal of an expression, join the decoded
+text of every adjacent literal (#1205). A docstring must still be a
+single token, so only a primary expression reads a run. -/
+def stringRest (s : String) : List Token → String × List Token
+  | ⟨.str t, _⟩ :: rest => stringRest (s ++ t) rest
+  | toks => (s, toks)
+
+/-- A local `List` or `Array` can be a plain variable or a subscript
+like `List[i]`. Only the type-shaped forms need their own treatment:
+`List[T](…)`, `Array[T, n]` and an index that is a type name rather than
+a variable. Inference resolves them using the receiver's type (#232). -/
+def collectionApplication (fuel : Nat) (x : Name) : P (Option Ty) := do
+  let st ← get
+  unless st.locals.contains x do return none
+  let .ok (t, rest) := (ty fuel).run st | return none
+  if let .list _ := t then
+    let called := rest.toks.head?.any (·.tok == .sym "(")
+    if !called && (st.toks[2]?).any (fun tok => match tok.tok with
+        | .ident y => y == "True" || y == "False" || y == "None" || st.locals.contains y
+        | _ => false) then return none
+  set rest
+  return some t
+
 mutual
 /-- Reads an expression. -/
 def expr (fuel : Nat) : P Expr :=
@@ -213,11 +236,17 @@ def trailers (fuel : Nat) (clean : Bool) (t : Term) : P Term :=
         sawEffect
         if f == "copy" && args.isEmpty then trailers n clean (.expr (.copy p))
         else trailers n clean (.expr (.method p f args))
-      else trailers n clean (.place (.field p f))
+      else
+        -- A source field can fail before a later call. Preserve that order.
+        if let .var x := p then
+          unless (← get).refs.bound.contains x do sawEffect
+        trailers n clean (.place (.field p f))
     else if ← acceptSym "[" then
       let p ← t.asPlace clean "an index into a value that is not a place"
       let i ← expr n
       expectSym "]"
+      -- Even on an assignment target, a computed index may be read before the value.
+      unless i matches .int _ do sawEffect
       sawSubscript
       trailers n clean (.place (.index p i))
     else if ← acceptSym "^" then
@@ -241,21 +270,31 @@ def primary (fuel : Nat) : P Term :=
   | n + 1 => do
     match ← peek with
     | some (.int k) => let _ ← next; pure (.expr (.int k))
-    | some (.str s) => let _ ← next; pure (.expr (.str s))
+    | some (.str s) =>
+      let _ ← next
+      let (text, rest) := stringRest s (← get).toks
+      modify fun st => { st with toks := rest }
+      pure (.expr (.str text))
     | some (.ident "True") => let _ ← next; pure (.expr (.bool true))
     | some (.ident "False") => let _ ← next; pure (.expr (.bool false))
     | some (.ident "fn") => fnRemoved
-    | some (.ident "List") =>
-      let _ ← next
-      expectSym "["
-      let t := typeArgument (← ty n)
-      expectSym "]"
-      expectSym "("
-      match ← exprList n ")" with
-      | [] => pure (.expr (.list (.list t) []))
-      | args =>
-        sawEffect
-        pure (.expr (.listInit t args))
+    | some (.ident x) =>
+      if x == "List" || x == "Array" then
+        if let some t ← collectionApplication n x then
+          let args ← if ← acceptSym "(" then exprList n ")" else pure []
+          return .expr (.list t args)
+      if x == "List" && !(← get).locals.contains x then
+        let _ ← next
+        expectSym "["
+        let t := typeArgument (← ty n)
+        expectSym "]"
+        expectSym "("
+        match ← exprList n ")" with
+        | [] => return .expr (.list (.list t) [])
+        | args =>
+          sawEffect
+          return .expr (.listInit t args)
+      pure (.place (.var (← name)))
     | some (.sym "(") =>
       let _ ← next
       let e ← expr n

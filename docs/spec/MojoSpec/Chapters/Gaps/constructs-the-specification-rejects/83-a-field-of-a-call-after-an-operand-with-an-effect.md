@@ -15,5 +15,7 @@ reference wherever the call stands. The specification reads it only where the
 call can run before the rest of its statement without a change in behaviour.
 It rejects one that follows a call, an operator, a transfer or a subscript in
 the same statement, one in the right operand of `and` or `or`, and one in the
-condition of a `while`
+condition of a `while`. A field of a source variable can also fail before
+the call. An integer literal index in an assignment target is safe to
+cross, but a computed one can be read before the assigned value
 ([#83](https://github.com/pmatos/mojo-grimoire/issues/83)).

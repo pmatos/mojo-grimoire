@@ -28,10 +28,12 @@ it stands apart from the mutual definition of the checks of expressions.
 $`[e^*]_{?}`, with no type expected, that is the argument of
 $`\mathsf{List}[u](\ldots)` are checked in order, each as passed to a
 `var` parameter, a nested such literal's elements in turn. Each gives its
-type, with the places it is read from once every element is evaluated and
-the number of changes recorded once it was checked; `iterableLiteralTy`
-gives the literal's type from them. Any other element is checked by the
-check that validation of expressions gives (`Below`).
+type, the places it reads late and the number of changes recorded when
+its evaluation ends. A nested literal also contributes the places its
+elements read late. In `[[w[0]], bump(w)]`, a call that changes the
+list `w` invalidates the reference to its element. In
+`[[w[0] + 1], bump(w)]`, the addition has already read that element.
+`iterableLiteralTy` gives the literal's type from its elements.
 :::
 
 :::readable MojoGrimoire.Check.intMisfit MojoGrimoire.Check.readIntElems MojoGrimoire.Check.rejectIntElems
@@ -50,7 +52,7 @@ In the type phase, which skips the failure of SIMD's constraint,
 :::
 
 ```pins
-MojoGrimoire.Check.checkIterableElems 9508869011002339725
+MojoGrimoire.Check.checkIterableElems 750955241630417016
 
 MojoGrimoire.Check.intMisfit 11183123134696383763
 

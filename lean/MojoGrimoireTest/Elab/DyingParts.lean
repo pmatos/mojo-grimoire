@@ -31,6 +31,10 @@ private def decls : List String := [
   "    def __init__(out self, var x: C, var y: C):",
   "        self.x = x^",
   "        self.y = y^",
+  "def pick(c: Bool, ref a: C, ref b: C) -> ref[a, b] C:",
+  "    if c:",
+  "        return a",
+  "    return b",
   "struct W(Movable):",
   "    var a: In",
   "    var b: C",
@@ -82,5 +86,23 @@ private def inMethod (ls : List String) : Option Outcome :=
 -- #917: a write through `r` to a field needs only that field.
 #guard inMethod ["ref r = self", "print(\"x\", r.a.x.id)", "r.b = C(7)", "print(\"tail\")"] ==
   some (.finished ["x 1", "drop 1", "drop 2", "drop 3", "drop 7", "tail", "end"])
+
+-- #799: fields used for the last time together die in operand order.
+#guard inDeinit ["print(self.b.id, self.a.x.id)"] ==
+  some (.finished ["made 3", "3 1", "drop 3", "drop 1", "drop 2", "end"])
+#guard inDeinit ["print(self.a.x.id, self.b.id)"] ==
+  some (.finished ["made 3", "1 3", "drop 1", "drop 2", "drop 3", "end"])
+
+-- #1001: the returned reference keeps both fields alive until its last
+-- use. The whole origin b dies before a, of which only x was an origin.
+#guard inMethod ["ref r = pick(True, self.a.x, self.b)", "print(\"start\")",
+  "print(\"r\", r.id)", "print(\"tail\")"] ==
+  some (.finished ["start", "r 1", "drop 3", "drop 1", "drop 2", "tail", "end"])
+#guard inDeinit ["ref r = pick(True, self.a.x, self.b)", "print(\"start\")",
+  "print(\"r\", r.id)", "print(\"tail\")"] ==
+  some (.finished ["made 3", "start", "r 1", "drop 3", "drop 1", "drop 2", "tail", "end"])
+#guard inMethod ["ref s = self", "if s.b.id == 3:", "    ref r = pick(True, s.a.x, s.b)",
+  "    print(\"r\", r.id)", "else:", "    ref r = s.a", "    print(r.x.id)"] ==
+  some (.finished ["r 1", "drop 3", "drop 1", "drop 2", "end"])
 
 end MojoGrimoireTest.Elab.DyingParts
