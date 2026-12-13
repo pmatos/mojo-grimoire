@@ -34,7 +34,7 @@ before the getter releases its operands.
 :::readable MojoGrimoire.Check.checkIterableElems
 *Rule: the elements of an iterable literal.* The elements of a literal
 $`[e^*]_{?}`, with no type expected, that is the argument of
-$`\mathsf{List}[u](\ldots)` are checked in order, each as passed to a
+$`\mathsf{List}[u](\ldots)`, or of an explicit initialization, are checked in order, each as passed to a
 `var` parameter, a nested such literal's elements in turn. Each gives its
 type, the places it reads late and the number of changes recorded when
 its evaluation ends. A nested literal also contributes the places its
@@ -64,7 +64,7 @@ MojoGrimoire.Check.recheckElements 1428140791131989837
 
 MojoGrimoire.Check.lateLocs 1261091666323237588
 
-MojoGrimoire.Check.checkIterableElems 750955241630417016
+MojoGrimoire.Check.checkIterableElems 5377749900939375982
 
 MojoGrimoire.Check.intMisfit 11183123134696383763
 

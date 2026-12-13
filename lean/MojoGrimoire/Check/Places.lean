@@ -49,6 +49,18 @@ def fixedLength : Ty → Option Nat
   | .int => some 1
   | _ => none
 
+/-- The type of the field `f` of a value of type `t`. A list has no field,
+and its `__init__` and `__deinit__` are methods: the only use of either
+that reaches the checker without a call is as the target of an assignment,
+or within one, which is `immutablePlace` of the member, as the compiler
+reports it (#1222). -/
+def memberTy (prog : Program) (f : Name) (t : Ty) : Except CheckError Ty :=
+  match t with
+  | .list _ =>
+    if f == "__init__" || f == "__deinit__" then .error (.immutablePlace (.var f))
+    else fieldOf prog t f
+  | t => fieldOf prog t f
+
 /-- Rejects the member `m` of the place `p` when `p` is the name of a struct,
 with no variable in scope of that name, and the struct lacks `m`
 (`lackedMember`, #1037). A member that the struct has is left to the lookup
@@ -95,7 +107,7 @@ theorem rejectLackedMember_readOnly (prog : Program) (p : Place) (m : Name) (s o
 /-- The type of a place, given the variables in scope. -/
 def placeTy (prog : Program) : Place → CheckM Ty
   | .var x => do pure (← lookup x).ty
-  | .field p f => do rejectLackedMember prog p f; liftM (fieldOf prog (← placeTy prog p) f)
+  | .field p f => do rejectLackedMember prog p f; liftM (memberTy prog f (← placeTy prog p))
   | .index p _ => do liftM (indexedOf (← placeTy prog p))
   | .transferred p => placeTy prog p
 where

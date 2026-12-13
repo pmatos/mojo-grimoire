@@ -66,7 +66,8 @@ The excluded constructs, each temporary:
   that name, makes a `print` call a call of it, so its string literals are
   outside the subset too (#244). Covering them is #238.
 - A call of the standard library's `range` anywhere but as the one
-  argument of `List[T](…)`, such as `var r = range(3)`, `len(range(3))`
+  argument of `List[T](…)` or its explicit `xs.__init__(…)` form (#1222),
+  such as `var r = range(3)`, `len(range(3))`
   or `List[Int](range(p.x + range(2)))`: the human ruled on 2026-11-19
   that the model takes `range` only there (#121). A variable or a parameter in scope, or
   a struct or a function of the program, named `range` hides it, as in a

@@ -117,7 +117,10 @@ private def compileMember (ls : List String) (n : Nat) (m : String) : Bool :=
 -- So is a call on a list whose element type has no layout.
 #guard outside ["def f(xs: List[String]):", "    print(xs.byte_length())", "def main():", "    pass"] 2
   (outsideListMember "byte_length")
-#guard outside (withList ["xs.__init__()"]) 3 (outsideListMember "__init__")
+#guard reads (withList ["_ = xs.__init__()"])
+#guard outside (withList ["print(xs.__init__)"]) 3 (outsideListMember "__init__")
+#guard outside (withList ["xs^.__deinit__"]) 3 (outsideListMember "__deinit__")
+#guard outside (withList ["var n = 0", "n.__init__(range(1))"]) 4 outsideRange
 #guard outside (withList ["print(xs._len)"]) 3 (outsideListMember "_len")
 #guard outside (withList ["xs._len = 2"]) 3 (outsideListMember "_len")
 #guard outside (withList ["print(len(xs), xs._realloc(10))"]) 3 (outsideListMember "_realloc")

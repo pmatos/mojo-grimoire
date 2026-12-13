@@ -130,49 +130,14 @@ type:
   section on the elements of literals says (`rejectIntElems`), a place
   typed by `typePlace`. Passed to a parameter, it is rejected by the
   call's fit;
-* $`\mathsf{List}[u](e)` with one argument copies the elements of a list
-  or an array. First, a $`u` in which a variable hides a name is
-  `valueAsType` (`rejectHidden`), with any number of arguments. Its argument is passed by `ref`, as `len` takes its
-  list: a place is located, its type must fit by `iterableFits`, and then
-  it must be initialized; a call that returns a reference and is a
-  located operand is passed as a location, and any other expression is
-  checked as a value, whose type must fit. A string fits no initializer.
-  A literal with no type expected is checked as the section on the
-  elements of literals says (`checkIterableElems`), and typed by
-  `iterableLiteralTy`: Mojo infers its type while it looks for an
-  initializer, so a literal with no elements, or elements of different
-  types, also inside a nested literal, fit none. A place passed so that
-  may be changed, by the rule of `changedArgs` for a `ref` parameter, is
-  recorded as changed. The expression is a $`\mathsf{List}[u]`;
-* $`\mathsf{List}[u](\mathsf{range}(e^*))`, when the program declares no
-  function or struct `range` and no variable in scope is named `range`, is
-  the standard library's range, whose one to three arguments are
-  checked in Mojo's order of passes, as `rangeList` says; a
-  function of the program named `range` is typed as any other. First every
-  argument is typed, as the section on the arguments of `range` says
-  (`typeRangeArgs`), and an unknown name or a misfit of a call inside any
-  argument is reported at once. An argument that holds a
-  string or a call of `range` (`holdsStrOrRange`) is typed only in its
-  other parts, by `typeArg`, in the type phase, and a call, also one with
-  releases around it (`callForm`), is typed by reference, which leaves out
-  only the copy of the value it returns a reference to: Mojo reports that copy after the misfit, and the
-  copies inside the call before it. Then the call is `noMatchingInit` $`\mathsf{List}[u]`:
-  when an argument is not an $`\mathsf{Int}`, holds a string or a
-  `range`, or is an open literal other than one of $`\mathsf{Int}`s at
-  any depth; when the first argument is an empty literal, or one whose
-  first element, at any depth, is an empty literal; when there are not one
-  to three arguments; or when $`u` is not $`\mathsf{Int}`. In the state
-  before the typing, the arguments are then read as that section says
-  (`readRangeArgs`). The first use of an uninitialized or invalidated value comes
-  first, also among the places read late; then such a literal of
-  $`\mathsf{Int}`s, or an empty one, or one of the wrong length nested in
-  an argument, is `noMatchingInit`, as Mojo
-  fails only when it instantiates the call; then a constant index out of
-  range. Storage that the call of `range` uses for the last time ends once
-  its arguments are read, as the destructions around that call say
-  (`wrappedDrops`). `range` anywhere else is an unknown function, unless a variable
-  hides it: a range is not a value of its own, and such a program is
-  outside the subset;
+* $`\mathsf{List}[u](e)` with one argument, and
+  $`p.\mathsf{\_\_init\_\_}(e)` on a list $`p` of $`u`, make a new list
+  as the section on the argument of a new list says (`checkListSource`).
+  In the first, a $`u` in which a variable hides a name is `valueAsType`
+  (`rejectHidden`), with any number of arguments. In the second, the
+  indices and the type of $`p` come first. With any other number of
+  arguments than one, each is checked, and then a call with any argument
+  is `noMatchingMethod`;
 * $`\mathsf{List}[u](e^+)` with more than one argument checks each
   argument on its own, locating a place without reading it, and is then
   rejected as `noMatchingInit` $`\mathsf{List}[u]`: no initializer of
@@ -297,7 +262,7 @@ MojoGrimoire.Check.printArg 5501668795165086207
 
 MojoGrimoire.Check.printArgs 2881642885578557092
 
-MojoGrimoire.Check.checkExprAs 600083317623008330
+MojoGrimoire.Check.checkExprAs 4392045996823412744
 
 MojoGrimoire.Check.checkOperands 1473491280403230888
 
