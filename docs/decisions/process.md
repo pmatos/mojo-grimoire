@@ -130,8 +130,9 @@ a ready PR from a fork would merge unreviewed once its checks pass.
    in `.mergify.yml` (#1313). Independent edits to adjacent paragraphs can
    keep both changes. Competing edits to the same words, or a conflict in
    any other file, still need a person. With squash merging, Mergify can
-   push a merge of `main` to the PR before review if it resolves every
-   conflict. CI runs again. Fetch and check the new head before pushing.
+   push a merge of `main` to an eligible ready PR if it resolves every
+   conflict. It skips drafts, already queued PRs and Dependabot PRs.
+   CI runs again after a push. Fetch and check the new head before pushing.
    Each time `main` moves or a PR is marked ready, the `Conflicts` workflow
    labels ready PRs that conflict with `main` `conflicts-with-main` and
    comments once. The label can predate a resolution. If the PR still
