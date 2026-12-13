@@ -31,7 +31,7 @@ theorem checkedInitializerAssign {prog : Program} {fd : FunDecl} {s s' : Check.S
     | field q f => exact ⟨q, f, rfl⟩
     | _ => simp [fieldSteps] at target
   obtain ⟨root, flat⟩ := splitPlace_fields target
-  obtain ⟨_, shape, -⟩ := shapeOf_fields prog target
+  obtain ⟨shape, -⟩ := shapeOf_fields prog target
   have getter := throughGetter_fields prog target
   have indices : checkIndices prog (.field q f) = pure () := by
     rw [Check.checkIndices_eq, getter, pure_bind, indicesOf_fields prog _ target]

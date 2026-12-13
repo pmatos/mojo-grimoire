@@ -68,6 +68,40 @@ binding two mutable fields of a pair beside a blank sibling. It rules
 out overlapping mutable arguments, passing a temporary struct to a
 mutable parameter and forwarding a sibling outside the borrow.
 
-These are binding proofs. Step 3a still needs to derive path exclusivity
-and write permissions from checked calls and carry them through the
-shared grammar and execution proofs. The public fragment is unchanged.
+## Step 3a, part 4 — exclusivity of checked field arguments
+
+`PlacesApart.ofChecked` uses successful `locationArgs` and
+`checkExclusive` runs. Every argument received as a place needs a
+`FieldOrigin` at its position. Other arguments can intervene.
+`locationArgs_selected` keeps the two occurrences distinct even for
+repeated expressions. With one caller variable, strip the common
+prefix of the paths in the store and apply `checkExclusive_apart`
+to the relative field shapes. With different variables, overlapping
+bindings imply two read-only variables by `CellsApart`.
+
+`checkExprAs_arguments` extracts all three checks from a successful
+call with a resolved signature. Both list and field proofs use it
+and `directArguments_read` for two selected borrows. Field paths and
+mutable list elements share `locationArgs_direct`. All three lemmas
+live in `Check/FieldPassing.lean`. The shared `checkArgs` cases live in
+`Check/CallCases.lean`.
+
+`bindCheckedFields` discharges the correspondence for direct arguments
+from struct variables and borrowed scalars. A source must follow declared
+fields of a variable with ordinary access. The path can be empty, so
+a borrowed struct or scalar can itself be passed on. The parameters
+take borrows or read scalar copies. The shared `checkedPlaces` induction
+over `checkArgs` gives the type match and the root's write permission
+for mutable arguments. Evaluation, loading and `bindParams_scalar` give
+`ParamCellsAt true` and keep each old binding's origin.
+
+`MojoGrimoireTest/Soundness/FieldArguments.lean` checks repeated reads,
+overlapping borrows in both orders, a read-only root and mixed passing.
+In `offset(q.a, q.a, q.b)` the middle argument is a copy. The two
+borrows keep their common path to the pair even when the pair's
+sibling is blank. The source probe prints `11 3 3 4` on the pin.
+
+Step 3a still needs to carry these facts through calls with arbitrary
+argument expressions, use the origins to restrict effects at return,
+and integrate field assignments into the grammar and execution proofs.
+The public fragment is unchanged.
