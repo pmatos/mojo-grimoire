@@ -3,6 +3,7 @@ import MojoSpecSite.ReadableElab
 import MojoSpec.Elab.Slots
 import MojoSpec.Elab.Live
 import MojoSpec.Elab.Origins
+import MojoSpec.Elab.OwnedIndex
 import MojoSpec.Elab.LiveFormula
 import MojoSpec.Elab.LiveSummary
 import MojoSpec.Elab.LiveSummaryStmt
@@ -50,6 +51,8 @@ explicit as a `drop` of the value, so that execution destroys only what a
 {includeReadable "." MojoGrimoire.Elab.Live "Uses, moves and liveness" MojoSpec.Elab.Live (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Origins "The origins of references" MojoSpec.Elab.Origins (level := 1)}
+
+{includeReadable "." MojoGrimoire.Elab.OwnedIndex "Selecting owned slots in order" MojoSpec.Elab.OwnedIndex (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.LiveFormula "Formulas over the live slots" MojoSpec.Elab.LiveFormula (level := 1)}
 
