@@ -284,13 +284,22 @@ function, method, initializer and destructor in the order of the file, as
 declared, with the lines where its statements start, in the order that a
 walk of its body visits them, each statement before the statements it
 holds. The builtin type names that the program's structs take are bound
-to them (`bindBuiltinNames`), in the declarations it gives too. -/
+to them (`bindBuiltinNames`), in the declarations it gives too. An error
+of the file comes first (`firstFileError`), and then the earlier of the
+first error of a declaration and the first dedent to no enclosing
+indentation, the latter when both are on one line. -/
 def parseLines (source : String) :
     Except SyntaxError (Program × List (Declared × List Nat) × List Declared) := do
-  let toks ← lex source
-  if let some e := fileScopeError toks then throw e
-  let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
+  let lexed := lexAll source
+  if let some e := firstFileError lexed then throw e
+  let toks := lexed.tokens
+  let parsed := (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
     { toks, lines := [], bodies := [] }
+  if let some layout := lexed.layoutError then
+    if let .error e := parsed then
+      if e.line < layout.line then throw e
+    throw layout
+  let (raw, st) ← parsed
   let prog := bindBuiltinNames raw
   pure (prog, st.bodies.reverse,
     st.declared.reverse.map fun d => { d with decl := FunDecl.bindBuiltin raw d.decl })

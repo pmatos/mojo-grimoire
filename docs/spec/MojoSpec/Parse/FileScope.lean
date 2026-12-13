@@ -20,7 +20,7 @@ when the Lean changes under it.
 Which syntax error of a file is reported first. A line at file scope that
 declares nothing comes before the errors within declarations.
 
-:::readable MojoGrimoire.Parse.bareLine MojoGrimoire.Parse.nameError MojoGrimoire.Parse.fileLineError MojoGrimoire.Parse.fileScopeError MojoGrimoire.Parse.fileScopeError.go
+:::readable MojoGrimoire.Parse.bareLine MojoGrimoire.Parse.indentedNext MojoGrimoire.Parse.nameError MojoGrimoire.Parse.fileLineError MojoGrimoire.Parse.fileScopeError MojoGrimoire.Parse.fileScopeError.go MojoGrimoire.Parse.firstFileError
 *Definition: errors at file scope.* A line is at file scope when it starts
 a logical line outside every block. An error at file scope is reported
 before every error of a declaration's signature, of a struct's member or of
@@ -31,7 +31,9 @@ These lines are errors at file scope:
 
 : an indented first line
 
-  and a `;` that starts a line at column zero;
+  a `;` that starts a line at column zero, and an indented line after a
+  `from`, an `import` or a line of `pass`, `break`, `continue` and `...`
+  alone, which open no block (`indentedNext`);
 
 : a declaration with no bindable name
 
@@ -46,18 +48,28 @@ These lines are errors at file scope:
 
 A line that starts with `fn`, `from`, `import`, `__extension`, `__enum` or
 a decorator is no error at file scope. Neither is any other `comptime`, nor
-a line of `pass`, `break`, `continue` and `...` alone (`bareLine`). A string
+a line of `pass`, `break`, `continue` and `...` alone (`bareLine`), by
+itself. A string
 literal alone on the first line of a file is the module's docstring.
+
+A string with no closing quote and an unexpected character are errors of
+the file too. The earlier of such an error and the first error at file
+scope is reported (`firstFileError`), and it comes before every other
+syntax error.
 :::
 
 ```pins
 MojoGrimoire.Parse.bareLine 16184940951683492235
 
+MojoGrimoire.Parse.indentedNext 15206875353256964239
+
 MojoGrimoire.Parse.nameError 1343319314356966093
 
-MojoGrimoire.Parse.fileLineError 15326907071919221332
+MojoGrimoire.Parse.fileLineError 12384167244020352495
 
 MojoGrimoire.Parse.fileScopeError 10577569966917709602
 
 MojoGrimoire.Parse.fileScopeError.go 10449844890209125119
+
+MojoGrimoire.Parse.firstFileError 9210953894324252574
 ```

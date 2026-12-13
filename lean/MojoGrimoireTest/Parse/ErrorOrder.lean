@@ -42,9 +42,11 @@ private def bad : List String := ["def g():", "    print(1 +)", ""]
 
 -- A file-scope line comes before an error in an earlier body, signature or
 -- struct member.
-#guard ["x", "\"\"\"t\"\"\"", "var x = 1", "alias N = 3", "if x:", "while x:", "return", "; pass",
-    "(1)", "class C:", "comptime if True:", "comptime for i in range(1):", "comptime while False:",
-    "comptime assert True", "async x", "pass; print(2)"].all fun s =>
+#guard ["x", "\"\"\"t\"\"\"", "var x = 1", "alias N = 3", "return", "; pass", "(1)",
+    "comptime assert True", "pass; print(2)"].all fun s =>
+  syntaxAt (bad ++ [s] ++ main1) 4
+#guard ["if x:", "while x:", "class C:", "comptime if True:", "comptime for i in range(1):",
+    "comptime while False:"].all fun s =>
   syntaxAt (bad ++ [s, "    pass"] ++ main1) 4
 #guard syntaxAt (["def h(x):", "    pass", "", "x"] ++ main1) 4
 #guard syntaxAt (["struct S:", "    def f(self)", "        pass", "", "x"] ++ main1) 5
@@ -57,20 +59,50 @@ private def bad : List String := ["def g():", "    print(1 +)", ""]
 #guard syntaxAt (["x", "def ():", "    pass"] ++ main1) 1
 #guard syntaxAt (["def ():", "    pass", "x"] ++ main1) 1
 
--- A declaration with a name, a `comptime` constant, a decorator and a bare
--- `pass`, `break`, `continue` or `...` leave the earlier error first.
+-- A declaration with a name, a `comptime` constant, a decorator, `from`
+-- and a bare `pass`, `break`, `continue` or `...` leave the earlier error
+-- first.
 #guard ["comptime N = 3", "trait T:", "async def a():", "__extension S:", "__enum E:",
-    "def h(x):", "def h()", "fn h():", "from os import abort", "pass", "...", "break", "continue",
-    "break; pass"].all fun s => syntaxAt (bad ++ [s, "    pass"] ++ main1) 2
+    "def h(x):", "def h()", "fn h():"].all fun s =>
+  syntaxAt (bad ++ [s, "    pass"] ++ main1) 2
+#guard ["from os import abort", "pass", "...", "break", "continue", "break; pass"].all fun s =>
+  syntaxAt (bad ++ [s] ++ main1) 2
 #guard syntaxAt (bad ++ ["@foo", "def h():", "    pass"] ++ main1) 2
 #guard syntaxAt (bad ++ ["struct S:", "    var x"] ++ main1) 2
 #guard syntaxAt (bad ++ ["struct S:", "    1 + 2"] ++ main1) 2
 #guard syntaxAt (bad ++ ["def h():", "    \"\"\"Doc.\"\"\""] ++ main1) 2
+
+-- An indented line after `from` or a bare `pass`, which open no block, is
+-- a line at file scope. One after a declaration on one line is not.
+#guard ["from os import abort", "pass", "...", "break", "continue"].all fun s =>
+  syntaxAt (bad ++ [s, "    x"] ++ main1) 5
+#guard ["def h(): pass", "struct S: pass", "comptime N = 3", "trait T: pass"].all fun s =>
+  syntaxAt (bad ++ [s, "    pass"] ++ main1) 2
 
 -- A statement at column zero after a `def`, a line after the module's
 -- docstring, and an indented first line are lines at file scope.
 #guard syntaxAt (bad ++ ["def h():", "print(1)"] ++ main1) 5
 #guard syntaxAt (["\"\"\"m\"\"\"", "x"] ++ main1) 2
 #guard syntaxAt (["  y", "x"] ++ main1) 1
+
+-- A string with no closing quote and an unexpected character are errors of
+-- the file too, in order with the lines at file scope.
+#guard ["    print(\"a)", "    print($)", "    \"\"\"abc"].all fun s =>
+  syntaxAt (["x", "def f():", s] ++ main1) 1
+#guard ["    print(\"a)", "    print($)", "    \"\"\"abc"].all fun s =>
+  syntaxAt (bad ++ ["def f():", s] ++ main1) 5
+#guard syntaxAt (["def f():", "    print($)", "x"] ++ main1) 2
+
+/-- A body with a dedent to no enclosing indentation, at line 3. -/
+private def misindented : List String := ["def h():", "        print(1)", "    print(2)"]
+
+-- A dedent to no enclosing indentation keeps the order of the file among
+-- the errors of the declarations, and yields to every error of the file.
+#guard syntaxAt (bad ++ misindented ++ main1) 2
+#guard syntaxAt (misindented ++ main1) 3
+#guard syntaxAt (misindented ++ [""] ++ bad ++ main1) 3
+#guard syntaxAt (misindented ++ ["x"] ++ main1) 4
+#guard syntaxAt (["def h():", "        print(1)", "    y", "x"] ++ main1) 4
+#guard syntaxAt (misindented ++ ["", "def g():", "    print(\"a)"] ++ main1) 6
 
 end MojoGrimoireTest.Parse.ErrorOrder

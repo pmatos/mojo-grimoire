@@ -6,8 +6,9 @@ The first error at file scope.
 The compiler reports a line at file scope that starts no declaration, and a
 declaration with no bindable name, before any syntax error of a
 declaration's signature or of a body, even one earlier in the file (#1035).
-`fileScopeError` reads the tokens of the whole file for such a line, before
-any declaration is parsed. A line that starts a declaration that the model
+`fileScopeError` reads the tokens of the whole file for such a line, and
+`firstFileError` puts it in order with the error in the text of the file,
+before any declaration is parsed. A line that starts a declaration that the model
 does not read, such as a `trait` or a `comptime` constant, is left to
 `decls`, which reports it in the order of the file.
 -/
@@ -34,6 +35,15 @@ def nameError (ts : List Token) : Option SyntaxError :=
   | .ok _ => none
   | .error e => some e
 
+/-- The error of an indented line right after the logical line that starts
+`ts`, which opens no block. -/
+def indentedNext (ts : List Token) : Option SyntaxError :=
+  match ts.dropWhile (·.tok != .newline) with
+  | _ :: t :: _ => match t.tok with
+    | .indent _ => some ⟨t.line, "expected a struct or a function"⟩
+    | _ => none
+  | _ => none
+
 /-- The first error of the line at file scope that starts with `t`, before
 the tokens `ts`, if it is one that precedes the errors of the signatures and
 of the bodies. -/
@@ -42,14 +52,14 @@ def fileLineError (t : Token) (ts : List Token) : Option SyntaxError :=
   let after := ts.head?.map (·.tok)
   match t.tok with
   | .ident "def" | .ident "struct" | .ident "trait" => nameError ts
-  | .ident "fn" | .ident "from" | .ident "import" | .ident "__extension" | .ident "__enum"
-  | .sym "@" => none
+  | .ident "fn" | .ident "__extension" | .ident "__enum" | .sym "@" => none
+  | .ident "from" | .ident "import" => indentedNext (t :: ts)
   | .ident "async" => if after == some (.ident "def") then none else error
   | .ident "comptime" =>
     if [some (.ident "if"), some (.ident "for"), some (.ident "while"),
         some (.ident "assert")].contains after then error else none
   | .ident "pass" | .ident "break" | .ident "continue" | .sym "." =>
-    if bareLine (t :: ts) then none else error
+    if bareLine (t :: ts) then indentedNext (t :: ts) else error
   | _ => error
 
 /-- The first error at file scope of the file of the tokens `ts`, if any: an
@@ -81,5 +91,13 @@ where
           | some e => some e
           | none => go depth false ts
         else go depth false ts
+
+/-- The error of a file that precedes every error of its declarations, if
+any: the earlier of the error in its text and the first error at file scope,
+the former when both are on one line. -/
+def firstFileError (lexed : Lexed) : Option SyntaxError :=
+  match lexed.fileError, fileScopeError lexed.tokens with
+  | some text, some scope => some (if scope.line < text.line then scope else text)
+  | text, scope => text <|> scope
 
 end MojoGrimoire.Parse

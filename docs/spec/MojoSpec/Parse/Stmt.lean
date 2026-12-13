@@ -116,8 +116,11 @@ the `struct`, and in a method's body when it stands right of the `def`.
 :::
 
 :::readable MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
-*Definition: programs.* An error at file scope is reported before any
-other syntax error of the program (`fileScopeError`). A program is a
+*Definition: programs.* An error in the text of the file or at file scope
+is reported before any other syntax error of the program
+(`firstFileError`). Of the others, a dedent to no enclosing indentation and
+the first error of a declaration are reported in the order of the file, the
+former when both are on one line. A program is a
 sequence of structs and functions,
 in any order, which the program's order of declarations records, each
 struct with the order of its members. The only decorator is
@@ -162,7 +165,7 @@ MojoGrimoire.Parse.addFun 7896299472636129246
 
 MojoGrimoire.Parse.decls 11266925573067709104
 
-MojoGrimoire.Parse.parseLines 10011622977364133263
+MojoGrimoire.Parse.parseLines 14576554419316860773
 
 MojoGrimoire.Parse.parseRaw 10897762275554237166
 
