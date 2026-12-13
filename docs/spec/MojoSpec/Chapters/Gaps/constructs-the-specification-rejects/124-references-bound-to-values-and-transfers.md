@@ -17,6 +17,11 @@ For `ref r = a^`, where `a` is a local list, it binds `r` to `a` itself
 The specification accepts a place or a call that returns a reference
 and rejects both of these bindings.
 
+An `Int` that a call gives, as `len(xs)` or `xs.byte_length()` does, has
+no memory for a reference to point into. The compiler reports
+`ref r = xs.byte_length()` as "'Int' doesn't have a memory origin", the
+class `escapingReference`; the specification reports `notAReference`.
+
 The compiler also types an operand of `not`, `and` or `or` in `ref r = e`
 in full before it binds the value: `ref r = not s.k()`, where `s` has no
 method `k`, is "'S' value has no attribute 'k'", and an argument of the
