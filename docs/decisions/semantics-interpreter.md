@@ -8,6 +8,26 @@ interpreter, which runs the elaborated program; elaboration is on
 
 Elaboration is on [semantics-elaboration.md](semantics-elaboration.md).
 
+## Byte layout
+
+On the pinned x86-64 target, `Int` takes eight bytes, `Bool` one and a
+list header 24. Only `Bool` has byte alignment among these three.
+An array repeats the size of its element and retains its alignment even
+at length zero. Lay out a struct in declaration order, aligning each
+field at its start and rounding the final size up to the greatest
+alignment. An empty struct has size zero and alignment one.
+
+These are the sizes and alignments measured with `std.sys.size_of` and
+`align_of` and checked against `List.byte_length()` on the pin (#1218).
+For example, placing `Array[Int, 0]` between two `Bool` fields takes the
+size from two bytes to 16. A nested list occupies its header alone as a
+field or element. The byte count of a list's elements is its length
+times their padded size, as a signed `Int`, regardless of capacity.
+
+`MojoGrimoire.Core.Layout` defines this arithmetic. Calling the method
+itself remains [outside the subset](semantics-list-methods.md#outside-the-subset)
+under #911 until #1218 connects it to the declared element type.
+
 ## The interpreter
 
 The interpreter, `MojoGrimoire.Interp`, runs an elaborated program with
