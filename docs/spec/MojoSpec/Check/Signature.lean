@@ -146,7 +146,7 @@ other type has none.
 ```pins
 MojoGrimoire.Check.registerOrigins 543139154048157435
 
-MojoGrimoire.Check.resolveReached 2358794086127570018
+MojoGrimoire.Check.resolveReached 16121004526835501959
 
 MojoGrimoire.Check.resolveConformances 10174723016195301679
 
@@ -164,7 +164,7 @@ MojoGrimoire.Check.operatorArity 11012524014875023961
 
 MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
-MojoGrimoire.Check.methodResolution 5628408040735773120
+MojoGrimoire.Check.methodResolution 4610985746920235862
 
 MojoGrimoire.Check.funResolution 1209621102047436614
 
@@ -184,7 +184,7 @@ MojoGrimoire.Check.resolvedInOrder 11637553690447949400
 
 MojoGrimoire.Check.subscriptCallee 15008275132665462168
 
-MojoGrimoire.Check.methodResolution_inOrder 15010059704420904165
+MojoGrimoire.Check.methodResolution_inOrder 17426086143513272265
 
 MojoGrimoire.Check.funResolution_inOrder 12046004595956075883
 

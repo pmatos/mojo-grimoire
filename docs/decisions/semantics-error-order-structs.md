@@ -59,14 +59,18 @@ The compiler resolves a struct's declaration, in step 2, in this order
    that its field reaches when it synthesizes a fieldwise initializer, is
    `TrivialRegisterPassable`, or reached it through lists or arrays of
    lists or arrays (`waitsFor`, #1394), and always for a struct that its
-   initializer parameter reaches. A `@fieldwise_init` struct that is not
-   `TrivialRegisterPassable` also resolves the struct of a field by value
-   here, and waits for it. The struct reached waits in turn for every
-   struct that waits for the one that reached it; a struct that does not
-   wait is complete first, and nothing waits for what it reaches. When a
-   field leads, not through a list, back to its own struct, or to a struct
-   that waits for it, the field cannot move. Once every field has resolved
-   what it reaches, a `@fieldwise_init` struct rejects it: "cannot
+   initializer parameter reaches. The struct reached waits in turn for
+   every struct that waits for the one that reached it. A struct that does
+   not wait is complete first: what it reaches is resolved at once when
+   nothing waits for it, and otherwise once the chain of waiting structs
+   is complete, unless the chain reaches it first
+   (`rejected/fieldwise_cycle_deferred`). Once every list or array field
+   has resolved what it reaches, the fields are taken again in order
+   (`order/type_fieldwise_*`). A field by value of a struct that is not
+   register-passable resolves that struct then, in a `@fieldwise_init`
+   struct, which waits for it. A field that leads, not through a list,
+   back to its own struct, or to a struct that waits for it, cannot move,
+   and a `@fieldwise_init` struct rejects it there: "cannot
    synthesize fieldwise init because field 'halves' has non-copyable and
    non-movable type 'Array[Pair, Int(2)]'", `recursiveStruct`
    (`rejected/fieldwise_cycle_*`).

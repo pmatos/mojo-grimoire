@@ -21,10 +21,10 @@ namespace MojoGrimoire.Check
 open MojoGrimoire.Core
 
 /-- Resolves the declaration of the struct that a signature reaches, if
-any, now (`resolveStruct`), as a struct that starts its own resolution. -/
+any, now (`resolveRoot`), as a struct that starts its own resolution. -/
 def resolveReached (prog : Program) (started : List Name) :
     Option Name → Except Rejection (List Name)
-  | some v => resolveStruct prog (prog.structs.length + 1) [] started v
+  | some v => resolveRoot prog (prog.structs.length + 1) started v
   | none => pure started
 
 /-- Checks the conformances (`checkConformances`) of the structs `ss`, in
@@ -133,7 +133,7 @@ def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk 
   if let some err := operatorMisfit fd then throw err
 
 /-- The structs whose declarations the declarations resolve in their order
-(`resolveSignature`, `resolveStruct`), from `started`, up to the first
+(`resolveSignature`, `resolveRoot`), from `started`, up to the first
 declaration whose resolution fails: what Mojo has resolved, as far as the
 declarations tell, before a body that uses a struct declared later. A
 declaration after that body may be counted too, which the body does not
@@ -165,7 +165,7 @@ method's signature, rejecting register-passable origins unless passed by
 (#215, #1128). Other names wait (#231). -/
 def methodResolution (prog : Program) (resolved : List Name) (s : Name) (fd : FunDecl) :
     Except CheckError Unit := do
-  let _ ← (resolveStruct prog (prog.structs.length + 1) [] resolved s).mapError (·.error)
+  let _ ← (resolveRoot prog (prog.structs.length + 1) resolved s).mapError (·.error)
   methodSignature prog s fd (Thunk.pure true)
   if let some other := malformedRepeat prog s fd.name then
     methodSignature prog s other (Thunk.pure true)
@@ -256,7 +256,7 @@ def structMisfit (prog : Program) (resolved : List Name) (t : Ty) (m : Name) : O
 each use (#880). -/
 theorem methodResolution_inOrder (prog : Program) (s : Name) (fd : FunDecl) :
     methodResolution prog (resolvedInOrder prog) s fd = (do
-      let _ ← (resolveStruct prog (prog.structs.length + 1) [] (resolvedFrom prog (typeOrder prog) [])
+      let _ ← (resolveRoot prog (prog.structs.length + 1) (resolvedFrom prog (typeOrder prog) [])
         s).mapError (·.error)
       methodSignature prog s fd (Thunk.pure true)
       if let some other := malformedRepeat prog s fd.name then
