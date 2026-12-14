@@ -192,28 +192,6 @@ records the places each argument read without an error reads late, with
 its mark. Two records join, the first's errors first.
 :::
 
-:::readable MojoGrimoire.Check.rangeList
-*Rule: $`\mathsf{List}[u](\mathsf{range}(e^*))`.* The arguments of
-`range` are typed first, and the state that typing leaves is dropped.
-No argument or more than three is `noMatchingInit`
-$`\mathsf{List}[u]`. An argument that fits no form of `range` is the
-error given for such arguments, and $`u` other than $`\mathsf{Int}` is
-the list's misfit; both are `noMatchingInit` $`\mathsf{List}[u]` in the
-construction (`checkListSource`). Then the arguments are read, and the errors of the
-later passes come in Mojo's order of passes: a use of an
-uninitialized or invalidated value, the places read late checked again, a
-constant index out of range, then a literal of $`\mathsf{Int}`s of the
-wrong length, `noMatchingInit`
-$`\mathsf{List}[u]`, and after them a negative constant index of a
-$`\mathsf{List}`, which fails as a call. Between
-the literal and a constant index into an array, Mojo's order
-depends on the optimization level and is left undefined, and the
-constant index is reported first. The call gives a $`\mathsf{List}[\mathsf{Int}]`.
-Each phase finds only its own pass's errors: the uses and the reads late
-are the flow phase's, and the literal and the constant index the
-instantiation phase's.
-:::
-
 :::readable MojoGrimoire.Check.wrongIntLiteral MojoGrimoire.Check.rejectIntLiteral
 *Rule: a literal of the wrong length where an $`\mathsf{Int}` is
 expected.* A literal $`[e^*]_{\mathsf{Int}}` of any length but 1, which
@@ -270,8 +248,6 @@ MojoGrimoire.Check.callForm 6738771309743869445
 MojoGrimoire.Check.RangeArgs 12160873983819649583
 
 MojoGrimoire.Check.RangeArgs.append 3330412457291282816
-
-MojoGrimoire.Check.rangeList 5537390023940373418
 
 MojoGrimoire.Check.wrongIntLiteral 305506985198567105
 

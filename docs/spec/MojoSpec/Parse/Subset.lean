@@ -27,8 +27,8 @@ These constructs are outside the subset today.
   library's `print`, a statement or a value, also written
   `_ = print(…)`: the subset has no string type, and `print` alone takes
   string literals;
-- a call of the standard library's `range` anywhere but as the one
-  argument of `List[T](…)`;
+- a call of the standard library's `range` outside list construction
+  or the iterable of a `for`, or a `for` over any other iterable.
 - some uses of a function of the program as a value: its name with `^`,
   a subscript, a field or a method, and the value of a function that has
   an overload, a `ref` parameter or a reference result (`thinValue`). Its
@@ -112,7 +112,7 @@ call of the standard library's `print` are walked with its string literals
 left out (`listOutsidePrint`). The one argument of
 $`\mathsf{List}[T](\mathsf{range}(\ldots))`, or of
 $`p.\mathsf{\_\_init\_\_}(\mathsf{range}(\ldots))`, is the call of
-`range` that the subset takes, whose own arguments are checked. $`\mathsf{List}[T](\ldots)`
+`range` accepted in list construction, whose own arguments are checked. $`\mathsf{List}[T](\ldots)`
 of a function type $`T` with arguments is itself outside the subset.
 :::
 
@@ -121,7 +121,10 @@ of a function type $`T` with arguments is itself outside the subset.
 order of the file, each before the statements it holds, and numbered so;
 the walk stops at the first statement that holds a construct. A
 $`\mathsf{var}~x` or $`\mathsf{ref}~x` brings $`x` into scope after its
-initializer, for the rest of its block. The arguments of a call of the
+initializer, for the rest of its block. The iterable of a `for` must be
+a call to the standard library's `range`. Its arguments are walked
+before the counter enters scope, so a counter named `range` hides the
+builtin only inside the loop. The arguments of a call of the
 standard library's `print` may be string literals, also in
 $`\_ = \mathsf{print}(\ldots)`, which is that statement, unless a
 variable named `print`, or a struct or a function of the program of that
@@ -173,7 +176,7 @@ MojoGrimoire.Parse.Expr.listOutsidePrint 9091082778086274416
 
 MojoGrimoire.Parse.foundIn 5896131624561175104
 
-MojoGrimoire.Parse.Stmt.outside 13720866235550136282
+MojoGrimoire.Parse.Stmt.outside 10958486253474288485
 
 MojoGrimoire.Parse.Stmt.blockOutside 6612200030747391726
 

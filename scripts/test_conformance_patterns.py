@@ -37,6 +37,19 @@ class Diagnostics(unittest.TestCase):
             "constraint failed: negative indexing is not supported",
         )
 
+    def test_range_numeric_constraint_at_both_optimization_levels(self):
+        patterns = load_patterns()
+        message = "function instantiation failed: constraint failed: "
+        for note in (
+            "range requires a numeric dtype",
+            "the SIMD type must be numeric",
+        ):
+            with self.subTest(note=note):
+                diagnostic = message + note
+                self.assertEqual(classify(diagnostic, patterns), "violatedConstraint")
+                self.assertIsNone(classify(diagnostic + " here", patterns))
+                self.assertIsNone(classify("other " + diagnostic, patterns))
+
     def test_a_constraint_after_the_next_error_is_not_taken(self):
         stderr = (
             "a.mojo:1:5: error: function instantiation failed\n"

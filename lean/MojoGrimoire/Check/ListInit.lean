@@ -27,42 +27,10 @@ variable, or a field of one, is not used. -/
 def readInitReceiver (prog : Program) (p : Place) : CheckM Unit := do
   if evaluatedReceiver p then let _ ← readPlace prog p
 
-/-- Whether each of the arguments `es` of `range`, after its first when
-`later` holds, is a `Bool`, or an open literal of them; a later argument
-may also be made of integer literals (`intLiteral`), and be an empty
-literal. -/
-def boolForm {r : List Expr} (typeArg : Below Expr Ty r) (later : Bool) :
-    (es : List Expr) → sizeOf es ≤ sizeOf r → CheckM Bool
-  | [], _ => pure true
-  | e :: es, h => do
-    let fits ← match e, h with
-      | .list _ [], _ => pure later
-      | .list _ es', h => boolForm typeArg later es' (by below_bound h)
-      | e, h =>
-        if later && intLiteral e then pure true
-        else do pure ((← typeArg e (by below_bound h)) == .bool)
-    pure (fits && (← boolForm typeArg later es (by below_bound h)))
-  termination_by es => sizeOf es
-
-/-- The error of arguments `args` of `range` that fit no list, in the
-argument of a list's `__init__`: when the first is a `Bool`, and each after
-it a `Bool` or an integer literal, the call of `range` resolves, and the
-list takes no such range (`noMatchingMethod`); else `range` itself has no
-form for them (`noMatchingInit`). -/
-def rangeMisfit (u : Ty) (args : List Expr) (typeArg : Below Expr Ty args) :
-    CheckM CheckError := do
-  let form : CheckM Bool := match args, typeArg with
-    | a :: as, typeArg => do
-      let first ← boolForm typeArg false [a] (by cases as <;> simp <;> omega)
-      pure (first && (← boolForm typeArg true as (by simp)))
-    | [], _ => pure false
-  if ← inTypePhase form then pure (.noMatchingMethod "__init__")
-  else pure (.noMatchingInit (.list u))
-
 /-- Checks the argument `e` of a new list of elements of type `u`: a place
 is located and read, an open literal typed by its elements
 (`iterableLiteralTy`), a call of the standard library's `range` checked by
-`rangeList`, and any other value checked, by reference when it names a
+`checkRange`, and any other value checked, by reference when it names a
 location. Its type must be a source that the list copies (`iterableFits`).
 `method` tells that the call is `__init__` on a list, whose misfit is
 `noMatchingMethod`, and not `List[u](e)`, whose misfit is
@@ -88,14 +56,10 @@ def checkListSource (prog : Program) (u : Ty) (method : Bool) (e : Expr)
         | .call f args | .withDrops (.call f args) _ _ _ =>
           if builtinRange prog f && (← findVar f).isNone then do
             have smaller : sizeOf args < sizeOf e := by rw [inner]; simp <;> omega
-            let types : Below Expr Ty args := fun a h =>
-              typeArg a (by omega)
-            endDrops prog (wrappedDrops e) (← rangeList prog u args.length
-              (typeRangeArgs types true args (Nat.le_refl _))
-              (readRangeArgs prog (r := args)
-                (fun p h => checkIndices p (by omega))
-                (fun a h => check a (by omega) false) args (Nat.le_refl _))
-              (if method then rangeMisfit u args types else pure misfit) misfit)
+            endDrops prog (wrappedDrops e) (← checkRange prog (.list u misfit) args
+              (fun p h => checkIndices p (by omega))
+              (fun a h => typeArg a (by omega))
+              (fun a h => check a (by omega) false))
           else whole ()
         | _ => whole ()
       iterableFits prog u t misfit

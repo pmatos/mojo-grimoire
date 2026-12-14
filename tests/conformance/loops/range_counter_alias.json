@@ -1,0 +1,14 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "local 8",
+    "0 0",
+    "9 9 9",
+    "local 9",
+    "1 1",
+    "10 10 10",
+    "last"
+  ],
+  "class": null,
+  "diagnostic": null
+}

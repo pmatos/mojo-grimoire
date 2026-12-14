@@ -313,7 +313,7 @@ def callModes (prog : Program) (f : Name) : List Bool :=
   match callSig prog f with
   | .ok sig => sig.params.map (passedByValue prog)
   | .error _ =>
-    if builtinRange prog f then (rangeParams 3).map (passedByValue prog) else []
+    if builtinRange prog f || f == rangeSnapshot then (rangeParams 3).map (passedByValue prog) else []
 
 /-- The parameters of the function type `t` (`fnParamList`), and none for
 any other type. -/

@@ -4,10 +4,9 @@ import MojoGrimoire.Interp.Run
 /-!
 Tests of `List[T](range(…))` with one, two or three `Int` arguments (#121).
 The nightly 1.3.0.dev2026111905 builds the list of the plain definition, and
-a range is not a value of its own in the model: `range` anywhere else is
-outside the subset (#180). A range whose start and end lie exactly 2^63
-apart aborts on the compiler, a compiler bug (D-0008); the model builds the
-list.
+the subset takes `range` in list construction and `for` (#180, #1029).
+The compiler aborts on a range whose start and end lie exactly 2^63
+apart, a compiler bug (D-0008). The model builds the list.
 -/
 
 namespace MojoGrimoireTest.Parse.ListRange
@@ -135,6 +134,9 @@ private def minS : String := "-9223372036854775808"
 -- argument that is not an `Int`, and a wrong number of arguments.
 #guard rejects ["var xs = List[Bool](range(3))"] (.noMatchingInit (.list .bool))
 #guard rejects ["var xs = List[Int](range(True))"] (.noMatchingInit (.list .int))
+#guard rejects ["var xs = List[Int]()", "xs.__init__(range(True))"] (.noMatchingMethod "__init__")
+#guard rejects ["var xs = List[Int]()", "xs.__init__(range(True, List[Int]()))"]
+  (.noMatchingInit (.list .int))
 #guard rejects ["var b = True", "var xs = List[Int](range(1, b))"] (.noMatchingInit (.list .int))
 #guard rejects ["var ys: List[Int] = [1]", "var xs = List[Int](range(ys))"]
   (.noMatchingInit (.list .int))
@@ -163,7 +165,7 @@ private def minS : String := "-9223372036854775808"
 #guard prints ["print(List[Int](range(3)))", "var range = 5", "print(range)"]
   ["[0, 1, 2]", "5"]
 
--- Anywhere else, `range` is outside the subset: a range is not a value.
+-- A stored range and other uses as a value remain outside the subset (#239).
 #guard outside ["var r = range(3)"] 1 outsideRange
 #guard outside ["print(1)", "print(len(range(3)))"] 2 outsideRange
 #guard outside ["var xs = List[Int](range(3), 4)"] 1 outsideRange

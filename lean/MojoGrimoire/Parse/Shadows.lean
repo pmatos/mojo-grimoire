@@ -4,7 +4,7 @@ import MojoGrimoire.Core.Program
 Declarations that shadow a variable of an enclosing block.
 
 A block is a scope. A variable declared with `var` or bound with `ref` in
-a nested block, the block of an `if`, an `else` or a `while`, may have the
+a nested block of an `if`, an `else`, a `while` or a `for`, may have the
 name of a variable or a parameter of an enclosing block: it is a new
 variable, which shadows the outer one from its declaration to the end of
 its block, as the pinned nightly 1.3.0.dev2026111905 does (#1017). Before
@@ -31,8 +31,8 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
-/-- The name of the `k`th declaration of a body that shadows a variable of
-an enclosing block, declared as `x`: no name of a program holds `$`, and
+/-- The name of the `k`th shadowing declaration or loop counter of a
+body, declared as `x`: no name of a program holds `$`, and
 none of the other internal names (`overloadName`, `hiddenTy`) ends as
 this one does. -/
 def shadowName (x : Name) (k : Nat) : Name := x ++ "$shadow" ++ toString k
@@ -107,7 +107,9 @@ shadowing declaration of its body coming next, with its variables
 renamed, and the scopes and the next `k` after it. A declaration's
 initializer, and a `ref`'s target, see the scopes before it. `print` is
 the call of the variable that a shadowing `print` stands for. The blocks
-of `if` and `while` are scopes of their own. -/
+of `if`, `while` and `for` are scopes of their own. A counter always
+gets a name of its own. Otherwise an owned variable of the same name
+in a disjoint scope could schedule destruction of the counter (#1029). -/
 def Stmt.unshadow (sc : Scopes) (k : Nat) : Stmt → Stmt × Scopes × Nat
   | .pass => (.pass, sc, k)
   | .loopExit kind => (.loopExit kind, sc, k)
@@ -129,6 +131,12 @@ def Stmt.unshadow (sc : Scopes) (k : Nat) : Stmt → Stmt × Scopes × Nat
     let (a', k₁) := Stmt.blockUnshadow ([] :: sc) k a
     let (b', k₂) := Stmt.blockUnshadow ([] :: sc) k₁ b
     (.ifElse (Expr.unshadow sc c) a' b', sc, k₂)
+  | .whileLoop c@(.call forHeader _) (.decl x t none :: body) =>
+    let (y, inner, k) := if x == "_" then (x, [], k) else
+      let y := shadowName x k
+      (y, [(x, y)], k + 1)
+    let (body', k') := Stmt.blockUnshadow (inner :: sc) k body
+    (.whileLoop (Expr.unshadow sc c) (.decl y t none :: body'), sc, k')
   | .whileLoop c body =>
     let (body', k') := Stmt.blockUnshadow ([] :: sc) k body
     (.whileLoop (Expr.unshadow sc c) body', sc, k')

@@ -177,6 +177,11 @@ Two other errors concern how much of a value has been initialized.
   `Copyable`.” gives `violatedConstraint` (#1178). The period matters.
   The [trait diagnostics](../../docs/decisions/conformance-classes-traits.md)
   describe the full messages and their classifications.
+- In `for i in range(True)`, the pin reports “constraint failed: range
+  requires a numeric dtype” by default and “constraint failed: the SIMD
+  type must be numeric” at `-O0`. Either exact note on a failed function
+  instantiation gives `violatedConstraint` (#1029, #239). The two notes
+  differ, so this program is tested directly and stays unrecorded.
 - A `TrivialRegisterPassable` struct with a field that is not
   register-passable gives `all members of 'TrivialRegisterPassable'
   struct must themselves be 'TrivialRegisterPassable'`. A destructor

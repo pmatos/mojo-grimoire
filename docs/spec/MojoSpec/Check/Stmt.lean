@@ -163,6 +163,10 @@ an expression, so a place is copied implicitly.
   and anything else as an argument's own expression. Any other conversion
   to $`t` comes after the duplicate name. When inference left $`t` as $`?`, $`e` is checked first, so
   that its own error, such as an unknown field, is reported, as Mojo does;
+* The implicit declaration at the start of each `for` iteration
+  binds the counter to the next element with `iteration` access.
+  This name is already in scope for the first written statement, so
+  declaring it again in that block gives `duplicate`.
 * $`\_ : t~(= e)^?`, the typed discard (`checkDiscardDecl`), declares
   nothing: it needs the same $`t`, and an $`e` of type $`t` checked by
   reference, as $`\_ = e` is, with no duplicate name to report; without
@@ -309,11 +313,11 @@ MojoGrimoire.Check.checkReturnValue 674934080928439448
 
 MojoGrimoire.Check.checkDeclInput 102871582590687984
 
-MojoGrimoire.Check.checkDecl 8611467485840630218
+MojoGrimoire.Check.checkDecl 6178458202971639579
 
 MojoGrimoire.Check.checkDiscardDecl 5179482387817685729
 
-MojoGrimoire.Check.checkAssign 12449970274646188960
+MojoGrimoire.Check.checkAssign 11010424285172835318
 
 MojoGrimoire.Check.listUnknown 10582148507930505895
 

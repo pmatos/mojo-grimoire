@@ -31,6 +31,11 @@ private def inMain (ls : List String) : Option Outcome :=
     "        p.x = 1", "        p.y = 2", "        print(p.x, p.y)", "    print(i)"] ==
   some (.finished ["1 2", "1 2", "2"])
 
+-- The corresponding `for` of D-0020 also crashes at both levels.
+#guard inMain ["    for _ in range(2):", "        var p: Pair", "        p.x = 1",
+    "        p.y = 2", "        print(p.x, p.y)"] ==
+  some (.finished ["1 2", "1 2"])
+
 -- The same with an `if` between the two fields, the program of #793.
 #guard inMain ["    var i = 0", "    while i < 2:", "        i += 1", "        var p: Pair",
     "        p.x = 1", "        if i == 1:", "            pass", "        p.y = 2",

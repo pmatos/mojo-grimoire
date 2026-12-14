@@ -154,8 +154,10 @@ returns. The signature of what is called gives each parameter's
 convention, so a `@fieldwise_init` struct takes its fields by value,
 `append` its list by reference and its element by value, and `pop` its
 list by reference and its index by value. `len`, which has no signature,
-takes its list by reference, and the standard library's `range` its
-$`\mathsf{Int}`s by value. A method's receiver is passed by value to a
+takes its list by reference. The standard library's `range` takes its
+$`\mathsf{Int}`s by value for a loop as well as a list. A value used
+for the last time by the header dies before the loop tests its cursor.
+A method's receiver is passed by value to a
 `var self`, and to a `read self` when it is used by value; the receiver's type, from the variables declared so far,
 gives the method. The callee of a call of a value is passed by value, as
 a function value always is, and its arguments as the parameters of its
@@ -199,7 +201,7 @@ MojoGrimoire.Elab.liveStmt 3697031011461759300
 
 MojoGrimoire.Elab.liveBlock 7887461284912270342
 
-MojoGrimoire.Elab.callModes 9474243788066388190
+MojoGrimoire.Elab.callModes 7910562075175632754
 
 MojoGrimoire.Elab.methodModes 1365216495592753047
 

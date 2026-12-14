@@ -60,7 +60,7 @@ Passing `f([1])` to a function that reads its argument would already
 use the consumed list.
 :::
 
-:::readable MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refCall MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn MojoGrimoire.Check.noneValue MojoGrimoire.Check.valueReturn (pin := MojoGrimoire.Check.structMisfit)
+:::readable MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refAccess MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refCall MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn MojoGrimoire.Check.noneValue MojoGrimoire.Check.valueReturn (pin := MojoGrimoire.Check.structMisfit)
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which it locates: a bare or field place is not read, while a
 subscript reads the container it indexes; or a call or a method call whose
@@ -74,8 +74,15 @@ to the origins of the reference it goes through, and may be changed when
 its variable may be: through $`p\,\hat{}` too, as Mojo allows, but not
 through an element of a place reached through $`p\,\hat{}`, such as
 `p^.l[0]` or `l^.__getitem__(0)`, which Mojo passes to the
-element's getter as a value that cannot be changed. A
-call gives its origins as a located operand. A `return` names its
+element's getter as a value that cannot be changed.
+There is one more case. In `for i in range(…):`, both `ref x = i`
+and `ref x = i^` give a mutable reference to this iteration's counter.
+When a call takes two `ref` arguments, `(i, i)` gives two immutable
+loans. Passing `(x, x)` or `(i, x)` violates exclusivity because the
+reference `x` passes the counter mutably.
+A call that returns a reference through a `ref` parameter passed `i`
+still gives an immutable reference.
+A call gives its origins as a located operand. A `return` names its
 reference through the same located operand. A reference into a consumed
 temporary cannot be returned. Like a call that locates no operand because
 an argument is temporary or read late, it is $`\mathsf{escapingReference}` there
@@ -154,11 +161,11 @@ MojoGrimoire.Check.valueReturn 4828222662030663312
 
 MojoGrimoire.Check.noneValue 12822490661116135947
 
-MojoGrimoire.Check.locatePlace 8185432249138086994
+MojoGrimoire.Check.locatePlace 13637996375472815313
 
 MojoGrimoire.Check.readOuterIndexBase 1421313206474741548
 
-MojoGrimoire.Check.refOfPlace 18265952776284340354
+MojoGrimoire.Check.refOfPlace 8170477529476735187
 
 MojoGrimoire.Check.noMemoryOrigin 14965463027077775464
 
@@ -172,9 +179,11 @@ MojoGrimoire.Check.refReturn 17786006547765870423
 
 MojoGrimoire.Check.structMisfit 5575797709582066830
 
-MojoGrimoire.Check.refSubscripts 6803772187776452032
+MojoGrimoire.Check.refSubscripts 9235193145735171725
 
 MojoGrimoire.Check.withinOrigin 16684585582372494429
 
 MojoGrimoire.Check.testMisfit 1918204320698322520
+
+MojoGrimoire.Check.refAccess 12460272001177069596
 ```

@@ -19,6 +19,18 @@ pins their fingerprint; the build fails when the Lean changes under it.
 How a loop runs: its test, an iteration of its body, and where a `break`
 or a `continue` in the body goes.
 
+:::readable MojoGrimoire.Interp.rangeCursor MojoGrimoire.Interp.rangeStep
+*Taking an element of a range.* The cursor holds the remaining start,
+excluded stop and step. The test succeeds when the remaining range
+has a first element. The next iteration takes that element, then sets
+the start to the second element if there is one, or the stop otherwise.
+This avoids wrapping past either end of `Int`. By the time the body
+starts, the cursor has advanced, so a `continue` skips no further
+element and changing an alias of the counter leaves the sequence intact.
+Taking a missing element raises `indexOutOfBounds`. A `for` loop always
+tests for the element first.
+:::
+
 :::readable MojoGrimoire.Interp.iterate MojoGrimoire.Interp.loopTest
 *Definition: a loop's steps.* A loop's test is evaluated; when it gives
 $`\mathsf{True}`, the body runs once, in a scope of its own, and then the
@@ -34,4 +46,8 @@ the destruction of values puts their ends.
 MojoGrimoire.Interp.iterate 17576804240599035327
 
 MojoGrimoire.Interp.loopTest 9078752024560339923
+
+MojoGrimoire.Interp.rangeCursor 17526507809247873816
+
+MojoGrimoire.Interp.rangeStep 8928713650714948146
 ```

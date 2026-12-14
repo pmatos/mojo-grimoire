@@ -71,7 +71,7 @@ condition itself has a type and before a read or copy of its value.
 Other conditions stay as inference gives them.
 :::
 
-:::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.inferBlock
+:::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.rangeElement MojoGrimoire.Parse.inferBlock
 *Definition: statements.* A written type resolves its collection
 names in the scope before the declaration (`collectionType`).
 `var x = e` declares $`x` with the type of $`e`,
@@ -111,8 +111,19 @@ whose value is discarded. The value of the typed discard $`\_ : t = e`
 is expected to have the type $`t`, and $`\_` stays out of scope.
 A stand-alone call of an array's `unsafe_get` discards its returned
 reference without copying the element.
-The condition of an `if` or a loop is
+The condition of an `if` or a `while` is
 inferred by `inferCond`, which tests an $`\mathsf{Int}` or a list.
+The header of `for x in range(…):` takes the range arguments in the
+enclosing scope. It declares a private cursor initialized with those
+bounds, then a loop that tests the cursor for another element. Each
+iteration first takes that element into a fresh binding of `x`, or
+discards it for `_`. The first bound determines the counter's type,
+through any open literals. It is `Int` for every loop that runs.
+A Boolean bound gives `Bool` while the body is typed, before the
+numeric constraint applies. A direct reference to the binding may change its
+value without affecting the cursor. The cursor name includes the number
+of names in scope, which increases with each new cursor, so that the
+loops in scope have distinct cursors.
 A block is inferred in order, each statement seeing the variables declared before it;
 the variables of an inner block do not leave it. A bare name in a
 `return` that spells the result's `out` parameter is rejected even when
@@ -142,8 +153,9 @@ its text into tokens and reads its syntax, binds the builtin type names
 that a struct of the program takes (`bindBuiltinNames`), marks the types
 whose name a variable hides (`markHidden`) and the fields of the type `List`
 (`markPreludeFields`), replaces `Self` in each
-struct's fields and methods (`resolveSelf`), gives each declaration that shadows a
-variable of an enclosing block a name of its own (`unshadow`), gives each
+struct's fields and methods (`resolveSelf`), gives each loop counter and
+declaration that shadows a variable of an enclosing block a name of its
+own (`unshadow`), gives each
 declaration of a set of
 overloads a name of its own (`renameOverloads`), supplies comparison
 methods from the declared traits (`supplyComparisons`) and infers inside
@@ -155,7 +167,7 @@ are found apart, by `parseSubset`.
 :::
 
 ```pins
-MojoGrimoire.Parse.FunDecl.inferStart 9283004221484953664
+MojoGrimoire.Parse.FunDecl.inferStart 16592033201870946779
 
 MojoGrimoire.Parse.eagerValue 11363361738237189547
 
@@ -165,9 +177,9 @@ MojoGrimoire.Parse.inferCond 1916471872781551724
 
 MojoGrimoire.Parse.inferTarget 13506630244266960222
 
-MojoGrimoire.Parse.inferStmt 3926775591166449771
+MojoGrimoire.Parse.inferStmt 4000803236681573075
 
-MojoGrimoire.Parse.inferBlock 785740109414039267
+MojoGrimoire.Parse.inferBlock 4005627877796356555
 
 MojoGrimoire.Parse.borrowReturned 12098330295528288373
 
@@ -175,11 +187,13 @@ MojoGrimoire.Parse.borrowReturnedIn 5092643093023748585
 
 MojoGrimoire.Parse.inferFun 10865010196229957111
 
-MojoGrimoire.Parse.inferStruct 18241566799410221417
+MojoGrimoire.Parse.inferStruct 1559109252152047739
 
 MojoGrimoire.Parse.inferProgram 5321323300552073858
 
 MojoGrimoire.Parse.inferRaw 13608148263022240627
 
 MojoGrimoire.Parse.parse 11898110500683748399
+
+MojoGrimoire.Parse.rangeElement 14263453556372847149
 ```

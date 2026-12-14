@@ -2,7 +2,6 @@ import MojoGrimoire.Interp.Builtins
 import MojoGrimoire.Interp.ListMethods
 import MojoGrimoire.Interp.Prepare
 import MojoGrimoire.Interp.Release
-import MojoGrimoire.Interp.Loop
 import MojoGrimoire.Interp.Thunk
 
 /-!
@@ -289,17 +288,12 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
         let as ← loadArgs prog n env ps
         dropAll prog n env pre
         callFun prog n fd as fun r as => fin 0 ps (pure r.owned) as
-      | none, none, "len", [a] => do
-        let v ← lenOf (evalListArg prog n env a (elements := false))
-        dropAll prog n env pre; fin 0 [] (pure .none) []
-        pure (.value v)
-      | none, none, "range", args => do
-        let vs ← loadArgs prog n env (← evalArgs prog n env (rangeParams args.length) args)
-        dropAll prog n env pre; fin 0 [] (pure .none) []
-        pure (.value (← rangeOf n vs))
       | none, none, "print", args =>
         printResult (evalOperand prog n env) (loadOperand prog n env) args (dropAll prog n env pre) (fin 0 [] (pure .none) [])
-      | _, _, _, _ => stuck s!"unknown function {f}"
+      | none, none, _, _ =>
+        builtinResult n env f args (evalListArg prog n env · false)
+          (fun ps es => evalArgs prog n env ps es >>= loadArgs prog n env)
+          (dropAll prog n env pre *> fin 0 [] (pure .none) [])
     | .method p m args => do
       if m == "__init__" then
         let v ← listInit (placeRef prog n env) (evalListArg prog n env ·) p args

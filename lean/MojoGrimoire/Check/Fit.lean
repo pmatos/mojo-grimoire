@@ -223,32 +223,6 @@ structure RangeArgs where
 def RangeArgs.append (r s : RangeArgs) : RangeArgs :=
   ⟨r.literal || s.literal, r.index <|> s.index, r.locs ++ s.locs⟩
 
-/-- Checks `List[u](range(…))` with `n` arguments, which `typing` types,
-giving whether one fits no form of `range` and whether one is a literal
-of `Int`s, and which `reading` then reads (`RangeArgs`). A call with no
-argument or more than three, which no form of `range` takes, fails as no
-initialization does; arguments that fit none fail with `rangeMisfit`, and
-a list whose elements are not `Int`s with `listMisfit`. Every misfit of
-`range` comes first, then a list that takes no range of `Int`s, then the errors of reading in the compiler's order
-of passes: a use of an uninitialized or invalidated value, then the
-instantiation errors, the constant index out of range before the literal
-(#121, #339). The state that typing leaves is dropped. -/
-def rangeList (prog : Program) (u : Ty) (n : Nat) (typing : CheckM (Bool × Bool))
-    (reading : CheckM RangeArgs) (rangeMisfit : CheckM CheckError) (listMisfit : CheckError) :
-    CheckM Ty := do
-  let s ← get
-  let (misfit, literal) ← typing
-  set s
-  if n == 0 || 3 < n then throw (CheckError.noMatchingInit (.list u))
-  if misfit then throw (← rangeMisfit)
-  if u != .int then throw listMisfit
-  let r ← reading
-  recheckLocs prog r.locs
-  instCheck do
-    if let some err := r.index then throw err
-    if literal || r.literal then throw (CheckError.noMatchingInit (.list u))
-  pure (.list .int)
-
 /-- The elements of a literal `[e₁, …, eₙ]`, `n ≠ 1`, typed `Int`, as
 inference types one where an `Int` is expected (#153, #154). -/
 def wrongIntLiteral : Expr → Option (List Expr)

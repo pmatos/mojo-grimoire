@@ -11,11 +11,21 @@ open MojoSpecSite
 :::
 
 The value that a call of one of the standard library's builtins gives, and
-what a `print` statement does: `len` of a list or of an `Int`, and `print`,
+what a `print` statement does. The builtins include `len` of a list or
+of an `Int`, `range` and `print`,
 which writes its arguments' line and gives `None`.
 
 :::readable MojoGrimoire.Interp.lenOf MojoGrimoire.Interp.printResult MojoGrimoire.Interp.printStmt
 *Definition: the value of a builtin.* `len` gives the number of elements of a list, and `1` of an `Int`. A call of `print` that gives a value writes its arguments' line, then destroys and drops what the call's surroundings say, and gives `None`; as a statement it writes the line and keeps the variables.
+:::
+
+:::readable MojoGrimoire.Interp.builtinResult
+*Reading a length or a range.* `len` reads its argument before releasing
+the values last used there. `range` reads all its arguments after
+evaluating the last one, then releases those values. With these bounds a
+list construction builds every element, up to the fuel available. A
+`for` saves just the bounds. Its test and its next element both use
+that cursor.
 :::
 
 ```pins
@@ -24,4 +34,6 @@ MojoGrimoire.Interp.lenOf 7495567166301061418
 MojoGrimoire.Interp.printResult 11175481962587219897
 
 MojoGrimoire.Interp.printStmt 679369075834162172
+
+MojoGrimoire.Interp.builtinResult 815240803926302031
 ```
