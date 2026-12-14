@@ -11,7 +11,11 @@ The compiler resolves a struct's declaration, in step 2, in this order
 
 1. Its conformances name traits of the prelude; the first name of no such
    trait is `unknownVariable` at the struct, before its fields
-   (`rejected/struct_unknown_trait*`, #435). A free function's
+   (`rejected/struct_unknown_trait*`, #435). A struct that a field's type
+   names, by value or as the elements of a list or an array, has its
+   conformances checked at that field, in field order, even when the
+   struct itself is resolved later (`order/type_field_conformance*`,
+   #1394). A free function's
    signature checks the conformances of each struct it names, at any
    depth and under any convention, right after each parameter's type and
    the result's type, so before that parameter's convention and name and
@@ -55,16 +59,21 @@ The compiler resolves a struct's declaration, in step 2, in this order
    `__del__` (#364), gets one synthesized, and a `@fieldwise_init` struct
    that synthesizes its initializer, one that declares no initializer
    repeating it and has no field that breaks `TrivialRegisterPassable`,
-   needs each such field's type to move. A struct waits for the struct
-   that its field reaches when it synthesizes a fieldwise initializer, is
-   `TrivialRegisterPassable`, or reached it through lists or arrays of
-   lists or arrays (`waitsFor`, #1394), and always for a struct that its
+   needs each such field's type to move. A struct waits for every struct
+   that its fields reach when it synthesizes a fieldwise initializer or
+   is register-passable, `TrivialRegisterPassable` or `RegisterPassable`,
+   for the struct that a field of lists or arrays of lists or arrays
+   reaches (`waitsFor`, #1394), and always for a struct that its
    initializer parameter reaches. The struct reached waits in turn for
    every struct that waits for the one that reached it. A struct that does
-   not wait is complete first: what it reaches is resolved at once when
-   nothing waits for it, and otherwise once the chain of waiting structs
-   is complete, unless the chain reaches it first
-   (`rejected/fieldwise_cycle_deferred`). Once every list or array field
+   not wait for what a field reaches goes on to it only after its own
+   checks (step 7 and the repeat below): at once when nothing waits for
+   the struct, and otherwise at the back of a queue. A struct that nothing
+   waits for ends by resolving the queue in order
+   (`rejected/fieldwise_cycle_deferred`, `order/type_queue_*`); one that
+   waits for nothing either resolves the structs queued so far just
+   before its own later fields, and what those reach joins the queue
+   (`order/type_queue_after_init_*`). Once every list or array field
    has resolved what it reaches, the fields are taken again in order
    (`order/type_fieldwise_*`). A field by value of a struct that is not
    register-passable resolves that struct then, in a `@fieldwise_init`

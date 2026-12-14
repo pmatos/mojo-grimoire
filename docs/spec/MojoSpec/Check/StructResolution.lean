@@ -17,7 +17,7 @@ build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.synthesizesFieldwise MojoGrimoire.Check.waitsFor MojoGrimoire.Check.fieldwiseCycle MojoGrimoire.Check.resolveStruct MojoGrimoire.Check.registerPassableStruct MojoGrimoire.Check.resolveRoot
+:::readable MojoGrimoire.Check.synthesizesFieldwise MojoGrimoire.Check.passedInRegisters MojoGrimoire.Check.registerPassableStruct MojoGrimoire.Check.waitingStruct MojoGrimoire.Check.waitsFor MojoGrimoire.Check.fieldwiseCycle MojoGrimoire.Check.namedStruct MojoGrimoire.Check.checkFieldTypes MojoGrimoire.Check.Resolution MojoGrimoire.Check.queueBound MojoGrimoire.Check.resolveStruct MojoGrimoire.Check.resolveRoot
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it, or a
 free function's signature before it, reaches it. Its conformances are
@@ -26,12 +26,15 @@ prelude is `unknownVariable`. Once its fields have distinct names and no
 method has a field's name (`checkFieldNames`), a
 `TrivialRegisterPassable` struct with a destructor breaks its trait,
 `traitConformance` (`checkTrivialDestructor`). Then the rest of its
-declaration is checked (`checkFieldDecls`): its destructor, each of its
-initializers in the order they are declared, and then its field types.
-Each initializer parameter resolves the struct it reaches at this point,
-before any later parameter or field type, and that struct waits for the
-one being resolved. An ordinary method's parameters do not resolve struct
-declarations here.
+declaration is checked (`checkFieldDecls`): its destructor, then each of
+its initializers in the order they are declared. Each initializer
+parameter resolves the struct it reaches at this point, before any later
+parameter or field type, and that struct waits for the one being
+resolved. An ordinary method's parameters do not resolve struct
+declarations here. Then each field's type, in order: it must be
+declarable, and the struct it names, by value or as the elements of a
+list or an array, has its conformances checked there, which rejects that
+struct (`checkFieldTypes`).
 Then the fields, in two passes. First, a field that is a list or an
 array of a struct, at any depth, leads to that struct. A struct that
 declares no destructor, `__deinit__` or its older name `__del__`, gets
@@ -42,14 +45,19 @@ struct with a field that is not register-passable
 (`synthesizesFieldwise`). Any other struct that declares a destructor
 goes on only through a field of lists or arrays of lists or arrays.
 
-A struct waits for the struct that its field reaches when it synthesizes
-a fieldwise initializer, is `TrivialRegisterPassable`, or the field nests
-lists or arrays (`waitsFor`), and always for a struct that its
-initializer parameter reaches. The struct reached is then resolved at
-once, and waits for it and for every struct that waits for it. A struct
-that does not wait is complete first: what it reaches is resolved at
-once when nothing waits for it, and otherwise once the chain of waiting
-structs is complete (`resolveRoot`), unless the chain reaches it first.
+A struct waits for every struct that its fields reach when it synthesizes
+a fieldwise initializer or is register-passable (`waitingStruct`), for
+the struct that a field of nested lists or arrays reaches (`waitsFor`),
+and always for a struct that its initializer parameter reaches. The
+struct reached is then resolved at once, and waits for it and for every
+struct that waits for it. A struct that does not wait for what a field
+reaches is complete first: it goes on to that struct only after its own
+checks below. If nothing waits for it either, that struct is resolved
+then; otherwise it joins the back of a queue. A struct that nothing waits
+for ends by resolving the queue in order, each struct as one that nothing
+waits for, unless it is resolved by then; one that waits for nothing
+either first resolves, once its own checks are done, the structs queued
+so far, each as one whose own later structs join the queue.
 
 Second, field by field. A synthesized fieldwise initializer needs each
 field's type to move. A field that leads, not through a list, back to
@@ -67,7 +75,7 @@ its declaration. So is `C` in the `@fieldwise_init` structs
 arrays or by value is rejected after the struct's members, and any
 other cycle through a list is accepted.
 
-After these fields resolve the structs they reach, an explicit
+After the fields that it waits for resolve the structs they reach, an explicit
 initializer that repeats the one a `@fieldwise_init` struct synthesizes
 is `duplicate` (`repeatedFieldwise`). Such a struct synthesizes no
 fieldwise initializer, so its fields are never rejected as a cycle, and
@@ -84,11 +92,23 @@ MojoGrimoire.Check.synthesizesFieldwise 195342779242256900
 
 MojoGrimoire.Check.fieldwiseCycle 10960719537041645095
 
-MojoGrimoire.Check.resolveStruct 16169907560005009735
+MojoGrimoire.Check.resolveStruct 15837673104253818778
 
-MojoGrimoire.Check.waitsFor 7103714661621644110
+MojoGrimoire.Check.waitsFor 2673181766679446518
 
-MojoGrimoire.Check.registerPassableStruct 17121376939165838313
+MojoGrimoire.Check.registerPassableStruct 16039596985247028897
 
-MojoGrimoire.Check.resolveRoot 14154253847395304997
+MojoGrimoire.Check.resolveRoot 12417168017516288625
+
+MojoGrimoire.Check.passedInRegisters 11356006267537604992
+
+MojoGrimoire.Check.waitingStruct 3418769956369248804
+
+MojoGrimoire.Check.namedStruct 16937574442050403710
+
+MojoGrimoire.Check.checkFieldTypes 13050103436448657859
+
+MojoGrimoire.Check.queueBound 2107343105475545807
+
+MojoGrimoire.Check.Resolution 6050191739350026399
 ```

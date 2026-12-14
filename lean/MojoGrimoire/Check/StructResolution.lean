@@ -21,19 +21,54 @@ struct with a field that is not register-passable (`trivialMisfit`). -/
 def synthesizesFieldwise (prog : Program) (sd : StructDecl) : Bool :=
   sd.fieldwiseInit && !repeatedFieldwise sd && !trivialMisfit prog sd
 
-/-- Whether the struct `sd` waits, while it is resolved, for the struct
-that its field of type `t` reaches: `sd` synthesizes a fieldwise
-initializer (`synthesizesFieldwise`), is `TrivialRegisterPassable`, or `t`
-nests lists or arrays. -/
-def waitsFor (prog : Program) (sd : StructDecl) (t : Ty) : Bool :=
-  synthesizesFieldwise prog sd || sd.registerPassable || nestedContainer t
-
-/-- Whether the struct `v` is register-passable: it declares
+/-- Whether the struct `sd` is register-passable: it declares
 `TrivialRegisterPassable` or `RegisterPassable`. -/
+def passedInRegisters (sd : StructDecl) : Bool :=
+  sd.registerPassable || sd.conformances.contains "RegisterPassable"
+
+/-- Whether the struct `v` is register-passable (`passedInRegisters`). -/
 def registerPassableStruct (prog : Program) (v : Name) : Bool :=
-  match findStruct prog v with
-  | some sd => sd.registerPassable || sd.conformances.contains "RegisterPassable"
-  | none => false
+  (findStruct prog v).any passedInRegisters
+
+/-- Whether the struct `sd` waits, while it is resolved, for every struct
+that its fields reach: it synthesizes a fieldwise initializer
+(`synthesizesFieldwise`) or is register-passable. -/
+def waitingStruct (prog : Program) (sd : StructDecl) : Bool :=
+  synthesizesFieldwise prog sd || passedInRegisters sd
+
+/-- The struct that a field of type `t` names: the type itself, or the
+elements of a list or an array, under any number of them. -/
+def namedStruct (t : Ty) : Option Name :=
+  match t with
+  | .struct v => some v
+  | t => containerStruct t
+
+/-- Checks that each field of the struct `sd` has a declarable type, in
+order, and resolves the conformances of the struct that the field names
+there (`checkConformances`), which rejects that struct (#1394). -/
+def checkFieldTypes (prog : Program) (sd : StructDecl) : Except Rejection Unit := do
+  for (_, t) in sd.fields do
+    unless validTy prog t do throw ⟨sd.name, typeError prog t⟩
+    if let some v := namedStruct t then
+      if let some fd := findStruct prog v then
+        (checkConformances fd).mapError (⟨v, ·⟩)
+
+/-- The structs resolved or being resolved, `started`, and the structs
+left for later, in the order they were left (`queue`). -/
+structure Resolution where
+  started : List Name
+  queue : List Name
+
+/-- A bound on how many structs are ever left for later: one per field of
+each struct, and one more. -/
+def queueBound (prog : Program) : Nat :=
+  prog.structs.foldl (fun n sd => n + sd.fields.length) 1
+
+/-- Whether the struct `sd` waits, while it is resolved, for the struct
+that its field of type `t` reaches: `sd` waits for every struct its
+fields reach (`waitingStruct`), or `t` nests lists or arrays. -/
+def waitsFor (prog : Program) (sd : StructDecl) (t : Ty) : Bool :=
+  waitingStruct prog sd || nestedContainer t
 
 /-- Whether the field of type `t` of the struct `sd`, which leads to the
 struct `v` still being resolved, cannot move, so that the fieldwise
@@ -49,10 +84,10 @@ pass does at its place in the source, or earlier, when a struct resolved
 before it (#358), or a free function's signature before it (#359), reaches
 it. `started` holds the structs resolved or being resolved, and `pending`
 the chain of structs, each waiting for the next and the last for `s`,
-whose synthesized members still wait for `s`. It gives `started` with the
-structs resolved, and the structs left for later: those that a struct
-that does not wait reaches while a chain waits, which the compiler
-resolves once the chain is complete (`resolveRoot`).
+whose synthesized members still wait for `s`; `deferred` holds when `s` is
+resolved early, from a queue, for a struct still being resolved. It gives
+the resolution with the structs it resolves and those it leaves for
+later.
 
 Its conformances are checked first (`checkConformances`). Once its
 fields have distinct names and no method has a field's name
@@ -61,7 +96,7 @@ is rejected (`checkTrivialDestructor`, #217). The rest of the struct's
 declaration is checked next (`checkFieldDecls`): its destructor, then
 each of its initializers, in the order they are declared, which the
 compiler resolves here too, even when another struct resolves this one
-early, and then its field types (#882). Each initializer parameter
+early, and then its field types (`checkFieldTypes`, #882). Each initializer parameter
 resolves the struct it reaches (`paramStruct`) before a repeated name
 or a later error, and that struct waits for `s` and for `pending`. So the
 structs reached up to the first local error are resolved before reporting
@@ -75,8 +110,10 @@ that synthesizes a fieldwise initializer (`synthesizesFieldwise`). Any
 other struct that declares a destructor goes on only through a field of
 lists or arrays of lists or arrays. When `s` waits for the struct reached
 (`waitsFor`), that struct is resolved now, and waits for `s` and for
-`pending`. Otherwise `s` is complete first: the struct is resolved now
-when no struct waits for `s`, and is left for later when one does.
+`pending`. Otherwise `s` is complete first: it goes on to that struct
+after its own checks below, resolving it then when no struct waits for
+`s` and nothing defers it, and otherwise leaving it at the back of the
+queue.
 Second, field by field: a fieldwise initializer needs each field's type
 to move, and a field that leads, not through a list, back to `s` or to a
 struct of `pending` cannot, so it rejects `s`, `recursiveStruct`
@@ -92,62 +129,72 @@ After the fields, no initializer may repeat the one that
 `traitConformance` (#217). Lastly, a field named `copy` of a struct that a trait gives the
 method `copy` clashes with it, `duplicate` (`checkCopyField`), which the
 compiler reports at the end of the declaration, before its other methods'
-signatures and every body. The fuel, one more than the program's structs,
+signatures and every body. Then a struct that waits for nothing, with no
+struct waiting for it, first resolves the structs queued so far, each as
+deferred, and goes on to its fields' structs. A struct that nothing waits
+for and nothing defers ends by resolving the queue in order, each struct
+the same way, as the compiler does once a chain of waiting structs is
+complete (#1394). The fuel, one more than the program's structs,
 never runs out, since each call resolves a struct not started yet; if it
 did, the struct would be rejected, never accepted unchecked. -/
 def resolveStruct (prog : Program) :
-    Nat → List Name → List Name → Name → Except Rejection (List Name × List Name)
-  | 0, _, _, s => throw ⟨s, .recursiveStruct s⟩
-  | fuel + 1, pending, started, s =>
-    if started.contains s then pure (started, []) else
+    Nat → List Name → Bool → Resolution → Name → Except Rejection Resolution
+  | 0, _, _, _, s => throw ⟨s, .recursiveStruct s⟩
+  | fuel + 1, pending, deferred, r, s =>
+    if r.started.contains s then pure r else
     match findStruct prog s with
-    | none => pure (started, [])
+    | none => pure r
     | some sd => do
       (checkConformances sd).mapError (⟨s, ·⟩)
       (checkTrivialDestructor sd).mapError (⟨s, ·⟩)
       let checks := checkFieldDecls prog sd
       let chain := pending ++ [s]
-      let mut started := s :: started
-      let mut later : List Name := []
+      let defers := deferred || !pending.isEmpty
+      let mut r := { r with started := s :: r.started }
       for v in checks.reached do
-        let (st, l) ← resolveStruct prog fuel chain started v
-        started := st
-        later := later ++ l
+        r ← resolveStruct prog fuel chain true r v
       checks.result.mapError (⟨s, ·⟩)
+      checkFieldTypes prog sd
       let synthesized := !declaresDestructor sd
       let fieldwise := synthesizesFieldwise prog sd
+      let mut after : List Name := []
       for (_, t) in sd.fields do
         let some v := containerStruct t | continue
-        if started.contains v || !(synthesized || fieldwise || nestedContainer t) then continue
-        if waitsFor prog sd t || pending.isEmpty then
-          let (st, l) ← resolveStruct prog fuel (if waitsFor prog sd t then chain else [])
-            started v
-          started := st
-          later := later ++ l
-        else later := later ++ [v]
+        if r.started.contains v || !(synthesized || fieldwise || nestedContainer t) then continue
+        if waitsFor prog sd t then r ← resolveStruct prog fuel chain true r v
+        else after := after ++ [v]
       for (_, t) in sd.fields do
         match containerStruct t, t with
         | some v, _ =>
           if fieldwiseCycle prog sd pending t v then throw ⟨s, .recursiveStruct s⟩
         | none, .struct v =>
-          if fieldwise && !started.contains v && !registerPassableStruct prog v then
-            let (st, l) ← resolveStruct prog fuel chain started v
-            started := st
-            later := later ++ l
+          if fieldwise && !registerPassableStruct prog v then
+            r ← resolveStruct prog fuel chain true r v
         | none, _ => pure ()
       let misfit := trivialMisfit prog sd
       if repeatedFieldwise sd && !misfit then throw ⟨s, .duplicate "__init__"⟩
       if misfit then throw ⟨s, .traitConformance s trivialTrait⟩
       (checkCopyField sd).mapError (⟨s, ·⟩)
-      pure (started, later)
+      if !defers && !waitingStruct prog sd then
+        let queued := r.queue
+        r := { r with queue := [] }
+        for v in queued do
+          r ← resolveStruct prog fuel [] true r v
+      for v in after do
+        if defers then r := { r with queue := r.queue ++ [v] }
+        else r ← resolveStruct prog fuel [] false r v
+      if !defers then
+        for _ in List.range (queueBound prog) do
+          match r.queue with
+          | [] => break
+          | v :: rest => r ← resolveStruct prog fuel [] false { r with queue := rest } v
+      pure r
 
 /-- Resolves the declaration of the struct `s` with no struct waiting for
-it (`resolveStruct`), then each struct left for later that is not
-resolved yet, in turn, the same way. -/
-def resolveRoot (prog : Program) : Nat → List Name → Name → Except Rejection (List Name)
-  | 0, _, s => throw ⟨s, .recursiveStruct s⟩
-  | fuel + 1, started, s => do
-    let (started, later) ← resolveStruct prog (fuel + 1) [] started s
-    later.foldlM (fun st v => resolveRoot prog fuel st v) started
+it (`resolveStruct`), from the structs `started` already resolved or being
+resolved, and gives them with those it resolves. -/
+def resolveRoot (prog : Program) (fuel : Nat) (started : List Name) (s : Name) :
+    Except Rejection (List Name) := do
+  pure (← resolveStruct prog fuel [] false ⟨started, []⟩ s).started
 
 end MojoGrimoire.Check
