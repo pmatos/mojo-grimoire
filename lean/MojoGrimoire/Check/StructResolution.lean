@@ -36,18 +36,47 @@ that its fields reach: it synthesizes a fieldwise initializer
 def waitingStruct (prog : Program) (sd : StructDecl) : Bool :=
   synthesizesFieldwise prog sd || passedInRegisters sd
 
+mutual
+/-- Checks the type `u` within the type `t` of a field of the struct `sd`
+from left to right, as the compiler does: each struct named in it has its
+conformances resolved, which rejects that struct (#1394), and a name that
+names no type rejects `sd`; in a function type each parameter's type comes
+before its name, which rejects `sd` when it repeats an earlier one, and the
+parameters before the result. -/
+def checkTyNames (prog : Program) (sd : StructDecl) (t : Ty) : Ty → Except Rejection Unit
+  | .struct v =>
+    match findStruct prog v with
+    | some fd => (checkConformances fd).mapError (⟨v, ·⟩)
+    | none => throw ⟨sd.name, (typeNameError prog (.struct v)).getD (typeError prog t)⟩
+  | .list u | .array u _ => checkTyNames prog sd t u
+  | .fn ps r _ => do
+    checkParamNames prog sd t [] ps
+    checkTyNames prog sd t r
+  | .int | .bool | .str | .noneType | .unknown => pure ()
+
+/-- Checks the parameters `ps` of a function type within the type `t` of a
+field of the struct `sd` (`checkTyNames`), given the names `seen` of the
+parameters before them. -/
+def checkParamNames (prog : Program) (sd : StructDecl) (t : Ty) (seen : List Name) :
+    FnParams → Except Rejection Unit
+  | .nil => pure ()
+  | .cons x _ u ps => do
+    checkTyNames prog sd t u
+    match x with
+    | some x =>
+      if seen.contains x then throw ⟨sd.name, .duplicate x⟩
+      checkParamNames prog sd t (x :: seen) ps
+    | none => checkParamNames prog sd t seen ps
+end
+
 /-- Checks that each field of the struct `sd` has a declarable type, in
-order, and resolves there the conformances of each struct that the field's
-type names (`tyStructs`), by value, as the elements of a list or an array,
-or in a function type, which rejects that struct (#1394). The names are
-taken from left to right, so in `def(Y) thin -> Nope` the conformances of
-`Y` come before the unknown `Nope`. -/
+order, each from left to right (`checkTyNames`): the conformances of the
+structs it names, its unknown names and its repeated parameter names, in
+the order they are written, and then any other type that no field may
+have (#1394). -/
 def checkFieldTypes (prog : Program) (sd : StructDecl) : Except Rejection Unit := do
   for (_, t) in sd.fields do
-    for v in tyStructs t do
-      match findStruct prog v with
-      | some fd => (checkConformances fd).mapError (⟨v, ·⟩)
-      | none => throw ⟨sd.name, typeError prog t⟩
+    checkTyNames prog sd t t
     unless validTy prog t do throw ⟨sd.name, typeError prog t⟩
 
 /-- The structs resolved or being resolved, `started`, and the structs

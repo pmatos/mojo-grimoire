@@ -17,7 +17,7 @@ build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.synthesizesFieldwise MojoGrimoire.Check.passedInRegisters MojoGrimoire.Check.registerPassableStruct MojoGrimoire.Check.waitingStruct MojoGrimoire.Check.waitsFor MojoGrimoire.Check.fieldwiseCycle MojoGrimoire.Check.checkFieldTypes MojoGrimoire.Check.Resolution MojoGrimoire.Check.queueBound MojoGrimoire.Check.resolveStruct MojoGrimoire.Check.resolveRoot
+:::readable MojoGrimoire.Check.synthesizesFieldwise MojoGrimoire.Check.passedInRegisters MojoGrimoire.Check.registerPassableStruct MojoGrimoire.Check.waitingStruct MojoGrimoire.Check.waitsFor MojoGrimoire.Check.fieldwiseCycle MojoGrimoire.Check.checkTyNames MojoGrimoire.Check.checkParamNames MojoGrimoire.Check.checkFieldTypes MojoGrimoire.Check.Resolution MojoGrimoire.Check.queueBound MojoGrimoire.Check.resolveStruct MojoGrimoire.Check.resolveRoot
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it, or a
 free function's signature before it, reaches it. Its conformances are
@@ -34,7 +34,11 @@ resolved. An ordinary method's parameters do not resolve struct
 declarations here. Then each field's type, in order: it must be
 declarable, and each struct it names, by value, as the elements of a
 list or an array, or in a function type, has its conformances checked
-there, which rejects that struct (`checkFieldTypes`).
+there, which rejects that struct (`checkFieldTypes`). The type is taken
+from left to right: each struct's conformances, a name that names no
+type and a parameter name that repeats an earlier one of its function
+type are rejected in the order they are written, each parameter's type
+before its name (`checkTyNames`).
 Then the fields, in two passes. First, a field that is a list or an
 array of a struct, at any depth, leads to that struct. A struct that
 declares no destructor, `__deinit__` or its older name `__del__`, gets
@@ -99,7 +103,7 @@ MojoGrimoire.Check.synthesizesFieldwise 195342779242256900
 
 MojoGrimoire.Check.fieldwiseCycle 10960719537041645095
 
-MojoGrimoire.Check.resolveStruct 17176990919770991808
+MojoGrimoire.Check.resolveStruct 11153870220471152638
 
 MojoGrimoire.Check.waitsFor 2673181766679446518
 
@@ -111,9 +115,13 @@ MojoGrimoire.Check.passedInRegisters 11356006267537604992
 
 MojoGrimoire.Check.waitingStruct 3418769956369248804
 
-MojoGrimoire.Check.checkFieldTypes 3112246375199462253
+MojoGrimoire.Check.checkFieldTypes 11864821045282529470
 
 MojoGrimoire.Check.queueBound 2107343105475545807
 
 MojoGrimoire.Check.Resolution 7272034660759065592
+
+MojoGrimoire.Check.checkTyNames 16380859681804141123
+
+MojoGrimoire.Check.checkParamNames 13535014048046944775
 ```

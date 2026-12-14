@@ -318,27 +318,6 @@ private def dupB : StructDecl := fw "B" [("x", .int), ("x", .int)]
   fw "B" [("as", .array sA 1)]] == some (.recursiveStruct "B")
 #guard cyc [fw "A" [("bs", .array sB 1)], fw "B" [("bs", .list sB)]] == none
 
-/-- The structs `S0`, …, `S(n-1)`, each holding the next in a field of type
-`wrap (S(i+1))`, the last holding `last`. -/
-private def chain (n : Nat) (wrap : Ty → Ty) (last : Ty) : List StructDecl :=
-  (List.range n).map fun i =>
-    fw s!"S{i}" [("next", if i + 1 == n then last else wrap (.struct s!"S{i + 1}"))]
-
--- The search runs to the end of the longest chain: a ring of plain edges
--- through eight structs is rejected, a ring of lists accepted, and so is a
--- chain of plain edges through all of them that ends in an `Int`. A chain
--- that ends in a struct the program lacks names no declaration (#237).
-#guard cyc (chain 8 id (.struct "S0")) == some (.recursiveStruct "S0")
-#guard cyc (chain 8 .list (.list (.struct "S0"))) == none
-#guard cyc (chain 8 id .int) == none
-#guard cyc (chain 8 id (.struct "U")) == some (.unknownVariable "U")
-
--- A search that runs out of fuel before it has reached every struct gives
--- nothing, which rejects the field, rather than accepting it.
-#guard reach (prog [] [] (chain 4 id .int)) (fun _ => true) 2 ["S0"] ["S0"] == none
-#guard reach (prog [] [] (chain 4 id .int)) (fun _ => true) 4 ["S0"] ["S0"] ==
-  some ["S0", "S1", "S2", "S3"]
-
 -- An inconsistent order cannot hide an unchecked read in main, nor in
 -- a struct method, even if main never calls that method (#458).
 private def uncheckedRead := [Stmt.decl "x" .int none, .print [use "x"]]

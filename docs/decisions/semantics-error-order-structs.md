@@ -17,7 +17,11 @@ The compiler resolves a struct's declaration, in step 2, in this order
    conformances checked at that field, in field order and from left to
    right within a function type, even when the struct itself is resolved
    later (`order/type_field_conformance*`,
-   #1394). A free function's
+   #1394). A name that names no type, and a parameter name that repeats
+   an earlier one of its function type, are rejected at the same point
+   of that walk: each parameter's type before its name, and the
+   parameters before the result (`checkTyNames`,
+   `order/type_field_fn_repeat_*`). A free function's
    signature checks the conformances of each struct it names, at any
    depth and under any convention, right after each parameter's type and
    the result's type, so before that parameter's convention and name and
@@ -176,7 +180,7 @@ resolution reached it through a list: of `@fieldwise_init` structs
 field.
 
 Rejected: rejecting at the resolution every field on a cycle with no list
-edge (`rejectedCycle`), whether or not the field closes a cycle there,
+edge (`cycleThrough`), whether or not the field closes a cycle there,
 since the compiler reports a cycle with a field by value, or without
 `@fieldwise_init`, after the members; and resolving a struct's whole
 declaration from another's field, which would also report its two

@@ -26,31 +26,28 @@ through a list when some list wraps it, under any number of arrays and
 lists.
 :::
 
-:::readable MojoGrimoire.Check.successors MojoGrimoire.Check.reach
-*Definition: reachable structs.* A field leads to the struct of its
-element type. The successors of a struct, through the fields whose type
-satisfies a predicate, are the structs that those fields lead to. The
-structs reached from a set within $`n` steps are the set and, step by
-step, the successors of the structs added by the last step that were not
-reached yet, until a step adds none. When the $`n` steps run out before
-that, the search gives nothing, rather than the structs it has reached so
-far.
+:::readable MojoGrimoire.Check.successors
+*Definition: successors.* A field leads to the struct of its element
+type. The successors of a struct, through the fields whose type satisfies
+a predicate, are the structs that those fields lead to, in field order.
 :::
 
-:::readable MojoGrimoire.Check.rejectedCycle (pin := MojoGrimoire.Check.elemBase) (pin := MojoGrimoire.Check.throughList) (pin := MojoGrimoire.Check.successors) (pin := MojoGrimoire.Check.reach)
+:::readable MojoGrimoire.Check.reentered MojoGrimoire.Check.cycleThrough (pin := MojoGrimoire.Check.elemBase) (pin := MojoGrimoire.Check.throughList) (pin := MojoGrimoire.Check.successors)
 *Definition: rejected cycles.* A field leads to the struct of its element
 type, through a list when some list wraps it. A cycle of fields none of
 which is through a list is rejected: a struct that holds itself, directly
 or through arrays, has no finite layout. A cycle with a field through a
 list is accepted, whatever its other fields, since the list keeps it
-finite, which Appendix A lists as a divergence. A
-field of the struct $`S` that is not through a list is rejected when it
-leads back to $`S` along fields none of which is through a list. Each
-step of the search adds a struct of the program not reached yet, except
-perhaps the last, which adds only names that the program does not
+finite, which Appendix A lists as a divergence. Whether a struct $`S` can
+be destroyed trivially is decided by a search from each of its fields
+that is not through a list: it follows the fields of each struct in
+order, none through a list, and rejects the first struct that it enters
+a second time, $`S` itself or a struct on a cycle that $`S` reaches.
+Each step of the search adds a struct of the program not entered yet,
+except perhaps the last, which adds a name that the program does not
 declare, so the search ends within one step more than the program has
-structs. A search that runs out of steps rejects the field, so the check
-never accepts a field it has not searched to the end.
+structs. A search that runs out of steps rejects the struct it is at, so
+the check never accepts a field it has not searched to the end.
 :::
 
 ```pins
@@ -58,9 +55,9 @@ MojoGrimoire.Check.throughList 8096052280471193356
 
 MojoGrimoire.Check.successors 13050497397003077476
 
-MojoGrimoire.Check.reach 7734072837559769329
-
-MojoGrimoire.Check.rejectedCycle 17484843402590763584
-
 MojoGrimoire.Check.elemBase 4246322245103355219
+
+MojoGrimoire.Check.reentered 1262177658093502947
+
+MojoGrimoire.Check.cycleThrough 10708751877620371342
 ```

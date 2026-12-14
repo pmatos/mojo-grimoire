@@ -139,18 +139,20 @@ def memberCheck (prog : Program) (strict : Bool) (sd : StructDecl) (resolved : L
 declares its values are: at all for `Copyable`, implicitly for
 `ImplicitlyCopyable`. The first field that cannot is the error, since the
 compiler cannot synthesize the copy initializer from it (#164). With
-`cycles`, a field on a cycle of fields that the compiler rejects is
-the error at its place too, as the pin reports it in the implicit copy
-initializer that follows `__init__`. -/
+`cycles`, a field that leads to a cycle of fields that the compiler
+rejects is the error at its place too, located at the struct on the cycle
+that the compiler names (`cycleThrough`), as it reports it in the
+implicit copy initializer that follows `__init__`. -/
 def checkCopying (prog : Program) (sd : StructDecl) (cycles : Bool := false) :
-    Except CheckError Unit :=
+    Except Rejection Unit :=
   for (f, t) in sd.fields do
-    if cycles && rejectedCycle prog sd.name t then throw (.recursiveStruct sd.name)
+    if cycles then
+      if let some v := cycleThrough prog sd.name t then throw ⟨v, .recursiveStruct v⟩
     let ok := match sd.copying with
       | .none => true
       | .explicit => copyingOf prog t != Copying.none
       | .implicit => copyingOf prog t == Copying.implicit
-    unless ok do throw (CheckError.uncopyableField sd.name f t)
+    unless ok do throw ⟨sd.name, CheckError.uncopyableField sd.name f t⟩
 
 /-- The result of the type phase's check of the body at `w`: its error,
 located there, or its missing return, if any. -/
@@ -212,7 +214,9 @@ order of a Comparable struct is checked after the source methods and
 before any supplied comparison uses it (#194). The copy initializer
 that the compiler synthesizes is checked right after `__init__`, where an
 implicit one also meets a cycle of fields that the compiler rejects,
-field by field. Otherwise a cycle comes after the last member, and then
+field by field. Otherwise a cycle that a field leads to comes after the
+last member, located at the struct on it that the compiler names
+(`cycleThrough`), even when `sd` is not on it (#1394), and then
 the copy initializer when the struct declares no `__init__` (#164, #96 part
 6). -/
 def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Member)
@@ -226,12 +230,11 @@ def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Me
     if let some n := repeatedBefore sd ordered m then throw ⟨sd.name, .duplicate n⟩
     if let some (where_, check) := memberCheck prog strict sd resolved m then
       missing := missing ++ (← located where_ (check .type .ends))
-    if m == .init then atStruct (checkCopying prog sd (sd.copying == .implicit))
-  atStruct do
-    for (_, t) in sd.fields do
-      if rejectedCycle prog sd.name t then throw (.recursiveStruct sd.name)
+    if m == .init then checkCopying prog sd (sd.copying == .implicit)
+  for (_, t) in sd.fields do
+    if let some v := cycleThrough prog sd.name t then throw ⟨v, .recursiveStruct v⟩
   atStruct (checkComparable sd)
-  if sd.init.isNone then atStruct (checkCopying prog sd)
+  if sd.init.isNone then checkCopying prog sd
   pure missing
 
 /-- The bodies of the program `prog` in the order of its declarations in
