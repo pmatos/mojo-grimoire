@@ -98,8 +98,7 @@ choices (#18):
   binding to the place itself, `ref r = a^.k`, may still change it, but
   not one to an element reached through `p^`, `ref r = p^.l[0]` or
   `ref r = l^.__getitem__(0)`, which the compiler passes to the getter as
-  a value that cannot be changed (#931). Such a reference is subscripted
-  as one that may not change either.
+  a value that cannot be changed (#931).
 - A function that returns a reference returns a location. A value, such
   as a literal, `None`, an arithmetic result or a call that returns no
   reference, is checked against the result type first, then rejected as
@@ -110,7 +109,9 @@ choices (#18):
   `escapingReference`, and `return a` of a `List[Int]` is `typeMismatch`.
 - An origin names `read`, `mut`, `ref` or `var` parameters, and a
   returned reference must stay within the function's origin
-  (`escapingReference`).
+  (`escapingReference`): a parameter, or a part of one through fields and
+  array elements, but no list element, which has an origin of its own
+  (#1395).
   A register-passable type such as `Int`, `Bool`, a thin function
   (#418, `functions/origin_*`) or a struct declaring
   `TrivialRegisterPassable` or `RegisterPassable` can supply an origin
@@ -150,9 +151,9 @@ choices (#18):
   statement leaves the result unread. Using the value, or the binding while
   `p` is uninitialized, is `uninitializedUse`, and once `p` is assigned
   again the binding reads from its new value. The body may return the
-  parameter itself or an array element. A field or a list element has
-  its own origin, so `return p.a` or `return xs[0]` for a list `xs`
-  gives `escapingReference` (#56, #67).
+  parameter itself, a field or an array element. A list element has
+  its own origin, so `return xs[0]` for a list `xs` gives
+  `escapingReference` (#56, #67, #1395).
   With a temporary argument, including a copied `var self`, the call
   owns a fresh cell and destroys its contents on return (#1043). A call
   statement and a `ref` binding leave this cell unread. The binding
@@ -164,8 +165,7 @@ choices (#18):
   exclusivity. A reference through another reference points into the same
   place of each of the other's origins.
 - A reference into an element of a list, an array's included, is
-  invalidated by a change of the list or by a subscript of an array that
-  holds it; the changes that do so, and those that do not, are in
+  invalidated by a change of the list; the changes that do so, and those that do not, are in
   [semantics-references-invalidation.md](semantics-references-invalidation.md).
 - A place operand that goes through a list element is located before the
   operands after it are evaluated, and read once they all are. A later
@@ -179,32 +179,24 @@ choices (#18):
   built: `print([b[0]], b^)` runs, but `print([b[0]], take(b^))` is a use
   of `b` after its move, as the call takes `b` before. A literal nested in
   a literal operand, at any depth, is built in turn: its places are read
-  after the operation's later operands, so `print([[v[0][0]]], v[0])` and
-  `print([[[v[0][0]]]], v[0])` are rejected, but before the literal's own
+  after the operation's later operands, so `print([[w[0]]], w.pop())` and
+  `print([[[w[0]]]], w.pop())` are rejected, but before the literal's own
   transfers move, so `print(r > [[b[0]], b^])` runs. A later sibling call
   runs first and invalidates them; a call taking a sibling's transfer, or
   a later operand's call taking the literal's own transfer, runs first and
   leaves them uninitialized (#308).
-- An assignment through a reference into a list element is rejected
-  (`invalidatedReference`) when its own value invalidates the reference:
-  `ref e = xs[0]; e = grow(xs)`. The compiler accepts that and stores into
-  a stale element, as it does for `xs[0] = grow(xs)`; the human ruled on
-  2026-11-16 that this is a compiler bug (#57,
-  [D-0002](../conformance/decision-log.md)). The model checks the index
-  of `xs[0] = grow(xs)` against the list before the call, as the
-  compiler does, then locates the element again once the value is
-  evaluated, and stores into the grown list. It keeps
-  rejecting the `ref` form, since running it could leave the interpreter
-  stuck when the call shrinks the list.
+- An assignment is rejected (`invalidatedReference`) when its own value
+  changes the list that holds its destination: `xs[0] = grow(xs)` and
+  `ref e = xs[0]; e = grow(xs)`
+  ([invalidation](semantics-references-invalidation.md), #1396).
 - An assignment into a list element is rejected (`argumentExclusivity`)
   when a call builds its result there and takes the list or a place
-  holding it by `mut` or by a possibly mutable `ref`. For example,
-  `xs[0] = xs.pop()` is rejected. So is
-  `xss[0] = List[Int](pick(xss, ys))` when `pick` returns a reference
-  into either `mut xss` or `ref ys` (#139). The same holds for
-  `mk(ref x: List[Int]) -> List[Int]`, even through a local binding
-  of the reference. With `ys` passed by `read` both assignments work.
-  Neither form of `ys` lets `mk` take the reference by `mut`
+  holding it by `mut`, or borrows it, even immutably (#1396). For
+  example, `xs[0] = xs.pop()` and `l[0] = lfirst(l, b)` are rejected. So
+  is `xss[0] = List[Int](pick(xss, ys))` when `pick` returns a reference
+  into either `xss` or `ys` (#139), whatever `ys` is held by. The same
+  holds for `mk(ref x: List[Int]) -> List[Int]`, even through a local
+  binding of the reference. `mk` may not take the reference by `mut`
   (`immutablePlace`). A call builds its result in place unless it
   returns a reference or a value passed by value, including a thin function.
   The same rule holds for [indirect calls](semantics-function-values.md#indirect-call-diagnostics).

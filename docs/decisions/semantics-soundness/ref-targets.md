@@ -47,9 +47,8 @@ PR #580 proved the binding case on top of `wrapped_call` (commit
 `tempOrigin_agrees`, `refSubscripts_agrees`, `refDecl_wrapped`). The
 module was removed before merge under the rule that proof code nothing
 uses is deleted. Step 2 writes it again with the statement that consumes
-it. Since #552, `refSubscripts` reads `possibleLocation`, which is
-`locOfAs` with `subscriptsMutable`, so that lemma follows #552's
-`locOfAs`.
+it. Since #1395 a `ref` binding records no subscript mutability, and
+`refSubscripts` is gone, so step 2 needs no lemma for it.
 
 ## Other call-shape tests
 

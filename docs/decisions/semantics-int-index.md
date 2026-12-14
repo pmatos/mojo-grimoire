@@ -26,8 +26,8 @@ and write its one element. The human ruled on 2026-11-20 that indexing an
   are `escapingReference`, as the compiler reports "doesn't have a memory
   origin". A temporary a call makes of it, and a reference that call
   returns into it, are not, as below. `k[i] = v` is `k.__setitem__(i, v)`: it
-  locates `k` and evaluates `i` before `v`, where a list's element is
-  located after its value (D-0002), and reads a place `i` last, as any
+  locates `k` and evaluates `i` before `v`, as a list's element is
+  located before its value (#1396), and reads a place `i` last, as any
   argument. So `v` may invalidate neither `k` nor a place `i` is read
   from, and `k[i] = zero(i)` stores at the `i` that `zero` leaves.
   The interpreter decides this from the place's static type, never from

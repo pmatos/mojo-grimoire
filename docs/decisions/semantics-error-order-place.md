@@ -129,11 +129,12 @@ receiver `q^` whose `self` is `var` or `deinit` (#1272). The same
 `invalidates` test applies, so `cs[0] = take(cs^)` and
 `h.cs[0] = h^.done()` are `argumentExclusivity` on `cs` and `h`. A
 struct operator is a call of its method and follows the same rule. A
-`^` that a borrowing parameter or `self` receives moves nothing.
+`^` that a borrowing parameter or `self` receives moves nothing, but the
+call borrows the place, which is `argumentExclusivity` too (#1396):
+`cs[0] = look(cs^)`.
 
 Only the construction check counts these places. Argument lifetimes are
 unchanged, and a by-value result keeps the error of the later use of
-the moved value
-([D-0002](../conformance/decision-log-d0002.md)).
+the moved value.
 A list literal and list `+` are not calls in the model and are tracked
 apart, in #1303 and #188. See `ownership/built_in_place_*`.
