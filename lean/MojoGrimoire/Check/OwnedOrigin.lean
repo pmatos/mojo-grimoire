@@ -88,12 +88,13 @@ def consumedTemp (prog : Program) : Expr → CheckM Bool
 Its private root is distinct from the caller's variables and from the
 numbered temporaries of borrowed arguments. A later binding takes over
 this same root. -/
-def bindOrigins (x : Name) (t : Ty) (origins : List Place) (m tmp dead : Bool)
+def bindOrigins (x : Name) (t : Ty) (origins : List Place) (shapes : List Shape) (m tmp dead : Bool)
     (vars : List VarState) : List VarState :=
   let slot := "(expression temporary)" ++ x
   let os := if dead then .var slot :: origins else origins
+  let ss := if dead then (slot, []) :: shapes else shapes
   let rest := if dead then ⟨slot, t, .readOnly, [[]], [], [], [], []⟩ :: vars else vars
-  ⟨x, t, .alias os m tmp, [], [], [], [], []⟩ :: rest
+  ⟨x, t, .alias os ss m tmp, [], [], [], [], []⟩ :: rest
 
 /-- The error of a use of what the expression `e` returns, if it is a call
 whose callee's origin names a parameter passed `var` (`deadUse`). -/

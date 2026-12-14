@@ -148,7 +148,7 @@ MojoGrimoire.Check.valueReturn 4828222662030663312
 
 MojoGrimoire.Check.noneValue 12822490661116135947
 
-MojoGrimoire.Check.locatePlace 946314504195974201
+MojoGrimoire.Check.locatePlace 6867839043049037134
 
 MojoGrimoire.Check.readOuterIndexBase 1421313206474741548
 

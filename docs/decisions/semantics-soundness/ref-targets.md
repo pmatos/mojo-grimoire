@@ -35,7 +35,7 @@ outside instantiation, the target follows from `wrapped_call` and
 the releases keep the shape. The other checks of the statement read only
 names, declared types and access modes, so they agree in any two states
 of the same shape. These are `tempOrigin` (by the argument of
-`lateCall_agrees`) and `refSubscripts`, and for a `return` also
+`lateCall_agrees`) and `targetShapes`, and for a `return` also
 `locOfAs` and `withinOrigin`'s shapes. A `return` then runs `checkExit`,
 which reads ownership records, so it does not agree that way: it belongs
 to the flow work of step 3. A returned reference's origins are

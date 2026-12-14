@@ -53,6 +53,8 @@ the temporary. Even if the origin names another argument too, a read
 through the binding needs them all initialized. In
 `ref r = f(xs.copy())`, assigning a new value to `xs` leaves the copy
 dead. Binding `ref s = r` carries the same origin to `s` without a read.
+The binding records the shapes of what the reference points to
+(`targetShapes`), the temporary's among them.
 :::
 
 :::readable MojoGrimoire.Check.deadCall MojoGrimoire.Check.callCore
@@ -79,7 +81,7 @@ MojoGrimoire.Check.receiverByCopy 17396927207367682626
 
 MojoGrimoire.Check.consumedTemp 18335443534636029288
 
-MojoGrimoire.Check.bindOrigins 1666597145284834620
+MojoGrimoire.Check.bindOrigins 7553732517718448602
 
 MojoGrimoire.Check.deadCall_of_core 7156438942945082738
 

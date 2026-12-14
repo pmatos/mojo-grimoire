@@ -65,20 +65,16 @@ def checkConstructed (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
       | .error _ => pure []
     | .listInit _ [a] => pure [a]
     | _ => pure []
-  let vars := (← get).vars
+  let dest ← placeShapes prog p
   for q in changed do
-    for m in resolvePlace vars q do
-      let ms ← shapeOf prog m
-      for t in resolvePlace vars p do
-        if invalidates ms (← shapeOf prog t) then throw (CheckError.argumentExclusivity q)
+    for ms in (← placeShapes prog q).map changeShape do
+      if dest.any (invalidates ms) then throw (CheckError.argumentExclusivity q)
   for a in borrowed do
-    let places ← match a with
-      | .place q | .transfer q => pure (resolvePlace vars q)
-      | _ => locsOf prog a
-    for m in places do
-      let ms ← shapeOf prog m
-      for t in resolvePlace vars p do
-        let ts ← shapeOf prog t
-        if invalidates ts ms || invalidates ms ts then throw (CheckError.argumentExclusivity m)
+    let located ← match a with
+      | .place q | .transfer q => do pure ((← placeShapes prog q).map (q, ·))
+      | _ => do (← locsOf prog a).mapM fun m => do pure (m, ← shapeOf prog m)
+    for (m, ms) in located do
+      if dest.any fun ts => invalidates (changeShape ts) ms || invalidates (changeShape ms) ts then
+        throw (CheckError.argumentExclusivity m)
 
 end MojoGrimoire.Check

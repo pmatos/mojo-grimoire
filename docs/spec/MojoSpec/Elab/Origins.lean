@@ -189,7 +189,7 @@ MojoGrimoire.Elab.rootOf 9906035467577162884
 
 MojoGrimoire.Elab.placeSteps 2105422173000606079
 
-MojoGrimoire.Elab.apartSteps 5249469370858648056
+MojoGrimoire.Elab.apartSteps 15471999744481965877
 
 MojoGrimoire.Elab.apartPlaces 4544523301247015277
 

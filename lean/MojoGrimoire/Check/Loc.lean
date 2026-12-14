@@ -50,7 +50,7 @@ theorem intElemBool_field (prog : Program) (q : Place) (f : Name) :
 `mut`. -/
 def Access.canChange : Access → Bool
   | .readOnly | .refParam | .iteration => false
-  | .alias _ m _ => m
+  | .alias _ _ m _ => m
   | _ => true
 
 /-- Whether the variable of the place `p` may be changed through, given the
@@ -197,7 +197,7 @@ def calleeOf : Expr → Name
 /-- Whether the place `p` is reached through a reference that may point
 into a temporary. -/
 def throughTemp (p : Place) : CheckM Bool := do
-  pure (((← get).vars.find? (·.name == (splitPlace p).1)).any (·.access matches .alias _ _ true))
+  pure (((← get).vars.find? (·.name == (splitPlace p).1)).any (·.access matches .alias _ _ _ true))
 
 mutual
 /-- Whether the located operand `e` may point into a temporary, which its

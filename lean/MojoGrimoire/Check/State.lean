@@ -59,6 +59,23 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- A step from a place down to a part of it, with indices left out: a
+field, an element of a list, an element of an array, the element of an
+`Int`, which is no location of its own (#127), or a part that is not
+named: what a reference that a call returns points to within its origin,
+which may be a field or an element of an array of it (#1395). -/
+inductive ShapeStep where
+  | field (f : Name)
+  | listElem
+  | arrayElem
+  | intElem
+  | part
+  deriving BEq
+
+/-- What a place names with its indices left out: the variable it starts
+from, and the steps down from it. -/
+abbrev Shape := Name × List ShapeStep
+
 /-- How a function holds a variable. `owned` is a local variable or a `var`
 parameter; `constructing` the `self` of `__init__`, which starts
 uninitialized and must be initialized when the function returns; `mutable` a
@@ -66,9 +83,10 @@ uninitialized and must be initialized when the function returns; `mutable` a
 through a local reference; `readOnly` a `read` parameter; `refParam` a `ref`
 parameter, which may not be changed either; and `dying` the
 `self` of `__deinit__`, which owns its value and may leave fields moved out.
-`alias os m s t` is a reference bound with `ref`: it points into the places
-`os`, may be changed when `m` holds, and may point into a temporary, which
-`os` leaves out, when `t` holds (#80). -/
+`alias os ss m t` is a reference bound with `ref`: it points into the
+places `os`, whose shapes, with the parts it points to, are `ss`, may be
+changed when `m` holds, and may point into a temporary, which `os` leaves
+out, when `t` holds (#80). -/
 inductive Access where
   | owned
   | constructing
@@ -77,7 +95,7 @@ inductive Access where
   | readOnly
   | refParam
   | dying
-  | alias (origins : List Place) (mutable : Bool) (temporary : Bool)
+  | alias (origins : List Place) (shapes : List Shape) (mutable : Bool) (temporary : Bool)
   deriving BEq
 
 /-- A path of field names, from a variable to one of its parts. -/
@@ -97,20 +115,6 @@ structure VarState where
   touched : List Path
   pieces : List Path
   deriving BEq
-
-/-- A step from a place down to a part of it, with indices left out: a
-field, an element of a list, an element of an array, or the element of an
-`Int`, which is no location of its own (#127). -/
-inductive ShapeStep where
-  | field (f : Name)
-  | listElem
-  | arrayElem
-  | intElem
-  deriving BEq
-
-/-- What a place names with its indices left out: the variable it starts
-from, and the steps down from it. -/
-abbrev Shape := Name × List ShapeStep
 
 /-- Changes to locations in the current statement, most recent first.
 Saving a mark and extending the log cost constant time. The length

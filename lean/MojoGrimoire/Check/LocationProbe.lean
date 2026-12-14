@@ -156,6 +156,7 @@ theorem argsStable (p : Program) (strict : Bool) {m : Place → CheckM Bool}
 end
 
 local instance : DecidableEq Place := fun a b => decidable_of_iff _ (Place.beq_iff a b)
+deriving instance DecidableEq for ShapeStep
 deriving instance DecidableEq for Access
 deriving instance DecidableEq for VarState
 def compareVars (a b : List VarState) : Decidable (a = b) :=

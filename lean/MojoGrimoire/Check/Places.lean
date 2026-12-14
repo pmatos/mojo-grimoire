@@ -135,7 +135,7 @@ place reached through a reference, the same place in each of its origins,
 or `p` itself. -/
 def resolvePlace (vars : List VarState) (p : Place) : List Place :=
   match vars.find? (·.name == (splitPlace p).1) with
-  | some ⟨_, _, .alias os _ _, _, _, _, _, _⟩ => os.map (rebase · p)
+  | some ⟨_, _, .alias os _ _ _, _, _, _, _, _⟩ => os.map (rebase · p)
   | _ => [p]
 
 /-- The shape of the place `p`. -/
@@ -166,6 +166,39 @@ that `m` holds. -/
 def invalidates (m o : Shape) : Bool :=
   m.1 == o.1 && m.2.isPrefixOf o.2 && (o.2.drop m.2.length).contains .listElem
 
+/-- The shapes of the places that the place `p` may be: through a
+reference bound with `ref`, the shapes of what it points to, each
+followed by the steps of `p` below the reference, which its own type
+gives; otherwise the shape of `p`. A subscript of a reference that a call
+returns into a part of its origin is so an element of a list when the
+reference is a list, as the compiler reads it (#1395). -/
+def placeShapes (prog : Program) (p : Place) : CheckM (List Shape) := do
+  let (_, steps) ← shapeOf prog p
+  match (← get).vars.find? (·.name == (splitPlace p).1) with
+  | some ⟨_, _, .alias _ ss _ _, _, _, _, _, _⟩ => pure (ss.map fun (x, s) => (x, s ++ steps))
+  | _ => pure [((splitPlace p).1, steps)]
+
+/-- The shape of a change of the place of shape `m`: a change through a
+part of an origin that is not named changes the origin, so the steps
+from that part on are left out. -/
+def changeShape (m : Shape) : Shape :=
+  (m.1, m.2.takeWhile (· != .part))
+
+/-- The shapes of what a reference bound to `e`, of type `t`, points to,
+with `origins` its origins: those of the place `e` is (`placeShapes`),
+and for a call those of its origins, each followed by a part that is not
+named when its type is not `t`. A place that cannot be typed has no
+shape: its error is reported elsewhere. -/
+def targetShapes (prog : Program) (e : Expr) (t : Ty) (origins : List Place) :
+    CheckM (List Shape) :=
+  match e with
+  | .place p | .transfer p => tryCatch (placeShapes prog p) fun _ => pure []
+  | .withDrops e _ _ _ => targetShapes prog e t origins
+  | _ => origins.filterMapM fun o => tryCatch (do
+      let (x, s) ← shapeOf prog o
+      let part := if (← placeTy prog o) == t then [] else [ShapeStep.part]
+      pure (some (x, s ++ part))) fun _ => pure none
+
 /-- Rejects unless the place `p` of the variable `v` is initialized, with no
 part moved out or built from its fields at or below it: a part moved out
 and refilled one sub-field at a time is still not whole, nor is one built
@@ -185,7 +218,7 @@ def readPlace (prog : Program) (p : Place) : CheckM Ty := do
   let t ← placeTy prog p
   let v ← lookup (splitPlace p).1
   match v.access with
-  | .alias os _ _ =>
+  | .alias os _ _ _ =>
     let s ← get
     if s.stale.contains v.name then
       flowThrow (CheckError.invalidatedReference p)

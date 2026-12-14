@@ -278,9 +278,10 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     if (← get).vars.any (·.name == x) then
       typedFirst (valueOwn prog e) (throw (CheckError.duplicate x))
     let (t, origins, m) ← refTarget prog sig.name e
+    let shapes ← targetShapes prog e t origins
     let tmp ← tempOrigin prog true e
     let dead ← consumedTemp prog e
-    modify fun s => { s with vars := bindOrigins x t origins m tmp dead s.vars }
+    modify fun s => { s with vars := bindOrigins x t origins shapes m tmp dead s.vars }
   | .assign p e => checkAssign prog p e
   | .expr e => match e with
     | .place p => do

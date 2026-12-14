@@ -31,21 +31,18 @@ def mark : CheckM Nat := do pure (← get).changes.length
 
 /-- The references bound with `ref` that a change of the place of shape `m`
 as a whole invalidates: those into an element of a list that it holds. -/
-def invalidatedBy (prog : Program) (m : Shape) : CheckM (List Name) := do
+def invalidatedBy (m : Shape) : CheckM (List Name) := do
   let mut stale := []
   for v in (← get).vars do
-    if let .alias os _ _ := v.access then
-      for o in os do
-        if (splitPlace o).1 == m.1 then
-          if invalidates m (← shapeOf prog o) then stale := v.name :: stale
+    if let .alias _ ss _ _ := v.access then
+      if ss.any (invalidates m) then stale := v.name :: stale
   pure stale
 
 /-- Records that the place `p` is changed as a whole, and invalidates every
 reference bound with `ref` into an element of a list that `p` holds. -/
 def changePlace (prog : Program) (p : Place) : CheckM Unit := do
-  for q in resolvePlace (← get).vars p do
-    let m ← shapeOf prog q
-    let ns ← invalidatedBy prog m
+  for m in (← placeShapes prog p).map changeShape do
+    let ns ← invalidatedBy m
     modify fun s => { s with stale := union s.stale ns, changes := s.changes.push m }
 
 /-- The places among the arguments `args` that a call takes, once every
@@ -103,8 +100,7 @@ def requireUnchanged (prog : Program) (p : Place) (k : Nat) : CheckM Unit := do
   let s ← get
   let later := s.changes.drop k
   unless later.isEmpty do
-    for q in resolvePlace s.vars p do
-      let o ← shapeOf prog q
+    for o in ← placeShapes prog p do
       if later.any (invalidates · o) then flowThrow (CheckError.invalidatedReference p)
 
 /-- The subscript `p[i]`, once its index `i` is evaluated: rejects `p`,

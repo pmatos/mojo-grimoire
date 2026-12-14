@@ -80,7 +80,7 @@ MojoGrimoire.Check.copyLastIfList_other 10861164778572320463
 
 MojoGrimoire.Check.copyPlace 6536136989762694016
 
-MojoGrimoire.Check.noOwnOrigin 5557912525382014798
+MojoGrimoire.Check.noOwnOrigin 147688500209688485
 
 MojoGrimoire.Check.requireTransferable 2250282976008239027
 

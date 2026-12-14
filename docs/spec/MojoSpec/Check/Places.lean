@@ -57,7 +57,7 @@ Both rejections are checks of the flow phase, which the type phase skips
 invalidated.
 :::
 
-:::readable MojoGrimoire.Check.shapeOf MojoGrimoire.Check.invalidates MojoGrimoire.Check.intIndexed
+:::readable MojoGrimoire.Check.shapeOf MojoGrimoire.Check.invalidates MojoGrimoire.Check.placeShapes MojoGrimoire.Check.changeShape MojoGrimoire.Check.targetShapes MojoGrimoire.Check.intIndexed
 *Definition: invalidation.* The shape of $`p[e]` ends in
 $`[\cdot]_{\mathsf{list}}` when $`p` is a list, in
 $`[\cdot]_{\mathsf{Int}}` when it is an $`\mathsf{Int}`, and in
@@ -74,6 +74,17 @@ $`\mathsf{Int}`, which Mojo reads with `__getitem__` and writes
 with `__setitem__`: a value with no memory origin, into which no reference
 may point. A place that cannot be typed is not one, and is left to the
 checking that reports its error.
+
+A place reached through a reference bound with `ref` has the shapes of
+what the reference points to, each followed by the steps below the
+reference, which the reference's own type gives. A reference bound to a
+call that returns one points to its origins, each followed by $`\ast`
+when the reference's type is not the origin's. So with
+`def f(mut a: W) -> ref [a] List[Int]: return a.x`, the shape of
+`ref r = f(w)[0]` is $`(w, \ast\,[\cdot]_{\mathsf{list}})`, and changing
+`w` as a whole invalidates `r`. A change made through a reference changes
+what it points to, but a change through $`\ast` changes the whole of the
+origin: its steps from $`\ast` on are left out.
 :::
 
 :::readable MojoGrimoire.Check.rejectLackedMember MojoGrimoire.Check.typeField
@@ -111,11 +122,11 @@ MojoGrimoire.Check.placeTy.liftM 16312255200435881585
 
 MojoGrimoire.Check.rebase 10783143149041103611
 
-MojoGrimoire.Check.resolvePlace 15114854124759982908
+MojoGrimoire.Check.resolvePlace 14201073351418583633
 
 MojoGrimoire.Check.requireInit 16662098213804381070
 
-MojoGrimoire.Check.readPlace 5458304460248476526
+MojoGrimoire.Check.readPlace 17929156616010745763
 
 MojoGrimoire.Check.shapeOf 14994497511837543560
 
@@ -132,4 +143,10 @@ MojoGrimoire.Check.typeField 16089317557444497559
 MojoGrimoire.Check.rejectLackedMember_run 12619234539472519557
 
 MojoGrimoire.Check.rejectLackedMember_readOnly 7183768292038720395
+
+MojoGrimoire.Check.placeShapes 13867194627172340502
+
+MojoGrimoire.Check.changeShape 12133406632096391732
+
+MojoGrimoire.Check.targetShapes 24164136377980871
 ```

@@ -81,7 +81,7 @@ iteration     \mathsf{iteration}
 readOnly      \mathsf{readOnly}
 refParam      \mathsf{refParam}
 dying         \mathsf{dying}
-alias         \mathsf{alias}(p^*, m, t)
+alias         \mathsf{alias}(p^*, s^*, m, t)
 ```
 
 A local variable or a `var` parameter is $`\mathsf{owned}`; the `self`
@@ -93,8 +93,9 @@ $`\mathsf{dying}`. The counter of a `for` has
 $`\mathsf{iteration}` access. It cannot be assigned to or passed
 `mut`, but a reference bound directly to it can change that iteration's
 value. A reference bound with `ref` is
-$`\mathsf{alias}(p^*, m, t)`: it may point into the places $`p^*`, its
-origins, may be changed when $`m` holds, and may point into a temporary, which
+$`\mathsf{alias}(p^*, s^*, m, t)`: it may point into the places $`p^*`, its
+origins, whose shapes, down to what it points to, are $`s^*`, may be
+changed when $`m` holds, and may point into a temporary, which
 $`p^*` leaves out, when $`t` holds.
 :::
 
@@ -108,11 +109,15 @@ field      .f
 listElem   [\cdot]_{\mathsf{list}}
 arrayElem  [\cdot]_{\mathsf{array}}
 intElem    [\cdot]_{\mathsf{Int}}
+part       \ast
 ```
 
 Two places that differ only in their indices have the same shape. The
 element of an $`\mathsf{Int}` is a step of its own, since it is no
-location.
+location. The step $`\ast` is a part that is not named: a function that
+returns a reference within the origin of its parameter $`a` may return a
+field of $`a` or an element of an array in it, and its caller knows only
+that the reference lies somewhere in what it passed as $`a`.
 :::
 
 :::readable MojoGrimoire.Check.ChangeLog MojoGrimoire.Check.ChangeLog.empty MojoGrimoire.Check.ChangeLog.push MojoGrimoire.Check.ChangeLog.drop MojoGrimoire.Check.ChangeLog.drop_eq MojoGrimoire.Check.ChangeLog.drop_length
@@ -230,9 +235,9 @@ $`\pi` down to the part just above $`\rho`.
 :::
 
 ```pins
-MojoGrimoire.Check.Access 16118020431191023060
+MojoGrimoire.Check.Access 1923672789890336517
 
-MojoGrimoire.Check.ShapeStep 7797084171291949014
+MojoGrimoire.Check.ShapeStep 15396827207396188661
 
 MojoGrimoire.Check.Shape 14404499502092690302
 

@@ -174,7 +174,7 @@ def locatePlace (prog : Program) (p : Place) : CheckM Ty := do
   let t ← placeTy prog p
   let v ← lookup (splitPlace p).1
   match v.access with
-  | .alias _ _ _ =>
+  | .alias _ _ _ _ =>
     let s ← get
     if s.stale.contains v.name then
       flowThrow (CheckError.invalidatedReference p)
