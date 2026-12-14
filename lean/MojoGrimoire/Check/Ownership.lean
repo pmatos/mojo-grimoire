@@ -397,17 +397,23 @@ theorem sizeOf_argChecked_le (load : ArgLoad) (e : Expr) : sizeOf (argChecked lo
 /-- Rechecks captured arguments, then performs any getter cleanups that
 become due as a call loads them, then takes the places that a `var`
 argument transfers (#572), and finally records the places the call
-changes and gives its result. -/
-def finishCall (prog : Program) (asRef late : Bool) (callee : Name) (sig : Signature)
-    (args : List Expr) (marks : List (List Place × Nat)) : CheckM Ty := do
+changes and gives its result. The action `changed` runs once, after those
+transfers, in the state they leave. -/
+def finishCallWith (prog : Program) (asRef late : Bool) (callee : Name) (sig : Signature)
+    (args : List Expr) (marks : List (List Place × Nat)) (changed : CheckM (List Place)) : CheckM Ty := do
   recheckArgs prog args marks
   unless late && lateGetter prog callee do
     let _ ← finishGetterLoads prog args (callLoadOrder prog callee sig.params) .noneType
   args.forM (checkArgLiteralDrops prog)
   for q in consumedArgs sig.params args do markMoved prog q
-  for q in ← changedArgs prog sig.params args do changePlace prog q
+  for q in ← changed do changePlace prog q
   recheckIntElemArgs prog sig.params args marks
   instCall prog callee
   refResult prog asRef sig args
+
+/-- Completes an ordinary call, discovering changed places from its arguments. -/
+def finishCall (prog : Program) (asRef late : Bool) (callee : Name) (sig : Signature)
+    (args : List Expr) (marks : List (List Place × Nat)) : CheckM Ty :=
+  finishCallWith prog asRef late callee sig args marks (changedArgs prog sig.params args)
 
 end MojoGrimoire.Check

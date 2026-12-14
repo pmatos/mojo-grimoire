@@ -32,10 +32,12 @@ that wait until their own expressions have been typed.
 :::
 
 :::readable MojoGrimoire.Check.Probe.Args.finish MojoGrimoire.Check.Probe.Args.finish_eq MojoGrimoire.Check.Probe.Args.call MojoGrimoire.Check.Probe.Args.call_eq
-After the arguments are evaluated, a call reads its locations, consumes
-its transferred arguments and records its changes. Using the saved
-origins leaves this order, the resulting state and every rejection
-unchanged.
+After the arguments are evaluated, a call follows the same completion
+rule whether its origins are saved or determined anew. It reads its
+locations, loads pending getters, releases literal cleanup, consumes its
+transferred arguments and then determines and records its changes.
+Using the saved origins leaves this order, the resulting state and every
+rejection unchanged.
 :::
 
 :::readable MojoGrimoire.Check.Probe.Args.loc MojoGrimoire.Check.Probe.Args.loc_eq MojoGrimoire.Check.Probe.Args.node MojoGrimoire.Check.Probe.Node.unary MojoGrimoire.Check.Probe.Node.binary MojoGrimoire.Check.Probe.prepare MojoGrimoire.Check.Probe.prepareArgs MojoGrimoire.Check.Probe.prepared MojoGrimoire.Check.Probe.checkExprAs_eq_prepared
@@ -65,7 +67,7 @@ MojoGrimoire.Check.Probe.Node.pass_eq 11885216859549063021
 
 MojoGrimoire.Check.Probe.Node.cons 3365086683471475865
 
-MojoGrimoire.Check.Probe.Args.finish 1130885415090997513
+MojoGrimoire.Check.Probe.Args.finish 6330781009326129579
 
 MojoGrimoire.Check.Probe.Args.finish_eq 16604520706737950064
 
