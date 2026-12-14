@@ -2,6 +2,8 @@ import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Parse.Lexer
 import MojoSpec.Core.Types
+import MojoSpec.Core.Integer
+import MojoSpec.Core.IntegerOps
 import MojoSpec.Core.Syntax
 import MojoSpec.Core.Slice
 import MojoSpec.Core.Range
@@ -44,6 +46,10 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Lexer "Lexical structure" MojoSpec.Parse.Lexer (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Types "Names, types, conventions and operators" MojoSpec.Core.Types (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Integer "Scalar integer types and conversions" MojoSpec.Core.Integer (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.IntegerOps "Scalar integer operations" MojoSpec.Core.IntegerOps (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Syntax "Places, expressions and statements" MojoSpec.Core.Syntax (level := 1)}
 
