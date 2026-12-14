@@ -53,15 +53,18 @@ struct reached is then resolved at once, and waits for it and for every
 struct that waits for it. A struct that does not wait for what its fields
 reach is complete first: it goes on to those structs only after its own
 checks below, together. A struct is *free* when nothing waits for it
-and it is not taken from the queue below. A free struct resolves the
-structs its fields reach at once, in field order, each as a free struct.
-Any other struct puts them at the back of a queue, as one group. Taking
-a group resolves its first struct and puts the rest of the group back at
-the end of the queue. A free struct that is no waiting struct
-(`waitingStruct`) takes, once its own checks are done and before its
-fields' structs, each group queued so far, its structs not free. A free
-struct ends by taking groups until the queue is empty, each struct taken
-free, unless it is resolved by then.
+and it is not resolved early for another struct, as the first of a group
+taken below. A free struct resolves the structs its fields reach at once,
+in field order, each as a free struct. Any other struct puts them at the
+back of a queue, as one group. A group's structs that are resolved by the
+time it is taken are skipped. A free struct that is no waiting struct
+(`waitingStruct`) first, once its own checks are done and before its
+fields' structs, takes each group queued so far: it resolves the group's
+first struct early, and holds the rest of the group back. A free struct
+ends by taking groups until the queue is empty: it resolves a group's
+first struct free and puts the rest back at the end of the queue. Last,
+it resolves the rests it held back, the last held first, each struct of
+a rest in order and free.
 
 Second, field by field. A synthesized fieldwise initializer needs each
 field's type to move. A field that leads, not through a list, back to
@@ -96,7 +99,7 @@ MojoGrimoire.Check.synthesizesFieldwise 195342779242256900
 
 MojoGrimoire.Check.fieldwiseCycle 10960719537041645095
 
-MojoGrimoire.Check.resolveStruct 9326269098132693024
+MojoGrimoire.Check.resolveStruct 17176990919770991808
 
 MojoGrimoire.Check.waitsFor 2673181766679446518
 
@@ -108,7 +111,7 @@ MojoGrimoire.Check.passedInRegisters 11356006267537604992
 
 MojoGrimoire.Check.waitingStruct 3418769956369248804
 
-MojoGrimoire.Check.checkFieldTypes 2952826088325332622
+MojoGrimoire.Check.checkFieldTypes 3112246375199462253
 
 MojoGrimoire.Check.queueBound 2107343105475545807
 

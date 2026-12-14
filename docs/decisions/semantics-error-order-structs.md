@@ -14,8 +14,9 @@ The compiler resolves a struct's declaration, in step 2, in this order
    (`rejected/struct_unknown_trait*`, #435). A struct that a field's type
    names, by value, as the elements of a list or an array, or in a
    function type, has its
-   conformances checked at that field, in field order, even when the
-   struct itself is resolved later (`order/type_field_conformance*`,
+   conformances checked at that field, in field order and from left to
+   right within a function type, even when the struct itself is resolved
+   later (`order/type_field_conformance*`,
    #1394). A free function's
    signature checks the conformances of each struct it names, at any
    depth and under any convention, right after each parameter's type and
@@ -69,16 +70,20 @@ The compiler resolves a struct's declaration, in step 2, in this order
    every struct that waits for the one that reached it. A struct that does
    not wait for what its fields reach goes on to those structs only after
    its own checks (step 7 and the repeat below), together. A struct is
-   free when nothing waits for it and it is not taken from the queue
-   below. A free struct resolves them at once, in field order, each free.
-   Any other struct puts them at the back of a queue as one group. Taking
-   a group resolves its first struct and puts the rest back at the end of
-   the queue (`order/type_queue_group_*`). A free struct that neither
-   synthesizes a fieldwise initializer nor is register-passable takes,
-   after its own checks and before its fields' structs, each group queued
-   so far, its structs not free (`order/type_queue_after_init_*`). A free
-   struct ends by taking groups until the queue is empty, each struct
-   free (`rejected/fieldwise_cycle_deferred`, `order/type_queue_*`).
+   free when nothing waits for it and it is not resolved early as the
+   first of a group, below. A free struct resolves them at once, in field
+   order, each free. Any other struct puts them at the back of a queue as
+   one group, and a group skips its structs resolved by the time it is
+   taken. A free struct that neither synthesizes a fieldwise initializer
+   nor is register-passable first takes, after its own checks and before
+   its fields' structs, each group queued so far: it resolves the group's
+   first struct early, not free, and holds the rest back
+   (`order/type_queue_after_init_*`). A free struct ends by taking groups
+   until the queue is empty, resolving each group's first struct free and
+   putting the rest back at the end of the queue (`order/type_queue_group_*`,
+   `rejected/fieldwise_cycle_deferred`). Last it resolves the rests it held
+   back, the last held first, each whole, in order and free
+   (`order/type_queue_held_*`).
    Once every list or array field
    has resolved what it reaches, the fields are taken again in order
    (`order/type_fieldwise_*`). A field by value of a struct that is not
@@ -110,8 +115,9 @@ The compiler resolves a struct's declaration, in step 2, in this order
    A struct that repeats it does not wait for its fields' structs, so a
    bad initializer of a struct reached through a list or an array comes
    after the repeat (#757, `order/type_757_fieldwise_repeated_*`), and
-   comes first only when the struct waits for it: through nested lists or
-   arrays, or as a register-passable struct. A struct that repeats
+   comes first only when the struct reaches it earlier: through nested
+   lists or arrays, as a register-passable struct, or through a parameter
+   of one of its initializers. A struct that repeats
    the initializer synthesizes none, so none of its fields is rejected in
    step 3.
    A bad initializer reached only through a field of the struct type

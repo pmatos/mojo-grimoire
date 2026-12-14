@@ -39,13 +39,16 @@ def waitingStruct (prog : Program) (sd : StructDecl) : Bool :=
 /-- Checks that each field of the struct `sd` has a declarable type, in
 order, and resolves there the conformances of each struct that the field's
 type names (`tyStructs`), by value, as the elements of a list or an array,
-or in a function type, which rejects that struct (#1394). -/
+or in a function type, which rejects that struct (#1394). The names are
+taken from left to right, so in `def(Y) thin -> Nope` the conformances of
+`Y` come before the unknown `Nope`. -/
 def checkFieldTypes (prog : Program) (sd : StructDecl) : Except Rejection Unit := do
   for (_, t) in sd.fields do
-    unless validTy prog t do throw ⟨sd.name, typeError prog t⟩
     for v in tyStructs t do
-      if let some fd := findStruct prog v then
-        (checkConformances fd).mapError (⟨v, ·⟩)
+      match findStruct prog v with
+      | some fd => (checkConformances fd).mapError (⟨v, ·⟩)
+      | none => throw ⟨sd.name, typeError prog t⟩
+    unless validTy prog t do throw ⟨sd.name, typeError prog t⟩
 
 /-- The structs resolved or being resolved, `started`, and the structs
 left for later (`queue`): the structs that one struct's fields reach,
@@ -125,14 +128,16 @@ compiler reports at the end of the declaration, before its other methods'
 signatures and every body.
 
 Then the queue (#1394). `s` is free when `pending` is empty and
-`deferred` does not hold. A free `s` that is no waiting struct
-(`waitingStruct`) first takes each group queued so far: it resolves the
-group's first struct, not free, and puts the rest of the group back at
-the end of the queue. A free `s` then resolves the structs of `after`, in
-order, each free; any other `s` puts them at the end of the queue as one
-group. A free `s` ends by taking groups the same way until the queue is
-empty, each struct free, as the compiler does once a chain of waiting
-structs is complete. The fuel, one more than the program's structs,
+`deferred` does not hold. A group skips its structs resolved by the time
+it is taken. A free `s` that is no waiting struct (`waitingStruct`)
+first takes each group queued so far: it resolves the group's first
+struct, not free, and holds the rest back (`held`). A free `s` then
+resolves the structs of `after`, in order, each free; any other `s` puts
+them at the end of the queue as one group. A free `s` then takes groups
+until the queue is empty, resolving each group's first struct free and
+putting the rest back at the end of the queue, as the compiler does once
+a chain of waiting structs is complete. Last, it resolves the rests it
+held, the last held first, each struct in order and free. The fuel, one more than the program's structs,
 never runs out, since each call resolves a struct not started yet; if it
 did, the struct would be rejected, never accepted unchecked. -/
 def resolveStruct (prog : Program) :
@@ -173,13 +178,14 @@ def resolveStruct (prog : Program) :
       if repeatedFieldwise sd && !misfit then throw ⟨s, .duplicate "__init__"⟩
       if misfit then throw ⟨s, .traitConformance s trivialTrait⟩
       (checkCopyField sd).mapError (⟨s, ·⟩)
+      let mut held : List (List Name) := []
       if !defers && !waitingStruct prog sd then
         let queued := r.queue
         r := { r with queue := [] }
         for b in queued do
-          if let v :: more := b then
+          if let v :: more := b.dropWhile r.started.contains then
             r ← resolveStruct prog fuel [] true r v
-            unless more.isEmpty do r := { r with queue := r.queue ++ [more] }
+            unless more.isEmpty do held := more :: held
       if defers then
         unless after.isEmpty do r := { r with queue := r.queue ++ [after] }
       else
@@ -189,10 +195,15 @@ def resolveStruct (prog : Program) :
         for _ in List.range (queueBound prog) do
           match r.queue with
           | [] => break
-          | [] :: rest => r := { r with queue := rest }
-          | (v :: more) :: rest =>
-            r ← resolveStruct prog fuel [] false { r with queue := rest } v
-            unless more.isEmpty do r := { r with queue := r.queue ++ [more] }
+          | b :: rest =>
+            match b.dropWhile r.started.contains with
+            | [] => r := { r with queue := rest }
+            | v :: more =>
+              r ← resolveStruct prog fuel [] false { r with queue := rest } v
+              unless more.isEmpty do r := { r with queue := r.queue ++ [more] }
+        for g in held do
+          for v in g do
+            r ← resolveStruct prog fuel [] false r v
       pure r
 
 /-- Resolves the declaration of the struct `s` with no struct waiting for
