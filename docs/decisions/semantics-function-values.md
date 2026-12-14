@@ -37,7 +37,10 @@ compiler's, probed on the nightly 1.3.0.dev2026111905.
   `def(def(Int) thin -> Int) thin -> Int`, "TODO: function type
   conversions between closures not supported yet", `typeMismatch`, on
   both nightlies (#1398), whatever the call: into an initializer or a
-  literal too, not `noMatchingInit`. Each function type has its own
+  literal too, not `noMatchingInit`. The compiler fails so only once
+  it has chosen a candidate, so the error comes as an implicit copy
+  does, after every other argument's misfit (`nestedRename`,
+  `copyTier`): `Ops(h, True)` is `noMatchingInit`. Each function type has its own
   parameter names. A repeated name there is `duplicate`.
 - A function's name converts further (`nameConverts`, `valueAt`, `funRefAt`): a
   `read` parameter may become `mut` or `var`, and a function that does not
@@ -61,7 +64,8 @@ compiler's, probed on the nightly 1.3.0.dev2026111905.
 - Overload resolution counts all function types to which a name converts
   as equal fits, even for a variable. After choosing a candidate, the
   argument itself must convert. This also applies to a literal element.
-- A place passed `mut` or `ref` is bound, not converted: its type may
+- A place passed `mut` or `ref`, or a call's reference passed so, is
+  bound, not converted: its type may
   differ from the parameter's in the names of parameters of functions in
   it, at any depth, as both nightlies run it even when the callee calls
   or replaces the value (`expectBound`, `sameShape`, #1398). Lists and

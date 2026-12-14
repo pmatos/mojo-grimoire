@@ -31,10 +31,12 @@ open MojoGrimoire.Core
 /-- Whether the error `err` of an argument's match comes as an implicit copy
 does, after every argument's misfit: an implicit copy, a literal that
 initializes a `Bool` that no initializer of it takes (`expectLiteralArg`,
-#883), and a rejected cycle that a copy finds (`requireImplicitCopy`,
-#1417). -/
+#883), a rejected cycle that a copy finds (`requireImplicitCopy`, #1417),
+and a function value that differs only in nested names (`nestedRename`,
+#1398). -/
 def copyTier : CheckError → Bool
   | .implicitCopy _ | .noMatchingInit .bool | .recursiveStruct _ => true
+  | .typeMismatch e a => nestedRename e a
   | _ => false
 
 /-- The error that `x`, a match that failed with `err`, reports once its
@@ -234,7 +236,8 @@ def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : 
     let t ← check true
     if prm.conv == .mutable && !mq then
       deferMatch? rest (pure ()) (throw (fit.misfit (CheckError.immutablePlace (os.headD (.var callee)))))
-    deferMatch? rest (pure ()) (expectArg fit prm.ty t)
+    deferMatch? rest (pure ())
+      (if prm.conv matches .mutable | .ref then expectBound fit prm.ty t else expectArg fit prm.ty t)
     pure (os, ← mark)
   | none =>
     if prm.conv == .mutable then

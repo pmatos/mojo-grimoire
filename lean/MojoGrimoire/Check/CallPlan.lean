@@ -51,7 +51,8 @@ def Node.pass (p : Node prog e) (fit : Fit) (f : Name) (prm : Param)
       let t ← check true
       if prm.conv == .mutable && !mq then
         deferMatch? rest (pure ()) (throw (fit.misfit (CheckError.immutablePlace (os.headD (.var f)))))
-      deferMatch? rest (pure ()) (expectArg fit prm.ty t)
+      deferMatch? rest (pure ())
+        (if prm.conv matches .mutable | .ref then expectBound fit prm.ty t else expectArg fit prm.ty t)
       pure (os, ← mark)
     | none =>
       if prm.conv == .mutable then

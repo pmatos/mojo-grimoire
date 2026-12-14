@@ -78,16 +78,25 @@ are checked for, as arguments of its initializer. It is no identifier, so
 no function, method or struct of a program has it. -/
 def literalCallee : Name := "[]"
 
+/-- Whether a value of type `actual` differs from the type `expected` only
+in the names of the function types inside its parameters or result
+(`sameShape`), and so does not convert to it (`fnConverts`). -/
+def nestedRename (expected actual : Ty) : Bool :=
+  expected != actual && !fnConverts actual expected && sameShape actual expected
+
 /-- Rejects unless the type of an argument, `actual`, is its parameter's,
 `expected`, or converts to it (`fnConverts`), by the error that `fit`
-reports. A function value that differs only in the names of the function
-types inside its parameters or result (`sameShape`) is `typeMismatch`
-whatever the call, since the compiler does not convert it ("function type
-conversions between closures not supported yet", #932, #1398). -/
+reports. The compiler chooses a candidate before it converts a function
+value that differs only in nested names (`nestedRename`), and then fails
+("function type conversions between closures not supported yet", #932,
+#1398): that is `typeMismatch` whatever the call, and it comes as an
+implicit copy does, after every argument's misfit (`copyTier`), so it
+passes while copies are not checked. -/
 def expectArg (fit : Fit) (expected actual : Ty) : CheckM Unit :=
   unless expected == actual || fnConverts actual expected do
-    if sameShape actual expected then throw (CheckError.typeMismatch expected actual)
-    throw (fit.misfit (CheckError.typeMismatch expected actual))
+    if sameShape actual expected then
+      if (← get).copyChecks then throw (CheckError.typeMismatch expected actual)
+    else throw (fit.misfit (CheckError.typeMismatch expected actual))
 
 /-- Rejects unless a place of type `actual` may be bound to a `ref` or
 `mut` parameter of type `expected`: the same type, but for the names of
