@@ -8,7 +8,7 @@
     "commit": "527d069ee11a41ac5320af1f9402db0a66b2b868"
   },
   "reproducer": "struct Node(Movable):\n    var children: List[Node]\n\n    def __init__(out self):\n        self.children = List[Node]()\n\n\ndef main():\n    var n = Node()\n    print(len(n.children))\n",
-  "compiler": "rejects: \"field 'children' has non-'Deinitable' type 'List[Node]'\", as 1.2.0 did. With `def __deinit__(deinit self): pass` added to Node, it compiles and prints `0`",
+  "compiler": "compiles and prints `0`, as the fixed compiler does (the nightly 1.4.0.dev2026121305, pinned since #1392), and so do the other suite programs. The nightly 1.3.0.dev2026111905 rejected it with \"field 'children' has non-'Deinitable' type 'List[Node]'\", as 1.2.0 did, and compiled it with `def __deinit__(deinit self): pass` added to Node",
   "model": "accepts it and prints `0`",
   "upstream": {
     "status": "fixed-upstream",

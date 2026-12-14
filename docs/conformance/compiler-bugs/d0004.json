@@ -8,7 +8,7 @@
     "commit": "527d069ee11a41ac5320af1f9402db0a66b2b868"
   },
   "reproducer": "@fieldwise_init\nstruct B(Movable):\n    var a: A\n\nstruct A(Movable):\n    var bs: List[B]\n    def __init__(out self): self.bs = List[B]()\n\ndef main():\n    var a = A()\n    a.bs.append(B(A()))\n    print(len(a.bs))\n",
-  "compiler": "rejects: \"field 'bs' has non-'Deinitable' type 'List[B]'\", as 1.2.0 did. With B's initializer written by hand as `def __init__(out self, var a: A): self.a = a^`, it compiles and prints `1`. The forms with A declared first, which 1.2.0 rejected with \"invalid implicit move: unexpected keyword argument 'move'\" and \"invalid call to '__init__': no candidates found\", now compile and print `1`",
+  "compiler": "compiles and prints `1`, as the fixed compiler does (the nightly 1.4.0.dev2026121305, pinned since #1392). The nightly 1.3.0.dev2026111905 rejected it with \"field 'bs' has non-'Deinitable' type 'List[B]'\", as 1.2.0 did, and compiled its hand-written form; the forms with A declared first, which 1.2.0 rejected with \"invalid implicit move: unexpected keyword argument 'move'\" and \"invalid call to '__init__': no candidates found\", compiled there and printed `1`",
   "model": "accepts it, as it accepts the hand-written form, and prints `1`",
   "upstream": {
     "status": "fixed-upstream",
