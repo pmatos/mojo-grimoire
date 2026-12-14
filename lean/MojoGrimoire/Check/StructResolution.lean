@@ -36,28 +36,23 @@ that its fields reach: it synthesizes a fieldwise initializer
 def waitingStruct (prog : Program) (sd : StructDecl) : Bool :=
   synthesizesFieldwise prog sd || passedInRegisters sd
 
-/-- The struct that a field of type `t` names: the type itself, or the
-elements of a list or an array, under any number of them. -/
-def namedStruct (t : Ty) : Option Name :=
-  match t with
-  | .struct v => some v
-  | t => containerStruct t
-
 /-- Checks that each field of the struct `sd` has a declarable type, in
-order, and resolves the conformances of the struct that the field names
-there (`checkConformances`), which rejects that struct (#1394). -/
+order, and resolves there the conformances of each struct that the field's
+type names (`tyStructs`), by value, as the elements of a list or an array,
+or in a function type, which rejects that struct (#1394). -/
 def checkFieldTypes (prog : Program) (sd : StructDecl) : Except Rejection Unit := do
   for (_, t) in sd.fields do
     unless validTy prog t do throw ⟨sd.name, typeError prog t⟩
-    if let some v := namedStruct t then
+    for v in tyStructs t do
       if let some fd := findStruct prog v then
         (checkConformances fd).mapError (⟨v, ·⟩)
 
 /-- The structs resolved or being resolved, `started`, and the structs
-left for later, in the order they were left (`queue`). -/
+left for later (`queue`): the structs that one struct's fields reach,
+left together, in the order they were left. -/
 structure Resolution where
   started : List Name
-  queue : List Name
+  queue : List (List Name)
 
 /-- A bound on how many structs are ever left for later: one per field of
 each struct, and one more. -/
@@ -110,10 +105,8 @@ that synthesizes a fieldwise initializer (`synthesizesFieldwise`). Any
 other struct that declares a destructor goes on only through a field of
 lists or arrays of lists or arrays. When `s` waits for the struct reached
 (`waitsFor`), that struct is resolved now, and waits for `s` and for
-`pending`. Otherwise `s` is complete first: it goes on to that struct
-after its own checks below, resolving it then when no struct waits for
-`s` and nothing defers it, and otherwise leaving it at the back of the
-queue.
+`pending`. Otherwise `s` is complete first: it goes on to the structs
+its fields reach after its own checks below, together (`after`).
 Second, field by field: a fieldwise initializer needs each field's type
 to move, and a field that leads, not through a list, back to `s` or to a
 struct of `pending` cannot, so it rejects `s`, `recursiveStruct`
@@ -129,12 +122,17 @@ After the fields, no initializer may repeat the one that
 `traitConformance` (#217). Lastly, a field named `copy` of a struct that a trait gives the
 method `copy` clashes with it, `duplicate` (`checkCopyField`), which the
 compiler reports at the end of the declaration, before its other methods'
-signatures and every body. Then a struct that waits for nothing, with no
-struct waiting for it, first resolves the structs queued so far, each as
-deferred, and goes on to its fields' structs. A struct that nothing waits
-for and nothing defers ends by resolving the queue in order, each struct
-the same way, as the compiler does once a chain of waiting structs is
-complete (#1394). The fuel, one more than the program's structs,
+signatures and every body.
+
+Then the queue (#1394). `s` is free when `pending` is empty and
+`deferred` does not hold. A free `s` that is no waiting struct
+(`waitingStruct`) first takes each group queued so far: it resolves the
+group's first struct, not free, and puts the rest of the group back at
+the end of the queue. A free `s` then resolves the structs of `after`, in
+order, each free; any other `s` puts them at the end of the queue as one
+group. A free `s` ends by taking groups the same way until the queue is
+empty, each struct free, as the compiler does once a chain of waiting
+structs is complete. The fuel, one more than the program's structs,
 never runs out, since each call resolves a struct not started yet; if it
 did, the struct would be rejected, never accepted unchecked. -/
 def resolveStruct (prog : Program) :
@@ -178,16 +176,23 @@ def resolveStruct (prog : Program) :
       if !defers && !waitingStruct prog sd then
         let queued := r.queue
         r := { r with queue := [] }
-        for v in queued do
-          r ← resolveStruct prog fuel [] true r v
-      for v in after do
-        if defers then r := { r with queue := r.queue ++ [v] }
-        else r ← resolveStruct prog fuel [] false r v
+        for b in queued do
+          if let v :: more := b then
+            r ← resolveStruct prog fuel [] true r v
+            unless more.isEmpty do r := { r with queue := r.queue ++ [more] }
+      if defers then
+        unless after.isEmpty do r := { r with queue := r.queue ++ [after] }
+      else
+        for v in after do
+          r ← resolveStruct prog fuel [] false r v
       if !defers then
         for _ in List.range (queueBound prog) do
           match r.queue with
           | [] => break
-          | v :: rest => r ← resolveStruct prog fuel [] false { r with queue := rest } v
+          | [] :: rest => r := { r with queue := rest }
+          | (v :: more) :: rest =>
+            r ← resolveStruct prog fuel [] false { r with queue := rest } v
+            unless more.isEmpty do r := { r with queue := r.queue ++ [more] }
       pure r
 
 /-- Resolves the declaration of the struct `s` with no struct waiting for

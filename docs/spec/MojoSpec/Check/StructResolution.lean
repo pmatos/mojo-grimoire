@@ -17,7 +17,7 @@ build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.synthesizesFieldwise MojoGrimoire.Check.passedInRegisters MojoGrimoire.Check.registerPassableStruct MojoGrimoire.Check.waitingStruct MojoGrimoire.Check.waitsFor MojoGrimoire.Check.fieldwiseCycle MojoGrimoire.Check.namedStruct MojoGrimoire.Check.checkFieldTypes MojoGrimoire.Check.Resolution MojoGrimoire.Check.queueBound MojoGrimoire.Check.resolveStruct MojoGrimoire.Check.resolveRoot
+:::readable MojoGrimoire.Check.synthesizesFieldwise MojoGrimoire.Check.passedInRegisters MojoGrimoire.Check.registerPassableStruct MojoGrimoire.Check.waitingStruct MojoGrimoire.Check.waitsFor MojoGrimoire.Check.fieldwiseCycle MojoGrimoire.Check.checkFieldTypes MojoGrimoire.Check.Resolution MojoGrimoire.Check.queueBound MojoGrimoire.Check.resolveStruct MojoGrimoire.Check.resolveRoot
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it, or a
 free function's signature before it, reaches it. Its conformances are
@@ -32,9 +32,9 @@ parameter resolves the struct it reaches at this point, before any later
 parameter or field type, and that struct waits for the one being
 resolved. An ordinary method's parameters do not resolve struct
 declarations here. Then each field's type, in order: it must be
-declarable, and the struct it names, by value or as the elements of a
-list or an array, has its conformances checked there, which rejects that
-struct (`checkFieldTypes`).
+declarable, and each struct it names, by value, as the elements of a
+list or an array, or in a function type, has its conformances checked
+there, which rejects that struct (`checkFieldTypes`).
 Then the fields, in two passes. First, a field that is a list or an
 array of a struct, at any depth, leads to that struct. A struct that
 declares no destructor, `__deinit__` or its older name `__del__`, gets
@@ -50,14 +50,18 @@ a fieldwise initializer or is register-passable (`waitingStruct`), for
 the struct that a field of nested lists or arrays reaches (`waitsFor`),
 and always for a struct that its initializer parameter reaches. The
 struct reached is then resolved at once, and waits for it and for every
-struct that waits for it. A struct that does not wait for what a field
-reaches is complete first: it goes on to that struct only after its own
-checks below. If nothing waits for it either, that struct is resolved
-then; otherwise it joins the back of a queue. A struct that nothing waits
-for ends by resolving the queue in order, each struct as one that nothing
-waits for, unless it is resolved by then; one that waits for nothing
-either first resolves, once its own checks are done, the structs queued
-so far, each as one whose own later structs join the queue.
+struct that waits for it. A struct that does not wait for what its fields
+reach is complete first: it goes on to those structs only after its own
+checks below, together. A struct is *free* when nothing waits for it
+and it is not taken from the queue below. A free struct resolves the
+structs its fields reach at once, in field order, each as a free struct.
+Any other struct puts them at the back of a queue, as one group. Taking
+a group resolves its first struct and puts the rest of the group back at
+the end of the queue. A free struct that is no waiting struct
+(`waitingStruct`) takes, once its own checks are done and before its
+fields' structs, each group queued so far, its structs not free. A free
+struct ends by taking groups until the queue is empty, each struct taken
+free, unless it is resolved by then.
 
 Second, field by field. A synthesized fieldwise initializer needs each
 field's type to move. A field that leads, not through a list, back to
@@ -92,23 +96,21 @@ MojoGrimoire.Check.synthesizesFieldwise 195342779242256900
 
 MojoGrimoire.Check.fieldwiseCycle 10960719537041645095
 
-MojoGrimoire.Check.resolveStruct 15837673104253818778
+MojoGrimoire.Check.resolveStruct 9326269098132693024
 
 MojoGrimoire.Check.waitsFor 2673181766679446518
 
 MojoGrimoire.Check.registerPassableStruct 16039596985247028897
 
-MojoGrimoire.Check.resolveRoot 12417168017516288625
+MojoGrimoire.Check.resolveRoot 12021497548089314624
 
 MojoGrimoire.Check.passedInRegisters 11356006267537604992
 
 MojoGrimoire.Check.waitingStruct 3418769956369248804
 
-MojoGrimoire.Check.namedStruct 16937574442050403710
-
-MojoGrimoire.Check.checkFieldTypes 13050103436448657859
+MojoGrimoire.Check.checkFieldTypes 2952826088325332622
 
 MojoGrimoire.Check.queueBound 2107343105475545807
 
-MojoGrimoire.Check.Resolution 6050191739350026399
+MojoGrimoire.Check.Resolution 7272034660759065592
 ```
