@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": "noMatchingMethod",
-  "diagnostic": "no matching method in call to '__add__'"
+  "class": "typeMismatch",
+  "diagnostic": "cannot implicitly convert 'List[Int]' value to 'Int'"
 }

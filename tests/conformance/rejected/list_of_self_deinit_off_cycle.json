@@ -1,6 +1,10 @@
 {
-  "outcome": "rejected",
-  "stdout": [],
-  "class": "recursiveStruct",
-  "diagnostic": "field 'xs' has non-'Deinitable' type 'List[A]'"
+  "outcome": "finished",
+  "stdout": [
+    "drop D 1",
+    "drop D 2",
+    "1"
+  ],
+  "class": null,
+  "diagnostic": null
 }

@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": "recursiveStruct",
-  "diagnostic": "field 'cs' has non-'Deinitable' type 'Array[C, Int(1)]'"
+  "class": "uncopyableField",
+  "diagnostic": "cannot synthesize copy constructor because field 'r' has non-copyable type 'ZzRes'"
 }

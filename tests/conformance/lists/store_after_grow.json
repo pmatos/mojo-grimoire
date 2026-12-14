@@ -1,8 +1,6 @@
 {
-  "outcome": "finished",
-  "stdout": [
-    "1 3"
-  ],
-  "class": null,
-  "diagnostic": null
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "invalidatedReference",
+  "diagnostic": "use of invalidated interior reference 'xs[\"element\"]'"
 }

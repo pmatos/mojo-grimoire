@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": "recursiveStruct",
-  "diagnostic": "field 'as_' has non-'Deinitable' type 'Array[B, Int(1)]'"
+  "class": "typeMismatch",
+  "diagnostic": "cannot implicitly convert 'IntLiteral[5]' value to 'Bool'"
 }

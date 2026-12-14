@@ -1,6 +1,8 @@
 {
-  "outcome": "rejected",
-  "stdout": [],
-  "class": "uninitializedUse",
-  "diagnostic": "use of uninitialized value 'b'"
+  "outcome": "finished",
+  "stdout": [
+    "[[1], [1]]"
+  ],
+  "class": null,
+  "diagnostic": null
 }

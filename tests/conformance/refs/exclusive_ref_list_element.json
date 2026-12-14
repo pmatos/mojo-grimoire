@@ -1,6 +1,11 @@
 {
-  "outcome": "rejected",
-  "stdout": [],
-  "class": "argumentExclusivity",
-  "diagnostic": "aliasing values passed mutably to 'xs' argument and passed immutably to 'w' argument in 'inspect' call"
+  "outcome": "finished",
+  "stdout": [
+    "drop 3",
+    "drop 3",
+    "4",
+    "drop 4"
+  ],
+  "class": null,
+  "diagnostic": null
 }

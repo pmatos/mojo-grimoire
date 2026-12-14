@@ -2,5 +2,5 @@
   "outcome": "rejected",
   "stdout": [],
   "class": "typeMismatch",
-  "diagnostic": "invalid call to 'unsafe_get': value passed to 'idx' cannot be converted from list literal to 'T'"
+  "diagnostic": "invalid call to 'unsafe_get': value passed to 'idx' cannot be converted from list literal to 'T', argument type 'Array[Int, Int(1)]' does not conform to trait 'Indexer'"
 }

@@ -1,6 +1,21 @@
 {
-  "outcome": "rejected",
-  "stdout": [],
-  "class": "partiallyDestroyed",
-  "diagnostic": "value 'w.a' cannot be consumed, because 'w' is used later"
+  "outcome": "finished",
+  "stdout": [
+    "took 1",
+    "drop 1",
+    "set 620",
+    "drop 620",
+    "set 621",
+    "drop 621",
+    "set 620",
+    "drop 620",
+    "set 621",
+    "drop 621",
+    "after 699 2",
+    "drop 2",
+    "drop 699",
+    "drop 2"
+  ],
+  "class": null,
+  "diagnostic": null
 }

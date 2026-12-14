@@ -2,5 +2,5 @@
   "outcome": "rejected",
   "stdout": [],
   "class": "argumentExclusivity",
-  "diagnostic": "aliasing values passed mutably to 'x' argument and constructed as a result in 'mk' call"
+  "diagnostic": "aliasing values passed immutably to 'x' argument and constructed as a result in 'mk' call"
 }
