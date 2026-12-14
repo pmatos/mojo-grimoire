@@ -269,7 +269,8 @@ def originPlaces (prog : Program) : Expr → CheckM (List Place)
 /-- The places that the arguments `args` passed to the parameters among
 `params` that the names `os` of a callee's origin name point into
 (`originPlaces`). A `var` parameter takes the place of its argument `p^`
-only. -/
+only. Another parameter borrows the place `p` of `p^`: the compiler
+ignores the transfer there. -/
 def argPlaces (prog : Program) (os : List Name) :
     List Param → List Expr → CheckM (List Place)
   | prm :: prms, a :: args => do
@@ -279,16 +280,22 @@ def argPlaces (prog : Program) (os : List Name) :
         match a with
         | .transfer p => pure [p]
         | _ => pure []
-      else originPlaces prog a
+      else match a with
+        | .transfer p => do if ← intElemBool prog p then pure [] else pure [p]
+        | _ => originPlaces prog a
     pure (ps ++ rest)
   | _, _ => pure []
 end
 
 /-- The shapes of what the located operand `e` points to: those of the
-places it points into (`originPlaces`, `placeShapesOr`). -/
+places it points into (`originPlaces`, `placeShapesOr`), the place `p`
+for `p^`, which a reference borrows. -/
 def refShapes (prog : Program) (e : Expr) : CheckM (List Shape) := do
   let mut shapes := []
-  for p in ← originPlaces prog e do shapes := shapes ++ (← placeShapesOr prog p)
+  let ps ← match e with
+    | .transfer p => originPlaces prog (.place p)
+    | _ => originPlaces prog e
+  for p in ps do shapes := shapes ++ (← placeShapesOr prog p)
   pure shapes
 
 /-- Whether two places may be the same location or overlap: one is the other

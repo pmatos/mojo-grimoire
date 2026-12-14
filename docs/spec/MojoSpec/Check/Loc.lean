@@ -124,7 +124,9 @@ section on a `var` parameter in an origin.
 *Definition: what a reference points to.* An operand points into places
 as written: a place into itself, and a call that returns a reference into
 the places that its origin arguments point into, a `var` one only when it
-transfers a place. A temporary, a transfer and the element of an
+transfers a place. A transfer $`p\verb|^|` passed to another origin
+parameter, or bound as a reference, is a borrow of $`p` and points into
+it. A temporary, another transfer and the element of an
 $`\mathsf{Int}`, which lie in no variable, point into nothing. A
 reference is taken as its origin itself: a place below it has the same
 path in the origin, by name, whatever part of the origin the callee
@@ -232,10 +234,9 @@ MojoGrimoire.Check.checkExclusive.go 14721679460239271466
 
 MojoGrimoire.Check.placeShapesOr 14582506379665698508
 
-MojoGrimoire.Check.refShapes 5363031785899346378
-
+MojoGrimoire.Check.refShapes 23185084310453544
 
 MojoGrimoire.Check.originPlaces 17966013105985332999
 
-MojoGrimoire.Check.argPlaces 4686197503807299735
+MojoGrimoire.Check.argPlaces 350226816612325600
 ```
