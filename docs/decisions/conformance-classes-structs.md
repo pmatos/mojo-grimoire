@@ -41,8 +41,8 @@ through other structs, or through arrays alone, with "attempt to resolve
 a recursive reference to declaration", after the struct's members. A
 `@fieldwise_init` struct that synthesizes its initializer needs each
 field's type to move: a field that leads, not through a list, back to the
-struct itself, or to the struct that resolved it while that struct's own
-members wait for it, is rejected at the field with "cannot synthesize
+struct itself, or to a struct that waits for it while it is resolved,
+is rejected at the field with "cannot synthesize
 fieldwise init because field … has non-copyable and non-movable type"
 ([semantics-error-order-structs.md](semantics-error-order-structs.md#resolving-a-structs-declaration)).
 `diagnostics.json` maps both to `recursiveStruct`; the rule is in

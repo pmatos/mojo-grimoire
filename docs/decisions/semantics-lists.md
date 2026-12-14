@@ -171,8 +171,8 @@ here (#27).
   (`recursiveStruct`). A cycle with a field through a list is accepted,
   through any number of structs and arrays, whatever its other fields,
   and whether or not its structs have a `__deinit__`, except where a
-  `@fieldwise_init` struct's array field leads back to the struct that
-  resolved it
+  `@fieldwise_init` struct's array field leads back to a struct that
+  waits for it
   ([conformance-classes-structs.md](conformance-classes-structs.md#cycles-of-structs)).
   The nightly 1.3.0.dev2026111905 rejected some of these cycles, the
   compiler bugs D-0006 and D-0004, which the nightly 1.4.0.dev2026121305

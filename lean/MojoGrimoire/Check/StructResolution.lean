@@ -21,29 +21,29 @@ struct with a field that is not register-passable (`trivialMisfit`). -/
 def synthesizesFieldwise (prog : Program) (sd : StructDecl) : Bool :=
   sd.fieldwiseInit && !repeatedFieldwise sd && !trivialMisfit prog sd
 
-/-- The struct `sd` as the parent of the struct that its field of type `t`
-reaches: its synthesized members wait for that struct when `sd`
-synthesizes a fieldwise initializer (`synthesizesFieldwise`), is
-`TrivialRegisterPassable`, or `t` nests lists or arrays; none otherwise. -/
-def pendingThrough (prog : Program) (sd : StructDecl) (t : Ty) : Option Name :=
-  if synthesizesFieldwise prog sd || sd.registerPassable || nestedContainer t then some sd.name
-  else none
+/-- Whether the struct `sd` waits, while it is resolved, for the struct
+that its field of type `t` reaches: `sd` synthesizes a fieldwise
+initializer (`synthesizesFieldwise`), is `TrivialRegisterPassable`, or `t`
+nests lists or arrays. -/
+def waitsFor (prog : Program) (sd : StructDecl) (t : Ty) : Bool :=
+  synthesizesFieldwise prog sd || sd.registerPassable || nestedContainer t
 
 /-- Whether the field of type `t` of the struct `sd`, which leads to the
 struct `v` still being resolved, cannot move, so that the fieldwise
 initializer that `sd` synthesizes cannot be: it leads to `v` not through a
-list, and `v` is `sd` itself or the `parent` that waits for `sd`. -/
-def fieldwiseCycle (prog : Program) (sd : StructDecl) (parent : Option Name) (t : Ty)
+list, and `v` is `sd` itself or one of the structs `pending` that wait for
+`sd`. -/
+def fieldwiseCycle (prog : Program) (sd : StructDecl) (pending : List Name) (t : Ty)
     (v : Name) : Bool :=
-  synthesizesFieldwise prog sd && !throughList t && (v == sd.name || parent == some v)
+  synthesizesFieldwise prog sd && !throughList t && (v == sd.name || pending.contains v)
 
 /-- Resolves the declaration of the struct `s`, as the compiler's first
 pass does at its place in the source, or earlier, when a struct resolved
 before it (#358), or a free function's signature before it (#359), reaches
-it. `started` holds the structs resolved or being resolved, and `parent`
-the struct whose field reached `s`, when that struct's own synthesized
-members still wait for `s`. It gives `started` with the structs
-resolved.
+it. `started` holds the structs resolved or being resolved, and `pending`
+the chain of structs, each waiting for the next and the last for `s`,
+whose synthesized members still wait for `s`. It gives `started` with the
+structs resolved.
 
 Its conformances are checked first (`checkConformances`). Once its
 fields have distinct names and no method has a field's name
@@ -54,24 +54,26 @@ each of its initializers, in the order they are declared, which the
 compiler resolves here too, even when another struct resolves this one
 early, and then its field types (#882). Each initializer parameter
 resolves the struct it reaches (`paramStruct`) before a repeated name
-or a later error. So the structs reached up to the first local error
-are resolved before reporting it (#769). Then, field by
-field, a field that is a list or an array of a struct leads to that
-struct, which is resolved now if it is not yet. A struct that declares no
-destructor (`declaresDestructor`) gets one synthesized, which needs each
-such field's struct to be resolved, and so does a struct that synthesizes
-a fieldwise initializer (`synthesizesFieldwise`), which needs them too. Any other struct
-that declares a destructor goes on only through a field of lists or arrays
-of lists or arrays. A field of a struct type leads nowhere here. The struct reached waits for
-`s` when `s` synthesizes a fieldwise initializer, is
-`TrivialRegisterPassable`, or the field nests lists or arrays
-(`pendingThrough`). That initializer needs each field's type to
-move: a field that leads, not through a list, back to the struct itself or
-to a `parent` that waits for it cannot, and is rejected there,
-`recursiveStruct` (`fieldwiseCycle`). Any other
-cycle of arrays is rejected after the struct's members (`checkStruct`),
-and a cycle through a list, or a dependency through an initializer
-parameter, is accepted. After resolving the fields, no initializer may repeat the one
+or a later error, and that struct waits for `s` and for `pending`. So the
+structs reached up to the first local error are resolved before reporting
+it (#769). Then, field by field, a field that is a list or an array of a
+struct leads to that struct, which is resolved now if it is not yet. A
+struct that declares no destructor (`declaresDestructor`) gets one
+synthesized, which needs each such field's struct to be resolved, and so
+does a struct that synthesizes a fieldwise initializer
+(`synthesizesFieldwise`). Any other struct that declares a destructor goes
+on only through a field of lists or arrays of lists or arrays. The struct
+reached waits for `s`, and for `pending`, when `s` waits for it
+(`waitsFor`); otherwise `s` is complete first, and no struct waits for it.
+A field of a struct type resolves that struct now only when `s`
+synthesizes a fieldwise initializer and is not `TrivialRegisterPassable`;
+that struct waits for `s` and for `pending`. A fieldwise initializer needs
+each field's type to move: a field that leads, not through a list, back to
+`s` or to a struct of `pending` cannot. Once every field has resolved what
+it reaches, such a field rejects `s`, `recursiveStruct`
+(`fieldwiseCycle`). Any other cycle of arrays or by value is rejected
+after the struct's members (`checkStruct`), and any other cycle through a
+list is accepted. After the fields, no initializer may repeat the one
 that `@fieldwise_init` synthesizes (`repeatedFieldwise`, #449, #757). A
 `TrivialRegisterPassable` struct with a field that is not register-passable
 (`trivialMisfit`) gets no synthesized initializer, so the misfit is
@@ -82,9 +84,9 @@ signatures and every body. The fuel, one more than the program's structs,
 never runs out, since each call resolves a struct not started yet; if it
 did, the struct would be rejected, never accepted unchecked. -/
 def resolveStruct (prog : Program) :
-    Nat → Option Name → List Name → Name → Except Rejection (List Name)
+    Nat → List Name → List Name → Name → Except Rejection (List Name)
   | 0, _, _, s => throw ⟨s, .recursiveStruct s⟩
-  | fuel + 1, parent, started, s =>
+  | fuel + 1, pending, started, s =>
     if started.contains s then pure started else
     match findStruct prog s with
     | none => pure started
@@ -92,17 +94,25 @@ def resolveStruct (prog : Program) :
       (checkConformances sd).mapError (⟨s, ·⟩)
       (checkTrivialDestructor sd).mapError (⟨s, ·⟩)
       let checks := checkFieldDecls prog sd
+      let chain := pending ++ [s]
       let mut started := s :: started
       for v in checks.reached do
-        started ← resolveStruct prog fuel none started v
+        started ← resolveStruct prog fuel chain started v
       checks.result.mapError (⟨s, ·⟩)
       let synthesized := !declaresDestructor sd
+      let mut cycle := false
       for (_, t) in sd.fields do
-        let some v := containerStruct t | continue
-        if started.contains v then
-          if fieldwiseCycle prog sd parent t v then throw ⟨s, .recursiveStruct s⟩
-        else if synthesized || synthesizesFieldwise prog sd || nestedContainer t then
-          started ← resolveStruct prog fuel (pendingThrough prog sd t) started v
+        match containerStruct t, t with
+        | some v, _ =>
+          if started.contains v then
+            cycle := cycle || fieldwiseCycle prog sd pending t v
+          else if synthesized || synthesizesFieldwise prog sd || nestedContainer t then
+            started ← resolveStruct prog fuel (if waitsFor prog sd t then chain else []) started v
+        | none, .struct v =>
+          if !started.contains v && synthesizesFieldwise prog sd && !sd.registerPassable then
+            started ← resolveStruct prog fuel chain started v
+        | none, _ => pure ()
+      if cycle then throw ⟨s, .recursiveStruct s⟩
       let misfit := trivialMisfit prog sd
       if repeatedFieldwise sd && !misfit then throw ⟨s, .duplicate "__init__"⟩
       if misfit then throw ⟨s, .traitConformance s trivialTrait⟩

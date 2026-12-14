@@ -43,7 +43,8 @@ rejects, through a field of type `t`. A field leads to the struct of its
 element type, and through a list when some list wraps it. A cycle with no
 field through a list is rejected: a struct that holds itself directly, or
 through arrays, has no finite layout. A cycle with a field through a list
-is accepted, whatever its other fields, since the list keeps it finite.
+has a finite layout; the resolution of struct declarations
+(`resolveStruct`) may still reject a `@fieldwise_init` struct on it.
 So the field
 is rejected when it leads back to `s` along fields none of which is
 through a list. Every cycle of direct fields is one of them, which keeps

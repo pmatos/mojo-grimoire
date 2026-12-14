@@ -84,7 +84,7 @@ def checkTypes (prog : Program) (strict : Bool) (resolved : List Name := resolve
       laterDecls prog started fd.name
     | .struct i ms =>
       let some sd := prog.structs[i]? | continue
-      started ← resolveStruct prog (prog.structs.length + 1) none started sd.name
+      started ← resolveStruct prog (prog.structs.length + 1) [] started sd.name
       declared := (sd, ms) :: declared
   for (sd, ms) in declared.reverse do
     missing := missing ++ (← checkStruct prog strict sd ms resolved)

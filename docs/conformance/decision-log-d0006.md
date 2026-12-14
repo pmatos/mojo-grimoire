@@ -104,7 +104,7 @@ the suite holds, with or without a `__deinit__`, as the model does, and
 `known.json` no longer lists its programs (#1392, #1394). Its release
 notes for Mojo 1.3.0 record the fix. It still rejects a cycle of arrays,
 after the struct's members, and a `@fieldwise_init` struct whose field
-leads back, not through a list, to the struct that resolved it, with
+leads back, not through a list, to a struct that waits for it, with
 "cannot synthesize fieldwise init because field … has non-copyable and
 non-movable type"; the model follows it
 ([conformance-classes-structs.md](../decisions/conformance-classes-structs.md#cycles-of-structs)).

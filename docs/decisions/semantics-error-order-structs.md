@@ -50,27 +50,33 @@ The compiler resolves a struct's declaration, in step 2, in this order
    declaration at once, if it is not resolved yet, ahead of the
    declarations between the two. So `struct A: var bs: Array[B, 1]`
    reports `B`'s duplicate field before a function declared between
-   them. A field of a struct type resolves nothing.
+   them. A field of a struct type resolves nothing, except in step 3.
 3. A struct that declares no destructor, `__deinit__` or its older name
    `__del__` (#364), gets one synthesized, and a `@fieldwise_init` struct
    that synthesizes its initializer, one that declares no initializer
    repeating it and has no field that breaks `TrivialRegisterPassable`,
-   needs each such field's type to move. When a struct's field leads, not
-   through a list, back to the struct itself, or to the struct that
-   resolved it while that struct's own members wait for it, the field
-   cannot move. A `@fieldwise_init` struct rejects it there: "cannot
+   needs each such field's type to move. A struct waits for the struct
+   that its field reaches when it synthesizes a fieldwise initializer, is
+   `TrivialRegisterPassable`, or reached it through lists or arrays of
+   lists or arrays (`waitsFor`, #1394), and always for a struct that its
+   initializer parameter reaches. A `@fieldwise_init` struct that is not
+   `TrivialRegisterPassable` also resolves the struct of a field by value
+   here, and waits for it. The struct reached waits in turn for every
+   struct that waits for the one that reached it; a struct that does not
+   wait is complete first, and nothing waits for what it reaches. When a
+   field leads, not through a list, back to its own struct, or to a struct
+   that waits for it, the field cannot move. Once every field has resolved
+   what it reaches, a `@fieldwise_init` struct rejects it: "cannot
    synthesize fieldwise init because field 'halves' has non-copyable and
-   non-movable type 'Array[Pair, Int(2)]'", `recursiveStruct`. The
-   resolving struct waits when it synthesizes a fieldwise initializer
-   itself, is `TrivialRegisterPassable`, or reached the field's struct
-   through lists or arrays of lists or arrays (`pendingThrough`, #1394).
+   non-movable type 'Array[Pair, Int(2)]'", `recursiveStruct`
+   (`rejected/fieldwise_cycle_*`).
    So `@fieldwise_init struct Pair: var halves: Array[Pair, 2]` comes
    before an earlier struct's field that cannot be copied, which the type
    phase reports in its step 3, and of `@fieldwise_init` structs
    `A: Array[B, 1]` and `B: Array[A, 1]` the error is at `B`'s field,
    also when `A` reaches `B` through a list. Without `@fieldwise_init`,
-   the cycle is rejected after the struct's members (below), and a
-   dependency through an initializer parameter alone is accepted (#769).
+   the cycle is rejected after the struct's members (below), and so is a
+   cycle closed by a field by value.
    The nightly 1.3.0.dev2026111905 rejected every such field of a struct
    with a synthesized destructor here, as non-'Deinitable', and some
    fields through a list too, a compiler bug (D-0006) that the nightly
@@ -136,8 +142,7 @@ signatures are overloads, which the compiler accepts and the subset
 leaves out (#417).
 
 A cycle through a list is accepted, unless a `@fieldwise_init` struct's
-field closes it, not through a list, back to the struct that resolved it
-and waits for it. A field that closes a cycle is rejected so though the
+field closes it, not through a list, back to a struct that waits for it. A field that closes a cycle is rejected so though the
 resolution reached it through a list: of `@fieldwise_init` structs
 `A: List[B], Array[B, 1]` and `B: Array[A, 1]`, the error is at `B`'s
 field.

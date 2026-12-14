@@ -59,5 +59,5 @@ MojoGrimoire.Check.laterDecl 14813850579473631774
 
 MojoGrimoire.Check.laterDecls 15679941154939423479
 
-MojoGrimoire.Check.checkTypes 14704308216403376943
+MojoGrimoire.Check.checkTypes 11731094064018594956
 ```

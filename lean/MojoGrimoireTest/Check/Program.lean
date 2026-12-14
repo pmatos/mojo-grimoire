@@ -243,7 +243,10 @@ private def cyc (ss : List StructDecl) : Option CheckError := verdict (prog [] [
 -- edge in a cycle that has both kinds does not matter.
 #guard cyc [fw "A" [("bs", .array (.list sB) 1)], fw "B" [("a", sA)]] == none
 #guard cyc [fw "A" [("bs", .list (.array sB 1))], fw "B" [("a", sA)]] == none
-#guard cyc [fw "A" [("bs", .list sB)], fw "B" [("c", sC)], fw "C" [("as", .array sA 1)]] == none
+-- But `B` resolves `C` through its field by value and waits for it, with
+-- `A`, so `C`'s array field back to `A` cannot move.
+#guard cyc [fw "A" [("bs", .list sB)], fw "B" [("c", sC)], fw "C" [("as", .array sA 1)]] ==
+  some (.recursiveStruct "C")
 -- A cycle with no plain edge is accepted when it has a list edge: lists
 -- alone, and a ring of three lists. A `@fieldwise_init` struct whose array
 -- field leads back to the struct that resolves it, which synthesizes a
@@ -300,13 +303,13 @@ private def uncopyable : Option CheckError := some (.uncopyableField "Bad" "r" (
 #guard cyc [resR, bad, withDeinit (fw "A" [("bs", .array (.array sB 1) 1)]),
   fw "B" [("as", .array sA 1)]] == some (.recursiveStruct "B")
 -- `B`, resolved from `A`'s field, reports its duplicate field before `Q`'s
--- type, also from a `@fieldwise_init` struct with `__deinit__`; through a
--- field by value it does not.
+-- type, also from a `@fieldwise_init` struct with `__deinit__` or through
+-- a field by value.
 private def q : StructDecl := fw "Q" [("x", .struct "Nope")]
 private def dupB : StructDecl := fw "B" [("x", .int), ("x", .int)]
 #guard cyc [fw "A" [("bs", .array sB 1)], q, dupB] == some (.duplicate "x")
 #guard cyc [fw "A" [("bs", .list sB)], q, dupB] == some (.duplicate "x")
-#guard cyc [fw "A" [("b", sB)], q, dupB] == some (.unknownVariable "Nope")
+#guard cyc [fw "A" [("b", sB)], q, dupB] == some (.duplicate "x")
 #guard cyc [withDeinit (fw "A" [("bs", .array sB 1)]), q, dupB] ==
   some (.duplicate "x")
 -- A field on a cycle with no list is rejected though the resolution reached it
