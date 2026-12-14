@@ -33,8 +33,8 @@ destroy a temporary once they test it (`testedResult`). Every
 function takes fuel, which each step spends: a run that spends it all
 stops with `outOfFuel`, so every run ends, as does one whose calls nest
 too deep (`nested`). The standard library's
-`range`, which only `List[u](…)` takes, gives the list of its
-`Int`s, whose length the fuel left at the call bounds. The standard
+`range` supplies the elements of a list, whose length the available
+fuel bounds, or a loop, one element at a time. The standard
 library's `print` writes its arguments and gives `None`.
 
 A strict read or destruction requires an initialized value. Conditional
@@ -131,12 +131,12 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   is a list of the same elements: values are trees, so this copies each
   element; a temporary argument is destroyed first.
   $`\mathsf{List}[u](e^+)` with more arguments, which validation always
-  rejects, gets stuck. $`\mathsf{range}(e^*)`, which validation
-  accepts only as the argument of $`\mathsf{List}[u]`, evaluates its
-  arguments as `read` arguments of type $`\mathsf{Int}`, read when the
-  call is made, and gives the list `rangeList` builds from them, with the
-  call's fuel: the end alone counts from 0, and the step is 1 unless a
-  third argument gives it.
+  rejects, gets stuck. $`\mathsf{range}(e^*)` evaluates its arguments
+  as `read` arguments of type $`\mathsf{Int}`, read when the call is
+  made. The end alone counts from 0. The step is 1 unless a third
+  argument gives it. In a list construction, `rangeList` builds the
+  list with the call's fuel. A loop stores the bounds in a private
+  cursor and reads one element at the start of each iteration.
 - *Calls.* A struct with `__init__` is built in a location holding the
   struct with blank fields, passed as `out self`; a `@fieldwise_init` struct from its
   arguments. A function's arguments are evaluated left to right by their
@@ -210,8 +210,8 @@ uses the same loading order and fills its hidden slot then. A literal
   place, $`p\,\hat{}` included, only locates it: nothing is copied and
   nothing is moved. $`\_ = e` locates a place, and destroys any other value $`e`
   gives, but a reference that a call returns (`discardWith`).
-  `print` writes its arguments separated by spaces (`printLine`). `if` and
-  `while` run their blocks in scopes of their own, each iteration of a
+  `print` writes its arguments separated by spaces (`printLine`). `if`,
+  `while` and `for` run their blocks in scopes of their own, each iteration of a
   loop in one (`loopTest`). `break` and `continue` leave the body of the
   innermost loop: the first ends the loop, and the second goes on to its
   next test. `return x` of an owned
@@ -257,7 +257,7 @@ MojoGrimoire.Interp.evalArgs 10438229567742509683
 
 MojoGrimoire.Interp.callFun 12665040619795759761
 
-MojoGrimoire.Interp.evalCall 7705088155484513920
+MojoGrimoire.Interp.evalCall 7313710529327453224
 
 MojoGrimoire.Interp.invertStruct 6960215752154014351
 

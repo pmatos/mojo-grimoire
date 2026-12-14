@@ -21,7 +21,7 @@ a `read`, `mut` or `ref` parameter or to `len`: it is not copied, and it
 stands for its origins. The operands read late, and the places that a call
 changes, are checked as `MojoGrimoire.Check.Change` says. An argument that
 does not fit is reported as `MojoGrimoire.Check.Fit` says, which also gives
-the rules of literals, of `List[u](…)` and of its `range` argument; the
+the rules of literals and of `List[u](…)`. The
 elements of some literals are checked as `MojoGrimoire.Check.Elems` says,
 and the arguments of `range` as `MojoGrimoire.Check.Range` says.
 Temporary expressions added by the destruction of values fill and
@@ -70,6 +70,10 @@ type:
   arguments are typed, so that an argument's own error comes first.
   A call checks its signature (`resolveCallee`, `lateResolution`).
   An undeclared callee is `unknownVariable`.
+  The private operations of a `for` loop follow their own types. The
+  snapshot takes range arguments (`checkRange`). Testing and advancing
+  both read the cursor. The test gives `Bool`, and advancing gives
+  the element type (`checkCursor`).
   The errors of a call come in Mojo's order (`callOrder`): each
   argument's own expression first, typed by `ownArgs`, a literal by its
   elements, then the number of arguments, each argument's type and
@@ -259,7 +263,7 @@ MojoGrimoire.Check.printArg 8958904357218348338
 
 MojoGrimoire.Check.printArgs 2881642885578557092
 
-MojoGrimoire.Check.checkExprAs 16665613342889029828
+MojoGrimoire.Check.checkExprAs 9716790877028220543
 
 MojoGrimoire.Check.checkOperands 12088102038087323702
 

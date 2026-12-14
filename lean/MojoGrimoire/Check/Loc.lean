@@ -49,7 +49,7 @@ theorem intElemBool_field (prog : Program) (q : Place) (f : Name) :
 /-- Whether a variable held this way may be changed: assigned to, or passed
 `mut`. -/
 def Access.canChange : Access → Bool
-  | .readOnly | .refParam => false
+  | .readOnly | .refParam | .iteration => false
   | .alias _ m _ _ => m
   | _ => true
 

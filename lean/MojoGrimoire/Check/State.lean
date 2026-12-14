@@ -65,7 +65,8 @@ open MojoGrimoire.Core
 /-- How a function holds a variable. `owned` is a local variable or a `var`
 parameter; `constructing` the `self` of `__init__`, which starts
 uninitialized and must be initialized when the function returns; `mutable` a
-`mut` parameter; `readOnly` a `read` parameter; `refParam` a `ref`
+`mut` parameter; `iteration` the variable of a `for`, which may change only
+through a local reference; `readOnly` a `read` parameter; `refParam` a `ref`
 parameter, which may not be changed either, but which the compiler
 subscripts as one that may (#282); and `dying` the
 `self` of `__deinit__`, which owns its value and may leave fields moved out.
@@ -77,6 +78,7 @@ inductive Access where
   | owned
   | constructing
   | mutable
+  | iteration
   | readOnly
   | refParam
   | dying
@@ -304,6 +306,13 @@ def elementThroughTransfer : Place → Bool
   | .var _ | .transferred _ => false
   | .field p _ => elementThroughTransfer p
   | .index p _ => throughTransfer p
+
+/-- Whether a reference bound directly to `p` may change its slot. A
+counter itself can be aliased mutably, and no element reached through
+a transfer can. Inference and validation use the same rule (#1029). -/
+def mutableBinding (p : Place) (mutable counter : Bool) : Bool :=
+  if p matches .var _ then mutable || counter
+  else mutable && !elementThroughTransfer p
 
 /-- The place of the part `path` of the variable `x`: the inverse of
 `splitPlace` for a place that goes through no element. -/

@@ -46,7 +46,7 @@ Passing an `Int` or `Bool` by `read` copies its value.
 :::readable MojoGrimoire.Check.Access.canChange MojoGrimoire.Check.Access.asSubscripted MojoGrimoire.Check.canChangeIn MojoGrimoire.Check.placeMutable MojoGrimoire.Check.passedMutable
 *Definition: places that may change.* A function may change a place, by
 assigning to it or passing it `mut`, unless its variable is a `read` or
-`ref` parameter, or a reference that may not be changed; a `ref` binding
+`ref` parameter, a loop counter or an immutable reference. A `ref` binding
 to a place reached through $`p\,\hat{}` may change it, as Mojo allows,
 unless it goes through an element of a place so reached. A
 place passes on a reference that may be changed through, as far as Mojo
@@ -188,9 +188,9 @@ also counts as $`p` passed mutably.
 :::
 
 ```pins
-MojoGrimoire.Check.Access.canChange 3839089737810953064
+MojoGrimoire.Check.Access.canChange 7469965077046620119
 
-MojoGrimoire.Check.Access.asSubscripted 6035560727844215957
+MojoGrimoire.Check.Access.asSubscripted 11450229787721886495
 
 MojoGrimoire.Check.canChangeIn 12988190894333886920
 
@@ -214,7 +214,7 @@ MojoGrimoire.Check.locOf 4749290519612735949
 
 MojoGrimoire.Check.calleeOf 6219175205636512396
 
-MojoGrimoire.Check.throughTemp 2434101086855850691
+MojoGrimoire.Check.throughTemp 10369752502156919464
 
 MojoGrimoire.Check.tempOrigin 893130602669366816
 

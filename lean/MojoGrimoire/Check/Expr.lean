@@ -52,6 +52,12 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       finishCall prog asRef late f sig args ks
     | .error err =>
       match f, args, err with
+      | rangeSnapshot, es, .unknownVariable _ =>
+        checkRange prog .loop es (fun p _ => checkIndices prog p) (fun a _ => typeArg prog a)
+          (fun a _ => checkExprAs prog false a)
+      | rangeMore, [.place (.var x)], .unknownVariable _
+      | rangeNext, [.place (.var x)], .unknownVariable _ =>
+        checkCursor prog x (f == rangeNext)
       | "len", [e], .unknownVariable _ => lenCall prog args (typeArgs prog args) (match e with
         | .place p => do checkIndices prog p; readPlace prog p
         | e@(.list t es) =>

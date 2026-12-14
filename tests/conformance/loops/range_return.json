@@ -1,0 +1,14 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "done 17",
+    "-1",
+    "done 0",
+    "skipped 0",
+    "done 23",
+    "done 1",
+    "24"
+  ],
+  "class": null,
+  "diagnostic": null
+}

@@ -272,6 +272,14 @@ any depth: the compiler finds `copy` and its constraint on the element type
 fails, "expected 'conforms_to(T, Copyable)'", where a struct that cannot be
 copied has no `copy`, `notCopyable` (#428).
 
+The human ruled on 2026-12-13 (#1029, #239) that the numeric constraint
+on `range(True)` also gives `violatedConstraint`. Match “function
+instantiation failed: constraint failed: ” with either “range requires a
+numeric dtype” or “the SIMD type must be numeric”, as a whole. The notes
+differ between optimization levels, so tests cover both directly.
+`range(3, True)` and `List[Int](range(True))` fail earlier with
+`noMatchingInit`.
+
 Rejected: one class per trait. The runner keeps a note only for
 "function instantiation failed", so a pattern cannot see which trait is
 missing, and the human did not approve a runner change.

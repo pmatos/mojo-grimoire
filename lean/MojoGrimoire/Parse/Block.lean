@@ -13,7 +13,7 @@ is a compound statement after a `;` or on the line of a block's `:`, with
 the compiler's first error. A `;` that starts a line, the lexer's
 `lineSemi`, ends the simple statement on the line before, as a `;` on its
 line would, when it stands further right than the innermost `if`, `def`
-or `struct` around that statement: a `while` does not count. Elsewhere it
+or `struct` around that statement. Neither `while` nor `for` counts. Elsewhere it
 is a `;` where a statement starts, a syntax error, as in the compiler
 (#906). `elif` is an `if` in
 the `else` block. `print(…)` is a statement of its own, and `x += e`,
@@ -31,7 +31,10 @@ nothing either: the checker checks `e` against `T` by reference and the
 value is discarded as `_ = e`'s (#401, #756). A bare `var _` is a
 declaration of `_` with no type, which reads the discard pattern. A free
 function, a struct or a field cannot be named `_` (#770). `break` and
-`continue` are the statement `loopExit` (#276). A string
+`continue` are the statement `loopExit` (#276). A `for` is read as a
+loop whose `$for` head holds the iterable and whose first declaration
+binds the counter. This puts the iterable in the enclosing scope and the
+counter in the body before inference introduces a cursor (#1029). A string
 literal on a line of its own is skipped. The first statement of a
 function's body, when it is one, is the function's docstring, which is no
 statement: a `;` that starts the next line is a syntax error. Any other is
@@ -212,6 +215,15 @@ def stmt (fuel : Nat) : P (List Stmt) :=
       let c ← expr n
       rejectLoopCalls
       pure [.whileLoop c (← block false n)]
+    else if ← acceptKw "for" then
+      markStmt
+      let x ← declName
+      expectKw "in"
+      startOperands
+      let source ← expr n
+      let calls ← takeCalls
+      let body ← withLocals [x] (block false n)
+      pure (calls ++ [.whileLoop (.call forHeader [source]) (.decl x .unknown none :: body)])
     else simpleStmts n
 
 /-- Reads the rest of an `if` or `elif`, after its keyword, and gives the

@@ -111,11 +111,11 @@ MojoGrimoire.Check.placeTy.liftM 16312255200435881585
 
 MojoGrimoire.Check.rebase 10783143149041103611
 
-MojoGrimoire.Check.resolvePlace 7007878037625926683
+MojoGrimoire.Check.resolvePlace 17496389217829835518
 
 MojoGrimoire.Check.requireInit 16662098213804381070
 
-MojoGrimoire.Check.readPlace 6129877537683246629
+MojoGrimoire.Check.readPlace 12891401586909184362
 
 MojoGrimoire.Check.shapeOf 14994497511837543560
 

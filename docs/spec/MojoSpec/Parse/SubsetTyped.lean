@@ -91,7 +91,7 @@ their own. A `ref` bound to a strided slice is outside the subset.
 :::readable MojoGrimoire.Parse.TypedScope.rangeOutside MojoGrimoire.Parse.TypedScope.assigned
 *Definition: an explicit initializer.* A call of `range` as the argument
 of $`p.\mathtt{\_\_init\_\_}`, where $`p` is no list, is outside the
-subset, as `range` is anywhere else. In the target of an assignment,
+subset. In the target of an assignment,
 $`q.\mathtt{\_\_init\_\_}` and $`q.\mathtt{\_\_deinit\_\_}` of a list
 $`q` stand for $`q`.
 :::
@@ -111,8 +111,10 @@ says too.
 *Definition: in a block.* The statements are walked in the order of the
 file, each before the statements it holds, and numbered as for the other
 constructs. Each is inferred with the types in scope before it, which it
-may extend; the condition of an `if` or a loop is inferred as a
-condition, and its blocks statement by statement.
+may extend. The condition of an `if` or a `while` is inferred as a
+condition. In a `for`, the iterable is inferred before the counter
+enters scope with the range's element type. The header and its declaration
+share a source line. Each block is walked statement by statement.
 :::
 
 :::readable MojoGrimoire.Parse.Declared.typedOutside MojoGrimoire.Parse.typedOutsideSubset
@@ -141,7 +143,7 @@ MojoGrimoire.Parse.Declared.typedOutside 8534635164515822275
 
 MojoGrimoire.Parse.Stmt.blockTypedOutside 16060889229204227059
 
-MojoGrimoire.Parse.Stmt.typedOutside 12160534019435554287
+MojoGrimoire.Parse.Stmt.typedOutside 11694513811408154201
 
 MojoGrimoire.Parse.foundTyped 10777154662167271852
 

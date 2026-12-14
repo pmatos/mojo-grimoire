@@ -24,7 +24,8 @@ standard error and exits with 3. `N` is the line where the statement that
 holds the first construct in the order of the file starts, or for an
 overload the line of the `def` that repeats the name, and `MESSAGE`
 names the construct: `` a string literal outside `print` ``,
-`` a call of `range` outside `List[T](...)` ``,
+`` a call of `range` outside list construction or a `for` loop ``,
+`` a `for` loop over an iterable other than `range` ``,
 `` the function `f` used as a value ``,
 `` an overloaded function `f` ``, `` an overloaded method `S.m` ``,
 `` a type argument applied to the struct `List` ``,
@@ -65,11 +66,13 @@ The excluded constructs, each temporary:
   parameter named `print`, or a function or a struct of the program of
   that name, makes a `print` call a call of it, so its string literals are
   outside the subset too (#244). Covering them is #238.
-- A call of the standard library's `range` anywhere but as the one
-  argument of `List[T](…)` or its explicit `xs.__init__(…)` form (#1222),
-  such as `var r = range(3)`, `len(range(3))`
-  or `List[Int](range(p.x + range(2)))`: the human ruled on 2026-11-19
-  that the model takes `range` only there (#121). A variable or a parameter in scope, or
+- A `for` loop over anything but the standard library's `range(…)`
+  ([range loops](semantics-loop-exits.md#range-loops), #1029), including
+  a call of a name that hides it.
+- A call of the standard library's `range` outside such a loop header or
+  the one argument of `List[T](…)` or its explicit `xs.__init__(…)` form
+  (#121, #1222). Examples include `var r = range(3)`, `len(range(3))`
+  and `List[Int](range(p.x + range(2)))`. A variable or a parameter in scope, or
   a struct or a function of the program, named `range` hides it, as in a
   call (#176). A destructor's body has `self` alone in scope, as in the
   checker. Covering a range as a value is #239.

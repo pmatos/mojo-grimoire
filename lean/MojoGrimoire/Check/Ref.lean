@@ -191,18 +191,26 @@ def noMemoryOrigin (prog : Program) (vars : List VarState) (p : Place) : Bool :=
   (vars.find? (·.name == (splitPlace p).1)).any fun v =>
     v.access == .readOnly && byValueIn prog v.ty
 
+/-- Whether a reference bound directly to `p` has the access that
+`allowed` tests, including the counter case (`mutableBinding`). -/
+def refAccess (vars : List VarState) (p : Place) (allowed : Access → Bool) : Bool :=
+  (vars.find? (·.name == (splitPlace p).1)).any fun v =>
+    mutableBinding p (allowed v.access) (v.access == .iteration)
+
 /-- The reference that a read place gives, from the variables in scope: its
 type `t`, the places it may be, and whether it may be changed. It may be
 when its variable may be, through `q^.f` too, but not through an element
-of a place reached through `q^` (`elementThroughTransfer`). A `ref`
-binding, whose `expected` is none, of a place with no memory origin is
+of a place reached through `q^` (`elementThroughTransfer`). A direct reference to the
+variable of a `for` can change its slot even though the name itself
+cannot be assigned to (#1029). A `ref` binding, whose `expected` is none, of a place with no memory origin is
 `escapingReference` (#569); a `return` of such a place is rejected by its
 function's origin or by `withinOrigin`. -/
 def refOfPlace (prog : Program) (fn : Name) (p : Place) (t : Ty) (expected : Option Ty) :
     CheckM (Ty × List Place × Bool) := fun s =>
   if expected.isNone && noMemoryOrigin prog s.vars p then
     .error (CheckError.escapingReference fn)
-  else .ok ((t, resolvePlace s.vars p, !elementThroughTransfer p && canChangeIn s.vars p), s)
+  else
+    .ok ((t, resolvePlace s.vars p, refAccess s.vars p Access.canChange), s)
 
 
 /-- Reads the container that the outermost subscript of `p` indexes, with
@@ -295,7 +303,7 @@ element of a place reached through `q^` is subscripted as one that may not
 (`elementThroughTransfer`). -/
 def refSubscripts (prog : Program) (e : Expr) : CheckM Bool := do
   match e with
-  | .place p => pure (!elementThroughTransfer p && (← mayChange p))
+  | .place p => pure (refAccess (← get).vars p Access.subscriptsMutable)
   | e => pure (((← possibleLocation prog e).map (·.2)).getD false)
 
 /-- Whether a returned reference to the place `o` stays within the origin
