@@ -147,16 +147,14 @@ parameter takes, and beginning the next step for any other argument, and
 ends with no parameter, no argument or no mark left.
 :::
 
-:::readable MojoGrimoire.Check.expectCopyArg MojoGrimoire.Check.passPlace
+:::readable MojoGrimoire.Check.passPlace
 *Rule: passing a place.* A place passed to a `read` or `ref` parameter
 must be initialized and of the parameter's type; one passed `mut` must
 also be a place the function may change, before its type is matched:
 a `read` parameter `b: Bool` passed to `mut a: Int` is `immutablePlace`;
 one passed `var` or `deinit`
-is copied implicitly. Copying a function from a place requires the
-parameter names in its type to match, even for an element in a literal.
-A synthesized fieldwise initializer permits different parameter names.
-No argument may be passed `out`. A misfit is
+is copied implicitly, and a function copied so converts as any value
+of its type does. No argument may be passed `out`. A misfit is
 reported as the call's fit says.
 :::
 
@@ -236,7 +234,7 @@ MojoGrimoire.Check.recheckIntElemArgs_place 18217619883267225992
 
 MojoGrimoire.Check.recheckIntElemArgs_other 4193861416772239125
 
-MojoGrimoire.Check.passPlace 771391285340135654
+MojoGrimoire.Check.passPlace 4455892833916914053
 
 MojoGrimoire.Check.typeFirst 17412808474093772337
 
@@ -251,6 +249,4 @@ MojoGrimoire.Check.exprsDrops 7326167548376719139
 MojoGrimoire.Check.ArgLoad.retains 28635453982112513
 
 MojoGrimoire.Check.ArgLoad.borrowedBy 14158073789765569335
-
-MojoGrimoire.Check.expectCopyArg 15476291891330815805
 ```

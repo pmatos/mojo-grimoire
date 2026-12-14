@@ -6,7 +6,7 @@ named where a value is expected is a value of a function type: its
 parameters, with their names and conventions, its result and whether it
 raises (`funTy`). Calling such a value takes the parameters of its type
 (`fnSig`). A value converts to a function type that differs from its own
-in the names of parameters (`fnConverts`). A function named directly
+in the names of its parameters (`fnConverts`). A function named directly
 also converts when the target takes as `var` or `mut` a parameter it takes
 `read`, or may raise where the function does not (`nameConverts`).
 -/
@@ -74,12 +74,20 @@ def nameConverts : Ty → Ty → Bool
   | .fn ps r ra, .fn qs u re => fnParamsConvert ps qs && sameShape r u && (!ra || re)
   | _, _ => false
 
+/-- Whether the parameters `ps` and `qs` have the same conventions and
+exactly the same types, in order, whatever their own names. -/
+def paramsRenamed : FnParams → FnParams → Bool
+  | .nil, .nil => true
+  | .cons _ c t ps, .cons _ d u qs => c == d && t == u && paramsRenamed ps qs
+  | _, _ => false
+
 /-- Whether a value of the function type `a` converts implicitly to the
-other function type `e`: the same but for the names of their parameters
-(`sameShape`). Only a function's name converts further
-(`nameConverts`). -/
+other function type `e`: the same but for the names of its own
+parameters (`paramsRenamed`). The function types inside its parameters
+and its result keep their names (#1398). Only a function's name
+converts further (`nameConverts`). -/
 def fnConverts : Ty → Ty → Bool
-  | a@(.fn ..), e@(.fn ..) => sameShape a e
+  | .fn ps r x, .fn qs u y => paramsRenamed ps qs && r == u && x == y
   | _, _ => false
 
 /-- Every type has a positive size, for the termination of checks that

@@ -129,12 +129,12 @@ private def rejectedAs (ls : List String) (p : CheckError → Bool) : Bool :=
 #guard runLines (inMain ["var x = P"]) == some (.rejected ⟨"main", .unknownVariable "P"⟩)
 
 -- Parameter names are local to each function type. A function copied
--- from a place to a literal element must keep its parameter names.
+-- from a place to a literal element converts by parameter names (#1398).
 #guard rejectedAs ["def plus(x: Int, y: Int) -> Int:", "    return x + y", "def main():",
   "    var g: def(x: Int, x: Int) thin -> Int = plus", "    print(g(1, 2))"] (· matches .duplicate "x")
-#guard rejectedAs ["def inc(x: Int) -> Int:", "    return x + 1", "def main():",
-  "    var h = inc", "    var fs: List[def(Int) thin -> Int] = [h]", "    print(fs[0](1))"]
-  (· matches .typeMismatch ..)
+#guard runLines ["def inc(x: Int) -> Int:", "    return x + 1", "def main():",
+  "    var h = inc", "    var fs: List[def(Int) thin -> Int] = [h]", "    print(fs[0](1))"] ==
+  some (.finished ["2"])
 #guard runLines ["def seven() -> Int:", "    return 7", "@fieldwise_init", "struct Ops(Movable):",
   "    var copy: def() thin -> Int", "def main():", "    var ops = Ops(seven)", "    print(ops.copy())"] ==
   some (.finished ["7"])

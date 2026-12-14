@@ -266,16 +266,6 @@ def plainIndices : Place → Bool
   | .field p _ | .transferred p => plainIndices p
   | .index p i => plainIndices p && ((constInt i).isSome || i matches .place (.var _))
 
-/-- Copying a function from a place to a `var` argument needs its exact
-parameter names, even in a list literal. A synthesized fieldwise
-initializer accepts the ordinary conversion instead (#418). -/
-def expectCopyArg (prog : Program) (fit : Fit) (callee : Name) (expected actual : Ty) : CheckM Unit :=
-  if fnConverts actual expected && actual != expected &&
-      !((fit matches .init (.struct _)) &&
-        (findStruct prog callee).any (fun sd => sd.fieldwiseInit && sd.init.isNone)) then
-    throw (CheckError.typeMismatch expected actual)
-  else expectArg fit expected actual
-
 /-- Passes the place `p` to a parameter of convention `c` and type `t`, of
 a call of fit `fit`. A `var` or `deinit` parameter takes a copy, a `mut`
 one borrows the place as a value that may change, a `read` or `ref` one
@@ -290,7 +280,7 @@ def passPlace (prog : Program) (fit : Fit) (callee : Name) (c : Conv) (t : Ty) (
     let u ← readPlace prog p
     requireMutable p fit
     expectArg fit t u
-  | .owned | .deinit => expectCopyArg prog fit callee t (← copyPlace prog p)
+  | .owned | .deinit => expectArg fit t (← copyPlace prog p)
   | .out => throw (CheckError.invalidConvention callee)
 
 /-- The places a place passed to a parameter passes: through the element
