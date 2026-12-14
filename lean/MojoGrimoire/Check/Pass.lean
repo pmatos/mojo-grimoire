@@ -271,15 +271,20 @@ a call of fit `fit`. A `var` or `deinit` parameter takes a copy, a `mut`
 one borrows the place as a value that may change, a `read` or `ref` one
 reads it, and an `out` one takes no place. A `mut` parameter is given a
 place that may change before its type is matched: an immutable place of
-the wrong type is `immutablePlace`, as the compiler reports it (#884). -/
+the wrong type is `immutablePlace`, as the compiler reports it (#884).
+A `mut` or `ref` parameter binds the place whatever the names of the
+parameters of functions in its type (`expectBound`); a `read` one, as a
+copy does, converts only the names of a function's own parameters
+(`expectArg`). -/
 def passPlace (prog : Program) (fit : Fit) (callee : Name) (c : Conv) (t : Ty) (p : Place) :
     CheckM Unit := do
   match c with
-  | .read | .ref => expectArg fit t (← readPlace prog p)
+  | .read => expectArg fit t (← readPlace prog p)
+  | .ref => expectBound fit t (← readPlace prog p)
   | .mutable => do
     let u ← readPlace prog p
     requireMutable p fit
-    expectArg fit t u
+    expectBound fit t u
   | .owned | .deinit => expectArg fit t (← copyPlace prog p)
   | .out => throw (CheckError.invalidConvention callee)
 

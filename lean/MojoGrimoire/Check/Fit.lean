@@ -80,9 +80,22 @@ def literalCallee : Name := "[]"
 
 /-- Rejects unless the type of an argument, `actual`, is its parameter's,
 `expected`, or converts to it (`fnConverts`), by the error that `fit`
-reports. -/
+reports. A function value that differs only in the names of the function
+types inside its parameters or result (`sameShape`) is `typeMismatch`
+whatever the call, since the compiler does not convert it ("function type
+conversions between closures not supported yet", #932, #1398). -/
 def expectArg (fit : Fit) (expected actual : Ty) : CheckM Unit :=
   unless expected == actual || fnConverts actual expected do
+    if sameShape actual expected then throw (CheckError.typeMismatch expected actual)
+    throw (fit.misfit (CheckError.typeMismatch expected actual))
+
+/-- Rejects unless a place of type `actual` may be bound to a `ref` or
+`mut` parameter of type `expected`: the same type, but for the names of
+the parameters of functions in it, at any depth (`sameShape`), which the
+compiler binds with no conversion (#1398). Otherwise the error is the one
+that `fit` reports. -/
+def expectBound (fit : Fit) (expected actual : Ty) : CheckM Unit :=
+  unless sameShape actual expected do
     throw (fit.misfit (CheckError.typeMismatch expected actual))
 
 /-- The error for a temporary passed `mut` to `callee`: a value that may

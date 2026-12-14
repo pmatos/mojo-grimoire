@@ -36,9 +36,9 @@ compiler's, probed on the nightly 1.3.0.dev2026111905.
   `def(f: def(x: Int) thin -> Int) thin -> Int` does not convert to
   `def(def(Int) thin -> Int) thin -> Int`, "TODO: function type
   conversions between closures not supported yet", `typeMismatch`, on
-  both nightlies (#1398). Lists and arrays require exact element types even in
-  the parameter or result of another function. Each function type has
-  its own parameter names. A repeated name there is `duplicate`.
+  both nightlies (#1398), whatever the call: into an initializer or a
+  literal too, not `noMatchingInit`. Each function type has its own
+  parameter names. A repeated name there is `duplicate`.
 - A function's name converts further (`nameConverts`, `valueAt`, `funRefAt`): a
   `read` parameter may become `mut` or `var`, and a function that does not
   raise may become a raising type. Results must have the same shape. It
@@ -61,8 +61,14 @@ compiler's, probed on the nightly 1.3.0.dev2026111905.
 - Overload resolution counts all function types to which a name converts
   as equal fits, even for a variable. After choosing a candidate, the
   argument itself must convert. This also applies to a literal element.
-- A place passed `mut` or `ref` converts only by parameter names, since
-  the callee may store a function of the wider type into it. The compiler
+- A place passed `mut` or `ref` is bound, not converted: its type may
+  differ from the parameter's in the names of parameters of functions in
+  it, at any depth, as both nightlies run it even when the callee calls
+  or replaces the value (`expectBound`, `sameShape`, #1398). Lists and
+  arrays there require exact element types, names included. A `read`
+  place converts as a value does. A `mut` or `ref` place converts no
+  further, since the callee may store a function of the wider type into
+  it. The compiler
   accepts such a call when the callee never uses the parameter, and fails
   its instantiation when the callee calls it. The human ruled
   `typeMismatch` for the conversion on 2026-12-11 (#932).

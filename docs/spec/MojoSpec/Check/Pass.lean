@@ -153,8 +153,11 @@ must be initialized and of the parameter's type; one passed `mut` must
 also be a place the function may change, before its type is matched:
 a `read` parameter `b: Bool` passed to `mut a: Int` is `immutablePlace`;
 one passed `var` or `deinit`
-is copied implicitly, and a function copied so converts as any value
-of its type does. No argument may be passed `out`. A misfit is
+is copied implicitly, and a function copied so, or passed `read`,
+converts as any value of its type does. A place passed `mut` or `ref` is
+bound, so its type may differ from the parameter's in the names of the
+parameters of functions in it, at any depth. No argument may be passed
+`out`. A misfit is
 reported as the call's fit says.
 :::
 
@@ -234,7 +237,7 @@ MojoGrimoire.Check.recheckIntElemArgs_place 18217619883267225992
 
 MojoGrimoire.Check.recheckIntElemArgs_other 4193861416772239125
 
-MojoGrimoire.Check.passPlace 4455892833916914053
+MojoGrimoire.Check.passPlace 16889312339437507319
 
 MojoGrimoire.Check.typeFirst 17412808474093772337
 
