@@ -55,7 +55,7 @@ def reentered (prog : Program) (edge : Ty → Bool) :
       | (none, d) => (none, v :: d)
 
 /-- The struct on a cycle of fields that the compiler rejects when the
-struct `s` asks whether its field of type `t` can be destroyed or moved
+struct `s` asks whether its field of type `t` can be moved
 trivially:
 the first that the search from the struct of the field's element type
 enters again (`reentered`). A field leads to the struct of its element
@@ -73,6 +73,30 @@ def cycleThrough (prog : Program) (s : Name) (t : Ty) : Option Name :=
     if throughList t then none
     else (reentered prog (!throughList ·) (prog.structs.length + 1) [s] [] v).1
   | _ => none
+
+/-- Whether a field of type `t` leads to a struct that declares
+`__deinit__`: such a struct is not destroyed trivially, whatever it
+holds. -/
+def leadsToDeinit (prog : Program) (t : Ty) : Bool :=
+  match elemBase t with
+  | .struct v => (findStruct prog v).any (·.deinit.isSome)
+  | _ => false
+
+/-- The struct on a cycle of fields that the compiler rejects when the
+struct `sd` asks whether its field of type `t` can be destroyed
+trivially. The search is that of `cycleThrough`, but it enters no struct
+that declares `__deinit__`, and a struct that declares one asks
+nothing: such a struct is not destroyed trivially. Its cycle is found
+later, when it asks whether it can be moved trivially (`cycleThrough`,
+#1401). -/
+def deinitCycle (prog : Program) (sd : StructDecl) (t : Ty) : Option Name :=
+  if sd.deinit.isSome || leadsToDeinit prog t then none
+  else match elemBase t with
+    | .struct v =>
+      if throughList t then none
+      else (reentered prog (fun u => !throughList u && !leadsToDeinit prog u)
+        (prog.structs.length + 1) [sd.name] [] v).1
+    | _ => none
 
 /-- The struct on a cycle of fields that the compiler rejects when the copy
 initializer it synthesizes after `__init__` asks whether a field of type

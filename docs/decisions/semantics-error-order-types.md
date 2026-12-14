@@ -50,14 +50,18 @@ The type phase follows the order of the compiler's first pass (#96 part
    be copied is its error first. That search enters only structs that can
    be copied, by value and through arrays, and the struct checked is not
    on its path (`copyCycle`, `order/type_cycle_copy_*`, #1401).
-   Otherwise such a cycle comes after the last member, and then the copy
-   initializer of a struct that declares no `__init__`. The compiler
-   finds the cycle when it asks whether the struct's fields can be
-   destroyed or moved trivially:
-   it searches the fields in order, by value and through arrays, and
-   reports the first struct it enters a second time, which need not be
-   the struct being checked (`cycleThrough`, `order/type_cycle_late_*`,
-   #1394). A struct it has searched to the end is not searched again. A hidden type, `valueAsType`, takes its
+   Otherwise such a cycle comes after the last member, when the compiler
+   asks whether the struct's fields can be destroyed trivially; then the
+   copy initializer of a struct that declares no `__init__`, with the
+   same copy search as after `__init__`; then the cycle that the compiler
+   finds when it asks whether the fields can be moved trivially. Each
+   search goes through the fields in order, by value and through arrays,
+   and reports the first struct it enters a second time, which need not
+   be the struct being checked (`cycleThrough`, `order/type_cycle_late_*`,
+   #1394). A struct it has searched to the end is not searched again. The
+   search for trivial destruction enters no struct that declares
+   `__del__`, and a struct that declares one does not run it; such a
+   cycle comes in the search for trivial moves (`deinitCycle`, #1401). A hidden type, `valueAsType`, takes its
    place in that order like any error (#193).
 
 ## Resolving a signature where a body first uses it

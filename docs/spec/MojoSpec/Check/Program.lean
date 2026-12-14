@@ -117,9 +117,10 @@ The copy initializer that Mojo synthesizes is
 checked right after `__init__`: the struct's copyability holds, and no
 field that holds an $`\mathsf{ImplicitlyCopyable}` struct by value, taken
 in order, leads to a rejected cycle when it is copied. Otherwise no field
-leads to a rejected cycle, checked after the
-last member, and then the copyability of a struct that declares no
-`__init__`. A field leads to a rejected cycle when the search from it
+leads to a rejected cycle when it is destroyed, checked after the last
+member; then the copyability of a struct that declares no `__init__`,
+with its fields' cycles when they are copied; then no field leads to a
+rejected cycle when it is moved. A field leads to a rejected cycle when the search from it
 enters a struct a second time, which is rejected there, whether or not
 the struct checked lies on that cycle.
 :::
@@ -177,9 +178,9 @@ MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
 MojoGrimoire.Check.memberCheck 1496923754385666584
 
-MojoGrimoire.Check.checkStruct 16582154242415004361
+MojoGrimoire.Check.checkStruct 11447509528985277055
 
-MojoGrimoire.Check.checkCopying 15710462551187119386
+MojoGrimoire.Check.checkCopying 13687394848775117268
 
 MojoGrimoire.Check.located 3041557527262072667
 

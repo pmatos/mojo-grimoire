@@ -32,19 +32,22 @@ type. The successors of a struct, through the fields whose type satisfies
 a predicate, are the structs that those fields lead to, in field order.
 :::
 
-:::readable MojoGrimoire.Check.reentered MojoGrimoire.Check.cycleThrough MojoGrimoire.Check.copyCycle (pin := MojoGrimoire.Check.elemBase) (pin := MojoGrimoire.Check.throughList) (pin := MojoGrimoire.Check.successors)
+:::readable MojoGrimoire.Check.reentered MojoGrimoire.Check.cycleThrough MojoGrimoire.Check.leadsToDeinit MojoGrimoire.Check.deinitCycle MojoGrimoire.Check.copyCycle (pin := MojoGrimoire.Check.elemBase) (pin := MojoGrimoire.Check.throughList) (pin := MojoGrimoire.Check.successors)
 *Definition: rejected cycles.* A field leads to the struct of its element
 type, through a list when some list wraps it. A cycle of fields none of
 which is through a list is rejected: a struct that holds itself, directly
 or through arrays, has no finite layout. A cycle with a field through a
 list is accepted, whatever its other fields, since the list keeps it
 finite, which Appendix A lists as a divergence. Whether a struct $`S` can
-be destroyed or moved trivially is decided by a search from each of its fields
+be moved trivially is decided by a search from each of its fields
 that is not through a list: it follows the fields of each struct in
 order, none through a list, and rejects the first struct that it enters
 a second time, $`S` itself or a struct on a cycle that $`S` reaches.
 A struct whose search ended without entering one is not searched again:
-it reaches no struct the search is within. Whether a field that holds an
+it reaches no struct the search is within. Whether $`S` can be destroyed
+trivially is decided by the same search, which enters no struct that
+declares $`\mathsf{\_\_del\_\_}`; when $`S` declares one, there is
+no search, as such a struct is not destroyed trivially. Whether a field that holds an
 $`\mathsf{ImplicitlyCopyable}` struct $`T` by value can be copied
 trivially is decided by the same search from $`T`, with no struct on its
 path yet, along fields that lead to structs that can be copied: a struct
@@ -68,4 +71,8 @@ MojoGrimoire.Check.reentered 14425094768620638582
 MojoGrimoire.Check.cycleThrough 17637933783691369752
 
 MojoGrimoire.Check.copyCycle 14344479948735133572
+
+MojoGrimoire.Check.leadsToDeinit 13026859439788554613
+
+MojoGrimoire.Check.deinitCycle 8420456188583302901
 ```
