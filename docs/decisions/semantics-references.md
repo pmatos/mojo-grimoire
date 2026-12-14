@@ -113,9 +113,10 @@ choices (#18):
   array elements, but no list element, which has an origin of its own
   (#1395). The caller knows only the origin, so an element taken through
   such a reference, `f(w)[0]`, lies in a list somewhere in `w`:
-  `w["element"]`. A change of `w` as a whole invalidates it, and a change
-  through the reference changes all of `w` (`placeShapes`). A change of
-  one field of `w` does not; #1404 asks for a ruling on that.
+  `w["element"]`. A change of `w` as a whole invalidates it, and so does
+  a change of the whole reference, which changes all of `w`
+  (`changeShape`); a change of one element through it does not. A change
+  of one field of `w` does not either; #1404 asks for a ruling on that.
   A register-passable type such as `Int`, `Bool`, a thin function
   (#418, `functions/origin_*`) or a struct declaring
   `TrivialRegisterPassable` or `RegisterPassable` can supply an origin

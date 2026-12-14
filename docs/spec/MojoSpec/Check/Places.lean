@@ -83,8 +83,11 @@ when the reference's type is not the origin's. So with
 `def f(mut a: W) -> ref [a] List[Int]: return a.x`, the shape of
 `ref r = f(w)[0]` is $`(w, \ast\,[\cdot]_{\mathsf{list}})`, and changing
 `w` as a whole invalidates `r`. A change made through a reference changes
-what it points to, but a change through $`\ast` changes the whole of the
-origin: its steps from $`\ast` on are left out.
+what it points to. A change of a whole part $`\ast` changes the whole
+origin, so its last step is left out, while a change below it, such as
+of an element of the list it is, changes only that place. A reference
+returned within an origin may not have a $`[\cdot]_{\mathsf{list}}` in
+its shape, also below $`\ast`.
 :::
 
 :::readable MojoGrimoire.Check.rejectLackedMember MojoGrimoire.Check.typeField
@@ -146,7 +149,7 @@ MojoGrimoire.Check.rejectLackedMember_readOnly 7183768292038720395
 
 MojoGrimoire.Check.placeShapes 13867194627172340502
 
-MojoGrimoire.Check.changeShape 12133406632096391732
+MojoGrimoire.Check.changeShape 2927380838435789962
 
 MojoGrimoire.Check.targetShapes 24164136377980871
 ```

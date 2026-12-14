@@ -50,7 +50,7 @@ call that returns a reference passed so, its origins; `append` and `pop`
 change their list. A place passed `mut` is changed; an argument passed
 by another convention, `ref` included, changes no place. Validation records the change once the
 call's operands are checked, and marks as invalidated every reference
-bound with `ref` whose origin the change invalidates. The mark of an
+bound with `ref` into a place whose shape the change invalidates. The mark of an
 operand is the number of changes recorded once it is checked.
 :::
 

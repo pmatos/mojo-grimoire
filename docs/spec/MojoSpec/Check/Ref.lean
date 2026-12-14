@@ -166,7 +166,7 @@ MojoGrimoire.Check.refReturn 17786006547765870423
 
 MojoGrimoire.Check.structMisfit 5575797709582066830
 
-MojoGrimoire.Check.withinOrigin 12812537729508186185
+MojoGrimoire.Check.withinOrigin 5872792438211046464
 
 MojoGrimoire.Check.testMisfit 1918204320698322520
 

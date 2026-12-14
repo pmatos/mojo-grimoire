@@ -333,7 +333,9 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
       let (t, located) ← refReturn prog sig.name e sig.result
       expect sig.result t
       let some (origins, _) := located | throw (CheckError.escapingReference sig.name)
-      unless (← origins.allM (withinOrigin prog os)) && !(← tempOrigin prog true e) do
+      let shapes ← targetShapes prog e t origins
+      let shapes ← if shapes.isEmpty then origins.mapM (shapeOf prog) else pure shapes
+      unless shapes.all (withinOrigin os) && !(← tempOrigin prog true e) do
         throw (CheckError.escapingReference sig.name)
     checkExit prog
     modify fun s => { s with live := false }

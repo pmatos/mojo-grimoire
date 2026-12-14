@@ -294,12 +294,12 @@ def valueReturn (prog : Program) : Expr → CheckM Bool
   | .place _ | .transfer _ => pure false
   | e => do pure !(← refCall prog e)
 
-/-- Whether a returned reference to the place `o` stays within the origin
-`os`: `o` is a parameter that `os` names, or a part of one through
-fields and elements of arrays. An element of a list has an origin of its
-own, the list's interior. -/
-def withinOrigin (prog : Program) (os : List Name) (o : Place) : CheckM Bool := do
-  let (x, steps) ← shapeOf prog o
-  pure (os.contains x && !steps.contains .listElem)
+/-- Whether a returned reference to a place of shape `o` stays within the
+origin `os`: `o` is a parameter that `os` names, or a part of one through
+fields and elements of arrays, named or not. An element of a list has an
+origin of its own, the list's interior, also through a part that is not
+named. -/
+def withinOrigin (os : List Name) (o : Shape) : Bool :=
+  os.contains o.1 && !o.2.contains .listElem
 
 end MojoGrimoire.Check

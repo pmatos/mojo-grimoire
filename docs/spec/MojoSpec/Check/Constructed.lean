@@ -15,7 +15,10 @@ An assignment `p = e` can construct its result directly in `p`. The
 assignment fails with `argumentExclusivity` if an argument may change
 a list containing `p`, or if the operation borrows, even immutably, such
 a list or an element of a list held by `p`. Changing a list invalidates
-references into its elements (`invalidates`).
+references into its elements (`invalidates`). Places reached through
+references take the shapes of what they point to (`placeShapes`), and a
+borrow or a destination that is a whole part of an origin that is not
+named stands for the whole origin (`changeShape`).
 
 A function or method returning a reference or a value passed by
 value (`byValueIn`) needs no such destination, except that a generic

@@ -178,11 +178,12 @@ def placeShapes (prog : Program) (p : Place) : CheckM (List Shape) := do
   | some ⟨_, _, .alias _ ss _ _, _, _, _, _, _⟩ => pure (ss.map fun (x, s) => (x, s ++ steps))
   | _ => pure [((splitPlace p).1, steps)]
 
-/-- The shape of a change of the place of shape `m`: a change through a
-part of an origin that is not named changes the origin, so the steps
-from that part on are left out. -/
+/-- The shape of a change of the place of shape `m`: a change of a whole
+part of an origin that is not named changes the origin, so that last
+step is left out. A change below such a part keeps its steps: changing
+an element of a list that the part is changes only that element. -/
 def changeShape (m : Shape) : Shape :=
-  (m.1, m.2.takeWhile (· != .part))
+  if m.2.getLast? == some .part then (m.1, m.2.dropLast) else m
 
 /-- The shapes of what a reference bound to `e`, of type `t`, points to,
 with `origins` its origins: those of the place `e` is (`placeShapes`),
