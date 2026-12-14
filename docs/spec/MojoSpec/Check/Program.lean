@@ -115,10 +115,11 @@ phase uses too). After the source methods and before the supplied
 methods, a `Comparable` struct must have its required strict order.
 The copy initializer that Mojo synthesizes is
 checked right after `__init__`: the struct's copyability holds, and for
-an implicit one no field, taken in order, leads to a rejected cycle back to
-the struct. Otherwise no field leads to such a cycle, checked after the
+an implicit one no field, taken in order, leads to a rejected cycle. Otherwise no field leads to such a cycle, checked after the
 last member, and then the copyability of a struct that declares no
-`__init__`.
+`__init__`. A field leads to a rejected cycle when the search from it
+enters a struct a second time, which is rejected there, whether or not
+the struct checked lies on that cycle.
 :::
 
 :::readable MojoGrimoire.Check.checkCopying MojoGrimoire.Check.located
@@ -129,8 +130,9 @@ implicitly copyable. Otherwise the struct is rejected with
 `uncopyableField`, naming its first such field, as Mojo does at
 the declaration, even when nothing copies the struct. A field's
 struct is copyable as it declares, whatever its own fields. In the
-implicit copy initializer after `__init__`, a field on a rejected cycle
-is the error at its place too. The type phase locates the error of each
+implicit copy initializer after `__init__`, a field that can be copied
+but leads to a rejected cycle is the error at its place too, at the
+struct the search enters again. The type phase locates the error of each
 body there, or gives its missing return (`located`).
 :::
 
@@ -174,7 +176,7 @@ MojoGrimoire.Check.memberCheck 1496923754385666584
 
 MojoGrimoire.Check.checkStruct 70247939142052950
 
-MojoGrimoire.Check.checkCopying 9903928956635206832
+MojoGrimoire.Check.checkCopying 5265331865250655646
 
 MojoGrimoire.Check.located 3041557527262072667
 

@@ -43,15 +43,17 @@ The type phase follows the order of the compiler's first pass (#96 part
    initializer and methods are checked there, signature and body, and its
    destructor's body; a destructor's signature is checked in step 2. The
    copy initializer the compiler synthesizes is checked right after
-   `__init__`, where an implicit one also meets a field that leads to a
-   cycle that the fixed compiler rejects, field by field. Otherwise such
-   a cycle comes after the last member, and then the copy initializer of
-   a struct that declares no `__init__`. The compiler finds the cycle
-   when it asks whether the struct's fields can be destroyed trivially:
+   `__init__`, where an implicit one also meets, field by field, a field
+   that can be copied implicitly but leads to a cycle that the fixed
+   compiler rejects; a field that cannot be copied is its error first.
+   Otherwise such a cycle comes after the last member, and then the copy
+   initializer of a struct that declares no `__init__`. The compiler
+   finds the cycle when it asks whether the struct's fields can be
+   destroyed or moved trivially:
    it searches the fields in order, by value and through arrays, and
    reports the first struct it enters a second time, which need not be
    the struct being checked (`cycleThrough`, `order/type_cycle_late_*`,
-   #1394). A hidden type, `valueAsType`, takes its
+   #1394). A struct it has searched to the end is not searched again. A hidden type, `valueAsType`, takes its
    place in that order like any error (#193).
 
 ## Resolving a signature where a body first uses it

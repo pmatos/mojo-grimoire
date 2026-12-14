@@ -41,9 +41,20 @@ private def chain (n : Nat) (wrap : Ty → Ty) (last : Ty) : List StructDecl :=
 -- the struct it is at, which rejects the field, rather than accepting it.
 -- With fuel enough, a chain that ends in an `Int` enters no struct twice,
 -- and a ring is entered again where it started.
-#guard reentered (structsProgram (chain 4 id .int)) 2 [] "S0" == some "S2"
-#guard reentered (structsProgram (chain 4 id .int)) 5 [] "S0" == none
-#guard reentered (structsProgram (chain 4 id (.struct "S0"))) 5 [] "S0" == some "S0"
+#guard (reentered (structsProgram (chain 4 id .int)) 2 [] [] "S0").1 == some "S2"
+#guard (reentered (structsProgram (chain 4 id .int)) 5 [] [] "S0").1 == none
+#guard (reentered (structsProgram (chain 4 id (.struct "S0"))) 5 [] [] "S0").1 == some "S0"
+
+/-- The structs `S0`, …, `S(n-1)`, each holding the next twice, by value,
+the last holding an `Int`: a lattice with `2^n` paths and no cycle. -/
+private def lattice (n : Nat) : List StructDecl :=
+  (List.range n).map fun i =>
+    fw s!"S{i}" (if i + 1 == n then [("i", .int)]
+      else [("a", .struct s!"S{i + 1}"), ("b", .struct s!"S{i + 1}")])
+
+-- A struct searched to the end is not searched again, so a lattice of
+-- forty levels, with 2^40 paths, is searched at once and accepted (#1401).
+#guard cyc (lattice 40) == none
 
 -- A struct that only reaches a ring reports the ring's first struct it
 -- enters again, not itself (#1394).

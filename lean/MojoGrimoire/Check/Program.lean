@@ -139,20 +139,20 @@ def memberCheck (prog : Program) (strict : Bool) (sd : StructDecl) (resolved : L
 declares its values are: at all for `Copyable`, implicitly for
 `ImplicitlyCopyable`. The first field that cannot is the error, since the
 compiler cannot synthesize the copy initializer from it (#164). With
-`cycles`, a field that leads to a cycle of fields that the compiler
-rejects is the error at its place too, located at the struct on the cycle
+`cycles`, a field that can be copied but leads to a cycle of fields that
+the compiler rejects is the error at its place too, located at the struct on the cycle
 that the compiler names (`cycleThrough`), as it reports it in the
 implicit copy initializer that follows `__init__`. -/
 def checkCopying (prog : Program) (sd : StructDecl) (cycles : Bool := false) :
     Except Rejection Unit :=
   for (f, t) in sd.fields do
-    if cycles then
-      if let some v := cycleThrough prog sd.name t then throw ⟨v, .recursiveStruct v⟩
     let ok := match sd.copying with
       | .none => true
       | .explicit => copyingOf prog t != Copying.none
       | .implicit => copyingOf prog t == Copying.implicit
     unless ok do throw ⟨sd.name, CheckError.uncopyableField sd.name f t⟩
+    if cycles then
+      if let some v := cycleThrough prog sd.name t then throw ⟨v, .recursiveStruct v⟩
 
 /-- The result of the type phase's check of the body at `w`: its error,
 located there, or its missing return, if any. -/

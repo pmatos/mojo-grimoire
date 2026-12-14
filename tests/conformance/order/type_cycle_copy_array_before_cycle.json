@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "uncopyableField",
+  "diagnostic": "cannot synthesize implicit copy constructor because field 'f0' has non-implicitly-copyable type 'Array[S0, Int(2)]'"
+}
