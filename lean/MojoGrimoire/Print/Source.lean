@@ -268,6 +268,10 @@ mutual
 one `if` alone is written `elif`, as the parser reads it. -/
 def stmtLines (d : Nat) : Stmt → List String
   | .ifElse c a b => line d ("if " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines d b
+  | .whileLoop (.call forHeader [source]) (.decl x _ none :: body) =>
+    -- A suite of skipped string literals has no statements, unlike `pass`.
+    line d ("for " ++ x ++ " in " ++ exprText 0 source ++ ":") ++
+      (if body.isEmpty then line (d + 1) "\"\"" else blockLines (d + 1) body)
   | .whileLoop c body => line d ("while " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) body
   | s => line d (simpleText s)
 

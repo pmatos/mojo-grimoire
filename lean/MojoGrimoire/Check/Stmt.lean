@@ -189,12 +189,16 @@ def checkDiscardDecl (prog : Program) (t : Ty) : Option Expr → CheckM Unit
     checkInitValue prog t e (checkExprAs prog true e)
 
 /-- Checks the declaration of the variable `x`, of the type `t`, with an
-optional initializer, and introduces its slot. -/
+optional initializer, and introduces its slot. A value from `$rangeNext`
+is the binding of one iteration of a `for` (#1029). -/
 def checkDecl (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM Unit := do
   checkDeclInput prog x t init
   let us := if init.isSome then [] else [[]]
   let hs := if init.isSome then [[]] else []
-  modify fun s => { s with vars := ⟨x, t, .owned, us, [], hs, [], []⟩ :: s.vars }
+  let access := match init with
+    | some (.call rangeNext _) | some (.withDrops (.call rangeNext _) _ _ _) => Access.iteration
+    | _ => .owned
+  modify fun s => { s with vars := ⟨x, t, access, us, [], hs, [], []⟩ :: s.vars }
 
 /-- Whether `e` is a list literal whose element type is not known yet: a
 value that no initializer of a struct takes. -/

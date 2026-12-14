@@ -14,7 +14,12 @@ that uses one is a syntax error here.
   ([#445](https://github.com/pmatos/mojo-grimoire/issues/445)); the
   methods of `List` the specification lacks are listed under the
   constructs it rejects.
-- `for` loops, and the statements `with`, `match`, `del` and `assert`.
+- A target other than a single name in a `for` loop, including
+  `ref i`, `(i)` and `xs[0]`
+  ([#1379](https://github.com/pmatos/mojo-grimoire/issues/1379)).
+- An `else` block after a `for` or `while` loop
+  ([#1376](https://github.com/pmatos/mojo-grimoire/issues/1376)).
+- The statements `with`, `match`, `del` and `assert`.
 - Static methods, declared with `@staticmethod` and called as `S.m(…)`
   ([#781](https://github.com/pmatos/mojo-grimoire/issues/781)).
 - Errors: `raise`, `try`, `except` and `finally`

@@ -25,8 +25,8 @@ where a statement starts, `;;` and `return;` are syntax errors, and so is
 a compound statement after a `;` or on the line of a block's `:`. A `;`
 that starts a line ends the simple statement on the line before, as a `;`
 on that line would, when it stands further right than the innermost `if`,
-`def` or `struct` around that statement, a `while` not counting;
-elsewhere it is a `;` where a statement starts. `elif` is an `if` in
+`def` or `struct` around that statement. Neither `while` nor `for` counts.
+Elsewhere it is a `;` where a statement starts. `elif` is an `if` in
 the `else` block. `print(…)` is a statement of its own, and `x += e`,
 `x -= e` and `x *= e` are calls of the callees `+=`, `-=` and `*=` with
 `x` and `e`, which inference replaces: by `x.__iadd__(e)` when `x` is a
@@ -83,13 +83,14 @@ s & ::= & \mathsf{pass} \mid \mathsf{break} \mid \mathsf{continue} \mid \mathsf{
  & \mid & p = e \mid p \mathrel{\mathit{op}{=}} e \mid e \\
  & \mid & \mathsf{if}~e~\mathit{block}~(\mathsf{elif}~e~\mathit{block})^*~(\mathsf{else}~\mathit{block})^? \\
  & \mid & \mathsf{while}~e~\mathit{block} \\
+ & \mid & \mathsf{for}~x~\mathsf{in}~e~\mathit{block} \\
 \mathit{line} & ::= & s~(;~s)^*~;^?~\mathsf{newline} \\
 \mathit{block} & ::= & :~\mathit{line} \mid :~\mathsf{newline}~\mathsf{indent}~\mathit{stmt}^*~\mathsf{dedent}
 \end{array}`
 
 Here $`s` is a simple statement, the forms before $`\mathsf{if}`, and a
 statement of a block on its own lines, $`\mathit{stmt}`, is an
-$`\mathsf{if}`, a $`\mathsf{while}` or a $`\mathit{line}`. A block follows
+`if`, `while`, `for` or $`\mathit{line}`. A block follows
 a `:`: a line of simple statements, on the same line, or an indented
 sequence of statements. In a line, `;` separates simple statements and
 may end it; a `;` where a statement starts, so also `;;`, is a syntax
@@ -119,8 +120,13 @@ recorded, an `elif`'s and a simple statement's on the line of its block's
 `:` included, each statement before the statements it holds. The name of a
 `var` or `ref` declaration is read by `declName`, so `fn` there is the
 syntax error for `fn`. A field, an element or a method of a call is read from a binding
-of the call that stands before the statement, or before the `if` whose
-condition holds it (`bindCall`); a `while` condition holds none. A declaration $`\mathsf{var}~\_ = e`, with no type,
+of the call that stands before the statement, including an `if` whose
+condition holds it or a `for` whose iterable holds it (`bindCall`). A
+`while` condition holds none. In `for x in e:`, the loop head holds
+`e` and the body begins with the implicit declaration of `x` on the
+header line. Thus `e` sees the enclosing scope and the body sees
+the counter unless `x` is the discard pattern `_`.
+A declaration $`\mathsf{var}~\_ = e`, with no type,
 declares nothing: it is the discard statement $`\_ = e`, and so is
 $`\mathsf{ref}~\_ = e`. Only the place `_` may be followed by `:` and a
 type: $`\_ : \mathit{type}~(= e)^?` is the declaration named `_` that
@@ -156,7 +162,7 @@ MojoGrimoire.Parse.exprTail 16012444538632422634
 
 MojoGrimoire.Parse.simpleStmts 5464292246982771077
 
-MojoGrimoire.Parse.stmt 8067767097694353731
+MojoGrimoire.Parse.stmt 11996249960919291355
 
 MojoGrimoire.Parse.ifRest 17635888465739249162
 

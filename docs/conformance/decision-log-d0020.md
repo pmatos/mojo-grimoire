@@ -42,22 +42,25 @@ def main():
     print(i)
 ```
 
-No suite program holds these shapes: the pin crashes on most of them, so
-there is no result to record, and where its default level builds one,
-`-O0` rejects it, which `scripts/conformance.py record` refuses. The
-`#guard` tests of `lean/MojoGrimoireTest/Parse/FieldByFieldNested.lean`
-pin the model's outcome on the shapes below that it reads.
+The pin crashes on most affected programs, and where its default
+level builds one, `-O0` rejects it. The recorder therefore cannot use
+these programs. The `#guard` tests of
+`lean/MojoGrimoireTest/Parse/FieldByFieldNested.lean` pin the model's
+outcome on the affected shapes below that it reads. In the corresponding
+`for` loop with the pair assigned whole, both compiler levels print
+`1 2` twice, recorded in `tests/conformance/loops/range_assign_whole.mojo`
+for #1029.
 
 ## Compiler
 
-These runs were made on 2026-12-10 with the pinned nightly
+The compiler runs were made on 2026-12-10 with the pinned nightly
 1.3.0.dev2026111905, with `mojo build` at the default level and at `-O0`:
 
 | Shape | Default level | `-O0` | Model |
 |---|---|---|---|
 | the reproducer, complete at the end of a `while` body | crashes | crashes | `1 2`, `1 2`, `2` |
 | the same with an `if` between the two fields (#793) | crashes | crashes | `1 2`, `1 2`, `2` |
-| the same in a `for _ in range(2)` loop | crashes | crashes | not read: the model reads no `for` loop yet |
+| the same in a `for _ in range(2)` loop | crashes | crashes | `1 2`, `1 2` (#1029) |
 | the same with `String` fields | crashes | crashes | outside the subset (a string literal outside `print`) |
 | complete in an `if` body that ends in `return` | crashes | dominance error | `1` |
 | complete in an `if` body with no `return` | `1 2`, `0` | dominance error | `1 2`, `0` |

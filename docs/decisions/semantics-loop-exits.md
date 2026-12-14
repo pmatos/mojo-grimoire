@@ -35,6 +35,55 @@ exits are written once.
 - A loop with a literal true test ends normally only at a reachable
   `break` of its own. With a literal false test the body cannot run.
 
+## Range loops
+
+The human requested range loops on 2026-12-01 (#239, #1029).
+`for x in range(…):` takes the same one, two or three `Int` arguments,
+in the same order, as [list construction](semantics-list-ranges.md).
+The header evaluates them once, left to right, reading places after the
+later arguments. An argument used for the last time there dies before
+the body. A value needed again by the body lives across the loop.
+
+The parser keeps the iterable on the loop head, outside the new scope,
+and puts the counter declaration first in the body. The source printer
+recovers the `for` from these two parts. Inference takes the snapshot in
+a private cursor, a three-element array holding the next start, the
+excluded stop and the step. The names begin with `$`, which cannot
+occur in an identifier. A fresh name depends on the number of variables
+in scope, including the other cursors. The test asks whether the
+remaining range has an element. The first declaration in each iteration
+takes that element and advances the cursor before a `continue` or a change
+through an alias can affect it. This gives the ordinary loop rules for
+flow, exits, last uses and cleanup, including in nested loops. Even
+`range(0)` has its body checked, and `range(1)` cannot establish a
+definite assignment or a required return.
+
+`x` may shadow a name in the header, and `_` discards the element.
+Each counter gets its own internal name, even if it shadows nothing.
+Otherwise an owned variable of the same name in a separate block
+could cause the counter to be destroyed as that variable.
+A second declaration in the body is `duplicate`. Assigning to `x`,
+updating it in place, or passing it to a `mut` parameter is
+`immutablePlace`. An `Int` transfer `x^` leaves it live. On the pin a
+direct `ref r = x` or `ref r = x^` can change this iteration's slot,
+including via another alias. Two `ref` parameters may borrow `x` in
+one call. Passing `r` with `x` or `r` with itself in that call gives
+`argumentExclusivity`. A reference returned through a `ref` parameter
+passed `x` stays immutable. A reference to `x[0]` would name
+a temporary and is `escapingReference`.
+
+The same `IntRange` arithmetic drives both loops and lists. No loop builds
+a list or narrows the span to `Int`. A zero step or a step facing away
+from the stop gives no elements. A `break` can leave a range spanning
+all but one of the values of `Int` after a single iteration. An
+ill-typed range gives `noMatchingInit`, except for a resolved range
+of `Bool`s, whose [numeric constraint](conformance-classes.md#violated-constraints)
+fails at instantiation. The body then sees a counter of type `Bool`
+during typing, even when its function is never called. An uninitialized
+argument or an ill-sized literal is reported before the constraint.
+Stored range values remain #239, loop `else` clauses #1376 and targets
+beyond a single name #1379.
+
 ## Reachable flow paths
 
 On 2026-11-22 the human ruled on #265 that the model follows the

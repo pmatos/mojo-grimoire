@@ -24,11 +24,12 @@ temporary, since the goal is a specification of the whole of Mojo. A
 program outside the subset is reported with the line where the statement
 that holds the first construct starts, and the text is read no further.
 
-:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideString MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideShadow MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideFnListInit MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.outsideListMember MojoGrimoire.Parse.outsideArrayMember MojoGrimoire.Parse.outsideRaisingCall MojoGrimoire.Parse.shadowApplication MojoGrimoire.Parse.Outside.first
+:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideString MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideFor MojoGrimoire.Parse.outsideShadow MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideFnListInit MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.outsideListMember MojoGrimoire.Parse.outsideArrayMember MojoGrimoire.Parse.outsideRaisingCall MojoGrimoire.Parse.shadowApplication MojoGrimoire.Parse.Outside.first
 *Definition: constructs outside the subset.* A construct outside the
 subset is reported with the line where the statement that holds it starts
 and what it is: a string literal outside `print`, a call of `range`
-outside $`\mathsf{List}[T](\ldots)`, a type argument applied to a struct of the
+outside a list construction or a `for` header, a `for` over any other
+iterable, a type argument applied to a struct of the
 program (`outsideShadow`), an unsupported use of a function as a value,
 a list of functions built with constructor arguments (`outsideFnListInit`),
 an overloaded function or method, a member of a list or of an array whose
@@ -58,7 +59,7 @@ MojoGrimoire.Parse.outsideString 12462135805764742399
 
 MojoGrimoire.Parse.outsideOutSelf 6757449440262919945
 
-MojoGrimoire.Parse.outsideRange 7779921034340739190
+MojoGrimoire.Parse.outsideRange 294509395542865507
 
 MojoGrimoire.Parse.outsideShadow 13463108893414005259
 
@@ -71,4 +72,6 @@ MojoGrimoire.Parse.shadowApplication 996566480614136702
 MojoGrimoire.Parse.Outside.first 17615288020677969667
 
 MojoGrimoire.Parse.outsideFnListInit 17419434637530095998
+
+MojoGrimoire.Parse.outsideFor 3642126134590406660
 ```

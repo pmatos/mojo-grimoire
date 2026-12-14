@@ -178,6 +178,15 @@ that the destruction of values names gets the hidden variable $`\%k`
 a variable of the program, and a name that starts with `%` is one.
 :::
 
+:::readable MojoGrimoire.Core.forHeader MojoGrimoire.Core.rangeSnapshot MojoGrimoire.Core.rangeMore MojoGrimoire.Core.rangeNext MojoGrimoire.Core.rangeCursorTy
+*The cursor of a range loop.* The head of a `for` carries the
+iterable from which the loop takes its bounds. It keeps its next start, its
+excluded stop and its step in a private array of three elements of
+the bound type. Executing a loop requires `Int`. The variable and the
+operations that set it up, test it and take an element have names that
+cannot occur in a program.
+:::
+
 :::readable MojoGrimoire.Core.tempsIn MojoGrimoire.Core.tempsList
 *Definition: the temporaries of an expression.* These are the hidden
 variables that the `temp` expressions in an expression name, in the order
@@ -234,4 +243,14 @@ MojoGrimoire.Core.boolTest 12153861475854511131
 MojoGrimoire.Core.LoopExit 16051971981709104493
 
 MojoGrimoire.Core.LoopExit.keyword 10487624744176691293
+
+MojoGrimoire.Core.rangeCursorTy 17861406860964623901
+
+MojoGrimoire.Core.forHeader 8987271281757530386
+
+MojoGrimoire.Core.rangeSnapshot 14558999188483867187
+
+MojoGrimoire.Core.rangeMore 8768640795133659310
+
+MojoGrimoire.Core.rangeNext 17799193407722452029
 ```

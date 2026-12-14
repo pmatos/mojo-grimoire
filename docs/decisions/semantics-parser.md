@@ -71,13 +71,14 @@ reads but the subset excludes end with exit 3 too
   ([hidden types](conformance-classes-types.md#types-that-a-variable-hides),
   #193, #232).
 - A block is a scope. A `var` or `ref` declared in the block of an `if`, an
-  `else` or a `while` may have the name of a variable or a parameter of an
-  enclosing block: it shadows the outer one from its declaration to the end
-  of its block, as the pin does (#1017). After `Self` is resolved and
-  before inference, the parser gives each such declaration, and each use in
-  its scope, a name of its own, `x$shadowK`, which no program can write
-  (`unshadow`). A use before the declaration, its initializer included,
-  stays the outer variable's, so `var x = x + 1` reads the outer `x`, and
+  `else`, `while` or [`for`](semantics-loop-exits.md#range-loops) may
+  shadow a name in an enclosing block from its declaration to the end of
+  its block (#1017). After resolving `Self` and before inference, the
+  parser gives each such declaration and each use in its scope a name
+  of its own, `x$shadowK`, which no program can write (`unshadow`).
+  Counters also get fresh names (#1029). A use before the declaration,
+  its initializer included, stays the outer variable's. So `var x = x + 1`
+  reads the outer `x`, and
   each variable dies after its own last use. A use renamed is a place, the
   callee of a call of the variable, or `print`, which is then the call of
   the variable named `print`. The checker and elaboration so still see a
@@ -246,8 +247,9 @@ reads but the subset excludes end with exit 3 too
   `lineSemi` with the line's indentation, and changes no indentation for
   that line. The parser takes it as a `;` after that statement when its
   column is greater than the column of the innermost `if`, `def` or
-  `struct` around the statement, a `while` not counting; otherwise it is a
-  `;` where a statement starts, a syntax error, as it is after a `;` that
+  `struct` around the statement. Neither `while` nor `for` counts.
+  Otherwise it is a `;` where a statement starts, a syntax error, as it
+  is after a `;` that
   already ended the statement, as a block's first line, and after a
   function's or a struct's docstring. So after a one-line `if`, a deeper
   `; print(2)` joins the `if`'s body, as on the pin, while a deeper plain

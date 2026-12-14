@@ -62,6 +62,14 @@ def inferCond (prog : Program) (env : TyEnv) (c : Expr) : Expr :=
   if (lacks prog "__bool__" t).isSome then .unary .truth c'
   else toBool prog c' t
 
+/-- The type of a range counter follows the first bound, through open
+literals. A Boolean range binds a Boolean before its numeric constraint
+is checked at instantiation (#1029). -/
+def rangeElement (prog : Program) (env : TyEnv) : List Expr → Ty
+  | .list .unknown es :: _ | .list .int es :: _ => rangeElement prog env es
+  | e :: _ => if env.leafTy prog e == some .bool then .bool else .int
+  | [] => .int
+
 /-- The value `e` of `q[i] = e`, which the compiler reads before it calls
 the getters of the subscripts read late in `i` (#191): such a subscript is
 a call of its getter as a method, made as `e` is evaluated. -/
@@ -104,7 +112,9 @@ def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
     let (e', t) := inferTarget prog env .unknown e
     let e' := borrowedTransfer e'
     let mutable := match e' with
-      | .place p => !env.fixed.contains (splitPlace p).1 && !elementThroughTransfer p
+      | .place p =>
+        let y := (splitPlace p).1
+        mutableBinding p (!env.fixed.contains y) (env.counters.contains y)
       | e' => env.mutableAt prog e'
     (.refDecl x e', match t with
       | some t => { env.push x t with fixed := if mutable then env.fixed else x :: env.fixed
@@ -165,10 +175,25 @@ def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
 `out` parameter `out` is the result, `return e` initializes it with `e`,
 which the model reads as the assignment to it and then a bare `return`; a
 `return` of its bare source name is left for validation to reject,
-even if a declaration in that block shadows it. -/
+even if a declaration in that block shadows it. A `for` snapshots its
+bounds in a fresh cursor before the first test. Every iteration advances
+the cursor before the user body, so a `continue` reaches the next value.
+Each cursor increases the number of names in scope, keeping nested and
+successive loops distinct (#1029). -/
 def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
     List Stmt → List Stmt
   | [] => []
+  | .whileLoop (.call forHeader [.call "range" args]) (.decl x _ none :: body) :: rest =>
+    let cursor := "$cursor" ++ toString env.vars.length
+    let bounds := inferArgs prog env (rangeParams args.length) args
+    let element := rangeElement prog env bounds
+    let storage := rangeCursorTy element
+    let env' := env.push cursor storage
+    let next := Stmt.decl x element (some (.call rangeNext [.place (.var cursor)]))
+    .decl cursor storage (some (.call rangeSnapshot bounds)) ::
+      .whileLoop (.call rangeMore [.place (.var cursor)])
+        (next :: inferBlock prog result out (env'.counter x element) body) ::
+      inferBlock prog result out env' rest
   | .ret (some e) :: rest =>
     match out with
     | some r =>
@@ -212,7 +237,7 @@ def FunDecl.inferStart (resolved : List Name) (fd : FunDecl) : Ty × Option Name
   let result := fd.resultOut.map (·.ty) |>.getD fd.result
   let fixed := fd.params.filter fun p => p.conv == .read || p.conv == .ref
   (result, fd.resultOut.map (·.name),
-    ⟨fd.params.map fun p => (p.name, p.ty), fixed.map (·.name), resolved, []⟩)
+    { vars := fd.params.map fun p => (p.name, p.ty), fixed := fixed.map (·.name), resolved })
 
 /-- Infers inside a function, from its parameters (`FunDecl.inferStart`).
 A function that returns a reference borrows the `p^` it returns
@@ -228,7 +253,7 @@ def inferFun (prog : Program) (resolved : List Name) (fd : FunDecl) : FunDecl :=
 def inferStruct (prog : Program) (resolved : List Name) (sd : StructDecl) : StructDecl :=
   { sd with
     init := sd.init.map (inferFun prog resolved)
-    deinit := sd.deinit.map (inferBlock prog .noneType none ⟨[("self", .struct sd.name)], [], resolved, []⟩)
+    deinit := sd.deinit.map (inferBlock prog .noneType none { vars := [("self", .struct sd.name)], resolved })
     methods := sd.methods.map (inferFun prog resolved) }
 
 /-- Infers inside every declaration of a program, whose supported overload

@@ -5,7 +5,7 @@ holds one as outside the subset, without rejecting it.
 
 ```
 def main():
-    var r = range(3)        # range outside List[T](…)
+    var r = range(3)        # a stored range
     var s = "hello"         # a string literal outside print
 ```
 
@@ -13,7 +13,10 @@ def main():
   `print`. Single and double quotes, ordinary and triple, all follow this
   rule. A docstring supplies no value
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
-- A call of `range` anywhere but as the one argument of `List[T](…)`
+- A `for` loop over anything other than a call to the standard library’s
+  `range` ([#1029](https://github.com/pmatos/mojo-grimoire/issues/1029)).
+- A call of `range` outside a `for` header or the single argument of
+  `List[T](…)` or `xs.__init__(…)` on a list
   ([#239](https://github.com/pmatos/mojo-grimoire/issues/239)).
 - On a function of the program: a transfer `f^` or a subscript `f[…]` of
   its name ([#932](https://github.com/pmatos/mojo-grimoire/issues/932)), a

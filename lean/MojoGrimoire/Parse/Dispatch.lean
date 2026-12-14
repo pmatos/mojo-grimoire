@@ -67,7 +67,7 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The types of the variables in scope, innermost first, the variables
-that may not change: `read` and `ref` parameters, and `ref` bindings that
+that may not change: loop counters, `read` and `ref` parameters, and `ref` bindings that
 may not change what they point to, and the structs that the declarations
 resolve in their order (`MojoGrimoire.Check.resolvedInOrder`), found once
 for the program (#880). -/
@@ -76,12 +76,19 @@ structure TyEnv where
   fixed : List Name := []
   resolved : List Name
   localRefs : List Name := []
+  counters : List Name := []
 
 /-- The type of the variable `x`. -/
 def TyEnv.lookup (env : TyEnv) (x : Name) : Option Ty := env.vars.lookup x
 
 /-- The variables after `x` of type `t` is declared. -/
 def TyEnv.push (env : TyEnv) (x : Name) (t : Ty) : TyEnv := { env with vars := (x, t) :: env.vars }
+
+/-- Bind the counter of a `for` in its body. The name itself is fixed,
+but a `ref` may change the slot (#1029). A discard binds nothing. -/
+def TyEnv.counter (env : TyEnv) (x : Name) (element : Ty) : TyEnv :=
+  if x == "_" then env else
+    { env.push x element with fixed := x :: env.fixed, counters := x :: env.counters }
 
 /-- Whether the place `p` goes into a variable that may change. -/
 def TyEnv.freePlace (env : TyEnv) (p : Place) : Bool :=

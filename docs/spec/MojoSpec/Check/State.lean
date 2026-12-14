@@ -80,6 +80,7 @@ a
 owned         \mathsf{owned}
 constructing  \mathsf{constructing}
 mutable       \mathsf{mutable}
+iteration     \mathsf{iteration}
 readOnly      \mathsf{readOnly}
 refParam      \mathsf{refParam}
 dying         \mathsf{dying}
@@ -91,7 +92,10 @@ of `__init__` is $`\mathsf{constructing}`; a `mut` parameter is
 $`\mathsf{mutable}`; a `read` parameter is $`\mathsf{readOnly}`; a
 `ref` parameter is $`\mathsf{refParam}`, which may not be changed either,
 but which Mojo subscripts as one that may; and the `self` of `__deinit__` is
-$`\mathsf{dying}`. A reference bound with `ref` is
+$`\mathsf{dying}`. The counter of a `for` has
+$`\mathsf{iteration}` access. It cannot be assigned to or passed
+`mut`, but a reference bound directly to it can change that iteration's
+value. A reference bound with `ref` is
 $`\mathsf{alias}(p^*, m, s, t)`: it may point into the places $`p^*`, its
 origins, may be changed when $`m` holds, is subscripted as one that may
 change when $`s` holds, and may point into a temporary, which
@@ -181,6 +185,13 @@ It goes through an element of a place reached through a transfer when
 an index follows $`p\,\hat{}` on that way down, as in $`p\,\hat{}.l[0]`.
 :::
 
+:::readable MojoGrimoire.Check.mutableBinding
+*Direct references.* A reference bound directly to a variable can
+change it when the variable itself may change or is a loop counter.
+Changing a field or element through a reference requires a mutable
+variable. A reference cannot change an element reached through a transfer.
+:::
+
 :::readable MojoGrimoire.Check.initialized MojoGrimoire.Check.uninitialize
 *Definition: initialized parts.* With $`\pi \preceq \rho` for "$`\pi` is
 a prefix of $`\rho`", the part $`\rho` is initialized in $`U` when no
@@ -224,7 +235,7 @@ $`\pi` down to the part just above $`\rho`.
 :::
 
 ```pins
-MojoGrimoire.Check.Access 10407628009956681730
+MojoGrimoire.Check.Access 18428753687853849723
 
 MojoGrimoire.Check.ShapeStep 7797084171291949014
 
@@ -308,4 +319,5 @@ MojoGrimoire.Check.piecesTo 12720132650290453631
 
 MojoGrimoire.Check.LoopEdge 9481888134753461445
 
+MojoGrimoire.Check.mutableBinding 2724985546355297823
 ```

@@ -144,6 +144,24 @@ def tempName (k : Nat) : Name := "%" ++ toString k
 /-- Whether `x` is the hidden variable of a temporary (`tempName`). -/
 def isTempName (x : Name) : Bool := x.startsWith "%"
 
+/-- A raw `for` head, containing its iterable. -/
+@[match_pattern] def forHeader : Name := "$for"
+
+/-- Snapshot the bounds of a range before a loop. -/
+@[match_pattern] def rangeSnapshot : Name := "$range"
+
+/-- Test a cursor for a remaining element. -/
+@[match_pattern] def rangeMore : Name := "$rangeMore"
+
+/-- Take an element and advance the cursor. -/
+@[match_pattern] def rangeNext : Name := "$rangeNext"
+
+/-- The private storage of a range loop, its remaining start, stop and
+step. The three operations `$range`, `$rangeMore` and `$rangeNext` take
+the snapshot, test for an element and consume it respectively. Neither
+their names nor the cursor's can be spelled by a program. -/
+def rangeCursorTy (element : Ty) : Ty := .array element 3
+
 mutual
 /-- The hidden variables of the temporaries in the expression `e`, in the
 order they are filled, as `e` is evaluated: those inside a temporary's

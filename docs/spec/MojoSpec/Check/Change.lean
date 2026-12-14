@@ -124,7 +124,7 @@ Both rejections are checks of the flow phase. A getter with explicit cleanup ret
 ```pins
 MojoGrimoire.Check.mark 10891676139977718732
 
-MojoGrimoire.Check.invalidatedBy 2852972620152562543
+MojoGrimoire.Check.invalidatedBy 9440198005650165772
 
 MojoGrimoire.Check.recordChange 18389985677066644096
 

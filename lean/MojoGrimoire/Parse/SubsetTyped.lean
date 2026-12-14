@@ -295,6 +295,13 @@ def Stmt.typedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
     foundTyped k (Expr.typedOutside sc env (inferCond sc.prog env c))
     let k' ← Stmt.blockTypedOutside sc env (k + 1) a
     pure (← Stmt.blockTypedOutside sc env k' b, env)
+  | .whileLoop (.call forHeader [source]) (.decl x _ none :: body) => do
+    let (source, _) := inferExpr sc.prog env .unknown source
+    foundTyped k (Expr.typedOutside sc env source)
+    let element := match source with
+      | .call "range" args => rangeElement sc.prog env args
+      | _ => Ty.unknown
+    pure (← Stmt.blockTypedOutside sc (env.counter x element) (k + 2) body, env)
   | .whileLoop c body => do
     foundTyped k (Expr.typedOutside sc env (inferCond sc.prog env c))
     pure (← Stmt.blockTypedOutside sc env (k + 1) body, env)

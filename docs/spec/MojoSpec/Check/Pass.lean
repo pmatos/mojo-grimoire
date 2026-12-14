@@ -63,7 +63,7 @@ reported as the initializer's misfit.
 of the instantiation phase, a constant index out of range
 (`CheckError.phase`), or a nested literal's failed SIMD constraint,
 `noMatchingInit` of $`\mathsf{Int}`, is recorded instead of thrown, so
-that `rangeList` can report the errors of all the arguments in its order.
+that `checkRange` can report the errors of all the arguments in its order.
 :::
 
 :::readable MojoGrimoire.Check.Phase.rank MojoGrimoire.Check.CheckError.phase

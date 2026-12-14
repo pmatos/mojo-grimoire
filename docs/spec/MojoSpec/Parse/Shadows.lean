@@ -19,7 +19,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 Declarations that shadow a variable of an enclosing block.
 
 A block is a scope. A variable declared with `var` or bound with `ref` in
-a nested block, the block of an `if`, an `else` or a `while`, may have the
+a nested block of an `if`, an `else`, a `while` or a `for`, may have the
 name of a variable or a parameter of an enclosing block. It is a new
 variable, which shadows the outer one from its declaration to the end of
 its block. Before the declaration, its initializer included, the name is
@@ -35,8 +35,8 @@ the top of a body with a parameter's name, keeps that variable's name: it
 is a redefinition, which validation rejects as `duplicate`.
 
 :::readable MojoGrimoire.Parse.shadowName
-*Definition: the name of a shadowing variable.* The $`k`th declaration
-of a body that shadows a variable, declared as $`x`, stands under the
+*The name of a counter or a shadowing variable.* The $`k`th counter or
+shadowing declaration of a body, declared as $`x`, stands under the
 name $`x\$\mathtt{shadow}k`, which no program can write, since no name
 of a program holds `$`.
 :::
@@ -65,8 +65,11 @@ renames $`e` before it declares $`x`, as $`\mathsf{ref}~x = e` does, and
 $`\mathsf{var}~\_` declares nothing. `print` is a call of the variable
 named `print` when one that shadows another is in scope. The blocks of
 `if`, `else` and `while` are renamed in a scope of their own, which ends
-with them; their condition is renamed in the enclosing scope. A
-`break` or `continue` retains its loop exit.
+with them. Their condition is renamed in the enclosing scope. A
+`for` also evaluates its bounds in the enclosing scope. Each counter
+gets a name of its own even if it shadows nothing, so a variable of
+the same spelling declared after the loop has a separate lifetime.
+A `break` or `continue` retains its loop exit.
 :::
 
 :::readable MojoGrimoire.Parse.bodyUnshadow MojoGrimoire.Parse.FunDecl.unshadow MojoGrimoire.Parse.unshadow
@@ -94,7 +97,7 @@ MojoGrimoire.Parse.Expr.unshadow 8137201326991320187
 
 MojoGrimoire.Parse.Expr.listUnshadow 17422040226074304847
 
-MojoGrimoire.Parse.Stmt.unshadow 16223543740726388565
+MojoGrimoire.Parse.Stmt.unshadow 18063776471183064420
 
 MojoGrimoire.Parse.Stmt.blockUnshadow 13960452519360021509
 

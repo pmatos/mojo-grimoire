@@ -222,6 +222,11 @@ def Stmt.outside (prog : Program) (vs : List Name) (k : Nat) :
     foundIn k (Expr.outside prog vs c)
     let k' ← Stmt.blockOutside prog vs (k + 1) a
     pure (← Stmt.blockOutside prog vs k' b, vs)
+  | .whileLoop (.call forHeader [source]) body => do
+    let .call "range" args := source | throw (k, outsideFor)
+    unless stdRange prog vs do throw (k, outsideFor)
+    foundIn k (Expr.listOutside prog vs args)
+    pure (← Stmt.blockOutside prog vs (k + 1) body, vs)
   | .whileLoop c body => do
     foundIn k (Expr.outside prog vs c)
     pure (← Stmt.blockOutside prog vs (k + 1) body, vs)
