@@ -116,8 +116,7 @@ def checkStmt (prog : Program) (sig : FunDecl) (s : Stmt) : CheckM Unit :=
       let s1 := joinWithEdge e1 e1.continues
       checkLoop pre s1
       let head := { pre with vars := List.zipWith joinMay pre.vars s1.vars,
-                             stale := union pre.stale s1.stale,
-                             interior := union pre.interior s1.interior }
+                             stale := union pre.stale s1.stale }
       if s1.live && head != pre then
         set head
         checkCond prog c
@@ -139,8 +138,7 @@ def checkStmt (prog : Program) (sig : FunDecl) (s : Stmt) : CheckM Unit :=
       let s1 ← get
       checkLoop pre s1
       let head := { pre with vars := List.zipWith joinMay pre.vars s1.vars,
-                             stale := union pre.stale s1.stale,
-                             interior := union pre.interior s1.interior }
+                             stale := union pre.stale s1.stale }
       if s1.live && head != pre then
         set head
         checkCond prog c

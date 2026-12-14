@@ -55,17 +55,14 @@ be read whole. The `self` of `__init__` is the exception: once its fields
 are all assigned, it is whole, unless it was moved out whole before.
 
 A reference into an element of a list is invalidated when the list, or a
-place that holds it, is changed as a whole: assigned, or passed `mut`, or
-`ref` from a place that may be changed, which includes the list methods
-`append` and `pop`. Changing one element of a list does not invalidate
-it, and an array's elements are not invalidated by changes to the array,
-since an array holds them in place. A subscript of an array that may change
-invalidates it too, when the list is inside the array: Mojo
-passes the array to `__getitem__` as a mutable `self`. The state
-records the references bound with `ref` that are invalidated, those that
-only such a subscript invalidated apart, and the
-changes made so far in the current statement, so that an operand located
-before a later operand changes its list is found too.
+place that holds it, is changed as a whole: assigned, or passed `mut`,
+which includes the list methods `append` and `pop`. Changing one element
+of a list does not invalidate it, and an array's elements are not
+invalidated by changes to the array, since an array holds them in place.
+Passing a place `ref` or `read`, or subscripting it, changes nothing. The
+state records the references bound with `ref` that are invalidated, and
+the changes made so far in the current statement, so that an operand
+located before a later operand changes its list is found too.
 
 Validation checks a program in three phases, which report Mojo's
 tiers of errors (`Phase`): the type phase skips the checks of the later
@@ -84,21 +81,20 @@ iteration     \mathsf{iteration}
 readOnly      \mathsf{readOnly}
 refParam      \mathsf{refParam}
 dying         \mathsf{dying}
-alias         \mathsf{alias}(p^*, m, s, t)
+alias         \mathsf{alias}(p^*, m, t)
 ```
 
 A local variable or a `var` parameter is $`\mathsf{owned}`; the `self`
 of `__init__` is $`\mathsf{constructing}`; a `mut` parameter is
 $`\mathsf{mutable}`; a `read` parameter is $`\mathsf{readOnly}`; a
-`ref` parameter is $`\mathsf{refParam}`, which may not be changed either,
-but which Mojo subscripts as one that may; and the `self` of `__deinit__` is
+`ref` parameter is $`\mathsf{refParam}`, which may not be changed either;
+and the `self` of `__deinit__` is
 $`\mathsf{dying}`. The counter of a `for` has
 $`\mathsf{iteration}` access. It cannot be assigned to or passed
 `mut`, but a reference bound directly to it can change that iteration's
 value. A reference bound with `ref` is
-$`\mathsf{alias}(p^*, m, s, t)`: it may point into the places $`p^*`, its
-origins, may be changed when $`m` holds, is subscripted as one that may
-change when $`s` holds, and may point into a temporary, which
+$`\mathsf{alias}(p^*, m, t)`: it may point into the places $`p^*`, its
+origins, may be changed when $`m` holds, and may point into a temporary, which
 $`p^*` leaves out, when $`t` holds.
 :::
 
@@ -144,8 +140,7 @@ cannot. Inside a loop's body, it holds how many variables are in scope
 outside the body, and what the body's `break` statements and its
 `continue` statements leave so far, joined (`LoopEdge`), which a state
 restored to an earlier one keeps. It holds the set of
-references bound with `ref` that are invalidated, the set of those that
-only a subscript of an array invalidated, and the shapes of the
+references bound with `ref` that are invalidated, and the shapes of the
 places changed as a whole so far in the current statement, in order. The state holds the phase too, type, flow or instantiation
 (`Phase`): each phase skips the checks of the others (`flowCheck` and
 `instCheck`, and `flowThrow` and `instThrow` for one that rejects),
@@ -235,7 +230,7 @@ $`\pi` down to the part just above $`\rho`.
 :::
 
 ```pins
-MojoGrimoire.Check.Access 18428753687853849723
+MojoGrimoire.Check.Access 16118020431191023060
 
 MojoGrimoire.Check.ShapeStep 7797084171291949014
 
@@ -259,7 +254,7 @@ MojoGrimoire.Check.VarState 5423415296378895444
 
 MojoGrimoire.Check.Phase 14542947424897948214
 
-MojoGrimoire.Check.State 6024024312512427895
+MojoGrimoire.Check.State 2425744317258608195
 
 MojoGrimoire.Check.CheckM 15563031731104366237
 
@@ -275,15 +270,15 @@ MojoGrimoire.Check.flowThrow 8185863004467649543
 
 MojoGrimoire.Check.InstEvent 6456791325905002468
 
-MojoGrimoire.Check.restoreKeeping 4168013081490237316
+MojoGrimoire.Check.restoreKeeping 15291943460868394226
 
-MojoGrimoire.Check.inTypePhase 17100462658893396756
+MojoGrimoire.Check.inTypePhase 2518042769160885937
 
 MojoGrimoire.Check.instCheck 4199956552677207540
 
 MojoGrimoire.Check.instThrow 6350863323766318582
 
-MojoGrimoire.Check.instRecord 6861925481219546858
+MojoGrimoire.Check.instRecord 12080511153927768094
 
 MojoGrimoire.Check.splitPlace 8045017396450353270
 
@@ -317,7 +312,7 @@ MojoGrimoire.Check.above 1687328629887440970
 
 MojoGrimoire.Check.piecesTo 12720132650290453631
 
-MojoGrimoire.Check.LoopEdge 9481888134753461445
+MojoGrimoire.Check.LoopEdge 11453451547526001724
 
 MojoGrimoire.Check.mutableBinding 2724985546355297823
 ```

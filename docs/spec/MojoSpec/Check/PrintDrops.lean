@@ -36,7 +36,7 @@ directly gives `uninitializedUse`.
 ```pins
 MojoGrimoire.Check.printGroups 16433440676081916913
 
-MojoGrimoire.Check.checkPrintMoves 14958817580556187735
+MojoGrimoire.Check.checkPrintMoves 18078154445759179720
 
 MojoGrimoire.Check.checkPrintLiteralDrops 6968584544220004842
 ```

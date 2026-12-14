@@ -3,15 +3,15 @@ import MojoGrimoire.Interp.Run
 
 /-!
 Tests of the references into an element of a list inside an array, once
-the array is subscripted (#282). The compiler passes an array that may
-change to `__getitem__` as a mutable `self`, which invalidates them: a
-`ref` binding, or an operand located before a later operand subscripts
-the array. Subscripting a list, reading the array whole, or subscripting
-a `read` parameter does not. A literal is built from its elements once
-every operand of its operation is evaluated, so its elements are read
-then. Each verdict and output is the pinned compiler's for the program,
-probed on the nightly 1.3.0.dev2026111905, but where a comment says
-otherwise.
+the array is subscripted (#282, #1395). An array's `__getitem__` takes
+`self` by `ref`, which promises read-only access, so a subscript changes
+nothing: a `ref` binding, or an operand located before a later operand
+subscripts the array, stays valid. A literal is built from its elements
+once every operand of its operation is evaluated, so its elements are
+read then, and a later operand that changes a list invalidates them.
+Each verdict and output is the pinned compiler's for the program, probed
+on the nightly 1.4.0.dev2026121305 where the comments name #1395, and on
+1.3.0.dev2026111905 otherwise.
 -/
 
 namespace MojoGrimoireTest.Parse.ArraySubscripts
@@ -90,46 +90,48 @@ private def stale := staleIn "main" []
 private def prints (body : List String) (out : List String) : Bool :=
   runBody body == some (.finished out)
 
--- An operand located before a later operand subscripts the array.
-#guard stale ["print(v[0][0], v[0])"]
-#guard stale ["print(v[0][0], len(v[0]))"]
-#guard stale ["print(v[0][0] == len(v[0]))"]
-#guard stale ["print(v[0][0] < v[0][0])"]
-#guard stale ["var y = v[0][0] + v[0][0]"]
-#guard stale ["print(v[0][0], v[0][0] + 1)"]
-#guard stale ["print(v[0][0], v[0].copy())"]
-#guard stale ["print(v[0][0], v[0] == v[0])"]
-#guard stale ["two(v[0][0], v[0])"]
-#guard stale ["print(t.a[0][0], t.a[0])"]
-#guard stale ["print(u[0][0][0], u[0])", "print(1)"]
-#guard stale ["print(u[0][0][0], u[0][0])"]
-#guard stale ["print(z[0][0][0], z[0][0])"]
+-- An operand located before a later operand subscripts the array stays
+-- valid (#1395).
+#guard prints ["print(v[0][0], v[0])"] ["1 [1]"]
+#guard prints ["print(v[0][0], len(v[0]))"] ["1 1"]
+#guard prints ["print(v[0][0] == len(v[0]))"] ["True"]
+#guard prints ["print(v[0][0] < v[0][0])"] ["False"]
+#guard prints ["var y = v[0][0] + v[0][0]"] []
+#guard prints ["print(v[0][0], v[0][0] + 1)"] ["1 2"]
+#guard prints ["print(v[0][0], v[0].copy())"] ["1 [1]"]
+#guard prints ["print(v[0][0], v[0] == v[0])"] ["1 True"]
+#guard prints ["two(v[0][0], v[0])"] ["1 [1]"]
+#guard prints ["print(t.a[0][0], t.a[0])"] ["1 [1]"]
+#guard prints ["print(u[0][0][0], u[0])", "print(1)"] ["1 [[1]]", "1"]
+#guard prints ["print(u[0][0][0], u[0][0])"] ["1 [1]"]
+#guard prints ["print(z[0][0][0], z[0][0])"] ["1 [1]"]
 -- The receiver and the base of a subscript are located first too.
-#guard stale ["u[0][0].append(u[0][0][0])"]
-#guard stale ["print(u[0][0][u[0][0][0] - 1])"]
+#guard prints ["u[0][0].append(u[0][0][0])"] []
+#guard prints ["print(u[0][0][u[0][0][0] - 1])"] ["1"]
 -- Through a reference to the array, or to its element.
-#guard stale ["ref e = v", "print(e[0][0], e[0])"]
-#guard stale ["ref e = v[0]", "print(e[0], v[0])"]
+#guard prints ["ref e = v", "print(e[0][0], e[0])"] ["1 [1]"]
+#guard prints ["ref e = v[0]", "print(e[0], v[0])"] ["1 [1]"]
 -- Through a place reached through `p^`, when the later subscript is not.
-#guard stale ["print(t^.a[0][0], t.a[0])"]
+#guard prints ["print(t^.a[0][0], t.a[0])"] ["1 [1]"]
 -- A `ref` binding, used after a later statement subscripts the array.
-#guard stale ["ref r = v[0][0]", "print(len(v[0]))", "print(r)"]
-#guard stale ["ref r = v[0][0]", "var y = v[0][0]", "print(r, y)"]
-#guard stale ["ref r = v[0][0]", "v[0][0] = 5", "print(r)"]
-#guard stale ["ref r = v[0][0]", "r = v[0][0] + 1", "print(r)"]
-#guard stale ["ref r = v[0][0]", "if v[0][0] == 1:", "    print(r)"]
-#guard stale ["ref r = v[0][0]", "if True:", "    print(v[0])", "print(r)"]
--- A store through a reference invalidated by an earlier statement.
-#guard stale ["ref r = v[0][0]", "print(v[0])", "r = 5", "print(v[0])"]
--- An assignment locates its target before it checks the value, so a
--- subscript of an array in the target invalidates the reference that the
--- value reads. The value's own place is located after the target.
-#guard stale ["ref r = v[0][0]", "v[0][0] = r"]
-#guard stale ["ref r = v[0][0]", "v[0][0] = r + 1"]
-#guard stale ["ref r = v2[0][0]", "v2[1][0] = r"]
-#guard stale ["ref r = v[0][0]", "v[0] = [r]"]
-#guard stale ["ref r = u[0][0][0]", "u[0][0][0] = r"]
-#guard stale ["ref r = t.a[0][0]", "t.a[0][0] = r"]
+#guard prints ["ref r = v[0][0]", "print(len(v[0]))", "print(r)"] ["1", "1"]
+#guard prints ["ref r = v[0][0]", "var y = v[0][0]", "print(r, y)"] ["1 1"]
+#guard prints ["ref r = v[0][0]", "v[0][0] = 5", "print(r)"] ["5"]
+#guard prints ["ref r = v[0][0]", "r = v[0][0] + 1", "print(r)"] ["2"]
+#guard prints ["ref r = v[0][0]", "if v[0][0] == 1:", "    print(r)"] ["1"]
+#guard prints ["ref r = v[0][0]", "if True:", "    print(v[0])", "print(r)"] ["[1]", "1"]
+-- A store through a reference after an earlier statement subscripts the
+-- array.
+#guard prints ["ref r = v[0][0]", "print(v[0])", "r = 5", "print(v[0])"] ["[1]", "[5]"]
+-- An assignment locates its target before it checks the value, and a
+-- subscript of an array in the target leaves the reference that the value
+-- reads valid.
+#guard prints ["ref r = v[0][0]", "v[0][0] = r"] []
+#guard prints ["ref r = v[0][0]", "v[0][0] = r + 1"] []
+#guard prints ["ref r = v2[0][0]", "v2[1][0] = r"] []
+#guard prints ["ref r = v[0][0]", "v[0] = [r]"] []
+#guard prints ["ref r = u[0][0][0]", "u[0][0][0] = r"] []
+#guard prints ["ref r = t.a[0][0]", "t.a[0][0] = r"] []
 #guard prints ["v2[1][0] = v2[0][0]", "print(v2[1])"] ["[1]"]
 #guard prints ["ref r = w[0]", "w[0] = r", "print(w)"] ["[1, 2]"]
 #guard prints ["ref r = aa[0][0]", "aa[0][0] = r", "print(aa[0])"] ["[1]"]
@@ -138,17 +140,17 @@ private def prints (body : List String) (out : List String) : Bool :=
 #guard match runBody ["ref r = v[0][0]", "v[nope][0] = r"] with
   | some (.rejected ⟨"main", .unknownVariable _⟩) => true
   | _ => false
--- A value's own type error comes before the invalidation that the target
--- makes.
+-- A value's own type error is reported.
 #guard match runBody ["ref r = v[0][0]", "v[0][0] = r and True"] with
   | some (.rejected ⟨"main", .typeMismatch _ _⟩) => true
   | _ => false
--- The elements of a literal are read once its operation's operands are.
-#guard stale ["print([v[0][0]], v[0])"]
-#guard stale ["pair([v[0][0]], v[0])"]
-#guard stale ["var q = [v[0][0], v[0][0]]"]
-#guard stale ["print([v[0][0]] == [v[0][0]])"]
--- ... also a list's, which a later operand changes.
+-- The elements of a literal are read once its operation's operands are,
+-- after the later subscripts of the array.
+#guard prints ["print([v[0][0]], v[0])"] ["[1] [1]"]
+#guard prints ["pair([v[0][0]], v[0])"] ["[1] [1]"]
+#guard prints ["var q = [v[0][0], v[0][0]]"] []
+#guard prints ["print([v[0][0]] == [v[0][0]])"] ["True"]
+-- A later operand that changes a list invalidates them.
 #guard stale ["print([w[0]], w.pop())"]
 #guard stale ["print([x, w[0]], w.pop())"]
 #guard stale ["print([w[0]] == [w.pop()])"]
@@ -164,13 +166,13 @@ private def prints (body : List String) (out : List String) : Bool :=
 #guard prints ["var b = [1]", "var r: Array[Array[Int, 1], 2] = [[1], [0]]", "print(r > [[b[0]], b^])"]
   ["False"]
 -- Its places are read after the operation's later operands, which may
--- invalidate them (#308).
-#guard stale ["print([[v[0][0]]], v[0])"]
-#guard stale ["print([[v[0][0]]], v[0][0])"]
-#guard stale ["print([[v[0][0]]], len(v[0]))"]
+-- invalidate them (#308), but a subscript of an array does not (#1395).
+#guard prints ["print([[v[0][0]]], v[0])"] ["[[1]] [1]"]
+#guard prints ["print([[v[0][0]]], v[0][0])"] ["[[1]] 1"]
+#guard prints ["print([[v[0][0]]], len(v[0]))"] ["[[1]] 1"]
 #guard stale ["print([[w[0]]], w.pop())"]
 -- ... at any depth.
-#guard stale ["print([[[v[0][0]]]], v[0])"]
+#guard prints ["print([[[v[0][0]]]], v[0])"] ["[[[1]]] [1]"]
 #guard stale ["print([[[w[0]]]], w.pop())"]
 -- ... but not after a sibling place.
 #guard prints ["var q: List[List[Int]] = [v[0].copy(), [v[0][0]]]", "print(q)"] ["[[1], [1]]"]
@@ -202,29 +204,29 @@ private def method (conv : String) : List String :=
   ["@fieldwise_init", "struct S(Movable):", "    var a: Array[List[Int], 1]",
    s!"    def m({conv}self):", "        print(self.a[0][0], self.a[0])", ""]
 
--- An array held `mut`, `ref` or `var`, as a parameter or as `self`.
-#guard staleIn "mt" (fn "mt" "mut ") ["mt(v)"]
-#guard staleIn "rf" (fn "rf" "ref ") ["rf(v)"]
-#guard staleIn "own" (fn "own" "var ") ["own(v^)"]
-#guard staleIn "rfAlias" ["def rfAlias(ref v: Array[List[Int], 1]):", "    ref e = v",
-  "    print(e[0][0], e[0])", ""] ["rfAlias(v)"]
-#guard staleIn "T2.__init__" ["struct T2(Movable):", "    var a: Array[List[Int], 1]",
+-- An array held `mut`, `ref` or `var`, as a parameter or as `self`, is
+-- subscripted as any other (#1395).
+#guard runWith (fn "mt" "mut ") ["mt(v)"] == some (.finished ["1 [1]"])
+#guard runWith (fn "rf" "ref ") ["rf(v)"] == some (.finished ["1 [1]"])
+#guard runWith (fn "own" "var ") ["own(v^)"] == some (.finished ["1 [1]"])
+#guard runWith ["def rfAlias(ref v: Array[List[Int], 1]):", "    ref e = v",
+  "    print(e[0][0], e[0])", ""] ["rfAlias(v)"] == some (.finished ["1 [1]"])
+#guard runWith ["struct T2(Movable):", "    var a: Array[List[Int], 1]",
   "    def __init__(out self):", "        self.a = [[1]]", "        print(self.a[0][0], self.a[0])", ""]
-  ["var t2 = T2()", "print(t2.a[0])"]
--- A reference that a call returns through a `mut` parameter may change;
--- one through a `read` parameter may not, and its subscript changes nothing.
-#guard stale ["ref e = firstMut(v)", "print(e[0][0], e[0])"]
+  ["var t2 = T2()", "print(t2.a[0])"] == some (.finished ["1 [1]", "[1]"])
+-- A reference that a call returns, through a `mut` or a `read` parameter.
+#guard prints ["ref e = firstMut(v)", "print(e[0][0], e[0])"] ["1 [1]"]
 #guard prints ["ref e = firstRead(v)", "print(e[0][0], e[0])"] ["1 [1]"]
--- A `ref` binding to a place reached through `p^` may change it.
-#guard stale ["ref e = t^.a", "print(e[0][0], e[0])"]
+-- A `ref` binding to a place reached through `p^`.
+#guard prints ["ref e = t^.a", "print(e[0][0], e[0])"] ["1 [1]"]
 -- On a later iteration of a loop, and only while the reference is in scope.
-#guard stale ["ref r = v[0][0]", "var i = 0", "while i < 2:", "    print(r)", "    print(v[0])",
-  "    i += 1"]
+#guard prints ["ref r = v[0][0]", "var i = 0", "while i < 2:", "    print(r)", "    print(v[0])",
+  "    i += 1"] ["1", "[1]", "1", "[1]"]
 #guard prints ["if True:", "    ref r = v[0][0]", "    print(v[0])", "ref r = v[0][0]", "print(r)"]
   ["[1]", "1"]
-#guard staleIn "S.m" (method "mut ") ["var s = S([[1]])", "s.m()"]
-#guard staleIn "S.m" (method "ref ") ["var s = S([[1]])", "s.m()"]
--- A `read` parameter or `self` is subscripted as one that may not change.
+#guard runWith (method "mut ") ["var s = S([[1]])", "s.m()"] == some (.finished ["1 [1]"])
+#guard runWith (method "ref ") ["var s = S([[1]])", "s.m()"] == some (.finished ["1 [1]"])
+-- A `read` parameter or `self`.
 #guard runBody ["rd(v)", "rdAlias(v)", "t.rs()"] == some (.finished ["1 [1]", "1 [1]", "1 [1]"])
 
 -- None of these subscripts invalidates a reference that is still to be read.
@@ -247,15 +249,12 @@ private def method (conv : String) : List String :=
 #guard prints ["print(len([v[0][0]]), v[0])"] ["1 [1]"]
 #guard prints ["print([v[0][0]] == [1], v[0])"] ["True [1]"]
 #guard prints ["var q = [v[0][0]]", "print(q, v[0])"] ["[1] [1]"]
--- A store through a reference that its own value invalidates: the
--- compiler locates the reference before the value, and the store is not
--- rejected; a later read of the reference is.
+-- A store through a reference whose value subscripts the array.
 #guard prints ["ref r = v[0][0]", "r = v[0][0] + 1", "print(v[0])"] ["[2]"]
 
--- A comparison with a literal that part 2 of #166 converts is rejected
--- too: the subscript on the right invalidates the element that the
--- literal reads late, as the pin says.
-#guard stale ["print([v[0][0]] == v[0])"]
-#guard stale ["print([v[0][0]] == v[0].copy())"]
+-- A comparison with a literal that part 2 of #166 converts: the subscript
+-- on the right leaves the element that the literal reads late valid.
+#guard prints ["print([v[0][0]] == v[0])"] ["True"]
+#guard prints ["print([v[0][0]] == v[0].copy())"] ["True"]
 
 end MojoGrimoireTest.Parse.ArraySubscripts

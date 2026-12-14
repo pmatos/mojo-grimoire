@@ -181,13 +181,13 @@ private def prints (ls : List String) : Option (List String) :=
 #guard rejection ["def main():", "    ref r = psame(pmk(1))", "    psame(r)", "    print(r.v)"] ==
   some ("main", .notAPlace "psame")
 
--- A reference into a temporary and a place it aliases, passed mutably to
--- the other `ref` parameter: the compiler reports the aliasing (#381).
-#guard rejection ["def main():", "    var y = T(5)", "    ref r = pick(y, T(1), True)",
-    "    print(vv(pick(r, y, False)))"] == some ("main", .argumentExclusivity (.var "y"))
+-- A reference into a temporary and a place it aliases, passed to the
+-- other `ref` parameter: both borrows are immutable (#381, #1395), and the
+-- compiler prints `drop 1`, `drop 5`, `5`.
+#guard prints ["def main():", "    var y = T(5)", "    ref r = pick(y, T(1), True)",
+    "    print(vv(pick(r, y, False)))"] == some ["drop 1", "drop 5", "5"]
 
-#guard rejection ["def main():", "    var y = T(5)",
-    "    print(vv(pick(pick(y, T(1), True), y, False)))"] ==
-  some ("main", .argumentExclusivity (.var "y"))
+#guard prints ["def main():", "    var y = T(5)",
+    "    print(vv(pick(pick(y, T(1), True), y, False)))"] == some ["drop 1", "drop 5", "5"]
 
 end MojoGrimoireTest.Check.TempRefs

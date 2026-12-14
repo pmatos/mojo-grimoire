@@ -95,7 +95,7 @@ MojoGrimoire.Check.findVar 5297501606184221531
 
 MojoGrimoire.Check.lookup 9045430444349224769
 
-MojoGrimoire.Check.setVar 5213493360591585008
+MojoGrimoire.Check.setVar 4293030779369471348
 
 MojoGrimoire.Check.setVar.go 1544094974719714913
 
@@ -111,11 +111,11 @@ MojoGrimoire.Check.placeTy.liftM 16312255200435881585
 
 MojoGrimoire.Check.rebase 10783143149041103611
 
-MojoGrimoire.Check.resolvePlace 17496389217829835518
+MojoGrimoire.Check.resolvePlace 15114854124759982908
 
 MojoGrimoire.Check.requireInit 16662098213804381070
 
-MojoGrimoire.Check.readPlace 12891401586909184362
+MojoGrimoire.Check.readPlace 5458304460248476526
 
 MojoGrimoire.Check.shapeOf 14994497511837543560
 

@@ -7,13 +7,11 @@ built in place (#309). An operation that builds a dropped value, such as a
 call, a method call, an initializer or a copy, ends the old element once its
 operands are read, before it runs, at the place the indices name once they
 are evaluated. That is so unless it reads by reference a place that is not
-apart from the element, such as another element of the same list or the
-whole list: then the old element dies when the new value is stored, as
-[#685](https://github.com/pmatos/mojo-grimoire/issues/685) records for a
-call that reads the list. A transfer leaves the old element to the store.
-Each expected outcome is the pinned compiler's, but the one that a call
-reading the whole list gives (#685). The programs are parsed from text, one
-line per string, after the shared declarations.
+apart from the element, such as another element of the same list: then
+the old element dies when the new value is stored. A call that borrows the
+whole list is rejected (#1396). A transfer leaves the old element to the
+store. Each expected outcome is the pinned compiler's. The programs are
+parsed from text, one line per string, after the shared declarations.
 -/
 
 namespace MojoGrimoireTest.Elab.InPlace
@@ -76,12 +74,10 @@ private def inMain (ls : List String) : Option Outcome := (prog ls).map (run · 
     "init 9", "del T 4", "del T 5", "take 9", "init 9", "del T 8", "del T 9", "take 3",
     "init 9", "del T 3", "del T 9", "takeInt 9", "init 9", "9 9", "del T 9", "del T 9"])
 
--- A call that reads the whole list keeps the old element alive to the store
--- (#685): the compiler ends it once the operands are read.
+-- A call that builds its result in an element may not borrow the whole
+-- list (#1396): the compiler reports the aliasing.
 #guard inMain ["    var hs: List[T] = [T(7), T(8)]", "    hs[0] = takeList(hs)",
-  "    print(hs[0].n)"] ==
-  some (.finished ["init 7", "init 8", "takeList 2", "init 9", "del T 7", "9", "del T 9",
-    "del T 8"])
+  "    print(hs[0].n)"] matches some (.rejected ⟨"main", .argumentExclusivity _⟩)
 
 -- A transfer builds nothing in place: the old element dies at the store.
 #guard inMain ["    var hs: List[T] = [T(7), T(8)]", "    var u = T(3)", "    hs[1] = u^",

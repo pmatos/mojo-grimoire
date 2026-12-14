@@ -34,9 +34,9 @@ uninitialized use until `x` gets a value. If `x = 1` comes first, `r`
 reads as `1`.
 
 A function returns a reference within its own origin: each origin of the
-returned reference is a parameter the origin names, or an element of an
-array, at any depth, of one. Mojo gives a field and an element of a
-list an origin of their own. A `read` parameter of type `Int` or `Bool` has
+returned reference is a parameter the origin names, or a part of one
+through fields and elements of arrays, at any depth. An element of a
+list has an origin of its own. A `read` parameter of type `Int` or `Bool` has
 no memory origin, so an origin may not name one, which validation reports
 when no other declaration's resolution may fail first.
 
@@ -77,9 +77,8 @@ through an element of a place reached through $`p\,\hat{}`, such as
 element's getter as a value that cannot be changed.
 There is one more case. In `for i in range(…):`, both `ref x = i`
 and `ref x = i^` give a mutable reference to this iteration's counter.
-When a call takes two `ref` arguments, `(i, i)` gives two immutable
-loans. Passing `(x, x)` or `(i, x)` violates exclusivity because the
-reference `x` passes the counter mutably.
+When a call takes two `ref` arguments, `(i, i)`, `(x, x)` and `(i, x)`
+give immutable loans, which may overlap.
 A call that returns a reference through a `ref` parameter passed `i`
 still gives an immutable reference.
 A call gives its origins as a located operand. A `return` names its
@@ -130,25 +129,13 @@ returned reference to such a place is $`\mathsf{escapingReference}` by
 the rule of a returned reference, or of a declared origin.
 :::
 
-:::readable MojoGrimoire.Check.refSubscripts
-*Rule: references that a subscript changes.* A reference bound with
-`ref` is subscripted as one that may change when it may be changed, as
-the rule above finds, with each `ref` parameter taken as one that may
-change, and each reference as one that may when it is subscripted so. Mojo does not know a `ref` parameter's mutability, so it
-subscripts `ref e = v`, with `v` a `ref` parameter, as one that may
-change, though nothing may be changed through `e`. A reference that a
-call returns through a `read` parameter is subscripted as one that may
-not, and neither is a reference to an element of a place reached through
-$`p\,\hat{}`.
-:::
-
 :::readable MojoGrimoire.Check.withinOrigin
 *Rule: a returned reference.* A function that returns a reference returns
-one within its origin: each origin of the returned location, with its
-indices into arrays left out, is a parameter the origin names. Mojo
-gives a field and an element of a list an origin of their own, so returning
-one, or anything under one, is $`\mathsf{escapingReference}`; an element
-of an array, at any depth, stays within the array's origin.
+one within its origin: each origin of the returned location is a
+parameter the origin names, or a part of one through fields and elements
+of arrays, at any depth. An element of a list has an origin of its own,
+the list's interior, so returning one, or anything under one, is
+$`\mathsf{escapingReference}`.
 :::
 ```pins
 MojoGrimoire.Check.checkRefCall 15736121414666853354
@@ -161,7 +148,7 @@ MojoGrimoire.Check.valueReturn 4828222662030663312
 
 MojoGrimoire.Check.noneValue 12822490661116135947
 
-MojoGrimoire.Check.locatePlace 13637996375472815313
+MojoGrimoire.Check.locatePlace 946314504195974201
 
 MojoGrimoire.Check.readOuterIndexBase 1421313206474741548
 
@@ -179,9 +166,7 @@ MojoGrimoire.Check.refReturn 17786006547765870423
 
 MojoGrimoire.Check.structMisfit 5575797709582066830
 
-MojoGrimoire.Check.refSubscripts 9235193145735171725
-
-MojoGrimoire.Check.withinOrigin 16684585582372494429
+MojoGrimoire.Check.withinOrigin 12812537729508186185
 
 MojoGrimoire.Check.testMisfit 1918204320698322520
 

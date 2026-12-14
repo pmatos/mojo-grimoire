@@ -79,7 +79,7 @@ MojoGrimoire.Check.receiverByCopy 17396927207367682626
 
 MojoGrimoire.Check.consumedTemp 18335443534636029288
 
-MojoGrimoire.Check.bindOrigins 13232235696597047899
+MojoGrimoire.Check.bindOrigins 1666597145284834620
 
 MojoGrimoire.Check.deadCall_of_core 7156438942945082738
 
@@ -104,5 +104,4 @@ MojoGrimoire.Check.ownedArgs 322369968999606070
 MojoGrimoire.Check.Signature.liveRef 18097143750362831397
 
 MojoGrimoire.Check.Signature.ownedOrigin 17055626177372101744
-
 ```

@@ -145,11 +145,11 @@ private def outside (body : List String) (i : Nat) (m : String) : Bool :=
 #guard rejects ["var yss: List[List[Int]] = [[1]]", "var xs = List[Int](yss[0]^)"]
   (.transferFromElement (.index (.var "yss") (.int 0)))
 
--- A mutable source is passed `ref` as a mutable reference, which may change
--- it: a reference into one of its elements is invalidated. Through `e^`, or
--- from a `read` parameter, it is not.
-#guard rejects ["var ys: List[Int] = [1, 2]", "ref e = ys[0]", "var xs = List[Int](ys)",
-  "print(e, xs)"] (.invalidatedReference (.var "e"))
+-- The source is passed `ref`, which promises read-only access, so a
+-- reference into one of its elements stays valid (#1395), as through `e^`
+-- or from a `read` parameter.
+#guard prints ["var ys: List[Int] = [1, 2]", "ref e = ys[0]", "var xs = List[Int](ys)",
+  "print(e, xs)"] ["1 [1, 2]"]
 #guard prints ["var ys: List[Int] = [1, 2]", "ref e = ys[0]", "var xs = List[Int](ys^)",
   "print(e, xs)"] ["1 [1, 2]"]
 #guard runLines (lib ++ ["def f(ys: List[Int]):", "    ref e = ys[0]",
@@ -163,8 +163,9 @@ private def outside (body : List String) (i : Nat) (m : String) : Bool :=
 #guard prints ["var xss: List[List[Int]] = [[1], [2]]", "xss[0] = List[Int](xss[1])",
   "print(xss)"] ["[[2], [2]]"]
 
--- A ref parameter may pass on a mutable borrow for exclusivity (#139).
--- A read parameter rules it out. Neither suffices for a mut argument.
+-- A result built in an element may not borrow its list, even immutably,
+-- through a `ref` or a `read` parameter (#1396). Neither suffices for a
+-- `mut` argument.
 private def buildRow (ys : String) (body : List String) : Option Outcome :=
   runLines (lib ++ ["def build(ref x: List[Int]) -> List[Int]:", "    return x.copy()",
     "def change(mut x: List[Int]) -> List[Int]:", "    return x.copy()",
@@ -176,9 +177,10 @@ private def buildRow (ys : String) (body : List String) : Option Outcome :=
   some (.rejected ⟨"f", .argumentExclusivity (.var "xss")⟩)
 #guard buildRow "ref ys" ["xss[0] = build(pick(xss, ys))"] ==
   some (.rejected ⟨"f", .argumentExclusivity (.var "xss")⟩)
-#guard buildRow "ref ys" ["ref r = pick(xss, ys)", "xss[0] = build(r)"] ==
-  some (.rejected ⟨"f", .argumentExclusivity (.var "r")⟩)
-#guard buildRow "ys" ["xss[0] = List[Int](pick(xss, ys))"] == some (.finished ["[[5], [2]]"])
+#guard buildRow "ref ys" ["ref r = pick(xss, ys)", "xss[0] = build(r)"] matches
+  some (.rejected ⟨"f", .argumentExclusivity _⟩)
+#guard buildRow "ys" ["xss[0] = List[Int](pick(xss, ys))"] matches
+  some (.rejected ⟨"f", .argumentExclusivity _⟩)
 #guard buildRow "ref ys" ["xss[0] = change(pick(xss, ys))"] ==
   some (.rejected ⟨"f", .immutablePlace (.var "xss")⟩)
 

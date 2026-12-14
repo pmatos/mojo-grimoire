@@ -121,11 +121,11 @@ MojoGrimoire.Check.InstExits 9510275328540663986
 
 MojoGrimoire.Check.instCond 7988724150259226191
 
-MojoGrimoire.Check.instBlock 2301705119932925516
+MojoGrimoire.Check.instBlock 9881791803960518786
 
-MojoGrimoire.Check.instStmt 9440972344327337947
+MojoGrimoire.Check.instStmt 3832312869462165424
 
-MojoGrimoire.Check.instBody 7384863476605017416
+MojoGrimoire.Check.instBody 12965708509695134373
 
 MojoGrimoire.Check.instReturnDrops 14744008215413898597
 

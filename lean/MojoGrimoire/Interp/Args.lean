@@ -268,7 +268,7 @@ def intElem (prog : Program) (env : Env) : Place → Option (Place × Expr)
 evaluates an assigned value (#205). Once an index is evaluated, `locate`
 locates the element it names, so that an index out of bounds stops the
 run there, before any index after it is evaluated. An assignment
-locates the element again once its value is evaluated (D-0002). -/
+locates the element again once its value is evaluated. -/
 def fixIndices (index : Expr → EvalM Int) (locate : Place → EvalM Ref) : Place → EvalM Place
   | .var x => pure (.var x)
   | .field q f => do pure (.field (← fixIndices index locate q) f)
@@ -320,7 +320,7 @@ termination_by structural e
 reference it is written to: the indices of `p` evaluated first, outermost
 first (`fixIndices`), then the value, whose drop of `p` names the evaluated
 place (`locatedDrops`), then `p` located again, as the compiler does
-(#205, D-0002); into the element of an `Int`, the `Int` located and the
+(#205); into the element of an `Int`, the `Int` located and the
 index evaluated as an operand first, then the value, and the index read
 last and checked against 1 (#127). `locate`, `operand`, `load` and `eval`
 locate a place, evaluate an operand, read it and evaluate an expression. -/

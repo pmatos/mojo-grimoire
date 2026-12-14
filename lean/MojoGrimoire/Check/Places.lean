@@ -135,7 +135,7 @@ place reached through a reference, the same place in each of its origins,
 or `p` itself. -/
 def resolvePlace (vars : List VarState) (p : Place) : List Place :=
   match vars.find? (·.name == (splitPlace p).1) with
-  | some ⟨_, _, .alias os _ _ _, _, _, _, _, _⟩ => os.map (rebase · p)
+  | some ⟨_, _, .alias os _ _, _, _, _, _, _⟩ => os.map (rebase · p)
   | _ => [p]
 
 /-- The shape of the place `p`. -/
@@ -185,9 +185,9 @@ def readPlace (prog : Program) (p : Place) : CheckM Ty := do
   let t ← placeTy prog p
   let v ← lookup (splitPlace p).1
   match v.access with
-  | .alias os _ _ _ =>
+  | .alias os _ _ =>
     let s ← get
-    if s.stale.contains v.name || s.interior.contains v.name then
+    if s.stale.contains v.name then
       flowThrow (CheckError.invalidatedReference p)
     for o in os.map (rebase · p) do requireInit (← lookup (splitPlace o).1) o
   | _ => requireInit v p

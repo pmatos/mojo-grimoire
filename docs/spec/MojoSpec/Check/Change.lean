@@ -19,24 +19,17 @@ pins their fingerprint; the build fails when the Lean changes under it.
 The changes that validation records, and the operands it checks again
 once every operand of an operation is evaluated.
 
-A call records as changed each place it is passed `mut`, or `ref` when
-validation may take it as passed mutably, once its operands are checked; a
-call that returns a reference passed so changes its origins. A place may be
-taken as passed mutably when it may be changed, is a `ref` parameter, whose
-mutability is not known where it is passed, or a `ref` binding to one, and
-it is not reached through `q^`. A `var` or `deinit` argument that is a
+A call records as changed each place it is passed `mut`, once its
+operands are checked; a call that returns a reference passed so changes
+its origins. A `ref` parameter promises read-only access, so a place
+passed to one is not changed. A `var` or `deinit` argument that is a
 transfer consumes its place, which the call takes once every argument is read
 (`consumedArgs`). That invalidates the references into the elements of a
 list that the place holds: the `ref` bindings, and the operands of an
 enclosing operation that were located before the call.
 
-A subscript `q[i]` of an array `q` that may change changes `q` too, for
-the references into an element of a list inside it: Mojo
-calls `__getitem__` with a mutable `self`, which invalidates them. A
-`read` parameter, or `q` reached through `p^`, passes an immutable one;
-a `ref` parameter passes one that may be mutable. Such a reference bound
-with `ref` is invalidated apart (`State.interior`): a store through it is
-rejected only when it was invalidated before the store's value. A literal
+A subscript `q[i]` changes nothing: an array's `__getitem__` takes
+`self` by `ref`. A literal
 operand is built only once every operand of its operation is evaluated,
 so what its elements read is read late too (`literalLocs`), and a literal
 nested in one, at any depth, with them, before the transfers among its
@@ -49,16 +42,13 @@ is checked again then: the places it is read from must still be
 initialized, and not invalidated by a change recorded after it was
 checked.
 
-:::readable MojoGrimoire.Check.mark MojoGrimoire.Check.invalidatedBy MojoGrimoire.Check.recordChange MojoGrimoire.Check.changePlace MojoGrimoire.Check.consumedArgs MojoGrimoire.Check.changedArgs MojoGrimoire.Check.changedArgs_cons_mutable_place MojoGrimoire.Check.changedArgs_cons_ref_place MojoGrimoire.Check.changedArgs_cons_other
+:::readable MojoGrimoire.Check.mark MojoGrimoire.Check.invalidatedBy MojoGrimoire.Check.changePlace MojoGrimoire.Check.consumedArgs MojoGrimoire.Check.changedArgs MojoGrimoire.Check.changedArgs_cons_mutable_place MojoGrimoire.Check.changedArgs_cons_other
 *Rule: changes.* A call consumes each place a `var` or `deinit`
 argument transfers,
-and changes as a whole each place it is passed `mut`,
-and each place it is passed `ref` that validation may take as passed
-mutably and that is not reached through `p^`; for a
+and changes as a whole each place it is passed `mut`; for a
 call that returns a reference passed so, its origins; `append` and `pop`
-change their list. A place passed `mut` is changed; one passed `ref` is
-changed when validation may take it as passed mutably; an argument passed
-by another convention changes no place. Validation records the change once the
+change their list. A place passed `mut` is changed; an argument passed
+by another convention, `ref` included, changes no place. Validation records the change once the
 call's operands are checked, and marks as invalidated every reference
 bound with `ref` whose origin the change invalidates. The mark of an
 operand is the number of changes recorded once it is checked.
@@ -66,18 +56,10 @@ operand is the number of changes recorded once it is checked.
 
 :::readable MojoGrimoire.Check.subscript
 *Rule: subscripts.* Once the index of $`q[i]` is evaluated, $`q` must
-not be invalidated by it, and $`q` is passed to `__getitem__`. An array
-passed so as a mutable `self` is changed as a whole, as far as the
-references into an element of a list inside it go: with
-`v: Array[List[Int], 1]`, the subscript in `print(v[0][0], v[0])`
-invalidates `v[0][0]` before it is read, and a `ref` binding to
-`v[0][0]` is invalidated by any later subscript of `v`. Its `self` is
-mutable when its variable may be changed, is a `ref` parameter, whose
-mutability Mojo does not know, or is a reference bound with `ref`
-that is subscripted so (`refSubscripts`), and when $`q` is not reached
-through $`p\,\hat{}` (`subscriptsMutable`). A `read` parameter, and a subscript of a list,
-change nothing. The references that such a subscript invalidates are kept
-apart from the others, as `State.interior` says.
+not be invalidated by it, and $`q` is passed to `__getitem__`, which
+takes it by `ref` and so changes nothing: with `v: Array[List[Int], 1]`,
+`print(v[0][0], v[0])` prints `1 [1]`, and a `ref` binding to `v[0][0]`
+stays valid across later subscripts of `v`.
 :::
 
 :::readable MojoGrimoire.Check.requireUnchanged MojoGrimoire.Check.recheckLocs MojoGrimoire.Check.lateLocs MojoGrimoire.Check.lateLocsList MojoGrimoire.Check.locsOf MojoGrimoire.Check.nestedLocs MojoGrimoire.Check.elemLocs MojoGrimoire.Check.elemLocsList MojoGrimoire.Check.literalLocs MojoGrimoire.Check.literalElemLocs MojoGrimoire.Check.literalPlaceLocs MojoGrimoire.Check.literalTransfers MojoGrimoire.Check.operandTransfers MojoGrimoire.Check.transfersIn MojoGrimoire.Check.transfersInList MojoGrimoire.Check.placeTransfers MojoGrimoire.Check.recheckPlaces MojoGrimoire.Check.recheckLiterals MojoGrimoire.Check.recheckArgs
@@ -110,8 +92,8 @@ a hidden cell as an origin argument of a call that returns a reference:
 elements of a literal, at any depth, is built in its turn as the
 enclosing literal is built: it reads its places after the operation's
 later operands and the enclosing literal's later elements are evaluated,
-which may invalidate them, so `print([[v[0][0]]], v[0])`,
-`print([[[v[0][0]]]], v[0])` and `[[v[0][0]], bump(v)]` are rejected. A
+which may invalidate them, so `print([[xs[0]]], xs.pop())` and
+`[[v[0][0]], bump(v)]` are rejected. A
 transfer among the literal's own elements, $`q\,\hat{}`, moves $`q` only
 once the literal is built, so it does not leave the nested literal's
 place uninitialized (`literalTransfers`): `print(r > [[b[0]], b^])` runs.
@@ -124,23 +106,19 @@ Both rejections are checks of the flow phase. A getter with explicit cleanup ret
 ```pins
 MojoGrimoire.Check.mark 10891676139977718732
 
-MojoGrimoire.Check.invalidatedBy 9440198005650165772
+MojoGrimoire.Check.invalidatedBy 1958598153691929242
 
-MojoGrimoire.Check.recordChange 18389985677066644096
-
-MojoGrimoire.Check.changePlace 1647008633633475141
+MojoGrimoire.Check.changePlace 13796855410653519948
 
 MojoGrimoire.Check.consumedArgs 1371336616232723115
 
-MojoGrimoire.Check.changedArgs 15604152099901296621
+MojoGrimoire.Check.changedArgs 1684168311236830501
 
 MojoGrimoire.Check.changedArgs_cons_mutable_place 11302250883741987930
 
-MojoGrimoire.Check.changedArgs_cons_ref_place 17369443379277453243
+MojoGrimoire.Check.changedArgs_cons_other 2470007460335894062
 
-MojoGrimoire.Check.changedArgs_cons_other 15784680202456856101
-
-MojoGrimoire.Check.subscript 11751319122588749305
+MojoGrimoire.Check.subscript 2603744989080683653
 
 MojoGrimoire.Check.requireUnchanged 90738906912531506
 

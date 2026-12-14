@@ -216,7 +216,7 @@ MojoGrimoire.Check.returnsRef 15972143509605989899
 
 MojoGrimoire.Check.misfitFirst 4964450364329851020
 
-MojoGrimoire.Check.rejectIntElem 12265812178718940052
+MojoGrimoire.Check.rejectIntElem 2580303338204421752
 
 MojoGrimoire.Check.plainIndices 14910058534964342204
 

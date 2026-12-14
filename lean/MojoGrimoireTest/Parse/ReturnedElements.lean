@@ -66,10 +66,11 @@ private def arr : String := "xs: Array[Int, 2] = [1, 2]"
   "xs: Array[List[Int], 2] = [[1], [2]]" "xs"
 -- A field of an element, of a list or of an array.
 #guard escapes "ref xs: List[P]" ["return xs[0].a"] "xs: List[P] = [P(1)]" "xs"
-#guard escapes "ref xs: Array[P, 1]" ["return xs[0].a"] "xs: Array[P, 1] = [P(1)]" "xs"
 
 -- An element of an array may be returned, directly, through a `ref`
--- binding or a call, and in an array of arrays.
+-- binding or a call, and in an array of arrays, and so may a field of one
+-- (#1395).
+#guard prints "ref xs: Array[P, 1]" ["return xs[0].a"] "xs: Array[P, 1] = [P(1)]" "xs" ["1"]
 #guard prints "ref xs: Array[Int, 2]" ["return xs[0]"] arr "xs" ["1"]
 #guard prints "ref xs: Array[Int, 2]" ["ref r = xs[1]", "return r"] arr "xs" ["2"]
 #guard prints "ref xs: Array[Int, 2]" ["return id(xs[1])"] arr "xs" ["2"]

@@ -114,18 +114,16 @@ private def r : Place := .var "r"
 #guard inMain ["    var h = H([1, 2], 3)", "    ref s = h^.l", "    s[0] = 7", "    ref r = s[1]",
     "    r = 8", "    print(h.l[0], h.l[1])"] == some (.finished ["7 8"])
 
--- A call that borrows a place through `h^` changes nothing, so a reference
--- into an element of the list it holds stays valid. Without `^` the call may
--- change the list, and the reference is invalidated.
+-- A call that borrows a place through `h^`, or passes it `ref` or `read`,
+-- changes nothing, so a reference into an element of the list it holds
+-- stays valid (#1395).
 #guard inMain ["    var h = H([1, 2], 3)", "    ref e = h.l[0]", "    touch(h^.l)",
     "    print(e)"] == some (.finished ["touch 2", "1"])
 #guard inMain ["    var h = H([1, 2], 3)", "    ref e = h.l[0]", "    print(h^.peek())",
     "    print(e)"] == some (.finished ["3", "1"])
 #guard inMain ["    var h = H([1, 2], 3)", "    ref e = h.l[0]", "    touch(h.l)",
-    "    print(e)"] ==
-  rejects (.invalidatedReference (.var "e"))
+    "    print(e)"] == some (.finished ["touch 2", "1"])
 #guard inMain ["    var h = H([1, 2], 3)", "    ref e = h.l[0]", "    print(h.peek())",
-    "    print(e)"] ==
-  rejects (.invalidatedReference (.var "e"))
+    "    print(e)"] == some (.finished ["3", "1"])
 
 end MojoGrimoireTest.Parse.TransferRef

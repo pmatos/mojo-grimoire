@@ -40,17 +40,14 @@ be read whole. The `self` of `__init__` is the exception: once its fields
 are all assigned, it is whole, unless it was moved out whole before.
 
 A reference into an element of a list is invalidated when the list, or a
-place that holds it, is changed as a whole: assigned, or passed `mut`, or
-`ref` from a place that may be changed, which includes the list methods
-`append` and `pop`. Changing one element of a list does not invalidate
-it, and an array's elements are not invalidated by changes to the array,
-since an array holds them in place. A subscript of an array that may change
-invalidates it too, when the list is inside the array (#282): the compiler
-passes the array to `__getitem__` as a mutable `self`. The state
-records the references bound with `ref` that are invalidated, those that
-only such a subscript invalidated apart, and the
-changes made so far in the current statement, so that an operand located
-before a later operand changes its list is found too.
+place that holds it, is changed as a whole: assigned, or passed `mut`,
+which includes the list methods `append` and `pop`. Changing one element
+of a list does not invalidate it, and an array's elements are not
+invalidated by changes to the array, since an array holds them in place.
+Passing a place `ref` or `read`, or subscripting it, changes nothing. The
+state records the references bound with `ref` that are invalidated, and
+the changes made so far in the current statement, so that an operand
+located before a later operand changes its list is found too.
 
 The checker checks a program in three phases, which report the compiler's
 tiers of errors (`Phase`): the type phase skips the checks of the later
@@ -67,13 +64,11 @@ parameter; `constructing` the `self` of `__init__`, which starts
 uninitialized and must be initialized when the function returns; `mutable` a
 `mut` parameter; `iteration` the variable of a `for`, which may change only
 through a local reference; `readOnly` a `read` parameter; `refParam` a `ref`
-parameter, which may not be changed either, but which the compiler
-subscripts as one that may (#282); and `dying` the
+parameter, which may not be changed either; and `dying` the
 `self` of `__deinit__`, which owns its value and may leave fields moved out.
 `alias os m s t` is a reference bound with `ref`: it points into the places
-`os`, may be changed when `m` holds, is subscripted as one that may change
-when `s` holds (#282), and may point into a temporary, which `os` leaves out,
-when `t` holds (#80). -/
+`os`, may be changed when `m` holds, and may point into a temporary, which
+`os` leaves out, when `t` holds (#80). -/
 inductive Access where
   | owned
   | constructing
@@ -82,7 +77,7 @@ inductive Access where
   | readOnly
   | refParam
   | dying
-  | alias (origins : List Place) (mutable : Bool) (subscripts : Bool) (temporary : Bool)
+  | alias (origins : List Place) (mutable : Bool) (temporary : Bool)
   deriving BEq
 
 /-- A path of field names, from a variable to one of its parts. -/
@@ -177,13 +172,12 @@ inductive Stage where
 
 /-- What a `break` or a `continue` leaves for the point it goes to: the
 variables in scope outside the loop's body, and the references that are
-invalidated, wholly and by a subscript of an array alone (`State`). -/
-abbrev LoopEdge := List VarState × List Name × List Name
+invalidated (`State`). -/
+abbrev LoopEdge := List VarState × List Name
 
 /-- The checker's state: the variables in scope, innermost first, whether
 the current point can be reached, the references bound with `ref` that are
-invalidated, those that only a subscript of an array invalidated
-(`interior`), and the places changed as a whole so far in the current
+invalidated, and the places changed as a whole so far in the current
 statement, in order, the phase and the stage of the flow phase, whether
 every check runs, whatever the phase (`allChecks`), whether implicit
 copies are checked (`copyChecks`, cleared only while a value or a call's
@@ -203,7 +197,6 @@ structure State where
   vars : List VarState
   live : Bool
   stale : List Name
-  interior : List Name := []
   changes : ChangeLog
   phase : Phase := .flow
   stage : Stage := .ends
