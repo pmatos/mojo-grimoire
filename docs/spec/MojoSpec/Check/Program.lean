@@ -112,7 +112,9 @@ destructor, checked with the single parameter `deinit self`, and its
 methods, each with
 its signature and its body, in that order (`memberCheck`, which the flow
 phase uses too). After the source methods and before the supplied
-methods, a `Comparable` struct must have its required strict order.
+methods, a `Comparable` struct must have its required strict order; one
+that is supplied no method has it checked after every rejected cycle of
+its fields.
 The copy initializer that Mojo synthesizes is
 checked right after `__init__`: the struct's copyability holds, and no
 field that holds an $`\mathsf{ImplicitlyCopyable}` struct by value, taken
@@ -178,7 +180,7 @@ MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
 MojoGrimoire.Check.memberCheck 1496923754385666584
 
-MojoGrimoire.Check.checkStruct 11447509528985277055
+MojoGrimoire.Check.checkStruct 12383764934810928599
 
 MojoGrimoire.Check.checkCopying 13687394848775117268
 

@@ -219,7 +219,8 @@ last member, located at the struct on it that the compiler names
 (`deinitCycle`), even when `sd` is not on it (#1394), and then
 the copy initializer when the struct declares no `__init__` (#164, #96 part
 6), and then a cycle through a struct that declares `__deinit__`, which
-the search for trivial moves finds (`cycleThrough`, #1401). -/
+the search for trivial moves finds (`cycleThrough`, #1401). A Comparable
+struct with no supplied comparison has its strict order checked last. -/
 def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Member)
     (resolved : List Name := resolvedInOrder prog) :
     Except Rejection (List Rejection) := do
@@ -234,10 +235,10 @@ def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Me
     if m == .init then checkCopying prog sd
   for (_, t) in sd.fields do
     if let some v := deinitCycle prog sd t then throw ⟨v, .recursiveStruct v⟩
-  atStruct (checkComparable sd)
   if sd.init.isNone then checkCopying prog sd
   for (_, t) in sd.fields do
     if let some v := cycleThrough prog sd.name t then throw ⟨v, .recursiveStruct v⟩
+  atStruct (checkComparable sd)
   pure missing
 
 /-- The bodies of the program `prog` in the order of its declarations in
