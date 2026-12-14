@@ -32,7 +32,7 @@ type. The successors of a struct, through the fields whose type satisfies
 a predicate, are the structs that those fields lead to, in field order.
 :::
 
-:::readable MojoGrimoire.Check.reentered MojoGrimoire.Check.cycleThrough (pin := MojoGrimoire.Check.elemBase) (pin := MojoGrimoire.Check.throughList) (pin := MojoGrimoire.Check.successors)
+:::readable MojoGrimoire.Check.reentered MojoGrimoire.Check.cycleThrough MojoGrimoire.Check.copyCycle (pin := MojoGrimoire.Check.elemBase) (pin := MojoGrimoire.Check.throughList) (pin := MojoGrimoire.Check.successors)
 *Definition: rejected cycles.* A field leads to the struct of its element
 type, through a list when some list wraps it. A cycle of fields none of
 which is through a list is rejected: a struct that holds itself, directly
@@ -44,7 +44,11 @@ that is not through a list: it follows the fields of each struct in
 order, none through a list, and rejects the first struct that it enters
 a second time, $`S` itself or a struct on a cycle that $`S` reaches.
 A struct whose search ended without entering one is not searched again:
-it reaches no struct the search is within.
+it reaches no struct the search is within. Whether a field that holds an
+$`\mathsf{ImplicitlyCopyable}` struct $`T` by value can be copied
+trivially is decided by the same search from $`T`, with no struct on its
+path yet, along fields that lead to structs that can be copied: a struct
+that cannot be copied is not copied trivially, whatever it holds.
 Each step of the search adds a struct of the program not entered yet,
 except perhaps the last, which adds a name that the program does not
 declare, so the search ends within one step more than the program has
@@ -59,7 +63,9 @@ MojoGrimoire.Check.successors 13050497397003077476
 
 MojoGrimoire.Check.elemBase 4246322245103355219
 
-MojoGrimoire.Check.reentered 11496631887697489567
+MojoGrimoire.Check.reentered 14425094768620638582
 
-MojoGrimoire.Check.cycleThrough 15959029932892792748
+MojoGrimoire.Check.cycleThrough 17637933783691369752
+
+MojoGrimoire.Check.copyCycle 14344479948735133572
 ```

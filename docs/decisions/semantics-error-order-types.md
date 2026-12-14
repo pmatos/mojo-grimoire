@@ -43,9 +43,13 @@ The type phase follows the order of the compiler's first pass (#96 part
    initializer and methods are checked there, signature and body, and its
    destructor's body; a destructor's signature is checked in step 2. The
    copy initializer the compiler synthesizes is checked right after
-   `__init__`, where an implicit one also meets, field by field, a field
-   that can be copied implicitly but leads to a cycle that the fixed
-   compiler rejects; a field that cannot be copied is its error first.
+   `__init__`, where a field that holds an `ImplicitlyCopyable` struct by
+   value, in a struct that declares `Copyable` or `ImplicitlyCopyable`,
+   also meets, field by field, the cycle that the compiler finds when it
+   asks whether that struct can be copied trivially; a field that cannot
+   be copied is its error first. That search enters only structs that can
+   be copied, by value and through arrays, and the struct checked is not
+   on its path (`copyCycle`, `order/type_cycle_copy_*`, #1401).
    Otherwise such a cycle comes after the last member, and then the copy
    initializer of a struct that declares no `__init__`. The compiler
    finds the cycle when it asks whether the struct's fields can be

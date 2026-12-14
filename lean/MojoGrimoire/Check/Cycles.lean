@@ -27,10 +27,10 @@ def successors (prog : Program) (edge : Ty → Bool) (u : Name) : List Name :=
 
 /-- The first struct that a search from the struct `v` enters a second
 time, given the structs `stack` it is within, along the fields of each
-struct in order, none of them through a list, with the structs `done`
+struct in order of a type for which `edge` holds, with the structs `done`
 whose search ended without one. The compiler searches so when it asks
-whether a struct can be destroyed or moved trivially, and rejects the
-struct it enters again (#1394). A struct in `done` is skipped: it reaches
+whether a struct can be destroyed, moved or copied trivially, and
+rejects the struct it enters again (#1394). A struct in `done` is skipped: it reaches
 no struct of `stack`, or its search would have entered that struct again
 through it, so the search stays linear in the program (#1401).
 
@@ -39,16 +39,17 @@ last, which adds a name that the program does not declare, which leads
 nowhere. So as many steps as the program has structs, and one more, end
 it. A search that runs out of fuel gives `v`: it never accepts a field it
 has not finished searching. -/
-def reentered (prog : Program) : Nat → List Name → List Name → Name → Option Name × List Name
+def reentered (prog : Program) (edge : Ty → Bool) :
+    Nat → List Name → List Name → Name → Option Name × List Name
   | 0, _, done, v => (some v, done)
   | fuel + 1, stack, done, v =>
     if stack.contains v then (some v, done)
     else if done.contains v then (none, done)
     else
-      let r := (successors prog (!throughList ·) v).foldl (fun acc u =>
+      let r := (successors prog edge v).foldl (fun acc u =>
         match acc with
         | (some w, d) => (some w, d)
-        | (none, d) => reentered prog fuel (v :: stack) d u) (none, done)
+        | (none, d) => reentered prog edge fuel (v :: stack) d u) (none, done)
       match r with
       | (some w, d) => (some w, d)
       | (none, d) => (none, v :: d)
@@ -68,7 +69,26 @@ rejected, which keeps finite each walk over the direct fields of
 structs, such as the blank of a struct in the interpreter. -/
 def cycleThrough (prog : Program) (s : Name) (t : Ty) : Option Name :=
   match elemBase t with
-  | .struct v => if throughList t then none else (reentered prog (prog.structs.length + 1) [s] [] v).1
+  | .struct v =>
+    if throughList t then none
+    else (reentered prog (!throughList ·) (prog.structs.length + 1) [s] [] v).1
+  | _ => none
+
+/-- The struct on a cycle of fields that the compiler rejects when the copy
+initializer it synthesizes after `__init__` asks whether a field of type
+`t` can be copied trivially: only a field that holds an
+`ImplicitlyCopyable` struct by value asks. The search from that struct
+(`reentered`) enters only structs that can be copied, through fields not
+through a list: a struct that cannot be copied, or a list, is not copied
+trivially, whatever it holds. The struct that declares the field is not
+on the search's path, so it is the one entered again only from a struct
+it holds (#1401). -/
+def copyCycle (prog : Program) (t : Ty) : Option Name :=
+  match t with
+  | .struct v =>
+    if copyingOf prog t != .implicit then none
+    else (reentered prog (fun u => !throughList u && copyingOf prog u != .none)
+      (prog.structs.length + 1) [] [] v).1
   | _ => none
 
 end MojoGrimoire.Check

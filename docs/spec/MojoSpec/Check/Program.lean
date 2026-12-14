@@ -114,8 +114,10 @@ its signature and its body, in that order (`memberCheck`, which the flow
 phase uses too). After the source methods and before the supplied
 methods, a `Comparable` struct must have its required strict order.
 The copy initializer that Mojo synthesizes is
-checked right after `__init__`: the struct's copyability holds, and for
-an implicit one no field, taken in order, leads to a rejected cycle. Otherwise no field leads to such a cycle, checked after the
+checked right after `__init__`: the struct's copyability holds, and no
+field that holds an $`\mathsf{ImplicitlyCopyable}` struct by value, taken
+in order, leads to a rejected cycle when it is copied. Otherwise no field
+leads to a rejected cycle, checked after the
 last member, and then the copyability of a struct that declares no
 `__init__`. A field leads to a rejected cycle when the search from it
 enters a struct a second time, which is rejected there, whether or not
@@ -130,8 +132,9 @@ implicitly copyable. Otherwise the struct is rejected with
 `uncopyableField`, naming its first such field, as Mojo does at
 the declaration, even when nothing copies the struct. A field's
 struct is copyable as it declares, whatever its own fields. In the
-implicit copy initializer after `__init__`, a field that can be copied
-but leads to a rejected cycle is the error at its place too, at the
+copy initializer after `__init__`, a field that can be copied but
+leads to a rejected cycle when it is copied is the error at its place
+too, at the
 struct the search enters again. The type phase locates the error of each
 body there, or gives its missing return (`located`).
 :::
@@ -174,9 +177,9 @@ MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
 MojoGrimoire.Check.memberCheck 1496923754385666584
 
-MojoGrimoire.Check.checkStruct 70247939142052950
+MojoGrimoire.Check.checkStruct 16582154242415004361
 
-MojoGrimoire.Check.checkCopying 5265331865250655646
+MojoGrimoire.Check.checkCopying 15710462551187119386
 
 MojoGrimoire.Check.located 3041557527262072667
 

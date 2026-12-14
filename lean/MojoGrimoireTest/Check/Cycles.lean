@@ -41,9 +41,9 @@ private def chain (n : Nat) (wrap : Ty → Ty) (last : Ty) : List StructDecl :=
 -- the struct it is at, which rejects the field, rather than accepting it.
 -- With fuel enough, a chain that ends in an `Int` enters no struct twice,
 -- and a ring is entered again where it started.
-#guard (reentered (structsProgram (chain 4 id .int)) 2 [] [] "S0").1 == some "S2"
-#guard (reentered (structsProgram (chain 4 id .int)) 5 [] [] "S0").1 == none
-#guard (reentered (structsProgram (chain 4 id (.struct "S0"))) 5 [] [] "S0").1 == some "S0"
+#guard (reentered (structsProgram (chain 4 id .int)) (!throughList ·) 2 [] [] "S0").1 == some "S2"
+#guard (reentered (structsProgram (chain 4 id .int)) (!throughList ·) 5 [] [] "S0").1 == none
+#guard (reentered (structsProgram (chain 4 id (.struct "S0"))) (!throughList ·) 5 [] [] "S0").1 == some "S0"
 
 /-- The structs `S0`, …, `S(n-1)`, each holding the next twice, by value,
 the last holding an `Int`: a lattice with `2^n` paths and no cycle. -/
