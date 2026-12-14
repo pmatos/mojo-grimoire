@@ -120,16 +120,18 @@ The rules for a returned reference into that argument are in the
 section on a `var` parameter in an origin.
 :::
 
-:::readable MojoGrimoire.Check.placeShapesOr MojoGrimoire.Check.refShapes MojoGrimoire.Check.argShapes
-*Definition: what a reference points to.* A place points to the shapes
-that it has, through a reference those of what the reference points to.
-A call that returns a reference points to what its origin arguments
-point to, and a temporary or the element of an $`\mathsf{Int}`, which
-lies in no variable, to nothing. A reference is taken as its origin
-itself: a place below it has the same path in the origin, by name,
-whatever part of the origin the callee returns, so `l.xs[0]` with
-`ref l = f(w)` is a list element of `w` reached by `.xs`. A place that
-cannot be typed stands for its whole variable.
+:::readable MojoGrimoire.Check.placeShapesOr MojoGrimoire.Check.originPlaces MojoGrimoire.Check.argPlaces MojoGrimoire.Check.refShapes
+*Definition: what a reference points to.* An operand points into places
+as written: a place into itself, and a call that returns a reference into
+the places that its origin arguments point into, a `var` one only when it
+transfers a place. A temporary, a transfer and the element of an
+$`\mathsf{Int}`, which lie in no variable, point into nothing. A
+reference is taken as its origin itself: a place below it has the same
+path in the origin, by name, whatever part of the origin the callee
+returns, so `l.xs[0]` with `ref l = f(w)` is a list element of `w`
+reached by `.xs`, and keeps the types of `l`'s own steps. The shapes an
+operand points to are those of these places; a place that cannot be
+typed stands for its whole variable.
 :::
 
 :::readable MojoGrimoire.Check.intElem MojoGrimoire.Check.intElemBool MojoGrimoire.Check.intElemBool_var MojoGrimoire.Check.intElemBool_field
@@ -230,7 +232,10 @@ MojoGrimoire.Check.checkExclusive.go 14721679460239271466
 
 MojoGrimoire.Check.placeShapesOr 14582506379665698508
 
-MojoGrimoire.Check.refShapes 11841475749818969268
+MojoGrimoire.Check.refShapes 5363031785899346378
 
-MojoGrimoire.Check.argShapes 14180024345164117962
+
+MojoGrimoire.Check.originPlaces 17966013105985332999
+
+MojoGrimoire.Check.argPlaces 4686197503807299735
 ```

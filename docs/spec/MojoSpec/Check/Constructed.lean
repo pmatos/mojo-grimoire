@@ -30,7 +30,7 @@ function value uses its function type to determine the result and which
 arguments may change, consume or borrow a list. The callee itself is passed by value.
 
 A reference returned by an inner call counts for each possible origin
-(`changedArgs`, `locOf`). Suppose `pick` takes both arguments by `ref`
+(`changedArgs`, `originPlaces`). Suppose `pick` takes both arguments by `ref`
 and may return a reference into either one. In a function with
 `mut xss` and `ys`, the assignment `xss[0] = List[Int](pick(xss, ys))`
 fails with `argumentExclusivity`, as the reference borrows `xss`. So
@@ -64,7 +64,7 @@ MojoGrimoire.Check.checkConstructed 16903071037868094827
 
 MojoGrimoire.Check.borrowingArgs 16802487091755579682
 
-MojoGrimoire.Check.changedArgs 1684168311236830501
+MojoGrimoire.Check.changedArgs 10530523929789217691
 
 MojoGrimoire.Check.consumedArgs 1371336616232723115
 

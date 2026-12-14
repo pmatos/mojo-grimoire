@@ -56,7 +56,8 @@ def consumedArgs : List Param → List Expr → List Place
   | _, _ => []
 
 /-- The places among the arguments `args` that a call changes: those passed
-`mut`. A call that returns a reference, passed `mut`, changes its origins.
+`mut`. A call that returns a reference, passed `mut`, changes the places
+it points into (`originPlaces`).
 A `ref` parameter promises read-only access, so a place passed to one is
 not changed. -/
 def changedArgs (prog : Program) : List Param → List Expr → CheckM (List Place)
@@ -64,10 +65,7 @@ def changedArgs (prog : Program) : List Param → List Expr → CheckM (List Pla
     let rest ← changedArgs prog prms args
     match prm.conv, a with
     | .mutable, .place q => pure (q :: rest)
-    | .mutable, a =>
-      match ← locOf prog a with
-      | some (os, _) => pure (os ++ rest)
-      | none => pure rest
+    | .mutable, a => pure ((← originPlaces prog a) ++ rest)
     | _, _ => pure rest
   | _, _ => pure []
 
@@ -110,11 +108,12 @@ located once `k` changes were recorded, when the index invalidated it
 def subscript (prog : Program) (p : Place) (k : Nat) : CheckM Unit :=
   requireUnchanged prog p k
 
-/-- The origins of the call `e` that returns a reference, those of its
-origin arguments that are temporaries left out; none for any other
-expression. -/
-def locsOf (prog : Program) (e : Expr) : CheckM (List Place) := do
-  pure (((← locOf prog e).map (·.1)).getD [])
+/-- The places that the operand `e` points into (`originPlaces`): a place
+itself, and for a call that returns a reference, the places its origin
+arguments point into, as written, so that a place below a reference keeps
+the reference's own types (#1395); none for any other expression. -/
+def locsOf (prog : Program) (e : Expr) : CheckM (List Place) :=
+  originPlaces prog e
 
 /-- Rejects a place among the operands' locations `ls` that a later operand
 left uninitialized or invalidated: Mojo reads a place operand only once
@@ -123,7 +122,7 @@ used during the call. Each operand gives the places it is read from, with
 how many changes were recorded once it was checked. -/
 def recheckLocs (prog : Program) (ls : List (List Place × Nat)) : CheckM Unit :=
   ls.forM fun (ps, k) => ps.forM fun p => do
-    requireReadable p
+    requireReadable prog p
     requireUnchanged prog p k
 
 mutual

@@ -46,7 +46,9 @@ checked.
 *Rule: changes.* A call consumes each place a `var` or `deinit`
 argument transfers,
 and changes as a whole each place it is passed `mut`; for a
-call that returns a reference passed so, its origins; `append` and `pop`
+call that returns a reference passed so, the places its origin arguments
+point into, as written, so that a place below a reference keeps the
+reference's own types (`originPlaces`); `append` and `pop`
 change their list. A place passed `mut` is changed; an argument passed
 by another convention, `ref` included, changes no place. Validation records the change once the
 call's operands are checked, and marks as invalidated every reference
@@ -112,7 +114,7 @@ MojoGrimoire.Check.changePlace 5829384957723124516
 
 MojoGrimoire.Check.consumedArgs 1371336616232723115
 
-MojoGrimoire.Check.changedArgs 1684168311236830501
+MojoGrimoire.Check.changedArgs 10530523929789217691
 
 MojoGrimoire.Check.changedArgs_cons_mutable_place 11302250883741987930
 
@@ -122,13 +124,13 @@ MojoGrimoire.Check.subscript 2603744989080683653
 
 MojoGrimoire.Check.requireUnchanged 4799545963288277655
 
-MojoGrimoire.Check.recheckLocs 14035626311982094628
+MojoGrimoire.Check.recheckLocs 15281639144094612129
 
 MojoGrimoire.Check.lateLocs 16580173237765221544
 
 MojoGrimoire.Check.lateLocsList 11594815996987112189
 
-MojoGrimoire.Check.locsOf 15225345381068153908
+MojoGrimoire.Check.locsOf 11630131341737458085
 
 MojoGrimoire.Check.nestedLocs 797693879306350549
 

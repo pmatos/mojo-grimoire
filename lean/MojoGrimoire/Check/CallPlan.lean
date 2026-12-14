@@ -92,10 +92,7 @@ def Node.cons (p : Node prog e) (tail : Args prog args) : Args prog (e :: args) 
         let rest ← tail.changed prms
         match prm.conv, e with
         | .mutable, .place q => pure (q :: rest)
-        | .mutable, _ =>
-          match ← p.probeLoc with
-          | some (os, _) => pure (os ++ rest)
-          | none => pure rest
+        | .mutable, _ => pure ((← originPlaces prog e) ++ rest)
         | _, _ => pure rest
     locs := fun ps => match ps with
       | [] => pure []
@@ -125,7 +122,7 @@ def Node.cons (p : Node prog e) (tail : Args prog args) : Args prog (e :: args) 
       cases ps with
       | nil => simp only [changedArgs]
       | cons prm prms =>
-        simp only [changedArgs,tail.changed_eq,p.normal]
+        simp only [changedArgs,tail.changed_eq]
         congr 1
         funext rest
         cases prm.conv <;> cases e <;> rfl

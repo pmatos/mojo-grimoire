@@ -1,0 +1,27 @@
+@fieldwise_init
+struct B(Copyable, Movable):
+    var c: List[Int]
+@fieldwise_init
+struct In(Copyable, Movable):
+    var xs: Array[List[Int], 2]
+    var b: B
+@fieldwise_init
+struct W(Copyable, Movable):
+    var a: In
+    var xs: List[List[Int]]
+def f(mut w: W) -> ref [w] In:
+    return w.a
+def idl(ref x: List[Int]) -> ref [x] List[Int]:
+    return x
+def idll(ref x: List[List[Int]]) -> ref [x] List[List[Int]]:
+    return x
+def ml(mut q: List[Int]):
+    q.append(5)
+def mll(mut q: List[List[Int]]):
+    q.append([5])
+def main():
+    var w = W(In([[1, 2], [3]], B([4])), [[7]])
+    ref l = f(w)
+    ref e = l.xs[0][0]
+    ml(idl(w.xs[0]))
+    print(e)
