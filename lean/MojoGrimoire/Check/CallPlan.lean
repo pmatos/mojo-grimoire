@@ -144,16 +144,8 @@ def Node.cons (p : Node prog e) (tail : Args prog args) : Args prog (e :: args) 
 
 
 def Args.finish (a : Args prog args) (asRef late : Bool) (callee : Name) (sig : Signature)
-    (marks : Marks) : CheckM Ty := do
-  recheckArgs prog args marks
-  unless late && lateGetter prog callee do
-    let _ ← finishGetterLoads prog args (callLoadOrder prog callee sig.params) .noneType
-  args.forM (checkArgLiteralDrops prog)
-  for q in consumedArgs sig.params args do markMoved prog q
-  for q in ← a.changed sig.params do changePlace prog q
-  recheckIntElemArgs prog sig.params args marks
-  instCall prog callee
-  refResult prog asRef sig args
+    (marks : Marks) : CheckM Ty :=
+  finishCallWith prog asRef late callee sig args marks (a.changed sig.params)
 
 theorem Args.finish_eq (a : Args prog args) (r l : Bool) (f : Name) (sig : Signature) (ks : Marks) :
     a.finish r l f sig ks = finishCall prog r l f sig args ks := by
