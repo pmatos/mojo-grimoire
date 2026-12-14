@@ -133,8 +133,10 @@ private def repeated : Option Outcome := some (.rejected ⟨"S", .duplicate "__i
   "    def __init__(out self, x: Int):", "        self.x = 7",
   "def main():", "    print(1)"] == repeated
 
--- A cycle or a bad initializer reached through a field comes before
--- the repeat. A field of the struct type itself resolves nothing (#757).
+-- A bad initializer reached through a field comes before the repeat. A
+-- cycle does not: a struct that repeats the initializer synthesizes none,
+-- so no field of it fails to move. A field of the struct type itself
+-- resolves nothing (#757).
 private def withField (t : String) (later : List String) : List String :=
   ["@fieldwise_init", "struct R(Movable):", s!"    var a: {t}",
     s!"    def __init__(out self, var a: {t}):", "        self.a = a^"] ++
@@ -144,9 +146,9 @@ private def badInit := ["struct M(Movable):", "    var x: Int",
   "    def __init__(self):", "        pass"]
 
 #guard runLines (withField "Array[R, 2]" []) ==
-  some (.rejected ⟨"R", .recursiveStruct "R"⟩)
+  some (.rejected ⟨"R", .duplicate "__init__"⟩)
 #guard runLines (withField "Array[S, 2]" ["@fieldwise_init", "struct S(Movable):",
-  "    var b: Array[R, 2]"]) == some (.rejected ⟨"S", .recursiveStruct "S"⟩)
+  "    var b: Array[R, 2]"]) == some (.rejected ⟨"R", .duplicate "__init__"⟩)
 #guard runLines (withField "List[M]" badInit) ==
   some (.rejected ⟨"M", .invalidSelf "__init__"⟩)
 #guard runLines (withField "M" badInit) == some (.rejected ⟨"R", .duplicate "__init__"⟩)

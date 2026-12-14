@@ -38,13 +38,13 @@ def reach (prog : Program) (edge : Ty → Bool) : Nat → List Name → List Nam
     let next := (frontier.flatMap (successors prog edge)).eraseDups.filter (!seen.contains ·)
     reach prog edge fuel (seen ++ next) next
 
-/-- Whether the struct `s` lies on a cycle of fields that the fixed compiler
+/-- Whether the struct `s` lies on a cycle of fields that the compiler
 rejects, through a field of type `t`. A field leads to the struct of its
 element type, and through a list when some list wraps it. A cycle with no
 field through a list is rejected: a struct that holds itself directly, or
 through arrays, has no finite layout. A cycle with a field through a list
-is accepted, whatever its other fields, since the list keeps it finite;
-the compiler rejects some of these, a compiler bug (D-0006). So the field
+is accepted, whatever its other fields, since the list keeps it finite.
+So the field
 is rejected when it leads back to `s` along fields none of which is
 through a list. Every cycle of direct fields is one of them, which keeps
 finite each walk over the direct fields of structs, such as the blank of

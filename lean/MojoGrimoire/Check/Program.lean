@@ -12,7 +12,7 @@ A program is accepted when its names are declared once, no initializer
 of a `@fieldwise_init` struct repeats the one it synthesizes, no field named
 `copy` redefines the method a copyable struct gives its values, no
 initializer repeats the signature of another, its types are
-those it declares, no struct lies on a cycle of fields that the fixed compiler
+those it declares, no struct lies on a cycle of fields that the compiler
 rejects, every function and method has parameters of the conventions its
 kind allows, every operator method that inference calls takes as many
 operands as its operator, every body is accepted, every field of a struct that declares `Copyable`
@@ -40,14 +40,11 @@ result and origin, or in a struct's fields, its destructor or its last
 initializer: an error in an earlier initializer, or two initializers of
 one signature, does not come first. So a register-passable
 origin, which the compiler finds as it resolves `f`, is reported only
-when none of those comes first (`checkOrigin`, #225). It is never so when
-one of those structs declares no destructor and has a field of arrays on
-a cycle that the fixed compiler rejects (`rejectedCycle`), which the
-compiler reports as it resolves the struct (`resolveStruct`). -/
+when none of those comes first (`checkOrigin`, #225). A cycle of arrays
+does not come first: the compiler rejects it after the struct's members
+(`checkStruct`). -/
 def resolvesBefore (prog : Program) (f : Option Name × Name) : Bool :=
   let (funs, structs, methods) := resolvedBefore prog f
-  !structs.any (fun sd => !declaresDestructor sd &&
-      sd.fields.any fun (_, t) => t matches .array .. && rejectedCycle prog sd.name t) &&
   funs.all (fun fd => ok do checkFunctionName fd; checkConventions fd.name fd.params; checkSignature prog fd; origin fd) &&
     structs.all (fun sd => ok (checkFieldNames sd) && ok (checkDeinitDecls prog sd.name sd.deinitDecls) &&
       sd.fields.all (fun (_, t) => validTy prog t) &&
@@ -142,7 +139,7 @@ def memberCheck (prog : Program) (strict : Bool) (sd : StructDecl) (resolved : L
 declares its values are: at all for `Copyable`, implicitly for
 `ImplicitlyCopyable`. The first field that cannot is the error, since the
 compiler cannot synthesize the copy initializer from it (#164). With
-`cycles`, a field on a cycle of fields that the fixed compiler rejects is
+`cycles`, a field on a cycle of fields that the compiler rejects is
 the error at its place too, as the pin reports it in the implicit copy
 initializer that follows `__init__`. -/
 def checkCopying (prog : Program) (sd : StructDecl) (cycles : Bool := false) :
@@ -214,7 +211,7 @@ a method that redefines an earlier one of its name rejected there
 order of a Comparable struct is checked after the source methods and
 before any supplied comparison uses it (#194). The copy initializer
 that the compiler synthesizes is checked right after `__init__`, where an
-implicit one also meets a cycle of fields that the fixed compiler rejects,
+implicit one also meets a cycle of fields that the compiler rejects,
 field by field. Otherwise a cycle comes after the last member, and then
 the copy initializer when the struct declares no `__init__` (#164, #96 part
 6). -/

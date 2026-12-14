@@ -62,6 +62,10 @@
       "class": "uncopyableField"
     },
     {
+      "pattern": "^cannot synthesize fieldwise init because field '.*' has non-copyable and non-movable type '.*'$",
+      "class": "recursiveStruct"
+    },
+    {
       "pattern": "^function instantiation failed: constraint failed: (range requires a numeric dtype|the SIMD type must be numeric)$",
       "class": "violatedConstraint"
     },

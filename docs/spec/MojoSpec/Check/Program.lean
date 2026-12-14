@@ -69,8 +69,8 @@ struct may have an error in its fields, its destructor or its last
 initializer. An error in an earlier initializer, or two initializers
 of one signature, does not come first.
 Only then does a register-passable parameter in the origin, passed
-without `ref`, give `escapingReference`. A struct with no destructor and
-a field of arrays on a rejected cycle also comes first.
+without `ref`, give `escapingReference`. A cycle of arrays does not come
+first: Mojo rejects it after the struct's members.
 :::
 
 :::readable MojoGrimoire.Check.checkFun MojoGrimoire.Check.checkMethod MojoGrimoire.Check.checkInit (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
@@ -156,7 +156,7 @@ MojoGrimoire.Check.BodyResult 17882839694158875064
 
 MojoGrimoire.Check.checkBody 1815705501670860322
 
-MojoGrimoire.Check.resolvesBefore 11251632510218634133
+MojoGrimoire.Check.resolvesBefore 10533792459512993347
 
 MojoGrimoire.Check.resolvedBefore 4147344531325861235
 
@@ -172,9 +172,9 @@ MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
 MojoGrimoire.Check.memberCheck 1496923754385666584
 
-MojoGrimoire.Check.checkStruct 15999990908426155646
+MojoGrimoire.Check.checkStruct 7341418972180854309
 
-MojoGrimoire.Check.checkCopying 10290883560234934305
+MojoGrimoire.Check.checkCopying 3614702836430292037
 
 MojoGrimoire.Check.located 3041557527262072667
 
