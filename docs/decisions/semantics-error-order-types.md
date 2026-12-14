@@ -61,7 +61,12 @@ The type phase follows the order of the compiler's first pass (#96 part
    #1394). A struct it has searched to the end is not searched again. The
    search for trivial destruction enters no struct that declares
    `__del__`, and a struct that declares one does not run it; such a
-   cycle comes in the search for trivial moves (`deinitCycle`, #1401). A hidden type, `valueAsType`, takes its
+   cycle comes in the search for trivial moves (`deinitCycle`, #1401).
+   A body that implicitly copies an `ImplicitlyCopyable` struct, by `var
+   y = x`, a `var` argument, `return x`, an assignment or a literal, runs
+   the copy search from it where the body is checked, and its cycle is
+   the error there, located at the struct on it (`requireImplicitCopy`,
+   `order/type_cycle_body_copy_*`, #1417); `.copy()` does not. A hidden type, `valueAsType`, takes its
    place in that order like any error (#193).
 
 ## Resolving a signature where a body first uses it

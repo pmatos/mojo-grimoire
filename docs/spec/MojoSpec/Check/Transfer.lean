@@ -34,7 +34,9 @@ whole clears its touches.
 :::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.requireCopyable MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyLastIfList MojoGrimoire.Check.copyLastIfList_list MojoGrimoire.Check.copyLastIfList_other MojoGrimoire.Check.copyPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.transferPlace
 *Rule: reading and moving a place.* Using a place $`p` as a value copies it
 implicitly: $`p` must be initialized, and its type implicitly copyable,
-while copies are checked (`copyChecks`). Copying it explicitly,
+while copies are checked (`copyChecks`); a struct copied so must lead to
+no rejected cycle when it is copied (`copyCycle`), and such a cycle is
+rejected at the struct on it, before the declarations that follow. Copying it explicitly,
 $`p.\mathsf{copy}()`, needs a copyable type (`requireCopyable`): a list
 or an array whose element type cannot be copied is `violatedConstraint`,
 and a struct that cannot be copied is `notCopyable`. A check that reports an implicit
@@ -65,11 +67,11 @@ any other use copies it implicitly.
 :::
 
 ```pins
-MojoGrimoire.Check.requireImplicitCopy 4845250065642132361
+MojoGrimoire.Check.requireImplicitCopy 15827420840906679206
 
 MojoGrimoire.Check.copyLast 3411616169910284846
 
-MojoGrimoire.Check.copyLastIfList 7231272553857859909
+MojoGrimoire.Check.copyLastIfList 159688377502621028
 
 MojoGrimoire.Check.copyLastIfList_list 10186316974565787411
 
