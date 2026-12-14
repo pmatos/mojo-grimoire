@@ -6,6 +6,8 @@ import MojoSpec.Core.Integer
 import MojoSpec.Core.IntegerOps
 import MojoSpec.Core.Float
 import MojoSpec.Core.FloatRound
+import MojoSpec.Core.FloatNumeric
+import MojoSpec.Core.FloatOps
 import MojoSpec.Core.FloatPrint
 import MojoSpec.Core.Syntax
 import MojoSpec.Core.Slice
@@ -57,6 +59,10 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Float "Floating-point values" MojoSpec.Core.Float (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.FloatRound "Rounding and numeric conversions" MojoSpec.Core.FloatRound (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.FloatNumeric "Floating-point signs and comparisons" MojoSpec.Core.FloatNumeric (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.FloatOps "Floating-point arithmetic" MojoSpec.Core.FloatOps (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.FloatPrint "Printing floating-point numbers" MojoSpec.Core.FloatPrint (level := 1)}
 
