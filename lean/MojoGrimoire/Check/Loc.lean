@@ -231,6 +231,59 @@ def tempArgs (prog : Program) (direct : Bool) (os : List Name) :
   | _, _ => pure false
 end
 
+/-- The shapes of a place that what it points to is taken from: those of
+`placeShapes`, or, for a place that cannot be typed, its whole variable,
+so that no shape is lost. -/
+def placeShapesOr (prog : Program) (p : Place) : CheckM (List Shape) :=
+  tryCatch (placeShapes prog p) fun _ => pure [((splitPlace p).1, [])]
+
+mutual
+/-- The shapes of what the located operand `e` points to: those of a place
+(`placeShapes`), and for a call that returns a reference, those of its
+origin arguments. The compiler takes the reference as its origin itself,
+so a place below it has the same path in the origin, by name, whatever
+part of the origin the callee returns (#1395, #1404). An element of an
+`Int` and a temporary point into no place of the caller. -/
+def refShapes (prog : Program) : Expr → CheckM (List Shape)
+  | .place p | .transfer p => do
+    if ← intElemBool prog p then pure [] else placeShapesOr prog p
+  | .call f args => do
+    if (← findVar f).isSome then return []
+    match callSig prog f with
+    | .ok ⟨_, params, _, some os, _⟩ => argShapes prog os params args
+    | _ => pure []
+  | .method p m args => do
+    let sig ← tryCatch (do pure (methodSig prog (← placeTy prog p) m args.length).toOption)
+      fun _ => pure none
+    let some ⟨self, params, _, some os, _⟩ := sig | pure []
+    let rest ← argShapes prog os params args
+    match self with
+    | some s =>
+      if os.contains s.name && !receiverByCopy p s then
+        pure ((← placeShapesOr prog p) ++ rest)
+      else pure rest
+    | none => pure rest
+  | .withDrops e _ _ _ => refShapes prog e
+  | _ => pure []
+
+/-- The shapes of what the arguments `args` passed to the parameters among
+`params` that the names `os` of a callee's origin name point to
+(`refShapes`). A `var` parameter takes the place of its argument `p^`
+only. -/
+def argShapes (prog : Program) (os : List Name) :
+    List Param → List Expr → CheckM (List Shape)
+  | prm :: prms, a :: args => do
+    let rest ← argShapes prog os prms args
+    if !os.contains prm.name then return rest
+    let ss ← if prm.conv == .owned then
+        match a with
+        | .transfer p => placeShapesOr prog p
+        | _ => pure []
+      else refShapes prog a
+    pure (ss ++ rest)
+  | _, _ => pure []
+end
+
 /-- Whether two places may be the same location or overlap: one is the other
 or a field of it. -/
 def overlaps (p q : Place) : Bool :=

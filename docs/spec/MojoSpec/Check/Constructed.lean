@@ -17,8 +17,7 @@ a list containing `p`, or if the operation borrows, even immutably, such
 a list or an element of a list held by `p`. Changing a list invalidates
 references into its elements (`invalidates`). Places reached through
 references take the shapes of what they point to (`placeShapes`), and a
-borrow or a destination that is a whole part of an origin that is not
-named stands for the whole origin (`changeShape`).
+call's result those of its origin arguments (`refShapes`).
 
 A function or method returning a reference or a value passed by
 value (`byValueIn`) needs no such destination, except that a generic
@@ -61,7 +60,7 @@ leaves the two places disjoint.
 :::
 
 ```pins
-MojoGrimoire.Check.checkConstructed 15263678168374108282
+MojoGrimoire.Check.checkConstructed 16903071037868094827
 
 MojoGrimoire.Check.borrowingArgs 16802487091755579682
 

@@ -278,7 +278,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     if (← get).vars.any (·.name == x) then
       typedFirst (valueOwn prog e) (throw (CheckError.duplicate x))
     let (t, origins, m) ← refTarget prog sig.name e
-    let shapes ← targetShapes prog e t origins
+    let shapes ← refShapes prog e
     let tmp ← tempOrigin prog true e
     let dead ← consumedTemp prog e
     modify fun s => { s with vars := bindOrigins x t origins shapes m tmp dead s.vars }
@@ -332,10 +332,8 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
         throw (CheckError.escapingReference sig.name)
       let (t, located) ← refReturn prog sig.name e sig.result
       expect sig.result t
-      let some (origins, _) := located | throw (CheckError.escapingReference sig.name)
-      let shapes ← targetShapes prog e t origins
-      let shapes ← if shapes.isEmpty then origins.mapM (shapeOf prog) else pure shapes
-      unless shapes.all (withinOrigin os) && !(← tempOrigin prog true e) do
+      let some _ := located | throw (CheckError.escapingReference sig.name)
+      unless (← refShapes prog e).all (withinOrigin os) && !(← tempOrigin prog true e) do
         throw (CheckError.escapingReference sig.name)
     checkExit prog
     modify fun s => { s with live := false }

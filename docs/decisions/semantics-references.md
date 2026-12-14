@@ -111,12 +111,15 @@ choices (#18):
   returned reference must stay within the function's origin
   (`escapingReference`): a parameter, or a part of one through fields and
   array elements, but no list element, which has an origin of its own
-  (#1395). The caller knows only the origin, so an element taken through
-  such a reference, `f(w)[0]`, lies in a list somewhere in `w`:
-  `w["element"]`. A change of `w` as a whole invalidates it, and so does
-  a change of the whole reference, which changes all of `w`
-  (`changeShape`); a change of one element through it does not. A change
-  of one field of `w` does not either; #1404 asks for a ruling on that.
+  (#1395). The compiler takes such a reference as its origin itself: a
+  place below it has the same path in the origin, by name, whatever part
+  the callee returns (`refShapes`, `resolvePlace`). With `ref l = f(w)`,
+  `l.xs[0]` is `w.xs["element"]` and `f(w)[0]` is `w["element"]`. A
+  change of `w` or of the whole reference invalidates them, a change of
+  one element does not, and nor does a change of the field of `w` that
+  holds them under another name, which the compiler misses: #1404 asks
+  for a ruling on that. When `w` has a field of the same name, a change
+  of it invalidates them.
   A register-passable type such as `Int`, `Bool`, a thin function
   (#418, `functions/origin_*`) or a struct declaring
   `TrivialRegisterPassable` or `RegisterPassable` can supply an origin

@@ -28,7 +28,7 @@ the innermost variable with its name. A name that nothing in scope
 has is rejected (`unknownName`).
 :::
 
-:::readable MojoGrimoire.Check.elemOf MojoGrimoire.Check.indexedOf MojoGrimoire.Check.fixedLength MojoGrimoire.Check.memberTy MojoGrimoire.Check.placeTy MojoGrimoire.Check.placeTy.liftM MojoGrimoire.Check.rebase MojoGrimoire.Check.resolvePlace MojoGrimoire.Check.requireInit MojoGrimoire.Check.readPlace
+:::readable MojoGrimoire.Check.elemOf MojoGrimoire.Check.indexedOf MojoGrimoire.Check.fixedLength MojoGrimoire.Check.memberTy MojoGrimoire.Check.placeTy MojoGrimoire.Check.placeTy.liftM MojoGrimoire.Check.rebase MojoGrimoire.Check.resolvePlace MojoGrimoire.Check.requireInit MojoGrimoire.Check.requireReadable MojoGrimoire.Check.readPlace
 *Definition: reading a place.* The type of a place is the type of its
 variable, then of each field or element on the way; only a list or an
 array has elements, and $`p\,\hat{}` has the type of $`p`. An index
@@ -57,7 +57,7 @@ Both rejections are checks of the flow phase, which the type phase skips
 invalidated.
 :::
 
-:::readable MojoGrimoire.Check.shapeOf MojoGrimoire.Check.invalidates MojoGrimoire.Check.placeShapes MojoGrimoire.Check.changeShape MojoGrimoire.Check.targetShapes MojoGrimoire.Check.intIndexed
+:::readable MojoGrimoire.Check.shapeOf MojoGrimoire.Check.invalidates MojoGrimoire.Check.placeShapes MojoGrimoire.Check.intIndexed
 *Definition: invalidation.* The shape of $`p[e]` ends in
 $`[\cdot]_{\mathsf{list}}` when $`p` is a list, in
 $`[\cdot]_{\mathsf{Int}}` when it is an $`\mathsf{Int}`, and in
@@ -129,9 +129,9 @@ MojoGrimoire.Check.resolvePlace 14201073351418583633
 
 MojoGrimoire.Check.requireInit 16662098213804381070
 
-MojoGrimoire.Check.readPlace 17929156616010745763
+MojoGrimoire.Check.readPlace 4683959077148503931
 
-MojoGrimoire.Check.shapeOf 14994497511837543560
+MojoGrimoire.Check.shapeOf 2224512991402297981
 
 MojoGrimoire.Check.invalidates 6150879350001797368
 
@@ -149,7 +149,7 @@ MojoGrimoire.Check.rejectLackedMember_readOnly 7183768292038720395
 
 MojoGrimoire.Check.placeShapes 13867194627172340502
 
-MojoGrimoire.Check.changeShape 2927380838435789962
 
-MojoGrimoire.Check.targetShapes 24164136377980871
+
+MojoGrimoire.Check.requireReadable 7353031041285172844
 ```

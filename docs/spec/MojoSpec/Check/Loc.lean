@@ -120,6 +120,18 @@ The rules for a returned reference into that argument are in the
 section on a `var` parameter in an origin.
 :::
 
+:::readable MojoGrimoire.Check.placeShapesOr MojoGrimoire.Check.refShapes MojoGrimoire.Check.argShapes
+*Definition: what a reference points to.* A place points to the shapes
+that it has, through a reference those of what the reference points to.
+A call that returns a reference points to what its origin arguments
+point to, and a temporary or the element of an $`\mathsf{Int}`, which
+lies in no variable, to nothing. A reference is taken as its origin
+itself: a place below it has the same path in the origin, by name,
+whatever part of the origin the callee returns, so `l.xs[0]` with
+`ref l = f(w)` is a list element of `w` reached by `.xs`. A place that
+cannot be typed stands for its whole variable.
+:::
+
 :::readable MojoGrimoire.Check.intElem MojoGrimoire.Check.intElemBool MojoGrimoire.Check.intElemBool_var MojoGrimoire.Check.intElemBool_field
 *Definition: the element of an $`\mathsf{Int}`.* A place is the element
 of an `Int` when its outermost index is into a place of type `Int`: that
@@ -215,4 +227,10 @@ MojoGrimoire.Check.clashes 1486269798824535911
 MojoGrimoire.Check.checkExclusive 17272007371346999297
 
 MojoGrimoire.Check.checkExclusive.go 14721679460239271466
+
+MojoGrimoire.Check.placeShapesOr 14582506379665698508
+
+MojoGrimoire.Check.refShapes 11841475749818969268
+
+MojoGrimoire.Check.argShapes 14180024345164117962
 ```

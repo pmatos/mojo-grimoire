@@ -109,15 +109,11 @@ field      .f
 listElem   [\cdot]_{\mathsf{list}}
 arrayElem  [\cdot]_{\mathsf{array}}
 intElem    [\cdot]_{\mathsf{Int}}
-part       \ast
 ```
 
 Two places that differ only in their indices have the same shape. The
 element of an $`\mathsf{Int}` is a step of its own, since it is no
-location. The step $`\ast` is a part that is not named: a function that
-returns a reference within the origin of its parameter $`a` may return a
-field of $`a` or an element of an array in it, and its caller knows only
-that the reference lies somewhere in what it passed as $`a`.
+location.
 :::
 
 :::readable MojoGrimoire.Check.ChangeLog MojoGrimoire.Check.ChangeLog.empty MojoGrimoire.Check.ChangeLog.push MojoGrimoire.Check.ChangeLog.drop MojoGrimoire.Check.ChangeLog.drop_eq MojoGrimoire.Check.ChangeLog.drop_length
@@ -237,7 +233,7 @@ $`\pi` down to the part just above $`\rho`.
 ```pins
 MojoGrimoire.Check.Access 1923672789890336517
 
-MojoGrimoire.Check.ShapeStep 15396827207396188661
+MojoGrimoire.Check.ShapeStep 7797084171291949014
 
 MojoGrimoire.Check.Shape 14404499502092690302
 

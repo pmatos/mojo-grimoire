@@ -323,5 +323,5 @@ MojoGrimoire.Check.listUnknown 10582148507930505895
 
 MojoGrimoire.Check.rejectBinarySelf 3290031353621367521
 
-MojoGrimoire.Check.checkSimple 15903506428283420564
+MojoGrimoire.Check.checkSimple 15943970992096196097
 ```

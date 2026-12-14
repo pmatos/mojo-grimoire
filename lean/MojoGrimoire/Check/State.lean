@@ -60,16 +60,13 @@ namespace MojoGrimoire.Check
 open MojoGrimoire.Core
 
 /-- A step from a place down to a part of it, with indices left out: a
-field, an element of a list, an element of an array, the element of an
-`Int`, which is no location of its own (#127), or a part that is not
-named: what a reference that a call returns points to within its origin,
-which may be a field or an element of an array of it (#1395). -/
+field, an element of a list, an element of an array, or the element of an
+`Int`, which is no location of its own (#127). -/
 inductive ShapeStep where
   | field (f : Name)
   | listElem
   | arrayElem
   | intElem
-  | part
   deriving BEq
 
 /-- What a place names with its indices left out: the variable it starts

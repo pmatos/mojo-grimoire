@@ -41,7 +41,7 @@ def invalidatedBy (m : Shape) : CheckM (List Name) := do
 /-- Records that the place `p` is changed as a whole, and invalidates every
 reference bound with `ref` into an element of a list that `p` holds. -/
 def changePlace (prog : Program) (p : Place) : CheckM Unit := do
-  for m in (← placeShapes prog p).map changeShape do
+  for m in ← placeShapes prog p do
     let ns ← invalidatedBy m
     modify fun s => { s with stale := union s.stale ns, changes := s.changes.push m }
 
@@ -123,7 +123,7 @@ used during the call. Each operand gives the places it is read from, with
 how many changes were recorded once it was checked. -/
 def recheckLocs (prog : Program) (ls : List (List Place × Nat)) : CheckM Unit :=
   ls.forM fun (ps, k) => ps.forM fun p => do
-    let _ ← readPlace prog p
+    requireReadable p
     requireUnchanged prog p k
 
 mutual

@@ -138,7 +138,11 @@ def resolvePlace (vars : List VarState) (p : Place) : List Place :=
   | some ⟨_, _, .alias os _ _ _, _, _, _, _, _⟩ => os.map (rebase · p)
   | _ => [p]
 
-/-- The shape of the place `p`. -/
+/-- The shape of the place `p`. A place reached through a reference into a
+part of an origin, taken as the same path in the origin, may name fields
+that the origin lacks (`resolvePlace`, #1395): its fields are steps by name,
+and an element below one is an element of a list, as the compiler takes
+it. -/
 def shapeOf (prog : Program) : Place → CheckM Shape
   | .var x => pure (x, [])
   | .field p f => do
@@ -146,10 +150,11 @@ def shapeOf (prog : Program) : Place → CheckM Shape
     pure (x, steps ++ [.field f])
   | .index p _ => do
     let (x, steps) ← shapeOf prog p
-    let step := match ← placeTy prog p with
-      | .list _ => ShapeStep.listElem
-      | .int => .intElem
-      | _ => .arrayElem
+    let step ← tryCatch (do
+      pure (match ← placeTy prog p with
+        | .list _ => ShapeStep.listElem
+        | .int => .intElem
+        | _ => .arrayElem)) fun _ => pure .listElem
     pure (x, steps ++ [step])
   | .transferred p => shapeOf prog p
 
@@ -178,28 +183,6 @@ def placeShapes (prog : Program) (p : Place) : CheckM (List Shape) := do
   | some ⟨_, _, .alias _ ss _ _, _, _, _, _, _⟩ => pure (ss.map fun (x, s) => (x, s ++ steps))
   | _ => pure [((splitPlace p).1, steps)]
 
-/-- The shape of a change of the place of shape `m`: a change of a whole
-part of an origin that is not named changes the origin, so that last
-step is left out. A change below such a part keeps its steps: changing
-an element of a list that the part is changes only that element. -/
-def changeShape (m : Shape) : Shape :=
-  if m.2.getLast? == some .part then (m.1, m.2.dropLast) else m
-
-/-- The shapes of what a reference bound to `e`, of type `t`, points to,
-with `origins` its origins: those of the place `e` is (`placeShapes`),
-and for a call those of its origins, each followed by a part that is not
-named when its type is not `t`. A place that cannot be typed has no
-shape: its error is reported elsewhere. -/
-def targetShapes (prog : Program) (e : Expr) (t : Ty) (origins : List Place) :
-    CheckM (List Shape) :=
-  match e with
-  | .place p | .transfer p => tryCatch (placeShapes prog p) fun _ => pure []
-  | .withDrops e _ _ _ => targetShapes prog e t origins
-  | _ => origins.filterMapM fun o => tryCatch (do
-      let (x, s) ← shapeOf prog o
-      let part := if (← placeTy prog o) == t then [] else [ShapeStep.part]
-      pure (some (x, s ++ part))) fun _ => pure none
-
 /-- Rejects unless the place `p` of the variable `v` is initialized, with no
 part moved out or built from its fields at or below it: a part moved out
 and refilled one sub-field at a time is still not whole, nor is one built
@@ -209,14 +192,12 @@ def requireInit (v : VarState) (p : Place) : CheckM Unit := do
   unless initialized v.uninit q && !(v.moved ++ v.pieces).any (q.isPrefixOf ·) do
     flowThrow (CheckError.uninitializedUse p)
 
-/-- The type of a place that is initialized, so that its value may be read;
-it rejects a use of a part that is uninitialized. A place reached through a
-reference needs the reference still valid, and the same place in every
-place it may point into initialized, so that a reference to a value whose
-other parts died or were moved out still reads the parts that remain
-(#917). -/
-def readPlace (prog : Program) (p : Place) : CheckM Ty := do
-  let t ← placeTy prog p
+/-- Rejects unless the place `p` may be read: initialized, and, through a
+reference, the reference still valid and the same place in every place it
+may point into initialized (`readPlace`). The place is not typed: through
+a reference into a part of an origin, the same place in the origin is
+only a path (#1395). -/
+def requireReadable (p : Place) : CheckM Unit := do
   let v ← lookup (splitPlace p).1
   match v.access with
   | .alias os _ _ _ =>
@@ -225,6 +206,16 @@ def readPlace (prog : Program) (p : Place) : CheckM Ty := do
       flowThrow (CheckError.invalidatedReference p)
     for o in os.map (rebase · p) do requireInit (← lookup (splitPlace o).1) o
   | _ => requireInit v p
+
+/-- The type of a place that is initialized, so that its value may be read;
+it rejects a use of a part that is uninitialized. A place reached through a
+reference needs the reference still valid, and the same place in every
+place it may point into initialized, so that a reference to a value whose
+other parts died or were moved out still reads the parts that remain
+(#917). -/
+def readPlace (prog : Program) (p : Place) : CheckM Ty := do
+  let t ← placeTy prog p
+  requireReadable p
   pure t
 
 end MojoGrimoire.Check

@@ -54,7 +54,7 @@ through the binding needs them all initialized. In
 `ref r = f(xs.copy())`, assigning a new value to `xs` leaves the copy
 dead. Binding `ref s = r` carries the same origin to `s` without a read.
 The binding records the shapes of what the reference points to
-(`targetShapes`), the temporary's among them.
+(`refShapes`), the temporary's among them.
 :::
 
 :::readable MojoGrimoire.Check.deadCall MojoGrimoire.Check.callCore
