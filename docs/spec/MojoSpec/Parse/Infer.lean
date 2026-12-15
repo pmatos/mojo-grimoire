@@ -47,13 +47,17 @@ in $`i`, as Mojo does: a subscript read late there is a call of
 its getter as a method.
 :::
 
-:::readable MojoGrimoire.Parse.eagerElems MojoGrimoire.Parse.standing
+:::readable MojoGrimoire.Parse.eagerElems MojoGrimoire.Parse.eagerList MojoGrimoire.Parse.standing
 *Rule: a literal that stands.* Where a literal initializes a list, an
 array or an $`\mathsf{Int}` in a declaration of a variable, an assignment or a `return`
 that gives its type, each of its elements is read in its turn, at any depth. So a subscript read late is a
 call of its getter as a method there too: in
 `var q: List[Int] = [g[1], bump(g.v)]`, the getter runs before `bump`.
 A literal that gives a variable its type reads such a subscript late.
+An element $`[e]` expected as an $`\mathsf{Int}`, whose element has that
+type, stays a literal $`[e]_{\mathsf{Int}}` there and is built in its turn:
+`var ys: List[Int] = [[x], inc(x)]` reads `x` before `inc` changes it.
+Anywhere else, as in an argument, it is `e` itself.
 :::
 
 :::readable MojoGrimoire.Parse.writtenSetter
@@ -186,7 +190,9 @@ MojoGrimoire.Parse.FunDecl.inferStart 16592033201870946779
 
 MojoGrimoire.Parse.eagerValue 11363361738237189547
 
-MojoGrimoire.Parse.eagerElems 17238052084326929786
+MojoGrimoire.Parse.eagerElems 0
+
+MojoGrimoire.Parse.eagerList 0
 
 MojoGrimoire.Parse.standing 9562929767299194115
 

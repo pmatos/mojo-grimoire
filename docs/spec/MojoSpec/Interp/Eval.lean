@@ -118,7 +118,7 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   transfers are moved last of all, after the other operands. The operand of
   a unary operator, `and` or `or` is read at once, and a list literal reads
   its elements in order when it is built. A literal of which a list or an
-  array type is expected, as the value of a declaration, an assignment or
+  array type is expected, as the value of a declaration, a typed discard, an assignment or
   a `return`, not an operand nor the argument of a list's method, builds each literal among its elements, at any depth, in its
   turn (`standingOperand`): `[[x], bump(x)]` reads `x` before `bump`
   changes it.
@@ -192,7 +192,8 @@ uses the same loading order and fills its hidden slot then. A literal
   reference or a value, and any other expression its value.
 - *Statements.* A declaration puts its value, or the blank of its type
   when it has none, at a new location the function owns (`declareWith`).
-  The typed discard $`\_ : t = e` runs as $`\_ = e`, and $`\_ : t` runs
+  The typed discard $`\_ : t = e` runs as $`\_ = e`, a
+  literal built in its turn as for a declaration, and $`\_ : t` runs
   nothing; neither binds $`\_` (`discardDeclWith`). An assignment evaluates the indices of its place,
   outermost first, locating each element once its index is evaluated, so
   that an index out of bounds stops the run before the value is evaluated

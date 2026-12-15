@@ -78,22 +78,34 @@ def eagerValue (prog : Program) : Expr → Expr
     if lateGetter prog g then .method r "__getitem__" args else .call g (.place r :: args)
   | e => e
 
+mutual
 /-- The literal `e` that initializes a value of a known type where it
-stands, in a declaration, an assignment or a `return`. The compiler reads
-each element in its turn there, a subscript read late too (#1421), as
-`eagerValue` does. -/
-def eagerElems (prog : Program) : Expr → Expr
-  | .list t es => .list t (es.attach.map fun ⟨e, _⟩ => match e with
-    | .list .. => eagerElems prog e
-    | e => eagerValue prog e)
+stands, in a declaration, an assignment, a `return` or a discard
+`_: t = e`; `source` is the literal as written. The compiler reads each element in its turn there, a
+subscript read late too (#1421), as `eagerValue` does. An element written
+`[x]`, which inference replaced by its `Int` element `x`, is a literal
+again, built in its turn (#1397). -/
+def eagerElems (prog : Program) (source : Expr) : Expr → Expr
+  | .list t es => .list t (eagerList prog (match source with | .list _ ss => ss | _ => []) es)
   | e => e
 
-/-- The value `e` that initializes a value of the type `t` where it stands:
-its literals are read as `eagerElems` says when `t` takes a literal. A
-discard `_: t = e` does not do so yet (#1421). -/
-def standing (prog : Program) (t : Ty) (e : Expr) : Expr :=
+/-- Each element of `es` as `eagerElems` says, written as in `sources`. -/
+def eagerList (prog : Program) (sources : List Expr) : List Expr → List Expr
+  | [] => []
+  | .list t xs :: es =>
+    eagerElems prog (sources.headD (.list t xs)) (.list t xs) :: eagerList prog sources.tail es
+  | e :: es =>
+    let v := eagerValue prog e
+    (if sources.head? matches some (.list .unknown [_]) then .list .int [v] else v) ::
+      eagerList prog sources.tail es
+end
+
+/-- The value `e`, written `source`, that initializes a value of the type
+`t` where it stands: its literals are read as `eagerElems` says when `t`
+takes a literal. -/
+def standing (prog : Program) (t : Ty) (source e : Expr) : Expr :=
   match t with
-  | .list _ | .array .. | .int => eagerElems prog e
+  | .list _ | .array .. | .int => eagerElems prog source e
   | _ => e
 
 /-- The call `S.__setitem__(q, i, v)` that a program writes, as the method
@@ -132,12 +144,13 @@ def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
     Stmt → Stmt × TyEnv
   | .decl "_" t init =>
     let t := env.collectionType prog false t
-    (.decl "_" t (init.map fun e => borrowedTransfer (inferExpr prog env t e).1), env)
+    (.decl "_" t (init.map fun e =>
+      borrowedTransfer (standing prog t e (inferExpr prog env t e).1)), env)
   | .decl x t init =>
     let t := env.collectionType prog false t
     let init' := init.map fun e => inferExpr prog env t e
     let t' := if t == .unknown then ((init'.bind (·.2)).getD .unknown) else t
-    (.decl x t' (init'.map (standing prog t ·.1)), env.push x t')
+    (.decl x t' (init.map fun e => standing prog t e (inferExpr prog env t e).1), env.push x t')
   | .refDecl x e =>
     let (e', t) := inferTarget prog env .unknown e
     let e' := borrowedTransfer e'
@@ -160,10 +173,10 @@ def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
       (.expr (.call (methodCallee s "__setitem__") (.place q' :: args)), env)
     | _, _ =>
       let (p', t) := inferPlace prog env (.index q i)
-      (.assign p' (standing prog (t.getD .unknown) (inferExpr prog env (t.getD .unknown) e).1), env)
+      (.assign p' (standing prog (t.getD .unknown) e (inferExpr prog env (t.getD .unknown) e).1), env)
   | .assign p e =>
     let (p', t) := inferPlace prog env p
-    (.assign p' (standing prog (t.getD .unknown) (inferExpr prog env (t.getD .unknown) e).1), env)
+    (.assign p' (standing prog (t.getD .unknown) e (inferExpr prog env (t.getD .unknown) e).1), env)
   | .expr (.call f [.place p, e]) =>
     match augOps.find? (·.1 == f) with
     | some (_, op) =>
@@ -227,13 +240,13 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
   | .ret (some e) :: rest =>
     match out with
     | some r =>
-      let e' := standing prog result (inferExpr prog env result e).1
+      let e' := standing prog result e (inferExpr prog env result e).1
       let namesOut := match e with
         | .place (.var x) => x == r || x.startsWith (r ++ "$shadow")
         | _ => false
       if namesOut then .ret (some e') :: inferBlock prog result out env rest
       else .assign (.var r) e' :: .ret none :: inferBlock prog result out env rest
-    | none => .ret (some (standing prog result (inferExpr prog env result e).1)) ::
+    | none => .ret (some (standing prog result e (inferExpr prog env result e).1)) ::
         inferBlock prog result out env rest
   | s :: rest =>
     let (s', env') := inferStmt prog result out env s

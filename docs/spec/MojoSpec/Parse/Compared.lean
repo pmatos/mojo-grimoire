@@ -48,7 +48,7 @@ $`[e]` of type $`\mathsf{Int}` that holds one stays a literal, so that
 no index is computed from it, as Mojo computes none.
 :::
 
-:::readable MojoGrimoire.Parse.literalResult MojoGrimoire.Parse.keptIntElem
+:::readable MojoGrimoire.Parse.literalResult
 *Rule: literal formation.* An explicit literal annotation takes precedence
 over its expected type. An open literal expected to have a list or array
 type takes that annotation, and each element is expected to have its
@@ -62,11 +62,6 @@ becomes the element itself, except that a `foldable` element stays inside
 an $`\mathsf{Int}` literal. A singleton whose element has another type
 stays open and has the inferred array type of that element, if known.
 Other lengths stay annotated $`\mathsf{Int}` for validation to reject.
-Among the elements of a literal of any other type, an open singleton
-expected as an $`\mathsf{Int}`, whose element has that type, stays a
-literal $`[e]_{\mathsf{Int}}` (`keptIntElem`), so that it is built in its
-turn where the enclosing literal is a value where it stands:
-`var ys: List[Int] = [[x], inc(x)]` reads `x` before `inc` changes it.
 These rules apply both when expressions first receive their types and
 when a comparison gives an open literal a new expectation.
 :::
@@ -134,7 +129,7 @@ only the form of a literal.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.printArg 9022494291086946273
+MojoGrimoire.Parse.TyEnv.printArg 6484697341419268766
 
 MojoGrimoire.Parse.openLiteralTy 666998069780443281
 
@@ -142,17 +137,17 @@ MojoGrimoire.Parse.elemExpected 9424719100606871846
 
 MojoGrimoire.Parse.foldable 10186312172601981746
 
-MojoGrimoire.Parse.literalResult 6988086524291639162
+MojoGrimoire.Parse.literalResult 14370620064082935418
 
 MojoGrimoire.Parse.TyEnv.leafTy 14415282446256722874
 
 MojoGrimoire.Parse.TyEnv.literalFit 14059044543708670346
 
-MojoGrimoire.Parse.TyEnv.heldCopy 13932301834822812349
+MojoGrimoire.Parse.TyEnv.heldCopy 15498821437162924133
 
 MojoGrimoire.Parse.converts 522835092726115506
 
-MojoGrimoire.Parse.TyEnv.retype 11808195522935048863
+MojoGrimoire.Parse.TyEnv.retype 629311793861328177
 
 MojoGrimoire.Parse.TyEnv.retypeList 6131890073734193968
 
@@ -160,7 +155,5 @@ MojoGrimoire.Parse.TyEnv.compared 13196448301208528884
 
 MojoGrimoire.Parse.lenConverted 10627972790977335799
 
-MojoGrimoire.Parse.literalArg 5802206320895710959
-
-MojoGrimoire.Parse.keptIntElem 5838053613281725171
+MojoGrimoire.Parse.literalArg 7561074664785945731
 ```

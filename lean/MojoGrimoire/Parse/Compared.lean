@@ -70,30 +70,18 @@ def foldable : Expr → Bool
   | .list .int [a] => foldable a
   | _ => false
 
-/-- The element `r` of a literal, inferred from the element `e` as
-written: a literal `[x]` of one element that inference replaced by its
-`Int` element `x` is a literal of type `Int` again, as an element, so that
-a literal that initializes a value builds it in its turn (#1397). -/
-def keptIntElem : Expr → Expr × Option Ty → Expr × Option Ty
-  | .list .unknown [_], (x, some .int) =>
-    (if x matches .list .int _ then x else .list .int [x], some .int)
-  | _, r => r
-
 /-- Forms a literal of annotation `written`, with type `expected` expected
 of it, and gives its inferred type. `elements` converts its elements in
 order under the supplied element expectation, preserving their count.
 It is called once. Fresh inference and retyping differ only in that
 conversion; the literal's annotation and result type follow the same rules.
 An open singleton expected as `Int` becomes its element when that element
-is an `Int`, unless it is `foldable`; as an element of any other literal,
-whose elements as written are `source`, it stays one (`keptIntElem`).
-Explicit annotations take precedence. -/
-def literalResult (written expected : Ty) (source : List Expr)
-    (elements : Ty → List (Expr × Option Ty)) : Expr × Option Ty :=
+is an `Int`, unless it is `foldable`. Explicit annotations take precedence. -/
+def literalResult (written expected : Ty) (elements : Ty → List (Expr × Option Ty)) :
+    Expr × Option Ty :=
   let intExpected := written == .unknown && expected == .int
   let t := if written == .unknown then openLiteralTy expected else written
   let es := elements (if intExpected then .int else elemExpected t)
-  let es := if intExpected then es else List.zipWith keptIntElem source es
   if intExpected then
     match es with
     | [(e, te)] =>
@@ -169,7 +157,7 @@ literal depends on the type expected of it. Any other expression stays,
 with the type its form gives (`TyEnv.leafTy`). -/
 def TyEnv.retype (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option Ty
   | .list .unknown es =>
-    literalResult .unknown exp es (fun u => env.retypeList prog u es)
+    literalResult .unknown exp (fun u => env.retypeList prog u es)
   | e => (e, env.leafTy prog e)
 
 /-- Each of the expressions `es`, inferred with no type expected, once it

@@ -76,8 +76,8 @@ $`\_ = e` only locates $`e` when it is a place; otherwise it evaluates
 $`e`, and destroys the value it gives, but not a reference that a call
 returns, whose value its owner still holds. A declaration of $`x`
 binds $`x` to a new cell that holds the value of its initializer, or the
-blank of its type. The typed discard $`\_ : t = e` runs as $`\_ = e`, and
-$`\_ : t` runs nothing. The evaluator passes its own functions for these
+blank of its type. The typed discard $`\_ : t = e` runs as $`\_ = e`, with
+a literal built as in a declaration, and $`\_ : t` runs nothing. The evaluator passes its own functions for these
 steps.
 :::
 

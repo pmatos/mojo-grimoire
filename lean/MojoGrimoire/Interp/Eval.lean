@@ -108,11 +108,12 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := f
       literalValue (loadOperand prog n env) os
     | .listInit _ [a] => evalListArg prog n env a
     | .funRef f => pure (.fn f)
-    | e => do (← evalResult prog n env e).read
+    | e => do (← evalResult prog n env e (standing := standing)).read
 
-/-- What `e` gives: a call's return (a reference for one), or its value. -/
-def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (discard := false) :
-    EvalM Result :=
+/-- What `e` gives: a call's return (a reference for one), or its value,
+where a literal may be `standing` (`evalExpr`). -/
+def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (discard := false)
+    (standing := false) : EvalM Result :=
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <| match explicitBuiltinCopy prog env e with
@@ -124,8 +125,8 @@ def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (discard := 
         return .value (← evalLogic prog n env (op == .or) a b pre (early ++ post))
       match e with
         | .call .. | .method .. | .callValue .. => evalCall prog n env e pre early post discard
-        | e => evalReleased (evalExpr prog n env) (dropAll prog n env) e pre early post
-    | e => do pure (.value (← evalExpr prog n env e))
+        | e => evalReleased (evalExpr prog n env · standing) (dropAll prog n env) e pre early post
+    | e => do pure (.value (← evalExpr prog n env e standing))
 
 /-- Takes and destroys the values in the places `ps`, in order. -/
 def dropAll (prog : Program) (fuel : Nat) (env : Env) (ps : List Place) : EvalM Unit :=
@@ -346,7 +347,7 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
   | n + 1 => nested 1 <| match s with
     | .pass => pure env
     | .decl x t init =>
-      if x == "_" then discardDeclWith (placeRef prog n env) (evalResult prog n env) (destroy prog n) env init
+      if x == "_" then discardDeclWith (placeRef prog n env) (evalResult prog n env · false true) (destroy prog n) env init
       else declareWith (evalExpr prog n env · true) (blankOf prog n t) env x t init
     | .refDecl x e => do pure ((x, ⟨← evalRef prog n env e, false, refTy prog env e, true⟩) :: env)
     | .assign p e => do
