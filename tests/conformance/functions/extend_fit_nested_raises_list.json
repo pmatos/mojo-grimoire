@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "cannot implicitly convert 'List[def(f: def(x: Int) thin -> Int) thin -> Int]' value to 'List[def(def(Int) raises thin -> Int) thin -> Int]'"
+}

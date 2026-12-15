@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "cannot implicitly convert 'Array[def(f: def(x: Int) thin -> Int) thin -> Int, Int(1)]' value to 'Span[def(def(Int) thin -> Int) thin -> Int, origin_of(gs)]'"
+}
