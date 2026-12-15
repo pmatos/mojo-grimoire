@@ -156,6 +156,25 @@ above does: `g([[1, []], [x]])` is a `typeMismatch`. Any other is a
 misfit comes once the literal's elements are typed.
 :::
 
+:::readable MojoGrimoire.Check.failedOperands MojoGrimoire.Check.literalLeaves MojoGrimoire.Check.leavesTy
+*Definition: typing the operands of a failed operation.* Beside a literal
+on the left, its elements are typed, then the right operand. Then a
+subscript read late in a right operand that is no literal is read, the
+copies of its index included, before those in the literal are. For a
+getter of `r` that takes its index by value, and a `c` that cannot be
+copied implicitly, `[r[c], 2] + [1, zz]` reports the unknown name `zz`,
+and `[r[h], 2] - r[c]` the copy of `c`, whatever the error in `r[h]` is.
+
+Such a subscript in the right operand is read first only when the values in
+the literal, at any depth, are $`\mathsf{Int}`s, or of a type that their
+forms do not show, or when it holds none (`leavesTy`). The error of
+any other literal comes before it, though the right operand is still typed
+first: `[True, 1] - zz` reports `zz`.
+
+In a list multiplied by a literal, as in `xs * [r[c], 1]`, a literal whose
+values have one type is read, from left to right, before its misfit. With values of two types, as in `xs * [r[c], True]`, the misfit comes first.
+:::
+
 :::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit)
 *Rule: binary operations.* `checkExprAs` checks a binary operation by
 `checkBinary`, passing it the checks it makes of the two operands, so
@@ -182,6 +201,12 @@ are:
   and the check fails in the type phase, both operands' own expressions
   are typed first (`typedFirst`), so an error in the right operand comes
   before the literal's copy;
+* when an operation other than `and` and `or` fails in the type phase, its
+  operands are typed first, as `failedOperands` says, so an error in them comes before the
+  failure;
+* when the operator does not fit the operands' types, the subscripts read
+  late among the elements of a literal on the left are read, the copies of
+  their indices included (`ownA`), before the misfit is reported;
 * the right operand of an operator whose left operand is an integer
   literal expression (`intLiteral`), but `and` and `or`, is passed as to
   a `read` $`\mathsf{Int}` parameter of a method with several overloads:
@@ -228,6 +253,8 @@ are:
 * once both operands are checked, the operation is typed as
   `checkedBinaryTy` says, which checks the test of a struct operand on
   the right of `and` and `or`.
+A place on the right that misfits the operator is passed by reference:
+a rejected cycle that its copy finds gives way to the misfit.
 :::
 
 :::readable MojoGrimoire.Check.unaryOperandMisfit MojoGrimoire.Check.methodUnaryTy MojoGrimoire.Check.methodUnaryTy_of_not_invert
@@ -244,7 +271,7 @@ of operands gives `arityMismatch` (`invertTy`).
 :::
 
 ```pins
-MojoGrimoire.Check.checkLogicTemps 17742216541740093733
+MojoGrimoire.Check.checkLogicTemps 10727242643373545977
 
 MojoGrimoire.Check.checkBinaryTemps 9983115375743113764
 
@@ -264,7 +291,13 @@ MojoGrimoire.Check.expectLiteralArg 11647629737229008436
 
 MojoGrimoire.Check.expectLiteralArg_notBool 5972446331926751375
 
-MojoGrimoire.Check.checkBinary 4124881078422201473
+MojoGrimoire.Check.failedOperands 11039062668417667239
+
+MojoGrimoire.Check.literalLeaves 9072907872189795657
+
+MojoGrimoire.Check.leavesTy 8101885554633938408
+
+MojoGrimoire.Check.checkBinary 7036931210361021438
 
 MojoGrimoire.Check.structMisfit 5575797709582066830
 

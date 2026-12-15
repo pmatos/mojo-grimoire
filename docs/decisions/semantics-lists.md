@@ -79,7 +79,7 @@ Lists, `List[T]`, follow the rules of
   subset (#180). The compiler reports a
   `List[T]` source whose elements cannot be copied as "cannot construct
   'List[T]' with itself", which the suite also maps to `noMatchingInit`
-  ([conformance-classes.md](conformance-classes.md#initializations-that-fit-no-initializer)).
+  ([conformance-classes-init.md](conformance-classes-init.md#initializations-that-fit-no-initializer)).
 - For `List[T](range(…))`, see [constructing a list from a range](semantics-list-ranges.md).
 - `List[T](capacity=n)` stays a syntax error: the model does not read
   keyword arguments.
@@ -162,22 +162,21 @@ here (#27).
   then, as on a list. A constant index into a list fails only at run time.
 - A struct may not hold an array of itself: the compiler rejects it, and
   so does the model (`recursiveStruct`). A struct may hold a list of
-  itself, which the compiler rejects in some cases, depending on
-  `__deinit__`, a compiler bug (D-0006, #136). The rule for cycles through
-  several structs is in [semantics.md](semantics.md#the-static-checker).
+  itself. The rule for cycles through several structs is in
+  [semantics.md](semantics.md#the-static-checker).
 
 - A struct may not lie on a cycle of fields with no field that holds the
   next struct through a list, such as a struct that holds itself directly
   or through arrays: the compiler rejects it, and so does the model
   (`recursiveStruct`). A cycle with a field through a list is accepted,
   through any number of structs and arrays, whatever its other fields,
-  whether or not its structs have a `__deinit__`, and whether or not
-  `@fieldwise_init` builds the initializers. The compiler rejects some
-  of these cycles, depending on which of their structs have a `__deinit__`
-  (D-0006, #136), and some `@fieldwise_init` forms (D-0004, #47), both
-  compiler bugs ([conformance-classes-structs.md](conformance-classes-structs.md#cycles-of-structs)). The
-  ruling on #136 is provisional until the human has discussed it with
-  Modular.
+  and whether or not its structs have a `__deinit__`, except where a
+  `@fieldwise_init` struct's array field leads back to a struct that
+  waits for it
+  ([conformance-classes-structs.md](conformance-classes-structs.md#cycles-of-structs)).
+  The nightly 1.3.0.dev2026111905 rejected some of these cycles, the
+  compiler bugs D-0006 and D-0004, which the nightly 1.4.0.dev2026121305
+  fixes.
 
 Rejected: keeping every literal a `List`, which would accept programs that
 the compiler rejects, such as `append` to an unannotated literal.

@@ -1,6 +1,9 @@
 {
-  "outcome": "rejected",
-  "stdout": [],
-  "class": "escapingReference",
-  "diagnostic": "cannot return reference with incompatible origin: 'origin_of(self.res)' vs 'origin_of(self)'"
+  "outcome": "finished",
+  "stdout": [
+    "1",
+    "drop 1"
+  ],
+  "class": null,
+  "diagnostic": null
 }

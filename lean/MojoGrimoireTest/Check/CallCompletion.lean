@@ -28,7 +28,7 @@ private def element : Place := .index ys (.int 0)
 
 private def start : State :=
   { vars := [binding "xs" (.list .int), binding "ys" (.list .int), binding "n" .int,
-      ⟨"r", .int, .alias [element] true true false, [], [], [[]], [], []⟩],
+      ⟨"r", .int, .alias [element] [("ys", [.listElem])] true false, [], [], [[]], [], []⟩],
     live := true, stale := [], changes := .empty, resolved := [] }
 
 private def moved (x : Name) (s : State) : State :=

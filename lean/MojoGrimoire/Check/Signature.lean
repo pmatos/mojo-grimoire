@@ -1,7 +1,7 @@
 import MojoGrimoire.Check.FreeFunctions
 import MojoGrimoire.Check.Traits
 import MojoGrimoire.Check.Operators
-import MojoGrimoire.Check.Resolve
+import MojoGrimoire.Check.StructResolution
 
 /-!
 The resolution of signatures: what Mojo reports as it resolves a struct's
@@ -20,85 +20,11 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- A field of type `t` in `s` needs the still pending declaration of
-`v` for the synthesized destructor. When there is a path of fields back
-from `v` to `s`, the field closes a layout cycle and D-0006 applies.
-Otherwise the dependency runs through an initializer parameter, and the
-pin rejects the field even when it is a list (#769). -/
-def rejectedDependency (prog : Program) (s : Name) (t : Ty) (v : Name) : Bool :=
-  rejectedCycle prog s t ||
-    !(reach prog (fun _ => true) (prog.structs.length + 1) [v] [v]).any (·.contains s)
-
-/-- Resolves the declaration of the struct `s`, as the compiler's first
-pass does at its place in the source, or earlier, when a struct resolved
-before it (#358), or a free function's signature before it (#359), reaches
-it. `started` holds the structs resolved or being
-resolved, and `stack` those being resolved, innermost first. It gives
-`started` with the structs resolved.
-
-Its conformances are checked first (`checkConformances`). Once its
-fields have distinct names and no method has a field's name
-(`checkFieldNames`), a `TrivialRegisterPassable` struct with a destructor
-is rejected (`checkTrivialDestructor`, #217). The rest of the struct's
-declaration is checked next (`checkFieldDecls`): its destructor, then
-each of its initializers, in the order they are declared, which the
-compiler resolves here too, even when another struct resolves this one
-early, and then its field types (#882). Each initializer parameter
-resolves the struct it reaches (`paramStruct`) before a repeated name
-or a later error. So the structs reached up to the first local error
-are resolved before reporting it (#769). Then, field by
-field, a field that is a list or an array of a struct leads to that
-struct, which is resolved now if it is not yet. A struct that declares no
-destructor (`declaresDestructor`) gets one synthesized, which needs each
-such field's type to be `Deinitable`: when its struct is still being
-resolved, the field is rejected there unless it closes only field cycles
-through lists (`rejectedDependency`, D-0006). A struct that declares a destructor
-goes on only through a field of lists or arrays of lists or
-arrays, and is never rejected so. A field of a struct type leads nowhere
-here. After resolving the fields, no initializer may repeat the one
-that `@fieldwise_init` synthesizes (`repeatedFieldwise`, #449, #757). A
-`TrivialRegisterPassable` struct with a field that is not register-passable
-(`trivialMisfit`) gets no synthesized initializer, so the misfit is
-`traitConformance` (#217). Lastly, a field named `copy` of a struct that a trait gives the
-method `copy` clashes with it, `duplicate` (`checkCopyField`), which the
-compiler reports at the end of the declaration, before its other methods'
-signatures and every body. The fuel, one more than the program's structs,
-never runs out, since each call resolves a struct not started yet; if it
-did, the struct would be rejected, never accepted unchecked. -/
-def resolveStruct (prog : Program) :
-    Nat → List Name → List Name → Name → Except Rejection (List Name)
-  | 0, _, _, s => throw ⟨s, .recursiveStruct s⟩
-  | fuel + 1, stack, started, s =>
-    if started.contains s then pure started else
-    match findStruct prog s with
-    | none => pure started
-    | some sd => do
-      (checkConformances sd).mapError (⟨s, ·⟩)
-      (checkTrivialDestructor sd).mapError (⟨s, ·⟩)
-      let checks := checkFieldDecls prog sd
-      let mut started := s :: started
-      for v in checks.reached do
-        started ← resolveStruct prog fuel (s :: stack) started v
-      checks.result.mapError (⟨s, ·⟩)
-      let synthesized := !declaresDestructor sd
-      for (_, t) in sd.fields do
-        let some v := containerStruct t | continue
-        unless synthesized || nestedContainer t do continue
-        if !started.contains v then
-          started ← resolveStruct prog fuel (s :: stack) started v
-        else if synthesized && (s :: stack).contains v && rejectedDependency prog s t v then
-          throw ⟨s, .recursiveStruct s⟩
-      let misfit := trivialMisfit prog sd
-      if repeatedFieldwise sd && !misfit then throw ⟨s, .duplicate "__init__"⟩
-      if misfit then throw ⟨s, .traitConformance s trivialTrait⟩
-      (checkCopyField sd).mapError (⟨s, ·⟩)
-      pure started
-
 /-- Resolves the declaration of the struct that a signature reaches, if
-any, now (`resolveStruct`), as a struct that starts its own resolution. -/
+any, now (`resolveRoot`), as a struct that starts its own resolution. -/
 def resolveReached (prog : Program) (started : List Name) :
     Option Name → Except Rejection (List Name)
-  | some v => resolveStruct prog (prog.structs.length + 1) [] started v
+  | some v => resolveRoot prog (prog.structs.length + 1) started v
   | none => pure started
 
 /-- Checks the conformances (`checkConformances`) of the structs `ss`, in
@@ -207,7 +133,7 @@ def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk 
   if let some err := operatorMisfit fd then throw err
 
 /-- The structs whose declarations the declarations resolve in their order
-(`resolveSignature`, `resolveStruct`), from `started`, up to the first
+(`resolveSignature`, `resolveRoot`), from `started`, up to the first
 declaration whose resolution fails: what Mojo has resolved, as far as the
 declarations tell, before a body that uses a struct declared later. A
 declaration after that body may be counted too, which the body does not
@@ -239,7 +165,7 @@ method's signature, rejecting register-passable origins unless passed by
 (#215, #1128). Other names wait (#231). -/
 def methodResolution (prog : Program) (resolved : List Name) (s : Name) (fd : FunDecl) :
     Except CheckError Unit := do
-  let _ ← (resolveStruct prog (prog.structs.length + 1) [] resolved s).mapError (·.error)
+  let _ ← (resolveRoot prog (prog.structs.length + 1) resolved s).mapError (·.error)
   methodSignature prog s fd (Thunk.pure true)
   if let some other := malformedRepeat prog s fd.name then
     methodSignature prog s other (Thunk.pure true)
@@ -330,7 +256,7 @@ def structMisfit (prog : Program) (resolved : List Name) (t : Ty) (m : Name) : O
 each use (#880). -/
 theorem methodResolution_inOrder (prog : Program) (s : Name) (fd : FunDecl) :
     methodResolution prog (resolvedInOrder prog) s fd = (do
-      let _ ← (resolveStruct prog (prog.structs.length + 1) [] (resolvedFrom prog (typeOrder prog) [])
+      let _ ← (resolveRoot prog (prog.structs.length + 1) (resolvedFrom prog (typeOrder prog) [])
         s).mapError (·.error)
       methodSignature prog s fd (Thunk.pure true)
       if let some other := malformedRepeat prog s fd.name then

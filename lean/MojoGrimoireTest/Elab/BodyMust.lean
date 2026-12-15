@@ -85,7 +85,7 @@ def elabBodyWalk (prog : Program) (sl : Slots) (env : TyEnv) (params : List Plac
     !(declared.any fun p => (splitPlace p).1 == (splitPlace q).1)
   let owned := orphans ++ owned
   let paramsAndParts := orphans ++ params.flatMap fun p => p :: sl.partsIn p
-  let ctx : Ctx := ⟨prog, sl, owned, env, paramsAndParts, false, []⟩
+  let ctx : Ctx := ⟨prog, sl, owned, env, paramsAndParts, false, [], false⟩
   let block := if blockAnyExit body then elabBlockLive ctx body sl.kept
     else elabBlockTreeWalk ctx body (treeBlock prog sl env body) sl.kept
   drops owned (diff (params ++ entry) block.1) ++ block.2
@@ -124,7 +124,7 @@ theorem elabStmtTreeWalk_live (ctx : Ctx) (s : Stmt) (hs : Stmt.anyExit s = fals
     exact ⟨liveStmt_congr _ _ _ _ h, trivial⟩
   | .decl x t init =>
     simp only [elabStmtTreeWalk, elabStmtLive]
-    cases init <;> simp only [Option.map_none, Option.map_some] <;> (try rw [elabExpr_congr ctx _ _ h]) <;>
+    cases init <;> simp only [Option.map_none, Option.map_some] <;> (try rw [elabExpr_congr _ _ _ h]) <;>
       rw [dying_congr _ _ _ h, retained_congr _ _ h] <;> exact ⟨liveStmt_congr _ _ _ _ h, by first | trivial | rfl⟩
   | .refDecl x e =>
     simp only [elabStmtTreeWalk, elabStmtLive]

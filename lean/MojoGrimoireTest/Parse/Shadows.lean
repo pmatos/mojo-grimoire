@@ -2,12 +2,12 @@ import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of declarations that shadow a variable of an enclosing block (#1017).
-A `var` or `ref` in a nested block may take the name of an outer variable
-or parameter: it is a new variable until the end of its block, which the
-parser renames apart (`unshadow`). A redefinition in the same block, or at
-the top of a body over a parameter, stays `duplicate`. The outputs are the
-pinned nightly's (1.3.0.dev2026111905).
+Tests of declarations that shadow a variable of an enclosing block (#1017). A
+`var` or `ref` in a nested block may take the name of an outer variable or
+parameter: it is a new variable until the end of its block, which the parser
+renames apart (`unshadow`). A redefinition in the same block, or at the top of
+a body over a parameter, stays `duplicate`. The outputs are the pinned
+nightly's.
 -/
 
 namespace MojoGrimoireTest.Parse.Shadows

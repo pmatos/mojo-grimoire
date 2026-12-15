@@ -11,8 +11,8 @@ they give what they give for the source operand. Before, a wrapped literal
 with no type was typed in full, an `Array` instead of no type, a wrapped
 typed literal's elements were checked against its type, and a wrapped
 `range` call was typed as a call of an unknown function. The check of an
-assignment through a struct's setter leaves untyped a literal with no type
-expected, also under releases (`checkSetter`).
+assignment through a struct's setter converts a literal to the type that
+the getter gives, also under releases (`setterLiteral`, #1397).
 -/
 
 namespace MojoGrimoireTest.Check.TypeArgDrops
@@ -59,16 +59,21 @@ private def boxProg : Program :=
       "        self.v = 0\n\n    def __getitem__(self, i: Int) -> Int:\n        return self.v\n\n" ++
       "    def __setitem__(mut self, i: Int, x: List[Int]):\n        self.v = len(x)\n\n" ++
       "def main():\n    pass\n") with
-  | .ok p => p
+  | .ok p => { p with structs := pDecl :: p.structs }
   | .error _ => prog
 
-private def boxStart : State := { start with vars := binding "b" (.struct "Box") :: start.vars }
+private def boxStart : State :=
+  { start with vars := binding "b" (.struct "Box") :: start.vars, resolved := resolvedInOrder boxProg }
 
 private def setter (v : Expr) : Expr := .call (methodCallee "Box" "__setitem__") [.place (.var "b"), .int 0, v]
 
 private def setterResult (v : Expr) : Except CheckError Unit := ((checkSetter boxProg (setter v)).run boxStart).map (·.1)
 
-#guard same (setterResult untyped) (.ok ())
+-- The elements convert to the getter's `Int`, which the setter's list does not take.
+#guard same (setterResult untyped) (.error (.typeMismatch (.list .int) .int))
 #guard same (setterResult (drops untyped)) (setterResult untyped)
+-- An element that does not convert comes first.
+#guard same (setterResult misfit) (.error (.typeMismatch .int (.struct "P")))
+#guard same (setterResult (drops misfit)) (setterResult misfit)
 
 end MojoGrimoireTest.Check.TypeArgDrops

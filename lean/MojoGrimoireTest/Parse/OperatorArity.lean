@@ -4,9 +4,8 @@ import MojoGrimoire.Interp.Run
 /-!
 Tests of where an operator method declared with another number of operands
 than its operator is rejected (#231): where a body first looks it up, by an
-operator or a call by name, or else once the bodies are checked. Each
-verdict is the pinned compiler's, probed on the nightly
-1.3.0.dev2026111905.
+operator or a call by name, or else once the bodies are checked. Each verdict
+is the pinned compiler's.
 -/
 
 namespace MojoGrimoireTest.Parse.OperatorArity

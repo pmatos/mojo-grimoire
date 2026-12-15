@@ -2,13 +2,12 @@ import MojoGrimoire.Parse.SelfType
 import MojoGrimoire.Check.Methods
 
 /-!
-Which method of a struct an operator or a call calls, as
-inference decides it (#191). An operator or a call on a struct value
-calls the method that the struct declares itself, with the operand read
-by reference, as the pinned nightly 1.3.0.dev2026111905 does. Inference
-makes it a call of the method as a function, `S.m(r, …)`
-(`MojoGrimoire.Core.methodCallee`), which the checker, elaboration and
-the interpreter treat as any other call.
+Which method of a struct an operator or a call calls, as inference decides it
+(#191). An operator or a call on a struct value calls the method that the
+struct declares itself, with the operand read by reference, as the pinned
+nightly does. Inference makes it a call of the method as a function,
+`S.m(r, …)` (`MojoGrimoire.Core.methodCallee`), which the checker, elaboration and the
+interpreter treat as any other call.
 
 A binary operator `a op b` calls the method of `a`'s struct that `op`
 names, such as `__add__` or `__lt__`, when `b` fits its parameter.

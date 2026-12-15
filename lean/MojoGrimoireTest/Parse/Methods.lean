@@ -2,13 +2,11 @@ import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of the two errors found from the types of a call's or an
-operator's operands (`MojoGrimoire.Check.Methods`): a method or an
-operator with several overloads, none of which fits, `noMatchingMethod`
-(#88, #169), and a method that a type lacks, `missingMethod`, of an
-operator's operand or of a variable that is called (#176). Each verdict
-is the pinned compiler's for the program, probed on the nightly
-1.3.0.dev2026111905.
+Tests of the two errors found from the types of a call's or an operator's
+operands (`MojoGrimoire.Check.Methods`): a method or an operator with several
+overloads, none of which fits, `noMatchingMethod` (#88, #169), and a method
+that a type lacks, `missingMethod`, of an operator's operand or of a variable
+that is called (#176). Each verdict is the pinned compiler's for the program.
 -/
 
 namespace MojoGrimoireTest.Parse.Methods

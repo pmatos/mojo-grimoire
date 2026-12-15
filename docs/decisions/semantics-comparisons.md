@@ -88,18 +88,13 @@ it to lists. Part 1 of #166 and #185 model the element types `Int`,
   ([conformance-classes.md](conformance-classes.md#violated-constraints)):
   `None` for every operator, and a list to order them. A list has no
   order of its own: `xs < ys` is `missingMethod`.
-- The pin's optimized build compares two one-element arrays as equal
-  when a struct's `__deinit__` prints, where `-O0` compares the elements.
-  The human ruled this a compiler bug on 2026-11-21 (#235,
-  [D-0010](../conformance/decision-log.md)); the model compares the
-  elements. Two lists in that position compare their elements at every
-  optimization level.
-- At `-O3`, the default, the pin also compares arrays of arrays of
-  one-element arrays wrongly when two comparisons of them are printed
-  together: `[[[1]]] > [[[0]]]` is `False` beside `==`, with no destructor
-  involved. The human ruled this a compiler bug on 2026-11-21 (#257,
-  [D-0013](../conformance/decision-log.md)); the model compares the
-  elements, as `-O0` to `-O2` do.
+- Arrays compare their elements at every optimization level, one-element
+  arrays beside a printing `__deinit__` and arrays of arrays of
+  one-element arrays included, as the model does. The nightly
+  1.3.0.dev2026111905 got both wrong in an optimized build, which the
+  human ruled compiler bugs (#235, #257); the nightly 1.4.0.dev2026121305
+  fixes them, which resolved
+  [D-0010 and D-0013](../conformance/decision-log.md) (#1392).
 - The checker finds both errors from the operands' types, once they are
   typed and before either is read: a mismatch first, then a constraint.
   So `var a: Array[Int, 1]` compared with `[1, 2]`, or an uninitialized
@@ -157,8 +152,8 @@ rejected otherwise. #260 bridged each statement and condition to
 checked its flow, as the compiler does; part 4 removed that bridge (#281).
 So `a == [[1, 2]]` with `a = [1]` is `noMatchingInit`, `[1] < xs` is
 `typeMismatch`, and `[w[0][0]] == w[0]`, with `w: Array[List[Int], 1]`,
-is `invalidatedReference`: the subscript `w[0]` invalidates the element
-that the literal reads late (#282,
+prints `True`: the subscript `w[0]` changes nothing, so the element that
+the literal reads late stays valid (#282, #1395,
 [semantics-references.md](semantics-references.md#references)), as the
 compiler says.
 

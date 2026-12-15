@@ -37,25 +37,27 @@ merge an error at a struct's declaration with an error at a copy.
 ## Cycles of structs
 
 The compiler rejects a struct that holds itself by value, directly or
-through other structs, with "attempt to resolve a recursive reference to
-declaration", as it does a struct on a cycle of arrays alone whose structs
-have a `__deinit__`. It rejects a struct on a cycle made only of list and
-array edges with "field … has non-'Deinitable' type", except in the cases
-above and some of those whose structs have a `__deinit__` (D-0006).
+through other structs, or through arrays alone, with "attempt to resolve
+a recursive reference to declaration", after the struct's members. A
+`@fieldwise_init` struct that synthesizes its initializer needs each
+field's type to move: a field that leads, not through a list, back to the
+struct itself, or to a struct that waits for it while it is resolved,
+is rejected at the field with "cannot synthesize
+fieldwise init because field … has non-copyable and non-movable type"
+([semantics-error-order-structs.md](semantics-error-order-structs.md#resolving-a-structs-declaration)).
 `diagnostics.json` maps both to `recursiveStruct`; the rule is in
-[semantics.md](semantics.md#the-static-checker) (#47). On a cycle with no
-list edge, such as a struct that holds an array of itself, the model
-agrees. On a cycle with a list edge, the second message is a compiler bug,
-modular/modular#7398, and the model accepts the program (D-0006, #136);
-`known.json` lists those programs under D-0006, or under D-0004 for its
-`@fieldwise_init` form.
+[semantics.md](semantics.md#the-static-checker) (#47). Any other cycle
+with a list edge is accepted.
 
-Mojo 1.2.0 gave two more messages for cycles with `@fieldwise_init` that
-the model accepts, the compiler bug D-0004: "invalid implicit move" and
-"invalid call to '__init__': no candidates found". The pinned nightly
-compiles those forms, and rejects only the one with the holder declared
-first, with the non-'Deinitable' message. The two messages have no
-pattern, since no error of the model corresponds to them.
+The nightly 1.3.0.dev2026111905 also rejected a struct on a cycle of list
+and array edges with "field … has non-'Deinitable' type", in some cases
+depending on which structs have a `__deinit__`, a compiler bug that the
+model did not follow (D-0006, modular/modular#7398, and its
+`@fieldwise_init` form D-0004). The nightly 1.4.0.dev2026121305 fixes
+both, and the model follows it (#1394). Mojo 1.2.0 gave two more messages
+for the `@fieldwise_init` forms, "invalid implicit move" and "invalid
+call to '__init__': no candidates found", which have no pattern, since no
+error of the model corresponds to them.
 
 Rejected: mapping those two messages to `recursiveStruct`, which would
 class a compiler bug as a rejection that the model agrees with.

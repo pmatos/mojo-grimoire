@@ -9,7 +9,7 @@ conversions to `Int` and the order of errors in arithmetic expressions.
   literal.
 - An `Int` has one. Mojo's `Int` is `SIMD[DType.int, 1]`
   (`std/simd.mojo:111` at the nearest public commit of the pinned
-  nightly), whose `__list_literal__` initializer (`std/simd.mojo:1066`)
+  nightly), whose `__list_literal__` initializer (`std/simd.mojo:1081`)
   takes the elements as `Int`s. So a literal `[e]`
   of one `Int` element, where an `Int` is expected, is the value of `e`.
   The human ruled on 2026-11-18 that the model follows the compiler here
@@ -68,14 +68,18 @@ conversions to `Int` and the order of errors in arithmetic expressions.
   types each element without reading it, as the compiler does, and the
   first that is no `Int`, nor such a literal of `Int`s, is a misfit,
   before any element is read: `var z: Int; var y: Int = [z + 1, True]` is
-  `noMatchingInit`. A literal with no misfit has its elements read, then the
+  a type mismatch at `True`. Where a declaration, an assignment or a
+  `return` initializes the `Int`, each element is typed and converted in
+  turn, so the misfit comes before any later element's typing error
+  (#1397). A literal with no misfit has its elements read, then the
   compiler fails SIMD's constraint "expected 1 elements in the SIMD list
   literal, found N" (`noMatchingInit`), so `var z: Int; print(rd([z, 2]))`
   is `uninitializedUse`. A misfit is reported by the position:
 
   | Position | No misfit, `[1, 2]`, `[]`, `[[1], [2]]`, `[x, x]` | Misfit, `[1, True]`, `[[1], True]`, `[True, False]` |
   | --- | --- | --- |
-  | Initializes the `Int`: a declaration, an assignment to a variable, a field or an element, a `return`, a construction `P(…)`, an element of an enclosing literal | `noMatchingInit` | `noMatchingInit`: "no matching function in initialization" |
+  | Initializes the `Int` where it stands: a declaration, an assignment to a variable, a field or an element, a `return`, an element of an enclosing literal there | `noMatchingInit` | `typeMismatch`: "cannot implicitly convert 'Bool' value to 'Int'", at the first element that does not convert (#1397) |
+  | Initializes the `Int` as an argument: a construction `P(…)`, an element of an enclosing literal there | `noMatchingInit` | `noMatchingInit`: "no matching function in initialization" |
   | Converted: an argument of a function or a method, `append`, an operand of an operator other than `and` and `or` whose left operand is no integer literal, `+=` | `noMatchingInit` | `typeMismatch`: "cannot be converted from list literal to 'Int'" |
   | An index of a list or an array, the argument of `pop`, the right operand of an integer literal's operator | `noMatchingInit` | `noMatchingMethod`: "no matching method in call to '__getitem__'", as for `xs[True]` (#169) |
 

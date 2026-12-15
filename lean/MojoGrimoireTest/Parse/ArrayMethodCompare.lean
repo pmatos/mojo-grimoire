@@ -6,16 +6,16 @@ import MojoGrimoire.Interp.Run
 Tests of an array's and a list's comparison methods called by name (#236):
 `a.__lt__(b)`, `.__le__`, `.__gt__`, `.__ge__`, `.__eq__` and `.__ne__`, on
 arrays whose elements are `Int`s, `Bool`s or such arrays, and `xs.__eq__(ys)`
-and `xs.__ne__(ys)` on lists. Each is the operator of the same name: it
-reads its receiver and its operand by reference, a place once every operand
-is evaluated and the receiver last, and a bare `p^` operand borrows `p`
-(#84). A literal operand is converted to the receiver's type, and an operand
-of another type is a type mismatch; an element type that does not conform is
+and `xs.__ne__(ys)` on lists. Each is the operator of the same name: it reads
+its receiver and its operand by reference, a place once every operand is
+evaluated and the receiver last, and a bare `p^` operand borrows `p` (#84). A
+literal operand is converted to the receiver's type, and an operand of another
+type is a type mismatch; an element type that does not conform is
 `violatedConstraint`; a list has no order, so it lacks the four ordering
-methods (`unknownAttribute`); a wrong number of arguments is
-`arityMismatch`. A receiver that is no place, such as a literal, a call or
-`List[u]()`, is outside the subset (#206). Each verdict is the pinned
-compiler's for the program, probed on the nightly 1.3.0.dev2026111905.
+methods (`unknownAttribute`); a wrong number of arguments is `arityMismatch`.
+A receiver that is no place, such as a literal, a call or `List[u]()`, is
+outside the subset (#206). Each verdict is the pinned compiler's for the
+program.
 -/
 
 namespace MojoGrimoireTest.Parse.ArrayMethodCompare

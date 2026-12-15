@@ -3,15 +3,15 @@ import MojoGrimoire.Core.Program
 /-!
 Declarations that shadow a variable of an enclosing block.
 
-A block is a scope. A variable declared with `var` or bound with `ref` in
-a nested block of an `if`, an `else`, a `while` or a `for`, may have the
-name of a variable or a parameter of an enclosing block: it is a new
-variable, which shadows the outer one from its declaration to the end of
-its block, as the pinned nightly 1.3.0.dev2026111905 does (#1017). Before
-the declaration, its initializer included, the name is the outer
-variable's, so `var x = x + 1` reads the outer `x`; after the block it is
-the outer variable's again. The initializer can move the outer value
-or, for a `ref`, make the inner name another reference to that value.
+A block is a scope. A variable declared with `var` or bound with `ref` in a
+nested block of an `if`, an `else`, a `while` or a `for`, may have the name of
+a variable or a parameter of an enclosing block: it is a new variable, which
+shadows the outer one from its declaration to the end of its block, as the
+pinned nightly does (#1017). Before the declaration, its initializer included,
+the name is the outer variable's, so `var x = x + 1` reads the outer `x`;
+after the block it is the outer variable's again. The initializer can move the
+outer value or, for a `ref`, make the inner name another reference to that
+value.
 
 This pass gives each such declaration a name of its own, `shadowName`,
 and each use in its scope that name, after the types that a variable hides

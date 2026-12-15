@@ -28,7 +28,7 @@ the innermost variable with its name. A name that nothing in scope
 has is rejected (`unknownName`).
 :::
 
-:::readable MojoGrimoire.Check.elemOf MojoGrimoire.Check.indexedOf MojoGrimoire.Check.fixedLength MojoGrimoire.Check.memberTy MojoGrimoire.Check.placeTy MojoGrimoire.Check.placeTy.liftM MojoGrimoire.Check.rebase MojoGrimoire.Check.resolvePlace MojoGrimoire.Check.requireInit MojoGrimoire.Check.readPlace
+:::readable MojoGrimoire.Check.elemOf MojoGrimoire.Check.indexedOf MojoGrimoire.Check.fixedLength MojoGrimoire.Check.memberTy MojoGrimoire.Check.placeTy MojoGrimoire.Check.placeTy.liftM MojoGrimoire.Check.rebase MojoGrimoire.Check.resolvePlace MojoGrimoire.Check.requireInit MojoGrimoire.Check.typedPrefix MojoGrimoire.Check.requireReadable MojoGrimoire.Check.readPlace
 *Definition: reading a place.* The type of a place is the type of its
 variable, then of each field or element on the way; only a list or an
 array has elements, and $`p\,\hat{}` has the type of $`p`. An index
@@ -42,7 +42,9 @@ field moved out and refilled one sub-field at a time is still not whole,
 and nor is a struct built field by field, even once every field is
 assigned, as Mojo reports. Through a
 reference, the reference must be in neither set of invalidated
-references, and the same place in every origin must be initialized: a
+references, and the same place in every origin must be initialized, as
+much of it as the origin has, since a path below a reference into a part
+of an origin is taken by name and may name a field the origin lacks: a
 value moved away cannot be used through a reference to it, while a part
 that remains of a value whose other parts died or were moved out can be.
 A list has no field. Of its methods, only $`\mathtt{\_\_init\_\_}` and
@@ -57,7 +59,7 @@ Both rejections are checks of the flow phase, which the type phase skips
 invalidated.
 :::
 
-:::readable MojoGrimoire.Check.shapeOf MojoGrimoire.Check.invalidates MojoGrimoire.Check.intIndexed
+:::readable MojoGrimoire.Check.shapeOf MojoGrimoire.Check.inPlace MojoGrimoire.Check.invalidates MojoGrimoire.Check.placeShapes MojoGrimoire.Check.intIndexed
 *Definition: invalidation.* The shape of $`p[e]` ends in
 $`[\cdot]_{\mathsf{list}}` when $`p` is a list, in
 $`[\cdot]_{\mathsf{Int}}` when it is an $`\mathsf{Int}`, and in
@@ -67,6 +69,9 @@ shape $`(x, \mu)` as a whole invalidates a reference into a place of
 shape $`(y, \omega)` when $`x = y`, $`\mu` is a prefix of $`\omega`,
 and the rest of $`\omega` holds a $`[\cdot]_{\mathsf{list}}`: the
 reference points into an element of a list that the changed place holds.
+Both shapes are compared with the elements of arrays left out, since an
+array keeps its elements in place, and a path taken by name below a
+reference may hold an array where its origin holds a list.
 Changing one element does not invalidate a reference into it, and an
 array keeps its elements in place. A place whose shape holds a
 $`[\cdot]_{\mathsf{Int}}` goes through the element of an
@@ -74,6 +79,20 @@ $`\mathsf{Int}`, which Mojo reads with `__getitem__` and writes
 with `__setitem__`: a value with no memory origin, into which no reference
 may point. A place that cannot be typed is not one, and is left to the
 checking that reports its error.
+
+A place reached through a reference bound with `ref` has the shapes of
+what the reference points to, each followed by the steps below the
+reference, which the reference's own type gives. A reference bound to a
+call that returns one points to its origins, each followed by $`\ast`
+when the reference's type is not the origin's. So with
+`def f(mut a: W) -> ref [a] List[Int]: return a.x`, the shape of
+`ref r = f(w)[0]` is $`(w, \ast\,[\cdot]_{\mathsf{list}})`, and changing
+`w` as a whole invalidates `r`. A change made through a reference changes
+what it points to. A change of a whole part $`\ast` changes the whole
+origin, so its last step is left out, while a change below it, such as
+of an element of the list it is, changes only that place. A reference
+returned within an origin may not have a $`[\cdot]_{\mathsf{list}}` in
+its shape, also below $`\ast`.
 :::
 
 :::readable MojoGrimoire.Check.rejectLackedMember MojoGrimoire.Check.typeField
@@ -95,7 +114,7 @@ MojoGrimoire.Check.findVar 5297501606184221531
 
 MojoGrimoire.Check.lookup 9045430444349224769
 
-MojoGrimoire.Check.setVar 5213493360591585008
+MojoGrimoire.Check.setVar 18316489984182307344
 
 MojoGrimoire.Check.setVar.go 1544094974719714913
 
@@ -111,15 +130,15 @@ MojoGrimoire.Check.placeTy.liftM 16312255200435881585
 
 MojoGrimoire.Check.rebase 10783143149041103611
 
-MojoGrimoire.Check.resolvePlace 17496389217829835518
+MojoGrimoire.Check.resolvePlace 14201073351418583633
 
 MojoGrimoire.Check.requireInit 16662098213804381070
 
-MojoGrimoire.Check.readPlace 12891401586909184362
+MojoGrimoire.Check.readPlace 8865780632179768408
 
-MojoGrimoire.Check.shapeOf 14994497511837543560
+MojoGrimoire.Check.shapeOf 2224512991402297981
 
-MojoGrimoire.Check.invalidates 6150879350001797368
+MojoGrimoire.Check.invalidates 4157518586562438280
 
 MojoGrimoire.Check.intIndexed 15155628736128652149
 
@@ -132,4 +151,12 @@ MojoGrimoire.Check.typeField 16089317557444497559
 MojoGrimoire.Check.rejectLackedMember_run 12619234539472519557
 
 MojoGrimoire.Check.rejectLackedMember_readOnly 7183768292038720395
+
+MojoGrimoire.Check.placeShapes 13867194627172340502
+
+MojoGrimoire.Check.requireReadable 783113200956910796
+
+MojoGrimoire.Check.typedPrefix 10484748624044911243
+
+MojoGrimoire.Check.inPlace 11467068653535356658
 ```

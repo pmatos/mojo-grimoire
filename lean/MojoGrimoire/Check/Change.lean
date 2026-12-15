@@ -4,25 +4,13 @@ import MojoGrimoire.Check.Loc
 The changes that the checker records, and the operands it checks again
 once every operand of an operation is evaluated.
 
-A call records as changed each place it is passed `mut`, or `ref` when
-the compiler may take it as passed mutably, once its operands are checked;
-a call that returns a reference passed so changes its origins. A place the
-compiler may take as passed mutably is one that may be changed, a `ref`
-parameter, whose mutability the compiler does not know, a `ref` binding to
-one, or a place reached through them, and it is not reached through `q^`
-(`MojoGrimoire.Check.subscriptsMutable`, #314). That invalidates the
-references into the elements of a list that the place holds: the `ref`
-bindings, and the operands of an enclosing operation that were located
-before the call.
-
-A subscript `q[i]` of an array `q` that may change changes `q` too, for
-the references into an element of a list inside it (#282): the compiler
-calls `__getitem__` with a mutable `self`, which invalidates them. A
-`read` parameter, or `q` reached through `p^`, passes an immutable one;
-a `ref` parameter passes one that may be mutable. Such a reference bound
-with `ref` is invalidated apart (`State.interior`): a store through it is
-rejected only when it was invalidated before the store's value. A literal
-operand is built only once every operand of its operation is evaluated,
+A call records as changed each place it is passed `mut`, once its
+operands are checked; a call that returns a reference passed so changes
+its origins. A `ref` parameter promises read-only access, so a place
+passed to one is not changed. A change invalidates the references into
+the elements of a list that the place holds: the `ref` bindings, and the
+operands of an enclosing operation that were located before the call. A
+literal operand is built only once every operand of its operation is evaluated,
 so what its elements read is read late too (`literalLocs`).
 
 Mojo reads a place operand only once every operand of its operation is
@@ -43,27 +31,19 @@ def mark : CheckM Nat := do pure (← get).changes.length
 
 /-- The references bound with `ref` that a change of the place of shape `m`
 as a whole invalidates: those into an element of a list that it holds. -/
-def invalidatedBy (prog : Program) (m : Shape) : CheckM (List Name) := do
+def invalidatedBy (m : Shape) : CheckM (List Name) := do
   let mut stale := []
   for v in (← get).vars do
-    if let .alias os _ _ _ := v.access then
-      for o in os do
-        if (splitPlace o).1 == m.1 then
-          if invalidates m (← shapeOf prog o) then stale := v.name :: stale
+    if let .alias _ ss _ _ := v.access then
+      if ss.any (invalidates m) then stale := v.name :: stale
   pure stale
 
 /-- Records that the place `p` is changed as a whole, and invalidates every
-reference bound with `ref` into an element of a list that `p` holds: in
-the state's `stale`, or, `apart`, in its `interior`. -/
-def recordChange (prog : Program) (p : Place) (apart : Bool) : CheckM Unit := do
-  for q in resolvePlace (← get).vars p do
-    let m ← shapeOf prog q
-    let ns ← invalidatedBy prog m
-    modify fun s => if apart then { s with interior := union s.interior ns, changes := s.changes.push m }
-      else { s with stale := union s.stale ns, changes := s.changes.push m }
-
-/-- Records that the place `p` is changed as a whole (`recordChange`). -/
-def changePlace (prog : Program) (p : Place) : CheckM Unit := recordChange prog p false
+reference bound with `ref` into an element of a list that `p` holds. -/
+def changePlace (prog : Program) (p : Place) : CheckM Unit := do
+  for m in ← placeShapes prog p do
+    let ns ← invalidatedBy m
+    modify fun s => { s with stale := union s.stale ns, changes := s.changes.push m }
 
 /-- The places among the arguments `args` that a call takes, once every
 argument has been read: each `q^` passed to a `var` parameter, which Mojo
@@ -76,19 +56,16 @@ def consumedArgs : List Param → List Expr → List Place
   | _, _ => []
 
 /-- The places among the arguments `args` that a call changes: those passed
-`mut`, and those passed `ref` that the compiler may take as passed mutably
-(`subscriptsMutable`, #314). A call that returns a reference changes its
-origins. -/
+`mut`. A call that returns a reference, passed `mut`, changes the places
+it points into (`originPlaces`).
+A `ref` parameter promises read-only access, so a place passed to one is
+not changed. -/
 def changedArgs (prog : Program) : List Param → List Expr → CheckM (List Place)
   | prm :: prms, a :: args => do
     let rest ← changedArgs prog prms args
     match prm.conv, a with
     | .mutable, .place q => pure (q :: rest)
-    | .ref, .place q => if ← subscriptsMutable q then pure (q :: rest) else pure rest
-    | .mutable, a | .ref, a =>
-      match ← possibleLocation prog a with
-      | some (os, m) => pure (if prm.conv == .mutable || m then os ++ rest else rest)
-      | none => pure rest
+    | .mutable, a => pure ((← originPlaces prog a) ++ rest)
     | _, _ => pure rest
   | _, _ => pure []
 
@@ -100,19 +77,10 @@ theorem changedArgs_cons_mutable_place (prog : Program) (name : Name) (ty : Ty)
       pure (q :: rest)) := by
   dsimp only [changedArgs]
 
-/-- A place passed `ref` is changed when the compiler may take it as passed
-mutably. -/
-theorem changedArgs_cons_ref_place (prog : Program) (name : Name) (ty : Ty)
-    (prms : List Param) (q : Place) (args : List Expr) :
-    changedArgs prog (⟨.ref, name, ty⟩ :: prms) (.place q :: args) = (do
-      let rest ← changedArgs prog prms args
-      if ← subscriptsMutable q then pure (q :: rest) else pure rest) := by
-  dsimp only [changedArgs]
-
-/-- An argument passed by a convention other than `mut` or `ref` changes no
-place. -/
+/-- An argument passed by a convention other than `mut`, `ref` included,
+changes no place. -/
 theorem changedArgs_cons_other (prog : Program) (prm : Param) (prms : List Param)
-    (a : Expr) (args : List Expr) (hm : prm.conv ≠ .mutable) (hr : prm.conv ≠ .ref) :
+    (a : Expr) (args : List Expr) (hm : prm.conv ≠ .mutable) :
     changedArgs prog (prm :: prms) (a :: args) =
       (changedArgs prog prms args >>= fun rest => pure rest) := by
   obtain ⟨c, n, t⟩ := prm
@@ -120,7 +88,7 @@ theorem changedArgs_cons_other (prog : Program) (prm : Param) (prms : List Param
   · dsimp only [changedArgs]
   · exact absurd rfl hm
   · dsimp only [changedArgs]
-  · exact absurd rfl hr
+  · dsimp only [changedArgs]
   · dsimp only [changedArgs]
   · dsimp only [changedArgs]
 
@@ -130,25 +98,22 @@ def requireUnchanged (prog : Program) (p : Place) (k : Nat) : CheckM Unit := do
   let s ← get
   let later := s.changes.drop k
   unless later.isEmpty do
-    for q in resolvePlace s.vars p do
-      let o ← shapeOf prog q
+    for o in ← placeShapes prog p do
       if later.any (invalidates · o) then flowThrow (CheckError.invalidatedReference p)
 
 /-- The subscript `p[i]`, once its index `i` is evaluated: rejects `p`,
 located once `k` changes were recorded, when the index invalidated it
-(`requireUnchanged`). When `p` is an array that `subscriptsMutable`,
-records that `p` is changed as a whole, and invalidates the references
-bound with `ref` into an element of a list that `p` holds, apart (#282). -/
-def subscript (prog : Program) (p : Place) (k : Nat) : CheckM Unit := do
+(`requireUnchanged`). A subscript changes nothing: an array's
+`__getitem__` takes `ref self`, which promises read-only access. -/
+def subscript (prog : Program) (p : Place) (k : Nat) : CheckM Unit :=
   requireUnchanged prog p k
-  unless ← subscriptsMutable p do return
-  if (← placeTy prog p) matches .array .. then recordChange prog p true
 
-/-- The origins of the call `e` that returns a reference, those of its
-origin arguments that are temporaries left out; none for any other
-expression. -/
-def locsOf (prog : Program) (e : Expr) : CheckM (List Place) := do
-  pure (((← locOf prog e).map (·.1)).getD [])
+/-- The places that the operand `e` points into (`originPlaces`): a place
+itself, and for a call that returns a reference, the places its origin
+arguments point into, as written, so that a place below a reference keeps
+the reference's own types (#1395); none for any other expression. -/
+def locsOf (prog : Program) (e : Expr) : CheckM (List Place) :=
+  originPlaces prog e
 
 /-- Rejects a place among the operands' locations `ls` that a later operand
 left uninitialized or invalidated: Mojo reads a place operand only once
@@ -157,7 +122,7 @@ used during the call. Each operand gives the places it is read from, with
 how many changes were recorded once it was checked. -/
 def recheckLocs (prog : Program) (ls : List (List Place × Nat)) : CheckM Unit :=
   ls.forM fun (ps, k) => ps.forM fun p => do
-    let _ ← readPlace prog p
+    requireReadable prog p
     requireUnchanged prog p k
 
 mutual
@@ -215,6 +180,28 @@ def literalTransfers : List Expr → List Place
   | [] => []
   | .transfer q :: es | .temp _ (.transfer q) :: es => q :: literalTransfers es
   | _ :: es => literalTransfers es
+
+mutual
+/-- The places that the argument `e` of a call moves when it is a literal
+of a known type, at any depth: the compiler builds it once every argument
+is evaluated, so a later use finds them uninitialized (#758). -/
+def builtMoves : Expr → List Place
+  | .list .unknown _ => []
+  | .list _ es => literalTransfers es ++ builtMovesList es
+  | .withDrops e _ _ _ | .temp _ e => builtMoves e
+  | _ => []
+
+/-- The places that the literals among `es` move (`builtMoves`). -/
+def builtMovesList : List Expr → List Place
+  | [] => []
+  | e :: es => builtMoves e ++ builtMovesList es
+end
+
+/-- The places among the arguments `args` that a call leaves uninitialized
+once it is made: those that the literals among them move, then those it
+takes (`consumedArgs`). -/
+def takenArgs (ps : List Param) (args : List Expr) : List Place :=
+  builtMovesList args ++ consumedArgs ps args
 
 /-- The places that the literal `e` transfers when it is built: those
 among its elements (`literalTransfers`), or none for another operand. -/
@@ -284,6 +271,21 @@ def literalElemLocs :
   | e :: es, (ps, k) :: ls =>
     (ps ++ (match e with | .list .. => literalPlaceLocs e | _ => []), k) :: literalElemLocs es ls
   | _, ls => ls
+
+/-- `ls`, the places of the elements `es` of a literal that initializes a
+value where it stands, as checked: a literal among them, an `Int` of one
+element included, is built in its turn (`standing`, #1397), so what it
+reads is read then, and not once the enclosing literal is built. -/
+def standingLocs :
+    List Expr → List (List Place × Nat) → List (List Place × Nat)
+  | e :: es, (ps, k) :: ls =>
+    (if e matches .list .. | .withDrops (.list ..) .. then [] else ps, k) :: standingLocs es ls
+  | _, ls => ls
+
+/-- Rechecks the places `ls` of the elements `es` of a literal once it is
+built, where it stands or not (`standing`). -/
+def recheckBuilt (prog : Program) (es : List Expr) (ls : List (List Place × Nat)) : CheckM Unit := do
+  recheckLocs prog ((if (← get).standing then standingLocs else literalElemLocs) es ls)
 
 /-- Rechecks the operands among `es`, read from their `lateLocs`, with
 `recheckLocs`. `ks` holds, for each operand, how many changes were recorded

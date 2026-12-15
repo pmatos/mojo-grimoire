@@ -29,11 +29,10 @@ where its temporaries were never filled.
   element, such as another element of the same list or the list itself;
   then the old element dies when the new value is stored, as it does for a
   transfer, a list literal and a call that returns a reference
-  (`buildInPlace`'s rule, `MojoGrimoire.Elab.InPlace`). A call that reads
-  the list the element is in keeps the element alive, where the compiler
-  ends it and its callee reads a destroyed value: a compiler bug, ruled
-  on 2026-12-10 (#453, #685,
-  [D-0019](../conformance/decision-log-d0019.md), provisional).
+  (`buildInPlace`'s rule, `MojoGrimoire.Elab.InPlace`). A call that
+  builds the element in place and borrows the list it is in is rejected
+  (`argumentExclusivity`, #1396), as the nightly 1.4.0.dev2026121305
+  rejects it, which retired D-0019 and #685.
 - A value dies right after its last use, which may be inside a statement:
   right after a nested operation reads it, when the operation takes it by
   value (a `var` argument, an `Int` or `Bool` passed `read`, an operator's
@@ -90,7 +89,8 @@ where its temporaries were never filled.
   place, `p^` included, and a call that returns a reference are only
   located: nothing is copied, moved or destroyed but what dies there.
   `_: T = e`, also written `var _: T = e`, is elaborated and run as
-  `_ = e` (#401).
+  `_ = e` (#401), except that a literal is built as in a declaration
+  (#1397).
 - A branch of an `if` that does not use a value the other branch uses
   destroys it first. A value a loop uses dies after the loop. A value
   that a `while` body assigns and only the loop test reads dies once,

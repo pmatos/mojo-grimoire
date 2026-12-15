@@ -12,7 +12,8 @@ The decision log held this summary of the entry until 2026-12-10,
 when it came to keep one line for each entry and the fields moved here
 (#853).
 
-- Date: 2026-11-16
+- Date: 2026-11-16;
+  retired 2026-12-14 at the move to the nightly 1.4.0.dev2026121305 (#1396)
 - Mojo release and commit: 1.2.0 (527d069ee11a41ac5320af1f9402db0a66b2b868);
   reproduces unchanged on the nightly pinned by D-0007
 - Program: `tests/conformance/lists/store_after_grow.mojo`
@@ -27,8 +28,8 @@ when it came to keep one line for each entry and the fields moved here
 - Decision and rationale: the model keeps its behaviour, since the
   compiler's store writes to memory the list no longer owns
   ([detail](#decision-and-rationale)).
-- Upstream report: not filed; [the draft](compiler-bugs/d0002.json)
-  awaits the human.
+- Upstream report: none needed, since the nightly 1.4.0.dev2026121305
+  rejects the program ([detail](#retired-at-the-move-to-140dev2026121305)).
 
 ## Date
 
@@ -37,7 +38,7 @@ when it came to keep one line for each entry and the fields moved here
 ## Mojo release and commit
 
 1.2.0 (527d069ee11a41ac5320af1f9402db0a66b2b868);
-reproduces unchanged on the pinned nightly 1.3.0.dev2026111905 (D-0007)
+reproduces unchanged on the nightly 1.3.0.dev2026111905, pinned by D-0007
 
 ## Program
 
@@ -82,5 +83,15 @@ list's buffer.
 
 ## Upstream report
 
-Not filed yet. [The draft](compiler-bugs/d0002.json) awaits the human's
-approval; once it is filed, its link goes in that record.
+None needed, since the nightly 1.4.0.dev2026121305 rejects the program.
+The draft stays in [its record](compiler-bugs/d0002.json), unfiled.
+
+## Retired at the move to 1.4.0.dev2026121305
+
+The nightly 1.4.0.dev2026121305 rejects the reproducer, "use of
+invalidated interior reference 'xs["element"]'", so the store into a
+stale buffer is gone. The human ruled on 2026-12-14 that this rejection
+is the language (#1393), and the model follows it: an assignment whose
+value changes the list that holds the destination is
+`invalidatedReference` (#1396). `known.json` no longer lists its
+programs.

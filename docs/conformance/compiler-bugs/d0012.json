@@ -36,9 +36,9 @@
     "notes": "provisional ruling, until the human has discussed it with Modular"
   },
   "nightly": {
-    "version": "1.3.0.dev2026112105",
-    "checked": "2026-11-21",
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-14",
     "reproduces": true,
-    "result": "prints the same as the pin at both levels for o = o, b = a and b, b = a or b and a = a and b; so do the nightlies 1.3.0.dev2026111705 and 1.3.0.dev2026112017, and Mojo 1.2.0 prints what the pin's default level prints for o = o, b = a and b and a = a and b"
+    "result": "prints `del T 4`, `1`, `del T 0`, and with -O0 `del T 4`, `4`, `del T 4`, both as on 1.3.0.dev2026111905; earlier nightlies from 1.3.0.dev2026111705 to 1.3.0.dev2026112105 gave the same"
   }
 }

@@ -3,11 +3,11 @@ import MojoGrimoire.Print.Source
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of the slices of a `List` (#1225). A strided slice gives a new list,
-and an assignment to any slice is rejected. A contiguous slice whose parts
-fit is outside the subset, as are the slices of other values that the
-compiler accepts or reports with no class. Each verdict is the pinned
-compiler's for the program, probed on the nightly 1.3.0.dev2026111905.
+Tests of the slices of a `List` (#1225). A strided slice gives a new list, and
+an assignment to any slice is rejected. A contiguous slice whose parts fit is
+outside the subset, as are the slices of other values that the compiler
+accepts or reports with no class. Each verdict is the pinned compiler's for
+the program.
 -/
 
 namespace MojoGrimoireTest.Parse.Slices

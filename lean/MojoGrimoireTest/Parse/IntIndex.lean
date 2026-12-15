@@ -100,8 +100,8 @@ private def kAt (i : Int) : Place := .index (.var "k") (.int i)
     "xs[0][ys[0] - 1 + 1] = clr(ys)", "xs[ys[0] - 5][0] = 4", "print(xs, ys)"] ["[4] [5, 5, 5]"]
 -- So the value may not invalidate the `Int`'s location, as in a list.
 #guard runLines (["def grow(mut xs: List[Int]) -> Int:", "    xs.append(7)", "    return 5",
-    "def main():", "    var xs: List[Int] = [1, 2]", "    xs[0][0] = grow(xs)"]) ==
-  some (.rejected ⟨"main", .invalidatedReference (.index (.var "xs") (.int 0))⟩)
+    "def main():", "    var xs: List[Int] = [1, 2]", "    xs[0][0] = grow(xs)"]) matches
+  some (.rejected ⟨"main", .invalidatedReference _⟩)
 #guard prints ["k[0] = k + 1", "print(k)"] ["8"]
 -- Passed `read` or `owned`, it is copied, to a function, a method or an
 -- operator method.

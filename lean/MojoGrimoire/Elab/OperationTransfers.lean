@@ -60,6 +60,32 @@ theorem consumedIndex_index (ctx : Ctx) (owned : List Place) (p : Place) (partsO
 termination_by structural p
 end
 
+mutual
+/-- Which slots consuming methods move from does not depend on whether the
+literals in an expression are built in their turn. -/
+theorem consumedIn_standing (ctx : Ctx) (b : Bool) (e : Expr) (partsOnly : Bool) :
+    consumedIn { ctx with standing := b } e partsOnly = consumedIn ctx e partsOnly := by
+  cases e <;> simp only [consumedIn, consumedIn_standing, consumedList_standing,
+    consumedIndex_standing] <;> rfl
+termination_by structural e
+
+theorem consumedList_standing (ctx : Ctx) (b : Bool) (es : List Expr) (partsOnly : Bool) :
+    consumedList { ctx with standing := b } es partsOnly = consumedList ctx es partsOnly := by
+  cases es <;> simp only [consumedList, consumedIn_standing, consumedList_standing]
+termination_by structural es
+
+theorem consumedIndex_standing (ctx : Ctx) (b : Bool) (p : Place) (partsOnly : Bool) :
+    consumedIndex { ctx with standing := b } p partsOnly = consumedIndex ctx p partsOnly := by
+  cases p <;> simp only [consumedIndex, consumedIn_standing, consumedIndex_standing]
+termination_by structural p
+end
+
+theorem consumedIn_plain (ctx : Ctx) (e : Expr) (partsOnly : Bool) :
+    consumedIn ctx.plain e partsOnly = consumedIn ctx e partsOnly := by
+  unfold Ctx.plain; split
+  · exact consumedIn_standing ctx false e partsOnly
+  · rfl
+
 /-- A slot that an expression transfers from is one that it moves or that a
 consuming method moves from, whole or in part. -/
 theorem mem_transferredIn (ctx : Ctx) (e : Expr) (s : Place) :
@@ -135,7 +161,7 @@ theorem elabExpr_transferred (ctx : Ctx) (top : Bool) (e : Expr) (after : List P
     · simp at hx
   | .binary op a b =>
     simp only [elabExpr]
-    split <;> (try split) <;> (try split) <;>
+    (repeat' split) <;>
       (simp only [Elaborated.op, Elaborated.opAt, mem_union_iff, elabExpr_transferred _ _ a,
         elabExpr_transferred _ _ b, elabLate_transferred _ a, elabLate_transferred _ b,
         mem_transferredIn, moves, consumedIn]
@@ -171,9 +197,10 @@ theorem elabOps_transferred (ctx : Ctx) (es : List Expr) (after held : List Plac
   | [] => simp [elabOps, MovedList, movesList, consumedList]
   | e :: rest =>
     simp only [elabOps]
-    split <;> (try split) <;>
+    split <;> (try split) <;> (try split) <;>
       (simp only [mem_union_iff, elabExpr_transferred _ _ e, elabLate_transferred _ e,
-        elabOps_transferred _ rest, MovedList, movesList, consumedList, mem_transferredIn]
+        elabOps_transferred _ rest, MovedList, movesList, consumedList, mem_transferredIn,
+        Ctx.plain_sl, consumedIn_plain]
        grind)
 termination_by structural es
 

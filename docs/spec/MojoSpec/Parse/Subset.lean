@@ -40,7 +40,7 @@ These constructs are outside the subset today.
 - a `List[…]` or an `Array[…]` whose name a struct of the program takes,
   since the struct takes no type arguments;
 - a compile-time member of a value, such as the element type `xs.T`
-  of a list or the flag `x.__del__is_trivial` of an integer.
+  of a list or the flag `x.__unsafe_is_trivially_deinitable` of an integer.
 - a use of a member of `List` whose types this specification does not
   define yet, such as `index`, `try_index` or `_len`;
 - a use of a member of an array that takes or gives a type this

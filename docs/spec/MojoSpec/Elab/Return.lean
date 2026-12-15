@@ -65,5 +65,5 @@ MojoGrimoire.Elab.elabPrintArgs 17824418493245402072
 
 MojoGrimoire.Elab.refOperands 155224387874630755
 
-MojoGrimoire.Elab.elabReturn 17299268543528650666
+MojoGrimoire.Elab.elabReturn 16935831232017040714
 ```

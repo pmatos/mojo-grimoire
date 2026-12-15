@@ -2,12 +2,11 @@ import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of a field called as a method, `p.f(…)` (#196). The compiler finds
-the field, types the arguments, and calls the field's `__call__`: a type
-that lacks it is `missingMethod` of `__call__`, once the arguments are
-typed, and a struct that declares it runs it on the place `p.f`. Each
-verdict is the pinned compiler's for the program, probed on the nightly
-1.3.0.dev2026111905.
+Tests of a field called as a method, `p.f(…)` (#196). The compiler finds the
+field, types the arguments, and calls the field's `__call__`: a type that
+lacks it is `missingMethod` of `__call__`, once the arguments are typed, and a
+struct that declares it runs it on the place `p.f`. Each verdict is the pinned
+compiler's for the program.
 -/
 
 namespace MojoGrimoireTest.Parse.CalledFields

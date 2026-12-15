@@ -3,12 +3,11 @@ import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of the computed elements of a literal operand (#671). A literal
-argument is built once the call reads its arguments, so its place
-elements are read then, but its other elements are evaluated in turn, as
-any operand is: what the later operands use lives through them, and the
-places the literal reads die once it is built. Each output is the pinned
-compiler's for the program, probed on the nightly 1.3.0.dev2026111905.
+Tests of the computed elements of a literal operand (#671). A literal argument
+is built once the call reads its arguments, so its place elements are read
+then, but its other elements are evaluated in turn, as any operand is: what
+the later operands use lives through them, and the places the literal reads
+die once it is built. Each output is the pinned compiler's for the program.
 -/
 
 namespace MojoGrimoireTest.Parse.LiteralArgElements

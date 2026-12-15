@@ -1,6 +1,6 @@
 {
-  "outcome": "failed",
+  "outcome": "rejected",
   "stdout": [],
-  "class": null,
-  "diagnostic": "index 2 is out of bounds, valid range is 0 to 1"
+  "class": "invalidatedReference",
+  "diagnostic": "use of invalidated interior reference 'xs[\"element\"]'"
 }

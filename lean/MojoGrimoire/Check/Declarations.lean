@@ -146,21 +146,16 @@ def checkDelCount (sd : StructDecl) : Except CheckError Unit :=
 /-- Checks the declaration of the struct `sd`, as the compiler does when it
 resolves it, in its order: its fields have distinct names and no method
 has the name of a field, its destructor has the shape of a destructor and
-it declares no `__del__` twice (`checkDelCount`), its initializers are checked
-(`checkInitDecls`), and then its fields have declarable types. So a
-repeated parameter of an initializer comes before an unknown field type,
-wherever the field stands (#882), and a destructor's shape before both
-(#364). Two methods of one name are not checked here: `checkStruct`
-checks them with the struct's members. -/
+it declares no `__del__` twice (`checkDelCount`), and its initializers are
+checked (`checkInitDecls`). Its field types come after them
+(`checkFieldTypes`): so a repeated parameter of an initializer comes
+before an unknown field type, wherever the field stands (#882), and a
+destructor's shape before both (#364). Two methods of one name are not
+checked here: `checkStruct` checks them with the struct's members. -/
 def checkFieldDecls (prog : Program) (sd : StructDecl) : DeclChecks :=
   match checkFieldNames sd *> checkDeinitDecls prog sd.name sd.deinitDecls *> checkDelCount sd with
   | .error e => { result := .error e }
-  | .ok () =>
-    let inits := checkInitDecls prog sd
-    { inits with result := do
-      inits.result
-      for (_, t) in sd.fields do
-        unless validTy prog t do throw (typeError prog t) }
+  | .ok () => checkInitDecls prog sd
 
 /-- Rejects a struct whose values a trait gives the method `copy` and that
 has a field named `copy`: the compiler reports "invalid redefinition of

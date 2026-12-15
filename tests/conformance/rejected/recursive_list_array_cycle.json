@@ -1,6 +1,8 @@
 {
-  "outcome": "rejected",
-  "stdout": [],
-  "class": "recursiveStruct",
-  "diagnostic": "field 'others' has non-'Deinitable' type 'Array[A, Int(1)]'"
+  "outcome": "finished",
+  "stdout": [
+    "1"
+  ],
+  "class": null,
+  "diagnostic": null
 }

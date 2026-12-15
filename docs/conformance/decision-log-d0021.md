@@ -7,7 +7,8 @@ file-size budget.
 
 ## Summary
 
-- Date: 2026-12-10
+- Date: 2026-12-10;
+  resolved 2026-12-14 at the move to the nightly 1.4.0.dev2026121305 (#1392)
 - Mojo release and commit: nightly 1.3.0.dev2026111905 (D-0007)
 - Programs: four in `tests/conformance/ownership/`,
   `assign_field_moved_before_nested_loops*` ([detail](#programs)).
@@ -22,10 +23,8 @@ file-size budget.
   the pin accepts the same program with one loop, with the inner loop
   under an `if`, and with a whole local in place of the field
   ([evidence](#evidence)). The model did so already.
-- Upstream report: modular/modular#7787, filed by others, reports the
-  nested loops with no store in them;
-  [a comment](compiler-bugs/d0021.json) for the store in the inner loop
-  awaits the human.
+- Upstream report: none needed, since the nightly 1.4.0.dev2026121305
+  fixes it ([detail](#resolved-at-the-move-to-140dev2026121305)).
 
 ## Programs
 
@@ -91,3 +90,15 @@ cause. The draft is a comment on it with the shape it lacks, a store in
 the inner loop; the human decides whether to post it, as for D-0018. It
 is stored in full in `upstream.draft_text` of
 [compiler-bugs/d0021.json](compiler-bugs/d0021.json).
+
+## Resolved at the move to 1.4.0.dev2026121305
+
+The nightly 1.4.0.dev2026121305 accepts the four programs and runs them
+as the model does, destroying each value once, and `known.json` no longer
+lists them (#1392).
+
+## Upstream report
+
+None needed, since the nightly 1.4.0.dev2026121305 fixes it, and with it
+the shape of modular/modular#7787, filed by others. The draft comment
+stays in [its record](compiler-bugs/d0021.json), unposted.

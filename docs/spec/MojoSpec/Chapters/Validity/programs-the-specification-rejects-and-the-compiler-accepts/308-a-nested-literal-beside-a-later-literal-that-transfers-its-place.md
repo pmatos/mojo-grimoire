@@ -12,6 +12,6 @@ def main():
 ```
 
 The compiler builds `[t]` before `[t^]` moves `t`, and prints `1 1`.
-The specification rejects it as $`\mathsf{uninitializedUse}`, and the
-same literal with the type `List[List[T]]` gets stuck
-([#308](https://github.com/pmatos/mojo-grimoire/issues/308)).
+The specification rejects it as $`\mathsf{uninitializedUse}`
+([#308](https://github.com/pmatos/mojo-grimoire/issues/308)). With the
+type `List[List[T]]`, both build `[t]` first and print `1 1`.

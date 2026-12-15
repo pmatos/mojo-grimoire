@@ -1,0 +1,27 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "del 1",
+    "del 2",
+    "[1, 1, 2]",
+    "del 3",
+    "del 4",
+    "[3, 3, 4]",
+    "del 5",
+    "del 6",
+    "[5, 5, 6]",
+    "del 7",
+    "del 8",
+    "[[7, 7, 8]]",
+    "del 9",
+    "[1, 2, 9] 2",
+    "del 10",
+    "take [1, 2]",
+    "get 1 0",
+    "get 2 1",
+    "get 3 2",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

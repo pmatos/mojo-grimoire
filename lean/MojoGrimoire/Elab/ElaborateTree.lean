@@ -90,7 +90,7 @@ theorem simple_out_exits (ctx : Ctx) (x : List Place × List Place) (s : Stmt)
     (hs : match s with | .ifElse .. | .whileLoop .. => False | _ => True) (A : List Place) :
     (elabStmtLive (ctx.withExits x) s A).2 = (elabStmtLive ctx s A).2 := by
   cases s <;> try exact hs.elim
-  all_goals simp only [elabStmtLive, elabReturn_exits, elabExpr_exits, elabAssign_exits,
+  all_goals simp only [elabStmtLive, elabReturn_exits, valueOf_exits, elabExpr_exits, elabAssign_exits,
     elabPrintArgs_exits, consumedIn_exits, consumedList_exits, partlyMoved_exits, keptSlots_exits,
     withExits_sl, dying_exits] <;> try rfl
 
@@ -103,7 +103,7 @@ theorem simple_out_congr (ctx : Ctx) (s : Stmt)
   cases s <;> try exact hs.elim
   all_goals simp only [elabStmtLive]
   case decl _ _ init =>
-    cases init <;> simp only [Option.map_none, Option.map_some] <;> (try rw [elabExpr_congr ctx _ _ h]) <;>
+    cases init <;> simp only [Option.map_none, Option.map_some] <;> (try rw [elabExpr_congr _ _ _ h]) <;>
       rw [dying_congr _ _ _ h, retained_congr _ _ h]
   case assign p e => exact elabAssign_congr ctx p e h
   case refDecl _ e => rw [elabExpr_congr ctx true e h, dying_congr _ _ _ h, retained_congr _ _ h]
@@ -213,7 +213,7 @@ theorem elabBody_live (prog : Program) (sl : Slots) (env : TyEnv) (params : List
         !(declared.any fun p => (splitPlace p).1 == (splitPlace q).1)
       let owned := orphans ++ owned
       let paramsAndParts := orphans ++ params.flatMap fun p => p :: sl.partsIn p
-      let block := elabBlockLive ⟨prog, sl, owned, env, paramsAndParts, false, []⟩ body sl.kept
+      let block := elabBlockLive ⟨prog, sl, owned, env, paramsAndParts, false, [], false⟩ body sl.kept
       drops owned (diff (params ++ entry) block.1) ++ block.2 := by
   simp only [elabBody]
   have h := fun ctx => elabBlockTree_live (A := sl.kept) (A' := sl.kept) ctx body (SameMembers.refl _)

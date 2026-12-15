@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": null,
+  "class": "noMain",
   "diagnostic": "'main()' does not return a value; remove the return type"
 }

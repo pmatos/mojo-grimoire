@@ -61,16 +61,39 @@ $`\mathsf{notAList}`, as for the other subscripts of a struct used as
 places.
 :::
 
-:::readable MojoGrimoire.Check.checkSetter
+:::readable MojoGrimoire.Check.setterLiteral
+*Rule: assigning a literal through a setter.* In `q[i] = [...]`, the
+literal initializes a value of the type that the getter of `q` gives. Its
+elements are typed and converted to that type's elements one at a time, in
+order, as in a declaration: with a getter that gives
+$`\mathsf{List}[\mathsf{Int}]`, `q[i] = [True, nope]` is
+$`\mathsf{typeMismatch}`, whatever `nope` is. An array literal of the wrong
+length, or a literal where the getter gives a type that takes none, is
+$`\mathsf{noMatchingInit}` once its elements are typed. The literal is then
+built, which copies its elements. When its type does not fit the setter's
+parameter, the assignment is $`\mathsf{immutablePlace}` if the setter
+changes `q` and `q` may not change, and $`\mathsf{typeMismatch}`
+otherwise. A literal of $`\mathsf{Int}`s of the wrong
+length is left to the setter call, after its receiver.
+:::
+
+:::readable MojoGrimoire.Check.checkSetter MojoGrimoire.Check.recheckByRef
 *Definition: checking a setter call.* Before it checks `q[i] = v` as the
 call `S.__setitem__(q, i, v)`, Mojo types `q`, resolves the getter's
 signature and then the setter's, either error coming first, then checks
 the types of
-the getter call `q[i]`, which is never made, so its implicit copies and the errors of
-a later pass do not count, and then the type of `v` against the getter's
-result. A literal of $`\mathsf{Int}`s of the wrong length is left to the
-setter call, after its receiver, and a literal with no type expected,
-also with releases around it, is not checked against the getter's result.
+the getter call `q[i]`, which is never made, so its implicit copies, the
+rejected cycles that copying its arguments or result finds and the errors
+of a later pass do not count, though a cycle inside the receiver or an
+index does, an element of a literal index, at any depth, among them, and then the type of `v` against the getter's
+result. An index whose function type differs from the getter's parameter
+only in the names of nested function types is not reported here either: the
+setter call reports it, after the errors of `v`. So `q[h] = nope` and
+`q[[h]] = nope` report the unknown name, with such an `h`. The index's own
+expression is still typed here, so a mismatch or an implicit copy in a call
+inside the index, as in `q[pick(h)] = nope`, comes before the errors of
+`v`, and so do the other errors of the index. A literal is checked
+as `setterLiteral` says.
 Validation's state is left as it was.
 :::
 
@@ -81,5 +104,9 @@ MojoGrimoire.Check.rejectSetterOnly 11394046700030016618
 
 MojoGrimoire.Check.assignGetter 7158575314162077006
 
-MojoGrimoire.Check.checkSetter 17780071965880414308
+MojoGrimoire.Check.checkSetter 9165982659424486073
+
+MojoGrimoire.Check.setterLiteral 14026019841639525191
+
+MojoGrimoire.Check.recheckByRef 18002806951763316774
 ```

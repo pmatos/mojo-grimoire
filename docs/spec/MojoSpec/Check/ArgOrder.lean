@@ -22,7 +22,7 @@ once at each level of a nesting of calls, except the elements of a literal
 argument, and a call of a method on a place that holds an index, which may
 be checked again by reference at each level.
 
-:::readable MojoGrimoire.Check.deferredError MojoGrimoire.Check.deferMatch MojoGrimoire.Check.deferMatch? MojoGrimoire.Check.retryCopies MojoGrimoire.Check.elementCallee MojoGrimoire.Check.deferList?
+:::readable MojoGrimoire.Check.deferredError MojoGrimoire.Check.deferMatch MojoGrimoire.Check.deferMatch? MojoGrimoire.Check.retryCopies MojoGrimoire.Check.tierLast MojoGrimoire.Check.misfitBeforeCopies MojoGrimoire.Check.listIndexOrder MojoGrimoire.Check.elementCallee MojoGrimoire.Check.deferList?
 *Rule: a failed match waits.* When the match of an argument fails with an
 error of a later pass, that error is reported. When it fails in the type
 pass, the argument's own expression is first typed, if it was not yet,
@@ -35,15 +35,45 @@ after it, such as an index, an operand or an element of a literal,
 reports its match's error at once, except an operand that is a literal
 initializing a $`\mathsf{Bool}` that no initializer of it takes, which is
 matched again with copies off as above, so that `bs == [[1], [x]]` is a
-`typeMismatch`. An element of a literal is not: the literal that holds it
-is matched again as a whole.
+`typeMismatch`. A copy, or an error of its tier, in a literal on the
+right of an operator comes once all its elements are typed, so
+`xs == [r[p], nope]` reports the unknown name. An element of a literal is not matched again:
+the literal that holds it is, as a whole. The elements of a literal passed
+to $`\mathsf{len}` are all matched before an error of the tier of copies is
+reported (`tierLast`). A literal as the index of a list fits no
+`__getitem__`, and that misfit comes before the copies that its match
+makes, but after an error in an element's own expression, such as a copy
+that a call inside it makes (`listIndexOrder`, `misfitBeforeCopies`). An index of an array, or
+of another type, keeps its elements' copies first.
+:::
+
+:::readable MojoGrimoire.Check.lateCheck MojoGrimoire.Check.lateArg MojoGrimoire.Check.withoutCopies
+*Rule: a subscript read late waits.* A subscript `r[i]` of a struct that
+declares both a getter and a setter is read only when the operation that
+takes it is done, so its getter is called then. An implicit copy that
+passing `i` to the getter makes, or a mismatch of nested names between `i`
+and the getter's parameter, waits as a failed match of that operation does.
+So in `f(r[p], nope)`, `r[p] + nope` and `print(r[p], nope)`, where the
+getter takes `p` by a copy that is not allowed, the unknown name is
+reported. A misfit of the value itself with its parameter comes before
+that copy too (`lateArg`). Such a copy or mismatch in a call inside `i`, as
+in `f(r[g(p)], nope)`, is reported at once. So is one in the left operand of `and` or `or`, in a
+value that initializes a variable, and in the subscript of a struct with no
+setter, which are read in turn. So is one that is an element of a literal,
+where the literal initializes a variable, a place assigned to or a
+function's result whose type is known before it: `var y: List[Int] =
+[r[p], nope]` reports the copy. A literal that gives a variable its type,
+and one passed to a function, wait: `var y = [r[p], nope]` and
+`f([r[p], nope])` report the unknown name.
 :::
 
 :::readable MojoGrimoire.Check.copyTier MojoGrimoire.Check.misfitRest MojoGrimoire.Check.argRest
 *Rule: what comes after an argument.* After a failed match, the own
 expressions of the later arguments are typed; when the error is an
 implicit copy, or a literal passed to a $`\mathsf{Bool}` that no
-initializer of it takes, which comes in the same tier, the later
+initializer of it takes, or a rejected cycle that a copy finds, or a
+function value that differs only in nested names, which come in the same
+tier, the later
 arguments are also matched with the checks of copies off, so that a
 later misfit comes before it. The elements of
 a literal are checked in their own order, with nothing after them.
@@ -93,15 +123,27 @@ MojoGrimoire.Check.deferMatch 11634706592522149978
 
 MojoGrimoire.Check.deferMatch? 131829072707928064
 
-MojoGrimoire.Check.retryCopies 15701434163987439067
+MojoGrimoire.Check.retryCopies 12383860537247557579
 
-MojoGrimoire.Check.deferList? 1239878390912910608
+MojoGrimoire.Check.misfitBeforeCopies 10239906107327435824
+
+MojoGrimoire.Check.listIndexOrder 16703475049308380479
+
+MojoGrimoire.Check.tierLast 8849857721715736966
+
+MojoGrimoire.Check.deferList? 1811454052032567237
 
 MojoGrimoire.Check.elementCallee 14968642772817899743
 
-MojoGrimoire.Check.copyTier 17601589407732290744
+MojoGrimoire.Check.withoutCopies 10861477704411530947
 
-MojoGrimoire.Check.misfitRest 6106515043285216378
+MojoGrimoire.Check.lateArg 2671909682318583818
+
+MojoGrimoire.Check.lateCheck 17510681875581830757
+
+MojoGrimoire.Check.copyTier 7320776436646281169
+
+MojoGrimoire.Check.misfitRest 3452061864040593011
 
 MojoGrimoire.Check.argRest 17907206454134014715
 
@@ -111,7 +153,7 @@ MojoGrimoire.Check.resultArg 9571414908495880355
 
 MojoGrimoire.Check.valueArg 4421967260095944542
 
-MojoGrimoire.Check.passExprArg 8655506912043354963
+MojoGrimoire.Check.passExprArg 12809401563510304837
 
 MojoGrimoire.Check.passTransferArg 17968217370179999534
 
@@ -121,7 +163,7 @@ MojoGrimoire.Check.methodRef 13342139245263617395
 
 MojoGrimoire.Check.copiesRef 9807569661752515578
 
-MojoGrimoire.Check.funRefTy 11352129966097231926
+MojoGrimoire.Check.funRefTy 12936850154284030678
 
 MojoGrimoire.Check.valueAt 8170564706651562726
 

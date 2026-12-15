@@ -1,6 +1,8 @@
 {
-  "outcome": "rejected",
-  "stdout": [],
-  "class": "typeMismatch",
-  "diagnostic": "cannot pass 'def(x: Int) thin -> Int' value, expected 'def(Int) thin -> Int' in call argument"
+  "outcome": "finished",
+  "stdout": [
+    "2"
+  ],
+  "class": null,
+  "diagnostic": null
 }

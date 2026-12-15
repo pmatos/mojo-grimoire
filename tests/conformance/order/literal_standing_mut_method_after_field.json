@@ -1,0 +1,9 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "del S 10",
+    "[[10], [21]]"
+  ],
+  "class": null,
+  "diagnostic": null
+}

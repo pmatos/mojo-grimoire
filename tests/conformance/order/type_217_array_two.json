@@ -2,5 +2,5 @@
   "outcome": "rejected",
   "stdout": [],
   "class": "recursiveStruct",
-  "diagnostic": "field 'b' has non-'Deinitable' type 'Array[R, Int(2)]'"
+  "diagnostic": "cannot synthesize fieldwise init because field 'b' has non-copyable and non-movable type 'Array[R, Int(2)]'"
 }

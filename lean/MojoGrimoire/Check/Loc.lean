@@ -9,12 +9,12 @@ origin of its reference. A call returning a reference names the origins
 of its origin arguments, including a method receiver. A borrowed temporary
 origin lives as long as the reference but contributes no place, and the
 reference cannot change through it (#80). A consumed temporary instead
-leaves an uninitialized origin when the call returns (#1043). See `locOfAs` for the two
-mutability tests and `originsOf` for transfers and temporary arguments.
+leaves an uninitialized origin when the call returns (#1043). See `locOfAs` for the
+mutability test and `originsOf` for transfers and temporary arguments.
 
-For exclusivity, `mut` and mutable loans (`lentMutably`) must be disjoint
-from the other locations of the call, with the list element exception
-in `clashes`. A `read` parameter passed by value (`byValueIn`) receives a
+For exclusivity, a location passed `mut` must be disjoint from the other
+locations of the call (`clashes`); every other borrow, `ref` included, is
+immutable. A `read` parameter passed by value (`byValueIn`) receives a
 copy and contributes no location.
 -/
 
@@ -50,17 +50,8 @@ theorem intElemBool_field (prog : Program) (q : Place) (f : Name) :
 `mut`. -/
 def Access.canChange : Access → Bool
   | .readOnly | .refParam | .iteration => false
-  | .alias _ m _ _ => m
+  | .alias _ _ m _ => m
   | _ => true
-
-/-- The access `a` as a subscript sees it (#282): a `ref` parameter, whose
-mutability the compiler does not know, as one that may change, and a
-reference bound with `ref` as one that may change when it is subscripted
-so. -/
-def Access.asSubscripted : Access → Access
-  | .refParam => .mutable
-  | .alias os _ s t => .alias os s s t
-  | a => a
 
 /-- Whether the variable of the place `p` may be changed through, given the
 variables in scope; a place whose variable is not in scope may not. -/
@@ -77,35 +68,9 @@ def placeMutable (p : Place) : CheckM Bool := do
 /-- Whether a place passes on a reference that may be changed through, as
 far as the compiler knows: it may be changed through, and is not reached
 through `q^`, which the compiler borrows as a value that cannot be changed.
-A `ref` parameter, whose mutability the compiler does not know, does not
-so; it passes on a reference that the compiler may take as mutable
-(`subscriptsMutable`, #314). -/
+A `ref` parameter does not. -/
 def passedMutable (p : Place) : CheckM Bool := do
   pure ((← placeMutable p) && !throughTransfer p)
-
-/-- Whether a variable held this way may be changed through as far as the
-compiler can tell (`Access.asSubscripted`): a `ref` parameter, whose
-mutability is a parameter, and a reference bound from one, may. The same
-notion decides whether a subscript passes the variable to `__getitem__` as
-a mutable `self` (#282), whether a `ref` argument is passed mutably (#381),
-and whether a call changes a place that it passes to a `ref` parameter
-(#314). -/
-def Access.subscriptsMutable (a : Access) : Bool := a.asSubscripted.canChange
-
-/-- Whether the variable of the place `p` may be changed through as far as
-the compiler can tell (`Access.subscriptsMutable`); it ignores `q^`. -/
-def mayChange (p : Place) : CheckM Bool := do
-  pure ((← findVar (splitPlace p).1).any (·.access.subscriptsMutable))
-
-/-- Whether the place `p` is passed on mutably, as far as the compiler can
-tell: its variable may change (`mayChange`), and `p` is not reached through
-`q^`, which the compiler borrows as a value that cannot be changed. A
-subscript of `p` passes it to `__getitem__` as a mutable `self` so, a
-`ref` parameter or a `ref self` receiver takes it as passed mutably, and a
-call changes it passed to a `ref` parameter so (#314). -/
-def subscriptsMutable (p : Place) : CheckM Bool := do
-  if throughTransfer p then return false
-  mayChange p
 
 /-- Whether a reference that a callee returns through a parameter of
 convention `c` may be changed, when its argument `m` may be: a `mut` or
@@ -154,9 +119,8 @@ with no origins, so that checking it as a call rejects it (#176). Unless
 `strict` holds, such an argument, a temporary, is skipped instead: the
 call then gives the origins of its other origin arguments, and may not be
 changed through. A subscript read late is such a temporary too (#378). Whether a
-place passes on a mutable reference is `mutableOf`: `passedMutable` for
-what the reference may be changed through, `subscriptsMutable` for what
-the compiler may take as passed mutably (`possibleLocation`). -/
+place passes on a mutable reference is `mutableOf`, such as
+`passedMutable`. -/
 def locOfAs (prog : Program) (strict : Bool) (e : Expr) (mutableOf : Place → CheckM Bool) :
     CheckM (Option (List Place × Bool)) :=
   match e with
@@ -267,6 +231,73 @@ def tempArgs (prog : Program) (direct : Bool) (os : List Name) :
   | _, _ => pure false
 end
 
+/-- The shapes of a place that what it points to is taken from: those of
+`placeShapes`, or, for a place that cannot be typed, its whole variable,
+so that no shape is lost. -/
+def placeShapesOr (prog : Program) (p : Place) : CheckM (List Shape) :=
+  tryCatch (placeShapes prog p) fun _ => pure [((splitPlace p).1, [])]
+
+mutual
+/-- The places that the located operand `e` points into, as written: a
+place itself, and for a call that returns a reference, those of its origin
+arguments, not rewritten onto the origins of the references they go
+through (`resolvePlace`). The compiler takes a reference as its origin
+itself, so a place below it has the same path in the origin, by name,
+whatever part of the origin the callee returns (#1395, #1404); such a
+place keeps the reference's own types for its steps (`placeShapes`). An
+element of an `Int`, a temporary and a transfer `p^`, which moves its
+place, lie in no place of the caller. -/
+def originPlaces (prog : Program) : Expr → CheckM (List Place)
+  | .place p => do
+    if ← intElemBool prog p then pure [] else pure [p]
+  | .call f args => do
+    if (← findVar f).isSome then return []
+    match callSig prog f with
+    | .ok ⟨_, params, _, some os, _⟩ => argPlaces prog os params args
+    | _ => pure []
+  | .method p m args => do
+    let sig ← tryCatch (do pure (methodSig prog (← placeTy prog p) m args.length).toOption)
+      fun _ => pure none
+    let some ⟨self, params, _, some os, _⟩ := sig | pure []
+    let rest ← argPlaces prog os params args
+    match self with
+    | some s => if os.contains s.name && !receiverByCopy p s then pure (p :: rest) else pure rest
+    | none => pure rest
+  | .withDrops e _ _ _ => originPlaces prog e
+  | _ => pure []
+
+/-- The places that the arguments `args` passed to the parameters among
+`params` that the names `os` of a callee's origin name point into
+(`originPlaces`). A `var` parameter takes the place of its argument `p^`
+only. Another parameter borrows the place `p` of `p^`: the compiler
+ignores the transfer there. -/
+def argPlaces (prog : Program) (os : List Name) :
+    List Param → List Expr → CheckM (List Place)
+  | prm :: prms, a :: args => do
+    let rest ← argPlaces prog os prms args
+    if !os.contains prm.name then return rest
+    let ps ← if prm.conv == .owned then
+        match a with
+        | .transfer p => pure [p]
+        | _ => pure []
+      else match a with
+        | .transfer p => do if ← intElemBool prog p then pure [] else pure [p]
+        | _ => originPlaces prog a
+    pure (ps ++ rest)
+  | _, _ => pure []
+end
+
+/-- The shapes of what the located operand `e` points to: those of the
+places it points into (`originPlaces`, `placeShapesOr`), the place `p`
+for `p^`, which a reference borrows. -/
+def refShapes (prog : Program) (e : Expr) : CheckM (List Shape) := do
+  let mut shapes := []
+  let ps ← match e with
+    | .transfer p => originPlaces prog (.place p)
+    | _ => originPlaces prog e
+  for p in ps do shapes := shapes ++ (← placeShapesOr prog p)
+  pure shapes
+
 /-- Whether two places may be the same location or overlap: one is the other
 or a field of it. -/
 def overlaps (p q : Place) : Bool :=
@@ -279,59 +310,25 @@ typed, an error that the call reports elsewhere. -/
 def placeShape (prog : Program) (p : Place) : CheckM (Option Shape) :=
   tryCatch (do pure (some (← shapeOf prog p))) fun _ => pure none
 
-/-- The list that a place of shape `s` is an element of, or a part of an
-element of: the innermost one, the shape before its last list element. -/
-def listOf (s : Shape) : Option Shape :=
-  match s.2.reverse.dropWhile (· != .listElem) with
-  | [] => none
-  | _ :: rest => some (s.1, rest.reverse)
-
-/-- Whether a place of shape `o` holds the whole of the place of shape `l`:
-it is `l`, or a part of a struct or an array that `l` is in. -/
-def holds (o l : Shape) : Bool := o.1 == l.1 && o.2.isPrefixOf l.2
-
 /-- A location passed to a call: the convention it is passed by, the place
-reported when it is aliased, the places it may be with their shapes
-(`placeShape`), and whether the compiler counts this borrow as mutable
-for exclusivity (`lent`, `lentMutably`). -/
+reported when it is aliased, and the places it may be with their shapes
+(`placeShape`). -/
 structure PassedLoc where
   conv : Conv
   place : Place
   places : List Place
   shapes : List (Option Shape) := []
-  lent : Bool := false
 
 /-- The places of the location `l`, each with its shape when it is known. -/
 def PassedLoc.located (l : PassedLoc) : List (Place × Option Shape) :=
   if l.shapes.length == l.places.length then l.places.zip l.shapes else l.places.map (·, none)
-
-/-- Whether the location `l` is passed immutably for exclusivity. -/
-def PassedLoc.immutable (l : PassedLoc) : Bool := l.conv != .mutable && !l.lent
-
-/-- The origins of the located operand `e`, as `locOf` finds them, and
-whether the compiler may take it as passed mutably: each origin argument
-is passed so (`subscriptsMutable`) through a parameter that passes that
-on (`passOn`). A reference returned through a `read` parameter is not,
-even when its argument may change. -/
-def possibleLocation (prog : Program) (e : Expr) : CheckM (Option (List Place × Bool)) := do
-  locOfAs prog (← get).strictOrigins e subscriptsMutable
-
-/-- Whether a location whose origins allow mutation (`mutable`) counts
-as lent mutably for exclusivity. A `ref` parameter preserves mutability.
-A `read` parameter does so only for a reference with several origins:
-`first(pick(a, b, True), b)` clashes, but `first(same(b), b)` does not
-(#86). This does not grant the callee permission to change the value. -/
-def lentMutably (c : Conv) (places : List Place) (mutable : Bool) : Bool :=
-  match places with
-  | _ :: _ :: _ => (c == .ref || c == .read) && mutable
-  | _ => c == .ref && mutable
 
 /-- The place `p` passed by the convention `c`. A reference counts as every
 place it may point into. -/
 def passedPlace (prog : Program) (c : Conv) (p : Place) : CheckM PassedLoc := do
   let places := resolvePlace (← get).vars p
   let shapes ← places.mapM (placeShape prog)
-  pure { conv := c, place := p, places, shapes, lent := lentMutably c places (← subscriptsMutable p) }
+  pure { conv := c, place := p, places, shapes }
 
 /-- The arguments among `args` that are passed as locations: every located
 operand whose parameter is `read`, `mut` or `ref`, except an `Int` or a
@@ -349,10 +346,9 @@ def locationArgs (prog : Program) : List Param → List Expr → CheckM (List Pa
     if let .place p := a then
       if (prm.conv == .mutable || prm.conv == .ref) && (← intElemBool prog p) then return rest
       else return (← passedPlace prog prm.conv p) :: rest
-    let some (o :: os, mutable) ← possibleLocation prog a | return rest
+    let some (o :: os, _) ← locOf prog a | return rest
     let shapes ← (o :: os).mapM (placeShape prog)
-    pure ({ conv := prm.conv, place := o, places := o :: os, shapes,
-            lent := lentMutably prm.conv (o :: os) mutable } :: rest)
+    pure ({ conv := prm.conv, place := o, places := o :: os, shapes } :: rest)
   | _, _ => pure []
 
 /-- Whether places of the shapes `a` and `b` may overlap: one is the other
@@ -363,23 +359,17 @@ def shapesOverlap (a b : Shape) : Bool := a.1 == b.1 && (a.2.isPrefixOf b.2 || b
 
 /-- Whether the place `a`, of shape `sa`, passed mutably, clashes with the
 place `b`, of shape `sb`: they may overlap (`shapesOverlap`, or
-`overlaps` when a shape is not known), unless `borrowed` holds, `a` being
-lent mutably and `b` passed immutably, and `a` is reached through an element
-of a list that `b` holds whole. The compiler accepts that call: the
-callee may change neither the element nor the list. An element
-passed `mut` beside its list passed immutably is rejected, as the fixed
-compiler rejects it (D-0017, #557): the compiler accepts it, but what the
-callee then reads of the list depends on how it is optimized. -/
-def clashes (a : Place) (sa : Option Shape) (b : Place) (sb : Option Shape) (borrowed : Bool) : Bool :=
-  let overlap := match sa, sb with
-    | some x, some y => shapesOverlap x y
-    | _, _ => overlaps a b
-  overlap && !(borrowed && match sa.bind listOf, sb with
-    | some l, some o => holds o l
-    | _, _ => false)
+`overlaps` when a shape is not known). An element passed `mut` beside its
+list passed immutably clashes too. -/
+def clashes (a : Place) (sa : Option Shape) (b : Place) (sb : Option Shape) : Bool :=
+  match sa, sb with
+  | some x, some y => shapesOverlap x y
+  | _, _ => overlaps a b
 
-/-- A location passed `mut` or lent mutably must be disjoint
-from every other location passed to the same call (`clashes`). -/
+/-- A location passed `mut` must be disjoint from every other location
+passed to the same call (`clashes`). A location passed by any other
+convention, `ref` included, is passed immutably: two immutable borrows
+may overlap. -/
 def checkExclusive (locs : List PassedLoc) : CheckM Unit :=
   go locs []
 where
@@ -388,8 +378,8 @@ where
     | [], _ => pure ()
     | l :: rest, seen => do
       let clash (o : PassedLoc) := l.located.any fun (a, sa) =>
-        o.located.any fun (b, sb) => clashes a sa b sb (l.lent && o.immutable)
-      if (l.conv == .mutable || l.lent) && (seen ++ rest).any clash then
+        o.located.any fun (b, sb) => clashes a sa b sb
+      if l.conv == .mutable && (seen ++ rest).any clash then
         throw (CheckError.argumentExclusivity l.place)
       go rest (l :: seen)
 

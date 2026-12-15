@@ -1,6 +1,8 @@
 {
-  "outcome": "rejected",
-  "stdout": [],
-  "class": "invalidatedReference",
-  "diagnostic": "use of invalidated interior reference 'v[\"element\"]'"
+  "outcome": "finished",
+  "stdout": [
+    "True"
+  ],
+  "class": null,
+  "diagnostic": null
 }

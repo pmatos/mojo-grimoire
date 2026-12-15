@@ -39,11 +39,10 @@ strictness of origin checking agree. Otherwise the question is answered
 in the new state. Both ways give the same result as asking afresh.
 :::
 
-:::readable MojoGrimoire.Check.Probe.mutable MojoGrimoire.Check.Probe.mutable_stable MojoGrimoire.Check.Probe.memo_loc
-Two questions about mutability matter here. A reference can be known
-to permit a change, or it can be possible that it permits a change.
-Each answer is stable for the same variables, so each can be saved
-independently.
+:::readable MojoGrimoire.Check.Probe.passedMutable_stable MojoGrimoire.Check.Probe.memo_loc
+Whether a place passes on a reference that permits a change is stable
+for the same variables, so a location, with that answer, can be saved
+and used again.
 :::
 
 ```pins
@@ -79,9 +78,7 @@ MojoGrimoire.Check.Probe.Snapshot.read 13857878374707428843
 
 MojoGrimoire.Check.Probe.memo_eq 15914885255419129883
 
-MojoGrimoire.Check.Probe.mutable 15307303897911279767
+MojoGrimoire.Check.Probe.memo_loc 7669018083790451254
 
-MojoGrimoire.Check.Probe.mutable_stable 1899816864386174141
-
-MojoGrimoire.Check.Probe.memo_loc 1290151012242663293
+MojoGrimoire.Check.Probe.passedMutable_stable 6722734714185896804
 ```

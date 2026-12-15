@@ -16,7 +16,8 @@ program can hold such a rejection. The human ruled this on 2026-11-18
 
 The rejections it covers are below, each with the compiler's first error,
 probed against Mojo 1.2.0 on 2026-11-18 and again against the nightly
-1.3.0.dev2026111905 on 2026-11-19, which gives the same first errors, and
+1.3.0.dev2026111905 on 2026-11-19 and the nightly
+1.4.0.dev2026121305 on 2026-12-14, which give the same first errors, and
 the guard that pins the
 model's side, named by its file and program. The guards run in every
 build. When the Mojo pin moves, build each program again with the new
@@ -128,10 +129,10 @@ body. With no body the error is at the end of the file. The
 `ReservedNames.lean` guards include these cases.
 
 For `var lambda: Int = 1`, `var lambda: Int` and `ref lambda: Int = x`,
-the compiler takes `Int` as a lambda body and reports "cannot implicitly
-convert 'AnyStruct[Int]' value to 'None' in return value", `typeMismatch`.
-Lambda expressions are outside the subset, so the model keeps exit 3
-on the declaration line (Appendix A, #1012).
+the compiler reports "'var' patterns are only valid on the left side of an
+assignment", or the same for `ref`, on the declaration line, where the
+model reports its syntax error. The nightly 1.3.0.dev2026111905 took `Int`
+as a lambda body and reported a `typeMismatch` (#1012).
 
 A method named by any of these words, and the name after
 `.`, are accepted on both sides: the method runs and `s.class` is

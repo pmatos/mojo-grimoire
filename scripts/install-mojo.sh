@@ -11,18 +11,18 @@
 # sha256sum and uv.
 set -euo pipefail
 
-readonly version="1.3.0.dev2026111905"
-readonly version_line="Mojo 1.3.0.dev2026111905 (a549e6a6)"
+readonly version="1.4.0.dev2026121305"
+readonly version_line="Mojo 1.4.0.dev2026121305 (bc7fccf2)"
 readonly modular_index="https://whl.modular.com/nightly/simple"
 readonly pypi_index="https://pypi.org/simple"
 readonly platform="manylinux_2_34_x86_64"
 # Project, wheel file and sha256 of each wheel that is checked before it is
 # installed: the driver, the compiler and the standard library. The human
-# ruled the first two hashes on 2026-11-19 (#160).
+# approved the hashes on 2026-12-14 (#1393).
 readonly wheels=(
-    "mojo mojo-$version-py3-none-$platform.whl 8fe3eaa620c0183299add641392a798a8020b8c0bf5a848c4735a5294bebd129"
-    "mojo-compiler mojo_compiler-$version-py3-none-$platform.whl 55270afc0e9a4fc50c09d685fef1ab48c379460265d942dc4df6e9c6adcc5cab"
-    "mojo-compiler-mojo-libs mojo_compiler_mojo_libs-$version-py3-none-any.whl 80df184f19b024e0e43229f94abf38cfa7dcb71203b79cc6977a23bd285aa5b2"
+    "mojo mojo-$version-py3-none-$platform.whl c73fb0c5f6d654397290682c08673280c0c74f28484672f654f2788115eebf3b"
+    "mojo-compiler mojo_compiler-$version-py3-none-$platform.whl 17c617a180f9d47718e4f6d71323e9bb4d42a8019cee67f58dbdc18b7e6782fc"
+    "mojo-compiler-mojo-libs mojo_compiler_mojo_libs-$version-py3-none-any.whl 4f64092cc3d099329da9c87c78c304f3be77fd6f7969202279faca9c4082b36f"
 )
 readonly marker=".mojo-grimoire-reference"
 

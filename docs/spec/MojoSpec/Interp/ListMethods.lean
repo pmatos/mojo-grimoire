@@ -21,19 +21,27 @@ The methods of a list that reorder, empty or read its elements, beside
 `append` and `pop`. Each runs once its arguments are evaluated, on the
 list its receiver locates.
 
-:::readable MojoGrimoire.Interp.elementsEqual
-*Definition: equal elements.* Two elements of a list are equal as their
+:::readable MojoGrimoire.Interp.Side MojoGrimoire.Interp.below MojoGrimoire.Interp.sideOf MojoGrimoire.Interp.seqElem MojoGrimoire.Interp.elementsEqual
+*Definition: equal elements.* An operand of an equality is a value, and
+the place that it is read from when it is one: a field or an element of
+a place is the place below it. Two elements of a list are equal as their
 `__eq__` says: two $`\mathsf{Int}`s or two $`\mathsf{Bool}`s when they
 hold the same value, and two arrays or two lists when they have the
-same length and equal elements in order. A search calls the struct
+same length and equal elements in order. A list read from the same place
+on both sides is equal to itself, and none of its elements is compared,
+so `a == a` calls no `__eq__` of the elements of a list field of `a`. An
+array compares its elements all the same. A search calls the struct
 element's `__eq__` with the element as receiver. When comparing two
 sequences for equality, a differing element pair is detected by `__ne__`.
+A struct's method that borrows both operands borrows the places they are
+read from, so a list that it compares with itself is equal to itself too.
 :::
 
 :::readable MojoGrimoire.Interp.compareFields
 *Derived equality.* Test the fields of the two operands in declaration
-order. Stop with `False` at the first pair whose `__ne__` gives `True`.
-If no pair differs, including when there are no fields, give `True`.
+order, each as its declared type says. Stop with `False` at the first
+pair whose `__ne__` gives `True`. If no pair differs, including when
+there are no fields, give `True`.
 :::
 
 :::readable MojoGrimoire.Interp.resizeArg MojoGrimoire.Interp.listArgs
@@ -42,8 +50,10 @@ If no pair differs, including when there are no fields, give `True`.
 comparison method called by name: $`p\hat{}` borrows $`p`, which keeps
 its value. An array passed to `extend` is borrowed the same way. A
 temporary array made for this call is destroyed after the call, as is
-a temporary struct or list made for `resize`, `count` or `__contains__`. The arguments of the other
-methods are evaluated in order.
+a temporary struct or list made for `resize`, `count` or `__contains__`.
+An argument that is a place, or a returned reference, keeps that place,
+so `xss.count(xss[0])` finds `xss[0]` equal to itself without comparing
+its elements. The arguments of the other methods are evaluated in order.
 :::
 
 :::readable MojoGrimoire.Interp.newLength
@@ -94,19 +104,27 @@ made.
 :::
 
 ```pins
-MojoGrimoire.Interp.listCall 1387111056639459523
+MojoGrimoire.Interp.listCall 17458022092717590279
 
-MojoGrimoire.Interp.elementsEqual 11050150770565040752
+MojoGrimoire.Interp.elementsEqual 14240749556337682333
 
-MojoGrimoire.Interp.listMethodRun 4766200293002402928
+MojoGrimoire.Interp.listMethodRun 17388912351620926937
 
-MojoGrimoire.Interp.listArgs 4597433513149076447
+MojoGrimoire.Interp.listArgs 5960714916621016165
 
 MojoGrimoire.Interp.newLength 8353490624480000493
 
-MojoGrimoire.Interp.resizeArg 14107509334017205927
+MojoGrimoire.Interp.resizeArg 9876166182813681188
 
-MojoGrimoire.Interp.listInit 4931258290452134513
+MojoGrimoire.Interp.listInit 2799267205491068055
 
-MojoGrimoire.Interp.compareFields 18117522992701372261
+MojoGrimoire.Interp.compareFields 15053604969387475155
+
+MojoGrimoire.Interp.Side 3677809626924116692
+
+MojoGrimoire.Interp.below 872641678235261379
+
+MojoGrimoire.Interp.sideOf 9448845237738040355
+
+MojoGrimoire.Interp.seqElem 17246755977148326875
 ```

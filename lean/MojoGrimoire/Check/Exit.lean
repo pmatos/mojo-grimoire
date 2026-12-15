@@ -124,8 +124,7 @@ def endScope (prog : Program) (n : Nat) : CheckM Unit := do
   if s.live then
     for v in ended do checkEnd prog v
   set { s with vars := s.vars.drop (s.vars.length - n),
-               stale := s.stale.filter fun x => !ended.any (·.name == x),
-               interior := s.interior.filter fun x => !ended.any (·.name == x) }
+               stale := s.stale.filter fun x => !ended.any (·.name == x) }
 
 /-- The uninitialized parts after two branches: those of either. -/
 def joinUninit (a b : List Path) : List Path :=
@@ -192,7 +191,7 @@ def joinStates (a b : State) : State :=
          vars := List.zipWith (fun v w =>
              { joinMay v w with uninit := joinUninit v.uninit w.uninit })
            a.vars b.vars,
-         stale := union a.stale b.stale, interior := union a.interior b.interior }
+         stale := union a.stale b.stale }
 
 /-- Rejects a loop that, from the state `before` its condition, ends its
 body in the state `after` with a part uninitialized that was initialized
@@ -210,15 +209,15 @@ def checkLoop (before after : State) : CheckM Unit := flowCheck do
 the point they go to, joined as two branches are (`joinStates`). -/
 def joinEdge : Option LoopEdge → LoopEdge → LoopEdge
   | none, e => e
-  | some (vs, st, int), (ws, st', int') =>
+  | some (vs, st), (ws, st') =>
     (List.zipWith (fun v w => { joinMay v w with uninit := joinUninit v.uninit w.uninit }) vs ws,
-      union st st', union int int')
+      union st st')
 
 /-- The state `s` at a point that the `break` or `continue` statements
 that left `e` also reach. -/
 def joinWithEdge (s : State) : Option LoopEdge → State
   | none => s
-  | some (vs, st, int) => joinStates s { s with vars := vs, stale := st, interior := int, live := true }
+  | some (vs, st) => joinStates s { s with vars := vs, stale := st, live := true }
 
 /-- Checks the `break` or `continue` statement `k`. Inside a loop, the
 variables of the scopes it leaves end there, and what it leaves joins what
@@ -236,7 +235,7 @@ def checkLoopExit (prog : Program) (k : LoopExit) : CheckM Unit := do
     for v in ended do checkEnd prog v
     let s ← get
     let kept (x : Name) := !ended.any (·.name == x)
-    let edge : LoopEdge := (s.vars.drop (s.vars.length - n), s.stale.filter kept, s.interior.filter kept)
+    let edge : LoopEdge := (s.vars.drop (s.vars.length - n), s.stale.filter kept)
     match k with
     | .breakLoop => set { s with breaks := some (joinEdge s.breaks edge), live := false }
     | .continueLoop => set { s with continues := some (joinEdge s.continues edge), live := false }

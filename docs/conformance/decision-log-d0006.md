@@ -12,7 +12,8 @@ The decision log held this summary of the entry until 2026-12-10,
 when it came to keep one line for each entry and the fields moved here
 (#853).
 
-- Date: 2026-11-19
+- Date: 2026-11-19; resolved 2026-12-14 at the move to the nightly
+  1.4.0.dev2026121305 (#1394)
 - Mojo release and commit: 1.2.0 (527d069ee11a41ac5320af1f9402db0a66b2b868);
   reproduces unchanged on the nightly pinned by D-0007
 - Programs: ten under `tests/conformance/rejected/`, listed
@@ -29,7 +30,8 @@ when it came to keep one line for each entry and the fields moved here
   with at least one list edge, since a list field has a fixed size
   ([detail](#decision-and-rationale)).
 - Upstream report: modular/modular#7398 and modular/modular#7290, filed by
-  others; no new report is needed.
+  others; the nightly 1.4.0.dev2026121305 fixes the bug
+  ([detail](#resolved-at-the-move-to-140dev2026121305)).
 
 ## Date
 
@@ -38,7 +40,7 @@ when it came to keep one line for each entry and the fields moved here
 ## Mojo release and commit
 
 1.2.0 (527d069ee11a41ac5320af1f9402db0a66b2b868);
-reproduces unchanged on the pinned nightly 1.3.0.dev2026111905 (D-0007)
+reproduces unchanged on the nightly 1.3.0.dev2026111905, pinned by D-0007
 
 ## Programs
 
@@ -95,7 +97,20 @@ around it. modular/modular#7290 reports a struct that cannot hold a
 `List` of itself. The D-0004 form with `B` declared first fails with the
 same message, probably from the same cause.
 
+## Resolved at the move to 1.4.0.dev2026121305
+
+The nightly 1.4.0.dev2026121305 accepts every cycle with a list edge that
+the suite holds, with or without a `__deinit__`, as the model does, and
+`known.json` no longer lists its programs (#1392, #1394). Its release
+notes for Mojo 1.3.0 record the fix. It still rejects a cycle of arrays,
+after the struct's members, and a `@fieldwise_init` struct whose field
+leads back, not through a list, to a struct that waits for it, with
+"cannot synthesize fieldwise init because field … has non-copyable and
+non-movable type"; the model follows it
+([conformance-classes-structs.md](../decisions/conformance-classes-structs.md#cycles-of-structs)).
+
 ## Upstream report
 
 Modular/modular#7398 and modular/modular#7290, filed by
-others; no new report is needed.
+others; no new report is needed, since the nightly 1.4.0.dev2026121305
+fixes the bug.

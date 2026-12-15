@@ -12,7 +12,8 @@ The decision log held this summary of the entry until 2026-12-10,
 when it came to keep one line for each entry and the fields moved here
 (#853).
 
-- Date: 2026-11-18, reduced 2026-11-19 at the move to the nightly (D-0007)
+- Date: 2026-11-18, reduced 2026-11-19 at the move to the nightly (D-0007);
+  resolved 2026-12-14 at the move to the nightly 1.4.0.dev2026121305 (#1394)
 - Mojo release and commit: 1.2.0 (527d069ee11a41ac5320af1f9402db0a66b2b868);
   nightly 1.3.0.dev2026111905 since D-0007
 - Program: `tests/conformance/structs/cycle_fieldwise_init_holder_first.mojo`
@@ -26,8 +27,8 @@ when it came to keep one line for each entry and the fields moved here
   hand-written initializer; the error is probably D-0006's
   ([detail](#decision-and-rationale); what the
   nightly fixed is [there too](#fixed-by-the-nightly)).
-- Upstream report: not filed; [the draft](compiler-bugs/d0004.json)
-  awaits the human.
+- Upstream report: none needed, since the nightly 1.4.0.dev2026121305
+  fixes it ([detail](#resolved-at-the-move-to-140dev2026121305)).
 
 ## Date
 
@@ -80,7 +81,14 @@ with both structs decorated, with "invalid call to '__init__': no
 candidates found". The nightly 1.3.0.dev2026111905 compiles both, and
 each prints `1`, as the model does; `known.json` no longer lists them.
 
+## Resolved at the move to 1.4.0.dev2026121305
+
+The nightly 1.4.0.dev2026121305 compiles the reproducer and prints `1`,
+as the model does, and `known.json` no longer lists it (#1392, #1394).
+Its rule for cycles is in
+[conformance-classes-structs.md](../decisions/conformance-classes-structs.md#cycles-of-structs).
+
 ## Upstream report
 
-Not filed yet. [The draft](compiler-bugs/d0004.json) awaits the human's
-approval; once it is filed, its link goes in that record.
+None needed, since the nightly 1.4.0.dev2026121305 fixes it. The draft
+stays in [its record](compiler-bugs/d0004.json), unfiled.

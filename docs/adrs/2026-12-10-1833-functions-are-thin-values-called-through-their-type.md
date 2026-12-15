@@ -14,8 +14,10 @@ A call of anything but a function's name is `Expr.callValue t c args`.
 Its callee `c` is its first operand, passed by value. `t` is the
 callee's function type, which inference fills; every later phase passes
 the arguments as `t` says. Any value of a
-function type converts to a type that differs only in parameter names
-(`fnConverts`). A function's name also converts to a type that turns
+function type converts to a type that differs only in the names of its
+own parameters (`fnConverts`). A place bound to a `mut` or `ref`
+parameter may also differ in the names of nested function types
+(`expectBound`). A function's name also converts to a type that turns
 `read` into `mut` or `var`, or a function that does not raise into a
 raising type (`nameConverts`).
 

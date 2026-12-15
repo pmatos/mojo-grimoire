@@ -3,12 +3,11 @@ import MojoGrimoire.Parse.Infer
 
 /-!
 A reference bound with `ref`, or returned, to a call with releases around it
-(#38). When a value dies at a call that returns a reference, elaboration
-wraps the call in `withDrops`, and the recheck of the elaboration
-(`checkElaborated`) must see through the wrapper as the source check sees
-the call. Each program here runs at the pinned compiler
-(nightly 1.3.0.dev2026111905), which prints 2, or 3 for the operators
-(`summed`).
+(#38). When a value dies at a call that returns a reference, elaboration wraps
+the call in `withDrops`, and the recheck of the elaboration
+(`checkElaborated`) must see through the wrapper as the source check sees the
+call. Each program here runs on the pinned nightly,
+which prints 2, or 3 for the operators (`summed`).
 
 The value dies in one of three ways. An argument passed `var`, and a
 `TrivialRegisterPassable` argument passed `read`, which is a copy (#566),

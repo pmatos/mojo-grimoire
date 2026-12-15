@@ -266,31 +266,26 @@ def plainIndices : Place → Bool
   | .field p _ | .transferred p => plainIndices p
   | .index p i => plainIndices p && ((constInt i).isSome || i matches .place (.var _))
 
-/-- Copying a function from a place to a `var` argument needs its exact
-parameter names, even in a list literal. A synthesized fieldwise
-initializer accepts the ordinary conversion instead (#418). -/
-def expectCopyArg (prog : Program) (fit : Fit) (callee : Name) (expected actual : Ty) : CheckM Unit :=
-  if fnConverts actual expected && actual != expected &&
-      !((fit matches .init (.struct _)) &&
-        (findStruct prog callee).any (fun sd => sd.fieldwiseInit && sd.init.isNone)) then
-    throw (CheckError.typeMismatch expected actual)
-  else expectArg fit expected actual
-
 /-- Passes the place `p` to a parameter of convention `c` and type `t`, of
 a call of fit `fit`. A `var` or `deinit` parameter takes a copy, a `mut`
 one borrows the place as a value that may change, a `read` or `ref` one
 reads it, and an `out` one takes no place. A `mut` parameter is given a
 place that may change before its type is matched: an immutable place of
-the wrong type is `immutablePlace`, as the compiler reports it (#884). -/
+the wrong type is `immutablePlace`, as the compiler reports it (#884).
+A `mut` or `ref` parameter binds the place whatever the names of the
+parameters of functions in its type (`expectBound`); a `read` one, as a
+copy does, converts only the names of a function's own parameters
+(`expectArg`). -/
 def passPlace (prog : Program) (fit : Fit) (callee : Name) (c : Conv) (t : Ty) (p : Place) :
     CheckM Unit := do
   match c with
-  | .read | .ref => expectArg fit t (← readPlace prog p)
+  | .read => expectArg fit t (← readPlace prog p)
+  | .ref => expectBound fit t (← readPlace prog p)
   | .mutable => do
     let u ← readPlace prog p
     requireMutable p fit
-    expectArg fit t u
-  | .owned | .deinit => expectCopyArg prog fit callee t (← copyPlace prog p)
+    expectBound fit t u
+  | .owned | .deinit => expectArg fit t (← copyPlace prog p)
   | .out => throw (CheckError.invalidConvention callee)
 
 /-- The places a place passed to a parameter passes: through the element
@@ -317,9 +312,12 @@ against the getter's parameter first, as any subscript's is
 (`checkIndex`), so that an unknown name or a type that does not fit in it
 is reported before a use of `p` moved or uninitialized (#191), and so is
 an implicit copy in the index, or of a place it passes to a `var`
-parameter, which the compiler reports after the types; errors of a later
-pass do not count there, nor an index with no type here, such as a
-literal of `Int`s of the wrong length, which the call reports later. The
+parameter, which the compiler reports after the types. While copies are
+not checked (`copyChecks`), neither that copy nor a mismatch of nested
+names counts (`expectArg`), and a function's name converts as `nameConverts`
+says (#1398). Errors of a later pass do not count there, nor an index with no type here, such as a
+literal of `Int`s of the wrong length or of elements that do not fit, which
+the call reports later. The
 state is left as it was. -/
 def typeFirst (prog : Program) (f : Name) (recv : CheckM Unit) (rest : List (Expr × CheckM Ty)) :
     CheckM Unit := do
@@ -328,10 +326,13 @@ def typeFirst (prog : Program) (f : Name) (recv : CheckM Unit) (rest : List (Exp
   else if let (some (_, "__getitem__", false), .ok sig) := (calleeMethod f, callSig prog f) then
     try inTypePhase do
       for (prm, a, t) in sig.params.drop 1 |>.zip rest do
-        let ty ← t
-        unless ty == .unknown do
-          expect prm.ty ty
-          if prm.conv == .owned && a matches .place _ && copyingOf prog ty != .implicit then
+        let ty ← tryCatch t fun err => do
+          unless a matches .list .. && err matches .noMatchingInit _ do throw err
+          pure .unknown
+        unless ty == .unknown || a matches .funRef _ && nameConverts ty prm.ty do
+          expectArg .call prm.ty ty
+          if (← get).copyChecks && prm.conv == .owned && a matches .place _ &&
+              copyingOf prog ty != .implicit then
             throw (CheckError.implicitCopy ty)
     catch err => unless err matches .noMatchingInit .int do throw err
   set s0

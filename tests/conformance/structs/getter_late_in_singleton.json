@@ -1,0 +1,32 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "del 1",
+    "get 1",
+    "del 1",
+    "2",
+    "del 2",
+    "get 2",
+    "del 2",
+    "3",
+    "get 5",
+    "del 5",
+    "del 3",
+    "get 3",
+    "del 3",
+    "geti 3",
+    "8",
+    "del 4",
+    "get 4",
+    "del 4",
+    "4",
+    "geti 2",
+    "geti 1",
+    "seti 1 2",
+    "geti 2",
+    "geti 1",
+    "seti 1 2"
+  ],
+  "class": null,
+  "diagnostic": null
+}

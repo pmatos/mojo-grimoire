@@ -2,14 +2,13 @@ import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of a call of a method through its struct's name, `M.get(m)` (#387):
-the compiler reads it as a call of the method with the receiver as its
-first argument, passed by the method's `self` convention. Inference makes
-it the call `M.get` (`MojoGrimoire.Core.methodCallee`) when the name is no
-variable in scope and its struct declares the method, so that validation
-and execution treat the receiver as any other argument. Each verdict is
-the pinned compiler's for the program, probed on the nightly
-1.3.0.dev2026111905.
+Tests of a call of a method through its struct's name, `M.get(m)` (#387): the
+compiler reads it as a call of the method with the receiver as its first
+argument, passed by the method's `self` convention. Inference makes it the
+call `M.get` (`MojoGrimoire.Core.methodCallee`) when the name is no variable
+in scope and its struct declares the method, so that validation and execution
+treat the receiver as any other argument. Each verdict is the pinned
+compiler's for the program.
 -/
 
 namespace MojoGrimoireTest.Parse.StructNameCalls

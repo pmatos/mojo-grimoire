@@ -50,7 +50,7 @@ theorem equatable_eq (p : Program) (t : Ty) :
 /-- Elaboration preserves both nested comparisons and list iteration errors. -/
 theorem equalityEvents_eq (p : Program) (m : Name) (t : Ty) :
     equalityEvents (elabProgram p) m t = equalityEvents p m t := by
-  induction t using Ty.ind generalizing m <;> simp only [equalityEvents, *, iterationErrors, copyingOf_eq]
+  induction t using Ty.ind generalizing m <;> simp only [equalityEvents, *]
 
 /-- Every derived equality operation keeps the same field requirements
 and calls the same methods in instantiation order. -/

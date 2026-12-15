@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.CallPlan
+import MojoGrimoire.Check.LiteralConvert
 import MojoGrimoire.Check.Constructed
 import MojoGrimoire.Check.Subscript
 import MojoGrimoire.Check.Target
@@ -109,13 +110,15 @@ def checkPrintArg (prog : Program) : Expr → CheckM Unit
 /-- Types the own expression of the argument `e`, which the compiler types
 before it checks the call's misfit (#89): a call by reference, as
 `misfitFirst` checks it before the copy of what it returns, and any other
-argument as its own expression (`ownArgs`), but a place through a struct's
+argument, or the getter of a subscript read late (`typeArg`), as its own
+expression (`ownArgs`), but a place through a struct's
 getter, which the model types only as a call (`throughGetter`, #198).
 A place whose subscript has a setter and no getter is `missingMethod` of
 its getter, before its index and the arguments after it (`rejectSetterOnly`,
 #298). -/
 def argOwn (prog : Program) : Expr → CheckM Unit
-  | e@(.call ..) | e@(.method ..) => do let _ ← checkExprAs prog true e
+  | e@(.call f _) => if lateGetter prog f then ownArgs prog [e] else discard (checkExprAs prog true e)
+  | e@(.method ..) => discard (checkExprAs prog true e)
   | .place p => do
     rejectSetterOnly prog p
     unless ← throughGetter prog p do ownArgs prog [.place p]
@@ -123,28 +126,35 @@ def argOwn (prog : Program) : Expr → CheckM Unit
 
 /-- Types the own expression of the value `e`, which the compiler types
 before it converts `e` to the type expected (#96 part 11): a literal with
-no type expected in full, since its own elements give its type, and any
-other value as an argument (`argOwn`). -/
+no type expected in full, since its own elements give its type, a call by
+reference, a subscript read late included, since it is read at once here,
+as it is in a literal that has a type, and any other value as an argument
+(`argOwn`). -/
 def valueOwn (prog : Program) : Expr → CheckM Unit
   | e@(.list .unknown _) => do let _ ← checkExpr prog e
+  | e@(.call ..) => discard (checkExprAs prog true e)
+  | .list _ es => ownArgs prog es true
   | e => argOwn prog e
 
 /-- Checks the value `e` that initializes a value of the type `t`, given
-`value`, which checks it and gives its type. A literal with no type expected,
-where `t` is not a list or an array, fits no initializer of `t`: Mojo calls
+`value`, which checks it and gives its type. The elements of a literal are first
+typed and converted in order (`convertLiteral`, #1397); one that does not
+convert is the error. When they all convert, a literal with no type
+expected, where `t` is not a list or an array, fits no initializer of `t`: Mojo calls
 `t`'s initializer with the elements, which none takes (#46). A literal of
 any length but 1 where an `Int` is expected initializes it, and fits no
 initializer (`rejectIntLiteral`, #153, #154). In both, the elements' own
 expressions are typed first (`ownArgs`, #96 part 11). -/
 def checkInitValue (prog : Program) (t : Ty) (e : Expr) (value : CheckM Ty) : CheckM Unit := do
+  convertLiteral prog t e
   if let some es := wrongIntLiteral e then
-    typedFirst (ownArgs prog es) <| copyLast do
+    typedFirst (ownArgs prog es true) <| copyLast do
       rejectIntElems prog (.init t) es (fun p _ => typePlace prog p) (fun a _ => checkExpr prog a)
     return
   if let .list .unknown es := e then
     unless t matches .list _ | .array .. do
       rejectAfter (ownArgs prog es) (CheckError.noMatchingInit t)
-  typedFirst (valueOwn prog e) do
+  withStanding (standingLiteral e) <| typedFirst (valueOwn prog e) do
     misfitFirst e .call t fun r => if r then checkExprAs prog true e else valueAt prog t e value
 
 /-- The type of the value of `return e`: a variable that the function owns
@@ -230,20 +240,22 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
   if let some g ← valueSubscript prog p then
     return ← assignGetter prog p g fun t => checkInitValue prog t e value
   let k ← mark
-  let before := (← get).interior
   rejectBinarySelf prog p e
   checkIndices prog p
   unless ← throughGetter prog p do let _ ← placeTy prog p
   requireMutable p
   if listUnknown e || (wrongIntLiteral e).isSome then
     checkInitValue prog (← placeTy prog p) e value
-  else typedFirst (valueOwn prog e) <| copyLast do
-    let t ← tryCatch value fun err => do
-      if err matches .implicitCopy _ && e matches .call .. | .method .. then
-        expect (← placeTy prog p) (← tryCatch (checkExprAs prog true e) fun _ => throw err)
-      throw err
-    expect (← placeTy prog p) t
+  else
+    convertLiteral prog (← placeTy prog p) e
+    withStanding (standingLiteral e) <| typedFirst (valueOwn prog e) <| copyLast do
+      let t ← tryCatch value fun err => do
+        if err matches .implicitCopy _ && e matches .call .. | .method .. then
+          expect (← placeTy prog p) (← tryCatch (checkExprAs prog true e) fun _ => throw err)
+        throw err
+      expect (← placeTy prog p) t
   checkConstructed prog p e
+  requireUnchanged prog p k
   if let .index q i := p then
     if (← placeTy prog q) == .int then
       requireUnchanged prog q k
@@ -253,7 +265,6 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
   let v ← lookup x
   if splitPlace.indexed p || v.access matches .alias .. then
     let s ← get
-    set { s with interior := before }
     let _ ← readPlace prog p
     set s
     return
@@ -279,10 +290,10 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     if (← get).vars.any (·.name == x) then
       typedFirst (valueOwn prog e) (throw (CheckError.duplicate x))
     let (t, origins, m) ← refTarget prog sig.name e
-    let sub ← refSubscripts prog e
+    let shapes ← refShapes prog e
     let tmp ← tempOrigin prog true e
     let dead ← consumedTemp prog e
-    modify fun s => { s with vars := bindOrigins x t origins m sub tmp dead s.vars }
+    modify fun s => { s with vars := bindOrigins x t origins shapes m tmp dead s.vars }
   | .assign p e => checkAssign prog p e
   | .expr e => match e with
     | .place p => do
@@ -305,11 +316,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     rejectCalledVar prog "print" (typeArgs prog args)
     let ks ← deferMatch? (some fun _ => pure ()) (args.forM (argOwn prog))
       (args.attach.mapM fun ⟨e, _⟩ => do checkPrintArg prog e; mark)
-    recheckPlaces prog args ks
-    recheckLiterals prog args ks
-    checkPrintMoves prog args
-    let _ ← finishGetterLoads prog args .getters .noneType
-    args.forM (checkPrintLiteralDrops prog)
+    finishPrint prog args ks
   | .ret value => do
     match value, sig.origin with
     | none, os => do
@@ -333,8 +340,8 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
         throw (CheckError.escapingReference sig.name)
       let (t, located) ← refReturn prog sig.name e sig.result
       expect sig.result t
-      let some (origins, _) := located | throw (CheckError.escapingReference sig.name)
-      unless (← origins.allM (withinOrigin prog os)) && !(← tempOrigin prog true e) do
+      let some _ := located | throw (CheckError.escapingReference sig.name)
+      unless (← refShapes prog e).all (withinOrigin os) && !(← tempOrigin prog true e) do
         throw (CheckError.escapingReference sig.name)
     checkExit prog
     modify fun s => { s with live := false }

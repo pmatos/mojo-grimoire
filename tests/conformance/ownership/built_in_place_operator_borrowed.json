@@ -1,8 +1,6 @@
 {
-  "outcome": "finished",
-  "stdout": [
-    "2"
-  ],
-  "class": null,
-  "diagnostic": null
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "argumentExclusivity",
+  "diagnostic": "aliasing values passed immutably to 'o' argument and constructed as a result in '__sub__' call"
 }

@@ -1,6 +1,9 @@
 {
-  "outcome": "rejected",
-  "stdout": [],
-  "class": "argumentExclusivity",
-  "diagnostic": "aliasing values passed mutably to 'x' argument and passed immutably to 'yss' argument in 'pair' call"
+  "outcome": "finished",
+  "stdout": [
+    "[5] [[1], [2]]",
+    "[[1], [2]]"
+  ],
+  "class": null,
+  "diagnostic": null
 }

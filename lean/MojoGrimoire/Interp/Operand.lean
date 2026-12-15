@@ -72,6 +72,7 @@ inductive Pending where
   | temp (o : Operand)
   | literal (o : Operand) (name : Option Name)
   | move (p : Place)
+
 end
 
 /-- The operand retained from evaluating an expression. A returned
@@ -185,3 +186,13 @@ def bindParams (prog : Program) (fuel : Nat) : List Param → List Arg → EvalM
           | .temp r | .tempBack _ r => pure ⟨r, false, prm.ty, false⟩
         pure ((prm.name, b) :: bound)
   | [], _ => pure []
+
+
+/-- The operand `o` of a literal that initializes a value where it stands
+(`standing`, #1397): a literal there is built at once, by `load`, and any
+other operand is left as it is. -/
+def standingOperand (standing : Bool) (load : Operand → EvalM Value) (o : Operand) :
+    EvalM Operand :=
+  match o with
+  | .literal .. | .loc _ => if standing then do pure (.val (← load o)) else pure o
+  | o => pure o

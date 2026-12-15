@@ -43,10 +43,35 @@ The type phase follows the order of the compiler's first pass (#96 part
    initializer and methods are checked there, signature and body, and its
    destructor's body; a destructor's signature is checked in step 2. The
    copy initializer the compiler synthesizes is checked right after
-   `__init__`, where an implicit one also meets a field on a cycle that
-   the fixed compiler rejects, field by field. Otherwise such a cycle
-   comes after the last member, and then the copy initializer of a struct
-   that declares no `__init__`. A hidden type, `valueAsType`, takes its
+   `__init__`, where a field that holds an `ImplicitlyCopyable` struct by
+   value, in a struct that declares `Copyable` or `ImplicitlyCopyable`,
+   also meets, field by field, the cycle that the compiler finds when it
+   asks whether that struct can be copied trivially; a field that cannot
+   be copied is its error first. That search enters only structs that can
+   be copied, by value and through arrays, and the struct checked is not
+   on its path (`copyCycle`, `order/type_cycle_copy_*`, #1401).
+   Otherwise such a cycle comes after the last member, when the compiler
+   asks whether the struct's fields can be destroyed trivially; then the
+   copy initializer of a struct that declares no `__init__`, with the
+   same copy search as after `__init__`; then the cycle that the compiler
+   finds when it asks whether the fields can be moved trivially. Each
+   search goes through the fields in order, by value and through arrays,
+   and reports the first struct it enters a second time, which need not
+   be the struct being checked (`cycleThrough`, `order/type_cycle_late_*`,
+   #1394). A struct it has searched to the end is not searched again. The
+   search for trivial destruction enters no struct that declares
+   `__del__`, and a struct that declares one does not run it; such a
+   cycle comes in the search for trivial moves (`deinitCycle`, #1401).
+   A body that implicitly copies an `ImplicitlyCopyable` struct, by `var
+   y = x`, a `var` argument, `return x`, an assignment or a literal, runs
+   the copy search from it where the body is checked, and its cycle is
+   the error there, located at the struct on it (`requireImplicitCopy`,
+   `order/type_cycle_body_copy_*`, #1417); `.copy()` does not. Such a
+   cycle comes as an implicit copy does, after every misfit of the same
+   call, declaration, assignment, `return` or literal (`copyTier`,
+   `copyLast`), and after the misfit of an operator with a place on its
+   right (`checkBinary`). The getter that an assignment through
+   `__setitem__` types copies nothing (`checkSetter`). A hidden type, `valueAsType`, takes its
    place in that order like any error (#193).
 
 ## Resolving a signature where a body first uses it

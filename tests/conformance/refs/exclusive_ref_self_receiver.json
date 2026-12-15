@@ -1,6 +1,8 @@
 {
-  "outcome": "rejected",
-  "stdout": [],
-  "class": "argumentExclusivity",
-  "diagnostic": "aliasing values passed mutably to 'self' argument and passed immutably to 'other' argument in 'compare' call"
+  "outcome": "finished",
+  "stdout": [
+    "True"
+  ],
+  "class": null,
+  "diagnostic": null
 }

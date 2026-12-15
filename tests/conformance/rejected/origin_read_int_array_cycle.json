@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": "recursiveStruct",
-  "diagnostic": "field 'kids' has non-'Deinitable' type 'Array[Node, Int(2)]'"
+  "class": "escapingReference",
+  "diagnostic": "value of type 'Int' doesn't have a memory origin in origin specifier"
 }

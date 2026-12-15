@@ -11,7 +11,8 @@ The decision log held this summary of the entry until 2026-12-10,
 when it came to keep one line for each entry and the fields moved here
 (#853).
 
-- Date: 2026-12-04
+- Date: 2026-12-04;
+  resolved 2026-12-14 at the move to the nightly 1.4.0.dev2026121305 (#1392, #1395)
 - Mojo release and commit: nightly 1.3.0.dev2026111905 (D-0007)
 - Program: none in the suite ([reproducers](#programs)).
 - Compiler: accepts `bump(xs[0], xs)`, the element `mut` or through a
@@ -24,8 +25,8 @@ when it came to keep one line for each entry and the fields moved here
   array element beside its array
   ([evidence](#evidence)). The model must reject the
   `ref` form once it parses it (#557).
-- Upstream report: not filed; [the draft](compiler-bugs/d0017.json)
-  awaits the human.
+- Upstream report: none needed, since the nightly 1.4.0.dev2026121305
+  fixes it ([detail](#resolved-at-the-move-to-140dev2026121305)).
 
 ## Programs
 
@@ -106,3 +107,20 @@ an element passed `mut` and an element passed through a `ref` with a
 mutable origin, each beside its list passed `read`, and that the fixed
 compiler rejects both. The plain `ref` form stays accepted. The ruling is
 provisional, until the human has discussed it with Modular.
+
+## Resolved at the move to 1.4.0.dev2026121305
+
+The nightly 1.4.0.dev2026121305 rejects the `mut` form, "aliasing
+values passed mutably to 'w' argument and passed immutably to 'xs'
+argument in 'bump' call", as the model does, and so are its receiver
+form and its forms through a `ref` with a mutable origin (#1392, #1395).
+The model's `#guard` tests pin the `mut` form; it does not parse origin
+parameters yet (#557). A `ref`
+parameter now promises read-only access, so an element passed to one
+beside its list passed `read` is two immutable borrows, which the nightly
+and the model accept.
+
+## Upstream report
+
+None needed, since the nightly 1.4.0.dev2026121305 fixes it. The draft
+stays in [its record](compiler-bugs/d0017.json), unfiled.

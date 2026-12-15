@@ -24,6 +24,7 @@ import MojoSpec.Check.ArgOrder
 import MojoSpec.Check.Operators
 import MojoSpec.Check.Overloads
 import MojoSpec.Check.FreeFunctions
+import MojoSpec.Check.StructResolution
 import MojoSpec.Check.Signature
 import MojoSpec.Check.SliceMisfit
 import MojoSpec.Check.Methods
@@ -40,6 +41,7 @@ import MojoSpec.Check.Binary
 import MojoSpec.Check.Elems
 import MojoSpec.Check.Range
 import MojoSpec.Check.ListInit
+import MojoSpec.Check.LiteralConvert
 import MojoSpec.Check.Expr
 import MojoSpec.Check.PrintDrops
 import MojoSpec.Check.Ref
@@ -123,6 +125,9 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Overloads "Overload resolution" MojoSpec.Check.Overloads (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.FreeFunctions "Free functions in the type phase" MojoSpec.Check.FreeFunctions (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.StructResolution "Struct declarations" MojoSpec.Check.StructResolution (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.Signature "Signatures" MojoSpec.Check.Signature (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.SliceMisfit "List literals as the bounds of a slice" MojoSpec.Check.SliceMisfit (level := 1)}
@@ -150,6 +155,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Range "The arguments of range" MojoSpec.Check.Range (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ListInit "The argument of a new list" MojoSpec.Check.ListInit (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.LiteralConvert "Literals converted where they stand" MojoSpec.Check.LiteralConvert (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Expr "Expressions and arguments" MojoSpec.Check.Expr (level := 1)}
 

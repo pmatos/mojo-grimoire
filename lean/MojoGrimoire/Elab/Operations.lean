@@ -146,9 +146,12 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
       let late := lateValue ctx.prog
       let held := union (if isGetter ctx.prog a then placeUses ctx [a] else [])
         (literalReads ctx a)
-      let rb := if late b then elabLate ctx b d.2.2 held else elabExpr ctx false b (union d.2.2 held)
+      let rb := if late b then elabLate ctx b d.2.2 held
+        else if wrapLiteral b then elabLate ctx b (union d.2.2 (firstLoadUses ctx a b)) held
+        else elabExpr ctx false b (union d.2.2 held)
       let ra := if late a then
           elabLate ctx a (union d.2.2 (placeUses ctx ([b].filter (isGetter ctx.prog)))) rb.uses
+        else if wrapLiteral a then elabLate ctx a (union d.2.2 (laterLoadUses ctx a [b])) rb.uses
         else elabExpr ctx false a (union d.2.2 rb.uses)
       .opAt ctx top e (.binary op ra.out rb.out) (union ra.uses rb.uses) d.1 d.2.1
         (ra.dropped ++ rb.dropped) (union ra.transferred rb.transferred)
@@ -157,11 +160,13 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
     let r := elabExpr ctx false a d.2.2
     .opAt ctx top e (.unary op r.out) r.uses d.1 d.2.1 r.dropped r.transferred
   | .list t es =>
-    if t == .int then
+    -- Built in its turn where it stands, an `Int` literal `[x]` is an
+    -- operation of its own: what reading `x` last uses dies then.
+    if t == .int && !ctx.standing then
       let r := elabOps ctx es after []
       ⟨.list t r.out, r.uses, r.dropped, r.transferred⟩
     else
-    let d := opDrops ctx.owned (directArgs ctx es (es.map fun _ => true)) after
+    let d := opDrops ctx.owned (directArgs ctx (es.filter (!ctx.inTurn ·)) (es.map fun _ => true)) after
     let r := elabOps ctx es d.2.2 []
     .opAt ctx top e (.list t r.out) r.uses d.1 d.2.1 r.dropped r.transferred
   | .listInit u es =>
@@ -199,21 +204,26 @@ before them use, `held`. Each is evaluated while those and what the
 operands after it use live; a subscript read late that gives a value is
 read later, while what those after it use lives. A literal is built once
 they are read, while what the later operands read then lives
-(`argLoads`), but its elements are evaluated in turn (`elabLate`). -/
+(`argLoads`), but its elements are evaluated in turn (`elabLate`). Among
+the elements of a literal that stands (`Ctx.inTurn`), a literal is built
+in its turn instead, while what the later elements use lives. -/
 def elabOps (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place) := []) : Elaborated (List Expr) :=
   match es with
   | [] => ⟨[], [], [], []⟩
   | e :: rest =>
+    let turn := ctx.inTurn e
     let held' := if isGetter ctx.prog e then union held (placeUses ctx [e])
-      else union held (literalReads ctx e)
+      else if turn then held else union held (literalReads ctx e)
     let rs := elabOps ctx rest after held' copies.tail
     let due := copies.headD []
-    let r := if lateValue ctx.prog e then
-        elabLate ctx e (union after (placeUses ctx (rest.filter (isGetter ctx.prog))))
+    let late := ctx.plain
+    let r := if turn then elabExpr ctx false e (union (union after held) rs.uses)
+      else if lateValue ctx.prog e then
+        elabLate late e (union after (placeUses ctx (rest.filter (isGetter ctx.prog))))
           (union held rs.uses) due
       else if wrapLiteral e || !due.isEmpty then
-        elabLate ctx e (union after (argLoads ctx rest)) (union held rs.uses) due
-      else elabExpr ctx false e (union (union after held) rs.uses)
+        elabLate late e (union after (argLoads ctx (rest.filter (!ctx.inTurn ·)))) (union held rs.uses) due
+      else elabExpr late false e (union (union after held) rs.uses)
     ⟨r.out :: rs.out, union r.uses rs.uses, r.dropped ++ rs.dropped, union r.transferred rs.transferred⟩
 termination_by structural es
 

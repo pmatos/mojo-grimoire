@@ -189,22 +189,21 @@ private def fromBox (name : Name) (body : List Stmt) : FunDecl :=
 
 private def br : Place := .field (v "b") "r"
 
--- `return b.r`: a field of the parameter has an origin of its own.
-#guard verdict (prog [] [fromBox "getR" [.ret (some (.place br))]]) ==
-  some (.escapingReference "getR")
+-- `return b.r`: a field of the parameter shares its origin (#1395), as
+-- `rejected/return_param_field` records.
+#guard verdict (prog [] [fromBox "getR" [.ret (some (.place br))]]) == none
 
 -- `ref r = b.r; return r`, and `return look(b.r)`: the same field, reached
--- through a reference or a call.
+-- through a reference or a call (`rejected/return_field_through_*`).
 #guard verdict (prog [] [fromBox "viaRef" [.refDecl "r" (.place br), .ret (some (use "r"))]]) ==
-  some (.escapingReference "viaRef")
-#guard verdict (prog [] [fromBox "viaCall" [.ret (some (.call "look" [.place br]))]]) ==
-  some (.escapingReference "viaCall")
+  none
+#guard verdict (prog [] [fromBox "viaCall" [.ret (some (.call "look" [.place br]))]]) == none
 
 -- `def first(ref p: Pair) -> ref [p] Int: return p.items[0]`: an element of
--- an array held in a field is still under the field.
+-- an array held in a field (`rejected/return_field_array_element`).
 #guard verdict (prog [] [⟨"first", [⟨.ref, "p", .struct "Pair"⟩], .int,
   [.ret (some (.place (.index (.field (v "p") "items") (.int 0))))], some ["p"], false⟩]) ==
-  some (.escapingReference "first")
+  none
 
 -- `def corner(ref g: Array[Array[Int, 2], 2]) -> ref [g] Int: return g[1][0]`
 #guard verdict (prog [] [⟨"corner", [⟨.ref, "g", .array (.array .int 2) 2⟩], .int,
@@ -215,8 +214,7 @@ private def br : Place := .field (v "b") "r"
   let get : FunDecl := ⟨"get", [⟨.ref, "self", .struct "Box"⟩], res,
     [.ret (some (.place (.field (v "self") "r")))], some ["self"], false⟩
   verdict { structs := [resDecl, { boxDecl with methods := [get] }],
-            funs := [⟨"main", [], .noneType, [], none, false⟩] } ==
-    some (.escapingReference "get")
+            funs := [⟨"main", [], .noneType, [], none, false⟩] } == none
 
 -- `def owned(var a: Res) -> ref [a] Res`: the reference names the
 -- argument's place, which the call consumes (#888).

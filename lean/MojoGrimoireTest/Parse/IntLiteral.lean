@@ -112,7 +112,9 @@ private def rejects (body : List String) (e : CheckError) : Bool :=
 #guard prints ["print([x] + inc(x))"] ["11"]
 #guard prints ["print([x] == inc(x) + 11)"] ["True"]
 #guard prints ["print(two([x], inc(x)))"] ["1100"]
-#guard prints ["var ys: List[Int] = [[x], inc(x)]", "print(ys)"] ["[11, 0]"]
+-- But a literal that initializes a value builds one among its elements
+-- in its turn (#1397).
+#guard prints ["var ys: List[Int] = [[x], inc(x)]", "print(ys)"] ["[1, 0]"]
 #guard prints ["print(xs[[x] + inc(x) - 10])"] ["6"]
 #guard rejects ["var d = D(1)", "print(two([d.n], eat(d^)))"] (.uninitializedUse (.field (.var "d") "n"))
 #guard rejects ["print([xs[0]] + xs.pop())"]
@@ -140,8 +142,8 @@ private def rejects (body : List String) (e : CheckError) : Bool :=
 #guard runLines (inMain ["print(arr[[2]])"]) == some (.failed .indexOutOfBounds [])
 #guard runLines (inMain ["print(xs[[1] - 2])"]) == some (.failed .indexOutOfBounds [])
 
--- An element that is not an `Int` fits no initializer of `Int`.
-#guard rejects ["var y: Int = [True]"] (.noMatchingInit .int)
+-- An element that is not an `Int` does not convert to the `Int` (#1397).
+#guard rejects ["var y: Int = [True]"] (.typeMismatch .int .bool)
 #guard rejects ["print(x + [True])"] (.typeMismatch .int (.array .bool 1))
 -- Nor does a literal of any length but 1, in every position (D-0005, #154):
 -- it is `noMatchingInit`, the pinned nightly's failed SIMD constraint.
@@ -190,37 +192,39 @@ private def rejects (body : List String) (e : CheckError) : Bool :=
 #guard rejects ["var z: Int", "print(rd([z, 2]))"] (.uninitializedUse (.var "z"))
 #guard rejects ["var z: Int", "var s = S([z, 2], True)"] (.uninitializedUse (.var "z"))
 -- A literal whose elements are not all `Int`s (#153) is rejected before any
--- element is read: where it initializes the `Int`, it is `noMatchingInit`.
-#guard rejects ["var y: Int = [1, True]"] (.noMatchingInit .int)
-#guard rejects ["var y: Int = [True, 1]"] (.noMatchingInit .int)
-#guard rejects ["var y: Int = [[1, True]]"] (.noMatchingInit .int)
-#guard rejects ["x = [[1], True]"] (.noMatchingInit .int)
-#guard rejects ["xs[0] = [1, True]"] (.noMatchingInit .int)
+-- element is read: where it initializes the `Int`, the first element that
+-- does not convert is a type mismatch (#1397); passed to an initializer,
+-- it is `noMatchingInit`.
+#guard rejects ["var y: Int = [1, True]"] (.typeMismatch .int .bool)
+#guard rejects ["var y: Int = [True, 1]"] (.typeMismatch .int .bool)
+#guard rejects ["var y: Int = [[1, True]]"] (.typeMismatch .int .bool)
+#guard rejects ["x = [[1], True]"] (.typeMismatch .int .bool)
+#guard rejects ["xs[0] = [1, True]"] (.typeMismatch .int .bool)
 #guard rejects ["var s = S([1, True], True)"] (.noMatchingInit (.struct "S"))
 #guard rejects ["var s = S([[1], True], True)"] (.noMatchingInit (.struct "S"))
 #guard rejects ["var s = S([[1, True], 3], True)"] (.noMatchingInit (.struct "S"))
 #guard rejects ["var q = Q([x, True])"] (.noMatchingInit (.struct "Q"))
-#guard rejects ["var ys: List[Int] = [[1, True], [3]]"] (.noMatchingInit (.list .int))
-#guard rejects ["var ys: Array[Int, 2] = [[1, True], 3]"] (.noMatchingInit (.array .int 2))
-#guard rejects ["var ys: List[List[Int]] = [[[1, True]]]"] (.noMatchingInit (.list .int))
+#guard rejects ["var ys: List[Int] = [[1, True], [3]]"] (.typeMismatch .int .bool)
+#guard rejects ["var ys: Array[Int, 2] = [[1, True], 3]"] (.typeMismatch .int .bool)
+#guard rejects ["var ys: List[List[Int]] = [[[1, True]]]"] (.typeMismatch .int .bool)
 #guard runLines (lib ++ ["def ret() -> Int:", "    return [1, True]", "def main():",
-  "    print(ret())"]) == some (.rejected ⟨"ret", .noMatchingInit .int⟩)
-#guard rejects ["var z: Int", "var y: Int = [z, True]"] (.noMatchingInit .int)
+  "    print(ret())"]) == some (.rejected ⟨"ret", .typeMismatch .int .bool⟩)
+#guard rejects ["var z: Int", "var y: Int = [z, True]"] (.typeMismatch .int .bool)
 #guard rejects ["var z: Int", "var s = S([z, True], True)"] (.noMatchingInit (.struct "S"))
 -- Nor is any other element read first, nor an index computed.
-#guard rejects ["var z: Int", "var y: Int = [z + 1, True]"] (.noMatchingInit .int)
-#guard rejects ["var i: Int", "var y: Int = [xs[i], True]"] (.noMatchingInit .int)
-#guard rejects ["var y: Int = [arr[5], True]"] (.noMatchingInit .int)
-#guard rejects ["var b: Bool", "var y: Int = [[b], 1]"] (.noMatchingInit .int)
+#guard rejects ["var z: Int", "var y: Int = [z + 1, True]"] (.typeMismatch .int .bool)
+#guard rejects ["var i: Int", "var y: Int = [xs[i], True]"] (.typeMismatch .int .bool)
+#guard rejects ["var y: Int = [arr[5], True]"] (.typeMismatch .int .bool)
+#guard rejects ["var b: Bool", "var y: Int = [[b], 1]"] (.typeMismatch .int .bool)
 #guard rejects ["ref r = xs[0]", "xs.append(3)", "var y: Int = [r + 1, True]"]
-  (.noMatchingInit .int)
+  (.typeMismatch .int .bool)
 #guard rejects ["var z: Int", "var y: Int = [z + 1, 2]"] (.uninitializedUse (.var "z"))
 -- An element whose check gives such a later error has the type of its
 -- operator or call, and a nested literal's failed constraint comes later too.
-#guard rejects ["var y: Int = [arr[5] == 1, 2]"] (.noMatchingInit .int)
+#guard rejects ["var y: Int = [arr[5] == 1, 2]"] (.typeMismatch .int .bool)
 #guard rejects ["print(rd([xs[1 - 2] == 1, 2]))"] (.typeMismatch .int .bool)
-#guard rejects ["var d = D(1)", "var y: Int = [eat(d^), d.n > 0]"] (.noMatchingInit .int)
-#guard rejects ["var y: Int = [[1, 2] == x, 3]"] (.noMatchingInit .int)
+#guard rejects ["var d = D(1)", "var y: Int = [eat(d^), d.n > 0]"] (.typeMismatch .int .bool)
+#guard rejects ["var y: Int = [[1, 2] == x, 3]"] (.typeMismatch .int .bool)
 #guard rejects ["print(rd([rd([1, 2]), True]))"] (.typeMismatch .int .bool)
 #guard rejects ["var z: Int", "var y: Int = [rd([z, 2]), 3]"] (.uninitializedUse (.var "z"))
 #guard rejects ["var bs: List[Bool] = [True]", "xs.append([bs[-1].copy(), 2])"]

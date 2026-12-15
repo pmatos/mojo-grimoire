@@ -78,6 +78,10 @@ variable (ctx : Ctx)
 
 theorem withExits_sl : (ctx.withExits x).sl = {ctx.sl with exits := x} := rfl
 theorem withExits_prog : (ctx.withExits x).prog = ctx.prog := rfl
+theorem inTurn_exits (e : Expr) : (ctx.withExits x).inTurn e = ctx.inTurn e := rfl
+theorem valueOf_exits (e : Expr) : (ctx.withExits x).valueOf e = (ctx.valueOf e).withExits x := rfl
+theorem plain_exits : (ctx.withExits x).plain = ctx.plain.withExits x := by
+  unfold Ctx.plain Ctx.withExits; split <;> rfl
 
 mutual
 theorem consumedIn_exits (e : Expr) (b : Bool) :
@@ -115,10 +119,7 @@ theorem loadPlaces_exits (e : Expr) : loadPlaces (ctx.withExits x) e = loadPlace
   rfl
 
 theorem literalReads_exits (e : Expr) : literalReads (ctx.withExits x) e = literalReads ctx e := by
-  have h : literalElemPlaces (ctx.withExits x) = literalElemPlaces ctx := by
-    funext a
-    unfold literalElemPlaces
-    split <;> simp only [loadPlaces_exits]
+  have h : loadPlaces (ctx.withExits x) = loadPlaces ctx := funext fun _ => loadPlaces_exits ..
   cases e <;> simp only [literalReads, h]
 
 theorem directOf_exits (e : Expr) (m : Bool) : directOf (ctx.withExits x) e m = directOf ctx e m := by

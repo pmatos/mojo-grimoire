@@ -20,7 +20,7 @@ when the Lean changes under it.
 :::readable MojoGrimoire.Check.preludeTraits
 *Definition: traits of the prelude.* The traits of the standard library's
 prelude are `Absable`, `AnyType`, `Boolable`, `Comparable`, `Copyable`,
-`Defaultable`, `Deinitable`, `EnumLike`, `Equatable`, `Floatable`,
+`Defaultable`, `Deinitable`, `Equatable`, `Floatable`,
 `FloatableRaising`, `Hashable`, `Identifiable`, `ImplicitlyCopyable`,
 `Indexer`, `Intable`, `IntableRaising`, `Iterable`, `IterableOwned`,
 `Iterator`, `KeyElement`, `Movable`, `RegisterPassable`,
@@ -80,7 +80,7 @@ where `len = zz` is `immutablePlace`. An augmented assignment,
 :::
 
 ```pins
-MojoGrimoire.Check.preludeTraits 2216918239336658858
+MojoGrimoire.Check.preludeTraits 8328280624661020367
 
 MojoGrimoire.Check.preludeNames 15789160787038729116
 

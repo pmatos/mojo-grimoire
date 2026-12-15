@@ -15,9 +15,15 @@ namespace MojoGrimoire.Check
 open MojoGrimoire.Core
 
 /-- Rejects an implicit copy of a value of the type `t`, unless it is
-implicitly copyable, while copies are checked (`copyChecks`). -/
+implicitly copyable, while copies are checked (`copyChecks`). The compiler
+asks there whether the value can be copied trivially, so a rejected cycle
+of fields that the search for trivial copies finds from it (`copyCycle`)
+is the error of the body that copies it, located at the struct on the
+cycle (#1417). -/
 def requireImplicitCopy (prog : Program) (t : Ty) : CheckM Unit := do
-  if (← get).copyChecks && copyingOf prog t != .implicit then throw (CheckError.implicitCopy t)
+  unless (← get).copyChecks do return
+  if copyingOf prog t != .implicit then throw (CheckError.implicitCopy t)
+  if let some v := copyCycle prog t then throw (CheckError.recursiveStruct v)
 
 /-- Gives the type `t` of a value that `.copy()` copies explicitly, when it
 can be copied: a list or an array whose element type cannot be copied is
@@ -29,49 +35,18 @@ def requireCopyable (prog : Program) (t : Ty) : CheckM Ty :=
      else throw (CheckError.notCopyable t))
   else pure t
 
-/-- Runs `check`; when it reports an implicit copy, checks the same again
+/-- Runs `check`; when it reports an implicit copy, or a rejected cycle
+that a copy finds, checks the same again
 without the checks of implicit copies (`copyChecks`), and reports any other
 error of that before the copy: the compiler reports a copy only once the
 types fit, in a call (#89), a declaration, an assignment and a `return`
 (#96 parts 9 and 11). -/
 def copyLast {α : Type} (check : CheckM α) : CheckM α :=
   tryCatch check fun err => do
-    unless err matches .implicitCopy _ do throw err
+    unless err matches .implicitCopy _ | .recursiveStruct _ do throw err
     modify ({ · with copyChecks := false })
     discard check
     throw err
-
-/-- Runs `check` under `copyLast` when `base` is a list: a list literal
-index of a `List` fits no overload of `__getitem__`, and the compiler
-reports that misfit before the literal's elements' copies. An index of an
-array, or of another type, keeps its elements' copies first, since the
-compiler converts the literal to the element type there (#386). -/
-def copyLastIfList {α : Type} (base : Option Ty) (check : CheckM α) : CheckM α :=
-  match base with
-  | some (.list _) => copyLast check
-  | _ => check
-
-/-- The check of an index of a list puts its misfit before its elements'
-implicit copies. -/
-theorem copyLastIfList_list {α : Type} (u : Ty) (check : CheckM α) :
-    copyLastIfList (some (.list u)) check = copyLast check := rfl
-
-/-- The check of an index that is no list keeps its elements' implicit
-copies first. -/
-theorem copyLastIfList_other {α : Type} {base : Option Ty}
-    (h : ∀ u, base ≠ some (.list u)) (check : CheckM α) :
-    copyLastIfList base check = check := by
-  match base with
-  | none => rfl
-  | some (.list u) => exact absurd rfl (h u)
-  | some .int => rfl
-  | some .bool => rfl
-  | some .str => rfl
-  | some .noneType => rfl
-  | some (.struct _) => rfl
-  | some (.array _ _) => rfl
-  | some .unknown => rfl
-  | some (.fn ..) => rfl
 
 /-- Reads the place `p` as a value, which copies it implicitly
 (`requireImplicitCopy`). -/
@@ -91,6 +66,15 @@ array, which would be left with a hole, or is reached through a reference
 bound with `ref`, mutable or not. -/
 def noOwnOrigin (p : Place) : CheckM Bool := do
   pure (splitPlace.indexed p || (← lookup (splitPlace p).1).access matches .alias ..)
+
+/-- Rejects `p^` inside a place whose own value is not moved, when the value
+in `p` is not used by value and no transfer could take it: it has no origin
+of its own, or the function may not change its variable. -/
+def requireMovable (prog : Program) (p : Place) : CheckM Unit := do
+  unless byValueIn prog (← placeTy prog p) do
+    if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
+    unless (← lookup (splitPlace p).1).access.canChange do
+      throw (CheckError.transferFromBorrowed p)
 
 /-- Rejects unless the value in the place `p` may be transferred out, and
 gives its type. It must have an origin of its own (`noOwnOrigin`), checked
@@ -128,6 +112,15 @@ def markMoved (prog : Program) (p : Place) : CheckM Unit := do
                   held := initPart prog v.held v.ty path,
                   touched := touchedAfterMove v path,
                   pieces := v.pieces.filter (!path.isPrefixOf ·) }
+
+/-- The type that `load` gives for a literal of the elements `es` once it is
+built. One built where it stands (`standing`) then leaves the places that
+its elements transfer uninitialized (#758). -/
+def loadStanding (prog : Program) (es : List Expr) (load : CheckM Ty) : CheckM Ty := do
+  let t ← load
+  if (← get).standing then
+    for q in literalTransfers es do markMoved prog q
+  pure t
 
 /-- A transfer requires a live value and marks its storage as moved. -/
 def transferPlace (prog : Program) (p : Place) : CheckM Ty := do
