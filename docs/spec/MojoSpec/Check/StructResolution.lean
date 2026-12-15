@@ -17,7 +17,7 @@ build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.synthesizesFieldwise MojoGrimoire.Check.waitingStruct MojoGrimoire.Check.fieldwiseCycle MojoGrimoire.Check.checkTyNames MojoGrimoire.Check.checkParamNames MojoGrimoire.Check.checkFieldTypes MojoGrimoire.Check.Resolution MojoGrimoire.Check.queueBound MojoGrimoire.Check.resolveStruct MojoGrimoire.Check.resolveRoot
+:::readable MojoGrimoire.Check.synthesizesFieldwise MojoGrimoire.Check.waitingStruct MojoGrimoire.Check.PendingStruct MojoGrimoire.Check.fieldwiseCycle MojoGrimoire.Check.checkTyNames MojoGrimoire.Check.checkParamNames MojoGrimoire.Check.checkFieldTypes MojoGrimoire.Check.Resolution MojoGrimoire.Check.queueBound MojoGrimoire.Check.resolveStruct MojoGrimoire.Check.resolveRoot
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it, or a
 free function's signature before it, reaches it. Its conformances are
@@ -82,18 +82,24 @@ it resolves the rests it held back, the last held first, each struct of
 a rest in order and free.
 
 Second, field by field. A synthesized fieldwise initializer needs each
-field's type to move. A field that leads, not through a list, back to
-its own struct, or to a struct that waits for it, cannot move, and
-rejects the struct, `recursiveStruct` (`fieldwiseCycle`). A field of a
-struct type that is not register-passable (`registerPassableStruct`)
-resolves that struct now in a struct that synthesizes a fieldwise
-initializer, and the struct reached waits for it. For example,
+field's type to move (`fieldwiseCycle`). Each waiting struct records
+whether it waits through an initializer parameter or a field
+(`PendingStruct`). An array that leads back to its own struct or a
+waiting struct without passing through a list rejects its own struct,
+`recursiveStruct`. A direct field of a non-register-passable struct
+requires that struct's declaration. If it is waiting through an
+initializer parameter, this would re-enter its initializer. The error
+is then `recursiveStruct` at the initializer's owner. Waiting through a
+field alone does not have this effect.
+
+For example,
 `@fieldwise_init struct Pair: var halves: Array[Pair, 2]` is rejected at
 its declaration. So is `C` in the `@fieldwise_init` structs
 `A: var b: Array[B, 2]`, `B: var c: List[C]` and
 `C: var a: Array[A, 2]`, and `A` when
 `struct S: def __init__(out self, x: List[A])` reaches the
-`@fieldwise_init` struct `A: var s: Array[S, 2]`. Any other cycle of
+`@fieldwise_init` struct `A: var s: Array[S, 2]`. With `var s: S` instead, the error is
+at `S` if it is not register-passable. Any other cycle of
 arrays or by value is rejected after the struct's members, and any
 other cycle through a list is accepted.
 
@@ -110,11 +116,13 @@ the declaration, before the struct's other methods and every body.
 ```pins
 MojoGrimoire.Check.synthesizesFieldwise 3309700187876189363
 
-MojoGrimoire.Check.fieldwiseCycle 16349887727642670999
+MojoGrimoire.Check.PendingStruct 6802589160569996315
 
-MojoGrimoire.Check.resolveStruct 10497580613773025853
+MojoGrimoire.Check.fieldwiseCycle 10825534868214400287
 
-MojoGrimoire.Check.resolveRoot 12021497548089314624
+MojoGrimoire.Check.resolveStruct 16650466729206850123
+
+MojoGrimoire.Check.resolveRoot 1518442268437831661
 
 MojoGrimoire.Check.waitingStruct 17193599339952870974
 
