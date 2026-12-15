@@ -93,7 +93,8 @@ of it (#191): the resolution of the getter, then of the setter, once `q`
 is typed (`resolveCallee`, #231), then the types of the call of the getter `q[i]`, which is not
 made, so neither its implicit copies, nor a function value of the index
 that differs only in nested names (`nestedRename`, which the setter's own
-call reports later), nor a rejected cycle that copying
+call reports later) unless the mismatch is inside an index, which typing
+the index alone finds again, nor a rejected cycle that copying
 its arguments or result finds, nor a later pass's errors count, though a
 cycle inside the receiver or an index does: each is checked again by
 reference, the elements of a literal index one by one, then
@@ -115,8 +116,12 @@ def checkSetter (prog : Program) (e : Expr) : CheckM Unit := do
     catch err =>
       if err matches .recursiveStruct _ then
         for a in .place q :: args.dropLast do recheckByRef prog a
-      else unless err matches .implicitCopy _ ||
-          (match err with | .typeMismatch e a => nestedRename e a | _ => false) do throw err
+      else if (match err with | .typeMismatch e a => nestedRename e a | _ => false) then
+        -- Only a mismatch of the getter's own parameters waits: one inside an index stands.
+        for a in args.dropLast do
+          try let _ ← typeArg prog a
+          catch err' => if err' matches .typeMismatch .. then throw err'
+      else unless err matches .implicitCopy _ do throw err
     if let (.ok sig, false) :=
         (callSig prog g, (v matches .list .unknown _ | .withDrops (.list .unknown _) ..) ||
           (wrongIntLiteral v).isSome) then
