@@ -113,11 +113,12 @@ def parse_args(args: list[str]) -> tuple[Path, Path, int, list[Path]]:
 def main(argv: list[str]) -> int:
     try:
         base, head, jobs, chosen = parse_args(argv)
+        targets = chosen or programs(SWEEP)
     except ValueError as e:
         print(f"{e}\n{__doc__}", file=sys.stderr)
         return 2
     found, unrecorded = [], []
-    for program in chosen or programs(SWEEP):
+    for program in targets:
         expected = recorded(program)
         if expected is None:
             unrecorded.append(name_of(program, SWEEP))

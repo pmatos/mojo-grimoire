@@ -28,16 +28,22 @@ only what differs:
 - `error.template` and `run.template` are the setups. The programs `run_*`
   check the order in which getters, setters and destructors run, up to 20
   statements to a program. The programs `error_*` hold one statement each,
-  one for each statement shape and class of error.
+  one for each statement shape and class of error, and `error_ok_*` are
+  valid.
 - `NAME.cases.json` lists programs, one to a line: the name, the
   statements and the compiler's recorded result.
 
-`scripts/conformance_cases.py` assembles the programs when they are run, and
-`record` takes such a file in place of a program. To read one program, put
-its statement where the template has `$body`. The model reads no `import`
-yet, so the programs cannot import a shared module instead. The round trip
-of the printer (`lean/MojoGrimoireSuite.lean`) reads files alone, so it
-skips these.
+`scripts/conformance_cases.py` assembles the programs when they are run. To
+read or run one by itself, print it:
+
+```
+scripts/conformance_cases.py tests/conformance/generated/run_1.cases.json run_001
+```
+
+`scripts/conformance.py record` and `levels` take a cases file in place of a
+program. `lean/MojoGrimoireSuite.lean` assembles the same programs for the
+checks of every build. Programs cannot import a shared module instead,
+because the model reads no `import` yet.
 
 Those on which the model is wrong are in
 [`tests/sweep/generated/`](../sweep/README.md).

@@ -97,13 +97,14 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   a sibling literal transfers it (#308), a control for the late reads
   of #759.
 - `generated/`: the generated programs of #1427 on which the model was
-  wrong when they were recorded. `run_*` and `error_ok_002` are valid
-  programs: `List.insert` reads a late index too early (#1430), or an
-  operator beside a one-element literal reads its operands in another
-  order (#1429). The other `error_*` programs report another error first
-  (#1429). They are stored as the suite's
-  [`generated/`](../conformance/README.md#programs-that-share-their-setup),
-  and the line of one that agrees moves there.
+  wrong when they were recorded, stored as the suite's
+  [`generated/`](../conformance/README.md#programs-that-share-their-setup).
+  When one agrees, its line moves to a cases file of the suite. `run_sweep_*`
+  and `error_ok_002` are valid programs: `List.insert` reads a late index
+  too early (#1430); an operator beside a one-element literal reads its
+  operands in another order (#1429); or, where a literal starts with
+  `c.v`, a value dies at another time, which looks like #1131. The other
+  `error_*` programs report another error first (#1429).
 
 A program that the compiler's result differs on at `-O0` is not recorded,
 as in the suite, and the sweep lists it as unrecorded.

@@ -98,7 +98,8 @@ def programs(root: Path = SUITE) -> list[Path]:
 def name_of(program: Path, root: Path = SUITE) -> str:
     """A program's name: its path in the suite, without `.mojo`, or its own
     path when it is outside the suite."""
-    for base in (root, conformance_cases.EXPANDED / root.name):
+    expanded = conformance_cases.EXPANDED
+    for base in (root, expanded / root.name, expanded):
         if program.is_relative_to(base):
             return program.relative_to(base).with_suffix("").as_posix()
     return program.with_suffix("").as_posix()

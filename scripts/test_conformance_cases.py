@@ -1,11 +1,21 @@
 """Tests of scripts/conformance_cases.py; test_conformance.py runs them."""
 
+import io
 import json
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
-from conformance import SUITE, SWEEP, jobs_and_programs, name_of, programs, recorded
+from conformance import (
+    SUITE,
+    SWEEP,
+    jobs_and_programs,
+    name_of,
+    programs,
+    record,
+    recorded,
+)
 from conformance_cases import assemble, dumps, expand, store
 from conformance_compiler import Result
 
@@ -29,9 +39,10 @@ class Assembly(unittest.TestCase):
             "def main():\n    t0()\n    t1()\n",
         )
 
-    def test_rejects_a_block_with_no_end(self):
-        with self.assertRaises(ValueError):
-            assemble("#each\n$body\n", ["x"])
+    def test_rejects_a_block_with_no_end_or_no_statement(self):
+        for template in ("#each\n$body\n", "#each\nx $body\n#end\n"):
+            with self.assertRaises(ValueError):
+                assemble(template, ["x"])
 
 
 class Cases(unittest.TestCase):
@@ -71,17 +82,37 @@ class Cases(unittest.TestCase):
     def test_a_program_of_its_own_is_not_stored(self):
         self.assertFalse(store(self.root / "area" / "other.mojo", {}))
 
-    def test_two_files_cannot_list_one_name(self):
-        self.write("b", ["two"])
-        with self.assertRaises(ValueError):
-            programs(self.root)
+    def test_a_name_is_listed_once(self):
+        for file, names in (("b", ["two"]), ("c", ["x", "x"]), ("d", []), ("e", ["f"])):
+            (self.root / "area" / "f.mojo").write_text("")
+            path = self.write(file, names)
+            with self.assertRaisesRegex(ValueError, f"{file}.cases.json"):
+                programs(self.root)
+            path.unlink()
+
+    def test_record_saves_what_the_compiler_prints(self):
+        fake = str(Path(__file__).resolve().with_name("fake_mojo.py"))
+        cases = self.write("g", ["kept"])
+        data = json.loads(cases.read_text())
+        data["cases"][0]["statements"] = ['print("seen")', "# PRINT again"]
+        cases.write_text(dumps(data))
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(record(["--mojo", fake, str(cases)], ruled={}), 0)
+        row = json.loads(cases.read_text())["cases"][0]
+        self.assertEqual(
+            (row["outcome"], row["stdout"]), ("finished", ["again", "seen"])
+        )
+        self.assertEqual(row["statements"], data["cases"][0]["statements"])
 
     def test_a_cases_file_names_its_programs_on_the_command_line(self):
         for root in (SUITE, SWEEP):
             path = next(iter(sorted(root.rglob("*.cases.json"))))
             listed = json.loads(path.read_text())["cases"]
             _, chosen = jobs_and_programs([str(path)], 1)
-            self.assertEqual([p.stem for p in chosen], [c["name"] for c in listed])
+            self.assertEqual(
+                [name_of(p, root) for p in chosen],
+                [f"generated/{c['name']}" for c in listed],
+            )
 
 
 if __name__ == "__main__":

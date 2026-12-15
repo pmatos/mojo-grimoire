@@ -31,6 +31,6 @@ open MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoireTest.Soundness.Fragments
     let accepted := checkProgram p matches .ok ()
     covered := (covered.zip registry).map fun ((c, i), (_, test)) =>
       if test p then (if accepted then c + 1 else c, i + 1) else (c, i)
-  IO.println s!"{files.size} conformance programs, {parsed} of which parse"
+  IO.println s!"{files.size} conformance programs with a file of their own, {parsed} of which parse"
   for ((c, i), (name, _)) in covered.zip registry do
     IO.println s!"{name}: {c} covered (in the fragment and accepted), {i} in the fragment"

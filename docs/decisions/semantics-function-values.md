@@ -60,8 +60,8 @@ compiler's.
   Rejected: the same conversion for any value. The compiler rejects it for
   a variable, a call's result or an element, with "TODO: function type
   conversions between closures not supported yet". The human ruled
-  `typeMismatch` on 2026-12-11. The diagnostic mapping and suite
-  programs are tracked in #932. Adding `raises` or changing a read
+  `typeMismatch` on 2026-12-11. The programs `error_type_mismatch_*` of
+  the suite's `generated/` record it. Adding `raises` or changing a read
   parameter to `mut` or `var` on a function value fails after candidate
   selection, like nested renaming (#1413). This includes a place bound
   to a `mut` or `ref` parameter, where instantiation fails. A separate

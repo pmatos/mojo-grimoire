@@ -15,5 +15,5 @@ A function's name converts to a type that turns a `read` parameter into
 any other value of a function type, such as a variable, with "TODO:
 function type conversions between closures not supported yet", classified as
 `typeMismatch`. The specification converts such a value by the names of its
-parameters only. Recording the diagnostic is tracked in
-[#932](https://github.com/pmatos/mojo-grimoire/issues/932).
+parameters only
+([#932](https://github.com/pmatos/mojo-grimoire/issues/932)).

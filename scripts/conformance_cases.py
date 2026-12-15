@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Programs of the suite and the probe sweep that share their setup, so that
 a file holds only the statements that differ
 (tests/conformance/README.md#programs-that-share-their-setup).
@@ -13,11 +14,16 @@ into the template, where
 
 `expand` writes the programs, each with its result beside it as for any
 other program, to a temporary directory that lasts as long as the process.
+
+Usage:
+  scripts/conformance_cases.py FILE.cases.json NAME
+      Prints the program NAME, to run or to read it by itself.
 """
 
 from __future__ import annotations
 
 import json
+import sys
 import tempfile
 from pathlib import Path
 
@@ -31,6 +37,8 @@ _homes: dict[Path, Path] = {}
 
 def assemble(template: str, statements: list[str]) -> str:
     """The program that the template gives for the statements."""
+    if not any(line.strip() == "$body" for line in template.splitlines()):
+        raise ValueError("the template has no line $body")
     out: list[str] = []
     block: list[str] | None = None
     for line in template.splitlines():
@@ -65,15 +73,29 @@ def expand(cases: Path, root: Path) -> list[Path]:
     """Writes the programs of a cases file of the directory `root` of
     `tests/`, with their recorded results, and gives their paths."""
     cases = cases.resolve()
+    try:
+        return _expand(cases, root)
+    except (KeyError, OSError, ValueError) as e:
+        raise ValueError(f"{cases}: {type(e).__name__}: {e}") from e
+
+
+def _expand(cases: Path, root: Path) -> list[Path]:
     data = json.loads(cases.read_text())
     template = (cases.parent / data["template"]).read_text()
+    names = [case["name"] for case in data["cases"]]
+    if not names:
+        raise ValueError("it lists no program")
+    if twice := sorted({n for n in names if names.count(n) > 1}):
+        raise ValueError(f"it lists {', '.join(twice)} twice")
     out = EXPANDED / root.name / cases.parent.relative_to(root.resolve())
     out.mkdir(parents=True, exist_ok=True)
     programs = []
     for case in data["cases"]:
         program = out / f"{case['name']}.mojo"
         if _homes.setdefault(program, cases) != cases:
-            raise ValueError(f"{case['name']} is in {_homes[program]} and {cases}")
+            raise ValueError(f"{case['name']} is also in {_homes[program]}")
+        if (cases.parent / program.name).exists():
+            raise ValueError(f"{case['name']} is also a program of its own")
         _write(program, assemble(template, case["statements"]))
         if "outcome" in case:
             result = {k: v for k, v in case.items() if k not in ("name", "statements")}
@@ -113,3 +135,20 @@ def dumps(data: dict) -> str:
     """A cases file, one program to a line."""
     rows = ",\n".join(json.dumps(c, ensure_ascii=False) for c in data["cases"])
     return f'{{"template": {json.dumps(data["template"])}, "cases": [\n{rows}\n]}}\n'
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 2:
+        print(__doc__, file=sys.stderr)
+        return 2
+    cases = Path(argv[0]).resolve()
+    for program in expand(cases, cases.parent):
+        if program.stem == argv[1]:
+            print(program.read_text(), end="")
+            return 0
+    print(f"{argv[0]} lists no {argv[1]}", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
