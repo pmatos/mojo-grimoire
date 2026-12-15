@@ -61,6 +61,17 @@ $`\mathsf{notAList}`, as for the other subscripts of a struct used as
 places.
 :::
 
+:::readable MojoGrimoire.Check.typeEagerIndex
+*Definition: the parts of an index that convert at once.* A call in the
+index of `q[i] = v` converts its arguments at once, before `v` is typed. So
+in `q[pick(h)] = v`, a mismatch between `h` and the parameter of `pick`
+comes before any error of `v`. The elements of a literal, and the index of
+a subscript of a struct that declares `__setitem__`, convert only when the
+call that takes them is made. So the mismatch of `h` in `q[[h]] = v` and
+`q[r[h]] = v` comes after the errors of `v`, but one inside a call there,
+as in `q[[pick(h)]] = v`, still comes before them.
+:::
+
 :::readable MojoGrimoire.Check.checkSetter MojoGrimoire.Check.recheckByRef
 *Definition: checking a setter call.* Before it checks `q[i] = v` as the
 call `S.__setitem__(q, i, v)`, Mojo types `q`, resolves the getter's
@@ -70,7 +81,11 @@ the getter call `q[i]`, which is never made, so its implicit copies, the
 rejected cycles that copying its arguments or result finds and the errors
 of a later pass do not count, though a cycle inside the receiver or an
 index does, an element of a literal index, at any depth, among them, and then the type of `v` against the getter's
-result. A literal of $`\mathsf{Int}`s of the wrong length is left to the
+result. An index whose function type differs from the getter's parameter
+only in the names of nested function types is not reported here either: the
+setter call reports it, after the errors of `v`. The mismatch is reported
+here when it lies in a part of the index that converts at once
+(`typeEagerIndex`). A literal of $`\mathsf{Int}`s of the wrong length is left to the
 setter call, after its receiver, and a literal with no type expected,
 also with releases around it, is not checked against the getter's result.
 Validation's state is left as it was.
@@ -83,7 +98,9 @@ MojoGrimoire.Check.rejectSetterOnly 11394046700030016618
 
 MojoGrimoire.Check.assignGetter 7158575314162077006
 
-MojoGrimoire.Check.checkSetter 17744937068002593571
+MojoGrimoire.Check.typeEagerIndex 666352232500141186
+
+MojoGrimoire.Check.checkSetter 742063014305689280
 
 MojoGrimoire.Check.recheckByRef 18002806951763316774
 ```

@@ -87,14 +87,34 @@ decreasing_by
   simp only [Expr.list.sizeOf_spec]
   omega
 
+/-- Types the parts of the index `e` of `q[i] = v` that the compiler
+converts at once, before the value, so that a mismatch of nested names
+among them stands (`checkSetter`). A call converts its arguments at once.
+The elements of a literal, and the index of a subscript of a struct that
+declares `__setitem__` (`lateGetter`), convert only when the call that takes them is
+made: their own parts are typed instead (#1398). -/
+def typeEagerIndex (prog : Program) : Expr → CheckM Unit
+  | .withDrops e .. => typeEagerIndex prog e
+  | .list _ es => es.attach.forM fun ⟨e, _⟩ => typeEagerIndex prog e
+  | e@(.call f args) =>
+    if lateGetter prog f then args.attach.forM fun ⟨a, _⟩ => typeEagerIndex prog a
+    else discard (typeArg prog e)
+  | e => discard (typeArg prog e)
+termination_by e => sizeOf e
+decreasing_by
+  all_goals first
+    | (have := List.sizeOf_lt_of_mem ‹_›
+       simp only [Expr.list.sizeOf_spec, Expr.call.sizeOf_spec]; omega)
+    | (simp only [Expr.withDrops.sizeOf_spec]; omega)
+
 /-- Checks what the compiler checks of `q[i] = v` before it calls the
 setter, when `e` is the call `S.__setitem__(q, i, v)` that inference makes
 of it (#191): the resolution of the getter, then of the setter, once `q`
 is typed (`resolveCallee`, #231), then the types of the call of the getter `q[i]`, which is not
 made, so neither its implicit copies, nor a function value of the index
 that differs only in nested names (`nestedRename`, which the setter's own
-call reports later) unless the mismatch is inside an index, which typing
-the index alone finds again, nor a rejected cycle that copying
+call reports later) unless a part of an index that converts at once has
+it (`typeEagerIndex`), nor a rejected cycle that copying
 its arguments or result finds, nor a later pass's errors count, though a
 cycle inside the receiver or an index does: each is checked again by
 reference, the elements of a literal index one by one, then
@@ -117,9 +137,8 @@ def checkSetter (prog : Program) (e : Expr) : CheckM Unit := do
       if err matches .recursiveStruct _ then
         for a in .place q :: args.dropLast do recheckByRef prog a
       else if (match err with | .typeMismatch e a => nestedRename e a | _ => false) then
-        -- Only a mismatch of the getter's own parameters waits: one inside an index stands.
         for a in args.dropLast do
-          try let _ ← typeArg prog a
+          try typeEagerIndex prog a
           catch err' => if err' matches .typeMismatch .. then throw err'
       else unless err matches .implicitCopy _ do throw err
     if let (.ok sig, false) :=

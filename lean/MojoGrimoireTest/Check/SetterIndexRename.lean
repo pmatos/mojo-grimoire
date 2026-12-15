@@ -5,7 +5,8 @@ import MojoGrimoire.Interp.Run
 Tests of `q[i] = v` whose index differs from the getter's parameter only in
 the names of nested function types (#1398): that mismatch waits until the
 setter's call, after the value, but a mismatch inside a call in the index
-is reported when the index is typed, before the value.
+is reported when the index is typed, before the value. The elements of a
+literal index, and the index of a subscript with a setter, wait too.
 -/
 
 namespace MojoGrimoireTest.Check.SetterIndexRename
@@ -19,6 +20,22 @@ private def header : List String :=
    "def pick(g: def(def(Int) thin -> Int) thin -> Int)" ++
      " -> def(def(Int) thin -> Int) thin -> Int:",
    "    return g", "",
+   "struct R(Movable):", "    var v: Int",
+   "    def __init__(out self):", "        self.v = 1",
+   "    def __getitem__(self, g: def(def(Int) thin -> Int) thin -> Int) ->" ++
+     " def(def(Int) thin -> Int) thin -> Int:",
+   "        return g",
+   "    def __setitem__(mut self, g: def(def(Int) thin -> Int) thin -> Int," ++
+     " v: def(def(Int) thin -> Int) thin -> Int):",
+   "        self.v = 2", "",
+   "struct L(Movable):", "    var v: Int",
+   "    def __init__(out self):", "        self.v = 1",
+   "    def __getitem__(self, g: List[def(def(Int) thin -> Int) thin -> Int]) ->" ++
+     " Int:",
+   "        return self.v",
+   "    def __setitem__(mut self, g: List[def(def(Int) thin -> Int) thin -> Int]," ++
+     " v: Int):",
+   "        self.v = v", "",
    "struct Q(Movable):", "    var v: Int",
    "    def __init__(out self):", "        self.v = 1",
    "    def __getitem__(self, g: def(def(Int) thin -> Int) thin -> Int) -> Int:",
@@ -26,7 +43,7 @@ private def header : List String :=
    "    def __setitem__(mut self, g: def(def(Int) thin -> Int) thin -> Int, v: Int):",
    "        self.v = v", "",
    "def t(g: def(def(Int) thin -> Int) thin -> Int):",
-   "    var h = apply", "    var q = Q()"]
+   "    var h = apply", "    var q = Q()", "    var r = R()", "    var l = L()"]
 
 /-- The class of the error that rejects `t`, once `stmt` ends it. -/
 private def outcome (stmt : String) : Option Outcome :=
@@ -45,5 +62,10 @@ private def mismatch (stmt : String) : Bool :=
 -- The index itself renamed: the value's error still comes first.
 #guard outcome "q[h] = zz" matches some (.rejected ⟨"t", .unknownVariable _⟩)
 #guard outcome "q[pick(g)] = 2" matches some (.finished _)
+-- A literal's elements, and a subscript with a setter, convert late.
+#guard outcome "l[[h]] = zz" matches some (.rejected ⟨"t", .unknownVariable _⟩)
+#guard mismatch "l[[pick(h)]] = zz"
+#guard outcome "q[r[h]] = zz" matches some (.rejected ⟨"t", .unknownVariable _⟩)
+#guard mismatch "q[r[pick(h)]] = zz"
 
 end MojoGrimoireTest.Check.SetterIndexRename
