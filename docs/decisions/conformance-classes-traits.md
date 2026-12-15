@@ -40,6 +40,12 @@ reports where it resolves the struct, as errors of its parse phase:
   `__del__` for the older name (`rejected/trivial_deinit*`,
   `rejected/trivial_del*`).
 
+`RegisterPassable` also requires each field to meet its own trait.
+It accepts the same types and additionally a struct declaring just
+`RegisterPassable`. It allows a destructor. The same anchored member
+pattern already matches "all members of 'RegisterPassable' struct must
+themselves be 'RegisterPassable'" (#1402, `rejected/type_1402_*`).
+
 Both patterns take each quoted name as `'.*'`, as every pattern of a
 message that quotes a name does, so the second takes both spellings.
 Where these errors come among the others of a declaration is in
