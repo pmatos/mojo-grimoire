@@ -19,20 +19,20 @@ pins their fingerprint; the build fails when the Lean changes under it.
 The rules that the traits a struct declares set on its declaration, past
 those of copying.
 
-:::readable MojoGrimoire.Check.trivialTrait MojoGrimoire.Check.checkTrivialDestructor MojoGrimoire.Check.trivialMisfit
-*Rule: register-passable structs.* A struct that declares
-`TrivialRegisterPassable` is destroyed trivially, so it declares no
-destructor, `__deinit__` or its older name `__del__`; and every field's
-type is register-passable: $`\mathsf{Int}`, $`\mathsf{Bool}`,
-$`\mathsf{None}`, a thin function type or a struct that declares `TrivialRegisterPassable`
-itself, whatever its own fields. A list, an array, whatever its
-elements, and any other struct are not. A struct that breaks either rule
-breaks its trait, `traitConformance`. A destructor is reported where the
-struct's declaration is resolved, once its fields have distinct names and
-no method has a field's name (`checkFieldNames`), and before the destructor's shape, the
-types of the fields and the initializers; a field that is not
-register-passable (`trivialMisfit`) is reported later in the
-declaration's resolution (`resolveStruct`).
+:::readable MojoGrimoire.Check.trivialTrait MojoGrimoire.Check.checkTrivialDestructor MojoGrimoire.Check.explicitRegister MojoGrimoire.Check.checkRegisterField
+*Rule: register-passable structs.* Each field must satisfy the register
+trait of its struct (`checkRegisterField`). For `TrivialRegisterPassable`
+the field must have a type used by value, such as $`\mathsf{Int}`,
+$`\mathsf{Bool}`, $`\mathsf{None}`, a thin function type or a struct
+declaring that trait. For `RegisterPassable` the field may also be a
+struct declaring `RegisterPassable` (`explicitRegister`). A list or an
+array satisfies neither trait. A mismatch is `traitConformance`.
+
+A struct declaring `TrivialRegisterPassable` is destroyed trivially.
+Declaring a destructor, `__deinit__` or its older name `__del__`, also
+breaks this trait. It is reported after field name conflicts and before
+the destructor's shape, the initializers and the field types. The field
+requirements come later in the declaration (`resolveStruct`).
 :::
 
 :::readable MojoGrimoire.Check.registerOrigin
@@ -78,9 +78,11 @@ MojoGrimoire.Check.trivialTrait 1174533198639013700
 
 MojoGrimoire.Check.checkTrivialDestructor 3518386227136889094
 
-MojoGrimoire.Check.trivialMisfit 4863030385582861251
+MojoGrimoire.Check.explicitRegister 16454808871248765004
 
-MojoGrimoire.Check.registerOrigin 791353284762682341
+MojoGrimoire.Check.checkRegisterField 8279293319307810222
+
+MojoGrimoire.Check.registerOrigin 239262476428100803
 
 MojoGrimoire.Check.defaultOther 2999334733515590371
 
@@ -94,7 +96,7 @@ MojoGrimoire.Check.equalityEvents 6046273129818627082
 
 MojoGrimoire.Check.searchEvents 4067547577383852783
 
-MojoGrimoire.Check.derivedEqualities 16031087406942294991
+MojoGrimoire.Check.derivedEqualities 12466257454500674639
 
 MojoGrimoire.Check.iterationErrors 1809613192781758129
 ```
