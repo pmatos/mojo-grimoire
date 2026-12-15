@@ -15,8 +15,11 @@ no type of its own, the types it fits, as the forms of its elements give them: i
 any list or array type it fits, or to an `Int`, at one implicit
 conversion, and it
 passes to a borrowed parameter with one convention mismatch, and to an
-owned one with none, or one when its type is register-passable. A function value fits any type its name could convert to. The selected
-call then checks whether the argument itself converts (#418).
+owned one with none, or one when its type is register-passable. A
+function value fits any type its name could convert to. Adding `raises`
+costs one implicit conversion. Renaming parameters and widening their
+conventions cost none (#1414). The selected call then checks whether
+the argument itself converts (#418).
 
 A register-passable value, such as an `Int`, passed in memory mismatches
 its convention by one; a value passed to an owned parameter that is not a
@@ -76,13 +79,17 @@ inductive Pick where
 /-- Whether the argument `a` fits the parameter `p` by type, and with how
 many implicit conversions; none when it does not fit. A list literal with
 no type of its own converts to a type it fits, with one; any other
-argument fits its own type, a function also fits a target of
-`nameConverts`, and one whose type the caller could not find
-fits any. -/
+argument fits its own type for free. A function also fits a target
+of `nameConverts`, at a cost of one only when the target adds `raises`.
+An argument whose type the caller could not find fits any known type. -/
 def argConversions (a : ResArg) (p : Param) : Option Nat :=
   match a.litFit, a.ty with
   | some fits, _ => if fits p.ty then some 1 else none
-  | none, some t => if t == p.ty || nameConverts t p.ty then some 0 else none
+  | none, some t =>
+    if t == p.ty then some 0
+    else if nameConverts t p.ty then
+      if (t, p.ty) matches (.fn _ _ false, .fn _ _ true) then some 1 else some 0
+    else none
   | none, none => if p.ty == .unknown then none else some 0
 
 /-- Whether the argument `a` is a list literal with no type of its own. -/
