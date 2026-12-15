@@ -61,10 +61,18 @@ The compiler resolves a struct's declaration, in step 2, in this order
    declarations between the two. So `struct A: var bs: Array[B, 1]`
    reports `B`'s duplicate field before a function declared between
    them. A field of a struct type resolves nothing, except in step 3.
+   For either register trait, with or without `@fieldwise_init`, check
+   the field against the trait here, after resolving its list or array
+   element even with a declared destructor, before the next field
+   (#1402, `order/type_1402_*`). A direct struct field needs only its
+   declared traits, so a mismatch comes before its duplicate field.
+   The first mismatch is `traitConformance`, before a repeated fieldwise
+   initializer or a field named `copy`. Like the destructor rule, this
+   comes after a function's origin (#225, `order/type_217_origin_*`).
 3. A struct that declares no destructor, `__deinit__` or its older name
    `__del__` (#364), gets one synthesized, and a `@fieldwise_init` struct
    that synthesizes its initializer, one that declares no initializer
-   repeating it and has no field that breaks `TrivialRegisterPassable`,
+   repeating it and has passed the register checks,
    needs each such field's type to move. A struct waits for every struct
    that its fields reach when it synthesizes a fieldwise initializer or
    is register-passable, `TrivialRegisterPassable` or `RegisterPassable`,
@@ -73,7 +81,7 @@ The compiler resolves a struct's declaration, in step 2, in this order
    initializer parameter reaches. The struct reached waits in turn for
    every struct that waits for the one that reached it. A struct that does
    not wait for what its fields reach goes on to those structs only after
-   its own checks (step 7 and the repeat below), together. A struct is
+   its own checks (step 6 and the repeat below), together. A struct is
    free when nothing waits for it and it is not resolved early as the
    first of a group, below. A free struct resolves them at once, in field
    order, each free. Any other struct puts them at the back of a queue as
@@ -109,7 +117,7 @@ The compiler resolves a struct's declaration, in step 2, in this order
    with a synthesized destructor here, as non-'Deinitable', and some
    fields through a list too, a compiler bug (D-0006) that the nightly
    1.4.0.dev2026121305 fixes.
-4. A struct that declares a destructor and does not synthesize a
+4. A non-register-passable struct that declares a destructor and does not synthesize a
    fieldwise initializer goes on only through a field of lists or arrays
    of lists or arrays, such as `Array[Array[B, 1], 1]`.
 5. Once the fields have resolved the structs they reach, no `__init__`
@@ -127,17 +135,9 @@ The compiler resolves a struct's declaration, in step 2, in this order
    A bad initializer reached only through a field of the struct type
    itself waits, so the repeat comes first. The repeat also comes before
    later bodies, a missing `main`, two methods of one name and the copy
-   initializer. A `TrivialRegisterPassable` struct with a field that is
-   not register-passable gets no synthesized initializer, so it reports
-   no repeat (`order/type_217_repeated_fw*`).
-6. A `TrivialRegisterPassable` struct with a field that is not
-   register-passable breaks its trait, `traitConformance`: after the
-   structs that its fields resolve in step 2 and the cycles of step 3,
-   and before the field named `copy` (#217, `order/type_217_*`). The
-   field's struct is register-passable as it declares, without being
-   resolved. Neither rule of the trait is part of what resolves before a
-   function's origin (#225, `order/type_217_origin_*`).
-7. A struct whose values a trait makes copyable, `Copyable`,
+   initializer. A register trait mismatch already rejected the struct
+   in step 2 (`order/type_217_repeated_fw*`).
+6. A struct whose values a trait makes copyable, `Copyable`,
    `ImplicitlyCopyable` or `TrivialRegisterPassable`, has the method
    `copy`, so a field named `copy` redefines it, "invalid redefinition of
    'copy'", `duplicate` (#429, `rejected/field_copy_*`). It comes at the
