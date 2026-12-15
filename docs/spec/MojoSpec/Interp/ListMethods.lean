@@ -44,7 +44,7 @@ pair whose `__ne__` gives `True`. If no pair differs, including when
 there are no fields, give `True`.
 :::
 
-:::readable MojoGrimoire.Interp.resizeArg MojoGrimoire.Interp.listArgs
+:::readable MojoGrimoire.Interp.readsInPlace MojoGrimoire.Interp.listOperand MojoGrimoire.Interp.sideOfResult MojoGrimoire.Interp.loadResult MojoGrimoire.Interp.listArgs
 *Definition: the arguments of a list method.* The element that `count`,
 `__contains__` and `resize` take `read` is read as the argument of a
 comparison method called by name: $`p\hat{}` borrows $`p`, which keeps
@@ -53,11 +53,17 @@ temporary array made for this call is destroyed after the call, as is
 a temporary struct or list made for `resize`, `count` or `__contains__`.
 An argument that is a place, or a returned reference, keeps that place,
 so `xss.count(xss[0])` finds `xss[0]` equal to itself without comparing
-its elements. The arguments of the other methods are operands, evaluated
-in order and read once all of them are evaluated: in
-`xs.insert(r[1], say(7))`, where `r[1]` is a subscript read late, `say`
-is called before the getter. A subscript read late passed to `resize`
-waits in the same way.
+its elements. The same holds for what the getter of a subscript read late
+returns: `ss.count(g[7])` destroys the struct that `g[7]` makes after the
+call, and a reference that the getter returns keeps its place.
+
+The arguments of every list method are operands, evaluated in order and
+read once all of them are evaluated, the subscripts read late first. In
+`xs.insert(r[1], say(7))`, where `r[1]` is a subscript read late, `say` is
+called before the getter. In `xs.resize(m[3], m.a)`, where the getter
+changes `m.a`, the fill is the new `m.a`. The bounds of a slice with a step
+are read in their order instead: in `xs[k:r[k]:1]`, `k` is read before the
+getter of `r[k]` changes it.
 :::
 
 :::readable MojoGrimoire.Interp.newLength
@@ -118,7 +124,13 @@ MojoGrimoire.Interp.listArgs 14795261663173584743
 
 MojoGrimoire.Interp.newLength 8353490624480000493
 
-MojoGrimoire.Interp.resizeArg 9876166182813681188
+MojoGrimoire.Interp.readsInPlace 0
+
+MojoGrimoire.Interp.listOperand 0
+
+MojoGrimoire.Interp.sideOfResult 0
+
+MojoGrimoire.Interp.loadResult 0
 
 MojoGrimoire.Interp.listInit 2799267205491068055
 

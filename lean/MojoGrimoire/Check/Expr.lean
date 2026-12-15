@@ -290,13 +290,15 @@ def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
 list or an array is an argument of `__getitem__`, which has several
 overloads (`overloaded`). Elaboration names a temporary origin argument in
 an index and destroys it there, as the compiler does (#377). A list index's
-misfit comes first (`listIndexOrder`). -/
+misfit comes first (`listIndexOrder`). An index is read at once, so a
+literal loads the getters of its elements here. -/
 def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit :=
   let m := "__getitem__"
   if base.any (overloaded · m) then
     if i matches .place _ | .list .. | .str _ then
       listIndexOrder base (literalArgs prog i false) do
         let _ ← checkArg prog (.overload m) m ⟨.read, "idx", .int⟩ .value i
+        if let .list _ es := i then discard (finishGetterLoads prog es (.source []) .int)
     else resultCopyLast i (.overload m) .int (checkExprAs prog · i) (returnsRef prog i)
   else do expect .int (← checkExprAs prog false i)
   termination_by (sizeOf i, 4)
@@ -386,7 +388,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
         recheckLocs prog (literalElemLocs es
           (← checkArgs prog elemFit (typeName t) .operand
             (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length))
-        loadLiteral prog true es t
+        pure t
     expectLiteralArg fit callee prm.ty es t'
     let k ← mark
     pure (← nestedLocs prog (.list t es), k)

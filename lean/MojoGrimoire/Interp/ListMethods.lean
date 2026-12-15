@@ -75,37 +75,50 @@ def compareFields (prog : Program) (equal : Ty → Side → Side → EvalM Bool)
   finish (pure (.bool b))
   pure (.value (.bool b))
 
-/-- The element that `resize`, `count` or `__contains__` takes `read`, and the value it leaves to
+/-- Whether the list method `m` takes its arguments `read`, in the place
+they are in: `resize`, `count`, `__contains__`, and `extend` by a span. -/
+def readsInPlace (m : Name) : Bool :=
+  m == "resize" || m == "count" || m == "__contains__" || (extendSpanLength m).isSome
+
+/-- The operand of the argument `e` of a list method. One that the method
+reads in place (`inPlace`) borrows the place $`p` of a transfer
+$`p\hat{}`. -/
+def listOperand (operand : Expr → EvalM Operand) (inPlace : Bool) : Expr → EvalM Operand
+  | .transfer p => operand (if inPlace then .place p else .transfer p)
+  | e => operand e
+
+/-- The side of the argument that gives `r`, with the value it leaves to
 destroy once the call is done: a struct or a list that the argument makes,
-as Mojo destroys a temporary passed to a `read` parameter (#910). A
-transfer $`p\hat{}` borrows $`p`, and a place or a returned reference is
-read in place, and its side (`Side`) keeps that place. -/
-def resizeArg (locate : Place → EvalM Ref) (result : Expr → EvalM Result) :
-    Expr → EvalM (Side × Option Value)
-  | .transfer p | .place p => do let r ← locate p; pure ((some r, ← readRef r), none)
-  | e => do
-    match ← result e with
-    | .ref r => pure ((some r, ← readRef r), none)
-    | .value v => pure ((none, v), if v matches .struct .. | .list _ then some v else none)
+as Mojo destroys a temporary passed to a `read` parameter (#910). A place
+or a returned reference is read in place, and its side keeps that place. -/
+def sideOfResult : Result → EvalM (Side × Option Value)
+  | .ref r => do pure ((some r, ← readRef r), none)
+  | .value v => pure ((none, v), if v matches .struct .. | .list _ then some v else none)
+
+/-- What the operand `o` gives once it is read: the place it is in, the
+reference or the value that the getter of a subscript read late returns
+(`getter`), or the value that `load` reads. -/
+def loadResult (load : Operand → EvalM Value)
+    (getter : FunDecl → List Pending → (pre early post : List Place) → EvalM Result) :
+    Operand → EvalM Result
+  | .loc r => pure (.ref r)
+  | .getter fd args pre early post => getter fd args pre early post
+  | o => .value <$> load o
 
 /-- The values of the arguments `args` of the list method `m`, and the
-temporaries among them to destroy once it is done (`resizeArg`). An array
-passed as a span to `extend` is read like the fill argument of `resize`. The
-element that `count` and `__contains__` take `read` is read as a
-comparison method reads its argument, so a transfer $`p\hat{}` borrows
-$`p` (`resizeArg`). Every other argument is an operand, and so is a
-subscript read late (`late`): they are read once every argument is
-evaluated (`Operand.rank`, #1430). -/
-def listArgs (late : Expr → Bool) (locate : Place → EvalM Ref) (operand : Expr → EvalM Operand)
-    (load : Operand → EvalM Value) (result : Expr → EvalM Result) (m : Name) (args : List Expr) :
-    EvalM (List Side × List Value) := do
-  let sided := m == "resize" || m == "count" || m == "__contains__" || (extendSpanLength m).isSome
-  let os ← args.mapM fun e => do
-    if sided && !late e then pure (Sum.inl (← resizeArg locate result e))
-    else pure (.inr (← operand e))
-  let rs ← loadFirst (fun | .inl _ => 2 | .inr (o : Operand) => o.rank)
-    (fun | .inl r => pure r | .inr o => do pure ((none, ← load o), none)) os
-  pure (rs.map (·.1), rs.filterMap (·.2))
+temporaries among them to destroy once it is done (`sideOfResult`). Every
+argument is an operand (`listOperand`), read by `load` (`loadResult`) once
+all of them are evaluated: the subscripts read late first, and the bounds of a slice
+in their order (#1430). -/
+def listArgs (operand : Expr → EvalM Operand) (load : Operand → EvalM Result)
+    (m : Name) (args : List Expr) : EvalM (List Side × List Value) := do
+  let inPlace := readsInPlace m
+  let os ← args.mapM (listOperand operand inPlace)
+  let read (o : Operand) : EvalM (Side × Option Value) := do
+    let r ← load o
+    if inPlace then sideOfResult r else pure ((none, ← r.read), none)
+  let ss ← loadFirst (if (sliceOf m).isSome then fun _ => 2 else Operand.rank) read os
+  pure (ss.map (·.1), ss.filterMap (·.2))
 
 /-- The length `n` that `shrink` or `resize` gives a list of `len`
 elements: a negative one fails at run time, as a checked build fails
@@ -237,12 +250,11 @@ def listInit (locate : Place → EvalM Ref) (source : Expr → EvalM Value) (p :
 that the call ends, calls the method (`listMethodRun`) with the fuel
 `fuel`, gives its result to `finish`, which releases what the call made,
 and destroys with `drop` the temporaries that the arguments made, last. -/
-def listCall (equal : Ty → Side → Side → EvalM Bool) (t : Option Ty) (late : Expr → Bool) (locate : Place → EvalM Ref)
-    (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
-    (result : Expr → EvalM Result) (drop : Value → EvalM Unit) (before : EvalM Unit)
+def listCall (equal : Ty → Side → Side → EvalM Bool) (t : Option Ty)
+    (operand : Expr → EvalM Operand) (load : Operand → EvalM Result) (drop : Value → EvalM Unit) (before : EvalM Unit)
     (finish : EvalM Value → EvalM Unit) (fuel : Nat) (r : Ref) (m : Name) (args : List Expr) :
     EvalM Result := do
-  let (ss, ts) ← listArgs late locate operand load result m args
+  let (ss, ts) ← listArgs operand load m args
   before
   let res ← listMethodRun (equal (seqElem (t.getD .unknown))) drop fuel r m (ss.map (·.2)) ss
   finish (pure res.owned)
