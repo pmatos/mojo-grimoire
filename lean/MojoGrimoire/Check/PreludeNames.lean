@@ -28,7 +28,7 @@ requirement the struct does not implement, which the model does not check
 unknown declaration", `unknownVariable`. -/
 def preludeTraits : List Name :=
   ["Absable", "AnyType", "Boolable", "Comparable", "Copyable", "Defaultable", "Deinitable",
-   "EnumLike", "Equatable", "Floatable", "FloatableRaising", "Hashable", "Identifiable",
+   "Equatable", "Floatable", "FloatableRaising", "Hashable", "Identifiable",
    "ImplicitlyCopyable", "Indexer", "Intable", "IntableRaising", "Iterable", "IterableOwned",
    "Iterator", "KeyElement", "Movable", "RegisterPassable", "ReversibleRange", "Roundable",
    "Sized", "SizedRaising", "TrivialRegisterPassable", "Writable", "Writer"]

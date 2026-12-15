@@ -21,16 +21,17 @@ open MojoGrimoire.Core
 /-- The attributes of `List` that an assignment may not change: it is
 "expression must be mutable in assignment", `immutablePlace`. -/
 def listImmutableMembers : List Name :=
-  ["_InteriorOrigin", "_KgenNichedFieldName", "__add__", "__bool__", "__contains__",
-   "__copy_ctor_is_trivial", "__deinit__", "__del__is_trivial", "__eq__", "__getitem__",
-   "__hash__", "__iadd__", "__imul__", "__init__", "__iter__", "__len__",
-   "__move_ctor_is_trivial", "__mul__", "__ne__", "__reversed__", "_annotate_delete",
-   "_annotate_increase", "_annotate_new", "_annotate_shrink", "_dangling_storage",
-   "_dealloc_storage", "_grow_amortized", "_niched_field", "_realloc", "_storage_ptr",
-   "_unchecked_grow", "_unsafe_assume_destroyed_and_deallocate", "_unsafe_next_uninit_ptr",
-   "_write_self_to", "append", "byte_length", "capacity", "classify_niche", "clear", "copy",
-   "count", "deinit_with", "extend", "index", "insert", "niche_count", "pop", "reserve",
-   "resize", "reverse", "shrink", "swap_elements", "try_index", "unsafe_get", "unsafe_ptr",
+  ["_InteriorOrigin", "__add__", "__bool__", "__contains__",
+   "__deinit__", "__eq__", "__getitem__", "__hash__", "__iadd__", "__imul__", "__init__",
+   "__iter__", "__len__", "__mul__", "__ne__", "__reversed__",
+   "__unsafe_is_trivially_copyable", "__unsafe_is_trivially_deinitable",
+   "__unsafe_is_trivially_movable", "_annotate_delete", "_annotate_increase",
+   "_annotate_new", "_annotate_shrink", "_dangling_storage", "_dealloc_storage",
+   "_grow_amortized", "_niched_field", "_realloc", "_storage_ptr", "_unchecked_grow",
+   "_unsafe_assume_destroyed_and_deallocate", "_unsafe_next_uninit_ptr", "_write_self_to",
+   "append", "byte_length", "capacity", "classify_niche", "clear", "copy", "count",
+   "deinit_with", "extend", "index", "insert", "niche_count", "pop", "reserve", "resize",
+   "reverse", "shrink", "swap_elements", "try_index", "unsafe_get", "unsafe_ptr",
    "unsafe_set", "unsafe_take_allocation", "write_niche", "write_repr_to", "write_to"]
 
 /-- Every attribute of `List`: `listImmutableMembers` and those whose

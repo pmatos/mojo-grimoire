@@ -40,8 +40,8 @@ def findMethod (sd : StructDecl) (m : Name) : Option FunDecl :=
 /-- The members that the struct `sd` has without declaring them: those that
 every struct has, and those that its traits give. -/
 def implicitMembers (sd : StructDecl) : List Name :=
-  ["__init__", "__deinit__", "__del__is_trivial", "__move_ctor_is_trivial"] ++
-  (if sd.copying != .none then ["copy", "__copy_ctor_is_trivial"] else []) ++
+  ["__init__", "__deinit__", "__unsafe_is_trivially_deinitable", "__unsafe_is_trivially_movable"] ++
+  (if sd.copying != .none then ["copy", "__unsafe_is_trivially_copyable"] else []) ++
   sd.conformances.flatMap fun
     | "Equatable" => ["__eq__", "__ne__"]
     | "Comparable" => ["__eq__", "__ne__", "__le__", "__gt__", "__ge__"]

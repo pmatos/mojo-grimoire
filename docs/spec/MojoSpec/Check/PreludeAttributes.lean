@@ -25,7 +25,7 @@ members is `immutablePlace`.
 
 :::readable MojoGrimoire.Check.listImmutableMembers
 *Definition: members of `List`.* The members of `List` that an assignment
-may not change are these 60 attributes, among them `append`, `copy`,
+may not change are these 59 attributes, among them `append`, `copy`,
 `pop`, `__len__` and `__getitem__`. An assignment to one of them,
 augmented or not, is "expression must be mutable".
 :::
@@ -54,7 +54,7 @@ first: in `var a = zz + List.x` it is the unknown `zz`, and in
 :::
 
 ```pins
-MojoGrimoire.Check.listImmutableMembers 18416020536988107293
+MojoGrimoire.Check.listImmutableMembers 17457012752115793964
 
 MojoGrimoire.Check.listAttributes 10968984374379403712
 

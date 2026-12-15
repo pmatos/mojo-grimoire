@@ -31,7 +31,7 @@ def main():
 - A compile-time member of a value, including the type `xs.T` of the
   elements of a list or array, its iterator types and the flags for
   trivial copy, move and destruction. For example, Mojo prints `False`
-  for `print(xs.__del__is_trivial)` on a list of integers
+  for `print(xs.__unsafe_is_trivially_deinitable)` on a list of integers
   ([#977](https://github.com/pmatos/mojo-grimoire/issues/977)).
 - A member of an array that takes or gives a type the specification does
   not define yet, such as `write_to`, `__iter__`, `__hash__`,

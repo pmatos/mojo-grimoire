@@ -50,14 +50,14 @@ private def prints (ls out : List String) : Bool :=
 -- The traits of the prelude that #875 adds, by their own list too, for
 -- `=` and `+=`; and every trait of the prelude is a prelude name.
 #guard ["Absable", "AnyType", "Boolable", "Comparable", "Defaultable", "Deinitable",
-    "EnumLike", "Floatable", "FloatableRaising", "Identifiable", "Indexer", "Intable",
+    "Floatable", "FloatableRaising", "Identifiable", "Indexer", "Intable",
     "IntableRaising", "Iterable", "IterableOwned", "Iterator", "KeyElement",
     "RegisterPassable", "ReversibleRange", "Roundable", "Sized", "SizedRaising",
     "Writer"].all fun x =>
   rejects [s!"{x} = 1", "print(1)"] (.immutablePlace (.var x)) &&
   rejects [s!"{x} += 1", "print(1)"] (.immutablePlace (.var x))
 #guard preludeTraits.all preludeNames.contains
-#guard preludeTraits.length == 30
+#guard preludeTraits.length == 29
 -- The names that are not traits and that #890 adds, by their own list
 -- too, so that the guard above covers each.
 #guard ["AddressSpace", "AnyOrigin", "BFloat16", "BorrowedFileDescriptor", "Byte", "Codepoint",

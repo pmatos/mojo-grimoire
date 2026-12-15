@@ -123,6 +123,10 @@ while keyword arguments are outside the subset (#352).
 Five whole-message patterns give `noMatchingInit`. See the
 [initialization decisions](../../docs/decisions/conformance-classes.md#initializations-that-fit-no-initializer)
 for positions where the same expression gets a different message.
+Since the 1.4 nightly, an element of a list literal that does not
+convert to the expected element type is `cannot implicitly convert 'T'
+value to 'U' in collection literal`, which the `typeMismatch` pattern
+for conversions takes with that suffix (#1399).
 
 1. `no matching function in initialization` covers a construction with
    wrong arguments and a literal that does not fit its list or array.
@@ -211,6 +215,13 @@ Two other errors concern how much of a value has been initialized.
 - `module does not contain a 'main' function` gives `noMain` for a program
   with no free function `main`. The pattern matches the whole message and
   spells out `'main'` because it names no declaration of the program (#319).
+- `'main()' does not accept arguments; remove them` gives `noMain` for a
+  `main` with parameters, and `'main()' does not return a value; remove
+  the return type` for one with a result. Each pattern has a name slot for `'main()'`,
+  since the check of quoted names accepts only words spelled out (#1399).
+- `'deinit' convention is only valid on struct method arguments` gives
+  `invalidConvention` for a `deinit` parameter of a free function,
+  `main` included (#1399).
 - `cannot read from discard pattern '_'` gives `unknownVariable` on
   reading `_`, including `_ += e` or `_.f = e`. Neither `_ = e` nor
   `var _ = e` declares a variable. The pattern matches the whole message
