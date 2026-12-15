@@ -15,6 +15,12 @@ open MojoSpecSite
 declared with that name. If no such struct exists, the name is unknown.
 :::
 
+:::readable MojoGrimoire.Check.badParamOrder MojoGrimoire.Check.badOrderInParams
+*Rule: parameter order.* An unnamed parameter following a named one
+makes the annotation invalid. Each function type has its own list,
+including a function type in a parameter, result, list or array.
+:::
+
 :::readable MojoGrimoire.Check.annotationError MojoGrimoire.Check.paramNameError
 *Rule: order of name resolution.* Resolve names from left to right,
 including inside lists and arrays. Each function type introduces its own
@@ -24,7 +30,8 @@ duplicate takes precedence over a later use of a value as a type.
 :::
 
 :::readable MojoGrimoire.Check.hiddenTypeError MojoGrimoire.Check.typeNameError
-*Definition: the error of a name in a type.* A variable used as a type
+*Definition: the error of a name in a type.* Incorrect parameter order
+gives `invalidType` before names are resolved. A variable used as a type
 is `valueAsType`. Brackets on a variable named `List` or `Array` are
 a subscript. Its error is the error of the type at this position.
 A type as an index of an `Int` is `typeMismatch`, and two arguments
@@ -38,14 +45,14 @@ program does not declare is `unknownVariable`. A repeated parameter name gives `
 :::readable MojoGrimoire.Check.repeatedParam
 *Definition: repeated parameter names.* Each function type introduces
 its own parameter names. A name can occur only once in that list, even
-in a function type inside a list, array, parameter or result. Any number
-of parameters may be unnamed.
+in a function type inside a list, array, parameter or result. Unnamed
+parameters bind no names.
 :::
 
 :::readable MojoGrimoire.Check.typeError
 *Definition: the error of a type.* A parameter, a result or a variable
 declared with a type that no value may have is rejected with
-the first error of its names (`typeNameError`), including `duplicate`
+the error of its parameter order or the first error of its names (`typeNameError`), including `duplicate`
 for a repeated parameter, and with `invalidType` otherwise.
 :::
 
@@ -58,7 +65,11 @@ MojoGrimoire.Check.annotationError 1608560718559003204
 
 MojoGrimoire.Check.paramNameError 9240895051848282162
 
-MojoGrimoire.Check.typeNameError 10148487684438490855
+MojoGrimoire.Check.badParamOrder 1865687835159293651
+
+MojoGrimoire.Check.badOrderInParams 1276016758679812390
+
+MojoGrimoire.Check.typeNameError 17412471109579406270
 
 MojoGrimoire.Check.repeatedParam 3225993326253284542
 
