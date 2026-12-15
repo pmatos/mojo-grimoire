@@ -58,6 +58,17 @@ class Diagnostics(unittest.TestCase):
         )
         self.assertEqual(first_error(stderr), "function instantiation failed")
 
+    def test_failed_instantiation_needs_its_own_rebind_note(self):
+        message = "function instantiation failed"
+        reason = "rebind input type 'A' does not match result type 'B'"
+        error = f"a.mojo:1:5: error: {message}\n"
+        note = f"a.mojo:2:5: note: error: {reason}\n"
+        patterns = load_patterns()
+        self.assertEqual(first_error(error + note), f"{message}: {reason}")
+        self.assertEqual(classify(first_error(error + note), patterns), "typeMismatch")
+        self.assertIsNone(classify(message, patterns))
+        self.assertEqual(first_error(error + "error: other\n" + note), message)
+
     def test_an_assertion_is_not_printed_output(self):
         stdout = "before\nAt: /x/a.mojo:5:13: Assert Error: index -1 is out of bounds\n"
         self.assertEqual(

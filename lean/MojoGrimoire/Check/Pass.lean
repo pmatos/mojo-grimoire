@@ -313,8 +313,8 @@ against the getter's parameter first, as any subscript's is
 is reported before a use of `p` moved or uninitialized (#191), and so is
 an implicit copy in the index, or of a place it passes to a `var`
 parameter, which the compiler reports after the types. While copies are
-not checked (`copyChecks`), neither that copy nor a mismatch of nested
-names counts (`expectArg`), and a function's name converts as `nameConverts`
+not checked (`copyChecks`), neither that copy nor a conversion
+that only a function name permits counts (`expectArg`), and a function's name converts as `nameConverts`
 says (#1398). Errors of a later pass do not count there, nor an index with no type here, such as a
 literal of `Int`s of the wrong length or of elements that do not fit, which
 the call reports later. The

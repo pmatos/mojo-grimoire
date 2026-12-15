@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "function instantiation failed: rebind input type '!kgen.pointer<(!kgen.scalar<index>) -> !kgen.scalar<index>>' does not match result type '!kgen.pointer<(!kgen.pointer<scalar<index>> mut) -> !kgen.scalar<index>>'"
+}

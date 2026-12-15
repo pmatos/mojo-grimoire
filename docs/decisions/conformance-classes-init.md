@@ -100,3 +100,13 @@ order still differs from the compiler's is in
 Rejected: leaving the message unclassified, which the suite counts as a
 disagreement, so that these programs could never be compared; and letting
 one message accept several classes, which loosens the comparison.
+
+## Conversions after candidate selection
+
+The whole diagnostic “TODO: function type conversions between closures
+not supported yet” gives `typeMismatch` (#932, #1413), including in a
+literal or an initializer. A failed instantiation when binding a place
+to a wider function type gives the same class. Its rebind note starts
+with “note: error:” and identifies the incompatible input and result
+types. The runner keeps this note with the failure before treating any
+later error as separate. A failed instantiation alone has no class.
