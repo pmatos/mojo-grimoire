@@ -12,8 +12,9 @@ and when the lookup of the name `List` would be.
 The lists come from every identifier of the 1.3 nightly's library and
 executables, 108,019 of them, probed as `_ = List.NAME`, and each attribute
 found so probed as the target of `=` and `+=`. On the 1.4 nightly, about
-60,000 identifiers of both nightlies were probed again the same way: only
-`_KgenNichedFieldName` changed, renamed `_kgen_niched_field_name` (#1399).
+60,000 identifiers of both nightlies were probed again as `_ = List.NAME`:
+the three trivial-ness flags and `_KgenNichedFieldName` were renamed, the
+last to `_kgen_niched_field_name` (#1399).
 -/
 
 namespace MojoGrimoire.Check
