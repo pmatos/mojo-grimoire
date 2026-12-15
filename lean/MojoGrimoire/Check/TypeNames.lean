@@ -13,13 +13,18 @@ open MojoGrimoire.Core
 def findStruct (prog : Program) (s : Name) : Option StructDecl :=
   prog.structs.find? (·.name == s)
 
+/-- A handler always receives the built-in error, even in a program
+with its own declaration named `Error`. -/
+def errorTy (prog : Program) : Ty :=
+  .struct (if (findStruct prog "Error").isSome then "%Error" else "Error")
+
 mutual
 /-- The name of the struct that the type `t` names and the program does not
 declare, itself or through its lists, arrays and function types, if any
 (#237, #418). A name that a variable hides is not one of them: the type is
 then `valueAsType` (`Ty.hidden`). -/
 def unknownTyName (prog : Program) : Ty → Option Name
-  | .struct s => if (findStruct prog s).isSome then none else some s
+  | .struct s => if Ty.struct s == errorTy prog || (findStruct prog s).isSome then none else some s
   | .list t | .array t _ => unknownTyName prog t
   | .fn ps r _ => unknownParamsName prog ps <|> unknownTyName prog r
   | .int | .bool | .str | .noneType | .unknown => none

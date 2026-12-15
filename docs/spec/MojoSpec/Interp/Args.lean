@@ -196,9 +196,9 @@ MojoGrimoire.Interp.discardDeclWith 13583954316172117056
 
 MojoGrimoire.Interp.Result.owned 14008639374166575957
 
-MojoGrimoire.Interp.asInt 1681872889500111988
+MojoGrimoire.Interp.asInt 9642337307048505234
 
-MojoGrimoire.Interp.asBool 16602755033367058766
+MojoGrimoire.Interp.asBool 6983280658912835997
 
 MojoGrimoire.Interp.lookupVar 8435818687206724036
 
@@ -220,13 +220,13 @@ MojoGrimoire.Interp.testedResult 5543794586588491712
 
 MojoGrimoire.Interp.copiedTest 11492609385923160208
 
-MojoGrimoire.Interp.listMethodOn 4978228121053028546
+MojoGrimoire.Interp.listMethodOn 17634984387549306138
 
 MojoGrimoire.Interp.rangeBounds 3092705089316084256
 
 MojoGrimoire.Interp.rangeOf 12484507744306529618
 
-MojoGrimoire.Interp.logicWith 7291897866529077139
+MojoGrimoire.Interp.logicWith 9365694748766887193
 
 MojoGrimoire.Interp.tempNumber 7495659208478168899
 

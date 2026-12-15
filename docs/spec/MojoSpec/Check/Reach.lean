@@ -33,7 +33,7 @@ MojoGrimoire.Check.flowLiteral 7130820177408008746
 
 MojoGrimoire.Check.canTake 1443787267504349214
 
-MojoGrimoire.Check.State.taking 4763006914382678390
+MojoGrimoire.Check.State.taking 15378451743471804833
 
 MojoGrimoire.Check.shortCircuit 11028467990831368069
 ```

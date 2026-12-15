@@ -54,8 +54,8 @@ type even when a result comes first. The same holds for `out self` in
 an initializer. Omitting the type of a later method input gives
 `invalidType`, even when that input is named `self`. A function
 without a result returns $`\mathsf{None}`. `raises` is part of the
-function type. A call that may raise is outside the subset when the
-enclosing function does not declare `raises`. A result `ref [a, b] T` is a reference with the origins of the
+function type. A call that may raise requires a surrounding handler or a
+function that declares `raises`. A result `ref [a, b] T` is a reference with the origins of the
 parameters named; it names at least one. In either kind of result,
 `lambda:` starts a lambda expression, outside the subset. The syntax
 error falls at the first token of its body or, if absent, at the end
@@ -66,8 +66,7 @@ A free function or a parameter may have none of these names
 including a parameter that hides `List` or `Array`. Each function is
 recorded with the lines where the statements of its body start, and with
 the struct it belongs to, the line of its `def` and whether it declares
-`raises`, for the check of overloads and of the constructs outside the
-subset.
+`raises`, for overload resolution and the permission to propagate errors.
 :::
 
 :::readable MojoGrimoire.Parse.traitComposition MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.memberEnd MojoGrimoire.Parse.simpleMember MojoGrimoire.Parse.lineMembers MojoGrimoire.Parse.members MojoGrimoire.Parse.structDecl (pin := MojoGrimoire.Parse.emptyBody) (pin := MojoGrimoire.Parse.fileScopeError) (pin := MojoGrimoire.Parse.docstringOnly)

@@ -67,7 +67,7 @@ $`\mathsf{Bool}` has the comparisons and `__bool__`, and no arithmetic
 or negation. A list has `__add__`, `__mul__`, `__eq__`, `__ne__` and
 `__bool__`. An array has the comparisons only. A struct has the methods
 it declares and those its comparison traits supply. A function value has
-`__call__` only. `None` has none, nor has $`?`. A string literal, which is only printed, is
+`__call__` only. `None` has none, nor has $`?`. A string literal, used for output or an error message, is
 taken to have them all: the model claims nothing of it.
 :::
 
@@ -308,7 +308,7 @@ MojoGrimoire.Check.lenMisfit 6900345083411181937
 
 MojoGrimoire.Check.lenCall 2952622642826186450
 
-MojoGrimoire.Check.methodCall 4349510496746184909
+MojoGrimoire.Check.methodCall 18362038629131915103
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
 

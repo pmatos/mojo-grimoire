@@ -52,6 +52,9 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       finishCall prog asRef late f sig args ks
     | .error err =>
       match f, args, err with
+      | "$caught", [], .unknownVariable _ => pure (errorTy prog)
+      | "Error", es, .unknownVariable _ | "$raise", es, .unknownVariable _ =>
+        checkErrorCall f es (printArgs prog es)
       | rangeSnapshot, es, .unknownVariable _ =>
         checkRange prog .loop es (fun p _ => checkIndices prog p) (fun a _ => typeArg prog a)
           (fun a _ => checkExprAs prog false a)
@@ -147,7 +150,7 @@ def printArg (prog : Program) : Expr → CheckM Unit
   | .withDrops (inner@(.list ..)) _ _ _ => printArg prog inner
   | e => if unresolvedPrint e then throw (.typeMismatch .unknown .unknown) else do
     let t ← checkExprAs prog true e true
-    unless printable t do throw (CheckError.notPrintable t)
+    unless printable prog t do throw (CheckError.notPrintable t)
   termination_by e => (sizeOf e, 4)
 
 /-- Checks, and marks, the arguments of `print` used as a value. -/

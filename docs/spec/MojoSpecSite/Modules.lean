@@ -23,7 +23,8 @@ as Mojo source. The human ruled on 2026-12-03 that the spec documents only
 the language, and that the printer is such a module.
 -/
 def implementationModules : Array String :=
-  #["MojoGrimoire.Parse.Monad", "MojoGrimoire.Driver.Main", "MojoGrimoire.Print.Source"]
+  #["MojoGrimoire.Parse.Monad", "MojoGrimoire.Driver.Main", "MojoGrimoire.Print.Expr",
+    "MojoGrimoire.Print.Source"]
 
 /-- The module of the file `path`, relative to the repository, such as `lean/MojoGrimoire/Core/Ops.lean`. -/
 def moduleOfPath (path : String) : String :=

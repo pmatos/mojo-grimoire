@@ -162,7 +162,7 @@ Last, `main` must be declared.
 ```pins
 MojoGrimoire.Check.BodyResult 17882839694158875064
 
-MojoGrimoire.Check.checkBody 12743391452297783484
+MojoGrimoire.Check.checkBody 3106874989319117049
 
 MojoGrimoire.Check.resolvesBefore 10533792459512993347
 
@@ -184,11 +184,11 @@ MojoGrimoire.Check.checkStruct 12383764934810928599
 
 MojoGrimoire.Check.checkCopying 13687394848775117268
 
-MojoGrimoire.Check.located 9723018723255466942
+MojoGrimoire.Check.located 10995037907388907902
 
 MojoGrimoire.Check.declBodies 8836073345669201658
 
-MojoGrimoire.Check.checkFlow 15472656309285810644
+MojoGrimoire.Check.checkFlow 15767943028938524338
 
 MojoGrimoire.Check.memberName 16227513644646732290
 

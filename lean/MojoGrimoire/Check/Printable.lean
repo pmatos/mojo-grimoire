@@ -11,9 +11,10 @@ open MojoGrimoire.Core
 
 /-- Whether `print` can write a value of type `t`: an `Int`, a `Bool`, or a
 list or an array of values it can write. -/
-def printable : Ty → Bool
+def printable (prog : Program) : Ty → Bool
   | .int | .bool => true
-  | .list t | .array t _ => printable t
+  | .struct s => Ty.struct s == errorTy prog
+  | .list t | .array t _ => printable prog t
   | _ => false
 
 /-- An empty literal still without an element type in an argument of

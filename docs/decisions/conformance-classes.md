@@ -260,3 +260,12 @@ assigned to through its setter, is still `notAList` in the model
 The classes of a struct that its declaration alone rejects, a `Copyable`
 struct whose fields cannot be copied and a struct on a cycle of fields,
 are recorded in [struct declarations](conformance-classes-structs.md).
+
+## Calls and statements that may raise
+
+On 2026-12-15 the human chose `raisingCall` (#974) for a call that may
+raise in a context that cannot, and for a forbidden `raise` statement.
+A bare rethrow requires an active handler. The rule replaces the
+temporary exclusion under #938. Match the complete diagnostics in
+`tests/conformance/diagnostics.json`. A type mismatch in an argument
+still comes first.

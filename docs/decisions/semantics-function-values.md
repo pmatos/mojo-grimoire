@@ -83,9 +83,8 @@ compiler's.
 
 ## Calls
 
-A call of a raising function value in a function that does not declare
-`raises` is outside the subset, just like a direct call (#938). Naming
-the function alone is allowed.
+A call through a raising function type needs a handler or a raising
+caller, like a direct call (#974). Naming the function alone is allowed.
 
 - `g(…)` where `g` is a variable, a parameter or a field of function type,
   and any call whose callee is not a name, such as `xs[i](…)` or
@@ -154,7 +153,7 @@ raising overload. A method with identical inputs and result that declares
 `raises` cannot implement the trait. The default still applies in that
 case, even from a raising caller. A raising `__lt__` does not satisfy
 `Comparable`. A differently shaped raising overload remains callable.
-The rule on #938 applies to the selected declaration. The cases under
+The rule on #974 applies to the selected declaration. The cases under
 `tests/conformance/functions/comparison_*.mojo` exercise these choices
 on the pinned compiler (#418, #194).
 

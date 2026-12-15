@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "raisingCall",
+  "diagnostic": "'raise' requires a surrounding 'try' block or the enclosing function to declare 'raises'"
+}

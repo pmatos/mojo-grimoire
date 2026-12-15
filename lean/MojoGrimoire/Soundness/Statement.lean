@@ -11,9 +11,9 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab MojoGrimoire.Interp
 
 /-- A permitted outcome of running an accepted program. The program can
-finish or encounter a resource or bounds error. -/
+finish, propagate an unhandled error or encounter a resource or bounds error. -/
 def Allowed : Outcome → Prop
-  | .finished _ | .failed .outOfFuel _ | .failed .indexOutOfBounds _ => True
+  | .finished _ | .failed (.raised _) _ | .failed .outOfFuel _ | .failed .indexOutOfBounds _ => True
   | .rejected _ | .failed (.stuck _) _ => False
 
 /-- Soundness on a fragment. Each accepted program in it has a permitted

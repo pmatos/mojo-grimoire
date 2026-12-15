@@ -23,14 +23,6 @@ by the human's rulings of 2026-12-10 and 2026-12-11:
   the ruling on #912 extends to an array. A member of that name of a
   struct, or of a value whose type inference does not give, is checked as
   usual;
-- a call of a function that declares `raises`, made in a function that
-  does not (#938), until `raise` and `try` are modelled: the compiler
-  reports it as "cannot call function that may raise in a context that
-  cannot raise", whose class waits for them. The call may be one that an
-  operator, a subscript, a test, a call of a value, a construction or
-  `p += e` makes, as inference makes each of them a call of its method. No
-  function of the standard library that the model runs raises: `index`,
-  the one method of `List` that does, is outside the subset already;
 - a slice that the model does not run (#1225): a slice of a list with no
   step, which gives a `Span`; one of any other value that may have it; and a
   `ref` bound to the list a slice gives (#124). A slice whose parts do not
@@ -62,53 +54,14 @@ def unmodelledListMembers : List Name :=
    "_dealloc_storage", "_write_self_to", "_annotate_new", "_annotate_delete",
    "_annotate_increase", "_annotate_shrink", "_PointerType", "_InteriorOrigin"]
 
-/-- The functions of the declarations `ds`, in the order of the file, that
-declare `raises`: the struct of a method, `none` for a free function, and
-the name that inference calls it by, which for the `k`-th declaration of
-an overloaded name is `overloadName` of it and `k`, as
-`MojoGrimoire.Parse.renameDecls` names it. -/
-def raisingNames (ds : List Declared) : List (Option Name × Name) :=
-  let step (acc : List (Option Name × Name) × List (Option Name × Name)) (d : Declared) :=
-    let key := (d.owner, d.decl.name)
-    let name := overloadName d.decl.name (acc.2.countP (· == key))
-    (if d.raises then (d.owner, name) :: acc.1 else acc.1, key :: acc.2)
-  (ds.foldl step ([], [])).1
-
 /-- What the typed walk of one body needs: the program as inference reads
-it, the functions that declare `raises`, whether the body's own function
-does, and the type it expects of a returned value and its `out` result
+it and the type it expects of a returned value and its `out` result
 (`FunDecl.inferStart`). -/
 structure TypedScope where
   prog : Program
-  raising : List (Option Name × Name)
-  raises : Bool
   result : Ty
   out : Option Name
   bound : List Name
-
-/-- The call of the method `m` of the struct `s`, or of the function `m`
-when `s` is `none`, if it declares `raises` and the body does not. An
-overloaded name is called by the internal name of the declaration that
-inference picked, and only that declaration counts. The methods have
-their final names after comparison defaults are supplied (#194). -/
-def TypedScope.raisingOf (sc : TypedScope) (s : Option Name) (m : Name) : Option String :=
-  if sc.raises then none else
-  let method := declaredMethod sc.prog (s.map Ty.struct) m
-  if method.elim (sc.raising.contains (s, m)) (·.2.raises) then
-    some (outsideRaisingCall (s.elim (baseName m) (s!"{·}.{baseName m}")))
-  else none
-
-/-- The raising call that a call of the callee `f` is, where the names of
-`env` are in scope: a method that the callee names, the initializer of a
-struct, which wins over a function of its name, or a function that no
-variable hides. -/
-def TypedScope.raisingCall (sc : TypedScope) (env : TyEnv) (f : Name) : Option String :=
-  match calleeMethod f with
-  | some (s, m, _) => sc.raisingOf (some s) m
-  | none =>
-    if (env.lookup f).isSome then none
-    else if (MojoGrimoire.Check.findStruct sc.prog f).isSome then sc.raisingOf (some f) "__init__"
-    else sc.raisingOf none f
 
 /-- The public compile-time members of a value of type `t` (#977).
 A list and an array name their element and iterator types. An ordinary
@@ -132,8 +85,7 @@ def compileTimeMember (prog : Program) (t : Ty) (m : Name) : Bool :=
 
 /-- A member of a place, called or not, is outside the subset if it is
 a compile-time member, a member of a list or an array whose types the
-model lacks, or a call of a method that may raise where raising is
-not allowed. -/
+model lacks. -/
 def TypedScope.memberOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Name) (call : Bool) :
     Option String := do
   let t ← env.placeTy sc.prog p
@@ -145,7 +97,6 @@ def TypedScope.memberOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Na
         (!call && (m == "__init__" || m == "__deinit__")) then some (outsideListMember m) else none
   | .array .. =>
     if MojoGrimoire.Check.arrayOutsideMembers.contains m then some (outsideArrayMember m) else none
-  | .struct s => if call then sc.raisingOf (some s) m else none
   | _ => none
 
 /-- Whether the signature `sig` of a callee that takes `n` arguments returns
@@ -219,15 +170,12 @@ def TypedScope.rangeOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Nam
 mutual
 /-- The first construct outside the subset in the inferred place `p`,
 where the names of `env` are in scope. It may be a member of a value
-(`TypedScope.memberOutside`) or a subscript of a struct whose getter raises. -/
+(`TypedScope.memberOutside`). -/
 def Place.typedOutside (sc : TypedScope) (env : TyEnv) : Place → Option String
   | .var _ => none
   | .field p f => Place.typedOutside sc env p <|> sc.memberOutside env p f false
   | .index p i =>
-    Place.typedOutside sc env p <|> Expr.typedOutside sc env i <|>
-      match env.placeTy sc.prog p with
-      | some (.struct s) => sc.raisingOf (some s) "__getitem__"
-      | _ => none
+    Place.typedOutside sc env p <|> Expr.typedOutside sc env i
   | .transferred p => Place.typedOutside sc env p
 
 /-- The first construct outside the subset in the inferred expression `e`,
@@ -236,11 +184,8 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
   | .int _ | .bool _ | .str _ => none
   | .place p | .transfer p | .copy p => Place.typedOutside sc env p
   | .funRef _ => none
-  | .callValue t c args =>
-    Expr.typedOutside sc env c <|>
-      (if !sc.raises && t matches .fn _ _ true then some (outsideRaisingCall "function value")
-       else none) <|> Expr.listTypedOutside sc env args
-  | .call f args => sc.raisingCall env f <|> Expr.listTypedOutside sc env args
+  | .callValue _ c args => Expr.typedOutside sc env c <|> Expr.listTypedOutside sc env args
+  | .call _ args => Expr.listTypedOutside sc env args
   | .method p m args =>
     Place.typedOutside sc env p <|> sc.memberOutside env p m true <|>
       sc.rangeOutside env p m args <|> sc.sliceOutside env p m args <|> Expr.listTypedOutside sc env args
@@ -328,25 +273,24 @@ body is read as inference reads it, with its builtin type names bound,
 the types that a variable hides marked, `Self` resolved, and shadowing
 variables renamed, and with the structs that the declarations resolve in their order, `resolved`. -/
 def Declared.typedOutside (raw prog : Program) (resolved : List Name)
-    (raising : List (Option Name × Name)) (d : Declared) (lines : List Nat)
+    (d : Declared) (lines : List Nat)
     (bound : List Name) : Option Outside :=
   let fd := FunDecl.markHidden (FunDecl.bindBuiltin raw d.decl)
   let fd := FunDecl.unshadow (d.owner.elim fd (FunDecl.withSelf · fd))
   let (result, out, env) := FunDecl.inferStart resolved fd
-  match Stmt.blockTypedOutside ⟨prog, raising, d.raises, result, out, bound⟩ env 0 fd.body with
+  match Stmt.blockTypedOutside ⟨prog, result, out, bound⟩ env 0 fd.body with
   | .error (k, m) => some ⟨lines.getD k 0, m⟩
   | .ok _ => none
 
 /-- The first construct outside the subset that the types find in the
-program `raw`, as parsed, whose declarations are `declared`, in the order
+program `raw`, as parsed, in the order
 of its file: `bodies` gives each function, method, initializer and
 destructor in that order, as declared, with the lines of its
 statements. -/
-def typedOutsideSubset (raw : Program) (declared : List Declared)
+def typedOutsideSubset (raw : Program)
     (bodies : List (Declared × List Nat)) (bound : List Name) : Option Outside :=
   let prog := supplyComparisons (renameOverloads (unshadow (resolveSelf (markHidden raw))))
   let resolved := MojoGrimoire.Check.resolvedInOrder prog
-  let raising := raisingNames declared
-  bodies.findSome? fun (d, lines) => d.typedOutside raw prog resolved raising lines bound
+  bodies.findSome? fun (d, lines) => d.typedOutside raw prog resolved lines bound
 
 end MojoGrimoire.Parse

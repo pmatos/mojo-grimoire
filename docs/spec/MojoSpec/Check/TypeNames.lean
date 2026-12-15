@@ -10,9 +10,11 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.findStruct
+:::readable MojoGrimoire.Check.errorTy MojoGrimoire.Check.findStruct
 *Struct names.* A struct name selects the first struct in the program
-declared with that name. If no such struct exists, the name is unknown.
+declared with that name. In the absence of a declaration, `Error`
+names the built-in error type. A handler receives that built-in type
+even when a declaration hides its name.
 :::
 
 :::readable MojoGrimoire.Check.unknownTyName MojoGrimoire.Check.unknownParamsName
@@ -51,9 +53,11 @@ parameter name in a function type, and with `invalidType` otherwise.
 :::
 
 ```pins
+MojoGrimoire.Check.errorTy 12346084991607599128
+
 MojoGrimoire.Check.findStruct 869460393663890139
 
-MojoGrimoire.Check.unknownTyName 14504769267572784614
+MojoGrimoire.Check.unknownTyName 15329141624540745921
 
 MojoGrimoire.Check.unknownParamsName 7843687378210660410
 

@@ -17,10 +17,8 @@ human adds a construct to the list on `docs/decisions/semantics-subset.md`.
 These constructs are on it today, each a ruling or a decision page puts
 outside the subset:
 
-- a string literal anywhere but as an argument of a call of the standard
-  library's `print`, a statement or a value, also written `_ = print(…)`
-  (#250): the Phase 1 subset has no string type, and `print` alone takes
-  string literals;
+- a string literal except as a message in `raise` or `Error` (#974), or an
+  argument to the standard library's `print` (#250);
 - a call of the standard library's `range` anywhere but as the one
   argument of `List[T](…)`, by the ruling of 2026-11-19 on #121;
 - some uses of a function of the program as a value, by the ruling of
@@ -44,10 +42,8 @@ outside the subset:
   "'List' has no free parameters" has no class in the model;
 - a compile-time member of a value, until compile-time parameters are
   modelled, by the ruling of 2026-12-11 on #977.
-- a member of `List` or of an array whose types the model lacks, and a
-  call that may raise in a function that does not, by the rulings of
-  2026-12-10 on #911, which the ruling on #912 extends to an array, and
-  on #938, which the types find (`MojoGrimoire.Parse.typedOutsideSubset`).
+- a member of `List` or of an array whose types the model lacks
+  (#911, #912), found by `MojoGrimoire.Parse.typedOutsideSubset`.
 
 The compiler takes two declarations of one name as overloads unless their
 parameters, but `out` ones, match in order, in type and in the kind of
@@ -148,7 +144,9 @@ def Expr.outside (prog : Program) (vs : List Name) : Expr → Option String
   | .place p | .transfer p | .copy p => Place.outside prog vs p
   | .call f args =>
     if f == "range" && stdRange prog vs then some outsideRange
-    else if f == "print" && MojoGrimoire.Check.builtinPrint prog && !vs.contains "print" then
+    else if f == "$raise" || (f == "Error" && !vs.contains f &&
+        (MojoGrimoire.Check.findStruct prog f).isNone && (MojoGrimoire.Check.findFun prog f).isNone) ||
+        (f == "print" && MojoGrimoire.Check.builtinPrint prog && !vs.contains "print") then
       Expr.listOutsidePrint prog vs args
     else Expr.listOutside prog vs args
   | .method p "__init__" [.call "range" args] => Place.outside prog vs p <|> Expr.listOutside prog vs args
@@ -285,7 +283,7 @@ def overloadOutside (prog : Program) (all : List Declared) :
 /-- Parses the text of a `.mojo` file into a program of the subset, as
 `parse` does, unless it has a syntax error or a construct outside the
 subset, which is checked on the program as parsed, but for the members
-that depend on a receiver type and the calls that may raise, which the types find
+that depend on a receiver type, which the types find
 (`typedOutsideSubset`). -/
 def parseSubset (source : String) : Except ReadError Program := do
   let (raw, bodies, declared, bound) ← (parseLines source).mapError ReadError.syntax
@@ -293,7 +291,7 @@ def parseSubset (source : String) : Except ReadError Program := do
   let applied := (shadowApplication raw toks).map fun (l, m) => (⟨l, m⟩ : Outside)
   let found := Outside.first applied (Outside.first (outSelfOutside declared)
     (Outside.first (overloadOutside raw declared [] declared)
-      (Outside.first (outsideSubset raw bodies) (typedOutsideSubset raw declared bodies bound))))
+      (Outside.first (outsideSubset raw bodies) (typedOutsideSubset raw bodies bound))))
   if let some o := found then throw (ReadError.outside o)
   pure (inferRaw raw)
 

@@ -72,13 +72,16 @@ through an alias. The variables in scope are listed innermost first.
 
 :::readable MojoGrimoire.Interp.RunError MojoGrimoire.Interp.Result MojoGrimoire.Interp.Result.narrow MojoGrimoire.Interp.Signal
 *Definition: how evaluation stops.* A run stops early when it runs out of
-fuel, exceeds its call-depth budget, or indexes a list out of bounds.
+fuel, exceeds its call-depth budget, indexes a list out of bounds or
+propagates an error out of `main`. In the last case, `raised` carries
+the error message and the output up to the exit remains visible.
 An ownership or type error stops the run with `stuck` and a description.
 Reading a location after its value was moved out is an ownership error.
 A call gives back a value, or a reference when its function has an origin.
 A `return` carries it to the call, and a returned value narrows its integer
 literals to their type. A `break` or a `continue` carries which it is to
-the innermost loop, whose body it leaves (`exited`).
+the innermost loop, whose body it leaves (`exited`). An error raised by
+the program carries its message to the nearest enclosing handler.
 :::
 
 :::readable MojoGrimoire.Interp.Machine MojoGrimoire.Interp.EvalM MojoGrimoire.Interp.fail MojoGrimoire.Interp.stuck
@@ -213,13 +216,13 @@ MojoGrimoire.Interp.Binding 17670309255747251872
 
 MojoGrimoire.Interp.Env 1108066116343265789
 
-MojoGrimoire.Interp.RunError 8542374552144886492
+MojoGrimoire.Interp.RunError 7341900037872861420
 
 MojoGrimoire.Interp.Result 16336357655891057598
 
 MojoGrimoire.Interp.Result.narrow 15232622200111818101
 
-MojoGrimoire.Interp.Signal 16630050918769702277
+MojoGrimoire.Interp.Signal 15013496252121818467
 
 MojoGrimoire.Interp.Machine 5731084466091675894
 
@@ -241,7 +244,7 @@ MojoGrimoire.Interp.inspectRef 6521481833319660088
 
 MojoGrimoire.Interp.readValue 17881662484583122482
 
-MojoGrimoire.Interp.readRef 7591341471228476858
+MojoGrimoire.Interp.readRef 18407042333102731432
 
 MojoGrimoire.Interp.writeRef 13694635683534810629
 
@@ -251,19 +254,19 @@ MojoGrimoire.Interp.outResult 9426034087132900715
 
 MojoGrimoire.Interp.outResult_none 11501713605856227014
 
-MojoGrimoire.Interp.Value.order 10976915413037182633
+MojoGrimoire.Interp.Value.order 16566232528948129867
 
 MojoGrimoire.Interp.Value.orderList 12970016925139765584
 
 MojoGrimoire.Interp.ordered 5801649952603190874
 
-MojoGrimoire.Interp.truthOf 9356663051553719824
+MojoGrimoire.Interp.truthOf 9733803819260695627
 
 MojoGrimoire.Interp.asTruth 4365823344829355595
 
-MojoGrimoire.Interp.binary 74727705712246513
+MojoGrimoire.Interp.binary 18426358549673373803
 
-MojoGrimoire.Interp.unary 9392295105146788111
+MojoGrimoire.Interp.unary 1507736494065888571
 
 MojoGrimoire.Interp.placeTy 11864146768233921022
 
@@ -287,7 +290,7 @@ MojoGrimoire.Interp.initReturns 4121112576169705496
 
 MojoGrimoire.Interp.position 5814371000094742611
 
-MojoGrimoire.Interp.blankOf 16595282500249933348
+MojoGrimoire.Interp.blankOf 7306771396023103652
 
 MojoGrimoire.Interp.emptyStruct 5379146982759204574
 

@@ -28,12 +28,24 @@ list construction builds every element, up to the fuel available. A
 that cursor.
 :::
 
+:::readable MojoGrimoire.Interp.caughtError MojoGrimoire.Interp.errorMessage
+*Error messages.* `Error()` carries the empty message.
+`Error("item ", 3)` joins the text of its arguments in order without
+inserting a separator, giving `item 3`. A handler keeps its error even
+when it binds no name. A nested handler has its own current error, and
+leaving it restores the surrounding one.
+:::
+
 ```pins
-MojoGrimoire.Interp.lenOf 7495567166301061418
+MojoGrimoire.Interp.errorMessage 14442120575947527146
+
+MojoGrimoire.Interp.caughtError 16244145291555421309
+
+MojoGrimoire.Interp.lenOf 11103038849097992449
 
 MojoGrimoire.Interp.printResult 11175481962587219897
 
 MojoGrimoire.Interp.printStmt 679369075834162172
 
-MojoGrimoire.Interp.builtinResult 815240803926302031
+MojoGrimoire.Interp.builtinResult 5849984116462232571
 ```
