@@ -281,13 +281,13 @@ MojoGrimoire.Check.lenFirst 3660057398013092684
 
 MojoGrimoire.Check.checkArgs 9549107640225626233
 
-MojoGrimoire.Check.checkArg 13967676662274269955
+MojoGrimoire.Check.checkArg 2229574967505997533
 
 MojoGrimoire.Check.checkIndices 16093215046157547062
 
 MojoGrimoire.Check.indicesOf 16058994146487492807
 
-MojoGrimoire.Check.checkIndex 17311268083924938897
+MojoGrimoire.Check.checkIndex 14751566459056970083
 
 MojoGrimoire.Check.requireOwnOrigin 10637229569018778476
 
