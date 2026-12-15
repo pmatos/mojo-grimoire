@@ -235,9 +235,10 @@ def placeUses (ctx : Ctx) : List Expr → List Place
       | _ => []
     union (union own (directOf ctx e false).1) (placeUses ctx es)
 
-/-- Whether the literal operand `e` reads a getter among its elements. -/
+/-- Whether the literal operand `e` reads a getter among its elements, at
+any depth. -/
 def literalGetter (ctx : Ctx) : Expr → Bool
-  | .list _ es => es.any (isGetter ctx.prog)
+  | .list _ es => (leavesList es).any (isGetter ctx.prog)
   | _ => false
 
 /-- Whether the operand `e` is a literal whose load-time drops are its
@@ -271,6 +272,12 @@ the same pass, later in the operand order, and those read in a later pass
 def laterLoadUses (ctx : Ctx) (e : Expr) (rest : List Expr) : List Place :=
   let r := loadRank ctx e
   (rest.filter fun x => loadRank ctx x >= r).flatMap fun x => loadUses ctx x
+
+/-- The places that the first operand `a` of an operator still reads once
+the second, `b`, is read: only a literal `b` that calls a getter is read
+before `a` (`loadRank`). -/
+def firstLoadUses (ctx : Ctx) (a b : Expr) : List Place :=
+  if loadRank ctx b < loadRank ctx a then loadUses ctx a else []
 
 /-- The places the arguments `rest` read when the call reads its
 arguments, after a literal argument is built. -/

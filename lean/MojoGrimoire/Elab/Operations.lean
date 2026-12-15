@@ -146,9 +146,12 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
       let late := lateValue ctx.prog
       let held := union (if isGetter ctx.prog a then placeUses ctx [a] else [])
         (literalReads ctx a)
-      let rb := if late b then elabLate ctx b d.2.2 held else elabExpr ctx false b (union d.2.2 held)
+      let rb := if late b then elabLate ctx b d.2.2 held
+        else if wrapLiteral b then elabLate ctx b (union d.2.2 (firstLoadUses ctx a b)) held
+        else elabExpr ctx false b (union d.2.2 held)
       let ra := if late a then
           elabLate ctx a (union d.2.2 (placeUses ctx ([b].filter (isGetter ctx.prog)))) rb.uses
+        else if wrapLiteral a then elabLate ctx a (union d.2.2 (laterLoadUses ctx a [b])) rb.uses
         else elabExpr ctx false a (union d.2.2 rb.uses)
       .opAt ctx top e (.binary op ra.out rb.out) (union ra.uses rb.uses) d.1 d.2.1
         (ra.dropped ++ rb.dropped) (union ra.transferred rb.transferred)

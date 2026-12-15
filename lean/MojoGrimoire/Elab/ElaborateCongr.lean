@@ -93,12 +93,11 @@ theorem elabExpr_congr (ctx : Ctx) (top : Bool) (e : Expr) {A A' : List Place} (
          ((refSlots ctx.prog ctx.sl ctx.env b).2.bind (seqCompare op)).isNone]) h
       have hu := fun X => SameMembers.union hd.2.2 (SameMembers.refl X)
       rw [hd.1, hd.2.1]
-      cases hb : lateValue ctx.prog b <;> cases ha : lateValue ctx.prog a <;>
-        simp only [Bool.false_eq_true, ↓reduceIte]
-      · rw [elabExpr_congr ctx false b (hu _), elabExpr_congr ctx false a (hu _)]
-      · rw [elabExpr_congr ctx false b (hu _), elabLate_congr ctx a (hu _) (SameMembers.refl _)]
-      · rw [elabLate_congr ctx b hd.2.2 (SameMembers.refl _), elabExpr_congr ctx false a (hu _)]
-      · rw [elabLate_congr ctx b hd.2.2 (SameMembers.refl _), elabLate_congr ctx a (hu _) (SameMembers.refl _)]
+      rw [elabLate_congr ctx b hd.2.2 (SameMembers.refl _),
+        elabLate_congr ctx b (hu (firstLoadUses ctx a b)) (SameMembers.refl _),
+        elabExpr_congr ctx false b (hu _), elabLate_congr ctx a (hu _) (SameMembers.refl _),
+        elabLate_congr ctx a (hu (laterLoadUses ctx a [b])) (SameMembers.refl _),
+        elabExpr_congr ctx false a (hu _)]
   | .unary op a =>
     have hd := opDrops_congr ctx.owned (directArgs ctx [a] [true]) h
     simp only [elabExpr]

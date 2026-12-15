@@ -142,7 +142,7 @@ theorem stripExpr_elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Pla
     simp [elabExpr, Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExprs_elabOps, elabPlaceSum_out, stripPlace_elabPlace]
   | .binary op a b =>
     simp only [elabExpr]
-    split <;> (try split) <;> (try split) <;> (try split) <;>
+    (repeat' split) <;>
       simp [Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExpr_elabExpr, stripExpr_elabLate]
   | .unary op a => simp [elabExpr, Elaborated.op, Elaborated.opAt, stripExpr_withDropsOf, stripExpr, stripExpr_elabExpr]
   | .list t es =>

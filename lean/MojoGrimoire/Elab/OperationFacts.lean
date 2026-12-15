@@ -38,7 +38,7 @@ theorem elabExpr_uses (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) :
       elabPlaceSum_uses _ p]
   | .binary op a b =>
     simp only [elabExpr]
-    split <;> (try split) <;> (try split) <;>
+    (repeat' split) <;>
       simp [Elaborated.op, Elaborated.opAt, uses, elabExpr_uses, elabLate_uses]
   | .unary op a => simp [elabExpr, Elaborated.op, Elaborated.opAt, uses, elabExpr_uses]
   | .list t es =>
@@ -138,7 +138,7 @@ theorem elabExpr_dropped (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place
     simp only [elabExpr]
     split
     · split <;> split <;> simp_all [Elaborated.op, droppedIn_withDropsOf, droppedIn, elabExpr_dropped]
-    · split <;> split <;> simp [Elaborated.op, Elaborated.opAt, droppedIn_withDropsOf, droppedIn,
+    · (repeat' split) <;> simp [Elaborated.op, Elaborated.opAt, droppedIn_withDropsOf, droppedIn,
         elabExpr_dropped, elabLate_dropped]
   | .unary op a =>
     simp [elabExpr, Elaborated.op, Elaborated.opAt, droppedIn_withDropsOf, droppedIn, elabExpr_dropped]

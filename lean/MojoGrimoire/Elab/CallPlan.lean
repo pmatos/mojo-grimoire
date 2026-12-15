@@ -119,9 +119,12 @@ def CallPlan.binary {ctx : Ctx} {a b : Expr} (op : BinOp) (left : CallPlan ctx a
         let late := lateValue ctx.prog
         let held := union (if isGetter ctx.prog a then placeUses ctx [a] else [])
           (literalReads ctx a)
-        let rb := if late b then elabLate ctx b d.2.2 held else right.run false (union d.2.2 held)
+        let rb := if late b then elabLate ctx b d.2.2 held
+          else if wrapLiteral b then elabLate ctx b (union d.2.2 (firstLoadUses ctx a b)) held
+          else right.run false (union d.2.2 held)
         let ra := if late a then
             elabLate ctx a (union d.2.2 (placeUses ctx ([b].filter (isGetter ctx.prog)))) rb.uses
+          else if wrapLiteral a then elabLate ctx a (union d.2.2 (laterLoadUses ctx a [b])) rb.uses
           else left.run false (union d.2.2 rb.uses)
         .opAt ctx top (.binary op a b) (.binary op ra.out rb.out) (union ra.uses rb.uses) d.1 d.2.1
           (ra.dropped ++ rb.dropped) (union ra.transferred rb.transferred)

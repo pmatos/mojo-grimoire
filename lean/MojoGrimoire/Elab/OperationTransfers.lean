@@ -161,7 +161,7 @@ theorem elabExpr_transferred (ctx : Ctx) (top : Bool) (e : Expr) (after : List P
     · simp at hx
   | .binary op a b =>
     simp only [elabExpr]
-    split <;> (try split) <;> (try split) <;>
+    (repeat' split) <;>
       (simp only [Elaborated.op, Elaborated.opAt, mem_union_iff, elabExpr_transferred _ _ a,
         elabExpr_transferred _ _ b, elabLate_transferred _ a, elabLate_transferred _ b,
         mem_transferredIn, moves, consumedIn]

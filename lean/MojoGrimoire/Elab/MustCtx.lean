@@ -73,7 +73,8 @@ theorem expr (c : Ctx) (top : Bool) (e : Expr) (after : List Place) :
     simp only [copyDrops, copyGroups, load c w]
     rfl
   cases e <;> simp only [elabExpr, expr c, ops c, late c, placeSum c, args c w, direct c w,
-    transferred c w, places c w, copies, op c w, inTurn w c] <;> rfl
+    transferred c w, places c w, copies, op c w, inTurn w c, firstLoadUses, laterLoadUses,
+    load c w] <;> rfl
 termination_by structural e
 
 theorem ops (c : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place)) :

@@ -28,7 +28,7 @@ or `deinit self` on `q^` consumes `q`, and so does a call whose `var` or
 `deinit` argument is `q^`, after the arguments' getters, so nothing
 destroys `q`.
 
-:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.Ctx.valueOf MojoGrimoire.Elab.Ctx.plain MojoGrimoire.Elab.Ctx.plain_prog MojoGrimoire.Elab.Ctx.plain_sl MojoGrimoire.Elab.Ctx.plain_owned MojoGrimoire.Elab.Ctx.plain_env MojoGrimoire.Elab.Ctx.plain_eq MojoGrimoire.Elab.Ctx.inTurn MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.loadPlaces MojoGrimoire.Elab.leaves MojoGrimoire.Elab.leavesList MojoGrimoire.Elab.literalReads MojoGrimoire.Elab.literalGetter MojoGrimoire.Elab.wrapLiteral MojoGrimoire.Elab.loadRank MojoGrimoire.Elab.loadUses MojoGrimoire.Elab.laterLoadUses MojoGrimoire.Elab.argLoads MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf
+:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.Ctx.valueOf MojoGrimoire.Elab.Ctx.plain MojoGrimoire.Elab.Ctx.plain_prog MojoGrimoire.Elab.Ctx.plain_sl MojoGrimoire.Elab.Ctx.plain_owned MojoGrimoire.Elab.Ctx.plain_env MojoGrimoire.Elab.Ctx.plain_eq MojoGrimoire.Elab.Ctx.inTurn MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.loadPlaces MojoGrimoire.Elab.leaves MojoGrimoire.Elab.leavesList MojoGrimoire.Elab.literalReads MojoGrimoire.Elab.literalGetter MojoGrimoire.Elab.wrapLiteral MojoGrimoire.Elab.loadRank MojoGrimoire.Elab.loadUses MojoGrimoire.Elab.laterLoadUses MojoGrimoire.Elab.firstLoadUses MojoGrimoire.Elab.argLoads MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf
 *Definition: what an operation destroys.* Inside a function, the destruction of values
 knows the program, the slots, the slots the function owns in the order they
 die, the types of the variables declared so far, and the slots of its
@@ -58,11 +58,13 @@ else, and the same context where no literal stands. A wrapped literal
 (`wrapLiteral`) is a literal other than a scalar one of an $`\mathsf{Int}`;
 its own read places die once it is built, unless the operands read after
 it still use them (`laterLoadUses`), or the call that reads it as an
-argument reads places of theirs at its load (`argLoads`). `loadRank` orders those reads as an
+argument reads places of theirs at its load (`argLoads`). The first
+operand of an operator keeps its own places until it is read, also where
+the second is read before it (`firstLoadUses`). `loadRank` orders those reads as an
 operation reads its operands, the getters and the literals that read one first, the
 other operands next, and the transfers last, and `loadUses` gives the
 places each operand reads at load; `literalGetter` tells whether a
-literal reads a getter. When the literal
+literal reads a getter, at any depth. When the literal
 supplies a returned reference, its source lives until the call copies it,
 and the hidden slot holding that copy lives through the reference's last use.
 A subscript of a
@@ -152,6 +154,8 @@ MojoGrimoire.Elab.loadRank 13835618115898200620
 MojoGrimoire.Elab.loadUses 8062751841472173625
 
 MojoGrimoire.Elab.laterLoadUses 3644563916089970316
+
+MojoGrimoire.Elab.firstLoadUses 0
 
 MojoGrimoire.Elab.argLoads 18169664419379264593
 

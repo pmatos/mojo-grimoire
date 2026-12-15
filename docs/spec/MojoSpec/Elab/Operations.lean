@@ -110,6 +110,9 @@ used by reference, as that of `len`, so a value whose last use it is dies
 once the new list is built. So is an operand of a comparison of two
 arrays or two lists, a place or a call that returns a reference, which
 the comparison reads by reference (`MojoGrimoire.Check.byRef`): what it last uses dies once the comparison is done.
+A wrapped literal that is an operand of an operator other than
+$`\mathsf{and}` and $`\mathsf{or}` destroys what it last uses once it is
+read, before the operator is applied.
 
 A temporary, $`\mathsf{temp}~x := e`, has its value $`e` made explicit with
 the slots live once it is evaluated: the call it is passed to uses $`x` by
