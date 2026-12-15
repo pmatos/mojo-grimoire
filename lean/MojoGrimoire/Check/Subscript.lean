@@ -74,6 +74,19 @@ def assignGetter (prog : Program) (p : Place) (g : Expr) (value : Ty → CheckM 
     throw (CheckError.notAList (← placeTy prog q))
   throw (CheckError.immutablePlace p)
 
+/-- Checks the operand `e` by reference, and a literal through its
+elements, those of a literal inside it included, so that none of them is
+copied, while the copies inside them, such as a call's arguments, are
+still checked (`checkSetter`, #1417). -/
+def recheckByRef (prog : Program) : Expr → CheckM Unit
+  | .list _ es => es.attach.forM fun ⟨e, _⟩ => recheckByRef prog e
+  | e => discard (checkExprAs prog true e)
+termination_by e => sizeOf e
+decreasing_by
+  have := List.sizeOf_lt_of_mem ‹_›
+  simp only [Expr.list.sizeOf_spec]
+  omega
+
 /-- Checks what the compiler checks of `q[i] = v` before it calls the
 setter, when `e` is the call `S.__setitem__(q, i, v)` that inference makes
 of it (#191): the resolution of the getter, then of the setter, once `q`
@@ -99,10 +112,7 @@ def checkSetter (prog : Program) (e : Expr) : CheckM Unit := do
     try let _ ← checkExprAs prog false getter
     catch err =>
       if err matches .recursiveStruct _ then
-        for a in .place q :: args.dropLast do
-          match a with
-          | .list _ es => for e in es do let _ ← checkExprAs prog true e
-          | _ => let _ ← checkExprAs prog true a
+        for a in .place q :: args.dropLast do recheckByRef prog a
       else unless err matches .implicitCopy _ do throw err
     if let (.ok sig, false) :=
         (callSig prog g, (v matches .list .unknown _ | .withDrops (.list .unknown _) ..) ||
