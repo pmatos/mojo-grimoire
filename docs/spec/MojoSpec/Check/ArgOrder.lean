@@ -22,7 +22,7 @@ once at each level of a nesting of calls, except the elements of a literal
 argument, and a call of a method on a place that holds an index, which may
 be checked again by reference at each level.
 
-:::readable MojoGrimoire.Check.deferredError MojoGrimoire.Check.deferMatch MojoGrimoire.Check.deferMatch? MojoGrimoire.Check.retryCopies MojoGrimoire.Check.elementCallee MojoGrimoire.Check.deferList?
+:::readable MojoGrimoire.Check.deferredError MojoGrimoire.Check.deferMatch MojoGrimoire.Check.deferMatch? MojoGrimoire.Check.retryCopies MojoGrimoire.Check.tierLast MojoGrimoire.Check.elementCallee MojoGrimoire.Check.deferList?
 *Rule: a failed match waits.* When the match of an argument fails with an
 error of a later pass, that error is reported. When it fails in the type
 pass, the argument's own expression is first typed, if it was not yet,
@@ -35,8 +35,12 @@ after it, such as an index, an operand or an element of a literal,
 reports its match's error at once, except an operand that is a literal
 initializing a $`\mathsf{Bool}` that no initializer of it takes, which is
 matched again with copies off as above, so that `bs == [[1], [x]]` is a
-`typeMismatch`. An element of a literal is not: the literal that holds it
-is matched again as a whole.
+`typeMismatch`. A copy, or an error of its tier, in an operand that is a
+literal comes once all its elements are typed, so `xs == [r[p], nope]`
+reports the unknown name. An element of a literal is not matched again:
+the literal that holds it is, as a whole. The elements of a literal passed
+to $`\mathsf{len}` are all matched before an error of the tier of copies is
+reported (`tierLast`).
 :::
 
 :::readable MojoGrimoire.Check.lateCheck MojoGrimoire.Check.withoutCopies
@@ -50,9 +54,11 @@ getter takes `p` by a copy that is not allowed, the unknown name is
 reported. The same error in a call inside `i`, as in `f(r[g(p)], nope)`,
 is reported at once. So is one in the left operand of `and` or `or`, in a
 value that initializes a variable, and in the subscript of a struct with no
-setter, which are read in turn. A literal that has a type converts each
-element before the next is typed, so `var y: List[Int] = [r[p], nope]`
-reports the copy, while `var y = [r[p], nope]` reports the unknown name.
+setter, which are read in turn. So is one that is an element of a literal,
+where the literal initializes a variable, a place assigned to or a
+function's result whose type is written: `var y: List[Int] = [r[p], nope]`
+reports the copy. Every other literal waits, as `var y = [r[p], nope]` and
+`f([r[p], nope])` do, which report the unknown name.
 :::
 
 :::readable MojoGrimoire.Check.copyTier MojoGrimoire.Check.misfitRest MojoGrimoire.Check.argRest
@@ -113,7 +119,9 @@ MojoGrimoire.Check.deferMatch? 131829072707928064
 
 MojoGrimoire.Check.retryCopies 281828350442932198
 
-MojoGrimoire.Check.deferList? 1239878390912910608
+MojoGrimoire.Check.tierLast 8849857721715736966
+
+MojoGrimoire.Check.deferList? 1811454052032567237
 
 MojoGrimoire.Check.elementCallee 14968642772817899743
 

@@ -94,7 +94,9 @@ type:
   lacks is `missingMethod`: found from the operands' types
   (`operandTy`, `binaryMisfit`, `unaryOperandMisfit`) before they are
   read, once both are typed by `typeArg`, and else from their checked
-  types. A binary operation is checked by `checkBinary`
+  types. When that method is lacking for a unary operator on a literal,
+  the literal's elements are read first, copies included. A binary
+  operation is checked by `checkBinary`
   (`MojoGrimoire.Check.Binary`), given the checks of its operands that
   this mutual block makes. The operand of `not` and of
   $`\mathsf{truth}`, which `__bool__` borrows, is checked by reference,
@@ -110,9 +112,7 @@ type:
   literal releases the getter's places at load. When
   the literal's check fails in the type phase, its elements' own
   expressions are typed first, at any depth (`ownArgs`, `typedFirst`), so an element's own error comes before the literal's
-  element type, as Mojo does. An element of a literal with $`t` a type
-  that is a subscript read late is read there at once (`lateCheck`).
-  Then its elements that are literals
+  element type, as Mojo does; then its elements that are literals
   with no type expected are built in order (`literalElems`): an empty one
   has no type, and one with elements is checked in full, its copies
   included. The copy of any other element comes after the literal's
@@ -157,7 +157,7 @@ type:
   `noMatchingInit`, found by `lenCall` before any argument is read. A literal argument has the type that inference gives it
   (`inferLenLiteral`), the array it initializes, so a misfit inside it
   is `noMatchingInit`, reported after its elements' own errors and before
-  its copies (`copyLast`). As for a bare literal, `lenLiteral` takes the
+  its copies (`tierLast`). As for a bare literal, `lenLiteral` takes the
   first element's type recursively (`lenFirst`), converts the others
   to that type and checks late reads before releasing getter operands. An empty literal or an empty first
   element at any depth (`emptyFirst`) gives `noMatchingInit` once its
@@ -265,7 +265,7 @@ MojoGrimoire.Check.printArg 8958904357218348338
 
 MojoGrimoire.Check.printArgs 2881642885578557092
 
-MojoGrimoire.Check.checkExprAs 9279851820192341941
+MojoGrimoire.Check.checkExprAs 5557389063611752730
 
 MojoGrimoire.Check.checkOperands 12088102038087323702
 
@@ -277,7 +277,7 @@ MojoGrimoire.Check.ownArgs 10626793028412460417
 
 MojoGrimoire.Check.literalElems 18006560547548909691
 
-MojoGrimoire.Check.lenLiteral 7583965991067458119
+MojoGrimoire.Check.lenLiteral 1644529526188542079
 
 MojoGrimoire.Check.lenFirst 3660057398013092684
 

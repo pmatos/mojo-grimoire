@@ -79,6 +79,12 @@ private def mismatch (stmt : String) : Bool :=
 #guard mismatch "var y: List[Int] = [q[h], zz]"
 #guard mismatch "var y: List[List[Int]] = [[q[h], zz]]"
 #guard outcome "var y = [q[h], zz]" matches some (.rejected ⟨"t", .unknownVariable _⟩)
+#guard mismatch "var y: Int = [q[h], zz]"
+#guard outcome "var y = l[[q[h], zz]]" matches some (.rejected ⟨"t", .unknownVariable _⟩)
+#guard outcome "print([1, 2] == [q[h], zz])" matches some (.rejected ⟨"t", .unknownVariable _⟩)
+-- The literal on the left of an operator is built before the operator is found.
+#guard mismatch "print([q[h], 2] + 1)"
+#guard outcome "print([q[h], 2] + zz)" matches some (.rejected ⟨"t", .unknownVariable _⟩)
 -- A function's name converts as an index, read or assigned.
 #guard outcome "print(q[apply])" matches some (.finished _)
 #guard outcome "q[apply] = 2" matches some (.finished _)

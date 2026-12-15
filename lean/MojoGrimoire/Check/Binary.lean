@@ -245,7 +245,8 @@ def rejectEmpty (fit : Fit) (callee : Name) (t : Ty) (es : List Expr) (typing : 
 checks that `checkExprAs` makes of them: `typeA` and `typeB` type each
 (`typeArg`), `checkA` and `checkB` check each, by reference when they are
 passed `true`, `ownA` types the own expressions of the elements of `a`
-when it is a literal (`ownArgs`), and `argB` checks `b` as an argument of
+when it is a literal (`ownArgs`), read at once when it is passed `true`,
+as the literal is built before the operator is found, and `argB` checks `b` as an argument of
 the operator's method (`checkArg`). Once the left operand of a same-type
 test is checked, a `__bool__` of the wrong number of operands is the
 error, before the left operand's copy (`structMisfit`, #231). The
@@ -255,11 +256,11 @@ misfit (#1417); an implicit copy does not yet (#186). A left operand that
 is a subscript read late waits for the right one's own expression
 (`lateCheck`), but under `and` and `or`, which read it first. -/
 def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM Ty)
-    (checkA checkB : Bool → CheckM Ty) (ownA : CheckM Unit) (argB : Fit → Param → CheckM Unit)
+    (checkA checkB : Bool → CheckM Ty) (ownA : Bool → CheckM Unit) (argB : Fit → Param → CheckM Unit)
     (rightTemps : CheckM Ty → CheckM Ty := id) :
     CheckM Ty := do
   let held ← heldLeft prog op a b typeA typeB
-  let typing : CheckM Unit := if held.isSome then do ownA; let _ ← typeB else pure ()
+  let typing : CheckM Unit := if held.isSome then do ownA false; let _ ← typeB else pure ()
   let logic := op == .and || op == .or
   let ownLeft : CheckM Ty :=
     if held == some false || logic && a matches .list .. then checkA false else typeA
@@ -274,7 +275,8 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
         let s ← get
         let ta ← ownLeft
         leftTest prog op a ta false s (← get)
-        let _ ← typeB)
+        let _ ← typeB
+        ownA true)
     let right ← rightParamOf prog op a b
     let litB := !logic && b matches .list ..
     let s ← get

@@ -144,7 +144,7 @@ initializer (`rejectIntLiteral`, #153, #154). In both, the elements' own
 expressions are typed first (`ownArgs`, #96 part 11). -/
 def checkInitValue (prog : Program) (t : Ty) (e : Expr) (value : CheckM Ty) : CheckM Unit := do
   if let some es := wrongIntLiteral e then
-    typedFirst (ownArgs prog es) <| copyLast do
+    typedFirst (ownArgs prog es true) <| copyLast do
       rejectIntElems prog (.init t) es (fun p _ => typePlace prog p) (fun a _ => checkExpr prog a)
     return
   if let .list .unknown es := e then

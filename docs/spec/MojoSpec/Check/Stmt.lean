@@ -307,7 +307,7 @@ MojoGrimoire.Check.argOwn 11424900801282853971
 
 MojoGrimoire.Check.valueOwn 5715508229870589558
 
-MojoGrimoire.Check.checkInitValue 17001079421420658603
+MojoGrimoire.Check.checkInitValue 12379807480814292045
 
 MojoGrimoire.Check.checkReturnValue 674934080928439448
 

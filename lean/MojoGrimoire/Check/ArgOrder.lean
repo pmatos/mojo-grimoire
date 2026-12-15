@@ -59,6 +59,11 @@ def retryCopies {α : Type} (x : CheckM α) (err : CheckError) : CheckM CheckErr
   modify ({ · with copyChecks := true })
   pure err
 
+/-- Runs `x`, and reports an error of the tier of copies (`copyTier`) only
+when `x` without the checks of copies finds no other (`retryCopies`). -/
+def tierLast {α : Type} (x : CheckM α) : CheckM α :=
+  tryCatch x fun err => do throw (← retryCopies x err)
+
 /-- The error that `x`, the match of an argument with its parameter, reports
 once it failed with `err`. An error of a later phase than the type phase
 comes at once, as the arguments are checked in order then. In the type
@@ -117,13 +122,16 @@ def elementCallee (callee : Name) : Bool :=
 says. With nothing after it, a literal that initializes a `Bool` that no
 initializer of it takes (`expectLiteralArg`) still lets its later
 elements' misfits come first when `retry` holds, as for an operand
-(`retryCopies`): `bs == [[1], [x]]` is a type mismatch. An element of a
+(`retryCopies`): `bs == [[1], [x]]` is a type mismatch. An error of the
+tier of copies in such an operand comes once `typing` has typed all its
+elements: `xs == [r[p], nope]` is an unknown variable. An element of a
 literal does not try again: the literal that holds it is tried again as a
 whole. -/
 def deferList? {α : Type} (retry : Bool) :
     Option (CheckError → CheckM Unit) → CheckM Unit → CheckM α → CheckM α
-  | none, _, x => if retry then tryCatch x fun err =>
-      (if err matches .noMatchingInit .bool then retryCopies x err else pure err) >>= throw
+  | none, typing, x => if retry then tryCatch x fun err => do
+      if copyTier err then inTypePhase typing
+      throw (← if err matches .noMatchingInit .bool then retryCopies x err else pure err)
     else x
   | some rest, typing, x => deferMatch? (some rest) typing x
 

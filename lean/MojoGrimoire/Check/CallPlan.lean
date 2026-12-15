@@ -196,12 +196,14 @@ def Args.node (s : State) (a : Args prog args) (f : Name) : Node prog (.call f a
 def Node.unary {a : Expr} (op : UnOp) (arg : Node prog a) : Node prog (.unary op a) :=
   { loc := fun _ => pure none
     run := fun _ _ _ _ => do
-      rejectMisfit (unaryOperandMisfit prog op a (← operandTy prog a)) (do let _ ← typeArg prog a)
+      rejectMisfit (unaryOperandMisfit prog op a (← operandTy prog a)) do
+        discard (typeArg prog a)
+        if let .list _ es := a then ownArgs prog es true
       let ta ← arg.run (op != .neg) false none false
       if op == .not && builtinTested ta then rejectFolded
       lift (methodUnaryTy prog op a ta)
     loc_eq := by intros; simp [locOfAs]
-    run_eq := by intros; simp only [checkExprAs, arg.run_eq] }
+    run_eq := by intros; unfold checkExprAs; simp only [arg.run_eq]; cases a <;> rfl }
 
 def Node.binary {a b : Expr} (op : BinOp) (left : Node prog a) (right : Node prog b) :
     Node prog (.binary op a b) :=
@@ -210,7 +212,7 @@ def Node.binary {a b : Expr} (op : BinOp) (left : Node prog a) (right : Node pro
       checkBinaryTemps prog (.binary op a b) fun delayed finish =>
         checkBinary prog op a b (typeArg prog a) (typeArg prog b)
           (left.run · delayed none false) (right.run · delayed none false)
-          (match (generalizing := false) a with | .list _ es => ownArgs prog es | _ => pure ())
+          (fun r => match (generalizing := false) a with | .list _ es => ownArgs prog es r | _ => pure ())
           (fun fit prm => do let _ ← checkArg prog fit (binaryMethod op) prm .operand b) finish
     loc_eq := by intros; simp [locOfAs]
     run_eq := by intros; unfold checkExprAs; simp only [left.run_eq, right.run_eq]; cases a <;> rfl }

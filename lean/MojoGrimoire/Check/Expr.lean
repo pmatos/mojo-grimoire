@@ -97,14 +97,15 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       afterMethod prog t p m
       pure r
   | .unary op a => do
-    rejectMisfit (unaryOperandMisfit prog op a (← operandTy prog a)) (do let _ ← typeArg prog a)
+    rejectMisfit (unaryOperandMisfit prog op a (← operandTy prog a)) do
+      discard (typeArg prog a); if let .list _ es := a then ownArgs prog es true
     let ta ← checkExprAs prog (op != .neg) a
     if op == .not && builtinTested ta then rejectFolded
     lift (methodUnaryTy prog op a ta)
   | original@(.binary op a b) | original@(.withDrops (.binary op a b) _ _ _) =>
     checkBinaryTemps prog original fun delayed right =>
       checkBinary prog op a b (typeArg prog a) (typeArg prog b) (checkExprAs prog · a delayed)
-        (checkExprAs prog · b delayed) (match a with | .list _ es => ownArgs prog es | _ => pure ())
+        (checkExprAs prog · b delayed) (fun r => match a with | .list _ es => ownArgs prog es r | _ => pure ())
         (fun fit prm => do let _ ← checkArg prog fit (binaryMethod op) prm .operand b) right
   | .list .unknown [] => throw (CheckError.invalidType .unknown)
   | .list .unknown (e :: es) => do
@@ -121,7 +122,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | .list .int es => do
     rejectIntElems prog .call es (fun p _ => typePlace prog p) (fun a _ => checkExprAs prog false a)
     pure .int
-  | .list t es => typedFirst (ownArgs prog es true) do
+  | .list t es => typedFirst (ownArgs prog es) do
     let u ← literalElem prog (.init t) t es.length
     recheckLocs prog (literalElemLocs es
       (← checkArgs prog (.init t) (typeName t) .operand
@@ -205,7 +206,7 @@ def typeArgs (prog : Program) : List Expr → CheckM Unit
 /-- Types the own expressions of the arguments `es` of a call, as the
 compiler does before it matches them with the parameters (#89): a literal
 by its elements, any other by `typeArg`, without the releases (#38).
-The elements of a literal that has a type are converted `atOnce`. -/
+Those of a literal that initializes a value come `atOnce`. -/
 def ownArgs (prog : Program) (es : List Expr) (atOnce := false) : CheckM Unit :=
   match es with
   | [] => pure ()
@@ -226,7 +227,7 @@ def literalElems (prog : Program) : List Expr → CheckM Unit
 `lenFirst`, the rest at its type (#341). -/
 def lenLiteral (prog : Program) (late : Bool) : List Expr → CheckM Ty
   | [] => throw (CheckError.noMatchingInit .unknown)
-  | e :: es => typedFirst (ownArgs prog (e :: es)) <| copyLast do
+  | e :: es => typedFirst (ownArgs prog (e :: es)) <| tierLast do
     let u ← lenFirst prog e
     let t := Ty.array u (es.length + 1)
     unless declarableTy prog u do throw (typeError prog t)

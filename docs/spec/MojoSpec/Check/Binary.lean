@@ -182,6 +182,12 @@ are:
   and the check fails in the type phase, both operands' own expressions
   are typed first (`typedFirst`), so an error in the right operand comes
   before the literal's copy;
+* when the operator does not fit the operands' types, the elements of a
+  literal on the left are read, copies included (`ownA`), once the right
+  operand is typed and before the misfit is reported: for a getter `r`
+  whose result cannot be copied implicitly, `[r[c], 2] + [1, zz]` reports
+  the unknown name `zz`, and without `zz` the copy comes before any misfit
+  of `+`. A literal on the right is not read then;
 * the right operand of an operator whose left operand is an integer
   literal expression (`intLiteral`), but `and` and `or`, is passed as to
   a `read` $`\mathsf{Int}` parameter of a method with several overloads:
@@ -266,7 +272,7 @@ MojoGrimoire.Check.expectLiteralArg 11647629737229008436
 
 MojoGrimoire.Check.expectLiteralArg_notBool 5972446331926751375
 
-MojoGrimoire.Check.checkBinary 9751033487146946183
+MojoGrimoire.Check.checkBinary 16193795824213819959
 
 MojoGrimoire.Check.structMisfit 5575797709582066830
 
