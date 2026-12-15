@@ -101,7 +101,7 @@ MojoGrimoire.Check.deferList? 1239878390912910608
 
 MojoGrimoire.Check.elementCallee 14968642772817899743
 
-MojoGrimoire.Check.copyTier 0
+MojoGrimoire.Check.copyTier 7320776436646281169
 
 MojoGrimoire.Check.misfitRest 10191741197978386884
 
