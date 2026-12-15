@@ -76,9 +76,12 @@ compiler's.
   bound, not converted: its type may
   differ from the parameter's in the names of parameters of functions in
   it, at any depth, as both nightlies run it even when the callee calls
-  or replaces the value (`expectBound`, `sameShape`, #1398). Lists and
-  arrays there require exact element types, names included. A `read`
-  place converts as a value does. A `mut` or `ref` place converts no
+  or replaces the value (`expectBound`, `sameShape`, #1398). On the
+  1.4 pin this includes lists, arrays and nested lists, also inside a
+  function's parameters, for a direct place or a returned reference
+  (#1411, `functions/bind_*`). Array lengths must agree. Conversion
+  still requires exact collection element types, names included.
+  A `read` place converts as a value does. A `mut` or `ref` place converts no
   further, since the callee may store a function of the wider type into
   it. The compiler
   accepts such a call when the callee never uses the parameter, and fails

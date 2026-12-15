@@ -78,7 +78,9 @@ the function types inside it (`nestedRename`), which is a type mismatch
 whatever the call, once every other argument fits. A place or a
 returned reference bound to a `mut` or `ref` parameter fits when its type
 differs only in the names of the parameters of functions in it, at any
-depth; otherwise it is such a misfit.
+depth, including in the element types of lists and arrays. Array
+lengths, conventions and effects must still agree. Other differences
+give the misfit for the call.
 :::
 
 :::readable MojoGrimoire.Check.literalCallee
@@ -227,7 +229,7 @@ MojoGrimoire.Check.Fit.misfit 1875497509791382537
 
 MojoGrimoire.Check.literalCallee 2275288844265913462
 
-MojoGrimoire.Check.expectArg 2121968972694220017
+MojoGrimoire.Check.expectArg 866825049443444110
 
 MojoGrimoire.Check.temporaryPassedMut 15237807594116526412
 
@@ -261,7 +263,7 @@ MojoGrimoire.Check.wrongIntLiteral 305506985198567105
 
 MojoGrimoire.Check.rejectIntLiteral 10315021002060328727
 
-MojoGrimoire.Check.expectBound 9255301776653078466
+MojoGrimoire.Check.expectBound 7671154898218195063
 
-MojoGrimoire.Check.nestedRename 2201867096781298721
+MojoGrimoire.Check.nestedRename 177902751087354675
 ```
