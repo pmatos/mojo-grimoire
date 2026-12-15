@@ -17,7 +17,11 @@ compiler's.
   the trait of closures, which the model does not read: it is a syntax
   error (exit 3), as are nested functions and closures.
 - In a function type, the name and the colon can both be absent.
-  A colon alone still leaves the parameter unnamed. A convention
+  A colon alone still leaves the parameter unnamed. An unnamed
+  parameter after a named one gives `invalidType` before name resolution
+  in that annotation, including in a struct field (#1409). In a
+  signature this precedes name resolution in any input or result. Each nested
+  function type starts a new parameter list. A convention
   takes precedence even before a colon, so `def(mut: Int) thin` and
   `def(mut Int) thin` have the same mutable parameter. To name a
   read parameter `mut`, write `def(imm mut: Int) thin`. To take a
@@ -78,9 +82,12 @@ compiler's.
   bound, not converted: its type may
   differ from the parameter's in the names of parameters of functions in
   it, at any depth, as both nightlies run it even when the callee calls
-  or replaces the value (`expectBound`, `sameShape`, #1398). Lists and
-  arrays there require exact element types, names included. A `read`
-  place converts as a value does. A `mut` or `ref` place converts no
+  or replaces the value (`expectBound`, `sameShape`, #1398). On the
+  1.4 pin this includes lists, arrays and nested lists, also inside a
+  function's parameters, for a direct place or a returned reference
+  (#1411, `functions/bind_*`). Array lengths must agree. Conversion
+  still requires exact collection element types, names included.
+  A `read` place converts as a value does. A `mut` or `ref` place converts no
   further, since the callee may store a function of the wider type into
   it. The compiler
   accepts such a call when the callee never uses the parameter, and fails

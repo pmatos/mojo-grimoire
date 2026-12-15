@@ -38,6 +38,13 @@ def checkConventions (fn : Name) (params : List Param) : Except CheckError Unit 
   for prm in params do
     if prm.conv == .deinit then throw (.invalidConvention fn)
 
+/-- An unnamed parameter after a named one in any function type in
+the signature rejects the signature before its names resolve (#1409). -/
+def checkParamOrder (fd : FunDecl) : Except CheckError Unit := do
+  for p in fd.params do
+    if badParamOrder p.ty then throw (.invalidType p.ty)
+  if badParamOrder fd.result then throw (.invalidType fd.result)
+
 /-- Resolve a member parameter's type before checking that a `deinit`
 parameter has the enclosing struct's type (#1019). -/
 def memberParam (prog : Program) (s fn : Name) (q : Param) : Except CheckError Unit := do
@@ -78,6 +85,7 @@ parameter may be named anything. The compiler first walks the parameters
 (`memberParams`), and then reports a missing `self`, its type, a second
 parameter, the result, and any convention but `deinit` or `var`. -/
 def checkDeinitShape (prog : Program) (s : Name) (fd : FunDecl) : Except CheckError Unit := do
+  checkParamOrder fd
   memberParams prog s fd.name [] fd.params
   let some self := fd.params.head? | throw (.invalidSelf fd.name)
   if self.conv == .out then throw (.invalidSelf fd.name)
@@ -101,6 +109,7 @@ def checkDeinitDecls (prog : Program) (s : Name) : List FunDecl → Except Check
 /-- Checks the receiver and the result of the initializer `fd` of the
 struct `s`: its first parameter is `out self`, and it has no value or reference result. -/
 def initReceiver (s : Name) (fd : FunDecl) : Except CheckError Unit := do
+  checkParamOrder fd
   let some self := fd.params.head? | throw (.invalidSelf fd.name)
   unless self == ⟨.out, "self", .struct s⟩ do throw (.invalidSelf fd.name)
   unless fd.result == .noneType && fd.origin.isNone do throw (.invalidReturn fd.name)

@@ -79,7 +79,8 @@ and changing a read parameter to `mut` or `var` give `typeMismatch` once
 every other argument fits. A place or a
 returned reference bound to a `mut` or `ref` parameter fits when its type
 differs only in the names of the parameters of functions in it, at any
-depth. Widening a convention or adding `raises` still gives a type
+depth, including in collection elements. Array lengths must agree.
+Widening a convention or adding `raises` still gives a type
 mismatch after selection. Other differences are misfits.
 :::
 
@@ -127,7 +128,8 @@ construction, and `noMatchingMethod` in an explicit initialization
 :::
 
 :::readable MojoGrimoire.Check.rejectTypeName
-*Rule: a type that names no type.* A type in which a variable hides a name
+*Rule: a type that names no type.* An unnamed parameter after a named
+one gives `invalidType` first. A type in which a variable hides a name
 is `valueAsType` of the name, and a type that names a struct the program
 does not declare is `unknownVariable`: the type of a declared variable,
 before any other error of its declaration, and that of
@@ -262,7 +264,7 @@ MojoGrimoire.Check.wrongIntLiteral 305506985198567105
 
 MojoGrimoire.Check.rejectIntLiteral 10315021002060328727
 
-MojoGrimoire.Check.expectBound 266511073330593169
+MojoGrimoire.Check.expectBound 17071040789372915734
 
 MojoGrimoire.Check.lateFnConversion 14240115337639807620
 ```

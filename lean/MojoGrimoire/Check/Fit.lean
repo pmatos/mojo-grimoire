@@ -107,7 +107,7 @@ compiler binds with no conversion (#1398). Otherwise, only a widening
 that would fit a function name can reach candidate selection. It fails
 after selection just as for a value (#1413). -/
 def expectBound (fit : Fit) (expected actual : Ty) : CheckM Unit :=
-  unless sameShape actual expected do expectArg fit expected actual
+  unless sameShape actual expected (bound := true) do expectArg fit expected actual
 
 /-- The error for a temporary passed `mut` to `callee`: a value that may
 not change, as the compiler reports it, whether a literal, a call's
