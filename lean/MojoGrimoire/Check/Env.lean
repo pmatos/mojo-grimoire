@@ -172,8 +172,9 @@ def failedOperator (f : Name) : Option Name := do
 
 /-- The signature of a call of `f`: the construction of the struct `f`,
 which takes the parameters of its `__init__` after `self`, or each field
-`var` when it is `@fieldwise_init`; otherwise the function `f`, or the
-method that the callee `f` names, which takes its receiver as its first
+`var` when the fieldwise initializer is selected. Both give the declared
+struct type, including a call by an internal overload name. Other calls
+select the function `f` or the method it names, with its receiver as its first
 argument. A struct wins over a function of the same name. An undeclared
 function is `unknownVariable` (#126). The built-in `len` and `print` have
 no declared signature either, and `checkExprAs` handles them separately.
@@ -190,11 +191,15 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
     | some fd => pure ⟨none, fd.params.tail, .struct f, none, false⟩
     | none =>
       if sd.fieldwiseInit then
-        pure ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct f, none, false⟩
+        pure ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct sd.name, none, false⟩
       else throw (.noInitializer f)
   | none, some fd => pure (funSig fd false)
   | none, none => if let some m := failedOperator f then throw (.noMatchingMethod m) else
-    if isNoMatchName f then throw (.noMatchingInit .unknown) else
+    if isNoMatchName f then
+      match calleeMethod (markedBaseName f) with
+      | some (s, "__init__", _) => throw (.noMatchingInit (.struct s))
+      | _ => throw (.noMatchingInit .unknown)
+    else
     if isAmbiguousName f then
       let g := markedBaseName f
       throw (.ambiguousCall ((calleeMethod g).elim g (·.2.1))) else

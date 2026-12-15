@@ -20,7 +20,8 @@ Validation of an explicit program uses its supplied terms for typing, ownership 
 
 :::readable MojoGrimoire.Check.DeclPreservation.findStruct_eq MojoGrimoire.Check.DeclPreservation.copyingOf_eq MojoGrimoire.Check.DeclPreservation.equatable_eq
 Making ownership explicit selects the same struct declarations with their
-bodies made explicit. All types retain their copy policy and their
+bodies made explicit. A construction retains its choice of initializer.
+All types retain their copy policy and their
 conformance to `Equatable`.
 :::
 

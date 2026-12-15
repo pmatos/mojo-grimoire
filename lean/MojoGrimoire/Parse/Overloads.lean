@@ -4,6 +4,7 @@ import MojoGrimoire.Parse.Declaration
 import MojoGrimoire.Check.Ref
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Overloads
+import MojoGrimoire.Check.StructResolution
 
 /-!
 Which repeated names are overloads the model supports, the internal names
@@ -30,7 +31,7 @@ function written by its name, and of a method written `p.m(…)` or
 subset (#417): those of `print`, `len` and `range`; those of a method
 that the language calls by an operator, a subscript, a test, a call of a
 value, a construction or a copy, whose name is a special name `__m__` or
-`copy`, initializers included. A call that fits two declarations equally
+`copy`, including multiple written initializers. A call that fits two declarations equally
 well names `ambiguousName f`, which validation rejects as
 `ambiguousCall`, as the compiler does (#761). -/
 
@@ -174,6 +175,25 @@ def renameOverloads (prog : Program) : Program :=
     structs := prog.structs.map fun sd =>
       { sd with methods := renameDecls groups (some sd.name) sd.methods } }
 
+/-- A construction with one explicit initializer and one synthesized by
+`@fieldwise_init` chooses between them like a free call (#1405). Both
+give the struct. Rank fields passed by value as `imm`, the rest as `var`.
+The explicit initializer keeps the bare name, the synthesized one takes
+the next overload name. A failed choice names the initializer. -/
+def callCandidates (prog : Program) (f : Name) : Name × List Candidate :=
+  match findStruct prog f with
+  | none => (f, funCandidates prog f)
+  | some sd => match sd.init with
+    | some fd =>
+      if !sd.replacedInits.isEmpty || !synthesizesFieldwise sd then (f, []) else
+        let ps := sd.fields.map fun (x, t) =>
+          Param.mk (if byValueIn prog t then .read else .owned) x t
+        let name := overloadName f 1
+        (methodCallee f "__init__",
+          [⟨f, { fd with params := fd.params.tail, result := .struct f }⟩,
+           ⟨name, ⟨name, ps, .struct f, [], none, false⟩⟩])
+    | none => (f, [])
+
 /-- The elements of the argument `e` when it is a list literal with no type
 of its own. -/
 def untypedList : Expr → Option (List Expr)
@@ -230,20 +250,21 @@ def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : Res
     env.literalFit prog u (.list .unknown es) == some true
   ⟨t, form, litFit, constantArg e⟩
 
-/-- Of the arguments `args` of a call, with `typed` what inference gave
-each with no type expected, the ones that need no inferring again for a
-parameter, each given that parameter: a list literal with no type of its
-own takes the parameter's type (`TyEnv.retype`, `literalArg`); a place,
-which a `mut` or `ref` parameter takes as it is, is inferred again; any
-other is what inference gave it, since its type expects nothing. So a
-call nested in the arguments of overloaded calls is inferred once. -/
+/-- Each inferred argument and how to reuse it for a parameter. Retype
+a literal for the selected type. Reuse an inferred index, unless a
+`mut` or `ref` parameter needs the original place instead of a getter.
+Keep the inferred expressions even for excess arguments (#1405). -/
 def TyEnv.reusedArgs (prog : Program) (env : TyEnv) (args : List Expr)
-    (typed : List (Expr × Option Ty)) : List (Option (Param → Expr)) :=
-  List.zipWith (fun a (e, _) => match a, e with
+    (typed : List (Expr × Option Ty)) : List (Expr × (Param → Option Expr)) :=
+  List.zipWith (fun a (e, _) => (e, fun prm => match a, e with
     | .list .unknown _, .list .unknown _ =>
-      some fun prm => literalArg prm (env.retype prog prm.ty e).1
-    | .list .., _ | .place _, _ | .withDrops .., _ | .temp .., _ => none
-    | _, _ => some fun _ => e) args typed
+      some (literalArg prm (env.retype prog prm.ty e).1)
+    | .place (.index _ i), .call _ [.place p, j] =>
+      if prm.conv != .mutable && prm.conv != .ref then some e
+      else if i matches .list .. | .withDrops .. | .temp .. then none
+      else some (.place (.index p j))
+    | .list .., _ | .withDrops .., _ | .temp .., _ => none
+    | _, _ => some e)) args typed
 
 /-- The call of the overloaded name `f` among the declarations `cands`,
 with the typed arguments `args`, a method's receiver first: the call of

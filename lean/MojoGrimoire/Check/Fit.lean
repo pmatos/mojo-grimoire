@@ -104,6 +104,7 @@ def extendConversion (m : Name) (expected actual : Ty) : Bool :=
 /-- The error that a call of fit `fit` reports for the misfit `e`. -/
 def Fit.misfit : Fit → CheckError → CheckError
   | .call, e => e
+  | .init (.struct s), _ => .noMatchingInit (.struct (baseName s))
   | .init t, _ => .noMatchingInit t
   | .overload m, .typeMismatch t u =>
     if extendConversion m t u then .typeMismatch t u else .noMatchingMethod (listMethodName m)

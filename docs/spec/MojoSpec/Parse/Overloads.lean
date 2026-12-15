@@ -61,8 +61,8 @@ that of a method of a struct declared twice.
 overloads of a free function, but `print`, `len` and `range`, whose
 names are the standard library's too, and of a method, but one that the
 language calls by an operator, a subscript, a test, a call of a value, a
-construction or a copy: a special name `__m__`, initializers included,
-or `copy`.
+construction or a copy. These methods have a special name `__m__`
+or `copy`. Multiple explicit initializers remain outside the subset.
 :::
 
 :::readable MojoGrimoire.Parse.OverloadGroup MojoGrimoire.Parse.groupOf MojoGrimoire.Parse.overloadGroups MojoGrimoire.Parse.renameDecls MojoGrimoire.Parse.renameOverloads
@@ -81,6 +81,20 @@ name `f`, and the $`i`-th after it is `f$i`
 free function and each method of each struct that are kept, and the
 program under those names has each declaration of a set renamed, in
 place, so that the order of its declarations is the same.
+:::
+
+:::readable MojoGrimoire.Parse.callCandidates
+*Rule for construction.* When a struct has one explicit initializer and
+a distinct initializer from `@fieldwise_init`, a call of the struct name
+chooses between the two. The explicit initializer takes the parameters
+after `out self`. For overload resolution, the synthesized initializer
+takes one parameter per field in order, `imm` for types passed by value
+and `var` for the others. Both give the same struct type. A tie is an
+ambiguous call of `__init__`. For example,
+with an `Int` field and an explicit `ref Int` parameter, an `Int` variable
+selects the synthesized initializer. With a `List[Int]` field and a
+`ref List[Int]` parameter, a list variable selects the explicit initializer
+and a transfer selects the synthesized one.
 :::
 
 :::readable MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.constantArg MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall
@@ -105,8 +119,12 @@ error has, the call names the first declaration, and the argument's
 error comes first. An
 argument is inferred once: for the declaration chosen, a list literal
 with no type of its own takes the type of its parameter as it would
-have, had it expected it from the start (`TyEnv.retype`), and any other
-argument but a place stays as it is, since its type expects nothing.
+have, had it expected it from the start (`TyEnv.retype`). A place that
+remains a place keeps its inferred indices, including when a different
+argument prevents selection. A getter passed to a `mut` or `ref`
+parameter keeps its place. An index literal then takes the type
+expected in a place. Extra arguments retain the types inferred
+without any parameter expectations.
 A call that no declaration fits, or that two fit equally well, is
 rejected once its arguments are typed, as `noMatchingInit` or
 `noMatchingMethod`, or as `ambiguousCall`.
@@ -150,7 +168,7 @@ records which of its parts have the type `None` (`sliceName`).
 :::
 
 ```pins
-MojoGrimoire.Parse.unwrapIntLiteral 3450947396581425805
+MojoGrimoire.Parse.unwrapIntLiteral 13978076166411113565
 
 MojoGrimoire.Parse.Declared.memResult 14917122435060763740
 
@@ -180,6 +198,8 @@ MojoGrimoire.Parse.renameDecls 1166936180641707990
 
 MojoGrimoire.Parse.renameOverloads 10818320851107756477
 
+MojoGrimoire.Parse.callCandidates 10439748794791045299
+
 MojoGrimoire.Parse.untypedList 7533278834096442290
 
 MojoGrimoire.Parse.TyEnv.knownLeaves 15360542957215622711
@@ -192,13 +212,13 @@ MojoGrimoire.Parse.TyEnv.refResult 16536221790691828623
 
 MojoGrimoire.Parse.TyEnv.resArg 7515660496371121158
 
-MojoGrimoire.Parse.TyEnv.reusedArgs 51854578340380205
+MojoGrimoire.Parse.TyEnv.reusedArgs 4352757966479911446
 
-MojoGrimoire.Parse.TyEnv.overloadCall 11785192162617441523
+MojoGrimoire.Parse.TyEnv.overloadCall 10305862757536878576
 
-MojoGrimoire.Parse.listSubscript 6771059379656299172
+MojoGrimoire.Parse.listSubscript 16250444042271397829
 
 MojoGrimoire.Parse.runtimeIndex 12335611687646492295
 
-MojoGrimoire.Parse.sequenceMethodName 8823802498809290356
+MojoGrimoire.Parse.sequenceMethodName 11468844697317139721
 ```

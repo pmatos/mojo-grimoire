@@ -75,9 +75,10 @@ in declaration order, equals it.
 
 :::readable MojoGrimoire.Check.callSig MojoGrimoire.Check.methodSig
 *Definition: the signature of a call.* $`f(e^*)` constructs the struct
-$`f`, when the program declares one, with the parameters of its `__init__`
-after `self`, or with one `var` parameter per field if it is
-`@fieldwise_init`, and is rejected if it has neither; otherwise it calls
+$`f` when the program declares one. The selected initializer takes the
+parameters of `__init__` after `self` or, for fieldwise construction, one
+`var` parameter per field. Both return the declared struct type. Without
+either initializer the construction is rejected. Otherwise a call names
 the function $`f`, or the method that the callee $`f` names, with its
 receiver as its first argument. A call of an undeclared name is
 `unknownVariable`, as a read of that name would be. The built-in
@@ -91,6 +92,8 @@ of an overloaded function that no declaration fits, `f$?`, is no
 matching function, and a call of an overloaded method that none fits,
 `m$?`, is no matching method; a call of either that two declarations
 fit equally well, `f$!` or `m$!`, is ambiguous (`ambiguousCall`).
+For a construction, a failed match names the struct and a tie names
+`__init__`.
 $`p.m(e^*)` calls a method of the type of $`p`: one of
 a list's or an array's methods, or a method of a struct, whose `self` takes $`p`; a
 method of a struct with no parameter at all is rejected. When a list's
@@ -250,7 +253,7 @@ MojoGrimoire.Check.repeatsFieldwise 16504963590531049393
 
 MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
 
-MojoGrimoire.Check.callSig 2681176385245481123
+MojoGrimoire.Check.callSig 4817741431886902858
 
 MojoGrimoire.Check.methodSig 14430144087207400268
 
