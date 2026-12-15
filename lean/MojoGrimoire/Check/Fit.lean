@@ -106,7 +106,7 @@ the parameters of functions in it, at any depth (`sameShape`), which the
 compiler binds with no conversion (#1398). Otherwise the error is the one
 that `fit` reports. -/
 def expectBound (fit : Fit) (expected actual : Ty) : CheckM Unit :=
-  unless sameShape actual expected do
+  unless sameShape actual expected (bound := true) do
     throw (fit.misfit (CheckError.typeMismatch expected actual))
 
 /-- The error for a temporary passed `mut` to `callee`: a value that may
