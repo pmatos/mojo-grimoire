@@ -30,7 +30,7 @@ private def cases : List (Ty × List Expr × (Expr × Option Ty)) := [
     (.list .unknown [.int 1, .bool true], some (.array .int 2))),
   (.bool, [.int 1], (.list .unknown [.int 1], some (.array .int 1))),
   (.list .int, [.list .unknown [.place (.var "x")]],
-    (.list (.list .int) [.place (.var "x")], some (.list .int))),
+    (.list (.list .int) [.list .int [.place (.var "x")]], some (.list .int))),
   (.array (.array .int 1) 2, [.list .unknown [.int 1]],
     (.list (.array (.array .int 1) 2) [.list (.array .int 1) [.int 1]],
       some (.array (.array .int 1) 2))),
@@ -61,11 +61,11 @@ private def cases : List (Ty × List Expr × (Expr × Option Ty)) := [
 
 -- The shared interface owns both element expectations and result formation.
 #guard cases.all fun (expected, elements, result) =>
-  literalResult .unknown expected (fun u => env.retypeList prog u elements) == result
+  literalResult .unknown expected elements (fun u => env.retypeList prog u elements) == result
 
 -- An explicit Int annotation expects no type of its elements. An open
 -- nested singleton must therefore stay open rather than becoming x.
-#guard literalResult .int .int (fun u =>
+#guard literalResult .int .int [.list .unknown [.place (.var "x")]] (fun u =>
     inferList prog env [u] [.list .unknown [.place (.var "x")]]) ==
   (.list .int [.list .unknown [.place (.var "x")]], some .int)
 

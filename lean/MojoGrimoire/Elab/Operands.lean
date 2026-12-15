@@ -21,7 +21,10 @@ slots it owns in the order they die when several die at once, the types
 of the variables declared so far, and the slots of its parameters among
 those it owns, with their assigned parts. In the index of a place,
 `indexOwned` makes the slots whose last use is the index die there,
-before the place is read or assigned (#306, #377). -/
+before the place is read or assigned (#306, #377). In the elements of a
+literal that initializes a value where it stands, `standing` builds each
+literal among them in its turn, so that what it last uses dies then
+(#1397). -/
 structure Ctx where
   prog : Program
   sl : Slots
@@ -31,6 +34,36 @@ structure Ctx where
   indexOwned : Bool := false
   /-- The slots that the code after the statement assigns on every path. -/
   mustWrite : List Place := []
+  standing : Bool := false
+
+/-- The context in which the value `e` of a declaration, an assignment or a
+`return` is elaborated: a literal of which a list or an array type is
+expected builds the literals among its elements in their turn. -/
+def Ctx.valueOf (ctx : Ctx) (e : Expr) : Ctx :=
+  { ctx with standing := standingLiteral e }
+
+/-- The context `ctx` outside the elements of a literal that stands: an
+operation among them builds its own literals once it reads them. -/
+def Ctx.plain (ctx : Ctx) : Ctx :=
+  if ctx.standing then { ctx with standing := false } else ctx
+
+@[simp] theorem Ctx.plain_prog (ctx : Ctx) : ctx.plain.prog = ctx.prog := by
+  unfold Ctx.plain; split <;> rfl
+@[simp] theorem Ctx.plain_sl (ctx : Ctx) : ctx.plain.sl = ctx.sl := by
+  unfold Ctx.plain; split <;> rfl
+@[simp] theorem Ctx.plain_owned (ctx : Ctx) : ctx.plain.owned = ctx.owned := by
+  unfold Ctx.plain; split <;> rfl
+@[simp] theorem Ctx.plain_env (ctx : Ctx) : ctx.plain.env = ctx.env := by
+  unfold Ctx.plain; split <;> rfl
+
+/-- Outside the elements of a literal that stands, the context is itself. -/
+theorem Ctx.plain_eq (ctx : Ctx) (h : ctx.standing = false) : ctx.plain = ctx := by
+  simp [Ctx.plain, h]
+
+/-- Whether the element `e` of a literal in the context `ctx` is a literal
+built in its turn (`Ctx.standing`). -/
+def Ctx.inTurn (ctx : Ctx) (e : Expr) : Bool :=
+  ctx.standing && e matches .list ..
 
 /-- The slot moved out by a method on a transferred receiver with `var self`.
 With `partsOnly`, find the enclosing slot when the receiver is a proper part. -/

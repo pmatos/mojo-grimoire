@@ -47,6 +47,21 @@ in $`i`, as Mojo does: a subscript read late there is a call of
 its getter as a method.
 :::
 
+:::readable MojoGrimoire.Parse.eagerElems MojoGrimoire.Parse.standing
+*Rule: a literal that stands.* Where a literal initializes a list, an
+array or an $`\mathsf{Int}` in a declaration of a variable, an assignment or a `return`
+that gives its type, each of its elements is read in its turn, at any depth. So a subscript read late is a
+call of its getter as a method there too: in
+`var q: List[Int] = [g[1], bump(g.v)]`, the getter runs before `bump`.
+A literal that gives a variable its type reads such a subscript late.
+:::
+
+:::readable MojoGrimoire.Parse.writtenSetter
+*Rule: a setter called by name.* `S.__setitem__(q, i, v)` on a line of its
+own is the method call `q.__setitem__(i, v)`. Only the assignment
+`q[i] = v` checks the type of `v` against what the getter gives.
+:::
+
 :::readable MojoGrimoire.Parse.inferPrint
 *Definition: `print`.* `print(…)` is a call of the value of a variable
 named `print` of a function type, or of the `__call__` of a
@@ -171,15 +186,21 @@ MojoGrimoire.Parse.FunDecl.inferStart 16592033201870946779
 
 MojoGrimoire.Parse.eagerValue 11363361738237189547
 
+MojoGrimoire.Parse.eagerElems 17238052084326929786
+
+MojoGrimoire.Parse.standing 9562929767299194115
+
+MojoGrimoire.Parse.writtenSetter 1622046790120858320
+
 MojoGrimoire.Parse.inferPrint 15213641826358360659
 
 MojoGrimoire.Parse.inferCond 1916471872781551724
 
 MojoGrimoire.Parse.inferTarget 13506630244266960222
 
-MojoGrimoire.Parse.inferStmt 4000803236681573075
+MojoGrimoire.Parse.inferStmt 4142365014264302457
 
-MojoGrimoire.Parse.inferBlock 4005627877796356555
+MojoGrimoire.Parse.inferBlock 1641532835316833693
 
 MojoGrimoire.Parse.borrowReturned 12098330295528288373
 

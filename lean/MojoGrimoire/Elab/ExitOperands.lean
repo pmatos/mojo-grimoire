@@ -78,6 +78,10 @@ variable (ctx : Ctx)
 
 theorem withExits_sl : (ctx.withExits x).sl = {ctx.sl with exits := x} := rfl
 theorem withExits_prog : (ctx.withExits x).prog = ctx.prog := rfl
+theorem inTurn_exits (e : Expr) : (ctx.withExits x).inTurn e = ctx.inTurn e := rfl
+theorem valueOf_exits (e : Expr) : (ctx.withExits x).valueOf e = (ctx.valueOf e).withExits x := rfl
+theorem plain_exits : (ctx.withExits x).plain = ctx.plain.withExits x := by
+  unfold Ctx.plain Ctx.withExits; split <;> rfl
 
 mutual
 theorem consumedIn_exits (e : Expr) (b : Bool) :

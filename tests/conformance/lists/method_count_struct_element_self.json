@@ -1,0 +1,10 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "ceq 1 1",
+    "ceq 2 1",
+    "1"
+  ],
+  "class": null,
+  "diagnostic": null
+}

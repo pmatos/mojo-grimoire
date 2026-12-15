@@ -119,9 +119,8 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     pure .int
   | .list t es => typedFirst (ownArgs prog es) do
     let u ← literalElem prog (.init t) t es.length
-    recheckLocs prog (literalElemLocs es
-      (← checkArgs prog (.init t) (typeName t) .operand
-        (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length))
+    recheckBuilt prog es (← checkArgs prog (.init t) (typeName t) .operand
+      (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)
     loadLiteral prog late es t
   | .listInit u [e] => do
     rejectTypeName prog u
@@ -379,7 +378,8 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
           && !(prm.ty matches .list _ | .array ..) then
         rejectEmpty fit callee prm.ty es (typeArgs prog es)
       else if !(t matches .list _ | .array ..) || fit matches .init _ then
-        checkExprAs prog false (.list t es) load.retains none (load.borrowedBy prm)
+        withStanding (elementCallee callee && (← get).standing) <|
+          checkExprAs prog false (.list t es) load.retains none (load.borrowedBy prm)
       else do
         let elemFit := if fit matches .overload "extend" then fit else Fit.call
         let u ← literalElem prog elemFit t es.length

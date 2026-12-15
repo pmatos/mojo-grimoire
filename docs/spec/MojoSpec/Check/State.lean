@@ -123,7 +123,7 @@ history. The changes since a mark are exactly the suffix after that many
 changes in chronological order. There are none since the current mark.
 :::
 
-:::readable MojoGrimoire.Check.Path MojoGrimoire.Check.VarState MojoGrimoire.Check.Phase MojoGrimoire.Check.State MojoGrimoire.Check.CheckM MojoGrimoire.Check.Stage MojoGrimoire.Check.flowCheckAt MojoGrimoire.Check.flowCheck MojoGrimoire.Check.flowThrowAt MojoGrimoire.Check.flowThrow MojoGrimoire.Check.InstEvent MojoGrimoire.Check.LoopEdge MojoGrimoire.Check.restoreKeeping MojoGrimoire.Check.inTypePhase MojoGrimoire.Check.instCheck MojoGrimoire.Check.instThrow MojoGrimoire.Check.instRecord
+:::readable MojoGrimoire.Check.Path MojoGrimoire.Check.VarState MojoGrimoire.Check.Phase MojoGrimoire.Check.State MojoGrimoire.Check.CheckM MojoGrimoire.Check.Stage MojoGrimoire.Check.flowCheckAt MojoGrimoire.Check.flowCheck MojoGrimoire.Check.flowThrowAt MojoGrimoire.Check.flowThrow MojoGrimoire.Check.InstEvent MojoGrimoire.Check.LoopEdge MojoGrimoire.Check.restoreKeeping MojoGrimoire.Check.inTypePhase MojoGrimoire.Check.instCheck MojoGrimoire.Check.instThrow MojoGrimoire.Check.instRecord MojoGrimoire.Check.withStanding MojoGrimoire.Check.standingLiteral
 Reachable paths must meet ownership rules. A literal condition may rule out a path, and a return ends one. Unreachable statements still require valid names and types.
 *Definition: validation's state.* A path $`\pi = f_1 \dots f_n` names a
 part of a variable: the empty path $`\epsilon` is the variable itself, and
@@ -156,7 +156,12 @@ copies (`copyChecks`), and another rejects every temporary origin
 argument (`strictOrigins`); an accepted temporary is named and kept
 alive, a place's index among them. A last flag
 rejects the test of an $`\mathsf{Int}` or a list, in the check of a
-program that holds a constant test that makes code dead (`folds`). It
+program that holds a constant test that makes code dead (`folds`).
+Another says whether the literal being checked is a value where it
+stands, so that it builds each literal among its elements in its turn
+(`standing`); a check runs with it set or cleared, and restores it after
+(`withStanding`). A literal stands so when a list or an array type is
+expected of it (`standingLiteral`). It
 holds, last, the structs that the program's declarations resolve in their
 order (`resolved`, `resolvedInOrder`), the same for every body of the
 program. The flow phase checks a function up to a
@@ -255,7 +260,7 @@ MojoGrimoire.Check.VarState 5423415296378895444
 
 MojoGrimoire.Check.Phase 14542947424897948214
 
-MojoGrimoire.Check.State 2425744317258608195
+MojoGrimoire.Check.State 3905509341458498709
 
 MojoGrimoire.Check.CheckM 15563031731104366237
 
@@ -271,15 +276,15 @@ MojoGrimoire.Check.flowThrow 8185863004467649543
 
 MojoGrimoire.Check.InstEvent 6456791325905002468
 
-MojoGrimoire.Check.restoreKeeping 15291943460868394226
+MojoGrimoire.Check.restoreKeeping 10576251702340123904
 
-MojoGrimoire.Check.inTypePhase 2518042769160885937
+MojoGrimoire.Check.inTypePhase 7575013621338849178
 
 MojoGrimoire.Check.instCheck 4199956552677207540
 
 MojoGrimoire.Check.instThrow 6350863323766318582
 
-MojoGrimoire.Check.instRecord 12080511153927768094
+MojoGrimoire.Check.instRecord 3059807560303102768
 
 MojoGrimoire.Check.splitPlace 8045017396450353270
 
@@ -316,4 +321,8 @@ MojoGrimoire.Check.piecesTo 12720132650290453631
 MojoGrimoire.Check.LoopEdge 11453451547526001724
 
 MojoGrimoire.Check.mutableBinding 2724985546355297823
+
+MojoGrimoire.Check.withStanding 9021387921993073728
+
+MojoGrimoire.Check.standingLiteral 16474895941892548515
 ```

@@ -165,9 +165,8 @@ theorem stripExprs_elabOps (ctx : Ctx) (es : List Expr) (after held : List Place
   | [] => simp [elabOps, stripExprs]
   | e :: rest =>
     simp only [elabOps]
-    split
-    · simp [stripExprs, stripExpr_elabLate, stripExprs_elabOps ctx rest after]
-    · split <;> simp [stripExprs, stripExpr_elabExpr, stripExpr_elabLate, stripExprs_elabOps ctx rest after]
+    split <;> (try split) <;> (try split) <;>
+      simp [stripExprs, stripExpr_elabExpr, stripExpr_elabLate, stripExprs_elabOps ctx rest after]
 termination_by structural es
 
 /-- Elaborating an operand read late, a subscript or a literal, only

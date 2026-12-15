@@ -69,6 +69,8 @@ recommended; the human chose to model them now.
   The element type must conform to [Equatable](semantics-comparison-traits.md).
   The element is the receiver, `v` the argument, in list order.
   `count` tests every element and `__contains__` stops at the first match.
+  An element of a list of lists that is the argument itself, as in
+  `xss.count(xss[0])`, is equal to it with no element compared (#1397).
   Iteration requires copyable elements at instantiation (#194, #1178).
 - `__getitem__(i)` with one argument is the subscript `xs[i]`, which the
   compiler's subscript calls: inference makes it that subscript

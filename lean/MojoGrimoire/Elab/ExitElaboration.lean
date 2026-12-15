@@ -37,14 +37,14 @@ theorem elabExpr_exits (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) 
   cases e <;> simp only [elabExpr, elabOps_exits, elabExpr_exits, elabPlaceSum_exits, elabLate_exits,
     directArgs_exits, directOf_exits, locOperand_exits, opKeep_exits, placeUses_exits,
     literalReads_exits, opAt_exits, transferredIn_exits, withExits_sl, uses_exits,
-    transferredArgs_exits, refSlots_exits, copies] <;> rfl
+    transferredArgs_exits, refSlots_exits, copies, inTurn_exits] <;> rfl
 termination_by structural e
 
 theorem elabOps_exits (ctx : Ctx) (es : List Expr) (after held : List Place)
     (copies : List (List Place)) :
     elabOps (ctx.withExits x) es after held copies = elabOps ctx es after held copies := by
   cases es <;> simp only [elabOps, elabOps_exits, elabLate_exits, elabExpr_exits, argLoads,
-    loadUses_exits, placeUses_exits, literalReads_exits] <;> rfl
+    loadUses_exits, placeUses_exits, literalReads_exits, inTurn_exits, plain_exits] <;> rfl
 termination_by structural es
 
 theorem elabLate_exits (ctx : Ctx) (e : Expr) (after held due : List Place) :
@@ -92,7 +92,7 @@ theorem storeSplit_exits (p : Place) (e e' : Expr) (d : List Place) :
 
 theorem elabAssign_exits (p : Place) (e : Expr) (after : List Place) :
     elabAssign (ctx.withExits x) p e after = elabAssign ctx p e after := by
-  simp only [elabAssign, storeSplit_exits, buildInPlace_exits, elabExpr_exits, elabPlace_exits,
+  simp only [elabAssign, storeSplit_exits, buildInPlace_exits, valueOf_exits, elabExpr_exits, elabPlace_exits,
     keptSlots_exits, consumedIn_exits, consumedIndex_exits, partlyMoved_exits, withExits_sl,
     uses_exits, locSlots_exits, dying_exits, moves_exits]
   rfl
@@ -109,7 +109,7 @@ theorem elabPrintArgs_exits (args : List Expr) (after : List Place) :
 
 theorem elabReturn_exits : elabReturn (ctx.withExits x) = elabReturn ctx := by
   funext e
-  simp only [elabReturn, elabPlace_exits, elabExpr_exits, opKeep_exits]
+  simp only [elabReturn, elabPlace_exits, valueOf_exits, elabExpr_exits, opKeep_exits]
   rfl
 
 end MojoGrimoire.Elab

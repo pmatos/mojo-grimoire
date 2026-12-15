@@ -185,7 +185,9 @@ copies are checked (`copyChecks`, cleared only while a value or a call's
 arguments are matched again before their copies, `copyLast`), whether a
 temporary origin argument is rejected (`strictOrigins`), whether the test
 of an `Int` or a list is rejected, in a program where a constant test
-makes code dead (`folds`, #346), what the
+makes code dead (`folds`, #346), whether the literal being checked
+initializes a value where it stands, so that it builds each literal among
+its elements in its turn (`standing`, #1397), what the
 instantiation phase records (`InstEvent`), and the structs that the
 declarations resolve in their order (`resolved`, `resolvedInOrder`), which
 the body never changes (#880). Inside a loop's body, `loop`
@@ -205,6 +207,7 @@ structure State where
   copyChecks : Bool := true
   strictOrigins : Bool := false
   folds : Bool := false
+  standing : Bool := false
   events : List InstEvent := []
   resolved : List Name
   loop : Option Nat := none
@@ -215,6 +218,22 @@ structure State where
 /-- The monad of the checker: it reads and updates the state, and may reject
 the program. -/
 abbrev CheckM := StateT State (Except CheckError)
+
+/-- Whether `e` is a literal of a list or an array, which builds each
+literal among its elements in its turn where it initializes a value
+(`standing`, #1397): what such an inner literal's elements read is read
+when it is built, before a later element changes it. -/
+def standingLiteral : Expr → Bool
+  | .list t _ | .withDrops (.list t _) .. => (t matches .list _ | .array ..)
+  | _ => false
+
+/-- Runs `x` with `standing` set to `b`, and restores it after. -/
+def withStanding {α : Type} (b : Bool) (x : CheckM α) : CheckM α := do
+  let s := (← get).standing
+  modify ({ · with standing := b })
+  let r ← x
+  modify ({ · with standing := s })
+  pure r
 
 /-- Runs a check of the flow stage `k` on a reachable path, in the
 flow phase from that stage onward or when all checks are requested. After

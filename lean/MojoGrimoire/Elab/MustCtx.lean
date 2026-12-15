@@ -57,6 +57,14 @@ theorem op : opKeep { ctx with mustWrite := w } = opKeep ctx := by
   simp only [opKeep, direct ctx w]
   rfl
 
+theorem inTurn (c : Ctx) (e : Expr) : { c with mustWrite := w }.inTurn e = c.inTurn e := rfl
+
+theorem plain (c : Ctx) : { c with mustWrite := w }.plain = { c.plain with mustWrite := w } := by
+  unfold Ctx.plain; split <;> rfl
+
+theorem valueOf (c : Ctx) (e : Expr) :
+    { c with mustWrite := w }.valueOf e = { c.valueOf e with mustWrite := w } := rfl
+
 mutual
 theorem expr (c : Ctx) (top : Bool) (e : Expr) (after : List Place) :
     elabExpr { c with mustWrite := w } top e after = elabExpr c top e after := by
@@ -65,12 +73,13 @@ theorem expr (c : Ctx) (top : Bool) (e : Expr) (after : List Place) :
     simp only [copyDrops, copyGroups, load c w]
     rfl
   cases e <;> simp only [elabExpr, expr c, ops c, late c, placeSum c, args c w, direct c w,
-    transferred c w, places c w, copies, op c w] <;> rfl
+    transferred c w, places c w, copies, op c w, inTurn w c] <;> rfl
 termination_by structural e
 
 theorem ops (c : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place)) :
     elabOps { c with mustWrite := w } es after held copies = elabOps c es after held copies := by
-  cases es <;> simp only [elabOps, expr c, ops c, late c, places c w, argLoads, load c w] <;> rfl
+  cases es <;> simp only [elabOps, expr c, ops c, places c w, argLoads, load c w,
+    inTurn w c, plain w c, expr c.plain, late c.plain] <;> rfl
 termination_by structural es
 
 theorem late (c : Ctx) (e : Expr) (after held due : List Place) :
@@ -103,7 +112,7 @@ theorem printArgs (as : List Expr) (after : List Place) :
 
 theorem ret : elabReturn { ctx with mustWrite := w } = elabReturn ctx := by
   funext e
-  cases e <;> simp only [elabReturn, op ctx w, place w ctx, expr w ctx]
+  cases e <;> simp only [elabReturn, op ctx w, place w ctx, valueOf w ctx, expr w (ctx.valueOf _)]
 
 theorem moved (s : Stmt) :
     partlyMoved { ctx with mustWrite := w } s = partlyMoved ctx s := by
@@ -125,7 +134,7 @@ theorem build : buildInPlace { ctx with mustWrite := w } = buildInPlace ctx := b
 theorem assign (p : Place) (e : Expr) (after : List Place)
     (h : retained ctx.sl w after (.assign p e) = retained ctx.sl ctx.mustWrite after (.assign p e)) :
     elabAssign { ctx with mustWrite := w } p e after = elabAssign ctx p e after := by
-  simp only [elabAssign, h, place w ctx, expr w ctx, consumed ctx w, index ctx w,
+  simp only [elabAssign, h, place w ctx, valueOf w ctx, expr w (ctx.valueOf _), consumed ctx w, index ctx w,
     moved ctx w, build ctx w]
   rfl
 

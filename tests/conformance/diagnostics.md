@@ -121,7 +121,7 @@ while keyword arguments are outside the subset (#352).
 ## Initialization
 
 Five whole-message patterns give `noMatchingInit`. See the
-[initialization decisions](../../docs/decisions/conformance-classes.md#initializations-that-fit-no-initializer)
+[initialization decisions](../../docs/decisions/conformance-classes-init.md#initializations-that-fit-no-initializer)
 for positions where the same expression gets a different message.
 Since the 1.4 nightly, an element of a list literal that does not
 convert to an expected function type is `cannot implicitly convert 'T'

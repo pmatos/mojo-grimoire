@@ -52,8 +52,8 @@ its destruction to the callee.
 
 A reachable call of derived equality instantiates the field comparisons
 of its struct. A search instantiates the element comparison, even if the
-sequence happens to be empty. Searching a list or comparing it as a
-field also requires copyable elements at instantiation. In a search, a
+sequence happens to be empty. Searching a list also requires copyable
+elements at instantiation; comparing it as a field does not (#1397). In a search, a
 failure in the element comparison takes precedence over that iteration
 constraint (`rejected/equatable_search_field`). The rules and
 overrides are in [comparison traits](semantics-comparison-traits.md)

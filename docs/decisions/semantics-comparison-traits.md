@@ -46,7 +46,10 @@ signature after the source members, even when no comparison is used.
 `Int` and `Bool` conform. A list or array conforms when its element type
 does. A struct conforms by declaring either trait. Equality on a sequence
 field checks lengths and compares elements from the start until a pair
-differs. Derived field comparisons and sequence element comparisons test
+differs. A list read from the same place on both sides is equal to
+itself, and no element is compared: `a == a` calls no `__eq__` of the
+elements of `a`'s list fields, while an array field still compares its
+elements (#1397). Derived field comparisons and sequence element comparisons test
 for a difference with `__ne__`. Searches invoke the declared or derived
 `__eq__` with the left value as receiver, borrowing both operands.
 
@@ -55,8 +58,9 @@ An override can compare fields without requiring their types to conform.
 A caller can also construct the struct without instantiating equality.
 A [list search](semantics-list-methods.md) or an
 [array search](semantics-array-methods.md) needs the element's
-conformance once the arguments match. Searching a list or comparing it
-through the trait also instantiates iteration, which requires copyable
-elements. The [error classes](conformance-classes-traits.md) distinguish
+conformance once the arguments match. Searching a list also
+instantiates iteration, which requires copyable elements. Comparing a
+list through the trait borrows its elements, which need not be
+copyable (#1397). The [error classes](conformance-classes-traits.md) distinguish
 these requirements (#194, #1178). Direct array and list comparison
 operators on struct elements remain part 3 of #166.

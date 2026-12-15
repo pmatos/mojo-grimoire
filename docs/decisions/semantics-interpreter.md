@@ -54,7 +54,16 @@ corrected against the compiler's recorded results (#25):
   `print([x], bump(x))` prints `[2] 2`. Its other elements are evaluated
   in turn, and what the later operands use lives through them (#671):
   `show([g.n + 1], bump(g))` adds before `bump` runs, and `g` lives
-  until `bump` is done. The operand of a unary
+  until `bump` is done. A literal of which a list or an array type is
+  expected, as the value of a declaration, an assignment or a `return`,
+  not an operand, builds
+  each literal among its elements, at any depth, in its turn (#1397):
+  `var ys: List[List[Int]] = [[x], [bump(x)]]` gives `[[1], [2]]`, while
+  `f([[x], [bump(x)]])` passes `[[2], [2]]`, and so do
+  `qq.append([[x], [bump(x)]])` and the untyped `var q = [[x], [bump(x)]]`.
+  Such an inner literal destroys what it last uses once it is built: in
+  `var q: List[List[Int]] = [[s.v], [rd(s.w)]]`, with `s` a struct that
+  has a destructor, `s` dies before `rd` runs. The operand of a unary
   operator, of `and` and of `or` is read at once, as the compiler does. An
   `Int`, a `Bool` or a `TrivialRegisterPassable` struct passed to a `read`
   parameter, or as a `read` receiver, is passed by value (#217).

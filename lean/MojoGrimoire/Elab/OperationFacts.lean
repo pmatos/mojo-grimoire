@@ -60,7 +60,7 @@ theorem elabOps_uses (ctx : Ctx) (es : List Expr) (after held : List Place) (cop
   | [] => simp [elabOps, usesList]
   | e :: rest =>
     simp only [elabOps]
-    split <;> (try split) <;> simp [usesList, elabExpr_uses, elabLate_uses, elabOps_uses]
+    split <;> (try split) <;> (try split) <;> simp [usesList, elabExpr_uses, elabLate_uses, elabOps_uses]
 termination_by structural es
 
 /-- Elaboration finds the slots that an operand read late, a subscript or
@@ -164,7 +164,7 @@ theorem elabOps_dropped (ctx : Ctx) (es : List Expr) (after held : List Place) (
   | [] => simp [elabOps, droppedList]
   | e :: rest =>
     simp only [elabOps]
-    split <;> (try split) <;> simp [droppedList, elabExpr_dropped, elabLate_dropped, elabOps_dropped]
+    split <;> (try split) <;> (try split) <;> simp [droppedList, elabExpr_dropped, elabLate_dropped, elabOps_dropped]
 termination_by structural es
 
 /-- Elaboration finds the slots that the elaborated operand read late, a

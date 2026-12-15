@@ -41,6 +41,7 @@ import MojoSpec.Check.Binary
 import MojoSpec.Check.Elems
 import MojoSpec.Check.Range
 import MojoSpec.Check.ListInit
+import MojoSpec.Check.LiteralConvert
 import MojoSpec.Check.Expr
 import MojoSpec.Check.PrintDrops
 import MojoSpec.Check.Ref
@@ -154,6 +155,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Range "The arguments of range" MojoSpec.Check.Range (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ListInit "The argument of a new list" MojoSpec.Check.ListInit (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.LiteralConvert "Literals converted where they stand" MojoSpec.Check.LiteralConvert (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Expr "Expressions and arguments" MojoSpec.Check.Expr (level := 1)}
 

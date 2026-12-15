@@ -250,6 +250,21 @@ def literalElemLocs :
     (ps ++ (match e with | .list .. => literalPlaceLocs e | _ => []), k) :: literalElemLocs es ls
   | _, ls => ls
 
+/-- `ls`, the places of the elements `es` of a literal that initializes a
+value where it stands, as checked: a literal among them, an `Int` of one
+element included, is built in its turn (`standing`, #1397), so what it
+reads is read then, and not once the enclosing literal is built. -/
+def standingLocs :
+    List Expr → List (List Place × Nat) → List (List Place × Nat)
+  | e :: es, (ps, k) :: ls =>
+    (if e matches .list .. | .withDrops (.list ..) .. then [] else ps, k) :: standingLocs es ls
+  | _, ls => ls
+
+/-- Rechecks the places `ls` of the elements `es` of a literal once it is
+built, where it stands or not (`standing`). -/
+def recheckBuilt (prog : Program) (es : List Expr) (ls : List (List Place × Nat)) : CheckM Unit := do
+  recheckLocs prog ((if (← get).standing then standingLocs else literalElemLocs) es ls)
+
 /-- Rechecks the operands among `es`, read from their `lateLocs`, with
 `recheckLocs`. `ks` holds, for each operand, how many changes were recorded
 once it was checked. -/

@@ -44,7 +44,7 @@ origin argument fills the hidden variable it has when it is
 read, and the call's cleanup destroys the hidden variables it made last
 made first, by their numbers. When values are destroyed is in `MojoGrimoire.Interp.Machine`.
 
-:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.invertStruct MojoGrimoire.Interp.invertedResult MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock
+:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock
 *Definition: evaluation.* Every function below takes fuel and spends one
 unit at each step; with none left, the run stops with `outOfFuel`.
 
@@ -100,11 +100,8 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   twice instead. These rules apply to the left operand in `logicWith`.
   `not` and $`\mathsf{truth}` read a place in place, and destroy
   a temporary operand once they test it (`testedResult`). `~x` inverts
-  `x` directly. A struct's `not x` inverts its test result. Inversion
-  (`invertedResult`) acts directly on an $`\mathsf{Int}` or a
-  $`\mathsf{Bool}`. For a test that gives a struct, it calls
-  $`\mathtt{\_\_invert\_\_}` in place on a reference the test gives
-  or on the value the test made, which dies once the call is done.
+  `x` directly. A struct's `not x` inverts its test result, as
+  `MojoGrimoire.Interp.Invert` says.
   The operands of an operator, the elements of a list literal and the
   values printed are evaluated left to right, and those that are places,
   or calls that return a reference, are read after the last one is
@@ -120,7 +117,11 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   (`loadFirst`); a `var` or `deinit` argument and receiver that are
   transfers are moved last of all, after the other operands. The operand of
   a unary operator, `and` or `or` is read at once, and a list literal reads
-  its elements in order when it is built.
+  its elements in order when it is built. A literal of which a list or an
+  array type is expected, as the value of a declaration, an assignment or
+  a `return`, not an operand nor the argument of a list's method, builds each literal among its elements, at any depth, in its
+  turn (`standingOperand`): `[[x], bump(x)]` reads `x` before `bump`
+  changes it.
   $`\mathsf{drops}(e; p^*; q^*; r^*)` evaluates $`e`, destroying the
   values in $`p^*` once a call's arguments are read, before it is made,
   those in $`q^*` once the callee returns, before the temporaries among
@@ -233,15 +234,15 @@ MojoGrimoire.Interp.runBody 18011803133055216092
 
 MojoGrimoire.Interp.destroyOwned 1721220060323317868
 
-MojoGrimoire.Interp.placeRef 16856899076289159235
+MojoGrimoire.Interp.placeRef 11249620154499481812
 
-MojoGrimoire.Interp.evalExpr 1560552165617155435
+MojoGrimoire.Interp.evalExpr 16554510480071433558
 
-MojoGrimoire.Interp.evalResult 8554583103561981561
+MojoGrimoire.Interp.evalResult 16655202948328834298
 
 MojoGrimoire.Interp.dropAll 9043577239811554050
 
-MojoGrimoire.Interp.evalOperand 16197486268796622741
+MojoGrimoire.Interp.evalOperand 14331728056280839924
 
 MojoGrimoire.Interp.loadOperand 1141080687314807978
 
@@ -251,27 +252,23 @@ MojoGrimoire.Interp.loadArgs 17931424345602329905
 
 MojoGrimoire.Interp.loadArg 18238446453365895077
 
-MojoGrimoire.Interp.evalLogic 14969021657141232798
+MojoGrimoire.Interp.evalLogic 6121578416360805553
 
-MojoGrimoire.Interp.evalArgs 10438229567742509683
+MojoGrimoire.Interp.evalArgs 5827356024295806437
 
 MojoGrimoire.Interp.callFun 12665040619795759761
 
-MojoGrimoire.Interp.evalCall 7313710529327453224
-
-MojoGrimoire.Interp.invertStruct 6960215752154014351
-
-MojoGrimoire.Interp.invertedResult 14787649939908069454
+MojoGrimoire.Interp.evalCall 5503635718755228758
 
 MojoGrimoire.Interp.evalListArg 16504199337589820247
 
 MojoGrimoire.Interp.evalRef 12358537405810581053
 
-MojoGrimoire.Interp.execStmt 16222610547621217051
+MojoGrimoire.Interp.execStmt 9323296903225149838
 
-MojoGrimoire.Interp.evalReturn 8451609254964702782
+MojoGrimoire.Interp.evalReturn 3388073679843904885
 
-MojoGrimoire.Interp.execWhile 5674481758361219206
+MojoGrimoire.Interp.execWhile 1588876001168448887
 
 MojoGrimoire.Interp.execBlock 10485332126775171105
 ```

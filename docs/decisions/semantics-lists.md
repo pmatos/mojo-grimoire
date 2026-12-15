@@ -79,7 +79,7 @@ Lists, `List[T]`, follow the rules of
   subset (#180). The compiler reports a
   `List[T]` source whose elements cannot be copied as "cannot construct
   'List[T]' with itself", which the suite also maps to `noMatchingInit`
-  ([conformance-classes.md](conformance-classes.md#initializations-that-fit-no-initializer)).
+  ([conformance-classes-init.md](conformance-classes-init.md#initializations-that-fit-no-initializer)).
 - For `List[T](range(…))`, see [constructing a list from a range](semantics-list-ranges.md).
 - `List[T](capacity=n)` stays a syntax error: the model does not read
   keyword arguments.

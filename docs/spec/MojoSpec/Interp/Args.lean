@@ -121,7 +121,8 @@ left it (Appendix A). A value that builds its result there destroys the old
 element between the two, at the place the evaluated indices name
 (`locatedDrops`). The evaluator passes its own functions for locating a
 place, evaluating and reading an operand, and evaluating the value
-(`assignTo`).
+(`assignTo`). The value initializes the place where it stands, so it
+builds the literals among its elements in their turn.
 :::
 
 :::readable MojoGrimoire.Interp.testedResult
@@ -213,7 +214,7 @@ MojoGrimoire.Interp.intElem 7356834930560114199
 
 MojoGrimoire.Interp.fixIndices 14809767080756448585
 
-MojoGrimoire.Interp.assignTo 9699679412841164871
+MojoGrimoire.Interp.assignTo 10073007364365096461
 
 MojoGrimoire.Interp.testedResult 5543794586588491712
 
