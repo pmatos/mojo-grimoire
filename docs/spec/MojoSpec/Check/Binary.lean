@@ -165,9 +165,10 @@ getter of `r` that takes its index by value, and a `c` that cannot be
 copied implicitly, `[r[c], 2] + [1, zz]` reports the unknown name `zz`,
 and `[r[h], 2] - r[c]` the copy of `c`, whatever the error in `r[h]` is.
 
-The right operand is not read when the values in the literal, at any depth
-(`leavesTy`), have more than one type, or are $`\mathsf{Bool}`s or
-functions: the misfit of such a literal comes first.
+Such a subscript in the right operand is read first only when the values in
+the literal, at any depth, are $`\mathsf{Int}`s (`leavesTy`). The error of
+any other literal comes before it, though the right operand is still typed
+first: `[True, 1] - zz` reports `zz`.
 
 In a list multiplied by a literal, as in `xs * [r[c], 1]`, a literal whose
 values have one type is read before its misfit. With values of two types, as in `xs * [r[c], True]`, the misfit comes first.
@@ -199,8 +200,8 @@ are:
   and the check fails in the type phase, both operands' own expressions
   are typed first (`typedFirst`), so an error in the right operand comes
   before the literal's copy;
-* when the operation fails in the type phase, its operands are typed
-  first, as `failedOperands` says, so an error in them comes before the
+* when an operation other than `and` and `or` fails in the type phase, its
+  operands are typed first, as `failedOperands` says, so an error in them comes before the
   failure;
 * when the operator does not fit the operands' types, the subscripts read
   late among the elements of a literal on the left are read, the copies of
@@ -289,7 +290,7 @@ MojoGrimoire.Check.expectLiteralArg 11647629737229008436
 
 MojoGrimoire.Check.expectLiteralArg_notBool 5972446331926751375
 
-MojoGrimoire.Check.failedOperands 7769721178861381329
+MojoGrimoire.Check.failedOperands 11039062668417667239
 
 MojoGrimoire.Check.literalLeaves 9072907872189795657
 

@@ -70,20 +70,14 @@ def foldable : Expr → Bool
   | .list .int [a] => foldable a
   | _ => false
 
-/-- Whether `e` is a subscript whose getter is called late (`lateGetter`). -/
-def lateRead (prog : Program) : Expr → Bool
-  | .call f _ => lateGetter prog f
-  | _ => false
-
 /-- Forms a literal of annotation `written`, with type `expected` expected
 of it, and gives its inferred type. `elements` converts its elements in
 order under the supplied element expectation, preserving their count.
 It is called once. Fresh inference and retyping differ only in that
 conversion; the literal's annotation and result type follow the same rules.
 An open singleton expected as `Int` becomes its element when that element
-is an `Int`, unless it is `foldable` or a subscript read late, which an
-operator reads in another order beside a literal (#1398). Explicit annotations take precedence. -/
-def literalResult (prog : Program) (written expected : Ty) (elements : Ty → List (Expr × Option Ty)) :
+is an `Int`, unless it is `foldable`. Explicit annotations take precedence. -/
+def literalResult (written expected : Ty) (elements : Ty → List (Expr × Option Ty)) :
     Expr × Option Ty :=
   let intExpected := written == .unknown && expected == .int
   let t := if written == .unknown then openLiteralTy expected else written
@@ -91,7 +85,7 @@ def literalResult (prog : Program) (written expected : Ty) (elements : Ty → Li
   if intExpected then
     match es with
     | [(e, te)] =>
-      if te == some .int then (if foldable e || lateRead prog e then .list .int [e] else e, some .int)
+      if te == some .int then (if foldable e then .list .int [e] else e, some .int)
       else (.list .unknown [e], te.map (.array · 1))
     | es => (.list .int (es.map (·.1)), some .int)
   else
@@ -163,7 +157,7 @@ literal depends on the type expected of it. Any other expression stays,
 with the type its form gives (`TyEnv.leafTy`). -/
 def TyEnv.retype (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option Ty
   | .list .unknown es =>
-    literalResult prog .unknown exp (fun u => env.retypeList prog u es)
+    literalResult .unknown exp (fun u => env.retypeList prog u es)
   | e => (e, env.leafTy prog e)
 
 /-- Each of the expressions `es`, inferred with no type expected, once it

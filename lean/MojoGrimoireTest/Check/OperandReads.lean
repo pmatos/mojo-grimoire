@@ -46,6 +46,7 @@ private def error (stmt : String) : Option CheckError :=
 
 private def copies (stmt : String) : Bool := error stmt matches some (.implicitCopy _)
 private def mismatch (stmt : String) : Bool := error stmt matches some (.typeMismatch ..)
+private def noInit (stmt : String) : Bool := error stmt matches some (.noMatchingInit _)
 private def unknown (stmt : String) : Bool := error stmt matches some (.unknownVariable _)
 
 -- Beside a literal, the right operand is read first.
@@ -77,8 +78,15 @@ private def unknown (stmt : String) : Bool := error stmt matches some (.unknownV
 #guard copies "print(List[Int]([nc[c], zz]))"
 #guard error "print(List[Int](ri[h]))" matches some (.noMatchingInit _)
 #guard mismatch "print(List[Int]([ri[h], 1]))"
--- A literal of one element keeps its form beside an operator.
-#guard copies "print([ri[h]] * rc[c])"
-#guard mismatch "print(ri[h] * rc[c])"
+-- A literal inside another is built first, so its copies come first.
+#guard copies "print(List[Int]([1, [rc[c]]]))"
+-- Not so when the first element is a literal, or beside another argument:
+-- nothing can match, so no subscript is read late.
+#guard noInit "print(List[Int]([[1], rc[c]]))"
+#guard noInit "print(List[Int](rc[c], 1))"
+#guard noInit "print(List[Int](1, [ri[h], 2]))"
+#guard copies "print(List[Int](ri[h], nc[c]))"
+#guard unknown "print(List[Int](ri[h], zz))"
+#guard error "xs.__init__(ri[h], 1)" matches some (.noMatchingMethod _)
 
 end MojoGrimoireTest.Check.OperandReads

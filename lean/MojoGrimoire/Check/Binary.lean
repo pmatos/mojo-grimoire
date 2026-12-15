@@ -257,9 +257,9 @@ def leavesTy (prog : Program) (e : Expr) : CheckM (Option Ty) := do
 /-- Types the operands of `op`, no `and` or `or`, once its check failed, as
 the compiler had typed them by then (#1398). Beside a literal `a`, whose
 elements `ownA` types, `b` is typed (`ownB`), and the subscripts read late
-in a `b` that is no literal are read, before those in `a` are. Not so when
-the values in `a` (`literalLeaves`) have no one type, or are `Bool`s or
-functions: their misfit comes first. A literal that multiplies a list, of values of one type, is read
+in a `b` that is no literal are read, before those in `a` are. This holds
+when the values in `a` (`literalLeaves`) are `Int`s: the error of any
+other literal comes first. A literal that multiplies a list, of values of one type, is read
 before its misfit too. -/
 def failedOperands (prog : Program) (op : BinOp) (a b : Expr) (typeA : CheckM Ty)
     (ownA ownB : Bool → CheckM Unit) : CheckM Unit := do
@@ -267,7 +267,7 @@ def failedOperands (prog : Program) (op : BinOp) (a b : Expr) (typeA : CheckM Ty
     ownA false
     ownB false
     unless b matches .list .. do
-      unless (← leavesTy prog a) matches none | some .bool | some (.fn ..) do ownB true
+      if (← leavesTy prog a) matches some .int | some .unknown then ownB true
   else if op == .mul && b matches .list .. && (← operandTy prog a) matches some (.list _) then
     if (← leavesTy prog b).isSome then
       discard typeA

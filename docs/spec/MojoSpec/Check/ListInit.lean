@@ -31,7 +31,7 @@ consumed. A variable, or a field of one, is not used: it may be
 uninitialized.
 :::
 
-:::readable MojoGrimoire.Check.checkListSource
+:::readable MojoGrimoire.Check.checkListSource MojoGrimoire.Check.misfitFirstIn
 *Rule: the argument of a new list of elements of type* $`u`. The argument
 $`e` is passed by `ref`, as `len` takes its list: a place is located, its
 type must fit by `iterableFits`, and then it must be initialized; a call
@@ -47,9 +47,11 @@ recorded as changed. The result is a $`\mathsf{List}[u]`.
 
 An argument that fits no initializer is `noMatchingInit`
 $`\mathsf{List}[u]` in the construction, and `noMatchingMethod` in an
-explicit initialization. That misfit comes before an implicit copy of an
-element, or of the index of a subscript read late, but after an error in
-an element's own expression (`misfitBeforeCopies`).
+explicit initialization. For a subscript read late, a literal that holds
+no other literal, or one whose first element is a literal, that misfit comes before an implicit copy that the match
+makes, but after an error in an element's own expression
+(`misfitFirstIn`, `misfitBeforeCopies`). A literal after a first element that is
+none is built first, so its copies come before the misfit.
 
 A call $`\mathsf{range}(e^*)` as the argument, when the program declares no
 function or struct `range` and no variable in scope is named `range`, is
@@ -65,5 +67,7 @@ construct the range ends once its arguments are read (`wrappedDrops`).
 ```pins
 MojoGrimoire.Check.readInitReceiver 6760113957842122373
 
-MojoGrimoire.Check.checkListSource 17019411198003703212
+MojoGrimoire.Check.misfitFirstIn 5917749428726879115
+
+MojoGrimoire.Check.checkListSource 16810417400982276353
 ```

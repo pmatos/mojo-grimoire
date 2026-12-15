@@ -27,12 +27,24 @@ variable, or a field of one, is not used. -/
 def readInitReceiver (prog : Program) (p : Place) : CheckM Unit := do
   if evaluatedReceiver p then let _ ← readPlace prog p
 
+/-- Whether the misfit of `e`, the argument of a new list, comes before the
+copies that its match makes: it is a subscript read late, or a literal that
+holds no other, or whose first element, which gives the type of them all,
+is one. -/
+def misfitFirstIn (prog : Program) : Expr → Bool
+  | .list _ (.list .. :: _) => true
+  | .list _ es => !es.any (· matches .list ..)
+  | .call f _ | .withDrops (.call f _) .. => lateGetter prog f
+  | _ => false
+
 /-- Checks the argument `e` of a new list of elements of type `u`: a place
 is located and read, an open literal typed by its elements
 (`iterableLiteralTy`), a call of the standard library's `range` checked by
 `checkRange`, and any other value checked, by reference when it names a
 location. Its type must be a source that the list copies (`iterableFits`).
-Its misfit comes before the copies that its match makes (`misfitBeforeCopies`).
+Its misfit comes before the copies that its match makes where
+`misfitFirstIn` says so (`misfitBeforeCopies`). A literal after a first
+element that is none is built, and copies, before that misfit.
 `method` tells that the call is `__init__` on a list, whose misfit is
 `noMatchingMethod`, and not `List[u](e)`, whose misfit is
 `noMatchingInit`. -/
@@ -42,7 +54,8 @@ def checkListSource (prog : Program) (u : Ty) (method : Bool) (e : Expr)
     (check : (a : Expr) → sizeOf a ≤ sizeOf e → Bool → CheckM Ty) : CheckM Ty := do
   let misfit : CheckError :=
     if method then .noMatchingMethod "__init__" else .noMatchingInit (.list u)
-  let t ← misfitBeforeCopies (discard (typeArg e (Nat.le_refl _))) <| match shape : e with
+  let order := if misfitFirstIn prog e then misfitBeforeCopies (discard (typeArg e (Nat.le_refl _))) else id
+  let t ← order <| match shape : e with
     | .place p => do
       checkIndices p (by rw [shape]; simp)
       iterableFits prog u (← placeTy prog p) misfit

@@ -27,7 +27,7 @@ and the arguments of `range` as `MojoGrimoire.Check.Range` says.
 Temporary expressions added by the destruction of values fill and
 release hidden variables.
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.printArg MojoGrimoire.Check.printArgs MojoGrimoire.Check.checkOperands MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.printArg MojoGrimoire.Check.printArgs MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
@@ -136,12 +136,12 @@ type:
   In the first, a $`u` in which a variable hides a name is `valueAsType`
   (`rejectHidden`), with any number of arguments. In the second, the
   indices and the type of $`p` come first. With any other number of
-  arguments than one, each is checked, and then a call with any argument
-  is `noMatchingMethod`;
-* $`\mathsf{List}[u](e^+)` with more than one argument checks each
-  argument on its own, locating a place without reading it, and is then
-  rejected as `noMatchingInit` $`\mathsf{List}[u]`: no initializer of
-  `List` takes its elements;
+  arguments than one, each is typed (`ownArgs`), and then a call with any
+  argument is `noMatchingMethod`;
+* $`\mathsf{List}[u](e^+)` with more than one argument types each
+  argument on its own (`ownArgs`), without reading a place or a subscript
+  read late, and is then rejected as `noMatchingInit` $`\mathsf{List}[u]`:
+  no initializer of `List` takes its elements;
 * a call of the standard library's `print`, when the program declares no
   function or struct `print` and no variable of that name hides it, types
   its arguments, checks and marks them (`printArg`, `printArgs`),
@@ -265,9 +265,7 @@ MojoGrimoire.Check.printArg 8958904357218348338
 
 MojoGrimoire.Check.printArgs 2881642885578557092
 
-MojoGrimoire.Check.checkExprAs 11501663143796788669
-
-MojoGrimoire.Check.checkOperands 12088102038087323702
+MojoGrimoire.Check.checkExprAs 15082221880510230210
 
 MojoGrimoire.Check.typeArg 3389059551530699519
 

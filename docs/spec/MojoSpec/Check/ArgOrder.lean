@@ -56,8 +56,8 @@ and the getter's parameter, waits as a failed match of that operation does.
 So in `f(r[p], nope)`, `r[p] + nope` and `print(r[p], nope)`, where the
 getter takes `p` by a copy that is not allowed, the unknown name is
 reported. A misfit of the value itself with its parameter comes before
-that copy too (`lateArg`). The same error in a call inside `i`, as in `f(r[g(p)], nope)`,
-is reported at once. So is one in the left operand of `and` or `or`, in a
+that copy too (`lateArg`). Such a copy or mismatch in a call inside `i`, as
+in `f(r[g(p)], nope)`, is reported at once. So is one in the left operand of `and` or `or`, in a
 value that initializes a variable, and in the subscript of a struct with no
 setter, which are read in turn. So is one that is an element of a literal,
 where the literal initializes a variable, a place assigned to or a

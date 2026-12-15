@@ -40,15 +40,12 @@ otherwise its elements decide. Its elements are expected to have its
 element type.
 :::
 
-:::readable MojoGrimoire.Parse.foldable MojoGrimoire.Parse.lateRead
+:::readable MojoGrimoire.Parse.foldable
 *Definition: a literal that stays.* An expression made only of literals,
 negations, inversions, `not` and binary operators, or of a literal
 $`[e]_{\mathsf{Int}}` of one, reads no place and calls nothing. A literal
 $`[e]` of type $`\mathsf{Int}` that holds one stays a literal, so that
-no index is computed from it, as Mojo computes none. So does one that
-holds a subscript `r[i]` of a struct with a getter and a setter, which is
-read late (`lateRead`): an operator that fails reads its operands in
-another order beside a literal.
+no index is computed from it, as Mojo computes none.
 :::
 
 :::readable MojoGrimoire.Parse.literalResult
@@ -61,8 +58,8 @@ first element's type the result has no inferred type.
 
 An open literal expected to have type $`\mathsf{Int}` expects an
 $`\mathsf{Int}` of every element. A singleton whose element has that type
-becomes the element itself, except that a `foldable` element, or a subscript
-read late, stays inside an $`\mathsf{Int}` literal. A singleton whose element has another type
+becomes the element itself, except that a `foldable` element stays inside
+an $`\mathsf{Int}` literal. A singleton whose element has another type
 stays open and has the inferred array type of that element, if known.
 Other lengths stay annotated $`\mathsf{Int}` for validation to reject.
 These rules apply both when expressions first receive their types and
@@ -140,9 +137,7 @@ MojoGrimoire.Parse.elemExpected 9424719100606871846
 
 MojoGrimoire.Parse.foldable 10186312172601981746
 
-MojoGrimoire.Parse.lateRead 18166196789886973631
-
-MojoGrimoire.Parse.literalResult 9397121675037692688
+MojoGrimoire.Parse.literalResult 14370620064082935418
 
 MojoGrimoire.Parse.TyEnv.leafTy 14415282446256722874
 
@@ -152,7 +147,7 @@ MojoGrimoire.Parse.TyEnv.heldCopy 15498821437162924133
 
 MojoGrimoire.Parse.converts 522835092726115506
 
-MojoGrimoire.Parse.TyEnv.retype 7134126776395962761
+MojoGrimoire.Parse.TyEnv.retype 629311793861328177
 
 MojoGrimoire.Parse.TyEnv.retypeList 6131890073734193968
 

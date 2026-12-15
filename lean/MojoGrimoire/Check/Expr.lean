@@ -83,8 +83,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
         (fun a _ asRef => checkExprAs prog asRef a)
     | some u, args => do
       readInitReceiver prog p
-      checkOperands prog args
-      unless args.isEmpty do throw (CheckError.noMatchingMethod m)
+      unless args.isEmpty do rejectAfter (ownArgs prog args) (.noMatchingMethod m)
       pure (.list u)
     | none, args => do
       let sig ← calledMethodSig prog t m args.length (typeArgs prog args)
@@ -130,8 +129,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       (fun a _ asRef => checkExprAs prog asRef a)
   | .listInit u args => do
     rejectTypeName prog u
-    checkOperands prog args
-    throw (CheckError.noMatchingInit (.list u))
+    rejectAfter (ownArgs prog args) (.noMatchingInit (.list u))
   | .withDrops e pre early post =>
     checkCleanup prog e late target pre (early ++ post) (checkExprAs prog asRef e · target)
   | .temp x e => do
@@ -246,19 +244,6 @@ def lenFirst (prog : Program) : Expr → CheckM Ty
   | .list (.array ..) es => lenLiteral prog true es
   | e => checkExprAs prog false e true
   termination_by e => (sizeOf e, 4)
-
-/-- Checks each of the arguments `args` of `List[u](…)` on its own: a place
-is located, and any other expression checked, before the call is rejected. -/
-def checkOperands (prog : Program) : List Expr → CheckM Unit
-  | [] => pure ()
-  | .place p :: args => do
-    checkIndices prog p
-    let _ ← placeTy prog p
-    checkOperands prog args
-  | e :: args => do
-    let _ ← checkExprAs prog false e
-    checkOperands prog args
-  termination_by es => (sizeOf es, 2)
 
 /-- Checks the index expressions of the place `p` (`indicesOf`). The
 compiler types a place from its variable outward, the variable, then each
