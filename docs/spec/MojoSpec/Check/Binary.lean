@@ -228,6 +228,8 @@ are:
 * once both operands are checked, the operation is typed as
   `checkedBinaryTy` says, which checks the test of a struct operand on
   the right of `and` and `or`.
+A place on the right that misfits the operator is passed by reference:
+a rejected cycle that its copy finds gives way to the misfit.
 :::
 
 :::readable MojoGrimoire.Check.unaryOperandMisfit MojoGrimoire.Check.methodUnaryTy MojoGrimoire.Check.methodUnaryTy_of_not_invert
@@ -264,7 +266,7 @@ MojoGrimoire.Check.expectLiteralArg 11647629737229008436
 
 MojoGrimoire.Check.expectLiteralArg_notBool 5972446331926751375
 
-MojoGrimoire.Check.checkBinary 4124881078422201473
+MojoGrimoire.Check.checkBinary 4436701324418320538
 
 MojoGrimoire.Check.structMisfit 5575797709582066830
 

@@ -74,11 +74,27 @@ def assignGetter (prog : Program) (p : Place) (g : Expr) (value : Ty → CheckM 
     throw (CheckError.notAList (← placeTy prog q))
   throw (CheckError.immutablePlace p)
 
+/-- Checks the operand `e` by reference, and a literal through its
+elements, those of a literal inside it included, so that none of them is
+copied, while the copies inside them, such as a call's arguments, are
+still checked (`checkSetter`, #1417). -/
+def recheckByRef (prog : Program) : Expr → CheckM Unit
+  | .list _ es => es.attach.forM fun ⟨e, _⟩ => recheckByRef prog e
+  | e => discard (checkExprAs prog true e)
+termination_by e => sizeOf e
+decreasing_by
+  have := List.sizeOf_lt_of_mem ‹_›
+  simp only [Expr.list.sizeOf_spec]
+  omega
+
 /-- Checks what the compiler checks of `q[i] = v` before it calls the
 setter, when `e` is the call `S.__setitem__(q, i, v)` that inference makes
 of it (#191): the resolution of the getter, then of the setter, once `q`
 is typed (`resolveCallee`, #231), then the types of the call of the getter `q[i]`, which is not
-made, so neither its implicit copies nor a later pass's errors count, then
+made, so neither its implicit copies, nor a rejected cycle that copying
+its arguments or result finds, nor a later pass's errors count, though a
+cycle inside the receiver or an index does: each is checked again by
+reference, the elements of a literal index one by one, then
 the type of `v` against what the getter gives (`typeArg`). A literal of
 `Int`s of the wrong length fails later, after the setter's receiver, and a
 literal with no type expected, also under the releases that elaboration
@@ -92,8 +108,12 @@ def checkSetter (prog : Program) (e : Expr) : CheckM Unit := do
   inTypePhase do
     resolveCallee prog g (typePlace prog q)
     resolveCallee prog f (typePlace prog q)
-    try let _ ← checkExprAs prog false (.call g (.place q :: args.dropLast))
-    catch err => unless err matches .implicitCopy _ do throw err
+    let getter := Expr.call g (.place q :: args.dropLast)
+    try let _ ← checkExprAs prog false getter
+    catch err =>
+      if err matches .recursiveStruct _ then
+        for a in .place q :: args.dropLast do recheckByRef prog a
+      else unless err matches .implicitCopy _ do throw err
     if let (.ok sig, false) :=
         (callSig prog g, (v matches .list .unknown _ | .withDrops (.list .unknown _) ..) ||
           (wrongIntLiteral v).isSome) then

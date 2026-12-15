@@ -61,13 +61,15 @@ $`\mathsf{notAList}`, as for the other subscripts of a struct used as
 places.
 :::
 
-:::readable MojoGrimoire.Check.checkSetter
+:::readable MojoGrimoire.Check.checkSetter MojoGrimoire.Check.recheckByRef
 *Definition: checking a setter call.* Before it checks `q[i] = v` as the
 call `S.__setitem__(q, i, v)`, Mojo types `q`, resolves the getter's
 signature and then the setter's, either error coming first, then checks
 the types of
-the getter call `q[i]`, which is never made, so its implicit copies and the errors of
-a later pass do not count, and then the type of `v` against the getter's
+the getter call `q[i]`, which is never made, so its implicit copies, the
+rejected cycles that copying its arguments or result finds and the errors
+of a later pass do not count, though a cycle inside the receiver or an
+index does, an element of a literal index, at any depth, among them, and then the type of `v` against the getter's
 result. A literal of $`\mathsf{Int}`s of the wrong length is left to the
 setter call, after its receiver, and a literal with no type expected,
 also with releases around it, is not checked against the getter's result.
@@ -81,5 +83,7 @@ MojoGrimoire.Check.rejectSetterOnly 11394046700030016618
 
 MojoGrimoire.Check.assignGetter 7158575314162077006
 
-MojoGrimoire.Check.checkSetter 17780071965880414308
+MojoGrimoire.Check.checkSetter 1161735311992726282
+
+MojoGrimoire.Check.recheckByRef 18002806951763316774
 ```

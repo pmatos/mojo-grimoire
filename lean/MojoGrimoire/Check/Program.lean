@@ -154,8 +154,11 @@ def checkCopying (prog : Program) (sd : StructDecl) :
       if let some v := copyCycle prog t then throw ⟨v, .recursiveStruct v⟩
 
 /-- The result of the type phase's check of the body at `w`: its error,
-located there, or its missing return, if any. -/
+located there, or its missing return, if any. A rejected cycle of fields
+that a copy in the body finds is located at the struct on it, as the
+compiler reports it (#1417). -/
 def located (w : Name) : Except CheckError BodyResult → Except Rejection (List Rejection)
+  | .error (.recursiveStruct v) => throw ⟨v, .recursiveStruct v⟩
   | .error e => throw ⟨w, e⟩
   | .ok (r, _) => pure (r.map (⟨w, ·⟩)).toList
 

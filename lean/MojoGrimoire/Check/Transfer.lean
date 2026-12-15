@@ -15,9 +15,15 @@ namespace MojoGrimoire.Check
 open MojoGrimoire.Core
 
 /-- Rejects an implicit copy of a value of the type `t`, unless it is
-implicitly copyable, while copies are checked (`copyChecks`). -/
+implicitly copyable, while copies are checked (`copyChecks`). The compiler
+asks there whether the value can be copied trivially, so a rejected cycle
+of fields that the search for trivial copies finds from it (`copyCycle`)
+is the error of the body that copies it, located at the struct on the
+cycle (#1417). -/
 def requireImplicitCopy (prog : Program) (t : Ty) : CheckM Unit := do
-  if (← get).copyChecks && copyingOf prog t != .implicit then throw (CheckError.implicitCopy t)
+  unless (← get).copyChecks do return
+  if copyingOf prog t != .implicit then throw (CheckError.implicitCopy t)
+  if let some v := copyCycle prog t then throw (CheckError.recursiveStruct v)
 
 /-- Gives the type `t` of a value that `.copy()` copies explicitly, when it
 can be copied: a list or an array whose element type cannot be copied is
@@ -29,14 +35,15 @@ def requireCopyable (prog : Program) (t : Ty) : CheckM Ty :=
      else throw (CheckError.notCopyable t))
   else pure t
 
-/-- Runs `check`; when it reports an implicit copy, checks the same again
+/-- Runs `check`; when it reports an implicit copy, or a rejected cycle
+that a copy finds, checks the same again
 without the checks of implicit copies (`copyChecks`), and reports any other
 error of that before the copy: the compiler reports a copy only once the
 types fit, in a call (#89), a declaration, an assignment and a `return`
 (#96 parts 9 and 11). -/
 def copyLast {α : Type} (check : CheckM α) : CheckM α :=
   tryCatch check fun err => do
-    unless err matches .implicitCopy _ do throw err
+    unless err matches .implicitCopy _ | .recursiveStruct _ do throw err
     modify ({ · with copyChecks := false })
     discard check
     throw err
