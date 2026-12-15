@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "traitConformance",
+  "diagnostic": "all members of 'RegisterPassable' struct must themselves be 'RegisterPassable'"
+}

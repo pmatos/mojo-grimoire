@@ -2,9 +2,9 @@ import MojoGrimoire.Check.Declarations
 
 /-!
 The rules that the traits a struct declares set on its declaration, past
-those of copying. A struct that declares `TrivialRegisterPassable` holds
-only fields whose types are register-passable too, and declares no
-destructor; a struct that breaks either rule breaks the trait,
+those of copying. A struct that declares either register trait holds
+only fields that satisfy that trait. The trivial trait also forbids
+a destructor. A struct that breaks either rule breaks the trait,
 `traitConformance`, the one class that the human chose on 2026-11-21 for
 a struct that breaks a trait it declares (#217). Comparable requires
 strict order. Deriving equality requires each field to conform to
@@ -31,13 +31,26 @@ def checkTrivialDestructor (sd : StructDecl) : Except CheckError Unit := do
   checkFieldNames sd
   throw (.traitConformance sd.name trivialTrait)
 
-/-- Whether the struct `sd` declares `TrivialRegisterPassable` and has a
-field whose type is not register-passable. A register-passable type is
-one used by value (`byValueIn`): an `Int`, a `Bool`, `None`, a thin function
-or a struct that declares `TrivialRegisterPassable`, whatever its own fields; a list,
-an array or another struct is not. -/
-def trivialMisfit (prog : Program) (sd : StructDecl) : Bool :=
-  sd.registerPassable && sd.fields.any fun (_, t) => !byValueIn prog t
+/-- Whether the struct `sd` is register-passable: it declares
+`TrivialRegisterPassable` or `RegisterPassable`. -/
+def passedInRegisters (sd : StructDecl) : Bool :=
+  sd.registerPassable || sd.conformances.contains "RegisterPassable"
+
+/-- Whether the struct `v` is register-passable (`passedInRegisters`). -/
+def registerPassableStruct (prog : Program) (v : Name) : Bool :=
+  (findStruct prog v).any passedInRegisters
+
+/-- A field must meet the register trait its struct declares. The trivial
+trait requires a type used by value (`byValueIn`). The weaker trait also
+accepts a struct that declares only `RegisterPassable` (#1402). -/
+def checkRegisterField (prog : Program) (sd : StructDecl) (t : Ty) : Except CheckError Unit := do
+  if sd.registerPassable then
+    unless byValueIn prog t do throw (.traitConformance sd.name trivialTrait)
+  else if sd.conformances.contains "RegisterPassable" then
+    if t.byValue then return
+    if let .struct v := t then
+      if registerPassableStruct prog v then return
+    throw (.traitConformance sd.name "RegisterPassable")
 
 /-- A parameter whose origin cannot be returned once every name resolves
 (#225, #888). A `read` parameter passed by value fails earlier, at its
