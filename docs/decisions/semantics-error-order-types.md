@@ -69,7 +69,9 @@ The type phase follows the order of the compiler's first pass (#96 part
    `order/type_cycle_body_copy_*`, #1417); `.copy()` does not. Such a
    cycle comes as an implicit copy does, after every misfit of the same
    call, declaration, assignment, `return` or literal (`copyTier`,
-   `copyLast`). A hidden type, `valueAsType`, takes its
+   `copyLast`), and after the misfit of an operator with a place on its
+   right (`checkBinary`). The getter that an assignment through
+   `__setitem__` types copies nothing (`checkSetter`). A hidden type, `valueAsType`, takes its
    place in that order like any error (#193).
 
 ## Resolving a signature where a body first uses it

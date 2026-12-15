@@ -66,8 +66,8 @@ places.
 call `S.__setitem__(q, i, v)`, Mojo types `q`, resolves the getter's
 signature and then the setter's, either error coming first, then checks
 the types of
-the getter call `q[i]`, which is never made, so its implicit copies and the errors of
-a later pass do not count, and then the type of `v` against the getter's
+the getter call `q[i]`, which is never made, so its implicit copies, the
+rejected cycles they find and the errors of a later pass do not count, and then the type of `v` against the getter's
 result. A literal of $`\mathsf{Int}`s of the wrong length is left to the
 setter call, after its receiver, and a literal with no type expected,
 also with releases around it, is not checked against the getter's result.
@@ -81,5 +81,5 @@ MojoGrimoire.Check.rejectSetterOnly 11394046700030016618
 
 MojoGrimoire.Check.assignGetter 7158575314162077006
 
-MojoGrimoire.Check.checkSetter 17780071965880414308
+MojoGrimoire.Check.checkSetter 8209378232452152408
 ```

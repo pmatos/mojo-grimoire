@@ -93,7 +93,7 @@ def checkSetter (prog : Program) (e : Expr) : CheckM Unit := do
     resolveCallee prog g (typePlace prog q)
     resolveCallee prog f (typePlace prog q)
     try let _ ← checkExprAs prog false (.call g (.place q :: args.dropLast))
-    catch err => unless err matches .implicitCopy _ do throw err
+    catch err => unless err matches .implicitCopy _ | .recursiveStruct _ do throw err
     if let (.ok sig, false) :=
         (callSig prog g, (v matches .list .unknown _ | .withDrops (.list .unknown _) ..) ||
           (wrongIntLiteral v).isSome) then

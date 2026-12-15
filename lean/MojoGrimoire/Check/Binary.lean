@@ -248,7 +248,10 @@ passed `true`, `ownA` types the own expressions of the elements of `a`
 when it is a literal (`ownArgs`), and `argB` checks `b` as an argument of
 the operator's method (`checkArg`). Once the left operand of a same-type
 test is checked, a `__bool__` of the wrong number of operands is the
-error, before the left operand's copy (`structMisfit`, #231). -/
+error, before the left operand's copy (`structMisfit`, #231). The
+compiler passes a place on the right of an operator that it misfits by
+reference, so a rejected cycle that copying it finds gives way to the
+misfit (#1417); an implicit copy does not yet (#186). -/
 def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM Ty)
     (checkA checkB : Bool → CheckM Ty) (ownA : CheckM Unit) (argB : Fit → Param → CheckM Unit)
     (rightTemps : CheckM Ty → CheckM Ty := id) :
@@ -312,6 +315,10 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
             rest (← checkB r) false)
         else
           let refB := !logic && !r && !ownedB && (← returnsRef prog b)
-          rest (← checkB (r || refB)) refB
+          let tb ← tryCatch (checkB (r || refB)) fun err => do
+            unless err matches .recursiveStruct _ && b matches .place _ do throw err
+            discard (checkedBinaryTy prog op a b ta (← typeB) ka (← mark))
+            throw err
+          rest tb refB
 
 end MojoGrimoire.Check
