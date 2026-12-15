@@ -70,7 +70,9 @@ reports every such misfit as `noMatchingInit` $`t`, since Mojo
 tries every initializer and reports only that none fits. A method
 or an operator $`m` with several overloads reports it, a wrong number of
 arguments included, as `noMatchingMethod` $`m`, for the same reason.
-The name in that error is the one written in the call, including
+A collection conversion that fails after selection of an `extend`
+overload gives `typeMismatch` instead. The method name is the one
+written in the call, including
 `extend` for all three of its overloads. An argument whose type is not its parameter's, and does not convert to it
 as a function value converts to another function type (`fnConverts`), is
 such a misfit, except a function value that differs only in the names of
@@ -87,6 +89,16 @@ literal with no written type are checked as the arguments of its
 initializer, one per element. That initializer has a name no declaration
 can have, so a function, a method or a struct named `Array` is never
 taken for it.
+:::
+
+:::readable MojoGrimoire.Check.extendShape MojoGrimoire.Check.extendParams MojoGrimoire.Check.extendConversion
+*Rule: selecting an `extend` overload.* Compare the source and target
+collections through lists, arrays and function parameters and results.
+Array lengths and parameter counts must agree. Both overloads ignore
+function parameter names during selection. The list overload also
+allows adding `raises` and changing a read parameter to `mut` or `var`.
+After selection, different collection element types give `typeMismatch`.
+Differences that prevent selection give `noMatchingMethod`.
 :::
 
 :::readable MojoGrimoire.Check.temporaryPassedMut
@@ -223,7 +235,13 @@ failure: there the literal passes once its elements are read.
 ```pins
 MojoGrimoire.Check.Fit 12533026167032967115
 
-MojoGrimoire.Check.Fit.misfit 1875497509791382537
+MojoGrimoire.Check.extendShape 4493994225562065587
+
+MojoGrimoire.Check.extendParams 15685511041818127762
+
+MojoGrimoire.Check.extendConversion 13987624038364195891
+
+MojoGrimoire.Check.Fit.misfit 1776501287914582794
 
 MojoGrimoire.Check.literalCallee 2275288844265913462
 
@@ -239,7 +257,7 @@ MojoGrimoire.Check.iterableFits 11248245370595954712
 
 MojoGrimoire.Check.rejectTypeName 14807707378899194065
 
-MojoGrimoire.Check.literalElem 15502268297275934347
+MojoGrimoire.Check.literalElem 16289067123692230687
 
 MojoGrimoire.Check.emptyFirst 11669638358068352952
 
