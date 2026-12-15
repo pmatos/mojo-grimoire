@@ -1,0 +1,40 @@
+{
+  "issue": 1416,
+  "title": "mojo build segfaults, or reports a false uninitialized error, on structs that nest to about a billion fields",
+  "ruled": "2026-12-15",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "struct L0:\n    var f0: L1\n    var f1: L1\n\nstruct L1:\n    var f0: L2\n    var f1: L2\n\nstruct L2:\n    var f0: L3\n    var f1: L3\n\nstruct L3:\n    var f0: L4\n    var f1: L4\n\nstruct L4:\n    var f0: L5\n    var f1: L5\n\nstruct L5:\n    var f0: L6\n    var f1: L6\n\nstruct L6:\n    var f0: L7\n    var f1: L7\n\nstruct L7:\n    var f0: L8\n    var f1: L8\n\nstruct L8:\n    var f0: L9\n    var f1: L9\n\nstruct L9:\n    var f0: L10\n    var f1: L10\n\nstruct L10:\n    var f0: L11\n    var f1: L11\n\nstruct L11:\n    var f0: L12\n    var f1: L12\n\nstruct L12:\n    var f0: L13\n    var f1: L13\n\nstruct L13:\n    var f0: L14\n    var f1: L14\n\nstruct L14:\n    var f0: L15\n    var f1: L15\n\nstruct L15:\n    var f0: L16\n    var f1: L16\n\nstruct L16:\n    var f0: L17\n    var f1: L17\n\nstruct L17:\n    var f0: L18\n    var f1: L18\n\nstruct L18:\n    var f0: L19\n    var f1: L19\n\nstruct L19:\n    var f0: L20\n    var f1: L20\n\nstruct L20:\n    var f0: L21\n    var f1: L21\n\nstruct L21:\n    var f0: L22\n    var f1: L22\n\nstruct L22:\n    var f0: L23\n    var f1: L23\n\nstruct L23:\n    var f0: L24\n    var f1: L24\n\nstruct L24:\n    var f0: L25\n    var f1: L25\n\nstruct L25:\n    var f0: L26\n    var f1: L26\n\nstruct L26:\n    var f0: L27\n    var f1: L27\n\nstruct L27:\n    var f0: L28\n    var f1: L28\n\nstruct L28:\n    var f0: L29\n    var f1: L29\n\nstruct L29:\n    var f0: Int\n\ndef main():\n    print(1)\n",
+  "compiler": "segfaults after about 2 s (exit status 139), at the default level and with -O0, in `mojo build` and `mojo run`; with 28 levels instead of 29 it builds in about 4 s. With three fields per struct and 19 levels it rejects the program instead, with \"'self.f2' is uninitialized at the implicit return from this function\"",
+  "fixed": "builds it, and the program prints 1, as the variant with 28 levels does",
+  "model": "accepts it and runs it, printing 1, in well under a second, and the variant with three fields per struct and 19 levels too (checked on 2026-12-15 on the branch of #1397)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `mojo build` segfaults, or reports a false \"uninitialized\" error, on structs that nest to about a billion fields\n\n### Bug description\n\nWhen each struct holds the next one twice by value, the compiler crashes with a segmentation fault once the chain is 29 levels deep. No struct is ever used: `main` only prints. The source is about 120 lines, but the outermost struct has about 1.6 billion nested fields, counting those of every level.\n\nWith three fields per struct and 19 levels, the compiler does not crash. It rejects the same kind of valid program with false errors (excerpt):\n\n```\nerror: 'self.f2' is uninitialized at the implicit return from this function\nstruct L0:\n       ^\nerror: field 'move.f0' destroyed out of the middle of a value, preventing the overall value from being destroyed\n```\n\n### Steps to reproduce\n\nThis Python script writes both programs:\n\n```python\ndef lattice(depth, fields):\n    out = []\n    for k in range(depth):\n        out.append(f\"struct L{k}:\")\n        out += [f\"    var f{i}: L{k + 1}\" for i in range(fields)]\n        out.append(\"\")\n    out += [f\"struct L{depth}:\", \"    var f0: Int\", \"\", \"def main():\", \"    print(1)\"]\n    return \"\\n\".join(out) + \"\\n\"\n\nopen(\"crash.mojo\", \"w\").write(lattice(29, 2))\nopen(\"bogus.mojo\", \"w\").write(lattice(19, 3))\n```\n\nThen run `mojo build crash.mojo` and `mojo build bogus.mojo`.\n\n`crash.mojo` starts like this and goes on to `L29`, which holds one `Int`:\n\n```mojo\nstruct L0:\n    var f0: L1\n    var f1: L1\n\nstruct L1:\n    var f0: L2\n    var f1: L2\n```\n\n### Expected behavior\n\nBoth programs build, and each prints `1`. If structs of this size are not supported, the compiler reports that limit.\n\n### Actual behavior\n\n`crash.mojo`: segmentation fault (exit status 139) after about 2 s. `bogus.mojo`: the false errors above after about 10 s.\n\nWhat I observed, in wall-clock time for `mojo build`:\n\n| Fields per struct | Levels | Result |\n|---|---|---|\n| 2 | 26 | builds, 2 s |\n| 2 | 28 | builds, 4 s |\n| 2 | 29 | segmentation fault |\n| 3 | 18 | builds, 4 to 6 s |\n| 3 | 19 | false \"uninitialized\" error |\n| 4 | 14 | builds, 4 s |\n| 4 | 15 | false \"uninitialized\" error, sometimes a segmentation fault |\n\n- The number of nested fields seems to matter, not the depth or the size in bytes. A chain of 200 structs with one field each builds at once. `Bool` in place of `Int` crashes at the same depth. A struct that holds `Array[Int, 1073741824]` builds.\n- The limit seems to be close to 2^30 nested fields, counting those of every level. 25 levels of two fields build when the last struct holds 30 `Int`s (1,073,741,822 fields, which is 2^30 - 2), and fail when it holds 31 (1,107,296,254 fields). That may point to a counter or an index that overflows in an analysis that tracks each nested field, but I have not confirmed it.\n- It also crashes with `-O0`, with `mojo run` and with `ulimit -s unlimited`. `mojo doc` finishes normally.\n- `Mojo 1.3.0.dev2026111905 (a549e6a6)` gives the same results, but takes over a minute to report the false errors.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux 7.3.6 x86_64 (Arch-based)\n- CPU: AMD Ryzen AI 9 HX 370, 24 threads\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-15: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Searched modular/modular read-only on 2026-12-15 (\"segmentation fault struct fields\", \"nested struct compile\", \"compiler crash struct\", \"uninitialized at the implicit return\", \"exponential compile time\", \"deeply nested\"), reading the titles of the first results of each: no duplicate seen."
+  },
+  "notes": [
+    "2026-12-15: the human ruled that this crash gets an upstream draft only, with no decision-log entry, like #846; no model change depends on it. Found while reviewing #1401.",
+    "2026-12-15: #1416 guessed that the compiler's queries for trivial copies, moves and destructors are exponential and overflow the stack. The probes do not support the stack overflow: the crash comes after about 2 s, also with `ulimit -s unlimited`, and a chain of 200 structs with one field each builds at once.",
+    "2026-12-15: the size in bytes is not the trigger either. `Bool` in place of `Int` crashes at 29 levels too, and a struct that holds `Array[Int, 1073741824]` builds. Counting the fields of every level, the `Int`s of the last struct included, these build: 28 levels of two fields (805 million), 18 of three (969 million), and 25 of two over a last struct of 30 `Int`s (1,073,741,822, which is 2^30 - 2). These fail: 25 of two over 31 `Int`s (1,107,296,254), 29 of two (1.61 billion), 15 of four (2.51 billion) and 19 of three (2.91 billion). The case of 15 levels of four gave the false error in most runs and a segmentation fault in one of seven.",
+    "2026-12-15: #1416 first reported the crash at 32 levels, with structs that declare `Movable`. The trait does not matter, and 29 levels are enough."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "no ruling on the semantics is needed: the fixed compiler builds the program"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-15",
+    "reproduces": true,
+    "result": "the crash and the false error, also on 1.3.0.dev2026111905; no newer nightly was run"
+  }
+}
