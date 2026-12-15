@@ -43,7 +43,8 @@ is matched again as a whole.
 *Rule: what comes after an argument.* After a failed match, the own
 expressions of the later arguments are typed; when the error is an
 implicit copy, or a literal passed to a $`\mathsf{Bool}` that no
-initializer of it takes, which comes in the same tier, the later
+initializer of it takes, or a rejected cycle that a copy finds, which
+come in the same tier, the later
 arguments are also matched with the checks of copies off, so that a
 later misfit comes before it. The elements of
 a literal are checked in their own order, with nothing after them.
@@ -99,7 +100,7 @@ MojoGrimoire.Check.deferList? 1239878390912910608
 
 MojoGrimoire.Check.elementCallee 14968642772817899743
 
-MojoGrimoire.Check.copyTier 17601589407732290744
+MojoGrimoire.Check.copyTier 5221873676333585744
 
 MojoGrimoire.Check.misfitRest 6106515043285216378
 

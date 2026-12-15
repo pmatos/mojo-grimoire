@@ -40,7 +40,8 @@ rejected at the struct on it, before the declarations that follow. Copying it ex
 $`p.\mathsf{copy}()`, needs a copyable type (`requireCopyable`): a list
 or an array whose element type cannot be copied is `violatedConstraint`,
 and a struct that cannot be copied is `notCopyable`. A check that reports an implicit
-copy is run again without copies (`copyLast`), and another error that it
+copy, or a rejected cycle that a copy finds, is run again without copies
+(`copyLast`), and another error that it
 finds comes first: Mojo reports a copy once the types fit. A list literal
 used as the index of a list reports its misfit before its elements'
 copies (`copyLastIfList`), since it fits no `__getitem__` overload; an
@@ -69,7 +70,7 @@ any other use copies it implicitly.
 ```pins
 MojoGrimoire.Check.requireImplicitCopy 15827420840906679206
 
-MojoGrimoire.Check.copyLast 3411616169910284846
+MojoGrimoire.Check.copyLast 7930161846546479300
 
 MojoGrimoire.Check.copyLastIfList 159688377502621028
 

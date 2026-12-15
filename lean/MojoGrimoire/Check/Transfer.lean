@@ -35,14 +35,15 @@ def requireCopyable (prog : Program) (t : Ty) : CheckM Ty :=
      else throw (CheckError.notCopyable t))
   else pure t
 
-/-- Runs `check`; when it reports an implicit copy, checks the same again
+/-- Runs `check`; when it reports an implicit copy, or a rejected cycle
+that a copy finds, checks the same again
 without the checks of implicit copies (`copyChecks`), and reports any other
 error of that before the copy: the compiler reports a copy only once the
 types fit, in a call (#89), a declaration, an assignment and a `return`
 (#96 parts 9 and 11). -/
 def copyLast {α : Type} (check : CheckM α) : CheckM α :=
   tryCatch check fun err => do
-    unless err matches .implicitCopy _ do throw err
+    unless err matches .implicitCopy _ | .recursiveStruct _ do throw err
     modify ({ · with copyChecks := false })
     discard check
     throw err

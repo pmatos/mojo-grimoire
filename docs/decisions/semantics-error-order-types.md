@@ -66,7 +66,10 @@ The type phase follows the order of the compiler's first pass (#96 part
    y = x`, a `var` argument, `return x`, an assignment or a literal, runs
    the copy search from it where the body is checked, and its cycle is
    the error there, located at the struct on it (`requireImplicitCopy`,
-   `order/type_cycle_body_copy_*`, #1417); `.copy()` does not. A hidden type, `valueAsType`, takes its
+   `order/type_cycle_body_copy_*`, #1417); `.copy()` does not. Such a
+   cycle comes as an implicit copy does, after every misfit of the same
+   call, declaration, assignment, `return` or literal (`copyTier`,
+   `copyLast`). A hidden type, `valueAsType`, takes its
    place in that order like any error (#193).
 
 ## Resolving a signature where a body first uses it

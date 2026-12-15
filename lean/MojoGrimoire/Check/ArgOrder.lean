@@ -29,11 +29,12 @@ namespace MojoGrimoire.Check
 open MojoGrimoire.Core
 
 /-- Whether the error `err` of an argument's match comes as an implicit copy
-does, after every argument's misfit: an implicit copy, and a literal that
+does, after every argument's misfit: an implicit copy, a literal that
 initializes a `Bool` that no initializer of it takes (`expectLiteralArg`,
-#883). -/
+#883), and a rejected cycle that a copy finds (`requireImplicitCopy`,
+#1417). -/
 def copyTier : CheckError → Bool
-  | .implicitCopy _ | .noMatchingInit .bool => true
+  | .implicitCopy _ | .noMatchingInit .bool | .recursiveStruct _ => true
   | _ => false
 
 /-- The error that `x`, a match that failed with `err`, reports once its
