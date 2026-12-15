@@ -19,6 +19,29 @@ compiler ([docs/decisions/conformance.md](../../docs/decisions/conformance.md#th
   compiler, each a compiler bug, by an entry of the
   [decision log](../../docs/conformance/decision-log.md).
 
+## Programs that share their setup
+
+`generated/` holds random programs, kept because they found mistakes that
+the other programs missed (#1427). They share two setups, so a file holds
+only what differs:
+
+- `error.template` and `run.template` are the setups. The programs `run_*`
+  check the order in which getters, setters and destructors run, up to 20
+  statements to a program. The programs `error_*` hold one statement each,
+  one for each statement shape and class of error.
+- `NAME.cases.json` lists programs, one to a line: the name, the
+  statements and the compiler's recorded result.
+
+`scripts/conformance_cases.py` assembles the programs when they are run, and
+`record` takes such a file in place of a program. To read one program, put
+its statement where the template has `$body`. The model reads no `import`
+yet, so the programs cannot import a shared module instead. The round trip
+of the printer (`lean/MojoGrimoireSuite.lean`) reads files alone, so it
+skips these.
+
+Those on which the model is wrong are in
+[`tests/sweep/generated/`](../sweep/README.md).
+
 The programs are written for this project. Never copy a program or an
 expected output from the Isabelle formalisation's suite
 (ADR-2026-11-15-1908).

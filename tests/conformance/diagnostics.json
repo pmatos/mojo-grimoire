@@ -254,6 +254,10 @@
       "class": "typeMismatch"
     },
     {
+      "pattern": "^TODO: function type conversions between closures not supported yet$",
+      "class": "typeMismatch"
+    },
+    {
       "pattern": "^use of invalidated interior reference '.*'$",
       "class": "invalidatedReference"
     },

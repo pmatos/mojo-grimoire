@@ -29,7 +29,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from conformance import (
-    ROOT,
+    SWEEP,
     compare,
     jobs_and_programs,
     name_of,
@@ -38,8 +38,6 @@ from conformance import (
     run_model,
 )
 from conformance_compiler import Result
-
-SWEEP = ROOT / "tests" / "sweep"
 
 KINDS = ("agree", "fixed", "disagree", "class changed", "regressed")
 LISTED = ("fixed", "class changed", "regressed")

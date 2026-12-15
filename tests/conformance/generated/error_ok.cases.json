@@ -1,0 +1,3 @@
+{"template": "error.template", "cases": [
+{"name": "error_ok_001", "statements": ["var y: Int = wa.m([[ri[apply]], x], rii[[ri[apply]]])"], "outcome": "finished", "stdout": ["1 3"]}
+]}

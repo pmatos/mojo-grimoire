@@ -34,6 +34,8 @@ Usage:
       lists every program whose result differs between them. It fails when
       a program that no ruled compiler bug names differs. Run it whenever
       the pinned compiler moves.
+  A PROGRAM may also be a NAME.cases.json, for every program it lists
+  (scripts/conformance_cases.py).
   Both first check that the wrapper builds and runs a trivial program, and
   that each PROGRAM is a file; a build that fails with no error from the
   compiler, or that times out, is never recorded and fails the sweep.
@@ -66,6 +68,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
 
+import conformance_cases
 from conformance_compiler import (
     LEVELS,
     TIMEOUT,
@@ -80,6 +83,7 @@ from junit_report import Report
 
 ROOT = Path(__file__).resolve().parent.parent
 SUITE = ROOT / "tests" / "conformance"
+SWEEP = ROOT / "tests" / "sweep"
 GM = ROOT / "tests" / "gm"
 MODEL = ROOT / "lean" / ".lake" / "build" / "bin" / "mojo-grimoire"
 DECISION_LOG = ROOT / "docs" / "conformance" / "decision-log.md"
@@ -87,15 +91,16 @@ COMPILER_BUGS = ROOT / "docs" / "conformance" / "compiler-bugs.json"
 
 
 def programs(root: Path = SUITE) -> list[Path]:
-    """The suite's programs, sorted."""
-    return sorted(root.rglob("*.mojo"))
+    """The suite's programs, sorted, then those that share their setup."""
+    return sorted(root.rglob("*.mojo")) + conformance_cases.expand_all(root)
 
 
 def name_of(program: Path, root: Path = SUITE) -> str:
     """A program's name: its path in the suite, without `.mojo`, or its own
     path when it is outside the suite."""
-    if program.is_relative_to(root):
-        return program.relative_to(root).with_suffix("").as_posix()
+    for base in (root, conformance_cases.EXPANDED / root.name):
+        if program.is_relative_to(base):
+            return program.relative_to(base).with_suffix("").as_posix()
     return program.with_suffix("").as_posix()
 
 
@@ -247,6 +252,11 @@ def jobs_and_programs(
             jobs = max(1, int(rest.pop(0)))
         elif arg.endswith(".mojo") and Path(arg).is_file():
             chosen.append(Path(arg).resolve())
+        elif conformance_cases.is_cases(path := Path(arg).resolve()):
+            root = next(
+                (r for r in (SUITE, SWEEP) if path.is_relative_to(r)), path.parent
+            )
+            chosen.extend(conformance_cases.expand(path, root))
         else:
             raise ValueError(f"neither a program nor an option: {arg}")
     return jobs, chosen
@@ -292,7 +302,8 @@ def recording(mojo, _jobs, targets, ruled, patterns) -> int:
             print(f"{name}: differs at -O0, a compiler bug ruled in {ruled[name]}")
         out = program.with_suffix(".json")
         data = result.to_json(include_exit_code=is_gm)
-        out.write_text(json.dumps(data, indent=2) + "\n")
+        if not conformance_cases.store(program, data):
+            out.write_text(json.dumps(data, indent=2) + "\n")
         print(f"{name}: {result.outcome}", result.error_class or "")
         if result.outcome == "rejected" and result.error_class is None:
             unclassified.append(f"{name}: {result.detail}")

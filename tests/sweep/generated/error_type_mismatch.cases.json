@@ -1,0 +1,5 @@
+{"template": "../../conformance/generated/error.template", "cases": [
+{"name": "error_type_mismatch_145", "statements": ["if [[ri[h]], [x]] == ([rc[c]] + ri[h]):\n    print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "TODO: function type conversions between closures not supported yet"},
+{"name": "error_type_mismatch_357", "statements": ["rli[[p, x]] = usea([rc[c], p.nope], True)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__getitem__': value passed to 'g' cannot be converted from list literal to 'List[Int]'"},
+{"name": "error_type_mismatch_429", "statements": ["var y: Bool = ([rc[c]] * ri[h])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "TODO: function type conversions between closures not supported yet"}
+]}
