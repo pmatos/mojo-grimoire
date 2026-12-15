@@ -119,10 +119,7 @@ theorem loadPlaces_exits (e : Expr) : loadPlaces (ctx.withExits x) e = loadPlace
   rfl
 
 theorem literalReads_exits (e : Expr) : literalReads (ctx.withExits x) e = literalReads ctx e := by
-  have h : literalElemPlaces (ctx.withExits x) = literalElemPlaces ctx := by
-    funext a
-    unfold literalElemPlaces
-    split <;> simp only [loadPlaces_exits]
+  have h : loadPlaces (ctx.withExits x) = loadPlaces ctx := funext fun _ => loadPlaces_exits ..
   cases e <;> simp only [literalReads, h]
 
 theorem directOf_exits (e : Expr) (m : Bool) : directOf (ctx.withExits x) e m = directOf ctx e m := by

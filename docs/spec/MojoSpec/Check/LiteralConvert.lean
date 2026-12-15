@@ -18,7 +18,7 @@ fails when the Lean changes under it.
 :::
 
 A literal that initializes a value of a type expected where it stands, in
-a declaration, an assignment or a `return`, has its elements converted one
+a declaration, a typed discard, an assignment or a `return`, has its elements converted one
 at a time, in order.
 
 :::readable MojoGrimoire.Check.literalElemTarget

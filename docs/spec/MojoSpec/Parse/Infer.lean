@@ -49,8 +49,8 @@ its getter as a method.
 
 :::readable MojoGrimoire.Parse.eagerElems MojoGrimoire.Parse.eagerList MojoGrimoire.Parse.standing
 *Rule: a literal that stands.* Where a literal initializes a list, an
-array or an $`\mathsf{Int}` in a declaration of a variable, an assignment or a `return`
-that gives its type, each of its elements is read in its turn, at any depth. So a subscript read late is a
+array or an $`\mathsf{Int}` in a declaration of a variable, a typed discard, an
+assignment or a `return` that gives its type, each of its elements is read in its turn, at any depth. So a subscript read late is a
 call of its getter as a method there too: in
 `var q: List[Int] = [g[1], bump(g.v)]`, the getter runs before `bump`.
 A literal that gives a variable its type reads such a subscript late.

@@ -24,7 +24,8 @@ operands are checked; a call that returns a reference passed so changes
 its origins. A `ref` parameter promises read-only access, so a place
 passed to one is not changed. A `var` or `deinit` argument that is a
 transfer consumes its place, which the call takes once every argument is read
-(`consumedArgs`). That invalidates the references into the elements of a
+(`consumedArgs`); so does a transfer inside a literal argument of a
+known type, at any depth (`builtMoves`, `takenArgs`). That invalidates the references into the elements of a
 list that the place holds: the `ref` bindings, and the operands of an
 enclosing operation that were located before the call.
 
@@ -42,7 +43,7 @@ is checked again then: the places it is read from must still be
 initialized, and not invalidated by a change recorded after it was
 checked.
 
-:::readable MojoGrimoire.Check.mark MojoGrimoire.Check.invalidatedBy MojoGrimoire.Check.changePlace MojoGrimoire.Check.consumedArgs MojoGrimoire.Check.changedArgs MojoGrimoire.Check.changedArgs_cons_mutable_place MojoGrimoire.Check.changedArgs_cons_other
+:::readable MojoGrimoire.Check.mark MojoGrimoire.Check.invalidatedBy MojoGrimoire.Check.changePlace MojoGrimoire.Check.consumedArgs MojoGrimoire.Check.builtMoves MojoGrimoire.Check.builtMovesList MojoGrimoire.Check.takenArgs MojoGrimoire.Check.changedArgs MojoGrimoire.Check.changedArgs_cons_mutable_place MojoGrimoire.Check.changedArgs_cons_other
 *Rule: changes.* A call consumes each place a `var` or `deinit`
 argument transfers,
 and changes as a whole each place it is passed `mut`; for a
@@ -97,7 +98,7 @@ later operands and the enclosing literal's later elements are evaluated,
 which may invalidate them, so `print([[xs[0]]], xs.pop())` and
 `f([[v[0][0]], bump(v)])` are rejected. A literal of which a list or an
 array type is expected where it stands, as the value of a declaration,
-an assignment or a `return`, builds each literal among its elements, at
+a typed discard, an assignment or a `return`, builds each literal among its elements, at
 any depth, before it evaluates its later elements (`standingLocs`,
 `recheckBuilt`): so
 `var w: List[List[Int]] = [[v[0][0]], bump(v)]` runs, and gives
@@ -121,6 +122,9 @@ MojoGrimoire.Check.invalidatedBy 13467247550832409000
 MojoGrimoire.Check.changePlace 2388571651442577091
 
 MojoGrimoire.Check.consumedArgs 1371336616232723115
+MojoGrimoire.Check.builtMoves 0
+MojoGrimoire.Check.builtMovesList 0
+MojoGrimoire.Check.takenArgs 0
 
 MojoGrimoire.Check.changedArgs 10530523929789217691
 

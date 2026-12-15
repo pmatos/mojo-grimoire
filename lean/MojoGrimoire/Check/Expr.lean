@@ -121,7 +121,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     let u ← literalElem prog (.init t) t es.length
     recheckBuilt prog es (← checkArgs prog (.init t) (typeName t) .operand
       (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)
-    loadLiteral prog late es t
+    loadStanding prog es (loadLiteral prog late es t)
   | .listInit u [e] => do
     rejectTypeName prog u
     checkListSource prog u false e (fun p _ => checkIndices prog p) (fun a _ => typeArg prog a)

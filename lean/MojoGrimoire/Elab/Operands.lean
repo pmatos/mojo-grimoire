@@ -145,8 +145,7 @@ def locOperand (ctx : Ctx) (e : Expr) (m : Bool) : List Place × Bool :=
 its operation is evaluated (`literalReads`): a place uses its slot, whose
 indices were read when it was evaluated, a call that returns a reference
 those it points into, and a subscript read late those of its getter's
-arguments, which the getter reads then. A nested literal's places wait for
-#308. -/
+arguments, which the getter reads then. -/
 def loadPlaces (ctx : Ctx) (e : Expr) : List Place :=
   match e with
   | .place p => ctx.sl.of p
@@ -158,17 +157,23 @@ def loadPlaces (ctx : Ctx) (e : Expr) : List Place :=
     else locSlots ctx.prog ctx.sl ctx.env (.call f args)
   | _ => []
 
-/-- The slots that the element `e` of a literal reads then: those of `e`
-itself or, for a scalar literal `[e]`, of `e`. -/
-def literalElemPlaces (ctx : Ctx) : Expr → List Place
-  | .list .int [x] => loadPlaces ctx x
-  | .list .. => []
-  | e => loadPlaces ctx e
+mutual
+/-- The elements that the literal `e` holds, those of the literals among
+them in their stead, at any depth (#308); any other expression is its own. -/
+def leaves : Expr → List Expr
+  | .list _ es => leavesList es
+  | e => [e]
+
+/-- The elements that `es` hold, in order (`leaves`). -/
+def leavesList : List Expr → List Expr
+  | [] => []
+  | e :: es => leaves e ++ leavesList es
+end
 
 /-- The slots that the literal operand `e` reads once every operand of its
 operation is evaluated, its elements' places read then. -/
 def literalReads (ctx : Ctx) : Expr → List Place
-  | .list _ es => (es.map (literalElemPlaces ctx)).flatten
+  | .list _ es => ((leavesList es).map (loadPlaces ctx)).flatten
   | _ => []
 
 /-- The slots that the operand `e` uses directly, with whether it is passed

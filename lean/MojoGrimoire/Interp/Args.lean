@@ -133,8 +133,9 @@ def discardWith (locate : Place → EvalM Ref) (result : Expr → EvalM Result)
   | .place p => do let _ ← locate p
   | e => do if let .value v ← result e then destroy v
 
-/-- Runs the typed discard `_: T = e` as `_ = e` (`discardWith`), and
-`_: T` as nothing: neither binds `_` (#401). -/
+/-- Runs the typed discard `_: T = e` as `_ = e` (`discardWith`), with a
+literal that `result` builds as a declaration does, and `_: T` as
+nothing: neither binds `_` (#401). -/
 def discardDeclWith (locate : Place → EvalM Ref) (result : Expr → EvalM Result)
     (destroy : Value → EvalM Unit) (env : Env) : Option Expr → EvalM Env
   | some e => do discardWith locate result destroy e; pure env

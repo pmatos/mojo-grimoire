@@ -113,6 +113,15 @@ def markMoved (prog : Program) (p : Place) : CheckM Unit := do
                   touched := touchedAfterMove v path,
                   pieces := v.pieces.filter (!path.isPrefixOf ·) }
 
+/-- The type that `load` gives for a literal of the elements `es` once it is
+built. One built where it stands (`standing`) then leaves the places that
+its elements transfer uninitialized (#758). -/
+def loadStanding (prog : Program) (es : List Expr) (load : CheckM Ty) : CheckM Ty := do
+  let t ← load
+  if (← get).standing then
+    for q in literalTransfers es do markMoved prog q
+  pure t
+
 /-- A transfer requires a live value and marks its storage as moved. -/
 def transferPlace (prog : Program) (p : Place) : CheckM Ty := do
   let t ← requireTransferable prog p

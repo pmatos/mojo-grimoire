@@ -31,7 +31,7 @@ or one between it and the field has since moved whole. Moving a variable
 whole clears its touches.
 :::
 
-:::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.requireCopyable MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.requireMovable MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.transferPlace
+:::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.requireCopyable MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.requireMovable MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.loadStanding MojoGrimoire.Check.transferPlace
 *Rule: reading and moving a place.* Using a place $`p` as a value copies it
 implicitly: $`p` must be initialized, and its type implicitly copyable,
 while copies are checked (`copyChecks`); a struct copied so must lead to
@@ -46,7 +46,10 @@ finds comes first: Mojo reports a copy once the types fit.
 Transferring it, $`p\,\hat{}`, needs $`p` initialized and a variable
 that the function may change, owned or held `mut`, not a `read` or `ref`
 parameter (`transferFromBorrowed`); afterwards $`p` is uninitialized and
-holds nothing. Its path is added to $`M`. The parts of $`T` strictly below
+holds nothing, and its path is added to $`M`. A transfer among the elements of a literal built where it
+stands leaves its place so once that literal is built (`loadStanding`),
+so `var q: List[List[Int]] = [b^]` followed by `print(b)` is
+$`\mathsf{uninitializedUse}`. The parts of $`T` strictly below
 it and of $`P` at or below it are removed, and $`T` records the touches
 of this move (`touchedAfterMove`). The value in $`p` must have an origin
 of its own. An element of a list or an
@@ -82,6 +85,7 @@ MojoGrimoire.Check.requireTransferable 2250282976008239027
 MojoGrimoire.Check.touchedAfterMove 3732461358261770111
 
 MojoGrimoire.Check.markMoved 12142356966400168110
+MojoGrimoire.Check.loadStanding 0
 
 MojoGrimoire.Check.transferPlace 1690593287825964560
 

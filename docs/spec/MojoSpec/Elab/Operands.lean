@@ -28,7 +28,7 @@ or `deinit self` on `q^` consumes `q`, and so does a call whose `var` or
 `deinit` argument is `q^`, after the arguments' getters, so nothing
 destroys `q`.
 
-:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.Ctx.valueOf MojoGrimoire.Elab.Ctx.plain MojoGrimoire.Elab.Ctx.plain_prog MojoGrimoire.Elab.Ctx.plain_sl MojoGrimoire.Elab.Ctx.plain_owned MojoGrimoire.Elab.Ctx.plain_env MojoGrimoire.Elab.Ctx.plain_eq MojoGrimoire.Elab.Ctx.inTurn MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.loadPlaces MojoGrimoire.Elab.literalElemPlaces MojoGrimoire.Elab.literalReads MojoGrimoire.Elab.literalGetter MojoGrimoire.Elab.wrapLiteral MojoGrimoire.Elab.loadRank MojoGrimoire.Elab.loadUses MojoGrimoire.Elab.laterLoadUses MojoGrimoire.Elab.argLoads MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf
+:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.Ctx.valueOf MojoGrimoire.Elab.Ctx.plain MojoGrimoire.Elab.Ctx.plain_prog MojoGrimoire.Elab.Ctx.plain_sl MojoGrimoire.Elab.Ctx.plain_owned MojoGrimoire.Elab.Ctx.plain_env MojoGrimoire.Elab.Ctx.plain_eq MojoGrimoire.Elab.Ctx.inTurn MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.loadPlaces MojoGrimoire.Elab.leaves MojoGrimoire.Elab.leavesList MojoGrimoire.Elab.literalReads MojoGrimoire.Elab.literalGetter MojoGrimoire.Elab.wrapLiteral MojoGrimoire.Elab.loadRank MojoGrimoire.Elab.loadUses MojoGrimoire.Elab.laterLoadUses MojoGrimoire.Elab.argLoads MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf
 *Definition: what an operation destroys.* Inside a function, the destruction of values
 knows the program, the slots, the slots the function owns in the order they
 die, the types of the variables declared so far, and the slots of its
@@ -45,10 +45,10 @@ value, since Mojo reads it as it reads $`e`. A literal that is not of
 that type reads its elements' places once every operand of its operation
 is read (`literalReads`), so they stay live while the operands after it
 are evaluated and until it is built: a place's slot, or the slots a call
-that returns a reference points into; a
-nested literal's places are not modelled yet. A literal of which a list
-or an array type is expected, as the value of a declaration, an
-assignment or a `return` (`Ctx.valueOf`), builds each literal among its
+that returns a reference points into, and those that a literal among the
+elements reads, at any depth (`leaves`). A literal of which a list
+or an array type is expected, as the value of a declaration, a
+typed discard, an assignment or a `return` (`Ctx.valueOf`), builds each literal among its
 elements in its turn instead (`Ctx.inTurn`), $`[e]_{\mathsf{Int}}`
 included: such an inner literal is an operation of its own, which
 destroys what it last uses once it is built, while what the later
@@ -138,7 +138,8 @@ MojoGrimoire.Elab.locOperand 7020077843672299932
 
 MojoGrimoire.Elab.loadPlaces 7689741422053036611
 
-MojoGrimoire.Elab.literalElemPlaces 12774444946603565151
+MojoGrimoire.Elab.leaves 0
+MojoGrimoire.Elab.leavesList 0
 
 MojoGrimoire.Elab.literalReads 16414945594180814417
 

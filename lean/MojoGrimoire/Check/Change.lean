@@ -181,6 +181,28 @@ def literalTransfers : List Expr → List Place
   | .transfer q :: es | .temp _ (.transfer q) :: es => q :: literalTransfers es
   | _ :: es => literalTransfers es
 
+mutual
+/-- The places that the argument `e` of a call moves when it is a literal
+of a known type, at any depth: the compiler builds it once every argument
+is evaluated, so a later use finds them uninitialized (#758). -/
+def builtMoves : Expr → List Place
+  | .list .unknown _ => []
+  | .list _ es => literalTransfers es ++ builtMovesList es
+  | .withDrops e _ _ _ | .temp _ e => builtMoves e
+  | _ => []
+
+/-- The places that the literals among `es` move (`builtMoves`). -/
+def builtMovesList : List Expr → List Place
+  | [] => []
+  | e :: es => builtMoves e ++ builtMovesList es
+end
+
+/-- The places among the arguments `args` that a call leaves uninitialized
+once it is made: those that the literals among them move, then those it
+takes (`consumedArgs`). -/
+def takenArgs (ps : List Param) (args : List Expr) : List Place :=
+  builtMovesList args ++ consumedArgs ps args
+
 /-- The places that the literal `e` transfers when it is built: those
 among its elements (`literalTransfers`), or none for another operand. -/
 def operandTransfers : Expr → List Place
