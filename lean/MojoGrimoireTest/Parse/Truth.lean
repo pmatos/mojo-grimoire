@@ -2,13 +2,12 @@ import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of `and`, `or`, `not` and conditions on `Int` and list operands
-(#187). The compiler tests such an operand with its `__bool__`: `and` and
-`or` on two operands of the same type give the one that decides, of that
-type, and on operands of different types a `Bool`. Inference tests an
-operand beside one of another type with `truth`, as it does a condition,
-and borrows a bare `p^` there. Each expected outcome is the pinned
-compiler's, probed on the nightly 1.3.0.dev2026111905.
+Tests of `and`, `or`, `not` and conditions on `Int` and list operands (#187).
+The compiler tests such an operand with its `__bool__`: `and` and `or` on two
+operands of the same type give the one that decides, of that type, and on
+operands of different types a `Bool`. Inference tests an operand beside one of
+another type with `truth`, as it does a condition, and borrows a bare `p^`
+there. Each expected outcome is the pinned compiler's.
 -/
 
 namespace MojoGrimoireTest.Parse.Truth

@@ -2,10 +2,10 @@ import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Interp.Run
 
 /-!
-Free functions with names reserved to operator methods (#1174).
-The pinned nightly 1.3.0.dev2026111905 rejects all forty below even
-with the right number of operands. Check the source through overload
-resolution so an internal name cannot hide the error.
+Free functions with names reserved to operator methods (#1174). The pinned
+nightly rejects all forty below even with the right number of operands. Check
+the source through overload resolution so an internal name cannot hide the
+error.
 -/
 
 namespace MojoGrimoireTest.Parse.FreeOperator

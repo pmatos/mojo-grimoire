@@ -6,12 +6,11 @@ Tests of an assignment without `var` to a name of the standard library's
 prelude (#411). With no variable or parameter of that name in scope, the
 compiler finds the library's declaration, which may not change:
 `immutablePlace`, before the value is typed, for `=` and each augmented
-assignment. A variable or a parameter of that name is assigned as any
-other. A name of no declaration keeps its earlier verdict. A struct or a
-function of the program of that name hides the prelude's, and an
-assignment to it is `immutablePlace` too (#431). Each verdict is the
-pinned compiler's for the program, probed on the nightly
-1.3.0.dev2026111905, but where a comment says otherwise.
+assignment. A variable or a parameter of that name is assigned as any other. A
+name of no declaration keeps its earlier verdict. A struct or a function of
+the program of that name hides the prelude's, and an assignment to it is
+`immutablePlace` too (#431). Each verdict is the pinned compiler's for the
+program, but where a comment says otherwise.
 -/
 
 namespace MojoGrimoireTest.Parse.PreludeTargets

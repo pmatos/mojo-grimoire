@@ -12,11 +12,10 @@ mismatch, found before an operand is read, and a list has no order
 a `Bool` and an element that does not fit beside an uninitialized list
 stay rejected, with a class that is not yet the compiler's (#166, #165,
 #96). Each verdict is the pinned compiler's for the
-program, probed on the nightly 1.3.0.dev2026111905, but for those last
-ones. A literal on the left of a list is tested in
-`MojoGrimoireTest.Parse.LiteralCompare` (part 2 of #166). An empty list
-built by `List[u]()` is an operand of type `List[u]`, so a literal beside
-it is converted to that type on either side too (#321).
+program, but for those last ones. A literal on the left of a list is tested in
+`MojoGrimoireTest.Parse.LiteralCompare` (part 2 of #166). An empty list built
+by `List[u]()` is an operand of type `List[u]`, so a literal beside it is
+converted to that type on either side too (#321).
 -/
 
 namespace MojoGrimoireTest.Parse.ListCompare

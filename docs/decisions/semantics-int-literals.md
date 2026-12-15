@@ -9,7 +9,7 @@ conversions to `Int` and the order of errors in arithmetic expressions.
   literal.
 - An `Int` has one. Mojo's `Int` is `SIMD[DType.int, 1]`
   (`std/simd.mojo:111` at the nearest public commit of the pinned
-  nightly), whose `__list_literal__` initializer (`std/simd.mojo:1066`)
+  nightly), whose `__list_literal__` initializer (`std/simd.mojo:1081`)
   takes the elements as `Int`s. So a literal `[e]`
   of one `Int` element, where an `Int` is expected, is the value of `e`.
   The human ruled on 2026-11-18 that the model follows the compiler here

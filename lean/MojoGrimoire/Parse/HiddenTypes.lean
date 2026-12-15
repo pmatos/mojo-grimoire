@@ -3,16 +3,15 @@ import MojoGrimoire.Parse.Dispatch
 /-!
 Types whose name a variable hides.
 
-Inside its scope, a variable or a parameter hides a type of its name, as
-it hides a function in a call (#176), so the compiler rejects the name in
-a type: "cannot use a dynamic value in type specification" for a whole
-type, and "cannot use a dynamic value in a parameter list" inside
-`List[…]` or `Array[…]`, as the pinned nightly 1.3.0.dev2026111905 does.
-The hidden name is `Int`, `Bool`, a struct of the program, or any other
-name, which no struct declares. This pass marks each such name with
-`hiddenTy` in the types that the program writes, before `Self` is
-resolved and before inference, which writes types that the program does
-not, and the checker rejects the mark as `valueAsType` (#193).
+Inside its scope, a variable or a parameter hides a type of its name, as it
+hides a function in a call (#176), so the compiler rejects the name in a type:
+"cannot use a dynamic value in type specification" for a whole type, and
+"cannot use a dynamic value in a parameter list" inside `List[…]` or
+`Array[…]`, as the pinned nightly does. The hidden name is `Int`, `Bool`, a
+struct of the program, or any other name, which no struct declares. This pass
+marks each such name with `hiddenTy` in the types that the program writes,
+before `Self` is resolved and before inference, which writes types that the
+program does not, and the checker rejects the mark as `valueAsType` (#193).
 
 A parameter hides the types of the parameters after it and the
 function's result, and a variable declared with `var` or bound with `ref`

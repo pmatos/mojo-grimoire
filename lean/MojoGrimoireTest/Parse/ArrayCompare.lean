@@ -2,17 +2,16 @@ import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of the comparison of two arrays (#166): `<`, `<=`, `>`, `>=`, `==`
-and `!=` of two arrays of the same type, whose elements are `Int`s,
-`Bool`s or such arrays, in lexicographic order, with both operands read
-by reference. Arrays of another length or element type are a type
-mismatch, and arrays whose element type does not conform to the trait
-the operator needs, `None` or, to order them, a list, `violatedConstraint`.
-An element type that holds a struct keeps the result it had before. Each
-verdict is the pinned compiler's for the program, probed on the nightly
-1.3.0.dev2026111905, but for the last ones, which part 3 of #166 covers.
-A literal that the compiler converts is tested in
-`MojoGrimoireTest.Parse.LiteralCompare` (part 2). The comparisons of lists, and of arrays of lists, are tested in
+Tests of the comparison of two arrays (#166): `<`, `<=`, `>`, `>=`, `==` and
+`!=` of two arrays of the same type, whose elements are `Int`s, `Bool`s or
+such arrays, in lexicographic order, with both operands read by reference.
+Arrays of another length or element type are a type mismatch, and arrays whose
+element type does not conform to the trait the operator needs, `None` or, to
+order them, a list, `violatedConstraint`. An element type that holds a struct
+keeps the result it had before. Each verdict is the pinned compiler's for the
+program, but for the last ones, which part 3 of #166 covers. A literal that
+the compiler converts is tested in `MojoGrimoireTest.Parse.LiteralCompare`
+(part 2). The comparisons of lists, and of arrays of lists, are tested in
 `MojoGrimoireTest.Parse.ListCompare` (#185).
 -/
 

@@ -4,11 +4,10 @@ import MojoGrimoire.Interp.Run
 /-!
 Tests of a member used on the name of a struct of the program (#1037). A
 member that the struct lacks is `unknownAttribute`, and `copy` is
-`notCopyable`, before its indices, arguments and assigned value. A field
-that the struct has is `unknownVariable`, since the compiler's error for it
-has no class here. Each verdict is the pinned compiler's for the program,
-probed on the nightly 1.3.0.dev2026111905, but where a comment says
-otherwise.
+`notCopyable`, before its indices, arguments and assigned value. A field that
+the struct has is `unknownVariable`, since the compiler's error for it has no
+class here. Each verdict is the pinned compiler's for the program, but where a
+comment says otherwise.
 -/
 
 namespace MojoGrimoireTest.Parse.StructNameMembers

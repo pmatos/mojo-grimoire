@@ -3,10 +3,10 @@ import MojoGrimoire.Interp.Run
 
 /-!
 Tests of `List[T](range(…))` with one, two or three `Int` arguments (#121).
-The nightly 1.3.0.dev2026111905 builds the list of the plain definition, and
-the subset takes `range` in list construction and `for` (#180, #1029).
-The compiler aborts on a range whose start and end lie exactly 2^63
-apart, a compiler bug (D-0008). The model builds the list.
+The pinned nightly builds the list of the plain definition, and the subset
+takes `range` in list construction and `for` (#180, #1029). The compiler
+aborts on a range whose start and end lie exactly 2^63 apart, a compiler bug
+(D-0008). The model builds the list.
 -/
 
 namespace MojoGrimoireTest.Parse.ListRange

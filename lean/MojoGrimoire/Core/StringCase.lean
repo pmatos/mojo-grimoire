@@ -1,8 +1,8 @@
 /-!
-String case conversion (#238). The tables are observations of the pinned
-Mojo 1.3.0.dev2026111905, independent of the host's Unicode version. To
-reproduce them, save this program as `case_pair.mojo` and use the wrapper
-from `scripts/install-mojo.sh` to build it both at default and with `-O0`.
+String case conversion (#238). The tables are observations of the pinned Mojo,
+independent of the host's Unicode version. To reproduce them, save this
+program as `case_pair.mojo` and use the wrapper from `scripts/install-mojo.sh`
+to build it both at default and with `-O0`.
 
 ```
 from std.collections.string import Codepoint

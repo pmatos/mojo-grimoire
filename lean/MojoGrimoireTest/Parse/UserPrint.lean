@@ -2,12 +2,12 @@ import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of a struct or a function of the program named `print` (#244): it
-hides the standard library's `print`, as one named `range` hides `range`
-(#176), so that `print(…)` on a line of its own calls it, in inference,
-the checker and the check of the constructs outside the subset alike. A
-variable or a parameter named `print` hides the program's own in turn.
-Each expected result is the pinned nightly's, 1.3.0.dev2026111905.
+Tests of a struct or a function of the program named `print` (#244): it hides
+the standard library's `print`, as one named `range` hides `range` (#176), so
+that `print(…)` on a line of its own calls it, in inference, the checker and
+the check of the constructs outside the subset alike. A variable or a
+parameter named `print` hides the program's own in turn. Each expected result
+is the pinned nightly's.
 -/
 
 namespace MojoGrimoireTest.Parse.UserPrint

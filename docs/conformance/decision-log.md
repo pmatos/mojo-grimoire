@@ -36,7 +36,7 @@ detail, so that this file stays within the file-size budget
 | Component | Version | Commit | Where it is pinned |
 | --------- | ------- | ------ | ------------------ |
 | Lean      | 4.36.0  | n/a    | `lean/lean-toolchain` |
-| Mojo      | nightly 1.3.0.dev2026111905, which reports `Mojo 1.3.0.dev2026111905 (a549e6a6)` | none public; source read at `10c54f6f5bf5725e3da0d189a67735594696a262` of `modular/modular` | the version in `MojoGrimoire.referenceMojo`; the wheels and their sha256 in `scripts/install-mojo.sh` |
+| Mojo      | nightly 1.4.0.dev2026121305, which reports `Mojo 1.4.0.dev2026121305 (bc7fccf2)` | none public; source read at `83397341b85f8cdef2a9770f47b7a42aeb239a2b` of `modular/modular` | the version in `MojoGrimoire.referenceMojo`; the wheels and their sha256 in `scripts/install-mojo.sh` |
 
 Each move of the Mojo pin gets an entry below.
 
@@ -95,8 +95,8 @@ the move to the nightly 1.4.0.dev2026121305, which accepts them (#1394).
 
 ### D-0007: pin the nightly 1.3.0.dev2026111905 as the reference
 
-The reference is the nightly 1.3.0.dev2026111905, pinned on 2026-11-19
-(#160).
+The reference was the nightly 1.3.0.dev2026111905, pinned on 2026-11-19
+(#160), until D-0025.
 [The entry](decision-log-d0007.md).
 
 ### D-0008: a range whose start and end lie 2^63 apart aborts (provisional)
@@ -229,3 +229,9 @@ Compiler bug, ruled on 2026-12-10 (#930), provisional: a line indented
 further than a one-line `if`, `elif` or `else` block is accepted and never
 run; the model rejects it, as the compiler does after a one-line `while`.
 [The entry](decision-log-d0024.md).
+
+### D-0025: move the pin to the nightly 1.4.0.dev2026121305
+
+The reference is the nightly 1.4.0.dev2026121305, ruled on 2026-12-14
+(#1392, #1393).
+[The entry](decision-log-d0025.md).

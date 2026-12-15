@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": "arityMismatch",
-  "diagnostic": "invalid call to 'one': unexpected argument"
+  "class": "typeMismatch",
+  "diagnostic": "cannot implicitly convert 'Bool' value to 'Int'"
 }

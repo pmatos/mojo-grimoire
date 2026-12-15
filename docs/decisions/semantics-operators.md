@@ -9,7 +9,7 @@ when it compares two arrays, two lists or two `Bool`s.
 
 An operator or a call on a struct value calls the method that the struct
 declares itself, with the operand read by reference, as the pinned nightly
-1.3.0.dev2026111905 does. The human ruled this on 2026-11-20 (#191,
+does. The human ruled this on 2026-11-20 (#191,
 option A). Inference (`MojoGrimoire.Parse.Dispatch`) makes such an
 operator a call of the method as a function, `S.m(r, …)`, with the
 receiver first, which the checker, elaboration and the interpreter treat

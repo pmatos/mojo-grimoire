@@ -5,7 +5,7 @@ which `scripts/sweep.py` runs against two builds of the model
 ([conformance.md](../../docs/decisions/conformance.md#the-probe-sweep)).
 Each `GROUP/NAME.mojo` has its result in `GROUP/NAME.json`, recorded
 with `scripts/conformance.py record --mojo WRAPPER` from the nightly
-1.3.0.dev2026111905.
+1.4.0.dev2026121305.
 
 - `pairs/`: the matrix of the ruling of 2026-11-20 on #96. Each program
   holds two errors of different classes, in either order of the text, in

@@ -6,7 +6,7 @@ namespace MojoGrimoireTest
 
 open MojoGrimoire
 
-#guard referenceMojo == ⟨1, 3, 0, some 2026111905⟩
+#guard referenceMojo == ⟨1, 4, 0, some 2026121305⟩
 
 theorem referenceMojo_major : referenceMojo.major = 1 := rfl
 

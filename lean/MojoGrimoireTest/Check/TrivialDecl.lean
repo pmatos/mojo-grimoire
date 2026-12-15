@@ -3,12 +3,11 @@ import MojoGrimoire.Interp.Run
 
 /-!
 Tests of the rules that `TrivialRegisterPassable` sets on a declaration
-(#217): every field's type is register-passable, and the struct declares
-no destructor; a struct that breaks either is `traitConformance`. Each
-verdict, and each order against the other errors of a declaration, is the
-pinned compiler's (nightly 1.3.0.dev2026111905);
-`tests/conformance/rejected/trivial_*` and `tests/conformance/order/type_217_*`
-hold such programs.
+(#217): every field's type is register-passable, and the struct declares no
+destructor; a struct that breaks either is `traitConformance`. Each verdict,
+and each order against the other errors of a declaration, is the pinned
+compiler's; `tests/conformance/rejected/trivial_*` and
+`tests/conformance/order/type_217_*` hold such programs.
 -/
 
 namespace MojoGrimoireTest.Check.TrivialDecl

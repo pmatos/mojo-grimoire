@@ -6,7 +6,7 @@ the conversions between function types and what stays outside the subset.
 The human ruled on 2026-12-10 that the model supports functions as values
 now (#418), which lifts the exit 3 of 2026-11-30 (#197, #409).
 ADR-2026-12-10-1833 records the design. Each verdict below is the pinned
-compiler's, probed on the nightly 1.3.0.dev2026111905.
+compiler's.
 
 ## Types
 

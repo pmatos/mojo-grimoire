@@ -2,14 +2,13 @@ import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of `p.copy(…)` called with arguments (#410). The parser reads
-`p.copy()` as a copy, and a call with arguments as one of the method
-`copy`, which takes none: the compiler types the arguments, then reports
-`arityMismatch`, on a list or an array whatever its elements, an `Int`, a
-`Bool` and a struct that can be copied. A struct that cannot be copied
-has no `copy`, `notCopyable`, before its arguments are typed. Each verdict
-is the pinned compiler's for the program, probed on the nightly
-1.3.0.dev2026111905.
+Tests of `p.copy(…)` called with arguments (#410). The parser reads `p.copy()`
+as a copy, and a call with arguments as one of the method `copy`, which takes
+none: the compiler types the arguments, then reports `arityMismatch`, on a
+list or an array whatever its elements, an `Int`, a `Bool` and a struct that
+can be copied. A struct that cannot be copied has no `copy`, `notCopyable`,
+before its arguments are typed. Each verdict is the pinned compiler's for the
+program.
 -/
 
 namespace MojoGrimoireTest.Parse.CopyArgs

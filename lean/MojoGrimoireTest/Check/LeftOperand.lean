@@ -2,13 +2,12 @@ import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of the left operand of `and` and `or` on two values of the same
-struct type, passed to the `self` of its `__bool__` without being checked
-again (`MojoGrimoire.Check.passLeft`), and of the misfit of `and` and `or`,
-which asks a nested test's operands first (`MojoGrimoire.Check.lackingTy`).
-Each whole program's verdict is the pinned compiler's, probed on the
-nightly 1.3.0.dev2026111905; the other tests call the checker's functions
-directly.
+Tests of the left operand of `and` and `or` on two values of the same struct
+type, passed to the `self` of its `__bool__` without being checked again
+(`MojoGrimoire.Check.passLeft`), and of the misfit of `and` and `or`, which
+asks a nested test's operands first (`MojoGrimoire.Check.lackingTy`). Each
+whole program's verdict is the pinned compiler's; the other tests call the
+checker's functions directly.
 -/
 
 namespace MojoGrimoireTest.Check.LeftOperand

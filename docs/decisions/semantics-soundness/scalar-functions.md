@@ -236,7 +236,7 @@ literal leaves the store unchanged. A variable printed before a literal
 is still read after every argument has run.
 
 `MojoGrimoireTest/Soundness/PrintStrings.lean` checks the outputs recorded
-from Mojo 1.3.0.dev2026111905. In `print(x, "then", change(x), "last", xs[0])`,
+from the pinned Mojo. In `print(x, "then", change(x), "last", xs[0])`,
 `change` sets `x` to 7, prints `changed` and returns 3. The next line is
 `7 then 3 last 4`. A separate case checks that a string literal before
 an uninitialized variable leaves the read rejected.

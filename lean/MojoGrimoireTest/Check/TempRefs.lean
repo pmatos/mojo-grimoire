@@ -2,14 +2,13 @@ import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of the routes to a temporary origin argument, including a subscript
-that Mojo reads late (#378) and one in a place's index (#377): each
-accepted route gives the compiler's output (nightly 1.3.0.dev2026111905)
-in its comment. Then come the routes that the checker still keeps
-rejected, each naming the issue that will make the model accept it (#379),
-and the aliases through a temporary, which the compiler rejects too. Each
-program is parsed from text, one line per string, after the shared
-declarations.
+Tests of the routes to a temporary origin argument, including a subscript that
+Mojo reads late (#378) and one in a place's index (#377): each accepted route
+gives the compiler's output (the pinned nightly) in its comment. Then come the
+routes that the checker still keeps rejected, each naming the issue that will
+make the model accept it (#379), and the aliases through a temporary, which
+the compiler rejects too. Each program is parsed from text, one line per
+string, after the shared declarations.
 -/
 
 namespace MojoGrimoireTest.Check.TempRefs

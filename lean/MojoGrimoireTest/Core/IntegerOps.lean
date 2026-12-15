@@ -2,8 +2,8 @@ import MojoGrimoire.Core.IntegerOps
 import MojoGrimoire.Core.Types
 
 /-!
-Direct arithmetic checks against Mojo 1.3.0.dev2026111905 (#1331).
-Operands are scalar values after any literal conversions.
+Direct arithmetic checks against the pinned Mojo (#1331). Operands are scalar
+values after any literal conversions.
 -/
 
 namespace MojoGrimoireTest.Core.IntegerOps

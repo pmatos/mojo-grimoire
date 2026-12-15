@@ -2,18 +2,17 @@ import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of an explicit `__init__` of a `@fieldwise_init` struct (#449). One
-that repeats the initializer the compiler synthesizes from the fields is
-rejected, "'S' has an explicitly declared fieldwise initializer", which
-is `duplicate`; any other is an overload of the synthesized one, which the
-model does not support yet (#417). Each verdict is the pinned compiler's, probed on
-the nightly 1.3.0.dev2026111905, but the `mut` repeats of `Int` and
-`Bool` fields, on which the pin crashes: the model follows the fixed
-compiler, which rejects them as repeats (D-0016, #423). The model rejects a
-`None` field before it looks for a repeat (#183). Suite programs in
-`tests/conformance/rejected/fieldwise_init_*` and
-`tests/conformance/order/type_*fieldwise_repeated*` hold the shapes that
-the pin rejects.
+Tests of an explicit `__init__` of a `@fieldwise_init` struct (#449). One that
+repeats the initializer the compiler synthesizes from the fields is rejected,
+"'S' has an explicitly declared fieldwise initializer", which is `duplicate`;
+any other is an overload of the synthesized one, which the model does not
+support yet (#417). Each verdict is the pinned compiler's, but the `mut`
+repeats of `Int` and `Bool` fields, on which the pin crashes: the model
+follows the fixed compiler, which rejects them as repeats (D-0016, #423). The
+model rejects a `None` field before it looks for a repeat (#183). Suite
+programs in `tests/conformance/rejected/fieldwise_init_*` and
+`tests/conformance/order/type_*fieldwise_repeated*` hold the shapes that the
+pin rejects.
 -/
 
 namespace MojoGrimoireTest.Parse.FieldwiseRepeat

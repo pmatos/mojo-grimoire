@@ -3,10 +3,10 @@ import MojoGrimoire.Interp.Run
 
 /-!
 Tests of a field, an element or a method of a call that returns a reference,
-`f(p).a` (#83). Each verdict and each printed line is the pinned compiler's,
-probed on the nightly 1.3.0.dev2026111905. A program that the parser leaves
-outside the subset (`MojoGrimoire.Parse.bindCall`) is one the compiler runs
-or rejects and the model does not read.
+`f(p).a` (#83). Each verdict and each printed line is the pinned compiler's. A
+program that the parser leaves outside the subset
+(`MojoGrimoire.Parse.bindCall`) is one the compiler runs or rejects and the
+model does not read.
 -/
 
 namespace MojoGrimoireTest.Parse.RefCallPlaces

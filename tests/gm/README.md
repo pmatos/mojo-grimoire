@@ -113,4 +113,4 @@ scripts/conformance.py record --mojo "$wrapper" tests/gm/*/*.mojo
 
 The recorder checks the default build against `-O0` before writing each
 result. Check its output for any unclassified diagnostic. These records
-come from Mojo `1.3.0.dev2026111905 (a549e6a6)`.
+come from Mojo `1.4.0.dev2026121305 (bc7fccf2)`.
