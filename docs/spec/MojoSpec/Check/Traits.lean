@@ -19,13 +19,13 @@ pins their fingerprint; the build fails when the Lean changes under it.
 The rules that the traits a struct declares set on its declaration, past
 those of copying.
 
-:::readable MojoGrimoire.Check.trivialTrait MojoGrimoire.Check.checkTrivialDestructor MojoGrimoire.Check.explicitRegister MojoGrimoire.Check.checkRegisterField
+:::readable MojoGrimoire.Check.trivialTrait MojoGrimoire.Check.checkTrivialDestructor MojoGrimoire.Check.passedInRegisters MojoGrimoire.Check.registerPassableStruct MojoGrimoire.Check.checkRegisterField
 *Rule: register-passable structs.* Each field must satisfy the register
 trait of its struct (`checkRegisterField`). For `TrivialRegisterPassable`
-the field must have a type used by value, such as $`\mathsf{Int}`,
-$`\mathsf{Bool}`, $`\mathsf{None}`, a thin function type or a struct
+the field must have a declarable type used by value, such as $`\mathsf{Int}`,
+$`\mathsf{Bool}`, a thin function type or a struct
 declaring that trait. For `RegisterPassable` the field may also be a
-struct declaring `RegisterPassable` (`explicitRegister`). A list or an
+struct declaring `RegisterPassable` (`registerPassableStruct`). A list or an
 array satisfies neither trait. A mismatch is `traitConformance`.
 
 A struct declaring `TrivialRegisterPassable` is destroyed trivially.
@@ -78,11 +78,13 @@ MojoGrimoire.Check.trivialTrait 1174533198639013700
 
 MojoGrimoire.Check.checkTrivialDestructor 3518386227136889094
 
-MojoGrimoire.Check.explicitRegister 16454808871248765004
+MojoGrimoire.Check.passedInRegisters 11356006267537604992
 
-MojoGrimoire.Check.checkRegisterField 8279293319307810222
+MojoGrimoire.Check.registerPassableStruct 16039596985247028897
 
-MojoGrimoire.Check.registerOrigin 239262476428100803
+MojoGrimoire.Check.checkRegisterField 9777664544224066196
+
+MojoGrimoire.Check.registerOrigin 7393278627028828378
 
 MojoGrimoire.Check.defaultOther 2999334733515590371
 

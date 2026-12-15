@@ -17,7 +17,7 @@ build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.synthesizesFieldwise MojoGrimoire.Check.passedInRegisters MojoGrimoire.Check.registerPassableStruct MojoGrimoire.Check.waitingStruct MojoGrimoire.Check.waitsFor MojoGrimoire.Check.fieldwiseCycle MojoGrimoire.Check.checkTyNames MojoGrimoire.Check.checkParamNames MojoGrimoire.Check.checkFieldTypes MojoGrimoire.Check.Resolution MojoGrimoire.Check.queueBound MojoGrimoire.Check.resolveStruct MojoGrimoire.Check.resolveRoot
+:::readable MojoGrimoire.Check.synthesizesFieldwise MojoGrimoire.Check.waitingStruct MojoGrimoire.Check.waitsFor MojoGrimoire.Check.fieldwiseCycle MojoGrimoire.Check.checkTyNames MojoGrimoire.Check.checkParamNames MojoGrimoire.Check.checkFieldTypes MojoGrimoire.Check.Resolution MojoGrimoire.Check.queueBound MojoGrimoire.Check.resolveStruct MojoGrimoire.Check.resolveRoot
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it, or a
 free function's signature before it, reaches it. Its conformances are
@@ -109,11 +109,7 @@ MojoGrimoire.Check.resolveStruct 7375831397952785419
 
 MojoGrimoire.Check.waitsFor 694414072030873321
 
-MojoGrimoire.Check.registerPassableStruct 16039596985247028897
-
 MojoGrimoire.Check.resolveRoot 12021497548089314624
-
-MojoGrimoire.Check.passedInRegisters 11356006267537604992
 
 MojoGrimoire.Check.waitingStruct 17193599339952870974
 

@@ -31,10 +31,14 @@ def checkTrivialDestructor (sd : StructDecl) : Except CheckError Unit := do
   checkFieldNames sd
   throw (.traitConformance sd.name trivialTrait)
 
-/-- Whether this type names a struct that declares `RegisterPassable`. -/
-def explicitRegister (prog : Program) : Ty → Bool
-  | .struct s => (findStruct prog s).any (·.conformances.contains "RegisterPassable")
-  | _ => false
+/-- Whether the struct `sd` is register-passable: it declares
+`TrivialRegisterPassable` or `RegisterPassable`. -/
+def passedInRegisters (sd : StructDecl) : Bool :=
+  sd.registerPassable || sd.conformances.contains "RegisterPassable"
+
+/-- Whether the struct `v` is register-passable (`passedInRegisters`). -/
+def registerPassableStruct (prog : Program) (v : Name) : Bool :=
+  (findStruct prog v).any passedInRegisters
 
 /-- A field must meet the register trait its struct declares. The trivial
 trait requires a type used by value (`byValueIn`). The weaker trait also
@@ -43,15 +47,19 @@ def checkRegisterField (prog : Program) (sd : StructDecl) (t : Ty) : Except Chec
   if sd.registerPassable then
     unless byValueIn prog t do throw (.traitConformance sd.name trivialTrait)
   else if sd.conformances.contains "RegisterPassable" then
-    unless byValueIn prog t || explicitRegister prog t do
-      throw (.traitConformance sd.name "RegisterPassable")
+    if t.byValue then return
+    if let .struct v := t then
+      if registerPassableStruct prog v then return
+    throw (.traitConformance sd.name "RegisterPassable")
 
 /-- A parameter whose origin cannot be returned once every name resolves
 (#225, #888). A `read` parameter passed by value fails earlier, at its
 name. A struct that declares `RegisterPassable` has the same restriction
 on origins without the copy rules of `TrivialRegisterPassable`. -/
 def registerOrigin (prog : Program) (p : Param) : Bool :=
-  let explicit := explicitRegister prog p.ty
+  let explicit := match p.ty with
+    | .struct s => (findStruct prog s).any (·.conformances.contains "RegisterPassable")
+    | _ => false
   match p.conv with
   | .read => explicit
   | .mutable | .owned => byValueIn prog p.ty || explicit

@@ -20,15 +20,6 @@ that repeats it (`repeatedFieldwise`), subject to the field checks below. -/
 def synthesizesFieldwise (sd : StructDecl) : Bool :=
   sd.fieldwiseInit && !repeatedFieldwise sd
 
-/-- Whether the struct `sd` is register-passable: it declares
-`TrivialRegisterPassable` or `RegisterPassable`. -/
-def passedInRegisters (sd : StructDecl) : Bool :=
-  sd.registerPassable || sd.conformances.contains "RegisterPassable"
-
-/-- Whether the struct `v` is register-passable (`passedInRegisters`). -/
-def registerPassableStruct (prog : Program) (v : Name) : Bool :=
-  (findStruct prog v).any passedInRegisters
-
 /-- Whether the struct `sd` waits, while it is resolved, for every struct
 that its fields reach: it synthesizes a fieldwise initializer
 (`synthesizesFieldwise`) or is register-passable. -/
