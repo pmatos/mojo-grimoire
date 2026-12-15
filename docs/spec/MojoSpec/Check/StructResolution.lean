@@ -17,7 +17,7 @@ build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.synthesizesFieldwise MojoGrimoire.Check.waitingStruct MojoGrimoire.Check.waitsFor MojoGrimoire.Check.fieldwiseCycle MojoGrimoire.Check.checkTyNames MojoGrimoire.Check.checkParamNames MojoGrimoire.Check.checkFieldTypes MojoGrimoire.Check.Resolution MojoGrimoire.Check.queueBound MojoGrimoire.Check.resolveStruct MojoGrimoire.Check.resolveRoot
+:::readable MojoGrimoire.Check.synthesizesFieldwise MojoGrimoire.Check.waitingStruct MojoGrimoire.Check.fieldwiseCycle MojoGrimoire.Check.checkTyNames MojoGrimoire.Check.checkParamNames MojoGrimoire.Check.checkFieldTypes MojoGrimoire.Check.Resolution MojoGrimoire.Check.queueBound MojoGrimoire.Check.resolveStruct MojoGrimoire.Check.resolveRoot
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it, or a
 free function's signature before it, reaches it. Its conformances are
@@ -40,9 +40,14 @@ names are resolved. The type is then taken from left to right:
 each struct's conformances, a name that names no
 type and a parameter name that repeats an earlier one of its function
 type are rejected in the order they are written, each parameter's type
-before its name (`checkTyNames`).
-Then the fields, in two passes. First, a field that is a list or an
-array of a struct, at any depth, leads to that struct. A struct that
+before its name (`checkTyNames`). A field that wraps a struct in two
+or more lists or arrays, in any combination, resolves that struct
+as part of its type, before the next field's type. For example, the
+element struct of a field of type `List[Array[S, 2]]` is resolved
+before the element struct of an earlier `Array[T, 2]` field.
+
+Then the fields, in two passes. First, a single list or array of a
+struct leads to that struct if it is still needed. A struct that
 declares no destructor, `__deinit__` or its older name `__del__`, gets
 one synthesized, which needs each such field's struct. So does a
 `@fieldwise_init` struct that synthesizes its initializer: one that
@@ -57,7 +62,7 @@ destructor goes on only through nested lists or arrays.
 
 A struct waits for every struct that its fields reach when it synthesizes
 a fieldwise initializer or is register-passable (`waitingStruct`), for
-the struct that a field of nested lists or arrays reaches (`waitsFor`),
+the struct that a field of nested lists or arrays reaches (`checkFieldTypes`),
 and always for a struct that its initializer parameter reaches. The
 struct reached is then resolved at once, and waits for it and for every
 struct that waits for it. A struct that does not wait for what its fields
@@ -107,15 +112,13 @@ MojoGrimoire.Check.synthesizesFieldwise 3309700187876189363
 
 MojoGrimoire.Check.fieldwiseCycle 16349887727642670999
 
-MojoGrimoire.Check.resolveStruct 7375831397952785419
-
-MojoGrimoire.Check.waitsFor 694414072030873321
+MojoGrimoire.Check.resolveStruct 18190587518812986867
 
 MojoGrimoire.Check.resolveRoot 12021497548089314624
 
 MojoGrimoire.Check.waitingStruct 17193599339952870974
 
-MojoGrimoire.Check.checkFieldTypes 7100305486179654875
+MojoGrimoire.Check.checkFieldTypes 5627885358075752695
 
 MojoGrimoire.Check.queueBound 2107343105475545807
 
