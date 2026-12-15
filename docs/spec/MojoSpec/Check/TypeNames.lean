@@ -61,7 +61,7 @@ parameter name in a function type, and with `invalidType` otherwise.
 :::
 
 ```pins
-MojoGrimoire.Check.errorTy 12346084991607599128
+MojoGrimoire.Check.errorTy 15367958385890727234
 
 MojoGrimoire.Check.findStruct 869460393663890139
 

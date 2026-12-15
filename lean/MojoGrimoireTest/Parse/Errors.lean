@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Source
 import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Interp.Run
 import MojoGrimoire.Print.Source
@@ -13,6 +14,7 @@ private def outcome (source : List String) : Option Outcome := do
   let raw ← (parseRaw text).toOption
   guard raw.roundTrips
   let prog ← (parseSubset text).toOption
+  guard (SourceProgram.ofCore? prog).isSome
   pure (run prog 10000)
 
 private def main (body : List String) (raises := false) : Option Outcome :=

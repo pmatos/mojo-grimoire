@@ -16,7 +16,7 @@ def findStruct (prog : Program) (s : Name) : Option StructDecl :=
 /-- A handler always receives the built-in error, even in a program
 with its own declaration named `Error`. -/
 def errorTy (prog : Program) : Ty :=
-  .struct (if (findStruct prog "Error").isSome then "%Error" else "Error")
+  .struct (if (findStruct prog "Error").isSome then "Error$builtin" else "Error")
 
 mutual
 /-- The name of the struct that the type `t` names and the program does not
