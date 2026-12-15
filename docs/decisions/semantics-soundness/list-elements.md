@@ -83,8 +83,8 @@ of scalar functions is one of `ListFunctions.v1`, and
 `MojoGrimoireTest/Soundness/ListElements.lean` checks 27 programs that
 `ListFunctions.v2` newly covers. Each is outside `ListFunctions.v1`, source
 syntax, accepted and its own elaboration. Their outputs are the reference
-compiler's, on the nightly 1.3.0.dev2026111905. Among them are a list declared with no
-value and assigned in both branches of an `if`, an element used as an
+compiler's, on the nightly 1.3.0.dev2026111905. Among them are a list
+declared with no value and assigned in both branches of an `if`, an element used as an
 index or a value of the same list, and a scalar expression statement with
 a call that updates a variable. Eight of them stop at an index out of
 bounds, after the same output as the compiler:

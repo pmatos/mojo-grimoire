@@ -9,9 +9,7 @@ nothing: a `ref` binding, or an operand located before a later operand
 subscripts the array, stays valid. A literal is built from its elements
 once every operand of its operation is evaluated, so its elements are
 read then, and a later operand that changes a list invalidates them.
-Each verdict and output is the pinned compiler's for the program, probed
-on the nightly 1.4.0.dev2026121305 where the comments name #1395, and on
-1.3.0.dev2026111905 otherwise.
+Each verdict and output is the pinned nightly's for the program.
 -/
 
 namespace MojoGrimoireTest.Parse.ArraySubscripts

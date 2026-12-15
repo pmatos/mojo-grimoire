@@ -5,8 +5,8 @@ import MojoGrimoire.Check.Methods
 Which method of a struct an operator or a call calls, as inference decides it
 (#191). An operator or a call on a struct value calls the method that the
 struct declares itself, with the operand read by reference, as the pinned
-nightly does. Inference makes it a call of the method as a function, `S.m(r,
-…)` (`MojoGrimoire.Core.methodCallee`), which the checker, elaboration and the
+nightly does. Inference makes it a call of the method as a function,
+`S.m(r, …)` (`MojoGrimoire.Core.methodCallee`), which the checker, elaboration and the
 interpreter treat as any other call.
 
 A binary operator `a op b` calls the method of `a`'s struct that `op`

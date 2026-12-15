@@ -40,7 +40,7 @@ when it came to keep one line for each entry and the fields moved here
 ## Mojo release and commit
 
 1.2.0 (527d069ee11a41ac5320af1f9402db0a66b2b868);
-reproduces unchanged on the pinned nightly 1.3.0.dev2026111905 (D-0007)
+reproduces unchanged on the nightly 1.3.0.dev2026111905, pinned by D-0007
 
 ## Programs
 

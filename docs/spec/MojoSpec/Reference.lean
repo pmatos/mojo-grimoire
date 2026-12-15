@@ -44,5 +44,5 @@ version.
 ```pins
 MojoGrimoire.MojoVersion 6034071841426746647
 
-MojoGrimoire.referenceMojo 5626280336440319067
+MojoGrimoire.referenceMojo 8618118003636170575
 ```

@@ -63,11 +63,12 @@ assignment" for both.
 
 ## Compiler
 
-The pinned nightly 1.3.0.dev2026111905 accepts every index of an `Int`, and
-acts on its one element: `k[1]`, `k[-1]`, `k[1 - 2]`,
+The nightlies 1.3.0.dev2026111905 and 1.4.0.dev2026121305 accept every
+index of an `Int`, and act on its one element: `k[1]`, `k[-1]`, `k[1 - 2]`,
 `k[9223372036854775807]` and `k[three()]` read `k`, and `k[1] = 5`,
 `k[-1] = 5` and `k[three()] = 5` store into `k`. Building with `-O0` or with
-`-D ASSERT=all` changes nothing (probed 2026-11-20 and 2026-11-21).
+`-D ASSERT=all` changes nothing on the first (probed 2026-11-20 and
+2026-11-21), and neither does `-O0` on the second (2026-12-15).
 
 At `10c54f6f5b`, `SIMD.__getitem__(self, idx: Int)` (`std/simd.mojo:1193`)
 and `SIMD.__setitem__(mut self, idx: Int, val)` (`std/simd.mojo:1209`) lower
