@@ -91,21 +91,35 @@ each struct, and one more. -/
 def queueBound (prog : Program) : Nat :=
   prog.structs.foldl (fun n sd => n + sd.fields.length) 1
 
-/-- Whether the field of type `t` of the struct `sd`, which leads to the
-struct `v` still being resolved, cannot move, so that the fieldwise
-initializer that `sd` synthesizes cannot be: it leads to `v` not through a
-list, and `v` is `sd` itself or one of the structs `pending` that wait for
-`sd`. -/
-def fieldwiseCycle (sd : StructDecl) (pending : List Name) (t : Ty)
-    (v : Name) : Bool :=
-  synthesizesFieldwise sd && !throughList t && (v == sd.name || pending.contains v)
+/-- A struct waiting for another declaration. Only a wait through a
+parameter keeps the owner's initializer active (#1407). -/
+structure PendingStruct where
+  name : Name
+  inInit : Bool
+
+/-- Check a field while synthesizing the fieldwise initializer. An array
+leading back without a list rejects its own struct. A by-value field
+needs its non-register-passable struct resolved, and reaching an active
+initializer again rejects that initializer's owner instead (#1407).
+Return the struct to resolve, if any. -/
+def fieldwiseCycle (prog : Program) (s : Name) (pending : List PendingStruct) (t : Ty) :
+    Except Rejection (Option Name) := do
+  if let .struct v := t then
+    if registerPassableStruct prog v then return none
+    if pending.any (fun p => p.name == v && p.inInit) then
+      throw ⟨v, .recursiveStruct v⟩
+    return some v
+  if let some v := containerStruct t then
+    if !throughList t && (v == s || pending.any (·.name == v)) then
+      throw ⟨s, .recursiveStruct s⟩
+  return none
 
 /-- Resolves the declaration of the struct `s`, as the compiler's first
 pass does at its place in the source, or earlier, when a struct resolved
 before it (#358), or a free function's signature before it (#359), reaches
 it. `started` holds the structs resolved or being resolved, and `pending`
-the chain of structs, each waiting for the next and the last for `s`,
-whose synthesized members still wait for `s`; `deferred` holds when `s` is
+the chain of structs waiting for `s`, most recent first, each waiting
+through an initializer parameter or a field (`PendingStruct`); `deferred` holds when `s` is
 resolved early, from a queue, for a struct still being resolved. It gives
 the resolution with the structs it resolves and those it leaves for
 later.
@@ -139,12 +153,12 @@ Each field must satisfy the register trait its struct declares
 (`checkRegisterField`), after resolving that field's container element
 and before going on to the next field (#1402). A direct struct field
 needs only its declared traits here.
-Second, field by field: a fieldwise initializer needs each field's type
-to move, and a field that leads, not through a list, back to `s` or to a
-struct of `pending` cannot, so it rejects `s`, `recursiveStruct`
-(`fieldwiseCycle`); a field of a struct type that is not register-passable
-(`registerPassableStruct`) resolves that struct now, when `s` synthesizes
-a fieldwise initializer, and that struct waits for `s` and for `pending`.
+Second, field by field, a synthesized fieldwise initializer needs each
+field to move (`fieldwiseCycle`). An array leading back without a list
+to `s` or to a waiting struct rejects `s`. A direct field of a struct
+type that is not register-passable resolves that struct now. If the
+struct is waiting through an initializer parameter, this re-enters its
+initializer and rejects that struct, `recursiveStruct` (#1407).
 Any other cycle of arrays or by value is rejected after the struct's
 members (`checkStruct`), and any other cycle through a list is accepted.
 After the fields, no initializer may repeat the one that
@@ -168,7 +182,7 @@ held, the last held first, each struct in order and free. The fuel, one more tha
 never runs out, since each call resolves a struct not started yet; if it
 did, the struct would be rejected, never accepted unchecked. -/
 def resolveStruct (prog : Program) :
-    Nat → List Name → Bool → Resolution → Name → Except Rejection Resolution
+    Nat → List PendingStruct → Bool → Resolution → Name → Except Rejection Resolution
   | 0, _, _, _, s => throw ⟨s, .recursiveStruct s⟩
   | fuel + 1, pending, deferred, r, s =>
     if r.started.contains s then pure r else
@@ -178,15 +192,14 @@ def resolveStruct (prog : Program) :
       (checkConformances sd).mapError (⟨s, ·⟩)
       (checkTrivialDestructor sd).mapError (⟨s, ·⟩)
       let checks := checkFieldDecls prog sd
-      let chain := pending ++ [s]
       let defers := deferred || !pending.isEmpty
       let mut r := { r with started := s :: r.started }
       for v in checks.reached do
-        r ← resolveStruct prog fuel chain true r v
+        r ← resolveStruct prog fuel (⟨s, true⟩ :: pending) true r v
       checks.result.mapError (⟨s, ·⟩)
+      let chain := ⟨s, false⟩ :: pending
       r ← checkFieldTypes prog sd (resolveStruct prog fuel chain true) r
       let synthesized := !declaresDestructor sd
-      let fieldwise := synthesizesFieldwise sd
       let mut after : List Name := []
       for (_, t) in sd.fields do
         match t with
@@ -195,14 +208,10 @@ def resolveStruct (prog : Program) :
           else if synthesized && !r.started.contains v then after := after ++ [v]
         | _ => pure ()
         (checkRegisterField prog sd t).mapError (⟨s, ·⟩)
-      for (_, t) in sd.fields do
-        match containerStruct t, t with
-        | some v, _ =>
-          if fieldwiseCycle sd pending t v then throw ⟨s, .recursiveStruct s⟩
-        | none, .struct v =>
-          if fieldwise && !registerPassableStruct prog v then
+      if synthesizesFieldwise sd then
+        for (_, t) in sd.fields do
+          if let some v ← fieldwiseCycle prog s pending t then
             r ← resolveStruct prog fuel chain true r v
-        | none, _ => pure ()
       if repeatedFieldwise sd then throw ⟨s, .duplicate "__init__"⟩
       (checkCopyField sd).mapError (⟨s, ·⟩)
       let mut held : List (List Name) := []
