@@ -79,6 +79,30 @@ def checkCond (prog : Program) (c : Expr) : CheckM Unit := do
   if c matches .unary .truth _ then rejectFolded
   expect .bool t
 
+/-- The private heads for protected code, normal completion and cleanup. -/
+def guardedHead : Expr → Bool
+  | .call "$try" [] | .call "$success" [] | .call "$finally" [] => true
+  | _ => false
+
+/-- Only the protected body of a handler gains permission to raise.
+An `else` follows a normal exit and a `finally` sees every exit. -/
+def checkGuarded (c : Expr) (raises : Bool) (body clause : CheckM Unit) : CheckM Unit := do
+  let s0 ← get
+  if c == .call "$try" [] then
+    set { s0 with raises := true }
+    body
+    let s1 ← get
+    restoreKeeping { s0 with handling := true }
+    clause
+    restoreKeeping { joinStates s1 (← get) with raises := s0.raises, handling := s0.handling }
+  else
+    body
+    let s1 ← get
+    if c == .call "$finally" [] then modify fun s => { s with live := s0.live }
+    else modify fun s => { s with raises }
+    clause
+    modify fun s => { s with live := s.live && s1.live, raises := s0.raises }
+
 mutual
 /-- Checks the statement `s` of the function `sig`. A statement that holds
 no block is checked by `checkSimple`; an `if` and a loop check their
@@ -97,14 +121,21 @@ bodies have none, follow that rule. -/
 def checkStmt (prog : Program) (sig : FunDecl) (s : Stmt) : CheckM Unit :=
   match s with
   | .ifElse c thenBlock elseBlock => do
-    checkCond prog c
-    let s0 ← get
-    set (s0.taking c true)
-    checkScope prog sig thenBlock
-    let s1 ← get
-    restoreKeeping (s0.taking c false)
-    checkScope prog sig elseBlock
-    restoreKeeping (joinStates s1 (← get))
+    if guardedHead c then
+      -- The normal continuation of this try inherits the surrounding
+      -- permission, which may come from an outer handler.
+      let allowed := (← get).raises
+      let outer := if c == .call "$try" [] then { sig with raises := allowed } else sig
+      checkGuarded c sig.raises (checkScope prog outer thenBlock) (checkScope prog sig elseBlock)
+    else do
+      checkCond prog c
+      let s0 ← get
+      set (s0.taking c true)
+      checkScope prog sig thenBlock
+      let s1 ← get
+      restoreKeeping (s0.taking c false)
+      checkScope prog sig elseBlock
+      restoreKeeping (joinStates s1 (← get))
   | .whileLoop c body =>
     if blockOwnExits body then do
       let pre ← get

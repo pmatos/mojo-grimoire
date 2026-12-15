@@ -19,25 +19,20 @@ when the Lean changes under it.
 
 Which members and calls are outside the subset depends on types.
 The exclusions cover compile-time members, certain members of lists
-and arrays, slices not yet specified, and calls that may raise in functions that cannot. Each statement
+and arrays and slices not yet specified. Each statement
 is inferred from the types of the variables declared before it.
 Inference gives the type of a member's receiver and the method
 that an operator, a subscript, a test, a call of a value, a
 construction or $`p \mathrel{+}= e` calls.
 
-:::readable MojoGrimoire.Parse.unmodelledListMembers MojoGrimoire.Parse.raisingNames
-*Definition: the members and the functions.* The members of `List` whose
+:::readable MojoGrimoire.Parse.unmodelledListMembers
+*Definition: unavailable list members.* The members of `List` whose
 types are not specified yet are those listed: methods that take or give
 an optional value, an iterator, a hasher, a writer, a pointer, an
 allocation or a closure, or that raise, and the private methods, fields
 and parameters of the list.
 A name that `List` lacks is no such member, and stays an unknown
-attribute. The functions that may raise are those that declare `raises`,
-each named with its struct when it is a method, and the $`k`-th
-declaration of an overloaded name by the name of that overload.
-For a method, the selected declaration after comparison defaults are
-supplied determines whether the call may raise. A default is nonraising
-even when another overload of the same name can raise.
+attribute.
 :::
 
 :::readable MojoGrimoire.Parse.compileTimeMember
@@ -55,15 +50,8 @@ the struct declares keeps its own meaning, even one whose name
 matches a compile-time member.
 :::
 
-:::readable MojoGrimoire.Parse.TypedScope MojoGrimoire.Parse.TypedScope.raisingOf MojoGrimoire.Parse.TypedScope.raisingCall MojoGrimoire.Parse.TypedScope.memberOutside
-*Definition: a call that may raise, and a member.* In a body that does
-not raise, a call of a function or a method that declares `raises` is
-outside the subset; of an overloaded name, only a call that resolves to
-an overload that declares `raises` is. A call of a struct's name calls
-its initializer, which wins over a function of that name. A variable in
-scope hides a function.
-For a call through a value, the value’s function type determines whether
-the call may raise. Taking the value alone makes no call. A compile-time member of any value is outside
+:::readable MojoGrimoire.Parse.TypedScope MojoGrimoire.Parse.TypedScope.memberOutside
+*Excluded members.* A compile-time member of any value is outside
 the subset, whether read, assigned or called. So are the listed
 members of a list or an array. A bare `__init__` or `__deinit__` on a list
 is outside the subset except as the target of an assignment.
@@ -72,8 +60,7 @@ has a layout. Only then does the name carry the element size
 (`sizedMethodName`). Other uses of this name on a list are outside the subset.
 The inferred receiver type tells them apart from a struct's own field
 or method of the same name. When inference gives no receiver type,
-the member stays in the subset. A method of a struct called on its
-receiver may raise.
+the member stays in the subset.
 :::
 
 :::readable MojoGrimoire.Parse.sliceBoundFits MojoGrimoire.Parse.TypedScope.sliceOutside MojoGrimoire.Parse.refSliceOutside
@@ -137,9 +124,9 @@ even when its name starts with `__call_ref`.
 :::
 
 ```pins
-MojoGrimoire.Parse.typedOutsideSubset 16609562630005531381
+MojoGrimoire.Parse.typedOutsideSubset 11455627916644800603
 
-MojoGrimoire.Parse.Declared.typedOutside 8534635164515822275
+MojoGrimoire.Parse.Declared.typedOutside 7316635026832610594
 
 MojoGrimoire.Parse.Stmt.blockTypedOutside 16060889229204227059
 
@@ -151,21 +138,15 @@ MojoGrimoire.Parse.Stmt.ownTypedOutside 14278260618862671322
 
 MojoGrimoire.Parse.Expr.listTypedOutside 12749647019827677862
 
-MojoGrimoire.Parse.Expr.typedOutside 4406468214144178163
+MojoGrimoire.Parse.Expr.typedOutside 10478422719106605240
 
-MojoGrimoire.Parse.Place.typedOutside 15852121509847417836
+MojoGrimoire.Parse.Place.typedOutside 4031598914536184051
 
-MojoGrimoire.Parse.TypedScope.memberOutside 10280187629235526712
+MojoGrimoire.Parse.TypedScope.memberOutside 17668841676721724543
 
-MojoGrimoire.Parse.TypedScope.raisingCall 9313784494255414037
-
-MojoGrimoire.Parse.TypedScope.raisingOf 4142943233518399483
-
-MojoGrimoire.Parse.TypedScope 391091058422182854
+MojoGrimoire.Parse.TypedScope 4390892666444064173
 
 MojoGrimoire.Parse.compileTimeMember 9957081197577551086
-
-MojoGrimoire.Parse.raisingNames 3794981538030070965
 
 MojoGrimoire.Parse.unmodelledListMembers 14163299195041304678
 

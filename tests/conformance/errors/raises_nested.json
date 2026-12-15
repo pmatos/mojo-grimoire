@@ -1,0 +1,10 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "inner boom",
+    "1",
+    "outer boom"
+  ],
+  "class": null,
+  "diagnostic": null
+}

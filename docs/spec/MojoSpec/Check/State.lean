@@ -235,7 +235,18 @@ uninitialized, assigning $`\rho` builds from their fields the parts from
 $`\pi` down to the part just above $`\rho`.
 :::
 
+:::readable MojoGrimoire.Check.checkRaises
+*Permission to raise.* A function declared with `raises` may propagate an
+error to its caller. A `try` suite with an `except` clause may also
+raise. The permission ends at the end of that suite. A raising call
+elsewhere fails with `raisingCall`, even if this particular call would
+succeed. Check the effect of the selected overload after its arguments
+match and before converting the result.
+:::
+
 ```pins
+MojoGrimoire.Check.checkRaises 8473163036741614150
+
 MojoGrimoire.Check.Access 1923672789890336517
 
 MojoGrimoire.Check.ShapeStep 7797084171291949014
@@ -260,7 +271,7 @@ MojoGrimoire.Check.VarState 5423415296378895444
 
 MojoGrimoire.Check.Phase 14542947424897948214
 
-MojoGrimoire.Check.State 3905509341458498709
+MojoGrimoire.Check.State 13030654488556012153
 
 MojoGrimoire.Check.CheckM 15563031731104366237
 
@@ -276,15 +287,15 @@ MojoGrimoire.Check.flowThrow 8185863004467649543
 
 MojoGrimoire.Check.InstEvent 6456791325905002468
 
-MojoGrimoire.Check.restoreKeeping 10576251702340123904
+MojoGrimoire.Check.restoreKeeping 11825878678837492216
 
-MojoGrimoire.Check.inTypePhase 7575013621338849178
+MojoGrimoire.Check.inTypePhase 13268712617524228551
 
 MojoGrimoire.Check.instCheck 4199956552677207540
 
 MojoGrimoire.Check.instThrow 6350863323766318582
 
-MojoGrimoire.Check.instRecord 3059807560303102768
+MojoGrimoire.Check.instRecord 1221615838812737048
 
 MojoGrimoire.Check.splitPlace 8045017396450353270
 
@@ -322,7 +333,7 @@ MojoGrimoire.Check.LoopEdge 11453451547526001724
 
 MojoGrimoire.Check.mutableBinding 2724985546355297823
 
-MojoGrimoire.Check.withStanding 9021387921993073728
+MojoGrimoire.Check.withStanding 2221772836037964911
 
 MojoGrimoire.Check.standingLiteral 16474895941892548515
 ```

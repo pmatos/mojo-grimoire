@@ -23,10 +23,7 @@ neither accepts nor rejects it, since Mojo may accept it. Every exclusion
 is temporary, since the goal is a specification of the whole of Mojo.
 These constructs are outside the subset today.
 
-- a string literal anywhere but as an argument of a call of the standard
-  library's `print`, a statement or a value, also written
-  `_ = print(…)`: the subset has no string type, and `print` alone takes
-  string literals;
+- a string literal outside a message in `Error` or `raise` or an argument of `print`.
 - a call of the standard library's `range` outside list construction
   or the iterable of a `for`, or a `for` over any other iterable.
 - some uses of a function of the program as a value: its name with `^`,
@@ -45,11 +42,9 @@ These constructs are outside the subset today.
   define yet, such as `index`, `try_index` or `_len`;
 - a use of a member of an array that takes or gives a type this
   specification does not define yet, such as a writer, an iterator or a
-  hasher, and of the private members of an array;
-- a call of a function that declares `raises` in a function that does
-  not, until raising is specified.
+  hasher, and of the private members of an array.
 
-The last four need the types of the program, and are the section "Members
+The last three need the types of the program, and are the section "Members
 and calls that the types find".
 
 Which repeated declarations Mojo takes as overloads, and which of them the
@@ -108,8 +103,8 @@ callee and the arguments of a call of a value, which are walked in turn. The tar
 assignment is no such construct, since a name may be a function there and
 the assignment is rejected as an immutable place; a field, a subscript or a
 transfer of one is still walked. The arguments of a
-call of the standard library's `print` are walked with its string literals
-left out (`listOutsidePrint`). The one argument of
+call of the standard library's `print` or `Error`, and the operand of
+`raise`, are walked with string literals left out (`listOutsidePrint`). The one argument of
 $`\mathsf{List}[T](\mathsf{range}(\ldots))`, or of
 $`p.\mathsf{\_\_init\_\_}(\mathsf{range}(\ldots))`, is the call of
 `range` accepted in list construction, whose own arguments are checked. $`\mathsf{List}[T](\ldots)`
@@ -168,7 +163,7 @@ MojoGrimoire.Parse.Place.outside 7600444949696569867
 
 MojoGrimoire.Parse.Place.outsideTarget 5549619597093229624
 
-MojoGrimoire.Parse.Expr.outside 8874637842845705682
+MojoGrimoire.Parse.Expr.outside 17309406608797535584
 
 MojoGrimoire.Parse.Expr.listOutside 13422048884796963603
 
@@ -186,7 +181,7 @@ MojoGrimoire.Parse.FunDecl.outside 84632644658999873
 
 MojoGrimoire.Parse.outsideSubset 2358125930327192731
 
-MojoGrimoire.Parse.parseSubset 235757955187909848
+MojoGrimoire.Parse.parseSubset 14128170882135456958
 
 MojoGrimoire.Parse.thinValue 5580230917136495766
 ```

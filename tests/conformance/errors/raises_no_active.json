@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "raisingCall",
+  "diagnostic": "a bare 'raise' can only re-raise an error in an 'except' block; raise an explicit error value instead"
+}

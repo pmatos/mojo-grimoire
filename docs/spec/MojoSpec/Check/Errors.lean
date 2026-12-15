@@ -24,6 +24,10 @@ kind of Mojo's diagnostics; Mojo's wording is not specified.
 *Definition: the classes of error.* Validation rejects a program with one
 of these classes, each with the names or types it concerns:
 
+* a raising call or a `raise` without permission to propagate or a
+  handler to catch it, or a bare `raise` without a current error
+  (`raisingCall`),
+
 * names: an undeclared name read as a variable, called as a function or
   used as a type (`unknownVariable`), a missing struct when looking up a
   member (`unknownStruct`), a field or a method that
@@ -43,7 +47,7 @@ of these classes, each with the names or types it concerns:
   (`negativeIndex`) or, into an array or an $`\mathsf{Int}`, past its last element
   (`constantIndexOutOfBounds`), a value that
   `print` cannot print (`notPrintable`), a string literal outside
-  `print` (`stringOutsidePrint`, which no program of the subset has,
+  `print` or an error message (`stringOutsidePrint`, which no program of the subset has,
   since such a program is outside the subset), a call with the wrong number of
   arguments (`arityMismatch`), and an initialization of a type whose
   arguments fit no initializer (`noMatchingInit`, one class however they
@@ -114,7 +118,7 @@ its fields, or nothing for an error about the whole program.
 :::
 
 ```pins
-MojoGrimoire.Check.CheckError 8923735850167850535
+MojoGrimoire.Check.CheckError 10718163626907530996
 
 MojoGrimoire.Check.Rejection 11806667538347354827
 ```

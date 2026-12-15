@@ -12,7 +12,7 @@ accept it. The human ruled this on 2026-11-20. What the parser cannot read
 is a syntax error. The parser reads the excluded constructs
 below; `MojoGrimoire.Parse.Subset` finds them, and
 `MojoGrimoire.Parse.Outside` names what it finds (#180). The model
-uses types to find excluded members of values and calls that may raise.
+uses types to find excluded members of values.
 The other exclusions need only the syntax and names in scope. The model
 checks those on the parsed program before inference rewrites `p += e`
 and a `print` statement that is a call into other forms. The program is
@@ -30,9 +30,8 @@ names the construct: `` a string literal outside `print` ``,
 `` an overloaded function `f` ``, `` an overloaded method `S.m` ``,
 `` a type argument applied to the struct `List` ``,
 `` the member `index` of a list ``, `` the member `m` of an array ``,
-`` the compile-time member `T` `` or
-`` a call of `boom`, which may raise, in a function that does not raise ``.
-The members and the calls need types: `MojoGrimoire.Parse.typedOutsideSubset`
+or `` the compile-time member `T` ``.
+The members need types. `MojoGrimoire.Parse.typedOutsideSubset`
 walks each body as the other check does, inferring each statement from
 the types of the variables declared before it.
 
@@ -56,12 +55,12 @@ and `def f(out r: S)` are overloads, and `def f(out r: Int)` and
 
 The excluded constructs, each temporary:
 
-- A string literal anywhere but as an argument of a call of the standard
-  library's `print`, a statement or a value, such as `P("a")` (#175),
+- A string literal outside a message in `raise` or `Error` (#974) or a
+  call of the standard library's `print`, such as `P("a")` (#175),
   `len("a")`, `xs["a"]` or `List[Int](range(u + "a"))`. The Phase 1 subset
   that the human approved
   ([process.md](process.md#phase-1-the-core-calculus-in-lean)) has no
-  string type, and `print` alone takes string literals
+  string type
   ([semantics.md](semantics.md#the-static-checker)). A variable or a
   parameter named `print`, or a function or a struct of the program of
   that name, makes a `print` call a call of it, so its string literals are
@@ -206,23 +205,7 @@ The excluded constructs, each temporary:
   type's own issue models it (#975). The members, and a name that `List`
   lacks, which stays `unknownAttribute`, are listed in
   [semantics-list-methods.md](semantics-list-methods.md#outside-the-subset).
-- A call of a function that declares `raises` in a function that does
-  not, such as `print(boom(1))` in a `def main()`, by the human's ruling
-  of 2026-12-10 (#938), until `raise` and `try` are modelled (#974): the
-  compiler's "cannot call function that may raise in a context that
-  cannot raise" gets its class then. Rejected: a new class such as
-  `raisingCall` now. The call may be a method's, an initializer's in a
-  construction, or the one that an operator, a subscript, a test, a call
-  of a value or `p += e` makes. A raising function called in one that
-  raises, `def main() raises` included, is in the subset, and runs: no
-  function of the subset raises, since `raise` has no syntax. Of an
-  overloaded name, only a call of an overload that raises counts, as
-  inference resolves it: `f(True)` runs when `f(x: Bool)` does not raise
-  and `f(x: Int)` does, as on the pin. No function
-  of the standard library that the model runs raises; `index`, the one
-  method of `List` that does, is outside the subset already (#911).
 
-These calls and the members above need the types that inference gives.
 A separate walk (`MojoGrimoire.Parse.typedOutsideSubset`) infers each
 statement from the types declared before it and reports the line of the
 statement too. Of the constructs found by the two walks, the first in

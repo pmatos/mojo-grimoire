@@ -79,14 +79,25 @@ keeps its name. The entry records depend only on the parameters, the
 declaration's name and which struct types have no fields.
 :::
 
+:::readable MojoGrimoire.Check.guardedHead MojoGrimoire.Check.checkGuarded
+*Protected suites.* The body of a `try` with a handler can raise.
+An `except` can rethrow to an enclosing handler or a raising caller.
+The normal path passes through any `else`. Cleanup in `finally` runs
+on both normal and abrupt exits.
+:::
+
 ```pins
+MojoGrimoire.Check.checkGuarded 16089790431321714100
+
+MojoGrimoire.Check.guardedHead 14552163472043651598
+
 MojoGrimoire.Check.checkCond 5205366973226968118
 
-MojoGrimoire.Check.checkStmt 17760084981136144802
+MojoGrimoire.Check.checkStmt 17468145906122241075
 
 MojoGrimoire.Check.checkScope 12124084810783980656
 
-MojoGrimoire.Check.checkBlock 12961070589238765910
+MojoGrimoire.Check.checkBlock 2074841237205411595
 
 MojoGrimoire.Check.checkStmt_expr 2285130373008814901
 
@@ -104,7 +115,7 @@ MojoGrimoire.Check.bodyStates_congr 1295366060735704204
 
 MojoGrimoire.Check.bodyStates_of_no_out 11970317655809950363
 
-MojoGrimoire.Check.checkBlock_cons 1479465657413971373
+MojoGrimoire.Check.checkBlock_cons 14468876075596877881
 
 MojoGrimoire.Check.checkBlock_nil 15288416783403398730
 ```

@@ -401,6 +401,9 @@ changes and gives its result. The action `changed` runs once, after those
 transfers, in the state they leave. -/
 def finishCallWith (prog : Program) (asRef late : Bool) (callee : Name) (sig : Signature)
     (args : List Expr) (marks : List (List Place × Nat)) (changed : CheckM (List Place)) : CheckM Ty := do
+  checkRaises (match findStruct prog callee with
+    | some sd => sd.init.any (·.raises)
+    | none => (findCallee prog callee).any (·.raises))
   recheckArgs prog args marks
   unless late && lateGetter prog callee do
     let _ ← finishGetterLoads prog args (callLoadOrder prog callee sig.params) .noneType

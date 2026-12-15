@@ -106,19 +106,19 @@ made.
 ```pins
 MojoGrimoire.Interp.listCall 17458022092717590279
 
-MojoGrimoire.Interp.elementsEqual 14240749556337682333
+MojoGrimoire.Interp.elementsEqual 13917771604364115163
 
-MojoGrimoire.Interp.listMethodRun 17388912351620926937
+MojoGrimoire.Interp.listMethodRun 6715919178652392594
 
 MojoGrimoire.Interp.listArgs 5960714916621016165
 
 MojoGrimoire.Interp.newLength 8353490624480000493
 
-MojoGrimoire.Interp.resizeArg 9876166182813681188
+MojoGrimoire.Interp.resizeArg 12686521454249573515
 
 MojoGrimoire.Interp.listInit 2799267205491068055
 
-MojoGrimoire.Interp.compareFields 15053604969387475155
+MojoGrimoire.Interp.compareFields 5768811430972342416
 
 MojoGrimoire.Interp.Side 3677809626924116692
 

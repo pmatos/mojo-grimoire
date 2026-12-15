@@ -125,16 +125,18 @@ mutual
 /-- Each check closes over its own subchecks. Repeating a branch or a
 scope reruns its state changes, consulting saved visits inside it. -/
 def stmt (prog : Program) (sig : FunDecl) : Stmt → Replay
-  | .ifElse c yes no => do
-    checkCond prog c
-    let s0 ← get
-    set (s0.taking c true)
-    let left ← scope prog sig yes
-    let s1 ← get
-    restoreKeeping (s0.taking c false)
-    let right ← scope prog sig no
-    restoreKeeping (joinStates s1 (← get))
-    pure (branches prog c left right)
+  | .ifElse c yes no =>
+    if guardedHead c then remember (checkStmt prog sig (.ifElse c yes no))
+    else do
+      checkCond prog c
+      let s0 ← get
+      set (s0.taking c true)
+      let left ← scope prog sig yes
+      let s1 ← get
+      restoreKeeping (s0.taking c false)
+      let right ← scope prog sig no
+      restoreKeeping (joinStates s1 (← get))
+      pure (branches prog c left right)
   | .whileLoop c body => do
     let exits := blockOwnExits body
     let again ← loop prog c exits (scope prog sig body)
@@ -164,7 +166,9 @@ theorem stmt_eq (prog : Program) (sig : FunDecl) (s : Stmt) :
     simp only [stmt, scope_eq prog sig body, loop_eq, bind_assoc, pure_bind]
     simp [remember]
   case ifElse c yes no =>
-    simp only [stmt, checkStmt, scope_eq prog sig yes, scope_eq prog sig no, remember,
+    by_cases h : guardedHead c
+    · simp only [stmt, h, ite_true]
+    simp only [stmt, checkStmt, h, Bool.false_eq_true, ite_false, scope_eq prog sig yes, scope_eq prog sig no, remember,
       branches, bind_assoc, pure_bind]
   all_goals simp only [stmt, checkStmt]
 

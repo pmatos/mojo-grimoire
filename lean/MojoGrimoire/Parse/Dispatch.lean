@@ -241,6 +241,7 @@ cannot be built, so that the checker reports why; `len`'s `Int`; the
 standard library's `print`, whose value is `None`; and otherwise none. -/
 def unsignedResult (prog : Program) (f : Name) : Option Ty :=
   if (findStruct prog f).isSome then some (.struct f)
+  else if f == "Error" || f == "$caught" then some (errorTy prog)
   else if f == "len" then some .int
   else if f == "print" then some .noneType
   else none

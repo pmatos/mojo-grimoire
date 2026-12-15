@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.Block
 import MojoGrimoire.Elab.Assign
 import MojoGrimoire.Elab.Dying
 import MojoGrimoire.Elab.Flat
@@ -69,7 +70,12 @@ def elabStmtLive (ctx : Ctx) (s : Stmt) (after : List Place) : List Place × Lis
     let avail := diff (diff (union c'.uses (union branches held)) (moves sl c))
       (c'.dropped ++ consumedIn ctx c)
     let live := union (uses sl c) branches
-    (union live (heldBy sl (union (diff live yes.1) (diff live no.1)) []), [.ifElse c'.out
+    (union live (heldBy sl (union (diff live yes.1) (diff live no.1)) []),
+      if guardedHead c then
+        let body := elabBlockLive ctx a (union no.1 after)
+        let done := if c == .call "$try" [] then diff live after else []
+        .ifElse c'.out body.2 no.2 :: drops ctx.owned done (fun _ => true)
+      else [.ifElse c'.out
       (drops ctx.owned (diff avail yes.1) (fun _ => true) ++ yes.2)
       (drops ctx.owned (diff avail no.1) (fun _ => true) ++ no.2)])
   | .whileLoop c body =>
@@ -143,7 +149,12 @@ def elabStmtTree (ctx : Ctx) (s : Stmt) (t : LiveTree) (after : List Place) : Li
     let avail := diff (diff (union c'.uses (union branches held)) (moves sl c))
       (c'.dropped ++ consumedIn ctx c)
     let live := union (uses sl c) branches
-    (union live (heldBy sl (union (diff live yes.1) (diff live no.1)) []), [.ifElse c'.out
+    (union live (heldBy sl (union (diff live yes.1) (diff live no.1)) []),
+      if guardedHead c then
+        let body := elabBlockTree ctx a t.kids.1 (union no.1 after)
+        let done := if c == .call "$try" [] then diff live after else []
+        .ifElse c'.out body.2.1 no.2.1 :: drops ctx.owned done (fun _ => true)
+      else [.ifElse c'.out
       (drops ctx.owned (diff avail yes.1) (fun _ => true) ++ yes.2.1)
       (drops ctx.owned (diff avail no.1) (fun _ => true) ++ no.2.1)])
   | .whileLoop c body =>

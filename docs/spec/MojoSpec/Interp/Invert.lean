@@ -22,5 +22,5 @@ or on the value that the test made, which dies once the call is done.
 ```pins
 MojoGrimoire.Interp.invertStruct 16343036452461157678
 
-MojoGrimoire.Interp.invertedResult 1723611353172978886
+MojoGrimoire.Interp.invertedResult 10802751608149610369
 ```

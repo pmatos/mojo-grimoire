@@ -96,7 +96,7 @@ private def rejectsIn (d : Name) (pre body : List String) (e : CheckError) : Boo
     "        var a = A(10)", "        return a + b", "    return 0",
     "def main():", "    print(use(A(1), B(2), True))"]
   match parseSubset source with
-  | .error (.outside out) => out == ⟨14, outsideRaisingCall "A.__add__"⟩
+  | .ok prog => run prog 1000 == .rejected ⟨"use", .raisingCall⟩
   | _ => false
 
 end MojoGrimoireTest.Parse.Shadows

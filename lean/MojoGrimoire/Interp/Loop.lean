@@ -48,4 +48,63 @@ def loopTest (env : Env) (test : EvalM Value) (body next : EvalM Env) : EvalM En
     if ← iterate body then next else pure env
   else pure env
 
+/-- Enter a protected scope. The sentinel separates the locals a
+transfer leaves behind from the bindings the next clause can still see.
+Its reference is never read. -/
+def protectedEnv (env : Env) : Env :=
+  ("$scope", ⟨⟨0, []⟩, false, .noneType, false⟩) :: env
+
+/-- An exception skips the remaining statements, including any scheduled
+destruction. A return must leave the outer bindings live until cleanup
+has run. Unwind the bindings through the nearest protected boundary. -/
+def unwindStep (env : Env) (release : Env → EvalM Unit) (step : EvalM Env) : EvalM Env := do
+  let d := (← get).depth
+  tryCatch step fun
+    | s@(.raised _) | s@(.returned _) => do
+      modify ({ · with depth := d })
+      release (env.takeWhile (·.1 != "$scope"))
+      throw s
+    | s => throw s
+
+/-- Run cleanup once on either normal or abrupt completion. A signal
+from cleanup supersedes the pending one. Machine failures bypass handlers. -/
+def runFinally (body cleanup : EvalM Env) : EvalM Unit := do
+  let d := (← get).depth
+  let pending ← tryCatch (do discard body; pure none) fun
+    | .error e => fail e
+    | s => do modify ({ · with depth := d }); pure (some s)
+  discard cleanup
+  if let some s := pending then throw s
+
+/-- Only exceptions from the protected body go to the handler. Neither
+a handler nor an `else` suite catches its own errors. Resume at the
+entry depth, preserving stores and output. -/
+def runHandler (env : Env) (body : EvalM Env) (handler : Env → EvalM Env)
+    (success : EvalM Env) : EvalM Unit := do
+  let d := (← get).depth
+  let err ← tryCatch (do discard body; pure none) fun
+    | .raised msg => do modify ({ · with depth := d }); pure (some msg)
+    | s => throw s
+  match err with
+  | some msg =>
+    let r ← alloc (.error msg)
+    discard (handler (("$exception", ⟨r, false, .struct "Error", false⟩) :: env))
+  | none => discard success
+
+/-- A guarded statement has two scoped blocks just like a conditional.
+The private head identifies how control passes between them. -/
+def runBranches (env : Env) (test : Expr → EvalM Value)
+    (run : Env → List Stmt → EvalM Env) (c : Expr) (a b : List Stmt) : EvalM Env := do
+  match c with
+  | .call "$finally" [] => runFinally (run (protectedEnv env) a) (run env b)
+  | .call "$try" [] =>
+    let (body, success) := match a with
+      | [.ifElse (.call "$success" []) body success] => (body, success)
+      | _ => (a, [])
+    runHandler env (run (protectedEnv env) body) (fun inner => run inner b) (run env success)
+  | _ =>
+    let blk := if ← asBool (← test c) then a else b
+    discard (nested 1 (run env blk))
+  pure env
+
 end MojoGrimoire.Interp
