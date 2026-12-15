@@ -27,13 +27,13 @@ $`(\mathit{major}, \mathit{minor}, \mathit{patch})`, written
 $`\mathit{major}.\mathit{minor}.\mathit{patch}`, with an optional nightly
 stamp $`d`, written $`\mathit{major}.\mathit{minor}.\mathit{patch}.\mathrm{dev}d`.
 With a stamp, it names the nightly build of that release made on the date
-the stamp begins with, such as 1.3.0.dev2026111905, which comes before the
-release 1.3.0 itself.
+the stamp begins with, such as 1.4.0.dev2026121305, which comes before the
+release 1.4.0 itself.
 :::
 
 :::readable MojoGrimoire.referenceMojo (pin := MojoGrimoire.MojoVersion)
 *Definition: the reference version.* The reference version is
-$$`v_{\mathrm{ref}} = 1.3.0.\mathrm{dev}2026111905`
+$$`v_{\mathrm{ref}} = 1.4.0.\mathrm{dev}2026121305`
 
 This specification describes Mojo as the open-source Mojo compiler of this
 nightly implements it. A new reference version changes this definition,
@@ -44,5 +44,5 @@ version.
 ```pins
 MojoGrimoire.MojoVersion 6034071841426746647
 
-MojoGrimoire.referenceMojo 5626280336440319067
+MojoGrimoire.referenceMojo 8618118003636170575
 ```

@@ -5,4 +5,4 @@ struct S(Movable):
 
 def main():
     var s = S(1)
-    print(s.__copy_ctor_is_trivial)
+    print(s.__unsafe_is_trivially_copyable)

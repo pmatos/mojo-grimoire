@@ -12,7 +12,7 @@ A program is accepted when its names are declared once, no initializer
 of a `@fieldwise_init` struct repeats the one it synthesizes, no field named
 `copy` redefines the method a copyable struct gives its values, no
 initializer repeats the signature of another, its types are
-those it declares, no struct lies on a cycle of fields that the fixed compiler
+those it declares, no struct lies on a cycle of fields that the compiler
 rejects, every function and method has parameters of the conventions its
 kind allows, every operator method that inference calls takes as many
 operands as its operator, every body is accepted, every field of a struct that declares `Copyable`
@@ -40,14 +40,11 @@ result and origin, or in a struct's fields, its destructor or its last
 initializer: an error in an earlier initializer, or two initializers of
 one signature, does not come first. So a register-passable
 origin, which the compiler finds as it resolves `f`, is reported only
-when none of those comes first (`checkOrigin`, #225). It is never so when
-one of those structs declares no destructor and has a field of arrays on
-a cycle that the fixed compiler rejects (`rejectedCycle`), which the
-compiler reports as it resolves the struct (`resolveStruct`). -/
+when none of those comes first (`checkOrigin`, #225). A cycle of arrays
+does not come first: the compiler rejects it after the struct's members
+(`checkStruct`). -/
 def resolvesBefore (prog : Program) (f : Option Name × Name) : Bool :=
   let (funs, structs, methods) := resolvedBefore prog f
-  !structs.any (fun sd => !declaresDestructor sd &&
-      sd.fields.any fun (_, t) => t matches .array .. && rejectedCycle prog sd.name t) &&
   funs.all (fun fd => ok do checkFunctionName fd; checkConventions fd.name fd.params; checkSignature prog fd; origin fd) &&
     structs.all (fun sd => ok (checkFieldNames sd) && ok (checkDeinitDecls prog sd.name sd.deinitDecls) &&
       sd.fields.all (fun (_, t) => validTy prog t) &&
@@ -141,23 +138,27 @@ def memberCheck (prog : Program) (strict : Bool) (sd : StructDecl) (resolved : L
 /-- Checks that every field of the struct `sd` can be copied as `sd`
 declares its values are: at all for `Copyable`, implicitly for
 `ImplicitlyCopyable`. The first field that cannot is the error, since the
-compiler cannot synthesize the copy initializer from it (#164). With
-`cycles`, a field on a cycle of fields that the fixed compiler rejects is
-the error at its place too, as the pin reports it in the implicit copy
-initializer that follows `__init__`. -/
-def checkCopying (prog : Program) (sd : StructDecl) (cycles : Bool := false) :
-    Except CheckError Unit :=
+compiler cannot synthesize the copy initializer from it (#164). A field
+that can be copied but leads to a cycle of fields that the compiler
+rejects when it is copied is the error at its place too, located at the
+struct on the cycle that the compiler names (`copyCycle`). -/
+def checkCopying (prog : Program) (sd : StructDecl) :
+    Except Rejection Unit :=
   for (f, t) in sd.fields do
-    if cycles && rejectedCycle prog sd.name t then throw (.recursiveStruct sd.name)
     let ok := match sd.copying with
       | .none => true
       | .explicit => copyingOf prog t != Copying.none
       | .implicit => copyingOf prog t == Copying.implicit
-    unless ok do throw (CheckError.uncopyableField sd.name f t)
+    unless ok do throw ⟨sd.name, CheckError.uncopyableField sd.name f t⟩
+    if sd.copying != .none then
+      if let some v := copyCycle prog t then throw ⟨v, .recursiveStruct v⟩
 
 /-- The result of the type phase's check of the body at `w`: its error,
-located there, or its missing return, if any. -/
+located there, or its missing return, if any. A rejected cycle of fields
+that a copy in the body finds is located at the struct on it, as the
+compiler reports it (#1417). -/
 def located (w : Name) : Except CheckError BodyResult → Except Rejection (List Rejection)
+  | .error (.recursiveStruct v) => throw ⟨v, .recursiveStruct v⟩
   | .error e => throw ⟨w, e⟩
   | .ok (r, _) => pure (r.map (⟨w, ·⟩)).toList
 
@@ -213,11 +214,16 @@ a method that redefines an earlier one of its name rejected there
 (`repeatedBefore`), with the struct's members (#360). The required strict
 order of a Comparable struct is checked after the source methods and
 before any supplied comparison uses it (#194). The copy initializer
-that the compiler synthesizes is checked right after `__init__`, where an
-implicit one also meets a cycle of fields that the fixed compiler rejects,
-field by field. Otherwise a cycle comes after the last member, and then
+that the compiler synthesizes is checked right after `__init__`, where a
+field that holds an `ImplicitlyCopyable` struct by value also meets the
+cycle that the search for trivial copies finds (`copyCycle`), field by
+field, as it does in the copy initializer of a struct with no `__init__`. Otherwise a cycle that a field leads to comes after the
+last member, located at the struct on it that the compiler names
+(`deinitCycle`), even when `sd` is not on it (#1394), and then
 the copy initializer when the struct declares no `__init__` (#164, #96 part
-6). -/
+6), and then a cycle through a struct that declares `__deinit__`, which
+the search for trivial moves finds (`cycleThrough`, #1401). A Comparable
+struct with no supplied comparison has its strict order checked last. -/
 def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Member)
     (resolved : List Name := resolvedInOrder prog) :
     Except Rejection (List Rejection) := do
@@ -229,12 +235,13 @@ def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Me
     if let some n := repeatedBefore sd ordered m then throw ⟨sd.name, .duplicate n⟩
     if let some (where_, check) := memberCheck prog strict sd resolved m then
       missing := missing ++ (← located where_ (check .type .ends))
-    if m == .init then atStruct (checkCopying prog sd (sd.copying == .implicit))
-  atStruct do
-    for (_, t) in sd.fields do
-      if rejectedCycle prog sd.name t then throw (.recursiveStruct sd.name)
+    if m == .init then checkCopying prog sd
+  for (_, t) in sd.fields do
+    if let some v := deinitCycle prog sd t then throw ⟨v, .recursiveStruct v⟩
+  if sd.init.isNone then checkCopying prog sd
+  for (_, t) in sd.fields do
+    if let some v := cycleThrough prog sd.name t then throw ⟨v, .recursiveStruct v⟩
   atStruct (checkComparable sd)
-  if sd.init.isNone then atStruct (checkCopying prog sd)
   pure missing
 
 /-- The bodies of the program `prog` in the order of its declarations in

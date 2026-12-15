@@ -93,10 +93,11 @@ private def withStructs (body : List String) : List String := structs ++ inMain 
 #guard rejects (withStructs ["print(k([[1, 2, 3]]))"])
   (.typeMismatch (.array .int 2) (.array .int 3))
 
--- An element that does not fit the list or array that a literal initializes.
-#guard rejects (inMain ["var xs: List[Int] = [True, False]"]) (.noMatchingInit (.list .int))
-#guard rejects (inMain ["var xs: Array[Int, 2] = [1, True]"]) (.noMatchingInit (.array .int 2))
-#guard rejects (inMain ["var xs: List[List[Int]] = [[True]]"]) (.noMatchingInit (.list .int))
+-- An element that does not convert to the elements of the list or array
+-- that a literal initializes (#1397).
+#guard rejects (inMain ["var xs: List[Int] = [True, False]"]) (.typeMismatch .int .bool)
+#guard rejects (inMain ["var xs: Array[Int, 2] = [1, True]"]) (.typeMismatch .int .bool)
+#guard rejects (inMain ["var xs: List[List[Int]] = [[True]]"]) (.typeMismatch .int .bool)
 -- Converted for a function, or with no expected type, it is a type mismatch.
 #guard rejects (withStructs ["print(h([True]))"]) (.typeMismatch .int .bool)
 #guard rejects (inMain ["var xs = [1, True]"]) (.typeMismatch .int .bool)

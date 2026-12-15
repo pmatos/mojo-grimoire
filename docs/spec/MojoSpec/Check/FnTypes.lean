@@ -46,10 +46,15 @@ same shape, and a function that does not raise converts to a type that
 may raise, never the other way round.
 :::
 
-:::readable MojoGrimoire.Check.fnConverts
+:::readable MojoGrimoire.Check.paramsRenamed MojoGrimoire.Check.fnConverts
 *Definition: conversion of function values.* Any value of a function type
-converts to a function type of the same shape: one that differs only in
-the names of its parameters or those of nested functions of the same shape. No type that is not a function
+converts to a function type that differs only in the names of its own
+parameters: the conventions, the parameter types, the result and whether
+it raises are the same, and a function type inside a parameter or the
+result keeps its parameter names. So a value of type
+`def(x: Int) thin -> Int` converts to `def(Int) thin -> Int`, but one of
+type `def(f: def(x: Int) thin -> Int) thin -> Int` does not convert to
+`def(def(Int) thin -> Int) thin -> Int`. No type that is not a function
 type converts so.
 :::
 
@@ -74,7 +79,7 @@ MojoGrimoire.Check.convAccepts 5322290070542143008
 
 MojoGrimoire.Check.fnParamsConvert 6245688747894875500
 
-MojoGrimoire.Check.fnConverts 1512786038882460894
+MojoGrimoire.Check.fnConverts 14179632045685468102
 
 MojoGrimoire.Check.fnConverts_of_notFn 18042168814294082191
 
@@ -87,4 +92,6 @@ MojoGrimoire.Check.fnConverts_list 6285256172661045789
 MojoGrimoire.Check.Ty.sizeOf_pos 17825115947257144527
 
 MojoGrimoire.Check.nameConverts 6341720757325351335
+
+MojoGrimoire.Check.paramsRenamed 16748001735409712565
 ```

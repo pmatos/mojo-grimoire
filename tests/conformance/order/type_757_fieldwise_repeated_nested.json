@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": "recursiveStruct",
-  "diagnostic": "field 'a' has non-'Deinitable' type 'Array[Array[R, Int(1)], Int(2)]'"
+  "class": "duplicate",
+  "diagnostic": "'R' has an explicitly declared fieldwise initializer"
 }

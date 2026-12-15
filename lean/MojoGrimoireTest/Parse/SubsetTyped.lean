@@ -44,18 +44,18 @@ that has it (#977). Report the line of the enclosing statement. -/
 private def compileMember (ls : List String) (n : Nat) (m : String) : Bool :=
   outside ls n s!"the compile-time member `{m}`"
 
-#guard ["T", "IteratorType", "IteratorOwnedType", "__copy_ctor_is_trivial",
-    "__move_ctor_is_trivial", "__del__is_trivial"].all fun m =>
+#guard ["T", "IteratorType", "IteratorOwnedType", "__unsafe_is_trivially_copyable",
+    "__unsafe_is_trivially_movable", "__unsafe_is_trivially_deinitable"].all fun m =>
   compileMember (withList [s!"_ = xs.{m}"]) 3 m &&
   compileMember ["def main():", "    var a = [1, 2]", s!"    _ = a.{m}"] 3 m
 #guard compileMember (withList ["xs.T = 1"]) 3 "T"
 #guard compileMember (withList ["xs.IteratorType()"]) 3 "IteratorType"
-#guard compileMember (withList ["print(xs.__del__is_trivial)"]) 3 "__del__is_trivial"
-#guard compileMember (withList ["if xs.__del__is_trivial:", "    pass"]) 3 "__del__is_trivial"
-#guard compileMember (withList ["ref y = xs[0]", "print(y.__move_ctor_is_trivial)"]) 4
-  "__move_ctor_is_trivial"
+#guard compileMember (withList ["print(xs.__unsafe_is_trivially_deinitable)"]) 3 "__unsafe_is_trivially_deinitable"
+#guard compileMember (withList ["if xs.__unsafe_is_trivially_deinitable:", "    pass"]) 3 "__unsafe_is_trivially_deinitable"
+#guard compileMember (withList ["ref y = xs[0]", "print(y.__unsafe_is_trivially_movable)"]) 4
+  "__unsafe_is_trivially_movable"
 #guard compileMember (withList ["var ys: List[List[Int]] = [[1]]", "_ = ys[0].T"]) 4 "T"
-#guard compileMember (withList ["_ = xs^.__del__is_trivial"]) 3 "__del__is_trivial"
+#guard compileMember (withList ["_ = xs^.__unsafe_is_trivially_deinitable"]) 3 "__unsafe_is_trivially_deinitable"
 #guard compileMember (withList ["print(xs.T)", "var s = \"abc\""]) 3 "T"
 #guard outside (withList ["print(xs._len)", "print(xs.T)"]) 3 (outsideListMember "_len")
 
@@ -71,27 +71,27 @@ private def compileMember (ls : List String) (n : Nat) (m : String) : Bool :=
 
 -- The flags belong to scalars and to structs too. The copy flag needs
 -- a copyable struct, even when the flag's value would be false.
-#guard ["__move_ctor_is_trivial", "__copy_ctor_is_trivial", "__del__is_trivial"].all fun m =>
+#guard ["__unsafe_is_trivially_movable", "__unsafe_is_trivially_copyable", "__unsafe_is_trivially_deinitable"].all fun m =>
   compileMember ["def main():", "    var x = 1", s!"    _ = x.{m}"] 3 m &&
   compileMember ["def main():", "    var b = True", s!"    _ = b.{m}"] 3 m &&
   compileMember ["struct S(Copyable, Movable):", "    var x: Int", "    def f(self):",
     s!"        _ = self.{m}", "def main():", "    pass"] 4 m
 #guard compileMember ["struct S:", "    var x: Int", "def f(s: S):",
-  "    print(s.__del__is_trivial)", "def main():", "    pass"] 4 "__del__is_trivial"
+  "    print(s.__unsafe_is_trivially_deinitable)", "def main():", "    pass"] 4 "__unsafe_is_trivially_deinitable"
 #guard compileMember ["struct S(Movable):", "    var x: Int", "def f(xs: List[S]):",
-  "    _ = xs.__copy_ctor_is_trivial", "def main():", "    pass"] 4 "__copy_ctor_is_trivial"
+  "    _ = xs.__unsafe_is_trivially_copyable", "def main():", "    pass"] 4 "__unsafe_is_trivially_copyable"
 #guard reads ["struct S(Movable):", "    var x: Int", "def f(s: S):",
-  "    print(s.__copy_ctor_is_trivial)", "def main():", "    pass"]
+  "    print(s.__unsafe_is_trivially_copyable)", "def main():", "    pass"]
 -- Even with a missing copy flag first, the move flag puts the whole
 -- program outside the subset. Neither struct declares copying.
 #guard ["struct S:", "struct S(Movable):"].all fun decl =>
   compileMember ["@fieldwise_init", decl, "    var v: Int", "", "def main():",
     "    var x = S(1)",
-    "    print(x.__copy_ctor_is_trivial, x.__move_ctor_is_trivial, x.__del__is_trivial)"]
-    7 "__move_ctor_is_trivial"
-#guard reads ["def main():", "    var n = print(1)", "    _ = n.__del__is_trivial"]
+    "    print(x.__unsafe_is_trivially_copyable, x.__unsafe_is_trivially_movable, x.__unsafe_is_trivially_deinitable)"]
+    7 "__unsafe_is_trivially_movable"
+#guard reads ["def main():", "    var n = print(1)", "    _ = n.__unsafe_is_trivially_deinitable"]
 #guard reads ["def main():", "    var x = 1", "    _ = x.T"]
-#guard reads ["def main():", "    var x: Undeclared", "    _ = x.__del__is_trivial"]
+#guard reads ["def main():", "    var x: Undeclared", "    _ = x.__unsafe_is_trivially_deinitable"]
 #guard reads (withList ["_ = xs.IteratorTypes"])
 #guard runLines ["@fieldwise_init", "struct S:", "    var T: Int", "    var length: Int",
   "    def IteratorType(self) -> Int:", "        return self.length",

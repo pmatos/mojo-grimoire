@@ -69,6 +69,8 @@ recommended; the human chose to model them now.
   The element type must conform to [Equatable](semantics-comparison-traits.md).
   The element is the receiver, `v` the argument, in list order.
   `count` tests every element and `__contains__` stops at the first match.
+  An element of a list of lists that is the argument itself, as in
+  `xss.count(xss[0])`, is equal to it with no element compared (#1397).
   Iteration requires copyable elements at instantiation (#194, #1178).
 - `__getitem__(i)` with one argument is the subscript `xs[i]`, which the
   compiler's subscript calls: inference makes it that subscript
@@ -203,7 +205,7 @@ reports it. A slice is on [semantics-slices.md](semantics-slices.md). A
 keyword argument is a syntax error until its own issue (#352). What remains of each type is #975.
 
 The public compile-time members `T`, `IteratorType`, `IteratorOwnedType`,
-`__copy_ctor_is_trivial`, `__move_ctor_is_trivial` and `__del__is_trivial`
+`__unsafe_is_trivially_copyable`, `__unsafe_is_trivially_movable` and `__unsafe_is_trivially_deinitable`
 are also [outside the subset](semantics-subset.md#outside-the-subset)
 (#977). All six exist even when the elements cannot be copied.
 

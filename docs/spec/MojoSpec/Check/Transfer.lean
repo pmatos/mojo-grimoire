@@ -31,22 +31,25 @@ or one between it and the field has since moved whole. Moving a variable
 whole clears its touches.
 :::
 
-:::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.requireCopyable MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyLastIfList MojoGrimoire.Check.copyLastIfList_list MojoGrimoire.Check.copyLastIfList_other MojoGrimoire.Check.copyPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.transferPlace
+:::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.requireCopyable MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.requireMovable MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.loadStanding MojoGrimoire.Check.transferPlace
 *Rule: reading and moving a place.* Using a place $`p` as a value copies it
 implicitly: $`p` must be initialized, and its type implicitly copyable,
-while copies are checked (`copyChecks`). Copying it explicitly,
+while copies are checked (`copyChecks`); a struct copied so must lead to
+no rejected cycle when it is copied (`copyCycle`), and such a cycle is
+rejected at the struct on it, before the declarations that follow. Copying it explicitly,
 $`p.\mathsf{copy}()`, needs a copyable type (`requireCopyable`): a list
 or an array whose element type cannot be copied is `violatedConstraint`,
 and a struct that cannot be copied is `notCopyable`. A check that reports an implicit
-copy is run again without copies (`copyLast`), and another error that it
-finds comes first: Mojo reports a copy once the types fit. A list literal
-used as the index of a list reports its misfit before its elements'
-copies (`copyLastIfList`), since it fits no `__getitem__` overload; an
-index of an array, or of another type, keeps the elements' copies first.
+copy, or a rejected cycle that a copy finds, is run again without copies
+(`copyLast`), and another error that it
+finds comes first: Mojo reports a copy once the types fit.
 Transferring it, $`p\,\hat{}`, needs $`p` initialized and a variable
 that the function may change, owned or held `mut`, not a `read` or `ref`
 parameter (`transferFromBorrowed`); afterwards $`p` is uninitialized and
-holds nothing. Its path is added to $`M`. The parts of $`T` strictly below
+holds nothing, and its path is added to $`M`. A transfer among the elements of a literal built where it
+stands leaves its place so once that literal is built (`loadStanding`),
+so `var q: List[List[Int]] = [b^]` followed by `print(b)` is
+$`\mathsf{uninitializedUse}`. The parts of $`T` strictly below
 it and of $`P` at or below it are removed, and $`T` records the touches
 of this move (`touchedAfterMove`). The value in $`p` must have an origin
 of its own. An element of a list or an
@@ -55,7 +58,9 @@ through a reference bound with `ref`, even one that may be changed. Mojo rejects
 type and before anything else. Its later errors, which such a transfer
 comes before, are the use of an uninitialized or invalidated value and a
 constant index out of range. These conditions, without the move, are
-what $`q\,\hat{}` before a field or a method needs of $`q`.
+what $`q\,\hat{}` before a field or a method needs of $`q`. While the place
+is only typed, the origin and the right to change the variable are what it
+needs (`requireMovable`), unless the value is used by value.
 :::
 
 :::readable MojoGrimoire.Check.usePlace
@@ -65,25 +70,23 @@ any other use copies it implicitly.
 :::
 
 ```pins
-MojoGrimoire.Check.requireImplicitCopy 4845250065642132361
+MojoGrimoire.Check.requireImplicitCopy 15827420840906679206
 
-MojoGrimoire.Check.copyLast 3411616169910284846
-
-MojoGrimoire.Check.copyLastIfList 7231272553857859909
-
-MojoGrimoire.Check.copyLastIfList_list 10186316974565787411
-
-MojoGrimoire.Check.copyLastIfList_other 10861164778572320463
+MojoGrimoire.Check.copyLast 1049661561154592802
 
 MojoGrimoire.Check.copyPlace 6536136989762694016
 
-MojoGrimoire.Check.noOwnOrigin 372961796590510753
+MojoGrimoire.Check.noOwnOrigin 147688500209688485
+
+MojoGrimoire.Check.requireMovable 11050399716995562199
 
 MojoGrimoire.Check.requireTransferable 2250282976008239027
 
 MojoGrimoire.Check.touchedAfterMove 3732461358261770111
 
 MojoGrimoire.Check.markMoved 12142356966400168110
+
+MojoGrimoire.Check.loadStanding 11541503335843101709
 
 MojoGrimoire.Check.transferPlace 1690593287825964560
 

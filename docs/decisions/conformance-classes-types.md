@@ -106,7 +106,8 @@ to the one synthesized from the fields, before inference. Thus a field
 `children: List[Self]` of `Tree` and a parameter `var children: List[Tree]`
 have the same type. The usual [cycle rules](conformance-classes-structs.md#cycles-of-structs)
 apply. The [December 1 ruling](https://github.com/pmatos/mojo-grimoire/issues/203#issuecomment-7315297463)
-includes `List[Self]` in D-0006.
+included `List[Self]` in D-0006, which the nightly 1.4.0.dev2026121305
+fixes.
 
 Outside a struct the pin reports "'Self' type may only be used inside a
 struct, trait, or extension" for both a type and a value. In a conformance

@@ -241,21 +241,60 @@ def rejectEmpty (fit : Fit) (callee : Name) (t : Ty) (es : List Expr) (typing : 
   let err := emptyMisfit fit callee t es
   if err == .noMatchingInit .bool && !(← get).copyChecks then pure t else rejectAfter typing err
 
+/-- The expressions in the literal `e` that are no literals, at any depth. -/
+def literalLeaves : Expr → List Expr
+  | .list _ es => es.attach.flatMap fun ⟨e, _⟩ => literalLeaves e
+  | .withDrops e .. => literalLeaves e
+  | e => [e]
+
+/-- The one type of the values in the literal `e` (`literalLeaves`), if their
+forms show it (`operandTy`): `unknown` when there are none. -/
+def leavesTy (prog : Program) (e : Expr) : CheckM (Option Ty) := do
+  match ← (literalLeaves e).mapM (operandTy prog) with
+  | [] => pure (some .unknown)
+  | t :: ts => pure (if ts.all (· == t) then t else none)
+
+/-- Types the operands of `op`, no `and` or `or`, once its check failed, as
+the compiler had typed them by then (#1398). Beside a literal `a`, whose
+elements `ownA` types, `b` is typed (`ownB`), and the subscripts read late
+in a `b` that is no literal are read, before those in `a` are. This holds
+when the values in `a` (`leavesTy`) are `Int`s, or of a type that their
+forms do not show, or `a` holds none: the error of any other literal
+comes first. A literal that multiplies a list, of values of one type, is read
+before its misfit too. -/
+def failedOperands (prog : Program) (op : BinOp) (a b : Expr) (typeA : CheckM Ty)
+    (ownA ownB : Bool → CheckM Unit) : CheckM Unit := do
+  if a matches .list .. then
+    ownA false
+    ownB false
+    unless b matches .list .. do
+      if (← leavesTy prog a) matches some .int | some .unknown then ownB true
+  else if op == .mul && b matches .list .. && (← operandTy prog a) matches some (.list _) then
+    if (← leavesTy prog b).isSome then
+      discard typeA
+      ownB true
+
 /-- Checks the binary operation `op` of the operands `a` and `b`, given the
 checks that `checkExprAs` makes of them: `typeA` and `typeB` type each
 (`typeArg`), `checkA` and `checkB` check each, by reference when they are
 passed `true`, `ownA` types the own expressions of the elements of `a`
-when it is a literal (`ownArgs`), and `argB` checks `b` as an argument of
+when it is a literal (`ownArgs`), read at once when it is passed `true`,
+as the literal is built before the operator is found, and `argB` checks `b` as an argument of
 the operator's method (`checkArg`). Once the left operand of a same-type
 test is checked, a `__bool__` of the wrong number of operands is the
-error, before the left operand's copy (`structMisfit`, #231). -/
+error, before the left operand's copy (`structMisfit`, #231). The
+compiler passes a place on the right of an operator that it misfits by
+reference, so a rejected cycle that copying it finds gives way to the
+misfit (#1417); an implicit copy does not yet (#186). A left operand that
+is a subscript read late waits for the right one's own expression
+(`lateCheck`), but under `and` and `or`, which read it first. -/
 def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM Ty)
-    (checkA checkB : Bool → CheckM Ty) (ownA : CheckM Unit) (argB : Fit → Param → CheckM Unit)
+    (checkA checkB : Bool → CheckM Ty) (ownA ownB : Bool → CheckM Unit) (argB : Fit → Param → CheckM Unit)
     (rightTemps : CheckM Ty → CheckM Ty := id) :
     CheckM Ty := do
   let held ← heldLeft prog op a b typeA typeB
-  let typing : CheckM Unit := if held.isSome then do ownA; let _ ← typeB else pure ()
   let logic := op == .and || op == .or
+  let typing := unless logic do failedOperands prog op a b typeA ownA ownB
   let ownLeft : CheckM Ty :=
     if held == some false || logic && a matches .list .. then checkA false else typeA
   typedFirst typing do
@@ -269,14 +308,16 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
         let s ← get
         let ta ← ownLeft
         leftTest prog op a ta false s (← get)
-        let _ ← typeB)
+        let _ ← typeB
+        ownA true)
     let right ← rightParamOf prog op a b
     let litB := !logic && b matches .list ..
     let s ← get
     let selfRead ← readsSelf prog op a
     let refA := selfRead || (← byRef prog op a b)
     let ownedB := selfRead && op == .add
-    let ta ← checkA (logic || refA || litB)
+    let after := if logic then none else some fun _ => inTypePhase (discard typeB)
+    let ta ← lateCheck prog after (discard typeA) a (checkA (logic || refA || litB))
     let sa ← get
     let defer ← if litB && (right ta).isNone then
         if ownedB then pure ((← literalFits (operandTy prog) ta b) == some false)
@@ -312,6 +353,10 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
             rest (← checkB r) false)
         else
           let refB := !logic && !r && !ownedB && (← returnsRef prog b)
-          rest (← checkB (r || refB)) refB
+          let tb ← tryCatch (checkB (r || refB)) fun err => do
+            unless err matches .recursiveStruct _ && b matches .place _ do throw err
+            discard (checkedBinaryTy prog op a b ta (← typeB) ka (← mark))
+            throw err
+          rest tb refB
 
 end MojoGrimoire.Check

@@ -1,8 +1,6 @@
 {
-  "outcome": "finished",
-  "stdout": [
-    "[[5], [2]]"
-  ],
-  "class": null,
-  "diagnostic": null
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "argumentExclusivity",
+  "diagnostic": "aliasing values passed immutably to 'iterable' argument and constructed as a result in 'List[Int]' initializer call"
 }

@@ -80,7 +80,7 @@ this order: its fields have distinct names and no method has a field's
 name, its destructor has the shape of a destructor
 (`checkDeinitShape`) and is declared once (`checkDelCount`), its initializers are checked
 (`checkInitDecls`), and then its fields have declarable types, in their
-order. So an initializer's error comes before a field's unknown type,
+order (`checkFieldTypes`). So an initializer's error comes before a field's unknown type,
 wherever the field stands, and a destructor's shape before both. A struct
 whose values a trait makes copyable, explicitly or implicitly, has the
 method `copy`, so a field named `copy` redefines it, `duplicate`
@@ -116,7 +116,7 @@ MojoGrimoire.Check.checkInitDecls 6865466832936541207
 
 MojoGrimoire.Check.checkDelCount 8709068749736729683
 
-MojoGrimoire.Check.checkFieldDecls 17061215729937438569
+MojoGrimoire.Check.checkFieldDecls 1983305263216099504
 
 MojoGrimoire.Check.checkCopyField 3576141401962622404
 ```

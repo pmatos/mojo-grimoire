@@ -67,15 +67,14 @@ private def ints : String := "var a = [1, 2, 3]"
 #guard runLines (inMain [ints, "print(a.unsafe_get(3))"]) == some (.failed .indexOutOfBounds [])
 #guard rejects [ints, "print(a[3])"] (· matches .constantIndexOutOfBounds _)
 
--- The index of `unsafe_get` is passed by reference: on an array that may
--- change, it may not be a location in the array, but on a `read` or a
--- transferred one it may, and an index in another array or field, or
--- computed, is accepted.
-#guard rejects [ints, "print(a.unsafe_get(a[0]))"] (· matches .argumentExclusivity _)
-#guard rejects [ints, "print(a.unsafe_get(a.unsafe_get(0)))"] (· matches .argumentExclusivity _)
-#guard rejects [ints, "ref i = a[0]", "print(a.unsafe_get(i))"] (· matches .argumentExclusivity _)
-#guard rejects ["var n = [[1, 0], [0, 1]]", "print(n[0].unsafe_get(n[1][0]))"]
-  (· matches .argumentExclusivity _)
+-- The index of `unsafe_get` is passed by reference, beside the array that
+-- `unsafe_get` takes `ref`, which promises read-only access: it may be a
+-- location in the array (#1395), and so may an index in another array or
+-- field, or a computed one.
+#guard prints [ints, "print(a.unsafe_get(a[0]))"] ["2"]
+#guard prints [ints, "print(a.unsafe_get(a.unsafe_get(0)))"] ["2"]
+#guard prints [ints, "ref i = a[0]", "print(a.unsafe_get(i))"] ["2"]
+#guard prints ["var n = [[1, 0], [0, 1]]", "print(n[0].unsafe_get(n[1][0]))"] ["1"]
 #guard prints [ints, "var b = [1, 0]", "print(a.unsafe_get(b[0]), a.unsafe_get(a[0] + 0), a.__getitem__(a[0]))"]
   ["2 2 2"]
 #guard prints ["var a = [1, 2, 0]", "ref r = a[0]", "print(a^.unsafe_get(a[0]), a^.unsafe_get(a.unsafe_get(0)), a^.unsafe_get(r))"]

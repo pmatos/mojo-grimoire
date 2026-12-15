@@ -1,6 +1,8 @@
 {
-  "outcome": "rejected",
-  "stdout": [],
-  "class": "argumentExclusivity",
-  "diagnostic": "aliasing values passed mutably to 'a' argument and passed immutably to 'c' argument in 'first3' call"
+  "outcome": "finished",
+  "stdout": [
+    "5"
+  ],
+  "class": null,
+  "diagnostic": null
 }

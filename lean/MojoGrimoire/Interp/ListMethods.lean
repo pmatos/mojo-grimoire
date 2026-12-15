@@ -12,33 +12,66 @@ namespace MojoGrimoire.Interp
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- Equality through Equatable: scalars by value, sequences by length and
-then in order, and structs through their implementation. `viaNe` uses the negated `__ne__` to test
-fields and sequence elements for equality. Both struct
-arguments are read, so neither copy nor destruction is needed. -/
+/-- An operand of an equality: its value, and the place that it is read
+from, when it is one. -/
+abbrev Side := Option Ref × Value
+
+/-- The place one `step` below the place `r`, if there is one. -/
+def below (r : Option Ref) (step : Step) : Option Ref :=
+  r.map fun r => { r with path := r.path ++ [step] }
+
+/-- The side of the operand `e`: a place is located, and read there; any
+other operand is evaluated. -/
+def sideOf (locate : Place → EvalM Ref) (eval : Expr → EvalM Value) : Expr → EvalM Side
+  | .place p => do let r ← locate p; pure (some r, ← readRef r)
+  | e => do pure (none, ← eval e)
+
+/-- The type of the elements of a sequence of type `t`. -/
+def seqElem : Ty → Ty
+  | .list u | .array u _ => u
+  | _ => .unknown
+
+/-- Equality through Equatable of operands of type `t`: scalars by value,
+sequences by length and then in order, and structs through their
+implementation. `viaNe` uses the negated `__ne__` to test fields and
+sequence elements for equality. A `List` read from the same place on both
+sides is equal to itself, and none of its elements is compared, while an
+`Array` compares its elements all the same (#1397). A struct method that borrows both of
+its arguments is passed the places they are read from, so a list that
+it compares with itself is found equal too; any other is passed copies.
+Both struct arguments are read, so no destruction is needed. -/
 def elementsEqual (prog : Program) (call : FunDecl → List Arg → EvalM Result) :
-    Nat → Bool → Value → Value → EvalM Bool
-  | 0, _, _, _ => fail .outOfFuel
-  | n + 1, _, .list xs, .list ys =>
+    Nat → Bool → Ty → Side → Side → EvalM Bool
+  | 0, _, _, _, _ => fail .outOfFuel
+  | n + 1, _, t, (xr, .list xs), (yr, .list ys) =>
+    if t matches .list _ && xr.isSome && xr == yr then pure true else
     if xs.length != ys.length then pure false else
-      (xs.zip ys).allM fun (x, y) => elementsEqual prog call n true x y
-  | _ + 1, viaNe, a@(.struct s _), b => do
+      ((List.range xs.length).zip (xs.zip ys)).allM fun (i, x, y) =>
+        elementsEqual prog call n true (seqElem t) (below xr (.elem i), x) (below yr (.elem i), y)
+  | _ + 1, viaNe, _, (xr, a@(.struct s _)), (yr, b) => do
     let m := if viaNe then "__ne__" else "__eq__"
     let some fd := (findStruct prog s).bind (findMethod · m) | stuck "no equality method"
-    let .value v ← call fd [.value a, .value b] | stuck "equality returned a reference"
+    let arg : Option Ref → Value → Arg
+      | some r, v => if fd.params.all (·.conv == .read) then .place r else .value v
+      | none, v => .value v
+    let .value v ← call fd [arg xr a, arg yr b] | stuck "equality returned a reference"
     pure ((← asBool v) != viaNe)
-  | _ + 1, _, a, b => do asBool (← binary .eq a b)
+  | _ + 1, _, _, (_, a), (_, b) => do asBool (← binary .eq a b)
 
 /-- Run the field comparison of the derived equality method in declaration
 order, stopping at the first inequality. Its two arguments are the borrowed
-parameters of that method. -/
-def compareFields (equal : Value → Value → EvalM Bool) (r : Ref) (eval : Expr → EvalM Value)
-    (args : List Expr) (before : EvalM Unit) (finish : EvalM Value → EvalM Unit) : EvalM Result := do
+parameters of that method: the receiver at `r`, and the side of the
+other (`sideOf`). Each field is compared as its declared type says. -/
+def compareFields (prog : Program) (equal : Ty → Side → Side → EvalM Bool) (r : Ref)
+    (side : Expr → EvalM Side) (args : List Expr) (before : EvalM Unit)
+    (finish : EvalM Value → EvalM Unit) : EvalM Result := do
   let [other] := args | stuck "field comparison needs two operands"
-  let .struct _ xs ← readRef r | stuck "expected a struct"
-  let .struct _ ys ← eval other | stuck "expected a struct"
+  let .struct s xs ← readRef r | stuck "expected a struct"
+  let (o, .struct _ ys) ← side other | stuck "expected a struct"
   before
-  let b ← (xs.zip ys).allM fun ((_, x), (_, y)) => equal x y
+  let b ← (xs.zip ys).allM fun ((f, x), (_, y)) =>
+    equal ((fieldOf prog (.struct s) f).toOption.getD .unknown)
+      (below (some r) (.field f), x) (below o (.field f), y)
   finish (pure (.bool b))
   pure (.value (.bool b))
 
@@ -46,15 +79,14 @@ def compareFields (equal : Value → Value → EvalM Bool) (r : Ref) (eval : Exp
 destroy once the call is done: a struct or a list that the argument makes,
 as Mojo destroys a temporary passed to a `read` parameter (#910). A
 transfer $`p\hat{}` borrows $`p`, and a place or a returned reference is
-read in place. -/
-def resizeArg (locate : Place → EvalM Ref) (eval : Expr → EvalM Value)
-    (result : Expr → EvalM Result) : Expr → EvalM (Value × Option Value)
-  | .transfer p => do pure (← readRef (← locate p), none)
-  | e@(.place _) => do pure (← eval e, none)
+read in place, and its side (`Side`) keeps that place. -/
+def resizeArg (locate : Place → EvalM Ref) (result : Expr → EvalM Result) :
+    Expr → EvalM (Side × Option Value)
+  | .transfer p | .place p => do let r ← locate p; pure ((some r, ← readRef r), none)
   | e => do
     match ← result e with
-    | .ref r => pure (← readRef r, none)
-    | .value v => pure (v, if v matches .struct .. | .list _ then some v else none)
+    | .ref r => pure ((some r, ← readRef r), none)
+    | .value v => pure ((none, v), if v matches .struct .. | .list _ then some v else none)
 
 /-- The values of the arguments `args` of the list method `m`, and the
 temporaries among them to destroy once it is done (`resizeArg`). An array
@@ -64,11 +96,11 @@ comparison method reads its argument, so a transfer $`p\hat{}` borrows
 $`p` (`resizeArg`); the other arguments are evaluated. -/
 def listArgs (locate : Place → EvalM Ref) (eval : Expr → EvalM Value)
     (result : Expr → EvalM Result) (m : Name) (args : List Expr) :
-    EvalM (List Value × List Value) :=
+    EvalM (List Side × List Value) :=
   if m == "resize" || m == "count" || m == "__contains__" || (extendSpanLength m).isSome then do
-    let rs ← args.mapM (resizeArg locate eval result)
+    let rs ← args.mapM (resizeArg locate result)
     pure (rs.map (·.1), rs.filterMap (·.2))
-  else (·, []) <$> args.mapM eval
+  else (·, []) <$> args.mapM fun e => do pure (none, ← eval e)
 
 /-- The length `n` that `shrink` or `resize` gives a list of `len`
 elements: a negative one fails at run time, as a checked build fails
@@ -104,8 +136,11 @@ length, so out of range they are undefined there; here, as in a checked
 build (`-D ASSERT=all`), they fail at run time (#910). A strided slice
 gives a new list (`stridedSlice`). The other methods are
 `listMethodOn`'s. -/
-def listMethodRun (equal : Value → Value → EvalM Bool) (drop : Value → EvalM Unit) (fuel : Nat) (r : Ref) (m : Name) (vs : List Value) :
-    EvalM Result := do
+def listMethodRun (equal : Side → Side → EvalM Bool) (drop : Value → EvalM Unit) (fuel : Nat) (r : Ref) (m : Name) (vs : List Value)
+    (sides : List Side) : EvalM Result := do
+  let found (e : Nat × Value) : EvalM Bool := do
+    let some (o, w) := sides.head? | stuck s!"{m} needs an element"
+    equal (below (some r) (.elem e.1), ← readValue e.2) (o, w.narrow)
   let elements : EvalM (List Value) := do
     let .list es ← readRef r (elements := false) | stuck s!"{m} on a value that is not a list"
     pure es
@@ -125,13 +160,11 @@ def listMethodRun (equal : Value → Value → EvalM Bool) (drop : Value → Eva
     pure (.value .none)
   | "__len__", [] => do pure (.value (.int (← elements).length))
   | "__bool__", [] => do pure (.value (.bool !(← elements).isEmpty))
-  | "count", [v] => do
-    let w := v.narrow
-    let same ← (← elements).filterM fun e => do equal (← readValue e) w
+  | "count", [_] => do
+    let same ← (← elements).zipIdx.filterM fun (e, i) => found (i, e)
     pure (.value (.int same.length))
-  | "__contains__", [v] => do
-    let w := v.narrow
-    pure (.value (.bool (← (← elements).anyM fun e => do equal (← readValue e) w)))
+  | "__contains__", [_] => do
+    pure (.value (.bool (← (← elements).zipIdx.anyM fun (e, i) => found (i, e))))
   | "swap_elements", [a, b] => do
     let es ← elements
     let i ← position es.length (← asInt a)
@@ -199,13 +232,13 @@ def listInit (locate : Place → EvalM Ref) (source : Expr → EvalM Value) (p :
 that the call ends, calls the method (`listMethodRun`) with the fuel
 `fuel`, gives its result to `finish`, which releases what the call made,
 and destroys with `drop` the temporaries that the arguments made, last. -/
-def listCall (equal : Value → Value → EvalM Bool) (locate : Place → EvalM Ref) (eval : Expr → EvalM Value)
+def listCall (equal : Ty → Side → Side → EvalM Bool) (t : Option Ty) (locate : Place → EvalM Ref) (eval : Expr → EvalM Value)
     (result : Expr → EvalM Result) (drop : Value → EvalM Unit) (before : EvalM Unit)
     (finish : EvalM Value → EvalM Unit) (fuel : Nat) (r : Ref) (m : Name) (args : List Expr) :
     EvalM Result := do
-  let (vs, ts) ← listArgs locate eval result m args
+  let (ss, ts) ← listArgs locate eval result m args
   before
-  let res ← listMethodRun equal drop fuel r m vs
+  let res ← listMethodRun (equal (seqElem (t.getD .unknown))) drop fuel r m (ss.map (·.2)) ss
   finish (pure res.owned)
   ts.forM drop
   pure res

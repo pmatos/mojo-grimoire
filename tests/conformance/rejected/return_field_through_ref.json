@@ -1,6 +1,8 @@
 {
-  "outcome": "rejected",
-  "stdout": [],
-  "class": "escapingReference",
-  "diagnostic": "cannot return reference with incompatible origin: 'origin_of(p.y)' vs 'origin_of(p)'"
+  "outcome": "finished",
+  "stdout": [
+    "2"
+  ],
+  "class": null,
+  "diagnostic": null
 }

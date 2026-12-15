@@ -21,7 +21,10 @@ slots it owns in the order they die when several die at once, the types
 of the variables declared so far, and the slots of its parameters among
 those it owns, with their assigned parts. In the index of a place,
 `indexOwned` makes the slots whose last use is the index die there,
-before the place is read or assigned (#306, #377). -/
+before the place is read or assigned (#306, #377). In the elements of a
+literal that initializes a value where it stands, `standing` builds each
+literal among them in its turn, so that what it last uses dies then
+(#1397). -/
 structure Ctx where
   prog : Program
   sl : Slots
@@ -31,6 +34,36 @@ structure Ctx where
   indexOwned : Bool := false
   /-- The slots that the code after the statement assigns on every path. -/
   mustWrite : List Place := []
+  standing : Bool := false
+
+/-- The context in which the value `e` of a declaration, an assignment or a
+`return` is elaborated: a literal of which a list or an array type is
+expected builds the literals among its elements in their turn. -/
+def Ctx.valueOf (ctx : Ctx) (e : Expr) : Ctx :=
+  { ctx with standing := standingLiteral e }
+
+/-- The context `ctx` outside the elements of a literal that stands: an
+operation among them builds its own literals once it reads them. -/
+def Ctx.plain (ctx : Ctx) : Ctx :=
+  if ctx.standing then { ctx with standing := false } else ctx
+
+@[simp] theorem Ctx.plain_prog (ctx : Ctx) : ctx.plain.prog = ctx.prog := by
+  unfold Ctx.plain; split <;> rfl
+@[simp] theorem Ctx.plain_sl (ctx : Ctx) : ctx.plain.sl = ctx.sl := by
+  unfold Ctx.plain; split <;> rfl
+@[simp] theorem Ctx.plain_owned (ctx : Ctx) : ctx.plain.owned = ctx.owned := by
+  unfold Ctx.plain; split <;> rfl
+@[simp] theorem Ctx.plain_env (ctx : Ctx) : ctx.plain.env = ctx.env := by
+  unfold Ctx.plain; split <;> rfl
+
+/-- Outside the elements of a literal that stands, the context is itself. -/
+theorem Ctx.plain_eq (ctx : Ctx) (h : ctx.standing = false) : ctx.plain = ctx := by
+  simp [Ctx.plain, h]
+
+/-- Whether the element `e` of a literal in the context `ctx` is a literal
+built in its turn (`Ctx.standing`). -/
+def Ctx.inTurn (ctx : Ctx) (e : Expr) : Bool :=
+  ctx.standing && e matches .list ..
 
 /-- The slot moved out by a method on a transferred receiver with `var self`.
 With `partsOnly`, find the enclosing slot when the receiver is a proper part. -/
@@ -112,8 +145,7 @@ def locOperand (ctx : Ctx) (e : Expr) (m : Bool) : List Place × Bool :=
 its operation is evaluated (`literalReads`): a place uses its slot, whose
 indices were read when it was evaluated, a call that returns a reference
 those it points into, and a subscript read late those of its getter's
-arguments, which the getter reads then. A nested literal's places wait for
-#308. -/
+arguments, which the getter reads then. -/
 def loadPlaces (ctx : Ctx) (e : Expr) : List Place :=
   match e with
   | .place p => ctx.sl.of p
@@ -125,17 +157,23 @@ def loadPlaces (ctx : Ctx) (e : Expr) : List Place :=
     else locSlots ctx.prog ctx.sl ctx.env (.call f args)
   | _ => []
 
-/-- The slots that the element `e` of a literal reads then: those of `e`
-itself or, for a scalar literal `[e]`, of `e`. -/
-def literalElemPlaces (ctx : Ctx) : Expr → List Place
-  | .list .int [x] => loadPlaces ctx x
-  | .list .. => []
-  | e => loadPlaces ctx e
+mutual
+/-- The elements that the literal `e` holds, those of the literals among
+them in their stead, at any depth (#308); any other expression is its own. -/
+def leaves : Expr → List Expr
+  | .list _ es => leavesList es
+  | e => [e]
+
+/-- The elements that `es` hold, in order (`leaves`). -/
+def leavesList : List Expr → List Expr
+  | [] => []
+  | e :: es => leaves e ++ leavesList es
+end
 
 /-- The slots that the literal operand `e` reads once every operand of its
 operation is evaluated, its elements' places read then. -/
 def literalReads (ctx : Ctx) : Expr → List Place
-  | .list _ es => (es.map (literalElemPlaces ctx)).flatten
+  | .list _ es => ((leavesList es).map (loadPlaces ctx)).flatten
   | _ => []
 
 /-- The slots that the operand `e` uses directly, with whether it is passed
@@ -197,9 +235,10 @@ def placeUses (ctx : Ctx) : List Expr → List Place
       | _ => []
     union (union own (directOf ctx e false).1) (placeUses ctx es)
 
-/-- Whether the literal operand `e` reads a getter among its elements. -/
+/-- Whether the literal operand `e` reads a getter among its elements, at
+any depth. -/
 def literalGetter (ctx : Ctx) : Expr → Bool
-  | .list _ es => es.any (isGetter ctx.prog)
+  | .list _ es => (leavesList es).any (isGetter ctx.prog)
   | _ => false
 
 /-- Whether the operand `e` is a literal whose load-time drops are its
@@ -233,6 +272,12 @@ the same pass, later in the operand order, and those read in a later pass
 def laterLoadUses (ctx : Ctx) (e : Expr) (rest : List Expr) : List Place :=
   let r := loadRank ctx e
   (rest.filter fun x => loadRank ctx x >= r).flatMap fun x => loadUses ctx x
+
+/-- The places that the first operand `a` of an operator still reads once
+the second, `b`, is read: only a literal `b` that calls a getter is read
+before `a` (`loadRank`). -/
+def firstLoadUses (ctx : Ctx) (a b : Expr) : List Place :=
+  if loadRank ctx b < loadRank ctx a then loadUses ctx a else []
 
 /-- The places the arguments `rest` read when the call reads its
 arguments, after a literal argument is built. -/

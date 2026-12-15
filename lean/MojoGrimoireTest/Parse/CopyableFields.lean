@@ -4,9 +4,8 @@ import MojoGrimoire.Interp.Run
 /-!
 Tests of the fields of a struct that declares `Copyable` or
 `ImplicitlyCopyable` (#164): each must be copyable, or implicitly copyable,
-since the compiler synthesizes the struct's copy initializer from them.
-Each verdict is the pinned compiler's for the program, probed on the
-nightly 1.3.0.dev2026111905.
+since the compiler synthesizes the struct's copy initializer from them. Each
+verdict is the pinned compiler's for the program.
 -/
 
 namespace MojoGrimoireTest.Parse.CopyableFields

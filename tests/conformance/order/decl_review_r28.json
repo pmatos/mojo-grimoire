@@ -2,5 +2,5 @@
   "outcome": "rejected",
   "stdout": [],
   "class": "typeMismatch",
-  "diagnostic": "invalid call to 'f': value passed to 'x' cannot be converted from 'Bool' to 'Int'"
+  "diagnostic": "cannot implicitly convert 'List[Int]' value to 'Int'"
 }

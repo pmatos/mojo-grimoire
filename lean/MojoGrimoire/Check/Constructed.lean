@@ -19,7 +19,8 @@ def borrowingArgs (prog : Program) (params : List Param) (args : List Expr) : Li
     if passedByValue prog prm || prm.conv == .out then none else some a
 
 /-- A call building its result in `p` may not change a list whose
-element holds `p`, or borrow from a list that `p` holds. Its result is
+element holds `p`, nor borrow it, even immutably, nor borrow from a list
+that `p` holds. Its result is
 built in place when it is generic (such as an element returned by a
 list method) or is neither a reference nor passed by value. This
 includes a struct initializer. `List[u](e)` takes `e` by `ref` (#103).
@@ -62,20 +63,18 @@ def checkConstructed (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
     | .method q m args => match methodSig prog (← placeTy prog q) m args.length with
       | .ok sig => if builds sig then pure (borrowingArgs prog sig.allParams (.place q :: args)) else pure []
       | .error _ => pure []
+    | .listInit _ [a] => pure [a]
     | _ => pure []
-  let vars := (← get).vars
+  let dest ← placeShapes prog p
   for q in changed do
-    for m in resolvePlace vars q do
-      let ms ← shapeOf prog m
-      for t in resolvePlace vars p do
-        if invalidates ms (← shapeOf prog t) then throw (CheckError.argumentExclusivity q)
+    for ms in ← placeShapes prog q do
+      if dest.any (invalidates ms) then throw (CheckError.argumentExclusivity q)
   for a in borrowed do
-    let places ← match a with
-      | .place q => pure (resolvePlace vars q)
-      | _ => locsOf prog a
-    for m in places do
-      let ms ← shapeOf prog m
-      for t in resolvePlace vars p do
-        if invalidates (← shapeOf prog t) ms then throw (CheckError.argumentExclusivity m)
+    let located ← match a with
+      | .place q | .transfer q => do pure ((← placeShapes prog q).map (q, ·))
+      | _ => do pure ((← refShapes prog a).map ((← locsOf prog a).headD (.var ""), ·))
+    for (m, ms) in located do
+      if dest.any fun ts => invalidates ts ms || invalidates ms ts then
+        throw (CheckError.argumentExclusivity m)
 
 end MojoGrimoire.Check

@@ -52,7 +52,11 @@ arguments of a subscript read late are (`elabLate`), with what the later
 operands use and the places of the operands read late before it live:
 in `show([g.n + 1], bump(g))`, `g` outlives `g.n + 1`, since `bump`
 changes it later, and in `show([g.n, g.n + 1], bump(g), k())`, where the
-literal reads `g.n` once it is built, `g` dies then, after `k()`. A `var` argument
+literal reads `g.n` once it is built, `g` dies then, after `k()`. Among
+the elements of a literal that stands (`Ctx.inTurn`), an inner literal
+is made explicit in its turn instead, as an operation of its own: what
+it last uses dies once it is built, before the next element is
+evaluated. A `var` argument
 that is a transfer is not destroyed with the operands: the call moves it
 once they are read (`transferredArgs`), and it stays live until then. A
 subscript read late whose getter returns a value is read only
@@ -106,6 +110,9 @@ used by reference, as that of `len`, so a value whose last use it is dies
 once the new list is built. So is an operand of a comparison of two
 arrays or two lists, a place or a call that returns a reference, which
 the comparison reads by reference (`MojoGrimoire.Check.byRef`): what it last uses dies once the comparison is done.
+A wrapped literal that is an operand of an operator other than
+$`\mathsf{and}` and $`\mathsf{or}` destroys what it last uses once it is
+read, before the operator is applied.
 
 A temporary, $`\mathsf{temp}~x := e`, has its value $`e` made explicit with
 the slots live once it is evaluated: the call it is passed to uses $`x` by
@@ -134,9 +141,9 @@ MojoGrimoire.Elab.droppedIn 14384944964625571009
 
 MojoGrimoire.Elab.droppedList 15373149855560703649
 
-MojoGrimoire.Elab.elabExpr 5420373174584805826
+MojoGrimoire.Elab.elabExpr 2462006212291541880
 
-MojoGrimoire.Elab.elabOps 15399935918155689002
+MojoGrimoire.Elab.elabOps 529200279643161220
 
 MojoGrimoire.Elab.elabLate 16592710162809197073
 
@@ -150,7 +157,7 @@ MojoGrimoire.Elab.indexEarly 17932030387998760168
 
 MojoGrimoire.Elab.indexExpr 8155627077838371348
 
-MojoGrimoire.Elab.elabPlaceSum 11562727698600700251
+MojoGrimoire.Elab.elabPlaceSum 8118098540671646248
 
 MojoGrimoire.Elab.elabPlaceSum_out 3509641019497310761
 

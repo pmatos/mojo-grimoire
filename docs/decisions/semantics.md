@@ -20,18 +20,18 @@ subset](semantics-subset.md), [error order](semantics-error-order.md),
 ## The reference
 
 The open-source Mojo compiler at a pinned version is the reference
-(ADR-2026-11-15-1907). The pin is the nightly `1.3.0.dev2026111905`,
+(ADR-2026-11-15-1907). The pin is the nightly `1.4.0.dev2026121305`,
 `MojoGrimoire.referenceMojo`, which reports
-`Mojo 1.3.0.dev2026111905 (a549e6a6)`. `scripts/install-mojo.sh` installs
+`Mojo 1.4.0.dev2026121305 (bc7fccf2)`. `scripts/install-mojo.sh` installs
 its wheel from Modular's nightly index and refuses it unless the wheels of
 the driver, the compiler and the standard library have their pinned sha256.
 That build's own commit is not public; the source is read at the nearest
-public commit of `modular/modular`, `10c54f6f5b`, "[Release] Pin lockfiles
-to Mojo 1.3.0.dev2026111905". The pin moves forward to newer nightlies, one
+public commit of `modular/modular`, `83397341b8`, "[Release] Pin lockfiles
+to Mojo 1.4.0.dev2026121205". The pin moves forward to newer nightlies, one
 PR per move, by the steps of
 [conformance.md](conformance.md#moving-the-pin). The human chose the
-1.2 release line on 2026-11-15, and on 2026-11-19 moved the pin to the
-latest nightly, as a wheel (#160). The model follows the compiler,
+1.2 release line on 2026-11-15, and on 2026-11-19 moved the pin to a
+nightly wheel (#160; now D-0025). The model follows the compiler,
 and [the decision log](../conformance/decision-log.md) records each place
 where it departs, each a compiler bug
 ([conformance.md](conformance.md#the-decision-log)).
@@ -160,7 +160,7 @@ two disagree, the model follows the compiler.
   standard library's prelude that no variable or parameter in scope has
   is `immutablePlace`, before its value is typed, as the compiler reports
   "expression must be mutable" (#411). The names, `preludeNames`, are
-  the 30 traits in `preludeTraits` (#875) and the 139 other names in
+  the 29 traits in `preludeTraits` (#875, #1399) and the 139 other names in
   `preludeNonTraits`, including `String` and `deinit` (#890, #78).
   Probing each identifier in the pin's `std.mojoc` and executables as
   `NAME = 1` and `NAME += 1` also finds `List`. Assigning to this type
@@ -245,10 +245,11 @@ two disagree, the model follows the compiler.
 - Returns, the state at a return, and the receiver of a method that
   declares its `self` `out` are on
   [semantics-returns.md](semantics-returns.md).
-- A location passed `mut` or mutably to `ref` must be exclusive (#381).
-  The same applies to a `read` borrow with several origins that all pass
-  on mutability (#86). The manual exempts `Int` and `Bool`, but the
-  compiler rejects aliasing mutable arguments of any type. An `Int`,
+- A location passed `mut` must be exclusive (#381); every other borrow,
+  `ref` and a `read` with several origins included, is immutable and may
+  overlap another (#86, #1395). A call building its result in a place may
+  not borrow what invalidates it (#1396). The manual exempts `Int` and
+  `Bool`, but the compiler rejects aliasing mutable arguments of any type. An `Int`,
   `Bool` or `TrivialRegisterPassable` struct passed to `read` is copied,
   so it never clashes (#217).
 - After an `if`, a part counts as initialized if every path to the join leaves
@@ -282,7 +283,7 @@ two disagree, the model follows the compiler.
   `Bool`; and `List[T](e1, …, en)`, unless it has one argument that is a
   list or an array of `T` that can be copied (#103). The
   compiler reports each as "no matching function in initialization" (#46,
-  [conformance-classes.md](conformance-classes.md#initializations-that-fit-no-initializer)),
+  [conformance-classes-init.md](conformance-classes-init.md#initializations-that-fit-no-initializer)),
   or, when the one argument has the type it initializes, as "cannot
   construct ... with itself".
 - A call of a method or an operator with several overloads, none of which

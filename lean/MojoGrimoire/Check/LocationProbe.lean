@@ -156,6 +156,7 @@ theorem argsStable (p : Program) (strict : Bool) {m : Place → CheckM Bool}
 end
 
 local instance : DecidableEq Place := fun a b => decidable_of_iff _ (Place.beq_iff a b)
+deriving instance DecidableEq for ShapeStep
 deriving instance DecidableEq for Access
 deriving instance DecidableEq for VarState
 def compareVars (a b : List VarState) : Decidable (a = b) :=
@@ -191,20 +192,11 @@ theorem memo_eq (s : State) (x : Bool → CheckM Result) (stable : ∀ b, Stable
     rw [← eq_of_beq hb,hs]; exact ht.symm
   · rfl
 
-def mutable (sub : Bool) : Place → CheckM Bool :=
-  if sub then subscriptsMutable else passedMutable
+theorem passedMutable_stable (q : Place) : Stable (passedMutable q) :=
+  Stable.read (fun v => pure (canChangeIn v q && !throughTransfer q)) fun _ => .ret _
 
-theorem mutable_stable (sub : Bool) (q : Place) : Stable (mutable sub q) := by
-  cases sub
-  · exact Stable.read (fun v => pure (canChangeIn v q && !throughTransfer q)) fun _ => .ret _
-  · change Stable (subscriptsMutable q)
-    unfold subscriptsMutable
-    split
-    · exact .ret _
-    · exact (find (splitPlace q).1).bind fun _ => .ret _
-
-theorem memo_loc (s : State) (p : Program) (e : Expr) (sub : Bool) :
-    (memo s (fun b => locOfAs p b e (mutable sub))).read = fun b => locOfAs p b e (mutable sub) :=
-  memo_eq _ _ fun b => location p b (mutable_stable sub) e
+theorem memo_loc (s : State) (p : Program) (e : Expr) :
+    (memo s (fun b => locOfAs p b e passedMutable)).read = fun b => locOfAs p b e passedMutable :=
+  memo_eq _ _ fun b => location p b passedMutable_stable e
 
 end MojoGrimoire.Check.Probe

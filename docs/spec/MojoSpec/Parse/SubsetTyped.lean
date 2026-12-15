@@ -42,8 +42,8 @@ even when another overload of the same name can raise.
 
 :::readable MojoGrimoire.Parse.compileTimeMember
 *Definition: compile-time members.* The flags
-`__move_ctor_is_trivial`, `__copy_ctor_is_trivial` and
-`__del__is_trivial` say whether moving, copying or destroying
+`__unsafe_is_trivially_movable`, `__unsafe_is_trivially_copyable` and
+`__unsafe_is_trivially_deinitable` say whether moving, copying or destroying
 a value is trivial. Lists and arrays have all three flags and the types `T`,
 `IteratorType` and `IteratorOwnedType`. An `Int` and a `Bool` have all
 three flags, `MIN`, `MAX` and `ConversionToPythonErrorType`. An
@@ -163,7 +163,7 @@ MojoGrimoire.Parse.TypedScope.raisingOf 4142943233518399483
 
 MojoGrimoire.Parse.TypedScope 391091058422182854
 
-MojoGrimoire.Parse.compileTimeMember 542305035625872189
+MojoGrimoire.Parse.compileTimeMember 9957081197577551086
 
 MojoGrimoire.Parse.raisingNames 3794981538030070965
 

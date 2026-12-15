@@ -6,12 +6,11 @@ Tests of an assignment without `var` to a name of the standard library's
 prelude (#411). With no variable or parameter of that name in scope, the
 compiler finds the library's declaration, which may not change:
 `immutablePlace`, before the value is typed, for `=` and each augmented
-assignment. A variable or a parameter of that name is assigned as any
-other. A name of no declaration keeps its earlier verdict. A struct or a
-function of the program of that name hides the prelude's, and an
-assignment to it is `immutablePlace` too (#431). Each verdict is the
-pinned compiler's for the program, probed on the nightly
-1.3.0.dev2026111905, but where a comment says otherwise.
+assignment. A variable or a parameter of that name is assigned as any other. A
+name of no declaration keeps its earlier verdict. A struct or a function of
+the program of that name hides the prelude's, and an assignment to it is
+`immutablePlace` too (#431). Each verdict is the pinned compiler's for the
+program, but where a comment says otherwise.
 -/
 
 namespace MojoGrimoireTest.Parse.PreludeTargets
@@ -50,14 +49,14 @@ private def prints (ls out : List String) : Bool :=
 -- The traits of the prelude that #875 adds, by their own list too, for
 -- `=` and `+=`; and every trait of the prelude is a prelude name.
 #guard ["Absable", "AnyType", "Boolable", "Comparable", "Defaultable", "Deinitable",
-    "EnumLike", "Floatable", "FloatableRaising", "Identifiable", "Indexer", "Intable",
+    "Floatable", "FloatableRaising", "Identifiable", "Indexer", "Intable",
     "IntableRaising", "Iterable", "IterableOwned", "Iterator", "KeyElement",
     "RegisterPassable", "ReversibleRange", "Roundable", "Sized", "SizedRaising",
     "Writer"].all fun x =>
   rejects [s!"{x} = 1", "print(1)"] (.immutablePlace (.var x)) &&
   rejects [s!"{x} += 1", "print(1)"] (.immutablePlace (.var x))
 #guard preludeTraits.all preludeNames.contains
-#guard preludeTraits.length == 30
+#guard preludeTraits.length == 29
 -- The names that are not traits and that #890 adds, by their own list
 -- too, so that the guard above covers each.
 #guard ["AddressSpace", "AnyOrigin", "BFloat16", "BorrowedFileDescriptor", "Byte", "Codepoint",

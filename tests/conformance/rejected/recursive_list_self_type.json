@@ -1,6 +1,8 @@
 {
-  "outcome": "rejected",
-  "stdout": [],
-  "class": "recursiveStruct",
-  "diagnostic": "field 'children' has non-'Deinitable' type 'List[Node]'"
+  "outcome": "finished",
+  "stdout": [
+    "0"
+  ],
+  "class": null,
+  "diagnostic": null
 }

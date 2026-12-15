@@ -83,11 +83,9 @@ private def uncopyable : Option CheckError := some (.uncopyableField "ZzBad" "r"
 -- The struct's own members, and a cycle of its own fields, come after.
 #guard verdict (program [dupAndBad "B"] []) == dup
 #guard verdict (program [{ dupM "B" with fields := [("p", .struct "B")] }] []) == dup
--- A later struct's cycle by value comes after; a cycle of arrays is
--- resolved at its declaration, before the duplicate.
+-- A later struct's cycle, by value or of arrays, comes after.
 #guard verdict (program [dupM "B", valueCycle "Loop"] []) == dup
-#guard verdict (program [dupM "B", arrayCycle "Twin"] []) ==
-  some (.recursiveStruct "Twin")
+#guard verdict (program [dupM "B", arrayCycle "Twin"] []) == dup
 -- A field and a method of one name are reported at the struct's own
 -- declaration, before a cycle of arrays.
 #guard verdict (program [fieldMethod "B", arrayCycle "Twin"] []) == dup

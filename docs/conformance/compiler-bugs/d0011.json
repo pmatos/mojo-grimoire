@@ -34,9 +34,9 @@
     "notes": "provisional ruling, until the human has discussed it with Modular"
   },
   "nightly": {
-    "version": "1.3.0.dev2026112017",
-    "checked": "2026-11-20",
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-14",
     "reproduces": true,
-    "result": "prints `get 0`, `get 0`, `True`, as the pin does"
+    "result": "prints `get 0`, `get 0`, `True`: the same result as on 1.3.0.dev2026111905, at the default level and with -O0"
   }
 }

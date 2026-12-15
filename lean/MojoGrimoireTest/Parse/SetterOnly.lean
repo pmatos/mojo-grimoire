@@ -3,12 +3,12 @@ import MojoGrimoire.Interp.Run
 
 /-!
 Tests of a subscript of a struct that declares `__setitem__` but not
-`__getitem__`: an assignment of it (#296, `MojoGrimoire.Check.rejectSetterOnly`),
-and a read of it (#298, `missingGetter`). Each verdict is the pinned
-compiler's for the program, probed on the nightly 1.3.0.dev2026111905:
-"'T' has '__setitem__' but no '__getitem__' method", reported once the
-subscript's receiver is typed, before its index, the other operands and
-the value assigned, and before the errors of a later pass.
+`__getitem__`: an assignment of it (#296,
+`MojoGrimoire.Check.rejectSetterOnly`), and a read of it (#298,
+`missingGetter`). Each verdict is the pinned compiler's for the program: "'T'
+has '__setitem__' but no '__getitem__' method", reported once the subscript's
+receiver is typed, before its index, the other operands and the value
+assigned, and before the errors of a later pass.
 -/
 
 namespace MojoGrimoireTest.Parse.SetterOnly

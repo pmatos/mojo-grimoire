@@ -1,6 +1,10 @@
 {
-  "outcome": "rejected",
-  "stdout": [],
-  "class": "argumentExclusivity",
-  "diagnostic": "aliasing values passed mutably to 'self' argument and passed immutably to 'o' argument in 'cmp' call"
+  "outcome": "finished",
+  "stdout": [
+    "mdrop 1",
+    "mdrop 5",
+    "10"
+  ],
+  "class": null,
+  "diagnostic": null
 }

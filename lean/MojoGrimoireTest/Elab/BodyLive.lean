@@ -32,7 +32,7 @@ def elabBodyLive (prog : Program) (sl : Slots) (env : TyEnv) (params : List Plac
     !(declared.any fun p => (splitPlace p).1 == (splitPlace q).1)
   let owned := orphans ++ owned
   let paramsAndParts := orphans ++ params.flatMap fun p => p :: sl.partsIn p
-  let block := elabBlockLive ⟨prog, sl, owned, env, paramsAndParts, false, []⟩ body sl.kept
+  let block := elabBlockLive ⟨prog, sl, owned, env, paramsAndParts, false, [], false⟩ body sl.kept
   drops owned (diff (params ++ entry) block.1) ++ block.2
 
 /-- `elabBody` gives the statements that it gave before #811. -/

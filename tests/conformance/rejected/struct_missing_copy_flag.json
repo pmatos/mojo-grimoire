@@ -2,5 +2,5 @@
   "outcome": "rejected",
   "stdout": [],
   "class": "unknownAttribute",
-  "diagnostic": "'S' value has no attribute '__copy_ctor_is_trivial'"
+  "diagnostic": "'S' value has no attribute '__unsafe_is_trivially_copyable'"
 }

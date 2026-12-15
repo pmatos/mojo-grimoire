@@ -65,6 +65,7 @@ def CallPlan.cons {ctx : Ctx} {e : Expr} {rest : List Expr} (p : CallPlan ctx e)
       | _ =>
         (if lateValue ctx.prog e then ([], true) else directOf ctx e (ms.headD false)) :: next
     run := fun after held copies =>
+      if ctx.standing then elabOps ctx (e :: rest) after held copies else
       let held' := if isGetter ctx.prog e then union held (placeUses ctx [e])
         else union held (literalReads ctx e)
       let rs := tail.run after held' copies.tail
@@ -88,7 +89,14 @@ def CallPlan.cons {ctx : Ctx} {e : Expr} {rest : List Expr} (p : CallPlan ctx e)
         intro n i bad
         subst e
         rename_i _ h; exact h n i rfl
-    run_eq := by intro after held copies; simp only [elabOps, p.run_eq, tail.run_eq] }
+    run_eq := by
+      intro after held copies
+      cases h : ctx.standing
+      · have ht : ∀ x, ctx.inTurn x = false := fun x => by simp [Ctx.inTurn, h]
+        have hf : rest.filter (fun _ => true) = rest := List.filter_eq_self.2 (by simp)
+        simp only [Bool.false_eq_true, ↓reduceIte, elabOps, p.run_eq, tail.run_eq, ht,
+          Bool.not_false, hf, Ctx.plain_eq ctx h]
+      · simp only [↓reduceIte] }
 
 /-- Operators evaluate their operands in the original order. Carry the
 plans of calls within them down to the actual evaluation of each one. -/
@@ -111,9 +119,12 @@ def CallPlan.binary {ctx : Ctx} {a b : Expr} (op : BinOp) (left : CallPlan ctx a
         let late := lateValue ctx.prog
         let held := union (if isGetter ctx.prog a then placeUses ctx [a] else [])
           (literalReads ctx a)
-        let rb := if late b then elabLate ctx b d.2.2 held else right.run false (union d.2.2 held)
+        let rb := if late b then elabLate ctx b d.2.2 held
+          else if wrapLiteral b then elabLate ctx b (union d.2.2 (firstLoadUses ctx a b)) held
+          else right.run false (union d.2.2 held)
         let ra := if late a then
             elabLate ctx a (union d.2.2 (placeUses ctx ([b].filter (isGetter ctx.prog)))) rb.uses
+          else if wrapLiteral a then elabLate ctx a (union d.2.2 (laterLoadUses ctx a [b])) rb.uses
           else left.run false (union d.2.2 rb.uses)
         .opAt ctx top (.binary op a b) (.binary op ra.out rb.out) (union ra.uses rb.uses) d.1 d.2.1
           (ra.dropped ++ rb.dropped) (union ra.transferred rb.transferred)

@@ -3,11 +3,10 @@ import MojoGrimoire.Interp.Run
 
 /-!
 Tests of the order in which the errors among the arguments of
-`List[T](range(…))` are reported (#121): the compiler's order of passes,
-each case checked on the nightly 1.3.0.dev2026111905, and the model
-follows it, also where the compiler's levels disagree, an order left
-undefined (#331, #339). The forms and the
-values of the range are tested in `MojoGrimoireTest.Parse.ListRange`.
+`List[T](range(…))` are reported (#121): the compiler's order of passes, each
+case checked on the pinned nightly, and the model follows it, also where the
+compiler's levels disagree, an order left undefined (#331, #339). The forms
+and the values of the range are tested in `MojoGrimoireTest.Parse.ListRange`.
 -/
 
 namespace MojoGrimoireTest.Parse.ListRangeOrder
@@ -66,9 +65,9 @@ private def outsideWith (line : String) (m : String) : Bool :=
 /-- `List[Int](range(args))` in `main` (`rejectsWith`). -/
 private def rangeOf (args : String) : String := s!"print(List[Int](range({args})))"
 
--- The compiler's order of passes, each case checked on the nightly
--- 1.3.0.dev2026111905. First, typing errors in any argument, also after a
--- misfit of `range`.
+-- The compiler's order of passes, each case checked on the pinned
+-- nightly. First, typing errors in any argument, also after a misfit of
+-- `range`.
 #guard rejectsWith (rangeOf "nope") (.unknownVariable "nope")
 #guard rejectsWith (rangeOf "b, nope") (.unknownVariable "nope")
 #guard rejectsWith (rangeOf "[], nope") (.unknownVariable "nope")

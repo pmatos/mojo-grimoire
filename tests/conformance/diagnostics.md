@@ -121,8 +121,13 @@ while keyword arguments are outside the subset (#352).
 ## Initialization
 
 Five whole-message patterns give `noMatchingInit`. See the
-[initialization decisions](../../docs/decisions/conformance-classes.md#initializations-that-fit-no-initializer)
+[initialization decisions](../../docs/decisions/conformance-classes-init.md#initializations-that-fit-no-initializer)
 for positions where the same expression gets a different message.
+Since the 1.4 nightly, an element of a list literal that does not
+convert to an expected function type is `cannot implicitly convert 'T'
+value to 'U' in collection literal`, which the `typeMismatch` pattern
+for conversions takes with that suffix (#1399). Other element types keep
+the message without the suffix.
 
 1. `no matching function in initialization` covers a construction with
    wrong arguments and a literal that does not fit its list or array.
@@ -155,14 +160,15 @@ Two other errors concern how much of a value has been initialized.
 
 ## Struct declarations and traits
 
-- `has non-'Deinitable' type` reports a cycle of structs made only of
-  list and array edges. `attempt to resolve a recursive reference to
-  declaration` reports a struct holding itself by value, directly or
-  through other structs, or through arrays alone when the structs have
-  a `__deinit__`. Both give `recursiveStruct`.
+- `attempt to resolve a recursive reference to declaration` reports a
+  struct holding itself by value or through arrays, directly or through
+  other structs. `cannot synthesize fieldwise init because field 'F' has
+  non-copyable and non-movable type 'T'` reports such a cycle at a
+  `@fieldwise_init` struct's field. `has non-'Deinitable' type` is the
+  message of the nightly 1.3.0.dev2026111905 for cycles of list and array
+  edges. All give `recursiveStruct`.
   [Cycles of structs](../../docs/decisions/conformance-classes-structs.md#cycles-of-structs)
-  lists the cycles the model accepts and the compiler bugs D-0004 and
-  D-0006.
+  lists the cycles the model accepts.
 - A struct declaring `Copyable` or `ImplicitlyCopyable` gives
   `uncopyableField` if one of its fields cannot be copied as declared
   (#164). The two messages are
@@ -210,6 +216,13 @@ Two other errors concern how much of a value has been initialized.
 - `module does not contain a 'main' function` gives `noMain` for a program
   with no free function `main`. The pattern matches the whole message and
   spells out `'main'` because it names no declaration of the program (#319).
+- `'main()' does not accept arguments; remove them` gives `noMain` for a
+  `main` with parameters, and `'main()' does not return a value; remove
+  the return type` for one with a result. Each pattern has a name slot for `'main()'`,
+  since the check of quoted names accepts only words spelled out (#1399).
+- `'deinit' convention is only valid on struct method arguments` gives
+  `invalidConvention` for a `deinit` parameter of a free function,
+  `main` included (#1399).
 - `cannot read from discard pattern '_'` gives `unknownVariable` on
   reading `_`, including `_ += e` or `_.f = e`. Neither `_ = e` nor
   `var _ = e` declares a variable. The pattern matches the whole message

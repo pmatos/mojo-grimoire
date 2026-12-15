@@ -17,8 +17,6 @@ compiler destroys `g` before the getter and the specification after it
 specification also destroys a place before a literal that reads it is
 built, and gets stuck, when the literal is in a getter's index, as in
 `two(w[[g.n]], bump_g(g))`
-([#783](https://github.com/pmatos/mojo-grimoire/issues/783)), and when it
-is nested in a literal operand, as in `shown([[1], [g.n]], bump_g(g))`
-([#308](https://github.com/pmatos/mojo-grimoire/issues/308)). In both the
+([#783](https://github.com/pmatos/mojo-grimoire/issues/783)). There the
 compiler prints `bump 2`, `del 2` and then the call's output, which reads
 `2`.

@@ -1,6 +1,10 @@
 {
-  "outcome": "rejected",
-  "stdout": [],
-  "class": "violatedConstraint",
-  "diagnostic": "function instantiation failed: constraint failed: List iteration requires the element to be `Copyable`."
+  "outcome": "finished",
+  "stdout": [
+    "eq 1 2",
+    "eq 1 2",
+    "False True True False"
+  ],
+  "class": null,
+  "diagnostic": null
 }

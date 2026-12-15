@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": "recursiveStruct",
-  "diagnostic": "field 'halves' has non-'Deinitable' type 'List[S]'"
+  "class": "typeMismatch",
+  "diagnostic": "cannot implicitly convert 'IntLiteral[6]' value to 'Bool'"
 }

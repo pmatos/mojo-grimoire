@@ -93,18 +93,17 @@ theorem elabExpr_congr (ctx : Ctx) (top : Bool) (e : Expr) {A A' : List Place} (
          ((refSlots ctx.prog ctx.sl ctx.env b).2.bind (seqCompare op)).isNone]) h
       have hu := fun X => SameMembers.union hd.2.2 (SameMembers.refl X)
       rw [hd.1, hd.2.1]
-      cases hb : lateValue ctx.prog b <;> cases ha : lateValue ctx.prog a <;>
-        simp only [Bool.false_eq_true, ↓reduceIte]
-      · rw [elabExpr_congr ctx false b (hu _), elabExpr_congr ctx false a (hu _)]
-      · rw [elabExpr_congr ctx false b (hu _), elabLate_congr ctx a (hu _) (SameMembers.refl _)]
-      · rw [elabLate_congr ctx b hd.2.2 (SameMembers.refl _), elabExpr_congr ctx false a (hu _)]
-      · rw [elabLate_congr ctx b hd.2.2 (SameMembers.refl _), elabLate_congr ctx a (hu _) (SameMembers.refl _)]
+      rw [elabLate_congr ctx b hd.2.2 (SameMembers.refl _),
+        elabLate_congr ctx b (hu (firstLoadUses ctx a b)) (SameMembers.refl _),
+        elabExpr_congr ctx false b (hu _), elabLate_congr ctx a (hu _) (SameMembers.refl _),
+        elabLate_congr ctx a (hu (laterLoadUses ctx a [b])) (SameMembers.refl _),
+        elabExpr_congr ctx false a (hu _)]
   | .unary op a =>
     have hd := opDrops_congr ctx.owned (directArgs ctx [a] [true]) h
     simp only [elabExpr]
     rw [hd.1, hd.2.1, elabExpr_congr ctx false a hd.2.2]
   | .list t es =>
-    have hd := opDrops_congr ctx.owned (directArgs ctx es (es.map fun _ => true)) h
+    have hd := opDrops_congr ctx.owned (directArgs ctx (es.filter (!ctx.inTurn ·)) (es.map fun _ => true)) h
     simp only [elabExpr]
     rw [hd.1, hd.2.1, elabOps_congr ctx es hd.2.2 (SameMembers.refl []),
       elabOps_congr ctx es h (SameMembers.refl [])]
@@ -132,13 +131,15 @@ theorem elabOps_congr (ctx : Ctx) (es : List Expr) {A A' H H' : List Place} (h :
   | e :: rest =>
     simp only [elabOps]
     have hu := fun X => SameMembers.union hh (SameMembers.refl X)
-    cases hg : isGetter ctx.prog e <;> (try simp only [Bool.false_eq_true, ↓reduceIte]) <;>
-      rw [elabOps_congr ctx rest h (hu _)] <;>
+    cases ht : ctx.inTurn e <;> cases hg : isGetter ctx.prog e <;>
+      (try simp only [Bool.false_eq_true, ↓reduceIte]) <;>
+      (first | rw [elabOps_congr ctx rest h (hu _)] | rw [elabOps_congr ctx rest h hh]) <;>
       cases hl : lateValue ctx.prog e <;> (try simp only [Bool.false_eq_true, ↓reduceIte]) <;>
       (try cases hw : (wrapLiteral e || !(copies.headD []).isEmpty)) <;> (try simp only [Bool.false_eq_true, ↓reduceIte]) <;>
       first
       | rw [elabExpr_congr ctx false e (SameMembers.union (SameMembers.union h hh) (SameMembers.refl _))]
-      | rw [elabLate_congr ctx e (SameMembers.union h (SameMembers.refl _)) (hu _)]
+      | rw [elabExpr_congr ctx.plain false e (SameMembers.union (SameMembers.union h hh) (SameMembers.refl _))]
+      | rw [elabLate_congr ctx.plain e (SameMembers.union h (SameMembers.refl _)) (hu _)]
 termination_by structural es
 
 /-- An operand read late depends on the members of the slots live once it is read and of those
@@ -238,7 +239,7 @@ theorem elabAssign_congr (ctx : Ctx) (p : Place) (e : Expr) {A A' : List Place} 
     (if (if ctx.sl.isSlot p then ctx.sl.above p else ctx.sl.of p).isEmpty ||
         A'.any (fun r => (splitPlace r).1 == (splitPlace p).1) then [] else
       (ctx.sl.partsUnder (splitPlace p).1).filter fun r => r != p && !belowPlace p r))
-  rw [elabPlace_congr ctx p (SameMembers.union h (SameMembers.refl _)), elabExpr_congr ctx true e hlive,
+  rw [elabPlace_congr ctx p (SameMembers.union h (SameMembers.refl _)), elabExpr_congr _ true e hlive,
     dying_congr _ _ _ h, retained_congr _ _ h]
   rw [List.filter_congr fun x _ => SameMembers.diff (SameMembers.refl _)
     (SameMembers.union (SameMembers.refl _) (SameMembers.union (SameMembers.refl _) hlive)) x]

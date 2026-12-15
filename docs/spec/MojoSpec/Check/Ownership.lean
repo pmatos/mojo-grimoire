@@ -96,7 +96,7 @@ MojoGrimoire.Check.finishGetterLoads 6564530859392267186
 
 MojoGrimoire.Check.loadLiteral 17352504147792269489
 
-MojoGrimoire.Check.finishCallWith 14042569421318235306
+MojoGrimoire.Check.finishCallWith 15785674569598539230
 
 MojoGrimoire.Check.finishCall 1802330982146611825
 
@@ -108,9 +108,9 @@ MojoGrimoire.Check.checkReplaced 6416651818247735344
 
 MojoGrimoire.Check.checkReplaced_steps 4845752403557340343
 
-MojoGrimoire.Check.checkDrop 12265969783610271969
+MojoGrimoire.Check.checkDrop 17975317164571442500
 
-MojoGrimoire.Check.checkDrop_steps 4190580025213626819
+MojoGrimoire.Check.checkDrop_steps 10514239923836265078
 
 MojoGrimoire.Check.locateReads 12979023838311985170
 
@@ -130,13 +130,13 @@ MojoGrimoire.Check.getterOperand 13121543073810211193
 
 MojoGrimoire.Check.wrappedDrops 1149279535064963243
 
-MojoGrimoire.Check.endDrops 12933693852496088835
+MojoGrimoire.Check.endDrops 3167224200427127360
 
 MojoGrimoire.Check.readCaptured 17893532050622419909
 
 MojoGrimoire.Check.readBorrowingArgs 5059010721822683161
 
-MojoGrimoire.Check.checkPreCall 5925511595519022762
+MojoGrimoire.Check.checkPreCall 2726294710589956619
 
 MojoGrimoire.Check.checkCleanup 12290363168517308634
 

@@ -21,45 +21,6 @@ declaration by first occurrence of each name, and each method's with its
 struct's members. A body that uses a function or a method makes Mojo
 resolve its signature at that use.
 
-:::readable MojoGrimoire.Check.rejectedDependency MojoGrimoire.Check.resolveStruct
-*Rule: struct declarations.* A struct's declaration is resolved at its
-place in the source, or earlier, when a struct resolved before it, or a
-free function's signature before it, reaches it. Its conformances are
-checked first (`checkConformances`): a name that is no trait of the
-prelude is `unknownVariable`. Once its fields have distinct names and no
-method has a field's name (`checkFieldNames`), a
-`TrivialRegisterPassable` struct with a destructor breaks its trait,
-`traitConformance` (`checkTrivialDestructor`). Then the rest of its
-declaration is checked (`checkFieldDecls`): its destructor, each of its
-initializers in the order they are declared, and then its field types.
-Each initializer parameter resolves the struct it reaches at this point,
-before any later parameter or field type. An ordinary method's parameters
-do not resolve struct declarations here.
-Then, field by field, a field that is a
-list or an array of a struct, at any depth, resolves that struct now if
-it is not resolved yet. A struct that declares no destructor,
-`__deinit__` or its older name `__del__`, gets one synthesized,
-which needs each such field's type to be `Deinitable`. A field whose
-struct is still being resolved is rejected there, `recursiveStruct`
-(`rejectedDependency`). This includes a field that leads back to a
-struct through an initializer parameter alone. For example, when
-`S.__init__` takes a `List[Pair]`, a field of `Pair` of type `Array[S, 2]`
-needs `S` before its declaration is complete. There is one exception.
-If the field closes cycles of fields and all of them pass through a
-list, the field is accepted, as Appendix A explains. A struct that declares either
-goes on only through a field of lists or arrays of lists or
-arrays, and is never rejected so. A field of a struct type leads nowhere.
-After these fields resolve the structs they reach, an explicit
-initializer that repeats the one a `@fieldwise_init` struct synthesizes
-is `duplicate` (`repeatedFieldwise`). A cycle of arrays therefore comes
-before the repeat. A `TrivialRegisterPassable` struct with a field that
-is not register-passable (`trivialMisfit`) gets no synthesized
-initializer and breaks its trait, `traitConformance`. Lastly, a struct whose values a trait makes copyable, explicitly or
-implicitly, has the method `copy`, so a field named `copy` redefines it,
-`duplicate` (`checkCopyField`); Mojo reports it here too, at the end of
-the declaration, before the struct's other methods and every body.
-:::
-
 :::readable MojoGrimoire.Check.resolveReached MojoGrimoire.Check.resolveConformances MojoGrimoire.Check.resolveParams MojoGrimoire.Check.resolveSignature
 *Rule: a free function's signature resolves the structs it names.* The parameters resolve
 in their order, and then the result. A list or an array of a struct, under
@@ -78,7 +39,9 @@ being the error at the struct, then a `deinit` convention, which only a
 method's receiver may have, then its struct, then a name repeated from an
 earlier parameter, `duplicate`. So `def g(deinit x: Nope)` is the unknown
 type, `def g(deinit x: S)` is `S`'s unknown trait, if it has one, and
-`def g(x: Int, x: List[Pair])` is `Pair`'s cycle.
+`def g(x: Int, x: List[Pair])` is `Pair`'s cycle when
+`@fieldwise_init struct Pair: var halves: Array[Pair, 2]` is rejected at
+its declaration.
 :::
 
 :::readable MojoGrimoire.Check.registerOrigins
@@ -183,29 +146,25 @@ other type has none.
 ```pins
 MojoGrimoire.Check.registerOrigins 543139154048157435
 
-MojoGrimoire.Check.rejectedDependency 4074378831978677714
+MojoGrimoire.Check.resolveReached 16121004526835501959
 
-MojoGrimoire.Check.resolveStruct 11905823842026204871
-
-MojoGrimoire.Check.resolveReached 2358794086127570018
-
-MojoGrimoire.Check.resolveConformances 8227407086812345604
+MojoGrimoire.Check.resolveConformances 10174723016195301679
 
 MojoGrimoire.Check.resolveParams 2087275070777312758
 
 MojoGrimoire.Check.resolveSignature 8859326389082911009
 
-MojoGrimoire.Check.checkOrigin 3711135750921415601
+MojoGrimoire.Check.checkOrigin 3105576092997947731
 
-MojoGrimoire.Check.originNames 1977160257358076909
+MojoGrimoire.Check.originNames 9984111894939080948
 
-MojoGrimoire.Check.methodSignature 15465173252534193160
+MojoGrimoire.Check.methodSignature 9942949922873182535
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
 
 MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
-MojoGrimoire.Check.methodResolution 16943211174090315662
+MojoGrimoire.Check.methodResolution 4610985746920235862
 
 MojoGrimoire.Check.funResolution 1209621102047436614
 
@@ -225,7 +184,7 @@ MojoGrimoire.Check.resolvedInOrder 11637553690447949400
 
 MojoGrimoire.Check.subscriptCallee 15008275132665462168
 
-MojoGrimoire.Check.methodResolution_inOrder 15010059704420904165
+MojoGrimoire.Check.methodResolution_inOrder 17426086143513272265
 
 MojoGrimoire.Check.funResolution_inOrder 12046004595956075883
 

@@ -6,7 +6,7 @@ the conversions between function types and what stays outside the subset.
 The human ruled on 2026-12-10 that the model supports functions as values
 now (#418), which lifts the exit 3 of 2026-11-30 (#197, #409).
 ADR-2026-12-10-1833 records the design. Each verdict below is the pinned
-compiler's, probed on the nightly 1.3.0.dev2026111905.
+compiler's.
 
 ## Types
 
@@ -31,10 +31,21 @@ compiler's, probed on the nightly 1.3.0.dev2026111905.
   passes it in registers. `g^` of a variable of function type is the place
   `g`, whose transfer has no effect, as for an `Int` (#131).
 - Any value of a function type converts to a type that differs from its
-  own only in parameter names, including those of nested functions
-  (`fnConverts`). Lists and arrays require exact element types even in
-  the parameter or result of another function. Each function type has
-  its own parameter names. A repeated name there is `duplicate`.
+  own only in the names of its own parameters (`fnConverts`). A function
+  type inside a parameter or the result keeps its names: a value of type
+  `def(f: def(x: Int) thin -> Int) thin -> Int` does not convert to
+  `def(def(Int) thin -> Int) thin -> Int`, "TODO: function type
+  conversions between closures not supported yet", `typeMismatch`, on
+  both nightlies (#1398), whatever the call: into an initializer or a
+  literal too, not `noMatchingInit`. The compiler fails so only once
+  it has chosen a candidate, so the error comes as an implicit copy
+  does, after every other argument's misfit (`nestedRename`,
+  `copyTier`): `Ops(h, True)` is `noMatchingInit`. In the index of a
+  subscript that is read late, `q[h]` where `q`'s struct declares both a
+  getter and a setter, the error waits longer, as the copy of an index
+  does: `use(q[h], nope)`, `q[h] + nope` and `q[h] = nope` report `nope`
+  first (`lateCheck`, `checkSetter`). Each function type has its own
+  parameter names. A repeated name there is `duplicate`.
 - A function's name converts further (`nameConverts`, `valueAt`, `funRefAt`): a
   `read` parameter may become `mut` or `var`, and a function that does not
   raise may become a raising type. Results must have the same shape. It
@@ -47,17 +58,25 @@ compiler's, probed on the nightly 1.3.0.dev2026111905.
   conversions between closures not supported yet". The human ruled
   `typeMismatch` on 2026-12-11. The diagnostic mapping and suite
   programs are tracked in #932.
-- A place copied into a `var` parameter needs the exact function type,
-  including parameter names. This applies to explicit initializers, list
-  methods and list and array literal elements. The synthesized fieldwise
-  initializer accepts name changes. The pin reports a mismatched copy
-  with "cannot pass ... in call argument" or "cannot implicitly convert
-  ... in 'ref' argument", both `typeMismatch` (#932).
+- A place copied into a `var` parameter converts as any value of its
+  type does, by parameter names (`fnConverts`), also into explicit
+  initializers, list methods and list and array literal elements. The
+  nightly 1.3.0.dev2026111905 required the exact function type there,
+  outside a synthesized fieldwise initializer, with "cannot pass ... in
+  call argument" or "cannot implicitly convert ... in 'ref' argument"
+  (#932). The nightly 1.4.0.dev2026121305 converts it (#1398).
 - Overload resolution counts all function types to which a name converts
   as equal fits, even for a variable. After choosing a candidate, the
   argument itself must convert. This also applies to a literal element.
-- A place passed `mut` or `ref` converts only by parameter names, since
-  the callee may store a function of the wider type into it. The compiler
+- A place passed `mut` or `ref`, or a call's reference passed so, is
+  bound, not converted: its type may
+  differ from the parameter's in the names of parameters of functions in
+  it, at any depth, as both nightlies run it even when the callee calls
+  or replaces the value (`expectBound`, `sameShape`, #1398). Lists and
+  arrays there require exact element types, names included. A `read`
+  place converts as a value does. A `mut` or `ref` place converts no
+  further, since the callee may store a function of the wider type into
+  it. The compiler
   accepts such a call when the callee never uses the parameter, and fails
   its instantiation when the callee calls it. The human ruled
   `typeMismatch` for the conversion on 2026-12-11 (#932).

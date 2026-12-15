@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.LiteralConvert
 import MojoGrimoire.Check.Ref
 
 /-!
@@ -74,15 +75,56 @@ def assignGetter (prog : Program) (p : Place) (g : Expr) (value : Ty → CheckM 
     throw (CheckError.notAList (← placeTy prog q))
   throw (CheckError.immutablePlace p)
 
+/-- Checks the operand `e` by reference, and a literal through its
+elements, those of a literal inside it included, so that none of them is
+copied, while the copies inside them, such as a call's arguments, are
+still checked (`checkSetter`, #1417). -/
+def recheckByRef (prog : Program) : Expr → CheckM Unit
+  | .list _ es => es.attach.forM fun ⟨e, _⟩ => recheckByRef prog e
+  | e => discard (checkExprAs prog true e)
+termination_by e => sizeOf e
+decreasing_by
+  have := List.sizeOf_lt_of_mem ‹_›
+  simp only [Expr.list.sizeOf_spec]
+  omega
+
+/-- Checks the literal of the elements `es` that `q[i] = [...]` assigns,
+where the getter gives the type `t` and the setter takes `params`. The
+literal initializes a value of the type `t`: its elements convert in order
+(`convertElems`, #1397), or, where `t` takes no literal, it fits no
+initializer of `t` once its elements are typed, as an array literal of the
+wrong length fits none. The literal is then built, which copies its
+elements (`copyElems`), and when the value does not fit the setter's last
+parameter, the mutability of `q` comes before that misfit. An `Int`
+literal of the wrong length fails later. -/
+def setterLiteral (prog : Program) (q : Place) (t : Ty) (params : List Param) (es : List Expr) :
+    CheckM Unit := do
+  match literalElemTarget t with
+  | some u =>
+    convertElems prog u es
+    if let .array _ n := t then
+      unless es.length == n do throw (CheckError.noMatchingInit t)
+  | none => rejectAfter (ownArgs prog es) (CheckError.noMatchingInit t)
+  copyElems prog es
+  if let self :: rest := params then
+    if let some p := rest.getLast? then
+      tryCatch (expectArg .call p.ty t) fun err => do
+        if self.conv == .mutable && !((← locOf prog (.place q)) matches some (_, true)) then
+          throw (CheckError.immutablePlace q)
+        throw err
+
 /-- Checks what the compiler checks of `q[i] = v` before it calls the
 setter, when `e` is the call `S.__setitem__(q, i, v)` that inference makes
 of it (#191): the resolution of the getter, then of the setter, once `q`
 is typed (`resolveCallee`, #231), then the types of the call of the getter `q[i]`, which is not
-made, so neither its implicit copies nor a later pass's errors count, then
-the type of `v` against what the getter gives (`typeArg`). A literal of
-`Int`s of the wrong length fails later, after the setter's receiver, and a
-literal with no type expected, also under the releases that elaboration
-puts around it (#38), is not typed here. The state is left as it was. -/
+made, so neither its implicit copies, nor a function value of the index
+that differs only in nested names (`nestedRename`, which the setter's own
+call reports later) unless an index's own expression has it (`ownArgs`),
+nor a rejected cycle that copying its arguments or result finds, nor a later pass's errors count, though a
+cycle inside the receiver or an index does: each is checked again by
+reference, the elements of a literal index one by one, then
+the type of `v` against what the getter gives (`typeArg`), a literal as
+`setterLiteral` says. The state is left as it was. -/
 def checkSetter (prog : Program) (e : Expr) : CheckM Unit := do
   let .call f (.place q :: args) := e | pure ()
   let some (s, "__setitem__", false) := calleeMethod f | pure ()
@@ -92,12 +134,20 @@ def checkSetter (prog : Program) (e : Expr) : CheckM Unit := do
   inTypePhase do
     resolveCallee prog g (typePlace prog q)
     resolveCallee prog f (typePlace prog q)
-    try let _ ← checkExprAs prog false (.call g (.place q :: args.dropLast))
-    catch err => unless err matches .implicitCopy _ do throw err
-    if let (.ok sig, false) :=
-        (callSig prog g, (v matches .list .unknown _ | .withDrops (.list .unknown _) ..) ||
-          (wrongIntLiteral v).isSome) then
-      expect sig.result (← typeArg prog v)
+    let getter := Expr.call g (.place q :: args.dropLast)
+    try let _ ← checkExprAs prog false getter
+    catch err =>
+      if err matches .recursiveStruct _ then
+        for a in .place q :: args.dropLast do recheckByRef prog a
+      else if (match err with | .typeMismatch e a => nestedRename e a | _ => false) then
+        ownArgs prog args.dropLast
+        discard (withoutCopies (checkExprAs prog false getter))
+      else if err matches .implicitCopy _ then ownArgs prog args.dropLast
+      else throw err
+    if let (.ok get, .ok set) := (callSig prog g, callSig prog f) then
+      match v with
+      | .list _ es | .withDrops (.list _ es) .. => setterLiteral prog q get.result set.params es
+      | v => expect get.result (← typeArg prog v)
   set s0
 
 end MojoGrimoire.Check

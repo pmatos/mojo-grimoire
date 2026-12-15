@@ -36,7 +36,7 @@ detail, so that this file stays within the file-size budget
 | Component | Version | Commit | Where it is pinned |
 | --------- | ------- | ------ | ------------------ |
 | Lean      | 4.36.0  | n/a    | `lean/lean-toolchain` |
-| Mojo      | nightly 1.3.0.dev2026111905, which reports `Mojo 1.3.0.dev2026111905 (a549e6a6)` | none public; source read at `10c54f6f5bf5725e3da0d189a67735594696a262` of `modular/modular` | the version in `MojoGrimoire.referenceMojo`; the wheels and their sha256 in `scripts/install-mojo.sh` |
+| Mojo      | nightly 1.4.0.dev2026121305, which reports `Mojo 1.4.0.dev2026121305 (bc7fccf2)` | none public; source read at `83397341b85f8cdef2a9770f47b7a42aeb239a2b` of `modular/modular` | the version in `MojoGrimoire.referenceMojo`; the wheels and their sha256 in `scripts/install-mojo.sh` |
 
 Each move of the Mojo pin gets an entry below.
 
@@ -53,9 +53,12 @@ The reference was the commit of the tag `mojo/v1.2.0` until D-0007.
 
 ### D-0002: a store into a list element after a call that grows the list
 
-Compiler bug, ruled on 2026-11-16 (#57): `xs[0] = bump(xs)`, where `bump`
-grows the list, stores into a stale buffer; the model locates the element
-again once the value is evaluated.
+Compiler bug, ruled on 2026-11-16 (#57): `xs[0] = bump(xs)`, where
+`bump` grows the list, stores into a stale buffer; the model locates the
+element again once the value is evaluated. Retired on 2026-12-14 at the
+move to the nightly 1.4.0.dev2026121305, which rejects the store as the
+use of an invalidated reference; the human ruled that this is the
+language (#1393, #1396).
 [The entry](decision-log-d0002.md).
 
 ### D-0003: a variable that ends partly built is rejected (R, provisional)
@@ -71,7 +74,8 @@ one that may end partly built as `partiallyDestroyed`.
 Compiler bug, ruled on 2026-11-18 (#47): `@fieldwise_init` on the struct
 that holds the other in a cycle through a list is rejected as
 non-'Deinitable'; the model accepts it, as it accepts the hand-written
-initializer.
+initializer. Resolved on 2026-12-14 at the move to the nightly
+1.4.0.dev2026121305, which compiles it (#1394).
 [The entry](decision-log-d0004.md).
 
 ### D-0005: a list literal of any length but 1 that initializes an `Int`
@@ -85,13 +89,14 @@ nightly and the model reject it.
 
 Compiler bug, ruled on 2026-11-19 (#136), provisional: a struct cycle
 whose edges are lists and arrays is rejected as non-'Deinitable'; the
-model accepts every cycle with a list edge.
+model accepts every cycle with a list edge. Resolved on 2026-12-14 at
+the move to the nightly 1.4.0.dev2026121305, which accepts them (#1394).
 [The entry](decision-log-d0006.md).
 
 ### D-0007: pin the nightly 1.3.0.dev2026111905 as the reference
 
-The reference is the nightly 1.3.0.dev2026111905, pinned on 2026-11-19
-(#160).
+The reference was the nightly 1.3.0.dev2026111905, pinned on 2026-11-19
+(#160), until D-0025.
 [The entry](decision-log-d0007.md).
 
 ### D-0008: a range whose start and end lie 2^63 apart aborts (provisional)
@@ -110,9 +115,11 @@ length 1.
 
 ### D-0010: one-element arrays compare equal beside a printing destructor (provisional)
 
-Compiler bug, ruled on 2026-11-21 (#235), provisional: an optimized build
-compares two one-element arrays as equal beside a printing `__deinit__`;
-the model compares the elements.
+Compiler bug, ruled on 2026-11-21 (#235), provisional: an optimized
+build compares two one-element arrays as equal beside a printing
+`__deinit__`; the model compares the elements. Resolved on 2026-12-14 at
+the move to the nightly 1.4.0.dev2026121305, which compares the elements
+(#1392).
 [The entry](decision-log-d0010.md).
 
 ### D-0011: a getter-and-setter subscript that decides `and`/`or` calls its getter twice (provisional)
@@ -133,7 +140,8 @@ destroys the old one.
 
 Compiler bug, ruled on 2026-11-21 (#257), provisional: `-O3` compares
 arrays of arrays of one-element arrays wrongly; the model compares the
-elements.
+elements. Resolved on 2026-12-14 at the move to the nightly
+1.4.0.dev2026121305, which compares the elements (#1392).
 [The entry](decision-log-d0013.md).
 
 ### D-0014: a wrong-length literal under a short-circuited `or` runs at -O1 and above (provisional)
@@ -159,9 +167,11 @@ compiler; the model rejects it as `duplicate`.
 
 ### D-0017: a list element passed mutably beside its `read` list is accepted (provisional)
 
-Compiler bug, ruled on 2026-12-04 (#557), provisional: `bump(xs[0], xs)`,
-the element `mut` and the list `read`, is accepted; the model rejects the
-`mut` form.
+Compiler bug, ruled on 2026-12-04 (#557), provisional: `bump(xs[0],
+xs)`, the element `mut` and the list `read`, is accepted; the model
+rejects the `mut` form. Resolved on 2026-12-14 at the move to the
+nightly 1.4.0.dev2026121305, which rejects the `mut` form as aliasing
+(#1392, #1395).
 [The entry](decision-log-d0017.md).
 
 ### D-0018: a loop whose last use of a variable stores into a field destroys it each iteration (provisional)
@@ -176,7 +186,10 @@ after it is destroyed twice; the model destroys each value once.
 
 Compiler bug, ruled on 2026-12-10 (#453), provisional: `l[0] = f(l, b)`
 destroys `l[0]` before `f` reads it through `l`; the model destroys the
-old element when the new value is stored, after the call.
+old element when the new value is stored, after the call. Retired on
+2026-12-14 at the move to the nightly 1.4.0.dev2026121305, which rejects
+the call as aliasing its result; the human ruled that this is the
+language (#1393, #1396).
 [The entry](decision-log-d0019.md).
 
 ### D-0020: a struct local declared in a nested block and filled field by field crashes the compiler (provisional)
@@ -190,7 +203,9 @@ field crashes the compiler; the model runs it.
 
 Compiler bug, ruled on 2026-12-10 (#861), provisional: a field moved out
 before two nested loops, stored again only in the inner one, is rejected
-as consumed while used later; the model accepts it.
+as consumed while used later; the model accepts it. Resolved on
+2026-12-14 at the move to the nightly 1.4.0.dev2026121305, which accepts
+them (#1392).
 [The entry](decision-log-d0021.md).
 
 ### D-0022: a dying field is destroyed before a loop that reads it (provisional)
@@ -214,3 +229,9 @@ Compiler bug, ruled on 2026-12-10 (#930), provisional: a line indented
 further than a one-line `if`, `elif` or `else` block is accepted and never
 run; the model rejects it, as the compiler does after a one-line `while`.
 [The entry](decision-log-d0024.md).
+
+### D-0025: move the pin to the nightly 1.4.0.dev2026121305
+
+The reference is the nightly 1.4.0.dev2026121305, ruled on 2026-12-14
+(#1392, #1393).
+[The entry](decision-log-d0025.md).

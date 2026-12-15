@@ -3,18 +3,17 @@ import MojoGrimoire.Interp.Run
 
 /-!
 Tests of a struct's field named `copy` whose values a trait makes copyable
-(#429). A `Copyable`, `ImplicitlyCopyable` or `TrivialRegisterPassable`
-struct gives its values the method `copy`, so a field of that name
-redefines it: "invalid redefinition of 'copy'", `duplicate`, which the
-pin reports where it resolves the struct's declaration, whether or not a
-value copies anything. A struct that only moves gives no `copy`: its
-field is accepted, and `p.copy()` or `p.copy(1)` calls the field, which
-has no `__call__`, `missingMethod`. The guards pin where the clash comes
-among the compiler's errors, probed on the nightly
-1.3.0.dev2026111905: after the struct's fields, its initializers'
-signatures and any repeat of the fieldwise initializer, before its other
-methods and every body, and where an earlier struct resolves it through a
-list. Suite programs in `tests/conformance/rejected/field_copy_*` and
+(#429). A `Copyable`, `ImplicitlyCopyable` or `TrivialRegisterPassable` struct
+gives its values the method `copy`, so a field of that name redefines it:
+"invalid redefinition of 'copy'", `duplicate`, which the pin reports where it
+resolves the struct's declaration, whether or not a value copies anything. A
+struct that only moves gives no `copy`: its field is accepted, and `p.copy()`
+or `p.copy(1)` calls the field, which has no `__call__`, `missingMethod`. The
+guards pin where the clash comes among the compiler's errors, probed on the
+pinned nightly: after the struct's fields, its initializers' signatures and
+any repeat of the fieldwise initializer, before its other methods and every
+body, and where an earlier struct resolves it through a list. Suite programs
+in `tests/conformance/rejected/field_copy_*` and
 `tests/conformance/order/type_copy_field_*` hold the same shapes.
 -/
 

@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": "recursiveStruct",
-  "diagnostic": "field 'a' has non-'Deinitable' type 'Array[R, Int(2)]'"
+  "class": "traitConformance",
+  "diagnostic": "all members of 'TrivialRegisterPassable' struct must themselves be 'TrivialRegisterPassable'"
 }

@@ -9,8 +9,10 @@ A function or a method reports the misfit itself: a type mismatch, a wrong
 number of arguments, or a place that may not change passed `mut`, which a
 temporary passed `mut` is too (#81). An initializer reports every misfit as
 `noMatchingInit` of its type, since the compiler tries each initializer
-and reports only that none fits: a construction `S(…)`, and a literal that
-initializes the list or array expected where it stands, and `List[u](e)`
+and reports only that none fits: a construction `S(…)`, a literal that
+initializes the list or array expected where it stands once each of its
+elements converts to the list's elements (an element that does not is a
+type mismatch, `MojoGrimoire.Check.LiteralConvert`), and `List[u](e)`
 from a source that is not a list or an array of `u` that can be copied,
 or from `range(…)` with arguments that fit no form of `range` (#121). A
 literal passed to a function or a method is converted to its parameter's
@@ -78,11 +80,33 @@ are checked for, as arguments of its initializer. It is no identifier, so
 no function, method or struct of a program has it. -/
 def literalCallee : Name := "[]"
 
+/-- Whether a value of type `actual` differs from the type `expected` only
+in the names of the function types inside its parameters or result
+(`sameShape`), and so does not convert to it (`fnConverts`). -/
+def nestedRename (expected actual : Ty) : Bool :=
+  expected != actual && !fnConverts actual expected && sameShape actual expected
+
 /-- Rejects unless the type of an argument, `actual`, is its parameter's,
 `expected`, or converts to it (`fnConverts`), by the error that `fit`
-reports. -/
+reports. The compiler chooses a candidate before it converts a function
+value that differs only in nested names (`nestedRename`), and then fails
+("function type conversions between closures not supported yet", #932,
+#1398): that is `typeMismatch` whatever the call, and it comes as an
+implicit copy does, after every argument's misfit (`copyTier`), so it
+passes while copies are not checked. -/
 def expectArg (fit : Fit) (expected actual : Ty) : CheckM Unit :=
   unless expected == actual || fnConverts actual expected do
+    if sameShape actual expected then
+      if (← get).copyChecks then throw (CheckError.typeMismatch expected actual)
+    else throw (fit.misfit (CheckError.typeMismatch expected actual))
+
+/-- Rejects unless a place of type `actual` may be bound to a `ref` or
+`mut` parameter of type `expected`: the same type, but for the names of
+the parameters of functions in it, at any depth (`sameShape`), which the
+compiler binds with no conversion (#1398). Otherwise the error is the one
+that `fit` reports. -/
+def expectBound (fit : Fit) (expected actual : Ty) : CheckM Unit :=
+  unless sameShape actual expected do
     throw (fit.misfit (CheckError.typeMismatch expected actual))
 
 /-- The error for a temporary passed `mut` to `callee`: a value that may

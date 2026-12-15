@@ -2,18 +2,17 @@ import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of an explicit `__init__` of a `@fieldwise_init` struct (#449). One
-that repeats the initializer the compiler synthesizes from the fields is
-rejected, "'S' has an explicitly declared fieldwise initializer", which
-is `duplicate`; any other is an overload of the synthesized one, which the
-model does not support yet (#417). Each verdict is the pinned compiler's, probed on
-the nightly 1.3.0.dev2026111905, but the `mut` repeats of `Int` and
-`Bool` fields, on which the pin crashes: the model follows the fixed
-compiler, which rejects them as repeats (D-0016, #423). The model rejects a
-`None` field before it looks for a repeat (#183). Suite programs in
-`tests/conformance/rejected/fieldwise_init_*` and
-`tests/conformance/order/type_*fieldwise_repeated*` hold the shapes that
-the pin rejects.
+Tests of an explicit `__init__` of a `@fieldwise_init` struct (#449). One that
+repeats the initializer the compiler synthesizes from the fields is rejected,
+"'S' has an explicitly declared fieldwise initializer", which is `duplicate`;
+any other is an overload of the synthesized one, which the model does not
+support yet (#417). Each verdict is the pinned compiler's, but the `mut`
+repeats of `Int` and `Bool` fields, on which the pin crashes: the model
+follows the fixed compiler, which rejects them as repeats (D-0016, #423). The
+model rejects a `None` field before it looks for a repeat (#183). Suite
+programs in `tests/conformance/rejected/fieldwise_init_*` and
+`tests/conformance/order/type_*fieldwise_repeated*` hold the shapes that the
+pin rejects.
 -/
 
 namespace MojoGrimoireTest.Parse.FieldwiseRepeat
@@ -133,8 +132,10 @@ private def repeated : Option Outcome := some (.rejected ⟨"S", .duplicate "__i
   "    def __init__(out self, x: Int):", "        self.x = 7",
   "def main():", "    print(1)"] == repeated
 
--- A cycle or a bad initializer reached through a field comes before
--- the repeat. A field of the struct type itself resolves nothing (#757).
+-- A struct that repeats the initializer synthesizes none, so it does not
+-- wait for what its fields reach: the repeat comes before a bad
+-- initializer reached through a field (#1394), and no field of it fails to
+-- move. A field of the struct type itself resolves nothing (#757).
 private def withField (t : String) (later : List String) : List String :=
   ["@fieldwise_init", "struct R(Movable):", s!"    var a: {t}",
     s!"    def __init__(out self, var a: {t}):", "        self.a = a^"] ++
@@ -144,11 +145,10 @@ private def badInit := ["struct M(Movable):", "    var x: Int",
   "    def __init__(self):", "        pass"]
 
 #guard runLines (withField "Array[R, 2]" []) ==
-  some (.rejected ⟨"R", .recursiveStruct "R"⟩)
+  some (.rejected ⟨"R", .duplicate "__init__"⟩)
 #guard runLines (withField "Array[S, 2]" ["@fieldwise_init", "struct S(Movable):",
-  "    var b: Array[R, 2]"]) == some (.rejected ⟨"S", .recursiveStruct "S"⟩)
-#guard runLines (withField "List[M]" badInit) ==
-  some (.rejected ⟨"M", .invalidSelf "__init__"⟩)
+  "    var b: Array[R, 2]"]) == some (.rejected ⟨"R", .duplicate "__init__"⟩)
+#guard runLines (withField "List[M]" badInit) == some (.rejected ⟨"R", .duplicate "__init__"⟩)
 #guard runLines (withField "M" badInit) == some (.rejected ⟨"R", .duplicate "__init__"⟩)
 
 -- An `__init__` that returns a value is no repeat: the declaration is a

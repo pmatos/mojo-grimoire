@@ -53,7 +53,7 @@ its type (`resolveSignature`). Resolve `main`'s signature before checking
 that it takes nothing and returns nothing. Check each body before the
 next overload or a redefinition (`laterDecls`). At a struct resolve its
 own declaration unless a struct before it resolved it already
-(`resolveStruct`). Last visit each struct in declaration order
+(`resolveRoot`). Last visit each struct in declaration order
 (`checkStruct`), which rejects a method that redefines an earlier one of
 its name with the struct's members. Every body is checked from the structs
 that the declarations resolve in their order (`resolved`), found once for
@@ -84,7 +84,7 @@ def checkTypes (prog : Program) (strict : Bool) (resolved : List Name := resolve
       laterDecls prog started fd.name
     | .struct i ms =>
       let some sd := prog.structs[i]? | continue
-      started ← resolveStruct prog (prog.structs.length + 1) [] started sd.name
+      started ← resolveRoot prog (prog.structs.length + 1) started sd.name
       declared := (sd, ms) :: declared
   for (sd, ms) in declared.reverse do
     missing := missing ++ (← checkStruct prog strict sd ms resolved)

@@ -3,12 +3,11 @@ import MojoGrimoire.Interp.Run
 
 /-!
 Tests of the overloads outside the subset (#408): two functions, or two
-methods of one struct, of one name that the compiler takes as overloads
-end with exit 3, at the line of the `def` that repeats the name, by the
-ruling of 2026-11-30 on #197. Two that it rejects as a redefinition keep
-the checker's `duplicate`, and so do two of which one the compiler
-rejects alone. Each verdict is the pinned compiler's, probed
-on the nightly 1.3.0.dev2026111905.
+methods of one struct, of one name that the compiler takes as overloads end
+with exit 3, at the line of the `def` that repeats the name, by the ruling of
+2026-11-30 on #197. Two that it rejects as a redefinition keep the checker's
+`duplicate`, and so do two of which one the compiler rejects alone. Each
+verdict is the pinned compiler's.
 -/
 
 namespace MojoGrimoireTest.Parse.Overloads

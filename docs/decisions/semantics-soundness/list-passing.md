@@ -134,12 +134,9 @@ a copied integer beside a mutable element and mutable arguments on
 different lists run with the pinned compiler's output. Two mutable
 elements of one list clash even at different indices.
 
-The model rejects a mutable element beside its list passed `read` under
-[D-0017](../../conformance/decision-log-d0017.md). With either order of
-the arguments, the pinned compiler accepts the call. After the callee
-increments `xs[0]` from 10 to 11 through the element, the callee's read
-through the list prints 10 at the default optimization level and 11 at
-`-O0`.
+The model rejects a mutable element beside its list passed `read`, as
+the pinned compiler does since the nightly 1.4.0.dev2026121305, which
+resolved [D-0017](../../conformance/decision-log-d0017.md).
 
 `MojoGrimoireTest/Soundness/ListBinding.lean` applies the binding
 and frame results to the same list passed twice, verifies forwarding a

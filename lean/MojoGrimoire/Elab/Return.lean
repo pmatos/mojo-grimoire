@@ -60,7 +60,7 @@ def elabReturn (ctx : Ctx) (e : Expr) : Expr :=
       (ctx.sl.of p).contains s && (ctx.sl.fieldwise.lookup (splitPlace s).1).isSome)) ctx.sl.kept
     if dies.isEmpty then .place q else .withDrops (.place q) [] [] dies
   | e, keep =>
-    let e' := (elabExpr ctx false e (union keep ctx.sl.kept)).out
+    let e' := (elabExpr (ctx.valueOf e) false e (union keep ctx.sl.kept)).out
     if keep.isEmpty then e' else .withDrops (.withDrops e' [] [] []) keep [] []
 
 /-- The operands among `es` that are not passed by value, as `ms` says. -/

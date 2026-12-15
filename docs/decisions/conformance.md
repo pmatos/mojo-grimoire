@@ -78,10 +78,10 @@ The reference compiler runs only through the wrapper that
 wheel into a virtual environment under `DIR`, outside the repository, made
 afresh on every run. It refuses the install unless the wheels of the
 driver, the compiler and the standard library have their pinned sha256; the
-human ruled the first two on 2026-11-19 (#160), and the third holds the
-standard library, `std.mojoc`. Each other `mojo*` package must have the
+human approved them on 2026-12-14 (#1393). The third wheel holds
+`std.mojoc`. Each other `mojo*` package must have the
 pinned version, which the wheels' metadata pins exactly, and the wrapper
-must report `Mojo 1.3.0.dev2026111905 (a549e6a6)`. Modular's nightly index
+must report `Mojo 1.4.0.dev2026121305 (bc7fccf2)`. Modular's nightly index
 is searched before PyPI, so no package it holds comes from PyPI.
 
 The wheel's `mojo` otherwise takes its package root and import path from

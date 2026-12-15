@@ -149,7 +149,7 @@ private def empty : String :=
 #guard runLines ["def main():", "    f(zz)", "def f(x: Self):", "    pass"] ==
   some (.rejected ⟨"main", .unknownVariable "Self"⟩)
 
--- Like List[Node], List[Self] has a fixed size (D-0006). With or
+-- Like List[Node], List[Self] has a fixed size. With or
 -- without a destructor the initializer builds the same empty list.
 #guard runLines ["struct Node(Movable):", "    var children: List[Self]",
   "    def __init__(out self):", "        self.children = List[Self]()",

@@ -30,7 +30,7 @@ invalid program reports, and what a valid program does when it runs.
 
 Mojo has no written specification of its own. This specification was
 extracted from the open-source Mojo compiler at one version, the reference
-version, nightly 1.3.0.dev2026111905, which served as its oracle: it
+version, nightly 1.4.0.dev2026121305, which served as its oracle: it
 describes Mojo as that compiler implements it.
 
 The specification is formal. Its definitions are written in Lean 4, and

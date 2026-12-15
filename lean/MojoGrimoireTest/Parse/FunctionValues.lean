@@ -3,13 +3,12 @@ import MojoGrimoire.Interp.Run
 
 /-!
 Tests of a function of the program used as a value (#418). The value is
-called, copied, passed, returned and held in a list; its misuse is
-rejected with the compiler's class, and `f^`, a subscript, a field and a
-method of a function's name stay outside the subset (exit 3), at the line
-where their statement starts. A variable or a parameter of its name hides
-it, for the rest of its block. The target of an assignment, `f = 5` or
-`f += 1`, is `immutablePlace` (#431). Each verdict is the pinned
-compiler's, probed on the nightly 1.3.0.dev2026111905.
+called, copied, passed, returned and held in a list; its misuse is rejected
+with the compiler's class, and `f^`, a subscript, a field and a method of a
+function's name stay outside the subset (exit 3), at the line where their
+statement starts. A variable or a parameter of its name hides it, for the rest
+of its block. The target of an assignment, `f = 5` or `f += 1`, is
+`immutablePlace` (#431). Each verdict is the pinned compiler's.
 -/
 
 namespace MojoGrimoireTest.Parse.FunctionValues
@@ -129,12 +128,12 @@ private def rejectedAs (ls : List String) (p : CheckError → Bool) : Bool :=
 #guard runLines (inMain ["var x = P"]) == some (.rejected ⟨"main", .unknownVariable "P"⟩)
 
 -- Parameter names are local to each function type. A function copied
--- from a place to a literal element must keep its parameter names.
+-- from a place to a literal element converts by parameter names (#1398).
 #guard rejectedAs ["def plus(x: Int, y: Int) -> Int:", "    return x + y", "def main():",
   "    var g: def(x: Int, x: Int) thin -> Int = plus", "    print(g(1, 2))"] (· matches .duplicate "x")
-#guard rejectedAs ["def inc(x: Int) -> Int:", "    return x + 1", "def main():",
-  "    var h = inc", "    var fs: List[def(Int) thin -> Int] = [h]", "    print(fs[0](1))"]
-  (· matches .typeMismatch ..)
+#guard runLines ["def inc(x: Int) -> Int:", "    return x + 1", "def main():",
+  "    var h = inc", "    var fs: List[def(Int) thin -> Int] = [h]", "    print(fs[0](1))"] ==
+  some (.finished ["2"])
 #guard runLines ["def seven() -> Int:", "    return 7", "@fieldwise_init", "struct Ops(Movable):",
   "    var copy: def() thin -> Int", "def main():", "    var ops = Ops(seven)", "    print(ops.copy())"] ==
   some (.finished ["7"])

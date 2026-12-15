@@ -31,9 +31,9 @@ def fillLoc (prog : Program) : Expr → CheckM (List PassedLoc)
   | .place p => do pure [← passedPlace prog .read p]
   | .transfer _ => pure []
   | a => do
-    let some (o :: os, mutable) ← possibleLocation prog a | pure []
+    let some (o :: os, _) ← locOf prog a | pure []
     let shapes ← (o :: os).mapM (placeShape prog)
-    pure [{ conv := .read, place := o, places := o :: os, shapes, lent := lentMutably .read (o :: os) mutable }]
+    pure [{ conv := .read, place := o, places := o :: os, shapes }]
 
 /-- The location that the element passed to the method `m` of a value of
 type `t` passes by reference because its parameter is generic

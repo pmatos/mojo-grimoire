@@ -2,9 +2,9 @@ import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of the order of comparisons with a literal that part 2 of #166
-converts, beside another error of the same statement (#260, #281). Each verdict is the pinned compiler's for the program, probed on
-the nightly 1.3.0.dev2026111905, but where a comment says otherwise.
+Tests of the order of comparisons with a literal that part 2 of #166 converts,
+beside another error of the same statement (#260, #281). Each verdict is the
+pinned compiler's for the program, but where a comment says otherwise.
 -/
 
 namespace MojoGrimoireTest.Parse.CompareOrder

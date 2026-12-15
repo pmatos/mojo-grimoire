@@ -2,11 +2,10 @@ import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of the calls of overloaded functions and methods (#417): each call
-runs the declaration that fits its arguments best, by the fewest implicit
+Tests of the calls of overloaded functions and methods (#417): each call runs
+the declaration that fits its arguments best, by the fewest implicit
 conversions, then the fewest convention mismatches, then the fewest bound
-parameters. Each result is the pinned compiler's, probed on the nightly
-1.3.0.dev2026111905.
+parameters. Each result is the pinned compiler's.
 -/
 
 namespace MojoGrimoireTest.Parse.OverloadCalls
