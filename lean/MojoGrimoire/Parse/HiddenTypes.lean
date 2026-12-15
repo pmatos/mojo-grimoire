@@ -15,8 +15,10 @@ program does not, and the checker rejects the mark as `valueAsType` (#193).
 
 A parameter hides the types of the parameters after it and the
 function's result, and a variable declared with `var` or bound with `ref`
-the types after its declaration in its block, not its own. A field hides
-nothing. An application of `List` or `Array` hidden by a variable
+the types after its declaration in its block, not its own. Within a function
+type each named parameter hides its name in
+the later types and result of just that function type (#1410). A field
+hides nothing. An application of `List` or `Array` hidden by a variable
 is a subscript (#232). Its error depends on the type of the variable,
 so `collectionType` handles it when that type is known. A local bound
 with `ref` instead gives a dynamic value in an annotation. Neither
@@ -62,6 +64,7 @@ def TyEnv.collectionIndex (prog : Program) (env : TyEnv) (x : Name) (u : Ty)
   | .array .. => return hiddenTy (if index.isSome then "$indexList" else "$indexArray")
   | _ => return hiddenTy (if x == "Array" then "$indexPair" else "$indexType")
 
+mutual
 /-- Resolve the collection names in a written type, from the inside
 out, in the scope of its declaration. In an expression the index of
 a subscript is itself an expression, but the parameter of a collection
@@ -73,7 +76,21 @@ def TyEnv.collectionType (prog : Program) (env : TyEnv) (expression : Bool) : Ty
   | .array t n =>
     let nested := expression && (env.sourceVar "Array").isSome
     .array (env.collectionIndex prog "Array" (env.collectionType prog nested t) expression) n
+  | .fn ps r raises =>
+    let (ps, inner) := env.collectionParams prog ps
+    .fn ps (inner.collectionType prog false r) raises
   | t => t
+
+/-- Resolve each type before adding its name to the scope in which
+`List` or `Array` can denote a value. The final scope is for the result. -/
+def TyEnv.collectionParams (prog : Program) (env : TyEnv) : FnParams → FnParams × TyEnv
+  | .nil => (.nil, env)
+  | .cons x c t ps =>
+    let t := env.collectionType prog false t
+    let inner := x.elim env fun name => env.push name t
+    let (ps, result) := inner.collectionParams prog ps
+    (.cons x c t ps, result)
+end
 
 /-- Resolve a signature's collection names using only preceding
 parameters, including every parameter for the result. -/
@@ -93,14 +110,19 @@ def Ty.markHidden (vs : List Name) : Ty → Ty
   | .struct s => if s != "Self" && vs.contains s then hiddenTy s else .struct s
   | .list t => .list (Ty.markHidden vs t)
   | .array t n => .array (Ty.markHidden vs t) n
-  | .fn ps r raises => .fn (FnParams.markHidden vs ps) (Ty.markHidden vs r) raises
+  | .fn ps r raises =>
+    let (ps, inner) := FnParams.markHidden vs ps
+    .fn ps (Ty.markHidden inner r) raises
   | t => t
 
 /-- The parameters `ps` of a function type with the names in their types
-marked. -/
-def FnParams.markHidden (vs : List Name) : FnParams → FnParams
-  | .nil => .nil
-  | .cons x c t ps => .cons x c (Ty.markHidden vs t) (FnParams.markHidden vs ps)
+marked, and the names in scope for the result. A name enters scope
+after its own type, and an unnamed parameter binds nothing. -/
+def FnParams.markHidden (vs : List Name) : FnParams → FnParams × List Name
+  | .nil => (.nil, vs)
+  | .cons x c t ps =>
+    let (ps, inner) := FnParams.markHidden (x.toList ++ vs) ps
+    (.cons x c (Ty.markHidden vs t) ps, inner)
 end
 
 mutual
@@ -176,12 +198,17 @@ def FunDecl.markHidden (fd : FunDecl) : FunDecl :=
             body := Stmt.blockMarkHidden vs fd.body }
 
 /-- The program `prog` with the types that a variable hides marked, in
-its functions, and in the methods, initializer and destructor of each
-struct. -/
+its functions and struct members. Fields start with no variables in
+scope, but their function types can bind names of their own. -/
 def markHidden (prog : Program) : Program :=
   { prog with
     structs := prog.structs.map fun sd =>
-      { sd with init := sd.init.map FunDecl.markHidden,
+      let env : TyEnv := { vars := [], resolved := [] }
+      { sd with fields := sd.fields.map fun (x, t) =>
+                  (x, env.collectionType prog false (Ty.markHidden [] t)),
+                replacedInits := sd.replacedInits.map fun fd =>
+                  FunDecl.collectionTypes prog (FunDecl.markHidden fd),
+                init := sd.init.map FunDecl.markHidden,
                 deinit := sd.deinit.map (Stmt.blockMarkHidden ["self"]),
                 methods := sd.methods.map FunDecl.markHidden }
     funs := prog.funs.map FunDecl.markHidden }

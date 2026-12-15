@@ -15,12 +15,12 @@ open MojoSpecSite
 declared with that name. If no such struct exists, the name is unknown.
 :::
 
-:::readable MojoGrimoire.Check.unknownTyName MojoGrimoire.Check.unknownParamsName
-*Definition: types that name no declaration.* A type names no declaration
-when a struct name in it names no struct the program declares, itself or
-through its lists, arrays and the parameters and result of its function
-types, at any depth. A variable that hides a
-name in a type gives its own error first (`hiddenTypeError`).
+:::readable MojoGrimoire.Check.annotationError MojoGrimoire.Check.paramNameError
+*Rule: order of name resolution.* Resolve names from left to right,
+including inside lists and arrays. Each function type introduces its own
+parameter names. Resolve each parameter's type before checking its name
+for repetition, then resolve the result. An earlier unknown type or
+duplicate takes precedence over a later use of a value as a type.
 :::
 
 :::readable MojoGrimoire.Check.hiddenTypeError MojoGrimoire.Check.typeNameError
@@ -32,11 +32,10 @@ to its getter are `arityMismatch`. A list or array has no matching
 getter for a type argument. A value with no subscript is `notAList`,
 and one with a setter alone lacks the getter. A subscript yielding
 an `Int` used as a callee lacks `__call__`. A name of a struct the
-program does not declare is `unknownVariable`. Any other type has
-no such error.
+program does not declare is `unknownVariable`. A repeated parameter name gives `duplicate`.
 :::
 
-:::readable MojoGrimoire.Check.repeatedParam MojoGrimoire.Check.repeatedInTy MojoGrimoire.Check.repeatedInParams
+:::readable MojoGrimoire.Check.repeatedParam
 *Definition: repeated parameter names.* Each function type introduces
 its own parameter names. A name can occur only once in that list, even
 in a function type inside a list, array, parameter or result. Any number
@@ -46,26 +45,22 @@ of parameters may be unnamed.
 :::readable MojoGrimoire.Check.typeError
 *Definition: the error of a type.* A parameter, a result or a variable
 declared with a type that no value may have is rejected with
-the error of its name if it has one (`typeNameError`), with `duplicate` for a repeated
-parameter name in a function type, and with `invalidType` otherwise.
+the first error of its names (`typeNameError`), including `duplicate`
+for a repeated parameter, and with `invalidType` otherwise.
 :::
 
 ```pins
 MojoGrimoire.Check.findStruct 869460393663890139
 
-MojoGrimoire.Check.unknownTyName 14504769267572784614
-
-MojoGrimoire.Check.unknownParamsName 7843687378210660410
-
 MojoGrimoire.Check.hiddenTypeError 6453157285409365078
 
-MojoGrimoire.Check.typeNameError 9842068396554259462
+MojoGrimoire.Check.annotationError 1608560718559003204
+
+MojoGrimoire.Check.paramNameError 9240895051848282162
+
+MojoGrimoire.Check.typeNameError 10148487684438490855
 
 MojoGrimoire.Check.repeatedParam 3225993326253284542
 
-MojoGrimoire.Check.repeatedInTy 11711721394291361274
-
-MojoGrimoire.Check.repeatedInParams 15034752496282651452
-
-MojoGrimoire.Check.typeError 11450242547666230517
+MojoGrimoire.Check.typeError 3851967465479419414
 ```
