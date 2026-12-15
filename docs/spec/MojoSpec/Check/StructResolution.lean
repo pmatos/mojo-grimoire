@@ -34,8 +34,10 @@ resolved. An ordinary method's parameters do not resolve struct
 declarations here. Then each field's type, in order: it must be
 declarable, and each struct it names, by value, as the elements of a
 list or an array, or in a function type, has its conformances checked
-there, which rejects that struct (`checkFieldTypes`). The type is taken
-from left to right: each struct's conformances, a name that names no
+there, which rejects that struct (`checkFieldTypes`). An unnamed parameter after a
+named one in the field's type gives `invalidType` before any of its
+names are resolved. The type is then taken from left to right:
+each struct's conformances, a name that names no
 type and a parameter name that repeats an earlier one of its function
 type are rejected in the order they are written, each parameter's type
 before its name (`checkTyNames`).
@@ -115,7 +117,7 @@ MojoGrimoire.Check.passedInRegisters 11356006267537604992
 
 MojoGrimoire.Check.waitingStruct 3418769956369248804
 
-MojoGrimoire.Check.checkFieldTypes 11864821045282529470
+MojoGrimoire.Check.checkFieldTypes 7100305486179654875
 
 MojoGrimoire.Check.queueBound 2107343105475545807
 

@@ -32,6 +32,13 @@ struct's type, may be `deinit` (`checkMethodShape`). A free function's
 (`MojoGrimoire.Parse.Subset`), so validation never sees it.
 :::
 
+:::readable MojoGrimoire.Check.checkParamOrder
+*Rule: parameter order in signatures.* Before resolving the names of
+any input or result, check the order of parameters in every function type
+in the signature. This includes initializer and destructor signatures.
+An unnamed parameter after a named one gives `invalidType`.
+:::
+
 :::readable MojoGrimoire.Check.memberParam MojoGrimoire.Check.memberParams
 *Rule: a member's parameters.* Each parameter must have a declarable
 type. If it is passed `deinit`, that type must be the enclosing struct
@@ -74,17 +81,19 @@ MojoGrimoire.Check.methodOnlyOperator 14427092937551693376
 
 MojoGrimoire.Check.checkConventions 744751437337314303
 
+MojoGrimoire.Check.checkParamOrder 16338366173999279490
+
 MojoGrimoire.Check.memberParam 6440544832846360728
 
 MojoGrimoire.Check.memberParams 12437535616440872494
 
 MojoGrimoire.Check.checkMethodShape 16537135504989226577
 
-MojoGrimoire.Check.initReceiver 6918085413584399162
+MojoGrimoire.Check.initReceiver 8338206482109659804
 
 MojoGrimoire.Check.checkInitShape 2810631070992594880
 
-MojoGrimoire.Check.checkDeinitShape 8264092974894445984
+MojoGrimoire.Check.checkDeinitShape 14657231759581957107
 
 MojoGrimoire.Check.checkDeinitDecls 17110267475815157502
 

@@ -298,6 +298,10 @@
       "class": "invalidReturn"
     },
     {
+      "pattern": "^unnamed argument cannot follow named argument$",
+      "class": "invalidType"
+    },
+    {
       "pattern": "^argument type must be specified$",
       "class": "invalidType"
     },
