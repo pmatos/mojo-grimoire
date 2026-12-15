@@ -9,9 +9,11 @@ struct or function of that name. A variable of the root `missingAttrRoot`
 stands for it, which no declaration is, so that the error is reported where
 and when the lookup of the name `List` would be.
 
-The lists are every identifier of the pinned compiler's library and
+The lists come from every identifier of the 1.3 nightly's library and
 executables, 108,019 of them, probed as `_ = List.NAME`, and each attribute
-found so probed as the target of `=` and `+=`.
+found so probed as the target of `=` and `+=`. On the 1.4 nightly, about
+60,000 identifiers of both nightlies were probed again the same way: only
+`_KgenNichedFieldName` changed, renamed `_kgen_niched_field_name` (#1399).
 -/
 
 namespace MojoGrimoire.Check
@@ -27,7 +29,8 @@ def listImmutableMembers : List Name :=
    "__unsafe_is_trivially_copyable", "__unsafe_is_trivially_deinitable",
    "__unsafe_is_trivially_movable", "_annotate_delete", "_annotate_increase",
    "_annotate_new", "_annotate_shrink", "_dangling_storage", "_dealloc_storage",
-   "_grow_amortized", "_niched_field", "_realloc", "_storage_ptr", "_unchecked_grow",
+   "_grow_amortized", "_kgen_niched_field_name", "_niched_field", "_realloc", "_storage_ptr",
+   "_unchecked_grow",
    "_unsafe_assume_destroyed_and_deallocate", "_unsafe_next_uninit_ptr", "_write_self_to",
    "append", "byte_length", "capacity", "classify_niche", "clear", "copy", "count",
    "deinit_with", "extend", "index", "insert", "niche_count", "pop", "reserve", "resize",

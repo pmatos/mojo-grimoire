@@ -124,9 +124,10 @@ Five whole-message patterns give `noMatchingInit`. See the
 [initialization decisions](../../docs/decisions/conformance-classes.md#initializations-that-fit-no-initializer)
 for positions where the same expression gets a different message.
 Since the 1.4 nightly, an element of a list literal that does not
-convert to the expected element type is `cannot implicitly convert 'T'
+convert to an expected function type is `cannot implicitly convert 'T'
 value to 'U' in collection literal`, which the `typeMismatch` pattern
-for conversions takes with that suffix (#1399).
+for conversions takes with that suffix (#1399). Other element types keep
+the message without the suffix.
 
 1. `no matching function in initialization` covers a construction with
    wrong arguments and a literal that does not fit its list or array.
