@@ -32,7 +32,11 @@ release hidden variables.
 type:
 
 * a literal has its type, but a string literal is rejected outside
-  `print`;
+  `print` or a message supplied to `raise` or `Error`;
+* a call of a raising declaration requires permission to raise after
+  its arguments have matched. A raising function and the protected
+  body of a handler grant that permission. The bare `raise` also
+  needs a current error;
 * the indices of a place are checked (`indicesOf`) as Mojo types
   the place, from its variable outward: each place that a subscript
   indexes is typed before its index, so that an unknown variable or
@@ -261,11 +265,11 @@ directly. Other values are read by reference at a printable type.
 :::
 
 ```pins
-MojoGrimoire.Check.printArg 8958904357218348338
+MojoGrimoire.Check.printArg 15293924028800087010
 
 MojoGrimoire.Check.printArgs 2881642885578557092
 
-MojoGrimoire.Check.checkExprAs 12886479023928986337
+MojoGrimoire.Check.checkExprAs 13571886461210252116
 
 MojoGrimoire.Check.typeArg 3389059551530699519
 

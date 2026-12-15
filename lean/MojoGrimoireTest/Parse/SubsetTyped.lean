@@ -161,14 +161,13 @@ private def raising (raises : Bool) (body : List String) : List String :=
 
 -- A call that may raise, in a function that does not: a free function's,
 -- an initializer's, a method's and an operator's.
-#guard outside (raising false ["print(boom(1))"]) 12 (outsideRaisingCall "boom")
-#guard outside (raising false ["var s = S(1)"]) 12 (outsideRaisingCall "S.__init__")
-#guard outside (raising false ["_ = boom(1)"]) 12 (outsideRaisingCall "boom")
-#guard outside (raising false ["var k = 0", "while boom(k) < 1:", "    k += 1"]) 13
-  (outsideRaisingCall "boom")
+#guard runLines (raising false ["print(boom(1))"]) == some (.rejected ⟨"main", .raisingCall⟩)
+#guard runLines (raising false ["var s = S(1)"]) == some (.rejected ⟨"main", .raisingCall⟩)
+#guard runLines (raising false ["_ = boom(1)"]) == some (.rejected ⟨"main", .raisingCall⟩)
+#guard runLines (raising false ["var k = 0", "while boom(k) < 1:", "    k += 1"]) == some (.rejected ⟨"main", .raisingCall⟩)
 -- Naming the function does not call it. Its type governs the later call.
 #guard reads (raising false ["var g = boom"])
-#guard outside (raising false ["var g = boom", "print(g(1))"]) 13 (outsideRaisingCall "function value")
+#guard runLines (raising false ["var g = boom", "print(g(1))"]) == some (.rejected ⟨"main", .raisingCall⟩)
 #guard runLines (raising true ["var g = boom", "print(g(1))"]) == some (.finished ["1"])
 -- The same calls in a function that raises are in the subset, and run.
 #guard runLines (raising true ["print(boom(1))"]) == some (.finished ["1"])
@@ -189,9 +188,9 @@ private def overloads (raisingFirst : Bool) (arg : String) : List String :=
    if raisingFirst then "def f(x: Bool) -> Int:" else "def f(x: Bool) raises -> Int:", "    return 7",
    "def main():", s!"    print(f({arg}))"]
 #guard runLines (overloads true "True") == some (.finished ["7"])
-#guard outside (overloads true "1") 6 (outsideRaisingCall "f")
+#guard runLines (overloads true "1") == some (.rejected ⟨"main", .raisingCall⟩)
 #guard runLines (overloads false "1") == some (.finished ["1"])
-#guard outside (overloads false "True") 6 (outsideRaisingCall "f")
+#guard runLines (overloads false "True") == some (.rejected ⟨"main", .raisingCall⟩)
 
 -- The supplied comparison is nonraising. Only the source overload raises.
 private def raisingComparison (expr : String) : List String :=
@@ -200,9 +199,9 @@ private def raisingComparison (expr : String) : List String :=
    "    def __eq__(self, g: def(Int) thin -> Int) raises -> Bool:",
    "        return g(self.x) == 2", "def main():", "    var a = P(1)", s!"    print({expr})"]
 
-#guard outside (raisingComparison "a == inc") 10 (outsideRaisingCall "P.__eq__")
-#guard outside (raisingComparison "inc == a") 10 (outsideRaisingCall "P.__eq__")
-#guard outside (raisingComparison "a.__eq__(inc)") 10 (outsideRaisingCall "P.__eq__")
+#guard runLines (raisingComparison "a == inc") == some (.rejected ⟨"main", .raisingCall⟩)
+#guard runLines (raisingComparison "inc == a") == some (.rejected ⟨"main", .raisingCall⟩)
+#guard runLines (raisingComparison "a.__eq__(inc)") == some (.rejected ⟨"main", .raisingCall⟩)
 #guard runLines (raisingComparison "a == a") == some (.finished ["True"])
 
 end MojoGrimoireTest.Parse.SubsetTyped

@@ -364,10 +364,7 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
       discardWith (placeRef prog n env) (evalResult prog n env) (destroy prog n) e
       pure env
     | .print args => printStmt (evalOperand prog n env) (loadOperand prog n env) env args
-    | .ifElse c a b => do
-      let blk := if ← asBool (← evalExpr prog n env c) then a else b
-      let _ ← nested 1 (execBlock prog n refs env blk)
-      pure env
+    | .ifElse c a b => runBranches env (evalExpr prog n env) (execBlock prog n refs) c a b
     | .whileLoop c body => nested 1 do
       -- This statement spent the first iteration's unit of fuel.
       loopTest env (evalExpr prog n env c) (execBlock prog n refs env body)
@@ -378,7 +375,6 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
         | some e =>
           if refs then do pure (Result.ref (← evalRef prog n env e))
           else evalReturn prog n env e
-      destroyOwned prog n env
       throw (.returned r)
     | .loopExit k => throw (.exited k)
     | .dropIfPresent p => do
@@ -415,7 +411,9 @@ def execBlock (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (b : List 
   | 0 => fail .outOfFuel
   | n + 1 => match b with
     | [] => pure env
-    | s :: rest => do execBlock prog n refs (← execStmt prog n refs env s) rest
+    | s :: rest => do
+      let more ← unwindStep env (destroyOwned prog n) (execStmt prog n refs env s)
+      execBlock prog n refs more rest
 end
 
 end MojoGrimoire.Interp

@@ -22,10 +22,6 @@ that uses one is a syntax error here.
 - The statements `with`, `match`, `del` and `assert`.
 - Static methods, declared with `@staticmethod` and called as `S.m(…)`
   ([#781](https://github.com/pmatos/mojo-grimoire/issues/781)).
-- Errors: `raise`, `try`, `except` and `finally`
-  ([#974](https://github.com/pmatos/mojo-grimoire/issues/974)). A function
-  may declare `raises`; a call of one in a function that does not is
-  outside the subset.
 - Traits as declarations, parametric functions and structs (`[T: Trait]`),
   compile-time parameters, `comptime` and `@parameter`. A struct's
   conformances are read for its copying mode and for a name that is not

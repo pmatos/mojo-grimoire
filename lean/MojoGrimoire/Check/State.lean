@@ -210,6 +210,8 @@ structure State where
   standing : Bool := false
   events : List InstEvent := []
   resolved : List Name
+  raises : Bool := false
+  handling : Bool := false
   loop : Option Nat := none
   breaks : Option LoopEdge := none
   continues : Option LoopEdge := none
@@ -218,6 +220,11 @@ structure State where
 /-- The monad of the checker: it reads and updates the state, and may reject
 the program. -/
 abbrev CheckM := StateT State (Except CheckError)
+
+/-- A raising operation needs either a handler or a raising caller.
+Check this only after the actual call has resolved (#974). -/
+def checkRaises (raises : Bool) : CheckM Unit := do
+  if raises && !(← get).raises then throw .raisingCall
 
 /-- Whether `e` is a literal of a list or an array, which builds each
 literal among its elements in its turn where it initializes a value

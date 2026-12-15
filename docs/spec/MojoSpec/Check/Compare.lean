@@ -256,7 +256,7 @@ MojoGrimoire.Check.rightParamOf 7886158151512438097
 
 MojoGrimoire.Check.methodBinaryTy 10037846033912567083
 
-MojoGrimoire.Check.calledMethodSig 6248047319127520344
+MojoGrimoire.Check.calledMethodSig 1707982681611039396
 
 MojoGrimoire.Check.rejectSliceReceiver 10044389155735364752
 ```

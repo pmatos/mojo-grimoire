@@ -172,7 +172,7 @@ signature, for the number of arguments of the call, and those of a call
 with no signature nothing. So `append` takes an element of its list,
 `pop()` nothing and `pop(i)` an $`\mathsf{Int}`, and a struct that cannot
 be built takes nothing. A call with no signature has the type of a
-struct the program declares, `len`'s $`\mathsf{Int}`, `print`'s
+struct the program declares, the built-in `Error` of a message or handler, `len`'s $`\mathsf{Int}`, `print`'s
 $`\mathsf{None}`, or none.
 :::
 
@@ -217,7 +217,7 @@ MojoGrimoire.Parse.borrowedOperand 15592028213812557815
 
 MojoGrimoire.Parse.seqTy 6293569114806678951
 
-MojoGrimoire.Parse.unsignedResult 1452866974418532634
+MojoGrimoire.Parse.unsignedResult 7864754841861302839
 
 MojoGrimoire.Parse.borrowedSource 9709780713391748732
 

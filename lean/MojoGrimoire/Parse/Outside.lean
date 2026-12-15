@@ -65,11 +65,6 @@ def outsideListMember (m : Name) : String := s!"the member `{m}` of a list"
 model does not have yet (#912, `MojoGrimoire.Check.arrayOutsideMembers`). -/
 def outsideArrayMember (m : Name) : String := s!"the member `{m}` of an array"
 
-/-- What a call of the function `f`, which declares `raises`, is in a
-function that does not (#938). -/
-def outsideRaisingCall (f : String) : String :=
-  s!"a call of `{f}`, which may raise, in a function that does not raise"
-
 /-- The first application of a type argument to a name that the program
 declares as a struct, `List[…]` or `Array[…]`, in the tokens `toks`, with
 the line of the name: the compiler resolves `List` or `Array` to the struct

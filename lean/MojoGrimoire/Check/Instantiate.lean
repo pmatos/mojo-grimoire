@@ -245,17 +245,27 @@ full body. Keep both arms' events, but only values held on paths that
 reach the end of the branch can still be destroyed on return. -/
 def instStmt (prog : Program) (fd : FunDecl) : Stmt → CheckM InstExits
   | .ifElse c a b => do
-    let test ← instCond prog fd c
+    let guard := guardedHead c
+    let catches := c == .call "$try" []
+    let test ← if guard then pure none else instCond prog fd c
     let before ← get
+    if catches then modify fun s => { s with raises := true }
     let dead : InstExits := { fallsThrough := false }
     let yes ← if test == some false then pure dead else instBlock prog fd a
     endScope prog before.vars.length
     let afterYes ← get
-    restoreKeeping before
+    if guard && !catches then
+      if c == .call "$success" [] && !yes.fallsThrough then return yes
+      let no ← instBlock prog fd b
+      endScope prog before.vars.length
+      return { fallsThrough := yes.fallsThrough && no.fallsThrough
+               breaks := yes.breaks || no.breaks }
+    restoreKeeping { before with handling := before.handling || catches }
     let no ← if test == some true then pure dead else instBlock prog fd b
     endScope prog before.vars.length
     restoreKeeping (joinStates { afterYes with live := yes.fallsThrough }
       { (← get) with live := no.fallsThrough })
+    modify fun s => { s with raises := before.raises, handling := before.handling }
     return { fallsThrough := yes.fallsThrough || no.fallsThrough
              breaks := yes.breaks || no.breaks }
   | .whileLoop c body => do
@@ -270,7 +280,7 @@ def instStmt (prog : Program) (fd : FunDecl) : Stmt → CheckM InstExits
     for site in withDropStmt s do
       checkSimple prog fd site
       instStmtTemps prog fd site
-    if s matches .ret _ then
+    if s matches .ret _ | .expr (.call "$raise" _) | .expr (.withDrops (.call "$raise" _) ..) then
       instReturnDrops prog
       return { fallsThrough := false }
     return {}
@@ -281,7 +291,7 @@ error of the body itself. -/
 def instBody (prog : Program) (resolved : List Name) (fd : FunDecl) :
     Except CheckError (List InstEvent) := do
   let (_, last) ← (instBlock prog fd fd.body).run
-    { vars := bodyStates prog fd, live := true, stale := [], changes := .empty, phase := .inst, resolved }
+    { vars := bodyStates prog fd, live := true, stale := [], changes := .empty, phase := .inst, resolved, raises := fd.raises }
   pure last.events
 
 /-- Instantiates only the bodies called from `main`, using the explicit

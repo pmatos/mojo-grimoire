@@ -78,6 +78,7 @@ program the checker accepts never reaches; it names what went wrong. -/
 inductive RunError where
   | outOfFuel
   | indexOutOfBounds
+  | raised (message : String)
   | stuck (what : String)
   deriving DecidableEq, Repr
 
@@ -98,6 +99,7 @@ result, which the call catches, or a `break` or a `continue`, which the
 innermost loop catches (`iterate`). -/
 inductive Signal where
   | error (e : RunError)
+  | raised (message : String)
   | returned (r : Result)
   | exited (k : LoopExit)
 
@@ -391,7 +393,8 @@ of a struct with fields, whose fields can then be assigned one by one, and
 def blankOf (prog : Program) : Nat → Ty → EvalM Value
   | 0, _ => fail .outOfFuel
   | n + 1, .struct s => do
-    let some sd := findStruct prog s | stuck s!"unknown struct {s}"
+    let some sd := findStruct prog s |
+      if Ty.struct s == errorTy prog then pure .uninit else stuck s!"unknown struct {s}"
     if sd.fields.isEmpty then pure .uninit
     else pure (.struct s (← sd.fields.mapM fun (f, t) => do pure (f, ← blankOf prog n t)))
   | _ + 1, _ => pure .uninit

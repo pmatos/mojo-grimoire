@@ -23,6 +23,16 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- A message can be made from a writable value, including a literal
+string. With no operand, `raise` forwards the current exception. -/
+def checkErrorCall (f : Name) (args : List Expr) (message : CheckM (List Nat)) : CheckM Ty := do
+  if f == "$raise" then
+    checkRaises true
+    if args.isEmpty && !(← get).handling then throw .raisingCall
+  discard message
+  if f == "$raise" then modify fun s => { s with live := false }
+  pure (if f == "$raise" then .noneType else .struct "Error")
+
 /-- The callee that the errors and records of the call of a value name:
 a hidden name, since no function of the program is found by it. -/
 def valueCallee : Name := "%value"
@@ -38,12 +48,13 @@ def checkValueCall (prog : Program) (asRef late : Bool) (t : Ty) (c : Expr) (arg
     (callee : CheckM Ty) (typing own : CheckM Unit)
     (check : List Param → Nat → Nat → CheckM (List (List Place × Nat))) : CheckM Ty := do
   match t with
-  | .fn ps r _ =>
+  | .fn ps r raises =>
     let sig := { fnSig ps r with params := ⟨.read, valueCallee, t⟩ :: fnParamList ps }
     let n := sig.params.length
     let locs ← locationArgs prog sig.params (c :: args)
     let ks ← callOrder own (arityMisfit .call valueCallee n (args.length + 1)) locs
       (check sig.params n (args.length + 1))
+    checkRaises raises
     finishCall prog asRef late valueCallee sig (c :: args) ks
   | _ =>
     match ← callee with

@@ -9,7 +9,7 @@ def main():
     var s = "hello"         # a string literal outside print
 ```
 
-- A string literal used as a value anywhere but as an argument of
+- A string literal outside a message in `raise` or `Error` or an argument of
   `print`. Single and double quotes, ordinary and triple, all follow this
   rule. A docstring supplies no value
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
@@ -63,9 +63,3 @@ def main():
   `xs.byte_length()`, is defined, except on a list whose element type
   has no layout, such as `List[String]`
   ([#1218](https://github.com/pmatos/mojo-grimoire/issues/1218)).
-- A call of a function that declares `raises` in a function that does not,
-  such as `print(boom(1))` in a `def main()`, which Mojo rejects as
-  "cannot call function that may raise in a context that cannot raise",
-  also when the call is one that an operator, a subscript, a test or a
-  construction makes
-  ([#974](https://github.com/pmatos/mojo-grimoire/issues/974)).

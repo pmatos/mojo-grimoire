@@ -246,7 +246,8 @@ theorem stripBlock_elabStmt (ctx : Ctx) (s : Stmt) (after : List Place) :
     stripBlock (elabStmt ctx s after) = stripStmt s := by
   match s with
   | .ifElse c a b =>
-    simp [elabStmt, elabStmtLive, stripBlock, stripStmt, stripBlock_append, stripBlock_drops,
+    simp only [elabStmt, elabStmtLive]
+    split <;> simp [stripBlock, stripStmt, stripBlock_append, stripBlock_drops,
       stripBlock_elabBlockLive, stripExpr_elabExpr]
   | .whileLoop c body =>
     simp [elabStmt, elabStmtLive, stripBlock, stripStmt, stripBlock_append, stripBlock_drops,

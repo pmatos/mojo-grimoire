@@ -58,7 +58,7 @@ which fails as a call. Between
 a literal and a constant index into an array Mojo's order depends
 on the optimization level and is left undefined, and the constant index
 is reported first, `-O3`'s order. Anywhere else `range` is an unknown
-function, and a string literal outside `print` is `stringOutsidePrint`;
+function, and a string literal outside `print` or an error message is `stringOutsidePrint`;
 such a program is outside the subset (`MojoGrimoire.Parse.Subset`).
 
 :::readable MojoGrimoire.Check.Fit MojoGrimoire.Check.Fit.misfit MojoGrimoire.Check.lateFnConversion MojoGrimoire.Check.expectArg MojoGrimoire.Check.expectBound
@@ -244,7 +244,7 @@ MojoGrimoire.Check.extendParams 15685511041818127762
 
 MojoGrimoire.Check.extendConversion 13987624038364195891
 
-MojoGrimoire.Check.Fit.misfit 1776501287914582794
+MojoGrimoire.Check.Fit.misfit 12885464219436240974
 
 MojoGrimoire.Check.literalCallee 2275288844265913462
 

@@ -30,3 +30,20 @@ disagree, the model follows the compiler.
   `__init__` may take a later `deinit` parameter of the struct's type; one
   of another type is `invalidSelf` (#1019, `rejected/copyinit_*`,
   `rejected/moveinit_*`).
+
+## Error handling
+
+The human chose `raisingCall` on 2026-12-15 (#974). This ends the
+interim exclusion under #938. Resolve the callee and its arguments first.
+A wrong argument type wins over the effect, while the effect wins over a
+mismatch in the destination type. Only the selected declaration counts.
+An operator, a subscript, an initializer and a test follow the same rule.
+A function value takes its effect from its type.
+
+A protected block with an `except` may call raising functions. The handler
+and the optional `else` run in the outer context. A `finally` alone adds
+no permission. A named handler binds an error, and a bare `raise` in the
+handler propagates the active error. String literals can supply messages
+directly or through `Error`. The two-block forms use private heads
+`$try`, `$success` and `$finally`, so ordinary scope and shadowing rules
+apply to each suite. See the recordings under `tests/conformance/errors/`.

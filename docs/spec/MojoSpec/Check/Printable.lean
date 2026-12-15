@@ -14,9 +14,10 @@ Which types `print` can write, nested lists and arrays included.
 
 :::readable MojoGrimoire.Check.printable
 *Definition: printable types.* A value that `print` can write is an
-$`\mathsf{Int}`, a $`\mathsf{Bool}`, or a list or an array of values that
+$`\mathsf{Int}`, a $`\mathsf{Bool}`, an `Error`, or a list or an array of values that
 `print` can write, nested ones included. A string literal is written as it
-is, and no other type has a text that `print` writes.
+is. A user declaration named `Error` does not acquire the built-in
+type's ability to print. A handler still receives the built-in type.
 :::
 
 :::readable MojoGrimoire.Check.unresolvedPrint
@@ -34,5 +35,5 @@ in the same call takes precedence over that initializer and over copies.
 ```pins
 MojoGrimoire.Check.unresolvedPrint 7473814566411945514
 
-MojoGrimoire.Check.printable 15239193483355659035
+MojoGrimoire.Check.printable 8782924565411196411
 ```

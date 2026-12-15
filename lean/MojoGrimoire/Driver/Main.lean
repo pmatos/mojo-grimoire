@@ -77,11 +77,13 @@ def CheckError.className : CheckError → String
   | .escapingReference .. => "escapingReference"
   | .invalidatedReference .. => "invalidatedReference"
   | .notInLoop .. => "notInLoop"
+  | .raisingCall => "raisingCall"
 
 /-- The name of a run-time error, as the driver reports it. -/
 def RunError.name : RunError → String
   | .outOfFuel => "outOfFuel"
   | .indexOutOfBounds => "indexOutOfBounds"
+  | .raised msg => s!"raised ({msg})"
   | .stuck what => s!"stuck ({what})"
 
 /-- The fuel of a run unless the command line gives another. -/

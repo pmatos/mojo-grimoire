@@ -42,12 +42,42 @@ The values that the scopes it leaves own were destroyed before it, where
 the destruction of values puts their ends.
 :::
 
+:::readable MojoGrimoire.Interp.protectedEnv MojoGrimoire.Interp.unwindStep
+*Leaving a protected scope.* When a return or an error skips the end
+of the block, destroy its remaining owned locals. Preserve the outer
+variables for the next clause.
+:::
+
+:::readable MojoGrimoire.Interp.runFinally MojoGrimoire.Interp.runHandler MojoGrimoire.Interp.runBranches
+*Handling errors.* A `try` runs its body first. On an error it skips
+the rest of that body and transfers control to `except`, binding the
+error if the clause names it. On normal completion it runs `else`, if
+present. An error in either clause propagates outward. Effects before
+the error, including output, remain visible.
+
+A `finally` suite runs once when control leaves, including on a return,
+loop exit or error. If it completes normally, the pending transfer
+resumes. If it transfers control itself, that transfer takes precedence.
+An exhausted evaluation budget or a failed bounds check bypasses these
+clauses.
+:::
+
 ```pins
-MojoGrimoire.Interp.iterate 17576804240599035327
+MojoGrimoire.Interp.unwindStep 12555042405427661417
+
+MojoGrimoire.Interp.protectedEnv 13458309521516892540
+
+MojoGrimoire.Interp.runBranches 12520883099790138218
+
+MojoGrimoire.Interp.runHandler 14963599478865941416
+
+MojoGrimoire.Interp.runFinally 14144106219653206711
+
+MojoGrimoire.Interp.iterate 3633494977408611370
 
 MojoGrimoire.Interp.loopTest 9078752024560339923
 
 MojoGrimoire.Interp.rangeCursor 17526507809247873816
 
-MojoGrimoire.Interp.rangeStep 8928713650714948146
+MojoGrimoire.Interp.rangeStep 5230602472524421478
 ```

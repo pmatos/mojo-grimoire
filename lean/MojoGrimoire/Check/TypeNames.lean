@@ -13,6 +13,11 @@ open MojoGrimoire.Core
 def findStruct (prog : Program) (s : Name) : Option StructDecl :=
   prog.structs.find? (·.name == s)
 
+/-- A handler always receives the built-in error, even in a program
+with its own declaration named `Error`. -/
+def errorTy (prog : Program) : Ty :=
+  .struct (if (findStruct prog "Error").isSome then "Error$builtin" else "Error")
+
 /-- The error of a name marked by `hiddenTy`. A variable used directly
 as a type is a dynamic value. Applied to type arguments, it is the
 receiver of a subscript (#232). The internal names of those applications
@@ -40,7 +45,8 @@ def annotationError (prog : Program) : Ty → Option CheckError
   | .struct s =>
     match (Ty.struct s).hidden with
     | some x => some (hiddenTypeError x)
-    | none => if (findStruct prog s).isSome then none else some (.unknownVariable s)
+    | none =>
+      if Ty.struct s == errorTy prog || (findStruct prog s).isSome then none else some (.unknownVariable s)
   | .list u | .array u _ => annotationError prog u
   | .fn ps r _ => paramNameError prog [] ps <|> annotationError prog r
   | _ => none
