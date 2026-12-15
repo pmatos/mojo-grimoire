@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": "noMatchingInit",
-  "diagnostic": "no matching function in initialization"
+  "class": "typeMismatch",
+  "diagnostic": "cannot implicitly convert 'List[Array[Int, Int(2)]]' value to 'Int'"
 }

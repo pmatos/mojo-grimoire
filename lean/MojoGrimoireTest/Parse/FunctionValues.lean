@@ -3,13 +3,12 @@ import MojoGrimoire.Interp.Run
 
 /-!
 Tests of a function of the program used as a value (#418). The value is
-called, copied, passed, returned and held in a list; its misuse is
-rejected with the compiler's class, and `f^`, a subscript, a field and a
-method of a function's name stay outside the subset (exit 3), at the line
-where their statement starts. A variable or a parameter of its name hides
-it, for the rest of its block. The target of an assignment, `f = 5` or
-`f += 1`, is `immutablePlace` (#431). Each verdict is the pinned
-compiler's, probed on the nightly 1.3.0.dev2026111905.
+called, copied, passed, returned and held in a list; its misuse is rejected
+with the compiler's class, and `f^`, a subscript, a field and a method of a
+function's name stay outside the subset (exit 3), at the line where their
+statement starts. A variable or a parameter of its name hides it, for the rest
+of its block. The target of an assignment, `f = 5` or `f += 1`, is
+`immutablePlace` (#431). Each verdict is the pinned compiler's.
 -/
 
 namespace MojoGrimoireTest.Parse.FunctionValues

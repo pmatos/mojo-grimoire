@@ -20,18 +20,18 @@ subset](semantics-subset.md), [error order](semantics-error-order.md),
 ## The reference
 
 The open-source Mojo compiler at a pinned version is the reference
-(ADR-2026-11-15-1907). The pin is the nightly `1.3.0.dev2026111905`,
+(ADR-2026-11-15-1907). The pin is the nightly `1.4.0.dev2026121305`,
 `MojoGrimoire.referenceMojo`, which reports
-`Mojo 1.3.0.dev2026111905 (a549e6a6)`. `scripts/install-mojo.sh` installs
+`Mojo 1.4.0.dev2026121305 (bc7fccf2)`. `scripts/install-mojo.sh` installs
 its wheel from Modular's nightly index and refuses it unless the wheels of
 the driver, the compiler and the standard library have their pinned sha256.
 That build's own commit is not public; the source is read at the nearest
-public commit of `modular/modular`, `10c54f6f5b`, "[Release] Pin lockfiles
-to Mojo 1.3.0.dev2026111905". The pin moves forward to newer nightlies, one
+public commit of `modular/modular`, `83397341b8`, "[Release] Pin lockfiles
+to Mojo 1.4.0.dev2026121205". The pin moves forward to newer nightlies, one
 PR per move, by the steps of
 [conformance.md](conformance.md#moving-the-pin). The human chose the
-1.2 release line on 2026-11-15, and on 2026-11-19 moved the pin to the
-latest nightly, as a wheel (#160). The model follows the compiler,
+1.2 release line on 2026-11-15, and on 2026-11-19 moved the pin to a
+nightly wheel (#160; now D-0025). The model follows the compiler,
 and [the decision log](../conformance/decision-log.md) records each place
 where it departs, each a compiler bug
 ([conformance.md](conformance.md#the-decision-log)).

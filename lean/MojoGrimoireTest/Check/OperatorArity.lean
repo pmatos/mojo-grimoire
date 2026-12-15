@@ -1,10 +1,10 @@
 import MojoGrimoire.Check.Operators
 
 /-!
-The operand counts checked on operator declarations, including those
-whose syntax is outside the subset (#215). The pin 1.3.0.dev2026111905
-rejects four operands on every name below and accepts that count on
-the non-operators. The power methods differ at three.
+The operand counts checked on operator declarations, including those whose
+syntax is outside the subset (#215). The pin rejects four operands on every
+name below and accepts that count on the non-operators. The power methods
+differ at three.
 -/
 
 namespace MojoGrimoireTest.Check.OperatorArity

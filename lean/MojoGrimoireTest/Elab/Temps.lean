@@ -6,8 +6,8 @@ Tests of the temporaries that a returned reference may point into (#80):
 elaboration gives a temporary origin argument a hidden variable, declared
 right before its statement, and it dies as a local variable declared there
 would, at the last use of the reference. Each expected outcome is the
-compiler's (nightly 1.3.0.dev2026111905). The programs are parsed from
-text, one line per string, after the shared declarations.
+compiler's (the pinned nightly). The programs are parsed from text, one line
+per string, after the shared declarations.
 -/
 
 namespace MojoGrimoireTest.Elab.Temps

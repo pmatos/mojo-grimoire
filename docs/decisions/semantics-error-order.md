@@ -9,7 +9,7 @@ order.
 ## The compiler's tiers
 
 The pinned compiler reports a program's errors in three tiers, probed on
-the nightly 1.3.0.dev2026111905 for #96:
+the nightly 1.3.0.dev2026111905 for #96 and recorded again for each pin:
 
 1. "failed to parse": type errors, overload resolution included. The
    bodies of the free functions and `main`'s signature come first, in

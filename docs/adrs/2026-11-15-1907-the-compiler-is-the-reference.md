@@ -29,7 +29,8 @@ Tier: direction; area: semantics
 The human chose Mojo 1.2.x as the starting reference on 2026-11-15, and that
 the project catches up with new releases as needed. On 2026-11-19 the human
 moved the reference to the latest nightly, pinned as the wheel
-`mojo==1.3.0.dev2026111905` (#160). On 2026-11-16 the human
+`mojo==1.3.0.dev2026111905` (#160), and on 2026-12-14 to
+`mojo==1.4.0.dev2026121305` (#1392). On 2026-11-16 the human
 ruled that the model matches the compiler in the large, while it can still
 find bugs in the compiler when something is broken. On 2026-11-19 the human
 ruled out the third kind of departure, the spec decision: "Either the model

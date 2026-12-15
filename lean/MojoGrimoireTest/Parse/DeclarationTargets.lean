@@ -2,14 +2,13 @@ import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of an assignment without `var` whose target is a declaration rather
-than a variable (#431). A struct or a function of the program, or a name of
-the standard library's prelude that no struct or function of the program
-hides, is `immutablePlace` when no variable in scope has its name, before
-its value. So is a subscript of a function or of a prelude name, once each
-index expression's own error is reported and before the index's misfit or
-the value. Each verdict is the pinned compiler's, probed on the nightly
-1.3.0.dev2026111905.
+Tests of an assignment without `var` whose target is a declaration rather than
+a variable (#431). A struct or a function of the program, or a name of the
+standard library's prelude that no struct or function of the program hides, is
+`immutablePlace` when no variable in scope has its name, before its value. So
+is a subscript of a function or of a prelude name, once each index
+expression's own error is reported and before the index's misfit or the value.
+Each verdict is the pinned compiler's.
 -/
 
 namespace MojoGrimoireTest.Parse.DeclarationTargets

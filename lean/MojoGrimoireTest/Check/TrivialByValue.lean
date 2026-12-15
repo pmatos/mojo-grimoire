@@ -7,12 +7,11 @@ import MojoGrimoire.Interp.Run
 Tests of a `TrivialRegisterPassable` struct used by value, as an `Int` is
 (#217): a transfer `p^` of it has no effect, and an argument or a receiver
 passed `read` is a copy, so it never clashes with another argument. Each
-result is the pinned compiler's (nightly 1.3.0.dev2026111905);
-`tests/conformance/structs/trivial_*` and `tests/conformance/refs/trivial_*`
-hold such programs. Each accepted program here is also rechecked through its
-elaboration (`checkElaborated`). A `ref` bound to a call whose by-value
-argument is destroyed before the call rechecks too
-(`MojoGrimoireTest/Check/RefTargetDrops.lean`, #38).
+result is the pinned compiler's; `tests/conformance/structs/trivial_*` and
+`tests/conformance/refs/trivial_*` hold such programs. Each accepted program
+here is also rechecked through its elaboration (`checkElaborated`). A `ref`
+bound to a call whose by-value argument is destroyed before the call rechecks
+too (`MojoGrimoireTest/Check/RefTargetDrops.lean`, #38).
 -/
 
 namespace MojoGrimoireTest.Check.TrivialByValue

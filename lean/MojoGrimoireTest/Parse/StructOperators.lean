@@ -2,12 +2,11 @@ import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of the operators, subscripts, `and`, `or` and calls on a struct
-value, which call the methods that the struct declares (#191,
-`MojoGrimoire.Parse.Dispatch`): which method inference calls, and what
-running the program gives. Each verdict is the pinned compiler's for the
-program, probed on the nightly 1.3.0.dev2026111905, but where a comment
-names a compiler bug that the human ruled on (#211).
+Tests of the operators, subscripts, `and`, `or` and calls on a struct value,
+which call the methods that the struct declares (#191,
+`MojoGrimoire.Parse.Dispatch`): which method inference calls, and what running
+the program gives. Each verdict is the pinned compiler's for the program, but
+where a comment names a compiler bug that the human ruled on (#211).
 -/
 
 namespace MojoGrimoireTest.Parse.StructOperators

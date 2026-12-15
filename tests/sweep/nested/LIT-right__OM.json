@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": "noMatchingMethod",
-  "diagnostic": "no matching method in call to 'pop'"
+  "class": "typeMismatch",
+  "diagnostic": "cannot implicitly convert 'Bool' value to 'Int'"
 }

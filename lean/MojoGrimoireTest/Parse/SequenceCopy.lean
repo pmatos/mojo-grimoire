@@ -3,13 +3,12 @@ import MojoGrimoire.Interp.Run
 
 /-!
 Tests of `p.copy()` on a list or an array whose elements cannot be copied
-(#428): Mojo finds `copy` and reports that its constraint on the element
-type fails, `violatedConstraint`, where it reports a struct that cannot be
-copied as one with no `copy`, `notCopyable`. Elements that can be copied,
-explicitly or implicitly, let the copy go through, at any depth of lists
-and arrays. A copy with an argument stays `arityMismatch` (#410). Each
-verdict is the pinned compiler's for the program, probed on the nightly
-1.3.0.dev2026111905.
+(#428): Mojo finds `copy` and reports that its constraint on the element type
+fails, `violatedConstraint`, where it reports a struct that cannot be copied
+as one with no `copy`, `notCopyable`. Elements that can be copied, explicitly
+or implicitly, let the copy go through, at any depth of lists and arrays. A
+copy with an argument stays `arityMismatch` (#410). Each verdict is the pinned
+compiler's for the program.
 -/
 
 namespace MojoGrimoireTest.Parse.SequenceCopy

@@ -18,7 +18,7 @@ readonly pypi_index="https://pypi.org/simple"
 readonly platform="manylinux_2_34_x86_64"
 # Project, wheel file and sha256 of each wheel that is checked before it is
 # installed: the driver, the compiler and the standard library. The human
-# ruled the first two hashes on 2026-11-19 (#160).
+# approved the hashes on 2026-12-14 (#1393).
 readonly wheels=(
     "mojo mojo-$version-py3-none-$platform.whl c73fb0c5f6d654397290682c08673280c0c74f28484672f654f2788115eebf3b"
     "mojo-compiler mojo_compiler-$version-py3-none-$platform.whl 17c617a180f9d47718e4f6d71323e9bb4d42a8019cee67f58dbdc18b7e6782fc"

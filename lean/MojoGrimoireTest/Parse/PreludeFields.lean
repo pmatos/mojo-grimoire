@@ -5,7 +5,7 @@ import MojoGrimoire.Interp.Run
 Tests of the fields of the type `List` (#1039): a missing attribute is
 `unknownAttribute`, an assignment to a member is `immutablePlace`, and every
 other use of `List` without `[…]` stays a syntax error. Each verdict is the
-pinned compiler's, probed on the nightly 1.3.0.dev2026111905.
+pinned compiler's.
 -/
 
 namespace MojoGrimoireTest.Parse.PreludeFields
