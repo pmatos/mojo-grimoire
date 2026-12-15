@@ -122,9 +122,12 @@ MojoGrimoire.Check.invalidatedBy 13467247550832409000
 MojoGrimoire.Check.changePlace 2388571651442577091
 
 MojoGrimoire.Check.consumedArgs 1371336616232723115
-MojoGrimoire.Check.builtMoves 0
-MojoGrimoire.Check.builtMovesList 0
-MojoGrimoire.Check.takenArgs 0
+
+MojoGrimoire.Check.builtMoves 11974298348026941493
+
+MojoGrimoire.Check.builtMovesList 16193645068885311019
+
+MojoGrimoire.Check.takenArgs 17442597326778752226
 
 MojoGrimoire.Check.changedArgs 10530523929789217691
 

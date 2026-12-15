@@ -85,7 +85,8 @@ MojoGrimoire.Check.requireTransferable 2250282976008239027
 MojoGrimoire.Check.touchedAfterMove 3732461358261770111
 
 MojoGrimoire.Check.markMoved 12142356966400168110
-MojoGrimoire.Check.loadStanding 0
+
+MojoGrimoire.Check.loadStanding 11541503335843101709
 
 MojoGrimoire.Check.transferPlace 1690593287825964560
 

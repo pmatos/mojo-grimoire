@@ -190,13 +190,13 @@ MojoGrimoire.Parse.FunDecl.inferStart 16592033201870946779
 
 MojoGrimoire.Parse.eagerValue 11363361738237189547
 
-MojoGrimoire.Parse.eagerElems 0
+MojoGrimoire.Parse.eagerElems 14402598090670591150
 
-MojoGrimoire.Parse.eagerList 0
+MojoGrimoire.Parse.eagerList 9130311582384468673
 
-MojoGrimoire.Parse.standing 9562929767299194115
+MojoGrimoire.Parse.standing 6858406923877180856
 
-MojoGrimoire.Parse.writtenSetter 1622046790120858320
+MojoGrimoire.Parse.writtenSetter 14556962728512199033
 
 MojoGrimoire.Parse.inferPrint 15213641826358360659
 
@@ -204,9 +204,9 @@ MojoGrimoire.Parse.inferCond 1916471872781551724
 
 MojoGrimoire.Parse.inferTarget 13506630244266960222
 
-MojoGrimoire.Parse.inferStmt 4142365014264302457
+MojoGrimoire.Parse.inferStmt 333222419282278427
 
-MojoGrimoire.Parse.inferBlock 1641532835316833693
+MojoGrimoire.Parse.inferBlock 10562146074479869459
 
 MojoGrimoire.Parse.borrowReturned 12098330295528288373
 
