@@ -44,7 +44,7 @@ is located and read, an open literal typed by its elements
 location. Its type must be a source that the list copies (`iterableFits`).
 Its misfit comes before the copies that its match makes where
 `misfitFirstIn` says so (`misfitBeforeCopies`). A literal after a first
-element that is none is built, and copies, before that misfit.
+element that is an `Int` is built, and copies, before that misfit.
 `method` tells that the call is `__init__` on a list, whose misfit is
 `noMatchingMethod`, and not `List[u](e)`, whose misfit is
 `noMatchingInit`. -/

@@ -258,8 +258,9 @@ def leavesTy (prog : Program) (e : Expr) : CheckM (Option Ty) := do
 the compiler had typed them by then (#1398). Beside a literal `a`, whose
 elements `ownA` types, `b` is typed (`ownB`), and the subscripts read late
 in a `b` that is no literal are read, before those in `a` are. This holds
-when the values in `a` (`literalLeaves`) are `Int`s: the error of any
-other literal comes first. A literal that multiplies a list, of values of one type, is read
+when the values in `a` (`leavesTy`) are `Int`s, or of a type that their
+forms do not show, or `a` holds none: the error of any other literal
+comes first. A literal that multiplies a list, of values of one type, is read
 before its misfit too. -/
 def failedOperands (prog : Program) (op : BinOp) (a b : Expr) (typeA : CheckM Ty)
     (ownA ownB : Bool → CheckM Unit) : CheckM Unit := do

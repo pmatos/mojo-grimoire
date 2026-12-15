@@ -166,12 +166,13 @@ copied implicitly, `[r[c], 2] + [1, zz]` reports the unknown name `zz`,
 and `[r[h], 2] - r[c]` the copy of `c`, whatever the error in `r[h]` is.
 
 Such a subscript in the right operand is read first only when the values in
-the literal, at any depth, are $`\mathsf{Int}`s (`leavesTy`). The error of
+the literal, at any depth, are $`\mathsf{Int}`s, or of a type that their
+forms do not show, or when it holds none (`leavesTy`). The error of
 any other literal comes before it, though the right operand is still typed
 first: `[True, 1] - zz` reports `zz`.
 
 In a list multiplied by a literal, as in `xs * [r[c], 1]`, a literal whose
-values have one type is read before its misfit. With values of two types, as in `xs * [r[c], True]`, the misfit comes first.
+values have one type is read, from left to right, before its misfit. With values of two types, as in `xs * [r[c], True]`, the misfit comes first.
 :::
 
 :::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit)

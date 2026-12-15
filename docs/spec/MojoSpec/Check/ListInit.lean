@@ -50,8 +50,9 @@ $`\mathsf{List}[u]` in the construction, and `noMatchingMethod` in an
 explicit initialization. For a subscript read late, a literal that holds
 no other literal, or one whose first element is a literal, that misfit comes before an implicit copy that the match
 makes, but after an error in an element's own expression
-(`misfitFirstIn`, `misfitBeforeCopies`). A literal after a first element that is
-none is built first, so its copies come before the misfit.
+(`misfitFirstIn`, `misfitBeforeCopies`). When the first element is an
+$`\mathsf{Int}`, a literal after it is built first, so its copies come
+before the misfit: `List[Int]([1, [r[c]]])` reports the copy of `c`.
 
 A call $`\mathsf{range}(e^*)` as the argument, when the program declares no
 function or struct `range` and no variable in scope is named `range`, is
