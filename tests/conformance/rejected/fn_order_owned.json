@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "invalidType",
+  "diagnostic": "unnamed argument cannot follow named argument"
+}

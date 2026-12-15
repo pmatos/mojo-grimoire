@@ -23,8 +23,15 @@ types, at any depth. A variable that hides a
 name in a type gives its own error first (`hiddenTypeError`).
 :::
 
+:::readable MojoGrimoire.Check.badParamOrder MojoGrimoire.Check.badOrderInParams
+*Rule: parameter order.* An unnamed parameter following a named one
+makes the annotation invalid. Each function type has its own list,
+including a function type in a parameter, result, list or array.
+:::
+
 :::readable MojoGrimoire.Check.hiddenTypeError MojoGrimoire.Check.typeNameError
-*Definition: the error of a name in a type.* A variable used as a type
+*Definition: the error of a name in a type.* A violation of parameter
+order gives `invalidType` before names are resolved. A variable used as a type
 is `valueAsType`. Brackets on a variable named `List` or `Array` are
 a subscript. Its error is the error of the type at this position.
 A type as an index of an `Int` is `typeMismatch`, and two arguments
@@ -39,14 +46,15 @@ no such error.
 :::readable MojoGrimoire.Check.repeatedParam MojoGrimoire.Check.repeatedInTy MojoGrimoire.Check.repeatedInParams
 *Definition: repeated parameter names.* Each function type introduces
 its own parameter names. A name can occur only once in that list, even
-in a function type inside a list, array, parameter or result. Any number
-of parameters may be unnamed.
+in a function type inside a list, array, parameter or result. Unnamed
+parameters bind no names.
 :::
 
 :::readable MojoGrimoire.Check.typeError
 *Definition: the error of a type.* A parameter, a result or a variable
 declared with a type that no value may have is rejected with
-the error of its name if it has one (`typeNameError`), with `duplicate` for a repeated
+the error of its parameter order or names if it has one (`typeNameError`),
+with `duplicate` for a repeated
 parameter name in a function type, and with `invalidType` otherwise.
 :::
 
@@ -59,7 +67,11 @@ MojoGrimoire.Check.unknownParamsName 7843687378210660410
 
 MojoGrimoire.Check.hiddenTypeError 6453157285409365078
 
-MojoGrimoire.Check.typeNameError 9842068396554259462
+MojoGrimoire.Check.badParamOrder 1865687835159293651
+
+MojoGrimoire.Check.badOrderInParams 1276016758679812390
+
+MojoGrimoire.Check.typeNameError 8030084256669021622
 
 MojoGrimoire.Check.repeatedParam 3225993326253284542
 

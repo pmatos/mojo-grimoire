@@ -70,12 +70,14 @@ def checkParamNames (prog : Program) (sd : StructDecl) (t : Ty) (seen : List Nam
 end
 
 /-- Checks that each field of the struct `sd` has a declarable type, in
-order, each from left to right (`checkTyNames`): the conformances of the
+order, each first for parameter order, then from left to right
+(`checkTyNames`): the conformances of the
 structs it names, its unknown names and its repeated parameter names, in
 the order they are written, and then any other type that no field may
 have (#1394). -/
 def checkFieldTypes (prog : Program) (sd : StructDecl) : Except Rejection Unit := do
   for (_, t) in sd.fields do
+    if badParamOrder t then throw ⟨sd.name, .invalidType t⟩
     checkTyNames prog sd t t
     unless validTy prog t do throw ⟨sd.name, typeError prog t⟩
 
