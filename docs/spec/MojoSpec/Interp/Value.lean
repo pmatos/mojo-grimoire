@@ -41,9 +41,10 @@ list    [v^*]
 none    \mathsf{None}
 uninit  \bot
 fn      f
+error   \mathsf{Error}(m)
 ```
 
-$`f` is the function $`f` of the program as a value.
+$`f` is the function $`f` of the program as a value. An error carries its message $`m`.
 $`\mathsf{intLit}\ n` is the exact value of an expression made only of
 integer literals; it becomes an $`\mathsf{Int}` (`narrow`) when it becomes
 one. $`\mathsf{None}` is what a call that returns nothing gives, and $`\bot`
@@ -92,39 +93,39 @@ $`\bot` has no value to read.
 *Definition: printing.* `print` writes an $`\mathsf{Int}` in decimal, a
 $`\mathsf{Bool}` as `True` or `False`, and a list or an array as its
 elements written so, separated by `, ` between brackets: `[1, 2]`,
-`[[True], []]`, and `[]` when it is empty.
+`[[True], []]`, and `[]` when it is empty. An error prints its message.
 :::
 
 ```pins
-MojoGrimoire.Interp.Value 5624045175491114772
+MojoGrimoire.Interp.Value 8987421499954359025
 
-MojoGrimoire.Interp.Value.narrow 8155576923598857488
+MojoGrimoire.Interp.Value.narrow 8936479034701086430
 
 MojoGrimoire.Interp.Value.narrowList 7091505305601234052
 
 MojoGrimoire.Interp.Value.narrowFields 1607708793633781147
 
-MojoGrimoire.Interp.Value.toInt 7574415448969541583
+MojoGrimoire.Interp.Value.toInt 10082370813361764150
 
 MojoGrimoire.Interp.Step 8002877376127268392
 
-MojoGrimoire.Interp.Value.get 14215320846050626176
+MojoGrimoire.Interp.Value.get 12344575677346430733
 
-MojoGrimoire.Interp.Value.set 2499568300619069684
+MojoGrimoire.Interp.Value.set 11570157321442692588
 
-MojoGrimoire.Interp.Value.blank 14900579330160734433
+MojoGrimoire.Interp.Value.blank 17653089077214201915
 
 MojoGrimoire.Interp.Value.blankFields 5861370613691964971
 
-MojoGrimoire.Interp.Value.empty 2251131360913342250
+MojoGrimoire.Interp.Value.empty 12405017776066535794
 
 MojoGrimoire.Interp.Value.emptyFields 9824977049308823509
 
-MojoGrimoire.Interp.Value.initialized 7148114494447304545
+MojoGrimoire.Interp.Value.initialized 15085187490314009176
 
 MojoGrimoire.Interp.Value.initializedFields 15885648977083793936
 
 MojoGrimoire.Interp.Value.initializedElems 798360869285900260
 
-MojoGrimoire.Interp.Value.show 5268384686890623253
+MojoGrimoire.Interp.Value.show 10300846292995998716
 ```

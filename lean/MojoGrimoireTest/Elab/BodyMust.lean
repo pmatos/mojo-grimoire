@@ -8,7 +8,7 @@ walking the rest again at each statement (`mustWriteBlock`), and the
 theorem that `elabBody`, which finds it in one pass from the end of each
 block (`mustStep`), gives the same statements. The definitions are
 `elabStmtTree`, `elabBlockTree` and `elabBody` before #959, word for word
-but their names.
+but their names, extended with the protected branches of #974.
 -/
 
 namespace MojoGrimoireTest.Elab.BodyMust
@@ -33,7 +33,12 @@ def elabStmtTreeWalk (ctx : Ctx) (s : Stmt) (t : LiveTree) (after : List Place) 
     let avail := diff (diff (union c'.uses (union branches held)) (moves sl c))
       (c'.dropped ++ consumedIn ctx c)
     let live := union (uses sl c) branches
-    (union live (heldBy sl (union (diff live yes.1) (diff live no.1)) []), [.ifElse c'.out
+    (union live (heldBy sl (union (diff live yes.1) (diff live no.1)) []),
+      if guardedHead c then
+        let body := elabBlockTreeWalk ctx a t.kids.1 (union no.1 after)
+        let done := if c == .call "$try" [] then diff live after else []
+        .ifElse c'.out body.2 no.2 :: drops ctx.owned done (fun _ => true)
+      else [.ifElse c'.out
       (drops ctx.owned (diff avail yes.1) (fun _ => true) ++ yes.2)
       (drops ctx.owned (diff avail no.1) (fun _ => true) ++ no.2)])
   | .whileLoop c body =>
@@ -106,7 +111,11 @@ theorem elabStmtTreeWalk_live (ctx : Ctx) (s : Stmt) (hs : Stmt.anyExit s = fals
     rw [hy2, hn2, elabExpr_congr ctx true c hb]
     refine ⟨?_, ?_⟩
     · same_members
-    · congr 3 <;> apply drops_congr <;> same_members
+    · split
+      · have hb' := (elabBlockTreeWalk_live ctx a hs.1 (SameMembers.union hn h)).2
+        rw [hb']
+        split <;> congr 1 <;> apply drops_congr <;> same_members
+      · congr 3 <;> apply drops_congr <;> same_members
   | .whileLoop c body =>
     have he : SameMembers ((treeStmt ctx.prog ctx.sl ctx.env (.whileLoop c body)).sum.toList A)
         (liveStmt ctx.prog ctx.sl ctx.env (.whileLoop c body) A') := fun d => by

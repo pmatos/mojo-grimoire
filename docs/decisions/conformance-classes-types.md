@@ -25,6 +25,14 @@ it: the parser marks each hidden name before `Self` is resolved and
 before inference (`MojoGrimoire.Parse.HiddenTypes`). A call of the
 variable stays `missingMethod`. The human ruled this on 2026-11-20 (#193).
 
+Within a function type each named parameter hides its name in later
+parameter types and the result, including nested types (#1410). The scope
+ends at that function type. Even a field can contain such a binding.
+`Ty.markHidden` marks the occurrences before struct lookup, so
+`checkTyNames` reports the field's own error before looking up a hidden
+struct's conformances. Signatures also resolve each parameter type before
+its name, then the result (`annotationError`, `order/fn_scope_*`).
+
 The model reports the error in program order: after an earlier error in
 the body, and before the declaration's initializer, its reuse of a name
 and the arguments of `List[T](...)`, as the compiler does. Among the
@@ -83,9 +91,9 @@ A type that names a struct the program does not declare is the compiler's
 list or an array, at any depth, in a variable's annotation, with an
 initializer or not, a parameter's type, a result, a struct's field, and
 the element type of `List[…]`, with arguments or not. The model reports
-`unknownVariable` of the name (`unknownTyName`), before the declaration's
-initializer and a name declared twice, as the compiler does, and after the
-`valueAsType` of a name that a variable hides (#237). Inside an empty
+`unknownVariable` of the name (`annotationError`), before the declaration's
+initializer and a name declared twice. A name hidden by a value instead
+gives `valueAsType` at its position (#237, #1410). Inside an empty
 literal passed `mut`, `List[Nope]()`, it comes before the temporary's
 mutability too (#367). The suite's `rejected/unknown_type_*` programs pin
 it.
@@ -173,3 +181,11 @@ input cannot, even if named `self`. The model retains the missing type as
 (#1128). The printer keeps the annotation absent. The free-function
 syntax case in [parse rejections](conformance-parse-rejections.md)
 is unchanged.
+
+## Parameter order in a function type
+
+“unnamed argument cannot follow named argument” matches `invalidType`
+as a whole message (#1409). Like a missing argument type, it makes the
+written type invalid independently of any call or assigned value.
+It precedes even an earlier unknown type or repeated name within that
+annotation (`order/fn_order_*`).

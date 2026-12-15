@@ -286,6 +286,8 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
     let k ← mark
     pure (k, ← check fit)
   if self.conv == .read && searchMisfit prog t m then throw (.violatedConstraint t m)
+  if let .struct s := t then
+    checkRaises (((findStruct prog s).bind (findMethod · m)).any (·.raises))
   recheckLocs prog (([p], k) :: ks)
   recheckLiterals prog args (ks.map (·.2))
   if gettersHaveCleanup prog args then

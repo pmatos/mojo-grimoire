@@ -66,17 +66,23 @@ def lines(text: str) -> tuple[str, ...]:
 
 ERROR_LINE = re.compile(r"error: (.*)")
 CONSTRAINT_NOTE = re.compile(r"note: (constraint failed: .*)")
+REBIND_NOTE = re.compile(
+    r"note: error: (rebind input type '.*' does not match result type '.*')$"
+)
 
 
 def first_error(stderr: str) -> str:
     """The message of the compiler's first error, without its location, with
-    the failed constraint's note when the error is a failed instantiation."""
+    the constraint or rebind note of a failed instantiation."""
     lines = stderr.splitlines()
     for i, line in enumerate(lines):
         if m := ERROR_LINE.search(line):
             message = m.group(1).strip()
             if message == "function instantiation failed":
                 for later in lines[i + 1 :]:
+                    # A rebind note itself contains "error:" (#1413).
+                    if n := REBIND_NOTE.search(later):
+                        return f"{message}: {n.group(1)}"
                     if ERROR_LINE.search(later):
                         break
                     if n := CONSTRAINT_NOTE.search(later):

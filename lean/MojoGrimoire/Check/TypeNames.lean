@@ -13,23 +13,10 @@ open MojoGrimoire.Core
 def findStruct (prog : Program) (s : Name) : Option StructDecl :=
   prog.structs.find? (·.name == s)
 
-mutual
-/-- The name of the struct that the type `t` names and the program does not
-declare, itself or through its lists, arrays and function types, if any
-(#237, #418). A name that a variable hides is not one of them: the type is
-then `valueAsType` (`Ty.hidden`). -/
-def unknownTyName (prog : Program) : Ty → Option Name
-  | .struct s => if (findStruct prog s).isSome then none else some s
-  | .list t | .array t _ => unknownTyName prog t
-  | .fn ps r _ => unknownParamsName prog ps <|> unknownTyName prog r
-  | .int | .bool | .str | .noneType | .unknown => none
-
-/-- The first struct that the types of the parameters `ps` of a function
-type name and the program does not declare, if any. -/
-def unknownParamsName (prog : Program) : FnParams → Option Name
-  | .nil => none
-  | .cons _ _ t ps => unknownTyName prog t <|> unknownParamsName prog ps
-end
+/-- A handler always receives the built-in error, even in a program
+with its own declaration named `Error`. -/
+def errorTy (prog : Program) : Ty :=
+  .struct (if (findStruct prog "Error").isSome then "Error$builtin" else "Error")
 
 /-- The error of a name marked by `hiddenTy`. A variable used directly
 as a type is a dynamic value. Applied to type arguments, it is the
@@ -51,14 +38,49 @@ def hiddenTypeError (x : Name) : CheckError :=
       .missingMethod (.struct (x.drop "$setterOnly:".length).toString) "__getitem__"
     else .valueAsType x
 
-/-- The error of a type that no value may have, for a name in it that names
-no type of the program: `hiddenTypeError` when a variable hides the name
-(`Ty.hidden`), and `unknownVariable` when it names a struct that the program
-does not declare (#237). -/
+mutual
+/-- Resolve names in source order. A later hidden name must not take
+precedence over an earlier unknown type or duplicate parameter (#1410). -/
+def annotationError (prog : Program) : Ty → Option CheckError
+  | .struct s =>
+    match (Ty.struct s).hidden with
+    | some x => some (hiddenTypeError x)
+    | none =>
+      if Ty.struct s == errorTy prog || (findStruct prog s).isSome then none else some (.unknownVariable s)
+  | .list u | .array u _ => annotationError prog u
+  | .fn ps r _ => paramNameError prog [] ps <|> annotationError prog r
+  | _ => none
+
+/-- Each parameter's type precedes its name. Repetition is local to the
+function type, even inside another parameter's type. -/
+def paramNameError (prog : Program) (seen : List Name) : FnParams → Option CheckError
+  | .nil => none
+  | .cons x _ t ps =>
+    annotationError prog t <|> match x with
+      | none => paramNameError prog seen ps
+      | some n => if seen.contains n then some (.duplicate n) else paramNameError prog (n :: seen) ps
+end
+
+mutual
+/-- Whether a function type in this annotation has an unnamed parameter
+after a named one. This is decided before resolving names (#1409). -/
+def badParamOrder : Ty → Bool
+  | .list u | .array u _ => badParamOrder u
+  | .fn ps r _ => badOrderInParams false ps || badParamOrder r
+  | _ => false
+
+/-- Each nested function type starts with its own parameter list. -/
+def badOrderInParams (named : Bool) : FnParams → Bool
+  | .nil => false
+  | .cons x _ t ps =>
+    (named && x.isNone) || badParamOrder t || badOrderInParams x.isSome ps
+end
+
+/-- The error of a type that no value may have, first for parameter order,
+then for the first hidden, unknown or repeated name (`annotationError`). -/
 def typeNameError (prog : Program) (t : Ty) : Option CheckError :=
-  match t.hidden with
-  | some x => some (hiddenTypeError x)
-  | none => (unknownTyName prog t).map .unknownVariable
+  if badParamOrder t then some (.invalidType t) else
+  annotationError prog t
 
 /-- The first repeated name in one function type's parameter list.
 Unnamed parameters bind nothing. -/
@@ -67,26 +89,12 @@ def repeatedParam (seen : List Name) : FnParams → Option Name
   | .cons none _ _ ps => repeatedParam seen ps
   | .cons (some x) _ _ ps => if seen.contains x then some x else repeatedParam (x :: seen) ps
 
-mutual
-/-- A repeated parameter name in a function type within the type `t`.
-Each function type introduces its own names. -/
-def repeatedInTy : Ty → Option Name
-  | .list t | .array t _ => repeatedInTy t
-  | .fn ps r _ => repeatedParam [] ps <|> repeatedInParams ps <|> repeatedInTy r
-  | _ => none
-
-/-- A repeated name within one of the parameter types. -/
-def repeatedInParams : FnParams → Option Name
-  | .nil => none
-  | .cons _ _ t ps => repeatedInTy t <|> repeatedInParams ps
-end
-
 /-- The error of a parameter, a result or a variable declared with the
 type `t`, which no value may have: `valueAsType` when a variable hides a
 name in it, `unknownVariable` when it names a struct that the program does
 not declare, `duplicate` for repeated parameter names in a function type,
 and `invalidType` otherwise. -/
 def typeError (prog : Program) (t : Ty) : CheckError :=
-  (typeNameError prog t <|> (repeatedInTy t).map CheckError.duplicate).getD (.invalidType t)
+  (typeNameError prog t).getD (.invalidType t)
 
 end MojoGrimoire.Check

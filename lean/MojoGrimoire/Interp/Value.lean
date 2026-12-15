@@ -34,6 +34,7 @@ inductive Value where
   | none
   | uninit
   | fn (name : Name)
+  | error (message : String)
 
 mutual
 /-- The value an integer literal becomes when it becomes a value of its
@@ -154,6 +155,7 @@ end
 `False`, and a list or an array as its elements between brackets,
 separated by `, `. -/
 def Value.show : Value → String
+  | .error msg => msg
   | .int n => toString n
   | .intLit n => toString (wrap n)
   | .bool true => "True"

@@ -26,7 +26,7 @@ reads but the subset excludes end with exit 3 too
   origins (#225). It accepts only the `@fieldwise_init` decorator on a
   struct. A function records `raises` for its type as a value and for
   calls that may raise. See [function values](semantics-function-values.md)
-  and [exclusions](semantics-subset.md#outside-the-subset) (#418, #938).
+  and [error handling](semantics-returns.md#error-handling) (#418, #974).
 - `f(p).a` is read by binding the call
   ([semantics-references-calls.md](semantics-references-calls.md), #83).
 - `imm` is the immutable convention, which the checker calls `read`, as

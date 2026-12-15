@@ -135,6 +135,10 @@ def simpleStmt (fuel : Nat) : P Stmt :=
     if ← acceptKw "pass" then pure .pass
     else if let some k ← loopExits.findM? acceptKw then
       pure (.loopExit (if k == "break" then .breakLoop else .continueLoop))
+    else if ← acceptKw "raise" then
+      let bare := (← peek) == some .newline || (← peek) == some (.sym ";")
+      let args ← if bare then pure [] else do pure [← expr n]
+      pure (.expr (.call "$raise" args))
     else if ← acceptKw "return" then
       if (← peek) == some .newline then pure (.ret none) else pure (.ret (some (← expr n)))
     else if ← acceptKw "var" then
@@ -210,6 +214,38 @@ def stmt (fuel : Nat) : P (List Stmt) :=
   | n + 1 => do
     markStmt
     if ← acceptKw "if" then withCtx (ifRest n)
+    else if ← acceptKw "try" then
+      let start := (← get).lines
+      let body ← block false n
+      let bodyLines := (← get).lines
+      let caught ← acceptKw "except"
+      let guarded ← if caught then do
+        let handler ← if (← peek) == some (.sym ":") then block false n else do
+          markStmt
+          let x ← declName
+          let rest ← withLocals [x] (block false n)
+          pure (.decl x .unknown (some (.call "$caught" [])) :: rest)
+        let success ← if ← acceptKw "else" then do
+          -- The normal continuation nests with the protected body, before
+          -- the handler in the tree. Keep line metadata in that same order.
+          let handlerLines := (← get).lines.take ((← get).lines.length - bodyLines.length)
+          modify fun st => { st with lines := bodyLines }
+          let rest ← block false n
+          modify fun st =>
+            let lines := st.lines.take (st.lines.length - start.length) ++ start.take 1 ++ start
+            { st with lines := handlerLines ++ lines }
+          pure [.ifElse (.call "$success" []) body rest]
+        else pure body
+        pure [.ifElse (.call "$try" []) success handler]
+      else pure body
+      if ← acceptKw "finally" then
+        if caught then
+          modify fun st =>
+            let lines := st.lines.take (st.lines.length - start.length) ++ start.take 1 ++ start
+            { st with lines }
+        pure [.ifElse (.call "$finally" []) guarded (← block false n)]
+      else if caught then pure guarded
+      else fail "expected 'except' or 'finally' block"
     else if ← acceptKw "while" then
       startOperands
       let c ← expr n

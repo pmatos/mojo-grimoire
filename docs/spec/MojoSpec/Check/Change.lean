@@ -119,7 +119,7 @@ MojoGrimoire.Check.mark 10891676139977718732
 
 MojoGrimoire.Check.invalidatedBy 13467247550832409000
 
-MojoGrimoire.Check.changePlace 2388571651442577091
+MojoGrimoire.Check.changePlace 2158571744841033183
 
 MojoGrimoire.Check.consumedArgs 1371336616232723115
 
@@ -153,7 +153,7 @@ MojoGrimoire.Check.literalLocs 11409968283012847235
 
 MojoGrimoire.Check.recheckPlaces 4165201836783349210
 
-MojoGrimoire.Check.recheckLiterals 10146423162346851827
+MojoGrimoire.Check.recheckLiterals 15448825480615685242
 
 MojoGrimoire.Check.recheckArgs 13528778529606489231
 

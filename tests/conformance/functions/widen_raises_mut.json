@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "function instantiation failed: rebind input type '!kgen.pointer<(!kgen.scalar<index>) -> !kgen.scalar<index>>' does not match result type '!kgen.pointer<(!kgen.scalar<index>, !kgen.pointer<struct<(struct<(pointer<none>, scalar<index>, scalar<index>) memoryOnly>, struct<(struct<(struct<(variant<struct<()>, struct<(struct<(struct<(struct<(pointer<none>)>) memoryOnly>)>) memoryOnly>>) memoryOnly>) memoryOnly>) memoryOnly>) memoryOnly>> byref_error, !kgen.pointer<scalar<index>> byref_result) throws -> !kgen.scalar<bool>>'"
+}

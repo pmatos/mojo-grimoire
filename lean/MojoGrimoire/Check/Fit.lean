@@ -29,7 +29,9 @@ no initializer, or is a type mismatch where the literal is converted; else
 it is `noMatchingInit` once its elements are read. A method or an
 operator with several overloads reports every misfit as
 `noMatchingMethod`, a wrong number of arguments included
-(`MojoGrimoire.Check.Methods`).
+(`MojoGrimoire.Check.Methods`). A collection that reaches conversion
+after selection of an `extend` overload gives `typeMismatch` instead
+(`extendConversion`).
 
 With one argument, `List[u](e)` copies the elements of a list or an array
 of `u`, which can be copied (#103): `e` is passed by `ref`, as `len` takes
@@ -63,16 +65,48 @@ open MojoGrimoire.Core
 /-- How a call reports an argument that does not fit its parameter: a
 function or a method by the error itself, an initializer of the type `t`
 by `noMatchingInit t`, whatever the misfit, and the method or operator
-`m` with several overloads by `noMatchingMethod` with the original name of `m` (#88, #907). -/
+`m` with several overloads by `noMatchingMethod` with the original
+name of `m` (#88, #907), unless conversion fails after selection (#1415). -/
 inductive Fit where
   | call
   | init (t : Ty)
   | overload (m : Name)
 
+mutual
+/-- Whether a collection argument reaches conversion in an `extend`
+overload (#1415). The list overload allows function widening at any
+depth. The array-to-span overload ignores names alone. Neither converts
+a collection whose element types differ. -/
+def extendShape (widen : Bool) : Ty → Ty → Bool
+  | .list a, .list b => extendShape widen a b
+  | .array a n, .array b m => n == m && extendShape widen a b
+  | .fn ps a x, .fn qs b y =>
+    (x == y || (widen && y)) && extendParams widen ps qs && extendShape widen a b
+  | a, b => a == b
+
+/-- Compare function parameters in the source and target of `extend`
+in order, ignoring names. Only the list overload permits changing a
+read convention to `mut` or `var`. -/
+def extendParams (widen : Bool) : FnParams → FnParams → Bool
+  | .nil, .nil => true
+  | .cons _ c a ps, .cons _ d b qs =>
+    (if widen then convAccepts c d else c == d) &&
+      extendShape widen a b && extendParams widen ps qs
+  | _, _ => false
+end
+
+/-- A mismatch of collection types after `extend` has selected the
+list or span overload. A scalar mismatch rules out the candidate. -/
+def extendConversion (m : Name) (expected actual : Ty) : Bool :=
+  listMethodName m == "extend" && (actual matches .list _ | .array ..) &&
+    extendShape (m == "extend") actual expected
+
 /-- The error that a call of fit `fit` reports for the misfit `e`. -/
 def Fit.misfit : Fit → CheckError → CheckError
   | .call, e => e
   | .init t, _ => .noMatchingInit t
+  | .overload m, .typeMismatch t u =>
+    if extendConversion m t u then .typeMismatch t u else .noMatchingMethod (listMethodName m)
   | .overload m, _ => .noMatchingMethod (listMethodName m)
 
 /-- The callee that the elements of an array literal with no written type
@@ -80,34 +114,34 @@ are checked for, as arguments of its initializer. It is no identifier, so
 no function, method or struct of a program has it. -/
 def literalCallee : Name := "[]"
 
-/-- Whether a value of type `actual` differs from the type `expected` only
-in the names of the function types inside its parameters or result
-(`sameShape`), and so does not convert to it (`fnConverts`). -/
-def nestedRename (expected actual : Ty) : Bool :=
-  expected != actual && !fnConverts actual expected && sameShape actual expected
+/-- A function's name could convert to the parameter type, but a value
+of its type cannot. Nested renaming, widening a convention and adding
+`raises` all fail after candidate selection (#1398, #1413). -/
+def lateFnConversion (expected actual : Ty) : Bool :=
+  !fnConverts actual expected && nameConverts actual expected
 
 /-- Rejects unless the type of an argument, `actual`, is its parameter's,
 `expected`, or converts to it (`fnConverts`), by the error that `fit`
 reports. The compiler chooses a candidate before it converts a function
-value that differs only in nested names (`nestedRename`), and then fails
+value that only a name could convert (`lateFnConversion`), and then fails
 ("function type conversions between closures not supported yet", #932,
 #1398): that is `typeMismatch` whatever the call, and it comes as an
 implicit copy does, after every argument's misfit (`copyTier`), so it
 passes while copies are not checked. -/
 def expectArg (fit : Fit) (expected actual : Ty) : CheckM Unit :=
   unless expected == actual || fnConverts actual expected do
-    if sameShape actual expected then
+    if nameConverts actual expected then
       if (← get).copyChecks then throw (CheckError.typeMismatch expected actual)
     else throw (fit.misfit (CheckError.typeMismatch expected actual))
 
 /-- Rejects unless a place of type `actual` may be bound to a `ref` or
 `mut` parameter of type `expected`: the same type, but for the names of
 the parameters of functions in it, at any depth (`sameShape`), which the
-compiler binds with no conversion (#1398). Otherwise the error is the one
-that `fit` reports. -/
+compiler binds with no conversion (#1398). Otherwise, only a widening
+that would fit a function name can reach candidate selection. It fails
+after selection just as for a value (#1413). -/
 def expectBound (fit : Fit) (expected actual : Ty) : CheckM Unit :=
-  unless sameShape actual expected do
-    throw (fit.misfit (CheckError.typeMismatch expected actual))
+  unless sameShape actual expected (bound := true) do expectArg fit expected actual
 
 /-- The error for a temporary passed `mut` to `callee`: a value that may
 not change, as the compiler reports it, whether a literal, a call's

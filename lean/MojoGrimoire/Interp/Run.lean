@@ -40,6 +40,7 @@ def runMain (prog : Program) (fuel : Nat) (depth : Nat := maxDepth) : Outcome :=
   | some fd =>
     match (callFun prog fuel fd []).run m with
     | (.ok _, m') => .finished m'.output.toList
+    | (.error (.raised msg), m') => .failed (.raised msg) m'.output.toList
     | (.error (.error e), m') => .failed e m'.output.toList
     | (.error (.returned _), m') => .failed (.stuck "a return outside a call") m'.output.toList
     | (.error (.exited _), m') => .failed (.stuck "a loop exit outside a loop") m'.output.toList

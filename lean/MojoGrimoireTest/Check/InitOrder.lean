@@ -97,13 +97,20 @@ private def body := some ("h", CheckError.typeMismatch .bool .int)
   rejection (withPair s!"{c} x: Array[List[Pair], 2]") == body &&
     rejection (withPair s!"{c} x: List[Pair]") == body
 
--- A field leading back to the initializer owner through an initializer
--- parameter is no cycle of fields, and is accepted, with or without a list
--- field of the owner leading back.
+-- Without fieldwise synthesis, a field leading back through an initializer
+-- parameter is accepted, with or without a list field of the owner leading back.
 private def backToS := (withPair "x: List[Pair]").replace "Array[Pair, 2]" "Array[S, 2]"
 
 #guard rejection backToS == body
 #guard rejection ((backToS.replace "var v: Int" "var v: List[Pair]").replace
   "self.v = 1" "self.v = List[Pair]()") == body
+
+-- An array rejects the fieldwise struct. A direct field re-enters the
+-- active initializer and rejects its owner instead (#1407).
+private def fieldwiseBack := backToS.replace "struct Pair" "@fieldwise_init\nstruct Pair"
+
+#guard rejection fieldwiseBack == some ("Pair", .recursiveStruct "Pair")
+#guard rejection (fieldwiseBack.replace "Array[S, 2]" "S") == some ("S", .recursiveStruct "S")
+#guard rejection (fieldwiseBack.replace "Array[S, 2]" "List[S]") == body
 
 end MojoGrimoireTest.Check.InitOrder

@@ -70,6 +70,7 @@ parameter or a result of the struct's own type resolves nothing of its
 declaration, nor does a type in the body (#359). -/
 def resolveSignature (prog : Program) (started : List Name) (fd : FunDecl) :
     Except Rejection (List Name) := do
+  (checkParamOrder fd).mapError (⟨fd.name, ·⟩)
   let started ← resolveParams prog fd.name [] started fd.params
   unless fd.result == .noneType || validTy prog fd.result do
     throw ⟨fd.name, typeError prog fd.result⟩
@@ -115,7 +116,7 @@ def originNames (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) :
     originNames prog fd byValue os
 
 /-- Checks the signature of the method `fd` of the struct `s`, in the
-order Mojo resolves it: first the parameters in order (`memberParams`),
+order Mojo resolves it: after checking parameter order in function types, the parameters in order (`memberParams`),
 then the signature (`checkSignature`), then the names of its origin
 (`originNames`), where a `read` of a type used by value is rejected when `byValue`
 holds, and then other register-passable origins (`registerOrigins`), then its receiver
@@ -125,6 +126,7 @@ unknown type before any receiver error, and an origin on a `read` `Int`
 comes before a missing receiver or the wrong number of operands (#231). -/
 def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk Bool) :
     Except CheckError Unit := do
+  checkParamOrder fd
   memberParams prog s fd.name [] fd.params
   checkSignature prog fd
   originNames prog fd byValue (fd.origin.getD [])

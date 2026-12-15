@@ -86,8 +86,8 @@ the getter call `q[i]`, which is never made, so its implicit copies, the
 rejected cycles that copying its arguments or result finds and the errors
 of a later pass do not count, though a cycle inside the receiver or an
 index does, an element of a literal index, at any depth, among them, and then the type of `v` against the getter's
-result. An index whose function type differs from the getter's parameter
-only in the names of nested function types is not reported here either: the
+result. A function index requiring a conversion available only to
+a name is not reported here either: the
 setter call reports it, after the errors of `v`. So `q[h] = nope` and
 `q[[h]] = nope` report the unknown name, with such an `h`. The index's own
 expression is still typed here, so a mismatch or an implicit copy in a call
@@ -104,7 +104,7 @@ MojoGrimoire.Check.rejectSetterOnly 11394046700030016618
 
 MojoGrimoire.Check.assignGetter 7158575314162077006
 
-MojoGrimoire.Check.checkSetter 9165982659424486073
+MojoGrimoire.Check.checkSetter 15006035915289320580
 
 MojoGrimoire.Check.setterLiteral 14026019841639525191
 

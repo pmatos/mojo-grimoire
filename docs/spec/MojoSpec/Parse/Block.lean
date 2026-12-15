@@ -81,9 +81,11 @@ $$`\begin{array}{lcl}
 s & ::= & \mathsf{pass} \mid \mathsf{break} \mid \mathsf{continue} \mid \mathsf{return}~e^? \\
  & \mid & \mathsf{var}~x~(:\mathit{type})^?~(= e)^? \mid \mathsf{ref}~x = e \mid \_ : \mathit{type}~(= e)^? \\
  & \mid & p = e \mid p \mathrel{\mathit{op}{=}} e \mid e \\
+ & \mid & \mathsf{raise}~e^? \\
  & \mid & \mathsf{if}~e~\mathit{block}~(\mathsf{elif}~e~\mathit{block})^*~(\mathsf{else}~\mathit{block})^? \\
  & \mid & \mathsf{while}~e~\mathit{block} \\
  & \mid & \mathsf{for}~x~\mathsf{in}~e~\mathit{block} \\
+ & \mid & \mathsf{try}~\mathit{block}~(\mathsf{except}~x^?~\mathit{block}~(\mathsf{else}~\mathit{block})^?)^?~(\mathsf{finally}~\mathit{block})^? \\
 \mathit{line} & ::= & s~(;~s)^*~;^?~\mathsf{newline} \\
 \mathit{block} & ::= & :~\mathit{line} \mid :~\mathsf{newline}~\mathsf{indent}~\mathit{stmt}^*~\mathsf{dedent}
 \end{array}`
@@ -135,6 +137,11 @@ After any other place, a `:` is a syntax error. A slice followed by `=` or
 by an augmented operator is no assignment to a place: it is read as the
 expression statement that `sliceStore` makes, and the value after the
 operator is read and dropped.
+
+A `raise` takes an optional expression. A `try` block takes an `except`
+block, a `finally` block or both in that order. The `except` may name
+the error before the colon. Only that block sees the binding. An
+`else` can follow the handler, before any `finally`.
 :::
 
 ```pins
@@ -156,13 +163,13 @@ MojoGrimoire.Parse.emptyBody 14400839984932252793
 
 MojoGrimoire.Parse.docstringOnly 9946032481046326297
 
-MojoGrimoire.Parse.simpleStmt 18421675629007638837
+MojoGrimoire.Parse.simpleStmt 12067596081712754701
 
 MojoGrimoire.Parse.exprTail 16012444538632422634
 
 MojoGrimoire.Parse.simpleStmts 5464292246982771077
 
-MojoGrimoire.Parse.stmt 11996249960919291355
+MojoGrimoire.Parse.stmt 10974549547509341553
 
 MojoGrimoire.Parse.ifRest 17635888465739249162
 

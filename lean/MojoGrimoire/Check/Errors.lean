@@ -102,6 +102,7 @@ inductive CheckError where
   | escapingReference (name : Name)
   | invalidatedReference (p : Place)
   | notInLoop (keyword : Name)
+  | raisingCall
   deriving BEq
 
 /-- A rejection: the error, and the declaration it was found in, a function,

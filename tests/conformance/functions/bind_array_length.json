@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'run': value passed to 'g' cannot be converted from 'Array[def(x: Int) thin -> Int, Int(1)]' to ref 'Array[def(y: Int) thin -> Int, Int(2)]'"
+}

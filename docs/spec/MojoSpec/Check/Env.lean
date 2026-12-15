@@ -155,7 +155,7 @@ number of arguments itself.
 
 :::readable MojoGrimoire.Check.copyingOf
 *Definition: how a type is copied.* $`\mathsf{Int}`,
-$`\mathsf{Bool}`, $`\mathsf{None}` and function types are implicitly
+$`\mathsf{Bool}`, $`\mathsf{None}` the built-in `Error` and function types are implicitly
 copyable, as in Mojo; a struct is copied as it declares; a list or an array is copied only
 explicitly, with `.copy()`, and only when its elements can be copied;
 string literals, and $`?`, are never copied.
@@ -163,9 +163,10 @@ string literals, and $`?`, are never copied.
 
 :::readable MojoGrimoire.Check.validTy MojoGrimoire.Check.validParams
 *Definition: declarable types.* A parameter or a field may have the
-type $`\mathsf{Int}`, $`\mathsf{Bool}`, a struct of the program, a
+type $`\mathsf{Int}`, $`\mathsf{Bool}`, the built-in `Error`, a struct of the program, a
 list or an array of values of such a type, or a function type whose
-named parameters have distinct names, whose parameters have such types
+unnamed parameters precede its named ones, whose named parameters
+have distinct names, whose parameters have such types
 and whose result is one or $`\mathsf{None}`,
 and no other. So may a
 function's result, unless it is `None`, and the elements of a list or an
@@ -261,9 +262,9 @@ MojoGrimoire.Check.builtinRange 3852222911445177486
 
 MojoGrimoire.Check.rangeParams 13639151940936900013
 
-MojoGrimoire.Check.copyingOf 5900842685575778953
+MojoGrimoire.Check.copyingOf 1385813849583612402
 
-MojoGrimoire.Check.validTy 14897567760185473530
+MojoGrimoire.Check.validTy 2894190896555545287
 
 MojoGrimoire.Check.declarableTy 9281051138973713621
 

@@ -55,25 +55,38 @@ The compiler resolves a struct's declaration, in step 2, in this order
    (`order/type_217_*repinit*`). Then the fields have declarable types,
    in their order: an initializer's error comes before a field's
    unknown type wherever the field stands (`order/type_882_*`).
-2. Then, field by field, a field that is a list or an array of a struct,
-   under any number of lists and arrays, resolves that struct's
-   declaration at once, if it is not resolved yet, ahead of the
-   declarations between the two. So `struct A: var bs: Array[B, 1]`
+   When two or more lists or arrays surround a struct, in any
+   combination, resolve its declaration as part of this field's type
+   (`checkFieldTypes`, #1406, `order/type_1406_*`). This precedes the
+   next field's type and conformances, and even an earlier single
+   array's element declaration in a `@fieldwise_init` struct. A single
+   list or array waits until the next step.
+2. Then, field by field, a single list or array of a struct leads to
+   its declaration if still needed, immediately or deferred as in
+   step 3, ahead of the declarations between the two. So `struct A: var bs: Array[B, 1]`
    reports `B`'s duplicate field before a function declared between
    them. A field of a struct type resolves nothing, except in step 3.
+   For either register trait, with or without `@fieldwise_init`, check
+   the field against the trait here, after resolving its list or array
+   element even with a declared destructor, before the next field
+   (#1402, `order/type_1402_*`). A direct struct field needs only its
+   declared traits, so a mismatch comes before its duplicate field.
+   The first mismatch is `traitConformance`, before a repeated fieldwise
+   initializer or a field named `copy`. Like the destructor rule, this
+   comes after a function's origin (#225, `order/type_217_origin_*`).
 3. A struct that declares no destructor, `__deinit__` or its older name
    `__del__` (#364), gets one synthesized, and a `@fieldwise_init` struct
    that synthesizes its initializer, one that declares no initializer
-   repeating it and has no field that breaks `TrivialRegisterPassable`,
+   repeating it and has passed the register checks,
    needs each such field's type to move. A struct waits for every struct
    that its fields reach when it synthesizes a fieldwise initializer or
    is register-passable, `TrivialRegisterPassable` or `RegisterPassable`,
    for the struct that a field of lists or arrays of lists or arrays
-   reaches (`waitsFor`, #1394), and always for a struct that its
+   reaches (`checkFieldTypes`, #1394, #1406), and always for a struct that its
    initializer parameter reaches. The struct reached waits in turn for
    every struct that waits for the one that reached it. A struct that does
    not wait for what its fields reach goes on to those structs only after
-   its own checks (step 7 and the repeat below), together. A struct is
+   its own checks (step 6 and the repeat below), together. A struct is
    free when nothing waits for it and it is not resolved early as the
    first of a group, below. A free struct resolves them at once, in field
    order, each free. Any other struct puts them at the back of a queue as
@@ -92,8 +105,16 @@ The compiler resolves a struct's declaration, in step 2, in this order
    has resolved what it reaches, the fields are taken again in order
    (`order/type_fieldwise_*`). A field by value of a struct that is not
    register-passable resolves that struct then, in a `@fieldwise_init`
-   struct, which waits for it. A field that leads, not through a list,
-   back to its own struct, or to a struct that waits for it, cannot move,
+   struct, which waits for it. If that field leads back to a struct
+   still resolving an initializer parameter, the initializer is entered
+   again. For example, when `A.__init__` takes `List[B]` and fieldwise
+   `B` holds an `A`, the error is `recursiveStruct` at `A.__init__`,
+   before a later body. Each wait records how it arose, so the same
+   rule applies through intermediate structs but not when `A` reached
+   `B` through a field or the work was deferred (#1407,
+   `order/type_1407_*`, `rejected/fieldwise_value_init`).
+   An array leading without a list back to its own struct or to a
+   struct that waits for it cannot move,
    and a `@fieldwise_init` struct rejects it there: "cannot
    synthesize fieldwise init because field 'halves' has non-copyable and
    non-movable type 'Array[Pair, Int(2)]'", `recursiveStruct`
@@ -104,12 +125,12 @@ The compiler resolves a struct's declaration, in step 2, in this order
    `A: Array[B, 1]` and `B: Array[A, 1]` the error is at `B`'s field,
    also when `A` reaches `B` through a list. Without `@fieldwise_init`,
    the cycle is rejected after the struct's members (below), and so is a
-   cycle closed by a field by value.
+   cycle of fields closed by a direct struct field.
    The nightly 1.3.0.dev2026111905 rejected every such field of a struct
    with a synthesized destructor here, as non-'Deinitable', and some
    fields through a list too, a compiler bug (D-0006) that the nightly
    1.4.0.dev2026121305 fixes.
-4. A struct that declares a destructor and does not synthesize a
+4. A non-register-passable struct that declares a destructor and does not synthesize a
    fieldwise initializer goes on only through a field of lists or arrays
    of lists or arrays, such as `Array[Array[B, 1], 1]`.
 5. Once the fields have resolved the structs they reach, no `__init__`
@@ -127,17 +148,9 @@ The compiler resolves a struct's declaration, in step 2, in this order
    A bad initializer reached only through a field of the struct type
    itself waits, so the repeat comes first. The repeat also comes before
    later bodies, a missing `main`, two methods of one name and the copy
-   initializer. A `TrivialRegisterPassable` struct with a field that is
-   not register-passable gets no synthesized initializer, so it reports
-   no repeat (`order/type_217_repeated_fw*`).
-6. A `TrivialRegisterPassable` struct with a field that is not
-   register-passable breaks its trait, `traitConformance`: after the
-   structs that its fields resolve in step 2 and the cycles of step 3,
-   and before the field named `copy` (#217, `order/type_217_*`). The
-   field's struct is register-passable as it declares, without being
-   resolved. Neither rule of the trait is part of what resolves before a
-   function's origin (#225, `order/type_217_origin_*`).
-7. A struct whose values a trait makes copyable, `Copyable`,
+   initializer. A register trait mismatch already rejected the struct
+   in step 2 (`order/type_217_repeated_fw*`).
+6. A struct whose values a trait makes copyable, `Copyable`,
    `ImplicitlyCopyable` or `TrivialRegisterPassable`, has the method
    `copy`, so a field named `copy` redefines it, "invalid redefinition of
    'copy'", `duplicate` (#429, `rejected/field_copy_*`). It comes at the
@@ -173,9 +186,9 @@ declaration, before a cycle of arrays. Two methods with different
 signatures are overloads, which the compiler accepts and the subset
 leaves out (#417).
 
-A cycle through a list is accepted, unless a `@fieldwise_init` struct's
-field closes it, not through a list, back to a struct that waits for it. A field that closes a cycle is rejected so though the
-resolution reached it through a list: of `@fieldwise_init` structs
+A cycle of fields through a list is accepted unless an array field of a
+struct synthesizing a fieldwise initializer closes it without a list
+back to a waiting struct. For example, of `@fieldwise_init` structs
 `A: List[B], Array[B, 1]` and `B: Array[A, 1]`, the error is at `B`'s
 field.
 
