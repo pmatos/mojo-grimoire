@@ -108,13 +108,13 @@ made.
 :::
 
 ```pins
-MojoGrimoire.Interp.listCall 17458022092717590279
+MojoGrimoire.Interp.listCall 18146631196357099587
 
 MojoGrimoire.Interp.elementsEqual 14240749556337682333
 
 MojoGrimoire.Interp.listMethodRun 17388912351620926937
 
-MojoGrimoire.Interp.listArgs 5960714916621016165
+MojoGrimoire.Interp.listArgs 14795261663173584743
 
 MojoGrimoire.Interp.newLength 8353490624480000493
 
