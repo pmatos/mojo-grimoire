@@ -22,7 +22,8 @@ struct's members. A body that uses a function or a method makes Mojo
 resolve its signature at that use.
 
 :::readable MojoGrimoire.Check.resolveReached MojoGrimoire.Check.resolveConformances MojoGrimoire.Check.resolveParams MojoGrimoire.Check.resolveSignature
-*Rule: a free function's signature resolves the structs it names.* The parameters resolve
+*Rule: a free function's signature resolves the structs it names.* First check
+parameter order in all function types of the signature. The parameters then resolve
 in their order, and then the result. A list or an array of a struct, under
 any number of lists and arrays, resolves that struct's declaration at the
 function's place, as a field does (`resolveStruct`). A `mut`, `var` or
@@ -69,7 +70,8 @@ be $`\mathsf{None}`, but the body has no location of that type to return.
 
 :::readable MojoGrimoire.Check.originNames MojoGrimoire.Check.methodSignature (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
 *Rule: a method's signature.* A method's signature is resolved in this
-order. For each parameter check the type, the `deinit` restriction
+order. First check parameter order in the function types of the entire
+signature. For each parameter check the type, the `deinit` restriction
 and the name, in that order. Then check the result and the names of its
 origin, each a parameter, where a `read` parameter of a type
 used by value is rejected when that check is asked for. Next come the
@@ -152,13 +154,13 @@ MojoGrimoire.Check.resolveConformances 10174723016195301679
 
 MojoGrimoire.Check.resolveParams 2087275070777312758
 
-MojoGrimoire.Check.resolveSignature 8859326389082911009
+MojoGrimoire.Check.resolveSignature 617876503930490249
 
 MojoGrimoire.Check.checkOrigin 3105576092997947731
 
 MojoGrimoire.Check.originNames 9984111894939080948
 
-MojoGrimoire.Check.methodSignature 9942949922873182535
+MojoGrimoire.Check.methodSignature 2967525291613985176
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
 
