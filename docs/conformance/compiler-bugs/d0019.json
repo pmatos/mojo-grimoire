@@ -19,7 +19,7 @@
     "tracking": 177,
     "report": null,
     "related": [],
-    "notes": "2026-12-10: the draft awaits the human, who files it. No upstream issue found reports this shape (searched read-only for use-after-free, destroyed-before and deinit-order reports on modular/modular on 2026-12-10). #177 lists the draft for the human."
+    "notes": "2026-12-10: the draft awaits the human, who files it. No upstream issue found reports this shape (searched read-only for use-after-free, destroyed-before and deinit-order reports on modular/modular on 2026-12-10). #177 lists the draft for the human. 2026-12-15, the human: the draft is not filed, since the nightly 1.4.0.dev2026121305 no longer shows the bug (#177)."
   },
   "notes": [
     "2026-12-10: the four suite programs are the probes of #453, `y_list_read_for_elem`, `y_list_read_for_elem_rev`, `y_ref_elem_reads_list` and `y_ref_elem_reads_list_rev`, reduced: lists/assign_element_call_reads_list, lists/assign_element_call_reads_list_rev, lists/assign_ref_element_call_reads_list and lists/assign_ref_element_call_reads_list_rev. Two controls on which the pin and the model agree are in the suite too: lists/assign_element_nested_call_reads_list and lists/assign_element_call_reads_other_element.",
