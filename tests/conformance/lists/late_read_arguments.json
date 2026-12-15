@@ -1,0 +1,33 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "make 7",
+    "eq 1 7",
+    "del 7",
+    "0",
+    "make 1",
+    "eq 1 1",
+    "del 1",
+    "True",
+    "make 3",
+    "del 3",
+    "del 1",
+    "del 3",
+    "--",
+    "[0, 2, 2]",
+    "--",
+    "eq 5 4",
+    "1",
+    "del 6",
+    "del 5",
+    "del 6",
+    "del 4",
+    "--",
+    "[2]",
+    "[3]",
+    "[]",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

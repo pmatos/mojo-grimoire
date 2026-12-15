@@ -1,0 +1,26 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "say 7",
+    "get 1 5",
+    "[1, 7, 2, 3]",
+    "bump 6",
+    "get 1 6",
+    "del 6",
+    "[1, 1, 7, 2, 3]",
+    "say 4",
+    "get 2 8",
+    "del 8",
+    "[1, 1]",
+    "get 6 9",
+    "del 9",
+    "[1, 1, 6]",
+    "get 2 10",
+    "del 10",
+    "0",
+    "1",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}
