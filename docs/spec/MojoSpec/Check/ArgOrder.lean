@@ -48,9 +48,11 @@ and the getter's parameter, waits as a failed match of that operation does.
 So in `f(r[p], nope)`, `r[p] + nope` and `print(r[p], nope)`, where the
 getter takes `p` by a copy that is not allowed, the unknown name is
 reported. The same error in a call inside `i`, as in `f(r[g(p)], nope)`,
-is reported at once, and so is one in the left operand of `and` or `or`,
-in an initialized variable and in the subscript of a struct with no setter,
-which are read in turn.
+is reported at once. So is one in the left operand of `and` or `or`, in a
+value that initializes a variable, and in the subscript of a struct with no
+setter, which are read in turn. A literal that has a type converts each
+element before the next is typed, so `var y: List[Int] = [r[p], nope]`
+reports the copy, while `var y = [r[p], nope]` reports the unknown name.
 :::
 
 :::readable MojoGrimoire.Check.copyTier MojoGrimoire.Check.misfitRest MojoGrimoire.Check.argRest

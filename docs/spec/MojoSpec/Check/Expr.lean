@@ -110,7 +110,9 @@ type:
   literal releases the getter's places at load. When
   the literal's check fails in the type phase, its elements' own
   expressions are typed first, at any depth (`ownArgs`, `typedFirst`), so an element's own error comes before the literal's
-  element type, as Mojo does; then its elements that are literals
+  element type, as Mojo does. An element of a literal with $`t` a type
+  that is a subscript read late is read there at once (`lateCheck`).
+  Then its elements that are literals
   with no type expected are built in order (`literalElems`): an empty one
   has no type, and one with elements is checked in full, its copies
   included. The copy of any other element comes after the literal's
@@ -263,25 +265,25 @@ MojoGrimoire.Check.printArg 8958904357218348338
 
 MojoGrimoire.Check.printArgs 2881642885578557092
 
-MojoGrimoire.Check.checkExprAs 9716790877028220543
+MojoGrimoire.Check.checkExprAs 9279851820192341941
 
 MojoGrimoire.Check.checkOperands 12088102038087323702
 
-MojoGrimoire.Check.typeArg 3129390378628087485
+MojoGrimoire.Check.typeArg 3389059551530699519
 
-MojoGrimoire.Check.typeArgs 15795244502492213005
+MojoGrimoire.Check.typeArgs 4008285502710225545
 
-MojoGrimoire.Check.ownArgs 14538571210817660744
+MojoGrimoire.Check.ownArgs 10626793028412460417
 
 MojoGrimoire.Check.literalElems 18006560547548909691
 
-MojoGrimoire.Check.lenLiteral 6399920929543245910
+MojoGrimoire.Check.lenLiteral 7583965991067458119
 
 MojoGrimoire.Check.lenFirst 3660057398013092684
 
-MojoGrimoire.Check.checkArgs 1118195976962057194
+MojoGrimoire.Check.checkArgs 9549107640225626233
 
-MojoGrimoire.Check.checkArg 8233232548108611497
+MojoGrimoire.Check.checkArg 6070622981486285
 
 MojoGrimoire.Check.checkIndices 16093215046157547062
 

@@ -121,7 +121,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | .list .int es => do
     rejectIntElems prog .call es (fun p _ => typePlace prog p) (fun a _ => checkExprAs prog false a)
     pure .int
-  | .list t es => typedFirst (ownArgs prog es) do
+  | .list t es => typedFirst (ownArgs prog es true) do
     let u ← literalElem prog (.init t) t es.length
     recheckLocs prog (literalElemLocs es
       (← checkArgs prog (.init t) (typeName t) .operand
@@ -168,13 +168,12 @@ def printArgs (prog : Program) : List Expr → CheckM (List Nat)
 the compiler types it before the form of `range` that fits: a place by
 `typePlace`, a call by reference (#363), and `unknown` for a value that
 holds a string or a `range` (`holdsStrOrRange`), without releases (#38).
-The getter of a subscript read late (`lateGetter`) is called only when the
-operation that takes it is, so here its arguments' own expressions are
-typed, but what its match makes in the tier of copies (`copyTier`) waits
-for that operation's match (#1398). -/
-def typeArg (prog : Program) (e : Expr) : CheckM Ty :=
+For a subscript read late (`lateGetter`), unless it is read `atOnce`, what
+its match makes in the tier of copies (`copyTier`) waits for the match of
+the operation that takes it (#1398). -/
+def typeArg (prog : Program) (e : Expr) (atOnce := false) : CheckM Ty :=
   match e with
-  | .withDrops a .. => typeArg prog a
+  | .withDrops a .. => typeArg prog a atOnce
   | e =>
     if holdsStrOrRange prog e then do
       match e with
@@ -190,7 +189,7 @@ def typeArg (prog : Program) (e : Expr) : CheckM Ty :=
         placeTy prog p
       | .list .unknown es | .list .int es@([]) | .list .int es@(_ :: _ :: _) => do typeArgs prog es; pure .unknown
       | .call f es => do
-        if lateGetter prog f && (← get).copyChecks then
+        if !atOnce && lateGetter prog f && (← get).copyChecks then
           ownArgs prog es
           withoutCopies (checkExprAs prog true (.call f es))
         else checkExprAs prog true (.call f es)
@@ -205,13 +204,15 @@ def typeArgs (prog : Program) : List Expr → CheckM Unit
 
 /-- Types the own expressions of the arguments `es` of a call, as the
 compiler does before it matches them with the parameters (#89): a literal
-by its elements, any other by `typeArg`, without the releases (#38). -/
-def ownArgs (prog : Program) : List Expr → CheckM Unit
+by its elements, any other by `typeArg`, without the releases (#38).
+The elements of a literal that has a type are converted `atOnce`. -/
+def ownArgs (prog : Program) (es : List Expr) (atOnce := false) : CheckM Unit :=
+  match es with
   | [] => pure ()
-  | .list _ es :: rest => do ownArgs prog es; ownArgs prog rest
-  | .withDrops e .. :: rest => ownArgs prog (e :: rest)
-  | e :: rest => do let _ ← typeArg prog e; ownArgs prog rest
-  termination_by es => (sizeOf es, 2)
+  | .list _ es :: rest => do ownArgs prog es atOnce; ownArgs prog rest atOnce
+  | .withDrops e .. :: rest => ownArgs prog (e :: rest) atOnce
+  | e :: rest => do let _ ← typeArg prog e atOnce; ownArgs prog rest atOnce
+  termination_by (sizeOf es, 2)
 
 /-- Checks, in order, the elements `es` of a literal with no type expected,
 after their own expressions are typed (#96). -/

@@ -75,6 +75,10 @@ private def mismatch (stmt : String) : Bool :=
 -- A subscript read late waits for the arguments after it in any call.
 #guard outcome "print(max2(q[h], zz))" matches some (.rejected ⟨"t", .unknownVariable _⟩)
 #guard mismatch "print(max2(q[h], 2))"
+-- A literal that has a type converts each element at once, unlike others.
+#guard mismatch "var y: List[Int] = [q[h], zz]"
+#guard mismatch "var y: List[List[Int]] = [[q[h], zz]]"
+#guard outcome "var y = [q[h], zz]" matches some (.rejected ⟨"t", .unknownVariable _⟩)
 -- A function's name converts as an index, read or assigned.
 #guard outcome "print(q[apply])" matches some (.finished _)
 #guard outcome "q[apply] = 2" matches some (.finished _)

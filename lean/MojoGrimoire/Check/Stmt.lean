@@ -127,10 +127,12 @@ def argOwn (prog : Program) : Expr → CheckM Unit
 before it converts `e` to the type expected (#96 part 11): a literal with
 no type expected in full, since its own elements give its type, a call by
 reference, a subscript read late included, since it is read at once here,
-and any other value as an argument (`argOwn`). -/
+as it is in a literal that has a type, and any other value as an argument
+(`argOwn`). -/
 def valueOwn (prog : Program) : Expr → CheckM Unit
   | e@(.list .unknown _) => do let _ ← checkExpr prog e
   | e@(.call ..) => discard (checkExprAs prog true e)
+  | .list _ es => ownArgs prog es true
   | e => argOwn prog e
 
 /-- Checks the value `e` that initializes a value of the type `t`, given

@@ -303,11 +303,11 @@ MojoGrimoire.Check.checkExpr 3223054206876701945
 
 MojoGrimoire.Check.checkPrintArg 1062729110663270869
 
-MojoGrimoire.Check.argOwn 14063150305808189178
+MojoGrimoire.Check.argOwn 11424900801282853971
 
-MojoGrimoire.Check.valueOwn 4017449904985776289
+MojoGrimoire.Check.valueOwn 5715508229870589558
 
-MojoGrimoire.Check.checkInitValue 16398256050715516258
+MojoGrimoire.Check.checkInitValue 17001079421420658603
 
 MojoGrimoire.Check.checkReturnValue 674934080928439448
 
