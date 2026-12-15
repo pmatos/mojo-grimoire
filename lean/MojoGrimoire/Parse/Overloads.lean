@@ -285,6 +285,17 @@ def unwrapIntLiteral : Expr → Expr
   | .list .int [a] => unwrapIntLiteral a
   | e => e
 
+/-- The arguments `args` of a list method, written `raw`, where one that
+was written `[e]` and became its `Int` element `e` is a literal again when
+it is read from a place and another argument holds a subscript read late:
+the two are read in turn (`MojoGrimoire.Interp.listArgRank`, #1430). -/
+def literalsInTurn (prog : Program) (env : TyEnv) (raw args : List Expr) : List Expr :=
+  if args.any (getterOperand prog) then
+    List.zipWith (fun r a =>
+      if (r matches .list .unknown [_]) && ((a matches .place _) || env.refResult prog a)
+      then .list .int [a] else a) raw args
+  else args
+
 /-- The call `p.m(raw)` on a value of type `pt`, whose result has the type
 `res`, with its arguments inferred against its signature (`args`), or with
 no type expected (`typed`), where the names of `env` are in scope. The
@@ -323,7 +334,7 @@ def listSubscript (prog : Program) (env : TyEnv) (typed : Thunk (List (Expr × O
     | _ => call (typed.get.map (·.1))
   | some (.list _), _, _ =>
     if listMethodName m == "extend" && !(raw matches [.list ..]) then call (typed.get.map (·.1))
-    else call args.get
+    else call (if (sliced m).isSome then args.get else literalsInTurn prog env raw args.get)
   | _, _, _ => if m == arrayGetName then call (typed.get.map (·.1)) else call args.get
 
 /-- The name of the method `m` called on a value of type `pt` with the

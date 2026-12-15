@@ -44,7 +44,7 @@ pair whose `__ne__` gives `True`. If no pair differs, including when
 there are no fields, give `True`.
 :::
 
-:::readable MojoGrimoire.Interp.readsInPlace MojoGrimoire.Interp.listOperand MojoGrimoire.Interp.sideOfResult MojoGrimoire.Interp.loadResult MojoGrimoire.Interp.listArgs
+:::readable MojoGrimoire.Interp.readsInPlace MojoGrimoire.Interp.listOperand MojoGrimoire.Interp.sideOfResult MojoGrimoire.Interp.loadResult MojoGrimoire.Interp.listArgRank MojoGrimoire.Interp.listArgs
 *Definition: the arguments of a list method.* The element that `count`,
 `__contains__` and `resize` take `read` is read as the argument of a
 comparison method called by name: $`p\hat{}` borrows $`p`, which keeps
@@ -58,7 +58,11 @@ returns: `ss.count(g[7])` destroys the struct that `g[7]` makes after the
 call, and a reference that the getter returns keeps its place.
 
 The arguments of every list method are operands, evaluated in order and
-read once all of them are evaluated, the subscripts read late first. In
+read once all of them are evaluated: the subscripts read late first, then
+the others, and a transferred place moves last. An $`\mathsf{Int}` written as a
+one-element literal of a place is read in its turn among the subscripts
+read late: in `xs.insert([k], r[k])`, `k` is read before the getter of
+`r[k]` changes it. In
 `xs.insert(r[1], say(7))`, where `r[1]` is a subscript read late, `say` is
 called before the getter. In `xs.resize(m[3], m.a)`, where the getter
 changes `m.a`, the fill is the new `m.a`. The bounds of a slice with a step
@@ -120,7 +124,7 @@ MojoGrimoire.Interp.elementsEqual 14240749556337682333
 
 MojoGrimoire.Interp.listMethodRun 17388912351620926937
 
-MojoGrimoire.Interp.listArgs 4459446730254759796
+MojoGrimoire.Interp.listArgs 6689609458319839633
 
 MojoGrimoire.Interp.newLength 8353490624480000493
 
@@ -131,6 +135,8 @@ MojoGrimoire.Interp.listOperand 3395874942958624530
 MojoGrimoire.Interp.sideOfResult 11591768454017171722
 
 MojoGrimoire.Interp.loadResult 15424246921907515141
+
+MojoGrimoire.Interp.listArgRank 12425761095631837143
 
 MojoGrimoire.Interp.listInit 2799267205491068055
 

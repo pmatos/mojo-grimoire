@@ -1,6 +1,7 @@
 # A subscript read late, as an argument of a list method that reads its
 # argument in place, keeps the temporary or the place that its getter
-# returns. The bounds of a slice are read in order.
+# returns. The bounds of a slice are read in order, and so is a place in a
+# one-element literal beside a subscript read late.
 struct S(Equatable, ImplicitlyCopyable):
     var v: Int
 
@@ -101,4 +102,23 @@ def main():
     print(ys[k:5:r[k]])
     k = 1
     print(ys[k:up(k):1])
+    print("--")
+    k = 1
+    ys.swap_elements([k], r[k])
+    print(ys)
+    k = 1
+    ys.insert([k], r[k])
+    print(ys)
+    k = 1
+    ys.unsafe_set([k], r[k])
+    print(ys)
+    k = 4
+    ys.resize(r[k], [k])
+    print(ys)
+    k = 1
+    ys.resize([k], r[k])
+    print(ys)
+    k = 1
+    ys.resize([k], up(k))
+    print(ys)
     print("end")

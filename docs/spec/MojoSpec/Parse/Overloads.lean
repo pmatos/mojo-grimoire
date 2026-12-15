@@ -112,7 +112,7 @@ rejected once its arguments are typed, as `noMatchingInit` or
 `noMatchingMethod`, or as `ambiguousCall`.
 :::
 
-:::readable MojoGrimoire.Parse.runtimeIndex MojoGrimoire.Parse.unwrapIntLiteral MojoGrimoire.Parse.listSubscript
+:::readable MojoGrimoire.Parse.runtimeIndex MojoGrimoire.Parse.unwrapIntLiteral MojoGrimoire.Parse.literalsInTurn MojoGrimoire.Parse.listSubscript
 *Definition: a list's or an array's getter called by name.* A call
 `p.__getitem__(i)` of the getter of a list with one argument is the
 subscript `p[i]`, and is checked and runs as the subscript does. With any
@@ -123,7 +123,10 @@ $`\mathsf{Int}`, `[e]`, is the $`\mathsf{Int}` `e`, at any depth.
 A constant below zero after narrowing to $`\mathsf{Int}` still gives
 an element reference. It stands as the one element of an integer
 literal so that its bounds are checked only at run time. A call
-with an index of another type stays a method call.
+with an index of another type stays a method call. In a call of any other
+list method, an argument `[e]` that reads an $`\mathsf{Int}` from a place
+stays a literal when another argument holds a subscript read late, as the
+two are read in turn.
 On an array, `p.__getitem__(i)` is the
 subscript `p[i]` with an index that is read only when the program runs:
 a constant index stands as the one element of an $`\mathsf{Int}`
@@ -196,7 +199,9 @@ MojoGrimoire.Parse.TyEnv.reusedArgs 51854578340380205
 
 MojoGrimoire.Parse.TyEnv.overloadCall 11785192162617441523
 
-MojoGrimoire.Parse.listSubscript 6771059379656299172
+MojoGrimoire.Parse.literalsInTurn 0
+
+MojoGrimoire.Parse.listSubscript 0
 
 MojoGrimoire.Parse.runtimeIndex 12335611687646492295
 

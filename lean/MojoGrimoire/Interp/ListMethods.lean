@@ -105,19 +105,28 @@ def loadResult (load : Operand → EvalM Value)
   | .getter fd args pre early post => getter fd args pre early post
   | o => .value <$> load o
 
+/-- When the method `m` of a list reads the argument `e`, whose operand is
+`o`: the bounds of a slice in their order, and any other argument as the
+argument of a call (`Operand.rank`), except that a place written as a
+one-element literal, `[k]`, is read in its turn among the subscripts read
+late. -/
+def listArgRank (m : Name) (e : Expr) (o : Operand) : Nat :=
+  if (sliceOf m).isSome then 2
+  else if (e matches .list .int [_]) && (o matches .loc _) then 1
+  else o.rank
+
 /-- The values of the arguments `args` of the list method `m`, and the
 temporaries among them to destroy once it is done (`sideOfResult`). Every
 argument is an operand (`listOperand`), read by `load` (`loadResult`) once
-all of them are evaluated: the subscripts read late first, and the bounds of a slice
-in their order (#1430). -/
+all of them are evaluated, in the order of `listArgRank` (#1430). -/
 def listArgs (operand : Expr → EvalM Operand) (load : Operand → EvalM Result)
     (m : Name) (args : List Expr) : EvalM (List Side × List Value) := do
   let inPlace := readsInPlace m
-  let os ← args.mapM (listOperand operand inPlace)
-  let read (o : Operand) : EvalM (Side × Option Value) := do
-    let r ← load o
+  let os ← args.mapM fun e => do pure (e, ← listOperand operand inPlace e)
+  let read (o : Expr × Operand) : EvalM (Side × Option Value) := do
+    let r ← load o.2
     if inPlace then sideOfResult r else pure ((none, ← r.read), none)
-  let ss ← loadFirst (if (sliceOf m).isSome then fun _ => 2 else Operand.rank) read os
+  let ss ← loadFirst (fun o => listArgRank m o.1 o.2) read os
   pure (ss.map (·.1), ss.filterMap (·.2))
 
 /-- The length `n` that `shrink` or `resize` gives a list of `len`
