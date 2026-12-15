@@ -75,9 +75,15 @@ compiler's.
   outside a synthesized fieldwise initializer, with "cannot pass ... in
   call argument" or "cannot implicitly convert ... in 'ref' argument"
   (#932). The nightly 1.4.0.dev2026121305 converts it (#1398).
-- Overload resolution counts all function types to which a name converts
-  as equal fits, even for a variable. After choosing a candidate, the
-  argument itself must convert. This also applies to a literal element.
+- Overload resolution considers every function type to which the name
+  could convert, even for a variable. On 1.4, adding `raises` costs one
+  implicit conversion per argument, before convention mismatches break
+  ties. Renaming parameters at any depth and changing a read parameter
+  to `mut` or `var` cost nothing (#1414, `argConversions`,
+  `functions/rank_*`). The argument itself must still convert after
+  selection. For example, a stored value can win without adding
+  `raises` and then fail on nested parameter names. A literal element
+  also has to convert after selection.
 - A place passed `mut` or `ref`, or a call's reference passed so, is
   bound, not converted: its type may
   differ from the parameter's in the names of parameters of functions in

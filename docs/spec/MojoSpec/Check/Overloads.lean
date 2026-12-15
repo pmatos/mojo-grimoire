@@ -69,8 +69,11 @@ variable,
 and a call that returns a reference is a place, which may change when
 what it points into may. A candidate is a declaration and the name the call names it by. An
 argument fits a parameter of its type. A function argument also fits
-a type to which its name could convert, at the same cost. The selected
-call must still allow the actual value to convert. A list literal with no type of its
+a type to which its name could convert. Adding `raises` to the function
+type counts as one implicit conversion. Renaming parameters, even in
+nested function types, and changing a read parameter to `mut` or `var`
+cost nothing. The selected call must still allow the actual value to
+convert. A list literal with no type of its
 own fits, with one implicit conversion, the types that the forms of its
 elements fit, as a literal compared with a list does: a list of a type
 each element fits, an array of its length too, or an $`\mathsf{Int}`
@@ -114,7 +117,7 @@ MojoGrimoire.Check.Score 14156634775943543667
 
 MojoGrimoire.Check.Pick 3186187803907788269
 
-MojoGrimoire.Check.argConversions 12019898057270591135
+MojoGrimoire.Check.argConversions 2816613835105839739
 
 MojoGrimoire.Check.ResArg.untypedLiteral 16404918459091361664
 
