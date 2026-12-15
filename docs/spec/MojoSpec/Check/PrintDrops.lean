@@ -33,7 +33,16 @@ been computed, so the second argument prints `2`. Passing `x[0]`
 directly gives `uninitializedUse`.
 :::
 
+:::readable MojoGrimoire.Check.finishPrint
+*Rule: the end of a `print`.* Once its arguments are evaluated, the places
+among them are read, then its literals are built, then the getters of the
+subscripts read late are called, and last the places that die with a
+literal are destroyed.
+:::
+
 ```pins
+MojoGrimoire.Check.finishPrint 16252076961625599815
+
 MojoGrimoire.Check.printGroups 16433440676081916913
 
 MojoGrimoire.Check.checkPrintMoves 18078154445759179720

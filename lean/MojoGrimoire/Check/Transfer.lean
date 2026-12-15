@@ -48,38 +48,6 @@ def copyLast {α : Type} (check : CheckM α) : CheckM α :=
     discard check
     throw err
 
-/-- Runs `check` under `copyLast` when `base` is a list: a list literal
-index of a `List` fits no overload of `__getitem__`, and the compiler
-reports that misfit before the literal's elements' copies. An index of an
-array, or of another type, keeps its elements' copies first, since the
-compiler converts the literal to the element type there (#386). -/
-def copyLastIfList {α : Type} (base : Option Ty) (check : CheckM α) : CheckM α :=
-  match base with
-  | some (.list _) => copyLast check
-  | _ => check
-
-/-- The check of an index of a list puts its misfit before its elements'
-implicit copies. -/
-theorem copyLastIfList_list {α : Type} (u : Ty) (check : CheckM α) :
-    copyLastIfList (some (.list u)) check = copyLast check := rfl
-
-/-- The check of an index that is no list keeps its elements' implicit
-copies first. -/
-theorem copyLastIfList_other {α : Type} {base : Option Ty}
-    (h : ∀ u, base ≠ some (.list u)) (check : CheckM α) :
-    copyLastIfList base check = check := by
-  match base with
-  | none => rfl
-  | some (.list u) => exact absurd rfl (h u)
-  | some .int => rfl
-  | some .bool => rfl
-  | some .str => rfl
-  | some .noneType => rfl
-  | some (.struct _) => rfl
-  | some (.array _ _) => rfl
-  | some .unknown => rfl
-  | some (.fn ..) => rfl
-
 /-- Reads the place `p` as a value, which copies it implicitly
 (`requireImplicitCopy`). -/
 def copyPlace (prog : Program) (p : Place) : CheckM Ty := do
@@ -98,6 +66,15 @@ array, which would be left with a hole, or is reached through a reference
 bound with `ref`, mutable or not. -/
 def noOwnOrigin (p : Place) : CheckM Bool := do
   pure (splitPlace.indexed p || (← lookup (splitPlace p).1).access matches .alias ..)
+
+/-- Rejects `p^` inside a place whose own value is not moved, when the value
+in `p` is not used by value and no transfer could take it: it has no origin
+of its own, or the function may not change its variable. -/
+def requireMovable (prog : Program) (p : Place) : CheckM Unit := do
+  unless byValueIn prog (← placeTy prog p) do
+    if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
+    unless (← lookup (splitPlace p).1).access.canChange do
+      throw (CheckError.transferFromBorrowed p)
 
 /-- Rejects unless the value in the place `p` may be transferred out, and
 gives its type. It must have an origin of its own (`noOwnOrigin`), checked

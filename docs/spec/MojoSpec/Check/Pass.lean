@@ -147,16 +147,17 @@ parameter takes, and beginning the next step for any other argument, and
 ends with no parameter, no argument or no mark left.
 :::
 
-:::readable MojoGrimoire.Check.expectCopyArg MojoGrimoire.Check.passPlace
+:::readable MojoGrimoire.Check.passPlace
 *Rule: passing a place.* A place passed to a `read` or `ref` parameter
 must be initialized and of the parameter's type; one passed `mut` must
 also be a place the function may change, before its type is matched:
 a `read` parameter `b: Bool` passed to `mut a: Int` is `immutablePlace`;
 one passed `var` or `deinit`
-is copied implicitly. Copying a function from a place requires the
-parameter names in its type to match, even for an element in a literal.
-A synthesized fieldwise initializer permits different parameter names.
-No argument may be passed `out`. A misfit is
+is copied implicitly, and a function copied so, or passed `read`,
+converts as any value of its type does. A place passed `mut` or `ref` is
+bound, so its type may differ from the parameter's in the names of the
+parameters of functions in it, at any depth. No argument may be passed
+`out`. A misfit is
 reported as the call's fit says.
 :::
 
@@ -171,7 +172,11 @@ a `var` parameter, which Mojo reports after the types but before
 such a use. An index that is itself a call returning a reference, with
 releases around it or not, is typed by reference there, so the value it
 points to is not copied. Errors of a later pass do not count there, nor an index with no type there, such as a literal of
-$`\mathsf{Int}`s of the wrong length, which the call reports later; validation's state is left as it was.
+$`\mathsf{Int}`s of the wrong length, or of elements that do not fit, which the call reports later. An index that
+is a function's name converts to the parameter's type as a name does
+(`nameConverts`). Where the subscript is read late (`lateCheck`), neither
+the copy nor a mismatch of nested names counts. Validation's state is left
+as it was.
 :::
 
 :::readable MojoGrimoire.Check.ArgLoad MojoGrimoire.Check.ArgLoad.retains MojoGrimoire.Check.ArgLoad.borrowedBy
@@ -236,9 +241,9 @@ MojoGrimoire.Check.recheckIntElemArgs_place 18217619883267225992
 
 MojoGrimoire.Check.recheckIntElemArgs_other 4193861416772239125
 
-MojoGrimoire.Check.passPlace 771391285340135654
+MojoGrimoire.Check.passPlace 16889312339437507319
 
-MojoGrimoire.Check.typeFirst 17412808474093772337
+MojoGrimoire.Check.typeFirst 15278594190269885660
 
 MojoGrimoire.Check.ArgLoad 5893403720911883365
 
@@ -251,6 +256,4 @@ MojoGrimoire.Check.exprsDrops 7326167548376719139
 MojoGrimoire.Check.ArgLoad.retains 28635453982112513
 
 MojoGrimoire.Check.ArgLoad.borrowedBy 14158073789765569335
-
-MojoGrimoire.Check.expectCopyArg 15476291891330815805
 ```

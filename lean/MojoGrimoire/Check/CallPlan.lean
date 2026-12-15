@@ -46,12 +46,14 @@ def Node.pass (p : Node prog e) (fit : Fit) (f : Name) (prm : Param)
     let check := fun r => p.run r true none (ArgLoad.call.borrowedBy prm)
     if prm.conv == .out then
       deferMatch? rest typing (throw (CheckError.invalidConvention f))
+    let check := fun r => lateArg prog rest typing e fit prm (check r)
     match ← if passedByValue prog prm then pure none else p.probeLoc with
     | some (os, mq) =>
       let t ← check true
       if prm.conv == .mutable && !mq then
         deferMatch? rest (pure ()) (throw (fit.misfit (CheckError.immutablePlace (os.headD (.var f)))))
-      deferMatch? rest (pure ()) (expectArg fit prm.ty t)
+      deferMatch? rest (pure ())
+        (if prm.conv matches .mutable | .ref then expectBound fit prm.ty t else expectArg fit prm.ty t)
       pure (os, ← mark)
     | none =>
       if prm.conv == .mutable then
@@ -194,12 +196,14 @@ def Args.node (s : State) (a : Args prog args) (f : Name) : Node prog (.call f a
 def Node.unary {a : Expr} (op : UnOp) (arg : Node prog a) : Node prog (.unary op a) :=
   { loc := fun _ => pure none
     run := fun _ _ _ _ => do
-      rejectMisfit (unaryOperandMisfit prog op a (← operandTy prog a)) (do let _ ← typeArg prog a)
+      rejectMisfit (unaryOperandMisfit prog op a (← operandTy prog a)) do
+        discard (typeArg prog a)
+        literalArgs prog a true
       let ta ← arg.run (op != .neg) false none false
       if op == .not && builtinTested ta then rejectFolded
       lift (methodUnaryTy prog op a ta)
     loc_eq := by intros; simp [locOfAs]
-    run_eq := by intros; simp only [checkExprAs, arg.run_eq] }
+    run_eq := by intros; unfold checkExprAs; simp only [arg.run_eq] }
 
 def Node.binary {a b : Expr} (op : BinOp) (left : Node prog a) (right : Node prog b) :
     Node prog (.binary op a b) :=
@@ -208,10 +212,11 @@ def Node.binary {a b : Expr} (op : BinOp) (left : Node prog a) (right : Node pro
       checkBinaryTemps prog (.binary op a b) fun delayed finish =>
         checkBinary prog op a b (typeArg prog a) (typeArg prog b)
           (left.run · delayed none false) (right.run · delayed none false)
-          (match (generalizing := false) a with | .list _ es => ownArgs prog es | _ => pure ())
+          (literalArgs prog a)
+          (literalArgs prog b · true)
           (fun fit prm => do let _ ← checkArg prog fit (binaryMethod op) prm .operand b) finish
     loc_eq := by intros; simp [locOfAs]
-    run_eq := by intros; unfold checkExprAs; simp only [left.run_eq, right.run_eq]; cases a <;> rfl }
+    run_eq := by intros; unfold checkExprAs; simp only [left.run_eq, right.run_eq] }
 
 mutual
 def prepare (prog : Program) (s : State) : (e : Expr) → Node prog e

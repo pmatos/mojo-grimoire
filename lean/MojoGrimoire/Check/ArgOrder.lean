@@ -31,11 +31,22 @@ open MojoGrimoire.Core
 /-- Whether the error `err` of an argument's match comes as an implicit copy
 does, after every argument's misfit: an implicit copy, a literal that
 initializes a `Bool` that no initializer of it takes (`expectLiteralArg`,
-#883), and a rejected cycle that a copy finds (`requireImplicitCopy`,
-#1417). -/
+#883), a rejected cycle that a copy finds (`requireImplicitCopy`, #1417),
+and a function value that differs only in nested names (`nestedRename`,
+#1398). -/
 def copyTier : CheckError → Bool
   | .implicitCopy _ | .noMatchingInit .bool | .recursiveStruct _ => true
+  | .typeMismatch e a => nestedRename e a
   | _ => false
+
+/-- Runs `x` while copies are not checked, so that its errors of the tier
+of copies (`copyTier`) pass. -/
+def withoutCopies {α : Type} (x : CheckM α) : CheckM α := do
+  let copies := (← get).copyChecks
+  modify ({ · with copyChecks := false })
+  let a ← x
+  modify ({ · with copyChecks := copies })
+  pure a
 
 /-- The error that `x`, a match that failed with `err`, reports once its
 errors of the tier of copies (`copyTier`) step aside: while copies are
@@ -47,6 +58,31 @@ def retryCopies {α : Type} (x : CheckM α) (err : CheckError) : CheckM CheckErr
   let err ← tryCatch (do modify ({ · with copyChecks := false }); discard x; pure err) pure
   modify ({ · with copyChecks := true })
   pure err
+
+/-- Runs `x`, and reports an error of the tier of copies (`copyTier`) only
+when `x` without the checks of copies finds no other (`retryCopies`). -/
+def tierLast {α : Type} (x : CheckM α) : CheckM α :=
+  tryCatch x fun err => do throw (← retryCopies x err)
+
+/-- Runs `check`, the match of one argument, which no other follows. A misfit
+of it comes before an error of the tier of copies (`copyTier`), but after an
+error that `typing` finds in the argument's own expressions. -/
+def misfitBeforeCopies {α : Type} (typing : CheckM Unit) (check : CheckM α) : CheckM α :=
+  tryCatch check fun err => do
+    if copyTier err then inTypePhase typing
+    throw (← retryCopies check err)
+
+/-- Runs `check`, the match of an index of a place of type `base`. For a
+list, whose `__getitem__` takes no literal, the misfit of one comes before
+the copies that its match makes, but after an error that `typing` finds in
+the own expressions of its elements. An index of an array, or of another
+type, keeps its elements' copies first, since the compiler converts the
+literal to the element type there (#386). -/
+def listIndexOrder {α : Type} (base : Option Ty) (typing : CheckM Unit) (check : CheckM α) :
+    CheckM α :=
+  match base with
+  | some (.list _) => misfitBeforeCopies typing check
+  | _ => check
 
 /-- The error that `x`, the match of an argument with its parameter, reports
 once it failed with `err`. An error of a later phase than the type phase
@@ -82,6 +118,21 @@ def deferMatch? {α : Type} : Option (CheckError → CheckM Unit) → CheckM Uni
   | some rest, typing, x => tryCatch x fun err => do
     throw (← deferredError rest x err (inTypePhase typing))
 
+/-- Runs `x`, the check of the operand `e`. The getter of a subscript read
+late (`lateGetter`) is called only with the operation that takes `e`, so
+what its match makes in the tier of copies (`copyTier`) waits as a match of
+that operation does (`deferredError`), when `rest` checks what comes after
+`e`. `typing` types `e`'s own expression, in which such an error of an
+inner call stands (#1398). -/
+def lateCheck {α : Type} (prog : Program) (rest : Option (CheckError → CheckM Unit))
+    (typing : CheckM Unit) (e : Expr) (x : CheckM α) : CheckM α :=
+  match rest, e with
+  | some rest, .call f _ | some rest, .withDrops (.call f _) .. =>
+    if lateGetter prog f then tryCatch x fun err => do
+      throw (← if copyTier err then deferredError rest x err (inTypePhase typing) else pure err)
+    else x
+  | _, _ => x
+
 /-- Whether `callee` is the one that the elements of a literal are checked
 for, a list's or an array's (`checkArgs`, `literalCallee`). -/
 def elementCallee (callee : Name) : Bool :=
@@ -91,13 +142,16 @@ def elementCallee (callee : Name) : Bool :=
 says. With nothing after it, a literal that initializes a `Bool` that no
 initializer of it takes (`expectLiteralArg`) still lets its later
 elements' misfits come first when `retry` holds, as for an operand
-(`retryCopies`): `bs == [[1], [x]]` is a type mismatch. An element of a
+(`retryCopies`): `bs == [[1], [x]]` is a type mismatch. An error of the
+tier of copies in such an operand comes once `typing` has typed all its
+elements: `xs == [r[p], nope]` is an unknown variable. An element of a
 literal does not try again: the literal that holds it is tried again as a
 whole. -/
 def deferList? {α : Type} (retry : Bool) :
     Option (CheckError → CheckM Unit) → CheckM Unit → CheckM α → CheckM α
-  | none, _, x => if retry then tryCatch x fun err =>
-      (if err matches .noMatchingInit .bool then retryCopies x err else pure err) >>= throw
+  | none, typing, x => if retry then tryCatch x fun err => do
+      if copyTier err then inTypePhase typing
+      throw (← if err matches .noMatchingInit .bool then retryCopies x err else pure err)
     else x
   | some rest, typing, x => deferMatch? (some rest) typing x
 
@@ -215,6 +269,16 @@ theorem valueAt_of_ne {prog : Program} {t : Ty} {e : Expr} {value : CheckM Ty}
     (h : ∀ f, e ≠ .funRef f) : valueAt prog t e value = value := by
   cases e <;> simp_all [valueAt]
 
+/-- Runs `x`, the check of the argument `e` for `prm`, as `lateCheck` does.
+Without the checks of copies, a misfit of a value with `prm` counts as an
+error of `x`, so that it comes before the copies of a subscript read late. -/
+def lateArg (prog : Program) (rest : Option (CheckError → CheckM Unit)) (typing : CheckM Unit)
+    (e : Expr) (fit : Fit) (prm : Param) (x : CheckM Ty) : CheckM Ty :=
+  lateCheck prog rest typing e do
+    let t ← x
+    unless (← get).copyChecks || prm.conv matches .mutable | .ref do expectArg fit prm.ty t
+    pure t
+
 /-- Checks a value argument at its parameter convention, including the
 implicit copy of a returned reference and the mutability of a transferred
 place. Its match waits as `deferMatch?` says, when `rest` checks what comes
@@ -229,12 +293,14 @@ def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : 
     deferMatch? rest typing (throw (fit.misfit (CheckError.typeMismatch prm.ty .str)))
   if prm.conv == .out then
     deferMatch? rest typing (throw (CheckError.invalidConvention callee))
+  let check := fun r => lateArg prog rest typing e fit prm (check r)
   match ← if passedByValue prog prm then pure none else locOf prog e with
   | some (os, mq) =>
     let t ← check true
     if prm.conv == .mutable && !mq then
       deferMatch? rest (pure ()) (throw (fit.misfit (CheckError.immutablePlace (os.headD (.var callee)))))
-    deferMatch? rest (pure ()) (expectArg fit prm.ty t)
+    deferMatch? rest (pure ())
+      (if prm.conv matches .mutable | .ref then expectBound fit prm.ty t else expectArg fit prm.ty t)
     pure (os, ← mark)
   | none =>
     if prm.conv == .mutable then

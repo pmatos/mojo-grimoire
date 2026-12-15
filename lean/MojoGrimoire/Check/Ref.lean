@@ -110,8 +110,7 @@ def checkRefCall (prog : Program) (project : Signature → Signature) : Expr →
         (fun a _ asRef => checkExprAs prog asRef a)
     | some u, args => do
       readInitReceiver prog p
-      checkOperands prog args
-      unless args.isEmpty do throw (CheckError.noMatchingMethod m)
+      unless args.isEmpty do rejectAfter (ownArgs prog args) (.noMatchingMethod m)
       pure (.list u)
     | none, args => do
       let sig ← calledMethodSig prog t m args.length (typeArgs prog args)

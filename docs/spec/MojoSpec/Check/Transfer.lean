@@ -31,7 +31,7 @@ or one between it and the field has since moved whole. Moving a variable
 whole clears its touches.
 :::
 
-:::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.requireCopyable MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyLastIfList MojoGrimoire.Check.copyLastIfList_list MojoGrimoire.Check.copyLastIfList_other MojoGrimoire.Check.copyPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.transferPlace
+:::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.requireCopyable MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.requireMovable MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.transferPlace
 *Rule: reading and moving a place.* Using a place $`p` as a value copies it
 implicitly: $`p` must be initialized, and its type implicitly copyable,
 while copies are checked (`copyChecks`); a struct copied so must lead to
@@ -42,10 +42,7 @@ or an array whose element type cannot be copied is `violatedConstraint`,
 and a struct that cannot be copied is `notCopyable`. A check that reports an implicit
 copy, or a rejected cycle that a copy finds, is run again without copies
 (`copyLast`), and another error that it
-finds comes first: Mojo reports a copy once the types fit. A list literal
-used as the index of a list reports its misfit before its elements'
-copies (`copyLastIfList`), since it fits no `__getitem__` overload; an
-index of an array, or of another type, keeps the elements' copies first.
+finds comes first: Mojo reports a copy once the types fit.
 Transferring it, $`p\,\hat{}`, needs $`p` initialized and a variable
 that the function may change, owned or held `mut`, not a `read` or `ref`
 parameter (`transferFromBorrowed`); afterwards $`p` is uninitialized and
@@ -58,7 +55,9 @@ through a reference bound with `ref`, even one that may be changed. Mojo rejects
 type and before anything else. Its later errors, which such a transfer
 comes before, are the use of an uninitialized or invalidated value and a
 constant index out of range. These conditions, without the move, are
-what $`q\,\hat{}` before a field or a method needs of $`q`.
+what $`q\,\hat{}` before a field or a method needs of $`q`. While the place
+is only typed, the origin and the right to change the variable are what it
+needs (`requireMovable`), unless the value is used by value.
 :::
 
 :::readable MojoGrimoire.Check.usePlace
@@ -72,15 +71,11 @@ MojoGrimoire.Check.requireImplicitCopy 15827420840906679206
 
 MojoGrimoire.Check.copyLast 7197414805916043892
 
-MojoGrimoire.Check.copyLastIfList 159688377502621028
-
-MojoGrimoire.Check.copyLastIfList_list 10186316974565787411
-
-MojoGrimoire.Check.copyLastIfList_other 10861164778572320463
-
 MojoGrimoire.Check.copyPlace 6536136989762694016
 
 MojoGrimoire.Check.noOwnOrigin 147688500209688485
+
+MojoGrimoire.Check.requireMovable 11050399716995562199
 
 MojoGrimoire.Check.requireTransferable 2250282976008239027
 
