@@ -18,11 +18,13 @@ after the errors of the bodies' types, names and flow, and before a
 constant index out of bounds, as the model does
 ([the order of errors](semantics-error-order.md)).
 
-The messages that refuse a shape of `main` ("'main()' does not accept
-arguments; remove them", "'main()' does not return a value; remove the
-return type") have no pattern: the specification reports one class,
-`noMain`, for a `main` of any shape but no parameters and no result, and
-a pattern would claim a distinction it does not draw. The compiler
+The specification reports one class, `noMain`, for a `main` of any shape
+but no parameters and no result. "'main()' does not accept arguments;
+remove them" maps to `noMain`, with a name slot for `'main()'`, since the
+check of quoted names accepts only words spelled out (#1399). On the 1.4
+nightly it is the first error of `order/type_359_main_list_param_resolves`,
+which needs a class. "'main()' does not return a value; remove the return
+type" maps to `noMain` the same way. The compiler
 checks the shape of the first `main` before a redefinition: after a
 `main()` of no parameters and no result, a second `main` of one signature
 is "redefinition of function 'main' with identical signature", and one

@@ -26,6 +26,18 @@
       "class": "noMain"
     },
     {
+      "pattern": "^'.*' does not accept arguments; remove them$",
+      "class": "noMain"
+    },
+    {
+      "pattern": "^'.*' does not return a value; remove the return type$",
+      "class": "noMain"
+    },
+    {
+      "pattern": "^'deinit' convention is only valid on struct method arguments$",
+      "class": "invalidConvention"
+    },
+    {
       "pattern": "^invalid call to '.*': violated constraint$",
       "class": "violatedConstraint"
     },
@@ -206,7 +218,7 @@
       "class": "typeMismatch"
     },
     {
-      "pattern": "^cannot implicitly convert '.*' value to '.*'( in '.*' initializer| in return value| in assignment| in '.*' argument)?$",
+      "pattern": "^cannot implicitly convert '.*' value to '.*'( in '.*' initializer| in return value| in assignment| in '.*' argument| in collection literal)?$",
       "class": "typeMismatch"
     },
     {

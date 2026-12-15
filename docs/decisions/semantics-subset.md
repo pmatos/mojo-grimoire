@@ -162,8 +162,11 @@ The excluded constructs, each temporary:
   flags now. The receiver's inferred type determines which names count
   (`MojoGrimoire.Parse.compileTimeMember`), as probed on the pin.
   - Lists and arrays have `T`, `IteratorType`, `IteratorOwnedType` and
-    three flags, `__copy_ctor_is_trivial`, `__move_ctor_is_trivial` and
-    `__del__is_trivial`. Array-specific members are tracked in #982.
+    three flags, `__unsafe_is_trivially_copyable`,
+    `__unsafe_is_trivially_movable` and `__unsafe_is_trivially_deinitable`.
+    The 1.4 nightly renamed them from `__copy_ctor_is_trivial`,
+    `__move_ctor_is_trivial` and `__del__is_trivial`, which are now
+    unknown attributes (#1399). Array-specific members are tracked in #982.
   - `Int` and `Bool` have the flags, `MIN`, `MAX` and
     `ConversionToPythonErrorType`. An `Int` also has `MIN_FINITE`,
     `MAX_FINITE`, `DTYPE`, `dtype`, `device_type`, `length`,

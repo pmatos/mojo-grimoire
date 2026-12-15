@@ -91,11 +91,11 @@ private def lacked (traits name : String) (more : List String := []) : Bool :=
 -- The members that a struct has without declaring them. The compiler
 -- accepts some of these programs, or rejects them with no class here; the
 -- model rejects them as `unknownVariable`.
-#guard ["__init__", "__deinit__", "__del__is_trivial", "__move_ctor_is_trivial"].all fun n =>
+#guard ["__init__", "__deinit__", "__unsafe_is_trivially_deinitable", "__unsafe_is_trivially_movable"].all fun n =>
   !lacked "" n
-#guard [("(Copyable)", ["copy", "__copy_ctor_is_trivial"]),
-    ("(ImplicitlyCopyable)", ["copy", "__copy_ctor_is_trivial"]),
-    ("(TrivialRegisterPassable)", ["copy", "__copy_ctor_is_trivial"]),
+#guard [("(Copyable)", ["copy", "__unsafe_is_trivially_copyable"]),
+    ("(ImplicitlyCopyable)", ["copy", "__unsafe_is_trivially_copyable"]),
+    ("(TrivialRegisterPassable)", ["copy", "__unsafe_is_trivially_copyable"]),
     ("(Equatable)", ["__eq__", "__ne__"]),
     ("(Comparable)", ["__eq__", "__ne__", "__le__", "__gt__", "__ge__"]),
     ("(KeyElement)", ["__eq__", "__ne__", "__hash__"]), ("(Hashable)", ["__hash__"]),

@@ -205,8 +205,8 @@ its convention.
 :::readable MojoGrimoire.Check.implicitMembers MojoGrimoire.Check.hasMember
 *Definition: the members of a struct.* A struct has its fields, its
 methods, and members that it does not declare: `__init__`, `__deinit__`,
-`__del__is_trivial` and `__move_ctor_is_trivial` for every struct; `copy`
-and `__copy_ctor_is_trivial` when its values can be copied; `__eq__` and
+`__unsafe_is_trivially_deinitable` and `__unsafe_is_trivially_movable` for every struct; `copy`
+and `__unsafe_is_trivially_copyable` when its values can be copied; `__eq__` and
 `__ne__` with `Equatable`, those and `__le__`, `__gt__` and `__ge__` with
 `Comparable`, those two and `__hash__` with `KeyElement`; `__hash__` with
 `Hashable`; `__isnot__` with `Identifiable`; `write_to` and
@@ -223,7 +223,6 @@ $`S` has and does not declare is an unknown attribute.
 :::
 
 ```pins
-
 MojoGrimoire.Check.findFun 16270698893180978876
 
 MojoGrimoire.Check.fieldTy 7427886314054582242
@@ -268,9 +267,6 @@ MojoGrimoire.Check.validTy 14897567760185473530
 
 MojoGrimoire.Check.declarableTy 9281051138973713621
 
-
-
-
 MojoGrimoire.Check.elemBase 4246322245103355219
 
 MojoGrimoire.Check.byValueIn 16858477290478077470
@@ -289,8 +285,7 @@ MojoGrimoire.Check.operatorNoMatch 14113842280271243426
 
 MojoGrimoire.Check.failedOperator 5481739824526496766
 
-
-MojoGrimoire.Check.implicitMembers 17182946750085067152
+MojoGrimoire.Check.implicitMembers 2982419655766321168
 
 MojoGrimoire.Check.hasMember 16817580416946421624
 
@@ -299,8 +294,4 @@ MojoGrimoire.Check.lackedMember 7853473889590277913
 MojoGrimoire.Check.memberCallError 5741964707538953742
 
 MojoGrimoire.Check.validParams 13586021599146582437
-
-
-
-
 ```

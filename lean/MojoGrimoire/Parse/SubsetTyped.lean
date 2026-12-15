@@ -115,8 +115,8 @@ A list and an array name their element and iterator types. An ordinary
 struct has the move and destruction flags, but the copy flag requires
 copying. An explicit field or method of the struct keeps its meaning. -/
 def compileTimeMember (prog : Program) (t : Ty) (m : Name) : Bool :=
-  let copy := m == "__copy_ctor_is_trivial"
-  let flag := copy || m == "__move_ctor_is_trivial" || m == "__del__is_trivial"
+  let copy := m == "__unsafe_is_trivially_copyable"
+  let flag := copy || m == "__unsafe_is_trivially_movable" || m == "__unsafe_is_trivially_deinitable"
   let scalar := flag || ["MIN", "MAX", "ConversionToPythonErrorType"].contains m
   match t with
   | .list _ | .array .. =>

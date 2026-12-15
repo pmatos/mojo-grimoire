@@ -173,6 +173,7 @@ class, or functions of its own when it has none that fits. -/
 def bodies : List (String × (Program → Program)) := [
   ("notAMethod", fun p => addFun p ⟨"__init__", [⟨.out, "a", .int⟩], .noneType, [.pass], none, false⟩),
   ("notInLoop", fun p => addFun p ⟨"mf", [], .noneType, [.loopExit .breakLoop], none, false⟩),
+  ("invalidConvention", fun p => addFun p ⟨"mf", [⟨.deinit, "a", .int⟩], .noneType, [.pass], none, false⟩),
   ("noMain", fun p => reorder { p with funs := funsOf p }),
   ("invalidSelf", fun p =>
     addStruct p { plainStruct "M1" [("a", .int)] with

@@ -160,7 +160,7 @@ two disagree, the model follows the compiler.
   standard library's prelude that no variable or parameter in scope has
   is `immutablePlace`, before its value is typed, as the compiler reports
   "expression must be mutable" (#411). The names, `preludeNames`, are
-  the 30 traits in `preludeTraits` (#875) and the 139 other names in
+  the 29 traits in `preludeTraits` (#875, #1399) and the 139 other names in
   `preludeNonTraits`, including `String` and `deinit` (#890, #78).
   Probing each identifier in the pin's `std.mojoc` and executables as
   `NAME = 1` and `NAME += 1` also finds `List`. Assigning to this type
