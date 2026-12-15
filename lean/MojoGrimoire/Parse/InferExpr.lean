@@ -151,14 +151,16 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     | none =>
       let hidden := (env.lookup f).isSome
       let typed := Thunk.mk fun _ => inferList prog env [] args
-      match env.overloadCall prog (if hidden then [] else funCandidates prog f) f typed false
-          (inferArgsWith prog env · args (env.reusedArgs prog args typed.get)) .call with
+      let (base, cands) := if hidden then (f, []) else callCandidates prog f
+      let argsFor := fun ps => inferArgsWith prog env ps args (env.reusedArgs prog args typed.get)
+      match env.overloadCall prog cands base typed false argsFor .call with
       | some r => r
       | none =>
       let sig := if hidden then none else (callSig prog f).toOption
       let params := sig.elim
         (if builtinRange prog f && !hidden then rangeParams args.length else []) (·.params)
-      let args' := if f == "len" && !hidden && sig.isNone then inferLenArgs prog env args
+      let args' := if cands.length ≥ 2 then argsFor params
+        else if f == "len" && !hidden && sig.isNone then inferLenArgs prog env args
         else if f == "print" && !hidden && builtinPrint prog then typed.get.map (fun arg => borrowedTransfer (env.printArg prog arg))
         else inferArgs prog env params args
       (.call f args',
@@ -301,9 +303,10 @@ def inferArgs (prog : Program) (env : TyEnv) : List Param → List Expr → List
 /-- `inferArgs`, but each argument that `done` already holds inferred
 (`TyEnv.reusedArgs`) is taken from it, not inferred again. -/
 def inferArgsWith (prog : Program) (env : TyEnv) :
-    List Param → List Expr → List (Option (Param → Expr)) → List Expr
-  | prm :: prms, a :: args, d :: ds =>
-    (match d with | some r => r prm | none => inferArg prog env prm a) ::
+    List Param → List Expr → List (Expr × (Param → Option Expr)) → List Expr
+  | [], _, ds => ds.map (·.1)
+  | prm :: prms, a :: args, (_, reuse) :: ds =>
+    (match reuse prm with | some e => e | none => inferArg prog env prm a) ::
       inferArgsWith prog env prms args ds
   | prms, args, _ => inferArgs prog env prms args
   termination_by _ args _ => (sizeOf args, 5)

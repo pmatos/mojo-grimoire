@@ -119,4 +119,52 @@ private def ambiguousF : Option Outcome := some (.rejected ⟨"main", .ambiguous
   "    return s.m()", "def main():", "    var s = S()", "    print(g(s))"] ==
   some (.rejected ⟨"g", .noMatchingMethod "m"⟩)
 
+-- Construction beside a synthesized initializer (#1405). A tie names
+-- the initializer. An ill-typed element is diagnosed before selection.
+private def construct (arg : String) (param := "x: List[Int]") : List String :=
+  ["@fieldwise_init", "struct W(Copyable, Movable):", "    var n: Int",
+   s!"    def __init__(out self, {param}):", "        self.n = 88",
+   "def main():", s!"    var w = W({arg})", "    print(w.n)"]
+
+#guard runLines (construct "[2]") == some (.rejected ⟨"main", .ambiguousCall "__init__"⟩)
+#guard runLines (construct "[nope]") == some (.rejected ⟨"main", .unknownVariable "nope"⟩)
+
+-- Both an immediate failure and a failed literal conversion after
+-- selection report the declared type.
+#guard runLines (construct "False") == some (.rejected ⟨"main", .noMatchingInit (.struct "W")⟩)
+#guard runLines (construct "[3, 4]" "ref x: List[Int]") ==
+  some (.rejected ⟨"main", .noMatchingInit (.struct "W")⟩)
+
+-- Re-inferring the argument after every choice doubles the work at
+-- each level when the next call sits in a subscript.
+private def nestedInit (n : Nat) : String :=
+  (List.range n).foldl (fun arg _ => "W(xs[n(" ++ arg ++ ")])") "W(0)"
+
+private def indexedInit (binding : String) (depth := 20) : List String :=
+  ["@fieldwise_init", "struct W(Copyable, Movable):", "    var n: Int",
+   "    def __init__(out self, flag: Bool):", "        self.n = 1",
+   "def n(w: W) -> Int:", "    return w.n", "def main():", "    var xs" ++ binding,
+   "    var w = " ++ nestedInit depth, "    print(w.n)"]
+
+#guard prints (indexedInit ": List[Int] = [0]") "0"
+private def getter : List String :=
+  ["@fieldwise_init", "struct S(Copyable, Movable):", "    var n: Int",
+   "    def __getitem__(self, i: Int) -> Int:", "        return self.n"]
+
+-- Exercise deep getter inference independently of the cost of checking
+-- nested getters. A short run also checks the value read.
+#guard prints (getter ++ indexedInit " = S(0)" 3) "0"
+#guard parseSubset ("\n".intercalate (getter ++ indexedInit " = S(0)")) matches .ok _
+#guard parseSubset ("\n".intercalate (getter ++
+  ["@fieldwise_init", "struct W(Copyable, Movable):", "    var n: Bool",
+   "    def __init__(out self, ref flag: Int):", "        self.n = False",
+   "def n(w: W) -> Int:", "    return 0", "def main():", "    var xs = S(0)",
+   "    var w = " ++ nestedInit 20, "    print(w.n)"])) matches .ok _
+
+-- Even when the first argument prevents selection, the extra argument
+-- has already been inferred.
+#guard runLines (construct ((List.range 20).foldl
+  (fun arg _ => "nope, W(" ++ arg ++ ")") "1") "flag: Bool") ==
+  some (.rejected ⟨"main", .unknownVariable "nope"⟩)
+
 end MojoGrimoireTest.Parse.OverloadCalls

@@ -67,7 +67,9 @@ reports an argument that does not fit its parameter by the error itself: a
 type mismatch, a wrong number of arguments, a value that is not a place or
 a place that may not change passed `mut`. An initializer of the type $`t`
 reports every such misfit as `noMatchingInit` $`t`, since Mojo
-tries every initializer and reports only that none fits. A method
+tries every initializer and reports only that none fits. For a struct,
+the error names the declared type even when the argument fails to
+convert after selection of the fieldwise initializer. A method
 or an operator $`m` with several overloads reports it, a wrong number of
 arguments included, as `noMatchingMethod` $`m`, for the same reason.
 A collection conversion that fails after selection of an `extend`
@@ -244,7 +246,7 @@ MojoGrimoire.Check.extendParams 15685511041818127762
 
 MojoGrimoire.Check.extendConversion 13987624038364195891
 
-MojoGrimoire.Check.Fit.misfit 12885464219436240974
+MojoGrimoire.Check.Fit.misfit 2311475933288935357
 
 MojoGrimoire.Check.literalCallee 2275288844265913462
 

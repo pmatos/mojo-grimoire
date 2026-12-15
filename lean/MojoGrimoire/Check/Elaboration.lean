@@ -33,6 +33,13 @@ namespace DeclPreservation
 theorem findStruct_eq (p : Program) (s : Name) :
     findStruct (elabProgram p) s = (findStruct p s).map (elabStruct p) := by
   simp [findStruct, elabProgram, Function.comp_def, elabStruct]
+  split
+  · cases p.structs.find? (fun sd => sd.name == baseName s) with
+    | none => rfl
+    | some sd =>
+      cases hf : sd.fieldwiseInit <;> cases hi : sd.init <;>
+        simp [elabStruct, hf, hi, guard] <;> rfl
+  · rfl
 
 theorem copyingOf_eq (p : Program) (t : Ty) : copyingOf (elabProgram p) t = copyingOf p t := by
   induction t using Ty.ind with

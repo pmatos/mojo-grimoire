@@ -143,8 +143,8 @@ variable, a field or any other expression of a function type is a call of
 that value, as the section "Inference of function values" says. An
 argument passed `mut` or `ref` that is a place is not read, but a
 function's name there is still the function as a value. A call or a method call
-has the result of its signature; a call of an overloaded function or
-method, `f(…)`, `p.m(…)` or $`S.m(…)`, names the declaration that fits
+has the result of its signature; a call of an overloaded function,
+initializer or method names the declaration that fits
 its arguments best and has its result, as the section "Overloads the
 subset keeps" sets out (`TyEnv.overloadCall`); each argument is
 inferred once, for the choice and for the declaration chosen
@@ -272,7 +272,7 @@ $`p` itself.
 ```pins
 MojoGrimoire.Parse.inferPlace 13838682978538503023
 
-MojoGrimoire.Parse.inferExpr 2950601060570933579
+MojoGrimoire.Parse.inferExpr 10030851113814240195
 
 MojoGrimoire.Parse.literalResult 14370620064082935418
 
@@ -286,5 +286,5 @@ MojoGrimoire.Parse.inferLenLiteral 12595717093500115661
 
 MojoGrimoire.Parse.inferList 748304814689087742
 
-MojoGrimoire.Parse.inferArgsWith 17880874892042245836
+MojoGrimoire.Parse.inferArgsWith 13977963810010337580
 ```
