@@ -80,7 +80,8 @@ of it (#191): the resolution of the getter, then of the setter, once `q`
 is typed (`resolveCallee`, #231), then the types of the call of the getter `q[i]`, which is not
 made, so neither its implicit copies, nor a rejected cycle that copying
 its arguments or result finds, nor a later pass's errors count, though a
-cycle inside an index that is no place does, then
+cycle inside the receiver or an index does: each is checked again by
+reference, the elements of a literal index one by one, then
 the type of `v` against what the getter gives (`typeArg`). A literal of
 `Int`s of the wrong length fails later, after the setter's receiver, and a
 literal with no type expected, also under the releases that elaboration
@@ -98,8 +99,10 @@ def checkSetter (prog : Program) (e : Expr) : CheckM Unit := do
     try let _ ← checkExprAs prog false getter
     catch err =>
       if err matches .recursiveStruct _ then
-        for a in args.dropLast do
-          unless a matches .place _ do let _ ← checkExprAs prog true a
+        for a in .place q :: args.dropLast do
+          match a with
+          | .list _ es => for e in es do let _ ← checkExprAs prog true e
+          | _ => let _ ← checkExprAs prog true a
       else unless err matches .implicitCopy _ do throw err
     if let (.ok sig, false) :=
         (callSig prog g, (v matches .list .unknown _ | .withDrops (.list .unknown _) ..) ||
