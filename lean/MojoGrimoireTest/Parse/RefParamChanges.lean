@@ -2,15 +2,12 @@ import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of a place passed to a `ref` parameter when the compiler may take it
-as passed mutably, and so changes it as a whole (#314). The compiler does
-not know the mutability of a `ref` parameter, so passing it, or a `ref`
-binding to one, to another `ref` parameter invalidates the references into
-the elements of a list it holds, as a mutable pass does. A `read`
-parameter, a place reached through `q^`, an array or an `Int` do not, since
-no interior reference of a list is invalidated then, and neither does a
-`ref` binding to the whole list. Each verdict and output is the pinned
-compiler's for the program, probed on the nightly 1.3.0.dev2026111905.
+Tests of a place passed to a `ref` parameter (#314, #1395). A `ref`
+parameter promises read-only access, so passing a place to one changes
+nothing: the references into the elements of a list it holds stay valid,
+whatever the place, and only a `mut` parameter may change it. Each verdict
+and output is the pinned compiler's for the program, probed on the nightly
+1.4.0.dev2026121305.
 -/
 
 namespace MojoGrimoireTest.Parse.RefParamChanges
@@ -87,28 +84,28 @@ private def passList : List String := ["var w: List[Int] = [1]", "f(w)"]
 /-- A `main` that passes an array of lists `v` to `f`. -/
 private def passArray : List String := ["var v: Array[List[Int], 1] = [[1]]", "f(v)"]
 
--- A `ref` parameter passed to another invalidates an interior reference.
-#guard stale (listFn "ref " ["ref r = w[0]", "var n = g(w)", "print(r, n)"]) passList
-#guard stale (listFn "ref " ["print(w[0], g(w))"]) passList
-#guard stale (listFn "ref " ["ref r = w", "ref s = r[0]", "var n = g(r)", "print(s, n)"])
-  passList
-#guard stale (listFn "ref " ["ref r = w", "ref s = w[0]", "var n = g(r)", "print(s, n)"])
-  passList
-#guard stale (listFn "ref " ["ref r = w", "ref s = r", "ref t = s[0]", "var n = g(s)",
-  "print(t, n)"]) passList
--- A `ref binding to the whole list is no interior reference.
+-- A `ref` parameter passed to another invalidates no interior reference.
+#guard prints (listFn "ref " ["ref r = w[0]", "var n = g(w)", "print(r, n)"]) passList ["1 1"]
+#guard prints (listFn "ref " ["print(w[0], g(w))"]) passList ["1 1"]
+#guard prints (listFn "ref " ["ref r = w", "ref s = r[0]", "var n = g(r)", "print(s, n)"])
+  passList ["1 1"]
+#guard prints (listFn "ref " ["ref r = w", "ref s = w[0]", "var n = g(r)", "print(s, n)"])
+  passList ["1 1"]
+#guard prints (listFn "ref " ["ref r = w", "ref s = r", "ref t = s[0]", "var n = g(s)",
+  "print(t, n)"]) passList ["1 1"]
+-- Nor does a `ref` binding to the whole list.
 #guard prints (listFn "ref " ["ref r = w", "var n = g(w)", "print(r, n)"]) passList ["[1] 1"]
--- A field of a `ref` parameter's struct, and a `ref self` method, so too.
-#guard stale (fn "ref " "s: S" ["ref r = s.a[0]", "var n = g(s.a)", "print(r, n)"])
-  ["var s = S([1])", "f(s)"]
-#guard stale (fn "ref " "s: S" ["ref r = s.a[0]", "var n = s.m()", "print(r, n)"])
-  ["var s = S([1])", "f(s)"]
--- A call that returns a reference with such an origin.
-#guard stale (fn "ref " "v: Array[List[Int], 1]" ["ref r = v[0][0]", "var n = h(pick(v))",
-  "print(r, n)"]) passArray
-#guard stale (fn "ref " "v: Array[List[Int], 1]" ["print(v[0][0], h(pick(v)))"]) passArray
--- A `mut` parameter changes the list when passed `ref` too.
-#guard stale (listFn "mut " ["ref r = w[0]", "var n = g(w)", "print(r, n)"]) passList
+-- Nor a field of a `ref` parameter's struct, or a `ref self` method.
+#guard prints (fn "ref " "s: S" ["ref r = s.a[0]", "var n = g(s.a)", "print(r, n)"])
+  ["var s = S([1])", "f(s)"] ["1 1"]
+#guard prints (fn "ref " "s: S" ["ref r = s.a[0]", "var n = s.m()", "print(r, n)"])
+  ["var s = S([1])", "f(s)"] ["1 1"]
+-- Nor a call that returns a reference with such an origin.
+#guard prints (fn "ref " "v: Array[List[Int], 1]" ["ref r = v[0][0]", "var n = h(pick(v))",
+  "print(r, n)"]) passArray ["1 1"]
+#guard prints (fn "ref " "v: Array[List[Int], 1]" ["print(v[0][0], h(pick(v)))"]) passArray ["1 1"]
+-- Nor a `mut` parameter passed `ref`.
+#guard prints (listFn "mut " ["ref r = w[0]", "var n = g(w)", "print(r, n)"]) passList ["1 1"]
 -- A `ref` parameter is no place to pass `mut`: it may not be changed.
 #guard match runWith (listFn "ref " ["var n = gm(w)", "print(n)"]) passList with
   | some (.rejected ⟨"f", .immutablePlace _⟩) => true

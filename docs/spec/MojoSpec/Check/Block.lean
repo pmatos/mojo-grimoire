@@ -82,11 +82,11 @@ declaration's name and which struct types have no fields.
 ```pins
 MojoGrimoire.Check.checkCond 5205366973226968118
 
-MojoGrimoire.Check.checkStmt 7934708728109941746
+MojoGrimoire.Check.checkStmt 12552132834491109422
 
 MojoGrimoire.Check.checkScope 12124084810783980656
 
-MojoGrimoire.Check.checkBlock 6006976491845296494
+MojoGrimoire.Check.checkBlock 4376426507525140249
 
 MojoGrimoire.Check.checkStmt_expr 2285130373008814901
 
@@ -104,7 +104,7 @@ MojoGrimoire.Check.bodyStates_congr 1295366060735704204
 
 MojoGrimoire.Check.bodyStates_of_no_out 11970317655809950363
 
-MojoGrimoire.Check.checkBlock_cons 10180833175611642260
+MojoGrimoire.Check.checkBlock_cons 16907860254475444158
 
 MojoGrimoire.Check.checkBlock_nil 15288416783403398730
 ```

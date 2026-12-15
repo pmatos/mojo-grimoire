@@ -230,7 +230,6 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
   if let some g ← valueSubscript prog p then
     return ← assignGetter prog p g fun t => checkInitValue prog t e value
   let k ← mark
-  let before := (← get).interior
   rejectBinarySelf prog p e
   checkIndices prog p
   unless ← throughGetter prog p do let _ ← placeTy prog p
@@ -244,6 +243,7 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
       throw err
     expect (← placeTy prog p) t
   checkConstructed prog p e
+  requireUnchanged prog p k
   if let .index q i := p then
     if (← placeTy prog q) == .int then
       requireUnchanged prog q k
@@ -253,7 +253,6 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
   let v ← lookup x
   if splitPlace.indexed p || v.access matches .alias .. then
     let s ← get
-    set { s with interior := before }
     let _ ← readPlace prog p
     set s
     return
@@ -279,10 +278,10 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     if (← get).vars.any (·.name == x) then
       typedFirst (valueOwn prog e) (throw (CheckError.duplicate x))
     let (t, origins, m) ← refTarget prog sig.name e
-    let sub ← refSubscripts prog e
+    let shapes ← refShapes prog e
     let tmp ← tempOrigin prog true e
     let dead ← consumedTemp prog e
-    modify fun s => { s with vars := bindOrigins x t origins m sub tmp dead s.vars }
+    modify fun s => { s with vars := bindOrigins x t origins shapes m tmp dead s.vars }
   | .assign p e => checkAssign prog p e
   | .expr e => match e with
     | .place p => do
@@ -333,8 +332,8 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
         throw (CheckError.escapingReference sig.name)
       let (t, located) ← refReturn prog sig.name e sig.result
       expect sig.result t
-      let some (origins, _) := located | throw (CheckError.escapingReference sig.name)
-      unless (← origins.allM (withinOrigin prog os)) && !(← tempOrigin prog true e) do
+      let some _ := located | throw (CheckError.escapingReference sig.name)
+      unless (← refShapes prog e).all (withinOrigin os) && !(← tempOrigin prog true e) do
         throw (CheckError.escapingReference sig.name)
     checkExit prog
     modify fun s => { s with live := false }

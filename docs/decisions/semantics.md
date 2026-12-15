@@ -245,10 +245,11 @@ two disagree, the model follows the compiler.
 - Returns, the state at a return, and the receiver of a method that
   declares its `self` `out` are on
   [semantics-returns.md](semantics-returns.md).
-- A location passed `mut` or mutably to `ref` must be exclusive (#381).
-  The same applies to a `read` borrow with several origins that all pass
-  on mutability (#86). The manual exempts `Int` and `Bool`, but the
-  compiler rejects aliasing mutable arguments of any type. An `Int`,
+- A location passed `mut` must be exclusive (#381); every other borrow,
+  `ref` and a `read` with several origins included, is immutable and may
+  overlap another (#86, #1395). A call building its result in a place may
+  not borrow what invalidates it (#1396). The manual exempts `Int` and
+  `Bool`, but the compiler rejects aliasing mutable arguments of any type. An `Int`,
   `Bool` or `TrivialRegisterPassable` struct passed to `read` is copied,
   so it never clashes (#217).
 - After an `if`, a part counts as initialized if every path to the join leaves

@@ -11,7 +11,8 @@ The decision log held this summary of the entry until 2026-12-10,
 when it came to keep one line for each entry and the fields moved here
 (#853).
 
-- Date: 2026-11-21
+- Date: 2026-11-21;
+  resolved 2026-12-14 at the move to the nightly 1.4.0.dev2026121305 (#1392)
 - Mojo release and commit: nightly 1.3.0.dev2026111905 (D-0007)
 - Program: `tests/conformance/arrays/compare_beside_printing_deinit.mojo`
 - Compiler: an optimized build compares two one-element arrays as equal
@@ -21,8 +22,8 @@ when it came to keep one line for each entry and the fields moved here
   provisional.
 - Decision and rationale: the fixed compiler compares the elements, as
   `-O0` and every control do ([evidence](#evidence)).
-- Upstream report: not filed; [the draft](compiler-bugs/d0010.json)
-  awaits the human.
+- Upstream report: none needed, since the nightly 1.4.0.dev2026121305
+  fixes it ([detail](#resolved-at-the-move-to-140dev2026121305)).
 
 ## Program
 
@@ -82,3 +83,14 @@ The fixed compiler compares the elements one by one:
 Only the optimized build disagrees. So the human ruled on 2026-11-21 that
 this is a compiler bug (#235). The ruling is provisional, until the human
 has discussed it with Modular.
+
+## Resolved at the move to 1.4.0.dev2026121305
+
+The nightly 1.4.0.dev2026121305 prints `del 1`, `del 2`, `False True`
+at the default level and with `-O0`, as the model does, and `known.json`
+no longer lists its program (#1392).
+
+## Upstream report
+
+None needed, since the nightly 1.4.0.dev2026121305 fixes it. The draft
+stays in [its record](compiler-bugs/d0010.json), unfiled.

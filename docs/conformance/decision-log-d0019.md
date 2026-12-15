@@ -6,7 +6,8 @@ whose summary is in the decision log.
 
 ## Summary
 
-- Date: 2026-12-10
+- Date: 2026-12-10;
+  retired 2026-12-14 at the move to the nightly 1.4.0.dev2026121305 (#1396)
 - Mojo release and commit: nightly 1.3.0.dev2026111905 (D-0007)
 - Programs: four in `tests/conformance/lists/`
   ([below](#programs)).
@@ -21,8 +22,8 @@ whose summary is in the decision log.
   once the call has read the list, at the store, as the pin does when the
   call is nested in the value or reads another element of the list
   ([evidence](#evidence)). The model did so already.
-- Upstream report: not filed; [the draft](compiler-bugs/d0019.json)
-  awaits the human.
+- Upstream report: none needed, since the nightly 1.4.0.dev2026121305
+  rejects the program ([detail](#retired-at-the-move-to-140dev2026121305)).
 
 ## Programs
 
@@ -108,3 +109,19 @@ so the model needs no change.
 
 #685 asks for a ruling on the `ref` form with the same evidence; the
 ruling on #453 names that form too.
+
+## Retired at the move to 1.4.0.dev2026121305
+
+The nightly 1.4.0.dev2026121305 rejects the reproducer, "aliasing values
+passed immutably to 'l' argument and constructed as a result in 'lfirst'
+call", so no destroyed element is read. The human ruled on 2026-12-14
+that this rejection is the language (#1393), and the model follows it: a
+call that builds its result in place may not borrow, even immutably, a
+place whose change invalidates the destination, `argumentExclusivity`
+(#1396). `known.json` no longer lists its programs, and the ruling
+retires #685, the `ref` form, with it.
+
+## Upstream report
+
+None needed, since the nightly 1.4.0.dev2026121305 rejects the program.
+The draft stays in [its record](compiler-bugs/d0019.json), unfiled.

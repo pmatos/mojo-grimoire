@@ -118,7 +118,8 @@ corrected against the compiler's recorded results (#25):
   name the places those evaluated indices give, not the expressions
   written for them, so that the index is evaluated once (`locatedDrops`).
   The assignment then evaluates its value, locates the element in the
-  list as the value left it (D-0002), and destroys the old value after
+  list as the value left it, which the value cannot change (#1396), and
+  destroys the old value after
   storing the new one, unless elaboration destroyed it first: a value that
   an operation builds in place destroys its old element before it runs
   (#309). Through a whole `ref`

@@ -138,7 +138,11 @@ def resolvePlace (vars : List VarState) (p : Place) : List Place :=
   | some ⟨_, _, .alias os _ _ _, _, _, _, _, _⟩ => os.map (rebase · p)
   | _ => [p]
 
-/-- The shape of the place `p`. -/
+/-- The shape of the place `p`. A place reached through a reference into a
+part of an origin, taken as the same path in the origin, may name fields
+that the origin lacks (`resolvePlace`, #1395): its fields are steps by name,
+and an element below one is an element of a list, as the compiler takes
+it. -/
 def shapeOf (prog : Program) : Place → CheckM Shape
   | .var x => pure (x, [])
   | .field p f => do
@@ -146,10 +150,11 @@ def shapeOf (prog : Program) : Place → CheckM Shape
     pure (x, steps ++ [.field f])
   | .index p _ => do
     let (x, steps) ← shapeOf prog p
-    let step := match ← placeTy prog p with
-      | .list _ => ShapeStep.listElem
-      | .int => .intElem
-      | _ => .arrayElem
+    let step ← tryCatch (do
+      pure (match ← placeTy prog p with
+        | .list _ => ShapeStep.listElem
+        | .int => .intElem
+        | _ => .arrayElem)) fun _ => pure .listElem
     pure (x, steps ++ [step])
   | .transferred p => shapeOf prog p
 
@@ -160,11 +165,33 @@ that cannot be typed is left to the checking that reports its error. -/
 def intIndexed (prog : Program) (p : Place) : CheckM Bool :=
   tryCatch (do pure ((← shapeOf prog p).2.contains .intElem)) fun _ => pure false
 
+/-- The steps `ss` with the elements of arrays left out: an array keeps
+its elements in place, so the compiler names an element of an array by
+the array's own path. A path below a reference into a part of an origin,
+taken by name in the origin, may hold an array where the origin holds a
+list (#1395). -/
+def inPlace (ss : List ShapeStep) : List ShapeStep :=
+  ss.filter (· != .arrayElem)
+
 /-- Whether changing the place of shape `m` as a whole invalidates a
 reference into the place of shape `o`: `o` is inside an element of a list
-that `m` holds. -/
+that `m` holds, the elements of arrays left out of both (`inPlace`). -/
 def invalidates (m o : Shape) : Bool :=
-  m.1 == o.1 && m.2.isPrefixOf o.2 && (o.2.drop m.2.length).contains .listElem
+  let a := inPlace m.2
+  let b := inPlace o.2
+  m.1 == o.1 && a.isPrefixOf b && (b.drop a.length).contains .listElem
+
+/-- The shapes of the places that the place `p` may be: through a
+reference bound with `ref`, the shapes of what it points to, each
+followed by the steps of `p` below the reference, which its own type
+gives; otherwise the shape of `p`. A subscript of a reference that a call
+returns into a part of its origin is so an element of a list when the
+reference is a list, as the compiler reads it (#1395). -/
+def placeShapes (prog : Program) (p : Place) : CheckM (List Shape) := do
+  let (_, steps) ← shapeOf prog p
+  match (← get).vars.find? (·.name == (splitPlace p).1) with
+  | some ⟨_, _, .alias _ ss _ _, _, _, _, _, _⟩ => pure (ss.map fun (x, s) => (x, s ++ steps))
+  | _ => pure [((splitPlace p).1, steps)]
 
 /-- Rejects unless the place `p` of the variable `v` is initialized, with no
 part moved out or built from its fields at or below it: a part moved out
@@ -175,6 +202,35 @@ def requireInit (v : VarState) (p : Place) : CheckM Unit := do
   unless initialized v.uninit q && !(v.moved ++ v.pieces).any (q.isPrefixOf ·) do
     flowThrow (CheckError.uninitializedUse p)
 
+/-- The longest prefix of the place `p` that has a type: `p` itself, or,
+for a place below a reference into a part of an origin, taken as the same
+path in the origin (`resolvePlace`), the part of the origin that the path
+reaches before it names a field the origin lacks. The compiler reads that
+prefix (#1395). -/
+def typedPrefix (prog : Program) (p : Place) : CheckM Place :=
+  tryCatch (do let _ ← placeTy prog p; pure p) fun _ =>
+    match p with
+    | .field q _ | .index q _ | .transferred q => typedPrefix prog q
+    | .var _ => pure p
+
+/-- Rejects unless the place `p` may be read: initialized, and, through a
+reference, the reference still valid and the same place in every place it
+may point into initialized (`readPlace`). In an origin, that place is its
+longest prefix with a type (`typedPrefix`): through a reference into a part
+of an origin, the path below it is the same in the origin, by name, and
+the compiler reads as much of it as the origin has (#1395). -/
+def requireReadable (prog : Program) (p : Place) : CheckM Unit := do
+  let v ← lookup (splitPlace p).1
+  match v.access with
+  | .alias os _ _ _ =>
+    let s ← get
+    if s.stale.contains v.name then
+      flowThrow (CheckError.invalidatedReference p)
+    for o in os.map (rebase · p) do
+      let o ← typedPrefix prog o
+      requireInit (← lookup (splitPlace o).1) o
+  | _ => requireInit v p
+
 /-- The type of a place that is initialized, so that its value may be read;
 it rejects a use of a part that is uninitialized. A place reached through a
 reference needs the reference still valid, and the same place in every
@@ -183,14 +239,7 @@ other parts died or were moved out still reads the parts that remain
 (#917). -/
 def readPlace (prog : Program) (p : Place) : CheckM Ty := do
   let t ← placeTy prog p
-  let v ← lookup (splitPlace p).1
-  match v.access with
-  | .alias os _ _ _ =>
-    let s ← get
-    if s.stale.contains v.name || s.interior.contains v.name then
-      flowThrow (CheckError.invalidatedReference p)
-    for o in os.map (rebase · p) do requireInit (← lookup (splitPlace o).1) o
-  | _ => requireInit v p
+  requireReadable prog p
   pure t
 
 end MojoGrimoire.Check

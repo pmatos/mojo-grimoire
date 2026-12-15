@@ -20,8 +20,7 @@ How a function holds each parameter when its body starts.
 
 :::readable MojoGrimoire.Check.paramState
 *Definition: parameters on entry.* A `read` parameter is read-only, a
-`ref` parameter held as one, read-only too but subscripted as one that
-may change, a `mut` parameter mutable, a `var` parameter owned, and the
+`ref` parameter held as one, read-only too, a `mut` parameter mutable, a `var` parameter owned, and the
 `self` of `__deinit__` dying. An `out` parameter is constructing.
 By default it holds no value, so the body must fill its fresh cell.
 The rules for `out self` in `bodyStates` account for the receiver's type

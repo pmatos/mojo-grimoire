@@ -70,7 +70,7 @@ any other use copies it implicitly.
 ```pins
 MojoGrimoire.Check.requireImplicitCopy 15827420840906679206
 
-MojoGrimoire.Check.copyLast 7930161846546479300
+MojoGrimoire.Check.copyLast 7197414805916043892
 
 MojoGrimoire.Check.copyLastIfList 159688377502621028
 
@@ -80,7 +80,7 @@ MojoGrimoire.Check.copyLastIfList_other 10861164778572320463
 
 MojoGrimoire.Check.copyPlace 6536136989762694016
 
-MojoGrimoire.Check.noOwnOrigin 372961796590510753
+MojoGrimoire.Check.noOwnOrigin 147688500209688485
 
 MojoGrimoire.Check.requireTransferable 2250282976008239027
 

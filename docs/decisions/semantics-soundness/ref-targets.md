@@ -35,7 +35,7 @@ outside instantiation, the target follows from `wrapped_call` and
 the releases keep the shape. The other checks of the statement read only
 names, declared types and access modes, so they agree in any two states
 of the same shape. These are `tempOrigin` (by the argument of
-`lateCall_agrees`) and `refSubscripts`, and for a `return` also
+`lateCall_agrees`) and `refShapes`, and for a `return` also
 `locOfAs` and `withinOrigin`'s shapes. A `return` then runs `checkExit`,
 which reads ownership records, so it does not agree that way: it belongs
 to the flow work of step 3. A returned reference's origins are
@@ -47,9 +47,8 @@ PR #580 proved the binding case on top of `wrapped_call` (commit
 `tempOrigin_agrees`, `refSubscripts_agrees`, `refDecl_wrapped`). The
 module was removed before merge under the rule that proof code nothing
 uses is deleted. Step 2 writes it again with the statement that consumes
-it. Since #552, `refSubscripts` reads `possibleLocation`, which is
-`locOfAs` with `subscriptsMutable`, so that lemma follows #552's
-`locOfAs`.
+it. Since #1395 a `ref` binding records no subscript mutability, and
+`refSubscripts` is gone, so step 2 needs no lemma for it.
 
 ## Other call-shape tests
 

@@ -99,9 +99,10 @@ private def at_ (p : Place) (i : Int) : Place := .index p (.int i)
 #guard stale ["ref e = xs[1]", "xs.append(3)", "print(e)"] e
 #guard stale ["ref e = xs[1]", "print(xs.pop())", "print(e)"] e
 #guard stale ["ref e = xs[1]", "print(grow(xs))", "print(e)"] e
-#guard stale ["ref e = xs[0]", "touch(xs)", "print(e)"] e
 #guard stale ["ref e = xs[0]", "xs = [9]", "print(e)"] e
 #guard stale ["ref e = xs[1]", "xs.append(3)", "e = 4"] e
+-- A list passed `ref` is not changed (#1395).
+#guard prints ["ref e = xs[0]", "touch(xs)", "print(e)"] ["1"]
 -- ... or by a change to a place that holds the list.
 #guard stale ["ref e = s.xs[0]", "s.xs.append(1)", "print(e)"] e
 #guard stale ["ref e = s.xs[0]", "touchS(s)", "print(e)"] e
@@ -172,8 +173,13 @@ private def at_ (p : Place) (i : Int) : Place := .index p (.int i)
 #guard prints ["s.r = s.rs.pop()", "print(s.r.v)"] ["2"]
 #guard prints ["rs[0] = rs[1].make()", "print(rs[0].v)"] ["2"]
 #guard prints ["rs[0] = s.rs.pop()", "print(rs[0].v)"] ["2"]
-#guard prints ["rs[0] = mkRead(rs)", "print(rs[0].v)"] ["2"]
-#guard prints ["xs[0] = two(xs.pop(), 1)", "print(xs[0])"] ["3"]
-#guard prints ["xs[0] = xs.pop() + 1", "print(xs[0])"] ["3"]
+-- A result built in an element may not borrow its list (#1396), and a
+-- value that changes the list invalidates the element it is stored in.
+#guard runLines (prog ["rs[0] = mkRead(rs)", "print(rs[0].v)"]) matches
+  some (.rejected ⟨"main", .argumentExclusivity _⟩)
+#guard runLines (prog ["xs[0] = two(xs.pop(), 1)", "print(xs[0])"]) matches
+  some (.rejected ⟨"main", .invalidatedReference _⟩)
+#guard runLines (prog ["xs[0] = xs.pop() + 1", "print(xs[0])"]) matches
+  some (.rejected ⟨"main", .invalidatedReference _⟩)
 
 end MojoGrimoireTest.Parse.StaleRefs

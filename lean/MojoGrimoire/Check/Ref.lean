@@ -15,9 +15,9 @@ needs the place it uses initialized in every origin, so a value cannot be
 moved away and then used through a reference to it.
 
 A function returns a reference within its own origin: each origin of the
-returned reference is a parameter the origin names, or an element of an
-array, at any depth, of one. The compiler gives a field and an element of a
-list an origin of their own. A `read` parameter of type `Int` or `Bool` has
+returned reference is a parameter the origin names, or a part of one
+through fields and elements of arrays, at any depth. An element of a
+list has an origin of its own. A `read` parameter of type `Int` or `Bool` has
 no memory origin, so an origin may not name one, which the checker reports
 where a body first uses the function, and at the function's own place
 when no other declaration's resolution may fail first (#225, #231).
@@ -176,7 +176,7 @@ def locatePlace (prog : Program) (p : Place) : CheckM Ty := do
   match v.access with
   | .alias _ _ _ _ =>
     let s ← get
-    if s.stale.contains v.name || s.interior.contains v.name then
+    if s.stale.contains v.name then
       flowThrow (CheckError.invalidatedReference p)
   | _ => pure ()
   pure t
@@ -294,24 +294,12 @@ def valueReturn (prog : Program) : Expr → CheckM Bool
   | .place _ | .transfer _ => pure false
   | e => do pure !(← refCall prog e)
 
-/-- Whether a reference bound to `e` with `ref` is subscripted as one that
-may change: whether the compiler may take `e` as passed mutably
-(`subscriptsMutable`, `possibleLocation`). The compiler does not know the
-mutability of a `ref` parameter, so it subscripts a reference to one as
-one that may change, though the reference may not be changed through. An
-element of a place reached through `q^` is subscripted as one that may not
-(`elementThroughTransfer`). -/
-def refSubscripts (prog : Program) (e : Expr) : CheckM Bool := do
-  match e with
-  | .place p => pure (refAccess (← get).vars p Access.subscriptsMutable)
-  | e => pure (((← possibleLocation prog e).map (·.2)).getD false)
-
-/-- Whether a returned reference to the place `o` stays within the origin
-`os`: with its indices into arrays left out, `o` is a parameter that `os`
-names. The compiler gives a field and an element of a list an origin of
-their own, while an element of an array stays within the array's. -/
-def withinOrigin (prog : Program) (os : List Name) (o : Place) : CheckM Bool := do
-  let (x, steps) ← shapeOf prog o
-  pure (os.contains x && steps.all (· == .arrayElem))
+/-- Whether a returned reference to a place of shape `o` stays within the
+origin `os`: `o` is a parameter that `os` names, or a part of one through
+fields and elements of arrays, named or not. An element of a list has an
+origin of its own, the list's interior, also through a part that is not
+named. -/
+def withinOrigin (os : List Name) (o : Shape) : Bool :=
+  os.contains o.1 && !o.2.contains .listElem
 
 end MojoGrimoire.Check

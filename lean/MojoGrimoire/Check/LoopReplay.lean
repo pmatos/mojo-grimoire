@@ -73,8 +73,7 @@ def loop (prog : Program) (c : Expr) (exits : Bool) (body : Replay) : Replay := 
   let s1 := if exits then joinWithEdge e1 e1.continues else e1
   checkLoop pre s1
   let head := { pre with vars := List.zipWith joinMay pre.vars s1.vars,
-                         stale := union pre.stale s1.stale,
-                         interior := union pre.interior s1.interior }
+                         stale := union pre.stale s1.stale }
   let replay ← if s1.live && head != pre then do
     set head
     checkCond prog c

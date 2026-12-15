@@ -93,10 +93,10 @@ private def v (x : Name) : Place := .var x
     ["var b: List[Int] = [1]", "return b^"] == rejects (.escapingReference "f")
 #guard checkF "def f(var a: List[Int], b: List[Int]) -> ref [b] List[Int]:" ["return a^"] ==
   rejects (.escapingReference "f")
-#guard checkF "def f(mut a: W) -> ref [a] List[Int]:" ["return a.x^"] ==
-  rejects (.escapingReference "f")
-#guard checkF "def f(mut a: W) -> ref [a] List[Int]:" ["return a^.x"] ==
-  rejects (.escapingReference "f")
+-- A field shares its struct's origin, so it may be returned, through `^`
+-- too, which is ignored as for `return a^` (#1395).
+#guard checkF "def f(mut a: W) -> ref [a] List[Int]:" ["return a.x^"] == prints ["1"]
+#guard checkF "def f(mut a: W) -> ref [a] List[Int]:" ["return a^.x"] == prints ["1"]
 
 -- The type comes before the origin. An `Int` element's `^` has no effect.
 #guard checkF "def f(mut a: List[Int]) -> ref [a] Int:" ["return a^"] ==
