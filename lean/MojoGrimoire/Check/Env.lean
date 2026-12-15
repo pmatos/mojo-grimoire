@@ -325,7 +325,7 @@ def fieldNames (prog : Program) : Ty → List Name
 mutual
 /-- Whether a parameter or a field may be declared with the type `t`:
 `Int`, `Bool`, a struct of the program, a list or an array of such values,
-or a function type whose parameters have distinct names when named,
+or a function type with unnamed parameters before distinct named ones,
 whose parameter types are such types and whose result is
 one or `None` (#418). -/
 def validTy (prog : Program) : Ty → Bool
@@ -333,7 +333,8 @@ def validTy (prog : Program) : Ty → Bool
   | .struct s => Ty.struct s == errorTy prog || (findStruct prog s).isSome
   | .list t | .array t _ => validTy prog t
   | .fn ps r _ =>
-    (repeatedParam [] ps).isNone && (validParams prog ps && (r == .noneType || validTy prog r))
+    !badOrderInParams false ps && (repeatedParam [] ps).isNone &&
+      validParams prog ps && (r == .noneType || validTy prog r)
   | .str | .noneType | .unknown => false
 
 /-- Whether each parameter of a function type has a type that a parameter

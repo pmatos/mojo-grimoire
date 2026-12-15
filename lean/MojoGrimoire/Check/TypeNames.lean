@@ -56,11 +56,28 @@ def hiddenTypeError (x : Name) : CheckError :=
       .missingMethod (.struct (x.drop "$setterOnly:".length).toString) "__getitem__"
     else .valueAsType x
 
-/-- The error of a type that no value may have, for a name in it that names
-no type of the program: `hiddenTypeError` when a variable hides the name
+mutual
+/-- Whether a function type in this annotation has an unnamed parameter
+after a named one. This is decided before resolving names (#1409). -/
+def badParamOrder : Ty → Bool
+  | .list u | .array u _ => badParamOrder u
+  | .fn ps r _ => badOrderInParams false ps || badParamOrder r
+  | _ => false
+
+/-- Each nested function type starts with its own parameter list. -/
+def badOrderInParams (named : Bool) : FnParams → Bool
+  | .nil => false
+  | .cons x _ t ps =>
+    (named && x.isNone) || badParamOrder t || badOrderInParams x.isSome ps
+end
+
+/-- The error of a type that no value may have, first for parameter order,
+then for a name in it that names no type of the program:
+`hiddenTypeError` when a variable hides the name
 (`Ty.hidden`), and `unknownVariable` when it names a struct that the program
 does not declare (#237). -/
 def typeNameError (prog : Program) (t : Ty) : Option CheckError :=
+  if badParamOrder t then some (.invalidType t) else
   match t.hidden with
   | some x => some (hiddenTypeError x)
   | none => (unknownTyName prog t).map .unknownVariable

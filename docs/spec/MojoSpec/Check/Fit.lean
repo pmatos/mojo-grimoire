@@ -125,7 +125,8 @@ construction, and `noMatchingMethod` in an explicit initialization
 :::
 
 :::readable MojoGrimoire.Check.rejectTypeName
-*Rule: a type that names no type.* A type in which a variable hides a name
+*Rule: a type that names no type.* An unnamed parameter after a named
+one gives `invalidType` first. A type in which a variable hides a name
 is `valueAsType` of the name, and a type that names a struct the program
 does not declare is `unknownVariable`: the type of a declared variable,
 before any other error of its declaration, and that of

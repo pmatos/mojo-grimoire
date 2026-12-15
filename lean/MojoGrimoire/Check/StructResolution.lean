@@ -16,25 +16,15 @@ open MojoGrimoire.Core
 
 /-- Whether the struct `sd` synthesizes the initializer that
 `@fieldwise_init` gives: it is `@fieldwise_init`, declares no initializer
-that repeats it (`repeatedFieldwise`), and is no `TrivialRegisterPassable`
-struct with a field that is not register-passable (`trivialMisfit`). -/
-def synthesizesFieldwise (prog : Program) (sd : StructDecl) : Bool :=
-  sd.fieldwiseInit && !repeatedFieldwise sd && !trivialMisfit prog sd
-
-/-- Whether the struct `sd` is register-passable: it declares
-`TrivialRegisterPassable` or `RegisterPassable`. -/
-def passedInRegisters (sd : StructDecl) : Bool :=
-  sd.registerPassable || sd.conformances.contains "RegisterPassable"
-
-/-- Whether the struct `v` is register-passable (`passedInRegisters`). -/
-def registerPassableStruct (prog : Program) (v : Name) : Bool :=
-  (findStruct prog v).any passedInRegisters
+that repeats it (`repeatedFieldwise`), subject to the field checks below. -/
+def synthesizesFieldwise (sd : StructDecl) : Bool :=
+  sd.fieldwiseInit && !repeatedFieldwise sd
 
 /-- Whether the struct `sd` waits, while it is resolved, for every struct
 that its fields reach: it synthesizes a fieldwise initializer
 (`synthesizesFieldwise`) or is register-passable. -/
-def waitingStruct (prog : Program) (sd : StructDecl) : Bool :=
-  synthesizesFieldwise prog sd || passedInRegisters sd
+def waitingStruct (sd : StructDecl) : Bool :=
+  synthesizesFieldwise sd || passedInRegisters sd
 
 mutual
 /-- Checks the type `u` within the type `t` of a field of the struct `sd`
@@ -70,12 +60,14 @@ def checkParamNames (prog : Program) (sd : StructDecl) (t : Ty) (seen : List Nam
 end
 
 /-- Checks that each field of the struct `sd` has a declarable type, in
-order, each from left to right (`checkTyNames`): the conformances of the
+order, each first for parameter order, then from left to right
+(`checkTyNames`): the conformances of the
 structs it names, its unknown names and its repeated parameter names, in
 the order they are written, and then any other type that no field may
 have (#1394). -/
 def checkFieldTypes (prog : Program) (sd : StructDecl) : Except Rejection Unit := do
   for (_, t) in sd.fields do
+    if badParamOrder t then throw ⟨sd.name, .invalidType t⟩
     checkTyNames prog sd t t
     unless validTy prog t do throw ⟨sd.name, typeError prog t⟩
 
@@ -94,17 +86,17 @@ def queueBound (prog : Program) : Nat :=
 /-- Whether the struct `sd` waits, while it is resolved, for the struct
 that its field of type `t` reaches: `sd` waits for every struct its
 fields reach (`waitingStruct`), or `t` nests lists or arrays. -/
-def waitsFor (prog : Program) (sd : StructDecl) (t : Ty) : Bool :=
-  waitingStruct prog sd || nestedContainer t
+def waitsFor (sd : StructDecl) (t : Ty) : Bool :=
+  waitingStruct sd || nestedContainer t
 
 /-- Whether the field of type `t` of the struct `sd`, which leads to the
 struct `v` still being resolved, cannot move, so that the fieldwise
 initializer that `sd` synthesizes cannot be: it leads to `v` not through a
 list, and `v` is `sd` itself or one of the structs `pending` that wait for
 `sd`. -/
-def fieldwiseCycle (prog : Program) (sd : StructDecl) (pending : List Name) (t : Ty)
+def fieldwiseCycle (sd : StructDecl) (pending : List Name) (t : Ty)
     (v : Name) : Bool :=
-  synthesizesFieldwise prog sd && !throughList t && (v == sd.name || pending.contains v)
+  synthesizesFieldwise sd && !throughList t && (v == sd.name || pending.contains v)
 
 /-- Resolves the declaration of the struct `s`, as the compiler's first
 pass does at its place in the source, or earlier, when a struct resolved
@@ -133,12 +125,17 @@ Then the fields, in two passes. First, each field that is a list or an
 array of a struct leads to that struct, if it is not resolved yet. A
 struct that declares no destructor (`declaresDestructor`) gets one
 synthesized, which needs each such field's struct, and so does a struct
-that synthesizes a fieldwise initializer (`synthesizesFieldwise`). Any
+that synthesizes a fieldwise initializer (`synthesizesFieldwise`) or
+declares a register trait. Any
 other struct that declares a destructor goes on only through a field of
 lists or arrays of lists or arrays. When `s` waits for the struct reached
 (`waitsFor`), that struct is resolved now, and waits for `s` and for
 `pending`. Otherwise `s` is complete first: it goes on to the structs
 its fields reach after its own checks below, together (`after`).
+Each field must satisfy the register trait its struct declares
+(`checkRegisterField`), after resolving that field's container element
+and before going on to the next field (#1402). A direct struct field
+needs only its declared traits here.
 Second, field by field: a fieldwise initializer needs each field's type
 to move, and a field that leads, not through a list, back to `s` or to a
 struct of `pending` cannot, so it rejects `s`, `recursiveStruct`
@@ -148,10 +145,8 @@ a fieldwise initializer, and that struct waits for `s` and for `pending`.
 Any other cycle of arrays or by value is rejected after the struct's
 members (`checkStruct`), and any other cycle through a list is accepted.
 After the fields, no initializer may repeat the one that
-`@fieldwise_init` synthesizes (`repeatedFieldwise`, #449, #757). A
-`TrivialRegisterPassable` struct with a field that is not register-passable
-(`trivialMisfit`) gets no synthesized initializer, so the misfit is
-`traitConformance` (#217). Lastly, a field named `copy` of a struct that a trait gives the
+`@fieldwise_init` synthesizes (`repeatedFieldwise`, #449, #757).
+Lastly, a field named `copy` of a struct that a trait gives the
 method `copy` clashes with it, `duplicate` (`checkCopyField`), which the
 compiler reports at the end of the declaration, before its other methods'
 signatures and every body.
@@ -188,27 +183,26 @@ def resolveStruct (prog : Program) :
       checks.result.mapError (⟨s, ·⟩)
       checkFieldTypes prog sd
       let synthesized := !declaresDestructor sd
-      let fieldwise := synthesizesFieldwise prog sd
+      let fieldwise := synthesizesFieldwise sd
       let mut after : List Name := []
       for (_, t) in sd.fields do
-        let some v := containerStruct t | continue
-        if r.started.contains v || !(synthesized || fieldwise || nestedContainer t) then continue
-        if waitsFor prog sd t then r ← resolveStruct prog fuel chain true r v
-        else after := after ++ [v]
+        if let some v := containerStruct t then
+          if !r.started.contains v then
+            if waitsFor sd t then r ← resolveStruct prog fuel chain true r v
+            else if synthesized then after := after ++ [v]
+        (checkRegisterField prog sd t).mapError (⟨s, ·⟩)
       for (_, t) in sd.fields do
         match containerStruct t, t with
         | some v, _ =>
-          if fieldwiseCycle prog sd pending t v then throw ⟨s, .recursiveStruct s⟩
+          if fieldwiseCycle sd pending t v then throw ⟨s, .recursiveStruct s⟩
         | none, .struct v =>
           if fieldwise && !registerPassableStruct prog v then
             r ← resolveStruct prog fuel chain true r v
         | none, _ => pure ()
-      let misfit := trivialMisfit prog sd
-      if repeatedFieldwise sd && !misfit then throw ⟨s, .duplicate "__init__"⟩
-      if misfit then throw ⟨s, .traitConformance s trivialTrait⟩
+      if repeatedFieldwise sd then throw ⟨s, .duplicate "__init__"⟩
       (checkCopyField sd).mapError (⟨s, ·⟩)
       let mut held : List (List Name) := []
-      if !defers && !waitingStruct prog sd then
+      if !defers && !waitingStruct sd then
         let queued := r.queue
         r := { r with queue := [] }
         for b in queued do

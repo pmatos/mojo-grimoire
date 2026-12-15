@@ -17,7 +17,11 @@ compiler's.
   the trait of closures, which the model does not read: it is a syntax
   error (exit 3), as are nested functions and closures.
 - In a function type, the name and the colon can both be absent.
-  A colon alone still leaves the parameter unnamed. A convention
+  A colon alone still leaves the parameter unnamed. An unnamed
+  parameter after a named one gives `invalidType` before name resolution
+  in that annotation, including in a struct field (#1409). In a
+  signature this precedes name resolution in any input or result. Each nested
+  function type starts a new parameter list. A convention
   takes precedence even before a colon, so `def(mut: Int) thin` and
   `def(mut Int) thin` have the same mutable parameter. To name a
   read parameter `mut`, write `def(imm mut: Int) thin`. To take a

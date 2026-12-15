@@ -165,7 +165,8 @@ string literals, and $`?`, are never copied.
 *Definition: declarable types.* A parameter or a field may have the
 type $`\mathsf{Int}`, $`\mathsf{Bool}`, the built-in `Error`, a struct of the program, a
 list or an array of values of such a type, or a function type whose
-named parameters have distinct names, whose parameters have such types
+unnamed parameters precede its named ones, whose named parameters
+have distinct names, whose parameters have such types
 and whose result is one or $`\mathsf{None}`,
 and no other. So may a
 function's result, unless it is `None`, and the elements of a list or an
@@ -263,7 +264,7 @@ MojoGrimoire.Check.rangeParams 13639151940936900013
 
 MojoGrimoire.Check.copyingOf 1385813849583612402
 
-MojoGrimoire.Check.validTy 15496380641804864264
+MojoGrimoire.Check.validTy 2894190896555545287
 
 MojoGrimoire.Check.declarableTy 9281051138973713621
 

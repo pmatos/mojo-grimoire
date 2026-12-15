@@ -17,7 +17,7 @@ build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.synthesizesFieldwise MojoGrimoire.Check.passedInRegisters MojoGrimoire.Check.registerPassableStruct MojoGrimoire.Check.waitingStruct MojoGrimoire.Check.waitsFor MojoGrimoire.Check.fieldwiseCycle MojoGrimoire.Check.checkTyNames MojoGrimoire.Check.checkParamNames MojoGrimoire.Check.checkFieldTypes MojoGrimoire.Check.Resolution MojoGrimoire.Check.queueBound MojoGrimoire.Check.resolveStruct MojoGrimoire.Check.resolveRoot
+:::readable MojoGrimoire.Check.synthesizesFieldwise MojoGrimoire.Check.waitingStruct MojoGrimoire.Check.waitsFor MojoGrimoire.Check.fieldwiseCycle MojoGrimoire.Check.checkTyNames MojoGrimoire.Check.checkParamNames MojoGrimoire.Check.checkFieldTypes MojoGrimoire.Check.Resolution MojoGrimoire.Check.queueBound MojoGrimoire.Check.resolveStruct MojoGrimoire.Check.resolveRoot
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it, or a
 free function's signature before it, reaches it. Its conformances are
@@ -34,8 +34,10 @@ resolved. An ordinary method's parameters do not resolve struct
 declarations here. Then each field's type, in order: it must be
 declarable, and each struct it names, by value, as the elements of a
 list or an array, or in a function type, has its conformances checked
-there, which rejects that struct (`checkFieldTypes`). The type is taken
-from left to right: each struct's conformances, a name that names no
+there, which rejects that struct (`checkFieldTypes`). An unnamed parameter after a
+named one in the field's type gives `invalidType` before any of its
+names are resolved. The type is then taken from left to right:
+each struct's conformances, a name that names no
 type and a parameter name that repeats an earlier one of its function
 type are rejected in the order they are written, each parameter's type
 before its name (`checkTyNames`).
@@ -44,10 +46,14 @@ array of a struct, at any depth, leads to that struct. A struct that
 declares no destructor, `__deinit__` or its older name `__del__`, gets
 one synthesized, which needs each such field's struct. So does a
 `@fieldwise_init` struct that synthesizes its initializer: one that
-declares no initializer repeating it and is no `TrivialRegisterPassable`
-struct with a field that is not register-passable
-(`synthesizesFieldwise`). Any other struct that declares a destructor
-goes on only through a field of lists or arrays of lists or arrays.
+declares no initializer repeating it (`synthesizesFieldwise`). A struct
+declaring either register trait also needs each such field's struct,
+even with a declared destructor. It checks each field against the trait
+(`checkRegisterField`) after resolving that field's list or array element
+and before going on to the next field. For a direct struct field only
+the declared traits matter. A mismatch is `traitConformance`, before
+any repeated fieldwise initializer. Any other struct with a declared
+destructor goes on only through nested lists or arrays.
 
 A struct waits for every struct that its fields reach when it synthesizes
 a fieldwise initializer or is register-passable (`waitingStruct`), for
@@ -90,32 +96,26 @@ After the fields that it waits for resolve the structs they reach, an explicit
 initializer that repeats the one a `@fieldwise_init` struct synthesizes
 is `duplicate` (`repeatedFieldwise`). Such a struct synthesizes no
 fieldwise initializer, so its fields are never rejected as a cycle, and
-the repeat comes first. A `TrivialRegisterPassable` struct with a field that
-is not register-passable (`trivialMisfit`) gets no synthesized
-initializer and breaks its trait, `traitConformance`. Lastly, a struct whose values a trait makes copyable, explicitly or
+the repeat comes first. Lastly, a struct whose values a trait makes copyable, explicitly or
 implicitly, has the method `copy`, so a field named `copy` redefines it,
 `duplicate` (`checkCopyField`); Mojo reports it here too, at the end of
 the declaration, before the struct's other methods and every body.
 :::
 
 ```pins
-MojoGrimoire.Check.synthesizesFieldwise 195342779242256900
+MojoGrimoire.Check.synthesizesFieldwise 3309700187876189363
 
-MojoGrimoire.Check.fieldwiseCycle 10960719537041645095
+MojoGrimoire.Check.fieldwiseCycle 16349887727642670999
 
-MojoGrimoire.Check.resolveStruct 11153870220471152638
+MojoGrimoire.Check.resolveStruct 7375831397952785419
 
-MojoGrimoire.Check.waitsFor 2673181766679446518
-
-MojoGrimoire.Check.registerPassableStruct 16039596985247028897
+MojoGrimoire.Check.waitsFor 694414072030873321
 
 MojoGrimoire.Check.resolveRoot 12021497548089314624
 
-MojoGrimoire.Check.passedInRegisters 11356006267537604992
+MojoGrimoire.Check.waitingStruct 17193599339952870974
 
-MojoGrimoire.Check.waitingStruct 3418769956369248804
-
-MojoGrimoire.Check.checkFieldTypes 11864821045282529470
+MojoGrimoire.Check.checkFieldTypes 7100305486179654875
 
 MojoGrimoire.Check.queueBound 2107343105475545807
 
