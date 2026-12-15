@@ -251,10 +251,9 @@ every function, initializer, method and destructor. The initializers a struct de
 :::
 
 ```pins
-
 MojoGrimoire.Elab.elabStmt 16170278818032574263
 
-MojoGrimoire.Elab.flatWrites 12718457815263645264
+MojoGrimoire.Elab.flatWrites 9793831678767809875
 
 MojoGrimoire.Elab.flatBlock_eq 9773290289364674969
 
@@ -262,11 +261,11 @@ MojoGrimoire.Elab.elabFlat 16345344164505434919
 
 MojoGrimoire.Elab.elabBlockTree_eq_elabFlat 1202026931851320923
 
-MojoGrimoire.Elab.elabBlockLive 10959688126310680809
+MojoGrimoire.Elab.elabBlockLive 17171864454929963572
 
 MojoGrimoire.Elab.elabBlock 17302016011124808687
 
-MojoGrimoire.Elab.elabBody 5763989066672761929
+MojoGrimoire.Elab.elabBody 14684904994178289816
 
 MojoGrimoire.Elab.ownedParams 5274301220578950193
 
@@ -288,11 +287,11 @@ MojoGrimoire.Elab.elabStruct 16292006726367650633
 
 MojoGrimoire.Elab.elabProgram 551583899916934462
 
-MojoGrimoire.Elab.elabStmtLive 10326637353369333081
+MojoGrimoire.Elab.elabStmtLive 8085642815051317311
 
 MojoGrimoire.Elab.elabStmtLive_snd 4941703082564434782
 
-MojoGrimoire.Elab.elabStmtTree 6167634903007671784
+MojoGrimoire.Elab.elabStmtTree 16228952915691851775
 
-MojoGrimoire.Elab.elabBlockTree 17877291855728924733
+MojoGrimoire.Elab.elabBlockTree 11186238093063254420
 ```

@@ -128,7 +128,7 @@ def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List St
   let live := union (union (diff after (if sl.isSlot p then sl.defines p else [])) target) held
   let late := match p with | .index q _ => placeTyOf ctx.prog ctx.env q == some .int | _ => false
   let (q, pending) := elabPlace ctx p (union after (uses sl e)) late
-  let e' := elabExpr ctx true e live
+  let e' := elabExpr (ctx.valueOf e) true e live
   let gone := e'.dropped ++ consumedIn ctx e ++ consumedIndex ctx p ++ placeDrops q
   let out := buildInPlace ctx q e e'.out
   let dead := union (diff (dying sl (.assign p e) gone after)

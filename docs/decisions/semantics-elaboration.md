@@ -89,7 +89,8 @@ where its temporaries were never filled.
   place, `p^` included, and a call that returns a reference are only
   located: nothing is copied, moved or destroyed but what dies there.
   `_: T = e`, also written `var _: T = e`, is elaborated and run as
-  `_ = e` (#401).
+  `_ = e` (#401), except that a literal is built as in a declaration
+  (#1397).
 - A branch of an `if` that does not use a value the other branch uses
   destroys it first. A value a loop uses dies after the loop. A value
   that a `while` body assigns and only the loop test reads dies once,

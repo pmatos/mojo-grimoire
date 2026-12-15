@@ -38,7 +38,7 @@ theorem elabExpr_uses (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) :
       elabPlaceSum_uses _ p]
   | .binary op a b =>
     simp only [elabExpr]
-    split <;> (try split) <;> (try split) <;>
+    (repeat' split) <;>
       simp [Elaborated.op, Elaborated.opAt, uses, elabExpr_uses, elabLate_uses]
   | .unary op a => simp [elabExpr, Elaborated.op, Elaborated.opAt, uses, elabExpr_uses]
   | .list t es =>
@@ -60,7 +60,7 @@ theorem elabOps_uses (ctx : Ctx) (es : List Expr) (after held : List Place) (cop
   | [] => simp [elabOps, usesList]
   | e :: rest =>
     simp only [elabOps]
-    split <;> (try split) <;> simp [usesList, elabExpr_uses, elabLate_uses, elabOps_uses]
+    split <;> (try split) <;> (try split) <;> simp [usesList, elabExpr_uses, elabLate_uses, elabOps_uses]
 termination_by structural es
 
 /-- Elaboration finds the slots that an operand read late, a subscript or
@@ -138,7 +138,7 @@ theorem elabExpr_dropped (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place
     simp only [elabExpr]
     split
     · split <;> split <;> simp_all [Elaborated.op, droppedIn_withDropsOf, droppedIn, elabExpr_dropped]
-    · split <;> split <;> simp [Elaborated.op, Elaborated.opAt, droppedIn_withDropsOf, droppedIn,
+    · (repeat' split) <;> simp [Elaborated.op, Elaborated.opAt, droppedIn_withDropsOf, droppedIn,
         elabExpr_dropped, elabLate_dropped]
   | .unary op a =>
     simp [elabExpr, Elaborated.op, Elaborated.opAt, droppedIn_withDropsOf, droppedIn, elabExpr_dropped]
@@ -164,7 +164,7 @@ theorem elabOps_dropped (ctx : Ctx) (es : List Expr) (after held : List Place) (
   | [] => simp [elabOps, droppedList]
   | e :: rest =>
     simp only [elabOps]
-    split <;> (try split) <;> simp [droppedList, elabExpr_dropped, elabLate_dropped, elabOps_dropped]
+    split <;> (try split) <;> (try split) <;> simp [droppedList, elabExpr_dropped, elabLate_dropped, elabOps_dropped]
 termination_by structural es
 
 /-- Elaboration finds the slots that the elaborated operand read late, a

@@ -9,8 +9,10 @@ A function or a method reports the misfit itself: a type mismatch, a wrong
 number of arguments, or a place that may not change passed `mut`, which a
 temporary passed `mut` is too (#81). An initializer reports every misfit as
 `noMatchingInit` of its type, since the compiler tries each initializer
-and reports only that none fits: a construction `S(…)`, and a literal that
-initializes the list or array expected where it stands, and `List[u](e)`
+and reports only that none fits: a construction `S(…)`, a literal that
+initializes the list or array expected where it stands once each of its
+elements converts to the list's elements (an element that does not is a
+type mismatch, `MojoGrimoire.Check.LiteralConvert`), and `List[u](e)`
 from a source that is not a list or an array of `u` that can be copied,
 or from `range(…)` with arguments that fit no form of `range` (#121). A
 literal passed to a function or a method is converted to its parameter's

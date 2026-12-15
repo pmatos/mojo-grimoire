@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.CallPlan
+import MojoGrimoire.Check.LiteralConvert
 import MojoGrimoire.Check.Constructed
 import MojoGrimoire.Check.Subscript
 import MojoGrimoire.Check.Target
@@ -136,13 +137,16 @@ def valueOwn (prog : Program) : Expr → CheckM Unit
   | e => argOwn prog e
 
 /-- Checks the value `e` that initializes a value of the type `t`, given
-`value`, which checks it and gives its type. A literal with no type expected,
-where `t` is not a list or an array, fits no initializer of `t`: Mojo calls
+`value`, which checks it and gives its type. The elements of a literal are first
+typed and converted in order (`convertLiteral`, #1397); one that does not
+convert is the error. When they all convert, a literal with no type
+expected, where `t` is not a list or an array, fits no initializer of `t`: Mojo calls
 `t`'s initializer with the elements, which none takes (#46). A literal of
 any length but 1 where an `Int` is expected initializes it, and fits no
 initializer (`rejectIntLiteral`, #153, #154). In both, the elements' own
 expressions are typed first (`ownArgs`, #96 part 11). -/
 def checkInitValue (prog : Program) (t : Ty) (e : Expr) (value : CheckM Ty) : CheckM Unit := do
+  convertLiteral prog t e
   if let some es := wrongIntLiteral e then
     typedFirst (ownArgs prog es true) <| copyLast do
       rejectIntElems prog (.init t) es (fun p _ => typePlace prog p) (fun a _ => checkExpr prog a)
@@ -150,7 +154,7 @@ def checkInitValue (prog : Program) (t : Ty) (e : Expr) (value : CheckM Ty) : Ch
   if let .list .unknown es := e then
     unless t matches .list _ | .array .. do
       rejectAfter (ownArgs prog es) (CheckError.noMatchingInit t)
-  typedFirst (valueOwn prog e) do
+  withStanding (standingLiteral e) <| typedFirst (valueOwn prog e) do
     misfitFirst e .call t fun r => if r then checkExprAs prog true e else valueAt prog t e value
 
 /-- The type of the value of `return e`: a variable that the function owns
@@ -242,12 +246,14 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
   requireMutable p
   if listUnknown e || (wrongIntLiteral e).isSome then
     checkInitValue prog (← placeTy prog p) e value
-  else typedFirst (valueOwn prog e) <| copyLast do
-    let t ← tryCatch value fun err => do
-      if err matches .implicitCopy _ && e matches .call .. | .method .. then
-        expect (← placeTy prog p) (← tryCatch (checkExprAs prog true e) fun _ => throw err)
-      throw err
-    expect (← placeTy prog p) t
+  else
+    convertLiteral prog (← placeTy prog p) e
+    withStanding (standingLiteral e) <| typedFirst (valueOwn prog e) <| copyLast do
+      let t ← tryCatch value fun err => do
+        if err matches .implicitCopy _ && e matches .call .. | .method .. then
+          expect (← placeTy prog p) (← tryCatch (checkExprAs prog true e) fun _ => throw err)
+        throw err
+      expect (← placeTy prog p) t
   checkConstructed prog p e
   requireUnchanged prog p k
   if let .index q i := p then

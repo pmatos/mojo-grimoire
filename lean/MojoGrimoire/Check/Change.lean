@@ -181,6 +181,28 @@ def literalTransfers : List Expr → List Place
   | .transfer q :: es | .temp _ (.transfer q) :: es => q :: literalTransfers es
   | _ :: es => literalTransfers es
 
+mutual
+/-- The places that the argument `e` of a call moves when it is a literal
+of a known type, at any depth: the compiler builds it once every argument
+is evaluated, so a later use finds them uninitialized (#758). -/
+def builtMoves : Expr → List Place
+  | .list .unknown _ => []
+  | .list _ es => literalTransfers es ++ builtMovesList es
+  | .withDrops e _ _ _ | .temp _ e => builtMoves e
+  | _ => []
+
+/-- The places that the literals among `es` move (`builtMoves`). -/
+def builtMovesList : List Expr → List Place
+  | [] => []
+  | e :: es => builtMoves e ++ builtMovesList es
+end
+
+/-- The places among the arguments `args` that a call leaves uninitialized
+once it is made: those that the literals among them move, then those it
+takes (`consumedArgs`). -/
+def takenArgs (ps : List Param) (args : List Expr) : List Place :=
+  builtMovesList args ++ consumedArgs ps args
+
 /-- The places that the literal `e` transfers when it is built: those
 among its elements (`literalTransfers`), or none for another operand. -/
 def operandTransfers : Expr → List Place
@@ -249,6 +271,21 @@ def literalElemLocs :
   | e :: es, (ps, k) :: ls =>
     (ps ++ (match e with | .list .. => literalPlaceLocs e | _ => []), k) :: literalElemLocs es ls
   | _, ls => ls
+
+/-- `ls`, the places of the elements `es` of a literal that initializes a
+value where it stands, as checked: a literal among them, an `Int` of one
+element included, is built in its turn (`standing`, #1397), so what it
+reads is read then, and not once the enclosing literal is built. -/
+def standingLocs :
+    List Expr → List (List Place × Nat) → List (List Place × Nat)
+  | e :: es, (ps, k) :: ls =>
+    (if e matches .list .. | .withDrops (.list ..) .. then [] else ps, k) :: standingLocs es ls
+  | _, ls => ls
+
+/-- Rechecks the places `ls` of the elements `es` of a literal once it is
+built, where it stands or not (`standing`). -/
+def recheckBuilt (prog : Program) (es : List Expr) (ls : List (List Place × Nat)) : CheckM Unit := do
+  recheckLocs prog ((if (← get).standing then standingLocs else literalElemLocs) es ls)
 
 /-- Rechecks the operands among `es`, read from their `lateLocs`, with
 `recheckLocs`. `ks` holds, for each operand, how many changes were recorded

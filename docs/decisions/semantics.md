@@ -283,7 +283,7 @@ two disagree, the model follows the compiler.
   `Bool`; and `List[T](e1, …, en)`, unless it has one argument that is a
   list or an array of `T` that can be copied (#103). The
   compiler reports each as "no matching function in initialization" (#46,
-  [conformance-classes.md](conformance-classes.md#initializations-that-fit-no-initializer)),
+  [conformance-classes-init.md](conformance-classes-init.md#initializations-that-fit-no-initializer)),
   or, when the one argument has the type it initializes, as "cannot
   construct ... with itself".
 - A call of a method or an operator with several overloads, none of which

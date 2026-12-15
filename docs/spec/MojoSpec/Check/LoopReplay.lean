@@ -52,11 +52,11 @@ MojoGrimoire.Check.LoopReplay.save 3272787904642648118
 
 MojoGrimoire.Check.LoopReplay.save_eq 8541017213032962121
 
-MojoGrimoire.Check.LoopReplay.loop 593863055211392054
+MojoGrimoire.Check.LoopReplay.loop 10017227492470507008
 
 MojoGrimoire.Check.LoopReplay.loop_eq 2137105951906004678
 
-MojoGrimoire.Check.LoopReplay.resetChanges 2021021536046599527
+MojoGrimoire.Check.LoopReplay.resetChanges 9771850950001823588
 
 MojoGrimoire.Check.LoopReplay.inScope 529809006235087917
 

@@ -62,9 +62,11 @@ reserved for that purpose.
 field to conform to `Equatable`. It reports `traitConformance` when this
 fails. Construction alone never instantiates it. A search calls the
 element's `__eq__`. Derived equality and sequence equality test fields
-and elements with `__ne__`. The element comparison is instantiated
-first. Iteration over a list then requires copyable elements and reports
-`violatedConstraint` if they cannot be copied.
+and elements with `__ne__`, and the equality of a list borrows its
+elements, which need not be copyable. The element comparison of a search
+is instantiated first. A search of a list, `count` or `__contains__`,
+then requires copyable elements and reports `violatedConstraint` if they
+cannot be copied.
 :::
 
 ```pins
@@ -88,7 +90,7 @@ MojoGrimoire.Check.checkComparable 12306264500263872054
 
 MojoGrimoire.Check.suppliedMethod 3724146163788718575
 
-MojoGrimoire.Check.equalityEvents 14418265123902896009
+MojoGrimoire.Check.equalityEvents 6046273129818627082
 
 MojoGrimoire.Check.searchEvents 4067547577383852783
 

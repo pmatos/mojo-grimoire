@@ -61,13 +61,14 @@ a fresh location. A borrowed place must hold a value when the call binds
 it. An `out` parameter may receive empty storage to initialize.
 :::
 
-:::readable MojoGrimoire.Interp.Operand MojoGrimoire.Interp.Pending MojoGrimoire.Interp.Operand.ofResult
+:::readable MojoGrimoire.Interp.Operand MojoGrimoire.Interp.Pending MojoGrimoire.Interp.Operand.ofResult MojoGrimoire.Interp.standingOperand
 *Definition: operands read late.* An operand that is a place passed by
 value, or the reference that a call returns, is first only located; it is read once every operand of its
 operation has been evaluated, as Mojo does. A literal operand is a
 literal whose elements are evaluated but that is built only then, so its
 element places are read then and the places it destroys die once it is
-built; a transfer is a place that is located but
+built, but among the elements of a literal that is a value where it
+stands it is built at once; a transfer is a place that is located but
 moved only then, after every other operand is read. A call's arguments
 wait in the same way: those passed by value are read when the call is
 made, a copy into a `var` parameter is marked as one, and a literal, or
@@ -144,4 +145,6 @@ MojoGrimoire.Interp.literalValues 8249149869351077566
 MojoGrimoire.Interp.literalValue 14749118601984850786
 
 MojoGrimoire.Interp.lateTemp 14865443177247773696
+
+MojoGrimoire.Interp.standingOperand 15857592660111827329
 ```

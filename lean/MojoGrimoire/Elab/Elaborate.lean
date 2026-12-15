@@ -89,7 +89,7 @@ def elabStmtLive (ctx : Ctx) (s : Stmt) (after : List Place) : List Place × Lis
   | .drop p => here [.drop p]
   | .dropIfPresent p => here [.dropIfPresent p]
   | .decl x t init =>
-    let init' := init.map (elabExpr ctx (x != "_") · after)
+    let init' := init.map fun e => elabExpr (ctx.valueOf e) (x != "_") e after
     rest (.decl x t (init'.map (·.out)))
       ((init'.map (·.dropped)).getD [] ++ (init.map (consumedIn ctx)).getD [])
       (if x == "_" then [] else (init.map (keptSlots ctx)).getD [])
@@ -186,7 +186,8 @@ theorem flatWrites (ctx : Ctx) (s : Stmt) (t : LiveTree) (after w : List Place)
   | ifElse | whileLoop => contradiction
   | assign p e => simp only [elabStmtTree, elabStmtLive, MustCtx.assign ctx w p e after h]
   | _ =>
-    simp only [elabStmtTree, elabStmtLive, h, MustCtx.expr w ctx, MustCtx.consumed ctx w,
+    simp only [elabStmtTree, elabStmtLive, h, MustCtx.valueOf w ctx, MustCtx.expr w (ctx.valueOf _),
+      MustCtx.expr w ctx, MustCtx.consumed ctx w,
       MustCtx.list ctx w, MustCtx.ret ctx w, MustCtx.printArgs ctx w, MustCtx.moved ctx w] <;> rfl
 
 /-- The suffix pass gives exactly the ordered live slots and statements
@@ -260,7 +261,7 @@ def elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : List Place)
     !(declared.any fun p => (splitPlace p).1 == (splitPlace q).1)
   let owned := orphans ++ owned
   let paramsAndParts := orphans ++ params.flatMap fun p => p :: sl.partsIn p
-  let ctx : Ctx := ⟨prog, sl, owned, env, paramsAndParts, false, []⟩
+  let ctx : Ctx := ⟨prog, sl, owned, env, paramsAndParts, false, [], false⟩
   let block := elabBlockTree ctx body (treeBlock prog sl env body) sl.kept
   drops owned (diff (params ++ entry) block.1) ++ block.2.1
 

@@ -123,7 +123,7 @@ private def outside (body : List String) (i : Nat) (m : String) : Bool :=
 #guard rejects ["var xs = List[List[Int]]([[g()]])"] (.noMatchingInit (.list (.list .int)))
 #guard rejects ["var xs = List[List[Int]]([[1], [g()]])"] (.noMatchingInit (.list (.list .int)))
 #guard rejects ["var xs = List[Int]([1, g()])"] (.noMatchingInit (.list .int))
-#guard rejects ["var xs: List[Int] = [g()]"] (.noMatchingInit (.list .int))
+#guard rejects ["var xs: List[Int] = [g()]"] (.typeMismatch .int .noneType)
 -- A value that is neither a list nor an array fits no initializer.
 #guard rejects ["var xs = List[Int]([])"] (.noMatchingInit (.list .int))
 #guard outside ["var xs = List[Int](\"ab\")"] 1 outsideString

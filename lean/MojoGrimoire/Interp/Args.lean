@@ -133,8 +133,9 @@ def discardWith (locate : Place → EvalM Ref) (result : Expr → EvalM Result)
   | .place p => do let _ ← locate p
   | e => do if let .value v ← result e then destroy v
 
-/-- Runs the typed discard `_: T = e` as `_ = e` (`discardWith`), and
-`_: T` as nothing: neither binds `_` (#401). -/
+/-- Runs the typed discard `_: T = e` as `_ = e` (`discardWith`), with a
+literal that `result` builds as a declaration does, and `_: T` as
+nothing: neither binds `_` (#401). -/
 def discardDeclWith (locate : Place → EvalM Ref) (result : Expr → EvalM Result)
     (destroy : Value → EvalM Unit) (env : Env) : Option Expr → EvalM Env
   | some e => do discardWith locate result destroy e; pure env
@@ -323,10 +324,12 @@ place (`locatedDrops`), then `p` located again, as the compiler does
 (#205); into the element of an `Int`, the `Int` located and the
 index evaluated as an operand first, then the value, and the index read
 last and checked against 1 (#127). `locate`, `operand`, `load` and `eval`
-locate a place, evaluate an operand, read it and evaluate an expression. -/
+locate a place, evaluate an operand, read it and evaluate an expression,
+and `value` evaluates the value, which initializes the place where it
+stands (`MojoGrimoire.Interp.standingOperand`, #1397). -/
 def assignTo (prog : Program) (env : Env) (locate : Place → EvalM Ref)
     (operand : Expr → EvalM Operand) (load : Operand → EvalM Value) (eval : Expr → EvalM Value)
-    (p : Place) (e : Expr) : EvalM (Value × Ref) := do
+    (value : Expr → EvalM Value) (p : Place) (e : Expr) : EvalM (Value × Ref) := do
   -- A write through an alias needs the part of its referent that it writes
   -- on entry, whose other parts may have died (#917). An in-place
   -- initializer on the right can legitimately destroy it before the store.
@@ -337,12 +340,12 @@ def assignTo (prog : Program) (env : Env) (locate : Place → EvalM Ref)
   | some (q, i) => do
     let r ← locate q
     let o ← operand i
-    let v ← eval e
+    let v ← value e
     let _ ← position 1 (← asInt (← load o))
     pure (v, r)
   | none => do
     let q ← fixIndices (fun i => do asInt (← eval i)) locate p
-    let v ← eval (locatedDrops p q e)
+    let v ← value (locatedDrops p q e)
     pure (v, ← locate q)
 
 /-- `a and b`, or `a or b` when `isOr`: `b` runs only when `a` does not

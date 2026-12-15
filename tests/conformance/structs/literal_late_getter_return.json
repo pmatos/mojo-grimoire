@@ -1,0 +1,10 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "get",
+    "del C",
+    "[[1], [5]]"
+  ],
+  "class": null,
+  "diagnostic": null
+}

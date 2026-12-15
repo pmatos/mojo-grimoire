@@ -10,6 +10,7 @@ import MojoSpec.Interp.ListMethods
 import MojoSpec.Interp.Slices
 import MojoSpec.Interp.Prepare
 import MojoSpec.Interp.Release
+import MojoSpec.Interp.Invert
 import MojoSpec.Interp.Loop
 import MojoSpec.Interp.Eval
 import MojoSpec.Interp.Run
@@ -48,6 +49,8 @@ explicit, step by step: what it prints, and how the run ends.
 
 {includeReadable "." MojoGrimoire.Interp.Prepare "Preparing arguments" MojoSpec.Interp.Prepare (level := 1)}
 {includeReadable "." MojoGrimoire.Interp.Release "Releases around expressions" MojoSpec.Interp.Release (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.Invert "Inverting a struct's test" MojoSpec.Interp.Invert (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Loop "Loops" MojoSpec.Interp.Loop (level := 1)}
 

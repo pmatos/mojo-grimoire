@@ -182,10 +182,15 @@ private def prints (body : List String) (out : List String) : Bool :=
   ["[[1], [1]]"]
 #guard prints ["var c: List[Int] = [2]", "var q: List[List[Int]] = [c^, [c[0]]]", "print(q)"]
   ["[[2], [2]]"]
--- A call that takes the transfer runs before, and leaves the nested
--- literal's place uninitialized.
-#guard match runWith ["def takeCopy(var b: List[Int]) -> List[Int]:", "    return b.copy()", ""]
-    ["var b: List[Int] = [1]", "var q: List[List[Int]] = [[b[0]], takeCopy(b^)]", "print(q)"] with
+-- A literal that initializes a value builds the nested literal in its
+-- turn, before a later call takes the transfer (#1397); passed to a
+-- function, it reads its place once built, after the call.
+#guard runWith ["def takeCopy(var b: List[Int]) -> List[Int]:", "    return b.copy()", ""]
+    ["var b: List[Int] = [1]", "var q: List[List[Int]] = [[b[0]], takeCopy(b^)]", "print(q)"] ==
+  some (.finished ["[[1], [1]]"])
+#guard match runWith ["def takeCopy(var b: List[Int]) -> List[Int]:", "    return b.copy()",
+      "def show(q: List[List[Int]]):", "    print(q)", ""]
+    ["var b: List[Int] = [1]", "show([[b[0]], takeCopy(b^)])"] with
   | some (.rejected ⟨"main", .uninitializedUse _⟩) => true
   | _ => false
 -- So does a later operand's call that takes the literal's own transfer.

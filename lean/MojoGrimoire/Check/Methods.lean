@@ -294,7 +294,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
   args.forM (checkArgLiteralDrops prog)
   if let some q := consumed then let _ ← transferPlace prog q
   if consumed.isNone then copiedReceiver sig self args
-  for q in consumedArgs sig.params args do markMoved prog q
+  for q in takenArgs sig.params args do markMoved prog q
   for q in ← changedArgs prog sig.allParams (.place p :: args) do changePlace prog q
   refResult prog asRef sig args
 

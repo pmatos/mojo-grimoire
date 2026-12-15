@@ -91,12 +91,11 @@ def iterationErrors (prog : Program) (m : Name) (u : Ty) : List InstEvent :=
   else []
 
 /-- A search calls the element's equality. Sequence equality compares
-its elements with inequality, as derived equality does its fields.
-Each comparison is instantiated before the list iteration constraint. -/
+its elements with inequality, as derived equality does its fields, and
+borrows even noncopyable elements (#1397). -/
 def equalityEvents (prog : Program) (m : Name) : Ty → List InstEvent
   | .struct s => [.call (methodCallee s m)]
-  | .list u => equalityEvents prog "__ne__" u ++ iterationErrors prog m u
-  | .array u _ => equalityEvents prog "__ne__" u
+  | .list u | .array u _ => equalityEvents prog "__ne__" u
   | _ => []
 
 /-- Instantiating a search requires the element's equality and, for a

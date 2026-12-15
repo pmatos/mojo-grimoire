@@ -405,7 +405,7 @@ def finishCallWith (prog : Program) (asRef late : Bool) (callee : Name) (sig : S
   unless late && lateGetter prog callee do
     let _ ← finishGetterLoads prog args (callLoadOrder prog callee sig.params) .noneType
   args.forM (checkArgLiteralDrops prog)
-  for q in consumedArgs sig.params args do markMoved prog q
+  for q in takenArgs sig.params args do markMoved prog q
   for q in ← changed do changePlace prog q
   recheckIntElemArgs prog sig.params args marks
   instCall prog callee

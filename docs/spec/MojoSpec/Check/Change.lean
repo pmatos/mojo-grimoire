@@ -24,7 +24,8 @@ operands are checked; a call that returns a reference passed so changes
 its origins. A `ref` parameter promises read-only access, so a place
 passed to one is not changed. A `var` or `deinit` argument that is a
 transfer consumes its place, which the call takes once every argument is read
-(`consumedArgs`). That invalidates the references into the elements of a
+(`consumedArgs`); so does a transfer inside a literal argument of a
+known type, at any depth (`builtMoves`, `takenArgs`). That invalidates the references into the elements of a
 list that the place holds: the `ref` bindings, and the operands of an
 enclosing operation that were located before the call.
 
@@ -42,7 +43,7 @@ is checked again then: the places it is read from must still be
 initialized, and not invalidated by a change recorded after it was
 checked.
 
-:::readable MojoGrimoire.Check.mark MojoGrimoire.Check.invalidatedBy MojoGrimoire.Check.changePlace MojoGrimoire.Check.consumedArgs MojoGrimoire.Check.changedArgs MojoGrimoire.Check.changedArgs_cons_mutable_place MojoGrimoire.Check.changedArgs_cons_other
+:::readable MojoGrimoire.Check.mark MojoGrimoire.Check.invalidatedBy MojoGrimoire.Check.changePlace MojoGrimoire.Check.consumedArgs MojoGrimoire.Check.builtMoves MojoGrimoire.Check.builtMovesList MojoGrimoire.Check.takenArgs MojoGrimoire.Check.changedArgs MojoGrimoire.Check.changedArgs_cons_mutable_place MojoGrimoire.Check.changedArgs_cons_other
 *Rule: changes.* A call consumes each place a `var` or `deinit`
 argument transfers,
 and changes as a whole each place it is passed `mut`; for a
@@ -64,7 +65,7 @@ takes it by `ref` and so changes nothing: with `v: Array[List[Int], 1]`,
 stays valid across later subscripts of `v`.
 :::
 
-:::readable MojoGrimoire.Check.requireUnchanged MojoGrimoire.Check.recheckLocs MojoGrimoire.Check.lateLocs MojoGrimoire.Check.lateLocsList MojoGrimoire.Check.locsOf MojoGrimoire.Check.nestedLocs MojoGrimoire.Check.elemLocs MojoGrimoire.Check.elemLocsList MojoGrimoire.Check.literalLocs MojoGrimoire.Check.literalElemLocs MojoGrimoire.Check.literalPlaceLocs MojoGrimoire.Check.literalTransfers MojoGrimoire.Check.operandTransfers MojoGrimoire.Check.transfersIn MojoGrimoire.Check.transfersInList MojoGrimoire.Check.placeTransfers MojoGrimoire.Check.recheckPlaces MojoGrimoire.Check.recheckLiterals MojoGrimoire.Check.recheckArgs
+:::readable MojoGrimoire.Check.requireUnchanged MojoGrimoire.Check.recheckLocs MojoGrimoire.Check.lateLocs MojoGrimoire.Check.lateLocsList MojoGrimoire.Check.locsOf MojoGrimoire.Check.nestedLocs MojoGrimoire.Check.elemLocs MojoGrimoire.Check.elemLocsList MojoGrimoire.Check.literalLocs MojoGrimoire.Check.literalElemLocs MojoGrimoire.Check.standingLocs MojoGrimoire.Check.recheckBuilt MojoGrimoire.Check.literalPlaceLocs MojoGrimoire.Check.literalTransfers MojoGrimoire.Check.operandTransfers MojoGrimoire.Check.transfersIn MojoGrimoire.Check.transfersInList MojoGrimoire.Check.placeTransfers MojoGrimoire.Check.recheckPlaces MojoGrimoire.Check.recheckLiterals MojoGrimoire.Check.recheckArgs
 *Rule: places read late.* Mojo reads a place operand only once every
 operand of its operation is evaluated, and a place passed by reference is
 used during the call. So once the operands are checked, every operand that
@@ -91,17 +92,25 @@ is given up only once the literal is built, so `print([b[0]], b^)` runs,
 while a call that takes $`q\,\hat{}` runs first. So is a place moved into
 a hidden cell as an origin argument of a call that returns a reference:
 `len(pick([b[0]], b^))` runs too. A literal among the
-elements of a literal, at any depth, is built in its turn as the
+elements of a literal operand, at any depth, is built in its turn as the
 enclosing literal is built: it reads its places after the operation's
 later operands and the enclosing literal's later elements are evaluated,
 which may invalidate them, so `print([[xs[0]]], xs.pop())` and
-`[[v[0][0]], bump(v)]` are rejected. A
+`f([[v[0][0]], bump(v)])` are rejected. A literal of which a list or an
+array type is expected where it stands, as the value of a declaration,
+a typed discard, an assignment or a `return`, builds each literal among its elements, at
+any depth, before it evaluates its later elements (`standingLocs`,
+`recheckBuilt`): so
+`var w: List[List[Int]] = [[v[0][0]], bump(v)]` runs, and gives
+`[[1], [2]]` for `v` holding `[[1]]`. Its own places are still read once
+it is built, as an operand's are. A
 transfer among the literal's own elements, $`q\,\hat{}`, moves $`q` only
 once the literal is built, so it does not leave the nested literal's
 place uninitialized (`literalTransfers`): `print(r > [[b[0]], b^])` runs.
 A call that takes $`q\,\hat{}`, among the literal's elements or among
 the operation's later operands, runs first (`transfersIn`), so
-`[[b[0]], take(b^)]` and `f([[b[0]], b^], take(b^))` are rejected.
+`f([[b[0]], take(b^)])` and `f([[b[0]], b^], take(b^))` are rejected,
+while `var z: List[List[Int]] = [[b[0]], take(b^)]` runs.
 Both rejections are checks of the flow phase. A getter with explicit cleanup retains its receiver until the load.
 :::
 
@@ -110,9 +119,15 @@ MojoGrimoire.Check.mark 10891676139977718732
 
 MojoGrimoire.Check.invalidatedBy 13467247550832409000
 
-MojoGrimoire.Check.changePlace 5829384957723124516
+MojoGrimoire.Check.changePlace 2388571651442577091
 
 MojoGrimoire.Check.consumedArgs 1371336616232723115
+
+MojoGrimoire.Check.builtMoves 11974298348026941493
+
+MojoGrimoire.Check.builtMovesList 16193645068885311019
+
+MojoGrimoire.Check.takenArgs 17442597326778752226
 
 MojoGrimoire.Check.changedArgs 10530523929789217691
 
@@ -159,4 +174,8 @@ MojoGrimoire.Check.transfersIn 11347457208104973246
 MojoGrimoire.Check.transfersInList 17459148743682329730
 
 MojoGrimoire.Check.placeTransfers 9477078458092092113
+
+MojoGrimoire.Check.recheckBuilt 11077333259088123322
+
+MojoGrimoire.Check.standingLocs 7517981380729089635
 ```

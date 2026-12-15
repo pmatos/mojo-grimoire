@@ -120,7 +120,11 @@ after the arguments have been evaluated (`checkPrintMoves`).
 :::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue
 *Rule: initializing values.* A value that initializes a declared variable,
 a place assigned to, or a function's result must have its type, to which
-a function's name converts as `valueAt` says. A literal
+a function's name converts as `valueAt` says. A literal's elements
+convert first, one at a time (`convertLiteral`), and a literal of which
+a list or an array type is expected builds the literals among its
+elements in their turn
+(`standingLiteral`, `standingLocs`). A literal
 $`[e^*]_{?}`, which has no list or array expected, where that
 type is neither, such as a struct or a $`\mathsf{Bool}`, is
 `noMatchingInit` of that type once its elements' own expressions are typed:
@@ -307,21 +311,21 @@ MojoGrimoire.Check.argOwn 11424900801282853971
 
 MojoGrimoire.Check.valueOwn 5715508229870589558
 
-MojoGrimoire.Check.checkInitValue 12379807480814292045
+MojoGrimoire.Check.checkInitValue 7380908772966706621
 
 MojoGrimoire.Check.checkReturnValue 674934080928439448
 
 MojoGrimoire.Check.checkDeclInput 14372801797880308794
 
-MojoGrimoire.Check.checkDecl 1667084557883267077
+MojoGrimoire.Check.checkDecl 1370738731371179188
 
 MojoGrimoire.Check.checkDiscardDecl 5179482387817685729
 
-MojoGrimoire.Check.checkAssign 6965100026283403288
+MojoGrimoire.Check.checkAssign 8363879992214970084
 
 MojoGrimoire.Check.listUnknown 5243921005290327999
 
 MojoGrimoire.Check.rejectBinarySelf 3290031353621367521
 
-MojoGrimoire.Check.checkSimple 9692145490637819726
+MojoGrimoire.Check.checkSimple 9787028103757565637
 ```

@@ -47,6 +47,25 @@ in $`i`, as Mojo does: a subscript read late there is a call of
 its getter as a method.
 :::
 
+:::readable MojoGrimoire.Parse.eagerElems MojoGrimoire.Parse.eagerList MojoGrimoire.Parse.standing
+*Rule: a literal that stands.* Where a literal initializes a list, an
+array or an $`\mathsf{Int}` in a declaration of a variable, a typed discard, an
+assignment or a `return` that gives its type, each of its elements is read in its turn, at any depth. So a subscript read late is a
+call of its getter as a method there too: in
+`var q: List[Int] = [g[1], bump(g.v)]`, the getter runs before `bump`.
+A literal that gives a variable its type reads such a subscript late.
+An element $`[e]` expected as an $`\mathsf{Int}`, whose element has that
+type, stays a literal $`[e]_{\mathsf{Int}}` there and is built in its turn:
+`var ys: List[Int] = [[x], inc(x)]` reads `x` before `inc` changes it.
+Anywhere else, as in an argument, it is `e` itself.
+:::
+
+:::readable MojoGrimoire.Parse.writtenSetter
+*Rule: a setter called by name.* `S.__setitem__(q, i, v)` on a line of its
+own is the method call `q.__setitem__(i, v)`. Only the assignment
+`q[i] = v` checks the type of `v` against what the getter gives.
+:::
+
 :::readable MojoGrimoire.Parse.inferPrint
 *Definition: `print`.* `print(…)` is a call of the value of a variable
 named `print` of a function type, or of the `__call__` of a
@@ -171,15 +190,23 @@ MojoGrimoire.Parse.FunDecl.inferStart 16592033201870946779
 
 MojoGrimoire.Parse.eagerValue 11363361738237189547
 
+MojoGrimoire.Parse.eagerElems 14402598090670591150
+
+MojoGrimoire.Parse.eagerList 9130311582384468673
+
+MojoGrimoire.Parse.standing 6858406923877180856
+
+MojoGrimoire.Parse.writtenSetter 14556962728512199033
+
 MojoGrimoire.Parse.inferPrint 15213641826358360659
 
 MojoGrimoire.Parse.inferCond 1916471872781551724
 
 MojoGrimoire.Parse.inferTarget 13506630244266960222
 
-MojoGrimoire.Parse.inferStmt 4000803236681573075
+MojoGrimoire.Parse.inferStmt 333222419282278427
 
-MojoGrimoire.Parse.inferBlock 4005627877796356555
+MojoGrimoire.Parse.inferBlock 10562146074479869459
 
 MojoGrimoire.Parse.borrowReturned 12098330295528288373
 

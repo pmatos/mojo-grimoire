@@ -46,7 +46,7 @@ caller allows another depth.
 ```pins
 MojoGrimoire.Interp.Outcome 3429656939002660297
 
-MojoGrimoire.Interp.execStmt_expr 6710408783799411238
+MojoGrimoire.Interp.execStmt_expr 9617353270565407905
 
 MojoGrimoire.Interp.execStmt_expr_place 1801260922223716191
 
@@ -54,7 +54,7 @@ MojoGrimoire.Interp.execStmt_expr_place_succ 16449396459920832143
 
 MojoGrimoire.Interp.execStmt_expr_transfer 13220856317704618362
 
-MojoGrimoire.Interp.execStmt_expr_other 3706095883158054100
+MojoGrimoire.Interp.execStmt_expr_other 17387989874682897947
 
 MojoGrimoire.Interp.maxDepth 14172044907691050428
 
