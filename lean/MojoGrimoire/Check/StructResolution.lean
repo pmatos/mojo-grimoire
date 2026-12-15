@@ -83,7 +83,7 @@ def checkFieldTypes (prog : Program) (sd : StructDecl)
     unless validTy prog t do throw ⟨sd.name, typeError prog t⟩
     if nestedContainer t then
       if let some v := containerStruct t then
-        unless r.started.contains v do r ← resolve r v
+        r ← resolve r v
   pure r
 
 /-- A bound on how many structs are ever left for later: one per field of
@@ -189,10 +189,11 @@ def resolveStruct (prog : Program) :
       let fieldwise := synthesizesFieldwise sd
       let mut after : List Name := []
       for (_, t) in sd.fields do
-        if let some v := containerStruct t then
-          if !r.started.contains v then
-            if waitingStruct sd then r ← resolveStruct prog fuel chain true r v
-            else if synthesized then after := after ++ [v]
+        match t with
+        | .list (.struct v) | .array (.struct v) _ =>
+          if waitingStruct sd then r ← resolveStruct prog fuel chain true r v
+          else if synthesized && !r.started.contains v then after := after ++ [v]
+        | _ => pure ()
         (checkRegisterField prog sd t).mapError (⟨s, ·⟩)
       for (_, t) in sd.fields do
         match containerStruct t, t with

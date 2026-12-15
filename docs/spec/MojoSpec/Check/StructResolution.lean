@@ -112,13 +112,13 @@ MojoGrimoire.Check.synthesizesFieldwise 3309700187876189363
 
 MojoGrimoire.Check.fieldwiseCycle 16349887727642670999
 
-MojoGrimoire.Check.resolveStruct 18190587518812986867
+MojoGrimoire.Check.resolveStruct 10497580613773025853
 
 MojoGrimoire.Check.resolveRoot 12021497548089314624
 
 MojoGrimoire.Check.waitingStruct 17193599339952870974
 
-MojoGrimoire.Check.checkFieldTypes 5627885358075752695
+MojoGrimoire.Check.checkFieldTypes 17103702233194780974
 
 MojoGrimoire.Check.queueBound 2107343105475545807
 
