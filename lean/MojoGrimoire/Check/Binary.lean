@@ -241,6 +241,38 @@ def rejectEmpty (fit : Fit) (callee : Name) (t : Ty) (es : List Expr) (typing : 
   let err := emptyMisfit fit callee t es
   if err == .noMatchingInit .bool && !(← get).copyChecks then pure t else rejectAfter typing err
 
+/-- The expressions in the literal `e` that are no literals, at any depth. -/
+def literalLeaves : Expr → List Expr
+  | .list _ es => es.attach.flatMap fun ⟨e, _⟩ => literalLeaves e
+  | .withDrops e .. => literalLeaves e
+  | e => [e]
+
+/-- The one type of the values in the literal `e` (`literalLeaves`), if their
+forms show it (`operandTy`): `unknown` when there are none. -/
+def leavesTy (prog : Program) (e : Expr) : CheckM (Option Ty) := do
+  match ← (literalLeaves e).mapM (operandTy prog) with
+  | [] => pure (some .unknown)
+  | t :: ts => pure (if ts.all (· == t) then t else none)
+
+/-- Types the operands of `op`, no `and` or `or`, once its check failed, as
+the compiler had typed them by then (#1398). Beside a literal `a`, whose
+elements `ownA` types, `b` is typed (`ownB`), and the subscripts read late
+in a `b` that is no literal are read, before those in `a` are. Not so when
+the values in `a` (`literalLeaves`) have no one type, or are `Bool`s or
+functions: their misfit comes first. A literal that multiplies a list, of values of one type, is read
+before its misfit too. -/
+def failedOperands (prog : Program) (op : BinOp) (a b : Expr) (typeA : CheckM Ty)
+    (ownA ownB : Bool → CheckM Unit) : CheckM Unit := do
+  if a matches .list .. then
+    ownA false
+    ownB false
+    unless b matches .list .. do
+      unless (← leavesTy prog a) matches none | some .bool | some (.fn ..) do ownB true
+  else if op == .mul && b matches .list .. && (← operandTy prog a) matches some (.list _) then
+    if (← leavesTy prog b).isSome then
+      discard typeA
+      ownB true
+
 /-- Checks the binary operation `op` of the operands `a` and `b`, given the
 checks that `checkExprAs` makes of them: `typeA` and `typeB` type each
 (`typeArg`), `checkA` and `checkB` check each, by reference when they are
@@ -256,12 +288,12 @@ misfit (#1417); an implicit copy does not yet (#186). A left operand that
 is a subscript read late waits for the right one's own expression
 (`lateCheck`), but under `and` and `or`, which read it first. -/
 def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM Ty)
-    (checkA checkB : Bool → CheckM Ty) (ownA : Bool → CheckM Unit) (argB : Fit → Param → CheckM Unit)
+    (checkA checkB : Bool → CheckM Ty) (ownA ownB : Bool → CheckM Unit) (argB : Fit → Param → CheckM Unit)
     (rightTemps : CheckM Ty → CheckM Ty := id) :
     CheckM Ty := do
   let held ← heldLeft prog op a b typeA typeB
-  let typing : CheckM Unit := if held.isSome then do ownA false; let _ ← typeB else pure ()
   let logic := op == .and || op == .or
+  let typing := unless logic do failedOperands prog op a b typeA ownA ownB
   let ownLeft : CheckM Ty :=
     if held == some false || logic && a matches .list .. then checkA false else typeA
   typedFirst typing do

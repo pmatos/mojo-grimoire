@@ -156,6 +156,23 @@ above does: `g([[1, []], [x]])` is a `typeMismatch`. Any other is a
 misfit comes once the literal's elements are typed.
 :::
 
+:::readable MojoGrimoire.Check.failedOperands MojoGrimoire.Check.literalLeaves MojoGrimoire.Check.leavesTy
+*Definition: typing the operands of a failed operation.* Beside a literal
+on the left, its elements are typed, then the right operand. Then a
+subscript read late in a right operand that is no literal is read, the
+copies of its index included, before those in the literal are. For a
+getter of `r` that takes its index by value, and a `c` that cannot be
+copied implicitly, `[r[c], 2] + [1, zz]` reports the unknown name `zz`,
+and `[r[h], 2] - r[c]` the copy of `c`, whatever the error in `r[h]` is.
+
+The right operand is not read when the values in the literal, at any depth
+(`leavesTy`), have more than one type, or are $`\mathsf{Bool}`s or
+functions: the misfit of such a literal comes first.
+
+In a list multiplied by a literal, as in `xs * [r[c], 1]`, a literal whose
+values have one type is read before its misfit. With values of two types, as in `xs * [r[c], True]`, the misfit comes first.
+:::
+
 :::readable MojoGrimoire.Check.checkBinary (pin := MojoGrimoire.Check.structMisfit)
 *Rule: binary operations.* `checkExprAs` checks a binary operation by
 `checkBinary`, passing it the checks it makes of the two operands, so
@@ -182,14 +199,12 @@ are:
   and the check fails in the type phase, both operands' own expressions
   are typed first (`typedFirst`), so an error in the right operand comes
   before the literal's copy;
+* when the operation fails in the type phase, its operands are typed
+  first, as `failedOperands` says, so an error in them comes before the
+  failure;
 * when the operator does not fit the operands' types, the subscripts read
   late among the elements of a literal on the left are read, the copies of
-  their indices included (`ownA`), once the right operand is typed and
-  before the misfit is reported. For a getter of `r` that takes its index
-  by value, and a `c` that cannot be copied implicitly, `[r[c], 2] + [1, zz]`
-  reports the unknown name `zz`, and without `zz` the copy of `c` comes
-  before any misfit of `+`. Those of a literal on the right are not read
-  then;
+  their indices included (`ownA`), before the misfit is reported;
 * the right operand of an operator whose left operand is an integer
   literal expression (`intLiteral`), but `and` and `or`, is passed as to
   a `read` $`\mathsf{Int}` parameter of a method with several overloads:
@@ -274,7 +289,13 @@ MojoGrimoire.Check.expectLiteralArg 11647629737229008436
 
 MojoGrimoire.Check.expectLiteralArg_notBool 5972446331926751375
 
-MojoGrimoire.Check.checkBinary 16193795824213819959
+MojoGrimoire.Check.failedOperands 7769721178861381329
+
+MojoGrimoire.Check.literalLeaves 9072907872189795657
+
+MojoGrimoire.Check.leavesTy 8101885554633938408
+
+MojoGrimoire.Check.checkBinary 7036931210361021438
 
 MojoGrimoire.Check.structMisfit 5575797709582066830
 

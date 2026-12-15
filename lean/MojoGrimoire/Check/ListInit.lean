@@ -32,16 +32,17 @@ is located and read, an open literal typed by its elements
 (`iterableLiteralTy`), a call of the standard library's `range` checked by
 `checkRange`, and any other value checked, by reference when it names a
 location. Its type must be a source that the list copies (`iterableFits`).
+Its misfit comes before the copies that its match makes (`misfitBeforeCopies`).
 `method` tells that the call is `__init__` on a list, whose misfit is
 `noMatchingMethod`, and not `List[u](e)`, whose misfit is
 `noMatchingInit`. -/
 def checkListSource (prog : Program) (u : Ty) (method : Bool) (e : Expr)
     (checkIndices : (p : Place) → sizeOf p < sizeOf e → CheckM Unit)
-    (typeArg : (a : Expr) → sizeOf a < sizeOf e → CheckM Ty)
+    (typeArg : (a : Expr) → sizeOf a ≤ sizeOf e → CheckM Ty)
     (check : (a : Expr) → sizeOf a ≤ sizeOf e → Bool → CheckM Ty) : CheckM Ty := do
   let misfit : CheckError :=
     if method then .noMatchingMethod "__init__" else .noMatchingInit (.list u)
-  let t ← match shape : e with
+  let t ← misfitBeforeCopies (discard (typeArg e (Nat.le_refl _))) <| match shape : e with
     | .place p => do
       checkIndices p (by rw [shape]; simp)
       iterableFits prog u (← placeTy prog p) misfit

@@ -61,11 +61,11 @@ private def cases : List (Ty × List Expr × (Expr × Option Ty)) := [
 
 -- The shared interface owns both element expectations and result formation.
 #guard cases.all fun (expected, elements, result) =>
-  literalResult .unknown expected (fun u => env.retypeList prog u elements) == result
+  literalResult prog .unknown expected (fun u => env.retypeList prog u elements) == result
 
 -- An explicit Int annotation expects no type of its elements. An open
 -- nested singleton must therefore stay open rather than becoming x.
-#guard literalResult .int .int (fun u =>
+#guard literalResult prog .int .int (fun u =>
     inferList prog env [u] [.list .unknown [.place (.var "x")]]) ==
   (.list .int [.list .unknown [.place (.var "x")]], some .int)
 

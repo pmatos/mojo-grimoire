@@ -310,11 +310,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     rejectCalledVar prog "print" (typeArgs prog args)
     let ks ← deferMatch? (some fun _ => pure ()) (args.forM (argOwn prog))
       (args.attach.mapM fun ⟨e, _⟩ => do checkPrintArg prog e; mark)
-    recheckPlaces prog args ks
-    recheckLiterals prog args ks
-    checkPrintMoves prog args
-    let _ ← finishGetterLoads prog args .getters .noneType
-    args.forM (checkPrintLiteralDrops prog)
+    finishPrint prog args ks
   | .ret value => do
     match value, sig.origin with
     | none, os => do

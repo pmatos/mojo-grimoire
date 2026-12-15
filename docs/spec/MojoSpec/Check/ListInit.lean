@@ -47,7 +47,9 @@ recorded as changed. The result is a $`\mathsf{List}[u]`.
 
 An argument that fits no initializer is `noMatchingInit`
 $`\mathsf{List}[u]` in the construction, and `noMatchingMethod` in an
-explicit initialization.
+explicit initialization. That misfit comes before an implicit copy of an
+element, or of the index of a subscript read late, but after an error in
+an element's own expression (`misfitBeforeCopies`).
 
 A call $`\mathsf{range}(e^*)` as the argument, when the program declares no
 function or struct `range` and no variable in scope is named `range`, is
@@ -63,5 +65,5 @@ construct the range ends once its arguments are read (`wrappedDrops`).
 ```pins
 MojoGrimoire.Check.readInitReceiver 6760113957842122373
 
-MojoGrimoire.Check.checkListSource 13967265512981339321
+MojoGrimoire.Check.checkListSource 17019411198003703212
 ```

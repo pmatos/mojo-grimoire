@@ -188,7 +188,7 @@ several overloads, so that a misfit is
 `noMatchingMethod` (`checkIndex`), and one of an $`\mathsf{Int}` a
 type mismatch. An index that is a place, a list literal or a string
 literal is checked by `checkArg`, a list literal index of a list with its
-misfit before its elements' copies (`copyLastIfList`); any other is
+misfit before its elements' copies (`listIndexOrder`); any other is
 checked in full, its implicit copies included,
 before its misfit, and only the copy of the value that a call returns a
 reference to comes after it (`resultCopyLast`);
@@ -265,7 +265,7 @@ MojoGrimoire.Check.printArg 8958904357218348338
 
 MojoGrimoire.Check.printArgs 2881642885578557092
 
-MojoGrimoire.Check.checkExprAs 5557389063611752730
+MojoGrimoire.Check.checkExprAs 11501663143796788669
 
 MojoGrimoire.Check.checkOperands 12088102038087323702
 
@@ -289,9 +289,9 @@ MojoGrimoire.Check.checkIndices 16093215046157547062
 
 MojoGrimoire.Check.indicesOf 16058994146487492807
 
-MojoGrimoire.Check.checkIndex 14181252193808124359
+MojoGrimoire.Check.checkIndex 17311268083924938897
 
 MojoGrimoire.Check.requireOwnOrigin 10637229569018778476
 
-MojoGrimoire.Check.typePlace 3958805346140305380
+MojoGrimoire.Check.typePlace 3853995238058326097
 ```

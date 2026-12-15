@@ -22,7 +22,7 @@ once at each level of a nesting of calls, except the elements of a literal
 argument, and a call of a method on a place that holds an index, which may
 be checked again by reference at each level.
 
-:::readable MojoGrimoire.Check.deferredError MojoGrimoire.Check.deferMatch MojoGrimoire.Check.deferMatch? MojoGrimoire.Check.retryCopies MojoGrimoire.Check.tierLast MojoGrimoire.Check.elementCallee MojoGrimoire.Check.deferList?
+:::readable MojoGrimoire.Check.deferredError MojoGrimoire.Check.deferMatch MojoGrimoire.Check.deferMatch? MojoGrimoire.Check.retryCopies MojoGrimoire.Check.tierLast MojoGrimoire.Check.misfitBeforeCopies MojoGrimoire.Check.listIndexOrder MojoGrimoire.Check.elementCallee MojoGrimoire.Check.deferList?
 *Rule: a failed match waits.* When the match of an argument fails with an
 error of a later pass, that error is reported. When it fails in the type
 pass, the argument's own expression is first typed, if it was not yet,
@@ -40,10 +40,14 @@ right of an operator comes once all its elements are typed, so
 `xs == [r[p], nope]` reports the unknown name. An element of a literal is not matched again:
 the literal that holds it is, as a whole. The elements of a literal passed
 to $`\mathsf{len}` are all matched before an error of the tier of copies is
-reported (`tierLast`).
+reported (`tierLast`). A literal as the index of a list fits no
+`__getitem__`, and that misfit comes before the copies that its match
+makes, but after an error in an element's own expression, such as a copy
+that a call inside it makes (`listIndexOrder`, `misfitBeforeCopies`). An index of an array, or
+of another type, keeps its elements' copies first.
 :::
 
-:::readable MojoGrimoire.Check.lateCheck MojoGrimoire.Check.withoutCopies
+:::readable MojoGrimoire.Check.lateCheck MojoGrimoire.Check.lateArg MojoGrimoire.Check.withoutCopies
 *Rule: a subscript read late waits.* A subscript `r[i]` of a struct that
 declares both a getter and a setter is read only when the operation that
 takes it is done, so its getter is called then. An implicit copy that
@@ -51,7 +55,8 @@ passing `i` to the getter makes, or a mismatch of nested names between `i`
 and the getter's parameter, waits as a failed match of that operation does.
 So in `f(r[p], nope)`, `r[p] + nope` and `print(r[p], nope)`, where the
 getter takes `p` by a copy that is not allowed, the unknown name is
-reported. The same error in a call inside `i`, as in `f(r[g(p)], nope)`,
+reported. A misfit of the value itself with its parameter comes before
+that copy too (`lateArg`). The same error in a call inside `i`, as in `f(r[g(p)], nope)`,
 is reported at once. So is one in the left operand of `and` or `or`, in a
 value that initializes a variable, and in the subscript of a struct with no
 setter, which are read in turn. So is one that is an element of a literal,
@@ -120,6 +125,10 @@ MojoGrimoire.Check.deferMatch? 131829072707928064
 
 MojoGrimoire.Check.retryCopies 281828350442932198
 
+MojoGrimoire.Check.misfitBeforeCopies 10239906107327435824
+
+MojoGrimoire.Check.listIndexOrder 16703475049308380479
+
 MojoGrimoire.Check.tierLast 8849857721715736966
 
 MojoGrimoire.Check.deferList? 1811454052032567237
@@ -128,7 +137,9 @@ MojoGrimoire.Check.elementCallee 14968642772817899743
 
 MojoGrimoire.Check.withoutCopies 14240433067258934404
 
-MojoGrimoire.Check.lateCheck 8150682211682972822
+MojoGrimoire.Check.lateArg 2671909682318583818
+
+MojoGrimoire.Check.lateCheck 17510681875581830757
 
 MojoGrimoire.Check.copyTier 7320776436646281169
 
@@ -142,7 +153,7 @@ MojoGrimoire.Check.resultArg 9571414908495880355
 
 MojoGrimoire.Check.valueArg 4421967260095944542
 
-MojoGrimoire.Check.passExprArg 4774660705182718529
+MojoGrimoire.Check.passExprArg 12809401563510304837
 
 MojoGrimoire.Check.passTransferArg 17968217370179999534
 
@@ -152,7 +163,7 @@ MojoGrimoire.Check.methodRef 13342139245263617395
 
 MojoGrimoire.Check.copiesRef 9807569661752515578
 
-MojoGrimoire.Check.funRefTy 5608425389482498934
+MojoGrimoire.Check.funRefTy 12936850154284030678
 
 MojoGrimoire.Check.valueAt 8170564706651562726
 

@@ -74,9 +74,9 @@ result. An index whose function type differs from the getter's parameter
 only in the names of nested function types is not reported here either: the
 setter call reports it, after the errors of `v`. So `q[h] = nope` and
 `q[[h]] = nope` report the unknown name, with such an `h`. The index's own
-expression is still typed here, so a mismatch in a call inside the index,
-as in `q[pick(h)] = nope`, comes before the errors of `v`, and so do the
-other errors of the index. A literal of $`\mathsf{Int}`s of the wrong length is left to the
+expression is still typed here, so a mismatch or an implicit copy in a call
+inside the index, as in `q[pick(h)] = nope`, comes before the errors of
+`v`, and so do the other errors of the index. A literal of $`\mathsf{Int}`s of the wrong length is left to the
 setter call, after its receiver, and a literal with no type expected,
 also with releases around it, is not checked against the getter's result.
 Validation's state is left as it was.
@@ -89,7 +89,7 @@ MojoGrimoire.Check.rejectSetterOnly 11394046700030016618
 
 MojoGrimoire.Check.assignGetter 7158575314162077006
 
-MojoGrimoire.Check.checkSetter 6523082825995983061
+MojoGrimoire.Check.checkSetter 13693681308336272578
 
 MojoGrimoire.Check.recheckByRef 18002806951763316774
 ```

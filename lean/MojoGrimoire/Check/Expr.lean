@@ -68,11 +68,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       | "len", _, .unknownVariable _ => lenCall prog args (typeArgs prog args) (pure .unknown)
       | "print", ps, .unknownVariable _ => do
         let ks ← deferMatch? (some fun _ => pure ()) (ownArgs prog ps) (printArgs prog ps)
-        recheckPlaces prog ps ks
-        recheckLiterals prog ps ks
-        checkPrintMoves prog ps
-        let _ ← finishGetterLoads prog ps .getters .noneType
-        ps.forM (checkPrintLiteralDrops prog)
+        finishPrint prog ps ks
         pure .noneType
       | _, _, .missingMethod .. | _, _, .noMatchingInit .. | _, _, .ambiguousCall .. =>
         rejectAfter (typeArgs prog args) err
@@ -98,14 +94,14 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       pure r
   | .unary op a => do
     rejectMisfit (unaryOperandMisfit prog op a (← operandTy prog a)) do
-      discard (typeArg prog a); if let .list _ es := a then ownArgs prog es true
+      discard (typeArg prog a); literalArgs prog a true
     let ta ← checkExprAs prog (op != .neg) a
     if op == .not && builtinTested ta then rejectFolded
     lift (methodUnaryTy prog op a ta)
   | original@(.binary op a b) | original@(.withDrops (.binary op a b) _ _ _) =>
     checkBinaryTemps prog original fun delayed right =>
       checkBinary prog op a b (typeArg prog a) (typeArg prog b) (checkExprAs prog · a delayed)
-        (checkExprAs prog · b delayed) (fun r => match a with | .list _ es => ownArgs prog es r | _ => pure ())
+        (checkExprAs prog · b delayed) (literalArgs prog a) (literalArgs prog b · true)
         (fun fit prm => do let _ ← checkArg prog fit (binaryMethod op) prm .operand b) right
   | .list .unknown [] => throw (CheckError.invalidType .unknown)
   | .list .unknown (e :: es) => do
@@ -215,6 +211,13 @@ def ownArgs (prog : Program) (es : List Expr) (atOnce := false) : CheckM Unit :=
   | e :: rest => do let _ ← typeArg prog e atOnce; ownArgs prog rest atOnce
   termination_by (sizeOf es, 2)
 
+/-- Types the elements of `e`, a literal (`ownArgs`), or `e` itself if `any`. -/
+def literalArgs (prog : Program) (e : Expr) (atOnce : Bool) (any := false) : CheckM Unit :=
+  match e with
+  | .list _ es => ownArgs prog es atOnce
+  | e => if any then discard (typeArg prog e atOnce) else pure ()
+  termination_by (sizeOf e, 3)
+
 /-- Checks, in order, the elements `es` of a literal with no type expected,
 after their own expressions are typed (#96). -/
 def literalElems (prog : Program) : List Expr → CheckM Unit
@@ -303,12 +306,12 @@ def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
 list or an array is an argument of `__getitem__`, which has several
 overloads (`overloaded`). Elaboration names a temporary origin argument in
 an index and destroys it there, as the compiler does (#377). A list index's
-misfit comes first (`copyLastIfList`). -/
+misfit comes first (`listIndexOrder`). -/
 def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit :=
   let m := "__getitem__"
   if base.any (overloaded · m) then
     if i matches .place _ | .list .. | .str _ then
-      copyLastIfList base do
+      listIndexOrder base (literalArgs prog i false) do
         let _ ← checkArg prog (.overload m) m ⟨.read, "idx", .int⟩ .value i
     else resultCopyLast i (.overload m) .int (checkExprAs prog · i) (returnsRef prog i)
   else do expect .int (← checkExprAs prog false i)
@@ -341,10 +344,7 @@ def typePlace (prog : Program) : Place → CheckM Unit
     let _ ← placeTy prog (.index p i)
   | .transferred p => do
     typePlace prog p
-    unless byValueIn prog (← placeTy prog p) do
-      if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
-      unless (← lookup (splitPlace p).1).access.canChange do
-        throw (CheckError.transferFromBorrowed p)
+    requireMovable prog p
   termination_by p => (sizeOf p, 0)
 
 /-- Checks `args` of a call of `callee` against `params`, in order, and

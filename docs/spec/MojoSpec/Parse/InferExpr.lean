@@ -220,7 +220,7 @@ tells it from a literal that initializes an expected type.
 A literal $`[e]` left open where an $`\mathsf{Int}` is expected, whose one
 element has the type $`\mathsf{Int}` when it is expected to, is an
 $`\mathsf{Int}`: $`e` itself, which Mojo reads as that operand, or,
-when $`e` is `foldable`, $`[e]_{\mathsf{Int}}`. The arguments of a call,
+when $`e` is `foldable` or a subscript read late, $`[e]_{\mathsf{Int}}`. The arguments of a call,
 by `inferArgs`, keep a literal passed `mut` or `ref` as
 $`[e]_{\mathsf{Int}}`: Mojo passes a temporary there, not the place or the
 reference $`e` names, so `mut` rejects it, and `ref` gets a temporary
@@ -272,9 +272,9 @@ $`p` itself.
 ```pins
 MojoGrimoire.Parse.inferPlace 13838682978538503023
 
-MojoGrimoire.Parse.inferExpr 2950601060570933579
+MojoGrimoire.Parse.inferExpr 1174608576310087232
 
-MojoGrimoire.Parse.literalResult 14370620064082935418
+MojoGrimoire.Parse.literalResult 9397121675037692688
 
 MojoGrimoire.Parse.inferArgs 17755868355736695218
 

@@ -269,7 +269,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       some (binaryResult op))
   | .list t es =>
     let t := env.collectionType prog true t
-    literalResult t exp (fun u => inferList prog env (List.replicate es.length u) es)
+    literalResult prog t exp (fun u => inferList prog env (List.replicate es.length u) es)
   | .listInit u args =>
     let u := env.collectionType prog false u
     let args' : List Expr := (inferList prog env [] args).map (·.1)

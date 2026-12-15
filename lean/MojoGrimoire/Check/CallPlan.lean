@@ -46,7 +46,7 @@ def Node.pass (p : Node prog e) (fit : Fit) (f : Name) (prm : Param)
     let check := fun r => p.run r true none (ArgLoad.call.borrowedBy prm)
     if prm.conv == .out then
       deferMatch? rest typing (throw (CheckError.invalidConvention f))
-    let check := fun r => lateCheck prog rest typing e (check r)
+    let check := fun r => lateArg prog rest typing e fit prm (check r)
     match ← if passedByValue prog prm then pure none else p.probeLoc with
     | some (os, mq) =>
       let t ← check true
@@ -198,12 +198,12 @@ def Node.unary {a : Expr} (op : UnOp) (arg : Node prog a) : Node prog (.unary op
     run := fun _ _ _ _ => do
       rejectMisfit (unaryOperandMisfit prog op a (← operandTy prog a)) do
         discard (typeArg prog a)
-        if let .list _ es := a then ownArgs prog es true
+        literalArgs prog a true
       let ta ← arg.run (op != .neg) false none false
       if op == .not && builtinTested ta then rejectFolded
       lift (methodUnaryTy prog op a ta)
     loc_eq := by intros; simp [locOfAs]
-    run_eq := by intros; unfold checkExprAs; simp only [arg.run_eq]; cases a <;> rfl }
+    run_eq := by intros; unfold checkExprAs; simp only [arg.run_eq] }
 
 def Node.binary {a b : Expr} (op : BinOp) (left : Node prog a) (right : Node prog b) :
     Node prog (.binary op a b) :=
@@ -212,10 +212,11 @@ def Node.binary {a b : Expr} (op : BinOp) (left : Node prog a) (right : Node pro
       checkBinaryTemps prog (.binary op a b) fun delayed finish =>
         checkBinary prog op a b (typeArg prog a) (typeArg prog b)
           (left.run · delayed none false) (right.run · delayed none false)
-          (fun r => match (generalizing := false) a with | .list _ es => ownArgs prog es r | _ => pure ())
+          (literalArgs prog a)
+          (literalArgs prog b · true)
           (fun fit prm => do let _ ← checkArg prog fit (binaryMethod op) prm .operand b) finish
     loc_eq := by intros; simp [locOfAs]
-    run_eq := by intros; unfold checkExprAs; simp only [left.run_eq, right.run_eq]; cases a <;> rfl }
+    run_eq := by intros; unfold checkExprAs; simp only [left.run_eq, right.run_eq] }
 
 mutual
 def prepare (prog : Program) (s : State) : (e : Expr) → Node prog e

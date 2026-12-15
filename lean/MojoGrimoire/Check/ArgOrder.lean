@@ -64,6 +64,26 @@ when `x` without the checks of copies finds no other (`retryCopies`). -/
 def tierLast {α : Type} (x : CheckM α) : CheckM α :=
   tryCatch x fun err => do throw (← retryCopies x err)
 
+/-- Runs `check`, the match of one argument, which no other follows. A misfit
+of it comes before an error of the tier of copies (`copyTier`), but after an
+error that `typing` finds in the argument's own expressions. -/
+def misfitBeforeCopies {α : Type} (typing : CheckM Unit) (check : CheckM α) : CheckM α :=
+  tryCatch check fun err => do
+    if copyTier err then inTypePhase typing
+    throw (← retryCopies check err)
+
+/-- Runs `check`, the match of an index of a place of type `base`. For a
+list, whose `__getitem__` takes no literal, the misfit of one comes before
+the copies that its match makes, but after an error that `typing` finds in
+the own expressions of its elements. An index of an array, or of another
+type, keeps its elements' copies first, since the compiler converts the
+literal to the element type there (#386). -/
+def listIndexOrder {α : Type} (base : Option Ty) (typing : CheckM Unit) (check : CheckM α) :
+    CheckM α :=
+  match base with
+  | some (.list _) => misfitBeforeCopies typing check
+  | _ => check
+
 /-- The error that `x`, the match of an argument with its parameter, reports
 once it failed with `err`. An error of a later phase than the type phase
 comes at once, as the arguments are checked in order then. In the type
@@ -249,6 +269,16 @@ theorem valueAt_of_ne {prog : Program} {t : Ty} {e : Expr} {value : CheckM Ty}
     (h : ∀ f, e ≠ .funRef f) : valueAt prog t e value = value := by
   cases e <;> simp_all [valueAt]
 
+/-- Runs `x`, the check of the argument `e` for `prm`, as `lateCheck` does.
+Without the checks of copies, a misfit of a value with `prm` counts as an
+error of `x`, so that it comes before the copies of a subscript read late. -/
+def lateArg (prog : Program) (rest : Option (CheckError → CheckM Unit)) (typing : CheckM Unit)
+    (e : Expr) (fit : Fit) (prm : Param) (x : CheckM Ty) : CheckM Ty :=
+  lateCheck prog rest typing e do
+    let t ← x
+    unless (← get).copyChecks || prm.conv matches .mutable | .ref do expectArg fit prm.ty t
+    pure t
+
 /-- Checks a value argument at its parameter convention, including the
 implicit copy of a returned reference and the mutability of a transferred
 place. Its match waits as `deferMatch?` says, when `rest` checks what comes
@@ -263,7 +293,7 @@ def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : 
     deferMatch? rest typing (throw (fit.misfit (CheckError.typeMismatch prm.ty .str)))
   if prm.conv == .out then
     deferMatch? rest typing (throw (CheckError.invalidConvention callee))
-  let check := fun r => lateCheck prog rest typing e (check r)
+  let check := fun r => lateArg prog rest typing e fit prm (check r)
   match ← if passedByValue prog prm then pure none else locOf prog e with
   | some (os, mq) =>
     let t ← check true

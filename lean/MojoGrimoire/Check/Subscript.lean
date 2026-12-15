@@ -118,7 +118,8 @@ def checkSetter (prog : Program) (e : Expr) : CheckM Unit := do
       else if (match err with | .typeMismatch e a => nestedRename e a | _ => false) then
         ownArgs prog args.dropLast
         discard (withoutCopies (checkExprAs prog false getter))
-      else unless err matches .implicitCopy _ do throw err
+      else if err matches .implicitCopy _ then ownArgs prog args.dropLast
+      else throw err
     if let (.ok sig, false) :=
         (callSig prog g, (v matches .list .unknown _ | .withDrops (.list .unknown _) ..) ||
           (wrongIntLiteral v).isSome) then
