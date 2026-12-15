@@ -80,34 +80,34 @@ are checked for, as arguments of its initializer. It is no identifier, so
 no function, method or struct of a program has it. -/
 def literalCallee : Name := "[]"
 
-/-- Whether a value of type `actual` differs from the type `expected` only
-in the names of the function types inside its parameters or result
-(`sameShape`), and so does not convert to it (`fnConverts`). -/
-def nestedRename (expected actual : Ty) : Bool :=
-  expected != actual && !fnConverts actual expected && sameShape actual expected
+/-- A function's name could convert to the parameter type, but a value
+of its type cannot. Nested renaming, widening a convention and adding
+`raises` all fail after candidate selection (#1398, #1413). -/
+def lateFnConversion (expected actual : Ty) : Bool :=
+  !fnConverts actual expected && nameConverts actual expected
 
 /-- Rejects unless the type of an argument, `actual`, is its parameter's,
 `expected`, or converts to it (`fnConverts`), by the error that `fit`
 reports. The compiler chooses a candidate before it converts a function
-value that differs only in nested names (`nestedRename`), and then fails
+value that only a name could convert (`lateFnConversion`), and then fails
 ("function type conversions between closures not supported yet", #932,
 #1398): that is `typeMismatch` whatever the call, and it comes as an
 implicit copy does, after every argument's misfit (`copyTier`), so it
 passes while copies are not checked. -/
 def expectArg (fit : Fit) (expected actual : Ty) : CheckM Unit :=
   unless expected == actual || fnConverts actual expected do
-    if sameShape actual expected then
+    if nameConverts actual expected then
       if (← get).copyChecks then throw (CheckError.typeMismatch expected actual)
     else throw (fit.misfit (CheckError.typeMismatch expected actual))
 
 /-- Rejects unless a place of type `actual` may be bound to a `ref` or
 `mut` parameter of type `expected`: the same type, but for the names of
 the parameters of functions in it, at any depth (`sameShape`), which the
-compiler binds with no conversion (#1398). Otherwise the error is the one
-that `fit` reports. -/
+compiler binds with no conversion (#1398). Otherwise, only a widening
+that would fit a function name can reach candidate selection. It fails
+after selection just as for a value (#1413). -/
 def expectBound (fit : Fit) (expected actual : Ty) : CheckM Unit :=
-  unless sameShape actual expected do
-    throw (fit.misfit (CheckError.typeMismatch expected actual))
+  unless sameShape actual expected do expectArg fit expected actual
 
 /-- The error for a temporary passed `mut` to `callee`: a value that may
 not change, as the compiler reports it, whether a literal, a call's

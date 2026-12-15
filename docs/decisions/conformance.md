@@ -134,8 +134,8 @@ where the compiler is installed. The compiler builds the program with
 run, and finishes or fails by its exit status. A rejection's class is the
 class of the model's `CheckError` that the compiler's first error matches in
 `tests/conformance/diagnostics.json`; the classes, not the wording, are
-compared. When that error only says that a function could not be
-instantiated, the note naming the constraint that failed is added to it. A
+compared. For a failed instantiation the first error includes its
+constraint or rebind note. A
 failed run's assertion, which the runtime writes on standard output with
 the program's absolute path, is how the run ended, not a printed line.
 

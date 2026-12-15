@@ -39,7 +39,7 @@ compiler's.
   both nightlies (#1398), whatever the call: into an initializer or a
   literal too, not `noMatchingInit`. The compiler fails so only once
   it has chosen a candidate, so the error comes as an implicit copy
-  does, after every other argument's misfit (`nestedRename`,
+  does, after every other argument's misfit (`lateFnConversion`,
   `copyTier`): `Ops(h, True)` is `noMatchingInit`. In the index of a
   subscript that is read late, `q[h]` where `q`'s struct declares both a
   getter and a setter, the error waits longer, as the copy of an index
@@ -57,7 +57,13 @@ compiler's.
   a variable, a call's result or an element, with "TODO: function type
   conversions between closures not supported yet". The human ruled
   `typeMismatch` on 2026-12-11. The diagnostic mapping and suite
-  programs are tracked in #932.
+  programs are tracked in #932. Adding `raises` or changing a read
+  parameter to `mut` or `var` on a function value fails after candidate
+  selection, like nested renaming (#1413). This includes a place bound
+  to a `mut` or `ref` parameter, where instantiation fails. A separate
+  argument that does not fit still rules out the candidate first.
+  Narrowing a convention or removing `raises` rules it out directly
+  (`functions/widen_*`).
 - A place copied into a `var` parameter converts as any value of its
   type does, by parameter names (`fnConverts`), also into explicit
   initializers, list methods and list and array literal elements. The
