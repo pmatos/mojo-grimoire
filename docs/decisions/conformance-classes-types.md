@@ -173,3 +173,11 @@ input cannot, even if named `self`. The model retains the missing type as
 (#1128). The printer keeps the annotation absent. The free-function
 syntax case in [parse rejections](conformance-parse-rejections.md)
 is unchanged.
+
+## Parameter order in a function type
+
+“unnamed argument cannot follow named argument” matches `invalidType`
+as a whole message (#1409). Like a missing argument type, it makes the
+written type invalid independently of any call or assigned value.
+It precedes even an earlier unknown type or repeated name within that
+annotation (`order/fn_order_*`).
