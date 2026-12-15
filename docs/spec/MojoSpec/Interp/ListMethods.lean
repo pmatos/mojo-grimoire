@@ -53,7 +53,11 @@ temporary array made for this call is destroyed after the call, as is
 a temporary struct or list made for `resize`, `count` or `__contains__`.
 An argument that is a place, or a returned reference, keeps that place,
 so `xss.count(xss[0])` finds `xss[0]` equal to itself without comparing
-its elements. The arguments of the other methods are evaluated in order.
+its elements. The arguments of the other methods are operands, evaluated
+in order and read once all of them are evaluated: in
+`xs.insert(r[1], say(7))`, where `r[1]` is a subscript read late, `say`
+is called before the getter. A subscript read late passed to `resize`
+waits in the same way.
 :::
 
 :::readable MojoGrimoire.Interp.newLength

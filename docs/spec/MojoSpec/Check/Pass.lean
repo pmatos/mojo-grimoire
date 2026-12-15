@@ -179,8 +179,8 @@ the copy nor a mismatch of nested names counts. Validation's state is left
 as it was.
 :::
 
-:::readable MojoGrimoire.Check.ArgLoad MojoGrimoire.Check.ArgLoad.retains MojoGrimoire.Check.ArgLoad.borrowedBy
-*Definition: how an argument is loaded.* Calls and collection literals retain their operands until load. Built-in list methods evaluate each argument immediately.
+:::readable MojoGrimoire.Check.ArgLoad MojoGrimoire.Check.ArgLoad.borrowedBy
+*Definition: how an argument is loaded.* Calls and collection literals retain their operands until load. So do the built-in list methods, which borrow no integer literal.
 An ordinary call borrows an argument passed to a parameter that is neither `var` nor `deinit`, and a one-element literal of $`\mathsf{Int}`s in it is then a borrowed integer literal.
 :::
 
@@ -252,8 +252,6 @@ MojoGrimoire.Check.placeDrops 678859560758847215
 MojoGrimoire.Check.exprDrops 4348940481421368933
 
 MojoGrimoire.Check.exprsDrops 7326167548376719139
-
-MojoGrimoire.Check.ArgLoad.retains 28635453982112513
 
 MojoGrimoire.Check.ArgLoad.borrowedBy 14158073789765569335
 ```

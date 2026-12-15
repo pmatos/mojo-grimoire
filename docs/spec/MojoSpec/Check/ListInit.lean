@@ -31,6 +31,11 @@ consumed. A variable, or a field of one, is not used: it may be
 uninitialized.
 :::
 
+:::readable MojoGrimoire.Check.finishRangeLoads
+The getters among the arguments of `range` are called once all of them
+are evaluated, and what each last uses is destroyed then.
+:::
+
 :::readable MojoGrimoire.Check.checkListSource MojoGrimoire.Check.misfitFirstIn
 *Rule: the argument of a new list of elements of type* $`u`. The argument
 $`e` is passed by `ref`, as `len` takes its list: a place is located, its
@@ -71,4 +76,6 @@ MojoGrimoire.Check.readInitReceiver 6760113957842122373
 MojoGrimoire.Check.misfitFirstIn 5917749428726879115
 
 MojoGrimoire.Check.checkListSource 16810417400982276353
+
+MojoGrimoire.Check.finishRangeLoads 0
 ```

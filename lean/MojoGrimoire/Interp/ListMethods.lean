@@ -93,14 +93,19 @@ temporaries among them to destroy once it is done (`resizeArg`). An array
 passed as a span to `extend` is read like the fill argument of `resize`. The
 element that `count` and `__contains__` take `read` is read as a
 comparison method reads its argument, so a transfer $`p\hat{}` borrows
-$`p` (`resizeArg`); the other arguments are evaluated. -/
-def listArgs (locate : Place → EvalM Ref) (eval : Expr → EvalM Value)
-    (result : Expr → EvalM Result) (m : Name) (args : List Expr) :
-    EvalM (List Side × List Value) :=
-  if m == "resize" || m == "count" || m == "__contains__" || (extendSpanLength m).isSome then do
-    let rs ← args.mapM (resizeArg locate result)
-    pure (rs.map (·.1), rs.filterMap (·.2))
-  else (·, []) <$> args.mapM fun e => do pure (none, ← eval e)
+$`p` (`resizeArg`). Every other argument is an operand, and so is a
+subscript read late (`late`): they are read once every argument is
+evaluated (`Operand.rank`, #1430). -/
+def listArgs (late : Expr → Bool) (locate : Place → EvalM Ref) (operand : Expr → EvalM Operand)
+    (load : Operand → EvalM Value) (result : Expr → EvalM Result) (m : Name) (args : List Expr) :
+    EvalM (List Side × List Value) := do
+  let sided := m == "resize" || m == "count" || m == "__contains__" || (extendSpanLength m).isSome
+  let os ← args.mapM fun e => do
+    if sided && !late e then pure (Sum.inl (← resizeArg locate result e))
+    else pure (.inr (← operand e))
+  let rs ← loadFirst (fun | .inl _ => 2 | .inr (o : Operand) => o.rank)
+    (fun | .inl r => pure r | .inr o => do pure ((none, ← load o), none)) os
+  pure (rs.map (·.1), rs.filterMap (·.2))
 
 /-- The length `n` that `shrink` or `resize` gives a list of `len`
 elements: a negative one fails at run time, as a checked build fails
@@ -232,11 +237,12 @@ def listInit (locate : Place → EvalM Ref) (source : Expr → EvalM Value) (p :
 that the call ends, calls the method (`listMethodRun`) with the fuel
 `fuel`, gives its result to `finish`, which releases what the call made,
 and destroys with `drop` the temporaries that the arguments made, last. -/
-def listCall (equal : Ty → Side → Side → EvalM Bool) (t : Option Ty) (locate : Place → EvalM Ref) (eval : Expr → EvalM Value)
+def listCall (equal : Ty → Side → Side → EvalM Bool) (t : Option Ty) (late : Expr → Bool) (locate : Place → EvalM Ref)
+    (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
     (result : Expr → EvalM Result) (drop : Value → EvalM Unit) (before : EvalM Unit)
     (finish : EvalM Value → EvalM Unit) (fuel : Nat) (r : Ref) (m : Name) (args : List Expr) :
     EvalM Result := do
-  let (ss, ts) ← listArgs locate eval result m args
+  let (ss, ts) ← listArgs late locate operand load result m args
   before
   let res ← listMethodRun (equal (seqElem (t.getD .unknown))) drop fuel r m (ss.map (·.2)) ss
   finish (pure res.owned)
