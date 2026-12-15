@@ -172,7 +172,11 @@ a `var` parameter, which Mojo reports after the types but before
 such a use. An index that is itself a call returning a reference, with
 releases around it or not, is typed by reference there, so the value it
 points to is not copied. Errors of a later pass do not count there, nor an index with no type there, such as a literal of
-$`\mathsf{Int}`s of the wrong length, which the call reports later; validation's state is left as it was.
+$`\mathsf{Int}`s of the wrong length, or of elements that do not fit, which the call reports later. An index that
+is a function's name converts to the parameter's type as a name does
+(`nameConverts`). Where the subscript is read late (`lateCheck`), neither
+the copy nor a mismatch of nested names counts. Validation's state is left
+as it was.
 :::
 
 :::readable MojoGrimoire.Check.ArgLoad MojoGrimoire.Check.ArgLoad.retains MojoGrimoire.Check.ArgLoad.borrowedBy
@@ -239,7 +243,7 @@ MojoGrimoire.Check.recheckIntElemArgs_other 4193861416772239125
 
 MojoGrimoire.Check.passPlace 16889312339437507319
 
-MojoGrimoire.Check.typeFirst 17412808474093772337
+MojoGrimoire.Check.typeFirst 15278594190269885660
 
 MojoGrimoire.Check.ArgLoad 5893403720911883365
 

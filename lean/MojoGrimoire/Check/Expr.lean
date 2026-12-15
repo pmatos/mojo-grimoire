@@ -167,7 +167,11 @@ def printArgs (prog : Program) : List Expr → CheckM (List Nat)
 /-- The type of the argument `e` of `range`, or of an element of one, as
 the compiler types it before the form of `range` that fits: a place by
 `typePlace`, a call by reference (#363), and `unknown` for a value that
-holds a string or a `range` (`holdsStrOrRange`), without releases (#38). -/
+holds a string or a `range` (`holdsStrOrRange`), without releases (#38).
+The getter of a subscript read late (`lateGetter`) is called only when the
+operation that takes it is, so here its arguments' own expressions are
+typed, but what its match makes in the tier of copies (`copyTier`) waits
+for that operation's match (#1398). -/
 def typeArg (prog : Program) (e : Expr) : CheckM Ty :=
   match e with
   | .withDrops a .. => typeArg prog a
@@ -185,6 +189,11 @@ def typeArg (prog : Program) (e : Expr) : CheckM Ty :=
         typePlace prog p
         placeTy prog p
       | .list .unknown es | .list .int es@([]) | .list .int es@(_ :: _ :: _) => do typeArgs prog es; pure .unknown
+      | .call f es => do
+        if lateGetter prog f && (← get).copyChecks then
+          ownArgs prog es
+          withoutCopies (checkExprAs prog true (.call f es))
+        else checkExprAs prog true (.call f es)
       | e => checkExprAs prog (callForm e) e
   termination_by (sizeOf e, 1)
 

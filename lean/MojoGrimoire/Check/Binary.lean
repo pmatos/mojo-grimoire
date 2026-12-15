@@ -251,7 +251,9 @@ test is checked, a `__bool__` of the wrong number of operands is the
 error, before the left operand's copy (`structMisfit`, #231). The
 compiler passes a place on the right of an operator that it misfits by
 reference, so a rejected cycle that copying it finds gives way to the
-misfit (#1417); an implicit copy does not yet (#186). -/
+misfit (#1417); an implicit copy does not yet (#186). A left operand that
+is a subscript read late waits for the right one's own expression
+(`lateCheck`), but under `and` and `or`, which read it first. -/
 def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM Ty)
     (checkA checkB : Bool → CheckM Ty) (ownA : CheckM Unit) (argB : Fit → Param → CheckM Unit)
     (rightTemps : CheckM Ty → CheckM Ty := id) :
@@ -279,7 +281,8 @@ def checkBinary (prog : Program) (op : BinOp) (a b : Expr) (typeA typeB : CheckM
     let selfRead ← readsSelf prog op a
     let refA := selfRead || (← byRef prog op a b)
     let ownedB := selfRead && op == .add
-    let ta ← checkA (logic || refA || litB)
+    let after := if logic then none else some fun _ => inTypePhase (discard typeB)
+    let ta ← lateCheck prog after (discard typeA) a (checkA (logic || refA || litB))
     let sa ← get
     let defer ← if litB && (right ta).isNone then
         if ownedB then pure ((← literalFits (operandTy prog) ta b) == some false)

@@ -40,7 +40,11 @@ compiler's, probed on the nightly 1.3.0.dev2026111905.
   literal too, not `noMatchingInit`. The compiler fails so only once
   it has chosen a candidate, so the error comes as an implicit copy
   does, after every other argument's misfit (`nestedRename`,
-  `copyTier`): `Ops(h, True)` is `noMatchingInit`. Each function type has its own
+  `copyTier`): `Ops(h, True)` is `noMatchingInit`. In the index of a
+  subscript that is read late, `q[h]` where `q`'s struct declares both a
+  getter and a setter, the error waits longer, as the copy of an index
+  does: `use(q[h], nope)`, `q[h] + nope` and `q[h] = nope` report `nope`
+  first (`lateCheck`, `checkSetter`). Each function type has its own
   parameter names. A repeated name there is `duplicate`.
 - A function's name converts further (`nameConverts`, `valueAt`, `funRefAt`): a
   `read` parameter may become `mut` or `var`, and a function that does not

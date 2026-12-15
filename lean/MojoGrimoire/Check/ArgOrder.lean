@@ -39,6 +39,15 @@ def copyTier : CheckError → Bool
   | .typeMismatch e a => nestedRename e a
   | _ => false
 
+/-- Runs `x` while copies are not checked, so that its errors of the tier
+of copies (`copyTier`) pass. -/
+def withoutCopies {α : Type} (x : CheckM α) : CheckM α := do
+  let copies := (← get).copyChecks
+  modify ({ · with copyChecks := false })
+  let a ← x
+  modify ({ · with copyChecks := copies })
+  pure a
+
 /-- The error that `x`, a match that failed with `err`, reports once its
 errors of the tier of copies (`copyTier`) step aside: while copies are
 checked, `x` is run again without them, and the first error it then finds
@@ -83,6 +92,21 @@ def deferMatch? {α : Type} : Option (CheckError → CheckM Unit) → CheckM Uni
   | none, _, x => x
   | some rest, typing, x => tryCatch x fun err => do
     throw (← deferredError rest x err (inTypePhase typing))
+
+/-- Runs `x`, the check of the operand `e`. The getter of a subscript read
+late (`lateGetter`) is called only with the operation that takes `e`, so
+what its match makes in the tier of copies (`copyTier`) waits as a match of
+that operation does (`deferredError`), when `rest` checks what comes after
+`e`. `typing` types `e`'s own expression, in which such an error of an
+inner call stands (#1398). -/
+def lateCheck {α : Type} (prog : Program) (rest : Option (CheckError → CheckM Unit))
+    (typing : CheckM Unit) (e : Expr) (x : CheckM α) : CheckM α :=
+  match rest, e with
+  | some rest, .call f _ | some rest, .withDrops (.call f _) .. =>
+    if lateGetter prog f then tryCatch x fun err => do
+      throw (← if copyTier err then deferredError rest x err (inTypePhase typing) else pure err)
+    else x
+  | _, _ => x
 
 /-- Whether `callee` is the one that the elements of a literal are checked
 for, a list's or an array's (`checkArgs`, `literalCallee`). -/
@@ -231,6 +255,7 @@ def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : 
     deferMatch? rest typing (throw (fit.misfit (CheckError.typeMismatch prm.ty .str)))
   if prm.conv == .out then
     deferMatch? rest typing (throw (CheckError.invalidConvention callee))
+  let check := fun r => lateCheck prog rest typing e (check r)
   match ← if passedByValue prog prm then pure none else locOf prog e with
   | some (os, mq) =>
     let t ← check true

@@ -266,7 +266,7 @@ MojoGrimoire.Check.expectLiteralArg 11647629737229008436
 
 MojoGrimoire.Check.expectLiteralArg_notBool 5972446331926751375
 
-MojoGrimoire.Check.checkBinary 4436701324418320538
+MojoGrimoire.Check.checkBinary 9751033487146946183
 
 MojoGrimoire.Check.structMisfit 5575797709582066830
 

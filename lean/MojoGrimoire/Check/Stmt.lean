@@ -109,13 +109,15 @@ def checkPrintArg (prog : Program) : Expr → CheckM Unit
 /-- Types the own expression of the argument `e`, which the compiler types
 before it checks the call's misfit (#89): a call by reference, as
 `misfitFirst` checks it before the copy of what it returns, and any other
-argument as its own expression (`ownArgs`), but a place through a struct's
+argument, or the getter of a subscript read late (`typeArg`), as its own
+expression (`ownArgs`), but a place through a struct's
 getter, which the model types only as a call (`throughGetter`, #198).
 A place whose subscript has a setter and no getter is `missingMethod` of
 its getter, before its index and the arguments after it (`rejectSetterOnly`,
 #298). -/
 def argOwn (prog : Program) : Expr → CheckM Unit
-  | e@(.call ..) | e@(.method ..) => do let _ ← checkExprAs prog true e
+  | e@(.call f _) => if lateGetter prog f then ownArgs prog [e] else discard (checkExprAs prog true e)
+  | e@(.method ..) => discard (checkExprAs prog true e)
   | .place p => do
     rejectSetterOnly prog p
     unless ← throughGetter prog p do ownArgs prog [.place p]
@@ -123,10 +125,12 @@ def argOwn (prog : Program) : Expr → CheckM Unit
 
 /-- Types the own expression of the value `e`, which the compiler types
 before it converts `e` to the type expected (#96 part 11): a literal with
-no type expected in full, since its own elements give its type, and any
-other value as an argument (`argOwn`). -/
+no type expected in full, since its own elements give its type, a call by
+reference, a subscript read late included, since it is read at once here,
+and any other value as an argument (`argOwn`). -/
 def valueOwn (prog : Program) : Expr → CheckM Unit
   | e@(.list .unknown _) => do let _ ← checkExpr prog e
+  | e@(.call ..) => discard (checkExprAs prog true e)
   | e => argOwn prog e
 
 /-- Checks the value `e` that initializes a value of the type `t`, given

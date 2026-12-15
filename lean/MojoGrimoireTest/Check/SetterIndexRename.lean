@@ -17,6 +17,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
 from `FN` only in the name of its nested parameter. -/
 private def header : List String :=
   ["def apply(f: def(x: Int) thin -> Int) -> Int:", "    return f(1)", "",
+   "def max2(a: Int, b: Int) -> Int:", "    return a", "",
    "def pick(g: def(def(Int) thin -> Int) thin -> Int)" ++
      " -> def(def(Int) thin -> Int) thin -> Int:",
    "    return g", "",
@@ -67,5 +68,15 @@ private def mismatch (stmt : String) : Bool :=
 #guard mismatch "l[[pick(h)]] = zz"
 #guard outcome "q[r[h]] = zz" matches some (.rejected ⟨"t", .unknownVariable _⟩)
 #guard mismatch "q[r[pick(h)]] = zz"
+
+-- A real misfit, or another error, after a mismatch that waits comes first.
+#guard mismatch "l[[h, 1]] = zz"
+#guard outcome "l[[r[h], zz]] = q.nope" matches some (.rejected ⟨"t", .unknownVariable _⟩)
+-- A subscript read late waits for the arguments after it in any call.
+#guard outcome "print(max2(q[h], zz))" matches some (.rejected ⟨"t", .unknownVariable _⟩)
+#guard mismatch "print(max2(q[h], 2))"
+-- A function's name converts as an index, read or assigned.
+#guard outcome "print(q[apply])" matches some (.finished _)
+#guard outcome "q[apply] = 2" matches some (.finished _)
 
 end MojoGrimoireTest.Check.SetterIndexRename

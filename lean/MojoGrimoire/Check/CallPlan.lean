@@ -46,6 +46,7 @@ def Node.pass (p : Node prog e) (fit : Fit) (f : Name) (prm : Param)
     let check := fun r => p.run r true none (ArgLoad.call.borrowedBy prm)
     if prm.conv == .out then
       deferMatch? rest typing (throw (CheckError.invalidConvention f))
+    let check := fun r => lateCheck prog rest typing e (check r)
     match ← if passedByValue prog prm then pure none else p.probeLoc with
     | some (os, mq) =>
       let t ← check true

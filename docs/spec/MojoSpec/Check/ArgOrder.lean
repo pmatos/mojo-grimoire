@@ -39,6 +39,20 @@ matched again with copies off as above, so that `bs == [[1], [x]]` is a
 is matched again as a whole.
 :::
 
+:::readable MojoGrimoire.Check.lateCheck MojoGrimoire.Check.withoutCopies
+*Rule: a subscript read late waits.* A subscript `r[i]` of a struct that
+declares both a getter and a setter is read only when the operation that
+takes it is done, so its getter is called then. An implicit copy that
+passing `i` to the getter makes, or a mismatch of nested names between `i`
+and the getter's parameter, waits as a failed match of that operation does.
+So in `f(r[p], nope)`, `r[p] + nope` and `print(r[p], nope)`, where the
+getter takes `p` by a copy that is not allowed, the unknown name is
+reported. The same error in a call inside `i`, as in `f(r[g(p)], nope)`,
+is reported at once, and so is one in the left operand of `and` or `or`,
+in an initialized variable and in the subscript of a struct with no setter,
+which are read in turn.
+:::
+
 :::readable MojoGrimoire.Check.copyTier MojoGrimoire.Check.misfitRest MojoGrimoire.Check.argRest
 *Rule: what comes after an argument.* After a failed match, the own
 expressions of the later arguments are typed; when the error is an
@@ -101,6 +115,10 @@ MojoGrimoire.Check.deferList? 1239878390912910608
 
 MojoGrimoire.Check.elementCallee 14968642772817899743
 
+MojoGrimoire.Check.withoutCopies 14240433067258934404
+
+MojoGrimoire.Check.lateCheck 8150682211682972822
+
 MojoGrimoire.Check.copyTier 7320776436646281169
 
 MojoGrimoire.Check.misfitRest 10191741197978386884
@@ -113,7 +131,7 @@ MojoGrimoire.Check.resultArg 9571414908495880355
 
 MojoGrimoire.Check.valueArg 4421967260095944542
 
-MojoGrimoire.Check.passExprArg 9035850097692934037
+MojoGrimoire.Check.passExprArg 4774660705182718529
 
 MojoGrimoire.Check.passTransferArg 17968217370179999534
 
@@ -123,7 +141,7 @@ MojoGrimoire.Check.methodRef 13342139245263617395
 
 MojoGrimoire.Check.copiesRef 9807569661752515578
 
-MojoGrimoire.Check.funRefTy 11352129966097231926
+MojoGrimoire.Check.funRefTy 5608425389482498934
 
 MojoGrimoire.Check.valueAt 8170564706651562726
 

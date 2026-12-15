@@ -312,9 +312,12 @@ against the getter's parameter first, as any subscript's is
 (`checkIndex`), so that an unknown name or a type that does not fit in it
 is reported before a use of `p` moved or uninitialized (#191), and so is
 an implicit copy in the index, or of a place it passes to a `var`
-parameter, which the compiler reports after the types; errors of a later
-pass do not count there, nor an index with no type here, such as a
-literal of `Int`s of the wrong length, which the call reports later. The
+parameter, which the compiler reports after the types. While copies are
+not checked (`copyChecks`), neither that copy nor a mismatch of nested
+names counts (`expectArg`), and a function's name converts as `nameConverts`
+says (#1398). Errors of a later pass do not count there, nor an index with no type here, such as a
+literal of `Int`s of the wrong length or of elements that do not fit, which
+the call reports later. The
 state is left as it was. -/
 def typeFirst (prog : Program) (f : Name) (recv : CheckM Unit) (rest : List (Expr × CheckM Ty)) :
     CheckM Unit := do
@@ -323,10 +326,13 @@ def typeFirst (prog : Program) (f : Name) (recv : CheckM Unit) (rest : List (Exp
   else if let (some (_, "__getitem__", false), .ok sig) := (calleeMethod f, callSig prog f) then
     try inTypePhase do
       for (prm, a, t) in sig.params.drop 1 |>.zip rest do
-        let ty ← t
-        unless ty == .unknown do
-          expect prm.ty ty
-          if prm.conv == .owned && a matches .place _ && copyingOf prog ty != .implicit then
+        let ty ← tryCatch t fun err => do
+          unless a matches .list .. && err matches .noMatchingInit _ do throw err
+          pure .unknown
+        unless ty == .unknown || a matches .funRef _ && nameConverts ty prm.ty do
+          expectArg .call prm.ty ty
+          if (← get).copyChecks && prm.conv == .owned && a matches .place _ &&
+              copyingOf prog ty != .implicit then
             throw (CheckError.implicitCopy ty)
     catch err => unless err matches .noMatchingInit .int do throw err
   set s0
