@@ -59,18 +59,6 @@ def checkParamNames (prog : Program) (sd : StructDecl) (t : Ty) (seen : List Nam
     | none => checkParamNames prog sd t seen ps
 end
 
-/-- Checks that each field of the struct `sd` has a declarable type, in
-order, each first for parameter order, then from left to right
-(`checkTyNames`): the conformances of the
-structs it names, its unknown names and its repeated parameter names, in
-the order they are written, and then any other type that no field may
-have (#1394). -/
-def checkFieldTypes (prog : Program) (sd : StructDecl) : Except Rejection Unit := do
-  for (_, t) in sd.fields do
-    if badParamOrder t then throw ⟨sd.name, .invalidType t⟩
-    checkTyNames prog sd t t
-    unless validTy prog t do throw ⟨sd.name, typeError prog t⟩
-
 /-- The structs resolved or being resolved, `started`, and the structs
 left for later (`queue`): the structs that one struct's fields reach,
 left together, in the order they were left. -/
@@ -78,16 +66,30 @@ structure Resolution where
   started : List Name
   queue : List (List Name)
 
+/-- Checks that each field of the struct `sd` has a declarable type, in
+order, each first for parameter order, then from left to right
+(`checkTyNames`): the conformances of the
+structs it names, its unknown names and its repeated parameter names, in
+the order they are written, and then any other type that no field may
+have (#1394). Resolve a struct under two or more lists or arrays here,
+before the next field, with the current chain of waiting structs (#1406). -/
+def checkFieldTypes (prog : Program) (sd : StructDecl)
+    (resolve : Resolution → Name → Except Rejection Resolution) (initial : Resolution) :
+    Except Rejection Resolution := do
+  let mut r := initial
+  for (_, t) in sd.fields do
+    if badParamOrder t then throw ⟨sd.name, .invalidType t⟩
+    checkTyNames prog sd t t
+    unless validTy prog t do throw ⟨sd.name, typeError prog t⟩
+    if nestedContainer t then
+      if let some v := containerStruct t then
+        r ← resolve r v
+  pure r
+
 /-- A bound on how many structs are ever left for later: one per field of
 each struct, and one more. -/
 def queueBound (prog : Program) : Nat :=
   prog.structs.foldl (fun n sd => n + sd.fields.length) 1
-
-/-- Whether the struct `sd` waits, while it is resolved, for the struct
-that its field of type `t` reaches: `sd` waits for every struct its
-fields reach (`waitingStruct`), or `t` nests lists or arrays. -/
-def waitsFor (sd : StructDecl) (t : Ty) : Bool :=
-  waitingStruct sd || nestedContainer t
 
 /-- Whether the field of type `t` of the struct `sd`, which leads to the
 struct `v` still being resolved, cannot move, so that the fieldwise
@@ -119,17 +121,18 @@ early, and then its field types (`checkFieldTypes`, #882). Each initializer para
 resolves the struct it reaches (`paramStruct`) before a repeated name
 or a later error, and that struct waits for `s` and for `pending`. So the
 structs reached up to the first local error are resolved before reporting
-it (#769).
+it (#769). A field of nested lists or arrays resolves its element struct
+while checking that field's type, before the next type (#1406).
 
 Then the fields, in two passes. First, each field that is a list or an
 array of a struct leads to that struct, if it is not resolved yet. A
 struct that declares no destructor (`declaresDestructor`) gets one
 synthesized, which needs each such field's struct, and so does a struct
 that synthesizes a fieldwise initializer (`synthesizesFieldwise`) or
-declares a register trait. Any
-other struct that declares a destructor goes on only through a field of
-lists or arrays of lists or arrays. When `s` waits for the struct reached
-(`waitsFor`), that struct is resolved now, and waits for `s` and for
+declares a register trait. Any other struct that declares a destructor
+has already resolved the nested containers and needs nothing more.
+When `s` waits for the struct reached (`waitingStruct`), that struct is
+resolved now, and waits for `s` and for
 `pending`. Otherwise `s` is complete first: it goes on to the structs
 its fields reach after its own checks below, together (`after`).
 Each field must satisfy the register trait its struct declares
@@ -181,15 +184,16 @@ def resolveStruct (prog : Program) :
       for v in checks.reached do
         r ← resolveStruct prog fuel chain true r v
       checks.result.mapError (⟨s, ·⟩)
-      checkFieldTypes prog sd
+      r ← checkFieldTypes prog sd (resolveStruct prog fuel chain true) r
       let synthesized := !declaresDestructor sd
       let fieldwise := synthesizesFieldwise sd
       let mut after : List Name := []
       for (_, t) in sd.fields do
-        if let some v := containerStruct t then
-          if !r.started.contains v then
-            if waitsFor sd t then r ← resolveStruct prog fuel chain true r v
-            else if synthesized then after := after ++ [v]
+        match t with
+        | .list (.struct v) | .array (.struct v) _ =>
+          if waitingStruct sd then r ← resolveStruct prog fuel chain true r v
+          else if synthesized && !r.started.contains v then after := after ++ [v]
+        | _ => pure ()
         (checkRegisterField prog sd t).mapError (⟨s, ·⟩)
       for (_, t) in sd.fields do
         match containerStruct t, t with

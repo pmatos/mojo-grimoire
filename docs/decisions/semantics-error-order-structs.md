@@ -55,10 +55,15 @@ The compiler resolves a struct's declaration, in step 2, in this order
    (`order/type_217_*repinit*`). Then the fields have declarable types,
    in their order: an initializer's error comes before a field's
    unknown type wherever the field stands (`order/type_882_*`).
-2. Then, field by field, a field that is a list or an array of a struct,
-   under any number of lists and arrays, resolves that struct's
-   declaration at once, if it is not resolved yet, ahead of the
-   declarations between the two. So `struct A: var bs: Array[B, 1]`
+   When two or more lists or arrays surround a struct, in any
+   combination, resolve its declaration as part of this field's type
+   (`checkFieldTypes`, #1406, `order/type_1406_*`). This precedes the
+   next field's type and conformances, and even an earlier single
+   array's element declaration in a `@fieldwise_init` struct. A single
+   list or array waits until the next step.
+2. Then, field by field, a single list or array of a struct leads to
+   its declaration if still needed, immediately or deferred as in
+   step 3, ahead of the declarations between the two. So `struct A: var bs: Array[B, 1]`
    reports `B`'s duplicate field before a function declared between
    them. A field of a struct type resolves nothing, except in step 3.
    For either register trait, with or without `@fieldwise_init`, check
@@ -77,7 +82,7 @@ The compiler resolves a struct's declaration, in step 2, in this order
    that its fields reach when it synthesizes a fieldwise initializer or
    is register-passable, `TrivialRegisterPassable` or `RegisterPassable`,
    for the struct that a field of lists or arrays of lists or arrays
-   reaches (`waitsFor`, #1394), and always for a struct that its
+   reaches (`checkFieldTypes`, #1394, #1406), and always for a struct that its
    initializer parameter reaches. The struct reached waits in turn for
    every struct that waits for the one that reached it. A struct that does
    not wait for what its fields reach goes on to those structs only after
