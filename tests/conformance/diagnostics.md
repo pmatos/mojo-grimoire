@@ -118,6 +118,14 @@ while keyword arguments are outside the subset (#352).
   - `invalid call to 'F': value passed to 'A' cannot be converted from 'T' to ref 'U'`
     uses the same pattern as the other conventions, with an optional `ref` and space.
 
+## Function value conversions
+
+The whole message “TODO: function type conversions between closures not
+supported yet” gives `typeMismatch` (#932). A failed instantiation with
+the note “rebind input type 'T' does not match result type 'U'” gives
+the same class for a place bound to a wider function type (#1413).
+The note belongs to that instantiation only up to the next error.
+
 ## Initialization
 
 Five whole-message patterns give `noMatchingInit`. See the

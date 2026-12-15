@@ -138,6 +138,14 @@ private def rejectedAs (ls : List String) (p : CheckError → Bool) : Bool :=
   "    var copy: def() thin -> Int", "def main():", "    var ops = Ops(seven)", "    print(ops.copy())"] ==
   some (.finished ["7"])
 
+-- A stored value competes like a name, then fails conversion to the
+-- nonraising parameter on its nested names (#1414).
+#guard rejectedAs ["def apply(f: def(x: Int) thin -> Int) -> Int:", "    return f(1)",
+  "def run(g: def(def(Int) thin -> Int) thin -> Int) -> Int:", "    return 1",
+  "def run(g: def(def(Int) thin -> Int) thin raises -> Int) -> Int:", "    return 2",
+  "def main():", "    var h = apply", "    print(run(h))"]
+  (· matches .typeMismatch (.fn _ _ false) _)
+
 -- A leading convention takes precedence over a name, even before a colon.
 #guard rejectedAs ["def f(x: Int) -> Int:", "    return x", "def main():",
   "    var g: def(mut: Int) thin -> Int = f", "    print(g(1))"] (· matches .immutablePlace ..)

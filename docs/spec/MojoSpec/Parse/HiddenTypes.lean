@@ -34,11 +34,12 @@ the types after its declaration in its block, not its own. A field hides
 nothing. A variable named `List` or `Array` makes the brackets a
 subscript. Its meaning depends on the receiver's type.
 
-:::readable MojoGrimoire.Parse.TyEnv.sourceVar MojoGrimoire.Parse.TyEnv.collectionIndex MojoGrimoire.Parse.TyEnv.collectionType MojoGrimoire.Parse.FunDecl.collectionTypes
+:::readable MojoGrimoire.Parse.TyEnv.sourceVar MojoGrimoire.Parse.TyEnv.collectionIndex MojoGrimoire.Parse.TyEnv.collectionType MojoGrimoire.Parse.TyEnv.collectionParams MojoGrimoire.Parse.FunDecl.collectionTypes
 *Definition: collections and subscripts.* In a written collection type,
 the innermost declaration of `List` or `Array` in scope determines the
 meaning of the name. For each parameter this includes the parameters
-before it, and for the result, all parameters. A local `ref` binding
+before it, and for the result, all parameters. The same rule applies
+inside each function type, in its own scope. A local `ref` binding
 in an annotation is itself a dynamic value. Otherwise a variable
 receives the subscript. Within an expression a subscript's index
 is itself an expression, even where an ordinary collection name would
@@ -56,7 +57,10 @@ of the written type, even inside another type (`hiddenTypeError`).
 type $`\mathsf{Int}`, $`\mathsf{Bool}` or a struct $`S` other than
 `Self`, also inside a list, an array or a function type, is marked as hidden
 (`hiddenTy`) when one of $`vs` has its name. This leaves `List` and
-`Array` to `collectionType` and leaves `None` alone.
+`Array` to `collectionType` and leaves `None` alone. Each named parameter
+of a function type enters scope after its own type. It hides the name
+in later parameter types and the result, including in their nested types.
+The scope ends with the function type.
 :::
 
 :::readable MojoGrimoire.Parse.Place.markHidden MojoGrimoire.Parse.Expr.markHidden MojoGrimoire.Parse.Expr.listMarkHidden
@@ -78,13 +82,14 @@ statements in a scope that ends with them.
 :::readable MojoGrimoire.Parse.Param.listMarkHidden MojoGrimoire.Parse.FunDecl.markHidden MojoGrimoire.Parse.markHidden
 *Definition: marking a program.* Each parameter's type is marked where
 the parameters before it are in scope, and the result and the body where
-every parameter is. A program's functions, and its structs' methods,
-initializers and destructors, are marked; a field's type is not, since no
-variable is in scope there. The initializers a struct declares before its last (`replacedInits`) are left as written: nothing runs them.
+every parameter is. The rule applies to functions, methods, destructors
+and initializers, including ones replaced by a later initializer. A
+field starts with no variables in scope. Function types in its type
+can still bind names, including `List` and `Array`.
 :::
 
 ```pins
-MojoGrimoire.Parse.Ty.markHidden 9078589159204599521
+MojoGrimoire.Parse.Ty.markHidden 17047121902034380941
 
 MojoGrimoire.Parse.Place.markHidden 16393413311421378017
 
@@ -100,15 +105,17 @@ MojoGrimoire.Parse.Param.listMarkHidden 10092005406178970791
 
 MojoGrimoire.Parse.FunDecl.markHidden 16185765374087766176
 
-MojoGrimoire.Parse.markHidden 12373051217119163965
+MojoGrimoire.Parse.markHidden 10001010103293421858
 
 MojoGrimoire.Parse.TyEnv.sourceVar 12183435439739053611
 
 MojoGrimoire.Parse.TyEnv.collectionIndex 17570275369358266291
 
-MojoGrimoire.Parse.TyEnv.collectionType 15348209593445812406
+MojoGrimoire.Parse.TyEnv.collectionType 3459983471337228346
+
+MojoGrimoire.Parse.TyEnv.collectionParams 18061480144144581826
 
 MojoGrimoire.Parse.FunDecl.collectionTypes 7602372285605873286
 
-MojoGrimoire.Parse.FnParams.markHidden 14097876323950871984
+MojoGrimoire.Parse.FnParams.markHidden 14018898468835371637
 ```

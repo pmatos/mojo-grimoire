@@ -43,7 +43,7 @@ compiler's.
   both nightlies (#1398), whatever the call: into an initializer or a
   literal too, not `noMatchingInit`. The compiler fails so only once
   it has chosen a candidate, so the error comes as an implicit copy
-  does, after every other argument's misfit (`nestedRename`,
+  does, after every other argument's misfit (`lateFnConversion`,
   `copyTier`): `Ops(h, True)` is `noMatchingInit`. In the index of a
   subscript that is read late, `q[h]` where `q`'s struct declares both a
   getter and a setter, the error waits longer, as the copy of an index
@@ -61,7 +61,13 @@ compiler's.
   a variable, a call's result or an element, with "TODO: function type
   conversions between closures not supported yet". The human ruled
   `typeMismatch` on 2026-12-11. The diagnostic mapping and suite
-  programs are tracked in #932.
+  programs are tracked in #932. Adding `raises` or changing a read
+  parameter to `mut` or `var` on a function value fails after candidate
+  selection, like nested renaming (#1413). This includes a place bound
+  to a `mut` or `ref` parameter, where instantiation fails. A separate
+  argument that does not fit still rules out the candidate first.
+  Narrowing a convention or removing `raises` rules it out directly
+  (`functions/widen_*`).
 - A place copied into a `var` parameter converts as any value of its
   type does, by parameter names (`fnConverts`), also into explicit
   initializers, list methods and list and array literal elements. The
@@ -69,16 +75,25 @@ compiler's.
   outside a synthesized fieldwise initializer, with "cannot pass ... in
   call argument" or "cannot implicitly convert ... in 'ref' argument"
   (#932). The nightly 1.4.0.dev2026121305 converts it (#1398).
-- Overload resolution counts all function types to which a name converts
-  as equal fits, even for a variable. After choosing a candidate, the
-  argument itself must convert. This also applies to a literal element.
+- Overload resolution considers every function type to which the name
+  could convert, even for a variable. On 1.4, adding `raises` costs one
+  implicit conversion per argument, before convention mismatches break
+  ties. Renaming parameters at any depth and changing a read parameter
+  to `mut` or `var` cost nothing (#1414, `argConversions`,
+  `functions/rank_*`). The argument itself must still convert after
+  selection. For example, a stored value can win without adding
+  `raises` and then fail on nested parameter names. A literal element
+  also has to convert after selection.
 - A place passed `mut` or `ref`, or a call's reference passed so, is
   bound, not converted: its type may
   differ from the parameter's in the names of parameters of functions in
   it, at any depth, as both nightlies run it even when the callee calls
-  or replaces the value (`expectBound`, `sameShape`, #1398). Lists and
-  arrays there require exact element types, names included. A `read`
-  place converts as a value does. A `mut` or `ref` place converts no
+  or replaces the value (`expectBound`, `sameShape`, #1398). On the
+  1.4 pin this includes lists, arrays and nested lists, also inside a
+  function's parameters, for a direct place or a returned reference
+  (#1411, `functions/bind_*`). Array lengths must agree. Conversion
+  still requires exact collection element types, names included.
+  A `read` place converts as a value does. A `mut` or `ref` place converts no
   further, since the callee may store a function of the wider type into
   it. The compiler
   accepts such a call when the callee never uses the parameter, and fails

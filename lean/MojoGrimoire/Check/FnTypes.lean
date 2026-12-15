@@ -34,17 +34,21 @@ def fnSig (ps : FnParams) (r : Ty) : Signature := ⟨none, fnParamList ps, r, no
 
 mutual
 /-- Whether the types `a` and `b` are the same but for the names of the
-parameters of nested functions. Lists and arrays require exact element
-types, including parameter names. -/
-def sameShape : Ty → Ty → Bool
-  | .fn ps r e, .fn qs u f => paramsSameShape ps qs && sameShape r u && e == f
+parameters of nested functions. Binding a place also ignores these
+names inside collections. Conversion requires exact element types. -/
+def sameShape (a b : Ty) (bound : Bool := false) : Bool :=
+  match a, b with
+  | .fn ps r e, .fn qs u f => paramsSameShape ps qs bound && sameShape r u bound && e == f
+  | .list t, .list u => if bound then sameShape t u true else t == u
+  | .array t n, .array u m => n == m && (if bound then sameShape t u true else t == u)
   | a, b => a == b
 
 /-- Whether the parameters `ps` and `qs` have the same conventions and
 types, in order, but for their names (`sameShape`). -/
-def paramsSameShape : FnParams → FnParams → Bool
+def paramsSameShape (ps qs : FnParams) (bound : Bool) : Bool :=
+  match ps, qs with
   | .nil, .nil => true
-  | .cons _ c t ps, .cons _ d u qs => c == d && sameShape t u && paramsSameShape ps qs
+  | .cons _ c t ps, .cons _ d u qs => c == d && sameShape t u bound && paramsSameShape ps qs bound
   | _, _ => false
 end
 

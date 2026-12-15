@@ -14,6 +14,14 @@
       "class": "raisingCall"
     },
     {
+      "pattern": "^function instantiation failed: rebind input type '.*' does not match result type '.*'$",
+      "class": "typeMismatch"
+    },
+    {
+      "pattern": "^TODO: function type conversions between closures not supported yet$",
+      "class": "typeMismatch"
+    },
+    {
       "pattern": "^invalid redefinition of '.*'$",
       "class": "duplicate"
     },

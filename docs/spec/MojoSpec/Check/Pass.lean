@@ -175,7 +175,7 @@ points to is not copied. Errors of a later pass do not count there, nor an index
 $`\mathsf{Int}`s of the wrong length, or of elements that do not fit, which the call reports later. An index that
 is a function's name converts to the parameter's type as a name does
 (`nameConverts`). Where the subscript is read late (`lateCheck`), neither
-the copy nor a mismatch of nested names counts. Validation's state is left
+the copy nor a function conversion available only to a name counts. Validation's state is left
 as it was.
 :::
 

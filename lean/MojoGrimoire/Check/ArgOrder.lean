@@ -32,11 +32,11 @@ open MojoGrimoire.Core
 does, after every argument's misfit: an implicit copy, a literal that
 initializes a `Bool` that no initializer of it takes (`expectLiteralArg`,
 #883), a rejected cycle that a copy finds (`requireImplicitCopy`, #1417),
-and a function value that differs only in nested names (`nestedRename`,
-#1398). -/
+and a function conversion available only to a name (`lateFnConversion`,
+#1398, #1413). -/
 def copyTier : CheckError → Bool
   | .implicitCopy _ | .noMatchingInit .bool | .recursiveStruct _ => true
-  | .typeMismatch e a => nestedRename e a
+  | .typeMismatch e a => lateFnConversion e a
   | _ => false
 
 /-- Runs `x` while copies are not checked, so that its errors of the tier

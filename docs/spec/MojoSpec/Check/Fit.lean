@@ -61,7 +61,7 @@ is reported first, `-O3`'s order. Anywhere else `range` is an unknown
 function, and a string literal outside `print` or an error message is `stringOutsidePrint`;
 such a program is outside the subset (`MojoGrimoire.Parse.Subset`).
 
-:::readable MojoGrimoire.Check.Fit MojoGrimoire.Check.Fit.misfit MojoGrimoire.Check.nestedRename MojoGrimoire.Check.expectArg MojoGrimoire.Check.expectBound
+:::readable MojoGrimoire.Check.Fit MojoGrimoire.Check.Fit.misfit MojoGrimoire.Check.lateFnConversion MojoGrimoire.Check.expectArg MojoGrimoire.Check.expectBound
 *Definition: how a call reports a misfit.* A call of a function or a method
 reports an argument that does not fit its parameter by the error itself: a
 type mismatch, a wrong number of arguments, a value that is not a place or
@@ -70,15 +70,20 @@ reports every such misfit as `noMatchingInit` $`t`, since Mojo
 tries every initializer and reports only that none fits. A method
 or an operator $`m` with several overloads reports it, a wrong number of
 arguments included, as `noMatchingMethod` $`m`, for the same reason.
-The name in that error is the one written in the call, including
+A collection conversion that fails after selection of an `extend`
+overload gives `typeMismatch` instead. The method name is the one
+written in the call, including
 `extend` for all three of its overloads. An argument whose type is not its parameter's, and does not convert to it
 as a function value converts to another function type (`fnConverts`), is
-such a misfit, except a function value that differs only in the names of
-the function types inside it (`nestedRename`), which is a type mismatch
-whatever the call, once every other argument fits. A place or a
+such a misfit, except where a function name could convert but a value
+cannot (`lateFnConversion`). Differences in nested names, adding `raises`
+and changing a read parameter to `mut` or `var` give `typeMismatch` once
+every other argument fits. A place or a
 returned reference bound to a `mut` or `ref` parameter fits when its type
 differs only in the names of the parameters of functions in it, at any
-depth; otherwise it is such a misfit.
+depth, including in collection elements. Array lengths must agree.
+Widening a convention or adding `raises` still gives a type
+mismatch after selection. Other differences are misfits.
 :::
 
 :::readable MojoGrimoire.Check.literalCallee
@@ -87,6 +92,16 @@ literal with no written type are checked as the arguments of its
 initializer, one per element. That initializer has a name no declaration
 can have, so a function, a method or a struct named `Array` is never
 taken for it.
+:::
+
+:::readable MojoGrimoire.Check.extendShape MojoGrimoire.Check.extendParams MojoGrimoire.Check.extendConversion
+*Rule: selecting an `extend` overload.* Compare the source and target
+collections through lists, arrays and function parameters and results.
+Array lengths and parameter counts must agree. Both overloads ignore
+function parameter names during selection. The list overload also
+allows adding `raises` and changing a read parameter to `mut` or `var`.
+After selection, different collection element types give `typeMismatch`.
+Differences that prevent selection give `noMatchingMethod`.
 :::
 
 :::readable MojoGrimoire.Check.temporaryPassedMut
@@ -223,11 +238,17 @@ failure: there the literal passes once its elements are read.
 ```pins
 MojoGrimoire.Check.Fit 12533026167032967115
 
-MojoGrimoire.Check.Fit.misfit 1875497509791382537
+MojoGrimoire.Check.extendShape 4493994225562065587
+
+MojoGrimoire.Check.extendParams 15685511041818127762
+
+MojoGrimoire.Check.extendConversion 13987624038364195891
+
+MojoGrimoire.Check.Fit.misfit 12885464219436240974
 
 MojoGrimoire.Check.literalCallee 2275288844265913462
 
-MojoGrimoire.Check.expectArg 2121968972694220017
+MojoGrimoire.Check.expectArg 346089966916098145
 
 MojoGrimoire.Check.temporaryPassedMut 15237807594116526412
 
@@ -239,7 +260,7 @@ MojoGrimoire.Check.iterableFits 11248245370595954712
 
 MojoGrimoire.Check.rejectTypeName 14807707378899194065
 
-MojoGrimoire.Check.literalElem 15502268297275934347
+MojoGrimoire.Check.literalElem 16289067123692230687
 
 MojoGrimoire.Check.emptyFirst 11669638358068352952
 
@@ -261,7 +282,7 @@ MojoGrimoire.Check.wrongIntLiteral 305506985198567105
 
 MojoGrimoire.Check.rejectIntLiteral 10315021002060328727
 
-MojoGrimoire.Check.expectBound 9255301776653078466
+MojoGrimoire.Check.expectBound 17071040789372915734
 
-MojoGrimoire.Check.nestedRename 2201867096781298721
+MojoGrimoire.Check.lateFnConversion 14240115337639807620
 ```

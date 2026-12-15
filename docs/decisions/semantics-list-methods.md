@@ -49,6 +49,13 @@ recommended; the human chose to model them now.
   `noMatchingMethod`. A wrong element inside a literal is also an
   overload misfit. For example, on a list of integers,
   `xs.extend([1, True])` reports `noMatchingMethod`.
+  For an existing collection, the 1.4 pin reports `typeMismatch` when
+  `extend` selects an overload but cannot convert the argument (#1415).
+  Both the list and span overloads select through differences in function
+  parameter names, even in nested types. Only the list overload selects
+  through adding `raises` or changing a read parameter to `mut` or `var`.
+  The reverse changes, a different arity or a different scalar element
+  type rule out the overload (`extendShape`, `functions/extend_fit_*`).
   Inference marks the scalar overload and carries the array length in
   the span overload's name (`MojoGrimoire.Parse.sequenceMethodName`).
   Both report the name `extend`. The size lets the span overload use a

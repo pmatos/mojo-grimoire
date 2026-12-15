@@ -51,8 +51,8 @@ of another type, keeps its elements' copies first.
 *Rule: a subscript read late waits.* A subscript `r[i]` of a struct that
 declares both a getter and a setter is read only when the operation that
 takes it is done, so its getter is called then. An implicit copy that
-passing `i` to the getter makes, or a mismatch of nested names between `i`
-and the getter's parameter, waits as a failed match of that operation does.
+passing `i` to the getter makes, or a conversion of `i` to the getter's
+parameter type available only to a function name, waits as a failed match of that operation does.
 So in `f(r[p], nope)`, `r[p] + nope` and `print(r[p], nope)`, where the
 getter takes `p` by a copy that is not allowed, the unknown name is
 reported. A misfit of the value itself with its parameter comes before
@@ -72,7 +72,7 @@ and one passed to a function, wait: `var y = [r[p], nope]` and
 expressions of the later arguments are typed; when the error is an
 implicit copy, or a literal passed to a $`\mathsf{Bool}` that no
 initializer of it takes, or a rejected cycle that a copy finds, or a
-function value that differs only in nested names, which come in the same
+function value requiring a conversion available only to a name, which come in the same
 tier, the later
 arguments are also matched with the checks of copies off, so that a
 later misfit comes before it. The elements of
@@ -141,7 +141,7 @@ MojoGrimoire.Check.lateArg 2671909682318583818
 
 MojoGrimoire.Check.lateCheck 17510681875581830757
 
-MojoGrimoire.Check.copyTier 5003577657641610327
+MojoGrimoire.Check.copyTier 4478155890424772869
 
 MojoGrimoire.Check.misfitRest 10395559054036508458
 

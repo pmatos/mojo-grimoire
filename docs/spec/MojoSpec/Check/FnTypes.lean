@@ -31,8 +31,9 @@ call of a value is larger than its callee and its arguments.
 *Definition: types of the same shape.* Two types have the same shape when
 they are the same but for the names of the parameters of the function
 types inside them. This comparison follows function parameters and
-results. At a list or array it requires identical element types,
-including the parameter names of any function in the element type.
+results. When binding a place, it also follows list and array element
+types at every depth. Arrays must have equal lengths. For conversions,
+collections require identical element types, including parameter names.
 :::
 
 :::readable MojoGrimoire.Check.convAccepts MojoGrimoire.Check.fnParamsConvert MojoGrimoire.Check.nameConverts
@@ -71,15 +72,15 @@ MojoGrimoire.Check.fnParamList 2605452730972320108
 
 MojoGrimoire.Check.fnSig 14189447203454572680
 
-MojoGrimoire.Check.sameShape 1251397748824614762
+MojoGrimoire.Check.sameShape 16656619853537132603
 
-MojoGrimoire.Check.paramsSameShape 13520668845222577341
+MojoGrimoire.Check.paramsSameShape 2807880572116107211
 
 MojoGrimoire.Check.convAccepts 5322290070542143008
 
-MojoGrimoire.Check.fnParamsConvert 6245688747894875500
+MojoGrimoire.Check.fnParamsConvert 3325202561474245733
 
-MojoGrimoire.Check.fnConverts 14179632045685468102
+MojoGrimoire.Check.fnConverts 11822958079143543643
 
 MojoGrimoire.Check.fnConverts_of_notFn 18042168814294082191
 
@@ -91,7 +92,7 @@ MojoGrimoire.Check.fnConverts_list 6285256172661045789
 
 MojoGrimoire.Check.Ty.sizeOf_pos 17825115947257144527
 
-MojoGrimoire.Check.nameConverts 6341720757325351335
+MojoGrimoire.Check.nameConverts 1408486946752512754
 
 MojoGrimoire.Check.paramsRenamed 16748001735409712565
 ```
