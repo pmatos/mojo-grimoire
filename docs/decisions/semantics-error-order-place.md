@@ -84,8 +84,9 @@ constant out-of-bounds index in another statement. Type errors in
 different statements follow source order. The conflict is reported
 even under `if False:` or after a return. See
 `ownership/move_into_part_*`. The examples with a list of the enclosing
-type declare a destructor so the pin reaches the assignment despite
-[D-0006](../conformance/decision-log-d0006.md).
+type declare a destructor, which the nightly 1.3.0.dev2026111905 needed
+to reach the assignment
+([D-0006](../conformance/decision-log-d0006.md), fixed since).
 
 ## A literal index in a compound assignment
 

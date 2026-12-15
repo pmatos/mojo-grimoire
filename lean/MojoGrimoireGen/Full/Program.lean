@@ -12,7 +12,7 @@ all, never more freely than its fields; it is `@fieldwise_init` or has an
 destructors, it has a `__deinit__` that prints, so that when values are
 destroyed shows in the output (#502); and it may have getters and
 setters. No struct holds a `List`, so none is on a cycle
-through one (D-0004, D-0006).
+through one.
 
 Then up to four functions, each of which may call only the ones before it,
 so that the calls are acyclic and every program terminates, under the

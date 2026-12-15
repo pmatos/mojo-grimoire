@@ -11,7 +11,17 @@ The compiler resolves a struct's declaration, in step 2, in this order
 
 1. Its conformances name traits of the prelude; the first name of no such
    trait is `unknownVariable` at the struct, before its fields
-   (`rejected/struct_unknown_trait*`, #435). A free function's
+   (`rejected/struct_unknown_trait*`, #435). A struct that a field's type
+   names, by value, as the elements of a list or an array, or in a
+   function type, has its
+   conformances checked at that field, in field order and from left to
+   right within a function type, even when the struct itself is resolved
+   later (`order/type_field_conformance*`,
+   #1394). A name that names no type, and a parameter name that repeats
+   an earlier one of its function type, are rejected at the same point
+   of that walk: each parameter's type before its name, and the
+   parameters before the result (`checkTyNames`,
+   `order/type_field_fn_repeat_*`). A free function's
    signature checks the conformances of each struct it names, at any
    depth and under any convention, right after each parameter's type and
    the result's type, so before that parameter's convention and name and
@@ -50,31 +60,70 @@ The compiler resolves a struct's declaration, in step 2, in this order
    declaration at once, if it is not resolved yet, ahead of the
    declarations between the two. So `struct A: var bs: Array[B, 1]`
    reports `B`'s duplicate field before a function declared between
-   them. A field of a struct type resolves nothing.
+   them. A field of a struct type resolves nothing, except in step 3.
 3. A struct that declares no destructor, `__deinit__` or its older name
-   `__del__` (#364), gets one
-   synthesized, which needs the type of each such field to be
-   `Deinitable`. When the
-   field's struct is still being resolved, the field closes a cycle and
-   is rejected there: "field 'halves' has non-'Deinitable' type
-   'Array[Pair, Int(2)]'", `recursiveStruct`. So `struct Pair: var
-   halves: Array[Pair, 2]` comes before an earlier struct's field that
-   cannot be copied, which the type phase reports in its step 3, and of `A: Array[B, 1]` and
-   `B: Array[A, 1]` the error is at `B`'s field.
-   If `A.__init__` takes a `List[B]` and `B` has a field `List[A]`, the
-   field also needs `A` before it is resolved (#769). Without a path of
-   fields from `A` to `B`, this is an initializer dependency. D-0006
-   applies only to actual field cycles (`rejectedDependency`).
-4. A struct that declares either goes on only through a field of
-   lists or arrays of lists or arrays, such as `Array[Array[B, 1], 1]`,
-   and is never rejected so. A struct that it resolves is rejected when
-   it leads back to it.
+   `__del__` (#364), gets one synthesized, and a `@fieldwise_init` struct
+   that synthesizes its initializer, one that declares no initializer
+   repeating it and has no field that breaks `TrivialRegisterPassable`,
+   needs each such field's type to move. A struct waits for every struct
+   that its fields reach when it synthesizes a fieldwise initializer or
+   is register-passable, `TrivialRegisterPassable` or `RegisterPassable`,
+   for the struct that a field of lists or arrays of lists or arrays
+   reaches (`waitsFor`, #1394), and always for a struct that its
+   initializer parameter reaches. The struct reached waits in turn for
+   every struct that waits for the one that reached it. A struct that does
+   not wait for what its fields reach goes on to those structs only after
+   its own checks (step 7 and the repeat below), together. A struct is
+   free when nothing waits for it and it is not resolved early as the
+   first of a group, below. A free struct resolves them at once, in field
+   order, each free. Any other struct puts them at the back of a queue as
+   one group, and a group skips its structs resolved by the time it is
+   taken. A free struct that neither synthesizes a fieldwise initializer
+   nor is register-passable first takes, after its own checks and before
+   its fields' structs, each group queued so far: it resolves the group's
+   first struct early, not free, and holds the rest back
+   (`order/type_queue_after_init_*`). A free struct ends by taking groups
+   until the queue is empty, resolving each group's first struct free and
+   putting the rest back at the end of the queue (`order/type_queue_group_*`,
+   `rejected/fieldwise_cycle_deferred`). Last it resolves the rests it held
+   back, the last held first, each whole, in order and free
+   (`order/type_queue_held_*`).
+   Once every list or array field
+   has resolved what it reaches, the fields are taken again in order
+   (`order/type_fieldwise_*`). A field by value of a struct that is not
+   register-passable resolves that struct then, in a `@fieldwise_init`
+   struct, which waits for it. A field that leads, not through a list,
+   back to its own struct, or to a struct that waits for it, cannot move,
+   and a `@fieldwise_init` struct rejects it there: "cannot
+   synthesize fieldwise init because field 'halves' has non-copyable and
+   non-movable type 'Array[Pair, Int(2)]'", `recursiveStruct`
+   (`rejected/fieldwise_cycle_*`).
+   So `@fieldwise_init struct Pair: var halves: Array[Pair, 2]` comes
+   before an earlier struct's field that cannot be copied, which the type
+   phase reports in its step 3, and of `@fieldwise_init` structs
+   `A: Array[B, 1]` and `B: Array[A, 1]` the error is at `B`'s field,
+   also when `A` reaches `B` through a list. Without `@fieldwise_init`,
+   the cycle is rejected after the struct's members (below), and so is a
+   cycle closed by a field by value.
+   The nightly 1.3.0.dev2026111905 rejected every such field of a struct
+   with a synthesized destructor here, as non-'Deinitable', and some
+   fields through a list too, a compiler bug (D-0006) that the nightly
+   1.4.0.dev2026121305 fixes.
+4. A struct that declares a destructor and does not synthesize a
+   fieldwise initializer goes on only through a field of lists or arrays
+   of lists or arrays, such as `Array[Array[B, 1], 1]`.
 5. Once the fields have resolved the structs they reach, no `__init__`
    of a `@fieldwise_init` struct may repeat the initializer it synthesizes.
    The compiler reports "'S' has an explicitly declared fieldwise
    initializer", `duplicate` (#449, `order/type_*fieldwise_repeated*`).
-   A cycle of arrays in step 3 or a bad initializer of a struct reached
-   through a list comes first (#757, `order/type_757_fieldwise_repeated_*`).
+   A struct that repeats it does not wait for its fields' structs, so a
+   bad initializer of a struct reached through a list or an array comes
+   after the repeat (#757, `order/type_757_fieldwise_repeated_*`), and
+   comes first only when the struct reaches it earlier: through nested
+   lists or arrays, as a register-passable struct, or through a parameter
+   of one of its initializers. A struct that repeats
+   the initializer synthesizes none, so none of its fields is rejected in
+   step 3.
    A bad initializer reached only through a field of the struct type
    itself waits, so the repeat comes first. The repeat also comes before
    later bodies, a missing `main`, two methods of one name and the copy
@@ -99,11 +148,11 @@ The compiler resolves a struct's declaration, in step 2, in this order
    `p.copy()` calls the field, which has no `__call__`,
    `missingMethod`.
 
-A cycle that this resolution does not close, such as one with a field
-by value, `var p: Pair`, or `struct Pair` with a `__deinit__` and `var
-halves: Array[Pair, 2]`, is rejected in step 3, as before: the compiler says
-"attempt to resolve a recursive reference to declaration", after the
-earlier structs' members.
+A cycle that this resolution does not reject, such as one with a field
+by value, `var p: Pair`, or `struct Pair: var halves: Array[Pair, 2]`
+without `@fieldwise_init`, is rejected after the struct's members: the
+compiler says "attempt to resolve a recursive reference to declaration",
+after the free functions' bodies and the earlier structs' members.
 
 Two methods of one struct with an identical signature are "redefinition
 of function 'm' with identical signature", `duplicate`, reported in step
@@ -124,21 +173,18 @@ declaration, before a cycle of arrays. Two methods with different
 signatures are overloads, which the compiler accepts and the subset
 leaves out (#417).
 
-A cycle through a list is accepted (D-0006). The pin rejects it in step
-2, as it rejects a cycle of arrays, and the fixed compiler accepts it, so
-the model goes on there as for a struct resolved already. The suite holds
-none of these, since each would be a known disagreement. A field that
-closes a cycle is still rejected when it also lies on a cycle with no
-list (`rejectedCycle`), though the resolution reached it through a list:
-of `A: List[B], Array[B, 1]` and `B: Array[A, 1]`, the error is at `B`'s
-field, as on the pin.
+A cycle through a list is accepted, unless a `@fieldwise_init` struct's
+field closes it, not through a list, back to a struct that waits for it. A field that closes a cycle is rejected so though the
+resolution reached it through a list: of `@fieldwise_init` structs
+`A: List[B], Array[B, 1]` and `B: Array[A, 1]`, the error is at `B`'s
+field.
 
 Rejected: rejecting at the resolution every field on a cycle with no list
-edge (`rejectedCycle`), whether or not the field closes a cycle there,
-since the pin reports a cycle with a field by value or a `__deinit__` in
-step 3; and resolving a struct's whole declaration from
-another's field, which would also report its two methods of one name
-there, where the pin does not.
+edge (`cycleThrough`), whether or not the field closes a cycle there,
+since the compiler reports a cycle with a field by value, or without
+`@fieldwise_init`, after the members; and resolving a struct's whole
+declaration from another's field, which would also report its two
+methods of one name there, where the compiler does not.
 
 A free function's signature resolves a struct the same way, at the
 function's place (#359, `order/type_359_*`): a list or an array of the

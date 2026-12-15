@@ -24,6 +24,7 @@ import MojoSpec.Check.ArgOrder
 import MojoSpec.Check.Operators
 import MojoSpec.Check.Overloads
 import MojoSpec.Check.FreeFunctions
+import MojoSpec.Check.StructResolution
 import MojoSpec.Check.Signature
 import MojoSpec.Check.SliceMisfit
 import MojoSpec.Check.Methods
@@ -123,6 +124,9 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Overloads "Overload resolution" MojoSpec.Check.Overloads (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.FreeFunctions "Free functions in the type phase" MojoSpec.Check.FreeFunctions (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.StructResolution "Struct declarations" MojoSpec.Check.StructResolution (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.Signature "Signatures" MojoSpec.Check.Signature (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.SliceMisfit "List literals as the bounds of a slice" MojoSpec.Check.SliceMisfit (level := 1)}

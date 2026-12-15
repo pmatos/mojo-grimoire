@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "recursiveStruct",
+  "diagnostic": "cannot synthesize fieldwise init because field 'h' has non-copyable and non-movable type 'Array[P, Int(2)]'"
+}

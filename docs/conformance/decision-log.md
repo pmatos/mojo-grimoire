@@ -71,7 +71,8 @@ one that may end partly built as `partiallyDestroyed`.
 Compiler bug, ruled on 2026-11-18 (#47): `@fieldwise_init` on the struct
 that holds the other in a cycle through a list is rejected as
 non-'Deinitable'; the model accepts it, as it accepts the hand-written
-initializer.
+initializer. Resolved on 2026-12-14 at the move to the nightly
+1.4.0.dev2026121305, which compiles it (#1394).
 [The entry](decision-log-d0004.md).
 
 ### D-0005: a list literal of any length but 1 that initializes an `Int`
@@ -85,7 +86,8 @@ nightly and the model reject it.
 
 Compiler bug, ruled on 2026-11-19 (#136), provisional: a struct cycle
 whose edges are lists and arrays is rejected as non-'Deinitable'; the
-model accepts every cycle with a list edge.
+model accepts every cycle with a list edge. Resolved on 2026-12-14 at
+the move to the nightly 1.4.0.dev2026121305, which accepts them (#1394).
 [The entry](decision-log-d0006.md).
 
 ### D-0007: pin the nightly 1.3.0.dev2026111905 as the reference

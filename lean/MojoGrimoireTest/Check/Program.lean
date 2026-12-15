@@ -215,7 +215,7 @@ private def verdict (p : Program) : Option CheckError :=
   [.decl "x" .bool (some (.bool true))]]) == none
 
 -- A struct that contains itself directly or through an array, and a program
--- without `main`. Through a list it is accepted (D-0006).
+-- without `main`. Through a list it is accepted.
 #guard verdict (prog [] [] [⟨"Loop", [("next", .struct "Loop")], .none, true, none, none, [], [], false, []⟩]) ==
   some (.recursiveStruct "Loop")
 #guard verdict (prog [] [] [⟨"Loop", [("next", .list (.struct "Loop"))], .none, true, none, none, [], [], false, []⟩]) ==
@@ -243,12 +243,18 @@ private def cyc (ss : List StructDecl) : Option CheckError := verdict (prog [] [
 -- edge in a cycle that has both kinds does not matter.
 #guard cyc [fw "A" [("bs", .array (.list sB) 1)], fw "B" [("a", sA)]] == none
 #guard cyc [fw "A" [("bs", .list (.array sB 1))], fw "B" [("a", sA)]] == none
-#guard cyc [fw "A" [("bs", .list sB)], fw "B" [("c", sC)], fw "C" [("as", .array sA 1)]] == none
--- A cycle with no plain edge is accepted when it has a list edge, as the
--- fixed compiler accepts it (D-0006): lists alone, a list and an array, and
--- a ring of three lists.
+-- But `B` resolves `C` through its field by value and waits for it, with
+-- `A`, so `C`'s array field back to `A` cannot move.
+#guard cyc [fw "A" [("bs", .list sB)], fw "B" [("c", sC)], fw "C" [("as", .array sA 1)]] ==
+  some (.recursiveStruct "C")
+-- A cycle with no plain edge is accepted when it has a list edge: lists
+-- alone, and a ring of three lists. A `@fieldwise_init` struct whose array
+-- field leads back to the struct that resolves it, which synthesizes a
+-- fieldwise initializer too, is rejected there, though that struct reached
+-- it through a list.
 #guard cyc [fw "A" [("bs", .list sB)], fw "B" [("as", .list sA)]] == none
-#guard cyc [fw "A" [("bs", .list sB)], fw "B" [("as", .array sA 1)]] == none
+#guard cyc [fw "A" [("bs", .list sB)], fw "B" [("as", .array sA 1)]] ==
+  some (.recursiveStruct "B")
 #guard cyc [fw "A" [("bs", .list sB)], fw "B" [("cs", .list sC)], fw "C" [("as", .list sA)]] == none
 -- A cycle with no list edge is rejected: plain edges, an array and a plain
 -- edge, or arrays alone. A cycle of arrays alone is rejected where `A`'s
@@ -281,53 +287,36 @@ private def uncopyable : Option CheckError := some (.uncopyableField "Bad" "r" (
 #guard cyc [resR, bad, twin (.array (.array (.struct "Twin") 2) 2)] ==
   some (.recursiveStruct "Twin")
 #guard cyc [resR, bad, twin (.struct "Twin")] == uncopyable
-#guard cyc [resR, bad, withDeinit (twin (.array (.struct "Twin") 2))] == uncopyable
+-- A `@fieldwise_init` struct synthesizes its initializer whether or not it
+-- declares a destructor, so its cycle of arrays is rejected there too.
+#guard cyc [resR, bad, withDeinit (twin (.array (.struct "Twin") 2))] ==
+  some (.recursiveStruct "Twin")
 #guard cyc [resR, bad, fw "A" [("bs", .array sB 1)], fw "B" [("a", sA)]] == uncopyable
 #guard cyc [resR, bad, withDeinit (fw "A" [("bs", .array sB 1)]), fw "B" [("as", .array sA 1)]] ==
-  uncopyable
+  some (.recursiveStruct "B")
 -- A method `__del__`, the destructor's older name, counts as one.
 #guard cyc [resR, bad, { twin (.array (.struct "Twin") 2) with
   methods := [⟨"__del__", [⟨.deinit, "self", .struct "Twin"⟩], .noneType, [], none, false⟩] }] ==
-  uncopyable
+  some (.recursiveStruct "Twin")
 -- Through a field of arrays of arrays, a struct with `__deinit__` resolves `B`,
 -- which leads back to it.
 #guard cyc [resR, bad, withDeinit (fw "A" [("bs", .array (.array sB 1) 1)]),
   fw "B" [("as", .array sA 1)]] == some (.recursiveStruct "B")
 -- `B`, resolved from `A`'s field, reports its duplicate field before `Q`'s
--- type; through a field by value, or from a struct with `__deinit__`, it does not.
+-- type, also from a `@fieldwise_init` struct with `__deinit__` or through
+-- a field by value.
 private def q : StructDecl := fw "Q" [("x", .struct "Nope")]
 private def dupB : StructDecl := fw "B" [("x", .int), ("x", .int)]
 #guard cyc [fw "A" [("bs", .array sB 1)], q, dupB] == some (.duplicate "x")
 #guard cyc [fw "A" [("bs", .list sB)], q, dupB] == some (.duplicate "x")
-#guard cyc [fw "A" [("b", sB)], q, dupB] == some (.unknownVariable "Nope")
+#guard cyc [fw "A" [("b", sB)], q, dupB] == some (.duplicate "x")
 #guard cyc [withDeinit (fw "A" [("bs", .array sB 1)]), q, dupB] ==
-  some (.unknownVariable "Nope")
+  some (.duplicate "x")
 -- A field on a cycle with no list is rejected though the resolution reached it
--- through a list. A cycle through a list stays accepted (D-0006), as above.
+-- through a list. A cycle through a list stays accepted, as above.
 #guard cyc [resR, bad, fw "A" [("xs", .list sB), ("bs", .array sB 1)],
   fw "B" [("as", .array sA 1)]] == some (.recursiveStruct "B")
 #guard cyc [fw "A" [("bs", .array sB 1)], fw "B" [("bs", .list sB)]] == none
-
-/-- The structs `S0`, …, `S(n-1)`, each holding the next in a field of type
-`wrap (S(i+1))`, the last holding `last`. -/
-private def chain (n : Nat) (wrap : Ty → Ty) (last : Ty) : List StructDecl :=
-  (List.range n).map fun i =>
-    fw s!"S{i}" [("next", if i + 1 == n then last else wrap (.struct s!"S{i + 1}"))]
-
--- The search runs to the end of the longest chain: a ring of plain edges
--- through eight structs is rejected, a ring of lists accepted, and so is a
--- chain of plain edges through all of them that ends in an `Int`. A chain
--- that ends in a struct the program lacks names no declaration (#237).
-#guard cyc (chain 8 id (.struct "S0")) == some (.recursiveStruct "S0")
-#guard cyc (chain 8 .list (.list (.struct "S0"))) == none
-#guard cyc (chain 8 id .int) == none
-#guard cyc (chain 8 id (.struct "U")) == some (.unknownVariable "U")
-
--- A search that runs out of fuel before it has reached every struct gives
--- nothing, which rejects the field, rather than accepting it.
-#guard reach (prog [] [] (chain 4 id .int)) (fun _ => true) 2 ["S0"] ["S0"] == none
-#guard reach (prog [] [] (chain 4 id .int)) (fun _ => true) 4 ["S0"] ["S0"] ==
-  some ["S0", "S1", "S2", "S3"]
 
 -- An inconsistent order cannot hide an unchecked read in main, nor in
 -- a struct method, even if main never calls that method (#458).

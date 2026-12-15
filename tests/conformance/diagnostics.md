@@ -155,14 +155,15 @@ Two other errors concern how much of a value has been initialized.
 
 ## Struct declarations and traits
 
-- `has non-'Deinitable' type` reports a cycle of structs made only of
-  list and array edges. `attempt to resolve a recursive reference to
-  declaration` reports a struct holding itself by value, directly or
-  through other structs, or through arrays alone when the structs have
-  a `__deinit__`. Both give `recursiveStruct`.
+- `attempt to resolve a recursive reference to declaration` reports a
+  struct holding itself by value or through arrays, directly or through
+  other structs. `cannot synthesize fieldwise init because field 'F' has
+  non-copyable and non-movable type 'T'` reports such a cycle at a
+  `@fieldwise_init` struct's field. `has non-'Deinitable' type` is the
+  message of the nightly 1.3.0.dev2026111905 for cycles of list and array
+  edges. All give `recursiveStruct`.
   [Cycles of structs](../../docs/decisions/conformance-classes-structs.md#cycles-of-structs)
-  lists the cycles the model accepts and the compiler bugs D-0004 and
-  D-0006.
+  lists the cycles the model accepts.
 - A struct declaring `Copyable` or `ImplicitlyCopyable` gives
   `uncopyableField` if one of its fields cannot be copied as declared
   (#164). The two messages are
