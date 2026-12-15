@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "cannot implicitly convert 'List[def(x: Int) thin -> Int]' value to 'List[def(mut Int) thin -> Int]'"
+}

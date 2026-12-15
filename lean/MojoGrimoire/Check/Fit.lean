@@ -29,7 +29,9 @@ no initializer, or is a type mismatch where the literal is converted; else
 it is `noMatchingInit` once its elements are read. A method or an
 operator with several overloads reports every misfit as
 `noMatchingMethod`, a wrong number of arguments included
-(`MojoGrimoire.Check.Methods`).
+(`MojoGrimoire.Check.Methods`). A collection that reaches conversion
+after selection of an `extend` overload gives `typeMismatch` instead
+(`extendConversion`).
 
 With one argument, `List[u](e)` copies the elements of a list or an array
 of `u`, which can be copied (#103): `e` is passed by `ref`, as `len` takes
@@ -63,16 +65,48 @@ open MojoGrimoire.Core
 /-- How a call reports an argument that does not fit its parameter: a
 function or a method by the error itself, an initializer of the type `t`
 by `noMatchingInit t`, whatever the misfit, and the method or operator
-`m` with several overloads by `noMatchingMethod` with the original name of `m` (#88, #907). -/
+`m` with several overloads by `noMatchingMethod` with the original
+name of `m` (#88, #907), unless conversion fails after selection (#1415). -/
 inductive Fit where
   | call
   | init (t : Ty)
   | overload (m : Name)
 
+mutual
+/-- Whether a collection argument reaches conversion in an `extend`
+overload (#1415). The list overload allows function widening at any
+depth. The array-to-span overload ignores names alone. Neither converts
+a collection whose element types differ. -/
+def extendShape (widen : Bool) : Ty → Ty → Bool
+  | .list a, .list b => extendShape widen a b
+  | .array a n, .array b m => n == m && extendShape widen a b
+  | .fn ps a x, .fn qs b y =>
+    (x == y || (widen && y)) && extendParams widen ps qs && extendShape widen a b
+  | a, b => a == b
+
+/-- Compare function parameters in the source and target of `extend`
+in order, ignoring names. Only the list overload permits changing a
+read convention to `mut` or `var`. -/
+def extendParams (widen : Bool) : FnParams → FnParams → Bool
+  | .nil, .nil => true
+  | .cons _ c a ps, .cons _ d b qs =>
+    (if widen then convAccepts c d else c == d) &&
+      extendShape widen a b && extendParams widen ps qs
+  | _, _ => false
+end
+
+/-- A mismatch of collection types after `extend` has selected the
+list or span overload. A scalar mismatch rules out the candidate. -/
+def extendConversion (m : Name) (expected actual : Ty) : Bool :=
+  listMethodName m == "extend" && (actual matches .list _ | .array ..) &&
+    extendShape (m == "extend") actual expected
+
 /-- The error that a call of fit `fit` reports for the misfit `e`. -/
 def Fit.misfit : Fit → CheckError → CheckError
   | .call, e => e
   | .init t, _ => .noMatchingInit t
+  | .overload m, .typeMismatch t u =>
+    if extendConversion m t u then .typeMismatch t u else .noMatchingMethod (listMethodName m)
   | .overload m, _ => .noMatchingMethod (listMethodName m)
 
 /-- The callee that the elements of an array literal with no written type
