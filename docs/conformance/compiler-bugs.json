@@ -269,6 +269,13 @@
       "title": "mojo build hangs on a struct field assigned in a loop with a conditional return and again after the loop",
       "suite_programs": [],
       "entry": "compiler-bugs/issue-846.json"
+    },
+    {
+      "decision_log": null,
+      "issue": 1416,
+      "title": "mojo build segfaults, or reports a false uninitialized error, on structs that nest to about a billion fields",
+      "suite_programs": [],
+      "entry": "compiler-bugs/issue-1416.json"
     }
   ]
 }
