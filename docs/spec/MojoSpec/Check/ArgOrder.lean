@@ -35,9 +35,9 @@ after it, such as an index, an operand or an element of a literal,
 reports its match's error at once, except an operand that is a literal
 initializing a $`\mathsf{Bool}` that no initializer of it takes, which is
 matched again with copies off as above, so that `bs == [[1], [x]]` is a
-`typeMismatch`. A copy, or an error of its tier, in an operand that is a
-literal comes once all its elements are typed, so `xs == [r[p], nope]`
-reports the unknown name. An element of a literal is not matched again:
+`typeMismatch`. A copy, or an error of its tier, in a literal on the
+right of an operator comes once all its elements are typed, so
+`xs == [r[p], nope]` reports the unknown name. An element of a literal is not matched again:
 the literal that holds it is, as a whole. The elements of a literal passed
 to $`\mathsf{len}` are all matched before an error of the tier of copies is
 reported (`tierLast`).
@@ -56,9 +56,10 @@ is reported at once. So is one in the left operand of `and` or `or`, in a
 value that initializes a variable, and in the subscript of a struct with no
 setter, which are read in turn. So is one that is an element of a literal,
 where the literal initializes a variable, a place assigned to or a
-function's result whose type is written: `var y: List[Int] = [r[p], nope]`
-reports the copy. Every other literal waits, as `var y = [r[p], nope]` and
-`f([r[p], nope])` do, which report the unknown name.
+function's result whose type is known before it: `var y: List[Int] =
+[r[p], nope]` reports the copy. A literal that gives a variable its type,
+and one passed to a function, wait: `var y = [r[p], nope]` and
+`f([r[p], nope])` report the unknown name.
 :::
 
 :::readable MojoGrimoire.Check.copyTier MojoGrimoire.Check.misfitRest MojoGrimoire.Check.argRest

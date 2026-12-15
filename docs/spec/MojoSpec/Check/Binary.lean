@@ -182,12 +182,14 @@ are:
   and the check fails in the type phase, both operands' own expressions
   are typed first (`typedFirst`), so an error in the right operand comes
   before the literal's copy;
-* when the operator does not fit the operands' types, the elements of a
-  literal on the left are read, copies included (`ownA`), once the right
-  operand is typed and before the misfit is reported: for a getter `r`
-  whose result cannot be copied implicitly, `[r[c], 2] + [1, zz]` reports
-  the unknown name `zz`, and without `zz` the copy comes before any misfit
-  of `+`. A literal on the right is not read then;
+* when the operator does not fit the operands' types, the subscripts read
+  late among the elements of a literal on the left are read, the copies of
+  their indices included (`ownA`), once the right operand is typed and
+  before the misfit is reported. For a getter of `r` that takes its index
+  by value, and a `c` that cannot be copied implicitly, `[r[c], 2] + [1, zz]`
+  reports the unknown name `zz`, and without `zz` the copy of `c` comes
+  before any misfit of `+`. Those of a literal on the right are not read
+  then;
 * the right operand of an operator whose left operand is an integer
   literal expression (`intLiteral`), but `and` and `or`, is passed as to
   a `read` $`\mathsf{Int}` parameter of a method with several overloads:

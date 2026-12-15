@@ -95,8 +95,8 @@ type:
   (`operandTy`, `binaryMisfit`, `unaryOperandMisfit`) before they are
   read, once both are typed by `typeArg`, and else from their checked
   types. When that method is lacking for a unary operator on a literal,
-  the literal's elements are read first, copies included. A binary
-  operation is checked by `checkBinary`
+  the subscripts read late among its elements are read first, the copies
+  of their indices included. A binary operation is checked by `checkBinary`
   (`MojoGrimoire.Check.Binary`), given the checks of its operands that
   this mutual block makes. The operand of `not` and of
   $`\mathsf{truth}`, which `__bool__` borrows, is checked by reference,
