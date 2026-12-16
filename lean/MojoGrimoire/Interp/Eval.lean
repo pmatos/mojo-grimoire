@@ -301,7 +301,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
       else
       let equal := elementsEqual prog (callFun prog n · ·) n
       match ← readRef r (elements := false) with
-      | .list .. =>
+      | .list .. | .listIter .. =>
         listCall (equal false) (placeTy prog env p) (evalOperand prog n env)
           (loadResult (loadOperand prog n env) (loadGetter prog n env)) (destroy prog n)
           (dropAll prog n env pre) (fin 0 [] · []) n r m args

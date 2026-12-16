@@ -170,7 +170,12 @@ A statement that holds no block is checked so; an
   to $`t` comes after the duplicate name. When inference left $`t` as $`?`, $`e` is checked first, so
   that its own error, such as an unknown field, is reported, as Mojo does;
 * The implicit declaration at the start of each `for` iteration
-  binds the counter to the next element with `iteration` access.
+  binds a range counter or an element taken from a consumed list with
+  `iteration` access. A borrowed traversal binds an immutable reference.
+  Moving a stored borrowed iterator into another variable ends the
+  old binding but keeps the same list as the new binding's origin.
+  Assignment can replace the snapshot only with one of the same direction
+  and origin. It leaves the source itself unchanged.
   This name is already in scope for the first written statement, so
   declaring it again in that block gives `duplicate`.
 * $`\_ : t~(= e)^?`, the typed discard (`checkDiscardDecl`), declares
@@ -307,25 +312,25 @@ MojoGrimoire.Check.touchedAfterMove 3732461358261770111
 
 MojoGrimoire.Check.checkExpr 3223054206876701945
 
-MojoGrimoire.Check.checkPrintArg 5855767432218071379
+MojoGrimoire.Check.checkPrintArg 2346359158614671544
 
 MojoGrimoire.Check.argOwn 11424900801282853971
 
-MojoGrimoire.Check.valueOwn 5715508229870589558
+MojoGrimoire.Check.valueOwn 258840664162688772
 
-MojoGrimoire.Check.checkInitValue 7380908772966706621
+MojoGrimoire.Check.checkInitValue 4628109723246940050
 
 MojoGrimoire.Check.checkReturnValue 674934080928439448
 
-MojoGrimoire.Check.checkDeclInput 14372801797880308794
+MojoGrimoire.Check.checkDeclInput 16349789700963039255
 
-MojoGrimoire.Check.checkDecl 4204852130703000528
+MojoGrimoire.Check.checkDecl 15625780142977622487
 
 MojoGrimoire.Check.checkDiscardDecl 5179482387817685729
 
-MojoGrimoire.Check.checkAssign 13963557645973616314
+MojoGrimoire.Check.checkAssign 568911919057145678
 
-MojoGrimoire.Check.listUnknown 5243921005290327999
+MojoGrimoire.Check.listUnknown 1330773240797464560
 
 MojoGrimoire.Check.rejectBinarySelf 3290031353621367521
 

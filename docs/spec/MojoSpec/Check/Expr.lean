@@ -272,23 +272,23 @@ MojoGrimoire.Check.printArg 15293924028800087010
 
 MojoGrimoire.Check.printArgs 2881642885578557092
 
-MojoGrimoire.Check.checkExprAs 15216575962966863240
+MojoGrimoire.Check.checkExprAs 18012544169503548709
 
-MojoGrimoire.Check.typeArg 14957456684094056262
+MojoGrimoire.Check.typeArg 11492365857725290003
 
 MojoGrimoire.Check.typeArgs 4008285502710225545
 
 MojoGrimoire.Check.ownArgs 10626793028412460417
 
-MojoGrimoire.Check.literalElems 18006560547548909691
+MojoGrimoire.Check.literalElems 13514370294268006688
 
 MojoGrimoire.Check.lenLiteral 1644529526188542079
 
-MojoGrimoire.Check.lenFirst 3660057398013092684
+MojoGrimoire.Check.lenFirst 3753586299995777342
 
 MojoGrimoire.Check.checkArgs 9549107640225626233
 
-MojoGrimoire.Check.checkArg 2229574967505997533
+MojoGrimoire.Check.checkArg 10716167138760434174
 
 MojoGrimoire.Check.checkIndices 16093215046157547062
 

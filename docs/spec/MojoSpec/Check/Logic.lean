@@ -119,17 +119,17 @@ MojoGrimoire.Check.operatorArity 11012524014875023961
 
 MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
-MojoGrimoire.Check.sameTest 10578500656081436972
+MojoGrimoire.Check.sameTest 16593884113091103149
 
 MojoGrimoire.Check.leftLacks 9022551581657462585
 
-MojoGrimoire.Check.leftTest 12514034351319427189
+MojoGrimoire.Check.leftTest 5423203819662522735
 
-MojoGrimoire.Check.copiedLate 695743619294230163
+MojoGrimoire.Check.copiedLate 2746007917397854304
 
 MojoGrimoire.Check.copiedValue 16836336722301945892
 
-MojoGrimoire.Check.leftConvention 11181045480193394214
+MojoGrimoire.Check.leftConvention 12210856557091177289
 
 MojoGrimoire.Check.checkedBinaryTy 9151751193346544935
 ```

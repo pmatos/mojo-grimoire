@@ -28,7 +28,7 @@ Overwriting the new `q.a.a` while it still holds a value is rejected.
 :::
 
 :::readable MojoGrimoire.Check.checkPartEnd MojoGrimoire.Check.checkReplaced MojoGrimoire.Check.checkReplaced_steps MojoGrimoire.Check.checkDrop MojoGrimoire.Check.checkDrop_steps
-A strict destruction of owned storage requires the addressed value to be initialized. A conditional destruction may skip an empty slot. Every remaining initialized field and live part must permit destruction. The destroyed part then becomes empty. A standalone drop cannot destroy through an alias. Instantiation records a replacement through a bound reference at its normalized destruction statement. The old element that an assignment replaces before it builds the new value there may end, when the list may change, and ends nothing else. The steps that end a replaced value there read it and check its end, or reject a place that may not change, and the steps of a destruction record the destructor, look its receiver up, and then decide between the alias drop of the instantiation phase, the element it replaces and a strict destruction.
+A strict destruction of owned storage requires the addressed value to be initialized. An element taken by a consuming loop owns its storage even though its binding is fixed. A conditional destruction may skip an empty slot. Every remaining initialized field and live part must permit destruction. The destroyed part then becomes empty. A standalone drop cannot destroy through an alias. Instantiation records a replacement through a bound reference at its normalized destruction statement. The old element that an assignment replaces before it builds the new value there may end, when the list may change, and ends nothing else. The steps that end a replaced value there read it and check its end, or reject a place that may not change, and the steps of a destruction record the destructor, look its receiver up, and then decide between the alias drop of the instantiation phase, the element it replaces and a strict destruction.
 :::
 
 :::readable MojoGrimoire.Check.locateReads MojoGrimoire.Check.locateReads_var MojoGrimoire.Check.locateReads_field MojoGrimoire.Check.locateReads_index MojoGrimoire.Check.locateReads_transferred
@@ -88,7 +88,7 @@ MojoGrimoire.Check.forM_checkArgLiteralDrops_other 1147483017435304642
 
 MojoGrimoire.Check.sizeOf_argChecked_le 18093830912652741232
 
-MojoGrimoire.Check.checkGetterLoad 17568517575579858118
+MojoGrimoire.Check.checkGetterLoad 10064672872736861338
 
 MojoGrimoire.Check.checkGetterLoads 8832197412060276936
 
@@ -108,9 +108,9 @@ MojoGrimoire.Check.checkReplaced 6416651818247735344
 
 MojoGrimoire.Check.checkReplaced_steps 4845752403557340343
 
-MojoGrimoire.Check.checkDrop 17975317164571442500
+MojoGrimoire.Check.checkDrop 653846134576428787
 
-MojoGrimoire.Check.checkDrop_steps 10514239923836265078
+MojoGrimoire.Check.checkDrop_steps 15287914941138262230
 
 MojoGrimoire.Check.locateReads 12979023838311985170
 
@@ -122,21 +122,21 @@ MojoGrimoire.Check.locateReads_index 13053958189326241922
 
 MojoGrimoire.Check.locateReads_transferred 1106711062294287566
 
-MojoGrimoire.Check.getterHasCleanup 17831926546630171262
+MojoGrimoire.Check.getterHasCleanup 13940514985306307262
 
 MojoGrimoire.Check.gettersHaveCleanup 16143990253727495160
 
-MojoGrimoire.Check.getterOperand 13121543073810211193
+MojoGrimoire.Check.getterOperand 10569888460996214266
 
 MojoGrimoire.Check.wrappedDrops 1149279535064963243
 
-MojoGrimoire.Check.endDrops 3167224200427127360
+MojoGrimoire.Check.endDrops 388654497087149935
 
 MojoGrimoire.Check.readCaptured 17893532050622419909
 
-MojoGrimoire.Check.readBorrowingArgs 5059010721822683161
+MojoGrimoire.Check.readBorrowingArgs 18408008773363255460
 
-MojoGrimoire.Check.checkPreCall 2726294710589956619
+MojoGrimoire.Check.checkPreCall 8197348370966663512
 
 MojoGrimoire.Check.checkCleanup 12290363168517308634
 
@@ -144,7 +144,7 @@ MojoGrimoire.Check.LoadOrder 10348584991150669485
 
 MojoGrimoire.Check.LoadOrder.param 6259513587203259507
 
-MojoGrimoire.Check.LoadOrder.rank 9607618501529464468
+MojoGrimoire.Check.LoadOrder.rank 12975817864549742125
 
 MojoGrimoire.Check.callLoadOrder 9651607826261843126
 ```

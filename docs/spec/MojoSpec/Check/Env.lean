@@ -173,8 +173,8 @@ The result of `range` depends on the bounds supplied to it.
 :::readable MojoGrimoire.Check.copyingOf
 *Definition: how a type is copied.* $`\mathsf{Int}`,
 $`\mathsf{Bool}`, $`\mathsf{None}`, the built-in `Error`, range types and
-function types are implicitly
-copyable, as in Mojo; a struct is copied as it declares; a list or an array is copied only
+function types and borrowed list iterators are implicitly
+copyable. A consuming iterator cannot be copied. Otherwise, a struct is copied as it declares; a list or an array is copied only
 explicitly, with `.copy()`, and only when its elements can be copied;
 string literals, and $`?`, are never copied.
 :::
@@ -244,7 +244,7 @@ $`S` has and does not declare is an unknown attribute.
 ```pins
 MojoGrimoire.Check.rangeMethod 7971316383942189366
 
-MojoGrimoire.Check.iterationMisfit 12836135164046913613
+MojoGrimoire.Check.iterationMisfit 3329406785492288687
 
 MojoGrimoire.Check.iterationResult 8210781129244449919
 
@@ -260,11 +260,11 @@ MojoGrimoire.Check.findMethod 3480572130732337297
 
 MojoGrimoire.Check.declaresDestructor 17886954654791450062
 
-MojoGrimoire.Check.fieldOf 5446192532416996700
+MojoGrimoire.Check.fieldOf 4204523146540457844
 
-MojoGrimoire.Check.fieldNames 6677315485902606248
+MojoGrimoire.Check.fieldNames 14929994554387657125
 
-MojoGrimoire.Check.typeName 2352451959147363497
+MojoGrimoire.Check.typeName 10227050114542903971
 
 MojoGrimoire.Check.asCallee 5897520497693377725
 
@@ -274,13 +274,13 @@ MojoGrimoire.Check.lateGetter 42637902341149441
 
 MojoGrimoire.Check.crashFieldTy 11681332380103729411
 
-MojoGrimoire.Check.repeatsFieldwise 16504963590531049393
+MojoGrimoire.Check.repeatsFieldwise 10404446728342298710
 
 MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
 
 MojoGrimoire.Check.callSig 4817741431886902858
 
-MojoGrimoire.Check.methodSig 9048622614425019453
+MojoGrimoire.Check.methodSig 14396937741617581915
 
 MojoGrimoire.Check.builtinPrint 4224650480880936574
 
@@ -290,23 +290,23 @@ MojoGrimoire.Check.builtinRange 3852222911445177486
 
 MojoGrimoire.Check.rangeParams 13639151940936900013
 
-MojoGrimoire.Check.copyingOf 5288773046733888273
+MojoGrimoire.Check.copyingOf 13354560881136262147
 
-MojoGrimoire.Check.validTy 15943081456495559545
+MojoGrimoire.Check.validTy 8493139996758003296
 
 MojoGrimoire.Check.declarableTy 9281051138973713621
 
-MojoGrimoire.Check.elemBase 4246322245103355219
+MojoGrimoire.Check.elemBase 7420796583035597860
 
-MojoGrimoire.Check.byValueIn 3927868260576481104
+MojoGrimoire.Check.byValueIn 1966958800366103065
 
 MojoGrimoire.Check.passedByValue 1577395880473181318
 
 MojoGrimoire.Check.consumedReceiver 12024072982298620135
 
-MojoGrimoire.Check.equatable 17678201969621521716
+MojoGrimoire.Check.equatable 13231897537761595222
 
-MojoGrimoire.Check.searchMisfit 3222177312026762841
+MojoGrimoire.Check.searchMisfit 13714030817128652083
 
 MojoGrimoire.Check.fieldEquality 6402555823403147589
 

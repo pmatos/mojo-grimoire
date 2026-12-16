@@ -1,4 +1,5 @@
 import MojoGrimoire.Interp.Prepare
+import MojoGrimoire.Interp.Range
 import MojoGrimoire.Interp.Slices
 
 /-!
@@ -201,7 +202,19 @@ def listMethodRun (equal : Side → Side → EvalM Bool) (drop : Value → EvalM
   let found (e : Nat × Value) : EvalM Bool := do
     let some target := needle.get | stuck s!"{m} needs an element"
     equal (below (some r) (.elem e.1), ← readValue e.2) target
-  let .list es cap ← readRef r (elements := false) | stuck s!"{m} on a value that is not a list"
+  let value ← readRef r (elements := false)
+  if let .listIter source size reverse := value then
+    match m, vs with
+    | "__iter__", [] | "$moveIterator", [] => return .ref (← alloc value)
+    | "$positions", [] => return .value (rangeValue .zero ⟨0, size, 1⟩)
+    | "$element", [k] =>
+      let i ← position size (← asInt k)
+      let j := if reverse then size - 1 - i else i
+      let .list live _ ← readRef source (elements := false) | fail .indexOutOfBounds
+      if live[j]?.isNone then fail .indexOutOfBounds
+      return .ref { source with path := source.path ++ [.elem j] }
+    | _, _ => stuck "unknown list iterator method"
+  let .list es cap := value | stuck s!"{m} on a value that is not a list"
   match m, vs with
   | "capacity", [] => pure (.value (.int cap))
   | "reserve", [k] => do
@@ -219,8 +232,15 @@ def listMethodRun (equal : Side → Side → EvalM Bool) (drop : Value → EvalM
   | "reverse", [] => do
     writeRef r (.list es.reverse cap)
     pure (.value .none)
+  | "$intoIter", [] => do pure (.value (← take r))
+  | "__iter__", [] | "__reversed__", [] => do
+    pure (.ref (← alloc (.listIter r es.length (m == "__reversed__"))))
+  | "$takeFirst", [] => do
+    let v :: vs := es | fail .indexOutOfBounds
+    writeRef r (.list vs cap)
+    pure (.value v)
   | "__len__", [] => do pure (.value (.int es.length))
-  | "__bool__", [] => do pure (.value (.bool !es.isEmpty))
+  | "$remaining", [] | "__bool__", [] => do pure (.value (.bool !es.isEmpty))
   | "index", _ :: bounds | "index$none", _ :: bounds => do
     let len := es.length
     let bound (v : Value) : EvalM Nat := do pure (sliceBound len 1 (← asInt v)).toNat
@@ -302,6 +322,8 @@ def listCall (equal : Ty → Side → Side → EvalM Bool) (t : Option Ty)
     (operand : Expr → EvalM Operand) (load : Operand → EvalM Result) (drop : Value → EvalM Unit) (before : EvalM Unit)
     (finish : EvalM Value → EvalM Unit) (fuel : Nat) (r : Ref) (m : Name) (args : List Expr) :
     EvalM Result := do
+  let m := if m == "__iter__" && (t matches some (.listIter _ .consuming))
+    then "$intoIter" else m
   let (ss, ts) ← listArgs operand load drop m args
   before
   let res ← dropOnRaise drop (Thunk.mk fun _ => ts) <|

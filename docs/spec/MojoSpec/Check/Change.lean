@@ -125,13 +125,13 @@ instead, so `xs.insert(h[m[ys]], ys[0])` is accepted when the getter of
 ```pins
 MojoGrimoire.Check.mark 10891676139977718732
 
-MojoGrimoire.Check.invalidatedBy 13467247550832409000
+MojoGrimoire.Check.invalidatedBy 7997196923572926748
 
 MojoGrimoire.Check.changePlace 2158571744841033183
 
 MojoGrimoire.Check.consumedArgs 1371336616232723115
 
-MojoGrimoire.Check.builtMoves 11974298348026941493
+MojoGrimoire.Check.builtMoves 17167483993245218470
 
 MojoGrimoire.Check.builtMovesList 16193645068885311019
 
@@ -155,7 +155,7 @@ MojoGrimoire.Check.lateLocsList 11594815996987112189
 
 MojoGrimoire.Check.locsOf 11630131341737458085
 
-MojoGrimoire.Check.nestedLocs 797693879306350549
+MojoGrimoire.Check.nestedLocs 12592539863093547412
 
 MojoGrimoire.Check.literalLocs 11409968283012847235
 

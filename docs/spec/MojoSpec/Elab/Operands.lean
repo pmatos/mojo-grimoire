@@ -148,7 +148,7 @@ MojoGrimoire.Elab.literalReads 4312487190452398750
 
 MojoGrimoire.Elab.literalGetter 8616376117151994000
 
-MojoGrimoire.Elab.wrapLiteral 14778390350682655695
+MojoGrimoire.Elab.wrapLiteral 16047618502130532325
 
 MojoGrimoire.Elab.loadRank 13835618115898200620
 
@@ -160,11 +160,11 @@ MojoGrimoire.Elab.firstLoadUses 6146366125068454385
 
 MojoGrimoire.Elab.argLoads 18169664419379264593
 
-MojoGrimoire.Elab.directOf 9440655973799903357
+MojoGrimoire.Elab.directOf 4402288750908608740
 
 MojoGrimoire.Elab.opKeep 17797474533987988455
 
-MojoGrimoire.Elab.directArgs 11497531264614531553
+MojoGrimoire.Elab.directArgs 2594815740073903417
 
 MojoGrimoire.Elab.placeUses 5937629662332333207
 

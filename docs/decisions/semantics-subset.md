@@ -28,7 +28,7 @@ names the construct: `` a string literal outside `print` ``,
 `` a subscript on a range ``,
 `` a write or reference to a field of a range with no explicit step ``,
 `` the range member `bounds` ``, `` the range member `__next__` ``,
-`` a `for` loop over an iterable other than `range` ``,
+`` a `for` loop over an iterable other than `range`, a list or a list iterator ``,
 `` the function `f` used as a value ``,
 `` an overloaded function `f` ``, `` an overloaded method `S.m` ``,
 `` a type argument applied to the struct `List` ``,
@@ -74,8 +74,8 @@ The excluded constructs, each temporary:
   that name, makes a `print` call a call of it, so its string literals are
   outside the subset too (#244). Covering them is #238.
 - A `for` loop over anything but a range value, stored or direct
-  ([range loops](semantics-loop-exits.md#range-loops), #1029), including
-  a call of a name that hides it.
+  ([range loops](semantics-loop-exits.md#range-loops), #1029),
+  a list or a [list iterator](semantics-loop-exits.md#list-loops) (#1214).
 - Of the former exclusion on calls of `range`, #239 still awaits
   rulings on explicit lengths, on range subscript expressions (including slices
   and explicit `__getitem__` calls), on naming the overloaded function
@@ -231,7 +231,7 @@ The excluded constructs, each temporary:
   that form an overload set remain outside the subset (#417).
 - A use of a member of the standard library's `List` whose types the
   model does not have yet, called, read, assigned or named without a
-  call, such as `xs.try_index(2)`, `xs.__iter__()` or
+  call, such as `xs.try_index(2)` or
   `xs._len`, by the human's ruling of 2026-12-10 (#911), until each
   type's own issue models it (#975). The members, and a name that `List`
   lacks, which stays `unknownAttribute`, are listed in

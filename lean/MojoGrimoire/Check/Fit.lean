@@ -206,6 +206,8 @@ array of `u`, which can be copied (#103), or a range of `Int`s when
 initializer of `List[u]`. -/
 def iterableFits (prog : Program) (u t : Ty) (misfit : CheckError) : CheckM Unit := do
   if u == .int && (rangeType? t).any (·.elem == .int) then return
+  if let .listIter elem k := t then
+    if k != .consuming && elem == u && copyingOf prog u != .none then return
   unless (elemOf t).toOption == some u && copyingOf prog t != .none do
     throw misfit
 

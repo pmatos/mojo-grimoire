@@ -39,8 +39,8 @@ def outsideRange : String := "a range length, reversal or overloaded type name"
 /-- An indexed range, including a slice or a call by method name (#239). -/
 def outsideRangeIndex : String := "a subscript on a range"
 
-/-- A loop whose iterable does not have a range type. -/
-def outsideFor : String := "a `for` loop over an iterable other than `range`"
+/-- A loop whose iterable has no supported traversal. -/
+def outsideFor : String := "a `for` loop over an iterable other than `range`, a list or a list iterator"
 
 /-- What a type argument applied to the struct `n` of the program is, as in
 `List[…]` or `Array[…]` where the program declares that struct: the struct

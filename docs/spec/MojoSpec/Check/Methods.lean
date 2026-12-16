@@ -288,15 +288,15 @@ MojoGrimoire.Check.recheckGetterChanges 9516538685180691344
 
 MojoGrimoire.Check.declaredResult 12604033123774688540
 
-MojoGrimoire.Check.operandTy.rangeElem 18185340493504783305
+MojoGrimoire.Check.operandTy.rangeElem 9612898233209753130
 
-MojoGrimoire.Check.afterMethod 5432037830859397166
+MojoGrimoire.Check.afterMethod 16406985540868627387
 
-MojoGrimoire.Check.hasMethod 3283900055656247309
+MojoGrimoire.Check.hasMethod 4681687897471423050
 
 MojoGrimoire.Check.operandTy 6681728815086618907
 
-MojoGrimoire.Check.operandTy.formTy 9213977394441112264
+MojoGrimoire.Check.operandTy.formTy 12972516410498361925
 
 MojoGrimoire.Check.operandTy.sameTy 1292305980183334324
 
@@ -308,21 +308,21 @@ MojoGrimoire.Check.rejectMissingGetter 6615094851704890768
 
 MojoGrimoire.Check.unaryMisfit 10563125007175787331
 
-MojoGrimoire.Check.seqCompare 12752390793692463895
+MojoGrimoire.Check.seqCompare 14358031646238663778
 
-MojoGrimoire.Check.seqCompare.modelled 12428841561074782851
+MojoGrimoire.Check.seqCompare.modelled 1616033875544968716
 
-MojoGrimoire.Check.seqCompare.conforms 15807109581510855026
+MojoGrimoire.Check.seqCompare.conforms 6305864698360366630
 
 MojoGrimoire.Check.seqMisfit 11246379863837844341
 
 MojoGrimoire.Check.seqCallMisfit 462575356461561053
 
-MojoGrimoire.Check.lenMisfit 6900345083411181937
+MojoGrimoire.Check.lenMisfit 7017597562127731212
 
 MojoGrimoire.Check.lenCall 17116009174384541677
 
-MojoGrimoire.Check.methodCall 4507705181644667826
+MojoGrimoire.Check.methodCall 2131413738036293553
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
 
@@ -346,5 +346,5 @@ MojoGrimoire.Check.rejectCalledVar 3043078157478825986
 
 MojoGrimoire.Check.requireInPlace 16037611270725297679
 
-MojoGrimoire.Check.noAttributes 18054542558491759338
+MojoGrimoire.Check.noAttributes 11810268149831174219
 ```

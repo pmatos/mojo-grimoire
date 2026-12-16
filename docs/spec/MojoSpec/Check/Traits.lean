@@ -67,7 +67,9 @@ elements, which need not be copyable. The element comparison of a search
 is instantiated first. A list's `index` borrows each element.
 The methods `count` and `__contains__` of a list
 then require copyable elements and report `violatedConstraint` if they
-cannot be copied.
+cannot be copied. The same constraint applies when instantiating the
+borrowed forward iterator. The reverse method requires it at the call.
+A consuming forward iterator needs only movable elements.
 :::
 
 ```pins
@@ -83,9 +85,9 @@ MojoGrimoire.Check.passedInRegisters 11356006267537604992
 
 MojoGrimoire.Check.registerPassableStruct 16039596985247028897
 
-MojoGrimoire.Check.checkRegisterField 9777664544224066196
+MojoGrimoire.Check.checkRegisterField 8802096485865593477
 
-MojoGrimoire.Check.registerOrigin 7393278627028828378
+MojoGrimoire.Check.registerOrigin 10397618615082451198
 
 MojoGrimoire.Check.defaultOther 2999334733515590371
 
@@ -95,9 +97,9 @@ MojoGrimoire.Check.checkComparable 12306264500263872054
 
 MojoGrimoire.Check.suppliedMethod 3724146163788718575
 
-MojoGrimoire.Check.equalityEvents 6046273129818627082
+MojoGrimoire.Check.equalityEvents 17832085345208804906
 
-MojoGrimoire.Check.searchEvents 7948145422486231424
+MojoGrimoire.Check.searchEvents 9095770873042184837
 
 MojoGrimoire.Check.derivedEqualities 12466257454500674639
 

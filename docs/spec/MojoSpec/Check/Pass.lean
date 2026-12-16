@@ -189,7 +189,7 @@ The destruction sites inside an expression include the sites in indexed places, 
 :::
 
 ```pins
-MojoGrimoire.Check.Below 6068678378853276846
+MojoGrimoire.Check.Below 6394321993820798424
 
 MojoGrimoire.Check.lift 16312255200435881585
 
@@ -209,7 +209,7 @@ MojoGrimoire.Check.calleeBody 2328447951143615790
 
 MojoGrimoire.Check.instCall 16735523814207871652
 
-MojoGrimoire.Check.destructorOf 11932386313672730172
+MojoGrimoire.Check.destructorOf 9711490059350895250
 
 MojoGrimoire.Check.dropCall 3952888851104780886
 
@@ -243,7 +243,7 @@ MojoGrimoire.Check.recheckIntElemArgs_other 4193861416772239125
 
 MojoGrimoire.Check.passPlace 16889312339437507319
 
-MojoGrimoire.Check.typeFirst 3745574999987086375
+MojoGrimoire.Check.typeFirst 17154698974159275250
 
 MojoGrimoire.Check.ArgLoad 5893403720911883365
 

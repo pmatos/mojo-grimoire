@@ -153,6 +153,9 @@ numeric constraint applies. A direct reference to the binding may change its
 value without affecting the cursor. The cursor name includes the number
 of names in scope, which increases with each new cursor, so that the
 loops in scope have distinct cursors.
+A list loop instead binds the source once and uses the element type of
+the list. Forward iteration takes ownership when given a new list or
+a transfer. Iteration over a list place or a reversed view borrows it.
 A block is inferred in order, each statement seeing the variables declared before it;
 the variables of an inner block do not leave it. A bare name in a
 `return` that spells the result's `out` parameter is rejected even when
@@ -202,9 +205,9 @@ MojoGrimoire.Parse.eagerValue 11363361738237189547
 
 MojoGrimoire.Parse.eagerElems 14402598090670591150
 
-MojoGrimoire.Parse.eagerList 9130311582384468673
+MojoGrimoire.Parse.eagerList 15363706341039758577
 
-MojoGrimoire.Parse.standing 6858406923877180856
+MojoGrimoire.Parse.standing 17341608730846990906
 
 MojoGrimoire.Parse.writtenSetter 14556962728512199033
 
@@ -214,9 +217,9 @@ MojoGrimoire.Parse.inferCond 1916471872781551724
 
 MojoGrimoire.Parse.inferTarget 13506630244266960222
 
-MojoGrimoire.Parse.inferStmt 938981770578267156
+MojoGrimoire.Parse.inferStmt 3483470225347368791
 
-MojoGrimoire.Parse.inferBlock 13870456894293768728
+MojoGrimoire.Parse.inferBlock 9753665023809118734
 
 MojoGrimoire.Parse.borrowReturned 12098330295528288373
 

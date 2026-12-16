@@ -85,7 +85,8 @@ only from places that are apart.
 A function starts with its parameter types, the mutable parameters the
 caller keeps live, and the parameters that die field by field, each with
 the names of its fields. Each declaration extends the scope of the statements
-that follow it in the same block. Each reference records the slots that
+that follow it in the same block. An array holding borrowed list iterators
+keeps their source slots live through its last use. Each reference records the slots that
 its expression can reach through the bindings already in scope. A
 reference bound to a direct target (`directTarget`), possibly through
 another such reference, also records that place. After `ref r = x^`,
@@ -179,7 +180,7 @@ MojoGrimoire.Elab.refSlots 10594005007979264212
 
 MojoGrimoire.Elab.expandPlace 4700778078916111924
 
-MojoGrimoire.Elab.isListPlace 8152451977927673644
+MojoGrimoire.Elab.isListPlace 9248297449994828689
 
 MojoGrimoire.Elab.refPlaces 3585279117176978323
 
@@ -187,13 +188,13 @@ MojoGrimoire.Elab.originPlaces 4012591948893010802
 
 MojoGrimoire.Elab.rootOf 9906035467577162884
 
-MojoGrimoire.Elab.placeSteps 2105422173000606079
+MojoGrimoire.Elab.placeSteps 7884340620728913719
 
 MojoGrimoire.Elab.apartSteps 5249469370858648056
 
 MojoGrimoire.Elab.apartPlaces 4544523301247015277
 
-MojoGrimoire.Elab.scopeAfter 9391917419633509199
+MojoGrimoire.Elab.scopeAfter 16134594260467253222
 
 MojoGrimoire.Elab.slotsOf 14075420784853423705
 
@@ -217,5 +218,5 @@ MojoGrimoire.Elab.Slots.atLoop_quiet 4222719774086417118
 
 MojoGrimoire.Elab.valueModes 4717339407805522386
 
-MojoGrimoire.Elab.valueParams 2385503005571995376
+MojoGrimoire.Elab.valueParams 13159387025916479553
 ```

@@ -28,6 +28,15 @@ the innermost variable with its name. A name that nothing in scope
 has is rejected (`unknownName`).
 :::
 
+:::readable MojoGrimoire.Check.iteratorOrigins MojoGrimoire.Check.iteratorArray MojoGrimoire.Check.iteratorSources MojoGrimoire.Check.iteratorArrayAccess
+An array of borrowed list iterators carries the origin of its elements,
+including through copies, nesting and transfers of the array. A reference
+to an element needs the array itself to remain initialized. A copy of
+that iterator needs only the list to remain initialized. Distinct origins
+give different element types. Supplying the same list twice in an array
+literal of iterators violates argument exclusivity.
+:::
+
 :::readable MojoGrimoire.Check.elemOf MojoGrimoire.Check.indexedOf MojoGrimoire.Check.fixedLength MojoGrimoire.Check.memberTy MojoGrimoire.Check.placeTy MojoGrimoire.Check.placeTy.liftM MojoGrimoire.Check.rebase MojoGrimoire.Check.resolvePlace MojoGrimoire.Check.requireInit MojoGrimoire.Check.typedPrefix MojoGrimoire.Check.requireReadable MojoGrimoire.Check.readPlace
 *Definition: reading a place.* The type of a place is the type of its
 variable, then of each field or element on the way; only a list or an
@@ -110,6 +119,14 @@ The rule of a member that a struct's name lacks fails only for a name that no va
 :::
 
 ```pins
+MojoGrimoire.Check.iteratorOrigins 17371001191730988156
+
+MojoGrimoire.Check.iteratorArrayAccess 1551847523491057675
+
+MojoGrimoire.Check.iteratorSources 15101940866966183846
+
+MojoGrimoire.Check.iteratorArray 6530920367845266144
+
 MojoGrimoire.Check.findVar 5297501606184221531
 
 MojoGrimoire.Check.lookup 9045430444349224769
@@ -118,11 +135,11 @@ MojoGrimoire.Check.setVar 417848315376420875
 
 MojoGrimoire.Check.setVar.go 1544094974719714913
 
-MojoGrimoire.Check.elemOf 5408189035986889692
+MojoGrimoire.Check.elemOf 16307302913543363375
 
-MojoGrimoire.Check.indexedOf 15295027666160202165
+MojoGrimoire.Check.indexedOf 2945877354240850136
 
-MojoGrimoire.Check.fixedLength 4976513654843518452
+MojoGrimoire.Check.fixedLength 3706087916435022318
 
 MojoGrimoire.Check.placeTy 16000214163726925557
 
@@ -130,19 +147,19 @@ MojoGrimoire.Check.placeTy.liftM 16312255200435881585
 
 MojoGrimoire.Check.rebase 10783143149041103611
 
-MojoGrimoire.Check.resolvePlace 14201073351418583633
+MojoGrimoire.Check.resolvePlace 14355732932889609853
 
 MojoGrimoire.Check.requireInit 16662098213804381070
 
 MojoGrimoire.Check.readPlace 8865780632179768408
 
-MojoGrimoire.Check.shapeOf 2224512991402297981
+MojoGrimoire.Check.shapeOf 18084173802119025144
 
 MojoGrimoire.Check.invalidates 4157518586562438280
 
 MojoGrimoire.Check.intIndexed 15155628736128652149
 
-MojoGrimoire.Check.memberTy 14453447941718852290
+MojoGrimoire.Check.memberTy 11690357710152308558
 
 MojoGrimoire.Check.rejectLackedMember 7145365546867256718
 
@@ -152,9 +169,9 @@ MojoGrimoire.Check.rejectLackedMember_run 12619234539472519557
 
 MojoGrimoire.Check.rejectLackedMember_readOnly 7183768292038720395
 
-MojoGrimoire.Check.placeShapes 13867194627172340502
+MojoGrimoire.Check.placeShapes 15821696981922980376
 
-MojoGrimoire.Check.requireReadable 783113200956910796
+MojoGrimoire.Check.requireReadable 7594069398146837804
 
 MojoGrimoire.Check.typedPrefix 10484748624044911243
 

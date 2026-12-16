@@ -53,6 +53,10 @@ def Access.canChange : Access → Bool
   | .alias _ _ m _ => m
   | _ => true
 
+/-- A consuming loop owns each element. Its binding is fixed, but
+the value may be taken or destroyed at the end of its lifetime. -/
+def Access.canEnd (a : Access) : Bool := a.canChange || a == .iteration
+
 /-- Whether the variable of the place `p` may be changed through, given the
 variables in scope; a place whose variable is not in scope may not. -/
 def canChangeIn (vars : List VarState) (p : Place) : Bool :=
@@ -133,12 +137,13 @@ def locOfAs (prog : Program) (strict : Bool) (e : Expr) (mutableOf : Place → C
   | .method p m args => do
     let sig ← tryCatch (do pure (methodSig prog (← placeTy prog p) m args.length).toOption)
       fun _ => pure none
-    let some ⟨self, params, _, some os, _⟩ := sig | pure none
+    let some ⟨self, params, result, some os, _⟩ := sig | pure none
     let some (rest, mr) ← originsOf prog strict os params args mutableOf | pure none
     match self with
     | some s =>
       if os.contains s.name && !receiverByCopy p s then
-        pure (some (resolvePlace (← get).vars p ++ rest, passOn s.conv (← mutableOf p) && mr))
+        let resolve := if result matches .listIter .. then iteratorOrigins else resolvePlace
+        pure (some (resolve (← get).vars p ++ rest, passOn s.conv (← mutableOf p) && mr))
       else pure (some (rest, mr))
     | none => pure (some (rest, mr))
   | .withDrops e _ _ _ => locOfAs prog strict e mutableOf

@@ -54,7 +54,7 @@ private def inMain (body : List String) : List String :=
 #guard outside (inMain ["var s = \"a\""]) 7 outsideString
 #guard outside (inMain ["for i in [1, 2]: var s = \"a\""]) 7 outsideFor
 #guard outside (inMain ["for i in \"abc\": pass"]) 7 outsideFor
-#guard outside (inMain ["var xs: List[Int] = [1]", "for i in xs: var s = \"a\""]) 8 outsideFor
+#guard outside (inMain ["var xs: List[Int] = [1]", "for i in xs: var s = \"a\""]) 8 outsideString
 #guard outside (inMain ["for i in f(\"a\"): pass"]) 7 outsideFor
 #guard outside (inMain ["for i in P(3).x: pass"]) 7 outsideFor
 #guard outside (inMain ["for i in len(3).x: pass"]) 7 outsideFor

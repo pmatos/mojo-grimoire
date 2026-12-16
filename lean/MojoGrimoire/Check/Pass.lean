@@ -189,7 +189,7 @@ its elements'. -/
 def destructorOf (prog : Program) : Ty → Option Name
   | .struct s => some (methodCallee s
       (if ((findStruct prog s).bind (·.deinit)).isSome then "__deinit__" else "__del__"))
-  | .list u | .array u _ => destructorOf prog u
+  | .list u | .listIter u .consuming | .array u _ => destructorOf prog u
   | _ => none
 
 /-- Records the call of the destructor that destroying the value in `p`

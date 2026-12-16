@@ -29,8 +29,8 @@ that holds the first construct starts, and the text is read no further.
 subset is reported with the line where the statement that holds it starts
 and what it is: a string literal outside a message or `print`, a range subscript,
 length, reversal or overloaded type name, a field write or reference on a range
-without an explicit step, a call of `iter` or `next` on a range,
-a range member outside the subset, a `for` over another iterable,
+without an explicit step, a range member outside the subset,
+a `for` over anything other than a range, a list or a list iterator,
 a type argument applied to a struct of the
 program (`outsideShadow`), an unsupported use of a function as a value,
 a list of functions built with constructor arguments (`outsideFnListInit`),
@@ -74,5 +74,5 @@ MojoGrimoire.Parse.Outside.first 17615288020677969667
 
 MojoGrimoire.Parse.outsideFnListInit 17419434637530095998
 
-MojoGrimoire.Parse.outsideFor 3642126134590406660
+MojoGrimoire.Parse.outsideFor 17325325092213112968
 ```

@@ -217,7 +217,7 @@ scalars and has no observable destruction. Its private loop copy stays
 available across a handler just like an integer counter (#239). -/
 def needsDrop : Ty → Bool
   | t@(.struct _) => (rangeType? t).isNone
-  | .list t | .array t _ => needsDrop t
+  | .list t | .listIter t .consuming | .array t _ => needsDrop t
   | _ => false
 
 /-- The places among `ps` that no other one holds: those left when a set of

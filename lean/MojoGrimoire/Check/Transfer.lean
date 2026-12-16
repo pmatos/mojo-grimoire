@@ -73,7 +73,7 @@ of its own, or the function may not change its variable. -/
 def requireMovable (prog : Program) (p : Place) : CheckM Unit := do
   unless byValueIn prog (← placeTy prog p) do
     if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
-    unless (← lookup (splitPlace p).1).access.canChange do
+    unless (← lookup (splitPlace p).1).access.canEnd do
       throw (CheckError.transferFromBorrowed p)
 
 /-- Rejects unless the value in the place `p` may be transferred out, and
@@ -84,7 +84,7 @@ def requireTransferable (prog : Program) (p : Place) : CheckM Ty := do
   let _ ← placeTy prog p
   if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
   let t ← readPlace prog p
-  unless (← lookup (splitPlace p).1).access.canChange do
+  unless (← lookup (splitPlace p).1).access.canEnd do
     throw (CheckError.transferFromBorrowed p)
   pure t
 

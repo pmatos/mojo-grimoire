@@ -35,6 +35,7 @@ def tyText : Ty → String
   | .str => "String"
   | .noneType | .unknown => "None"
   | .struct s => s
+  | .listIter t k => s!"_ListIter[{tyText t}, {repr k}]"
   | .list t => s!"List[{tyText t}]"
   | .array t n => s!"Array[{tyText t}, {n}]"
   | .fn ps r raises =>

@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "cannot implicitly convert '_ListIter[Int, origin_of(ys)]' value to '_ListIter[Int, origin_of(xs)]'"
+}

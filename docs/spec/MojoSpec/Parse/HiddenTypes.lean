@@ -94,7 +94,7 @@ can still bind names, including `List` and `Array`.
 ```pins
 MojoGrimoire.Parse.rangeIndexMark 4145823090117795971
 
-MojoGrimoire.Parse.Ty.markHidden 17047121902034380941
+MojoGrimoire.Parse.Ty.markHidden 16949611227334568968
 
 MojoGrimoire.Parse.Place.markHidden 16393413311421378017
 
@@ -114,9 +114,9 @@ MojoGrimoire.Parse.markHidden 1957675251531452120
 
 MojoGrimoire.Parse.TyEnv.sourceVar 12183435439739053611
 
-MojoGrimoire.Parse.TyEnv.collectionIndex 13930847599258766419
+MojoGrimoire.Parse.TyEnv.collectionIndex 16018483117424020109
 
-MojoGrimoire.Parse.TyEnv.collectionType 3459983471337228346
+MojoGrimoire.Parse.TyEnv.collectionType 593880178797235700
 
 MojoGrimoire.Parse.TyEnv.collectionParams 18061480144144581826
 

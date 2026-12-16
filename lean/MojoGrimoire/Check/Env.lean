@@ -122,6 +122,7 @@ def typeName : Ty → Name
   | .unknown => "unknown"
   | .struct s => (rangeType? (.struct s)).elim s (·.baseName)
   | .list _ => "List"
+  | .listIter _ k => if k == .consuming then "_ListIterOwned" else "_ListIter"
   | .array .. => "Array"
   | .fn .. => "def"
 
@@ -224,6 +225,7 @@ explicitly, with `.copy()`, and only when its elements can be copied;
 string literals are never copied. -/
 def copyingOf (prog : Program) : Ty → Copying
   | .int | .bool | .noneType | .fn .. => .implicit
+  | .listIter _ k => if k == .consuming then .none else .implicit
   | .struct s => (dataStruct prog s).elim (if Ty.struct s == errorTy prog then .implicit else .none) (·.copying)
   | .list t | .array t _ => if copyingOf prog t == .none then .none else .explicit
   | .str | .unknown => .none
@@ -244,7 +246,8 @@ def equatable (prog : Program) : Ty → Bool
 /-- Element comparisons required by a search, after matching arguments. -/
 def searchMisfit (prog : Program) (t : Ty) (m : Name) : Bool :=
   match t with
-  | .list u => (listMethodName m == "index" || m == "count" || m == "__contains__") && !equatable prog u
+  | .list u => if m == "__reversed__" then copyingOf prog u == .none else
+      (listMethodName m == "index" || m == "count" || m == "__contains__") && !equatable prog u
   | .array u _ => m == "__contains__" && !equatable prog u
   | _ => false
 
@@ -265,6 +268,9 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     if m == "copy" && t matches .list _ | .array .. | .int | .bool then pure (copySig t)
     else throw (.unknownAttribute (typeName t) m)
   match t with
+  | .listIter u k => match iteratorMethod u k m with
+    | some sig => pure sig
+    | none => noMethod
   | .list u => match listMethod u m n with
     | some sig =>
       if (m == "resize" || (extendSpanLength m).isSome || (sliced m).any (·.strided)) && copyingOf prog u == .none then
@@ -364,7 +370,7 @@ one or `None` (#418). -/
 def validTy (prog : Program) : Ty → Bool
   | .int | .bool => true
   | .struct s => Ty.struct s == errorTy prog || (dataStruct prog s).isSome
-  | .list t | .array t _ => validTy prog t
+  | .list t | .listIter t _ | .array t _ => validTy prog t
   | .fn ps r _ =>
     !badOrderInParams false ps && (repeatedParam [] ps).isNone &&
       validParams prog ps && (r == .noneType || validTy prog r)

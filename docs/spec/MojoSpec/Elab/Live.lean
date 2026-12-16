@@ -134,7 +134,8 @@ it: destroying an outer value destroys its parts already.
 
 :::readable MojoGrimoire.Elab.needsDrop
 *Definition: values that are dropped.* Struct values other than ranges,
-and lists and arrays whose elements are dropped. A range has only scalar
+and lists and arrays whose elements are dropped. A consuming list
+iterator drops the remaining elements. A borrowed one owns none. A range has only scalar
 fields and its destruction does nothing. Values of $`\mathsf{Int}`,
 $`\mathsf{Bool}`, string and $`\mathsf{None}` type have no destruction a
 program can observe.
@@ -204,7 +205,7 @@ MojoGrimoire.Elab.movesStmt 10602604557902875788
 
 MojoGrimoire.Elab.dying 13780916194952161084
 
-MojoGrimoire.Elab.needsDrop 2573294640090298740
+MojoGrimoire.Elab.needsDrop 14044323753911700278
 
 MojoGrimoire.Elab.drops 11491408302026872188
 
