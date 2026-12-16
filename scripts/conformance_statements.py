@@ -14,25 +14,27 @@ Usage:
       build of the model runs them, and only those whose result differs
       between the builds go on. It lists each disagreement, or each
       difference when there is no --mojo, and writes the disagreements to
-      FILE, a NAME.cases.json for the suite or the sweep.
+      FILE, a new NAME.cases.json in a directory of the suite or the sweep.
   scripts/conformance_statements.py corpus [--head MODEL] [--base MODEL]
       [--jobs J] [FILE...]
       Runs the model on the statements of tests/corpus/, or of the FILEs, and
       counts those whose class of error is the compiler's. With --base, it
       lists those that the other build has right and this one does not.
-  scripts/conformance_statements.py record --mojo WRAPPER [--jobs J] [FILE...]
-      Records the class of the corpus's statements again, and writes the files
-      anew. Run it when the pin moves.
+  scripts/conformance_statements.py record --mojo WRAPPER [--jobs J]
+      Records the class of every statement of the corpus again, and writes its
+      files anew. Run it when the pin moves, once each diagnostic has its
+      pattern, and after a change to error.template.
 
 The model is the build of lean/ unless --head names one. It exits with 1 when
 `fresh` finds a disagreement, `corpus --base` a loss, or `record` a statement
-that it cannot record, and with 2 when it could not run.
+that it cannot record, and with 2 when it could not run or compare anything.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -42,7 +44,7 @@ from pathlib import Path
 
 from conformance import MODEL, compare, load_patterns, run_model
 from conformance_cases import EMPTY, assemble, dumps
-from conformance_compiler import Result, build_at, wrapper_problem
+from conformance_compiler import SMOKE, Result, build_at, wrapper_problem
 from conformance_lists import ROOT, SUITE
 
 CORPUS = ROOT / "tests" / "corpus"
@@ -78,6 +80,21 @@ def by_model(model: Path):
     return lambda program: run_model(program, model)
 
 
+def model_problem(model: Path) -> str | None:
+    """Why the model cannot run a trivial program, if it cannot: every
+    statement would fail alike, and two such builds would agree."""
+    with tempfile.TemporaryDirectory() as tmp:
+        program = Path(tmp) / "smoke.mojo"
+        program.write_text(SMOKE)
+        try:
+            result = run_model(program, model)
+        except (subprocess.TimeoutExpired, OSError) as e:
+            return f"{model} does not run: {e}"
+    if result == Result("finished", ("ok",)):
+        return None
+    return f"{model} does not run a trivial program: {brief(result)}"
+
+
 def by_compiler(mojo: str):
     patterns = load_patterns()
     return lambda program: build_at(program, mojo, patterns, ())
@@ -106,15 +123,46 @@ def generate(model: Path, kind: str, seed: int, count: int) -> list[str]:
     return list(dict.fromkeys(json.loads(line) for line in made.stdout.splitlines()))
 
 
-def cases(kind: str, rows: list[tuple[str, Result]]) -> str:
-    """A cases file of the statements with the compiler's results."""
+def cases(opts, rows: list[tuple[str, Result]]) -> str:
+    """The cases file opts.out of the statements with the compiler's results."""
     listed = []
     for n, (statement, result) in enumerate(rows, 1):
         kept = {k: v for k, v in result.to_json().items() if EMPTY.get(k, ...) != v}
         listed.append(
-            {"name": f"fresh_{kind}_{n:03}", "statements": [statement]} | kept
+            {"name": f"fresh_{opts.kind}_{opts.seed}_{n:03}", "statements": [statement]}
+            | kept
         )
-    return dumps({"template": TEMPLATES[kind], "cases": listed})
+    home = SUITE / "generated" / TEMPLATES[opts.kind]
+    relative = os.path.relpath(home.resolve(), opts.out.resolve().parent)
+    return dumps({"template": relative, "cases": listed})
+
+
+def seen(r: Result) -> tuple:
+    """What two builds of the model must share for a statement not to differ."""
+    return r.outcome, r.stdout, r.error_class, r.exit_code
+
+
+def crashed(r: Result) -> bool:
+    return r.outcome == "error" and r.exit_code != OUTSIDE
+
+
+def against_compiler(opts, rows: list[tuple[str, Result]], counts: Counter) -> None:
+    """Counts and lists the statements on which the compiler disagrees with
+    the model's results, and writes them to opts.out."""
+    run = by_compiler(opts.mojo)
+    real = results(opts.kind, [s for s, _ in rows], run, opts.jobs)
+    wrong = []
+    for (s, r), c in zip(rows, real, strict=True):
+        if c.outcome == "error":
+            counts["not built"] += 1
+            print(f"{shown(s)}: the compiler failed: {c.detail}", file=sys.stderr)
+        elif found := compare(c, r):
+            wrong.append((s, c))
+            print(f"{shown(s)}: {'; '.join(found)}")
+    counts["disagree"] = len(wrong)
+    classed = [(s, c) for s, c in wrong if c.outcome != "rejected" or c.error_class]
+    if opts.out and classed:
+        opts.out.write_text(cases(opts, classed))
 
 
 def fresh(opts) -> int:
@@ -122,47 +170,34 @@ def fresh(opts) -> int:
         raise ValueError("fresh needs --mojo or --base to compare with")
     if opts.out and not opts.mojo:
         raise ValueError("--out needs --mojo, whose results it writes")
+    if opts.out and opts.out.exists():
+        raise ValueError(f"{opts.out} exists already")
     statements = generate(opts.head, opts.kind, opts.seed, opts.count)
-    rows = list(
-        zip(
-            statements,
-            results(opts.kind, statements, by_model(opts.head), opts.jobs),
-            strict=True,
-        )
-    )
-    counts = Counter(statements=len(rows))
-    read = [(s, r) for s, r in rows if r.exit_code != OUTSIDE]
-    counts["outside the subset"] = len(rows) - len(read)
+    head = results(opts.kind, statements, by_model(opts.head), opts.jobs)
+    old = head
     if opts.base:
-        old = results(opts.kind, [s for s, _ in read], by_model(opts.base), opts.jobs)
-        changed = [
-            (s, r, o)
-            for (s, r), o in zip(read, old, strict=True)
-            if (r.outcome, r.stdout, r.error_class)
-            != (o.outcome, o.stdout, o.error_class)
-        ]
-        counts["differ from the base"] = len(changed)
-        read = [(s, r) for s, r, _ in changed]
+        old = results(opts.kind, statements, by_model(opts.base), opts.jobs)
+    rows = [
+        (s, r, o)
+        for s, r, o in zip(statements, head, old, strict=True)
+        if not r.exit_code == o.exit_code == OUTSIDE
+    ]
+    if not rows:
+        raise ValueError("the model read none of the statements")
+    counts = Counter(statements=len(statements))
+    counts["outside the subset"] = len(statements) - len(rows)
+    if opts.base:
+        rows = [(s, r, o) for s, r, o in rows if seen(r) != seen(o) or crashed(r)]
+        counts["differ from the base"] = len(rows)
         if not opts.mojo:
-            for s, r, o in changed:
+            for s, r, o in rows:
                 print(f"{shown(s)}: base {brief(o)}, head {brief(r)}")
-    wrong = []
+    counts["crash the model"] = sum(crashed(r) for _, r, _ in rows)
     if opts.mojo:
-        real = results(
-            opts.kind, [s for s, _ in read], by_compiler(opts.mojo), opts.jobs
-        )
-        for (s, r), c in zip(read, real, strict=True):
-            if c.outcome == "error":
-                counts["not built"] += 1
-                print(f"{shown(s)}: the compiler failed: {c.detail}", file=sys.stderr)
-            elif found := compare(c, r):
-                wrong.append((s, c))
-                print(f"{shown(s)}: {'; '.join(found)}")
-        counts["disagree"] = len(wrong)
-    if opts.out and wrong:
-        opts.out.write_text(cases(opts.kind, wrong))
+        against_compiler(opts, [(s, r) for s, r, _ in rows], counts)
     print(", ".join(f"{v} {k}" for k, v in counts.items()))
-    return 1 if wrong or counts["not built"] else 0
+    failed = ("disagree", "not built", "crash the model")
+    return 1 if any(counts[k] for k in failed) else 0
 
 
 # --- the corpus -----------------------------------------------------------
@@ -217,9 +252,37 @@ def corpus(opts) -> int:
     return 1 if lost else 0
 
 
+def unrecorded(statement: str, r: Result) -> str:
+    """Why `record` cannot record the statement, and what to do."""
+    if r.outcome == "rejected":
+        why = f"its diagnostic needs a pattern in diagnostics.json: {r.detail}"
+    elif r.outcome == "error":
+        why = f"the compiler failed, so run this again: {r.detail}"
+    else:
+        why = "the compiler accepts it now, so take it out of the corpus"
+    return f"{shown(statement)}: {why}"
+
+
+def replace_corpus(found: dict[str, list[str]]) -> None:
+    """Writes the new files beside the corpus first, so that a failure or an
+    interruption leaves one whole copy of the statements."""
+    new, old = (CORPUS.with_name(CORPUS.name + end) for end in (".new", ".old"))
+    for path in (new, old):
+        if path.exists():
+            raise ValueError(f"{path} is left from an earlier run: look at it first")
+    new.mkdir()
+    for error_class, listed in sorted(found.items()):
+        for n, text in enumerate(shards(error_class, sorted(listed)), 1):
+            (new / f"{error_class}_{n:02}.json").write_text(text)
+    CORPUS.rename(old)
+    new.rename(CORPUS)
+    for path in old.iterdir():
+        path.unlink()
+    old.rmdir()
+
+
 def record(opts) -> int:
-    files = files_of(opts.files)
-    statements = [s for f in files for s in load(f)[1]]
+    statements = [s for f in files_of([]) for s in load(f)[1]]
     found: dict[str, list[str]] = defaultdict(list)
     refused = []
     real = results("errors", statements, by_compiler(opts.mojo), opts.jobs)
@@ -227,20 +290,11 @@ def record(opts) -> int:
         if r.outcome == "rejected" and r.error_class:
             found[r.error_class].append(s)
         else:
-            refused.append(f"{shown(s)}: {brief(r)}")
+            refused.append(unrecorded(s, r))
     if refused:
-        print("Nothing is written: take these statements out first", file=sys.stderr)
-        print("\n".join(refused), file=sys.stderr)
+        print("Nothing is written:", *refused, sep="\n", file=sys.stderr)
         return 1
-    if opts.files and len(opts.files) < len(list(CORPUS.glob("*.json"))):
-        moved = sum(len(v) for v in found.values())
-        print(f"{moved} statements checked; only a full run writes the corpus")
-        return 0
-    for f in files:
-        f.unlink()
-    for error_class, listed in sorted(found.items()):
-        for n, text in enumerate(shards(error_class, sorted(listed)), 1):
-            (CORPUS / f"{error_class}_{n:02}.json").write_text(text)
+    replace_corpus(found)
     print(", ".join(f"{len(v)} {k}" for k, v in sorted(found.items())))
     return 0
 
@@ -256,9 +310,9 @@ def parser() -> argparse.ArgumentParser:
             p.add_argument("--base", type=Path)
         if name != "corpus":
             p.add_argument("--mojo", required=name == "record")
-        if name != "fresh":
+        if name == "corpus":
             p.add_argument("files", nargs="*", type=Path)
-        else:
+        elif name == "fresh":
             p.add_argument("--kind", choices=TEMPLATES, required=True)
             p.add_argument("--seed", type=int, required=True)
             p.add_argument("--count", type=int, required=True)
@@ -268,8 +322,12 @@ def parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str]) -> int:
     opts = parser().parse_args(argv)
-    if why := getattr(opts, "mojo", None) and wrapper_problem(opts.mojo):
-        print(why, file=sys.stderr)
+    mojo = getattr(opts, "mojo", None)
+    models = [m for k in ("head", "base") if (m := getattr(opts, k, None))]
+    problems = [model_problem(m) for m in models]
+    problems += [wrapper_problem(mojo)] if mojo else []
+    if why := [p for p in problems if p]:
+        print(*why, sep="\n", file=sys.stderr)
         return 2
     try:
         return {"fresh": fresh, "corpus": corpus, "record": record}[opts.command](opts)

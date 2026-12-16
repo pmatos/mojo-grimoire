@@ -27,11 +27,13 @@ One PR moves the pin. It starts only when
 2. Record the suite again with `scripts/conformance.py record`, then the
    programs of `tests/gm/` and `tests/sweep/`, which it takes only by name.
    A program that `record` refuses keeps its old result, so compare its list
-   of refused programs: each is a compiler bug or a program to change. Record
-   [the random statements](conformance-generated.md#random-statements) too,
-   with `scripts/conformance_statements.py record`, which takes most of an hour.
+   of refused programs: each is a compiler bug or a program to change.
 3. Add a pattern for each diagnostic that has no class. A message that fits
    no class of the model is a question for the human.
+   Then record
+   [the random statements](conformance-generated.md#random-statements) again
+   with `scripts/conformance_statements.py record`, which took 40 minutes for
+   this pin. It writes nothing while a diagnostic has no class.
 4. Run the [level sweep](conformance.md#optimization-levels),
    `scripts/conformance.py levels`.
 5. Build each program of

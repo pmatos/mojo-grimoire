@@ -196,7 +196,8 @@ compares them, where the compiler is installed; no CI job runs it:
 - `corpus` runs the model on the recorded statements below. With `--base`, it
   fails when the other build was right about one that this build has wrong.
   Run it on a change of the order of errors.
-- `record` records the recorded statements again with the compiler.
+- `record` records the recorded statements again with the compiler. It
+  replaces the corpus as a whole, and only when each has a class.
 
 `tests/corpus/` holds about 31,800 rejected statements of the setup
 `error.template` from the reviews of the move to 1.4, each with the class of
