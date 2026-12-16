@@ -273,7 +273,7 @@ MojoGrimoire.Check.printArg 4384614892042078080
 
 MojoGrimoire.Check.printArgs 2881642885578557092
 
-MojoGrimoire.Check.checkExprAs 17107981919649622033
+MojoGrimoire.Check.checkExprAs 9182110095074883329
 
 MojoGrimoire.Check.typeArg 15035538952028381830
 
@@ -287,9 +287,9 @@ MojoGrimoire.Check.lenLiteral 1644529526188542079
 
 MojoGrimoire.Check.lenFirst 17232280586366103206
 
-MojoGrimoire.Check.checkArgs 9549107640225626233
+MojoGrimoire.Check.checkArgs 8676732775400180892
 
-MojoGrimoire.Check.checkArg 14045858911595941725
+MojoGrimoire.Check.checkArg 6479067984530283892
 
 MojoGrimoire.Check.checkIndices 16093215046157547062
 

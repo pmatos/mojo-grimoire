@@ -238,6 +238,11 @@ def calleeMethod (f : Name) : Option (Name × Name × Bool) :=
   | [s, m] => some (s, m, reflected)
   | _ => none
 
+/-- Whether the callee `f` is the setter that `q[i] = e` calls. A call of it
+that a program writes stays a method call. -/
+def setterCallee (f : Name) : Bool :=
+  (calleeMethod f).any fun (_, m, reflected) => m == "__setitem__" && !reflected
+
 /-- Whether the callee `f` is the in-place method of a struct that `p += e`,
 `p -= e` or `p *= e` calls: its receiver must be a place that may
 change, whatever the convention of its `self`. -/

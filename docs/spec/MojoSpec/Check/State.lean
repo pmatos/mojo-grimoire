@@ -127,7 +127,7 @@ history. The changes since a mark are exactly the suffix after that many
 changes in chronological order. There are none since the current mark.
 :::
 
-:::readable MojoGrimoire.Check.Path MojoGrimoire.Check.VarState MojoGrimoire.Check.Phase MojoGrimoire.Check.State MojoGrimoire.Check.CheckM MojoGrimoire.Check.Stage MojoGrimoire.Check.flowCheckAt MojoGrimoire.Check.flowCheck MojoGrimoire.Check.flowThrowAt MojoGrimoire.Check.flowThrow MojoGrimoire.Check.InstEvent MojoGrimoire.Check.LoopEdge MojoGrimoire.Check.restoreKeeping MojoGrimoire.Check.inTypePhase MojoGrimoire.Check.instCheck MojoGrimoire.Check.instThrow MojoGrimoire.Check.instRecord MojoGrimoire.Check.withStanding MojoGrimoire.Check.standingLiteral
+:::readable MojoGrimoire.Check.Path MojoGrimoire.Check.VarState MojoGrimoire.Check.Phase MojoGrimoire.Check.State MojoGrimoire.Check.CheckM MojoGrimoire.Check.Stage MojoGrimoire.Check.flowCheckAt MojoGrimoire.Check.flowCheck MojoGrimoire.Check.flowThrowAt MojoGrimoire.Check.flowThrow MojoGrimoire.Check.InstEvent MojoGrimoire.Check.LoopEdge MojoGrimoire.Check.restoreKeeping MojoGrimoire.Check.inTypePhase MojoGrimoire.Check.instCheck MojoGrimoire.Check.instThrow MojoGrimoire.Check.instRecord MojoGrimoire.Check.withStanding MojoGrimoire.Check.standingLiteral MojoGrimoire.Check.builtInTurn
 Reachable paths must meet ownership rules. A literal condition may rule out a path, and a return ends one. Unreachable statements still require valid names and types.
 *Definition: validation's state.* A path $`\pi = f_1 \dots f_n` names a
 part of a variable: the empty path $`\epsilon` is the variable itself, and
@@ -165,7 +165,8 @@ Another says whether the literal being checked is a value where it
 stands, so that it builds each literal among its elements in its turn
 (`standing`); a check runs with it set or cleared, and restores it after
 (`withStanding`). A literal stands so when a list or an array type is
-expected of it (`standingLiteral`). It
+expected of it (`standingLiteral`), and `builtInTurn` says which of its
+elements are such literals. It
 holds, last, the structs that the program's declarations resolve in their
 order (`resolved`, `resolvedInOrder`), the same for every body of the
 program. The flow phase checks a function up to a

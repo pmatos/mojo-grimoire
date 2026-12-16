@@ -126,6 +126,17 @@ def loadFirst {α β : Type} (rank : α → Nat) (load : α → EvalM β) (xs : 
       if rank x == r then out := out.set! i (some (← load x))
   pure (out.toList.filterMap id)
 
+/-- The values of the two operands of an operator, read with `load` as
+`loadFirst` reads them, except that a literal on the left is built once the
+getter of a subscript on the right has returned. -/
+def loadPair (load : Operand → EvalM Value) (x y : Operand) : EvalM (Value × Value) := do
+  if (x matches .literal ..) && (y matches .getter ..) then
+    let w ← load y
+    pure (← load x, w)
+  else
+    let [v, w] ← loadFirst Operand.rank load [x, y] | stuck "two operands"
+    pure (v, w)
+
 /-- The values of the elements `os` of a literal once it is built, each
 read by `load`, in source order but for a transfer (`literalRank`). -/
 def literalValues (load : Operand → EvalM Value) (os : List Operand) : EvalM (List Value) :=
@@ -188,3 +199,11 @@ def standingOperand (standing : Bool) (load : Operand → EvalM Value) (o : Oper
   match o with
   | .literal .. | .loc _ => if standing then do pure (.val (← load o)) else pure o
   | o => pure o
+
+/-- The operand of the argument `e` of a call, given the arguments `rest`
+after it. In a subscript assignment, `setter`, a literal assigned, the last
+argument, is built by `eval` as it is evaluated, as a declared one is,
+before the call reads anything in the index (#1421). -/
+def assignedOperand (setter : Bool) (rest : List Expr) (eval : Expr → EvalM Value)
+    (operand : Expr → EvalM Operand) (e : Expr) : EvalM Operand :=
+  if setter && rest.isEmpty && standingLiteral e then .val <$> eval e else operand e

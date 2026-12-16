@@ -10,12 +10,16 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.literalArg MojoGrimoire.Check.literalArg_other MojoGrimoire.Check.sizeOf_literalArg_le MojoGrimoire.Check.argChecked MojoGrimoire.Check.checkArgLiteralDrops MojoGrimoire.Check.argChecked_place MojoGrimoire.Check.argChecked_other MojoGrimoire.Check.checkArgLiteralDrops_other MojoGrimoire.Check.forM_checkArgLiteralDrops_other MojoGrimoire.Check.sizeOf_argChecked_le
-A call argument that the explicit form wrapped in the drops its literal build makes is checked as the literal itself; those drops are checked once the call's arguments are read and its getters loaded, before it changes any place. An operand of a literal, and a subscript's index, keep their own check with their drops, since no call reads their operation's arguments after them. An argument that is no wrapped literal defers no drops.
+:::readable MojoGrimoire.Check.checkArgLiteralDrops MojoGrimoire.Check.checkArgLiteralDrops_other MojoGrimoire.Check.forM_checkArgLiteralDrops_other
+The drops that a literal argument's build makes are checked once the call's arguments are read and its getters loaded, before it changes any place. An argument that is no wrapped literal defers no drops.
+:::
+
+:::readable MojoGrimoire.Check.buildArg MojoGrimoire.Check.argLocs
+A literal argument is read again once it is built. One that stands is built where it is evaluated: the places that its elements transfer are uninitialized from then on, so an index that reads such a place is rejected. The literal that a subscript assignment assigns also loads its getters and makes its own drops there, and leaves nothing for the call to read.
 :::
 
 :::readable MojoGrimoire.Check.checkGetterLoad MojoGrimoire.Check.checkGetterLoads MojoGrimoire.Check.finishGetterLoads MojoGrimoire.Check.loadLiteral MojoGrimoire.Check.finishCallWith MojoGrimoire.Check.finishCall
-At load each getter reads its saved operands, builds its literal arguments, and executes its own destruction and that of the places that those literals read last. The next operand sees the resulting state. Binary operations and printing load getters and literals, in operand order, before other operands. An ordinary call follows its parameter priorities, and a fieldwise construction follows its field priorities. A collection literal loads its elements in their original order. When a call or `print` retains a literal operand, it also retains its getters. In `show([w[g.n]], bump_g(g))`, the call to `bump_g` can still use `g`. The getter takes the changed index by value and can then release `g`. A literal used immediately loads its own getters. A call that can raise needs a handler or permission to propagate the error. After this check, completing a function call rechecks captured arguments, loads pending getters, checks the drops of its literal arguments, and takes the places its `var` arguments transfer. Its changed places are determined in the resulting state and recorded in order. An `Int`-element temporary is then rechecked against those changes, before instantiation and use of the result.
+At load each getter reads its saved operands, builds its literal arguments, and executes its own destruction and that of the places that those literals read last. The next operand sees the resulting state. Binary operations and printing load getters and literals, in operand order, before other operands, but a comparison calls a getter on its right before it builds a literal on its left. An ordinary call follows its parameter priorities, and a fieldwise construction follows its field priorities. A collection literal loads its elements in their original order. When a call or `print` retains a literal operand, it also retains its getters. In `show([w[g.n]], bump_g(g))`, the call to `bump_g` can still use `g`. The getter takes the changed index by value and can then release `g`. A literal used immediately loads its own getters. One that stands built the literals among its elements in their turn, with their getters and their drops, so it reads only its other elements then. A call that can raise needs a handler or permission to propagate the error. After this check, completing a function call rechecks captured arguments, loads pending getters, checks the drops of its literal arguments, and takes the places its `var` arguments transfer. Its changed places are determined in the resulting state and recorded in order. An `Int`-element temporary is then rechecked against those changes, before instantiation and use of the result.
 :::
 
 :::readable MojoGrimoire.Check.cannotEndPart
@@ -54,35 +58,21 @@ A call loads its arguments, performs its pre-call destruction, and still needs t
 :::
 
 ```pins
-MojoGrimoire.Check.literalArg 3722276619181764422
-
-MojoGrimoire.Check.literalArg_other 4139703810824957820
-
-MojoGrimoire.Check.sizeOf_literalArg_le 9056138002528945693
-
-MojoGrimoire.Check.argChecked 12149492617703753506
-
 MojoGrimoire.Check.checkArgLiteralDrops 3938562930663412911
-
-MojoGrimoire.Check.argChecked_place 9422944053843134848
-
-MojoGrimoire.Check.argChecked_other 14039173900352866912
 
 MojoGrimoire.Check.checkArgLiteralDrops_other 14081309004567021064
 
 MojoGrimoire.Check.forM_checkArgLiteralDrops_other 1147483017435304642
 
-MojoGrimoire.Check.sizeOf_argChecked_le 18093830912652741232
-
 MojoGrimoire.Check.checkGetterLoad 5416616329668283196
 
-MojoGrimoire.Check.checkGetterLoads 13476457722670476477
+MojoGrimoire.Check.checkGetterLoads 10014735489757847224
 
 MojoGrimoire.Check.finishGetterLoads 6564530859392267186
 
 MojoGrimoire.Check.loadLiteral 17352504147792269489
 
-MojoGrimoire.Check.finishCallWith 1163572403038127941
+MojoGrimoire.Check.finishCallWith 12373947535169993810
 
 MojoGrimoire.Check.finishCall 1802330982146611825
 
@@ -123,4 +113,8 @@ MojoGrimoire.Check.readBorrowingArgs 476909633168311118
 MojoGrimoire.Check.checkPreCall 3165851246931860702
 
 MojoGrimoire.Check.checkCleanup 835540494006834251
+
+MojoGrimoire.Check.buildArg 8404199541898782797
+
+MojoGrimoire.Check.argLocs 4436571900693062185
 ```

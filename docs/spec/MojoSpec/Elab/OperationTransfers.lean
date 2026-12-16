@@ -22,7 +22,7 @@ that read is, so the destruction of values must know which slots an index
 transfers from. It collects them from those of the operands, as it does the
 used and destroyed slots.
 
-:::readable MojoGrimoire.Elab.mem_transferredIn MojoGrimoire.Elab.MovedList MojoGrimoire.Elab.transferredArgs_moved MojoGrimoire.Elab.consumedIn_index MojoGrimoire.Elab.consumedList_index MojoGrimoire.Elab.consumedIndex_index MojoGrimoire.Elab.consumedIn_standing MojoGrimoire.Elab.consumedList_standing MojoGrimoire.Elab.consumedIndex_standing MojoGrimoire.Elab.consumedIn_plain
+:::readable MojoGrimoire.Elab.mem_transferredIn MojoGrimoire.Elab.MovedList MojoGrimoire.Elab.transferredArgs_moved MojoGrimoire.Elab.consumedIn_index MojoGrimoire.Elab.consumedList_index MojoGrimoire.Elab.consumedIndex_index MojoGrimoire.Elab.consumedIn_standing MojoGrimoire.Elab.consumedList_standing MojoGrimoire.Elab.consumedIndex_standing MojoGrimoire.Elab.consumedIn_plain MojoGrimoire.Elab.consumedIn_valueOf
 *Lemma: what an input transfers from.* A slot that an expression transfers
 from is one that it moves, or that a consuming method moves from, whole or
 in part, and a list of operands transfers from the slots that one of them
@@ -71,7 +71,7 @@ MojoGrimoire.Elab.consumedIndex_index 8993130434903832014
 
 MojoGrimoire.Elab.elabExpr_transferred 11893645054402516043
 
-MojoGrimoire.Elab.elabOps_transferred 9111418676119182905
+MojoGrimoire.Elab.elabOps_transferred 16678533411751681809
 
 MojoGrimoire.Elab.elabLate_transferred 4779974356549748751
 
@@ -94,4 +94,6 @@ MojoGrimoire.Elab.consumedList_standing 11508853470665092930
 MojoGrimoire.Elab.consumedIndex_standing 9549653194649394420
 
 MojoGrimoire.Elab.consumedIn_plain 10564535748457194712
+
+MojoGrimoire.Elab.consumedIn_valueOf 16768897910352424991
 ```

@@ -35,7 +35,9 @@ read late are. A
 subscript that Mojo reads late calls its getter when `print` reads it, so
 it is made explicit with only the slots live once `print` has read its
 operands, and those of the subscripts and the literals read after it: what its getter last
-uses dies right after the getter, before `print` writes, and every other
+uses dies right after the getter, before `print` writes, but
+what a reference that it returns points into lives until `print` has
+written. Every other
 operand keeps the getter's places alive until then, as the places of the
 getters before it, and what the later operands use, live as its arguments
 are evaluated.
@@ -62,7 +64,7 @@ read.
 ```pins
 MojoGrimoire.Elab.elabPrintOps 4925315395995956462
 
-MojoGrimoire.Elab.elabPrintArgs 17824418493245402072
+MojoGrimoire.Elab.elabPrintArgs 3940887599292272087
 
 MojoGrimoire.Elab.refOperands 155224387874630755
 

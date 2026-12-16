@@ -115,7 +115,8 @@ A binding `ref x = p^` borrows the transfer (`borrowedTransfer`).
 For a type used by value, such as `Int`, inference already turned
 `p^` into `p`. Otherwise the target is the place `transferred p`.
 $`q[i] = e` on a struct that declares `__getitem__` and `__setitem__`
-calls the setter, $`e` read by `eagerValue`; with a getter and no setter
+calls the setter, $`e` read by `eagerValue`, and a literal $`e` read as the
+value of a declaration of the setter's type is (`standing`); with a getter and no setter
 it stays an assignment, which validation rejects.
 $`p \mathrel{\mathit{op}{=}} e` calls the in-place method of $`p`'s
 struct (`inPlaceMethod`), which validation reports when the struct lacks
@@ -226,7 +227,7 @@ MojoGrimoire.Parse.inferCond 1916471872781551724
 
 MojoGrimoire.Parse.inferTarget 2680878195990526683
 
-MojoGrimoire.Parse.inferStmt 15479510049415723841
+MojoGrimoire.Parse.inferStmt 10189721452382465483
 
 MojoGrimoire.Parse.inferBlock 7536770896556642972
 

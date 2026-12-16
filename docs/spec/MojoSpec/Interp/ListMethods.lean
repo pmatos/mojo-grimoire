@@ -45,7 +45,7 @@ pair whose `__ne__` gives `True`. If no pair differs, including when
 there are no fields, give `True`.
 :::
 
-:::readable MojoGrimoire.Interp.readsInPlace MojoGrimoire.Interp.listOperand MojoGrimoire.Interp.sideOfResult MojoGrimoire.Interp.loadResult MojoGrimoire.Interp.listArgRank MojoGrimoire.Interp.searchTemps MojoGrimoire.Interp.dropOnRaise MojoGrimoire.Interp.listArgs
+:::readable MojoGrimoire.Interp.readsInPlace MojoGrimoire.Interp.listOperand MojoGrimoire.Interp.sideOfResult MojoGrimoire.Interp.loadResult MojoGrimoire.Interp.listArgRank MojoGrimoire.Interp.listArgs
 *Definition: the arguments of a list method.* The element that `index`, `count`,
 `__contains__`, `resize` and `_unchecked_grow` take `read` is read as the argument of a
 comparison method called by name: $`p\hat{}` borrows $`p`, which keeps
@@ -65,8 +65,8 @@ returns: `ss.count(g[7])` destroys the struct that `g[7]` makes after the
 call, and a reference that the getter returns keeps its place.
 
 The arguments of every list method are operands, evaluated in order and
-read once all of them are evaluated: the subscripts read late first, then
-the others, and a transferred place moves last. An $`\mathsf{Int}` written as a
+read once all of them are evaluated: the getters of the subscripts read late are
+called and the literals built first, in order, then the others are read, and a transferred place moves last. An $`\mathsf{Int}` written as a
 one-element literal of a place is read in its turn among the subscripts
 read late: in `xs.insert([k], r[k])`, `k` is read before the getter of
 `r[k]` changes it. In
@@ -155,10 +155,6 @@ made.
 
 ```pins
 MojoGrimoire.Interp.listSource 6266585593015584162
-
-MojoGrimoire.Interp.searchTemps 11827158457213426093
-
-MojoGrimoire.Interp.dropOnRaise 4333757272236511293
 
 MojoGrimoire.Interp.listCall 9014211587613587887
 

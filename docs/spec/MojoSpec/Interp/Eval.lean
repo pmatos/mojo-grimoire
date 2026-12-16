@@ -114,15 +114,17 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   subscript of a struct that is read late (`lateGetter`)
   has its arguments evaluated then, and calls its getter, with its drops,
   when it is read. An operator, a call, a construction and `print` call
-  the getters of the subscripts read late among their operands before
+  the getters of the subscripts read late among their operands, and
+  build the literals, in operand order, before
   they read the others, but the copies into `var` parameters and into
   struct fields of a `@fieldwise_init` construction, which come first
-  (`loadFirst`); a `var` or `deinit` argument and receiver that are
+  (`loadFirst`, `loadPair`); if a getter raises, the values made for the
+  operation are destroyed first (`loadPending`); a `var` or `deinit` argument and receiver that are
   transfers are moved last of all, after the other operands. The operand of
   a unary operator, `and` or `or` is read at once, and a list literal reads
   its elements in order when it is built. A literal of which a list or an
-  array type is expected, as the value of a declaration, a typed discard, an assignment or
-  a `return`, not an operand nor the argument of a list's method, builds each literal among its elements, at any depth, in its
+  array type is expected, as the value of a declaration, a typed discard, an assignment, one through
+  a setter included (`assignedOperand`), or a `return`, not an operand nor the argument of a list's method, builds each literal among its elements, at any depth, in its
   turn (`standingOperand`): `[[x], bump(x)]` reads `x` before `bump`
   changes it.
   $`\mathsf{drops}(e; p^*; q^*; r^*)` evaluates $`e`, destroying the
@@ -250,29 +252,29 @@ MojoGrimoire.Interp.destroyOwned 1721220060323317868
 
 MojoGrimoire.Interp.placeRef 6451869244246961605
 
-MojoGrimoire.Interp.evalExpr 9870118063621216260
+MojoGrimoire.Interp.evalExpr 17939850452034554042
 
 MojoGrimoire.Interp.evalResult 14516617261852540033
 
 MojoGrimoire.Interp.dropAll 9043577239811554050
 
-MojoGrimoire.Interp.evalOperand 12409162154344446563
+MojoGrimoire.Interp.evalOperand 6877551491248652130
 
 MojoGrimoire.Interp.loadOperand 1141080687314807978
 
 MojoGrimoire.Interp.loadGetter 16410254005165831616
 
-MojoGrimoire.Interp.loadArgs 17931424345602329905
+MojoGrimoire.Interp.loadArgs 7420609979189042304
 
 MojoGrimoire.Interp.loadArg 18238446453365895077
 
 MojoGrimoire.Interp.evalLogic 6121578416360805553
 
-MojoGrimoire.Interp.evalArgs 18047766975808922421
+MojoGrimoire.Interp.evalArgs 8039192418681628559
 
 MojoGrimoire.Interp.callFun 12665040619795759761
 
-MojoGrimoire.Interp.evalCall 9473655214029810900
+MojoGrimoire.Interp.evalCall 13361467671159986668
 
 MojoGrimoire.Interp.evalListArg 8025124791907969176
 

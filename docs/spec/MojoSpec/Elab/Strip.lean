@@ -134,7 +134,7 @@ MojoGrimoire.Elab.stripExpr_withDropsOf 11387281384387750448
 
 MojoGrimoire.Elab.stripExpr_elabExpr 6965392299872367313
 
-MojoGrimoire.Elab.stripExprs_elabOps 18439923196657303764
+MojoGrimoire.Elab.stripExprs_elabOps 2385821171925448589
 
 MojoGrimoire.Elab.stripExpr_elabLate 6284877840310409700
 

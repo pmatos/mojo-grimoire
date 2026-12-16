@@ -213,7 +213,7 @@ def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
     match declaredMethod prog qt "__getitem__", declaredMethod prog qt "__setitem__" with
     | some _, some (s, fd) =>
       let args := match inferArgs prog env fd.params.tail [i, e] with
-        | [i', e'] => [i', eagerValue prog e']
+        | [i', e'] => [i', eagerValue prog (standing prog (fd.params.getLast?.elim .unknown (·.ty)) e e')]
         | args => args
       (.expr (.call (methodCallee s "__setitem__") (.place q' :: args)), env)
     | _, _ =>

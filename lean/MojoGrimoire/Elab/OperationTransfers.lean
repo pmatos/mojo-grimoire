@@ -87,6 +87,10 @@ theorem consumedIn_plain (ctx : Ctx) (e : Expr) (partsOnly : Bool) :
   · exact consumedIn_standing ctx false e partsOnly
   · rfl
 
+theorem consumedIn_valueOf (ctx : Ctx) (e' e : Expr) (partsOnly : Bool) :
+    consumedIn (ctx.valueOf e') e partsOnly = consumedIn ctx e partsOnly :=
+  consumedIn_standing ctx _ e partsOnly
+
 /-- A slot that an expression transfers from is one that it moves or that a
 consuming method moves from, whole or in part. -/
 theorem mem_transferredIn (ctx : Ctx) (e : Expr) (s : Place) :
@@ -122,16 +126,16 @@ theorem elabExpr_transferred (ctx : Ctx) (top : Bool) (e : Expr) (after : List P
     s ∈ (elabExpr ctx top e after).transferred ↔ s ∈ transferredIn ctx e := by
   match e with
   | .call f args =>
-    have gone : ∀ gone, (∀ x ∈ gone, x ∈ movesList ctx.sl args false) → ∀ after held copies,
-        (s ∈ union gone (elabOps ctx args after held copies).transferred ↔
+    have gone : ∀ gone, (∀ x ∈ gone, x ∈ movesList ctx.sl args false) → ∀ after held copies setter,
+        (s ∈ union gone (elabOps ctx args after held copies setter).transferred ↔
           s ∈ transferredIn ctx (.call f args)) := by
-      intro gone sub after held copies
+      intro gone sub after held copies setter
       have := sub s
       rw [mem_union_iff, elabOps_transferred _ args, mem_transferredIn]
       simp only [MovedList, moves, consumedIn]
       grind
     simp only [elabExpr, Elaborated.opAt, Elaborated.op]
-    refine gone _ (fun x hx => ?_) _ _ _
+    refine gone _ (fun x hx => ?_) _ _ _ _
     split at hx
     · exact transferredArgs_moved _ _ _ _ hx
     · simp at hx
@@ -192,16 +196,17 @@ theorem elabExpr_transferred (ctx : Ctx) (top : Bool) (e : Expr) (after : List P
 termination_by structural e
 
 /-- Elaboration finds the slots that operands transfer from. -/
-theorem elabOps_transferred (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place)) (s : Place) :
-    s ∈ (elabOps ctx es after held copies).transferred ↔ MovedList ctx es s := by
+theorem elabOps_transferred (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place)) (s : Place)
+    {setter : Bool} :
+    s ∈ (elabOps ctx es after held copies setter).transferred ↔ MovedList ctx es s := by
   match es with
   | [] => simp [elabOps, MovedList, movesList, consumedList]
   | e :: rest =>
     simp only [elabOps]
-    split <;> (try split) <;> (try split) <;>
+    split <;> (try split) <;> (try split) <;> (try split) <;>
       (simp only [mem_union_iff, elabExpr_transferred _ _ e, elabLate_transferred _ e,
         elabOps_transferred _ rest, MovedList, movesList, consumedList, mem_transferredIn,
-        Ctx.plain_sl, consumedIn_plain]
+        Ctx.plain_sl, consumedIn_plain, Ctx.valueOf_sl, consumedIn_valueOf]
        grind)
 termination_by structural es
 

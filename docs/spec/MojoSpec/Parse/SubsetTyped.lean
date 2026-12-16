@@ -162,7 +162,7 @@ MojoGrimoire.Parse.TyEnv.rangeArgOutside 476553505891221697
 
 MojoGrimoire.Parse.rangeMemberOutside 4996016729488309262
 
-MojoGrimoire.Parse.inferStmt 15479510049415723841
+MojoGrimoire.Parse.inferStmt 10189721452382465483
 
 MojoGrimoire.Parse.TypedExclusion 15640661830058350060
 

@@ -43,7 +43,7 @@ MojoGrimoire.Elab.indexExpr_exits 10761582590065912523
 
 MojoGrimoire.Elab.elabExpr_exits 95585607008571276
 
-MojoGrimoire.Elab.elabOps_exits 8810542334012055822
+MojoGrimoire.Elab.elabOps_exits 17226219705917897773
 
 MojoGrimoire.Elab.elabLate_exits 6558146415656614995
 

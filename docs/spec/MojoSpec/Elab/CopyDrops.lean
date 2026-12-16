@@ -28,7 +28,8 @@ A method taking its receiver by value may copy it first. A call may
 copy arguments into `var` parameters, or into struct fields of a
 `@fieldwise_init` construction. Consider these copies in operand order,
 counting each source at its last copy. The next late getter releases
-the originals in that order. In `f(x[0], y, z[0])` a last copy of `y`
+the originals in that order. A literal that copies a place as it is
+built counts as such a copy. In `f(x[0], y, z[0])` a last copy of `y`
 therefore ends its lifetime between the two getters. The receiver of a
 getter must survive its call. An index passed by value need only survive
 the read of that index. A getter that still needs a copied source
@@ -52,7 +53,7 @@ MojoGrimoire.Elab.beforeFirst 15679191578967543852
 
 MojoGrimoire.Elab.copyInputs 6392446609217183000
 
-MojoGrimoire.Elab.copyGroups 1251638271528904956
+MojoGrimoire.Elab.copyGroups 8420767425713625775
 
 MojoGrimoire.Elab.copyDrops 12746599603933944818
 

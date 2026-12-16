@@ -38,15 +38,15 @@ def Node.probeLoc (p : Node prog e) : CheckM Result := do
 theorem Node.normal (p : Node prog e) : p.probeLoc = locOf prog e := by
   simp only [probeLoc, p.loc_eq, locOf]
 
-def Node.pass (p : Node prog e) (fit : Fit) (f : Name) (prm : Param)
+def Node.pass (p : Node prog e) (fit : Fit) (f : Name) (prm : Param) (load : ArgLoad)
     (rest : Option (CheckError → CheckM Unit)) : CheckM (List Place × Nat) :=
   match (generalizing := false) e with
   | .call _ _ | .unary .. | .binary .. => do
     let typing := discard (typeArg prog e)
-    let check := fun r => p.run r true none (ArgLoad.call.borrowedBy prm) id
+    let check := fun r => p.run r true none (load.borrowedBy prm) id
     if prm.conv == .out then
       deferMatch? rest typing (throw (CheckError.invalidConvention f))
-    let check := fun r => lateArg prog rest typing e fit prm (check r)
+    let check := fun r => lateArg prog rest typing e fit prm (asElement f e (check r))
     match ← if passedByValue prog prm then pure none else p.probeLoc with
     | some (os, mq) =>
       let t ← check true
@@ -61,14 +61,16 @@ def Node.pass (p : Node prog e) (fit : Fit) (f : Name) (prm : Param)
       valueArg prog rest e fit prm.ty check (returnsRef prog e)
       let k ← mark
       pure (← lateLocs prog e, k)
-  | _ => checkArg prog fit f prm .call (argChecked .call e) rest
+  | _ => checkArg prog fit f prm load (argChecked load e) rest
 
-theorem Node.pass_eq (p : Node prog e) (fit : Fit) (f : Name) (prm : Param)
+theorem Node.pass_eq (p : Node prog e) (fit : Fit) (f : Name) (prm : Param) (load : ArgLoad)
     (rest : Option (CheckError → CheckM Unit)) :
-    p.pass fit f prm rest = checkArg prog fit f prm .call (argChecked .call e) rest := by
-  cases e <;> try rfl
-  all_goals simp only [pass, p.normal, p.run_eq, argChecked, literalArg, checkArg, passExprArg]
-  all_goals rfl
+    p.pass fit f prm load rest = checkArg prog fit f prm load (argChecked load e) rest := by
+  cases e <;> first
+    | (simp only [pass]; done)
+    | (rw [argChecked_other (by simp)]
+       simp only [pass, p.normal, p.run_eq, checkArg, passExprArg]
+       rfl)
 
 def Node.cons (p : Node prog e) (tail : Args prog args) : Args prog (e :: args) :=
   { origins := fun b os ps => match ps with
@@ -114,7 +116,9 @@ def Node.cons (p : Node prog e) (tail : Args prog args) : Args prog (e :: args) 
       | [] => throw (fit.misfit (CheckError.arityMismatch f n m))
       | prm :: prms => do
         let next := tail.run fit f prms n m
-        let l ← p.pass fit f prm (argRest .call (misfitRest (ownArgs prog args) next))
+        let obtained := argLoadOf .call f args e
+        let l ← p.pass fit f prm obtained (argRest .call (misfitRest (ownArgs prog args) next))
+        let l ← argLocs prog obtained e l
         pure (l :: (← next))
     origins_eq := by
       intro b os ps

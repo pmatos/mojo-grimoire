@@ -191,7 +191,10 @@ is: `t < u` may give an `Int`.
   before the operation reads its other operands, so `print(x.n, x[0])`
   with a getter that changes `x` prints the changed `x.n`. A literal
   operand is built among the getters, in operand order (#782), and
-  reads its elements in order. The model copies `var` arguments and
+  reads its elements in order. But a literal on the left of a comparison
+  is built after the getter on its right. If a getter raises, the values
+  made for the operation are destroyed first, the last made first. The
+  model copies `var` arguments and
   `@fieldwise_init` struct fields even before earlier getters (#1148).
   A getter destroys what it last uses right after it, in any operation and in a `return`, but what a getter
   that returns a reference points into, which lives until the operation
@@ -212,7 +215,9 @@ is: `t < u` may give an `Int`.
   setter call; the getter is not run, so nothing is copied for it, and a
   literal of `Int`s of the wrong length fails only after the setter's
   receiver. `v` is read as it is evaluated: a subscript read late there
-  calls its getter before those in `i`. With a getter and no setter the
+  calls its getter before those in `i`, and a literal is built as a
+  declared one is, inner literals in turn, before anything in `i` is read
+  (#1421). An explicit `p.__setitem__(i, v)` is an ordinary call. With a getter and no setter the
   compiler checks the getter call `p[i]` by reference first. A getter that
   returns a value, or a reference that may not be changed through, makes
   `p[i] = v` `immutablePlace`, before `v` is checked. Through a reference

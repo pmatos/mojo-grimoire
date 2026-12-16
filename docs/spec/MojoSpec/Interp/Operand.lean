@@ -105,7 +105,7 @@ temporary slot. A borrowed integer literal receives its copy after the
 remaining arguments have been evaluated.
 :::
 
-:::readable MojoGrimoire.Interp.Operand.literalRank MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.literalValues MojoGrimoire.Interp.literalValue MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst
+:::readable MojoGrimoire.Interp.Operand.literalRank MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.literalValues MojoGrimoire.Interp.literalValue MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst MojoGrimoire.Interp.loadPair
 *Definition: reading the operands.* An operation's operands are read in
 four rounds, each in order: the copies into `var` parameters, and into
 struct fields of a `@fieldwise_init` construction, then the subscripts
@@ -113,7 +113,16 @@ read late, whose getters Mojo calls then, and the literals, which are
 built then, then the other operands, and last the places that transfers
 move, once every other operand is read. So in `f([a], w[i])` the literal
 is built before the getter of `w` is called, and in `f(w[i], [a])` after
-it.
+it. The two operands of an operator are read in the same rounds, but a
+literal on the left is built after the getter of a subscript read late on
+the right (`loadPair`): `[x.n, 8] == x[0]` compares with the `x.n` that
+the getter leaves.
+:::
+
+:::readable MojoGrimoire.Interp.assignedOperand
+*Definition: the value of a subscript assignment.* In `q[i] = [...]` the
+index is evaluated first, then the literal is evaluated and built, as the
+value of a declaration is. Only then is anything in the index read.
 :::
 
 ```pins
@@ -146,4 +155,8 @@ MojoGrimoire.Interp.literalValue 18109538120776277915
 MojoGrimoire.Interp.lateTemp 1522411562071128990
 
 MojoGrimoire.Interp.standingOperand 15857592660111827329
+
+MojoGrimoire.Interp.loadPair 14516806899521364298
+
+MojoGrimoire.Interp.assignedOperand 5250674995682874849
 ```

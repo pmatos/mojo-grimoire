@@ -1,6 +1,6 @@
 import MojoGrimoire.Core.Equality
 import MojoGrimoire.Check.Ownership
-import MojoGrimoire.Elab.Operands
+import MojoGrimoire.Elab.LoadUses
 
 /-!
 A call's by-value releases at the copies that precede a late getter
@@ -53,7 +53,7 @@ def copyGroups (ctx : Ctx) (src : Expr) (args : List Expr) : List (List Place) :
   let (order, receiver) := copyInputs ctx src
   let pending := args.zipIdx.map fun (e, i) =>
     let getter := loadsGetter ctx.prog e
-    let copy := !getter && order.rank ctx.prog i e == 0 && !(e matches .transfer _)
+    let copy := !getter && (order.rank ctx.prog i e == 0 || wrapLiteral e) && !(e matches .transfer _)
     (getter, copy, loadUses ctx e)
   let ordinary := pending.filter (fun (g, c, _) => !g && !c) |>.flatMap (·.2.2)
   let mut copied := receiver

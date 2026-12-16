@@ -26,6 +26,8 @@ When the arguments are evaluated, each also keeps alive what the
 later arguments will use. A last copy can leave its original due for
 release at the next late getter. Each operand takes its own group of
 these releases, leaving the other groups for the operands that follow.
+In a subscript assignment the literal assigned is built before the index
+is read, so what the index reads lives through its build.
 :::
 
 :::readable MojoGrimoire.Elab.CallPlan.binary MojoGrimoire.Elab.CallPlan.unary MojoGrimoire.Elab.planCall MojoGrimoire.Elab.planOperands MojoGrimoire.Elab.elabPrepared MojoGrimoire.Elab.elabExpr_eq_prepared
@@ -39,19 +41,19 @@ still live afterwards.
 ```pins
 MojoGrimoire.Elab.CallPlan 15449074200743505271
 
-MojoGrimoire.Elab.OperandPlan 7319881892635158008
+MojoGrimoire.Elab.OperandPlan 2632384195285825239
 
-MojoGrimoire.Elab.OperandPlan.call 79317687721398407
+MojoGrimoire.Elab.OperandPlan.call 5892765228941175020
 
-MojoGrimoire.Elab.CallPlan.cons 6692702053767259322
+MojoGrimoire.Elab.CallPlan.cons 3390338335744144293
 
-MojoGrimoire.Elab.CallPlan.binary 5330301629458153526
+MojoGrimoire.Elab.CallPlan.binary 12545510155808336775
 
 MojoGrimoire.Elab.CallPlan.unary 5189780045973966061
 
 MojoGrimoire.Elab.planCall 11266064130522841242
 
-MojoGrimoire.Elab.planOperands 13680530634104843998
+MojoGrimoire.Elab.planOperands 2177153492504159582
 
 MojoGrimoire.Elab.elabPrepared 5198232709026754917
 

@@ -25,11 +25,11 @@ open MojoGrimoire.Core
 
 /-- A message can be made from a writable value, including a literal
 string. With no operand, `raise` forwards the current exception. -/
-def checkErrorCall (f : Name) (args : List Expr) (message : CheckM (List Nat)) : CheckM Ty := do
+def checkErrorCall (f : Name) (args : List Expr) (message : CheckM Unit) : CheckM Ty := do
   if f == "$raise" then
     checkRaises true
     if args.isEmpty && !(← get).handling then throw .raisingCall
-  discard message
+  message
   if f == "$raise" then modify fun s => { s with live := false }
   pure (if f == "$raise" then .noneType else .struct "Error")
 

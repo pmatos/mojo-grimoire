@@ -1,0 +1,86 @@
+struct G(Movable):
+    var v: Int
+
+    def __init__(out self, v: Int):
+        self.v = v
+
+    def __getitem__(self, i: Int) -> Int:
+        print("get", self.v)
+        return self.v + i
+
+    def __setitem__(mut self, i: Int, x: Int):
+        self.v = x
+
+    def __deinit__(deinit self):
+        print("delG", self.v)
+
+
+@fieldwise_init
+struct H(Movable):
+    var q: List[List[List[Int]]]
+
+    def __getitem__(self, i: Int) -> List[List[Int]]:
+        return self.q[i].copy()
+
+    def __setitem__(mut self, i: Int, var v: List[List[Int]]):
+        self.q[i] = v^
+
+
+@fieldwise_init
+struct C(ImplicitlyCopyable, Movable):
+    var n: Int
+
+    def __deinit__(deinit self):
+        print("del C", self.n)
+
+
+struct J(Movable):
+    var n: Int
+
+    def __init__(out self):
+        self.n = 0
+
+    def __getitem__(self, i: Int) -> List[List[C]]:
+        return [[]]
+
+    def __setitem__(mut self, i: Int, v: List[List[C]]):
+        print("setJ", len(v), len(v[0]))
+
+
+def bump(mut x: Int) -> Int:
+    x += 1
+    print("bump", x)
+    return x
+
+
+def eat(var c: C) -> C:
+    print("eat", c.n)
+    return c^
+
+
+def take(var c: C) -> Int:
+    print("take", c.n)
+    return c.n
+
+
+def refto(ref c: C) -> ref[c] Int:
+    return c.n
+
+
+def ret(mut g: G, mut x: Int) -> List[List[Int]]:
+    return [[g[0]], [bump(g.v)], [x, bump(x)]]
+
+
+def main():
+    var x = 1
+    var y = 2
+    var g = G(5)
+    var h = H([[[0]]])
+    var j = J()
+    var c = C(1)
+    var d = C(2)
+    print("--")
+#each
+    $body
+#end
+    print("after")

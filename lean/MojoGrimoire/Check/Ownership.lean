@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Pass
 import MojoGrimoire.Check.Exit
+import MojoGrimoire.Check.ArgLoad
 import MojoGrimoire.Check.LoadOrder
 
 /-!
@@ -219,12 +220,14 @@ def checkArgLiteralDrops (prog : Program) : Expr → CheckM Unit
   | _ => pure ()
 
 /-- Checks the ownership annotations of an expression after its nested
-expressions. A late getter carries them to load. -/
+expressions. A late getter carries them to load, and so does a literal
+operand, but not one built in its turn (`standing`). -/
 def checkCleanup (prog : Program) (e : Expr) (late : Bool) (target : Option Place) (pre post : List Place)
     (inner : Bool → CheckM Ty) : CheckM Ty := do
+  let standing := (← get).standing
   let waits := late && (match e with
     | .call f _ => lateGetter prog f
-    | .list .. => true
+    | .list .. => !standing
     | _ => false)
   let t ← inner waits
   if waits then return t
@@ -276,7 +279,7 @@ def checkGetterLoads (prog : Program) (es : List Expr) (order : LoadOrder) : Che
           | .place p => moves.any (overlaps · p)
           | _ => false)
         unless moved do checkGetterLoad prog (order.param i) moves e
-        if order matches .source _ | .binary then checkArgLiteralDrops prog e
+        if order matches .source _ | .binary _ then checkArgLiteralDrops prog e
       i := i + 1
   if let .arguments params false := order then readBorrowingArgs prog params es []
 termination_by (sizeOf es, 1)
@@ -289,44 +292,31 @@ def finishGetterLoads (prog : Program) (es : List Expr) (order : LoadOrder) (t :
   pure t
 
 /-- A literal used as an operand waits for the enclosing operation's
-load. A literal built here loads the getters of its elements now. -/
-def loadLiteral (prog : Program) (late : Bool) (es : List Expr) (t : Ty) : CheckM Ty :=
-  if late then pure t else finishGetterLoads prog es (.source []) t
+load. A literal built here loads the getters of its elements now. One that
+stands does not load the literals among them, which it built in their turn
+(`standing`). -/
+def loadLiteral (prog : Program) (late : Bool) (es : List Expr) (t : Ty) : CheckM Ty := do
+  if late then return t
+  let pending := if (← get).standing then es.filter (!builtInTurn ·) else es
+  finishGetterLoads prog pending (.source []) t
 
-/-- The literal that a wrapped literal argument holds; any other
-expression is itself. Elaboration wraps a literal argument with the drops
-its build makes (`wrapLiteral`, `MojoGrimoire.Elab.Operands`), and the
-checker checks the literal itself, the drops once the operation reads its
-arguments (`checkArgLiteralDrops`). -/
-def literalArg : Expr → Expr
-  | .withDrops inner@(.list ..) _ _ _ => inner
-  | e => e
+/-- Rechecks the places `ls` of the elements `es` of a literal argument
+once it is built. One that stands is built now: what its elements move is
+uninitialized afterwards, and its getters are loaded. -/
+def buildArg (prog : Program) (es : List Expr) (t : Ty)
+    (ls : List (List Place × Nat)) : CheckM Unit := do
+  recheckBuilt prog es ls
+  if (← get).standing then
+    discard (loadStanding prog es (loadLiteral prog false es t))
 
-/-- The expression that an argument is checked as: the argument itself
-when it is an operand of a literal, which no call reads its arguments
-after, and its inner literal otherwise. -/
-def argChecked : ArgLoad → Expr → Expr
-  | .operand, e => e
-  | _, e => literalArg e
-
-/-- An expression that is no wrapped literal is itself. -/
-theorem literalArg_other {e : Expr}
-    (notDrops : ∀ inner pre early post, e ≠ .withDrops inner pre early post) :
-    literalArg e = e := by
-  cases e <;> first | rfl | exact absurd rfl (notDrops _ _ _ _)
-
-/-- A place argument is checked as it is. -/
-theorem argChecked_place (load : ArgLoad) (p : Place) : argChecked load (.place p) = .place p := by
-  cases load <;> rfl
-
-/-- An argument that is no wrapped literal is checked as it is. -/
-theorem argChecked_other {load : ArgLoad} {e : Expr}
-    (notDrops : ∀ inner pre early post, e ≠ .withDrops inner pre early post) :
-    argChecked load e = e := by
-  cases load with
-  | operand => rfl
-  | call => exact literalArg_other notDrops
-  | value => exact literalArg_other notDrops
+/-- The places `l` of the argument `e`, checked as `load`, that the call
+still reads: none for an `assigned` literal, whose own drops are made. -/
+def argLocs (prog : Program) (load : ArgLoad) (e : Expr) (l : List Place × Nat) :
+    CheckM (List Place × Nat) := do
+  if load matches .assigned then
+    checkArgLiteralDrops prog e
+    pure ([], l.2)
+  else pure l
 
 /-- An argument that is not a wrapped literal has no drops to defer. -/
 theorem checkArgLiteralDrops_other (prog : Program) {e : Expr}
@@ -345,21 +335,6 @@ theorem forM_checkArgLiteralDrops_other (prog : Program) (es : List Expr)
     simp only [List.forM_eq_forM, List.forM_cons, ha, pure_bind] at ih ⊢
     exact ih fun e m inner pre early post => h e (List.mem_cons_of_mem a m) inner pre early post
 
-/-- Checking a wrapped argument as its literal makes no expression larger. -/
-theorem sizeOf_literalArg_le (e : Expr) : sizeOf (literalArg e) ≤ sizeOf e := by
-  cases e with
-  | withDrops inner pre early post =>
-    cases inner with
-    | list t es => simp [literalArg]; omega
-    | _ => simp [literalArg]
-  | _ => simp [literalArg]
-
-theorem sizeOf_argChecked_le (load : ArgLoad) (e : Expr) : sizeOf (argChecked load e) ≤ sizeOf e := by
-  cases load with
-  | operand => exact Nat.le_refl _
-  | call => exact sizeOf_literalArg_le e
-  | value => exact sizeOf_literalArg_le e
-
 /-- Rechecks captured arguments, then performs any getter cleanups that
 become due as a call loads them, then takes the places that a `var`
 argument transfers (#572), and finally records the places the call
@@ -370,11 +345,12 @@ def finishCallWith (prog : Program) (asRef late : Bool) (callee : Name) (sig : S
   checkRaises (match findStruct prog callee with
     | some sd => sd.init.any (·.raises)
     | none => (findCallee prog callee).any (·.raises))
-  recheckArgs prog args marks
+  let pending := pendingArgs callee args
+  recheckArgs prog pending marks
   unless late && lateGetter prog callee do
-    let _ ← finishGetterLoads prog args (callLoadOrder prog callee sig.params) .noneType
-    args.forM (checkArgLiteralDrops prog)
-  for q in takenArgs sig.params args do markMoved prog q
+    let _ ← finishGetterLoads prog pending (callLoadOrder prog callee sig.params) .noneType
+    pending.forM (checkArgLiteralDrops prog)
+  for q in takenArgs sig.params pending do markMoved prog q
   for q in ← changed do changePlace prog q
   recheckIntElemArgs prog sig.params args marks
   instCall prog callee
