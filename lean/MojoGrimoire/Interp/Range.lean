@@ -58,6 +58,16 @@ def rangeProgression (t : RangeType) (fs : List (Name × Value)) : EvalM RangePr
     return .finite ⟨start, stop, step⟩
   | _, _ => stuck "invalid range fields"
 
+/-- Both length spellings count from the live position in mathematical
+integers (D-0008). A step written to zero reports zero even when a step
+would repeat. Only an explicit query above Int.MAX remains outside the
+subset pending the separate ruling on #239. -/
+def rangeLength (t : RangeType) (fs : List (Name × Value)) : EvalM Value := do
+  let .finite r ← rangeProgression t fs | return .int 0
+  let n := r.length
+  unless rangeIntFits n do throw (.outside "a range length above Int.MAX")
+  pure (.int n)
+
 /-- Read the live fields of an explicit range or a loop's private copy. -/
 def readCursor (slot : Ref) : EvalM (RangeForm × RangeProgression) := do
   let .struct s fs ← readRef slot | stuck "invalid range cursor"
@@ -98,7 +108,7 @@ def rangeIndex (t : RangeType) (fs : List (Name × Value)) (i : Int) : EvalM Val
     pure (.int (wrap ((← asInt a) + i * (← asInt s))))
   | _, _ => stuck "invalid range fields"
 
-/-- A named range constructor, iterator, step, getter or destructor. Calling
+/-- A named range constructor, iterator, step, length, getter or destructor. Calling
 the constructor through a value does not overwrite that value. The
 receiver of the getter is read after evaluating its argument. -/
 def rangeCall (t : RangeType) (r : Ref) (m : Name) (args : List Expr)
@@ -111,6 +121,9 @@ def rangeCall (t : RangeType) (r : Ref) (m : Name) (args : List Expr)
   | "__iter__", [] => readRef r
   | "__next__", [] => advanceRange r
   | "__deinit__", [] => pure .none
+  | "__len__", [] =>
+    let .struct _ fs ← readRef r | stuck "expected a range"
+    rangeLength t fs
   | "__getitem__", [i] =>
     let .struct _ fs ← readRef r | stuck "expected a range"
     rangeIndex t fs (← rangeInt i)

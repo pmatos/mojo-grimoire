@@ -3,7 +3,7 @@ import MojoGrimoire.Interp.Run
 
 /-!
 Tests of the check of the constructs outside the subset (#180): a string
-literal outside the `print` statement and an explicit range length, and
+literal outside the `print` statement and a reversed range, and
 of the statements `break` and
 `continue`, which were outside it until #276. The driver reports such a program as
 `outside the subset: line N: MESSAGE` with exit 3, at the line where the
@@ -84,24 +84,31 @@ private def inMain (body : List String) : List String :=
 #guard outside ["def f(out self: Int):", "    self = 1", "def main():", "    print(1)"]
   1 outsideOutSelf
 #guard runLines (inMain ["var r = range(3)", "print(r.end)"]) == some (.finished ["3"])
-#guard outside (inMain ["var r = range(3)", "print(len(r))"]) 8 outsideRange
-#guard outside (inMain ["var r = range(3)", "print(r.__len__())"]) 8 outsideRange
+#guard runLines (inMain ["var r = range(3)", "print(len(r))"]) == some (.finished ["3"])
+#guard runLines (inMain ["var r = range(3)", "print(r.__len__())"]) == some (.finished ["3"])
+#guard outside (inMain ["var r = range(3)", "var n = r.__len__"]) 8 outsideRange
 #guard outside (inMain ["var r: range = range(3)"]) 7 outsideRange
-#guard outside (inMain ["print(len(range(3)))"]) 7 outsideRange
+#guard runLines (inMain ["print(len(range(3)))"]) == some (.finished ["3"])
+#guard outside (inMain ["print(reversed(range(3)))"]) 7 outsideRange
 
--- Passing a mutable range field is allowed in both positions. The
--- length still falls outside in all three ways to call a function.
-private def rangeArguments (params args message : String) : Bool :=
+-- Passing a mutable range field beside a length is allowed in both
+-- positions and in all three ways to call a function.
+private def rangeArguments (params args : String) (message : Option String := none) : Bool :=
+  let check := fun lines n => match message with
+    | none => runLines lines == some (.finished [])
+    | some m => outside lines n m
   let f := ["def change(" ++ params ++ "):", "    y = n"]
   let method := ["@fieldwise_init", "struct Setter(Copyable):", "    var x: Int",
     "    def change(self, " ++ params ++ "):", "        y = n"]
   let entry := ["def main():", "    var r = range(4)"]
-  outside (f ++ entry ++ ["    change(" ++ args ++ ")"]) 5 message &&
-    outside (f ++ entry ++ ["    var invoke = change", "    invoke(" ++ args ++ ")"]) 6 message &&
-    outside (method ++ entry ++ ["    var s = Setter(1)", "    s.change(" ++ args ++ ")"]) 9 message
+  check (f ++ entry ++ ["    change(" ++ args ++ ")"]) 5 &&
+    check (f ++ entry ++ ["    var invoke = change", "    invoke(" ++ args ++ ")"]) 6 &&
+    check (method ++ entry ++ ["    var s = Setter(1)", "    s.change(" ++ args ++ ")"]) 9
 
-#guard rangeArguments "n: Int, mut y: Int" "len(r), r.end" outsideRange
-#guard rangeArguments "mut y: Int, n: Int" "r.end, len(r)" outsideRange
+#guard rangeArguments "n: Int, mut y: Int" "len(r), r.end"
+#guard rangeArguments "mut y: Int, n: Int" "r.end, len(r)"
+#guard rangeArguments "n: Int, mut y: Int" "reversed(r), r.end" outsideRange
+#guard rangeArguments "mut y: Int, n: Int" "r.end, reversed(r)" outsideRange
 
 -- For two excluded arguments the first wins, even when it is the
 -- parameter's annotation that puts the argument outside the subset.
@@ -118,22 +125,31 @@ private def rangeArguments (params args message : String) : Bool :=
 -- The line is where the statement that holds the construct starts: in an
 -- `if`'s condition, a block, an `elif`, an `else`, a `while`, a block on the
 -- line of its `:`, and a statement that goes on over several lines.
-#guard outside (inMain ["if len(range(2)) == 2:", "    pass"]) 7 outsideRange
+#guard runLines (inMain ["if len(range(2)) == 2:", "    print(1)"]) == some (.finished ["1"])
+#guard outside (inMain ["if reversed(range(2)):", "    pass"]) 7 outsideRange
 #guard outside (inMain ["if True:", "    pass", "elif \"a\" == \"a\":", "    pass"]) 9
   outsideString
 #guard outside (inMain ["if True:", "    pass", "elif False:", "    pass", "else:",
   "    var s = \"a\""]) 12 outsideString
 #guard outside (inMain ["var i = 0", "while i < 1:", "    i += 1", "    print(f(\"a\"))"]) 10
   outsideString
-#guard outside (inMain ["if True: var r = len(range(1))"]) 7 outsideRange
+#guard runLines (inMain ["if True: var r = len(range(1))"]) == some (.finished [])
+#guard outside (inMain ["if True: var r = reversed(range(1))"]) 7 outsideRange
 #guard outside (inMain ["print(1,", "  f(\"a\"))"]) 7 outsideString
 
 -- The first construct in the order of the file is reported: in a method
 -- before `main`, or in a destructor that a struct declares before its
 -- initializer.
 #guard outside ["struct S(Movable):", "    var n: Int", "    def m(self) -> Int:",
-  "        return len(range(1))", "    def __init__(out self):", "        self.n = len(\"a\")",
+  "        return reversed(range(1))", "    def __init__(out self):", "        self.n = len(\"a\")",
   "def main():", "    var s = \"a\""] 4 outsideRange
+#guard outside ["def main():", "    print(1)", "struct S(Movable):", "    var n: Int",
+  "    def __deinit__(deinit self):", "        print(f(\"a\"))",
+  "    def __init__(out self):", "        self.n = reversed(range(1))"] 6 outsideString
+-- A length in those positions leaves the string as the first exclusion.
+#guard outside ["struct S(Movable):", "    var n: Int", "    def m(self) -> Int:",
+  "        return len(range(1))", "    def __init__(out self):", "        self.n = len(\"a\")",
+  "def main():", "    var s = \"a\""] 6 outsideString
 #guard outside ["def main():", "    print(1)", "struct S(Movable):", "    var n: Int",
   "    def __deinit__(deinit self):", "        print(f(\"a\"))",
   "    def __init__(out self):", "        self.n = len(range(1))"] 6 outsideString
@@ -168,15 +184,17 @@ private def rangeArguments (params args message : String) : Bool :=
 -- A destructor's body has `self` alone in scope, as the checker gives it,
 -- whatever parameters it declares.
 #guard outside ["struct Foo:", "    var x: Int", "    def __init__(out self):", "        self.x = 1",
-  "    def __deinit__(deinit self, range: Int):", "        var y = len(range(2))", "def main():",
+  "    def __deinit__(deinit self, range: Int):", "        var y = reversed(range(2))", "def main():",
   "    var f = Foo()"] 6 outsideRange
 #guard readError ["struct Foo:", "    var x: Int", "    def __init__(out self):",
   "        self.x = 1", "    def __deinit__(deinit self, print: Int):", "        print(\"bye\")",
   "def main():", "    var f = Foo()"] == none
 -- A variable hides it after its declaration in its block, not in its own
 -- initializer nor after the block.
-#guard outside (inMain ["print(len(range(3)))", "var range = 5"]) 7 outsideRange
-#guard outside (inMain ["var range = len(range(3))"]) 7 outsideRange
+#guard runLines (inMain ["print(len(range(3)))", "var range = 5"]) == some (.finished ["3"])
+#guard runLines (inMain ["var range = len(range(3))", "print(range)"]) == some (.finished ["3"])
+#guard outside (inMain ["print(reversed(range(3)))", "var range = 5"]) 7 outsideRange
+#guard outside (inMain ["var range = reversed(range(3))"]) 7 outsideRange
 #guard runLines (inMain ["if True:", "    var range = 5", "var x = range(3)", "print(x.end)"]) ==
   some (.finished ["3"])
 

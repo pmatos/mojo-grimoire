@@ -92,8 +92,11 @@
     {
       "decision_log": "D-0008",
       "issue": 121,
-      "title": "List[Int](range(start, end, step)) aborts when the range is not empty and start - end is ±2^63",
-      "suite_programs": [],
+      "title": "Range distance overflow gives incorrect lengths and can abort list construction",
+      "suite_programs": [
+        "ranges/length_after_step",
+        "ranges/length_wide"
+      ],
       "entry": "compiler-bugs/d0008.json"
     },
     {

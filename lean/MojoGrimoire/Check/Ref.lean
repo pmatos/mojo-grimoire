@@ -122,13 +122,17 @@ def readOuterIndexBase (prog : Program) : Place → CheckM Unit
     pure ()
   | .transferred _ | .deref .. => pure ()
 
-/-- A call returning a range or reading one of its elements gives a
-value without a memory origin. -/
+/-- A new range, an indexed element and the remaining length have
+no memory origin. Recognize a range even among extra arguments so
+the call's own error takes precedence over the binding (#239). -/
 def rangeResult (prog : Program) : Expr → CheckM Bool
   | .withDrops e _ _ _ => rangeResult prog e
-  | .method p "__getitem__" _ => do pure ((← operandTy prog (.place p)).bind rangeType?).isSome
-  | e@(.call ..) | e@(.method ..) => do pure ((← operandTy prog e).bind rangeType?).isSome
+  | .method p "__getitem__" _ | .method p "__len__" _ => isRange (.place p)
+  | .call "len" args => if builtinName prog "len" then args.anyM isRange else pure false
+  | e@(.call ..) | e@(.method ..) => isRange e
   | _ => pure false
+where
+  isRange (e : Expr) : CheckM Bool := do pure ((← operandTy prog e).bind rangeType?).isSome
 
 /-- The type, origins and mutability of the reference that `e` names, in
 the function `fn`: a place, or a call that `refCall` checks as a reference,
@@ -139,8 +143,8 @@ with the result type `expected`, before any later error (#127). A `ref`
 binding of a place with no memory origin (`refOfPlace`) is
 `escapingReference` too, once the place is typed (#569), and so is a
 function of the program used as a value, which lives in no memory, once
-its type is compared with `expected` (#418). A new range and a value computed by
-its getter also have no memory origin, once the arguments have been typed (#239).
+its type is compared with `expected` (#418). A new range, its indexed
+element and its length behave the same way once the arguments are typed (#239).
 A temporary origin argument is left out of the origins (#80). -/
 def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := none) :
     CheckM (Ty × List Place × Bool) := do

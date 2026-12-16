@@ -21,6 +21,12 @@ private def both := ["9223372036854775807", "-9223372036854775808"]
 #guard prints (crossing "1" "curr" ++ ["for x in r: print(x)"]) both
 #guard prints (crossing "0,1" "start" ++ ["for x in r: print(x)"]) both
 
+-- A length counts to the first occurrence of end, including through wrap.
+#guard [("7", "curr"), ("1, 7", "start")].all fun (bounds, head) =>
+  let lengths := "print(len(r), r.__len__())"
+  prints (crossing bounds head ++ [lengths, "print(next(r))", lengths, "print(r.__next__())", lengths])
+    ["2 2", "9223372036854775807", "1 1", "-9223372036854775808", "0 0"] (raises := true)
+
 -- A stop exactly at the signed minimum must also be written back
 -- wrapped, including when there is no second element. The optimized
 -- builds omit only the loop's line here (D-0032).
@@ -46,8 +52,8 @@ private def wide := ["var r = range(2, 7)", "r.start = 3", "r.end = 1"]
 #guard result (wide ++ ["print(List[Int](r))"]) == some (.failed .outOfFuel [])
 #guard result (wide ++ ["var xs: List[Int] = [1]", "print(xs.__init__(r))"]) ==
   some (.failed .outOfFuel [])
-#guard outside (wide ++ ["print(len(r))"]) 4
-#guard outside (wide ++ ["print(r.__len__())"]) 4
+#guard result (wide ++ ["print(len(r))"]) == some (.outside "a range length above Int.MAX" [])
+#guard result (wide ++ ["print(r.__len__())"]) == some (.outside "a range length above Int.MAX" [])
 
 -- After an explicit reference is bound, the field still belongs
 -- to the original range. Taking a snapshot does not retarget it.

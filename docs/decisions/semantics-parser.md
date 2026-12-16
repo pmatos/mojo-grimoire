@@ -281,12 +281,12 @@ reads but the subset excludes end with exit 3 too
   [Lists](semantics-lists.md#lists)). Its one argument `p^` is read as the
   place `p^`, which the compiler borrows (#103). `List[T](capacity=n)` is outside the
   subset and a syntax error.
-- The exit code says how a run ended: 0 finished, 1 rejected
-  (`rejected: CLASS in DECL` on standard error), 2 a run-time error
-  (`run-time error: NAME`), 3 a syntax error (`syntax error: line N:
-  MESSAGE`) or a program outside the subset (`outside the subset: line N:
-  MESSAGE`, [below](#outside-the-subset)), 4 a command line or file that
-  cannot be used. The conformance
+- Exit codes are 0 for success, 1 for rejection (`rejected: CLASS in DECL`
+  on standard error), 2 for a run-time error (`run-time error: NAME`),
+  3 for a syntax error (`syntax error: line N: MESSAGE`) or a program
+  [outside the subset](#outside-the-subset) (`outside the subset: line N:
+  MESSAGE`, omitting `line N:` during execution), and 4 for an unusable
+  command line or file. The conformance
   suite compares 0 to 2, and the printed lines, with the compiler's. It
   cannot compare a syntax error with the compiler's parse error, so the
   rejections the compiler makes while parsing (#54, #68) are pinned by

@@ -61,8 +61,8 @@ the error, including output, remain visible.
 A `finally` suite runs once when control leaves, including on a return,
 loop exit or error. If it completes normally, the pending transfer
 resumes. If it transfers control itself, that transfer takes precedence.
-An exhausted evaluation budget or a failed bounds check bypasses these
-clauses.
+An exhausted evaluation budget, a failed bounds check or a request
+outside the subset bypasses these clauses.
 :::
 
 ```pins
@@ -74,17 +74,17 @@ MojoGrimoire.Interp.readCursor 15569866676754632018
 
 MojoGrimoire.Interp.rangeProgression 12951418016023378603
 
-MojoGrimoire.Interp.unwindStep 10411904974778565551
+MojoGrimoire.Interp.unwindStep 17038359003023607173
 
 MojoGrimoire.Interp.protectedEnv 13458309521516892540
 
 MojoGrimoire.Interp.runBranches 13719936726594922044
 
-MojoGrimoire.Interp.runHandler 12089076524555095077
+MojoGrimoire.Interp.runHandler 3694463225994503270
 
-MojoGrimoire.Interp.runFinally 15042308604581881117
+MojoGrimoire.Interp.runFinally 10119125875473856955
 
-MojoGrimoire.Interp.iterate 17970151765429951264
+MojoGrimoire.Interp.iterate 15798433950774846022
 
 MojoGrimoire.Interp.loopTest 9078752024560339923
 
