@@ -145,10 +145,13 @@ private def rejects (body : List String) (e : CheckError) : Bool :=
 -- An element that is not an `Int` does not convert to the `Int` (#1397).
 #guard rejects ["var y: Int = [True]"] (.typeMismatch .int .bool)
 #guard rejects ["print(x + [True])"] (.typeMismatch .int (.array .bool 1))
--- Nor does a literal of any length but 1, in every position (D-0005, #154):
--- it is `noMatchingInit`, the pinned nightly's failed SIMD constraint.
+-- A literal of several types that initializes an `Int` is read as one of
+-- type `Int`, for the check of its elements to reject.
 #guard mainBody ["def main():", "    var y: Int = [1, True]"] ==
   some [.decl "y" .int (some (.list .int [.int 1, .bool true]))]
+-- Nor does a literal of `Int`s of any length but 1, in every position
+-- (D-0005, #154): it is `noMatchingInit`, the pinned nightly's failed SIMD
+-- constraint.
 #guard rejects ["var y: Int = []"] (.noMatchingInit .int)
 #guard rejects ["var y: Int = [1, 2]"] (.noMatchingInit .int)
 #guard rejects ["var y: Int = [1, 2, 3]"] (.noMatchingInit .int)

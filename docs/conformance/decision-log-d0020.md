@@ -77,6 +77,12 @@ A crash is a segmentation fault with no diagnostic: in
 dominance error is "operand #0 does not dominate this use", at the `if`,
 then "failed to run the pass manager".
 
+On 2026-12-16 the same shapes ran on the nightly 1.4.0.dev2026121305. Two
+results differ. The loop shapes crash in `mlir::Value::getDefiningOp`. The
+shape that is complete in an `if` body that ends in `return` prints `1` at
+the default level, as the model does, and `-O0` still reports the dominance
+error.
+
 ## Evidence
 
 The fixed compiler builds these programs:
