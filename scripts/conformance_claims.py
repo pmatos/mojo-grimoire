@@ -102,9 +102,8 @@ def imported(source: str) -> list[Path]:
 def parses(module: Path) -> bool:
     """Whether the module, or a test module that it imports, calls a parser."""
     source = module.read_text()
-    return any(
-        CALL.search(line) for line in code(source) if "import " not in line
-    ) or any(parses(helper) for helper in imported(source))
+    calls = "MojoGrimoire.Parse" in source and any(map(CALL.search, code(source)))
+    return calls or any(map(parses, imported(source)))
 
 
 def programs_in(trace: str) -> list[tuple[int, str]]:
@@ -151,17 +150,14 @@ def run_lean(module: Path, tree: Path, *output: str) -> str:
     return err + out
 
 
-def build_helpers(modules: list[Path], tree: Path) -> None:
-    """Builds the traced copy of each test module that the modules import,
-    each after those that it imports itself."""
-    for module in modules:
-        for helper in imported(module.read_text()):
-            olean = (
-                tree / "TracedTest" / helper.relative_to(TESTS).with_suffix(".olean")
-            )
-            if not olean.exists():
-                build_helpers([helper], tree)
-                run_lean(helper, tree, "-o", str(olean))
+def build_helpers(module: Path, tree: Path) -> None:
+    """Builds the traced copy of each test module that the module imports,
+    after those that it imports itself."""
+    for helper in imported(module.read_text()):
+        olean = tree / "TracedTest" / helper.relative_to(TESTS).with_suffix(".olean")
+        if not olean.exists():
+            build_helpers(helper, tree)
+            run_lean(helper, tree, "-o", str(olean))
 
 
 def collect(
@@ -171,9 +167,14 @@ def collect(
     why each module that could not be traced failed."""
     homes: dict[str, list[tuple[Path, int]]] = {}
     broken = {}
-    wanted = [m for m in modules if parses(m)]
     with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(jobs) as pool:
-        build_helpers(wanted, Path(tmp))
+        wanted = []
+        for module in filter(parses, modules):
+            try:
+                build_helpers(module, Path(tmp))
+                wanted.append(module)
+            except ValueError as e:
+                broken[module] = f"a module that it imports: {e}"
 
         def one(module: Path) -> tuple[list[tuple[int, str]], str | None]:
             try:

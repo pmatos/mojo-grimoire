@@ -117,11 +117,11 @@ printf '@@GUARD 2@@\\n@@PROGRAM@@\\na\\r\\nb\\n@@END@@\\n' >&2
         return path
 
     def test_a_program_keeps_its_line_ends_and_its_guard(self):
-        module = self.module("T", "open A\n#guard parse x")
+        module = self.module("T", "open MojoGrimoire.Parse\n#guard parse x")
         self.assertEqual(claims.collect([module], 1), ({"a\r\nb": [(module, 2)]}, {}))
 
     def test_a_helper_is_traced_before_the_module_that_imports_it(self):
-        self.module("P/H", "open A\ndef ok := parse x")
+        self.module("P/H", "open MojoGrimoire.Parse\ndef ok := parse x")
         module = self.module("T", "import MojoGrimoireTest.P.H\nopen A\n#guard ok")
         homes, broken = claims.collect([module], 1)
         self.assertEqual((list(homes), broken), (["a\r\nb"], {}))
@@ -132,18 +132,28 @@ printf '@@GUARD 2@@\\n@@PROGRAM@@\\na\\r\\nb\\n@@END@@\\n' >&2
         )
 
     def test_a_module_that_parses_nothing_is_not_run(self):
-        module = self.module("T", "open A\n-- parse\n#guard true")
-        self.assertEqual(claims.collect([module], 1), ({}, {}))
+        for text in (
+            "open MojoGrimoire.Parse\n-- parse\n",
+            'open A\ndef s := " parse "\n',
+        ):
+            module = self.module("T", text + "#guard true")
+            self.assertEqual(claims.collect([module], 1), ({}, {}))
         self.assertFalse(self.log.exists())
 
     def test_a_module_that_lean_rejects_or_never_ends_is_broken(self):
-        bad = self.module("B", "open A\n#guard parse broken")
-        slow = self.module("S", "open A\n#guard parse slow")
+        bad = self.module("B", "open MojoGrimoire.Parse\n#guard parse broken")
+        slow = self.module("S", "open MojoGrimoire.Parse\n#guard parse slow")
         with mock.patch.object(claims, "LEAN_TIMEOUT", 1):
             homes, broken = claims.collect([bad, slow], 2)
         self.assertEqual(homes, {})
         self.assertIn("T.lean:1: error: no", broken[bad])
         self.assertIn("does not end in time", broken[slow])
+
+    def test_a_module_whose_helper_fails_is_broken(self):
+        self.module("H", "open MojoGrimoire.Parse\ndef broken := parse x")
+        module = self.module("T", "import MojoGrimoireTest.H\nopen A\n#guard broken")
+        homes, broken = claims.collect([module], 1)
+        self.assertEqual((homes, list(broken)), ({}, [module]))
 
 
 class Compare(unittest.TestCase):
@@ -198,7 +208,7 @@ class Compare(unittest.TestCase):
 
     def test_a_comment_that_names_no_compiler_comes_last(self):
         self.module.write_text(
-            "open A\n-- Rejected.\n#guard parse x\n-- The pin prints `1`.\n#guard parse y\n"
+            "open MojoGrimoire.Parse\n-- Rejected.\n#guard parse x\n-- The pin prints `1`.\n#guard parse y\n"
         )
         row = "@@GUARD {}@@\n@@PROGRAM@@\n# OLD {}\n@@END@@\n"
         out = self.compare([row.format(3, 3), row.format(5, 5)])[1]
