@@ -1,0 +1,104 @@
+# Generated: the order of getters, setters and destructors (#1427).
+struct V(ImplicitlyCopyable):
+    var v: Int
+    def __init__(out self, v: Int):
+        self.v = v
+        print("mk", v)
+    def __del__(deinit self):
+        print("del", self.v)
+
+struct R(Movable):
+    var n: Int
+    def __init__(out self):
+        self.n = 0
+    def __getitem__(self, var a: V) -> Int:
+        print("get", a.v, self.n)
+        return a.v
+    def __setitem__(mut self, var a: V, v: Int):
+        print("set", a.v, v)
+        self.n = v
+
+struct RI(Movable):
+    var n: Int
+    def __init__(out self):
+        self.n = 0
+    def __getitem__(self, i: Int) -> Int:
+        print("geti", i, self.n)
+        return i
+    def __setitem__(mut self, i: Int, v: Int):
+        print("seti", i, v)
+        self.n = v
+    def bump(mut self) -> Int:
+        self.n += 1
+        print("bump", self.n)
+        return 1
+
+struct N(Movable):
+    var n: Int
+    def __init__(out self):
+        self.n = 0
+    def __getitem__(self, i: Int) -> Int:
+        print("getn", i)
+        return i
+
+struct K(Movable):
+    var v: Int
+    def __init__(out self, a: Int, b: Int):
+        self.v = a + b
+    def m(self, a: Int, b: Int) -> Int:
+        print("m", a, b)
+        return b
+
+def s(i: Int) -> Int:
+    print("s", i)
+    return i
+
+def add(a: Int, b: Int) -> Int:
+    print("add", a, b)
+    return 1
+
+def own(var a: Int, b: Int) -> Int:
+    a += b
+    print("own", a)
+    return 0
+
+def rd(a: V, b: Int) -> Int:
+    print("rd", a.v, b)
+    return 1
+
+def mu(mut x: Int) -> Int:
+    x += 1
+    print("mu", x)
+    return 1
+
+def lf(a: List[Int], b: Int) -> Int:
+    print("lf", a[0], b)
+    return 1
+
+def lv(var a: List[Int], b: Int) -> Int:
+    a.append(b)
+    print("lv", len(a))
+    return 1
+
+#each
+def t$n(mut x: Int) -> Int:
+    var c = V(1)
+    var c2 = V(2)
+    var r = R()
+    var ri = RI()
+    var n = N()
+    var k = K(1, 2)
+    var xs: List[Int] = [1, 2, 3]
+    var arr = [1, 2, 3]
+    $body
+    print("end")
+    return 5
+
+#end
+def main():
+    var x = 1
+#each
+    print("##", $n)
+    x = 1
+    print(t$n(x))
+#end

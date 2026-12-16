@@ -19,7 +19,8 @@ has seven libraries and an executable:
 - `MojoGrimoireSuite`, the checks that read the programs of `tests/` from
   the disk: the printer's round trip (#499), and the elaboration recheck
   of every accepted source program (#38, ADR-2026-12-07-0953). It needs the input
-  directory `suitePrograms`, the `.mojo` files under `tests/`, whose text
+  directory `suitePrograms`, the `.mojo` files under `tests/` and the cases
+  files and templates of programs that share their setup, whose text
   Lake traces, so that a new or changed program reruns its one module.
   The axiom check names it as a root;
 - `MojoGrimoireGen`, the generators of Mojo programs on Plausible (#493):

@@ -23,6 +23,39 @@ The programs are written for this project. Never copy a program or an
 expected output from the Isabelle formalisation's suite
 (ADR-2026-11-15-1908).
 
+## Programs that share their setup
+
+`generated/` holds random programs, kept because they found mistakes that
+the other programs missed (#1427). They share two setups, so a file holds
+only what differs:
+
+- `error.template` and `run.template` are the setups. The programs `run_*`
+  check the order in which getters, setters and destructors run, up to 20
+  statements to a program. The programs `error_*` hold one statement each,
+  one for each statement shape and class of error, and `error_ok_*` are
+  valid.
+- `NAME.cases.json` lists programs, one to a line: the name, the
+  statements and the compiler's recorded result.
+
+`scripts/conformance_cases.py` assembles the programs when they are run. To
+read or run one by itself, print it:
+
+```
+scripts/conformance_cases.py tests/conformance/generated/run_1.cases.json run_001
+```
+
+To add a program, add a line with its name and statements, such as
+`{"name": "run_700", "statements": ["print(x)"]}`, and record the file. A
+name is used once in the directory. Start a new file when one would pass
+20,000 bytes. `scripts/conformance.py record` and `levels` take a whole cases
+file in place of a program. After a change to a template, record again every
+file that names it, the sweep's included. `lean/MojoGrimoireSuite.lean` assembles the same programs for the
+checks of every build. Programs cannot import a shared module instead,
+because the model reads no `import` yet.
+
+Those on which the model is wrong are in
+[`tests/sweep/generated/`](../sweep/README.md).
+
 ## Running it
 
 ```sh
@@ -33,7 +66,7 @@ scripts/conformance.py levels --mojo WRAPPER [--jobs N] [PROGRAM...]   # wheneve
 
 `record` needs the compiler: the pinned nightly wheel, installed outside this
 repository by `scripts/install-mojo.sh`. It writes one `NAME.json` per
-program and lists every diagnostic that no pattern of `diagnostics.json`
+program, or the results into its cases file, and lists every diagnostic that no pattern of `diagnostics.json`
 classifies. A new program is recorded before it is committed, so that `check`
 compares it. `record` also builds each program at `-O0`, and refuses to record
 one whose result differs there, unless a ruled compiler bug names it, in
