@@ -75,5 +75,5 @@ MojoGrimoire.Check.bindsSourceName 13531871300622531402
 
 MojoGrimoire.Check.typeNameError 17412471109579406270
 
-MojoGrimoire.Parse.TyEnv.collectionType 13862246631360592712
+MojoGrimoire.Parse.TyEnv.collectionType 12771671595906310630
 ```

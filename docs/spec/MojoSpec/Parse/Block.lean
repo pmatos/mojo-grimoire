@@ -102,7 +102,10 @@ continues the line before; at or left of it, it is a `;` where a
 statement starts, and so is one after a `;` that already ended the line
 before. A variable first enters scope after its declaration, also
 when the next statement is on the same line. Its scope ends with the
-block. Each statement of a line is recorded at that line. `elif` is an `if` alone in the `else`
+block. A type annotation on a variable or a discard sees the same
+bindings. For example, after `var List = 5`, the brackets in
+`var x: List[1]` denote a subscript on that integer. Each statement
+of a line is recorded at that line. `elif` is an `if` alone in the `else`
 block, and an `if` sets the context of its blocks to its own column. A
 string literal alone on a line is skipped, but a `;` that starts the next
 line continues it. A function's docstring, a string literal alone at the
@@ -162,7 +165,7 @@ MojoGrimoire.Parse.emptyBody 14400839984932252793
 
 MojoGrimoire.Parse.docstringOnly 8402210401873505012
 
-MojoGrimoire.Parse.simpleStmt 13736454182467058193
+MojoGrimoire.Parse.simpleStmt 128355937042640818
 
 MojoGrimoire.Parse.exprTail 16012444538632422634
 

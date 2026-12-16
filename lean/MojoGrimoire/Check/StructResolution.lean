@@ -39,7 +39,8 @@ def checkTyNames (prog : Program) (sd : StructDecl) (t : Ty) : Ty → Except Rej
     | some fd => (checkConformances fd).mapError (⟨v, ·⟩)
     | none => throw ⟨sd.name, (typeNameError prog (.struct v)).getD (typeError prog t)⟩
   | .list u | .listIter u _ | .array u _ => checkTyNames prog sd t u
-  | .fn ps r _ => do
+  | .fn ps r raises => do
+    if isIndexInvalid ps raises then throw ⟨sd.name, .invalidType r⟩
     checkParamNames prog sd t [] ps
     checkTyNames prog sd t r
   | .int | .bool | .str | .noneType | .unknown => pure ()
