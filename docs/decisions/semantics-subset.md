@@ -27,7 +27,6 @@ names the construct: `` a string literal outside `print` ``,
 `` a range length, reversal or overloaded type name ``,
 `` a subscript on a range ``,
 `` a write or reference to a field of a range with no explicit step ``,
-`` a call of `iter` on a range ``, `` a call of `next` on a range ``,
 `` the range member `bounds` ``, `` the range member `__next__` ``,
 `` a `for` loop over an iterable other than `range` ``,
 `` the function `f` used as a value ``,
@@ -90,10 +89,11 @@ The excluded constructs, each temporary:
   ([#232](conformance-classes-types.md#a-variable-named-list-or-array)).
   Both `reversed` and `__reversed__` produce a distinct type.
   Their behavior and the private count queries with their own
-  constraints are tracked in #1387. A separate part of #239 covers
-  `iter(r)`, `next(r)` and `r.__next__()` with the raising-call rules
-  of #974. A malformed range constructor or method call directly
-  inside `iter`, `next` or `reversed` also remains outside the subset.
+  constraints are tracked in #1387. A malformed range constructor or
+  method call directly inside `reversed` remains outside the subset.
+  [Explicit iteration](semantics-list-ranges.md#explicit-iteration)
+  is supported. A bare method name such as `r.__next__` used as a
+  value remains outside.
   Otherwise the wrong arity of a range constructor
   gives no receiver for an excluded member. A later use, even through
   a copy or an alias, retains the constructor's `noMatchingInit`.

@@ -29,15 +29,14 @@ overloaded function `range` remains outside the subset.
 including the calls by method name and the counts of a strided range.
 The same applies to subscript expressions, slices and explicit `__getitem__` calls.
 Other uses outside the subset include `bounds()`, which returns a tuple,
-`iter(r)`, `next(r)`, `r.__next__()` and a method used by name without a
-call. A direct argument of `iter`, `next` or `reversed` can be a
-range constructor or method called with the wrong number of arguments.
-These calls remain outside the subset. A malformed call in an earlier
-binding keeps its error. A name the range lacks gives `unknownAttribute`.
+and a method used by name without a call. A malformed range call
+directly inside `reversed` also remains outside the subset. The same
+call in an earlier binding, or inside `iter` or `next`, keeps its
+error. A name the range lacks gives `unknownAttribute`.
 :::
 
 ```pins
-MojoGrimoire.Check.boundRangeMethod 4435470482631976952
+MojoGrimoire.Check.boundRangeMethod 13323489912695643025
 
 MojoGrimoire.Parse.TyEnv.unitRangeField 9253504287802200880
 
@@ -47,7 +46,7 @@ MojoGrimoire.Parse.TyEnv.rangeAnnotation 15162599814907718078
 
 MojoGrimoire.Parse.TyEnv.rangeArgOutside 3752646804174939917
 
-MojoGrimoire.Parse.TyEnv.rangeCallOutside 6754336343067182954
+MojoGrimoire.Parse.TyEnv.rangeCallOutside 4561824280342857250
 
-MojoGrimoire.Parse.rangeMemberOutside 9269265250411463010
+MojoGrimoire.Parse.rangeMemberOutside 4996016729488309262
 ```

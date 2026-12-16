@@ -226,14 +226,16 @@ def copySig (t : Ty) : Signature :=
 /-- The range methods available by name. An assignment to one of these
 names cannot target a field. -/
 def boundRangeMethod (m : Name) : Bool :=
-  ["copy", "__init__", "__deinit__", "__iter__"].contains m
+  ["copy", "__init__", "__deinit__", "__iter__", "__next__"].contains m
 
-/-- Range iteration takes a snapshot. Calling the initializer through a
+/-- Making an iterator takes a snapshot. Taking an element advances a
+mutable receiver. Calling the initializer through a
 range makes a new value of that form, with the exhaustion flag optional for the strided form (#239). -/
 def rangeMethod (r : RangeType) (m : Name) (n : Nat) : Option Signature :=
   let sig := copySig r.ty
   match m with
   | "__iter__" => some sig
+  | "__next__" => some ⟨some ⟨.mutable, "self", r.ty⟩, [], r.elem, none, false⟩
   | "__init__" =>
     let fields := match r.form with
       | .zero => r.fields.tail

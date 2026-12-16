@@ -34,17 +34,13 @@ list or an array that is no `Int`, and any misfit of a list's `pop`,
 whose overloads also differ. An index of an `Int` has one overload, and
 its misfit stays a type mismatch.
 
-The compiler types every operand before it looks up the method, and
-reads them only in a later pass. So the checker finds a missing method
-from the operands' types (`operandTy`) before it reads them; the operands
-are then typed, so that an error inside one comes first (`rejectAfter`).
-It finds it again once the operands are read, from their checked types,
-when their form did not give one. A misfit of the built-in `len` is found
-the same way (`lenCall`), and a wrong number of its arguments once they
-are typed (#190). A misfit of a method's overload set is found as
-an ordinary call finds its misfit; the type phase finds it before the
-flow phase reads the argument, so an uninitialized argument of the wrong
-type is its misfit first, as the compiler reports it (#96 part 4).
+Mojo types operands before method lookup, and reads them in a later
+pass. A missing method can be detected from `operandTy` before the
+reads, but an operand's own error still comes first (`rejectAfter`).
+When the form gives no type, use the checked type after reading it.
+The same order applies to `len`, including its arity (`lenCall`, #190).
+Overload resolution also precedes flow checks. An uninitialized
+argument of the wrong type reports its misfit first (#96 part 4).
 
 The comparisons of arrays and lists, and the operands they read by
 reference, are `MojoGrimoire.Check.Compare`'s.
@@ -69,58 +65,62 @@ def hasMethod (prog : Program) (t : Ty) (m : Name) : Bool :=
   | .fn .. => m == "__call__"
   | .str => true
 
-/-- The type of the operand `e`, found from its form and from the types
-of the places it names, without checking or reading it; `none` when that
-does not give it, or fails. A call of the built-in `len`, which nothing
-hides, gives an `Int`. A literal with no type expected has one only when
-every element's form gives the same type: one whose elements differ, or
-whose element's type its form does not give, is left to checking, which
-reports their mismatch first. -/
+/-- The type suggested by the operand and the places it names, without
+reading them. A literal with no type expected needs the same known type
+for every element. Otherwise leave it to checking, which reports a
+mismatch inside the literal first. -/
 def operandTy (prog : Program) (e : Expr) : CheckM (Option Ty) :=
-  tryCatch (formTy e) fun _ => pure none
+  tryCatch (formTy false e) fun _ => pure none
 where
-  /-- The type of `e` found from its form. -/
-  formTy : Expr → CheckM (Option Ty)
+  /-- Range bounds and iterator arguments also use the result of a
+  call through a function value or of the builtin print. -/
+  formTy (rangeArg : Bool) : Expr → CheckM (Option Ty)
     | .int _ => pure (some .int)
     | .bool _ => pure (some .bool)
     | .str _ => pure (some .str)
     | .place p | .copy p | .transfer p => do pure (some (← placeTy prog p))
+    | .callValue (.fn _ t _) _ _ => pure (if rangeArg then some t else none)
     | .call f args => do
       if (← findVar f).isSome then pure none
+      else if rangeArg && f == "print" && builtinPrint prog then pure (some .noneType)
       else if builtinRange prog f then pure (some (RangeType.ofArity args.length (← rangeElem args)).ty)
+      else if builtinIteration prog f then
+        let [a] := args | pure none
+        pure ((← rangeArgTy a).bind (iterationResult f))
       else pure (declaredResult prog f)
     | .method p m args => do
       pure ((methodSig prog (← placeTy prog p) m args.length).toOption.map (·.result))
-    | .unary .invert a => do pure ((← formTy a).bind fun t => (invertTy prog t).toOption)
+    | .unary .invert a => do pure ((← formTy rangeArg a).bind fun t => (invertTy prog t).toOption)
     | .unary op _ => pure (some (if op == .neg then .int else .bool))
     | .binary op a b => do
       if op == .and || op == .or then
-        let tb ← formTy b
+        let tb ← formTy rangeArg b
         if !(tb.any testedSame) then return some .bool
-        pure (if (← formTy a) == tb then tb else some .bool)
+        pure (if (← formTy rangeArg a) == tb then tb else some .bool)
       else pure (some (binaryResult op))
     | .list .unknown (e :: es) => do
-      let u ← formTy e
-      pure (if ← sameTy u es then u.map (.array · (es.length + 1)) else none)
+      let u ← formTy rangeArg e
+      pure (if ← sameTy rangeArg u es then u.map (.array · (es.length + 1)) else none)
     | .list .int [_] => pure (some .int)
     | .list t@(.list _) _ | .list t@(.array ..) _ => pure (some t)
     | .listInit u _ => pure (some (.list u))
-    | .withDrops e _ _ _ => formTy e
+    | .withDrops e _ _ _ => formTy rangeArg e
     | _ => pure none
+  /-- Keep the argument context through nested operations. -/
+  rangeArgTy (e : Expr) : CheckM (Option Ty) := tryCatch (formTy true e) fun _ => pure none
   /-- The first bound determines the range's scalar type. -/
   rangeElem : List Expr → CheckM Ty
     | .list .unknown es :: _ | .list .int es :: _ => rangeElem es
-    | .call f _ :: _ => do
-      pure (if (← findVar f).isNone && declaredResult prog f == some .bool then .bool else .int)
-    | .callValue (.fn _ .bool _) _ _ :: _ => pure .bool
     | e :: _ => do
-      let first ← tryCatch (formTy e) fun _ => pure none
+      if let .call f _ := e then
+        if builtinRange prog f then return .int
+      let first ← rangeArgTy e
       pure (if first == some .bool then .bool else .int)
     | [] => pure .int
   /-- Whether the form of each of `es` gives the type `u`. -/
-  sameTy (u : Option Ty) : List Expr → CheckM Bool
+  sameTy (rangeArg : Bool) (u : Option Ty) : List Expr → CheckM Bool
     | [] => pure true
-    | e :: es => do pure ((← formTy e) == u && (← sameTy u es))
+    | e :: es => do pure ((← formTy rangeArg e) == u && (← sameTy rangeArg u es))
 
 /-- `missingMethod` of the type `t` and the method `m`, when `t` is known
 and lacks `m`. -/
@@ -267,7 +267,8 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
   let some self := sig.self | throw (CheckError.invalidSelf m)
   let fit := if overloaded t m then Fit.overload (getterName m) else .call
   let consumed := consumedReceiver self.conv p
-  let reads := receiverEvaluated p m || (rangeType? t).isNone
+  let isRange := (rangeType? t).isSome
+  let reads := receiverEvaluated p m || !isRange
   let recv ← match consumed with
     | some q => do pure [← passedPlace prog .mutable q]
     | none => if !reads || passedByValue prog self then pure [] else do pure [← passedPlace prog self.conv p]
@@ -278,12 +279,13 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
     let k ← mark
     pure (k, ← check fit)
   if self.conv == .read && searchMisfit prog t m then throw (.violatedConstraint t m)
-  if t matches .list _ then checkRaises (listMethodName m == "index")
-  if let .struct s := t then
+  if isRange then checkRaises (m == "__next__")
+  else if t matches .list _ then checkRaises (listMethodName m == "index")
+  else if let .struct s := t then
     checkRaises (((findStruct prog s).bind (findMethod · m)).any (·.raises))
   recheckLocs prog (if reads then ([p], k) :: ks else ks)
   recheckLiterals prog args (ks.map (·.2))
-  if !(t matches .struct _) || (rangeType? t).isSome then recheckGetterChanges prog args ks
+  if !(t matches .struct _) || isRange then recheckGetterChanges prog args ks
   if gettersHaveCleanup prog args then
     checkGetterLoads prog args (.arguments sig.params false)
     if reads && self.conv != .owned then discard (readPlace prog p)

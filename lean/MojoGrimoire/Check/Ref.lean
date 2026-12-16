@@ -271,7 +271,18 @@ def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := n
       let t ← typeArg prog e
       if let some r := expected then expect r t
       throw (CheckError.escapingReference fn)
+    checkIterator e
     throw CheckError.notAReference
+where
+  /-- A free iterator call that failed to resolve supplied no fresh
+  slot. Report its own error first, even inside another argument. -/
+  checkIterator : Expr → CheckM Unit
+    | .withDrops inner .. => checkIterator inner
+    | .call f args => do
+      if builtinIteration prog f then
+        discard (checkIteration prog f args (ownArgs prog args)
+          (checkArgs prog .call f .call · args 1 1) .notAReference)
+    | _ => pure ()
 
 /-- The type of the reference that the returned expression `e` gives, in
 the function `fn`, and the location it names once the result type is

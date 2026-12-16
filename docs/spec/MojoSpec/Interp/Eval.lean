@@ -45,7 +45,7 @@ origin argument fills the hidden variable it has when it is
 read, and the call's cleanup destroys the hidden variables it made last
 made first, by their numbers. When values are destroyed is in `MojoGrimoire.Interp.Machine`.
 
-:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock
+:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock (pin := MojoGrimoire.Interp.builtinResult) (pin := MojoGrimoire.Interp.rangeCall) (pin := MojoGrimoire.Interp.advanceRange)
 *Definition: evaluation.* Every function below takes fuel and spends one
 unit at each step; with none left, the run stops with `outOfFuel`.
 
@@ -139,9 +139,10 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   argument gives it. The call gives a range value. A list construction
   on that value, direct or stored, builds the list with the call's
   fuel. A loop copies the range into a private cursor and reads one
-  element at the start of each iteration. A method of a range takes
-  a snapshot, makes a new range or gives `None`
-  on explicit destruction.
+  element at the start of each iteration. The calls `iter(r)` and
+  `r.__iter__()` take snapshots. The calls `next(r)` and `r.__next__()`
+  take one element from the given range. Its initializer makes a new
+  range and its explicit destructor gives `None`.
 - *Calls.* A struct with `__init__` is built in a location holding the
   struct with blank fields, passed as `out self`; a `@fieldwise_init` struct from its
   arguments. A function's arguments are evaluated left to right by their
@@ -233,6 +234,12 @@ that same place after a later assignment initializes it.
 :::
 
 ```pins
+MojoGrimoire.Interp.advanceRange 3164415190948506833
+
+MojoGrimoire.Interp.rangeCall 18438958142601728057
+
+MojoGrimoire.Interp.builtinResult 10390184347320928728
+
 MojoGrimoire.Interp.destroy 16557676246799657037
 
 MojoGrimoire.Interp.runBody 1809943585811852583
@@ -263,7 +270,7 @@ MojoGrimoire.Interp.evalArgs 18047766975808922421
 
 MojoGrimoire.Interp.callFun 12665040619795759761
 
-MojoGrimoire.Interp.evalCall 14893914828129789024
+MojoGrimoire.Interp.evalCall 7914973174345494830
 
 MojoGrimoire.Interp.evalListArg 11022325042683840280
 

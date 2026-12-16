@@ -132,8 +132,11 @@ whose value is discarded. The value of the typed discard $`\_ : t = e`
 is expected to have the type $`t`, and $`\_` stays out of scope.
 A stand-alone call of an array's `unsafe_get` discards its returned
 reference without copying the element.
-A `ref` bound to an explicit copy of a range names a fresh variable,
-even for a range in an array. A copy of an integer field has type
+A `ref` bound to an explicit copy of a range or to `iter(r)` names a
+fresh variable, even for a range in an array. A direct binding of
+`r.__iter__()` stays a reference binding. The element given by `next(r)`
+or `r.__next__()` also gets its own mutable storage in a `ref`
+binding. A copy of an integer field has type
 `Int` and follows the ordinary rule for that type. A reference binding
 hides an outer name even if it has no inferred type. In an annotation
 that name still denotes a local reference when its binding gives fresh
@@ -211,7 +214,7 @@ MojoGrimoire.Parse.inferCond 1916471872781551724
 
 MojoGrimoire.Parse.inferTarget 13506630244266960222
 
-MojoGrimoire.Parse.inferStmt 8134714316082217259
+MojoGrimoire.Parse.inferStmt 938981770578267156
 
 MojoGrimoire.Parse.inferBlock 13870456894293768728
 

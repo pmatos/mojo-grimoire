@@ -123,7 +123,7 @@ For example, if `x` is an `Int` parameter, `x^.copy()` copies `x` and
 
 
 
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArgsWith MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (pin := MojoGrimoire.Parse.literalResult) (pin := MojoGrimoire.Parse.TyEnv.rangeResult) (pin := MojoGrimoire.Parse.TyEnv.methodResult)
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArgsWith MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (pin := MojoGrimoire.Parse.literalResult) (pin := MojoGrimoire.Parse.TyEnv.rangeResult) (pin := MojoGrimoire.Parse.TyEnv.methodResult) (pin := MojoGrimoire.Parse.TyEnv.iterationType) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod)
 *Definition: the types of places and expressions.* A written collection
 name is resolved before the arguments of its call. A variable named
 `List` or `Array` takes the brackets as a subscript (`collectionType`).
@@ -173,7 +173,9 @@ function or struct `range`, expects an $`\mathsf{Int}` of each argument, by
 `rangeParams`. The number of bounds and the scalar type determine
 the type of the range. An invalid number of bounds supplies no result type.
 The same holds for a method of a range called with the wrong number
-of arguments.
+of arguments. The standard library's `iter` preserves the range type.
+Its `next` gives the scalar type. Both infer the operand with no type
+expected.
 A call of a name that a variable in scope hides
 follows no signature and has no type, so that validation rejects it, unless the variable has function type or its struct declares `__call__`. A method call
 $`p.m(e^*)` whose receiver's struct has no method $`m` but a field $`m`
@@ -274,13 +276,19 @@ $`p` itself.
 :::
 
 ```pins
+MojoGrimoire.Check.rangeMethod 7971316383942189366
+
+MojoGrimoire.Check.iterationResult 8210781129244449919
+
+MojoGrimoire.Parse.TyEnv.iterationType 8326001734703000882
+
 MojoGrimoire.Parse.TyEnv.methodResult 15936529636553561218
 
 MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
 MojoGrimoire.Parse.inferPlace 13838682978538503023
 
-MojoGrimoire.Parse.inferExpr 14791744472378086927
+MojoGrimoire.Parse.inferExpr 9005499215540760473
 
 MojoGrimoire.Parse.literalResult 14370620064082935418
 

@@ -119,7 +119,10 @@ not resolve is left for the checker. -/
 def TypedScope.boundValue (sc : TypedScope) (env : TyEnv) (e : Expr) : Option String :=
   let value := "a field, element or method of a call that returns a value"
   let method (p : Place) (m : Name) (n : Nat) : Option String :=
-    if ((env.placeTy sc.prog p).bind fun t =>
+    let receiver := env.placeTy sc.prog p
+    -- A list search supplies fresh integer storage (#1473).
+    if (receiver matches some (.list _)) && MojoGrimoire.Check.listMethodName m == "index" then none
+    else if (receiver.bind fun t =>
         (MojoGrimoire.Check.methodSig sc.prog t m n).toOption).any (returnsValue n) then
       some value else none
   match e with
@@ -127,6 +130,8 @@ def TypedScope.boundValue (sc : TypedScope) (env : TyEnv) (e : Expr) : Option St
     | .ok sig => if returnsValue args.length sig then some value else none
     | .error _ =>
       if (env.lookup f).isNone && (f == "len" ||
+          (MojoGrimoire.Check.builtinIteration sc.prog f &&
+            (env.leafTy sc.prog e).any (some · != env.invalidRange)) ||
           (MojoGrimoire.Check.builtinRange sc.prog f && rangeArity args.length))
       then some value else none
   | .method p m args => method p m args.length
@@ -244,11 +249,8 @@ def Stmt.ownTypedOutside (sc : TypedScope) (env : TyEnv) : Stmt → Option Strin
   | .decl _ (.struct "range") (some e) =>
     if (env.lookup "range").isNone && env.rangeAnnotation sc.prog e then some outsideRange
     else Expr.typedOutside sc env e
-  | .decl x _ (some e@(.copy _)) => Expr.typedOutside sc env e <|>
-      if isRefCallName sc.bound x then sc.boundValue env e else none
   | .decl _ _ init | .ret init => init.bind (Expr.typedOutside sc env)
-  | .refDecl x e => refBindingOutside sc.prog env e <|> Expr.typedOutside sc env e <|>
-      if isRefCallName sc.bound x then sc.boundValue env e else none
+  | .refDecl _ e => refBindingOutside sc.prog env e <|> Expr.typedOutside sc env e
   | .expr e | .discard e => Expr.typedOutside sc env e
   | .assign p e =>
     (Place.typedOutside sc env (sc.assigned env p)).1 <|> env.rangeWriteOutside sc.prog p <|>
@@ -318,7 +320,12 @@ def Stmt.blockTypedOutside (sc : TypedScope) (env : TyEnv) (k : Nat)
     if let .refDecl x _ := st then
       if isRefCallName sc.bound x then
         let (st', env') := inferStmt sc.prog sc.result sc.out env st
-        let found := pending <|> (Stmt.ownTypedOutside sc env st').map fun m => (k, .expression m)
+        -- Inference turns some generated references into declarations.
+        -- Check the same receiver rule for either result.
+        let outside := Stmt.ownTypedOutside sc env st' <|> match st' with
+          | .decl _ _ (some e) | .refDecl _ e => sc.boundValue env e
+          | _ => none
+        let found := pending <|> outside.map fun m => (k, .expression m)
         return ← Stmt.blockTypedOutside sc env' (k + 1) found rest
     if let some prev := pending then throw prev
     let (k', env') ← Stmt.typedOutside sc env k st

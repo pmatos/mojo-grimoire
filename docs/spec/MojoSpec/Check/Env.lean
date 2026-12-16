@@ -82,7 +82,7 @@ either initializer the construction is rejected. Otherwise a call names
 the function $`f`, or the method that the callee $`f` names, with its
 receiver as its first argument. A call of an undeclared name is
 `unknownVariable`, as a read of that name would be. The built-in
-`len`, `range` and `print` have their own rules, with no declared signature.
+`len`, `range`, `iter`, `next` and `print` have their own rules, with no declared signature.
 A method callee whose struct does not
 declare the method is `missingMethod` for the in-place method of
 $`p \mathrel{+}= e` on a struct that lacks `__iadd__`, and otherwise, as
@@ -154,6 +154,14 @@ $`\mathsf{Int}`s, each `read`: the end; the start and the end; or the
 start, the end and the step. Called with no argument it is given one
 parameter, and with more than three, three; validation rejects a wrong
 number of arguments itself.
+:::
+
+:::readable MojoGrimoire.Check.builtinIteration MojoGrimoire.Check.iterationResult MojoGrimoire.Check.iterationMisfit (pin := MojoGrimoire.Check.rangeMethod)
+*Iterator results.* A variable, function or struct named `iter` or
+`next` hides the corresponding library function. Applied to a range,
+the library's `iter` gives a range of the same type and `next` gives
+an element of that range's scalar type. An integer, a Boolean
+and `None` fit neither function.
 :::
 
 :::readable MojoGrimoire.Check.declaredResult
@@ -234,6 +242,14 @@ $`S` has and does not declare is an unknown attribute.
 :::
 
 ```pins
+MojoGrimoire.Check.rangeMethod 7971316383942189366
+
+MojoGrimoire.Check.iterationMisfit 12836135164046913613
+
+MojoGrimoire.Check.iterationResult 8210781129244449919
+
+MojoGrimoire.Check.builtinIteration 8364736684392711597
+
 MojoGrimoire.Check.declaredResult 12604033123774688540
 
 MojoGrimoire.Check.findFun 16270698893180978876
