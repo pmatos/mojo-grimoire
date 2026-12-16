@@ -4,6 +4,7 @@ import MojoGrimoire.Check.ListInit
 import MojoGrimoire.Check.PrintDrops
 import MojoGrimoire.Check.Printable
 import MojoGrimoire.Check.ValueCall
+import MojoGrimoire.Check.RefCall
 
 /-!
 The checking of expressions and of the arguments of calls.
@@ -24,7 +25,7 @@ mutual
 gives the value it points to, copied implicitly, unless `asRef` holds: then
 the reference itself is bound, by `ref`, and a place is read. -/
 def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
-    (target : Option Place := none) (scalarArg := false) : CheckM Ty :=
+    (target : Option Place := none) (scalarArg := false) (project : Signature → Signature := id) : CheckM Ty :=
   match e with
   | .int _ => pure .int
   | .bool _ => pure .bool
@@ -49,7 +50,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       let ks ← callOrder (ownArgs prog args)
         (lateResolution prog (← get).resolved f <|> arityMisfit fit f sig.params.length args.length) locs
         (checkArgs prog fit f .call sig.params args sig.params.length args.length)
-      finishCall prog asRef late f sig args ks
+      finishCall prog asRef late f (project sig) args ks
     | .error err =>
       match f, args, err with
       | "$caught", [], .unknownVariable _ => pure (errorTy prog)
@@ -92,7 +93,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       pure (.list u)
     | none, args => do
       let sig ← resolveMethodArgs prog t m args (typeArgs prog args)
-      let r ← methodCall prog asRef p t m args sig (ownArgs prog args) fun fit =>
+      let r ← methodCall prog asRef p t m args (project sig) (ownArgs prog args) fun fit =>
         checkArgs prog fit m (if t matches .struct _ then .call else .value) sig.params args sig.params.length args.length
       afterMethod prog t p m
       pure r
@@ -135,7 +136,8 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     rejectTypeName prog u
     rejectAfter (ownArgs prog args) (.noMatchingInit (.list u))
   | .withDrops e pre early post =>
-    checkCleanup prog e late target pre (early ++ post) (checkExprAs prog asRef e · target)
+    checkCleanup prog e late target pre (early ++ post) (checkExprAs prog asRef e · target false
+      (if e matches .call .. | .method .. then project else id))
   | .temp x e => do
     if scalarArg && (e matches .list .int [_]) then checkExprAs prog asRef e false none true
     else checkTemp x (← checkExprAs prog asRef e)
@@ -258,14 +260,12 @@ def checkIndices (prog : Program) (p : Place) : CheckM Unit := do
   indicesOf prog (!(← throughGetter prog p)) p
   termination_by (sizeOf p, 3)
 
-/-- Checks the index expressions of the place `p`: each is an `Int`, and
-one that Mojo computes when it compiles the program may not be negative,
-nor, into an array or an `Int`, beyond its last element. Mojo locates `q` in `q[i]`
-before it evaluates `i`, then subscripts it (`subscript`). When `typed`
-holds, `q` is typed first, as a type that can be indexed. Each `q^` in `p`
-needs `q` whole, and a value that `q^` could transfer. -/
+/-- Check the call at the root before the successive projections. A
+subscript locates its base before evaluating its index, then checks
+constant bounds. A transfer requires a whole transferable base. -/
 def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
   | .var _ => pure ()
+  | .deref x e => checkDeref prog x e (checkExprAs prog true e (project := locating))
   | .field p _ => indicesOf prog typed p
   | .index p i => do
     indicesOf prog typed p
@@ -317,14 +317,11 @@ def requireOwnOrigin (prog : Program) (p : Place) : CheckM Unit := do
   if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
   termination_by (sizeOf p, 1)
 
-/-- Types the place `p` as the compiler does, from its variable outward,
-each indexed place before its index, each index as
-an `Int`, and each `q^` in it, but of an `Int` or a `Bool`, which is the
-place `q`, as one that could transfer `q`, initialized or not. An index's
-error of a later phase is not found in the type phase, so the transfer is
-rejected first. -/
+/-- Type the place from its root out, checking each subscript and
+transfer at its own position before errors of later phases. -/
 def typePlace (prog : Program) : Place → CheckM Unit
   | .var x => do let _ ← lookup x
+  | .deref x e => checkDeref prog x e (checkExprAs prog true e (project := locating))
   | .field p f => typeField prog p f (typePlace prog p)
   | .index p i => do
     typePlace prog p

@@ -213,7 +213,7 @@ through the call that inference makes of it (#198): such a place has no
 type here, and is left to the checks that report its error, as
 `rejectSetterOnly` leaves it. -/
 def throughGetter (prog : Program) : Place → CheckM Bool
-  | .var _ => pure false
+  | .var _ | .deref .. => pure false
   | .field p _ | .transferred p => throughGetter prog p
   | .index p _ => do
     let t ← tryCatch (placeTy prog p) fun _ => pure .unknown

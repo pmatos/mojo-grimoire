@@ -198,40 +198,55 @@ left as written: nothing runs them. The constructs outside the subset
 are found apart, by `parseSubset`.
 :::
 
+:::readable MojoGrimoire.Parse.targetCall MojoGrimoire.Parse.bindTarget MojoGrimoire.Parse.bindTargets
+*Rule: the destination of a write.* If a call supplies the base of a
+destination, save the returned location once before the write, in the
+same block. Thus `f(p).a += g()` runs `f` just once, even though the
+operation both reads and writes the field. In `xs[f(p).a] += g()`,
+the subscript selects the destination once, before `g` runs. Calls
+in the assigned value remain in their own operands.
+:::
+
 ```pins
 MojoGrimoire.Parse.FunDecl.inferStart 3901027189710351373
 
-MojoGrimoire.Parse.eagerValue 11363361738237189547
+MojoGrimoire.Parse.eagerValue 16620685751488215349
 
-MojoGrimoire.Parse.eagerElems 14402598090670591150
+MojoGrimoire.Parse.eagerElems 1675798900515978793
 
-MojoGrimoire.Parse.eagerList 15363706341039758577
+MojoGrimoire.Parse.eagerList 467488637200469059
 
 MojoGrimoire.Parse.standing 17341608730846990906
 
-MojoGrimoire.Parse.writtenSetter 14556962728512199033
+MojoGrimoire.Parse.writtenSetter 17074945249178815688
 
 MojoGrimoire.Parse.inferPrint 15213641826358360659
 
 MojoGrimoire.Parse.inferCond 1916471872781551724
 
-MojoGrimoire.Parse.inferTarget 13506630244266960222
+MojoGrimoire.Parse.inferTarget 2680878195990526683
 
-MojoGrimoire.Parse.inferStmt 3483470225347368791
+MojoGrimoire.Parse.inferStmt 15479510049415723841
 
-MojoGrimoire.Parse.inferBlock 9753665023809118734
+MojoGrimoire.Parse.inferBlock 7536770896556642972
 
 MojoGrimoire.Parse.borrowReturned 12098330295528288373
 
 MojoGrimoire.Parse.borrowReturnedIn 5092643093023748585
 
-MojoGrimoire.Parse.inferFun 10865010196229957111
+MojoGrimoire.Parse.inferFun 8193804289423353172
 
-MojoGrimoire.Parse.inferStruct 17089090610975640045
+MojoGrimoire.Parse.inferStruct 16033964153708142533
 
 MojoGrimoire.Parse.inferProgram 5321323300552073858
 
 MojoGrimoire.Parse.inferRaw 13608148263022240627
 
 MojoGrimoire.Parse.parse 11898110500683748399
+
+MojoGrimoire.Parse.targetCall 2093746185380047175
+
+MojoGrimoire.Parse.bindTarget 2734617642957520672
+
+MojoGrimoire.Parse.bindTargets 3848218753211937047
 ```

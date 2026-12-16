@@ -14,9 +14,9 @@ open MojoGrimoire.Core
 
 structure Node (prog : Program) (e : Expr) where
   loc : Bool → CheckM Result
-  run : Bool → Bool → Option Place → Bool → CheckM Ty
+  run : Bool → Bool → Option Place → Bool → (Signature → Signature) → CheckM Ty
   loc_eq : ∀ b, loc b = locOfAs prog b e passedMutable
-  run_eq : ∀ r l t sc, run r l t sc = checkExprAs prog r e l t sc
+  run_eq : ∀ r l t sc proj, run r l t sc proj = checkExprAs prog r e l t sc proj
 
 abbrev Marks := List (List Place × Nat)
 
@@ -43,7 +43,7 @@ def Node.pass (p : Node prog e) (fit : Fit) (f : Name) (prm : Param)
   match (generalizing := false) e with
   | .call _ _ | .unary .. | .binary .. => do
     let typing := discard (typeArg prog e)
-    let check := fun r => p.run r true none (ArgLoad.call.borrowedBy prm)
+    let check := fun r => p.run r true none (ArgLoad.call.borrowedBy prm) id
     if prm.conv == .out then
       deferMatch? rest typing (throw (CheckError.invalidConvention f))
     let check := fun r => lateArg prog rest typing e fit prm (check r)
@@ -144,10 +144,10 @@ theorem Args.finish_eq (a : Args prog args) (r l : Bool) (f : Name) (sig : Signa
     a.finish r l f sig ks = finishCall prog r l f sig args ks := by
   simp only [finish, a.changed_eq, finishCall]
 
-def Args.call (a : Args prog args) (f : Name) (r l : Bool) (target : Option Place) (sc : Bool) :
-    CheckM Ty :=
+def Args.call (a : Args prog args) (f : Name) (r l : Bool) (target : Option Place) (sc : Bool)
+    (project : Signature → Signature) : CheckM Ty :=
   match callSig prog f with
-  | .error _ => checkExprAs prog r (.call f args) l target sc
+  | .error _ => checkExprAs prog r (.call f args) l target sc project
   | .ok sig => do
     if let .place p :: rest := args then
       resolveCallee prog f (typePlace prog p)
@@ -160,10 +160,11 @@ def Args.call (a : Args prog args) (f : Name) (r l : Bool) (target : Option Plac
     let ks ← callOrder (ownArgs prog args)
       (lateResolution prog (← get).resolved f <|> arityMisfit fit f sig.params.length args.length) locs
       (a.run fit f sig.params sig.params.length args.length)
-    a.finish r l f sig ks
+    a.finish r l f (project sig) ks
 
-theorem Args.call_eq (a : Args prog args) (f : Name) (r l : Bool) (t : Option Place) (sc : Bool) :
-    a.call f r l t sc = checkExprAs prog r (.call f args) l t sc := by
+theorem Args.call_eq (a : Args prog args) (f : Name) (r l : Bool) (t : Option Place) (sc : Bool)
+    (project : Signature → Signature) :
+    a.call f r l t sc project = checkExprAs prog r (.call f args) l t sc project := by
   unfold call
   split
   · rfl
@@ -195,11 +196,11 @@ def Args.node (s : State) (a : Args prog args) (f : Name) : Node prog (.call f a
 
 def Node.unary {a : Expr} (op : UnOp) (arg : Node prog a) : Node prog (.unary op a) :=
   { loc := fun _ => pure none
-    run := fun _ _ _ _ => do
+    run := fun _ _ _ _ _ => do
       rejectMisfit (unaryOperandMisfit prog op a (← operandTy prog a)) do
         discard (typeArg prog a)
         literalArgs prog a true
-      let ta ← arg.run (op != .neg) false none false
+      let ta ← arg.run (op != .neg) false none false id
       if op == .not && builtinTested ta then rejectFolded
       lift (methodUnaryTy prog op a ta)
     loc_eq := by intros; simp [locOfAs]
@@ -208,10 +209,10 @@ def Node.unary {a : Expr} (op : UnOp) (arg : Node prog a) : Node prog (.unary op
 def Node.binary {a b : Expr} (op : BinOp) (left : Node prog a) (right : Node prog b) :
     Node prog (.binary op a b) :=
   { loc := fun _ => pure none
-    run := fun _ _ _ _ =>
+    run := fun _ _ _ _ _ =>
       checkBinaryTemps prog (.binary op a b) fun delayed finish =>
         checkBinary prog op a b (typeArg prog a) (typeArg prog b)
-          (left.run · delayed none false) (right.run · delayed none false)
+          (left.run · delayed none false id) (right.run · delayed none false id)
           (literalArgs prog a)
           (literalArgs prog b · true)
           (fun fit prm => do let _ ← checkArg prog fit (binaryMethod op) prm .operand b) finish
@@ -223,8 +224,8 @@ def prepare (prog : Program) (s : State) : (e : Expr) → Node prog e
   | .call f es => (prepareArgs prog s es).node s f
   | .unary op a => .unary op (prepare prog s a)
   | .binary op a b => .binary op (prepare prog s a) (prepare prog s b)
-  | e => ⟨fun b => locOfAs prog b e passedMutable, fun r l t sc => checkExprAs prog r e l t sc,
-      fun _ => rfl, fun _ _ _ _ => rfl⟩
+  | e => ⟨fun b => locOfAs prog b e passedMutable, fun r l t sc proj => checkExprAs prog r e l t sc proj,
+      fun _ => rfl, fun _ _ _ _ _ => rfl⟩
 
 def prepareArgs (prog : Program) (s : State) : (es : List Expr) → Args prog es
   | [] => ⟨fun b os ps => originsOf prog b os ps [] passedMutable,
@@ -234,14 +235,14 @@ def prepareArgs (prog : Program) (s : State) : (es : List Expr) → Args prog es
   | e :: es => (prepare prog s e).cons (prepareArgs prog s es)
 end
 
-def prepared (p : Program) (r : Bool) (e : Expr) (l : Bool) (t : Option Place) (sc : Bool) :
-    CheckM Ty :=
+def prepared (p : Program) (r : Bool) (e : Expr) (l : Bool) (t : Option Place) (sc : Bool)
+    (project : Signature → Signature) : CheckM Ty :=
   match e with
-  | .call .. | .binary .. | .unary .. => fun s => (prepare p s e).run r l t sc s
-  | _ => checkExprAs p r e l t sc
+  | .call .. | .binary .. | .unary .. => fun s => (prepare p s e).run r l t sc project s
+  | _ => checkExprAs p r e l t sc project
 
 @[csimp] theorem checkExprAs_eq_prepared : @checkExprAs = prepared := by
-  funext p r e l t sc s
+  funext p r e l t sc project s
   cases e <;> try rfl
   all_goals simp only [prepared, Node.run_eq]
 

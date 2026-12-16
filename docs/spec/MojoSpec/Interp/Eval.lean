@@ -76,9 +76,11 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   is read as a `read` parameter reads it: a transfer $`p\hat{}` borrows
   $`p`, and any other expression is evaluated to a value. The receiver
   is read once the operand is.
-- *Places.* A place names a reference: a variable's, then a field or an
-  element on the way, whose index is evaluated and checked against the
-  list's length; an index into an $`\mathsf{Int}`, its own one element,
+- *Places.* A place starts from a variable or a call. At this operand
+  the call runs and supplies the returned location. A successful list
+  search supplies fresh storage for its integer result. Each following
+  field or element selects part of that location. An element's index
+  is evaluated and checked against the list's length. An index into an $`\mathsf{Int}`, its own one element,
   is checked against 1 and names the $`\mathsf{Int}`;
   $`p\,\hat{}` names the reference of $`p`.
 - *Expressions.* Literals are values, and $`[e]_{\mathsf{Int}}` is the value
@@ -238,7 +240,7 @@ MojoGrimoire.Interp.advanceRange 3164415190948506833
 
 MojoGrimoire.Interp.rangeCall 18438958142601728057
 
-MojoGrimoire.Interp.builtinResult 10390184347320928728
+MojoGrimoire.Interp.builtinResult 16139265193668903725
 
 MojoGrimoire.Interp.destroy 219863335999787195
 
@@ -246,15 +248,15 @@ MojoGrimoire.Interp.runBody 17756041219092992569
 
 MojoGrimoire.Interp.destroyOwned 1721220060323317868
 
-MojoGrimoire.Interp.placeRef 16704395908875694849
+MojoGrimoire.Interp.placeRef 6451869244246961605
 
-MojoGrimoire.Interp.evalExpr 13770534370592758865
+MojoGrimoire.Interp.evalExpr 9870118063621216260
 
-MojoGrimoire.Interp.evalResult 3591982243460555247
+MojoGrimoire.Interp.evalResult 14516617261852540033
 
 MojoGrimoire.Interp.dropAll 9043577239811554050
 
-MojoGrimoire.Interp.evalOperand 14534963478957206747
+MojoGrimoire.Interp.evalOperand 12409162154344446563
 
 MojoGrimoire.Interp.loadOperand 1141080687314807978
 
@@ -270,15 +272,15 @@ MojoGrimoire.Interp.evalArgs 18047766975808922421
 
 MojoGrimoire.Interp.callFun 12665040619795759761
 
-MojoGrimoire.Interp.evalCall 17938497194808964627
+MojoGrimoire.Interp.evalCall 9473655214029810900
 
-MojoGrimoire.Interp.evalListArg 11022325042683840280
+MojoGrimoire.Interp.evalListArg 8025124791907969176
 
-MojoGrimoire.Interp.evalRef 12810976427526462534
+MojoGrimoire.Interp.evalRef 3085405710417500688
 
-MojoGrimoire.Interp.execStmt 16131504639721163283
+MojoGrimoire.Interp.execStmt 14195612624240306477
 
-MojoGrimoire.Interp.evalReturn 3388073679843904885
+MojoGrimoire.Interp.evalReturn 2696899726323311300
 
 MojoGrimoire.Interp.execWhile 1588876001168448887
 

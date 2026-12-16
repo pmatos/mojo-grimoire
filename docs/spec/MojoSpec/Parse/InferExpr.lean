@@ -127,8 +127,8 @@ For example, if `x` is an `Int` parameter, `x^.copy()` copies `x` and
 *Definition: the types of places and expressions.* A written collection
 name is resolved before the arguments of its call. A variable named
 `List` or `Array` takes the brackets as a subscript (`collectionType`).
-A variable has its
-declared type, a field the type its struct declares, and an element the
+A place supplied by a call has the result type of the call.
+A variable has its declared type, a field the type its struct declares, and an element the
 element type of its list or array, or $`\mathsf{Int}` for the element of
 an $`\mathsf{Int}`, and $`p\,\hat{}` the type of $`p`. A literal has its own type, and
 `p.copy()` the type of $`p`. Negation gives an $`\mathsf{Int}` and a
@@ -145,11 +145,13 @@ argument passed `mut` or `ref` that is a place is not read, but a
 function's name there is still the function as a value. A call or a method call
 has the result of its signature; a call of an overloaded function,
 initializer or method names the declaration that fits
-its arguments best and has its result, as the section "Overloads the
+its arguments best and has its result. For a method, the choice
+uses the type and mutability of the resolved receiver, as the section "Overloads the
 subset keeps" sets out (`TyEnv.overloadCall`); each argument is
 inferred once, for the choice and for the declaration chosen
 (`inferArgsWith`). A call `p.__getitem__(i)` of a list's getter with one
-argument is the subscript `p[i]`, and so are most calls
+argument is the subscript `p[i]`, including as the base of another
+subscript. So are most calls
 `p.unsafe_get(i)` of a list, and an array's getter with an index read at
 run time, and a call of an array's `concat` is named with the size of its
 argument. A call of `extend` on a list takes its overload name from the
@@ -286,19 +288,19 @@ MojoGrimoire.Parse.TyEnv.methodResult 15936529636553561218
 
 MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
-MojoGrimoire.Parse.inferPlace 13838682978538503023
+MojoGrimoire.Parse.inferPlace 17343808147275282036
 
-MojoGrimoire.Parse.inferExpr 2347265350026022574
+MojoGrimoire.Parse.inferExpr 16706348917684227256
 
 MojoGrimoire.Parse.literalResult 4703434776306969546
 
 MojoGrimoire.Parse.inferArgs 17755868355736695218
 
-MojoGrimoire.Parse.inferArg 15206201321266018326
+MojoGrimoire.Parse.inferArg 8933368839680019901
 
 MojoGrimoire.Parse.inferLenArgs 2370773992476706730
 
-MojoGrimoire.Parse.inferLenLiteral 6951283148600834577
+MojoGrimoire.Parse.inferLenLiteral 17604919750778599985
 
 MojoGrimoire.Parse.inferList 748304814689087742
 

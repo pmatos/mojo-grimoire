@@ -74,7 +74,7 @@ an overload that competes with a comparison default. A getter's
 index still comes from a pair of declared parameters.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv MojoGrimoire.Parse.TyEnv.lookup MojoGrimoire.Parse.TyEnv.push MojoGrimoire.Parse.TyEnv.counter MojoGrimoire.Parse.TyEnv.freePlace MojoGrimoire.Parse.TyEnv.placeTy MojoGrimoire.Parse.TyEnv.intElemPlace (pin := MojoGrimoire.Parse.TyEnv.rangeResult)
+:::readable MojoGrimoire.Parse.TyEnv MojoGrimoire.Parse.TyEnv.lookup MojoGrimoire.Parse.TyEnv.push MojoGrimoire.Parse.TyEnv.counter MojoGrimoire.Parse.TyEnv.placeTy MojoGrimoire.Parse.TyEnv.intElemPlace (pin := MojoGrimoire.Parse.TyEnv.rangeResult)
 *Definition: the types in scope.* Inference keeps the types of the
 variables in scope, innermost first, and the variables that may not
 change. These include `read` and `ref` parameters, immutable `ref`
@@ -85,15 +85,16 @@ a parameter for the resolution of a collection name in a type.
 A range constructor called with the wrong number of arguments supplies
 no result type. This fact follows its uses when identifying excluded
 constructs.
-A place may change when its variable may and
-it is no transfer. An operator's result has its `binaryResult`. A place
+An operator's result has its `binaryResult`. A place
 is the element of an `Int` when its outermost index is into one, which a
 subscript of a list is not. It keeps, too, the structs that the
 program's declarations resolve in their order (`resolvedInOrder`).
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.mutableAt MojoGrimoire.Parse.TyEnv.mutableArgs MojoGrimoire.Parse.TyEnv.canPass
-*Definition: what may change.* An operand may change when it is a place
+:::readable MojoGrimoire.Parse.TyEnv.freePlace MojoGrimoire.Parse.TyEnv.mutableAt MojoGrimoire.Parse.TyEnv.mutableArgs MojoGrimoire.Parse.TyEnv.canPass
+*Definition: what may change.* A place reached without a transfer may change when its variable may.
+For a returned reference, this depends on the mutability of its origins.
+An operand may change when it is a place
 that may, or a call or a method call that returns a reference whose
 origins are all parameters it may change: `mut` ones, `self` among them,
 or `ref` ones passed what may change. Only what may change is passed to a
@@ -197,13 +198,13 @@ the body, so that `continue` reaches the next element.
 ```pins
 MojoGrimoire.Parse.borrowedIterator 12883949747242823396
 
-MojoGrimoire.Parse.TyEnv.forLoop 1614798161884380157
+MojoGrimoire.Parse.TyEnv.forLoop 14856980755449042084
 
 MojoGrimoire.Parse.TyEnv.listLoop 2709266779374301639
 
 MojoGrimoire.Parse.ForLoop 6623826328940930753
 
-MojoGrimoire.Parse.iteratorOrigin 18397132029841451341
+MojoGrimoire.Parse.iteratorOrigin 7897910002342180097
 
 MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
@@ -221,17 +222,17 @@ MojoGrimoire.Parse.TyEnv.lookup 14144854929894854736
 
 MojoGrimoire.Parse.TyEnv.push 12408593705291347068
 
-MojoGrimoire.Parse.TyEnv.freePlace 11411844086640667962
+MojoGrimoire.Parse.TyEnv.freePlace 4999974923280166166
 
-MojoGrimoire.Parse.TyEnv.placeTy 13831553295664862148
+MojoGrimoire.Parse.TyEnv.placeTy 6930915890715343945
 
-MojoGrimoire.Parse.TyEnv.intElemPlace 8166761291836909108
+MojoGrimoire.Parse.TyEnv.intElemPlace 7827798371898882473
 
-MojoGrimoire.Parse.TyEnv.mutableAt 2883677378958732219
+MojoGrimoire.Parse.TyEnv.mutableAt 17184621908442757505
 
 MojoGrimoire.Parse.TyEnv.mutableArgs 12385302099919902913
 
-MojoGrimoire.Parse.TyEnv.canPass 9071739702846875212
+MojoGrimoire.Parse.TyEnv.canPass 13317343803704573756
 
 MojoGrimoire.Parse.chooseBinary 8502822333000006616
 
@@ -239,7 +240,7 @@ MojoGrimoire.Check.operatorArity 11012524014875023961
 
 MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
-MojoGrimoire.Parse.borrowedTransfer 1896202623502334097
+MojoGrimoire.Parse.borrowedTransfer 2173478918816833998
 
 MojoGrimoire.Parse.toBool 16959728030208668786
 

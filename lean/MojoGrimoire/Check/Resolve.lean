@@ -65,6 +65,7 @@ def placeNames : Place → List Name
   | .field b x => x :: placeNames b
   | .transferred b => placeNames b
   | .index b i => placeNames b ++ exprNames i
+  | .deref _ e => exprNames e
 end
 
 /-- The names that the statements `ss` call or construct, and the structs

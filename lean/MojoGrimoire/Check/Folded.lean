@@ -108,6 +108,7 @@ def Place.folds : Place → Bool
   | .var _ => false
   | .field p _ | .transferred p => Place.folds p
   | .index p i => Place.folds p || (Expr.folding i).used
+  | .deref _ e => (Expr.folding e).used
 end
 
 /-- Whether the condition `c` of an `if` or a loop makes code dead: it is

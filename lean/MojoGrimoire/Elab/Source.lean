@@ -19,7 +19,7 @@ mutual
 theorem stripPlace_source (p : Place) (h : p.sourceSyntax = true) : stripPlace p = p := by
   match p with
   | .var _ => rfl
-  | .field _ _ | .index _ _ | .transferred _ =>
+  | .field _ _ | .index _ _ | .transferred _ | .deref .. =>
     simp [Place.sourceSyntax] at h
     simp [stripPlace, stripPlace_source, stripExpr_source, *]
 termination_by structural p

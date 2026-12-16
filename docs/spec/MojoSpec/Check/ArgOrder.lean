@@ -139,7 +139,7 @@ MojoGrimoire.Check.withoutCopies 305515263810453862
 
 MojoGrimoire.Check.lateArg 2671909682318583818
 
-MojoGrimoire.Check.lateCheck 17510681875581830757
+MojoGrimoire.Check.lateCheck 15775867953415330720
 
 MojoGrimoire.Check.copyTier 5782003109226014354
 
@@ -147,25 +147,25 @@ MojoGrimoire.Check.misfitRest 10395559054036508458
 
 MojoGrimoire.Check.argRest 17907206454134014715
 
-MojoGrimoire.Check.resultError 364723318084282566
+MojoGrimoire.Check.resultError 7426336504218101548
 
 MojoGrimoire.Check.resultArg 9571414908495880355
 
 MojoGrimoire.Check.valueArg 4421967260095944542
 
-MojoGrimoire.Check.passExprArg 12809401563510304837
+MojoGrimoire.Check.passExprArg 4534340981753985034
 
 MojoGrimoire.Check.passTransferArg 17968217370179999534
 
-MojoGrimoire.Check.unindexed 13689953744133259156
+MojoGrimoire.Check.unindexed 1134758855800269271
 
 MojoGrimoire.Check.methodRef 13342139245263617395
 
-MojoGrimoire.Check.copiesRef 9807569661752515578
+MojoGrimoire.Check.copiesRef 9519969615352652267
 
 MojoGrimoire.Check.funRefTy 12936850154284030678
 
-MojoGrimoire.Check.valueAt 8170564706651562726
+MojoGrimoire.Check.valueAt 16246897245702525817
 
 MojoGrimoire.Check.funRefAt 8200602720108332535
 

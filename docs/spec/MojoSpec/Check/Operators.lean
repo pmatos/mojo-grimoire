@@ -157,7 +157,7 @@ MojoGrimoire.Check.unaryMethod 354000182392610028
 
 MojoGrimoire.Check.compares 4667244952484152006
 
-MojoGrimoire.Check.boolLiteralMisfit 2942563698396556249
+MojoGrimoire.Check.boolLiteralMisfit 9182775359944855899
 
 MojoGrimoire.Check.binaryResult 7037857992261783058
 
@@ -177,7 +177,7 @@ MojoGrimoire.Check.methodOnlyOperator 14427092937551693376
 
 MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
-MojoGrimoire.Check.constInt 6356213874538346580
+MojoGrimoire.Check.constInt 16235623766525045990
 
 MojoGrimoire.Check.invertible 4355186793110337333
 

@@ -105,6 +105,11 @@ mutual
 /-- Infers inside the place `p`, and gives its type, if it has one. -/
 def inferPlace (prog : Program) (env : TyEnv) : Place → Place × Option Ty
   | .var x => (.var x, env.lookup x)
+  | .deref x e =>
+    let (a, t) := inferExpr prog env .unknown e
+    match a with
+    | .place p => (p, t)
+    | _ => (.deref x a, t)
   | .field p f =>
     let (p', t) := inferPlace prog env p
     (.field p' f, t.bind fun t => (fieldOf prog t f).toOption)
@@ -194,7 +199,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       | none => (.method p' m (inferArgs prog env [] args), none)
     | _, _ =>
       match env.overloadCall prog (pt.elim [] (methodCandidates prog · m)) m
-          (Thunk.mk fun _ => (.place p, pt) :: typed.get) true
+          (Thunk.mk fun _ => (.place p', pt) :: typed.get) true
           (inferArgsWith prog env · args (env.reusedArgs prog args typed.get)) (.method p' ·) with
       | some r => r
       | none =>

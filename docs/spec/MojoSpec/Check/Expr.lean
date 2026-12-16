@@ -38,7 +38,8 @@ type:
   body of a handler grant that permission. The bare `raise` also
   needs a current error;
 * the indices of a place are checked (`indicesOf`) as Mojo types
-  the place, from its variable outward: each place that a subscript
+  the place, starting at its variable or the call returning its
+  location. Each place that a subscript
   indexes is typed before its index, so that an unknown variable or
   field, or a type that cannot be indexed, comes before the index's
   error, and each index is checked once (`checkIndices`); a place
@@ -268,35 +269,35 @@ directly. Other values are read by reference at a printable type.
 :::
 
 ```pins
-MojoGrimoire.Check.printArg 15293924028800087010
+MojoGrimoire.Check.printArg 4384614892042078080
 
 MojoGrimoire.Check.printArgs 2881642885578557092
 
-MojoGrimoire.Check.checkExprAs 18012544169503548709
+MojoGrimoire.Check.checkExprAs 17107981919649622033
 
-MojoGrimoire.Check.typeArg 11492365857725290003
+MojoGrimoire.Check.typeArg 15035538952028381830
 
 MojoGrimoire.Check.typeArgs 4008285502710225545
 
-MojoGrimoire.Check.ownArgs 10626793028412460417
+MojoGrimoire.Check.ownArgs 7694125286771083959
 
-MojoGrimoire.Check.literalElems 13514370294268006688
+MojoGrimoire.Check.literalElems 12693191289644148271
 
 MojoGrimoire.Check.lenLiteral 1644529526188542079
 
-MojoGrimoire.Check.lenFirst 3753586299995777342
+MojoGrimoire.Check.lenFirst 17232280586366103206
 
 MojoGrimoire.Check.checkArgs 9549107640225626233
 
-MojoGrimoire.Check.checkArg 10716167138760434174
+MojoGrimoire.Check.checkArg 14045858911595941725
 
 MojoGrimoire.Check.checkIndices 16093215046157547062
 
-MojoGrimoire.Check.indicesOf 16058994146487492807
+MojoGrimoire.Check.indicesOf 17046549180982819608
 
-MojoGrimoire.Check.checkIndex 14751566459056970083
+MojoGrimoire.Check.checkIndex 888697803258824818
 
 MojoGrimoire.Check.requireOwnOrigin 10637229569018778476
 
-MojoGrimoire.Check.typePlace 3853995238058326097
+MojoGrimoire.Check.typePlace 15825116014065804896
 ```

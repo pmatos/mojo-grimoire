@@ -90,6 +90,10 @@ with a stop expression of type `None`. -/
 def listMethodName (m : Name) : Name :=
   if m == "index$none" then "index" else if m.startsWith "extend$" then "extend" else m
 
+/-- A list search supplies fresh integer storage even as a receiver. -/
+def searchResult (t : Option Ty) (m : Name) : Bool :=
+  listMethodName m == "index" && (t matches some (.list _))
+
 /-- Capacity and private storage methods. Each returns a value with no
 memory origin, including the methods that give `None` (#909, #1223). -/
 def storageMethod (m : Name) : Bool :=
@@ -213,12 +217,12 @@ def listInitElem : Ty → Name → Option Ty
   | .list u, "__init__" => some u
   | _, _ => none
 
-/-- Whether the place `p` holds a subscript or a transfer, so that a call
+/-- Whether the place `p` holds a subscript, a call or a transfer, so that a call
 of `__init__` on it evaluates it: `__init__` reads no other receiver. -/
 def evaluatedReceiver : Place → Bool
   | .var _ => false
   | .field p _ => evaluatedReceiver p
-  | .index .. | .transferred _ => true
+  | .deref .. | .index .. | .transferred _ => true
 
 /-- The parameters, given the call's signature, and the operands that a
 call of the method `m` with the arguments `args`, on the place `q` of type

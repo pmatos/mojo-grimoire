@@ -144,6 +144,7 @@ def placeText : Place → String
   | .field p f => placeText p ++ "." ++ f
   | .index p i => placeText p ++ "[" ++ exprText 0 i ++ "]"
   | .transferred p => placeText p ++ "^"
+  | .deref _ e => exprText 0 e
 
 /-- The text of an expression that stands where the grammar reads an
 expression of precedence `ctx` or tighter: in parentheses when it binds

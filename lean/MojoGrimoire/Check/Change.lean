@@ -234,6 +234,7 @@ def placeTransfers : Place → List Place
   | .field q _ => placeTransfers q
   | .transferred q => q :: placeTransfers q
   | .index q i => placeTransfers q ++ transfersIn i
+  | .deref _ e => transfersIn e
 end
 
 /-- The places that the literal operand `e` reads once every operand of its

@@ -90,7 +90,7 @@ method, and records it with the lines where its statements start, and with
 the struct it belongs to, the line of its `def` and whether it declares
 `raises`. -/
 def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
-  modify fun s => { s with lines := [] }
+  modify fun s => { s with lines := [], nextRef := 0 }
   let line ← curLine
   let f ← if selfTy.isSome then memberName else nonDiscardName
   expectSym "("
@@ -310,19 +310,18 @@ def decls : Nat → Program → P Program
 function, method, initializer and destructor in the order of the file, as
 declared, with the lines where its statements start, in the order that a
 walk of its body visits them, each statement before the statements it
-holds. It also gives the names generated for calls. The builtin type names that the program's structs take are bound
+holds. The builtin type names that the program's structs take are bound
 to them (`bindBuiltinNames`), in the declarations it gives too. An error
 of the file comes first (`firstFileError`), and then the earlier of the
 first error of a declaration and the first dedent to no enclosing
 indentation, the latter when both are on one line. -/
 def parseLines (source : String) :
-    Except SyntaxError (Program × List (Declared × List Nat) × List Declared × List Name) := do
+    Except SyntaxError (Program × List (Declared × List Nat) × List Declared) := do
   let lexed := lexAll source
   if let some e := firstFileError lexed then throw e
   let toks := lexed.tokens
   let parsed := (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
-    { toks, lines := [], bodies := [],
-      refs.used := toks.filterMap fun t => match t.tok with | .ident x => some x | _ => none }
+    { toks, lines := [], bodies := [] }
   if let some layout := lexed.layoutError then
     if let .error e := parsed then
       if e.line < layout.line then throw e
@@ -330,8 +329,7 @@ def parseLines (source : String) :
   let (raw, st) ← parsed
   let prog := bindBuiltinNames raw
   pure (prog, st.bodies.reverse,
-    st.declared.reverse.map fun d => { d with decl := FunDecl.bindBuiltin raw d.decl },
-    st.refs.bound)
+    st.declared.reverse.map fun d => { d with decl := FunDecl.bindBuiltin raw d.decl })
 
 /-- Parses the text of a `.mojo` file, before inference. -/
 def parseRaw (source : String) : Except SyntaxError Program := do

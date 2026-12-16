@@ -77,6 +77,10 @@ def placeRef (prog : Program) (fuel : Nat) (env : Env) (p : Place) : EvalM Ref :
       | .int _ => do let _ ← position 1 k; pure r
       | _ => stuck "index into a value that is not a list"
     | .transferred q => placeRef prog n env q
+    | .deref _ e => do
+      match ← evalResult prog n env e with
+      | .ref r => pure r
+      | .value v => alloc v
 
 /-- The value of `e`; a call returning a reference gives its target. A
 literal that initializes a value, `standing`, builds the literals among

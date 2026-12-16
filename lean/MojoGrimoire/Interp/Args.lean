@@ -256,6 +256,7 @@ run there, before any index after it is evaluated. An assignment
 locates the element again once its value is evaluated. -/
 def fixIndices (index : Expr → EvalM Int) (locate : Place → EvalM Ref) : Place → EvalM Place
   | .var x => pure (.var x)
+  | .deref x e => pure (.deref x e)
   | .field q f => do pure (.field (← fixIndices index locate q) f)
   | .index q i => do
     let q ← fixIndices index locate q

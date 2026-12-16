@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.PreludeFields
+import MojoGrimoire.Parse.RefCalls
 import MojoGrimoire.Parse.InferExpr
 import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.Shadows
@@ -69,6 +70,37 @@ def eagerValue (prog : Program) : Expr → Expr
   | .call g (.place r :: args) =>
     if lateGetter prog g then .method r "__getitem__" args else .call g (.place r :: args)
   | e => e
+
+/-- The outer call that supplies the target location. Calls in indices
+are separate operands of the subscript and stay there. -/
+def targetCall : Place → Option (Name × Expr)
+  | .deref x e => some (x, e)
+  | .var _ => none
+  | .field p _ | .index p _ | .transferred p => targetCall p
+
+/-- Save the call's location before a write. An augmented assignment
+also saves computed indices for the read and write. -/
+def bindTarget : Stmt → Option (List Stmt × Stmt)
+  | .assign p rhs => do
+    let (x, e) ← targetCall p
+    pure ([.refDecl x e], .assign (rebase (.var x) p) rhs)
+  | .expr (.call f [.place p, rhs]) => do
+    guard (augOps.any (·.1 == f))
+    let (key, _) ← (p.refCalls []).head?
+    let (bindings, q) := saveDestination key p
+    pure (bindings, .expr (.call f [.place q, rhs]))
+  | _ => none
+
+/-- Name write destinations in their own block before inference expands
+an augmented assignment into a read and a write. -/
+def bindTargets : List Stmt → List Stmt
+  | [] => []
+  | .ifElse c a b :: rest => .ifElse c (bindTargets a) (bindTargets b) :: bindTargets rest
+  | .whileLoop c body :: rest => .whileLoop c (bindTargets body) :: bindTargets rest
+  | s :: rest =>
+    match bindTarget s with
+    | some (bindings, store) => bindings ++ store :: bindTargets rest
+    | none => s :: bindTargets rest
 
 mutual
 /-- The literal `e` that initializes a value of a known type where it
@@ -161,17 +193,18 @@ def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
       | .method p "__next__" [] =>
         if ((env.placeTy prog p).bind rangeType?).isSome then t else none
       | .method p m _ =>
-        if listMethodName m == "index" && (env.placeTy prog p matches some (.list _))
+        if searchResult (env.placeTy prog p) m
         then some Ty.int else none
       | .copy _ => t.filter fun u => (rangeType? u).isSome
       | _ => none
     -- In a type annotation the name still denotes a local reference (#193).
     let binding := { env with localRefs := x :: env.localRefs }
     if let some u := fresh then (.decl x u (some e'), binding.push x u) else
-    let mutable := match e' with
+    let mutable : Bool := match e' with
       | .place p =>
         let y := (splitPlace p).1
-        mutableBinding p (!env.fixed.contains y) (env.counters.contains y)
+        let free : Bool := ((targetCall p).map fun c => env.mutableAt prog c.2).getD (!env.fixed.contains y)
+        mutableBinding p free (env.counters.contains y)
       | e' => env.mutableAt prog e'
     let fixed := if mutable then env.fixed else x :: env.fixed
     (.refDecl x e', { binding.push x (t.getD .unknown) with fixed })
@@ -301,14 +334,14 @@ passed by register the place itself. -/
 def inferFun (prog : Program) (resolved : List Name) (fd : FunDecl) : FunDecl :=
   let fd := FunDecl.collectionTypes prog fd
   let (result, out, env) := FunDecl.inferStart resolved fd
-  let body := inferBlock prog result out env fd.body
+  let body := inferBlock prog result out env (bindTargets fd.body)
   { fd with body := if fd.origin.isSome then borrowReturnedIn body else body }
 
 /-- Infers inside a struct's initializer, destructor and methods. -/
 def inferStruct (prog : Program) (resolved : List Name) (sd : StructDecl) : StructDecl :=
   { sd with
     init := sd.init.map (inferFun prog resolved)
-    deinit := sd.deinit.map (inferBlock prog .noneType none { vars := [("self", .struct sd.name)], resolved })
+    deinit := sd.deinit.map (fun b => inferBlock prog .noneType none { vars := [("self", .struct sd.name)], resolved } (bindTargets b))
     methods := sd.methods.map (inferFun prog resolved) }
 
 /-- Infers inside every declaration of a program, whose supported overload

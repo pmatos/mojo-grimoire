@@ -106,7 +106,7 @@ lists of them, then on statements and blocks.
 :::
 
 ```pins
-MojoGrimoire.Elab.stripPlace 13126059197380780170
+MojoGrimoire.Elab.stripPlace 4326087745263758902
 
 MojoGrimoire.Elab.stripExpr 17931177140014173245
 

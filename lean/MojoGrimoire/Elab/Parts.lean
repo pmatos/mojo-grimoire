@@ -88,6 +88,7 @@ def emptyPlace (empty : List (Name × Path)) : Place → List (Name × Path)
   | .field p _ => emptyPlace empty p
   | .index p i => emptyExpr (emptyPlace empty p) i
   | .transferred p => emptyPlace empty p
+  | .deref _ e => emptyExpr empty e
 
 /-- The paths whose value the expression `e` moves away: each `q^` in it,
 its indices included. -/

@@ -40,11 +40,11 @@ The code’s Boolean comparisons of places, expressions and their lists return t
 :::
 
 ```pins
-MojoGrimoire.Core.Place.beq 3346975231277147399
+MojoGrimoire.Core.Place.beq 9415877906683503934
 
 MojoGrimoire.Core.instBEqPlace 4600401314096424899
 
-MojoGrimoire.Core.Expr.beq 4928112922102217997
+MojoGrimoire.Core.Expr.beq 6751320699462065878
 
 MojoGrimoire.Core.Place.beqList 12416070798402512315
 

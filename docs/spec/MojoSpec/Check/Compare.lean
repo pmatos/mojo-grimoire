@@ -210,45 +210,45 @@ MojoGrimoire.Check.binaryMisfit 6923297633895849814
 
 MojoGrimoire.Check.convertsTo 16292164298875889067
 
-MojoGrimoire.Check.literalFits 5379234827638704178
+MojoGrimoire.Check.literalFits 17790232117410451235
 
 MojoGrimoire.Check.elemsFit 3247666015039114751
 
-MojoGrimoire.Check.nestedTest 13767001362897480372
+MojoGrimoire.Check.nestedTest 13682244840082558694
 
 MojoGrimoire.Check.lackingTy 7031919762825704802
 
-MojoGrimoire.Check.literalTy 5457909169746604939
+MojoGrimoire.Check.literalTy 6315552424633894107
 
-MojoGrimoire.Check.holdsLiteral 16442788139723229518
+MojoGrimoire.Check.holdsLiteral 15944530604799070123
 
-MojoGrimoire.Check.operandFit 10753337290124265180
+MojoGrimoire.Check.operandFit 10358241085922294244
 
 MojoGrimoire.Check.fitTy 10411612434990089336
 
-MojoGrimoire.Check.operandMisfit 13781909157192166988
+MojoGrimoire.Check.operandMisfit 4871021073126894018
 
 MojoGrimoire.Check.byRef 12467312855473304431
 
-MojoGrimoire.Check.literalPlaces 12625544372239801796
+MojoGrimoire.Check.literalPlaces 698387390222132577
 
 MojoGrimoire.Check.placesOf 9578347882953329643
 
-MojoGrimoire.Check.heldCopy 8078762775624420373
+MojoGrimoire.Check.heldCopy 13593589774262645560
 
-MojoGrimoire.Check.emptyList 7101349204571349934
+MojoGrimoire.Check.emptyList 8787060495628599028
 
-MojoGrimoire.Check.keepsBefore 6314742395859616522
+MojoGrimoire.Check.keepsBefore 13764784426919855300
 
-MojoGrimoire.Check.Before.holdsLiteral 5407105521495363740
+MojoGrimoire.Check.Before.holdsLiteral 6469211493428272415
 
-MojoGrimoire.Check.Before.convertsLiteral 16641030683095650379
+MojoGrimoire.Check.Before.convertsLiteral 1111345628508376614
 
-MojoGrimoire.Check.Before.operandMisfit 10761818539515811363
+MojoGrimoire.Check.Before.operandMisfit 1921342307304474655
 
 MojoGrimoire.Check.Before.byRef 4261525148402296500
 
-MojoGrimoire.Check.Before.rightParam 3723352331844860922
+MojoGrimoire.Check.Before.rightParam 4255283963669861300
 
 MojoGrimoire.Check.rightParam 4835505971228234285
 

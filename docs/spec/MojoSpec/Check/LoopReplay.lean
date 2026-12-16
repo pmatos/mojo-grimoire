@@ -29,7 +29,7 @@ The body starts on the true edge. Only a possible false edge or a reachable
 `break` lets the loop finish.
 :::
 
-:::readable MojoGrimoire.Check.LoopReplay.resetChanges MojoGrimoire.Check.LoopReplay.inScope MojoGrimoire.Check.LoopReplay.branches MojoGrimoire.Check.LoopReplay.stmt MojoGrimoire.Check.LoopReplay.scope MojoGrimoire.Check.LoopReplay.block MojoGrimoire.Check.LoopReplay.stmt_eq MojoGrimoire.Check.LoopReplay.scope_eq MojoGrimoire.Check.LoopReplay.block_eq
+:::readable MojoGrimoire.Check.LoopReplay.inScope MojoGrimoire.Check.LoopReplay.branches MojoGrimoire.Check.LoopReplay.stmt MojoGrimoire.Check.LoopReplay.scope MojoGrimoire.Check.LoopReplay.block MojoGrimoire.Check.LoopReplay.stmt_eq MojoGrimoire.Check.LoopReplay.scope_eq MojoGrimoire.Check.LoopReplay.block_eq
 A repeated visit respects the scopes of the original block. The
 operand history starts afresh for each statement. A branch still
 starts from the state after its condition, restricted to the edge
@@ -56,8 +56,6 @@ MojoGrimoire.Check.LoopReplay.loop 17110112667549742309
 
 MojoGrimoire.Check.LoopReplay.loop_eq 2137105951906004678
 
-MojoGrimoire.Check.LoopReplay.resetChanges 5462459396446553661
-
 MojoGrimoire.Check.LoopReplay.inScope 529809006235087917
 
 MojoGrimoire.Check.LoopReplay.branches 15893886268474236707
@@ -66,7 +64,7 @@ MojoGrimoire.Check.LoopReplay.stmt 12935382485539769130
 
 MojoGrimoire.Check.LoopReplay.scope 6387525217306192851
 
-MojoGrimoire.Check.LoopReplay.block 4620497455199898938
+MojoGrimoire.Check.LoopReplay.block 4246470293472861524
 
 MojoGrimoire.Check.LoopReplay.stmt_eq 17012635071141522291
 

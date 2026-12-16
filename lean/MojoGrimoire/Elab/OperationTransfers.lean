@@ -55,6 +55,7 @@ theorem consumedIndex_index (ctx : Ctx) (owned : List Place) (p : Place) (partsO
       consumedIndex ctx p partsOnly := by
   match p with
   | .var _ => simp [consumedIndex]
+  | .deref _ e => simp [consumedIndex, consumedIn_index _ _ e]
   | .field q _ | .transferred q => simp [consumedIndex, consumedIndex_index _ _ q]
   | .index q e => simp [consumedIndex, consumedIndex_index _ _ q, consumedIn_index _ _ e]
 termination_by structural p
@@ -229,6 +230,9 @@ theorem elabPlaceSum_transferred (ctx : Ctx) (p : Place) (after : List Place) (d
       s ∈ transferredIn ctx (.place p) := by
   match p with
   | .var _ => simp [elabPlaceSum, mem_transferredIn, moves, indexMoves, consumedIn, consumedIndex]
+  | .deref _ e =>
+    simp only [elabPlaceSum, elabExpr_transferred _ _ e]
+    simp only [mem_transferredIn, moves, indexMoves, consumedIn, consumedIndex]
   | .field q _ | .transferred q =>
     simp only [elabPlaceSum]
     rw [elabPlaceSum_transferred _ q]

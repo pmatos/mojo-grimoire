@@ -41,7 +41,7 @@ or uninitialized receiver, or a literal of `Int`s of the wrong length
 whose type is unknown, such as one read through a getter, is left to the
 checking that reports its error. -/
 def rejectSetterOnly (prog : Program) : Place → CheckM Unit
-  | .var _ => pure ()
+  | .var _ | .deref .. => pure ()
   | .field q _ | .transferred q => rejectSetterOnly prog q
   | .index q _ => do
     rejectSetterOnly prog q
