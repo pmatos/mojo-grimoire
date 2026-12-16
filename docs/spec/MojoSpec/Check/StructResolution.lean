@@ -17,7 +17,7 @@ build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.synthesizesFieldwise MojoGrimoire.Check.waitingStruct MojoGrimoire.Check.PendingStruct MojoGrimoire.Check.fieldwiseCycle MojoGrimoire.Check.checkTyNames MojoGrimoire.Check.checkParamNames MojoGrimoire.Check.checkFieldTypes MojoGrimoire.Check.Resolution MojoGrimoire.Check.queueBound MojoGrimoire.Check.resolveStruct MojoGrimoire.Check.resolveRoot
+:::readable MojoGrimoire.Check.synthesizesFieldwise MojoGrimoire.Check.waitingStruct MojoGrimoire.Check.PendingStruct MojoGrimoire.Check.fieldwiseCycle MojoGrimoire.Check.checkTyNames MojoGrimoire.Check.checkParamNames MojoGrimoire.Check.checkFieldTypes MojoGrimoire.Check.Resolution MojoGrimoire.Check.queueBound MojoGrimoire.Check.resolveStruct MojoGrimoire.Check.resolveRoot (pin := MojoGrimoire.Check.isIndexInvalid) (pin := MojoGrimoire.Check.indexInvalidType)
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it, or a
 free function's signature before it, reaches it. Its conformances are
@@ -40,7 +40,10 @@ names are resolved. The type is then taken from left to right:
 each struct's conformances, a name that names no
 type and a parameter name that repeats an earlier one of its function
 type are rejected in the order they are written, each parameter's type
-before its name (`checkTyNames`). A field that wraps a struct in two
+before its name (`checkTyNames`). A subscript in the field's type
+can require a method. If an unnamed parameter follows a named one
+in that method's signature, the lookup gives `invalidType` for the
+offending type at this point. A field that wraps a struct in two
 or more lists or arrays, in any combination, resolves that struct
 as part of its type, before the next field's type. For example, the
 element struct of a field of type `List[Array[S, 2]]` is resolved
@@ -132,7 +135,11 @@ MojoGrimoire.Check.queueBound 2107343105475545807
 
 MojoGrimoire.Check.Resolution 7272034660759065592
 
-MojoGrimoire.Check.checkTyNames 14097852392745737484
+MojoGrimoire.Check.checkTyNames 10556813977735575867
 
 MojoGrimoire.Check.checkParamNames 13535014048046944775
+
+MojoGrimoire.Check.isIndexInvalid 2146698668021203842
+
+MojoGrimoire.Check.indexInvalidType 2693912164791479362
 ```

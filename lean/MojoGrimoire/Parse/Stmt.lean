@@ -64,7 +64,7 @@ def params (selfTy : Option Ty) (init : Bool) : Nat → Bool → P (List Param)
     let c := (← conv).getD .read
     let x ← nonDiscardName
     let receiver := first && !init && c != .out
-    let t ← if ← acceptSym ":" then ty n else
+    let t ← if ← acceptSym ":" then annotation n else
       match selfTy with
       | some t =>
         if receiver || (x == "self" && (init || c == .out)) then pure t
@@ -72,7 +72,9 @@ def params (selfTy : Option Ty) (init : Bool) : Nat → Bool → P (List Param)
         else fail s!"the parameter `{x}` has no type"
       | none => fail s!"the parameter `{x}` has no type"
     let p : Param := ⟨c, x, t⟩
-    if ← acceptSym "," then pure (p :: (← params selfTy init n (first && c == .out))) else
+    if ← acceptSym "," then
+      pure (p :: (← withLocals [x] (params selfTy init n (first && c == .out))))
+    else
       expectSym ")"
       pure [p]
 
@@ -95,6 +97,7 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
   let f ← if selfTy.isSome then memberName else nonDiscardName
   expectSym "("
   let ps ← params selfTy (f == "__init__") fuel true
+  let names := ps.map (·.name)
   let raises ← acceptKw "raises"
   let arrow ← acceptSym "->"
   let (origin, result) ← if arrow then
@@ -113,13 +116,13 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
           if (← get).toks.all (fun t => t.tok == .dedent || t.tok == .newline) then
             throw ⟨(← curLine) - 1, "expected a lambda body"⟩
         fail "expected a lambda body"
-      pure (origin, ← ty fuel)
+      pure (origin, ← withLocals names (annotation fuel))
     else pure (none, .noneType)
   if ps.countP (·.conv == .out) > 1 then
     fail "function may not have multiple 'out' arguments"
   if arrow && ps.any (·.conv == .out) then
     fail "functions must not declare both an 'out' argument and a return type"
-  let body ← withLocals (ps.map (·.name)) (withCtx (block true fuel))
+  let body ← withLocals names (withCtx (block true fuel))
   let fd : FunDecl := ⟨f, ps, result, body, origin, raises⟩
   let owner := match selfTy with
     | some (.struct s) => some s
@@ -185,7 +188,7 @@ def simpleMember (docs : Bool) (n : Nat) (sd : StructDecl) (ms : List Member) :
     let _ ← next
     let f ← nonDiscardName
     expectSym ":"
-    let t ← ty n
+    let t ← annotation n
     if docs then
       if let (some .newline, some (.str _), some .newline) := (← peek, ← peek2, ← peek3) then
         let _ ← next

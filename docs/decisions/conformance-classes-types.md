@@ -74,9 +74,6 @@ signature's type. A literal's inferred type never hides a name.
   index first. For example, `List[Int][0]` and `List[Int](missing)`
   both give `typeMismatch`. In `Array[List[i], 1]` a declared getter
   checks `i` against its own parameter before the outer subscript.
-  When that parameter takes a Boolean variable and the expression is
-  used as a type, a distinct diagnostic still needs a ruling
-  ([#1522](https://github.com/pmatos/mojo-grimoire/issues/1522)).
 - With a list or array receiver, a type as an index is
   `noMatchingMethod` of `__getitem__` or `__getitem_param__`,
   respectively. A `Bool` or a struct without a subscript is
@@ -90,8 +87,42 @@ signature's type. A literal's inferred type never hides a name.
   dynamic value in type parameter" (#193). A `ref` parameter follows
   the ordinary parameter rule.
 
-The suite's `shadow_list_*`, `shadow_array_*`, `shadow_nested_subscript`
-and `shadow_collection_values` programs cover these cases.
+On 2026-12-16 the human assigned the whole message "cannot use a
+dynamic value in subscript" to `valueAsType`
+([#1522](https://github.com/pmatos/mojo-grimoire/issues/1522#issuecomment-7771683540)).
+This is a separate pattern from the type and parameter messages.
+For example, with `var List = range(5)` and `var Array = 5`, the inner
+subscript in `var x: Array[List[1], 1]` yields an integer value in a
+type position. The same applies to a Boolean index accepted by a
+declared getter on the local `List`. A missing index name still gives
+`unknownVariable`, and an index of the wrong type gives the getter's
+own conversion error. In an ordinary expression the outer getter
+receives two arguments once the inner one succeeds.
+
+With `var i = 1`, the annotation `Array[i + 1, 1]` on a local integer
+or range named `Array` uses a dynamic sum and gives `valueAsType`.
+The same dynamic sum in a type position precedes the conversion
+required by a Boolean getter in `List[i + 1]`. A bare index name or a
+constant sum still reaches the getter's conversion or arity check,
+as does the sum `i + 1` in a value expression. For example, the
+dynamic sum in `List[(i + 1) * missing]` precedes the unknown name
+in a type annotation. In a read the unknown name wins.
+
+The index can involve a struct's declared operator, including the
+reflected one. As in other [signature lookups](semantics-error-order-types.md#resolving-a-signature-where-a-body-first-uses-it),
+resolve a getter before checking its index and an operator after
+checking its operands. Count the arguments and require writable
+places for `mut`. A parameter in a function type keeps its convention
+inside later annotations. A getter with an `out` result takes the
+same index as one with the corresponding return type. A function
+variable used as an index follows the [usual conversion rules](semantics-function-values.md).
+In the index itself,
+`S + 1` with a struct type `S` lacking `__add__` gives `missingMethod`,
+while a local integer named `S` makes the same sum a dynamic value.
+
+The suite's `shadow_list_*`, `shadow_array_*`, `shadow_index_*`,
+`shadow_nested_subscript` and `shadow_collection_values` programs cover
+these cases.
 
 Rejected: `invalidType`, which maps no compiler message, and treating the
 programs as outside the subset, exit 3, which would hide a real

@@ -17,6 +17,7 @@ from conformance import (
     check,
     compare,
     levels,
+    load_patterns,
     model_result,
     name_of,
     programs,
@@ -29,6 +30,22 @@ from conformance_compiler import (
     same_first_error,
 )
 from conformance_lists import check_known, ruled_bugs
+
+
+class TypeDiagnostics(unittest.TestCase):
+    def test_dynamic_value_in_subscript(self):
+        patterns = load_patterns()
+        message = "cannot use a dynamic value in subscript"
+        self.assertEqual(
+            conformance_compiler.classify(message, patterns), "valueAsType"
+        )
+        for other in (
+            "note: " + message,
+            message + "s",
+            "cannot use a dynamic value in a subscript",
+        ):
+            with self.subTest(other=other):
+                self.assertIsNone(conformance_compiler.classify(other, patterns))
 
 
 class ModelOutput(unittest.TestCase):

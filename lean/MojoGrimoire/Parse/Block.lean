@@ -142,7 +142,7 @@ def simpleStmt (fuel : Nat) : P Stmt :=
       if (← peek) == some .newline then pure (.ret none) else pure (.ret (some (← expr n)))
     else if ← acceptKw "var" then
       let x ← declName
-      let t ← if ← acceptSym ":" then pure (some (← ty n)) else pure none
+      let t ← if ← acceptSym ":" then pure (some (← annotation n)) else pure none
       let init ← if ← acceptSym "=" then pure (some (← expr n)) else pure none
       match x, t, init with
       | "_", none, some e => pure (.discard e)
@@ -167,7 +167,7 @@ def simpleStmt (fuel : Nat) : P Stmt :=
         | .place lhs => do
           if lhs == .var "_" && (← atSym ":") then
             expectSym ":"
-            let t ← ty n
+            let t ← annotation n
             let init ← if ← acceptSym "=" then pure (some (← expr n)) else pure none
             pure (.decl "_" t init)
           else if ← acceptSym "=" then

@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.Dispatch
+import MojoGrimoire.Parse.IndexOperand
 
 /-!
 Types whose name a variable hides.
@@ -29,11 +29,6 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The innermost variable named `x`, including a declaration that
-`unshadow` renamed in a nested block. -/
-def TyEnv.sourceVar (env : TyEnv) (x : Name) : Option (Name × Ty) :=
-  env.vars.find? fun v => bindsSourceName x v.1
-
 /-- Resolve an application of a collection name. Keep the written
 type or its error, and the type of the value supplied as an index
 to an enclosing subscript. A receiver without a getter fails before
@@ -44,7 +39,6 @@ def TyEnv.collectionIndex (prog : Program) (env : TyEnv) (x : Name)
   let mark := fun name => (hiddenTy name, none)
   let some (name, receiver) := env.sourceVar x | return (u, none)
   if !expression && env.localRefs.contains name then return mark x
-  let getter := declaredMethod prog (some receiver) "__getitem__"
   match receiver with
   | .bool => return mark "$indexBool"
   | .noneType => return mark "$indexNone"
@@ -53,62 +47,103 @@ def TyEnv.collectionIndex (prog : Program) (env : TyEnv) (x : Name)
       if hasMethod prog receiver "__setitem__" then return mark ("$setterOnly:" ++ s)
       return mark ("$indexStruct:" ++ s)
   | _ => pure ()
+  let getter := declaredMethod prog (some receiver) "__getitem__"
+  if let some (s, fd) := getter then
+    if let .error err := methodResolution prog env.resolved s fd then
+      return (indexErrorType err, none)
+  let written := writtenIndex u
+  let (u, index) ← if let some (e, owner) := written then
+    match env.indexOperand prog owner (if expression then none else some x) e with
+    | .error err => return (indexErrorType err, none)
+    | .ok (.typeValue t) => pure (t, none)
+    | .ok (.value t _) => pure (indexErrorType (.valueAsType x), some t)
+  else pure (u, index)
   if index.isNone && (typeNameError prog u).isSome then return (u, none)
   if let some t := index then
     if x == "List" then
-      let expected := (getter.bind fun g => otherParam g.2).map (·.ty)
-      if t != expected.getD .int then
+      if let some (s, fd) := getter then
+        let source := (written.map fun e => env.indexArgument e.1) <|>
+          ((arg.1.hidden.bind env.sourceVar).map fun (n, _) => .place (.var n))
+        match env.indexMethod prog (methodCallee s fd.name) fd (.place (.var name))
+            [(source, t)] with
+        | .error err => return (indexErrorType err, none)
+        | .ok result => return if expression then (hiddenTy "$callInt", some result) else (u, none)
+      if t != .int then
         return mark (if receiver matches .list _ | .array .. then "$indexList" else "$indexType")
       if expression then
-        let result := (getter.map fun g => g.2.result) <|> env.indexResult (some receiver)
-        return (hiddenTy "$callInt", result)
+        return (hiddenTy "$callInt", env.indexResult (some receiver))
       return (u, none)
   match receiver with
   | .list _ => return mark "$indexList"
   | .array .. => return mark (if index.isSome then "$indexList" else "$indexArray")
   | _ => return mark (if x == "Array" then "$indexPair" else "$indexType")
 
+/-- A parameter in a function signature hides an outer binding of
+the same name. Only a read or a reference parameter is fixed. -/
+def TyEnv.collectionParam (env : TyEnv) (x : Name) (c : Conv) (t : Ty) : TyEnv :=
+  let fixed := env.fixed.filter (· != x)
+  { env.push x t with
+    localRefs := env.localRefs.filter (· != x)
+    fixed := if c == .read || c == .ref then x :: fixed else fixed }
+
+/-- The interpretation of a collection application at its own position
+in a signature. Keep the written operand alongside its resolved type or
+index so that an unresolved outer application preserves it whole. -/
+abbrev CollectionLookup := Ty → TyEnv → Name → Ty × Option Ty → Bool → Ty × Option Ty
+
 mutual
 /-- Resolve written types from the inside out. In a subscript on
 a value a nested application can supply its index, as `List[i]` does
 in `Array[List[i], n]`. A collection type still expects a type. -/
-def TyEnv.collectionUse (prog : Program) (env : TyEnv) (expression : Bool) : Ty → Ty × Option Ty
+def TyEnv.collectionUse (lookup : CollectionLookup) (env : TyEnv) (expression : Bool) : Ty → Ty × Option Ty
   | .list t =>
     let nested := expression && (env.sourceVar "List").isSome
-    let (u, value) := env.collectionIndex prog "List" (env.collectionUse prog nested t) expression
+    let (u, value) := lookup t env "List" (env.collectionUse lookup nested t) expression
     (.list u, value)
   | .array t n =>
     let nested := expression && (env.sourceVar "Array").isSome
-    let (u, value) := env.collectionIndex prog "Array" (env.collectionUse prog nested t) expression
+    let (u, value) := lookup t env "Array" (env.collectionUse lookup nested t) expression
     (.array u n, value)
   | .fn ps r raises =>
-    let (ps, inner) := env.collectionParams prog ps
-    (.fn ps (inner.collectionUse prog false r).1 raises, none)
+    if isIndexInvalid ps raises then (.fn ps r raises, none)
+    else
+      let (ps, inner) := env.collectionParams lookup ps
+      (.fn ps (inner.collectionUse lookup false r).1 raises, none)
   | t => (t, (t.hidden.bind env.sourceVar).map Prod.snd)
 
 /-- Resolve each type before adding its name to the scope in which
 `List` or `Array` can denote a value. The final scope is for the result. -/
-def TyEnv.collectionParams (prog : Program) (env : TyEnv) : FnParams → FnParams × TyEnv
+def TyEnv.collectionParams (lookup : CollectionLookup) (env : TyEnv) : FnParams → FnParams × TyEnv
   | .nil => (.nil, env)
   | .cons x c t ps =>
-    let t := (env.collectionUse prog false t).1
-    let inner := x.elim env fun name => env.push name t
-    let (ps, result) := inner.collectionParams prog ps
+    let t := (env.collectionUse lookup false t).1
+    let inner := x.elim env fun name => env.collectionParam name c t
+    let (ps, result) := inner.collectionParams lookup ps
     (.cons x c t ps, result)
 end
 
 /-- At the outermost application only its type or diagnostic is needed. -/
 def TyEnv.collectionType (prog : Program) (env : TyEnv) (expression : Bool) (t : Ty) : Ty :=
-  (env.collectionUse prog expression t).1
+  (env.collectionUse (fun _ => TyEnv.collectionIndex prog) expression t).1
+
+/-- Parameter order is decided for the whole written type before its
+names or subscripts. Retain the offending type as the error payload. -/
+def TyEnv.signatureType (lookup : CollectionLookup) (env : TyEnv) (t : Ty) : Ty :=
+  if badParamOrder t then t else (env.collectionUse lookup false t).1
 
 /-- Resolve a signature's collection names using only preceding
 parameters, including every parameter for the result. -/
-def FunDecl.collectionTypes (prog : Program) (fd : FunDecl) : FunDecl :=
+def FunDecl.lookupCollections (lookup : CollectionLookup) (fd : FunDecl) : FunDecl :=
   let start : List Param × TyEnv := ([], { vars := [], resolved := [] })
   let (params, env) := fd.params.foldl (init := start) fun (ps, env) p =>
-    let t := env.collectionType prog false p.ty
-    ({ p with ty := t } :: ps, env.push p.name t)
-  { fd with params := params.reverse, result := env.collectionType prog false fd.result }
+    let t := env.signatureType lookup p.ty
+    ({ p with ty := t } :: ps, env.collectionParam p.name p.conv t)
+  { fd with params := params.reverse, result := env.signatureType lookup fd.result }
+
+/-- In the completed declarations each lookup has the ordinary
+subscript or collection meaning. -/
+def FunDecl.collectionTypes (prog : Program) : FunDecl → FunDecl :=
+  FunDecl.lookupCollections (fun _ => TyEnv.collectionIndex prog)
 
 mutual
 /-- The type `t` where the variables `vs` are in scope, with each name in
@@ -207,20 +242,64 @@ def FunDecl.markHidden (fd : FunDecl) : FunDecl :=
             result := Ty.markHidden vs fd.result,
             body := Stmt.blockMarkHidden vs fd.body }
 
-/-- The program `prog` with the types that a variable hides marked, in
-its functions and struct members. Fields start with no variables in
-scope, but their function types can bind names of their own. -/
+/-- All the member types on which another signature can depend.
+Method bodies do not enter into these dependencies. -/
+def StructDecl.signatureTypes (sd : StructDecl) : List Ty :=
+  let types (fd : FunDecl) := fd.result :: fd.params.map (·.ty)
+  sd.fields.map Prod.snd ++ (sd.methods ++ sd.init.toList ++ sd.replacedInits).flatMap types
+
+/-- Fields start with no variables in scope, but their function
+types can bind names of their own. Each method likewise introduces
+its own parameters. -/
+def StructDecl.collectionTypes (lookup : CollectionLookup) (sd : StructDecl) : StructDecl :=
+  let env : TyEnv := { vars := [], resolved := [] }
+  let resolve := FunDecl.lookupCollections lookup
+  { sd with fields := sd.fields.map fun (x, t) => (x, env.signatureType lookup t),
+            methods := sd.methods.map resolve,
+            init := sd.init.map resolve,
+            replacedInits := sd.replacedInits.map resolve }
+
+/-- A subscript in a member type can itself require another member's
+signature. Leave its meaning open in the initial view. In particular
+a raw operand spelling is never another member's type name.
+
+Read each written type against the same declarations in a round.
+Each round reaches one more link of a chain, bounded by the number of
+member types for a nonrepeating chain. An unresolved cycle keeps its
+original spelling. The private pending name never becomes a source
+diagnostic or determines a winner by the parity of that bound. -/
+def resolveCollections (raw : Program) : Program := Id.run do
+  let written := raw.structs.flatMap StructDecl.signatureTypes
+  unless written.any (· matches .fn .. | .list _ | .array ..) do return raw
+  let read (lookup : CollectionLookup) :=
+    { raw with structs := raw.structs.map (StructDecl.collectionTypes lookup) }
+  let pending := indexErrorType (.valueAsType "$pending")
+  let mut view := read fun _ env x arg _ =>
+    if (env.sourceVar x).isSome then (pending, none) else arg
+  let mut current := view.structs.flatMap StructDecl.signatureTypes
+  if current == written then return raw
+  for _ in [:written.length] do
+    let next := read (fun _ => TyEnv.collectionIndex view)
+    let types := next.structs.flatMap StructDecl.signatureTypes
+    if types == current then break
+    view := next
+    current := types
+  return read fun original env x arg expression =>
+    let result := env.collectionIndex view x arg expression
+    if result.1 == pending then (original, none) else result
+
+/-- Mark each hidden name before resolving `Self` in the signature
+of its declaring struct. All members then agree on the type of the
+receiver, even when a field mentions a method declared later. -/
 def markHidden (prog : Program) : Program :=
-  { prog with
+  resolveCollections { prog with
     structs := prog.structs.map fun sd =>
-      let env : TyEnv := { vars := [], resolved := [] }
-      { sd with fields := sd.fields.map fun (x, t) =>
-                  (x, env.collectionType prog false (Ty.markHidden [] t)),
-                replacedInits := sd.replacedInits.map fun fd =>
-                  FunDecl.collectionTypes prog (FunDecl.markHidden fd),
-                init := sd.init.map FunDecl.markHidden,
+      let mark := fun fd => FunDecl.withSelfSignature sd.name (FunDecl.markHidden fd)
+      { sd with fields := sd.fields.map fun (x, t) => (x, Ty.withSelf sd.name (Ty.markHidden [] t)),
+                replacedInits := sd.replacedInits.map mark,
+                init := sd.init.map mark,
                 deinit := sd.deinit.map (Stmt.blockMarkHidden ["self"]),
-                methods := sd.methods.map FunDecl.markHidden }
+                methods := sd.methods.map mark }
     funs := prog.funs.map FunDecl.markHidden }
 
 end MojoGrimoire.Parse
