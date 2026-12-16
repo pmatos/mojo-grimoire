@@ -111,9 +111,9 @@ that makes code dead (`rejectFolded`).
 :::
 
 ```pins
-MojoGrimoire.Check.passLeft 5265538878077443392
+MojoGrimoire.Check.passLeft 14647757204384586787
 
-MojoGrimoire.Check.testOperand 10194323719933726222
+MojoGrimoire.Check.testOperand 6721198648078181944
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
 
@@ -127,9 +127,9 @@ MojoGrimoire.Check.leftTest 5423203819662522735
 
 MojoGrimoire.Check.copiedLate 2746007917397854304
 
-MojoGrimoire.Check.copiedValue 16836336722301945892
+MojoGrimoire.Check.copiedValue 4055679750012599666
 
 MojoGrimoire.Check.leftConvention 12210856557091177289
 
-MojoGrimoire.Check.checkedBinaryTy 9151751193346544935
+MojoGrimoire.Check.checkedBinaryTy 17874685391135639137
 ```

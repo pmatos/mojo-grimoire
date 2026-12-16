@@ -310,29 +310,29 @@ MojoGrimoire.Check.cannotEndPart 10485025801045004826
 
 MojoGrimoire.Check.touchedAfterMove 3732461358261770111
 
-MojoGrimoire.Check.checkExpr 3223054206876701945
+MojoGrimoire.Check.checkExpr 7065650413709393334
 
-MojoGrimoire.Check.checkPrintArg 2346359158614671544
+MojoGrimoire.Check.checkPrintArg 17644301985235032824
 
-MojoGrimoire.Check.argOwn 11424900801282853971
+MojoGrimoire.Check.argOwn 3368473184552988451
 
-MojoGrimoire.Check.valueOwn 258840664162688772
+MojoGrimoire.Check.valueOwn 18254672744115346114
 
-MojoGrimoire.Check.checkInitValue 4628109723246940050
+MojoGrimoire.Check.checkInitValue 16449008503852017249
 
-MojoGrimoire.Check.checkReturnValue 674934080928439448
+MojoGrimoire.Check.checkReturnValue 16263001174950432114
 
-MojoGrimoire.Check.checkDeclInput 16349789700963039255
+MojoGrimoire.Check.checkDeclInput 12360943897765031339
 
-MojoGrimoire.Check.checkDecl 15625780142977622487
+MojoGrimoire.Check.checkDecl 14851259577361328184
 
-MojoGrimoire.Check.checkDiscardDecl 5179482387817685729
+MojoGrimoire.Check.checkDiscardDecl 4312740950627422233
 
-MojoGrimoire.Check.checkAssign 568911919057145678
+MojoGrimoire.Check.checkAssign 17185017520338316636
 
-MojoGrimoire.Check.listUnknown 1330773240797464560
+MojoGrimoire.Check.listUnknown 3192217245936991186
 
-MojoGrimoire.Check.rejectBinarySelf 3290031353621367521
+MojoGrimoire.Check.rejectBinarySelf 10912181247694184113
 
-MojoGrimoire.Check.checkSimple 13683685819196490438
+MojoGrimoire.Check.checkSimple 16396821850175783052
 ```

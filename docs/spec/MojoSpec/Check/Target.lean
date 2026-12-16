@@ -63,15 +63,15 @@ never succeeds.
 :::
 
 ```pins
-MojoGrimoire.Check.indexRoot 4540047288649844346
+MojoGrimoire.Check.indexRoot 13148616993051220938
 
-MojoGrimoire.Check.checkIndexExprs 1267032458107721873
+MojoGrimoire.Check.checkIndexExprs 14207533415949766735
 
 MojoGrimoire.Check.declarationTarget 9786299789517558135
 
-MojoGrimoire.Check.rejectSubscriptTarget 11865373404961589536
+MojoGrimoire.Check.rejectSubscriptTarget 17212684696001974937
 
-MojoGrimoire.Check.augmentsSelf 11329490718990565360
+MojoGrimoire.Check.augmentsSelf 11207417326640131025
 
 MojoGrimoire.Check.typeValueFirst 8483428571099808320
 
@@ -83,5 +83,5 @@ MojoGrimoire.Check.valueRoots 17020773222206789444
 
 MojoGrimoire.Check.valuesRoots 10503216167565017236
 
-MojoGrimoire.Check.placeRoots 2976876527592480159
+MojoGrimoire.Check.placeRoots 15570666532564300357
 ```

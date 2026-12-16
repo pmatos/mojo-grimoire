@@ -98,7 +98,7 @@ MojoGrimoire.Elab.Counted.prepend_value 4829444248822352256
 
 MojoGrimoire.Elab.OpenMust 15873138390398410131
 
-MojoGrimoire.Elab.OpenMust.slot 7951425502685633752
+MojoGrimoire.Elab.OpenMust.slot 2420502946974770553
 
 MojoGrimoire.Elab.OpenMust.slot_value 13475067088813067441
 

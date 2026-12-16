@@ -53,7 +53,9 @@ variable (`MojoGrimoire.Elab.tempBlock`). A signature with no
 origin, such as a struct's construction, points into nothing. The
 reference has the type of the place, or the result type of the call.
 The slots of $`p` are used directly for a transfer $`p\,\hat{}`
-passed to an origin parameter of convention `var`.
+passed to an origin parameter of convention `var`. When the argument
+or receiver is copied into a `var` parameter, the result points into the
+copy. The original can die as soon as the copy is made.
 :::
 
 :::readable MojoGrimoire.Elab.expandPlace MojoGrimoire.Elab.isListPlace MojoGrimoire.Elab.refPlaces MojoGrimoire.Elab.originPlaces
@@ -66,7 +68,8 @@ is no reference. The places are then those of the binding's expression, or
 those of the arguments passed to the parameters its origin names, the
 receiver of a method among them (`refPlaces`, `originPlaces`).
 For a transfer $`p\,\hat{}` to a `var` origin parameter, the expanded
-places of $`p` contribute to the result reference.
+places of $`p` contribute to the result reference. A copy passed to a `var`
+parameter contributes no place from its source.
 :::
 
 :::readable MojoGrimoire.Elab.rootOf MojoGrimoire.Elab.placeSteps MojoGrimoire.Elab.apartSteps MojoGrimoire.Elab.apartPlaces
@@ -165,30 +168,37 @@ a function value always is, and its arguments as the parameters of its
 function type say.
 :::
 
+:::readable MojoGrimoire.Elab.callSlots MojoGrimoire.Elab.nestedSlots
+*Rule: lifetime of a returned location.* The slots behind a call used as
+a place are determined in the scope of the call, including any borrowed
+temporaries. Each branch starts from the same enclosing scope. A use of
+the result keeps the slots it can denote alive.
+:::
+
 ```pins
 MojoGrimoire.Elab.TyEnv 8803222123172763763
 
-MojoGrimoire.Elab.placeTyOf 13706882786187453474
+MojoGrimoire.Elab.placeTyOf 5404941838449857316
 
-MojoGrimoire.Elab.refCallee 17208529743802783624
+MojoGrimoire.Elab.refCallee 15878887682361201689
 
-MojoGrimoire.Elab.locSlots 15399806844271991838
+MojoGrimoire.Elab.locSlots 3017544777181594299
 
-MojoGrimoire.Elab.originArgs 6939406736694086365
+MojoGrimoire.Elab.originArgs 7573207587848168039
 
-MojoGrimoire.Elab.refSlots 10594005007979264212
+MojoGrimoire.Elab.refSlots 5364540370457631229
 
-MojoGrimoire.Elab.expandPlace 4700778078916111924
+MojoGrimoire.Elab.expandPlace 15428036848300566619
 
 MojoGrimoire.Elab.isListPlace 9248297449994828689
 
-MojoGrimoire.Elab.refPlaces 3585279117176978323
+MojoGrimoire.Elab.refPlaces 5866358290486562378
 
-MojoGrimoire.Elab.originPlaces 4012591948893010802
+MojoGrimoire.Elab.originPlaces 8480483751540288628
 
-MojoGrimoire.Elab.rootOf 9906035467577162884
+MojoGrimoire.Elab.rootOf 16016923120413837200
 
-MojoGrimoire.Elab.placeSteps 7884340620728913719
+MojoGrimoire.Elab.placeSteps 12665421458052551640
 
 MojoGrimoire.Elab.apartSteps 5249469370858648056
 
@@ -198,7 +208,7 @@ MojoGrimoire.Elab.scopeAfter 16134594260467253222
 
 MojoGrimoire.Elab.slotsOf 14075420784853423705
 
-MojoGrimoire.Elab.liveStmt 3697031011461759300
+MojoGrimoire.Elab.liveStmt 12605437387746109465
 
 MojoGrimoire.Elab.liveBlock 7887461284912270342
 
@@ -210,7 +220,7 @@ MojoGrimoire.Elab.heldBy 394740406129415764
 
 MojoGrimoire.Elab.withHeld 14343751628532633891
 
-MojoGrimoire.Elab.refTarget 4074339840222904198
+MojoGrimoire.Elab.refTarget 9000749891575176396
 
 MojoGrimoire.Elab.Slots.atLoop 7733859047406331938
 
@@ -219,4 +229,8 @@ MojoGrimoire.Elab.Slots.atLoop_quiet 4222719774086417118
 MojoGrimoire.Elab.valueModes 4717339407805522386
 
 MojoGrimoire.Elab.valueParams 13159387025916479553
+
+MojoGrimoire.Elab.callSlots 6756227110103602211
+
+MojoGrimoire.Elab.nestedSlots 16028778720898819376
 ```

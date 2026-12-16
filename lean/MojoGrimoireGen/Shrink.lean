@@ -45,6 +45,7 @@ mutual
 or `p` with a smaller index. -/
 def placeShrinks : Place → List Place
   | .var _ => []
+  | .deref x e => (exprShrinks e).map (.deref x ·)
   | .field b f => b :: (placeShrinks b).map (.field · f)
   | .index b i => b :: (placeShrinks b).map (.index · i) ++ (exprShrinks i).map (.index b ·)
   | .transferred b => b :: (placeShrinks b).map .transferred

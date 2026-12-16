@@ -68,7 +68,7 @@ empty location left by that move.
 :::
 
 ```pins
-MojoGrimoire.Check.literalArg 722534402837825305
+MojoGrimoire.Check.literalArg 3722276619181764422
 
 MojoGrimoire.Check.literalArg_other 4139703810824957820
 
@@ -76,7 +76,7 @@ MojoGrimoire.Check.sizeOf_literalArg_le 9056138002528945693
 
 MojoGrimoire.Check.argChecked 12149492617703753506
 
-MojoGrimoire.Check.checkArgLiteralDrops 2900702678240864371
+MojoGrimoire.Check.checkArgLiteralDrops 3938562930663412911
 
 MojoGrimoire.Check.argChecked_place 9422944053843134848
 
@@ -88,9 +88,9 @@ MojoGrimoire.Check.forM_checkArgLiteralDrops_other 1147483017435304642
 
 MojoGrimoire.Check.sizeOf_argChecked_le 18093830912652741232
 
-MojoGrimoire.Check.checkGetterLoad 10064672872736861338
+MojoGrimoire.Check.checkGetterLoad 17587394852032580066
 
-MojoGrimoire.Check.checkGetterLoads 8832197412060276936
+MojoGrimoire.Check.checkGetterLoads 13476457722670476477
 
 MojoGrimoire.Check.finishGetterLoads 6564530859392267186
 
@@ -112,7 +112,7 @@ MojoGrimoire.Check.checkDrop 653846134576428787
 
 MojoGrimoire.Check.checkDrop_steps 15287914941138262230
 
-MojoGrimoire.Check.locateReads 12979023838311985170
+MojoGrimoire.Check.locateReads 4202617650208894435
 
 MojoGrimoire.Check.locateReads_var 8966227787395263606
 
@@ -122,29 +122,29 @@ MojoGrimoire.Check.locateReads_index 13053958189326241922
 
 MojoGrimoire.Check.locateReads_transferred 1106711062294287566
 
-MojoGrimoire.Check.getterHasCleanup 13940514985306307262
+MojoGrimoire.Check.getterHasCleanup 17261444190513810823
 
 MojoGrimoire.Check.gettersHaveCleanup 16143990253727495160
 
-MojoGrimoire.Check.getterOperand 10569888460996214266
+MojoGrimoire.Check.getterOperand 16452712811012109032
 
-MojoGrimoire.Check.wrappedDrops 1149279535064963243
+MojoGrimoire.Check.wrappedDrops 11289805815593806079
 
 MojoGrimoire.Check.endDrops 388654497087149935
 
-MojoGrimoire.Check.readCaptured 17893532050622419909
+MojoGrimoire.Check.readCaptured 3537078508062090925
 
-MojoGrimoire.Check.readBorrowingArgs 18408008773363255460
+MojoGrimoire.Check.readBorrowingArgs 476909633168311118
 
-MojoGrimoire.Check.checkPreCall 8197348370966663512
+MojoGrimoire.Check.checkPreCall 3165851246931860702
 
-MojoGrimoire.Check.checkCleanup 12290363168517308634
+MojoGrimoire.Check.checkCleanup 835540494006834251
 
 MojoGrimoire.Check.LoadOrder 10348584991150669485
 
 MojoGrimoire.Check.LoadOrder.param 6259513587203259507
 
-MojoGrimoire.Check.LoadOrder.rank 12975817864549742125
+MojoGrimoire.Check.LoadOrder.rank 4273680060444259288
 
 MojoGrimoire.Check.callLoadOrder 9651607826261843126
 ```

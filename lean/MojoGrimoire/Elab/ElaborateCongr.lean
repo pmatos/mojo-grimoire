@@ -168,6 +168,9 @@ theorem elabPlaceSum_congr (ctx : Ctx) (p : Place) {A A' : List Place} (h : Same
     (defer : Bool) : elabPlaceSum ctx p A defer = elabPlaceSum ctx p A' defer := by
   match p with
   | .var _ => simp only [elabPlaceSum]
+  | .deref x e =>
+    simp only [elabPlaceSum]
+    rw [elabExpr_congr ctx false e (SameMembers.union h (SameMembers.refl _))]
   | .field q f => simp only [elabPlaceSum]; rw [elabPlaceSum_congr ctx q h false]
   | .transferred q => simp only [elabPlaceSum]; rw [elabPlaceSum_congr ctx q h false]
   | .index q e =>

@@ -40,24 +40,15 @@ list has an origin of its own. A `read` parameter of type `Int` or `Bool` has
 no memory origin, so an origin may not name one, which validation reports
 when no other declaration's resolution may fail first.
 
-:::readable MojoGrimoire.Check.testMisfit
-*Rule: a test that is no reference.* `not`, `and` and `or` give no
-reference, but their operands are typed first, from left to right: an
-operand, at any depth
-of them, that is a call or a method call whose callee's signature fails
-to resolve, or whose `__bool__` has an error in its signature, such as
-another number of operands than one, is that error, before the binding
-is no reference. So is a call or a method call that two overloads fit
-equally well, which is $`\mathsf{ambiguousCall}`.
-:::
-
-:::readable MojoGrimoire.Check.checkRefCall MojoGrimoire.Check.checkRefCall_id MojoGrimoire.Check.locateResult
+:::readable MojoGrimoire.Check.checkRefCall MojoGrimoire.Check.checkRefCall_id MojoGrimoire.Check.locateResult MojoGrimoire.Check.bindReference
 Locating the result of a call requires the same receiver, arguments
 and releases as borrowing it. Only the access to the result itself is
 omitted. In `ref r = f([1])`, where `f` returns a reference through its
 `var` parameter, the call consumes the list. Binding `r` is allowed.
 Passing `f([1])` to a function that reads its argument would already
-use the consumed list.
+use the consumed list. A binding and a call used as a place both retain
+the possible origins, their shapes, mutability and any temporary or
+consumed storage.
 :::
 
 :::readable MojoGrimoire.Check.rangeResult (pin := MojoGrimoire.Check.refTarget)
@@ -67,7 +58,7 @@ A `ref` binding to that result gives `escapingReference` once the
 arguments are typed.
 :::
 
-:::readable MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refAccess MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refTarget.checkIterator MojoGrimoire.Check.refCall MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn MojoGrimoire.Check.noneValue MojoGrimoire.Check.valueReturn (pin := MojoGrimoire.Check.structMisfit) (pin := MojoGrimoire.Check.checkIteration)
+:::readable MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refAccess MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refTarget.checkIterator MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn MojoGrimoire.Check.noneValue MojoGrimoire.Check.valueReturn (pin := MojoGrimoire.Check.structMisfit) (pin := MojoGrimoire.Check.checkIteration)
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which it locates: a bare or field place is not read, while a
 subscript reads the container it indexes; or a call or a method call whose
@@ -154,41 +145,39 @@ $`\mathsf{escapingReference}`.
 ```pins
 MojoGrimoire.Check.checkIteration 106564554090413844
 
-MojoGrimoire.Check.refTarget.checkIterator 1318504070657785492
+MojoGrimoire.Check.refTarget.checkIterator 11719712849462435459
 
-MojoGrimoire.Check.checkRefCall 12619618181382180063
+MojoGrimoire.Check.checkRefCall 6378790719656851073
 
-MojoGrimoire.Check.checkRefCall_id 3823275941213167528
+MojoGrimoire.Check.checkRefCall_id 8752956984408183067
 
-MojoGrimoire.Check.locateResult 4276422306750194342
+MojoGrimoire.Check.locateResult 4226718317025954438
 
-MojoGrimoire.Check.valueReturn 4828222662030663312
+MojoGrimoire.Check.valueReturn 5806545280938355999
 
-MojoGrimoire.Check.noneValue 12822490661116135947
+MojoGrimoire.Check.noneValue 8623960631067012398
 
 MojoGrimoire.Check.locatePlace 4817931817081091556
 
-MojoGrimoire.Check.readOuterIndexBase 1421313206474741548
+MojoGrimoire.Check.readOuterIndexBase 14243025954051369555
 
 MojoGrimoire.Check.refOfPlace 8170477529476735187
 
 MojoGrimoire.Check.noMemoryOrigin 14965463027077775464
 
-MojoGrimoire.Check.refTarget 9560118570594511226
+MojoGrimoire.Check.refTarget 17257840416792730669
 
-MojoGrimoire.Check.refCall 14310078840341709290
+MojoGrimoire.Check.refLocated 9667622174831828549
 
-MojoGrimoire.Check.refLocated 4105107793004664059
-
-MojoGrimoire.Check.refReturn 17786006547765870423
+MojoGrimoire.Check.refReturn 12149590665213495742
 
 MojoGrimoire.Check.structMisfit 7980383158209648268
 
 MojoGrimoire.Check.withinOrigin 5872792438211046464
 
-MojoGrimoire.Check.testMisfit 1918204320698322520
-
 MojoGrimoire.Check.refAccess 12460272001177069596
 
 MojoGrimoire.Check.rangeResult 4883427344699513432
+
+MojoGrimoire.Check.bindReference 14308319978119588768
 ```

@@ -64,23 +64,23 @@ where its variable does.
 :::
 
 ```pins
-MojoGrimoire.Elab.topOperands 6622411079323078750
+MojoGrimoire.Elab.topOperands 812404728851644204
 
-MojoGrimoire.Elab.topDirect 1662934456464221392
+MojoGrimoire.Elab.topDirect 4096388019059917683
 
-MojoGrimoire.Elab.topPlaces 7593803402500230471
+MojoGrimoire.Elab.topPlaces 8383725881080497771
 
 MojoGrimoire.Elab.topReads 13214528876908946725
 
-MojoGrimoire.Elab.topDrops 2003638020787837397
+MojoGrimoire.Elab.topDrops 12661915695289352622
 
 MojoGrimoire.Elab.storeSplit 2017024249113179692
 
 MojoGrimoire.Elab.beforeStore 12025026276773327148
 
-MojoGrimoire.Elab.keptSlots 9879819556197560337
+MojoGrimoire.Elab.keptSlots 1324030290316302955
 
 MojoGrimoire.Elab.dropsAfter 10868992731084789109
 
-MojoGrimoire.Elab.elabAssign 18377673781885694231
+MojoGrimoire.Elab.elabAssign 17349967505875344234
 ```

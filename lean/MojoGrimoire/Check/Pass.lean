@@ -264,6 +264,7 @@ variable, which evaluating twice cannot change. -/
 def plainIndices : Place → Bool
   | .var _ => true
   | .field p _ | .transferred p => plainIndices p
+  | .deref .. => false
   | .index p i => plainIndices p && ((constInt i).isSome || i matches .place (.var _))
 
 /-- Passes the place `p` to a parameter of convention `c` and type `t`, of
@@ -356,6 +357,7 @@ def placeDrops : Place → List Place
   | .var _ => []
   | .field p _ => placeDrops p
   | .index p i => placeDrops p ++ exprDrops i
+  | .deref _ e => exprDrops e
   | .transferred p => placeDrops p
 
 /-- The places that the `withDrops` in the expression `e` destroy, in the

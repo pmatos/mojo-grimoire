@@ -243,7 +243,7 @@ known to fit, it does not); and whether it is a constant
 (`constantArg`). -/
 def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : ResArg :=
   let form : ArgForm := match e with
-    | .place p => .place (env.freePlace p || env.intElemPlace prog p)
+    | .place p => .place (env.freePlace prog p || env.intElemPlace prog p)
     | .transfer _ => .transfer
     | e => if env.refResult prog e then .place (env.mutableAt prog e) else .value
   let litFit := (untypedList e).map fun es u =>

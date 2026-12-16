@@ -71,9 +71,9 @@ MojoGrimoire.Check.exprNames 5264117331438529926
 
 MojoGrimoire.Check.exprsNames 10515181044483768416
 
-MojoGrimoire.Check.placeNames 3108426930570931298
+MojoGrimoire.Check.placeNames 1768685232885414399
 
-MojoGrimoire.Check.stmtsNames 4141157847601796720
+MojoGrimoire.Check.stmtsNames 14537991918115695279
 
 MojoGrimoire.Check.isMethod 4373007540331756542
 

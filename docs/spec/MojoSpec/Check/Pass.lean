@@ -189,7 +189,7 @@ The destruction sites inside an expression include the sites in indexed places, 
 :::
 
 ```pins
-MojoGrimoire.Check.Below 6394321993820798424
+MojoGrimoire.Check.Below 3845292820845849125
 
 MojoGrimoire.Check.lift 16312255200435881585
 
@@ -215,21 +215,21 @@ MojoGrimoire.Check.dropCall 3952888851104780886
 
 MojoGrimoire.Check.refResult 13272055008162649339
 
-MojoGrimoire.Check.resultCopyLast 2176677640711537902
+MojoGrimoire.Check.resultCopyLast 15704486198995545544
 
-MojoGrimoire.Check.returnsRef 15972143509605989899
+MojoGrimoire.Check.returnsRef 13123651325726545039
 
 MojoGrimoire.Check.misfitFirst 4964450364329851020
 
-MojoGrimoire.Check.rejectIntElem 5751738397260639741
+MojoGrimoire.Check.rejectIntElem 3464767163005517037
 
-MojoGrimoire.Check.plainIndices 14910058534964342204
+MojoGrimoire.Check.plainIndices 12974344958482570456
 
 MojoGrimoire.Check.passIntElem 6158276890670222518
 
 MojoGrimoire.Check.passPlaceArg 4588312053683210571
 
-MojoGrimoire.Check.recheckIntElemArgs 1591980837710515323
+MojoGrimoire.Check.recheckIntElemArgs 11150486294568989909
 
 MojoGrimoire.Check.recheckIntElemArgs_params_nil 912631571381703530
 
@@ -243,11 +243,11 @@ MojoGrimoire.Check.recheckIntElemArgs_other 4193861416772239125
 
 MojoGrimoire.Check.passPlace 16889312339437507319
 
-MojoGrimoire.Check.typeFirst 17154698974159275250
+MojoGrimoire.Check.typeFirst 5217489033469170691
 
 MojoGrimoire.Check.ArgLoad 5893403720911883365
 
-MojoGrimoire.Check.placeDrops 678859560758847215
+MojoGrimoire.Check.placeDrops 224160571696255515
 
 MojoGrimoire.Check.exprDrops 4348940481421368933
 

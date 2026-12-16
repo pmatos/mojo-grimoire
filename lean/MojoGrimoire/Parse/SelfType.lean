@@ -42,6 +42,7 @@ def Place.withSelf (s : Name) : Place → Place
   | .field p f => .field (Place.withSelf s p) f
   | .index p i => .index (Place.withSelf s p) (Expr.withSelf s i)
   | .transferred p => .transferred (Place.withSelf s p)
+  | .deref x e => .deref x (Expr.withSelf s e)
 
 /-- The expression `e` with `Self` replaced by `s` in its types. -/
 def Expr.withSelf (s : Name) : Expr → Expr

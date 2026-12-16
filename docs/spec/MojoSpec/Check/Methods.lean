@@ -288,7 +288,7 @@ MojoGrimoire.Check.recheckGetterChanges 9516538685180691344
 
 MojoGrimoire.Check.declaredResult 12604033123774688540
 
-MojoGrimoire.Check.operandTy.rangeElem 9612898233209753130
+MojoGrimoire.Check.operandTy.rangeElem 13963608058005027106
 
 MojoGrimoire.Check.afterMethod 16406985540868627387
 
@@ -296,7 +296,7 @@ MojoGrimoire.Check.hasMethod 4681687897471423050
 
 MojoGrimoire.Check.operandTy 6681728815086618907
 
-MojoGrimoire.Check.operandTy.formTy 12972516410498361925
+MojoGrimoire.Check.operandTy.formTy 17970953319694791655
 
 MojoGrimoire.Check.operandTy.sameTy 1292305980183334324
 
@@ -334,7 +334,7 @@ MojoGrimoire.Check.rejectMisfit 2374949963433748596
 
 MojoGrimoire.Check.typedFirst 12527906039174197249
 
-MojoGrimoire.Check.throughGetter 8183006692171022245
+MojoGrimoire.Check.throughGetter 16777702296084515080
 
 MojoGrimoire.Check.callOrder 9754292265316904619
 
@@ -344,7 +344,7 @@ MojoGrimoire.Check.rejectNoneCopy 6292668699120082784
 
 MojoGrimoire.Check.rejectCalledVar 3043078157478825986
 
-MojoGrimoire.Check.requireInPlace 16037611270725297679
+MojoGrimoire.Check.requireInPlace 3046817532055870178
 
 MojoGrimoire.Check.noAttributes 11810268149831174219
 ```

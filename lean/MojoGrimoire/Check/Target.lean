@@ -79,6 +79,7 @@ def placeRoots : Place → List Name
   | .var x => [x]
   | .field b _ | .transferred b => placeRoots b
   | .index b i => placeRoots b ++ valueRoots i
+  | .deref _ e => valueRoots e
 end
 
 /-- Reports the first name that the value `e`, assigned to the name `x`,

@@ -129,15 +129,15 @@ MojoGrimoire.Check.invalidatedBy 7997196923572926748
 
 MojoGrimoire.Check.changePlace 2158571744841033183
 
-MojoGrimoire.Check.consumedArgs 1371336616232723115
+MojoGrimoire.Check.consumedArgs 9417830777206749430
 
-MojoGrimoire.Check.builtMoves 17167483993245218470
+MojoGrimoire.Check.builtMoves 4855729184557040021
 
 MojoGrimoire.Check.builtMovesList 16193645068885311019
 
 MojoGrimoire.Check.takenArgs 17442597326778752226
 
-MojoGrimoire.Check.changedArgs 10530523929789217691
+MojoGrimoire.Check.changedArgs 11474144562223063670
 
 MojoGrimoire.Check.changedArgs_cons_mutable_place 11302250883741987930
 
@@ -149,15 +149,15 @@ MojoGrimoire.Check.requireUnchanged 4799545963288277655
 
 MojoGrimoire.Check.recheckLocs 15281639144094612129
 
-MojoGrimoire.Check.lateLocs 16580173237765221544
+MojoGrimoire.Check.lateLocs 17313296163421726645
 
 MojoGrimoire.Check.lateLocsList 11594815996987112189
 
 MojoGrimoire.Check.locsOf 11630131341737458085
 
-MojoGrimoire.Check.nestedLocs 12592539863093547412
+MojoGrimoire.Check.nestedLocs 4339295167737615652
 
-MojoGrimoire.Check.literalLocs 11409968283012847235
+MojoGrimoire.Check.literalLocs 3218962287063236897
 
 MojoGrimoire.Check.recheckPlaces 4165201836783349210
 
@@ -165,31 +165,31 @@ MojoGrimoire.Check.recheckLiterals 7140152595648876557
 
 MojoGrimoire.Check.recheckArgs 13528778529606489231
 
-MojoGrimoire.Check.getterChanges 2753094270366924069
+MojoGrimoire.Check.getterChanges 7851363248676542587
 
 MojoGrimoire.Check.getterChangesArgs 13102419541530150032
 
 MojoGrimoire.Check.recheckGetterChanges 9516538685180691344
 
-MojoGrimoire.Check.elemLocs 12440930761362292796
+MojoGrimoire.Check.elemLocs 12409954965740835385
 
 MojoGrimoire.Check.elemLocsList 4878353539500206686
 
-MojoGrimoire.Check.literalElemLocs 507268188406776573
+MojoGrimoire.Check.literalElemLocs 2505002551018923325
 
-MojoGrimoire.Check.literalPlaceLocs 8981713359940700967
+MojoGrimoire.Check.literalPlaceLocs 14641296175153354530
 
-MojoGrimoire.Check.literalTransfers 14408865854332019452
+MojoGrimoire.Check.literalTransfers 11779664030072060543
 
-MojoGrimoire.Check.operandTransfers 4082759413430026386
+MojoGrimoire.Check.operandTransfers 16349467074777732970
 
 MojoGrimoire.Check.transfersIn 11347457208104973246
 
 MojoGrimoire.Check.transfersInList 17459148743682329730
 
-MojoGrimoire.Check.placeTransfers 9477078458092092113
+MojoGrimoire.Check.placeTransfers 2568370141829851043
 
 MojoGrimoire.Check.recheckBuilt 11077333259088123322
 
-MojoGrimoire.Check.standingLocs 7517981380729089635
+MojoGrimoire.Check.standingLocs 6443674321689085616
 ```
