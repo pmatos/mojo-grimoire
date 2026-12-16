@@ -92,15 +92,29 @@ def first_error(stderr: str) -> str:
 
 
 ASSERT_LINE = re.compile(r"^At: \S+: Assert Error: (.*)$")
+EMPTY_OPTIONAL = (
+    "`Optional.value()` called on empty `Optional`. Consider using `if optional:` "
+    "to check whether the `Optional` is empty before calling `.value()`, "
+    "or use `.or_else()` to provide a default value."
+)
+EMPTY_OPTIONAL_LINE = re.compile(
+    r"ABORT: (/[^\0]+):[1-9][0-9]*:[1-9][0-9]*: " + re.escape(EMPTY_OPTIONAL)
+)
 
 
-def failed_output(stdout: str) -> tuple[tuple[str, ...], str | None]:
-    """The lines that a failed run printed, and the message of the assertion
-    that stopped it. The runtime writes a failed assertion on standard
-    output, with the program's absolute path; it is how the run ended, not
-    a line the program printed."""
+def failed_output(stdout: str, program: Path) -> tuple[tuple[str, ...], str | None]:
+    """Separate the runtime's failure reason from the lines the program printed."""
+    output = lines(stdout)
+    # A cached build can name the same file in an earlier checkout (#1332).
+    if (
+        output
+        and (abort := EMPTY_OPTIONAL_LINE.fullmatch(output[-1]))
+        and abort.group(1).endswith("/" + program.name)
+    ):
+        return output[:-1], EMPTY_OPTIONAL
+
     printed, assertion = [], None
-    for line in lines(stdout):
+    for line in output:
         if m := ASSERT_LINE.match(line):
             assertion = assertion or m.group(1)
         else:
@@ -150,8 +164,8 @@ def run_compiler(
         )
         if run.returncode == 0:
             return Result("finished", lines(run.stdout), exit_code=run.returncode)
-        printed, assertion = failed_output(run.stdout)
-        detail = assertion or first_error(run.stderr) or f"exit {run.returncode}"
+        printed, reason = failed_output(run.stdout, program)
+        detail = reason or first_error(run.stderr) or f"exit {run.returncode}"
         return Result("failed", printed, None, detail, run.returncode)
 
 
@@ -180,9 +194,9 @@ def same_first_error(a: str | None, b: str | None) -> bool:
 def level_differences(reference: Result, other: Result, level: str) -> list[str]:
     """How the compiler's result at another level differs from its result
     at the default -O3; empty when they agree. Both come from run_compiler,
-    so a failed assertion's line on standard output is never a printed
-    line. A failed run's detail is not compared: without an assertion it
-    is the runtime's first stack frame, which changes from run to run."""
+    which separates printed lines from runtime diagnostics. A failed
+    run's detail can be a stack frame that changes from run to run, so
+    only the outcome and printed lines are compared for failures."""
     if reference.outcome != other.outcome:
         return [f"outcome: {reference.outcome} at -O3, {other.outcome} at {level}"]
     problems = []

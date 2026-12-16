@@ -9,12 +9,13 @@ import stat
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import explorer
 import explorer_run as run
 import explorer_spec as spec
 from conformance import load_patterns, run_model
-from conformance_compiler import Result, run_compiler
+from conformance_compiler import EMPTY_OPTIONAL, Result, run_compiler
 from explorer_suite import Suite, compiler_bugs, decision_entries, normalized
 
 HERE = Path(__file__).resolve().parent
@@ -56,6 +57,21 @@ class SameResultAsTheSuite(unittest.TestCase):
                         )
                         theirs = run_compiler(program, FAKE, PATTERNS, flags)
                         self.assertEqual(mine["_result"], theirs)
+
+    def test_empty_optional_keeps_the_raw_run_separate_from_the_result(self):
+        def step(argv, cwd, timeout, limits):
+            if argv[0] == FAKE:
+                return run.Proc(0, "", "", 0)
+            output = f"before\nABORT: {cwd / run.PROGRAM}:4:22: {EMPTY_OPTIONAL}\n"
+            return run.Proc(-4, output, "runtime detail", 0)
+
+        with mock.patch.object(run, "_run", side_effect=step):
+            report = run.run_on_compiler("source", FAKE, PATTERNS, (), LIMITS)
+        self.assertEqual(report["run"]["exit"], -4)
+        self.assertIn(f"ABORT: {run.PROGRAM}:4:22:", report["run"]["stdout"])
+        self.assertEqual(
+            report["_result"], Result("failed", ("before",), None, EMPTY_OPTIONAL)
+        )
 
     def test_model(self):
         cases = {
