@@ -71,8 +71,9 @@ arguments are typed.
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which it locates: a bare or field place is not read, while a
 subscript reads the container it indexes; or a call or a method call whose
-signature returns a reference. A list's `capacity()` and `reserve(n)`
-have no memory origin. Binding either result by reference gives
+signature returns a reference. A list's `capacity()`, `reserve(n)`, private
+growth, annotation and teardown methods give results without a memory
+origin. Binding such a result by reference gives
 `escapingReference` once the call and its arguments have been checked.
 When a call of `iter` or `next` in a reference binding fails to
 resolve, its own errors come first. For example, with `var r = range(2)`,
@@ -173,7 +174,7 @@ MojoGrimoire.Check.refOfPlace 8170477529476735187
 
 MojoGrimoire.Check.noMemoryOrigin 14965463027077775464
 
-MojoGrimoire.Check.refTarget 3345321674511720662
+MojoGrimoire.Check.refTarget 9560118570594511226
 
 MojoGrimoire.Check.refCall 14310078840341709290
 

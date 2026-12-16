@@ -39,7 +39,8 @@ literal of iterators violates argument exclusivity.
 
 :::readable MojoGrimoire.Check.elemOf MojoGrimoire.Check.indexedOf MojoGrimoire.Check.fixedLength MojoGrimoire.Check.memberTy MojoGrimoire.Check.placeTy MojoGrimoire.Check.placeTy.liftM MojoGrimoire.Check.rebase MojoGrimoire.Check.resolvePlace MojoGrimoire.Check.requireInit MojoGrimoire.Check.typedPrefix MojoGrimoire.Check.requireReadable MojoGrimoire.Check.readPlace
 *Definition: reading a place.* The type of a place is the type of its
-variable, then of each field or element on the way; only a list or an
+variable, then of each field or element on the way. A list's `_len`
+is an `Int` place with the mutability of the list. Only a list or an
 array has elements, and $`p\,\hat{}` has the type of $`p`. An index
 may also go into an $`\mathsf{Int}`, a SIMD vector of width 1, whose one
 element, at index 0, is the $`\mathsf{Int}` itself. An array of

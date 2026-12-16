@@ -26,7 +26,7 @@ one, that holds no value holds `uninit`, or, when it is of a struct type
 with fields, a blank: the struct with each field blank in turn. A blank
 keeps the shape of the struct, so that its fields can be assigned one by
 one. Cleanup of a slot skips its blank. A part of a value is named by a path
-of steps: a field of a struct, or an element of a list or an array.
+of steps through fields and elements, including the length of a list.
 
 :::readable MojoGrimoire.Interp.Value
 *Definition: values.* A value $`v` is one of:
@@ -78,10 +78,21 @@ value stays as it is. The integer an integer value is is itself for an
 $`\mathsf{Int}`, and the wrapped value for an integer literal.
 :::
 
+:::readable MojoGrimoire.Interp.trivialType MojoGrimoire.Interp.trivialStructs
+*Trivial destruction.* An integer, a Boolean, a function or `None` needs
+no destruction. An array inherits this property from its element type.
+A struct needs no destruction if it has no destructor and each field
+needs none. A list owns its storage. A moved element has already left
+its slot.
+:::
+
 :::readable MojoGrimoire.Interp.Ref MojoGrimoire.Interp.Step MojoGrimoire.Interp.Value.get MojoGrimoire.Interp.Value.set
 *Definition: parts of a value.* A path of steps names a part of a value:
-each step is a field of a struct, or the element at a position of a list
-or an array. An array is a list value whose length is the size $`N` of
+each step selects a struct field, a list's `_len`, or an element of a list
+or array. Reading `_len` gives the number of elements. Writing it
+retains that many leading elements and the same capacity. The length
+cannot be negative or expose uninitialized slots. A raw write runs no
+destructors, so it cannot discard a live element that needs one. An array is a list value whose length is the size $`N` of
 its type $`\mathsf{Array}[t, N]`, which validation ensures.
 Looking up a path through $`\bot` also gives $`\bot`, so a reference
 to an element of a moved list still reports a read of an absent value.
@@ -113,6 +124,10 @@ elements written so, separated by `, ` between brackets: `[1, 2]`,
 :::
 
 ```pins
+MojoGrimoire.Interp.trivialStructs 3253124860812967544
+
+MojoGrimoire.Interp.trivialType 14489553411593457978
+
 MojoGrimoire.Interp.Ref 10512971760788017639
 
 MojoGrimoire.Interp.grownCapacity 11059263460611305980
@@ -131,11 +146,11 @@ MojoGrimoire.Interp.Value.narrowFields 1607708793633781147
 
 MojoGrimoire.Interp.Value.toInt 3406266201247642036
 
-MojoGrimoire.Interp.Step 8002877376127268392
+MojoGrimoire.Interp.Step 11790838311114371513
 
-MojoGrimoire.Interp.Value.get 16431548106920105075
+MojoGrimoire.Interp.Value.get 11579111492460418551
 
-MojoGrimoire.Interp.Value.set 15727562954215763767
+MojoGrimoire.Interp.Value.set 6042449424022305964
 
 MojoGrimoire.Interp.Value.blank 18231134254725429467
 
@@ -151,5 +166,5 @@ MojoGrimoire.Interp.Value.initializedFields 15885648977083793936
 
 MojoGrimoire.Interp.Value.initializedElems 798360869285900260
 
-MojoGrimoire.Interp.Value.show 18124199189988860636
+MojoGrimoire.Interp.Value.show 16058968665834896962
 ```

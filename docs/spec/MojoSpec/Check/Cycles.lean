@@ -64,7 +64,7 @@ MojoGrimoire.Check.throughList 6947587713068775948
 
 MojoGrimoire.Check.successors 1051660907328901023
 
-MojoGrimoire.Check.elemBase 7420796583035597860
+MojoGrimoire.Check.elemBase 18307889416518274590
 
 MojoGrimoire.Check.reentered 14425094768620638582
 

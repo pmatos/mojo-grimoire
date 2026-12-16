@@ -29,8 +29,8 @@ construction or $`p \mathrel{+}= e` calls.
 *Definition: unavailable list members.* The members of `List` whose
 types are not specified yet are those listed: methods that take or give
 an optional value, a hasher, a writer, a pointer, an
-allocation or a closure, and the private methods, fields
-and parameters of the list.
+allocation or a closure, and private members that use these types.
+The length field, growth, annotations and storage teardown are defined.
 A name that `List` lacks is no such member, and stays an unknown
 attribute.
 :::
@@ -194,7 +194,7 @@ MojoGrimoire.Parse.TypedScope 4390892666444064173
 
 MojoGrimoire.Parse.compileTimeMember 2167405373081838723
 
-MojoGrimoire.Parse.unmodelledListMembers 14631667050869489244
+MojoGrimoire.Parse.unmodelledListMembers 16680295901589226748
 
 MojoGrimoire.Parse.TypedScope.assigned 16506739239042395292
 

@@ -48,11 +48,11 @@ private def down : IntRange := ⟨wide.stop, wide.start, -1⟩
 
 -- Load each argument from its value or its temporary. Only the literal narrows.
 #guard ((rangeBounds [.value (.intLit (2 ^ 64 + 2)), .temp ⟨0, []⟩,
-    .tempBack ⟨0, []⟩ ⟨1, []⟩]).run ⟨#[.int 9, .int 3], #[], 0⟩).1.toOption ==
+    .tempBack ⟨0, []⟩ ⟨1, []⟩]).run ⟨#[.int 9, .int 3], #[], 0, Thunk.mk fun _ => []⟩).1.toOption ==
     some ⟨2, 9, 3⟩
 
 private def materialize (fuel : Nat) (r : IntRange) : Except Signal Value :=
-  ((rangeList fuel r).run ⟨#[], #[], 0⟩).1
+  ((rangeList fuel r).run ⟨#[], #[], 0, Thunk.mk fun _ => []⟩).1
 
 #guard materialize 0 ⟨0, 5, 0⟩ matches .ok (.list [] 0)
 #guard materialize 3 ⟨7, 2, -2⟩ matches .ok (.list [.int 7, .int 5, .int 3] 3)

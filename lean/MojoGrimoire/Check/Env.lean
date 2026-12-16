@@ -243,14 +243,6 @@ def equatable (prog : Program) : Ty → Bool
     sd.conformances.contains "Equatable" || sd.conformances.contains "Comparable"
   | _ => false
 
-/-- Element comparisons required by a search, after matching arguments. -/
-def searchMisfit (prog : Program) (t : Ty) (m : Name) : Bool :=
-  match t with
-  | .list u => if m == "__reversed__" then copyingOf prog u == .none else
-      (listMethodName m == "index" || m == "count" || m == "__contains__") && !equatable prog u
-  | .array u _ => m == "__contains__" && !equatable prog u
-  | _ => false
-
 /-- The signature of the method `m` on a value of type `t`, called with `n`
 arguments: one of a list's or an array's methods, or a method of a
 struct, whose first input takes the receiver. Copyable data types have `copy`
@@ -344,11 +336,11 @@ def rangeParams (n : Nat) : List Param :=
     | 2 => ["start", "end"]
     | _ => ["start", "end", "step"]).map (⟨.read, ·, .int⟩)
 
-/-- The type of the field `f` of a value of type `t`. Only a struct has
-fields; on any other type the field is an unknown attribute, named with
-the type's name. -/
+/-- The type of the field `f` of a value of type `t`. A list exposes its
+integer length. Struct fields have their declared types. -/
 def fieldOf (prog : Program) (t : Ty) (f : Name) : Except CheckError Ty :=
   match t with
+  | .list _ => if f == "_len" then pure .int else throw (.unknownAttribute (typeName t) f)
   | .struct s => do
     let some sd := dataStruct prog s | throw (.unknownStruct s)
     let some ft := fieldTy sd f | throw (.unknownAttribute (typeName t) f)

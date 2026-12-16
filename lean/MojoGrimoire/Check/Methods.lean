@@ -278,7 +278,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
       deferMatch (misfitRest typing (check fit)) (passPlace prog fit m self.conv t p)
     let k ← mark
     pure (k, ← check fit)
-  if self.conv == .read && searchMisfit prog t m then throw (.violatedConstraint t m)
+  if elementMisfit prog t m then throw (.violatedConstraint t m)
   if isRange then checkRaises (m == "__next__")
   else if t matches .list _ then checkRaises (listMethodName m == "index")
   else if let .struct s := t then

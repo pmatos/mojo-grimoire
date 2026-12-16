@@ -57,7 +57,7 @@ private def compileMember (ls : List String) (n : Nat) (m : String) : Bool :=
 #guard compileMember (withList ["var ys: List[List[Int]] = [[1]]", "_ = ys[0].T"]) 4 "T"
 #guard compileMember (withList ["_ = xs^.__unsafe_is_trivially_deinitable"]) 3 "__unsafe_is_trivially_deinitable"
 #guard compileMember (withList ["print(xs.T)", "var s = \"abc\""]) 3 "T"
-#guard outside (withList ["print(xs._len)", "print(xs.T)"]) 3 (outsideListMember "_len")
+#guard outside (withList ["print(xs._storage)", "print(xs.T)"]) 3 (outsideListMember "_storage")
 
 -- These names also denote compile-time values or types on scalars.
 #guard ["MAX", "MIN", "ConversionToPythonErrorType"].all fun m =>
@@ -121,23 +121,23 @@ private def compileMember (ls : List String) (n : Nat) (m : String) : Bool :=
 #guard outside (withList ["print(xs.__init__)"]) 3 (outsideListMember "__init__")
 #guard outside (withList ["xs^.__deinit__"]) 3 (outsideListMember "__deinit__")
 #guard reads (withList ["var n = 0", "n.__init__(range(1))"])
-#guard outside (withList ["print(xs._len)"]) 3 (outsideListMember "_len")
-#guard outside (withList ["xs._len = 2"]) 3 (outsideListMember "_len")
-#guard outside (withList ["print(len(xs), xs._realloc(10))"]) 3 (outsideListMember "_realloc")
-#guard outside (withList ["var ys: List[List[Int]] = [[1]]", "print(ys[0]._len)"]) 4
-  (outsideListMember "_len")
+#guard outside (withList ["print(xs._storage)"]) 3 (outsideListMember "_storage")
+#guard outside (withList ["xs._storage = 2"]) 3 (outsideListMember "_storage")
+#guard outside (withList ["print(len(xs), xs._dealloc_storage(10))"]) 3 (outsideListMember "_dealloc_storage")
+#guard outside (withList ["var ys: List[List[Int]] = [[1]]", "print(ys[0]._storage)"]) 4
+  (outsideListMember "_storage")
 #guard outside (withList ["if xs.try_index(1) == 0:", "    pass"]) 3 (outsideListMember "try_index")
 #guard outside (withList ["var k = 0", "while k < 1:", "    k += xs.try_index(1)"]) 5
   (outsideListMember "try_index")
 -- The first in the file wins, over a string literal on a later line too.
-#guard outside (withList ["print(xs._len)", "var s = \"a\""]) 3 (outsideListMember "_len")
-#guard outside (withList ["var s = \"a\"", "print(xs._len)"]) 3 outsideString
+#guard outside (withList ["print(xs._storage)", "var s = \"a\""]) 3 (outsideListMember "_storage")
+#guard outside (withList ["var s = \"a\"", "print(xs._storage)"]) 3 outsideString
 -- In a function never called, and inside a struct's method.
 #guard outside ["def f(xs: List[Int]) -> Int:", "    return xs.try_index(1)",
   "def main():", "    pass"] 2 (outsideListMember "try_index")
 #guard outside ["struct S:", "    var xs: List[Int]", "    def __init__(out self):",
-  "        self.xs = [1]", "    def n(self) -> Int:", "        return self.xs._len",
-  "def main():", "    pass"] 6 (outsideListMember "_len")
+  "        self.xs = [1]", "    def n(self) -> Int:", "        return self.xs._storage",
+  "def main():", "    pass"] 6 (outsideListMember "_storage")
 -- A name that a list lacks, misspelt or of a method the model has, is read,
 -- and validation reports it; so is a struct's own member of such a name.
 #guard reads (withList ["print(xs.find(2))"])

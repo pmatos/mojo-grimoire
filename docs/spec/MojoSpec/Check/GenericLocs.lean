@@ -18,13 +18,20 @@ fails when the Lean changes under it.
 :::
 
 The locations that the arguments of a method call pass, among them the
-element that `resize` takes as a parameter of the list's generic element
+element that `resize` or `_unchecked_grow` takes as a parameter of the list's generic element
 type.
+
+:::readable MojoGrimoire.Check.elementMisfit
+*Element constraints.* Searching a list or testing array membership
+requires an element type that conforms to `Equatable`. The methods
+`_unchecked_grow` and `__reversed__` need a `Copyable` element. A missing conformance
+gives `violatedConstraint` once the call's arguments have matched.
+:::
 
 :::readable MojoGrimoire.Check.resizesByValue MojoGrimoire.Check.fillLoc MojoGrimoire.Check.genericLocs MojoGrimoire.Check.methodLocs
 *Definition: the locations of a method's arguments.* The arguments of a
 method call pass the locations that located operands pass. A place passed
-as the element of `resize`, of a list whose elements are used by value,
+as the fill of `resize` or `_unchecked_grow`, of a list whose elements are used by value,
 or a call that returns a reference into one, passes its location too,
 as a `read` argument. Its parameter has the list's generic element type,
 which is passed by reference whatever type it stands for. The same
@@ -35,9 +42,11 @@ is not.
 :::
 
 ```pins
+MojoGrimoire.Check.elementMisfit 7380537884831326159
+
 MojoGrimoire.Check.fillLoc 2028472671027801141
 
-MojoGrimoire.Check.resizesByValue 10757686090814298817
+MojoGrimoire.Check.resizesByValue 17089369004095301498
 
 MojoGrimoire.Check.methodLocs 15034028839709079656
 
