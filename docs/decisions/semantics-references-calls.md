@@ -15,14 +15,18 @@ field, element or method of the location the reference names.
   binds that location once in the same block. A call in the value stays
   there.
 - An augmented target whose indices run a call, or that contains a
-  reference call, saves each computed index in order, as in
+  reference call, saves its other indices too, in order, as in
   `a[same(p).a] += arg(2)` (`bindTarget`, #1538). So the read and the
-  write use one evaluation. An element of an `Int` needs no reference of
+  write use one evaluation. A constant, computed or not, stays in place, so
+  that its value is still checked before the program runs. So does a place
+  that is the index of an element of an `Int`, which the pin reads after the
+  value (`indexStays`). An element of an `Int` needs no reference of
   its own. An element that a later saved index subscripts is bound to a
   reference before that index runs: in `rows[f()][g()] += 1`, the pin
   checks the bounds of `rows[f()]` before `g()`, and rejects a `g` that
-  removes elements from `rows`. A target with an error, and one whose
-  indices run no call, stay as they are, which keeps the order of errors.
+  removes elements from `rows`. A target without a reference call stays as it
+  is when it has an error or its indices run no call, which keeps the order
+  of errors.
   For `a[i] = change(i, p).a` the pin takes a list index before `change`,
   while a custom setter can read `i` after the call.
 - Within each function, every occurrence gets its own internal key,

@@ -9,9 +9,12 @@ call is saved in a variable first (`bindTarget`), and the read and the
 write both use the variable. A call that returns the reference in which the
 target lies is saved in the same way (#83).
 
-An index that runs no call stays where it is, since evaluating it again
-changes nothing. So does every index of a target with an error, so that the
-check of the assignment reports the same error as without a call.
+When no index runs a call, each stays where it is, since evaluating it
+again has no effect of its own. So does a constant, and a place that is the
+index of an element of an `Int`, which the compiler reads after the value.
+So does every index of a target with an error, unless a call in the
+target returns a reference, so that the check of the assignment reports the
+same error as without a call.
 -/
 
 namespace MojoGrimoire.Parse
@@ -73,6 +76,13 @@ def inElement (prog : Program) (env : TyEnv) : Place → Bool
   | .field p _ | .transferred p => inElement prog env p
   | .index p _ => env.placeTy prog p != some .int
 
+/-- Whether the index `i` of the place `p` is not saved: a constant, or a
+place that runs no call in an element of an `Int`, whose getter and setter
+take the index as an argument and read it after the value. -/
+def indexStays (prog : Program) (env : TyEnv) (p : Place) (i : Expr) : Bool :=
+  (constInt i).isSome ||
+    (env.placeTy prog p == some .int && i matches .place _ && !exprRunsCall i)
+
 /-- Save the call's location before a write. An augmented assignment
 also saves computed indices for the read and write. Their names end in the
 number of names in scope, which each saved index increases, so that no two
@@ -87,7 +97,7 @@ def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × St
       | some (x, _) => some x
       | none => if savesIndices prog env p then some (toString env.vars.length) else none
     let generic := fun q => genericIndexArg (env.placeTy prog q) "__getitem__"
-    let (bindings, q, _) := saveDestination key generic (inElement prog env) p
+    let (bindings, q, _) := saveDestination key generic (inElement prog env) (indexStays prog env) p
     pure (bindings, .expr (.call f [.place q, rhs]))
   | _ => none
 

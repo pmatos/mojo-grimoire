@@ -148,13 +148,12 @@ restored to an earlier one keeps. It holds the set of
 references bound with `ref` that are invalidated, and the shapes of the
 places changed as a whole so far in the current statement, in order. The state holds the phase too, type, flow or instantiation
 (`Phase`): each phase skips the checks of the others (`flowCheck` and
-`instCheck`, and `flowThrow` and `instThrow` for one that rejects),
-but where a flag turns every check on (`allChecks`). The instantiation
+`instCheck`, and `flowThrow` and `instThrow` for one that rejects). The instantiation
 phase records, the latest first, the calls of a body and the errors that
 fail as a call does (`InstEvent`, `instRecord`), which a state restored
 to an earlier one keeps (`restoreKeeping`). What Mojo types
 before it reads is checked in the type phase, whatever the phase
-(`inTypePhase`), even under a check with every check on. Another flag leaves out the checks of
+(`inTypePhase`). A flag leaves out the checks of
 implicit copies while a call's arguments are matched again before their
 copies (`copyChecks`), and another rejects every temporary origin
 argument (`strictOrigins`); an accepted temporary is named and kept

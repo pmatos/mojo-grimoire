@@ -92,9 +92,14 @@ theorem storeSplit_exits (p : Place) (e e' : Expr) (d : List Place) :
   simp only [storeSplit, topDirect, topReads, withExits_sl, locSlots_exits, refPlaces_exits]
   rfl
 
+theorem lateIndexSlots_exits (p : Place) :
+    lateIndexSlots (ctx.withExits x) p = lateIndexSlots ctx p := by
+  have loads : loadPlaces (ctx.withExits x) = loadPlaces ctx := funext fun _ => loadPlaces_exits ..
+  cases p <;> simp only [lateIndexSlots, loads] <;> rfl
+
 theorem elabAssign_exits (p : Place) (e : Expr) (after : List Place) :
     elabAssign (ctx.withExits x) p e after = elabAssign ctx p e after := by
-  simp only [elabAssign, storeSplit_exits, buildInPlace_exits, valueOf_exits, elabExpr_exits, elabPlace_exits,
+  simp only [elabAssign, lateIndexSlots_exits, storeSplit_exits, buildInPlace_exits, valueOf_exits, elabExpr_exits, elabPlace_exits,
     keptSlots_exits, consumedIn_exits, consumedIndex_exits, partlyMoved_exits, withExits_sl,
     uses_exits, locSlots_exits, dying_exits, moves_exits]
   rfl

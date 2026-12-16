@@ -24,21 +24,23 @@ a reference before the index is evaluated: its own index is checked first,
 and the index may not invalidate it (#1538).
 A range has no setter. Once its generic index is reached, leave
 that and every following index in place. Otherwise an integer
-conversion or a later index's error could come first (#239). -/
-def saveDestination (key : Name) (generic element : Place → Bool) :
+conversion or a later index's error could come first (#239).
+An index that `stays` tells is left in place: a constant, whose value is
+checked before the program runs, or one that the write reads late. -/
+def saveDestination (key : Name) (generic element : Place → Bool) (stays : Place → Expr → Bool) :
     Place → List Stmt × Place × Bool
   | .var x => ([], .var x, false)
   | .deref x e => ([.refDecl x e], .var x, false)
   | .field p f =>
-    let (bs, q, stop) := saveDestination key generic element p
+    let (bs, q, stop) := saveDestination key generic element stays p
     (bs, .field q f, stop)
   | .transferred p =>
-    let (bs, q, stop) := saveDestination key generic element p
+    let (bs, q, stop) := saveDestination key generic element stays p
     (bs, .transferred q, stop)
   | .index p i =>
-    let (bs, q, stop) := saveDestination key generic element p
+    let (bs, q, stop) := saveDestination key generic element stays p
     let stop := stop || generic p
-    if stop || (i matches .int _) then (bs, .index q i, stop) else
+    if stop || stays p i then (bs, .index q i, stop) else
     let suffix := key ++ "_" ++ toString bs.length
     let held := "$at" ++ suffix
     let (bs, q) := if element p then (bs ++ [.refDecl held (.place q)], .var held) else (bs, q)

@@ -40,7 +40,8 @@ source fails", and `typedFirst`, `copyLast`, `resultCopyLast`,
 `rejectAfter` and `rejectMisfit` fail whenever their check fails. The
 class is left out on purpose, for two reasons found while proving:
 
-- `rejectIntElem` reruns a check with every check on. There
+- `rejectIntElem`, which the model no longer has since #1538, reruns a
+  check with every check on. There
   `rejectIntLiteral`'s `instThrow` fires `noMatchingInit .int`, which
   `CheckError.phase` ranks as a type-phase error, so the handler rethrows
   it into the quiet state. So `noMatchingInit .int` does reach quiet

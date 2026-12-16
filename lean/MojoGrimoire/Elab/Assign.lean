@@ -108,9 +108,21 @@ def dropsAfter (ctx : Ctx) (kept d : List Place) (ifPresent : Place → Bool := 
     drops ctx.owned (d.filter fun q => !holds q) ifPresent ++
       drops ctx.owned (d.filter holds) ifPresent
 
+/-- The slots that the index of the target `p` reads after the value of the
+assignment is evaluated: `p` is an element of an `Int`, whose setter takes
+the index as an argument (#127). -/
+def lateIndexSlots (ctx : Ctx) (p : Place) : List Place :=
+  match p with
+  | .index q i =>
+    if placeTyOf ctx.prog ctx.env q == some .int then
+      ((leaves i).map (loadPlaces ctx)).flatten
+    else []
+  | _ => []
+
 /-- The elaboration of the assignment `p = e`, given the slots live after
 it. The indices of `p` are evaluated first, and a slot whose last use is
-one of them dies there (#306). The old value dies with the values `e` last
+one of them dies there (#306), but what the index of an element of an
+`Int` reads late (`lateIndexSlots`) dies after the store. The old value dies with the values `e` last
 uses, before or at the store, unless it dies at the top of `e` too
 (`storeSplit`); a whole slot's new value that is not live after the
 statement dies last, with the assigned parts it holds (#252), and so does
@@ -125,9 +137,10 @@ def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List St
   let x := (splitPlace p).1
   let held := if target.isEmpty || after.any (fun r => (splitPlace r).1 == x) then [] else
     (sl.partsUnder x).filter fun r => r != p && !belowPlace p r
-  let live := union (union (diff after (if sl.isSlot p then sl.defines p else [])) target) held
+  let read := lateIndexSlots ctx p
+  let live := union (union (union (diff after (if sl.isSlot p then sl.defines p else [])) target) held) read
   let late := match p with | .index q _ => placeTyOf ctx.prog ctx.env q == some .int | _ => false
-  let (q, pending) := elabPlace ctx p (union after (uses sl e)) late
+  let (q, pending) := elabPlace ctx p (union after (union (uses sl e) read)) late
   let e' := elabExpr (ctx.valueOf e) true e live
   let gone := e'.dropped ++ consumedIn ctx e ++ consumedIndex ctx p ++ placeDrops q
   let out := buildInPlace ctx q e e'.out

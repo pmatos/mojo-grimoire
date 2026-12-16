@@ -65,6 +65,9 @@ and write its one element. The human ruled on 2026-11-20 that indexing an
 - `k[0]` passed to a `read` parameter that the callee's origin names is a
   signature the compiler rejects. Passed `read` or owned otherwise,
   `k[0]` is copied, as the ruling allows.
+- The slots that the index of an assigned element reads late live until the
+  store (`lateIndexSlots`), so `k[w.n] = w.n + 1` destroys `w` after it, as
+  the compiler does.
 - `p op= e` evaluates the indices of `p` once
   ([references](semantics-references-calls.md), #1538), so `k[f()] += 1`
   runs `f` once. `p = p op e`, written out, evaluates them twice, as the

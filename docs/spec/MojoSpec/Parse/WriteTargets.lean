@@ -36,18 +36,26 @@ variable. An error in that index precedes an error in a following lane
 index. Calls in the assigned value remain in their own operands.
 :::
 
-:::readable MojoGrimoire.Parse.savesIndices MojoGrimoire.Parse.intIndices MojoGrimoire.Parse.placeRunsCall MojoGrimoire.Parse.exprRunsCall MojoGrimoire.Parse.anyRunsCall
+:::readable MojoGrimoire.Parse.savesIndices MojoGrimoire.Parse.intIndices MojoGrimoire.Parse.placeRunsCall MojoGrimoire.Parse.exprRunsCall MojoGrimoire.Parse.anyRunsCall MojoGrimoire.Parse.indexStays
 *Rule: when indices are saved.* The indices of an augmented assignment are
 saved when one of them runs a call: a function, a method, an initializer,
-or an operator or a subscript of a struct, which are calls too. Then every
-index but an integer constant is saved, in order, so that a later one
-cannot change an earlier one. With $`i = 0`, `xs[i][f()] += 1` uses the old
-value of $`i` even if `f` changes $`i`.
+or an operator or a subscript of a struct, which are calls too. Then the
+other indices are saved with it, in order, so that a later one cannot change
+an earlier one. With $`i = 0`, `xs[i][f()] += 1` uses the old value of $`i`
+even if `f` changes $`i`.
 
-Evaluating any other index twice gives the same value, so it is not saved.
-Nothing is saved either when the destination has no type or an index is not
-an `Int`, since the write is then rejected for that error. When the
-destination is a struct, its method, such as `__iadd__`, takes it once.
+Two kinds of index are never saved (`indexStays`). A constant such as `1` or
+`2 - 1` keeps the check of its value before the program runs. A place that is
+the index of an element of an `Int`, such as `i` in `k[i] += f()`, is an
+argument of `__getitem__` and `__setitem__`, which read it after the value.
+So when $`i` is a reference, the program is rejected if `f` invalidates it.
+
+When no index runs a call, none is saved, since evaluating them again has no
+effect of its own. Nothing is saved either when the destination has no type
+or an index is not an `Int`, since the write is then rejected for that
+error, but a call in the destination that returns a reference is always
+saved, with the computed indices. When the destination is a struct, its
+method, such as `__iadd__`, takes it once.
 :::
 
 :::readable MojoGrimoire.Parse.inElement
