@@ -212,10 +212,10 @@ theorem drops_congr (owned : List Place) {d d' : List Place} (h : SameMembers d 
   simp only [drops]; rw [List.filter_congr fun x _ => h x]
 
 /-- The drops after a statement depend on the members of the set of dying slots. -/
-theorem dropsAfter_congr (ctx : Ctx) (kept : List Place) {d d' : List Place} (h : SameMembers d d')
+theorem dropsAfter_congr (ctx : Ctx) (kept : List (List Place)) {d d' : List Place} (h : SameMembers d d')
     (f : Place → Bool) : dropsAfter ctx kept d f = dropsAfter ctx kept d' f := by
   simp only [dropsAfter]
-  rw [drops_congr _ h, List.filter_congr fun x _ => h x]
+  rw [List.filter_congr fun x _ => h x]
 
 /-- The operands of `print` depend on the members of the slots live once it reads them. -/
 theorem elabPrintOps_congr (ctx : Ctx) (args : List Expr) {A A' : List Place} (h : SameMembers A A') :

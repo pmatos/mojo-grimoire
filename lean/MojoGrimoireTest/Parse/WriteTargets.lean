@@ -13,7 +13,10 @@ namespace MojoGrimoireTest.Parse.WriteTargets
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
 private def lines (body : List String) : List String :=
-  ["def idx(i: Int) -> Int:", "    return i", "def main():", "    var i = 0",
+  ["struct C(Copyable):", "    var n: Int", "    def __init__(out self):", "        self.n = 0",
+    "    def __getitem__(self, i: Int) -> Int:", "        return self.n",
+    "def same(ref c: C) -> ref [c] C:", "    return c",
+    "def idx(i: Int) -> Int:", "    return i", "def main():", "    var i = 0",
     "    var xs: List[Int] = [1, 2]", "    var ys: List[List[Int]] = [[1], [2]]"] ++
     body.map ("    " ++ ·)
 
@@ -35,6 +38,13 @@ private def names (body : List String) : Option (List Name) :=
 #guard names ["xs[idx(1)] += 1"] == some ["$index3_0"]
 #guard names ["ys[i][idx(0)] += 1"] == some ["$index3_0", "$at3_1", "$index3_1"]
 #guard names ["ys[1][idx(0)] += 1"] == some ["$at3_0", "$index3_0"]
+-- A place that the write to an `Int` reads late stays, but a call in it is
+-- saved, and so is the reference that a call returns.
+#guard names ["i[xs[0]] += idx(1)"] == some []
+#guard names ["i[xs[idx(0)]] += 1"] == some ["$index3_0_0"]
+#guard (names ["var c = C()", "i[same(c).n] += 1"]).map (·.length) == some 2
+-- A subscript of a struct is a call, so its result is saved.
+#guard names ["var c = C()", "i[c[0]] += 1"] == some ["c", "$index4_0"]
 -- Two targets in one block have different names.
 #guard names ["xs[idx(1)] += 1", "xs[idx(0)] += 1"] == some ["$index3_0", "$index4_0"]
 -- A target with an error stays, for the check to report it.

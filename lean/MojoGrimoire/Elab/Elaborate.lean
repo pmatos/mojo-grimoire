@@ -105,7 +105,7 @@ def elabStmtLive (ctx : Ctx) (s : Stmt) (after : List Place) : List Place × Lis
   let sl := ctx.sl
   let here (out : List Stmt) : List Place × List Stmt := (liveStmt ctx.prog sl ctx.env s after, out)
   let rest (s' : Stmt) (inner : List Place) (kept : List Place := []) : List Place × List Stmt :=
-    here (s' :: dropsAfter ctx kept (diff (dying sl s inner after) (retained sl ctx.mustWrite after s))
+    here (s' :: dropsAfter ctx [kept] (diff (dying sl s inner after) (retained sl ctx.mustWrite after s))
       (partlyMoved ctx s).contains)
   match s with
   | .ifElse c a b =>

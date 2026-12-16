@@ -36,7 +36,7 @@ variable. An error in that index precedes an error in a following lane
 index. Calls in the assigned value remain in their own operands.
 :::
 
-:::readable MojoGrimoire.Parse.savesIndices MojoGrimoire.Parse.intIndices MojoGrimoire.Parse.placeRunsCall MojoGrimoire.Parse.exprRunsCall MojoGrimoire.Parse.anyRunsCall MojoGrimoire.Parse.indexStays
+:::readable MojoGrimoire.Parse.savesIndices MojoGrimoire.Parse.intIndices MojoGrimoire.Parse.placeRunsCall MojoGrimoire.Parse.exprRunsCall MojoGrimoire.Parse.anyRunsCall MojoGrimoire.Parse.indexStays MojoGrimoire.Parse.indexLate
 *Rule: when indices are saved.* The indices of an augmented assignment are
 saved when one of them runs a call: a function, a method, an initializer,
 or an operator or a subscript of a struct, which are calls too. Then the
@@ -47,8 +47,12 @@ even if `f` changes $`i`.
 Two kinds of index are never saved (`indexStays`). A constant such as `1` or
 `2 - 1` keeps the check of its value before the program runs. A place that is
 the index of an element of an `Int`, such as `i` in `k[i] += f()`, is an
-argument of `__getitem__` and `__setitem__`, which read it after the value.
-So when $`i` is a reference, the program is rejected if `f` invalidates it.
+argument of `__setitem__`, which reads it after the value (`indexLate`). So
+when $`i` is a reference, the program is rejected if `f` invalidates it. If
+such a place runs a call, only the call and the indices in the place are
+saved: in `k[ys[g()]] += f()`, `g` runs once, before `f`, and the element of
+`ys` is read after `f`. A subscript of a struct is a call itself, so its
+result is saved.
 
 When no index runs a call, none is saved, since evaluating them again has no
 effect of its own. Nothing is saved either when the destination has no type
@@ -70,9 +74,9 @@ reference is bound to it.
 ```pins
 MojoGrimoire.Parse.targetCall 2093746185380047175
 
-MojoGrimoire.Parse.bindTarget 16688435450588514932
+MojoGrimoire.Parse.bindTarget 79375367642965370
 
-MojoGrimoire.Parse.saveDestination 15253025853402929828
+MojoGrimoire.Parse.saveDestination 1300085670509320573
 
 MojoGrimoire.Parse.genericIndexArg 13740909591431573889
 
@@ -88,5 +92,7 @@ MojoGrimoire.Parse.anyRunsCall 13367656444485889751
 
 MojoGrimoire.Parse.inElement 10098900668185722379
 
-MojoGrimoire.Parse.indexStays 9299259678649872493
+MojoGrimoire.Parse.indexStays 3801538752724469917
+
+MojoGrimoire.Parse.indexLate 1077727532365464420
 ```

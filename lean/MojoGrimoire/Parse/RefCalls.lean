@@ -26,22 +26,29 @@ A range has no setter. Once its generic index is reached, leave
 that and every following index in place. Otherwise an integer
 conversion or a later index's error could come first (#239).
 An index that `stays` tells is left in place: a constant, whose value is
-checked before the program runs, or one that the write reads late. -/
-def saveDestination (key : Name) (generic element : Place → Bool) (stays : Place → Expr → Bool) :
+checked before the program runs, or one that the write reads late. Of a
+place that the write reads `late` and that runs a call, the call and the
+indices in it are saved, and the place itself is left. -/
+def saveDestination (key : Name) (generic element : Place → Bool) (stays late : Place → Expr → Bool) :
     Place → List Stmt × Place × Bool
   | .var x => ([], .var x, false)
   | .deref x e => ([.refDecl x e], .var x, false)
   | .field p f =>
-    let (bs, q, stop) := saveDestination key generic element stays p
+    let (bs, q, stop) := saveDestination key generic element stays late p
     (bs, .field q f, stop)
   | .transferred p =>
-    let (bs, q, stop) := saveDestination key generic element stays p
+    let (bs, q, stop) := saveDestination key generic element stays late p
     (bs, .transferred q, stop)
   | .index p i =>
-    let (bs, q, stop) := saveDestination key generic element stays p
+    let (bs, q, stop) := saveDestination key generic element stays late p
     let stop := stop || generic p
     if stop || stays p i then (bs, .index q i, stop) else
     let suffix := key ++ "_" ++ toString bs.length
+    match late p i, i with
+    | true, .place r =>
+      let (inner, r, _) := saveDestination suffix generic element stays late r
+      (bs ++ inner, .index q (.place r), false)
+    | _, _ =>
     let held := "$at" ++ suffix
     let (bs, q) := if element p then (bs ++ [.refDecl held (.place q)], .var held) else (bs, q)
     let x := "$index" ++ suffix

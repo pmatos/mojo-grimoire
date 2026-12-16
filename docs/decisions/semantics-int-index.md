@@ -67,7 +67,11 @@ and write its one element. The human ruled on 2026-11-20 that indexing an
   `k[0]` is copied, as the ruling allows.
 - The slots that the index of an assigned element reads late live until the
   store (`lateIndexSlots`), so `k[w.n] = w.n + 1` destroys `w` after it, as
-  the compiler does.
+  the compiler does. For a target of any type passed in registers, the
+  order at the store does not depend on the declarations: what the value
+  used dies first, then what the late index reads, then what the store
+  reads of the value, then the variable that holds the target
+  (`elabAssign`, #1538).
 - `p op= e` evaluates the indices of `p` once
   ([references](semantics-references-calls.md), #1538), so `k[f()] += 1`
   runs `f` once. `p = p op e`, written out, evaluates them twice, as the

@@ -1,0 +1,59 @@
+@fieldwise_init
+struct V(Copyable):
+    var n: Int
+
+@fieldwise_init
+struct I(ImplicitlyCopyable):
+    var n: Int
+
+@fieldwise_init
+struct R(TrivialRegisterPassable):
+    var n: Int
+
+@fieldwise_init
+struct O(Movable):
+    var v: V
+    var i: I
+    var r: R
+    var b: Bool
+    var l: List[Int]
+    var a: Array[Int, 2]
+    var vs: List[V]
+    var rs: List[R]
+    var bs: List[Bool]
+    var id: Int
+
+    def __deinit__(deinit self):
+        print("del", self.id)
+
+def fv(x: O) -> V:
+    print("fv", x.id)
+    return V(1)
+
+def fi(x: O) -> I:
+    print("fi", x.id)
+    return I(1)
+
+def fr(x: O) -> R:
+    print("fr", x.id)
+    return R(1)
+
+def fb(x: O) -> Bool:
+    print("fb", x.id)
+    return True
+
+def fl(x: O) -> List[Int]:
+    print("fl", x.id)
+    return [4]
+
+def fa(x: O) -> Array[Int, 2]:
+    print("fa", x.id)
+    return [4, 5]
+
+def new(id: Int) -> O:
+    return O(V(1), I(1), R(1), False, [1, 2], [3, 4], [V(1)], [R(1)], [True], id)
+
+def main():
+#each
+    $body
+#end

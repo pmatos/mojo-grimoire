@@ -94,19 +94,31 @@ def keptSlots (ctx : Ctx) : Expr → List Place
     ctx.owned.filter (locSlots ctx.prog ctx.sl ctx.env e).contains
   | _ => []
 
-/-- The statements that drop the slots `d` that die at a statement, given
-the slots `kept` that a reference its operation returns keeps until the
-statement reads it: the others die first, then those and the slots that
-hold one of them, both in the order of `owned` (#407, #422). A part that
-a dying slot holds dies with it, whichever of the two it falls in (#396). -/
-def dropsAfter (ctx : Ctx) (kept d : List Place) (ifPresent : Place → Bool := fun _ => false) :
-    List Stmt :=
-  if kept.isEmpty then drops ctx.owned d ifPresent
-  else
-    let d := outerOnly (ctx.owned.filter d.contains)
+/-- The statements that drop the slots `d`, those that each group of `kept`
+keeps after the others, and the first group's last: a group keeps its slots
+and the slots that hold one of them. Within a group they die in the order of
+`owned`. -/
+def dropGroups (owned : List Place) (ifPresent : Place → Bool) :
+    List (List Place) → List Place → List Stmt
+  | [], d => drops owned d ifPresent
+  | kept :: rest, d =>
     let holds (q : Place) := kept.any fun k => k == q || belowPlace q k
-    drops ctx.owned (d.filter fun q => !holds q) ifPresent ++
-      drops ctx.owned (d.filter holds) ifPresent
+    dropGroups owned ifPresent rest (d.filter fun q => !holds q) ++
+      drops owned (d.filter holds) ifPresent
+
+/-- The statements that drop the slots `d` that die at a statement, in the
+order of the groups `kept` (`dropGroups`), such as the slots that a reference
+its operation returns keeps until the statement reads it (#407, #422). A part
+that a dying slot holds dies with it, whichever group it falls in (#396). -/
+def dropsAfter (ctx : Ctx) (kept : List (List Place)) (d : List Place)
+    (ifPresent : Place → Bool := fun _ => false) : List Stmt :=
+  dropGroups ctx.owned ifPresent kept (outerOnly (ctx.owned.filter d.contains))
+
+/-- The slots that the store of the value `e` reads: those of a place, and
+those that a reference that a call returns may point into. -/
+def storedSlots (ctx : Ctx) : Expr → List Place
+  | .place q => locSlots ctx.prog ctx.sl ctx.env (.place q)
+  | e => keptSlots ctx e
 
 /-- The slots that the index of the target `p` reads after the value of the
 assignment is evaluated: `p` is an element of an `Int`, whose setter takes
@@ -121,16 +133,21 @@ def lateIndexSlots (ctx : Ctx) (p : Place) : List Place :=
 
 /-- The elaboration of the assignment `p = e`, given the slots live after
 it. The indices of `p` are evaluated first, and a slot whose last use is
-one of them dies there (#306), but what the index of an element of an
-`Int` reads late (`lateIndexSlots`) dies after the store. The old value dies with the values `e` last
-uses, before or at the store, unless it dies at the top of `e` too
-(`storeSplit`); a whole slot's new value that is not live after the
-statement dies last, with the assigned parts it holds (#252), and so does
-a variable that holds an assigned part and is not live after it, with its
-parts, unless it dies before the store or holds a slot that a reference
-`e` returns keeps, which `dropsAfter` orders (#453). The other parts of
-such a variable stay live while `e` is evaluated, so that it dies whole,
-even when they are a parameter's (#453). -/
+one of them dies there (#306), but what the index of an element of an `Int`
+reads late (`lateIndexSlots`) dies after the store. The old value dies with
+the values `e` last uses, before or at the store, unless it dies at the top
+of `e` too (`storeSplit`).
+
+A value passed in registers, such as an `Int`, is stored once it is there.
+So the slots that die after it die in this order, however they are declared:
+what `e` used, what the index reads late, what the store reads of `e`
+(`storedSlots`), and the variable that holds the target (#1538). Any other
+value is built in the target, and its slots die in the order of `owned`, but
+for those that a reference `e` returns keeps. When `e` reads the old value,
+the target dies last: a whole slot with its new value, with the assigned
+parts it holds (#252), or a variable that holds an assigned part (#453). The
+other parts of such a variable stay live while `e` is evaluated, so that it
+dies whole, even when they are a parameter's (#453). -/
 def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List Stmt :=
   let sl := ctx.sl
   let target := if sl.isSlot p then sl.above p else sl.of p
@@ -148,15 +165,12 @@ def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List St
     (retained sl ctx.mustWrite after (.assign p e))) pending
   let d := ctx.owned.filter (diff e'.uses (union (moves sl e) (union gone live))).contains
   let guarded := (union pending (partlyMoved ctx (.assign p e))).contains
+  let stored := (placeTyOf ctx.prog ctx.env p).any (byValueIn ctx.prog)
+  let kept := if stored then [target, storedSlots ctx e, read] else [keptSlots ctx e]
   match (storeSplit ctx p e e'.out d).map (diff · (locSlots ctx.prog sl ctx.env e)) with
-  | none => .assign q out :: dropsAfter ctx (keptSlots ctx e) dead guarded
+  | none => .assign q out :: dropsAfter ctx kept dead guarded
   | some pre =>
-    let kept := keptSlots ctx e
-    let holders := (outerOnly dead).filter fun r =>
-      r != p && underAny [r] p && !underAny pre r && !kept.any fun k => k == r || belowPlace r k
     .assign q (beforeStore out pre) ::
-      (dropsAfter ctx kept (dead.filter fun r => !underAny (p :: pre ++ holders) r) guarded ++
-        drops ctx.owned ((outerOnly dead).filter fun r => r == p || holders.contains r)
-          fun r => r != p && guarded r)
+      dropsAfter ctx ((p :: target) :: kept) (dead.filter fun r => r == p || !underAny pre r) fun r => r != p && guarded r
 
 end MojoGrimoire.Elab

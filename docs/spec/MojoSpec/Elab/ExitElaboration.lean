@@ -24,7 +24,7 @@ operands, and the uses, transfers and drops of a place’s indices, including th
 for any fixed schedule of releases after copies.
 :::
 
-:::readable MojoGrimoire.Elab.borrowOf_exits MojoGrimoire.Elab.borrowArgs_exits MojoGrimoire.Elab.buildInPlace_exits MojoGrimoire.Elab.keptSlots_exits MojoGrimoire.Elab.storeSplit_exits MojoGrimoire.Elab.lateIndexSlots_exits MojoGrimoire.Elab.elabAssign_exits
+:::readable MojoGrimoire.Elab.borrowOf_exits MojoGrimoire.Elab.borrowArgs_exits MojoGrimoire.Elab.buildInPlace_exits MojoGrimoire.Elab.keptSlots_exits MojoGrimoire.Elab.storedSlots_exits MojoGrimoire.Elab.storeSplit_exits MojoGrimoire.Elab.lateIndexSlots_exits MojoGrimoire.Elab.elabAssign_exits
 *Theorem.* An assignment borrows the same places and keeps the same
 slots until the store, those of an index read late included. A value built in place still replaces the same
 value. All destruction before and after the store stays in the same
@@ -70,4 +70,6 @@ MojoGrimoire.Elab.elabPrintArgs_exits 8308633826008475265
 MojoGrimoire.Elab.elabReturn_exits 221774249693431938
 
 MojoGrimoire.Elab.lateIndexSlots_exits 12048178843169448419
+
+MojoGrimoire.Elab.storedSlots_exits 15389493952740313568
 ```

@@ -197,9 +197,9 @@ convention (`tracks_passPlace`, `Check/ElaborationDropPass`).
   `noMatchingInit .int` in its typing of the indices of an inferred
   `S.__getitem__` call. In a type-phase state without every check, that
   error comes only from `rejectIntLiteral`'s `instThrow`, which then
-  fires only inside `rejectIntElem`'s every-check rerun (`lenMisfit`
-  gives none for `Int`, and no fit `.init .int` is built). So the class
-  question for `typeFirst` reduces to the rerun (part 5): the premise
+  fired only inside the every-check rerun of `rejectIntElem`, which #1538
+  removed (`lenMisfit` gives none for `Int`, and no fit `.init .int` is
+  built). So the class question for `typeFirst` reduces to the rerun (part 5): the premise
   that the call step takes for a rerun must also say that the rerun
   fails with `noMatchingInit .int` in both checks or in neither.
 - **`rejectIntElemArg` in `checkArg`'s place arm.** A place through the

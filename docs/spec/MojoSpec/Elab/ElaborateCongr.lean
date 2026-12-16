@@ -60,7 +60,7 @@ MojoGrimoire.Elab.retained_congr 3992301214910760422
 
 MojoGrimoire.Elab.drops_congr 18001941287928382220
 
-MojoGrimoire.Elab.dropsAfter_congr 15957896663354660283
+MojoGrimoire.Elab.dropsAfter_congr 16369995225645991048
 
 MojoGrimoire.Elab.elabPrintOps_congr 10342077537985875370
 

@@ -76,12 +76,16 @@ def inElement (prog : Program) (env : TyEnv) : Place → Bool
   | .field p _ | .transferred p => inElement prog env p
   | .index p _ => env.placeTy prog p != some .int
 
+/-- Whether the write to `p[i]` reads the index `i` after the value: `p` is
+an `Int`, whose setter takes the index as an argument, and `i` is an `Int`
+place. A subscript of a struct is a call, as its inferred form shows. -/
+def indexLate (prog : Program) (env : TyEnv) (p : Place) (i : Expr) : Bool :=
+  env.placeTy prog p == some .int && inferExpr prog env .int i matches (.place _, some .int)
+
 /-- Whether the index `i` of the place `p` is not saved: a constant, or a
-place that runs no call in an element of an `Int`, whose getter and setter
-take the index as an argument and read it after the value. -/
+place that the write reads late and that runs no call. -/
 def indexStays (prog : Program) (env : TyEnv) (p : Place) (i : Expr) : Bool :=
-  (constInt i).isSome ||
-    (env.placeTy prog p == some .int && i matches .place _ && !exprRunsCall i)
+  (constInt i).isSome || (indexLate prog env p i && !exprRunsCall (inferExpr prog env .int i).1)
 
 /-- Save the call's location before a write. An augmented assignment
 also saves computed indices for the read and write. Their names end in the
@@ -97,7 +101,8 @@ def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × St
       | some (x, _) => some x
       | none => if savesIndices prog env p then some (toString env.vars.length) else none
     let generic := fun q => genericIndexArg (env.placeTy prog q) "__getitem__"
-    let (bindings, q, _) := saveDestination key generic (inElement prog env) (indexStays prog env) p
+    let (bindings, q, _) := saveDestination key generic (inElement prog env) (indexStays prog env)
+      (indexLate prog env) p
     pure (bindings, .expr (.call f [.place q, rhs]))
   | _ => none
 

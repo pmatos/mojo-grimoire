@@ -17,7 +17,9 @@ The compiler reads `r` after the value and reports
 `invalidatedReference`. The specification reads only the last index then,
 so it accepts the program, which prints `5`. For the same reason a value
 whose last use is the index `w.n` in `k[w.n][0] = v(1)` is destroyed
-before `v` runs, where the compiler destroys it after. In
-`k[same(w).n] += v(1)`, where `same` returns a reference, so does the
-last index
+before `v` runs, where the compiler destroys it after.
+
+In `k[i] += zero(i)`, where `zero` sets `i` to 0, the compiler also reads the
+old element with the new `i`. The specification reads it with the old one,
+so with `i = 1` it fails with `indexOutOfBounds`
 ([#1566](https://github.com/pmatos/mojo-grimoire/issues/1566)).
