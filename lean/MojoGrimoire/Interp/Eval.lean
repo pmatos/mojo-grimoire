@@ -95,8 +95,8 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := f
     | .binary .and a b => evalLogic prog n env false a b [] []
     | .binary .or a b => evalLogic prog n env true a b [] []
     | .binary op a b => do
-      let os := [← evalOperand prog n env a, ← evalOperand prog n env b]
-      let [x, y] ← loadFirst Operand.rank (loadOperand prog n env) os | stuck "two operands"
+      let x ← evalOperand prog n env a
+      let (x, y) ← loadPair (loadOperand prog n env) x (← evalOperand prog n env b)
       binary op x y
     | .list .int [e] => evalExpr prog n env e
     | .list t es => do
@@ -130,7 +130,8 @@ def dropAll (prog : Program) (fuel : Nat) (env : Env) (ps : List Place) : EvalM 
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <| ps.forM fun p => do destroyRef (← placeRef prog n env p) (destroy prog n)
 
-/-- The operand `e`: a place, returned reference or literal is located; a late subscript has its arguments evaluated and its getter called when read; the rest is evaluated, and a literal `standing` is built at once (`standingOperand`). -/
+/-- The operand `e`, located or evaluated as `Operand` says. A literal `standing` is built here
+(`standingOperand`). -/
 def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := false) :
     EvalM Operand :=
   match fuel with
@@ -168,7 +169,7 @@ def loadOperand (prog : Program) (fuel : Nat) (env : Env) (o : Operand) : EvalM 
     | .getter fd args pre early post => do
       (← loadGetter prog n env fd args pre early post).read
 
-/-- Calls the getter `fd` of a late subscript, releasing `pre`, `early` and `post`. -/
+/-- Calls the getter `fd` of a late subscript, releasing `pre`, `early` and `post`, also if it raises. -/
 def loadGetter (prog : Program) (fuel : Nat) (env : Env) (fd : FunDecl) (args : List Pending)
     (pre early post : List Place) : EvalM Result :=
   match fuel with
@@ -176,18 +177,18 @@ def loadGetter (prog : Program) (fuel : Nat) (env : Env) (fd : FunDecl) (args : 
   | n + 1 => nested 2 do
     let as ← loadArgs prog n env args
     dropAll prog n env pre
-    let r ← callFun prog n fd as fun _ as => do
+    let r ← releasing (dropAll prog n env (early ++ post)) <| callFun prog n fd as fun _ as => do
       dropAll prog n env early
       dropMade (destroy prog n) (fun _ => pure ()) as (madeBy 0 [] args)
     dropAll prog n env post
     pure r
 
-/-- The arguments of a call read, late subscripts first (`loadFirst`). -/
-def loadArgs (prog : Program) (fuel : Nat) (env : Env) (ps : List Pending) :
-    EvalM (List Arg) :=
+/-- The arguments of a call read (`loadPending`). -/
+def loadArgs (prog : Program) (fuel : Nat) (env : Env) (ps : List Pending)
+    (reflected := false) : EvalM (List Arg) :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => nested 1 <| loadFirst Pending.rank (loadArg prog n env) ps
+  | n + 1 => nested 1 <| loadPending (loadArg prog n env) (destroy prog n) ps reflected
 
 /-- The argument that the pending argument `p` gives once it is read. -/
 def loadArg (prog : Program) (fuel : Nat) (env : Env) (p : Pending) : EvalM Arg :=
@@ -216,7 +217,7 @@ def evalLogic (prog : Program) (fuel : Nat) (env : Env) (isOr : Bool) (a b : Exp
 
 /-- The arguments `args` for `params`, in reverse order in `acc`; each spends a unit. -/
 def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
-    (args : List Expr) (acc : List Pending := []) : EvalM (List Pending) :=
+    (args : List Expr) (acc : List Pending := []) (setter := false) : EvalM (List Pending) :=
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => match prms, args with
@@ -224,9 +225,10 @@ def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
       let copyResult a := match n with
         | 0 => fail .outOfFuel
         | k + 1 => evalResult prog k env a
-      let arg ← nested 1 <| prepareArg prog (placeRef prog n env) (evalOperand prog n env)
+      let arg ← nested 1 <| prepareArg prog (placeRef prog n env)
+        (assignedOperand setter rest (evalExpr prog n env · true) (evalOperand prog n env))
         (evalResult prog n env ·) copyResult prm a >>= intElemArg prog env prm a
-      evalArgs prog n env tail rest (arg :: acc)
+      evalArgs prog n env tail rest (arg :: acc) setter
     | _, _ => nested 1 (pure acc.reverse)
 
 /-- Calls `fd` with `args`, then `fin` on its result and arguments. -/
@@ -266,11 +268,11 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
           let _ ← callFun prog n (initReturns fd) (.place self :: rest) fun _ as => fin 1 ps (take self) as
           pure (.value (← if discard then pure .none else readRef self))
         | none => do
-          let v ← fieldwiseValue sd (evalOperand prog n env) (loadOperand prog n env) args
+          let v ← fieldwiseValue prog sd (evalOperand prog n env) (loadOperand prog n env) (destroy prog n) args
           finishValue v
       | none, some fd, _, _ => do
-        let ps ← evalArgs prog n env (callParams fd args) args
-        let as ← loadArgs prog n env ps
+        let ps ← evalArgs prog n env (callParams fd args) args [] (setterCallee f)
+        let as ← loadArgs prog n env ps (reflectedCallee f)
         dropAll prog n env pre
         callFun prog n fd as fun r as => fin 0 ps (pure r.owned) as
       | none, none, "print", args =>

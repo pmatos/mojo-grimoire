@@ -1,0 +1,22 @@
+{"template": "literal_assigned_getter.template", "cases": [
+{"name": "literal_load_s_00", "statements": ["k[[m.n, 1]] = [m[0], 1]"], "outcome": "finished", "stdout": ["del X 1", "del 1", "--", "getM 11", "set [11, 1] [11, 1]", "after"]},
+{"name": "literal_load_s_01", "statements": ["k[[m[0], 1]] = [m.n, 1]"], "outcome": "finished", "stdout": ["del X 1", "del 1", "--", "getM 11", "set [11, 1] [1, 1]", "after"]},
+{"name": "literal_load_s_02", "statements": ["k[[m.n, m[0]]] = [m.n, m[0]]"], "outcome": "finished", "stdout": ["del X 1", "del 1", "--", "getM 11", "getM 21", "set [11, 21] [11, 11]", "after"]},
+{"name": "literal_load_s_03", "statements": ["k[[m.n, 1]] = x[m[0]]"], "outcome": "finished", "stdout": ["del 1", "--", "getM 11", "getX 2", "del X 2", "set [11, 1] [2, 8]", "after"]},
+{"name": "literal_load_s_04", "statements": ["k[[x.n, 1]] = x[0]"], "outcome": "finished", "stdout": ["del 1", "--", "getX 2", "del X 2", "set [2, 1] [2, 8]", "after"]},
+{"name": "literal_load_s_05", "statements": ["k[[m.n, 1]] = [bump(m), 1]"], "outcome": "finished", "stdout": ["del X 1", "del 1", "--", "bump 2", "set [2, 1] [2, 1]", "after"]},
+{"name": "literal_load_s_06", "statements": ["k[[bump(m), 1]] = [m.n, 1]"], "outcome": "finished", "stdout": ["del X 1", "del 1", "--", "bump 2", "set [2, 1] [2, 1]", "after"]},
+{"name": "literal_load_s_07", "statements": ["k[[m.n, 1]] = [m.n, bump(m)]"], "outcome": "finished", "stdout": ["del X 1", "del 1", "--", "bump 2", "set [2, 1] [2, 2]", "after"]},
+{"name": "literal_load_s_08", "statements": ["x[m[0]] = [m.n, 1]"], "outcome": "finished", "stdout": ["del 1", "--", "getM 11", "setX 11 [1, 1]", "del X 1", "after"]},
+{"name": "literal_load_s_09", "statements": ["x[m.n] = [m[0], 1]"], "outcome": "finished", "stdout": ["del 1", "--", "getM 11", "setX 11 [11, 1]", "del X 1", "after"]},
+{"name": "literal_load_s_10", "statements": ["x[m[0]] = [m.n, m[0]]"], "outcome": "finished", "stdout": ["del 1", "--", "getM 11", "getM 21", "setX 21 [11, 11]", "del X 1", "after"]},
+{"name": "literal_load_s_11", "statements": ["y[m[0]] = [m.n, 1]"], "outcome": "finished", "stdout": ["del X 1", "del 1", "--", "getM 11", "setY 11 [1, 1]", "after"]},
+{"name": "literal_load_s_12", "statements": ["m[m.n] = m[0]"], "outcome": "finished", "stdout": ["del X 1", "del 1", "--", "getM 11", "setM 11 11", "after"]},
+{"name": "literal_load_s_13", "statements": ["m[m[0]] = m.n"], "outcome": "finished", "stdout": ["del X 1", "del 1", "--", "getM 11", "setM 11 11", "after"]},
+{"name": "literal_load_s_14", "statements": ["x[x.n] = x[0]"], "outcome": "finished", "stdout": ["del 1", "--", "getX 2", "setX 2 [2, 8]", "del X 2", "after"]},
+{"name": "literal_load_s_15", "statements": ["k[[g.n, 1]] = [m[0], g.n]"], "outcome": "finished", "stdout": ["del X 1", "--", "getM 11", "del 1", "set [1, 1] [11, 1]", "after"]},
+{"name": "literal_load_s_16", "statements": ["k[[g.n, 1]] = [g.n, m[0]]"], "outcome": "finished", "stdout": ["del X 1", "--", "getM 11", "del 1", "set [1, 1] [1, 11]", "after"]},
+{"name": "literal_load_s_17", "statements": ["x[m[0]] = [m.n + 1, m.n]"], "outcome": "finished", "stdout": ["del 1", "--", "getM 11", "setX 11 [2, 1]", "del X 1", "after"]},
+{"name": "literal_load_s_18", "statements": ["k[[m.n, 1]] = xs"], "outcome": "finished", "stdout": ["del X 1", "del 1", "--", "set [1, 1] [4, 5]", "after"]},
+{"name": "literal_load_s_19", "statements": ["x[0] = [m.n, m[0]]"], "outcome": "finished", "stdout": ["del 1", "--", "getM 11", "setX 0 [11, 11]", "del X 1", "after"]}
+]}

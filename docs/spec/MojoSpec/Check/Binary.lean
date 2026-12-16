@@ -73,7 +73,8 @@ left Boolean selects its known exit state. This also applies when the
 logical operator has no cleanup of its own. For an
 ordinary binary operation the cleanups follow its operands. A wrapped
 literal releases its own places at the binary operation's load, after
-any getters in the literal have been loaded.
+any getters in the literal have been loaded, and after the getter of a
+subscript read late on its right.
 :::
 
 :::readable MojoGrimoire.Check.heldLeft
@@ -273,7 +274,7 @@ of operands gives `arityMismatch` (`invertTy`).
 ```pins
 MojoGrimoire.Check.checkLogicTemps 7953292219034559298
 
-MojoGrimoire.Check.checkBinaryTemps 8641937897012465880
+MojoGrimoire.Check.checkBinaryTemps 8039744323174981410
 
 MojoGrimoire.Check.heldLeft 10492955988644501430
 

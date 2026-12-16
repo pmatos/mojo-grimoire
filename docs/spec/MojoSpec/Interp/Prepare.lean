@@ -79,15 +79,7 @@ is, and the two are compared. The receiver's evaluation and the operand's
 are supplied by the caller.
 :::
 
-:::readable MojoGrimoire.Interp.fieldwiseValue
-*Fieldwise construction.* Evaluate the arguments in order. Read the
-operands in the order given by `fieldRank`, pairing each with its declared
-field. Narrow each value when storing it in the new struct.
-:::
-
 ```pins
-MojoGrimoire.Interp.fieldwiseValue 2643147193565380301
-
 MojoGrimoire.Interp.receiverPending 9819312265049685343
 
 MojoGrimoire.Interp.methodParams 4519200665531163818
@@ -111,7 +103,6 @@ MojoGrimoire.Interp.seqMethodCall 15482143194569003250
 MojoGrimoire.Interp.readMethodArg 17267423928797190947
 
 MojoGrimoire.Interp.seqMethodValue 13450449254334187177
-
 MojoGrimoire.Interp.indexedRef 6647614234217393681
 
 MojoGrimoire.Interp.placePart 11611937876996807550

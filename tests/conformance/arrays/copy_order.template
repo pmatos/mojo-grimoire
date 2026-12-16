@@ -1,0 +1,76 @@
+struct W(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(mut self, i: Int) raises -> Int:
+        print("get", self.n, i)
+        if i == 9:
+            raise Error("bad")
+        self.n += 10
+        return self.n + i
+
+    def __setitem__(mut self, i: Int, v: Int):
+        self.n = v
+
+    def __deinit__(deinit self):
+        print("del W", self.n)
+
+
+@fieldwise_init
+struct Q(Movable):
+    var w: W
+    var k: Int
+    var v: W
+
+
+@fieldwise_init
+struct L(Movable):
+    var w: W
+    var k: List[Int]
+    var v: W
+
+
+def mk(n: Int) -> W:
+    print("mk", n)
+    return W(n)
+
+
+def gv(k: Int, var w: W):
+    print("gv", w.n, k)
+
+
+def vg(var w: W, k: Int):
+    print("vg", w.n, k)
+
+
+def vgv(var w: W, k: Int, var v: W):
+    print("vgv", w.n, k, v.n)
+
+
+def gvg(a: Int, var w: W, b: Int):
+    print("gvg", a, w.n, b)
+
+
+def lv(a: List[Int], var w: W, b: Int):
+    print("lv", a, w.n, b)
+
+
+def vlv(var w: W, a: List[Int], var v: W):
+    print("vlv", w.n, a, v.n)
+
+
+def lw(a: List[W], var w: W, b: Int):
+    print("lw", len(a), w.n, b)
+
+
+def main() raises:
+    var y = W(7)
+    var z = W(100)
+    var u = W(1000)
+    print("--")
+#each
+    $body
+#end
+    print("after")

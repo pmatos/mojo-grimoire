@@ -1,0 +1,39 @@
+import VersoManual
+import MojoGrimoire.Check.ArgLoad
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "How a call obtains an argument" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Check.literalArg MojoGrimoire.Check.literalArg_other MojoGrimoire.Check.sizeOf_literalArg_le MojoGrimoire.Check.argChecked MojoGrimoire.Check.argChecked_place MojoGrimoire.Check.argChecked_other MojoGrimoire.Check.sizeOf_argChecked_le
+A call argument that the explicit form wrapped in the drops its literal build makes is checked as the literal itself. An operand of a literal, and a subscript's index, keep their own check with their drops, since no call reads their operation's arguments after them.
+:::
+
+:::readable MojoGrimoire.Check.argLoadOf MojoGrimoire.Check.literalStands
+*Definition: the literal that a subscript assignment assigns.* In `q[i] = [...]` the literal is built as it is evaluated, before the index is read, as the value of a declaration is. A literal among its elements is built in its turn, at any depth. In `q.__setitem__(i, [...])` the literal is an argument like any other, built once every argument is evaluated.
+:::
+
+```pins
+MojoGrimoire.Check.literalArg 13054826759898262254
+
+MojoGrimoire.Check.literalArg_other 4139703810824957820
+
+MojoGrimoire.Check.sizeOf_literalArg_le 9056138002528945693
+
+MojoGrimoire.Check.argChecked 11164106242054620853
+
+MojoGrimoire.Check.argChecked_place 9422944053843134848
+
+MojoGrimoire.Check.argChecked_other 14039173900352866912
+
+MojoGrimoire.Check.sizeOf_argChecked_le 18093830912652741232
+
+MojoGrimoire.Check.argLoadOf 6129919774934818117
+
+MojoGrimoire.Check.literalStands 13867636975201896988
+```

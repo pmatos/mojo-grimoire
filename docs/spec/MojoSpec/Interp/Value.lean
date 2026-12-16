@@ -78,14 +78,6 @@ value stays as it is. The integer an integer value is is itself for an
 $`\mathsf{Int}`, and the wrapped value for an integer literal.
 :::
 
-:::readable MojoGrimoire.Interp.trivialType MojoGrimoire.Interp.trivialStructs
-*Trivial destruction.* An integer, a Boolean, a function or `None` needs
-no destruction. An array inherits this property from its element type.
-A struct needs no destruction if it has no destructor and each field
-needs none. A list owns its storage. A moved element has already left
-its slot.
-:::
-
 :::readable MojoGrimoire.Interp.Ref MojoGrimoire.Interp.Step MojoGrimoire.Interp.Value.get MojoGrimoire.Interp.Value.set
 *Definition: parts of a value.* A path of steps names a part of a value:
 each step selects a struct field, a list's `_len`, or an element of a list
@@ -124,10 +116,6 @@ elements written so, separated by `, ` between brackets: `[1, 2]`,
 :::
 
 ```pins
-MojoGrimoire.Interp.trivialStructs 3253124860812967544
-
-MojoGrimoire.Interp.trivialType 14489553411593457978
-
 MojoGrimoire.Interp.Ref 10512971760788017639
 
 MojoGrimoire.Interp.grownCapacity 11059263460611305980

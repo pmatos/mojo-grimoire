@@ -176,7 +176,7 @@ as it was.
 :::
 
 :::readable MojoGrimoire.Check.ArgLoad MojoGrimoire.Check.ArgLoad.borrowedBy
-*Definition: how an argument is loaded.* Calls and collection literals retain their operands until load. So do the built-in list methods, which borrow no integer literal.
+*Definition: how an argument is loaded.* Calls and collection literals retain their operands until load. So do the built-in list methods, which borrow no integer literal. The literal that a subscript assignment assigns is built at once instead, as the value of a declaration is.
 An ordinary call borrows an argument passed to a parameter that is neither `var` nor `deinit`, and a one-element literal of $`\mathsf{Int}`s in it is then a borrowed integer literal.
 :::
 
@@ -239,7 +239,7 @@ MojoGrimoire.Check.passPlace 10710725025330973808
 
 MojoGrimoire.Check.typeFirst 5217489033469170691
 
-MojoGrimoire.Check.ArgLoad 5893403720911883365
+MojoGrimoire.Check.ArgLoad 1976052119903615204
 
 MojoGrimoire.Check.placeDrops 224160571696255515
 
@@ -247,8 +247,7 @@ MojoGrimoire.Check.exprDrops 4348940481421368933
 
 MojoGrimoire.Check.exprsDrops 7326167548376719139
 
-MojoGrimoire.Check.ArgLoad.borrowedBy 14158073789765569335
-
+MojoGrimoire.Check.ArgLoad.borrowedBy 1196771146880211812
 
 MojoGrimoire.Check.requireMutableArg 7730122465879352033
 

@@ -37,15 +37,16 @@ theorem elabExpr_exits (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) 
   cases e <;> simp only [elabExpr, elabOps_exits, elabExpr_exits, elabPlaceSum_exits, elabLate_exits,
     directArgs_exits, directOf_exits, locOperand_exits, opKeep_exits, placeUses_exits,
     literalReads_exits, opAt_exits, transferredIn_exits, withExits_sl, uses_exits,
-    transferredArgs_exits, refSlots_exits, copies, inTurn_exits, firstLoadUses, laterLoadUses,
-    loadUses_exits] <;> rfl
+    transferredArgs_exits, refSlots_exits, copies, inTurn_exits, firstLoadUses, secondLoadUses, laterLoadUses,
+    getterFirst, loadUses_exits, lateUses_exits] <;> rfl
 termination_by structural e
 
-theorem elabOps_exits (ctx : Ctx) (es : List Expr) (after held : List Place)
+theorem elabOps_exits (ctx : Ctx) (es : List Expr) (after held : List Place) {order : OperandOrder}
     (copies : List (List Place)) :
-    elabOps (ctx.withExits x) es after held copies = elabOps ctx es after held copies := by
+    elabOps (ctx.withExits x) es after held copies order = elabOps ctx es after held copies order := by
   cases es <;> simp only [elabOps, elabOps_exits, elabLate_exits, elabExpr_exits, argLoads,
-    loadUses_exits, placeUses_exits, literalReads_exits, inTurn_exits, plain_exits] <;> rfl
+    loadUses_exits, placeUses_exits, literalReads_exits, lateUses_exits, getterKeeps_exits, inTurn_exits,
+    valueOf_exits, plain_exits] <;> rfl
 termination_by structural es
 
 theorem elabLate_exits (ctx : Ctx) (e : Expr) (after held due : List Place) :
@@ -105,7 +106,9 @@ theorem elabPrintOps_exits (args : List Expr) (A : List Place) (es : List Expr) 
 
 theorem elabPrintArgs_exits (args : List Expr) (after : List Place) :
     elabPrintArgs (ctx.withExits x) args after = elabPrintArgs ctx args after := by
-  simp only [elabPrintArgs, elabPrintOps_exits, placeUses_exits]
+  have keeps : getterKeeps (ctx.withExits x) = getterKeeps ctx :=
+    funext fun e => by simp only [getterKeeps_exits]
+  simp only [elabPrintArgs, elabPrintOps_exits, placeUses_exits, keeps]
   rfl
 
 theorem elabReturn_exits : elabReturn (ctx.withExits x) = elabReturn ctx := by

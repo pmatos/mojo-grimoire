@@ -199,7 +199,7 @@ makes them and destroys them again. Those made in a call's arguments that
 die at the call die with its temporaries, the last made first.
 :::
 
-:::readable MojoGrimoire.Core.methodCallee MojoGrimoire.Core.calleeMethod MojoGrimoire.Core.inPlaceCallee MojoGrimoire.Core.boolTest
+:::readable MojoGrimoire.Core.methodCallee MojoGrimoire.Core.calleeMethod MojoGrimoire.Core.setterCallee MojoGrimoire.Core.reflectedCallee MojoGrimoire.Core.inPlaceCallee MojoGrimoire.Core.boolTest
 *Definition: method callees.* A call may name the method $`m` of the
 struct $`S` as a function, $`S.m`, which takes the receiver as its first
 argument, as Mojo's $`S.m(r, \ldots)` does: inference makes such a call of
@@ -208,8 +208,9 @@ method, and of a method call written through the struct's name,
 $`S.m(r, \ldots)`. A reflected callee $`{\sim}S.m` swaps the
 method's first two parameters: a reflected operator, such as $`a + b`
 that calls $`b.\mathtt{\_\_radd\_\_}(a)`, evaluates its operands left to
-right and passes the right one as the receiver. No name of a program
+right and passes the right one as the receiver (`reflectedCallee`). No name of a program
 holds `.` or `~`, so no such callee names a function or a struct. The
+setter callee is the one that $`q[i] = e` calls. The
 in-place callees, of `__iadd__`, `__isub__` and `__imul__`, are those
 that $`p \mathrel{+}= e`, $`p \mathrel{-}= e` and $`p \mathrel{\times}= e`
 call. A call of $`S.\mathtt{\_\_bool\_\_}` with one operand is the test
@@ -245,7 +246,7 @@ MojoGrimoire.Core.methodCallee 14960764588044258106
 
 MojoGrimoire.Core.calleeMethod 12376173765103263475
 
-MojoGrimoire.Core.inPlaceCallee 66831210327192047
+MojoGrimoire.Core.inPlaceCallee 12206941056418080988
 
 MojoGrimoire.Core.boolTest 9524934632135215888
 
@@ -268,4 +269,8 @@ MojoGrimoire.Core.refCallsIn 11408610981142751597
 MojoGrimoire.Core.Stmt.refCalls 1274052793807496599
 
 MojoGrimoire.Core.rootTemps 4705107940402127017
+
+MojoGrimoire.Core.setterCallee 9659537035263435570
+
+MojoGrimoire.Core.reflectedCallee 13776870662275014099
 ```

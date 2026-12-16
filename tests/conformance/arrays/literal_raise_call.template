@@ -1,0 +1,114 @@
+struct C(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __deinit__(deinit self):
+        print("del C", self.n)
+
+
+struct E(Movable):
+    var n: Int
+
+    def __init__(out self):
+        self.n = 9
+
+    def __getitem__(self, i: Int) raises -> Int:
+        print("getE", i)
+        if i == 0:
+            raise Error("bad")
+        return i
+
+    def __setitem__(mut self, i: Int, v: Int):
+        self.n = v
+
+
+@fieldwise_init
+struct P(Movable):
+    var a: List[C]
+    var b: Int
+
+
+def f(a: List[C], b: Int):
+    print("f", len(a), b)
+
+
+def fv(var a: List[C], b: Int):
+    print("fv", len(a), b)
+
+
+def ff(a: List[C], b: List[C], c: Int):
+    print("ff", len(a), len(b), c)
+
+
+def fm(a: List[C], b: Int, c: List[C]):
+    print("fm", len(a), b, len(c))
+
+
+def fl(a: List[List[C]], b: Int):
+    print("fl", len(a), b)
+
+
+def mk(n: Int) -> C:
+    print("mk", n)
+    return C(n)
+
+
+def r(n: Int) raises -> Int:
+    raise Error("r")
+
+
+def two(a: Int, b: List[C], c: Int):
+    print("two", a, len(b), c)
+
+
+def gi(a: List[Int], b: Int):
+    print(a, b)
+
+
+def c1(var a: C, b: List[C], c: Int):
+    print("c1", a.n, len(b), c)
+
+
+def c2(a: C, b: List[C], c: Int):
+    print("c2", a.n, len(b), c)
+
+
+def c3(b: List[C], a: C, c: Int):
+    print("c3", a.n, len(b), c)
+
+
+def c4(b: List[C], c: Int, a: C):
+    print("c4", a.n, len(b), c)
+
+
+def c5(b: List[C], var a: C, c: Int):
+    print("c5", a.n, len(b), c)
+
+
+@fieldwise_init
+struct O(Movable):
+    var n: Int
+
+    def m(self, a: List[C], b: Int):
+        print("m", len(a), b)
+
+
+@fieldwise_init
+struct PC(Movable):
+    var a: C
+    var b: List[C]
+    var c: Int
+
+
+def main():
+    var e = E()
+    var c = C(11)
+    var d = C(12)
+    var h = C(13)
+    print("--")
+#each
+    $body
+#end
+    print("after")

@@ -7,8 +7,8 @@ Mojo loads late retains its receiver and releases its slots at load, in
 the order the consuming operation reads its operands. Borrowed arguments
 must remain available after pre-call destruction.
 
-Ordinary calls copy `var` arguments before they load deferred getters. A
-borrowed one-element integer literal retains its operand until that load,
+Ordinary calls copy `var` arguments among the deferred getters, in operand
+order (#1148). A borrowed one-element integer literal retains its operand until that load,
 including the fill of any temporary cell named for it.
 
 A collection literal retained as an argument or a printed operand

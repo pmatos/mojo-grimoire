@@ -28,7 +28,7 @@ or `deinit self` on `q^` consumes `q`, and so does a call whose `var` or
 `deinit` argument is `q^`, after the arguments' getters, so nothing
 destroys `q`.
 
-:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.Ctx.valueOf MojoGrimoire.Elab.Ctx.plain MojoGrimoire.Elab.Ctx.plain_prog MojoGrimoire.Elab.Ctx.plain_sl MojoGrimoire.Elab.Ctx.plain_owned MojoGrimoire.Elab.Ctx.plain_env MojoGrimoire.Elab.Ctx.plain_eq MojoGrimoire.Elab.Ctx.inTurn MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.loadPlaces MojoGrimoire.Elab.leaves MojoGrimoire.Elab.leavesList MojoGrimoire.Elab.literalReads MojoGrimoire.Elab.literalGetter MojoGrimoire.Elab.wrapLiteral MojoGrimoire.Elab.loadRank MojoGrimoire.Elab.loadUses MojoGrimoire.Elab.laterLoadUses MojoGrimoire.Elab.firstLoadUses MojoGrimoire.Elab.argLoads MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf
+:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.Ctx.valueOf MojoGrimoire.Elab.Ctx.valueOf_sl MojoGrimoire.Elab.Ctx.plain MojoGrimoire.Elab.Ctx.plain_prog MojoGrimoire.Elab.Ctx.plain_sl MojoGrimoire.Elab.Ctx.plain_owned MojoGrimoire.Elab.Ctx.plain_env MojoGrimoire.Elab.Ctx.plain_eq MojoGrimoire.Elab.Ctx.inTurn MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.loadPlaces MojoGrimoire.Elab.leaves MojoGrimoire.Elab.leavesList MojoGrimoire.Elab.literalReads MojoGrimoire.Elab.wrapLiteral MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf
 *Definition: what an operation destroys.* Inside a function, the destruction of values
 knows the program, the slots, the slots the function owns in the order they
 die, the types of the variables declared so far, and the slots of its
@@ -44,8 +44,9 @@ is evaluated. A literal $`[e]_{\mathsf{Int}}` uses what $`e` uses, by
 value, since Mojo reads it as it reads $`e`. A literal that is not of
 that type reads its elements' places once every operand of its operation
 is read (`literalReads`), so they stay live while the operands after it
-are evaluated and until it is built: a place's slot, or the slots a call
-that returns a reference points into, and those that a literal among the
+are evaluated and until it is built: a place's slot, also where the place is transferred, the slots a call
+that returns a reference points into, those that the getter of a
+subscript read late reads, and those that a literal among the
 elements reads, at any depth (`leaves`). A literal of which a list
 or an array type is expected, as the value of a declaration, a
 typed discard, an assignment or a `return` (`Ctx.valueOf`), builds each literal among its
@@ -57,14 +58,7 @@ literals once it reads them (`Ctx.plain`), in a context the same in all
 else, and the same context where no literal stands. A wrapped literal
 (`wrapLiteral`) is a literal other than a scalar one of an $`\mathsf{Int}`;
 its own read places die once it is built, unless the operands read after
-it still use them (`laterLoadUses`), or the call that reads it as an
-argument reads places of theirs at its load (`argLoads`). The first
-operand of an operator keeps its own places until it is read, also where
-the second is read before it (`firstLoadUses`). `loadRank` orders those reads as an
-operation reads its operands, the getters and the literals that read one first, the
-other operands next, and the transfers last, and `loadUses` gives the
-places each operand reads at load; `literalGetter` tells whether a
-literal reads a getter, at any depth. When the literal
+it still use them, as `MojoGrimoire.Elab.LoadUses` says. When the literal
 supplies a returned reference, its source lives until the call copies it,
 and the hidden slot holding that copy lives through the reference's last use.
 A subscript of a
@@ -138,7 +132,7 @@ MojoGrimoire.Elab.Ctx 1540719505571266329
 
 MojoGrimoire.Elab.locOperand 7020077843672299932
 
-MojoGrimoire.Elab.loadPlaces 11521836805080161322
+MojoGrimoire.Elab.loadPlaces 16202460107929307721
 
 MojoGrimoire.Elab.leaves 14434677367085417397
 
@@ -146,19 +140,7 @@ MojoGrimoire.Elab.leavesList 6835056094732959290
 
 MojoGrimoire.Elab.literalReads 325146575586955792
 
-MojoGrimoire.Elab.literalGetter 223339008336292437
-
 MojoGrimoire.Elab.wrapLiteral 7099676819568300528
-
-MojoGrimoire.Elab.loadRank 3495532647150800031
-
-MojoGrimoire.Elab.loadUses 614122755133288272
-
-MojoGrimoire.Elab.laterLoadUses 3644563916089970316
-
-MojoGrimoire.Elab.firstLoadUses 6146366125068454385
-
-MojoGrimoire.Elab.argLoads 18169664419379264593
 
 MojoGrimoire.Elab.directOf 10899333032273331747
 
@@ -209,4 +191,6 @@ MojoGrimoire.Elab.Ctx.plain_owned 12586899242685603474
 MojoGrimoire.Elab.Ctx.plain_env 1189016877216955008
 
 MojoGrimoire.Elab.Ctx.plain_eq 3365517562938236911
+
+MojoGrimoire.Elab.Ctx.valueOf_sl 12899233688166702449
 ```

@@ -138,6 +138,11 @@ for, a list's or an array's (`checkArgs`, `literalCallee`). -/
 def elementCallee (callee : Name) : Bool :=
   callee == "List" || callee == "Array" || callee == literalCallee
 
+/-- Runs the check `x` of the argument `e` of `callee`. Only a wrapped
+literal among the elements of a literal that stands also stands. -/
+def asElement {α : Type} (callee : Name) (e : Expr) (x : CheckM α) : CheckM α := do
+  withStanding ((← get).standing && elementCallee callee && builtInTurn e) x
+
 /-- Runs `x`, the match of a literal argument, deferred as `deferMatch?`
 says. With nothing after it, a literal that initializes a `Bool` that no
 initializer of it takes (`expectLiteralArg`) still lets its later
@@ -293,7 +298,7 @@ def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : 
     deferMatch? rest typing (throw (fit.misfit (CheckError.typeMismatch prm.ty .str)))
   if prm.conv == .out then
     deferMatch? rest typing (throw (CheckError.invalidConvention callee))
-  let check := fun r => lateArg prog rest typing e fit prm (check r)
+  let check := fun r => lateArg prog rest typing e fit prm (asElement callee e (check r))
   match ← if passedByValue prog prm then pure none else locOf prog e with
   | some (os, mq) =>
     let t ← check true

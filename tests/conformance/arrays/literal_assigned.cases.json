@@ -1,0 +1,21 @@
+{"template": "literal_assigned.template", "cases": [
+{"name": "literal_load_i1421_00", "statements": ["h[0] = [[x], [bump(x)]]\nprint(h.q)"], "outcome": "finished", "stdout": ["delG 5", "del C 1", "del C 2", "--", "bump 2", "[[[1], [2]]]", "after"]},
+{"name": "literal_load_i1421_01", "statements": ["h.__setitem__(0, [[x], [bump(x)]])\nprint(h.q)"], "outcome": "finished", "stdout": ["delG 5", "del C 1", "del C 2", "--", "bump 2", "[[[2], [2]]]", "after"]},
+{"name": "literal_load_i1421_02", "statements": ["var q: List[List[Int]] = [[1], [g[1]], [bump(g.v)]]\nprint(q)"], "outcome": "finished", "stdout": ["del C 1", "del C 2", "--", "get 5", "bump 6", "delG 6", "[[1], [6], [6]]", "after"]},
+{"name": "literal_load_i1421_03", "statements": ["var q: List[Int] = [g.v, g[1], bump(g.v)]\nprint(q)"], "outcome": "finished", "stdout": ["del C 1", "del C 2", "--", "get 5", "bump 6", "delG 6", "[6, 6, 6]", "after"]},
+{"name": "literal_load_i1421_04", "statements": ["var q: List[List[Int]] = [[g[0], bump(x)]]\nprint(q)"], "outcome": "finished", "stdout": ["del C 1", "del C 2", "--", "get 5", "delG 5", "bump 2", "[[5, 2]]", "after"]},
+{"name": "literal_load_i1421_05", "statements": ["var q = [g[0], bump(g.v)]\nprint(q)"], "outcome": "finished", "stdout": ["del C 1", "del C 2", "--", "bump 6", "get 6", "delG 6", "[6, 6]", "after"]},
+{"name": "literal_load_i1421_06", "statements": ["print(ret(g, x))"], "outcome": "finished", "stdout": ["del C 1", "del C 2", "--", "get 5", "bump 6", "bump 2", "delG 6", "[[5], [6], [2, 2]]", "after"]},
+{"name": "literal_load_i1421_07", "statements": ["var q: List[List[Int]] = [[0]]\nq = [[g[1]], [bump(g.v)]]\nprint(q)"], "outcome": "finished", "stdout": ["del C 1", "del C 2", "--", "get 5", "bump 6", "delG 6", "[[6], [6]]", "after"]},
+{"name": "literal_load_i1421_08", "statements": ["var q: List[List[Int]] = [[0]]\nq[0] = [g[1], bump(g.v)]\nprint(q)"], "outcome": "finished", "stdout": ["del C 1", "del C 2", "--", "get 5", "bump 6", "delG 6", "[[6, 6]]", "after"]},
+{"name": "literal_load_i1421_09", "statements": ["h[0] = [[g[0]], [bump(g.v)]]\nprint(h.q)"], "outcome": "finished", "stdout": ["del C 1", "del C 2", "--", "get 5", "bump 6", "delG 6", "[[[5], [6]]]", "after"]},
+{"name": "literal_load_i1421_11", "statements": ["h[bump(x) - 2] = [[x], [bump(x)]]\nprint(h.q)"], "outcome": "finished", "stdout": ["delG 5", "del C 1", "del C 2", "--", "bump 2", "bump 3", "[[[2], [3]]]", "after"]},
+{"name": "literal_load_i1421_12", "statements": ["j[0] = [[c], [eat(c^)]]"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'C' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "literal_load_i1421_13", "statements": ["j[0] = [[c^], [C(3), d]]\nprint(d.n)"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'C' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "literal_load_i1421_14", "statements": ["j[0] = [[c^], [c]]"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'C' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "literal_load_i1421_15", "statements": ["j[0] = [[c, d^], [c^]]"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'C' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "literal_load_i1421_16", "statements": ["j[0] = [[c], [c^]]"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'C' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "literal_load_i1421_17", "statements": ["j[x] = [[eat(c^)], [d, d^]]"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'C' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"},
+{"name": "literal_load_i1421_18", "statements": ["h[0] = [[x], [bump(x)], [g.v, g[0]]]\nprint(h.q, x)"], "outcome": "finished", "stdout": ["del C 1", "del C 2", "--", "bump 2", "get 5", "delG 5", "[[[1], [2], [5, 5]]] 2", "after"]},
+{"name": "literal_load_i1421_19", "statements": ["h[0] = [[1], [x, bump(x), x]]\nprint(h.q)"], "outcome": "finished", "stdout": ["delG 5", "del C 1", "del C 2", "--", "bump 2", "[[[1], [2, 2, 2]]]", "after"]}
+]}

@@ -236,6 +236,13 @@ def standingLiteral : Expr → Bool
   | .list t _ | .withDrops (.list t _) .. => (t matches .list _ | .array ..)
   | _ => false
 
+/-- Whether the element `e` of a literal that stands is a literal, which is
+built in its turn. A literal `[e]` of one `Int` is read as `e` is. -/
+def builtInTurn : Expr → Bool
+  | .list .int [_] | .withDrops (.list .int [_]) .. => false
+  | .list .. | .withDrops (.list ..) .. => true
+  | _ => false
+
 /-- Runs `x` with `standing` set to `b`, and restores it after. -/
 def withStanding {α : Type} (b : Bool) (x : CheckM α) : CheckM α := do
   let s := (← get).standing

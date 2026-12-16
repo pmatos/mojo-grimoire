@@ -19,7 +19,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 The rules that the traits a struct declares set on its declaration, past
 those of copying.
 
-:::readable MojoGrimoire.Check.trivialTrait MojoGrimoire.Check.checkTrivialDestructor MojoGrimoire.Check.passedInRegisters MojoGrimoire.Check.registerPassableStruct MojoGrimoire.Check.checkRegisterField
+:::readable MojoGrimoire.Check.trivialTrait MojoGrimoire.Check.checkTrivialDestructor MojoGrimoire.Check.registerPassableStruct MojoGrimoire.Check.checkRegisterField
 *Rule: register-passable structs.* Each field must satisfy the register
 trait of its struct (`checkRegisterField`). For `TrivialRegisterPassable`
 the field must have a declarable type used by value, such as $`\mathsf{Int}`,
@@ -81,9 +81,7 @@ MojoGrimoire.Check.trivialTrait 1174533198639013700
 
 MojoGrimoire.Check.checkTrivialDestructor 3518386227136889094
 
-MojoGrimoire.Check.passedInRegisters 11356006267537604992
-
-MojoGrimoire.Check.registerPassableStruct 16039596985247028897
+MojoGrimoire.Check.registerPassableStruct 12809330575342256874
 
 MojoGrimoire.Check.checkRegisterField 8802096485865593477
 

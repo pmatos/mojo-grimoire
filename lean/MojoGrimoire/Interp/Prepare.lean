@@ -207,12 +207,4 @@ theorem intElemArg_var (prog : Program) (env : Env) (prm : Param) (x : Name) (ar
     intElemArg prog env prm (.place (.var x)) arg = pure arg :=
   intElemArg_eq_pure prog env prm _ arg (fun _ h => by cases h; rfl)
 
-/-- Evaluate the operands of a fieldwise initializer in order and load
-them by field rank. Narrow the values as they enter the struct. -/
-def fieldwiseValue (sd : StructDecl) (operand : Expr → EvalM Operand)
-    (load : Operand → EvalM Value) (args : List Expr) : EvalM Value := do
-  let os ← args.mapM operand
-  let vs ← loadFirst (fun (o, t) => fieldRank o t) (load ·.1) (os.zip (sd.fields.map (·.2)))
-  pure (.struct sd.name (sd.fields.zip vs |>.map fun ((x, _), v) => (x, v.narrow)))
-
 end MojoGrimoire.Interp

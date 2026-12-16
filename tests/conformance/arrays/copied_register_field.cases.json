@@ -1,0 +1,17 @@
+{"template": "copied_register_field.template", "cases": [
+{"name": "copied_register_field_j4b_33", "statements": ["var p = PQ(q, n[q], q)\nprint(p.r.n, p.k, p.s.n)"], "outcome": "finished", "stdout": ["del C 30", "--", "get Q 2", "2 2 2", "after"]},
+{"name": "copied_register_field_j4b_34", "statements": ["var p = PQ(q, n[q], e)\nprint(p.r.n, p.k, p.s.n)"], "outcome": "finished", "stdout": ["del C 30", "--", "get Q 2", "2 2 8", "after"]},
+{"name": "copied_register_field_j4b_35", "statements": ["var p = PQ(e, n[q], q)\nprint(p.r.n, p.k, p.s.n, q.n)"], "outcome": "finished", "stdout": ["del C 30", "--", "get Q 2", "8 2 2 2", "after"]},
+{"name": "copied_register_field_j4b_36", "statements": ["var p = PQ(Q(4), n[q], q)\nprint(p.r.n, p.k, p.s.n)"], "outcome": "finished", "stdout": ["del C 30", "--", "get Q 2", "4 2 2", "after"]},
+{"name": "copied_register_field_j4b_37", "statements": ["var p = PQ(q, n[q], e^)\nprint(p.r.n, p.k, p.s.n)"], "outcome": "finished", "stdout": ["del C 30", "--", "get Q 2", "2 2 8", "after"]},
+{"name": "copied_register_field_j4b_38", "statements": ["var p = PM(q, c, n[q], e)\nprint(p.r.n, p.c.n, p.k, p.s.n)"], "outcome": "finished", "stdout": ["--", "del C 30", "get Q 2", "2 30 2 8", "del C 30", "after"]},
+{"name": "copied_register_field_j4b_39", "statements": ["var p = PM(q, c, n[q], q)\nprint(p.r.n, p.c.n, p.k, p.s.n, c.n)"], "outcome": "finished", "stdout": ["--", "get Q 2", "2 30 2 2 30", "del C 30", "del C 30", "after"]},
+{"name": "copied_register_field_j4b_40", "statements": ["try:\n    var p = PQ(q, n[e], q)\n    print(p.k)\nexcept err:\n    print(\"caught\", err)"], "outcome": "finished", "stdout": ["del C 30", "--", "get Q 9", "caught bad", "after"]},
+{"name": "copied_register_field_j4b_41", "statements": ["try:\n    var p = PQ(Q(4), n[e], q)\n    print(p.k)\nexcept err:\n    print(\"caught\", err)"], "outcome": "finished", "stdout": ["del C 30", "--", "get Q 9", "caught bad", "after"]},
+{"name": "copied_register_field_j4b_42", "statements": ["try:\n    var p = PM(q, c, n[e], q)\n    print(p.k)\nexcept err:\n    print(\"caught\", err)"], "outcome": "finished", "stdout": ["--", "del C 30", "get Q 9", "del C 30", "caught bad", "after"]},
+{"name": "copied_register_field_j4b_44", "statements": ["vq(q, n[q], q)"], "outcome": "finished", "stdout": ["del C 30", "--", "get Q 2", "vq 1 2 2", "after"]},
+{"name": "copied_register_field_j4b_45", "statements": ["vq(q, n[q], e)"], "outcome": "finished", "stdout": ["del C 30", "--", "get Q 2", "vq 1 2 8", "after"]},
+{"name": "copied_register_field_j4b_46", "statements": ["rq(q, n[q], q)"], "outcome": "finished", "stdout": ["del C 30", "--", "get Q 2", "rq 2 2 2", "after"]},
+{"name": "copied_register_field_j4b_49", "statements": ["try:\n    vq(q, n[e], q)\nexcept err:\n    print(\"caught\", err)"], "outcome": "finished", "stdout": ["del C 30", "--", "get Q 9", "caught bad", "after"]},
+{"name": "copied_register_field_j4b_50", "statements": ["try:\n    rq(q, n[e], Q(4))\nexcept err:\n    print(\"caught\", err)"], "outcome": "finished", "stdout": ["del C 30", "--", "get Q 9", "caught bad", "after"]}
+]}

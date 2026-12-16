@@ -9,7 +9,7 @@ def main():
 
 The compiler reads `k` before it calls the getter, and prints `1 2`. The
 specification reads it after the getter, and prints `2 2`. The same holds
-for the arguments of a method, `print` and `range`. The methods of a list
+for the arguments of a method and of `range`. The methods of a list
 read it as the compiler does, but reject `xs.insert([xs[0]], m[xs])`, which
 the compiler runs, when the getter of `m` changes `xs`
 ([#1452](https://github.com/pmatos/mojo-grimoire/issues/1452)).

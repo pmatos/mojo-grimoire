@@ -112,7 +112,7 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
       | .error _ => []
     let pre := diff d.1 gone
     let copies := copyDrops ctx e args pre
-    let r := elabOps ctx args (union d.2.2 gone) [] copies
+    let r := elabOps ctx args (union d.2.2 gone) [] copies (operandOrder f)
     .opAt ctx top e (.call f r.out) r.uses (diff pre copies.flatten) (diff d.2.1 gone) r.dropped
       (union gone r.transferred)
   | .method p m args =>
@@ -146,12 +146,12 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
       let late := lateValue ctx.prog
       let held := union (if isGetter ctx.prog a then placeUses ctx [a] else [])
         (literalReads ctx a)
-      let rb := if late b then elabLate ctx b d.2.2 held
+      let rb := if late b then elabLate ctx b (union d.2.2 (firstLoadUses ctx a b)) held
         else if wrapLiteral b then elabLate ctx b (union d.2.2 (firstLoadUses ctx a b)) held
         else elabExpr ctx false b (union d.2.2 held)
       let ra := if late a then
-          elabLate ctx a (union d.2.2 (placeUses ctx ([b].filter (isGetter ctx.prog)))) rb.uses
-        else if wrapLiteral a then elabLate ctx a (union d.2.2 (laterLoadUses ctx a [b])) rb.uses
+          elabLate ctx a (union d.2.2 (lateUses ctx [b])) rb.uses
+        else if wrapLiteral a then elabLate ctx a (union d.2.2 (secondLoadUses ctx a b)) rb.uses
         else elabExpr ctx false a (union d.2.2 rb.uses)
       .opAt ctx top e (.binary op ra.out rb.out) (union ra.uses rb.uses) d.1 d.2.1
         (ra.dropped ++ rb.dropped) (union ra.transferred rb.transferred)
@@ -202,27 +202,34 @@ termination_by structural e
 once they are read, `after`, and those that the subscripts read late
 before them use, `held`. Each is evaluated while those and what the
 operands after it use live; a subscript read late that gives a value is
-read later, while what those after it use lives. A literal is built once
+read later, while what those after it and the literals after it use lives
+(`lateUses`), and what its reference points into (`getterKeeps`). A literal is built once
 they are read, while what the later operands read then lives
 (`argLoads`), but its elements are evaluated in turn (`elabLate`). Among
 the elements of a literal that stands (`Ctx.inTurn`), a literal is built
-in its turn instead, while what the later elements use lives. -/
-def elabOps (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place) := []) : Elaborated (List Expr) :=
+in its turn instead, while what the later elements use lives. A subscript
+assignment builds the literal assigned first, and a reflected operator
+reads its right operand first (`readAfter`, `assigned`, `afterRest`). -/
+def elabOps (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place) := [])
+    (order : OperandOrder := .written) : Elaborated (List Expr) :=
   match es with
   | [] => ⟨[], [], [], []⟩
   | e :: rest =>
     let turn := ctx.inTurn e
     let held' := if isGetter ctx.prog e then union held (placeUses ctx [e])
       else if turn then held else union held (literalReads ctx e)
-    let rs := elabOps ctx rest after held' copies.tail
+    let last := if isGetter ctx.prog e then placeUses ctx [e] else literalReads ctx e
+    let rs := elabOps ctx rest (afterRest order after last) held' copies.tail order
     let due := copies.headD []
     let late := ctx.plain
-    let r := if turn then elabExpr ctx false e (union (union after held) rs.uses)
-      else if lateValue ctx.prog e then
-        elabLate late e (union after (placeUses ctx (rest.filter (isGetter ctx.prog))))
+    let next := readAfter ctx.prog order (rest.filter (!ctx.inTurn ·))
+    let r := if assigned order e rest then elabExpr (ctx.valueOf e) false e (union after held)
+      else if turn then elabExpr ctx false e (union (union after held) rs.uses)
+      else if isGetter ctx.prog e then
+        elabLate late e (union after (union (getterKeeps ctx e) (lateUses ctx next)))
           (union held rs.uses) due
       else if wrapLiteral e || !due.isEmpty then
-        elabLate late e (union after (argLoads ctx (rest.filter (!ctx.inTurn ·)))) (union held rs.uses) due
+        elabLate late e (union after (argLoads ctx next)) (union held rs.uses) due
       else elabExpr late false e (union (union after held) rs.uses)
     ⟨r.out :: rs.out, union r.uses rs.uses, r.dropped ++ rs.dropped, union r.transferred rs.transferred⟩
 termination_by structural es
