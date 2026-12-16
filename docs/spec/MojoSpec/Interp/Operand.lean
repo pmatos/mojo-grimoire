@@ -105,14 +105,15 @@ temporary slot. A borrowed integer literal receives its copy after the
 remaining arguments have been evaluated.
 :::
 
-:::readable MojoGrimoire.Interp.Operand.hasGetter MojoGrimoire.Interp.Operand.literalRank MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.literalValues MojoGrimoire.Interp.literalValue MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst
+:::readable MojoGrimoire.Interp.Operand.literalRank MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.literalValues MojoGrimoire.Interp.literalValue MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst
 *Definition: reading the operands.* An operation's operands are read in
 four rounds, each in order: the copies into `var` parameters, and into
 struct fields of a `@fieldwise_init` construction, then the subscripts
-read late, whose getters Mojo calls then, and the literals that read one,
-which are built then (`hasGetter`), then the other operands, whose literals are built
-then, and last the places that transfers move, once every other operand
-is read.
+read late, whose getters Mojo calls then, and the literals, which are
+built then, then the other operands, and last the places that transfers
+move, once every other operand is read. So in `f([a], w[i])` the literal
+is built before the getter of `w` is called, and in `f(w[i], [a])` after
+it.
 :::
 
 ```pins
@@ -127,8 +128,6 @@ MojoGrimoire.Interp.Pending 1362986592600869121
 MojoGrimoire.Interp.Operand.ofResult 1072145916266923103
 
 MojoGrimoire.Interp.lateCall 5026248296735932715
-
-MojoGrimoire.Interp.Operand.hasGetter 11376777473435272106
 
 MojoGrimoire.Interp.Operand.rank 10425983482122509052
 

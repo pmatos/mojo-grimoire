@@ -81,12 +81,6 @@ def Operand.ofResult : Result → Operand
   | .ref r => .loc r
   | .value v => .val v
 
-/-- Whether a literal operand reads a getter among its elements. -/
-def Operand.hasGetter : Operand → Bool
-  | .getter .. => true
-  | .literal os _ => os.any hasGetter
-  | _ => false
-
 /-- When the element `o` of a literal is read once the literal is built:
 the elements in source order, `2`, as `Operand.rank` ranks a plain
 operand, and a place that a transfer moves last, `3`, so that a nested
@@ -96,13 +90,11 @@ def Operand.literalRank : Operand → Nat
   | _ => 2
 
 /-- When the operand `o` is read among its operation's: a subscript read
-late, and a literal that reads one, `1`, before any other, `2`, and a
-place that a transfer moves, `3`, after every literal and place is read.
-The getters of a literal are called in operand order with the operation's
-own, and its value is built then. -/
+late and a literal, `1`, before any other, `2`, and a place that a transfer
+moves, `3`, after every literal and place is read. Literals are built and
+getters called in operand order (#782). -/
 def Operand.rank : Operand → Nat
-  | .getter .. => 1
-  | o@(.literal _ _) => if o.hasGetter then 1 else 2
+  | .getter .. | .literal .. => 1
   | .moved .. => 3
   | _ => 2
 

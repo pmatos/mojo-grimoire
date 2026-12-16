@@ -235,12 +235,6 @@ def placeUses (ctx : Ctx) : List Expr → List Place
       | _ => []
     union (union own (directOf ctx e false).1) (placeUses ctx es)
 
-/-- Whether the literal operand `e` reads a getter among its elements, at
-any depth. -/
-def literalGetter (ctx : Ctx) : Expr → Bool
-  | .list _ es => (leavesList es).any (isGetter ctx.prog)
-  | _ => false
-
 /-- Whether the operand `e` is a literal whose load-time drops are its
 own, a literal `[e]` of one `Int`, which is the value of `e`, excepted. -/
 def wrapLiteral : Expr → Bool
@@ -249,10 +243,10 @@ def wrapLiteral : Expr → Bool
   | _ => false
 
 /-- When the operand `e` is read among its operation's: a subscript read
-late, and a literal that reads one, `1`, before any other, `2`, and a
-place that a transfer moves, `3`, after every literal and place is read. -/
+late and a literal, `1`, before any other, `2`, and a place that a transfer
+moves, `3`, after every literal and place is read. -/
 def loadRank (ctx : Ctx) : Expr → Nat
-  | e@(.list _ _) => if literalGetter ctx e then 1 else 2
+  | .list .. => 1
   | e => if isGetter ctx.prog e then 1 else if e matches .transfer _ then 3 else 2
 
 /-- The places the operand `e` reads when its operation reads its operands:
