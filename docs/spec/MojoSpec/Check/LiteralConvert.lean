@@ -66,7 +66,7 @@ read when it is built, before a later element changes it.
 ```pins
 MojoGrimoire.Check.literalElemTarget 8866204695352244151
 
-MojoGrimoire.Check.copyElems 17738910647585757508
+MojoGrimoire.Check.copyElems 12421308798776138642
 
 MojoGrimoire.Check.typeElem 11602768736287496700
 

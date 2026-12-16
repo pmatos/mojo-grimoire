@@ -1,9 +1,5 @@
-import MojoGrimoire.Check.ArgOrder
-import MojoGrimoire.Check.Binary
-import MojoGrimoire.Check.ListInit
-import MojoGrimoire.Check.PrintDrops
-import MojoGrimoire.Check.Printable
-import MojoGrimoire.Check.ValueCall
+import MojoGrimoire.Check.Methods
+import MojoGrimoire.Check.Loc
 
 /-!
 Which calls can supply a place, for both bindings and projections.
@@ -70,14 +66,20 @@ where
 It is the one value-producing receiver admitted by the subset. -/
 def searchReceiver (prog : Program) : Expr → CheckM Bool
   | .method p m _ => do
-    pure (listMethodName m == "index" && (← operandTy prog (.place p)) matches some (.list _))
+    pure (searchResult (← operandTy prog (.place p)) m)
   | .withDrops e .. => searchReceiver prog e
   | _ => pure false
 
+/-- Locating the result checks the arguments but leaves a read of
+the result's origins to the use of the place. -/
+def locating (sig : Signature) : Signature := { sig with origin := none }
+
 /-- Validate a reference at the point where a postfix needs the
 location. A failure to resolve the receiver or arguments comes from
-the call itself, just as at a binding. -/
-def checkDeref (prog : Program) (e : Expr) (check : CheckM Ty) : CheckM Unit := do
+the call itself, just as at a binding. The result is fresh even if
+an earlier operand or loop iteration changed a list it points into.
+Other references to that list stay invalid. -/
+def checkDeref (prog : Program) (key : Name) (e : Expr) (check : CheckM Ty) : CheckM Unit := do
   if ← searchReceiver prog e then
     discard check
     return
@@ -87,6 +89,7 @@ def checkDeref (prog : Program) (e : Expr) (check : CheckM Ty) : CheckM Unit := 
     throw CheckError.notAReference
   let _ ← check
   unless (← locOf prog e).isSome do throw (CheckError.notAPlace (calleeOf e))
+  modify fun s => { s with stale := s.stale.erase key }
 where
   builtinResult : Expr → Bool
     | .call f _ => builtinRange prog f || builtinIteration prog f

@@ -226,7 +226,7 @@ MojoGrimoire.Parse.inferCond 1916471872781551724
 
 MojoGrimoire.Parse.inferTarget 2680878195990526683
 
-MojoGrimoire.Parse.inferStmt 12051925179398107383
+MojoGrimoire.Parse.inferStmt 15479510049415723841
 
 MojoGrimoire.Parse.inferBlock 7536770896556642972
 
@@ -246,7 +246,7 @@ MojoGrimoire.Parse.parse 11898110500683748399
 
 MojoGrimoire.Parse.targetCall 2093746185380047175
 
-MojoGrimoire.Parse.bindTarget 17860679845665766049
+MojoGrimoire.Parse.bindTarget 2734617642957520672
 
-MojoGrimoire.Parse.bindTargets 16098837078332279324
+MojoGrimoire.Parse.bindTargets 3848218753211937047
 ```

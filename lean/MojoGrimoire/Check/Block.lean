@@ -103,18 +103,18 @@ def checkGuarded (c : Expr) (raises : Bool) (body clause : CheckM Unit) : CheckM
     clause
     modify fun s => { s with live := s.live && s1.live, raises := s0.raises }
 
-/-- Give each call-rooted place the same static alias information as a
+/-- Start a new statement with no operand changes. Give each call-rooted place the same static alias information as a
 reference binding. Probing a result reads no argument and records no
 change. A call that does not resolve is diagnosed at its own position by
 `indicesOf` or `typePlace`, after earlier operands. -/
 def prepareRefs (prog : Program) (s : Stmt) : CheckM Unit := do
+  modify fun st => { st with changes := .empty }
   for (x, e) in s.refCalls do
     let t := (← operandTy prog e).getD .unknown
-    let (origins, m) := (← locOf prog e).getD ([], ← searchReceiver prog e)
-    let shapes ← refShapes prog e
-    let tmp ← tempOrigin prog true e
-    let dead ← consumedTemp prog e
-    modify fun st => { st with vars := bindOrigins x t origins shapes m tmp dead st.vars }
+    let (origins, m) ← match ← locOf prog e with
+      | some loc => pure loc
+      | none => pure ([], ← searchReceiver prog e)
+    bindReference prog x e t origins m
 
 mutual
 /-- Checks the statement `s` of the function `sig`. A statement that holds
@@ -204,7 +204,6 @@ def checkScope (prog : Program) (sig : FunDecl) (b : List Stmt) : CheckM Unit :=
 def checkBlock (prog : Program) (sig : FunDecl) : List Stmt → CheckM Unit
   | [] => pure ()
   | s :: rest => do
-    modify fun st => { st with changes := .empty }
     prepareRefs prog s
     checkStmt prog sig s
     checkBlock prog sig rest
@@ -215,7 +214,6 @@ checks its tail. -/
 theorem checkBlock_cons (prog : Program) (sig : FunDecl) (s : Stmt) (rest : List Stmt) :
     checkBlock prog sig (s :: rest) =
       (do
-        modify fun st => { st with changes := .empty }
         prepareRefs prog s
         checkStmt prog sig s
         checkBlock prog sig rest) := by

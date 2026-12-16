@@ -42,11 +42,13 @@ The origins of a chain of calls can be determined from the inside
 out. If `identity` returns a reference to its argument,
 `identity(identity(a))` points into the same places as `a`.
 The resulting validation agrees with validation of the original
-expression for every initial state.
+expression for every initial state. This holds both when locating
+the result and when reading it. Arguments keep their ordinary
+access requirements in both cases.
 :::
 
 ```pins
-MojoGrimoire.Check.Probe.Node 7928790348446457996
+MojoGrimoire.Check.Probe.Node 11729274756574199203
 
 MojoGrimoire.Check.Probe.Marks 8057262462129223847
 
@@ -56,7 +58,7 @@ MojoGrimoire.Check.Probe.Node.probeLoc 5849488844412309369
 
 MojoGrimoire.Check.Probe.Node.normal 15904214138484454369
 
-MojoGrimoire.Check.Probe.Node.pass 8180214023938675606
+MojoGrimoire.Check.Probe.Node.pass 2998083721054755596
 
 MojoGrimoire.Check.Probe.Node.pass_eq 11885216859549063021
 
@@ -66,9 +68,9 @@ MojoGrimoire.Check.Probe.Args.finish 6330781009326129579
 
 MojoGrimoire.Check.Probe.Args.finish_eq 16604520706737950064
 
-MojoGrimoire.Check.Probe.Args.call 12670469261813457619
+MojoGrimoire.Check.Probe.Args.call 11647512011503094690
 
-MojoGrimoire.Check.Probe.Args.call_eq 287232402836476112
+MojoGrimoire.Check.Probe.Args.call_eq 2666198273100094695
 
 MojoGrimoire.Check.Probe.Args.loc 5977053231922842593
 
@@ -76,15 +78,15 @@ MojoGrimoire.Check.Probe.Args.loc_eq 980057891015948704
 
 MojoGrimoire.Check.Probe.Args.node 6435969633519877237
 
-MojoGrimoire.Check.Probe.Node.unary 3147401450702889515
+MojoGrimoire.Check.Probe.Node.unary 5548668259932697732
 
-MojoGrimoire.Check.Probe.Node.binary 8616845192080508852
+MojoGrimoire.Check.Probe.Node.binary 16761510752558010020
 
-MojoGrimoire.Check.Probe.prepare 11234796628435322081
+MojoGrimoire.Check.Probe.prepare 3484838015466908589
 
 MojoGrimoire.Check.Probe.prepareArgs 7362791920344974669
 
-MojoGrimoire.Check.Probe.prepared 3383839462556575025
+MojoGrimoire.Check.Probe.prepared 13221865895215923471
 
-MojoGrimoire.Check.Probe.checkExprAs_eq_prepared 557822994282693510
+MojoGrimoire.Check.Probe.checkExprAs_eq_prepared 11936816096906409270
 ```

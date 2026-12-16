@@ -130,12 +130,8 @@ def defs (sl : Slots) : Stmt → List Place
 
 /-- Whether locating the place `p` reads a value: through an element, whose
 subscript reads the list, array or `Int` it indexes, or through `q^`, which
-borrows `q`. A bare variable or a field of one is only located. -/
-def locatedReads : Place → Bool
-  | .var _ => false
-  | .field p _ => locatedReads p
-  | .index _ _ => true
-  | .transferred _ | .deref .. => true
+borrows `q`, or through a call. A bare variable or a field of one is only located. -/
+def locatedReads : Place → Bool := MojoGrimoire.Check.evaluatedReceiver
 
 /-- The slots that a place on a line of its own uses (`locatedReads`): the
 slots its index expressions use, and the value it reads where locating it

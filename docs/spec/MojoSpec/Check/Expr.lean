@@ -269,35 +269,35 @@ directly. Other values are read by reference at a printable type.
 :::
 
 ```pins
-MojoGrimoire.Check.printArg 13475288944567885138
+MojoGrimoire.Check.printArg 4384614892042078080
 
 MojoGrimoire.Check.printArgs 2881642885578557092
 
-MojoGrimoire.Check.checkExprAs 10035988541582334846
+MojoGrimoire.Check.checkExprAs 17107981919649622033
 
-MojoGrimoire.Check.typeArg 16567431881224238861
+MojoGrimoire.Check.typeArg 15035538952028381830
 
 MojoGrimoire.Check.typeArgs 4008285502710225545
 
 MojoGrimoire.Check.ownArgs 7694125286771083959
 
-MojoGrimoire.Check.literalElems 8636075728590212115
+MojoGrimoire.Check.literalElems 12693191289644148271
 
 MojoGrimoire.Check.lenLiteral 1644529526188542079
 
-MojoGrimoire.Check.lenFirst 15260940432345058564
+MojoGrimoire.Check.lenFirst 17232280586366103206
 
 MojoGrimoire.Check.checkArgs 9549107640225626233
 
-MojoGrimoire.Check.checkArg 13332985679720899299
+MojoGrimoire.Check.checkArg 14045858911595941725
 
 MojoGrimoire.Check.checkIndices 16093215046157547062
 
-MojoGrimoire.Check.indicesOf 10417558846444571125
+MojoGrimoire.Check.indicesOf 17046549180982819608
 
-MojoGrimoire.Check.checkIndex 3609886264392785588
+MojoGrimoire.Check.checkIndex 888697803258824818
 
 MojoGrimoire.Check.requireOwnOrigin 10637229569018778476
 
-MojoGrimoire.Check.typePlace 4083412573519185768
+MojoGrimoire.Check.typePlace 15825116014065804896
 ```

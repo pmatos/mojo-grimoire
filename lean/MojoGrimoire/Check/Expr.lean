@@ -1,3 +1,9 @@
+import MojoGrimoire.Check.ArgOrder
+import MojoGrimoire.Check.Binary
+import MojoGrimoire.Check.ListInit
+import MojoGrimoire.Check.PrintDrops
+import MojoGrimoire.Check.Printable
+import MojoGrimoire.Check.ValueCall
 import MojoGrimoire.Check.RefCall
 
 /-!
@@ -19,7 +25,7 @@ mutual
 gives the value it points to, copied implicitly, unless `asRef` holds: then
 the reference itself is bound, by `ref`, and a place is read. -/
 def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
-    (target : Option Place := none) (scalarArg := false) : CheckM Ty :=
+    (target : Option Place := none) (scalarArg := false) (project : Signature → Signature := id) : CheckM Ty :=
   match e with
   | .int _ => pure .int
   | .bool _ => pure .bool
@@ -44,7 +50,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       let ks ← callOrder (ownArgs prog args)
         (lateResolution prog (← get).resolved f <|> arityMisfit fit f sig.params.length args.length) locs
         (checkArgs prog fit f .call sig.params args sig.params.length args.length)
-      finishCall prog asRef late f sig args ks
+      finishCall prog asRef late f (project sig) args ks
     | .error err =>
       match f, args, err with
       | "$caught", [], .unknownVariable _ => pure (errorTy prog)
@@ -87,7 +93,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       pure (.list u)
     | none, args => do
       let sig ← resolveMethodArgs prog t m args (typeArgs prog args)
-      let r ← methodCall prog asRef p t m args sig (ownArgs prog args) fun fit =>
+      let r ← methodCall prog asRef p t m args (project sig) (ownArgs prog args) fun fit =>
         checkArgs prog fit m (if t matches .struct _ then .call else .value) sig.params args sig.params.length args.length
       afterMethod prog t p m
       pure r
@@ -130,7 +136,8 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     rejectTypeName prog u
     rejectAfter (ownArgs prog args) (.noMatchingInit (.list u))
   | .withDrops e pre early post =>
-    checkCleanup prog e late target pre (early ++ post) (checkExprAs prog asRef e · target)
+    checkCleanup prog e late target pre (early ++ post) (checkExprAs prog asRef e · target false
+      (if e matches .call .. | .method .. then project else id))
   | .temp x e => do
     if scalarArg && (e matches .list .int [_]) then checkExprAs prog asRef e false none true
     else checkTemp x (← checkExprAs prog asRef e)
@@ -258,7 +265,7 @@ subscript locates its base before evaluating its index, then checks
 constant bounds. A transfer requires a whole transferable base. -/
 def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
   | .var _ => pure ()
-  | .deref _ e => checkDeref prog e (checkExprAs prog true e)
+  | .deref x e => checkDeref prog x e (checkExprAs prog true e (project := locating))
   | .field p _ => indicesOf prog typed p
   | .index p i => do
     indicesOf prog typed p
@@ -314,7 +321,7 @@ def requireOwnOrigin (prog : Program) (p : Place) : CheckM Unit := do
 transfer at its own position before errors of later phases. -/
 def typePlace (prog : Program) : Place → CheckM Unit
   | .var x => do let _ ← lookup x
-  | .deref _ e => checkDeref prog e (checkExprAs prog true e)
+  | .deref x e => checkDeref prog x e (checkExprAs prog true e (project := locating))
   | .field p f => typeField prog p f (typePlace prog p)
   | .index p i => do
     typePlace prog p

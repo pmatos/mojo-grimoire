@@ -194,7 +194,7 @@ MojoGrimoire.Elab.movesList 6130378211936987759
 
 MojoGrimoire.Elab.usesOpt 8395889635373146699
 
-MojoGrimoire.Elab.locatedReads 8253046015238801169
+MojoGrimoire.Elab.locatedReads 1650114979942327713
 
 MojoGrimoire.Elab.locatedUses 5169913935939359206
 

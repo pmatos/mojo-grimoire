@@ -21,14 +21,24 @@ A call that returns a reference names a location. Its fields, elements
 and methods can be used as in `f(p).a`, `f(p)[0]` and `f(p).m()`.
 
 :::readable MojoGrimoire.Parse.callPlace
-*Rule: a call as a place.* Each occurrence has its own identity, even
-when two calls have the same spelling. A call runs when its operand is
+*Rule: a call as a place.* Each occurrence in a function has its own
+identity, even when two calls have the same spelling. A call runs when its operand is
 reached. In `print(g(), f(p).a)`, `g` runs first. In
 `False and f(p).a == 0`, `f` never runs. In `while f(p).a < 3:`,
 each test runs `f` anew. The returned location can be read later, like
 any other place, and can be changed only through a mutable reference.
 :::
 
+:::readable MojoGrimoire.Parse.saveDestination
+*Rule: a destination used twice.* When a call supplies a place in
+the target of an augmented assignment, save the base location and
+the values of the computed indices in order. In `n[f(p).a] += 1`,
+the index is evaluated once. The read and the write both use that
+index, even when `n` is an `Int` and its element has no memory origin.
+:::
+
 ```pins
 MojoGrimoire.Parse.callPlace 9548827506539794802
+
+MojoGrimoire.Parse.saveDestination 12414035151950438256
 ```

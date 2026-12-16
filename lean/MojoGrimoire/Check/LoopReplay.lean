@@ -104,8 +104,6 @@ theorem loop_eq (prog : Program) (sig : FunDecl) (c : Expr) (body : List Stmt) :
   cases blockOwnExits body <;>
     simp only [Bool.false_eq_true, ↓reduceIte, save_eq, remember, bind_assoc, pure_bind, bindIf]
 
-def resetChanges : CheckM Unit := modify fun s => { s with changes := .empty }
-
 def inScope (prog : Program) (act : CheckM Unit) : CheckM Unit := do
   let n := (← get).vars.length
   act
@@ -152,11 +150,10 @@ def scope (prog : Program) (sig : FunDecl) (b : List Stmt) : Replay := do
 def block (prog : Program) (sig : FunDecl) : List Stmt → Replay
   | [] => pure (pure ())
   | s :: rest => do
-    resetChanges
     prepareRefs prog s
     let first ← stmt prog sig s
     let next ← block prog sig rest
-    pure (do resetChanges; prepareRefs prog s; first; next)
+    pure (do prepareRefs prog s; first; next)
 end
 
 mutual
@@ -183,7 +180,7 @@ theorem block_eq (prog : Program) (sig : FunDecl) (b : List Stmt) :
   | nil => simp only [block, checkBlock, remember, pure_bind]
   | cons s rest =>
     rw [block, checkBlock, stmt_eq prog sig s, block_eq prog sig rest]
-    simp only [remember, resetChanges, bind_assoc, pure_bind]
+    simp only [remember, bind_assoc, pure_bind]
 end
 
 /-- Avoid constructing replays for a straight-line block. -/

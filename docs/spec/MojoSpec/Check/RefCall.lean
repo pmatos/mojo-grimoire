@@ -27,14 +27,17 @@ is no reference. So is a call or a method call that two overloads fit
 equally well, which is $`\mathsf{ambiguousCall}`.
 :::
 
-:::readable MojoGrimoire.Check.refCall MojoGrimoire.Check.checkDeref MojoGrimoire.Check.searchReceiver
+:::readable MojoGrimoire.Check.refCall MojoGrimoire.Check.checkDeref MojoGrimoire.Check.searchReceiver MojoGrimoire.Check.locating
 *Rule: the result of a call used as a place.* A function or method
 returning a reference supplies the location accessed by a following
 field, subscript or method. A successful search with `List.index`
 supplies a fresh integer location. A failure to resolve the call or
 a wrong number of arguments is reported before the access. The same
 holds for malformed range and iterator calls. Releases around a call
-preserve the result's location.
+preserve the result's location. Locating the result leaves the read of
+its value to the use that needs it. A call that borrows an element
+after a list grows gets a fresh reference to that element. References
+invalidated by that growth remain invalid.
 :::
 
 ```pins
@@ -42,7 +45,9 @@ MojoGrimoire.Check.testMisfit 13026435181961070763
 
 MojoGrimoire.Check.refCall 3690434796082920055
 
-MojoGrimoire.Check.checkDeref 2499155387259929540
+MojoGrimoire.Check.checkDeref 14617529561183839935
 
-MojoGrimoire.Check.searchReceiver 3874630834903207840
+MojoGrimoire.Check.searchReceiver 12812950829501290049
+
+MojoGrimoire.Check.locating 5055688055861026539
 ```

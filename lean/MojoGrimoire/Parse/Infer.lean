@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.PreludeFields
+import MojoGrimoire.Parse.RefCalls
 import MojoGrimoire.Parse.InferExpr
 import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.Shadows
@@ -77,19 +78,17 @@ def targetCall : Place → Option (Name × Expr)
   | .var _ => none
   | .field p _ | .index p _ | .transferred p => targetCall p
 
-/-- Save the call's location before a write, and the complete location
-before an augmented assignment that both reads and writes it. -/
-def bindTarget : Stmt → Option (Stmt × Stmt)
+/-- Save the call's location before a write. An augmented assignment
+also saves computed indices for the read and write. -/
+def bindTarget : Stmt → Option (List Stmt × Stmt)
   | .assign p rhs => do
     let (x, e) ← targetCall p
-    pure (.refDecl x e, .assign (rebase (.var x) p) rhs)
+    pure ([.refDecl x e], .assign (rebase (.var x) p) rhs)
   | .expr (.call f [.place p, rhs]) => do
     guard (augOps.any (·.1 == f))
-    let (key, _) ← p.refCalls.head?
-    -- The index can itself contain a call. Save the entire destination
-    -- so its read and write select exactly the same element.
-    let x := "$dst" ++ key
-    pure (.refDecl x (.place p), .expr (.call f [.place (.var x), rhs]))
+    let (key, _) ← (p.refCalls []).head?
+    let (bindings, q) := saveDestination key p
+    pure (bindings, .expr (.call f [.place q, rhs]))
   | _ => none
 
 /-- Name write destinations in their own block before inference expands
@@ -100,7 +99,7 @@ def bindTargets : List Stmt → List Stmt
   | .whileLoop c body :: rest => .whileLoop c (bindTargets body) :: bindTargets rest
   | s :: rest =>
     match bindTarget s with
-    | some (binding, store) => binding :: store :: bindTargets rest
+    | some (bindings, store) => bindings ++ store :: bindTargets rest
     | none => s :: bindTargets rest
 
 mutual
@@ -194,7 +193,7 @@ def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
       | .method p "__next__" [] =>
         if ((env.placeTy prog p).bind rangeType?).isSome then t else none
       | .method p m _ =>
-        if listMethodName m == "index" && (env.placeTy prog p matches some (.list _))
+        if searchResult (env.placeTy prog p) m
         then some Ty.int else none
       | .copy _ => t.filter fun u => (rangeType? u).isSome
       | _ => none

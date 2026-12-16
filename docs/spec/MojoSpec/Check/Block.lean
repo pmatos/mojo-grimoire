@@ -87,7 +87,8 @@ on both normal and abrupt exits.
 :::
 
 :::readable MojoGrimoire.Check.prepareRefs
-*Rule: origins of a receiver.* Each call used as a place has the type,
+*Rule: origins of a receiver.* Each statement starts with an empty
+record of changes to its operands. Each call used as a place has the type,
 origins, mutability and temporary storage of its result. These facts
 are available throughout the statement. The call's arguments and their
 effects are checked where the call occurs.
@@ -104,7 +105,7 @@ MojoGrimoire.Check.checkStmt 17468145906122241075
 
 MojoGrimoire.Check.checkScope 12124084810783980656
 
-MojoGrimoire.Check.checkBlock 15924711234907265993
+MojoGrimoire.Check.checkBlock 15429705702612526109
 
 MojoGrimoire.Check.checkStmt_expr 2285130373008814901
 
@@ -122,9 +123,9 @@ MojoGrimoire.Check.bodyStates_congr 1295366060735704204
 
 MojoGrimoire.Check.bodyStates_of_no_out 11970317655809950363
 
-MojoGrimoire.Check.checkBlock_cons 15167721361811481131
+MojoGrimoire.Check.checkBlock_cons 8927501321062348664
 
 MojoGrimoire.Check.checkBlock_nil 15288416783403398730
 
-MojoGrimoire.Check.prepareRefs 15350146586853391399
+MojoGrimoire.Check.prepareRefs 12465132871617733124
 ```

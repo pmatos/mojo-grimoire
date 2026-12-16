@@ -60,10 +60,11 @@ value, `r^.__init__(…)` has the same receiver as `r.__init__(…)`.
 Other methods evaluate their receivers.
 :::
 
-:::readable MojoGrimoire.Check.extendSpanLength MojoGrimoire.Check.listMethodName
+:::readable MojoGrimoire.Check.extendSpanLength MojoGrimoire.Check.listMethodName MojoGrimoire.Check.searchResult
 A call of `extend` with an array carries its length in the overload name.
 A failed call of any overload reports the name `extend`.
-The `None` stop of `index` likewise keeps the name `index`.
+The `None` stop of `index` likewise keeps the name `index`. A successful
+list search supplies a fresh integer location with either stop form.
 :::
 
 :::readable MojoGrimoire.Check.iteratorMethod
@@ -204,9 +205,9 @@ MojoGrimoire.Check.listMethodName 14774910742822825947
 
 MojoGrimoire.Check.listMethod 10688546947887849359
 
-MojoGrimoire.Check.arrayMethod 3813775400257970312
+MojoGrimoire.Check.arrayMethod 2401848739853392404
 
-MojoGrimoire.Check.listInitElem 5623945946183706113
+MojoGrimoire.Check.listInitElem 14626897085985886382
 
 MojoGrimoire.Check.evaluatedReceiver 8517119212576591818
 
@@ -220,5 +221,7 @@ MojoGrimoire.Check.sliceMethod 13289888721536085955
 
 MojoGrimoire.Check.rangeMethod 7971316383942189366
 
-MojoGrimoire.Check.overloaded 17197589384027193652
+MojoGrimoire.Check.overloaded 16994271365108574871
+
+MojoGrimoire.Check.searchResult 3103829980267513484
 ```

@@ -40,13 +40,15 @@ list has an origin of its own. A `read` parameter of type `Int` or `Bool` has
 no memory origin, so an origin may not name one, which validation reports
 when no other declaration's resolution may fail first.
 
-:::readable MojoGrimoire.Check.checkRefCall MojoGrimoire.Check.checkRefCall_id MojoGrimoire.Check.locateResult
+:::readable MojoGrimoire.Check.checkRefCall MojoGrimoire.Check.checkRefCall_id MojoGrimoire.Check.locateResult MojoGrimoire.Check.bindReference
 Locating the result of a call requires the same receiver, arguments
 and releases as borrowing it. Only the access to the result itself is
 omitted. In `ref r = f([1])`, where `f` returns a reference through its
 `var` parameter, the call consumes the list. Binding `r` is allowed.
 Passing `f([1])` to a function that reads its argument would already
-use the consumed list.
+use the consumed list. A binding and a call used as a place both retain
+the possible origins, their shapes, mutability and any temporary or
+consumed storage.
 :::
 
 :::readable MojoGrimoire.Check.rangeResult (pin := MojoGrimoire.Check.refTarget)
@@ -145,15 +147,15 @@ MojoGrimoire.Check.checkIteration 106564554090413844
 
 MojoGrimoire.Check.refTarget.checkIterator 11719712849462435459
 
-MojoGrimoire.Check.checkRefCall 2152719002870753437
+MojoGrimoire.Check.checkRefCall 6378790719656851073
 
-MojoGrimoire.Check.checkRefCall_id 3823275941213167528
+MojoGrimoire.Check.checkRefCall_id 8752956984408183067
 
-MojoGrimoire.Check.locateResult 4276422306750194342
+MojoGrimoire.Check.locateResult 4226718317025954438
 
 MojoGrimoire.Check.valueReturn 5806545280938355999
 
-MojoGrimoire.Check.noneValue 12778648894268295085
+MojoGrimoire.Check.noneValue 8623960631067012398
 
 MojoGrimoire.Check.locatePlace 4817931817081091556
 
@@ -167,7 +169,7 @@ MojoGrimoire.Check.refTarget 17257840416792730669
 
 MojoGrimoire.Check.refLocated 9667622174831828549
 
-MojoGrimoire.Check.refReturn 8771239561903243886
+MojoGrimoire.Check.refReturn 12149590665213495742
 
 MojoGrimoire.Check.structMisfit 7980383158209648268
 
@@ -176,4 +178,6 @@ MojoGrimoire.Check.withinOrigin 5872792438211046464
 MojoGrimoire.Check.refAccess 12460272001177069596
 
 MojoGrimoire.Check.rangeResult 4883427344699513432
+
+MojoGrimoire.Check.bindReference 14308319978119588768
 ```

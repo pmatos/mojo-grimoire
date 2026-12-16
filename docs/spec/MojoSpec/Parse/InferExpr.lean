@@ -145,11 +145,13 @@ argument passed `mut` or `ref` that is a place is not read, but a
 function's name there is still the function as a value. A call or a method call
 has the result of its signature; a call of an overloaded function,
 initializer or method names the declaration that fits
-its arguments best and has its result, as the section "Overloads the
+its arguments best and has its result. For a method, the choice
+uses the type and mutability of the resolved receiver, as the section "Overloads the
 subset keeps" sets out (`TyEnv.overloadCall`); each argument is
 inferred once, for the choice and for the declaration chosen
 (`inferArgsWith`). A call `p.__getitem__(i)` of a list's getter with one
-argument is the subscript `p[i]`, and so are most calls
+argument is the subscript `p[i]`, including as the base of another
+subscript. So are most calls
 `p.unsafe_get(i)` of a list, and an array's getter with an index read at
 run time, and a call of an array's `concat` is named with the size of its
 argument. A call of `extend` on a list takes its overload name from the
@@ -286,9 +288,9 @@ MojoGrimoire.Parse.TyEnv.methodResult 15936529636553561218
 
 MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
-MojoGrimoire.Parse.inferPlace 6016450834974236177
+MojoGrimoire.Parse.inferPlace 17343808147275282036
 
-MojoGrimoire.Parse.inferExpr 10572658700935705403
+MojoGrimoire.Parse.inferExpr 16706348917684227256
 
 MojoGrimoire.Parse.literalResult 4703434776306969546
 

@@ -143,35 +143,35 @@ inductive Stmt where
 mutual
 /-- The calls that locate a place, inner calls first. Each occurrence
 has its own key even when two calls have identical source text. -/
-def Place.refCalls : Place → List (Name × Expr)
-  | .var _ => []
-  | .deref x e => e.refCalls ++ [(x, e)]
-  | .field p _ | .transferred p => p.refCalls
-  | .index p i => p.refCalls ++ i.refCalls
+def Place.refCalls : Place → List (Name × Expr) → List (Name × Expr)
+  | .var _, tail => tail
+  | .deref x e, tail => e.refCalls ((x, e) :: tail)
+  | .field p _, tail | .transferred p, tail => p.refCalls tail
+  | .index p i, tail => p.refCalls (i.refCalls tail)
 
-/-- The reference calls at the roots of places in an expression. -/
-def Expr.refCalls : Expr → List (Name × Expr)
-  | .place p | .transfer p | .copy p => p.refCalls
-  | .method p _ es => p.refCalls ++ refCallsIn es
-  | .call _ es | .list _ es | .listInit _ es => refCallsIn es
-  | .callValue _ c es => c.refCalls ++ refCallsIn es
-  | .unary _ a | .temp _ a | .withDrops a .. => a.refCalls
-  | .binary _ a b => a.refCalls ++ b.refCalls
-  | .int _ | .bool _ | .str _ | .funRef _ => []
+/-- The reference calls at the roots of places in an expression, followed by the tail. -/
+def Expr.refCalls : Expr → List (Name × Expr) → List (Name × Expr)
+  | .place p, tail | .transfer p, tail | .copy p, tail => p.refCalls tail
+  | .method p _ es, tail => p.refCalls (refCallsIn es tail)
+  | .call _ es, tail | .list _ es, tail | .listInit _ es, tail => refCallsIn es tail
+  | .callValue _ c es, tail => c.refCalls (refCallsIn es tail)
+  | .unary _ a, tail | .temp _ a, tail | .withDrops a .., tail => a.refCalls tail
+  | .binary _ a b, tail => a.refCalls (b.refCalls tail)
+  | .int _, tail | .bool _, tail | .str _, tail | .funRef _, tail => tail
 
-/-- The reference calls in each operand, in operand order. -/
-def refCallsIn : List Expr → List (Name × Expr)
-  | [] => []
-  | e :: es => e.refCalls ++ refCallsIn es
+/-- The reference calls in each operand, in operand order, followed by the tail. -/
+def refCallsIn : List Expr → List (Name × Expr) → List (Name × Expr)
+  | [], tail => tail
+  | e :: es, tail => e.refCalls (refCallsIn es tail)
 end
 
 /-- The reference calls of a statement, excluding its nested blocks.
 These supply static origins only. Evaluation follows the expression. -/
 def Stmt.refCalls : Stmt → List (Name × Expr)
   | .decl _ _ (some e) | .ret (some e) | .refDecl _ e | .expr e | .discard e
-  | .ifElse e .. | .whileLoop e _ => e.refCalls
-  | .assign p e => p.refCalls ++ e.refCalls
-  | .print args => refCallsIn args
+  | .ifElse e .. | .whileLoop e _ => e.refCalls []
+  | .assign p e => p.refCalls (e.refCalls [])
+  | .print args => refCallsIn args []
   | _ => []
 
 /-- The hidden variable of the `k`th temporary of a function body that

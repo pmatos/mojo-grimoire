@@ -65,7 +65,7 @@ never succeeds.
 ```pins
 MojoGrimoire.Check.indexRoot 13148616993051220938
 
-MojoGrimoire.Check.checkIndexExprs 16624068065709346365
+MojoGrimoire.Check.checkIndexExprs 14207533415949766735
 
 MojoGrimoire.Check.declarationTarget 9786299789517558135
 

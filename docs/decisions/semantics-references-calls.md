@@ -13,16 +13,23 @@ field, element or method of the location the reference names.
   runs when its index is evaluated. The location is read late (#76).
 - A call at the root of a write runs before the index and the value. Inference
   binds that location once in the same block. When a reference call
-  occurs anywhere in an augmented target, it saves the whole location
-  for both uses, including the index in `a[same(p).a] += arg(2)`. A call in the value stays there.
+  occurs anywhere in an augmented target, it saves each computed index
+  separately, including the index in `a[same(p).a] += arg(2)`. Thus an
+  element of an `Int` needs no reference of its own. A call in the value
+  stays there.
   For `a[i] = change(i, p).a` the pin takes a list index before `change`,
   while a custom setter can read `i` after the call.
-- Every occurrence gets its own internal key, which a source identifier
-  cannot name. The checker and elaboration use it to track origins,
+- Within each function, every occurrence gets its own internal key,
+  which a source identifier cannot name. The checker and elaboration use it to track origins,
   mutability, exclusivity and lifetimes through the same paths as a
   `ref` binding. Computing the origins runs no user code. The receiver
   and arguments are checked at the operand, preserving diagnostic order.
   The source printer emits the call itself.
+- A mutation of a list can invalidate a reference already obtained from
+  it. A later call that borrows a current element gets a fresh reference,
+  including when a loop tests its condition again. Locating a result for
+  a binding reads no field. A later read still requires the value to be
+  initialized, including through a consumed argument.
 - A call returning a value, `len` included, remains outside the subset
   (#206). A successful `List.index` search has fresh storage (#1473).
   An unresolved call goes to the checker. A free function the program

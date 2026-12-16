@@ -235,7 +235,6 @@ one path can leave the loop even if a later statement on another returns. -/
 def instBlock (prog : Program) (fd : FunDecl) : List Stmt → CheckM InstExits
   | [] => pure {}
   | s :: rest => do
-    modify fun st => { st with changes := .empty }
     prepareRefs prog s
     let first ← instStmt prog fd s
     if !first.fallsThrough then return first

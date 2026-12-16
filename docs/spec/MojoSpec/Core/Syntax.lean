@@ -259,13 +259,13 @@ MojoGrimoire.Core.rangeMore 8768640795133659310
 
 MojoGrimoire.Core.rangeNext 17799193407722452029
 
-MojoGrimoire.Core.Place.refCalls 13151372540662442970
+MojoGrimoire.Core.Place.refCalls 10820736284215317099
 
-MojoGrimoire.Core.Expr.refCalls 7215879550777402189
+MojoGrimoire.Core.Expr.refCalls 6548449443555965001
 
-MojoGrimoire.Core.refCallsIn 17013409377294641110
+MojoGrimoire.Core.refCallsIn 11408610981142751597
 
-MojoGrimoire.Core.Stmt.refCalls 13415758610079730428
+MojoGrimoire.Core.Stmt.refCalls 1274052793807496599
 
 MojoGrimoire.Core.rootTemps 4705107940402127017
 ```

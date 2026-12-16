@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Subset
+import MojoGrimoire.Print.Source
 import MojoGrimoire.Interp.Run
 
 /-!
@@ -111,5 +112,18 @@ private def rejectsImmutable (body : List String) : Bool :=
 #guard prints ["var a = [0]", "a[0] = same(p).a", "print(a)"] ["same", "[1]"]
 #guard rejects ["ref __call_ref_arbitrary = len([1])"] .notAReference
 #guard rejects ["ref __call_ref1 = len([1])"] .notAReference
+
+-- A getter that already denotes a place needs no second dereference.
+#guard prints ["var xs: List[List[Int]] = [[7]]", "print(xs.__getitem__(0)[0])"] ["7"]
+#guard outside ["var g = arg", "print(arg(1), g(2).copy())"]
+#guard prints ["p.a = 0", "var n = 5", "n[same(p).a] += 1", "same(p).a[0] += 1", "print(n, p.a)"]
+  ["same", "same", "6 1"]
+
+-- Printing groups replaced initializers together. A different order of
+-- methods must leave the call identities within each body unchanged.
+#guard (parseRaw ("struct S:\n    var a: Int\n" ++
+  "    def __init__(out self, p: S):\n        self.a = f(p).a\n" ++
+  "    def middle(self):\n        print(f(self).a)\n" ++
+  "    def __init__(out self):\n        self.a = 1\n")).toOption.any (·.roundTrips)
 
 end MojoGrimoireTest.Parse.RefCallPlaces

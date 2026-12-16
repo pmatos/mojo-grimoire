@@ -141,7 +141,8 @@ struct with the order of its members. The only decorator is
 initializer and destructor in the order of the file, with the lines of its
 statements, and each declaration, a replaced `__init__` or `__deinit__`
 included, with its struct, the line of its `def` and whether it declares
-`raises`. It also records the names created for reference calls.
+`raises`. The identities of calls that supply places start afresh
+in each function body.
 The builtin type names
 that the program's structs take are bound to them as it is read
 (`bindBuiltinNames`).
@@ -154,7 +155,7 @@ MojoGrimoire.Parse.params 16121191767098450211
 
 MojoGrimoire.Parse.originNames 17112415663723282953
 
-MojoGrimoire.Parse.funDecl 9415444093854776327
+MojoGrimoire.Parse.funDecl 9182839756340125691
 
 MojoGrimoire.Parse.traitComposition 12061812208696435524
 

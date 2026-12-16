@@ -102,11 +102,11 @@ MojoGrimoire.Check.valueSubscript 18425553592040692106
 
 MojoGrimoire.Check.rejectSetterOnly 4033949157877148924
 
-MojoGrimoire.Check.assignGetter 13143681015501865028
+MojoGrimoire.Check.assignGetter 16465555286527761362
 
-MojoGrimoire.Check.checkSetter 10605056378760906430
+MojoGrimoire.Check.checkSetter 15461742182772064867
 
 MojoGrimoire.Check.setterLiteral 4823793186050632790
 
-MojoGrimoire.Check.recheckByRef 12536665582561873441
+MojoGrimoire.Check.recheckByRef 8643346120155266786
 ```

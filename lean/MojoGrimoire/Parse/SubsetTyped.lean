@@ -110,29 +110,27 @@ a value. With another number of arguments, the checker reports the call. -/
 def returnsValue (n : Nat) (sig : MojoGrimoire.Check.Signature) : Bool :=
   sig.origin.isNone && sig.params.length == n
 
-/-- The construct outside the subset that a field, element or method of the
-call `e` is, when `e` gives a value (#206), as `len` does. A call that does
-not resolve is left for the checker. -/
+/-- A postfix on a call that produces a value is outside the subset (#206). -/
+def outsideValueCall := "a field, element or method of a call that returns a value"
+
+/-- The exclusion for a function call or a copy used as a place. A call
+that does not resolve is left for the checker. Method calls share the
+receiver type of the walk in `TypedScope.methodOutside`. -/
 def TypedScope.boundValue (sc : TypedScope) (env : TyEnv) (e : Expr) : Option String :=
-  let value := "a field, element or method of a call that returns a value"
-  let method (p : Place) (m : Name) (n : Nat) : Option String :=
-    let receiver := env.placeTy sc.prog p
-    -- A list search supplies fresh integer storage (#1473).
-    if (receiver matches some (.list _)) && MojoGrimoire.Check.listMethodName m == "index" then none
-    else if (receiver.bind fun t =>
-        (MojoGrimoire.Check.methodSig sc.prog t m n).toOption).any (returnsValue n) then
-      some value else none
   match e with
   | .call f args => match MojoGrimoire.Check.callSig sc.prog f with
-    | .ok sig => if returnsValue args.length sig then some value else none
+    | .ok sig => if returnsValue args.length sig then some outsideValueCall else none
     | .error _ =>
       if (env.lookup f).isNone && (f == "len" ||
           (MojoGrimoire.Check.builtinIteration sc.prog f &&
             (env.leafTy sc.prog e).any (some · != env.invalidRange)) ||
           (MojoGrimoire.Check.builtinRange sc.prog f && rangeArity args.length))
-      then some value else none
-  | .method p m args => method p m args.length
-  | .copy p => method p "copy" 0
+      then some outsideValueCall else none
+  | .callValue (.fn ps r _) _ args =>
+    if returnsValue args.length (MojoGrimoire.Check.fnSig ps r) then some outsideValueCall else none
+  | .copy p =>
+    let sig := (env.placeTy sc.prog p).bind fun u => (MojoGrimoire.Check.methodSig sc.prog u "copy" 0).toOption
+    if sig.any (returnsValue 0) then some outsideValueCall else none
   | _ => none
 
 /-- Whether a part of a slice of type `t` fits one, or has no type. -/
@@ -174,6 +172,18 @@ def refBindingOutside (prog : Program) (env : TyEnv) : Expr → Option String
   | .place p => env.rangeWriteOutside prog p
   | _ => none
 
+/-- Check a method from its receiver outwards, using the same signature
+for argument exclusions, the result type and any further postfix. -/
+def TypedScope.methodOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Name)
+    (args : List Expr) (receiver : Option String × Option Ty) (checkArgs : List Param → Option String)
+    (asPlace : Bool) : Option String × Option Ty :=
+  let (found, t) := receiver
+  let sig := t.bind fun u => (MojoGrimoire.Check.methodSig sc.prog u m args.length).toOption
+  let excluded := found <|> sc.memberOutside t m true <|> sc.sliceOutside env p t m args <|>
+    checkArgs (sig.elim [] (·.params))
+  let value := asPlace && !MojoGrimoire.Check.searchResult t m && sig.any (returnsValue args.length)
+  (excluded <|> (if value then some outsideValueCall else none), env.methodResult t sig args.length)
+
 mutual
 /-- The first construct outside the subset and the type of the place.
 Carry the type up the path as in `TyEnv.placeTy` so each access examines
@@ -190,6 +200,8 @@ def Place.typedOutside (sc : TypedScope) (env : TyEnv) : Place → Option String
     (found <|> sc.memberOutside t "__getitem__" true <|> Expr.typedOutside sc env i,
       t.bind fun u => (MojoGrimoire.Check.indexedOf u).toOption)
   | .transferred p => Place.typedOutside sc env p
+  | .deref _ (.method p m args) =>
+    sc.methodOutside env p m args (Place.typedOutside sc env p) (Expr.listTypedOutside sc env args ·) true
   | .deref x e =>
     (Expr.typedOutside sc env e <|> sc.boundValue env e, env.placeTy sc.prog (.deref x e))
 
@@ -209,10 +221,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     let sig := if (env.lookup f).isSome then none else (MojoGrimoire.Check.callSig sc.prog f).toOption
     env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim [] (·.params))
   | .method p m args =>
-    let (found, t) := Place.typedOutside sc env p
-    let sig := t.bind fun u => (MojoGrimoire.Check.methodSig sc.prog u m args.length).toOption
-    found <|> sc.memberOutside t m true <|> sc.sliceOutside env p t m args <|>
-      Expr.listTypedOutside sc env args (sig.elim [] (·.params))
+    (sc.methodOutside env p m args (Place.typedOutside sc env p) (Expr.listTypedOutside sc env args ·) false).1
   | .unary _ a => Expr.typedOutside sc env a
   | .binary _ a b => Expr.typedOutside sc env a <|> Expr.typedOutside sc env b
   | .list t es =>

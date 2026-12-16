@@ -90,7 +90,7 @@ method, and records it with the lines where its statements start, and with
 the struct it belongs to, the line of its `def` and whether it declares
 `raises`. -/
 def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
-  modify fun s => { s with lines := [] }
+  modify fun s => { s with lines := [], nextRef := 0 }
   let line ← curLine
   let f ← if selfTy.isSome then memberName else nonDiscardName
   expectSym "("

@@ -20,6 +20,8 @@ separately.
 :::readable MojoGrimoire.Elab.OperandPlan.call MojoGrimoire.Elab.CallPlan.cons
 A call takes its possible origins from its arguments. An argument
 passed by reference keeps those slots alive through the operation.
+Passing a copy to a `var` parameter leaves its source free to die after
+the copy, even when the result points into the parameter.
 When the arguments are evaluated, each also keeps alive what the
 later arguments will use. A last copy can leave its original due for
 release at the next late getter. Each operand takes its own group of
@@ -41,7 +43,7 @@ MojoGrimoire.Elab.OperandPlan 7319881892635158008
 
 MojoGrimoire.Elab.OperandPlan.call 79317687721398407
 
-MojoGrimoire.Elab.CallPlan.cons 589658386911237190
+MojoGrimoire.Elab.CallPlan.cons 3557421927694102123
 
 MojoGrimoire.Elab.CallPlan.binary 11055428941025360231
 

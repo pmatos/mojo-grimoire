@@ -134,12 +134,14 @@ when inferring calls. The walk starts from the
 parameters and reports the first construct at the line of its statement.
 :::
 
-:::readable MojoGrimoire.Parse.returnsValue MojoGrimoire.Parse.TypedScope.boundValue (pin := MojoGrimoire.Parse.inferStmt) (pin := MojoGrimoire.Parse.Stmt.blockTypedOutside)
+:::readable MojoGrimoire.Parse.returnsValue MojoGrimoire.Parse.outsideValueCall MojoGrimoire.Parse.TypedScope.boundValue MojoGrimoire.Parse.TypedScope.methodOutside (pin := MojoGrimoire.Parse.inferStmt) (pin := MojoGrimoire.Parse.Stmt.blockTypedOutside)
 *Rule: a field of a call that gives a value.* A call that returns a
 reference can supply the receiver of a field, element or method access.
 A successful `List.index` search also supplies fresh storage, so its
 result can serve as a receiver. Otherwise an access on a call that
 returns a value, including `len`, `range`, `iter` or `next`, is outside the subset.
+The same rule applies to calls through function values. For a chain of
+methods each result supplies the receiver type for the next method.
 A call that does not resolve, such as one with the wrong number of
 arguments or of a method that the receiver lacks, is rejected. The rule applies
 to a call used as a place, whatever names a program declares.
@@ -160,7 +162,7 @@ MojoGrimoire.Parse.TyEnv.rangeArgOutside 476553505891221697
 
 MojoGrimoire.Parse.rangeMemberOutside 4996016729488309262
 
-MojoGrimoire.Parse.inferStmt 12051925179398107383
+MojoGrimoire.Parse.inferStmt 15479510049415723841
 
 MojoGrimoire.Parse.TypedExclusion 15640661830058350060
 
@@ -182,9 +184,9 @@ MojoGrimoire.Parse.Stmt.ownTypedOutside 11152957612362194725
 
 MojoGrimoire.Parse.Expr.listTypedOutside 15681191444427020491
 
-MojoGrimoire.Parse.Expr.typedOutside 14324771168410799721
+MojoGrimoire.Parse.Expr.typedOutside 10593280047580442007
 
-MojoGrimoire.Parse.Place.typedOutside 10945301391301108309
+MojoGrimoire.Parse.Place.typedOutside 2656282060047694025
 
 MojoGrimoire.Parse.TypedScope.memberOutside 7586368702058987755
 
@@ -194,7 +196,7 @@ MojoGrimoire.Parse.compileTimeMember 2167405373081838723
 
 MojoGrimoire.Parse.unmodelledListMembers 16680295901589226748
 
-MojoGrimoire.Parse.TypedScope.assigned 5905868001600458458
+MojoGrimoire.Parse.TypedScope.assigned 6871454289383410646
 
 MojoGrimoire.Parse.sliceBoundFits 2034031839966948191
 
@@ -204,5 +206,9 @@ MojoGrimoire.Parse.refBindingOutside 5724103589377313409
 
 MojoGrimoire.Parse.returnsValue 17990649279695124798
 
-MojoGrimoire.Parse.TypedScope.boundValue 11814223324509848276
+MojoGrimoire.Parse.TypedScope.boundValue 7543765720434300416
+
+MojoGrimoire.Parse.outsideValueCall 16140336875826237791
+
+MojoGrimoire.Parse.TypedScope.methodOutside 175748969488314207
 ```
