@@ -102,6 +102,7 @@ inductive CheckError where
   | escapingReference (name : Name)
   | invalidatedReference (p : Place)
   | notInLoop (keyword : Name)
+  | unsupportedBoundMethod (name : Name)
   | raisingCall
   deriving BEq
 

@@ -344,7 +344,9 @@ def listSubscript (prog : Program) (env : TyEnv) (typed : Thunk (List (Expr × O
     | _ => call (typed.get.map (·.1))
   | some (.list _), _, _ =>
     if listMethodName m == "extend" && !(raw matches [.list ..]) then call (typed.get.map (·.1))
-    else call (if (sliced m).isSome then args.get else literalsInTurn prog (env.refResult prog) raw args.get)
+    else
+      let es := if (sliced m).isSome then args.get else literalsInTurn prog (env.refResult prog) raw args.get
+      if m == "index" then (env.indexCall prog p es, res) else call es
   | _, _, _ => if m == arrayGetName then call (typed.get.map (·.1)) else call args.get
 
 /-- The name of the method `m` called on a value of type `pt` with the

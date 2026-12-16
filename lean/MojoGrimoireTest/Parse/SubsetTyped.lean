@@ -100,7 +100,7 @@ private def compileMember (ls : List String) (n : Nat) (m : String) : Bool :=
 
 -- The members of a list whose types the model lacks, called or not, read
 -- or assigned, also inside an argument or a nested list's element.
-#guard outside (withList ["print(xs.index(2))"]) 3 (outsideListMember "index")
+#guard reads (withList ["print(xs.index(2))"])
 #guard outside (withList ["print(xs.try_index(2))"]) 3 (outsideListMember "try_index")
 #guard outside (withList ["_ = xs.__iter__()"]) 3 (outsideListMember "__iter__")
 -- `byte_length` is modelled when it is called (#1218); a use without a
@@ -126,15 +126,15 @@ private def compileMember (ls : List String) (n : Nat) (m : String) : Bool :=
 #guard outside (withList ["print(len(xs), xs._realloc(10))"]) 3 (outsideListMember "_realloc")
 #guard outside (withList ["var ys: List[List[Int]] = [[1]]", "print(ys[0]._len)"]) 4
   (outsideListMember "_len")
-#guard outside (withList ["if xs.index(1) == 0:", "    pass"]) 3 (outsideListMember "index")
-#guard outside (withList ["var k = 0", "while k < 1:", "    k += xs.index(1)"]) 5
-  (outsideListMember "index")
+#guard outside (withList ["if xs.try_index(1) == 0:", "    pass"]) 3 (outsideListMember "try_index")
+#guard outside (withList ["var k = 0", "while k < 1:", "    k += xs.try_index(1)"]) 5
+  (outsideListMember "try_index")
 -- The first in the file wins, over a string literal on a later line too.
 #guard outside (withList ["print(xs._len)", "var s = \"a\""]) 3 (outsideListMember "_len")
 #guard outside (withList ["var s = \"a\"", "print(xs._len)"]) 3 outsideString
 -- In a function never called, and inside a struct's method.
-#guard outside ["def f(xs: List[Int]) -> Int:", "    return xs.index(1)",
-  "def main():", "    pass"] 2 (outsideListMember "index")
+#guard outside ["def f(xs: List[Int]) -> Int:", "    return xs.try_index(1)",
+  "def main():", "    pass"] 2 (outsideListMember "try_index")
 #guard outside ["struct S:", "    var xs: List[Int]", "    def __init__(out self):",
   "        self.xs = [1]", "    def n(self) -> Int:", "        return self.xs._len",
   "def main():", "    pass"] 6 (outsideListMember "_len")

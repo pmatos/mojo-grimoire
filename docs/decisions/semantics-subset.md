@@ -29,7 +29,7 @@ names the construct: `` a string literal outside `print` ``,
 `` the function `f` used as a value ``,
 `` an overloaded function `f` ``, `` an overloaded method `S.m` ``,
 `` a type argument applied to the struct `List` ``,
-`` the member `index` of a list ``, `` the member `m` of an array ``,
+`` the member `try_index` of a list ``, `` the member `m` of an array ``,
 or `` the compile-time member `T` ``.
 The members need types. `MojoGrimoire.Parse.typedOutsideSubset`
 walks each body as the other check does, inferring each statement from
@@ -202,7 +202,7 @@ The excluded constructs, each temporary:
   that form an overload set remain outside the subset (#417).
 - A use of a member of the standard library's `List` whose types the
   model does not have yet, called, read, assigned or named without a
-  call, such as `xs.index(2)`, `xs.try_index(2)`, `xs.__iter__()` or
+  call, such as `xs.try_index(2)`, `xs.__iter__()` or
   `xs._len`, by the human's ruling of 2026-12-10 (#911), until each
   type's own issue models it (#975). The members, and a name that `List`
   lacks, which stays `unknownAttribute`, are listed in
@@ -212,7 +212,7 @@ A separate walk (`MojoGrimoire.Parse.typedOutsideSubset`) infers each
 statement from the types declared before it and reports the line of the
 statement too. Of the constructs found by the two walks, the first in
 the file wins. A program whose first such construct follows an error of
-another class, such as `var b: Bool = 1` before `print(xs.index(2))`, is
+another class, such as `var b: Bool = 1` before `print(xs.try_index(2))`, is
 outside the subset as any other, where the compiler reports that error.
 
 Constructs that the checker still rejects with a class where the compiler

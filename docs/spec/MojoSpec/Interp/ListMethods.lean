@@ -44,13 +44,19 @@ pair whose `__ne__` gives `True`. If no pair differs, including when
 there are no fields, give `True`.
 :::
 
-:::readable MojoGrimoire.Interp.readsInPlace MojoGrimoire.Interp.listOperand MojoGrimoire.Interp.sideOfResult MojoGrimoire.Interp.loadResult MojoGrimoire.Interp.listArgRank MojoGrimoire.Interp.listArgs
-*Definition: the arguments of a list method.* The element that `count`,
+:::readable MojoGrimoire.Interp.readsInPlace MojoGrimoire.Interp.listOperand MojoGrimoire.Interp.sideOfResult MojoGrimoire.Interp.loadResult MojoGrimoire.Interp.listArgRank MojoGrimoire.Interp.searchTemps MojoGrimoire.Interp.dropOnRaise MojoGrimoire.Interp.listArgs
+*Definition: the arguments of a list method.* The element that `index`, `count`,
 `__contains__` and `resize` take `read` is read as the argument of a
 comparison method called by name: $`p\hat{}` borrows $`p`, which keeps
 its value. An array passed to `extend` is borrowed the same way. A
 temporary array made for this call is destroyed after the call, as is
-a temporary struct or list made for `resize`, `count` or `__contains__`.
+a temporary struct or list made for `resize`, `index`, `count` or `__contains__`.
+For `index`, evaluate the arguments before reading their places. A
+bound may change the value of an earlier argument. A temporary search
+value is destroyed even when a bound raises or there is no match.
+A getter may produce that temporary before a later bound is read. If
+the search value is a literal still being built, its completed element
+temporaries die in reverse order of creation.
 An argument that is a place, or a returned reference, keeps that place,
 so `xss.count(xss[0])` finds `xss[0]` equal to itself without comparing
 its elements. The same holds for what the getter of a subscript read late
@@ -87,6 +93,12 @@ index, a negative one included, stops the program with an index out of
 bounds. `clear()` and `__deinit__()` empty the list, then destroy its
 elements, the first first. `reverse()` reverses the order of the elements. `__len__()` gives
 the number of elements, and `__bool__()` whether there is one.
+`index(v, start, stop)` gives the first index of an element equal to
+`v` from `start` inclusive to `stop` exclusive. A negative bound counts
+from the end. Clamp each bound to the interval from zero to the length.
+Omitting the start selects zero. Omitting the stop or giving `None`
+selects the length. An empty interval or a search with no match raises
+`ValueError: Given element is not in list`.
 `count(v)` gives the number of elements equal to $`v`, and
 `__contains__(v)` whether there is one, comparing the elements in order
 and stopping at the first that is equal. `swap_elements(i, j)` swaps the
@@ -118,17 +130,21 @@ made.
 :::
 
 ```pins
-MojoGrimoire.Interp.listCall 17385111195708895043
+MojoGrimoire.Interp.searchTemps 17773011886332808545
+
+MojoGrimoire.Interp.dropOnRaise 343588069439311279
+
+MojoGrimoire.Interp.listCall 11883009479847418485
 
 MojoGrimoire.Interp.elementsEqual 13917771604364115163
 
-MojoGrimoire.Interp.listMethodRun 6715919178652392594
+MojoGrimoire.Interp.listMethodRun 867676709718058674
 
-MojoGrimoire.Interp.listArgs 6689609458319839633
+MojoGrimoire.Interp.listArgs 2771517756321614800
 
 MojoGrimoire.Interp.newLength 8353490624480000493
 
-MojoGrimoire.Interp.readsInPlace 7393028161794531912
+MojoGrimoire.Interp.readsInPlace 8471115342875844474
 
 MojoGrimoire.Interp.listOperand 3395874942958624530
 

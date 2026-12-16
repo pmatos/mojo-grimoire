@@ -1,0 +1,15 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "drop 9",
+    "caught ValueError: Given element is not in list",
+    "eq 1 8",
+    "eq 2 8",
+    "drop 8",
+    "drop 1",
+    "drop 2",
+    "caught ValueError: Given element is not in list"
+  ],
+  "class": null,
+  "diagnostic": null
+}

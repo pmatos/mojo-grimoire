@@ -47,9 +47,9 @@ much of it as the origin has, since a path below a reference into a part
 of an origin is taken by name and may name a field the origin lacks: a
 value moved away cannot be used through a reference to it, while a part
 that remains of a value whose other parts died or were moved out can be.
-A list has no field. Of its methods, only $`\mathtt{\_\_init\_\_}` and
-$`\mathtt{\_\_deinit\_\_}` are met as a place with no call, in the target
-of an assignment, which is rejected as an immutable place (`memberTy`).
+A bare `xs.index` cannot form a method closure. Assigning to it requires
+a mutable place. The same restriction on assignment applies to $`\mathtt{\_\_init\_\_}` and
+$`\mathtt{\_\_deinit\_\_}` (`memberTy`).
 A place reached through a reference resolves to the same place in each of
 its origins, the reference's variable replaced by the origin; any other
 place resolves to itself. Replacing the variable of a place keeps each
@@ -142,7 +142,7 @@ MojoGrimoire.Check.invalidates 4157518586562438280
 
 MojoGrimoire.Check.intIndexed 15155628736128652149
 
-MojoGrimoire.Check.memberTy 2014026155166336268
+MojoGrimoire.Check.memberTy 6379503670353801219
 
 MojoGrimoire.Check.rejectLackedMember 7145365546867256718
 

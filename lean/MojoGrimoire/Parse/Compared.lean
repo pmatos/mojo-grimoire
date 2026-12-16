@@ -127,6 +127,18 @@ def TyEnv.leafTy (prog : Program) (env : TyEnv) : Expr → Option Ty
   | .withDrops e _ _ _ => env.leafTy prog e
   | _ => none
 
+/-- A search of a List accepts a stop of type `None`. Only the prelude
+literal can be omitted. An expression of this type has to run. -/
+def TyEnv.indexCall (prog : Program) (env : TyEnv) (p : Place) (args : List Expr) : Expr :=
+  match args with
+  | [e, start, .place (.var "None")] =>
+    .method p "index" (if (env.lookup "None").isNone then [e, start] else args)
+  | [_, _, stop] =>
+    let isNone := env.leafTy prog stop == some .noneType ||
+      ((stop matches .call "print" _) && builtinPrint prog && (env.lookup "print").isNone)
+    .method p (if isNone then "index$none" else "index") args
+  | _ => .method p "index" args
+
 /-- Whether the literal `lit`, once inferred with no type expected, so
 that its operators and calls are those of the methods they call, fits
 the type `t`, as the elements' forms give it
@@ -175,6 +187,12 @@ undecided, leave a nonempty argument as it was. With an empty literal,
 the context distinguishes an unresolved element from a `Bool`
 initializer (`MojoGrimoire.Check.emptyMisfit`). -/
 def TyEnv.printArg (prog : Program) (env : TyEnv) : Expr × Option Ty → Expr
+  | (e@(.place (.field p m)), _) =>
+    if boundListMethod m && (env.placeTy prog p matches some (.list _)) then
+      -- The argument pack is unresolved. Keep its receiver as the
+      -- sole operand for own-expression errors, including subscripts.
+      .list (.struct "$unresolvedMethod") [.place p]
+    else e
   | (e@(.list .unknown _), some t) =>
     if !holdsLiteral e then e else
     match env.literalFit prog t e with

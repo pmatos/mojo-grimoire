@@ -16,6 +16,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
+An assignment to a List method like `xs.index` gives `immutablePlace`.
 An assignment without `var` to a declaration, rather than to a variable,
 is `immutablePlace` before its value. `None` and
 `__is_run_in_comptime_interpreter` are the exception: in their assignment

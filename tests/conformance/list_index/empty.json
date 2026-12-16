@@ -1,0 +1,9 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "ValueError: Given element is not in list",
+    "0"
+  ],
+  "class": null,
+  "diagnostic": null
+}

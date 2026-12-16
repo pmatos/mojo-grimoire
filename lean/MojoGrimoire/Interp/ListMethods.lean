@@ -76,9 +76,9 @@ def compareFields (prog : Program) (equal : Ty → Side → Side → EvalM Bool)
   pure (.value (.bool b))
 
 /-- Whether the list method `m` takes its arguments `read`, in the place
-they are in: `resize`, `count`, `__contains__`, and `extend` by a span. -/
+they are in: `resize`, `index`, `count`, `__contains__`, and `extend` by a span. -/
 def readsInPlace (m : Name) : Bool :=
-  m == "resize" || m == "count" || m == "__contains__" || (extendSpanLength m).isSome
+  m == "resize" || listMethodName m == "index" || m == "count" || m == "__contains__" || (extendSpanLength m).isSome
 
 /-- The operand of the argument `e` of a list method. One that the method
 reads in place (`inPlace`) borrows the place $`p` of a transfer
@@ -115,18 +115,50 @@ def listArgRank (m : Name) (e : Expr) (o : Operand) : Nat :=
   else if (e matches .list .int [_]) && (o matches .loc _) then 1
   else o.rank
 
+/-- Values constructed while preparing the search argument. An unbuilt
+literal owns only the temporaries its elements have already made, oldest
+first. Do not load a place or run a pending getter during unwinding. -/
+def searchTemps : Operand → List Value
+  | .val v => [v]
+  | .literal os _ => os.flatMap searchTemps
+  | _ => []
+
+/-- Release search temporaries before propagating a failed lookup or
+a raise from one of the bounds. Restore the stack budget first. -/
+def dropOnRaise {α : Type} (drop : Value → EvalM Unit) (ts : Thunk (List Value)) (action : EvalM α) :
+    EvalM α := do
+  let d := (← get).depth
+  tryCatch action fun
+    | s@(.raised _) => do
+      modify ({ · with depth := d })
+      ts.get.forM drop
+      throw s
+    | s => throw s
+
 /-- The values of the arguments `args` of the list method `m`, and the
 temporaries among them to destroy once it is done (`sideOfResult`). Every
 argument is an operand (`listOperand`), read by `load` (`loadResult`) once
 all of them are evaluated, in the order of `listArgRank` (#1430). -/
 def listArgs (operand : Expr → EvalM Operand) (load : Operand → EvalM Result)
-    (m : Name) (args : List Expr) : EvalM (List Side × List Value) := do
+    (drop : Value → EvalM Unit) (m : Name) (args : List Expr) : EvalM (List Side × List Value) := do
   let inPlace := readsInPlace m
-  let os ← args.mapM fun e => do pure (e, ← listOperand operand inPlace e)
+  let prepare (e : Expr) := do pure (e, ← listOperand operand inPlace e)
+  let rank := fun o : Expr × Operand => listArgRank m o.1 o.2
   let read (o : Expr × Operand) : EvalM (Side × Option Value) := do
     let r ← load o.2
     if inPlace then sideOfResult r else pure ((none, ← r.read), none)
-  let ss ← loadFirst (fun o => listArgRank m o.1 o.2) read os
+  let ss ← match listMethodName m, args with
+    | "index", e :: bounds => do
+      let first ← prepare e
+      let pending := Thunk.mk fun _ => (searchTemps first.2).reverse
+      let rest ← dropOnRaise drop pending (bounds.mapM prepare)
+      -- A getter read before the bounds can itself make a new temporary.
+      if rank first == 1 then
+        let value ← dropOnRaise drop pending (read first)
+        let made := Thunk.mk fun _ => value.2.toList
+        pure (value :: (← dropOnRaise drop made (loadFirst rank read rest)))
+      else dropOnRaise drop pending (loadFirst rank read (first :: rest))
+    | _, _ => do loadFirst rank read (← args.mapM prepare)
   pure (ss.map (·.1), ss.filterMap (·.2))
 
 /-- The length `n` that `shrink` or `resize` gives a list of `len`
@@ -165,9 +197,10 @@ gives a new list (`stridedSlice`). The other methods are
 `listMethodOn`'s. -/
 def listMethodRun (equal : Side → Side → EvalM Bool) (drop : Value → EvalM Unit) (fuel : Nat) (r : Ref) (m : Name) (vs : List Value)
     (sides : List Side) : EvalM Result := do
+  let needle := Thunk.mk fun _ => sides.head?.map fun (o, w) => (o, w.narrow)
   let found (e : Nat × Value) : EvalM Bool := do
-    let some (o, w) := sides.head? | stuck s!"{m} needs an element"
-    equal (below (some r) (.elem e.1), ← readValue e.2) (o, w.narrow)
+    let some target := needle.get | stuck s!"{m} needs an element"
+    equal (below (some r) (.elem e.1), ← readValue e.2) target
   let elements : EvalM (List Value) := do
     let .list es ← readRef r (elements := false) | stuck s!"{m} on a value that is not a list"
     pure es
@@ -187,6 +220,17 @@ def listMethodRun (equal : Side → Side → EvalM Bool) (drop : Value → EvalM
     pure (.value .none)
   | "__len__", [] => do pure (.value (.int (← elements).length))
   | "__bool__", [] => do pure (.value (.bool !(← elements).isEmpty))
+  | "index", _ :: bounds | "index$none", _ :: bounds => do
+    let es ← elements
+    let len := es.length
+    let bound (v : Value) : EvalM Nat := do pure (sliceBound len 1 (← asInt v)).toNat
+    let start ← bounds[0]?.elim (pure 0) bound
+    let stop ← match (bounds[1]? : Option Value) with
+      | none | some Value.none => pure len
+      | some v => bound v
+    for e in es.drop start, i in [start:stop] do
+      if ← found (i, e) then return .value (.int i)
+    throw (.raised "ValueError: Given element is not in list")
   | "count", [_] => do
     let same ← (← elements).zipIdx.filterM fun (e, i) => found (i, e)
     pure (.value (.int same.length))
@@ -263,9 +307,10 @@ def listCall (equal : Ty → Side → Side → EvalM Bool) (t : Option Ty)
     (operand : Expr → EvalM Operand) (load : Operand → EvalM Result) (drop : Value → EvalM Unit) (before : EvalM Unit)
     (finish : EvalM Value → EvalM Unit) (fuel : Nat) (r : Ref) (m : Name) (args : List Expr) :
     EvalM Result := do
-  let (ss, ts) ← listArgs operand load m args
+  let (ss, ts) ← listArgs operand load drop m args
   before
-  let res ← listMethodRun (equal (seqElem (t.getD .unknown))) drop fuel r m (ss.map (·.2)) ss
+  let res ← dropOnRaise drop (Thunk.mk fun _ => ts) <|
+    listMethodRun (equal (seqElem (t.getD .unknown))) drop fuel r m (ss.map (·.2)) ss
   finish (pure res.owned)
   ts.forM drop
   pure res
