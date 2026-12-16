@@ -141,7 +141,8 @@ $`\mathsf{Int}`, `[e]`, is the $`\mathsf{Int}` `e`, at any depth.
 A constant below zero after narrowing to $`\mathsf{Int}` still gives
 an element reference. It stands as the one element of an integer
 literal so that its bounds are checked only at run time. A call
-with an index of another type stays a method call.
+with an index of another type stays a method call. In a call of any other
+list method, the literals are those of `literalsInTurn`.
 On an array, `p.__getitem__(i)` is the
 subscript `p[i]` with an index that is read only when the program runs:
 a constant index stands as the one element of an $`\mathsf{Int}`
@@ -216,7 +217,7 @@ MojoGrimoire.Parse.TyEnv.reusedArgs 4352757966479911446
 
 MojoGrimoire.Parse.TyEnv.overloadCall 10305862757536878576
 
-MojoGrimoire.Parse.listSubscript 16250444042271397829
+MojoGrimoire.Parse.listSubscript 3962259114358343981
 
 MojoGrimoire.Parse.runtimeIndex 12335611687646492295
 

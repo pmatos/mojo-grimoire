@@ -295,7 +295,8 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
       let equal := elementsEqual prog (callFun prog n · ·) n
       match ← readRef r (elements := false) with
       | .list _ =>
-        listCall (equal false) (placeTy prog env p) (placeRef prog n env) (evalExpr prog n env) (evalResult prog n env) (destroy prog n)
+        listCall (equal false) (placeTy prog env p) (evalOperand prog n env)
+          (loadResult (loadOperand prog n env) (loadGetter prog n env)) (destroy prog n)
           (dropAll prog n env pre) (fin 0 [] · []) n r m args
       | .struct s _ => do
         if m == fieldEquality then

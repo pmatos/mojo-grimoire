@@ -128,6 +128,13 @@ it stays a temporary. It infers nothing itself, and its callers pass it
 only the form of a literal.
 :::
 
+:::readable MojoGrimoire.Parse.literalsInTurn
+*Definition: literals read in turn.* In a call of a list method, an
+argument `[e]` whose $`\mathsf{Int}` `e` is a place, or a call that returns
+a reference, stays a literal when an argument holds a subscript read late,
+as the two are read in turn.
+:::
+
 ```pins
 MojoGrimoire.Parse.TyEnv.printArg 6484697341419268766
 
@@ -156,4 +163,6 @@ MojoGrimoire.Parse.TyEnv.compared 13196448301208528884
 MojoGrimoire.Parse.lenConverted 10627972790977335799
 
 MojoGrimoire.Parse.literalArg 7561074664785945731
+
+MojoGrimoire.Parse.literalsInTurn 6706053361763578307
 ```
