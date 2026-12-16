@@ -1,0 +1,38 @@
+{
+  "issue": 1028,
+  "title": "BFloat16 powers can lose a subnormal value or its sign when optimization changes",
+  "ruled": "2026-12-16",
+  "decision_log": "D-0028",
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main():\n    var x = BFloat16(5.877471754111438e-39)\n    print(x ** 1, x ** -1, x * 1.0, 1.0 / x)\n",
+  "compiler": "Prints `0.0 inf 5.877472e-39 1.7014118e+38` at `-O0` and `5.877472e-39 1.7014118e+38 5.877472e-39 1.7014118e+38` at the default level, `-O1`, `-O2`, `-O3` and `-D ASSERT=all`. The negative subnormal raised to 0.5 in the loop gives `inf` at `-O0` and `nan` at the other settings.",
+  "fixed": "Retains representable subnormal inputs and results, including the sign test before the fractional power. The first power and reciprocal agree with the explicit operations and the negative root gives NaN.",
+  "model": "The default integer and floating powers keep the subnormal value and its sign. The square root of the negative subnormal gives NaN. The numerical controls are in lean/MojoGrimoireTest/Core/FloatPowerRulings.lean. The source program still gives a syntax error (exit 3).",
+  "confirmation": {
+    "status": "pending",
+    "notes": "provisional ruling, until the human has discussed it with Modular"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-16",
+    "reproduces": true,
+    "result": "Prints `0.0 inf 5.877472e-39 1.7014118e+38` at `-O0` and `5.877472e-39 1.7014118e+38 5.877472e-39 1.7014118e+38` at the default level, `-O1`, `-O2`, `-O3` and `-D ASSERT=all`. The negative subnormal raised to 0.5 in the loop gives `inf` at `-O0` and `nan` at the other settings."
+  },
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] BFloat16 powers can lose a subnormal input, result or sign when optimization changes\n\n### Bug description\n\nA `BFloat16` power with exponent one or minus one can give zero or infinity even when multiplying by one and dividing one by the same value give exact, finite results. A fractional power can miss a negative subnormal base.\n\n### Steps to reproduce\n\nSave this program as `repro.mojo`.\n\n```mojo\ndef main():\n    var x = BFloat16(5.877471754111438e-39)\n    print(x ** 1, x ** -1, x * 1.0, 1.0 / x)\n```\n\nBuild and run it twice.\n\n```sh\nmojo build -O0 repro.mojo -o repro0 && ./repro0\nmojo build repro.mojo -o repro && ./repro\n```\n\nThe `-O0` executable prints\n\n```text\n0.0 inf 5.877472e-39 1.7014118e+38\n```\n\nThe default build prints\n\n```text\n5.877472e-39 1.7014118e+38 5.877472e-39 1.7014118e+38\n```\n\nBuilds with `-O1`, `-O2`, `-O3` and `-D ASSERT=all` each give the default output for this program.\n\n### Further observations\n\nA normal input with a subnormal reciprocal shows the same issue.\n\n```mojo\ndef main():\n    var x = BFloat16(1.7014118346046923e38)\n    print(x ** -1, 1.0 / x)\n```\n\nThis prints `0.0 5.877472e-39` at `-O0` and `5.877472e-39 5.877472e-39` at the other settings. Using floating exponents also exposes the issue at `-O1`.\n\n```mojo\ndef main():\n    var x = BFloat16(5.877471754111438e-39)\n    var y = BFloat16(1.7014118346046923e38)\n    print(x ** 1.0, x ** -1.0, x * 1.0, 1.0 / x)\n    print(y ** -1.0, 1.0 / y)\n```\n\nAt `-O1` this prints `5.877472e-39 inf 5.877472e-39 1.7014118e+38` and `0.0 5.877472e-39`. The two reciprocals are still infinity and zero, though the first power is correct.\n\nA second example uses a negative subnormal.\n\n```mojo\ndef main():\n    var xs = [BFloat16(-5.877471754111438e-39), BFloat16(1.0)]\n    for i in range(len(xs)):\n        print(xs[i] ** 0.5)\n```\n\nThe output is `inf` then `1.0` at `-O0` and `nan` then `1.0` at the other settings. Printing the sign test alongside the power changes this.\n\n```mojo\ndef main():\n    var xs = [BFloat16(-5.877471754111438e-39), BFloat16(1.0)]\n    for i in range(len(xs)):\n        var x = xs[i]\n        print(x < 0, x ** 0.5)\n```\n\nThis version prints `True nan` then `False 1.0` at every setting.\n\n### Expected behavior\n\nThe powers should retain the sign and value of representable subnormals. The stored inputs in the first two programs are exactly `2^-127` and `2^127`, so the powers with exponents one and minus one should agree with the explicit operations. The negative subnormal is less than zero, so its real square root should give NaN.\n\nTested on Linux x86-64 with `Mojo 1.4.0.dev2026121305 (bc7fccf2)`.\n\nAssisted-by: AI\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-16: the draft awaits the human, who files it."
+  },
+  "notes": [
+    "2026-12-16: https://github.com/pmatos/mojo-grimoire/issues/1028#issuecomment-7761128911. The ruling is specific to powers. Source tests and suite attribution await #1028 stage 3b.",
+    "2026-12-16: Floating exponents and the loop with varying integer exponent can also lose values at -O1. The signed local tests and the sign test alongside the power distinguish the expected results. See docs/conformance/decision-log-d0028.md."
+  ]
+}
