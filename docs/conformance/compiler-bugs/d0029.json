@@ -1,0 +1,38 @@
+{
+  "issue": 1028,
+  "title": "A decimal literal for Float8_e8m0fnu gives different exponents across builds",
+  "ruled": "2026-12-16",
+  "decision_log": "D-0029",
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main():\n    var x = Float8_e8m0fnu(1.0)\n    print(x)\n",
+  "compiler": "The constructor printed `2**65` at the default level, `-O1`, `-O2` and `-O3`, and `2**1` at `-O0` and with `-D ASSERT=all`. The annotated assignment of the same literal also gave inconsistent exponents. Casting through `Float32` gave `2**0` in every build.",
+  "fixed": "Converts decimal literals through `Float32`, preserving the exact power `2**0` for `1.0` in the constructor and the annotated assignment.",
+  "model": "`SpecialFloat.ofDecimal` converts through `Float32`. The numerical controls in lean/MojoGrimoireTest/Core/FloatSpecial.lean check 24 inputs and distinguish rounding through `Float64`. The source program still gives a syntax error (exit 3).",
+  "confirmation": {
+    "status": "pending",
+    "notes": "provisional ruling, until the human has discussed it with Modular"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-16",
+    "reproduces": true,
+    "result": "The constructor printed `2**65` at the default level, `-O1`, `-O2` and `-O3`, and `2**1` at `-O0` and with `-D ASSERT=all`. The annotated assignment of the same literal also gave inconsistent exponents. Casting through `Float32` gave `2**0` in every build."
+  },
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A decimal literal for Float8_e8m0fnu gives different exponents across builds\n\n### Bug description\n\nThe number `1.0` is exactly representable in `Float8_e8m0fnu`. Its power of two changes with the build settings when it is supplied as a decimal literal.\n\n### Steps to reproduce\n\nSave this program as `repro.mojo`.\n\n```mojo\ndef main():\n    var x = Float8_e8m0fnu(1.0)\n    print(x)\n```\n\nBuild and run it twice.\n\n```sh\nmojo build -O0 repro.mojo -o repro0 && ./repro0\nmojo build repro.mojo -o repro && ./repro\n```\n\nI observed `2**1` at `-O0` and `2**65` in the default build. The builds with `-O1`, `-O2` and `-O3` also printed `2**65`. With `-D ASSERT=all` the output was `2**1`.\n\n### Further observations\n\nAssigning the literal to an explicitly typed variable also produces different exponents.\n\n```mojo\ndef main():\n    var x: Float8_e8m0fnu = 1.0\n    print(x)\n```\n\nThis printed `2**65` at `-O0`, `2**-63` at `-O1` and with `-D ASSERT=all`, and `2**1` at the default level, `-O2` and `-O3`.\n\nThe following program printed `2**0 1.0` in all six builds.\n\n```mojo\ndef main():\n    var x = Float8_e8m0fnu(Float32(1.0))\n    print(x, Float32(x))\n```\n\n### Expected behavior\n\nBoth direct forms should print `2**0` consistently, matching the first field of the `Float32` example. The conversion should preserve an exact power of two in range.\n\nTested on Linux x86-64 with `Mojo 1.4.0.dev2026121305 (bc7fccf2)`.\n\nAssisted-by: AI\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-16: the draft awaits the human, who files it."
+  },
+  "notes": [
+    "2026-12-16: https://github.com/pmatos/mojo-grimoire/issues/1028#issuecomment-7763587479. The ruling covers decimal literals for this format. Source tests and suite attribution await #1028 stage 3b.",
+    "2026-12-16: Explicit conversions through Float32 and Float64 agreed on the first 24 controls in the six builds. The additional decimals ±1.0000000596046448 distinguish the two paths. See docs/conformance/decision-log-d0029.md."
+  ]
+}
