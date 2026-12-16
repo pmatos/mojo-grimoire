@@ -23,6 +23,7 @@ Usage:
 from __future__ import annotations
 
 import json
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -75,7 +76,7 @@ def expand(cases: Path, root: Path) -> list[Path]:
     cases = cases.resolve()
     try:
         return _expand(cases, root)
-    except (KeyError, OSError, ValueError) as e:
+    except (KeyError, OSError, TypeError, ValueError) as e:
         raise ValueError(f"{cases}: {type(e).__name__}: {e}") from e
 
 
@@ -87,6 +88,12 @@ def _expand(cases: Path, root: Path) -> list[Path]:
         raise ValueError("it lists no program")
     if twice := sorted({n for n in names if names.count(n) > 1}):
         raise ValueError(f"it lists {', '.join(twice)} twice")
+    for case in data["cases"]:
+        if not re.fullmatch(r"\w+", case["name"]):
+            raise ValueError(f"{case['name']!r} is no name for a program")
+        texts = case["statements"]
+        if not texts or not all(isinstance(s, str) for s in texts):
+            raise ValueError(f"{case['name']} has no list of statements")
     out = EXPANDED / root.name / cases.parent.relative_to(root.resolve())
     out.mkdir(parents=True, exist_ok=True)
     programs = []
@@ -121,12 +128,11 @@ def store(program: Path, result: dict) -> bool:
     if home is None:
         return False
     data = json.loads(home.read_text())
-    for case in data["cases"]:
-        if case["name"] == program.stem:
-            kept = {k: v for k, v in result.items() if EMPTY.get(k, ...) != v}
-            named = {"name": case["name"], "statements": case["statements"]}
-            case.clear()
-            case.update(named | kept)
+    case = next(c for c in data["cases"] if c["name"] == program.stem)
+    kept = {k: v for k, v in result.items() if EMPTY.get(k, ...) != v}
+    named = {"name": case["name"], "statements": case["statements"]}
+    case.clear()
+    case.update(named | kept)
     home.write_text(dumps(data))
     return True
 

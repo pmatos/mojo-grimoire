@@ -60,6 +60,8 @@ def caseSources (file : System.FilePath) : IO (Array (String × String)) := do
   let name ← IO.ofExcept (data.getObjValAs? String "template")
   let template ← IO.FS.readFile (file.parent.getD "." / name)
   let lines := (template.dropEnd 1).toString.splitOn "\n"
+  unless lines.count "#each" == lines.count "#end" && lines.any (·.trimAscii == "$body".toSlice) do
+    throw (IO.userError s!"{file}: its template has an #each with no #end, or no $body")
   let cases ← IO.ofExcept (data.getObjValAs? (Array Lean.Json) "cases")
   cases.mapM fun c => IO.ofExcept do
     let statements ← c.getObjValAs? (Array String) "statements"
@@ -87,9 +89,10 @@ def roundTripProblem (source : String) : Option String :=
         if prog'.canonicalDeinitDecls == prog.canonicalDeinitDecls then none
         else some "its printed text reads as another program"
 
-/-- The fewest programs that the check must find, so that a wrong path cannot
-pass it by finding none. -/
-def minimumFiles : Nat := 1000
+/-- The fewest programs that the check must find: more than there are without
+those of the cases files, so that a wrong path cannot
+pass it by finding none of either. -/
+def minimumFiles : Nat := 9000
 
 /-- Checks the round trip on every program under `tests/`, the directory
 beside this package, and fails with each one that breaks it. -/
@@ -132,7 +135,7 @@ def recheck (source : String) : Option (Bool × String) :=
 
 /-- The fewest accepted programs that the recheck must see, so that a
 change to the parser or the checker cannot pass it by accepting none. -/
-def minimumAccepted : Nat := 450
+def minimumAccepted : Nat := 2200
 
 /-- Checks that every accepted source program under `tests/` is still
 accepted after its elaboration, and fails with each file that is not. -/

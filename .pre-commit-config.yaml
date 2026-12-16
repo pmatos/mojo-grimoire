@@ -75,7 +75,7 @@ repos:
         language: unsupported_script
         stages: [manual]
         pass_filenames: false
-        files: ^(lean/|scripts/(build-lean\.sh|suite_summary\.py)$|tests/.+\.mojo$)
+        files: ^(lean/|scripts/(build-lean\.sh|suite_summary\.py)$|tests/.+\.(mojo|template|cases\.json)$)
       # Renders the spec, which checks every readable block against its Lean,
       # every module's section, and every ADR citation in the spec's sources
       # and the ADRs (docs/decisions/spec.md#building-the-spec).

@@ -117,10 +117,6 @@ while keyword arguments are outside the subset (#352).
   - `invalid call to 'F': l-value of type 'T' cannot be converted to reference of type 'U'`
   - `invalid call to 'F': value passed to 'A' cannot be converted from 'T' to ref 'U'`
     uses the same pattern as the other conventions, with an optional `ref` and space.
-- `TODO: function type conversions between closures not supported yet`
-  rejects a function value that is not a function's name and whose type
-  does not convert. It gives
-  `typeMismatch`, as ruled on 2026-12-11 (#932).
 
 ## Function value conversions
 

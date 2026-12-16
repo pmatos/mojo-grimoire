@@ -5,7 +5,7 @@ counts how a change moves each program against the compiler
 
 Each program `tests/sweep/GROUP/NAME.mojo` has the pinned compiler's result
 in `GROUP/NAME.json`, recorded with `scripts/conformance.py record` as the
-suite's are. The sweep is run by hand for each part of #96, not as a hook.
+suite's are, or both are in a cases file (`scripts/conformance_cases.py`). The sweep is run by hand for each part of #96, not as a hook.
 
 Usage:
   scripts/sweep.py --base MODEL --head MODEL [--jobs N] [PROGRAM...]

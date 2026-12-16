@@ -90,6 +90,21 @@ class Cases(unittest.TestCase):
                 programs(self.root)
             path.unlink()
 
+    def test_a_malformed_row_is_rejected(self):
+        for change in (
+            {"name": "../x"},
+            {"name": 3},
+            {"statements": []},
+            {"statements": [None]},
+        ):
+            path = self.write("m", ["n"])
+            data = json.loads(path.read_text())
+            data["cases"][0].update(change)
+            path.write_text(json.dumps(data))
+            with self.subTest(change), self.assertRaisesRegex(ValueError, "m.cases"):
+                programs(self.root)
+            path.unlink()
+
     def test_record_saves_what_the_compiler_prints(self):
         fake = str(Path(__file__).resolve().with_name("fake_mojo.py"))
         cases = self.write("g", ["kept"])
@@ -106,7 +121,9 @@ class Cases(unittest.TestCase):
 
     def test_a_cases_file_names_its_programs_on_the_command_line(self):
         for root in (SUITE, SWEEP):
-            path = next(iter(sorted(root.rglob("*.cases.json"))))
+            path = next(iter(sorted(root.rglob("*.cases.json"))), None)
+            if path is None:
+                continue
             listed = json.loads(path.read_text())["cases"]
             _, chosen = jobs_and_programs([str(path)], 1)
             self.assertEqual(
