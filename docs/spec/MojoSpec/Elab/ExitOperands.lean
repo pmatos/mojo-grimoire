@@ -30,7 +30,7 @@ scope, so the same literals are built in their turn. A receiver or argument pass
 The same variables may have a part moved out.
 :::
 
-:::readable MojoGrimoire.Elab.locOperand_exits MojoGrimoire.Elab.loadPlaces_exits MojoGrimoire.Elab.literalReads_exits MojoGrimoire.Elab.directOf_exits MojoGrimoire.Elab.directArgs_exits MojoGrimoire.Elab.placeUses_exits MojoGrimoire.Elab.opKeep_exits MojoGrimoire.Elab.loadUses_exits
+:::readable MojoGrimoire.Elab.locOperand_exits MojoGrimoire.Elab.loadPlaces_exits MojoGrimoire.Elab.literalReads_exits MojoGrimoire.Elab.lateUses_exits MojoGrimoire.Elab.directOf_exits MojoGrimoire.Elab.directArgs_exits MojoGrimoire.Elab.placeUses_exits MojoGrimoire.Elab.opKeep_exits MojoGrimoire.Elab.getterKeeps_exits MojoGrimoire.Elab.loadUses_exits
 *Theorem.* The places an operand names, the slots it reads directly,
 and the slots it keeps until it is read are independent of both loop
 destinations. This includes the element places of a literal and the
@@ -93,4 +93,8 @@ MojoGrimoire.Elab.inTurn_exits 16612685164058570135
 MojoGrimoire.Elab.valueOf_exits 2133517770491591507
 
 MojoGrimoire.Elab.plain_exits 7015447473032319746
+
+MojoGrimoire.Elab.lateUses_exits 1314173087031545999
+
+MojoGrimoire.Elab.getterKeeps_exits 9770149724766332301
 ```

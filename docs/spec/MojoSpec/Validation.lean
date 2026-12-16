@@ -35,6 +35,8 @@ import MojoSpec.Check.Shape
 import MojoSpec.Check.Folded
 import MojoSpec.Check.Compare
 import MojoSpec.Check.Logic
+import MojoSpec.Check.LoadOrder
+import MojoSpec.Check.ArgLoad
 import MojoSpec.Check.Ownership
 import MojoSpec.Check.BoolCompare
 import MojoSpec.Check.Binary
@@ -42,6 +44,7 @@ import MojoSpec.Check.Elems
 import MojoSpec.Check.Range
 import MojoSpec.Check.ListInit
 import MojoSpec.Check.LiteralConvert
+import MojoSpec.Check.RefCall
 import MojoSpec.Check.Expr
 import MojoSpec.Check.PrintDrops
 import MojoSpec.Check.Ref
@@ -144,6 +147,10 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.Logic "The test of a struct operand" MojoSpec.Check.Logic (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.LoadOrder "The order of operand loads" MojoSpec.Check.LoadOrder (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ArgLoad "How a call obtains an argument" MojoSpec.Check.ArgLoad (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.Ownership "Checking explicit ownership" MojoSpec.Check.Ownership (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.BoolCompare "Literals compared with Booleans" MojoSpec.Check.BoolCompare (level := 1)}
@@ -157,6 +164,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.ListInit "The argument of a new list" MojoSpec.Check.ListInit (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.LiteralConvert "Literals converted where they stand" MojoSpec.Check.LiteralConvert (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.RefCall "Calls that supply locations" MojoSpec.Check.RefCall (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Expr "Expressions and arguments" MojoSpec.Check.Expr (level := 1)}
 

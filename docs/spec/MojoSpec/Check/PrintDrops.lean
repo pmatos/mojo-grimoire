@@ -35,17 +35,17 @@ directly gives `uninitializedUse`.
 
 :::readable MojoGrimoire.Check.finishPrint
 *Rule: the end of a `print`.* Once its arguments are evaluated, the places
-among them are read, then its literals are built, then the getters of the
-subscripts read late are called, and last the places that die with a
-literal are destroyed.
+among them are read. Then its literals are built and the getters of the
+subscripts read late are called, in argument order. The places that die
+with a literal are destroyed once it is built.
 :::
 
 ```pins
 MojoGrimoire.Check.finishPrint 16252076961625599815
 
-MojoGrimoire.Check.printGroups 3639291298921810512
+MojoGrimoire.Check.printGroups 16522758254255218415
 
 MojoGrimoire.Check.checkPrintMoves 18078154445759179720
 
-MojoGrimoire.Check.checkPrintLiteralDrops 6968584544220004842
+MojoGrimoire.Check.checkPrintLiteralDrops 7812661739098525560
 ```

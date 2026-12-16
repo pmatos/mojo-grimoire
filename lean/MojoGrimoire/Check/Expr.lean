@@ -4,6 +4,7 @@ import MojoGrimoire.Check.ListInit
 import MojoGrimoire.Check.PrintDrops
 import MojoGrimoire.Check.Printable
 import MojoGrimoire.Check.ValueCall
+import MojoGrimoire.Check.RefCall
 
 /-!
 The checking of expressions and of the arguments of calls.
@@ -24,7 +25,7 @@ mutual
 gives the value it points to, copied implicitly, unless `asRef` holds: then
 the reference itself is bound, by `ref`, and a place is read. -/
 def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
-    (target : Option Place := none) (scalarArg := false) : CheckM Ty :=
+    (target : Option Place := none) (scalarArg := false) (project : Signature → Signature := id) : CheckM Ty :=
   match e with
   | .int _ => pure .int
   | .bool _ => pure .bool
@@ -49,12 +50,12 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       let ks ← callOrder (ownArgs prog args)
         (lateResolution prog (← get).resolved f <|> arityMisfit fit f sig.params.length args.length) locs
         (checkArgs prog fit f .call sig.params args sig.params.length args.length)
-      finishCall prog asRef late f sig args ks
+      finishCall prog asRef late f (project sig) args ks
     | .error err =>
       match f, args, err with
       | "$caught", [], .unknownVariable _ => pure (errorTy prog)
       | "Error", es, .unknownVariable _ | "$raise", es, .unknownVariable _ =>
-        checkErrorCall f es (printArgs prog es)
+        checkErrorCall f es do finishPrint prog es (← printArgs prog es)
       | "iter", es, .unknownVariable _ | "next", es, .unknownVariable _ =>
         checkIteration prog f es (ownArgs prog es) (checkArgs prog .call f .call · es 1 1)
       | "range", es, .unknownVariable _ => do
@@ -92,7 +93,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       pure (.list u)
     | none, args => do
       let sig ← resolveMethodArgs prog t m args (typeArgs prog args)
-      let r ← methodCall prog asRef p t m args sig (ownArgs prog args) fun fit =>
+      let r ← methodCall prog asRef p t m args (project sig) (ownArgs prog args) fun fit =>
         checkArgs prog fit m (if t matches .struct _ then .call else .value) sig.params args sig.params.length args.length
       afterMethod prog t p m
       pure r
@@ -122,7 +123,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | .list .int es => do
     rejectIntElems prog .call es (fun p _ => typePlace prog p) (fun a _ => checkExprAs prog false a)
     pure .int
-  | .list t es => typedFirst (ownArgs prog es) do
+  | .list t es => typedFirst (do rejectHiddenIndex prog t; ownArgs prog es) do
     let u ← literalElem prog (.init t) t es.length
     recheckBuilt prog es (← checkArgs prog (.init t) (typeName t) .operand
       (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)
@@ -135,7 +136,8 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     rejectTypeName prog u
     rejectAfter (ownArgs prog args) (.noMatchingInit (.list u))
   | .withDrops e pre early post =>
-    checkCleanup prog e late target pre (early ++ post) (checkExprAs prog asRef e · target)
+    checkCleanup prog e late target pre (early ++ post) (checkExprAs prog asRef e · target false
+      (if e matches .call .. | .method .. then project else id))
   | .temp x e => do
     if scalarArg && (e matches .list .int [_]) then checkExprAs prog asRef e false none true
     else checkTemp x (← checkExprAs prog asRef e)
@@ -208,7 +210,10 @@ Those of a literal that initializes a value come `atOnce`. -/
 def ownArgs (prog : Program) (es : List Expr) (atOnce := false) : CheckM Unit :=
   match es with
   | [] => pure ()
-  | .list _ es :: rest => do ownArgs prog es atOnce; ownArgs prog rest atOnce
+  | .list t es :: rest => do
+    rejectHiddenIndex prog t
+    ownArgs prog es atOnce
+    ownArgs prog rest atOnce
   | .withDrops e .. :: rest => ownArgs prog (e :: rest) atOnce
   | e :: rest => do let _ ← typeArg prog e atOnce; ownArgs prog rest atOnce
   termination_by (sizeOf es, 2)
@@ -258,14 +263,13 @@ def checkIndices (prog : Program) (p : Place) : CheckM Unit := do
   indicesOf prog (!(← throughGetter prog p)) p
   termination_by (sizeOf p, 3)
 
-/-- Checks the index expressions of the place `p`: each is an `Int`, and
-one that Mojo computes when it compiles the program may not be negative,
-nor, into an array or an `Int`, beyond its last element. Mojo locates `q` in `q[i]`
-before it evaluates `i`, then subscripts it (`subscript`). When `typed`
-holds, `q` is typed first, as a type that can be indexed. Each `q^` in `p`
-needs `q` whole, and a value that `q^` could transfer. -/
+/-- Check the root call and each index in order. A subscript locates
+its base before evaluating the index, then checks constant bounds
+(`checkConstantIndex`). When `typed` holds the base must have an
+indexable type. A transfer requires a whole transferable base. -/
 def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
   | .var _ => pure ()
+  | .deref x e => checkDeref prog x e (checkExprAs prog true e (project := locating))
   | .field p _ => indicesOf prog typed p
   | .index p i => do
     indicesOf prog typed p
@@ -278,13 +282,7 @@ def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
     let k ← mark
     checkIndex prog base i
     subscript prog p k
-    if let some k := (constInt i).map wrap then
-      let n := fixedLength (← placeTy prog p)
-      if k < 0 then
-        let err := CheckError.negativeIndex (.index p i)
-        if n.isSome then instThrow err else instRecord (.fail err)
-      if let some n := n then
-        if n ≤ k then instThrow (CheckError.constantIndexOutOfBounds (.index p i))
+    checkConstantIndex prog p i base
   | .transferred p => do
     requireOwnOrigin prog p
     indicesOf prog typed p
@@ -292,19 +290,22 @@ def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
   termination_by p => (sizeOf p, 2)
 
 /-- Checks the index `i` of a place of type `base`, an `Int`. An index of a
-list or an array is an argument of `__getitem__`, which has several
-overloads (`overloaded`). Elaboration names a temporary origin argument in
-an index and destroys it there, as the compiler does (#377). A list index's
-misfit comes first (`listIndexOrder`). An index is read at once, so a
+list, array or range is an argument of `__getitem__`. Only the first
+two overload it (`overloaded`). Elaboration names a temporary origin argument in
+an index and destroys it there, as the compiler does (#377). A list or range
+index's misfit comes first (`listIndexOrder`). An index is read at once, so a
 literal loads the getters of its elements here. -/
-def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit :=
+def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit := do
+  if let .list t _ := i then rejectHiddenIndex prog t
   let m := "__getitem__"
-  if base.any (overloaded · m) then
+  let many := base.any (overloaded · m)
+  if many || (base.bind rangeType?).isSome then
+    let fit := if many then Fit.overload m else .call
     if i matches .place _ | .list .. | .str _ then
       listIndexOrder base (literalArgs prog i false) do
-        let _ ← checkArg prog (.overload m) m ⟨.read, "idx", .int⟩ .value i
+        let _ ← checkArg prog fit m ⟨.read, "idx", .int⟩ .value i
         if let .list _ es := i then discard (finishGetterLoads prog es (.source []) .int)
-    else resultCopyLast i (.overload m) .int (checkExprAs prog · i) (returnsRef prog i)
+    else resultCopyLast i fit .int (checkExprAs prog · i) (returnsRef prog i)
   else do expect .int (← checkExprAs prog false i)
   termination_by (sizeOf i, 4)
 
@@ -317,14 +318,11 @@ def requireOwnOrigin (prog : Program) (p : Place) : CheckM Unit := do
   if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
   termination_by (sizeOf p, 1)
 
-/-- Types the place `p` as the compiler does, from its variable outward,
-each indexed place before its index, each index as
-an `Int`, and each `q^` in it, but of an `Int` or a `Bool`, which is the
-place `q`, as one that could transfer `q`, initialized or not. An index's
-error of a later phase is not found in the type phase, so the transfer is
-rejected first. -/
+/-- Type the place from its root out, checking each subscript and
+transfer at its own position before errors of later phases. -/
 def typePlace (prog : Program) : Place → CheckM Unit
   | .var x => do let _ ← lookup x
+  | .deref x e => checkDeref prog x e (checkExprAs prog true e (project := locating))
   | .field p f => typeField prog p f (typePlace prog p)
   | .index p i => do
     typePlace prog p
@@ -352,21 +350,23 @@ def checkArgs (prog : Program) (fit : Fit) (callee : Name) (load : ArgLoad) :
     List Param → List Expr → Nat → Nat → CheckM (List (List Place × Nat))
   | [], [], _, _ => pure []
   | prm :: prms, e :: args, n, m => do
-    let l ← checkArg prog fit callee prm load (argChecked load e)
+    let obtained := argLoadOf load callee args e
+    let l ← checkArg prog fit callee prm obtained (argChecked obtained e)
       (argRest load (misfitRest (ownArgs prog args) (checkArgs prog fit callee load prms args n m)))
+    let l ← argLocs prog obtained e l
     pure (l :: (← checkArgs prog fit callee load prms args n m))
   | _, _, n, m => throw (fit.misfit (CheckError.arityMismatch callee n m))
   termination_by _ args _ _ => (sizeOf args, 2)
   decreasing_by
     all_goals
-      have h := sizeOf_argChecked_le load e
+      have h := sizeOf_argChecked_le (argLoadOf load callee args e) e
       simp only [List.cons.sizeOf_spec] at *
       apply Prod.Lex.left
       omega
 
 /-- Checks one argument against `prm` and gives the places read late
 with their mark. `rest` checks what follows (`argRest`). A string fits
-no overload. A literal with no type holding an empty literal needs a
+no overload. An untyped literal holding an empty one needs a
 list or array (#341). Its written type is checked before its convention
 (#367). For `extend`, even the literal's elements must fit the overload
 (#907). -/
@@ -378,6 +378,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
   | .list t es, rest => deferList? (!elementCallee callee) rest (ownArgs prog es) do
     rejectTypeName prog t
     passValue fit callee prm.conv
+    let stands ← literalStands callee load
     let t' ← if t == .int && es.length != 1 then do
         rejectIntElems prog fit es (fun p _ => typePlace prog p) (fun a _ => checkExprAs prog false a)
         pure prm.ty
@@ -385,18 +386,17 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
           && !(prm.ty matches .list _ | .array ..) then
         rejectEmpty fit callee prm.ty es (typeArgs prog es)
       else if !(t matches .list _ | .array ..) || fit matches .init _ then
-        withStanding (elementCallee callee && (← get).standing) <|
+        withStanding stands <|
           checkExprAs prog false (.list t es) true none (load.borrowedBy prm)
       else do
         let elemFit := if fit matches .overload "extend" then fit else Fit.call
         let u ← literalElem prog elemFit t es.length
-        recheckLocs prog (literalElemLocs es
-          (← checkArgs prog elemFit (typeName t) .operand
-            (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length))
+        withStanding stands do
+          buildArg prog es t (← checkArgs prog elemFit (typeName t) .operand
+            (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)
         pure t
     expectLiteralArg fit callee prm.ty es t'
-    let k ← mark
-    pure (← nestedLocs prog (.list t es), k)
+    pure (← nestedLocs prog (.list t es), ← mark)
   | .transfer p, rest =>
     passTransferArg prog fit callee prm p (requireOwnOrigin prog p) (checkIndices prog p) rest
   | e, rest => passExprArg prog fit callee prm e (checkExprAs prog · e true none

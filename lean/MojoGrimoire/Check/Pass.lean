@@ -51,13 +51,6 @@ def expect (expected actual : Ty) : CheckM Unit :=
   unless expected == actual || fnConverts actual expected do
     throw (CheckError.typeMismatch expected actual)
 
-/-- Rejects unless the place `p` may be changed: not through `q^`. It
-reports the error that `fit` gives when `p` is an argument. -/
-def requireMutable (p : Place) (fit : Fit := .call) : CheckM Unit := do
-  let v ← lookup (splitPlace p).1
-  unless v.access.canChange && !throughTransfer p do
-    throw (fit.misfit (CheckError.immutablePlace p))
-
 /-- Records the value put into the hidden variable `x` by an elaborated
 temporary expression. The slot is owned, empty and of the value's type.
 After the store it may be read or destroyed. -/
@@ -198,8 +191,9 @@ def dropCall (prog : Program) (p : Place) : CheckM Unit := do
   unless (← get).phase == .inst do return
   if let some d := destructorOf prog (← placeTy prog p) then instRecord (.call d)
 
-/-- Checks the place `p` through the element of an `Int`, `k[i]`, passed
-to the `mut` or `ref` parameter of `prm` (#222). The compiler passes a
+/-- Checks a range element or an integer lane `k[i]` passed to a `mut`
+or `ref` parameter (#222, #239). A range element cannot be passed `mut`.
+For an integer lane the compiler passes a
 temporary, which it reads with `__getitem__`: the value is initialized and
 has the parameter's type. A `mut` temporary is always mutable, so `p`
 itself must be, for the `__setitem__` that writes the temporary back; and
@@ -208,11 +202,14 @@ call's own changes, since it holds a reference into the `Int`'s base
 location. A `ref` temporary is an immutable copy, and no location. -/
 def passIntElem (prog : Program) (fit : Fit) (prm : Param) (p : Place) :
     CheckM (List Place × Nat) := do
-  expectArg fit prm.ty (← readPlace prog p)
+  let actual ← readPlace prog p
+  let checkType := expectArg fit prm.ty actual
   if prm.conv == .mutable then do
-    requireMutable p fit
+    requireMutableArg prog p fit checkType
     pure ([p], ← mark)
-  else pure ([], ← mark)
+  else do
+    checkType
+    pure ([], ← mark)
 
 /-- Rejects a `mut` argument through the element of an `Int`, `k[i]`, that
 a change of the call's own arguments invalidated (#222): the temporary
@@ -264,6 +261,7 @@ variable, which evaluating twice cannot change. -/
 def plainIndices : Place → Bool
   | .var _ => true
   | .field p _ | .transferred p => plainIndices p
+  | .deref .. => false
   | .index p i => plainIndices p && ((constInt i).isSome || i matches .place (.var _))
 
 /-- Passes the place `p` to a parameter of convention `c` and type `t`, of
@@ -283,7 +281,7 @@ def passPlace (prog : Program) (fit : Fit) (callee : Name) (c : Conv) (t : Ty) (
   | .ref => expectBound fit t (← readPlace prog p)
   | .mutable => do
     let u ← readPlace prog p
-    requireMutable p fit
+    requireMutableArg prog p fit
     expectBound fit t u
   | .owned | .deinit => expectArg fit t (← copyPlace prog p)
   | .out => throw (CheckError.invalidConvention callee)
@@ -340,9 +338,10 @@ def typeFirst (prog : Program) (f : Name) (recv : CheckM Unit) (rest : List (Exp
 /-- How a caller obtains an argument. An ordinary call retains an operand,
 including a borrowed integer literal. Collection literals retain their
 plain operands. A built-in list method retains its operands too, but
-borrows no integer literal. -/
+borrows no integer literal. A literal `assigned` by a subscript assignment
+is built at once, as the value of a declaration is (#1421). -/
 inductive ArgLoad where
-  | call | operand | value
+  | call | operand | value | assigned
 
 /-- Whether a call borrows the argument it obtains as `load` for `prm`: an
 ordinary call's argument passed to a parameter that does not own it, so
@@ -356,6 +355,7 @@ def placeDrops : Place → List Place
   | .var _ => []
   | .field p _ => placeDrops p
   | .index p i => placeDrops p ++ exprDrops i
+  | .deref _ e => exprDrops e
   | .transferred p => placeDrops p
 
 /-- The places that the `withDrops` in the expression `e` destroy, in the

@@ -1,5 +1,5 @@
 import MojoGrimoire.Elab.ExitSlots
-import MojoGrimoire.Elab.Operands
+import MojoGrimoire.Elab.LoadUses
 
 /-!
 The targets of `break` and `continue` affect the live slots at those
@@ -40,7 +40,7 @@ theorem dying_exits (s : Stmt) (gone after : List Place) :
   have h : usesStmt {sl with exits := x} s = usesStmt sl s := by
     cases s <;> simp only [usesStmt, uses_exits, indexUses_exits, usesList_exits] <;> try rfl
     case decl _ _ init => cases init <;> simp only [usesOpt, uses_exits]
-    case refDecl _ e => cases e <;> simp only [bindUses, uses_exits]
+    case refDecl _ e => cases e <;> simp only [bindUses, uses_exits, indexUses_exits]
     case expr e => cases e <;> simp only [locatedUses, indexUses_exits] <;> rfl
   rw [dying, dying, h, movesStmt_exits]
   rfl
@@ -132,6 +132,15 @@ theorem directArgs_exits (es : List Expr) (ms : List Bool) :
 
 theorem placeUses_exits (es : List Expr) : placeUses (ctx.withExits x) es = placeUses ctx es := by
   induction es <;> simp only [placeUses, withExits_sl, placeSlots_exits, directOf_exits, *] <;> rfl
+
+theorem lateUses_exits (es : List Expr) : lateUses (ctx.withExits x) es = lateUses ctx es := by
+  have h : literalReads (ctx.withExits x) = literalReads ctx := funext fun _ => literalReads_exits ..
+  simp only [lateUses, placeUses_exits, h]
+  rfl
+
+theorem getterKeeps_exits (e : Expr) : getterKeeps (ctx.withExits x) e = getterKeeps ctx e := by
+  simp only [getterKeeps, locOperand_exits]
+  rfl
 
 theorem opKeep_exits (e : Expr) : opKeep (ctx.withExits x) e = opKeep ctx e := by
   simp only [opKeep, directOf_exits, locOperand_exits]

@@ -42,15 +42,15 @@ named `List` follows the ordinary rules for variables.
 an expression and is not `.`, and a transfer otherwise.
 
 :::readable MojoGrimoire.Parse.Term MojoGrimoire.Parse.Term.toExpr
-*Definition: terms.* A postfix chain is a place while it reads only fields
-and indices of a name, and an expression once it reads anything else. A
+*Definition: terms.* A postfix chain is a place when it reads fields
+or indices of a name or of a call that returns a reference. A
 place used where an expression is expected is read as a value.
 :::
 
 :::readable MojoGrimoire.Parse.Term.asPlace
 *Definition: the place a postfix form reads.* A field, an index or a
 transfer reads from a place. After a call, it reads from the location that
-the call names, bound as for any field of a call. Any other value has none,
+the call names. Any other value has none,
 and the program is outside the subset.
 :::
 
@@ -89,15 +89,33 @@ A comma separates arguments, so `print("a", "b")` prints `a b`. A
 docstring must be a single token.
 :::
 
+:::readable MojoGrimoire.Parse.indexWord MojoGrimoire.Parse.indexPrefix MojoGrimoire.Parse.indexSpelling MojoGrimoire.Parse.scalarIndex MojoGrimoire.Parse.collectionArgument MojoGrimoire.Parse.indexWithSelf MojoGrimoire.Parse.writtenIndex (pin := MojoGrimoire.Parse.annotation) (pin := MojoGrimoire.Parse.ty)
+*Definition: indices in annotations.* Where a local value hides
+`List` or `Array`, a scalar expression can stand in the position
+normally occupied by a type argument. Its operands are integer and
+Boolean literals and names. Parentheses, negation, addition,
+subtraction, multiplication, floor division and remainder have
+their ordinary precedence. A bare name can still denote a type.
+With both names bound to integers, the inner `Array` in
+`List[Array]` is the integer variable. Within a struct, `Self`
+in an index designates that struct.
+A value index may occur inside another subscript, as in
+`Array[List[(i + 1) * 2], 1]`.
+:::
+
 :::readable MojoGrimoire.Parse.collectionApplication
 *Definition: a collection name used as a variable.* A local `List` or
 `Array` is a variable wherever a value is expected. Its brackets are a
 subscript. In `List[i]` with a local `i`, the index is that value.
+Likewise `List[1]` and `List[i + 1]` take ordinary value indices,
+including on the left of an assignment. In `List[i](a)` the call
+applies to the result of that subscript.
 A type as an index, the pair in `Array[T, n]`, and the callee in
-`List[T](…)` are resolved with the receiver's type.
+`List[T](…)` are resolved with the receiver's type. A further index or assignment
+still applies to the result of that subscript.
 :::
 
-:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.sum MojoGrimoire.Parse.sumRest MojoGrimoire.Parse.product MojoGrimoire.Parse.productRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.chain MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList
+:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.sum MojoGrimoire.Parse.sumRest MojoGrimoire.Parse.product MojoGrimoire.Parse.productRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.chain MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation
 *Definition: expressions.*
 
 $$`\begin{array}{lcl}
@@ -166,37 +184,55 @@ MojoGrimoire.Parse.stringRest 17484254710870399495
 
 MojoGrimoire.Parse.expr 8344607956152728764
 
-MojoGrimoire.Parse.orRest 6338407400812808688
+MojoGrimoire.Parse.orRest 13108786146660171436
 
 MojoGrimoire.Parse.andExpr 2884178182915123230
 
-MojoGrimoire.Parse.andRest 12840039122735612418
+MojoGrimoire.Parse.andRest 16288159519792880672
 
-MojoGrimoire.Parse.notExpr 11566452669913683779
+MojoGrimoire.Parse.notExpr 15146072573408287353
 
 MojoGrimoire.Parse.sum 17725945531551469906
 
-MojoGrimoire.Parse.sumRest 947056730278741114
+MojoGrimoire.Parse.sumRest 3216044968907013111
 
 MojoGrimoire.Parse.product 9883403118929123193
 
-MojoGrimoire.Parse.productRest 6889650815259031400
+MojoGrimoire.Parse.productRest 5655494640696246282
 
-MojoGrimoire.Parse.unaryExpr 4578497636484029323
+MojoGrimoire.Parse.unaryExpr 12617846030281506473
 
-MojoGrimoire.Parse.chain 12865393419011709922
+MojoGrimoire.Parse.chain 9622568664248983754
 
-MojoGrimoire.Parse.trailers 11481449938289015007
+MojoGrimoire.Parse.trailers 14071192033280521308
 
-MojoGrimoire.Parse.primary 14704373923019080515
+MojoGrimoire.Parse.primary 161574923993125411
 
 MojoGrimoire.Parse.exprList 8653207499783105768
 
 MojoGrimoire.Parse.sliceBound 2710762110542700896
 
-MojoGrimoire.Parse.Term.asPlace 12206517477329029625
+MojoGrimoire.Parse.Term.asPlace 11407862617578430447
 
-MojoGrimoire.Parse.collectionApplication 1268872483944009440
+MojoGrimoire.Parse.annotation 18355931077935998248
+
+MojoGrimoire.Parse.ty 18331035607889101644
+
+MojoGrimoire.Parse.collectionApplication 7909392902398819577
 
 MojoGrimoire.Parse.atListField 194946800711876591
+
+MojoGrimoire.Parse.indexWord 1698400206860834274
+
+MojoGrimoire.Parse.indexPrefix 17518326589711628852
+
+MojoGrimoire.Parse.indexSpelling 8265396238364557984
+
+MojoGrimoire.Parse.scalarIndex 5987974562004671994
+
+MojoGrimoire.Parse.collectionArgument 9828335445638459204
+
+MojoGrimoire.Parse.indexWithSelf 11001649877861588838
+
+MojoGrimoire.Parse.writtenIndex 13718649508869410719
 ```

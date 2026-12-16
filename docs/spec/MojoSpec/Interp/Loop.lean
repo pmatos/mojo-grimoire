@@ -19,12 +19,14 @@ pins their fingerprint; the build fails when the Lean changes under it.
 How a loop runs: its test, an iteration of its body, and where a `break`
 or a `continue` in the body goes.
 
-:::readable MojoGrimoire.Interp.rangeStep (pin := MojoGrimoire.Interp.rangeProgression) (pin := MojoGrimoire.Interp.readCursor) (pin := MojoGrimoire.Interp.writePosition)
+:::readable MojoGrimoire.Interp.rangeStep (pin := MojoGrimoire.Interp.rangeProgression) (pin := MojoGrimoire.Interp.readCursor) (pin := MojoGrimoire.Interp.writePosition) (pin := MojoGrimoire.Interp.rangeIntFits) (pin := MojoGrimoire.Core.wrap)
 *Taking an element of a range.* The cursor is a copy of the range
 as it was when the loop began. The test succeeds when the remaining range
 has a first element. The next iteration takes that element, then sets
-the start to the second element if there is one, or the stop otherwise.
-This avoids wrapping past either end of `Int`. A descending range
+the position to the second element if there is one, or the stop otherwise.
+The stored position wraps to `Int`. With no explicit stride a step can
+take the cursor from `Int.MAX` to `Int.MIN`. An explicit stride stops
+the cursor at the end if the step would pass it. A descending range
 whose step was set to zero repeats its first element. By the time the body
 starts, the cursor has advanced, so a `continue` skips no further
 element and changing an alias of the counter leaves the sequence intact.
@@ -59,30 +61,34 @@ the error, including output, remain visible.
 A `finally` suite runs once when control leaves, including on a return,
 loop exit or error. If it completes normally, the pending transfer
 resumes. If it transfers control itself, that transfer takes precedence.
-An exhausted evaluation budget or a failed bounds check bypasses these
-clauses.
+An exhausted evaluation budget, a failed bounds check or a request
+outside the subset bypasses these clauses.
 :::
 
 ```pins
+MojoGrimoire.Core.wrap 5192640480932598721
+
 MojoGrimoire.Interp.writePosition 10984158372297333679
 
 MojoGrimoire.Interp.readCursor 15569866676754632018
 
-MojoGrimoire.Interp.rangeProgression 9063716845151349924
+MojoGrimoire.Interp.rangeProgression 12951418016023378603
 
-MojoGrimoire.Interp.unwindStep 10411904974778565551
+MojoGrimoire.Interp.unwindStep 17038359003023607173
 
 MojoGrimoire.Interp.protectedEnv 13458309521516892540
 
-MojoGrimoire.Interp.runBranches 4716232951693933573
+MojoGrimoire.Interp.runBranches 13719936726594922044
 
-MojoGrimoire.Interp.runHandler 12089076524555095077
+MojoGrimoire.Interp.runHandler 3694463225994503270
 
-MojoGrimoire.Interp.runFinally 15042308604581881117
+MojoGrimoire.Interp.runFinally 10119125875473856955
 
-MojoGrimoire.Interp.iterate 17970151765429951264
+MojoGrimoire.Interp.iterate 15798433950774846022
 
 MojoGrimoire.Interp.loopTest 9078752024560339923
 
-MojoGrimoire.Interp.rangeStep 5553586626922937875
+MojoGrimoire.Interp.rangeStep 6159668034697852270
+
+MojoGrimoire.Interp.rangeIntFits 16860456495175695699
 ```

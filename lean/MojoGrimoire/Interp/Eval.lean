@@ -58,25 +58,21 @@ def destroyOwned (prog : Program) (fuel : Nat) (env : Env) : EvalM Unit :=
   | n + 1 => nested 1 <| env.reverse.forM fun (_, b) => do
     if b.owned then destroyRef b.ref (destroy prog n) (ifPresent := true)
 
-/-- The reference that `p` names, its index checked (#127). -/
+/-- What `p` gives: a location, or the computed element of a range. -/
+def placeResult (prog : Program) (fuel : Nat) (env : Env) (p : Place) : EvalM Result :=
+  match fuel with
+  | 0 => fail .outOfFuel
+  | n + 1 => nested 1 <|
+    placePart prog env (placeResult prog n env) (evalExpr prog n env) (evalResult prog n env) p
+
+/-- The reference that `p` names, its index checked (#127). Only
+a reference consumer needs a cell for a computed element. -/
 def placeRef (prog : Program) (fuel : Nat) (env : Env) (p : Place) : EvalM Ref :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => nested 1 <| match p with
-    | .var x => lookupVar env x
-    | .field q f => do
-      let r ← placeRef prog n env q
-      pure { r with path := r.path ++ [← fieldStep prog env q f] }
-    | .index q i => do
-      let r ← placeRef prog n env q
-      let k ← asInt (← evalExpr prog n env i)
-      match ← readRef r (elements := false) with
-      | .list es _ => do
-        let j ← position es.length k
-        pure { r with path := r.path ++ [.elem j] }
-      | .int _ => do let _ ← position 1 k; pure r
-      | _ => stuck "index into a value that is not a list"
-    | .transferred q => placeRef prog n env q
+  | n + 1 => nested 1 do
+    let r ← placePart prog env (placeResult prog n env) (evalExpr prog n env) (evalResult prog n env) p
+    r.location
 
 /-- The value of `e`; a call returning a reference gives its target. A
 literal that initializes a value, `standing`, builds the literals among
@@ -89,7 +85,7 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := f
     | .int k => pure (.intLit k)
     | .bool b => pure (.bool b)
     | .str _ => stuck "a string outside print"
-    | .place p | .copy p => do readRef (← placeRef prog n env p)
+    | .place p | .copy p => do (← placeResult prog n env p).read
     | .transfer p => do take (← placeRef prog n env p)
     | .unary .invert a => do
       invertedResult prog (callFun prog n · ·) (destroy prog n) (← evalResult prog n env a)
@@ -99,8 +95,8 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := f
     | .binary .and a b => evalLogic prog n env false a b [] []
     | .binary .or a b => evalLogic prog n env true a b [] []
     | .binary op a b => do
-      let os := [← evalOperand prog n env a, ← evalOperand prog n env b]
-      let [x, y] ← loadFirst Operand.rank (loadOperand prog n env) os | stuck "two operands"
+      let x ← evalOperand prog n env a
+      let (x, y) ← loadPair (loadOperand prog n env) x (← evalOperand prog n env b)
       binary op x y
     | .list .int [e] => evalExpr prog n env e
     | .list t es => do
@@ -134,13 +130,14 @@ def dropAll (prog : Program) (fuel : Nat) (env : Env) (ps : List Place) : EvalM 
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <| ps.forM fun p => do destroyRef (← placeRef prog n env p) (destroy prog n)
 
-/-- The operand `e`: a place, returned reference or literal is located; a late subscript has its arguments evaluated and its getter called when read; the rest is evaluated, and a literal `standing` is built at once (`standingOperand`). -/
+/-- The operand `e`, located or evaluated as `Operand` says. A literal `standing` is built here
+(`standingOperand`). -/
 def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := false) :
     EvalM Operand :=
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <| match e with
-    | .place p => do pure (.loc (← placeRef prog n env p))
+    | .place p => do pure (.ofResult (← placeResult prog n env p))
     | .list .int [e] => do standingOperand standing (loadOperand prog n env) (← evalOperand prog n env e)
     | .transfer p => do pure (.moved (← placeRef prog n env p))
     | e => match lateCall prog e with
@@ -172,7 +169,7 @@ def loadOperand (prog : Program) (fuel : Nat) (env : Env) (o : Operand) : EvalM 
     | .getter fd args pre early post => do
       (← loadGetter prog n env fd args pre early post).read
 
-/-- Calls the getter `fd` of a late subscript, releasing `pre`, `early` and `post`. -/
+/-- Calls the getter `fd` of a late subscript, releasing `pre`, `early` and `post`, also if it raises. -/
 def loadGetter (prog : Program) (fuel : Nat) (env : Env) (fd : FunDecl) (args : List Pending)
     (pre early post : List Place) : EvalM Result :=
   match fuel with
@@ -180,18 +177,18 @@ def loadGetter (prog : Program) (fuel : Nat) (env : Env) (fd : FunDecl) (args : 
   | n + 1 => nested 2 do
     let as ← loadArgs prog n env args
     dropAll prog n env pre
-    let r ← callFun prog n fd as fun _ as => do
+    let r ← releasing (dropAll prog n env (early ++ post)) <| callFun prog n fd as fun _ as => do
       dropAll prog n env early
       dropMade (destroy prog n) (fun _ => pure ()) as (madeBy 0 [] args)
     dropAll prog n env post
     pure r
 
-/-- The arguments of a call read, late subscripts first (`loadFirst`). -/
-def loadArgs (prog : Program) (fuel : Nat) (env : Env) (ps : List Pending) :
-    EvalM (List Arg) :=
+/-- The arguments of a call read (`loadPending`). -/
+def loadArgs (prog : Program) (fuel : Nat) (env : Env) (ps : List Pending)
+    (reflected := false) : EvalM (List Arg) :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => nested 1 <| loadFirst Pending.rank (loadArg prog n env) ps
+  | n + 1 => nested 1 <| loadPending (loadArg prog n env) (destroy prog n) ps reflected
 
 /-- The argument that the pending argument `p` gives once it is read. -/
 def loadArg (prog : Program) (fuel : Nat) (env : Env) (p : Pending) : EvalM Arg :=
@@ -220,7 +217,7 @@ def evalLogic (prog : Program) (fuel : Nat) (env : Env) (isOr : Bool) (a b : Exp
 
 /-- The arguments `args` for `params`, in reverse order in `acc`; each spends a unit. -/
 def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
-    (args : List Expr) (acc : List Pending := []) : EvalM (List Pending) :=
+    (args : List Expr) (acc : List Pending := []) (setter := false) : EvalM (List Pending) :=
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => match prms, args with
@@ -228,9 +225,10 @@ def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
       let copyResult a := match n with
         | 0 => fail .outOfFuel
         | k + 1 => evalResult prog k env a
-      let arg ← nested 1 <| prepareArg prog (placeRef prog n env) (evalOperand prog n env)
+      let arg ← nested 1 <| prepareArg prog (placeRef prog n env)
+        (assignedOperand setter rest (evalExpr prog n env · true) (evalOperand prog n env))
         (evalResult prog n env ·) copyResult prm a >>= intElemArg prog env prm a
-      evalArgs prog n env tail rest (arg :: acc)
+      evalArgs prog n env tail rest (arg :: acc) setter
     | _, _ => nested 1 (pure acc.reverse)
 
 /-- Calls `fd` with `args`, then `fin` on its result and arguments. -/
@@ -270,11 +268,11 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
           let _ ← callFun prog n (initReturns fd) (.place self :: rest) fun _ as => fin 1 ps (take self) as
           pure (.value (← if discard then pure .none else readRef self))
         | none => do
-          let v ← fieldwiseValue sd (evalOperand prog n env) (loadOperand prog n env) args
+          let v ← fieldwiseValue prog sd (evalOperand prog n env) (loadOperand prog n env) (destroy prog n) args
           finishValue v
       | none, some fd, _, _ => do
-        let ps ← evalArgs prog n env (callParams fd args) args
-        let as ← loadArgs prog n env ps
+        let ps ← evalArgs prog n env (callParams fd args) args [] (setterCallee f)
+        let as ← loadArgs prog n env ps (reflectedCallee f)
         dropAll prog n env pre
         callFun prog n fd as fun r as => fin 0 ps (pure r.owned) as
       | none, none, "print", args =>
@@ -330,7 +328,7 @@ def evalListArg (prog : Program) (fuel : Nat) (env : Env) (a : Expr) (elements :
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <| match a with
-    | .place p => do readRef (← placeRef prog n env p) elements
+    | .place p => do (← placeResult prog n env p).read elements
     | a => do
       match ← evalResult prog n env a with
       | .ref r => readRef r elements
@@ -356,7 +354,7 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
   | n + 1 => nested 1 <| match s with
     | .pass => pure env
     | .decl x t init =>
-      if x == "_" then discardDeclWith (placeRef prog n env) (evalResult prog n env · false true) (destroy prog n) env init
+      if x == "_" then discardDeclWith (placeResult prog n env) (evalResult prog n env · false true) (destroy prog n) env init
       else declareWith (evalExpr prog n env · true) (blankOf prog n t) env x t init
     | .refDecl x e => do pure ((x, ⟨← evalRef prog n env e, false, refTy prog env e, true⟩) :: env)
     | .assign p e => do
@@ -367,10 +365,10 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
       unless old.empty do destroy prog n old
       pure env
     | .expr e => match e with
-      | .place p | .transfer p => do let _ ← placeRef prog n env p; pure env
+      | .place p | .transfer p => do let _ ← placeResult prog n env p; pure env
       | e => do destroy prog n (← evalResult prog n env e true).owned; pure env
     | .discard e => do
-      discardWith (placeRef prog n env) (evalResult prog n env) (destroy prog n) e
+      discardWith (placeResult prog n env) (evalResult prog n env) (destroy prog n) e
       pure env
     | .print args => printStmt (evalOperand prog n env) (loadOperand prog n env) env args
     | .ifElse c a b => runBranches env (evalExpr prog n env) (execBlock prog n refs) c a b

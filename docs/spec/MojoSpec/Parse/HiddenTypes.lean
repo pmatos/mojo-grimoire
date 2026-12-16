@@ -1,5 +1,7 @@
 import VersoManual
 import MojoGrimoire.Parse.HiddenTypes
+import MojoGrimoire.Parse.Expr
+import MojoGrimoire.Check.ValueCall
 import MojoSpecSite.ReadableElab
 
 open Verso.Genre Manual
@@ -34,23 +36,40 @@ the types after its declaration in its block, not its own. A field hides
 nothing. A variable named `List` or `Array` makes the brackets a
 subscript. Its meaning depends on the receiver's type.
 
-:::readable MojoGrimoire.Parse.TyEnv.sourceVar MojoGrimoire.Parse.rangeIndexMark MojoGrimoire.Parse.TyEnv.collectionIndex MojoGrimoire.Parse.TyEnv.collectionType MojoGrimoire.Parse.TyEnv.collectionParams MojoGrimoire.Parse.FunDecl.collectionTypes
+:::readable MojoGrimoire.Parse.CollectionLookup MojoGrimoire.Parse.FunDecl.lookupCollections MojoGrimoire.Parse.TyEnv.collectionParam MojoGrimoire.Parse.TyEnv.collectionIndex MojoGrimoire.Parse.TyEnv.collectionType MojoGrimoire.Parse.TyEnv.collectionParams MojoGrimoire.Parse.FunDecl.collectionTypes MojoGrimoire.Parse.TyEnv.collectionUse (pin := MojoGrimoire.Check.hiddenTypeError) (pin := MojoGrimoire.Check.indexErrorType) (pin := MojoGrimoire.Check.checkValueCall) (pin := MojoGrimoire.Parse.TyEnv.indexResult) (pin := MojoGrimoire.Parse.TyEnv.sourceVar) (pin := MojoGrimoire.Parse.TyEnv.indexMethod) (pin := MojoGrimoire.Parse.TyEnv.indexOperand) (pin := MojoGrimoire.Check.methodResolution) (pin := MojoGrimoire.Parse.writtenIndex) (pin := MojoGrimoire.Parse.declaredMethod) (pin := MojoGrimoire.Check.funSig) (pin := MojoGrimoire.Parse.collectionApplication)
 *Definition: collections and subscripts.* In a written collection type,
 the innermost declaration of `List` or `Array` in scope determines the
 meaning of the name. For each parameter this includes the parameters
 before it, and for the result, all parameters. The same rule applies
 inside each function type, in its own scope. A local `ref` binding
-in an annotation is itself a dynamic value. Otherwise a variable
-receives the subscript. Within an expression a subscript's index
+in an annotation is itself a dynamic value. A parameter in an inner
+function type hides that binding, so the parameter's own type then
+determines which index it accepts. A read or `ref` parameter cannot
+be changed, even if the outer binding can. Within an expression the index
 is itself an expression, even where an ordinary collection name would
-take a type. If the receiver is a range, the expression is an excluded
-range subscript, even as the index of another subscript. Its use
-in an annotation still resolves the names
-and checks the index. A missing getter comes before an unknown index,
-and an unknown index before a call that does not fit. An integer
+take a type. A missing getter takes precedence over errors in its
+index. Errors in the index precede a call that does not fit. An integer
 or range variable indexed by a type rejects the type as an index. Indexed by
-an integer it gives a value, which cannot serve as a type. With two
-indices the getter has too many arguments. A list or array has no
+an integer it gives a value, which cannot serve as a type. Calling
+that value, as in `List[i]()`, gives `missingMethod` once the call's
+arguments are typed. In the expression `Array[List[i], 1]` with
+`Array` bound to a range, an inner subscript on another range or
+a struct with a declared getter gives the first index. The inner
+argument must first fit that getter's index parameter. An `out`
+parameter supplies the result and takes no argument. For example,
+a getter that requires a `Bool` accepts a Boolean variable there and
+rejects an integer. When the inner call fits, the outer getter has too
+many arguments.
+
+In a type annotation, the same successful inner getter gives
+`valueAsType`. This holds for literal indices as well. If `List` is a
+range, `Array[List[1], 1]` in a type position uses the integer result
+as a type. With an integer or range named `Array`, a computed index
+that depends on a variable, as in `Array[i + 1, 1]`, is itself dynamic
+and gives `valueAsType`. The same rule applies before converting
+the argument of `List[i + 1]` to the type of the getter’s parameter.
+A plain name or a constant expression such as `1 + 2 * 3` reaches
+the getter’s conversion or arity check. A list or array has no
 overload for an index that is a type. The error stays at the position
 of the written type, even inside another type (`hiddenTypeError`).
 :::
@@ -82,23 +101,39 @@ leaves out of scope; the blocks of `if` and `while` mark their
 statements in a scope that ends with them.
 :::
 
-:::readable MojoGrimoire.Parse.Param.listMarkHidden MojoGrimoire.Parse.FunDecl.markHidden MojoGrimoire.Parse.markHidden
+:::readable MojoGrimoire.Parse.TyEnv.signatureType MojoGrimoire.Parse.StructDecl.signatureTypes MojoGrimoire.Parse.StructDecl.collectionTypes MojoGrimoire.Parse.resolveCollections (pin := MojoGrimoire.Check.methodResolution) (pin := MojoGrimoire.Parse.FunDecl.withSelfSignature) (pin := MojoGrimoire.Check.badParamOrder)
+*Member types.* A member's type can depend on the signatures of
+other members. For example, a subscript in the type of a field can
+require a getter whose result type itself contains a subscript. An
+operand such as `1` in the latter signature supplies an index. It
+cannot name a type in the field's declaration. If a function type in
+a signature has an unnamed parameter after a named one, its written
+type is already invalid before resolving any subscript in it.
+
+Follow the signatures in turn. Each member keeps its own parameters
+and its own meaning of `Self`. In a finite chain, the order of the
+declarations does not affect the types reached by these lookups. A
+missing getter or an invalid type in the last signature is still an
+error at the first lookup. Method bodies play no part in this rule.
+:::
+
+:::readable MojoGrimoire.Parse.Param.listMarkHidden MojoGrimoire.Parse.FunDecl.markHidden MojoGrimoire.Parse.markHidden (pin := MojoGrimoire.Parse.Ty.withSelf) (pin := MojoGrimoire.Parse.FunDecl.withSelfSignature)
 *Definition: marking a program.* Each parameter's type is marked where
 the parameters before it are in scope, and the result and the body where
 every parameter is. The rule applies to functions, methods, destructors
 and initializers, including ones replaced by a later initializer. A
 field starts with no variables in scope. Function types in its type
-can still bind names, including `List` and `Array`.
+can still bind names, including `List` and `Array`. In such a type
+`Self` denotes the enclosing struct, including when a subscript
+checks the type of an index.
 :::
 
 ```pins
-MojoGrimoire.Parse.rangeIndexMark 4145823090117795971
-
 MojoGrimoire.Parse.Ty.markHidden 16949611227334568968
 
-MojoGrimoire.Parse.Place.markHidden 16393413311421378017
+MojoGrimoire.Parse.Place.markHidden 8892787930051238261
 
-MojoGrimoire.Parse.Expr.markHidden 16581727183670957700
+MojoGrimoire.Parse.Expr.markHidden 297087928872584793
 
 MojoGrimoire.Parse.Expr.listMarkHidden 3216379545105854990
 
@@ -110,17 +145,61 @@ MojoGrimoire.Parse.Param.listMarkHidden 10092005406178970791
 
 MojoGrimoire.Parse.FunDecl.markHidden 16185765374087766176
 
-MojoGrimoire.Parse.markHidden 1957675251531452120
+MojoGrimoire.Parse.markHidden 8208458225527550175
 
-MojoGrimoire.Parse.TyEnv.sourceVar 12183435439739053611
+MojoGrimoire.Parse.TyEnv.sourceVar 9371032818588532443
 
-MojoGrimoire.Parse.TyEnv.collectionIndex 16018483117424020109
+MojoGrimoire.Parse.TyEnv.collectionIndex 1408841932283957442
 
-MojoGrimoire.Parse.TyEnv.collectionType 593880178797235700
+MojoGrimoire.Parse.TyEnv.collectionType 12771671595906310630
 
-MojoGrimoire.Parse.TyEnv.collectionParams 18061480144144581826
+MojoGrimoire.Parse.TyEnv.collectionParams 2699049214452673727
 
-MojoGrimoire.Parse.FunDecl.collectionTypes 18273198825655872594
+MojoGrimoire.Parse.FunDecl.collectionTypes 16694234110553770107
 
 MojoGrimoire.Parse.FnParams.markHidden 14018898468835371637
+
+MojoGrimoire.Check.hiddenTypeError 11505078822177964051
+
+MojoGrimoire.Check.checkValueCall 2373118811660692112
+
+MojoGrimoire.Parse.TyEnv.indexResult 17136901017830781625
+
+MojoGrimoire.Parse.declaredMethod 8167934019846238743
+
+MojoGrimoire.Parse.TyEnv.collectionUse 3754037756410901607
+
+MojoGrimoire.Parse.collectionApplication 7909392902398819577
+
+MojoGrimoire.Parse.CollectionLookup 2065390320427201758
+
+MojoGrimoire.Parse.FunDecl.lookupCollections 4905431115831227315
+
+MojoGrimoire.Parse.TyEnv.collectionParam 18416474855608906694
+
+MojoGrimoire.Check.indexErrorType 17749050580651486967
+
+MojoGrimoire.Parse.TyEnv.indexMethod 14154543368500392360
+
+MojoGrimoire.Parse.TyEnv.indexOperand 11611417350666250632
+
+MojoGrimoire.Check.methodResolution 4610985746920235862
+
+MojoGrimoire.Parse.writtenIndex 13718649508869410719
+
+MojoGrimoire.Check.funSig 4278566203935260465
+
+MojoGrimoire.Parse.TyEnv.signatureType 13230646991504792434
+
+MojoGrimoire.Parse.StructDecl.signatureTypes 4041445506042081119
+
+MojoGrimoire.Parse.StructDecl.collectionTypes 4797776935651686556
+
+MojoGrimoire.Parse.resolveCollections 12705752698518800766
+
+MojoGrimoire.Parse.FunDecl.withSelfSignature 522592300948015895
+
+MojoGrimoire.Check.badParamOrder 4349000947373409020
+
+MojoGrimoire.Parse.Ty.withSelf 9816617646141734342
 ```

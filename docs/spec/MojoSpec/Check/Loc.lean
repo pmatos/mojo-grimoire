@@ -103,15 +103,17 @@ a receiver from a list element into a `var self`, a later change to the
 list cannot invalidate the reference to the copy.
 :::
 
-:::readable MojoGrimoire.Check.calleeOf MojoGrimoire.Check.throughTemp MojoGrimoire.Check.tempOrigin MojoGrimoire.Check.tempArgs
+:::readable MojoGrimoire.Check.calleeOf MojoGrimoire.Check.throughTemp MojoGrimoire.Check.tempOrigin MojoGrimoire.Check.tempArgs (pin := MojoGrimoire.Check.intElemBool) (pin := MojoGrimoire.Check.rangeIndexed) (pin := MojoGrimoire.Check.rangeIndexBase) (pin := MojoGrimoire.Check.rangeIndexBase.indexed)
 *Rule: references into temporaries.* A located operand may point into a
 temporary, which its origins leave out. That is the case for a place
 reached through a reference bound to one, for a place through the element
 of an $`\mathsf{Int}`, which Mojo passes as a temporary, and for a call
 with an origin
-argument that is a temporary, or that may point into one in turn: only
-the latter when `direct` does not hold. A
-reference bound with `ref` remembers it, so that a `return` of one that
+argument that is a temporary, or that may point into one in turn.
+A range element and its lanes supply fresh temporaries. For a call
+as an expression statement, only a reference already bound to such
+a temporary counts. A reference bound with `ref` remembers it, so
+that a `return` of one that
 may is $`\mathsf{escapingReference}`, as Mojo reports it. The
 check comes after the type comparison, with the origins that do not stay
 within the function's own. A `return` of a call whose origin argument is
@@ -127,14 +129,14 @@ The rules for a returned reference into that argument are in the
 section on a `var` parameter in an origin.
 :::
 
-:::readable MojoGrimoire.Check.placeShapesOr MojoGrimoire.Check.originPlaces MojoGrimoire.Check.argPlaces MojoGrimoire.Check.refShapes
+:::readable MojoGrimoire.Check.placeShapesOr MojoGrimoire.Check.originPlaces MojoGrimoire.Check.argPlaces MojoGrimoire.Check.refShapes (pin := MojoGrimoire.Check.computedElement) (pin := MojoGrimoire.Check.intElemBool)
 *Definition: what a reference points to.* An operand points into places
 as written: a place into itself, and a call that returns a reference into
 the places that its origin arguments point into, a `var` one only when it
 transfers a place. A transfer $`p\verb|^|` passed to another origin
 parameter, or bound as a reference, is a borrow of $`p` and points into
-it. A temporary, another transfer and the element of an
-$`\mathsf{Int}`, which lie in no variable, point into nothing. A
+it. A temporary, another transfer, an integer lane and a range element
+point into nothing. A
 reference is taken as its origin itself: a place below it has the same
 path in the origin, by name, whatever part of the origin the callee
 returns, so `l.xs[0]` with `ref l = f(w)` is a list element of `w`
@@ -143,13 +145,12 @@ operand points to are those of these places; a place that cannot be
 typed stands for its whole variable.
 :::
 
-:::readable MojoGrimoire.Check.intElem MojoGrimoire.Check.intElemBool MojoGrimoire.Check.intElemBool_var MojoGrimoire.Check.intElemBool_field
-*Definition: the element of an $`\mathsf{Int}`.* A place is the element
-of an `Int` when its outermost index is into a place of type `Int`: that
-is the only shape such a place passed as an argument has, since an element
-of an `Int` is an `Int`, which has no fields. A place whose base cannot be
-typed is not one, and the checks that need the type report its error. A
-variable and a field are not one.
+:::readable MojoGrimoire.Check.intElem MojoGrimoire.Check.intElemBool MojoGrimoire.Check.intElemBool_var MojoGrimoire.Check.intElemBool_field MojoGrimoire.Check.computedElement
+*Definition: a computed element.* A final index into an `Int` or a
+range gives a temporary. Neither its lane nor its range element gives
+a reference into the receiver. A variable, a field and a place whose
+base has no type fall outside this rule. The checks that need the type
+report its error.
 :::
 
 :::readable MojoGrimoire.Check.overlaps MojoGrimoire.Check.placeShape MojoGrimoire.Check.PassedLoc MojoGrimoire.Check.PassedLoc.located MojoGrimoire.Check.passedPlace MojoGrimoire.Check.locationArgs MojoGrimoire.Check.shapesOverlap MojoGrimoire.Check.clashes MojoGrimoire.Check.checkExclusive MojoGrimoire.Check.checkExclusive.go
@@ -193,27 +194,27 @@ MojoGrimoire.Check.passedMutable 12971611278006034397
 
 MojoGrimoire.Check.passOn 16211745439690078897
 
-MojoGrimoire.Check.lateCall 16599445480136273061
+MojoGrimoire.Check.lateCall 5308248928486849450
 
 MojoGrimoire.Check.lateArgs 8131562331719067501
 
-MojoGrimoire.Check.locOfAs 8225260449020908163
+MojoGrimoire.Check.locOfAs 13468041941681783415
 
-MojoGrimoire.Check.placeOf 10555818852741422952
+MojoGrimoire.Check.placeOf 17012244079496180796
 
-MojoGrimoire.Check.originsOf 17215984468422524851
+MojoGrimoire.Check.originsOf 14099797467998222563
 
 MojoGrimoire.Check.locOf 4749290519612735949
 
-MojoGrimoire.Check.calleeOf 6219175205636512396
+MojoGrimoire.Check.calleeOf 12116594962976946398
 
 MojoGrimoire.Check.throughTemp 4361449554771657472
 
-MojoGrimoire.Check.tempOrigin 893130602669366816
+MojoGrimoire.Check.tempOrigin 15648523508541144094
 
 MojoGrimoire.Check.tempArgs 15669278846314988746
 
-MojoGrimoire.Check.intElem 4535823966793857493
+MojoGrimoire.Check.intElem 8638880467822744957
 
 MojoGrimoire.Check.intElemBool 9285340699197754221
 
@@ -231,7 +232,7 @@ MojoGrimoire.Check.PassedLoc.located 7669964116042173367
 
 MojoGrimoire.Check.passedPlace 6197572888699692358
 
-MojoGrimoire.Check.locationArgs 4638962516769085356
+MojoGrimoire.Check.locationArgs 14809707130604469056
 
 MojoGrimoire.Check.shapesOverlap 10434191539006809805
 
@@ -243,9 +244,17 @@ MojoGrimoire.Check.checkExclusive.go 14721679460239271466
 
 MojoGrimoire.Check.placeShapesOr 14582506379665698508
 
-MojoGrimoire.Check.refShapes 23185084310453544
+MojoGrimoire.Check.refShapes 17617246697659978020
 
-MojoGrimoire.Check.originPlaces 17966013105985332999
+MojoGrimoire.Check.originPlaces 5134762538100860828
 
-MojoGrimoire.Check.argPlaces 350226816612325600
+MojoGrimoire.Check.argPlaces 17163705624158453493
+
+MojoGrimoire.Check.rangeIndexed 2834710257749250333
+
+MojoGrimoire.Check.rangeIndexBase 14057351574673965171
+
+MojoGrimoire.Check.rangeIndexBase.indexed 3881423975916570915
+
+MojoGrimoire.Check.computedElement 17940241038920006570
 ```

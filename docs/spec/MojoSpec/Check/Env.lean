@@ -155,7 +155,7 @@ parameter, and with more than three, three; validation rejects a wrong
 number of arguments itself.
 :::
 
-:::readable MojoGrimoire.Check.builtinIteration MojoGrimoire.Check.iterationResult MojoGrimoire.Check.iterationMisfit (pin := MojoGrimoire.Check.rangeMethod)
+:::readable MojoGrimoire.Check.builtinIteration MojoGrimoire.Check.iterationResult MojoGrimoire.Check.iterationMisfit (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder)
 *Iterator results.* A variable, function or struct named `iter` or
 `next` hides the corresponding library function. Applied to a range,
 the library's `iter` gives a range of the same type and `next` gives
@@ -241,7 +241,9 @@ $`S` has and does not declare is an unknown attribute.
 :::
 
 ```pins
-MojoGrimoire.Check.rangeMethod 7971316383942189366
+MojoGrimoire.Check.rangeMethod 6985041296482454891
+
+MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
 
 MojoGrimoire.Check.iterationMisfit 3329406785492288687
 
@@ -301,7 +303,7 @@ MojoGrimoire.Check.byValueIn 1966958800366103065
 
 MojoGrimoire.Check.passedByValue 1577395880473181318
 
-MojoGrimoire.Check.consumedReceiver 12024072982298620135
+MojoGrimoire.Check.consumedReceiver 17144924994766742651
 
 MojoGrimoire.Check.equatable 13231897537761595222
 

@@ -1,4 +1,5 @@
 import MojoGrimoire.Interp.Prepare
+import MojoGrimoire.Interp.Unwind
 import MojoGrimoire.Interp.Range
 import MojoGrimoire.Interp.Slices
 
@@ -116,26 +117,6 @@ def listArgRank (m : Name) (e : Expr) (o : Operand) : Nat :=
   if (sliceOf m).isSome then 2
   else if (e matches .list .int [_]) && (o matches .loc _) then 1
   else o.rank
-
-/-- Values constructed while preparing the search argument. An unbuilt
-literal owns only the temporaries its elements have already made, oldest
-first. Do not load a place or run a pending getter during unwinding. -/
-def searchTemps : Operand → List Value
-  | .val v => [v]
-  | .literal os _ => os.flatMap searchTemps
-  | _ => []
-
-/-- Release search temporaries before propagating a failed lookup or
-a raise from one of the bounds. Restore the stack budget first. -/
-def dropOnRaise {α : Type} (drop : Value → EvalM Unit) (ts : Thunk (List Value)) (action : EvalM α) :
-    EvalM α := do
-  let d := (← get).depth
-  tryCatch action fun
-    | s@(.raised _) => do
-      modify ({ · with depth := d })
-      ts.get.forM drop
-      throw s
-    | s => throw s
 
 /-- The values of the arguments `args` of the list method `m`, and the
 temporaries among them to destroy once it is done (`sideOfResult`). Every

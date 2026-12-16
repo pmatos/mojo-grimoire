@@ -1,5 +1,6 @@
 import VersoManual
 import MojoGrimoire.Interp.Args
+import MojoGrimoire.Interp.Eval
 import MojoSpecSite.ReadableElab
 
 open Verso.Genre Manual
@@ -22,9 +23,10 @@ die, the line that `print` writes, what `_ = e` evaluates, the helpers
 for values and places, the indices of an assigned place, evaluated before
 its value, and `and` and `or`.
 
-:::readable MojoGrimoire.Interp.Result.read
+:::readable MojoGrimoire.Interp.Result.read (pin := MojoGrimoire.Interp.readRef)
 *Definition: the value of a result.* A call's result gives its value, or
-the value its reference points to.
+the value its reference points to. Reading a list for its length or to
+locate an element need not read all its elements.
 :::
 
 
@@ -67,18 +69,19 @@ A list of arguments none of which is the temporary of an element of an
 $`\mathsf{Int}` writes nothing back.
 :::
 
-:::readable MojoGrimoire.Interp.printLine MojoGrimoire.Interp.declareWith MojoGrimoire.Interp.discardWith MojoGrimoire.Interp.discardDeclWith
+:::readable MojoGrimoire.Interp.printLine MojoGrimoire.Interp.declareWith MojoGrimoire.Interp.discardWith MojoGrimoire.Interp.discardDeclWith (pin := MojoGrimoire.Interp.placePart) (pin := MojoGrimoire.Interp.placeResult)
 *Definition: four statements.* `print` evaluates its operands in order,
 then reads them in the rounds above, and writes the line of their values
 narrowed to their type, and of its string literals as they are, separated
 by spaces.
-$`\_ = e` only locates $`e` when it is a place; otherwise it evaluates
-$`e`, and destroys the value it gives, but not a reference that a call
-returns, whose value its owner still holds. A declaration of $`x`
+$`\_ = e` resolves a place with all its indices. This preserves
+the effects of each index without requiring a reference to a computed
+integer. For any other expression it evaluates $`e` and destroys
+the value it gives. A returned reference belongs to its owner.
+A declaration of $`x`
 binds $`x` to a new cell that holds the value of its initializer, or the
 blank of its type. The typed discard $`\_ : t = e` runs as $`\_ = e`, with
-a literal built as in a declaration, and $`\_ : t` runs nothing. The evaluator passes its own functions for these
-steps.
+a literal built as in a declaration, and $`\_ : t` runs nothing.
 :::
 
 :::readable MojoGrimoire.Interp.Result.owned
@@ -165,9 +168,9 @@ function, destroying values and evaluating `b`.
 :::
 
 ```pins
-MojoGrimoire.Interp.Result.read 15772005762341630355
+MojoGrimoire.Interp.Result.read 5244229365969528984
 
-MojoGrimoire.Interp.explicitBuiltinCopy 3602273932120342445
+MojoGrimoire.Interp.explicitBuiltinCopy 13462687485300542523
 
 MojoGrimoire.Interp.Made 13073804950842764741
 
@@ -181,13 +184,13 @@ MojoGrimoire.Interp.dropMade_eq 10905765895368348995
 
 MojoGrimoire.Interp.writeBacks_eq_pure 97137220968781352
 
-MojoGrimoire.Interp.printLine 5162812587994229949
+MojoGrimoire.Interp.printLine 14793669997465732573
 
 MojoGrimoire.Interp.declareWith 12240146041192731514
 
-MojoGrimoire.Interp.discardWith 2877143431554323688
+MojoGrimoire.Interp.discardWith 4365430262028165106
 
-MojoGrimoire.Interp.discardDeclWith 13583954316172117056
+MojoGrimoire.Interp.discardDeclWith 121536540803847564
 
 MojoGrimoire.Interp.Result.owned 14008639374166575957
 
@@ -199,15 +202,15 @@ MojoGrimoire.Interp.lookupVar 8435818687206724036
 
 MojoGrimoire.Interp.fillTemp 15124896967112799364
 
-MojoGrimoire.Interp.locatedDrops 12753616580931133841
+MojoGrimoire.Interp.locatedDrops 9225640725688347956
 
 MojoGrimoire.Interp.mapTarget 4807235052358666665
 
 MojoGrimoire.Interp.locatedDrops_self 495791246421750440
 
-MojoGrimoire.Interp.intElem 7356834930560114199
+MojoGrimoire.Interp.intElem 221867546038141424
 
-MojoGrimoire.Interp.fixIndices 14809767080756448585
+MojoGrimoire.Interp.fixIndices 13516257504658726969
 
 MojoGrimoire.Interp.assignTo 12674503410352184495
 
@@ -217,9 +220,15 @@ MojoGrimoire.Interp.copiedTest 11492609385923160208
 
 MojoGrimoire.Interp.listMethodOn 4490313807699174263
 
-MojoGrimoire.Interp.logicWith 10855969723943284901
+MojoGrimoire.Interp.logicWith 7578555737548073678
 
-MojoGrimoire.Interp.tempNumber 7495659208478168899
+MojoGrimoire.Interp.tempNumber 10798074635257308341
 
 MojoGrimoire.Interp.fillOrder 12179612013247539754
+
+MojoGrimoire.Interp.readRef 16339268394836541708
+
+MojoGrimoire.Interp.placePart 11611937876996807550
+
+MojoGrimoire.Interp.placeResult 4799282669864729407
 ```

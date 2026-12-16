@@ -71,7 +71,7 @@ it declares and those its comparison traits supply. A function value has
 taken to have them all: the model claims nothing of it.
 :::
 
-:::readable MojoGrimoire.Check.operandTy MojoGrimoire.Check.operandTy.formTy MojoGrimoire.Check.operandTy.rangeArgTy MojoGrimoire.Check.operandTy.rangeElem MojoGrimoire.Check.operandTy.sameTy (pin := MojoGrimoire.Check.declaredResult) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod)
+:::readable MojoGrimoire.Check.operandTy MojoGrimoire.Check.operandTy.formTy MojoGrimoire.Check.operandTy.rangeArgTy MojoGrimoire.Check.operandTy.rangeElem MojoGrimoire.Check.operandTy.sameTy (pin := MojoGrimoire.Check.declaredResult) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder)
 *Definition: the type of an operand from its form.* The type of an
 operand is found, without checking or reading it, from its form: a
 literal's, a place's type, the result of the function, struct or method
@@ -81,7 +81,8 @@ of the first bound of the built-in `range` (through open literals and
 including the result of a call through a function value),
 the same range type for `iter` or its element type for `next`
 (again including an argument supplied by a function value,
-even through inversion),
+even through inversion), the element type for a range's `__getitem__`,
+`Int` for its `__len__`,
 the result of its operator, the type of the `__invert__` of the operand
 for `~x` or of a struct's `__bool__` result for `not x`, or, for $`\mathsf{and}` and $`\mathsf{or}`
 on operands whose forms give the same struct type, $`\mathsf{Int}`
@@ -144,12 +145,12 @@ the misfit of that literal (`sliceMisfit`), found in the same way.
 :::
 
 :::readable MojoGrimoire.Check.lenMisfit MojoGrimoire.Check.lenCall
-*Rule: a call of `len`.* The built-in `len` takes one list, array or
+*Rule: a call of `len`.* The built-in `len` takes one list, array, range or
 $`\mathsf{Int}`, a SIMD vector of width 1, and gives an $`\mathsf{Int}`.
 A string is left to the check of a string outside `print`. Any other type,
-a $`\mathsf{Bool}`, `None` or a struct, fits none of its overloads:
-`noMatchingInit` of that type. The model ignores a struct's
-`Sized` conformance, which Mojo accepts. The misfit is
+a $`\mathsf{Bool}`, `None` or a user-defined struct, fits none of its overloads:
+`noMatchingInit` of that type. A struct's `Sized` conformance
+has no effect in this subset. The misfit is
 found from the argument's form once the arguments are typed, so that an
 error inside one comes first, and again from its checked type once it is
 read. Any other number of arguments is `noMatchingInit` of $`?`, once
@@ -278,7 +279,9 @@ a place that may not change, and is `immutablePlace`.
 :::
 
 ```pins
-MojoGrimoire.Check.rangeMethod 7971316383942189366
+MojoGrimoire.Check.rangeMethod 6985041296482454891
+
+MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
 
 MojoGrimoire.Check.operandTy.rangeArgTy 6633935684301687213
 
@@ -288,7 +291,7 @@ MojoGrimoire.Check.recheckGetterChanges 9516538685180691344
 
 MojoGrimoire.Check.declaredResult 12604033123774688540
 
-MojoGrimoire.Check.operandTy.rangeElem 9612898233209753130
+MojoGrimoire.Check.operandTy.rangeElem 13963608058005027106
 
 MojoGrimoire.Check.afterMethod 16406985540868627387
 
@@ -296,7 +299,7 @@ MojoGrimoire.Check.hasMethod 4681687897471423050
 
 MojoGrimoire.Check.operandTy 6681728815086618907
 
-MojoGrimoire.Check.operandTy.formTy 12972516410498361925
+MojoGrimoire.Check.operandTy.formTy 17970953319694791655
 
 MojoGrimoire.Check.operandTy.sameTy 1292305980183334324
 
@@ -318,11 +321,11 @@ MojoGrimoire.Check.seqMisfit 11246379863837844341
 
 MojoGrimoire.Check.seqCallMisfit 462575356461561053
 
-MojoGrimoire.Check.lenMisfit 7017597562127731212
+MojoGrimoire.Check.lenMisfit 16322376998307739407
 
 MojoGrimoire.Check.lenCall 17116009174384541677
 
-MojoGrimoire.Check.methodCall 10490304561701429456
+MojoGrimoire.Check.methodCall 10695469684136812977
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
 
@@ -334,7 +337,7 @@ MojoGrimoire.Check.rejectMisfit 2374949963433748596
 
 MojoGrimoire.Check.typedFirst 12527906039174197249
 
-MojoGrimoire.Check.throughGetter 8183006692171022245
+MojoGrimoire.Check.throughGetter 16777702296084515080
 
 MojoGrimoire.Check.callOrder 9754292265316904619
 
@@ -344,7 +347,7 @@ MojoGrimoire.Check.rejectNoneCopy 6292668699120082784
 
 MojoGrimoire.Check.rejectCalledVar 3043078157478825986
 
-MojoGrimoire.Check.requireInPlace 16037611270725297679
+MojoGrimoire.Check.requireInPlace 3046817532055870178
 
 MojoGrimoire.Check.noAttributes 11810268149831174219
 ```

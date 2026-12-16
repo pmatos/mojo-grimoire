@@ -101,9 +101,9 @@ The reference was the nightly 1.3.0.dev2026111905, pinned on 2026-11-19
 
 ### D-0008: a range whose start and end lie 2^63 apart aborts (provisional)
 
-Compiler bug, ruled on 2026-11-19 (#121), provisional: a range that is not
-empty and whose start and end lie 2^63 apart aborts; the model builds its
-elements.
+Compiler bug, provisional. A wrapped distance can abort list construction
+(#121, 2026-11-19) or give a wrong remaining length (#239, 2026-12-16).
+The model builds the elements and gives the exact count when it fits in `Int`.
 [The entry](decision-log-d0008.md).
 
 ### D-0009: an index of an `Int` other than 0 is ignored (provisional)
@@ -258,3 +258,34 @@ subnormal input or result, or miss a negative base. The model preserves
 representable subnormals and their sign. The square root of the negative
 subnormal gives NaN.
 [The entry](decision-log-d0028.md).
+
+### D-0029: decimal literals in the exponent-only format (provisional)
+
+The human ruled this a compiler bug on 2026-12-16 (#1028). The exponent
+of `Float8_e8m0fnu(1.0)` changes with the build settings. The model
+converts decimal literals through `Float32`, giving `2**0` here.
+[The entry](decision-log-d0029.md).
+
+### D-0030: direct conversions to BFloat16 (provisional)
+
+The human ruled this a compiler bug on 2026-12-16 (#1028). A cast can
+round twice or lose a subnormal when its input is a parameter or a loop
+value. The model rounds the operand once, preserving signed subnormals.
+A stored `Float32` supplies its already rounded value.
+[The entry](decision-log-d0030.md).
+
+### D-0031: rounding products in Float32 and Float64 remainders (provisional)
+
+The human ruled this a compiler bug on 2026-12-16 (#1028). A remainder
+in a loop can change with optimization or the other values printed.
+The model rounds the product of the truncated quotient and divisor
+before subtraction, as in the explicit arithmetic.
+[The entry](decision-log-d0031.md).
+
+### D-0032: a unit-step loop that crosses the signed limit (provisional)
+
+The human ruled this a compiler bug on 2026-12-16 (#239). After writes
+put a range's end behind its position, an optimized loop can omit all
+the elements. The model visits each value up to the excluded end,
+wrapping from `Int.MAX` to `Int.MIN`.
+[The entry](decision-log-d0032.md).

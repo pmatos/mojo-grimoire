@@ -1,0 +1,28 @@
+{"template": "program.template", "page": "conformance-parse-docstrings.md", "rows": {
+"r01": "`struct S: def f(self): pass`, `struct S: var x: Int; def f(self): pass`",
+"r02": "`struct S: \"\"\"Doc.\"\"\"`",
+"r03": "`struct S: \"\"\"Doc.\"\"\"; var x: Int`",
+"r04": "`struct S: var x: Int`, then a deeper `var y: Int`",
+"r05": "A second docstring after the struct's or a field's, a docstring after `pass`, a method, `var x: Int;` or `var x: Int; pass`, and `\"\"\"A.\"\"\"; var y: Int` after a field",
+"r06": "A body that holds only the struct's docstring, before another declaration",
+"r07": "A body that holds only a docstring over two lines",
+"r08": "`print(\"\"\"a` and no closing `\"\"\"`; `print(\"\"\"a`, then `b\"\"\", \"\"\"c`, which closes one string and opens another"
+}, "cases": [
+{"name": "struct_body_r01_0", "statements": ["struct S: def f(self): pass\ndef main():\n    print(1)"], "line": 1, "diagnostic": "'def' statement must be on its own line"},
+{"name": "struct_body_r01_1", "statements": ["struct S: var x: Int; def f(self): pass\ndef main():\n    print(1)"], "line": 1, "diagnostic": "'def' statement must be on its own line"},
+{"name": "struct_body_r02_0", "statements": ["struct S: \"\"\"Doc.\"\"\"\ndef main():\n    print(1)"], "line": 1, "diagnostic": "body must not be empty; use 'pass' or check that the lines below are indented"},
+{"name": "struct_body_r03_0", "statements": ["struct S: \"\"\"Doc.\"\"\"; var x: Int\ndef main():\n    print(1)"], "line": 1, "diagnostic": "bare expressions must not appear within structs; use 'var' for a field or move this into a method body"},
+{"name": "struct_body_r04_0", "statements": ["struct S: var x: Int\n    var y: Int\ndef main():\n    print(1)"], "line": 2, "diagnostic": "definition isn't on its own line at the correct indentation"},
+{"name": "struct_body_r05_0", "statements": ["struct S:\n    \"\"\"Doc.\"\"\"\n    \"b\"\n    var x: Int\ndef main():\n    print(1)"], "line": 3, "diagnostic": "bare expressions must not appear within structs; use 'var' for a field or move this into a method body"},
+{"name": "struct_body_r05_1", "statements": ["struct S:\n    var x: Int\n    \"\"\"A.\"\"\"\n    \"\"\"B.\"\"\"\ndef main():\n    print(1)"], "line": 4, "diagnostic": "bare expressions must not appear within structs; use 'var' for a field or move this into a method body"},
+{"name": "struct_body_r05_2", "statements": ["struct S:\n    pass\n    \"\"\"Doc.\"\"\"\ndef main():\n    print(1)"], "line": 3, "diagnostic": "bare expressions must not appear within structs; use 'var' for a field or move this into a method body"},
+{"name": "struct_body_r05_3", "statements": ["struct S:\n    def f(self): pass\n    \"\"\"Doc.\"\"\"\ndef main():\n    print(1)"], "line": 3, "diagnostic": "bare expressions must not appear within structs; use 'var' for a field or move this into a method body"},
+{"name": "struct_body_r05_4", "statements": ["struct S:\n    \"\"\"Doc.\"\"\"\n    def f(self): pass\n    \"\"\"D.\"\"\"\ndef main():\n    print(1)"], "line": 4, "diagnostic": "bare expressions must not appear within structs; use 'var' for a field or move this into a method body"},
+{"name": "struct_body_r05_5", "statements": ["struct S:\n    var x: Int;\n    \"\"\"A.\"\"\"\ndef main():\n    print(1)"], "line": 3, "diagnostic": "bare expressions must not appear within structs; use 'var' for a field or move this into a method body"},
+{"name": "struct_body_r05_6", "statements": ["struct S:\n    var x: Int; pass\n    \"\"\"A.\"\"\"\ndef main():\n    print(1)"], "line": 3, "diagnostic": "bare expressions must not appear within structs; use 'var' for a field or move this into a method body"},
+{"name": "struct_body_r05_7", "statements": ["struct S:\n    var x: Int\n    \"\"\"A.\"\"\"; var y: Int\ndef main():\n    print(1)"], "line": 3, "diagnostic": "bare expressions must not appear within structs; use 'var' for a field or move this into a method body"},
+{"name": "struct_body_r06_0", "statements": ["struct S:\n    \"\"\"Doc.\"\"\"\ndef main():\n    print(1)"], "line": 2, "diagnostic": "body must not be empty; use 'pass' or check that the lines below are indented"},
+{"name": "struct_body_r07_0", "statements": ["struct S:\n    \"\"\"Doc.\n    more.\"\"\"\ndef main():\n    print(1)"], "line": 3, "diagnostic": "unterminated string"},
+{"name": "struct_body_r08_0", "statements": ["def main():\n    print(1)\n    print(\"\"\"a\n    print(2)"], "line": 3, "diagnostic": "unterminated string"},
+{"name": "struct_body_r08_1", "statements": ["def main():\n    print(\"\"\"a\nb\"\"\", \"\"\"c\n    print(2)"], "line": 3, "diagnostic": "unterminated string"}
+]}

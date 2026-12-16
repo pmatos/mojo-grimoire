@@ -71,6 +71,7 @@ def Place.unshadow (sc : Scopes) : Place → Place
   | .field p f => .field (Place.unshadow sc p) f
   | .index p i => .index (Place.unshadow sc p) (Expr.unshadow sc i)
   | .transferred p => .transferred (Place.unshadow sc p)
+  | .deref x e => .deref x (Expr.unshadow sc e)
 
 /-- The expression `e` with each variable in it under the name it stands
 under in `sc`, the callee of a call too, which names a variable when one

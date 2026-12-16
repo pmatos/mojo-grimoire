@@ -90,6 +90,10 @@ with a stop expression of type `None`. -/
 def listMethodName (m : Name) : Name :=
   if m == "index$none" then "index" else if m.startsWith "extend$" then "extend" else m
 
+/-- A list search supplies fresh integer storage even as a receiver. -/
+def searchResult (t : Option Ty) (m : Name) : Bool :=
+  listMethodName m == "index" && (t matches some (.list _))
+
 /-- Capacity and private storage methods. Each returns a value with no
 memory origin, including the methods that give `None` (#909, #1223). -/
 def storageMethod (m : Name) : Bool :=
@@ -213,12 +217,12 @@ def listInitElem : Ty → Name → Option Ty
   | .list u, "__init__" => some u
   | _, _ => none
 
-/-- Whether the place `p` holds a subscript or a transfer, so that a call
+/-- Whether the place `p` holds a subscript, a call or a transfer, so that a call
 of `__init__` on it evaluates it: `__init__` reads no other receiver. -/
 def evaluatedReceiver : Place → Bool
   | .var _ => false
   | .field p _ => evaluatedReceiver p
-  | .index .. | .transferred _ => true
+  | .deref .. | .index .. | .transferred _ => true
 
 /-- The parameters, given the call's signature, and the operands that a
 call of the method `m` with the arguments `args`, on the place `q` of type
@@ -263,27 +267,32 @@ many: the compiler reports that once it has typed them (#410). -/
 def copySig (t : Ty) : Signature :=
   ⟨some ⟨.read, "self", t⟩, [], t, none, false⟩
 
-/-- The range methods available by name. An assignment to one of these
-names cannot target a field. -/
-def boundRangeMethod (m : Name) : Bool :=
-  ["copy", "__init__", "__deinit__", "__iter__", "__next__"].contains m
-
-/-- Making an iterator takes a snapshot. Taking an element advances a
-mutable receiver. Calling the initializer through a
-range makes a new value of that form, with the exhaustion flag optional for the strided form (#239). -/
-def rangeMethod (r : RangeType) (m : Name) (n : Nat) : Option Signature :=
-  let sig := copySig r.ty
-  match m with
-  | "__iter__" => some sig
-  | "__next__" => some ⟨some ⟨.mutable, "self", r.ty⟩, [], r.elem, none, false⟩
-  | "__init__" =>
+/-- Look up a range method by name before specializing its signature.
+Only the strided initializer depends on the argument count. Its fourth
+argument, the exhaustion flag, is optional (#239). -/
+def rangeMethodBuilder : Name → Option (RangeType → Nat → Signature)
+  | "__iter__" => some fun r _ => copySig r.ty
+  | "__len__" => some fun r _ => { (copySig r.ty) with result := .int }
+  | "__next__" => some fun r _ => ⟨some ⟨.mutable, "self", r.ty⟩, [], r.elem, none, false⟩
+  | "__getitem__" => some fun r _ =>
+    { (copySig r.ty) with params := [⟨.read, "idx", .int⟩], result := r.elem }
+  | "__init__" => some fun r n =>
     let fields := match r.form with
       | .zero => r.fields.tail
       | .sequential => r.fields
       | .strided => r.fields.take (if n == 4 then 4 else 3)
-    some { sig with params := fields.map fun (name, t) => ⟨.read, name, t⟩ }
-  | "__deinit__" => some { sig with result := .noneType }
+    { (copySig r.ty) with params := fields.map fun (name, t) => ⟨.read, name, t⟩ }
+  | "__deinit__" => some fun r _ => { (copySig r.ty) with result := .noneType }
   | _ => none
+
+/-- A bound method cannot be assigned as a field. Ranges also have the
+ordinary `copy` method that is available to copyable types. -/
+def boundRangeMethod (m : Name) : Bool :=
+  m == "copy" || (rangeMethodBuilder m).isSome
+
+/-- The signature for this receiver type and argument count. -/
+def rangeMethod (r : RangeType) (m : Name) (n : Nat) : Option Signature :=
+  (rangeMethodBuilder m).map fun build => build r n
 
 /-- The methods with multiple overloads. A misfit on any of them
 reports that no declaration fits the call. -/

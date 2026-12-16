@@ -142,7 +142,7 @@ def newStatement : GC Unit := modify fun c => { c with busy := [], locked := [] 
 
 /-- The root variable of a place. -/
 def Place.root : Place → Name
-  | .var x => x
+  | .var x | .deref x _ => x
   | .field p _ | .index p _ | .transferred p => Place.root p
 
 /-- The places of the variable `v` of type `t`, at most two fields deep,

@@ -14,13 +14,14 @@ namespace MojoGrimoire.Interp
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab
 
-/-- How running a program ends: rejected by the checker, finished with the
-lines it printed, or failed with a run-time error after printing some
-lines. -/
+/-- Rejection precedes execution. A run can finish, fail or reach
+an operation whose value puts it outside the subset. Each retains
+the lines printed up to that point. -/
 inductive Outcome where
   | rejected (r : Rejection)
   | finished (output : List String)
   | failed (e : RunError) (output : List String)
+  | outside (what : String) (output : List String)
   deriving BEq
 
 /-- The levels of the depth of calls that a run may take at once, for the
@@ -38,12 +39,15 @@ def runMain (prog : Program) (fuel : Nat) (depth : Nat := maxDepth) : Outcome :=
   match findFun prog "main" with
   | none => .failed (.stuck "no main") []
   | some fd =>
-    match (callFun prog fuel fd []).run m with
-    | (.ok _, m') => .finished m'.output.toList
-    | (.error (.raised msg), m') => .failed (.raised msg) m'.output.toList
-    | (.error (.error e), m') => .failed e m'.output.toList
-    | (.error (.returned _), m') => .failed (.stuck "a return outside a call") m'.output.toList
-    | (.error (.exited _), m') => .failed (.stuck "a loop exit outside a loop") m'.output.toList
+    let (result, m') := (callFun prog fuel fd []).run m
+    let output := m'.output.toList
+    match result with
+    | .ok _ => .finished output
+    | .error (.outside what) => .outside what output
+    | .error (.raised msg) => .failed (.raised msg) output
+    | .error (.error e) => .failed e output
+    | .error (.returned _) => .failed (.stuck "a return outside a call") output
+    | .error (.exited _) => .failed (.stuck "a loop exit outside a loop") output
 
 /-- Checks a program, elaborates it and runs it with `fuel`, its steps of
 evaluation nested at most `depth` levels deep. -/
@@ -54,36 +58,36 @@ def run (prog : Program) (fuel : Nat) (depth : Nat := maxDepth) : Outcome :=
 
 /-- The steps of an expression statement. A proof reaches `execStmt` through
 this lemma rather than by unfolding it (ADR-2026-12-04-1042). A place on a
-line of its own is only located, so nothing is copied and nothing is moved;
-any other expression is evaluated and what its caller owns is destroyed: a
-value, but not a reference, which belongs to what it points into. -/
+line of its own is resolved without a copy or move. Any other expression
+is evaluated and its caller destroys an owned value. A reference belongs
+to what it points into. -/
 theorem execStmt_expr (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (e : Expr) :
     execStmt prog fuel refs env (.expr e) = (match fuel with
       | 0 => fail .outOfFuel
       | n + 1 => nested 1 (match e with
-        | .place p | .transfer p => do let _ ← placeRef prog n env p; pure env
+        | .place p | .transfer p => do let _ ← placeResult prog n env p; pure env
         | e => do destroy prog n (← evalResult prog n env e true).owned; pure env)) := by
   cases fuel <;> simp [execStmt] <;> rfl
 
-/-- An expression statement that is a place only locates it. -/
+/-- An expression statement that is a place only resolves it. -/
 theorem execStmt_expr_place (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (p : Place) :
     execStmt prog fuel refs env (.expr (.place p)) = (match fuel with
       | 0 => fail .outOfFuel
-      | n + 1 => nested 1 (do let _ ← placeRef prog n env p; pure env)) := by
+      | n + 1 => nested 1 (do let _ ← placeResult prog n env p; pure env)) := by
   cases fuel <;> simp [execStmt] <;> rfl
 
-/-- The steps of an expression statement that is a place, at a positive
-budget: it only locates the place. -/
+/-- With a positive budget, an expression statement that is a place
+only resolves the place. -/
 theorem execStmt_expr_place_succ (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (p : Place) :
     execStmt prog (fuel + 1) refs env (.expr (.place p)) =
-      nested 1 (do let _ ← placeRef prog fuel env p; pure env) := by
+      nested 1 (do let _ ← placeResult prog fuel env p; pure env) := by
   cases fuel <;> simp [execStmt] <;> rfl
 
-/-- An expression statement that is `p^` only locates `p`, so it moves nothing. -/
+/-- An expression statement that is `p^` only resolves `p`, so it moves nothing. -/
 theorem execStmt_expr_transfer (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (p : Place) :
     execStmt prog fuel refs env (.expr (.transfer p)) = (match fuel with
       | 0 => fail .outOfFuel
-      | n + 1 => nested 1 (do let _ ← placeRef prog n env p; pure env)) := by
+      | n + 1 => nested 1 (do let _ ← placeResult prog n env p; pure env)) := by
   cases fuel <;> simp [execStmt] <;> rfl
 
 /-- An expression statement that is neither a place nor `p^` evaluates its

@@ -32,6 +32,7 @@ theorem stripPlace_readPlace (xs : Reads) (p : Place) : stripPlace (readPlace xs
   match p with
   | .var _ => rfl
   | .field q _ | .transferred q => simp [readPlace, stripPlace, stripPlace_readPlace xs q]
+  | .deref _ e => simp [readPlace, stripPlace, stripExpr_readExpr xs e]
   | .index q i => simp [readPlace, stripPlace, stripPlace_readPlace xs q, stripExpr_readExpr xs i]
 termination_by structural p
 

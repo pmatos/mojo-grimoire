@@ -1,4 +1,4 @@
-import MojoGrimoire.Interp.Args
+import MojoGrimoire.Interp.Range
 
 /-!
 The preparation of a call's arguments, in the order that
@@ -9,6 +9,46 @@ passed `mut` or `ref` becomes included (#222).
 namespace MojoGrimoire.Interp
 
 open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- Locate an element, retaining its reference when it has one.
+A nested access through a range getter, such as `r[i][0]`, uses
+the computed integer directly. -/
+def indexedRef (base : Result) (k : Int) : EvalM Result := do
+  let v ← base.read (elements := false)
+  match v with
+  | .list es _ =>
+    let .ref r := base | stuck "expected a sequence location"
+    let j ← position es.length k
+    pure (.ref { r with path := r.path ++ [.elem j] })
+  | .int _ => do let _ ← position 1 k; pure base
+  | .struct s fs =>
+    let some t := rangeType? (.struct s) | stuck "expected a range"
+    pure (.value (← rangeIndex t fs k))
+  | _ => stuck "index into a value that is not a sequence"
+
+/-- A reference already has a location. A computed result passed on
+as a place needs storage of its own. -/
+def Result.location : Result → EvalM Ref
+  | .ref r => pure r
+  | .value v => alloc v
+
+/-- Resolve a place from its parent, running a root call once at this
+operand. Locate the receiver before the index runs and read it after
+the index. An index can change a range. -/
+def placePart (prog : Program) (env : Env) (parent : Place → EvalM Result)
+    (eval : Expr → EvalM Value) (call : Expr → EvalM Result) : Place → EvalM Result
+  | .var x => do pure (.ref (← lookupVar env x))
+  | .deref _ e => do
+    let r ← call e
+    pure (.ref (← r.location))
+  | .field q f => do
+    let .ref r ← parent q | stuck "field of a computed scalar"
+    pure (.ref { r with path := r.path ++ [← fieldStep prog env q f] })
+  | .index q i => do
+    let base ← parent q
+    let k ← asInt (← eval i)
+    indexedRef base k
+  | .transferred q => parent q
 
 /-- Whether the call `p.m(e*)` is a comparison method of a sequence: the
 method is one of the six comparisons, and the receiver's type is an array or
@@ -166,13 +206,5 @@ theorem intElemArg_eq_pure (prog : Program) (env : Env) (prm : Param) (a : Expr)
 theorem intElemArg_var (prog : Program) (env : Env) (prm : Param) (x : Name) (arg : Pending) :
     intElemArg prog env prm (.place (.var x)) arg = pure arg :=
   intElemArg_eq_pure prog env prm _ arg (fun _ h => by cases h; rfl)
-
-/-- Evaluate the operands of a fieldwise initializer in order and load
-them by field rank. Narrow the values as they enter the struct. -/
-def fieldwiseValue (sd : StructDecl) (operand : Expr → EvalM Operand)
-    (load : Operand → EvalM Value) (args : List Expr) : EvalM Value := do
-  let os ← args.mapM operand
-  let vs ← loadFirst (fun (o, t) => fieldRank o t) (load ·.1) (os.zip (sd.fields.map (·.2)))
-  pure (.struct sd.name (sd.fields.zip vs |>.map fun ((x, _), v) => (x, v.narrow)))
 
 end MojoGrimoire.Interp

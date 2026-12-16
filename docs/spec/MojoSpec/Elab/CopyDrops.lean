@@ -25,10 +25,13 @@ pass to that first getter.
 
 :::readable MojoGrimoire.Elab.copyInputs MojoGrimoire.Elab.copyGroups MojoGrimoire.Elab.copyDrops
 A method taking its receiver by value may copy it first. A call may
-copy arguments into `var` parameters, or into struct fields of a
-`@fieldwise_init` construction. Consider these copies in operand order,
+copy arguments into `var` parameters, or into those struct fields of a
+`@fieldwise_init` construction that `MojoGrimoire.Check.copiedField`
+selects. Consider these copies in operand order,
+from the right for a reflected operator,
 counting each source at its last copy. The next late getter releases
-the originals in that order. In `f(x[0], y, z[0])` a last copy of `y`
+the originals in that order. A literal that copies a place as it is
+built counts as such a copy. In `f(x[0], y, z[0])` a last copy of `y`
 therefore ends its lifetime between the two getters. The receiver of a
 getter must survive its call. An index passed by value need only survive
 the read of that index. A getter that still needs a copied source
@@ -46,13 +49,13 @@ preserves the exclusion.
 :::
 
 ```pins
-MojoGrimoire.Elab.loadsGetter 6888702979624309414
+MojoGrimoire.Elab.loadsGetter 12160027439382881829
 
 MojoGrimoire.Elab.beforeFirst 15679191578967543852
 
-MojoGrimoire.Elab.copyInputs 17749687123432971622
+MojoGrimoire.Elab.copyInputs 14765781207415157130
 
-MojoGrimoire.Elab.copyGroups 8027435211021580796
+MojoGrimoire.Elab.copyGroups 7949886783237421871
 
 MojoGrimoire.Elab.copyDrops 12746599603933944818
 

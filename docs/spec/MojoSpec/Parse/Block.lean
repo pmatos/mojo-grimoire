@@ -102,7 +102,10 @@ continues the line before; at or left of it, it is a `;` where a
 statement starts, and so is one after a `;` that already ended the line
 before. A variable first enters scope after its declaration, also
 when the next statement is on the same line. Its scope ends with the
-block. Each statement of a line is recorded at that line. `elif` is an `if` alone in the `else`
+block. A type annotation on a variable or a discard sees the same
+bindings. For example, after `var List = 5`, the brackets in
+`var x: List[1]` denote a subscript on that integer. Each statement
+of a line is recorded at that line. `elif` is an `if` alone in the `else`
 block, and an `if` sets the context of its blocks to its own column. A
 string literal alone on a line is skipped, but a `;` that starts the next
 line continues it. A function's docstring, a string literal alone at the
@@ -121,10 +124,9 @@ whose first operand is that chain. The line where each statement starts is
 recorded, an `elif`'s and a simple statement's on the line of its block's
 `:` included, each statement before the statements it holds. The name of a
 `var` or `ref` declaration is read by `declName`, so `fn` there is the
-syntax error for `fn`. A field, an element or a method of a call is read from a binding
-of the call that stands before the statement, including an `if` whose
-condition holds it or a `for` whose iterable holds it (`bindCall`). A
-`while` condition holds none. In `for x in e:`, the loop head holds
+syntax error for `fn`. A field, an element or a method of a call stays
+at its position in the expression, including in the condition of an
+`if` or a `while`. In `for x in e:`, the loop head holds
 `e` and the body begins with the implicit declaration of `x` on the
 header line. Thus `e` sees the enclosing scope and the body sees
 the counter unless `x` is the discard pattern `_`.
@@ -149,7 +151,7 @@ MojoGrimoire.Parse.augOps 6447526159147855332
 
 MojoGrimoire.Parse.augCallee 12094097229775910933
 
-MojoGrimoire.Parse.exprStmt 15868266994345262671
+MojoGrimoire.Parse.exprStmt 10127944322866660936
 
 MojoGrimoire.Parse.compoundKeywords 8921904498852462353
 
@@ -163,17 +165,17 @@ MojoGrimoire.Parse.emptyBody 14400839984932252793
 
 MojoGrimoire.Parse.docstringOnly 8402210401873505012
 
-MojoGrimoire.Parse.simpleStmt 1404363867369144722
+MojoGrimoire.Parse.simpleStmt 128355937042640818
 
 MojoGrimoire.Parse.exprTail 16012444538632422634
 
-MojoGrimoire.Parse.simpleStmts 5464292246982771077
+MojoGrimoire.Parse.simpleStmts 13291853965142484449
 
-MojoGrimoire.Parse.stmt 10974549547509341553
+MojoGrimoire.Parse.stmt 13894263177928329833
 
-MojoGrimoire.Parse.ifRest 17635888465739249162
+MojoGrimoire.Parse.ifRest 4805102785211023483
 
-MojoGrimoire.Parse.block 5074995417851670190
+MojoGrimoire.Parse.block 14226979451248495096
 
 MojoGrimoire.Parse.stmts 6096857240652686345
 ```

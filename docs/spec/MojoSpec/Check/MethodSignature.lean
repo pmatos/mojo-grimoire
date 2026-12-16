@@ -60,10 +60,11 @@ value, `r^.__init__(…)` has the same receiver as `r.__init__(…)`.
 Other methods evaluate their receivers.
 :::
 
-:::readable MojoGrimoire.Check.extendSpanLength MojoGrimoire.Check.listMethodName
+:::readable MojoGrimoire.Check.extendSpanLength MojoGrimoire.Check.listMethodName MojoGrimoire.Check.searchResult
 A call of `extend` with an array carries its length in the overload name.
 A failed call of any overload reports the name `extend`.
-The `None` stop of `index` likewise keeps the name `index`.
+The `None` stop of `index` likewise keeps the name `index`. A successful
+list search supplies a fresh integer location with either stop form.
 :::
 
 :::readable MojoGrimoire.Check.iteratorMethod
@@ -152,12 +153,15 @@ specification compares (`seqElem`). Each of these methods takes its
 receiver and its operand by reference, and gives a $`\mathsf{Bool}`.
 :::
 
-:::readable MojoGrimoire.Check.boundRangeMethod MojoGrimoire.Check.rangeMethod
+:::readable MojoGrimoire.Check.rangeMethodBuilder MojoGrimoire.Check.boundRangeMethod MojoGrimoire.Check.rangeMethod
 *Range methods.* The methods `copy` and `__iter__` each return a copy of the range.
+The method `__len__` reads the range, takes no other arguments and
+returns an `Int` regardless of the element type.
 The method `__next__` takes a mutable receiver and no other arguments.
-Its result has the scalar type of the range.
-A call of `__init__` takes the bounds of the receiver's form,
-with an optional `idx` for the
+Its result has the scalar type of the range. The method `__getitem__`
+reads the range and an `Int` index and gives a value of that same scalar type.
+A call of `__init__` takes the bounds of the receiver's form, with an
+optional `idx` for the
 strided form, and returns a new range. The result of `__deinit__`
 is `None`.
 :::
@@ -167,7 +171,8 @@ is `None`.
 and `extend`. Lists and arrays also overload `__getitem__`, which
 an index or a slice calls. A range overloads `__init__`. Their
 misfits give `noMatchingMethod`, naming `__getitem__` for a slice.
-An index of an `Int` reports its misfit as an ordinary call does.
+An index of an `Int` or of a range reports its misfit as an ordinary
+call does.
 :::
 
 :::readable MojoGrimoire.Check.copySig
@@ -180,7 +185,7 @@ MojoGrimoire.Check.storageMethod 15638162496742643445
 
 MojoGrimoire.Check.iteratorMethod 12403623333252532592
 
-MojoGrimoire.Check.boundRangeMethod 13323489912695643025
+MojoGrimoire.Check.boundRangeMethod 4997965100385643266
 
 MojoGrimoire.Check.boundListMethod 1099747018193951242
 
@@ -204,11 +209,11 @@ MojoGrimoire.Check.listMethodName 14774910742822825947
 
 MojoGrimoire.Check.listMethod 10688546947887849359
 
-MojoGrimoire.Check.arrayMethod 3813775400257970312
+MojoGrimoire.Check.arrayMethod 2401848739853392404
 
-MojoGrimoire.Check.listInitElem 5623945946183706113
+MojoGrimoire.Check.listInitElem 14626897085985886382
 
-MojoGrimoire.Check.evaluatedReceiver 10513645632252434108
+MojoGrimoire.Check.evaluatedReceiver 8517119212576591818
 
 MojoGrimoire.Check.builtOperands 9626023060255271777
 
@@ -218,7 +223,11 @@ MojoGrimoire.Check.sliceSig 14330263577235189401
 
 MojoGrimoire.Check.sliceMethod 13289888721536085955
 
-MojoGrimoire.Check.rangeMethod 7971316383942189366
+MojoGrimoire.Check.rangeMethod 6985041296482454891
 
-MojoGrimoire.Check.overloaded 17197589384027193652
+MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
+
+MojoGrimoire.Check.overloaded 16994271365108574871
+
+MojoGrimoire.Check.searchResult 3103829980267513484
 ```

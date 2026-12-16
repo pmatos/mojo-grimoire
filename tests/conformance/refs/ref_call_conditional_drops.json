@@ -1,0 +1,25 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "arg 7",
+    "sd",
+    "7 8",
+    "del 8",
+    "arg 1",
+    "False",
+    "sd",
+    "del 10",
+    "True",
+    "sd",
+    "del 0",
+    "1",
+    "sd",
+    "del 1",
+    "2",
+    "sd",
+    "del 2",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

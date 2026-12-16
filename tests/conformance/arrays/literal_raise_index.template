@@ -1,0 +1,225 @@
+@fieldwise_init
+struct G(Movable):
+    var n: Int
+
+    def __deinit__(deinit self):
+        print("del G", self.n)
+
+
+struct X(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(mut self, i: Int) -> List[Int]:
+        self.n += 1
+        print("getX", i, self.n)
+        return [self.n, 8]
+
+    def __setitem__(mut self, i: Int, v: List[Int]):
+        print("setX", i, v)
+
+    def __deinit__(deinit self):
+        print("del X", self.n)
+
+
+struct M(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(mut self, i: Int) -> Int:
+        self.n += 10
+        print("getM", i, self.n)
+        return self.n
+
+    def __setitem__(mut self, i: Int, v: Int):
+        print("setM", i, v)
+
+    def __deinit__(deinit self):
+        print("del M", self.n)
+
+
+struct K(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(self, k: List[Int]) -> Int:
+        print("getK", k)
+        return self.n
+
+    def __setitem__(mut self, k: List[Int], v: List[Int]):
+        print("setK", k, v)
+
+    def __deinit__(deinit self):
+        print("del K", self.n)
+
+
+struct Q(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(self, i: Int) -> List[List[Int]]:
+        print("getQ", i)
+        return [[self.n], [i]]
+
+    def __setitem__(mut self, i: Int, v: List[List[Int]]):
+        print("setQ", i, v)
+
+
+@fieldwise_init
+struct R(Movable):
+    var x: Int
+
+    def __getitem__(self, i: Int) -> ref[self] Int:
+        print("getR", i)
+        return self.x
+
+    def __setitem__(mut self, i: Int, v: Int):
+        self.x = v
+
+    def __deinit__(deinit self):
+        print("del R", self.x)
+
+
+struct E(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(self, i: Int) raises -> Int:
+        print("getE", i)
+        if i == 0:
+            raise Error("bad")
+        return i
+
+    def __setitem__(mut self, i: Int, v: Int):
+        print("setE", i, v)
+
+    def __deinit__(deinit self):
+        print("del E", self.n)
+
+
+@fieldwise_init
+struct C(ImplicitlyCopyable, Movable):
+    var n: Int
+
+    def __deinit__(deinit self):
+        print("del C", self.n)
+
+
+@fieldwise_init
+struct P(Movable):
+    var a: List[C]
+    var b: Int
+    var c: List[C]
+
+
+struct J(Movable):
+    var n: Int
+
+    def __init__(out self):
+        self.n = 0
+
+    def __getitem__(self, i: Int) -> List[List[C]]:
+        print("getJ", i)
+        return [[]]
+
+    def __setitem__(mut self, i: Int, v: List[List[C]]):
+        print("setJ", i, len(v))
+
+
+struct V(Movable):
+    var n: Int
+
+    def __init__(out self):
+        self.n = 0
+
+    def __getitem__(self, i: Int) -> List[C]:
+        print("getV", i)
+        return []
+
+    def __setitem__(mut self, i: Int, var v: List[C]):
+        print("setV", i, len(v))
+
+
+def rr(a: E, i: Int) raises -> Int:
+    print("rr", i)
+    if i == 0:
+        raise Error("bad")
+    return i
+
+
+def two(a: Int, b: Int):
+    print(a, b)
+
+
+def take(var c: C) -> Int:
+    print("take", c.n)
+    return c.n
+
+
+def eat(var c: C) -> C:
+    print("eat", c.n)
+    return c^
+
+
+def ch(mut c: C) -> Int:
+    c.n += 5
+    print("ch", c.n)
+    return c.n
+
+
+def bump(mut m: M) -> Int:
+    m.n += 1
+    print("bump", m.n)
+    return m.n
+
+
+def mk(n: Int) -> C:
+    print("mk", n)
+    return C(n)
+
+
+def fi(a: List[Int], b: Int, c: List[Int]):
+    print("fi", a, b, c)
+
+
+def first_mut(var a: List[Int], mut b: M, c: Int):
+    print("first_mut", a, b.n, c)
+
+
+def fc(a: List[C], b: Int, c: List[C]):
+    print("fc", len(a), b, len(c))
+
+
+def fv(var a: List[C], var b: C, c: Int):
+    print("fv", len(a), b.n, c)
+
+
+def main():
+    var g = G(1)
+    var h = G(2)
+    var x = X(1)
+    var m = M(1)
+    var k = K(4)
+    var q = Q(5)
+    var s = R(6)
+    var e = E(7)
+    var c = C(11)
+    var d = C(12)
+    var xs = [3, 8]
+    var j = J()
+    var v = V()
+    print("--")
+#each
+    $body
+#end
+    print("after")

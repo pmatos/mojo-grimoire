@@ -236,6 +236,13 @@ def standingLiteral : Expr → Bool
   | .list t _ | .withDrops (.list t _) .. => (t matches .list _ | .array ..)
   | _ => false
 
+/-- Whether the element `e` of a literal that stands is a literal, which is
+built in its turn. A literal `[e]` of one `Int` is read as `e` is. -/
+def builtInTurn : Expr → Bool
+  | .list .int [_] | .withDrops (.list .int [_]) .. => false
+  | .list .. | .withDrops (.list ..) .. => true
+  | _ => false
+
 /-- Runs `x` with `standing` set to `b`, and restores it after. -/
 def withStanding {α : Type} (b : Bool) (x : CheckM α) : CheckM α := do
   let s := (← get).standing
@@ -302,14 +309,14 @@ The elements of a list or an array are not parts that the checker follows:
 the path to a place inside an element stops at the list or array. `p^`
 before a field or a method is the place `p`. -/
 def splitPlace : Place → Name × Path
-  | .var x => (x, [])
+  | .var x | .deref x _ => (x, [])
   | .field p f => let (x, path) := splitPlace p; if indexed p then (x, path) else (x, path ++ [f])
   | .index p _ => splitPlace p
   | .transferred p => splitPlace p
 where
   /-- Whether the place goes through an element of a list or an array. -/
   indexed : Place → Bool
-    | .var _ => false
+    | .var _ | .deref .. => false
     | .field p _ => indexed p
     | .index _ _ => true
     | .transferred p => indexed p
@@ -317,7 +324,7 @@ where
 /-- Whether the place `p` is reached through `q^`, which the compiler
 borrows as a value that cannot be changed. -/
 def throughTransfer : Place → Bool
-  | .var _ => false
+  | .var _ | .deref .. => false
   | .field p _ | .index p _ => throughTransfer p
   | .transferred _ => true
 
@@ -325,7 +332,7 @@ def throughTransfer : Place → Bool
 through `q^`, as `q^.l[0]` does: the compiler passes `q^` to the getter as
 a value that cannot be changed, unlike `q^.f` (#931). -/
 def elementThroughTransfer : Place → Bool
-  | .var _ | .transferred _ => false
+  | .var _ | .deref .. | .transferred _ => false
   | .field p _ => elementThroughTransfer p
   | .index p _ => throughTransfer p
 

@@ -54,13 +54,15 @@ def jsonString (s : String) : String :=
     else acc.push c
   "\"" ++ esc ++ "\""
 
-/-- The outcome `o` in the format of `scripts/conformance.py`: the outcome,
-the lines printed, and the class and diagnostic of an error, the model's
-names of them. -/
+/-- Serialize the outcome, printed lines, error class and diagnostic.
+Suite programs use the format of `scripts/conformance.py`. The model's
+`outside` result is for inspection only. The generator and shrinker
+filter it out with `defined` and rejected cases require a rejection. -/
 def outcomeJson (o : Outcome) : String :=
   let (outcome, out, cls, diag) : String × List String × String × String := match o with
     | .finished out => ("finished", out, "null", "null")
     | .failed e out => ("failed", out, "null", jsonString (RunError.name e))
+    | .outside what out => ("outside", out, "null", jsonString what)
     | .rejected r => ("rejected", [], jsonString (CheckError.className r.error),
         jsonString s!"in {r.decl}")
   let stdout := if out.isEmpty then "[]" else

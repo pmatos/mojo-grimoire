@@ -1,12 +1,10 @@
 import MojoGrimoire.Parse.Subset
+import MojoGrimoire.Print.Source
 import MojoGrimoire.Interp.Run
 
 /-!
 Tests of a field, an element or a method of a call that returns a reference,
-`f(p).a` (#83). Each verdict and each printed line is the pinned compiler's. A
-program that the parser leaves outside the subset
-(`MojoGrimoire.Parse.bindCall`) is one the compiler runs or rejects and the
-model does not read.
+`f(p).a` (#83). Each verdict and each printed line is the pinned compiler's.
 -/
 
 namespace MojoGrimoireTest.Parse.RefCallPlaces
@@ -21,6 +19,7 @@ private def decls : List String :=
    "def same(ref p: P) -> ref[p] P:", "    print(\"same\")", "    return p",
    "def ro(p: P) -> ref[p] P:", "    return p",
    "def arg(x: Int) -> Int:", "    print(\"arg\", x)", "    return x",
+   "def consume(var xs: List[Int]) -> Int:", "    print(\"consume\")", "    return len(xs)",
    "def setit(mut p: P) -> Int:", "    p.a = 100", "    return 7",
    "def mm(mut a: Int, mut b: Int):", "    pass",
    "def mk() -> P:", "    return P(1, I(2), [3])",
@@ -80,27 +79,51 @@ private def rejectsImmutable (body : List String) : Bool :=
 -- The second `pop` changes the list that the target's element is in.
 #guard (read ["same(p).l[0] = same(p).l.pop()"]).toOption.any fun prog =>
   run prog 100000 matches .rejected ⟨"main", .argumentExclusivity _⟩
--- The call would run before an operand with an effect, or not as often.
-#guard unread ["print(arg(2), same(p).a)"]
-#guard unread ["print(~p.a, same(p).a)"]
-#guard unread ["print(~1, same(p).a)"]
-#guard unread ["print(p.l[0], same(p).a)"]
-#guard unread ["print(same(p).a < 3, same(p).a)"]
-#guard unread ["print(False and same(p).a == 1)"]
-#guard unread ["while same(p).a < 3:", "    p.a += 1"]
+-- Each call runs at its operand, once per test and only on a taken path.
+#guard prints ["print(arg(2), same(p).a)"] ["arg 2", "same", "2 1"]
+#guard prints ["var xs: List[Int] = [8, 9]", "print(consume(xs^), same(p).a)"]
+  ["consume", "same", "2 1"]
+#guard prints ["print(same(p).a, arg(7), same(p).a + setit(p))"]
+  ["same", "arg 7", "same", "100 7 107"]
+#guard prints ["print(~p.a, same(p).a)"] ["same", "-2 1"]
+#guard prints ["print(~1, same(p).a)"] ["same", "-2 1"]
+#guard prints ["print(p.l[0], same(p).a)"] ["same", "4 1"]
+#guard prints ["print(same(p).a < 3, same(p).a)"] ["same", "same", "True 1"]
+#guard prints ["print(False and same(p).a == 1)", "print(True or same(p).a == 1)"] ["False", "True"]
+#guard prints ["print(True and same(p).a == 1)", "print(False or same(p).a == 1)"]
+  ["same", "True", "same", "True"]
+#guard prints ["while same(p).a < 3:", "    p.a += 1", "print(p.a)"] ["same", "same", "same", "3"]
+#guard prints ["print(p.l[same(p).a])"] ["same", "5"]
+#guard prints ["var xs: List[Int] = [4, 5]", "xs[same(p).a] += arg(12)", "print(xs)"]
+  ["same", "arg 12", "[4, 17]"]
+#guard prints ["same(p).l[arg(0)] += arg(6)", "print(p.l)"] ["same", "arg 0", "arg 6", "[10, 5]"]
+#guard prints ["print(arg(2), same(p).l[0], same(p).me().i.b)"] ["arg 2", "same", "same", "2 4 2"]
 -- A parenthesized value that is no call is read by nothing.
 #guard unread ["print((p.a + 1).b)"]
 -- The bound name is one that the source does not use.
 #guard prints ["var __call_ref1 = 7", "print(same(p).a, __call_ref1)"] ["same", "1 7"]
 
 -- Never move a call across a computed target index or an earlier field error.
-#guard unread ["var a = [0, 0, 0]", "var i = 0", "a[i] = change(i, p).a"]
+#guard prints ["var a = [0, 0, 0]", "var i = 0", "a[i] = change(i, p).a", "print(a, i)"] ["[1, 0, 0] 1"]
 -- The pin reads i early for List (element 0), late for S (set 1 1).
-#guard unread ["var s = S(0)", "var i = 0", "s[i] = change(i, p).a"]
+#guard prints ["var s = S(0)", "var i = 0", "s[i] = change(i, p).a"] ["set 1 1"]
 #guard prints ["var s = S(0)", "s[0] = same(p).a"] ["same", "set 0 1"]
-#guard unread ["print(p.z, same(p, 1).a)"]
+#guard rejects ["print(p.z, same(p, 1).a)"] (.unknownAttribute "P" "z")
 #guard prints ["var a = [0]", "a[0] = same(p).a", "print(a)"] ["same", "[1]"]
 #guard rejects ["ref __call_ref_arbitrary = len([1])"] .notAReference
 #guard rejects ["ref __call_ref1 = len([1])"] .notAReference
+
+-- A getter that already denotes a place needs no second dereference.
+#guard prints ["var xs: List[List[Int]] = [[7]]", "print(xs.__getitem__(0)[0])"] ["7"]
+#guard outside ["var g = arg", "print(arg(1), g(2).copy())"]
+#guard prints ["p.a = 0", "var n = 5", "n[same(p).a] += 1", "same(p).a[0] += 1", "print(n, p.a)"]
+  ["same", "same", "6 1"]
+
+-- Printing groups replaced initializers together. A different order of
+-- methods must leave the call identities within each body unchanged.
+#guard (parseRaw ("struct S:\n    var a: Int\n" ++
+  "    def __init__(out self, p: S):\n        self.a = f(p).a\n" ++
+  "    def middle(self):\n        print(f(self).a)\n" ++
+  "    def __init__(out self):\n        self.a = 1\n")).toOption.any (·.roundTrips)
 
 end MojoGrimoireTest.Parse.RefCallPlaces

@@ -67,9 +67,9 @@ MojoGrimoire.Parse.declaresStruct 9662902818472346756
 
 MojoGrimoire.Parse.Ty.bindBuiltin 7765214858295024557
 
-MojoGrimoire.Parse.Place.bindBuiltin 1844024383064837570
+MojoGrimoire.Parse.Place.bindBuiltin 13873936780968234993
 
-MojoGrimoire.Parse.Expr.bindBuiltin 3582429946959869297
+MojoGrimoire.Parse.Expr.bindBuiltin 7094305130644713547
 
 MojoGrimoire.Parse.Expr.listBindBuiltin 14268447117607293609
 

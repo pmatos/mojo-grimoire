@@ -25,7 +25,7 @@ def rangeStep (env : Env) (x : Name) (advance : Bool) : EvalM Value := do
     unless advance do return .bool (count != 0)
     if count == 0 then fail .indexOutOfBounds
     let next := if h : 1 < count then r.get ⟨1, h⟩ else r.stop
-    writePosition slot form next
+    writePosition slot form (if rangeIntFits next then next else wrap next)
     pure (.int r.start)
 
 /-- Runs `act`, an iteration of a loop's body, and says whether the loop
@@ -65,11 +65,12 @@ def unwindStep (env : Env) (release : Env → EvalM Unit) (step : EvalM Env) : E
     | s => throw s
 
 /-- Run cleanup once on either normal or abrupt completion. A signal
-from cleanup supersedes the pending one. Machine failures bypass handlers. -/
+from cleanup supersedes the pending one. Machine failures and operations
+outside the subset end execution without entering cleanup. -/
 def runFinally (body cleanup : EvalM Env) : EvalM Unit := do
   let d := (← get).depth
   let pending ← tryCatch (do discard body; pure none) fun
-    | .error e => fail e
+    | s@(.error _) | s@(.outside _) => throw s
     | s => do modify ({ · with depth := d }); pure (some s)
   discard cleanup
   if let some s := pending then throw s

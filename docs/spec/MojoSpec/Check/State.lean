@@ -127,7 +127,7 @@ history. The changes since a mark are exactly the suffix after that many
 changes in chronological order. There are none since the current mark.
 :::
 
-:::readable MojoGrimoire.Check.Path MojoGrimoire.Check.VarState MojoGrimoire.Check.Phase MojoGrimoire.Check.State MojoGrimoire.Check.CheckM MojoGrimoire.Check.Stage MojoGrimoire.Check.flowCheckAt MojoGrimoire.Check.flowCheck MojoGrimoire.Check.flowThrowAt MojoGrimoire.Check.flowThrow MojoGrimoire.Check.InstEvent MojoGrimoire.Check.LoopEdge MojoGrimoire.Check.restoreKeeping MojoGrimoire.Check.inTypePhase MojoGrimoire.Check.instCheck MojoGrimoire.Check.instThrow MojoGrimoire.Check.instRecord MojoGrimoire.Check.withStanding MojoGrimoire.Check.standingLiteral
+:::readable MojoGrimoire.Check.Path MojoGrimoire.Check.VarState MojoGrimoire.Check.Phase MojoGrimoire.Check.State MojoGrimoire.Check.CheckM MojoGrimoire.Check.Stage MojoGrimoire.Check.flowCheckAt MojoGrimoire.Check.flowCheck MojoGrimoire.Check.flowThrowAt MojoGrimoire.Check.flowThrow MojoGrimoire.Check.InstEvent MojoGrimoire.Check.LoopEdge MojoGrimoire.Check.restoreKeeping MojoGrimoire.Check.inTypePhase MojoGrimoire.Check.instCheck MojoGrimoire.Check.instThrow MojoGrimoire.Check.instRecord MojoGrimoire.Check.withStanding MojoGrimoire.Check.standingLiteral MojoGrimoire.Check.builtInTurn
 Reachable paths must meet ownership rules. A literal condition may rule out a path, and a return ends one. Unreachable statements still require valid names and types.
 *Definition: validation's state.* A path $`\pi = f_1 \dots f_n` names a
 part of a variable: the empty path $`\epsilon` is the variable itself, and
@@ -165,7 +165,8 @@ Another says whether the literal being checked is a value where it
 stands, so that it builds each literal among its elements in its turn
 (`standing`); a check runs with it set or cleared, and restores it after
 (`withStanding`). A literal stands so when a list or an array type is
-expected of it (`standingLiteral`). It
+expected of it (`standingLiteral`), and `builtInTurn` says which of its
+elements are such literals. It
 holds, last, the structs that the program's declarations resolve in their
 order (`resolved`, `resolvedInOrder`), the same for every body of the
 program. The flow phase checks a function up to a
@@ -178,7 +179,8 @@ program.
 :::
 
 :::readable MojoGrimoire.Check.splitPlace MojoGrimoire.Check.splitPlace.indexed MojoGrimoire.Check.throughTransfer MojoGrimoire.Check.elementThroughTransfer
-*Definition: the parts of a place.* A place is a variable and a path:
+*Definition: the parts of a place.* A place has a root and a path.
+The root is a variable or the identity of a call returning a location.
 $`x` is $`x` with $`\epsilon`, and $`p.f` is the variable of $`p`
 with the path of $`p` followed by $`f`. Validation does not follow the
 elements of a list or an array: the path of a place that goes through
@@ -301,13 +303,13 @@ MojoGrimoire.Check.instThrow 6350863323766318582
 
 MojoGrimoire.Check.instRecord 1221615838812737048
 
-MojoGrimoire.Check.splitPlace 8045017396450353270
+MojoGrimoire.Check.splitPlace 16600176942776116031
 
-MojoGrimoire.Check.splitPlace.indexed 17280872500650298063
+MojoGrimoire.Check.splitPlace.indexed 3097676651214218184
 
-MojoGrimoire.Check.throughTransfer 11069123212486386922
+MojoGrimoire.Check.throughTransfer 9390236204909790189
 
-MojoGrimoire.Check.elementThroughTransfer 17207818904372136081
+MojoGrimoire.Check.elementThroughTransfer 4396060377029175727
 
 MojoGrimoire.Check.initialized 16070083054110685247
 
@@ -335,9 +337,11 @@ MojoGrimoire.Check.piecesTo 12720132650290453631
 
 MojoGrimoire.Check.LoopEdge 11453451547526001724
 
-MojoGrimoire.Check.mutableBinding 2724985546355297823
+MojoGrimoire.Check.mutableBinding 9711192400452154725
 
 MojoGrimoire.Check.withStanding 2221772836037964911
 
-MojoGrimoire.Check.standingLiteral 3569002438096106860
+MojoGrimoire.Check.standingLiteral 1325238112379808662
+
+MojoGrimoire.Check.builtInTurn 6731029081466333975
 ```

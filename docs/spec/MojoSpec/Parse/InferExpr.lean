@@ -38,7 +38,7 @@ not compute an index that holds it when it compiles the program. Passed
 `Int` of what it returns, which must be a place. A literal of any other
 length where an `Int` is expected is typed `Int` too, and so is each of
 its elements, as SIMD's initializer takes them; validation rejects it. An `Int`
-is also expected by an index, and by either operand of an operator other
+is also expected by a list, array or `Int` index, and by either operand of an operator other
 than `and` and `or` whose other operand is an `Int`, as Mojo reads it,
 but for a literal on the left of a comparison or arithmetic operation
 that holds a place whose value is not implicitly copyable and an element
@@ -97,10 +97,10 @@ what it points to when its target, once inferred, may, such as a call of
 a method that returns a reference through a `mut` parameter, or a place
 of a variable that may change, also through `q^`, whose transfer has no
 effect there, as validation's `refTarget` reads it. The value of an
-assignment through a setter is read as it is evaluated (`eagerValue`). A
-subscript passed `mut` or `ref`, bound with `ref` or returned as a
-reference stays a place, which this specification does not yet read through a
-getter.
+assignment through a setter is read as it is evaluated (`eagerValue`).
+A subscript of a user-defined struct passed `mut` or `ref`, bound with
+`ref` or returned as a reference stays a place. A range subscript gives
+an element by value in all these positions.
 
 A bare `p^` on an operand of a comparison that borrows it, an array's or
 a list's, or a struct's method whose parameter for it is `read` or `ref`,
@@ -123,13 +123,14 @@ For example, if `x` is an `Int` parameter, `x^.copy()` copies `x` and
 
 
 
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArgsWith MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (pin := MojoGrimoire.Parse.literalResult) (pin := MojoGrimoire.Parse.TyEnv.rangeResult) (pin := MojoGrimoire.Parse.TyEnv.methodResult) (pin := MojoGrimoire.Parse.TyEnv.iterationType) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod)
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArgsWith MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (pin := MojoGrimoire.Parse.literalResult) (pin := MojoGrimoire.Parse.TyEnv.rangeResult) (pin := MojoGrimoire.Parse.TyEnv.methodResult) (pin := MojoGrimoire.Parse.TyEnv.iterationType) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder) (pin := MojoGrimoire.Parse.TyEnv.rangeRead) (pin := MojoGrimoire.Parse.TyEnv.indexResult) (pin := MojoGrimoire.Parse.InferredPlace.read) (pin := MojoGrimoire.Parse.TyEnv.mutableAt) (pin := MojoGrimoire.Parse.TyEnv.mutableArgs) (pin := MojoGrimoire.Parse.TyEnv.collectionType)
 *Definition: the types of places and expressions.* A written collection
 name is resolved before the arguments of its call. A variable named
 `List` or `Array` takes the brackets as a subscript (`collectionType`).
+A place supplied by a call has the result type of the call.
 A variable has its
 declared type, a field the type its struct declares, and an element the
-element type of its list or array, or $`\mathsf{Int}` for the element of
+element type of its list, array or range, or $`\mathsf{Int}` for the element of
 an $`\mathsf{Int}`, and $`p\,\hat{}` the type of $`p`. A literal has its own type, and
 `p.copy()` the type of $`p`. Negation gives an $`\mathsf{Int}` and a
 binary operator the type of its result, as above. Inversion `~x` of an
@@ -145,11 +146,13 @@ argument passed `mut` or `ref` that is a place is not read, but a
 function's name there is still the function as a value. A call or a method call
 has the result of its signature; a call of an overloaded function,
 initializer or method names the declaration that fits
-its arguments best and has its result, as the section "Overloads the
+its arguments best and has its result. For a method, the choice
+uses the type and mutability of the resolved receiver, as the section "Overloads the
 subset keeps" sets out (`TyEnv.overloadCall`); each argument is
 inferred once, for the choice and for the declaration chosen
 (`inferArgsWith`). A call `p.__getitem__(i)` of a list's getter with one
-argument is the subscript `p[i]`, and so are most calls
+argument is the subscript `p[i]`, including as the base of another
+subscript. So are most calls
 `p.unsafe_get(i)` of a list, and an array's getter with an index read at
 run time, and a call of an array's `concat` is named with the size of its
 argument. A call of `extend` on a list takes its overload name from the
@@ -170,12 +173,14 @@ In a call to the standard library's `print` used as a value, a nested
 literal argument takes the same type as in the statement (`TyEnv.printArg`).
 A call of `range`, when the program declares no
 function or struct `range`, expects an $`\mathsf{Int}` of each argument, by
-`rangeParams`. The number of bounds and the scalar type determine
-the type of the range. An invalid number of bounds supplies no result type.
-The same holds for a method of a range called with the wrong number
-of arguments. The standard library's `iter` preserves the range type.
+`rangeParams`. The number of bounds and the scalar type determine the
+range type. A range or range method called with the wrong number of
+arguments supplies no result type. The library's `iter` preserves the range type.
 Its `next` gives the scalar type. Both infer the operand with no type
-expected.
+expected. A range subscript calls the getter without converting
+the index to `Int` in advance, so a list literal cannot satisfy its
+index parameter. The transfer `r[i]^` also evaluates the getter.
+Both expressions give a reference parameter a read-only value.
 A call of a name that a variable in scope hides
 follows no signature and has no type, so that validation rejects it, unless the variable has function type or its struct declares `__call__`. A method call
 $`p.m(e^*)` whose receiver's struct has no method $`m` but a field $`m`
@@ -232,13 +237,14 @@ $`[e]_{\mathsf{Int}}`: Mojo passes a temporary there, not the place or the
 reference $`e` names, so `mut` rejects it, and `ref` gets a temporary
 filled from $`e` when the call is made, which a returned reference keeps,
 so it does not see a later change. A place passed `mut` or `ref`
-stays a place: a subscript of a struct there is not read through its
-getter. A literal of any other
+stays a place. A subscript of a user-defined struct there is not read
+through its getter. A literal of any other
 length left open where an $`\mathsf{Int}` is expected is
 $`[e^*]_{\mathsf{Int}}`, of type $`\mathsf{Int}`, with an
 $`\mathsf{Int}` expected of each element, as SIMD's initializer takes
 them; validation rejects it. A function that returns
-a reference expects no type of the values it returns. An index is expected to be
+a reference expects no type of the values it returns. An index of a list,
+array or `Int` is expected to be
 an $`\mathsf{Int}`, and so is either operand of an operator other than
 `and` and `or` whose other operand is an $`\mathsf{Int}`, as Mojo reads it. A literal compared with an array or a list is expected to have
 that operand's type when it fits it: on the right, of the left operand,
@@ -276,7 +282,9 @@ $`p` itself.
 :::
 
 ```pins
-MojoGrimoire.Check.rangeMethod 7971316383942189366
+MojoGrimoire.Check.rangeMethod 6985041296482454891
+
+MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
 
 MojoGrimoire.Check.iterationResult 8210781129244449919
 
@@ -284,23 +292,35 @@ MojoGrimoire.Parse.TyEnv.iterationType 8326001734703000882
 
 MojoGrimoire.Parse.TyEnv.methodResult 15936529636553561218
 
+MojoGrimoire.Parse.TyEnv.rangeRead 17934322285161949598
+
 MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
-MojoGrimoire.Parse.inferPlace 13838682978538503023
+MojoGrimoire.Parse.inferPlace 7421615274588424245
 
-MojoGrimoire.Parse.inferExpr 2347265350026022574
+MojoGrimoire.Parse.inferExpr 9047108700466931312
 
 MojoGrimoire.Parse.literalResult 4703434776306969546
 
 MojoGrimoire.Parse.inferArgs 17755868355736695218
 
-MojoGrimoire.Parse.inferArg 15206201321266018326
+MojoGrimoire.Parse.inferArg 14351042560695651518
 
 MojoGrimoire.Parse.inferLenArgs 2370773992476706730
 
-MojoGrimoire.Parse.inferLenLiteral 6951283148600834577
+MojoGrimoire.Parse.inferLenLiteral 17604919750778599985
 
 MojoGrimoire.Parse.inferList 748304814689087742
 
 MojoGrimoire.Parse.inferArgsWith 13977963810010337580
+
+MojoGrimoire.Parse.TyEnv.indexResult 17136901017830781625
+
+MojoGrimoire.Parse.InferredPlace.read 5892124387374544180
+
+MojoGrimoire.Parse.TyEnv.mutableAt 17184621908442757505
+
+MojoGrimoire.Parse.TyEnv.mutableArgs 12385302099919902913
+
+MojoGrimoire.Parse.TyEnv.collectionType 12771671595906310630
 ```

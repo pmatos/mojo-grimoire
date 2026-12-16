@@ -22,43 +22,48 @@ a program, or the lines a run prints and how the run ends. A run is bounded by i
 of its calls (`maxDepth`), so that every run ends with a result.
 
 :::readable MojoGrimoire.Interp.Outcome
-*Definition: outcomes.* Running a program ends in one of three ways: it is
-rejected by validation, with the first error found; it finishes, with
-the lines it printed; or it fails with a run-time error, after printing
-some lines. An error that escapes `main` is a run-time failure.
+*Definition: outcomes.* Validation can reject a program with its first
+error. An accepted program can finish, fail with a run-time error or
+reach an operation outside the subset. Each of these three outcomes
+keeps the lines printed up to that point. An error that escapes
+`main` is a run-time failure.
 :::
 
-:::readable MojoGrimoire.Interp.execStmt_expr MojoGrimoire.Interp.execStmt_expr_place MojoGrimoire.Interp.execStmt_expr_place_succ MojoGrimoire.Interp.execStmt_expr_transfer MojoGrimoire.Interp.execStmt_expr_other
-*Definition: expression statements.* An expression on a line of its own is
-either a place, $`p\,\hat{}` included, which is only located so that nothing
-is copied and nothing is moved, or any other expression, which is evaluated
-and whose value is destroyed, while a reference that a call returns is left
-alone since it belongs to the values it points into. These restatements of
-the statement's steps exist for proofs of the model.
+:::readable MojoGrimoire.Interp.execStmt_expr MojoGrimoire.Interp.execStmt_expr_place MojoGrimoire.Interp.execStmt_expr_place_succ MojoGrimoire.Interp.execStmt_expr_transfer MojoGrimoire.Interp.execStmt_expr_other (pin := MojoGrimoire.Interp.placeResult) (pin := MojoGrimoire.Interp.placePart)
+*Definition: expression statements.* A place on a line of its own,
+$`p\,\hat{}` included, is resolved without a copy or move. An index
+still runs even when its result is discarded. Any other expression
+is evaluated and its value is destroyed. A reference returned by a
+call belongs to the values it points into and is left alone.
 :::
 
 :::readable MojoGrimoire.Interp.maxDepth MojoGrimoire.Interp.runMain MojoGrimoire.Interp.run
 *Definition: running.* When a program is accepted, execution uses the same explicit bodies as instantiation. It calls `main` on an empty machine with the fuel given,
 its steps of evaluation allowed to nest 2,700,000 levels deep unless the
-caller allows another depth.
+caller allows another depth. Reaching an operation outside the subset
+ends the run with the reason for that limit.
 :::
 
 ```pins
-MojoGrimoire.Interp.Outcome 3429656939002660297
+MojoGrimoire.Interp.Outcome 6449359957949675572
 
-MojoGrimoire.Interp.execStmt_expr 9617353270565407905
+MojoGrimoire.Interp.execStmt_expr 6689472952114209800
 
-MojoGrimoire.Interp.execStmt_expr_place 1801260922223716191
+MojoGrimoire.Interp.execStmt_expr_place 11764760051944723852
 
-MojoGrimoire.Interp.execStmt_expr_place_succ 16449396459920832143
+MojoGrimoire.Interp.execStmt_expr_place_succ 16998811489635641208
 
-MojoGrimoire.Interp.execStmt_expr_transfer 13220856317704618362
+MojoGrimoire.Interp.execStmt_expr_transfer 18121639611006441137
 
 MojoGrimoire.Interp.execStmt_expr_other 17387989874682897947
 
 MojoGrimoire.Interp.maxDepth 14172044907691050428
 
-MojoGrimoire.Interp.runMain 1208357891071411330
+MojoGrimoire.Interp.runMain 11537184553391452399
 
 MojoGrimoire.Interp.run 15979656164554628058
+
+MojoGrimoire.Interp.placeResult 4799282669864729407
+
+MojoGrimoire.Interp.placePart 11611937876996807550
 ```

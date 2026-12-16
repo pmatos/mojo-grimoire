@@ -50,14 +50,6 @@ storage of the value's type and, in the flow check, an empty cell. The
 fill initializes the whole value.
 :::
 
-:::readable MojoGrimoire.Check.requireMutable
-*Definition: requiring a place that may change.* A place that is assigned
-to or passed `mut` must be one the function may change, and not reached
-through $`q\,\hat{}`: Mojo borrows $`q` there as a value that
-cannot be changed. Passed `mut` to an initializer, such a place is
-reported as the initializer's misfit.
-:::
-
 :::readable MojoGrimoire.Check.lateErrors
 *Definition: recording a later error.* In an argument of `range`, an error
 of the instantiation phase, a constant index out of range
@@ -119,10 +111,11 @@ element, is checked again without the checks of copies (`copyLast`), so that its
 :::readable MojoGrimoire.Check.rejectIntElem MojoGrimoire.Check.plainIndices
 *Rule: compound assignment through an `Int` element.* In
 `p = p + e`, including `p += e`, an index is plain if it is an integer
-constant or a variable. For a place through an element of an `Int`
-with a nonplain index, examine all indices before rejecting the
-assignment with `notAList`. A constant index out of the `Int`'s range
-also gives `notAList`.
+constant or a variable. For a lane of a range element, see *Places
+through a range subscript*. For other places through an element of
+an `Int` with a nonplain index, examine all indices before rejecting
+the assignment with `notAList`. A constant index out of the `Int`'s
+range also gives `notAList`.
 
 An error belonging to a later phase waits for that phase, unless the
 enclosing rule requests every check. A literal of integers with the
@@ -133,12 +126,14 @@ For example, `n[[1, 2]][True] += 1` fails with `typeMismatch` on
 assignment is instantiated.
 :::
 
-:::readable MojoGrimoire.Check.passIntElem MojoGrimoire.Check.passPlaceArg MojoGrimoire.Check.recheckIntElemArgs MojoGrimoire.Check.recheckIntElemArgs_params_nil MojoGrimoire.Check.recheckIntElemArgs_args_nil MojoGrimoire.Check.recheckIntElemArgs_marks_nil MojoGrimoire.Check.recheckIntElemArgs_place MojoGrimoire.Check.recheckIntElemArgs_other
-*Rule: the element of an $`\mathsf{Int}` passed `mut` or `ref`.* A place
-passed `mut` or `ref` that is the element of an `Int` is the temporary
-Mojo passes: it must be initialized and of the parameter's type, and a
-`mut` temporary must be a place the function may change, since the
-write-back stores into it; any other place is passed at its parameter's
+:::readable MojoGrimoire.Check.passIntElem MojoGrimoire.Check.passPlaceArg MojoGrimoire.Check.recheckIntElemArgs MojoGrimoire.Check.recheckIntElemArgs_params_nil MojoGrimoire.Check.recheckIntElemArgs_args_nil MojoGrimoire.Check.recheckIntElemArgs_marks_nil MojoGrimoire.Check.recheckIntElemArgs_place MojoGrimoire.Check.recheckIntElemArgs_other (pin := MojoGrimoire.Check.rangeIndexBase) (pin := MojoGrimoire.Check.requireMutableArg) (pin := MojoGrimoire.Check.intElem) (pin := MojoGrimoire.Check.computedElement) (pin := MojoGrimoire.Check.rangeIndexBase.indexed)
+*Rule: a computed element passed `mut` or `ref`.* A range element
+passed `mut` gives `immutablePlace` before a type mismatch. Passed
+`ref`, it supplies a temporary of the parameter's type. A lane of an
+integer passed `mut` or `ref` supplies an initialized temporary.
+Match its type before checking the place that receives a `mut`
+write-back. A lane of a range element cannot take this write-back.
+Any other place is passed at its parameter's
 convention (`passPlace`). Once the arguments are checked, a `mut`
 temporary whose `Int` a change the call recorded invalidated is rejected
 as $`\mathsf{invalidatedReference}`: the re-check takes an argument and
@@ -147,12 +142,13 @@ parameter takes, and beginning the next step for any other argument, and
 ends with no parameter, no argument or no mark left.
 :::
 
-:::readable MojoGrimoire.Check.passPlace
+:::readable MojoGrimoire.Check.passPlace (pin := MojoGrimoire.Check.rangeIndexBase) (pin := MojoGrimoire.Check.requireMutableArg) (pin := MojoGrimoire.Check.rangeIndexBase.indexed)
 *Rule: passing a place.* A place passed to a `read` or `ref` parameter
 must be initialized and of the parameter's type; one passed `mut` must
 also be a place the function may change, before its type is matched:
-a `read` parameter `b: Bool` passed to `mut a: Int` is `immutablePlace`;
-one passed `var` or `deinit`
+a `read` parameter `b: Bool` passed to `mut a: Int` is `immutablePlace`.
+A range subscript passed `mut` gives the same error.
+A place passed `var` or `deinit`
 is copied implicitly, and a function copied so, or passed `read`,
 converts as any value of its type does. A place passed `mut` or `ref` is
 bound, so its type may differ from the parameter's in the names of the
@@ -180,7 +176,7 @@ as it was.
 :::
 
 :::readable MojoGrimoire.Check.ArgLoad MojoGrimoire.Check.ArgLoad.borrowedBy
-*Definition: how an argument is loaded.* Calls and collection literals retain their operands until load. So do the built-in list methods, which borrow no integer literal.
+*Definition: how an argument is loaded.* Calls and collection literals retain their operands until load. So do the built-in list methods, which borrow no integer literal. The literal that a subscript assignment assigns is built at once instead, as the value of a declaration is.
 An ordinary call borrows an argument passed to a parameter that is neither `var` nor `deinit`, and a one-element literal of $`\mathsf{Int}`s in it is then a borrowed integer literal.
 :::
 
@@ -189,15 +185,13 @@ The destruction sites inside an expression include the sites in indexed places, 
 :::
 
 ```pins
-MojoGrimoire.Check.Below 6394321993820798424
+MojoGrimoire.Check.Below 3845292820845849125
 
 MojoGrimoire.Check.lift 16312255200435881585
 
 MojoGrimoire.Check.expect 9247453398846584041
 
 MojoGrimoire.Check.checkTemp 14045333806490787148
-
-MojoGrimoire.Check.requireMutable 3665794792439843375
 
 MojoGrimoire.Check.lateErrors 13804378650955664163
 
@@ -215,21 +209,21 @@ MojoGrimoire.Check.dropCall 3952888851104780886
 
 MojoGrimoire.Check.refResult 13272055008162649339
 
-MojoGrimoire.Check.resultCopyLast 2176677640711537902
+MojoGrimoire.Check.resultCopyLast 15704486198995545544
 
-MojoGrimoire.Check.returnsRef 15972143509605989899
+MojoGrimoire.Check.returnsRef 13123651325726545039
 
 MojoGrimoire.Check.misfitFirst 4964450364329851020
 
-MojoGrimoire.Check.rejectIntElem 5751738397260639741
+MojoGrimoire.Check.rejectIntElem 3464767163005517037
 
-MojoGrimoire.Check.plainIndices 14910058534964342204
+MojoGrimoire.Check.plainIndices 12974344958482570456
 
-MojoGrimoire.Check.passIntElem 6158276890670222518
+MojoGrimoire.Check.passIntElem 14818249571147026229
 
 MojoGrimoire.Check.passPlaceArg 4588312053683210571
 
-MojoGrimoire.Check.recheckIntElemArgs 1591980837710515323
+MojoGrimoire.Check.recheckIntElemArgs 11150486294568989909
 
 MojoGrimoire.Check.recheckIntElemArgs_params_nil 912631571381703530
 
@@ -241,17 +235,27 @@ MojoGrimoire.Check.recheckIntElemArgs_place 18217619883267225992
 
 MojoGrimoire.Check.recheckIntElemArgs_other 4193861416772239125
 
-MojoGrimoire.Check.passPlace 16889312339437507319
+MojoGrimoire.Check.passPlace 10710725025330973808
 
-MojoGrimoire.Check.typeFirst 17154698974159275250
+MojoGrimoire.Check.typeFirst 5217489033469170691
 
-MojoGrimoire.Check.ArgLoad 5893403720911883365
+MojoGrimoire.Check.ArgLoad 1976052119903615204
 
-MojoGrimoire.Check.placeDrops 678859560758847215
+MojoGrimoire.Check.placeDrops 224160571696255515
 
 MojoGrimoire.Check.exprDrops 4348940481421368933
 
 MojoGrimoire.Check.exprsDrops 7326167548376719139
 
-MojoGrimoire.Check.ArgLoad.borrowedBy 14158073789765569335
+MojoGrimoire.Check.ArgLoad.borrowedBy 1196771146880211812
+
+MojoGrimoire.Check.requireMutableArg 7730122465879352033
+
+MojoGrimoire.Check.rangeIndexBase 14057351574673965171
+
+MojoGrimoire.Check.intElem 8638880467822744957
+
+MojoGrimoire.Check.computedElement 17940241038920006570
+
+MojoGrimoire.Check.rangeIndexBase.indexed 3881423975916570915
 ```

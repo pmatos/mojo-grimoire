@@ -243,7 +243,7 @@ known to fit, it does not); and whether it is a constant
 (`constantArg`). -/
 def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : ResArg :=
   let form : ArgForm := match e with
-    | .place p => .place (env.freePlace p || env.intElemPlace prog p)
+    | .place p => .place (env.freePlace prog p || env.intElemPlace prog p)
     | .transfer _ => .transfer
     | e => if env.refResult prog e then .place (env.mutableAt prog e) else .value
   let litFit := (untypedList e).map fun es u =>
@@ -347,7 +347,7 @@ def listSubscript (prog : Program) (env : TyEnv) (typed : Thunk (List (Expr × O
     else
       let es := if (sliced m).isSome then args.get else literalsInTurn prog (env.refResult prog) raw args.get
       if m == "index" then (env.indexCall prog p es, res) else call es
-  | _, _, _ => if m == arrayGetName then call (typed.get.map (·.1)) else call args.get
+  | _, _, _ => if genericIndexArg pt m then call (typed.get.map (·.1)) else call args.get
 
 /-- The name of the method `m` called on a value of type `pt` with the
 arguments `args`, inferred as `typed`: a call of an array's `concat` whose

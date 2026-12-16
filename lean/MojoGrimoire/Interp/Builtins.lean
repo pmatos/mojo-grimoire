@@ -10,13 +10,16 @@ writes its arguments' line and gives `None`, also as a statement.
 namespace MojoGrimoire.Interp
 open MojoGrimoire.Core
 
-/-- The value that the standard library's `len` gives for the value that
-`eval` gives: the length of a list, or one of an `Int`. -/
+/-- Read the argument once. A list or array has a stored size,
+an `Int` has one lane and a range has a live remaining count. -/
 def lenOf (eval : EvalM Value) : EvalM Value := do
   match ← eval with
   | .list es _ => pure (.int es.length)
   | .int _ | .intLit _ => pure (.int 1)
-  | _ => stuck "len of a value that is not a list or an Int"
+  | .struct s fs =>
+    let some t := rangeType? (.struct s) | stuck "len of an unsized struct"
+    rangeLength t fs
+  | _ => stuck "len of an unsized value"
 
 /-- The current handler keeps the error independently of any name in
 the handler. Bare rethrow still works after a nested handler exits. -/

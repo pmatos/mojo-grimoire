@@ -26,6 +26,7 @@ def stripPlace : Place → Place
   | .field p f => .field (stripPlace p) f
   | .index p i => .index (stripPlace p) (stripExpr i)
   | .transferred p => .transferred (stripPlace p)
+  | .deref x e => .deref x (stripExpr e)
 
 /-- The expression `e` with every `withDrops` and `temp` in it erased. -/
 def stripExpr : Expr → Expr
@@ -159,14 +160,15 @@ theorem stripExpr_elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Pla
 termination_by structural e
 
 /-- Elaborating operands only inserts drops. -/
-theorem stripExprs_elabOps (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place)) :
-    stripExprs (elabOps ctx es after held copies).out = stripExprs es := by
+theorem stripExprs_elabOps (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place))
+    {order : OperandOrder} :
+    stripExprs (elabOps ctx es after held copies order).out = stripExprs es := by
   match es with
   | [] => simp [elabOps, stripExprs]
   | e :: rest =>
     simp only [elabOps]
-    split <;> (try split) <;> (try split) <;>
-      simp [stripExprs, stripExpr_elabExpr, stripExpr_elabLate, stripExprs_elabOps ctx rest after]
+    split <;> (try split) <;> (try split) <;> (try split) <;>
+      simp [stripExprs, stripExpr_elabExpr, stripExpr_elabLate, stripExprs_elabOps ctx rest (afterRest order after _)]
 termination_by structural es
 
 /-- Elaborating an operand read late, a subscript or a literal, only
@@ -192,6 +194,7 @@ theorem stripPlace_elabPlace (ctx : Ctx) (p : Place) (after : List Place) (defer
   | .var _ => rfl
   | .field q f => simp [elabPlace_field, stripPlace, stripPlace_elabPlace ctx q]
   | .transferred q => simp [elabPlace_transferred, stripPlace, stripPlace_elabPlace ctx q]
+  | .deref _ e => simp [elabPlace, elabPlaceSum, stripPlace, stripExpr_elabExpr _ _ e]
   | .index q e =>
     simp only [elabPlace_index]
     repeat' split
@@ -358,6 +361,7 @@ theorem stripPlace_tempPlace (prog : Program) (env : TyEnv) (acc : Temps) (p : P
   match p with
   | .var x => rfl
   | .field q _ | .transferred q => simp [tempPlace, stripPlace, stripPlace_tempPlace]
+  | .deref _ e => simp [tempPlace, stripPlace, stripExpr_tempExpr _ _ _ e]
   | .index q i =>
     simp [tempPlace, stripPlace, stripPlace_tempPlace, stripExpr_tempExpr]
 termination_by structural p

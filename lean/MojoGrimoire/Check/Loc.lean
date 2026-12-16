@@ -22,20 +22,21 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- Whether the place `p` is the element of an `Int`, `k[i]`: its outermost
-index is into a place of type `Int`. That is the only shape a place through
-the element of an `Int` that is passed as an argument has, since an element
-of an `Int` is an `Int`, which has no fields. A place whose base cannot be
-typed is not one; the checks that need the type report its error. The
-compiler passes such a place to a `mut` or `ref` parameter as a temporary
-(#222). -/
+/-- A subscript on this type supplies a computed integer to a
+reference parameter, without an origin in the base. -/
+def computedElement (t : Ty) : Bool :=
+  t == .int || (rangeType? t).isSome
+
+/-- Whether the outermost index computes an integer temporary. An
+`Int` supplies its single lane (#222), a range its element (#239).
+Neither place supplies the memory origin of the receiver. A place
+whose base cannot be typed is left to the checks that need its type. -/
 def intElem (prog : Program) : Place → CheckM (Option Bool)
-  | .index q _ => tryCatch (do pure (some ((← placeTy prog q) == .int))) fun _ => pure none
+  | .index q _ => tryCatch (do pure (some (computedElement (← placeTy prog q)))) fun _ => pure none
   | _ => pure (some false)
 
-/-- Whether the place `p` is the element of an `Int`, as a boolean: its
-outermost index is into a place of type `Int`. A place whose base cannot be
-typed is not one. -/
+/-- Whether the outermost index computes an integer temporary. A
+place whose base cannot be typed is not one. -/
 def intElemBool (prog : Program) (p : Place) : CheckM Bool := do
   pure ((← intElem prog p) == some true)
 
@@ -150,7 +151,7 @@ def locOfAs (prog : Program) (strict : Bool) (e : Expr) (mutableOf : Place → C
   | _ => pure none
 
 /-- The place that an expression is, if it is one: a pure view of a place
-argument, for the check that leaves an element of an `Int` out of origins. -/
+argument, for the check that leaves a computed element out of origins. -/
 def placeOf : Expr → Option Place
   | .place p => some p
   | _ => none
@@ -210,7 +211,13 @@ origins leave out (#80): a reference bound to one, or a call with an origin
 argument that is a temporary, when `direct` holds, or that may point into
 one. -/
 def tempOrigin (prog : Program) (direct : Bool) : Expr → CheckM Bool
-  | .place p => do pure ((← throughTemp p) || (← intElemBool prog p))
+  | .place p => do
+    if ← throughTemp p then return true
+    unless ← intElemBool prog p do return false
+    -- A range getter and its lanes supply fresh arguments. Their
+    -- lifetimes matter for a binding or return, as with __getitem__.
+    if direct then return true
+    return !(← rangeIndexed prog p)
   | .call f args => do
     if (← findVar f).isSome then return false
     match callSig prog f with
@@ -249,8 +256,8 @@ arguments, not rewritten onto the origins of the references they go
 through (`resolvePlace`). The compiler takes a reference as its origin
 itself, so a place below it has the same path in the origin, by name,
 whatever part of the origin the callee returns (#1395, #1404); such a
-place keeps the reference's own types for its steps (`placeShapes`). An
-element of an `Int`, a temporary and a transfer `p^`, which moves its
+place keeps the reference's own types for its steps (`placeShapes`). A
+computed element, a temporary and a transfer `p^`, which moves its
 place, lie in no place of the caller. -/
 def originPlaces (prog : Program) : Expr → CheckM (List Place)
   | .place p => do

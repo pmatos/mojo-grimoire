@@ -74,7 +74,7 @@ an overload that competes with a comparison default. A getter's
 index still comes from a pair of declared parameters.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv MojoGrimoire.Parse.TyEnv.lookup MojoGrimoire.Parse.TyEnv.push MojoGrimoire.Parse.TyEnv.counter MojoGrimoire.Parse.TyEnv.freePlace MojoGrimoire.Parse.TyEnv.placeTy MojoGrimoire.Parse.TyEnv.intElemPlace (pin := MojoGrimoire.Parse.TyEnv.rangeResult)
+:::readable MojoGrimoire.Parse.TyEnv MojoGrimoire.Parse.TyEnv.lookup MojoGrimoire.Parse.TyEnv.push MojoGrimoire.Parse.TyEnv.counter MojoGrimoire.Parse.TyEnv.indexResult MojoGrimoire.Parse.TyEnv.placeTy MojoGrimoire.Parse.TyEnv.intElemPlace MojoGrimoire.Parse.genericIndexArg MojoGrimoire.Parse.TyEnv.indexInfo (pin := MojoGrimoire.Parse.TyEnv.rangeResult) (pin := MojoGrimoire.Check.subscriptType)
 *Definition: the types in scope.* Inference keeps the types of the
 variables in scope, innermost first, and the variables that may not
 change. These include `read` and `ref` parameters, immutable `ref`
@@ -82,18 +82,22 @@ bindings and the counters of enclosing range loops. A counter
 permits a mutable reference bound directly to it. The discard pattern
 `_` introduces no counter into scope. Inference distinguishes a local `ref` binding from
 a parameter for the resolution of a collection name in a type.
-A range constructor called with the wrong number of arguments supplies
-no result type. This fact follows its uses when identifying excluded
-constructs.
-A place may change when its variable may and
-it is no transfer. An operator's result has its `binaryResult`. A place
+A subscript has the type of the receiver's elements. In a call to
+a range's `__getitem__` or an array's `unsafe_get`, an index is
+inferred without an expected type. A range constructor
+called with the wrong number of arguments supplies no result type.
+This fact follows its uses, including subscripts, when identifying
+excluded constructs.
+An operator's result has its `binaryResult`. A place
 is the element of an `Int` when its outermost index is into one, which a
 subscript of a list is not. It keeps, too, the structs that the
 program's declarations resolve in their order (`resolvedInOrder`).
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.mutableAt MojoGrimoire.Parse.TyEnv.mutableArgs MojoGrimoire.Parse.TyEnv.canPass
-*Definition: what may change.* An operand may change when it is a place
+:::readable MojoGrimoire.Parse.TyEnv.freePlace MojoGrimoire.Parse.TyEnv.mutableAt MojoGrimoire.Parse.TyEnv.mutableArgs MojoGrimoire.Parse.TyEnv.canPass
+*Definition: what may change.* A place reached without a transfer may change when its variable may.
+For a returned reference, this depends on the mutability of its origins.
+An operand may change when it is a place
 that may, or a call or a method call that returns a reference whose
 origins are all parameters it may change: `mut` ones, `self` among them,
 or `ref` ones passed what may change. Only what may change is passed to a
@@ -197,13 +201,13 @@ the body, so that `continue` reaches the next element.
 ```pins
 MojoGrimoire.Parse.borrowedIterator 12883949747242823396
 
-MojoGrimoire.Parse.TyEnv.forLoop 1614798161884380157
+MojoGrimoire.Parse.TyEnv.forLoop 14856980755449042084
 
 MojoGrimoire.Parse.TyEnv.listLoop 2709266779374301639
 
 MojoGrimoire.Parse.ForLoop 6623826328940930753
 
-MojoGrimoire.Parse.iteratorOrigin 18397132029841451341
+MojoGrimoire.Parse.iteratorOrigin 7897910002342180097
 
 MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
@@ -221,17 +225,17 @@ MojoGrimoire.Parse.TyEnv.lookup 14144854929894854736
 
 MojoGrimoire.Parse.TyEnv.push 12408593705291347068
 
-MojoGrimoire.Parse.TyEnv.freePlace 11411844086640667962
+MojoGrimoire.Parse.TyEnv.freePlace 4999974923280166166
 
-MojoGrimoire.Parse.TyEnv.placeTy 13831553295664862148
+MojoGrimoire.Parse.TyEnv.placeTy 18138148687718514959
 
-MojoGrimoire.Parse.TyEnv.intElemPlace 8166761291836909108
+MojoGrimoire.Parse.TyEnv.intElemPlace 7827798371898882473
 
-MojoGrimoire.Parse.TyEnv.mutableAt 2883677378958732219
+MojoGrimoire.Parse.TyEnv.mutableAt 17184621908442757505
 
 MojoGrimoire.Parse.TyEnv.mutableArgs 12385302099919902913
 
-MojoGrimoire.Parse.TyEnv.canPass 9071739702846875212
+MojoGrimoire.Parse.TyEnv.canPass 13317343803704573756
 
 MojoGrimoire.Parse.chooseBinary 8502822333000006616
 
@@ -239,7 +243,7 @@ MojoGrimoire.Check.operatorArity 11012524014875023961
 
 MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
-MojoGrimoire.Parse.borrowedTransfer 1896202623502334097
+MojoGrimoire.Parse.borrowedTransfer 2173478918816833998
 
 MojoGrimoire.Parse.toBool 16959728030208668786
 
@@ -252,4 +256,12 @@ MojoGrimoire.Parse.unsignedResult 7864754841861302839
 MojoGrimoire.Parse.borrowedSource 9709780713391748732
 
 MojoGrimoire.Parse.TyEnv.counter 14453369594498289799
+
+MojoGrimoire.Parse.TyEnv.indexResult 17136901017830781625
+
+MojoGrimoire.Check.subscriptType 15978025323898062930
+
+MojoGrimoire.Parse.genericIndexArg 13740909591431573889
+
+MojoGrimoire.Parse.TyEnv.indexInfo 16357417819368912908
 ```

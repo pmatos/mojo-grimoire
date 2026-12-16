@@ -1,0 +1,97 @@
+import MojoGrimoire.Check.State
+
+/-!
+The order in which an operation reads its operands once all of them are
+evaluated. `Interp.Operand.rank` and `Elab.loadRank` state the same order,
+and a change of one needs the others.
+-/
+
+namespace MojoGrimoire.Check
+
+open MojoGrimoire.Core
+
+/-- A late getter, including one loaded while building a literal. -/
+def getterOperand (prog : Program) : Expr → Bool
+  | .call f _ | .withDrops (.call f _) _ _ _ => lateGetter prog f
+  | .list _ es | .withDrops (.list _ es) _ _ _ => es.any (getterOperand prog)
+  | _ => false
+
+/-- A literal that is built when its operation reads its operands. A literal
+`[e]` of one `Int` is read as `e` is. -/
+def literalOperand : Expr → Bool
+  | .list .int [_] | .withDrops (.list .int _) _ _ _ => false
+  | .list .. | .withDrops (.list ..) _ _ _ => true
+  | _ => false
+
+/-- Whether a fieldwise construction copies a place into a field of type
+`t` in the pass that calls its late getters (#1148), as a call does for a
+`var` parameter. It reads any other field with the plain operands: a type
+that is no struct, and a register-passable struct that needs no
+destruction. `trivial` holds `trivialStructs` of the program. -/
+def copiedField (prog : Program) (trivial : Thunk (List Name)) : Ty → Bool
+  | .struct s => !(dataStruct prog s).any fun sd =>
+      sd.registerPassable || passedInRegisters sd && trivial.get.contains s
+  | _ => false
+
+/-- The order of explicit operand loads. A call loads its pending getters,
+builds its literals and copies its `var` arguments in operand order, followed
+by the remaining operands. Fieldwise construction copies the fields of
+`copiedField` so. A `reflected` operator loads its right operand first in
+each step. An operator whose right operand is a late getter calls it before
+it builds a literal on its left (`getterFirst`). -/
+inductive LoadOrder where
+  | source (moves : List Place) | getters | binary (getterFirst : Bool)
+  | arguments (params : List Param) (fieldwise : Bool) (reflected : Bool := false)
+
+/-- The parameter of a pending operand when it is a call argument. -/
+def LoadOrder.param : LoadOrder → Nat → Option Param
+  | .arguments ps .., i => ps[i]?
+  | _, _ => none
+
+/-- The priority of a pending operand. A one-element literal of `Int`
+borrowed by a call retains its inner operand until argument loading. -/
+def LoadOrder.rank (order : LoadOrder) (prog : Program) (i : Nat) (e : Expr) : Nat :=
+  match order with
+  | .source _ => 0
+  | .binary true => if i == 0 then 2 else 1
+  | .getters | .binary false => if getterOperand prog e || literalOperand e then 1 else 2
+  | .arguments ps fieldwise _ =>
+    let p := ps[i]?
+    let scalar := !fieldwise && p.any (·.conv != .owned)
+    let operand := match e with
+      | .list .int [a] | .temp _ (.list .int [a]) => if scalar then a else e
+      | _ => e
+    let copied := p.any fun prm => if fieldwise
+      then copiedField prog (Thunk.mk fun _ => trivialStructs prog.structs) prm.ty else prm.conv == .owned
+    if getterOperand prog operand || literalOperand operand || copied then 1 else 2
+
+/-- Whether the right operand of an operator is loaded first in each rank. -/
+def LoadOrder.isReflected : LoadOrder → Bool
+  | .arguments _ _ reflected => reflected
+  | _ => false
+
+/-- The steps in which operands are loaded, and the step of the operand `e`
+at the index `i`. The two operands of a reflected operator take a step of
+their own for each rank, the right one first. -/
+def LoadOrder.steps (order : LoadOrder) : List Nat :=
+  if order.isReflected then [2, 3, 4, 5] else [0, 1, 2]
+
+def LoadOrder.step (order : LoadOrder) (prog : Program) (i : Nat) (e : Expr) : Nat :=
+  let rank := order.rank prog i e
+  if order.isReflected then 2 * rank + (if i == 0 then 1 else 0) else rank
+
+/-- The pending-argument order of a named call, including fieldwise construction. -/
+def callLoadOrder (prog : Program) (callee : Name) (ps : List Param) : LoadOrder :=
+  .arguments ps ((findStruct prog callee).any fun sd => sd.init.isNone) (reflectedCallee callee)
+
+/-- The arguments among `args` that a call of `callee` still reads once
+every one is evaluated: all of them, except a literal that a subscript
+assignment assigns, which is built as it is evaluated (#1421). -/
+def pendingArgs (callee : Name) (args : List Expr) : List Expr :=
+  if setterCallee callee && args.getLast?.any standingLiteral then args.dropLast else args
+
+/-- The load order of the operator that takes `a` and `b`. -/
+def binaryLoadOrder (prog : Program) (a b : Expr) : LoadOrder :=
+  .binary (literalOperand a && !literalOperand b && getterOperand prog b)
+
+end MojoGrimoire.Check

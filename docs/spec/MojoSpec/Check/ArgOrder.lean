@@ -22,7 +22,7 @@ once at each level of a nesting of calls, except the elements of a literal
 argument, and a call of a method on a place that holds an index, which may
 be checked again by reference at each level.
 
-:::readable MojoGrimoire.Check.deferredError MojoGrimoire.Check.deferMatch MojoGrimoire.Check.deferMatch? MojoGrimoire.Check.retryCopies MojoGrimoire.Check.tierLast MojoGrimoire.Check.misfitBeforeCopies MojoGrimoire.Check.listIndexOrder MojoGrimoire.Check.elementCallee MojoGrimoire.Check.deferList?
+:::readable MojoGrimoire.Check.deferredError MojoGrimoire.Check.deferMatch MojoGrimoire.Check.deferMatch? MojoGrimoire.Check.retryCopies MojoGrimoire.Check.tierLast MojoGrimoire.Check.misfitBeforeCopies MojoGrimoire.Check.listIndexOrder MojoGrimoire.Check.elementCallee MojoGrimoire.Check.asElement MojoGrimoire.Check.deferList?
 *Rule: a failed match waits.* When the match of an argument fails with an
 error of a later pass, that error is reported. When it fails in the type
 pass, the argument's own expression is first typed, if it was not yet,
@@ -38,9 +38,10 @@ matched again with copies off as above, so that `bs == [[1], [x]]` is a
 `typeMismatch`. A copy, or an error of its tier, in a literal on the
 right of an operator comes once all its elements are typed, so
 `xs == [r[p], nope]` reports the unknown name. An element of a literal is not matched again:
-the literal that holds it is, as a whole. The elements of a literal passed
+the literal that holds it is, as a whole. Of the elements of a literal
+that stands, only a literal stands too (`asElement`). The elements of a literal passed
 to $`\mathsf{len}` are all matched before an error of the tier of copies is
-reported (`tierLast`). A literal as the index of a list fits no
+reported (`tierLast`). A literal as the index of a list or range fits no
 `__getitem__`, and that misfit comes before the copies that its match
 makes, but after an error in an element's own expression, such as a copy
 that a call inside it makes (`listIndexOrder`, `misfitBeforeCopies`). An index of an array, or
@@ -127,7 +128,7 @@ MojoGrimoire.Check.retryCopies 2639906669350571507
 
 MojoGrimoire.Check.misfitBeforeCopies 10239906107327435824
 
-MojoGrimoire.Check.listIndexOrder 272378424252250828
+MojoGrimoire.Check.listIndexOrder 14514557277036112596
 
 MojoGrimoire.Check.tierLast 8849857721715736966
 
@@ -139,35 +140,37 @@ MojoGrimoire.Check.withoutCopies 305515263810453862
 
 MojoGrimoire.Check.lateArg 2671909682318583818
 
-MojoGrimoire.Check.lateCheck 17510681875581830757
+MojoGrimoire.Check.lateCheck 15775867953415330720
 
 MojoGrimoire.Check.copyTier 5782003109226014354
 
 MojoGrimoire.Check.misfitRest 10395559054036508458
 
-MojoGrimoire.Check.argRest 17907206454134014715
+MojoGrimoire.Check.argRest 12667048810601651099
 
-MojoGrimoire.Check.resultError 364723318084282566
+MojoGrimoire.Check.resultError 7426336504218101548
 
 MojoGrimoire.Check.resultArg 9571414908495880355
 
 MojoGrimoire.Check.valueArg 4421967260095944542
 
-MojoGrimoire.Check.passExprArg 12809401563510304837
+MojoGrimoire.Check.passExprArg 5682113640331186147
 
 MojoGrimoire.Check.passTransferArg 17968217370179999534
 
-MojoGrimoire.Check.unindexed 13689953744133259156
+MojoGrimoire.Check.unindexed 1134758855800269271
 
 MojoGrimoire.Check.methodRef 13342139245263617395
 
-MojoGrimoire.Check.copiesRef 9807569661752515578
+MojoGrimoire.Check.copiesRef 9519969615352652267
 
 MojoGrimoire.Check.funRefTy 12936850154284030678
 
-MojoGrimoire.Check.valueAt 8170564706651562726
+MojoGrimoire.Check.valueAt 16246897245702525817
 
 MojoGrimoire.Check.funRefAt 8200602720108332535
 
 MojoGrimoire.Check.valueAt_of_ne 258206986263261534
+
+MojoGrimoire.Check.asElement 1459638424109451345
 ```

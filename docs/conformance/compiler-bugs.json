@@ -92,8 +92,11 @@
     {
       "decision_log": "D-0008",
       "issue": 121,
-      "title": "List[Int](range(start, end, step)) aborts when the range is not empty and start - end is ±2^63",
-      "suite_programs": [],
+      "title": "Range distance overflow gives incorrect lengths and can abort list construction",
+      "suite_programs": [
+        "ranges/length_after_step",
+        "ranges/length_wide"
+      ],
       "entry": "compiler-bugs/d0008.json"
     },
     {
@@ -283,6 +286,34 @@
       "title": "BFloat16 powers can lose a subnormal value or its sign when optimization changes",
       "suite_programs": [],
       "entry": "compiler-bugs/d0028.json"
+    },
+    {
+      "decision_log": "D-0029",
+      "issue": 1028,
+      "title": "A decimal literal for Float8_e8m0fnu gives different exponents across builds",
+      "suite_programs": [],
+      "entry": "compiler-bugs/d0029.json"
+    },
+    {
+      "decision_log": "D-0030",
+      "issue": 1028,
+      "title": "BFloat16 conversion changes the rounding direction or loses subnormals in arguments and loops",
+      "suite_programs": [],
+      "entry": "compiler-bugs/d0030.json"
+    },
+    {
+      "decision_log": "D-0031",
+      "issue": 1028,
+      "title": "Float32 and Float64 remainder can change with optimization and other printed values",
+      "suite_programs": [],
+      "entry": "compiler-bugs/d0031.json"
+    },
+    {
+      "decision_log": "D-0032",
+      "issue": 239,
+      "title": "An optimized loop can skip a unit-step range that crosses the signed limit",
+      "suite_programs": [],
+      "entry": "compiler-bugs/d0032.json"
     },
     {
       "decision_log": null,

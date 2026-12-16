@@ -16,7 +16,7 @@ covered by a proof. Acceptance is validation's verdict, and evaluation
 starts from the program with its destruction made explicit.
 
 :::readable MojoGrimoire.Soundness.Allowed MojoGrimoire.Soundness.SoundOn
-For each source program in the fragment that validation accepts, run it, with its destruction made explicit, at the default depth. At every amount of fuel it must finish, exhaust fuel or depth, stop at an out-of-bounds index or propagate an unhandled error. An ownership or type error is excluded.
+For each source program in the fragment that validation accepts, run it, with its destruction made explicit, at the default depth. At every amount of fuel it must finish, exhaust fuel or depth, stop at an out-of-bounds index or propagate an unhandled error. An ownership or type error and an outcome outside the subset are both excluded.
 :::
 
 :::readable MojoGrimoire.Soundness.run_of_accepted MojoGrimoire.Soundness.SoundOn.run
@@ -52,7 +52,7 @@ The explicit empty main, declared `raises` or not, has a permitted outcome for e
 :::
 
 ```pins
-MojoGrimoire.Soundness.Allowed 12817679936255015105
+MojoGrimoire.Soundness.Allowed 16694697733516218758
 
 MojoGrimoire.Soundness.SoundOn 5001166791791843054
 
@@ -60,11 +60,11 @@ MojoGrimoire.Soundness.run_of_accepted 3561800294624949411
 
 MojoGrimoire.Soundness.SoundOn.run 12093366696089007864
 
-MojoGrimoire.Soundness.scalarExpr 11355925962892591141
+MojoGrimoire.Soundness.scalarExpr 15372816641219846700
 
 MojoGrimoire.Soundness.scalarArgs 10886802607238931087
 
-MojoGrimoire.Soundness.scalarStmt 625643727631448724
+MojoGrimoire.Soundness.scalarStmt 11607083667184218310
 
 MojoGrimoire.Soundness.scalarBlock 14969999340698996641
 
@@ -80,7 +80,7 @@ MojoGrimoire.Soundness.scalarFun 12491432081278672399
 
 MojoGrimoire.Soundness.structFree 11483733773697222081
 
-MojoGrimoire.Soundness.callsFree 612491865375995879
+MojoGrimoire.Soundness.callsFree 14361841933363498261
 
 MojoGrimoire.Soundness.callsFreeArgs 7878974847493728144
 

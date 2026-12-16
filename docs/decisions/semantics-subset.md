@@ -9,8 +9,8 @@ that cites a construct by its ruling links here.
 A program outside the subset ends with exit 3, never with a checker error
 class: a class claims that Mojo rejects the program, and the compiler may
 accept it. The human ruled this on 2026-11-20. What the parser cannot read
-is a syntax error. The parser reads the excluded constructs
-below; `MojoGrimoire.Parse.Subset` finds them, and
+is a syntax error. For exclusions known before execution,
+`MojoGrimoire.Parse.Subset` finds them and
 `MojoGrimoire.Parse.Outside` names what it finds (#180). The model
 uses types to find excluded members, range operations and loop sources.
 The other exclusions need only the syntax and names in scope. The model
@@ -19,14 +19,12 @@ and a `print` statement that is a call into other forms. The program is
 outside the subset wherever the construct stands, whatever other error
 it has. A syntax error anywhere comes first.
 
-The driver prints `outside the subset: line N: MESSAGE` on
+For those exclusions the driver prints `outside the subset: line N: MESSAGE` on
 standard error and exits with 3. `N` is the line where the statement that
 holds the first construct in the order of the file starts, or for an
 overload the line of the `def` that repeats the name, and `MESSAGE`
 names the construct: `` a string literal outside `print` ``,
 `` a range length, reversal or overloaded type name ``,
-`` a subscript on a range ``,
-`` a write or reference to a field of a range with no explicit step ``,
 `` the range member `bounds` ``, `` the range member `__next__` ``,
 `` a `for` loop over an iterable other than `range`, a list or a list iterator ``,
 `` the function `f` used as a value ``,
@@ -76,16 +74,19 @@ The excluded constructs, each temporary:
 - A `for` loop over anything but a range value, stored or direct
   ([range loops](semantics-loop-exits.md#range-loops), #1029),
   a list or a [list iterator](semantics-loop-exits.md#list-loops) (#1214).
-- Of the former exclusion on calls of `range`, #239 still awaits
-  rulings on explicit lengths, on range subscript expressions (including slices
-  and explicit `__getitem__` calls), on naming the overloaded function
-  (#934), and on writes to the fields of the one- and two-argument
-  forms. The name case includes a range value supplied to a variable
+- An explicit [remaining length](semantics-list-ranges.md#remaining-length)
+  above `Int.MAX` is [unresolved](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7764701447)
+  (#239). This depends on the live value. Only a call that reaches
+  such a query stops with exit 3. Preserve preceding output and
+  report `outside the subset: a range length above Int.MAX` on
+  standard error without a line number. Construction, indexing,
+  iteration and later lengths that fit remain available.
+- The [overloaded name](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7763586642)
+  case (#934) includes a range value supplied to a variable
   or a parameter annotated with the overloaded name `range`.
-  The field case includes binding a reference to a field or passing
-  one to a `mut` or `ref` parameter. An ordinary read is allowed,
-  even through a generic `read` parameter. A range named `List` or
-  `Array` still receives a subscript in a type annotation
+  [Writes and references to fields](semantics-list-ranges.md#editing-the-fields)
+  work for all three forms. [Range subscripts](semantics-list-ranges.md#range-subscripts)
+  apply to a range named `List` or `Array` even in a type annotation
   ([#232](conformance-classes-types.md#a-variable-named-list-or-array)).
   Both `reversed` and `__reversed__` produce a distinct type.
   Their behavior and the private count queries with their own

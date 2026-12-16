@@ -35,30 +35,162 @@ argument for `idx`. Calling `r.__deinit__()` leaves the value intact.
 
 The type of the copy matters. With `var rs = [range(3)]` the binding
 `ref x = rs[0].copy()` gives independent storage for the range. With
-`var r = range(3)` the binding `ref x = r.end.copy()` copies an
-`Int`. Like `ref x = n.copy()` with `var n = 1`, both compiler builds
+`var r = range(3)` the binding `ref x = r.end.copy()` or `ref x = r[1].copy()`
+copies an `Int`. Like `ref x = n.copy()` with `var n = 1`, both compiler builds
 accept this while the model still reports `notAReference` (#124).
 An access such as `r.copy().end` uses a temporary receiver and remains
 outside (#206). A successful `List.index` search already provides a
 fresh integer slot (#1473). Thus `range(xs.index(5).copy())` can
 take its end from that slot under the ordinary raising-call rules.
 
-A positional subscript, slice or explicit `__getitem__` on a range
-in an expression remains outside the subset while #239 settles the
-upper bound. With
-`var r = range(3)`, both ordinary builds print 3 for `print(r[3])`.
-With assertions enabled the call stops at "index out of range". A
-negative index such as `r[-1]` gives −1 with and without assertions.
-Accessing an element of an array of ranges is an array subscript.
-
 A loop or list construction takes a fresh snapshot of the fields.
 A nonzero `idx` exhausts a strided range. Writing zero to `step`
 after construction repeats the first element while `start > end`,
-and gives no elements otherwise. The
-[remaining boundaries](semantics-subset.md#outside-the-subset)
-include writes and references to fields of the forms with no explicit
-step. A write can make traversal cross the signed boundary, where
-the optimization levels disagree. The ruling is pending on #239.
+and gives no elements otherwise.
+
+## Editing the fields
+
+The fields of all three forms are ordinary `Int` places. A reference
+to a field follows it across assignment of a fresh range to the same
+slot. A `mut` argument can update it. A reference to the field's
+integer lane, such as `ref x = r.end[0]`, still gives
+`escapingReference` ([integer indexing](semantics-int-index.md)).
+
+In `var r = range(2, 20)` followed by `r.start += next(r)`, the call
+returns 2 and changes the start to 3 before the addition reads it.
+The assignment stores 5. The same holds for a reference to the field.
+An effectful array index in an augmented target can still be
+evaluated twice in the model
+([#1134](https://github.com/pmatos/mojo-grimoire/issues/1134)).
+For example, after `var counter = range(2)` and
+`var rs = [range(2, 9), range(4, 9)]`, the pin visits slots 0 and 1
+in `rs[next(counter)].start += next(rs[next(counter)])`. The extra
+read of the target index in the model exhausts the counter.
+
+Only construction clamps the end of a one- or two-argument range.
+After a write, these ranges advance by one until `curr` or `start`
+equals `end`. The value after `Int.MAX` is `Int.MIN`. For example,
+after setting the position to `Int.MAX` and the end to `Int.MIN + 1`,
+the two values are `Int.MAX` and `Int.MIN`. The
+[human ruling](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7763586642)
+treats their omission in optimized loops as a compiler bug
+([D-0032](../conformance/decision-log-d0032.md)). A three-argument
+range with an explicit stride of one still stops when `start >= end`.
+
+## Range subscripts
+
+Both `r[i]` and `r.__getitem__(i)` locate the receiver, evaluate the
+index and then read the current fields. The one-argument form gives
+`i` even after `curr` advances. The other forms give `start + i` and
+`start + i * step`, respectively, with wrapping `Int` arithmetic.
+For example, after `var r = range(1, 21, 2)`, `r[next(r)]` gives 5.
+Here `next(r)` returns 1 and advances `start` to 3 before the getter reads it.
+The getter itself changes nothing.
+
+In `r[i][0]`, computing the integer before the lane index fixes its
+value. Discarding that result still runs both indices and needs no
+storage for the integer. A [call returning a reference](semantics-references-calls.md)
+can use that integer as its temporary argument. In
+`same(r[next(r)])[0]` the call runs once at that operand and the
+lane uses the location it returns.
+
+This arithmetic also applies when the index is negative, reaches
+the length or exceeds it, including an exhausted strided range with
+nonzero `idx`. With `var r = range(3)`, `r[-1]` gives −1 at all
+settings. The ordinary builds from `-O0` to `-O3` give 3 for `r[3]`.
+The build with `-D ASSERT=all` stops at "index out of range". The
+[human ruling of 2026-12-16](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7761128221)
+takes the ordinary result because the getter computes a number without
+accessing indexed storage. Lean guards cover these cases separately
+from the suite. Indexing an array of ranges still checks the array
+index, as does indexing the [integer result](semantics-int-index.md).
+
+A Boolean, a list literal (even `[]` or `[1]`) or a slice fails to
+convert to an index, giving `typeMismatch`. An error in the index
+expression comes first. The same applies in a reference binding, a
+nested subscript and an assignment. A direct `ref x = r[i]` or
+`ref x = r.__getitem__(i)` gives `escapingReference`. Passed by
+reference to a function, the result is an immutable temporary,
+including when transferred. Thus `next(r[0])` gives `immutablePlace`.
+In `next(r[0][0])`, however, the second index supplies a
+[lane temporary](semantics-int-index.md#an-index-of-an-int) (#222).
+The lane must fit the parameter before the write-back is checked,
+so this gives `typeMismatch`. An `Int` is no iterator.
+
+There is no setter. An attempt to assign to `r[i]` gives
+`immutablePlace` after typing the index and before the assigned
+expression. In `r[i][0] = e` the integer lane setter first types
+`e`. Thus `r[0] = missing` gives `immutablePlace`, while
+`r[0][0] = missing` gives `unknownVariable`. In an augmented
+assignment the index of the range is checked before any subsequent
+lane index, even if a call there returns a reference. One earlier gap in error
+order also affects ranges. In `r[missing].bad[0] = 4` the pin reports
+the unknown index before the unknown field. The model still reports
+the field first, as it does for arrays and lists (#1479).
+
+When a range hides the name `List` or `Array`, the brackets still
+apply to a value (#232). With `var List = range(5)` and `var i = 1`,
+`List[i]()` tries to call the integer element. A missing name in the
+call's arguments comes before `missingMethod`. A subscript in the
+index, as in `Array[List[i], 1]` with both names hidden, supplies the
+first index. The inner getter checks its own parameter before the
+outer getter gives `arityMismatch`. A subscript in an annotation has
+a separate [open case](https://github.com/pmatos/mojo-grimoire/issues/1522).
+The [subscripts written like collection types](conformance-classes-types.md#a-variable-named-list-or-array)
+of #232 keep their index error when used as a loop source. For
+example, with `List` bound to a range, `for i in List[missing]:`
+gives `unknownVariable`, even if the expression is bound first.
+Ordinary value subscripts still give the element type during the
+[subset check](semantics-subset.md). Thus `for i in List[True]:`
+is excluded as a loop over an integer before the index is checked.
+In ordinary subscripts such as `r[Int]` the model still treats type
+names as variables ([#1514](https://github.com/pmatos/mojo-grimoire/issues/1514)).
+For a range element's integer lane, errors in the index come before
+an earlier argument's conversion to a printable value. The same
+ordering for other integer lanes remains open
+([#1515](https://github.com/pmatos/mojo-grimoire/issues/1515)).
+
+## Remaining length
+
+`len(r)` and `r.__len__()` give an `Int` from the current fields of
+any of the three ranges (#239). Neither consumes an element. A later
+read sees the effect of `next`, a field write or a write through an
+alias. For example, with `var r = range(5, -2, -2)`,
+`print(len(r), next(r), r.__len__())` prints `4 5 3`. Both length
+results are values. A `ref` parameter may borrow one, a `mut`
+argument gives `immutablePlace`, and `ref n = len(r)` or
+`ref n = r.__len__()` gives `escapingReference`. Errors in the
+arguments come first. An extra argument gives `noMatchingInit`
+on the free function and `arityMismatch` on the method. A local
+or function named `len` hides the builtin.
+
+In `ref n = len(len(r))` the outer call takes an `Int`. This still
+reports `notAReference`, as does `ref n = len(7)`. The general
+[binding gap](https://github.com/pmatos/mojo-grimoire/issues/124#issuecomment-7778584360)
+can also mask an error inside a nested argument, for example in
+`ref n = len(r.__len__(ghost))`.
+
+The unit-step forms count the distance to the end in the direction
+of increasing values, [including a wrap](#editing-the-fields).
+A strided range has length zero if `idx` is nonzero, the end is
+reached or the stride points away from it. Otherwise divide the
+distance by the magnitude of the stride and round up. A zero step
+at construction gives the empty range. After a write of zero to
+`step`, both lengths are zero even when `next` keeps returning the
+same element. The signed count uses [ceiling division](https://github.com/modular/modular/blob/83397341b85f8cdef2a9770f47b7a42aeb239a2b/Mojo/stdlib/std/simd.mojo#L2414-L2427)
+and division by zero gives zero.
+
+Count with mathematical integers, independently of the fuel for
+building a list. A representable length is exact even when the
+distance or the magnitude of the stride overflows
+([D-0008](../conformance/decision-log-d0008.md),
+[human ruling](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7764005689)).
+This applies to narrower element types too when #1331 makes them
+available. For example, the distance from `Int8(-128)` to `Int8(127)`
+is 255. Only an [evaluated request](semantics-subset.md#outside-the-subset)
+for a length above `Int.MAX` remains unresolved. A range can start
+larger than that and yield a representable count after a step. With
+`range(Int.MAX, Int.MIN, -2)` one step leaves exactly `Int.MAX`.
 
 ## Explicit iteration
 
@@ -71,7 +203,8 @@ the result in a fresh integer slot. Updating `x` leaves `r` alone.
 Access through a temporary receiver, such as `iter(r).curr`, still
 falls under #206.
 
-The step adds one to `curr` or `start` for the first two forms.
+The step adds one to `curr` or `start` for the first two forms,
+[wrapping at the signed limit](#editing-the-fields).
 The strided form adds `step` to `start`, even when that takes it
 past the excluded end. Crossing a signed `Int` limit wraps the sum
 and sets `idx` to one. Any nonzero `idx` keeps the cursor exhausted,
@@ -99,7 +232,8 @@ Two gaps remain in programs with these calls.
   In a raising function, `var r = range(True)` followed by
   `print(-next(r))` therefore gives `missingMethod` instead of the
   pin's `violatedConstraint`. The same issue arises with
-  `r.__next__()` or `r.end`, including through an inferred local.
+  `r.__next__()`, `r.end`, `r[0]` or `r.__getitem__(0)`, including
+  through an inferred local.
   The pin still reports `missingMethod` on an ordinary `Bool` in
   the same scope. Preserving the element's distinct type during
   inference is a separate
@@ -172,7 +306,9 @@ Two gaps remain in programs with these calls.
   model.
 
 The range's bounds are read once. The shared `Core.IntRange` (#1029)
-computes its length and any one element by position with mathematical
-integers, without allocating the list. Both list construction and the
-positions of a strided slice use this arithmetic. Only list construction
-from a range checks the whole length against the fuel before starting.
+computes its length and any one position with mathematical integers,
+without allocating the list. For a unit-step snapshot with the end
+behind the cursor, add 2^64 to the end for that calculation and wrap
+each element to `Int`. A strided slice uses the unbounded positions
+directly. Only list construction from a range checks the whole length
+against the fuel before starting.

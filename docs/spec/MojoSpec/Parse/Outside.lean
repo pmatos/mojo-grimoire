@@ -18,20 +18,21 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 An excluded construct, and why a text is no program of the subset.
 
-The specification says nothing of a program outside the subset: it neither
-accepts nor rejects it, since Mojo may accept it. Every exclusion is
-temporary, since the goal is a specification of the whole of Mojo. A
-program outside the subset is reported with the line where the statement
-that holds the first construct starts, and the text is read no further.
+An exclusion leaves the behavior unspecified. Every exclusion is
+temporary, since the goal is a specification of the whole of Mojo.
+An exclusion known before execution is reported at the line where
+the statement containing the first such construct starts. A limit
+found only during execution has no line number and leaves earlier
+output intact.
 
-:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideString MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideRangeIndex MojoGrimoire.Parse.outsideFor MojoGrimoire.Parse.outsideShadow MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideFnListInit MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.outsideListMember MojoGrimoire.Parse.outsideArrayMember MojoGrimoire.Parse.shadowApplication MojoGrimoire.Parse.Outside.first
-*Definition: constructs outside the subset.* A construct outside the
-subset is reported with the line where the statement that holds it starts
-and what it is: a string literal outside a message or `print`, a range subscript,
-length, reversal or overloaded type name, a field write or reference on a range
-without an explicit step, a range member outside the subset,
-a `for` over anything other than a range, a list or a list iterator,
-a type argument applied to a struct of the
+:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideString MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideFor MojoGrimoire.Parse.outsideShadow MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideFnListInit MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.outsideListMember MojoGrimoire.Parse.outsideArrayMember MojoGrimoire.Parse.shadowApplication MojoGrimoire.Parse.Outside.first
+*Definition: constructs outside the subset.* A construct excluded by
+its form is reported with the line where the statement that holds it starts
+and the kind of construct. It can be a string literal outside a message
+or `print`, a private range count, a bare `__len__` on a range,
+a reversal or overloaded type name, a range
+member outside the subset, a `for` over anything other than a range,
+a list or a list iterator, a type argument applied to a struct of the
 program (`outsideShadow`), an unsupported use of a function as a value,
 a list of functions built with constructor arguments (`outsideFnListInit`),
 an overloaded function or method, a member of a list or of an array whose
@@ -46,8 +47,6 @@ line that holds both.
 :::
 
 ```pins
-MojoGrimoire.Parse.outsideRangeIndex 704776308488610309
-
 MojoGrimoire.Parse.Outside 11459961351761570382
 
 MojoGrimoire.Parse.outsideListMember 736028153322259318

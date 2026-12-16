@@ -1,0 +1,87 @@
+struct X(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(mut self, i: Int) -> List[Int]:
+        self.n += 1
+        print("getX", self.n)
+        return [self.n, 8]
+
+    def __setitem__(mut self, i: Int, v: List[Int]):
+        print("setX", i, v)
+
+    def __deinit__(deinit self):
+        print("del X", self.n)
+
+
+struct Y(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(mut self, i: Int) -> Array[Int, 2]:
+        self.n += 1
+        print("getY", self.n)
+        return [self.n, 8]
+
+    def __setitem__(mut self, i: Int, v: Array[Int, 2]):
+        print("setY", i, v)
+
+
+struct M(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(mut self, i: Int) -> Int:
+        self.n += 10
+        print("getM", self.n)
+        return self.n
+
+    def __setitem__(mut self, i: Int, v: Int):
+        print("setM", i, v)
+
+
+@fieldwise_init
+struct G(Movable):
+    var n: Int
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+struct K(Movable):
+    var n: Int
+
+    def __init__(out self):
+        self.n = 0
+
+    def __getitem__(self, k: List[Int]) -> List[Int]:
+        return [0]
+
+    def __setitem__(mut self, k: List[Int], v: List[Int]):
+        print("set", k, v)
+
+
+def bump(mut m: M) -> Int:
+    m.n += 1
+    print("bump", m.n)
+    return m.n
+
+
+def main():
+    var x = X(1)
+    var y = Y(1)
+    var m = M(1)
+    var g = G(1)
+    var k = K()
+    var xs: List[Int] = [4, 5]
+    print("--")
+#each
+    $body
+#end
+    print("after")

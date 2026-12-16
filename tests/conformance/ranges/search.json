@@ -1,0 +1,11 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "[1, 2]",
+    "8",
+    "ValueError: Given element is not in list",
+    "2 [2, 5, 8, 11]"
+  ],
+  "class": null,
+  "diagnostic": null
+}

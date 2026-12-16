@@ -31,6 +31,7 @@ mutual
 /-- Source locations, including computed indices and borrowed transfers. -/
 def Place.sourceSyntax : Place → Bool
   | .var x => !isTempName x
+  | .deref x e => x.startsWith "$ref" && e.sourceSyntax
   | .field p f => p.sourceSyntax && !isTempName f
   | .index p e => p.sourceSyntax && e.sourceSyntax
   | .transferred p => p.sourceSyntax

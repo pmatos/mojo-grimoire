@@ -18,8 +18,8 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 The places, expressions and statements of the core calculus.
 
-A place names a location that holds a value: a variable, a field of a
-place, or an element of a list or an array, whose index is an expression.
+A place names a location that holds a value: a variable, the location returned
+by a call, a field of a place, or an element of a list or an array, whose index is an expression.
 Mojo's `p^.f` and `p^.m(…)` read a field of, or call a method on, the place
 `p` reached by a transfer, which borrows `p` instead of moving it: the
 place `transferred p`. So is a bare `p^` where it is borrowed, such as
@@ -45,12 +45,14 @@ which `temp` fills (`tempName`).
 ```grammar MojoGrimoire.Core.Place
 p
 var    x
+deref  e
 field  p.f
 index  p[e]
 transferred  p\,\hat{}
 ```
 
-$`x` is a variable, $`p.f` the field $`f` of the value in $`p`, and
+A call $`e` that returns a reference denotes the location it returns.
+Each occurrence has a distinct identity. $`x` is a variable, $`p.f` the field $`f` of the value in $`p`, and
 $`p[e]` the element at index $`e` of the list or array in $`p`. The place
 $`p\,\hat{}`, which the Lean calls `transferred`, is Mojo's `p^` followed
 by a field or a method, as in `p^.f` or `p^.m()`, or a bare `p^` where it
@@ -59,8 +61,8 @@ is borrowed, such as an operand of a comparison that takes it by
 or the target of `ref r = p^`. The place $`p` is borrowed. Mojo forbids
 changing it directly through `p^`, though a method whose `self` is
 `var` consumes it and a reference bound to it retains its mutability.
-Places and expressions are defined together, since an index is an
-expression.
+Places and expressions are defined together, since a call and an index
+are expressions.
 An expression $`e` is one of:
 
 ```grammar MojoGrimoire.Core.Expr
@@ -185,17 +187,19 @@ element and, if there is one, takes it. The cursor and its operations
 have names that cannot occur in a program.
 :::
 
-:::readable MojoGrimoire.Core.tempsIn MojoGrimoire.Core.tempsList
+:::readable MojoGrimoire.Core.tempsIn MojoGrimoire.Core.rootTemps MojoGrimoire.Core.tempsList
 *Definition: the temporaries of an expression.* These are the hidden
 variables that the `temp` expressions in an expression name, in the order
-evaluation fills them, those inside a temporary's value first; none is in
-the index of a place. A `while` loop keeps the temporaries of its
+evaluation fills them, those inside a temporary's value first.
+A call that supplies a place contributes its borrowed temporaries before
+the remaining arguments. Each index manages its own temporaries.
+A skipped operand creates none. A `while` loop keeps the temporaries of its
 condition out of the slots live at its head: each run of the condition
 makes them and destroys them again. Those made in a call's arguments that
 die at the call die with its temporaries, the last made first.
 :::
 
-:::readable MojoGrimoire.Core.methodCallee MojoGrimoire.Core.calleeMethod MojoGrimoire.Core.inPlaceCallee MojoGrimoire.Core.boolTest
+:::readable MojoGrimoire.Core.methodCallee MojoGrimoire.Core.calleeMethod MojoGrimoire.Core.setterCallee MojoGrimoire.Core.reflectedCallee MojoGrimoire.Core.inPlaceCallee MojoGrimoire.Core.boolTest
 *Definition: method callees.* A call may name the method $`m` of the
 struct $`S` as a function, $`S.m`, which takes the receiver as its first
 argument, as Mojo's $`S.m(r, \ldots)` does: inference makes such a call of
@@ -204,8 +208,9 @@ method, and of a method call written through the struct's name,
 $`S.m(r, \ldots)`. A reflected callee $`{\sim}S.m` swaps the
 method's first two parameters: a reflected operator, such as $`a + b`
 that calls $`b.\mathtt{\_\_radd\_\_}(a)`, evaluates its operands left to
-right and passes the right one as the receiver. No name of a program
+right and passes the right one as the receiver (`reflectedCallee`). No name of a program
 holds `.` or `~`, so no such callee names a function or a struct. The
+setter callee is the one that $`q[i] = e` calls. The
 in-place callees, of `__iadd__`, `__isub__` and `__imul__`, are those
 that $`p \mathrel{+}= e`, $`p \mathrel{-}= e` and $`p \mathrel{\times}= e`
 call. A call of $`S.\mathtt{\_\_bool\_\_}` with one operand is the test
@@ -215,8 +220,15 @@ the same test, and `not` of a test whose `__bool__` does not give a
 $`\mathsf{Bool}` inverts what it gives (`UnOp.invert`).
 :::
 
+:::readable MojoGrimoire.Core.Place.refCalls MojoGrimoire.Core.Expr.refCalls MojoGrimoire.Core.refCallsIn MojoGrimoire.Core.Stmt.refCalls
+*Definition: origins of call results.* Each statement has its own list
+of calls used as places. The operands of a call precede the call itself,
+so their origins are available when determining its own. Nested blocks
+have their own lists. Listing a call does not evaluate it.
+:::
+
 ```pins
-MojoGrimoire.Core.Place 3140173656748331168
+MojoGrimoire.Core.Place 3049627717320149117
 
 MojoGrimoire.Core.Expr 15783465051638111328
 
@@ -226,7 +238,7 @@ MojoGrimoire.Core.tempName 3102838610598899545
 
 MojoGrimoire.Core.isTempName 15625272700452964888
 
-MojoGrimoire.Core.tempsIn 13822661619573287283
+MojoGrimoire.Core.tempsIn 13293937511186465199
 
 MojoGrimoire.Core.tempsList 1253913538173496302
 
@@ -234,9 +246,9 @@ MojoGrimoire.Core.methodCallee 14960764588044258106
 
 MojoGrimoire.Core.calleeMethod 12376173765103263475
 
-MojoGrimoire.Core.inPlaceCallee 66831210327192047
+MojoGrimoire.Core.inPlaceCallee 12206941056418080988
 
-MojoGrimoire.Core.boolTest 12153861475854511131
+MojoGrimoire.Core.boolTest 9524934632135215888
 
 MojoGrimoire.Core.LoopExit 16051971981709104493
 
@@ -247,4 +259,18 @@ MojoGrimoire.Core.forHeader 8987271281757530386
 MojoGrimoire.Core.rangeMore 8768640795133659310
 
 MojoGrimoire.Core.rangeNext 17799193407722452029
+
+MojoGrimoire.Core.Place.refCalls 10820736284215317099
+
+MojoGrimoire.Core.Expr.refCalls 6548449443555965001
+
+MojoGrimoire.Core.refCallsIn 11408610981142751597
+
+MojoGrimoire.Core.Stmt.refCalls 1274052793807496599
+
+MojoGrimoire.Core.rootTemps 4705107940402127017
+
+MojoGrimoire.Core.setterCallee 9659537035263435570
+
+MojoGrimoire.Core.reflectedCallee 13776870662275014099
 ```

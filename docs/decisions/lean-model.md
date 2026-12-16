@@ -72,8 +72,9 @@ implements the model, so the spec does not render it
 (`MojoSpecSite.implementationModules`). Its domain is the programs that the
 parser gives before inference, `parseRaw`, and on them the parser reads its
 text back as the same program. `MojoGrimoireSuite` checks this round trip
-on every program of `tests/conformance` and `tests/sweep` that the parser
-reads, in every build. Constructs that only elaboration inserts are outside
+on every program of `tests/` that the parser
+reads, in every build. The programs of one `.cases.json` file are checked
+together, as one program with all their statements. Constructs that only elaboration inserts are outside
 its domain (`Program.printable`). `mojo-grimoire --print FILE` prints a file
 back, to show how the model reads it.
 

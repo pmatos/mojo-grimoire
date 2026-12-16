@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Range
 import MojoGrimoire.Interp.Value
 import MojoGrimoire.Check.Cycles
+import MojoGrimoire.Check.Places
 
 /-!
 The machine that runs a program: a store of locations, the lines printed so
@@ -88,11 +89,12 @@ def Result.narrow : Result → Result
   | .value v => .value v.narrow
   | .ref r => .ref r
 
-/-- Why evaluation stopped going forward: an error, a `return` with its
-result, which the call catches, or a `break` or a `continue`, which the
-innermost loop catches (`iterate`). -/
+/-- A call catches its return, a loop catches its exits and a handler
+catches a raised error. A machine failure or an operation found outside
+the subset during evaluation stops the whole run. -/
 inductive Signal where
   | error (e : RunError)
+  | outside (what : String)
   | raised (message : String)
   | returned (r : Result)
   | exited (k : LoopExit)
@@ -123,6 +125,7 @@ def placeReads (x : Name) : Place → Bool
   | .var y => y == x
   | .field p _ | .transferred p => placeReads x p
   | .index p i => placeReads x p || exprReads x i
+  | .deref _ e => exprReads x e
 
 /-- Whether the expression `e` reads the variable `x` anywhere: a place
 of it, a receiver, or an index. -/
@@ -363,26 +366,16 @@ call, which evaluation makes; any other result has no `__invert__`, and
 the checker rejects it. -/
 def invertedValue (v : Value) : EvalM Value := unary .invert v
 
+mutual
 /-- The static type of the place `p` of the variables `env`, from the
 types they are declared with, whatever their values hold: an index of an
 `Int` is the `Int` (#127). -/
 def placeTy (prog : Program) (env : Env) : Place → Option Ty
   | .var x => (env.lookup x).map (·.ty)
   | .field p f => (placeTy prog env p).bind fun t => (fieldOf prog t f).toOption
-  | .index p _ => (placeTy prog env p).bind fun
-    | .list t | .array t _ => some t
-    | .int => some .int
-    | _ => none
+  | .index p _ => (placeTy prog env p).bind fun t => (indexedOf t).toOption
   | .transferred p => placeTy prog env p
-
-/-- A length alias carries the destruction rule for its element type.
-Arrays and lists share a representation, so the value alone cannot
-distinguish their rules. A struct's own `_len` stays an ordinary field. -/
-def fieldStep (prog : Program) (env : Env) (p : Place) (f : Name) : EvalM Step := do
-  if f == "_len" then
-    if let some (.list t) := placeTy prog env p then
-      return .listLength (trivialType (← get).trivial.get t)
-  pure (.field f)
+  | .deref _ e => some (refTy prog env e)
 
 /-- The static type of the reference that `e` names, for a `ref` binding:
 a place, or a call of a function or a method that returns a reference. -/
@@ -394,6 +387,16 @@ def refTy (prog : Program) (env : Env) : Expr → Ty
       (·.result)).getD .unknown
   | .withDrops e _ _ _ => refTy prog env e
   | _ => .unknown
+end
+
+/-- A length alias carries the destruction rule for its element type.
+Arrays and lists share a representation, so the value alone cannot
+distinguish their rules. A struct's own `_len` stays an ordinary field. -/
+def fieldStep (prog : Program) (env : Env) (p : Place) (f : Name) : EvalM Step := do
+  if f == "_len" then
+    if let some (.list t) := placeTy prog env p then
+      return .listLength (trivialType (← get).trivial.get t)
+  pure (.field f)
 
 /-- The position in a list of length `len` that the index `i` names. Mojo's
 `List` does not count a negative index from the end: it is out of bounds. -/
@@ -417,12 +420,17 @@ starts in `__init__`: each field is the blank of its type. -/
 def emptyStruct (prog : Program) (fuel : Nat) (sd : StructDecl) : EvalM Value := do
   pure (.struct sd.name (← sd.fields.mapM fun (f, t) => do pure (f, ← blankOf prog fuel t)))
 
-/-- The list of the elements of `r`. The fuel bounds the list's length,
+/-- A mathematical position that can be used as an `Int` unchanged. -/
+def rangeIntFits (n : Int) : Bool := -(2 ^ 63) ≤ n && n < 2 ^ 63
+
+/-- Every element lies between the bounds. When both fit, avoid
+wrapping each element of the list. The fuel bounds the list's length,
 as it bounds the depth of evaluation. Check it before building any part
 of the list, even when the length is too large for any machine. -/
 def rangeList (fuel : Nat) (r : IntRange) : EvalM Value := do
   let n := r.length
   if fuel < n then fail .outOfFuel
-  pure (.list (Fin.foldr n (fun i es => Value.int (r.get i) :: es) []) n)
+  let convert : Int → Int := if rangeIntFits r.start && rangeIntFits r.stop then id else wrap
+  pure (.list (Fin.foldr n (fun i es => Value.int (convert (r.get i)) :: es) []) n)
 
 end MojoGrimoire.Interp

@@ -125,20 +125,20 @@ def declareWith (eval : Expr → EvalM Value) (blank : EvalM Value) (env : Env) 
     | none => blank
   pure ((x, ⟨← alloc v.narrow, true, t, false⟩) :: env)
 
-/-- Runs `_ = e`, given `locate`, which locates a place, `result`, which
-evaluates any other expression, and `destroy`: a place, and the reference
-that a call returns, are only located, and a value is destroyed (#250). -/
-def discardWith (locate : Place → EvalM Ref) (result : Expr → EvalM Result)
+/-- Runs `_ = e`. A place runs its indices without requesting storage for
+a computed result. Any other expression gives a value to destroy or a
+reference to leave intact (#250). -/
+def discardWith (resolve : Place → EvalM Result) (result : Expr → EvalM Result)
     (destroy : Value → EvalM Unit) : Expr → EvalM Unit
-  | .place p => do let _ ← locate p
+  | .place p => do let _ ← resolve p
   | e => do if let .value v ← result e then destroy v
 
 /-- Runs the typed discard `_: T = e` as `_ = e` (`discardWith`), with a
 literal that `result` builds as a declaration does, and `_: T` as
 nothing: neither binds `_` (#401). -/
-def discardDeclWith (locate : Place → EvalM Ref) (result : Expr → EvalM Result)
+def discardDeclWith (resolve : Place → EvalM Result) (result : Expr → EvalM Result)
     (destroy : Value → EvalM Unit) (env : Env) : Option Expr → EvalM Env
-  | some e => do discardWith locate result destroy e; pure env
+  | some e => do discardWith resolve result destroy e; pure env
   | none => pure env
 
 /-- Recognizes a method-shaped built-in copy from the receiver's type,
@@ -155,10 +155,12 @@ def explicitBuiltinCopy (prog : Program) (env : Env) : Expr → Expr
       if !declared && (methodSig prog t "copy" 0).isOk then .copy p else e
   | e => e
 
-/-- The value that a call's result gives: a returned reference is read. -/
-def Result.read : Result → EvalM Value
+/-- The value of a result. A returned reference is read, with a choice
+of whether to read the elements of a list too. -/
+def Result.read (result : Result) (elements := true) : EvalM Value :=
+  match result with
   | .value v => pure v
-  | .ref r => readRef r
+  | .ref r => readRef r elements
 
 /-- What a call gives that its caller owns: the value it returns, or
 nothing for a reference. -/
@@ -256,6 +258,7 @@ run there, before any index after it is evaluated. An assignment
 locates the element again once its value is evaluated. -/
 def fixIndices (index : Expr → EvalM Int) (locate : Place → EvalM Ref) : Place → EvalM Place
   | .var x => pure (.var x)
+  | .deref x e => pure (.deref x e)
   | .field q f => do pure (.field (← fixIndices index locate q) f)
   | .index q i => do
     let q ← fixIndices index locate q

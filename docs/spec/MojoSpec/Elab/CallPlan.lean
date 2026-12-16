@@ -20,10 +20,16 @@ separately.
 :::readable MojoGrimoire.Elab.OperandPlan.call MojoGrimoire.Elab.CallPlan.cons
 A call takes its possible origins from its arguments. An argument
 passed by reference keeps those slots alive through the operation.
+Passing a copy to a `var` parameter leaves its source free to die after
+the copy, even when the result points into the parameter.
 When the arguments are evaluated, each also keeps alive what the
 later arguments will use. A last copy can leave its original due for
 release at the next late getter. Each operand takes its own group of
 these releases, leaving the other groups for the operands that follow.
+In a subscript assignment the literal assigned is built before the index
+is read, so what the index reads lives through its build. The right
+operand of a reflected operator is read before what the left one reads
+late, so what the left one reads lives until then.
 :::
 
 :::readable MojoGrimoire.Elab.CallPlan.binary MojoGrimoire.Elab.CallPlan.unary MojoGrimoire.Elab.planCall MojoGrimoire.Elab.planOperands MojoGrimoire.Elab.elabPrepared MojoGrimoire.Elab.elabExpr_eq_prepared
@@ -37,21 +43,21 @@ still live afterwards.
 ```pins
 MojoGrimoire.Elab.CallPlan 15449074200743505271
 
-MojoGrimoire.Elab.OperandPlan 7319881892635158008
+MojoGrimoire.Elab.OperandPlan 13922308154565259905
 
-MojoGrimoire.Elab.OperandPlan.call 79317687721398407
+MojoGrimoire.Elab.OperandPlan.call 14661967722436935922
 
-MojoGrimoire.Elab.CallPlan.cons 16673936538630826945
+MojoGrimoire.Elab.CallPlan.cons 15854399955005770021
 
-MojoGrimoire.Elab.CallPlan.binary 11055428941025360231
+MojoGrimoire.Elab.CallPlan.binary 12545510155808336775
 
 MojoGrimoire.Elab.CallPlan.unary 5189780045973966061
 
-MojoGrimoire.Elab.planCall 4962603071958891430
+MojoGrimoire.Elab.planCall 11266064130522841242
 
-MojoGrimoire.Elab.planOperands 13680530634104843998
+MojoGrimoire.Elab.planOperands 13604484353268002360
 
-MojoGrimoire.Elab.elabPrepared 3950055479388410557
+MojoGrimoire.Elab.elabPrepared 5198232709026754917
 
 MojoGrimoire.Elab.elabExpr_eq_prepared 13845833746996273864
 ```

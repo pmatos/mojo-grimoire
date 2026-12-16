@@ -189,9 +189,14 @@ is: `t < u` may give an `Int`.
   operand, once every operand of its operation is evaluated, so a later
   operand that changes or moves `p` comes first. The getters are called
   before the operation reads its other operands, so `print(x.n, x[0])`
-  with a getter that changes `x` prints the changed `x.n`; a list
-  literal reads its elements in order. The model copies `var` arguments and
-  `@fieldwise_init` struct fields even before earlier getters (#1148).
+  with a getter that changes `x` prints the changed `x.n`. A literal
+  operand is built among the getters, in operand order (#782), and
+  reads its elements in order. But a literal on the left of a comparison
+  is built after the getter on its right. If a getter raises, the values
+  made for the operation are destroyed first, the last made first (#1489
+  lists what is left). `var` arguments and fieldwise struct fields
+  (`copiedField`) are copied among the getters too (#1148). A reflected operator, such as
+  `__radd__`, loads its right operand first.
   A getter destroys what it last uses right after it, in any operation and in a `return`, but what a getter
   that returns a reference points into, which lives until the operation
   is done, as for any call that returns a reference. The index of a
@@ -211,7 +216,9 @@ is: `t < u` may give an `Int`.
   setter call; the getter is not run, so nothing is copied for it, and a
   literal of `Int`s of the wrong length fails only after the setter's
   receiver. `v` is read as it is evaluated: a subscript read late there
-  calls its getter before those in `i`. With a getter and no setter the
+  calls its getter before those in `i`, and a literal is built as a
+  declared one is, inner literals in turn, before anything in `i` is read
+  (#1421). An explicit `p.__setitem__(i, v)` is an ordinary call. With a getter and no setter the
   compiler checks the getter call `p[i]` by reference first. A getter that
   returns a value, or a reference that may not be changed through, makes
   `p[i] = v` `immutablePlace`, before `v` is checked. Through a reference
@@ -236,8 +243,8 @@ is: `t < u` may give an `Int`.
   functions' bodies if unused (#231). Count every parameter except
   `out`, also when choosing a reflected method. Only `__pow__` and
   `__ipow__` allow a third operand. See `structs/operator_method_reflected_out`.
-  A reflected call with `out` between the inputs still passes them
-  in the wrong order (#1175).
+  The position of `out` does not change which input is which (#1175), as
+  the programs `structs/reflected_out_result_*` check.
 - An in-place method must omit its result or return `None` (#200).
   This applies even to unused methods and names such as `__ipow__`
   whose operator syntax is outside the subset. A non-`None` value or a

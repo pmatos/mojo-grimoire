@@ -120,7 +120,7 @@ recommended; the human chose to model them now.
   ("aliasing values passed mutably to 'self' argument and passed
   immutably to 'fill' argument"), where `xs[0] + 0` or a copy in a
   variable does not (`MojoGrimoire.Check.genericLocs`). Its growth is
-  bounded by the fuel, as a range's length is. It has several overloads, so a wrong number of arguments, `resize(5)`
+  bounded by fuel, as when building a list from a range. It has several overloads, so a wrong number of arguments, `resize(5)`
   included, an argument of the wrong type, a list that may not change, and
   elements that cannot be copied (`Movable` alone) are `noMatchingMethod`;
   its keyword form, `resize(unsafe_uninit_length=n)`, is a syntax error

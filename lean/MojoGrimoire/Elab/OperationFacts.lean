@@ -54,13 +54,14 @@ theorem elabExpr_uses (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) :
 termination_by structural e
 
 /-- Elaboration finds the slots that operands use. -/
-theorem elabOps_uses (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place)) :
-    (elabOps ctx es after held copies).uses = usesList ctx.sl es := by
+theorem elabOps_uses (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place))
+    {order : OperandOrder} :
+    (elabOps ctx es after held copies order).uses = usesList ctx.sl es := by
   match es with
   | [] => simp [elabOps, usesList]
   | e :: rest =>
     simp only [elabOps]
-    split <;> (try split) <;> (try split) <;> simp [usesList, elabExpr_uses, elabLate_uses, elabOps_uses]
+    split <;> (try split) <;> (try split) <;> (try split) <;> simp [usesList, elabExpr_uses, elabLate_uses, elabOps_uses]
 termination_by structural es
 
 /-- Elaboration finds the slots that an operand read late, a subscript or
@@ -83,6 +84,7 @@ theorem elabPlaceSum_uses (ctx : Ctx) (p : Place) (after : List Place) (defer : 
     (elabPlaceSum ctx p after defer).1.uses = indexUses ctx.sl p := by
   match p with
   | .var _ => simp [elabPlaceSum, indexUses]
+  | .deref _ e => simp [elabPlaceSum, indexUses, elabExpr_uses _ _ e]
   | .field q _ | .transferred q =>
     simp [elabPlaceSum, indexUses, elabPlaceSum_uses _ q]
   | .index q e =>
@@ -158,13 +160,14 @@ theorem elabExpr_dropped (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place
 termination_by structural e
 
 /-- Elaboration finds the slots that the elaborated operands destroy. -/
-theorem elabOps_dropped (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place)) (s : Place) :
-    s ∈ (elabOps ctx es after held copies).dropped ↔ s ∈ droppedList (elabOps ctx es after held copies).out := by
+theorem elabOps_dropped (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place)) (s : Place)
+    {order : OperandOrder} :
+    s ∈ (elabOps ctx es after held copies order).dropped ↔ s ∈ droppedList (elabOps ctx es after held copies order).out := by
   match es with
   | [] => simp [elabOps, droppedList]
   | e :: rest =>
     simp only [elabOps]
-    split <;> (try split) <;> (try split) <;> simp [droppedList, elabExpr_dropped, elabLate_dropped, elabOps_dropped]
+    split <;> (try split) <;> (try split) <;> (try split) <;> simp [droppedList, elabExpr_dropped, elabLate_dropped, elabOps_dropped]
 termination_by structural es
 
 /-- Elaboration finds the slots that the elaborated operand read late, a
@@ -189,6 +192,7 @@ theorem elabPlaceSum_dropped (ctx : Ctx) (p : Place) (after : List Place) (defer
       s ∈ placeDrops (elabPlaceSum ctx p after defer).1.out := by
   match p with
   | .var _ => simp [elabPlaceSum, placeDrops]
+  | .deref _ e => simp [elabPlaceSum, placeDrops, mem_exprDrops, elabExpr_dropped _ _ e]
   | .field q _ | .transferred q =>
     simp [elabPlaceSum, placeDrops, elabPlaceSum_dropped _ q]
   | .index q e =>

@@ -64,7 +64,7 @@ def params (selfTy : Option Ty) (init : Bool) : Nat → Bool → P (List Param)
     let c := (← conv).getD .read
     let x ← nonDiscardName
     let receiver := first && !init && c != .out
-    let t ← if ← acceptSym ":" then ty n else
+    let t ← if ← acceptSym ":" then annotation n else
       match selfTy with
       | some t =>
         if receiver || (x == "self" && (init || c == .out)) then pure t
@@ -72,7 +72,9 @@ def params (selfTy : Option Ty) (init : Bool) : Nat → Bool → P (List Param)
         else fail s!"the parameter `{x}` has no type"
       | none => fail s!"the parameter `{x}` has no type"
     let p : Param := ⟨c, x, t⟩
-    if ← acceptSym "," then pure (p :: (← params selfTy init n (first && c == .out))) else
+    if ← acceptSym "," then
+      pure (p :: (← withLocals [x] (params selfTy init n (first && c == .out))))
+    else
       expectSym ")"
       pure [p]
 
@@ -90,11 +92,12 @@ method, and records it with the lines where its statements start, and with
 the struct it belongs to, the line of its `def` and whether it declares
 `raises`. -/
 def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
-  modify fun s => { s with lines := [] }
+  modify fun s => { s with lines := [], nextRef := 0 }
   let line ← curLine
   let f ← if selfTy.isSome then memberName else nonDiscardName
   expectSym "("
   let ps ← params selfTy (f == "__init__") fuel true
+  let names := ps.map (·.name)
   let raises ← acceptKw "raises"
   let arrow ← acceptSym "->"
   let (origin, result) ← if arrow then
@@ -113,13 +116,13 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
           if (← get).toks.all (fun t => t.tok == .dedent || t.tok == .newline) then
             throw ⟨(← curLine) - 1, "expected a lambda body"⟩
         fail "expected a lambda body"
-      pure (origin, ← ty fuel)
+      pure (origin, ← withLocals names (annotation fuel))
     else pure (none, .noneType)
   if ps.countP (·.conv == .out) > 1 then
     fail "function may not have multiple 'out' arguments"
   if arrow && ps.any (·.conv == .out) then
     fail "functions must not declare both an 'out' argument and a return type"
-  let body ← withLocals (ps.map (·.name)) (withCtx (block true fuel))
+  let body ← withLocals names (withCtx (block true fuel))
   let fd : FunDecl := ⟨f, ps, result, body, origin, raises⟩
   let owner := match selfTy with
     | some (.struct s) => some s
@@ -185,7 +188,7 @@ def simpleMember (docs : Bool) (n : Nat) (sd : StructDecl) (ms : List Member) :
     let _ ← next
     let f ← nonDiscardName
     expectSym ":"
-    let t ← ty n
+    let t ← annotation n
     if docs then
       if let (some .newline, some (.str _), some .newline) := (← peek, ← peek2, ← peek3) then
         let _ ← next
@@ -310,19 +313,18 @@ def decls : Nat → Program → P Program
 function, method, initializer and destructor in the order of the file, as
 declared, with the lines where its statements start, in the order that a
 walk of its body visits them, each statement before the statements it
-holds. It also gives the names generated for calls. The builtin type names that the program's structs take are bound
+holds. The builtin type names that the program's structs take are bound
 to them (`bindBuiltinNames`), in the declarations it gives too. An error
 of the file comes first (`firstFileError`), and then the earlier of the
 first error of a declaration and the first dedent to no enclosing
 indentation, the latter when both are on one line. -/
 def parseLines (source : String) :
-    Except SyntaxError (Program × List (Declared × List Nat) × List Declared × List Name) := do
+    Except SyntaxError (Program × List (Declared × List Nat) × List Declared) := do
   let lexed := lexAll source
   if let some e := firstFileError lexed then throw e
   let toks := lexed.tokens
   let parsed := (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
-    { toks, lines := [], bodies := [],
-      refs.used := toks.filterMap fun t => match t.tok with | .ident x => some x | _ => none }
+    { toks, lines := [], bodies := [] }
   if let some layout := lexed.layoutError then
     if let .error e := parsed then
       if e.line < layout.line then throw e
@@ -330,8 +332,7 @@ def parseLines (source : String) :
   let (raw, st) ← parsed
   let prog := bindBuiltinNames raw
   pure (prog, st.bodies.reverse,
-    st.declared.reverse.map fun d => { d with decl := FunDecl.bindBuiltin raw d.decl },
-    st.refs.bound)
+    st.declared.reverse.map fun d => { d with decl := FunDecl.bindBuiltin raw d.decl })
 
 /-- Parses the text of a `.mojo` file, before inference. -/
 def parseRaw (source : String) : Except SyntaxError Program := do

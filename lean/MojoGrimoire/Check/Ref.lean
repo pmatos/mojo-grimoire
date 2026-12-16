@@ -27,132 +27,22 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- Whether the test `e` has an error that the compiler reports as it types
-`e`, before `e` is no reference: an operand of `not`, `and` or `or`, at
-any depth of them, that is a call whose callee's resolution fails
-(`calleeResolution`), such as the `__bool__` of a struct of the wrong
-number of operands, a method called on a place whose resolution fails, or
-a place of a struct whose `__bool__` has such an error (`structMisfit`,
-#231). So is a call that two overloads fit equally well, which reports
-`ambiguousCall` (#761). The left operand of `and` or `or` is looked at
-first, and the right one only when the left has no such error, as the
-compiler types them. -/
-def testMisfit (prog : Program) : Expr → CheckM Bool
-  | .call f _ => do pure (calleeResolution prog (← get).resolved f matches .error _ || isAmbiguousName f)
-  | .method p m _ => do pure ((structMisfit prog (← get).resolved (← placeTy prog p) m).isSome || isAmbiguousName m)
-  | .place p => do pure (structMisfit prog (← get).resolved (← placeTy prog p) "__bool__").isSome
-  | .unary .not a | .withDrops a _ _ _ => testMisfit prog a
-  | .binary op a b => do
-    if op == .and || op == .or then do
-      if ← testMisfit prog a then pure true else testMisfit prog b
-    else pure false
-  | _ => pure false
-
-/-- Whether the call `e` is checked as a reference: a call of a function or
-method that returns one. A call of a name that a variable in scope hides
-is checked as a call, which rejects it (#176). So is a call whose
-callee's resolution fails, such as an operator method of the wrong number
-of operands, which reports that before the missing origin (#231), a
-method that the receiver's type lacks, such as a
-call of a field (#196), and a method called with another number of
-arguments than it takes, such as `xs.copy(1)` (#410). So is a test with
-`not`, `and` or `or` whose resolution fails (`testMisfit`). So is a call
-that two overloads fit equally well, which reports `ambiguousCall` after
-its arguments' own errors (#761). A call with releases
-around it (`withDrops`), which elaboration makes when a value dies at the
-call, is checked as the call is, at any depth of releases (#38). Any other
-expression is no reference. -/
-def refCall (prog : Program) : Expr → CheckM Bool
-  | .call f _ => do
-    if (← findVar f).isSome || misfit (← get).resolved f || isAmbiguousName f then return true
-    pure (callSig prog f matches .ok ⟨_, _, _, some _, _⟩)
-  | .method p m args => do
-    let t ← placeTy prog p
-    if (structMisfit prog (← get).resolved t m).isSome then return true
-    match methodSig prog t m args.length with
-    | .ok ⟨_, _, _, some _, _⟩ | .error _ => pure true
-    | .ok sig => pure (sig.params.length != args.length)
-  | .withDrops e _ _ _ => refCall prog e
-  | e@(.unary .not _) | e@(.binary .and _ _) | e@(.binary .or _ _) => testMisfit prog e
-  | _ => pure false
-where
-  /-- Whether the resolution of the callee of `f` fails, which the call
-  reports before it has no memory origin (`calleeResolution`). -/
-  misfit (resolved : List Name) (f : Name) : Bool := calleeResolution prog resolved f matches .error _
-
 /-- Check only the outer call as a location. Its ordinary argument checks
 still read references. The projection changes the final result check of a
 resolved call. With the identity projection this is exactly the ordinary
 reference check (`checkRefCall_id`). -/
-def checkRefCall (prog : Program) (project : Signature → Signature) : Expr → CheckM Ty
-  | .call f args => match callSig prog f with
-    | .error _ => checkExprAs prog true (.call f args)
-    | .ok sig => do
-      if let .place p :: rest := args then
-        resolveCallee prog f (typePlace prog p)
-        typeFirst prog f (typePlace prog p) (rest.attach.map fun ⟨a, _⟩ => (a, typeArg prog a))
-      else resolveCallee prog f
-      requireInPlace f args
-      rejectCalledVar prog f (typeArgs prog args)
-      let fit := if (findStruct prog f).isSome then Fit.init (.struct f) else .call
-      let locs ← locationArgs prog sig.params args
-      let ks ← callOrder (ownArgs prog args)
-        (lateResolution prog (← get).resolved f <|> arityMisfit fit f sig.params.length args.length) locs
-        (checkArgs prog fit f .call sig.params args sig.params.length args.length)
-      finishCall prog true false f (project sig) args ks
-  | .method p m args => do
-    checkIndices prog p
-    let t ← placeTy prog p
-    match listInitElem t m, args with
-    | some u, [e] => do
-      readInitReceiver prog p
-      checkListSource prog u true e (fun p _ => checkIndices prog p) (fun a _ => typeArg prog a)
-        (fun a _ asRef late => checkExprAs prog asRef a late)
-    | some u, args => do
-      readInitReceiver prog p
-      unless args.isEmpty do rejectAfter (ownArgs prog args) (.noMatchingMethod m)
-      pure (.list u)
-    | none, args => do
-      let sig ← resolveMethodArgs prog t m args (typeArgs prog args)
-      let r ← methodCall prog true p t m args (project sig) (ownArgs prog args) fun fit =>
-        checkArgs prog fit m (if t matches .struct _ then .call else .value) sig.params args sig.params.length args.length
-      afterMethod prog t p m
-      pure r
-  | .withDrops e pre early post =>
-    if e matches .call .. | .method .. then
-      checkCleanup prog e false none pre (early ++ post) (fun _ => checkRefCall prog project e)
-    else checkExprAs prog true (.withDrops e pre early post)
-  | e => checkExprAs prog true e
+def checkRefCall (prog : Program) (project : Signature → Signature) (e : Expr) : CheckM Ty :=
+  checkExprAs prog true e (project := project)
 
 /-- Only the result projection distinguishes checking a call as a location
-from checking it as a borrowed operand. A single release wrapper keeps
-the result. A second wrapper takes its value. -/
+from checking it as a borrowed operand. -/
 theorem checkRefCall_id (prog : Program) (e : Expr) :
-    checkRefCall prog id e = checkExprAs prog true e := by
-  induction e using checkRefCall.induct prog id with
-  | case1 f args _ h => rw [checkRefCall, h]
-  | case2 f sig h p rest =>
-    rw [checkRefCall, h, checkExprAs.eq_7]
-    simp only [h, id_eq]
-  | case3 f args sig h other =>
-    rw [checkRefCall, h, checkExprAs.eq_8]
-    simp only [h, id_eq]
-    exact other
-  | case4 p m args => rw [checkRefCall, checkExprAs.eq_def]; rfl
-  | case5 inner pre early post core ih =>
-    cases inner <;> try contradiction
-    all_goals rw [checkRefCall, ite_eq_left rfl, ih]
-    all_goals conv => rhs; rw [checkExprAs.eq_def]
-    all_goals rfl
-  | case6 inner pre early post core =>
-    rw [checkRefCall.eq_def]
-    simp only [core, Bool.false_eq_true, ite_false]
-  | case7 e a b c => rw [checkRefCall] <;> assumption
+    checkRefCall prog id e = checkExprAs prog true e := rfl
 
 /-- Locating the result checks every operand and receiver as usual. The
 binding takes the original origins from `locOf`, without reading them. -/
 def locateResult (prog : Program) (e : Expr) : CheckM Ty :=
-  checkRefCall prog (fun sig => { sig with origin := none }) e
+  checkRefCall prog locating e
 
 /-- The type and origins of the reference that the call `e` returns, and
 whether it may be changed: `e` is checked by reference, with its releases,
@@ -161,6 +51,15 @@ def refLocated (prog : Program) (e : Expr) : CheckM (Ty × List Place × Bool) :
   let t ← locateResult prog e
   let some (origins, m) ← locOf prog e | throw (CheckError.notAPlace (calleeOf e))
   pure (t, origins, m)
+
+/-- Install the origins and lifetime of an explicit binding or a call
+that supplies a place, without evaluating any operands. -/
+def bindReference (prog : Program) (x : Name) (e : Expr) (t : Ty) (origins : List Place)
+    (m : Bool) : CheckM Unit := do
+  let shapes ← refShapes prog e
+  let tmp ← tempOrigin prog true e
+  let dead ← consumedTemp prog e
+  modify fun s => { s with vars := bindOrigins x t origins shapes m tmp dead s.vars }
 
 /-- The type of a place that a `ref` binding or a reference returned with
 `ref` locates: it types the place and still rejects one reached through an
@@ -221,12 +120,19 @@ def readOuterIndexBase (prog : Program) : Place → CheckM Unit
   | .index p _ => do
     let _ ← readPlace prog p
     pure ()
-  | .transferred _ => pure ()
+  | .transferred _ | .deref .. => pure ()
 
-/-- A call returning a range gives a value without a memory origin. -/
-def rangeResult (prog : Program) (e : Expr) : CheckM Bool := do
-  unless callForm e do return false
-  pure ((← operandTy prog e).bind rangeType?).isSome
+/-- A new range, an indexed element and the remaining length have
+no memory origin. Recognize a range even among extra arguments so
+the call's own error takes precedence over the binding (#239). -/
+def rangeResult (prog : Program) : Expr → CheckM Bool
+  | .withDrops e _ _ _ => rangeResult prog e
+  | .method p "__getitem__" _ | .method p "__len__" _ => isRange (.place p)
+  | .call "len" args => if builtinName prog "len" then args.anyM isRange else pure false
+  | e@(.call ..) | e@(.method ..) => isRange e
+  | _ => pure false
+where
+  isRange (e : Expr) : CheckM Bool := do pure ((← operandTy prog e).bind rangeType?).isSome
 
 /-- The type, origins and mutability of the reference that `e` names, in
 the function `fn`: a place, or a call that `refCall` checks as a reference,
@@ -237,14 +143,14 @@ with the result type `expected`, before any later error (#127). A `ref`
 binding of a place with no memory origin (`refOfPlace`) is
 `escapingReference` too, once the place is typed (#569), and so is a
 function of the program used as a value, which lives in no memory, once
-its type is compared with `expected` (#418). A new range also has no
-memory origin, once its own arguments have been typed (#239).
+its type is compared with `expected` (#418). A new range, its indexed
+element and its length behave the same way once the arguments are typed (#239).
 A temporary origin argument is left out of the origins (#80). -/
 def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := none) :
     CheckM (Ty × List Place × Bool) := do
   match e with
   | .place p =>
-    if ← intIndexed prog p then
+    if (← intIndexed prog p) || (← rangeIndexed prog p) then
       typePlace prog p
       if let some r := expected then expect r (← placeTy prog p)
       throw (CheckError.escapingReference fn)
@@ -260,12 +166,23 @@ def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := n
     if ← refCall prog e then return ← refLocated prog e
     -- These results have no memory origin. Resolve the call before
     -- diagnosing the binding, including a misfit of a storage argument.
-    match e with
-    | .method p m _ | .withDrops (.method p m _) .. =>
+    let shape := if let .withDrops inner .. := e then inner else e
+    match shape with
+    | .method p m _ =>
       if storageMethod m && ((← placeTy prog p) matches .list _) then
         let t ← checkRefCall prog id e
         if let some r := expected then expect r t
         throw (CheckError.escapingReference fn)
+    | .list t _ => rejectHiddenIndex prog t
+    | .callValue _ c _ =>
+      let getter ← match c with
+        | .place p => do
+          rejectHiddenBase prog p
+          intIndexed prog p
+        | .method _ "__getitem__" _ => rangeResult prog c
+        | .call f _ => pure (calleeMethod f matches some (_, "__getitem__", false))
+        | _ => pure false
+      if getter then discard (typeArg prog e)
     | _ => pure ()
     if ← rangeResult prog e then
       let t ← typeArg prog e

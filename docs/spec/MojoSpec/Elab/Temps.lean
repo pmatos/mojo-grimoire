@@ -20,7 +20,8 @@ The temporaries that a returned reference may point into.
 
 A call that returns a reference may take a temporary as an origin
 argument: an argument that is neither a place nor a call that returns a
-reference, such as `T(1)` in `same(T(1))`. Mojo keeps such a temporary
+reference, such as `T(1)` in `same(T(1))`, or a computed element of an
+integer or a range. Mojo keeps such a temporary
 alive as it would an unnamed local variable declared where the argument is
 evaluated: until the last use of the reference that points into it. It
 then destroys it with the other values that die there, as the one declared
@@ -44,7 +45,7 @@ reads late is one of these temporaries too: its hidden variable is filled
 when its getter is read, once the arguments after it are evaluated, so it
 is declared after theirs and dies before them.
 
-:::readable MojoGrimoire.Elab.isTempArg MojoGrimoire.Elab.tempParams MojoGrimoire.Elab.Temps MojoGrimoire.Elab.wrapTemp
+:::readable MojoGrimoire.Elab.isTempArg MojoGrimoire.Elab.tempParams MojoGrimoire.Elab.Temps MojoGrimoire.Elab.wrapTemp (pin := MojoGrimoire.Check.computedElement)
 *Definition: a temporary origin argument.* An argument passed to a
 parameter that the callee's origin names is a temporary when it is neither
 a place nor a call of a function or a method that returns a reference. A
@@ -59,12 +60,11 @@ is the argument with its own temporaries named, and it records `k` and the
 parameter's type.
 :::
 
-:::readable MojoGrimoire.Elab.intElemPlace
-*Definition: the element of an $`\mathsf{Int}` in an origin.* Whether a
-place is the element of an `Int`, from the types in scope: its outermost
-index is into a place of type `Int`. Such an argument is a temporary, one
-Mojo keeps alive until the last use of the reference into it, so it is
-wrapped as an argument that is no place is.
+:::readable MojoGrimoire.Elab.intElemPlace (pin := MojoGrimoire.Check.computedElement)
+*Definition: a computed element in an origin.* An integer lane and
+a range element each supply a temporary to a reference parameter.
+If a returned reference points to it, Mojo keeps the temporary alive
+until the last use of the reference.
 :::
 
 :::readable MojoGrimoire.Elab.tempPlace MojoGrimoire.Elab.tempExpr MojoGrimoire.Elab.tempArgs MojoGrimoire.Elab.wrapLateGetters MojoGrimoire.Elab.wrapLateGetters_nil
@@ -77,7 +77,8 @@ that `tempParams` gives, from its signature (`refCallee`). A subscript
 that Mojo reads late is named after the arguments after it, since its
 getter is called once they are evaluated (`wrapLateGetters`); a call
 whose signature has no origin names none (`wrapLateGetters_nil`). Inside a
-place, the walk follows its indices in evaluation order. When operations
+place, the walk visits the call supplying the location, if any, then
+the indices in evaluation order. When operations
 are made explicit, `elabPlace` schedules cleanup for the point where each
 index is read. The temporaries are recorded the last made first, and
 declared in the order they are made.
@@ -95,7 +96,7 @@ again, so that none of them lives across the back edge.
 :::
 
 ```pins
-MojoGrimoire.Elab.isTempArg 5110934120553296197
+MojoGrimoire.Elab.isTempArg 12542097164002842471
 
 MojoGrimoire.Elab.tempParams 8376190202528406239
 
@@ -103,9 +104,9 @@ MojoGrimoire.Elab.Temps 17848351856455529349
 
 MojoGrimoire.Elab.wrapTemp 4745317682101242969
 
-MojoGrimoire.Elab.intElemPlace 9506307278918962109
+MojoGrimoire.Elab.intElemPlace 13687430668354792111
 
-MojoGrimoire.Elab.tempPlace 16410485624443293829
+MojoGrimoire.Elab.tempPlace 9300539120942443244
 
 MojoGrimoire.Elab.tempExpr 8103256054438817773
 
@@ -122,4 +123,6 @@ MojoGrimoire.Elab.tempBlock 18268006543333409428
 MojoGrimoire.Elab.wrapLateGetters 17148253471989533787
 
 MojoGrimoire.Elab.wrapLateGetters_nil 4288810768146308062
+
+MojoGrimoire.Check.computedElement 17940241038920006570
 ```

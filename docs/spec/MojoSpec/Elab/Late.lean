@@ -31,8 +31,9 @@ returns one does.
 *Definition: subscripts read late.* A subscript of a struct that declares
 `__getitem__` and `__setitem__` is a call of its getter that Mojo makes
 when its operation reads the operand (`lateGetter`). The places
-among the getter's arguments, and those of the subscripts read late among
-them, live until then, and so does what the later operands use while its
+among the getter's arguments, those of the subscripts read late among
+them and those that a literal among them reads, at any depth, live until
+then, and so does what the later operands use while its
 arguments are evaluated. The indices of such a place are read when it is
 evaluated, before the getter is called. The getter
 destroys what it last uses right after it is called; when it returns a
@@ -41,9 +42,9 @@ done, as for any call that returns one.
 :::
 
 ```pins
-MojoGrimoire.Elab.placeSlots 7713249261390532711
+MojoGrimoire.Elab.placeSlots 277860552975444241
 
-MojoGrimoire.Elab.isGetter 3829377695355752423
+MojoGrimoire.Elab.isGetter 4040889971812839083
 
-MojoGrimoire.Elab.lateValue 8233040162979323006
+MojoGrimoire.Elab.lateValue 13873976254594349907
 ```

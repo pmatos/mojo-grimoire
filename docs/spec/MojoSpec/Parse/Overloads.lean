@@ -130,8 +130,10 @@ rejected once its arguments are typed, as `noMatchingInit` or
 `noMatchingMethod`, or as `ambiguousCall`.
 :::
 
-:::readable MojoGrimoire.Parse.runtimeIndex MojoGrimoire.Parse.unwrapIntLiteral MojoGrimoire.Parse.listSubscript
-*Definition: list and array calls.* A list's `index` accepts a
+:::readable MojoGrimoire.Parse.runtimeIndex MojoGrimoire.Parse.unwrapIntLiteral MojoGrimoire.Parse.listSubscript (pin := MojoGrimoire.Parse.genericIndexArg)
+*Definition: sequence calls.* A range's `__getitem__` and an array's
+`unsafe_get` take a generic index. Each argument keeps the type
+inferred without an expected type. A list's `index` accepts a
 stop of type `None`. A literal `None` supplies the default. An expression
 of that type runs for its effects before the search.
 A call
@@ -172,7 +174,7 @@ records which of its parts have the type `None` (`sliceName`).
 :::
 
 ```pins
-MojoGrimoire.Parse.unwrapIntLiteral 10124637469567336649
+MojoGrimoire.Parse.unwrapIntLiteral 9891384436169861841
 
 MojoGrimoire.Parse.Declared.memResult 14917122435060763740
 
@@ -204,25 +206,27 @@ MojoGrimoire.Parse.renameOverloads 10818320851107756477
 
 MojoGrimoire.Parse.callCandidates 10439748794791045299
 
-MojoGrimoire.Parse.untypedList 17469894646272178340
+MojoGrimoire.Parse.untypedList 11945440714536987159
 
-MojoGrimoire.Parse.TyEnv.knownLeaves 17855219799419687742
+MojoGrimoire.Parse.TyEnv.knownLeaves 922591549098209215
 
 MojoGrimoire.Parse.TyEnv.knownLeavesAll 15463362106766339008
 
-MojoGrimoire.Parse.constantArg 690620807658187318
+MojoGrimoire.Parse.constantArg 10166158023542059334
 
-MojoGrimoire.Parse.TyEnv.refResult 16536221790691828623
+MojoGrimoire.Parse.TyEnv.refResult 13520721378280132895
 
-MojoGrimoire.Parse.TyEnv.resArg 7515660496371121158
+MojoGrimoire.Parse.TyEnv.resArg 5618543600858282971
 
-MojoGrimoire.Parse.TyEnv.reusedArgs 14218194817792534000
+MojoGrimoire.Parse.TyEnv.reusedArgs 2094323851141838693
 
 MojoGrimoire.Parse.TyEnv.overloadCall 10305862757536878576
 
-MojoGrimoire.Parse.listSubscript 6346157677968905207
+MojoGrimoire.Parse.listSubscript 14795068688696287096
 
 MojoGrimoire.Parse.runtimeIndex 12335611687646492295
 
-MojoGrimoire.Parse.sequenceMethodName 18371034203699738490
+MojoGrimoire.Parse.sequenceMethodName 2193512233016499507
+
+MojoGrimoire.Parse.genericIndexArg 13740909591431573889
 ```

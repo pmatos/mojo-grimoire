@@ -24,10 +24,10 @@ is temporary, since the goal is a specification of the whole of Mojo.
 These constructs are outside the subset today.
 
 - a string literal outside a message in `Error` or `raise` or an argument of `print`.
-- a subscript, explicit length or reversal of a range, an annotation
-  naming the overloaded `range` on a range initializer or parameter,
-  a write or reference to a field of one of the two forms without a
-  stride, or a `for` over anything other than a range, a list or a list iterator.
+- reversal or a private count of a range, an annotation naming the
+  overloaded `range` on a range initializer or parameter, a call of
+  `bounds` or a bare method name used as a value on a range.
+- a `for` over anything other than a range, a list or a list iterator.
 - some uses of a function of the program as a value: its name with `^`,
   a subscript, a field or a method, and the value of a function that has
   an overload, a `ref` parameter or a reference result (`thinValue`). Its
@@ -63,11 +63,14 @@ that need no types apply to the program as written, before inference
 rewrites `p += e` and a `print` statement that is a call into other forms.
 Docstrings are no string literals of the program.
 
-The program is outside the subset wherever the construct stands, whatever
+The program is outside the subset wherever one of these constructs stands, whatever
 other error it has. The first construct in the order of the file is
 reported, at the line where the statement that holds it starts, or for an
 overload at the line of the `def` that repeats the name, as
 `outside the subset: line N: MESSAGE`.
+
+A range length depends on the state at the call. Only a request that
+actually reaches a count above `Int.MAX` is outside the subset.
 
 :::readable MojoGrimoire.Parse.outSelfOutside
 *Definition: a construct found without its body.* A free function with
@@ -156,19 +159,19 @@ MojoGrimoire.Parse.outSelfOutside 11108583560743598299
 
 MojoGrimoire.Parse.funValue 8318866092176132597
 
-MojoGrimoire.Parse.Place.outside 7600444949696569867
+MojoGrimoire.Parse.Place.outside 6528137929580577597
 
-MojoGrimoire.Parse.Place.outsideTarget 5549619597093229624
+MojoGrimoire.Parse.Place.outsideTarget 13974361813865701308
 
-MojoGrimoire.Parse.Expr.outside 14630477695922439679
+MojoGrimoire.Parse.Expr.outside 5052838790367188103
 
 MojoGrimoire.Parse.Expr.listOutside 13422048884796963603
 
-MojoGrimoire.Parse.Expr.listOutsidePrint 9091082778086274416
+MojoGrimoire.Parse.Expr.listOutsidePrint 12986042949983159642
 
 MojoGrimoire.Parse.foundIn 5896131624561175104
 
-MojoGrimoire.Parse.Stmt.outside 13720866235550136282
+MojoGrimoire.Parse.Stmt.outside 2356003855168715776
 
 MojoGrimoire.Parse.Stmt.blockOutside 6612200030747391726
 
@@ -178,7 +181,7 @@ MojoGrimoire.Parse.FunDecl.outside 84632644658999873
 
 MojoGrimoire.Parse.outsideSubset 2358125930327192731
 
-MojoGrimoire.Parse.parseSubset 6254141117710255040
+MojoGrimoire.Parse.parseSubset 17123015434059178608
 
 MojoGrimoire.Parse.thinValue 5580230917136495766
 ```

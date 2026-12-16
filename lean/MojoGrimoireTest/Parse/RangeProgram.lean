@@ -14,6 +14,9 @@ def program (body : List String) (before : List String := []) (raises := false) 
 def result (body : List String) (before : List String := []) (raises := false) : Option Outcome :=
   (parseSubset (program body before raises)).toOption.map (run · 10000)
 
+def prints (body out : List String) (before : List String := []) (raises := false) : Bool :=
+  result body before raises == some (.finished out)
+
 def rejects (body : List String) (kind : String) (before : List String := [])
     (raises := false) : Bool :=
   match result body before raises with

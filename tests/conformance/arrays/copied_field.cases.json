@@ -1,0 +1,15 @@
+{"template": "copied_field.template", "cases": [
+{"name": "copied_field_j4a_00", "statements": ["var p = PT(t, m[t], t)\nprint(p.r.n, p.k, p.s.n)"], "outcome": "finished", "stdout": ["del Q 1", "del Q 8", "del C 30", "--", "get T 2", "2 2 2", "after"]},
+{"name": "copied_field_j4a_01", "statements": ["var p = PT(t, m[t], u)\nprint(p.r.n, p.k, p.s.n)"], "outcome": "finished", "stdout": ["del Q 1", "del Q 8", "del C 30", "--", "get T 2", "2 2 50", "after"]},
+{"name": "copied_field_j4a_02", "statements": ["var p = PT(u, m[t], t)\nprint(p.r.n, p.k, p.s.n, t.n)"], "outcome": "finished", "stdout": ["del Q 1", "del Q 8", "del C 30", "--", "get T 2", "50 2 2 2", "after"]},
+{"name": "copied_field_j4a_07", "statements": ["var p = PQ(q, n[q], e^)\nprint(p.r.n, p.k, p.s.n)"], "outcome": "finished", "stdout": ["del C 30", "--", "get Q 2", "del Q 2", "1 2 8", "del Q 1", "del Q 8", "after"]},
+{"name": "copied_field_j4a_10", "statements": ["try:\n    var p = PQ(q, n[e], q)\n    print(p.k)\nexcept err:\n    print(\"caught\", err)"], "outcome": "finished", "stdout": ["del C 30", "--", "get Q 9", "del Q 9", "del Q 1", "del Q 1", "caught bad", "after"]},
+{"name": "copied_field_j4a_11", "statements": ["try:\n    var p = PQ(Q(4), n[e], q)\n    print(p.k)\nexcept err:\n    print(\"caught\", err)"], "outcome": "finished", "stdout": ["del C 30", "--", "get Q 9", "del Q 9", "del Q 4", "del Q 1", "caught bad", "after"]},
+{"name": "copied_field_j4a_12", "statements": ["try:\n    var p = PM(q, c, n[e], q)\n    print(p.k)\nexcept err:\n    print(\"caught\", err)"], "outcome": "finished", "stdout": ["--", "del C 30", "get Q 9", "del Q 9", "del C 30", "del Q 1", "del Q 1", "caught bad", "after"]},
+{"name": "copied_field_j4a_13", "statements": ["vt(t, m[t], t)"], "outcome": "finished", "stdout": ["del Q 1", "del Q 8", "del C 30", "--", "get T 2", "vt 1 2 2", "after"]},
+{"name": "copied_field_j4a_16", "statements": ["rq(q, n[q], q)"], "outcome": "finished", "stdout": ["del Q 8", "del C 30", "--", "get Q 2", "rq 2 2 2", "del Q 2", "after"]},
+{"name": "copied_field_j4a_17", "statements": ["rt(t, m[t], t)"], "outcome": "finished", "stdout": ["del Q 1", "del Q 8", "del C 30", "--", "get T 2", "rt 2 2 2", "after"]},
+{"name": "copied_field_j4a_18", "statements": ["vt(u, m[t], t)"], "outcome": "finished", "stdout": ["del Q 1", "del Q 8", "del C 30", "--", "get T 2", "vt 50 2 2", "after"]},
+{"name": "copied_field_j4a_19", "statements": ["try:\n    vq(q, n[e], q)\nexcept err:\n    print(\"caught\", err)"], "outcome": "finished", "stdout": ["del C 30", "--", "get Q 9", "del Q 9", "del Q 1", "del Q 1", "caught bad", "after"]},
+{"name": "copied_field_j4a_20", "statements": ["try:\n    rq(q, n[e], Q(4))\nexcept err:\n    print(\"caught\", err)"], "outcome": "finished", "stdout": ["del C 30", "--", "get Q 9", "del Q 9", "del Q 4", "del Q 1", "caught bad", "after"]}
+]}

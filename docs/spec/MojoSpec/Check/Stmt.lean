@@ -82,11 +82,10 @@ element of an `Int`,
 it locates the `Int` before it evaluates the value, as `__setitem__` takes
 it as `self`, so the value may not invalidate that location, and reads
 the index, an argument of `__setitem__`, once the value is evaluated, so
-the value may not invalidate a place the index is read from. As
-`p op= e` is read as `p = p op e`, which evaluates the indices of `p`
-twice where Mojo evaluates them once, `p = p op e` into the
-element of an `Int` is rejected as `notAList`, unless each
-index of `p` is a constant or a variable. A loop whose body can reach
+the value may not invalidate a place the index is read from. The
+rule for statements below covers augmented assignments.
+
+A loop whose body can reach
 its end and leaves a part moved out, a part that may hold a value, a
 touched part, a piece or an invalidated reference that the state before
 the loop lacks is checked once more from the state before it with those
@@ -117,7 +116,7 @@ an undeclared `zz`. Literal elements move when their literal is built,
 after the arguments have been evaluated (`checkPrintMoves`).
 :::
 
-:::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue
+:::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue (pin := MojoGrimoire.Check.rangeIndexed)
 *Rule: initializing values.* A value that initializes a declared variable,
 a place assigned to, or a function's result must have its type, to which
 a function's name converts as `valueAt` says. A literal's elements
@@ -135,7 +134,8 @@ does not fit before its copy (`misfitFirst`), and so does any other value; when 
 typed first (`valueOwn`), its copies included: a literal with no type
 expected in full, and any other value as an argument's (`argOwn`), a
 call by reference, and any other argument as its own expression, but a
-place through a struct's getter. A subscript of
+place through a struct's getter. A range element and its integer
+lanes still type their indices here. A subscript of
 a struct that has a setter and no getter is `missingMethod` of its
 getter, before its index and the arguments after it. A literal
 $`[e^*]_{\mathsf{Int}}` of any length but 1 initializes an
@@ -152,11 +152,12 @@ function owns it, as Mojo does; any other returned expression is checked as
 an expression, so a place is copied implicitly.
 :::
 
-:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkDecl MojoGrimoire.Check.checkDiscardDecl MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple (pin := MojoGrimoire.Check.cannotEndPart) (pin := MojoGrimoire.Check.touchedAfterMove)
+:::readable MojoGrimoire.Check.checkDeclInput MojoGrimoire.Check.checkDecl MojoGrimoire.Check.checkDiscardDecl MojoGrimoire.Check.checkAssign MojoGrimoire.Check.listUnknown MojoGrimoire.Check.rejectBinarySelf MojoGrimoire.Check.checkSimple (pin := MojoGrimoire.Check.cannotEndPart) (pin := MojoGrimoire.Check.touchedAfterMove) (pin := MojoGrimoire.Check.rangeIndexBase)
 *Rule: statements.* Assigning to the method `xs.index` gives
 `immutablePlace` once the indices in the receiver have been checked.
 A statement that holds no block is checked so; an
 `if` and a loop are checked by the rule of blocks, in the next section.
+A range subscript follows the rule for computed values (`rangeIndexBase`).
 
 * $`\mathsf{var}~x : t~(= e)^?` needs a $`t` in which no variable hides
   a name and that names no struct the program does not declare, before
@@ -244,9 +245,9 @@ A statement that holds no block is checked so; an
   `__setitem__`, is read once the value is evaluated, so the value may not
   invalidate a place it is read from. As $`p \mathbin{op}= e`
   is read as $`p = p \mathbin{op} e`, which evaluates the indices of $`p`
-  twice where Mojo evaluates them once, such an assignment
-  into the element of an $`\mathsf{Int}` is $`\mathsf{notAList}`, unless
-  every index of $`p` is plain;
+  twice where Mojo evaluates them once, such an assignment to an
+  integer lane outside a range getter gives $`\mathsf{notAList}`
+  unless each index is a constant or variable.
 * an expression statement checks its expression, once `checkSetter` has
   checked what a setter call needs. One that is a place, $`p\,\hat{}`
   included, is only typed and located (`locateReads`): it is neither
@@ -310,29 +311,33 @@ MojoGrimoire.Check.cannotEndPart 10485025801045004826
 
 MojoGrimoire.Check.touchedAfterMove 3732461358261770111
 
-MojoGrimoire.Check.checkExpr 3223054206876701945
+MojoGrimoire.Check.checkExpr 7065650413709393334
 
-MojoGrimoire.Check.checkPrintArg 2346359158614671544
+MojoGrimoire.Check.checkPrintArg 17644301985235032824
 
-MojoGrimoire.Check.argOwn 11424900801282853971
+MojoGrimoire.Check.argOwn 16175614431617211028
 
-MojoGrimoire.Check.valueOwn 258840664162688772
+MojoGrimoire.Check.valueOwn 18254672744115346114
 
-MojoGrimoire.Check.checkInitValue 4628109723246940050
+MojoGrimoire.Check.checkInitValue 16449008503852017249
 
-MojoGrimoire.Check.checkReturnValue 674934080928439448
+MojoGrimoire.Check.checkReturnValue 16263001174950432114
 
-MojoGrimoire.Check.checkDeclInput 16349789700963039255
+MojoGrimoire.Check.checkDeclInput 12360943897765031339
 
-MojoGrimoire.Check.checkDecl 15625780142977622487
+MojoGrimoire.Check.checkDecl 14851259577361328184
 
-MojoGrimoire.Check.checkDiscardDecl 5179482387817685729
+MojoGrimoire.Check.checkDiscardDecl 4312740950627422233
 
-MojoGrimoire.Check.checkAssign 568911919057145678
+MojoGrimoire.Check.checkAssign 17314519170984167306
 
-MojoGrimoire.Check.listUnknown 1330773240797464560
+MojoGrimoire.Check.listUnknown 3192217245936991186
 
-MojoGrimoire.Check.rejectBinarySelf 3290031353621367521
+MojoGrimoire.Check.rejectBinarySelf 10912181247694184113
 
-MojoGrimoire.Check.checkSimple 13683685819196490438
+MojoGrimoire.Check.checkSimple 16396821850175783052
+
+MojoGrimoire.Check.rangeIndexed 2834710257749250333
+
+MojoGrimoire.Check.rangeIndexBase 14057351574673965171
 ```

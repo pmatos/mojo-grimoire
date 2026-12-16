@@ -1,5 +1,6 @@
 import VersoManual
 import MojoGrimoire.Check.Places
+import MojoGrimoire.Check.Stmt
 import MojoSpecSite.ReadableElab
 
 open Verso.Genre Manual
@@ -21,10 +22,11 @@ its variable, how a place has a type and a value, how a place reached
 through a reference resolves to its origins, and which references a
 change invalidates.
 
-:::readable MojoGrimoire.Check.findVar MojoGrimoire.Check.lookup MojoGrimoire.Check.setVar MojoGrimoire.Check.setVar.go
+:::readable MojoGrimoire.Check.findVar MojoGrimoire.Check.lookup MojoGrimoire.Check.setVar MojoGrimoire.Check.setVar.go MojoGrimoire.Check.bindsSourceName
 *Definition: variables in scope.* A name refers to the innermost variable in
 scope with that name, if there is one, and updating a variable replaces
-the innermost variable with its name. A name that nothing in scope
+the innermost variable with its name. This includes a loop counter
+even when an outer variable has the same name. A name that nothing in scope
 has is rejected (`unknownName`).
 :::
 
@@ -37,11 +39,12 @@ give different element types. Supplying the same list twice in an array
 literal of iterators violates argument exclusivity.
 :::
 
-:::readable MojoGrimoire.Check.elemOf MojoGrimoire.Check.indexedOf MojoGrimoire.Check.fixedLength MojoGrimoire.Check.memberTy MojoGrimoire.Check.placeTy MojoGrimoire.Check.placeTy.liftM MojoGrimoire.Check.rebase MojoGrimoire.Check.resolvePlace MojoGrimoire.Check.requireInit MojoGrimoire.Check.typedPrefix MojoGrimoire.Check.requireReadable MojoGrimoire.Check.readPlace
+:::readable MojoGrimoire.Check.elemOf MojoGrimoire.Check.indexedOf MojoGrimoire.Check.fixedLength MojoGrimoire.Check.memberTy MojoGrimoire.Check.placeTy MojoGrimoire.Check.placeTy.liftM MojoGrimoire.Check.rebase MojoGrimoire.Check.resolvePlace MojoGrimoire.Check.requireInit MojoGrimoire.Check.typedPrefix MojoGrimoire.Check.requireReadable MojoGrimoire.Check.readPlace MojoGrimoire.Check.subscriptType
 *Definition: reading a place.* The type of a place is the type of its
 variable, then of each field or element on the way. A list's `_len`
-is an `Int` place with the mutability of the list. Only a list or an
-array has elements, and $`p\,\hat{}` has the type of $`p`. An index
+is an `Int` place with the mutability of the list. Lists and arrays
+have element places. A range subscript gives an element by value.
+The transfer $`p\,\hat{}` has the type of $`p`. An index
 may also go into an $`\mathsf{Int}`, a SIMD vector of width 1, whose one
 element, at index 0, is the $`\mathsf{Int}` itself. An array of
 $`n` elements, and an $`\mathsf{Int}`, fix how many elements they have:
@@ -61,12 +64,23 @@ A bare `xs.index` cannot form a method closure. Assigning to it requires
 a mutable place. The same restriction on assignment applies to $`\mathtt{\_\_init\_\_}` and
 $`\mathtt{\_\_deinit\_\_}` and to the methods of a range (`memberTy`).
 A place reached through a reference resolves to the same place in each of
-its origins, the reference's variable replaced by the origin; any other
-place resolves to itself. Replacing the variable of a place keeps each
+its origins, replacing the reference variable or the call that supplies
+the reference with that origin. Any other place resolves to itself.
+Replacing the root of a place keeps each
 $`\hat{}` on the way.
 Both rejections are checks of the flow phase, which the type phase skips
 (`flowCheck`): there every variable is whole and no reference is
 invalidated.
+:::
+
+:::readable MojoGrimoire.Check.rangeIndexed MojoGrimoire.Check.rangeIndexBase.indexed MojoGrimoire.Check.rangeIndexBase (pin := MojoGrimoire.Check.checkAssign) (pin := MojoGrimoire.Check.subscriptType)
+*Places through a range subscript.* The result of `r[i]` and any
+lane of that value, such as `r[i][0]`, count as computed values
+when deciding whether a place can be changed. An invalid index
+earlier in the path keeps its own error. Assigning to `r[i]` gives
+`immutablePlace` after typing the index. Assigning to `r[i][0]` first
+checks the type of the value passed to the lane setter. This rule
+also applies to augmented assignments with a computed index.
 :::
 
 :::readable MojoGrimoire.Check.shapeOf MojoGrimoire.Check.inPlace MojoGrimoire.Check.invalidates MojoGrimoire.Check.placeShapes MojoGrimoire.Check.intIndexed
@@ -124,7 +138,7 @@ MojoGrimoire.Check.iteratorOrigins 17371001191730988156
 
 MojoGrimoire.Check.iteratorArrayAccess 1551847523491057675
 
-MojoGrimoire.Check.iteratorSources 15101940866966183846
+MojoGrimoire.Check.iteratorSources 2574748578341646490
 
 MojoGrimoire.Check.iteratorArray 6530920367845266144
 
@@ -138,15 +152,15 @@ MojoGrimoire.Check.setVar.go 1544094974719714913
 
 MojoGrimoire.Check.elemOf 16307302913543363375
 
-MojoGrimoire.Check.indexedOf 2945877354240850136
+MojoGrimoire.Check.indexedOf 8438167673047722948
 
 MojoGrimoire.Check.fixedLength 3706087916435022318
 
-MojoGrimoire.Check.placeTy 16000214163726925557
+MojoGrimoire.Check.placeTy 16020275587218843088
 
 MojoGrimoire.Check.placeTy.liftM 16312255200435881585
 
-MojoGrimoire.Check.rebase 10783143149041103611
+MojoGrimoire.Check.rebase 9292892755861848633
 
 MojoGrimoire.Check.resolvePlace 14355732932889609853
 
@@ -154,7 +168,7 @@ MojoGrimoire.Check.requireInit 16662098213804381070
 
 MojoGrimoire.Check.readPlace 8865780632179768408
 
-MojoGrimoire.Check.shapeOf 18084173802119025144
+MojoGrimoire.Check.shapeOf 14199761002626195282
 
 MojoGrimoire.Check.invalidates 4157518586562438280
 
@@ -162,7 +176,7 @@ MojoGrimoire.Check.intIndexed 15155628736128652149
 
 MojoGrimoire.Check.memberTy 11690357710152308558
 
-MojoGrimoire.Check.rejectLackedMember 7145365546867256718
+MojoGrimoire.Check.rejectLackedMember 18317324354543260983
 
 MojoGrimoire.Check.typeField 16089317557444497559
 
@@ -174,7 +188,19 @@ MojoGrimoire.Check.placeShapes 15821696981922980376
 
 MojoGrimoire.Check.requireReadable 7594069398146837804
 
-MojoGrimoire.Check.typedPrefix 10484748624044911243
+MojoGrimoire.Check.typedPrefix 2457486223890529553
 
 MojoGrimoire.Check.inPlace 11467068653535356658
+
+MojoGrimoire.Check.rangeIndexed 2834710257749250333
+
+MojoGrimoire.Check.checkAssign 17314519170984167306
+
+MojoGrimoire.Check.bindsSourceName 13531871300622531402
+
+MojoGrimoire.Check.rangeIndexBase.indexed 3881423975916570915
+
+MojoGrimoire.Check.subscriptType 15978025323898062930
+
+MojoGrimoire.Check.rangeIndexBase 14057351574673965171
 ```

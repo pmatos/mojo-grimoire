@@ -142,13 +142,15 @@ def checkRange (prog : Program) (use : RangeUse) (args : List Expr)
   pure (result (if boolean then .bool else .int))
 
 /-- Resolve a method call with the given arguments, whether the result
-is used as a value or a reference. A range cannot initialize a scalar
-through its overloaded constructor.
+is used as a value or a reference. A slice cannot supply a range's
+index. A range cannot initialize a scalar through its overloaded constructor.
 Inspect open literals element by element: one mixed or unresolved
 element can leave the entire literal without a type. Type the arguments
 before reporting the misfit. -/
 def resolveMethodArgs (prog : Program) (t : Ty) (m : Name) (args : List Expr)
     (typing : CheckM Unit) : CheckM Signature := do
+  if (rangeType? t).isSome && (sliced m).isSome then
+    rejectAfter typing (.typeMismatch .int .unknown)
   if m == "__init__" && (t matches .int | .bool) then
     if ← args.anyM containsRange then
       rejectAfter typing (.noMatchingMethod m)
@@ -174,13 +176,16 @@ def checkIteration (prog : Program) (f : Name) (args : List Expr) (typing : Chec
   let [a] := args |
     rejectAfter typing (if advance then .arityMismatch f 1 args.length else .noMatchingInit .unknown)
   let some t ← operandTy.rangeArgTy prog a | rejectAfter typing fallback
-  let result := iterationResult f t
-  if result.isNone then
+  let iterator (ty : Ty) := Param.mk .mutable "iterator" ty
+  let some u := iterationResult f t | do
     unless iterationMisfit t do rejectAfter typing fallback
     unless advance do rejectAfter typing (.noMatchingInit .unknown)
-  let params := [if advance then Param.mk .mutable "iterator" t else ⟨.read, "iterable", t⟩]
+    -- A scalar leaves the iterator type unresolved. A place must be
+    -- mutable first, but an Int lane must fit before write-back (#222).
+    discard (check [iterator .unknown])
+    throw (.typeMismatch .unknown t)
+  let params := [if advance then iterator t else ⟨.read, "iterable", t⟩]
   let marks ← check params
-  let some u := result | throw (.typeMismatch .unknown t)
   checkRaises advance
   finishCall prog false false f ⟨none, params, u, none, false⟩ args marks
 

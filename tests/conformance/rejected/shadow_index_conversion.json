@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to '__getitem__': value passed to 'value' cannot be converted from 'IntLiteral[2]' to 'Bool'"
+}

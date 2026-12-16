@@ -66,11 +66,12 @@ These rules apply both when expressions first receive their types and
 when a comparison gives an open literal a new expectation.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.rangeResult MojoGrimoire.Parse.TyEnv.iterationType MojoGrimoire.Parse.TyEnv.methodResult (pin := MojoGrimoire.Parse.rangeElement) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod)
+:::readable MojoGrimoire.Parse.TyEnv.rangeResult MojoGrimoire.Parse.TyEnv.iterationType MojoGrimoire.Parse.TyEnv.methodResult (pin := MojoGrimoire.Parse.rangeElement) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder)
 *Element type.* The first argument gives the scalar type, through
 the first element of any open literals around it. A Boolean argument
 gives a range of Booleans for typing the surrounding expression.
-This includes an element taken by either `next` or `__next__`.
+This includes an element taken by `next` or `__next__`, or read
+by the range getter. A length always has type `Int`.
 The numeric constraint applies at instantiation. A call with the
 wrong number of bounds has no result type. A method of a range
 called with the wrong number of arguments also supplies no type
@@ -159,7 +160,9 @@ as the two are read in turn.
 :::
 
 ```pins
-MojoGrimoire.Check.rangeMethod 7971316383942189366
+MojoGrimoire.Check.rangeMethod 6985041296482454891
+
+MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
 
 MojoGrimoire.Check.iterationResult 8210781129244449919
 
@@ -171,29 +174,29 @@ MojoGrimoire.Check.declaredResult 12604033123774688540
 
 MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
-MojoGrimoire.Parse.rangeElement 11708473637119981963
+MojoGrimoire.Parse.rangeElement 483329143770831779
 
-MojoGrimoire.Parse.TyEnv.indexCall 18068893722664524353
+MojoGrimoire.Parse.TyEnv.indexCall 13378708238595758649
 
-MojoGrimoire.Parse.TyEnv.printArg 17316005498433630782
+MojoGrimoire.Parse.TyEnv.printArg 14870058473934355965
 
 MojoGrimoire.Parse.openLiteralTy 16886752275752808907
 
 MojoGrimoire.Parse.elemExpected 9424719100606871846
 
-MojoGrimoire.Parse.foldable 12915437661058132691
+MojoGrimoire.Parse.foldable 7843822730796230394
 
 MojoGrimoire.Parse.literalResult 4703434776306969546
 
-MojoGrimoire.Parse.TyEnv.leafTy 11487243363264998932
+MojoGrimoire.Parse.TyEnv.leafTy 14198358588757628545
 
 MojoGrimoire.Parse.TyEnv.literalFit 14059044543708670346
 
-MojoGrimoire.Parse.TyEnv.heldCopy 5050120763313924476
+MojoGrimoire.Parse.TyEnv.heldCopy 13594151150020216059
 
 MojoGrimoire.Parse.converts 522835092726115506
 
-MojoGrimoire.Parse.TyEnv.retype 13839711495891903312
+MojoGrimoire.Parse.TyEnv.retype 8848143189707749370
 
 MojoGrimoire.Parse.TyEnv.retypeList 6131890073734193968
 
@@ -201,7 +204,7 @@ MojoGrimoire.Parse.TyEnv.compared 11145305789585352123
 
 MojoGrimoire.Parse.lenConverted 10627972790977335799
 
-MojoGrimoire.Parse.literalArg 4475186680281743799
+MojoGrimoire.Parse.literalArg 14587142475168977513
 
-MojoGrimoire.Parse.literalsInTurn 4250495877752634444
+MojoGrimoire.Parse.literalsInTurn 3387991097961739528
 ```

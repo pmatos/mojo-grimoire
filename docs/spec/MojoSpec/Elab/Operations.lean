@@ -56,13 +56,17 @@ literal reads `g.n` once it is built, `g` dies then, after `k()`. Among
 the elements of a literal that stands (`Ctx.inTurn`), an inner literal
 is made explicit in its turn instead, as an operation of its own: what
 it last uses dies once it is built, before the next element is
-evaluated. A `var` argument
+evaluated. The literal that a subscript assignment assigns is made
+explicit as such a value is, while what the index reads lives
+(`assigned`). The right operand of a reflected operator is read before
+what the left one reads late (`afterRest`). A `var` argument
 that is a transfer is not destroyed with the operands: the call moves it
 once they are read (`transferredArgs`), and it stays live until then. A
-subscript read late whose getter returns a value is read only
+subscript read late is read only
 once every operand is evaluated: it is made explicit with the slots live
-then and those of the subscripts read late after it, so its getter
-destroys what it last uses right after it is called, while the places of
+then, those of the subscripts read late after it, those that the
+literals after it read (`lateUses`), and what a reference that its
+getter returns points into (`getterKeeps`), so its getter destroys what it last uses right after it is called, while the places of
 those read late before it, and what the later operands use, live as its
 arguments are evaluated, in operand order.
 Each operand receives the originals that its getters may release after
@@ -119,7 +123,9 @@ the slots live once it is evaluated: the call it is passed to uses $`x` by
 reference, as it uses a place, so $`x` dies with the values that the call
 or the reference it returns last uses.
 
-The indices of a place are made explicit together with what the place
+A call supplying a place keeps the returned location live while the
+following fields and subscripts are selected. Its own operands can
+release values at the call. The indices are made explicit together with what the place
 uses, transfers and destroys (`elabPlaceSum`): each index first, then the
 place it indexes, which keeps live what the index uses. `elabPlace` is the
 explicit place alone, with the origins that are released after a store.
@@ -137,27 +143,27 @@ on each path without traversing that operand again.
 :::
 
 ```pins
-MojoGrimoire.Elab.droppedIn 14384944964625571009
+MojoGrimoire.Elab.droppedIn 10146276379004629903
 
 MojoGrimoire.Elab.droppedList 15373149855560703649
 
-MojoGrimoire.Elab.elabExpr 2462006212291541880
+MojoGrimoire.Elab.elabExpr 109879987363900601
 
-MojoGrimoire.Elab.elabOps 529200279643161220
+MojoGrimoire.Elab.elabOps 17245862948684412851
 
-MojoGrimoire.Elab.elabLate 16592710162809197073
+MojoGrimoire.Elab.elabLate 10936960588329611248
 
 MojoGrimoire.Elab.elabPlace 14691967027537707034
 
-MojoGrimoire.Elab.isPlace 10151373798584399529
+MojoGrimoire.Elab.isPlace 11798480243957429848
 
 MojoGrimoire.Elab.isPlace_iff 17284057226910010098
 
-MojoGrimoire.Elab.indexEarly 17932030387998760168
+MojoGrimoire.Elab.indexEarly 13031569026977232967
 
 MojoGrimoire.Elab.indexExpr 8155627077838371348
 
-MojoGrimoire.Elab.elabPlaceSum 8118098540671646248
+MojoGrimoire.Elab.elabPlaceSum 2865864245171395820
 
 MojoGrimoire.Elab.elabPlaceSum_out 3509641019497310761
 

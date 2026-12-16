@@ -14,8 +14,8 @@ The spelling of a finite value depends on the precision used for printing.
 It can have more digits than a decimal literal that produced the value.
 
 :::readable MojoGrimoire.Core.FloatFormat.printFormat (pin := MojoGrimoire.Core.ScalarFloat.round) (pin := MojoGrimoire.Core.ScalarFloat.ofLiteral)
-For `Float64` and the eight-bit formats, choose a decimal that rounds
-back to the value in `Float64` precision. For `Float32`, `Float16`
+For `Float64` and the four ordinary eight-bit formats, choose a decimal
+that rounds back to the value in `Float64` precision. For `Float32`, `Float16`
 and `BFloat16` use `Float32` precision. Widening to the precision used
 for printing preserves the value exactly. For example, the number
 $`2^{-16}` prints as `1.52587890625e-05` in `Float8_e5m2` and as

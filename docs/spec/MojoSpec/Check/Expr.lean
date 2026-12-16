@@ -27,7 +27,7 @@ and the arguments of `range` as `MojoGrimoire.Check.Range` says.
 Temporary expressions added by the destruction of values fill and
 release hidden variables.
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.printArg MojoGrimoire.Check.printArgs MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.printArg MojoGrimoire.Check.printArgs MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (pin := MojoGrimoire.Check.checkConstantIndex) (pin := MojoGrimoire.Check.passIntElem) (pin := MojoGrimoire.Check.subscript) (pin := MojoGrimoire.Check.listIndexOrder) (pin := MojoGrimoire.Check.rejectHiddenIndex) (pin := MojoGrimoire.Check.checkDeref) (pin := MojoGrimoire.Check.lenMisfit) (pin := MojoGrimoire.Check.lenCall)
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
@@ -38,7 +38,8 @@ type:
   body of a handler grant that permission. The bare `raise` also
   needs a current error;
 * the indices of a place are checked (`indicesOf`) as Mojo types
-  the place, from its variable outward: each place that a subscript
+  the place, starting at its variable or the call returning its
+  location. Each place that a subscript
   indexes is typed before its index, so that an unknown variable or
   field, or a type that cannot be indexed, comes before the index's
   error, and each index is checked once (`checkIndices`); a place
@@ -83,7 +84,9 @@ type:
   the element type (`checkCursor`).
   The errors of a call come in Mojo's order (`callOrder`): each
   argument's own expression first, typed by `ownArgs`, a literal by its
-  elements, then the number of arguments, each argument's type and
+  elements. A subscript on a variable named `List` or `Array` keeps
+  its index error here (`rejectHiddenIndex`). Next come the number of
+  arguments, each argument's type and
   mutability, the implicit copies, and last the exclusivity of the
   arguments passed by reference. An operand is typed without the
   releases around it, which come after it is evaluated (`typeArg`,
@@ -156,12 +159,13 @@ type:
   converted literals (`checkPrintMoves`). The call has type $`\mathsf{None}`;
 * the methods of a list take it `mut`, so they need a list the function
   may change; `len(e)`, when the program declares no function or struct
-  `len` and no variable hides it, takes one list, array or $`\mathsf{Int}`
+  `len` and no variable hides it, takes one list, array, range or $`\mathsf{Int}`
   and gives an $`\mathsf{Int}`: a place
   argument, or a call that returns a reference that is a located
-  operand, is read, not copied. A $`\mathsf{Bool}`, `None` or a struct,
-  or another number of arguments, fits no overload of `len`:
-  `noMatchingInit`, found by `lenCall` before any argument is read. A literal argument has the type that inference gives it
+  operand, is borrowed for reading. A $`\mathsf{Bool}`, `None`, a user-defined
+  struct or another number of arguments fits no overload of `len`.
+  This gives `noMatchingInit` at `lenCall` before any argument is read.
+  A literal argument has the type that inference gives it
   (`inferLenLiteral`), the array it initializes, so a misfit inside it
   is `noMatchingInit`, reported after its elements' own errors and before
   its copies (`tierLast`). As for a bare literal, `lenLiteral` takes the
@@ -187,22 +191,23 @@ than `and` and `or`, a list literal and `print`, and the origins of an
 operand among them that is a call that returns a reference and is a
 located operand, are checked again once every operand is, by
 `recheckLocs`; then the call records what it changes.
-A place through the element of an $`\mathsf{Int}` passed `mut` or `ref`
-is rejected by `rejectIntElemArg`, once its indices are checked.
+A lane of an $`\mathsf{Int}` passed `mut` or `ref` supplies a temporary.
+A `mut` temporary must permit writing back to the original place.
 Every index in a place is checked first, and must be an $`\mathsf{Int}`:
 an index of a list or an array is an argument of `__getitem__`, which has
 several overloads, so that a misfit is
-`noMatchingMethod` (`checkIndex`), and one of an $`\mathsf{Int}` a
-type mismatch. An index that is a place, a list literal or a string
-literal is checked by `checkArg`, a list literal index of a list with its
-misfit before its elements' copies (`listIndexOrder`); any other is
-checked in full, its implicit copies included,
-before its misfit, and only the copy of the value that a call returns a
-reference to comes after it (`resultCopyLast`);
-a constant index may not be negative, nor, into an array of $`n`
-elements, $`n` or more, nor, into an $`\mathsf{Int}`, 1 or more. Mojo locates $`q` in $`q[i]` before it
-evaluates $`i`, so $`i` may not invalidate $`q`, and then subscripts
-$`q`, which changes an array that may change (`subscript`). Each $`q\,\hat{}` in a
+`noMatchingMethod` (`checkIndex`). For an $`\mathsf{Int}` or a
+range a wrong index type gives `typeMismatch`. For a list, array or
+range, a place, a list literal or a string literal is checked by
+`checkArg`. A list literal used to index a list or range has its misfit reported
+before its elements' copies (`listIndexOrder`). Any other argument is
+checked in full before its misfit, including implicit copies. Only
+the copy of a value that a call returns a reference to comes after it
+(`resultCopyLast`).
+Mojo locates $`q` in $`q[i]` before evaluating $`i`, so $`i` may not
+invalidate $`q` (`subscript`). It then checks a constant index against
+the receiver's bounds (`checkConstantIndex`). A range has no such bounds.
+Each $`q\,\hat{}` in a
 place needs $`q` whole, as `p^` would, and a value that $`q\,\hat{}`
 could transfer, by the conditions above.
 Before that, $`p\,\hat{}` and each $`q\,\hat{}` in a place is rejected
@@ -254,10 +259,10 @@ so is a literal
 $`[e]_{\mathsf{Int}}` passed `mut` or `ref`, a value read as the operand
 $`e` would be.
 Checking the arguments gives the mark of each.
-A constant index that is negative or past the last element is a check
-of the instantiation phase, which the other phases skip: into an array
-or an `Int`, an error of the body, and into a list, an error that fails
-as a call does (`InstEvent`). A comparison whose left literal holds an
+Constant bounds are checked at instantiation. An index outside
+the bounds of an array or an `Int` gives an error of the body.
+A negative list index fails as a call does (`InstEvent`).
+A comparison whose left literal holds an
 inner literal of another length where an $`\mathsf{Int}` is expected
 converts that literal, and its constraint fails when the call is
 instantiated. A source-visible destruction is checked at its annotated use. Getter operands retain their receiver and their cleanup until the consuming operation loads them.
@@ -268,35 +273,51 @@ directly. Other values are read by reference at a printable type.
 :::
 
 ```pins
-MojoGrimoire.Check.printArg 15293924028800087010
+MojoGrimoire.Check.lenMisfit 16322376998307739407
+
+MojoGrimoire.Check.lenCall 17116009174384541677
+
+MojoGrimoire.Check.printArg 4384614892042078080
 
 MojoGrimoire.Check.printArgs 2881642885578557092
 
-MojoGrimoire.Check.checkExprAs 18012544169503548709
+MojoGrimoire.Check.checkExprAs 17631487211768997156
 
-MojoGrimoire.Check.typeArg 11492365857725290003
+MojoGrimoire.Check.typeArg 15035538952028381830
 
 MojoGrimoire.Check.typeArgs 4008285502710225545
 
-MojoGrimoire.Check.ownArgs 10626793028412460417
+MojoGrimoire.Check.ownArgs 2716356269219544601
 
-MojoGrimoire.Check.literalElems 13514370294268006688
+MojoGrimoire.Check.literalElems 12693191289644148271
 
 MojoGrimoire.Check.lenLiteral 1644529526188542079
 
-MojoGrimoire.Check.lenFirst 3753586299995777342
+MojoGrimoire.Check.lenFirst 17232280586366103206
 
-MojoGrimoire.Check.checkArgs 9549107640225626233
+MojoGrimoire.Check.checkArgs 8676732775400180892
 
-MojoGrimoire.Check.checkArg 10716167138760434174
+MojoGrimoire.Check.checkArg 9624884089745900663
 
 MojoGrimoire.Check.checkIndices 16093215046157547062
 
-MojoGrimoire.Check.indicesOf 16058994146487492807
+MojoGrimoire.Check.indicesOf 7537164363970270672
 
-MojoGrimoire.Check.checkIndex 14751566459056970083
+MojoGrimoire.Check.checkIndex 16934724144315263977
 
 MojoGrimoire.Check.requireOwnOrigin 10637229569018778476
 
-MojoGrimoire.Check.typePlace 3853995238058326097
+MojoGrimoire.Check.typePlace 15825116014065804896
+
+MojoGrimoire.Check.checkConstantIndex 14322305353298654788
+
+MojoGrimoire.Check.passIntElem 14818249571147026229
+
+MojoGrimoire.Check.subscript 2603744989080683653
+
+MojoGrimoire.Check.listIndexOrder 14514557277036112596
+
+MojoGrimoire.Check.rejectHiddenIndex 12638417337651541183
+
+MojoGrimoire.Check.checkDeref 14617529561183839935
 ```

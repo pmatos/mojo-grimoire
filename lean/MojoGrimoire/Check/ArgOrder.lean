@@ -73,16 +73,16 @@ def misfitBeforeCopies {α : Type} (typing : CheckM Unit) (check : CheckM α) : 
     throw (← retryCopies check err)
 
 /-- Runs `check`, the match of an index of a place of type `base`. For a
-list, whose `__getitem__` takes no literal, the misfit of one comes before
+list or range, whose `__getitem__` takes no literal, its misfit comes before
 the copies that its match makes, but after an error that `typing` finds in
 the own expressions of its elements. An index of an array, or of another
 type, keeps its elements' copies first, since the compiler converts the
 literal to the element type there (#386). -/
 def listIndexOrder {α : Type} (base : Option Ty) (typing : CheckM Unit) (check : CheckM α) :
     CheckM α :=
-  match base with
-  | some (.list _) => misfitBeforeCopies typing check
-  | _ => check
+  if (base matches some (.list _)) || (base.bind rangeType?).isSome then
+    misfitBeforeCopies typing check
+  else check
 
 /-- The error that `x`, the match of an argument with its parameter, reports
 once it failed with `err`. An error of a later phase than the type phase
@@ -137,6 +137,11 @@ def lateCheck {α : Type} (prog : Program) (rest : Option (CheckError → CheckM
 for, a list's or an array's (`checkArgs`, `literalCallee`). -/
 def elementCallee (callee : Name) : Bool :=
   callee == "List" || callee == "Array" || callee == literalCallee
+
+/-- Runs the check `x` of the argument `e` of `callee`. Only a wrapped
+literal among the elements of a literal that stands also stands. -/
+def asElement {α : Type} (callee : Name) (e : Expr) (x : CheckM α) : CheckM α := do
+  withStanding ((← get).standing && elementCallee callee && builtInTurn e) x
 
 /-- Runs `x`, the match of a literal argument, deferred as `deferMatch?`
 says. With nothing after it, a literal that initializes a `Bool` that no
@@ -293,7 +298,7 @@ def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : 
     deferMatch? rest typing (throw (fit.misfit (CheckError.typeMismatch prm.ty .str)))
   if prm.conv == .out then
     deferMatch? rest typing (throw (CheckError.invalidConvention callee))
-  let check := fun r => lateArg prog rest typing e fit prm (check r)
+  let check := fun r => lateArg prog rest typing e fit prm (asElement callee e (check r))
   match ← if passedByValue prog prm then pure none else locOf prog e with
   | some (os, mq) =>
     let t ← check true
