@@ -54,6 +54,7 @@ def Place.bindBuiltin (prog : Program) : Place → Place
   | .field p f => .field (Place.bindBuiltin prog p) f
   | .index p i => .index (Place.bindBuiltin prog p) (Expr.bindBuiltin prog i)
   | .transferred p => .transferred (Place.bindBuiltin prog p)
+  | .deref x e => .deref x (Expr.bindBuiltin prog e)
 
 /-- The expression `e` with the types in it bound. -/
 def Expr.bindBuiltin (prog : Program) : Expr → Expr

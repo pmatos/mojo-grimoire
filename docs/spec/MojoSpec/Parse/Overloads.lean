@@ -172,7 +172,7 @@ records which of its parts have the type `None` (`sliceName`).
 :::
 
 ```pins
-MojoGrimoire.Parse.unwrapIntLiteral 10124637469567336649
+MojoGrimoire.Parse.unwrapIntLiteral 9891384436169861841
 
 MojoGrimoire.Parse.Declared.memResult 14917122435060763740
 
@@ -204,25 +204,25 @@ MojoGrimoire.Parse.renameOverloads 10818320851107756477
 
 MojoGrimoire.Parse.callCandidates 10439748794791045299
 
-MojoGrimoire.Parse.untypedList 17469894646272178340
+MojoGrimoire.Parse.untypedList 11945440714536987159
 
-MojoGrimoire.Parse.TyEnv.knownLeaves 17855219799419687742
+MojoGrimoire.Parse.TyEnv.knownLeaves 922591549098209215
 
 MojoGrimoire.Parse.TyEnv.knownLeavesAll 15463362106766339008
 
-MojoGrimoire.Parse.constantArg 690620807658187318
+MojoGrimoire.Parse.constantArg 10166158023542059334
 
-MojoGrimoire.Parse.TyEnv.refResult 16536221790691828623
+MojoGrimoire.Parse.TyEnv.refResult 13520721378280132895
 
-MojoGrimoire.Parse.TyEnv.resArg 7515660496371121158
+MojoGrimoire.Parse.TyEnv.resArg 5618543600858282971
 
-MojoGrimoire.Parse.TyEnv.reusedArgs 14218194817792534000
+MojoGrimoire.Parse.TyEnv.reusedArgs 2094323851141838693
 
 MojoGrimoire.Parse.TyEnv.overloadCall 10305862757536878576
 
-MojoGrimoire.Parse.listSubscript 6346157677968905207
+MojoGrimoire.Parse.listSubscript 17428458389764797847
 
 MojoGrimoire.Parse.runtimeIndex 12335611687646492295
 
-MojoGrimoire.Parse.sequenceMethodName 18371034203699738490
+MojoGrimoire.Parse.sequenceMethodName 2193512233016499507
 ```

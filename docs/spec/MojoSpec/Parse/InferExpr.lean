@@ -127,8 +127,8 @@ For example, if `x` is an `Int` parameter, `x^.copy()` copies `x` and
 *Definition: the types of places and expressions.* A written collection
 name is resolved before the arguments of its call. A variable named
 `List` or `Array` takes the brackets as a subscript (`collectionType`).
-A variable has its
-declared type, a field the type its struct declares, and an element the
+A place supplied by a call has the result type of the call.
+A variable has its declared type, a field the type its struct declares, and an element the
 element type of its list or array, or $`\mathsf{Int}` for the element of
 an $`\mathsf{Int}`, and $`p\,\hat{}` the type of $`p`. A literal has its own type, and
 `p.copy()` the type of $`p`. Negation gives an $`\mathsf{Int}` and a
@@ -286,19 +286,19 @@ MojoGrimoire.Parse.TyEnv.methodResult 15936529636553561218
 
 MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
-MojoGrimoire.Parse.inferPlace 13838682978538503023
+MojoGrimoire.Parse.inferPlace 6016450834974236177
 
-MojoGrimoire.Parse.inferExpr 2347265350026022574
+MojoGrimoire.Parse.inferExpr 10572658700935705403
 
 MojoGrimoire.Parse.literalResult 4703434776306969546
 
 MojoGrimoire.Parse.inferArgs 17755868355736695218
 
-MojoGrimoire.Parse.inferArg 15206201321266018326
+MojoGrimoire.Parse.inferArg 8933368839680019901
 
 MojoGrimoire.Parse.inferLenArgs 2370773992476706730
 
-MojoGrimoire.Parse.inferLenLiteral 6951283148600834577
+MojoGrimoire.Parse.inferLenLiteral 17604919750778599985
 
 MojoGrimoire.Parse.inferList 748304814689087742
 

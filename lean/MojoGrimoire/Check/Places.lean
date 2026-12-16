@@ -98,7 +98,7 @@ theorem rejectLackedMember_run (prog : Program) (p : Place) (m : Name) (s : Stat
         change StateT.run (if hasMember sd m then pure () else throw (lackedMember x m) : CheckM Unit) s =
           if (!hasMember sd m) = true then Except.error (lackedMember x m) else Except.ok ((), s)
         cases hasMember sd m <;> rfl
-  | field _ _ | index _ _ | transferred _ => rfl
+  | field _ _ | index _ _ | transferred _ | deref _ _ => rfl
 
 /-- The check of a lacked member changes nothing. -/
 theorem rejectLackedMember_readOnly (prog : Program) (p : Place) (m : Name) (s out : State) (u : Unit)
@@ -111,7 +111,7 @@ theorem rejectLackedMember_readOnly (prog : Program) (p : Place) (m : Name) (s o
 
 /-- The type of a place, given the variables in scope. -/
 def placeTy (prog : Program) : Place → CheckM Ty
-  | .var x => do pure (← lookup x).ty
+  | .var x | .deref x _ => do pure (← lookup x).ty
   | .field p f => do rejectLackedMember prog p f; liftM (memberTy prog f (← placeTy prog p))
   | .index p _ => do liftM (indexedOf (← placeTy prog p))
   | .transferred p => placeTy prog p
@@ -130,7 +130,7 @@ def typeField (prog : Program) (p : Place) (f : Name) (typing : CheckM Unit) : C
 /-- The place `p` with the variable it starts from replaced by the place
 `o`. -/
 def rebase (o : Place) : Place → Place
-  | .var _ => o
+  | .var _ | .deref .. => o
   | .field p f => .field (rebase o p) f
   | .index p i => .index (rebase o p) i
   | .transferred p => .transferred (rebase o p)
@@ -185,7 +185,7 @@ that the origin lacks (`resolvePlace`, #1395): its fields are steps by name,
 and an element below one is an element of a list, as the compiler takes
 it. -/
 def shapeOf (prog : Program) : Place → CheckM Shape
-  | .var x => pure (x, [])
+  | .var x | .deref x _ => pure (x, [])
   | .field p f => do
     let (x, steps) ← shapeOf prog p
     pure (x, steps ++ [.field f])
@@ -252,7 +252,7 @@ def typedPrefix (prog : Program) (p : Place) : CheckM Place :=
   tryCatch (do let _ ← placeTy prog p; pure p) fun _ =>
     match p with
     | .field q _ | .index q _ | .transferred q => typedPrefix prog q
-    | .var _ => pure p
+    | .var _ | .deref .. => pure p
 
 /-- Rejects unless the place `p` may be read: initialized, and, through a
 reference, the reference still valid and the same place in every place it

@@ -171,29 +171,29 @@ MojoGrimoire.Check.declaredResult 12604033123774688540
 
 MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
-MojoGrimoire.Parse.rangeElement 11708473637119981963
+MojoGrimoire.Parse.rangeElement 483329143770831779
 
-MojoGrimoire.Parse.TyEnv.indexCall 18068893722664524353
+MojoGrimoire.Parse.TyEnv.indexCall 13378708238595758649
 
-MojoGrimoire.Parse.TyEnv.printArg 17316005498433630782
+MojoGrimoire.Parse.TyEnv.printArg 14870058473934355965
 
 MojoGrimoire.Parse.openLiteralTy 16886752275752808907
 
 MojoGrimoire.Parse.elemExpected 9424719100606871846
 
-MojoGrimoire.Parse.foldable 12915437661058132691
+MojoGrimoire.Parse.foldable 7843822730796230394
 
 MojoGrimoire.Parse.literalResult 4703434776306969546
 
-MojoGrimoire.Parse.TyEnv.leafTy 11487243363264998932
+MojoGrimoire.Parse.TyEnv.leafTy 14198358588757628545
 
 MojoGrimoire.Parse.TyEnv.literalFit 14059044543708670346
 
-MojoGrimoire.Parse.TyEnv.heldCopy 5050120763313924476
+MojoGrimoire.Parse.TyEnv.heldCopy 13594151150020216059
 
 MojoGrimoire.Parse.converts 522835092726115506
 
-MojoGrimoire.Parse.TyEnv.retype 13839711495891903312
+MojoGrimoire.Parse.TyEnv.retype 8848143189707749370
 
 MojoGrimoire.Parse.TyEnv.retypeList 6131890073734193968
 
@@ -201,7 +201,7 @@ MojoGrimoire.Parse.TyEnv.compared 11145305789585352123
 
 MojoGrimoire.Parse.lenConverted 10627972790977335799
 
-MojoGrimoire.Parse.literalArg 4475186680281743799
+MojoGrimoire.Parse.literalArg 14587142475168977513
 
-MojoGrimoire.Parse.literalsInTurn 4250495877752634444
+MojoGrimoire.Parse.literalsInTurn 3387991097961739528
 ```

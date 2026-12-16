@@ -44,17 +44,17 @@ value when the new one is stored.
 :::
 
 ```pins
-MojoGrimoire.Elab.borrowOf 3222564466459615426
+MojoGrimoire.Elab.borrowOf 2996642217183128506
 
-MojoGrimoire.Elab.borrowArgs 10943037123754863811
+MojoGrimoire.Elab.borrowArgs 8952370865054605733
 
 MojoGrimoire.Elab.byRefPlaces 16016987595915792829
 
-MojoGrimoire.Elab.buildPlaces 6465318557685594854
+MojoGrimoire.Elab.buildPlaces 5007273927109016463
 
-MojoGrimoire.Elab.addPre 17792726466287124178
+MojoGrimoire.Elab.addPre 6709453450990329479
 
-MojoGrimoire.Elab.replacePlaces 4392888014802346256
+MojoGrimoire.Elab.replacePlaces 5390541786850696311
 
 MojoGrimoire.Elab.buildInPlace 7887719869392839007
 ```

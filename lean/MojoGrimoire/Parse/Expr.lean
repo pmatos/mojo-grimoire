@@ -9,7 +9,7 @@ The parsing of expressions, with Mojo's precedence, loosest first: `or`,
 then the postfix forms of a primary expression.
 
 A field, an index or a transfer after a call reads the location that the
-call names (`MojoGrimoire.Parse.bindCall`, #83).
+call names (`MojoGrimoire.Parse.callPlace`, #83).
 
 A postfix chain starts from a primary expression. From a name, it stays a
 place while it reads fields and indices; `x^`, `x.copy()`, a method call
@@ -54,11 +54,11 @@ def Term.toExpr : Term → Expr
   | .expr e => e
 
 /-- The place a postfix form reads from the term `t`: a place itself, or
-the location that a call names, bound as `bindCall` says. Any other value
+the location that a call names, at the point of use. Any other value
 is `message`. -/
-def Term.asPlace (clean : Bool) (message : String) : Term → P Place
+def Term.asPlace (message : String) : Term → P Place
   | .place p => pure p
-  | .expr e@(.call ..) | .expr e@(.method ..) | .expr e@(.copy ..) => bindCall clean e
+  | .expr e@(.call ..) | .expr e@(.method ..) | .expr e@(.copy ..) => callPlace e
   | .expr _ => fail message
 
 /-- The comparison operators. -/
@@ -148,7 +148,6 @@ def orRest (fuel : Nat) (a : Expr) : P Expr :=
   | 0 => fail "an expression too long"
   | n + 1 => do
     if ← acceptKw "or" then
-      sawEffect
       orRest n (.binary .or a (← andExpr n))
     else pure a
 
@@ -166,7 +165,6 @@ def andRest (fuel : Nat) (a : Expr) : P Expr :=
   | 0 => fail "an expression too long"
   | n + 1 => do
     if ← acceptKw "and" then
-      sawEffect
       andRest n (.binary .and a (← notExpr n))
     else pure a
 
@@ -177,14 +175,12 @@ def notExpr (fuel : Nat) : P Expr :=
   | n + 1 => do
     if ← acceptKw "not" then
       let a ← notExpr n
-      sawEffect
       pure (.unary .not a)
     else
       let a ← sum n
       match ← acceptOp compOps with
       | some op =>
         let b ← sum n
-        sawEffect
         pure (.binary op a b)
       | none => pure a
 
@@ -202,7 +198,6 @@ def sumRest (fuel : Nat) (a : Expr) : P Expr :=
     match ← acceptOp addOps with
     | some op =>
       let b ← product n
-      sawEffect
       sumRest n (.binary op a b)
     | none => pure a
 
@@ -220,7 +215,6 @@ def productRest (fuel : Nat) (a : Expr) : P Expr :=
     match ← acceptOp mulOps with
     | some op =>
       let b ← unaryExpr n
-      sawEffect
       productRest n (.binary op a b)
     | none => pure a
 
@@ -234,11 +228,9 @@ def unaryExpr (fuel : Nat) : P Expr :=
       match ← unaryExpr n with
       | .int k => pure (.int (-k))
       | e =>
-        sawEffect
         pure (.unary .neg e)
     else if ← acceptSym "~" then
       let e ← unaryExpr n
-      sawEffect
       pure (.unary .invert e)
     else pure (← chain n).toExpr
 
@@ -247,12 +239,10 @@ def chain (fuel : Nat) : P Term :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
   | n + 1 => do
-    let clean ← cleanSoFar
-    trailers n clean (← primary n)
+    trailers n (← primary n)
 
-/-- Reads the postfix forms after the term `t`, where `clean` says whether
-nothing with an effect was read before the term. -/
-def trailers (fuel : Nat) (clean : Bool) (t : Term) : P Term :=
+/-- Reads the postfix forms after the term `t` in source order. -/
+def trailers (fuel : Nat) (t : Term) : P Term :=
   match fuel with
   | 0 => fail "an expression too long"
   | n + 1 => do
@@ -261,46 +251,35 @@ def trailers (fuel : Nat) (clean : Bool) (t : Term) : P Term :=
       let some (.ident _) ← peek2 | fail "expected a name"
       let _ ← next
       let f ← memberName
-      let p ← t.asPlace clean "a field or method of a value that is not a place"
+      let p ← t.asPlace "a field or method of a value that is not a place"
       if ← acceptSym "(" then
         let args ← exprList n ")"
-        sawEffect
-        if f == "copy" && args.isEmpty then trailers n clean (.expr (.copy p))
-        else trailers n clean (.expr (.method p f args))
+        if f == "copy" && args.isEmpty then trailers n (.expr (.copy p))
+        else trailers n (.expr (.method p f args))
       else
-        -- A source field can fail before a later call. Preserve that order.
-        if let .var x := p then
-          unless (← get).refs.bound.contains x do sawEffect
-        trailers n clean (.place (.field p f))
+        trailers n (.place (.field p f))
     else if ← acceptSym "[" then
-      let p ← t.asPlace clean "an index into a value that is not a place"
+      let p ← t.asPlace "an index into a value that is not a place"
       let start ← sliceBound n [":"]
       if ← acceptSym ":" then
         let stop ← sliceBound n [":", "]"]
         let step ← if ← acceptSym ":" then sliceBound n ["]"] else pure none
         expectSym "]"
-        sawEffect
-        sawSubscript
-        trailers n clean (.expr (sliceCall p start stop step))
+        trailers n (.expr (sliceCall p start stop step))
       else
         let some i := start | fail "an index into a value with no index"
         expectSym "]"
-        -- Even on an assignment target, a computed index may be read before the value.
-        unless i matches .int _ do sawEffect
-        sawSubscript
-        trailers n clean (.place (.index p i))
+        trailers n (.place (.index p i))
     else if ← acceptSym "^" then
       if (← peek).any startsOperand then fail "a binary `^` (XOR), which is outside the subset"
-      let p ← t.asPlace clean "a transfer of a value that is not a place"
-      sawEffect
-      if (← peek) matches some (.sym ".") then trailers n clean (.place (.transferred p))
+      let p ← t.asPlace "a transfer of a value that is not a place"
+      if (← peek) matches some (.sym ".") then trailers n (.place (.transferred p))
       else pure (.expr (.transfer p))
     else if ← acceptSym "(" then
       let args ← exprList n ")"
-      sawEffect
       match t.toExpr with
-      | .place (.var f) => trailers n clean (.expr (.call f args))
-      | c => trailers n clean (.expr (.callValue .unknown c args))
+      | .place (.var f) => trailers n (.expr (.call f args))
+      | c => trailers n (.expr (.callValue .unknown c args))
     else pure t
 
 /-- Reads an index or a part of a slice, which is omitted when the next
@@ -345,7 +324,6 @@ def primary (fuel : Nat) : P Term :=
         match ← exprList n ")" with
         | [] => return .expr (.list (.list t) [])
         | args =>
-          sawEffect
           return .expr (.listInit t args)
       pure (.place (.var (← name)))
     | some (.sym "(") =>

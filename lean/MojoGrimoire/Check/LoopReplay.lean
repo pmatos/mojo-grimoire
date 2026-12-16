@@ -153,9 +153,10 @@ def block (prog : Program) (sig : FunDecl) : List Stmt → Replay
   | [] => pure (pure ())
   | s :: rest => do
     resetChanges
+    prepareRefs prog s
     let first ← stmt prog sig s
     let next ← block prog sig rest
-    pure (do resetChanges; first; next)
+    pure (do resetChanges; prepareRefs prog s; first; next)
 end
 
 mutual

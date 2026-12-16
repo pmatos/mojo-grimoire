@@ -147,6 +147,7 @@ def tempPlace (prog : Program) (env : TyEnv) (acc : Temps) : Place → Place × 
   | .var x => (.var x, acc)
   | .field p f => let q := tempPlace prog env acc p; (.field q.1 f, q.2)
   | .transferred p => let q := tempPlace prog env acc p; (.transferred q.1, q.2)
+  | .deref x e => let r := tempExpr prog env acc e; (.deref x r.1, r.2)
   | .index p i =>
     let q := tempPlace prog env acc p
     let r := tempExpr prog env q.2 i

@@ -1,9 +1,4 @@
-import MojoGrimoire.Check.ArgOrder
-import MojoGrimoire.Check.Binary
-import MojoGrimoire.Check.ListInit
-import MojoGrimoire.Check.PrintDrops
-import MojoGrimoire.Check.Printable
-import MojoGrimoire.Check.ValueCall
+import MojoGrimoire.Check.RefCall
 
 /-!
 The checking of expressions and of the arguments of calls.
@@ -258,14 +253,12 @@ def checkIndices (prog : Program) (p : Place) : CheckM Unit := do
   indicesOf prog (!(← throughGetter prog p)) p
   termination_by (sizeOf p, 3)
 
-/-- Checks the index expressions of the place `p`: each is an `Int`, and
-one that Mojo computes when it compiles the program may not be negative,
-nor, into an array or an `Int`, beyond its last element. Mojo locates `q` in `q[i]`
-before it evaluates `i`, then subscripts it (`subscript`). When `typed`
-holds, `q` is typed first, as a type that can be indexed. Each `q^` in `p`
-needs `q` whole, and a value that `q^` could transfer. -/
+/-- Check the call at the root before the successive projections. A
+subscript locates its base before evaluating its index, then checks
+constant bounds. A transfer requires a whole transferable base. -/
 def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
   | .var _ => pure ()
+  | .deref _ e => checkDeref prog e (checkExprAs prog true e)
   | .field p _ => indicesOf prog typed p
   | .index p i => do
     indicesOf prog typed p
@@ -317,14 +310,11 @@ def requireOwnOrigin (prog : Program) (p : Place) : CheckM Unit := do
   if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
   termination_by (sizeOf p, 1)
 
-/-- Types the place `p` as the compiler does, from its variable outward,
-each indexed place before its index, each index as
-an `Int`, and each `q^` in it, but of an `Int` or a `Bool`, which is the
-place `q`, as one that could transfer `q`, initialized or not. An index's
-error of a later phase is not found in the type phase, so the transfer is
-rejected first. -/
+/-- Type the place from its root out, checking each subscript and
+transfer at its own position before errors of later phases. -/
 def typePlace (prog : Program) : Place → CheckM Unit
   | .var x => do let _ ← lookup x
+  | .deref _ e => checkDeref prog e (checkExprAs prog true e)
   | .field p f => typeField prog p f (typePlace prog p)
   | .index p i => do
     typePlace prog p

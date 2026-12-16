@@ -105,6 +105,9 @@ mutual
 /-- Infers inside the place `p`, and gives its type, if it has one. -/
 def inferPlace (prog : Program) (env : TyEnv) : Place → Place × Option Ty
   | .var x => (.var x, env.lookup x)
+  | .deref x e =>
+    let (a, t) := inferExpr prog env .unknown e
+    (.deref x a, t)
   | .field p f =>
     let (p', t) := inferPlace prog env p
     (.field p' f, t.bind fun t => (fieldOf prog t f).toOption)

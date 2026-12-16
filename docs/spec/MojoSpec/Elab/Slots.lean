@@ -77,7 +77,7 @@ MojoGrimoire.Elab.graftPlace 12405213190423672524
 
 MojoGrimoire.Elab.Slots.of 9879893099129900593
 
-MojoGrimoire.Elab.Slots.isSlot 15700253144619124314
+MojoGrimoire.Elab.Slots.isSlot 1950712254060988082
 
 MojoGrimoire.Elab.Slots.defines 12397241303956198711
 

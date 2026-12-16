@@ -27,8 +27,8 @@ reads but the subset excludes end with exit 3 too
   struct. A function records `raises` for its type as a value and for
   calls that may raise. See [function values](semantics-function-values.md)
   and [error handling](semantics-returns.md#error-handling) (#418, #974).
-- `f(p).a` is read by binding the call
-  ([semantics-references-calls.md](semantics-references-calls.md), #83).
+- [A reference call](semantics-references-calls.md) in `f(p).a` runs at
+  its operand (#83).
 - `imm` is the immutable convention, which the checker calls `read`, as
   is a parameter with no convention; `var` is owned; `self` may omit its
   type. As in the compiler, `read` where a parameter starts, `imm` with no

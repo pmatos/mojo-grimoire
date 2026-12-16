@@ -179,6 +179,7 @@ def instPlaceTemps (prog : Program) : Place → CheckM Unit
   | .var _ => pure ()
   | .field p _ | .transferred p => instPlaceTemps prog p
   | .index p i => do instPlaceTemps prog p; instExprTemps prog i
+  | .deref _ e => instExprTemps prog e
 end
 
 /-- The unnamed results destroyed by a simple statement, including
@@ -235,6 +236,7 @@ def instBlock (prog : Program) (fd : FunDecl) : List Stmt → CheckM InstExits
   | [] => pure {}
   | s :: rest => do
     modify fun st => { st with changes := .empty }
+    prepareRefs prog s
     let first ← instStmt prog fd s
     if !first.fallsThrough then return first
     let tail ← instBlock prog fd rest

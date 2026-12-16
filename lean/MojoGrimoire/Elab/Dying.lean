@@ -168,6 +168,7 @@ def readPlace (xs : Reads) : Place → Place
   | .field p f => .field (readPlace xs p) f
   | .index p i => .index (readPlace xs p) (readExpr xs i)
   | .transferred p => .transferred (readPlace xs p)
+  | .deref x e => .deref x (readExpr xs e)
 
 /-- The expression `e` with the fields of the parameters among `xs` that
 each operation drops in the order that it reads them. -/

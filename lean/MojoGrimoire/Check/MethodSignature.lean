@@ -218,7 +218,7 @@ of `__init__` on it evaluates it: `__init__` reads no other receiver. -/
 def evaluatedReceiver : Place → Bool
   | .var _ => false
   | .field p _ => evaluatedReceiver p
-  | .index .. | .transferred _ => true
+  | .deref .. | .index .. | .transferred _ => true
 
 /-- The parameters, given the call's signature, and the operands that a
 call of the method `m` with the arguments `args`, on the place `q` of type

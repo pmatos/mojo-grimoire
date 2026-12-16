@@ -61,8 +61,9 @@ A bare `xs.index` cannot form a method closure. Assigning to it requires
 a mutable place. The same restriction on assignment applies to $`\mathtt{\_\_init\_\_}` and
 $`\mathtt{\_\_deinit\_\_}` and to the methods of a range (`memberTy`).
 A place reached through a reference resolves to the same place in each of
-its origins, the reference's variable replaced by the origin; any other
-place resolves to itself. Replacing the variable of a place keeps each
+its origins, replacing the reference variable or the call that supplies
+the reference with that origin. Any other place resolves to itself.
+Replacing the root of a place keeps each
 $`\hat{}` on the way.
 Both rejections are checks of the flow phase, which the type phase skips
 (`flowCheck`): there every variable is whole and no reference is
@@ -124,7 +125,7 @@ MojoGrimoire.Check.iteratorOrigins 17371001191730988156
 
 MojoGrimoire.Check.iteratorArrayAccess 1551847523491057675
 
-MojoGrimoire.Check.iteratorSources 15101940866966183846
+MojoGrimoire.Check.iteratorSources 2574748578341646490
 
 MojoGrimoire.Check.iteratorArray 6530920367845266144
 
@@ -142,11 +143,11 @@ MojoGrimoire.Check.indexedOf 2945877354240850136
 
 MojoGrimoire.Check.fixedLength 3706087916435022318
 
-MojoGrimoire.Check.placeTy 16000214163726925557
+MojoGrimoire.Check.placeTy 16020275587218843088
 
 MojoGrimoire.Check.placeTy.liftM 16312255200435881585
 
-MojoGrimoire.Check.rebase 10783143149041103611
+MojoGrimoire.Check.rebase 9292892755861848633
 
 MojoGrimoire.Check.resolvePlace 14355732932889609853
 
@@ -154,7 +155,7 @@ MojoGrimoire.Check.requireInit 16662098213804381070
 
 MojoGrimoire.Check.readPlace 8865780632179768408
 
-MojoGrimoire.Check.shapeOf 18084173802119025144
+MojoGrimoire.Check.shapeOf 14199761002626195282
 
 MojoGrimoire.Check.invalidates 4157518586562438280
 
@@ -162,7 +163,7 @@ MojoGrimoire.Check.intIndexed 15155628736128652149
 
 MojoGrimoire.Check.memberTy 11690357710152308558
 
-MojoGrimoire.Check.rejectLackedMember 7145365546867256718
+MojoGrimoire.Check.rejectLackedMember 18317324354543260983
 
 MojoGrimoire.Check.typeField 16089317557444497559
 
@@ -174,7 +175,7 @@ MojoGrimoire.Check.placeShapes 15821696981922980376
 
 MojoGrimoire.Check.requireReadable 7594069398146837804
 
-MojoGrimoire.Check.typedPrefix 10484748624044911243
+MojoGrimoire.Check.typedPrefix 2457486223890529553
 
 MojoGrimoire.Check.inPlace 11467068653535356658
 ```

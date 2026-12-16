@@ -36,7 +36,7 @@ theorem place (p : Program) (q : Place) (s t : State) (same : s.vars = t.vars) :
     (∃ ty, (placeTy p q).run s = .ok (ty,s) ∧ (placeTy p q).run t = .ok (ty,t)) ∨
     (∃ err, (placeTy p q).run s = .error err ∧ (placeTy p q).run t = .error err) := by
   match q with
-  | .var x =>
+  | .var x | .deref x _ =>
     obtain ⟨v,hs,ht⟩ := find x s t same
     simp only [placeTy, lookup, StateT.run_bind, hs, ht]
     cases v

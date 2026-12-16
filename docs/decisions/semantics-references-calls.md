@@ -6,39 +6,28 @@ field, element or method of the location the reference names.
 
 ## What holds
 
-- The parser binds the call with `ref` right before the statement, and
-  reads from that binding (`MojoGrimoire.Parse.bindCall`). The checker,
-  elaboration and the interpreter see an ordinary `ref` variable. The call
-  runs where its operand stood, the location is read late (#76), and
-  mutability, exclusivity, invalidation and temporaries are those of a
-  `ref` binding. For an assignment it runs before the index and the value,
-  as on the pin. The core calculus and the pinned statements do not change.
-- The binding is made only when it cannot reorder effects. The parser
-  rejects a call that follows a call, an operator, a transfer or a
-  subscript in its statement, one in the right operand of `and` or `or`,
-  and one in a `while` condition. Each is a syntax error, exit 3, as
-  before #83. So the rule is conservative: it rejects some programs that
-  hoisting would keep, such as one after a list's subscript, because the
-  parser does not know the types. In particular, a list reads an index
-  before the value in `a[i] = change(i, p).a`, while a custom setter can
-  read it later. Only a literal integer target index may be forgotten at
-  `=`. A field of a source variable also blocks a later call, since an
-  error in the field can precede one in the call.
-- A call that returns a value, `len` included, is outside the subset,
-  exit 3 (#206), after inference (`TypedScope.boundValue`). A call that
-  does not resolve is left for the checker. A free function that the program
-  does not declare gets the wrong class there (#1135).
-- The bound name is `__call_refN`, an identifier the source does not use,
-  so `--print` output reads back to the same program with no printer rule.
-  A diagnostic may name it. The parser records each generated name so a
-  user binding with the same prefix keeps its meaning.
-
-## What is left
-
-The rejected positions above need the call to stand inside the expression.
-That takes a place form for the location a call names, `Place.deref` in the
-plan on #83: a new constructor of `Core.Place`. It changes `Place.sourceSyntax` and `stripPlace`. It replaces the parser's binding. It is also the form
-that assigning to the call itself (#1010) can use.
+- The parser keeps the call inside the place as `Place.deref`. The interpreter
+  runs it when evaluation reaches that operand. For example,
+  `print(arg(2), same(p).a)` runs `arg` first. The call can be skipped by
+  `and` or `or`, and a `while` runs it at every test. A call in a subscript
+  runs when its index is evaluated. The location is read late (#76).
+- A call at the root of a write runs before the index and the value. Inference
+  binds that location once in the same block. When a reference call
+  occurs anywhere in an augmented target, it saves the whole location
+  for both uses, including the index in `a[same(p).a] += arg(2)`. A call in the value stays there.
+  For `a[i] = change(i, p).a` the pin takes a list index before `change`,
+  while a custom setter can read `i` after the call.
+- Every occurrence gets its own internal key, which a source identifier
+  cannot name. The checker and elaboration use it to track origins,
+  mutability, exclusivity and lifetimes through the same paths as a
+  `ref` binding. Computing the origins runs no user code. The receiver
+  and arguments are checked at the operand, preserving diagnostic order.
+  The source printer emits the call itself.
+- A call returning a value, `len` included, remains outside the subset
+  (#206). A successful `List.index` search has fresh storage (#1473).
+  An unresolved call goes to the checker. A free function the program
+  does not declare still gets the wrong class there (#1135). Assigning
+  directly to the result of a call is separate (#1010).
 
 ## Rejected
 

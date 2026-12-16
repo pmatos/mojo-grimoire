@@ -28,18 +28,6 @@ structure Declared where
   decl : FunDecl
   raises : Bool
 
-/-- What binding the calls whose field, element or method is read needs
-(`MojoGrimoire.Parse.bindCall`): the generated names, the calls not yet bound, last first; the
-number of the next name; the identifiers of the source; and whether an
-operand with an effect, or a subscript, has been read in the statement. -/
-structure RefCalls where
-  bound : List Name := []
-  pending : List (Name × Expr) := []
-  next : Nat := 1
-  used : List Name := []
-  effect : Bool := false
-  subscript : Bool := false
-
 /-- The parser's state: the tokens left to read; the lines where the
 statements of the function being read start, last first; each function
 read so far, as declared, with those lines in order, last first; and each
@@ -58,7 +46,7 @@ structure PState where
   declared : List Declared := []
   block : Nat := 0
   ctx : Nat := 0
-  refs : RefCalls := {}
+  nextRef : Nat := 0
   locals : List Name := []
 
 /-- The parser's monad: its state, and failure with a syntax error. -/

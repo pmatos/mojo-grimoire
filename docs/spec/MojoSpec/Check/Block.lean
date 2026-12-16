@@ -86,18 +86,25 @@ The normal path passes through any `else`. Cleanup in `finally` runs
 on both normal and abrupt exits.
 :::
 
+:::readable MojoGrimoire.Check.prepareRefs
+*Rule: origins of a receiver.* Each call used as a place has the type,
+origins, mutability and temporary storage of its result. These facts
+are available throughout the statement. The call's arguments and their
+effects are checked where the call occurs.
+:::
+
 ```pins
 MojoGrimoire.Check.checkGuarded 16089790431321714100
 
-MojoGrimoire.Check.guardedHead 14552163472043651598
+MojoGrimoire.Check.guardedHead 15292486185939633997
 
-MojoGrimoire.Check.checkCond 5205366973226968118
+MojoGrimoire.Check.checkCond 6836905371045433280
 
 MojoGrimoire.Check.checkStmt 17468145906122241075
 
 MojoGrimoire.Check.checkScope 12124084810783980656
 
-MojoGrimoire.Check.checkBlock 2074841237205411595
+MojoGrimoire.Check.checkBlock 15924711234907265993
 
 MojoGrimoire.Check.checkStmt_expr 2285130373008814901
 
@@ -115,7 +122,9 @@ MojoGrimoire.Check.bodyStates_congr 1295366060735704204
 
 MojoGrimoire.Check.bodyStates_of_no_out 11970317655809950363
 
-MojoGrimoire.Check.checkBlock_cons 14468876075596877881
+MojoGrimoire.Check.checkBlock_cons 15167721361811481131
 
 MojoGrimoire.Check.checkBlock_nil 15288416783403398730
+
+MojoGrimoire.Check.prepareRefs 15350146586853391399
 ```

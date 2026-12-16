@@ -117,8 +117,8 @@ condition. In a `for`, the iterable must give a list, a list iterator or a range
 given by an expression. Its type is inferred before the counter
 enters scope with the iterable's element type. The header and its declaration
 share a source line. An excluded header comes before other constructs
-in the iterable or body, even a receiver bound for the iterable.
-For other statements the receiver comes before the statement using it.
+in the iterable or body. A call used as a receiver is examined at
+its position in the statement.
 A range constructor, iterator function or method called with the
 wrong number of arguments supplies no receiver for an excluded member.
 Its own error remains, even through an alias, a copy or an iterator
@@ -141,10 +141,8 @@ A successful `List.index` search also supplies fresh storage, so its
 result can serve as a receiver. Otherwise an access on a call that
 returns a value, including `len`, `range`, `iter` or `next`, is outside the subset.
 A call that does not resolve, such as one with the wrong number of
-arguments or of a method that the receiver lacks, is rejected. This
-rule applies to the bindings created for these calls.
-A user binding keeps its usual meaning
-even when its name starts with `__call_ref`.
+arguments or of a method that the receiver lacks, is rejected. The rule applies
+to a call used as a place, whatever names a program declares.
 :::
 
 ```pins
@@ -158,11 +156,11 @@ MojoGrimoire.Parse.TyEnv.collectionIndex 16018483117424020109
 
 MojoGrimoire.Parse.TyEnv.rangeAnnotation 15162599814907718078
 
-MojoGrimoire.Parse.TyEnv.rangeArgOutside 3752646804174939917
+MojoGrimoire.Parse.TyEnv.rangeArgOutside 476553505891221697
 
 MojoGrimoire.Parse.rangeMemberOutside 4996016729488309262
 
-MojoGrimoire.Parse.inferStmt 3483470225347368791
+MojoGrimoire.Parse.inferStmt 12051925179398107383
 
 MojoGrimoire.Parse.TypedExclusion 15640661830058350060
 
@@ -170,13 +168,13 @@ MojoGrimoire.Parse.invalidRangeResult 18042800033029761091
 
 MojoGrimoire.Parse.rangeIndexMark 4145823090117795971
 
-MojoGrimoire.Parse.typedOutsideSubset 12981929558235346168
+MojoGrimoire.Parse.typedOutsideSubset 17999068738277014849
 
-MojoGrimoire.Parse.Declared.typedOutside 17566442729088124841
+MojoGrimoire.Parse.Declared.typedOutside 2294072401338696727
 
-MojoGrimoire.Parse.Stmt.blockTypedOutside 5237893789616902915
+MojoGrimoire.Parse.Stmt.blockTypedOutside 4243959023041982200
 
-MojoGrimoire.Parse.Stmt.typedOutside 2223495211011874507
+MojoGrimoire.Parse.Stmt.typedOutside 3468692899283773335
 
 MojoGrimoire.Parse.foundTyped 5648563845792448933
 
@@ -184,27 +182,27 @@ MojoGrimoire.Parse.Stmt.ownTypedOutside 11152957612362194725
 
 MojoGrimoire.Parse.Expr.listTypedOutside 15681191444427020491
 
-MojoGrimoire.Parse.Expr.typedOutside 14073069804542635617
+MojoGrimoire.Parse.Expr.typedOutside 14324771168410799721
 
-MojoGrimoire.Parse.Place.typedOutside 13025742732673245785
+MojoGrimoire.Parse.Place.typedOutside 10945301391301108309
 
 MojoGrimoire.Parse.TypedScope.memberOutside 7586368702058987755
 
-MojoGrimoire.Parse.TypedScope 4390892666444064173
+MojoGrimoire.Parse.TypedScope 9703588380887879933
 
 MojoGrimoire.Parse.compileTimeMember 2167405373081838723
 
 MojoGrimoire.Parse.unmodelledListMembers 16680295901589226748
 
-MojoGrimoire.Parse.TypedScope.assigned 16506739239042395292
+MojoGrimoire.Parse.TypedScope.assigned 5905868001600458458
 
 MojoGrimoire.Parse.sliceBoundFits 2034031839966948191
 
-MojoGrimoire.Parse.TypedScope.sliceOutside 5509351890717999025
+MojoGrimoire.Parse.TypedScope.sliceOutside 10797397628292768282
 
-MojoGrimoire.Parse.refBindingOutside 3729739931298013146
+MojoGrimoire.Parse.refBindingOutside 5724103589377313409
 
 MojoGrimoire.Parse.returnsValue 17990649279695124798
 
-MojoGrimoire.Parse.TypedScope.boundValue 6396932559820868127
+MojoGrimoire.Parse.TypedScope.boundValue 11814223324509848276
 ```

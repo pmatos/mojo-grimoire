@@ -77,7 +77,8 @@ that `tempParams` gives, from its signature (`refCallee`). A subscript
 that Mojo reads late is named after the arguments after it, since its
 getter is called once they are evaluated (`wrapLateGetters`); a call
 whose signature has no origin names none (`wrapLateGetters_nil`). Inside a
-place, the walk follows its indices in evaluation order. When operations
+place, the walk visits the call supplying the location, if any, then
+the indices in evaluation order. When operations
 are made explicit, `elabPlace` schedules cleanup for the point where each
 index is read. The temporaries are recorded the last made first, and
 declared in the order they are made.
@@ -95,7 +96,7 @@ again, so that none of them lives across the back edge.
 :::
 
 ```pins
-MojoGrimoire.Elab.isTempArg 5110934120553296197
+MojoGrimoire.Elab.isTempArg 12542097164002842471
 
 MojoGrimoire.Elab.tempParams 8376190202528406239
 
@@ -103,9 +104,9 @@ MojoGrimoire.Elab.Temps 17848351856455529349
 
 MojoGrimoire.Elab.wrapTemp 4745317682101242969
 
-MojoGrimoire.Elab.intElemPlace 9506307278918962109
+MojoGrimoire.Elab.intElemPlace 14077870194069161421
 
-MojoGrimoire.Elab.tempPlace 16410485624443293829
+MojoGrimoire.Elab.tempPlace 9300539120942443244
 
 MojoGrimoire.Elab.tempExpr 8103256054438817773
 

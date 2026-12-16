@@ -178,7 +178,8 @@ program.
 :::
 
 :::readable MojoGrimoire.Check.splitPlace MojoGrimoire.Check.splitPlace.indexed MojoGrimoire.Check.throughTransfer MojoGrimoire.Check.elementThroughTransfer
-*Definition: the parts of a place.* A place is a variable and a path:
+*Definition: the parts of a place.* A place has a root and a path.
+The root is a variable or the identity of a call returning a location.
 $`x` is $`x` with $`\epsilon`, and $`p.f` is the variable of $`p`
 with the path of $`p` followed by $`f`. Validation does not follow the
 elements of a list or an array: the path of a place that goes through
@@ -301,13 +302,13 @@ MojoGrimoire.Check.instThrow 6350863323766318582
 
 MojoGrimoire.Check.instRecord 1221615838812737048
 
-MojoGrimoire.Check.splitPlace 8045017396450353270
+MojoGrimoire.Check.splitPlace 16600176942776116031
 
-MojoGrimoire.Check.splitPlace.indexed 17280872500650298063
+MojoGrimoire.Check.splitPlace.indexed 3097676651214218184
 
-MojoGrimoire.Check.throughTransfer 11069123212486386922
+MojoGrimoire.Check.throughTransfer 9390236204909790189
 
-MojoGrimoire.Check.elementThroughTransfer 17207818904372136081
+MojoGrimoire.Check.elementThroughTransfer 4396060377029175727
 
 MojoGrimoire.Check.initialized 16070083054110685247
 
@@ -335,9 +336,9 @@ MojoGrimoire.Check.piecesTo 12720132650290453631
 
 MojoGrimoire.Check.LoopEdge 11453451547526001724
 
-MojoGrimoire.Check.mutableBinding 2724985546355297823
+MojoGrimoire.Check.mutableBinding 9711192400452154725
 
 MojoGrimoire.Check.withStanding 2221772836037964911
 
-MojoGrimoire.Check.standingLiteral 3569002438096106860
+MojoGrimoire.Check.standingLiteral 1325238112379808662
 ```

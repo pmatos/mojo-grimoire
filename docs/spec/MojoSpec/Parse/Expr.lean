@@ -42,15 +42,15 @@ named `List` follows the ordinary rules for variables.
 an expression and is not `.`, and a transfer otherwise.
 
 :::readable MojoGrimoire.Parse.Term MojoGrimoire.Parse.Term.toExpr
-*Definition: terms.* A postfix chain is a place while it reads only fields
-and indices of a name, and an expression once it reads anything else. A
+*Definition: terms.* A postfix chain is a place when it reads fields
+or indices of a name or of a call that returns a reference. A
 place used where an expression is expected is read as a value.
 :::
 
 :::readable MojoGrimoire.Parse.Term.asPlace
 *Definition: the place a postfix form reads.* A field, an index or a
 transfer reads from a place. After a call, it reads from the location that
-the call names, bound as for any field of a call. Any other value has none,
+the call names. Any other value has none,
 and the program is outside the subset.
 :::
 
@@ -166,35 +166,35 @@ MojoGrimoire.Parse.stringRest 17484254710870399495
 
 MojoGrimoire.Parse.expr 8344607956152728764
 
-MojoGrimoire.Parse.orRest 6338407400812808688
+MojoGrimoire.Parse.orRest 13108786146660171436
 
 MojoGrimoire.Parse.andExpr 2884178182915123230
 
-MojoGrimoire.Parse.andRest 12840039122735612418
+MojoGrimoire.Parse.andRest 16288159519792880672
 
-MojoGrimoire.Parse.notExpr 11566452669913683779
+MojoGrimoire.Parse.notExpr 15146072573408287353
 
 MojoGrimoire.Parse.sum 17725945531551469906
 
-MojoGrimoire.Parse.sumRest 947056730278741114
+MojoGrimoire.Parse.sumRest 3216044968907013111
 
 MojoGrimoire.Parse.product 9883403118929123193
 
-MojoGrimoire.Parse.productRest 6889650815259031400
+MojoGrimoire.Parse.productRest 5655494640696246282
 
-MojoGrimoire.Parse.unaryExpr 4578497636484029323
+MojoGrimoire.Parse.unaryExpr 12617846030281506473
 
-MojoGrimoire.Parse.chain 12865393419011709922
+MojoGrimoire.Parse.chain 9622568664248983754
 
-MojoGrimoire.Parse.trailers 11481449938289015007
+MojoGrimoire.Parse.trailers 14071192033280521308
 
-MojoGrimoire.Parse.primary 14704373923019080515
+MojoGrimoire.Parse.primary 11420348538751824299
 
 MojoGrimoire.Parse.exprList 8653207499783105768
 
 MojoGrimoire.Parse.sliceBound 2710762110542700896
 
-MojoGrimoire.Parse.Term.asPlace 12206517477329029625
+MojoGrimoire.Parse.Term.asPlace 11407862617578430447
 
 MojoGrimoire.Parse.collectionApplication 1268872483944009440
 

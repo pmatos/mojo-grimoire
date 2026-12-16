@@ -273,6 +273,9 @@ def elabPlaceSum (ctx : Ctx) (p : Place) (after : List Place) (defer : Bool) :
     Elaborated Place × List Place :=
   match p with
   | .var _ => (⟨p, [], [], []⟩, [])
+  | .deref x e =>
+    let r := elabExpr ctx false e (union after (ctx.sl.of p))
+    (⟨.deref x r.out, r.uses, r.dropped, r.transferred⟩, [])
   | .field q f =>
     let base := (elabPlaceSum ctx q after false).1
     (⟨.field base.out f, base.uses, base.dropped, base.transferred⟩, [])

@@ -84,7 +84,7 @@ MojoGrimoire.Check.Expr.folding 14362432073393045262
 
 MojoGrimoire.Check.Expr.listFolds 9198554740982584950
 
-MojoGrimoire.Check.Place.folds 16115783116871587724
+MojoGrimoire.Check.Place.folds 11075381057530086570
 
 MojoGrimoire.Check.condFolds 7552271442700063592
 

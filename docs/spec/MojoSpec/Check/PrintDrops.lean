@@ -43,9 +43,9 @@ literal are destroyed.
 ```pins
 MojoGrimoire.Check.finishPrint 16252076961625599815
 
-MojoGrimoire.Check.printGroups 3639291298921810512
+MojoGrimoire.Check.printGroups 16522758254255218415
 
 MojoGrimoire.Check.checkPrintMoves 18078154445759179720
 
-MojoGrimoire.Check.checkPrintLiteralDrops 6968584544220004842
+MojoGrimoire.Check.checkPrintLiteralDrops 7812661739098525560
 ```

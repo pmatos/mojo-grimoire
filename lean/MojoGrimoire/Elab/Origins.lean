@@ -33,12 +33,14 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- The types of the variables declared so far, by name. -/
 abbrev TyEnv := List (Name × Ty)
 
+mutual
 /-- The type of the place `p`, if the variables `env` give it one. -/
 def placeTyOf (prog : Program) (env : TyEnv) : Place → Option Ty
   | .var x => env.lookup x
   | .field p f => (placeTyOf prog env p).bind fun t => (fieldOf prog t f).toOption
   | .index p _ => (placeTyOf prog env p).bind fun t => (indexedOf t).toOption
   | .transferred p => placeTyOf prog env p
+  | .deref _ e => (refCallee prog env e).map (·.1.result)
 
 /-- The signature of what the expression `e` calls, with its arguments, the
 receiver of a method first. -/
@@ -47,7 +49,9 @@ def refCallee (prog : Program) (env : TyEnv) : Expr → Option (Signature × Lis
   | .method p m args =>
     ((placeTyOf prog env p).bind fun t => (methodSig prog t m args.length).toOption).map
       (·, .place p :: args)
+  | .withDrops e .. => refCallee prog env e
   | _ => none
+end
 
 mutual
 /-- The slots that the located operand `e` may point into: those of a place,
@@ -93,7 +97,7 @@ def refSlots (prog : Program) (sl : Slots) (env : TyEnv) (e : Expr) :
 /-- The place `p` with each reference variable in it replaced by the places
 that reference may point into (`Slots.binds`). -/
 def expandPlace (sl : Slots) : Place → List Place
-  | .var x =>
+  | .var x | .deref x _ =>
     match sl.binds.lookup x with
     | some ps => ps
     | none => [.var x]
@@ -142,14 +146,14 @@ end
 
 /-- The variable a place starts from. -/
 def rootOf : Place → Name
-  | .var x => x
+  | .var x | .deref x _ => x
   | .field p _ | .index p _ | .transferred p => rootOf p
 
 /-- The steps from the variable that `p` starts from down to `p`, from the
 variable out, with each index only marked by the kind of container it
 subscripts (`MojoGrimoire.Check.ShapeStep`). -/
 def placeSteps (prog : Program) (env : TyEnv) : Place → List ShapeStep
-  | .var _ => []
+  | .var _ | .deref .. => []
   | .field p f => placeSteps prog env p ++ [.field f]
   | .index p _ =>
     let step := if isListPlace prog env p then .listElem
@@ -211,6 +215,32 @@ def scopeAfter (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) : Slots ×
     ({ sl with aliases := (x, os) :: sl.aliases, binds := (x, refPlaces prog sl env e) :: sl.binds, targets },
       match t with | some t => (x, t) :: env | none => env)
   | _ => (sl, env)
+
+mutual
+/-- Collect the slots of each call-rooted place in its lexical scope,
+after borrowed temporaries have names. The keys are unique across
+blocks. Only their origins escape the traversal, never local bindings. -/
+def callSlots (prog : Program) (sl : Slots) (env : TyEnv) (acc : Slots) : List Stmt → Slots
+  | [] => acc
+  | s :: rest =>
+    let (here, acc) := s.refCalls.foldl (fun (localScope, all) (x, e) =>
+      let os := (x, locSlots prog localScope env e)
+      let ps := (x, refPlaces prog localScope env e)
+      let extend := fun scope : Slots =>
+        { scope with aliases := os :: scope.aliases, binds := ps :: scope.binds }
+      (extend localScope, extend all)) (sl, acc)
+    let acc := nestedSlots prog here env acc s
+    let (next, types) := scopeAfter prog here env s
+    callSlots prog next types acc rest
+termination_by structural b => b
+
+/-- Each child block sees the enclosing bindings, never its sibling's. -/
+def nestedSlots (prog : Program) (sl : Slots) (env : TyEnv) (acc : Slots) : Stmt → Slots
+  | .ifElse _ a b => callSlots prog sl env (callSlots prog sl env acc a) b
+  | .whileLoop _ body => callSlots prog sl env acc body
+  | _ => acc
+termination_by structural s => s
+end
 
 /-- Slots in scope on entry to a body. The caller keeps its mutable
 parameters alive across a return, and the assigned parts of each one. -/

@@ -58,9 +58,9 @@ keep `Self` as written.
 ```pins
 MojoGrimoire.Parse.Ty.withSelf 7108762923775447469
 
-MojoGrimoire.Parse.Place.withSelf 16960388703122845046
+MojoGrimoire.Parse.Place.withSelf 9347018735249138338
 
-MojoGrimoire.Parse.Expr.withSelf 5358375798979246146
+MojoGrimoire.Parse.Expr.withSelf 5300764379545191100
 
 MojoGrimoire.Parse.Expr.listWithSelf 4881502216053505668
 

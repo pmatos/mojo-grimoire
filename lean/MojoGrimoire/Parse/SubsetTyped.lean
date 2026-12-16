@@ -64,7 +64,6 @@ structure TypedScope where
   prog : Program
   result : Ty
   out : Option Name
-  bound : List Name
 
 /-- The public compile-time members of a value of type `t` (#977).
 A list and an array name their element and iterator types. An ordinary
@@ -191,6 +190,8 @@ def Place.typedOutside (sc : TypedScope) (env : TyEnv) : Place → Option String
     (found <|> sc.memberOutside t "__getitem__" true <|> Expr.typedOutside sc env i,
       t.bind fun u => (MojoGrimoire.Check.indexedOf u).toOption)
   | .transferred p => Place.typedOutside sc env p
+  | .deref x e =>
+    (Expr.typedOutside sc env e <|> sc.boundValue env e, env.placeTy sc.prog (.deref x e))
 
 /-- The first construct outside the subset in the inferred expression `e`,
 in the order of its text. -/
@@ -276,8 +277,7 @@ def foundTyped (k : Nat) : Option String → Except (Nat × TypedExclusion) Unit
 
 mutual
 /-- Walks an ordinary statement `st`, whose index is `k`, where the names
-of `env` are in scope. A `for` and the generated bindings before its
-header are handled together in `Stmt.blockTypedOutside`. As
+of `env` are in scope. A `for` header is handled in `Stmt.blockTypedOutside`. As
 `Stmt.outside` does, fails with the index of the
 statement that holds the first construct outside the subset that the
 types find, and the construct, or gives the index after `st` and those it
@@ -288,47 +288,32 @@ def Stmt.typedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
     Stmt → Except (Nat × TypedExclusion) (Nat × TyEnv)
   | .ifElse c a b => do
     foundTyped k (Expr.typedOutside sc env (inferCond sc.prog env c))
-    let k' ← Stmt.blockTypedOutside sc env (k + 1) none a
-    pure (← Stmt.blockTypedOutside sc env k' none b, env)
+    let k' ← Stmt.blockTypedOutside sc env (k + 1) a
+    pure (← Stmt.blockTypedOutside sc env k' b, env)
   | .whileLoop c body => do
     foundTyped k (Expr.typedOutside sc env (inferCond sc.prog env c))
-    pure (← Stmt.blockTypedOutside sc env (k + 1) none body, env)
+    pure (← Stmt.blockTypedOutside sc env (k + 1) body, env)
   | st => do
     let (st', env') := inferStmt sc.prog sc.result sc.out env st
     foundTyped k (Stmt.ownTypedOutside sc env st')
     pure (k + 1, env')
 
-/-- A statement can start with generated bindings for calls that supply
-receivers (#206). Keep the first exclusion in those bindings until the
-statement itself. Only a unsupported `for` precedes its own bindings. -/
-def Stmt.blockTypedOutside (sc : TypedScope) (env : TyEnv) (k : Nat)
-    (pending : Option (Nat × TypedExclusion)) :
+/-- Test the iterable of a loop before the rest of the header. -/
+def Stmt.blockTypedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
     List Stmt → Except (Nat × TypedExclusion) Nat
-  | [] => if let some prev := pending then throw prev else pure k
+  | [] => pure k
   | .whileLoop (.call forHeader [source]) (.decl x _ none :: body) :: rest => do
     let (source, t) := inferExpr sc.prog env .unknown source
     let storage := t.getD .unknown
     unless (storage matches .list _ | .listIter ..) || (rangeType? storage).isSome ||
         storage == invalidRangeResult do throw (k, .loopHeader)
     let inner := (env.forLoop x source storage (env.refResult sc.prog source)).inner
-    if let some prev := pending then throw prev
     foundTyped k (Expr.typedOutside sc env source)
-    let k' ← Stmt.blockTypedOutside sc inner (k + 2) none body
-    Stmt.blockTypedOutside sc env k' none rest
+    let k' ← Stmt.blockTypedOutside sc inner (k + 2) body
+    Stmt.blockTypedOutside sc env k' rest
   | st :: rest => do
-    if let .refDecl x _ := st then
-      if isRefCallName sc.bound x then
-        let (st', env') := inferStmt sc.prog sc.result sc.out env st
-        -- Inference turns some generated references into declarations.
-        -- Check the same receiver rule for either result.
-        let outside := Stmt.ownTypedOutside sc env st' <|> match st' with
-          | .decl _ _ (some e) | .refDecl _ e => sc.boundValue env e
-          | _ => none
-        let found := pending <|> outside.map fun m => (k, .expression m)
-        return ← Stmt.blockTypedOutside sc env' (k + 1) found rest
-    if let some prev := pending then throw prev
     let (k', env') ← Stmt.typedOutside sc env k st
-    Stmt.blockTypedOutside sc env' k' none rest
+    Stmt.blockTypedOutside sc env' k' rest
 end
 
 /-- The first construct outside the subset that the types find in the body
@@ -340,12 +325,12 @@ the types that a variable hides marked, `Self` resolved, and shadowing
 variables renamed, and with the structs that the declarations resolve in their order, `resolved`. -/
 def Declared.typedOutside (raw prog : Program) (resolved : List Name)
     (d : Declared) (lines : List Nat)
-    (bound : List Name) : Option (Nat × TypedExclusion) :=
+    : Option (Nat × TypedExclusion) :=
   let fd := FunDecl.markHidden (FunDecl.bindBuiltin raw d.decl)
   let fd := FunDecl.unshadow (d.owner.elim fd (FunDecl.withSelf · fd))
   let (result, out, env) := FunDecl.inferStart resolved fd
   let env := { env with invalidRange := some invalidRangeResult }
-  match Stmt.blockTypedOutside ⟨prog, result, out, bound⟩ env 0 none fd.body with
+  match Stmt.blockTypedOutside ⟨prog, result, out⟩ env 0 fd.body with
   | .error (k, reason) => some (lines.getD k 0, reason)
   | .ok _ => none
 
@@ -355,9 +340,9 @@ of its file: `bodies` gives each function, method, initializer and
 destructor in that order, as declared, with the lines of its
 statements. -/
 def typedOutsideSubset (raw : Program)
-    (bodies : List (Declared × List Nat)) (bound : List Name) : Option (Nat × TypedExclusion) :=
+    (bodies : List (Declared × List Nat)) : Option (Nat × TypedExclusion) :=
   let prog := supplyComparisons (renameOverloads (unshadow (resolveSelf (markHidden raw))))
   let resolved := MojoGrimoire.Check.resolvedInOrder prog
-  bodies.findSome? fun (d, lines) => d.typedOutside raw prog resolved lines bound
+  bodies.findSome? fun (d, lines) => d.typedOutside raw prog resolved lines
 
 end MojoGrimoire.Parse
