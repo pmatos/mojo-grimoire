@@ -139,11 +139,10 @@ def ScalarFloat.cast (x : ScalarFloat) (f : FloatFormat)
 def ScalarFloat.ofInt (f : FloatFormat) (n : Int) : ScalarFloat :=
   if f.width == 8 then (ofIntLiteral .float32 n).cast f else ofIntLiteral f n
 
-/-- The run-time path to BFloat16, distinct from a direct numeric cast.
-A Float64 rounds via Float32, with a canonical quiet NaN. A Float32
-input instead flushes its subnormals to signed zero. The choice of
-which conversion a source expression uses is separate from the two
-numeric rules. -/
+/-- An alternative narrowing observed at run time. A Float64 rounds via
+Float32, with a canonical quiet NaN. A Float32 input loses subnormals
+to signed zero, as in widened arithmetic. A direct finite conversion
+to BFloat16 uses `cast` even for parameters and loop values (D-0030). -/
 def ScalarFloat.runtimeBFloat16 (x : ScalarFloat) : ScalarFloat :=
   match x.format with
   | .float64 =>
