@@ -18,6 +18,7 @@ import MojoSpec.Core.Slice
 import MojoSpec.Core.Range
 import MojoSpec.Core.RangeType
 import MojoSpec.Core.StringCase
+import MojoSpec.Core.StringAffix
 import MojoSpec.Core.Program
 import MojoSpec.Core.Layout
 import MojoSpec.Core.Source
@@ -88,6 +89,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.RangeType "Range types" MojoSpec.Core.RangeType (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.StringCase "String case conversion" MojoSpec.Core.StringCase (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.StringAffix "String prefixes and suffixes" MojoSpec.Core.StringAffix (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Program "Functions, structs and programs" MojoSpec.Core.Program (level := 1)}
 
