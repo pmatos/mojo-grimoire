@@ -26,8 +26,9 @@ returns nothing, unless it declares one. A literal there is
 expected to have the declared type of its variable, the type of the
 place it is assigned to, or the function's result when it is returned.
 A `ref` binding, and a function that returns a reference, keep a place as
-it is (`inferTarget`), so a subscript of a struct there is not read
-through its getter. `q[i] = v` on a struct that declares
+it is (`inferTarget`), so a subscript of a user struct there is not read
+through its getter. A range subscript produces a value even here.
+`q[i] = v` on a struct that declares
 `__getitem__` and `__setitem__` calls the setter, and its value is read
 as it is evaluated (`eagerValue`). The `print` statement is a call
 of a variable named `print` whose struct type declares `__call__`, and,
@@ -90,7 +91,7 @@ condition itself has a type and before a read or copy of its value.
 Other conditions stay as inference gives them.
 :::
 
-:::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.inferBlock
+:::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.inferBlock MojoGrimoire.Parse.inferSimpleStmt (pin := MojoGrimoire.Parse.TyEnv.rangeRead) (pin := MojoGrimoire.Parse.InferredPlace.read) (pin := MojoGrimoire.Check.bindsSourceName)
 *Definition: statements.* A written type resolves its collection
 names in the scope before the declaration (`collectionType`).
 `var x = e` declares $`x` with the type of $`e`,
@@ -106,8 +107,9 @@ expected to have the declared type of its variable, an assigned value the
 type of the place it is assigned to, and a returned value the function's
 result. The target of a `ref` binding, and the value a function that
 returns a reference returns, keep a place as it is (`inferTarget`), so a
-subscript of a struct there is not read through its getter; the name of
-a function of the program there is the function as a value, which has no
+subscript of a user struct there is not read through its getter.
+A range subscript gives an element without a memory origin. The name
+of a function of the program there is the function as a value, which has no
 location to bind.
 A binding `ref x = xs.index(v)` names a mutable integer temporary.
 Changing that integer does not change the list.
@@ -198,19 +200,23 @@ left as written: nothing runs them. The constructs outside the subset
 are found apart, by `parseSubset`.
 :::
 
-:::readable MojoGrimoire.Parse.targetCall MojoGrimoire.Parse.bindTarget MojoGrimoire.Parse.bindTargets
+:::readable MojoGrimoire.Parse.targetCall MojoGrimoire.Parse.bindTarget MojoGrimoire.Parse.bindTargets (pin := MojoGrimoire.Parse.saveDestination) (pin := MojoGrimoire.Parse.genericIndexArg)
 *Rule: the destination of a write.* If a call supplies the base of a
 destination, save the returned location once before the write, in the
 same block. Thus `f(p).a += g()` runs `f` just once, even though the
 operation both reads and writes the field. In `xs[f(p).a] += g()`,
-the subscript selects the destination once, before `g` runs. Calls
-in the assigned value remain in their own operands.
+the subscript selects the destination once, before `g` runs. A range
+has no setter, so its index keeps the getter's type requirements even
+when a reference call occurs in the destination. For example, a singleton
+list literal cannot become an integer index by saving it in an integer
+variable. An error in that index precedes an error in a following lane
+index. Calls in the assigned value remain in their own operands.
 :::
 
 ```pins
 MojoGrimoire.Parse.FunDecl.inferStart 3901027189710351373
 
-MojoGrimoire.Parse.eagerValue 16620685751488215349
+MojoGrimoire.Parse.eagerValue 2096269100902916600
 
 MojoGrimoire.Parse.eagerElems 1675798900515978793
 
@@ -218,25 +224,25 @@ MojoGrimoire.Parse.eagerList 467488637200469059
 
 MojoGrimoire.Parse.standing 17341608730846990906
 
-MojoGrimoire.Parse.writtenSetter 17074945249178815688
+MojoGrimoire.Parse.writtenSetter 6928292950326490282
 
 MojoGrimoire.Parse.inferPrint 15213641826358360659
 
 MojoGrimoire.Parse.inferCond 1916471872781551724
 
-MojoGrimoire.Parse.inferTarget 2680878195990526683
+MojoGrimoire.Parse.inferTarget 14186324085729069611
 
-MojoGrimoire.Parse.inferStmt 15479510049415723841
+MojoGrimoire.Parse.inferStmt 14011551156720261602
 
-MojoGrimoire.Parse.inferBlock 7536770896556642972
+MojoGrimoire.Parse.inferBlock 5840319207481938195
 
 MojoGrimoire.Parse.borrowReturned 12098330295528288373
 
 MojoGrimoire.Parse.borrowReturnedIn 5092643093023748585
 
-MojoGrimoire.Parse.inferFun 8193804289423353172
+MojoGrimoire.Parse.inferFun 10865010196229957111
 
-MojoGrimoire.Parse.inferStruct 16033964153708142533
+MojoGrimoire.Parse.inferStruct 16727080882283324125
 
 MojoGrimoire.Parse.inferProgram 5321323300552073858
 
@@ -244,9 +250,21 @@ MojoGrimoire.Parse.inferRaw 13608148263022240627
 
 MojoGrimoire.Parse.parse 11898110500683748399
 
+MojoGrimoire.Parse.TyEnv.rangeRead 17934322285161949598
+
+MojoGrimoire.Parse.InferredPlace.read 5892124387374544180
+
+MojoGrimoire.Check.bindsSourceName 13531871300622531402
+
 MojoGrimoire.Parse.targetCall 2093746185380047175
 
-MojoGrimoire.Parse.bindTarget 2734617642957520672
+MojoGrimoire.Parse.bindTarget 3820401701560148743
 
-MojoGrimoire.Parse.bindTargets 3848218753211937047
+MojoGrimoire.Parse.bindTargets 12697896863119868679
+
+MojoGrimoire.Parse.inferSimpleStmt 10838942311654749361
+
+MojoGrimoire.Parse.saveDestination 10378026189695671083
+
+MojoGrimoire.Parse.genericIndexArg 13740909591431573889
 ```

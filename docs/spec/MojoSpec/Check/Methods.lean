@@ -81,7 +81,7 @@ of the first bound of the built-in `range` (through open literals and
 including the result of a call through a function value),
 the same range type for `iter` or its element type for `next`
 (again including an argument supplied by a function value,
-even through inversion),
+even through inversion), the element type for a range's `__getitem__`,
 the result of its operator, the type of the `__invert__` of the operand
 for `~x` or of a struct's `__bool__` result for `not x`, or, for $`\mathsf{and}` and $`\mathsf{or}`
 on operands whose forms give the same struct type, $`\mathsf{Int}`
@@ -278,7 +278,7 @@ a place that may not change, and is `immutablePlace`.
 :::
 
 ```pins
-MojoGrimoire.Check.rangeMethod 7971316383942189366
+MojoGrimoire.Check.rangeMethod 1202886590171036205
 
 MojoGrimoire.Check.operandTy.rangeArgTy 6633935684301687213
 

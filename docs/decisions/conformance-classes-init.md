@@ -97,6 +97,11 @@ argument that the model checks before it finds the misfit. Where the
 order still differs from the compiler's is in
 [semantics-error-order.md](semantics-error-order.md#calls-and-initializers).
 
+A slice subscript on a range fails the ordinary call conversion to
+`__getitem__`'s index type (`typeMismatch`, #239). The whole diagnostic
+names the slice literal, parameter `idx` and type `I`. It can end there
+or add that `ContiguousSlice` or `Slice` does not conform to `Indexer`.
+
 Rejected: leaving the message unclassified, which the suite counts as a
 disagreement, so that these programs could never be compared; and letting
 one message accept several classes, which loosens the comparison.

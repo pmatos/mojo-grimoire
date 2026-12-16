@@ -17,14 +17,13 @@ def main():
 - A `for` loop over anything other than a range value
   ([#1029](https://github.com/pmatos/mojo-grimoire/issues/1029)),
   a list or a list iterator ([#1214](https://github.com/pmatos/mojo-grimoire/issues/1214)).
-- The explicit length or subscript expression of a range, including
-  slices and explicit `__getitem__` calls, a variable or parameter
+- The explicit length of a range, a variable or parameter
   initialized with a range and annotated with
   the overloaded `range` ([#934](https://github.com/pmatos/mojo-grimoire/issues/934)),
   and writes or references to a field of a
   range constructed with one or two arguments
   ([#239](https://github.com/pmatos/mojo-grimoire/issues/239)).
-  A range can be stored, copied, iterated or passed to
+  A range can be stored, copied, indexed, iterated or passed to
   `List[Int]`. Both `iter(r)` and `r.__iter__()` make a copy.
   Taking an element with `next(r)` or `r.__next__()` advances `r`.
   Reading its fields is supported for all three forms.

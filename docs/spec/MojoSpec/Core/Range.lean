@@ -34,7 +34,8 @@ exceed the largest $`\mathsf{Int}`.
 *Definition: an element of a range.* At position $`k`, counting from zero,
 the element is $`a + k s`, computed with unbounded arithmetic (Appendix A).
 It lies between the bounds and never wraps around. A position at or
-beyond the size of the range has no element.
+beyond the size of the range has no element in a traversal. Indexing
+a range value directly has its own arithmetic rule.
 :::
 
 ```pins

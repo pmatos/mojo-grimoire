@@ -90,7 +90,7 @@ theorem probe {α : Type} (p : Program) (q : Place) (f : Ty → Option α) :
 theorem element (p : Program) (q : Place) : Stable (intElemBool p q) := by
   unfold intElemBool
   have h : Stable (intElem p q) := by
-    cases q <;> unfold intElem <;> first | exact .ret _ | exact probe p _ (fun t => some (t == .int))
+    cases q <;> unfold intElem <;> first | exact .ret _ | exact probe p _ (fun t => some (computedElement t))
   exact h.bind fun _ => .ret _
 
 mutual

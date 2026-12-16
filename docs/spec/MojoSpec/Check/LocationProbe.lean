@@ -17,12 +17,12 @@ variables. An answer independent of the state is stable. Reading only
 the variables and combining stable questions preserve stability.
 :::
 
-:::readable MojoGrimoire.Check.Probe.find MojoGrimoire.Check.Probe.place MojoGrimoire.Check.Probe.probe MojoGrimoire.Check.Probe.element
+:::readable MojoGrimoire.Check.Probe.find MojoGrimoire.Check.Probe.place MojoGrimoire.Check.Probe.probe MojoGrimoire.Check.Probe.element (pin := MojoGrimoire.Check.computedElement) (pin := MojoGrimoire.Check.intElem)
 The variables in scope determine which binding a name finds. Together
 with the declarations they determine the type of a place, including its
 fields and subscripts, or the absence of that type. They also determine
-whether a name denotes a struct that lacks the requested member. Thus the same
-subscript is recognized as an element of an `Int` in either state.
+whether a name denotes a struct that lacks the requested member. Thus
+both states agree on which subscripts select integer lanes or range elements.
 :::
 
 :::readable MojoGrimoire.Check.Probe.location MojoGrimoire.Check.Probe.argsStable
@@ -81,4 +81,8 @@ MojoGrimoire.Check.Probe.memo_eq 15914885255419129883
 MojoGrimoire.Check.Probe.memo_loc 7669018083790451254
 
 MojoGrimoire.Check.Probe.passedMutable_stable 6722734714185896804
+
+MojoGrimoire.Check.computedElement 17940241038920006570
+
+MojoGrimoire.Check.intElem 8638880467822744957
 ```

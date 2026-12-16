@@ -28,8 +28,8 @@ not compute an index that holds it when it compiles the program. Passed
 `Int` of what it returns, which must be a place. A literal of any other
 length where an `Int` is expected is typed `Int` too, and so is each of
 its elements, as SIMD's initializer takes them; the checker rejects it
-(#153, #154). An `Int`
-is also expected by an index, and by either operand of an operator other
+(#153, #154). An `Int` is also expected by a list, array or `Int`
+index, and by either operand of an operator other
 than `and` and `or` whose other operand is an `Int`, as Mojo reads it
 (#160), but for a literal on the left of a comparison or arithmetic operation
 that holds a place whose value is not implicitly copyable and an element
@@ -51,9 +51,8 @@ that may not be declared, once it has checked the initializer, whose own
 error comes first (#123).
 `List[u](e₁, …, eₙ)` is a list of `u`; nothing is expected of its
 arguments. With one argument, `e`, Mojo takes it by `ref`, which borrows
-`p^`: inference gives it the place `transferred p` (#103). A call of
-`range` that the program does not declare expects an `Int` of each of its
-arguments, as the standard library's `range` does (#121). A call of a name
+`p^`: inference gives it the place `transferred p` (#103). For range
+bounds and subscripts see `MojoGrimoire.Parse.Range`. A call of a name
 that a variable in scope hides follows no signature and has no type: the
 checker rejects it, once it has typed the arguments (#176), unless the
 variable has function type or its struct declares `__call__`. So does a method call `p.m(…)` of
@@ -83,9 +82,8 @@ a method that returns a reference through a `mut` parameter, or a place
 of a variable that may change, also through `q^`, whose transfer has no
 effect there, as the checker's `refTarget` reads it. The value of an
 assignment through a setter is read as it is evaluated (`eagerValue`). A
-subscript passed `mut` or `ref`, bound with `ref` or returned as a
-reference stays a place, which the model does not yet read through a
-getter (#198).
+user-defined subscript passed `mut` or `ref`, bound with `ref` or
+returned by reference stays a place without calling the getter (#198).
 
 Inference also gives `p^` its meaning when `p` is used by value
 (`byValueIn`): an `Int`, a `Bool`, `None` (#131) or a
@@ -103,22 +101,22 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 mutual
 /-- Infers inside the place `p`, and gives its type, if it has one. -/
-def inferPlace (prog : Program) (env : TyEnv) : Place → Place × Option Ty
-  | .var x => (.var x, env.lookup x)
+def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
+  | .var x => ⟨.var x, env.lookup x, false⟩
   | .deref x e =>
     let (a, t) := inferExpr prog env .unknown e
     match a with
-    | .place p => (p, t)
-    | _ => (.deref x a, t)
+    | .place p => ⟨p, t, false⟩
+    | _ => ⟨.deref x a, t, false⟩
   | .field p f =>
-    let (p', t) := inferPlace prog env p
-    (.field p' f, t.bind fun t => (fieldOf prog t f).toOption)
+    let ⟨p', t, _⟩ := inferPlace prog env p
+    ⟨.field p' f, t.bind (fun t => (fieldOf prog t f).toOption), false⟩
   | .index p i =>
-    let (p', t) := inferPlace prog env p
-    (.index p' (inferExpr prog env .int i).1, t.bind fun t => (indexedOf t).toOption)
+    let ⟨p', t, _⟩ := inferPlace prog env p
+    env.rangeRead prog p' t fun exp => (inferExpr prog env exp i).1
   | .transferred p =>
-    let (p', t) := inferPlace prog env p
-    if t.any (byValueIn prog) then (p', t) else (.transferred p', t)
+    let q := inferPlace prog env p
+    if q.ty.any (byValueIn prog) then q else ⟨.transferred q.place, q.ty, false⟩
   termination_by p => (sizeOf p, 0)
 
 /-- Infers inside the expression `e`, expected to have the type `exp`
@@ -128,20 +126,21 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
   | .bool b => (.bool b, some .bool)
   | .str s => (.str s, some .str)
   | .place (.index q i) =>
-    let (q', qt) := inferPlace prog env q
+    let ⟨q', qt, _⟩ := inferPlace prog env q
     match declaredMethod prog qt "__getitem__" with
     | some (s, fd) =>
       let i' := (inferExpr prog env (((otherParam fd).map (·.ty)).getD .unknown) i).1
       (.call (methodCallee s "__getitem__") [.place q', i'], some fd.result)
     | none =>
-      (.place (.index q' (inferExpr prog env .int i).1), qt.bind fun t => (indexedOf t).toOption)
+      let a := env.rangeRead prog q' qt fun exp => (inferExpr prog env exp i).1
+      (a.read, a.ty)
   | .place (.var f) => nameValue prog env f
-  | .place p => let (p', t) := inferPlace prog env p; (.place p', t)
+  | .place p => let q := inferPlace prog env p; (.place q.place, q.ty)
   | .transfer p =>
-    let (p', t) := inferPlace prog env p
-    if t.any (byValueIn prog) then (.place p', t) else (.transfer p', t)
+    let q := inferPlace prog env p
+    if q.ty.any (byValueIn prog) then (q.read, q.ty) else (.transfer q.place, q.ty)
   | .copy p =>
-    let (p', t) := inferPlace prog env p
+    let ⟨p', t, _⟩ := inferPlace prog env p
     match t.bind fun t => (fieldOf prog t "copy").toOption with
     | some ft =>
       (callableCall? prog (fun _ => []) (.place (.field p' "copy")) (some ft)).getD
@@ -176,7 +175,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
         if builtinRange prog f then env.rangeResult args.length (rangeElement prog env args')
         else sig.elim (unsignedResult prog f) (some ·.result))
   | .method p m args =>
-    let (p', pt) := inferPlace prog env p
+    let ⟨p', pt, _⟩ := inferPlace prog env p
     let typed := Thunk.mk fun _ => inferList prog env [] args
     let m := if m == "__iter__" && args.isEmpty && (pt matches some (.list _)) &&
       (p' matches .transferred _) then "$intoIter" else m
@@ -296,7 +295,8 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
   | .funRef f => (.funRef f, (findFun prog f).map funTy)
   | .callValue _ c args =>
     let (c', t) := inferExpr prog env .unknown c
-    valueCall prog (inferArgs prog env · args) c' t
+    let (e, u) := valueCall prog (inferArgs prog env · args) c' t
+    (e, if t == env.invalidRange then t else u)
   termination_by e => (sizeOf e, 0)
 
 /-- Infers inside the arguments `args` of a call, passed to the parameters
@@ -331,7 +331,7 @@ def inferArg (prog : Program) (env : TyEnv) (prm : Param) : Expr → Expr
     if prm.conv == .mutable || prm.conv == .ref then (nameValue prog env x).1
     else (inferExpr prog env prm.ty (.place (.var x))).1
   | .place p =>
-    if prm.conv == .mutable || prm.conv == .ref then .place (inferPlace prog env p).1
+    if prm.conv == .mutable || prm.conv == .ref then (inferPlace prog env p).read
     else (inferExpr prog env prm.ty (.place p)).1
   | a =>
     let a' := (inferExpr prog env prm.ty a).1

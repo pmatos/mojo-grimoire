@@ -89,7 +89,7 @@ def compileTimeMember (prog : Program) (t : Ty) (m : Name) : Bool :=
   | _ => false
 
 /-- A member outside the subset. This includes compile-time members,
-uses of a range still awaiting a ruling or another feature, and members
+uses of a range that depend on another feature, and members
 of a list or array whose types the model lacks. -/
 def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name) (call : Bool) :
     Option String := do
@@ -197,8 +197,7 @@ def Place.typedOutside (sc : TypedScope) (env : TyEnv) : Place → Option String
       t.bind fun u => (MojoGrimoire.Check.fieldOf sc.prog u f).toOption)
   | .index p i =>
     let (found, t) := Place.typedOutside sc env p
-    (found <|> sc.memberOutside t "__getitem__" true <|> Expr.typedOutside sc env i,
-      t.bind fun u => (MojoGrimoire.Check.indexedOf u).toOption)
+    (found <|> Expr.typedOutside sc env i, env.indexResult t)
   | .transferred p => Place.typedOutside sc env p
   | .deref _ (.method p m args) =>
     sc.methodOutside env p m args (Place.typedOutside sc env p) (Expr.listTypedOutside sc env args ·) true
@@ -224,10 +223,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     (sc.methodOutside env p m args (Place.typedOutside sc env p) (Expr.listTypedOutside sc env args ·) false).1
   | .unary _ a => Expr.typedOutside sc env a
   | .binary _ a b => Expr.typedOutside sc env a <|> Expr.typedOutside sc env b
-  | .list t es =>
-    if t.hidden == some rangeIndexMark then some outsideRangeIndex
-    else Expr.listTypedOutside sc env es
-  | .listInit _ es => Expr.listTypedOutside sc env es
+  | .list _ es | .listInit _ es => Expr.listTypedOutside sc env es
   | .withDrops e _ _ _ | .temp _ e => Expr.typedOutside sc env e
 
 /-- Walk the expressions and their matching parameters together so an
