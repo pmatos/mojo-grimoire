@@ -263,12 +263,12 @@ private def discards := ["", "_ = ", "_: Int = ", "var _: Int = "]
   "    " ++ form ++ "r[tag(next(r))][tag(0)]", "print(next(r))"]
   ["60 2", "60 0", "60 4", "60 0", "60 6", "60 0", "8"] traced true
 
-open MojoGrimoire.Parse MojoGrimoire.Check MojoGrimoire.Interp in
+open MojoGrimoire.Core MojoGrimoire.Parse MojoGrimoire.Check MojoGrimoire.Interp in
 private def retainedCells (body : List String) : Option Nat := do
   let source ← (parseSubset (program ("var r = range(3)" :: body))).toOption
   let ir ← (checkedElaboration source).toOption
   let main ← findFun ir "main"
-  let m : Machine := ⟨#[], #[], maxDepth, Thunk.mk fun _ => Core.trivialStructs ir.structs⟩
+  let m : Machine := ⟨#[], #[], maxDepth, Thunk.mk fun _ => trivialStructs ir.structs⟩
   let (.ok _, after) := (callFun ir 10000 main []).run m | none
   return after.store.size
 
