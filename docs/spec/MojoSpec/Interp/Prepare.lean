@@ -99,6 +99,6 @@ MojoGrimoire.Interp.seqMethodCall 6325522391484143497
 
 MojoGrimoire.Interp.readMethodArg 17473569752919776826
 
-MojoGrimoire.Interp.seqMethodValue 7152402995218984015
+MojoGrimoire.Interp.seqMethodValue 913887288296513600
 
 ```

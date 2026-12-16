@@ -87,6 +87,10 @@ and, for `shrink`, when it is beyond the length of the list.
 another list in order, moving them without destroying them. It copies
 the elements of an array in order and leaves the array unchanged. On a
 list of `Int`s the scalar overload appends its argument as one element.
+`capacity()` gives the number of allocated slots. A call of `reserve(n)`
+raises that number to `n` if larger. It changes neither the elements nor
+the length. In particular a negative request has no effect. The call
+still requires a mutable list and invalidates references to elements.
 `insert(i, v)` puts $`v` before the
 element at index $`i`, or at the end when $`i` is the length; any other
 index, a negative one included, stops the program with an index out of
@@ -130,15 +134,15 @@ made.
 :::
 
 ```pins
-MojoGrimoire.Interp.searchTemps 17773011886332808545
+MojoGrimoire.Interp.searchTemps 12667993563974504569
 
 MojoGrimoire.Interp.dropOnRaise 343588069439311279
 
 MojoGrimoire.Interp.listCall 11883009479847418485
 
-MojoGrimoire.Interp.elementsEqual 13917771604364115163
+MojoGrimoire.Interp.elementsEqual 12845028256163062354
 
-MojoGrimoire.Interp.listMethodRun 867676709718058674
+MojoGrimoire.Interp.listMethodRun 11660018875276337398
 
 MojoGrimoire.Interp.listArgs 2771517756321614800
 
@@ -148,15 +152,15 @@ MojoGrimoire.Interp.readsInPlace 8471115342875844474
 
 MojoGrimoire.Interp.listOperand 3395874942958624530
 
-MojoGrimoire.Interp.sideOfResult 6123135245395299495
+MojoGrimoire.Interp.sideOfResult 4028506024948187012
 
 MojoGrimoire.Interp.loadResult 15424246921907515141
 
 MojoGrimoire.Interp.listArgRank 12425761095631837143
 
-MojoGrimoire.Interp.listInit 2799267205491068055
+MojoGrimoire.Interp.listInit 5182930689128674366
 
-MojoGrimoire.Interp.compareFields 5768811430972342416
+MojoGrimoire.Interp.compareFields 11747746876449214927
 
 MojoGrimoire.Interp.Side 3677809626924116692
 

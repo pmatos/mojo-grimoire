@@ -13,7 +13,7 @@ open MojoGrimoire.Core
 
 /-- The private cursor of a `for`, with the three bounds of the remaining
 range. No elements are materialized ahead of the body (#1029). -/
-def rangeCursor (r : IntRange) : Value := .list [.int r.start, .int r.stop, .int r.step]
+def rangeCursor (r : IntRange) : Value := .packed [.int r.start, .int r.stop, .int r.step]
 
 /-- Test the cursor `x` for another element, or take it if `advance`.
 Advance before the body, even when it will continue or change an alias of
@@ -21,7 +21,7 @@ the loop variable. When no next element exists use the stop itself, so the
 addition that would go past an endpoint of `Int` never wraps. -/
 def rangeStep (env : Env) (x : Name) (advance : Bool) : EvalM Value := do
   let slot ← lookupVar env x
-  let .list [.int a, .int b, .int d] ← readRef slot | stuck "invalid range cursor"
+  let .list [.int a, .int b, .int d] _ ← readRef slot | stuck "invalid range cursor"
   let r := IntRange.mk a b d
   let count := r.length
   unless advance do return .bool (count != 0)

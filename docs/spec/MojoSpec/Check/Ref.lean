@@ -64,7 +64,10 @@ use the consumed list.
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which it locates: a bare or field place is not read, while a
 subscript reads the container it indexes; or a call or a method call whose
-signature returns a reference. In `ref r = p^`, when `p^` is a borrowed
+signature returns a reference. A list's `capacity()` and `reserve(n)`
+have no memory origin. Binding either result by reference gives
+`escapingReference` once the call and its arguments have been checked.
+In `ref r = p^`, when `p^` is a borrowed
 transfer, Mojo first types the place, including its indices. An element
 or a reference binding gives `transferFromElement` even if the container
 was moved. A `read` or `ref` parameter gives `transferFromBorrowed`.
@@ -156,7 +159,7 @@ MojoGrimoire.Check.refOfPlace 8170477529476735187
 
 MojoGrimoire.Check.noMemoryOrigin 14965463027077775464
 
-MojoGrimoire.Check.refTarget 13602051212956066432
+MojoGrimoire.Check.refTarget 15562962882007757334
 
 MojoGrimoire.Check.refCall 14310078840341709290
 

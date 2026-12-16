@@ -250,7 +250,18 @@ def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := n
     let t ← funRefTy prog f
     if let some r := expected then expect r t
     throw (CheckError.escapingReference fn)
-  | e => do if ← refCall prog e then refLocated prog e else throw CheckError.notAReference
+  | e => do
+    if ← refCall prog e then return ← refLocated prog e
+    -- These results have no memory origin. Resolve the call before
+    -- diagnosing the binding, including a misfit of reserve's argument.
+    match e with
+    | .method p m _ | .withDrops (.method p m _) .. =>
+      if (m == "capacity" || m == "reserve") && ((← placeTy prog p) matches .list _) then
+        let t ← checkRefCall prog id e
+        if let some r := expected then expect r t
+        throw (CheckError.escapingReference fn)
+    | _ => pure ()
+    throw CheckError.notAReference
 
 /-- The type of the reference that the returned expression `e` gives, in
 the function `fn`, and the location it names once the result type is

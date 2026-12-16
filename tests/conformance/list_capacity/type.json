@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'reserve': value passed to 'capacity' cannot be converted from 'Bool' to 'Int'"
+}

@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "unsupportedBoundMethod",
+  "diagnostic": "member method closures are not supported; add '()' to call 'reserve'"
+}

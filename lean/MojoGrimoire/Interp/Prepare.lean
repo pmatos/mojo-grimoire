@@ -30,7 +30,8 @@ receiver is read once its operand is evaluated, and the two are compared
 def seqMethodValue (r : Ref) (locateP : Place → EvalM Ref) (eval : Expr → EvalM Value)
     (m : Name) (args : List Expr) : EvalM Result := do
   let vs ← args.mapM (readMethodArg locateP eval)
-  listMethodOn r m vs
+  let .list es cap ← readRef r (elements := false) | stuck s!"{m} on a value that is not a list"
+  listMethodOn r es cap m vs
 
 /-- The parameters `ps` of a call of `fd` with the arguments `args`, as
 the call passes them: a `var` parameter that `fd`'s origin names and whose

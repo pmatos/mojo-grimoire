@@ -142,7 +142,7 @@ def literalValues (load : Operand → EvalM Value) (os : List Operand) : EvalM (
 /-- The value of a literal once it is built: its elements' values
 (`literalValues`), copied into the list. -/
 def literalValue (load : Operand → EvalM Value) (os : List Operand) : EvalM Value := do
-  pure (.list ((← literalValues load os).map Value.narrow))
+  pure (.packed ((← literalValues load os).map Value.narrow))
 
 /-- The getter, its arguments and its drops, of the operand `e` when it is
 a subscript read late (`MojoGrimoire.Check.lateGetter`), wrapped or not

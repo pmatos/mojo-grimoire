@@ -229,15 +229,15 @@ that same place after a later assignment initializes it.
 :::
 
 ```pins
-MojoGrimoire.Interp.destroy 6393062152411975008
+MojoGrimoire.Interp.destroy 15215581419987621034
 
 MojoGrimoire.Interp.runBody 1809943585811852583
 
 MojoGrimoire.Interp.destroyOwned 1721220060323317868
 
-MojoGrimoire.Interp.placeRef 6177426196924888020
+MojoGrimoire.Interp.placeRef 7977450573619508821
 
-MojoGrimoire.Interp.evalExpr 8251996856026919876
+MojoGrimoire.Interp.evalExpr 8717640566994891178
 
 MojoGrimoire.Interp.evalResult 3591982243460555247
 
@@ -259,7 +259,7 @@ MojoGrimoire.Interp.evalArgs 18047766975808922421
 
 MojoGrimoire.Interp.callFun 12665040619795759761
 
-MojoGrimoire.Interp.evalCall 16988786077726638186
+MojoGrimoire.Interp.evalCall 18375542983416985397
 
 MojoGrimoire.Interp.evalListArg 11022325042683840280
 
