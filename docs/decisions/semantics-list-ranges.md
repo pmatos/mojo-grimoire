@@ -1,6 +1,66 @@
-# Constructing a list from a range
+# Range values and list construction
 
 This continues the [list initializer rules](semantics-lists.md#lists).
+
+## Stored ranges
+
+The three overloads of `range` give distinct, implicitly copyable,
+register-passable structs (#239). A range is a value regardless of how
+it is used. Constructing it visits no elements. Both the default build
+and `-O0` of the pin agree on the following observations.
+
+| Call | Integer fields after construction |
+| --- | --- |
+| `range(b)` | `curr = 0`, `end = max(0, b)` |
+| `range(a, b)` | `start = a`, `end = max(a, b)` |
+| `range(a, b, s)` | `start = a`, `end = b`, `step = s`, `idx = 0`. A zero step instead sets the first three fields to 0, 0 and 1. |
+
+Even when their elements coincide, two different forms do not
+convert to each other. The inferred type includes the form and
+scalar type. Its internal name contains `$`, unavailable in an
+identifier, so a struct named `_ZeroStartingRange` in the program
+cannot collide with a library type. Diagnostics omit the parameter.
+The source printer works on the original calls.
+
+An assignment, `r.copy()`, `r^` and `r.__iter__()` give independent
+values. A direct `ref x = r` or `ref x = r^` aliases the range.
+With `ref x = r.copy()` the copy has its own mutable storage. Binding
+a reference directly to a constructor or an iterator result is
+`escapingReference`. The library initializer called
+as `r.__init__(…)` returns a new value of that form and leaves the
+receiver unchanged (#1222). A plain receiver supplies only its type.
+An index in the receiver runs before the arguments, and an indexed
+receiver must be initialized. The strided initializer accepts a fourth
+argument for `idx`. Calling `r.__deinit__()` leaves the value intact.
+
+The type of the copy matters. With `var rs = [range(3)]` the binding
+`ref x = rs[0].copy()` gives independent storage for the range. With
+`var r = range(3)` the binding `ref x = r.end.copy()` copies an
+`Int`. Like `ref x = n.copy()` with `var n = 1`, both compiler builds
+accept this while the model still reports `notAReference` (#124).
+An access such as `r.copy().end` uses a temporary receiver and remains
+outside (#206). A successful `List.index` search already provides a
+fresh integer slot (#1473). Thus `range(xs.index(5).copy())` can
+take its end from that slot under the ordinary raising-call rules.
+
+A positional subscript, slice or explicit `__getitem__` on a range
+in an expression remains outside the subset while #239 settles the
+upper bound. With
+`var r = range(3)`, both ordinary builds print 3 for `print(r[3])`.
+With assertions enabled the call stops at "index out of range". A
+negative index such as `r[-1]` gives −1 with and without assertions.
+Accessing an element of an array of ranges is an array subscript.
+
+A loop or list construction takes a fresh snapshot of the fields.
+A nonzero `idx` exhausts a strided range. Writing zero to `step`
+after construction repeats the first element while `start > end`,
+and gives no elements otherwise. The
+[remaining boundaries](semantics-subset.md#outside-the-subset)
+include writes and references to fields of the forms with no explicit
+step. A write can make traversal cross the signed boundary, where
+the optimization levels disagree. The ruling is pending on #239.
+
+## List construction
 
 - `List[T](range(…))` with one, two or three `Int` arguments, the end, the
   start and the end, or a step too, is the list of the range's `Int`s,
@@ -9,11 +69,8 @@ This continues the [list initializer rules](semantics-lists.md#lists).
   `[]`. The human initially limited `range` to the argument of
   `List[T](…)` (#121), including an explicit `xs.__init__(…)` that builds
   one (#1222). [Range loops](semantics-loop-exits.md#range-loops)
-  now use the same bounds directly (#1029). Other uses of `range`,
-  as in `var r = range(3)`,
-  `len(range(3))` or `range(range(3))`, are outside the subset, exit 3
-  ([semantics-subset.md](semantics-subset.md#outside-the-subset), #180),
-  though the compiler accepts the first two. A function or a struct of the program, or a variable in scope,
+  use the same bounds (#1029). Since #239, both also accept a stored
+  range. A function or a struct of the program, or a variable in scope,
   named `range` is used instead; called, a variable is rejected as
   `missingMethod`, as the compiler reports that its type has no
   `__call__` (#176). Any other iterable that
@@ -34,15 +91,18 @@ This continues the [list initializer rules](semantics-lists.md#lists).
   when it instantiates the call.
   Then a use of an uninitialized or invalidated value; the elements of a
   literal are read late, as an operation's operands, so a later argument
-  that changes their list invalidates them. Then a constant index out of
+  that changes their list invalidates them. The same check applies to
+  changes made by getters evaluated late (#1463). Then a constant index out of
   an array's or an `Int`'s range, then the literal, `noMatchingInit`
   again, then a negative constant index of a `List`, which fails as a
   call: between the literal and a constant index into an array, the
   compiler's order depends on the optimization level, and is left
   undefined (#331), and the model follows `-O3`'s, which reports the
   index first whichever of the two is written first (#339). An argument
-  that holds a string literal or a call of `range`, at any depth, is
-  outside the subset, whatever error comes first (#180). The
+  that holds a string literal at any depth is outside the subset,
+  whatever error comes first (#180). A nested call such as
+  `range(range(3))` gives `noMatchingInit` because its argument is a
+  range. The
   compiler reports the misfits as "no matching function in call to
   'range'" or "no matching function in initialization", and the literal
   as "function instantiation failed"; the suite maps each to

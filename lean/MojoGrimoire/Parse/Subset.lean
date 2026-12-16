@@ -19,8 +19,8 @@ outside the subset:
 
 - a string literal except as a message in `raise` or `Error` (#974), or an
   argument to the standard library's `print` (#250);
-- a call of the standard library's `range` anywhere but as the one
-  argument of `List[T](…)`, by the ruling of 2026-11-19 on #121;
+- the remaining uses of ranges awaiting a ruling or a dependent feature
+  (#239), identified by the types of their operands;
 - some uses of a function of the program as a value, by the ruling of
   2026-11-30 on #197 (#409), which the ruling of 2026-12-10 on #418
   narrows: its name with `^`, a subscript, a field or a method, tracked
@@ -72,10 +72,10 @@ no overload of it, a second `main` included, is rejected where the first
 of its name stands: as a redefinition, or a second `main` that takes
 anything but `out` parameters with its shape, `noMain` (#852).
 
-Whether `print` and `range` are the standard library's needs the names in
-scope: a variable, parameter, struct or function named `print` makes the
+Whether `print` is the standard library's depends on the names in
+scope. A variable, parameter, struct or function named `print` makes the
 statement a call of it, whose string arguments are outside the subset
-(#176, #244), and one named `range` hides `range` (#176). A destructor's
+(#176, #244). A destructor's
 body has `self` alone in scope. This needs no types, so it runs on the
 program as parsed, before inference, which rewrites `p += e` and a `print`
 statement that is a call. Docstrings are skipped and are no string
@@ -108,13 +108,6 @@ def thinValue (prog : Program) (x : Name) : Bool :=
   | [fd] => fd.origin.isNone && fd.params.all (·.conv != .ref)
   | _ => false
 
-/-- Whether a call of `range`, where the names `vs` are in scope, calls the
-standard library's: no variable or parameter in scope has that name, and
-nor does a struct or a function of the program `prog`, as the checker
-decides (`MojoGrimoire.Check.builtinRange`). -/
-def stdRange (prog : Program) (vs : List Name) : Bool :=
-  MojoGrimoire.Check.builtinRange prog "range" && !vs.contains "range"
-
 mutual
 /-- The first construct outside the subset in the place `p`, where the
 names `vs` are in scope: a function of the program as its root, or one in
@@ -132,9 +125,8 @@ def Place.outsideTarget (prog : Program) (vs : List Name) : Place → Option Str
   | p => Place.outside prog vs p
 
 /-- The first construct outside the subset in the expression `e`, in the
-order of its text, where the names `vs` are in scope. The one argument of
-`List[T](…)`, or of a method `__init__` (`TypedScope.rangeOutside`), may be a call of `range`, whose own arguments are checked,
-and a call of the standard library's `print`, whichever value it is, may
+order of its text, where the names `vs` are in scope. A call of the
+standard library's `print`, whichever value it is, may
 have string literals as arguments. -/
 def Expr.outside (prog : Program) (vs : List Name) : Expr → Option String
   | .int _ | .bool _ => none
@@ -143,19 +135,16 @@ def Expr.outside (prog : Program) (vs : List Name) : Expr → Option String
     if funValue prog vs x && !thinValue prog x then some (outsideFunValue x) else none
   | .place p | .transfer p | .copy p => Place.outside prog vs p
   | .call f args =>
-    if f == "range" && stdRange prog vs then some outsideRange
-    else if f == "$raise" || (f == "Error" && !vs.contains f &&
+    if f == "$raise" || (f == "Error" && !vs.contains f &&
         (MojoGrimoire.Check.findStruct prog f).isNone && (MojoGrimoire.Check.findFun prog f).isNone) ||
         (f == "print" && MojoGrimoire.Check.builtinPrint prog && !vs.contains "print") then
       Expr.listOutsidePrint prog vs args
     else Expr.listOutside prog vs args
-  | .method p "__init__" [.call "range" args] => Place.outside prog vs p <|> Expr.listOutside prog vs args
   | .method p _ args => Place.outside prog vs p <|> Expr.listOutside prog vs args
   | .unary _ a => Expr.outside prog vs a
   | .binary _ a b => Expr.outside prog vs a <|> Expr.outside prog vs b
   | .list _ es => Expr.listOutside prog vs es
   | .listInit (.fn ..) (_ :: _) => some outsideFnListInit
-  | .listInit _ [.call "range" args] => Expr.listOutside prog vs args
   | .listInit _ es => Expr.listOutside prog vs es
   | .withDrops e _ _ _ | .temp _ e => Expr.outside prog vs e
   | .funRef _ => none
@@ -196,7 +185,9 @@ named `print` makes it a call (#244). -/
 def Stmt.outside (prog : Program) (vs : List Name) (k : Nat) :
     Stmt → Except (Nat × String) (Nat × List Name)
   | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => pure (k + 1, vs)
-  | .decl x _ init => do foundIn k (init.bind (Expr.outside prog vs)); pure (k + 1, x :: vs)
+  | .decl x _ init => do
+    foundIn k (init.bind (Expr.outside prog vs))
+    pure (k + 1, x :: vs)
   | .refDecl x e => do foundIn k (Expr.outside prog vs e); pure (k + 1, x :: vs)
   | .assign p e => do
     foundIn k (Place.outsideTarget prog vs p <|> Expr.outside prog vs e)
@@ -220,11 +211,6 @@ def Stmt.outside (prog : Program) (vs : List Name) (k : Nat) :
     foundIn k (Expr.outside prog vs c)
     let k' ← Stmt.blockOutside prog vs (k + 1) a
     pure (← Stmt.blockOutside prog vs k' b, vs)
-  | .whileLoop (.call forHeader [source]) body => do
-    let .call "range" args := source | throw (k, outsideFor)
-    unless stdRange prog vs do throw (k, outsideFor)
-    foundIn k (Expr.listOutside prog vs args)
-    pure (← Stmt.blockOutside prog vs (k + 1) body, vs)
   | .whileLoop c body => do
     foundIn k (Expr.outside prog vs c)
     pure (← Stmt.blockOutside prog vs (k + 1) body, vs)
@@ -282,16 +268,20 @@ def overloadOutside (prog : Program) (all : List Declared) :
 
 /-- Parses the text of a `.mojo` file into a program of the subset, as
 `parse` does, unless it has a syntax error or a construct outside the
-subset, which is checked on the program as parsed, but for the members
-that depend on a receiver type, which the types find
-(`typedOutsideSubset`). -/
+subset. Within the two body walks a non-range loop takes precedence
+over its own iterable and body on the same line. The separate checks
+of type applications and declarations retain their priority on a tie. -/
 def parseSubset (source : String) : Except ReadError Program := do
   let (raw, bodies, declared, bound) ← (parseLines source).mapError ReadError.syntax
   let toks ← (lex source).mapError ReadError.syntax
   let applied := (shadowApplication raw toks).map fun (l, m) => (⟨l, m⟩ : Outside)
+  let syntaxBody := outsideSubset raw bodies
+  let body := match typedOutsideSubset raw bodies bound with
+    | some (l, .loopHeader) => Outside.first (some ⟨l, outsideFor⟩) syntaxBody
+    | some (l, .expression m) => Outside.first syntaxBody (some ⟨l, m⟩)
+    | none => syntaxBody
   let found := Outside.first applied (Outside.first (outSelfOutside declared)
-    (Outside.first (overloadOutside raw declared [] declared)
-      (Outside.first (outsideSubset raw bodies) (typedOutsideSubset raw bodies bound))))
+    (Outside.first (overloadOutside raw declared [] declared) body))
   if let some o := found then throw (ReadError.outside o)
   pure (inferRaw raw)
 

@@ -22,10 +22,10 @@ which writes its arguments' line and gives `None`.
 :::readable MojoGrimoire.Interp.builtinResult
 *Reading a length or a range.* `len` reads its argument before releasing
 the values last used there. `range` reads all its arguments after
-evaluating the last one, then releases those values. With these bounds a
-list construction builds every element, up to the fuel available. A
-`for` saves just the bounds. Its test and its next element both use
-that cursor.
+evaluating the last one, then gives a range value and releases those
+arguments. A list construction builds every element, up to the fuel
+available. A `for` loop saves the range as its cursor. Its test and
+its next element both use that copy.
 :::
 
 :::readable MojoGrimoire.Interp.caughtError MojoGrimoire.Interp.errorMessage
@@ -47,5 +47,5 @@ MojoGrimoire.Interp.printResult 11175481962587219897
 
 MojoGrimoire.Interp.printStmt 679369075834162172
 
-MojoGrimoire.Interp.builtinResult 5849984116462232571
+MojoGrimoire.Interp.builtinResult 17015540694542419318
 ```

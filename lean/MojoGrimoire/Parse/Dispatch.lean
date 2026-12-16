@@ -76,6 +76,9 @@ structure TyEnv where
   resolved : List Name
   localRefs : List Name := []
   counters : List Name := []
+  /-- Only the walk for excluded constructs marks the result of a
+  malformed range call. Ordinary inference gives the call no type. -/
+  invalidRange : Option Ty := none
 
 /-- The type of the variable `x`. -/
 def TyEnv.lookup (env : TyEnv) (x : Name) : Option Ty := env.vars.lookup x

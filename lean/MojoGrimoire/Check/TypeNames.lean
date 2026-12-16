@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Errors
+import MojoGrimoire.Core.RangeType
 
 /-!
 Name resolution in type annotations. Resolve struct names against the
@@ -25,6 +26,12 @@ def findStruct (prog : Program) (s : Name) : Option StructDecl :=
 with its own declaration named `Error`. -/
 def errorTy (prog : Program) : Ty :=
   .struct (if (findStruct prog "Error").isSome then "Error$builtin" else "Error")
+
+/-- The data declaration of a struct value. The private types of
+`range` have fields and copying conventions but are never declarations
+of the program, so looking up a callee still uses `findStruct`. -/
+def dataStruct (prog : Program) (s : Name) : Option StructDecl :=
+  findStruct prog s <|> (rangeType? (.struct s)).map (·.decl)
 
 /-- The error of a name marked by `hiddenTy`. A variable used directly
 as a type is a dynamic value. Applied to type arguments, it is the
@@ -54,7 +61,7 @@ def annotationError (prog : Program) : Ty → Option CheckError
     match (Ty.struct s).hidden with
     | some x => some (hiddenTypeError x)
     | none =>
-      if Ty.struct s == errorTy prog || (findStruct prog s).isSome then none else some (.unknownVariable s)
+      if Ty.struct s == errorTy prog || (dataStruct prog s).isSome then none else some (.unknownVariable s)
   | .list u | .array u _ => annotationError prog u
   | .fn ps r _ => paramNameError prog [] ps <|> annotationError prog r
   | _ => none

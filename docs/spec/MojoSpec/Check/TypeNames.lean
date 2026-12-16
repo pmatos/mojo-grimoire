@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.errorTy MojoGrimoire.Check.findStruct
+:::readable MojoGrimoire.Check.errorTy MojoGrimoire.Check.findStruct MojoGrimoire.Check.dataStruct
 *Struct names.* A struct name selects the first struct in the program
 declared with that name. In the absence of a declaration, `Error`
 names the built-in error type. A handler receives that built-in type
@@ -18,6 +18,8 @@ even when a declaration hides its name.
 When a struct offers both a written and a fieldwise initializer, the
 second overload name selects the fieldwise one for that construction.
 The struct keeps its declared name.
+An inferred range type has the fields and copying rules of its own
+library declaration. No source type name selects this declaration.
 :::
 
 :::readable MojoGrimoire.Check.badParamOrder MojoGrimoire.Check.badOrderInParams
@@ -68,7 +70,7 @@ MojoGrimoire.Check.findStruct 2093697652801618961
 
 MojoGrimoire.Check.hiddenTypeError 6453157285409365078
 
-MojoGrimoire.Check.annotationError 15611389058345660275
+MojoGrimoire.Check.annotationError 6356920106401555951
 
 MojoGrimoire.Check.paramNameError 9240895051848282162
 
@@ -81,4 +83,6 @@ MojoGrimoire.Check.typeNameError 17412471109579406270
 MojoGrimoire.Check.repeatedParam 3225993326253284542
 
 MojoGrimoire.Check.typeError 3851967465479419414
+
+MojoGrimoire.Check.dataStruct 12692072368888318572
 ```

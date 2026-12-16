@@ -1,5 +1,6 @@
 import VersoManual
 import MojoGrimoire.Interp.ListMethods
+import MojoGrimoire.Interp.Range
 import MojoSpecSite.ReadableElab
 
 open Verso.Genre Manual
@@ -118,10 +119,11 @@ program with an index out of bounds. A slice runs as a strided slice (`stridedSl
 `append` and `pop`.
 :::
 
-:::readable MojoGrimoire.Interp.listInit
+:::readable MojoGrimoire.Interp.listInit (pin := MojoGrimoire.Interp.listSource)
 *Rule: an explicit initialization.* $`p.\mathsf{\_\_init\_\_}(e)` on a
 list $`p` gives the new list that $`\mathsf{List}[u](e)` gives, and the
-empty list with no argument. A receiver with a subscript or a transfer is
+empty list with no argument. A range source gives the list of the
+elements in its snapshot. A receiver with a subscript or a transfer is
 located first, with its indices and their effects. Any other receiver is
 not used. The receiver is left as it is.
 :::
@@ -134,6 +136,8 @@ made.
 :::
 
 ```pins
+MojoGrimoire.Interp.listSource 12614550795881147664
+
 MojoGrimoire.Interp.searchTemps 12667993563974504569
 
 MojoGrimoire.Interp.dropOnRaise 343588069439311279
@@ -158,7 +162,7 @@ MojoGrimoire.Interp.loadResult 15424246921907515141
 
 MojoGrimoire.Interp.listArgRank 12425761095631837143
 
-MojoGrimoire.Interp.listInit 5182930689128674366
+MojoGrimoire.Interp.listInit 9383845656758471823
 
 MojoGrimoire.Interp.compareFields 11747746876449214927
 

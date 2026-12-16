@@ -33,10 +33,13 @@ def outsideString : String := "a string literal outside `print`"
 /-- What a free function with an `out` parameter named `self` is. -/
 def outsideOutSelf : String := "a free function with an `out` parameter named `self`"
 
-/-- A range that would have to be a value in its own right (#239). -/
-def outsideRange : String := "a call of `range` outside list construction or a `for` loop"
+/-- The remaining uses of a range awaiting a ruling (#239). -/
+def outsideRange : String := "a range length, reversal or overloaded type name"
 
-/-- A loop whose iterable is not a call of the standard library's `range`. -/
+/-- An indexed range, including a slice or a call by method name (#239). -/
+def outsideRangeIndex : String := "a subscript on a range"
+
+/-- A loop whose iterable does not have a range type. -/
 def outsideFor : String := "a `for` loop over an iterable other than `range`"
 
 /-- What a type argument applied to the struct `n` of the program is, as in

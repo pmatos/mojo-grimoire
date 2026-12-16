@@ -65,10 +65,10 @@ parser gives it the type `unknown`, which inference replaces only when a list
 or an array is expected, or an `Int` for a literal `[e]` of one `Int`
 made of literals and operators, which is the value of `e` (#103). `listInit u es` is Mojo's `List[u](e₁, …, eₙ)`
 with at least one argument. With one, a list or an array of `u`, it is a
-new list of copies of its elements (#103), and with one that calls the
-standard library's `range`, the list of the range's `Int`s (#121); with
-more, the compiler rejects it (#46): no initializer of `List` takes its
-elements as arguments.
+new list of copies of its elements (#103). A single range gives the list
+of its remaining `Int`s (#121, #239). Building the list leaves the
+original range unchanged. The compiler rejects more arguments
+(#46) because no initializer of `List` takes its elements as arguments.
 `withDrops e pre early post` performs the operation `e` and destroys the
 values in the places `pre` once its operands are read, before it is
 performed, those in `early` once it is done, before the temporaries that a
@@ -147,20 +147,11 @@ def isTempName (x : Name) : Bool := x.startsWith "%"
 /-- A raw `for` head, containing its iterable. -/
 @[match_pattern] def forHeader : Name := "$for"
 
-/-- Snapshot the bounds of a range before a loop. -/
-@[match_pattern] def rangeSnapshot : Name := "$range"
-
 /-- Test a cursor for a remaining element. -/
 @[match_pattern] def rangeMore : Name := "$rangeMore"
 
 /-- Take an element and advance the cursor. -/
 @[match_pattern] def rangeNext : Name := "$rangeNext"
-
-/-- The private storage of a range loop, its remaining start, stop and
-step. The three operations `$range`, `$rangeMore` and `$rangeNext` take
-the snapshot, test for an element and consume it respectively. Neither
-their names nor the cursor's can be spelled by a program. -/
-def rangeCursorTy (element : Ty) : Ty := .array element 3
 
 mutual
 /-- The hidden variables of the temporaries in the expression `e`, in the

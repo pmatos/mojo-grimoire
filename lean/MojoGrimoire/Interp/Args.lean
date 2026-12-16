@@ -228,21 +228,6 @@ def listMethodOn (r : Ref) (es : List Value) (cap : Nat) (m : Name) (vs : List V
     | none, _, _ => stuck s!"unknown list method {m}"
   | _, _ => stuck s!"unknown list method {m}"
 
-/-- The bounds of `range`, its `Int`s read by value as a call reads
-`read` arguments, once all the arguments have been evaluated. -/
-def rangeBounds (args : List Arg) : EvalM IntRange := do
-  let ks ← args.mapM fun
-    | .value v => asInt v
-    | .temp r => do asInt (← readRef r)
-    | .tempBack _ r => do asInt (← readRef r)
-    | .place _ => stuck "range reads its Ints by value"
-  let some r := IntRange.ofArgs ks | stuck "range with no argument or more than three"
-  pure r
-
-/-- The list that `List[u](range(…))` builds, with the fuel left at the call. -/
-def rangeOf (fuel : Nat) (args : List Arg) : EvalM Value := do
-  rangeList fuel (← rangeBounds args)
-
 /-- The binding of the variable `x`. -/
 def lookupVar (env : Env) (x : Name) : EvalM Ref := do
   let some b := env.lookup x | stuck s!"unknown variable {x}"

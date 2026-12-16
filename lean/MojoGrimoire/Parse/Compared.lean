@@ -94,13 +94,29 @@ def literalResult (written expected : Ty) (elements : Ty → List (Expr × Optio
       | t, _ => t
     (.list t (es.map (·.1)), if t' == .unknown then none else some t')
 
+/-- The result of a range constructor. No result type follows from an
+invalid arity, including when a later expression uses its result. -/
+def TyEnv.rangeResult (env : TyEnv) (n : Nat) (elem : Ty) : Option Ty :=
+  if rangeArity n then some (RangeType.ofArity n elem).ty else env.invalidRange
+
+/-- A malformed range call cannot supply a receiver. This includes
+named constructors and iterator methods with the wrong argument
+count. Retain the failed call's mark through a chain of methods. -/
+def TyEnv.methodResult (env : TyEnv) (receiver : Option Ty) (sig : Option Signature)
+    (n : Nat) : Option Ty := do
+  if receiver.isSome && receiver == env.invalidRange then return ← receiver
+  let s ← sig
+  if s.params.length != n && (receiver.bind rangeType?).isSome then return ← env.invalidRange
+  return s.result
+
+mutual
 /-- The type of the operand `e` that its form gives, once inference has
 made an operator or a call of a struct a call of its method: what
 `MojoGrimoire.Check.literalFits` needs of the elements of a literal
 compared with an array or a list. It follows the checker's
 `MojoGrimoire.Check.operandTy`, so that both find the same fit: a call
 of a name that a variable hides, and a call that the program does not
-declare, but `len`, have none. -/
+declare, apart from `len` and `range`, have none. -/
 def TyEnv.leafTy (prog : Program) (env : TyEnv) : Expr → Option Ty
   | .funRef f => (findFun prog f).map funTy
   | .callValue (.fn _ r _) _ _ => some r
@@ -108,14 +124,15 @@ def TyEnv.leafTy (prog : Program) (env : TyEnv) : Expr → Option Ty
   | .bool _ => some .bool
   | .str _ => some .str
   | .place p | .copy p | .transfer p => env.placeTy prog p
-  | .call f _ =>
+  | .call f args =>
     if (env.lookup f).isSome then none
-    else match callSig prog f with
-      | .ok sig => some sig.result
-      | .error _ => if f == "len" then some .int else none
+    else if builtinRange prog f then env.rangeResult args.length (rangeElement prog env args)
+    else declaredResult prog f
   | .method p m args =>
-    (env.placeTy prog p).bind fun t =>
-      (methodSig prog t (sizedMethodName prog (some t) m) args.length).toOption.map (·.result)
+    let receiver := env.placeTy prog p
+    let sig := receiver.bind fun t =>
+      (methodSig prog t (sizedMethodName prog receiver m) args.length).toOption
+    env.methodResult receiver sig args.length
   | .unary .invert a => (env.leafTy prog a).bind fun t => (invertTy prog t).toOption
   | .unary op _ => some (if op == .neg then .int else .bool)
   | .binary op a b =>
@@ -126,6 +143,19 @@ def TyEnv.leafTy (prog : Program) (env : TyEnv) : Expr → Option Ty
   | .listInit u _ => some (.list u)
   | .withDrops e _ _ _ => env.leafTy prog e
   | _ => none
+
+/-- The type of a range element follows the first bound, through open
+literals. A Boolean range has this type before its numeric constraint
+is checked at instantiation (#1029). -/
+def rangeElement (prog : Program) (env : TyEnv) : List Expr → Ty
+  | .list .unknown es :: _ | .list .int es :: _ => rangeElement prog env es
+  | .call f _ :: _ =>
+    -- A nested range is never a Bool. Only the result of the called
+    -- function matters here, without reexamining every nested bound.
+    if (env.lookup f).isNone && declaredResult prog f == some .bool then .bool else .int
+  | e :: _ => if env.leafTy prog e == some .bool then .bool else .int
+  | [] => .int
+end
 
 /-- A search of a List accepts a stop of type `None`. Only the prelude
 literal can be omitted. An expression of this type has to run. -/

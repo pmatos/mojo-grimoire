@@ -47,8 +47,8 @@ wrong length, then a negative constant index of a `List`, which fails as a
 call does. Between a literal and a constant index into an array the
 compiler's order depends on the optimization level and is left undefined
 (#331); the model follows `-O3`'s, which reports the index first whichever
-of the two is written first (#339). Anywhere
-else `range` is an unknown function, and a string literal outside `print`
+of the two is written first (#339). Elsewhere a call of `range` produces
+its own value (#239). A string literal outside `print`
 is `stringOutsidePrint`; the driver finds such a program outside the
 subset before the checker runs (`MojoGrimoire.Parse.Subset`, #180).
 
@@ -109,6 +109,11 @@ def Fit.misfit : Fit → CheckError → CheckError
   | .overload m, .typeMismatch t u =>
     if extendConversion m t u then .typeMismatch t u else .noMatchingMethod (listMethodName m)
   | .overload m, _ => .noMatchingMethod (listMethodName m)
+
+/-- The misfit of a call of `callee` of fit `fit` with `m` arguments to
+`n` parameters, when they differ. -/
+def arityMisfit (fit : Fit) (callee : Name) (n m : Nat) : Option CheckError :=
+  if n == m then none else some (fit.misfit (CheckError.arityMismatch callee n m))
 
 /-- The callee that the elements of an array literal with no written type
 are checked for, as arguments of its initializer. It is no identifier, so
@@ -196,9 +201,11 @@ def literalElem (prog : Program) (fit : Fit) (t : Ty) (n : Nat) : CheckM Ty := d
 
 /-- Rejects unless a value of the type `t` is a source that `List[u](e)`
 copies, through the initializer of `List` from any iterable: a list or an
-array of `u`, which can be copied (#103). Anything else fits no
+array of `u`, which can be copied (#103), or a range of `Int`s when
+`u` is `Int` (#239). Anything else fits no
 initializer of `List[u]`. -/
 def iterableFits (prog : Program) (u t : Ty) (misfit : CheckError) : CheckM Unit := do
+  if u == .int && (rangeType? t).any (·.elem == .int) then return
   unless (elemOf t).toOption == some u && copyingOf prog t != .none do
     throw misfit
 
@@ -237,26 +244,21 @@ def iterableLiteralTy (prog : Program) (misfit : CheckError) (es : List Expr) (t
   pure (.array t ts.length)
 
 mutual
-/-- Whether the expression `e` holds a string or a call of the standard
-library's `range` (`builtinRange`), itself or through a literal or an
-operator: the model cannot type it, and the compiler finds no form of
-`range` that takes it as an argument (#121). A function of the program
-named `range` is typed as any other. It looks through the releases that
-elaboration puts around an operation (#38). -/
-def holdsStrOrRange (prog : Program) : Expr → Bool
+/-- Whether the expression `e` holds a string literal, itself or through
+a literal or operator. Look through the releases around an operation
+(#38). A range now has its own type, even inside another range (#239). -/
+def holdsStr : Expr → Bool
   | .str _ => true
-  | .call f _ => builtinRange prog f
-  | .list _ es => holdsStrOrRangeList prog es
-  | .unary _ a => holdsStrOrRange prog a
-  | .binary _ a b => holdsStrOrRange prog a || holdsStrOrRange prog b
-  | .withDrops e _ _ _ => holdsStrOrRange prog e
+  | .list _ es => holdsStrList es
+  | .unary _ a => holdsStr a
+  | .binary _ a b => holdsStr a || holdsStr b
+  | .withDrops e _ _ _ => holdsStr e
   | _ => false
 
-/-- Whether one of the expressions `es` holds a string or a call of
-`range` (`holdsStrOrRange`). -/
-def holdsStrOrRangeList (prog : Program) : List Expr → Bool
+/-- Whether one of the expressions `es` holds a string literal. -/
+def holdsStrList : List Expr → Bool
   | [] => false
-  | e :: es => holdsStrOrRange prog e || holdsStrOrRangeList prog es
+  | e :: es => holdsStr e || holdsStrList es
 end
 
 /-- Whether the expression `e` is a call or a method call, also one with
@@ -271,16 +273,25 @@ the instantiation phase's errors, which the model reports in this order
 (#121, #331, #339):
 `index`, the first constant index out of an array's or an `Int`'s range;
 `literal`, a nested literal of `Int`s of the wrong length, which fails when
-the call is instantiated. `locs` holds the places that the arguments read
-late, each with its mark, of those read without an error. -/
+the call is instantiated. `reads` pairs each operand read without an
+error with its late locations and its mark. Literal elements keep their
+own places in that order. -/
 structure RangeArgs where
   literal : Bool := false
   index : Option CheckError := none
-  locs : List (List Place × Nat) := []
+  reads : List (Expr × List Place × Nat) := []
 
 /-- What the arguments `r` and then `s` find. -/
 def RangeArgs.append (r s : RangeArgs) : RangeArgs :=
-  ⟨r.literal || s.literal, r.index <|> s.index, r.locs ++ s.locs⟩
+  ⟨r.literal || s.literal, r.index <|> s.index, r.reads ++ s.reads⟩
+
+/-- Whether `e` is made of integer literals, negation, inversion and
+arithmetic. Its type is `IntLiteral`, whose operators have several overloads. -/
+def intLiteral : Expr → Bool
+  | .int _ => true
+  | .unary .neg a | .unary .invert a => intLiteral a
+  | .binary op a b => op.arith.isSome && intLiteral a && intLiteral b
+  | _ => false
 
 /-- The elements of a literal `[e₁, …, eₙ]`, `n ≠ 1`, typed `Int`, as
 inference types one where an `Int` is expected (#153, #154). -/

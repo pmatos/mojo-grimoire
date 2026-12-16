@@ -34,7 +34,7 @@ the types after its declaration in its block, not its own. A field hides
 nothing. A variable named `List` or `Array` makes the brackets a
 subscript. Its meaning depends on the receiver's type.
 
-:::readable MojoGrimoire.Parse.TyEnv.sourceVar MojoGrimoire.Parse.TyEnv.collectionIndex MojoGrimoire.Parse.TyEnv.collectionType MojoGrimoire.Parse.TyEnv.collectionParams MojoGrimoire.Parse.FunDecl.collectionTypes
+:::readable MojoGrimoire.Parse.TyEnv.sourceVar MojoGrimoire.Parse.rangeIndexMark MojoGrimoire.Parse.TyEnv.collectionIndex MojoGrimoire.Parse.TyEnv.collectionType MojoGrimoire.Parse.TyEnv.collectionParams MojoGrimoire.Parse.FunDecl.collectionTypes
 *Definition: collections and subscripts.* In a written collection type,
 the innermost declaration of `List` or `Array` in scope determines the
 meaning of the name. For each parameter this includes the parameters
@@ -43,9 +43,12 @@ inside each function type, in its own scope. A local `ref` binding
 in an annotation is itself a dynamic value. Otherwise a variable
 receives the subscript. Within an expression a subscript's index
 is itself an expression, even where an ordinary collection name would
-take a type. A missing getter comes before an unknown index,
+take a type. If the receiver is a range, the expression is an excluded
+range subscript, even as the index of another subscript. Its use
+in an annotation still resolves the names
+and checks the index. A missing getter comes before an unknown index,
 and an unknown index before a call that does not fit. An integer
-variable indexed by a type rejects the type as an index. Indexed by
+or range variable indexed by a type rejects the type as an index. Indexed by
 an integer it gives a value, which cannot serve as a type. With two
 indices the getter has too many arguments. A list or array has no
 overload for an index that is a type. The error stays at the position
@@ -89,6 +92,8 @@ can still bind names, including `List` and `Array`.
 :::
 
 ```pins
+MojoGrimoire.Parse.rangeIndexMark 4145823090117795971
+
 MojoGrimoire.Parse.Ty.markHidden 17047121902034380941
 
 MojoGrimoire.Parse.Place.markHidden 16393413311421378017
@@ -105,17 +110,17 @@ MojoGrimoire.Parse.Param.listMarkHidden 10092005406178970791
 
 MojoGrimoire.Parse.FunDecl.markHidden 16185765374087766176
 
-MojoGrimoire.Parse.markHidden 10001010103293421858
+MojoGrimoire.Parse.markHidden 1957675251531452120
 
 MojoGrimoire.Parse.TyEnv.sourceVar 12183435439739053611
 
-MojoGrimoire.Parse.TyEnv.collectionIndex 17570275369358266291
+MojoGrimoire.Parse.TyEnv.collectionIndex 13930847599258766419
 
 MojoGrimoire.Parse.TyEnv.collectionType 3459983471337228346
 
 MojoGrimoire.Parse.TyEnv.collectionParams 18061480144144581826
 
-MojoGrimoire.Parse.FunDecl.collectionTypes 7602372285605873286
+MojoGrimoire.Parse.FunDecl.collectionTypes 18273198825655872594
 
 MojoGrimoire.Parse.FnParams.markHidden 14018898468835371637
 ```

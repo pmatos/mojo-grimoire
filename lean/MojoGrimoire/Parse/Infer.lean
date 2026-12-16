@@ -62,14 +62,6 @@ def inferCond (prog : Program) (env : TyEnv) (c : Expr) : Expr :=
   if (lacks prog "__bool__" t).isSome then .unary .truth c'
   else toBool prog c' t
 
-/-- The type of a range counter follows the first bound, through open
-literals. A Boolean range binds a Boolean before its numeric constraint
-is checked at instantiation (#1029). -/
-def rangeElement (prog : Program) (env : TyEnv) : List Expr → Ty
-  | .list .unknown es :: _ | .list .int es :: _ => rangeElement prog env es
-  | e :: _ => if env.leafTy prog e == some .bool then .bool else .int
-  | [] => .int
-
 /-- The value `e` of `q[i] = e`, which the compiler reads before it calls
 the getters of the subscripts read late in `i` (#191): such a subscript is
 a call of its getter as a method, made as `e` is evaluated. -/
@@ -154,20 +146,24 @@ def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
   | .refDecl x e =>
     let (e', t) := inferTarget prog env .unknown e
     let e' := borrowedTransfer e'
-    -- A successful search gives an independent mutable temporary (#1212).
-    let search := match e' with
-      | .method p m _ => listMethodName m == "index" && (env.placeTy prog p matches some (.list _))
-      | _ => false
-    if search then (.decl x .int (some e'), env.push x .int) else
+    -- Both a successful search and a copied range have fresh mutable
+    -- storage. A copy of a field or an element is still an Int (#124).
+    let fresh := match e' with
+      | .method p m _ =>
+        if listMethodName m == "index" && (env.placeTy prog p matches some (.list _))
+        then some Ty.int else none
+      | .copy _ => t.filter fun u => (rangeType? u).isSome
+      | _ => none
+    -- In a type annotation the name still denotes a local reference (#193).
+    let binding := { env with localRefs := x :: env.localRefs }
+    if let some u := fresh then (.decl x u (some e'), binding.push x u) else
     let mutable := match e' with
       | .place p =>
         let y := (splitPlace p).1
         mutableBinding p (!env.fixed.contains y) (env.counters.contains y)
       | e' => env.mutableAt prog e'
-    (.refDecl x e', match t with
-      | some t => { env.push x t with fixed := if mutable then env.fixed else x :: env.fixed
-                                      localRefs := x :: env.localRefs }
-      | none => env)
+    let fixed := if mutable then env.fixed else x :: env.fixed
+    (.refDecl x e', { binding.push x (t.getD .unknown) with fixed })
   | .assign (.index q i) e =>
     let (q', qt) := inferPlace prog env q
     match declaredMethod prog qt "__getitem__", declaredMethod prog qt "__setitem__" with
@@ -231,14 +227,14 @@ successive loops distinct (#1029). -/
 def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
     List Stmt → List Stmt
   | [] => []
-  | .whileLoop (.call forHeader [.call "range" args]) (.decl x _ none :: body) :: rest =>
+  | .whileLoop (.call forHeader [source]) (.decl x _ none :: body) :: rest =>
     let cursor := "$cursor" ++ toString env.vars.length
-    let bounds := inferArgs prog env (rangeParams args.length) args
-    let element := rangeElement prog env bounds
-    let storage := rangeCursorTy element
+    let (source, t) := inferExpr prog env .unknown source
+    let storage := t.getD .unknown
+    let element := ((rangeType? storage).map (·.elem)).getD .unknown
     let env' := env.push cursor storage
     let next := Stmt.decl x element (some (.call rangeNext [.place (.var cursor)]))
-    .decl cursor storage (some (.call rangeSnapshot bounds)) ::
+    .decl cursor storage (some source) ::
       .whileLoop (.call rangeMore [.place (.var cursor)])
         (next :: inferBlock prog result out (env'.counter x element) body) ::
       inferBlock prog result out env' rest

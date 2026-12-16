@@ -14,6 +14,11 @@ The compiler binds `ref r = e` to a temporary when `e` is a value
 ([#124](https://github.com/pmatos/mojo-grimoire/issues/124)).
 The specification rejects this binding as `notAReference`.
 
+The same gap applies to a copied integer. For example, after
+`var r = range(3)` the compiler accepts `ref x = r.end.copy()` and lets
+the program change `x`. A copy of the range itself, as in
+`ref x = r.copy()`, already has independent mutable storage in both.
+
 An `Int` that a call gives, as `len(xs)` or `xs.byte_length()` does, has
 no memory for a reference to point into. The compiler reports
 `ref r = xs.byte_length()` as "'Int' doesn't have a memory origin", the

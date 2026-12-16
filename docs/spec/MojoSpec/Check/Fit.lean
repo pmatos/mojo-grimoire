@@ -57,9 +57,15 @@ of `Int`s of the wrong length, and a negative constant index of a `List`,
 which fails as a call. Between
 a literal and a constant index into an array Mojo's order depends
 on the optimization level and is left undefined, and the constant index
-is reported first, `-O3`'s order. Anywhere else `range` is an unknown
-function, and a string literal outside `print` or an error message is `stringOutsidePrint`;
-such a program is outside the subset (`MojoGrimoire.Parse.Subset`).
+is reported first, `-O3`'s order. A range is a value in its own right.
+A stored integer range fits `List[Int]` too. A string literal outside
+`print` or an error message gives `stringOutsidePrint` and places
+the program outside the subset (`MojoGrimoire.Parse.Subset`).
+
+:::readable MojoGrimoire.Check.arityMisfit
+*Argument count.* When the number of arguments differs from the number
+of parameters, the call reports the mismatch according to its fit.
+:::
 
 :::readable MojoGrimoire.Check.Fit MojoGrimoire.Check.Fit.misfit MojoGrimoire.Check.lateFnConversion MojoGrimoire.Check.expectArg MojoGrimoire.Check.expectBound
 *Definition: how a call reports a misfit.* A call of a function or a method
@@ -135,7 +141,8 @@ $`\mathsf{List}[u]()`, reports a hidden or undeclared name in $`u` first
 *Rule: a source of $`\mathsf{List}[u](e)`.* The one argument of
 $`\mathsf{List}[u](e)` fits the initializer of `List` from any iterable
 when its type is a list or an array of $`u`, and $`u` can be copied,
-explicitly or implicitly. Any other type fits no initializer, and is the
+explicitly or implicitly. A range of `Int` also fits when $`u` is `Int`.
+Any other type fits no initializer, and is the
 error given for that: `noMatchingInit` $`\mathsf{List}[u]` in the
 construction, and `noMatchingMethod` in an explicit initialization
 (`checkListSource`).
@@ -192,13 +199,9 @@ The element type `None` differs from `Int`, so `List[Int]([g()])`
 gives `noMatchingInit`.
 :::
 
-:::readable MojoGrimoire.Check.holdsStrOrRange MojoGrimoire.Check.holdsStrOrRangeList
-*Definition: an argument the model cannot type.* An expression holds a
-string or a call of the standard library's `range` when it is one, or a
-literal or an operator holds one at any depth, also under the releases
-around an operation; a function of the program named `range` is no such
-call. Such an argument of the standard library's `range` fits none of its
-forms.
+:::readable MojoGrimoire.Check.holdsStr MojoGrimoire.Check.holdsStrList
+*String arguments.* A string literal, also inside an operator or
+a list literal at any depth, fits none of the forms of `range`.
 :::
 
 :::readable MojoGrimoire.Check.callForm
@@ -213,8 +216,15 @@ instantiation phase in the order they are reported: the first constant
 index out of range, then whether a
 nested literal of $`\mathsf{Int}`s of the wrong length fails when the call
 is instantiated. It also
-records the places each argument read without an error reads late, with
-its mark. Two records join, the first's errors first.
+pairs each operand read without an error with the places it reads late
+and its mark. Literal elements retain their order. Two records join,
+the first's errors first.
+:::
+
+:::readable MojoGrimoire.Check.intLiteral
+*Integer literals.* An integer literal, or an expression made only of
+them, negation, inversion and arithmetic, has the type `IntLiteral`, whose operators
+have several overloads too.
 :::
 
 :::readable MojoGrimoire.Check.wrongIntLiteral MojoGrimoire.Check.rejectIntLiteral
@@ -238,6 +248,10 @@ failure: there the literal passes once its elements are read.
 :::
 
 ```pins
+MojoGrimoire.Check.arityMisfit 10957337802406929653
+
+MojoGrimoire.Check.intLiteral 16946464956243170653
+
 MojoGrimoire.Check.Fit 12533026167032967115
 
 MojoGrimoire.Check.extendShape 4493994225562065587
@@ -258,7 +272,7 @@ MojoGrimoire.Check.passValue 8752791695123048309
 
 MojoGrimoire.Check.notPlaceError 7428134182545781538
 
-MojoGrimoire.Check.iterableFits 11248245370595954712
+MojoGrimoire.Check.iterableFits 8353753473762778598
 
 MojoGrimoire.Check.rejectTypeName 14807707378899194065
 
@@ -270,15 +284,11 @@ MojoGrimoire.Check.holdsEmpty 11601630964882069255
 
 MojoGrimoire.Check.iterableLiteralTy 5861351237851002828
 
-MojoGrimoire.Check.holdsStrOrRange 16986454854242577584
-
-MojoGrimoire.Check.holdsStrOrRangeList 6254222172945958798
-
 MojoGrimoire.Check.callForm 6738771309743869445
 
-MojoGrimoire.Check.RangeArgs 12160873983819649583
+MojoGrimoire.Check.RangeArgs 3457604473947082599
 
-MojoGrimoire.Check.RangeArgs.append 3330412457291282816
+MojoGrimoire.Check.RangeArgs.append 10367455246310416024
 
 MojoGrimoire.Check.wrongIntLiteral 305506985198567105
 
@@ -287,4 +297,8 @@ MojoGrimoire.Check.rejectIntLiteral 10315021002060328727
 MojoGrimoire.Check.expectBound 17071040789372915734
 
 MojoGrimoire.Check.lateFnConversion 14240115337639807620
+
+MojoGrimoire.Check.holdsStr 1298885084275531803
+
+MojoGrimoire.Check.holdsStrList 8575525907742286413
 ```

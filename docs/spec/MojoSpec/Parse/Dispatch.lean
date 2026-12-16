@@ -1,5 +1,6 @@
 import VersoManual
 import MojoGrimoire.Parse.Dispatch
+import MojoGrimoire.Parse.Compared
 import MojoSpecSite.ReadableElab
 
 open Verso.Genre Manual
@@ -73,7 +74,7 @@ an overload that competes with a comparison default. A getter's
 index still comes from a pair of declared parameters.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv MojoGrimoire.Parse.TyEnv.lookup MojoGrimoire.Parse.TyEnv.push MojoGrimoire.Parse.TyEnv.counter MojoGrimoire.Parse.TyEnv.freePlace MojoGrimoire.Parse.TyEnv.placeTy MojoGrimoire.Parse.TyEnv.intElemPlace
+:::readable MojoGrimoire.Parse.TyEnv MojoGrimoire.Parse.TyEnv.lookup MojoGrimoire.Parse.TyEnv.push MojoGrimoire.Parse.TyEnv.counter MojoGrimoire.Parse.TyEnv.freePlace MojoGrimoire.Parse.TyEnv.placeTy MojoGrimoire.Parse.TyEnv.intElemPlace (pin := MojoGrimoire.Parse.TyEnv.rangeResult)
 *Definition: the types in scope.* Inference keeps the types of the
 variables in scope, innermost first, and the variables that may not
 change. These include `read` and `ref` parameters, immutable `ref`
@@ -81,6 +82,9 @@ bindings and the counters of enclosing range loops. A counter
 permits a mutable reference bound directly to it. The discard pattern
 `_` introduces no counter into scope. Inference distinguishes a local `ref` binding from
 a parameter for the resolution of a collection name in a type.
+A range constructor called with the wrong number of arguments supplies
+no result type. This fact follows its uses when identifying excluded
+constructs.
 A place may change when its variable may and
 it is no transfer. An operator's result has its `binaryResult`. A place
 is the element of an `Int` when its outermost index is into one, which a
@@ -177,6 +181,8 @@ $`\mathsf{None}`, or none.
 :::
 
 ```pins
+MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
+
 MojoGrimoire.Parse.callOfCallable 5133732423339043889
 
 MojoGrimoire.Parse.declaredMethod 12720898520811815963
@@ -185,11 +191,11 @@ MojoGrimoire.Parse.inPlaceMethod 8417528278957770631
 
 MojoGrimoire.Parse.otherParam 18242401186287125925
 
-MojoGrimoire.Parse.TyEnv 18228971667556140975
+MojoGrimoire.Parse.TyEnv 3402386710105467626
 
 MojoGrimoire.Parse.TyEnv.lookup 14144854929894854736
 
-MojoGrimoire.Parse.TyEnv.push 3715804932951034575
+MojoGrimoire.Parse.TyEnv.push 12408593705291347068
 
 MojoGrimoire.Parse.TyEnv.freePlace 11411844086640667962
 
@@ -221,5 +227,5 @@ MojoGrimoire.Parse.unsignedResult 7864754841861302839
 
 MojoGrimoire.Parse.borrowedSource 9709780713391748732
 
-MojoGrimoire.Parse.TyEnv.counter 7748867779974402781
+MojoGrimoire.Parse.TyEnv.counter 14453369594498289799
 ```

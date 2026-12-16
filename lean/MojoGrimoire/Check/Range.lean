@@ -1,9 +1,9 @@
+import MojoGrimoire.Check.Compare
 import MojoGrimoire.Check.Pass
-import MojoGrimoire.Check.Methods
 
 /-!
-The arguments of the standard library's `range` in a list construction
-(#121, #1222) or a `for` loop (#1029), which the checking of expressions
+The arguments of the standard library's `range` (#121, #1029, #239),
+which the checking of expressions
 (`MojoGrimoire.Check.Expr`) types and then reads in the compiler's order of
 passes, as `checkRange` says. Each check is given the checks of the
 expressions and places inside the arguments (`Below`), so that it lives
@@ -70,10 +70,10 @@ def readRangeArgs (prog : Program) {r : List Expr} (checkIndices : Below Place U
       | .place p, h => lateErrors (do
         checkIndices p (by below_bound h)
         let _ ← readPlace prog p
-        pure { locs := [([p], ← mark)] })
+        pure { reads := [(.place p, [p], ← mark)] })
       | a, h => lateErrors (do
         let _ ← check a (by below_bound h)
-        pure { locs := [(← lateLocs prog a, ← mark)] })
+        pure { reads := [(a, ← lateLocs prog a, ← mark)] })
     pure (read.append (← readRangeArgs prog checkIndices check as (by below_bound h)))
   termination_by as => sizeOf as
 
@@ -108,23 +108,23 @@ def boolRange (args : List Expr) (typeArg : Below Expr Ty args) : CheckM Bool :=
 diagnostic for an incompatible range (#121). -/
 inductive RangeUse where
   | list (elem : Ty) (misfit : CheckError)
-  | loop
+  | value
 
 /-- Type every argument before resolving the range, then read the
 arguments once, keeping the places of earlier arguments live until the
-last. A list rejects a range of `Bool`s before instantiation. In a loop
-the numeric constraint waits until after flow and constant-index checks.
+last. A list rejects a range of `Bool`s before instantiation. For other
+uses the numeric constraint waits until after flow and constant-index checks.
 An integer literal of the wrong length also fails at instantiation. -/
 def checkRange (prog : Program) (use : RangeUse) (args : List Expr)
     (indices : Below Place Unit args) (typeArg check : Below Expr Ty args) : CheckM Ty := do
-  let result := match use with
-    | .list u _ => Ty.list u
-    | .loop => rangeCursorTy .int
-  let bad := CheckError.noMatchingInit result
+  let result (elem : Ty) := (RangeType.ofArity args.length elem).ty
+  let bad := CheckError.noMatchingInit (match use with
+    | .list u _ => .list u
+    | .value => result .int)
   let s ← get
   let (misfit, literal) ← typeRangeArgs typeArg true args (Nat.le_refl _)
   set s
-  if args.isEmpty || 3 < args.length then throw bad
+  unless rangeArity args.length do throw bad
   if misfit && (use matches .list _ (.noMatchingInit _)) then throw bad
   let boolean ← if misfit then boolRange args typeArg else pure false
   set s
@@ -132,22 +132,44 @@ def checkRange (prog : Program) (use : RangeUse) (args : List Expr)
   if let .list u misfit := use then
     if u != .int || boolean then throw misfit
   let r ← readRangeArgs prog indices check args (Nat.le_refl _)
-  recheckLocs prog r.locs
+  let (operands, locs) := r.reads.unzip
+  recheckLocs prog locs
+  recheckGetterChanges prog operands locs
   instCheck do
     if let some err := r.index then throw err
     if literal || r.literal then throw bad
     if boolean then throw (CheckError.violatedConstraint .bool "range")
-  pure (if boolean then rangeCursorTy .bool else result)
+  pure (result (if boolean then .bool else .int))
+
+/-- Resolve a method call with the given arguments, whether the result
+is used as a value or a reference. A range cannot initialize a scalar
+through its overloaded constructor.
+Inspect open literals element by element: one mixed or unresolved
+element can leave the entire literal without a type. Type the arguments
+before reporting the misfit. -/
+def resolveMethodArgs (prog : Program) (t : Ty) (m : Name) (args : List Expr)
+    (typing : CheckM Unit) : CheckM Signature := do
+  if m == "__init__" && (t matches .int | .bool) then
+    if ← args.anyM containsRange then
+      rejectAfter typing (.noMatchingMethod m)
+  calledMethodSig prog t m args.length typing
+where
+  holdsRange : Ty → Bool
+    | .array t _ => holdsRange t
+    | t => (rangeType? t).isSome
+  containsRange : Expr → CheckM Bool
+    | .withDrops e .. => containsRange e
+    | .list .unknown es => es.attach.anyM fun ⟨e, _⟩ => containsRange e
+    | e => do pure ((← operandTy prog e).any holdsRange)
 
 /-- A cursor test reads the snapshot. Advancing also requires a mutable
 slot and has the element type of the range. Require the numeric constraint
 here too for hand-built core expressions with no range constructor. -/
 def checkCursor (prog : Program) (x : Name) (advance : Bool) : CheckM Ty := do
   let t ← readPlace prog (.var x)
-  let element := if t == rangeCursorTy .bool then Ty.bool else .int
-  expect (rangeCursorTy element) t
+  let some r := rangeType? t | throw (CheckError.missingMethod t "__iter__")
   if advance then requireMutable (.var x)
-  if element == .bool then instThrow (.violatedConstraint .bool "range")
-  pure (if advance then element else .bool)
+  if r.elem == .bool then instThrow (.violatedConstraint .bool "range")
+  pure (if advance then r.elem else .bool)
 
 end MojoGrimoire.Check

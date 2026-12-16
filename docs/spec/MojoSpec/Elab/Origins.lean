@@ -155,7 +155,7 @@ convention, so a `@fieldwise_init` struct takes its fields by value,
 `append` its list by reference and its element by value, and `pop` its
 list by reference and its index by value. `len`, which has no signature,
 takes its list by reference. The standard library's `range` takes its
-$`\mathsf{Int}`s by value for a loop as well as a list. A value used
+$`\mathsf{Int}`s by value regardless of how the range is used. A value used
 for the last time by the header dies before the loop tests its cursor.
 A method's receiver is passed by value to a
 `var self`, and to a `read self` when it is used by value; the receiver's type, from the variables declared so far,
@@ -201,7 +201,7 @@ MojoGrimoire.Elab.liveStmt 3697031011461759300
 
 MojoGrimoire.Elab.liveBlock 7887461284912270342
 
-MojoGrimoire.Elab.callModes 7910562075175632754
+MojoGrimoire.Elab.callModes 9474243788066388190
 
 MojoGrimoire.Elab.methodModes 1365216495592753047
 

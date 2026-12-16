@@ -46,9 +46,10 @@ the body. A value needed again by the body lives across the loop.
 
 The parser keeps the iterable on the loop head, outside the new scope,
 and puts the counter declaration first in the body. The source printer
-recovers the `for` from these two parts. Inference takes the snapshot in
-a private cursor, a three-element array holding the next start, the
-excluded stop and the step. The names begin with `$`, which cannot
+recovers the `for` from these two parts. Inference takes a copy of the
+range in a private cursor (#239). Each loop over a stored range starts
+from the fields then in the value. Replacing the range during iteration
+leaves this snapshot unchanged. The names begin with `$`, which cannot
 occur in an identifier. A fresh name depends on the number of variables
 in scope, including the other cursors. The test asks whether the
 remaining range has an element. The first declaration in each iteration
@@ -73,16 +74,17 @@ passed `x` stays immutable. A reference to `x[0]` would name
 a temporary and is `escapingReference`.
 
 The same `IntRange` arithmetic drives both loops and lists. No loop builds
-a list or narrows the span to `Int`. A zero step or a step facing away
-from the stop gives no elements. A `break` can leave a range spanning
+a list or narrows the span to `Int`. A zero step at construction or a step
+facing away from the stop gives no elements. Later field writes follow
+the [range value rules](semantics-list-ranges.md#stored-ranges).
+A `break` can leave a range spanning
 all but one of the values of `Int` after a single iteration. An
 ill-typed range gives `noMatchingInit`, except for a resolved range
 of `Bool`s, whose [numeric constraint](conformance-classes.md#violated-constraints)
 fails at instantiation. The body then sees a counter of type `Bool`
 during typing, even when its function is never called. An uninitialized
 argument or an ill-sized literal is reported before the constraint.
-Stored range values remain #239, loop `else` clauses #1376 and targets
-beyond a single name #1379.
+Loop `else` clauses remain #1376 and targets beyond a single name #1379.
 
 ## Reachable flow paths
 

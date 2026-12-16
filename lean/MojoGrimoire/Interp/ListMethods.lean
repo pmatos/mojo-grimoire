@@ -189,7 +189,7 @@ does so too, or appends copies of its element up to the new length;
 `byte_length` gives the length times the stride that its name holds
 (`byteLengthName`), as an `Int`. The fuel left at the call,
 `fuel`, bounds the elements that `resize` appends, as it bounds the length
-of a range (`rangeOf`). The compiler's default
+of a range (`rangeList`). The compiler's default
 build checks none of these indices and lengths but `shrink`'s beyond the
 length, so out of range they are undefined there; here, as in a checked
 build (`-D ASSERT=all`), they fail at run time (#910). A strided slice
@@ -282,15 +282,15 @@ def listMethodRun (equal : Side → Side → EvalM Bool) (drop : Value → EvalM
     | some s => do pure (.value (← stridedSlice s es vs))
     | none => listMethodOn r es cap m vs
 
-/-- Runs `p.__init__(args)` on a list: the new list that `List[u](args)`
-gives, the elements of its one argument, read by `source`, or none. The
+/-- Runs `p.__init__(args)` on a list. With one iterable, `source` builds
+the same list as `List[u](args)`. No argument gives the empty list. The
 receiver is located, with its indices and their effects, only when the call
 evaluates it (`evaluatedReceiver`), and is left as it is (#1222). -/
 def listInit (locate : Place → EvalM Ref) (source : Expr → EvalM Value) (p : Place)
     (args : List Expr) : EvalM Value := do
   if evaluatedReceiver p then discard (locate p)
   match args with
-  | [a] => do pure (← source a).fromIterable
+  | [a] => source a
   | _ => pure (.packed [])
 
 /-- Runs the call of the method `m` of the list at `r` with the arguments
