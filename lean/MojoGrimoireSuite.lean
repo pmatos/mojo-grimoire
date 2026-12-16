@@ -1,3 +1,4 @@
+import Lean.Data.Json
 import Lean.Elab.Command
 import MojoGrimoire.Print.Source
 import MojoGrimoire.Parse.Subset
@@ -7,16 +8,19 @@ import MojoGrimoire.Driver.Main
 /-!
 The checks that read the programs of `tests/` from the disk:
 
-- The printer's round trip (#499). Every `.mojo` file under
+- The printer's round trip (#499). Every program under
   `tests/conformance` and `tests/sweep` that the parser reads must print as
   text that the parser reads back as the same program, and hold no
   construct that only elaboration inserts.
-- The elaboration recheck (#38). Every file that the subset's parser reads
+- The elaboration recheck (#38). Every program that the subset's parser reads
   as a source program that `checkSource` accepts must have an elaboration
   that `checkElaborated` accepts too. The human ruled on 2026-12-07 that
   this property is tested, here and on generated programs
   (`MojoGrimoireTest.Gen.Full` and `MojoGrimoireTest.Gen.Scalar`), and not
   proved (ADR-2026-12-07-0953).
+
+Both read the programs that share their setup too, assembled from the
+`.cases.json` files as `scripts/conformance_cases.py` does (#1427).
 
 It is a library of its own, which needs the input directory
 `suitePrograms`: Lake traces the text of those files, so that adding or
@@ -32,6 +36,45 @@ def mojoFiles (dir : System.FilePath) : IO (Array System.FilePath) := do
   let files ← dir.walkDir
   pure ((files.filter (·.extension == some "mojo")).qsort (·.toString < ·.toString))
 
+/-- The lines of the program that the lines `template` give for the
+statements: those between `#each` and `#end`, gathered in `block`, once for
+each statement, with its number for `$n` and its lines, indented as that
+line is, for a line `$body`. -/
+def assemble (statements : Array String) (block : Option (Array String)) :
+    List String → Array String
+  | [] => #[]
+  | "#each" :: rest => assemble statements (some #[]) rest
+  | line :: rest => match block with
+    | none => #[line] ++ assemble statements none rest
+    | some inner =>
+      if line != "#end" then assemble statements (some (inner.push line)) rest
+      else (statements.mapIdx fun n s => inner.flatMap fun l =>
+          if l.trimAscii != "$body".toSlice then #[l.replace "$n" (toString n)]
+          else (s.splitOn "\n").toArray.map fun t =>
+            if t.isEmpty then t else l.replace "$body" t).flatten
+        ++ assemble statements none rest
+
+/-- The programs that the cases file `file` lists, each with its name. -/
+def caseSources (file : System.FilePath) : IO (Array (String × String)) := do
+  let data ← IO.ofExcept (Lean.Json.parse (← IO.FS.readFile file))
+  let name ← IO.ofExcept (data.getObjValAs? String "template")
+  let template ← IO.FS.readFile (file.parent.getD "." / name)
+  let lines := (template.dropEnd 1).toString.splitOn "\n"
+  unless lines.count "#each" == lines.count "#end" && lines.any (·.trimAscii == "$body".toSlice) do
+    throw (IO.userError s!"{file}: its template has an #each with no #end, or no $body")
+  let cases ← IO.ofExcept (data.getObjValAs? (Array Lean.Json) "cases")
+  cases.mapM fun c => IO.ofExcept do
+    let statements ← c.getObjValAs? (Array String) "statements"
+    pure (s!"{file}: {← c.getObjValAs? String "name"}",
+      "\n".intercalate (assemble statements none lines).toList ++ "\n")
+
+/-- Every program under `tests`, with its name: the `.mojo` files, then
+those that share their setup. -/
+def sources (tests : System.FilePath) : IO (Array (String × String)) := do
+  let files ← (← mojoFiles tests).mapM fun f => do pure (f.toString, ← IO.FS.readFile f)
+  let cases := (← tests.walkDir).filter (·.toString.endsWith ".cases.json")
+  pure (files ++ (← (cases.qsort (·.toString < ·.toString)).mapM caseSources).flatten)
+
 /-- Why the program of the text `source` does not come back from its
 printed text, if it does not. A text that the parser does not read is
 skipped. -/
@@ -46,19 +89,20 @@ def roundTripProblem (source : String) : Option String :=
         if prog'.canonicalDeinitDecls == prog.canonicalDeinitDecls then none
         else some "its printed text reads as another program"
 
-/-- The fewest files that the check must find, so that a wrong path cannot
-pass it by finding none. -/
-def minimumFiles : Nat := 1000
+/-- The fewest programs that the check must find: more than there are without
+those of the cases files, so that a wrong path cannot
+pass it by finding none of either. -/
+def minimumFiles : Nat := 9000
 
-/-- Checks the round trip on every `.mojo` file under `tests/`, the
-directory beside this package, and fails with each file that breaks it. -/
+/-- Checks the round trip on every program under `tests/`, the directory
+beside this package, and fails with each one that breaks it. -/
 def checkRoundTrips (tests : System.FilePath) : IO Unit := do
-  let files ← mojoFiles tests
+  let files ← sources tests
   if files.size < minimumFiles then
-    throw (IO.userError s!"found {files.size} .mojo files under {tests}, fewer than {minimumFiles}")
+    throw (IO.userError s!"found {files.size} programs under {tests}, fewer than {minimumFiles}")
   let mut problems : Array String := #[]
-  for file in files do
-    if let some why := roundTripProblem (← IO.FS.readFile file) then
+  for (file, source) in files do
+    if let some why := roundTripProblem source then
       problems := problems.push s!"{file}: {why}"
   unless problems.isEmpty do
     throw (IO.userError (s!"the printer's round trip fails on {problems.size} programs:\n" ++
@@ -91,16 +135,16 @@ def recheck (source : String) : Option (Bool × String) :=
 
 /-- The fewest accepted programs that the recheck must see, so that a
 change to the parser or the checker cannot pass it by accepting none. -/
-def minimumAccepted : Nat := 450
+def minimumAccepted : Nat := 2200
 
 /-- Checks that every accepted source program under `tests/` is still
 accepted after its elaboration, and fails with each file that is not. -/
 def checkRechecks (tests : System.FilePath) : IO Unit := do
-  let files ← mojoFiles tests
+  let files ← sources tests
   let mut accepted := 0
   let mut problems : Array String := #[]
-  for file in files do
-    match recheck (← IO.FS.readFile file) with
+  for (file, source) in files do
+    match recheck source with
     | none => pure ()
     | some (true, _) => accepted := accepted + 1
     | some (false, why) =>

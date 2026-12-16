@@ -1,0 +1,4 @@
+{"template": "error.template", "cases": [
+{"name": "error_ok_001", "statements": ["var y: Int = wa.m([[ri[apply]], x], rii[[ri[apply]]])"], "outcome": "finished", "stdout": ["1 3"]},
+{"name": "error_ok_002", "statements": ["xs.insert([rii[1]], xs[[rii[1]]])"], "outcome": "finished", "stdout": ["1 4"]}
+]}

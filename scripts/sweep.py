@@ -5,7 +5,7 @@ counts how a change moves each program against the compiler
 
 Each program `tests/sweep/GROUP/NAME.mojo` has the pinned compiler's result
 in `GROUP/NAME.json`, recorded with `scripts/conformance.py record` as the
-suite's are. The sweep is run by hand for each part of #96, not as a hook.
+suite's are, or both are in a cases file (`scripts/conformance_cases.py`). The sweep is run by hand for each part of #96, not as a hook.
 
 Usage:
   scripts/sweep.py --base MODEL --head MODEL [--jobs N] [PROGRAM...]
@@ -29,7 +29,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from conformance import (
-    ROOT,
+    SWEEP,
     compare,
     jobs_and_programs,
     name_of,
@@ -38,8 +38,6 @@ from conformance import (
     run_model,
 )
 from conformance_compiler import Result
-
-SWEEP = ROOT / "tests" / "sweep"
 
 KINDS = ("agree", "fixed", "disagree", "class changed", "regressed")
 LISTED = ("fixed", "class changed", "regressed")
@@ -115,11 +113,12 @@ def parse_args(args: list[str]) -> tuple[Path, Path, int, list[Path]]:
 def main(argv: list[str]) -> int:
     try:
         base, head, jobs, chosen = parse_args(argv)
+        targets = chosen or programs(SWEEP)
     except ValueError as e:
         print(f"{e}\n{__doc__}", file=sys.stderr)
         return 2
     found, unrecorded = [], []
-    for program in chosen or programs(SWEEP):
+    for program in targets:
         expected = recorded(program)
         if expected is None:
             unrecorded.append(name_of(program, SWEEP))

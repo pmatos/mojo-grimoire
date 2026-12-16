@@ -1,0 +1,268 @@
+# Generated: the first error of one statement, whose subscripts call getters
+# that copy their index or take a function value (#1427).
+def apply(f: def(x: Int) thin -> Int) -> Int:
+    return f(1)
+
+def use1(a: Int) -> Int:
+    return a
+
+def use2(a: Int, b: Int) -> Int:
+    return a + b
+
+def use3(a: Int, b: Int, c: Int) -> Int:
+    return a + b + c
+
+def usev(var a: Int, b: Int) -> Int:
+    return a + b
+
+def usel(a: Int, b: List[Int]) -> Int:
+    return a
+
+def usell(a: List[Int], b: Int) -> Int:
+    return b
+
+def useb(a: Bool, b: Int) -> Int:
+    return b
+
+struct C(Copyable):
+    var v: Int
+    def __init__(out self):
+        self.v = 5
+
+struct P(Movable):
+    var v: Int
+    def __init__(out self, v: Int):
+        self.v = v
+
+struct K(Movable):
+    var v: Int
+    def __init__(out self, a: Int, b: Int):
+        self.v = a + b
+    def m(self, a: Int, b: Int) -> Int:
+        return a + b + self.v
+    def mm(mut self, a: Int, b: Int):
+        self.v = a + b
+    def __add__(self, o: Int) -> Int:
+        return self.v + o
+
+struct RI(Movable):
+    var v: Int
+    def __init__(out self):
+        self.v = 1
+    def __getitem__(self, g: def(def(Int) thin -> Int) thin -> Int) -> Int:
+        return 7
+    def __setitem__(mut self, g: def(def(Int) thin -> Int) thin -> Int, v: Int):
+        self.v = 1
+
+struct RC(Movable):
+    var v: Int
+    def __init__(out self):
+        self.v = 1
+    def __getitem__(self, var c: C) -> Int:
+        return c.v + 2
+    def __setitem__(mut self, var c: C, v: Int):
+        self.v = 1
+
+struct NI(Movable):
+    var v: Int
+    def __init__(out self):
+        self.v = 1
+    def __getitem__(self, g: def(def(Int) thin -> Int) thin -> Int) -> Int:
+        return 7
+
+struct RII(Movable):
+    var v: Int
+    def __init__(out self):
+        self.v = 1
+    def __getitem__(self, i: Int) -> Int:
+        return i + 1
+    def __setitem__(mut self, i: Int, v: Int):
+        self.v = 1
+
+struct RF(Movable):
+    var v: Int
+    def __init__(out self):
+        self.v = 1
+    def __getitem__(self, g: def(def(Int) thin -> Int) thin -> Int) -> def(def(Int) thin -> Int) thin -> Int:
+        return g
+    def __setitem__(mut self, g: def(def(Int) thin -> Int) thin -> Int, v: def(def(Int) thin -> Int) thin -> Int):
+        self.v = 1
+
+struct RL(Movable):
+    var v: Int
+    def __init__(out self):
+        self.v = 1
+    def __getitem__(self, g: List[def(def(Int) thin -> Int) thin -> Int]) -> Int:
+        return 7
+    def __setitem__(mut self, g: List[def(def(Int) thin -> Int) thin -> Int], v: Int):
+        self.v = 1
+
+struct RLI(Movable):
+    var v: Int
+    def __init__(out self):
+        self.v = 1
+    def __getitem__(self, g: List[Int]) -> Int:
+        return 7
+    def __setitem__(mut self, g: List[Int], v: Int):
+        self.v = 1
+
+struct RB(Movable):
+    var v: Int
+    def __init__(out self):
+        self.v = 1
+    def __getitem__(self, b: Bool) -> Int:
+        return 7
+    def __setitem__(mut self, b: Bool, v: Int):
+        self.v = 1
+
+struct RG(Movable):
+    var v: Int
+    def __init__(out self):
+        self.v = 1
+    def __getitem__(self, g: def(def(Int) thin -> Int) thin -> Int) -> C:
+        return C()
+    def __setitem__(mut self, g: def(def(Int) thin -> Int) thin -> Int, v: C):
+        self.v = 1
+
+struct RR(Movable):
+    var v: C
+    def __init__(out self):
+        self.v = C()
+    def __getitem__(ref self, g: def(def(Int) thin -> Int) thin -> Int) -> ref [self] C:
+        return self.v
+
+struct RQ(Movable):
+    var v: C
+    def __init__(out self):
+        self.v = C()
+    def __getitem__(ref self, g: def(def(Int) thin -> Int) thin -> Int) -> ref [self] C:
+        return self.v
+    def __setitem__(mut self, g: def(def(Int) thin -> Int) thin -> Int, var v: C):
+        self.v = v^
+
+struct W(Movable):
+    var ys: List[Int]
+    def __init__(out self, var ys: List[Int]):
+        self.ys = ys^
+
+def usec(var c: C, b: Int) -> Int:
+    return c.v + b
+
+def useb1(c: C, b: Int) -> Int:
+    return c.v + b
+
+def usem(mut a: Int, b: Int) -> Int:
+    return a + b
+
+def takef(g: def(def(Int) thin -> Int) thin -> Int, b: Int) -> Int:
+    return b
+
+def mk(a: List[Int]) -> Int:
+    return len(a)
+
+def other(x: Int) -> Int:
+    return x
+
+struct SL(Movable):
+    var v: Int
+    def __init__(out self):
+        self.v = 1
+    def __getitem__(self, i: Int) -> List[Int]:
+        return [1]
+    def __setitem__(mut self, i: Int, var v: List[Int]):
+        self.v = 3
+
+struct SA(Movable):
+    var v: Int
+    def __init__(out self):
+        self.v = 1
+    def __getitem__(self, i: Int) -> Array[Int, 2]:
+        return [1, 2]
+    def __setitem__(mut self, i: Int, var v: Array[Int, 2]):
+        self.v = 3
+
+struct SLL(Movable):
+    var v: Int
+    def __init__(out self):
+        self.v = 1
+    def __getitem__(self, i: Int) -> List[List[Int]]:
+        return [[1]]
+    def __setitem__(mut self, i: Int, var v: List[List[Int]]):
+        self.v = 3
+
+struct WA(Movable):
+    var n: Int
+    def __init__(out self, a: List[Int], b: Int):
+        self.n = b
+    def m(self, a: List[Int], b: Int) -> Int:
+        return b
+    def ma(self, a: Array[Int, 2]) -> Int:
+        return 2
+
+struct WW(Movable):
+    var n: Int
+    def __init__(out self, var a: WA):
+        self.n = 1
+
+def usea(a: Array[Int, 2], b: Int) -> Int:
+    return b
+
+def uselv(var a: List[Int], b: Int) -> Int:
+    return b
+
+def usell2(a: List[List[Int]], b: Int) -> Int:
+    return b
+
+def mk2(a: Int, b: Int) -> List[Int]:
+    return [a, b]
+
+def retl(ri: RI, rc: RC, c: C, h: def(f: def(x: Int) thin -> Int) thin -> Int, p: P) -> List[Int]:
+    return [1]
+
+def retll(ri: RI, rc: RC, c: C, h: def(f: def(x: Int) thin -> Int) thin -> Int, p: P) -> List[List[Int]]:
+    return [[1]]
+
+def reta(ri: RI, rc: RC, c: C, h: def(f: def(x: Int) thin -> Int) thin -> Int, p: P) -> Array[Int, 2]:
+    return [1, 2]
+
+struct NC(Movable):
+    var v: Int
+    def __init__(out self):
+        self.v = 1
+    def __getitem__(self, var c: C) -> Int:
+        return c.v
+
+def t(g: def(def(Int) thin -> Int) thin -> Int, mut xs: List[Int]):
+    var h = apply
+    var c = C()
+    var p = P(1)
+    var k = K(1, 2)
+    var w0 = W([1])
+    var wa = WA([1], 1)
+    var arr = [1, 2]
+    var xss: List[List[Int]] = [[1], [2]]
+    var ri = RI()
+    var rc = RC()
+    var ni = NI()
+    var nc = NC()
+    var rii = RII()
+    var rf = RF()
+    var rl = RL()
+    var rli = RLI()
+    var rb = RB()
+    var rg = RG()
+    var rr = RR()
+    var rq = RQ()
+    var sl = SL()
+    var sa = SA()
+    var sll = SLL()
+    var x = 0
+    #PROBE
+#each
+    $body
+#end
+
+def main():
+    var xs: List[Int] = [1, 2, 3]
+    t(apply, xs)
+    print(xs[0], len(xs))

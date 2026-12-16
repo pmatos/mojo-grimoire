@@ -1,0 +1,4 @@
+{"template": "error.template", "cases": [
+{"name": "error_arity_mismatch_001", "statements": ["g(1, rc[c])"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid indirect call: unexpected argument"},
+{"name": "error_arity_mismatch_002", "statements": ["use2(rc[c])"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'use2': missing required argument: 'b'"}
+]}

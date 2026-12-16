@@ -1,0 +1,18 @@
+{"template": "run.template", "cases": [
+{"name": "run_single_001", "statements": ["xs = [[r[c]], n[1]]\nprint(len(xs))"], "outcome": "finished", "stdout": ["## 0", "mk 1", "mk 2", "del 2", "del 1", "get 1 0", "del 1", "getn 1", "2", "end", "5"]},
+{"name": "run_single_002", "statements": ["xs = [r[c], s(1)]\nprint(len(xs))"], "outcome": "finished", "stdout": ["## 0", "mk 1", "mk 2", "del 2", "del 1", "get 1 0", "del 1", "s 1", "2", "end", "5"]},
+{"name": "run_single_003", "statements": ["xs = [r[c2], s(1)]\nprint(len(xs))"], "outcome": "finished", "stdout": ["## 0", "mk 1", "del 1", "mk 2", "del 2", "get 2 0", "del 2", "s 1", "2", "end", "5"]},
+{"name": "run_single_004", "statements": ["xs = [r[c], ri.bump()]\nprint(len(xs))"], "outcome": "finished", "stdout": ["## 0", "mk 1", "mk 2", "del 2", "del 1", "get 1 0", "del 1", "bump 1", "2", "end", "5"]},
+{"name": "run_single_005", "statements": ["xs = [[r[c]], ri.bump()]\nprint(len(xs))"], "outcome": "finished", "stdout": ["## 0", "mk 1", "mk 2", "del 2", "del 1", "get 1 0", "del 1", "bump 1", "2", "end", "5"]},
+{"name": "run_single_006", "statements": ["xs = [[r[c2]], s(1)]\nprint(len(xs))"], "outcome": "finished", "stdout": ["## 0", "mk 1", "del 1", "mk 2", "del 2", "get 2 0", "del 2", "s 1", "2", "end", "5"]},
+{"name": "run_single_007", "statements": ["xs = [[r[c]], s(1)]\nprint(len(xs))"], "outcome": "finished", "stdout": ["## 0", "mk 1", "mk 2", "del 2", "del 1", "get 1 0", "del 1", "s 1", "2", "end", "5"]},
+{"name": "run_single_008", "statements": ["xs = [r[c], n[1]]\nprint(len(xs))"], "outcome": "finished", "stdout": ["## 0", "mk 1", "mk 2", "del 2", "del 1", "get 1 0", "del 1", "getn 1", "2", "end", "5"]},
+{"name": "run_single_009", "statements": ["xs = [[ri[0]], s(1)]\nprint(len(xs))"], "outcome": "finished", "stdout": ["## 0", "mk 1", "del 1", "mk 2", "del 2", "geti 0 0", "s 1", "2", "end", "5"]},
+{"name": "run_single_010", "statements": ["xs = [ri[x], ri.bump()]\nprint(len(xs))"], "outcome": "finished", "stdout": ["## 0", "mk 1", "del 1", "mk 2", "del 2", "geti 1 0", "bump 1", "2", "end", "5"]},
+{"name": "run_single_011", "statements": ["xs = [[r[c2]], mu(x)]\nprint(len(xs))"], "outcome": "finished", "stdout": ["## 0", "mk 1", "del 1", "mk 2", "del 2", "get 2 0", "del 2", "mu 2", "2", "end", "5"]},
+{"name": "run_single_012", "statements": ["xs = [[ri[1]], s(1)]\nprint(len(xs))"], "outcome": "finished", "stdout": ["## 0", "mk 1", "del 1", "mk 2", "del 2", "geti 1 0", "s 1", "2", "end", "5"]},
+{"name": "run_single_013", "statements": ["xs = [[ri[x]], mu(x)]\nprint(len(xs))"], "outcome": "finished", "stdout": ["## 0", "mk 1", "del 1", "mk 2", "del 2", "geti 1 0", "mu 2", "2", "end", "5"]},
+{"name": "run_single_014", "statements": ["xs = [r[c2], mu(x)]\nprint(len(xs))"], "outcome": "finished", "stdout": ["## 0", "mk 1", "del 1", "mk 2", "del 2", "get 2 0", "del 2", "mu 2", "2", "end", "5"]},
+{"name": "run_single_015", "statements": ["xs = [r[c2], [r[V(1)]]]\nprint(len(xs))"], "outcome": "finished", "stdout": ["## 0", "mk 1", "del 1", "mk 2", "del 2", "get 2 0", "del 2", "mk 1", "get 1 0", "del 1", "2", "end", "5"]},
+{"name": "run_single_016", "statements": ["xs = [[ri[1]], mu(x)]\nprint(len(xs))"], "outcome": "finished", "stdout": ["## 0", "mk 1", "del 1", "mk 2", "del 2", "geti 1 0", "mu 2", "2", "end", "5"]}
+]}
