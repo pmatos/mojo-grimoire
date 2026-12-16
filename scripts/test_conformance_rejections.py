@@ -113,7 +113,7 @@ class Record(Files):
         with self.assertRaisesRegex(ValueError, "x_r01_0 is also in"):
             rejections.load([self.file])
         self.file.write_text('{"template": "p.template", "cases": [], "more": 1}')
-        with self.assertRaisesRegex(ValueError, "unknown fields .'more'"):
+        with self.assertRaisesRegex(ValueError, "fields .'more', 'page', 'rows'"):
             rejections.load([self.file])
 
     def test_no_files_and_bad_arguments_fail(self):
@@ -147,14 +147,16 @@ class Check(Files):
         self.write(self.case("x", line=1, diagnostic="bad"))
         code, out = self.check()
         self.assertEqual(code, 1)
-        self.assertIn("line 1, the model a syntax error on line 2", out)
-        self.assertIn("no syntax error", self.check(says="rejected: duplicate")[1])
+        self.assertIn("gives line 1: bad, the model a syntax error on line 2", out)
+        self.assertIn(
+            "the model exit code 3", self.check(says="rejected: duplicate")[1]
+        )
 
     def test_an_accepted_program_must_be_read(self):
         self.write(self.case("x", accepted=True))
         self.assertEqual(self.check()[0], 1)
         self.assertEqual(self.check(says="", code=0)[0], 0)
-        self.assertIn("exits with 1", self.check(says="", code=1)[1])
+        self.assertIn("the model exit code 1", self.check(says="", code=1)[1])
 
     def test_a_program_needs_a_result(self):
         self.write(self.case("x"))
@@ -164,6 +166,7 @@ class Check(Files):
         self.write(self.case("x", accepted=True, excused="D-0001"))
         self.assertEqual(self.check()[0], 0)
         self.assertIn("excuses it no more", self.check(says="", code=0)[1])
+        self.assertIn("the model exit code 139", self.check(says="", code=139)[1])
         self.write(self.case("x", accepted=True, excused="D-9999"))
         self.assertIn("D-9999 is neither an issue nor", self.check()[1])
         self.write(self.case("x", accepted=True, excused="#12"))

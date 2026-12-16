@@ -55,9 +55,12 @@ def load(files: list[Path]) -> list[dict]:
     loaded = []
     homes: dict[str, Path] = {}
     for path in files:
-        data = json.loads(path.read_text())
-        if unknown := set(data) - FIELDS:
-            raise ValueError(f"{path}: unknown fields {sorted(unknown)}")
+        try:
+            data = json.loads(path.read_text())
+        except json.JSONDecodeError as e:
+            raise ValueError(f"{path}: {e}") from e
+        if wrong := set(data) ^ FIELDS:
+            raise ValueError(f"{path}: unknown or missing fields {sorted(wrong)}")
         template = (path.parent / data["template"]).read_text()
         for case in data["cases"]:
             name = case["name"]
@@ -159,33 +162,29 @@ def record(mojo: str, jobs: int, files: list[Path]) -> int:
 # --- the model and the tables ---------------------------------------------
 
 
-def model_problem(case: dict, model: Path) -> str | None:
-    """How the model differs from the compiler on the program, if it does."""
-    try:
-        proc = run([str(model), "FILE"], case["program"])
-    except subprocess.TimeoutExpired:
-        return "the model does not end in time"
-    m = MODEL_SYNTAX.search(proc.stderr)
-    if case.get("accepted"):
-        if proc.returncode == 0:
-            return None
-        return f"the compiler accepts it, the model exits with {proc.returncode}"
-    got = f"a syntax error on line {m.group(1)}" if m else "no syntax error"
-    want = f"a syntax error on line {case['line']}"
-    return None if got == want else f"the compiler gives {want}, the model {got}"
-
-
 def case_problem(case: dict, model: Path, log: str) -> str | None:
-    """What is wrong with the program or with its excuse, if anything."""
+    """How the model differs from the compiler on the program, or what is
+    wrong with its excuse, if anything. An excuse covers a syntax error of
+    the model on another line, or of a program that the compiler accepts,
+    and no other failure."""
     if not any(k in case for k in RESULT):
         return "no recorded result"
     excuse = case.get("excused")
     if excuse and not (is_entry(excuse, log) or re.fullmatch(r"#\d+", excuse)):
         return f"{excuse} is neither an issue nor an entry of the decision log"
-    problem = model_problem(case, model)
-    if excuse:
-        return None if problem else f"agrees, so {excuse} excuses it no more"
-    return problem
+    try:
+        proc = run([str(model), "FILE"], case["program"])
+    except subprocess.TimeoutExpired:
+        return "the model does not end in time"
+    m = MODEL_SYNTAX.search(proc.stderr)
+    line = int(m.group(1)) if m else None
+    agrees = proc.returncode == 0 if case.get("accepted") else line == case["line"]
+    if agrees:
+        return f"agrees, so {excuse} excuses it no more" if excuse else None
+    if excuse and m:
+        return None
+    got = f"a syntax error on line {line}" if m else f"exit code {proc.returncode}"
+    return f"the compiler gives {shown(case)}, the model {got}"
 
 
 def table_rows(page: str) -> list[str]:
@@ -257,7 +256,7 @@ def command(argv: list[str]) -> int:
                 jobs, rest = max(1, int(rest[1])), rest[2:]
             chosen = [Path(a).resolve() for a in rest]
             if "/" in mojo:
-                mojo = str(Path(mojo).resolve())
+                mojo = str(Path(mojo).absolute())
             if all(p.name.endswith(SUFFIX) and p.is_file() for p in chosen):
                 if why := wrapper_problem(mojo):
                     print(why, file=sys.stderr)
