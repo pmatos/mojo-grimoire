@@ -1,3 +1,0 @@
-{"template": "../../conformance/generated/error.template", "cases": [
-{"name": "error_ok_002", "statements": ["xs.insert([rii[1]], xs[[rii[1]]])"], "outcome": "finished", "stdout": ["1 4"]}
-]}

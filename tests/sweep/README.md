@@ -100,10 +100,9 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   wrong when they were recorded, stored as the suite's
   [`generated/`](../conformance/README.md#programs-that-share-their-setup).
   When one agrees, its line moves to a cases file of the suite. `run_sweep_*`
-  and `error_ok_002` are valid programs: `List.insert` reads a late index
-  too early (#1430); an operator beside a one-element literal reads its
-  operands in another order (#1429); or, where a literal starts with
-  `c.v`, a value dies at another time, which looks like #1131. The other
+  are valid programs: an operator beside a one-element literal reads its
+  operands in another order (#1429), or, where a literal starts with
+  `c.v`, a value dies at another time, which looks like #1131. The
   `error_*` programs report another error first (#1429).
 
 A program that the compiler's result differs on at `-O0` is not recorded,
