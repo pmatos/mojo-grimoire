@@ -23,11 +23,22 @@ def literalOperand : Expr → Bool
   | .list .. | .withDrops (.list ..) _ _ _ => true
   | _ => false
 
+/-- Whether a fieldwise construction copies a place into a field of type
+`t` in the pass that calls its late getters (#1148), as a call does for a
+`var` parameter. It reads any other field with the plain operands: a type
+that is no struct, and a register-passable struct that needs no
+destruction. -/
+def copiedField (prog : Program) : Ty → Bool
+  | .struct s => !(dataStruct prog s).any fun sd =>
+      sd.registerPassable || passedInRegisters sd && (trivialStructs prog.structs).contains s
+  | _ => false
+
 /-- The order of explicit operand loads. A call loads its pending getters,
 builds its literals and copies its `var` arguments in operand order, followed
-by the remaining operands; fieldwise construction copies struct fields so. A
-`reflected` operator loads its right operand first in each step. An operator whose right operand is a late getter calls
-it before it builds a literal on its left (`getterFirst`). -/
+by the remaining operands. Fieldwise construction copies the fields of
+`copiedField` so. A `reflected` operator loads its right operand first in
+each step. An operator whose right operand is a late getter calls it before
+it builds a literal on its left (`getterFirst`). -/
 inductive LoadOrder where
   | source (moves : List Place) | getters | binary (getterFirst : Bool)
   | arguments (params : List Param) (fieldwise : Bool) (reflected : Bool := false)
@@ -50,9 +61,8 @@ def LoadOrder.rank (order : LoadOrder) (prog : Program) (i : Nat) (e : Expr) : N
     let operand := match e with
       | .list .int [a] | .temp _ (.list .int [a]) => if scalar then a else e
       | _ => e
-    if getterOperand prog operand || literalOperand operand then 1
-    else if p.any (fun prm => if fieldwise then prm.ty matches .struct _ else prm.conv == .owned) then 1
-    else 2
+    let copied := p.any fun prm => if fieldwise then copiedField prog prm.ty else prm.conv == .owned
+    if getterOperand prog operand || literalOperand operand || copied then 1 else 2
 
 /-- Whether the right operand of an operator is loaded first in each rank. -/
 def LoadOrder.isReflected : LoadOrder → Bool

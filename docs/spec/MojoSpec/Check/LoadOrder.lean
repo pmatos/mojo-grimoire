@@ -14,9 +14,13 @@ open MojoSpecSite
 An operand with a deferred getter is loaded after every operand is evaluated, and so is a literal that contains one. A literal is built then too, and reads its elements' places then. A literal of one `Int` is its element, and is loaded as that element is.
 :::
 
+:::readable MojoGrimoire.Check.copiedField
+A fieldwise construction copies a place into a field as a `var` argument is copied, among the getters, when the field holds a struct. A register-passable struct that needs no destruction is read with the plain operands instead, as an `Int` is. So in `P(r, m[r])`, where the getter of `m` changes `r`, the first field holds the old `r`, unless its struct is of that kind.
+:::
+
 :::readable MojoGrimoire.Check.LoadOrder MojoGrimoire.Check.LoadOrder.param MojoGrimoire.Check.LoadOrder.rank MojoGrimoire.Check.LoadOrder.isReflected MojoGrimoire.Check.LoadOrder.steps MojoGrimoire.Check.LoadOrder.step MojoGrimoire.Check.callLoadOrder MojoGrimoire.Check.binaryLoadOrder
 A call first loads the deferred getters, builds the literals and copies the values passed to `var` parameters, in argument
-order. A fieldwise construction copies the operands of its struct fields so. The other operands follow. A reflected operator loads its right operand first in each of these steps. So `show([g.n], w[g.n])` builds its
+order. A fieldwise construction copies the operands of some of its struct fields so (`copiedField`). The other operands follow. A reflected operator loads its right operand first in each of these steps. So `show([g.n], w[g.n])` builds its
 literal before it calls the getter of `w`. A one-element literal of `Int`
 is loaded as its element is, and retains its getter as any literal does.
 When a call borrows it through a named temporary, that cell is filled at
@@ -46,7 +50,7 @@ MojoGrimoire.Check.LoadOrder 13533596954942619402
 
 MojoGrimoire.Check.LoadOrder.param 13194433254438571194
 
-MojoGrimoire.Check.LoadOrder.rank 16890542935275638947
+MojoGrimoire.Check.LoadOrder.rank 7686399552505946879
 
 MojoGrimoire.Check.callLoadOrder 6389167221859545472
 
@@ -59,4 +63,6 @@ MojoGrimoire.Check.LoadOrder.isReflected 12617881622679968093
 MojoGrimoire.Check.LoadOrder.steps 10080312230002779511
 
 MojoGrimoire.Check.LoadOrder.step 15179276083792772962
+
+MojoGrimoire.Check.copiedField 14065444381936535091
 ```

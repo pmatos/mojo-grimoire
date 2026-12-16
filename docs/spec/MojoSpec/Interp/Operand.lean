@@ -39,7 +39,8 @@ order, but calls the getter only when it reads the operand
 (`MojoGrimoire.Check.lateGetter`), before it reads the operation's other
 operands. A place copied into a `var` parameter, or into a struct field
 of a `@fieldwise_init` construction, is copied in the same pass
-(`Operand.copyRank`): in `gv(x[0], x)` the getter runs before `x` is
+(`Operand.copyRank`), except a field whose struct is register-passable
+and needs no destruction (`MojoGrimoire.Check.copiedField`): in `gv(x[0], x)` the getter runs before `x` is
 copied, and in `vg(x, x[0])` after it. An operator that calls the
 reflected method of its right operand, such as `__radd__`, evaluates its
 operands left to right, but reads the right one first in each pass
@@ -114,8 +115,8 @@ remaining arguments have been evaluated.
 *Definition: reading the operands.* An operation's operands are read in
 three rounds, each in order. The first has the subscripts read late,
 whose getters Mojo calls then, the literals, which are built then, and
-the copies into `var` parameters and into struct fields of a
-`@fieldwise_init` construction. The second has the other operands, and
+the copies into `var` parameters and into the struct fields of a
+`@fieldwise_init` construction that `copiedField` selects. The second has the other operands, and
 the third the places that transfers move. In a call of a reflected
 operator each round starts with the right operand. So in `f([a], w[i])` the literal
 is built before the getter of `w` is called, and in `f(w[i], [a])` after
@@ -148,7 +149,7 @@ MojoGrimoire.Interp.Operand.rank 18208549471019938812
 
 MojoGrimoire.Interp.Pending.rank 18051535137587745592
 
-MojoGrimoire.Interp.fieldRank 16652911583662806530
+MojoGrimoire.Interp.fieldRank 6034831202835173565
 
 MojoGrimoire.Interp.loadFirst 4521535254080677873
 

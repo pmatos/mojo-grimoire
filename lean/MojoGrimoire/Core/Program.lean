@@ -161,6 +161,32 @@ def Program.declOrder (prog : Program) : List Decl :=
     ((List.range prog.structs.length).zip prog.structs).map (fun (i, sd) => .struct i sd.defaultMembers) ++
       (List.range prog.funs.length).map .func
 
+/-- Whether the struct `sd` is register-passable: it declares
+`TrivialRegisterPassable` or `RegisterPassable`. -/
+def passedInRegisters (sd : StructDecl) : Bool :=
+  sd.registerPassable || sd.conformances.contains "RegisterPassable"
+
+/-- Whether a value of this type needs no destruction. A fixed array
+inherits this property from its elements. A list owns its allocation. -/
+def trivialType (trivial : List Name) : Ty → Bool
+  | .int | .bool | .fn .. | .noneType => true
+  | .struct s => trivial.contains s
+  | .array t _ => trivialType trivial t
+  | _ => false
+
+/-- Structs with no destructor whose fields need no destruction either.
+Each pass settles another level of nesting. Stop as soon as the set
+stabilizes, after at most one round per declaration. -/
+def trivialStructs (decls : List StructDecl) : List Name :=
+  collect decls.length []
+where
+  collect : Nat → List Name → List Name
+    | 0, known => known
+    | n + 1, known =>
+      let next := decls.filterMap fun sd =>
+        if sd.deinit.isNone && sd.fields.all (trivialType known ·.2) then some sd.name else none
+      if next == known then known else collect n next
+
 /-- The destructor of the struct `s`, whose body is `body`, as a function. -/
 def deinitDecl (s : Name) (body : List Stmt) : FunDecl :=
   ⟨"__deinit__", [⟨.deinit, "self", .struct s⟩], .noneType, body, none, false⟩

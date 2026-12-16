@@ -1,4 +1,5 @@
 import MojoGrimoire.Interp.Machine
+import MojoGrimoire.Check.LoadOrder
 import MojoGrimoire.Check.Places
 
 /-!
@@ -20,7 +21,7 @@ inference makes a call of the getter (#191), is an operand of its own
 kind: Mojo locates its receiver and evaluates its index in order, but
 calls the getter only when it reads the operand
 (`MojoGrimoire.Check.lateGetter`), before it reads the operation's other
-operands, but after it copies the arguments of `var` parameters
+operands. It copies the arguments of `var` parameters in the same pass
 (`loadFirst`). The operand of a unary operator, and those of `and` and
 `or`, are read at once. A value used by value (`byValueIn`), such as an
 `Int`, a `Bool` or a `TrivialRegisterPassable` struct, passed to a `read`
@@ -117,9 +118,12 @@ def Pending.rank : Pending → Nat
   | .move _ => 3
 
 /-- When the operand `o` of the field of type `t` of a `@fieldwise_init`
-construction is read: like an argument, which a struct field copies. -/
-def fieldRank (o : Operand) (t : Ty) : Nat :=
-  if t matches .struct _ then o.copyRank else o.rank
+construction is read: like an argument, which the field copies if
+`MojoGrimoire.Check.copiedField` holds. -/
+def fieldRank (prog : Program) (o : Operand) (t : Ty) : Nat :=
+  match o with
+  | .loc _ => if copiedField prog t then 1 else 2
+  | _ => o.rank
 
 /-- Reads `xs` with `load`, by `rank`, each rank in order: Mojo calls the
 getters of the subscripts read late, builds literals and copies into `var`

@@ -268,7 +268,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
           let _ ← callFun prog n (initReturns fd) (.place self :: rest) fun _ as => fin 1 ps (take self) as
           pure (.value (← if discard then pure .none else readRef self))
         | none => do
-          let v ← fieldwiseValue sd (evalOperand prog n env) (loadOperand prog n env) (destroy prog n) args
+          let v ← fieldwiseValue prog sd (evalOperand prog n env) (loadOperand prog n env) (destroy prog n) args
           finishValue v
       | none, some fd, _, _ => do
         let ps ← evalArgs prog n env (callParams fd args) args [] (setterCallee f)

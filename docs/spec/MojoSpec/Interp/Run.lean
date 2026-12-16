@@ -57,7 +57,7 @@ MojoGrimoire.Interp.execStmt_expr_other 17387989874682897947
 
 MojoGrimoire.Interp.maxDepth 14172044907691050428
 
-MojoGrimoire.Interp.runMain 1208357891071411330
+MojoGrimoire.Interp.runMain 15624898547716310159
 
 MojoGrimoire.Interp.run 15979656164554628058
 

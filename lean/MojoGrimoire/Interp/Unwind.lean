@@ -4,9 +4,9 @@ import MojoGrimoire.Interp.Args
 Loading the operands of an operation when a load may raise. The getter of a
 subscript read late runs once every operand is evaluated. If it raises, the
 operation never takes the values that its other operands have made, so they
-are destroyed before the error goes on (#782). Values made in the index of
-another pending subscript, or returned by an earlier getter of the same
-literal, are not destroyed yet (#1489).
+are destroyed before the error goes on (#782). Some are not destroyed yet
+(#1489): what the index of another pending subscript made, what the same
+literal has already loaded, and what a literal outside a call made.
 -/
 
 namespace MojoGrimoire.Interp
@@ -85,11 +85,11 @@ def loadPending (load : Pending → EvalM Arg) (destroy : Value → EvalM Unit)
 
 /-- Evaluate the operands of a fieldwise initializer in order and load
 them by field rank. Narrow the values as they enter the struct. -/
-def fieldwiseValue (sd : StructDecl) (operand : Expr → EvalM Operand)
+def fieldwiseValue (prog : Program) (sd : StructDecl) (operand : Expr → EvalM Operand)
     (load : Operand → EvalM Value) (destroy : Value → EvalM Unit) (args : List Expr) :
     EvalM Value := do
   let os ← args.mapM operand
-  let vs ← loadOrRelease (fun (o, t) => fieldRank o t) (load ·.1)
+  let vs ← loadOrRelease (fun (o, t) => fieldRank prog o t) (load ·.1)
     (fun _ => destroy) (fun x => (searchTemps x.1).reverse.forM destroy) (os.zip (sd.fields.map (·.2)))
   pure (.struct sd.name (sd.fields.zip vs |>.map fun ((x, _), v) => (x, v.narrow)))
 

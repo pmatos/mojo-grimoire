@@ -151,6 +151,19 @@ $`\mathsf{\_\_deinit\_\_}(\mathsf{deinit}~\mathsf{self})` of its
 struct that returns nothing and does not raise.
 :::
 
+:::readable MojoGrimoire.Core.passedInRegisters
+*Register-passable structs.* A struct is register-passable when it
+declares `TrivialRegisterPassable` or `RegisterPassable`.
+:::
+
+:::readable MojoGrimoire.Core.trivialType MojoGrimoire.Core.trivialStructs
+*Trivial destruction.* An integer, a Boolean, a function or `None` needs
+no destruction. An array inherits this property from its element type.
+A struct needs no destruction if it has no destructor and each field
+needs none. A list owns its storage. A moved element has already left
+its slot.
+:::
+
 ```pins
 MojoGrimoire.Core.Param 15254264730588750988
 
@@ -183,4 +196,10 @@ MojoGrimoire.Core.Program.completeOrder 16680692914137907527
 MojoGrimoire.Core.Program.declOrder 5150622341790120004
 
 MojoGrimoire.Core.deinitDecl 1544425248407019917
+
+MojoGrimoire.Core.passedInRegisters 11356006267537604992
+
+MojoGrimoire.Core.trivialType 7535250337892419479
+
+MojoGrimoire.Core.trivialStructs 5541452789240339145
 ```

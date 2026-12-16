@@ -194,8 +194,8 @@ is: `t < u` may give an `Int`.
   reads its elements in order. But a literal on the left of a comparison
   is built after the getter on its right. If a getter raises, the values
   made for the operation are destroyed first, the last made first (#1489
-  lists what is left). `var` arguments and `@fieldwise_init` struct fields
-  are copied among the getters too (#1148). A reflected operator, such as
+  lists what is left). `var` arguments and fieldwise struct fields
+  (`copiedField`) are copied among the getters too (#1148). A reflected operator, such as
   `__radd__`, loads its right operand first.
   A getter destroys what it last uses right after it, in any operation and in a `return`, but what a getter
   that returns a reference points into, which lives until the operation

@@ -124,7 +124,7 @@ MojoGrimoire.Check.resolveStruct 6612095918722371728
 
 MojoGrimoire.Check.resolveRoot 1518442268437831661
 
-MojoGrimoire.Check.waitingStruct 17193599339952870974
+MojoGrimoire.Check.waitingStruct 9746108384427962622
 
 MojoGrimoire.Check.checkFieldTypes 17103702233194780974
 
