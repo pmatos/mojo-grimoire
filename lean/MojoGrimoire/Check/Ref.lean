@@ -122,10 +122,13 @@ def readOuterIndexBase (prog : Program) : Place → CheckM Unit
     pure ()
   | .transferred _ | .deref .. => pure ()
 
-/-- A call returning a range gives a value without a memory origin. -/
-def rangeResult (prog : Program) (e : Expr) : CheckM Bool := do
-  unless callForm e do return false
-  pure ((← operandTy prog e).bind rangeType?).isSome
+/-- A call returning a range or reading one of its elements gives a
+value without a memory origin. -/
+def rangeResult (prog : Program) : Expr → CheckM Bool
+  | .withDrops e _ _ _ => rangeResult prog e
+  | .method p "__getitem__" _ => do pure ((← operandTy prog (.place p)).bind rangeType?).isSome
+  | e@(.call ..) | e@(.method ..) => do pure ((← operandTy prog e).bind rangeType?).isSome
+  | _ => pure false
 
 /-- The type, origins and mutability of the reference that `e` names, in
 the function `fn`: a place, or a call that `refCall` checks as a reference,
@@ -136,14 +139,14 @@ with the result type `expected`, before any later error (#127). A `ref`
 binding of a place with no memory origin (`refOfPlace`) is
 `escapingReference` too, once the place is typed (#569), and so is a
 function of the program used as a value, which lives in no memory, once
-its type is compared with `expected` (#418). A new range also has no
-memory origin, once its own arguments have been typed (#239).
+its type is compared with `expected` (#418). A new range and a value computed by
+its getter also have no memory origin, once the arguments have been typed (#239).
 A temporary origin argument is left out of the origins (#80). -/
 def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := none) :
     CheckM (Ty × List Place × Bool) := do
   match e with
   | .place p =>
-    if ← intIndexed prog p then
+    if (← intIndexed prog p) || (← rangeIndexed prog p) then
       typePlace prog p
       if let some r := expected then expect r (← placeTy prog p)
       throw (CheckError.escapingReference fn)
@@ -159,12 +162,23 @@ def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := n
     if ← refCall prog e then return ← refLocated prog e
     -- These results have no memory origin. Resolve the call before
     -- diagnosing the binding, including a misfit of a storage argument.
-    match e with
-    | .method p m _ | .withDrops (.method p m _) .. =>
+    let shape := if let .withDrops inner .. := e then inner else e
+    match shape with
+    | .method p m _ =>
       if storageMethod m && ((← placeTy prog p) matches .list _) then
         let t ← checkRefCall prog id e
         if let some r := expected then expect r t
         throw (CheckError.escapingReference fn)
+    | .list t _ => rejectHiddenIndex prog t
+    | .callValue _ c _ =>
+      let getter ← match c with
+        | .place p => do
+          rejectHiddenBase prog p
+          intIndexed prog p
+        | .method _ "__getitem__" _ => rangeResult prog c
+        | .call f _ => pure (calleeMethod f matches some (_, "__getitem__", false))
+        | _ => pure false
+      if getter then discard (typeArg prog e)
     | _ => pure ()
     if ← rangeResult prog e then
       let t ← typeArg prog e

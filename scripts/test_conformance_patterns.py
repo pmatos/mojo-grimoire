@@ -53,6 +53,28 @@ class Diagnostics(unittest.TestCase):
                 self.assertIsNone(classify(diagnostic + " here", patterns))
                 self.assertIsNone(classify("other " + diagnostic, patterns))
 
+    def test_range_index_literal(self):
+        patterns = load_patterns()
+        prefix = "invalid call to '__getitem__': value passed to 'idx' cannot be "
+        message = prefix + "converted from slice literal to 'I'"
+        suffix = ", argument type '{}' does not conform to trait 'Indexer'"
+        for extra in ("", suffix.format("Slice"), suffix.format("ContiguousSlice")):
+            with self.subTest(extra=extra):
+                diagnostic = message + extra
+                self.assertEqual(classify(diagnostic, patterns), "typeMismatch")
+                self.assertIsNone(classify("other " + diagnostic, patterns))
+                self.assertIsNone(classify(diagnostic + " here", patterns))
+        self.assertIsNone(classify(message + suffix.format("List"), patterns))
+        wrong_trait = suffix.format("Slice").replace("Indexer", "Intable")
+        self.assertIsNone(classify(message + wrong_trait, patterns))
+        self.assertEqual(
+            classify(prefix + "converted from list literal to 'I'", patterns),
+            "typeMismatch",
+        )
+        self.assertIsNone(
+            classify(prefix + "converted from tuple literal to 'I'", patterns)
+        )
+
     def test_a_constraint_after_the_next_error_is_not_taken(self):
         stderr = (
             "a.mojo:1:5: error: function instantiation failed\n"

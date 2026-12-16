@@ -20,7 +20,7 @@ or on the value that the test made, which dies once the call is done.
 :::
 
 ```pins
-MojoGrimoire.Interp.invertStruct 16343036452461157678
+MojoGrimoire.Interp.invertStruct 1664154965939601731
 
 MojoGrimoire.Interp.invertedResult 12319166970003093301
 ```

@@ -92,11 +92,29 @@ def TyEnv.counter (env : TyEnv) (x : Name) (element : Ty) : TyEnv :=
   if x == "_" then env else
     { env.push x element with fixed := x :: env.fixed, counters := x :: env.counters }
 
+/-- A subscript gives an element of the receiver's type. During the
+subset walk it also carries a malformed range call's missing result,
+just as a call to the getter by name does (#239). -/
+def TyEnv.indexInfo (env : TyEnv) (receiver : Option Ty) : Option Ty × Bool :=
+  if receiver == env.invalidRange then (receiver, false) else
+  match receiver.bind (fun t => (subscriptType t).toOption) with
+  | some (t, range) => (some t, range)
+  | none => (none, false)
+
+/-- The element's type, irrespective of how its getter is called. -/
+def TyEnv.indexResult (env : TyEnv) (receiver : Option Ty) : Option Ty :=
+  (env.indexInfo receiver).1
+
+/-- Whether a method's index is inferred independently of its
+parameter, so even a singleton literal keeps its own type. -/
+def genericIndexArg (t : Option Ty) (m : Name) : Bool :=
+  m == arrayGetName || (m == "__getitem__" && (t.bind rangeType?).isSome)
+
 /-- The type of the place `p`. -/
 def TyEnv.placeTy (prog : Program) (env : TyEnv) : Place → Option Ty
   | .var x => env.lookup x
   | .field p f => (env.placeTy prog p).bind fun t => (fieldOf prog t f).toOption
-  | .index p _ => (env.placeTy prog p).bind fun t => (indexedOf t).toOption
+  | .index p _ => env.indexResult (env.placeTy prog p)
   | .transferred p => env.placeTy prog p
   | .deref _ (.call f args) =>
     if builtinRange prog f && !rangeArity args.length then env.invalidRange

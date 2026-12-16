@@ -112,6 +112,16 @@ After selection, different collection element types give `typeMismatch`.
 Differences that prevent selection give `noMatchingMethod`.
 :::
 
+:::readable MojoGrimoire.Check.requireMutable MojoGrimoire.Check.requireMutableArg (pin := MojoGrimoire.Check.rangeIndexBase) (pin := MojoGrimoire.Check.rangeIndexBase.indexed)
+*Definition: requiring a place that may change.* A place that is assigned
+to or passed `mut` must be one the function may change, and not reached
+through $`q\,\hat{}`: Mojo borrows $`q` there as a value that
+cannot be changed. Passed `mut` to an initializer, such a place is
+reported as the initializer's misfit. A computed range element cannot
+supply a mutable argument. For an integer lane, even one of a range
+element, match its type before checking the write-back.
+:::
+
 :::readable MojoGrimoire.Check.temporaryPassedMut
 *Definition: a temporary passed `mut`.* A temporary passed `mut`, a
 literal, a call's result, a construction, an operation or a transfer, is
@@ -148,13 +158,17 @@ construction, and `noMatchingMethod` in an explicit initialization
 (`checkListSource`).
 :::
 
-:::readable MojoGrimoire.Check.rejectTypeName
+:::readable MojoGrimoire.Check.rejectTypeName MojoGrimoire.Check.rejectHiddenIndex MojoGrimoire.Check.rejectHiddenBase (pin := MojoGrimoire.Check.bindsSourceName) (pin := MojoGrimoire.Check.typeName)
 *Rule: a type that names no type.* An unnamed parameter after a named
 one gives `invalidType` first. A type in which a variable hides a name
 is `valueAsType` of the name, and a type that names a struct the program
 does not declare is `unknownVariable`: the type of a declared variable,
 before any other error of its declaration, and that of
 $`\mathsf{List}[u](\ldots)`, before its arguments are checked.
+When a variable, including a loop counter, hides the name `List` or
+`Array`, a type-shaped subscript in an expression has its own error.
+This error precedes the surrounding binding or conversion, including
+when a further subscript or field follows the first.
 :::
 
 :::readable MojoGrimoire.Check.literalElem
@@ -221,6 +235,13 @@ and its mark. Literal elements retain their order. Two records join,
 the first's errors first.
 :::
 
+:::readable MojoGrimoire.Check.checkConstantIndex (pin := MojoGrimoire.Check.fixedLength)
+*Constant indices.* At instantiation an array index must be at least
+zero and less than the array length. The only lane of an `Int` has
+index zero. A negative list index fails when the getter is instantiated.
+An index into a range has neither an upper nor a lower bound.
+:::
+
 :::readable MojoGrimoire.Check.intLiteral
 *Integer literals.* An integer literal, or an expression made only of
 them, negation, inversion and arithmetic, has the type `IntLiteral`, whose operators
@@ -278,9 +299,9 @@ MojoGrimoire.Check.rejectTypeName 14807707378899194065
 
 MojoGrimoire.Check.literalElem 5882387572117972654
 
-MojoGrimoire.Check.emptyFirst 5399988276758106525
+MojoGrimoire.Check.emptyFirst 11915419701791907843
 
-MojoGrimoire.Check.holdsEmpty 1790901564542011925
+MojoGrimoire.Check.holdsEmpty 5607251225923783602
 
 MojoGrimoire.Check.iterableLiteralTy 5861351237851002828
 
@@ -290,7 +311,7 @@ MojoGrimoire.Check.RangeArgs 3457604473947082599
 
 MojoGrimoire.Check.RangeArgs.append 10367455246310416024
 
-MojoGrimoire.Check.wrongIntLiteral 4821221813260542652
+MojoGrimoire.Check.wrongIntLiteral 16998680468771296485
 
 MojoGrimoire.Check.rejectIntLiteral 10315021002060328727
 
@@ -301,4 +322,25 @@ MojoGrimoire.Check.lateFnConversion 14240115337639807620
 MojoGrimoire.Check.holdsStr 5425761988182417421
 
 MojoGrimoire.Check.holdsStrList 8575525907742286413
+
+MojoGrimoire.Check.checkConstantIndex 14322305353298654788
+
+MojoGrimoire.Check.fixedLength 3706087916435022318
+
+MojoGrimoire.Check.rejectHiddenIndex 12638417337651541183
+
+MojoGrimoire.Check.bindsSourceName 13531871300622531402
+
+MojoGrimoire.Check.requireMutable 3665794792439843375
+
+MojoGrimoire.Check.requireMutableArg 7730122465879352033
+
+
+MojoGrimoire.Check.rangeIndexBase 14057351574673965171
+
+MojoGrimoire.Check.rangeIndexBase.indexed 3881423975916570915
+
+MojoGrimoire.Check.rejectHiddenBase 15885644052591548750
+
+MojoGrimoire.Check.typeName 10227050114542903971
 ```

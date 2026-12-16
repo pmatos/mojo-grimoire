@@ -82,8 +82,21 @@ def advanceRange (slot : Ref) : EvalM Value := do
       writeRef ⟨slot.loc, slot.path ++ [.field "idx"]⟩ (.int 1)
     pure (.int r.start)
 
-/-- A named range constructor, iterator, step or destructor. Calling the
-constructor through a value does not overwrite that value. -/
+/-- Indexing starts at zero in the one-argument form, regardless of
+the cursor. In the other forms it uses the start and the stride, even
+when the exhaustion flag is set. The index need not lie within the
+remaining length (#239). -/
+def rangeIndex (t : RangeType) (fs : List (Name × Value)) (i : Int) : EvalM Value := do
+  match t.form, fs with
+  | .zero, _ => pure (.int i)
+  | .sequential, ("start", a) :: _ => pure (.int (wrap ((← asInt a) + i)))
+  | .strided, ("start", a) :: _ :: ("step", s) :: _ =>
+    pure (.int (wrap ((← asInt a) + i * (← asInt s))))
+  | _, _ => stuck "invalid range fields"
+
+/-- A named range constructor, iterator, step, getter or destructor. Calling
+the constructor through a value does not overwrite that value. The
+receiver of the getter is read after evaluating its argument. -/
 def rangeCall (t : RangeType) (r : Ref) (m : Name) (args : List Expr)
     (load : List Param → List Expr → EvalM (List Arg)) : EvalM Value := do
   let some sig := Check.rangeMethod t m args.length | stuck s!"unknown range method {m}"
@@ -94,6 +107,9 @@ def rangeCall (t : RangeType) (r : Ref) (m : Name) (args : List Expr)
   | "__iter__", [] => readRef r
   | "__next__", [] => advanceRange r
   | "__deinit__", [] => pure .none
+  | "__getitem__", [i] =>
+    let .struct _ fs ← readRef r | stuck "expected a range"
+    rangeIndex t fs (← rangeInt i)
   | _, _ => stuck s!"bad range method call {m}"
 
 /-- Build a list from one iterable, allocating for its length. A list

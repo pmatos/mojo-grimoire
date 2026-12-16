@@ -156,9 +156,10 @@ receiver and its operand by reference, and gives a $`\mathsf{Bool}`.
 :::readable MojoGrimoire.Check.boundRangeMethod MojoGrimoire.Check.rangeMethod
 *Range methods.* The methods `copy` and `__iter__` each return a copy of the range.
 The method `__next__` takes a mutable receiver and no other arguments.
-Its result has the scalar type of the range.
-A call of `__init__` takes the bounds of the receiver's form,
-with an optional `idx` for the
+Its result has the scalar type of the range. The method `__getitem__`
+reads the range and an `Int` index and gives a value of that same scalar type.
+A call of `__init__` takes the bounds of the receiver's form, with an
+optional `idx` for the
 strided form, and returns a new range. The result of `__deinit__`
 is `None`.
 :::
@@ -168,7 +169,8 @@ is `None`.
 and `extend`. Lists and arrays also overload `__getitem__`, which
 an index or a slice calls. A range overloads `__init__`. Their
 misfits give `noMatchingMethod`, naming `__getitem__` for a slice.
-An index of an `Int` reports its misfit as an ordinary call does.
+An index of an `Int` or of a range reports its misfit as an ordinary
+call does.
 :::
 
 :::readable MojoGrimoire.Check.copySig
@@ -181,7 +183,7 @@ MojoGrimoire.Check.storageMethod 15638162496742643445
 
 MojoGrimoire.Check.iteratorMethod 12403623333252532592
 
-MojoGrimoire.Check.boundRangeMethod 13323489912695643025
+MojoGrimoire.Check.boundRangeMethod 5646429343656854476
 
 MojoGrimoire.Check.boundListMethod 1099747018193951242
 
@@ -219,7 +221,7 @@ MojoGrimoire.Check.sliceSig 14330263577235189401
 
 MojoGrimoire.Check.sliceMethod 13289888721536085955
 
-MojoGrimoire.Check.rangeMethod 7971316383942189366
+MojoGrimoire.Check.rangeMethod 1202886590171036205
 
 MojoGrimoire.Check.overloaded 16994271365108574871
 

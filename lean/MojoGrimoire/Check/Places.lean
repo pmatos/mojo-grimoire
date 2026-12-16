@@ -12,6 +12,12 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- Whether the binding named `name` in the core program has the
+source name `x`. A loop counter or shadowing declaration may have
+been renamed to avoid hiding an outer variable in the core. -/
+def bindsSourceName (x name : Name) : Bool :=
+  name == x || name.startsWith (x ++ "$shadow")
+
 /-- The variable named `x` that is innermost in scope, if there is one. -/
 def findVar (x : Name) : CheckM (Option VarState) := do
   pure ((← get).vars.find? (·.name == x))
@@ -35,12 +41,18 @@ def elemOf : Ty → Except CheckError Ty
   | .list t | .array t _ => pure t
   | t => throw (.notAList t)
 
-/-- The type of the elements of an indexed place of type `t`: those of a
-list or an array, or an `Int` itself. `Int` is a SIMD vector of width 1,
-whose one element, at index 0, is the `Int` (#127). -/
-def indexedOf : Ty → Except CheckError Ty
-  | .int => pure .int
-  | t => elemOf t
+/-- The type of an element, and whether its receiver is a range.
+`Int` is a SIMD vector of width 1, whose one element, at index 0,
+is the `Int` (#127). Only a range has no setter. -/
+def subscriptType : Ty → Except CheckError (Ty × Bool)
+  | .int => pure (.int, false)
+  | t => match rangeType? t with
+    | some r => pure (r.elem, true)
+    | none => do pure (← elemOf t, false)
+
+/-- The type of an indexed place's elements. -/
+def indexedOf (t : Ty) : Except CheckError Ty :=
+  Prod.fst <$> subscriptType t
 
 /-- The number of elements of an indexed place of type `t` when the type
 fixes it: `n` for an array, and 1 for an `Int`. -/
@@ -213,6 +225,27 @@ taken by name in the origin, may hold an array where the origin holds a
 list (#1395). -/
 def inPlace (ss : List ShapeStep) : List ShapeStep :=
   ss.filter (· != .arrayElem)
+
+/-- The receiver of the final index when the place is a range
+element or one of its lanes. Keep the receiver's type for the order
+of errors on assignment. Leave errors to the ordinary check of the
+indices, as in `intIndexed`. -/
+def rangeIndexBase (prog : Program) (p : Place) : CheckM (Option Ty) := do
+  unless p matches .index .. | .transferred _ do return none
+  tryCatch (do pure (← indexed p).2) fun _ => pure none
+where
+  /-- Carry the receiver type through the trailing indices once. -/
+  indexed : Place → CheckM (Ty × Option Ty)
+    | .index q _ => do
+      let (t, base) ← indexed q
+      let (u, range) ← StateT.lift (subscriptType t)
+      pure (u, if range || base.isSome then some t else none)
+    | .transferred q => indexed q
+    | q => do pure (← placeTy prog q, none)
+
+/-- Neither a range element nor an integer lane of it is writable. -/
+def rangeIndexed (prog : Program) (p : Place) : CheckM Bool := do
+  pure (← rangeIndexBase prog p).isSome
 
 /-- Whether changing the place of shape `m` as a whole invalidates a
 reference into the place of shape `o`: `o` is inside an element of a list

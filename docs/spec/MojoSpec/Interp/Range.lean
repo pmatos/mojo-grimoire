@@ -26,9 +26,17 @@ their values as `Int` arguments.
   and 1. The exhaustion flag `idx` starts at zero.
 :::
 
+:::readable MojoGrimoire.Interp.rangeIndex (pin := MojoGrimoire.Core.wrap)
+*An indexed value.* For index `i`, the result is `i`, `start + i`
+or `start + i * step`, respectively. The arithmetic wraps as for
+`Int`. This calculation is independent of `curr` and `idx`. It
+also applies to a negative index or one beyond the last element.
+:::
+
 :::readable MojoGrimoire.Interp.rangeCall (pin := MojoGrimoire.Interp.advanceRange)
 *Methods.* The call `r.__iter__()` returns a copy.
 The call `r.__next__()` takes an element from `r`.
+The call `r.__getitem__(i)` reads the range after evaluating `i`.
 Calling `__init__` makes a new range of the receiver's type, leaving
 the receiver unchanged. The strided form accepts a fourth argument
 giving `idx`. Calling `__deinit__` on a range leaves its value intact.
@@ -87,7 +95,9 @@ MojoGrimoire.Interp.rangeBounds 587671940273447201
 
 MojoGrimoire.Interp.rangeValue 3459769997387821243
 
-MojoGrimoire.Interp.rangeCall 18438958142601728057
+MojoGrimoire.Interp.rangeIndex 306499745412648273
+
+MojoGrimoire.Interp.rangeCall 16147918732047952680
 
 MojoGrimoire.Interp.rangeProgression 9063716845151349924
 

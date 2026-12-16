@@ -182,9 +182,9 @@ its elements need destruction, including when that reference is passed
 to a function. A struct's own field named `_len` follows its declaration.
 :::
 
-:::readable MojoGrimoire.Interp.placeTy MojoGrimoire.Interp.refTy
+:::readable MojoGrimoire.Interp.placeTy MojoGrimoire.Interp.refTy (pin := MojoGrimoire.Check.indexedOf)
 *Definition: static types.* The static type of a place follows from its
-variable's type, through fields, list and array elements, and the element
+variable's type, through fields, list, range and array elements, and the element
 of an $`\mathsf{Int}`, which is the $`\mathsf{Int}`; that of a
 reference is the type of the place or the result of the call it names.
 So execution tells whether a place is an $`\mathsf{Int}` whatever
@@ -283,7 +283,7 @@ MojoGrimoire.Interp.binary 10094700478069400092
 
 MojoGrimoire.Interp.unary 11305938369216784822
 
-MojoGrimoire.Interp.placeTy 14613783875374877873
+MojoGrimoire.Interp.placeTy 15136248330832339330
 
 MojoGrimoire.Interp.refTy 15207423427291767498
 
@@ -312,4 +312,6 @@ MojoGrimoire.Interp.emptyStruct 5379146982759204574
 MojoGrimoire.Interp.rangeList 5866932185800847786
 
 MojoGrimoire.Interp.invertedValue 6420659360499182777
+
+MojoGrimoire.Check.indexedOf 8438167673047722948
 ```
