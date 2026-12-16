@@ -133,6 +133,8 @@ receiver and its operand by reference, and gives a $`\mathsf{Bool}`.
 
 :::readable MojoGrimoire.Check.boundRangeMethod MojoGrimoire.Check.rangeMethod
 *Range methods.* The methods `copy` and `__iter__` each return a copy of the range.
+The method `__next__` takes a mutable receiver and no other arguments.
+Its result has the scalar type of the range.
 A call of `__init__` takes the bounds of the receiver's form,
 with an optional `idx` for the
 strided form, and returns a new range. The result of `__deinit__`
@@ -153,7 +155,7 @@ $`t` takes its receiver `read` and gives a $`t`; it takes nothing else.
 :::
 
 ```pins
-MojoGrimoire.Check.boundRangeMethod 4435470482631976952
+MojoGrimoire.Check.boundRangeMethod 13323489912695643025
 
 MojoGrimoire.Check.boundListMethod 15944125720758219080
 
@@ -191,7 +193,7 @@ MojoGrimoire.Check.sliceSig 14330263577235189401
 
 MojoGrimoire.Check.sliceMethod 13289888721536085955
 
-MojoGrimoire.Check.rangeMethod 5241677316754454997
+MojoGrimoire.Check.rangeMethod 7971316383942189366
 
 MojoGrimoire.Check.overloaded 669293358476766546
 ```

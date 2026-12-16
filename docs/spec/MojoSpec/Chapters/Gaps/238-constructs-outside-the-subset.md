@@ -24,12 +24,12 @@ def main():
   range constructed with one or two arguments
   ([#239](https://github.com/pmatos/mojo-grimoire/issues/239)).
   A range can be stored, copied, iterated or passed to
-  `List[Int]`. Reading its fields is supported for all three forms.
+  `List[Int]`. Both `iter(r)` and `r.__iter__()` make a copy.
+  Taking an element with `next(r)` or `r.__next__()` advances `r`.
+  Reading its fields is supported for all three forms.
   The distinct iterator returned by `reversed(r)` or `r.__reversed__()`
   and the constraints of the private count queries are tracked in
   [#1387](https://github.com/pmatos/mojo-grimoire/issues/1387).
-  Explicit calls of `iter(r)`, `next(r)` and `r.__next__()` follow in
-  [#239](https://github.com/pmatos/mojo-grimoire/issues/239).
   Other remaining uses include methods used as values and
   `bounds`, which gives a tuple
   ([#1332](https://github.com/pmatos/mojo-grimoire/issues/1332)).

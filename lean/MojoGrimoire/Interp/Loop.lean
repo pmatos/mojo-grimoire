@@ -17,17 +17,15 @@ made a descending stride zero, in which case every step gives the same
 element. No step depends on the number of iterations still affordable. -/
 def rangeStep (env : Env) (x : Name) (advance : Bool) : EvalM Value := do
   let slot ← lookupVar env x
-  let .struct s fs ← readRef slot | stuck "invalid range cursor"
-  let some t := rangeType? (.struct s) | stuck "expected a range"
-  match ← rangeProgression t fs with
+  let (form, progression) ← readCursor slot
+  match progression with
   | .repeating value => pure (if advance then .int value else .bool true)
   | .finite r =>
     let count := r.length
     unless advance do return .bool (count != 0)
     if count == 0 then fail .indexOutOfBounds
     let next := if h : 1 < count then r.get ⟨1, h⟩ else r.stop
-    let head := if t.form == .zero then "curr" else "start"
-    writeRef ⟨slot.loc, slot.path ++ [.field head]⟩ (.int next)
+    writePosition slot form next
     pure (.int r.start)
 
 /-- Runs `act`, an iteration of a loop's body, and says whether the loop

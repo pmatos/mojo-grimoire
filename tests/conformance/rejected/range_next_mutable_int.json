@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "invalid call to 'next': l-value of type 'Int' cannot be converted to reference of type 'IteratorType', argument type 'Int' does not conform to trait 'Iterator'"
+}

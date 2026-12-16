@@ -1,0 +1,15 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "7",
+    "3 0 [3]",
+    "3",
+    "-1 0 []",
+    "done StopIteration",
+    "-1 0 []",
+    "done StopIteration",
+    "-1 0 []"
+  ],
+  "class": null,
+  "diagnostic": null
+}

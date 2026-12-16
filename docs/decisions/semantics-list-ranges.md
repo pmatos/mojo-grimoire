@@ -22,11 +22,11 @@ identifier, so a struct named `_ZeroStartingRange` in the program
 cannot collide with a library type. Diagnostics omit the parameter.
 The source printer works on the original calls.
 
-An assignment, `r.copy()`, `r^` and `r.__iter__()` give independent
+An assignment, `r.copy()`, `r^`, `iter(r)` and `r.__iter__()` give independent
 values. A direct `ref x = r` or `ref x = r^` aliases the range.
-With `ref x = r.copy()` the copy has its own mutable storage. Binding
-a reference directly to a constructor or an iterator result is
-`escapingReference`. The library initializer called
+With `ref x = r.copy()` or `ref x = iter(r)` the copy has its own
+mutable storage. Binding a reference directly to a constructor or
+to `r.__iter__()` gives `escapingReference`. The library initializer called
 as `r.__init__(…)` returns a new value of that form and leaves the
 receiver unchanged (#1222). A plain receiver supplies only its type.
 An index in the receiver runs before the arguments, and an indexed
@@ -59,6 +59,58 @@ and gives no elements otherwise. The
 include writes and references to fields of the forms with no explicit
 step. A write can make traversal cross the signed boundary, where
 the optimization levels disagree. The ruling is pending on #239.
+
+## Explicit iteration
+
+The pin supports both `next(r)` and `r.__next__()` on a mutable range
+(#239). Either gives the current integer and updates that same range.
+A call on an array element changes the element. A transfer of the
+register-passable range leaves it in place, so `next(r^)` advances
+`r` too. A direct `ref x = next(r)` or `ref x = r.__next__()` puts
+the result in a fresh integer slot. Updating `x` leaves `r` alone.
+Access through a temporary receiver, such as `iter(r).curr`, still
+falls under #206.
+
+The step adds one to `curr` or `start` for the first two forms.
+The strided form adds `step` to `start`, even when that takes it
+past the excluded end. Crossing a signed `Int` limit wraps the sum
+and sets `idx` to one. Any nonzero `idx` keeps the cursor exhausted,
+even after a write to `start`. Otherwise the live bounds and direction
+determine whether an element remains. A loop and `List[Int](r)`
+snapshot the remaining elements and leave this cursor where it was.
+
+On exhaustion the call raises `StopIteration` before changing anything.
+Both spellings follow the [raising-call rules](semantics-returns.md#error-handling).
+An error inside an argument comes before the call's own mismatch.
+A temporary such as `next(iter(r))` gives `immutablePlace`, and a
+mutable integer, Boolean or value of type `None` supplied to `next`
+gives `typeMismatch`. Thus `next(print(1))` gives `immutablePlace`,
+while `var q = print(1)` followed by `next(q)` gives `typeMismatch`.
+The [literal `None` itself](semantics.md) is still unbound (#183).
+The free functions each take one argument. Wrong arity gives
+`arityMismatch` for `next` and `noMatchingInit` for `iter`.
+An integer, Boolean or value of type `None` also fits no overload of `iter`. A variable or
+declaration named `iter` or `next` hides the corresponding builtin.
+
+Two gaps remain in programs with these calls.
+
+- A range of Boolean elements fails a numeric constraint at
+  instantiation. Before then, the model uses `Bool` for the element.
+  In a raising function, `var r = range(True)` followed by
+  `print(-next(r))` therefore gives `missingMethod` instead of the
+  pin's `violatedConstraint`. The same issue arises with
+  `r.__next__()` or `r.end`, including through an inferred local.
+  The pin still reports `missingMethod` on an ordinary `Bool` in
+  the same scope. Preserving the element's distinct type during
+  inference is a separate
+  [part of #239](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7760210944).
+  An explicit `var x: Bool = r.end` converts the element to a
+  `Bool`. With an `Int` annotation the pin instead reports a
+  `typeMismatch` and names `Scalar[DType.bool]`.
+- If an earlier argument creates a temporary and a later one raises,
+  the model can miss the temporary's destruction (#1489). This also
+  happens with a raising function or a failed list search in place
+  of `next`.
 
 ## List construction
 

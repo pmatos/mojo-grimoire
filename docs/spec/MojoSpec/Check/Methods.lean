@@ -71,7 +71,7 @@ it declares and those its comparison traits supply. A function value has
 taken to have them all: the model claims nothing of it.
 :::
 
-:::readable MojoGrimoire.Check.operandTy MojoGrimoire.Check.operandTy.formTy MojoGrimoire.Check.operandTy.rangeElem MojoGrimoire.Check.operandTy.sameTy (pin := MojoGrimoire.Check.declaredResult)
+:::readable MojoGrimoire.Check.operandTy MojoGrimoire.Check.operandTy.formTy MojoGrimoire.Check.operandTy.rangeArgTy MojoGrimoire.Check.operandTy.rangeElem MojoGrimoire.Check.operandTy.sameTy (pin := MojoGrimoire.Check.declaredResult) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod)
 *Definition: the type of an operand from its form.* The type of an
 operand is found, without checking or reading it, from its form: a
 literal's, a place's type, the result of the function, struct or method
@@ -79,6 +79,9 @@ it calls, an $`\mathsf{Int}` for the built-in `len` that nothing hides,
 the range type selected by the number of bounds and the scalar type
 of the first bound of the built-in `range` (through open literals and
 including the result of a call through a function value),
+the same range type for `iter` or its element type for `next`
+(again including an argument supplied by a function value,
+even through inversion),
 the result of its operator, the type of the `__invert__` of the operand
 for `~x` or of a struct's `__bool__` result for `not x`, or, for $`\mathsf{and}` and $`\mathsf{or}`
 on operands whose forms give the same struct type, $`\mathsf{Int}`
@@ -160,6 +163,8 @@ reading the argument is `uninitializedUse`.
 equality requirement, which in turn precedes the raising-context check.
 For a range initializer on a variable or a field of one, the receiver
 supplies only its type. No value is read from it.
+The range method `__next__` requires permission to raise once its
+receiver and arguments have matched.
 A call $`p.m(e^*)` of a method of signature
 $`\mathit{sig}`, once the indices of $`p` are checked, takes the method's
 receiver by its convention: $`p` is passed as a place, or by value to a
@@ -273,21 +278,27 @@ a place that may not change, and is `immutablePlace`.
 :::
 
 ```pins
+MojoGrimoire.Check.rangeMethod 7971316383942189366
+
+MojoGrimoire.Check.operandTy.rangeArgTy 6633935684301687213
+
+MojoGrimoire.Check.iterationResult 8210781129244449919
+
 MojoGrimoire.Check.recheckGetterChanges 9516538685180691344
 
 MojoGrimoire.Check.declaredResult 12604033123774688540
 
-MojoGrimoire.Check.operandTy.rangeElem 13110007581073723015
+MojoGrimoire.Check.operandTy.rangeElem 18185340493504783305
 
 MojoGrimoire.Check.afterMethod 5432037830859397166
 
 MojoGrimoire.Check.hasMethod 3283900055656247309
 
-MojoGrimoire.Check.operandTy 3134232721851992910
+MojoGrimoire.Check.operandTy 6681728815086618907
 
-MojoGrimoire.Check.operandTy.formTy 7942792200645360157
+MojoGrimoire.Check.operandTy.formTy 9213977394441112264
 
-MojoGrimoire.Check.operandTy.sameTy 6380017588068979780
+MojoGrimoire.Check.operandTy.sameTy 1292305980183334324
 
 MojoGrimoire.Check.lacks 14648264172538743248
 
@@ -305,13 +316,13 @@ MojoGrimoire.Check.seqCompare.conforms 15807109581510855026
 
 MojoGrimoire.Check.seqMisfit 11246379863837844341
 
-MojoGrimoire.Check.seqCallMisfit 17000206923355195476
+MojoGrimoire.Check.seqCallMisfit 462575356461561053
 
 MojoGrimoire.Check.lenMisfit 6900345083411181937
 
-MojoGrimoire.Check.lenCall 10751988044649234559
+MojoGrimoire.Check.lenCall 17116009174384541677
 
-MojoGrimoire.Check.methodCall 17155208901564135797
+MojoGrimoire.Check.methodCall 4507705181644667826
 
 MojoGrimoire.Check.operatorArity 11012524014875023961
 
@@ -333,7 +344,7 @@ MojoGrimoire.Check.rejectNoneCopy 6292668699120082784
 
 MojoGrimoire.Check.rejectCalledVar 3043078157478825986
 
-MojoGrimoire.Check.requireInPlace 12692440856633156020
+MojoGrimoire.Check.requireInPlace 16037611270725297679
 
-MojoGrimoire.Check.noAttributes 2922389892883095249
+MojoGrimoire.Check.noAttributes 18054542558491759338
 ```

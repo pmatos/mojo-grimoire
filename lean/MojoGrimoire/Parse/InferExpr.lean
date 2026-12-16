@@ -151,6 +151,10 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
     | none =>
       let hidden := (env.lookup f).isSome
       let typed := Thunk.mk fun _ => inferList prog env [] args
+      if !hidden && builtinIteration prog f then
+        let (es, ts) := typed.get.unzip
+        (.call f es, env.iterationType f ts)
+      else
       let (base, cands) := if hidden then (f, []) else callCandidates prog f
       let argsFor := fun ps => inferArgsWith prog env ps args (env.reusedArgs prog args typed.get)
       match env.overloadCall prog cands base typed false argsFor .call with

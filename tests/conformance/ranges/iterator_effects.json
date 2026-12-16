@@ -1,0 +1,11 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "9 3 9 6 9",
+    "caught StopIteration",
+    "end 12 10 0",
+    "27"
+  ],
+  "class": null,
+  "diagnostic": null
+}

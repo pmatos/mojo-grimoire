@@ -176,8 +176,9 @@ which takes the parameters of its `__init__` after `self`, or each field
 struct type, including a call by an internal overload name. Other calls
 select the function `f` or the method it names, with its receiver as its first
 argument. A struct wins over a function of the same name. An undeclared
-function is `unknownVariable` (#126). The built-in `len` and `print` have
-no declared signature either, and `checkExprAs` handles them separately.
+function is `unknownVariable` (#126). The built-in `len`, `print`,
+`range`, `iter` and `next` have no declared signature either, and
+`checkExprAs` handles them separately.
 A method that the callee
 names and its struct does not declare is `missingMethod` for `p += e`'s
 in-place method (#191), and otherwise `memberCallError` (#387, #1037). A call of an
@@ -301,6 +302,24 @@ def builtinName (prog : Program) (x : Name) : Bool :=
 (#121). The checker also needs that no variable in scope has that name. -/
 def builtinRange (prog : Program) (f : Name) : Bool :=
   f == "range" && builtinName prog f
+
+/-- A standard iterator function that the program does not declare.
+As with `range`, a local binding can still hide it. -/
+def builtinIteration (prog : Program) (f : Name) : Bool :=
+  (f == "iter" || f == "next") && builtinName prog f
+
+/-- The result of a standard iterator function applied to a range.
+`iter` keeps its type. `next` gives one element. -/
+def iterationResult (f : Name) (t : Ty) : Option Ty := do
+  let r ← rangeType? t
+  let method := if f == "next" then "__next__" else "__iter__"
+  return (← rangeMethod r method 0).result
+
+/-- A scalar or `None` is never an iterator. Other iterables have
+their own rules, such as a list's (#1214). -/
+def iterationMisfit : Ty → Bool
+  | .int | .bool | .noneType => true
+  | _ => false
 
 /-- Whether the program declares no struct and no function named `print`,
 so that a call of `print` on a line of its own is the `print` statement,

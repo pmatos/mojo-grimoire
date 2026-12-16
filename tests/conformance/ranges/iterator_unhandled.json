@@ -1,0 +1,10 @@
+{
+  "outcome": "failed",
+  "stdout": [
+    "0",
+    "rethrow StopIteration",
+    "position 1"
+  ],
+  "class": null,
+  "diagnostic": "stack trace was not collected. Enable stack trace collection with environment variable `MODULAR_DEBUG=stack-trace-on-error`"
+}

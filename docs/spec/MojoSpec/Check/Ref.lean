@@ -60,20 +60,23 @@ Passing `f([1])` to a function that reads its argument would already
 use the consumed list.
 :::
 
-:::readable MojoGrimoire.Check.rangeResult
+:::readable MojoGrimoire.Check.rangeResult (pin := MojoGrimoire.Check.refTarget)
 *Temporary ranges.* A call that makes a new range gives a value
 without a memory origin.
 A `ref` binding to that result gives `escapingReference` once the
 arguments are typed.
 :::
 
-:::readable MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refAccess MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refCall MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn MojoGrimoire.Check.noneValue MojoGrimoire.Check.valueReturn (pin := MojoGrimoire.Check.structMisfit)
+:::readable MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refAccess MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refTarget.checkIterator MojoGrimoire.Check.refCall MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn MojoGrimoire.Check.noneValue MojoGrimoire.Check.valueReturn (pin := MojoGrimoire.Check.structMisfit) (pin := MojoGrimoire.Check.checkIteration)
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which it locates: a bare or field place is not read, while a
 subscript reads the container it indexes; or a call or a method call whose
 signature returns a reference. A list's `capacity()` and `reserve(n)`
 have no memory origin. Binding either result by reference gives
 `escapingReference` once the call and its arguments have been checked.
+When a call of `iter` or `next` in a reference binding fails to
+resolve, its own errors come first. For example, with `var r = range(2)`,
+`ref x = iter([r.__next__(1)])` gives `arityMismatch` for the step.
 In `ref r = p^`, when `p^` is a borrowed
 transfer, Mojo first types the place, including its indices. An element
 or a reference binding gives `transferFromElement` even if the container
@@ -148,6 +151,10 @@ the list's interior, so returning one, or anything under one, is
 $`\mathsf{escapingReference}`.
 :::
 ```pins
+MojoGrimoire.Check.checkIteration 106564554090413844
+
+MojoGrimoire.Check.refTarget.checkIterator 1318504070657785492
+
 MojoGrimoire.Check.checkRefCall 13253268704109375078
 
 MojoGrimoire.Check.checkRefCall_id 3823275941213167528
@@ -166,7 +173,7 @@ MojoGrimoire.Check.refOfPlace 8170477529476735187
 
 MojoGrimoire.Check.noMemoryOrigin 14965463027077775464
 
-MojoGrimoire.Check.refTarget 12655370763271919166
+MojoGrimoire.Check.refTarget 2750699047150937953
 
 MojoGrimoire.Check.refCall 14310078840341709290
 

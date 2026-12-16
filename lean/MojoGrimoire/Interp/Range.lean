@@ -1,9 +1,9 @@
 import MojoGrimoire.Interp.Args
 
 /-!
-Constructing a range and reading its fields for traversal (#239). A
-range is a register-passable struct. Its fields can change independently
-after construction, so each traversal takes a new snapshot.
+Constructing and advancing ranges (#239). A range is a register-passable
+struct. Its fields can change independently after construction. A list
+or loop takes a snapshot, while an explicit step updates the range itself.
 -/
 
 namespace MojoGrimoire.Interp
@@ -32,19 +32,6 @@ def rangeValue (form : RangeForm) (r : IntRange) (idx : Int := 0) : Value :=
     | .strided => if r.step == 0 then [0, 0, 1, idx] else [r.start, r.stop, r.step, idx]
   .struct t.name (t.fields.zipWith (fun field n => (field.1, .int n)) values)
 
-/-- A named range constructor, iterator or destructor. Calling the
-constructor through a value does not overwrite that value. -/
-def rangeCall (t : RangeType) (r : Ref) (m : Name) (args : List Expr)
-    (load : List Param → List Expr → EvalM (List Arg)) : EvalM Value := do
-  let some sig := Check.rangeMethod t m args.length | stuck s!"unknown range method {m}"
-  match m, ← load sig.params args with
-  | "__init__", [a, b, s, idx] =>
-    pure (rangeValue t.form (← rangeBounds [a, b, s]) (← rangeInt idx))
-  | "__init__", vs => pure (rangeValue t.form (← rangeBounds vs))
-  | "__iter__", [] => readRef r
-  | "__deinit__", [] => pure .none
-  | _, _ => stuck s!"bad range method call {m}"
-
 /-- A snapshot is finite unless a write set the step of a descending
 range to zero. A call to a constructor already normalized zero. -/
 inductive RangeProgression where
@@ -66,6 +53,48 @@ def rangeProgression (t : RangeType) (fs : List (Name × Value)) : EvalM RangePr
     if step == 0 && start > stop then return .repeating start
     return .finite ⟨start, stop, step⟩
   | _, _ => stuck "invalid range fields"
+
+/-- Read the live fields of an explicit range or a loop's private copy. -/
+def readCursor (slot : Ref) : EvalM (RangeForm × RangeProgression) := do
+  let .struct s fs ← readRef slot | stuck "invalid range cursor"
+  let some t := rangeType? (.struct s) | stuck "expected a range"
+  pure (t.form, ← rangeProgression t fs)
+
+/-- Write the position, preserving every other field. -/
+def writePosition (slot : Ref) (form : RangeForm) (pos : Int) : EvalM Unit := do
+  let head := if form == .zero then "curr" else "start"
+  writeRef ⟨slot.loc, slot.path ++ [.field head]⟩ (.int pos)
+
+/-- Take a single element from the caller's range. Even the last step
+adds the full stride, so the new position can pass the end. Wrapping
+sets the flag that keeps the wrapped value from restarting the range. -/
+def advanceRange (slot : Ref) : EvalM Value := do
+  let (form, progression) ← readCursor slot
+  match progression with
+  | .repeating value => pure (.int value)
+  | .finite r =>
+    unless (0 < r.step && r.start < r.stop) || (r.step < 0 && r.stop < r.start) do
+      throw (.raised "StopIteration")
+    let sum := r.start + r.step
+    let next := wrap sum
+    writePosition slot form next
+    if form == .strided && next != sum then
+      writeRef ⟨slot.loc, slot.path ++ [.field "idx"]⟩ (.int 1)
+    pure (.int r.start)
+
+/-- A named range constructor, iterator, step or destructor. Calling the
+constructor through a value does not overwrite that value. -/
+def rangeCall (t : RangeType) (r : Ref) (m : Name) (args : List Expr)
+    (load : List Param → List Expr → EvalM (List Arg)) : EvalM Value := do
+  let some sig := Check.rangeMethod t m args.length | stuck s!"unknown range method {m}"
+  match m, ← load sig.params args with
+  | "__init__", [a, b, s, idx] =>
+    pure (rangeValue t.form (← rangeBounds [a, b, s]) (← rangeInt idx))
+  | "__init__", vs => pure (rangeValue t.form (← rangeBounds vs))
+  | "__iter__", [] => readRef r
+  | "__next__", [] => advanceRange r
+  | "__deinit__", [] => pure .none
+  | _, _ => stuck s!"bad range method call {m}"
 
 /-- Build a list from one iterable, allocating for its length. A list
 or array already holds its elements, while a range produces them from
