@@ -14,6 +14,7 @@ import MojoSpec.Core.FloatPowerLog
 import MojoSpec.Core.FloatPowerExp
 import MojoSpec.Core.FloatPower
 import MojoSpec.Core.FloatPrint
+import MojoSpec.Core.FloatSpecial
 import MojoSpec.Core.Syntax
 import MojoSpec.Core.Slice
 import MojoSpec.Core.Range
@@ -82,6 +83,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.FloatPower "Floating-point exponents" MojoSpec.Core.FloatPower (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.FloatPrint "Printing floating-point numbers" MojoSpec.Core.FloatPrint (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.FloatSpecial "Four-bit and exponent-only floating-point values" MojoSpec.Core.FloatSpecial (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Syntax "Places, expressions and statements" MojoSpec.Core.Syntax (level := 1)}
 

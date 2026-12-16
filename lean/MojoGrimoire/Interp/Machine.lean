@@ -123,6 +123,7 @@ def placeReads (x : Name) : Place → Bool
   | .var y => y == x
   | .field p _ | .transferred p => placeReads x p
   | .index p i => placeReads x p || exprReads x i
+  | .deref _ e => exprReads x e
 
 /-- Whether the expression `e` reads the variable `x` anywhere: a place
 of it, a receiver, or an index. -/
@@ -363,6 +364,7 @@ call, which evaluation makes; any other result has no `__invert__`, and
 the checker rejects it. -/
 def invertedValue (v : Value) : EvalM Value := unary .invert v
 
+mutual
 /-- The static type of the place `p` of the variables `env`, from the
 types they are declared with, whatever their values hold: an index of an
 `Int` is the `Int` (#127). -/
@@ -374,15 +376,7 @@ def placeTy (prog : Program) (env : Env) : Place → Option Ty
     | .int => some .int
     | _ => none
   | .transferred p => placeTy prog env p
-
-/-- A length alias carries the destruction rule for its element type.
-Arrays and lists share a representation, so the value alone cannot
-distinguish their rules. A struct's own `_len` stays an ordinary field. -/
-def fieldStep (prog : Program) (env : Env) (p : Place) (f : Name) : EvalM Step := do
-  if f == "_len" then
-    if let some (.list t) := placeTy prog env p then
-      return .listLength (trivialType (← get).trivial.get t)
-  pure (.field f)
+  | .deref _ e => some (refTy prog env e)
 
 /-- The static type of the reference that `e` names, for a `ref` binding:
 a place, or a call of a function or a method that returns a reference. -/
@@ -394,6 +388,16 @@ def refTy (prog : Program) (env : Env) : Expr → Ty
       (·.result)).getD .unknown
   | .withDrops e _ _ _ => refTy prog env e
   | _ => .unknown
+end
+
+/-- A length alias carries the destruction rule for its element type.
+Arrays and lists share a representation, so the value alone cannot
+distinguish their rules. A struct's own `_len` stays an ordinary field. -/
+def fieldStep (prog : Program) (env : Env) (p : Place) (f : Name) : EvalM Step := do
+  if f == "_len" then
+    if let some (.list t) := placeTy prog env p then
+      return .listLength (trivialType (← get).trivial.get t)
+  pure (.field f)
 
 /-- The position in a list of length `len` that the index `i` names. Mojo's
 `List` does not count a negative index from the end: it is out of bounds. -/

@@ -22,6 +22,7 @@ def Place.markListFields : Place → Place
   | .field p f => .field (Place.markListFields p) f
   | .index p i => .index (Place.markListFields p) (Expr.markListFields i)
   | .transferred p => .transferred (Place.markListFields p)
+  | .deref x e => .deref x (Expr.markListFields e)
 
 /-- The expression `e` with each field of `List` under its root, a method
 call on the name `List` included. -/

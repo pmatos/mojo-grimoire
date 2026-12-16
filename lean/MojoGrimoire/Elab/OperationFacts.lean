@@ -83,6 +83,7 @@ theorem elabPlaceSum_uses (ctx : Ctx) (p : Place) (after : List Place) (defer : 
     (elabPlaceSum ctx p after defer).1.uses = indexUses ctx.sl p := by
   match p with
   | .var _ => simp [elabPlaceSum, indexUses]
+  | .deref _ e => simp [elabPlaceSum, indexUses, elabExpr_uses _ _ e]
   | .field q _ | .transferred q =>
     simp [elabPlaceSum, indexUses, elabPlaceSum_uses _ q]
   | .index q e =>
@@ -189,6 +190,7 @@ theorem elabPlaceSum_dropped (ctx : Ctx) (p : Place) (after : List Place) (defer
       s ∈ placeDrops (elabPlaceSum ctx p after defer).1.out := by
   match p with
   | .var _ => simp [elabPlaceSum, placeDrops]
+  | .deref _ e => simp [elabPlaceSum, placeDrops, mem_exprDrops, elabExpr_dropped _ _ e]
   | .field q _ | .transferred q =>
     simp [elabPlaceSum, placeDrops, elabPlaceSum_dropped _ q]
   | .index q e =>

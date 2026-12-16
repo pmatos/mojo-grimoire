@@ -11,7 +11,9 @@ open MojoSpecSite
 :::
 
 :::readable MojoGrimoire.Core.Ty.sourceNames MojoGrimoire.Core.FnParams.sourceNames MojoGrimoire.Core.Place.sourceSyntax MojoGrimoire.Core.Expr.sourceSyntax MojoGrimoire.Core.sourceOperands
-A source type or place uses ordinary names. This applies recursively to the element type of a list, a list iterator or an array. Source places may include transferred places and computed indices. Source expressions include inferred calls, methods, copies, transfers, binary and unary operations, list and array construction, functions used as values and calls of values. A function type in source names no hidden variable in its parameters or its result. The same grammar applies to every operand and index. Explicit temporary fills and expression cleanups occur only in the form with explicit ownership.
+A source type or place uses ordinary names. This applies recursively to the element type of a list, a list iterator or an array. Source places may include transferred places, computed indices and calls
+that supply a location. Each such call is a source expression with an
+internal key beginning with `$ref`. Source expressions include inferred calls, methods, copies, transfers, binary and unary operations, list and array construction, functions used as values and calls of values. A function type in source names no hidden variable in its parameters or its result. The same grammar applies to every operand and index. Explicit temporary fills and expression cleanups occur only in the form with explicit ownership.
 :::
 
 :::readable MojoGrimoire.Core.Stmt.sourceSyntax MojoGrimoire.Core.sourceBlock MojoGrimoire.Core.Stmt.IsSource
@@ -41,7 +43,7 @@ A source program carries evidence that all its declarations use source syntax. I
 ```pins
 MojoGrimoire.Core.Ty.sourceNames 9763452894961059750
 
-MojoGrimoire.Core.Place.sourceSyntax 3184698417733097988
+MojoGrimoire.Core.Place.sourceSyntax 10380467615897362300
 
 MojoGrimoire.Core.Expr.sourceSyntax 17342148132904812021
 

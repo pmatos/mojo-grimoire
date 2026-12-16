@@ -13,6 +13,7 @@ mutual
 /-- Whether two places are the same tree. -/
 def Place.beq : Place → Place → Bool
   | .var x, .var y => x == y
+  | .deref x e, .deref y f => x == y && Expr.beq e f
   | .field p f, .field q g => Place.beq p q && f == g
   | .index p i, .index q j => Place.beq p q && Expr.beq i j
   | .transferred p, .transferred q => Place.beq p q
@@ -57,7 +58,7 @@ mutual
 /-- The executable comparison of places agrees with tree equality, including index expressions. -/
 theorem Place.beq_iff (p q : Place) : p.beq q = true ↔ p = q := by
   match p with
-  | .var _ | .field .. | .index .. | .transferred _ => cases q <;> simp [Place.beq, Place.beq_iff, Expr.beq_iff]
+  | .var _ | .deref .. | .field .. | .index .. | .transferred _ => cases q <;> simp [Place.beq, Place.beq_iff, Expr.beq_iff]
 termination_by structural p
 
 theorem Expr.beq_iff (e f : Expr) : e.beq f = true ↔ e = f := by

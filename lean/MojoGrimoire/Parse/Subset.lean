@@ -117,6 +117,7 @@ def Place.outside (prog : Program) (vs : List Name) : Place → Option String
   | .field p _ => Place.outside prog vs p
   | .index p i => Place.outside prog vs p <|> Expr.outside prog vs i
   | .transferred p => Place.outside prog vs p
+  | .deref _ e => Expr.outside prog vs e
 
 /-- The target `p` of an assignment: a name is none, since the checker
 rejects a declaration there (#431); another place as usual. -/
@@ -272,11 +273,11 @@ subset. Within the two body walks a unsupported loop takes precedence
 over its own iterable and body on the same line. The separate checks
 of type applications and declarations retain their priority on a tie. -/
 def parseSubset (source : String) : Except ReadError Program := do
-  let (raw, bodies, declared, bound) ← (parseLines source).mapError ReadError.syntax
+  let (raw, bodies, declared) ← (parseLines source).mapError ReadError.syntax
   let toks ← (lex source).mapError ReadError.syntax
   let applied := (shadowApplication raw toks).map fun (l, m) => (⟨l, m⟩ : Outside)
   let syntaxBody := outsideSubset raw bodies
-  let body := match typedOutsideSubset raw bodies bound with
+  let body := match typedOutsideSubset raw bodies with
     | some (l, .loopHeader) => Outside.first (some ⟨l, outsideFor⟩) syntaxBody
     | some (l, .expression m) => Outside.first syntaxBody (some ⟨l, m⟩)
     | none => syntaxBody

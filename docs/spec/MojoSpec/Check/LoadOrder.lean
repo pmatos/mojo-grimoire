@@ -32,4 +32,15 @@ empty location left by that move.
 :::
 
 ```pins
+MojoGrimoire.Check.getterOperand 15276787338121427754
+
+MojoGrimoire.Check.literalOperand 2335455943299175444
+
+MojoGrimoire.Check.LoadOrder 10348584991150669485
+
+MojoGrimoire.Check.LoadOrder.param 6259513587203259507
+
+MojoGrimoire.Check.LoadOrder.rank 17719529406526931497
+
+MojoGrimoire.Check.callLoadOrder 9651607826261843126
 ```

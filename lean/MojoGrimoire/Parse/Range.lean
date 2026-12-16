@@ -21,7 +21,7 @@ def TyEnv.unitRangeField (prog : Program) (env : TyEnv) : Place → Bool
   | .field p f =>
     ((env.placeTy prog p).bind rangeType?).any fun r =>
       r.form != .strided && r.fields.any (·.1 == f)
-  | .var _ => false
+  | .var _ | .deref .. => false
 
 /-- A write through a place or a reference to that place. -/
 def TyEnv.rangeWriteOutside (prog : Program) (env : TyEnv) (p : Place) : Option String :=

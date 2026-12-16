@@ -1,0 +1,18 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "same",
+    "5",
+    "same",
+    "arg 8",
+    "[4, 8]",
+    "same",
+    "arg 12",
+    "same",
+    "arg 0",
+    "arg 6",
+    "[10, 20]"
+  ],
+  "class": null,
+  "diagnostic": null
+}

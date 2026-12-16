@@ -92,16 +92,20 @@ def TyEnv.counter (env : TyEnv) (x : Name) (element : Ty) : TyEnv :=
   if x == "_" then env else
     { env.push x element with fixed := x :: env.fixed, counters := x :: env.counters }
 
-/-- Whether the place `p` goes into a variable that may change. -/
-def TyEnv.freePlace (env : TyEnv) (p : Place) : Bool :=
-  !env.fixed.contains (splitPlace p).1 && !throughTransfer p
-
 /-- The type of the place `p`. -/
 def TyEnv.placeTy (prog : Program) (env : TyEnv) : Place → Option Ty
   | .var x => env.lookup x
   | .field p f => (env.placeTy prog p).bind fun t => (fieldOf prog t f).toOption
   | .index p _ => (env.placeTy prog p).bind fun t => (indexedOf t).toOption
   | .transferred p => env.placeTy prog p
+  | .deref _ (.call f args) =>
+    if builtinRange prog f && !rangeArity args.length then env.invalidRange
+    else (callSig prog f).toOption.map (·.result)
+  | .deref _ (.method p m args) => do
+    let t ← env.placeTy prog p
+    if some t == env.invalidRange then return t
+    return (← (methodSig prog t m args.length).toOption).result
+  | .deref .. => none
 
 /-- Whether the place is the element of an `Int`, `k[i]`: its base is an
 `Int`, so it is a temporary the compiler passes, not a location (#222). -/
@@ -110,12 +114,19 @@ def TyEnv.intElemPlace (prog : Program) (env : TyEnv) : Place → Bool
   | _ => false
 
 mutual
+/-- Whether a place may change, following a returned reference to its origins. -/
+def TyEnv.freePlace (env : TyEnv) (prog : Program) : Place → Bool
+  | .var x => !env.fixed.contains x
+  | .field p _ | .index p _ => env.freePlace prog p
+  | .transferred _ => false
+  | .deref _ e => env.mutableAt prog e
+
 /-- Whether the operand `e` may change: a place into a variable that may,
 which is no element of an `Int`, or a call that returns a reference whose
 origins are all parameters it may change, `mut` ones, or `ref` ones passed
 what may change. -/
 def TyEnv.mutableAt (prog : Program) (env : TyEnv) : Expr → Bool
-  | .place p => env.freePlace p && !env.intElemPlace prog p
+  | .place p => env.freePlace prog p && !env.intElemPlace prog p
   | .call f args => match callSig prog f with
     | .ok ⟨_, prms, _, some os@(_ :: _), _⟩ => env.mutableArgs prog os prms args
     | _ => false
@@ -123,7 +134,7 @@ def TyEnv.mutableAt (prog : Program) (env : TyEnv) : Expr → Bool
     match (env.placeTy prog p).bind fun t => (methodSig prog t m args.length).toOption with
     | some ⟨self, prms, _, some os@(_ :: _), _⟩ =>
       (self.all fun s => !os.contains s.name || s.conv == .mutable ||
-        (s.conv == .ref && env.freePlace p)) && env.mutableArgs prog os prms args
+        (s.conv == .ref && env.freePlace prog p)) && env.mutableArgs prog os prms args
     | _ => false
   | _ => false
 

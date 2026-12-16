@@ -25,7 +25,7 @@ the moves of a statement unchanged. This includes transfers by consuming
 methods inside arguments and subscript indices.
 :::
 
-:::readable MojoGrimoire.Elab.MustCtx.direct MojoGrimoire.Elab.MustCtx.args MojoGrimoire.Elab.MustCtx.places MojoGrimoire.Elab.MustCtx.load MojoGrimoire.Elab.MustCtx.op
+:::readable MojoGrimoire.Elab.MustCtx.direct MojoGrimoire.Elab.MustCtx.args MojoGrimoire.Elab.MustCtx.places MojoGrimoire.Elab.MustCtx.load MojoGrimoire.Elab.MustCtx.laterUses MojoGrimoire.Elab.MustCtx.op
 *Theorem.* The slots that an operand uses directly, those read when
 its value is loaded and those kept until the load are independent of
 future writes.
@@ -99,4 +99,6 @@ MojoGrimoire.Elab.MustCtx.inTurn 7560425226488522019
 MojoGrimoire.Elab.MustCtx.plain 7038874807725322906
 
 MojoGrimoire.Elab.MustCtx.valueOf 7085637418047749969
+
+MojoGrimoire.Elab.MustCtx.laterUses 1846579051238938623
 ```

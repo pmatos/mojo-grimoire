@@ -207,7 +207,7 @@ theorem stmtSum_exits (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (x 
     stmtSum prog {sl with exits := x} env s = stmtSum prog sl env s := by
   cases s <;> simp only [stmtSum, uses_exits, usesList_exits, indexUses_exits] <;> try rfl
   case decl _ _ init => cases init <;> simp only [usesOpt, uses_exits] <;> rfl
-  case refDecl _ e => cases e <;> simp only [bindUses, uses_exits] <;> rfl
+  case refDecl _ e => cases e <;> simp only [bindUses, uses_exits, indexUses_exits] <;> rfl
   case expr e => cases e <;> simp only [locatedUses, indexUses_exits] <;> rfl
   case ret v => cases v <;> simp only [liveStmt, usesOpt, uses_exits] <;> rfl
 

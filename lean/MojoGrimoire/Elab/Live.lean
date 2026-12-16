@@ -38,6 +38,7 @@ def indexUses (sl : Slots) : Place → List Place
   | .field p _ => indexUses sl p
   | .index p i => union (indexUses sl p) (diff (uses sl i) (tempsIn i))
   | .transferred p => indexUses sl p
+  | .deref _ e => uses sl e
 
 /-- The slots that the expression `e` uses. A place uses its own slot and
 those its index expressions use; a temporary its hidden variable too. -/
@@ -70,7 +71,7 @@ use the value the place starts from, as do the expressions of its
 indices. Any other expression is evaluated as usual, and uses what it
 reads. -/
 def bindUses (sl : Slots) : Expr → List Place
-  | .place p => if splitPlace.indexed p || throughTransfer p then uses sl (.place p) else []
+  | .place p => if splitPlace.indexed p || throughTransfer p then uses sl (.place p) else indexUses sl p
   | e => uses sl e
 
 /-- The exact target of a reference binding, before resolving aliases:
@@ -89,6 +90,7 @@ def indexMoves (sl : Slots) (p : Place) (partsOnly := false) : List Place :=
   | .field p _ => indexMoves sl p partsOnly
   | .index p i => union (indexMoves sl p partsOnly) (moves sl i partsOnly)
   | .transferred p => indexMoves sl p partsOnly
+  | .deref _ e => moves sl e partsOnly
 
 /-- The slots that the expression `e` moves away whole, with `p^` of a
 whole slot. With `partsOnly`, it reports the slots of transferred proper
@@ -128,12 +130,8 @@ def defs (sl : Slots) : Stmt → List Place
 
 /-- Whether locating the place `p` reads a value: through an element, whose
 subscript reads the list, array or `Int` it indexes, or through `q^`, which
-borrows `q`. A bare variable or a field of one is only located. -/
-def locatedReads : Place → Bool
-  | .var _ => false
-  | .field p _ => locatedReads p
-  | .index _ _ => true
-  | .transferred _ => true
+borrows `q`, or through a call. A bare variable or a field of one is only located. -/
+def locatedReads : Place → Bool := MojoGrimoire.Check.evaluatedReceiver
 
 /-- The slots that a place on a line of its own uses (`locatedReads`): the
 slots its index expressions use, and the value it reads where locating it

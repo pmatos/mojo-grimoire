@@ -100,6 +100,7 @@ theorem placeSum (c : Ctx) (p : Place) (after : List Place) (b : Bool) :
     simp only [elabPlaceSum, placeSum c,
       expr { c with owned := union c.owned (tempsIn i).reverse, indexOwned := true }]
     rfl
+  | deref _ _ => simp only [elabPlaceSum, expr c]
   | _ => simp only [elabPlaceSum, placeSum c]
 termination_by structural p
 end

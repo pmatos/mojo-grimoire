@@ -198,6 +198,7 @@ def placePrintable : Place → Bool
   | .var _ => true
   | .field p _ | .transferred p => placePrintable p
   | .index p i => placePrintable p && exprPrintable i
+  | .deref _ e => exprPrintable e
 
 /-- Whether an expression holds no construct that only elaboration
 inserts, `withDrops` or `temp`. -/

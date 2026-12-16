@@ -99,7 +99,7 @@ element reads the list, array or `Int` it indexes, and `q^` borrows `q`, so
 each must be initialized. A bare variable or a field of one is only
 located, and a value that was moved away may be there. -/
 def locateReads (prog : Program) : Place → CheckM Unit
-  | .var _ => pure ()
+  | .var _ | .deref .. => pure ()
   | .field p _ => locateReads prog p
   | .index p _ => do discard (readPlace prog p); locateReads prog p
   | .transferred p => do discard (readPlace prog p); locateReads prog p

@@ -51,7 +51,10 @@ def CallPlan.cons {ctx : Ctx} {e : Expr} {rest : List Expr} (p : CallPlan ctx e)
       | prm :: prms =>
         let next := tail.origins os prms
         if os.contains prm.name then
-          union (match (generalizing := false) prm.conv, e with | .owned, .transfer q => ctx.sl.of q | _, _ => p.slots) next
+          union (match (generalizing := false) prm.conv, e with
+            | .owned, .transfer q => ctx.sl.of q
+            | .owned, _ => []
+            | _, _ => p.slots) next
         else next
     direct := fun ms =>
       let next := tail.direct ms.tail

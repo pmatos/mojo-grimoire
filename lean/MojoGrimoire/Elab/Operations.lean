@@ -202,7 +202,8 @@ termination_by structural e
 once they are read, `after`, and those that the subscripts read late
 before them use, `held`. Each is evaluated while those and what the
 operands after it use live; a subscript read late that gives a value is
-read later, while what those after it use lives. A literal is built once
+read later, while what those after it and the literals after it use lives
+(`lateUses`). A literal is built once
 they are read, while what the later operands read then lives
 (`argLoads`), but its elements are evaluated in turn (`elabLate`). Among
 the elements of a literal that stands (`Ctx.inTurn`), a literal is built
@@ -273,6 +274,9 @@ def elabPlaceSum (ctx : Ctx) (p : Place) (after : List Place) (defer : Bool) :
     Elaborated Place × List Place :=
   match p with
   | .var _ => (⟨p, [], [], []⟩, [])
+  | .deref x e =>
+    let r := elabExpr ctx false e (union after (ctx.sl.of p))
+    (⟨.deref x r.out, r.uses, r.dropped, r.transferred⟩, [])
   | .field q f =>
     let base := (elabPlaceSum ctx q after false).1
     (⟨.field base.out f, base.uses, base.dropped, base.transferred⟩, [])

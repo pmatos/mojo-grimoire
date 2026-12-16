@@ -167,7 +167,7 @@ function, destroying values and evaluating `b`.
 ```pins
 MojoGrimoire.Interp.Result.read 15772005762341630355
 
-MojoGrimoire.Interp.explicitBuiltinCopy 3602273932120342445
+MojoGrimoire.Interp.explicitBuiltinCopy 13462687485300542523
 
 MojoGrimoire.Interp.Made 13073804950842764741
 
@@ -181,11 +181,11 @@ MojoGrimoire.Interp.dropMade_eq 10905765895368348995
 
 MojoGrimoire.Interp.writeBacks_eq_pure 97137220968781352
 
-MojoGrimoire.Interp.printLine 5162812587994229949
+MojoGrimoire.Interp.printLine 12381743985884140801
 
 MojoGrimoire.Interp.declareWith 12240146041192731514
 
-MojoGrimoire.Interp.discardWith 2877143431554323688
+MojoGrimoire.Interp.discardWith 8831447513096838902
 
 MojoGrimoire.Interp.discardDeclWith 13583954316172117056
 
@@ -199,15 +199,15 @@ MojoGrimoire.Interp.lookupVar 8435818687206724036
 
 MojoGrimoire.Interp.fillTemp 15124896967112799364
 
-MojoGrimoire.Interp.locatedDrops 12753616580931133841
+MojoGrimoire.Interp.locatedDrops 9225640725688347956
 
 MojoGrimoire.Interp.mapTarget 4807235052358666665
 
 MojoGrimoire.Interp.locatedDrops_self 495791246421750440
 
-MojoGrimoire.Interp.intElem 7356834930560114199
+MojoGrimoire.Interp.intElem 221867546038141424
 
-MojoGrimoire.Interp.fixIndices 14809767080756448585
+MojoGrimoire.Interp.fixIndices 13516257504658726969
 
 MojoGrimoire.Interp.assignTo 12674503410352184495
 
@@ -219,7 +219,7 @@ MojoGrimoire.Interp.listMethodOn 4490313807699174263
 
 MojoGrimoire.Interp.logicWith 10855969723943284901
 
-MojoGrimoire.Interp.tempNumber 7495659208478168899
+MojoGrimoire.Interp.tempNumber 10798074635257308341
 
 MojoGrimoire.Interp.fillOrder 12179612013247539754
 ```

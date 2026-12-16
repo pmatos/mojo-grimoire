@@ -250,7 +250,7 @@ failure: there the literal passes once its elements are read.
 ```pins
 MojoGrimoire.Check.arityMisfit 10957337802406929653
 
-MojoGrimoire.Check.intLiteral 16946464956243170653
+MojoGrimoire.Check.intLiteral 168840959895092160
 
 MojoGrimoire.Check.Fit 12533026167032967115
 
@@ -270,7 +270,7 @@ MojoGrimoire.Check.temporaryPassedMut 15237807594116526412
 
 MojoGrimoire.Check.passValue 8752791695123048309
 
-MojoGrimoire.Check.notPlaceError 7428134182545781538
+MojoGrimoire.Check.notPlaceError 16668492717418467642
 
 MojoGrimoire.Check.iterableFits 14188845057894883106
 
@@ -278,19 +278,19 @@ MojoGrimoire.Check.rejectTypeName 14807707378899194065
 
 MojoGrimoire.Check.literalElem 5882387572117972654
 
-MojoGrimoire.Check.emptyFirst 11798445791199019233
+MojoGrimoire.Check.emptyFirst 5399988276758106525
 
-MojoGrimoire.Check.holdsEmpty 10182262757649041933
+MojoGrimoire.Check.holdsEmpty 1790901564542011925
 
 MojoGrimoire.Check.iterableLiteralTy 5861351237851002828
 
-MojoGrimoire.Check.callForm 6738771309743869445
+MojoGrimoire.Check.callForm 8107723086166867176
 
 MojoGrimoire.Check.RangeArgs 3457604473947082599
 
 MojoGrimoire.Check.RangeArgs.append 10367455246310416024
 
-MojoGrimoire.Check.wrongIntLiteral 17488739841150034199
+MojoGrimoire.Check.wrongIntLiteral 4821221813260542652
 
 MojoGrimoire.Check.rejectIntLiteral 10315021002060328727
 
@@ -298,7 +298,7 @@ MojoGrimoire.Check.expectBound 17071040789372915734
 
 MojoGrimoire.Check.lateFnConversion 14240115337639807620
 
-MojoGrimoire.Check.holdsStr 1298885084275531803
+MojoGrimoire.Check.holdsStr 5425761988182417421
 
 MojoGrimoire.Check.holdsStrList 8575525907742286413
 ```

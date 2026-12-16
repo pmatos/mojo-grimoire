@@ -193,27 +193,27 @@ MojoGrimoire.Check.passedMutable 12971611278006034397
 
 MojoGrimoire.Check.passOn 16211745439690078897
 
-MojoGrimoire.Check.lateCall 16599445480136273061
+MojoGrimoire.Check.lateCall 5308248928486849450
 
 MojoGrimoire.Check.lateArgs 8131562331719067501
 
-MojoGrimoire.Check.locOfAs 8225260449020908163
+MojoGrimoire.Check.locOfAs 13468041941681783415
 
-MojoGrimoire.Check.placeOf 10555818852741422952
+MojoGrimoire.Check.placeOf 17012244079496180796
 
-MojoGrimoire.Check.originsOf 17215984468422524851
+MojoGrimoire.Check.originsOf 14099797467998222563
 
 MojoGrimoire.Check.locOf 4749290519612735949
 
-MojoGrimoire.Check.calleeOf 6219175205636512396
+MojoGrimoire.Check.calleeOf 12116594962976946398
 
 MojoGrimoire.Check.throughTemp 4361449554771657472
 
-MojoGrimoire.Check.tempOrigin 893130602669366816
+MojoGrimoire.Check.tempOrigin 11125870177306946893
 
 MojoGrimoire.Check.tempArgs 15669278846314988746
 
-MojoGrimoire.Check.intElem 4535823966793857493
+MojoGrimoire.Check.intElem 366713730631634660
 
 MojoGrimoire.Check.intElemBool 9285340699197754221
 
@@ -231,7 +231,7 @@ MojoGrimoire.Check.PassedLoc.located 7669964116042173367
 
 MojoGrimoire.Check.passedPlace 6197572888699692358
 
-MojoGrimoire.Check.locationArgs 4638962516769085356
+MojoGrimoire.Check.locationArgs 14809707130604469056
 
 MojoGrimoire.Check.shapesOverlap 10434191539006809805
 
@@ -243,9 +243,9 @@ MojoGrimoire.Check.checkExclusive.go 14721679460239271466
 
 MojoGrimoire.Check.placeShapesOr 14582506379665698508
 
-MojoGrimoire.Check.refShapes 23185084310453544
+MojoGrimoire.Check.refShapes 17617246697659978020
 
-MojoGrimoire.Check.originPlaces 17966013105985332999
+MojoGrimoire.Check.originPlaces 5134762538100860828
 
-MojoGrimoire.Check.argPlaces 350226816612325600
+MojoGrimoire.Check.argPlaces 17163705624158453493
 ```

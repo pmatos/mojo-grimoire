@@ -72,8 +72,9 @@ uses, and moves what $`e` moves.
 
 A `ref` binding, $`\mathsf{ref}~x := e`, uses only what its expression
 evaluates, as `bindUses` gives it. Binding a reference to a bare or field place
-locates it without reading its value, so an unused binding is no use of
-it: the place dies at its previous last use.
+locates it without reading its value. An unused binding to a variable
+leaves its last use unchanged. If a call supplies the location, binding
+the reference still uses the operands of the call.
 A place reached through an element of a list or an array is read by the
 subscript that locates it, and a place reached through `p^.f` reads `p`,
 so the value the place starts from, and the expressions of the indices,
@@ -175,17 +176,17 @@ name, and then share a slot, since neither is live in the other.
 
 MojoGrimoire.Elab.diff 9653185907753345644
 
-MojoGrimoire.Elab.indexUses 14464343417301852765
+MojoGrimoire.Elab.indexUses 5711123586935579417
 
 MojoGrimoire.Elab.uses 2972350393307662299
 
 MojoGrimoire.Elab.usesList 10891754574931790188
 
-MojoGrimoire.Elab.bindUses 1602238077512228931
+MojoGrimoire.Elab.bindUses 9078307339872820154
 
 MojoGrimoire.Elab.directTarget 2668001589800313928
 
-MojoGrimoire.Elab.indexMoves 8020394174768012468
+MojoGrimoire.Elab.indexMoves 10037663027574777259
 
 MojoGrimoire.Elab.moves 17046105614824387202
 
@@ -193,15 +194,15 @@ MojoGrimoire.Elab.movesList 6130378211936987759
 
 MojoGrimoire.Elab.usesOpt 8395889635373146699
 
-MojoGrimoire.Elab.locatedReads 16107331193765877326
+MojoGrimoire.Elab.locatedReads 1650114979942327713
 
 MojoGrimoire.Elab.locatedUses 5169913935939359206
 
 MojoGrimoire.Elab.defs 12365293513355134702
 
-MojoGrimoire.Elab.usesStmt 3387244709606313943
+MojoGrimoire.Elab.usesStmt 18207923404853549700
 
-MojoGrimoire.Elab.movesStmt 10602604557902875788
+MojoGrimoire.Elab.movesStmt 18218118709301498322
 
 MojoGrimoire.Elab.dying 13780916194952161084
 

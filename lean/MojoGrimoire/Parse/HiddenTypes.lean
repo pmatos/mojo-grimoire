@@ -139,6 +139,7 @@ def Place.markHidden (vs : List Name) : Place → Place
   | .field p f => .field (Place.markHidden vs p) f
   | .index p i => .index (Place.markHidden vs p) (Expr.markHidden vs i)
   | .transferred p => .transferred (Place.markHidden vs p)
+  | .deref x e => .deref x (Expr.markHidden vs e)
 
 /-- The expression `e` with the types of `List[u]()` and `List[u](…)`
 marked, wherever they stand in it. A literal's type is left for

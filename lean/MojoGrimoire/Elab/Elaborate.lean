@@ -322,6 +322,7 @@ theorem skipEntry_drops (r : Name) (ps : List Place) (b : List Stmt) :
     | field q f => simp [skipEntry, ih]
     | index q i => simp [skipEntry, ih]
     | transferred q => simp [skipEntry, ih]
+    | deref x e => simp [skipEntry, ih]
 
 /-- Elaborates a function, method or initializer. An `out` result is the
 caller's, like a `mut` parameter. A `deinit` parameter of a method dies
@@ -332,7 +333,8 @@ def elabFun (prog : Program) (fd : FunDecl) : FunDecl :=
   let dying := dyingParams prog fd.params
   let parts := keptParts dying (assignedParts prog env fd.params fd.body)
   let body := (tempBlock prog env 0 fd.body).1
-  let slots := slotsOf dying parts fd.params
+  let base := slotsOf dying parts fd.params
+  let slots := callSlots prog base env base body
   let out := outResult fd
   let kept := slots.kept ++ out ++ paramParts [.out] fd.params parts
   let elaborated := elabBody prog { slots with kept } env
@@ -353,7 +355,8 @@ def elabDeinit (prog : Program) (sd : StructDecl) (body : List Stmt) : List Stmt
   let body := (tempBlock prog env 0 body).1
   let dying := [("self", sd.fields.map (·.1))]
   let parts := keptParts dying (assignedParts prog env [self] body)
-  let slots := slotsOf dying parts [self]
+  let base := slotsOf dying parts [self]
+  let slots := callSlots prog base env base body
   let elaborated := elabBody prog slots env
     ((sd.fields.filter (needsDrop ·.2)).map (.field (.var "self") ·.1)) body (paramParts [.deinit] [self] parts)
   readBlock ⟨["self"], prog, slots, env⟩ [] elaborated

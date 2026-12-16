@@ -283,13 +283,13 @@ MojoGrimoire.Interp.binary 10094700478069400092
 
 MojoGrimoire.Interp.unary 11305938369216784822
 
-MojoGrimoire.Interp.placeTy 4577557196354494425
+MojoGrimoire.Interp.placeTy 14613783875374877873
 
-MojoGrimoire.Interp.refTy 5581981161478743125
+MojoGrimoire.Interp.refTy 15207423427291767498
 
 MojoGrimoire.Interp.exprReads 1895061575320736179
 
-MojoGrimoire.Interp.placeReads 18080913126322721202
+MojoGrimoire.Interp.placeReads 10486060659627843530
 
 MojoGrimoire.Interp.readsAny 8620018072243258098
 
@@ -299,7 +299,7 @@ MojoGrimoire.Interp.withAlias 2300611496470295526
 
 MojoGrimoire.Interp.initStore 5585192122119690497
 
-MojoGrimoire.Interp.initBody 736433693232320664
+MojoGrimoire.Interp.initBody 10520506996585076080
 
 MojoGrimoire.Interp.initReturns 4121112576169705496
 

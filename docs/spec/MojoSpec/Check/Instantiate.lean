@@ -121,15 +121,15 @@ MojoGrimoire.Check.InstExits 9510275328540663986
 
 MojoGrimoire.Check.instCond 7988724150259226191
 
-MojoGrimoire.Check.instBlock 3035298132678006860
+MojoGrimoire.Check.instBlock 14110905710407031663
 
-MojoGrimoire.Check.instStmt 11350714651074659991
+MojoGrimoire.Check.instStmt 9024009342266918897
 
 MojoGrimoire.Check.instBody 14429705305280110048
 
 MojoGrimoire.Check.instReturnDrops 14744008215413898597
 
-MojoGrimoire.Check.instTemporary 16866785169339689960
+MojoGrimoire.Check.instTemporary 9289157746312392072
 
 MojoGrimoire.Check.instBorrowed 17287802326384926188
 
@@ -137,9 +137,9 @@ MojoGrimoire.Check.instExprTemps 6975961610817939976
 
 MojoGrimoire.Check.instArgTemps 3891288388878876306
 
-MojoGrimoire.Check.instPlaceTemps 3885022662170817730
+MojoGrimoire.Check.instPlaceTemps 15201516957077955877
 
-MojoGrimoire.Check.instStmtTemps 15581660856432139925
+MojoGrimoire.Check.instStmtTemps 17787801862052571577
 
 MojoGrimoire.Check.synthesizedDestructors 17211254959922013331
 
@@ -165,5 +165,5 @@ MojoGrimoire.Check.checkedElaboration 11912764759510715729
 
 MojoGrimoire.Check.checkedElaboration_eq 18354378147460950666
 
-MojoGrimoire.Check.instConversion 3783614015903748782
+MojoGrimoire.Check.instConversion 6726623847993593187
 ```

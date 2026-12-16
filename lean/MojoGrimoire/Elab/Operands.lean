@@ -110,6 +110,7 @@ def consumedIndex (ctx : Ctx) (p : Place) (partsOnly := false) : List Place :=
   match p with
   | .var _ => []
   | .field q _ | .transferred q => consumedIndex ctx q partsOnly
+  | .deref _ e => consumedIn ctx e partsOnly
   | .index q i => union (consumedIndex ctx q partsOnly) (consumedIn ctx i partsOnly)
 end
 
