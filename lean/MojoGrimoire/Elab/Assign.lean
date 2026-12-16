@@ -145,9 +145,10 @@ what `e` used, what the index reads late, what the store reads of `e`
 value is built in the target, and its slots die in the order of `owned`, but
 for those that a reference `e` returns keeps. When `e` reads the old value,
 the target dies last: a whole slot with its new value, with the assigned
-parts it holds (#252), or a variable that holds an assigned part (#453). The
-other parts of such a variable stay live while `e` is evaluated, so that it
-dies whole, even when they are a parameter's (#453). -/
+parts it holds (#252), or a variable that holds an assigned part, unless such
+a reference may point into that variable too (#453). The other parts of such
+a variable stay live while `e` is evaluated, so that it dies whole, even when
+they are a parameter's (#453). -/
 def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List Stmt :=
   let sl := ctx.sl
   let target := if sl.isSlot p then sl.above p else sl.of p
@@ -170,7 +171,8 @@ def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List St
   match (storeSplit ctx p e e'.out d).map (diff · (locSlots ctx.prog sl ctx.env e)) with
   | none => .assign q out :: dropsAfter ctx kept dead guarded
   | some pre =>
+    let held := !stored && target.any fun r => r != p && (keptSlots ctx e).any fun k => k == r || belowPlace r k
     .assign q (beforeStore out pre) ::
-      dropsAfter ctx ((p :: target) :: kept) (dead.filter fun r => r == p || !underAny pre r) fun r => r != p && guarded r
+      dropsAfter ctx (if held then kept else (p :: target) :: kept) (dead.filter fun r => r == p || !underAny pre r) fun r => r != p && guarded r
 
 end MojoGrimoire.Elab

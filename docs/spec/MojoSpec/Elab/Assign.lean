@@ -58,7 +58,8 @@ parameter dies once the operands are read, as before:
   value, when it is not live after the statement, dies after them all, as
   does a variable that holds the assigned field and is not live after the
   statement, whole: its other parts stay live while the value is
-  evaluated, even a parameter's. A variable that dies before the store dies
+  evaluated, even a parameter's. A variable that dies before the store, or
+  that holds a slot a reference the operation returns may point into, dies
   where the other rules put it;
 - the old value of another field, one of those operands (`topPlaces`),
   dies in the place of that field's slot, right after its variable, or
@@ -98,7 +99,7 @@ MojoGrimoire.Elab.keptSlots 1324030290316302955
 
 MojoGrimoire.Elab.dropsAfter 17064669827493059052
 
-MojoGrimoire.Elab.elabAssign 8149938354872456624
+MojoGrimoire.Elab.elabAssign 8306736394045667189
 
 MojoGrimoire.Elab.lateIndexSlots 1532479093833643320
 
