@@ -110,7 +110,24 @@ reference may point into.
 expressions and `MojoGrimoire.Elab.Assign` assignments; this module makes
 explicit statements, blocks and bodies.
 
-:::readable MojoGrimoire.Elab.elabStmtLive MojoGrimoire.Elab.elabBlockLive MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabStmtLive_snd MojoGrimoire.Elab.elabBlock
+:::readable MojoGrimoire.Elab.elabIfWith MojoGrimoire.Elab.elabLoopWith
+*Definition: branch and loop completion.* A branch combines the live slots
+of its two arms, makes the condition's destruction explicit, and releases
+values on each edge in ownership order. A protected body also keeps the
+values its handler or cleanup can read. Normal completion of a protected
+body releases values needed only by its handler. On a raise, any value
+that remains in a slot needed only by the protected body dies before
+the handler begins. Both releases skip slots that are already empty.
+
+A loop excludes temporaries of its test from the next iteration's live
+slots. Its body uses its own destinations for `break` and `continue`.
+A Boolean reference returned by the test keeps its origins until the
+Boolean is read; the outgoing edges then release origins whose last use
+was that test. Values already consumed, destroyed or moved by the test
+are not destroyed again along those edges.
+:::
+
+:::readable MojoGrimoire.Elab.elabStmtLive MojoGrimoire.Elab.elabBlockLive MojoGrimoire.Elab.elabStmt MojoGrimoire.Elab.elabStmtLive_snd MojoGrimoire.Elab.elabBlock (pin := MojoGrimoire.Elab.elabIfWith) (pin := MojoGrimoire.Elab.elabLoopWith)
 *Definition: the destruction of values.* Given the slots live after a statement:
 
 - a simple statement's expressions are made explicit, and the statement is
@@ -186,7 +203,7 @@ ordered list of writes is available separately on demand. A body with
 a branch or a loop keeps the full account of writes for its inner blocks.
 :::
 
-:::readable MojoGrimoire.Elab.elabStmtTree MojoGrimoire.Elab.elabBlockTree
+:::readable MojoGrimoire.Elab.elabStmtTree MojoGrimoire.Elab.elabBlockTree (pin := MojoGrimoire.Elab.elabLoopWith)
 *Definition: destruction from the summaries.* A statement and a block are
 made explicit as above, given the tree of the summaries of their liveness
 (`treeStmt`): the slots live before a loop are read from its summary, not
