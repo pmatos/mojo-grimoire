@@ -272,7 +272,7 @@ of operands gives `arityMismatch` (`invertTy`).
 :::
 
 ```pins
-MojoGrimoire.Check.checkLogicTemps 7953292219034559298
+MojoGrimoire.Check.checkLogicTemps 14299335672735999423
 
 MojoGrimoire.Check.checkBinaryTemps 8039744323174981410
 

@@ -70,9 +70,9 @@ reference is bound to it.
 ```pins
 MojoGrimoire.Parse.targetCall 2093746185380047175
 
-MojoGrimoire.Parse.bindTarget 2095224488568467473
+MojoGrimoire.Parse.bindTarget 16688435450588514932
 
-MojoGrimoire.Parse.saveDestination 1876592825287602701
+MojoGrimoire.Parse.saveDestination 15253025853402929828
 
 MojoGrimoire.Parse.genericIndexArg 13740909591431573889
 
@@ -87,4 +87,6 @@ MojoGrimoire.Parse.exprRunsCall 10868342440304102631
 MojoGrimoire.Parse.anyRunsCall 13367656444485889751
 
 MojoGrimoire.Parse.inElement 10098900668185722379
+
+MojoGrimoire.Parse.indexStays 9299259678649872493
 ```
