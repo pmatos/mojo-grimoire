@@ -22,8 +22,8 @@ The checks that read the programs of `tests/` from the disk:
 Both read the programs that share their setup too, assembled from the
 `.cases.json` files as `scripts/conformance_cases.py` does (#1427). The round
 trip reads the setup of such a file once, with the statements of all its
-programs. The recheck leaves out those recorded as rejected, which have no
-elaboration.
+programs. The recheck leaves out those that `tests/conformance` records as
+rejected, which have no elaboration.
 
 It is a library of its own, which needs the input directory
 `suitePrograms`: Lake traces the text of those files, so that adding or
@@ -171,11 +171,14 @@ def minimumAccepted : Nat := 2200
 
 /-- Checks that every accepted source program under `tests/` is still
 accepted after its elaboration, and fails with each one that is not. It
-leaves out the programs that a cases file records as rejected, since only an
-accepted program has an elaboration: one that the model accepts all the same
-is a disagreement, which `scripts/conformance.py check` finds. -/
+leaves out the programs that a cases file of `tests/conformance` records as
+rejected, since only an accepted program has an elaboration: one that the
+model accepts all the same fails `scripts/conformance.py check`, which CI
+runs. CI does not run the sweep, so its programs are all read. -/
 def checkRechecks (tests : System.FilePath) : IO Unit := do
-  let files := (← groups tests).flatMap (·.members.filter (!·.rejected))
+  let suite := (tests / "conformance").toString
+  let files := (← groups tests).flatMap
+    (·.members.filter fun m => !(m.rejected && m.name.startsWith suite))
   let mut accepted := 0
   let mut problems : Array String := #[]
   for file in files do
