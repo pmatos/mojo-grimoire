@@ -117,20 +117,77 @@ def stringRest (s : String) : List Token → String × List Token
   | ⟨.str t, _⟩ :: rest => stringRest (s ++ t) rest
   | toks => (s, toks)
 
+/-- The arithmetic tokens that may form an index in place of a type
+argument. Leave brackets for nested applications of `List` and `Array`. -/
+def indexWord : Tok → Option String
+  | .int k => some (toString k)
+  | .ident x =>
+    if x == "True" || x == "False" || !keywords.contains x then some x else none
+  | .sym s =>
+    if s == "(" || s == ")" || (addOps.lookup s).isSome || (mulOps.lookup s).isSome then
+      some s
+    else none
+  | _ => none
+
+/-- Collect a candidate index and its spelling together, stopping at
+the first token outside the arithmetic grammar. -/
+def indexPrefix (rev : List Token) (text : String) : List Token → List Token × String × List Token
+  | [] => (rev.reverse, text, [])
+  | t :: ts =>
+    match indexWord t.tok with
+    | some word => indexPrefix (t :: rev) (text ++ word) ts
+    | none => (rev.reverse, text, t :: ts)
+
+/-- Scalar arithmetic only. A call such as `f(1)` can also be written
+with these tokens but has a different form. -/
+def scalarIndex : Expr → Bool
+  | .int _ | .bool _ | .place (.var _) => true
+  | .unary .neg a => scalarIndex a
+  | .binary op a b => op.arith.isSome && scalarIndex a && scalarIndex b
+  | _ => false
+
+/-- An index spelling that no struct may have, distinct also from
+internal names containing `$`. Bare names still use ordinary lookup. -/
+def indexSpelling (s : Name) : Bool :=
+  s == "True" || s == "False" || (!s.isEmpty && !s.contains '$' && !Core.Name.isIdentifier s)
+
+/-- In an annotation a local collection name may take a value index
+(#1522). The ordinary arithmetic grammar checks the operand. Keep its
+spelling in the raw name slot for printing and later resolution against
+the receiver type. Leave all other arguments to the type grammar. -/
+def collectionArgument (arith : P Expr) (x : Name) (readType : P Ty) : P Ty := do
+  let st ← get
+  unless st.locals.contains x do return ← readType
+  let (words, s, rest) := indexPrefix [] "" st.toks
+  unless rest.head?.any (fun t => t.tok == .sym "]" || t.tok == .sym ",") do return ← readType
+  -- As an index, a local named List or Array can stand alone.
+  -- Reading it as a type would demand brackets of its own.
+  let localCollection := (s == "List" || s == "Array") && st.locals.contains s
+  unless indexSpelling s || localCollection do return ← readType
+  let .ok (e, tail) := arith.run { st with toks := words } | return ← readType
+  unless tail.toks.isEmpty && scalarIndex e do return ← readType
+  set { st with toks := rest }
+  pure (.struct s)
+
 /-- A subscript such as `List[i]` on a local variable, even when followed
 by a call, is an ordinary expression. Inference resolves type-shaped
 forms such as `List[T]` and `Array[T, n]` by receiver type (#232).
 Keep the written type on the index, so the resulting place can be
 assigned, called or subscripted again. -/
-def collectionApplication (fuel : Nat) (x : Name) : P (Option Ty) := do
+def collectionApplication (readType : P Ty) (x : Name) : P (Option Ty) := do
   let st ← get
   unless st.locals.contains x do return none
-  let .ok (t, rest) := (ty fuel).run st | return none
-  if let .list _ := t then
-    let called := rest.toks.head?.any (·.tok == .sym "(")
-    if (st.toks[2]?).any (fun tok => match tok.tok with
-        | .ident y => st.locals.contains y || (!called && (y == "True" || y == "False" || y == "None"))
-        | _ => false) then return none
+  -- A local List takes one ordinary index. Only try the type grammar
+  -- for a possible type name, type application or function type.
+  if x == "List" then
+    let _ :: _ :: ⟨.ident y, _⟩ :: t :: _ := st.toks | return none
+    if st.locals.contains y then return none
+    unless y == "def" || (!keywords.contains y && (t.tok == .sym "]" || t.tok == .sym "[")) do
+      return none
+  let .ok (t, rest) := readType.run st | return none
+  -- The type argument in List[None]() differs from the value in List[None].
+  if let .list .unknown := t then
+    unless rest.toks.head?.any (·.tok == .sym "(") do return none
   set rest
   return some t
 
@@ -312,13 +369,13 @@ def primary (fuel : Nat) : P Term :=
     | some (.ident "fn") => fnRemoved
     | some (.ident x) =>
       if x == "List" || x == "Array" then
-        if let some t ← collectionApplication n x then
+        if let some t ← collectionApplication (annotation n) x then
           return .place (.index (.var x) (.list t []))
       if x == "List" && !(← get).locals.contains x then
         let _ ← next
         if ← atListField then return .place (.var "List")
         expectSym "["
-        let t := typeArgument (← ty n)
+        let t := typeArgument (← annotation n)
         expectSym "]"
         expectSym "("
         match ← exprList n ")" with
@@ -349,6 +406,41 @@ def exprList (fuel : Nat) (close : String) : P (List Expr) :=
       else
         expectSym close
         pure [e]
+
+/-- A written type, with the arithmetic grammar for value indices. -/
+def annotation (fuel : Nat) : P Ty :=
+  match fuel with
+  | 0 => fail "a type too deeply nested"
+  | n + 1 => ty (collectionArgument (sum n)) (n + 1)
 end
+
+/-- Keep the enclosing type of a `Self` operand separate from the
+source spelling. Replacing it by a bare name would let a local hide
+that type. The separator cannot occur in a source name or index, and
+prevents tagging the same expression twice. -/
+def indexWithSelf (owner s : Name) : Name :=
+  if s.contains 'S' && indexSpelling s &&
+      (lex s).toOption.any (fun ts => ts.any (·.tok == .ident "Self")) then
+    s ++ "$" ++ owner
+  else s
+
+/-- Read the saved subscript and recover the type denoted by `Self`
+if present. A bare `List` or `Array` in a scalar expression can only
+denote a local. -/
+def writtenIndex : Ty → Option (Expr × Option Name)
+  | .struct s => do
+    guard (!s.startsWith "$")
+    let (s, owner) ← if s.contains '$' then
+        match s.splitOn "$" with
+        | [body, owner] => if Core.Name.isStructName owner then some (body, some owner) else none
+        | _ => none
+      else some (s, none)
+    guard (indexSpelling s)
+    let toks ← (lex s).toOption
+    let (e, rest) ← ((sum (10 * toks.length + 100)).run
+      { toks, lines := [], bodies := [], locals := ["List", "Array"] }).toOption
+    guard (rest.toks.all (·.tok == .newline) && scalarIndex e)
+    pure (e, owner)
+  | _ => none
 
 end MojoGrimoire.Parse

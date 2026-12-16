@@ -28,6 +28,15 @@ makes the annotation invalid. Each function type has its own list,
 including a function type in a parameter, result, list or array.
 :::
 
+:::readable MojoGrimoire.Check.indexInvalidType MojoGrimoire.Check.isIndexInvalid
+*Order of errors across signatures.* The rule for unnamed parameters
+applies to the written signature. A method reached through a subscript
+has a signature of its own. Its malformed parameter list gives
+`invalidType` for the offending type when the subscript reaches that
+method. An unknown name earlier in the enclosing signature still
+takes precedence.
+:::
+
 :::readable MojoGrimoire.Check.annotationError MojoGrimoire.Check.paramNameError
 *Rule: order of name resolution.* Resolve names from left to right,
 including inside lists and arrays. Each function type introduces its own
@@ -36,11 +45,20 @@ for repetition, then resolve the result. An earlier unknown type or
 duplicate takes precedence over a later use of a value as a type.
 :::
 
-:::readable MojoGrimoire.Check.hiddenTypeError MojoGrimoire.Check.typeNameError
+:::readable MojoGrimoire.Check.hiddenTypeError MojoGrimoire.Check.typeNameError MojoGrimoire.Check.indexMissing MojoGrimoire.Check.indexNoMatch MojoGrimoire.Check.indexCall MojoGrimoire.Check.indexCallError MojoGrimoire.Check.indexErrorType
 *Definition: the error of a name in a type.* Incorrect parameter order
 gives `invalidType` before names are resolved. A variable used as a type
 is `valueAsType`. Brackets on a variable named `List` or `Array` are
 a subscript. Its error is the error of the type at this position.
+For example, the sum in `List[True + 1]` fails because a Boolean
+lacks `__add__`. The same sum with the operands reversed has no
+matching method for the integer literal. A failed call within the
+subscript retains its error, including the name for an invalid
+declaration, convention or origin, the missing conformance for
+`traitConformance`, the argument counts for `arityMismatch` and the
+unwritable operand for `immutablePlace`.
+A successful subscript in a type position gives `valueAsType`, even
+inside a further subscript.
 A type as an index of an `Int` is `typeMismatch`, and two arguments
 to its getter are `arityMismatch`. A list or array has no matching
 getter for a type argument. A value with no subscript is `notAList`,
@@ -68,13 +86,13 @@ MojoGrimoire.Check.errorTy 15367958385890727234
 
 MojoGrimoire.Check.findStruct 2093697652801618961
 
-MojoGrimoire.Check.hiddenTypeError 6453157285409365078
+MojoGrimoire.Check.hiddenTypeError 11505078822177964051
 
-MojoGrimoire.Check.annotationError 3773777094315369208
+MojoGrimoire.Check.annotationError 1510466329604246746
 
 MojoGrimoire.Check.paramNameError 9240895051848282162
 
-MojoGrimoire.Check.badParamOrder 219892123813652724
+MojoGrimoire.Check.badParamOrder 4349000947373409020
 
 MojoGrimoire.Check.badOrderInParams 1276016758679812390
 
@@ -85,4 +103,18 @@ MojoGrimoire.Check.repeatedParam 3225993326253284542
 MojoGrimoire.Check.typeError 3851967465479419414
 
 MojoGrimoire.Check.dataStruct 12692072368888318572
+
+MojoGrimoire.Check.indexInvalidType 2693912164791479362
+
+MojoGrimoire.Check.isIndexInvalid 2146698668021203842
+
+MojoGrimoire.Check.indexMissing 8750521261587471515
+
+MojoGrimoire.Check.indexNoMatch 13820024969942060965
+
+MojoGrimoire.Check.indexCall 7653225048271249266
+
+MojoGrimoire.Check.indexCallError 4603405835060040812
+
+MojoGrimoire.Check.indexErrorType 17749050580651486967
 ```

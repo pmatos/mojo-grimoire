@@ -24,6 +24,7 @@ mutual
 /-- The type `t` with `Self` replaced by the struct `s`. -/
 def Ty.withSelf (s : Name) : Ty → Ty
   | .struct "Self" => .struct s
+  | .struct n => .struct (indexWithSelf s n)
   | .list t => .list (Ty.withSelf s t)
   | .array t n => .array (Ty.withSelf s t) n
   | .fn ps r raises => .fn (FnParams.withSelf s ps) (Ty.withSelf s r) raises
@@ -86,12 +87,16 @@ def Stmt.blockWithSelf (s : Name) : List Stmt → List Stmt
   | st :: rest => Stmt.withSelf s st :: Stmt.blockWithSelf s rest
 end
 
+/-- References to `Self` in a method's signature denote its own struct,
+including when another struct's field type uses that method. -/
+def FunDecl.withSelfSignature (s : Name) (fd : FunDecl) : FunDecl :=
+  { fd with params := fd.params.map fun p => { p with ty := Ty.withSelf s p.ty },
+            result := Ty.withSelf s fd.result }
+
 /-- The method `fd` of the struct `s` with `Self` replaced by `s` in its
 parameters, its result and its body. -/
 def FunDecl.withSelf (s : Name) (fd : FunDecl) : FunDecl :=
-  { fd with params := fd.params.map fun p => { p with ty := Ty.withSelf s p.ty },
-            result := Ty.withSelf s fd.result,
-            body := Stmt.blockWithSelf s fd.body }
+  { FunDecl.withSelfSignature s fd with body := Stmt.blockWithSelf s fd.body }
 
 /-- Resolve `Self` in field types, including for the overload check that
 compares an initializer with the fields before inference (#203). -/

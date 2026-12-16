@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
+import MojoGrimoire.Print.Source
 
 /-!
 Tests of the types whose name a variable hides (#193). Inside its scope, a
@@ -28,14 +29,14 @@ private def inMain (body : List String) : List String := "def main():" :: body.m
 
 /-- Whether the program of `decls`, `pre` and the body `body` of `main` is
 rejected with `e` in `d`. -/
-private def rejectsIn (d : Name) (pre body : List String) (e : CheckError) : Bool :=
+def rejectsIn (d : Name) (pre body : List String) (e : CheckError) : Bool :=
   runLines (decls ++ pre ++ inMain body) == some (.rejected ⟨d, e⟩)
 
-private def rejects (body : List String) (e : CheckError) : Bool := rejectsIn "main" [] body e
+def rejects (body : List String) (e : CheckError) : Bool := rejectsIn "main" [] body e
 
 /-- Whether the program of `decls`, `pre` and the body `body` of `main`
 prints `out`. -/
-private def prints (pre body : List String) (out : List String) : Bool :=
+def prints (pre body : List String) (out : List String) : Bool :=
   runLines (decls ++ pre ++ inMain body) == some (.finished out)
 
 -- The pass marks each name of a type that a variable in scope has, inside

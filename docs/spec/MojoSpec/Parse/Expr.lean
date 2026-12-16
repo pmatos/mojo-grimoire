@@ -89,17 +89,33 @@ A comma separates arguments, so `print("a", "b")` prints `a b`. A
 docstring must be a single token.
 :::
 
+:::readable MojoGrimoire.Parse.indexWord MojoGrimoire.Parse.indexPrefix MojoGrimoire.Parse.indexSpelling MojoGrimoire.Parse.scalarIndex MojoGrimoire.Parse.collectionArgument MojoGrimoire.Parse.indexWithSelf MojoGrimoire.Parse.writtenIndex (pin := MojoGrimoire.Parse.annotation) (pin := MojoGrimoire.Parse.ty)
+*Definition: indices in annotations.* Where a local value hides
+`List` or `Array`, a scalar expression can stand in the position
+normally occupied by a type argument. Its operands are integer and
+Boolean literals and names. Parentheses, negation, addition,
+subtraction, multiplication, floor division and remainder have
+their ordinary precedence. A bare name can still denote a type.
+With both names bound to integers, the inner `Array` in
+`List[Array]` is the integer variable. Within a struct, `Self`
+in an index designates that struct.
+A value index may occur inside another subscript, as in
+`Array[List[(i + 1) * 2], 1]`.
+:::
+
 :::readable MojoGrimoire.Parse.collectionApplication
 *Definition: a collection name used as a variable.* A local `List` or
 `Array` is a variable wherever a value is expected. Its brackets are a
 subscript. In `List[i]` with a local `i`, the index is that value.
-In `List[i](a)` the call applies to the result of that subscript.
+Likewise `List[1]` and `List[i + 1]` take ordinary value indices,
+including on the left of an assignment. In `List[i](a)` the call
+applies to the result of that subscript.
 A type as an index, the pair in `Array[T, n]`, and the callee in
 `List[T](…)` are resolved with the receiver's type. A further index or assignment
 still applies to the result of that subscript.
 :::
 
-:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.sum MojoGrimoire.Parse.sumRest MojoGrimoire.Parse.product MojoGrimoire.Parse.productRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.chain MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList
+:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.sum MojoGrimoire.Parse.sumRest MojoGrimoire.Parse.product MojoGrimoire.Parse.productRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.chain MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation
 *Definition: expressions.*
 
 $$`\begin{array}{lcl}
@@ -190,7 +206,7 @@ MojoGrimoire.Parse.chain 9622568664248983754
 
 MojoGrimoire.Parse.trailers 14071192033280521308
 
-MojoGrimoire.Parse.primary 3857838891651695469
+MojoGrimoire.Parse.primary 161574923993125411
 
 MojoGrimoire.Parse.exprList 8653207499783105768
 
@@ -198,7 +214,25 @@ MojoGrimoire.Parse.sliceBound 2710762110542700896
 
 MojoGrimoire.Parse.Term.asPlace 11407862617578430447
 
-MojoGrimoire.Parse.collectionApplication 2146814262453836462
+MojoGrimoire.Parse.annotation 18355931077935998248
+
+MojoGrimoire.Parse.ty 18331035607889101644
+
+MojoGrimoire.Parse.collectionApplication 7909392902398819577
 
 MojoGrimoire.Parse.atListField 194946800711876591
+
+MojoGrimoire.Parse.indexWord 1698400206860834274
+
+MojoGrimoire.Parse.indexPrefix 17518326589711628852
+
+MojoGrimoire.Parse.indexSpelling 8265396238364557984
+
+MojoGrimoire.Parse.scalarIndex 5987974562004671994
+
+MojoGrimoire.Parse.collectionArgument 9828335445638459204
+
+MojoGrimoire.Parse.indexWithSelf 11001649877861588838
+
+MojoGrimoire.Parse.writtenIndex 13718649508869410719
 ```
