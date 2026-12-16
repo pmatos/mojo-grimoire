@@ -93,7 +93,26 @@ def listMethodName (m : Name) : Name :=
 /-- List methods whose bare forms have a closure diagnostic (#935).
 Other members keep the subset decisions of their own tickets. -/
 def boundListMethod (m : Name) : Bool :=
-  m == "index" || m == "capacity" || m == "reserve"
+  ["index", "capacity", "reserve", "__iter__", "__reversed__"].contains m
+
+/-- A borrowed traversal keeps the origin of its list. A copy shares
+the origin, and a loop takes its own cursor. The two internal operations
+read the length and borrow one element without making a copy (#1214). -/
+def iteratorMethod (u : Ty) (k : ListTraversal) (m : Name) : Option Signature :=
+  let t := Ty.listIter u k
+  let read : Param := ⟨.read, "self", t⟩
+  if k == .consuming then
+    match m with
+    | "$remaining" => some ⟨some read, [], .bool, none, false⟩
+    | "__iter__" => some ⟨some { read with conv := .owned }, [], t, none, false⟩
+    | "$takeFirst" => some ⟨some { read with conv := .mutable }, [], u, none, false⟩
+    | _ => none
+  else match m with
+  | "__iter__" | "$moveIterator" | "copy" => some ⟨some read, [], t, some ["self"], false⟩
+  | "$positions" => some ⟨some read, [], (RangeType.mk .zero .int).ty, none, false⟩
+  | "$element" =>
+    some ⟨some read, [⟨.read, "index", .int⟩], u, some ["self"], false⟩
+  | _ => none
 
 /-- The signature of the method `m` of a list of elements of type `t` when
 it is called with `n` arguments. `append` takes an element and gives
@@ -134,6 +153,11 @@ def listMethod (t : Ty) (m : Name) (n : Nat) : Option Signature :=
   let read : Param := ⟨.read, "self", .list t⟩
   match m, n with
   | "reserve", _ => some ⟨some self, [⟨.read, "capacity", .int⟩], .noneType, none, false⟩
+  | "__iter__", _ | "__reversed__", _ =>
+    some ⟨some read, [], .listIter t (if m == "__reversed__" then .backward else .forward), some ["self"], false⟩
+  | "$intoIter", _ =>
+    some ⟨some { self with conv := .owned }, [], .listIter t .consuming, none, false⟩
+  | "$takeFirst", _ => some ⟨some self, [], t, none, false⟩
   | "append", _ => some ⟨some self, [⟨.owned, "value", t⟩], .noneType, none, false⟩
   | "extend", _ => some ⟨some self, [⟨.owned, "other", .list t⟩], .noneType, none, false⟩
   | "extend$int", _ =>
@@ -248,7 +272,7 @@ def rangeMethod (r : RangeType) (m : Name) (n : Nat) : Option Signature :=
 /-- The methods with multiple overloads. A misfit on any of them
 reports that no declaration fits the call. -/
 def overloaded (t : Ty) (m : Name) : Bool :=
-  t matches .list _ && (m == "pop" || m == "resize" || listMethodName m == "extend") ||
+  t matches .list _ && (m == "pop" || m == "__iter__" || m == "resize" || listMethodName m == "extend") ||
     t matches .list _ | .array .. && getterName m == "__getitem__" ||
     (rangeType? t).isSome && m == "__init__"
 

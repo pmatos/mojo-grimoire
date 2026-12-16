@@ -43,7 +43,7 @@ literal are destroyed.
 ```pins
 MojoGrimoire.Check.finishPrint 16252076961625599815
 
-MojoGrimoire.Check.printGroups 16433440676081916913
+MojoGrimoire.Check.printGroups 3639291298921810512
 
 MojoGrimoire.Check.checkPrintMoves 18078154445759179720
 

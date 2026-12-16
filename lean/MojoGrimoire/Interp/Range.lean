@@ -105,6 +105,12 @@ def listSource (fuel : Nat) (read : Expr → EvalM Value) (e : Expr) : EvalM Val
     if let some t := rangeType? (.struct s) then
       let .finite r ← rangeProgression t fs | fail .outOfFuel
       return ← rangeList fuel r
+  if let .listIter source size reverse := v then
+    let .list es _ ← readRef source | fail .indexOutOfBounds
+    let length := es.length
+    if length < size then fail .indexOutOfBounds
+    let values := if length == size then es else es.take size
+    return .list (if reverse then values.reverse else values) size
   pure v.fromIterable
 
 end MojoGrimoire.Interp

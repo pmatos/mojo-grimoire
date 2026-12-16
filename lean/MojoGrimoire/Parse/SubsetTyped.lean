@@ -13,7 +13,7 @@ by the human's rulings of 2026-12-10 and 2026-12-11:
 - a use of a member of the standard library's `List` whose types the
   model does not have yet, called, read or assigned (#911), until each
   type's own issue models it: the methods that take or give an
-  `Optional`, an iterator, a hasher, a writer, a pointer, an allocation or
+  `Optional`, a hasher, a writer, a pointer, an allocation or
   a closure; `__init__` and
   `__deinit__` read without a call; and the private methods and fields that Mojo does not
   hide, such as `_len` and `_realloc` (`unmodelledListMembers`). A name
@@ -52,7 +52,7 @@ the model does not run, `__add__`, `__iadd__`, `__mul__`,
 and `__imul__`, take and give types it has, and
 stay unknown attributes until their own issues (#908). -/
 def unmodelledListMembers : List Name :=
-  ["try_index", "__iter__", "__reversed__", "__hash__", "write_to", "write_repr_to",
+  ["try_index", "__hash__", "write_to", "write_repr_to",
    "unsafe_ptr", "unsafe_take_allocation", "deinit_with",
    "_len", "_storage", "_realloc", "_grow_amortized", "_unchecked_grow", "_storage_ptr",
    "_unsafe_next_uninit_ptr", "_unsafe_assume_destroyed_and_deallocate", "_dangling_storage",
@@ -264,7 +264,7 @@ mark follows copies and aliases without granting the result any fields
 or methods. A loop over it still allows the call's own error to surface. -/
 def invalidRangeResult : Ty := hiddenTy "$invalidRange"
 
-/-- Within a body, a non-range iterable excludes the whole `for` at its
+/-- Within a body, a unsupported iterable excludes the whole `for` at its
 header, before the iterable or a body that shares its line (#239). -/
 inductive TypedExclusion where
   | loopHeader
@@ -302,19 +302,20 @@ def Stmt.typedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
 
 /-- A statement can start with generated bindings for calls that supply
 receivers (#206). Keep the first exclusion in those bindings until the
-statement itself. Only a non-range `for` precedes its own bindings. -/
+statement itself. Only a unsupported `for` precedes its own bindings. -/
 def Stmt.blockTypedOutside (sc : TypedScope) (env : TyEnv) (k : Nat)
     (pending : Option (Nat × TypedExclusion)) :
     List Stmt → Except (Nat × TypedExclusion) Nat
   | [] => if let some prev := pending then throw prev else pure k
   | .whileLoop (.call forHeader [source]) (.decl x _ none :: body) :: rest => do
     let (source, t) := inferExpr sc.prog env .unknown source
-    let elem ← match t.bind rangeType? with
-      | some r => pure r.elem
-      | none => if t == some invalidRangeResult then pure .unknown else throw (k, .loopHeader)
+    let storage := t.getD .unknown
+    unless (storage matches .list _ | .listIter ..) || (rangeType? storage).isSome ||
+        storage == invalidRangeResult do throw (k, .loopHeader)
+    let inner := (env.forLoop x source storage (env.refResult sc.prog source)).inner
     if let some prev := pending then throw prev
     foundTyped k (Expr.typedOutside sc env source)
-    let k' ← Stmt.blockTypedOutside sc (env.counter x elem) (k + 2) none body
+    let k' ← Stmt.blockTypedOutside sc inner (k + 2) none body
     Stmt.blockTypedOutside sc env k' none rest
   | st :: rest => do
     if let .refDecl x _ := st then

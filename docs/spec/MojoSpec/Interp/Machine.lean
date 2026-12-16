@@ -61,7 +61,7 @@ step that holds more stack, so that the levels taken are those of the
 steps under way, as the native stack holds frames for each. The machine
 holds the levels left (`nested`), and a run that would need more stops.
 
-:::readable MojoGrimoire.Interp.Ref MojoGrimoire.Interp.Binding MojoGrimoire.Interp.Env
+:::readable MojoGrimoire.Interp.Binding MojoGrimoire.Interp.Env
 *Definition: references and variables.* A reference is a location of the
 store and a path to a part of its value. A variable names a reference, and
 says whether the function owns the value there, and has a static type:
@@ -210,7 +210,7 @@ stops the run with `outOfFuel` before the list is built.
 :::
 
 ```pins
-MojoGrimoire.Interp.Ref 10512971760788017639
+
 
 MojoGrimoire.Interp.Binding 17670309255747251872
 
@@ -244,7 +244,7 @@ MojoGrimoire.Interp.inspectRef 6521481833319660088
 
 MojoGrimoire.Interp.readValue 17881662484583122482
 
-MojoGrimoire.Interp.readRef 5815020575802443457
+MojoGrimoire.Interp.readRef 16339268394836541708
 
 MojoGrimoire.Interp.writeRef 13694635683534810629
 
@@ -254,21 +254,21 @@ MojoGrimoire.Interp.outResult 9426034087132900715
 
 MojoGrimoire.Interp.outResult_none 11501713605856227014
 
-MojoGrimoire.Interp.Value.order 13302222932743931417
+MojoGrimoire.Interp.Value.order 14912610504595748576
 
 MojoGrimoire.Interp.Value.orderList 12970016925139765584
 
 MojoGrimoire.Interp.ordered 5801649952603190874
 
-MojoGrimoire.Interp.truthOf 5209461657962544393
+MojoGrimoire.Interp.truthOf 9899534644626094439
 
 MojoGrimoire.Interp.asTruth 4365823344829355595
 
-MojoGrimoire.Interp.binary 11050527319581301055
+MojoGrimoire.Interp.binary 10094700478069400092
 
-MojoGrimoire.Interp.unary 14294842280725056741
+MojoGrimoire.Interp.unary 11305938369216784822
 
-MojoGrimoire.Interp.placeTy 11864146768233921022
+MojoGrimoire.Interp.placeTy 4577557196354494425
 
 MojoGrimoire.Interp.refTy 5581981161478743125
 
@@ -284,13 +284,13 @@ MojoGrimoire.Interp.withAlias 2300611496470295526
 
 MojoGrimoire.Interp.initStore 5585192122119690497
 
-MojoGrimoire.Interp.initBody 8335229909671282948
+MojoGrimoire.Interp.initBody 736433693232320664
 
 MojoGrimoire.Interp.initReturns 4121112576169705496
 
 MojoGrimoire.Interp.position 5814371000094742611
 
-MojoGrimoire.Interp.blankOf 101843392066047967
+MojoGrimoire.Interp.blankOf 5417593635760962517
 
 MojoGrimoire.Interp.emptyStruct 5379146982759204574
 

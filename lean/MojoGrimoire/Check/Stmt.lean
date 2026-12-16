@@ -199,7 +199,7 @@ def checkDiscardDecl (prog : Program) (t : Ty) : Option Expr → CheckM Unit
     checkInitValue prog t e (checkExprAs prog true e)
 
 /-- Checks the declaration of the variable `x`, of the type `t`, with an
-optional initializer, and introduces its slot. A value from `$rangeNext`
+optional initializer, and introduces its slot. A value from `$rangeNext` or `$takeFirst`
 is the binding of one iteration of a `for` (#1029). -/
 def checkDecl (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM Unit := do
   checkDeclInput prog x t init
@@ -207,7 +207,12 @@ def checkDecl (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM
   let hs := if init.isSome then [[]] else []
   let access := match init with
     | some (.call rangeNext _) | some (.withDrops (.call rangeNext _) _ _ _) => Access.iteration
+    | some (.method _ "$takeFirst" _) | some (.withDrops (.method _ "$takeFirst" _) _ _ _) =>
+      .iteration
     | _ => .owned
+  let access ← match init with
+    | some e => if iteratorArray t then iteratorArrayAccess t e else pure access
+    | none => pure access
   modify fun s => { s with vars := ⟨x, t, access, us, [], hs, [], []⟩ :: s.vars }
 
 /-- Whether `e` is a list literal whose element type is not known yet: a
@@ -245,7 +250,17 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
   if let .field q m := p then
     if boundListMethod m then
       if (← operandTy prog (.place q)) matches some (.list _) then throw (.immutablePlace p)
-  unless ← throughGetter prog p do let _ ← placeTy prog p
+  if let .var x := p then
+    let v ← lookup x
+    if let (.listIter .., .alias os ..) := (v.ty, v.access) then
+      -- Rebinding changes the iterator snapshot, never the source list.
+      -- Both direction and origin are part of the iterator type.
+      let t ← checkExprAs prog true e
+      expect v.ty t
+      unless (← locOf prog e).map (·.1) == some os do throw (.typeMismatch v.ty t)
+      setVar { v with uninit := [], moved := [] }
+      return
+  else unless ← throughGetter prog p do let _ ← placeTy prog p
   requireMutable p
   if listUnknown e || (wrongIntLiteral e).isSome then
     checkInitValue prog (← placeTy prog p) e value
@@ -257,6 +272,11 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
           expect (← placeTy prog p) (← tryCatch (checkExprAs prog true e) fun _ => throw err)
         throw err
       expect (← placeTy prog p) t
+  if let .iteratorArray os := (← lookup (splitPlace p).1).access then
+    let vars := (← get).vars
+    if (iteratorSources e).any fun q => iteratorOrigins vars q != os then
+      let t ← placeTy prog p
+      throw (.typeMismatch t t)
   checkConstructed prog p e
   requireUnchanged prog p k
   if let .index q i := p then

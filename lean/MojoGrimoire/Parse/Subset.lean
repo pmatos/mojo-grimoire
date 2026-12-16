@@ -268,7 +268,7 @@ def overloadOutside (prog : Program) (all : List Declared) :
 
 /-- Parses the text of a `.mojo` file into a program of the subset, as
 `parse` does, unless it has a syntax error or a construct outside the
-subset. Within the two body walks a non-range loop takes precedence
+subset. Within the two body walks a unsupported loop takes precedence
 over its own iterable and body on the same line. The separate checks
 of type applications and declarations retain their priority on a tie. -/
 def parseSubset (source : String) : Except ReadError Program := do

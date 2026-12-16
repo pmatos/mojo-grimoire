@@ -44,6 +44,11 @@ borrow, `ref` included, is immutable. A method receiver participates in
 the same rule.
 Passing an `Int` or `Bool` by `read` copies its value.
 
+:::readable MojoGrimoire.Check.Access.canEnd
+An element taken from a consumed list may itself be moved or destroyed.
+Its binding still cannot be assigned to or passed by `mut`.
+:::
+
 :::readable MojoGrimoire.Check.Access.canChange MojoGrimoire.Check.canChangeIn MojoGrimoire.Check.placeMutable MojoGrimoire.Check.passedMutable
 *Definition: places that may change.* A function may change a place, by
 assigning to it or passing it `mut`, unless its variable is a `read` or
@@ -72,7 +77,9 @@ A call or a method call that returns a reference is one when every
 argument passed to a parameter its origin names, a method's receiver
 included, is a located operand in turn: its origins are those arguments'
 origins, and it may be changed when each of them passes on a mutable
-reference. A call of a name that a variable in scope hides is one, with
+reference. A borrowed list iterator copied from an array retains the origin
+of the underlying list. A reference to the array element still needs the
+array storage itself. A call of a name that a variable in scope hides is one, with
 no origins and immutable, so that checking it as a call rejects it. Nothing else is one.
 An origin argument through the element of an $`\mathsf{Int}` is left out
 as a temporary is; the place an expression is, `placeOf`, tells that
@@ -174,7 +181,9 @@ also counts as $`p` passed mutably.
 :::
 
 ```pins
-MojoGrimoire.Check.Access.canChange 6545086610186607049
+MojoGrimoire.Check.Access.canEnd 11411278428742293457
+
+MojoGrimoire.Check.Access.canChange 498579317090690945
 
 MojoGrimoire.Check.canChangeIn 12988190894333886920
 
@@ -188,7 +197,7 @@ MojoGrimoire.Check.lateCall 16599445480136273061
 
 MojoGrimoire.Check.lateArgs 8131562331719067501
 
-MojoGrimoire.Check.locOfAs 14192769074283152941
+MojoGrimoire.Check.locOfAs 8225260449020908163
 
 MojoGrimoire.Check.placeOf 10555818852741422952
 
@@ -198,7 +207,7 @@ MojoGrimoire.Check.locOf 4749290519612735949
 
 MojoGrimoire.Check.calleeOf 6219175205636512396
 
-MojoGrimoire.Check.throughTemp 1604032835081987907
+MojoGrimoire.Check.throughTemp 4361449554771657472
 
 MojoGrimoire.Check.tempOrigin 893130602669366816
 

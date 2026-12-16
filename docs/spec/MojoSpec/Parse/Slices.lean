@@ -37,7 +37,7 @@ part in the error that it reports.
 ```pins
 MojoGrimoire.Parse.writtenPart 6834829240262162561
 
-MojoGrimoire.Parse.boundMark 5751620965189347980
+MojoGrimoire.Parse.boundMark 15265732920983017331
 
 MojoGrimoire.Parse.sliceCall 11939903439959884038
 

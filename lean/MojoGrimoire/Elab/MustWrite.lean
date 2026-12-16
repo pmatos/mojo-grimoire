@@ -10,7 +10,7 @@ at each statement walks the rest of the block each time, which costs time
 cubic in the length of the block. `mustStep` finds what a suffix assigns
 from what the suffix after its first statement assigns: that statement's
 slots joined to it (`unionInto`), or nothing after a `return`. A `ref`
-binding changes the scope, since a place of the reference is no slot once
+binding or an array of borrowed list iterators changes the scope, since a place of the reference is no slot once
 it is bound; what the rest of the block assigns is the same in both scopes
 unless the rest assigns a place of that reference that was no reference
 before (`assignsTo`), and only then is the rest walked again
@@ -153,13 +153,19 @@ end
 
 /-- What the block `s :: rest` assigns on every path in the scope `sl`,
 given `must`, what `rest` assigns in the scope after `s`, and `after`, the
-slots every path reaches when it leaves the block. Only a `ref` binding
-whose reference the rest assigns walks the rest again; each other binding
+slots every path reaches when it leaves the block. Only a reference
+or an array of borrowed iterators that the rest assigns needs a second
+walk of the rest. Then each other binding
 of a name that names no reference yet scans the rest for an assignment to
 it (`assignsToBlock`). -/
 def mustStep (sl : Slots) (s : Stmt) (rest : List Stmt) (must after : List Place) : List Place :=
   match s with
   | .ret _ => []
+  | .decl x t _ =>
+    if iteratorArray t then
+      if (sl.aliases.lookup x).isSome || !assignsToBlock x rest then must
+      else mustWriteBlockJoin sl rest after
+    else must
   | .refDecl x _ =>
     if (sl.aliases.lookup x).isSome || !assignsToBlock x rest then must
     else mustWriteBlockJoin sl rest after
@@ -172,11 +178,21 @@ theorem mustStep_eq (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (rest
     (after : List Place) :
     mustStep sl s rest (mustWriteBlock (scopeAfter prog sl env s).1 rest after) after =
       mustWriteBlock sl (s :: rest) after := by
+  have keep : ∀ l : List Place, l.filter (fun _ => true) = l := fun _ =>
+    List.filter_eq_self.mpr fun _ _ => rfl
   cases s with
   | ret _ => simp only [mustStep, mustWriteBlock]
+  | decl x t init =>
+    simp only [mustStep, scopeAfter, mustWriteBlock, mustWrite, union, List.nil_append,
+      List.contains_nil, Bool.not_false, keep, mustWriteBlockJoin_eq]
+    split
+    · split
+      · next h =>
+        simp only [Bool.or_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true] at h
+        exact mustWriteBlock_refDecl sl x _ _ _ rest after h
+      · rfl
+    · rfl
   | refDecl x e =>
-    have keep : ∀ l : List Place, l.filter (fun _ => true) = l := fun _ =>
-      List.filter_eq_self.mpr fun _ _ => rfl
     simp only [mustStep, scopeAfter, mustWriteBlock, mustWrite, union, List.nil_append,
       List.contains_nil, Bool.not_false, keep, mustWriteBlockJoin_eq]
     split

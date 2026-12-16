@@ -66,6 +66,17 @@ A failed call of any overload reports the name `extend`.
 The `None` stop of `index` likewise keeps the name `index`.
 :::
 
+:::readable MojoGrimoire.Check.iteratorMethod
+*List iterators.* A call of `__iter__()` on a list borrows it for
+forward traversal. A transfer of the receiver selects the consuming
+overload. The reverse method `__reversed__()` always borrows.
+A borrowed iterator can be copied. Each copy keeps the same origin.
+The consuming iterator owns the remaining elements and cannot be copied.
+Neither method takes arguments. An extra argument matches no overload
+of the forward method and gives the wrong arity for the reverse one.
+Neither bare method name forms a closure.
+:::
+
 :::readable MojoGrimoire.Check.boundListMethod MojoGrimoire.Check.listMethod
 *Definition: the methods of a list.* The methods of a list of $`t` depend
 on the number $`n` of arguments of the call. `append` takes one `var`
@@ -155,11 +166,13 @@ $`t` takes its receiver `read` and gives a $`t`; it takes nothing else.
 :::
 
 ```pins
+MojoGrimoire.Check.iteratorMethod 12403623333252532592
+
 MojoGrimoire.Check.boundRangeMethod 13323489912695643025
 
-MojoGrimoire.Check.boundListMethod 15944125720758219080
+MojoGrimoire.Check.boundListMethod 17929733962460771515
 
-MojoGrimoire.Check.seqMethod 6015140552793722929
+MojoGrimoire.Check.seqMethod 13268325531531260012
 
 MojoGrimoire.Check.seqMethodSig 13330448709104539999
 
@@ -171,17 +184,17 @@ MojoGrimoire.Check.Signature.allParams 4206249027805521377
 
 MojoGrimoire.Check.funSig 4278566203935260465
 
-MojoGrimoire.Check.seqElem 9550700324545580753
+MojoGrimoire.Check.seqElem 12399277689089730708
 
 MojoGrimoire.Check.extendSpanLength 9463736149467826760
 
 MojoGrimoire.Check.listMethodName 14774910742822825947
 
-MojoGrimoire.Check.listMethod 13941309737221642268
+MojoGrimoire.Check.listMethod 8818170415842859639
 
 MojoGrimoire.Check.arrayMethod 3813775400257970312
 
-MojoGrimoire.Check.listInitElem 7843411977186954391
+MojoGrimoire.Check.listInitElem 5623945946183706113
 
 MojoGrimoire.Check.evaluatedReceiver 10513645632252434108
 
@@ -195,5 +208,5 @@ MojoGrimoire.Check.sliceMethod 13289888721536085955
 
 MojoGrimoire.Check.rangeMethod 7971316383942189366
 
-MojoGrimoire.Check.overloaded 669293358476766546
+MojoGrimoire.Check.overloaded 17197589384027193652
 ```

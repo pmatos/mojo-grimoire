@@ -44,8 +44,9 @@ copy, or a rejected cycle that a copy finds, is run again without copies
 (`copyLast`), and another error that it
 finds comes first: Mojo reports a copy once the types fit.
 Transferring it, $`p\,\hat{}`, needs $`p` initialized and a variable
-that the function may change, owned or held `mut`, not a `read` or `ref`
-parameter (`transferFromBorrowed`); afterwards $`p` is uninitialized and
+that the function owns or holds `mut`. This includes the element taken
+by a consuming loop, even though its binding is fixed. A `read` or `ref`
+parameter gives `transferFromBorrowed`. After the transfer $`p` is uninitialized and
 holds nothing, and its path is added to $`M`. A transfer among the elements of a literal built where it
 stands leaves its place so once that literal is built (`loadStanding`),
 so `var q: List[List[Int]] = [b^]` followed by `print(b)` is
@@ -76,11 +77,11 @@ MojoGrimoire.Check.copyLast 7060266856093752715
 
 MojoGrimoire.Check.copyPlace 6536136989762694016
 
-MojoGrimoire.Check.noOwnOrigin 147688500209688485
+MojoGrimoire.Check.noOwnOrigin 13431295515672006842
 
-MojoGrimoire.Check.requireMovable 11050399716995562199
+MojoGrimoire.Check.requireMovable 7515842228337548926
 
-MojoGrimoire.Check.requireTransferable 2250282976008239027
+MojoGrimoire.Check.requireTransferable 1548202429446168074
 
 MojoGrimoire.Check.touchedAfterMove 3732461358261770111
 
@@ -92,5 +93,5 @@ MojoGrimoire.Check.transferPlace 1690593287825964560
 
 MojoGrimoire.Check.usePlace 173479358898358411
 
-MojoGrimoire.Check.requireCopyable 5756546174751706618
+MojoGrimoire.Check.requireCopyable 12645527597526704760
 ```

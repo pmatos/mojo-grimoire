@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "notCopyable",
+  "diagnostic": "'_ListIterOwned[Int]' value has no attribute 'copy'"
+}

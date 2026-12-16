@@ -89,6 +89,8 @@ inductive Access where
   | constructing
   | mutable
   | iteration
+  /-- An owned array of borrowed iterators carries their list origins. -/
+  | iteratorArray (origins : List Place)
   | readOnly
   | refParam
   | dying

@@ -112,14 +112,15 @@ theorem location (p : Program) (strict : Bool) {m : Place → CheckM Bool}
     unfold locOfAs
     refine (probe p q (fun t => (methodSig p t n args.length).toOption)).bind fun sig => ?_
     split
-    · rename_i self params _ os _
+    · rename_i self params result os _
       refine (argsStable p strict hm os params args).bind fun r => ?_
       split
       · rename_i rest mr
         split
         · rename_i recv
           split
-          · exact Stable.read (fun v => do pure (some (resolvePlace v q ++ rest, passOn recv.conv (← m q) && mr)))
+          · let resolve := if result matches .listIter .. then iteratorOrigins else resolvePlace
+            exact Stable.read (fun v => do pure (some (resolve v q ++ rest, passOn recv.conv (← m q) && mr)))
               fun _ => (hm _).bind fun _ => .ret _
           · exact .ret _
         · exact .ret _

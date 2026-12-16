@@ -70,11 +70,11 @@ MojoGrimoire.Check.findStruct 2093697652801618961
 
 MojoGrimoire.Check.hiddenTypeError 6453157285409365078
 
-MojoGrimoire.Check.annotationError 6356920106401555951
+MojoGrimoire.Check.annotationError 3773777094315369208
 
 MojoGrimoire.Check.paramNameError 9240895051848282162
 
-MojoGrimoire.Check.badParamOrder 1865687835159293651
+MojoGrimoire.Check.badParamOrder 219892123813652724
 
 MojoGrimoire.Check.badOrderInParams 1276016758679812390
 

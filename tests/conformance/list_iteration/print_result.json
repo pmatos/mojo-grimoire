@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "notPrintable",
+  "diagnostic": "invalid call to 'print': an element of 'values' with type '_ListIter[Int, origin_of(xs)]' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"
+}

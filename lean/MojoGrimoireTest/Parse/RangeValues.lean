@@ -239,7 +239,7 @@ private def first := ["def first(r: range) -> Int:", "    return 3"]
 #guard rejects ["var r = range()", "var a = [r]", "print(len(a[0]))"] "noMatchingInit"
 #guard rejects ["var r = range()", "ref s = r", "for x in s: print(x)"] "noMatchingInit"
 #guard rejects ["var r = range()", "var a = [r]", "for x in a[0]: pass"] "noMatchingInit"
-#guard outside ["var r = range()", "for x in List[Int](r): pass"] 2
+#guard rejects ["var r = range()", "for x in List[Int](r): pass"] "noMatchingInit"
 #guard outside ["var r = range()", "var s = range(3)", "print(len(s))"] 3
 
 -- Iterator calls type their arguments before checking for a mutable

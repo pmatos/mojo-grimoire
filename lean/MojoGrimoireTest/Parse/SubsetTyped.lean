@@ -102,7 +102,7 @@ private def compileMember (ls : List String) (n : Nat) (m : String) : Bool :=
 -- or assigned, also inside an argument or a nested list's element.
 #guard reads (withList ["print(xs.index(2))"])
 #guard outside (withList ["print(xs.try_index(2))"]) 3 (outsideListMember "try_index")
-#guard outside (withList ["_ = xs.__iter__()"]) 3 (outsideListMember "__iter__")
+#guard reads (withList ["_ = xs.__iter__()", "_ = xs.__reversed__()"])
 -- `byte_length` is modelled when it is called (#1218); a use without a
 -- call is a bound method, which is not (#935).
 #guard outside (withList ["print(xs.byte_length)"]) 3 (outsideListMember "byte_length")

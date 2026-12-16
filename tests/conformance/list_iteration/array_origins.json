@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "typeMismatch",
+  "diagnostic": "value of type '_ListIter[P, origin_of(xs)]' is not compatible with value of type '_ListIter[P, origin_of(ys)]'"
+}

@@ -140,9 +140,14 @@ def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
       borrowedTransfer (standing prog t e (inferExpr prog env t e).1)), env)
   | .decl x t init =>
     let t := env.collectionType prog false t
-    let init' := init.map fun e => inferExpr prog env t e
-    let t' := if t == .unknown then ((init'.bind (·.2)).getD .unknown) else t
-    (.decl x t' (init.map fun e => standing prog t e (inferExpr prog env t e).1), env.push x t')
+    let init' := init.map fun raw => (raw, inferExpr prog env t raw)
+    let t' := if t == .unknown then ((init'.bind (·.2.2)).getD .unknown) else t
+    match init' with
+    | some (raw, e, _) =>
+      if borrowedIterator t' then
+        (.refDecl x (iteratorOrigin false e), { env.push x t' with fixed := x :: env.fixed })
+      else (.decl x t' (some (standing prog t raw e)), env.push x t')
+    | none => (.decl x t' none, env.push x t')
   | .refDecl x e =>
     let (e', t) := inferTarget prog env .unknown e
     let e' := borrowedTransfer e'
@@ -183,7 +188,10 @@ def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
       (.assign p' (standing prog (t.getD .unknown) e (inferExpr prog env (t.getD .unknown) e).1), env)
   | .assign p e =>
     let (p', t) := inferPlace prog env p
-    (.assign p' (standing prog (t.getD .unknown) e (inferExpr prog env (t.getD .unknown) e).1), env)
+    let (a, rhs) := inferExpr prog env (t.getD .unknown) e
+    let value := if t.any borrowedIterator && rhs == t then iteratorOrigin false a
+      else standing prog (t.getD .unknown) e a
+    (.assign p' value, env)
   | .expr (.call f [.place p, e]) =>
     match augOps.find? (·.1 == f) with
     | some (_, op) =>
@@ -206,7 +214,9 @@ def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
     match inferPrint prog env args with
     | .expr e => (.discard e, env)
     | s => (s, env)
-  | .discard e => (.discard (borrowedTransfer (inferExpr prog env .unknown e).1), env)
+  | .discard e =>
+    let (a, t) := inferExpr prog env .unknown e
+    (.discard (if t.any borrowedIterator then iteratorOrigin true a else borrowedTransfer a), env)
   | .print args => (inferPrint prog env args, env)
   | .ifElse c a b =>
     (.ifElse (inferCond prog env c) (inferBlock prog result out env a)
@@ -234,16 +244,11 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
     List Stmt → List Stmt
   | [] => []
   | .whileLoop (.call forHeader [source]) (.decl x _ none :: body) :: rest =>
-    let cursor := "$cursor" ++ toString env.vars.length
     let (source, t) := inferExpr prog env .unknown source
-    let storage := t.getD .unknown
-    let element := ((rangeType? storage).map (·.elem)).getD .unknown
-    let env' := env.push cursor storage
-    let next := Stmt.decl x element (some (.call rangeNext [.place (.var cursor)]))
-    .decl cursor storage (some source) ::
-      .whileLoop (.call rangeMore [.place (.var cursor)])
-        (next :: inferBlock prog result out (env'.counter x element) body) ::
-      inferBlock prog result out env' rest
+    let loop := env.forLoop x source (t.getD .unknown) (env.refResult prog source)
+    loop.setup ++ (.whileLoop loop.more
+      (loop.next :: inferBlock prog result out loop.inner body) ::
+      inferBlock prog result out loop.outer rest)
   | .ret (some e) :: rest =>
     match out with
     | some r =>

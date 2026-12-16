@@ -231,6 +231,20 @@ A bare `index` gives `unsupportedBoundMethod` (#935), a printed one
 `typeMismatch` (#197) and an assignment `immutablePlace`. See the pin
 recordings in `tests/conformance/list_index/`.
 
+## Iterators
+
+`__iter__()` and `__reversed__()` take no arguments. A surplus argument
+gives `noMatchingMethod` for the overloaded forward method and
+`arityMismatch` for the reverse one. The borrowed forward iterator needs
+a copyable element at instantiation (#1178). The reverse method checks
+the constraint on the call itself. Both report `violatedConstraint`.
+The consuming forward iterator works with movable-only elements.
+See [list loops](semantics-loop-exits.md#list-loops) for lifetimes.
+
+The methods follow `index` for bare, printed and assigned names (#935).
+Printing the iterator itself is `notPrintable`. The public iterator type
+parameters remain outside the subset (#977).
+
 ## Outside the subset
 
 The human ruled on 2026-12-10 (#911) that a use of a member of `List`
@@ -239,7 +253,7 @@ until each type's own issue models it, so that the model makes no class
 claim where the compiler accepts the program; those programs stay out of
 the suite. Rejected: reporting them `unknownAttribute` until each type
 arrives. The members are `try_index` (an
-`Optional`), `__iter__` and `__reversed__` (iterators), `__hash__`,
+`Optional`), `__hash__`,
 `write_to`, `write_repr_to`, `unsafe_ptr`,
 `unsafe_take_allocation`, `deinit_with` (a closure), and the private
 methods, fields and parameters that Mojo does not hide: `_len`, `_storage`, `_realloc`,

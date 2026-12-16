@@ -129,11 +129,11 @@ MojoGrimoire.Check.instBody 14429705305280110048
 
 MojoGrimoire.Check.instReturnDrops 14744008215413898597
 
-MojoGrimoire.Check.instTemporary 13953957285983530037
+MojoGrimoire.Check.instTemporary 16866785169339689960
 
 MojoGrimoire.Check.instBorrowed 17287802326384926188
 
-MojoGrimoire.Check.instExprTemps 1557431219458380885
+MojoGrimoire.Check.instExprTemps 6975961610817939976
 
 MojoGrimoire.Check.instArgTemps 3891288388878876306
 
@@ -165,5 +165,5 @@ MojoGrimoire.Check.checkedElaboration 11912764759510715729
 
 MojoGrimoire.Check.checkedElaboration_eq 18354378147460950666
 
-MojoGrimoire.Check.instConversion 13068502523326820388
+MojoGrimoire.Check.instConversion 3783614015903748782
 ```

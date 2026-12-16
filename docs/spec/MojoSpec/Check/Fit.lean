@@ -140,7 +140,7 @@ $`\mathsf{List}[u]()`, reports a hidden or undeclared name in $`u` first
 :::readable MojoGrimoire.Check.iterableFits
 *Rule: a source of $`\mathsf{List}[u](e)`.* The one argument of
 $`\mathsf{List}[u](e)` fits the initializer of `List` from any iterable
-when its type is a list or an array of $`u`, and $`u` can be copied,
+when its type is a list, a borrowed list iterator or an array of $`u`, and $`u` can be copied,
 explicitly or implicitly. A range of `Int` also fits when $`u` is `Int`.
 Any other type fits no initializer, and is the
 error given for that: `noMatchingInit` $`\mathsf{List}[u]` in the
@@ -254,13 +254,13 @@ MojoGrimoire.Check.intLiteral 16946464956243170653
 
 MojoGrimoire.Check.Fit 12533026167032967115
 
-MojoGrimoire.Check.extendShape 4493994225562065587
+MojoGrimoire.Check.extendShape 8355852283514098248
 
-MojoGrimoire.Check.extendParams 15685511041818127762
+MojoGrimoire.Check.extendParams 4192336895167069882
 
-MojoGrimoire.Check.extendConversion 13987624038364195891
+MojoGrimoire.Check.extendConversion 9441369594553509873
 
-MojoGrimoire.Check.Fit.misfit 6091538059022686520
+MojoGrimoire.Check.Fit.misfit 8203895886784930568
 
 MojoGrimoire.Check.literalCallee 2275288844265913462
 
@@ -272,15 +272,15 @@ MojoGrimoire.Check.passValue 8752791695123048309
 
 MojoGrimoire.Check.notPlaceError 7428134182545781538
 
-MojoGrimoire.Check.iterableFits 8353753473762778598
+MojoGrimoire.Check.iterableFits 14188845057894883106
 
 MojoGrimoire.Check.rejectTypeName 14807707378899194065
 
-MojoGrimoire.Check.literalElem 16289067123692230687
+MojoGrimoire.Check.literalElem 5882387572117972654
 
-MojoGrimoire.Check.emptyFirst 11669638358068352952
+MojoGrimoire.Check.emptyFirst 11798445791199019233
 
-MojoGrimoire.Check.holdsEmpty 11601630964882069255
+MojoGrimoire.Check.holdsEmpty 10182262757649041933
 
 MojoGrimoire.Check.iterableLiteralTy 5861351237851002828
 
@@ -290,7 +290,7 @@ MojoGrimoire.Check.RangeArgs 3457604473947082599
 
 MojoGrimoire.Check.RangeArgs.append 10367455246310416024
 
-MojoGrimoire.Check.wrongIntLiteral 305506985198567105
+MojoGrimoire.Check.wrongIntLiteral 17488739841150034199
 
 MojoGrimoire.Check.rejectIntLiteral 10315021002060328727
 

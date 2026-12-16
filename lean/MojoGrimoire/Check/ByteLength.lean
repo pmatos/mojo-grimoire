@@ -24,7 +24,7 @@ def typeLayout (table : List (Name × Layout)) : Ty → Option Layout
   | .list _ => some .list
   | .array t n => (typeLayout table t).map (·.array n)
   | .struct s => table.lookup s
-  | .str | .noneType | .unknown => none
+  | .str | .noneType | .unknown | .listIter .. => none
 
 /-- The layouts of the structs `structs`. Each round lays out the structs
 whose fields the previous round could, and there are as many rounds as

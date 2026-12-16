@@ -19,6 +19,19 @@ namespace MojoGrimoire.Interp
 
 open MojoGrimoire.Core
 
+/-- A step from a value to one of its parts: a field of a struct, or the
+element at an index of a list or an array. -/
+inductive Step where
+  | field (name : Name)
+  | elem (index : Nat)
+  deriving DecidableEq, Repr
+
+/-- A reference: a location, and the path to a part of its value. -/
+structure Ref where
+  loc : Nat
+  path : List Step
+  deriving DecidableEq, Repr
+
 /-- The values. `none` is the result of a call that returns nothing, Mojo's
 `None`. `uninit` marks a location, or a part of one, with no value: before
 its first assignment, or after its value was moved out. `intLit` is an
@@ -31,6 +44,9 @@ inductive Value where
   | bool (value : Bool)
   | struct (name : Name) (fields : List (Name × Value))
   | list (elems : List Value) (capacity : Nat)
+  /-- A borrowed traversal retains the source location and its original
+  length. A copy shares that location but owns its own snapshot. -/
+  | listIter (origin : Ref) (length : Nat) (reverse : Bool)
   | none
   | uninit
   | fn (name : Name)
@@ -81,13 +97,6 @@ def Value.toInt : Value → Option Int
   | .int n => some n
   | .intLit n => some (wrap n)
   | _ => Option.none
-
-/-- A step from a value to one of its parts: a field of a struct, or the
-element at an index of a list or an array. -/
-inductive Step where
-  | field (name : Name)
-  | elem (index : Nat)
-  deriving DecidableEq, Repr
 
 /-- The part a path reaches. Descending through an absent value yields
 `uninit`, so following an old reference into a moved list reports the

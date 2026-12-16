@@ -277,7 +277,7 @@ MojoGrimoire.Check.checkBinaryTemps 9983115375743113764
 
 MojoGrimoire.Check.heldLeft 18167673334848603848
 
-MojoGrimoire.Check.readsSelf 11497015888815315677
+MojoGrimoire.Check.readsSelf 13847424327237629731
 
 MojoGrimoire.Check.boolInitSite 16484674487356554342
 
@@ -291,15 +291,15 @@ MojoGrimoire.Check.expectLiteralArg 11647629737229008436
 
 MojoGrimoire.Check.expectLiteralArg_notBool 5972446331926751375
 
-MojoGrimoire.Check.failedOperands 11039062668417667239
+MojoGrimoire.Check.failedOperands 11036454464325549375
 
-MojoGrimoire.Check.literalLeaves 9072907872189795657
+MojoGrimoire.Check.literalLeaves 12822523339333535872
 
 MojoGrimoire.Check.leavesTy 8101885554633938408
 
-MojoGrimoire.Check.checkBinary 17193983122340523189
+MojoGrimoire.Check.checkBinary 11377816123877883964
 
-MojoGrimoire.Check.structMisfit 5575797709582066830
+MojoGrimoire.Check.structMisfit 7980383158209648268
 
 MojoGrimoire.Check.methodUnaryTy 6478928700362987877
 

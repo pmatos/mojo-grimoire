@@ -60,7 +60,7 @@ leaves the two places disjoint.
 :::
 
 ```pins
-MojoGrimoire.Check.checkConstructed 16903071037868094827
+MojoGrimoire.Check.checkConstructed 512370017510777399
 
 MojoGrimoire.Check.borrowingArgs 16802487091755579682
 

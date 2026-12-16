@@ -107,9 +107,9 @@ drops and `pass` statements reads nothing, so its drops keep their order.
 ```pins
 MojoGrimoire.Elab.firstFields 10297146945040103756
 
-MojoGrimoire.Elab.dyingFields 12444499383450395143
+MojoGrimoire.Elab.dyingFields 13350742822867735510
 
-MojoGrimoire.Elab.dyingParams 11304800181107532336
+MojoGrimoire.Elab.dyingParams 14649420550542351685
 
 MojoGrimoire.Elab.keptParts 9448967027727715138
 

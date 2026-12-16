@@ -143,6 +143,42 @@ def resolvePlace (vars : List VarState) (p : Place) : List Place :=
   | some ⟨_, _, .alias os _ _ _, _, _, _, _, _⟩ => os.map (rebase · p)
   | _ => [p]
 
+/-- Copying an iterator from an array keeps the list origin but no
+reference to the array. Binding a reference to the array or to its
+element still requires the array's own storage (`resolvePlace`). -/
+def iteratorOrigins (vars : List VarState) (p : Place) : List Place :=
+  (resolvePlace vars p).flatMap fun q =>
+    match vars.find? (·.name == (splitPlace q).1) with
+    | some ⟨_, _, .iteratorArray os, _, _, _, _, _⟩ => os
+    | _ => [q]
+
+/-- Whether a declaration owns an array of borrowed list iterators. -/
+def iteratorArray : Ty → Bool
+  | .array (.listIter _ k) _ => k != .consuming
+  | .array t _ => iteratorArray t
+  | _ => false
+
+/-- Sources of the borrowed iterators stored by an inferred array
+literal, or of a copy or transfer of that array. The list origin is a
+parameter of the element type and is shared by every element. -/
+def iteratorSources : Expr → List Place
+  | .place p | .copy p | .transfer p | .method p _ _ => [p]
+  | .temp _ e | .withDrops e _ _ _ => iteratorSources e
+  | .list _ es => es.attach.flatMap fun ⟨e, _⟩ => iteratorSources e
+  | _ => []
+
+/-- A literal of borrowed iterators requires a single origin. Two
+references to the same list in the literal overlap at construction. -/
+def iteratorArrayAccess (t : Ty) (e : Expr) : CheckM Access := do
+  let vars := (← get).vars
+  match iteratorSources e with
+  | [] => pure .owned
+  | p :: ps =>
+    let os := iteratorOrigins vars p
+    if ps.any fun q => iteratorOrigins vars q != os then throw (.typeMismatch t t)
+    unless ps.isEmpty do throw (.argumentExclusivity p)
+    pure (.iteratorArray os)
+
 /-- The shape of the place `p`. A place reached through a reference into a
 part of an origin, taken as the same path in the origin, may name fields
 that the origin lacks (`resolvePlace`, #1395): its fields are steps by name,
@@ -227,13 +263,20 @@ the compiler reads as much of it as the origin has (#1395). -/
 def requireReadable (prog : Program) (p : Place) : CheckM Unit := do
   let v ← lookup (splitPlace p).1
   match v.access with
+  | .iteratorArray os =>
+    requireInit v p
+    for o in os do requireInit (← lookup (splitPlace o).1) o
   | .alias os _ _ _ =>
+    if v.ty matches .listIter .. then requireInit v p
     let s ← get
     if s.stale.contains v.name then
       flowThrow (CheckError.invalidatedReference p)
     for o in os.map (rebase · p) do
       let o ← typedPrefix prog o
-      requireInit (← lookup (splitPlace o).1) o
+      let target ← lookup (splitPlace o).1
+      requireInit target o
+      if let .iteratorArray sources := target.access then
+        for source in sources do requireInit (← lookup (splitPlace source).1) source
   | _ => requireInit v p
 
 /-- The type of a place that is initialized, so that its value may be read;

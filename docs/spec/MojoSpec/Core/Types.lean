@@ -40,7 +40,7 @@ The loop exits `break` and `continue` are keywords. The names `mut`,
 `out`, `deinit` and `raises` may each name a struct.
 :::
 
-:::readable MojoGrimoire.Core.Ty MojoGrimoire.Core.FnParams
+:::readable MojoGrimoire.Core.ListTraversal MojoGrimoire.Core.Ty MojoGrimoire.Core.FnParams
 *Definition: types.* A type $`t` is one of:
 
 ```grammar MojoGrimoire.Core.Ty
@@ -51,14 +51,18 @@ str        \mathsf{Str}
 noneType   \mathsf{None}
 struct     S
 list       \mathsf{List}[t]
+listIter   \mathsf{ListIter}[t, k]
 array      \mathsf{Array}[t, n]
 unknown    \mathord{?}
 fn         \mathsf{def}(\mathit{ps})~\mathsf{thin}~\mathsf{raises}^?\to t
 ```
 
 Here $`S` is the name of a struct, $`\mathsf{List}[t]` is a list of
-values of type $`t`, whose length may change, and
-$`\mathsf{Array}[t, n]` an array of exactly $`n` of them. $`\mathsf{Str}` is the type of string
+values of type $`t`, whose length may change. A list iterator
+$`\mathsf{ListIter}[t, k]` yields elements of that type. Its kind
+$`k` selects a forward or backward borrow or a consuming traversal.
+An array is written
+$`\mathsf{Array}[t, n]` and has exactly $`n` of them. $`\mathsf{Str}` is the type of string
 literals, which a program may only print, and $`\mathsf{None}` the type of a
 call to a function that returns nothing. $`?` is no Mojo type: it stands
 for a type that a program leaves implicit, and stays where type inference
@@ -191,6 +195,8 @@ $`\mathsf{Int}` by this wrapping when a value of that type is required.
 :::
 
 ```pins
+MojoGrimoire.Core.ListTraversal 15879747257524004186
+
 MojoGrimoire.Core.Name 17987575212195285839
 
 MojoGrimoire.Core.Name.isStart 17150730633060332776
@@ -207,13 +213,13 @@ MojoGrimoire.Core.Name.keywords 5512139460937007926
 
 MojoGrimoire.Core.Name.isStructName 13535782712176349965
 
-MojoGrimoire.Core.Ty 10684698074493032585
+MojoGrimoire.Core.Ty 6995847425364065682
 
 MojoGrimoire.Core.hiddenTy 9601357363893196970
 
-MojoGrimoire.Core.Ty.hidden 14225471155098711054
+MojoGrimoire.Core.Ty.hidden 7815430749232983085
 
-MojoGrimoire.Core.Ty.byValue 4478203224939067817
+MojoGrimoire.Core.Ty.byValue 1537965845977614805
 
 MojoGrimoire.Core.Conv 11609666784133341925
 
@@ -247,7 +253,7 @@ MojoGrimoire.Core.FnParams.hidden 4229773870785304809
 
 MojoGrimoire.Core.FnParams.hidden_eq_none_iff 1883915229137670452
 
-MojoGrimoire.Core.Ty.reprTerm 15817689690347209471
+MojoGrimoire.Core.Ty.reprTerm 17135157672791880124
 
 MojoGrimoire.Core.FnParams.reprTerm 17200979389109213302
 
@@ -261,7 +267,7 @@ MojoGrimoire.Core.FnParams.types_nil 15195356372300403144
 
 MojoGrimoire.Core.FnParams.types_cons 17744378389943419913
 
-MojoGrimoire.Core.Ty.ind 13416654374668680834
+MojoGrimoire.Core.Ty.ind 8398573209488522550
 
-MojoGrimoire.Core.FnParams.ind 2658014627655341654
+MojoGrimoire.Core.FnParams.ind 16899759403496618059
 ```

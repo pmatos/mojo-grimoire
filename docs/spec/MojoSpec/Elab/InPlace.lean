@@ -44,9 +44,9 @@ value when the new one is stored.
 :::
 
 ```pins
-MojoGrimoire.Elab.borrowOf 4332481906091175322
+MojoGrimoire.Elab.borrowOf 3222564466459615426
 
-MojoGrimoire.Elab.borrowArgs 2128292436685827844
+MojoGrimoire.Elab.borrowArgs 10943037123754863811
 
 MojoGrimoire.Elab.byRefPlaces 16016987595915792829
 
