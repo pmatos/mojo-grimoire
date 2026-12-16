@@ -66,12 +66,12 @@ These rules apply both when expressions first receive their types and
 when a comparison gives an open literal a new expectation.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.rangeResult MojoGrimoire.Parse.TyEnv.iterationType MojoGrimoire.Parse.TyEnv.methodResult (pin := MojoGrimoire.Parse.rangeElement) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod)
+:::readable MojoGrimoire.Parse.TyEnv.rangeResult MojoGrimoire.Parse.TyEnv.iterationType MojoGrimoire.Parse.TyEnv.methodResult (pin := MojoGrimoire.Parse.rangeElement) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder)
 *Element type.* The first argument gives the scalar type, through
 the first element of any open literals around it. A Boolean argument
 gives a range of Booleans for typing the surrounding expression.
 This includes an element taken by `next` or `__next__`, or read
-by the range getter.
+by the range getter. A length always has type `Int`.
 The numeric constraint applies at instantiation. A call with the
 wrong number of bounds has no result type. A method of a range
 called with the wrong number of arguments also supplies no type
@@ -160,7 +160,9 @@ as the two are read in turn.
 :::
 
 ```pins
-MojoGrimoire.Check.rangeMethod 1202886590171036205
+MojoGrimoire.Check.rangeMethod 6985041296482454891
+
+MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
 
 MojoGrimoire.Check.iterationResult 8210781129244449919
 

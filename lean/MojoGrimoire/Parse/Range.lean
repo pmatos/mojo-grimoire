@@ -60,8 +60,7 @@ def TyEnv.rangeArgOutside (prog : Program) (env : TyEnv) (prm : Option Param)
   guard (param.ty == .struct "range" && env.rangeAnnotation prog a)
   return outsideRange
 
-/-- Length needs the remaining count (#239). Reversal has a
-distinct iterator type (#1387). A direct malformed argument of
+/-- Reversal has a distinct iterator type (#1387). A direct malformed argument of
 `reversed` stays with that operation. Earlier errors of
 a bound range stay visible. A program's own functions keep their
 signatures. -/
@@ -69,21 +68,20 @@ def TyEnv.rangeCallOutside (prog : Program) (env : TyEnv) (f : Name)
     (args : List Expr) : Option String :=
   let rangeArg (e : Expr) :=
     let t := env.leafTy prog e
-    (t.bind rangeType?).isSome || (f == "reversed" && t.isSome && t == env.invalidRange &&
+    (t.bind rangeType?).isSome || (t.isSome && t == env.invalidRange &&
       match e with
       | .call .. => true
       | .method p .. => ((env.placeTy prog p).bind rangeType?).isSome
       | _ => false)
-  if (f == "reversed" || f == "len") && (env.lookup f).isNone && builtinName prog f &&
+  if f == "reversed" && (env.lookup f).isNone && builtinName prog f &&
       args.any rangeArg then some outsideRange
   else none
 
-/-- The outstanding members of a range: length (#239), reversal and
-the private counts with their type constraints (#1387),
-tuple bounds (#1332),
-and a bare method name. An unknown member still reports its own error. -/
+/-- Reversal and the private counts (#1387), tuple bounds (#1332)
+and a bare method name remain outside the subset. A bare `__len__`
+retains the range length diagnostic. -/
 def rangeMemberOutside (r : RangeType) (m : Name) (call : Bool) : Option String :=
-  if ["__len__", "__reversed__"].contains m ||
+  if (!call && m == "__len__") || m == "__reversed__" ||
       (r.form == .strided && ["_signed_count", "_unsigned_count"].contains m) then
     some outsideRange
   else if m == "bounds" || (!call && boundRangeMethod m) then

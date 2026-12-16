@@ -22,10 +22,11 @@ a program, or the lines a run prints and how the run ends. A run is bounded by i
 of its calls (`maxDepth`), so that every run ends with a result.
 
 :::readable MojoGrimoire.Interp.Outcome
-*Definition: outcomes.* Running a program ends in one of three ways: it is
-rejected by validation, with the first error found; it finishes, with
-the lines it printed; or it fails with a run-time error, after printing
-some lines. An error that escapes `main` is a run-time failure.
+*Definition: outcomes.* Validation can reject a program with its first
+error. An accepted program can finish, fail with a run-time error or
+reach an operation outside the subset. Each of these three outcomes
+keeps the lines printed up to that point. An error that escapes
+`main` is a run-time failure.
 :::
 
 :::readable MojoGrimoire.Interp.execStmt_expr MojoGrimoire.Interp.execStmt_expr_place MojoGrimoire.Interp.execStmt_expr_place_succ MojoGrimoire.Interp.execStmt_expr_transfer MojoGrimoire.Interp.execStmt_expr_other (pin := MojoGrimoire.Interp.placeResult) (pin := MojoGrimoire.Interp.placePart)
@@ -39,11 +40,12 @@ call belongs to the values it points into and is left alone.
 :::readable MojoGrimoire.Interp.maxDepth MojoGrimoire.Interp.runMain MojoGrimoire.Interp.run
 *Definition: running.* When a program is accepted, execution uses the same explicit bodies as instantiation. It calls `main` on an empty machine with the fuel given,
 its steps of evaluation allowed to nest 2,700,000 levels deep unless the
-caller allows another depth.
+caller allows another depth. Reaching an operation outside the subset
+ends the run with the reason for that limit.
 :::
 
 ```pins
-MojoGrimoire.Interp.Outcome 3429656939002660297
+MojoGrimoire.Interp.Outcome 6449359957949675572
 
 MojoGrimoire.Interp.execStmt_expr 6689472952114209800
 
@@ -57,7 +59,7 @@ MojoGrimoire.Interp.execStmt_expr_other 17387989874682897947
 
 MojoGrimoire.Interp.maxDepth 14172044907691050428
 
-MojoGrimoire.Interp.runMain 1208357891071411330
+MojoGrimoire.Interp.runMain 850723780631797967
 
 MojoGrimoire.Interp.run 15979656164554628058
 

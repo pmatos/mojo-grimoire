@@ -150,6 +150,48 @@ an earlier argument's conversion to a printable value. The same
 ordering for other integer lanes remains open
 ([#1515](https://github.com/pmatos/mojo-grimoire/issues/1515)).
 
+## Remaining length
+
+`len(r)` and `r.__len__()` give an `Int` from the current fields of
+any of the three ranges (#239). Neither consumes an element. A later
+read sees the effect of `next`, a field write or a write through an
+alias. For example, with `var r = range(5, -2, -2)`,
+`print(len(r), next(r), r.__len__())` prints `4 5 3`. Both length
+results are values. A `ref` parameter may borrow one, a `mut`
+argument gives `immutablePlace`, and `ref n = len(r)` or
+`ref n = r.__len__()` gives `escapingReference`. Errors in the
+arguments come first. An extra argument gives `noMatchingInit`
+on the free function and `arityMismatch` on the method. A local
+or function named `len` hides the builtin.
+
+In `ref n = len(len(r))` the outer call takes an `Int`. This still
+reports `notAReference`, as does `ref n = len(7)`. The general
+[binding gap](https://github.com/pmatos/mojo-grimoire/issues/124#issuecomment-7778584360)
+can also mask an error inside a nested argument, for example in
+`ref n = len(r.__len__(ghost))`.
+
+The unit-step forms count the distance to the end in the direction
+of increasing values, [including a wrap](#editing-the-fields).
+A strided range has length zero if `idx` is nonzero, the end is
+reached or the stride points away from it. Otherwise divide the
+distance by the magnitude of the stride and round up. A zero step
+at construction gives the empty range. After a write of zero to
+`step`, both lengths are zero even when `next` keeps returning the
+same element. The signed count uses [ceiling division](https://github.com/modular/modular/blob/83397341b85f8cdef2a9770f47b7a42aeb239a2b/Mojo/stdlib/std/simd.mojo#L2414-L2427)
+and division by zero gives zero.
+
+Count with mathematical integers, independently of the fuel for
+building a list. A representable length is exact even when the
+distance or the magnitude of the stride overflows
+([D-0008](../conformance/decision-log-d0008.md),
+[human ruling](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7764005689)).
+This applies to narrower element types too when #1331 makes them
+available. For example, the distance from `Int8(-128)` to `Int8(127)`
+is 255. Only an [evaluated request](semantics-subset.md#outside-the-subset)
+for a length above `Int.MAX` remains unresolved. A range can start
+larger than that and yield a representable count after a step. With
+`range(Int.MAX, Int.MIN, -2)` one step leaves exactly `Int.MAX`.
+
 ## Explicit iteration
 
 The pin supports both `next(r)` and `r.__next__()` on a mutable range

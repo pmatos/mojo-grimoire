@@ -184,14 +184,12 @@ gives, when it is known: the method that the type lacks. -/
 def unaryMisfit (prog : Program) (op : UnOp) (ta : Option Ty) : Option CheckError :=
   lacks prog (unaryMethod op) ta
 
-/-- The misfit of the built-in `len` whose one argument has the type `t`.
-A list, an array and an `Int`, a SIMD vector of width 1, fit; a string is
-left to the check of a string outside `print`, and an unknown type to
-checking. Any other type is `noMatchingInit` of `t`: `Bool`, `None` and a
-struct, which the model does not tell apart by `Sized` (#190, #230). -/
+/-- Built-in `len` accepts a list, an array, a range or a one-lane
+`Int`. Leave strings to the subset and unknown types to checking.
+User-defined structs still lack `Sized` support (#190, #230). -/
 def lenMisfit : Ty → Option CheckError
   | .list _ | .array .. | .int | .str | .unknown => none
-  | t => some (.noMatchingInit t)
+  | t => if (rangeType? t).isSome then none else some (.noMatchingInit t)
 
 /-- Rejects with `err`, found from the types of operands, once `typing`
 has typed them in the type phase (`inTypePhase`): an error inside an operand, which the
