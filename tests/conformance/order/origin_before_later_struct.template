@@ -1,0 +1,6 @@
+#each
+$body
+#end
+
+def main():
+    pass
