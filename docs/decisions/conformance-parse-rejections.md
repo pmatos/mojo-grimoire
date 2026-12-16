@@ -198,3 +198,57 @@ holds.
 
 The rejections of struct bodies and of docstrings continue in
 [conformance-parse-docstrings.md](conformance-parse-docstrings.md).
+
+## Integer literals
+
+Probed for #1331 on 2026-12-16 with Mojo `1.4.0.dev2026121305`, at the
+default level and `-O0`. `IntegerLiterals.lean` places each spelling in
+`print(…)` on line 2 of `main`. Its `syntaxAt` guards check the first
+error's line. The `tokens` guards check where adjacent tokens split.
+
+| Argument | First error on the pin | Guard |
+|---|---|---|
+| `01`, `09` | decimal integer literals must not use leading zeros; add '0o' for octal literals | `syntaxAt` on `01` and `09` |
+| `0b`, `0B___`, `0b2` | no digits specified for binary literal | `syntaxAt` on `0b` and its variants |
+| `0o`, `0O__`, `0o8`, `0or True` | no digits specified for octal literal | `syntaxAt` on `0o` and its variants |
+| `0x`, `0X__`, `0xg` | no digits specified for hex literal | `syntaxAt` on `0x` and its variants |
+| `007`, `0_1`, `000_1`, `0b102`, `0o78` | expected ')' in call argument list | `tokens` and `syntaxAt` on adjacent integers |
+| `0xffz`, `1_2abc`, `0_xF`, `0x1and True` | expected ')' in call argument list | `syntaxAt` on an adjacent name |
+| `0x1.2`, `0o7.5`, `0b1.copy()`, `0xff.copy()`, `0b1e2`, `0o4E2`, `0x1j` | expected ')' in call argument list | `syntaxAt` on a dot or a suffix |
+
+A nonzero digit immediately after the initial zero and a prefix with no
+digit are errors in the file's text. In `007` and `0_1` the zero token
+ends before the nonzero digit, so the error belongs to the call. A digit
+outside the base after valid digits also starts a second token. With an
+earlier function containing `print(1 +)` on line 2, the `earlier` guards
+put the text errors on line 5 first. For the other cases that error in
+the earlier function wins, as in [parse order](conformance-parse-order.md).
+
+The split-line guards put the break after `0xff.copy`, `0b11.` or
+`0o7.` and finish with `()`, `copy()` or `5` on line 3. Each still fails
+on the prefix letter on line 2 with "expected ')' in call argument list".
+A dot or a suffix starting with `e`, `E`, `j` or `J` after the last
+digit or underscore of a prefixed number leaves its base letter to start
+a name. In `0x1e+2` the `e` is a hex digit.
+
+For a break after `1_2.copy`, `1_2.`, `00_0.`, `123.copy`, `0.` or
+`123.`, the `rejectsInOrder` guards also get "expected ')' in call
+argument list" on line 2. That dot is a `decimalPoint`. A space or a
+closing parenthesis before the dot leaves a member access (#206). A
+break after `1_2 .`, `(1_2).`, `0xff .` or `name.` followed by `5` gives
+"expected name in attribute reference" on the line of the dot. All
+these paired guards give the earlier declaration's line 2 first.
+
+`scanInteger` returns the natural number and unconsumed characters.
+`decimalSuffix` keeps the split tokens for fractions and signed exponents
+until #1028. Their digits cannot start an integer. In the paired guards
+from `.01` to `1E+0x`, line 2 wins with "unexpected token in expression".
+In those from `01.1` to `0b1.e-01`, the leading-zero error on line 5
+wins. For example, `1e-01` has exponent digits, but `e-01` subtracts a
+malformed integer from a name. #1028 also covers malformed exponents,
+where the pin gives "expected a digit after the exponent" for `1_0e` in
+the file's text.
+
+After any attached decimal point, take dots in threes. In the guards
+from `...01` to `0xff...0x`, line 5's integer error wins. From `..01`
+to `0xff....0x`, line 2's earlier error wins.

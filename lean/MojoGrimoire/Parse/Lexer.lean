@@ -24,14 +24,15 @@ is.
 namespace MojoGrimoire.Parse
 
 /-- A token: a name or keyword, an integer literal, a string literal, a
-symbol, a `;` that starts a line, with the line's indentation, the end of a
-logical line, or a change of indentation, an `indent` with the new
-indentation. -/
+symbol, a decimal point, a `;` that starts a line with its indentation,
+the end of a logical line, or a change of indentation, an `indent` with
+the new indentation. -/
 inductive Tok where
   | ident (name : String)
   | int (value : Nat)
   | str (value : String)
   | sym (s : String)
+  | decimalPoint
   | lineSemi (col : Nat)
   | newline
   | indent (col : Nat)
@@ -70,15 +71,81 @@ def isNameStart := Core.Name.isStart
 /-- Whether `c` may continue a name. -/
 def isNameChar := Core.Name.isContinue
 
+/-- The value of a hexadecimal digit. Each caller also checks which
+digits its base allows. -/
+def digitValue (d : Char) : Nat :=
+  if d.isDigit then d.toNat - '0'.toNat else 10 + (d.toLower.toNat - 'a'.toNat)
+
+/-- Read an integer starting at the digit `first` (#1331), keeping the
+exact value. A nonzero digit immediately after `0` is an error in the
+text. A longer run of zeros and underscores ends before a nonzero digit,
+leaving the two adjacent numbers to the grammar (#1035). -/
+def scanInteger (line : Nat) (first : Char) (cs : List Char) :
+    Except SyntaxError (Nat × List Char) := do
+  let prefixed (base : Nat) (name : String) (ds : List Char) :
+      Except SyntaxError (Nat × List Char) := do
+    let missing : SyntaxError := ⟨line, s!"no digits specified for {name} literal"⟩
+    let d :: ds := ds.dropWhile (· == '_') | throw missing
+    unless inBase base d do throw missing
+    let (value, rest) := digits base (digitValue d) ds
+    -- At a decimal suffix the initial zero stands alone. The prefix
+    -- letter starts the next name, so it is on the original line.
+    match rest with
+    | '.' :: _ | 'e' :: _ | 'E' :: _ | 'j' :: _ | 'J' :: _ => return (0, cs)
+    | _ => return (value, rest)
+  match first, cs with
+  | '0', marker :: ds =>
+    match marker.toLower with
+    | 'b' => prefixed 2 "binary" ds
+    | 'o' => prefixed 8 "octal" ds
+    | 'x' => prefixed 16 "hex" ds
+    | _ =>
+      if marker.isDigit && marker != '0' then
+        throw ⟨line, "decimal integer literals must not use leading zeros; add '0o' for octal literals"⟩
+      return (0, cs.dropWhile fun c => c == '0' || c == '_')
+  | _, _ => return digits 10 (digitValue first) cs
+where
+  inBase (base : Nat) (d : Char) : Bool := d.isHexDigit && digitValue d < base
+  /-- Read the remaining digits and separators after the first digit. -/
+  digits (base value : Nat) : List Char → Nat × List Char
+    | [] => (value, [])
+    | '_' :: rest => digits base value rest
+    | c :: rest =>
+      if inBase base c then digits base (base * value + digitValue c) rest
+      else (value, c :: rest)
+
+/-- Keep the decimal point distinct from the symbol for a member.
+In a fractional part or signed exponent (#1028) the digits have no
+integer prefix or leading-zero check. The parts stay separate. -/
+def decimalSuffix (line : Nat) (cs : List Char) : List Token × List Char :=
+  let part (ds : List Char) : List Token × List Char :=
+    if ds.head?.any Char.isDigit then
+      let (value, rest) := scanInteger.digits 10 0 ds
+      ([⟨.int value, line⟩], rest)
+    else ([], ds)
+  let (fraction, rest) :=
+    match cs with
+    | '.' :: ds =>
+      let (ts, rest) := part ds
+      (⟨.decimalPoint, line⟩ :: ts, rest)
+    | _ => ([], cs)
+  match rest with
+  | e :: sign :: ds =>
+    if (e == 'e' || e == 'E') && (sign == '-' || sign == '+') && ds.head?.any Char.isDigit then
+      let (ts, after) := part ds
+      let marker : Token := ⟨.ident (String.singleton e), line⟩
+      let op : Token := ⟨.sym (String.singleton sign), line⟩
+      (fraction ++ marker :: op :: ts, after)
+    else (fraction, rest)
+  | _ => (fraction, rest)
+
 /-- Read up to the given number of octal or hex digits. Return their
 value, their count and the characters after them. -/
 def escapeDigits (octal : Bool) (width : Nat) (cs : List Char) : Nat × Nat × List Char :=
   let ds := (cs.take width).takeWhile fun c =>
     if octal then c.isDigit && c < '8' else c.isHexDigit
   let base := if octal then 8 else 16
-  let value := ds.foldl (fun n d =>
-    let k := if d.isDigit then d.toNat - '0'.toNat else 10 + (d.toLower.toNat - 'a'.toNat)
-    base * n + k) 0
+  let value := ds.foldl (fun n d => base * n + digitValue d) 0
   (value, ds.length, cs.drop ds.length)
 
 /-- An escape after a backslash, other than a physical line break.
@@ -158,16 +225,27 @@ def lexChars (line : Nat) : Nat → List Char → Nat → Option OpenString →
     | .inr (text, rest) =>
       let (toks, d, pending) ← lexChars line fuel rest depth none
       pure (⟨.str text, s.opened⟩ :: toks, d, pending)
+  | fuel + 1, '.' :: '.' :: '.' :: rest, depth, none => do
+    -- Keep the three symbols used by bareLine. The last dot of an
+    -- ellipsis cannot start a fraction with the next digit.
+    let (toks, d, pending) ← lexChars line fuel rest depth none
+    let dot : Token := ⟨.sym ".", line⟩
+    pure (dot :: dot :: dot :: toks, d, pending)
   | fuel + 1, c :: cs, depth, none =>
     let next (t : Tok) (rest : List Char) (depth' : Nat) := do
       let (toks, d, pending) ← lexChars line fuel rest depth' none
       pure (⟨t, line⟩ :: toks, d, pending)
+    let numberTail (tail : List Char) := do
+      let (parts, rest) := decimalSuffix line tail
+      let (toks, d, pending) ← lexChars line fuel rest depth none
+      pure (parts ++ toks, d, pending)
     if c == ' ' || c == '\t' || c == '\r' then lexChars line fuel cs depth none
     else if c == '#' then pure ([], depth, none)
-    else if c.isDigit then
-      let digits := (c :: cs).takeWhile Char.isDigit
-      let value := digits.foldl (fun n d => 10 * n + (d.toNat - '0'.toNat)) 0
-      next (.int value) ((c :: cs).dropWhile Char.isDigit) depth
+    else if c.isDigit then do
+      let (value, rest) ← scanInteger line c cs
+      let (toks, d, pending) ← numberTail rest
+      pure (⟨.int value, line⟩ :: toks, d, pending)
+    else if c == '.' && cs.head?.any Char.isDigit then numberTail (c :: cs)
     else if isNameStart c then
       let name := (c :: cs).takeWhile isNameChar
       next (.ident (String.ofList name)) ((c :: cs).dropWhile isNameChar) depth

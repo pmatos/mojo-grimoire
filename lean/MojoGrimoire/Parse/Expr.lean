@@ -94,7 +94,7 @@ def startsOperand : Tok → Bool
   | .int _ | .str _ => true
   | .ident x => !nonOperandKeywords.contains x
   | .sym s => ["+", "-", "~", "*", "(", "[", "=="].contains s
-  | .lineSemi _ | .newline | .indent _ | .dedent => false
+  | .decimalPoint | .lineSemi _ | .newline | .indent _ | .dedent => false
 
 /-- Whether, after the name `List`, a field of it is next that the model
 reads: a name that `List` lacks, or a member of `List` that an assignment,
@@ -256,7 +256,10 @@ def trailers (fuel : Nat) (clean : Bool) (t : Term) : P Term :=
   match fuel with
   | 0 => fail "an expression too long"
   | n + 1 => do
-    if ← acceptSym "." then
+    if ← atSym "." then
+      -- A missing member name is reported at the dot, even across a line break.
+      let some (.ident _) ← peek2 | fail "expected a name"
+      let _ ← next
       let f ← memberName
       let p ← t.asPlace clean "a field or method of a value that is not a place"
       if ← acceptSym "(" then
