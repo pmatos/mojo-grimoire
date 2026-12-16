@@ -20,9 +20,9 @@ probed against Mojo 1.2.0 on 2026-11-18 and again against the nightly
 1.4.0.dev2026121305 on 2026-12-14, which give the same first errors, and
 the guard that pins the
 model's side, named by its file and program. The guards run in every
-build. When the Mojo pin moves, build each program again with the new
-compiler and compare its first error with this list
-([moving the pin](conformance-pin.md#the-move)). The list includes
+build. `tests/parse/` holds programs for each row, so a PR that adds a row
+adds its programs ([moving the pin](conformance-pin.md#parse-rejections)).
+The list includes
 [struct bodies and docstrings](conformance-parse-docstrings.md). Which
 of several errors comes first is on
 [parse order](conformance-parse-order.md).

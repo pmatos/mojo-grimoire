@@ -411,6 +411,7 @@ def load_tests(loader, tests, _pattern):
     import test_conformance_gm
     import test_conformance_lists
     import test_conformance_patterns
+    import test_conformance_rejections
     import test_sweep
 
     tests.addTests(loader.loadTestsFromModule(test_conformance_cases))
@@ -418,6 +419,7 @@ def load_tests(loader, tests, _pattern):
     tests.addTests(loader.loadTestsFromModule(test_conformance_gm))
     tests.addTests(loader.loadTestsFromModule(test_conformance_lists))
     tests.addTests(loader.loadTestsFromModule(test_conformance_patterns))
+    tests.addTests(loader.loadTestsFromModule(test_conformance_rejections))
     tests.addTests(loader.loadTestsFromModule(test_sweep))
     return tests
 

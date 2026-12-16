@@ -32,9 +32,9 @@ One PR moves the pin. It starts only when
    no class of the model is a question for the human.
 4. Run the [level sweep](conformance.md#optimization-levels),
    `scripts/conformance.py levels`.
-5. Build each program of
-   [the parse rejections](conformance-parse-rejections.md) again and compare
-   its first error with their list.
+5. Run `scripts/conformance_rejections.py record`, which builds each program
+   of [the parse rejections](#parse-rejections) again and lists each first
+   error that changed, and then its `check`. Correct the pages' tables.
 6. Run the reproducers of `docs/conformance/compiler-bugs/` again. A bug
    that is fixed leaves `known.json`, since `check` fails on an entry that
    agrees.
@@ -57,7 +57,27 @@ until it merges. The human had chosen that for #1392 (#1393), and the ruling
 on #1427 replaces it.
 
 Two more parts of the ruling are still to come (#1427): a scheduled run of
-the suite on new nightlies, and scripts for steps 5, 7 and 8.
+the suite on new nightlies, and scripts for steps 7 and 8.
+
+## Parse rejections
+
+The suite never matches a syntax error of the model with a compiler result
+([the list](conformance-parse-rejections.md#the-list)), so the programs that
+the compiler rejects while parsing are in `tests/parse/` instead, in the form
+of the suite's
+[shared setups](../../tests/conformance/README.md#programs-that-share-their-setup).
+Each has the line and the text of the compiler's first error. Each names the
+row of the pages' tables that it stands for, or `prose` for a claim in the
+text. Not every claim in the text has a program yet.
+
+`scripts/conformance_rejections.py record` needs the compiler. `check` needs
+only the built model. It fails when the model reports no syntax error on the
+recorded line, or rejects a program that the compiler accepts while parsing.
+It also fails when a row has no program, or a program names a row that the
+page no longer has. An entry of the decision log may excuse the model.
+
+No hook runs `check`: the guards already pin the model's side in every build,
+and a new check in CI needs the human's word.
 
 ## Programs on which the model is behind
 

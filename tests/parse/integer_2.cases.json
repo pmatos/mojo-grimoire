@@ -1,0 +1,24 @@
+{"template": "program.template", "page": "conformance-parse-rejections.md", "rows": {
+
+}, "cases": [
+{"name": "integer_prose_37", "statements": ["def earlier():\n    print(1 +)\n\ndef main():\n    print(.01_2e+01)"], "line": 2, "diagnostic": "unexpected token in expression"},
+{"name": "integer_prose_38", "statements": ["def earlier():\n    print(1 +)\n\ndef main():\n    print(1E+0x)"], "line": 2, "diagnostic": "unexpected token in expression"},
+{"name": "integer_prose_39", "statements": ["def earlier():\n    print(1 +)\n\ndef main():\n    print(01.1)"], "line": 5, "diagnostic": "decimal integer literals must not use leading zeros; add '0o' for octal literals"},
+{"name": "integer_prose_40", "statements": ["def earlier():\n    print(1 +)\n\ndef main():\n    print(01e+1)"], "line": 5, "diagnostic": "decimal integer literals must not use leading zeros; add '0o' for octal literals"},
+{"name": "integer_prose_41", "statements": ["def earlier():\n    print(1 +)\n\ndef main():\n    print(e-01)"], "line": 5, "diagnostic": "decimal integer literals must not use leading zeros; add '0o' for octal literals"},
+{"name": "integer_prose_42", "statements": ["def earlier():\n    print(1 +)\n\ndef main():\n    print(1e- 01)"], "line": 5, "diagnostic": "expected a digit after the exponent"},
+{"name": "integer_prose_43", "statements": ["def earlier():\n    print(1 +)\n\ndef main():\n    print(0xffe-01)"], "line": 5, "diagnostic": "decimal integer literals must not use leading zeros; add '0o' for octal literals"},
+{"name": "integer_prose_44", "statements": ["def earlier():\n    print(1 +)\n\ndef main():\n    print(0b1e-01)"], "line": 5, "diagnostic": "decimal integer literals must not use leading zeros; add '0o' for octal literals"},
+{"name": "integer_prose_45", "statements": ["def earlier():\n    print(1 +)\n\ndef main():\n    print(0o1e-01)"], "line": 5, "diagnostic": "decimal integer literals must not use leading zeros; add '0o' for octal literals"},
+{"name": "integer_prose_46", "statements": ["def earlier():\n    print(1 +)\n\ndef main():\n    print(0b1.e-01)"], "line": 5, "diagnostic": "decimal integer literals must not use leading zeros; add '0o' for octal literals"},
+{"name": "integer_prose_47", "statements": ["def earlier():\n    print(1 +)\n\ndef main():\n    print(...01)"], "line": 5, "diagnostic": "decimal integer literals must not use leading zeros; add '0o' for octal literals"},
+{"name": "integer_prose_48", "statements": ["def earlier():\n    print(1 +)\n\ndef main():\n    print(...0x)"], "line": 5, "diagnostic": "no digits specified for hex literal"},
+{"name": "integer_prose_49", "statements": ["def earlier():\n    print(1 +)\n\ndef main():\n    print(...0b2)"], "line": 5, "diagnostic": "no digits specified for binary literal"},
+{"name": "integer_prose_50", "statements": ["def earlier():\n    print(1 +)\n\ndef main():\n    print(......01)"], "line": 5, "diagnostic": "decimal integer literals must not use leading zeros; add '0o' for octal literals"},
+{"name": "integer_prose_51", "statements": ["def earlier():\n    print(1 +)\n\ndef main():\n    print(1....01)"], "line": 5, "diagnostic": "decimal integer literals must not use leading zeros; add '0o' for octal literals"},
+{"name": "integer_prose_52", "statements": ["def earlier():\n    print(1 +)\n\ndef main():\n    print(0xff...0x)"], "line": 5, "diagnostic": "no digits specified for hex literal"},
+{"name": "integer_prose_53", "statements": ["def earlier():\n    print(1 +)\n\ndef main():\n    print(..01)"], "line": 2, "diagnostic": "unexpected token in expression"},
+{"name": "integer_prose_54", "statements": ["def earlier():\n    print(1 +)\n\ndef main():\n    print(....01)"], "line": 2, "diagnostic": "unexpected token in expression"},
+{"name": "integer_prose_55", "statements": ["def earlier():\n    print(1 +)\n\ndef main():\n    print(1...01)"], "line": 2, "diagnostic": "unexpected token in expression"},
+{"name": "integer_prose_56", "statements": ["def earlier():\n    print(1 +)\n\ndef main():\n    print(0xff....0x)"], "line": 2, "diagnostic": "unexpected token in expression"}
+]}

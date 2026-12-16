@@ -1,0 +1,137 @@
+"""Tests for scripts/conformance_rejections.py."""
+
+import io
+import json
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from unittest import mock
+
+import conformance_rejections as rejections
+
+HERE = Path(__file__).parent
+PAGE = "conformance-parse-x.md"
+TABLE = "| Program | Error | Guard |\n|---|---|---|\n| `a` | bad | g |\n"
+
+
+class Files(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        (self.root / "p.template").write_text("#each\n$body\n#end\n")
+        self.file = self.root / "x.cases.json"
+
+    def write(self, *cases, rows=None):
+        rows = {"r01": "`a`"} if rows is None else rows
+        data = {"template": "p.template", "page": PAGE, "rows": rows}
+        self.file.write_text(json.dumps(data | {"cases": list(cases)}))
+
+    def case(self, text, name="x_r01_0", **result):
+        return {"name": name, "statements": [text], **result}
+
+    def stored(self):
+        return json.loads(self.file.read_text())["cases"]
+
+    def run_quietly(self, command, *args):
+        out = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(out):
+            return command(*args), out.getvalue()
+
+    def script(self, name, body):
+        path = self.root / name
+        path.write_text("#!/bin/sh\n" + body)
+        path.chmod(0o755)
+        return path
+
+
+class Record(Files):
+    def record(self):
+        mojo = self.script("mojo", f'exec python3 "{HERE / "fake_mojo.py"}" "$@"\n')
+        return self.run_quietly(rejections.record, str(mojo), 1, [self.file])
+
+    def test_stores_the_first_error_and_lists_the_change(self):
+        self.write(self.case("# REJECT"))
+        code, out = self.record()
+        self.assertEqual(code, 0)
+        self.assertEqual(self.stored()[0]["line"], 1)
+        self.assertEqual(
+            self.stored()[0]["diagnostic"], "use of uninitialized value 'a'"
+        )
+        self.assertIn("x_r01_0: no result -> line 1: use of", out)
+        self.assertIn("0 changed", self.record()[1])
+
+    def test_an_accepted_program_loses_its_old_error(self):
+        self.write(self.case("# fine", line=3, diagnostic="old", ruled="D-0001"))
+        code, out = self.record()
+        self.assertEqual(code, 0)
+        self.assertIn("line 3: old -> accepted", out)
+        self.assertEqual(
+            self.stored(), [self.case("# fine", ruled="D-0001", accepted=True)]
+        )
+
+    def test_a_crash_is_not_recorded(self):
+        self.write(self.case("# CRASH -o", line=3, diagnostic="old"))
+        code, out = self.record()
+        self.assertEqual(code, 1)
+        self.assertIn("x_r01_0: the build fails with no error at a line", out)
+        self.assertEqual(self.stored()[0]["diagnostic"], "old")
+
+    def test_a_template_that_drops_the_program_is_refused(self):
+        self.write(self.case("# REJECT"))
+        (self.root / "p.template").write_text("$body\n")
+        with self.assertRaisesRegex(ValueError, "drops a statement"):
+            rejections.load(self.file)
+
+
+class Check(Files):
+    def check(self, *, says="syntax error: line 2: bad", page=TABLE, code=3):
+        model = self.script("model", f'echo "{says}" >&2\nexit {code}\n')
+        (self.root / PAGE).write_text(page)
+        (self.root / "log.md").write_text("## D-0001: a bug\n\n### D-0001\n")
+        with (
+            mock.patch.object(rejections, "PAGES", self.root),
+            mock.patch.object(rejections, "is_entry", lambda e, _log: e == "D-0001"),
+        ):
+            return self.run_quietly(rejections.check, model, [self.file])
+
+    def test_the_same_line_agrees(self):
+        self.write(self.case("x", line=2, diagnostic="bad"))
+        self.assertEqual(self.check()[0], 0)
+
+    def test_another_line_or_no_syntax_error_disagrees(self):
+        self.write(self.case("x", line=1, diagnostic="bad"))
+        code, out = self.check()
+        self.assertEqual(code, 1)
+        self.assertIn("line 1, the model a syntax error on line 2", out)
+        self.assertIn("no syntax error", self.check(says="rejected: duplicate")[1])
+
+    def test_an_accepted_program_must_be_read(self):
+        self.write(self.case("x", accepted=True))
+        self.assertEqual(self.check()[0], 1)
+        self.assertEqual(self.check(says="", code=0)[0], 0)
+
+    def test_a_program_needs_a_result(self):
+        self.write(self.case("x"))
+        self.assertIn("no recorded result", self.check()[1])
+
+    def test_a_ruling_excuses_only_a_disagreement(self):
+        self.write(self.case("x", accepted=True, ruled="D-0001"))
+        self.assertEqual(self.check()[0], 0)
+        self.assertIn("excuses it no more", self.check(says="", code=0)[1])
+        self.write(self.case("x", accepted=True, ruled="D-9999"))
+        self.assertIn("D-9999 is not an entry", self.check()[1])
+
+    def test_rows_and_programs_must_match(self):
+        self.write(self.case("x", line=2, diagnostic="bad"))
+        more = TABLE + "| `b \\| c` | bad | g |\n"
+        self.assertIn("no program for `b \\| c`", self.check(page=more)[1])
+        self.assertIn("no row `a`", self.check(page="")[1])
+        rows = {"r01": "`a`", "r02": "`z`"}
+        self.write(self.case("x", line=2, diagnostic="bad"), rows=rows)
+        self.assertIn("r02 has no program", self.check()[1])
+
+
+if __name__ == "__main__":
+    unittest.main()

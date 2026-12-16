@@ -1,0 +1,31 @@
+{"template": "program.template", "page": "conformance-parse-rejections.md", "rows": {
+"r01": "`if x == 1: print(1)`, then `; print(2)` at the `if`'s column",
+"r02": "`; print(x)` at the `if`'s column after an `else` or an `elif` block, or at a nested `if`'s column",
+"r03": "`;` left of an `if`'s column, after its block or inside a `while`'s, or left of a method's `def`",
+"r04": "`;` at column 1 after `main`'s body, or at a struct's column after a field",
+"r05": "`print(1);`, then `;`; `print(1)`, `;`, then `; print(2)`; `;;`",
+"r06": "`;` after a function's docstring, on lines of their own or on the line of `def main():`, or after a struct's docstring",
+"r07": "`print(1)`, `; print(2)`, then a deeper `print(3)`",
+"r08": "`; if True: print(2)`, `; while False: pass`, `; def f(self): pass` after a field"
+}, "cases": [
+{"name": "line_semicolon_r01_0", "statements": ["def main():\n    var x = 1\n    if x == 1: print(1)\n    ; print(2)"], "line": 4, "diagnostic": "unexpected token in expression"},
+{"name": "line_semicolon_r02_0", "statements": ["def main():\n    var x = 1\n    if x == 1:\n        x = 2\n    else:\n        x = 3\n    ; print(x)"], "line": 7, "diagnostic": "unexpected token in expression"},
+{"name": "line_semicolon_r02_1", "statements": ["def main():\n    var x = 1\n    if x == 1:\n        print(1)\n    elif x == 2:\n        print(2)\n    ; print(3)"], "line": 7, "diagnostic": "unexpected token in expression"},
+{"name": "line_semicolon_r02_2", "statements": ["def main():\n    var x = 1\n    if x == 1:\n        if x == 1:\n            print(1)\n        ; print(5)"], "line": 6, "diagnostic": "unexpected token in expression"},
+{"name": "line_semicolon_r03_0", "statements": ["def main():\n    if False:\n        print(1)\n  ; print(2)\n    print(3)"], "line": 4, "diagnostic": "statement indentation must match the rest of the block; adjust to align"},
+{"name": "line_semicolon_r03_1", "statements": ["def main():\n    var i = 0\n    while i < 1:\n        i += 1\n        if True:\n            print(1)\n      ; print(2)\n    print(3)"], "line": 7, "diagnostic": "statement indentation must match the rest of the block; adjust to align"},
+{"name": "line_semicolon_r03_2", "statements": ["struct S:\n    def f(self):\n        print(1)\n    ; print(2)\ndef main():\n    print(1)"], "line": 4, "diagnostic": "unexpected token in expression"},
+{"name": "line_semicolon_r04_0", "statements": ["def main():\n    print(1)\n;"], "line": 3, "diagnostic": "unexpected token in expression"},
+{"name": "line_semicolon_r04_1", "statements": ["struct S:\n    var x: Int\n; var y: Int\ndef main():\n    print(1)"], "line": 3, "diagnostic": "unexpected token in expression"},
+{"name": "line_semicolon_r05_0", "statements": ["def main():\n    print(1);\n    ;"], "line": 3, "diagnostic": "unexpected token in expression"},
+{"name": "line_semicolon_r05_1", "statements": ["def main():\n    print(1)\n    ;\n    ; print(2)"], "line": 4, "diagnostic": "unexpected token in expression"},
+{"name": "line_semicolon_r05_2", "statements": ["def main():\n    print(1)\n    ;;"], "line": 3, "diagnostic": "unexpected token in expression"},
+{"name": "line_semicolon_r06_0", "statements": ["def main():\n    \"\"\"Doc.\"\"\"\n    ; print(2)"], "line": 3, "diagnostic": "unexpected token in expression"},
+{"name": "line_semicolon_r06_1", "statements": ["def main(): \"\"\"Doc.\"\"\"\n    ; print(2)"], "line": 2, "diagnostic": "unexpected token in expression"},
+{"name": "line_semicolon_r06_2", "statements": ["struct S:\n    \"\"\"Doc.\"\"\"\n    ; var x: Int\ndef main():\n    print(1)"], "line": 3, "diagnostic": "unexpected token in expression"},
+{"name": "line_semicolon_r07_0", "statements": ["def main():\n    print(1)\n    ; print(2)\n        print(3)"], "line": 4, "diagnostic": "statement indentation must match the rest of the block; adjust to align"},
+{"name": "line_semicolon_r08_0", "statements": ["def main():\n    print(1)\n    ; if True: print(2)"], "line": 3, "diagnostic": "'if' statement must be on its own line"},
+{"name": "line_semicolon_r08_1", "statements": ["def main():\n    print(1)\n    ; while False: pass"], "line": 3, "diagnostic": "'while' statement must be on its own line"},
+{"name": "line_semicolon_r08_2", "statements": ["struct S:\n    var x: Int\n    ; def f(self): pass\ndef main():\n    print(1)"], "line": 3, "diagnostic": "'def' statement must be on its own line"},
+{"name": "line_semicolon_prose_0", "ruled": "D-0024", "statements": ["def main():\n    if True: print(1)\n        print(2)\n    print(3)"], "accepted": true}
+]}
