@@ -12,9 +12,9 @@ def main():
 
 The compiler destroys the old `self` after its last use, the read of
 `self.n` in the argument of `bump`, before `bump` runs: `init 9`,
-`del 9`, `bump 9`, `10`, `del 10`. The specification evaluates the whole
+`del 9`, `bump 9`, `init 10`, `10`, `del 10`. The specification evaluates the whole
 returned expression first, and destroys the old `self` after it:
-`init 9`, `bump 9`, `del 9`, `10`, `del 10`. The last use may lie outside
+`init 9`, `bump 9`, `init 10`, `del 9`, `10`, `del 10`. The last use may lie outside
 the returned expression too: in
 
 ```

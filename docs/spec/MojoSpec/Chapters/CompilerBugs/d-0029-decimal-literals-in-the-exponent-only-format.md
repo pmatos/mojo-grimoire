@@ -6,7 +6,8 @@ def main():
     print(x)
 ```
 
-The compiler printed `2**65` at the default level and `2**1` at `-O0`.
+The compiler prints an exponent that changes with the optimization level and
+with the name of the source file: `2**65`, `2**1` and `2**-127` among others.
 An assignment to a variable declared as `Float8_e8m0fnu` also gave
 different exponents. Converting `1.0` to `Float32` first preserved the
 value in every build. The specified decimal conversion uses this

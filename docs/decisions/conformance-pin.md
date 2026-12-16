@@ -38,8 +38,10 @@ One PR moves the pin. It starts only when
 6. Run the reproducers of `docs/conformance/compiler-bugs/` again. A bug
    that is fixed leaves `known.json`, since `check` fails on an entry that
    agrees.
-7. Check each entry of the spec's Appendix A again, and add one for each new
-   gap ([spec.md](spec.md#appendix-a)).
+7. Run `scripts/conformance_appendix.py`, which lists the
+   [examples of Appendix A](#the-examples-of-appendix-a) that are out of date
+   or whose result changed. Correct or remove their entries, and add one for
+   each new gap ([spec.md](spec.md#appendix-a)).
 8. Run `scripts/conformance_claims.py`, which lists the tests whose
    [claims about the compiler](#claims-in-the-tests) may no longer hold, and
    correct their comments.
@@ -57,8 +59,35 @@ Rejected: one branch that holds the move and every fix, with `main` frozen
 until it merges. The human had chosen that for #1392 (#1393), and the ruling
 on #1427 replaces it.
 
-Two more parts of the ruling are still to come (#1427): a scheduled run of
-the suite on new nightlies, and a script for step 7.
+One more part of the ruling is still to come (#1427): a scheduled run of the
+suite on new nightlies.
+
+## The examples of Appendix A
+
+Each entry of the [appendix](spec.md#appendix-a) shows a program on which the
+spec and the compiler differ. A move of the pin, or a fix of the model, can
+make an entry out of date, and no build notices. On its first run, on
+2026-12-17, `scripts/conformance_appendix.py` found four entries whose gap was
+closed, and one that was half closed.
+
+The script runs each example with the model and with the new compiler, at the
+default level and at `-O0`. It lists each example on which the two agree, and
+with `--old` also each whose result changed between the compilers. It stores
+no results, and it does not read what the text claims, so read the text of a
+listed entry against the results. Without `--old` it is also a check for a PR
+that fixes a gap.
+
+Many examples leave out the declarations that the text describes. Such an
+example has a companion in `docs/conformance/appendix/`: a whole program with
+the example's lines, in order, named as the entry. The companions are not under
+`tests/`, where the Lean suite expects each program that the model accepts to
+pass the recheck after elaboration: some entries show that the model fails it. The script fails when a
+companion lacks a line of its example, when an example needs a companion and
+has none, and when a companion has no example. An example counts as incomplete
+when it has no `main`, or when the compiler reports an unknown name and the
+entry does not name the class `unknownVariable`.
+
+No hook runs it, since it needs the compiler.
 
 ## Parse rejections
 

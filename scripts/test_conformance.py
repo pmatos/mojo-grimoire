@@ -406,6 +406,7 @@ class Record(unittest.TestCase):
 def load_tests(loader, tests, _pattern):
     """Runs the tests of GM, patterns and probe sweep with the
     runner's, under its hook."""
+    import test_conformance_appendix
     import test_conformance_cases
     import test_conformance_claims
     import test_conformance_differ
@@ -415,6 +416,7 @@ def load_tests(loader, tests, _pattern):
     import test_conformance_rejections
     import test_sweep
 
+    tests.addTests(loader.loadTestsFromModule(test_conformance_appendix))
     tests.addTests(loader.loadTestsFromModule(test_conformance_cases))
     tests.addTests(loader.loadTestsFromModule(test_conformance_claims))
     tests.addTests(loader.loadTestsFromModule(test_conformance_differ))
