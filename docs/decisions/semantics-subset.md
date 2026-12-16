@@ -25,7 +25,6 @@ holds the first construct in the order of the file starts, or for an
 overload the line of the `def` that repeats the name, and `MESSAGE`
 names the construct: `` a string literal outside `print` ``,
 `` a range length, reversal or overloaded type name ``,
-`` a write or reference to a field of a range with no explicit step ``,
 `` the range member `bounds` ``, `` the range member `__next__` ``,
 `` a `for` loop over an iterable other than `range`, a list or a list iterator ``,
 `` the function `f` used as a value ``,
@@ -77,14 +76,12 @@ The excluded constructs, each temporary:
   a list or a [list iterator](semantics-loop-exits.md#list-loops) (#1214).
 - Separate parts of #239 cover
   [explicit lengths](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7764005689)
-  and the [rulings on the overloaded name and field writes](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7763586642).
+  and the [overloaded name](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7763586642).
   Until then those uses remain outside the subset. The name case
   (#934) includes a range value supplied to a variable
   or a parameter annotated with the overloaded name `range`.
-  The field case covers the one- and two-argument forms. It includes
-  binding a reference to a field or passing one to a `mut` or
-  `ref` parameter. An ordinary read is allowed,
-  even through a generic `read` parameter. [Range subscripts](semantics-list-ranges.md#range-subscripts)
+  [Writes and references to fields](semantics-list-ranges.md#editing-the-fields)
+  work for all three forms. [Range subscripts](semantics-list-ranges.md#range-subscripts)
   apply to a range named `List` or `Array` even in a type annotation
   ([#232](conformance-classes-types.md#a-variable-named-list-or-array)).
   Both `reversed` and `__reversed__` produce a distinct type.

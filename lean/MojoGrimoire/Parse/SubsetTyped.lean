@@ -160,8 +160,7 @@ def TypedScope.sliceOutside (sc : TypedScope) (env : TyEnv) (p : Place) (receive
     | some _ => other
 
 /-- A reference binding outside the subset. A strided list slice
-produces a temporary (#124). A reference to a field of an unstrided
-range can change the range's traversal (#239). -/
+produces a temporary (#124). -/
 def refBindingOutside (prog : Program) (env : TyEnv) : Expr → Option String
   | .method p m _ =>
     if (sliceOf m).any (·.strided) then
@@ -169,7 +168,6 @@ def refBindingOutside (prog : Program) (env : TyEnv) : Expr → Option String
       if (t.bind rangeType?).isSome || (t.isSome && t == env.invalidRange) then none
       else some "a `ref` bound to the list a slice gives"
     else none
-  | .place p => env.rangeWriteOutside prog p
   | _ => none
 
 /-- Check a method from its receiver outwards, using the same signature
@@ -226,8 +224,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
   | .list _ es | .listInit _ es => Expr.listTypedOutside sc env es
   | .withDrops e _ _ _ | .temp _ e => Expr.typedOutside sc env e
 
-/-- Walk the expressions and their matching parameters together so an
-earlier argument takes precedence over a later reference. -/
+/-- Walk the expressions and their matching parameters in source order. -/
 def Expr.listTypedOutside (sc : TypedScope) (env : TyEnv) (es : List Expr)
     (params : List Param := []) : Option String :=
   match es with
@@ -257,8 +254,7 @@ def Stmt.ownTypedOutside (sc : TypedScope) (env : TyEnv) : Stmt → Option Strin
   | .refDecl _ e => refBindingOutside sc.prog env e <|> Expr.typedOutside sc env e
   | .expr e | .discard e => Expr.typedOutside sc env e
   | .assign p e =>
-    (Place.typedOutside sc env (sc.assigned env p)).1 <|> env.rangeWriteOutside sc.prog p <|>
-      Expr.typedOutside sc env e
+    (Place.typedOutside sc env (sc.assigned env p)).1 <|> Expr.typedOutside sc env e
   | .print args => Expr.listTypedOutside sc env args
   | .ifElse c _ _ | .whileLoop c _ => Expr.typedOutside sc env c
   | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => none

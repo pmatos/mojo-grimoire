@@ -25,9 +25,8 @@ These constructs are outside the subset today.
 
 - a string literal outside a message in `Error` or `raise` or an argument of `print`.
 - an explicit length or reversal of a range, an annotation naming the
-  overloaded `range` on a range initializer or parameter, a write or
-  reference to a field of one of the two forms without a stride,
-  a call of `bounds` or a bare method name used as a value on a range.
+  overloaded `range` on a range initializer or parameter, a call of
+  `bounds` or a bare method name used as a value on a range.
 - a `for` over anything other than a range, a list or a list iterator.
 - some uses of a function of the program as a value: its name with `^`,
   a subscript, a field or a method, and the value of a function that has

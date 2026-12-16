@@ -281,3 +281,11 @@ in a loop can change with optimization or the other values printed.
 The model rounds the product of the truncated quotient and divisor
 before subtraction, as in the explicit arithmetic.
 [The entry](decision-log-d0031.md).
+
+### D-0032: a unit-step loop that crosses the signed limit (provisional)
+
+The human ruled this a compiler bug on 2026-12-16 (#239). After writes
+put a range's end behind its position, an optimized loop can omit all
+the elements. The model visits each value up to the excluded end,
+wrapping from `Int.MAX` to `Int.MIN`.
+[The entry](decision-log-d0032.md).

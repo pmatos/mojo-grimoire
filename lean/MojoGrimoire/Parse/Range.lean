@@ -48,37 +48,17 @@ def InferredPlace.read (p : InferredPlace) : Expr :=
   | .index q i => if p.computed then .method q "__getitem__" [i] else .place p.place
   | _ => .place p.place
 
-/-- A field of a range constructed with one or two arguments. Writes
-to these fields can make traversal cross the signed boundary, where
-different builds of the pin disagree (#239). Reads and replacement of
-the whole range are independent of these writes. -/
-def TyEnv.unitRangeField (prog : Program) (env : TyEnv) : Place → Bool
-  | .index p _ | .transferred p => env.unitRangeField prog p
-  | .field p f =>
-    ((env.placeTy prog p).bind rangeType?).any fun r =>
-      r.form != .strided && r.fields.any (·.1 == f)
-  | .var _ | .deref .. => false
-
-/-- A write through a place or a reference to that place. -/
-def TyEnv.rangeWriteOutside (prog : Program) (env : TyEnv) (p : Place) : Option String :=
-  if env.unitRangeField prog p then
-    some "a write or reference to a field of a range with no explicit step"
-  else none
-
 /-- The annotation `range` on a range value names the overloaded
 function unless the program declares that name itself (#934). -/
 def TyEnv.rangeAnnotation (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
   builtinRange prog "range" && ((env.leafTy prog e).bind rangeType?).isSome
 
-/-- Passing a range to a parameter annotated with the overloaded name,
-or passing an unstrided field by reference. -/
+/-- Passing a range to a parameter annotated with the overloaded name. -/
 def TyEnv.rangeArgOutside (prog : Program) (env : TyEnv) (prm : Option Param)
     (a : Expr) : Option String := do
   let some param := prm | none
-  if param.ty == .struct "range" && env.rangeAnnotation prog a then return outsideRange
-  guard (param.conv == .mutable || param.conv == .ref)
-  let .place p := a | none
-  env.rangeWriteOutside prog p
+  guard (param.ty == .struct "range" && env.rangeAnnotation prog a)
+  return outsideRange
 
 /-- Length needs the remaining count (#239). Reversal has a
 distinct iterator type (#1387). A direct malformed argument of

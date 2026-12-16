@@ -46,13 +46,36 @@ take its end from that slot under the ordinary raising-call rules.
 A loop or list construction takes a fresh snapshot of the fields.
 A nonzero `idx` exhausts a strided range. Writing zero to `step`
 after construction repeats the first element while `start > end`,
-and gives no elements otherwise. The
-[remaining boundaries](semantics-subset.md#outside-the-subset)
-include writes and references to fields of the forms with no explicit
-step. A write can make traversal cross the signed boundary, where
-the optimization levels disagree. The
-[ruling to visit both values](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7763586642)
-will be implemented with those writes in a separate part of #239.
+and gives no elements otherwise.
+
+## Editing the fields
+
+The fields of all three forms are ordinary `Int` places. A reference
+to a field follows it across assignment of a fresh range to the same
+slot. A `mut` argument can update it. A reference to the field's
+integer lane, such as `ref x = r.end[0]`, still gives
+`escapingReference` ([integer indexing](semantics-int-index.md)).
+
+In `var r = range(2, 20)` followed by `r.start += next(r)`, the call
+returns 2 and changes the start to 3 before the addition reads it.
+The assignment stores 5. The same holds for a reference to the field.
+An effectful array index in an augmented target can still be
+evaluated twice in the model
+([#1134](https://github.com/pmatos/mojo-grimoire/issues/1134)).
+For example, after `var counter = range(2)` and
+`var rs = [range(2, 9), range(4, 9)]`, the pin visits slots 0 and 1
+in `rs[next(counter)].start += next(rs[next(counter)])`. The extra
+read of the target index in the model exhausts the counter.
+
+Only construction clamps the end of a one- or two-argument range.
+After a write, these ranges advance by one until `curr` or `start`
+equals `end`. The value after `Int.MAX` is `Int.MIN`. For example,
+after setting the position to `Int.MAX` and the end to `Int.MIN + 1`,
+the two values are `Int.MAX` and `Int.MIN`. The
+[human ruling](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7763586642)
+treats their omission in optimized loops as a compiler bug
+([D-0032](../conformance/decision-log-d0032.md)). A three-argument
+range with an explicit stride of one still stops when `start >= end`.
 
 ## Range subscripts
 
@@ -138,7 +161,8 @@ the result in a fresh integer slot. Updating `x` leaves `r` alone.
 Access through a temporary receiver, such as `iter(r).curr`, still
 falls under #206.
 
-The step adds one to `curr` or `start` for the first two forms.
+The step adds one to `curr` or `start` for the first two forms,
+[wrapping at the signed limit](#editing-the-fields).
 The strided form adds `step` to `start`, even when that takes it
 past the excluded end. Crossing a signed `Int` limit wraps the sum
 and sets `idx` to one. Any nonzero `idx` keeps the cursor exhausted,
@@ -240,7 +264,9 @@ Two gaps remain in programs with these calls.
   model.
 
 The range's bounds are read once. The shared `Core.IntRange` (#1029)
-computes its length and any one element by position with mathematical
-integers, without allocating the list. Both list construction and the
-positions of a strided slice use this arithmetic. Only list construction
-from a range checks the whole length against the fuel before starting.
+computes its length and any one position with mathematical integers,
+without allocating the list. For a unit-step snapshot with the end
+behind the cursor, add 2^64 to the end for that calculation and wrap
+each element to `Int`. A strided slice uses the unbounded positions
+directly. Only list construction from a range checks the whole length
+against the fuel before starting.
