@@ -45,12 +45,13 @@ lean_lib MojoGrimoireTest where
   globs := #[.submodules `MojoGrimoireTest]
 
 /-- The programs of the suite and the sweep, `../tests`, which
-`MojoGrimoireSuite` reads from the disk. Lake traces their text, so that
+`MojoGrimoireSuite` reads from the disk, with the cases files and
+templates of those that share their setup. Lake traces their text, so that
 adding or changing one reruns its checks. -/
 input_dir suitePrograms where
   path := "../tests"
   text := true
-  filter := .extension "mojo"
+  filter := .ofFn fun p => [".mojo", ".template", ".cases.json"].any fun e => p.toString.endsWith e
 
 /-- The checks that read the programs of `tests/`: the printer's round trip
 (#499). A library of its own, so that only its one module reruns when a

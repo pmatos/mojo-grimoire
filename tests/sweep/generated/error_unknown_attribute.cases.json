@@ -1,0 +1,3 @@
+{"template": "../../conformance/generated/error.template", "cases": [
+{"name": "error_unknown_attribute_068", "statements": ["return List[Int]([rc[c], [rii[x]], p.nope])"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'P' value has no attribute 'nope'"}
+]}

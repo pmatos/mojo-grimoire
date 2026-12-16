@@ -86,10 +86,12 @@ def normalized(text: str) -> str:
 def ruled_sources(ruled: dict[str, str], suite: Path) -> dict[str, str]:
     """The normalized text of each suite program a ruled bug names, with its
     entry."""
+    from conformance import name_of, programs
+
+    paths = {name_of(p, suite): p for p in programs(suite)}
     found = {}
     for name, entry in ruled.items():
-        path = suite / f"{name}.mojo"
-        if path.exists():
+        if path := paths.get(name):
             found[normalized(path.read_text())] = entry
     return found
 

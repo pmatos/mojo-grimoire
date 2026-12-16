@@ -1,0 +1,3 @@
+{"template": "error.template", "cases": [
+{"name": "error_immutable_place_001", "statements": ["usem(1, rc[c])"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to 'usem': value passed to mutable argument 'a' must be mutable"}
+]}
