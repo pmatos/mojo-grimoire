@@ -48,15 +48,19 @@ empty, does not fit an open literal.
 
 :::readable MojoGrimoire.Check.resolveMethodArgs MojoGrimoire.Check.resolveMethodArgs.holdsRange MojoGrimoire.Check.resolveMethodArgs.containsRange (pin := MojoGrimoire.Check.rejectAfter)
 *Method arguments.* A call resolves to the same signature in a
-value or reference context (`calledMethodSig`). A range, including one inside an array
-literal, fits no initializer of an `Int` or a `Bool`
+value or reference context (`calledMethodSig`). A range subscript
+expects a single index. A slice gives `typeMismatch` there, even
+on the left of an assignment. Its bounds are typed first.
+
+A range, including one inside an array literal, fits no initializer
+of an `Int` or a `Bool`
 called by name. The elements are examined individually even when
 the literal has no common type or has releases attached.
 A typing error in any argument comes before the misfit, which gives
 `noMatchingMethod` before instantiation.
 :::
 
-:::readable MojoGrimoire.Check.checkIteration (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.checkRaises) (pin := MojoGrimoire.Check.iterationMisfit) (pin := MojoGrimoire.Check.operandTy.rangeArgTy) (pin := MojoGrimoire.Check.operandTy.formTy) (pin := MojoGrimoire.Check.rangeMethod)
+:::readable MojoGrimoire.Check.checkIteration (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.checkRaises) (pin := MojoGrimoire.Check.iterationMisfit) (pin := MojoGrimoire.Check.operandTy.rangeArgTy) (pin := MojoGrimoire.Check.operandTy.formTy) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.passIntElem) (pin := MojoGrimoire.Check.passPlace) (pin := MojoGrimoire.Check.requireMutableArg)
 *Explicit iteration.* For a range `r`, `iter(r)` returns a copy and
 `next(r)` gives an element. Both calls type their arguments before
 testing the number supplied. Each takes one. With another number,
@@ -66,8 +70,11 @@ Passing the result of a call through a function value follows
 the same rules as passing the result of a direct call.
 
 The argument of `next` must be a mutable place. Passing a temporary
-such as `iter(r)` or `print(1)` gives `immutablePlace`. A mutable integer,
-Boolean or value of type `None` gives `typeMismatch`. Once the argument matches, `next`
+such as `iter(r)`, `r[0]` or `print(1)` gives `immutablePlace`. A mutable
+integer, Boolean or value of type `None` gives `typeMismatch`. A lane
+of an integer must fit the parameter before it can be written back.
+Thus `next(r[0][0])` gives `typeMismatch` even though the integer
+computed by `r[0]` cannot change. Once the argument matches, `next`
 requires permission to raise, even if the result is discarded.
 :::
 
@@ -99,7 +106,7 @@ function, where the numeric constraint has yet to apply.
 :::
 
 ```pins
-MojoGrimoire.Check.rangeMethod 7971316383942189366
+MojoGrimoire.Check.rangeMethod 1202886590171036205
 
 MojoGrimoire.Check.operandTy.formTy 17970953319694791655
 
@@ -111,7 +118,11 @@ MojoGrimoire.Check.checkRaises 8473163036741614150
 
 MojoGrimoire.Check.iterationResult 8210781129244449919
 
-MojoGrimoire.Check.checkIteration 106564554090413844
+MojoGrimoire.Check.checkIteration 82152727926206781
+
+MojoGrimoire.Check.passIntElem 14818249571147026229
+
+MojoGrimoire.Check.passPlace 10710725025330973808
 
 MojoGrimoire.Check.rejectAfter 10796053347223665177
 
@@ -119,7 +130,7 @@ MojoGrimoire.Check.resolveMethodArgs.containsRange 12675643563311359619
 
 MojoGrimoire.Check.resolveMethodArgs.holdsRange 6602774384059829372
 
-MojoGrimoire.Check.resolveMethodArgs 17985243864376264123
+MojoGrimoire.Check.resolveMethodArgs 1309770633366700429
 
 MojoGrimoire.Check.recheckGetterChanges 9516538685180691344
 
@@ -138,4 +149,6 @@ MojoGrimoire.Check.RangeUse 1230848395850683046
 MojoGrimoire.Check.checkRange 186888069164191374
 
 MojoGrimoire.Check.checkCursor 5160356858230210434
+
+MojoGrimoire.Check.requireMutableArg 7730122465879352033
 ```

@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Range
 import MojoGrimoire.Interp.Value
 import MojoGrimoire.Check.Cycles
+import MojoGrimoire.Check.Places
 
 /-!
 The machine that runs a program: a store of locations, the lines printed so
@@ -371,10 +372,7 @@ types they are declared with, whatever their values hold: an index of an
 def placeTy (prog : Program) (env : Env) : Place → Option Ty
   | .var x => (env.lookup x).map (·.ty)
   | .field p f => (placeTy prog env p).bind fun t => (fieldOf prog t f).toOption
-  | .index p _ => (placeTy prog env p).bind fun
-    | .list t | .array t _ => some t
-    | .int => some .int
-    | _ => none
+  | .index p _ => (placeTy prog env p).bind fun t => (indexedOf t).toOption
   | .transferred p => placeTy prog env p
   | .deref _ e => some (refTy prog env e)
 

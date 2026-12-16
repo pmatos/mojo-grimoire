@@ -130,8 +130,10 @@ rejected once its arguments are typed, as `noMatchingInit` or
 `noMatchingMethod`, or as `ambiguousCall`.
 :::
 
-:::readable MojoGrimoire.Parse.runtimeIndex MojoGrimoire.Parse.unwrapIntLiteral MojoGrimoire.Parse.listSubscript
-*Definition: list and array calls.* A list's `index` accepts a
+:::readable MojoGrimoire.Parse.runtimeIndex MojoGrimoire.Parse.unwrapIntLiteral MojoGrimoire.Parse.listSubscript (pin := MojoGrimoire.Parse.genericIndexArg)
+*Definition: sequence calls.* A range's `__getitem__` and an array's
+`unsafe_get` take a generic index. Each argument keeps the type
+inferred without an expected type. A list's `index` accepts a
 stop of type `None`. A literal `None` supplies the default. An expression
 of that type runs for its effects before the search.
 A call
@@ -220,9 +222,11 @@ MojoGrimoire.Parse.TyEnv.reusedArgs 2094323851141838693
 
 MojoGrimoire.Parse.TyEnv.overloadCall 10305862757536878576
 
-MojoGrimoire.Parse.listSubscript 17428458389764797847
+MojoGrimoire.Parse.listSubscript 14795068688696287096
 
 MojoGrimoire.Parse.runtimeIndex 12335611687646492295
 
 MojoGrimoire.Parse.sequenceMethodName 2193512233016499507
+
+MojoGrimoire.Parse.genericIndexArg 13740909591431573889
 ```

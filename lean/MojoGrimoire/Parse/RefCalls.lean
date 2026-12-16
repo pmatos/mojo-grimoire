@@ -18,20 +18,24 @@ def callPlace (e : Expr) : P Place := do
 
 /-- Save each call root and each computed index once, in source order.
 The read and write of an augmented assignment then share the same
-destination even for an Int element, which has no memory origin. -/
-def saveDestination (key : Name) : Place → List Stmt × Place
-  | .var x => ([], .var x)
-  | .deref x e => ([.refDecl x e], .var x)
+destination even for an Int element, which has no memory origin.
+A range has no setter. Once its generic index is reached, leave
+that and every following index in place. Otherwise an integer
+conversion or a later index's error could come first (#239). -/
+def saveDestination (key : Name) (generic : Place → Bool) : Place → List Stmt × Place × Bool
+  | .var x => ([], .var x, false)
+  | .deref x e => ([.refDecl x e], .var x, false)
   | .field p f =>
-    let (bs, q) := saveDestination key p
-    (bs, .field q f)
+    let (bs, q, stop) := saveDestination key generic p
+    (bs, .field q f, stop)
   | .transferred p =>
-    let (bs, q) := saveDestination key p
-    (bs, .transferred q)
+    let (bs, q, stop) := saveDestination key generic p
+    (bs, .transferred q, stop)
   | .index p i =>
-    let (bs, q) := saveDestination key p
-    if i matches .int _ then (bs, .index q i) else
+    let (bs, q, stop) := saveDestination key generic p
+    let stop := stop || generic p
+    if stop || (i matches .int _) then (bs, .index q i, stop) else
     let x := "$index" ++ key ++ "_" ++ toString bs.length
-    (bs ++ [.decl x .int (some i)], .index q (.place (.var x)))
+    (bs ++ [.decl x .int (some i)], .index q (.place (.var x)), false)
 
 end MojoGrimoire.Parse

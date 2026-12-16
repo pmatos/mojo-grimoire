@@ -234,6 +234,10 @@
       "class": "typeMismatch"
     },
     {
+      "pattern": "^invalid call to '__getitem__': value passed to 'idx' cannot be converted from slice literal to 'I'(, argument type '(ContiguousSlice|Slice)' does not conform to trait 'Indexer')?$",
+      "class": "typeMismatch"
+    },
+    {
       "pattern": "^invalid call to '.*': l-value of type '.*' cannot be converted to reference of type '.*'$",
       "class": "typeMismatch"
     },

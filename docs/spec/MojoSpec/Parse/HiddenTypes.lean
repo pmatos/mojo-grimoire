@@ -1,5 +1,7 @@
 import VersoManual
 import MojoGrimoire.Parse.HiddenTypes
+import MojoGrimoire.Parse.Expr
+import MojoGrimoire.Check.ValueCall
 import MojoSpecSite.ReadableElab
 
 open Verso.Genre Manual
@@ -34,7 +36,7 @@ the types after its declaration in its block, not its own. A field hides
 nothing. A variable named `List` or `Array` makes the brackets a
 subscript. Its meaning depends on the receiver's type.
 
-:::readable MojoGrimoire.Parse.TyEnv.sourceVar MojoGrimoire.Parse.rangeIndexMark MojoGrimoire.Parse.TyEnv.collectionIndex MojoGrimoire.Parse.TyEnv.collectionType MojoGrimoire.Parse.TyEnv.collectionParams MojoGrimoire.Parse.FunDecl.collectionTypes
+:::readable MojoGrimoire.Parse.TyEnv.sourceVar MojoGrimoire.Parse.TyEnv.collectionIndex MojoGrimoire.Parse.TyEnv.collectionType MojoGrimoire.Parse.TyEnv.collectionParams MojoGrimoire.Parse.FunDecl.collectionTypes MojoGrimoire.Parse.TyEnv.collectionUse (pin := MojoGrimoire.Check.hiddenTypeError) (pin := MojoGrimoire.Check.checkValueCall) (pin := MojoGrimoire.Parse.TyEnv.indexResult) (pin := MojoGrimoire.Check.bindsSourceName) (pin := MojoGrimoire.Parse.declaredMethod) (pin := MojoGrimoire.Parse.otherParam) (pin := MojoGrimoire.Parse.collectionApplication)
 *Definition: collections and subscripts.* In a written collection type,
 the innermost declaration of `List` or `Array` in scope determines the
 meaning of the name. For each parameter this includes the parameters
@@ -43,14 +45,19 @@ inside each function type, in its own scope. A local `ref` binding
 in an annotation is itself a dynamic value. Otherwise a variable
 receives the subscript. Within an expression a subscript's index
 is itself an expression, even where an ordinary collection name would
-take a type. If the receiver is a range, the expression is an excluded
-range subscript, even as the index of another subscript. Its use
-in an annotation still resolves the names
-and checks the index. A missing getter comes before an unknown index,
+take a type. A missing getter comes before an unknown index,
 and an unknown index before a call that does not fit. An integer
 or range variable indexed by a type rejects the type as an index. Indexed by
-an integer it gives a value, which cannot serve as a type. With two
-indices the getter has too many arguments. A list or array has no
+an integer it gives a value, which cannot serve as a type. Calling
+that value, as in `List[i]()`, gives `missingMethod` once the call's
+arguments are typed. In the expression `Array[List[i], 1]` with
+`Array` bound to a range, an inner subscript on another range or
+a struct with a declared getter gives the first index. The inner
+argument must first fit that getter's index parameter. For example,
+a getter that requires a `Bool` accepts a Boolean variable there and
+rejects an integer. When the inner call fits, the outer getter has too
+many arguments. In a type annotation,
+a value used as a type still gives `valueAsType`. A list or array has no
 overload for an index that is a type. The error stays at the position
 of the written type, even inside another type (`hiddenTypeError`).
 :::
@@ -92,8 +99,6 @@ can still bind names, including `List` and `Array`.
 :::
 
 ```pins
-MojoGrimoire.Parse.rangeIndexMark 4145823090117795971
-
 MojoGrimoire.Parse.Ty.markHidden 16949611227334568968
 
 MojoGrimoire.Parse.Place.markHidden 8892787930051238261
@@ -112,15 +117,31 @@ MojoGrimoire.Parse.FunDecl.markHidden 16185765374087766176
 
 MojoGrimoire.Parse.markHidden 1957675251531452120
 
-MojoGrimoire.Parse.TyEnv.sourceVar 12183435439739053611
+MojoGrimoire.Parse.TyEnv.sourceVar 9371032818588532443
 
-MojoGrimoire.Parse.TyEnv.collectionIndex 16018483117424020109
+MojoGrimoire.Parse.TyEnv.collectionIndex 15334865755082939207
 
-MojoGrimoire.Parse.TyEnv.collectionType 593880178797235700
+MojoGrimoire.Parse.TyEnv.collectionType 13862246631360592712
 
-MojoGrimoire.Parse.TyEnv.collectionParams 18061480144144581826
+MojoGrimoire.Parse.TyEnv.collectionParams 973509194842494639
 
 MojoGrimoire.Parse.FunDecl.collectionTypes 18273198825655872594
 
 MojoGrimoire.Parse.FnParams.markHidden 14018898468835371637
+
+MojoGrimoire.Check.hiddenTypeError 6453157285409365078
+
+MojoGrimoire.Check.checkValueCall 2373118811660692112
+
+MojoGrimoire.Parse.TyEnv.indexResult 17136901017830781625
+
+MojoGrimoire.Check.bindsSourceName 13531871300622531402
+
+MojoGrimoire.Parse.declaredMethod 8167934019846238743
+
+MojoGrimoire.Parse.TyEnv.collectionUse 4719168262463030639
+
+MojoGrimoire.Parse.otherParam 18242401186287125925
+
+MojoGrimoire.Parse.collectionApplication 2146814262453836462
 ```

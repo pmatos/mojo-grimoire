@@ -123,7 +123,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | .list .int es => do
     rejectIntElems prog .call es (fun p _ => typePlace prog p) (fun a _ => checkExprAs prog false a)
     pure .int
-  | .list t es => typedFirst (ownArgs prog es) do
+  | .list t es => typedFirst (do rejectHiddenIndex prog t; ownArgs prog es) do
     let u ← literalElem prog (.init t) t es.length
     recheckBuilt prog es (← checkArgs prog (.init t) (typeName t) .operand
       (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)
@@ -210,7 +210,10 @@ Those of a literal that initializes a value come `atOnce`. -/
 def ownArgs (prog : Program) (es : List Expr) (atOnce := false) : CheckM Unit :=
   match es with
   | [] => pure ()
-  | .list _ es :: rest => do ownArgs prog es atOnce; ownArgs prog rest atOnce
+  | .list t es :: rest => do
+    rejectHiddenIndex prog t
+    ownArgs prog es atOnce
+    ownArgs prog rest atOnce
   | .withDrops e .. :: rest => ownArgs prog (e :: rest) atOnce
   | e :: rest => do let _ ← typeArg prog e atOnce; ownArgs prog rest atOnce
   termination_by (sizeOf es, 2)
@@ -260,9 +263,10 @@ def checkIndices (prog : Program) (p : Place) : CheckM Unit := do
   indicesOf prog (!(← throughGetter prog p)) p
   termination_by (sizeOf p, 3)
 
-/-- Check the call at the root before the successive projections. A
-subscript locates its base before evaluating its index, then checks
-constant bounds. A transfer requires a whole transferable base. -/
+/-- Check the root call and each index in order. A subscript locates
+its base before evaluating the index, then checks constant bounds
+(`checkConstantIndex`). When `typed` holds the base must have an
+indexable type. A transfer requires a whole transferable base. -/
 def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
   | .var _ => pure ()
   | .deref x e => checkDeref prog x e (checkExprAs prog true e (project := locating))
@@ -278,13 +282,7 @@ def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
     let k ← mark
     checkIndex prog base i
     subscript prog p k
-    if let some k := (constInt i).map wrap then
-      let n := fixedLength (← placeTy prog p)
-      if k < 0 then
-        let err := CheckError.negativeIndex (.index p i)
-        if n.isSome then instThrow err else instRecord (.fail err)
-      if let some n := n then
-        if n ≤ k then instThrow (CheckError.constantIndexOutOfBounds (.index p i))
+    checkConstantIndex prog p i base
   | .transferred p => do
     requireOwnOrigin prog p
     indicesOf prog typed p
@@ -292,19 +290,22 @@ def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
   termination_by p => (sizeOf p, 2)
 
 /-- Checks the index `i` of a place of type `base`, an `Int`. An index of a
-list or an array is an argument of `__getitem__`, which has several
-overloads (`overloaded`). Elaboration names a temporary origin argument in
-an index and destroys it there, as the compiler does (#377). A list index's
-misfit comes first (`listIndexOrder`). An index is read at once, so a
+list, array or range is an argument of `__getitem__`. Only the first
+two overload it (`overloaded`). Elaboration names a temporary origin argument in
+an index and destroys it there, as the compiler does (#377). A list or range
+index's misfit comes first (`listIndexOrder`). An index is read at once, so a
 literal loads the getters of its elements here. -/
-def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit :=
+def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit := do
+  if let .list t _ := i then rejectHiddenIndex prog t
   let m := "__getitem__"
-  if base.any (overloaded · m) then
+  let many := base.any (overloaded · m)
+  if many || (base.bind rangeType?).isSome then
+    let fit := if many then Fit.overload m else .call
     if i matches .place _ | .list .. | .str _ then
       listIndexOrder base (literalArgs prog i false) do
-        let _ ← checkArg prog (.overload m) m ⟨.read, "idx", .int⟩ .value i
+        let _ ← checkArg prog fit m ⟨.read, "idx", .int⟩ .value i
         if let .list _ es := i then discard (finishGetterLoads prog es (.source []) .int)
-    else resultCopyLast i (.overload m) .int (checkExprAs prog · i) (returnsRef prog i)
+    else resultCopyLast i fit .int (checkExprAs prog · i) (returnsRef prog i)
   else do expect .int (← checkExprAs prog false i)
   termination_by (sizeOf i, 4)
 

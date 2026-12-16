@@ -93,8 +93,10 @@ docstring must be a single token.
 *Definition: a collection name used as a variable.* A local `List` or
 `Array` is a variable wherever a value is expected. Its brackets are a
 subscript. In `List[i]` with a local `i`, the index is that value.
+In `List[i](a)` the call applies to the result of that subscript.
 A type as an index, the pair in `Array[T, n]`, and the callee in
-`List[T](…)` are resolved with the receiver's type.
+`List[T](…)` are resolved with the receiver's type. A further index or assignment
+still applies to the result of that subscript.
 :::
 
 :::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.sum MojoGrimoire.Parse.sumRest MojoGrimoire.Parse.product MojoGrimoire.Parse.productRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.chain MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList
@@ -188,7 +190,7 @@ MojoGrimoire.Parse.chain 9622568664248983754
 
 MojoGrimoire.Parse.trailers 14071192033280521308
 
-MojoGrimoire.Parse.primary 11420348538751824299
+MojoGrimoire.Parse.primary 3857838891651695469
 
 MojoGrimoire.Parse.exprList 8653207499783105768
 
@@ -196,7 +198,7 @@ MojoGrimoire.Parse.sliceBound 2710762110542700896
 
 MojoGrimoire.Parse.Term.asPlace 11407862617578430447
 
-MojoGrimoire.Parse.collectionApplication 1268872483944009440
+MojoGrimoire.Parse.collectionApplication 2146814262453836462
 
 MojoGrimoire.Parse.atListField 194946800711876591
 ```

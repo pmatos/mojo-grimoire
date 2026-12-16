@@ -149,6 +149,23 @@ after selection just as for a value (#1413). -/
 def expectBound (fit : Fit) (expected actual : Ty) : CheckM Unit :=
   unless sameShape actual expected (bound := true) do expectArg fit expected actual
 
+/-- Rejects unless the place `p` may be changed: not through `q^`. It
+reports the error that `fit` gives when `p` is an argument. -/
+def requireMutable (p : Place) (fit : Fit := .call) : CheckM Unit := do
+  let v ← lookup (splitPlace p).1
+  unless v.access.canChange && !throughTransfer p do
+    throw (fit.misfit (CheckError.immutablePlace p))
+
+/-- A mutable argument needs a writable origin. A range element has
+none. For an integer lane, match the argument type before checking
+the origin that receives the write-back. -/
+def requireMutableArg (prog : Program) (p : Place) (fit : Fit)
+    (laneType : CheckM Unit := pure ()) : CheckM Unit := do
+  let base ← rangeIndexBase prog p
+  if base.all (· == .int) then laneType
+  if base.isSome then throw (fit.misfit (.immutablePlace p))
+  requireMutable p fit
+
 /-- The error for a temporary passed `mut` to `callee`: a value that may
 not change, as the compiler reports it, whether a literal, a call's
 result, a construction, an operation or a transfer (#81). A temporary has
@@ -186,6 +203,23 @@ and of `List[u](…)`, before its arguments are checked, as the compiler does
 (#193, #237). -/
 def rejectTypeName (prog : Program) (t : Ty) : CheckM Unit := do
   if let some e := typeNameError prog t then throw e
+
+/-- In a type-shaped expression such as `List[Int]`, a variable
+named `List`, even a loop counter, makes the application a subscript
+(#232). Surface its index error before a binding or another argument's
+conversion. -/
+def rejectHiddenIndex (prog : Program) (t : Ty) : CheckM Unit := do
+  unless t matches .list _ | .array .. do return
+  let some err := typeNameError prog t | return
+  if (← get).vars.any (fun v => bindsSourceName (typeName t) v.name) then throw err
+
+/-- A subscript on a local `List` or `Array` can have the form of a
+collection type. Its own index error precedes a call's misfit, even
+when another index or field follows it. -/
+def rejectHiddenBase (prog : Program) : Place → CheckM Unit
+  | .index (.var _) (.list t []) => rejectHiddenIndex prog t
+  | .index p _ | .field p _ | .transferred p => rejectHiddenBase prog p
+  | _ => pure ()
 
 /-- The element type of a literal of `n` elements that has the expected type
 `t`, which a call of fit `fit` initializes or converts it to. It rejects a
@@ -286,6 +320,21 @@ structure RangeArgs where
 /-- What the arguments `r` and then `s` find. -/
 def RangeArgs.append (r s : RangeArgs) : RangeArgs :=
   ⟨r.literal || s.literal, r.index <|> s.index, r.reads ++ s.reads⟩
+
+/-- The bounds of a constant index are checked at instantiation. An
+array or integer has a fixed length. A negative list index fails as a
+call does. A range computes an element without accessing storage, so
+even a negative index is valid (#239). -/
+def checkConstantIndex (prog : Program) (p : Place) (i : Expr) (base : Option Ty) : CheckM Unit := do
+  if (base.bind rangeType?).isSome then return
+  let some k := (constInt i).map wrap | return
+  let t ← base.elim (placeTy prog p) pure
+  let n := fixedLength t
+  if k < 0 then
+    let err := CheckError.negativeIndex (.index p i)
+    if n.isSome then instThrow err else instRecord (.fail err)
+  if let some n := n then
+    if n ≤ k then instThrow (CheckError.constantIndexOutOfBounds (.index p i))
 
 /-- Whether `e` is made of integer literals, negation, inversion and
 arithmetic. Its type is `IntLiteral`, whose operators have several overloads. -/
