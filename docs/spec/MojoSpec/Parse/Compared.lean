@@ -164,5 +164,5 @@ MojoGrimoire.Parse.lenConverted 10627972790977335799
 
 MojoGrimoire.Parse.literalArg 7561074664785945731
 
-MojoGrimoire.Parse.literalsInTurn 0
+MojoGrimoire.Parse.literalsInTurn 6706053361763578307
 ```

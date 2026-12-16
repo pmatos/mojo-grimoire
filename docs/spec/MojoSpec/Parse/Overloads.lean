@@ -217,7 +217,7 @@ MojoGrimoire.Parse.TyEnv.reusedArgs 4352757966479911446
 
 MojoGrimoire.Parse.TyEnv.overloadCall 10305862757536878576
 
-MojoGrimoire.Parse.listSubscript 16525336235368817272
+MojoGrimoire.Parse.listSubscript 3962259114358343981
 
 MojoGrimoire.Parse.runtimeIndex 12335611687646492295
 
