@@ -12,7 +12,8 @@ Phase 1, the core calculus, is complete. A Lean parser reads `.mojo` source,
 and the model checks, elaborates and runs it. On the conformance suite in
 `tests/conformance/`, the model agrees with the pinned compiler, the nightly
 1.4.0.dev2026121305. The exceptions are the programs that `known.json` lists,
-each of which follows a compiler bug that the decision log records. Work now
+each of which follows a compiler bug that the decision log records, and those
+of `behind.json`, on which the model is behind since the pin moved. Work now
 targets [gate GM](https://github.com/pmatos/mojo-grimoire/issues/1329), a
 complete v1 model. Run `scripts/conformance.py gm` to measure agreement on
 the [GM program set](tests/gm/README.md). The soundness proofs (#30) are
