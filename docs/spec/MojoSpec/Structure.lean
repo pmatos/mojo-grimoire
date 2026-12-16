@@ -8,6 +8,10 @@ import MojoSpec.Core.Float
 import MojoSpec.Core.FloatRound
 import MojoSpec.Core.FloatNumeric
 import MojoSpec.Core.FloatOps
+import MojoSpec.Core.FloatPowerInt
+import MojoSpec.Core.FloatPowerLog
+import MojoSpec.Core.FloatPowerExp
+import MojoSpec.Core.FloatPower
 import MojoSpec.Core.FloatPrint
 import MojoSpec.Core.Syntax
 import MojoSpec.Core.Slice
@@ -63,6 +67,14 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.FloatNumeric "Floating-point signs and comparisons" MojoSpec.Core.FloatNumeric (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.FloatOps "Floating-point arithmetic" MojoSpec.Core.FloatOps (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.FloatPowerInt "Integer powers of floating-point numbers" MojoSpec.Core.FloatPowerInt (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.FloatPowerLog "Logarithms for powers" MojoSpec.Core.FloatPowerLog (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.FloatPowerExp "Exponentials for powers" MojoSpec.Core.FloatPowerExp (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.FloatPower "Floating-point exponents" MojoSpec.Core.FloatPower (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.FloatPrint "Printing floating-point numbers" MojoSpec.Core.FloatPrint (level := 1)}
 
