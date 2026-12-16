@@ -4,8 +4,8 @@ import MojoGrimoire.Core.Integer
 Integer operations before and after literal conversion (#1331).
 Integer-valued literal expressions stay exact until conversion. For
 scalar operands binary arithmetic keeps the left operand's type. Only
-powers allow a second integer type. An ordinary integer literal in
-exponent position becomes an `Int` even with a narrower scalar base.
+powers allow a second integer type. In a power with one scalar and
+one literal, the literal becomes an `Int` on either side.
 
 These are value operations. They distinguish invalid operand types, a
 negative exponent and a shift outside the width. The last is reported
@@ -24,9 +24,32 @@ def ScalarInt.neg (x : ScalarInt) : ScalarInt := ⟨x.kind, -x.bits⟩
 /-- Bitwise complement in the same type. -/
 def ScalarInt.invert (x : ScalarInt) : ScalarInt := ⟨x.kind, ~~~x.bits⟩
 
+/-- An integer expression before it takes its operand type. A literal
+is a known exact integer, including the result of literal arithmetic. -/
+inductive IntOperand where
+  | literal
+  | scalar (kind : IntKind)
+  deriving DecidableEq, Repr
+
+/-- Two exact literals, the scalar types to use for each operand, or
+two incompatible types in operand order. -/
+inductive IntOperands where
+  | literals
+  | scalars (left right : IntKind)
+  | mismatch (left right : IntKind)
+  deriving DecidableEq, Repr
+
+/-- Comparisons and ordinary operations require a common type. A
+literal takes the other operand's type on either side. -/
+def IntOperand.common : IntOperand → IntOperand → IntOperands
+  | .literal, .literal => .literals
+  | .scalar k, .literal | .literal, .scalar k => .scalars k k
+  | .scalar l, .scalar r => if l == r then .scalars l r else .mismatch l r
+
 /-- The order used by all six comparisons, when the types match. -/
-def ScalarInt.order? (x y : ScalarInt) : Option Ordering :=
-  if x.kind == y.kind then some (compare x.toInt y.toInt) else none
+def ScalarInt.order? (x y : ScalarInt) : Option Ordering := do
+  let .scalars .. := IntOperand.common (.scalar x.kind) (.scalar y.kind) | none
+  return compare x.toInt y.toInt
 
 /-- The binary arithmetic and bitwise operations on integers. -/
 inductive IntOp where
@@ -43,10 +66,19 @@ inductive IntOp where
   | shiftRight
   deriving DecidableEq, Repr
 
+/-- Only powers give the two operands independent types. With at
+least one scalar, a literal base or exponent takes the type `Int`.
+Two literals stay exact, as for every other operation. -/
+def IntOp.operands : IntOp → IntOperand → IntOperand → IntOperands
+  | .pow, .literal, .scalar r => .scalars .int r
+  | .pow, .scalar l, .literal => .scalars l .int
+  | .pow, .scalar l, .scalar r => .scalars l r
+  | _, l, r => l.common r
+
 /-- Whether two scalar types fit the operation. Counts for shifts have
 the type of the shifted value. Exponents have their own integer type. -/
 def IntOp.accepts (op : IntOp) (left right : IntKind) : Bool :=
-  op == .pow || left == right
+  op.operands (.scalar left) (.scalar right) matches .scalars ..
 
 /-- Type mismatch, failure on a negative power, or a shift outside
 the subset. These have different consequences for a program. -/
