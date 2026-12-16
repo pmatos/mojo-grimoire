@@ -20,19 +20,35 @@ unsigned type. For example, `-UInt8(3)` gives $`253`. Unary `~`
 complements each bit, so `~UInt8(3)` gives $`252`.
 :::
 
-:::readable MojoGrimoire.Core.ScalarInt.order? (pin := MojoGrimoire.Core.ScalarInt.toInt)
-The six comparisons `<`, `<=`, `>`, `>=`, `==` and `!=` require
-the same type on both sides. They compare the mathematical values.
-Thus `Int8(-1) < Int8(1)` holds and `UInt8(-1) < UInt8(1)` does not.
+:::readable MojoGrimoire.Core.IntOperand MojoGrimoire.Core.IntOperands MojoGrimoire.Core.IntOperand.common (pin := MojoGrimoire.Core.IntKind) (pin := MojoGrimoire.Core.IntKind.width)
+An integer operand is an exact literal or a scalar of a known type.
+Two literals stay exact. Where the operands need a common type, a
+literal takes the type of the scalar on its left or right. Two scalars
+must already have the same type. Equal widths alone do not suffice,
+so `Int` and `Int64` cannot be used together here.
 :::
 
-:::readable MojoGrimoire.Core.IntOp MojoGrimoire.Core.IntOp.accepts
-On scalar integers, the result has the left operand's type.
-Both operands must have the same type, except that the exponent
-of `**` can have any scalar integer type.
+:::readable MojoGrimoire.Core.ScalarInt.order? (pin := MojoGrimoire.Core.IntOperand.common) (pin := MojoGrimoire.Core.ScalarInt.ofInt) (pin := MojoGrimoire.Core.ScalarInt.toInt)
+The six comparisons `<`, `<=`, `>`, `>=`, `==` and `!=` use the
+common type rule and compare the resulting mathematical values.
+For example, `261 == Int8(5)` and `Int8(5) == 261` both hold because
+`261` becomes $`5`. `Int8(-1) < Int8(1)` holds and
+`UInt8(-1) < UInt8(1)` does not.
 :::
 
-:::readable MojoGrimoire.Core.IntOpError MojoGrimoire.Core.intRemainder MojoGrimoire.Core.IntOp.eval (pin := MojoGrimoire.Core.ScalarInt.ofInt) (pin := MojoGrimoire.Core.ScalarInt.toInt)
+:::readable MojoGrimoire.Core.IntOp MojoGrimoire.Core.IntOp.operands MojoGrimoire.Core.IntOp.accepts (pin := MojoGrimoire.Core.IntOperand.common) (pin := MojoGrimoire.Core.ScalarInt.ofInt) (pin := MojoGrimoire.Core.IntOp.eval)
+Binary integer operations use the common type rule except for `**`.
+In a power, two literals stay exact, two scalars each keep their own
+type, and a literal paired with a scalar becomes an `Int` on either
+side. The result of a scalar operation has the left operand's type.
+
+For example, with `n` of type `Int8` and value $`7`, `2 ** n` gives
+$`128` of type `Int`. Both `1 << n` and `255 >> n` have type `Int8`.
+The first gives $`-128`. In the second, `255` becomes $`-1`, so the
+result is $`-1`.
+:::
+
+:::readable MojoGrimoire.Core.IntOpError MojoGrimoire.Core.intRemainder MojoGrimoire.Core.IntOp.eval (pin := MojoGrimoire.Core.IntOp.operands) (pin := MojoGrimoire.Core.ScalarInt.ofInt) (pin := MojoGrimoire.Core.ScalarInt.toInt)
 Let $`w` be the width of the left operand. Each operation wraps its
 result modulo $`2^w`.
 
@@ -49,9 +65,10 @@ result modulo $`2^w`.
   disjunction of each corresponding pair of bits.
 * `<<` moves bits left, filling with zeros. `>>` moves bits right,
   filling with copies of the sign bit for a signed type and zeros for
-  an unsigned type. The count $`n` must satisfy $`0 \leq n < w`.
-  A shift falls outside the subset exactly when it is evaluated with
-  a count outside this range.
+  an unsigned type. After conversion, the count $`n` must satisfy
+  $`0 \leq n < w`. For example, `Int8(5) << 257` shifts by one place
+  and gives $`10`. A shift falls outside the subset exactly when it is
+  evaluated with a count outside this range.
 :::
 
 :::readable MojoGrimoire.Core.IntLiteralResult MojoGrimoire.Core.IntOp.evalLiteral (pin := MojoGrimoire.Core.intRemainder) (pin := MojoGrimoire.Core.ScalarInt.ofInt) (pin := MojoGrimoire.Core.IntKind.width)
@@ -79,13 +96,23 @@ MojoGrimoire.Core.ScalarInt.neg 11403756293473521965
 
 MojoGrimoire.Core.ScalarInt.invert 1396894754749776148
 
-MojoGrimoire.Core.ScalarInt.order? 8290349852932052836
+MojoGrimoire.Core.IntOperand 5194021062679651596
+
+MojoGrimoire.Core.IntOperands 3057490238260841699
+
+MojoGrimoire.Core.IntOperand.common 6835236428685412882
+
+MojoGrimoire.Core.IntKind 10215777591942633012
+
+MojoGrimoire.Core.ScalarInt.order? 14928489982526088495
 
 MojoGrimoire.Core.ScalarInt.toInt 93398371874646702
 
 MojoGrimoire.Core.IntOp 6573588118112608807
 
-MojoGrimoire.Core.IntOp.accepts 17723599732586213898
+MojoGrimoire.Core.IntOp.operands 15544398948639178502
+
+MojoGrimoire.Core.IntOp.accepts 13959895613971767364
 
 MojoGrimoire.Core.IntOpError 5682650583947090938
 
