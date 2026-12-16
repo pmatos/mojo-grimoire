@@ -1,10 +1,11 @@
 import MojoGrimoire.Core.Integer
 
 /-!
-Scalar integer operations after literal conversion (#1331). Binary
-arithmetic keeps the left operand's type. Only powers allow a second
-integer type. An ordinary integer literal in exponent position becomes
-an `Int` even with a narrower base.
+Integer operations before and after literal conversion (#1331).
+Integer-valued literal expressions stay exact until conversion. For
+scalar operands binary arithmetic keeps the left operand's type. Only
+powers allow a second integer type. An ordinary integer literal in
+exponent position becomes an `Int` even with a narrower scalar base.
 
 These are value operations. They distinguish invalid operand types, a
 negative exponent and a shift outside the width. The last is reported
@@ -27,7 +28,7 @@ def ScalarInt.invert (x : ScalarInt) : ScalarInt := ⟨x.kind, ~~~x.bits⟩
 def ScalarInt.order? (x y : ScalarInt) : Option Ordering :=
   if x.kind == y.kind then some (compare x.toInt y.toInt) else none
 
-/-- The binary scalar operations whose result is an integer. -/
+/-- The binary arithmetic and bitwise operations on integers. -/
 inductive IntOp where
   | add
   | sub
@@ -55,6 +56,11 @@ inductive IntOpError where
   | shiftOutsideWidth
   deriving DecidableEq, Repr
 
+/-- Remainder pairs with floor division. Each gives zero for a zero
+divisor. `Int.fdiv` does so already, but `Int.fmod` gives the dividend. -/
+def intRemainder (x y : Int) : Int :=
+  if y == 0 then 0 else x.fmod y
+
 /-- Arithmetic wraps modulo two to the width of the left operand.
 Division rounds down and remainder has the divisor's sign. Both give
 zero when the divisor is zero. `Nat.powMod` reduces after each product
@@ -67,11 +73,8 @@ def IntOp.eval (op : IntOp) (x y : ScalarInt) : Except IntOpError ScalarInt := d
     | .add => pure (x.toInt + y.toInt)
     | .sub => pure (x.toInt - y.toInt)
     | .mul => pure (x.toInt * y.toInt)
-    | .floorDiv | .mod =>
-      let divisor := y.toInt
-      if divisor == 0 then pure 0
-      else if op == .floorDiv then pure (x.toInt.fdiv divisor)
-      else pure (x.toInt.fmod divisor)
+    | .floorDiv => pure (x.toInt.fdiv y.toInt)
+    | .mod => pure (intRemainder x.toInt y.toInt)
     | .pow =>
       let exponent := y.toInt
       if exponent < 0 then throw .negativeExponent
@@ -84,5 +87,61 @@ def IntOp.eval (op : IntOp) (x y : ScalarInt) : Except IntOpError ScalarInt := d
       if count < 0 || count >= width then throw .shiftOutsideWidth
       pure (if op == .shiftLeft then x.toInt <<< count.toNat else x.toInt >>> count.toNat)
   return ScalarInt.ofInt x.kind result
+
+/-- A negative exponent requires floating-point arithmetic. A negative
+shift count is outside the subset when evaluated. Exhausting the
+caller's fuel is independent of either case. -/
+inductive IntLiteralResult where
+  | value (n : Int)
+  | needsFloat
+  | negativeShift
+  | outOfFuel
+  deriving DecidableEq, Repr
+
+/-- Evaluate two integer literals before any conversion. As for a
+range's length, fuel bounds the size of the result, here in bits of
+magnitude. No particular number of bits is part of the type.
+
+Check expanding operations before allocating. For a base of magnitude
+at least two and exponent `n`, let `k` be the floor of its binary
+logarithm. The power needs at least `k*n + 1` bits and at most
+`(k+1)*n` for positive `n`. Checking the lower bound first limits the
+power to at most twice the bit budget. Its exact size then decides. -/
+def IntOp.evalLiteral (op : IntOp) (x y : Int) (maxBits : Nat) : IntLiteralResult :=
+  let finish (n : Int) : IntLiteralResult :=
+    if n == 0 || n.natAbs.log2 < maxBits then .value n else .outOfFuel
+  match op with
+  | .add => finish (x + y)
+  | .sub => finish (x - y)
+  | .mul =>
+    if x == 0 || y == 0 then .value 0
+    else if x.natAbs.log2 + y.natAbs.log2 >= maxBits then .outOfFuel
+    else finish (x * y)
+  | .floorDiv => finish (x.fdiv y)
+  | .mod => finish (intRemainder x y)
+  | .pow =>
+    if y < 0 then .needsFloat
+    else if y == 0 || x == 1 then finish 1
+    else if x == 0 then .value 0
+    else if x == -1 then finish (if y % 2 == 0 then 1 else -1)
+    else if y >= maxBits || x.natAbs.log2 * y.toNat >= maxBits then .outOfFuel
+    else finish (x ^ y.toNat)
+  | .bitAnd | .bitOr | .bitXor =>
+    -- One sign bit above both magnitudes suffices. All higher bits
+    -- repeat it in each operand and hence in the result.
+    let width := max x.natAbs.log2 y.natAbs.log2 + 2
+    let a := BitVec.ofInt width x
+    let b := BitVec.ofInt width y
+    let bits := if op == .bitAnd then a &&& b else if op == .bitOr then a ||| b else a ^^^ b
+    finish bits.toInt
+  | .shiftLeft =>
+    if y < 0 then .negativeShift
+    else if x == 0 then .value 0
+    else if y >= maxBits || x.natAbs.log2 + y.toNat >= maxBits then .outOfFuel
+    else .value (x <<< y.toNat)
+  | .shiftRight =>
+    if y < 0 then .negativeShift
+    -- Once only copies of the sign bit remain, any further shift is idle.
+    else finish (x >>> min y.toNat (x.natAbs.log2 + 1))
 
 end MojoGrimoire.Core
