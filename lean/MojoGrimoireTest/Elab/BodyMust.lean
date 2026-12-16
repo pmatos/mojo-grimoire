@@ -108,7 +108,7 @@ theorem elabStmtTreeWalk_live (ctx : Ctx) (s : Stmt) (hs : Stmt.anyExit s = fals
     obtain ⟨hy, hy2⟩ := elabBlockTreeWalk_live ctx a hs.1 h
     obtain ⟨hn, hn2⟩ := elabBlockTreeWalk_live ctx b hs.2 h
     have hb := SameMembers.union hy hn
-    simp only [elabStmtTreeWalk, elabStmtLive, treeStmt, LiveTree.kids]
+    simp only [elabStmtTreeWalk, elabStmtLive, elabIfWith, treeStmt, LiveTree.kids]
     rw [hy2, hn2, elabExpr_congr ctx true c hb]
     refine ⟨?_, ?_⟩
     · same_members
@@ -127,7 +127,7 @@ theorem elabStmtTreeWalk_live (ctx : Ctx) (s : Stmt) (hs : Stmt.anyExit s = fals
     simp only [Stmt.anyExit] at hs
     obtain ⟨hl, hl2⟩ := elabBlockTreeWalk_live ctx body hs (SameMembers.diff he (SameMembers.refl (tempsIn c)))
     simp only [treeStmt, LiveTree.sum, Thunk.get] at he hl hl2
-    simp only [elabStmtTreeWalk, elabStmtLive, treeStmt, LiveTree.sum, Thunk.get, LiveTree.kids,
+    simp only [elabStmtTreeWalk, elabStmtLive, elabLoopWith, treeStmt, LiveTree.sum, Thunk.get, LiveTree.kids,
       Slots.atLoop_quiet _ (blockOwnExits_of_anyExit body hs)]
     rw [hl2, elabExpr_congr ctx false c (SameMembers.union (SameMembers.refl _) (SameMembers.union hl h))]
     exact ⟨he, loop_out_congr _ _ _ (by same_members) (by same_members)⟩
