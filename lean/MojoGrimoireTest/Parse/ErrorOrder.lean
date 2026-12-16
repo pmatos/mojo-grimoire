@@ -55,8 +55,8 @@ private def bad : List String := ["def g():", "    print(1 +)", ""]
 
 -- So does a declaration with no bindable name, in the order of the file
 -- with the other lines at file scope.
-#guard ["def ():", "def _():", "def fn():", "def class():", "struct _:", "struct :", "trait _:",
-    "trait :"].all fun s => syntaxAt (bad ++ [s, "    pass"] ++ main1) 4
+#guard ["def ():", "def _():", "def fn():", "def class():", "struct _:", "struct :",
+    "struct class:", "trait _:", "trait :", "trait class:"].all fun s => syntaxAt (bad ++ [s, "    pass"] ++ main1) 4
 #guard syntaxAt (["x", "def ():", "    pass"] ++ main1) 1
 #guard syntaxAt (["def ():", "    pass", "x"] ++ main1) 1
 
@@ -66,8 +66,8 @@ private def bad : List String := ["def g():", "    print(1 +)", ""]
 #guard ["comptime N = 3", "trait T:", "async def a():", "__extension S:", "__enum E:",
     "def h(x):", "def h()", "fn h():"].all fun s =>
   syntaxAt (bad ++ [s, "    pass"] ++ main1) 2
-#guard ["from os import abort", "pass", "...", "break", "continue", "break; pass"].all fun s =>
-  syntaxAt (bad ++ [s] ++ main1) 2
+#guard ["comptime N = 3", "from os import abort", "pass", "...", "break", "continue",
+    "break; pass"].all fun s => syntaxAt (bad ++ [s] ++ main1) 2
 #guard syntaxAt (bad ++ ["@foo", "def h():", "    pass"] ++ main1) 2
 #guard syntaxAt (bad ++ ["struct S:", "    var x"] ++ main1) 2
 #guard syntaxAt (bad ++ ["struct S:", "    1 + 2"] ++ main1) 2
