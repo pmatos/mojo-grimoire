@@ -413,7 +413,7 @@ def check(args: list[str]) -> int:
             if found and name in behind and comparable(expected, actual):
                 counts["behind"] += 1
                 report.add("conformance", name, start, "skipped")
-                print(f"{name}: the model is behind, #{behind[name]}")
+                print(f"{name}: behind, #{behind[name]}: {'; '.join(found)}")
                 continue
             if not found and name in known:
                 found = [f"agrees, but known.json lists it under {known[name]}"]

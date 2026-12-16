@@ -283,11 +283,12 @@ whole chain as one statement.
 rates at least `high` for merge risk, and so gets the deep, multi-agent
 review. The human chose the list on 2026-11-18 (#63): the core syntax, the
 checker, the elaborator, the interpreter and the parser, plus the files that
-decide what a pass means: the conformance runner, `known.json`, `behind.json`,
+decide what a pass means: the conformance runner, `known.json`,
 `diagnostics.json`, the trusted-declaration and axiom checks, the lakefile,
 the rulesets and the pre-commit configuration. On 2026-12-05 (#578) the
 soundness statement files and the generated-program tests joined it
-([proof trust](lean-model-trust.md)). Before the list existed, every
+([proof trust](lean-model-trust.md)), and on 2026-12-16 `behind.json` and its
+check, which follow from the ruling on #1427. Before the list existed, every
 PR rated low, and the quick reviews missed soundness regressions that the
 deep reviews later found (#91, #92, #94).
 

@@ -11,7 +11,8 @@ and their differential run, `scripts/conformance.py differ`.
 ## The decision log
 
 The model follows the compiler. A disagreement in which the model is wrong is
-fixed in the model, and the PR that fixes it says what changed.
+fixed in the model, and the PR that fixes it says what changed. After a move
+of the pin, the fix may [come later](conformance-pin.md).
 [The decision log](../conformance/decision-log.md) records only where the
 model departs from the compiler. The only departure is a compiler bug, where
 the model does exactly what the fixed compiler would do. The human ruled this

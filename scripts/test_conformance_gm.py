@@ -36,6 +36,8 @@ class GateModel(unittest.TestCase):
             redirect_stderr(stream),
             mock.patch("conformance.run_model", side_effect=simulate),
             mock.patch("conformance.load_known", side_effect=AssertionError),
+            mock.patch("conformance.load_behind", side_effect=AssertionError),
+            mock.patch("conformance.ruled_bugs", side_effect=AssertionError),
         ):
             status = main(["gm", "--no-build"])
         return status, stream.getvalue()

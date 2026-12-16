@@ -11,9 +11,10 @@ Usage:
   scripts/conformance_lists.py
       Compares behind.json with its state at the base commit: $BEHIND_BASE,
       which CI sets to the merge's first parent, or else the merge base of
-      origin/main and HEAD, or MERGE_HEAD while a merge is being committed.
-      It fails when a program is added and the pin did not move, or when the
-      pin moves and the base's list is not empty.
+      origin/main and HEAD, with the merge that is being committed, if any.
+      It fails when a program is added and the pin did not move, when the
+      pin moves and the base's list is not empty, or when the version changes
+      without the rest of the pin.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ import os
 import re
 import subprocess
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -31,6 +33,7 @@ DECISION_LOG = ROOT / "docs" / "conformance" / "decision-log.md"
 COMPILER_BUGS = ROOT / "docs" / "conformance" / "compiler-bugs.json"
 BEHIND = "tests/conformance/behind.json"
 INSTALLER = "scripts/install-mojo.sh"
+REFERENCE = "lean/MojoGrimoire/Reference.lean"
 
 
 def load_known(path: Path = SUITE / "known.json") -> dict[str, str]:
@@ -38,7 +41,14 @@ def load_known(path: Path = SUITE / "known.json") -> dict[str, str]:
 
 
 def load_behind(path: Path = SUITE / "behind.json") -> dict[str, int]:
-    return json.loads(path.read_text())["behind"] if path.exists() else {}
+    return parse_behind(path.read_text()) if path.exists() else {}
+
+
+def parse_behind(text: str) -> dict[str, int]:
+    match json.loads(text):
+        case {"behind": dict(behind)}:
+            return behind
+    raise ValueError('behind.json needs an object under "behind"')
 
 
 def is_entry(entry: str, log: str) -> bool:
@@ -96,23 +106,58 @@ def ruled_bugs(
 # --- the list against its base --------------------------------------------
 
 
-def pinned_version(installer: str) -> str:
-    """The pinned version that the text of scripts/install-mojo.sh names."""
-    found = re.findall(r'^readonly version="([^"]+)"$', installer, re.MULTILINE)
-    if len(found) != 1:
-        raise ValueError(f"{INSTALLER} names {len(found)} versions, not one")
-    return found[0]
+@dataclass(frozen=True)
+class Pin:
+    """What scripts/install-mojo.sh pins: the version, the line with which
+    the compiler reports it, and the sha256 of each wheel."""
+
+    version: str
+    line: str
+    hashes: tuple[str, ...]
+
+
+def read_pin(installer: str) -> Pin:
+    """The pin of the text of scripts/install-mojo.sh."""
+    found = []
+    for name in ("version", "version_line"):
+        values = re.findall(rf'^readonly {name}="([^"]+)"$', installer, re.MULTILINE)
+        if len(values) != 1:
+            raise ValueError(f"{INSTALLER} sets {name} {len(values)} times, not once")
+        found.append(values[0])
+    hashes = re.findall(r'\.whl ([0-9a-f]{64})"$', installer, re.MULTILINE)
+    if not hashes:
+        raise ValueError(f"{INSTALLER} pins no wheel")
+    return Pin(*found, tuple(hashes))
+
+
+def move_problems(old: Pin, new: Pin, reference: str) -> list[str]:
+    """Why a new version is no move of the pin: a change of the version alone
+    must not open the list. `reference` is the text of the Lean module that
+    names the version."""
+    problems = []
+    if not new.line.startswith(f"Mojo {new.version} ("):
+        problems.append(f"{INSTALLER}: version_line does not name {new.version!r}")
+    if set(old.hashes) & set(new.hashes):
+        problems.append(f"{INSTALLER}: a wheel of {new.version} has its old sha256")
+    parts = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:\.dev(\d+))?", new.version)
+    nightly = f"some {parts[4]}" if parts and parts[4] else "none"
+    if not parts or f"⟨{', '.join(parts.groups()[:3])}, {nightly}⟩" not in reference:
+        problems.append(f"{REFERENCE} does not name {new.version!r}")
+    return problems
 
 
 def base_problems(
-    old: dict[str, int], new: dict[str, int], old_pin: str, new_pin: str
+    old: dict[str, int], new: dict[str, int], old_pin: Pin, new_pin: Pin, reference: str
 ) -> list[str]:
     """What is wrong with the change of behind.json from `old` to `new`."""
-    if old_pin != new_pin:
-        if not old:
-            return []
-        move = f"the pin moves from {old_pin} to {new_pin}"
-        return [f"{move}, but behind.json still lists {len(old)}; fix them first"]
+    if old_pin.version != new_pin.version:
+        problems = move_problems(old_pin, new_pin, reference)
+        if old:
+            move = f"the pin moves from {old_pin.version} to {new_pin.version}"
+            problems.append(
+                f"{move}, but behind.json still lists {len(old)}; fix them first"
+            )
+        return problems
     return [
         f"behind.json adds {name}, but only a move of the pin may add a program"
         for name in sorted(new.keys() - old.keys())
@@ -128,11 +173,13 @@ def git(*args: str) -> str:
 def base_commit() -> str:
     if base := os.environ.get("BEHIND_BASE"):
         return git("rev-parse", "--verify", f"{base}^{{commit}}").strip()
+    tips = ["HEAD"]
     try:
-        tip = git("rev-parse", "-q", "--verify", "MERGE_HEAD").strip()
+        tips.append(git("rev-parse", "-q", "--verify", "MERGE_HEAD").strip())
     except subprocess.CalledProcessError:
-        tip = "HEAD"
-    return git("merge-base", "origin/main", tip).strip()
+        pass
+    # With two tips, git takes the base with their merge.
+    return git("merge-base", "origin/main", *tips).strip()
 
 
 def main(argv: list[str]) -> int:
@@ -141,18 +188,19 @@ def main(argv: list[str]) -> int:
         return 2
     try:
         base = base_commit()
-        old_pin = pinned_version(git("show", f"{base}:{INSTALLER}"))
+        old_pin = read_pin(git("show", f"{base}:{INSTALLER}"))
         listed = git("ls-tree", "--name-only", base, "--", BEHIND)
-        old = json.loads(git("show", f"{base}:{BEHIND}"))["behind"] if listed else {}
+        old = parse_behind(git("show", f"{base}:{BEHIND}")) if listed else {}
         new = load_behind(ROOT / BEHIND)
-        new_pin = pinned_version((ROOT / INSTALLER).read_text())
+        new_pin = read_pin((ROOT / INSTALLER).read_text())
+        reference = (ROOT / REFERENCE).read_text()
     except subprocess.CalledProcessError as e:
         print(f"no base to compare with: {e.stderr.strip()}", file=sys.stderr)
         return 1
-    except (KeyError, OSError, ValueError) as e:
+    except (OSError, ValueError) as e:
         print(f"{type(e).__name__}: {e}", file=sys.stderr)
         return 1
-    problems = base_problems(old, new, old_pin, new_pin)
+    problems = base_problems(old, new, old_pin, new_pin, reference)
     for p in problems:
         print(p, file=sys.stderr)
     print(f"behind.json: {len(new)} programs, {len(old)} at the base {base[:9]}")

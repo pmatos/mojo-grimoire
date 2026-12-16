@@ -149,7 +149,7 @@ repos:
         entry: scripts/conformance_lists.py
         language: unsupported_script
         pass_filenames: false
-        files: ^(tests/conformance/behind\.json|scripts/(install-mojo\.sh|conformance_lists\.py))$
+        files: ^(tests/conformance/behind\.json|scripts/(install-mojo\.sh|conformance_lists\.py)|lean/MojoGrimoire/Reference\.lean)$
       - id: conformance-test
         name: The conformance runner passes its tests
         entry: python scripts/run_unittests.py conformance-test scripts/test_conformance.py

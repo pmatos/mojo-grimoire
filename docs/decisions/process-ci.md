@@ -110,7 +110,7 @@ For pushes to `main` and same-repository PRs targeting it, including queue
 PRs, CI sets `JUNIT_DIR` for the existing Python and conformance runs. It
 skips reporting on forks and Dependabot PRs. Each Python test method and
 each conformance program gets one JUnit case. A failed subtest fails its
-method. Expected failures and known disagreements appear as skipped,
+method. Expected failures and the disagreements that a list excuses appear as skipped,
 although they ran. An unexpected success still fails. Lean proofs and
 guards run during the build and have no individual test results to upload.
 
