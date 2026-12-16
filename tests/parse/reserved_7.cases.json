@@ -50,5 +50,6 @@
 {"name": "reserved_prose_109", "statements": ["def main():\n    var x = 1\n    ref lambda: Int = x"], "line": 3, "diagnostic": "'ref' patterns are only valid on the left side of an assignment"},
 {"name": "reserved_prose_110", "statements": ["def f() -> Int:\n    return class\ndef main():\n    print(1)"], "line": 2, "diagnostic": "unexpected token in expression"},
 {"name": "reserved_prose_111", "statements": ["def main():\n    var x = (1 +\n        yield)\n    print(x)"], "line": 3, "diagnostic": "unexpected token in expression"},
-{"name": "reserved_prose_112", "statements": ["def main():\n    var\n    print(1)"], "line": 2, "diagnostic": "'var' patterns are only valid on the left side of an assignment"}
+{"name": "reserved_prose_112", "statements": ["def main():\n    var\n    print(1)"], "line": 2, "diagnostic": "'var' patterns are only valid on the left side of an assignment"},
+{"name": "reserved_prose_113", "statements": ["def f(x: Int,\n      class: Int):\n    pass\ndef main():\n    print(1)"], "excused": "#1557", "line": 1, "diagnostic": "expected argument name"}
 ]}

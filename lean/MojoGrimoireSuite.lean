@@ -9,7 +9,7 @@ import MojoGrimoire.Driver.Main
 The checks that read the programs of `tests/` from the disk:
 
 - The printer's round trip (#499). Every program under
-  `tests/conformance` and `tests/sweep` that the parser reads must print as
+  `tests/` that the parser reads must print as
   text that the parser reads back as the same program, and hold no
   construct that only elaboration inserts.
 - The elaboration recheck (#38). Every program that the subset's parser reads
@@ -116,9 +116,9 @@ def roundTripProblem (source : String) : Option String :=
         else some "its printed text reads as another program"
 
 /-- The fewest programs that the check must find: more than there are without
-those of the cases files, so that a wrong path cannot
-pass it by finding none of either. -/
-def minimumFiles : Nat := 9000
+the cases files of `tests/conformance` and `tests/sweep`, so that a wrong
+path cannot pass it by finding none of them. -/
+def minimumFiles : Nat := 10500
 
 /-- The programs of the group `g` whose round trip fails, each with the
 reason. The parser reads a shared setup once, with the statements of every

@@ -72,9 +72,14 @@ text. Not every claim in the text has a program yet.
 
 `scripts/conformance_rejections.py record` needs the compiler. `check` needs
 only the built model. It fails when the model reports no syntax error on the
-recorded line, or rejects a program that the compiler accepts while parsing.
-It also fails when a row has no program, or a program names a row that the
-page no longer has. An entry of the decision log may excuse the model.
+recorded line, or does not run a program that the compiler accepts. It also
+fails when a row has no program, or a program names a row that the page no
+longer has. `excused` names a decision-log entry or an issue for a known
+difference, and `check` fails once the difference is gone.
+
+`check` does not compare the error text in the tables, so read it when
+`record` lists a change. Every program ends in a newline, so a guard for a
+file without one has no program.
 
 No hook runs `check`: the guards already pin the model's side in every build,
 and a new check in CI needs the human's word.

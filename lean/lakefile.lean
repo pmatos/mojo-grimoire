@@ -44,7 +44,7 @@ runs their checks. -/
 lean_lib MojoGrimoireTest where
   globs := #[.submodules `MojoGrimoireTest]
 
-/-- The programs of the suite and the sweep, `../tests`, which
+/-- The programs of `../tests`, the suite's and the others, which
 `MojoGrimoireSuite` reads from the disk, with the cases files and
 templates of those that share their setup. Lake traces their text, so that
 adding or changing one reruns its checks. -/

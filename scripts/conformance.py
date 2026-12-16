@@ -93,6 +93,7 @@ from conformance_lists import (
 from junit_report import Report
 
 SWEEP = ROOT / "tests" / "sweep"
+PARSE = ROOT / "tests" / "parse"
 GM = ROOT / "tests" / "gm"
 MODEL = ROOT / "lean" / ".lake" / "build" / "bin" / "mojo-grimoire"
 
@@ -224,11 +225,14 @@ def jobs_and_programs(
     rest = list(rest)
     while rest:
         arg = rest.pop(0)
+        path = Path(arg).resolve()
         if jobs_ok and arg == "--jobs" and rest and rest[0].isdigit():
             jobs = max(1, int(rest.pop(0)))
         elif arg.endswith(".mojo") and Path(arg).is_file():
-            chosen.append(Path(arg).resolve())
-        elif conformance_cases.is_cases(path := Path(arg).resolve()):
+            chosen.append(path)
+        elif path.is_relative_to(PARSE):
+            raise ValueError(f"scripts/conformance_rejections.py records {arg}")
+        elif conformance_cases.is_cases(path):
             root = next(
                 (r for r in (SUITE, SWEEP) if path.is_relative_to(r)), path.parent
             )

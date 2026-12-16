@@ -141,6 +141,8 @@ private def inMain (body : List String) : List String :=
 #guard syntaxAt ["def main():", "    print(1)", ";"] 3
 #guard syntaxAt ["struct S:", "    def f(self):", "        print(1)", "    ; print(2)",
   "def main():", "    print(1)"] 4
+#guard syntaxAt ["struct S:", "    def f(self):", "        print(1)", "  ; print(2)",
+  "def main():", "    print(1)"] 4
 #guard syntaxAt ["struct S:", "    var x: Int", "; var y: Int", "def main():", "    print(1)"] 3
 #guard syntaxAt (inMain [";", "print(1)"]) 2
 #guard syntaxAt (inMain ["print(1);", ";"]) 3

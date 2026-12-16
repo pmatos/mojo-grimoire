@@ -2,12 +2,14 @@
 
 import io
 import json
+import subprocess
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
+import conformance
 import conformance_rejections as rejections
 
 HERE = Path(__file__).parent
@@ -63,26 +65,67 @@ class Record(Files):
         self.assertIn("0 changed", self.record()[1])
 
     def test_an_accepted_program_loses_its_old_error(self):
-        self.write(self.case("# fine", line=3, diagnostic="old", ruled="D-0001"))
+        self.write(self.case("# fine", line=3, diagnostic="old", excused="D-0001"))
         code, out = self.record()
         self.assertEqual(code, 0)
         self.assertIn("line 3: old -> accepted", out)
         self.assertEqual(
-            self.stored(), [self.case("# fine", ruled="D-0001", accepted=True)]
+            self.stored(), [self.case("# fine", excused="D-0001", accepted=True)]
         )
 
     def test_a_crash_is_not_recorded(self):
         self.write(self.case("# CRASH -o", line=3, diagnostic="old"))
         code, out = self.record()
         self.assertEqual(code, 1)
-        self.assertIn("x_r01_0: the build fails with no error at a line", out)
+        self.assertIn("x_r01_0: the build hangs, or fails", out)
         self.assertEqual(self.stored()[0]["diagnostic"], "old")
 
     def test_a_template_that_drops_the_program_is_refused(self):
         self.write(self.case("# REJECT"))
         (self.root / "p.template").write_text("$body\n")
         with self.assertRaisesRegex(ValueError, "drops a statement"):
-            rejections.load(self.file)
+            rejections.load([self.file])
+
+    def test_a_hang_is_not_recorded_and_the_others_are(self):
+        self.write(self.case("# REJECT"), self.case("# hangs", "x_r01_1"))
+        real = rejections.run
+
+        def run(command, program, timeout=0):
+            if "hangs" in program:
+                raise subprocess.TimeoutExpired(command, timeout)
+            return real(command, program, 60)
+
+        with mock.patch.object(rejections, "run", run):
+            code, out = self.record()
+        self.assertEqual(code, 1)
+        self.assertIn("x_r01_0: no result -> line 1", out)
+        self.assertIn("x_r01_1: the build hangs", out)
+        self.assertIn("line", self.stored()[0])
+
+    def test_the_suites_record_refuses_these_files(self):
+        with self.assertRaisesRegex(ValueError, "conformance_rejections.py records"):
+            conformance.jobs_and_programs(
+                [str(rejections.PROGRAMS / "list.cases.json")], 1
+            )
+
+    def test_malformed_files_are_refused(self):
+        self.write(self.case("a"), self.case("b"))
+        with self.assertRaisesRegex(ValueError, "x_r01_0 is also in"):
+            rejections.load([self.file])
+        self.file.write_text('{"template": "p.template", "cases": [], "more": 1}')
+        with self.assertRaisesRegex(ValueError, "unknown fields .'more'"):
+            rejections.load([self.file])
+
+    def test_no_files_and_bad_arguments_fail(self):
+        with mock.patch.object(rejections, "PROGRAMS", self.root / "none"):
+            code, out = self.run_quietly(rejections.main, ["check"])
+        self.assertEqual(code, 2)
+        self.assertIn("no program in", out)
+        self.assertEqual(self.run_quietly(rejections.main, ["record"])[0], 2)
+        gone = str(self.root / "gone")
+        self.assertEqual(
+            self.run_quietly(rejections.main, ["check", "--model", gone])[0], 2
+        )
 
 
 class Check(Files):
@@ -111,17 +154,22 @@ class Check(Files):
         self.write(self.case("x", accepted=True))
         self.assertEqual(self.check()[0], 1)
         self.assertEqual(self.check(says="", code=0)[0], 0)
+        self.assertIn("exits with 1", self.check(says="", code=1)[1])
 
     def test_a_program_needs_a_result(self):
         self.write(self.case("x"))
         self.assertIn("no recorded result", self.check()[1])
 
     def test_a_ruling_excuses_only_a_disagreement(self):
-        self.write(self.case("x", accepted=True, ruled="D-0001"))
+        self.write(self.case("x", accepted=True, excused="D-0001"))
         self.assertEqual(self.check()[0], 0)
         self.assertIn("excuses it no more", self.check(says="", code=0)[1])
-        self.write(self.case("x", accepted=True, ruled="D-9999"))
-        self.assertIn("D-9999 is not an entry", self.check()[1])
+        self.write(self.case("x", accepted=True, excused="D-9999"))
+        self.assertIn("D-9999 is neither an issue nor", self.check()[1])
+        self.write(self.case("x", accepted=True, excused="#12"))
+        self.assertEqual(self.check()[0], 0)
+        self.write(self.case("x", excused="#12"))
+        self.assertIn("no recorded result", self.check()[1])
 
     def test_rows_and_programs_must_match(self):
         self.write(self.case("x", line=2, diagnostic="bad"))
@@ -131,6 +179,8 @@ class Check(Files):
         rows = {"r01": "`a`", "r02": "`z`"}
         self.write(self.case("x", line=2, diagnostic="bad"), rows=rows)
         self.assertIn("r02 has no program", self.check()[1])
+        self.write(self.case("x", "x_r07_0", line=2, diagnostic="bad"))
+        self.assertIn("x_r07_0: its file has no row", self.check()[1])
 
 
 if __name__ == "__main__":
