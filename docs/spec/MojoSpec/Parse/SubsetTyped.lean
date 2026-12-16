@@ -75,8 +75,8 @@ step is outside the subset, and so is a slice of a user-defined struct
 that declares `__getitem__`. A $`\mathsf{Bool}`, a struct with no getter
 and an undeclared variable have errors of their own. Slicing a range
 gives `typeMismatch`, even in a reference binding. Slices of other
-values lie outside the subset. So do a `ref` bound to a strided list
-slice and a reference to a field of a range with no explicit step.
+values lie outside the subset. So does a `ref` bound to a strided
+list slice.
 If `var List` binds a range, the brackets in `List[i]()` and in an
 annotation such as `List[Int]` denote a subscript. Its index is checked.
 :::
@@ -96,12 +96,10 @@ method, a slice, and the operands and elements within. A statement's own
 expressions are walked, the target of an assignment included, but not
 the blocks it holds. A target is
 walked as `assigned` says. Each argument is examined with its parameter
-before the next one. A write to a field of a range with no explicit
-step, or passing the field to a `mut` or `ref` parameter, lies outside
-the subset. An ordinary `read` argument can use the field.
+before the next one.
 When $`e` gives a range and the annotation names the overloaded
 function, `var r: range = e` and passing $`e` to a parameter annotated
-with `range` also lie outside the subset. A variable, parameter,
+with `range` lie outside the subset. A variable, parameter,
 struct or function named `range` hides the standard library's name.
 An access on a copied range, such as `r.copy().end` or `iter(r).curr`,
 has a call as its receiver even when the copy has been given a temporary name.
@@ -162,7 +160,7 @@ MojoGrimoire.Parse.TyEnv.collectionIndex 15334865755082939207
 
 MojoGrimoire.Parse.TyEnv.rangeAnnotation 15162599814907718078
 
-MojoGrimoire.Parse.TyEnv.rangeArgOutside 476553505891221697
+MojoGrimoire.Parse.TyEnv.rangeArgOutside 16119884548179087900
 
 MojoGrimoire.Parse.rangeMemberOutside 6022382489547400401
 
@@ -182,7 +180,7 @@ MojoGrimoire.Parse.Stmt.typedOutside 3468692899283773335
 
 MojoGrimoire.Parse.foundTyped 5648563845792448933
 
-MojoGrimoire.Parse.Stmt.ownTypedOutside 11152957612362194725
+MojoGrimoire.Parse.Stmt.ownTypedOutside 6694781008962983987
 
 MojoGrimoire.Parse.Expr.listTypedOutside 15681191444427020491
 
@@ -204,7 +202,7 @@ MojoGrimoire.Parse.sliceBoundFits 2034031839966948191
 
 MojoGrimoire.Parse.TypedScope.sliceOutside 10797397628292768282
 
-MojoGrimoire.Parse.refBindingOutside 5724103589377313409
+MojoGrimoire.Parse.refBindingOutside 17385129380937550269
 
 MojoGrimoire.Parse.returnsValue 17990649279695124798
 

@@ -306,6 +306,13 @@
       "entry": "compiler-bugs/d0031.json"
     },
     {
+      "decision_log": "D-0032",
+      "issue": 239,
+      "title": "An optimized loop can skip a unit-step range that crosses the signed limit",
+      "suite_programs": [],
+      "entry": "compiler-bugs/d0032.json"
+    },
+    {
       "decision_log": null,
       "issue": 846,
       "title": "mojo build hangs on a struct field assigned in a loop with a conditional return and again after the loop",

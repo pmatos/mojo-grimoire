@@ -38,13 +38,17 @@ inductive RangeProgression where
   | finite (bounds : IntRange)
   | repeating (value : Int)
 
-/-- Read one live range as a progression. Construction uses the order
-of `RangeType.fields` and `Value.set` preserves it. A nonzero `idx`
-exhausts a strided range regardless of its bounds. -/
+/-- Read one live range as a progression. A unit-step cursor stops on
+equality. If a field write put the end behind the position, lift the
+end by one modulus for the count, then wrap the emitted integers
+(D-0032). A strided range instead uses ordered bounds and a nonzero
+`idx` exhausts it. The fields retain the order of `RangeType.fields`. -/
 def rangeProgression (t : RangeType) (fs : List (Name × Value)) : EvalM RangeProgression := do
   match t.form, fs with
   | .zero, [("curr", a), ("end", b)] | .sequential, [("start", a), ("end", b)] =>
-    return .finite ⟨← asInt a, ← asInt b, 1⟩
+    let start ← asInt a
+    let stop ← asInt b
+    return .finite ⟨start, if stop < start then stop + 2 ^ 64 else stop, 1⟩
   | .strided, [("start", a), ("end", b), ("step", s), ("idx", i)] =>
     let start ← asInt a
     if (← asInt i) != 0 then return .finite ⟨start, start, 1⟩
@@ -66,8 +70,8 @@ def writePosition (slot : Ref) (form : RangeForm) (pos : Int) : EvalM Unit := do
   writeRef ⟨slot.loc, slot.path ++ [.field head]⟩ (.int pos)
 
 /-- Take a single element from the caller's range. Even the last step
-adds the full stride, so the new position can pass the end. Wrapping
-sets the flag that keeps the wrapped value from restarting the range. -/
+adds the full stride, so a strided cursor can pass the end. Only a
+strided cursor sets an exhaustion flag when the sum wraps. -/
 def advanceRange (slot : Ref) : EvalM Value := do
   let (form, progression) ← readCursor slot
   match progression with
