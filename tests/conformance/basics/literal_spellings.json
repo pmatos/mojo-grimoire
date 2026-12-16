@@ -1,0 +1,10 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "0 0 0 1234 56789",
+    "5 3 56 493",
+    "255 175 11259375 0b_101"
+  ],
+  "class": null,
+  "diagnostic": null
+}

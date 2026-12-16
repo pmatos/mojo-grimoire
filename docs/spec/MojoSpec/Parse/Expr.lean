@@ -69,9 +69,9 @@ keywords `and`, `as`, `assert`, `break`, `case`, `class`,
 `continue`, `del`, `elif`, `else`, `except`, `finally`, `for`, `from`,
 `global`, `if`, `import`, `in`, `is`, `match`, `nonlocal`, `or`, `pass`,
 `raise`, `return`, `struct`, `trait`, `try`, `while`, `with`, `yield`,
-`__extension`, `__mlir_region`, `__match` and `__enum`. The end of a
-logical line, a change of indentation and a `;` that starts a line start
-no expression.
+`__extension`, `__mlir_region`, `__match` and `__enum`. A decimal point
+on its own, the end of a logical line, a change of indentation and a
+`;` that starts a line start no expression.
 :::
 
 :::readable MojoGrimoire.Parse.atListField
@@ -128,7 +128,9 @@ outside the subset. So $`p\,\hat{}`
 ends a chain, what follows it being an operator or the end of the
 expression, unless `.` follows it: then it is the place $`p\,\hat{}`,
 whose fields and methods the chain goes on to read, as in `p^.f` and
-`p^.m(…)`. The name after `.` may be a keyword (`memberName`). `fn`,
+`p^.m(…)`. The name after `.` may be a keyword (`memberName`). A
+missing name is a syntax error on the line of the dot, even when the
+next token is on a later line. `fn`,
 which is no longer part of Mojo, cannot start a primary expression
 (`fnRemoved`). The prelude name `List` starts a primary expression only before `[`
 or before a field (`atListField`).
@@ -154,13 +156,13 @@ MojoGrimoire.Parse.addOps 2473460508631056529
 
 MojoGrimoire.Parse.mulOps 3133180319673337101
 
-MojoGrimoire.Parse.acceptOp 6644768702880201118
+MojoGrimoire.Parse.acceptOp 11543880485101959789
 
 MojoGrimoire.Parse.nonOperandKeywords 7321819735596380591
 
-MojoGrimoire.Parse.startsOperand 16280166716698412130
+MojoGrimoire.Parse.startsOperand 17465104334408965562
 
-MojoGrimoire.Parse.stringRest 14582813791824462729
+MojoGrimoire.Parse.stringRest 17484254710870399495
 
 MojoGrimoire.Parse.expr 8344607956152728764
 
@@ -184,17 +186,17 @@ MojoGrimoire.Parse.unaryExpr 4578497636484029323
 
 MojoGrimoire.Parse.chain 12865393419011709922
 
-MojoGrimoire.Parse.trailers 1910154700341206165
+MojoGrimoire.Parse.trailers 11481449938289015007
 
-MojoGrimoire.Parse.primary 11659209461179935001
+MojoGrimoire.Parse.primary 14704373923019080515
 
 MojoGrimoire.Parse.exprList 8653207499783105768
 
-MojoGrimoire.Parse.sliceBound 12323027047737298433
+MojoGrimoire.Parse.sliceBound 2710762110542700896
 
 MojoGrimoire.Parse.Term.asPlace 12206517477329029625
 
-MojoGrimoire.Parse.collectionApplication 3511201484957758993
+MojoGrimoire.Parse.collectionApplication 13203773699634941705
 
-MojoGrimoire.Parse.atListField 9618001078910115397
+MojoGrimoire.Parse.atListField 194946800711876591
 ```

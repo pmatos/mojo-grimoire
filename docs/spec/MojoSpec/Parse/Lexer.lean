@@ -37,6 +37,7 @@ $$`\begin{array}{lcl}
  & \mid & n \\
  & \mid & \mathit{string} \\
  & \mid & \mathit{symbol} \\
+ & \mid & \mathsf{decimalPoint} \\
  & \mid & \mathsf{lineSemi}~c \\
  & \mid & \mathsf{newline} \\
  & \mid & \mathsf{indent}~c \\
@@ -44,8 +45,8 @@ $$`\begin{array}{lcl}
 \end{array}`
 
 A token is a name or keyword, a natural-number literal, a string literal,
-a symbol, a `;` that starts a line, with the line's indentation $`c`, the
-end of a logical line, or a change of indentation, where
+a symbol, a decimal point, a `;` that starts a line with indentation
+$`c`, the end of a logical line, or a change of indentation, where
 $`\mathsf{indent}~c` gives the new indentation $`c`. Each token
 carries the line it starts on, counted from 1. A syntax error, in the
 tokens or in the grammar, gives a line and a message.
@@ -60,6 +61,42 @@ A name starts with a letter or `_` and continues with letters,
 digits and `_`.
 :::
 
+:::readable MojoGrimoire.Parse.digitValue MojoGrimoire.Parse.scanInteger MojoGrimoire.Parse.scanInteger.inBase MojoGrimoire.Parse.scanInteger.digits MojoGrimoire.Parse.decimalSuffix
+*Integer literals.* Each literal denotes an exact natural number.
+The sign in `-0xF` is a separate operator. A decimal literal starts with
+a nonzero digit, or consists entirely of zeros, ignoring underscores.
+The prefixes `0b`, `0o` and `0x` select binary, octal and hexadecimal.
+The prefix letter may be upper case. Each prefix requires at least one
+digit of that base. In hexadecimal, `a` through `f` and `A` through `F`
+stand for ten through fifteen.
+
+Underscores may repeat, follow a prefix or end a literal. For example,
+`1__5_`, `0B_1111`, `0o17` and `0Xf` all denote fifteen. An initial
+underscore starts a name. Read as many digits of the base and underscores
+as possible. In `0x1e+2`, the `e` is a digit, so the sum is thirty-two.
+
+A nonzero digit immediately after an initial `0` is a syntax error. A
+run of zeros and underscores ends before a nonzero digit, so `007` and
+`0_7` each give two adjacent numbers, a syntax error where a single
+argument is expected. In the same way, `0b102` gives two numbers, but
+`0b2` has no binary digit and is an error in the text itself.
+
+A fraction or exponent cannot be attached to a prefixed integer. In
+`0xff.copy()` and `0b1e2`, the initial zero stands alone, followed by
+a name. A call with either as its argument fails on the line of the
+prefix. In `01.1` the initial `01` is already an error. The digits
+after the dot in `1.01` or after the sign in `1e-01` do not start
+another integer.
+
+A dot immediately after a decimal numeral or immediately before a
+fractional digit is a decimal point. In `1_2.copy()` the point belongs
+to the number, so `copy` starts a new name. In `1_2 .copy()` and
+`(1_2).copy()` the dot introduces a member name. After any point
+attached to a number, groups of three dots stay together. Thus in
+`...01` the `01` starts a new integer, while in `....01` the fourth
+dot starts a fractional part.
+:::
+
 :::readable MojoGrimoire.Parse.escapeDigits MojoGrimoire.Parse.stringEscape
 *Definition: escapes.* A backslash followed by `'`, `"` or `\` gives
 that character. The escapes `\a`, `\b`, `\f`, `\n`, `\r`, `\t` and `\v`
@@ -69,6 +106,7 @@ horizontal tab and vertical tab.
 A backslash followed by one to three octal digits gives the character
 with that number. The longest such sequence wins. The forms `\x`, `\u`
 and `\U` take exactly two, four and eight hexadecimal digits respectively.
+An underscore never counts as part of a numeric escape.
 All three denote a Unicode scalar value, as does an octal escape.
 For example, `\xE9`, `\351` and `\u00E9` all denote `é`.
 A short hexadecimal escape, a surrogate, a value above `U+10FFFF` or
@@ -93,8 +131,8 @@ An ordinary string must otherwise close on its opening line.
 
 :::readable MojoGrimoire.Parse.lexChars MojoGrimoire.Parse.lexLine
 *Definition: the tokens of a line.* Read characters from left to right.
-Outside a string, blanks are skipped and `#` ends the line. Digits make
-an integer literal, and a name start makes a name. Quotes start a string
+Outside a string, blanks are skipped and `#` ends the line. A digit starts
+a number. A letter or `_` starts a name. Quotes start a string
 literal, whose token carries its opening line. A token after its closing
 delimiter starts on the line where it closes, regardless of how many
 line breaks the string denotes. Anything else is the longest symbol that
@@ -124,17 +162,18 @@ $`\mathsf{newline}` ends the tokens. A string still open there is a syntax
 error, "unterminated string", on the line where it opens.
 
 The tokens of a file (`Lexed`) keep two errors apart. An error in the
-characters, such as an unterminated string or an unexpected character, ends
-the tokens before the line that started the open string, or before the
-offending line when no string was open. The first dedent to no indentation
-on the stack closes the deeper blocks and opens one at its own indentation,
-so that it is not at file scope. The tokens continue up to the final
-dedents and newline (`closeFile`). `lexAll` gives both errors, and `lex`
-the tokens of a file that has neither.
+characters, such as an unterminated string, an unexpected character or an
+integer prefix with no digit, ends the tokens before the line that started
+the open string, or before the offending line when no string was open.
+The first dedent to no indentation on the stack closes the deeper blocks
+and opens one at its own indentation, so that it is not at file scope.
+The tokens continue up to the final dedents and newline (`closeFile`).
+`lexAll` gives both errors, and `lex` the tokens of a file that has
+neither.
 :::
 
 ```pins
-MojoGrimoire.Parse.Tok 12525941251584833191
+MojoGrimoire.Parse.Tok 2651584579250610901
 
 MojoGrimoire.Parse.Token 16025196878780415509
 
@@ -146,7 +185,17 @@ MojoGrimoire.Parse.isNameStart 12145746076763411351
 
 MojoGrimoire.Parse.isNameChar 15688081334514981233
 
-MojoGrimoire.Parse.lexChars 8476513848368815809
+MojoGrimoire.Parse.digitValue 11018200215309589969
+
+MojoGrimoire.Parse.scanInteger 8626130328572561385
+
+MojoGrimoire.Parse.scanInteger.inBase 12228395590794949617
+
+MojoGrimoire.Parse.scanInteger.digits 126593853499279596
+
+MojoGrimoire.Parse.decimalSuffix 1424630665352552456
+
+MojoGrimoire.Parse.lexChars 2266910574855931644
 
 MojoGrimoire.Parse.lexLine 519862990473535579
 
@@ -158,13 +207,13 @@ MojoGrimoire.Parse.Lexed 13129974476422489918
 
 MojoGrimoire.Parse.closeFile 307283186169179849
 
-MojoGrimoire.Parse.lexLines 1976662648473381922
+MojoGrimoire.Parse.lexLines 9613310235313495392
 
 MojoGrimoire.Parse.lexAll 6744218720785272609
 
 MojoGrimoire.Parse.lex 17285273820386171393
 
-MojoGrimoire.Parse.escapeDigits 3093406604052247420
+MojoGrimoire.Parse.escapeDigits 8161573438408673474
 
 MojoGrimoire.Parse.stringEscape 3429327519834642033
 
