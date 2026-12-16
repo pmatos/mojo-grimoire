@@ -21,9 +21,16 @@ Widened arithmetic for a byte format or `BFloat16` first rounds to
 `Float32`. Conversion back saturates a byte result and takes a
 subnormal `Float32` to signed zero for `BFloat16`.
 
-For example, the fourth power of `448` in `Float8_e4m3fn` gives NaN by
-direct rounding. With widened arithmetic the square saturates to `448`
-and so does the fourth power.
+For a local byte value, use direct rounding for the fourth power of
+the largest finite value and the reciprocal of positive zero. Both give
+positive infinity in `Float8_e5m2` and NaN in `Float8_e4m3fn`,
+`Float8_e4m3fnuz` and `Float8_e5m2fnuz`.
+
+When the maximum and positive zero come from a list indexed in a
+loop, both powers use widened arithmetic and saturate to the maximum.
+The seventeenth power of the local maximum also saturates. For example,
+in `Float8_e4m3fn` the widened square of `448` saturates to `448`, so
+each subsequent squaring gives `448` again.
 :::
 
 :::readable MojoGrimoire.Core.ScalarFloat.powInt (pin := MojoGrimoire.Core.ScalarInt.toInt) (pin := MojoGrimoire.Core.ScalarInt.ofInt) (pin := MojoGrimoire.Core.FloatNumber.literalPlus) (pin := MojoGrimoire.Core.FloatNumber.mul) (pin := MojoGrimoire.Core.FloatNumber.div) (pin := MojoGrimoire.Core.FloatPowerMode.round)
@@ -43,10 +50,11 @@ A negative exponent takes the reciprocal after these multiplications.
 For example, `Float16(2) ** -16` gives zero because the positive
 power has already rounded to infinity.
 
-For a `BFloat16` base and exponents `1` and `-1`, a widened variant
-takes the base itself as the first power, still using widened division
-for its reciprocal. In this variant $`2^{-127}` raised to `1` is unchanged,
-and the reciprocal of $`2^{127}` is zero.
+For a `BFloat16` base and exponents `1` and `-1`, keep representable
+subnormal inputs and results with their sign. The first power of
+$`2^{-127}` is unchanged and its reciprocal is $`2^{127}`. The
+reciprocal of $`2^{127}` is the subnormal $`2^{-127}`, which a
+widened division followed by conversion to signed zero would lose.
 :::
 
 ```pins
