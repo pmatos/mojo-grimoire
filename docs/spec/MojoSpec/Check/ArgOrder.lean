@@ -41,7 +41,7 @@ right of an operator comes once all its elements are typed, so
 the literal that holds it is, as a whole. Of the elements of a literal
 that stands, only a literal stands too (`asElement`). The elements of a literal passed
 to $`\mathsf{len}` are all matched before an error of the tier of copies is
-reported (`tierLast`). A literal as the index of a list fits no
+reported (`tierLast`). A literal as the index of a list or range fits no
 `__getitem__`, and that misfit comes before the copies that its match
 makes, but after an error in an element's own expression, such as a copy
 that a call inside it makes (`listIndexOrder`, `misfitBeforeCopies`). An index of an array, or
@@ -128,7 +128,7 @@ MojoGrimoire.Check.retryCopies 2639906669350571507
 
 MojoGrimoire.Check.misfitBeforeCopies 10239906107327435824
 
-MojoGrimoire.Check.listIndexOrder 272378424252250828
+MojoGrimoire.Check.listIndexOrder 14514557277036112596
 
 MojoGrimoire.Check.tierLast 8849857721715736966
 
@@ -154,7 +154,7 @@ MojoGrimoire.Check.resultArg 9571414908495880355
 
 MojoGrimoire.Check.valueArg 4421967260095944542
 
-MojoGrimoire.Check.passExprArg 4534340981753985034
+MojoGrimoire.Check.passExprArg 5682113640331186147
 
 MojoGrimoire.Check.passTransferArg 17968217370179999534
 
@@ -171,4 +171,6 @@ MojoGrimoire.Check.valueAt 16246897245702525817
 MojoGrimoire.Check.funRefAt 8200602720108332535
 
 MojoGrimoire.Check.valueAt_of_ne 258206986263261534
+
+MojoGrimoire.Check.asElement 1459638424109451345
 ```

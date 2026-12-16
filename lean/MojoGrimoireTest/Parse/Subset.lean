@@ -89,8 +89,8 @@ private def inMain (body : List String) : List String :=
 #guard outside (inMain ["var r: range = range(3)"]) 7 outsideRange
 #guard outside (inMain ["print(len(range(3)))"]) 7 outsideRange
 
--- A length and a mutable argument use different exclusions. The
--- first in the text wins for all three ways to call a function.
+-- Passing a mutable range field is allowed in both positions. The
+-- length still falls outside in all three ways to call a function.
 private def rangeArguments (params args message : String) : Bool :=
   let f := ["def change(" ++ params ++ "):", "    y = n"]
   let method := ["@fieldwise_init", "struct Setter(Copyable):", "    var x: Int",
@@ -101,8 +101,12 @@ private def rangeArguments (params args message : String) : Bool :=
     outside (method ++ entry ++ ["    var s = Setter(1)", "    s.change(" ++ args ++ ")"]) 9 message
 
 #guard rangeArguments "n: Int, mut y: Int" "len(r), r.end" outsideRange
-#guard rangeArguments "mut y: Int, n: Int" "r.end, len(r)"
-  "a write or reference to a field of a range with no explicit step"
+#guard rangeArguments "mut y: Int, n: Int" "r.end, len(r)" outsideRange
+
+-- For two excluded arguments the first wins, even when it is the
+-- parameter's annotation that puts the argument outside the subset.
+#guard rangeArguments "y: range, n: Int" "r, r.dtype" outsideRange
+#guard rangeArguments "n: Int, y: range" "r.dtype, r" "the compile-time member `dtype`"
 #guard runLines (inMain ["var xs = List[Int](range(3), 4)"]) ==
   some (.rejected ⟨"main", .noMatchingInit (.list .int)⟩)
 #guard runLines (inMain ["var xs = List[Int](range(range(3)))"]) ==

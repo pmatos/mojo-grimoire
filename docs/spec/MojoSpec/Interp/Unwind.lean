@@ -35,7 +35,7 @@ call are.
 ```pins
 MojoGrimoire.Interp.searchTemps 11827158457213426093
 
-MojoGrimoire.Interp.loadOrRelease 16829567766208746603
+MojoGrimoire.Interp.loadOrRelease 17721886170319410418
 
 MojoGrimoire.Interp.dropArg 5308077904424387768
 
@@ -46,4 +46,6 @@ MojoGrimoire.Interp.loadPending 11495041362948854933
 MojoGrimoire.Interp.fieldwiseValue 6968187469502423385
 
 MojoGrimoire.Interp.dropOnRaise 4333757272236511293
+
+MojoGrimoire.Interp.releasing 7850869291647379489
 ```

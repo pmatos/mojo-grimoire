@@ -60,12 +60,22 @@ format. For example, `Float16(65520.0)` gives infinity, `Float16(70000.0)`
 gives NaN and `Float16(1000000.0)` gives infinity.
 :::
 
-:::readable MojoGrimoire.Core.ScalarFloat.cast MojoGrimoire.Core.ScalarFloat.ofInt (pin := MojoGrimoire.Core.FloatFormat.overflow)
+:::readable MojoGrimoire.Core.ScalarFloat.cast MojoGrimoire.Core.ScalarFloat.ofInt (pin := MojoGrimoire.Core.FloatFormat.overflow) (pin := MojoGrimoire.Core.ScalarFloat.round)
 A cast to the same format keeps every bit. A direct conversion to
 `Float64`, `Float32`, `Float16` or `BFloat16` rounds the stored value
 to the destination precision. A cast to a different eight-bit format
 uses `Float32` precision first, then rounds with saturation. A stored
 integer uses its mathematical value.
+
+For a direct cast to `BFloat16`, round a finite operand once, to
+nearest with ties to even. This applies equally to local variables,
+arguments and values in a loop. A `Float64` of `1.0039062500000002`
+rounds up to `1.0078125`. Storing that input in a `Float32` first
+gives exactly `1.00390625`, a midpoint that rounds to `1.0`.
+
+Keep the sign and any representable subnormal result. For example,
+the `Float32` value of `-2.890493e-39` rounds to the `BFloat16`
+value $`-31 \times 2^{-133}`.
 :::
 
 :::readable MojoGrimoire.Core.ScalarFloat.castNaN (pin := MojoGrimoire.Core.FloatFormat.nan) (pin := MojoGrimoire.Core.FloatFormat.hasInfinity) (pin := MojoGrimoire.Core.FloatFormat.unsignedZero)
@@ -90,17 +100,19 @@ appends sixteen zeros, leaving the quiet bit unchanged. Narrowing
 :::
 
 :::readable MojoGrimoire.Core.ScalarFloat.runtimeBFloat16 MojoGrimoire.Core.ScalarFloat.ofRuntimeInt (pin := MojoGrimoire.Core.ScalarInt.toInt)
-There is also a run-time conversion to `BFloat16`. It first rounds
-a `Float64` or integer input to `Float32`, then rounds the result to
-`BFloat16`. This second rounding preserves subnormals. A `Float64`
-NaN retains its sign and takes a fraction with only the quiet bit set.
-For an input already in `Float32`, a subnormal becomes signed zero.
-Other inputs follow the run-time NaN rule or round directly.
+Widened arithmetic can use a separate narrowing step to `BFloat16`.
+On a `Float32` input this takes a subnormal to signed zero. For
+comparison, the two-step calculation on a `Float64` input rounds
+first to `Float32`, then to `BFloat16`, keeping subnormals in this
+second rounding. A `Float64` NaN retains its sign and takes a fraction
+with only the quiet bit set. Other inputs follow the run-time NaN
+rule or round directly.
 
-For instance, $`33685505` lies one above the midpoint between two
-`BFloat16` numbers. A direct conversion rounds it up. Rounding first
-to `Float32` places it on the midpoint, so the final rounding selects
-the lower, even neighbour.
+A run-time integer conversion to `BFloat16` rounds the integer to
+`Float32` first. For instance, $`33685505` lies one above the
+midpoint between two `BFloat16` numbers. A direct conversion rounds it
+up. Rounding first to `Float32` places it on the midpoint, so the final
+rounding selects the lower, even neighbour.
 :::
 
 :::readable MojoGrimoire.Core.ScalarFloat.toIntIfFits? (pin := MojoGrimoire.Core.FloatNumber.truncate?) (pin := MojoGrimoire.Core.ScalarInt.ofInt) (pin := MojoGrimoire.Core.ScalarInt.toInt)

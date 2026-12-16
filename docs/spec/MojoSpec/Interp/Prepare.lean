@@ -17,6 +17,17 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
+:::readable MojoGrimoire.Interp.indexedRef MojoGrimoire.Interp.Result.location MojoGrimoire.Interp.placePart (pin := MojoGrimoire.Interp.Result.read)
+*An indexed place.* A list or array index locates the element at
+that position. The one lane of an `Int` shares its location. A range
+subscript gives an integer value. In `r[i][0]`, the range is located
+before evaluating `i` and read after it. The resulting integer is
+fixed before its lane index is evaluated. A reference to that lane
+requires a temporary. A call at the root of a place runs once when
+that operand is reached. Its reference keeps its location, and a
+value supplied as a place receives fresh storage.
+:::
+
 :::readable MojoGrimoire.Interp.inPlace MojoGrimoire.Interp.callParams MojoGrimoire.Interp.methodParams MojoGrimoire.Interp.receiverPending
 *Rule: a transfer into a `var` origin.* When the result names a `var`
 parameter and its argument is a transfer, argument preparation passes
@@ -77,7 +88,7 @@ MojoGrimoire.Interp.callParams 5302248982974667824
 
 MojoGrimoire.Interp.inPlace 4724891439204805953
 
-MojoGrimoire.Interp.prepareArg 15550121048056910957
+MojoGrimoire.Interp.prepareArg 5571665800319871589
 
 MojoGrimoire.Interp.intElemAt 8698936210793900520
 
@@ -92,4 +103,11 @@ MojoGrimoire.Interp.seqMethodCall 15482143194569003250
 MojoGrimoire.Interp.readMethodArg 17267423928797190947
 
 MojoGrimoire.Interp.seqMethodValue 13450449254334187177
+MojoGrimoire.Interp.indexedRef 6647614234217393681
+
+MojoGrimoire.Interp.placePart 11611937876996807550
+
+MojoGrimoire.Interp.Result.location 10963503869726161875
+
+MojoGrimoire.Interp.Result.read 5244229365969528984
 ```

@@ -32,72 +32,74 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- The innermost variable named `x`, including a declaration that
 `unshadow` renamed in a nested block. -/
 def TyEnv.sourceVar (env : TyEnv) (x : Name) : Option (Name × Ty) :=
-  env.vars.find? fun v => v.1 == x || v.1.startsWith (x ++ "$shadow")
+  env.vars.find? fun v => bindsSourceName x v.1
 
-/-- The mark on a type-shaped subscript such as `List[i]()` when `List`
-is a range. In an expression the subscript lies outside the subset, even
-when the call that follows it would fail (#239). -/
-def rangeIndexMark : Name := "$rangeIndex"
-
-/-- The element in a written `List[u]` or `Array[u, n]` when the name
-`x` may denote a variable. The marked element keeps the error in the
-type phase's ordinary order (`hiddenTypeError`). A receiver without a
-getter fails before the index. Otherwise an unknown index comes first.
-A variable as the one index can give a value but cannot give a type. -/
-def TyEnv.collectionIndex (prog : Program) (env : TyEnv) (x : Name) (u : Ty)
-    (expression : Bool) : Ty := Id.run do
-  let some (name, receiver) := env.sourceVar x | return u
-  if !expression && env.localRefs.contains name then return hiddenTy x
-  if expression && ((rangeType? receiver).isSome || u.hidden == some rangeIndexMark) then
-    return hiddenTy rangeIndexMark
+/-- Resolve an application of a collection name. Keep the written
+type or its error, and the type of the value supplied as an index
+to an enclosing subscript. A receiver without a getter fails before
+the index. Otherwise an unknown index comes first. -/
+def TyEnv.collectionIndex (prog : Program) (env : TyEnv) (x : Name)
+    (arg : Ty × Option Ty) (expression : Bool) : Ty × Option Ty := Id.run do
+  let (u, index) := arg
+  let mark := fun name => (hiddenTy name, none)
+  let some (name, receiver) := env.sourceVar x | return (u, none)
+  if !expression && env.localRefs.contains name then return mark x
+  let getter := declaredMethod prog (some receiver) "__getitem__"
   match receiver with
-  | .bool => return hiddenTy "$indexBool"
-  | .noneType => return hiddenTy "$indexNone"
+  | .bool => return mark "$indexBool"
+  | .noneType => return mark "$indexNone"
   | .struct s =>
     unless (rangeType? receiver).isSome || hasMethod prog receiver "__getitem__" do
-      if hasMethod prog receiver "__setitem__" then return hiddenTy ("$setterOnly:" ++ s)
-      return hiddenTy ("$indexStruct:" ++ s)
+      if hasMethod prog receiver "__setitem__" then return mark ("$setterOnly:" ++ s)
+      return mark ("$indexStruct:" ++ s)
   | _ => pure ()
-  let index := u.hidden.bind env.sourceVar
-  if index.isNone && (typeNameError prog u).isSome then return u
-  if let some (_, t) := index then
+  if index.isNone && (typeNameError prog u).isSome then return (u, none)
+  if let some t := index then
     if x == "List" then
-      if t != .int then
-        return hiddenTy (if receiver matches .list _ | .array .. then "$indexList" else "$indexType")
-      if expression then return hiddenTy "$callInt"
-      return u
+      let expected := (getter.bind fun g => otherParam g.2).map (·.ty)
+      if t != expected.getD .int then
+        return mark (if receiver matches .list _ | .array .. then "$indexList" else "$indexType")
+      if expression then
+        let result := (getter.map fun g => g.2.result) <|> env.indexResult (some receiver)
+        return (hiddenTy "$callInt", result)
+      return (u, none)
   match receiver with
-  | .list _ => return hiddenTy "$indexList"
-  | .array .. => return hiddenTy (if index.isSome then "$indexList" else "$indexArray")
-  | _ => return hiddenTy (if x == "Array" then "$indexPair" else "$indexType")
+  | .list _ => return mark "$indexList"
+  | .array .. => return mark (if index.isSome then "$indexList" else "$indexArray")
+  | _ => return mark (if x == "Array" then "$indexPair" else "$indexType")
 
 mutual
-/-- Resolve the collection names in a written type, from the inside
-out, in the scope of its declaration. In an expression the index of
-a subscript is itself an expression, but the parameter of a collection
-type is a type. Inferred literal types never pass through here. -/
-def TyEnv.collectionType (prog : Program) (env : TyEnv) (expression : Bool) : Ty → Ty
+/-- Resolve written types from the inside out. In a subscript on
+a value a nested application can supply its index, as `List[i]` does
+in `Array[List[i], n]`. A collection type still expects a type. -/
+def TyEnv.collectionUse (prog : Program) (env : TyEnv) (expression : Bool) : Ty → Ty × Option Ty
   | .list t =>
     let nested := expression && (env.sourceVar "List").isSome
-    .list (env.collectionIndex prog "List" (env.collectionType prog nested t) expression)
+    let (u, value) := env.collectionIndex prog "List" (env.collectionUse prog nested t) expression
+    (.list u, value)
   | .array t n =>
     let nested := expression && (env.sourceVar "Array").isSome
-    .array (env.collectionIndex prog "Array" (env.collectionType prog nested t) expression) n
+    let (u, value) := env.collectionIndex prog "Array" (env.collectionUse prog nested t) expression
+    (.array u n, value)
   | .fn ps r raises =>
     let (ps, inner) := env.collectionParams prog ps
-    .fn ps (inner.collectionType prog false r) raises
-  | t => t
+    (.fn ps (inner.collectionUse prog false r).1 raises, none)
+  | t => (t, (t.hidden.bind env.sourceVar).map Prod.snd)
 
 /-- Resolve each type before adding its name to the scope in which
 `List` or `Array` can denote a value. The final scope is for the result. -/
 def TyEnv.collectionParams (prog : Program) (env : TyEnv) : FnParams → FnParams × TyEnv
   | .nil => (.nil, env)
   | .cons x c t ps =>
-    let t := env.collectionType prog false t
+    let t := (env.collectionUse prog false t).1
     let inner := x.elim env fun name => env.push name t
     let (ps, result) := inner.collectionParams prog ps
     (.cons x c t ps, result)
 end
+
+/-- At the outermost application only its type or diagnostic is needed. -/
+def TyEnv.collectionType (prog : Program) (env : TyEnv) (expression : Bool) (t : Ty) : Ty :=
+  (env.collectionUse prog expression t).1
 
 /-- Resolve a signature's collection names using only preceding
 parameters, including every parameter for the result. -/

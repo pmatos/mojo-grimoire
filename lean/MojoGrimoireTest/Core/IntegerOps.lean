@@ -22,6 +22,74 @@ private def fails (op : IntOp) (x y : ScalarInt) (expected : IntOpError) : Bool 
   | .error e => e == expected
   | .ok _ => false
 
+-- Comparisons convert either literal to the other operand's type.
+-- At each width the low bits of the large literal give 5. The sign
+-- bit orders below 5 only for signed types.
+private def convertedOrder (left : IntOperand) (x : Int) (right : IntOperand) (y : Int) :
+    Option Ordering := do
+  let .scalars l r := left.common right | none
+  (scalar l x).order? (scalar r y)
+
+#guard IntOperand.common .literal .literal == .literals
+#guard IntKind.all.all fun k =>
+  let t := IntOperand.scalar k
+  let modulus : Int := 2 ^ k.width
+  let high := modulus / 2
+  convertedOrder .literal (modulus + 5) t 5 == some .eq &&
+  convertedOrder t 5 .literal (modulus + 5) == some .eq &&
+  convertedOrder .literal high t 5 == some (if k.signed then .lt else .gt) &&
+  convertedOrder t 5 .literal high == some (if k.signed then .gt else .lt)
+
+-- Assignment happens before evaluation. A literal pair stays exact,
+-- including the base and exponent of a power.
+private def ordinary : List IntOp :=
+  [.add, .sub, .mul, .floorDiv, .mod, .bitAnd, .bitOr, .bitXor, .shiftLeft, .shiftRight]
+
+#guard (IntOp.pow :: ordinary).all fun op => op.operands .literal .literal == .literals
+
+#guard IntKind.all.all fun k =>
+  let t := IntOperand.scalar k
+  IntOp.pow.operands .literal t == .scalars .int k &&
+  IntOp.pow.operands t .literal == .scalars k .int &&
+  ordinary.all fun op =>
+    op.operands .literal t == .scalars k k && op.operands t .literal == .scalars k k
+
+#guard IntKind.all.all fun l => IntKind.all.all fun r =>
+  let left := IntOperand.scalar l
+  let right := IntOperand.scalar r
+  let same := l == r
+  let expected : IntOperands := if same then .scalars l r else .mismatch l r
+  left.common right == expected &&
+  (scalar l 5).order? (scalar r 5) == (if same then some .eq else none) &&
+  IntOp.pow.operands left right == .scalars l r && IntOp.pow.accepts l r &&
+  ordinary.all fun op =>
+    op.operands left right == expected && op.accepts l r == same
+
+-- The result has the assigned base's type. A shift first narrows
+-- the count to the shifted type. A literal exponent instead takes Int.
+private def converted (op : IntOp) (left : IntOperand) (x : Int) (right : IntOperand) (y : Int) :
+    Option (IntKind × Int) := do
+  let .scalars l r := op.operands left right | none
+  let result ← (op.eval (scalar l x) (scalar r y)).toOption
+  return (result.kind, result.toInt)
+
+#guard converted .pow .literal 2 (.scalar .int8) 7 == some (.int, 128)
+#guard converted .shiftLeft .literal 1 (.scalar .int8) 7 == some (.int8, -128)
+#guard converted .shiftRight .literal 255 (.scalar .int8) 7 == some (.int8, -1)
+#guard converted .shiftRight .literal 255 (.scalar .uint8) 7 == some (.uint8, 1)
+#guard converted .shiftLeft (.scalar .int8) 5 .literal 257 == some (.int8, 10)
+#guard converted .pow (.scalar .int8) 2 .literal 256 == some (.int8, 0)
+#guard converted .pow (.scalar .int8) 2 .literal (2 ^ 64 + 1) == some (.int8, 2)
+
+-- These operations expose conversion before the arithmetic, including
+-- when the scalar uses the equivalent one-lane spelling.
+#guard match IntKind.ofDType? "int8" 1 with
+  | some k =>
+    converted .floorDiv (.scalar k) 5 .literal 254 == some (.int8, -3) &&
+    converted .mod .literal 128 (.scalar k) 5 == some (.int8, 2) &&
+    converted .bitOr (.scalar k) 5 .literal 130 == some (.int8, -121)
+  | none => false
+
 -- Wrapping and reinterpreting the result at each width.
 #guard IntKind.all.all fun k =>
   let modulus : Int := 2 ^ k.width

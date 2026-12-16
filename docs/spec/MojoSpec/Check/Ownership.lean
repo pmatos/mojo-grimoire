@@ -54,7 +54,7 @@ Every annotated destruction checks the slot it names. The destructions around an
 :::
 
 :::readable MojoGrimoire.Check.readBorrowingArgs MojoGrimoire.Check.checkPreCall MojoGrimoire.Check.checkCleanup
-A call loads its arguments, performs its pre-call destruction, and still needs the places it borrows when the callee starts. An ordinary by-value argument was already loaded. A named scalar literal passes its filled cell by place, so the cell must still be readable when the callee binds it, after sibling getters and pre-call destructions. A borrowed argument cannot overlap the old referent destroyed for an in-place result. Later destructions are checked after the call. A deferred getter or literal carries its entire sequence to its load.
+A call loads its arguments, performs its pre-call destruction, and still needs the places it borrows when the callee starts. An ordinary by-value argument was already loaded. A named scalar literal passes its filled cell by place, so the cell must still be readable when the callee binds it, after sibling getters and pre-call destructions. A borrowed argument cannot overlap the old referent destroyed for an in-place result. Later destructions are checked after the call. A deferred getter or literal carries its entire sequence to its load. An inner literal of one that stands is not deferred: it makes its own drops once it is built.
 :::
 
 ```pins
@@ -70,7 +70,7 @@ MojoGrimoire.Check.checkGetterLoads 10014735489757847224
 
 MojoGrimoire.Check.finishGetterLoads 6564530859392267186
 
-MojoGrimoire.Check.loadLiteral 17352504147792269489
+MojoGrimoire.Check.loadLiteral 16765531391820185605
 
 MojoGrimoire.Check.finishCallWith 12373947535169993810
 
@@ -112,9 +112,9 @@ MojoGrimoire.Check.readBorrowingArgs 476909633168311118
 
 MojoGrimoire.Check.checkPreCall 3165851246931860702
 
-MojoGrimoire.Check.checkCleanup 835540494006834251
+MojoGrimoire.Check.checkCleanup 13342211454959239082
 
-MojoGrimoire.Check.buildArg 8404199541898782797
+MojoGrimoire.Check.buildArg 14074350909889408712
 
-MojoGrimoire.Check.argLocs 4436571900693062185
+MojoGrimoire.Check.argLocs 6288981258248988682
 ```

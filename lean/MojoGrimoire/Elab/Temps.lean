@@ -5,8 +5,8 @@ The temporaries that a returned reference may point into (#80).
 
 A call that returns a reference may take a temporary as an origin
 argument: an argument that is neither a place nor a call that returns a
-reference, such as `T(1)` in `same(T(1))`, or a place through the element
-of an `Int`, which the compiler passes as a temporary (#222). Mojo keeps such a temporary
+reference, such as `T(1)` in `same(T(1))`, or a place through an integer
+lane or a range element (#222, #239). Mojo keeps such a temporary
 alive as it would an unnamed local variable declared where the argument is
 evaluated: until the last use of the reference that points into it. It
 then destroys it with the other values that die there, as the one declared
@@ -35,15 +35,14 @@ namespace MojoGrimoire.Elab
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- Whether the place is the element of an `Int`, `k[i]`: its base is an
-`Int`, so it has no memory origin and its value is a temporary (#127,
-#222). -/
+/-- Whether the place is an integer lane or range element, both
+temporaries without an origin in the base (#127, #222, #239). -/
 def intElemPlace (prog : Program) (env : TyEnv) : Place → Bool
-  | .index q _ => placeTyOf prog env q == some .int
+  | .index q _ => (placeTyOf prog env q).any computedElement
   | _ => false
 
 /-- Whether the origin argument `e` is a temporary that gets a hidden
-variable: a place through the element of an `Int`, or neither a place nor a
+variable: an integer lane or range element, or neither a place nor a
 call of a function or a method that returns a reference. A subscript that
 Mojo reads late is one too: its getter fills the variable when the operand
 is read (#378). -/

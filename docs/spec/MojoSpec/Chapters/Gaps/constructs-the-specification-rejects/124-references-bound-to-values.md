@@ -15,8 +15,11 @@ The compiler binds `ref r = e` to a temporary when `e` is a value
 The specification rejects this binding as `notAReference`.
 
 The same gap applies to a copied integer. For example, after
-`var r = range(3)` the compiler accepts `ref x = r.end.copy()` and lets
-the program change `x`. A copy of the range itself, as in
+`var r = range(3)` the compiler accepts `ref x = r.end.copy()`,
+`ref x = r[1].copy()` and `ref x = r[1][0].copy()` and lets the program
+change `x` independently of the range. The specification rejects
+each binding as `notAReference`.
+A copy of the range itself, as in
 `ref x = r.copy()`, already has independent mutable storage in both.
 
 An `Int` that a call gives, as `len(xs)` or `xs.byte_length()` does, has

@@ -347,7 +347,7 @@ def listSubscript (prog : Program) (env : TyEnv) (typed : Thunk (List (Expr × O
     else
       let es := if (sliced m).isSome then args.get else literalsInTurn prog (env.refResult prog) raw args.get
       if m == "index" then (env.indexCall prog p es, res) else call es
-  | _, _, _ => if m == arrayGetName then call (typed.get.map (·.1)) else call args.get
+  | _, _, _ => if genericIndexArg pt m then call (typed.get.map (·.1)) else call args.get
 
 /-- The name of the method `m` called on a value of type `pt` with the
 arguments `args`, inferred as `typed`: a call of an array's `concat` whose

@@ -58,29 +58,21 @@ def destroyOwned (prog : Program) (fuel : Nat) (env : Env) : EvalM Unit :=
   | n + 1 => nested 1 <| env.reverse.forM fun (_, b) => do
     if b.owned then destroyRef b.ref (destroy prog n) (ifPresent := true)
 
-/-- The reference that `p` names, its index checked (#127). -/
+/-- What `p` gives: a location, or the computed element of a range. -/
+def placeResult (prog : Program) (fuel : Nat) (env : Env) (p : Place) : EvalM Result :=
+  match fuel with
+  | 0 => fail .outOfFuel
+  | n + 1 => nested 1 <|
+    placePart prog env (placeResult prog n env) (evalExpr prog n env) (evalResult prog n env) p
+
+/-- The reference that `p` names, its index checked (#127). Only
+a reference consumer needs a cell for a computed element. -/
 def placeRef (prog : Program) (fuel : Nat) (env : Env) (p : Place) : EvalM Ref :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => nested 1 <| match p with
-    | .var x => lookupVar env x
-    | .field q f => do
-      let r ← placeRef prog n env q
-      pure { r with path := r.path ++ [← fieldStep prog env q f] }
-    | .index q i => do
-      let r ← placeRef prog n env q
-      let k ← asInt (← evalExpr prog n env i)
-      match ← readRef r (elements := false) with
-      | .list es _ => do
-        let j ← position es.length k
-        pure { r with path := r.path ++ [.elem j] }
-      | .int _ => do let _ ← position 1 k; pure r
-      | _ => stuck "index into a value that is not a list"
-    | .transferred q => placeRef prog n env q
-    | .deref _ e => do
-      match ← evalResult prog n env e with
-      | .ref r => pure r
-      | .value v => alloc v
+  | n + 1 => nested 1 do
+    let r ← placePart prog env (placeResult prog n env) (evalExpr prog n env) (evalResult prog n env) p
+    r.location
 
 /-- The value of `e`; a call returning a reference gives its target. A
 literal that initializes a value, `standing`, builds the literals among
@@ -93,7 +85,7 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := f
     | .int k => pure (.intLit k)
     | .bool b => pure (.bool b)
     | .str _ => stuck "a string outside print"
-    | .place p | .copy p => do readRef (← placeRef prog n env p)
+    | .place p | .copy p => do (← placeResult prog n env p).read
     | .transfer p => do take (← placeRef prog n env p)
     | .unary .invert a => do
       invertedResult prog (callFun prog n · ·) (destroy prog n) (← evalResult prog n env a)
@@ -145,7 +137,7 @@ def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing :
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <| match e with
-    | .place p => do pure (.loc (← placeRef prog n env p))
+    | .place p => do pure (.ofResult (← placeResult prog n env p))
     | .list .int [e] => do standingOperand standing (loadOperand prog n env) (← evalOperand prog n env e)
     | .transfer p => do pure (.moved (← placeRef prog n env p))
     | e => match lateCall prog e with
@@ -336,7 +328,7 @@ def evalListArg (prog : Program) (fuel : Nat) (env : Env) (a : Expr) (elements :
   match fuel with
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 <| match a with
-    | .place p => do readRef (← placeRef prog n env p) elements
+    | .place p => do (← placeResult prog n env p).read elements
     | a => do
       match ← evalResult prog n env a with
       | .ref r => readRef r elements
@@ -362,7 +354,7 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
   | n + 1 => nested 1 <| match s with
     | .pass => pure env
     | .decl x t init =>
-      if x == "_" then discardDeclWith (placeRef prog n env) (evalResult prog n env · false true) (destroy prog n) env init
+      if x == "_" then discardDeclWith (placeResult prog n env) (evalResult prog n env · false true) (destroy prog n) env init
       else declareWith (evalExpr prog n env · true) (blankOf prog n t) env x t init
     | .refDecl x e => do pure ((x, ⟨← evalRef prog n env e, false, refTy prog env e, true⟩) :: env)
     | .assign p e => do
@@ -373,10 +365,10 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
       unless old.empty do destroy prog n old
       pure env
     | .expr e => match e with
-      | .place p | .transfer p => do let _ ← placeRef prog n env p; pure env
+      | .place p | .transfer p => do let _ ← placeResult prog n env p; pure env
       | e => do destroy prog n (← evalResult prog n env e true).owned; pure env
     | .discard e => do
-      discardWith (placeRef prog n env) (evalResult prog n env) (destroy prog n) e
+      discardWith (placeResult prog n env) (evalResult prog n env) (destroy prog n) e
       pure env
     | .print args => printStmt (evalOperand prog n env) (loadOperand prog n env) env args
     | .ifElse c a b => runBranches env (evalExpr prog n env) (execBlock prog n refs) c a b

@@ -45,7 +45,7 @@ origin argument fills the hidden variable it has when it is
 read, and the call's cleanup destroys the hidden variables it made last
 made first, by their numbers. When values are destroyed is in `MojoGrimoire.Interp.Machine`.
 
-:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock (pin := MojoGrimoire.Interp.builtinResult) (pin := MojoGrimoire.Interp.rangeCall) (pin := MojoGrimoire.Interp.advanceRange)
+:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock MojoGrimoire.Interp.placeResult (pin := MojoGrimoire.Interp.builtinResult) (pin := MojoGrimoire.Interp.rangeCall) (pin := MojoGrimoire.Interp.advanceRange) (pin := MojoGrimoire.Interp.indexedRef) (pin := MojoGrimoire.Interp.placePart) (pin := MojoGrimoire.Interp.Result.location) (pin := MojoGrimoire.Interp.discardWith) (pin := MojoGrimoire.Interp.discardDeclWith) (pin := MojoGrimoire.Interp.Result.read)
 *Definition: evaluation.* Every function below takes fuel and spends one
 unit at each step; with none left, the run stops with `outOfFuel`.
 
@@ -78,10 +78,11 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   is read once the operand is.
 - *Places.* A place starts from a variable or a call. At this operand
   the call runs and supplies the returned location. A successful list
-  search supplies fresh storage for its integer result. Each following
-  field or element selects part of that location. An element's index
-  is evaluated and checked against the list's length. An index into an $`\mathsf{Int}`, its own one element,
-  is checked against 1 and names the $`\mathsf{Int}`;
+  search supplies fresh storage for its integer result. A field or a
+  sequence element selects part of that location. A sequence index
+  must fit the length, and the sole lane of an `Int` shares its location.
+  A range subscript computes an integer. A read or copy uses that value.
+  Where a reference is required it points to a temporary.
   $`p\,\hat{}` names the reference of $`p`.
 - *Expressions.* Literals are values, and $`[e]_{\mathsf{Int}}` is the value
   of $`e`; a place is read, a transfer takes its value out, leaving its
@@ -145,8 +146,9 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   fuel. A loop copies the range into a private cursor and reads one
   element at the start of each iteration. The calls `iter(r)` and
   `r.__iter__()` take snapshots. The calls `next(r)` and `r.__next__()`
-  take one element from the given range. Its initializer makes a new
-  range and its explicit destructor gives `None`.
+  take one element from the given range. Its getter reads the range
+  after evaluating the index and leaves it unchanged. Its initializer
+  makes a new range and its explicit destructor gives `None`.
 - *Calls.* A struct with `__init__` is built in a location holding the
   struct with blank fields, passed as `out self`; a `@fieldwise_init` struct from its
   arguments. A function's arguments are evaluated left to right by their
@@ -217,10 +219,11 @@ uses the same loading order and fills its hidden slot then. A literal
   result: the value a call returns dies once the values in $`q^*` die,
   before the call's temporaries, as the one it made last. A reference that
   a call returns is not destroyed: it belongs to the values it points
-  into. One that is a
-  place, $`p\,\hat{}` included, only locates it: nothing is copied and
-  nothing is moved. $`\_ = e` locates a place, and destroys any other value $`e`
-  gives, but a reference that a call returns (`discardWith`).
+  into. A place, $`p\,\hat{}` included, is resolved without a copy
+  or move. The discard $`\_ = e` does the same for a place and
+  destroys any other value $`e` gives, leaving a returned reference
+  intact (`discardWith`). In `r[i][0]` with a range `r`, both indices
+  run. The discarded integer requires no storage.
   `print` writes its arguments separated by spaces (`printLine`). `if`,
   `while` and `for` run their blocks in scopes of their own, each iteration of a
   loop in one (`loopTest`). `break` and `continue` leave the body of the
@@ -240,7 +243,7 @@ that same place after a later assignment initializes it.
 ```pins
 MojoGrimoire.Interp.advanceRange 3164415190948506833
 
-MojoGrimoire.Interp.rangeCall 18438958142601728057
+MojoGrimoire.Interp.rangeCall 16147918732047952680
 
 MojoGrimoire.Interp.builtinResult 16139265193668903725
 
@@ -250,19 +253,19 @@ MojoGrimoire.Interp.runBody 17756041219092992569
 
 MojoGrimoire.Interp.destroyOwned 1721220060323317868
 
-MojoGrimoire.Interp.placeRef 6451869244246961605
+MojoGrimoire.Interp.placeRef 15149888877026404661
 
-MojoGrimoire.Interp.evalExpr 17939850452034554042
+MojoGrimoire.Interp.evalExpr 15796056580263620233
 
 MojoGrimoire.Interp.evalResult 14516617261852540033
 
 MojoGrimoire.Interp.dropAll 9043577239811554050
 
-MojoGrimoire.Interp.evalOperand 6877551491248652130
+MojoGrimoire.Interp.evalOperand 10359337265572181123
 
-MojoGrimoire.Interp.loadOperand 1141080687314807978
+MojoGrimoire.Interp.loadOperand 1034608085779479766
 
-MojoGrimoire.Interp.loadGetter 16410254005165831616
+MojoGrimoire.Interp.loadGetter 8590493990814700013
 
 MojoGrimoire.Interp.loadArgs 7420609979189042304
 
@@ -276,15 +279,29 @@ MojoGrimoire.Interp.callFun 12665040619795759761
 
 MojoGrimoire.Interp.evalCall 13361467671159986668
 
-MojoGrimoire.Interp.evalListArg 8025124791907969176
+MojoGrimoire.Interp.evalListArg 721504338194819631
 
 MojoGrimoire.Interp.evalRef 3085405710417500688
 
-MojoGrimoire.Interp.execStmt 14195612624240306477
+MojoGrimoire.Interp.execStmt 9865717310394895877
 
 MojoGrimoire.Interp.evalReturn 2696899726323311300
 
 MojoGrimoire.Interp.execWhile 1588876001168448887
 
 MojoGrimoire.Interp.execBlock 13633316431282431523
+
+MojoGrimoire.Interp.indexedRef 6647614234217393681
+
+MojoGrimoire.Interp.placeResult 4799282669864729407
+
+MojoGrimoire.Interp.placePart 11611937876996807550
+
+MojoGrimoire.Interp.Result.location 10963503869726161875
+
+MojoGrimoire.Interp.discardWith 4365430262028165106
+
+MojoGrimoire.Interp.discardDeclWith 121536540803847564
+
+MojoGrimoire.Interp.Result.read 5244229365969528984
 ```

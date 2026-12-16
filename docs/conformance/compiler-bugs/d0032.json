@@ -1,0 +1,38 @@
+{
+  "issue": 239,
+  "title": "An optimized loop can skip a unit-step range that crosses the signed limit",
+  "ruled": "2026-12-16",
+  "decision_log": "D-0032",
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main():\n    var r=range(0,1)\n    r.start=9223372036854775807\n    r.end=-9223372036854775807\n    for x in r: print(x)\n",
+  "compiler": "Both the two-argument range with a write to `start` and the one-argument range with a write to `curr` print `9223372036854775807` and `-9223372036854775808` on separate lines at `-O0` and `-O1`. The default, `-O2`, `-O3` and `-D ASSERT=all` builds finish silently. With the end set to the signed minimum, only `-O0` and `-O1` print the one loop element. All six builds agree on explicit steps and on the two-element list.",
+  "fixed": "The one- and two-argument ranges advance by one until the current position equals the end, wrapping from Int.MAX to Int.MIN. The first two loops visit both values at every optimization level.",
+  "model": "The source guards in lean/MojoGrimoireTest/Parse/RangeFields.lean require both values and the one-element variant's three output lines. The stable controls in ranges/unit_field_loop and ranges/unit_field_wrap agree with the pin.",
+  "confirmation": {
+    "status": "pending",
+    "notes": "Provisional ruling until the human has discussed it with Modular."
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-16",
+    "reproduces": true,
+    "result": "Both the two-argument range with a write to `start` and the one-argument range with a write to `curr` print `9223372036854775807` and `-9223372036854775808` on separate lines at `-O0` and `-O1`. The default, `-O2`, `-O3` and `-D ASSERT=all` builds finish silently. With the end set to the signed minimum, only `-O0` and `-O1` print the one loop element. All six builds agree on explicit steps and on the two-element list."
+  },
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] An optimized loop can skip a unit-step range that crosses the signed limit\n\n### Bug description\n\nAfter I set a range's current position and end on opposite sides of the signed integer limit, a loop prints two values at `-O0` and `-O1` and none at higher optimization. The program exits successfully in each case. An added conditional break that never runs makes the loop visit both values at all optimization levels.\n\n### Steps to reproduce\n\nSave this program as `repro.mojo`.\n\n```mojo\ndef main():\n    var r=range(0,1)\n    r.start=9223372036854775807\n    r.end=-9223372036854775807\n    for x in r: print(x)\n```\n\n```sh\nmojo build -O0 repro.mojo -o repro0 && ./repro0\nmojo build -O1 repro.mojo -o repro1 && ./repro1\nmojo build -O2 repro.mojo -o repro2 && ./repro2\nmojo build -O3 repro.mojo -o repro3 && ./repro3\nmojo build repro.mojo -o repro && ./repro\nmojo build -D ASSERT=all repro.mojo -o checked && ./checked\n```\n\n### Affected programs\n\nThe same result occurs after changing `curr` in the one-argument form.\n\n```mojo\ndef main():\n    var r=range(1)\n    r.curr=9223372036854775807\n    r.end=-9223372036854775807\n    for x in r: print(x)\n```\n\nAt `-O0` and `-O1` both programs print\n\n```text\n9223372036854775807\n-9223372036854775808\n```\n\nThe other four builds print nothing. In either program, replacing the last line with the following lines gives those two values followed by a count of 2 in all six builds.\n\n```mojo\n    var n = 0\n    for i in r:\n        print(i)\n        n += 1\n        if n == 4:\n            break\n    print(n)\n```\n\nReplacing the original loop with `print(List[Int](r))` prints `[9223372036854775807, -9223372036854775808]` in all six builds. Taking the two elements with `next(r)` in a raising function gives the same order.\n\nA one-element variant shows the difference within one program.\n\n```mojo\ndef main() raises:\n    var r = range(1)\n    r.curr = 9223372036854775807\n    r.end = -9223372036854775808\n    for x in r: print(x)\n    print(next(r), r.curr)\n    print(List[Int](r))\n```\n\nOnly `-O0` and `-O1` print the loop's `9223372036854775807`. All six builds then print\n\n```text\n9223372036854775807 -9223372036854775808\n[]\n```\n\n### Expected behavior\n\nI expect both unit-step forms to advance until their current position equals the end. In the first two programs the current position advances from the signed maximum to the signed minimum, and one more step reaches the end. The [one-argument iterator](https://github.com/modular/modular/blob/83397341b85f8cdef2a9770f47b7a42aeb239a2b/Mojo/stdlib/std/builtin/range.mojo#L51-L70) and [two-argument iterator](https://github.com/modular/modular/blob/83397341b85f8cdef2a9770f47b7a42aeb239a2b/Mojo/stdlib/std/builtin/range.mojo#L113-L132) at the nearest public revision test equality and add one. The constructors clamp the end before these field assignments.\n\nTested on Linux x86-64 with `Mojo 1.4.0.dev2026121305 (bc7fccf2)`.\n\nAssisted-by: AI\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-16: The draft awaits the human, who files it."
+  },
+  "notes": [
+    "2026-12-16: https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7763586642. The decision concerns traversal after field writes. Explicit length queries are separate.",
+    "2026-12-16: Nearest public revision 83397341b85f8cdef2a9770f47b7a42aeb239a2b of modular/modular, Mojo/stdlib/std/builtin/range.mojo lines 51–70 and 113–132. The wheel's commit is not public. See docs/conformance/decision-log-d0032.md for both forms and the controls."
+  ]
+}

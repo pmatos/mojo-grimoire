@@ -15,8 +15,9 @@ returns nothing (#131), unless it declares one. A literal there is
 expected to have the declared type of its variable, the type of the
 place it is assigned to, or the function's result when it is returned.
 A `ref` binding, and a function that returns a reference, keep a place as
-it is (`inferTarget`), so a subscript of a struct there is not read
-through its getter (#198). Binding `ref r = p^` borrows the transfer:
+it is (`inferTarget`), so a subscript of a user struct there is not read
+through its getter (#198). A range subscript produces a value even here
+(#239). Binding `ref r = p^` borrows the transfer:
 `p` must be transferable, but stays live for use through `r` or `p`
 (#102). `q[i] = v` on a struct that declares
 `__getitem__` and `__setitem__` calls the setter, and its value is read
@@ -43,12 +44,12 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- Infers inside the expression `e`, expected to have the type `exp`, that
-a `ref` binds or a function that returns a reference returns: a place
-stays a place, so a subscript of a struct is not read through its getter. -/
+a `ref` binds or a function that returns a reference returns. A subscript
+of a user struct stays a place. A range subscript gives a fresh value. -/
 def inferTarget (prog : Program) (env : TyEnv) (exp : Ty) (e : Expr) : Expr × Option Ty :=
   match e with
   | .place (.var x) => nameValue prog env x
-  | .place p => let (p', t) := inferPlace prog env p; (.place p', t)
+  | .place p => let q := inferPlace prog env p; (q.read, q.ty)
   | e => inferExpr prog env exp e
 
 /-- Infers inside the condition `c` of an `if` or a loop, which tests a
@@ -80,27 +81,16 @@ def targetCall : Place → Option (Name × Expr)
 
 /-- Save the call's location before a write. An augmented assignment
 also saves computed indices for the read and write. -/
-def bindTarget : Stmt → Option (List Stmt × Stmt)
+def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × Stmt)
   | .assign p rhs => do
     let (x, e) ← targetCall p
     pure ([.refDecl x e], .assign (rebase (.var x) p) rhs)
   | .expr (.call f [.place p, rhs]) => do
     guard (augOps.any (·.1 == f))
     let (key, _) ← (p.refCalls []).head?
-    let (bindings, q) := saveDestination key p
+    let (bindings, q, _) := saveDestination key (fun q => genericIndexArg (env.placeTy prog q) "__getitem__") p
     pure (bindings, .expr (.call f [.place q, rhs]))
   | _ => none
-
-/-- Name write destinations in their own block before inference expands
-an augmented assignment into a read and a write. -/
-def bindTargets : List Stmt → List Stmt
-  | [] => []
-  | .ifElse c a b :: rest => .ifElse c (bindTargets a) (bindTargets b) :: bindTargets rest
-  | .whileLoop c body :: rest => .whileLoop c (bindTargets body) :: bindTargets rest
-  | s :: rest =>
-    match bindTarget s with
-    | some (bindings, store) => bindings ++ store :: bindTargets rest
-    | none => s :: bindTargets rest
 
 mutual
 /-- The literal `e` that initializes a value of a known type where it
@@ -139,7 +129,7 @@ def writtenSetter (prog : Program) (env : TyEnv) : Expr → Expr
   | .call f (.place q :: args) =>
     match calleeMethod f with
     | some (s, "__setitem__", false) =>
-      if (inferPlace prog env q).2 == some (.struct s) then .method q "__setitem__" args
+      if (inferPlace prog env q).ty == some (.struct s) then .method q "__setitem__" args
       else .call f (.place q :: args)
     | _ => .call f (.place q :: args)
   | e => e
@@ -159,12 +149,12 @@ def inferPrint (prog : Program) (env : TyEnv) (args : List Expr) : Stmt :=
       let typed := inferList prog env [] args
       .print (if (env.lookup "print").isSome then typed.map (·.1) else typed.map (fun arg => borrowedTransfer (env.printArg prog arg)))
 
-mutual
-/-- Infers inside the statement `s` of a function whose result type is
-`result`, and gives the types in scope after it. A stand-alone call of an
+/-- Infer a statement without a nested block, including statements
+created for a write destination. The result type of the function is
+`result`. Return the types in scope after the statement. A stand-alone call of an
 array's `unsafe_get` discards its returned reference without copying the
 element (#912). -/
-def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
+def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     Stmt → Stmt × TyEnv
   | .decl "_" t init =>
     let t := env.collectionType prog false t
@@ -209,7 +199,7 @@ def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
     let fixed := if mutable then env.fixed else x :: env.fixed
     (.refDecl x e', { binding.push x (t.getD .unknown) with fixed })
   | .assign (.index q i) e =>
-    let (q', qt) := inferPlace prog env q
+    let ⟨q', qt, _⟩ := inferPlace prog env q
     match declaredMethod prog qt "__getitem__", declaredMethod prog qt "__setitem__" with
     | some _, some (s, fd) =>
       let args := match inferArgs prog env fd.params.tail [i, e] with
@@ -217,10 +207,10 @@ def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
         | args => args
       (.expr (.call (methodCallee s "__setitem__") (.place q' :: args)), env)
     | _, _ =>
-      let (p', t) := inferPlace prog env (.index q i)
+      let ⟨p', t, _⟩ := env.rangeRead prog q' qt fun exp => (inferExpr prog env exp i).1
       (.assign p' (standing prog (t.getD .unknown) e (inferExpr prog env (t.getD .unknown) e).1), env)
   | .assign p e =>
-    let (p', t) := inferPlace prog env p
+    let ⟨p', t, _⟩ := inferPlace prog env p
     let (a, rhs) := inferExpr prog env (t.getD .unknown) e
     let value := if t.any borrowedIterator && rhs == t then iteratorOrigin false a
       else standing prog (t.getD .unknown) e a
@@ -228,7 +218,7 @@ def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
   | .expr (.call f [.place p, e]) =>
     match augOps.find? (·.1 == f) with
     | some (_, op) =>
-      let (p', t) := inferPlace prog env p
+      let ⟨p', t, _⟩ := inferPlace prog env p
       match t with
       | some (.struct s) =>
         let m := inPlaceMethod op
@@ -251,18 +241,30 @@ def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
     let (a, t) := inferExpr prog env .unknown e
     (.discard (if t.any borrowedIterator then iteratorOrigin true a else borrowedTransfer a), env)
   | .print args => (inferPrint prog env args, env)
+  | .ret value =>
+    (.ret (value.map fun e => (if result == .unknown then inferTarget prog env result e
+      else inferExpr prog env result e).1), env)
+  | s => (s, env)
+
+/-- Resolve a destination in its own scope, before expanding a write
+into a read and a write. Each saved index sees the preceding bindings. -/
+def bindTargets (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) : Option (List Stmt × TyEnv) := do
+  let (bindings, store) ← bindTarget prog env s
+  let (rev, final) := (bindings ++ [store]).foldl (init := ([], env)) fun (ss, scope) st =>
+    let (st', scope') := inferSimpleStmt prog result scope st
+    (st' :: ss, scope')
+  return (rev.reverse, final)
+
+mutual
+/-- Infer the statement and any nested blocks in the enclosing scope. -/
+def inferStmt (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) :
+    Stmt → Stmt × TyEnv
   | .ifElse c a b =>
     (.ifElse (inferCond prog env c) (inferBlock prog result out env a)
       (inferBlock prog result out env b), env)
   | .whileLoop c body =>
     (.whileLoop (inferCond prog env c) (inferBlock prog result out env body), env)
-  | .ret value =>
-    (.ret (value.map fun e => (if result == .unknown then inferTarget prog env result e
-      else inferExpr prog env result e).1), env)
-  | .pass => (.pass, env)
-  | .loopExit k => (.loopExit k, env)
-  | .drop p => (.drop p, env)
-  | .dropIfPresent p => (.dropIfPresent p, env)
+  | s => inferSimpleStmt prog result env s
 
 /-- Infers inside the statements of a block, in order. In a function whose
 `out` parameter `out` is the result, `return e` initializes it with `e`,
@@ -287,15 +289,18 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
     | some r =>
       let e' := standing prog result e (inferExpr prog env result e).1
       let namesOut := match e with
-        | .place (.var x) => x == r || x.startsWith (r ++ "$shadow")
+        | .place (.var x) => bindsSourceName r x
         | _ => false
       if namesOut then .ret (some e') :: inferBlock prog result out env rest
       else .assign (.var r) e' :: .ret none :: inferBlock prog result out env rest
     | none => .ret (some (standing prog result e (inferExpr prog env result e).1)) ::
         inferBlock prog result out env rest
   | s :: rest =>
-    let (s', env') := inferStmt prog result out env s
-    s' :: inferBlock prog result out env' rest
+    match bindTargets prog result env s with
+    | some (here, env') => here ++ inferBlock prog result out env' rest
+    | none =>
+      let (s', env') := inferStmt prog result out env s
+      s' :: inferBlock prog result out env' rest
 end
 
 mutual
@@ -334,14 +339,14 @@ passed by register the place itself. -/
 def inferFun (prog : Program) (resolved : List Name) (fd : FunDecl) : FunDecl :=
   let fd := FunDecl.collectionTypes prog fd
   let (result, out, env) := FunDecl.inferStart resolved fd
-  let body := inferBlock prog result out env (bindTargets fd.body)
+  let body := inferBlock prog result out env fd.body
   { fd with body := if fd.origin.isSome then borrowReturnedIn body else body }
 
 /-- Infers inside a struct's initializer, destructor and methods. -/
 def inferStruct (prog : Program) (resolved : List Name) (sd : StructDecl) : StructDecl :=
   { sd with
     init := sd.init.map (inferFun prog resolved)
-    deinit := sd.deinit.map (fun b => inferBlock prog .noneType none { vars := [("self", .struct sd.name)], resolved } (bindTargets b))
+    deinit := sd.deinit.map (fun b => inferBlock prog .noneType none { vars := [("self", .struct sd.name)], resolved } b)
     methods := sd.methods.map (inferFun prog resolved) }
 
 /-- Infers inside every declaration of a program, whose supported overload

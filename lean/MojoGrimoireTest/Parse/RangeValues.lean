@@ -4,7 +4,7 @@ import MojoGrimoireTest.Parse.RangeProgram
 /-!
 Range values (#239). Exercise the source path, including the nominal
 types of the three results, expression order, rejected uses and the
-forms whose decisions are still pending.
+remaining forms outside the subset.
 -/
 
 namespace MojoGrimoireTest.Parse.RangeValues
@@ -13,9 +13,6 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
   MojoGrimoire.Print
 
 open MojoGrimoireTest.Parse.RangeProgram
-
-private def prints (body out : List String) (before : List String := []) : Bool :=
-  result body before == some (.finished out)
 
 -- The raw syntax does not contain any inferred type or loop variable.
 #guard roundTrip ["var r = range(5)", "ref alias = r", "for i in alias: print(r[i])"]
@@ -120,10 +117,10 @@ private def namedRange (elem : Ty) (bound : Expr) : Program :=
 #guard outside ["var r = range(3)", "print(r.dtype)"] 2
 #guard outside ["var r = range(3)", "var f = r.__iter__"] 2
 #guard outside ["print(range(3).end)"] 1
-#guard outside ["var r = range(3)", "r.curr = 1"] 2
-#guard outside ["var r = range(2, 4)", "ref y = r.start"] 2
-#guard outside ["var r = range(2, 4)", "bump(r.start)"] 2 bump
-#guard outside ["var r = range(3)", "r.end[0] = 1"] 2
+#guard prints ["var r = range(3)", "r.curr = 1", "print(List[Int](r))"] ["[1, 2]"]
+#guard prints ["var r = range(2, 4)", "ref y = r.start", "y = 3", "print(r.start)"] ["3"]
+#guard prints ["var r = range(2, 4)", "bump(r.start)", "print(r.start)"] ["4"] bump
+#guard prints ["var r = range(3)", "r.end[0] = 1", "print(r.end)"] ["1"]
 #guard rejects ["var r = range(3)", "var len = 5", "print(len(r))"] "missingMethod"
 #guard outside ["var r = range(3)", "var s: range = r"] 2
 #guard outside ["var r = range(3)", "var t: range = r.__iter__()"] 2
@@ -137,6 +134,9 @@ private def namedRange (elem : Ty) (bound : Expr) : Program :=
 #guard rejects ["var xs = [1]", "ref y = xs[missing].bad[0]"] "unknownVariable"
 #guard rejects ["var xs: List[Int] = [1]", "ref y = xs[missing].bad[0]"] "unknownVariable"
 #guard rejects ["var rs = [range(3)]", "ref y = rs[missing].bad[0]"] "unknownVariable"
+#guard rejects ["var r = range(3)", "ref y = r[missing].bad[0]"] "unknownVariable"
+#guard rejects ["var r = range(3)", "ref y = r[0].bad[missing]"] "unknownAttribute"
+
 -- A copied range has independent storage. A copied integer follows
 -- the ordinary rule for a reference to a temporary (#124).
 #guard prints ["var rs = [range(3)]", "ref x = rs[0].copy()", "x = range(6)",
@@ -144,6 +144,8 @@ private def namedRange (elem : Ty) (bound : Expr) : Program :=
 private def integerCopy (e : String) : Option Outcome :=
   result ["var r = range(3)", "var n = 1", "ref x = " ++ e ++ ".copy()", "print(x)"]
 
+#guard integerCopy "r[1]" == integerCopy "n"
+#guard integerCopy "r[1][0]" == integerCopy "n"
 #guard integerCopy "r.end" == integerCopy "n"
 #guard outside ["var r = range(3)", "print(r.copy().end)"] 2
 #guard outside ["var r = range(3)", "print(r.copy()[0])"] 2
@@ -161,12 +163,12 @@ private def rechecks (body : List String) : Bool :=
 
 -- An expression with the shape of a type application is a subscript
 -- of the range called List or Array. An annotation keeps its name error.
-#guard outside ["var List = range(5)", "var xs = List[Int]()"] 2
-#guard outside ["var List = range(5)", "var x = List[NoSuchType]()"] 2
-#guard outside ["var List = range(5)", "var i = 0", "var x = List[i]()"] 3
-#guard outside ["var Array = range(5)", "var xs = Array[Int, 1]()"] 2
-#guard outside ["var r = range(5)", "ref List = r", "var x = List[Int](1)"] 3
-#guard outside ["var Array = range(5)", "var List = True", "var x = List[Array[Int, 2]]()"] 3
+#guard rejects ["var List = range(5)", "var xs = List[Int]()"] "typeMismatch"
+#guard rejects ["var List = range(5)", "var x = List[NoSuchType]()"] "unknownVariable"
+#guard rejects ["var List = range(5)", "var i = 0", "var x = List[i]()"] "missingMethod"
+#guard rejects ["var Array = range(5)", "var xs = Array[Int, 1]()"] "arityMismatch"
+#guard rejects ["var r = range(5)", "ref List = r", "var x = List[Int](1)"] "typeMismatch"
+#guard rejects ["var Array = range(5)", "var List = True", "var x = List[Array[Int, 2]]()"] "notAList"
 #guard rejects ["var Array = range(5)", "var List = True", "var x: List[Array[Int, 2]]"]
   "notAList"
 #guard rejects ["var List = range(5)", "var xs: List[Int]"] "typeMismatch"
@@ -184,7 +186,7 @@ private def rechecks (body : List String) : Bool :=
   ["def iter(i: Int) -> Int:", "    return i"]
 
 -- A name used as a parameter type has the same boundary as one used
--- in a declaration. Only a range argument uses the pending form.
+-- in a declaration. Only a range argument uses the excluded form.
 private def first := ["def first(r: range) -> Int:", "    return 3"]
 
 #guard outside ["print(first(range(3)))"] 1 first
@@ -286,19 +288,19 @@ private def first := ["def first(r: range) -> Int:", "    return 3"]
 #guard prints ["var r = range(2, 14, 3)", "var xs = List[Int](r)", "xs.reserve(8)",
   "var ys = xs.__init__(r)", "print(ys.capacity(), xs.capacity())"] ["4 8"]
 
--- A subscript on a range, unlike an access to an array of ranges,
--- still needs the range getter. This includes every place use.
-#guard outside ["var r = range(4)", "print(r[1])"] 2
-#guard outside ["var r = range(4)", "print(r.__getitem__(1))"] 2
-#guard outside ["var r = range(4)", "r[0] = 3"] 2
-#guard outside ["var r = range(4)", "ref x = r[1]"] 2
-#guard outside ["var r = range(4)", "bump(r[1][0])"] 2 bump
-#guard outside ["var r = range(4)", "ref s = r", "print(s[1]^)"] 3
-#guard outside ["var r = range(4)", "print(r[::2])"] 2
-#guard outside ["var r = range(4)", "r[1:3] = [1, 2]"] 2
-#guard outside ["var rs = [range(4)]", "print(rs[0][1])"] 2
+-- Reading a range element gives an integer value, including through
+-- an ordinary alias or an array of ranges.
+#guard prints ["var r = range(4)", "print(r[1])"] ["1"]
+#guard prints ["var r = range(4)", "print(r.__getitem__(1))"] ["1"]
+#guard rejects ["var r = range(4)", "r[0] = 3"] "immutablePlace"
+#guard rejects ["var r = range(4)", "ref x = r[1]"] "escapingReference"
+#guard rejects ["var r = range(4)", "bump(r[1][0])"] "immutablePlace" bump
+#guard prints ["var r = range(4)", "ref s = r", "print(s[1]^)"] ["1"]
+#guard rejects ["var r = range(4)", "print(r[::2])"] "typeMismatch"
+#guard rejects ["var r = range(4)", "r[1:3] = [1, 2]"] "typeMismatch"
+#guard prints ["var rs = [range(4)]", "print(rs[0][1])"] ["1"]
 #guard prints ["var rs = [range(4)]", "print(rs[0].end)"] ["4"]
-#guard outside ["var a = [[[range(2, 8, 2)]]]", "print(a[0][0][0][1])"] 2
+#guard prints ["var a = [[[range(2, 8, 2)]]]", "print(a[0][0][0][1])"] ["4"]
 #guard prints ["var a = [[[3]]]", "print(a[0][0][0][0])"] ["3"]
 #guard prints ["var a = [[[range(2, 8, 2)]]]", "a[0][0][0].start = 3", "a[0][0][0].end = 10",
   "a[0][0][0].step = 3", "a[0][0][0].idx = 0", "print(a[0][0][0].start, List[Int](a[0][0][0]))"]

@@ -113,6 +113,7 @@ before it checks the call's misfit (#89): a call by reference, as
 argument, or the getter of a subscript read late (`typeArg`), as its own
 expression (`ownArgs`), but a place through a struct's
 getter, which the model types only as a call (`throughGetter`, #198).
+A range element and its integer lanes still type their own indices.
 A place whose subscript has a setter and no getter is `missingMethod` of
 its getter, before its index and the arguments after it (`rejectSetterOnly`,
 #298). -/
@@ -121,7 +122,8 @@ def argOwn (prog : Program) : Expr → CheckM Unit
   | e@(.method ..) => discard (checkExprAs prog true e)
   | .place p => do
     rejectSetterOnly prog p
-    unless ← throughGetter prog p do ownArgs prog [.place p]
+    if !(← throughGetter prog p) || (← rangeIndexed prog p) then ownArgs prog [.place p]
+    else rejectHiddenBase prog p
   | e => ownArgs prog [e]
 
 /-- Types the own expression of the value `e`, which the compiler types
@@ -244,6 +246,12 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
   rejectSetterOnly prog p
   if let some g ← valueSubscript prog p then
     return ← assignGetter prog p g fun t => checkInitValue prog t e value
+  if let some base ← rangeIndexBase prog p then
+    -- A lane setter types the value before it requires a mutable
+    -- receiver. A direct range subscript has no setter at all.
+    return ← rejectAfter (do
+      checkIndices prog p
+      if base == .int then checkInitValue prog .int e value) (.immutablePlace p)
   let k ← mark
   rejectBinarySelf prog p e
   checkIndices prog p

@@ -67,10 +67,16 @@ signature's type. A literal's inferred type never hides a name.
   An unknown index is `unknownVariable`, a single type as the index
   gives `typeMismatch`, and the two arguments of `Array[T, n]` give
   `arityMismatch`. A local `ref` retains the rule below. In an
-  expression such as `List[i]()` the subscript would supply a value
-  to call. It stays with the other [range subscript expressions](semantics-subset.md#outside-the-subset)
-  awaiting #239. The declaration, and uses of the same name as a
-  variable, are supported.
+  expression such as `List[i]()` with integer `i`, the
+  [range getter](semantics-list-ranges.md#range-subscripts) gives
+  an integer. Calling it gives `missingMethod` of `__call__` (#239).
+  A further subscript, assignment or call still checks the original
+  index first. For example, `List[Int][0]` and `List[Int](missing)`
+  both give `typeMismatch`. In `Array[List[i], 1]` a declared getter
+  checks `i` against its own parameter before the outer subscript.
+  When that parameter takes a Boolean variable and the expression is
+  used as a type, a distinct diagnostic still needs a ruling
+  ([#1522](https://github.com/pmatos/mojo-grimoire/issues/1522)).
 - With a list or array receiver, a type as an index is
   `noMatchingMethod` of `__getitem__` or `__getitem_param__`,
   respectively. A `Bool` or a struct without a subscript is

@@ -142,6 +142,10 @@ when a field or a method follows it. -/
 def placeText : Place → String
   | .var x => x
   | .field p f => placeText p ++ "." ++ f
+  -- The written type is the whole subscript on a local collection
+  -- name. A call or another index can follow this place (#232).
+  | .index (.var "List") (.list t@(.list _) [])
+  | .index (.var "Array") (.list t@(.array ..) []) => tyText t
   | .index p i => placeText p ++ "[" ++ exprText 0 i ++ "]"
   | .transferred p => placeText p ++ "^"
   | .deref _ e => exprText 0 e
@@ -166,8 +170,7 @@ def exprText (ctx : Nat) : Expr → String
   | .binary op a b =>
     let (l, r) := operandPrecs op
     parenIf (ctx > binOpPrec op) (exprText l a ++ " " ++ binOpText op ++ " " ++ exprText r b)
-  -- Before inference only a literal leaves the type unknown. Keep the
-  -- brackets and arguments of a shadowed List or Array application (#232).
+  -- Before inference only a literal leaves the type unknown.
   | .list .unknown es => "[" ++ argsText es ++ "]"
   | .list t es => tyText t ++ "(" ++ argsText es ++ ")"
   | .listInit t args => "List[" ++ tyText t ++ "](" ++ argsText args ++ ")"

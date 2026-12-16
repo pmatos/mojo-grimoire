@@ -117,18 +117,19 @@ def stringRest (s : String) : List Token → String × List Token
   | ⟨.str t, _⟩ :: rest => stringRest (s ++ t) rest
   | toks => (s, toks)
 
-/-- A local `List` or `Array` can be a plain variable or a subscript
-like `List[i]`. Only the type-shaped forms need their own treatment:
-`List[T](…)`, `Array[T, n]` and an index that is a type name rather than
-a variable. Inference resolves them using the receiver's type (#232). -/
+/-- A subscript such as `List[i]` on a local variable, even when followed
+by a call, is an ordinary expression. Inference resolves type-shaped
+forms such as `List[T]` and `Array[T, n]` by receiver type (#232).
+Keep the written type on the index, so the resulting place can be
+assigned, called or subscripted again. -/
 def collectionApplication (fuel : Nat) (x : Name) : P (Option Ty) := do
   let st ← get
   unless st.locals.contains x do return none
   let .ok (t, rest) := (ty fuel).run st | return none
   if let .list _ := t then
     let called := rest.toks.head?.any (·.tok == .sym "(")
-    if !called && (st.toks[2]?).any (fun tok => match tok.tok with
-        | .ident y => y == "True" || y == "False" || y == "None" || st.locals.contains y
+    if (st.toks[2]?).any (fun tok => match tok.tok with
+        | .ident y => st.locals.contains y || (!called && (y == "True" || y == "False" || y == "None"))
         | _ => false) then return none
   set rest
   return some t
@@ -312,8 +313,7 @@ def primary (fuel : Nat) : P Term :=
     | some (.ident x) =>
       if x == "List" || x == "Array" then
         if let some t ← collectionApplication n x then
-          let args ← if ← acceptSym "(" then exprList n ")" else pure []
-          return .expr (.list t args)
+          return .place (.index (.var x) (.list t []))
       if x == "List" && !(← get).locals.contains x then
         let _ ← next
         if ← atListField then return .place (.var "List")

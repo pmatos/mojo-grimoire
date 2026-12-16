@@ -19,7 +19,7 @@ outside the subset:
 
 - a string literal except as a message in `raise` or `Error` (#974), or an
   argument to the standard library's `print` (#250);
-- the remaining uses of ranges awaiting a ruling or a dependent feature
+- the uses of ranges that still depend on other features
   (#239), identified by the types of their operands;
 - some uses of a function of the program as a value, by the ruling of
   2026-11-30 on #197 (#409), which the ruling of 2026-12-10 on #418

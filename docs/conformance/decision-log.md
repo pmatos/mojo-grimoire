@@ -265,3 +265,27 @@ The human ruled this a compiler bug on 2026-12-16 (#1028). The exponent
 of `Float8_e8m0fnu(1.0)` changes with the build settings. The model
 converts decimal literals through `Float32`, giving `2**0` here.
 [The entry](decision-log-d0029.md).
+
+### D-0030: direct conversions to BFloat16 (provisional)
+
+The human ruled this a compiler bug on 2026-12-16 (#1028). A cast can
+round twice or lose a subnormal when its input is a parameter or a loop
+value. The model rounds the operand once, preserving signed subnormals.
+A stored `Float32` supplies its already rounded value.
+[The entry](decision-log-d0030.md).
+
+### D-0031: rounding products in Float32 and Float64 remainders (provisional)
+
+The human ruled this a compiler bug on 2026-12-16 (#1028). A remainder
+in a loop can change with optimization or the other values printed.
+The model rounds the product of the truncated quotient and divisor
+before subtraction, as in the explicit arithmetic.
+[The entry](decision-log-d0031.md).
+
+### D-0032: a unit-step loop that crosses the signed limit (provisional)
+
+The human ruled this a compiler bug on 2026-12-16 (#239). After writes
+put a range's end behind its position, an optimized loop can omit all
+the elements. The model visits each value up to the excluded end,
+wrapping from `Int.MAX` to `Int.MIN`.
+[The entry](decision-log-d0032.md).

@@ -73,16 +73,16 @@ def misfitBeforeCopies {α : Type} (typing : CheckM Unit) (check : CheckM α) : 
     throw (← retryCopies check err)
 
 /-- Runs `check`, the match of an index of a place of type `base`. For a
-list, whose `__getitem__` takes no literal, the misfit of one comes before
+list or range, whose `__getitem__` takes no literal, its misfit comes before
 the copies that its match makes, but after an error that `typing` finds in
 the own expressions of its elements. An index of an array, or of another
 type, keeps its elements' copies first, since the compiler converts the
 literal to the element type there (#386). -/
 def listIndexOrder {α : Type} (base : Option Ty) (typing : CheckM Unit) (check : CheckM α) :
     CheckM α :=
-  match base with
-  | some (.list _) => misfitBeforeCopies typing check
-  | _ => check
+  if (base matches some (.list _)) || (base.bind rangeType?).isSome then
+    misfitBeforeCopies typing check
+  else check
 
 /-- The error that `x`, the match of an argument with its parameter, reports
 once it failed with `err`. An error of a later phase than the type phase
