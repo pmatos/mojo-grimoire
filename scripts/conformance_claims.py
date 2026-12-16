@@ -5,15 +5,15 @@ after a move of the pin, since their comments say what the compiler does
 
 It makes a copy of each module of lean/MojoGrimoireTest/ in which every parse
 prints its program, runs the copies to collect the programs, and builds and
-runs each program with both compilers. For each comment that names the
-compiler and stands above a guard with a changed program, it prints the
-comment, the guards and both results. It only counts the other changed
-guards, whose comments make no claim, by module. The generated tests under
-Gen/ make no claim about one program, so it leaves them out.
+runs each program with both compilers at the default level. For each comment
+above a guard with a changed program, it prints the comment, the guards and
+both results, first the comments that name the compiler. The others state
+what Mojo does too, in other words. The generated tests under Gen/ make no
+claim about one program, so it leaves them out.
 
-A claim whose guards parse no program, or that only a program in the comment
-shows, is not checked. The script ends with the modules that name the
-compiler and parse nothing, which need a look by hand.
+The script ends with the guards of which no program ran, in the modules that
+name the compiler. They need a look by hand, and so does a claim about -O0
+or about a program that only the comment shows.
 
 Usage:
   scripts/conformance_claims.py --old WRAPPER --new WRAPPER [--jobs N]
@@ -21,7 +21,7 @@ Usage:
 
 --keep writes each changed program to DIR, named by its module and line.
 
-It needs the built Lean package. A FILE is a module under
+It needs the Lean package built at this commit. A FILE is a module under
 lean/MojoGrimoireTest/; with none it takes all of them.
 """
 
@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -42,25 +43,40 @@ from conformance_lists import ROOT
 LEAN = ROOT / "lean"
 TESTS = LEAN / "MojoGrimoireTest"
 PARSERS = ("parse", "parseRaw", "parseSubset")
-CALL = re.compile(rf"(?<![\w.'])({'|'.join(PARSERS)})(?![\w'])")
+CALL = re.compile(
+    rf"(?<![\w.'])(?:(?:MojoGrimoire\.)?Parse\.)?({'|'.join(PARSERS)})(?![\w'])"
+)
+GUARD = re.compile(r"#guard\b")
+IMPORT = re.compile(r"^import MojoGrimoireTest\.(\S+)$", re.MULTILINE)
 CLAIM = re.compile(r"\b(pin|pinned|compiler|nightly)\b")
 TRACE = re.compile(r"@@GUARD (\d+)@@|@@PROGRAM@@\n(.*?)\n@@END@@", re.DOTALL)
 POSITION = re.compile(r"(?<=\.mojo):\d+:\d+")
+TIMED_OUT = "error: timed out"
 LEAN_TIMEOUT = 900
+
+
+# --- tracing --------------------------------------------------------------
+
+
+def code(source: str) -> list[str]:
+    """The lines of a module, with each line of a `--` comment empty."""
+    return ["" if x.lstrip().startswith("--") else x for x in source.split("\n")]
 
 
 def traced(source: str) -> str:
     """The module with each call of a parser replaced by one that prints its
-    program, and each guard preceded by one that prints its line."""
+    program, and each guard preceded by one that prints its line. It imports
+    the traced copies of the test modules that it imports, in which the
+    helpers that parse a program print it too."""
     lines = source.split("\n")
     opened = next((i for i, x in enumerate(lines) if x.startswith("open ")), None)
     if opened is None:
-        return source
+        return IMPORT.sub(r"import TracedTest.\1", source)
     start = opened + 1
     while lines[start].startswith(" "):
         start += 1
     out = ["import MojoGrimoire.Parse.Subset"]
-    for number, line in enumerate(lines):
+    for number, (line, live) in enumerate(zip(lines, code(source), strict=True)):
         if number == start:
             out += [
                 f"private def traced_{name} (s : String) := dbgTrace "
@@ -68,12 +84,27 @@ def traced(source: str) -> str:
                 f"MojoGrimoire.Parse.{name} s"
                 for name in PARSERS
             ]
-        if line.startswith("#guard"):
+        if GUARD.match(line):
             out.append(f'#guard dbgTrace "@@GUARD {number + 1}@@" fun _ => true')
-        if number >= start and not line.lstrip().startswith("--"):
+        if number >= start and live:
             line = CALL.sub(r"traced_\1", line)
-        out.append(line)
+        out.append(IMPORT.sub(r"import TracedTest.\1", line))
     return "\n".join(out)
+
+
+def imported(source: str) -> list[Path]:
+    """The test modules that a test module imports."""
+    return [
+        TESTS / (name.replace(".", "/") + ".lean") for name in IMPORT.findall(source)
+    ]
+
+
+def parses(module: Path) -> bool:
+    """Whether the module, or a test module that it imports, calls a parser."""
+    source = module.read_text()
+    return any(
+        CALL.search(line) for line in code(source) if "import " not in line
+    ) or any(parses(helper) for helper in imported(source))
 
 
 def programs_in(trace: str) -> list[tuple[int, str]]:
@@ -88,29 +119,77 @@ def programs_in(trace: str) -> list[tuple[int, str]]:
     return found
 
 
-def run_lean(module: Path) -> str:
-    """What the traced copy of a test module prints; ValueError when Lean
-    rejects the copy, since its programs would be missing."""
+def run_lean(module: Path, tree: Path, *output: str) -> str:
+    """What the traced copy of a test module prints, written in the
+    directory `tree`, which holds the copies that it imports; ValueError when
+    Lean rejects it, since its programs would be missing."""
+    copy = tree / "TracedTest" / module.relative_to(TESTS)
+    copy.parent.mkdir(parents=True, exist_ok=True)
+    copy.write_text(traced(module.read_text()))
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     for token in ("GH_TOKEN", "GITHUB_TOKEN"):
         env.pop(token, None)
     env["GIT_CEILING_DIRECTORIES"] = str(LEAN / ".lake" / "packages")
-    with tempfile.TemporaryDirectory() as tmp:
-        copy = Path(tmp) / "Traced.lean"
-        copy.write_text(traced(module.read_text()))
-        proc = subprocess.run(
-            ["lake", "env", "lean", str(copy)],
-            cwd=LEAN,
-            env=env,
-            capture_output=True,
-            text=True,
-            timeout=LEAN_TIMEOUT,
-            check=False,
-        )
+    script = 'LEAN_PATH="$0:$LEAN_PATH" exec lean "$@"'
+    command = ["lake", "env", "sh", "-c", script, str(tree), "-R", str(tree)]
+    with subprocess.Popen(
+        [*command, *output, str(copy)],
+        cwd=LEAN,
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        start_new_session=True,
+    ) as proc:
+        try:
+            out, err = (x.decode() for x in proc.communicate(timeout=LEAN_TIMEOUT))
+        except subprocess.TimeoutExpired:
+            os.killpg(proc.pid, signal.SIGKILL)
+            raise ValueError("Lean does not end in time") from None
     if proc.returncode != 0:
-        first = next((x for x in proc.stdout.splitlines() if "error" in x), "")
-        raise ValueError(f"Lean rejects the traced copy: {first or proc.stderr[-200:]}")
-    return proc.stderr + proc.stdout
+        first = next((x for x in out.splitlines() if "error" in x), err[-200:])
+        raise ValueError(f"Lean rejects the traced copy: {first[:300]}")
+    return err + out
+
+
+def build_helpers(modules: list[Path], tree: Path) -> None:
+    """Builds the traced copy of each test module that the modules import,
+    each after those that it imports itself."""
+    for module in modules:
+        for helper in imported(module.read_text()):
+            olean = (
+                tree / "TracedTest" / helper.relative_to(TESTS).with_suffix(".olean")
+            )
+            if not olean.exists():
+                build_helpers([helper], tree)
+                run_lean(helper, tree, "-o", str(olean))
+
+
+def collect(
+    modules: list[Path], jobs: int
+) -> tuple[dict[str, list[tuple[Path, int]]], dict[Path, str]]:
+    """The programs of the modules, each with the guards that parse it, and
+    why each module that could not be traced failed."""
+    homes: dict[str, list[tuple[Path, int]]] = {}
+    broken = {}
+    wanted = [m for m in modules if parses(m)]
+    with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(jobs) as pool:
+        build_helpers(wanted, Path(tmp))
+
+        def one(module: Path) -> tuple[list[tuple[int, str]], str | None]:
+            try:
+                return programs_in(run_lean(module, Path(tmp))), None
+            except ValueError as e:
+                return [], str(e)
+
+        for module, (found, problem) in zip(wanted, pool.map(one, wanted), strict=True):
+            if problem:
+                broken[module] = problem
+            for guard, program in found:
+                homes.setdefault(program, []).append((module, guard))
+    return homes, broken
+
+
+# --- comparing ------------------------------------------------------------
 
 
 def claim(source: str, guard: int) -> tuple[str, str]:
@@ -136,52 +215,42 @@ def shown(result: Result) -> str:
     detail = result.detail or ""
     if result.outcome == "error":
         detail = detail.split(":")[0]
+    elif result.outcome == "failed":
+        detail = f"exit {result.exit_code}"
     elif result.outcome != "rejected":
         detail = ""
     return ": ".join(x for x in (result.outcome, printed, detail) if x)
 
 
-def collect(modules: list[Path], jobs: int) -> tuple[dict, list[str]]:
-    """The programs of the modules, each with the guards that parse it, and
-    the modules that could not be traced."""
-
-    def one(module: Path):
-        try:
-            return module, programs_in(run_lean(module)), None
-        except (ValueError, subprocess.TimeoutExpired) as e:
-            return module, [], str(e)
-
-    homes: dict[str, list[tuple[Path, int]]] = {}
-    broken = []
-    with ThreadPoolExecutor(jobs) as pool:
-        for module, found, problem in pool.map(one, modules):
-            if problem:
-                broken.append(f"{module.relative_to(TESTS)}: {problem}")
-            for guard, program in found:
-                homes.setdefault(program, []).append((module, guard))
-    return homes, broken
-
-
 def report(changed: list[tuple[Path, int, str, str]]) -> None:
-    """Prints the changed guards, given with both results, by comment."""
-    claims: dict[tuple[Path, str], list[str]] = {}
-    others: dict[Path, int] = {}
+    """Prints the changed guards, given with both results, by comment, first
+    those under a comment that names the compiler."""
+    comments: dict[tuple[bool, Path, str], list[str]] = {}
     for module, guard, before, after in sorted(changed):
         comment, text = claim(module.read_text(), guard) if guard else ("", "")
-        if not CLAIM.search(comment):
-            others[module] = others.get(module, 0) + 1
-            continue
-        claims.setdefault((module, comment), []).append(
-            f"line {guard}: {text}\n  old: {before}\n  new: {after}"
+        place = f"line {guard}: {text}" if guard else "before the first guard"
+        comments.setdefault((not CLAIM.search(comment), module, comment), []).append(
+            f"{place}\n  old: {before}\n  new: {after}"
         )
-    for (module, comment), guards in claims.items():
+    for (_, module, comment), guards in sorted(comments.items()):
         print(f"\n=== {module.relative_to(ROOT)}\n{comment}")
         print("\n".join(guards))
-    print(f"\n{len(claims)} comments that name the compiler have a changed program")
-    if others:
-        print("Changed under a comment that does not name the compiler:")
-    for module, count in others.items():
-        print(f"{module.relative_to(ROOT)}: {count}")
+    named = sum(not silent for silent, _, _ in comments)
+    print(f"\n{len(comments)} comments to check, the first {named} name the compiler")
+
+
+def by_hand(modules: list[Path], reached: set[tuple[Path, int]]) -> list[str]:
+    """The modules that name the compiler and have guards for which no
+    program ran in the comparison, with the lines of those guards."""
+    out = []
+    for module in modules:
+        source = module.read_text()
+        guards = [n for n, x in enumerate(source.split("\n"), 1) if GUARD.match(x)]
+        missed = [str(n) for n in guards if (module, n) not in reached]
+        if missed and CLAIM.search(source):
+            lines = "all" if len(missed) == len(guards) else ", ".join(missed)
+            out.append(f"{module.relative_to(ROOT)}: {lines}")
+    return out
 
 
 def compare(
@@ -193,13 +262,16 @@ def compare(
     def both(text: str) -> list[str]:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "program.mojo"
-            path.write_text(text if text.endswith("\n") else text + "\n")
+            path.write_bytes((text if text.endswith("\n") else text + "\n").encode())
             return [shown(build_at(path, mojo, patterns, ())) for mojo in (old, new)]
 
     with ThreadPoolExecutor(jobs) as pool:
-        results = list(zip(homes, pool.map(both, homes), strict=True))
-    changed = []
-    for text, (before, after) in results:
+        results = dict(zip(homes, pool.map(both, homes), strict=True))
+    changed, reached = [], set()
+    for text, (before, after) in results.items():
+        if before == after == TIMED_OUT:
+            continue
+        reached.update(homes[text])
         if before == after:
             continue
         for module, guard in homes[text]:
@@ -207,16 +279,15 @@ def compare(
             if keep:
                 name = "_".join(module.relative_to(TESTS).with_suffix("").parts)
                 taken = len(list(keep.glob(f"{name}_{guard}_*.mojo")))
-                (keep / f"{name}_{guard}_{taken}.mojo").write_text(text + "\n")
+                (keep / f"{name}_{guard}_{taken}.mojo").write_bytes(text.encode())
     report(changed)
-    reached = {module for places in homes.values() for module, _ in places}
-    unread = [m for m in modules if m not in reached and CLAIM.search(m.read_text())]
-    if unread:
-        print("Check by hand, since these name the compiler and parse nothing:")
-        print("\n".join(str(m.relative_to(ROOT)) for m in unread))
-    print(f"{len(homes)} programs of {len(reached)} modules compared")
-    for problem in broken:
-        print(f"not traced: {problem}", file=sys.stderr)
+    if unread := by_hand([m for m in modules if m not in broken], reached):
+        print("Check by hand the guards on these lines, whose programs did not run:")
+        print("\n".join(unread))
+    slow = sum(pair == [TIMED_OUT, TIMED_OUT] for pair in results.values())
+    print(f"{len(homes)} programs, {slow} of them too slow for both compilers")
+    for module, problem in broken.items():
+        print(f"not traced: {module.relative_to(ROOT)}: {problem}", file=sys.stderr)
     return 1 if broken else 0
 
 
@@ -231,6 +302,9 @@ def main(argv: list[str]) -> int:
     if len(rest) > 1 and rest[0] == "--keep":
         keep, rest = Path(rest[1]), rest[2:]
         keep.mkdir(parents=True, exist_ok=True)
+        if any(keep.iterdir()):
+            print(f"{keep} is not empty", file=sys.stderr)
+            return 2
     modules = [Path(a).resolve() for a in rest] or [
         m for m in sorted(TESTS.rglob("*.lean")) if "Gen" not in m.parts
     ]

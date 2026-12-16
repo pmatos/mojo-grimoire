@@ -140,13 +140,15 @@ Many comments in `lean/MojoGrimoireTest/` say what the compiler does with the
 program of a `#guard`. No build checks them, since the guard runs only the
 model. `scripts/conformance_claims.py --old WRAPPER --new WRAPPER` takes both
 compilers, so install the new one beside the old one. It collects every
-program that a guard parses, builds and runs it with both, and prints each
-guard with a changed result under its comment. Whether the comment still
-holds is for the reader to say.
+program that a guard parses, builds and runs it with both at the default
+level, and prints each guard with a changed result under its comment.
+Whether the comment still holds is for the reader to say. Check claims about
+`-O0` by hand.
 
-It also lists the modules that name the compiler but parse no program, such
-as those that build a program directly. Check those by hand, and the claims
-in the decision pages too. It needs the built Lean package.
+It also lists the guards of which no program ran, such as those that build a
+program directly, in the modules that name the compiler. Check those by hand,
+and the claims in the decision pages too. It needs the Lean package built at
+the same commit.
 
 Rejected: recording the compiler's result for each guard, as the suite does.
 That would keep thousands of results that only a move of the pin reads.

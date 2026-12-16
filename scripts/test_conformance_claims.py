@@ -1,6 +1,7 @@
 """Tests for scripts/conformance_claims.py."""
 
 import io
+import os
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -27,6 +28,8 @@ private def ok (s : String) := (parseSubset s).isOk && s'.parse
   |>.isOk)
 
 -- parse nothing
+/-- info: 1 -/
+#guard_msgs in #eval 1
 """
 
 
@@ -39,6 +42,7 @@ class Traced(unittest.TestCase):
         self.assertIn('@@GUARD 13@@" fun _ => true\n#guard ok "a"', copy)
         self.assertIn('@@GUARD 14@@" fun _ => true\n#guard (traced_parse "b"', copy)
         self.assertIn("-- parse nothing", copy)
+        self.assertIn("/-- info: 1 -/\n#guard_msgs in", copy)
         self.assertLess(
             copy.index("  MojoGrimoire.Parse\n"), copy.index("def traced_parse ")
         )
@@ -69,7 +73,77 @@ class Traced(unittest.TestCase):
         abort = claims.Result(
             "failed", ("ABORT: a/alloc.mojo:10:2: x",), None, "#0 0x1"
         )
-        self.assertEqual(claims.shown(abort), "failed: 'ABORT: a/alloc.mojo: x'")
+        self.assertEqual(
+            claims.shown(abort), "failed: 'ABORT: a/alloc.mojo: x': exit None"
+        )
+        one, crash = (claims.Result("failed", (), None, "x", n) for n in (1, -11))
+        self.assertNotEqual(claims.shown(one), claims.shown(crash))
+
+
+class Collected(unittest.TestCase):
+    """The programs that a fake `lake` prints for the modules of a tree."""
+
+    LAKE = """#!/bin/sh
+for copy; do :; done
+grep -q broken "$copy" && echo "T.lean:1: error: no" && exit 1
+grep -q slow "$copy" && exec sleep 60
+[ -n "$GH_TOKEN" ] && exit 1
+case "$*" in *" -o "*) for out; do [ "$last" = -o ] && touch "$out"; last="$out"; done;; esac
+echo "$copy" >> "$LOG"
+printf '@@GUARD 2@@\\n@@PROGRAM@@\\na\\r\\nb\\n@@END@@\\n' >&2
+"""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        lake = self.root / "lake"
+        lake.write_text(self.LAKE)
+        lake.chmod(0o755)
+        self.log = self.root / "log"
+        path = f"{self.root}:{os.environ['PATH']}"
+        env = {"PATH": path, "LOG": str(self.log), "GH_TOKEN": "x"}
+        for patch in (
+            mock.patch.multiple(claims, TESTS=self.root, LEAN=self.root),
+            mock.patch.dict(os.environ, env),
+        ):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def module(self, name, text):
+        path = self.root / f"{name}.lean"
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(text)
+        return path
+
+    def test_a_program_keeps_its_line_ends_and_its_guard(self):
+        module = self.module("T", "open A\n#guard parse x")
+        self.assertEqual(claims.collect([module], 1), ({"a\r\nb": [(module, 2)]}, {}))
+
+    def test_a_helper_is_traced_before_the_module_that_imports_it(self):
+        self.module("P/H", "open A\ndef ok := parse x")
+        module = self.module("T", "import MojoGrimoireTest.P.H\nopen A\n#guard ok")
+        homes, broken = claims.collect([module], 1)
+        self.assertEqual((list(homes), broken), (["a\r\nb"], {}))
+        order = [x.split("TracedTest/")[1] for x in self.log.read_text().split()]
+        self.assertEqual(order, ["P/H.lean", "T.lean"])
+        self.assertIn(
+            "import TracedTest.P.H\nopen A", claims.traced(module.read_text())
+        )
+
+    def test_a_module_that_parses_nothing_is_not_run(self):
+        module = self.module("T", "open A\n-- parse\n#guard true")
+        self.assertEqual(claims.collect([module], 1), ({}, {}))
+        self.assertFalse(self.log.exists())
+
+    def test_a_module_that_lean_rejects_or_never_ends_is_broken(self):
+        bad = self.module("B", "open A\n#guard parse broken")
+        slow = self.module("S", "open A\n#guard parse slow")
+        with mock.patch.object(claims, "LEAN_TIMEOUT", 1):
+            homes, broken = claims.collect([bad, slow], 2)
+        self.assertEqual(homes, {})
+        self.assertIn("T.lean:1: error: no", broken[bad])
+        self.assertIn("does not end in time", broken[slow])
 
 
 class Compare(unittest.TestCase):
@@ -94,7 +168,7 @@ class Compare(unittest.TestCase):
 
     def compare(self, programs, old=None, new=None, more=()):
         out = io.StringIO()
-        lean = programs if callable(programs) else lambda _module: "".join(programs)
+        lean = programs if callable(programs) else lambda *_: "".join(programs)
         with (
             mock.patch.multiple(claims, run_lean=lean, TESTS=self.root, ROOT=self.root),
             redirect_stdout(out),
@@ -118,32 +192,54 @@ class Compare(unittest.TestCase):
         )
         self.assertIn("  old: finished\n  new: finished: '1'", out)
         self.assertNotIn("line 14", out)
-        self.assertIn("1 comments that name the compiler", out)
-        self.assertIn("2 programs of 1 modules compared", out)
+        self.assertIn("1 comments to check, the first 1 name the compiler", out)
+        self.assertIn("2 programs, 0 of them too slow", out)
         self.assertEqual([p.name for p in keep.iterdir()], ["T_13_0.mojo"])
 
-    def test_counts_the_changes_that_no_claim_covers(self):
-        self.module.write_text(MODULE.replace("The compiler prints", "It prints"))
-        trace = "@@GUARD 13@@\n@@PROGRAM@@\n# OLD 1\n@@END@@\n"
-        out = self.compare([trace])[1]
-        self.assertIn("0 comments that name the compiler", out)
-        self.assertIn("does not name the compiler:\nT.lean: 1", out)
+    def test_a_comment_that_names_no_compiler_comes_last(self):
+        self.module.write_text(
+            "open A\n-- Rejected.\n#guard parse x\n-- The pin prints `1`.\n#guard parse y\n"
+        )
+        row = "@@GUARD {}@@\n@@PROGRAM@@\n# OLD {}\n@@END@@\n"
+        out = self.compare([row.format(3, 3), row.format(5, 5)])[1]
+        self.assertLess(out.index("-- The pin prints"), out.index("-- Rejected."))
+        self.assertIn("2 comments to check, the first 1 name the compiler", out)
 
-    def test_names_a_module_that_claims_and_parses_nothing(self):
-        code, out = self.compare(["@@GUARD 13@@\n"])
+    def test_names_the_guards_that_ran_no_program(self):
+        one = "@@GUARD 13@@\n@@PROGRAM@@\n# PRINT 1\n@@END@@\n@@GUARD 14@@\n"
+        for trace, lines in (
+            (one, "T.lean: 14\n"),
+            ("@@GUARD 13@@\n", "T.lean: all\n"),
+        ):
+            code, out = self.compare([trace])
+            self.assertEqual(code, 0)
+            self.assertIn("whose programs did not run:\n" + lines, out)
+        self.module.write_text(MODULE.replace("The compiler prints", "It prints"))
+        self.assertNotIn("did not run", self.compare([one])[1])
+
+    def test_a_program_too_slow_for_both_is_not_compared(self):
+        slow = claims.Result("error", (), None, "timed out: program")
+        trace = "@@GUARD 13@@\n@@PROGRAM@@\n# PRINT 1\n@@END@@\n@@GUARD 14@@\n"
+        with mock.patch.object(claims, "build_at", lambda *_: slow):
+            code, out = self.compare([trace])
         self.assertEqual(code, 0)
-        self.assertIn("parse nothing:\nT.lean", out)
+        self.assertIn("1 programs, 1 of them too slow for both compilers", out)
+        self.assertIn("T.lean: all", out)
 
     def test_a_module_that_lean_rejects_fails(self):
-        def reject(_module):
+        def reject(*_):
             raise ValueError("Lean rejects the traced copy")
 
         code, out = self.compare(reject)
         self.assertEqual(code, 1)
         self.assertIn("not traced: T.lean: Lean rejects", out)
+        self.assertNotIn("did not run", out)
 
     def test_a_broken_wrapper_or_argument_compares_nothing(self):
         self.assertEqual(self.compare([], new="/bin/false")[0], 2)
+        self.assertEqual(self.compare([], old="/bin/false")[0], 2)
+        more = ("--keep", str(self.root))
+        self.assertIn("is not empty", self.compare([], more=more)[1])
         with redirect_stderr(io.StringIO()):
             self.assertEqual(claims.main(["--old", self.old]), 2)
             self.assertEqual(
