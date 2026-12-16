@@ -65,7 +65,7 @@ takes it by `ref` and so changes nothing: with `v: Array[List[Int], 1]`,
 stays valid across later subscripts of `v`.
 :::
 
-:::readable MojoGrimoire.Check.requireUnchanged MojoGrimoire.Check.recheckLocs MojoGrimoire.Check.lateLocs MojoGrimoire.Check.lateLocsList MojoGrimoire.Check.locsOf MojoGrimoire.Check.nestedLocs MojoGrimoire.Check.elemLocs MojoGrimoire.Check.elemLocsList MojoGrimoire.Check.literalLocs MojoGrimoire.Check.literalElemLocs MojoGrimoire.Check.standingLocs MojoGrimoire.Check.recheckBuilt MojoGrimoire.Check.literalPlaceLocs MojoGrimoire.Check.literalTransfers MojoGrimoire.Check.operandTransfers MojoGrimoire.Check.transfersIn MojoGrimoire.Check.transfersInList MojoGrimoire.Check.placeTransfers MojoGrimoire.Check.recheckPlaces MojoGrimoire.Check.recheckLiterals MojoGrimoire.Check.recheckArgs
+:::readable MojoGrimoire.Check.requireUnchanged MojoGrimoire.Check.recheckLocs MojoGrimoire.Check.lateLocs MojoGrimoire.Check.lateLocsList MojoGrimoire.Check.locsOf MojoGrimoire.Check.nestedLocs MojoGrimoire.Check.elemLocs MojoGrimoire.Check.elemLocsList MojoGrimoire.Check.literalLocs MojoGrimoire.Check.literalElemLocs MojoGrimoire.Check.standingLocs MojoGrimoire.Check.recheckBuilt MojoGrimoire.Check.literalPlaceLocs MojoGrimoire.Check.literalTransfers MojoGrimoire.Check.operandTransfers MojoGrimoire.Check.transfersIn MojoGrimoire.Check.transfersInList MojoGrimoire.Check.placeTransfers MojoGrimoire.Check.recheckPlaces MojoGrimoire.Check.recheckLiterals MojoGrimoire.Check.getterChanges MojoGrimoire.Check.getterChangesArgs MojoGrimoire.Check.recheckGetterChanges MojoGrimoire.Check.recheckArgs
 *Rule: places read late.* Mojo reads a place operand only once every
 operand of its operation is evaluated, and a place passed by reference is
 used during the call. So once the operands are checked, every operand that
@@ -112,6 +112,14 @@ the operation's later operands, runs first (`transfersIn`), so
 `f([[b[0]], take(b^)])` and `f([[b[0]], b^], take(b^))` are rejected,
 while `var z: List[List[Int]] = [[b[0]], take(b^)]` runs.
 Both rejections are checks of the flow phase. A getter with explicit cleanup retains its receiver until the load.
+
+A getter of a subscript read late is called only once every argument is
+located. So a list method also rejects a place that such a getter of an
+earlier argument invalidates: `xs.insert(m[xs], xs[0])` is rejected when
+the getter of `m` takes its list `mut`. A subscript that is itself the
+index of another getter, passed by reference, is called in its turn
+instead, so `xs.insert(h[m[ys]], ys[0])` is accepted when the getter of
+`h` takes its index `ref`.
 :::
 
 ```pins
@@ -156,6 +164,12 @@ MojoGrimoire.Check.recheckPlaces 4165201836783349210
 MojoGrimoire.Check.recheckLiterals 15448825480615685242
 
 MojoGrimoire.Check.recheckArgs 13528778529606489231
+
+MojoGrimoire.Check.getterChanges 2753094270366924069
+
+MojoGrimoire.Check.getterChangesArgs 13102419541530150032
+
+MojoGrimoire.Check.recheckGetterChanges 9516538685180691344
 
 MojoGrimoire.Check.elemLocs 12440930761362292796
 

@@ -55,9 +55,9 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
       | "$caught", [], .unknownVariable _ => pure (errorTy prog)
       | "Error", es, .unknownVariable _ | "$raise", es, .unknownVariable _ =>
         checkErrorCall f es (printArgs prog es)
-      | rangeSnapshot, es, .unknownVariable _ =>
-        checkRange prog .loop es (fun p _ => checkIndices prog p) (fun a _ => typeArg prog a)
-          (fun a _ => checkExprAs prog false a)
+      | rangeSnapshot, es, .unknownVariable _ => do
+        finishRangeLoads prog es (← checkRange prog .loop es (fun p _ => checkIndices prog p)
+          (fun a _ => typeArg prog a) (fun a _ => checkExprAs prog false a true))
       | rangeMore, [.place (.var x)], .unknownVariable _
       | rangeNext, [.place (.var x)], .unknownVariable _ =>
         checkCursor prog x (f == rangeNext)
@@ -83,7 +83,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     | some u, [e] => do
       readInitReceiver prog p
       checkListSource prog u true e (fun p _ => checkIndices prog p) (fun a _ => typeArg prog a)
-        (fun a _ asRef => checkExprAs prog asRef a)
+        (fun a _ asRef late => checkExprAs prog asRef a late)
     | some u, args => do
       readInitReceiver prog p
       unless args.isEmpty do rejectAfter (ownArgs prog args) (.noMatchingMethod m)
@@ -128,7 +128,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | .listInit u [e] => do
     rejectTypeName prog u
     checkListSource prog u false e (fun p _ => checkIndices prog p) (fun a _ => typeArg prog a)
-      (fun a _ asRef => checkExprAs prog asRef a)
+      (fun a _ asRef late => checkExprAs prog asRef a late)
   | .listInit u args => do
     rejectTypeName prog u
     rejectAfter (ownArgs prog args) (.noMatchingInit (.list u))
@@ -293,13 +293,15 @@ def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
 list or an array is an argument of `__getitem__`, which has several
 overloads (`overloaded`). Elaboration names a temporary origin argument in
 an index and destroys it there, as the compiler does (#377). A list index's
-misfit comes first (`listIndexOrder`). -/
+misfit comes first (`listIndexOrder`). An index is read at once, so a
+literal loads the getters of its elements here. -/
 def checkIndex (prog : Program) (base : Option Ty) (i : Expr) : CheckM Unit :=
   let m := "__getitem__"
   if base.any (overloaded · m) then
     if i matches .place _ | .list .. | .str _ then
       listIndexOrder base (literalArgs prog i false) do
         let _ ← checkArg prog (.overload m) m ⟨.read, "idx", .int⟩ .value i
+        if let .list _ es := i then discard (finishGetterLoads prog es (.source []) .int)
     else resultCopyLast i (.overload m) .int (checkExprAs prog · i) (returnsRef prog i)
   else do expect .int (← checkExprAs prog false i)
   termination_by (sizeOf i, 4)
@@ -382,20 +384,20 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
         rejectEmpty fit callee prm.ty es (typeArgs prog es)
       else if !(t matches .list _ | .array ..) || fit matches .init _ then
         withStanding (elementCallee callee && (← get).standing) <|
-          checkExprAs prog false (.list t es) load.retains none (load.borrowedBy prm)
+          checkExprAs prog false (.list t es) true none (load.borrowedBy prm)
       else do
         let elemFit := if fit matches .overload "extend" then fit else Fit.call
         let u ← literalElem prog elemFit t es.length
         recheckLocs prog (literalElemLocs es
           (← checkArgs prog elemFit (typeName t) .operand
             (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length))
-        loadLiteral prog load.retains es t
+        pure t
     expectLiteralArg fit callee prm.ty es t'
     let k ← mark
     pure (← nestedLocs prog (.list t es), k)
   | .transfer p, rest =>
     passTransferArg prog fit callee prm p (requireOwnOrigin prog p) (checkIndices prog p) rest
-  | e, rest => passExprArg prog fit callee prm e (checkExprAs prog · e load.retains none
+  | e, rest => passExprArg prog fit callee prm e (checkExprAs prog · e true none
       (load.borrowedBy prm)) (pure ()) (discard (typeArg prog e)) rest
   termination_by e => (sizeOf e, 3)
 

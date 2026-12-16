@@ -37,6 +37,11 @@ def misfitFirstIn (prog : Program) : Expr → Bool
   | .call f _ | .withDrops (.call f _) .. => lateGetter prog f
   | _ => false
 
+/-- The loads of the getters among the arguments `es` of `range`, once
+every argument is read; the range has the type `t`. -/
+def finishRangeLoads (prog : Program) (es : List Expr) (t : Ty) : CheckM Ty :=
+  finishGetterLoads prog es (.arguments (rangeParams es.length) false) t
+
 /-- Checks the argument `e` of a new list of elements of type `u`: a place
 is located and read, an open literal typed by its elements
 (`iterableLiteralTy`), a call of the standard library's `range` checked by
@@ -51,7 +56,7 @@ element that is an `Int` is built, and copies, before that misfit.
 def checkListSource (prog : Program) (u : Ty) (method : Bool) (e : Expr)
     (checkIndices : (p : Place) → sizeOf p < sizeOf e → CheckM Unit)
     (typeArg : (a : Expr) → sizeOf a ≤ sizeOf e → CheckM Ty)
-    (check : (a : Expr) → sizeOf a ≤ sizeOf e → Bool → CheckM Ty) : CheckM Ty := do
+    (check : (a : Expr) → sizeOf a ≤ sizeOf e → (asRef late : Bool) → CheckM Ty) : CheckM Ty := do
   let misfit : CheckError :=
     if method then .noMatchingMethod "__init__" else .noMatchingInit (.list u)
   let order := if misfitFirstIn prog e then misfitBeforeCopies (discard (typeArg e (Nat.le_refl _))) else id
@@ -62,18 +67,19 @@ def checkListSource (prog : Program) (u : Ty) (method : Bool) (e : Expr)
       readPlace prog p
     | .str _ => throw misfit
     | _ => do
-      let whole (_ : Unit) : CheckM Ty := do check e (Nat.le_refl _) (← locOf prog e).isSome
+      let whole (_ : Unit) : CheckM Ty := do check e (Nat.le_refl _) (← locOf prog e).isSome false
       let t ← match inner : e with
         | .list .unknown es => do
           iterableLiteralTy prog misfit es (← checkIterableElems prog u misfit (r := es)
-            (fun a h => check a (by rw [inner]; simp; omega) false) es (Nat.le_refl _))
+            (fun a h => check a (by rw [inner]; simp; omega) false false) es (Nat.le_refl _))
         | .call f args | .withDrops (.call f args) _ _ _ =>
           if builtinRange prog f && (← findVar f).isNone then do
             have smaller : sizeOf args < sizeOf e := by rw [inner]; simp <;> omega
-            endDrops prog (wrappedDrops e) (← checkRange prog (.list u misfit) args
-              (fun p h => checkIndices p (by omega))
-              (fun a h => typeArg a (by omega))
-              (fun a h => check a (by omega) false))
+            endDrops prog (wrappedDrops e) (← finishRangeLoads prog args
+              (← checkRange prog (.list u misfit) args
+                (fun p h => checkIndices p (by omega))
+                (fun a h => typeArg a (by omega))
+                (fun a h => check a (by omega) false true)))
           else whole ()
         | _ => whole ()
       iterableFits prog u t misfit

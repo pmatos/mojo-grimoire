@@ -107,7 +107,7 @@ def checkRefCall (prog : Program) (project : Signature → Signature) : Expr →
     | some u, [e] => do
       readInitReceiver prog p
       checkListSource prog u true e (fun p _ => checkIndices prog p) (fun a _ => typeArg prog a)
-        (fun a _ asRef => checkExprAs prog asRef a)
+        (fun a _ asRef late => checkExprAs prog asRef a late)
     | some u, args => do
       readInitReceiver prog p
       unless args.isEmpty do rejectAfter (ownArgs prog args) (.noMatchingMethod m)
