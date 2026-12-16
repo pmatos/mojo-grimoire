@@ -190,7 +190,8 @@ compares them, where the compiler is installed; no CI job runs it:
 - `fresh` runs new statements on the model and the compiler, and lists those
   that disagree. With `--base`, another build of the model runs them first,
   and only those whose result the change altered go to the compiler. With
-  `--out` it writes the disagreements as a `.cases.json` file. Many
+  `--out` it writes the disagreements whose diagnostic has a class as a
+  `.cases.json` file. Many
   disagreements have a known cause: compare them with the open gaps before
   filing one.
 - `corpus` runs the model on the recorded statements below. With `--base`, it

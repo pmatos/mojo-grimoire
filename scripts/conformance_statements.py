@@ -14,7 +14,8 @@ Usage:
       build of the model runs them, and only those whose result differs
       between the builds go on. It lists each disagreement, or each
       difference when there is no --mojo, and writes the disagreements to
-      FILE, a new NAME.cases.json in a directory of the suite or the sweep.
+      FILE, a new NAME.cases.json in a directory of the suite or the sweep,
+      but for those whose diagnostic has no class.
   scripts/conformance_statements.py corpus [--head MODEL] [--base MODEL]
       [--jobs J] [FILE...]
       Runs the model on the statements of tests/corpus/, or of the FILEs, and
@@ -161,6 +162,8 @@ def against_compiler(opts, rows: list[tuple[str, Result]], counts: Counter) -> N
             print(f"{shown(s)}: {'; '.join(found)}")
     counts["disagree"] = len(wrong)
     classed = [(s, c) for s, c in wrong if c.outcome != "rejected" or c.error_class]
+    if opts.out and len(classed) < len(wrong):
+        print(f"{len(wrong) - len(classed)} with no class are not in {opts.out}")
     if opts.out and classed:
         opts.out.write_text(cases(opts, classed))
 
@@ -188,7 +191,7 @@ def fresh(opts) -> int:
     counts["outside the subset"] = len(statements) - len(rows)
     if opts.base:
         rows = [(s, r, o) for s, r, o in rows if seen(r) != seen(o) or crashed(r)]
-        counts["differ from the base"] = len(rows)
+        counts["differ from the base"] = sum(seen(r) != seen(o) for _, r, o in rows)
         if not opts.mojo:
             for s, r, o in rows:
                 print(f"{shown(s)}: base {brief(o)}, head {brief(r)}")
@@ -263,13 +266,22 @@ def unrecorded(statement: str, r: Result) -> str:
     return f"{shown(statement)}: {why}"
 
 
-def replace_corpus(found: dict[str, list[str]]) -> None:
-    """Writes the new files beside the corpus first, so that a failure or an
-    interruption leaves one whole copy of the statements."""
+def beside_corpus() -> tuple[Path, Path]:
+    """Where `record` puts the new files and the old ones while it swaps them."""
     new, old = (CORPUS.with_name(CORPUS.name + end) for end in (".new", ".old"))
     for path in (new, old):
         if path.exists():
-            raise ValueError(f"{path} is left from an earlier run: look at it first")
+            raise ValueError(
+                f"{path} is left from an interrupted run: one of it and {CORPUS} "
+                "holds every statement, so keep that one as the corpus"
+            )
+    return new, old
+
+
+def replace_corpus(found: dict[str, list[str]]) -> None:
+    """Writes the new files beside the corpus first, so that a failure or an
+    interruption leaves one whole copy of the statements."""
+    new, old = beside_corpus()
     new.mkdir()
     for error_class, listed in sorted(found.items()):
         for n, text in enumerate(shards(error_class, sorted(listed)), 1):
@@ -282,6 +294,7 @@ def replace_corpus(found: dict[str, list[str]]) -> None:
 
 
 def record(opts) -> int:
+    beside_corpus()
     statements = [s for f in files_of([]) for s in load(f)[1]]
     found: dict[str, list[str]] = defaultdict(list)
     refused = []
