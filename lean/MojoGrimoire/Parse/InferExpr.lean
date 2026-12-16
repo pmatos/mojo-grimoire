@@ -173,6 +173,8 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
   | .method p m args =>
     let (p', pt) := inferPlace prog env p
     let typed := Thunk.mk fun _ => inferList prog env [] args
+    let m := if m == "__iter__" && args.isEmpty && (pt matches some (.list _)) &&
+      (p' matches .transferred _) then "$intoIter" else m
     let m := sizedMethodName prog pt (sequenceMethodName pt m args typed)
     let sig := pt.bind fun t => (methodSig prog t m args.length).toOption
     match p, pt with

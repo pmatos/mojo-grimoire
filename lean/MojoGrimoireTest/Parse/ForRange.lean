@@ -99,7 +99,7 @@ private def exhausted : Program :=
 #guard run exhausted 1000 == .failed .indexOutOfBounds []
 
 -- Outside diagnostics point at the source line despite the implicit binding.
-#guard outside ["var xs: List[Int] = [1, 2]", "for k in xs: print(k)"] 2
+#guard prints ["var xs: List[Int] = [1, 2]", "for k in xs: print(k)"] ["1", "2"]
 #guard outside ["for i in range(1):", "    for j in [1, 2]: print(j)"] 2
 #guard outside ["for i in range(1): print(i)", "var n = len(range(2))"] 2
 #guard outside ["var range = 1", "for i in range(3): print(i)"] 2
@@ -113,7 +113,7 @@ private def exhausted : Program :=
 -- A function bearing the name of the builtin supplies another iterable.
 #guard match parseSubset ("def range(n: Int) -> List[Int]: return [n]\n" ++
     program ["for n in range(2): print(n)"]) with
-  | .error (.outside o) => o.message == outsideFor
+  | .ok p => run p 10000 == .finished ["2"]
   | _ => false
 
 -- A field of a call returning a value remains outside the subset (#206).

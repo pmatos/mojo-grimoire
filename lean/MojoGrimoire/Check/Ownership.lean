@@ -67,7 +67,7 @@ def checkDrop (prog : Program) (p : Place) (ifPresent : Bool) (target : Option P
   let _ ← placeTy prog p
   if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
   unless ifPresent || initialized v.uninit path do flowThrow (CheckError.uninitializedUse p)
-  unless v.access.canChange do throw (CheckError.transferFromBorrowed p)
+  unless v.access.canEnd do throw (CheckError.transferFromBorrowed p)
   checkPartEnd prog v path
   markMoved prog p
 
@@ -88,7 +88,7 @@ theorem checkDrop_steps (prog : Program) (p : Place) (ifPresent : Bool) (target 
       let _ ← placeTy prog p
       if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
       unless ifPresent || initialized v.uninit path do flowThrow (CheckError.uninitializedUse p)
-      unless v.access.canChange do throw (CheckError.transferFromBorrowed p)
+      unless v.access.canEnd do throw (CheckError.transferFromBorrowed p)
       checkPartEnd prog v path
       markMoved prog p) := by
   dsimp only [checkDrop]

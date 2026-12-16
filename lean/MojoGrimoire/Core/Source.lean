@@ -16,7 +16,7 @@ mutual
 names, including names marked hidden by the parser, remain available. -/
 def Ty.sourceNames : Ty → Bool
   | .struct n => !isTempName n
-  | .list t | .array t _ => t.sourceNames
+  | .list t | .listIter t _ | .array t _ => t.sourceNames
   | .fn ps r _ => ps.sourceNames && r.sourceNames
   | .int | .bool | .str | .noneType | .unknown => true
 

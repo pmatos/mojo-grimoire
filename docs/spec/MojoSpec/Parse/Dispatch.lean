@@ -180,12 +180,36 @@ struct the program declares, the built-in `Error` of a message or handler, `len`
 $`\mathsf{None}`, or none.
 :::
 
+:::readable MojoGrimoire.Parse.borrowedIterator MojoGrimoire.Parse.iteratorOrigin MojoGrimoire.Parse.ForLoop MojoGrimoire.Parse.TyEnv.listLoop MojoGrimoire.Parse.TyEnv.forLoop
+*Traversal.* The source is evaluated in the enclosing scope.
+A range supplies its own cursor. A list place or a reference to a list
+supplies a borrowed iterator. A transfer or a fresh list supplies an
+owned traversal.
+Each borrowed traversal starts with its own cursor over the length.
+It binds a read-only reference at each position, in order from the
+chosen end. A change to the element through the list is visible through
+that reference. A consuming traversal instead takes the first remaining
+element into a fresh slot. Its remaining elements live until the last
+use of the traversal. An empty list skips the body. Advancing precedes
+the body, so that `continue` reaches the next element.
+:::
+
 ```pins
+MojoGrimoire.Parse.borrowedIterator 12883949747242823396
+
+MojoGrimoire.Parse.TyEnv.forLoop 1614798161884380157
+
+MojoGrimoire.Parse.TyEnv.listLoop 2709266779374301639
+
+MojoGrimoire.Parse.ForLoop 6623826328940930753
+
+MojoGrimoire.Parse.iteratorOrigin 18397132029841451341
+
 MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
 MojoGrimoire.Parse.callOfCallable 5133732423339043889
 
-MojoGrimoire.Parse.declaredMethod 12720898520811815963
+MojoGrimoire.Parse.declaredMethod 8167934019846238743
 
 MojoGrimoire.Parse.inPlaceMethod 8417528278957770631
 
@@ -217,11 +241,11 @@ MojoGrimoire.Check.operatorMisfit 4719928097737715246
 
 MojoGrimoire.Parse.borrowedTransfer 1896202623502334097
 
-MojoGrimoire.Parse.toBool 2863944405362564279
+MojoGrimoire.Parse.toBool 16959728030208668786
 
 MojoGrimoire.Parse.borrowedOperand 15592028213812557815
 
-MojoGrimoire.Parse.seqTy 6293569114806678951
+MojoGrimoire.Parse.seqTy 1649132695957400888
 
 MojoGrimoire.Parse.unsignedResult 7864754841861302839
 

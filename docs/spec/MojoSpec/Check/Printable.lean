@@ -35,7 +35,7 @@ in the same call takes precedence over that initializer and over copies.
 :::
 
 ```pins
-MojoGrimoire.Check.unresolvedPrint 1900574229973400790
+MojoGrimoire.Check.unresolvedPrint 14691208294645828687
 
-MojoGrimoire.Check.printable 8782924565411196411
+MojoGrimoire.Check.printable 9590901930132152412
 ```

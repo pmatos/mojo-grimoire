@@ -86,6 +86,35 @@ during typing, even when its function is never called. An uninitialized
 argument or an ill-sized literal is reported before the constraint.
 Loop `else` clauses remain #1376 and targets beyond a single name #1379.
 
+## List loops
+
+A loop over a list place, its `__iter__()` or its `__reversed__()`
+borrows that list (#1214). The header evaluates the source once.
+Each loop starts with a fresh cursor, including the second loop over
+a stored iterator. A copy keeps the original extent, direction and
+origin. Rebinding requires the same origin and direction. An append
+within reserved capacity leaves an existing iterator's extent unchanged.
+Constructing a list from a borrowed iterator copies in traversal order.
+An array storing an iterator retains its list origin across copies and
+transfers. An array literal with iterators from distinct lists has an
+element type mismatch. Two from the same list give argument exclusivity.
+The variable is an immutable reference to the current element. Even a
+`ref` to it cannot change it. Writing through the list can change what
+the variable reads. Moving the origin before another read is
+`uninitializedUse`. An explicit copy of the element owns its value.
+
+Forward iteration on a transferred list or on a new list such as
+`xs.copy()` consumes it. Each step takes the first remaining value.
+Its binding is fixed, but a direct `ref` may change the slot and
+a transfer may take the value. The remaining elements die together
+at the last use of the iterator, which can precede the body of an
+iteration that always exits. The yielded value lives until its own
+last use. Both traversals advance before the body, even on `continue`.
+A reversed traversal borrows even a receiver written with `^`.
+
+See `tests/conformance/list_iteration/` for the two optimization levels,
+including the relative order of drops on `break`, `return` and `continue`.
+
 ## Reachable flow paths
 
 On 2026-11-22 the human ruled on #265 that the model follows the

@@ -27,8 +27,7 @@ These constructs are outside the subset today.
 - a subscript, explicit length or reversal of a range, an annotation
   naming the overloaded `range` on a range initializer or parameter,
   a write or reference to a field of one of the two forms without a
-  stride, a range operation such as `next` requiring explicit iteration,
-  or a `for` over any other iterable.
+  stride, or a `for` over anything other than a range, a list or a list iterator.
 - some uses of a function of the program as a value: its name with `^`,
   a subscript, a field or a method, and the value of a function that has
   an overload, a `ref` parameter or a reference result (`thinValue`). Its
@@ -140,7 +139,7 @@ line recorded for its statement. A syntax error comes first. On the
 same line an excluded type application takes priority, followed by
 a free function with an `out` parameter named `self`, then an excluded
 overload, then a construct in a body. Within a body, a `for` over
-a non-range is excluded at its header, before
+an unsupported iterable is excluded at its header, before
 its iterable or body even when they share the line. For other ties
 in a body a construct found before inference takes precedence over
 one found from the types (`typedOutsideSubset`).
@@ -161,7 +160,7 @@ MojoGrimoire.Parse.Place.outside 7600444949696569867
 
 MojoGrimoire.Parse.Place.outsideTarget 5549619597093229624
 
-MojoGrimoire.Parse.Expr.outside 15660497059467232682
+MojoGrimoire.Parse.Expr.outside 14630477695922439679
 
 MojoGrimoire.Parse.Expr.listOutside 13422048884796963603
 

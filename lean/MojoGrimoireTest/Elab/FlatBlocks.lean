@@ -61,24 +61,26 @@ private theorem walk_eq (sl : Slots) (after : List Place) (b : List Stmt) :
 
 private def step (sl : Slots) (s : Stmt) (rest : List Stmt) (must after : List Place) :
     Counted (List Place) :=
-  match s with
-  | .ret _ => ⟨[], 0⟩
-  | .refDecl x _ =>
+  let binding (x : Name) : Counted (List Place) :=
     let bound := Counted.bound sl.aliases x
     if bound.value then ⟨must, bound.work⟩ else
       let found := Counted.any (fun t => ⟨assignsTo x t, 0⟩) rest
       let scan := if found.value then walk sl after rest else ⟨must, 0⟩
       ⟨scan.value, bound.work + found.work + scan.work⟩
+  match s with
+  | .ret _ => ⟨[], 0⟩
+  | .refDecl x _ => binding x
+  | .decl x t _ => if iteratorArray t then binding x else ⟨must, 0⟩
   | s => join sl s must
 
 private theorem step_eq (sl : Slots) (s : Stmt) (rest : List Stmt) (must after : List Place) :
     (step sl s rest must after).value = mustStep sl s rest must after := by
   cases s with
-  | refDecl x e =>
+  | refDecl x _ | decl x _ _ =>
     have h : rest.any (assignsTo x) = assignsToBlock x rest := by
       induction rest <;> simp_all only [List.any_cons, assignsToBlock, List.any_nil]
     cases hb : (sl.aliases.lookup x).isSome <;> cases hf : assignsToBlock x rest <;>
-      simp [step, Counted.bound_value, Counted.any_value, h, hb, hf, walk_eq, mustStep]
+      simp [step, Counted.bound_value, Counted.any_value, h, hb, hf, walk_eq, mustStep] <;> split <;> rfl
   | _ => simp only [step, mustStep, join_eq]
 
 private def old (ctx : Ctx) : List Stmt → Counted (List Place)

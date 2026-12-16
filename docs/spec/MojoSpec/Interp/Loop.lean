@@ -66,7 +66,7 @@ clauses.
 ```pins
 MojoGrimoire.Interp.writePosition 10984158372297333679
 
-MojoGrimoire.Interp.readCursor 6903838202158309552
+MojoGrimoire.Interp.readCursor 15569866676754632018
 
 MojoGrimoire.Interp.rangeProgression 9063716845151349924
 

@@ -61,7 +61,7 @@ def hasMethod (prog : Program) (t : Ty) (m : Name) : Bool :=
   | .list _ => ["__add__", "__mul__", "__eq__", "__ne__", "__bool__"].contains m
   | .array .. => ["__lt__", "__le__", "__gt__", "__ge__", "__eq__", "__ne__"].contains m
   | .struct s => (findStruct prog s).any fun sd => (findMethod sd m).isSome
-  | .noneType | .unknown => false
+  | .noneType | .unknown | .listIter .. => false
   | .fn .. => m == "__call__"
   | .str => true
 
@@ -291,6 +291,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
     if reads && self.conv != .owned then discard (readPlace prog p)
   args.forM (checkArgLiteralDrops prog)
   if let some q := consumed then let _ ← transferPlace prog q
+  if m == "$moveIterator" && (t matches .listIter ..) then markMoved prog p
   if consumed.isNone then copiedReceiver sig self args
   for q in takenArgs sig.params args do markMoved prog q
   for q in ← changedArgs prog sig.allParams (.place p :: args) do changePlace prog q

@@ -28,7 +28,7 @@ mutual
 function type. -/
 def tyStructs : Ty → List Name
   | .struct s => [s]
-  | .list t | .array t _ => tyStructs t
+  | .list t | .listIter t _ | .array t _ => tyStructs t
   | .fn ps r _ => paramsStructs ps ++ tyStructs r
   | .int | .bool | .str | .noneType | .unknown => []
 

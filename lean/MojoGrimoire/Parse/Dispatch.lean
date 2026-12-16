@@ -262,4 +262,75 @@ def borrowedOperand (op : BinOp) (reads : Bool) (e : Expr) : Expr :=
 their operands by `read`. -/
 def seqTy (t : Option Ty) : Bool := t matches some (.array ..) | some (.list _)
 
+/-- A borrowed iterator shares the list's origin. A consuming iterator
+instead owns its remaining elements. -/
+def borrowedIterator : Ty → Bool
+  | .listIter _ k => k != .consuming
+  | _ => false
+
+/-- A borrowed iterator's copies and transfers keep the same origin.
+A loop uses a fresh cursor even when its source is marked as a transfer.
+An explicit transfer to a variable instead ends the old binding. -/
+def iteratorOrigin (loop : Bool) : Expr → Expr
+  | .copy p | .place p => .method p "__iter__" []
+  | .transfer p => .method p (if loop then "__iter__" else "$moveIterator") []
+  | e => e
+
+/-- A traversal's private bindings and the part that runs for each
+element. The source is evaluated once, outside the body scope. -/
+structure ForLoop where
+  setup : List Stmt
+  more : Expr
+  next : Stmt
+  inner : TyEnv
+  outer : TyEnv
+
+/-- A borrowed traversal shares the list with its origin. Snapshot the
+length, then locate the element on every visit. An owned traversal
+instead removes the first element, leaving the suffix for the next
+iteration or for cleanup on an early exit. Both advance before the user
+body, even when it immediately continues (#1214). -/
+def TyEnv.listLoop (env : TyEnv) (x : Name) (elem storage : Ty) (source : Expr)
+    : ForLoop :=
+  let suffix := toString env.vars.length
+  let name := "$items" ++ suffix
+  let items := Place.var name
+  let outer := env.push name storage
+  if !borrowedIterator storage then
+    let more := if storage matches .listIter .. then "$remaining" else "__bool__"
+    ⟨[.decl name storage (some source)], .method items more [],
+      .decl x elem (some (.method items "$takeFirst" [])), outer.counter x elem, outer⟩
+  else
+    let cursor := "$cursor" ++ suffix
+    let start := Stmt.decl cursor (RangeType.mk .zero .int).ty
+      (some (.method items "$positions" []))
+    let index := Expr.call rangeNext [.place (.var cursor)]
+    let read := Expr.method items "$element" [index]
+    let next := if x == "_" then Stmt.discard read else .refDecl x read
+    let inner := if x == "_" then outer else
+      { outer.push x elem with fixed := x :: outer.fixed, localRefs := x :: outer.localRefs }
+    ⟨[.refDecl name source, start], .call rangeMore [.place (.var cursor)], next, inner, outer⟩
+
+/-- A list place or a reference result borrows, while an owned result or
+transfer gives up the list. Other loops use a private range cursor. -/
+def TyEnv.forLoop (env : TyEnv) (x : Name) (source : Expr) (t : Ty) (byRef : Bool) : ForLoop :=
+  match t, source with
+  | .list u, .place p =>
+    env.listLoop x u (.listIter u .forward) (.method p "__iter__" [])
+  | .list u, _ =>
+    if byRef then
+      let root := "$list" ++ toString env.vars.length
+      let loop := env.listLoop x u (.listIter u .forward) (.method (.var root) "__iter__" [])
+      { loop with setup := .refDecl root source :: loop.setup }
+    else env.listLoop x u t source
+  | .listIter u _, _ =>
+    env.listLoop x u t (if borrowedIterator t then iteratorOrigin true source else source)
+  | _, _ =>
+    let cursor := "$cursor" ++ toString env.vars.length
+    let element := ((rangeType? t).map (·.elem)).getD .unknown
+    let outer := env.push cursor t
+    let next := Stmt.decl x element (some (.call rangeNext [.place (.var cursor)]))
+    ⟨[.decl cursor t (some source)], .call rangeMore [.place (.var cursor)], next,
+      outer.counter x element, outer⟩
+
 end MojoGrimoire.Parse

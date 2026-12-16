@@ -166,7 +166,7 @@ function, destroying values and evaluating `b`.
 ```pins
 MojoGrimoire.Interp.Result.read 15772005762341630355
 
-MojoGrimoire.Interp.explicitBuiltinCopy 17873431662828715097
+MojoGrimoire.Interp.explicitBuiltinCopy 3602273932120342445
 
 MojoGrimoire.Interp.Made 13073804950842764741
 
@@ -190,9 +190,9 @@ MojoGrimoire.Interp.discardDeclWith 13583954316172117056
 
 MojoGrimoire.Interp.Result.owned 14008639374166575957
 
-MojoGrimoire.Interp.asInt 8838958369533469329
+MojoGrimoire.Interp.asInt 5234959762510127644
 
-MojoGrimoire.Interp.asBool 5394940016370038102
+MojoGrimoire.Interp.asBool 4993538740154041322
 
 MojoGrimoire.Interp.lookupVar 8435818687206724036
 
@@ -214,9 +214,9 @@ MojoGrimoire.Interp.testedResult 5543794586588491712
 
 MojoGrimoire.Interp.copiedTest 11492609385923160208
 
-MojoGrimoire.Interp.listMethodOn 4561689056026670288
+MojoGrimoire.Interp.listMethodOn 4490313807699174263
 
-MojoGrimoire.Interp.logicWith 10798097086984475386
+MojoGrimoire.Interp.logicWith 10855969723943284901
 
 MojoGrimoire.Interp.tempNumber 7495659208478168899
 

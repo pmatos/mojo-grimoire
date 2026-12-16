@@ -62,7 +62,7 @@ def annotationError (prog : Program) : Ty → Option CheckError
     | some x => some (hiddenTypeError x)
     | none =>
       if Ty.struct s == errorTy prog || (dataStruct prog s).isSome then none else some (.unknownVariable s)
-  | .list u | .array u _ => annotationError prog u
+  | .list u | .listIter u _ | .array u _ => annotationError prog u
   | .fn ps r _ => paramNameError prog [] ps <|> annotationError prog r
   | _ => none
 
@@ -80,7 +80,7 @@ mutual
 /-- Whether a function type in this annotation has an unnamed parameter
 after a named one. This is decided before resolving names (#1409). -/
 def badParamOrder : Ty → Bool
-  | .list u | .array u _ => badParamOrder u
+  | .list u | .listIter u _ | .array u _ => badParamOrder u
   | .fn ps r _ => badOrderInParams false ps || badParamOrder r
   | _ => false
 

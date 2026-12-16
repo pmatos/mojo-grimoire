@@ -15,7 +15,8 @@ def main():
   rule. A docstring supplies no value
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
 - A `for` loop over anything other than a range value
-  ([#1029](https://github.com/pmatos/mojo-grimoire/issues/1029)).
+  ([#1029](https://github.com/pmatos/mojo-grimoire/issues/1029)),
+  a list or a list iterator ([#1214](https://github.com/pmatos/mojo-grimoire/issues/1214)).
 - The explicit length or subscript expression of a range, including
   slices and explicit `__getitem__` calls, a variable or parameter
   initialized with a range and annotated with
@@ -66,7 +67,7 @@ def main():
   the subset. Construction selects the better fit
   ([#1405](https://github.com/pmatos/mojo-grimoire/issues/1405)).
 - A use of a member of `List` whose types the specification does not
-  define yet, such as `xs.try_index(2)`, `xs.__iter__()`,
+  define yet, such as `xs.try_index(2)`,
   `xs.write_to(w)`, `xs.unsafe_ptr()`, or a private member such as
   `xs._len` or `xs._realloc(10)`, and a bare `xs.__init__` or
   `xs.__deinit__` that is not called

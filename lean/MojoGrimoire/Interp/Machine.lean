@@ -53,12 +53,6 @@ namespace MojoGrimoire.Interp
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- A reference: a location, and the path to a part of its value. -/
-structure Ref where
-  loc : Nat
-  path : List Step
-  deriving DecidableEq, Repr
-
 /-- A variable of a function: the place it names, whether the function
 owns its value and so destroys what is left of it when it returns, and its
 type, which tells a place through the element of an `Int` (#127). -/

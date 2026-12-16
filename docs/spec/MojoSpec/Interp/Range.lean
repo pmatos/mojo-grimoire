@@ -61,13 +61,15 @@ is greater than `end` and gives no elements otherwise.
 `List[Int](r)` and `xs.__init__(r)` collect all the elements in
 order. A repetition with no end exhausts the execution budget.
 For a finite source the new list has one slot per element, including
-when the source is itself a list with spare capacity.
+when the source is itself a list with spare capacity. A borrowed
+list iterator supplies its original number of elements, reading
+their current values in the direction of traversal.
 :::
 
 ```pins
 MojoGrimoire.Interp.writePosition 10984158372297333679
 
-MojoGrimoire.Interp.readCursor 6903838202158309552
+MojoGrimoire.Interp.readCursor 15569866676754632018
 
 MojoGrimoire.Core.wrap 5192640480932598721
 
@@ -75,7 +77,7 @@ MojoGrimoire.Interp.advanceRange 3164415190948506833
 
 MojoGrimoire.Interp.rangeList 5866932185800847786
 
-MojoGrimoire.Interp.Value.fromIterable 11881704025942971007
+MojoGrimoire.Interp.Value.fromIterable 5926424936953431232
 
 MojoGrimoire.Interp.RangeProgression 14148074081694526897
 
@@ -89,5 +91,5 @@ MojoGrimoire.Interp.rangeCall 18438958142601728057
 
 MojoGrimoire.Interp.rangeProgression 9063716845151349924
 
-MojoGrimoire.Interp.listSource 11397632963203479208
+MojoGrimoire.Interp.listSource 6266585593015584162
 ```

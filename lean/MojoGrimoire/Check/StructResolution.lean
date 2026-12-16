@@ -38,7 +38,7 @@ def checkTyNames (prog : Program) (sd : StructDecl) (t : Ty) : Ty → Except Rej
     match findStruct prog v with
     | some fd => (checkConformances fd).mapError (⟨v, ·⟩)
     | none => throw ⟨sd.name, (typeNameError prog (.struct v)).getD (typeError prog t)⟩
-  | .list u | .array u _ => checkTyNames prog sd t u
+  | .list u | .listIter u _ | .array u _ => checkTyNames prog sd t u
   | .fn ps r _ => do
     checkParamNames prog sd t [] ps
     checkTyNames prog sd t r

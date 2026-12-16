@@ -103,7 +103,7 @@ MojoGrimoire.Check.checkStmt_expr 2285130373008814901
 
 MojoGrimoire.Check.outSelfState 14456890537342041849
 
-MojoGrimoire.Check.fieldless 13201472699278526855
+MojoGrimoire.Check.fieldless 2160152040551342032
 
 MojoGrimoire.Check.initSelfState 1495895989608429784
 

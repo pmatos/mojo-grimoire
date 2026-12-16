@@ -20,7 +20,7 @@ The values of execution, and how a part of a value is read and
 replaced.
 
 A value is an `Int`, an integer literal expression, a `Bool`, a struct
-with its fields, or a list with its elements and capacity. An array is a list value too: its length is fixed by its type,
+with its fields, a list with its elements and capacity, or a borrowed list iterator. An array is a list value too: its length is fixed by its type,
 `Array[T, N]` holding `N` elements, which validation ensures, so execution needs no value of its own for it. A location, or a part of
 one, that holds no value holds `uninit`, or, when it is of a struct type
 with fields, a blank: the struct with each field blank in turn. A blank
@@ -38,6 +38,7 @@ intLit  n
 bool    b
 struct  S\{f_1 = v_1, \dots, f_k = v_k\}
 list    [v^*], c
+listIter \mathsf{Iter}(r,n,b)
 none    \mathsf{None}
 uninit  \bot
 fn      f
@@ -45,6 +46,10 @@ error   \mathsf{Error}(m)
 ```
 
 $`f` is the function $`f` of the program as a value. An error carries its message $`m`.
+A borrowed iterator keeps a reference $`r` to its list, the length $`n`
+at creation and the direction $`b`. Copies visit the same positions and
+see updates to the elements. Adding elements does not extend an existing
+traversal. A consuming iterator holds the remaining list itself.
 $`\mathsf{intLit}\ n` is the exact value of an expression made only of
 integer literals; it becomes an $`\mathsf{Int}` (`narrow`) when it becomes
 one. $`\mathsf{None}` is what a call that returns nothing gives, and $`\bot`
@@ -73,7 +78,7 @@ value stays as it is. The integer an integer value is is itself for an
 $`\mathsf{Int}`, and the wrapped value for an integer literal.
 :::
 
-:::readable MojoGrimoire.Interp.Step MojoGrimoire.Interp.Value.get MojoGrimoire.Interp.Value.set
+:::readable MojoGrimoire.Interp.Ref MojoGrimoire.Interp.Step MojoGrimoire.Interp.Value.get MojoGrimoire.Interp.Value.set
 *Definition: parts of a value.* A path of steps names a part of a value:
 each step is a field of a struct, or the element at a position of a list
 or an array. An array is a list value whose length is the size $`N` of
@@ -108,41 +113,43 @@ elements written so, separated by `, ` between brackets: `[1, 2]`,
 :::
 
 ```pins
+MojoGrimoire.Interp.Ref 10512971760788017639
+
 MojoGrimoire.Interp.grownCapacity 11059263460611305980
 
-MojoGrimoire.Interp.Value.fromIterable 11881704025942971007
+MojoGrimoire.Interp.Value.fromIterable 5926424936953431232
 
 MojoGrimoire.Interp.Value.packed 658256562591058853
 
-MojoGrimoire.Interp.Value 3917069268733465658
+MojoGrimoire.Interp.Value 11879573391209547180
 
-MojoGrimoire.Interp.Value.narrow 17156895911174661862
+MojoGrimoire.Interp.Value.narrow 7116945087595741044
 
 MojoGrimoire.Interp.Value.narrowList 7091505305601234052
 
 MojoGrimoire.Interp.Value.narrowFields 1607708793633781147
 
-MojoGrimoire.Interp.Value.toInt 6785920441843347944
+MojoGrimoire.Interp.Value.toInt 3406266201247642036
 
 MojoGrimoire.Interp.Step 8002877376127268392
 
-MojoGrimoire.Interp.Value.get 3859392859775973372
+MojoGrimoire.Interp.Value.get 16431548106920105075
 
-MojoGrimoire.Interp.Value.set 15922071635355722042
+MojoGrimoire.Interp.Value.set 15727562954215763767
 
-MojoGrimoire.Interp.Value.blank 10565429223197303667
+MojoGrimoire.Interp.Value.blank 18231134254725429467
 
 MojoGrimoire.Interp.Value.blankFields 5861370613691964971
 
-MojoGrimoire.Interp.Value.empty 12162740100396696547
+MojoGrimoire.Interp.Value.empty 14987716485111169941
 
 MojoGrimoire.Interp.Value.emptyFields 9824977049308823509
 
-MojoGrimoire.Interp.Value.initialized 974823444598784149
+MojoGrimoire.Interp.Value.initialized 14454911315561051073
 
 MojoGrimoire.Interp.Value.initializedFields 15885648977083793936
 
 MojoGrimoire.Interp.Value.initializedElems 798360869285900260
 
-MojoGrimoire.Interp.Value.show 15411161049778296772
+MojoGrimoire.Interp.Value.show 18124199189988860636
 ```

@@ -155,7 +155,7 @@ MojoGrimoire.Check.checkIteration 106564554090413844
 
 MojoGrimoire.Check.refTarget.checkIterator 1318504070657785492
 
-MojoGrimoire.Check.checkRefCall 13253268704109375078
+MojoGrimoire.Check.checkRefCall 12619618181382180063
 
 MojoGrimoire.Check.checkRefCall_id 3823275941213167528
 
@@ -165,7 +165,7 @@ MojoGrimoire.Check.valueReturn 4828222662030663312
 
 MojoGrimoire.Check.noneValue 12822490661116135947
 
-MojoGrimoire.Check.locatePlace 6867839043049037134
+MojoGrimoire.Check.locatePlace 4817931817081091556
 
 MojoGrimoire.Check.readOuterIndexBase 1421313206474741548
 
@@ -173,7 +173,7 @@ MojoGrimoire.Check.refOfPlace 8170477529476735187
 
 MojoGrimoire.Check.noMemoryOrigin 14965463027077775464
 
-MojoGrimoire.Check.refTarget 2750699047150937953
+MojoGrimoire.Check.refTarget 3345321674511720662
 
 MojoGrimoire.Check.refCall 14310078840341709290
 
@@ -181,7 +181,7 @@ MojoGrimoire.Check.refLocated 4105107793004664059
 
 MojoGrimoire.Check.refReturn 17786006547765870423
 
-MojoGrimoire.Check.structMisfit 5575797709582066830
+MojoGrimoire.Check.structMisfit 7980383158209648268
 
 MojoGrimoire.Check.withinOrigin 5872792438211046464
 

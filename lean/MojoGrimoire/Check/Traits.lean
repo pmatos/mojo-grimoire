@@ -115,7 +115,8 @@ def equalityEvents (prog : Program) (m : Name) : Ty → List InstEvent
 list, iteration except for `index`. An array's search borrows even noncopyable elements. -/
 def searchEvents (prog : Program) (m : Name) : Ty → List InstEvent
   | .list u =>
-    if listMethodName m == "index" then equalityEvents prog "__eq__" u
+    if m == "__iter__" then iterationErrors prog m u
+    else if listMethodName m == "index" then equalityEvents prog "__eq__" u
     else if m == "count" || m == "__contains__" then
       equalityEvents prog "__eq__" u ++ iterationErrors prog m u
     else []

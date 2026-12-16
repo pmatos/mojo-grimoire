@@ -199,7 +199,12 @@ only the remainder of its own block. Each branch inherits the incoming
 scope and can bind a reference to its own origins. -/
 def scopeAfter (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) : Slots × TyEnv :=
   match s with
-  | .decl x t _ => (sl, (x, t) :: env)
+  | .decl x t init =>
+    let aliases := if iteratorArray t then
+      let origins := (init.toList.flatMap iteratorSources).flatMap sl.of
+      (x, origins) :: sl.aliases
+      else sl.aliases
+    ({ sl with aliases }, (x, t) :: env)
   | .refDecl x e =>
     let (os, t) := refSlots prog sl env e
     let targets := (refTarget sl e).elim sl.targets fun q => (x, q) :: sl.targets

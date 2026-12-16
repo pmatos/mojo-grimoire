@@ -154,7 +154,7 @@ MojoGrimoire.Parse.params 16121191767098450211
 
 MojoGrimoire.Parse.originNames 17112415663723282953
 
-MojoGrimoire.Parse.funDecl 12182784988508847619
+MojoGrimoire.Parse.funDecl 17489101000589229735
 
 MojoGrimoire.Parse.traitComposition 12061812208696435524
 

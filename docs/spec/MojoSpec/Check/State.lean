@@ -78,6 +78,7 @@ owned         \mathsf{owned}
 constructing  \mathsf{constructing}
 mutable       \mathsf{mutable}
 iteration     \mathsf{iteration}
+iteratorArray \mathsf{iteratorArray}(p^*)
 readOnly      \mathsf{readOnly}
 refParam      \mathsf{refParam}
 dying         \mathsf{dying}
@@ -89,10 +90,13 @@ of `__init__` is $`\mathsf{constructing}`; a `mut` parameter is
 $`\mathsf{mutable}`; a `read` parameter is $`\mathsf{readOnly}`; a
 `ref` parameter is $`\mathsf{refParam}`, which may not be changed either;
 and the `self` of `__deinit__` is
-$`\mathsf{dying}`. The counter of a `for` has
+$`\mathsf{dying}`. An array of borrowed list iterators owns its
+elements but depends on the list origins they share. A range counter
+or an element taken in a consuming list loop has
 $`\mathsf{iteration}` access. It cannot be assigned to or passed
 `mut`, but a reference bound directly to it can change that iteration's
-value. A reference bound with `ref` is
+value. A borrowed list loop instead binds an immutable reference.
+A reference bound with `ref` is
 $`\mathsf{alias}(p^*, s^*, m, t)`: it may point into the places $`p^*`, its
 origins, whose shapes, down to what it points to, are $`s^*`, may be
 changed when $`m` holds, and may point into a temporary, which
@@ -247,7 +251,7 @@ match and before converting the result.
 ```pins
 MojoGrimoire.Check.checkRaises 8473163036741614150
 
-MojoGrimoire.Check.Access 1923672789890336517
+MojoGrimoire.Check.Access 8977502636847598518
 
 MojoGrimoire.Check.ShapeStep 7797084171291949014
 
@@ -335,5 +339,5 @@ MojoGrimoire.Check.mutableBinding 2724985546355297823
 
 MojoGrimoire.Check.withStanding 2221772836037964911
 
-MojoGrimoire.Check.standingLiteral 16474895941892548515
+MojoGrimoire.Check.standingLiteral 3569002438096106860
 ```

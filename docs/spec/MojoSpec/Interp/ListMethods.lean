@@ -88,6 +88,11 @@ and, for `shrink`, when it is beyond the length of the list.
 another list in order, moving them without destroying them. It copies
 the elements of an array in order and leaves the array unchanged. On a
 list of `Int`s the scalar overload appends its argument as one element.
+A borrowed list iterator keeps the location of the list. Traversal
+snapshots the length and visits one element location per step, starting
+at the front for `__iter__()` or the back for `__reversed__()`. An
+iterator made by `xs^.__iter__()` takes the storage of `xs`. Each
+step removes the first element and gives ownership to the loop body.
 `capacity()` gives the number of allocated slots. A call of `reserve(n)`
 raises that number to `n` if larger. It changes neither the elements nor
 the length. In particular a negative request has no effect. The call
@@ -136,17 +141,17 @@ made.
 :::
 
 ```pins
-MojoGrimoire.Interp.listSource 11397632963203479208
+MojoGrimoire.Interp.listSource 6266585593015584162
 
-MojoGrimoire.Interp.searchTemps 12667993563974504569
+MojoGrimoire.Interp.searchTemps 15673091667830042468
 
 MojoGrimoire.Interp.dropOnRaise 343588069439311279
 
-MojoGrimoire.Interp.listCall 11883009479847418485
+MojoGrimoire.Interp.listCall 7336157016798166262
 
-MojoGrimoire.Interp.elementsEqual 12845028256163062354
+MojoGrimoire.Interp.elementsEqual 6946343940900476693
 
-MojoGrimoire.Interp.listMethodRun 11660018875276337398
+MojoGrimoire.Interp.listMethodRun 12727905577615344016
 
 MojoGrimoire.Interp.listArgs 2771517756321614800
 
@@ -156,15 +161,15 @@ MojoGrimoire.Interp.readsInPlace 8471115342875844474
 
 MojoGrimoire.Interp.listOperand 3395874942958624530
 
-MojoGrimoire.Interp.sideOfResult 4028506024948187012
+MojoGrimoire.Interp.sideOfResult 5471062684836948217
 
 MojoGrimoire.Interp.loadResult 15424246921907515141
 
-MojoGrimoire.Interp.listArgRank 12425761095631837143
+MojoGrimoire.Interp.listArgRank 17825147083940937879
 
 MojoGrimoire.Interp.listInit 9383845656758471823
 
-MojoGrimoire.Interp.compareFields 11747746876449214927
+MojoGrimoire.Interp.compareFields 6774801703139271475
 
 MojoGrimoire.Interp.Side 3677809626924116692
 
@@ -172,5 +177,5 @@ MojoGrimoire.Interp.below 872641678235261379
 
 MojoGrimoire.Interp.sideOf 9448845237738040355
 
-MojoGrimoire.Interp.seqElem 17246755977148326875
+MojoGrimoire.Interp.seqElem 17285118544643990234
 ```
