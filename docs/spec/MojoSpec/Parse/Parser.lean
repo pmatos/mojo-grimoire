@@ -50,7 +50,7 @@ instead" (`fnRemoved`, `declName`). A free function, a struct, a trait, a
 field or a parameter cannot be named `_` (`nonDiscardName`).
 :::
 
-:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnConv MojoGrimoire.Parse.fnEffects
+:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnConv MojoGrimoire.Parse.fnEffects
 *Definition: types.*
 
 $$`\begin{array}{lcl}
@@ -67,14 +67,17 @@ A function type's parameters are separated by commas, and a parameter
 with no convention is $`\mathsf{read}`. An unnamed parameter may have
 a colon before the type. The first `mut` in `def(mut: Int) thin` makes
 the parameter mutable. In `def(imm mut: Int) thin`, `mut` names the
-parameter. If a struct is called `mut`, `def(imm mut) thin` takes an
+parameter. Each named parameter is in scope in later parameter types
+and in the result. If a struct is called `mut`, `def(imm mut) thin` takes an
 unnamed parameter of that type. A parameter cannot be named `_`, `None`
 or `__is_run_in_comptime_interpreter`. A function type with no result
 returns $`\mathsf{None}`. A leading `read` is a syntax error, as in a
 declaration, and so are a parameter with the convention `ref`, `out` or
 `deinit`, a function type with no `thin`, and an effect written twice.
 
-The size $`n` of an array is an integer literal. Any other name is the
+The size $`n` of an array is an integer literal. When a local value
+hides `List` or `Array`, the brackets denote a subscript on that
+value, as described under expressions. Any other name is the
 name of a struct, which validation looks up. In the syntax, $`?` stands
 for a type that the program leaves to inference. $`\mathsf{None}` as the
 type argument of a list or an array is a value where Mojo expects a
@@ -99,7 +102,9 @@ MojoGrimoire.Parse.declName 6990126213935249565
 
 MojoGrimoire.Parse.nonDiscardName 17355516790029495183
 
-MojoGrimoire.Parse.ty 1678619972591805897
+MojoGrimoire.Parse.namedType 7753297957549421163
+
+MojoGrimoire.Parse.ty 18331035607889101644
 
 MojoGrimoire.Parse.typeArgument 10616547268695844493
 
@@ -111,7 +116,7 @@ MojoGrimoire.Parse.bindingName 5915423281409193419
 
 MojoGrimoire.Parse.expressionKeywords 3671478587881352742
 
-MojoGrimoire.Parse.fnParams 8358657666366655893
+MojoGrimoire.Parse.fnParams 10263302550174878899
 
 MojoGrimoire.Parse.fnConv 1599290632079740915
 

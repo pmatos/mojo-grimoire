@@ -321,5 +321,5 @@ MojoGrimoire.Parse.TyEnv.mutableAt 17184621908442757505
 
 MojoGrimoire.Parse.TyEnv.mutableArgs 12385302099919902913
 
-MojoGrimoire.Parse.TyEnv.collectionType 13862246631360592712
+MojoGrimoire.Parse.TyEnv.collectionType 12771671595906310630
 ```

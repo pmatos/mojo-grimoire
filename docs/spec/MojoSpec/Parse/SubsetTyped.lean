@@ -156,7 +156,7 @@ MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
 MojoGrimoire.Parse.TyEnv.methodResult 15936529636553561218
 
-MojoGrimoire.Parse.TyEnv.collectionIndex 15334865755082939207
+MojoGrimoire.Parse.TyEnv.collectionIndex 1408841932283957442
 
 MojoGrimoire.Parse.TyEnv.rangeAnnotation 15162599814907718078
 
@@ -216,11 +216,11 @@ MojoGrimoire.Parse.outsideValueCall 16140336875826237791
 
 MojoGrimoire.Parse.TypedScope.methodOutside 175748969488314207
 
-MojoGrimoire.Parse.collectionApplication 2146814262453836462
+MojoGrimoire.Parse.collectionApplication 7909392902398819577
 
-MojoGrimoire.Parse.primary 3857838891651695469
+MojoGrimoire.Parse.primary 161574923993125411
 
-MojoGrimoire.Parse.TyEnv.collectionUse 4719168262463030639
+MojoGrimoire.Parse.TyEnv.collectionUse 3754037756410901607
 
 MojoGrimoire.Parse.TyEnv.rangeRead 17934322285161949598
 

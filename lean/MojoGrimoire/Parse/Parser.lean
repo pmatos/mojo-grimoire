@@ -125,41 +125,49 @@ def fnEffects : P Bool := do
   unless thin do fail "a function type that is not `thin`"
   pure raises
 
+/-- A bare type name, before declarations and local bindings are
+resolved. A type used as an operand has the same spelling. -/
+def namedType : Name → Ty
+  | "Int" => .int
+  | "Bool" => .bool
+  | "None" => .noneType
+  | s => .struct s
+
 mutual
 /-- Reads a type: `Int`, `Bool`, `None`, `List[T]`, `Array[T, N]` with
 `N` a literal, the name of a struct, or a function type
-`def(…) thin -> T` (#418). -/
-def ty : Nat → P Ty
+`def(…) thin -> T` (#418). The argument reader
+distinguishes a subscript on a local name from a type application. -/
+def ty (argument : Name → P Ty → P Ty) : Nat → P Ty
   | 0 => fail "a type too deeply nested"
   | fuel + 1 => do
     let line ← curLine
     if ← acceptKw "def" then
       unless ← acceptSym "(" do throw ⟨line, "expected '(' for argument list"⟩
-      let ps ← fnParams fuel
+      let ps ← fnParams argument fuel
       let raises ← fnEffects
-      let r ← if ← acceptSym "->" then ty fuel else pure .noneType
+      let r ← if ← acceptSym "->" then
+          withLocals (ps.toList.filterMap (·.1)) (ty argument fuel)
+        else pure .noneType
       return .fn ps r raises
     match ← name with
-    | "Int" => pure .int
-    | "Bool" => pure .bool
-    | "None" => pure .noneType
     | "List" => do
       expectSym "["
-      let t ← ty fuel
+      let t ← argument "List" (ty argument fuel)
       expectSym "]"
       pure (.list (typeArgument t))
     | "Array" => do
       expectSym "["
-      let t ← ty fuel
+      let t ← argument "Array" (ty argument fuel)
       expectSym ","
       let .int n ← next | fail "expected the size of an array"
       expectSym "]"
       pure (.array (typeArgument t) n)
-    | s => pure (.struct s)
+    | s => pure (namedType s)
 
 /-- Reads the parameters of a function type, after its `(` and up to its
 `)`: each a type, optionally preceded by `:` or `x:`, after any convention. -/
-def fnParams : Nat → P FnParams
+def fnParams (argument : Name → P Ty → P Ty) : Nat → P FnParams
   | 0 => fail "a type too deeply nested"
   | fuel + 1 => do
     if ← acceptSym ")" then return .nil
@@ -171,8 +179,8 @@ def fnParams : Nat → P FnParams
     if let some x := x then
       if keywords.contains x || unbindableNames.contains x || x == "_" then
         fail "expected ')' in argument list"
-    let t ← ty fuel
-    if ← acceptSym "," then pure (.cons x c t (← fnParams fuel)) else
+    let t ← ty argument fuel
+    if ← acceptSym "," then pure (.cons x c t (← withLocals x.toList (fnParams argument fuel))) else
       expectSym ")"
       pure (.cons x c t .nil)
 end

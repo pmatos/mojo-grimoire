@@ -33,6 +33,69 @@ of the program, so looking up a callee still uses `findStruct`. -/
 def dataStruct (prog : Program) (s : Name) : Option StructDecl :=
   findStruct prog s <|> (rangeType? (.struct s)).map (·.decl)
 
+/-- The prefixes for operator errors inside a subscript in a type.
+Preserve the Boolean receiver, as for a failed Boolean subscript.
+The core has no type for the value of a type name. -/
+def indexMissing (receiver : Ty) : Name :=
+  if receiver == .bool then "$indexBool:" else "$indexMethod:"
+
+def indexNoMatch : Name := "$indexNoMatch:"
+
+def indexCall : Name := "$indexCall:"
+
+/-- Recover a signature or argument error of a method used within
+a type. A variable, operator or getter name contains no colon. -/
+def indexCallError (x : Name) : Option CheckError := do
+  let rest ← x.dropPrefix? indexCall
+  match rest.toString.splitOn ":" with
+  | ["arity", m, expected, actual] => pure (.arityMismatch m (← expected.toNat?) (← actual.toNat?))
+  | ["immutable", n] => pure (.immutablePlace (.var n))
+  | ["trait", s, t] => pure (.traitConformance s t)
+  | ["value", n] => pure (.valueAsType n)
+  | ["duplicate", n] => pure (.duplicate n)
+  | ["recursive", n] => pure (.recursiveStruct n)
+  | ["self", n] => pure (.invalidSelf n)
+  | ["return", n] => pure (.invalidReturn n)
+  | ["convention", n] => pure (.invalidConvention n)
+  | ["origin", n] => pure (.invalidOrigin n)
+  | ["escape", n] => pure (.escapingReference n)
+  | _ => none
+
+/-- Carry a malformed type from a callee's signature to the point
+of lookup, without splicing its parameter list into the caller's.
+The private parameter name cannot occur in source, and its type is
+itself invalid. The result holds the original error payload. -/
+def indexInvalidType (t : Ty) : Ty :=
+  .fn (.cons (some "$index") .read (hiddenTy "$invalid") .nil) t false
+
+def isIndexInvalid (ps : FnParams) (raises : Bool) : Bool :=
+  Ty.fn ps .unknown raises == indexInvalidType .unknown
+
+/-- Carry an index error to the position of its enclosing type.
+Keep an unknown name so ordinary name resolution reports it there. -/
+def indexErrorType : CheckError → Ty
+  | .unknownVariable x => .struct x
+  | .valueAsType x => hiddenTy (indexCall ++ "value:" ++ x)
+  | .notAList (.struct s) => hiddenTy ("$indexStruct:" ++ s)
+  | .notAList .bool => hiddenTy "$indexBool"
+  | .notAList .noneType => hiddenTy "$indexNone"
+  | .missingMethod (.struct s) "__getitem__" => hiddenTy ("$setterOnly:" ++ s)
+  | .missingMethod .int "__call__" => hiddenTy "$callInt"
+  | .missingMethod t m => hiddenTy (indexMissing t ++ m)
+  | .noMatchingMethod m => hiddenTy (indexNoMatch ++ m)
+  | .arityMismatch m n k => hiddenTy s!"{indexCall}arity:{m}:{n}:{k}"
+  | .immutablePlace (.var x) => hiddenTy (indexCall ++ "immutable:" ++ x)
+  | .traitConformance s t => hiddenTy s!"{indexCall}trait:{s}:{t}"
+  | .duplicate x => hiddenTy (indexCall ++ "duplicate:" ++ x)
+  | .recursiveStruct x => hiddenTy (indexCall ++ "recursive:" ++ x)
+  | .invalidSelf m => hiddenTy (indexCall ++ "self:" ++ m)
+  | .invalidReturn m => hiddenTy (indexCall ++ "return:" ++ m)
+  | .invalidConvention m => hiddenTy (indexCall ++ "convention:" ++ m)
+  | .invalidOrigin m => hiddenTy (indexCall ++ "origin:" ++ m)
+  | .escapingReference m => hiddenTy (indexCall ++ "escape:" ++ m)
+  | .invalidType t => indexInvalidType t
+  | _ => hiddenTy "$indexType"
+
 /-- The error of a name marked by `hiddenTy`. A variable used directly
 as a type is a dynamic value. Applied to type arguments, it is the
 receiver of a subscript (#232). The internal names of those applications
@@ -48,9 +111,12 @@ def hiddenTypeError (x : Name) : CheckError :=
   | "$indexNone" => .notAList .noneType
   | "$callInt" => .missingMethod .int "__call__"
   | _ =>
-    if x.startsWith "$indexStruct:" then .notAList (.struct (x.drop "$indexStruct:".length).toString)
-    else if x.startsWith "$setterOnly:" then
-      .missingMethod (.struct (x.drop "$setterOnly:".length).toString) "__getitem__"
+    if let some m := x.dropPrefix? (indexMissing .bool) then .missingMethod .bool m.toString
+    else if let some m := x.dropPrefix? (indexMissing .unknown) then .missingMethod .unknown m.toString
+    else if let some m := x.dropPrefix? indexNoMatch then .noMatchingMethod m.toString
+    else if let some err := indexCallError x then err
+    else if let some s := x.dropPrefix? "$indexStruct:" then .notAList (.struct s.toString)
+    else if let some s := x.dropPrefix? "$setterOnly:" then .missingMethod (.struct s.toString) "__getitem__"
     else .valueAsType x
 
 mutual
@@ -63,7 +129,9 @@ def annotationError (prog : Program) : Ty → Option CheckError
     | none =>
       if Ty.struct s == errorTy prog || (dataStruct prog s).isSome then none else some (.unknownVariable s)
   | .list u | .listIter u _ | .array u _ => annotationError prog u
-  | .fn ps r _ => paramNameError prog [] ps <|> annotationError prog r
+  | .fn ps r raises =>
+    if isIndexInvalid ps raises then some (.invalidType r)
+    else paramNameError prog [] ps <|> annotationError prog r
   | _ => none
 
 /-- Each parameter's type precedes its name. Repetition is local to the
@@ -81,7 +149,8 @@ mutual
 after a named one. This is decided before resolving names (#1409). -/
 def badParamOrder : Ty → Bool
   | .list u | .listIter u _ | .array u _ => badParamOrder u
-  | .fn ps r _ => badOrderInParams false ps || badParamOrder r
+  | .fn ps r raises =>
+    !isIndexInvalid ps raises && (badOrderInParams false ps || badParamOrder r)
   | _ => false
 
 /-- Each nested function type starts with its own parameter list. -/
