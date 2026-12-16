@@ -29,11 +29,14 @@ from __future__ import annotations
 
 import os
 import re
+import resource
 import signal
 import subprocess
 import sys
 import tempfile
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
 
 from conformance import load_patterns
@@ -53,6 +56,7 @@ TRACE = re.compile(r"@@GUARD (\d+)@@|@@PROGRAM@@\n(.*?)\n@@END@@", re.DOTALL)
 POSITION = re.compile(r"(?<=\.mojo):\d+:\d+")
 TIMED_OUT = "error: timed out"
 LEAN_TIMEOUT = 900
+MEMORY = 16 << 30
 
 
 # --- tracing --------------------------------------------------------------
@@ -254,6 +258,19 @@ def by_hand(modules: list[Path], reached: set[tuple[Path, int]]) -> list[str]:
     return out
 
 
+@contextmanager
+def limited_memory() -> Iterator[None]:
+    """Limits the memory of each process started inside. A program may fill
+    a list without end, such as List[Int](r) for a range with a step of 0."""
+    soft, hard = resource.getrlimit(resource.RLIMIT_AS)
+    limits = [MEMORY] + [x for x in (soft, hard) if x != resource.RLIM_INFINITY]
+    resource.setrlimit(resource.RLIMIT_AS, (min(limits), hard))
+    try:
+        yield
+    finally:
+        resource.setrlimit(resource.RLIMIT_AS, (soft, hard))
+
+
 def compare(
     old: str, new: str, jobs: int, modules: list[Path], keep: Path | None
 ) -> int:
@@ -266,7 +283,7 @@ def compare(
             path.write_bytes((text if text.endswith("\n") else text + "\n").encode())
             return [shown(build_at(path, mojo, patterns, ())) for mojo in (old, new)]
 
-    with ThreadPoolExecutor(jobs) as pool:
+    with limited_memory(), ThreadPoolExecutor(jobs) as pool:
         results = dict(zip(homes, pool.map(both, homes), strict=True))
     changed, reached = [], set()
     for text, (before, after) in results.items():

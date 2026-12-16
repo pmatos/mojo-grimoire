@@ -2,6 +2,7 @@
 
 import io
 import os
+import resource
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -235,6 +236,19 @@ class Compare(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("1 programs, 1 of them too slow for both compilers", out)
         self.assertIn("T.lean: all", out)
+
+    def test_a_program_cannot_take_all_the_memory(self):
+        seen = []
+
+        def build_at(*_):
+            seen.append(resource.getrlimit(resource.RLIMIT_AS)[0])
+            return claims.Result("finished", ())
+
+        before = resource.getrlimit(resource.RLIMIT_AS)
+        with mock.patch.object(claims, "build_at", build_at):
+            self.compare(["@@GUARD 13@@\n@@PROGRAM@@\nx\n@@END@@\n"])
+        self.assertEqual(seen, [claims.MEMORY] * 2)
+        self.assertEqual(resource.getrlimit(resource.RLIMIT_AS), before)
 
     def test_a_module_that_lean_rejects_fails(self):
         def reject(*_):
