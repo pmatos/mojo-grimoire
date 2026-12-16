@@ -77,7 +77,7 @@ of the forward method and gives the wrong arity for the reverse one.
 Neither bare method name forms a closure.
 :::
 
-:::readable MojoGrimoire.Check.boundListMethod MojoGrimoire.Check.listMethod
+:::readable MojoGrimoire.Check.storageMethod MojoGrimoire.Check.boundListMethod MojoGrimoire.Check.listMethod
 *Definition: the methods of a list.* The methods of a list of $`t` depend
 on the number $`n` of arguments of the call. `append` takes one `var`
 argument of type $`t` and gives $`\mathsf{None}`, and `pop` gives a $`t`,
@@ -87,6 +87,16 @@ several overloads, so a call with two arguments fits none of them.
 `capacity()` reads its list and gives an `Int`. The method `reserve`
 takes its list `mut` and one `Int` named `capacity` by `read`, and
 gives `None`. A bare name of either method cannot form a closure.
+The same holds for the following eight methods, all returning `None`.
+`_realloc(new_capacity)` and `_grow_amortized(min_capacity)` take
+the list by `mut` and an `Int` by `read`. The method
+`_unchecked_grow(new_length, fill)` takes the list by `mut` and reads
+an `Int` and a copyable element. The four annotation methods read
+the list. Both `_annotate_new()` and `_annotate_delete()` take no
+argument. The method `_annotate_increase(n)` reads an `Int` with
+default value 1 and `_annotate_shrink(old_size)` reads a required
+`Int`. The method `_unsafe_assume_destroyed_and_deallocate()` takes
+the list by `deinit` and no other argument.
 `extend` takes the list `mut` and gives `None`. One overload consumes
 another list of the same type. A second reads an array as a span of
 elements of that type, which must be copyable. For a list of `Int`s, a
@@ -166,11 +176,13 @@ $`t` takes its receiver `read` and gives a $`t`; it takes nothing else.
 :::
 
 ```pins
+MojoGrimoire.Check.storageMethod 15638162496742643445
+
 MojoGrimoire.Check.iteratorMethod 12403623333252532592
 
 MojoGrimoire.Check.boundRangeMethod 13323489912695643025
 
-MojoGrimoire.Check.boundListMethod 17929733962460771515
+MojoGrimoire.Check.boundListMethod 1099747018193951242
 
 MojoGrimoire.Check.seqMethod 13268325531531260012
 
@@ -190,7 +202,7 @@ MojoGrimoire.Check.extendSpanLength 9463736149467826760
 
 MojoGrimoire.Check.listMethodName 14774910742822825947
 
-MojoGrimoire.Check.listMethod 8818170415842859639
+MojoGrimoire.Check.listMethod 10688546947887849359
 
 MojoGrimoire.Check.arrayMethod 3813775400257970312
 

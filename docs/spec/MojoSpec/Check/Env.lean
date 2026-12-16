@@ -26,9 +26,9 @@ read the signatures of calls here.
 *Definition: lookups.* A function name selects the first function of that name.
 A field or method name selects the corresponding member of a struct. A struct declares a destructor if it
 declares `__deinit__` or its older name `__del__`. `fieldOf` gives the type of the field
-$`f` of a value of type $`t`. Only a struct has fields: when $`t` is
-any other type, or a struct with no field $`f`, $`f` is an unknown
-attribute of the type, named with the type's name; an unknown struct is
+$`f` of a value of type $`t`. A list has one accessible field, the
+`Int` named `_len`. A struct has its declared fields. Any other field
+is an unknown attribute of its type. An unknown struct is
 rejected as such. `fieldNames` gives the names of the fields of a struct
 type, and none for any other type.
 :::
@@ -112,11 +112,10 @@ Inference, validation and the destruction of values all read the signatures of c
 here.
 :::
 
-:::readable MojoGrimoire.Check.equatable MojoGrimoire.Check.searchMisfit MojoGrimoire.Check.fieldEquality
+:::readable MojoGrimoire.Check.equatable MojoGrimoire.Check.fieldEquality
 *Equality of fields and elements.* `Int` and `Bool` conform to `Equatable`.
 A function value does not. A struct conforms if it declares `Equatable` or `Comparable`. A list or an
-array conforms if its element type does. A search for an element whose
-type lacks this conformance gives `violatedConstraint`. The internal
+array conforms if its element type does. The internal
 operation `fieldEquality` compares the fields of a pair of struct values.
 It takes the two values by reference and gives a Boolean.
 :::
@@ -260,7 +259,7 @@ MojoGrimoire.Check.findMethod 3480572130732337297
 
 MojoGrimoire.Check.declaresDestructor 17886954654791450062
 
-MojoGrimoire.Check.fieldOf 4204523146540457844
+MojoGrimoire.Check.fieldOf 18100895997722581808
 
 MojoGrimoire.Check.fieldNames 14929994554387657125
 
@@ -296,7 +295,7 @@ MojoGrimoire.Check.validTy 8493139996758003296
 
 MojoGrimoire.Check.declarableTy 9281051138973713621
 
-MojoGrimoire.Check.elemBase 7420796583035597860
+MojoGrimoire.Check.elemBase 18307889416518274590
 
 MojoGrimoire.Check.byValueIn 1966958800366103065
 
@@ -305,8 +304,6 @@ MojoGrimoire.Check.passedByValue 1577395880473181318
 MojoGrimoire.Check.consumedReceiver 12024072982298620135
 
 MojoGrimoire.Check.equatable 13231897537761595222
-
-MojoGrimoire.Check.searchMisfit 13714030817128652083
 
 MojoGrimoire.Check.fieldEquality 6402555823403147589
 

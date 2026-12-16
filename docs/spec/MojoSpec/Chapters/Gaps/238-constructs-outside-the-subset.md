@@ -69,7 +69,7 @@ def main():
 - A use of a member of `List` whose types the specification does not
   define yet, such as `xs.try_index(2)`,
   `xs.write_to(w)`, `xs.unsafe_ptr()`, or a private member such as
-  `xs._len` or `xs._realloc(10)`, and a bare `xs.__init__` or
+  `xs._storage` or `xs._storage_ptr()`, and a bare `xs.__init__` or
   `xs.__deinit__` that is not called
   ([#975](https://github.com/pmatos/mojo-grimoire/issues/975)). A keyword argument is a syntax error
   ([#352](https://github.com/pmatos/mojo-grimoire/issues/352)).

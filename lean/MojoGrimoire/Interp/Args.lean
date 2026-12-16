@@ -317,9 +317,11 @@ def assignTo (prog : Program) (env : Env) (locate : Place → EvalM Ref)
   -- A write through an alias needs the part of its referent that it writes
   -- on entry, whose other parts may have died (#917). An in-place
   -- initializer on the right can legitimately destroy it before the store.
-  if let some b := env.lookup (splitPlace p).1 then
-    if b.alias then
-      discard (readRef { b.ref with path := b.ref.path ++ (splitPlace p).2.map .field } (elements := false))
+  let (x, fields) := splitPlace p
+  if (env.lookup x).any (·.alias) then
+    -- Locate the field prefix with the same steps as the write, including
+    -- a list length, without evaluating any subscript twice.
+    discard (readRef (← locate (partPlace x fields)) (elements := false))
   match intElem prog env p with
   | some (q, i) => do
     let r ← locate q

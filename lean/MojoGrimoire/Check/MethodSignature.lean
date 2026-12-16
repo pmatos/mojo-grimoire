@@ -90,10 +90,17 @@ with a stop expression of type `None`. -/
 def listMethodName (m : Name) : Name :=
   if m == "index$none" then "index" else if m.startsWith "extend$" then "extend" else m
 
+/-- Capacity and private storage methods. Each returns a value with no
+memory origin, including the methods that give `None` (#909, #1223). -/
+def storageMethod (m : Name) : Bool :=
+  ["capacity", "reserve", "_realloc", "_grow_amortized", "_unchecked_grow",
+   "_unsafe_assume_destroyed_and_deallocate", "_annotate_new", "_annotate_delete",
+   "_annotate_increase", "_annotate_shrink"].contains m
+
 /-- List methods whose bare forms have a closure diagnostic (#935).
 Other members keep the subset decisions of their own tickets. -/
 def boundListMethod (m : Name) : Bool :=
-  ["index", "capacity", "reserve", "__iter__", "__reversed__"].contains m
+  storageMethod m || ["index", "__iter__", "__reversed__"].contains m
 
 /-- A borrowed traversal keeps the origin of its list. A copy shares
 the origin, and a loop takes its own cursor. The two internal operations
@@ -152,6 +159,14 @@ def listMethod (t : Ty) (m : Name) (n : Nat) : Option Signature :=
   let self : Param := ⟨.mutable, "self", .list t⟩
   let read : Param := ⟨.read, "self", .list t⟩
   match m, n with
+  | "_realloc", _ => some ⟨some self, [⟨.read, "new_capacity", .int⟩], .noneType, none, false⟩
+  | "_grow_amortized", _ => some ⟨some self, [⟨.read, "min_capacity", .int⟩], .noneType, none, false⟩
+  | "_unchecked_grow", _ =>
+    some ⟨some self, [⟨.read, "new_length", .int⟩, ⟨.read, "fill", t⟩], .noneType, none, false⟩
+  | "_annotate_new", _ | "_annotate_delete", _ | "_annotate_increase", 0 =>
+    some ⟨some read, [], .noneType, none, false⟩
+  | "_annotate_increase", _ => some ⟨some read, [⟨.read, "n", .int⟩], .noneType, none, false⟩
+  | "_annotate_shrink", _ => some ⟨some read, [⟨.read, "old_size", .int⟩], .noneType, none, false⟩
   | "reserve", _ => some ⟨some self, [⟨.read, "capacity", .int⟩], .noneType, none, false⟩
   | "__iter__", _ | "__reversed__", _ =>
     some ⟨some read, [], .listIter t (if m == "__reversed__" then .backward else .forward), some ["self"], false⟩
@@ -186,7 +201,8 @@ def listMethod (t : Ty) (m : Name) (n : Nat) : Option Signature :=
   | "unsafe_set", _ =>
     some ⟨some self, [⟨.read, "idx", .int⟩, ⟨.owned, "value", t⟩], .noneType, none, false⟩
   | "__init__", _ => some ⟨none, [], .list t, none, false⟩
-  | "__deinit__", _ => some ⟨some ⟨.deinit, "self", .list t⟩, [], .noneType, none, false⟩
+  | "__deinit__", _ | "_unsafe_assume_destroyed_and_deallocate", _ =>
+    some ⟨some ⟨.deinit, "self", .list t⟩, [], .noneType, none, false⟩
   | _, _ => match extendSpanLength m with
     | some j => some ⟨some self, [⟨.read, "other", .array t j⟩], .noneType, none, false⟩
     | none => if (byteLengthSize m).isSome then some ⟨some read, [], .int, none, false⟩ else sliceMethod t m

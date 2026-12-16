@@ -49,8 +49,8 @@ def fixedLength : Ty → Option Nat
   | .int => some 1
   | _ => none
 
-/-- The type of the field `f` of a value of type `t`. A list has no field,
-and its `__init__` and `__deinit__` are methods: the only use of either
+/-- The type of the field `f` of a value of type `t`. A list has the field
+`_len`. Its `__init__` and `__deinit__` are methods: the only use of either
 that reaches the checker without a call is as the target of an assignment,
 or within one, which is `immutablePlace` of the member, as the compiler
 reports it (#1222). Assignment to a range method likewise gives

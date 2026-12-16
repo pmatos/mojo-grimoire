@@ -24,6 +24,8 @@ element at an index of a list or an array. -/
 inductive Step where
   | field (name : Name)
   | elem (index : Nat)
+  /-- Retain whether shortening can discard live elements through this alias. -/
+  | listLength (trivial : Bool)
   deriving DecidableEq, Repr
 
 /-- A reference: a location, and the path to a part of its value. -/
@@ -107,28 +109,35 @@ def Value.get (v : Value) : List Step → Option Value
     | .struct _ fs => (fs.lookup f).bind (·.get rest)
     | .uninit => some .uninit
     | _ => Option.none
+  | .listLength _ :: rest => match v with
+    | .list es _ => (.int es.length : Value).get rest
+    | .uninit => some .uninit
+    | _ => Option.none
   | .elem i :: rest => match v with
     | .list es _ => es[i]?.bind (·.get rest)
     | .uninit => some .uninit
     | _ => Option.none
 
-/-- The value `v` with the part that `path` names replaced by `w`, if there
-is such a part. -/
-def Value.set (v : Value) (path : List Step) (w : Value) : Option Value :=
-  match path with
-  | [] => some w
-  | .field f :: rest => match v with
-    | .struct s fs => do
-      let old ← fs.lookup f
-      let new ← old.set rest w
-      pure (.struct s (fs.map fun (g, u) => if g == f then (g, new) else (g, u)))
-    | _ => Option.none
-  | .elem i :: rest => match v with
-    | .list es cap => do
-      let old ← es[i]?
-      let new ← old.set rest w
-      pure (.list (es.set i new) cap)
-    | _ => Option.none
+/-- Whether a value of this type needs no destruction. A fixed array
+inherits this property from its elements. A list owns its allocation. -/
+def trivialType (trivial : List Name) : Ty → Bool
+  | .int | .bool | .fn .. | .noneType => true
+  | .struct s => trivial.contains s
+  | .array t _ => trivialType trivial t
+  | _ => false
+
+/-- Structs with no destructor whose fields need no destruction either.
+Each pass settles another level of nesting. Stop as soon as the set
+stabilizes, after at most one round per declaration. -/
+def trivialStructs (decls : List StructDecl) : List Name :=
+  collect decls.length []
+where
+  collect : Nat → List Name → List Name
+    | 0, known => known
+    | n + 1, known =>
+      let next := decls.filterMap fun sd =>
+        if sd.deinit.isNone && sd.fields.all (trivialType known ·.2) then some sd.name else none
+      if next == known then known else collect n next
 
 mutual
 /-- What is left of the value `v` once it is taken out of its location: the
@@ -156,6 +165,38 @@ def Value.emptyFields : List (Name × Value) → Bool
   | [] => true
   | (_, w) :: fs => w.empty && Value.emptyFields fs
 end
+
+/-- The value `v` with the part that `path` names replaced by `w`, if there
+is such a part. -/
+def Value.set (v : Value) (path : List Step) (w : Value) : Option Value :=
+  match path with
+  | [] => some w
+  | [.listLength trivial] => match v with
+    | .uninit => do
+      -- Only the header field is initialized. Reading the whole list
+      -- still requires its storage to be initialized as well.
+      guard (w.toInt == some 0)
+      pure (.list [] 0)
+    | .list es cap => do
+      let n ← w.toInt
+      let len := es.length
+      if n == len then return v
+      guard (0 ≤ n && n < len && (trivial || (es.drop n.toNat).all Value.empty))
+      pure (.list (es.take n.toNat) cap)
+    | _ => Option.none
+  | .listLength _ :: _ => Option.none
+  | .field f :: rest => match v with
+    | .struct s fs => do
+      let old ← fs.lookup f
+      let new ← old.set rest w
+      pure (.struct s (fs.map fun (g, u) => if g == f then (g, new) else (g, u)))
+    | _ => Option.none
+  | .elem i :: rest => match v with
+    | .list es cap => do
+      let old ← es[i]?
+      let new ← old.set rest w
+      pure (.list (es.set i new) cap)
+    | _ => Option.none
 
 mutual
 /-- Whether every part of a value can be read. An empty list or a struct
