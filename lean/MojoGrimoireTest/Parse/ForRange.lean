@@ -106,7 +106,7 @@ private def exhausted : Program :=
 #guard outside ["for range in range(3):", "    for j in range(2): print(j)"] 2
 #guard outside ["for k in range(range(3)): print(k)"] 1
 #guard outside ["for k in range(1):", "    var values: List[Int] = [1]",
-  "    print(values.index(k))"] 3
+  "    print(values.try_index(k))"] 3
 #guard outside ["for i in range(2): print(i)", "var n = \"no\""] 2
 #guard outside ["for i in range(1):", "    \"ignored\"", "var n = \"no\""] 3
 

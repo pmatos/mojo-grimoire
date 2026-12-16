@@ -14,7 +14,7 @@ by the human's rulings of 2026-12-10 and 2026-12-11:
   model does not have yet, called, read or assigned (#911), until each
   type's own issue models it: the methods that take or give an
   `Optional`, an iterator, a hasher, a writer, a pointer, an allocation or
-  a closure, or that raise, `index` among them; `__init__` and
+  a closure; `__init__` and
   `__deinit__` read without a call; and the private methods and fields that Mojo does not
   hide, such as `_len` and `_realloc` (`unmodelledListMembers`). A name
   that `List` lacks stays `unknownAttribute`, as the compiler reports it;
@@ -47,7 +47,7 @@ the model does not run, `__add__`, `__iadd__`, `__mul__`,
 `__imul__`, `capacity` and `reserve`, take and give types it has, and
 stay unknown attributes until their own issues (#908, #909). -/
 def unmodelledListMembers : List Name :=
-  ["index", "try_index", "__iter__", "__reversed__", "__hash__", "write_to", "write_repr_to",
+  ["try_index", "__iter__", "__reversed__", "__hash__", "write_to", "write_repr_to",
    "unsafe_ptr", "unsafe_take_allocation", "deinit_with",
    "_len", "_storage", "_realloc", "_grow_amortized", "_unchecked_grow", "_storage_ptr",
    "_unsafe_next_uninit_ptr", "_unsafe_assume_destroyed_and_deallocate", "_dangling_storage",

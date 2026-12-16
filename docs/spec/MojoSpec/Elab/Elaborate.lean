@@ -42,7 +42,9 @@ destroyed:
 
 A protected body keeps the values its handler or cleanup can still
 read. On normal completion, a value kept only for a handler dies as
-control passes the handler.
+control passes the handler. On a raise, a value that was last used
+in the protected body and is still present dies before the handler
+starts, unless the handler or a later statement can still read it.
 
 A `mut` parameter, `self` among them, is the caller's, which reads it once
 the function returns: it is live at every exit, so only the old value that
@@ -291,11 +293,11 @@ MojoGrimoire.Elab.elabStruct 16292006726367650633
 
 MojoGrimoire.Elab.elabProgram 551583899916934462
 
-MojoGrimoire.Elab.elabStmtLive 7005812403895909921
+MojoGrimoire.Elab.elabStmtLive 15865257162991204228
 
 MojoGrimoire.Elab.elabStmtLive_snd 4941703082564434782
 
-MojoGrimoire.Elab.elabStmtTree 3458045816443649444
+MojoGrimoire.Elab.elabStmtTree 10902835035919384012
 
 MojoGrimoire.Elab.elabBlockTree 11186238093063254420
 ```

@@ -131,7 +131,10 @@ rejected once its arguments are typed, as `noMatchingInit` or
 :::
 
 :::readable MojoGrimoire.Parse.runtimeIndex MojoGrimoire.Parse.unwrapIntLiteral MojoGrimoire.Parse.listSubscript
-*Definition: a list's or an array's getter called by name.* A call
+*Definition: list and array calls.* A list's `index` accepts a
+stop of type `None`. A literal `None` supplies the default. An expression
+of that type runs for its effects before the search.
+A call
 `p.__getitem__(i)` of the getter of a list with one argument is the
 subscript `p[i]`, and is checked and runs as the subscript does. With any
 other number of arguments, the call fits none of the getter's overloads.
@@ -217,7 +220,7 @@ MojoGrimoire.Parse.TyEnv.reusedArgs 4352757966479911446
 
 MojoGrimoire.Parse.TyEnv.overloadCall 10305862757536878576
 
-MojoGrimoire.Parse.listSubscript 3962259114358343981
+MojoGrimoire.Parse.listSubscript 3749692715767390718
 
 MojoGrimoire.Parse.runtimeIndex 12335611687646492295
 

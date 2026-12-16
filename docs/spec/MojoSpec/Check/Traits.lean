@@ -64,8 +64,9 @@ fails. Construction alone never instantiates it. A search calls the
 element's `__eq__`. Derived equality and sequence equality test fields
 and elements with `__ne__`, and the equality of a list borrows its
 elements, which need not be copyable. The element comparison of a search
-is instantiated first. A search of a list, `count` or `__contains__`,
-then requires copyable elements and reports `violatedConstraint` if they
+is instantiated first. A list's `index` borrows each element.
+The methods `count` and `__contains__` of a list
+then require copyable elements and report `violatedConstraint` if they
 cannot be copied.
 :::
 
@@ -96,7 +97,7 @@ MojoGrimoire.Check.suppliedMethod 3724146163788718575
 
 MojoGrimoire.Check.equalityEvents 6046273129818627082
 
-MojoGrimoire.Check.searchEvents 4067547577383852783
+MojoGrimoire.Check.searchEvents 7948145422486231424
 
 MojoGrimoire.Check.derivedEqualities 12466257454500674639
 

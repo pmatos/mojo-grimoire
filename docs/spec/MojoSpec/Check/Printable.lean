@@ -21,6 +21,8 @@ type's ability to print. A handler still receives the built-in type.
 :::
 
 :::readable MojoGrimoire.Check.unresolvedPrint
+A bound List method such as `xs.index` also leaves the pack unresolved,
+giving `typeMismatch` in `print(xs.index)`.
 An empty literal in an argument of `print` needs a type. With no type
 from the first element, `print([])` and `print([[], [1]])` leave the
 argument pack unresolved. In `print([[1], []])` the empty array cannot
@@ -33,7 +35,7 @@ in the same call takes precedence over that initializer and over copies.
 :::
 
 ```pins
-MojoGrimoire.Check.unresolvedPrint 7473814566411945514
+MojoGrimoire.Check.unresolvedPrint 1900574229973400790
 
 MojoGrimoire.Check.printable 8782924565411196411
 ```

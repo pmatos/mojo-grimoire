@@ -131,7 +131,7 @@ MojoGrimoire.Check.listIndexOrder 16703475049308380479
 
 MojoGrimoire.Check.tierLast 8849857721715736966
 
-MojoGrimoire.Check.deferList? 16672663107669131191
+MojoGrimoire.Check.deferList? 5594789048450390744
 
 MojoGrimoire.Check.elementCallee 14968642772817899743
 
@@ -141,13 +141,13 @@ MojoGrimoire.Check.lateArg 2671909682318583818
 
 MojoGrimoire.Check.lateCheck 17510681875581830757
 
-MojoGrimoire.Check.copyTier 4478155890424772869
+MojoGrimoire.Check.copyTier 12404238634454295992
 
 MojoGrimoire.Check.misfitRest 10395559054036508458
 
 MojoGrimoire.Check.argRest 17907206454134014715
 
-MojoGrimoire.Check.resultError 7045238897132769935
+MojoGrimoire.Check.resultError 364723318084282566
 
 MojoGrimoire.Check.resultArg 9571414908495880355
 

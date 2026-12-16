@@ -281,7 +281,7 @@ MojoGrimoire.Check.consumedReceiver 12024072982298620135
 
 MojoGrimoire.Check.equatable 17678201969621521716
 
-MojoGrimoire.Check.searchMisfit 12944064848119336133
+MojoGrimoire.Check.searchMisfit 3222177312026762841
 
 MojoGrimoire.Check.fieldEquality 6402555823403147589
 

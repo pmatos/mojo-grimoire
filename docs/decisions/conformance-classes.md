@@ -269,3 +269,11 @@ A bare rethrow requires an active handler. The rule replaces the
 temporary exclusion under #938. Match the complete diagnostics in
 `tests/conformance/diagnostics.json`. A type mismatch in an argument
 still comes first.
+
+## Bound List methods
+
+On 2026-12-15 the human chose `unsupportedBoundMethod` for the diagnostic
+about member method closures (#935), applied to the List methods as
+their tickets model them. An unresolved argument pack of `print` keeps
+the class `typeMismatch` (#197). An assignment to a method requires a
+mutable place.

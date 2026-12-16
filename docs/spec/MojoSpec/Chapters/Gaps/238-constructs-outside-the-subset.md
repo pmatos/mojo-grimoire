@@ -51,7 +51,7 @@ def main():
   the subset. Construction selects the better fit
   ([#1405](https://github.com/pmatos/mojo-grimoire/issues/1405)).
 - A use of a member of `List` whose types the specification does not
-  define yet, such as `xs.index(2)`, `xs.try_index(2)`, `xs.__iter__()`,
+  define yet, such as `xs.try_index(2)`, `xs.__iter__()`,
   `xs.write_to(w)`, `xs.unsafe_ptr()`, or a private member such as
   `xs._len` or `xs._realloc(10)`, and a bare `xs.__init__` or
   `xs.__deinit__` that is not called

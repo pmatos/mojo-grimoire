@@ -84,9 +84,14 @@ it in the method name, as it does for `concat` (#907). -/
 def extendSpanLength (m : Name) : Option Nat :=
   if m.startsWith "extend$" then (m.drop 7).toString.toNat? else none
 
-/-- All three overloads of `extend` report the source name on failure. -/
+/-- The source name of a specialized List method, including `index`
+with a stop expression of type `None`. -/
 def listMethodName (m : Name) : Name :=
-  if m.startsWith "extend$" then "extend" else m
+  if m == "index$none" then "index" else if m.startsWith "extend$" then "extend" else m
+
+/-- List methods whose bare forms have a closure diagnostic (#935).
+Other members keep the subset decisions of their own tickets. -/
+def boundListMethod (m : Name) : Bool := m == "index"
 
 /-- The signature of the method `m` of a list of elements of type `t` when
 it is called with `n` arguments. `append` takes an element and gives
@@ -97,6 +102,7 @@ nothing, and `pop(i)` takes an `Int`, which the overload for any number of
 arguments other than zero also takes. `insert` takes an `Int` and an
 element, and `clear` and `reverse` nothing; these change the list, and so
 take their `self` `mut`. `__len__` gives an `Int` and `__bool__` a `Bool`,
+`index` searches for a borrowed element within optional bounds,
 and `count` and `__contains__` take an element `read` and give an `Int`
 and a `Bool`; these take their `self` `read`. `count` and `__contains__`
 need elements that conform to `Equatable`, which `methodCall` checks
@@ -135,6 +141,10 @@ def listMethod (t : Ty) (m : Name) (n : Nat) : Option Signature :=
   | "reverse", _ => some ⟨some self, [], .noneType, none, false⟩
   | "__len__", _ => some ⟨some read, [], .int, none, false⟩
   | "__bool__", _ => some ⟨some read, [], .bool, none, false⟩
+  | "index", _ | "index$none", _ =>
+    let stop := if m == "index$none" then Ty.noneType else .int
+    let bounds : List Param := [⟨.read, "start", .int⟩, ⟨.read, "stop", stop⟩]
+    some ⟨some read, ⟨.read, "value", t⟩ :: bounds.take (n - 1), .int, none, false⟩
   | "count", _ => some ⟨some read, [⟨.read, "value", t⟩], .int, none, false⟩
   | "__contains__", _ =>
     some ⟨some read, [⟨.read, "value", t⟩], .bool, none, false⟩

@@ -57,7 +57,8 @@ reports it (#1222). -/
 def memberTy (prog : Program) (f : Name) (t : Ty) : Except CheckError Ty :=
   match t with
   | .list _ =>
-    if f == "__init__" || f == "__deinit__" then .error (.immutablePlace (.var f))
+    if boundListMethod f then .error (.unsupportedBoundMethod f)
+    else if f == "__init__" || f == "__deinit__" then .error (.immutablePlace (.var f))
     else fieldOf prog t f
   | t => fieldOf prog t f
 
