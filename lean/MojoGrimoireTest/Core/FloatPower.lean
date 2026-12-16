@@ -34,6 +34,8 @@ private def literalPower (x : ScalarFloat) (y : Rat) : Option ScalarFloat :=
 private def tenth := (FloatNumber.finite (1/10)).literalPlus
 #guard (tenth.powInt (ScalarInt.ofInt .int 2)).render == "0.010000000000000002"
 #guard (literalPower tenth 2).map ScalarFloat.render == some "0.010000000000000002"
+#guard (literalPower (ScalarFloat.ofLiteral .float16 (.finite (1/10))) 2).map ScalarFloat.render ==
+  some "0.009994507"
 #guard (literalPower (FloatNumber.finite (5/2)).literalPlus (1/2)).map ScalarFloat.render ==
   some "1.5811388300841898"
 #guard [(FloatFormat.float16, 2049), (.float32, 16777217), (.float64, 9007199254740993)].all
@@ -43,6 +45,24 @@ private def tenth := (FloatNumber.finite (1/10)).literalPlus
   (literalPower x n).map ScalarFloat.value == some (.finite 1)
 #guard ((ScalarFloat.ofInt .float64 2).powInt (ScalarInt.ofInt .int (2^64-1))).value ==
   .finite (1/2)
+
+-- Both the base and the exponent can round up to the least subnormal.
+private def tinyBase := (FloatNumber.finite (4 / 10^324)).literalPlus
+#guard (tinyBase.powInt (ScalarInt.ofInt .int 1)).render == "5e-324"
+#guard (literalPower tinyBase 1).map ScalarFloat.render == some "5e-324"
+#guard (literalPower tinyBase (1/2)).map ScalarFloat.render == some "2.222758749485127e-162"
+#guard ([(.float64, 4 / 10^324), (.float32, 1 / 10^45),
+    (.float16, 4 / 10^8)] : List (FloatFormat × Rat)).all fun (f, y) =>
+  let zero := ScalarFloat.ofInt f 0
+  (literalPower zero y).map ScalarFloat.value == some (.finite 0) &&
+  (literalPower zero (-y)).map ScalarFloat.value == some (.infinity false)
+#guard ([1 / 10^325, -1 / 10^325] : List Rat).all fun y =>
+  (literalPower (ScalarFloat.ofInt .float64 0) y).map ScalarFloat.value == some (.finite 1)
+
+-- At the other end, the exponent can round to NaN or infinity.
+#guard ([35 * 10^37, 4 * 10^38, 10^40] : List Rat).map
+    (fun y => (literalPower (ScalarFloat.ofInt .float32 (-1)) y).map ScalarFloat.value) ==
+  [some .nan, some .nan, some (.finite 1)]
 
 -- Mismatched formats and floating byte exponents have no numeric rule.
 #guard ((ScalarFloat.ofInt .float64 2).powFloat? (ScalarFloat.ofInt .float32 2)).isNone

@@ -13,14 +13,12 @@ open MojoSpecSite
 The sign of a floating-point zero matters for some arithmetic, even
 though the two zeros compare equal.
 
-:::readable MojoGrimoire.Core.FloatNumber.isNaN MojoGrimoire.Core.FloatNumber.isNegativeZero MojoGrimoire.Core.FloatNumber.isNormalLiteral MojoGrimoire.Core.FloatNumber.negative
+:::readable MojoGrimoire.Core.FloatNumber.isNaN MojoGrimoire.Core.FloatNumber.isNegativeZero MojoGrimoire.Core.FloatNumber.negative (pin := MojoGrimoire.Core.ScalarFloat.ofLiteral)
 A floating-point literal can be a rational number, negative zero,
 an infinity or NaN. The literal predicates `is_nan()` and `is_neg_zero()`
-identify NaN and negative zero respectively. The normal literal category
-includes all rational values, even positive zero and numbers outside
-the finite range of `Float64`. It excludes the separate negative zero.
-This category is independent of the distinction between normal and
-subnormal stored values.
+identify NaN and negative zero respectively. A rational literal stays
+finite even outside the range of `Float64`. For example, `-1e-500` is
+negative and nonzero even though it rounds to negative zero in `Float64`.
 
 Negative finite values, negative zero and negative infinity carry
 a negative sign. NaN has no numerical sign, although its encoding can
@@ -38,6 +36,7 @@ A condition tests the exact literal. Both zeros are false and all other
 values are true. Explicit conversion with `Bool` tests the value after
 conversion to `Float64`. Thus `1e-500` is true in a condition, while
 `Bool(1e-500)` is false because `Float64(1e-500)` is zero.
+`Bool(4e-324)` is true because `+4e-324` is the least positive `Float64`.
 :::
 
 :::readable MojoGrimoire.Core.ScalarFloat.unary (pin := MojoGrimoire.Core.FloatFormat.unsignedZero)
@@ -67,8 +66,6 @@ MojoGrimoire.Core.FloatNumber.isNaN 14959449159521338811
 
 MojoGrimoire.Core.FloatNumber.isNegativeZero 18443676792909428515
 
-MojoGrimoire.Core.FloatNumber.isNormalLiteral 3097749324077221094
-
 MojoGrimoire.Core.FloatNumber.negative 2454518145066759341
 
 MojoGrimoire.Core.FloatNumber.neg 14383977424801570455
@@ -77,7 +74,7 @@ MojoGrimoire.Core.FloatNumber.literalPlus 16673529543300810130
 
 MojoGrimoire.Core.FloatNumber.literalBool 12396212847574904122
 
-MojoGrimoire.Core.ScalarFloat.ofLiteral 7962536426904258673
+MojoGrimoire.Core.ScalarFloat.ofLiteral 2548935063313467760
 
 MojoGrimoire.Core.FloatNumber.toBool 6942179838380181548
 
