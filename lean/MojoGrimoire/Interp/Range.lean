@@ -32,12 +32,6 @@ def rangeValue (form : RangeForm) (r : IntRange) (idx : Int := 0) : Value :=
     | .strided => if r.step == 0 then [0, 0, 1, idx] else [r.start, r.stop, r.step, idx]
   .struct t.name (t.fields.zipWith (fun field n => (field.1, .int n)) values)
 
-/-- A snapshot is finite unless a write set the step of a descending
-range to zero. A call to a constructor already normalized zero. -/
-inductive RangeProgression where
-  | finite (bounds : IntRange)
-  | repeating (value : Int)
-
 /-- Read one live range as a progression. A unit-step cursor stops on
 equality. If a field write put the end behind the position, lift the
 end by one modulus for the count, then wrap the emitted integers
@@ -48,14 +42,13 @@ def rangeProgression (t : RangeType) (fs : List (Name × Value)) : EvalM RangePr
   | .zero, [("curr", a), ("end", b)] | .sequential, [("start", a), ("end", b)] =>
     let start ← asInt a
     let stop ← asInt b
-    return .finite ⟨start, if stop < start then stop + 2 ^ 64 else stop, 1⟩
+    return .finite (IntRange.unit .int start stop)
   | .strided, [("start", a), ("end", b), ("step", s), ("idx", i)] =>
     let start ← asInt a
     if (← asInt i) != 0 then return .finite ⟨start, start, 1⟩
     let stop ← asInt b
     let step ← asInt s
-    if step == 0 && start > stop then return .repeating start
-    return .finite ⟨start, stop, step⟩
+    return .strided .int start stop step
   | _, _ => stuck "invalid range fields"
 
 /-- Both length spellings count from the live position in mathematical
@@ -65,7 +58,7 @@ subset pending the separate ruling on #239. -/
 def rangeLength (t : RangeType) (fs : List (Name × Value)) : EvalM Value := do
   let .finite r ← rangeProgression t fs | return .int 0
   let n := r.length
-  unless rangeIntFits n do throw (.outside "a range length above Int.MAX")
+  unless IntKind.int.bounds.fits n do throw (.outside "a range length above Int.MAX")
   pure (.int n)
 
 /-- Read the live fields of an explicit range or a loop's private copy. -/
@@ -87,25 +80,23 @@ def advanceRange (slot : Ref) : EvalM Value := do
   match progression with
   | .repeating value => pure (.int value)
   | .finite r =>
-    unless (0 < r.step && r.start < r.stop) || (r.step < 0 && r.stop < r.start) do
-      throw (.raised "StopIteration")
-    let sum := r.start + r.step
-    let next := wrap sum
+    let some (next, setIdx) := r.advance? .int (.live form) | throw (.raised "StopIteration")
     writePosition slot form next
-    if form == .strided && next != sum then
+    if setIdx then
       writeRef ⟨slot.loc, slot.path ++ [.field "idx"]⟩ (.int 1)
     pure (.int r.start)
 
 /-- Indexing starts at zero in the one-argument form, regardless of
-the cursor. In the other forms it uses the start and the stride, even
+the cursor. The index is already an `Int`, the element type here.
+In the other forms it uses the start and the stride, even
 when the exhaustion flag is set. The index need not lie within the
 remaining length (#239). -/
 def rangeIndex (t : RangeType) (fs : List (Name × Value)) (i : Int) : EvalM Value := do
   match t.form, fs with
   | .zero, _ => pure (.int i)
-  | .sequential, ("start", a) :: _ => pure (.int (wrap ((← asInt a) + i)))
+  | .sequential, ("start", a) :: _ => pure (.int (IntKind.int.rangeIndex i (← asInt a)))
   | .strided, ("start", a) :: _ :: ("step", s) :: _ =>
-    pure (.int (wrap ((← asInt a) + i * (← asInt s))))
+    pure (.int (IntKind.int.rangeIndex i (← asInt a) (some (← asInt s))))
   | _, _ => stuck "invalid range fields"
 
 /-- A named range constructor, iterator, step, length, getter or destructor. Calling
