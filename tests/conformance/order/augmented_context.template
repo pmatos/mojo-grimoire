@@ -1,0 +1,52 @@
+def idx(i: Int) -> Int:
+    print("idx", i)
+    return i
+
+def v(i: Int) -> Int:
+    print("v", i)
+    return i
+
+def bad(i: Int) raises -> Int:
+    print("bad", i)
+    if i > 1:
+        raise Error("no")
+    return i
+
+@fieldwise_init
+struct W(Copyable):
+    var n: Int
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+    def __iadd__(mut self, o: Int):
+        print("iadd", o)
+        self.n += o
+
+def use(w: W) -> Int:
+    return w.n
+
+@fieldwise_init
+struct H(Movable):
+    var xs: List[Int]
+    var rows: List[List[Int]]
+    var at: Int
+
+    def next(mut self) -> Int:
+        self.at += 1
+        print("next", self.at)
+        return self.at
+
+    def step(mut self):
+        self.xs[idx(self.at)] += v(1)
+
+    def both(mut self):
+        self.rows[idx(0)][idx(self.at)] += v(2)
+
+    def me(mut self) -> ref [self] H:
+        print("me")
+        return self
+
+#each
+$body
+#end

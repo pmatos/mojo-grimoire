@@ -1,0 +1,19 @@
+{"template": "augmented_drops.template", "cases": [
+{"name": "augmented_drops_b_xs_b_xs_rd_r_less_5_add_u_0", "statements": ["b.xs[b.xs[rd(r)] - 5] += u[0]"], "outcome": "finished", "stdout": ["delG 0", "rd 1", "del 1", "get 2 0", "del 2", "delB 1", "[10, 20, 30] [[1, 2], [3, 4]]"]},
+{"name": "augmented_drops_b_xs_b_xs_rd_r_less_5_add_g_0", "statements": ["b.xs[b.xs[rd(r)] - 5] += g[0]"], "outcome": "finished", "stdout": ["del 2", "rd 1", "del 1", "getG 1", "delG 1", "delB 1", "[10, 20, 30] [[1, 2], [3, 4]]"]},
+{"name": "augmented_drops_xs_xs_rd_r_less_19_add_v_3", "statements": ["xs[xs[rd(r)] - 19] += v(3)"], "outcome": "finished", "stdout": ["del 2", "delG 0", "delB 1", "rd 1", "del 1", "v 3", "[10, 23, 30] [[1, 2], [3, 4]]"]},
+{"name": "augmented_drops_xs_xs_rd_r_less_19_add_rd_u", "statements": ["xs[xs[rd(r)] - 19] += rd(u)"], "outcome": "finished", "stdout": ["delG 0", "delB 1", "rd 1", "del 1", "rd 2", "del 2", "[10, 22, 30] [[1, 2], [3, 4]]"]},
+{"name": "augmented_drops_xs_xs_rd_r_less_19_add_u_0", "statements": ["xs[xs[rd(r)] - 19] += u[0]"], "outcome": "finished", "stdout": ["delG 0", "delB 1", "rd 1", "del 1", "get 2 0", "del 2", "[10, 22, 30] [[1, 2], [3, 4]]"]},
+{"name": "augmented_drops_xs_xs_rd_r_less_19_add_eat_u_moved", "statements": ["xs[xs[rd(r)] - 19] += eat(u^)"], "outcome": "finished", "stdout": ["delG 0", "delB 1", "rd 1", "del 1", "eat 2", "del 2", "[10, 22, 30] [[1, 2], [3, 4]]"]},
+{"name": "augmented_drops_xs_xs_rd_r_less_19_add_r_0", "statements": ["xs[xs[rd(r)] - 19] += r[0]"], "outcome": "finished", "stdout": ["del 2", "delG 0", "delB 1", "rd 1", "get 1 0", "del 1", "[10, 21, 30] [[1, 2], [3, 4]]"]},
+{"name": "augmented_drops_xs_xs_rd_r_less_19_add_rd_r", "statements": ["xs[xs[rd(r)] - 19] += rd(r)"], "outcome": "finished", "stdout": ["del 2", "delG 0", "delB 1", "rd 1", "rd 1", "del 1", "[10, 21, 30] [[1, 2], [3, 4]]"]},
+{"name": "augmented_drops_xs_xs_rd_r_less_19_add_g_0", "statements": ["xs[xs[rd(r)] - 19] += g[0]"], "outcome": "finished", "stdout": ["del 2", "delB 1", "rd 1", "del 1", "getG 1", "delG 1", "[10, 21, 30] [[1, 2], [3, 4]]"]},
+{"name": "augmented_drops_xs_xs_rd_r_less_19_add_r_n", "statements": ["xs[xs[rd(r)] - 19] += r.n"], "outcome": "finished", "stdout": ["del 2", "delG 0", "delB 1", "rd 1", "del 1", "[10, 21, 30] [[1, 2], [3, 4]]"]},
+{"name": "augmented_drops_xs_xs_rd_r_less_19_add_b_k", "statements": ["xs[xs[rd(r)] - 19] += b.k"], "outcome": "finished", "stdout": ["del 2", "delG 0", "rd 1", "del 1", "delB 1", "[10, 21, 30] [[1, 2], [3, 4]]"]},
+{"name": "augmented_drops_ps_xs_rd_r_less_19_0_add_eat_u_moved", "statements": ["ps[xs[rd(r)] - 19][0] += eat(u^)"], "outcome": "finished", "stdout": ["delG 0", "delB 1", "rd 1", "del 1", "eat 2", "del 2", "[10, 20, 30] [[1, 2], [5, 4]]"]},
+{"name": "augmented_drops_ps_1_xs_rd_r_less_19_add_u_0", "statements": ["ps[1][xs[rd(r)] - 19] += u[0]"], "outcome": "finished", "stdout": ["delG 0", "delB 1", "rd 1", "del 1", "get 2 0", "del 2", "[10, 20, 30] [[1, 2], [3, 6]]"]},
+{"name": "augmented_drops_ps_1_xs_rd_r_less_19_add_g_0", "statements": ["ps[1][xs[rd(r)] - 19] += g[0]"], "outcome": "finished", "stdout": ["del 2", "delB 1", "rd 1", "del 1", "getG 1", "delG 1", "[10, 20, 30] [[1, 2], [3, 5]]"]},
+{"name": "augmented_drops_b_xs_xs_rd_r_less_19_add_rd_u", "statements": ["b.xs[xs[rd(r)] - 19] += rd(u)"], "outcome": "finished", "stdout": ["delG 0", "rd 1", "del 1", "rd 2", "del 2", "delB 1", "[10, 20, 30] [[1, 2], [3, 4]]"]},
+{"name": "augmented_drops_b_xs_xs_rd_r_less_19_add_rd_r", "statements": ["b.xs[xs[rd(r)] - 19] += rd(r)"], "outcome": "finished", "stdout": ["del 2", "delG 0", "rd 1", "rd 1", "del 1", "delB 1", "[10, 20, 30] [[1, 2], [3, 4]]"]},
+{"name": "augmented_drops_b_xs_xs_rd_r_less_19_add_b_k", "statements": ["b.xs[xs[rd(r)] - 19] += b.k"], "outcome": "finished", "stdout": ["del 2", "delG 0", "rd 1", "del 1", "delB 1", "[10, 20, 30] [[1, 2], [3, 4]]"]}
+]}
