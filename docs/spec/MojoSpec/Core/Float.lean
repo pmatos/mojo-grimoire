@@ -11,10 +11,12 @@ open MojoSpecSite
 :::
 
 A floating-point scalar holds one binary number. Its format determines
-which values it can hold and how closely spaced they are.
+which values it can hold and how closely spaced they are. The rules
+here describe the eight ordinary arithmetic formats. The four-bit
+and exponent-only formats have separate rules.
 
 :::readable MojoGrimoire.Core.FloatFormat MojoGrimoire.Core.FloatFormat.name MojoGrimoire.Core.FloatFormat.all MojoGrimoire.Core.FloatFormat.ofName? MojoGrimoire.Core.FloatFormat.ofDType?
-The scalar names are `Float64`, `Float32`, `Float16`, `BFloat16`,
+The ordinary scalar names are `Float64`, `Float32`, `Float16`, `BFloat16`,
 `Float8_e4m3fn`, `Float8_e4m3fnuz`, `Float8_e5m2` and `Float8_e5m2fnuz`.
 Each name in lower case gives its `DType` field. For example, `Float16`,
 `Scalar[DType.float16]` and `SIMD[DType.float16, 1]` denote the same
