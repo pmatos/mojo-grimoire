@@ -264,6 +264,27 @@
       "entry": "compiler-bugs/d0024.json"
     },
     {
+      "decision_log": "D-0026",
+      "issue": 1028,
+      "title": "the last bits of a fractional Float64 power change with optimization",
+      "suite_programs": [],
+      "entry": "compiler-bugs/d0026.json"
+    },
+    {
+      "decision_log": "D-0027",
+      "issue": 1028,
+      "title": "local powers in four Float8 formats saturate only at -O0",
+      "suite_programs": [],
+      "entry": "compiler-bugs/d0027.json"
+    },
+    {
+      "decision_log": "D-0028",
+      "issue": 1028,
+      "title": "BFloat16 powers can lose a subnormal value or its sign when optimization changes",
+      "suite_programs": [],
+      "entry": "compiler-bugs/d0028.json"
+    },
+    {
       "decision_log": null,
       "issue": 846,
       "title": "mojo build hangs on a struct field assigned in a loop with a conditional return and again after the loop",
