@@ -9,9 +9,17 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- The struct named `s`, if the program declares one. -/
+/-- The struct named `s`. For a construction, the second overload name
+selects the fieldwise initializer beside an explicit one (#1405). Retain
+the declared struct name and expose only the selected initializer. A
+source identifier cannot contain `$`. -/
 def findStruct (prog : Program) (s : Name) : Option StructDecl :=
-  prog.structs.find? (·.name == s)
+  if s.endsWith "$1" then do
+    let base := baseName s
+    let sd ← prog.structs.find? (·.name == base)
+    guard (sd.fieldwiseInit && sd.init.isSome)
+    return { sd with init := none }
+  else prog.structs.find? (·.name == s)
 
 /-- A handler always receives the built-in error, even in a program
 with its own declaration named `Error`. -/

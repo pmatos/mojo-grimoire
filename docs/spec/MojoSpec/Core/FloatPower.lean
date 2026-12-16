@@ -1,0 +1,89 @@
+import VersoManual
+import MojoGrimoire.Core.FloatPower
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Floating-point exponents" =>
+
+:::moduleDocs
+:::
+
+The stored exponent determines whether to use integer powers or a
+logarithm and an exponential. Rounding a literal can change which
+calculation applies.
+
+:::readable MojoGrimoire.Core.FloatPower.expLog (pin := MojoGrimoire.Core.FloatPower.logWide) (pin := MojoGrimoire.Core.FloatPower.logDouble) (pin := MojoGrimoire.Core.FloatPower.expWide) (pin := MojoGrimoire.Core.FloatPowerMode.round) (pin := MojoGrimoire.Core.FloatNumber.mul)
+The logarithmic calculation for $`x` raised to $`y` is
+$`\exp(y\log x)`. Store the logarithm in the base format before
+multiplication. Store the product in that format before taking the
+exponential, then return the exponential in the same format.
+
+For example, `1.75 ** 0.5` gives `1.3228756555322954`. With the base
+stored in `Float16` the result is `1.3232422`, and in `BFloat16`
+it is `1.3203125`. The logarithm and exponential in both narrower
+formats use `Float32` working precision.
+
+With a `Float64` base of `2.610895914032238` and exponent `0.5`,
+the logarithm with separate rounding gives a power of
+`1.6158266967816315`. The contracted logarithm gives a power of
+`1.6158266967816313`.
+:::
+
+:::readable MojoGrimoire.Core.ScalarFloat.powFloat? (pin := MojoGrimoire.Core.FloatNumber.literalPlus) (pin := MojoGrimoire.Core.ScalarFloat.ofLiteral) (pin := MojoGrimoire.Core.ScalarFloat.powInt) (pin := MojoGrimoire.Core.FloatPower.expLog) (pin := MojoGrimoire.Core.FloatNumber.truncate?) (pin := MojoGrimoire.Core.FloatNumber.isInfinite) (pin := MojoGrimoire.Core.FloatCmp.eval) (pin := MojoGrimoire.Core.FloatPowerMode.round) (pin := MojoGrimoire.Core.FloatPower.clampExp)
+A stored floating-point exponent must have the same type as the base.
+This form applies to `Float64`, `Float32`, `Float16` and `BFloat16`.
+A floating literal base becomes `Float64`. A floating literal exponent
+takes the base type. For example, `Float16(-1) ** 2049.0` gives one
+because the exponent rounds to `2048`, whereas `Float16(-1) ** 2049`
+gives minus one.
+
+* For an integral exponent $`y` with $`|y| < 2^{31}`, use the integer
+  power with the corresponding `Int32` value.
+* For other integral exponents and for infinities, use the logarithmic
+  calculation on the magnitude of the base. A magnitude of one stays
+  one, and NaN stays NaN. For a finite odd exponent restore the sign
+  of the base, even at zero. Thus `(-0.0) ** 2147483649.0` gives
+  negative zero.
+* For fractional exponents and NaN, a base that compares less than
+  zero gives NaN. The `BFloat16` comparison can first take a
+  subnormal to signed zero. If the comparison is false, use the
+  original base in the logarithmic calculation. The exponential of
+  a NaN argument selects the upper endpoint and gives positive
+  infinity. For example, raising one to NaN gives positive infinity.
+
+The magnitude cutoff matters. For the `Float64` base `1.0000000001`,
+the floating exponent `2147483648.0` gives `1.239549965332011`.
+The integer exponent `2147483648` instead gives `1.2395499643762953`.
+:::
+
+```pins
+MojoGrimoire.Core.FloatPower.expLog 11055656953568089087
+
+MojoGrimoire.Core.FloatPower.logWide 7527822211812093115
+
+MojoGrimoire.Core.FloatPower.logDouble 9976451866497884519
+
+MojoGrimoire.Core.FloatPower.expWide 9665612846501568758
+
+MojoGrimoire.Core.FloatPowerMode.round 1236847287486097049
+
+MojoGrimoire.Core.FloatNumber.mul 2456655468947488136
+
+MojoGrimoire.Core.ScalarFloat.powFloat? 13710591464757365532
+
+MojoGrimoire.Core.FloatNumber.literalPlus 16673529543300810130
+
+MojoGrimoire.Core.ScalarFloat.ofLiteral 7962536426904258673
+
+MojoGrimoire.Core.ScalarFloat.powInt 4761236502066396808
+
+MojoGrimoire.Core.FloatNumber.truncate? 797184126097541389
+
+MojoGrimoire.Core.FloatNumber.isInfinite 17882088501494906726
+
+MojoGrimoire.Core.FloatCmp.eval 13733097957179511909
+
+MojoGrimoire.Core.FloatPower.clampExp 9739604823691729235
+```

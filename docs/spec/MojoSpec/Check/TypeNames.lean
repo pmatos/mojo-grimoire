@@ -15,6 +15,9 @@ open MojoSpecSite
 declared with that name. In the absence of a declaration, `Error`
 names the built-in error type. A handler receives that built-in type
 even when a declaration hides its name.
+When a struct offers both a written and a fieldwise initializer, the
+second overload name selects the fieldwise one for that construction.
+The struct keeps its declared name.
 :::
 
 :::readable MojoGrimoire.Check.badParamOrder MojoGrimoire.Check.badOrderInParams
@@ -61,7 +64,7 @@ for a repeated parameter, and with `invalidType` otherwise.
 ```pins
 MojoGrimoire.Check.errorTy 15367958385890727234
 
-MojoGrimoire.Check.findStruct 869460393663890139
+MojoGrimoire.Check.findStruct 2093697652801618961
 
 MojoGrimoire.Check.hiddenTypeError 6453157285409365078
 

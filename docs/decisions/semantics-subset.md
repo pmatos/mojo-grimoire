@@ -194,10 +194,12 @@ The excluded constructs, each temporary:
   whose parameters are each `imm` or `mut` with every field an `Int`, a
   `Bool` or `None`, on which the pin crashes (D-0016). Any other is an
   overload of the synthesized one, which the compiler accepts, such as
-  `x: Bool`, `ref x: Int`, or `var x: Int, mut y: Bool`. It is not
-  excluded yet: the parser keeps the explicit `__init__` alone, so the
-  model calls it where the compiler may pick the synthesized one, or
-  rejects a call that only the synthesized one fits (#417).
+  `x: Bool`, `ref x: Int`, or `var x: Int, mut y: Bool`. A single
+  explicit initializer beside the synthesized one is in the subset
+  (#1405). Construction chooses between them by the usual overload
+  ranking, counting each field passed by value as `imm` and the rest
+  as `var`. A tie names `__init__`. Multiple explicit initializers
+  that form an overload set remain outside the subset (#417).
 - A use of a member of the standard library's `List` whose types the
   model does not have yet, called, read, assigned or named without a
   call, such as `xs.index(2)`, `xs.try_index(2)`, `xs.__iter__()` or
