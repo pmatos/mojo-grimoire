@@ -75,7 +75,7 @@ MojoGrimoire.Core.FloatPower.coefficients 5818186718176088644
 
 MojoGrimoire.Core.FloatPower.polynomial 8752222368943743764
 
-MojoGrimoire.Core.ScalarFloat.round 11432510836529024296
+MojoGrimoire.Core.ScalarFloat.round 7201791893754255254
 
 MojoGrimoire.Core.FloatNumber.mul 2456655468947488136
 
