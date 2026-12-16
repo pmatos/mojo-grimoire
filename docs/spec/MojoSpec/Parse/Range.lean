@@ -31,18 +31,21 @@ variable or parameter whose annotation names the overloaded function
 `range` remains outside the subset.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.rangeCallOutside MojoGrimoire.Parse.rangeMemberOutside (pin := MojoGrimoire.Check.boundRangeMethod)
-*Other uses.* Length and reversal of a range are outside the subset,
-including the calls by method name and the counts of a strided range.
+:::readable MojoGrimoire.Parse.TyEnv.rangeCallOutside MojoGrimoire.Parse.rangeMemberOutside (pin := MojoGrimoire.Check.boundRangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder)
+*Other uses.* A request for a range's length, `len(r)` or
+`r.__len__()`, is valid in form. Reversal and the private counts
+of a strided range are outside the subset.
 Other uses outside the subset include `bounds()`, which returns a tuple,
 and a method used by name without a call. A malformed range call
 directly inside `reversed` also remains outside the subset. The same
-call in an earlier binding, or inside `iter` or `next`, keeps its
+call in an earlier binding, or inside `len`, `iter` or `next`, keeps its
 error. A name the range lacks gives `unknownAttribute`.
 :::
 
 ```pins
-MojoGrimoire.Check.boundRangeMethod 5646429343656854476
+MojoGrimoire.Check.boundRangeMethod 4997965100385643266
+
+MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
 
 MojoGrimoire.Parse.TyEnv.rangeRead 17934322285161949598
 
@@ -50,9 +53,9 @@ MojoGrimoire.Parse.TyEnv.rangeAnnotation 15162599814907718078
 
 MojoGrimoire.Parse.TyEnv.rangeArgOutside 16119884548179087900
 
-MojoGrimoire.Parse.TyEnv.rangeCallOutside 6016598648079759401
+MojoGrimoire.Parse.TyEnv.rangeCallOutside 4102004123434244882
 
-MojoGrimoire.Parse.rangeMemberOutside 6022382489547400401
+MojoGrimoire.Parse.rangeMemberOutside 11866424189011891957
 
 MojoGrimoire.Parse.InferredPlace 6583239085789386852
 

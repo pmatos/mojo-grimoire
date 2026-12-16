@@ -101,9 +101,9 @@ The reference was the nightly 1.3.0.dev2026111905, pinned on 2026-11-19
 
 ### D-0008: a range whose start and end lie 2^63 apart aborts (provisional)
 
-Compiler bug, ruled on 2026-11-19 (#121), provisional: a range that is not
-empty and whose start and end lie 2^63 apart aborts; the model builds its
-elements.
+Compiler bug, provisional. A wrapped distance can abort list construction
+(#121, 2026-11-19) or give a wrong remaining length (#239, 2026-12-16).
+The model builds the elements and gives the exact count when it fits in `Int`.
 [The entry](decision-log-d0008.md).
 
 ### D-0009: an index of an `Int` other than 0 is ignored (provisional)

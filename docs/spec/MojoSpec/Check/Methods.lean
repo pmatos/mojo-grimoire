@@ -71,7 +71,7 @@ it declares and those its comparison traits supply. A function value has
 taken to have them all: the model claims nothing of it.
 :::
 
-:::readable MojoGrimoire.Check.operandTy MojoGrimoire.Check.operandTy.formTy MojoGrimoire.Check.operandTy.rangeArgTy MojoGrimoire.Check.operandTy.rangeElem MojoGrimoire.Check.operandTy.sameTy (pin := MojoGrimoire.Check.declaredResult) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod)
+:::readable MojoGrimoire.Check.operandTy MojoGrimoire.Check.operandTy.formTy MojoGrimoire.Check.operandTy.rangeArgTy MojoGrimoire.Check.operandTy.rangeElem MojoGrimoire.Check.operandTy.sameTy (pin := MojoGrimoire.Check.declaredResult) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder)
 *Definition: the type of an operand from its form.* The type of an
 operand is found, without checking or reading it, from its form: a
 literal's, a place's type, the result of the function, struct or method
@@ -82,6 +82,7 @@ including the result of a call through a function value),
 the same range type for `iter` or its element type for `next`
 (again including an argument supplied by a function value,
 even through inversion), the element type for a range's `__getitem__`,
+`Int` for its `__len__`,
 the result of its operator, the type of the `__invert__` of the operand
 for `~x` or of a struct's `__bool__` result for `not x`, or, for $`\mathsf{and}` and $`\mathsf{or}`
 on operands whose forms give the same struct type, $`\mathsf{Int}`
@@ -144,12 +145,12 @@ the misfit of that literal (`sliceMisfit`), found in the same way.
 :::
 
 :::readable MojoGrimoire.Check.lenMisfit MojoGrimoire.Check.lenCall
-*Rule: a call of `len`.* The built-in `len` takes one list, array or
+*Rule: a call of `len`.* The built-in `len` takes one list, array, range or
 $`\mathsf{Int}`, a SIMD vector of width 1, and gives an $`\mathsf{Int}`.
 A string is left to the check of a string outside `print`. Any other type,
-a $`\mathsf{Bool}`, `None` or a struct, fits none of its overloads:
-`noMatchingInit` of that type. The model ignores a struct's
-`Sized` conformance, which Mojo accepts. The misfit is
+a $`\mathsf{Bool}`, `None` or a user-defined struct, fits none of its overloads:
+`noMatchingInit` of that type. A struct's `Sized` conformance
+has no effect in this subset. The misfit is
 found from the argument's form once the arguments are typed, so that an
 error inside one comes first, and again from its checked type once it is
 read. Any other number of arguments is `noMatchingInit` of $`?`, once
@@ -278,7 +279,9 @@ a place that may not change, and is `immutablePlace`.
 :::
 
 ```pins
-MojoGrimoire.Check.rangeMethod 1202886590171036205
+MojoGrimoire.Check.rangeMethod 6985041296482454891
+
+MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
 
 MojoGrimoire.Check.operandTy.rangeArgTy 6633935684301687213
 
@@ -318,7 +321,7 @@ MojoGrimoire.Check.seqMisfit 11246379863837844341
 
 MojoGrimoire.Check.seqCallMisfit 462575356461561053
 
-MojoGrimoire.Check.lenMisfit 7017597562127731212
+MojoGrimoire.Check.lenMisfit 16322376998307739407
 
 MojoGrimoire.Check.lenCall 17116009174384541677
 

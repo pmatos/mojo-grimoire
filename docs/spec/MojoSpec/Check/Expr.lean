@@ -27,7 +27,7 @@ and the arguments of `range` as `MojoGrimoire.Check.Range` says.
 Temporary expressions added by the destruction of values fill and
 release hidden variables.
 
-:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.printArg MojoGrimoire.Check.printArgs MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (pin := MojoGrimoire.Check.checkConstantIndex) (pin := MojoGrimoire.Check.passIntElem) (pin := MojoGrimoire.Check.subscript) (pin := MojoGrimoire.Check.listIndexOrder) (pin := MojoGrimoire.Check.rejectHiddenIndex) (pin := MojoGrimoire.Check.checkDeref)
+:::readable MojoGrimoire.Check.checkExprAs MojoGrimoire.Check.printArg MojoGrimoire.Check.printArgs MojoGrimoire.Check.typeArg MojoGrimoire.Check.typeArgs MojoGrimoire.Check.ownArgs MojoGrimoire.Check.literalElems MojoGrimoire.Check.lenLiteral MojoGrimoire.Check.lenFirst MojoGrimoire.Check.checkArgs MojoGrimoire.Check.checkArg MojoGrimoire.Check.checkIndices MojoGrimoire.Check.indicesOf MojoGrimoire.Check.checkIndex MojoGrimoire.Check.requireOwnOrigin MojoGrimoire.Check.typePlace (pin := MojoGrimoire.Check.checkConstantIndex) (pin := MojoGrimoire.Check.passIntElem) (pin := MojoGrimoire.Check.subscript) (pin := MojoGrimoire.Check.listIndexOrder) (pin := MojoGrimoire.Check.rejectHiddenIndex) (pin := MojoGrimoire.Check.checkDeref) (pin := MojoGrimoire.Check.lenMisfit) (pin := MojoGrimoire.Check.lenCall)
 *Rule: expressions.* An expression is checked from left to right, and has a
 type:
 
@@ -159,12 +159,13 @@ type:
   converted literals (`checkPrintMoves`). The call has type $`\mathsf{None}`;
 * the methods of a list take it `mut`, so they need a list the function
   may change; `len(e)`, when the program declares no function or struct
-  `len` and no variable hides it, takes one list, array or $`\mathsf{Int}`
+  `len` and no variable hides it, takes one list, array, range or $`\mathsf{Int}`
   and gives an $`\mathsf{Int}`: a place
   argument, or a call that returns a reference that is a located
-  operand, is read, not copied. A $`\mathsf{Bool}`, `None` or a struct,
-  or another number of arguments, fits no overload of `len`:
-  `noMatchingInit`, found by `lenCall` before any argument is read. A literal argument has the type that inference gives it
+  operand, is borrowed for reading. A $`\mathsf{Bool}`, `None`, a user-defined
+  struct or another number of arguments fits no overload of `len`.
+  This gives `noMatchingInit` at `lenCall` before any argument is read.
+  A literal argument has the type that inference gives it
   (`inferLenLiteral`), the array it initializes, so a misfit inside it
   is `noMatchingInit`, reported after its elements' own errors and before
   its copies (`tierLast`). As for a bare literal, `lenLiteral` takes the
@@ -272,6 +273,10 @@ directly. Other values are read by reference at a printable type.
 :::
 
 ```pins
+MojoGrimoire.Check.lenMisfit 16322376998307739407
+
+MojoGrimoire.Check.lenCall 17116009174384541677
+
 MojoGrimoire.Check.printArg 4384614892042078080
 
 MojoGrimoire.Check.printArgs 2881642885578557092

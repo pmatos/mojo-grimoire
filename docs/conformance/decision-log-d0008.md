@@ -31,24 +31,40 @@ when it came to keep one line for each entry and the fields moved here
 - Upstream report: not filed; [the draft](compiler-bugs/d0008.json)
   awaits the human.
 
+On 2026-12-16 the human extended D-0008 to explicit lengths that
+fit in `Int` (#239). On 1.4.0.dev2026121305 (bc7fccf2) the suite
+records two examples. In `ranges/length_wide` the compiler gives
+1, −1, 1, 0 where the remaining counts are 3, 2, 1, 0. In
+`ranges/length_after_step` it gives 2 and 3 where the remaining
+counts are `Int.MAX` and `Int.MAX - 1`. Larger counts still await a ruling.
+
 ## Date
 
-2026-11-19
+2026-11-19 for list construction. Extended on 2026-12-16 to explicit
+lengths that fit in `Int` (#239).
 
 ## Mojo release and commit
 
 Nightly 1.3.0.dev2026111905 (D-0007); 1.2.0
 (527d069ee11a41ac5320af1f9402db0a66b2b868) aborts the same way
 
+The explicit length observations use 1.4.0.dev2026121305 (bc7fccf2).
+
 ## Programs
 
-None in the suite. The runtime writes the abort on standard
+For list construction there is no suite program. The runtime writes the abort on standard
 output, and `scripts/conformance.py` records it as a printed line, with
 the first line of the stack trace, which holds an address and a local
 path, as the failure's detail. So the cases are pinned by `#guard` tests
 in `lean/MojoGrimoireTest/Parse/ListRange.lean`, and the reproducer is
 `print("before")` followed by
 `print(List[Int](range(-1, 9223372036854775807, 9223372036854775807)))`.
+
+The suite records the explicit calls in
+[`ranges/length_wide`](../../tests/conformance/ranges/length_wide.mojo)
+and [`ranges/length_after_step`](../../tests/conformance/ranges/length_after_step.mojo).
+The tests in `lean/MojoGrimoireTest/Parse/RangeLengths.lean` check the
+corrected counts.
 
 ## Compiler
 
@@ -70,15 +86,42 @@ wraps to a small positive count, which only under-reserves, and builds
 the right list (`lists/range_wide`). A `TODO` there
 names the wrap, tracked internally as MSTDL-3087.
 
+On the 1.4 pin, both `len(r)` and `r.__len__()` can expose the same
+intermediate overflow directly. Let `m` be `Int.MIN` and `M` be `Int.MAX`.
+Both suite examples give the same incorrect lengths at all four
+optimization levels and with
+`ASSERT=all` ([live traversal](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7761403877)).
+
+- `range(m, M, M)` yields `m`, −1 and `M - 1` from three calls to `next`.
+  The reported lengths before any step and after each step are 1, −1, 1, 0.
+- `range(M, m, -2)` yields `M` and `M - 2` first. The program asks for
+  the length only after each of those two steps. The answers are 2 and 3.
+
+At the default level and `-O0`, with the endpoints of `Int8`, `Int16`
+or `Int32` in ascending order, the two-argument range gives −1. An
+explicit stride of one gives 255, 65535 or 4294967295 respectively.
+
+The [signed count at 83397341b8](https://github.com/modular/modular/blob/83397341b85f8cdef2a9770f47b7a42aeb239a2b/Mojo/stdlib/std/builtin/range.mojo#L349-L375)
+still names MSTDL-3087. Its conversion to `Int` before subtraction
+protects the smaller signed types in the strided case. A distance
+between two `Int` values can still overflow.
+
 ## Model
 
 Builds the plain list, `[-1, 9223372036854775806]` for
 `range(-1, Int.MAX, Int.MAX)`, so the reproducer prints `before` and
 that list.
 
+For either explicit spelling the model counts from the live fields
+with mathematical integers. The two suite programs give lengths
+3, 2, 1, 0 and `M`, `M - 1`, respectively. The same rule requires
+255, 65535 and 4294967295 for both forms of the narrower examples
+when their element types become available (#1331).
+
 ## Classification
 
-Compiler bug, ruled by the human on 2026-11-19 (#121).
+Compiler bug, ruled by the human on 2026-11-19 (#121) and
+[extended on 2026-12-16](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7764005689).
 The ruling is provisional, until the human has discussed it with
 Modular.
 
@@ -88,6 +131,15 @@ The fixed compiler builds the range's elements,
 each of which lies between `start` and `end`, so no element overflows;
 only the reserved size does. The model builds the list that unbounded
 arithmetic gives, as for every range that does not abort.
+
+The complete traversal of the first program witnesses all three
+elements. For the second, the initial distance is 2⁶⁴ − 1. One step
+leaves 2⁶⁴ − 3 units to cover in steps of two, hence exactly `M`
+elements when rounding up. Both answers fit in `Int`. The library's
+own count description and overflow note support using these exact
+counts. Explicit requests above `Int.MAX`
+[await discussion with Modular](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7764701447)
+and have no ruling under D-0008.
 
 ## Upstream report
 

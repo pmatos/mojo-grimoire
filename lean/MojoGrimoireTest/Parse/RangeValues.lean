@@ -107,8 +107,9 @@ private def namedRange (elem : Ty) (bound : Expr) : Program :=
   .rejected ⟨"main", .violatedConstraint .bool "range"⟩
 
 -- Existing boundaries. A local declaration of a name takes precedence.
-#guard outside ["var r = range(3)", "print(len(r))"] 2
-#guard outside ["var r = range(3)", "print(r.__len__())"] 2
+#guard prints ["var r = range(3)", "print(len(r))"] ["3"]
+#guard prints ["var r = range(3)", "print(r.__len__())"] ["3"]
+#guard outside ["var r = range(3)", "var f = r.__len__"] 2
 #guard outside ["var r = range(3)", "var s = reversed(r)"] 2
 #guard outside ["var r = range(3)", "var s = r.__reversed__()"] 2
 #guard outside ["var r = range(1, 3, 1)", "print(r._signed_count())"] 2
@@ -234,7 +235,8 @@ private def first := ["def first(r: range) -> Int:", "    return 3"]
   "arityMismatch"
 #guard rejects ["var r = range(1, 5, 2)", "for i in r.__init__(): pass"] "noMatchingMethod"
 #guard rejects ["var r = range(5)", "for i in r.__iter__(1): pass"] "arityMismatch"
-#guard outside ["var r = range(1, 5, 2)", "print(len(r.__init__(1, 2, 3, 4)))"] 2
+#guard prints ["var r = range(1, 5, 2)", "print(len(r.__init__(1, 2, 3, 4)))"] ["0"]
+#guard outside ["var r = range(1, 5, 2)", "print(reversed(r.__init__(1, 2, 3, 4)))"] 2
 #guard rejects ["var r = range(1, 2, 3, 4)", "print(iter(r))"] "noMatchingInit"
 #guard rejects ["var r = range()", "var s = r", "print(len(s))"] "noMatchingInit"
 #guard rejects ["var r = range()", "ref s = r", "print(s.__next__())"] "noMatchingInit"
@@ -242,7 +244,8 @@ private def first := ["def first(r: range) -> Int:", "    return 3"]
 #guard rejects ["var r = range()", "ref s = r", "for x in s: print(x)"] "noMatchingInit"
 #guard rejects ["var r = range()", "var a = [r]", "for x in a[0]: pass"] "noMatchingInit"
 #guard rejects ["var r = range()", "for x in List[Int](r): pass"] "noMatchingInit"
-#guard outside ["var r = range()", "var s = range(3)", "print(len(s))"] 3
+#guard rejects ["var r = range()", "var s = range(3)", "print(len(s))"] "noMatchingInit"
+#guard outside ["var r = range()", "var s = range(3)", "print(reversed(s))"] 3
 
 -- Iterator calls type their arguments before checking for a mutable
 -- place or permission to raise. Reversal remains separate (#1387).

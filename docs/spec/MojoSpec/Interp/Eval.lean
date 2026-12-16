@@ -45,7 +45,7 @@ origin argument fills the hidden variable it has when it is
 read, and the call's cleanup destroys the hidden variables it made last
 made first, by their numbers. When values are destroyed is in `MojoGrimoire.Interp.Machine`.
 
-:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock MojoGrimoire.Interp.placeResult (pin := MojoGrimoire.Interp.builtinResult) (pin := MojoGrimoire.Interp.rangeCall) (pin := MojoGrimoire.Interp.advanceRange) (pin := MojoGrimoire.Interp.indexedRef) (pin := MojoGrimoire.Interp.placePart) (pin := MojoGrimoire.Interp.Result.location) (pin := MojoGrimoire.Interp.discardWith) (pin := MojoGrimoire.Interp.discardDeclWith) (pin := MojoGrimoire.Interp.Result.read)
+:::readable MojoGrimoire.Interp.destroy MojoGrimoire.Interp.runBody MojoGrimoire.Interp.destroyOwned MojoGrimoire.Interp.placeRef MojoGrimoire.Interp.evalExpr MojoGrimoire.Interp.evalResult MojoGrimoire.Interp.dropAll MojoGrimoire.Interp.evalOperand MojoGrimoire.Interp.loadOperand MojoGrimoire.Interp.loadGetter MojoGrimoire.Interp.loadArgs MojoGrimoire.Interp.loadArg MojoGrimoire.Interp.evalLogic MojoGrimoire.Interp.evalArgs MojoGrimoire.Interp.callFun MojoGrimoire.Interp.evalCall MojoGrimoire.Interp.evalListArg MojoGrimoire.Interp.evalRef MojoGrimoire.Interp.execStmt MojoGrimoire.Interp.evalReturn MojoGrimoire.Interp.execWhile MojoGrimoire.Interp.execBlock MojoGrimoire.Interp.placeResult (pin := MojoGrimoire.Interp.builtinResult) (pin := MojoGrimoire.Interp.rangeCall) (pin := MojoGrimoire.Interp.advanceRange) (pin := MojoGrimoire.Interp.indexedRef) (pin := MojoGrimoire.Interp.placePart) (pin := MojoGrimoire.Interp.Result.location) (pin := MojoGrimoire.Interp.discardWith) (pin := MojoGrimoire.Interp.discardDeclWith) (pin := MojoGrimoire.Interp.Result.read) (pin := MojoGrimoire.Interp.lenOf) (pin := MojoGrimoire.Interp.rangeLength)
 *Definition: evaluation.* Every function below takes fuel and spends one
 unit at each step; with none left, the run stops with `outOfFuel`.
 
@@ -183,7 +183,8 @@ uses the same loading order and fills its hidden slot then. A literal
   they take out, and then the temporaries that `resize`, `count` and
   `__contains__` read. Derived equality compares the borrowed operands
   field by field, stopping at the first difference. The function
-  `len` gives the length of a list or an array, 1 for an $`\mathsf{Int}`, and destroys its argument
+  `len` gives the length of a list or an array, the remaining length
+  of a range or 1 for an $`\mathsf{Int}`. It destroys its argument
   when that is neither a place nor a reference that a call returns. A
   list's $`\mathtt{\_\_init\_\_}` runs as `listInit` says, before the
   drops due before the call. A
@@ -242,15 +243,19 @@ that same place after a later assignment initializes it.
 :::
 
 ```pins
+MojoGrimoire.Interp.lenOf 2011479396372872881
+
+MojoGrimoire.Interp.rangeLength 9918333570223663771
+
 MojoGrimoire.Interp.advanceRange 3164415190948506833
 
-MojoGrimoire.Interp.rangeCall 16147918732047952680
+MojoGrimoire.Interp.rangeCall 2449540754704978248
 
 MojoGrimoire.Interp.builtinResult 16139265193668903725
 
 MojoGrimoire.Interp.destroy 219863335999787195
 
-MojoGrimoire.Interp.runBody 17756041219092992569
+MojoGrimoire.Interp.runBody 11325067527954547192
 
 MojoGrimoire.Interp.destroyOwned 1721220060323317868
 

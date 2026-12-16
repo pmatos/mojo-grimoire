@@ -24,7 +24,7 @@ is temporary, since the goal is a specification of the whole of Mojo.
 These constructs are outside the subset today.
 
 - a string literal outside a message in `Error` or `raise` or an argument of `print`.
-- an explicit length or reversal of a range, an annotation naming the
+- reversal or a private count of a range, an annotation naming the
   overloaded `range` on a range initializer or parameter, a call of
   `bounds` or a bare method name used as a value on a range.
 - a `for` over anything other than a range, a list or a list iterator.
@@ -63,11 +63,14 @@ that need no types apply to the program as written, before inference
 rewrites `p += e` and a `print` statement that is a call into other forms.
 Docstrings are no string literals of the program.
 
-The program is outside the subset wherever the construct stands, whatever
+The program is outside the subset wherever one of these constructs stands, whatever
 other error it has. The first construct in the order of the file is
 reported, at the line where the statement that holds it starts, or for an
 overload at the line of the `def` that repeats the name, as
 `outside the subset: line N: MESSAGE`.
+
+A range length depends on the state at the call. Only a request that
+actually reaches a count above `Int.MAX` is outside the subset.
 
 :::readable MojoGrimoire.Parse.outSelfOutside
 *Definition: a construct found without its body.* A free function with

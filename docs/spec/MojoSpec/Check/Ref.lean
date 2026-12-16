@@ -51,12 +51,12 @@ the possible origins, their shapes, mutability and any temporary or
 consumed storage.
 :::
 
-:::readable MojoGrimoire.Check.rangeResult (pin := MojoGrimoire.Check.refTarget)
-*Temporary ranges and elements.* A call that makes a new range,
-or computes a value through its getter, gives a value without a
-memory origin.
-A `ref` binding to that result gives `escapingReference` once the
-arguments are typed.
+:::readable MojoGrimoire.Check.rangeResult MojoGrimoire.Check.rangeResult.isRange (pin := MojoGrimoire.Check.refTarget)
+*Temporary range values.* A new range, an indexed element and the
+result of `len(r)` or `r.__len__()` on a range have no memory origin.
+A `ref` binding to such a result gives `escapingReference` once the
+arguments are typed. A range among extra arguments of the built-in
+`len` still leaves the call's own error first.
 :::
 
 :::readable MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refAccess MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refTarget.checkIterator MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn MojoGrimoire.Check.noneValue MojoGrimoire.Check.valueReturn (pin := MojoGrimoire.Check.structMisfit) (pin := MojoGrimoire.Check.checkIteration) (pin := MojoGrimoire.Check.rejectHiddenIndex) (pin := MojoGrimoire.Check.checkValueCall) (pin := MojoGrimoire.Core.calleeMethod) (pin := MojoGrimoire.Check.rejectHiddenBase)
@@ -183,7 +183,9 @@ MojoGrimoire.Check.withinOrigin 5872792438211046464
 
 MojoGrimoire.Check.refAccess 12460272001177069596
 
-MojoGrimoire.Check.rangeResult 62653291384039449
+MojoGrimoire.Check.rangeResult 15365145947573504385
+
+MojoGrimoire.Check.rangeResult.isRange 2943213659104202950
 
 MojoGrimoire.Check.rejectHiddenIndex 12638417337651541183
 

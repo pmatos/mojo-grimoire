@@ -153,8 +153,10 @@ specification compares (`seqElem`). Each of these methods takes its
 receiver and its operand by reference, and gives a $`\mathsf{Bool}`.
 :::
 
-:::readable MojoGrimoire.Check.boundRangeMethod MojoGrimoire.Check.rangeMethod
+:::readable MojoGrimoire.Check.rangeMethodBuilder MojoGrimoire.Check.boundRangeMethod MojoGrimoire.Check.rangeMethod
 *Range methods.* The methods `copy` and `__iter__` each return a copy of the range.
+The method `__len__` reads the range, takes no other arguments and
+returns an `Int` regardless of the element type.
 The method `__next__` takes a mutable receiver and no other arguments.
 Its result has the scalar type of the range. The method `__getitem__`
 reads the range and an `Int` index and gives a value of that same scalar type.
@@ -183,7 +185,7 @@ MojoGrimoire.Check.storageMethod 15638162496742643445
 
 MojoGrimoire.Check.iteratorMethod 12403623333252532592
 
-MojoGrimoire.Check.boundRangeMethod 5646429343656854476
+MojoGrimoire.Check.boundRangeMethod 4997965100385643266
 
 MojoGrimoire.Check.boundListMethod 1099747018193951242
 
@@ -221,7 +223,9 @@ MojoGrimoire.Check.sliceSig 14330263577235189401
 
 MojoGrimoire.Check.sliceMethod 13289888721536085955
 
-MojoGrimoire.Check.rangeMethod 1202886590171036205
+MojoGrimoire.Check.rangeMethod 6985041296482454891
+
+MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
 
 MojoGrimoire.Check.overloaded 16994271365108574871
 

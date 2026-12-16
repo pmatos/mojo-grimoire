@@ -14,7 +14,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab MojoGrimoire.Interp
 finish, propagate an unhandled error or encounter a resource or bounds error. -/
 def Allowed : Outcome → Prop
   | .finished _ | .failed (.raised _) _ | .failed .outOfFuel _ | .failed .indexOutOfBounds _ => True
-  | .rejected _ | .failed (.stuck _) _ => False
+  | .rejected _ | .outside .. | .failed (.stuck _) _ => False
 
 /-- Soundness on a fragment. Each accepted program in it has a permitted
 outcome for every amount of fuel at the driver's default depth. -/

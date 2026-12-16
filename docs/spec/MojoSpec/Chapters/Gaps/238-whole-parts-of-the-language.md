@@ -1,10 +1,15 @@
 # Whole parts of the language
 
-These parts of Mojo have no syntax in the specification at all. A program
-that uses one is a syntax error here.
+These parts of Mojo are missing from the specification. Most uses give
+a syntax error. A name with the form of an ordinary call can instead
+be unrecognized.
 
 - Numeric types other than `Int` and `Bool`: `Float64` and the other
   floating-point types, `UInt` and the sized integers, and `SIMD` vectors.
+  For instance, `Int8(-128)` gives `unknownVariable` even as a range
+  bound ([#1331](https://github.com/pmatos/mojo-grimoire/issues/1331)).
+  This also affects `len(range(Int8(-128), Int8(127), 1))`, whose
+  remaining count is 255.
 - The operators `/`, `**`, `&`, `|`, `^`, `<<`, `>>`, `is` and `in`.
 - The type `String` and string methods
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238),

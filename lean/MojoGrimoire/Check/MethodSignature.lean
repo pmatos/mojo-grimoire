@@ -267,29 +267,32 @@ many: the compiler reports that once it has typed them (#410). -/
 def copySig (t : Ty) : Signature :=
   ⟨some ⟨.read, "self", t⟩, [], t, none, false⟩
 
-/-- The range methods available by name. An assignment to one of these
-names cannot target a field. -/
-def boundRangeMethod (m : Name) : Bool :=
-  ["copy", "__init__", "__deinit__", "__iter__", "__next__", "__getitem__"].contains m
-
-/-- Making an iterator takes a snapshot. Taking an element advances a
-mutable receiver. A subscript gives an element by value without advancing
-the range. Calling the initializer through a range makes a new value of
-that form, with the exhaustion flag optional for the strided form (#239). -/
-def rangeMethod (r : RangeType) (m : Name) (n : Nat) : Option Signature :=
-  let sig := copySig r.ty
-  match m with
-  | "__iter__" => some sig
-  | "__next__" => some ⟨some ⟨.mutable, "self", r.ty⟩, [], r.elem, none, false⟩
-  | "__getitem__" => some { sig with params := [⟨.read, "idx", .int⟩], result := r.elem }
-  | "__init__" =>
+/-- Look up a range method by name before specializing its signature.
+Only the strided initializer depends on the argument count. Its fourth
+argument, the exhaustion flag, is optional (#239). -/
+def rangeMethodBuilder : Name → Option (RangeType → Nat → Signature)
+  | "__iter__" => some fun r _ => copySig r.ty
+  | "__len__" => some fun r _ => { (copySig r.ty) with result := .int }
+  | "__next__" => some fun r _ => ⟨some ⟨.mutable, "self", r.ty⟩, [], r.elem, none, false⟩
+  | "__getitem__" => some fun r _ =>
+    { (copySig r.ty) with params := [⟨.read, "idx", .int⟩], result := r.elem }
+  | "__init__" => some fun r n =>
     let fields := match r.form with
       | .zero => r.fields.tail
       | .sequential => r.fields
       | .strided => r.fields.take (if n == 4 then 4 else 3)
-    some { sig with params := fields.map fun (name, t) => ⟨.read, name, t⟩ }
-  | "__deinit__" => some { sig with result := .noneType }
+    { (copySig r.ty) with params := fields.map fun (name, t) => ⟨.read, name, t⟩ }
+  | "__deinit__" => some fun r _ => { (copySig r.ty) with result := .noneType }
   | _ => none
+
+/-- A bound method cannot be assigned as a field. Ranges also have the
+ordinary `copy` method that is available to copyable types. -/
+def boundRangeMethod (m : Name) : Bool :=
+  m == "copy" || (rangeMethodBuilder m).isSome
+
+/-- The signature for this receiver type and argument count. -/
+def rangeMethod (r : RangeType) (m : Name) (n : Nat) : Option Signature :=
+  (rangeMethodBuilder m).map fun build => build r n
 
 /-- The methods with multiple overloads. A misfit on any of them
 reports that no declaration fits the call. -/
