@@ -64,7 +64,7 @@ floor. A small negative quotient that rounds to negative zero therefore
 gives negative zero.
 :::
 
-:::readable MojoGrimoire.Core.FloatNumber.remainder MojoGrimoire.Core.ScalarFloat.fusedMod? (pin := MojoGrimoire.Core.FloatNumber.trunc) (pin := MojoGrimoire.Core.FloatCmp.eval)
+:::readable MojoGrimoire.Core.FloatNumber.remainder MojoGrimoire.Core.ScalarFloat.fusedMod? (pin := MojoGrimoire.Core.FloatNumber.trunc) (pin := MojoGrimoire.Core.FloatCmp.eval) (pin := MojoGrimoire.Core.FloatOp.evalStored?) (pin := MojoGrimoire.Core.ScalarFloat.round)
 For a stored remainder `x % y`, round the quotient and truncate it
 toward zero to get $`q`. Multiply $`q` by $`y`, round, then subtract
 from $`x` and round again to get $`r`. If exactly one of the original
@@ -72,10 +72,17 @@ operands is less than zero and $`r` is nonzero, add $`y`. Otherwise
 add positive zero. Round this last sum. In particular, an exact zero
 remainder is positive even when the dividend is negative.
 
-A fused `Float32` or `Float64` remainder instead rounds the difference
-$`x-qy` once, keeping the product exact until the subtraction. With
-`Float64` operands `1.0` and `0.1`, separate rounding gives zero, while
-fusing the two steps gives $`-2^{-54}`.
+For `Float32` and `Float64` the product and subtraction always round
+separately. With `1.0` and `0.1` the quotient rounds to ten and the
+product rounds back to one, so the remainder is zero. The same holds
+for `1.0` and `-0.1`, since a zero difference needs no adjustment.
+With `1.0` and `0.375` the quotient truncates to two and the remainder
+is `0.25`.
+
+The rounding of the product matters. Fusing the two steps would
+keep the product exact until the subtraction and round $`x-qy` once.
+With `1.0` and `0.1` this would leave $`-2^{-26}` in `Float32` and
+$`-2^{-54}` in `Float64`.
 :::
 
 :::readable MojoGrimoire.Core.FloatOp.evalRuntimeBFloat16? (pin := MojoGrimoire.Core.ScalarFloat.runtimeBFloat16) (pin := MojoGrimoire.Core.FloatNumber.remainder)
