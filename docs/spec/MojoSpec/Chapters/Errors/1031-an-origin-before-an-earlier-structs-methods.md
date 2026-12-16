@@ -21,6 +21,5 @@ The compiler reports the `read` $`\mathsf{Int}` in the origin of `f`,
 `escapingReference`, before an error in the signature of a method of a
 struct declared before `f`: an unknown type, a repeated parameter or an
 origin that names no parameter. The specification reports the method's
-error first. When the struct is declared after `f`, both report the
-origin first
+error first. The two agree when the struct is declared after `f`
 ([#1031](https://github.com/pmatos/mojo-grimoire/issues/1031)).
