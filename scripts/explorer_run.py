@@ -104,7 +104,7 @@ def _shown(text: str, tmp: Path) -> str:
 
 
 def compiler_result(
-    build: Proc, run: Proc | None, patterns: list[tuple[str, str]]
+    build: Proc, run: Proc | None, patterns: list[tuple[str, str]], program: Path
 ) -> Result:
     """The Result that `run_compiler` gives for a build and, when the build
     succeeded, a run that ended by themselves."""
@@ -117,8 +117,8 @@ def compiler_result(
     assert run is not None
     if run.code == 0:
         return Result("finished", lines(run.stdout))
-    printed, assertion = failed_output(run.stdout)
-    detail = assertion or first_error(run.stderr) or f"exit {run.code}"
+    printed, reason = failed_output(run.stdout, program)
+    detail = reason or first_error(run.stderr) or f"exit {run.code}"
     return Result("failed", printed, None, detail)
 
 
@@ -147,7 +147,7 @@ def run_on_compiler(
                 report["run"] = _step(run, tmp)
                 result = _stopped(run, "the program", str(binary), limits)
             if result is None:
-                result = compiler_result(build, run, patterns)
+                result = compiler_result(build, run, patterns, program)
         except OSError as e:
             result = Result("error", (), None, f"cannot run: {e}")
         report["result"] = _result_json(result, tmp)

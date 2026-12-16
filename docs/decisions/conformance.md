@@ -127,17 +127,21 @@ project's own terms, independently of the Isabelle formalisation's suite
 ([semantics.md](semantics.md#independence)). Its
 [README](../../tests/conformance/README.md) says how to add a program.
 
-Each program's expected result is recorded from the pinned compiler, beside
-it as `NAME.json`, by `scripts/conformance.py record --mojo WRAPPER`, run
-where the compiler is installed. The compiler builds the program with
-`mojo build`: a program it cannot build is rejected, and one it builds is
-run, and finishes or fails by its exit status. A rejection's class is the
-class of the model's `CheckError` that the compiler's first error matches in
-`tests/conformance/diagnostics.json`; the classes, not the wording, are
-compared. For a failed instantiation the first error includes its
-constraint or rebind note. A
-failed run's assertion, which the runtime writes on standard output with
-the program's absolute path, is how the run ended, not a printed line.
+Where the pinned compiler is installed,
+`scripts/conformance.py record --mojo WRAPPER` saves its result beside each
+program as `NAME.json`. A program that `mojo build` accepts runs and its exit
+status determines success or failure. For a rejection, the runner compares
+the model's `CheckError` class with the class that
+`tests/conformance/diagnostics.json` assigns to the compiler's first error.
+That error includes the constraint or rebind note of a failed instantiation.
+
+On failure, the runner separates assertion diagnostics on standard output
+from printed lines. When `Optional.value()` fails on an empty value (#1332),
+it keeps every line before the exact final `ABORT:` diagnostic and records
+the message without its location. The absolute path must end in the source
+filename, followed by a positive line and column. A cached build can name
+an older directory. The runner cannot distinguish this diagnostic from an
+identical final line printed by a failing program for a same-named file.
 
 The model prints a rejection that belongs to no declaration, such as two
 free functions of one signature, a struct and a function of one name, or a
@@ -265,14 +269,13 @@ the compiler, such as a crash or a wrapper that cannot start, and a build or
 run that times out are never recorded and always fail the sweep, whatever
 names the program: a sweep that compared nothing must not pass.
 
-Both compare the compiler's results as the runner reads them, through one
-function in `scripts/conformance_compiler.py`. A failed assertion's line on standard output is how the run
-ended, not a printed line, at every level. A failed instantiation whose
-constraint note a build leaves out agrees with the noted one. A failed
-run's detail is not compared, as `check` does not compare it. No program is skipped. The human ruled all of this on
-2026-11-21 (#242), with the practice that an agent which finds the model
-and the compiler disagreeing on output builds the program at `-O0` before
-it changes the model, and stops and reports when the levels differ.
+Both use `scripts/conformance_compiler.py` at every level. Like `check`,
+they compare printed lines and ignore failure details, including the
+assertion and empty Optional diagnostics above. A failed instantiation
+can omit its constraint note and still agree. No program is skipped.
+Under the ruling of 2026-11-21 (#242), if the model and compiler outputs
+differ, build at `-O0` before changing the model. Stop and report if
+levels disagree.
 
 Rejected: the practice alone, and the practice with the check at recording
 time but no sweep. Also rejected: a list of programs the sweep skips.

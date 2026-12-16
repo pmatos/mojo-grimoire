@@ -12,10 +12,13 @@ scripts/test_conformance.py, whose hook runs them."""
 import json
 import os
 import re
+import subprocess
 import unittest
+from pathlib import Path
+from unittest import mock
 
 from conformance import ROOT, SUITE, load_patterns, name_of, programs
-from conformance_compiler import classify, failed_output, first_error
+from conformance_compiler import classify, failed_output, first_error, run_compiler
 from sweep import SWEEP
 
 
@@ -72,9 +75,10 @@ class Diagnostics(unittest.TestCase):
     def test_an_assertion_is_not_printed_output(self):
         stdout = "before\nAt: /x/a.mojo:5:13: Assert Error: index -1 is out of bounds\n"
         self.assertEqual(
-            failed_output(stdout), (("before",), "index -1 is out of bounds")
+            failed_output(stdout, Path("/x/a.mojo")),
+            (("before",), "index -1 is out of bounds"),
         )
-        self.assertEqual(failed_output("a\nb\n"), (("a", "b"), None))
+        self.assertEqual(failed_output("a\nb\n", Path("/x/a.mojo")), (("a", "b"), None))
 
     def test_classify_takes_the_first_match(self):
         patterns = [("uninit", "uninitializedUse"), ("value", "other")]
@@ -103,6 +107,82 @@ class Diagnostics(unittest.TestCase):
         self.assertIn("Reject.mutations.length", [guard for guard, _ in counts])
         for guard, count in counts:
             self.assertEqual(int(count), len(pattern_classes()), guard)
+
+
+class EmptyOptional(unittest.TestCase):
+    program = Path("/tmp/space: copy/source [a]+(1).mojo")
+    reason = (
+        "`Optional.value()` called on empty `Optional`. Consider using `if optional:` "
+        "to check whether the `Optional` is empty before calling `.value()`, "
+        "or use `.or_else()` to provide a default value."
+    )
+    line = f"ABORT: {program}:4:22: {reason}"
+
+    def observe(self, stdout, code=-4, program=program):
+        build = subprocess.CompletedProcess([], 0, "", "")
+        run = subprocess.CompletedProcess([], code, stdout, "runtime detail\n")
+        with mock.patch(
+            "conformance_compiler.subprocess.run", side_effect=[build, run]
+        ):
+            return run_compiler(program, "mojo", [])
+
+    def test_only_the_last_line_is_the_reason(self):
+        for prior in ((), ("before", self.line, "", "At: /x:5:13: Assert Error: text")):
+            with self.subTest(prior=prior):
+                result = self.observe("\n".join((*prior, self.line)) + "\n")
+                self.assertEqual((result.outcome, result.exit_code), ("failed", -4))
+                self.assertEqual(result.stdout, prior)
+                self.assertEqual(result.detail, self.reason)
+
+    def test_relative_source_matches_its_absolute_location(self):
+        program = Path("nested/../source.mojo")
+        line = f"ABORT: {program.absolute()}:13:1: {self.reason}"
+        result = self.observe(line, program=program)
+        self.assertEqual((result.stdout, result.detail), ((), self.reason))
+
+    def test_cached_location_can_name_an_earlier_copy_of_the_source(self):
+        earlier = self.line.replace(str(self.program.parent), "/earlier checkout")
+        result = self.observe("before\n" + earlier + "\n")
+        self.assertEqual((result.stdout, result.detail), (("before",), self.reason))
+
+    def test_successful_output_is_unchanged(self):
+        result = self.observe(self.line + "\n", code=0)
+        self.assertEqual((result.outcome, result.exit_code), ("finished", 0))
+        self.assertEqual(result.stdout, (self.line,))
+        self.assertIsNone(result.detail)
+
+    def test_similar_text_is_ordinary_output(self):
+        cases = [
+            self.line + "\n\n",
+            "before " + self.line,
+            self.line + "!",
+            self.line[:-1],
+            self.line.replace("ABORT:", "ERROR:"),
+            self.line.replace("empty", "another"),
+            self.line.replace(self.program.name, "other.mojo"),
+            self.line.replace(self.program.name, "other-" + self.program.name),
+            self.line.replace(str(self.program), self.program.name),
+            self.line.replace(str(self.program), "relative/" + self.program.name),
+            self.line.replace(str(self.program), "/bad\0/" + self.program.name),
+            self.line.replace("[a]+(1)", "aa1"),
+        ]
+        for location in ("0:1", "2:0", "-1:2", "1:03", "4", "2:３", "1:2:3"):
+            cases.append(self.line.replace("4:22", location))
+        for text in cases:
+            with self.subTest(text=text):
+                self.assertEqual(
+                    failed_output(text, self.program), (tuple(text.splitlines()), None)
+                )
+
+    def test_a_failure_after_printed_text_uses_stderr(self):
+        result = self.observe(self.line + "\nafter")
+        self.assertEqual(result.stdout, (self.line, "after"))
+        self.assertEqual(result.detail, "runtime detail")
+
+    def test_a_later_assertion_remains_the_reason(self):
+        result = self.observe(self.line + "\nAt: /x:5:13: Assert Error: failed\n")
+        self.assertEqual(result.stdout, (self.line,))
+        self.assertEqual(result.detail, "failed")
 
 
 class NamesHoldingAQuote(unittest.TestCase):
