@@ -148,7 +148,7 @@ that the program's structs take are bound to them as it is read
 :::
 
 ```pins
-MojoGrimoire.Parse.conv 14511707058385757166
+MojoGrimoire.Parse.conv 18215956341364636920
 
 MojoGrimoire.Parse.params 16121191767098450211
 
@@ -164,27 +164,27 @@ MojoGrimoire.Parse.PState.deinitScope 7891577203400547714
 
 MojoGrimoire.Parse.memberEnd 9651604206980622779
 
-MojoGrimoire.Parse.members 8192246524607992743
+MojoGrimoire.Parse.members 15797305688943558804
 
-MojoGrimoire.Parse.structDecl 2590613853876319238
+MojoGrimoire.Parse.structDecl 8340455366895214998
 
 MojoGrimoire.Parse.emptyBody 14400839984932252793
 
-MojoGrimoire.Parse.fileScopeError 10577569966917709602
+MojoGrimoire.Parse.fileScopeError 8618853639772654148
 
-MojoGrimoire.Parse.docstringOnly 9946032481046326297
+MojoGrimoire.Parse.docstringOnly 8402210401873505012
 
 MojoGrimoire.Parse.addStruct 1547940709712580163
 
 MojoGrimoire.Parse.addFun 7896299472636129246
 
-MojoGrimoire.Parse.decls 11266925573067709104
+MojoGrimoire.Parse.decls 16315503279871421624
 
-MojoGrimoire.Parse.parseLines 14108245490364127948
+MojoGrimoire.Parse.parseLines 17243026056678231750
 
 MojoGrimoire.Parse.parseRaw 12856957809078118100
 
-MojoGrimoire.Parse.simpleMember 17669596754653175274
+MojoGrimoire.Parse.simpleMember 4974482419508964817
 
 MojoGrimoire.Parse.lineMembers 9646865178051628953
 ```
