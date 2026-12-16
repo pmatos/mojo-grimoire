@@ -54,10 +54,8 @@ stay unknown attributes until their own issues (#908). -/
 def unmodelledListMembers : List Name :=
   ["try_index", "__hash__", "write_to", "write_repr_to",
    "unsafe_ptr", "unsafe_take_allocation", "deinit_with",
-   "_len", "_storage", "_realloc", "_grow_amortized", "_unchecked_grow", "_storage_ptr",
-   "_unsafe_next_uninit_ptr", "_unsafe_assume_destroyed_and_deallocate", "_dangling_storage",
-   "_dealloc_storage", "_write_self_to", "_annotate_new", "_annotate_delete",
-   "_annotate_increase", "_annotate_shrink", "_PointerType", "_InteriorOrigin"]
+   "_storage", "_storage_ptr", "_unsafe_next_uninit_ptr", "_dangling_storage",
+   "_dealloc_storage", "_write_self_to", "_PointerType", "_InteriorOrigin"]
 
 /-- What the typed walk of one body needs: the program as inference reads
 it and the type it expects of a returned value and its `out` result

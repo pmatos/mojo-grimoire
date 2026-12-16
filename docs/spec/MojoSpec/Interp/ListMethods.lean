@@ -47,11 +47,11 @@ there are no fields, give `True`.
 
 :::readable MojoGrimoire.Interp.readsInPlace MojoGrimoire.Interp.listOperand MojoGrimoire.Interp.sideOfResult MojoGrimoire.Interp.loadResult MojoGrimoire.Interp.listArgRank MojoGrimoire.Interp.searchTemps MojoGrimoire.Interp.dropOnRaise MojoGrimoire.Interp.listArgs
 *Definition: the arguments of a list method.* The element that `index`, `count`,
-`__contains__` and `resize` take `read` is read as the argument of a
+`__contains__`, `resize` and `_unchecked_grow` take `read` is read as the argument of a
 comparison method called by name: $`p\hat{}` borrows $`p`, which keeps
 its value. An array passed to `extend` is borrowed the same way. A
 temporary array made for this call is destroyed after the call, as is
-a temporary struct or list made for `resize`, `index`, `count` or `__contains__`.
+a temporary struct or list made for `resize`, `_unchecked_grow`, `index`, `count` or `__contains__`.
 For `index`, evaluate the arguments before reading their places. A
 bound may change the value of an earlier argument. A temporary search
 value is destroyed even when a bound raises or there is no match.
@@ -78,9 +78,10 @@ getter of `r[k]` changes it.
 :::
 
 :::readable MojoGrimoire.Interp.newLength
-*Definition: a new length.* The length that `shrink` or `resize` gives a
-list stops the program with an index out of bounds when it is negative,
-and, for `shrink`, when it is beyond the length of the list.
+*Bounds on storage requests.* Negative lengths and capacities requested
+by the private growth methods, `resize` or `shrink` fail with an index
+out of bounds. A shrink cannot add elements. A reallocation must fit
+the live elements and unchecked growth cannot remove them.
 :::
 
 :::readable MojoGrimoire.Interp.listMethodRun
@@ -97,6 +98,18 @@ step removes the first element and gives ownership to the loop body.
 raises that number to `n` if larger. It changes neither the elements nor
 the length. In particular a negative request has no effect. The call
 still requires a mutable list and invalidates references to elements.
+A call of `_realloc(n)` moves the elements into exactly `n` slots.
+The method `_grow_amortized(n)` leaves sufficient capacity alone.
+Otherwise it takes the greater of twice the capacity and the request.
+The method `_unchecked_grow(n, fill)` grows capacity by that rule and
+appends independent copies of the fill up to the new length. It cannot
+shorten the list. Negative requests and reallocations below the length
+fail with an index out of bounds.
+The four annotation methods mark storage boundaries without changing
+the list's length, capacity or elements. Their arguments are evaluated.
+The method `_unsafe_assume_destroyed_and_deallocate()` consumes the
+list and releases storage without destroying elements. It fails with
+an index out of bounds if any live element still needs destruction.
 `insert(i, v)` puts $`v` before the
 element at index $`i`, or at the end when $`i` is the length; any other
 index, a negative one included, stops the program with an index out of
@@ -143,21 +156,21 @@ made.
 ```pins
 MojoGrimoire.Interp.listSource 6266585593015584162
 
-MojoGrimoire.Interp.searchTemps 15673091667830042468
+MojoGrimoire.Interp.searchTemps 14242699789745575837
 
-MojoGrimoire.Interp.dropOnRaise 343588069439311279
+MojoGrimoire.Interp.dropOnRaise 4333757272236511293
 
-MojoGrimoire.Interp.listCall 7336157016798166262
+MojoGrimoire.Interp.listCall 9014211587613587887
 
 MojoGrimoire.Interp.elementsEqual 6946343940900476693
 
-MojoGrimoire.Interp.listMethodRun 12727905577615344016
+MojoGrimoire.Interp.listMethodRun 15880045163307674473
 
 MojoGrimoire.Interp.listArgs 2771517756321614800
 
-MojoGrimoire.Interp.newLength 8353490624480000493
+MojoGrimoire.Interp.newLength 12163749355279052150
 
-MojoGrimoire.Interp.readsInPlace 8471115342875844474
+MojoGrimoire.Interp.readsInPlace 11421068798535458854
 
 MojoGrimoire.Interp.listOperand 3395874942958624530
 

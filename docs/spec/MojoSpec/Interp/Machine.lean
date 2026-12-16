@@ -87,7 +87,8 @@ the program carries its message to the nearest enclosing handler.
 :::readable MojoGrimoire.Interp.Machine MojoGrimoire.Interp.EvalM MojoGrimoire.Interp.fail MojoGrimoire.Interp.stuck
 *Definition: the machine.* The machine holds the store, an array of values
 indexed by location, the lines printed so far, and how many more levels
-the function bodies under way may nest. Evaluation updates it, and may
+the function bodies under way may nest. It determines which structs
+need no destruction on first use. Evaluation updates the machine and may
 stop with a signal; the machine is kept when it does, so a failed run
 still shows what it printed.
 :::
@@ -115,7 +116,7 @@ levels left, and taking more than are left stops the run with
 defined result. The human ruled on 2026-11-30 to cap the depth of calls so.
 :::
 
-:::readable MojoGrimoire.Interp.alloc MojoGrimoire.Interp.inspectRef MojoGrimoire.Interp.readValue MojoGrimoire.Interp.readRef MojoGrimoire.Interp.writeRef MojoGrimoire.Interp.emit
+:::readable MojoGrimoire.Interp.missingPart MojoGrimoire.Interp.alloc MojoGrimoire.Interp.inspectRef MojoGrimoire.Interp.readValue MojoGrimoire.Interp.readRef MojoGrimoire.Interp.writeRef MojoGrimoire.Interp.emit
 *Definition: the store.* A new location is added at the end of the store
 and never reused. A reference names the part reached by its path. A read
 of the whole value requires every part to be initialized. A list operation
@@ -123,6 +124,10 @@ that only needs the container, such as locating an index, may inspect it
 without reading all its elements. Reading through an
 alias after the value was moved or destroyed is stuck. Initialization and
 scope cleanup may inspect a blank slot. Writing replaces its contents.
+An invalid write to a list's `_len`, including one through an alias,
+fails with an index out of bounds. A reference into the retained prefix
+continues to name its element. A reference to a removed slot fails
+with an index out of bounds when used.
 Adding and writing change the store in place, so a run that adds $`n`
 locations takes time linear in $`n`. `emit` adds a printed line.
 :::
@@ -171,6 +176,12 @@ gives it (`truthOf`). On a struct, `not` inverts what its test gives
 (`invertedValue`). A struct's `__invert__` is a call.
 :::
 
+:::readable MojoGrimoire.Interp.fieldStep
+*Length references.* A reference to a list's `_len` retains whether
+its elements need destruction, including when that reference is passed
+to a function. A struct's own field named `_len` follows its declaration.
+:::
+
 :::readable MojoGrimoire.Interp.placeTy MojoGrimoire.Interp.refTy
 *Definition: static types.* The static type of a place follows from its
 variable's type, through fields, list and array elements, and the element
@@ -210,6 +221,10 @@ stops the run with `outOfFuel` before the list is built.
 :::
 
 ```pins
+MojoGrimoire.Interp.fieldStep 18327852823044072448
+
+MojoGrimoire.Interp.missingPart 2376858291912903050
+
 
 
 MojoGrimoire.Interp.Binding 17670309255747251872
@@ -224,7 +239,7 @@ MojoGrimoire.Interp.Result.narrow 15232622200111818101
 
 MojoGrimoire.Interp.Signal 15013496252121818467
 
-MojoGrimoire.Interp.Machine 5731084466091675894
+MojoGrimoire.Interp.Machine 10239272993763274352
 
 MojoGrimoire.Interp.EvalM 4061412990204625975
 
@@ -236,19 +251,19 @@ MojoGrimoire.Interp.take 4719004307611133605
 
 MojoGrimoire.Interp.destroyRef 3403145417195275125
 
-MojoGrimoire.Interp.nested 5234039720460722982
+MojoGrimoire.Interp.nested 4025998141464220931
 
-MojoGrimoire.Interp.alloc 12375715428599461629
+MojoGrimoire.Interp.alloc 9571532527849388225
 
-MojoGrimoire.Interp.inspectRef 6521481833319660088
+MojoGrimoire.Interp.inspectRef 5625021147320758108
 
 MojoGrimoire.Interp.readValue 17881662484583122482
 
 MojoGrimoire.Interp.readRef 16339268394836541708
 
-MojoGrimoire.Interp.writeRef 13694635683534810629
+MojoGrimoire.Interp.writeRef 11796235141560622804
 
-MojoGrimoire.Interp.emit 13986619106687111930
+MojoGrimoire.Interp.emit 17486047340390787736
 
 MojoGrimoire.Interp.outResult 9426034087132900715
 

@@ -232,7 +232,7 @@ The excluded constructs, each temporary:
 - A use of a member of the standard library's `List` whose types the
   model does not have yet, called, read, assigned or named without a
   call, such as `xs.try_index(2)` or
-  `xs._len`, by the human's ruling of 2026-12-10 (#911), until each
+  `xs._storage`, by the human's ruling of 2026-12-10 (#911), until each
   type's own issue models it (#975). The members, and a name that `List`
   lacks, which stays `unknownAttribute`, are listed in
   [semantics-list-methods.md](semantics-list-methods.md#outside-the-subset).

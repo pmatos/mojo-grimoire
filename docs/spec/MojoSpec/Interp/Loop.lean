@@ -70,17 +70,17 @@ MojoGrimoire.Interp.readCursor 15569866676754632018
 
 MojoGrimoire.Interp.rangeProgression 9063716845151349924
 
-MojoGrimoire.Interp.unwindStep 12555042405427661417
+MojoGrimoire.Interp.unwindStep 10411904974778565551
 
 MojoGrimoire.Interp.protectedEnv 13458309521516892540
 
 MojoGrimoire.Interp.runBranches 4716232951693933573
 
-MojoGrimoire.Interp.runHandler 14963599478865941416
+MojoGrimoire.Interp.runHandler 12089076524555095077
 
-MojoGrimoire.Interp.runFinally 14144106219653206711
+MojoGrimoire.Interp.runFinally 15042308604581881117
 
-MojoGrimoire.Interp.iterate 3633494977408611370
+MojoGrimoire.Interp.iterate 17970151765429951264
 
 MojoGrimoire.Interp.loopTest 9078752024560339923
 

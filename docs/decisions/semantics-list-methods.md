@@ -245,6 +245,30 @@ The methods follow `index` for bare, printed and assigned names (#935).
 Printing the iterator itself is `notPrintable`. The public iterator type
 parameters remain outside the subset (#977).
 
+## Private storage
+
+On the December 13 pin (#1223), `_len` is an `Int` place. A write through
+it or an alias keeps the given prefix and the capacity. It neither
+initializes elements nor destroys them. Mutating `_realloc` moves the
+elements into the exact capacity requested, including a smaller one
+that still fits. The method `_grow_amortized` uses the growth rule above.
+The method `_unchecked_grow` uses the same rule and copies its generic
+`read` fill once per new slot. Matching the arguments precedes the
+`Copyable` constraint. Passing a list element as fill aliases `mut self`.
+
+The four `_annotate_*` methods read the list. Their arguments have
+effects, but the annotations change no list value. The consuming
+`_unsafe_assume_destroyed_and_deallocate` releases storage without
+running destructors. These eight methods have the same closure
+diagnostics as `reserve` (#935).
+
+The human ruled on 2026-12-15 that invalid storage operations fail at
+run time. Use `indexOutOfBounds` for negative requests, exposing slots
+outside the initialized prefix, reallocating below length, growing to a
+shorter length or discarding live elements requiring destruction.
+Keep those probes compile-only on the pin. The Lean checks exercise
+the failures. Defined cases are in `tests/conformance/list_storage/`.
+
 ## Outside the subset
 
 The human ruled on 2026-12-10 (#911) that a use of a member of `List`
@@ -256,11 +280,9 @@ arrives. The members are `try_index` (an
 `Optional`), `__hash__`,
 `write_to`, `write_repr_to`, `unsafe_ptr`,
 `unsafe_take_allocation`, `deinit_with` (a closure), and the private
-methods, fields and parameters that Mojo does not hide: `_len`, `_storage`, `_realloc`,
-`_grow_amortized`, `_unchecked_grow`, `_storage_ptr`,
-`_unsafe_next_uninit_ptr`, `_unsafe_assume_destroyed_and_deallocate`,
-`_dangling_storage`, `_dealloc_storage`, `_write_self_to`, the four
-`_annotate_*` methods, `_PointerType` and `_InteriorOrigin`
+methods, fields and parameters that Mojo does not hide: `_storage`,
+`_storage_ptr`, `_unsafe_next_uninit_ptr`, `_dangling_storage`,
+`_dealloc_storage`, `_write_self_to`, `_PointerType` and `_InteriorOrigin`
 (`MojoGrimoire.Parse.unmodelledListMembers`), each probed on the pin. A
 use is a call, a read, an assignment or a method named without a call,
 on a receiver that inference types as a list

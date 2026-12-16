@@ -66,7 +66,7 @@ def placeRef (prog : Program) (fuel : Nat) (env : Env) (p : Place) : EvalM Ref :
     | .var x => lookupVar env x
     | .field q f => do
       let r ← placeRef prog n env q
-      pure { r with path := r.path ++ [.field f] }
+      pure { r with path := r.path ++ [← fieldStep prog env q f] }
     | .index q i => do
       let r ← placeRef prog n env q
       let k ← asInt (← evalExpr prog n env i)

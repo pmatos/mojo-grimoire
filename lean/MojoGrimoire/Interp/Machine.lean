@@ -103,6 +103,8 @@ structure Machine where
   store : Array Value
   output : Array String
   depth : Nat
+  /-- Structs whose live values may be discarded by raw storage operations. -/
+  trivial : Thunk (List Name)
 
 /-- The monad of the interpreter. The machine survives an error, so that a
 failed run still shows what it printed. -/
@@ -186,11 +188,17 @@ copied, and a run that allocates `n` locations takes time linear in `n`. -/
 def alloc (v : Value) : EvalM Ref :=
   modifyGet fun m => (⟨m.store.size, []⟩, { m with store := m.store.push v })
 
+/-- An old element reference can outlive a raw change of length.
+The slot it names may now be beyond the initialized prefix. -/
+def missingPart {α : Type} (r : Ref) : EvalM α :=
+  if r.path.any (· matches .elem _) then fail .indexOutOfBounds
+  else stuck "no such part"
+
 /-- The contents of the slot at `r`, including a blank. Initializing and
 cleaning up a slot inspect it even when it holds no value. -/
 def inspectRef (r : Ref) : EvalM Value := do
   let some v := (← get).store[r.loc]? | stuck "no such location"
-  let some w := v.get r.path | stuck "no such part"
+  let some w := v.get r.path | missingPart r
   pure w
 
 /-- Reading a value requires it to be initialized all the way down. -/
@@ -226,7 +234,9 @@ theorem outResult_none {prog : Program} {fd : FunDecl} {bound : Env} {r : Result
 does. -/
 def writeRef (r : Ref) (w : Value) : EvalM Unit := do
   let some v := (← get).store[r.loc]? | stuck "no such location"
-  let some v' := v.set r.path w | stuck "no such part"
+  let some v' := v.set r.path w | do
+    if r.path.getLast? matches some (.listLength _) then fail .indexOutOfBounds
+    else missingPart r
   modify fun m => { m with store := m.store.set! r.loc v' }
 
 /-- Takes the value out of the reference `r`, and leaves what is left of
@@ -364,6 +374,15 @@ def placeTy (prog : Program) (env : Env) : Place → Option Ty
     | .int => some .int
     | _ => none
   | .transferred p => placeTy prog env p
+
+/-- A length alias carries the destruction rule for its element type.
+Arrays and lists share a representation, so the value alone cannot
+distinguish their rules. A struct's own `_len` stays an ordinary field. -/
+def fieldStep (prog : Program) (env : Env) (p : Place) (f : Name) : EvalM Step := do
+  if f == "_len" then
+    if let some (.list t) := placeTy prog env p then
+      return .listLength (trivialType (← get).trivial.get t)
+  pure (.field f)
 
 /-- The static type of the reference that `e` names, for a `ref` binding:
 a place, or a call of a function or a method that returns a reference. -/

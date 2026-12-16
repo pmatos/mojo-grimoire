@@ -77,9 +77,10 @@ def compareFields (prog : Program) (equal : Ty → Side → Side → EvalM Bool)
   pure (.value (.bool b))
 
 /-- Whether the list method `m` takes its arguments `read`, in the place
-they are in: `resize`, `index`, `count`, `__contains__`, and `extend` by a span. -/
+they are in: `resize`, `_unchecked_grow`, `index`, `count`, `__contains__`, and `extend` by a span. -/
 def readsInPlace (m : Name) : Bool :=
-  m == "resize" || listMethodName m == "index" || m == "count" || m == "__contains__" || (extendSpanLength m).isSome
+  m == "resize" || m == "_unchecked_grow" || listMethodName m == "index" ||
+    m == "count" || m == "__contains__" || (extendSpanLength m).isSome
 
 /-- The operand of the argument `e` of a list method. One that the method
 reads in place (`inPlace`) borrows the place $`p` of a transfer
@@ -162,12 +163,11 @@ def listArgs (operand : Expr → EvalM Operand) (load : Operand → EvalM Result
     | _, _ => do loadFirst rank read (← args.mapM prepare)
   pure (ss.map (·.1), ss.filterMap (·.2))
 
-/-- The length `n` that `shrink` or `resize` gives a list of `len`
-elements: a negative one fails at run time, as a checked build fails
-(#910), and so does one beyond `len` when `grow` does not hold, as
-`shrink` aborts. -/
-def newLength (len : Nat) (n : Int) (grow : Bool) : EvalM Nat :=
-  if 0 ≤ n && (grow || n ≤ len) then pure n.toNat else fail .indexOutOfBounds
+/-- A requested length or capacity must be within its operation's bounds.
+Growth alone cannot shorten a list, reallocation must fit the elements,
+and shrinking cannot add elements (#910, #1223). -/
+def newLength (n : Int) (minimum : Nat := 0) (maximum : Option Nat := none) : EvalM Nat :=
+  if n < minimum || maximum.any (n > ·) then fail .indexOutOfBounds else pure n.toNat
 
 /-- Calls the method `m` of the list at `r` with the values `vs` of its
 arguments, and destroys with `drop` the elements that it takes out of the
@@ -188,7 +188,10 @@ does so too, or appends copies of its element up to the new length;
 `arrayGetName`, a reference to it, as a subscript does (#912);
 `unsafe_set` puts its element there and destroys the one it replaces;
 `byte_length` gives the length times the stride that its name holds
-(`byteLengthName`), as an `Int`. The fuel left at the call,
+(`byteLengthName`), as an `Int`. The private storage methods (#1223) move
+elements on reallocation, borrow the fill on growth and release a consumed
+allocation only when its elements need no destruction. Annotations have
+no observable effect after their arguments are evaluated. The fuel left at the call,
 `fuel`, bounds the elements that `resize` appends, as it bounds the length
 of a range (`rangeList`). The compiler's default
 build checks none of these indices and lengths but `shrink`'s beyond the
@@ -196,12 +199,12 @@ length, so out of range they are undefined there; here, as in a checked
 build (`-D ASSERT=all`), they fail at run time (#910). A strided slice
 gives a new list (`stridedSlice`). The other methods are
 `listMethodOn`'s. -/
-def listMethodRun (equal : Side → Side → EvalM Bool) (drop : Value → EvalM Unit) (fuel : Nat) (r : Ref) (m : Name) (vs : List Value)
-    (sides : List Side) : EvalM Result := do
+def listMethodRun (equal : Ty → Side → Side → EvalM Bool) (drop : Value → EvalM Unit)
+    (fuel : Nat) (elem : Ty) (r : Ref) (m : Name) (vs : List Value) (sides : List Side) : EvalM Result := do
   let needle := Thunk.mk fun _ => sides.head?.map fun (o, w) => (o, w.narrow)
   let found (e : Nat × Value) : EvalM Bool := do
     let some target := needle.get | stuck s!"{m} needs an element"
-    equal (below (some r) (.elem e.1), ← readValue e.2) target
+    equal elem (below (some r) (.elem e.1), ← readValue e.2) target
   let value ← readRef r (elements := false)
   if let .listIter source size reverse := value then
     match m, vs with
@@ -217,6 +220,17 @@ def listMethodRun (equal : Side → Side → EvalM Bool) (drop : Value → EvalM
   let .list es cap := value | stuck s!"{m} on a value that is not a list"
   match m, vs with
   | "capacity", [] => pure (.value (.int cap))
+  | "_realloc", [k] | "_grow_amortized", [k] => do
+    let n ← newLength (← asInt k) (if m == "_realloc" then es.length else 0)
+    let size := if m == "_realloc" then n else grownCapacity cap n
+    if size != cap then writeRef r (.list es size)
+    pure (.value .none)
+  | "_unsafe_assume_destroyed_and_deallocate", [] => do
+    unless es.all Value.empty || trivialType (← get).trivial.get elem do fail .indexOutOfBounds
+    writeRef r .uninit
+    pure (.value .none)
+  | "_annotate_new", [] | "_annotate_delete", [] | "_annotate_increase", []
+  | "_annotate_increase", [_] | "_annotate_shrink", [_] => pure (.value .none)
   | "reserve", [k] => do
     let requested := (← asInt k).toNat
     if cap < requested then writeRef r (.list es requested)
@@ -263,15 +277,19 @@ def listMethodRun (equal : Side → Side → EvalM Bool) (drop : Value → EvalM
     writeRef r (.list ((es.set i y).set j x) cap)
     pure (.value .none)
   | "shrink", [k] => do
-    let n ← newLength es.length (← asInt k) false
+    let n ← newLength (← asInt k) (maximum := some es.length)
     writeRef r (.list (es.take n) cap)
     for e in es.drop n do drop e
     pure (.value .none)
-  | "resize", [k, v] => do
-    let n ← newLength es.length (← asInt k) true
-    if fuel < n - es.length then fail .outOfFuel
-    writeRef r (.list (es.take n ++ List.replicate (n - es.length) v.narrow) (grownCapacity cap n))
-    for e in es.drop n do drop e
+  | "resize", [k, v] | "_unchecked_grow", [k, v] => do
+    let len := es.length
+    let n ← newLength (← asInt k) (if m == "_unchecked_grow" then len else 0)
+    if n < len then
+      writeRef r (.list (es.take n) cap)
+      for e in es.drop n do drop e
+    else if len < n then
+      if fuel < n - len then fail .outOfFuel
+      writeRef r (.list (es ++ List.replicate (n - len) v.narrow) (grownCapacity cap n))
     pure (.value .none)
   | "unsafe_get", [k] => do
     let some e := es[← position es.length (← asInt k)]? | stuck "unsafe_get out of range"
@@ -326,8 +344,9 @@ def listCall (equal : Ty → Side → Side → EvalM Bool) (t : Option Ty)
     then "$intoIter" else m
   let (ss, ts) ← listArgs operand load drop m args
   before
+  let elem := seqElem (t.getD .unknown)
   let res ← dropOnRaise drop (Thunk.mk fun _ => ts) <|
-    listMethodRun (equal (seqElem (t.getD .unknown))) drop fuel r m (ss.map (·.2)) ss
+    listMethodRun equal drop fuel elem r m (ss.map (·.2)) ss
   finish (pure res.owned)
   ts.forM drop
   pure res

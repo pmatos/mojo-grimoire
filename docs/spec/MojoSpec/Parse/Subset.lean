@@ -41,7 +41,7 @@ These constructs are outside the subset today.
 - a compile-time member of a value, such as the element type `xs.T`
   of a list or the flag `x.__unsafe_is_trivially_deinitable` of an integer.
 - a use of a member of `List` whose types this specification does not
-  define yet, such as `try_index` or `_len`;
+  define yet, such as `try_index` or `_storage`;
 - a use of a member of an array that takes or gives a type this
   specification does not define yet, such as a writer, an iterator or a
   hasher, and of the private members of an array.

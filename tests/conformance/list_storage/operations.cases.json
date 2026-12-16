@@ -1,0 +1,23 @@
+{"template": "ints.template", "cases": [
+{"name": "amortized_large", "statements": ["xs._grow_amortized(20)", "print(xs, xs._len, xs.capacity())"], "outcome": "finished", "stdout": ["[1, 2, 3] 3 20"]},
+{"name": "annotate_count", "statements": ["xs.reserve(8)", "xs._annotate_increase(3)", "xs._annotate_shrink(6)", "print(xs, xs._len, xs.capacity())"], "outcome": "finished", "stdout": ["[1, 2, 3] 3 8"]},
+{"name": "annotate_default", "statements": ["xs.reserve(6)", "xs._annotate_increase()", "xs._annotate_shrink(4)", "print(xs, xs._len, xs.capacity())"], "outcome": "finished", "stdout": ["[1, 2, 3] 3 6"]},
+{"name": "annotate_new", "statements": ["xs._annotate_delete()", "xs._annotate_new()", "print(xs, xs._len, xs.capacity())"], "outcome": "finished", "stdout": ["[1, 2, 3] 3 3"]},
+{"name": "annotate_shrink", "statements": ["xs._len = 1", "xs._annotate_shrink(3)", "print(xs, xs._len, xs.capacity())"], "outcome": "finished", "stdout": ["[1] 1 3"]},
+{"name": "append_length_ref", "statements": ["ref y = xs._len", "xs.append(4)", "print(y)"], "outcome": "finished", "stdout": ["4"]},
+{"name": "below_capacity", "statements": ["xs._grow_amortized(1)", "print(xs.capacity())"], "outcome": "finished", "stdout": ["3"]},
+{"name": "grow_length_ref", "statements": ["ref y = xs._len", "xs._grow_amortized(4)", "print(y)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "grow_same", "statements": ["xs._unchecked_grow(3, 5)", "print(xs, xs._len, xs.capacity())"], "outcome": "finished", "stdout": ["[1, 2, 3] 3 3"]},
+{"name": "grow_spare", "statements": ["xs.reserve(8)", "xs._unchecked_grow(5, 7)", "print(xs, xs._len, xs.capacity())"], "outcome": "finished", "stdout": ["[1, 2, 3, 7, 7] 5 8"]},
+{"name": "inner_len", "statements": ["var x = xs._len", "print(x)", "xs._len = x - 1", "print(xs, xs._len, xs.capacity())"], "outcome": "finished", "stdout": ["3", "[1, 2] 2 3"]},
+{"name": "length", "statements": ["print(xs._len)", "xs._len = 2", "print(xs, xs._len, xs.capacity())", "xs.append(9)", "print(xs, xs._len, xs.capacity())"], "outcome": "finished", "stdout": ["3", "[1, 2] 2 3", "[1, 2, 9] 3 3"]},
+{"name": "length_decrement", "statements": ["xs._len -= 1", "print(xs, xs._len, xs.capacity())"], "outcome": "finished", "stdout": ["[1, 2] 2 3"]},
+{"name": "length_reference", "statements": ["ref y = xs._len", "y = 1", "print(xs, xs._len, xs.capacity())"], "outcome": "finished", "stdout": ["[1] 1 3"]},
+{"name": "length_reset", "statements": ["xs._len = 0", "xs.append(4)", "print(xs, xs._len, xs.capacity())"], "outcome": "finished", "stdout": ["[4] 1 3"]},
+{"name": "mut_grow_amortized", "statements": ["xs._grow_amortized(4)", "print(xs, xs._len, xs.capacity())"], "outcome": "finished", "stdout": ["[1, 2, 3] 3 6"]},
+{"name": "mut_realloc", "statements": ["xs._realloc(8)", "print(xs, xs._len, xs.capacity())"], "outcome": "finished", "stdout": ["[1, 2, 3] 3 8"]},
+{"name": "mut_unchecked_grow", "statements": ["xs._unchecked_grow(5, 7)", "print(xs, xs._len, xs.capacity())"], "outcome": "finished", "stdout": ["[1, 2, 3, 7, 7] 5 6"]},
+{"name": "realloc_smaller", "statements": ["xs.reserve(8)", "xs._realloc(3)", "print(xs, xs._len, xs.capacity())"], "outcome": "finished", "stdout": ["[1, 2, 3] 3 3"]},
+{"name": "teardown", "statements": ["xs^._unsafe_assume_destroyed_and_deallocate()", "print(1)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "teardown_reinit", "statements": ["xs^._unsafe_assume_destroyed_and_deallocate()", "xs = [3]", "print(xs._len)"], "outcome": "finished", "stdout": ["1"]}
+]}
