@@ -5,7 +5,7 @@ The values of the interpreter, and how a part of a value is read and
 replaced.
 
 A value is an `Int`, a `Bool`, a struct with its fields, a list with its
-elements, or a function of the program. An array is a list value too: its length is fixed by its type,
+elements and capacity, or a function of the program. An array is a list value too: its length is fixed by its type,
 `Array[T, N]` holding `N` elements, which the checker ensures, so the
 interpreter needs no value of its own for it. A location, or a part of
 one, that holds no value holds `uninit`, or, when it is of a struct type
@@ -30,11 +30,28 @@ inductive Value where
   | intLit (value : Int)
   | bool (value : Bool)
   | struct (name : Name) (fields : List (Name × Value))
-  | list (elems : List Value)
+  | list (elems : List Value) (capacity : Nat)
   | none
   | uninit
   | fn (name : Name)
   | error (message : String)
+
+/-- A fresh list from its elements, with no spare storage. An array uses
+the same representation with its length as capacity (#909). -/
+def Value.packed (es : List Value) : Value := .list es es.length
+
+/-- The capacity after an operation that needs `needed` slots. When the
+elements no longer fit, grow to twice the old capacity or to the required
+size, whichever is larger. An explicit `reserve` instead asks for an
+exact lower bound. -/
+def grownCapacity (capacity needed : Nat) : Nat :=
+  if needed ≤ capacity then capacity else max (2 * capacity) needed
+
+/-- A list built from an iterable allocates for its length. In contrast,
+`xs.copy()` preserves the spare storage of `xs`. -/
+def Value.fromIterable : Value → Value
+  | .list es _ => .packed es
+  | v => v
 
 mutual
 /-- The value an integer literal becomes when it becomes a value of its
@@ -42,7 +59,7 @@ type: its exact value wrapped to 64 bits (`wrap`). A list or a struct holds
 the values inside it narrowed too. Any other value is itself. -/
 def Value.narrow : Value → Value
   | .intLit n => .int (wrap n)
-  | .list es => .list (Value.narrowList es)
+  | .list es cap => .list (Value.narrowList es) cap
   | .struct s fs => .struct s (Value.narrowFields fs)
   | v => v
 
@@ -82,7 +99,7 @@ def Value.get (v : Value) : List Step → Option Value
     | .uninit => some .uninit
     | _ => Option.none
   | .elem i :: rest => match v with
-    | .list es => es[i]?.bind (·.get rest)
+    | .list es _ => es[i]?.bind (·.get rest)
     | .uninit => some .uninit
     | _ => Option.none
 
@@ -98,10 +115,10 @@ def Value.set (v : Value) (path : List Step) (w : Value) : Option Value :=
       pure (.struct s (fs.map fun (g, u) => if g == f then (g, new) else (g, u)))
     | _ => Option.none
   | .elem i :: rest => match v with
-    | .list es => do
+    | .list es cap => do
       let old ← es[i]?
       let new ← old.set rest w
-      pure (.list (es.set i new))
+      pure (.list (es.set i new) cap)
     | _ => Option.none
 
 mutual
@@ -137,7 +154,7 @@ with no fields is a complete value. -/
 def Value.initialized : Value → Bool
   | .uninit => false
   | .struct _ fs => Value.initializedFields fs
-  | .list es => Value.initializedElems es
+  | .list es _ => Value.initializedElems es
   | _ => true
 
 /-- Whether every field holds a complete value. -/
@@ -160,7 +177,7 @@ def Value.show : Value → String
   | .intLit n => toString (wrap n)
   | .bool true => "True"
   | .bool false => "False"
-  | .list es => "[" ++ ", ".intercalate (es.map Value.show) ++ "]"
+  | .list es _ => "[" ++ ", ".intercalate (es.map Value.show) ++ "]"
   | _ => "<value>"
 
 end MojoGrimoire.Interp

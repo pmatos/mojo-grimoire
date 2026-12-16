@@ -91,7 +91,8 @@ def listMethodName (m : Name) : Name :=
 
 /-- List methods whose bare forms have a closure diagnostic (#935).
 Other members keep the subset decisions of their own tickets. -/
-def boundListMethod (m : Name) : Bool := m == "index"
+def boundListMethod (m : Name) : Bool :=
+  m == "index" || m == "capacity" || m == "reserve"
 
 /-- The signature of the method `m` of a list of elements of type `t` when
 it is called with `n` arguments. `append` takes an element and gives
@@ -102,6 +103,7 @@ nothing, and `pop(i)` takes an `Int`, which the overload for any number of
 arguments other than zero also takes. `insert` takes an `Int` and an
 element, and `clear` and `reverse` nothing; these change the list, and so
 take their `self` `mut`. `__len__` gives an `Int` and `__bool__` a `Bool`,
+`capacity` reads the allocated size, `reserve` takes the list `mut` and an `Int`,
 `index` searches for a borrowed element within optional bounds,
 and `count` and `__contains__` take an element `read` and give an `Int`
 and a `Bool`; these take their `self` `read`. `count` and `__contains__`
@@ -130,6 +132,7 @@ def listMethod (t : Ty) (m : Name) (n : Nat) : Option Signature :=
   let self : Param := ⟨.mutable, "self", .list t⟩
   let read : Param := ⟨.read, "self", .list t⟩
   match m, n with
+  | "reserve", _ => some ⟨some self, [⟨.read, "capacity", .int⟩], .noneType, none, false⟩
   | "append", _ => some ⟨some self, [⟨.owned, "value", t⟩], .noneType, none, false⟩
   | "extend", _ => some ⟨some self, [⟨.owned, "other", .list t⟩], .noneType, none, false⟩
   | "extend$int", _ =>
@@ -139,7 +142,7 @@ def listMethod (t : Ty) (m : Name) (n : Nat) : Option Signature :=
   | "insert", _ => some ⟨some self, [⟨.read, "i", .int⟩, ⟨.owned, "value", t⟩], .noneType, none, false⟩
   | "clear", _ => some ⟨some self, [], .noneType, none, false⟩
   | "reverse", _ => some ⟨some self, [], .noneType, none, false⟩
-  | "__len__", _ => some ⟨some read, [], .int, none, false⟩
+  | "capacity", _ | "__len__", _ => some ⟨some read, [], .int, none, false⟩
   | "__bool__", _ => some ⟨some read, [], .bool, none, false⟩
   | "index", _ | "index$none", _ =>
     let stop := if m == "index$none" then Ty.noneType else .int

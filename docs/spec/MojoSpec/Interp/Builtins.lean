@@ -39,9 +39,9 @@ leaving it restores the surrounding one.
 ```pins
 MojoGrimoire.Interp.errorMessage 14442120575947527146
 
-MojoGrimoire.Interp.caughtError 16244145291555421309
+MojoGrimoire.Interp.caughtError 12084278747075696745
 
-MojoGrimoire.Interp.lenOf 11103038849097992449
+MojoGrimoire.Interp.lenOf 4019621883720298642
 
 MojoGrimoire.Interp.printResult 11175481962587219897
 

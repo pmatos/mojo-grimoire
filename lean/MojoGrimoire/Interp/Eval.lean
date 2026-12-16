@@ -34,7 +34,7 @@ def destroy (prog : Program) (fuel : Nat) (v : Value) : EvalM Unit :=
         let r ← alloc v
         let _ ← runBody prog n false [("self", ⟨r, false, .struct s, false⟩)] body
       | none => fs.forM fun (_, w) => destroy prog n w
-    | .list es => es.forM (destroy prog n)
+    | .list es _ => es.forM (destroy prog n)
     | _ => pure ()
 
 /-- Runs a body from `env`; `refs` gives a reference, and a `return` its levels. -/
@@ -71,7 +71,7 @@ def placeRef (prog : Program) (fuel : Nat) (env : Env) (p : Place) : EvalM Ref :
       let r ← placeRef prog n env q
       let k ← asInt (← evalExpr prog n env i)
       match ← readRef r (elements := false) with
-      | .list es => do
+      | .list es _ => do
         let j ← position es.length k
         pure { r with path := r.path ++ [.elem j] }
       | .int _ => do let _ ← position 1 k; pure r
@@ -106,7 +106,7 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := f
     | .list t es => do
       let os ← es.mapM (evalOperand prog n env · (standing && (t matches .list _ | .array ..)))
       literalValue (loadOperand prog n env) os
-    | .listInit _ [a] => evalListArg prog n env a
+    | .listInit _ [a] => do pure (← evalListArg prog n env a).fromIterable
     | .funRef f => pure (.fn f)
     | e => do (← evalResult prog n env e (standing := standing)).read
 
@@ -294,7 +294,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
       else
       let equal := elementsEqual prog (callFun prog n · ·) n
       match ← readRef r (elements := false) with
-      | .list _ =>
+      | .list .. =>
         listCall (equal false) (placeTy prog env p) (evalOperand prog n env)
           (loadResult (loadOperand prog n env) (loadGetter prog n env)) (destroy prog n)
           (dropAll prog n env pre) (fin 0 [] · []) n r m args
