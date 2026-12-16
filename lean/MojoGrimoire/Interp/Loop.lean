@@ -21,11 +21,9 @@ def rangeStep (env : Env) (x : Name) (advance : Bool) : EvalM Value := do
   match progression with
   | .repeating value => pure (if advance then .int value else .bool true)
   | .finite r =>
-    let count := r.length
-    unless advance do return .bool (count != 0)
-    if count == 0 then fail .indexOutOfBounds
-    let next := if h : 1 < count then r.get ⟨1, h⟩ else r.stop
-    writePosition slot form (if rangeIntFits next then next else wrap next)
+    unless advance do return .bool r.hasNext
+    let some (next, _) := r.advance? .int .loop | fail .indexOutOfBounds
+    writePosition slot form next
     pure (.int r.start)
 
 /-- Runs `act`, an iteration of a loop's body, and says whether the loop

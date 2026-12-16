@@ -44,7 +44,7 @@ leaving it restores the surrounding one.
 :::
 
 ```pins
-MojoGrimoire.Interp.advanceRange 3164415190948506833
+MojoGrimoire.Interp.advanceRange 7705946447595254629
 
 MojoGrimoire.Interp.errorMessage 7507571260533000092
 
@@ -52,7 +52,7 @@ MojoGrimoire.Interp.caughtError 5655721446864942252
 
 MojoGrimoire.Interp.lenOf 2011479396372872881
 
-MojoGrimoire.Interp.rangeLength 9918333570223663771
+MojoGrimoire.Interp.rangeLength 1222275615731334814
 
 MojoGrimoire.Interp.printResult 11175481962587219897
 
