@@ -15,14 +15,12 @@ import conformance_compiler
 from conformance import (
     SUITE,
     check,
-    check_known,
     compare,
     levels,
     model_result,
     name_of,
     programs,
     record,
-    ruled_bugs,
     runs_cleanly,
 )
 from conformance_compiler import (
@@ -30,6 +28,7 @@ from conformance_compiler import (
     level_differences,
     same_first_error,
 )
+from conformance_lists import check_known, ruled_bugs
 
 
 class ModelOutput(unittest.TestCase):
@@ -393,12 +392,14 @@ def load_tests(loader, tests, _pattern):
     import test_conformance_cases
     import test_conformance_differ
     import test_conformance_gm
+    import test_conformance_lists
     import test_conformance_patterns
     import test_sweep
 
     tests.addTests(loader.loadTestsFromModule(test_conformance_cases))
     tests.addTests(loader.loadTestsFromModule(test_conformance_differ))
     tests.addTests(loader.loadTestsFromModule(test_conformance_gm))
+    tests.addTests(loader.loadTestsFromModule(test_conformance_lists))
     tests.addTests(loader.loadTestsFromModule(test_conformance_patterns))
     tests.addTests(loader.loadTestsFromModule(test_sweep))
     return tests

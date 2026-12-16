@@ -1,0 +1,316 @@
+"""Tests for scripts/conformance_lists.py, and for what behind.json excuses in
+scripts/conformance.py. Run by the conformance-test hook."""
+
+import io
+import json
+import os
+import subprocess
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from unittest import mock
+
+import conformance_lists
+from conformance import check, name_of, programs
+from conformance_compiler import Result
+from conformance_lists import (
+    BEHIND,
+    INSTALLER,
+    REFERENCE,
+    SUITE,
+    Pin,
+    base_problems,
+    check_behind,
+    load_behind,
+    load_known,
+    main,
+    move_problems,
+    parse_behind,
+    read_pin,
+)
+
+
+def installer(version: str, wheel: str, line: str | None = None) -> str:
+    """The lines of scripts/install-mojo.sh that name a pin."""
+    return (
+        f'readonly version="{version}"\n'
+        f'readonly version_line="{line or f"Mojo {version} (abc)"}"\n'
+        f'readonly wheels=(\n    "mojo mojo-$version-x.whl {wheel * 64}"\n)\n'
+    )
+
+
+def reference(version: str) -> str:
+    major, minor, patch, dev = version.replace("dev", "").split(".")
+    return f"def referenceMojo : V := ⟨{major}, {minor}, {patch}, some {dev}⟩\n"
+
+
+V1, V2 = "1.4.0.dev2026010105", "1.4.0.dev2026020105"
+P1, P2 = (read_pin(installer(v, w)) for v, w in ((V1, "a"), (V2, "b")))
+
+
+class TheList(unittest.TestCase):
+    def test_the_suites_list_is_sound(self):
+        names = {name_of(p) for p in programs()}
+        self.assertEqual(check_behind(load_behind(), load_known(), names), [])
+
+    def test_each_kind_of_problem(self):
+        for behind, why in (
+            ({"a/c": 5}, "not a program"),
+            ({"a/k": 5}, "known.json"),
+            ({"a/b": "D-0003"}, "not an issue"),
+            ({"a/b": True}, "not an issue"),
+            ({"a/b": 0}, "not an issue"),
+        ):
+            with self.subTest(behind):
+                found = check_behind(behind, {"a/k": "D-0003"}, {"a/b", "a/k"})
+                self.assertEqual(len(found), 1)
+                self.assertIn(why, found[0])
+        self.assertEqual(check_behind({"a/b": 5}, {}, {"a/b"}), [])
+
+    def test_a_malformed_list_is_named(self):
+        for text in ("null", "[]", "{}", '{"behind": []}'):
+            with self.subTest(text), self.assertRaisesRegex(ValueError, "behind.json"):
+                parse_behind(text)
+
+
+class Excused(unittest.TestCase):
+    """What `check` does with one program that behind.json lists."""
+
+    ONE = Result("finished", ("1",), exit_code=0)
+
+    def run_check(self, expected, actual, listed="a/b", junit="") -> tuple[int, str]:
+        out = io.StringIO()
+        with (
+            mock.patch.dict(
+                os.environ, {"JUNIT_DIR": junit, "GITHUB_STEP_SUMMARY": ""}
+            ),
+            mock.patch("conformance.programs", return_value=[SUITE / "a" / "b.mojo"]),
+            mock.patch("conformance.load_known", return_value={}),
+            mock.patch("conformance.load_behind", return_value={listed: 5}),
+            mock.patch("conformance.recorded", return_value=expected),
+            mock.patch("conformance.run_model", return_value=actual),
+            redirect_stdout(out),
+            redirect_stderr(out),
+        ):
+            return check(["--no-build"]), out.getvalue()
+
+    def test_a_disagreement_passes(self):
+        unread = Result("error", (), None, "syntax error", 3)
+        rejected = Result("rejected", (), "typeMismatch", None, 1)
+        for actual in (Result("finished", ("2",), exit_code=0), rejected, unread):
+            with self.subTest(actual):
+                code, out = self.run_check(self.ONE, actual)
+                self.assertEqual(code, 0)
+                self.assertIn("a/b: behind, #5: ", out)
+                self.assertIn("1 behind", out)
+
+    def test_it_is_reported_as_skipped(self):
+        with tempfile.TemporaryDirectory() as junit:
+            self.run_check(self.ONE, Result("finished", ("2",)), junit=junit)
+            report = ET.parse(Path(junit) / "conformance.xml").getroot()
+        self.assertEqual([case.get("name") for case in report], ["a/b"])
+        self.assertIsNotNone(report[0].find("skipped"))
+
+    def test_only_the_listed_program_passes_and_the_list_is_checked(self):
+        code, out = self.run_check(self.ONE, Result("finished", ("2",)), listed="a/z")
+        self.assertEqual(code, 1)
+        self.assertIn("1 disagree", out)
+        self.assertIn("lists a/z, which is not a program", out)
+        self.assertIn("not a program", self.run_check(self.ONE, self.ONE, "a/z")[1])
+
+    def test_an_agreement_fails(self):
+        code, out = self.run_check(self.ONE, self.ONE)
+        self.assertEqual(code, 1)
+        self.assertIn("agrees, but behind.json lists it under #5", out)
+
+    def test_a_crash_a_stuck_run_and_a_missing_class_fail(self):
+        crash = Result("error", (), None, "exit -11", -11)
+        other = Result("error", (), None, "exit 4", 4)
+        stuck = Result("failed", (), None, "stuck (no value)", 2)
+        unclassed = Result("rejected", (), None, "a new message")
+        for expected, actual in (
+            (self.ONE, crash),
+            (self.ONE, other),
+            (self.ONE, stuck),
+            (unclassed, self.ONE),
+            (None, self.ONE),
+        ):
+            with self.subTest(actual):
+                self.assertEqual(self.run_check(expected, actual)[0], 1)
+
+
+class AgainstTheBase(unittest.TestCase):
+    def problems(self, old, new, old_pin=P1, new_pin=P1):
+        return base_problems(old, new, old_pin, new_pin, reference(new_pin.version))
+
+    def test_only_a_move_of_the_pin_adds_a_program(self):
+        self.assertEqual(self.problems({"a": 1, "b": 2}, {"a": 3}), [])
+        found = self.problems({"a": 1}, {"a": 1, "b": 2, "c": 2})
+        self.assertEqual(len(found), 2)
+        self.assertIn("adds b", found[0])
+        self.assertIn("adds c", found[1])
+        self.assertEqual(self.problems({}, {"a": 1}, P1, P2), [])
+
+    def test_the_next_move_needs_the_list_empty(self):
+        for new in ({}, {"a": 1}):
+            found = self.problems({"a": 1}, new, P1, P2)
+            self.assertEqual(len(found), 1)
+            self.assertIn("fix them first", found[0])
+
+    def test_a_change_of_the_version_alone_is_no_move(self):
+        for new, text, why in (
+            (Pin(V2, P1.line, P2.hashes), reference(V2), "version_line"),
+            (Pin(V2, P2.line, P1.hashes), reference(V2), "sha256"),
+            (P2, reference(V1), "Reference.lean"),
+            (P2, reference(V1) + "-- " + reference(V2), "Reference.lean"),
+            (Pin(V1 + " ", f"Mojo {V1}  (a)", P2.hashes), reference(V1), "Reference"),
+        ):
+            with self.subTest(why):
+                found = move_problems(P1, new, text)
+                self.assertEqual(len(found), 1, found)
+                self.assertIn(why, found[0])
+                self.assertEqual(base_problems({}, {"a": 1}, P1, new, text), found)
+
+    def test_one_kept_wheel_is_no_move(self):
+        old = Pin(V1, P1.line, ("a", "b", "c"))
+        new = Pin(V2, P2.line, ("d", "b", "e"))
+        self.assertEqual(len(move_problems(old, new, reference(V2))), 1)
+
+    def test_the_pin_of_this_repository_is_read_whole(self):
+        root = conformance_lists.ROOT
+        pin = read_pin((root / INSTALLER).read_text())
+        self.assertEqual(len(pin.hashes), 3)
+        old = Pin("0.0.0", "", ())
+        self.assertEqual(move_problems(old, pin, (root / REFERENCE).read_text()), [])
+        one = installer(V1, "a")
+        two = one + '    "mojo-libs libs.whl ' + "b" * 64 + '" # kept\n'
+        for text in ("", one + one, one.replace(".whl", ""), two):
+            with self.assertRaises(ValueError):
+                read_pin(text)
+
+
+class InARepository(unittest.TestCase):
+    """`main` in a repository whose origin/main is the first commit."""
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        # A hook runs with git's variables set, which would name the real
+        # repository.
+        clean = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        clean.pop("BEHIND_BASE", None)
+        for patch in (
+            mock.patch.dict(os.environ, clean, clear=True),
+            mock.patch("conformance_lists.ROOT", self.root),
+        ):
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.git("init", "-q")
+
+    def git(self, *args):
+        who = ["-c", "user.name=t", "-c", "user.email=t@example.com"]
+        subprocess.run(
+            ["git", "-C", str(self.root), *who, *args], check=True, capture_output=True
+        )
+
+    def write(self, pin, behind):
+        version, wheel = (V1, "a") if pin == "v1" else (V2, "b")
+        files = {
+            INSTALLER: installer(version, wheel),
+            REFERENCE: reference(version),
+        }
+        if behind is not None:
+            files[BEHIND] = json.dumps({"behind": behind})
+        for name, text in files.items():
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / name).write_text(text)
+
+    def base(self, pin, behind):
+        self.write(pin, behind)
+        self.git("add", "-A")
+        self.git("commit", "-qm", "base")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+
+    def run_main(self) -> tuple[int, str]:
+        out = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(out):
+            return main([]), out.getvalue()
+
+    def test_the_first_list_and_a_shorter_one_pass(self):
+        self.base("v1", None)
+        self.write("v1", {})
+        self.assertEqual(self.run_main()[0], 0)
+        self.base("v1", {"a": 1, "b": 2})
+        self.write("v1", {"b": 2})
+        self.assertEqual(self.run_main()[0], 0)
+
+    def test_the_file_cannot_come_with_programs(self):
+        self.base("v1", None)
+        self.write("v1", {"a": 1})
+        self.assertEqual(self.run_main()[0], 1)
+
+    def test_a_branch_older_than_the_last_move_passes(self):
+        self.base("v1", {})
+        self.git("checkout", "-qb", "branch")
+        self.write("v1", {})
+        (self.root / "other").write_text("x")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "work")
+        self.git("checkout", "-q", "-")
+        self.base("v2", {"a": 1, "b": 2})
+        self.git("checkout", "-q", "branch")
+        self.assertEqual(self.run_main()[0], 0)
+        # While main is merged in, its entries are not the branch's.
+        self.git("merge", "-q", "--no-commit", "--no-ff", "origin/main")
+        self.assertEqual(self.run_main()[0], 0)
+        self.write("v2", {"a": 1, "b": 2, "c": 3})
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("adds c", out)
+        self.assertNotIn("adds a", out)
+
+    def test_merging_an_older_branch_keeps_the_newer_base(self):
+        self.base("v1", {})
+        self.git("branch", "old")
+        self.base("v2", {"a": 1})
+        self.git("checkout", "-q", "old")
+        (self.root / "other").write_text("x")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "work")
+        self.git("checkout", "-qb", "new", "origin/main")
+        self.git("merge", "-q", "--no-commit", "--no-ff", "old")
+        self.write("v2", {"a": 1, "c": 3})
+        self.assertEqual(self.run_main()[0], 1)
+
+    def test_an_added_program_fails_unless_the_pin_moves(self):
+        self.base("v1", {})
+        self.write("v1", {"a": 1})
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("adds a", out)
+        self.write("v2", {"a": 1})
+        self.assertEqual(self.run_main()[0], 0)
+
+    def test_the_base_may_be_named(self):
+        self.base("v1", {})
+        self.write("v1", {"a": 1})
+        self.git("commit", "-qam", "change")
+        with mock.patch.dict(os.environ, {"BEHIND_BASE": "HEAD^1"}):
+            self.assertEqual(self.run_main()[0], 1)
+        with mock.patch.dict(os.environ, {"BEHIND_BASE": "no-such-commit"}):
+            code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("no base", out)
+
+    def test_no_base_fails(self):
+        self.write("v1", {})
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("no base", out)
+
+
+if __name__ == "__main__":
+    unittest.main()

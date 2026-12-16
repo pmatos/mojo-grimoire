@@ -227,7 +227,8 @@ def _model_position(stderr: str) -> dict:
 
 def verdict(expected: Result, actual: Result, known_entry: str | None) -> dict:
     """Whether the model agrees with the compiler, by the suite's `compare`
-    and, for a suite program that known.json lists, as `check` decides."""
+    and, for a suite program that known.json lists, as `check` decides. One
+    that behind.json lists is a disagreement here, though `check` excuses it."""
     if expected.outcome == "error":
         return {
             "state": "no-verdict",

@@ -18,6 +18,9 @@ compiler ([docs/decisions/conformance.md](../../docs/decisions/conformance.md#th
 - `known.json` lists the programs on which the model departs from the
   compiler, each a compiler bug, by an entry of the
   [decision log](../../docs/conformance/decision-log.md).
+- `behind.json` lists the programs on which the model is behind since the
+  pin moved, each with its issue. Only a move of the pin adds one
+  ([moving the pin](../../docs/decisions/conformance-pin.md)).
 
 The programs are written for this project. Never copy a program or an
 expected output from the Isabelle formalisation's suite

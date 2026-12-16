@@ -44,7 +44,8 @@ Usage:
       the model's executable on every program and compares its outcome,
       printed lines and class of error with the expected result. A program
       listed in tests/conformance/known.json disagrees by a decision-log
-      entry, which must exist. A program with no expected result fails
+      entry, which must exist, and one in behind.json since the pin moved
+      (scripts/conformance_lists.py). A program with no expected result fails
       unless --allow-unrecorded is given; then the model must still read
       the program and run it without getting stuck.
   scripts/conformance.py gm [--no-build]
@@ -79,15 +80,21 @@ from conformance_compiler import (
     lines,
     wrapper_problem,
 )
+from conformance_lists import (
+    DECISION_LOG,
+    ROOT,
+    SUITE,
+    check_behind,
+    check_known,
+    load_behind,
+    load_known,
+    ruled_bugs,
+)
 from junit_report import Report
 
-ROOT = Path(__file__).resolve().parent.parent
-SUITE = ROOT / "tests" / "conformance"
 SWEEP = ROOT / "tests" / "sweep"
 GM = ROOT / "tests" / "gm"
 MODEL = ROOT / "lean" / ".lake" / "build" / "bin" / "mojo-grimoire"
-DECISION_LOG = ROOT / "docs" / "conformance" / "decision-log.md"
-COMPILER_BUGS = ROOT / "docs" / "conformance" / "compiler-bugs.json"
 
 
 def programs(root: Path = SUITE) -> list[Path]:
@@ -175,6 +182,14 @@ def runs_cleanly(actual: Result) -> list[str]:
     return []
 
 
+def comparable(expected: Result, actual: Result) -> bool:
+    """Whether behind.json may excuse the disagreement: the compiler's
+    diagnostic, if any, has a class, and the model ran the program, or
+    exited with 3 because it does not read it yet."""
+    unclassed = expected.outcome == "rejected" and expected.error_class is None
+    return not unclassed and (actual.exit_code == 3 or not runs_cleanly(actual))
+
+
 def recorded(program: Path) -> Result | None:
     """The compiler's result recorded beside a program, or None."""
     expected_file = program.with_suffix(".json")
@@ -186,46 +201,6 @@ def recorded(program: Path) -> Result | None:
 def load_patterns(path: Path = SUITE / "diagnostics.json") -> list[tuple[str, str]]:
     data = json.loads(path.read_text())
     return [(entry["pattern"], entry["class"]) for entry in data["patterns"]]
-
-
-def load_known(path: Path = SUITE / "known.json") -> dict[str, str]:
-    return json.loads(path.read_text())["known"] if path.exists() else {}
-
-
-def is_entry(entry: str, log: str) -> bool:
-    """Whether `entry` is the id of an entry of the decision log."""
-    return re.fullmatch(r"D-\d{4}", entry) is not None and f"### {entry}:" in log
-
-
-def check_known(known: dict[str, str], names: set[str], log: str) -> list[str]:
-    """Problems with the list of known disagreements."""
-    problems = []
-    for name, entry in sorted(known.items()):
-        if name not in names:
-            problems.append(f"known.json lists {name}, which is not a program")
-        if not is_entry(entry, log):
-            problems.append(f"known.json cites {entry} for {name}, not an entry")
-    return problems
-
-
-def ruled_bugs(
-    known: Path = SUITE / "known.json",
-    bugs: Path = COMPILER_BUGS,
-    log: Path = DECISION_LOG,
-) -> dict[str, str]:
-    """The programs that a ruled compiler bug names, with its entry: those
-    that known.json lists, or that a bug of compiler-bugs.json lists in
-    its suite_programs, under an entry of the decision log. A bug that
-    shows only below -O3 names its programs in compiler-bugs.json alone,
-    since the model agrees with their recorded result. A bug ruled a draft
-    only has no entry (`decision_log` null), so it excuses none."""
-    text = log.read_text()
-    named = list(load_known(known).items()) + [
-        (name, bug.get("decision_log") or "")
-        for bug in json.loads(bugs.read_text())["bugs"]
-        for name in bug.get("suite_programs", [])
-    ]
-    return {name: entry for name, entry in named if is_entry(entry, text)}
 
 
 # --- commands -------------------------------------------------------------
@@ -413,8 +388,10 @@ def check(args: list[str]) -> int:
     progs = programs()
     known = load_known()
     names = {name_of(p) for p in progs}
+    behind = load_behind()
     problems = check_known(known, names, DECISION_LOG.read_text())
-    counts = {"agree": 0, "known": 0, "unrecorded": 0, "disagree": 0}
+    problems += check_behind(behind, known, names)
+    counts = {"agree": 0, "known": 0, "behind": 0, "unrecorded": 0, "disagree": 0}
     report = Report("conformance")
     for program in progs:
         start = time.monotonic()
@@ -433,8 +410,15 @@ def check(args: list[str]) -> int:
                 report.add("conformance", name, start, "skipped")
                 print(f"{name}: known disagreement, {known[name]}")
                 continue
+            if found and name in behind and comparable(expected, actual):
+                counts["behind"] += 1
+                report.add("conformance", name, start, "skipped")
+                print(f"{name}: behind, #{behind[name]}: {'; '.join(found)}")
+                continue
             if not found and name in known:
                 found = [f"agrees, but known.json lists it under {known[name]}"]
+            if not found and name in behind:
+                found = [f"agrees, but behind.json lists it under #{behind[name]}"]
             if not found:
                 counts["agree"] += 1
         report.add("conformance", name, start, "failure" if found else "")

@@ -29,7 +29,7 @@ That build's own commit is not public; the source is read at the nearest
 public commit of `modular/modular`, `83397341b8`, "[Release] Pin lockfiles
 to Mojo 1.4.0.dev2026121205". The pin moves forward to newer nightlies, one
 PR per move, by the steps of
-[conformance.md](conformance.md#moving-the-pin). The human chose the
+[the move](conformance-pin.md#the-move). The human chose the
 1.2 release line on 2026-11-15, and on 2026-11-19 moved the pin to a
 nightly wheel (#160; now D-0025). The model follows the compiler,
 and [the decision log](../conformance/decision-log.md) records each place

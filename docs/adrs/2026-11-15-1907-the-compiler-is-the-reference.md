@@ -16,7 +16,9 @@ Tier: direction; area: semantics
   results and `docs/decisions/semantics.md` in one PR.
 - Every test program runs through both the model and the compiler, and the
   model follows the compiler. A disagreement in which the model is wrong is
-  a model bug: it is fixed, and the fixing PR says what changed.
+  a model bug: it is fixed, and the fixing PR says what changed. After a
+  move of the pin, such bugs may wait in `tests/conformance/behind.json`,
+  each with its issue (the human, 2026-12-15, #1427).
 - The model departs from the compiler only where the compiler has a bug.
   There, the model does exactly what the fixed compiler would do, backed by
   evidence: the Mojo docs, the compiler's own rule for a related case, or a

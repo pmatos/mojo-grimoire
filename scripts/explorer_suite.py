@@ -14,17 +14,15 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from conformance import (
+from conformance import name_of, programs, recorded
+from conformance_compiler import Result
+from conformance_lists import (
     COMPILER_BUGS,
     DECISION_LOG,
     SUITE,
     load_known,
-    name_of,
-    programs,
-    recorded,
     ruled_bugs,
 )
-from conformance_compiler import Result
 
 ENTRY_HEADING = re.compile(r"^### (D-\d{4}): (.*)$")
 REPO = "https://github.com/pmatos/mojo-grimoire"

@@ -86,6 +86,10 @@ jobs:
       - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run run-unittests-test --all-files --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
+        env:
+          BEHIND_BASE: HEAD^1
+        run: uvx pre-commit@4.6.2 run behind-list --all-files --verbose --show-diff-on-failure
+      - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run conformance-test --all-files --verbose --show-diff-on-failure
       - if: ${{ !cancelled() }}
         run: uvx pre-commit@4.6.2 run pinned-statements-test --all-files --verbose --show-diff-on-failure
