@@ -51,10 +51,11 @@ is $`s(h+p)`. Combine it with $`kL`, subtract the sum from $`h`,
 then subtract that difference from $`z`. Finally add $`kH` with a
 fused multiply-add.
 
-Round the intermediate results separately. In the contracted variant
-two further products stay exact until the next addition. They are the
-quadratic's contribution to $`p` and the product $`s(h+p)` added to
-the rounded $`kL`.
+Round the intermediate results separately. In particular, for a
+fractional power round the quadratic's contribution before adding it
+to the cubic's contribution to $`p`. Also round $`s(h+p)` before
+adding it to the rounded $`kL`. A contracted calculation would keep
+each of these two products exact until the addition.
 :::
 
 :::readable MojoGrimoire.Core.FloatPower.logWide (pin := MojoGrimoire.Core.FloatPower.reduceLog) (pin := MojoGrimoire.Core.FloatPower.logSingle) (pin := MojoGrimoire.Core.FloatPower.logDouble) (pin := MojoGrimoire.Core.ScalarFloat.special?)

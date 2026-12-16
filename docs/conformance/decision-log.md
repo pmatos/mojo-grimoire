@@ -235,3 +235,26 @@ run; the model rejects it, as the compiler does after a one-line `while`.
 The reference is the nightly 1.4.0.dev2026121305, ruled on 2026-12-14
 (#1392, #1393).
 [The entry](decision-log-d0025.md).
+
+### D-0026: rounding products in Float64 powers (provisional)
+
+The human ruled this a compiler bug on 2026-12-16 (#1028). The last bits of
+a fractional power change with optimization. The model rounds two products
+in the logarithm separately, as in the literal and local examples.
+[The entry](decision-log-d0026.md).
+
+### D-0027: overflow in local byte powers (provisional)
+
+The human ruled this a compiler bug on 2026-12-16 (#1028). A local fourth
+power or reciprocal of positive zero can saturate at `-O0`. The model
+gives the NaN or infinity of the explicit arithmetic in those cases and
+keeps the saturation of the stable examples.
+[The entry](decision-log-d0027.md).
+
+### D-0028: subnormal values in BFloat16 powers (provisional)
+
+The human ruled this a compiler bug on 2026-12-16 (#1028). Powers can lose a
+subnormal input or result, or miss a negative base. The model preserves
+representable subnormals and their sign. The square root of the negative
+subnormal gives NaN.
+[The entry](decision-log-d0028.md).
