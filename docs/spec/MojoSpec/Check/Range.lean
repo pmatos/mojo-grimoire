@@ -46,7 +46,17 @@ arguments resolve to a range of Booleans. A typed list, even when
 empty, does not fit an open literal.
 :::
 
-:::readable MojoGrimoire.Check.RangeUse MojoGrimoire.Check.checkRange MojoGrimoire.Check.checkCursor
+:::readable MojoGrimoire.Check.resolveMethodArgs MojoGrimoire.Check.resolveMethodArgs.holdsRange MojoGrimoire.Check.resolveMethodArgs.containsRange (pin := MojoGrimoire.Check.rejectAfter)
+*Method arguments.* A call resolves to the same signature in a
+value or reference context (`calledMethodSig`). A range, including one inside an array
+literal, fits no initializer of an `Int` or a `Bool`
+called by name. The elements are examined individually even when
+the literal has no common type or has releases attached.
+A typing error in any argument comes before the misfit, which gives
+`noMatchingMethod` before instantiation.
+:::
+
+:::readable MojoGrimoire.Check.RangeUse MojoGrimoire.Check.checkRange MojoGrimoire.Check.checkCursor (pin := MojoGrimoire.Check.recheckGetterChanges)
 *Using a range.* A missing or fourth argument or a set of arguments
 that fits neither form gives `noMatchingInit`, after every argument
 has been typed. A list requires an integer range and element type
@@ -54,12 +64,14 @@ has been typed. A list requires an integer range and element type
 `noMatchingMethod` for an explicit `xs.__init__(…)`.
 
 Reading starts from the state before typing. Each earlier location
-read late is checked again after the last argument. Uninitialized or
+read late is checked again after the last argument. A getter read
+late can also change a list whose element a later operand reads.
+In that case the reference to the element is invalid. Uninitialized or
 invalidated uses come before instantiation errors. A constant index
 outside an array or an integer comes before a literal of the wrong
 length, which gives `noMatchingInit`. Where their order depends on
-optimization, the order with the index first is used. Next a Boolean
-range in a `for` fails its numeric constraint, `violatedConstraint`.
+optimization, the order with the index first is used. A Boolean range that reaches instantiation fails its numeric
+constraint, giving `violatedConstraint`.
 For example, `range(True)` reaches that constraint in a loop but
 `List[Int](range(True))` fails to match a list initializer first.
 A negative constant index of a list fails as a call.
@@ -72,19 +84,29 @@ function, where the numeric constraint has yet to apply.
 :::
 
 ```pins
+MojoGrimoire.Check.rejectAfter 10796053347223665177
+
+MojoGrimoire.Check.resolveMethodArgs.containsRange 8635822599682564065
+
+MojoGrimoire.Check.resolveMethodArgs.holdsRange 6420121735343947270
+
+MojoGrimoire.Check.resolveMethodArgs 11230695171537535515
+
+MojoGrimoire.Check.recheckGetterChanges 9516538685180691344
+
 MojoGrimoire.Check.boolForm 4317294061802899530
 
 MojoGrimoire.Check.typeLiteral 11910344178136333133
 
 MojoGrimoire.Check.typeRangeArgs 7018361427001564038
 
-MojoGrimoire.Check.readRangeArgs 14161467223666262282
+MojoGrimoire.Check.readRangeArgs 11026479605437940653
 
 MojoGrimoire.Check.boolRange 17239640803182251590
 
-MojoGrimoire.Check.RangeUse 724145945715225218
+MojoGrimoire.Check.RangeUse 1230848395850683046
 
-MojoGrimoire.Check.checkRange 3817360286665601339
+MojoGrimoire.Check.checkRange 16505711546365588394
 
-MojoGrimoire.Check.checkCursor 9736194440578894482
+MojoGrimoire.Check.checkCursor 5160356858230210434
 ```

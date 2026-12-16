@@ -340,7 +340,7 @@ def getterChangesArgs (prog : Program) : List Param → List Expr → CheckM (Li
     else pure ((← getterChanges prog e) ++ rest)
 end
 
-/-- Rejects a place that an argument of a list method is read from, `ls`
+/-- Rejects a place that a list method or range constructor reads, `ls`
 and what a literal reads, when the getter of an earlier argument changes
 the list that holds it: every argument is located before a getter read
 late is called. A change by a later argument is recorded after the place

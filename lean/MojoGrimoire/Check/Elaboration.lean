@@ -43,7 +43,7 @@ theorem findStruct_eq (p : Program) (s : Name) :
 
 theorem copyingOf_eq (p : Program) (t : Ty) : copyingOf (elabProgram p) t = copyingOf p t := by
   induction t using Ty.ind with
-  | struct s => simp [copyingOf, errorTy, findStruct_eq]; cases findStruct p s <;> rfl
+  | struct s => simp [copyingOf, dataStruct, errorTy, findStruct_eq]; cases findStruct p s <;> rfl
   | list _ ih | array _ _ ih => simp [copyingOf, ih]
   | int | bool | str | noneType | unknown | fn _ _ _ _ _ => rfl
 

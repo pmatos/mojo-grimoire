@@ -393,7 +393,7 @@ of a struct with fields, whose fields can then be assigned one by one, and
 def blankOf (prog : Program) : Nat → Ty → EvalM Value
   | 0, _ => fail .outOfFuel
   | n + 1, .struct s => do
-    let some sd := findStruct prog s |
+    let some sd := dataStruct prog s |
       if Ty.struct s == errorTy prog then pure .uninit else stuck s!"unknown struct {s}"
     if sd.fields.isEmpty then pure .uninit
     else pure (.struct s (← sd.fields.mapM fun (f, t) => do pure (f, ← blankOf prog n t)))

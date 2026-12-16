@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.Errors
 import MojoGrimoire.Check.ArrayMembers
 import MojoGrimoire.Core.Slice
+import MojoGrimoire.Core.RangeType
 import MojoGrimoire.Check.ByteLength
 
 /-!
@@ -221,6 +222,33 @@ reads `p.copy()` as a copy, so a call of it as a method has arguments, too
 many: the compiler reports that once it has typed them (#410). -/
 def copySig (t : Ty) : Signature :=
   ⟨some ⟨.read, "self", t⟩, [], t, none, false⟩
+
+/-- The range methods available by name. An assignment to one of these
+names cannot target a field. -/
+def boundRangeMethod (m : Name) : Bool :=
+  ["copy", "__init__", "__deinit__", "__iter__"].contains m
+
+/-- Range iteration takes a snapshot. Calling the initializer through a
+range makes a new value of that form, with the exhaustion flag optional for the strided form (#239). -/
+def rangeMethod (r : RangeType) (m : Name) (n : Nat) : Option Signature :=
+  let sig := copySig r.ty
+  match m with
+  | "__iter__" => some sig
+  | "__init__" =>
+    let fields := match r.form with
+      | .zero => r.fields.tail
+      | .sequential => r.fields
+      | .strided => r.fields.take (if n == 4 then 4 else 3)
+    some { sig with params := fields.map fun (name, t) => ⟨.read, name, t⟩ }
+  | "__deinit__" => some { sig with result := .noneType }
+  | _ => none
+
+/-- The methods with multiple overloads. A misfit on any of them
+reports that no declaration fits the call. -/
+def overloaded (t : Ty) (m : Name) : Bool :=
+  t matches .list _ && (m == "pop" || m == "resize" || listMethodName m == "extend") ||
+    t matches .list _ | .array .. && getterName m == "__getitem__" ||
+    (rangeType? t).isSome && m == "__init__"
 
 /-- Whether the type `t` has the method `m` as the method of a comparison
 of two sequences (#236): an array has the six comparison methods, and a

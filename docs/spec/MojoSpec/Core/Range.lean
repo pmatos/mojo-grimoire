@@ -10,8 +10,9 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-An integer range describes the elements of `List[Int](range(…))` and the
-positions taken by a strided slice.
+An integer progression describes the elements visited by a range loop,
+those collected in `List[Int](r)` from a range `r`, and the positions
+taken by a strided slice.
 
 :::readable MojoGrimoire.Core.IntRange MojoGrimoire.Core.IntRange.ofArgs
 *Definition: the bounds of a range.* A range has a start $`a`, an end

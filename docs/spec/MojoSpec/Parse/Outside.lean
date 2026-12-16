@@ -24,12 +24,14 @@ temporary, since the goal is a specification of the whole of Mojo. A
 program outside the subset is reported with the line where the statement
 that holds the first construct starts, and the text is read no further.
 
-:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideString MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideFor MojoGrimoire.Parse.outsideShadow MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideFnListInit MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.outsideListMember MojoGrimoire.Parse.outsideArrayMember MojoGrimoire.Parse.shadowApplication MojoGrimoire.Parse.Outside.first
+:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideString MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideRangeIndex MojoGrimoire.Parse.outsideFor MojoGrimoire.Parse.outsideShadow MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideFnListInit MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.outsideListMember MojoGrimoire.Parse.outsideArrayMember MojoGrimoire.Parse.shadowApplication MojoGrimoire.Parse.Outside.first
 *Definition: constructs outside the subset.* A construct outside the
 subset is reported with the line where the statement that holds it starts
-and what it is: a string literal outside a message or `print`, a call of `range`
-outside a list construction or a `for` header, a `for` over any other
-iterable, a type argument applied to a struct of the
+and what it is: a string literal outside a message or `print`, a range subscript,
+length, reversal or overloaded type name, a field write or reference on a range
+without an explicit step, a call of `iter` or `next` on a range,
+a range member outside the subset, a `for` over another iterable,
+a type argument applied to a struct of the
 program (`outsideShadow`), an unsupported use of a function as a value,
 a list of functions built with constructor arguments (`outsideFnListInit`),
 an overloaded function or method, a member of a list or of an array whose
@@ -44,6 +46,8 @@ line that holds both.
 :::
 
 ```pins
+MojoGrimoire.Parse.outsideRangeIndex 704776308488610309
+
 MojoGrimoire.Parse.Outside 11459961351761570382
 
 MojoGrimoire.Parse.outsideListMember 736028153322259318
@@ -56,7 +60,7 @@ MojoGrimoire.Parse.outsideString 12462135805764742399
 
 MojoGrimoire.Parse.outsideOutSelf 6757449440262919945
 
-MojoGrimoire.Parse.outsideRange 294509395542865507
+MojoGrimoire.Parse.outsideRange 2935899728583993096
 
 MojoGrimoire.Parse.outsideShadow 13463108893414005259
 

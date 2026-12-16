@@ -199,7 +199,7 @@ MojoGrimoire.Check.checkTemp 14045333806490787148
 
 MojoGrimoire.Check.requireMutable 3665794792439843375
 
-MojoGrimoire.Check.lateErrors 6813149190120378136
+MojoGrimoire.Check.lateErrors 13804378650955664163
 
 MojoGrimoire.Check.Phase.rank 9661724467150907106
 

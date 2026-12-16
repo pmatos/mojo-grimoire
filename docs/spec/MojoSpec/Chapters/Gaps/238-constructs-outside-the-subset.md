@@ -5,7 +5,8 @@ holds one as outside the subset, without rejecting it.
 
 ```
 def main():
-    var r = range(3)        # a stored range
+    var r = range(3)
+    print(len(r))           # an explicit range length
     var s = "hello"         # a string literal outside print
 ```
 
@@ -13,11 +14,25 @@ def main():
   `print`. Single and double quotes, ordinary and triple, all follow this
   rule. A docstring supplies no value
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
-- A `for` loop over anything other than a call to the standard library’s
-  `range` ([#1029](https://github.com/pmatos/mojo-grimoire/issues/1029)).
-- A call of `range` outside a `for` header or the single argument of
-  `List[T](…)` or `xs.__init__(…)` on a list
+- A `for` loop over anything other than a range value
+  ([#1029](https://github.com/pmatos/mojo-grimoire/issues/1029)).
+- The explicit length or subscript expression of a range, including
+  slices and explicit `__getitem__` calls, a variable or parameter
+  initialized with a range and annotated with
+  the overloaded `range` ([#934](https://github.com/pmatos/mojo-grimoire/issues/934)),
+  and writes or references to a field of a
+  range constructed with one or two arguments
   ([#239](https://github.com/pmatos/mojo-grimoire/issues/239)).
+  A range can be stored, copied, iterated or passed to
+  `List[Int]`. Reading its fields is supported for all three forms.
+  The distinct iterator returned by `reversed(r)` or `r.__reversed__()`
+  and the constraints of the private count queries are tracked in
+  [#1387](https://github.com/pmatos/mojo-grimoire/issues/1387).
+  Explicit calls of `iter(r)`, `next(r)` and `r.__next__()` follow in
+  [#239](https://github.com/pmatos/mojo-grimoire/issues/239).
+  Other remaining uses include methods used as values and
+  `bounds`, which gives a tuple
+  ([#1332](https://github.com/pmatos/mojo-grimoire/issues/1332)).
 - On a function of the program: a transfer `f^` or a subscript `f[…]` of
   its name ([#932](https://github.com/pmatos/mojo-grimoire/issues/932)), a
   field or a method of its name

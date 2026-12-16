@@ -113,7 +113,7 @@ def checkRefCall (prog : Program) (project : Signature → Signature) : Expr →
       unless args.isEmpty do rejectAfter (ownArgs prog args) (.noMatchingMethod m)
       pure (.list u)
     | none, args => do
-      let sig ← calledMethodSig prog t m args.length (typeArgs prog args)
+      let sig ← resolveMethodArgs prog t m args (typeArgs prog args)
       let r ← methodCall prog true p t m args (project sig) (ownArgs prog args) fun fit =>
         checkArgs prog fit m (if t matches .struct _ then .call else .value) sig.params args sig.params.length args.length
       afterMethod prog t p m
@@ -223,6 +223,11 @@ def readOuterIndexBase (prog : Program) : Place → CheckM Unit
     pure ()
   | .transferred _ => pure ()
 
+/-- A call returning a range gives a value without a memory origin. -/
+def rangeResult (prog : Program) (e : Expr) : CheckM Bool := do
+  unless callForm e do return false
+  pure ((← operandTy prog e).bind rangeType?).isSome
+
 /-- The type, origins and mutability of the reference that `e` names, in
 the function `fn`: a place, or a call that `refCall` checks as a reference,
 whose releases, if any, are checked with it. A place through the element of
@@ -232,7 +237,8 @@ with the result type `expected`, before any later error (#127). A `ref`
 binding of a place with no memory origin (`refOfPlace`) is
 `escapingReference` too, once the place is typed (#569), and so is a
 function of the program used as a value, which lives in no memory, once
-its type is compared with `expected` (#418).
+its type is compared with `expected` (#418). A new range also has no
+memory origin, once its own arguments have been typed (#239).
 A temporary origin argument is left out of the origins (#80). -/
 def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := none) :
     CheckM (Ty × List Place × Bool) := do
@@ -261,6 +267,10 @@ def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := n
         if let some r := expected then expect r t
         throw (CheckError.escapingReference fn)
     | _ => pure ()
+    if ← rangeResult prog e then
+      let t ← typeArg prog e
+      if let some r := expected then expect r t
+      throw (CheckError.escapingReference fn)
     throw CheckError.notAReference
 
 /-- The type of the reference that the returned expression `e` gives, in

@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.Compared
+import MojoGrimoire.Parse.Range
 import MojoGrimoire.Parse.HiddenTypes
 import MojoGrimoire.Parse.Defaults
 import MojoGrimoire.Parse.InferFn
@@ -163,8 +163,9 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
         else if f == "len" && !hidden && sig.isNone then inferLenArgs prog env args
         else if f == "print" && !hidden && builtinPrint prog then typed.get.map (fun arg => borrowedTransfer (env.printArg prog arg))
         else inferArgs prog env params args
-      (.call f args',
-        if hidden then none else sig.elim (unsignedResult prog f) (some ·.result))
+      (.call f args', if hidden then none else
+        if builtinRange prog f then env.rangeResult args.length (rangeElement prog env args')
+        else sig.elim (unsignedResult prog f) (some ·.result))
   | .method p m args =>
     let (p', pt) := inferPlace prog env p
     let typed := Thunk.mk fun _ => inferList prog env [] args
@@ -194,7 +195,7 @@ def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Optio
       let ft := pt.bind fun t => (fieldOf prog t m).toOption
       match sig, callableCall? prog (inferArgs prog env · args) (.place (.field p' m)) ft with
       | none, some r => r
-      | _, _ => listSubscript prog env typed pt p' m (sig.map (·.result)) args
+      | _, _ => listSubscript prog env typed pt p' m (env.methodResult pt sig args.length) args
         (Thunk.mk fun _ => borrowedSource (pt.bind (listInitElem · m))
           (inferArgs prog env (sig.elim [] (·.params)) args))
   | .unary op a =>

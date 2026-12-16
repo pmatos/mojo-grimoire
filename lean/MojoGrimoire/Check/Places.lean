@@ -53,14 +53,18 @@ def fixedLength : Ty → Option Nat
 and its `__init__` and `__deinit__` are methods: the only use of either
 that reaches the checker without a call is as the target of an assignment,
 or within one, which is `immutablePlace` of the member, as the compiler
-reports it (#1222). -/
+reports it (#1222). Assignment to a range method likewise gives
+`immutablePlace` (#239). -/
 def memberTy (prog : Program) (f : Name) (t : Ty) : Except CheckError Ty :=
   match t with
   | .list _ =>
     if boundListMethod f then .error (.unsupportedBoundMethod f)
     else if f == "__init__" || f == "__deinit__" then .error (.immutablePlace (.var f))
     else fieldOf prog t f
-  | t => fieldOf prog t f
+  | t =>
+    if boundRangeMethod f && (rangeType? t).isSome then
+      .error (.immutablePlace (.var f))
+    else fieldOf prog t f
 
 /-- Rejects the member `m` of the place `p` when `p` is the name of a struct,
 with no variable in scope of that name, and the struct lacks `m`

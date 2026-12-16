@@ -5,8 +5,8 @@ import MojoGrimoire.Parse.Subset
 The typing of an operand that elaboration has wrapped in releases (#38).
 Elaboration wraps a list literal argument, and a call of `range`, in the
 releases due after it. The typing of an operand (`typeArg`), the typing of
-the own expressions of arguments (`ownArgs`) and the test for a string or a
-call of `range` (`holdsStrOrRange`) now look through those releases, so
+the own expressions of arguments (`ownArgs`) and the test for a string
+(`holdsStr`) now look through those releases, so
 they give what they give for the source operand. Before, a wrapped literal
 with no type was typed in full, an `Array` instead of no type, a wrapped
 typed literal's elements were checked against its type, and a wrapped
@@ -50,8 +50,20 @@ private def rangeCall : Expr := .call "range" [.place (.var "k")]
 #guard same (result (typeArg prog (drops misfit))) (result (typeArg prog misfit))
 #guard same (result (ownArgs prog [drops typed])) (result (ownArgs prog [typed]))
 #guard same (result (ownArgs prog [typed])) (.ok ())
-#guard holdsStrOrRange prog (drops rangeCall)
-#guard same (result (typeArg prog (drops (.binary .add rangeCall (.int 1))))) (.ok .unknown)
+#guard holdsStr (drops (.str "s"))
+#guard same (result (typeArg prog (drops rangeCall))) (.ok (RangeType.mk .zero .int).ty)
+#guard same (result (typeArg prog (drops (.binary .add rangeCall (.int 1)))))
+  (.error (.missingMethod (RangeType.mk .zero .int).ty "__add__"))
+
+-- A scalar initializer resolves a mixed literal the same way after
+-- elaboration has attached the releases due after the argument.
+private def scalarInit (arg : Expr) := result (typeArg prog (.method (.var "k") "__init__" [arg]))
+
+private def mixed (e : Expr) : Expr := .list .unknown [rangeCall, e]
+
+#guard same (scalarInit (mixed (.int 0))) (.error (.noMatchingMethod "__init__"))
+#guard same (scalarInit (drops (mixed (.int 0)))) (scalarInit (mixed (.int 0)))
+#guard same (scalarInit (drops (mixed (.place (.var "bad"))))) (.error (.unknownVariable "bad"))
 
 /-- A struct whose getter gives an `Int` and whose setter takes a list. -/
 private def boxProg : Program :=

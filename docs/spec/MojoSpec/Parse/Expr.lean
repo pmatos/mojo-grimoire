@@ -30,8 +30,8 @@ to read: `x^.f` is the field `f` of `x`, which it borrows, and
 inference, and `List[T]()` is an empty list of `T`, where `T` is a type
 argument (`typeArgument`), so `List[None]` is not a list of `None`. `List[T](e₁, …, eₙ)`
 with arguments is a call of `List`'s initializer, which is valid only
-for one argument, a list or an array of `T` that it copies, or a call of
-the standard library's `range`. Other iterables are outside the subset.
+for one argument, a list or an array of `T` that it copies, or an
+integer range when `T` is `Int`. Other iterables are outside the subset.
 
 `List.a` written without `[…]` is a field of the name `List` when the type
 lacks `a`, and when `a` is a member of `List` that is assigned to. The other
@@ -142,7 +142,7 @@ A literal $`[e^*]` is left for inference to type, and $`\mathsf{List}[\mathit{ty
 Its type is a type argument, read by `typeArgument`, so $`\mathsf{List}[\mathsf{None}]` is no list of $`\mathsf{None}`.
 With arguments, $`\mathsf{List}[\mathit{type}](e^+)` is its own
 expression, which is valid only for one argument, a list or an array
-that it copies, or a call of the standard library's `range`.
+that it copies, or an integer range when the element type is `Int`.
 :::
 
 ```pins

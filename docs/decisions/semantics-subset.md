@@ -12,7 +12,7 @@ accept it. The human ruled this on 2026-11-20. What the parser cannot read
 is a syntax error. The parser reads the excluded constructs
 below; `MojoGrimoire.Parse.Subset` finds them, and
 `MojoGrimoire.Parse.Outside` names what it finds (#180). The model
-uses types to find excluded members of values.
+uses types to find excluded members, range operations and loop sources.
 The other exclusions need only the syntax and names in scope. The model
 checks those on the parsed program before inference rewrites `p += e`
 and a `print` statement that is a call into other forms. The program is
@@ -24,16 +24,25 @@ standard error and exits with 3. `N` is the line where the statement that
 holds the first construct in the order of the file starts, or for an
 overload the line of the `def` that repeats the name, and `MESSAGE`
 names the construct: `` a string literal outside `print` ``,
-`` a call of `range` outside list construction or a `for` loop ``,
+`` a range length, reversal or overloaded type name ``,
+`` a subscript on a range ``,
+`` a write or reference to a field of a range with no explicit step ``,
+`` a call of `iter` on a range ``, `` a call of `next` on a range ``,
+`` the range member `bounds` ``, `` the range member `__next__` ``,
 `` a `for` loop over an iterable other than `range` ``,
 `` the function `f` used as a value ``,
 `` an overloaded function `f` ``, `` an overloaded method `S.m` ``,
 `` a type argument applied to the struct `List` ``,
 `` the member `try_index` of a list ``, `` the member `m` of an array ``,
 or `` the compile-time member `T` ``.
-The members need types. `MojoGrimoire.Parse.typedOutsideSubset`
+To resolve these types, `MojoGrimoire.Parse.typedOutsideSubset`
 walks each body as the other check does, inferring each statement from
-the types of the variables declared before it.
+the types of the variables declared before it. Within the two body
+walks an excluded `for` starts at the header, before its iterable or
+body on the same line. This includes any bindings generated for the
+iterable's receivers. The separate checks of type applications,
+`out self` and overload declarations keep priority on a tie. For other
+ties between the two body walks, the one before inference takes priority.
 
 Overloads of a free function, and of a method that a program calls by
 its name, `p.m(…)` or `S.m(…)`, are not excluded (#417): inference keeps
@@ -65,16 +74,36 @@ The excluded constructs, each temporary:
   parameter named `print`, or a function or a struct of the program of
   that name, makes a `print` call a call of it, so its string literals are
   outside the subset too (#244). Covering them is #238.
-- A `for` loop over anything but the standard library's `range(…)`
+- A `for` loop over anything but a range value, stored or direct
   ([range loops](semantics-loop-exits.md#range-loops), #1029), including
   a call of a name that hides it.
-- A call of the standard library's `range` outside such a loop header or
-  the one argument of `List[T](…)` or its explicit `xs.__init__(…)` form
-  (#121, #1222). Examples include `var r = range(3)`, `len(range(3))`
-  and `List[Int](range(p.x + range(2)))`. A variable or a parameter in scope, or
-  a struct or a function of the program, named `range` hides it, as in a
-  call (#176). A destructor's body has `self` alone in scope, as in the
-  checker. Covering a range as a value is #239.
+- Of the former exclusion on calls of `range`, #239 still awaits
+  rulings on explicit lengths, on range subscript expressions (including slices
+  and explicit `__getitem__` calls), on naming the overloaded function
+  (#934), and on writes to the fields of the one- and two-argument
+  forms. The name case includes a range value supplied to a variable
+  or a parameter annotated with the overloaded name `range`.
+  The field case includes binding a reference to a field or passing
+  one to a `mut` or `ref` parameter. An ordinary read is allowed,
+  even through a generic `read` parameter. A range named `List` or
+  `Array` still receives a subscript in a type annotation
+  ([#232](conformance-classes-types.md#a-variable-named-list-or-array)).
+  Both `reversed` and `__reversed__` produce a distinct type.
+  Their behavior and the private count queries with their own
+  constraints are tracked in #1387. A separate part of #239 covers
+  `iter(r)`, `next(r)` and `r.__next__()` with the raising-call rules
+  of #974. A malformed range constructor or method call directly
+  inside `iter`, `next` or `reversed` also remains outside the subset.
+  Otherwise the wrong arity of a range constructor
+  gives no receiver for an excluded member. A later use, even through
+  a copy or an alias, retains the constructor's `noMatchingInit`.
+  The same applies to a range method with the wrong number of
+  arguments. A named initializer gives `noMatchingMethod`, and an
+  iterator method called with an argument gives `arityMismatch`.
+  The tuple returned by `bounds` depends on #1332.
+  Function names as type arguments, such as `List[range]`, remain
+  #1389. The [value rules](semantics-list-ranges.md#stored-ranges)
+  apply when no declaration in scope hides `range` (#176).
 - On a function of the program used as a value, which the model supports
   since the human's ruling of 2026-12-10 (#418,
   [semantics-function-values.md](semantics-function-values.md)): a
@@ -223,13 +252,15 @@ standard-library calls that the model lacks are #243; the others are
 
 The suite cannot compare exit 3, so it holds no program with one of
 these constructs. The human ruled on 2026-11-21 (#180) that the four suite
-programs that held one leave the suite, and `#guard` tests in
-`MojoGrimoireTest.Parse.Subset` pin their exit 3, line and message:
+programs that held one leave the suite, with `#guard` tests in
+`MojoGrimoireTest.Parse.Subset` covering their exit 3, line and message:
 `rejected/range_string_argument` and `rejected/range_of_range`, which the
 compiler rejects as `noMatchingInit`, and
 `rejected/no_matching_method_index_string` and
-`rejected/no_matching_method_pop_string`, as `noMatchingMethod`. #238 and
-#239 list them, so that covering the construct brings them back.
+`rejected/no_matching_method_pop_string`, as `noMatchingMethod`.
+The range work (#239) restored `rejected/range_of_range` as
+`noMatchingInit`. The other
+three still await strings (#238).
 
 Every exclusion is temporary. The goal is a model of the whole of Mojo, so
 each excluded construct is future work, not a boundary of the design. Only

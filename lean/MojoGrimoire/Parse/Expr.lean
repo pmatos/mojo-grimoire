@@ -24,7 +24,7 @@ inference, and `List[T]()` is an empty list of `T`, where `T` is a type
 argument (`typeArgument`), so `List[None]` is not a list of `None`. `List[T](e₁, …, eₙ)`
 with arguments is read as a call of `List`'s initializer, which the checker
 accepts only for one argument, a list or an array of `T` that it copies
-(#103), or a call of the standard library's `range` (#121), and rejects
+(#103), or an integer range when `T` is `Int` (#121, #239), and rejects
 otherwise (#46). The compiler also accepts other iterables, which are
 outside the subset.
 

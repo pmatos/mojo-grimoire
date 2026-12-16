@@ -90,7 +90,7 @@ condition itself has a type and before a read or copy of its value.
 Other conditions stay as inference gives them.
 :::
 
-:::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.rangeElement MojoGrimoire.Parse.inferBlock
+:::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.inferStmt MojoGrimoire.Parse.inferBlock
 *Definition: statements.* A written type resolves its collection
 names in the scope before the declaration (`collectionType`).
 `var x = e` declares $`x` with the type of $`e`,
@@ -132,14 +132,19 @@ whose value is discarded. The value of the typed discard $`\_ : t = e`
 is expected to have the type $`t`, and $`\_` stays out of scope.
 A stand-alone call of an array's `unsafe_get` discards its returned
 reference without copying the element.
+A `ref` bound to an explicit copy of a range names a fresh variable,
+even for a range in an array. A copy of an integer field has type
+`Int` and follows the ordinary rule for that type. A reference binding
+hides an outer name even if it has no inferred type. In an annotation
+that name still denotes a local reference when its binding gives fresh
+storage, as with a copied range or the result of a list search.
 The condition of an `if` or a `while` is
 inferred by `inferCond`, which tests an $`\mathsf{Int}` or a list.
-The header of `for x in range(…):` takes the range arguments in the
-enclosing scope. It declares a private cursor initialized with those
-bounds, then a loop that tests the cursor for another element. Each
+The header of `for x in r:` takes a range value in the enclosing
+scope. It declares a private cursor initialized with a copy of that
+value, then a loop that tests the cursor for another element. Each
 iteration first takes that element into a fresh binding of `x`, or
-discards it for `_`. The first bound determines the counter's type,
-through any open literals. It is `Int` for every loop that runs.
+discards it for `_`. The element type determines the counter's type. It is `Int` for every loop that runs.
 A Boolean bound gives `Bool` while the body is typed, before the
 numeric constraint applies. A direct reference to the binding may change its
 value without affecting the cursor. The cursor name includes the number
@@ -188,7 +193,7 @@ are found apart, by `parseSubset`.
 :::
 
 ```pins
-MojoGrimoire.Parse.FunDecl.inferStart 16592033201870946779
+MojoGrimoire.Parse.FunDecl.inferStart 3901027189710351373
 
 MojoGrimoire.Parse.eagerValue 11363361738237189547
 
@@ -206,9 +211,9 @@ MojoGrimoire.Parse.inferCond 1916471872781551724
 
 MojoGrimoire.Parse.inferTarget 13506630244266960222
 
-MojoGrimoire.Parse.inferStmt 18441045526933360814
+MojoGrimoire.Parse.inferStmt 8134714316082217259
 
-MojoGrimoire.Parse.inferBlock 10562146074479869459
+MojoGrimoire.Parse.inferBlock 13870456894293768728
 
 MojoGrimoire.Parse.borrowReturned 12098330295528288373
 
@@ -216,13 +221,11 @@ MojoGrimoire.Parse.borrowReturnedIn 5092643093023748585
 
 MojoGrimoire.Parse.inferFun 10865010196229957111
 
-MojoGrimoire.Parse.inferStruct 1559109252152047739
+MojoGrimoire.Parse.inferStruct 17089090610975640045
 
 MojoGrimoire.Parse.inferProgram 5321323300552073858
 
 MojoGrimoire.Parse.inferRaw 13608148263022240627
 
 MojoGrimoire.Parse.parse 11898110500683748399
-
-MojoGrimoire.Parse.rangeElement 14263453556372847149
 ```

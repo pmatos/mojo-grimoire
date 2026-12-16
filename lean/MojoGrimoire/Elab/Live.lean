@@ -20,7 +20,7 @@ parser gives one that shadows a variable of an enclosing block a name of
 its own (`MojoGrimoire.Parse.unshadow`), so a name denotes one variable
 within its lexical scope. The slots that die after a
 simple statement follow from the slots it uses, moves and defines (`dying`).
-Elaboration drops struct values, lists and arrays of them (`needsDrop`),
+Elaboration drops user struct values, lists and arrays of them (`needsDrop`),
 and hidden slots that must live as long as a reference into them.
 -/
 
@@ -212,10 +212,11 @@ def retained (sl : Slots) (mustWrite after : List Place) : Stmt → List Place
     !(splitPlace q).2.isEmpty && !mustWrite.contains q &&
       after.any fun a => belowPlace a q
 
-/-- Whether a value of type `t` is dropped: one of struct type, or a list
-or an array of them. -/
+/-- Whether a value of type `t` is dropped. A range consists only of
+scalars and has no observable destruction. Its private loop copy stays
+available across a handler just like an integer counter (#239). -/
 def needsDrop : Ty → Bool
-  | .struct _ => true
+  | t@(.struct _) => (rangeType? t).isNone
   | .list t | .array t _ => needsDrop t
   | _ => false
 

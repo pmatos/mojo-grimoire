@@ -26,5 +26,9 @@ private def test (body : List String) (raises := true) : Option Outcome := do
 #guard test ["xs.index"] == some (.rejected ⟨"main", .unsupportedBoundMethod "index"⟩)
 #guard test ["print(xs.index)"] == some (.rejected ⟨"main", .typeMismatch .unknown .unknown⟩)
 #guard test ["xs.index(True)"] false == some (.rejected ⟨"main", .typeMismatch .int .bool⟩)
+#guard test ["ref List = xs.index(1)", "var a: Array[List[Bool], 1]"] ==
+  some (.rejected ⟨"main", .valueAsType "List"⟩)
+#guard test ["ref Array = xs.index(1)", "var a: Array[Bool, 1]"] ==
+  some (.rejected ⟨"main", .valueAsType "Array"⟩)
 
 end MojoGrimoireTest.Parse.ListIndex

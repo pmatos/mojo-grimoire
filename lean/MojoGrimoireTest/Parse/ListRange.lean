@@ -145,12 +145,10 @@ private def minS : String := "-9223372036854775808"
 #guard rejects ["var xs = List[Int](range(1, 2, 3, 4))"] (.noMatchingInit (.list .int))
 #guard rejects ["var xs = List[Int](range([1, 2]))"] (.noMatchingInit (.list .int))
 
--- A string literal, or a call of `range`, among the arguments of `range` is
--- outside the subset (#180): a string outside `print`, and `range` outside
--- `List[T](…)` by the ruling of 2026-11-19. The compiler rejects the first
--- two as `noMatchingInit`, and the others for the misfit of `range` too.
+-- Strings outside print remain outside the subset. A nested range is
+-- a typed value, which fits no overload of the outer range (#239).
 #guard outside ["var xs = List[Int](range(\"a\"))"] 1 outsideString
-#guard outside ["var xs = List[Int](range(range(3)))"] 1 outsideRange
+#guard rejects ["var xs = List[Int](range(range(3)))"] (.noMatchingInit (.list .int))
 #guard outside ["var xs = List[Int](range(f(\"a\")))"] 1 outsideString
 #guard outside ["var xs = List[Int](range(f(\"a\"), \"b\"))"] 1 outsideString
 #guard outside ["var xs = List[Int](range(len(range(3))))"] 1 outsideRange
@@ -165,10 +163,10 @@ private def minS : String := "-9223372036854775808"
 #guard prints ["print(List[Int](range(3)))", "var range = 5", "print(range)"]
   ["[0, 1, 2]", "5"]
 
--- A stored range and other uses as a value remain outside the subset (#239).
-#guard outside ["var r = range(3)"] 1 outsideRange
+-- A stored range is a value. Its explicit length is still outside (#239).
+#guard prints ["var r = range(3)", "print(r.curr, r.end)"] ["0 3"]
 #guard outside ["print(1)", "print(len(range(3)))"] 2 outsideRange
-#guard outside ["var xs = List[Int](range(3), 4)"] 1 outsideRange
+#guard rejects ["var xs = List[Int](range(3), 4)"] (.noMatchingInit (.list .int))
 
 -- A function of the program named `range` is called instead.
 #guard runLines (["def range(n: Int) -> List[Int]:", "    return [n, n]", "def main():",

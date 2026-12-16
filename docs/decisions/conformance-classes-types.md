@@ -63,6 +63,14 @@ signature's type. A literal's inferred type never hides a name.
   The pattern for "cannot be converted from type value … to an instance
   of …" includes the suggestion to instantiate the type, matched whole.
   The two arguments of `Array[T, n]` are `arityMismatch`.
+- With a range receiver, an annotation resolves the subscript too.
+  An unknown index is `unknownVariable`, a single type as the index
+  gives `typeMismatch`, and the two arguments of `Array[T, n]` give
+  `arityMismatch`. A local `ref` retains the rule below. In an
+  expression such as `List[i]()` the subscript would supply a value
+  to call. It stays with the other [range subscript expressions](semantics-subset.md#outside-the-subset)
+  awaiting #239. The declaration, and uses of the same name as a
+  variable, are supported.
 - With a list or array receiver, a type as an index is
   `noMatchingMethod` of `__getitem__` or `__getitem_param__`,
   respectively. A `Bool` or a struct without a subscript is

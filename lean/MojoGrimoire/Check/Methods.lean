@@ -69,20 +69,6 @@ def hasMethod (prog : Program) (t : Ty) (m : Name) : Bool :=
   | .fn .. => m == "__call__"
   | .str => true
 
-/-- A list overloads `pop`, `resize` and `extend`. Lists and arrays also
-overload `__getitem__`, which an index calls. -/
-def overloaded (t : Ty) (m : Name) : Bool :=
-  t matches .list _ && (m == "pop" || m == "resize" || listMethodName m == "extend") ||
-    t matches .list _ | .array .. && getterName m == "__getitem__"
-
-/-- Whether `e` is made of integer literals, negation, inversion and
-arithmetic. Its type is `IntLiteral`, whose operators have several overloads. -/
-def intLiteral : Expr → Bool
-  | .int _ => true
-  | .unary .neg a | .unary .invert a => intLiteral a
-  | .binary op a b => op.arith.isSome && intLiteral a && intLiteral b
-  | _ => false
-
 /-- The type of the operand `e`, found from its form and from the types
 of the places it names, without checking or reading it; `none` when that
 does not give it, or fails. A call of the built-in `len`, which nothing
@@ -99,11 +85,10 @@ where
     | .bool _ => pure (some .bool)
     | .str _ => pure (some .str)
     | .place p | .copy p | .transfer p => do pure (some (← placeTy prog p))
-    | .call f _ => do
+    | .call f args => do
       if (← findVar f).isSome then pure none
-      else pure (match callSig prog f with
-        | .ok sig => some sig.result
-        | .error _ => if f == "len" then some .int else none)
+      else if builtinRange prog f then pure (some (RangeType.ofArity args.length (← rangeElem args)).ty)
+      else pure (declaredResult prog f)
     | .method p m args => do
       pure ((methodSig prog (← placeTy prog p) m args.length).toOption.map (·.result))
     | .unary .invert a => do pure ((← formTy a).bind fun t => (invertTy prog t).toOption)
@@ -122,6 +107,16 @@ where
     | .listInit u _ => pure (some (.list u))
     | .withDrops e _ _ _ => formTy e
     | _ => pure none
+  /-- The first bound determines the range's scalar type. -/
+  rangeElem : List Expr → CheckM Ty
+    | .list .unknown es :: _ | .list .int es :: _ => rangeElem es
+    | .call f _ :: _ => do
+      pure (if (← findVar f).isNone && declaredResult prog f == some .bool then .bool else .int)
+    | .callValue (.fn _ .bool _) _ _ :: _ => pure .bool
+    | e :: _ => do
+      let first ← tryCatch (formTy e) fun _ => pure none
+      pure (if first == some .bool then .bool else .int)
+    | [] => pure .int
   /-- Whether the form of each of `es` gives the type `u`. -/
   sameTy (u : Option Ty) : List Expr → CheckM Bool
     | [] => pure true
@@ -248,11 +243,6 @@ def callOrder {α : Type} (typing : CheckM Unit) (arity : Option CheckError)
   checkExclusive locs
   pure r
 
-/-- The misfit of a call of `callee` of fit `fit` with `m` arguments to
-`n` parameters, when they differ. -/
-def arityMisfit (fit : Fit) (callee : Name) (n m : Nat) : Option CheckError :=
-  if n == m then none else some (fit.misfit (CheckError.arityMismatch callee n m))
-
 /-- Checks the call of the method `m`, of signature `sig`, on the place `p`
 of type `t`, whose indices are checked, with the arguments `args`, which
 `check` checks against `sig`'s parameters as a call of the fit it is
@@ -267,7 +257,8 @@ arguments' own expressions, and its implicit copy for their misfits
 an operator's operand count and result requirement (`operatorMisfit`,
 #231, #200, #1172). The receiver is passed by its convention, but when
 it is `q^` and `self` is `var`: then `q` is consumed once the arguments
-are read. The arguments pass the locations of `methodArgLocs`. -/
+are read. A range initializer needs only the type of a plain receiver.
+The arguments pass the locations of `methodArgLocs`. -/
 def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (args : List Expr)
     (sig : Signature) (typing : CheckM Unit) (check : Fit → CheckM (List (List Place × Nat))) :
     CheckM Ty := do
@@ -276,12 +267,13 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
   let some self := sig.self | throw (CheckError.invalidSelf m)
   let fit := if overloaded t m then Fit.overload (getterName m) else .call
   let consumed := consumedReceiver self.conv p
+  let reads := receiverEvaluated p m || (rangeType? t).isNone
   let recv ← match consumed with
     | some q => do pure [← passedPlace prog .mutable q]
-    | none => if passedByValue prog self then pure [] else do pure [← passedPlace prog self.conv p]
+    | none => if !reads || passedByValue prog self then pure [] else do pure [← passedPlace prog self.conv p]
   let locs := recv ++ (← methodArgLocs prog t m sig.params args)
   let (k, ks) ← callOrder typing (arityMisfit fit m sig.params.length args.length) locs do
-    if consumed.isNone then
+    if reads && consumed.isNone then
       deferMatch (misfitRest typing (check fit)) (passPlace prog fit m self.conv t p)
     let k ← mark
     pure (k, ← check fit)
@@ -289,12 +281,12 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
   if t matches .list _ then checkRaises (listMethodName m == "index")
   if let .struct s := t then
     checkRaises (((findStruct prog s).bind (findMethod · m)).any (·.raises))
-  recheckLocs prog (([p], k) :: ks)
+  recheckLocs prog (if reads then ([p], k) :: ks else ks)
   recheckLiterals prog args (ks.map (·.2))
-  unless t matches .struct _ do recheckGetterChanges prog args ks
+  if !(t matches .struct _) || (rangeType? t).isSome then recheckGetterChanges prog args ks
   if gettersHaveCleanup prog args then
     checkGetterLoads prog args (.arguments sig.params false)
-    unless self.conv == .owned do discard (readPlace prog p)
+    if reads && self.conv != .owned then discard (readPlace prog p)
   args.forM (checkArgLiteralDrops prog)
   if let some q := consumed then let _ ← transferPlace prog q
   if consumed.isNone then copiedReceiver sig self args
@@ -366,11 +358,14 @@ def rejectMissingGetter (prog : Program) (t : Option Ty) : CheckM Unit := do
   | some err => throw err
   | none => pure ()
 
-/-- What follows the call of the method `m` on the place `p` of type `t`:
-that of a struct's method instantiates its body, and an assignment to a
-slice (#1225) names a place that may not change. -/
+/-- What follows the call of the method `m` on the place `p` of type `t`.
+A struct's method instantiates its body. A named range constructor
+requires the same numeric type as `range`. An assignment to a slice
+(#1225) names a place that may not change. -/
 def afterMethod (prog : Program) (t : Ty) (p : Place) (m : Name) : CheckM Unit :=
   if (storeOf m).isSome then throw (.immutablePlace p)
+  else if m == "__init__" && (rangeType? t).any (·.elem == .bool) then
+    instThrow (.violatedConstraint .bool "range")
   else if let .struct s := t then instCall prog (methodCallee s m) else pure ()
 
 end MojoGrimoire.Check

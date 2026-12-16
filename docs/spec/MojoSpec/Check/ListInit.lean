@@ -36,7 +36,7 @@ The getters among the arguments of `range` are called once all of them
 are evaluated, and what each last uses is destroyed then.
 :::
 
-:::readable MojoGrimoire.Check.checkListSource MojoGrimoire.Check.misfitFirstIn
+:::readable MojoGrimoire.Check.checkListSource MojoGrimoire.Check.misfitFirstIn (pin := MojoGrimoire.Check.iterableFits)
 *Rule: the argument of a new list of elements of type* $`u`. The argument
 $`e` is passed by `ref`, as `len` takes its list: a place is located, its
 type must fit by `iterableFits`, and then it must be initialized; a call
@@ -63,7 +63,8 @@ A call $`\mathsf{range}(e^*)` as the argument, when the program declares no
 function or struct `range` and no variable in scope is named `range`, is
 the standard library's range, whose one to three arguments are
 checked by `checkRange`. A function of the program named `range` is
-typed as any other. A list can take only a range of `Int`s, and only
+typed as any other. A stored range supplies its elements in the same
+way. A list can take only a range of `Int`s, and only
 when the list element type is `Int`. In particular, a range whose
 arguments resolve to `Bool` is rejected before the numeric constraint
 on the range would be checked. Storage used for the last time to
@@ -71,6 +72,8 @@ construct the range ends once its arguments are read (`wrappedDrops`).
 :::
 
 ```pins
+MojoGrimoire.Check.iterableFits 8353753473762778598
+
 MojoGrimoire.Check.readInitReceiver 6760113957842122373
 
 MojoGrimoire.Check.misfitFirstIn 5917749428726879115

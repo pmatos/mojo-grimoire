@@ -1,0 +1,81 @@
+import MojoGrimoire.Interp.Args
+
+/-!
+Constructing a range and reading its fields for traversal (#239). A
+range is a register-passable struct. Its fields can change independently
+after construction, so each traversal takes a new snapshot.
+-/
+
+namespace MojoGrimoire.Interp
+
+open MojoGrimoire.Core
+
+/-- An integer argument of a range constructor or method, loaded after
+the argument expressions have run. -/
+def rangeInt : Arg → EvalM Int
+  | .value v => asInt v
+  | .temp r | .tempBack _ r => do asInt (← readRef r)
+  | .place _ => stuck "range reads its Ints by value"
+
+/-- The bounds of a call of `range`. -/
+def rangeBounds (args : List Arg) : EvalM IntRange := do
+  let some r := IntRange.ofArgs (← args.mapM rangeInt) | stuck "wrong number of bounds"
+  pure r
+
+/-- Construct the value of the selected overload. Only construction
+clamps the end or replaces a zero stride with an empty progression. -/
+def rangeValue (form : RangeForm) (r : IntRange) (idx : Int := 0) : Value :=
+  let t := RangeType.mk form .int
+  let values := match form with
+    | .zero => [0, max 0 r.stop]
+    | .sequential => [r.start, max r.start r.stop]
+    | .strided => if r.step == 0 then [0, 0, 1, idx] else [r.start, r.stop, r.step, idx]
+  .struct t.name (t.fields.zipWith (fun field n => (field.1, .int n)) values)
+
+/-- A named range constructor, iterator or destructor. Calling the
+constructor through a value does not overwrite that value. -/
+def rangeCall (t : RangeType) (r : Ref) (m : Name) (args : List Expr)
+    (load : List Param → List Expr → EvalM (List Arg)) : EvalM Value := do
+  let some sig := Check.rangeMethod t m args.length | stuck s!"unknown range method {m}"
+  match m, ← load sig.params args with
+  | "__init__", [a, b, s, idx] =>
+    pure (rangeValue t.form (← rangeBounds [a, b, s]) (← rangeInt idx))
+  | "__init__", vs => pure (rangeValue t.form (← rangeBounds vs))
+  | "__iter__", [] => readRef r
+  | "__deinit__", [] => pure .none
+  | _, _ => stuck s!"bad range method call {m}"
+
+/-- A snapshot is finite unless a write set the step of a descending
+range to zero. A call to a constructor already normalized zero. -/
+inductive RangeProgression where
+  | finite (bounds : IntRange)
+  | repeating (value : Int)
+
+/-- Read one live range as a progression. Construction uses the order
+of `RangeType.fields` and `Value.set` preserves it. A nonzero `idx`
+exhausts a strided range regardless of its bounds. -/
+def rangeProgression (t : RangeType) (fs : List (Name × Value)) : EvalM RangeProgression := do
+  match t.form, fs with
+  | .zero, [("curr", a), ("end", b)] | .sequential, [("start", a), ("end", b)] =>
+    return .finite ⟨← asInt a, ← asInt b, 1⟩
+  | .strided, [("start", a), ("end", b), ("step", s), ("idx", i)] =>
+    let start ← asInt a
+    if (← asInt i) != 0 then return .finite ⟨start, start, 1⟩
+    let stop ← asInt b
+    let step ← asInt s
+    if step == 0 && start > stop then return .repeating start
+    return .finite ⟨start, stop, step⟩
+  | _, _ => stuck "invalid range fields"
+
+/-- Build a list from one iterable, allocating for its length. A list
+or array already holds its elements, while a range produces them from
+the snapshot. Both `List[u](e)` and `xs.__init__(e)` follow this rule. -/
+def listSource (fuel : Nat) (read : Expr → EvalM Value) (e : Expr) : EvalM Value := do
+  let v ← read e
+  if let .struct s fs := v then
+    if let some t := rangeType? (.struct s) then
+      let .finite r ← rangeProgression t fs | fail .outOfFuel
+      return ← rangeList fuel r
+  pure v.fromIterable
+
+end MojoGrimoire.Interp

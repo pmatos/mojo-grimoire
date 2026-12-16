@@ -1,4 +1,4 @@
-import MojoGrimoire.Interp.Args
+import MojoGrimoire.Interp.Range
 
 /-!
 The steps of a loop: its test, an iteration of its body, and how a
@@ -11,24 +11,24 @@ namespace MojoGrimoire.Interp
 
 open MojoGrimoire.Core
 
-/-- The private cursor of a `for`, with the three bounds of the remaining
-range. No elements are materialized ahead of the body (#1029). -/
-def rangeCursor (r : IntRange) : Value := .packed [.int r.start, .int r.stop, .int r.step]
-
-/-- Test the cursor `x` for another element, or take it if `advance`.
-Advance before the body, even when it will continue or change an alias of
-the loop variable. When no next element exists use the stop itself, so the
-addition that would go past an endpoint of `Int` never wraps. -/
+/-- Test the private range copy `x` for another element, or take it if
+`advance`. Only its current position changes. A field write may have
+made a descending stride zero, in which case every step gives the same
+element. No step depends on the number of iterations still affordable. -/
 def rangeStep (env : Env) (x : Name) (advance : Bool) : EvalM Value := do
   let slot ← lookupVar env x
-  let .list [.int a, .int b, .int d] _ ← readRef slot | stuck "invalid range cursor"
-  let r := IntRange.mk a b d
-  let count := r.length
-  unless advance do return .bool (count != 0)
-  if count == 0 then fail .indexOutOfBounds
-  let next := if h : 1 < count then r.get ⟨1, h⟩ else b
-  writeRef slot (rangeCursor { r with start := next })
-  pure (.int a)
+  let .struct s fs ← readRef slot | stuck "invalid range cursor"
+  let some t := rangeType? (.struct s) | stuck "expected a range"
+  match ← rangeProgression t fs with
+  | .repeating value => pure (if advance then .int value else .bool true)
+  | .finite r =>
+    let count := r.length
+    unless advance do return .bool (count != 0)
+    if count == 0 then fail .indexOutOfBounds
+    let next := if h : 1 < count then r.get ⟨1, h⟩ else r.stop
+    let head := if t.form == .zero then "curr" else "start"
+    writeRef ⟨slot.loc, slot.path ++ [.field head]⟩ (.int next)
+    pure (.int r.start)
 
 /-- Runs `act`, an iteration of a loop's body, and says whether the loop
 goes on to its next test: it does when the body ends or a `continue`
