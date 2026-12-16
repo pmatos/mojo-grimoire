@@ -37,10 +37,11 @@ read. A subscript `p[i]` of a struct that declares `__getitem__` and
 of its own kind: Mojo locates its receiver and evaluates its index in
 order, but calls the getter only when it reads the operand
 (`MojoGrimoire.Check.lateGetter`), before it reads the operation's other
-operands. A place copied into a `var` parameter, or into a struct field
-of a `@fieldwise_init` construction, is copied in the same pass
-(`Operand.copyRank`), except a field whose struct is register-passable
-and needs no destruction (`MojoGrimoire.Check.copiedField`): in `gv(x[0], x)` the getter runs before `x` is
+operands. A place copied into a `var` parameter is copied in the same pass
+(`Operand.copyRank`). So is one copied into a struct field of a
+`@fieldwise_init` construction (`fieldRank`), unless the field's struct is
+register-passable and needs no destruction
+(`MojoGrimoire.Check.copiedField`): in `gv(x[0], x)` the getter runs before `x` is
 copied, and in `vg(x, x[0])` after it. An operator that calls the
 reflected method of its right operand, such as `__radd__`, evaluates its
 operands left to right, but reads the right one first in each pass
@@ -149,7 +150,7 @@ MojoGrimoire.Interp.Operand.rank 18208549471019938812
 
 MojoGrimoire.Interp.Pending.rank 18051535137587745592
 
-MojoGrimoire.Interp.fieldRank 6034831202835173565
+MojoGrimoire.Interp.fieldRank 9172634002903865936
 
 MojoGrimoire.Interp.loadFirst 4521535254080677873
 

@@ -89,8 +89,10 @@ def fieldwiseValue (prog : Program) (sd : StructDecl) (operand : Expr → EvalM 
     (load : Operand → EvalM Value) (destroy : Value → EvalM Unit) (args : List Expr) :
     EvalM Value := do
   let os ← args.mapM operand
-  let vs ← loadOrRelease (fun (o, t) => fieldRank prog o t) (load ·.1)
-    (fun _ => destroy) (fun x => (searchTemps x.1).reverse.forM destroy) (os.zip (sd.fields.map (·.2)))
+  let trivial := (← get).trivial
+  let ranked := os.zipWith (fun o (_, t) => (o, fieldRank prog trivial o t)) sd.fields
+  let vs ← loadOrRelease (·.2) (load ·.1) (fun _ => destroy)
+    (fun x => (searchTemps x.1).reverse.forM destroy) ranked
   pure (.struct sd.name (sd.fields.zip vs |>.map fun ((x, _), v) => (x, v.narrow)))
 
 end MojoGrimoire.Interp

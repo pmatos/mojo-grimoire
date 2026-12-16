@@ -27,10 +27,10 @@ def literalOperand : Expr → Bool
 `t` in the pass that calls its late getters (#1148), as a call does for a
 `var` parameter. It reads any other field with the plain operands: a type
 that is no struct, and a register-passable struct that needs no
-destruction. -/
-def copiedField (prog : Program) : Ty → Bool
+destruction. `trivial` holds `trivialStructs` of the program. -/
+def copiedField (prog : Program) (trivial : Thunk (List Name)) : Ty → Bool
   | .struct s => !(dataStruct prog s).any fun sd =>
-      sd.registerPassable || passedInRegisters sd && (trivialStructs prog.structs).contains s
+      sd.registerPassable || passedInRegisters sd && trivial.get.contains s
   | _ => false
 
 /-- The order of explicit operand loads. A call loads its pending getters,
@@ -61,7 +61,8 @@ def LoadOrder.rank (order : LoadOrder) (prog : Program) (i : Nat) (e : Expr) : N
     let operand := match e with
       | .list .int [a] | .temp _ (.list .int [a]) => if scalar then a else e
       | _ => e
-    let copied := p.any fun prm => if fieldwise then copiedField prog prm.ty else prm.conv == .owned
+    let copied := p.any fun prm => if fieldwise
+      then copiedField prog (Thunk.mk fun _ => trivialStructs prog.structs) prm.ty else prm.conv == .owned
     if getterOperand prog operand || literalOperand operand || copied then 1 else 2
 
 /-- Whether the right operand of an operator is loaded first in each rank. -/

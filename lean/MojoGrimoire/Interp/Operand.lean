@@ -100,7 +100,7 @@ def Operand.rank : Operand → Nat
   | _ => 2
 
 /-- When the operand `o`, whose value is copied into a `var` parameter or a
-struct field, is read: a place is copied as a subscript read late is
+field of `MojoGrimoire.Check.copiedField`, is read: a place is copied as a subscript read late is
 called, `1`, in operand order (#1148), and any other as `Operand.rank`
 says. -/
 def Operand.copyRank : Operand → Nat
@@ -120,10 +120,8 @@ def Pending.rank : Pending → Nat
 /-- When the operand `o` of the field of type `t` of a `@fieldwise_init`
 construction is read: like an argument, which the field copies if
 `MojoGrimoire.Check.copiedField` holds. -/
-def fieldRank (prog : Program) (o : Operand) (t : Ty) : Nat :=
-  match o with
-  | .loc _ => if copiedField prog t then 1 else 2
-  | _ => o.rank
+def fieldRank (prog : Program) (trivial : Thunk (List Name)) (o : Operand) (t : Ty) : Nat :=
+  if copiedField prog trivial t then o.copyRank else o.rank
 
 /-- Reads `xs` with `load`, by `rank`, each rank in order: Mojo calls the
 getters of the subscripts read late, builds literals and copies into `var`

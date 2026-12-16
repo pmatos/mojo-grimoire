@@ -25,8 +25,9 @@ pass to that first getter.
 
 :::readable MojoGrimoire.Elab.copyInputs MojoGrimoire.Elab.copyGroups MojoGrimoire.Elab.copyDrops
 A method taking its receiver by value may copy it first. A call may
-copy arguments into `var` parameters, or into struct fields of a
-`@fieldwise_init` construction. Consider these copies in operand order,
+copy arguments into `var` parameters, or into those struct fields of a
+`@fieldwise_init` construction that `MojoGrimoire.Check.copiedField`
+selects. Consider these copies in operand order,
 from the right for a reflected operator,
 counting each source at its last copy. The next late getter releases
 the originals in that order. A literal that copies a place as it is

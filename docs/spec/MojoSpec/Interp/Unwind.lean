@@ -44,7 +44,7 @@ MojoGrimoire.Interp.dropPendingArg 9657809694139182340
 
 MojoGrimoire.Interp.loadPending 17008697742396349232
 
-MojoGrimoire.Interp.fieldwiseValue 12692599884503297785
+MojoGrimoire.Interp.fieldwiseValue 5714984442682784136
 
 MojoGrimoire.Interp.dropOnRaise 11565306323666702791
 
