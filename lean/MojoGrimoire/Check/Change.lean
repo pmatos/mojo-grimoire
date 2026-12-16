@@ -318,6 +318,43 @@ def recheckLiterals (prog : Program) : List Expr → List Nat → CheckM Unit
     recheckLiterals prog es ks
   | _, _ => pure ()
 
+mutual
+/-- The places that the getters of the subscripts read late in the operand
+`e` change once they are called, each a place passed `mut`. -/
+def getterChanges (prog : Program) : Expr → CheckM (List Place)
+  | .call f args | .withDrops (.call f args) _ _ _ => do
+    unless lateGetter prog f do return []
+    let .ok sig := callSig prog f | return []
+    pure ((← changedArgs prog sig.params args) ++ (← getterChangesArgs prog sig.params args))
+  | .list _ es | .withDrops (.list _ es) _ _ _ => getterChangesArgs prog [] es
+  | _ => pure []
+
+/-- The places that the getters read late in the arguments `es` of the
+parameters `prms`, or in the elements of a literal, change. An argument
+passed by reference is evaluated in order, so its getter is not late. -/
+def getterChangesArgs (prog : Program) : List Param → List Expr → CheckM (List Place)
+  | _, [] => pure []
+  | prms, e :: es => do
+    let rest ← getterChangesArgs prog prms.tail es
+    if prms.head?.any fun prm => prm.conv == .ref || prm.conv == .mutable then pure rest
+    else pure ((← getterChanges prog e) ++ rest)
+end
+
+/-- Rejects a place that an argument of a list method is read from, `ls`
+and what a literal reads, when the getter of an earlier argument changes
+the list that holds it: every argument is located before a getter read
+late is called. A change by a later argument is recorded after the place
+is located, so `recheckLocs` and `recheckLiterals` find it. -/
+def recheckGetterChanges (prog : Program) : List Expr → List (List Place × Nat) → CheckM Unit
+  | e :: es, _ :: ls => do
+    for q in ← getterChanges prog e do
+      for m in ← placeShapes prog q do
+        for p in ls.flatMap (·.1) ++ (← es.mapM (literalLocs prog)).flatten do
+          if (← placeShapes prog p).any (invalidates m) then
+            flowThrow (CheckError.invalidatedReference p)
+    recheckGetterChanges prog es ls
+  | _, _ => pure ()
+
 /-- Rechecks the arguments `args` of a call once every one is evaluated:
 what checking them gave, `ls` (`recheckLocs`), then what a literal among
 them reads (`recheckLiterals`). -/

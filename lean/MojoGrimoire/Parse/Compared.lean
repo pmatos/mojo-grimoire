@@ -222,4 +222,16 @@ def literalArg (prm : Param) (a' : Expr) : Expr :=
   if (prm.conv == .mutable || prm.conv == .ref) && !(a' matches .list ..) then .list .int [a']
   else a'
 
+/-- The arguments `args` of a list method, written `raw`, where one that
+was written `[e]` and became its `Int` element `e` is a literal again when
+`e` is a place or a call that returns a reference (`isRef`), and an
+argument holds a subscript read late: the two are read in turn
+(`MojoGrimoire.Interp.listArgRank`, #1430). -/
+def literalsInTurn (prog : Program) (isRef : Expr → Bool) (raw args : List Expr) : List Expr :=
+  if args.any (getterOperand prog) then
+    List.zipWith (fun r a =>
+      if (r matches .list .unknown [_]) && ((a matches .place _) || isRef a)
+      then .list .int [a] else a) raw args
+  else args
+
 end MojoGrimoire.Parse
