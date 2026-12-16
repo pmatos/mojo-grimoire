@@ -12,6 +12,7 @@ import MojoSpec.Parse.Range
 import MojoSpec.Parse.InferExpr
 import MojoSpec.Parse.InferFn
 import MojoSpec.Parse.Infer
+import MojoSpec.Parse.WriteTargets
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -52,5 +53,7 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.InferFn "Inference of function values" MojoSpec.Parse.InferFn (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferExpr "Type inference in expressions" MojoSpec.Parse.InferExpr (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.WriteTargets "Destinations of writes" MojoSpec.Parse.WriteTargets (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Infer "Type inference" MojoSpec.Parse.Infer (level := 1)}

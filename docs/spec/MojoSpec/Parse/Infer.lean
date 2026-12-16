@@ -201,17 +201,10 @@ left as written: nothing runs them. The constructs outside the subset
 are found apart, by `parseSubset`.
 :::
 
-:::readable MojoGrimoire.Parse.targetCall MojoGrimoire.Parse.bindTarget MojoGrimoire.Parse.bindTargets (pin := MojoGrimoire.Parse.saveDestination) (pin := MojoGrimoire.Parse.genericIndexArg)
-*Rule: the destination of a write.* If a call supplies the base of a
-destination, save the returned location once before the write, in the
-same block. Thus `f(p).a += g()` runs `f` just once, even though the
-operation both reads and writes the field. In `xs[f(p).a] += g()`,
-the subscript selects the destination once, before `g` runs. A range
-has no setter, so its index keeps the getter's type requirements even
-when a reference call occurs in the destination. For example, a singleton
-list literal cannot become an integer index by saving it in an integer
-variable. An error in that index precedes an error in a following lane
-index. Calls in the assigned value remain in their own operands.
+:::readable MojoGrimoire.Parse.bindTargets
+*Rule: a destination in its block.* The values that a write saves before
+it runs, as *Destinations of writes* says, are declared in order in the
+block of the write, each in scope for the next and for the write.
 :::
 
 ```pins
@@ -257,15 +250,7 @@ MojoGrimoire.Parse.InferredPlace.read 5892124387374544180
 
 MojoGrimoire.Check.bindsSourceName 13531871300622531402
 
-MojoGrimoire.Parse.targetCall 2093746185380047175
-
-MojoGrimoire.Parse.bindTarget 3820401701560148743
-
 MojoGrimoire.Parse.bindTargets 12697896863119868679
 
-MojoGrimoire.Parse.inferSimpleStmt 1171451763294678446
-
-MojoGrimoire.Parse.saveDestination 10378026189695671083
-
-MojoGrimoire.Parse.genericIndexArg 13740909591431573889
+MojoGrimoire.Parse.inferSimpleStmt 17151017669034757951
 ```

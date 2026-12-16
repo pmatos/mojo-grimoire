@@ -40,22 +40,4 @@ private def helper (index action : String) : Option Outcome :=
 #guard helper "0" "print(1)" == some (.finished ["1"])
 #guard helper "0" "f()" matches some (.rejected ⟨"f", .noMatchingInit .int⟩)
 
--- An enclosing check that requests every phase still receives the
--- literal failure. Otherwise a deferred failure must leave no changes.
-private def initial (phase : Phase) (allChecks : Bool) : State :=
-  let fd : FunDecl := { name := "f", params := [⟨.owned, "n", .int⟩], result := .noneType, body := [] }
-  let prog : Program := ⟨[], [], []⟩
-  { vars := bodyStates prog fd, live := true, stale := [], changes := .empty, phase,
-    allChecks, resolved := resolvedInOrder prog }
-
-private def scan (phase : Phase) (allChecks : Bool) : Except CheckError (Unit × State) :=
-  let prog : Program := ⟨[], [], []⟩
-  let p := Place.index (.index (.var "n") (.list .int [.int 1, .int 2])) (.bool true)
-  (rejectIntElem prog p (checkIndices prog p)).run (initial phase allChecks)
-
-#guard (scan .type false).toOption == some ((), initial .type false)
-#guard (scan .flow false).toOption == some ((), initial .flow false)
-#guard scan .inst false matches .error (.noMatchingInit .int)
-#guard scan .type true matches .error (.noMatchingInit .int)
-
 end MojoGrimoireTest.Check.IndexLiteralOrder

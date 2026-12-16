@@ -1,6 +1,6 @@
 import MojoGrimoire.Parse.PreludeFields
-import MojoGrimoire.Parse.RefCalls
 import MojoGrimoire.Parse.InferExpr
+import MojoGrimoire.Parse.WriteTargets
 import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.Shadows
 
@@ -71,26 +71,6 @@ def eagerValue (prog : Program) : Expr → Expr
   | .call g (.place r :: args) =>
     if lateGetter prog g then .method r "__getitem__" args else .call g (.place r :: args)
   | e => e
-
-/-- The outer call that supplies the target location. Calls in indices
-are separate operands of the subscript and stay there. -/
-def targetCall : Place → Option (Name × Expr)
-  | .deref x e => some (x, e)
-  | .var _ => none
-  | .field p _ | .index p _ | .transferred p => targetCall p
-
-/-- Save the call's location before a write. An augmented assignment
-also saves computed indices for the read and write. -/
-def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × Stmt)
-  | .assign p rhs => do
-    let (x, e) ← targetCall p
-    pure ([.refDecl x e], .assign (rebase (.var x) p) rhs)
-  | .expr (.call f [.place p, rhs]) => do
-    guard (augOps.any (·.1 == f))
-    let (key, _) ← (p.refCalls []).head?
-    let (bindings, q, _) := saveDestination key (fun q => genericIndexArg (env.placeTy prog q) "__getitem__") p
-    pure (bindings, .expr (.call f [.place q, rhs]))
-  | _ => none
 
 mutual
 /-- The literal `e` that initializes a value of a known type where it

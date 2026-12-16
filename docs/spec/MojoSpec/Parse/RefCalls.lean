@@ -30,15 +30,17 @@ any other place, and can be changed only through a mutable reference.
 :::
 
 :::readable MojoGrimoire.Parse.saveDestination
-*Rule: a destination used twice.* When a call supplies a place in
-the writable target of an augmented assignment, save the base location and
-the values of the computed indices in order. In `n[f(p).a] += 1`,
-the index is evaluated once. The read and the write both use that
-index, even when `n` is an `Int` and its element has no memory origin.
+*Rule: a destination used twice.* To save the writable target of an
+augmented assignment, save the base location and the values of the
+computed indices in order. In `n[f(p).a] += 1`, the index is evaluated
+once. The read and the write both use that index, even when `n` is an `Int`
+and its element has no memory origin. An element that a later saved index
+subscripts is bound to a reference before that index is evaluated.
+*Destinations of writes* says which targets are saved.
 :::
 
 ```pins
 MojoGrimoire.Parse.callPlace 9548827506539794802
 
-MojoGrimoire.Parse.saveDestination 10378026189695671083
+MojoGrimoire.Parse.saveDestination 1876592825287602701
 ```

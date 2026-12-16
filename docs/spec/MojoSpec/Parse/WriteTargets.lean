@@ -1,0 +1,82 @@
+import VersoManual
+import MojoGrimoire.Parse.WriteTargets
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders
+`MojoGrimoire.Parse.WriteTargets` (ADR-2026-11-15-2030). Each block
+explains declarations of that module and pins their fingerprint; the build
+fails when the Lean changes under it.
+-/
+
+#doc (Manual) "Destinations of writes: readable blocks" =>
+
+:::moduleDocs
+:::
+
+A write finds its destination before it evaluates the value. An augmented
+assignment reads and writes the same destination, and finds it once.
+
+:::readable MojoGrimoire.Parse.targetCall MojoGrimoire.Parse.bindTarget (pin := MojoGrimoire.Parse.saveDestination) (pin := MojoGrimoire.Parse.genericIndexArg)
+*Rule: the destination of a write.* If a call supplies the base of a
+destination, save the returned location once before the write, in the
+same block. Thus `f(p).a += g()` runs `f` just once, even though the
+operation both reads and writes the field. In `xs[f()] += g()`, `f` runs
+once, before `g`, and the read and the write use the same index. So `f`
+may change what it reads: with `c = range(2)`, `xs[next(c)] += 1` takes one
+value from `c`.
+
+A range has no setter, so its index keeps the getter's type requirements
+even when a reference call occurs in the destination. For example, a singleton
+list literal cannot become an integer index by saving it in an integer
+variable. An error in that index precedes an error in a following lane
+index. Calls in the assigned value remain in their own operands.
+:::
+
+:::readable MojoGrimoire.Parse.savesIndices MojoGrimoire.Parse.intIndices MojoGrimoire.Parse.placeRunsCall MojoGrimoire.Parse.exprRunsCall MojoGrimoire.Parse.anyRunsCall
+*Rule: when indices are saved.* The indices of an augmented assignment are
+saved when one of them runs a call: a function, a method, an initializer,
+or an operator or a subscript of a struct, which are calls too. Then every
+index but an integer constant is saved, in order, so that a later one
+cannot change an earlier one. With $`i = 0`, `xs[i][f()] += 1` uses the old
+value of $`i` even if `f` changes $`i`.
+
+Evaluating any other index twice gives the same value, so it is not saved.
+Nothing is saved either when the destination has no type or an index is not
+an `Int`, since the write is then rejected for that error. When the
+destination is a struct, its method, such as `__iadd__`, takes it once.
+:::
+
+:::readable MojoGrimoire.Parse.inElement
+*Rule: elements inside elements.* In `rows[f()][g()] += 1`, the element
+`rows[f()]` is bound to a reference before `g` runs. So its index is checked
+against the bounds first, and `g` does not run when it is out of bounds. If
+`g` may remove elements from `rows`, the reference is no longer valid and
+the program is rejected. An element of an `Int` has no memory origin, so no
+reference is bound to it.
+:::
+
+```pins
+MojoGrimoire.Parse.targetCall 2093746185380047175
+
+MojoGrimoire.Parse.bindTarget 2095224488568467473
+
+MojoGrimoire.Parse.saveDestination 1876592825287602701
+
+MojoGrimoire.Parse.genericIndexArg 13740909591431573889
+
+MojoGrimoire.Parse.savesIndices 6600139317194820455
+
+MojoGrimoire.Parse.intIndices 9780660089505867754
+
+MojoGrimoire.Parse.placeRunsCall 7507280383140762262
+
+MojoGrimoire.Parse.exprRunsCall 10868342440304102631
+
+MojoGrimoire.Parse.anyRunsCall 13367656444485889751
+
+MojoGrimoire.Parse.inElement 10098900668185722379
+```

@@ -1,0 +1,45 @@
+import MojoGrimoire.Parse.Subset
+import MojoGrimoire.Check.Env
+
+/-!
+The indices of an augmented assignment, evaluated once (#1134, #1538).
+The suite runs many such programs with the compiler
+(`tests/conformance/order/augmented_*`). The guards here check what is
+saved, which no program shows.
+-/
+
+namespace MojoGrimoireTest.Parse.WriteTargets
+
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
+
+private def lines (body : List String) : List String :=
+  ["def idx(i: Int) -> Int:", "    return i", "def main():", "    var i = 0",
+    "    var xs: List[Int] = [1, 2]", "    var ys: List[List[Int]] = [[1], [2]]"] ++
+    body.map ("    " ++ ·)
+
+/-- The statements of `main` after its declarations. -/
+private def written (body : List String) : Option (List Stmt) :=
+  match parse ("\n".intercalate (lines body)) with
+  | .ok prog => (findFun prog "main").map (·.body.drop 3)
+  | .error _ => none
+
+private def names (body : List String) : Option (List Name) :=
+  (written body).map (·.filterMap fun
+    | .decl x .. | .refDecl x _ => some x
+    | _ => none)
+
+-- An index that runs no call is not saved.
+#guard names ["xs[0] += 1", "xs[i] += idx(1)", "xs[i + 1] -= 1", "ys[i][i] *= 2"] == some []
+-- Each index of a target with a call is saved, but a constant one is not,
+-- and the element before it is bound.
+#guard names ["xs[idx(1)] += 1"] == some ["$index3_0"]
+#guard names ["ys[i][idx(0)] += 1"] == some ["$index3_0", "$at3_1", "$index3_1"]
+#guard names ["ys[1][idx(0)] += 1"] == some ["$at3_0", "$index3_0"]
+-- Two targets in one block have different names.
+#guard names ["xs[idx(1)] += 1", "xs[idx(0)] += 1"] == some ["$index3_0", "$index4_0"]
+-- A target with an error stays, for the check to report it.
+#guard names ["xs[idx(1) == 1] += 1", "zs[idx(1)] += 1", "i.a[idx(1)] += 1"] == some []
+-- The written-out form evaluates its index twice.
+#guard names ["xs[idx(1)] = xs[idx(1)] + 1"] == some []
+
+end MojoGrimoireTest.Parse.WriteTargets

@@ -65,10 +65,8 @@ and write its one element. The human ruled on 2026-11-20 that indexing an
 - `k[0]` passed to a `read` parameter that the callee's origin names is a
   signature the compiler rejects. Passed `read` or owned otherwise,
   `k[0]` is copied, as the ruling allows.
-- `p op= e` is read as `p = p op e`, which evaluates the indices of `p`
-  twice where the compiler evaluates them once, a gap for list elements
-  too (#198). Into the element of an `Int`, such an assignment keeps its
-  result from before #127, `notAList`, unless every index of `p` is a
-  constant or a variable, so that no index runs twice. The indices
-  are checked first. A [literal's length](semantics-error-order-place.md#a-literal-index-in-a-compound-assignment)
+- `p op= e` evaluates the indices of `p` once
+  ([references](semantics-references-calls.md), #1538), so `k[f()] += 1`
+  runs `f` once. `p = p op e`, written out, evaluates them twice, as the
+  compiler does. A [literal's length](semantics-error-order-place.md#a-literal-index-in-a-compound-assignment)
   can fail only at instantiation (#822).

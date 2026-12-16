@@ -194,7 +194,7 @@ MojoGrimoire.Check.inPlace 11467068653535356658
 
 MojoGrimoire.Check.rangeIndexed 2834710257749250333
 
-MojoGrimoire.Check.checkAssign 17314519170984167306
+MojoGrimoire.Check.checkAssign 14856156634064777919
 
 MojoGrimoire.Check.bindsSourceName 13531871300622531402
 

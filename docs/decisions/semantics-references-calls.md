@@ -12,11 +12,17 @@ field, element or method of the location the reference names.
   `and` or `or`, and a `while` runs it at every test. A call in a subscript
   runs when its index is evaluated. The location is read late (#76).
 - A call at the root of a write runs before the index and the value. Inference
-  binds that location once in the same block. When a reference call
-  occurs anywhere in an augmented target, it saves each computed index
-  separately, including the index in `a[same(p).a] += arg(2)`. Thus an
-  element of an `Int` needs no reference of its own. A call in the value
-  stays there.
+  binds that location once in the same block. A call in the value stays
+  there.
+- An augmented target whose indices run a call, or that contains a
+  reference call, saves each computed index in order, as in
+  `a[same(p).a] += arg(2)` (`bindTarget`, #1538). So the read and the
+  write use one evaluation. An element of an `Int` needs no reference of
+  its own. An element that a later saved index subscripts is bound to a
+  reference before that index runs: in `rows[f()][g()] += 1`, the pin
+  checks the bounds of `rows[f()]` before `g()`, and rejects a `g` that
+  removes elements from `rows`. A target with an error, and one whose
+  indices run no call, stay as they are, which keeps the order of errors.
   For `a[i] = change(i, p).a` the pin takes a list index before `change`,
   while a custom setter can read `i` after the call.
 - Within each function, every occurrence gets its own internal key,
