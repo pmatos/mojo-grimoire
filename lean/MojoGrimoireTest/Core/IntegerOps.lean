@@ -2,8 +2,8 @@ import MojoGrimoire.Core.IntegerOps
 import MojoGrimoire.Core.Types
 
 /-!
-Direct arithmetic checks against the pinned Mojo (#1331). Operands are scalar
-values after any literal conversions.
+Direct arithmetic checks against the pinned Mojo (#1331). The same
+operations apply to exact literals and to converted scalars.
 -/
 
 namespace MojoGrimoireTest.Core.IntegerOps
@@ -42,11 +42,15 @@ private def fails (op : IntOp) (x y : ScalarInt) (expected : IntOpError) : Bool 
 private def shared : List (IntOp × BinOp) :=
   [(.add, .add), (.sub, .sub), (.mul, .mul), (.floorDiv, .floorDiv), (.mod, .mod)]
 
-#guard shared.all fun (op, existing) =>
-  let values : List Int := [-(2 ^ 63), -7, -3, -1, 0, 1, 3, 7, 2 ^ 63 - 1]
-  match existing.arith with
-  | none => false
-  | some f => values.all fun x => values.all fun y => gives op .int x y (wrap (f x y))
+private def agreesWithArith (lo hi : Int) (check : IntOp → Int → Int → Int → Bool) : Bool :=
+  let values := [lo, -7, -3, -1, 0, 1, 3, 7, hi]
+  shared.all fun (op, existing) =>
+    match existing.arith with
+    | none => false
+    | some f => values.all fun x => values.all fun y => check op x y (f x y)
+
+#guard agreesWithArith (-(2 ^ 63)) (2 ^ 63 - 1) fun op x y n =>
+  gives op .int x y (wrap n)
 
 private def givesDivMod (k : IntKind) (x y quotient remainder : Int) : Bool :=
   gives .floorDiv k x y quotient && gives .mod k x y remainder
@@ -116,5 +120,67 @@ private def givesDivMod (k : IntKind) (x y quotient remainder : Int) : Bool :=
 #guard fails .bitOr (scalar .uint8 3) (scalar .int8 3) .mixedKinds
 #guard fails .shiftLeft (scalar .int8 3) (scalar .int 1) .mixedKinds
 #guard fails .shiftRight (scalar .int8 3) (scalar .int 8) .mixedKinds
+
+-- Before conversion an exact result retains its high bits. Only the
+-- final conversion to Int drops them.
+#guard IntOp.shiftLeft.evalLiteral 1 64 65 == .value (2 ^ 64)
+#guard IntOp.shiftLeft.evalLiteral 7 135 138 == .value (7 * 2 ^ 135)
+#guard IntOp.shiftRight.evalLiteral (7 * 2 ^ 135) 133 5 == .value 28
+#guard IntOp.shiftRight.evalLiteral (-37 * 2 ^ 80) 82 4 == .value (-10)
+#guard match IntOp.pow.evalLiteral (-3) 57 128 with
+  | .value n =>
+      n == -1570042899082081611640534563 &&
+      (scalar .int n).toInt == -1918675807427425827 &&
+      IntOp.shiftRight.evalLiteral n 64 32 == .value (-85112197)
+  | _ => false
+
+-- The five shared operations agree before wrapping too, for operands
+-- beyond either end of the signed 64-bit range and zero divisors.
+#guard agreesWithArith (-(2 ^ 129)) (2 ^ 129 - 9) fun op x y n =>
+  op.evalLiteral x y 259 == .value n
+
+-- Mixed signs and the bit just beyond the largest magnitude bit.
+#guard IntOp.bitAnd.evalLiteral (2 ^ 65 + 1) (2 ^ 65) 66 == .value (2 ^ 65)
+#guard IntOp.bitOr.evalLiteral 0 (2 ^ 65) 66 == .value (2 ^ 65)
+#guard IntOp.bitXor.evalLiteral (2 ^ 65) (2 ^ 65) 0 == .value 0
+#guard IntOp.bitAnd.evalLiteral (-9) (2 ^ 132 + 12) 133 == .value (2 ^ 132 + 4)
+#guard IntOp.bitOr.evalLiteral (2 ^ 120) (-9) 4 == .value (-9)
+#guard IntOp.bitXor.evalLiteral (2 ^ 100) (-2) 101 == .value (-(2 ^ 100) - 2)
+#guard IntOp.bitAnd.evalLiteral (-3) (-6) 4 == .value (-8)
+#guard IntOp.bitOr.evalLiteral (-3) (-6) 1 == .value (-1)
+#guard IntOp.bitXor.evalLiteral (-3) (-6) 3 == .value 7
+#guard IntOp.bitXor.evalLiteral (2 ^ 64 - 1) (-1) 65 == .value (-(2 ^ 64))
+
+-- A negative count is invalid only at evaluation. A negative exponent
+-- instead requires a floating result, even for a base of one.
+#guard IntOp.shiftLeft.evalLiteral 0 (-1) 0 == .negativeShift
+#guard IntOp.shiftRight.evalLiteral 1 (-(2 ^ 70)) 0 == .negativeShift
+#guard IntOp.pow.evalLiteral 1 (-1) 0 == .needsFloat
+#guard IntOp.pow.evalLiteral (-3) (-2) 64 == .needsFloat
+
+-- The result budget counts magnitude bits. Equality at the limit
+-- succeeds and one fewer bit exhausts fuel, independently of type.
+private def fitsExactly (op : IntOp) (x y : Int) (bits : Nat) (expected : Int) : Bool :=
+  op.evalLiteral x y bits == .value expected &&
+  op.evalLiteral x y (bits - 1) == .outOfFuel
+
+#guard fitsExactly .shiftLeft (-1) 64 65 (-(2 ^ 64))
+#guard fitsExactly .pow 2 64 65 (2 ^ 64)
+#guard fitsExactly .pow 3 5 8 243
+#guard fitsExactly .mul 15 15 8 225
+#guard IntOp.add.evalLiteral 1 (-1) 0 == .value 0
+#guard IntOp.add.evalLiteral 0 1 0 == .outOfFuel
+
+-- Counts too large to expand can still produce tiny results.
+#guard IntOp.shiftLeft.evalLiteral 1 (2 ^ 100) 1024 == .outOfFuel
+#guard IntOp.shiftLeft.evalLiteral 0 (2 ^ 100) 0 == .value 0
+#guard IntOp.shiftRight.evalLiteral 9 (2 ^ 100) 0 == .value 0
+#guard IntOp.shiftRight.evalLiteral (-9) (2 ^ 100) 1 == .value (-1)
+#guard IntOp.pow.evalLiteral 3 (2 ^ 100) 1024 == .outOfFuel
+#guard IntOp.pow.evalLiteral 0 0 1 == .value 1
+#guard IntOp.pow.evalLiteral 0 (2 ^ 100) 0 == .value 0
+#guard IntOp.pow.evalLiteral 1 (2 ^ 100) 1 == .value 1
+#guard IntOp.pow.evalLiteral (-1) (2 ^ 100) 1 == .value 1
+#guard IntOp.pow.evalLiteral (-1) (2 ^ 100 + 1) 1 == .value (-1)
 
 end MojoGrimoireTest.Core.IntegerOps
