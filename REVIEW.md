@@ -21,7 +21,7 @@ decide what it means for the model to agree with the compiler.
 - `lean/MojoGrimoireTest/Gen/` (the generated-program tests that keep the soundness theorems from being vacuous)
 - `lean/MojoGrimoire/Parse/` (the parser; parse-level rejections are pinned only by `#guard` tests, not by the suite)
 - `scripts/conformance.py` (runs the suite and compares results)
-- `tests/conformance/known.json` (accepted disagreements)
+- `tests/conformance/known.json` and `behind.json` (accepted disagreements)
 - `tests/conformance/diagnostics.json` (maps compiler messages to error classes)
 - `lean/MojoGrimoireCheck.lean` (the trusted-declaration check)
 - `lean/MojoGrimoireTest/Axioms.lean` (the axiom check)

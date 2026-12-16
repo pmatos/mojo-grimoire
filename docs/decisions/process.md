@@ -283,7 +283,7 @@ whole chain as one statement.
 rates at least `high` for merge risk, and so gets the deep, multi-agent
 review. The human chose the list on 2026-11-18 (#63): the core syntax, the
 checker, the elaborator, the interpreter and the parser, plus the files that
-decide what a pass means: the conformance runner, `known.json`,
+decide what a pass means: the conformance runner, `known.json`, `behind.json`,
 `diagnostics.json`, the trusted-declaration and axiom checks, the lakefile,
 the rulesets and the pre-commit configuration. On 2026-12-05 (#578) the
 soundness statement files and the generated-program tests joined it

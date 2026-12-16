@@ -100,22 +100,8 @@ one variable gets results from the wrong runtime.
 job runs it until the conformance suite needs the compiler in CI, by the
 human's ruling of 2026-11-15.
 
-### Moving the pin
-
-The pin moves forward to a newer nightly
-([semantics.md](semantics.md#the-reference)) in one PR, which:
-
-- updates `scripts/install-mojo.sh`, the decision log,
-  [semantics.md](semantics.md#the-reference), `MojoGrimoire.referenceMojo`
-  and the version that the spec's introduction names
-  ([spec.md](spec.md#the-spec-documents-the-language));
-- records the whole suite again with `scripts/conformance.py record`;
-- passes the [level sweep](#optimization-levels),
-  `scripts/conformance.py levels`;
-- builds each program of [the parse rejections](conformance-parse-rejections.md)
-  again and compares its first error with their list.
-- checks each entry of the spec's Appendix A again against the new pin
-  ([spec.md](spec.md#appendix-a)).
+How the pin moves, and what may disagree after a move, is
+[conformance-pin.md](conformance-pin.md).
 
 ## The suite
 
@@ -154,7 +140,9 @@ compares the model's executable with every recorded result: how the run
 ended, the lines printed, and the class of a rejection. A run-time failure's
 lines are compared, but not its kind, which the compiler does not name. A
 disagreement passes only when `tests/conformance/known.json` lists the
-program with its decision-log entry, a compiler bug. The first results were recorded on
+program with its decision-log entry, a compiler bug, or when
+`behind.json` lists it
+[since the pin moved](conformance-pin.md#programs-on-which-the-model-is-behind). The first results were recorded on
 2026-11-16 (#25), with every program agreeing, and the hook no longer
 passes `--allow-unrecorded`: a program with no recorded result fails it, so
 a new program is recorded before it is committed.
@@ -251,7 +239,7 @@ unrecorded
 `-O0`, `-O1`, `-O2` and `-O3` and with `-D ASSERT=all`, lists each program
 whose result differs between them with the ruled entry that names it, and
 fails when a program that no ruled compiler bug names differs. It runs
-whenever the pin moves ([moving the pin](#moving-the-pin)), by hand, where
+whenever the pin moves ([moving the pin](conformance-pin.md#the-move)), by hand, where
 the compiler is installed, on 4 programs at a time unless `--jobs N` says
 otherwise. No hook or CI job runs it, since it needs the compiler and took
 35 minutes on the 740 programs of 2026-11-21. A difference in which the

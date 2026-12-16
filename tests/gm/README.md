@@ -102,7 +102,7 @@ Each example uses its own inputs and obtains its result from the pin.
 [propagation]: https://github.com/modular/modular/blob/b4794783dc2b324a550f64f0b5455f417fec81ab/KGEN/test/mojo-integration/error_handling.mojo
 [finally]: https://github.com/modular/modular/blob/b4794783dc2b324a550f64f0b5455f417fec81ab/KGEN/test/mojo-integration/try_finally.mojo
 
-When [moving the pin](../../docs/decisions/conformance.md#moving-the-pin),
+When [moving the pin](../../docs/decisions/conformance-pin.md#the-move),
 record the entire set again on the machine with the reference compiler.
 From the repository root, use a fresh directory outside the checkout.
 
