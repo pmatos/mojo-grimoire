@@ -407,6 +407,7 @@ def load_tests(loader, tests, _pattern):
     """Runs the tests of GM, patterns and probe sweep with the
     runner's, under its hook."""
     import test_conformance_cases
+    import test_conformance_claims
     import test_conformance_differ
     import test_conformance_gm
     import test_conformance_lists
@@ -415,6 +416,7 @@ def load_tests(loader, tests, _pattern):
     import test_sweep
 
     tests.addTests(loader.loadTestsFromModule(test_conformance_cases))
+    tests.addTests(loader.loadTestsFromModule(test_conformance_claims))
     tests.addTests(loader.loadTestsFromModule(test_conformance_differ))
     tests.addTests(loader.loadTestsFromModule(test_conformance_gm))
     tests.addTests(loader.loadTestsFromModule(test_conformance_lists))

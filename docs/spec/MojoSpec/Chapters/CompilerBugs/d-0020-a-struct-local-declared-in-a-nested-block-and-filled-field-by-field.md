@@ -13,9 +13,8 @@ def main():                  # Pair has the fields x: Int and y: Int
 ```
 
 The compiler crashes on a struct local declared without a value inside a
-loop or `if` body and given its fields one by one; in an `if` body with
-no `return`, it builds the program at its default level and rejects it
-at `-O0`. The specification runs it as the compiler runs the same loop with
+loop body and given its fields one by one. In an `if` body, it builds the
+program at its default level and rejects it at `-O0`. The specification runs it as the compiler runs the same loop with
 `p = Pair(1, 2)` in place of the two field stores. It prints `1 2`, `1 2`, `2`.
 Replacing the `while` and its counter with `for _ in range(2):` and
 omitting `print(i)` gives the same crash at both levels. The specification

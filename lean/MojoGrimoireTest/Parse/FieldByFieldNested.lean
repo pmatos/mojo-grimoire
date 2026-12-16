@@ -42,8 +42,8 @@ private def inMain (ls : List String) : Option Outcome :=
     "        print(p.x, p.y)", "    print(i)"] ==
   some (.finished ["1 2", "1 2", "2"])
 
--- Complete in an `if` body that ends in `return`: the pin crashes at its
--- default level, and `-O0` reports a dominance error.
+-- Complete in an `if` body that ends in `return`: the pin's default level
+-- prints `1`, and `-O0` reports a dominance error.
 #guard inMain ["    var i = 0", "    if i == 0:", "        var p: Pair", "        p.x = 1",
     "        p.y = 2", "        print(p.x)", "        return", "    print(i)"] ==
   some (.finished ["1"])

@@ -144,7 +144,8 @@ private def verdict (ls : List String) : Option (Name × CheckError) :=
 -- #86. A reference with several origins, returned through `ref`
 -- parameters, is borrowed immutably beside a `read` argument: the
 -- compiler accepts each of these, and prints `drop 5`, `drop 1`, `1`,
--- `drop 1`.
+-- `drop 1`. In the last one `a` is a parameter, which lives until `main`'s
+-- call ends, so `1` comes before both `drop 1`.
 private def choices : List String := [
   "def total(a: Int, b: Int) -> Int:",
   "    return a + b",

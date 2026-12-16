@@ -40,8 +40,9 @@ One PR moves the pin. It starts only when
    agrees.
 7. Check each entry of the spec's Appendix A again, and add one for each new
    gap ([spec.md](spec.md#appendix-a)).
-8. Check what the comments of the tests say about the compiler again, since
-   no hook does.
+8. Run `scripts/conformance_claims.py`, which lists the tests whose
+   [claims about the compiler](#claims-in-the-tests) may no longer hold, and
+   correct their comments.
 9. Sort the programs that now disagree by cause, and file an issue for each
    cause. List the programs in `behind.json`.
 
@@ -57,7 +58,7 @@ until it merges. The human had chosen that for #1392 (#1393), and the ruling
 on #1427 replaces it.
 
 Two more parts of the ruling are still to come (#1427): a scheduled run of
-the suite on new nightlies, and scripts for steps 7 and 8.
+the suite on new nightlies, and a script for step 7.
 
 ## Parse rejections
 
@@ -132,3 +133,22 @@ ruled this on 2026-12-15 (#1427, #1408).
 
 Rejected: fixing every wrong order of errors that a review finds before the
 merge, which took most of the time of #1392.
+
+## Claims in the tests
+
+Many comments in `lean/MojoGrimoireTest/` say what the compiler does with the
+program of a `#guard`. No build checks them, since the guard runs only the
+model. `scripts/conformance_claims.py --old WRAPPER --new WRAPPER` takes both
+compilers, so install the new one beside the old one. It collects every
+program that a guard parses, builds and runs it with both at the default
+level, and prints each guard with a changed result under its comment.
+Whether the comment still holds is for the reader to say. Check claims about
+`-O0` by hand.
+
+It also lists the guards of which no program ran, such as those that build a
+program directly, in the modules that name the compiler. Check those by hand,
+and the claims in the decision pages too. It needs the Lean package built at
+the same commit.
+
+Rejected: recording the compiler's result for each guard, as the suite does.
+That would keep thousands of results that only a move of the pin reads.
