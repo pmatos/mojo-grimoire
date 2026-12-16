@@ -112,7 +112,7 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
       | .error _ => []
     let pre := diff d.1 gone
     let copies := copyDrops ctx e args pre
-    let r := elabOps ctx args (union d.2.2 gone) [] copies (setterCallee f)
+    let r := elabOps ctx args (union d.2.2 gone) [] copies (operandOrder f)
     .opAt ctx top e (.call f r.out) r.uses (diff pre copies.flatten) (diff d.2.1 gone) r.dropped
       (union gone r.transferred)
   | .method p m args =>
@@ -207,22 +207,23 @@ read later, while what those after it and the literals after it use lives
 they are read, while what the later operands read then lives
 (`argLoads`), but its elements are evaluated in turn (`elabLate`). Among
 the elements of a literal that stands (`Ctx.inTurn`), a literal is built
-in its turn instead, while what the later elements use lives. In a
-subscript assignment, `setter`, a literal assigned is built first
-(`readAfter`, `assigned`). -/
+in its turn instead, while what the later elements use lives. A subscript
+assignment builds the literal assigned first, and a reflected operator
+reads its right operand first (`readAfter`, `assigned`, `afterRest`). -/
 def elabOps (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place) := [])
-    (setter := false) : Elaborated (List Expr) :=
+    (order : OperandOrder := .written) : Elaborated (List Expr) :=
   match es with
   | [] => ⟨[], [], [], []⟩
   | e :: rest =>
     let turn := ctx.inTurn e
     let held' := if isGetter ctx.prog e then union held (placeUses ctx [e])
       else if turn then held else union held (literalReads ctx e)
-    let rs := elabOps ctx rest after held' copies.tail setter
+    let last := if isGetter ctx.prog e then placeUses ctx [e] else literalReads ctx e
+    let rs := elabOps ctx rest (afterRest order after last) held' copies.tail order
     let due := copies.headD []
     let late := ctx.plain
-    let next := readAfter setter (rest.filter (!ctx.inTurn ·))
-    let r := if assigned setter e rest then elabExpr (ctx.valueOf e) false e (union after held)
+    let next := readAfter ctx.prog order (rest.filter (!ctx.inTurn ·))
+    let r := if assigned order e rest then elabExpr (ctx.valueOf e) false e (union after held)
       else if turn then elabExpr ctx false e (union (union after held) rs.uses)
       else if isGetter ctx.prog e then
         elabLate late e (union after (union (getterKeeps ctx e) (lateUses ctx next)))

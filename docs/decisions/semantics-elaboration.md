@@ -238,8 +238,7 @@ where its temporaries were never filled.
   late getter of `x[0]` if nothing else reads it. In `f(x[0], y, z[0])`
   it dies between the getters. For several copies the last one counts.
   The getter's receiver, places still needed by another operand and
-  pending transfers stay live. The model still takes the copy before
-  an earlier getter can change its source (#1148).
+  pending transfers stay live.
 - The values that a call made die the last made first (#199). They are
   the temporaries that it borrows, made as its arguments are evaluated,
   left to right; the hidden variables of the temporary origin arguments

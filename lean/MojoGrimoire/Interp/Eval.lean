@@ -184,11 +184,11 @@ def loadGetter (prog : Program) (fuel : Nat) (env : Env) (fd : FunDecl) (args : 
     pure r
 
 /-- The arguments of a call read (`loadPending`). -/
-def loadArgs (prog : Program) (fuel : Nat) (env : Env) (ps : List Pending) :
-    EvalM (List Arg) :=
+def loadArgs (prog : Program) (fuel : Nat) (env : Env) (ps : List Pending)
+    (reflected := false) : EvalM (List Arg) :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => nested 1 <| loadPending (loadArg prog n env) (destroy prog n) ps
+  | n + 1 => nested 1 <| loadPending (loadArg prog n env) (destroy prog n) ps reflected
 
 /-- The argument that the pending argument `p` gives once it is read. -/
 def loadArg (prog : Program) (fuel : Nat) (env : Env) (p : Pending) : EvalM Arg :=
@@ -272,7 +272,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
           finishValue v
       | none, some fd, _, _ => do
         let ps ← evalArgs prog n env (callParams fd args) args [] (setterCallee f)
-        let as ← loadArgs prog n env ps
+        let as ← loadArgs prog n env ps (reflectedCallee f)
         dropAll prog n env pre
         callFun prog n fd as fun r as => fin 0 ps (pure r.owned) as
       | none, none, "print", args =>

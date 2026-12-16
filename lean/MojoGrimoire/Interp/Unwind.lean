@@ -4,7 +4,9 @@ import MojoGrimoire.Interp.Args
 Loading the operands of an operation when a load may raise. The getter of a
 subscript read late runs once every operand is evaluated. If it raises, the
 operation never takes the values that its other operands have made, so they
-are destroyed before the error goes on (#782).
+are destroyed before the error goes on (#782). Values made in the index of
+another pending subscript, or returned by an earlier getter of the same
+literal, are not destroyed yet (#1489).
 -/
 
 namespace MojoGrimoire.Interp
@@ -19,19 +21,8 @@ def searchTemps : Operand → List Value
   | .literal os _ => os.flatMap searchTemps
   | _ => []
 
-/-- Release search temporaries before propagating a failed lookup or
-a raise from one of the bounds. Restore the stack budget first. -/
-def dropOnRaise {α : Type} (drop : Value → EvalM Unit) (ts : Thunk (List Value)) (action : EvalM α) :
-    EvalM α := do
-  let d := (← get).depth
-  tryCatch action fun
-    | s@(.raised _) => do
-      modify ({ · with depth := d })
-      ts.get.forM drop
-      throw s
-    | s => throw s
-
-/-- Runs `x`. If it raises, runs `release` before the error goes on. -/
+/-- Runs `x`. If it raises, runs `release` before the error goes on, with
+the stack budget that `x` had. -/
 def releasing {α : Type} (release : EvalM Unit) (x : EvalM α) : EvalM α := do
   let depth := (← get).depth
   tryCatch x fun
@@ -41,21 +32,28 @@ def releasing {α : Type} (release : EvalM Unit) (x : EvalM α) : EvalM α := do
       throw s
     | s => throw s
 
+/-- Release search temporaries before propagating a failed lookup or
+a raise from one of the bounds. -/
+def dropOnRaise {α : Type} (drop : Value → EvalM Unit) (ts : Thunk (List Value)) (action : EvalM α) :
+    EvalM α :=
+  releasing (do ts.get.forM drop) action
+
 /-- Reads `xs` with `load` by `rank`, as `loadFirst` does. If a load raises,
 destroys what the loads before it made, the last one first, with
 `dropLoaded`, then what the evaluation of the others made, from the last
 one, with `dropPending`. -/
 def loadOrRelease {α β : Type} (rank : α → Nat) (load : α → EvalM β)
-    (dropLoaded : α → β → EvalM Unit) (dropPending : α → EvalM Unit) (xs : List α) :
-    EvalM (List β) := do
+    (dropLoaded : α → β → EvalM Unit) (dropPending : α → EvalM Unit) (xs : List α)
+    (reflected := false) : EvalM (List β) := do
+  let order := if reflected then xs.zipIdx.reverse else xs.zipIdx
   let mut out : Array (Option β) := xs.toArray.map fun _ => none
   let mut made : List (α × β) := []
-  for r in [0, 1, 2, 3] do
-    for (x, i) in xs.zipIdx do
+  for r in [1, 2, 3] do
+    for (x, i) in order do
       if rank x == r then
-        let pending := ((xs.zip out.toList).filter (·.2.isNone)).reverse
         let release := do
           made.forM fun (x, y) => dropLoaded x y
+          let pending := ((xs.zip out.toList).filter (·.2.isNone)).reverse
           pending.forM fun (x, _) => dropPending x
         let y ← releasing release (load x)
         out := out.set! i (some y)
@@ -79,10 +77,11 @@ def dropPendingArg (destroy : Value → EvalM Unit) : Pending → EvalM Unit
 /-- The arguments of a call read from `ps`, by `Pending.rank`, which releases
 what the call has made if a getter raises. -/
 def loadPending (load : Pending → EvalM Arg) (destroy : Value → EvalM Unit)
-    (ps : List Pending) : EvalM (List Arg) :=
+    (ps : List Pending) (reflected := false) : EvalM (List Arg) :=
   if ps.any (·.rank == 1) then
     loadOrRelease Pending.rank load (fun _ => dropArg destroy) (dropPendingArg destroy) ps
-  else loadFirst Pending.rank load ps
+      reflected
+  else loadFirst Pending.rank load ps reflected
 
 /-- Evaluate the operands of a fieldwise initializer in order and load
 them by field rank. Narrow the values as they enter the struct. -/

@@ -32,7 +32,7 @@ def beforeFirst (prog : Program) (es : List Expr) (due : List Place) : List (Lis
 
 /-- A call's argument load order and the places copied into its receiver
 if it takes one by value. A fieldwise initializer copies only the struct
-fields at this point (`LoadOrder.rank`). -/
+fields among its getters (`LoadOrder.rank`). -/
 def copyInputs (ctx : Ctx) : Expr → LoadOrder × List Place
   | .call f _ =>
     let ps := ((callSig ctx.prog f).toOption.map (·.params)).getD []
@@ -48,18 +48,20 @@ def copyInputs (ctx : Ctx) : Expr → LoadOrder × List Place
 /-- The order of last copies pending at each getter. A copy after a
 getter waits for a later getter. The receiver of a getter and a place
 that a later operand loads remain live. A plain read, even earlier in
-the argument list, loads after the getters. -/
+the argument list, loads after the getters. The operands of a reflected
+operator are loaded from the right. -/
 def copyGroups (ctx : Ctx) (src : Expr) (args : List Expr) : List (List Place) := Id.run do
   let (order, receiver) := copyInputs ctx src
   let pending := args.zipIdx.map fun (e, i) =>
     let getter := loadsGetter ctx.prog e
-    let copy := !getter && (order.rank ctx.prog i e == 0 || wrapLiteral e) && !(e matches .transfer _)
+    let copy := !getter && (order.rank ctx.prog i e == 1 || wrapLiteral e) && !(e matches .transfer _)
     (getter, copy, loadUses ctx e)
   let ordinary := pending.filter (fun (g, c, _) => !g && !c) |>.flatMap (·.2.2)
+  let loads := if order.isReflected then (pending.zip args).reverse else pending.zip args
   let mut copied := receiver
   let mut out := []
-  let mut remaining := pending
-  for ((getter, copy, slots), e) in pending.zip args do
+  let mut remaining := loads.map (·.1)
+  for ((getter, copy, slots), e) in loads do
     remaining := remaining.tail
     if copy then copied := diff copied slots ++ slots
     if getter && !copied.isEmpty then
@@ -71,7 +73,7 @@ def copyGroups (ctx : Ctx) (src : Expr) (args : List Expr) : List (List Place) :
       copied := diff copied due
       out := due :: out
     else out := [] :: out
-  return out.reverse
+  return if order.isReflected then out else out.reverse
 
 /-- Restrict the groups before getters to a call's actual pre-call
 releases. Slots that are live later, borrowed or moved cannot occur.

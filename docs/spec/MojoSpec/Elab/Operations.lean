@@ -58,7 +58,8 @@ is made explicit in its turn instead, as an operation of its own: what
 it last uses dies once it is built, before the next element is
 evaluated. The literal that a subscript assignment assigns is made
 explicit as such a value is, while what the index reads lives
-(`assigned`). A `var` argument
+(`assigned`). The right operand of a reflected operator is read before
+what the left one reads late (`afterRest`). A `var` argument
 that is a transfer is not destroyed with the operands: the call moves it
 once they are read (`transferredArgs`), and it stays live until then. A
 subscript read late is read only
@@ -146,11 +147,11 @@ MojoGrimoire.Elab.droppedIn 10146276379004629903
 
 MojoGrimoire.Elab.droppedList 15373149855560703649
 
-MojoGrimoire.Elab.elabExpr 14427367520430395498
+MojoGrimoire.Elab.elabExpr 109879987363900601
 
-MojoGrimoire.Elab.elabOps 10086151638601055853
+MojoGrimoire.Elab.elabOps 17245862948684412851
 
-MojoGrimoire.Elab.elabLate 18069984189636544207
+MojoGrimoire.Elab.elabLate 10936960588329611248
 
 MojoGrimoire.Elab.elabPlace 14691967027537707034
 

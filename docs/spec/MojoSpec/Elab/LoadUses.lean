@@ -28,8 +28,12 @@ When the getter returns a reference, what the reference points into
 lives until the operation is done (`getterKeeps`).
 :::
 
-:::readable MojoGrimoire.Elab.readAfter MojoGrimoire.Elab.assigned
-*Definition: the literal that a subscript assignment assigns.* In
+:::readable MojoGrimoire.Elab.OperandOrder MojoGrimoire.Elab.operandOrder MojoGrimoire.Elab.readAfter MojoGrimoire.Elab.afterRest MojoGrimoire.Elab.assigned
+*Definition: calls that read their operands in another order.* A
+reflected operator, such as `a + b` that calls `b.__radd__(a)`, reads its
+right operand first. What a getter or a literal on its left reads lives
+until the right operand is read (`afterRest`), and only a plain operand
+on the right is read after them (`readAfter`). In
 `q[i] = [...]` the literal is made explicit as the value of a declaration
 is. It is built before anything in the index is read, so what the index
 reads lives until after that, and nothing that the literal reads needs
@@ -57,7 +61,13 @@ MojoGrimoire.Elab.lateUses 1992672708096596675
 
 MojoGrimoire.Elab.getterKeeps 13116772467589869269
 
-MojoGrimoire.Elab.readAfter 17496334519632451807
+MojoGrimoire.Elab.readAfter 14296100261293051790
 
-MojoGrimoire.Elab.assigned 9954480191526014490
+MojoGrimoire.Elab.assigned 3472538659271155838
+
+MojoGrimoire.Elab.OperandOrder 373905325063487478
+
+MojoGrimoire.Elab.operandOrder 9992642939123793369
+
+MojoGrimoire.Elab.afterRest 13091506697450076157
 ```

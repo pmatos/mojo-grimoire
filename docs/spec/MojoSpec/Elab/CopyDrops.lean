@@ -27,6 +27,7 @@ pass to that first getter.
 A method taking its receiver by value may copy it first. A call may
 copy arguments into `var` parameters, or into struct fields of a
 `@fieldwise_init` construction. Consider these copies in operand order,
+from the right for a reflected operator,
 counting each source at its last copy. The next late getter releases
 the originals in that order. A literal that copies a place as it is
 built counts as such a copy. In `f(x[0], y, z[0])` a last copy of `y`
@@ -51,9 +52,9 @@ MojoGrimoire.Elab.loadsGetter 12160027439382881829
 
 MojoGrimoire.Elab.beforeFirst 15679191578967543852
 
-MojoGrimoire.Elab.copyInputs 6392446609217183000
+MojoGrimoire.Elab.copyInputs 14765781207415157130
 
-MojoGrimoire.Elab.copyGroups 8420767425713625775
+MojoGrimoire.Elab.copyGroups 7949886783237421871
 
 MojoGrimoire.Elab.copyDrops 12746599603933944818
 

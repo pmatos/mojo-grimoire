@@ -55,6 +55,13 @@ theorem indexExpr_congr (ctx : Ctx) (e : Expr) {k k' : List Place} (h : SameMemb
     indexExpr ctx e k b i due defer = indexExpr ctx e k' b i due defer := by
   simp only [indexExpr, indexEarly_congr ctx e i h b]
 
+/-- What lives past an operand depends on the members of the slots live, not on their order. -/
+theorem afterRest_congr (order : OperandOrder) {A A' : List Place} (h : SameMembers A A')
+    (uses : List Place) : SameMembers (afterRest order A uses) (afterRest order A' uses) := by
+  unfold afterRest
+  split
+  · exact SameMembers.union h (SameMembers.refl _)
+  · exact h
 
 mutual
 /-- *Theorem: elaboration reads only which slots are live.* An elaborated expression depends on
@@ -123,8 +130,8 @@ termination_by structural e
 /-- Elaborated operands depend on the members of the slots live once they are read and of those
 the subscripts read late before them use. -/
 theorem elabOps_congr (ctx : Ctx) (es : List Expr) {A A' H H' : List Place} (h : SameMembers A A')
-    (hh : SameMembers H H') {copies : List (List Place)} {setter : Bool} :
-    elabOps ctx es A H copies setter = elabOps ctx es A' H' copies setter := by
+    (hh : SameMembers H H') {copies : List (List Place)} {order : OperandOrder} :
+    elabOps ctx es A H copies order = elabOps ctx es A' H' copies order := by
   match es with
   | [] => simp only [elabOps]
   | e :: rest =>
@@ -133,7 +140,7 @@ theorem elabOps_congr (ctx : Ctx) (es : List Expr) {A A' H H' : List Place} (h :
     rw [elabExpr_congr (ctx.valueOf e) false e (SameMembers.union h hh)]
     cases ht : ctx.inTurn e <;> cases hg : isGetter ctx.prog e <;>
       (try simp only [Bool.false_eq_true, ↓reduceIte]) <;>
-      (first | rw [elabOps_congr ctx rest h (hu _)] | rw [elabOps_congr ctx rest h hh]) <;>
+      (first | rw [elabOps_congr ctx rest (afterRest_congr order h _) (hu _)] | rw [elabOps_congr ctx rest (afterRest_congr order h _) hh]) <;>
       cases hl : lateValue ctx.prog e <;> (try simp only [Bool.false_eq_true, ↓reduceIte]) <;>
       (try cases hw : (wrapLiteral e || !(copies.headD []).isEmpty)) <;> (try simp only [Bool.false_eq_true, ↓reduceIte]) <;>
       first

@@ -37,7 +37,12 @@ read. A subscript `p[i]` of a struct that declares `__getitem__` and
 of its own kind: Mojo locates its receiver and evaluates its index in
 order, but calls the getter only when it reads the operand
 (`MojoGrimoire.Check.lateGetter`), before it reads the operation's other
-operands, but after it copies the arguments of `var` parameters
+operands. A place copied into a `var` parameter, or into a struct field
+of a `@fieldwise_init` construction, is copied in the same pass
+(`Operand.copyRank`): in `gv(x[0], x)` the getter runs before `x` is
+copied, and in `vg(x, x[0])` after it. An operator that calls the
+reflected method of its right operand, such as `__radd__`, evaluates its
+operands left to right, but reads the right one first in each pass
 (`loadFirst`). The operand of a unary operator, and those of `and` and
 `or`, are read at once. A value used by value, such as an `Int`, a
 `Bool` or a `TrivialRegisterPassable` struct, passed to a `read`
@@ -105,13 +110,14 @@ temporary slot. A borrowed integer literal receives its copy after the
 remaining arguments have been evaluated.
 :::
 
-:::readable MojoGrimoire.Interp.Operand.literalRank MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.literalValues MojoGrimoire.Interp.literalValue MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst MojoGrimoire.Interp.loadPair
+:::readable MojoGrimoire.Interp.Operand.literalRank MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.Operand.copyRank MojoGrimoire.Interp.literalValues MojoGrimoire.Interp.literalValue MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst MojoGrimoire.Interp.loadPair
 *Definition: reading the operands.* An operation's operands are read in
-four rounds, each in order: the copies into `var` parameters, and into
-struct fields of a `@fieldwise_init` construction, then the subscripts
-read late, whose getters Mojo calls then, and the literals, which are
-built then, then the other operands, and last the places that transfers
-move, once every other operand is read. So in `f([a], w[i])` the literal
+three rounds, each in order. The first has the subscripts read late,
+whose getters Mojo calls then, the literals, which are built then, and
+the copies into `var` parameters and into struct fields of a
+`@fieldwise_init` construction. The second has the other operands, and
+the third the places that transfers move. In a call of a reflected
+operator each round starts with the right operand. So in `f([a], w[i])` the literal
 is built before the getter of `w` is called, and in `f(w[i], [a])` after
 it. The two operands of an operator are read in the same rounds, but a
 literal on the left is built after the getter of a subscript read late on
@@ -140,15 +146,15 @@ MojoGrimoire.Interp.lateCall 10207566575262037757
 
 MojoGrimoire.Interp.Operand.rank 18208549471019938812
 
-MojoGrimoire.Interp.Pending.rank 7849093599723314475
+MojoGrimoire.Interp.Pending.rank 18051535137587745592
 
-MojoGrimoire.Interp.fieldRank 13542787346880195379
+MojoGrimoire.Interp.fieldRank 16652911583662806530
 
-MojoGrimoire.Interp.loadFirst 12497056059300213186
+MojoGrimoire.Interp.loadFirst 4521535254080677873
 
 MojoGrimoire.Interp.Operand.literalRank 10517400050444779038
 
-MojoGrimoire.Interp.literalValues 8249149869351077566
+MojoGrimoire.Interp.literalValues 6737774333943732913
 
 MojoGrimoire.Interp.literalValue 18109538120776277915
 
@@ -156,7 +162,9 @@ MojoGrimoire.Interp.lateTemp 1522411562071128990
 
 MojoGrimoire.Interp.standingOperand 15857592660111827329
 
-MojoGrimoire.Interp.loadPair 14516806899521364298
+MojoGrimoire.Interp.loadPair 3958926803478303354
 
 MojoGrimoire.Interp.assignedOperand 5250674995682874849
+
+MojoGrimoire.Interp.Operand.copyRank 11596029457856042705
 ```

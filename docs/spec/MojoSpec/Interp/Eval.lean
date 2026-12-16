@@ -117,8 +117,9 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   when it is read. An operator, a call, a construction and `print` call
   the getters of the subscripts read late among their operands, and
   build the literals, in operand order, before
-  they read the others, but the copies into `var` parameters and into
-  struct fields of a `@fieldwise_init` construction, which come first
+  they read the others. The copies into `var` parameters and into
+  struct fields of a `@fieldwise_init` construction are made in that
+  pass too, and a reflected operator starts with its right operand
   (`loadFirst`, `loadPair`); if a getter raises, the values made for the
   operation are destroyed first (`loadPending`); a `var` or `deinit` argument and receiver that are
   transfers are moved last of all, after the other operands. The operand of
@@ -265,9 +266,9 @@ MojoGrimoire.Interp.evalOperand 10359337265572181123
 
 MojoGrimoire.Interp.loadOperand 1034608085779479766
 
-MojoGrimoire.Interp.loadGetter 8590493990814700013
+MojoGrimoire.Interp.loadGetter 6617640949640881298
 
-MojoGrimoire.Interp.loadArgs 7420609979189042304
+MojoGrimoire.Interp.loadArgs 18444698794563953665
 
 MojoGrimoire.Interp.loadArg 18238446453365895077
 
@@ -277,7 +278,7 @@ MojoGrimoire.Interp.evalArgs 8039192418681628559
 
 MojoGrimoire.Interp.callFun 12665040619795759761
 
-MojoGrimoire.Interp.evalCall 13361467671159986668
+MojoGrimoire.Interp.evalCall 891754270538607689
 
 MojoGrimoire.Interp.evalListArg 721504338194819631
 

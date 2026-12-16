@@ -98,31 +98,41 @@ def Operand.rank : Operand → Nat
   | .moved .. => 3
   | _ => 2
 
+/-- When the operand `o`, whose value is copied into a `var` parameter or a
+struct field, is read: a place is copied as a subscript read late is
+called, `1`, in operand order (#1148), and any other as `Operand.rank`
+says. -/
+def Operand.copyRank : Operand → Nat
+  | .loc _ => 1
+  | o => o.rank
+
 /-- When the pending argument `p` is read among its call's: a copy into a
-`var` parameter first, `0`, then a subscript read late, then any other,
-and last a transfer, which moves once every argument is read. -/
+`var` parameter, a subscript read late and a literal, `1`, in operand
+order, then any other, and last a transfer, which moves once every argument
+is read. -/
 def Pending.rank : Pending → Nat
-  | .copy o => if o.rank == 1 then 1 else if o.rank == 3 then 3 else 0
+  | .copy o => o.copyRank
   | .load o | .temp o | .literal o _ => o.rank
   | .arg _ => 2
   | .move _ => 3
 
 /-- When the operand `o` of the field of type `t` of a `@fieldwise_init`
-construction is read: like an argument, copied first into a struct field,
-and a transfer last. -/
+construction is read: like an argument, which a struct field copies. -/
 def fieldRank (o : Operand) (t : Ty) : Nat :=
-  if o.rank == 3 then 3 else if o.rank == 1 then 1 else if t matches .struct _ then 0 else 2
+  if t matches .struct _ then o.copyRank else o.rank
 
-/-- Reads `xs` with `load`, by `rank`, each rank in order: Mojo copies into
-`var` parameters, calls the getters of the subscripts read late, and reads
-the other operands, in that order (#191), then moves the places that
-transfers take, once every argument is read. -/
-def loadFirst {α β : Type} (rank : α → Nat) (load : α → EvalM β) (xs : List α) :
-    EvalM (List β) := do
+/-- Reads `xs` with `load`, by `rank`, each rank in order: Mojo calls the
+getters of the subscripts read late, builds literals and copies into `var`
+parameters (#191, #782, #1148), reads the other operands, and then moves the
+places that transfers take, once every argument is read. A `reflected`
+operator reads each rank from its right operand. -/
+def loadFirst {α β : Type} (rank : α → Nat) (load : α → EvalM β) (xs : List α)
+    (reflected := false) : EvalM (List β) := do
   if xs.all (rank · == 2) then return ← xs.mapM load
+  let order := if reflected then xs.zipIdx.reverse else xs.zipIdx
   let mut out : Array (Option β) := xs.toArray.map fun _ => none
-  for r in [0, 1, 2, 3] do
-    for (x, i) in xs.zipIdx do
+  for r in [1, 2, 3] do
+    for (x, i) in order do
       if rank x == r then out := out.set! i (some (← load x))
   pure (out.toList.filterMap id)
 

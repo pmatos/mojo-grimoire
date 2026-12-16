@@ -77,17 +77,38 @@ it returns a value. -/
 def getterKeeps (ctx : Ctx) (e : Expr) : List Place :=
   if lateValue ctx.prog e then [] else (locOperand ctx e false).1
 
-/-- The operands after one of a call's, `rest`, that are read after it. In a
-subscript assignment, `setter`, a literal assigned is built before the
-index is read. -/
-def readAfter (setter : Bool) (rest : List Expr) : List Expr :=
-  if setter && rest.length == 1 && rest.any standingLiteral then [] else rest
+/-- How a call reads its operands once they are evaluated, beyond `loadRank`:
+as they are written; as the subscript assignment `q[i] = e`, which builds a
+literal `e` before it reads the index; or as a `reflected` operator, whose
+method takes the right operand first. Its getters are called, its literals
+built and its copies made from right to left. -/
+inductive OperandOrder where
+  | written | assignment | reflected
+  deriving DecidableEq
+
+/-- How a call of `f` reads its operands. -/
+def operandOrder (f : Name) : OperandOrder :=
+  if setterCallee f then .assignment else if reflectedCallee f then .reflected else .written
+
+/-- The operands after one of a call's, `rest`, that are read after it, when
+it is a literal or a subscript read late. -/
+def readAfter (prog : Program) (order : OperandOrder) (rest : List Expr) : List Expr :=
+  match order with
+  | .written => rest
+  | .assignment => if rest.length == 1 && rest.any standingLiteral then [] else rest
+  | .reflected => rest.filter fun e => !(isGetter prog e || wrapLiteral e)
+
+/-- The slots live once the operands after one are read, given those live
+once all are, `after`, and what that one reads late, `uses`: a reflected
+operator reads it after them. -/
+def afterRest (order : OperandOrder) (after uses : List Place) : List Place :=
+  if order = .reflected then union after uses else after
 
 /-- Whether the operand `e` of a call, with `rest` after it, is the literal
-that a subscript assignment, `setter`, assigns. It is made explicit as the
+that a subscript assignment assigns. It is made explicit as the
 value of a declaration is (`Ctx.valueOf`), while what the index reads
 lives. -/
-def assigned (setter : Bool) (e : Expr) (rest : List Expr) : Bool :=
-  setter && rest.isEmpty && standingLiteral e
+def assigned (order : OperandOrder) (e : Expr) (rest : List Expr) : Bool :=
+  order = .assignment && rest.isEmpty && standingLiteral e
 
 end MojoGrimoire.Elab

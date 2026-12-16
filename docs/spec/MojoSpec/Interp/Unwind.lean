@@ -18,7 +18,9 @@ destroyed before the error goes on. What the getter and its index use
 last dies first (`releasing`). Those already built or copied for the
 operation die next, the last made first. The elements of one literal
 die in their order. Then the values die that the evaluation of the other
-operands made, again the last made first. A variable that was still to be
+operands made, again the last made first. A value made in the index of
+another subscript read late, or returned by an earlier getter of the same
+literal, is not destroyed yet (Appendix A). A variable that was still to be
 moved keeps its value and dies at the end of its own scope. In
 `f([C(1)], e[0])`, where the getter of `e` raises, the list that holds
 `C(1)` is already built, and `C(1)` is destroyed before a handler runs.
@@ -35,17 +37,17 @@ call are.
 ```pins
 MojoGrimoire.Interp.searchTemps 11827158457213426093
 
-MojoGrimoire.Interp.loadOrRelease 17721886170319410418
+MojoGrimoire.Interp.loadOrRelease 12202228350819610946
 
 MojoGrimoire.Interp.dropArg 5308077904424387768
 
 MojoGrimoire.Interp.dropPendingArg 9657809694139182340
 
-MojoGrimoire.Interp.loadPending 11495041362948854933
+MojoGrimoire.Interp.loadPending 17008697742396349232
 
-MojoGrimoire.Interp.fieldwiseValue 6968187469502423385
+MojoGrimoire.Interp.fieldwiseValue 7600084650058775163
 
-MojoGrimoire.Interp.dropOnRaise 4333757272236511293
+MojoGrimoire.Interp.dropOnRaise 11565306323666702791
 
-MojoGrimoire.Interp.releasing 7850869291647379489
+MojoGrimoire.Interp.releasing 392499286948777394
 ```

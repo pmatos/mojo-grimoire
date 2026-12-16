@@ -74,7 +74,7 @@ MojoGrimoire.Elab.MustCtx.op 5257033566746612318
 
 MojoGrimoire.Elab.MustCtx.expr 4850923868334065905
 
-MojoGrimoire.Elab.MustCtx.ops 9312439638746728206
+MojoGrimoire.Elab.MustCtx.ops 10963477465060788324
 
 MojoGrimoire.Elab.MustCtx.late 4801487277036273671
 

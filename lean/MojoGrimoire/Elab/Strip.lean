@@ -161,14 +161,14 @@ termination_by structural e
 
 /-- Elaborating operands only inserts drops. -/
 theorem stripExprs_elabOps (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place))
-    {setter : Bool} :
-    stripExprs (elabOps ctx es after held copies setter).out = stripExprs es := by
+    {order : OperandOrder} :
+    stripExprs (elabOps ctx es after held copies order).out = stripExprs es := by
   match es with
   | [] => simp [elabOps, stripExprs]
   | e :: rest =>
     simp only [elabOps]
     split <;> (try split) <;> (try split) <;> (try split) <;>
-      simp [stripExprs, stripExpr_elabExpr, stripExpr_elabLate, stripExprs_elabOps ctx rest after]
+      simp [stripExprs, stripExpr_elabExpr, stripExpr_elabLate, stripExprs_elabOps ctx rest (afterRest order after _)]
 termination_by structural es
 
 /-- Elaborating an operand read late, a subscript or a literal, only

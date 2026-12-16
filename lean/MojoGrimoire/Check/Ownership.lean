@@ -271,17 +271,17 @@ direct transfers move before those moves. `recheckLiterals` has already
 validated such places against the changes made while evaluating operands. -/
 def checkGetterLoads (prog : Program) (es : List Expr) (order : LoadOrder) : CheckM Unit := do
   let moves := literalTransfers es ++ (match order with | .source ps => ps | _ => [])
-  for rank in [0, 1, 2] do
+  for step in order.steps do
     let mut i := 0
     for _member : e in es do
-      if order.rank prog i e == rank then
+      if order.step prog i e == step then
         let moved := (order matches .source _) && (match e with
           | .place p => moves.any (overlaps · p)
           | _ => false)
         unless moved do checkGetterLoad prog (order.param i) moves e
         if order matches .source _ | .binary _ then checkArgLiteralDrops prog e
       i := i + 1
-  if let .arguments params false := order then readBorrowingArgs prog params es []
+  if let .arguments params false _ := order then readBorrowingArgs prog params es []
 termination_by (sizeOf es, 1)
 end
 

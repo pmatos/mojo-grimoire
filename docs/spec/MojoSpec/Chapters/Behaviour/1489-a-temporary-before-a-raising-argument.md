@@ -24,5 +24,11 @@ The compiler destroys `Tag(9)` when the second argument raises. It
 prints `drop 9`, then `caught StopIteration`, then `after`. The
 specification omits the first line. This also happens without a
 range when the second argument calls a function that raises, or
-searches a list for an element that is absent
+searches a list for an element that is absent.
+
+When the getter of a subscript read late raises, the specification
+destroys what the operation's other operands made, except two kinds of
+value: those made in the index of another such subscript, as `C(3)` in
+`two(e[0], a[C(3)])`, and those that earlier getters in the same literal
+returned, as in `[w[0], w[1]]`
 ([#1489](https://github.com/pmatos/mojo-grimoire/issues/1489)).

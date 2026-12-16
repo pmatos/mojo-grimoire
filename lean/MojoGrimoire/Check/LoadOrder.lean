@@ -23,18 +23,18 @@ def literalOperand : Expr → Bool
   | .list .. | .withDrops (.list ..) _ _ _ => true
   | _ => false
 
-/-- The order of explicit operand loads. Fieldwise construction copies struct
-fields first. Ordinary calls copy `var` arguments first. Both then load their
-pending getters and build their literals, in operand order, followed by the
-remaining operands. An operator whose right operand is a late getter calls
+/-- The order of explicit operand loads. A call loads its pending getters,
+builds its literals and copies its `var` arguments in operand order, followed
+by the remaining operands; fieldwise construction copies struct fields so. A
+`reflected` operator loads its right operand first in each step. An operator whose right operand is a late getter calls
 it before it builds a literal on its left (`getterFirst`). -/
 inductive LoadOrder where
   | source (moves : List Place) | getters | binary (getterFirst : Bool)
-  | arguments (params : List Param) (fieldwise : Bool)
+  | arguments (params : List Param) (fieldwise : Bool) (reflected : Bool := false)
 
 /-- The parameter of a pending operand when it is a call argument. -/
 def LoadOrder.param : LoadOrder → Nat → Option Param
-  | .arguments ps _, i => ps[i]?
+  | .arguments ps .., i => ps[i]?
   | _, _ => none
 
 /-- The priority of a pending operand. A one-element literal of `Int`
@@ -44,19 +44,34 @@ def LoadOrder.rank (order : LoadOrder) (prog : Program) (i : Nat) (e : Expr) : N
   | .source _ => 0
   | .binary true => if i == 0 then 2 else 1
   | .getters | .binary false => if getterOperand prog e || literalOperand e then 1 else 2
-  | .arguments ps fieldwise =>
+  | .arguments ps fieldwise _ =>
     let p := ps[i]?
     let scalar := !fieldwise && p.any (·.conv != .owned)
     let operand := match e with
       | .list .int [a] | .temp _ (.list .int [a]) => if scalar then a else e
       | _ => e
     if getterOperand prog operand || literalOperand operand then 1
-    else if p.any (fun prm => if fieldwise then prm.ty matches .struct _ else prm.conv == .owned) then 0
+    else if p.any (fun prm => if fieldwise then prm.ty matches .struct _ else prm.conv == .owned) then 1
     else 2
+
+/-- Whether the right operand of an operator is loaded first in each rank. -/
+def LoadOrder.isReflected : LoadOrder → Bool
+  | .arguments _ _ reflected => reflected
+  | _ => false
+
+/-- The steps in which operands are loaded, and the step of the operand `e`
+at the index `i`. The two operands of a reflected operator take a step of
+their own for each rank, the right one first. -/
+def LoadOrder.steps (order : LoadOrder) : List Nat :=
+  if order.isReflected then [2, 3, 4, 5] else [0, 1, 2]
+
+def LoadOrder.step (order : LoadOrder) (prog : Program) (i : Nat) (e : Expr) : Nat :=
+  let rank := order.rank prog i e
+  if order.isReflected then 2 * rank + (if i == 0 then 1 else 0) else rank
 
 /-- The pending-argument order of a named call, including fieldwise construction. -/
 def callLoadOrder (prog : Program) (callee : Name) (ps : List Param) : LoadOrder :=
-  .arguments ps ((findStruct prog callee).any fun sd => sd.init.isNone)
+  .arguments ps ((findStruct prog callee).any fun sd => sd.init.isNone) (reflectedCallee callee)
 
 /-- The arguments among `args` that a call of `callee` still reads once
 every one is evaluated: all of them, except a literal that a subscript

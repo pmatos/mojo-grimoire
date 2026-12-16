@@ -85,8 +85,8 @@ theorem expr (c : Ctx) (top : Bool) (e : Expr) (after : List Place) :
 termination_by structural e
 
 theorem ops (c : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place))
-    {setter : Bool} :
-    elabOps { c with mustWrite := w } es after held copies setter = elabOps c es after held copies setter := by
+    {order : OperandOrder} :
+    elabOps { c with mustWrite := w } es after held copies order = elabOps c es after held copies order := by
   cases es <;> simp only [elabOps, expr c, ops c, places c w, argLoads, load c w,
     laterUses c w, keeps c w, inTurn w c, plain w c, expr c.plain,
     late c.plain, valueOf w c, expr (c.valueOf _)] <;> rfl

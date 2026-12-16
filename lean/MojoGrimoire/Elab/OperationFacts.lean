@@ -55,8 +55,8 @@ termination_by structural e
 
 /-- Elaboration finds the slots that operands use. -/
 theorem elabOps_uses (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place))
-    {setter : Bool} :
-    (elabOps ctx es after held copies setter).uses = usesList ctx.sl es := by
+    {order : OperandOrder} :
+    (elabOps ctx es after held copies order).uses = usesList ctx.sl es := by
   match es with
   | [] => simp [elabOps, usesList]
   | e :: rest =>
@@ -161,8 +161,8 @@ termination_by structural e
 
 /-- Elaboration finds the slots that the elaborated operands destroy. -/
 theorem elabOps_dropped (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place)) (s : Place)
-    {setter : Bool} :
-    s ∈ (elabOps ctx es after held copies setter).dropped ↔ s ∈ droppedList (elabOps ctx es after held copies setter).out := by
+    {order : OperandOrder} :
+    s ∈ (elabOps ctx es after held copies order).dropped ↔ s ∈ droppedList (elabOps ctx es after held copies order).out := by
   match es with
   | [] => simp [elabOps, droppedList]
   | e :: rest =>

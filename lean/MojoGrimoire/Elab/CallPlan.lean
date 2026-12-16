@@ -21,10 +21,10 @@ structure CallPlan (ctx : Ctx) (e : Expr) where
 structure OperandPlan (ctx : Ctx) (es : List Expr) where
   origins : List Name → List Param → List Place
   direct : List Bool → List (List Place × Bool)
-  run : List Place → List Place → List (List Place) → Bool → Elaborated (List Expr)
+  run : List Place → List Place → List (List Place) → OperandOrder → Elaborated (List Expr)
   origins_eq : ∀ os ps, origins os ps = originArgs ctx.prog ctx.sl ctx.env os ps es
   direct_eq : ∀ ms, direct ms = directArgs ctx es ms
-  run_eq : ∀ after held copies setter, run after held copies setter = elabOps ctx es after held copies setter
+  run_eq : ∀ after held copies order, run after held copies order = elabOps ctx es after held copies order
 
 def OperandPlan.call {ctx : Ctx} {args : List Expr} (f : Name) (plan : OperandPlan ctx args) :
     CallPlan ctx (.call f args) :=
@@ -38,7 +38,7 @@ def OperandPlan.call {ctx : Ctx} {args : List Expr} (f : Name) (plan : OperandPl
         | .error _ => []
       let pre := diff d.1 gone
       let copies := copyDrops ctx (.call f args) args pre
-      let r := plan.run (union d.2.2 gone) [] copies (setterCallee f)
+      let r := plan.run (union d.2.2 gone) [] copies (operandOrder f)
       .opAt ctx top (.call f args) (.call f r.out) r.uses (diff pre copies.flatten) (diff d.2.1 gone)
         r.dropped (union gone r.transferred)
     slots_eq := by simp only [plan.origins_eq, locSlots]; rfl
@@ -67,18 +67,19 @@ def CallPlan.cons {ctx : Ctx} {e : Expr} {rest : List Expr} (p : CallPlan ctx e)
         directOf ctx inner true :: directOf ctx e (ms.headD false) :: next
       | _ =>
         (if lateValue ctx.prog e then ([], true) else directOf ctx e (ms.headD false)) :: next
-    run := fun after held copies setter =>
-      if ctx.standing then elabOps ctx (e :: rest) after held copies setter else
+    run := fun after held copies order =>
+      if ctx.standing then elabOps ctx (e :: rest) after held copies order else
       let held' := if isGetter ctx.prog e then union held (placeUses ctx [e])
         else union held (literalReads ctx e)
-      let rs := tail.run after held' copies.tail setter
+      let last := if isGetter ctx.prog e then placeUses ctx [e] else literalReads ctx e
+      let rs := tail.run (afterRest order after last) held' copies.tail order
       let due := copies.headD []
-      let r := if assigned setter e rest then elabExpr (ctx.valueOf e) false e (union after held)
+      let r := if assigned order e rest then elabExpr (ctx.valueOf e) false e (union after held)
         else if isGetter ctx.prog e then
-          elabLate ctx e (union after (union (getterKeeps ctx e) (lateUses ctx (readAfter setter rest))))
+          elabLate ctx e (union after (union (getterKeeps ctx e) (lateUses ctx (readAfter ctx.prog order rest))))
             (union held rs.uses) due
         else if wrapLiteral e || !due.isEmpty then
-          elabLate ctx e (union after (argLoads ctx (readAfter setter rest))) (union held rs.uses) due
+          elabLate ctx e (union after (argLoads ctx (readAfter ctx.prog order rest))) (union held rs.uses) due
         else p.run false (union (union after held) rs.uses)
       ⟨r.out :: rs.out, union r.uses rs.uses, r.dropped ++ rs.dropped, union r.transferred rs.transferred⟩
     origins_eq := by intro os ps; cases ps <;> simp only [originArgs, p.slots_eq, tail.origins_eq] <;> rfl
@@ -94,7 +95,7 @@ def CallPlan.cons {ctx : Ctx} {e : Expr} {rest : List Expr} (p : CallPlan ctx e)
         subst e
         rename_i _ h; exact h n i rfl
     run_eq := by
-      intro after held copies setter
+      intro after held copies order
       cases h : ctx.standing
       · have ht : ∀ x, ctx.inTurn x = false := fun x => by simp [Ctx.inTurn, h]
         have hf : rest.filter (fun _ => true) = rest := List.filter_eq_self.2 (by simp)
