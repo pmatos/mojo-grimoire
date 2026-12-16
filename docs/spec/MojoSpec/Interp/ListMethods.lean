@@ -132,7 +132,7 @@ MojoGrimoire.Interp.readsInPlace 7393028161794531912
 
 MojoGrimoire.Interp.listOperand 3395874942958624530
 
-MojoGrimoire.Interp.sideOfResult 11591768454017171722
+MojoGrimoire.Interp.sideOfResult 6123135245395299495
 
 MojoGrimoire.Interp.loadResult 15424246921907515141
 

@@ -287,8 +287,9 @@ def unwrapIntLiteral : Expr → Expr
 
 /-- The arguments `args` of a list method, written `raw`, where one that
 was written `[e]` and became its `Int` element `e` is a literal again when
-it is read from a place and another argument holds a subscript read late:
-the two are read in turn (`MojoGrimoire.Interp.listArgRank`, #1430). -/
+`e` is a place or a call that returns a reference, and an argument holds a
+subscript read late: the two are read in turn
+(`MojoGrimoire.Interp.listArgRank`, #1430). -/
 def literalsInTurn (prog : Program) (env : TyEnv) (raw args : List Expr) : List Expr :=
   if args.any (getterOperand prog) then
     List.zipWith (fun r a =>

@@ -124,9 +124,9 @@ A constant below zero after narrowing to $`\mathsf{Int}` still gives
 an element reference. It stands as the one element of an integer
 literal so that its bounds are checked only at run time. A call
 with an index of another type stays a method call. In a call of any other
-list method, an argument `[e]` that reads an $`\mathsf{Int}` from a place
-stays a literal when another argument holds a subscript read late, as the
-two are read in turn.
+list method, an argument `[e]` whose $`\mathsf{Int}` `e` is a place, or a
+call that returns a reference, stays a literal when an argument holds a
+subscript read late, as the two are read in turn.
 On an array, `p.__getitem__(i)` is the
 subscript `p[i]` with an index that is read only when the program runs:
 a constant index stands as the one element of an $`\mathsf{Int}`
@@ -199,9 +199,9 @@ MojoGrimoire.Parse.TyEnv.reusedArgs 51854578340380205
 
 MojoGrimoire.Parse.TyEnv.overloadCall 11785192162617441523
 
-MojoGrimoire.Parse.literalsInTurn 0
+MojoGrimoire.Parse.literalsInTurn 3086944899277430121
 
-MojoGrimoire.Parse.listSubscript 0
+MojoGrimoire.Parse.listSubscript 16525336235368817272
 
 MojoGrimoire.Parse.runtimeIndex 12335611687646492295
 
