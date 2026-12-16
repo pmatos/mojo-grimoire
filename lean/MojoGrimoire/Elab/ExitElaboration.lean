@@ -38,14 +38,15 @@ theorem elabExpr_exits (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) 
     directArgs_exits, directOf_exits, locOperand_exits, opKeep_exits, placeUses_exits,
     literalReads_exits, opAt_exits, transferredIn_exits, withExits_sl, uses_exits,
     transferredArgs_exits, refSlots_exits, copies, inTurn_exits, firstLoadUses, laterLoadUses,
-    loadUses_exits] <;> rfl
+    loadUses_exits, lateUses_exits] <;> rfl
 termination_by structural e
 
 theorem elabOps_exits (ctx : Ctx) (es : List Expr) (after held : List Place)
     (copies : List (List Place)) :
     elabOps (ctx.withExits x) es after held copies = elabOps ctx es after held copies := by
   cases es <;> simp only [elabOps, elabOps_exits, elabLate_exits, elabExpr_exits, argLoads,
-    loadUses_exits, placeUses_exits, literalReads_exits, inTurn_exits, plain_exits] <;> rfl
+    loadUses_exits, placeUses_exits, literalReads_exits, lateUses_exits, inTurn_exits,
+    plain_exits] <;> rfl
 termination_by structural es
 
 theorem elabLate_exits (ctx : Ctx) (e : Expr) (after held due : List Place) :

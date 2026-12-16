@@ -150,7 +150,7 @@ def elabExpr (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) : Elaborat
         else if wrapLiteral b then elabLate ctx b (union d.2.2 (firstLoadUses ctx a b)) held
         else elabExpr ctx false b (union d.2.2 held)
       let ra := if late a then
-          elabLate ctx a (union d.2.2 (placeUses ctx ([b].filter (isGetter ctx.prog)))) rb.uses
+          elabLate ctx a (union d.2.2 (lateUses ctx [b])) rb.uses
         else if wrapLiteral a then elabLate ctx a (union d.2.2 (laterLoadUses ctx a [b])) rb.uses
         else elabExpr ctx false a (union d.2.2 rb.uses)
       .opAt ctx top e (.binary op ra.out rb.out) (union ra.uses rb.uses) d.1 d.2.1
@@ -219,7 +219,7 @@ def elabOps (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : Lis
     let late := ctx.plain
     let r := if turn then elabExpr ctx false e (union (union after held) rs.uses)
       else if lateValue ctx.prog e then
-        elabLate late e (union after (placeUses ctx (rest.filter (isGetter ctx.prog))))
+        elabLate late e (union after (lateUses ctx (rest.filter (!ctx.inTurn ·))))
           (union held rs.uses) due
       else if wrapLiteral e || !due.isEmpty then
         elabLate late e (union after (argLoads ctx (rest.filter (!ctx.inTurn ·)))) (union held rs.uses) due

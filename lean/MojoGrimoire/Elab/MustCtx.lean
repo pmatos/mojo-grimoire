@@ -52,6 +52,11 @@ theorem load : loadUses { ctx with mustWrite := w } = loadUses ctx := by
   funext e
   cases e <;> simp only [loadUses, places ctx w] <;> rfl
 
+theorem laterUses (es : List Expr) :
+    lateUses { ctx with mustWrite := w } es = lateUses ctx es := by
+  simp only [lateUses, places ctx w]
+  rfl
+
 theorem op : opKeep { ctx with mustWrite := w } = opKeep ctx := by
   funext e
   simp only [opKeep, direct ctx w]
@@ -74,13 +79,13 @@ theorem expr (c : Ctx) (top : Bool) (e : Expr) (after : List Place) :
     rfl
   cases e <;> simp only [elabExpr, expr c, ops c, late c, placeSum c, args c w, direct c w,
     transferred c w, places c w, copies, op c w, inTurn w c, firstLoadUses, laterLoadUses,
-    load c w] <;> rfl
+    load c w, laterUses c w] <;> rfl
 termination_by structural e
 
 theorem ops (c : Ctx) (es : List Expr) (after held : List Place) (copies : List (List Place)) :
     elabOps { c with mustWrite := w } es after held copies = elabOps c es after held copies := by
   cases es <;> simp only [elabOps, expr c, ops c, places c w, argLoads, load c w,
-    inTurn w c, plain w c, expr c.plain, late c.plain] <;> rfl
+    laterUses c w, inTurn w c, plain w c, expr c.plain, late c.plain] <;> rfl
 termination_by structural es
 
 theorem late (c : Ctx) (e : Expr) (after held due : List Place) :

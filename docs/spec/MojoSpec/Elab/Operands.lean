@@ -28,7 +28,7 @@ or `deinit self` on `q^` consumes `q`, and so does a call whose `var` or
 `deinit` argument is `q^`, after the arguments' getters, so nothing
 destroys `q`.
 
-:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.Ctx.valueOf MojoGrimoire.Elab.Ctx.plain MojoGrimoire.Elab.Ctx.plain_prog MojoGrimoire.Elab.Ctx.plain_sl MojoGrimoire.Elab.Ctx.plain_owned MojoGrimoire.Elab.Ctx.plain_env MojoGrimoire.Elab.Ctx.plain_eq MojoGrimoire.Elab.Ctx.inTurn MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.loadPlaces MojoGrimoire.Elab.leaves MojoGrimoire.Elab.leavesList MojoGrimoire.Elab.literalReads MojoGrimoire.Elab.wrapLiteral MojoGrimoire.Elab.loadRank MojoGrimoire.Elab.loadUses MojoGrimoire.Elab.laterLoadUses MojoGrimoire.Elab.firstLoadUses MojoGrimoire.Elab.argLoads MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf
+:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.Ctx.valueOf MojoGrimoire.Elab.Ctx.plain MojoGrimoire.Elab.Ctx.plain_prog MojoGrimoire.Elab.Ctx.plain_sl MojoGrimoire.Elab.Ctx.plain_owned MojoGrimoire.Elab.Ctx.plain_env MojoGrimoire.Elab.Ctx.plain_eq MojoGrimoire.Elab.Ctx.inTurn MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.loadPlaces MojoGrimoire.Elab.leaves MojoGrimoire.Elab.leavesList MojoGrimoire.Elab.literalReads MojoGrimoire.Elab.wrapLiteral MojoGrimoire.Elab.plainRank MojoGrimoire.Elab.loadRank MojoGrimoire.Elab.loadUses MojoGrimoire.Elab.laterLoadUses MojoGrimoire.Elab.firstLoadUses MojoGrimoire.Elab.argLoads MojoGrimoire.Elab.lateUses MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf
 *Definition: what an operation destroys.* Inside a function, the destruction of values
 knows the program, the slots, the slots the function owns in the order they
 die, the types of the variables declared so far, and the slots of its
@@ -62,7 +62,8 @@ argument reads places of theirs at its load (`argLoads`). The first
 operand of an operator keeps its own places until it is read, also where
 the second is read before it (`firstLoadUses`). `loadRank` orders those reads as an
 operation reads its operands, the getters and the literals first, in
-operand order, the other operands next, and the transfers last, and
+operand order, the other operands next, and the transfers last; a
+literal of one $`\mathsf{Int}` counts as its element (`plainRank`), and
 `loadUses` gives the places each operand reads at load. When the literal
 supplies a returned reference, its source lives until the call copies it,
 and the hidden slot holding that copy lives through the reference's last use.
@@ -71,7 +72,9 @@ struct that Mojo reads late (`lateGetter`) whose getter returns a
 reference uses, as any call that returns one, what the reference points
 into; one whose getter returns a value uses nothing directly, since its
 getter, called once the operands are read, destroys what it last uses. The places among a late getter's arguments live until its getter
-is called (`placeUses`). Its other operands
+is called (`placeUses`). Those of the getters called after a getter, and
+those that a literal built after it reads, live through its call
+(`lateUses`). Its other operands
 are operations of their own. Given the slots live once it is done, the
 slots it uses by value and nowhere later die once its operands are read,
 in the order they are read; those it uses by reference and nowhere later

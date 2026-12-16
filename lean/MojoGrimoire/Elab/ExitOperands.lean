@@ -133,6 +133,11 @@ theorem directArgs_exits (es : List Expr) (ms : List Bool) :
 theorem placeUses_exits (es : List Expr) : placeUses (ctx.withExits x) es = placeUses ctx es := by
   induction es <;> simp only [placeUses, withExits_sl, placeSlots_exits, directOf_exits, *] <;> rfl
 
+theorem lateUses_exits (es : List Expr) : lateUses (ctx.withExits x) es = lateUses ctx es := by
+  have h : literalReads (ctx.withExits x) = literalReads ctx := funext fun _ => literalReads_exits ..
+  simp only [lateUses, placeUses_exits, h]
+  rfl
+
 theorem opKeep_exits (e : Expr) : opKeep (ctx.withExits x) e = opKeep ctx e := by
   simp only [opKeep, directOf_exits, locOperand_exits]
   rfl

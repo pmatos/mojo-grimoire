@@ -125,10 +125,11 @@ class Cases(unittest.TestCase):
             if path is None:
                 continue
             listed = json.loads(path.read_text())["cases"]
+            area = path.parent.relative_to(root)
             _, chosen = jobs_and_programs([str(path)], 1)
             self.assertEqual(
                 [name_of(p, root) for p in chosen],
-                [f"generated/{c['name']}" for c in listed],
+                [f"{area}/{c['name']}" for c in listed],
             )
 
 

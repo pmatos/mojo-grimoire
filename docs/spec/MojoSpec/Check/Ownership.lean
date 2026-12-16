@@ -15,7 +15,7 @@ A call argument that the explicit form wrapped in the drops its literal build ma
 :::
 
 :::readable MojoGrimoire.Check.checkGetterLoad MojoGrimoire.Check.checkGetterLoads MojoGrimoire.Check.finishGetterLoads MojoGrimoire.Check.loadLiteral MojoGrimoire.Check.finishCallWith MojoGrimoire.Check.finishCall
-At load each getter reads its saved operands and executes its own destruction. The next operand sees the resulting state. Binary operations and printing load getters before other operands. An ordinary call follows its parameter priorities, and a fieldwise construction follows its field priorities. A collection literal loads its elements in their original order. When a call or `print` retains a literal operand, it also retains its getters. In `show([w[g.n]], bump_g(g))`, the call to `bump_g` can still use `g`. The getter takes the changed index by value and can then release `g`. A literal used immediately loads its own getters. A call that can raise needs a handler or permission to propagate the error. After this check, completing a function call rechecks captured arguments, loads pending getters, checks the drops of its literal arguments, and takes the places its `var` arguments transfer. Its changed places are determined in the resulting state and recorded in order. An `Int`-element temporary is then rechecked against those changes, before instantiation and use of the result.
+At load each getter reads its saved operands, builds its literal arguments, and executes its own destruction and that of the places that those literals read last. The next operand sees the resulting state. Binary operations and printing load getters and literals, in operand order, before other operands. An ordinary call follows its parameter priorities, and a fieldwise construction follows its field priorities. A collection literal loads its elements in their original order. When a call or `print` retains a literal operand, it also retains its getters. In `show([w[g.n]], bump_g(g))`, the call to `bump_g` can still use `g`. The getter takes the changed index by value and can then release `g`. A literal used immediately loads its own getters. A call that can raise needs a handler or permission to propagate the error. After this check, completing a function call rechecks captured arguments, loads pending getters, checks the drops of its literal arguments, and takes the places its `var` arguments transfer. Its changed places are determined in the resulting state and recorded in order. An `Int`-element temporary is then rechecked against those changes, before instantiation and use of the result.
 :::
 
 :::readable MojoGrimoire.Check.cannotEndPart
@@ -41,8 +41,8 @@ locating then goes on inside, so that an element of an element, or a field
 after $`q\,\hat{}`, reads what it goes through.
 :::
 
-:::readable MojoGrimoire.Check.getterHasCleanup MojoGrimoire.Check.gettersHaveCleanup MojoGrimoire.Check.getterOperand
-A struct subscript that has a getter and a setter is loaded after its operands are evaluated. Its own explicit cleanup and cleanup of getter arguments wait for that load. A literal containing a late getter has the same priority. A wrapped literal always has load work, so finding it ends this search without traversing its elements again. An ordinary operation needs no additional getter-lifetime check when none of its deferred getters carries cleanup.
+:::readable MojoGrimoire.Check.getterHasCleanup MojoGrimoire.Check.gettersHaveCleanup
+A struct subscript that has a getter and a setter is loaded after its operands are evaluated. Its own explicit cleanup and cleanup of getter arguments wait for that load. A wrapped literal always has load work, so finding it ends this search without traversing its elements again. An ordinary operation needs no additional getter-lifetime check when none of its deferred getters carries cleanup.
 :::
 
 :::readable MojoGrimoire.Check.wrappedDrops MojoGrimoire.Check.endDrops MojoGrimoire.Check.readCaptured
@@ -51,20 +51,6 @@ Every annotated destruction checks the slot it names. The destructions around an
 
 :::readable MojoGrimoire.Check.readBorrowingArgs MojoGrimoire.Check.checkPreCall MojoGrimoire.Check.checkCleanup
 A call loads its arguments, performs its pre-call destruction, and still needs the places it borrows when the callee starts. An ordinary by-value argument was already loaded. A named scalar literal passes its filled cell by place, so the cell must still be readable when the callee binds it, after sibling getters and pre-call destructions. A borrowed argument cannot overlap the old referent destroyed for an in-place result. Later destructions are checked after the call. A deferred getter or literal carries its entire sequence to its load.
-:::
-
-:::readable MojoGrimoire.Check.LoadOrder MojoGrimoire.Check.LoadOrder.param MojoGrimoire.Check.LoadOrder.rank MojoGrimoire.Check.callLoadOrder
-An ordinary call first copies the non-getter values passed to `var` parameters. A fieldwise construction first copies non-getter operands into struct fields. Both then load deferred getters in argument order, followed by the other operands. A one-element literal of `Int` retains its getter as any literal does.
-When a call borrows it through a named temporary, that cell is filled at
-load. A call or `print` keeps a wrapped literal pending and releases
-its places after loading its getters. A binary operation or a literal
-loads a wrapped operand in the same order, releasing the wrapper's
-places after its getters. The element order records the direct moves
-of the enclosing operation and the literal. Their places have already
-been checked against changes made while evaluating the operands. In
-`print([b[0]], w[g.n], b^)` the getter still releases what it last uses.
-The load of `b[0]` precedes the move of `b`, so it never reads the
-empty location left by that move.
 :::
 
 ```pins
@@ -126,8 +112,6 @@ MojoGrimoire.Check.getterHasCleanup 13940514985306307262
 
 MojoGrimoire.Check.gettersHaveCleanup 16143990253727495160
 
-MojoGrimoire.Check.getterOperand 10569888460996214266
-
 MojoGrimoire.Check.wrappedDrops 1149279535064963243
 
 MojoGrimoire.Check.endDrops 388654497087149935
@@ -139,12 +123,4 @@ MojoGrimoire.Check.readBorrowingArgs 18408008773363255460
 MojoGrimoire.Check.checkPreCall 8197348370966663512
 
 MojoGrimoire.Check.checkCleanup 12290363168517308634
-
-MojoGrimoire.Check.LoadOrder 10348584991150669485
-
-MojoGrimoire.Check.LoadOrder.param 6259513587203259507
-
-MojoGrimoire.Check.LoadOrder.rank 12975817864549742125
-
-MojoGrimoire.Check.callLoadOrder 9651607826261843126
 ```

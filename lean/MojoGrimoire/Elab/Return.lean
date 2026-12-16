@@ -28,7 +28,7 @@ def elabPrintOps (ctx : Ctx) (args : List Expr) (atLoad : List Place) : List Exp
     let before := args.take (args.length - rest.length - 1)
     let earlier := (before.map fun x => literalReads ctx x).flatten
     let later := (rest.map fun x => literalReads ctx x).flatten
-    let others := union earlier later
+    let others := if late then later else union earlier later
     let live := union (union atLoad (placeUses ctx ((if late then rest else args).filter (isGetter ctx.prog))))
       others
     let held := union (union (placeUses ctx (before.filter (isGetter ctx.prog))) earlier) later

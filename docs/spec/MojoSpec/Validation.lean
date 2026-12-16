@@ -35,6 +35,7 @@ import MojoSpec.Check.Shape
 import MojoSpec.Check.Folded
 import MojoSpec.Check.Compare
 import MojoSpec.Check.Logic
+import MojoSpec.Check.LoadOrder
 import MojoSpec.Check.Ownership
 import MojoSpec.Check.BoolCompare
 import MojoSpec.Check.Binary
@@ -143,6 +144,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Compare "Comparisons" MojoSpec.Check.Compare (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Logic "The test of a struct operand" MojoSpec.Check.Logic (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.LoadOrder "The order of operand loads" MojoSpec.Check.LoadOrder (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Ownership "Checking explicit ownership" MojoSpec.Check.Ownership (level := 1)}
 

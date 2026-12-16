@@ -242,12 +242,21 @@ def wrapLiteral : Expr → Bool
   | .list .. => true
   | _ => false
 
-/-- When the operand `e` is read among its operation's: a subscript read
-late and a literal, `1`, before any other, `2`, and a place that a transfer
-moves, `3`, after every literal and place is read. -/
+/-- When the operand `e`, which is no literal, is read among its
+operation's: a subscript read late, `1`, before any other, `2`, and a place
+that a transfer moves, `3`, after every literal and place is read. -/
+def plainRank (ctx : Ctx) (e : Expr) : Nat :=
+  if isGetter ctx.prog e then 1 else if e matches .transfer _ then 3 else 2
+
+/-- When the operand `e` is read among its operation's: a literal as a
+subscript read late is, in operand order, and any other as `plainRank`
+says. A literal `[e]` of one `Int` is read as `e` is. -/
 def loadRank (ctx : Ctx) : Expr → Nat
+  | .list .int es => match leavesList es with
+    | [e] => plainRank ctx e
+    | _ => 1
   | .list .. => 1
-  | e => if isGetter ctx.prog e then 1 else if e matches .transfer _ then 3 else 2
+  | e => plainRank ctx e
 
 /-- The places the operand `e` reads when its operation reads its operands:
 a place, the elements of a literal, the place that a transfer moves, the
@@ -268,8 +277,8 @@ def laterLoadUses (ctx : Ctx) (e : Expr) (rest : List Expr) : List Place :=
   (rest.filter fun x => loadRank ctx x >= r).flatMap fun x => loadUses ctx x
 
 /-- The places that the first operand `a` of an operator still reads once
-the second, `b`, is read: only a literal `b` that calls a getter is read
-before `a` (`loadRank`). -/
+the second, `b`, is read: a literal `b` is read before a place `a`
+(`loadRank`). -/
 def firstLoadUses (ctx : Ctx) (a b : Expr) : List Place :=
   if loadRank ctx b < loadRank ctx a then loadUses ctx a else []
 
@@ -277,6 +286,12 @@ def firstLoadUses (ctx : Ctx) (a b : Expr) : List Place :=
 arguments, after a literal argument is built. -/
 def argLoads (ctx : Ctx) (rest : List Expr) : List Place :=
   (rest.map (loadUses ctx)).flatten
+
+/-- The places that the operands `rest` read once the getter of a subscript
+read late before them is called: those of the getters called after it and
+of the literals built after it (#782). -/
+def lateUses (ctx : Ctx) (rest : List Expr) : List Place :=
+  union (placeUses ctx (rest.filter (isGetter ctx.prog))) ((rest.map (literalReads ctx)).flatten)
 
 /-- The values that an operation destroys, given the direct uses of its
 operands, `direct`, and the slots live once it is done, `after`: those read
