@@ -236,8 +236,8 @@ is: `t < u` may give an `Int`.
   functions' bodies if unused (#231). Count every parameter except
   `out`, also when choosing a reflected method. Only `__pow__` and
   `__ipow__` allow a third operand. See `structs/operator_method_reflected_out`.
-  A reflected call with `out` between the inputs still passes them
-  in the wrong order (#1175).
+  The position of `out` does not change which input is which (#1175), as
+  the programs `structs/reflected_out_result_*` check.
 - An in-place method must omit its result or return `None` (#200).
   This applies even to unused methods and names such as `__ipow__`
   whose operator syntax is outside the subset. A non-`None` value or a
