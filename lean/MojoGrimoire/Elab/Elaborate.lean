@@ -38,11 +38,58 @@ without walking its body again (#811), and each block finds what the rest
 of it assigns on every path in one pass from its end (`mustStep`, #959);
 `elabStmtLive` and `elabBlockLive` compute both again at each statement,
 and `MojoGrimoire.Elab.ElaborateTree` proves that both give the same
-statements.
+statements. The two traversals share control-flow completion through
+`elabIfWith` and `elabLoopWith`, supplying only their recursive blocks and
+the source of loop-entry liveness.
 -/
 namespace MojoGrimoire.Elab
 
 open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- Completes an `if` from its two recursive block traversals. Owns the
+condition, held parts and ordered edge destruction. A protected body is
+visited again with its handler's live slots added to `after`. For `$try`,
+a remaining body-only value dies before the handler, and values kept
+solely for the handler die on normal completion. Each adapter elaborates
+its fixed source block with the supplied continuation. -/
+def elabIfWith (ctx : Ctx) (c : Expr) (after : List Place)
+    (yesBlock noBlock : List Place → List Place × List Stmt) : List Place × List Stmt :=
+  let sl := ctx.sl
+  let yes := yesBlock after
+  let no := noBlock after
+  let branches := union yes.1 no.1
+  let c' := elabExpr ctx true c branches
+  let held := heldBy sl (union (diff branches yes.1) (diff branches no.1)) []
+  let avail := diff (diff (union c'.uses (union branches held)) (moves sl c))
+    (c'.dropped ++ consumedIn ctx c)
+  let live := union (uses sl c) branches
+  (union live (heldBy sl (union (diff live yes.1) (diff live no.1)) []),
+    if guardedHead c then
+      let body := yesBlock (union no.1 after)
+      let done := if c == .call "$try" [] then diff live after else []
+      let onError := drops ctx.owned (diff done no.1) (fun _ => true)
+      .ifElse c'.out body.2 (onError ++ no.2) :: drops ctx.owned done (fun _ => true)
+    else [.ifElse c'.out
+    (drops ctx.owned (diff avail yes.1) (fun _ => true) ++ yes.2)
+    (drops ctx.owned (diff avail no.1) (fun _ => true) ++ no.2)])
+
+/-- Completes a loop from its entry liveness and recursive body traversal.
+Removes condition temporaries from the head, installs the loop's own exit
+destinations and supplies that context and head to the adapter. A returned
+Boolean reference keeps its origins until the condition is read, before
+either edge releases them. The adapter elaborates the fixed source `body`. -/
+def elabLoopWith (ctx : Ctx) (c : Expr) (body : List Stmt) (entry after : List Place)
+    (runBody : Ctx → List Place → List Place × List Stmt) : List Place × List Stmt :=
+  let sl := ctx.sl
+  let head := diff entry (tempsIn c)
+  let loop := runBody { ctx with sl := sl.atLoop body after head } head
+  -- Read a returned Boolean reference before either loop edge releases its origins.
+  let origins := locSlots ctx.prog sl ctx.env c
+  let c' := elabExpr ctx false c (union origins (union loop.1 after))
+  let gone := c'.dropped ++ consumedIn ctx c
+  let avail := (diff (diff (union head origins) (moves sl c)) gone).filter (!underAny gone ·)
+  (entry, .whileLoop c'.out (drops ctx.owned (diff avail loop.1) (fun _ => true) ++ loop.2) ::
+    drops ctx.owned (diff avail after) (fun _ => true))
 
 mutual
 /-- Elaborates the statement `s`, given the slots live after it, and gives
@@ -62,34 +109,10 @@ def elabStmtLive (ctx : Ctx) (s : Stmt) (after : List Place) : List Place × Lis
       (partlyMoved ctx s).contains)
   match s with
   | .ifElse c a b =>
-    let yes := elabBlockLive ctx a after
-    let no := elabBlockLive ctx b after
-    let branches := union yes.1 no.1
-    let c' := elabExpr ctx true c branches
-    let held := heldBy sl (union (diff branches yes.1) (diff branches no.1)) []
-    let avail := diff (diff (union c'.uses (union branches held)) (moves sl c))
-      (c'.dropped ++ consumedIn ctx c)
-    let live := union (uses sl c) branches
-    (union live (heldBy sl (union (diff live yes.1) (diff live no.1)) []),
-      if guardedHead c then
-        let body := elabBlockLive ctx a (union no.1 after)
-        let done := if c == .call "$try" [] then diff live after else []
-        let onError := drops ctx.owned (diff done no.1) (fun _ => true)
-        .ifElse c'.out body.2 (onError ++ no.2) :: drops ctx.owned done (fun _ => true)
-      else [.ifElse c'.out
-      (drops ctx.owned (diff avail yes.1) (fun _ => true) ++ yes.2)
-      (drops ctx.owned (diff avail no.1) (fun _ => true) ++ no.2)])
+    elabIfWith ctx c after (fun cont => elabBlockLive ctx a cont) (fun cont => elabBlockLive ctx b cont)
   | .whileLoop c body =>
-    let entry := liveStmt ctx.prog sl ctx.env (.whileLoop c body) after
-    let head := diff entry (tempsIn c)
-    let loop := elabBlockLive { ctx with sl := sl.atLoop body after head } body head
-    -- Read a returned Boolean reference before either loop edge releases its origins.
-    let origins := locSlots ctx.prog sl ctx.env c
-    let c' := elabExpr ctx false c (union origins (union loop.1 after))
-    let gone := c'.dropped ++ consumedIn ctx c
-    let avail := (diff (diff (union head origins) (moves sl c)) gone).filter (!underAny gone ·)
-    (entry, .whileLoop c'.out (drops ctx.owned (diff avail loop.1) (fun _ => true) ++ loop.2) ::
-      drops ctx.owned (diff avail after) (fun _ => true))
+    elabLoopWith ctx c body (liveStmt ctx.prog sl ctx.env (.whileLoop c body) after) after
+      (fun loopCtx head => elabBlockLive loopCtx body head)
   | .ret value => here [.ret (value.map (elabReturn ctx))]
   | .loopExit k => here [.loopExit k]
   | .pass => here [.pass]
@@ -139,37 +162,14 @@ its summary instead of walking its body again, so no loop body is walked
 once for each loop around it (#811). A statement without a block is
 elaborated by `elabStmtLive`. -/
 def elabStmtTree (ctx : Ctx) (s : Stmt) (t : LiveTree) (after : List Place) : List Place × List Stmt :=
-  let sl := ctx.sl
   match s with
   | .ifElse c a b =>
-    let yes := elabBlockTree ctx a t.kids.1 after
-    let no := elabBlockTree ctx b t.kids.2 after
-    let branches := union yes.1 no.1
-    let c' := elabExpr ctx true c branches
-    let held := heldBy sl (union (diff branches yes.1) (diff branches no.1)) []
-    let avail := diff (diff (union c'.uses (union branches held)) (moves sl c))
-      (c'.dropped ++ consumedIn ctx c)
-    let live := union (uses sl c) branches
-    (union live (heldBy sl (union (diff live yes.1) (diff live no.1)) []),
-      if guardedHead c then
-        let body := elabBlockTree ctx a t.kids.1 (union no.1 after)
-        let done := if c == .call "$try" [] then diff live after else []
-        let onError := drops ctx.owned (diff done no.1) (fun _ => true)
-        .ifElse c'.out body.2.1 (onError ++ no.2.1) :: drops ctx.owned done (fun _ => true)
-      else [.ifElse c'.out
-      (drops ctx.owned (diff avail yes.1) (fun _ => true) ++ yes.2.1)
-      (drops ctx.owned (diff avail no.1) (fun _ => true) ++ no.2.1)])
+    elabIfWith ctx c after
+      (fun cont => let r := elabBlockTree ctx a t.kids.1 cont; (r.1, r.2.1))
+      (fun cont => let r := elabBlockTree ctx b t.kids.2 cont; (r.1, r.2.1))
   | .whileLoop c body =>
-    let entry := t.sum.toList after
-    let head := diff entry (tempsIn c)
-    let loop := elabBlockTree { ctx with sl := sl.atLoop body after head } body t.kids.1 head
-    -- Read a returned Boolean reference before either loop edge releases its origins.
-    let origins := locSlots ctx.prog sl ctx.env c
-    let c' := elabExpr ctx false c (union origins (union loop.1 after))
-    let gone := c'.dropped ++ consumedIn ctx c
-    let avail := (diff (diff (union head origins) (moves sl c)) gone).filter (!underAny gone ·)
-    (entry, .whileLoop c'.out (drops ctx.owned (diff avail loop.1) (fun _ => true) ++ loop.2.1) ::
-      drops ctx.owned (diff avail after) (fun _ => true))
+    elabLoopWith ctx c body (t.sum.toList after) after
+      (fun loopCtx head => let r := elabBlockTree loopCtx body t.kids.1 head; (r.1, r.2.1))
   | s => elabStmtLive ctx s after
 
 /-- Elaborates the block `b` as `elabBlockLive` does, given the summaries

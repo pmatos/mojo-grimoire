@@ -26,3 +26,14 @@ result. Ordinary calls and calls using saved argument origins share
 `finishCallWith` in `MojoGrimoire.Check.Ownership`. Each supplies its own
 delayed computation of changed places, run in the state left by cleanup
 and transfers.
+
+## Control-flow completion
+
+The shared rule that makes a branch or loop's condition and outgoing
+destruction explicit, given its recursive block traversal. `elabIfWith`
+schedules both branches and the protected body's second visit with the
+handler continuation. `elabLoopWith` removes test temporaries from the loop
+head, sets its own exit destinations, keeps returned Boolean-reference
+origins until the test is read, and places ordered edge drops. Live and
+summary-tree elaboration supply their distinct traversals and loop-entry
+liveness; both use these operations in `MojoGrimoire.Elab.Elaborate`.

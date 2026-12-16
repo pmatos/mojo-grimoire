@@ -130,7 +130,7 @@ theorem elabStmtTree_exits (ctx : Ctx) (s : Stmt) (x : List Place × List Place)
     obtain ⟨hy, hy2⟩ := elabBlockTree_exits ctx a x he h
     obtain ⟨hn, hn2⟩ := elabBlockTree_exits ctx b x he h
     have hb := SameMembers.union hy hn
-    simp only [elabStmtTree, elabStmtLive, treeStmt, LiveTree.kids, elabExpr_exits,
+    simp only [elabStmtTree, elabStmtLive, elabIfWith, treeStmt, LiveTree.kids, elabExpr_exits,
       consumedIn_exits, withExits_sl, uses_exits, moves_exits, heldBy_exits]
     rw [hy2, hn2, elabExpr_congr ctx true c hb]
     refine ⟨?_, ?_⟩
@@ -160,7 +160,7 @@ theorem elabStmtTree_exits (ctx : Ctx) (s : Stmt) (x : List Place × List Place)
       (SameMembers.union (SameMembers.refl (locSlots ctx.prog ctx.sl ctx.env c)) (SameMembers.union hl h))
     simp only [head, prev, entry, old, treeStmt, LiveTree.sum, Thunk.get, withExits_sl,
       withExits_env, withExits_prog] at hl hl2 expr hentry hh
-    simp only [elabStmtTree, elabStmtLive, treeStmt, LiveTree.sum, Thunk.get, LiveTree.kids,
+    simp only [elabStmtTree, elabStmtLive, elabLoopWith, treeStmt, LiveTree.sum, Thunk.get, LiveTree.kids,
       withExits_sl, withExits_prog, withExits_env, elabExpr_exits, consumedIn_exits, moves_exits, locSlots_exits]
     rw [hl2, expr]
     exact ⟨hentry, loop_out_congr _ _ _ (by same_members) (by same_members)⟩
